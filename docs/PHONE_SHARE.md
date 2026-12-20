@@ -73,8 +73,8 @@ is written in Dart and Rust, while the game and the app are C++ and Java. The sh
   browser opens it when the app isn't installed. When an APK is available on the computer, the fallback page also
   includes a **Download APK** link to `/apk?pin=<PIN>`.
 - **`GET /apk?pin=<PIN>`** serves the Android APK (local file, cached copy, or downloaded from the latest GitHub
-  release) behind the same PIN, with `Range: bytes=N-` support (`206` / `416`). The launcher tab asks the phone
-  platform first (Android / iOS, where iOS says it is not implemented yet), then whether the APK is already installed;
+  release) behind the same PIN, with `Range: bytes=N-` support (`206` / `416`). The launcher tab starts with the
+  **Android** button, then asks whether the APK is already installed;
   choosing **No** prepares the APK, shows its QR code (`http://<address>:53318/apk?pin=<PIN>`), and highlights
   **Transfer game files** once the full download finishes.
 

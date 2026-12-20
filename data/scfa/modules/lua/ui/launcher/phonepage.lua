@@ -89,14 +89,6 @@ function Build(launcher, parent, options)
         'Choose your phone platform to continue.',
         {
             { 'Android', function() view:SetStep('installed') end, 'primary', 180 },
-            { 'iOS', function() view:SetStep('ios') end, 'secondary', 140 },
-        }
-    )
-    local iosPrompt = MakePrompt(
-        'iOS',
-        'iOS is not implemented yet.',
-        {
-            { 'Back', function() view:SetStep('platform') end, 'secondary', 140 },
         }
     )
     local installedPrompt = MakePrompt(
@@ -110,7 +102,6 @@ function Build(launcher, parent, options)
     )
     view.prompts = {
         platform = platformPrompt,
-        ios = iosPrompt,
         installed = installedPrompt,
     }
 
@@ -283,7 +274,6 @@ function Build(launcher, parent, options)
         { view.apkAbout, 'Scan the QR code with your phone camera to download the Android APK directly from this ' ..
             'computer over Wi-Fi. Once downloaded, install it and press Transfer game files.' },
         { platformPrompt.body, platformPrompt.bodyText },
-        { iosPrompt.body, iosPrompt.bodyText },
         { installedPrompt.body, installedPrompt.bodyText },
     }
 
