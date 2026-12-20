@@ -308,7 +308,7 @@ namespace moho
 #if SCFA_PLATFORM_ANDROID // see the header
   namespace
   {
-    bool sys_FastCores = true;
+    bool sys_FastCores = false; // on only once a device shows a gain; the ratings are logged either way
 
     /// The threads that draw and simulate, by PlaceCurrentThread.
     std::mutex sGameThreadsMutex;
@@ -316,7 +316,7 @@ namespace moho
 
     TConVar<bool> gTConVar_sys_FastCores(
       "sys_FastCores",
-      "On Android, use the fast cores for drawing and simulation (1, the default) or all cores (0). Checked once "
+      "On Android, use the fast cores for drawing and simulation (1) or all cores (0, the default). Checked once "
       "a second.",
       &sys_FastCores
     );
@@ -371,8 +371,14 @@ namespace moho
     {
       const std::lock_guard<std::mutex> lock(sGameThreadsMutex);
       sGameThreads.insert(platform::posix::CurrentThreadId()); // this one draws, and may not have its role yet
+      std::set<std::uint32_t> running;
       platform::posix::SetThreadsCpuMasks([&](const std::uint32_t thread) {
+        running.insert(thread);
         return sGameThreads.contains(thread) ? wanted : kEvery;
+      });
+      // An ended thread's id goes to the next new thread, which must not inherit its place.
+      std::erase_if(sGameThreads, [&](const std::uint32_t thread) {
+        return !running.contains(thread);
       });
     }
     if (!lost) {
