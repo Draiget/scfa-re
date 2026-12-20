@@ -89,13 +89,14 @@ end
 --- A mission's map from FAF's content server: the mission's own download, else the map vault's by folder name
 --- (FAF's vault lists no co-op maps, so that is only for a mission without one). Installed where the game sees it
 --- at once; then the mission is hosted. The page's refresh shows how far it got.
-function FetchMap(view, mission)
+function FetchMap(view, mission, after)
+    local verb = after and 'start' or 'host'
     local function Say(text, bad)
         view.statusText = text
         view.statusColor = bad and C.bad or C.accent
     end
     if not rawget(_G, 'FafLibrary_InstallMap') or not rawget(_G, 'FafLibrary_Job') then
-        Say('Can\'t host ' .. mission.name .. ': its map ' .. mission.folder ..
+        Say('Can\'t ' .. verb .. ' ' .. mission.name .. ': its map ' .. mission.folder ..
             ' isn\'t on this computer, and this build can\'t download maps.', true)
         return
     end
@@ -152,17 +153,21 @@ function FetchMap(view, mission)
         view.mapFetch = nil
         if failure then
             WARN('LAUNCHER: co-op: ' .. failure)
-            Say('Can\'t host ' .. mission.name .. ': ' .. failure .. '.', true)
+            Say('Can\'t ' .. verb .. ' ' .. mission.name .. ': ' .. failure .. '.', true)
             return
         end
         LOG('LAUNCHER: co-op: installed the map ' .. mission.folder)
         -- A game joined or started while the map came: the map stays, the mission isn't hosted over it.
         local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
         if status.match == 'preparing' or status.match == 'running' then
-            Say('The map of ' .. mission.name .. ' is installed; not hosted, as a game started meanwhile.', true)
+            Say('The map of ' .. mission.name .. ' is installed; not started, as a game started meanwhile.', true)
             return
         end
-        view:HostNow(mission)
+        if after then
+            after(mission)
+        else
+            view:HostNow(mission)
+        end
     end)
 end
 
@@ -364,6 +369,12 @@ function Build(launcher, page)
     view.hostButton = Theme.Button(detail, 'Host this mission', function() view:Host() end, 'primary',
         { icon = 'plus', height = low and 36 or 40 })
     view.hostButton.Width:Set(function() return view.hostButton.Right() - view.hostButton.Left() end)
+    -- Added in our engine implementation: the mission alone and offline (Launcher:PlayCoopAlone), beside Host.
+    view.aloneButton = Theme.Button(detail, 'Play alone', function() view:PlayAlone() end, 'secondary',
+        { icon = 'play', height = low and 36 or 40 })
+    view.aloneButton.Top:Set(view.hostButton.Top)
+    view.aloneButton.Bottom:Set(view.hostButton.Bottom)
+    view.aloneButton.Width:Set(function() return view.aloneButton.Right() - view.aloneButton.Left() end)
     if low then
         for _, control in { view.name, view.facts, view.hostButton } do
             control.Left:Set(function() return view.picture.Right() + Scale(12) end)
@@ -371,6 +382,9 @@ function Build(launcher, page)
         end
         view.name.Top:Set(view.picture.Top)
         view.hostButton.Bottom:Set(view.picture.Bottom)
+        view.aloneButton.Left:Set(view.hostButton.Left)
+        view.aloneButton.Right:Set(view.hostButton.Right)
+        Theme.SetVisible(view.aloneButton, false) -- a low window keeps Host alone
         view.story.Top:Set(function() return view.picture.Bottom() + Scale(8) end)
     else
         Inside(view.name)
@@ -379,6 +393,12 @@ function Build(launcher, page)
         view.story.Top:Set(function() return view.facts.Bottom() + Scale(10) end)
         Inside(view.hostButton)
         LayoutHelpers.AtBottomIn(view.hostButton, detail, 18)
+        -- Host on the right two thirds, Play alone on the left third.
+        view.aloneButton.Left:Set(function() return detail.Left() + Scale(20) end)
+        view.aloneButton.Right:Set(function()
+            return view.aloneButton.Left() + math.floor((detail.Width() - Scale(40)) / 3)
+        end)
+        view.hostButton.Left:Set(function() return view.aloneButton.Right() + Scale(8) end)
     end
     -- How the mission is played, over Host: the faction FAF's lobby starts you as (its LastFaction pref, which the
     -- lobby reads), each in its own faction's light; the difficulty (the co-op lobby's Difficulty option, keys 1 to
@@ -619,6 +639,29 @@ function Build(launcher, page)
             self:HostNow(mission)
         else
             FetchMap(self, mission)
+        end
+        self:Paint()
+    end
+
+    --- The chosen mission alone and offline; a map that isn't on this computer is downloaded first.
+    function view:PlayAlone()
+        local mission = self.chosen
+        if not mission or mission.folder == '' then
+            return
+        end
+        launcher.lastError = false
+        local function Start(chosen)
+            local ok, why = launcher:PlayCoopAlone(chosen.folder)
+            self.statusText = ok and ('Starting ' .. chosen.name .. '...') or tostring(why)
+            self.statusColor = ok and C.accent or C.bad
+        end
+        if self.mapFetch then
+            self.statusText = 'Still getting the map of ' .. self.mapFetch.name .. '.'
+            self.statusColor = C.accent
+        elseif Widgets.LocalScenario(mission.folder) then
+            Start(mission)
+        else
+            FetchMap(self, mission, Start)
         end
         self:Paint()
     end

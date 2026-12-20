@@ -2306,6 +2306,60 @@ function Launcher:FollowServerRequest(status)
         lobbyKey = request.lobbyKey }
 end
 
+--- Added in our engine implementation: a co-op mission (map folder `folder`) played alone and offline, on FAF's co-op
+--- files (the game starts again on them first), as the campaign plays one: FAF's campaign session with the difficulty
+--- and faction the Co-op page chose (LobbyOpt_Difficulty, LastFaction), the empty Coop partner slots left out as a
+--- co-op lobby leaves them, and the co-op lobby's other options at their defaults.
+function Launcher:PlayCoopAlone(folder)
+    local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
+    if rawget(_G, 'FafOnline_Status') and status.loadedMod ~= 'coop' then
+        return self:RestartOn('coop', { kind = 'coopsolo', map = folder, mod = 'coop' })
+    end
+    local ok, why = pcall(function()
+        -- A copy of its own: the session writes into the scenario, and LocalScenario's is the launcher's cached one.
+        local known = Widgets.LocalScenario(folder)
+        if not known or not known.file then
+            error('the map ' .. tostring(folder) .. ' isn\'t on this computer')
+        end
+        local scenario = import('/lua/ui/maputil.lua').LoadScenario(known.file)
+        if not scenario then
+            error('the map ' .. tostring(folder) .. ' can\'t be read')
+        end
+        local difficulty = tonumber(Prefs.GetFromCurrentProfile('LobbyOpt_Difficulty')) or 3
+        local faction = tonumber(Prefs.GetFromCurrentProfile('LastFaction')) or 1
+        local session = import('/lua/singleplayerlaunch.lua').SetupCampaignSession(scenario, difficulty, faction)
+        local players = {}
+        for _, player in session.teamInfo do
+            if player.Human or not string.find(player.ArmyName or '', '^Coop%d') then
+                table.insert(players, player)
+            end
+        end
+        session.teamInfo = players
+        local options = session.scenarioInfo.Options
+        local lobbyOptions = import('/lua/ui/lobby/lobbyOptions.lua')
+        for _, list in { lobbyOptions.globalOpts or {}, lobbyOptions.teamOptions or {} } do
+            for _, option in list do
+                local value = option.values and option.values[option.default or 1]
+                -- A value's key may be false (AllowObservers, which the engine reads as a bool): no `and/or` here.
+                if type(value) == 'table' then
+                    value = value.key
+                end
+                if option.key and options[option.key] == nil and value ~= nil then
+                    options[option.key] = value
+                end
+            end
+        end
+        session.scenarioMods = import('/lua/mods.lua').GetCampaignMods(scenario)
+        LOG('LAUNCHER: co-op alone: ' .. tostring(folder) .. ', difficulty ' .. difficulty .. ', faction ' .. faction ..
+            ', ' .. table.getn(players) .. ' armies')
+        LaunchSinglePlayerSession(session)
+    end)
+    if not ok then
+        WARN('LAUNCHER: co-op alone: ' .. tostring(why))
+    end
+    return ok, why
+end
+
 --- A FAF tutorial (trainingpage.lua): its scenario `technicalName` started offline on FAF's tutorials featured mod, as
 --- the FAF client starts it (/map); on other game files the game starts again on the tutorial's, then starts it.
 function Launcher:StartTutorial(technicalName)
@@ -2381,6 +2435,17 @@ function Launcher:Resume(status)
         if not ok then
             self.lastError = 'Could not play the replay on its own game files: ' .. tostring(why)
             self:ReturnFromReplayFiles()
+        end
+        return
+    end
+    -- A co-op mission played alone needs no FAF lobby either: it starts once the launcher is up on co-op's files.
+    if resume.kind == 'coopsolo' then
+        self.resume = false
+        self.resumed = 'coopsolo'
+        resumedThisStart = self.resumed
+        local ok, why = self:PlayCoopAlone(resume.map)
+        if not ok then
+            self.lastError = why
         end
         return
     end
@@ -5155,6 +5220,15 @@ function TestPreviewNow()
     current:PreviewUnit({ id = 'uel0303', name = 'Titan', stats = {
         { label = 'Range', old = 30, new = 24, oldText = '30', newText = '24' },
     } }, 'test')
+end
+
+-- A test hook: the Co-op page's Play alone for map folder `folder`, from the open launcher. Added in our engine
+-- implementation.
+function TestPlayCoopAlone(folder)
+    if not current then
+        return false, 'no launcher open'
+    end
+    return current:PlayCoopAlone(folder)
 end
 
 function TestJoin()
