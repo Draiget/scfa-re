@@ -1035,6 +1035,8 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/UiTransition.cpp
   moho/ui/UiTransitionSpec.cpp
   moho/ui/UiTransitionLua.cpp
+  moho/ui/UiBusy.cpp
+  moho/ui/UiBusyDraw.cpp
   moho/ui/NetLinksLua.cpp
   moho/ui/CMauiBorder.cpp
   moho/ui/CMauiScrollbar.cpp

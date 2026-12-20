@@ -23,6 +23,7 @@
 #include "moho/console/TConVarbool.h"
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/app/UserWorkerPool.h"
+#include "moho/ui/UiBusy.h"
 #include "moho/ui/UiDisplayScale.h"
 #include "moho/ui/UiShapeFallback.h"
 #include "moho/ui/UiTransition.h"
@@ -807,6 +808,15 @@ void moho::CUIManager::DrawHead(
   if (IsValidFrameIndex(*this, head) && mFrames[static_cast<std::size_t>(head)]) {
     mFrames[static_cast<std::size_t>(head)]->RenderChildControls(primBatcher, 8);
   }
+
+  // Added in our engine implementation: the busy spinner over everything while frames run long (UiBusy.h).
+  CD3DDevice* const busyDevice = D3D_GetDevice();
+  UI_DrawBusyIndicator(
+    head,
+    *primBatcher,
+    static_cast<float>(busyDevice->GetHeadWidth(static_cast<unsigned int>(head))),
+    static_cast<float>(busyDevice->GetHeadHeight(static_cast<unsigned int>(head)))
+  );
 
   primBatcher->Flush();
 }
