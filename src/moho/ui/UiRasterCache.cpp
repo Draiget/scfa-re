@@ -27,6 +27,12 @@ namespace moho
     }
   } // namespace
 
+  std::uint32_t UiRasterCache::NextEpoch()
+  {
+    static std::uint32_t sEpoch = 0u; // the UI draws on one thread
+    return ++sEpoch;
+  }
+
   std::size_t UiRasterCache::KeyHash::operator()(
     const std::string_view key
   ) const noexcept
@@ -59,7 +65,8 @@ namespace moho
     const int w,
     const int h,
     Slot& slot,
-    bool& queue
+    bool& queue,
+    Ticket* const ticket
   )
   {
     queue = false;
@@ -82,10 +89,30 @@ namespace moho
     }
     if (entry.ready) {
       slot = entry.slot;
+      if (ticket != nullptr) {
+        ticket->entry = &entry;
+        ticket->epoch = mEpoch;
+      }
       return true;
     }
     queue = !entry.queued && entry.seenBefore != 0u && mFrame - entry.seenBefore <= kSeenWithin && mFrame >= mRestUntil;
     return false;
+  }
+
+  bool UiRasterCache::Touch(
+    const Ticket& ticket
+  )
+  {
+    if (ticket.entry == nullptr || ticket.epoch != mEpoch) {
+      return false;
+    }
+    // an entry stays at its address in the map until erased, and every erase moves the epoch on
+    Entry& entry = *static_cast<Entry*>(const_cast<void*>(ticket.entry));
+    if (entry.lastSeen != mFrame) {
+      entry.seenBefore = entry.lastSeen;
+      entry.lastSeen = mFrame;
+    }
+    return entry.ready;
   }
 
   void UiRasterCache::QueueDraw(
@@ -161,6 +188,7 @@ namespace moho
       // full: every piece is placed again from the start, the queued ones first
       startedOver = true;
       mLastStartOver = mFrame;
+      mEpoch = NextEpoch();
       for (auto& [key, entry] : mEntries) {
         entry.placed = false;
         entry.ready = false;
@@ -197,6 +225,7 @@ namespace moho
       for (auto it = mEntries.begin(); it != mEntries.end();) {
         if (mFrame - it->second.lastSeen > kForget) {
           it = mEntries.erase(it);
+          mEpoch = NextEpoch();
         } else {
           ++it;
         }
@@ -206,6 +235,7 @@ namespace moho
 
   void UiRasterCache::Clear()
   {
+    mEpoch = NextEpoch();
     mEntries.clear();
     mQueuedKeys.clear();
     mQueued.clear();

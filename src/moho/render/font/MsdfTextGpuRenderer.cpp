@@ -332,6 +332,78 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     }
   } // namespace
 
+  bool ui_RetainedDraw = true;
+
+  TConVar<bool> gTConVar_ui_RetainedDraw(
+    "ui_RetainedDraw",
+    "Interface: 1 (default) queues a control's vector pieces read from the raster cache again as they were while "
+    "nothing they are made from changed; 0 works them out and looks them up every frame.",
+    &ui_RetainedDraw
+  );
+
+  void MsdfTextGpuRenderer::BeginRetain(
+    MsdfRetained& into,
+    const CD3DPrimBatcher& batcher
+  )
+  {
+    into.quads.clear();
+    into.tickets.clear();
+    into.valid = false;
+    into.clipped = batcher.HasClipRect();
+    into.clip = into.clipped ? batcher.GetClipRect() : scfa::Rect2f{};
+    mRetaining = &into;
+    mRetainCached = ren_UiRasterCache && !mCacheFailed && CacheableView(batcher);
+  }
+
+  void MsdfTextGpuRenderer::EndRetain(
+    const bool drawn
+  )
+  {
+    if (mRetaining != nullptr) {
+      mRetaining->valid = drawn && mRetainCached;
+    }
+    mRetaining = nullptr;
+  }
+
+  bool MsdfTextGpuRenderer::Replay(
+    CD3DPrimBatcher& batcher,
+    MsdfRetained& retained
+  )
+  {
+    if (!retained.valid || !IsActive() || !TechniqueAllowsQuads() || !ren_UiRasterCache || mCacheFailed) {
+      return false;
+    }
+    if (
+      !CacheableView(batcher) || batcher.HasClipRect() != retained.clipped ||
+      (retained.clipped && std::memcmp(&batcher.GetClipRect(), &retained.clip, sizeof(retained.clip)) != 0)
+    ) {
+      return false;
+    }
+    for (const UiRasterCache::Ticket& ticket : retained.tickets) {
+      if (!mCache.Touch(ticket)) {
+        retained.valid = false;
+        return false;
+      }
+    }
+    if (retained.quads.empty()) {
+      return true; // clipped or culled away when recorded, and the clip is the same
+    }
+    // as QueueShape and QueuePicture: what the batcher holds came first, and one record lands in one flush
+    if (!batcher.mVertices.empty()) {
+      batcher.Flush();
+    }
+    if (mPending.size() + retained.quads.size() > kMaxPendingQuads) {
+      SCFA_PROFILE_COUNT("msdf.flush.cap", 1);
+      Flush();
+    }
+    PrepareFor(batcher);
+    for (const MsdfUiQuad& quad : retained.quads) {
+      Push(quad);
+    }
+    SCFA_PROFILE_COUNT("ui.retained.quads", static_cast<double>(retained.quads.size()));
+    return true;
+  }
+
   MsdfTextGpuRenderer& MsdfTextGpuRenderer::Get()
   {
     static MsdfTextGpuRenderer sRenderer;
@@ -444,6 +516,9 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
       Flush();
     }
     mPending.push_back(quad);
+    if (mRetaining != nullptr) {
+      mRetaining->quads.push_back(quad);
+    }
     gMsdfTextPending = true;
   }
 
@@ -601,6 +676,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
 
     // The raster cache: the shape as the shader reads it and where its quads fall against whole pixels name it.
     UiRasterCache::Slot slot;
+    UiRasterCache::Ticket ticket;
     bool queue = false;
     bool cached = false;
     if (ren_UiRasterCache && !mCacheFailed && CacheableView(batcher)) {
@@ -616,7 +692,14 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
       }
       const int w = static_cast<int>(std::ceil(maxX) - originX);
       const int h = static_cast<int>(std::ceil(maxY) - originY);
-      cached = mCache.Find(mCacheKey, w, h, slot, queue);
+      cached = mCache.Find(mCacheKey, w, h, slot, queue, mRetaining != nullptr ? &ticket : nullptr);
+    }
+    if (mRetaining != nullptr) {
+      if (cached) {
+        mRetaining->tickets.push_back(ticket);
+      } else {
+        mRetainCached = false;
+      }
     }
 
     const auto shapeIndex = static_cast<std::uint32_t>(mPendingShapes.size());
@@ -787,6 +870,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     const float originX = std::floor(left);
     const float originY = std::floor(top);
     UiRasterCache::Slot slot;
+    UiRasterCache::Ticket ticket;
     bool queue = false;
     bool cached = false;
     if (ren_UiRasterCache && !mCacheFailed && CacheableView(batcher)) {
@@ -805,7 +889,14 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
       }
       const int w = static_cast<int>(std::ceil(right) - originX);
       const int h = static_cast<int>(std::ceil(bottom) - originY);
-      cached = mCache.Find(mCacheKey, w, h, slot, queue);
+      cached = mCache.Find(mCacheKey, w, h, slot, queue, mRetaining != nullptr ? &ticket : nullptr);
+    }
+    if (mRetaining != nullptr) {
+      if (cached) {
+        mRetaining->tickets.push_back(ticket);
+      } else {
+        mRetainCached = false;
+      }
     }
 
     MsdfUiQuad quad;

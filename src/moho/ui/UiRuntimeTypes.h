@@ -1581,6 +1581,7 @@ namespace moho
 
   struct UiShapeLayer; // moho/ui/UiShape.h
   struct UiPlot;       // moho/ui/UiShape.h
+  struct MsdfRetained; // moho/render/font/MsdfTextGpuRenderer.h
 
   class CMauiBitmap : public CMauiControl
   {
@@ -1673,6 +1674,8 @@ namespace moho
 
     /** Added in our engine implementation: queues `mShapeLayers` on the instanced pass; false when it can't. */
     bool DrawShapeLayers(CD3DPrimBatcher* primBatcher);
+    /** Added in our engine implementation: the layers and the plot queued over this rectangle. */
+    bool QueueShapeLayers(CD3DPrimBatcher& batcher, float left, float top, float right, float bottom, float scale);
     /** Added in our engine implementation: queues `mVecPicture` on the instanced pass; false when it can't. */
     bool DrawPicture(CD3DPrimBatcher* primBatcher);
 
@@ -1728,6 +1731,11 @@ namespace moho
     std::int32_t mVecPicture = -1;
     std::uint32_t mVecColor = 0xffffffffu;
     float mVecStroke = 1.0f; // the picture's stroke widths times this
+    /// Added in our engine implementation: what the vector layers or picture queued last time, queued again while
+    /// the inputs that made it are the same; the serial moves on with every change of the layers or the plot.
+    std::shared_ptr<MsdfRetained> mRetained;
+    std::uint32_t mRetainedInputs[12] = {};
+    std::uint32_t mShapeSerial = 0u;
   };
 
   class CMauiGroup : public CMauiControl

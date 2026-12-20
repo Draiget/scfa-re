@@ -37,12 +37,22 @@ namespace moho
       std::uint32_t payload = 0u;
     };
 
+    /** A piece Find returned as in the texture, held by its caller; Touch tells whether it still is. */
+    struct Ticket
+    {
+      const void* entry = nullptr;
+      std::uint32_t epoch = 0u;
+    };
+
     /**
      * The piece with these key bytes, `w` x `h` pixels: true with its slot when it is in the texture. Otherwise it
      * is drawn directly this frame, and `queue` says whether to hand it over now (QueueDraw) to be drawn into the
-     * texture before the next frame: it was seen in an earlier frame too.
+     * texture before the next frame: it was seen in an earlier frame too. With `ticket`, a found piece's ticket.
      */
-    [[nodiscard]] bool Find(std::string_view key, int w, int h, Slot& slot, bool& queue);
+    [[nodiscard]] bool Find(std::string_view key, int w, int h, Slot& slot, bool& queue, Ticket* ticket = nullptr);
+
+    /** A ticket's piece seen this frame, as Find would: true while it is still in the texture at the same slot. */
+    [[nodiscard]] bool Touch(const Ticket& ticket);
 
     /** After Find said `queue`: what the caller keeps (an index into its own list) to draw the piece later. */
     void QueueDraw(std::string_view key, std::uint32_t payload);
@@ -100,6 +110,10 @@ namespace moho
     std::vector<std::string> mQueuedKeys;
     std::vector<Queued> mQueued;
     std::uint32_t mFrame = 1u;
+    // changes whenever a held entry may be gone or moved (forgotten, start over, cleared); process-wide, so a cache
+    // made anew (a new device) never repeats an older one's
+    std::uint32_t mEpoch = NextEpoch();
+    [[nodiscard]] static std::uint32_t NextEpoch();
     // shelves: rows of pieces of about one height, filled left to right
     struct Shelf
     {
