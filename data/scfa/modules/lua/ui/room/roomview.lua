@@ -845,6 +845,37 @@ function LobbyView:GlassCard(panel)
     end
 end
 
+--- With the glass on, `button` (Theme.Button) drawn as the redesign's glass button, red for a way out, its own fill
+--- and edge clear; lit while the mouse is over it. Added in our engine implementation.
+function LobbyView:GlassButton(button, red, size)
+    if not self.glass then
+        return
+    end
+    local base = red and 'hbtn_red' or 'hbtn'
+    local frame = Frame.Attach(button, base, self.glass, 0)
+    if not frame then
+        return
+    end
+    -- the plain look's fill at rest: any other fill it is given is its hover (or a press's flash)
+    local rest = button.fill
+    local setColors = button.SetColors
+    button.SetColors = function(control, fill, line)
+        frame:Set((fill ~= rest and control.enabled) and (base .. '_over') or base)
+        setColors(control, '00000000', '00000000')
+    end
+    -- the glass has its own corners: the plain look's brackets go (Paint shows them only while they are listed)
+    for _, bracket in button.brackets or {} do
+        Theme.SetVisible(bracket, false)
+    end
+    button.brackets = nil
+    button:SetColors(rest, button.line)
+    if button.text then
+        button.text:SetFont(Glass.TitleFont, size or 18)
+    end
+    self.glassFrames = self.glassFrames or {}
+    table.insert(self.glassFrames, frame)
+end
+
 function LobbyView:BuildMap(parent)
     local view = self
     local card = Theme.Panel(parent, C.panel, C.line)
@@ -1799,6 +1830,9 @@ function LobbyView:Build()
     end, 'secondary', { height = 44, width = 140, icon = not low and 'check' or nil })
     self.ready.Right:Set(function() return view.launch.Left() - Scale(10) end)
     LayoutHelpers.AtBottomIn(self.ready, actions, 0)
+    self:GlassButton(self.launch, false, 20)
+    self:GlassButton(self.ready)
+    self:GlassButton(leave, true)
     self.observe = Theme.Button(actions, 'Observe', function()
         local button = api.GUI().becomeObserver
         if button then
@@ -1807,6 +1841,7 @@ function LobbyView:Build()
     end, 'secondary', { height = 44, width = 130, icon = not low and 'eye' or nil })
     self:PlaceObserve(true)
     LayoutHelpers.AtBottomIn(self.observe, actions, 0)
+    self:GlassButton(self.observe)
     -- Who the game waits for, over the buttons.
     self.waiting = Theme.Cell(low and rightCol or root, 12, C.muted)
     if low then
@@ -2106,7 +2141,8 @@ function LobbyView:PlaceObserve(besideReady)
     local neighbour = besideReady and self.ready or self.launch
     self.observe.Right:Set(function() return neighbour.Left() - Scale(10) end)
     local actions = self.actions
-    local wanted = besideReady and 470 or 330 -- the shown buttons' widths below together
+    local observeWidth = self.glass and 160 or 130 -- the glass's title face is wider than the plain one
+    local wanted = besideReady and (340 + observeWidth) or (200 + observeWidth) -- the shown buttons' widths together
     local gaps = besideReady and 20 or 10
     local function Narrowed(width)
         return function()
@@ -2115,7 +2151,7 @@ function LobbyView:PlaceObserve(besideReady)
     end
     self.launch.Width:Set(Narrowed(200))
     self.ready.Width:Set(Narrowed(140))
-    self.observe.Width:Set(Narrowed(130))
+    self.observe.Width:Set(Narrowed(observeWidth))
 end
 
 --- One row a start position of the map: made again when a new map has another number of them.
