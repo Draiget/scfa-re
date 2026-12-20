@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstdint>
+#include <vector>
 
 namespace moho
 {
@@ -12,7 +13,7 @@ namespace moho
    * with the time it ended, and the display records the time it took each beat with the game's rate then. The records
    * go to the file every 2 s in the headless `--load-trace` format, plus `T index tick at_us rate` lines.
    */
-  void SIMSPEEDTRACE_SessionBegin();
+  void SIMSPEEDTRACE_SessionBegin(bool isReplay);
 
   /**
    * The display took a beat showing `tick` at sim rate `rate`, in the frame's beat loop. Beats taken outside it (a
@@ -25,4 +26,14 @@ namespace moho
 
   /** Writes the rest and stops recording. */
   void SIMSPEEDTRACE_SessionEnd();
+
+  struct SSimLoadRecord;
+
+  /**
+   * Added in our engine implementation (issue #779, refinement from played games): a game that isn't a replay also
+   * records its load trace when this is set, and its records are handed here when the session ends
+   * (headless/SimProbeLua.cpp sets it). Not with `/simspeedtrace`, which takes the records itself.
+   */
+  using SimSpeedPlayedGameHook = void (*)(const std::vector<SSimLoadRecord>& records);
+  extern SimSpeedPlayedGameHook gSimSpeedPlayedGame;
 } // namespace moho

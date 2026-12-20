@@ -189,8 +189,8 @@ end
 -- The players: one row a slot.
 
 -- The player table's columns, from a row's right edge in layout units: where each one's right side is and its width.
--- Three sets by the width the table has: "wide" has everything, "narrow" leaves out the CPU score and makes the boxes
--- smaller, "compact" also leaves out the link and shows the faction by its picture only.
+-- Three sets by the width the table has: "wide" has everything, "narrow" makes the boxes and the sim speed smaller,
+-- "compact" leaves out the sim speed and the link and shows the faction by its picture only.
 local kLayouts = {
     -- The redesign's order: colour, faction, team, then the machine's (CPU) and the link's columns.
     wide = {
@@ -225,9 +225,10 @@ local kLayouts = {
         ready = { right = 38, width = 36 },
         ping = { right = 78, width = 48 },
         link = { right = 130, width = 48 },
-        color = { right = 190, width = 44 },
-        faction = { right = 240, width = 104 },
-        team = { right = 350, width = 76 },
+        cpu = { right = 184, width = 58 },
+        color = { right = 248, width = 44 },
+        faction = { right = 298, width = 104 },
+        team = { right = 408, width = 76 },
     },
     compact = {
         menu = { right = 6, width = 28 },
@@ -305,14 +306,9 @@ local function CountryFlag(country)
     return nil
 end
 
---- A CPU benchmark's colour: FAF's score, lower is faster.
-local function CpuColor(score)
-    if score <= 150 then
-        return C.good
-    elseif score <= 250 then
-        return C.warn
-    end
-    return C.bad
+--- A sim-speed prediction's colour (simspeed.lua Severity).
+local function SimSpeedColor(severity)
+    return severity == 'good' and C.good or severity == 'warn' and C.warn or severity == 'bad' and C.bad or C.muted
 end
 
 local function PingColor(ping)
@@ -415,10 +411,26 @@ local function MakeSlotRow(view, parent, slot, layout)
     local parts = { number = number, flag = flag, name = name, rating = rating, badge = badge, team = team,
         faction = faction, swatch = swatch, friend = friend, games = games }
 
-    -- CPU: a bar of FAF's benchmark score (fuller is slower, full at FAF's 450) and the score after it.
+    -- Sim speed (issue #779): a bar of the share of similar games in which the speed falls below +0 (fuller is
+    -- slower) and the share after it; the tip says the rest, and a click on your own measures again.
     if Column(layout, 'cpu') then
         local cpu = Group(row)
         cpu:DisableHitTest()
+        Theme.HitArea(cpu, function(self, event)
+            if event.Type == 'MouseEnter' then
+                view:SimSpeedTip(row, cpu)
+            elseif event.Type == 'MouseExit' then
+                if view.simTip then
+                    view.simTip:Quiet()
+                end
+            elseif event.Type == 'ButtonPress' and event.Modifiers.Left and row.player and view.api.MeasureSimSpeed and
+                row.player.OwnerID == view.api.LocalPlayerID() then
+                Theme.ClickSound()
+                view.api.MeasureSimSpeed()
+                return true
+            end
+            return false
+        end)
         cpu.Left:Set(ColumnLeft(row, 'cpu', layout))
         cpu.Right:Set(ColumnRight(row, 'cpu', layout))
         cpu.Top:Set(row.Top)
@@ -631,20 +643,28 @@ function LobbyView:PaintSlot(row)
         ((row.can.ready and row.overPart == 'ready') and C.accent or C.lineStrong))
 
     if p.cpu then
-        local score = human and api.Cpu(player.PlayerName) or nil
-        Theme.SetVisible(p.cpu, score ~= nil)
-        Theme.SetVisible(p.cpuText, score ~= nil)
-        Theme.SetVisible(p.cpuTrack, score ~= nil)
-        Theme.SetVisible(p.cpuFill, score ~= nil)
-        if score then
-            score = math.floor(score)
-            Theme.SetText(p.cpuText, tostring(score))
-            Theme.SetColor(p.cpuText, CpuColor(score))
-            p.cpuFill:SetSolidColor(CpuColor(score))
-            local share = math.min(1, math.max(0.04, score / 450))
+        local entry, measuring = nil, false
+        if human and api.SimSpeed then
+            entry, measuring = api.SimSpeed(slot)
+        end
+        local shown = (human and api.SimSpeed ~= nil) and true or false
+        Theme.SetVisible(p.cpu, shown)
+        Theme.SetVisible(p.cpuText, shown)
+        Theme.SetVisible(p.cpuTrack, shown)
+        Theme.SetVisible(p.cpuFill, shown and entry and entry.known and not measuring or false)
+        if shown then
+            local SimSpeed = import('/scfa/modules/lua/ui/lobby/simspeed.lua')
+            local color = SimSpeedColor(measuring and 'muted' or SimSpeed.Severity(entry))
+            Theme.SetText(p.cpuText, SimSpeed.Short(entry, measuring))
+            Theme.SetColor(p.cpuText, color)
+            p.cpuFill:SetSolidColor(color)
+            local share = (entry and entry.known) and math.min(1, math.max(0.04, entry.share)) or 0.04
             if row.cpuShare ~= share then
                 row.cpuShare = share
                 p.cpuFill.Width:Set(function() return math.floor(p.cpuTrack.Width() * share) end)
+            end
+            if self.simTip and self.simTipRow == row and self.simTip.saying then
+                self:SimSpeedTip(row, p.cpu)
             end
         end
     end
@@ -1007,6 +1027,27 @@ local function DescriptionLines(text, width, count)
 end
 
 --- The slot whose start position is under the mouse (nil for none): its row lights as under the mouse.
+--- The sim-speed tip over a slot's column (simspeed.lua Describe), the whole game's after a player's.
+function LobbyView:SimSpeedTip(row, anchor)
+    local api = self.api
+    if not api.SimSpeed or not row.player or not row.player.Human then
+        return
+    end
+    local SimSpeed = import('/scfa/modules/lua/ui/lobby/simspeed.lua')
+    local entry, measuring, all = api.SimSpeed(row.slot)
+    local text = SimSpeed.Describe(entry, all and all.references, measuring)
+    if all and all.game and all.game.known and not measuring then
+        text = text .. '\n\nThe whole game runs at its slowest player\'s speed:\n' ..
+            SimSpeed.Describe(all.game, all.references, false)
+    end
+    if row.player.OwnerID == api.LocalPlayerID() and not measuring then
+        text = text .. '\n\nClick to measure this PC again (20 to 60 seconds, in the background).'
+    end
+    self.simTip = self.simTip or Theme.Tip(self.root, 380)
+    self.simTipRow = row
+    self.simTip:Say(text, C.text, anchor)
+end
+
 function LobbyView:MapHover(slot)
     local before = self.mapHoverSlot
     if before == slot then
@@ -1779,7 +1820,8 @@ function LobbyView:Build()
     Head('Team', 'team', 'left')
     Head('Faction', 'faction', layout == 'compact' and 'centre' or 'left')
     Head('Colour', 'color', 'centre')
-    Head('CPU', 'cpu', 'left')
+    -- The share of similar games in which the speed falls below +0 (simspeed.lua).
+    Head('Slowdown', 'cpu', 'left')
     if withOthers then
         Head('Link', 'link', 'left')
         Head('Ping', 'ping')

@@ -508,6 +508,20 @@ set_target_properties(scfa_sim_load_trace_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME sim_load_trace COMMAND scfa_sim_load_trace_tests)
 set_tests_properties(sim_load_trace PROPERTIES LABELS "Sim")
 
+# Added in our engine implementation: the sim-speed probe's curve text and when it is measured again (issue #779).
+add_executable(scfa_sim_probe_curve_tests EXCLUDE_FROM_ALL sim/SimProbeCurveTests.cpp ${CMAKE_SOURCE_DIR}/src/headless/SimProbeCurve.cpp)
+target_link_libraries(scfa_sim_probe_curve_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_sim_probe_curve_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME sim_probe_curve COMMAND scfa_sim_probe_curve_tests)
+set_tests_properties(sim_probe_curve PROPERTIES LABELS "Sim")
+
+# Added in our engine implementation: the lobby's sim-speed prediction against tools/simspeed/lobby.py (issue #779).
+add_executable(scfa_sim_speed_predict_tests EXCLUDE_FROM_ALL sim/SimSpeedPredictTests.cpp ${CMAKE_SOURCE_DIR}/src/headless/SimSpeedPredict.cpp ${CMAKE_SOURCE_DIR}/src/headless/SimProbeCurve.cpp)
+target_link_libraries(scfa_sim_speed_predict_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_sim_speed_predict_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME sim_speed_predict COMMAND scfa_sim_speed_predict_tests)
+set_tests_properties(sim_speed_predict PROPERTIES LABELS "Sim")
+
 # Added in our engine implementation: queue reorder plans (doing a queued order first, dropping an
 # order on another).
 add_executable(scfa_queue_reorder_tests EXCLUDE_FROM_ALL sim/QueueReorderPlanTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/ui/QueueReorderPlan.cpp)

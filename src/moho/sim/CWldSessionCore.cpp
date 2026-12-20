@@ -171,7 +171,8 @@ namespace moho
     mLastBeatWasTick = 0;
     mTimeSinceLastTick = 0.0f;
     gSessionShowedTick = false;
-    SIMSPEEDTRACE_SessionBegin(); // Added in our engine implementation (/simspeedtrace, issue #779)
+    // Added in our engine implementation (/simspeedtrace and the refinement from played games, issue #779).
+    SIMSPEEDTRACE_SessionBegin(sessionInfo.mIsReplay);
     mSessionPauseStateA = 0;
     mRequestingPauseState = 0;
     mRequestingPause = 0;

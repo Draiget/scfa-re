@@ -12,9 +12,12 @@
 #include <string>
 #include <vector>
 
+moho::SimSpeedPlayedGameHook moho::gSimSpeedPlayedGame = nullptr;
+
 namespace
 {
   std::atomic<bool> gTraceOn{false};
+  bool gPlayedOn = false;     // main thread only: a played game's trace for gSimSpeedPlayedGame
   std::FILE* gFile = nullptr; // main thread only
   std::uint64_t gOrigin = 0;  // SIM_LoadTraceNow at the session's start
   std::uint64_t gLastWrite = 0;
@@ -77,11 +80,17 @@ namespace
   }
 } // namespace
 
-void moho::SIMSPEEDTRACE_SessionBegin()
+void moho::SIMSPEEDTRACE_SessionBegin(
+  const bool isReplay
+)
 {
   SIMSPEEDTRACE_SessionEnd();
   fa::vector<fa::string> args;
   if (!CFG_GetArgOption("/simspeedtrace", 1, &args) || args.empty()) {
+    if (!isReplay && gSimSpeedPlayedGame != nullptr && !SIM_LoadTraceOn()) {
+      SIM_LoadTraceStart();
+      gPlayedOn = true;
+    }
     return;
   }
   gFile = std::fopen(args[0].c_str(), "w");
@@ -129,6 +138,13 @@ void moho::SIMSPEEDTRACE_Frame()
 
 void moho::SIMSPEEDTRACE_SessionEnd()
 {
+  if (gPlayedOn) {
+    gPlayedOn = false;
+    const std::vector<SSimLoadRecord> records = SIM_LoadTraceTake();
+    if (gSimSpeedPlayedGame != nullptr) {
+      gSimSpeedPlayedGame(records);
+    }
+  }
   if (!gTraceOn.exchange(false, std::memory_order_relaxed)) {
     return;
   }

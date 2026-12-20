@@ -4780,6 +4780,16 @@ function CreateUI(buildFafMenu)
         openOn = (kept and launcher.pages[kept]) and kept or nil
     end
     launcher:ShowPage(openOn or 'online')
+    -- This PC's sim speed (issue #779), measured in the background when it has no fresh measurement: first launch,
+    -- a new build or CPU, or 30 days on. A while after the menu shows, so start-up and sign-in go first.
+    if not rebuilt then
+        ForkThread(function()
+            WaitSeconds(15)
+            if current == launcher and not Battle.InBattle() then
+                import('/scfa/modules/lua/ui/lobby/simspeed.lua').MaybeStart()
+            end
+        end)
+    end
     -- On a replay's own game files (FafOnline_PlayReplayOn): the replay plays at once (a resume of kind 'watch',
     -- no FAF lobby needed); shown again once it is over, the launcher takes the game back to FAF's current files.
     -- The front end is also built again while the replay loads; the engine says when it is really over
