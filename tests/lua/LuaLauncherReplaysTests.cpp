@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
-// Local replay sorting should share disk reads between frames even when some headers are cached.
+// The launcher's Replays page (data/scfa/modules/lua/ui/launcher/replays.lua) without the launcher: sorting the local
+// list by a replay's own facts reads the uncached headers eight a frame, whichever rows are cached already.
 
 #include <fstream>
 #include <iterator>
@@ -11,10 +12,10 @@
 
 namespace
 {
-  using LuaReplayHeaders = scfa_lua_tests::LuaFixture;
+  using LuaLauncherReplays = scfa_lua_tests::LuaFixture;
 
   TEST_F(
-    LuaReplayHeaders,
+    LuaLauncherReplays,
     CachedEighthRowsCannotSkipEveryYield
   )
   {

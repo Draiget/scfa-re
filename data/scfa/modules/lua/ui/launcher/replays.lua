@@ -611,7 +611,7 @@ function Build(launcher, page)
             self.readingAll = true
             local items = self.localItems or {}
             ForkThread(function()
-                -- A cached replay at every eighth position used to skip every yield.
+                -- Counts files read, not list positions: cached replays cost nothing and must not skip a frame.
                 local reads = 0
                 for _, replay in items do
                     if self.infos[replay.path] == nil then
