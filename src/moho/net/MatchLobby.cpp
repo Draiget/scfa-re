@@ -313,6 +313,11 @@ void moho::LOBBY_ServerSessionLaunched()
   }
 }
 
+void moho::LOBBY_EndServerSessionLobby()
+{
+  delete sServerSessionLobby; // its destructor clears the pointer; the script's object reads as discarded from here on
+}
+
 /**
  * Initializes Lua lobby object state, seeds local lobby identity fields, then
  * wires one manual-reset event to connector select + wait-handle dispatch.
