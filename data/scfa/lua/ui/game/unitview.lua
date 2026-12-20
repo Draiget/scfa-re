@@ -48,6 +48,11 @@ do
         bar.Top:Set(function() return bg.Top() + math.floor(33 * px) end)
         bar.Width:Set(math.floor(232 * px))
         bar.Height:Set(math.floor(19 * px))
+        -- the engineer's reclaimed mass and energy higher up: FAF's place leaves their numbers on the frame's edge
+        local reclaim = controls.ReclaimGroup
+        if reclaim then
+            LayoutHelpers.AtLeftTopIn(reclaim, bg, 188, 48)
+        end
         -- the shield's and the fuel's thin bars under it as wide as it
         for _, thin in { controls.shieldBar, controls.fuelBar } do
             if thin then
