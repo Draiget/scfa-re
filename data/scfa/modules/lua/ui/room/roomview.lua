@@ -1474,12 +1474,20 @@ function LobbyView:Build()
         if exit then
             exit.OnClick(exit)
         end
-    end, 'danger', { icon = 'logout', width = low and 100 or 120 })
-    LayoutHelpers.AtRightTopIn(leave, root, at.sides, at.buttons)
+    end, 'danger', { icon = 'logout', width = low and 100 or 150, height = not low and 44 or nil })
+    self.leave = leave
+    if low then
+        LayoutHelpers.AtRightTopIn(leave, root, at.sides, at.buttons)
+    else
+        LayoutHelpers.AtLeftIn(leave, root, at.sides)
+        leave.Bottom:Set(function() return root.Bottom() - Scale(at.foot) end)
+    end
     local classic = Theme.Button(root, 'Classic view', function()
         view:SetClassic(true)
     end, 'ghost', { icon = 'eye', width = 150 })
-    classic.Right:Set(function() return leave.Left() - Scale(10) end)
+    classic.Right:Set(function()
+        return low and (leave.Left() - Scale(10)) or (root.Right() - Scale(at.sides))
+    end)
     LayoutHelpers.AtTopIn(classic, root, at.buttons)
     Theme.SetVisible(classic, not low) -- FAF's screen needs 768 units
     -- FAF's presets (the host's saved lobby set-ups), for a host of a game with other players.
@@ -1564,7 +1572,7 @@ function LobbyView:Build()
     local _, frameHeight = Widgets.FrameUnits()
     local leftCol = Group(root)
     leftCol.Left:Set(function() return root.Left() + Scale(at.sides) end)
-    leftCol.Right:Set(function() return root.Left() + math.floor(root.Width() * 0.58) end)
+    leftCol.Right:Set(function() return root.Left() + math.floor(root.Width() * (low and 0.58 or 0.63)) end)
     leftCol.Top:Set(function() return line.Bottom() + Scale(at.columns) end)
     leftCol.Bottom:Set(function() return root.Bottom() - Scale(at.foot) end)
     leftCol.Width:Set(function() return leftCol.Right() - leftCol.Left() end)
@@ -1709,14 +1717,17 @@ function LobbyView:Build()
     end
     self:BuildRows()
 
-    -- Observers, in a line under the players.
-    local observersCaption = Theme.Caption(leftCol, 'Observers')
-    observersCaption.Left:Set(function() return leftCol.Left() + Scale(2) end)
-    observersCaption.Top:Set(function() return view.rowsEnd.Top() + Scale(at.observers) end)
-    self.observerText = Theme.Cell(leftCol, 12, C.muted)
-    self.observerText.Left:Set(function() return observersCaption.Right() + Scale(12) end)
-    self.observerText.Right:Set(leftCol.Right)
-    self.observerText.Top:Set(function() return observersCaption.Top() - Scale(2) end)
+    -- Observers, in a line under the players (a low window; a roomy one has them in the middle panel, below).
+    local observersCaption = nil
+    if low then
+        observersCaption = Theme.Caption(leftCol, 'Observers')
+        observersCaption.Left:Set(function() return leftCol.Left() + Scale(2) end)
+        observersCaption.Top:Set(function() return view.rowsEnd.Top() + Scale(at.observers) end)
+        self.observerText = Theme.Cell(leftCol, 12, C.muted)
+        self.observerText.Left:Set(function() return observersCaption.Right() + Scale(12) end)
+        self.observerText.Right:Set(leftCol.Right)
+        self.observerText.Top:Set(function() return observersCaption.Top() - Scale(2) end)
+    end
 
     -- The right column's bottom: ready and launch.
     local actions = Group(rightCol)
@@ -1754,10 +1765,26 @@ function LobbyView:Build()
     self:PlaceObserve(true)
     LayoutHelpers.AtBottomIn(self.observe, actions, 0)
     -- Who the game waits for, over the buttons.
-    self.waiting = Theme.Cell(rightCol, 12, C.muted)
-    self.waiting.Left:Set(rightCol.Left)
-    self.waiting.Right:Set(rightCol.Right)
-    self.waiting.Bottom:Set(function() return actions.Top() - Scale(8) end)
+    self.waiting = Theme.Cell(low and rightCol or root, 12, C.muted)
+    if low then
+        self.waiting.Left:Set(rightCol.Left)
+        self.waiting.Right:Set(rightCol.Right)
+        self.waiting.Bottom:Set(function() return actions.Top() - Scale(8) end)
+    else
+        self.waiting.Left:Set(function() return leave.Right() + Scale(24) end)
+        self.waiting.Right:Set(function() return rightCol.Left() - Scale(16) end)
+        self.waiting.Top:Set(function()
+            return actions.Top() + math.floor((actions.Height() - view.waiting.Height()) / 2)
+        end)
+    end
+    -- A roomy window's band under the players and the map: the chat, observers and mods, the options.
+    local function BandTop()
+        return math.max(view.rowsEnd.Top(), view.mapCard and view.mapCard.Bottom() or 0) + Scale(16)
+    end
+    local function BandBottom()
+        return actions.Top() - Scale(14)
+    end
+    self.chatRight = function() return root.Left() + math.floor(root.Width() * 0.42) end
 
     -- What the map, the options and the chat stand in: the columns, or in a low window a side each under the tabs.
     local mapSide, optionsSide, chatSide = rightCol, rightCol, leftCol
@@ -1783,12 +1810,14 @@ function LobbyView:Build()
     -- Chat under the observers.
     local chat = Theme.Panel(chatSide, C.panel, C.line)
     chat.Left:Set(chatSide.Left)
-    chat.Right:Set(chatSide.Right)
-    chat.Bottom:Set(chatSide.Bottom)
     if low then
+        chat.Right:Set(chatSide.Right)
+        chat.Bottom:Set(chatSide.Bottom)
         chat.Top:Set(chatSide.Top)
     else
-        chat.Top:Set(function() return observersCaption.Bottom() + Scale(12) end)
+        chat.Right:Set(view.chatRight)
+        chat.Bottom:Set(BandBottom)
+        chat.Top:Set(BandTop)
         local chatCaption = Theme.Caption(chat, 'Chat')
         LayoutHelpers.AtLeftTopIn(chatCaption, chat, 14, 10)
     end
@@ -1849,7 +1878,9 @@ function LobbyView:Build()
         self.mapSize = math.max(60, math.min(math.floor(LayoutHelpers.InvScaleNumber(mapSide.Width()) * 0.44),
             math.floor(LayoutHelpers.InvScaleNumber(mapSide.Height())) - modsHeight - 8 - 22))
     else
-        self.mapSize = math.max(120, math.min(180, math.floor(LayoutHelpers.InvScaleNumber(rightCol.Width()) * 0.34)))
+        local rowsHigh = math.floor(LayoutHelpers.InvScaleNumber(self.rowsEnd.Top() - rightCol.Top()))
+        self.mapSize = math.max(220, math.min(400, rowsHigh - 52,
+            math.floor(LayoutHelpers.InvScaleNumber(rightCol.Width()) * 0.55)))
     end
     self:BuildMap(mapSide)
     self.mapCard.Left:Set(mapSide.Left)
@@ -1858,40 +1889,85 @@ function LobbyView:Build()
     self.mapCard.Width:Set(function() return self.mapCard.Right() - self.mapCard.Left() end)
 
     -- Mods and unit restrictions: what the game runs with, each with its button in the card's header.
-    local mods = Theme.Panel(mapSide, C.panel, C.line)
-    mods.Left:Set(mapSide.Left)
-    mods.Right:Set(mapSide.Right)
-    mods.Top:Set(function() return view.mapCard.Bottom() + Scale(low and 8 or 12) end)
-    mods.Height:Set(Scale(modsHeight))
+    local mods = Theme.Panel(low and mapSide or root, C.panel, C.line)
+    if low then
+        mods.Left:Set(mapSide.Left)
+        mods.Right:Set(mapSide.Right)
+        mods.Top:Set(function() return view.mapCard.Bottom() + Scale(8) end)
+        mods.Height:Set(Scale(modsHeight))
+    else
+        mods.Left:Set(function() return view.chatRight() + Scale(14) end)
+        mods.Right:Set(leftCol.Right)
+        mods.Top:Set(BandTop)
+        mods.Bottom:Set(BandBottom)
+        mods.Height:Set(function() return mods.Bottom() - mods.Top() end)
+    end
     mods.Width:Set(function() return mods.Right() - mods.Left() end)
     local modsCaption = Theme.Caption(mods, 'Mods', C.accent)
-    LayoutHelpers.AtLeftTopIn(modsCaption, mods, 14, low and 16 or 12)
+    if low then
+        LayoutHelpers.AtLeftTopIn(modsCaption, mods, 14, 16)
+    else
+        observersCaption = Theme.Caption(mods, 'Observers', C.accent)
+        LayoutHelpers.AtLeftTopIn(observersCaption, mods, 14, 12)
+        self.observerText = Theme.Cell(mods, 12, C.text)
+        self.observerText.Left:Set(function() return mods.Left() + Scale(14) end)
+        self.observerText.Right:Set(function() return mods.Right() - Scale(14) end)
+        self.observerText.Top:Set(function() return observersCaption.Bottom() + Scale(8) end)
+        modsCaption.Left:Set(function() return mods.Left() + Scale(14) end)
+        modsCaption.Top:Set(function() return view.observerText.Bottom() + Scale(22) end)
+    end
     self.modsButton = Theme.Button(mods, 'Manage', function()
         import('/scfa/modules/lua/ui/room/roompages.lua').OpenMods(view)
     end, 'secondary', { icon = 'mods', height = low and 32 or 26, width = low and 98 or 110, size = 12 })
-    LayoutHelpers.AtRightTopIn(self.modsButton, mods, 10, 8)
     self.restrictButton = Theme.Button(mods, 'Restrictions', function()
         api.OpenRestrictions()
     end, 'secondary', { icon = 'lock', height = low and 32 or 26, width = low and 122 or 130, size = 12 })
-    self.restrictButton.Right:Set(function() return view.modsButton.Left() - Scale(8) end)
-    LayoutHelpers.AtTopIn(self.restrictButton, mods, 8)
-    -- One line: the sim mods' names, and the restrictions' count at the end.
+    if low then
+        LayoutHelpers.AtRightTopIn(self.modsButton, mods, 10, 8)
+        self.restrictButton.Right:Set(function() return view.modsButton.Left() - Scale(8) end)
+        LayoutHelpers.AtTopIn(self.restrictButton, mods, 8)
+    else
+        -- the panel's two buttons at its foot, as the mockup's
+        LayoutHelpers.AtRightIn(self.modsButton, mods, 12)
+        self.modsButton.Bottom:Set(function() return mods.Bottom() - Scale(12) end)
+        self.restrictButton.Right:Set(function() return view.modsButton.Left() - Scale(8) end)
+        self.restrictButton.Bottom:Set(self.modsButton.Bottom)
+    end
+    -- The sim mods' names, and the restrictions' count: one line in a low window, two lines in a roomy one.
     self.restrictText = Theme.Text(mods, '', 11, C.muted)
-    self.restrictText.Right:Set(function() return mods.Right() - Scale(14) end)
-    LayoutHelpers.AtTopIn(self.restrictText, mods, modsHeight - 24)
     self.modsText = Theme.Cell(mods, 12, C.text)
     self.modsText.Left:Set(function() return mods.Left() + Scale(14) end)
-    self.modsText.Right:Set(function() return view.restrictText.Left() - Scale(16) end)
-    LayoutHelpers.AtTopIn(self.modsText, mods, modsHeight - 26)
+    if low then
+        self.restrictText.Right:Set(function() return mods.Right() - Scale(14) end)
+        LayoutHelpers.AtTopIn(self.restrictText, mods, modsHeight - 24)
+        self.modsText.Right:Set(function() return view.restrictText.Left() - Scale(16) end)
+        LayoutHelpers.AtTopIn(self.modsText, mods, modsHeight - 26)
+    else
+        self.modsText.Right:Set(function() return mods.Right() - Scale(14) end)
+        self.modsText.Top:Set(function() return modsCaption.Bottom() + Scale(8) end)
+        self.restrictText.Left:Set(function() return mods.Left() + Scale(14) end)
+        self.restrictText.Top:Set(function() return view.modsText.Bottom() + Scale(10) end)
+    end
 
     -- Options: a heading with "only changed" (on by default, scfa_lobby_only_changed) and FAF's full dialog.
+    local optionsPanel = nil
+    if not low then
+        optionsPanel = Theme.Panel(rightCol, C.panel, C.line)
+        optionsPanel.Left:Set(rightCol.Left)
+        optionsPanel.Right:Set(rightCol.Right)
+        optionsPanel.Top:Set(BandTop)
+        optionsPanel.Bottom:Set(BandBottom)
+        Theme.SizeFromEdges(optionsPanel)
+        optionsPanel.Depth:Set(rightCol.Depth) -- under the options' own controls, which are the column's
+    end
     local optionsCaption = Theme.Caption(optionsSide, 'Game options', C.accent)
-    optionsCaption.Left:Set(optionsSide.Left)
     if low then
+        optionsCaption.Left:Set(optionsSide.Left)
         optionsCaption.Top:Set(function() return optionsSide.Top() + Scale(11) end)
         Theme.SetVisible(optionsCaption, false) -- the tab says it
     else
-        optionsCaption.Top:Set(function() return mods.Bottom() + Scale(16) end)
+        optionsCaption.Left:Set(function() return optionsPanel.Left() + Scale(14) end)
+        optionsCaption.Top:Set(function() return optionsPanel.Top() + Scale(16) end)
     end
     self.optionsNote = Theme.Text(optionsSide, '', 11, C.subtle)
     self.optionsNote.Left:Set(function() return optionsCaption.Right() + Scale(12) end)
@@ -1903,7 +1979,7 @@ function LobbyView:Build()
     self.advanced = Theme.Button(optionsSide, 'All options', function()
         import('/scfa/modules/lua/ui/room/roompages.lua').OpenOptions(view)
     end, 'ghost', { icon = 'settings', height = low and 32 or 26, width = 130, size = 12 })
-    self.advanced.Right:Set(optionsSide.Right)
+    self.advanced.Right:Set(function() return low and optionsSide.Right() or (optionsPanel.Right() - Scale(10)) end)
     self.advanced.Top:Set(function() return optionsCaption.Top() - Scale(low and 10 or 7) end)
     -- On unless the player turned it off here (a key of its own: FAF's LobbyHideDefaultOptions is often 'false' from
     -- FAF's own lobby), and written to disk at once, so a game that doesn't end normally keeps the choice too.
@@ -1934,8 +2010,8 @@ function LobbyView:Build()
     }, function(item, double, row)
         view:OpenOption(item, row or view.options)
     end, { sort = false }) -- the options in their groups
-    self.options.Left:Set(optionsSide.Left)
-    self.options.Right:Set(optionsSide.Right)
+    self.options.Left:Set(function() return low and optionsSide.Left() or (optionsPanel.Left() + Scale(6)) end)
+    self.options.Right:Set(function() return low and optionsSide.Right() or (optionsPanel.Right() - Scale(6)) end)
     if low then
         self.options.Top:Set(function() return view.advanced.Bottom() + Scale(6) end)
         self.options.Bottom:Set(optionsSide.Bottom)
@@ -1943,7 +2019,7 @@ function LobbyView:Build()
         self:ShowSide(self.side or 'map')
     else
         self.options.Top:Set(function() return optionsCaption.Bottom() + Scale(8) end)
-        self.options.Bottom:Set(function() return view.waiting.Top() - Scale(10) end)
+        self.options.Bottom:Set(function() return optionsPanel.Bottom() - Scale(8) end)
     end
 
     -- FAF's screen with a way back here, while classic view is on.
