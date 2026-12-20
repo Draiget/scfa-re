@@ -54,7 +54,7 @@ def game_speed(requested, client_speeds):
 
 
 # -------------------------------------------------------------------------------------------- throughput (4.4)
-def throughput(dispatch_ms, speed, lag_ms=500.0, queue_cap=10, follow_speed=False, frame_ms=0.0):
+def throughput(dispatch_ms, speed, lag_ms=500.0, queue_cap=10, follow_speed=False, frame_ms=0.0, deliver_ms=0.0):
     """Game time per real time (a beat is 100 ms of game time at any speed) for one client whose beats take
     dispatch_ms, from the pacing rules of 4.4 run beat by beat:
 
@@ -68,7 +68,9 @@ def throughput(dispatch_ms, speed, lag_ms=500.0, queue_cap=10, follow_speed=Fals
     speed is the requested speed. With follow_speed, T follows the speed the client advertises from the last 24
     beats it had finished when it issued the previous beat (4.2, 4.3), as the only client of the game; otherwise it
     stays at speed. With frame_ms the display takes beats only at frame starts, every frame_ms; otherwise frames are
-    instantaneous. Every other client's commands are taken as already there."""
+    instantaneous. With deliver_ms a beat's commands reach the sim that long after the issue thread sent them (the
+    slowest client's, through the network and the frame loop); otherwise every other client's commands are taken as
+    already there. While lag_ms covers it the delay is hidden; at lag 0 every beat waits for it."""
     if not dispatch_ms:
         return 10.0 ** (speed / 10.0)
     n_beats = len(dispatch_ms)
@@ -111,7 +113,7 @@ def throughput(dispatch_ms, speed, lag_ms=500.0, queue_cap=10, follow_speed=Fals
                 break
             t = step
         issue[n] = t
-        finish[n] = max(finish[n - 1], t) + dispatch_ms[n - 1]
+        finish[n] = max(finish[n - 1], t + deliver_ms) + dispatch_ms[n - 1]
         take[n] = max(due, finish[n])
         if frame_ms > 0.0:
             take[n] = math.ceil(take[n] / frame_ms - 1e-9) * frame_ms
