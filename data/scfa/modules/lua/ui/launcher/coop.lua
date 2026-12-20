@@ -86,6 +86,85 @@ local function Plain(text)
     return (string.gsub(text, '%s+', ' '))
 end
 
+--- The mission's planet as a hologram, `px` pixels square, in its faction's light: the globe in lines of light, its
+--- lands a faint wash placed by the mission's name, an orbit and the landing zone. A texture path, or nil when this
+--- build can't draw SVG. Added in our engine implementation.
+local holograms = {}
+function PlanetHologram(mission, px)
+    if not rawget(_G, 'ScfaUi_Svg') or not mission or px < 16 then
+        return nil
+    end
+    local skin = string.lower(mission.faction or '')
+    local id = (mission.folder or mission.name or '') .. '|' .. skin .. '|' .. px
+    if holograms[id] ~= nil then
+        return holograms[id] or nil
+    end
+    local palette = import('/scfa/modules/lua/ui/remaster/vector.lua').Palette(skin)
+    local glow, core = '#' .. palette.glow, '#' .. palette.core
+    local name = mission.name or ''
+    local seed = 17
+    for i = 1, string.len(name) do
+        seed = math.mod(seed * 31 + string.byte(name, i), 9973)
+    end
+    local function Next()
+        seed = math.mod(seed * 1103 + 4271, 9973)
+        return seed / 9973
+    end
+    local function F(value)
+        return string.format('%.1f', value)
+    end
+    local c, r = px / 2, px * 0.3
+    local C2 = F(c) .. '" cy="' .. F(c)
+    local tilt = 'rotate(-18 ' .. F(c) .. ' ' .. F(c) .. ')'
+    local s = {
+        '<svg xmlns="http://www.w3.org/2000/svg" width="' .. px .. '" height="' .. px .. '">',
+        '<clipPath id="globe"><circle cx="' .. C2 .. '" r="' .. F(r) .. '"/></clipPath>',
+        '<circle cx="' .. C2 .. '" r="' .. F(r * 1.08) .. '" fill="' .. glow .. '" opacity="0.2" style="filter: blur(' ..
+            F(px * 0.03) .. ')"/>',
+        -- the orbit: all of it under the globe, which hides the far side; the near half again over it, below
+        '<ellipse cx="' .. C2 .. '" rx="' .. F(r * 1.45) .. '" ry="' .. F(r * 0.32) .. '" transform="' .. tilt ..
+            '" fill="none" stroke="' .. glow .. '" stroke-dasharray="2 6" opacity="0.6"/>',
+        '<circle cx="' .. C2 .. '" r="' .. F(r) .. '" fill="#020507" opacity="0.85"/>',
+        '<g clip-path="url(#globe)"><circle cx="' .. F(c - r * 0.25) .. '" cy="' .. F(c - r * 0.3) .. '" r="' ..
+            F(r * 0.75) .. '" fill="' .. glow .. '" opacity="0.14" style="filter: blur(' .. F(r * 0.3) .. ')"/>',
+        '<g transform="' .. tilt .. '" fill="none" stroke="' .. glow .. '" stroke-width="1" opacity="0.55">',
+    }
+    -- the parallels, then the meridians
+    for k = -3, 3 do
+        local dy = k * r / 4
+        local rx = r * math.sqrt(1 - (dy / r) * (dy / r))
+        table.insert(s, '<ellipse cx="' .. F(c) .. '" cy="' .. F(c + dy) .. '" rx="' .. F(rx) .. '" ry="' ..
+            F(rx * 0.18) .. '"/>')
+    end
+    for k = 0, 5 do
+        table.insert(s, '<ellipse cx="' .. C2 .. '" rx="' .. F(math.max(0.5, r * math.abs(math.cos(k * math.pi / 6)))) ..
+            '" ry="' .. F(r) .. '"/>')
+    end
+    table.insert(s, '</g><g fill="' .. glow .. '" opacity="0.22">')
+    -- the lands: four washes the mission's name places
+    for _ = 1, 4 do
+        local x, y = c + (Next() - 0.5) * 1.3 * r, c + (Next() - 0.5) * 1.3 * r
+        table.insert(s, '<ellipse cx="' .. F(x) .. '" cy="' .. F(y) .. '" rx="' .. F((0.25 + Next() * 0.3) * r) ..
+            '" ry="' .. F((0.12 + Next() * 0.18) * r) .. '" transform="rotate(' .. F(Next() * 80 - 40) .. ' ' .. F(x) ..
+            ' ' .. F(y) .. ')"/>')
+    end
+    table.insert(s, '</g></g>')
+    table.insert(s, '<circle cx="' .. C2 .. '" r="' .. F(r) .. '" fill="none" stroke="' .. core ..
+        '" stroke-width="1.4" opacity="0.8"/>')
+    table.insert(s, '<path d="M' .. F(c - r * 1.45) .. ' ' .. F(c) .. ' A' .. F(r * 1.45) .. ' ' .. F(r * 0.32) ..
+        ' 0 0 0 ' .. F(c + r * 1.45) .. ' ' .. F(c) .. '" transform="' .. tilt .. '" fill="none" stroke="' .. glow ..
+        '" stroke-dasharray="2 6" opacity="0.6"/>')
+    -- the landing zone, on the lit side
+    local lx, ly = c + r * (0.1 + Next() * 0.35), c + r * (Next() * 0.5 - 0.2)
+    local mark = math.max(3, px * 0.04)
+    table.insert(s, '<circle cx="' .. F(lx) .. '" cy="' .. F(ly) .. '" r="' .. F(mark) .. '" fill="none" stroke="' ..
+        core .. '" stroke-width="1.6"/><circle cx="' .. F(lx) .. '" cy="' .. F(ly) .. '" r="' .. F(mark * 0.35) ..
+        '" fill="' .. core .. '"/></svg>')
+    local texture = ScfaUi_Svg(px, px, { table.concat(s, '') })
+    holograms[id] = texture or false
+    return texture
+end
+
 --- A mission's map from FAF's content server: the mission's own download, else the map vault's by folder name
 --- (FAF's vault lists no co-op maps, so that is only for a mission without one). Installed where the game sees it
 --- at once; then the mission is hosted. The page's refresh shows how far it got.
@@ -360,6 +439,11 @@ function Build(launcher, page)
     LayoutHelpers.FillParentFixedBorder(view.pictureMap, view.picture, 1)
     view.pictureMap.Depth:Set(function() return view.picture.Depth() + 2 end)
     view.placeholder = Theme.Icon(view.picture, 'maps', 40, C.subtle, 1.5)
+    -- Added in our engine implementation: where FAF has no picture, the mission's planet as a hologram.
+    view.hologram = Bitmap(view.picture)
+    view.hologram:DisableHitTest()
+    LayoutHelpers.FillParentFixedBorder(view.hologram, view.picture, 1)
+    view.hologram.Depth:Set(function() return view.picture.Depth() + 2 end)
     LayoutHelpers.AtCenterIn(view.placeholder, view.picture)
     view.name = Theme.Cell(detail, low and 15 or 18, C.text, true)
     view.facts = Theme.Cell(detail, 12, C.muted)
@@ -763,8 +847,17 @@ function Build(launcher, page)
             self.shownPicture = picture
             self.pictureMap:SetTexture(picture)
         end
+        local hologram = nil
+        if not picture and mission then
+            hologram = PlanetHologram(mission, math.floor(self.picture.Width()) - 2)
+            if hologram and self.shownHologram ~= hologram then
+                self.shownHologram = hologram
+                self.hologram:SetTexture(hologram)
+            end
+        end
         Theme.SetVisible(self.pictureMap, picture ~= nil)
-        Theme.SetVisible(self.placeholder, picture == nil)
+        Theme.SetVisible(self.hologram, hologram ~= nil)
+        Theme.SetVisible(self.placeholder, picture == nil and hologram == nil)
         local results = mission and self.results[mission.id]
         -- Only the completions by the chosen number of players (kept until the results or the count change).
         if results and self.playersShown > 0 then
