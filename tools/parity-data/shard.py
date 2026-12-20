@@ -543,8 +543,10 @@ class Shard:
         """--load-trace: the sim-speed probe (tools/simspeed/mkprobe.py) played PROBE_RUNS times before the replays,
         alone, so each job's CPU has a probe curve next to its replays' series (issue #779). Writes
         <out>/probe/<n>.lt and .log and <out>/probe/cpu.txt."""
-        # The CI pack has no stock map files: FAF serves Hanna Oasis as a vault map, the same .scmap and save.
-        stock = find_folder(self.retail_maps, "SCMP_028") or self.map_folder("scmp_028")
+        # The CI pack has no stock map files: FAF serves Hanna Oasis as a vault map, the same .scmap and save. The probe's
+        # scenario loads them from /maps/scmp_028, so a downloaded copy goes into the probe's vault under that name.
+        in_pack = find_folder(self.retail_maps, "SCMP_028")
+        stock = in_pack or self.map_folder("scmp_028")
         out = os.path.join(self.args.out, "probe")
         work = os.path.join(self.args.work, "probe")
         os.makedirs(out, exist_ok=True)
@@ -553,6 +555,8 @@ class Shard:
         scfa = os.path.join(work, "probe.scfareplay")
         subprocess.run([sys.executable, mkprobe, scfa, "--vault", os.path.join(work, "vault"), "--stock", stock],
                        check=True, stdout=subprocess.DEVNULL)
+        if not in_pack:
+            link_tree(stock, os.path.join(work, "vault", "maps", "scmp_028"))
         with open(os.path.join(work, "prefs", "Game.prefs"), "w", encoding="utf-8", newline="\n") as f:
             f.write(GAME_PREFS % "simprobe")
         init = os.path.join(self.args.pack, "bin", "init_probe.lua")
