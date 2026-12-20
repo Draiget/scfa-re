@@ -3,9 +3,9 @@
 #pragma once
 
 // Added in our engine implementation: while the frames run long (a map load, a replay seek catching up, a big
-// interface build), the engine draws a small turning spinner over the interface, so a slow window reads as busy
-// rather than hung. It is drawn by the engine, not by Lua, and turns with the wall clock, so each frame that does
-// get drawn shows it moved.
+// interface build), the engine draws a small box with a turning spinner and a line ("Catching up: the main thread is
+// lagging") under the Diplomacy tab, in the current look, so a slow window reads as busy rather than hung. It is drawn
+// by the engine, not by Lua, and turns with the wall clock, so each frame that does get drawn shows it moved.
 
 namespace moho
 {
@@ -50,9 +50,9 @@ namespace moho
   /** Dot `index`'s brightness at `nowSeconds`: 1 for the leading dot, less for each one behind it. */
   [[nodiscard]] float UiBusyDotAlpha(int index, double nowSeconds);
 
-  /** Draws the spinner on head `head` (`width` x `height` pixels) when frames run long; nothing when they don't. */
+  /** Draws the box on head `head` (`width` x `height` pixels) when frames run long; nothing when they don't. */
   void UI_DrawBusyIndicator(int head, CD3DPrimBatcher& batcher, float width, float height);
 
-  /** `ui_BusyIndicator`: 1 (the default) draws the spinner, 0 never does. */
+  /** `ui_BusyIndicator`: 1 (the default) draws the box, 0 never does. */
   extern bool ui_BusyIndicator;
 } // namespace moho
