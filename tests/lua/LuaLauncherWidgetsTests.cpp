@@ -29,8 +29,10 @@ namespace
         lookups = 0
         function DiskGetFileInfo(path) lookups = lookups + 1 return files[path] and {} or false end
         local function Edge()
-          return { Set = function(self, value) self.value = value end }
+          return setmetatable({ Set = function(self, value) self.value = value end },
+                              { __call = function() return 100 end })
         end
+        local function Noop() end
         -- A layout value as MAUI's: a number, a function of others or another value, read by calling it.
         function Var(value)
           local var = { value = value }
@@ -48,6 +50,8 @@ namespace
           function control:Destroy() self.destroyed = true end
           function control:SetSolidColor(color) self.color = color end
           function control:SetClip(clip) self.clipped = clip end
+          function control:SetText(text) self.text = text end
+          function control:GetStringAdvance(text) return string.len(text) * 6 end
           function control:GetRootFrame() return screen end
           function control:Place(left, top, width, height)
             self.Left:Set(left) self.Top:Set(top) self.Width:Set(width) self.Height:Set(height)
@@ -68,14 +72,16 @@ namespace
         low = false
         function import(path)
           if path == '/scfa/modules/lua/ui/launcher/theme.lua' then
-            return { Colors = {}, Scale = function(n) return n end, Low = function() return low end,
+            return { Colors = { clear = 'clear', raised = 'raised', selected = 'selected' },
+                     Cell = Control, Text = Control, SetText = Noop, SetColor = Noop, Touch = function() return false end,
+                     RowHeight = function() return 28 end, Scale = function(n) return n end, Low = function() return low end,
                      SetVisible = function(control, visible) control.visible = visible end,
                      Rect = function(parent, color) local rect = Control() rect.color = color return rect end,
                      Panel = function() return Control() end, Title = function() return Control() end,
                      SizeFromEdges = function() end, Brackets = function() end, WheelArea = function() end,
                      WheelNotches = function(event) return event.WheelRotation > 0 and -1 or 1 end }
           elseif path == '/lua/ui/uiutil.lua' then
-            return { GetCursor = function(name) return name end }
+            return { GetCursor = function(name) return name end, UIFile = function(path) return path end }
           elseif path == '/scfa/modules/lua/ui/launcher/anim.lua' then
             return {
               DialogIn = function() end,
@@ -107,7 +113,7 @@ namespace
           elseif path == '/lua/lazyvar.lua' then
             return { Create = Var }
           elseif path == '/lua/maui/layouthelpers.lua' then
-            return { AtVerticalCenterIn = function() end, FillParent = function() end, AtCenterIn = function() end,
+            return { SetHeight = Noop, AtLeftIn = Noop, AtVerticalCenterIn = Noop, FillParent = Noop, AtCenterIn = Noop,
                      InvScaleNumber = function(n) return n end,
                      SetWidth = function(control, width) control.Width:Set(width) end,
                      SetDimensions = function(control, width, height)
@@ -124,6 +130,107 @@ namespace
       Run(source);
     }
   };
+
+  TEST_F(
+    LuaLauncherWidgets,
+    SortingReadsEachKeyOnceAndPreservesTiesAndMissingValues
+  )
+  {
+    Run(R"(
+      items = {
+        { id = 'a', value = 'Tom' }, { id = 'b', value = '#4' }, { id = 'c', value = '' },
+        { id = 'd', value = '1,203' }, { id = 'e', value = 4 }, { id = 'f', value = 'tom' },
+        { id = 'g' }, { id = 'h', value = 'Alice' }
+      }
+      reads = 0
+      function Order(down)
+        local sorted = Sorted(items, function(item) reads = reads + 1 return item.value end, down)
+        local names = {}
+        for i, item in sorted do names[i] = item.id end
+        return table.concat(names)
+      end
+    )");
+    EXPECT_EQ(Str("return Order(false)"), "bedhafcg");
+    EXPECT_EQ(Str("return Order(true)"), "afhdbecg");
+    EXPECT_EQ(Num("return reads"), 16.0);
+    EXPECT_TRUE(Bool("return items[1].id == 'a' and items[8].id == 'h'"));
+  }
+
+  TEST_F(
+    LuaLauncherWidgets,
+    AListResizesOnlyItsTailAndRepaintsChangedRows
+  )
+  {
+    Run(R"(
+      function ScrollMark() end
+      local function Name(item) return item.key end
+      local function Hover(item) hovered = item and item.key or false end
+      list = VirtualList({}, { { 'Title', 0.5, Name }, { 'Map', 0.5, Name } },
+                         function() end, { sort = false, onHover = Hover })
+      list.body:Place(10, 0, 400, 84)
+      list.items = { { key='a' }, { key='b' }, { key='c' }, { key='d' }, { key='e' }, { key='f' } }
+      list:Paint()
+      first, fifth = list.rows[1], list.rows[5]
+      writes = 0
+      function first:SetSolidColor(color) self.color = color writes = writes + 1 end
+      list:Paint()
+    )");
+    EXPECT_EQ(Num("return writes"), 0.0);
+    EXPECT_EQ(Num("return first.cells[1].Right()"), 204.0);
+    Run(R"(
+      first:HandleEvent({ Type='MouseEnter' })
+      list.body:Place(10, 0, 600, 112)
+      list:Paint()
+      sixth = list.rows[6]
+    )");
+    EXPECT_TRUE(Bool("return first == list.rows[1] and not first.destroyed and sixth and hovered == 'a'"));
+    EXPECT_EQ(Num("return first.cells[1].Right()"), 304.0);
+    EXPECT_TRUE(Bool("return first.color == 'raised' and writes == 1"));
+    Run(R"(
+      list.selectedKey = 'a'
+      list:Paint()
+      list:Paint()
+      sixth:HandleEvent({ Type='MouseEnter' })
+      list.body.Height:Set(56)
+      list:Paint()
+    )");
+    EXPECT_TRUE(
+      Bool("return list.rows[1] == first and table.getn(list.rows) == 4 and fifth.destroyed and sixth.destroyed")
+    );
+    EXPECT_TRUE(Bool("return not hovered and not list.hoverRow and first.color == 'selected' and writes == 2"));
+    Run("list.items[1] = { key='new' } list:Paint()");
+    EXPECT_TRUE(Bool("return first.item.key == 'new' and first.color == 'clear' and writes == 3"));
+  }
+
+  TEST_F(
+    LuaLauncherWidgets,
+    PlayerTagReusesItsFlagButStillFollowsChangesAndLateFacts
+  )
+  {
+    Run(R"(
+      files['/countries/gb.dds'] = true
+      tag = PlayerTag({}, 13)
+      player = { login='A', country='GB', clan='one' }
+      tag:Set(player)
+      player.login, player.color = 'B', 'red'
+      tag:Set(player)
+    )");
+    EXPECT_TRUE(Bool("return lookups == 1 and tag.flag.loads == 1 and tag.flag.visible"));
+    EXPECT_TRUE(Bool("return tag.login == 'B' and tag.color == 'red' and tag.name.Left() == 31"));
+    Run("tag:Set({ login='C' })");
+    EXPECT_TRUE(Bool("return not tag.flag.visible and tag.name.Left() == 0"));
+    Run(R"(
+      function FafOnline_Player(login) return { country='au', clan='two' } end
+      tag:Set({ login='C' })
+    )");
+    EXPECT_TRUE(Bool("return not tag.flag.visible and tag.name.Left() == 5"));
+    Run("files['/countries/au.dds'] = true tag:Set({ login='C' })");
+    EXPECT_TRUE(
+      Bool("return tag.flag.texture == '/countries/au.dds' and tag.flag.loads == 2 and tag.name.Left() == 31")
+    );
+    Run("tag:Set(nil)");
+    EXPECT_TRUE(Bool("return not tag.flag.visible and tag.name.Left() == 0 and tag.login == nil"));
+  }
 
   TEST_F(
     LuaLauncherWidgets,
