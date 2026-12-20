@@ -2084,6 +2084,40 @@ TEST(
   EXPECT_EQ(channel.connectorsGone, 1);
 }
 
+// Issue #773: the session's channel is freed while the lobby holding the connector lives on (the launcher took over
+// after a lost link): the connector reads and sends nothing more, ends each connection once, and can still go.
+TEST(
+  RelayConnector,
+  TheChannelMayGoBeforeTheLobby
+)
+{
+  SRecorder lobby;
+  auto channel = std::make_unique<SLoopChannel>();
+  auto* const connector = new CServerRelayConnector(*channel);
+  moho::INetConnection* const toHost = connector->Connect(AddressOf(1001), PortOf(1001));
+  toHost->PushReceiver(100, 120, &lobby);
+  toHost->PushReceiver(200, 210, &lobby);
+  connector->Pull();
+  ASSERT_EQ(lobby.Count(kConnMade, toHost), 1u);
+
+  channel.reset();
+  connector->Pull();
+  connector->Pull();
+  EXPECT_EQ(lobby.Count(kConnLostEof, toHost), 1u);
+  WriteMessage(*toHost, {kJoin, 3u, 0u}); // goes nowhere
+  moho::INetConnection* const later = connector->Connect(AddressOf(1002), PortOf(1002));
+  later->PushReceiver(200, 210, &lobby);
+  connector->Pull();
+  EXPECT_EQ(lobby.Count(kConnLostEof, later), 0u); // made after the channel went: waits quietly
+  connector->Destroy();
+
+  // The other order still tells the channel its connector went.
+  SLoopChannel kept;
+  auto* const second = new CServerRelayConnector(kept);
+  second->Destroy();
+  EXPECT_EQ(kept.connectorsGone, 1);
+}
+
 // Plan WP2.14: the host's launch against the match (server/RoomSignaller.h).
 TEST(
   LaunchCheck,

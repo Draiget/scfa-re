@@ -5,12 +5,16 @@
 // for Bitmap:SetTexture.
 
 #include <algorithm>
+#include <cctype>
+#include <cmath>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <cstdio>
 #include <expected>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -22,9 +26,17 @@
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/render/UiBackdrop.h"
 #include "moho/render/font/MsdfTextGpuRenderer.h"
+#include "moho/render/textures/BatchTextureStats.h"
+#include "moho/ui/UiPrivate.h"
 #include "moho/ui/UiShape.h"
 #include "moho/ui/UiArt.h"
+#include "moho/ui/UiVecLuaPictures.h"
+#include "moho/ui/UiVecRaster.h"
+#include "moho/ui/UiVecSvg.h"
+#include "scfa/gal/RenderProfiler.h"
 #include "scfa/gal/backends/common/ImageCodec.h"
+
+extern "C" const LuaPlus::TObject* luaH_getnum(Table* t, int key);
 
 namespace
 {
@@ -82,7 +94,9 @@ namespace
   )
   {
     if (FindImage(path) == nullptr) {
+      const std::int64_t start = scfa::gal::RenderProfiler::NowTicks();
       const auto image = draw();
+      moho::batch_texture_stats::OnPicture(scfa::gal::RenderProfiler::NowTicks() - start, false);
       if (!image) {
         lua_pushnil(L);
         lua_pushstring(L, image.error().c_str());
@@ -304,8 +318,104 @@ namespace
     return document;
   }
 
+  /** Added in our engine implementation: `layers` as one vector picture in the texture's pixels, its view box the
+   *  part inside the texture's 1-pixel border; nothing when a layer isn't SVG the vector format holds. */
+  std::optional<moho::UiVecCompiled> CompileLayers(
+    const int width,
+    const int height,
+    const std::vector<SvgLayer>& layers
+  )
+  {
+    if (width < 4 || height < 4) {
+      return std::nullopt;
+    }
+    moho::UiVecCompiled out;
+    out.viewBox[0] = 1.0;
+    out.viewBox[1] = 1.0;
+    out.viewBox[2] = width - 2.0;
+    out.viewBox[3] = height - 2.0;
+    std::uint32_t groups = 0u;
+    std::uint32_t clips = 0u;
+    for (const SvgLayer& layer : layers) {
+      // each document stretched over the picture inside its inset, as DrawSvgLayers draws it
+      const int inset = std::clamp(layer.inset, 0, std::max(0, std::min(width, height) / 2 - 1));
+      const double target[4] = {
+        static_cast<double>(inset),
+        static_cast<double>(inset),
+        static_cast<double>(width - 2 * inset),
+        static_cast<double>(height - 2 * inset),
+      };
+      auto compiled = moho::UiVecCompileSvg(layer.document, "ScfaUi_Svg", moho::kUiVecTolerance, target);
+      if (!compiled) {
+        return std::nullopt;
+      }
+      std::uint32_t lastGroup = 0u;
+      std::uint32_t lastClip = 0u;
+      for (const moho::UiVecCompiledLayer& item : compiled->layers) {
+        lastGroup = std::max(lastGroup, item.group & 0xffffu);
+        lastClip = std::max(lastClip, item.group >> 16);
+      }
+      // the layer's opacity applies once to all it draws: one more opacity group, or into the groups it has
+      const double opacity = std::clamp(static_cast<double>(layer.opacity), 0.0, 1.0);
+      const std::uint32_t own = opacity < 1.0 ? groups + lastGroup + 1u : 0u;
+      if (own > 0xffffu || groups + lastGroup > 0xffffu || clips + lastClip > 0xffffu) {
+        return std::nullopt;
+      }
+      const double blur = std::max(0.0, static_cast<double>(layer.blur));
+      const auto paintBase = static_cast<std::uint32_t>(out.paints.size());
+      for (moho::UiVecCompiledLayer& item : compiled->layers) {
+        std::uint32_t group = item.group & 0xffffu;
+        std::uint32_t clip = item.group >> 16;
+        group = group != 0u ? group + groups : 0u;
+        clip = clip != 0u ? clip + clips : 0u;
+        if (opacity < 1.0) {
+          if (group != 0u) {
+            item.groupOpacity *= opacity;
+          } else {
+            group = own;
+            item.groupOpacity = opacity;
+          }
+        }
+        item.group = group | (clip << 16);
+        item.paint += paintBase;
+        const bool clipOutline =
+          item.kind == moho::UiVecLayerKind::ClipNonZero || item.kind == moho::UiVecLayerKind::ClipEvenOdd;
+        if (blur > 0.0 && !clipOutline) {
+          // the layer's blur adds to its shapes' own (Gaussians add as variances)
+          item.blur = std::sqrt(item.blur * item.blur + blur * blur);
+          item.bounds[0] -= 3.0 * blur;
+          item.bounds[1] -= 3.0 * blur;
+          item.bounds[2] += 3.0 * blur;
+          item.bounds[3] += 3.0 * blur;
+        }
+        out.layers.push_back(std::move(item));
+      }
+      for (moho::UiVecCompiledPaint& paint : compiled->paints) {
+        out.paints.push_back(std::move(paint));
+      }
+      groups += lastGroup + (own != 0u ? 1u : 0u);
+      clips += lastClip;
+    }
+    return out;
+  }
+
   /** string|nil, why = ScfaUi_Svg(widthPixels, heightPixels, layers[, layoutWidth, layoutHeight]): each layer an SVG
    *  document, or a table { svg = document, blur = pixels, opacity = 0..1 }, the first at the bottom. */
+  // Added in our engine implementation: `picture` alone in a pack, for the CPU rasterizer; null when it won't pack.
+  std::shared_ptr<const moho::UiVecPack> OnePicturePack(
+    const moho::UiVecCompiled& picture
+  )
+  {
+    const std::pair<std::string_view, const moho::UiVecCompiled*> one[1] = {{"p", &picture}};
+    auto bytes = moho::UiVecBuildPack(std::span<const std::pair<std::string_view, const moho::UiVecCompiled*>>(one));
+    if (!bytes) {
+      return nullptr;
+    }
+    auto pack = std::make_shared<moho::UiVecPack>();
+    std::string why;
+    return pack->Load(std::move(*bytes), why) && pack->Pictures().size() == 1u ? pack : nullptr;
+  }
+
   int SvgBody(
     lua_State* const L
   )
@@ -356,7 +466,102 @@ namespace
       request += layer.document;
       layers.push_back(std::move(layer));
     }
-    return PushPicture(L, NameFor("svg", request), [&]() -> std::expected<Image, std::string> {
+    const std::string path = NameFor("svg", request);
+    std::shared_ptr<const moho::UiVecPack> raster; // the picture compiled, when it is
+    // Added in our engine implementation: one design file filling the picture (inset 1, the texture's border) is
+    // also in the vector pack under its archive path, which bitmaps draw on the GPU (ren_UiSvgPictures).
+    if (
+      layers.size() == 1u && files.size() == 1u && layers[0].blur == 0.0f && layers[0].opacity == 1.0f &&
+      layers[0].inset == 1
+    ) {
+      std::string name = files[0].second;
+      std::transform(name.begin(), name.end(), name.begin(), [](const unsigned char c) {
+        return c == '\\' ? '/' : static_cast<char>(std::tolower(c));
+      });
+      constexpr std::string_view kMount = "/scfa/";
+      if (name.starts_with(kMount)) {
+        RegisterVecSource(path, name.substr(kMount.size()));
+      }
+    } else if (moho::ren_UiSvgPictures && FindVecSource(path).empty()) {
+      // Added in our engine implementation: any other picture of SVG the vector format holds is compiled for the GPU
+      // too, which draws it in place of the texture (a Lua-made picture, named by its serial)
+      std::vector<SvgLayer> documents = layers;
+      bool read = true;
+      for (const auto& [index, file] : files) {
+        std::optional<std::string> text = ReadMountedText(file);
+        if (!text) {
+          read = false;
+          break;
+        }
+        documents[index].document = std::move(*text);
+      }
+      if (std::optional<moho::UiVecCompiled> picture = read ? CompileLayers(width, height, documents) : std::nullopt) {
+        raster = OnePicturePack(*picture);
+        if (const std::uint32_t serial = moho::UI_AddLuaVecPicture(path, std::move(*picture)); serial != 0u) {
+          RegisterVecSource(path, "#" + std::to_string(serial));
+        }
+      }
+    }
+    // Added in our engine implementation: a picture the GPU draws from its vector form is drawn on the CPU only once
+    // its texels are read (a tinted or tiled bitmap, the GPU route off); its files are read and linked now.
+    if (moho::ren_UiSvgPictures && !FindVecSource(path).empty()) {
+      if (FindImage(path) == nullptr && FindDeferred(path) == nullptr) {
+        for (const auto& [index, file] : files) {
+          std::optional<std::string> text = ReadMountedText(file);
+          if (!text) {
+            lua_pushnil(L);
+            lua_pushstring(L, ("no such SVG file: " + file).c_str());
+            return 2;
+          }
+          layers[index].document = std::move(*text);
+        }
+        auto picture = std::make_shared<DeferredPicture>();
+        picture->width = width;
+        picture->height = height;
+        picture->logicalWidth = layoutWidth;
+        picture->logicalHeight = layoutHeight;
+        if (!raster) {
+          if (std::optional<moho::UiVecCompiled> compiled = CompileLayers(width, height, layers)) {
+            raster = OnePicturePack(*compiled);
+          }
+        }
+        if (raster) {
+          // drawn as the GPU draws it, from the same layers (UiVecRaster.h)
+          picture->bytes = raster->Bytes().size();
+          picture->draw = [raster, width, height, layoutWidth, layoutHeight]() -> std::expected<Image, std::string> {
+            Image image;
+            image.width = width;
+            image.height = height;
+            image.logicalWidth = layoutWidth;
+            image.logicalHeight = layoutHeight;
+            image.rgba.resize(static_cast<std::size_t>(width) * height * 4u);
+            moho::UiVecRasterize(*raster, raster->Pictures()[0], width, height, 0.0f, 0.0f, 1.0f, image.rgba);
+            return image;
+          };
+          RegisterDeferred(path, std::move(picture));
+          moho::batch_texture_stats::OnPicture(-1, false);
+          lua_pushstring(L, path.c_str());
+          return 1;
+        }
+        for (SvgLayer& layer : layers) {
+          layer.document = LinkTextures(std::move(layer.document));
+          picture->bytes += layer.document.size();
+        }
+        picture->draw = [width, height, layoutWidth, layoutHeight, layers = std::move(layers)] {
+          auto image = DrawSvgLayers(width, height, layers);
+          if (image) {
+            image->logicalWidth = layoutWidth;
+            image->logicalHeight = layoutHeight;
+          }
+          return image;
+        };
+        RegisterDeferred(path, std::move(picture));
+        moho::batch_texture_stats::OnPicture(-1, false);
+      }
+      lua_pushstring(L, path.c_str());
+      return 1;
+    }
+    return PushPicture(L, path, [&]() -> std::expected<Image, std::string> {
       for (const auto& [index, file] : files) {
         std::optional<std::string> text = ReadMountedText(file);
         if (!text) {
@@ -410,6 +615,127 @@ namespace
     }
     moho::UI_SetBackdropAreas(std::move(areas));
     return 0;
+  }
+
+  /**
+   * One layout value as Lua's `control.Left()` reads it: the number the lazy var holds, else the lazy var called,
+   * which works it out and keeps it as Lua does. False when that fails; nothing is stored then.
+   */
+  bool ReadLayoutValue(
+    LuaPlus::LuaState* const state,
+    const moho::CScriptLazyVar_float& value,
+    lua_Number& out
+  )
+  {
+    const LuaPlus::LuaObject& object = value;
+    if (object.m_state == nullptr) {
+      return false;
+    }
+    if (object.m_object.tt == LUA_TTABLE) {
+      const LuaPlus::TObject* const slot = luaH_getnum(static_cast<Table*>(object.m_object.value.p), 1);
+      if (slot->tt == LUA_TNUMBER) {
+        out = slot->value.n;
+        return true;
+      }
+    }
+    lua_State* const L = state->m_state;
+    const int top = lua_gettop(L);
+    object.PushStack(state);
+    const bool ok = LuaCallProtected(L, 0, 1) == 0 && lua_isnumber(L, -1);
+    if (ok) {
+      out = lua_tonumber(L, -1);
+    }
+    lua_settop(L, top);
+    return ok;
+  }
+
+  /**
+   * changed, shown, gone = ScfaUi_Edges(controls, out[, ownerKey, owner]): for each control of the list that shows
+   * (alpha over 0.01, no hidden control above it) and whose layout reads, seven entries in `out` from the start:
+   * control, left, top, right, bottom, depth, alpha. `changed` says whether any differ from what `out` held; `gone`
+   * counts controls destroyed or (with ownerKey) whose field ownerKey is no longer `owner`. Added in our engine
+   * implementation: what Lua read control by control each frame, in one call.
+   */
+  int EdgesBody(
+    lua_State* const L
+  )
+  {
+    if (!lua_istable(L, 1) || !lua_istable(L, 2)) {
+      luaL_error(L, "ScfaUi_Edges(controls, out[, ownerKey, owner]) takes two tables");
+    }
+    const bool owned = lua_gettop(L) >= 4 && lua_isstring(L, 3);
+    LuaPlus::LuaState* const state = moho::SCR_ResolveBindingState(L);
+    const int count = lua_getn(L, 1);
+    int shown = 0;
+    int gone = 0;
+    bool changed = false;
+    // writes out[at] and notes whether it held something else
+    const auto Put = [&](const int at, const auto push) {
+      lua_rawgeti(L, 2, at);
+      push();
+      if (!lua_rawequal(L, -1, -2)) {
+        changed = true;
+        lua_rawseti(L, 2, at);
+        lua_pop(L, 1);
+      } else {
+        lua_pop(L, 2);
+      }
+    };
+    for (int i = 1; i <= count; ++i) {
+      lua_rawgeti(L, 1, i);
+      const int item = lua_gettop(L);
+      if (!lua_istable(L, item)) {
+        lua_pop(L, 1);
+        continue;
+      }
+      LuaPlus::LuaObject object(LuaPlus::LuaStackObject(state, item));
+      moho::CScriptObject** const slot = moho::SCR_ScriptObjectSlot(object);
+      bool alive = slot != nullptr && *slot != nullptr;
+      if (alive && owned) {
+        lua_pushvalue(L, 3);
+        lua_rawget(L, item);
+        alive = lua_rawequal(L, -1, 4) != 0;
+        lua_pop(L, 1);
+      }
+      if (!alive) {
+        ++gone;
+        lua_pop(L, 1);
+        continue;
+      }
+      moho::CMauiControl* const control = moho::SCR_FromLua_CMauiControl(object, state);
+      bool hidden = false;
+      for (moho::CMauiControl* at = control; at != nullptr; at = at->GetParent()) {
+        if (at->IsHidden()) {
+          hidden = true;
+          break;
+        }
+      }
+      lua_Number edges[5] = {};
+      const bool laid = !hidden && ReadLayoutValue(state, control->mLeftLV, edges[0]) &&
+        ReadLayoutValue(state, control->mTopLV, edges[1]) && ReadLayoutValue(state, control->mRightLV, edges[2]) &&
+        ReadLayoutValue(state, control->mBottomLV, edges[3]) && ReadLayoutValue(state, control->mDepthLV, edges[4]);
+      const lua_Number alpha = laid ? static_cast<lua_Number>(control->GetAlpha()) : 0;
+      if (alpha > static_cast<lua_Number>(0.01)) {
+        const int at = shown * 7;
+        ++shown;
+        Put(at + 1, [&] {
+          lua_pushvalue(L, item);
+        });
+        for (int k = 0; k < 5; ++k) {
+          Put(at + 2 + k, [&] {
+            lua_pushnumber(L, edges[k]);
+          });
+        }
+        Put(at + 7, [&] {
+          lua_pushnumber(L, alpha);
+        });
+      }
+      lua_pop(L, 1);
+    }
+    lua_pushboolean(L, changed ? 1 : 0);
+    lua_pushnumber(L, static_cast<lua_Number>(shown));
+    lua_pushnumber(L, static_cast<lua_Number>(gone));
+    return 3;
   }
 
   /** bool = ScfaUi_ShapesActive(): Bitmap:SetShapes layers are drawn by the GPU on this renderer. */
@@ -480,6 +806,16 @@ namespace
       "<global>",
       "string ScfaUi_Box(widthPixels, heightPixels, radiusPixels, fill, [border], [borderWidth]) - a rounded box, as a "
       "texture path."
+    );
+    static CScrLuaBinder edges(
+      moho::SCR_UserLuaInitSet(),
+      "ScfaUi_Edges",
+      &Binding<&EdgesBody>,
+      nullptr,
+      "<global>",
+      "changed, shown, gone = ScfaUi_Edges(controls, out[, ownerKey, owner]) - for each shown control whose layout "
+      "reads, seven entries in out (control, left, top, right, bottom, depth, alpha); changed when out held other "
+      "values; gone counts destroyed controls and, with ownerKey, those whose field ownerKey is no longer owner."
     );
     static CScrLuaBinder shapesActive(
       moho::SCR_UserLuaInitSet(),

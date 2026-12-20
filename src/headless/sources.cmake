@@ -22,6 +22,10 @@ set(SCFA_HEADLESS_SOURCES
   headless/ReplayViewPacketCheck.cpp
   headless/ReplaySyncSpy.cpp
   headless/SessionLoad.cpp
+  headless/SimProbe.cpp
+  headless/SimProbeCurve.cpp
+  headless/SimSpeedPredict.cpp
+  headless/SimProbeLua.cpp
   headless/StateDigest.cpp
   headless/ReplayViewBench.cpp
   headless/ReplayCommandDump.cpp

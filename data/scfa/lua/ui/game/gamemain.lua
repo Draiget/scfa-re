@@ -280,3 +280,20 @@ function CreateUI(isReplay)
         WARN('Griff: ' .. tostring(why))
     end
 end
+
+-- ============================================================================
+-- The sim speed (issue #779): a game, not a replay or the launcher's background battle, tells the engine its map size,
+-- armies and AI, so that at its end the engine can compare it with reference games like it and refine this PC's curve
+-- (/scfa/modules/lua/ui/lobby/simspeed.lua).
+-- ============================================================================
+local simSpeedCreateUI = CreateUI
+function CreateUI(isReplay)
+    simSpeedCreateUI(isReplay)
+    if isReplay or MenuBattle() then
+        return
+    end
+    local ok, why = pcall(function() import('/scfa/modules/lua/ui/lobby/simspeed.lua').NoteGame() end)
+    if not ok then
+        WARN('sim speed: ' .. tostring(why))
+    end
+end

@@ -2,12 +2,24 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/ui/UiPrivate.h"
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 
+#include "moho/ui/UiShape.h"
 #include "platform/Window.h"
 
 namespace
 {
+  /**
+   * Added in our engine implementation: the default font's 14 points at the interface's scale, so an edit box that
+   * never sets a font (FAF's input dialog) grows with the UI scale like the text around it.
+   */
+  [[nodiscard]] int DefaultEditFontPoints()
+  {
+    return std::max(1, static_cast<int>(std::lround(14.0f * moho::UiShapeGlobalScale())));
+  }
+
   constexpr const char* kCMauiEditSetNewFontHelpText = "Edit:SetNewFont(family, pointsize)";
   constexpr const char* kCMauiEditSetNewForegroundColorHelpText = "Edit:SetNewForegroundColor(color)";
   constexpr const char* kCMauiEditGetForegroundColorHelpText = "color Edit:GetForegroundColor()";
@@ -286,7 +298,7 @@ namespace
     if (requestedFont.tex != nullptr) {
       AssignIntrusiveFont(edit->mFont, requestedFont.tex);
     } else {
-      moho::CountedPtr<CD3DFont> defaultFont = CD3DFont::Create(14, "Courier New");
+      moho::CountedPtr<CD3DFont> defaultFont = CD3DFont::Create(DefaultEditFontPoints(), "Courier New");
       AssignIntrusiveFont(edit->mFont, defaultFont.tex);
     }
 
@@ -1887,10 +1899,10 @@ moho::CMauiEdit::CMauiEdit(
   mTextChangeCallbackInProgress = false;
   mMaxChars = 1024;
 
-  // Create the default "Courier New" 14pt font and apply it. Mirrors the sibling
+  // Create the default "Courier New" 14pt font (at the interface's scale) and apply it. Mirrors the sibling
   // `cfunc_CMauiEditSetNewFontL` idiom: CD3DFont::Create ->
   // ApplyEditFontAndRefreshClip -> release().
-  moho::CountedPtr<CD3DFont> defaultFont = CD3DFont::Create(14, "Courier New");
+  moho::CountedPtr<CD3DFont> defaultFont = CD3DFont::Create(DefaultEditFontPoints(), "Courier New");
   ApplyEditFontAndRefreshClip(this, defaultFont);
 
   mNeedsFrameUpdate = true;

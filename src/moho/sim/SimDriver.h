@@ -465,7 +465,8 @@ namespace moho
      */
     void DrawNetworkStatsPanel(CD3DPrimBatcher* batcher, float anchorX, float anchorY, float scaleX, float scaleY);
 
-    DWORD PerformNextEvent();
+    /** Added in our engine implementation: `sleepMilliseconds` lets shutdown poll the stopping thread faster. */
+    DWORD PerformNextEvent(DWORD sleepMilliseconds = 100);
 
     // ---- diagnostics-only readouts (crash report section; no behaviour) ----
     [[nodiscard]] int32_t DiagDispatchBeat() const
@@ -608,6 +609,12 @@ namespace moho
   };
 
   /**
+   * Added in our engine implementation (issue #779): called before a game's session or the lobby's map prefetch loads
+   * anything and when the app shuts down, when set. The sim-speed probe (headless/SimProbe.h) sets it to stop its sim.
+   */
+  extern void (*gStopBackgroundSim)();
+
+  /**
    * Factory that transfers stream/client ownership and returns a new `CSimDriver`.
    */
   ISTIDriver* SIM_CreateDriver(
@@ -639,6 +646,9 @@ namespace moho
    * waits for some player's beat there, as any command of a player comes with one.
    */
   void SIM_SetIssueWhilePaused(bool issue) noexcept;
+
+  /** Added in our engine implementation: the value `SIM_SetIssueWhilePaused` set last. */
+  [[nodiscard]] bool SIM_IssueWhilePaused() noexcept;
 
   /// Added in our engine implementation: the pacing `SIM_SetSessionPacing` last
   /// set.

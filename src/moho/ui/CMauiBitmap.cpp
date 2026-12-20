@@ -6,9 +6,13 @@
 #include "moho/render/font/MsdfTextGpuRenderer.h"
 #include "moho/ui/UiShape.h"
 #include "moho/ui/UiShapeFallback.h"
+#include "moho/ui/UiVecPack.h"
+#include "moho/misc/FileWaitHandleSet.h"
+#include "scfa/core/utils/Logging.h"
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <string>
 #include <utility>
 #include <vector>
@@ -1112,6 +1116,128 @@ void moho::UI_RunShapeFallbacks()
   }
 }
 
+namespace
+{
+  // Added in our engine implementation: the interface's vector picture pack, read once from the mounted data on the
+  // first SetPicture (tools/ui-vec/vecpack.py makes it); false when it isn't there or doesn't load.
+  bool EnsureVecPack()
+  {
+    static bool sTried = false;
+    if (moho::UI_GetVecPack() || sTried) {
+      return moho::UI_GetVecPack() != nullptr;
+    }
+    sTried = true;
+    moho::FILE_EnsureWaitHandleSet();
+    moho::FWaitHandleSet* const waitHandleSet = moho::FILE_GetWaitHandleSet();
+    if (waitHandleSet == nullptr || waitHandleSet->mHandle == nullptr) {
+      return false;
+    }
+    fa::string mountedPath{};
+    moho::SDiskFileInfo info{};
+    (void)waitHandleSet->mHandle->FindFile(&mountedPath, "/scfa/vec/scfa-vec.bin", &info);
+    if (mountedPath.empty()) {
+      scfa::Logf("UI vector pictures: no /scfa/vec/scfa-vec.bin, pictures keep their textures");
+      return false;
+    }
+    const scfa::MemBuffer<char> bytes = moho::DISK_ReadFile(mountedPath.c_str());
+    if (bytes.mBegin == nullptr) {
+      return false;
+    }
+    auto pack = std::make_shared<moho::UiVecPack>();
+    std::string why;
+    if (!pack->Load(std::vector<std::uint8_t>(bytes.mBegin, bytes.mEnd), why)) {
+      scfa::Warnf("UI vector pictures: /scfa/vec/scfa-vec.bin not loaded: %s", why.c_str());
+      return false;
+    }
+    scfa::Logf("UI vector pictures: %zu pictures, %zu segments", pack->Pictures().size(), pack->Segments().size());
+    moho::UI_SetVecPack(std::move(pack));
+    return true;
+  }
+} // namespace
+
+bool moho::CMauiBitmap::DrawPicture(
+  CD3DPrimBatcher* const primBatcher
+)
+{
+  if (primBatcher == nullptr || mVecPicture < 0) {
+    return false;
+  }
+  const float left = CScriptLazyVar_float::GetValue(&mLeftLV);
+  const float top = CScriptLazyVar_float::GetValue(&mTopLV);
+  const float right = CScriptLazyVar_float::GetValue(&mRightLV);
+  const float bottom = CScriptLazyVar_float::GetValue(&mBottomLV);
+  // the bitmap's alpha times the picture colour's
+  const std::uint32_t alpha = ((mVecColor >> 24u) * (mVertexAlpha >> 24u) + 127u) / 255u;
+  const std::uint32_t color = (alpha << 24u) | (mVecColor & 0x00ffffffu);
+  return MsdfTextGpuRenderer::Get().QueuePicture(
+    *primBatcher, static_cast<std::uint32_t>(mVecPicture), left, top, right, bottom, color, mVecStroke
+  );
+}
+
+int moho::cfunc_CMauiBitmapSetPicture(
+  lua_State* const luaContext
+)
+{
+  LuaPlus::LuaState* const state = ResolveBindingState(luaContext);
+  lua_State* const L = state->m_state;
+  const int argc = lua_gettop(L);
+  if (argc < 2 || argc > 4) {
+    luaL_error(L, "Bitmap:SetPicture(name|nil[, color[, strokeScale]])");
+  }
+  LuaPlus::LuaObject bitmapObject(LuaPlus::LuaStackObject(state, 1));
+  CMauiBitmap* const bitmap = SCR_FromLua_CMauiBitmap(bitmapObject, state);
+  if (bitmap == nullptr) {
+    return 0;
+  }
+  if (lua_isnil(L, 2)) {
+    bitmap->mVecPicture = -1;
+    lua_pushboolean(L, 0);
+    return 1;
+  }
+  if (!lua_isstring(L, 2)) {
+    luaL_error(L, "Bitmap:SetPicture: the name must be a string");
+  }
+  std::uint32_t color = 0xffffffffu;
+  if (argc >= 3 && !lua_isnil(L, 3) && (!lua_isstring(L, 3) || !SCR_ParseColor(lua_tostring(L, 3), &color))) {
+    luaL_error(L, "Bitmap:SetPicture: the colour must be a colour string");
+  }
+  float stroke = 1.0f;
+  if (argc >= 4 && !lua_isnil(L, 4)) {
+    stroke = lua_isnumber(L, 4) ? static_cast<float>(lua_tonumber(L, 4)) : -1.0f;
+    if (!(stroke > 0.0f && stroke <= 8.0f)) {
+      luaL_error(L, "Bitmap:SetPicture: the stroke scale must be a number above 0 and at most 8");
+    }
+  }
+  // true when the picture will be drawn by the GPU; false: the caller keeps its texture
+  int index = -1;
+  if (EnsureVecPack()) {
+    const std::shared_ptr<const UiVecPack> pack = UI_GetVecPack();
+    if (const UiVecPicture* const picture = pack->Find(lua_tostring(L, 2)); picture != nullptr) {
+      index = static_cast<int>(picture - pack->Pictures().data());
+    }
+  }
+  bitmap->mVecPicture = index;
+  bitmap->mVecColor = color;
+  bitmap->mVecStroke = stroke;
+  lua_pushboolean(L, index >= 0 && MsdfTextGpuRenderer::Get().IsActive() ? 1 : 0);
+  return 1;
+}
+
+moho::CScrLuaInitForm* moho::func_CMauiBitmapSetPicture_LuaFuncDef()
+{
+  static CScrLuaBinder binder(
+    moho::SCR_UserLuaInitSet(),
+    "SetPicture",
+    &moho::cfunc_CMauiBitmapSetPicture,
+    &moho::CScrLuaMetatableFactory<moho::CMauiBitmap>::Instance(),
+    "CMauiBitmap",
+    "bool Bitmap:SetPicture(name|nil[, color[, strokeScale]]) - a picture of the interface's vector pack drawn by the "
+    "GPU in place of the texture, `color` its currentColor, its strokes `strokeScale` times as wide; false when it "
+    "can't be (no pack, no such picture, no GPU path): the texture stays"
+  );
+  return &binder;
+}
+
 int moho::cfunc_CMauiBitmapSetShapes(
   lua_State* const luaContext
 )
@@ -1473,6 +1599,9 @@ void moho::CMauiBitmap::DoRender(
   if ((!mShapeLayers.empty() || !mPlots.empty()) && DrawShapeLayers(primBatcher)) {
     return;
   }
+  if (mVecPicture >= 0 && DrawPicture(primBatcher)) {
+    return;
+  }
 
   if (mFrames.empty() || mTextureBatches.empty()) {
     return;
@@ -1495,9 +1624,52 @@ void moho::CMauiBitmap::DoRender(
   destRect.z1 = bottom;
 
   const std::shared_ptr<CD3DBatchTexture> texture = mTextureBatches[frameIndex];
-  primBatcher->SetTexture(texture);
-
   const std::uint32_t vertexColor = mVertexAlpha;
+
+  // Added in our engine implementation: a picture drawn from a design SVG file that the vector pack holds is drawn
+  // on the GPU from the pack, filling the bitmap as the texture would (untinted, not tiled, whole or the part SetUV
+  // names, as a slider's lit part up to its knob).
+  const bool whole = mU0 == 0.0f && mV0 == 0.0f && mU1 == 1.0f && mV1 == 1.0f;
+  const bool part = mU0 >= 0.0f && mV0 >= 0.0f && mU1 <= 1.0f && mV1 <= 1.0f && mU1 > mU0 && mV1 > mV0;
+  const float uv[4] = {mU0, mV0, mU1, mV1};
+  if (
+    ren_UiSvgPictures && !texture->mVecSource.empty() && !mIsTiled && (vertexColor & 0x00ffffffu) == 0x00ffffffu &&
+    (whole || part) && EnsureVecPack()
+  ) {
+    bool drawn = false;
+    if (texture->mVecSource.front() == '#') {
+      // a picture the interface's Lua made (UiVecLuaPictures.h), named by its serial
+      const auto serial = static_cast<std::uint32_t>(std::strtoul(texture->mVecSource.c_str() + 1, nullptr, 10));
+      drawn = serial != 0u &&
+        MsdfTextGpuRenderer::Get().QueuePicture(
+          *primBatcher, 0u, left, top, right, bottom, vertexColor, 1.0f, serial, whole ? nullptr : uv
+        );
+    } else {
+      const std::shared_ptr<const UiVecPack> pack = UI_GetVecPack();
+      if (texture->mVecGeneration != UI_VecPackGeneration()) {
+        const UiVecPicture* const picture = pack ? pack->Find(texture->mVecSource) : nullptr;
+        texture->mVecPicture = picture != nullptr ? static_cast<std::int32_t>(picture - pack->Pictures().data()) : -1;
+        texture->mVecGeneration = UI_VecPackGeneration();
+      }
+      drawn = texture->mVecPicture >= 0 &&
+        MsdfTextGpuRenderer::Get().QueuePicture(
+          *primBatcher,
+          static_cast<std::uint32_t>(texture->mVecPicture),
+          left,
+          top,
+          right,
+          bottom,
+          vertexColor,
+          1.0f,
+          0u,
+          whole ? nullptr : uv
+        );
+    }
+    if (drawn) {
+      return;
+    }
+  }
+  primBatcher->SetTexture(texture);
 
   if (mIsTiled) {
     scfa::Rect2f tileRect;

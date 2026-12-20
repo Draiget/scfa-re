@@ -1716,6 +1716,11 @@ void CScApp::Destroy()
     scfa::Warnf("could not restore the screensaver");
   }
 
+  // Added in our engine implementation (issue #779): the sim-speed probe's sim uses the loader, the sim's worker pool
+  // and the preferences, which go below or with the statics after this.
+  if (moho::gStopBackgroundSim != nullptr) {
+    moho::gStopBackgroundSim();
+  }
   moho::REN_SaveGlyphCache(true);          // Added in our engine implementation (ren_GlyphCache)
   moho::SCR_FlushUiScriptChunkCache(true); // Added in our engine implementation (res_UiScriptChunkCache)
   moho::WLD_Teardown();
