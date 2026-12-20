@@ -3191,7 +3191,12 @@ function Launcher:WatchReplay(path, onStatus)
         end
         return true
     end
-    if wanted and (wanted.map or '') ~= '' and (wanted.mapPath or '') ~= '' and not DiskGetFileInfo(wanted.mapPath) and
+    -- A failed generation must be retryable. Never use the vault's second-Watch fallback for a generated map.
+    if wanted and string.find(wanted.map or '', '^neroxis_map_generator_') and rawget(_G, 'FafLibrary_GenerateMap') then
+        if not ScfaLibrary_HasMap(wanted.map) then
+            return self:GenerateReplayMap(path, wanted.map, onStatus)
+        end
+    elseif wanted and (wanted.map or '') ~= '' and (wanted.mapPath or '') ~= '' and not DiskGetFileInfo(wanted.mapPath) and
         not self.mapTried[path] and rawget(_G, 'FafLibrary_Api') and rawget(_G, 'FafLibrary_InstallMap') then
         self.mapTried[path] = true
         return self:FetchReplayMap(path, wanted.map, onStatus)
@@ -3356,11 +3361,12 @@ function Launcher:GenerateReplayMap(path, folder, onStatus, resumeLive, active)
         end
         self.mapPending[path] = nil
         if active and not active() then return end
-        if not state or state.state ~= 'done' then
-            local failure = T("the map %s wasn't made: %s", folder, tostring(state and state.message))
+        if not state or state.state ~= 'done' or not ScfaLibrary_HasMap(folder) then
+            local why = state and state.state == 'done' and T('the map files are missing') or (state and state.message)
+            local failure = T("the map %s wasn't made: %s", folder, tostring(why))
             WARN('LAUNCHER: ' .. failure)
             Say(resumeLive and T("Can't watch it yet: %s.", failure) or
-                T("Can't watch it yet: %s. Watch again tries it without the map.", failure), true)
+                T("Can't watch it yet: %s. Choose Watch to try again.", failure), true)
             return
         end
         LOG('LAUNCHER: made the generated map ' .. folder .. ' for the replay')
