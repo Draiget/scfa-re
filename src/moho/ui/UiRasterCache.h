@@ -77,8 +77,26 @@ namespace moho
 
     [[nodiscard]] bool Allocate(int w, int h, Slot& slot);
 
-    std::unordered_map<std::string, Entry> mEntries;
-    std::string mScratch; // the key, made without allocating once it has grown
+    // Keys run to a few hundred bytes (a shape's whole record): hashed eight bytes at a time, and looked up as the
+    // caller's bytes without copying them into a string first.
+    struct KeyHash
+    {
+      using is_transparent = void;
+      [[nodiscard]] std::size_t operator()(std::string_view key) const noexcept;
+    };
+    struct KeyEqual
+    {
+      using is_transparent = void;
+      [[nodiscard]] bool operator()(
+        const std::string_view a,
+        const std::string_view b
+      ) const noexcept
+      {
+        return a == b;
+      }
+    };
+
+    std::unordered_map<std::string, Entry, KeyHash, KeyEqual> mEntries;
     std::vector<std::string> mQueuedKeys;
     std::vector<Queued> mQueued;
     std::uint32_t mFrame = 1u;

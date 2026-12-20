@@ -4,6 +4,8 @@
 
 #include "moho/ui/UiRasterCache.h"
 
+#include <cstring>
+
 namespace moho
 {
   namespace
@@ -25,6 +27,33 @@ namespace moho
     }
   } // namespace
 
+  std::size_t UiRasterCache::KeyHash::operator()(
+    const std::string_view key
+  ) const noexcept
+  {
+    // eight bytes a step, each mixed in by a multiply and a shift; the tail packed into one last word
+    constexpr std::uint64_t kMul = 0xFF51AFD7ED558CCDull;
+    std::uint64_t h = 0x9E3779B97F4A7C15ull ^ key.size();
+    const char* at = key.data();
+    std::size_t left = key.size();
+    for (; left >= 8u; left -= 8u, at += 8) {
+      std::uint64_t word = 0u;
+      std::memcpy(&word, at, 8u);
+      h = (h ^ word) * kMul;
+      h ^= h >> 32;
+    }
+    if (left > 0u) {
+      std::uint64_t word = 0u;
+      std::memcpy(&word, at, left);
+      h = (h ^ word) * kMul;
+      h ^= h >> 32;
+    }
+    h ^= h >> 29;
+    h *= 0xC4CEB9FE1A85EC53ull;
+    h ^= h >> 32;
+    return static_cast<std::size_t>(h);
+  }
+
   bool UiRasterCache::Find(
     const std::string_view key,
     const int w,
@@ -37,14 +66,13 @@ namespace moho
     if (w <= 0 || h <= 0 || w > kMaxSide || h > kMaxSide || w * h > kMaxArea) {
       return false;
     }
-    mScratch.assign(key);
-    auto found = mEntries.find(mScratch);
+    auto found = mEntries.find(key);
     if (found == mEntries.end()) {
       Entry entry;
       entry.lastSeen = mFrame;
       entry.slot.w = w;
       entry.slot.h = h;
-      mEntries.emplace(mScratch, entry);
+      mEntries.emplace(std::string(key), entry);
       return false;
     }
     Entry& entry = found->second;
@@ -65,13 +93,12 @@ namespace moho
     const std::uint32_t payload
   )
   {
-    mScratch.assign(key);
-    const auto found = mEntries.find(mScratch);
+    const auto found = mEntries.find(key);
     if (found == mEntries.end() || found->second.queued) {
       return;
     }
     found->second.queued = true;
-    mQueuedKeys.push_back(mScratch);
+    mQueuedKeys.emplace_back(key);
     Queued queued;
     queued.slot.w = found->second.slot.w;
     queued.slot.h = found->second.slot.h;
