@@ -243,8 +243,8 @@ TEST(
 )
 {
   std::string stops;
-  for (int i = 0; i < 8; ++i) {
-    stops += "<stop offset=\"" + std::to_string(i / 7.0) + "\" stop-color=\"#fff\"/>";
+  for (int i = 0; i < 9; ++i) {
+    stops += "<stop offset=\"" + std::to_string(i / 8.0) + "\" stop-color=\"#fff\"/>";
   }
   const std::string defs = "<defs><linearGradient id=\"g8\">" + stops + "</linearGradient></defs>";
   EXPECT_EQ(Compile(Svg(defs + "<rect width=\"4\" height=\"4\" fill=\"#f00\"/>")).layers.size(), 1u);
@@ -307,10 +307,62 @@ TEST(
   EXPECT_DOUBLE_EQ(c->viewBox[0], 1.0);
   EXPECT_DOUBLE_EQ(c->layers[0].bounds[0], 13.0); // 1 + 6 * 2
   EXPECT_DOUBLE_EQ(c->layers[0].bounds[3], 38.0); // 2 + 18 * 2
+  // keeping its aspect (SVG's default, meet): scaled evenly and centred, or placed by its alignment
   const double wide[4] = {0.0, 0.0, 96.0, 24.0};
+  const auto mid =
+    moho::UiVecCompileSvg(Svg("<rect width=\"4\" height=\"4\" fill=\"#fff\"/>"), "t", moho::kUiVecTolerance, wide);
+  ASSERT_TRUE(mid.has_value());
+  EXPECT_DOUBLE_EQ(mid->layers[0].bounds[0], 36.0); // (96 - 24) / 2
+  EXPECT_DOUBLE_EQ(mid->layers[0].bounds[2], 40.0);
+  const auto right = moho::UiVecCompileSvg(
+    "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" preserveAspectRatio=\"xMaxYMin meet\">"
+    "<rect width=\"4\" height=\"4\" fill=\"#fff\"/></svg>",
+    "t",
+    moho::kUiVecTolerance,
+    wide
+  );
+  ASSERT_TRUE(right.has_value());
+  EXPECT_DOUBLE_EQ(right->layers[0].bounds[0], 72.0);
   EXPECT_FALSE(
-    moho::UiVecCompileSvg(Svg("<rect width=\"4\" height=\"4\"/>"), "t", moho::kUiVecTolerance, wide).has_value()
-  ); // its aspect would change
+    moho::UiVecCompileSvg(
+      "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" preserveAspectRatio=\"xMidYMid slice\">"
+      "<rect width=\"4\" height=\"4\"/></svg>",
+      "t",
+      moho::kUiVecTolerance,
+      wide
+    )
+      .has_value()
+  ); // slicing would draw outside the target
+}
+
+TEST(
+  UiVecSvg,
+  AGradientOfEightStopsTakesASecondPaintRecord
+)
+{
+  std::string stops;
+  for (int i = 0; i < 8; ++i) {
+    char colour[8];
+    std::snprintf(colour, sizeof(colour), "#%02x0000", i * 32);
+    stops += "<stop offset=\"" + std::to_string(i / 7.0) + "\" stop-color=\"" + colour + "\"/>";
+  }
+  const moho::UiVecPack pack = PackOf(Compile(Svg(
+    "<defs><linearGradient id=\"g\">" + stops +
+    "</linearGradient></defs><rect width=\"24\" height=\"24\" "
+    "fill=\"url(#g)\"/><rect width=\"2\" height=\"2\" fill=\"#0f0\"/>"
+  )));
+  ASSERT_EQ(pack.Paints().size(), 3u);
+  const moho::UiVecPaint& first = pack.Paints()[pack.Layers()[0].mPaint];
+  EXPECT_EQ(first.mStopCount, 8u);
+  const moho::UiVecPaint& more = pack.Paints()[pack.Layers()[0].mPaint + 1u];
+  EXPECT_EQ(more.mKind, static_cast<std::uint32_t>(moho::UiVecPaintKind::Stops));
+  EXPECT_EQ(more.mColor3, 0xffe00000u);
+  EXPECT_EQ(more.mOffsets >> 24, 255u);
+  // the second layer's paint is the one after both records
+  EXPECT_EQ(pack.Paints()[pack.Layers()[1].mPaint].mColor0, 0xff00ff00u);
+  // the colour along the gradient passes stop 5 (offset 5/7) at its colour
+  const moho::UiVecColor at5 = moho::UiVecShadePixel(pack, pack.Pictures()[0], 24.0f * 5.0f / 7.0f, 12.0f, 1.0f);
+  EXPECT_NEAR(at5.r * 255.0f, 160.0f, 3.0f);
 }
 
 TEST(
@@ -480,13 +532,19 @@ TEST(
   MatchesThePerPixelShadeOnEveryKindOfLayer
 )
 {
-  const std::string defs = "<defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">"
-                           "<stop offset=\"0\" stop-color=\"#f00\"/><stop offset=\"0.5\" stop-color=\"#0f0\"/>"
-                           "<stop offset=\"1\" stop-color=\"#00f\" stop-opacity=\"0.5\"/></linearGradient>"
-                           "<pattern id=\"s\" width=\"40\" height=\"3\" patternUnits=\"userSpaceOnUse\">"
-                           "<rect x=\"0\" y=\"0\" width=\"40\" height=\"1\" fill=\"#fff\"/></pattern>"
-                           "<clipPath id=\"c\"><circle cx=\"20\" cy=\"15\" r=\"9\"/></clipPath>"
-                           "</defs>";
+  const std::string defs =
+    "<defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">"
+    "<stop offset=\"0\" stop-color=\"#f00\"/><stop offset=\"0.5\" stop-color=\"#0f0\"/>"
+    "<stop offset=\"1\" stop-color=\"#00f\" stop-opacity=\"0.5\"/></linearGradient>"
+    "<pattern id=\"s\" width=\"40\" height=\"3\" patternUnits=\"userSpaceOnUse\">"
+    "<rect x=\"0\" y=\"0\" width=\"40\" height=\"1\" fill=\"#fff\"/></pattern>"
+    "<clipPath id=\"c\"><circle cx=\"20\" cy=\"15\" r=\"9\"/></clipPath>"
+    "<linearGradient id=\"k8\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#08090a\"/>"
+    "<stop offset=\"0.14\" stop-color=\"#1d2022\"/><stop offset=\"0.3\" stop-color=\"#5d656a\"/>"
+    "<stop offset=\"0.38\" stop-color=\"#7f898e\"/><stop offset=\"0.5\" stop-color=\"#3b4145\"/>"
+    "<stop offset=\"0.78\" stop-color=\"#15181a\"/><stop offset=\"0.94\" stop-color=\"#26292c\"/>"
+    "<stop offset=\"1\" stop-color=\"#050606\"/></linearGradient>"
+    "</defs>";
   const std::vector<std::string> bodies = {
     "<path d=\"M3 3Q20 -4 37 3T37 27Q20 34 3 27Z\" fill=\"url(#g)\"/>",
     "<path d=\"M4 4H36V26H4ZM10 8H30V22H10Z\" fill=\"#fff\" fill-rule=\"evenodd\"/>",
@@ -499,6 +557,7 @@ TEST(
     "<path d=\"M4 26H36\" stroke=\"#f0f\" stroke-width=\"2\" filter=\"blur(1.5)\"/>",
     "<rect x=\"0\" y=\"0\" width=\"40\" height=\"30\" fill=\"#0f0\" clip-path=\"url(#c)\"/>",
     "<rect x=\"2\" y=\"2\" width=\"36\" height=\"26\" fill=\"url(#s)\"/>",
+    "<rect x=\"2\" y=\"2\" width=\"36\" height=\"26\" fill=\"url(#k8)\"/>",
   };
   constexpr int kW = 54; // 1.3 texture pixels per unit both ways, inside the border
   constexpr int kH = 41;

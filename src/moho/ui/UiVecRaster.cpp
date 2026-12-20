@@ -139,12 +139,16 @@ namespace moho
           const float dy = paint.mTo[1] - paint.mFrom[1];
           const float along = (x - paint.mFrom[0]) * dx + (y - paint.mFrom[1]) * dy;
           const float t = std::clamp(along / std::max(dx * dx + dy * dy, 1e-12f), 0.0f, 1.0f);
-          const std::uint32_t colors[4] = {paint.mColor0, paint.mColor1, paint.mColor2, paint.mColor3};
+          // stops 4-7 are in the Stops paint right after (UiVecPack::Load checks it is there)
+          const UiVecPaint* const more = paint.mStopCount > 4u ? &pack.Paints()[layer.mPaint + 1u] : nullptr;
           float before = static_cast<float>(paint.mOffsets & 255u) / 255.0f;
-          for (std::uint32_t si = 1u; si < paint.mStopCount && si < 4u; ++si) {
-            const float at = static_cast<float>((paint.mOffsets >> (si * 8u)) & 255u) / 255.0f;
+          for (std::uint32_t si = 1u; si < paint.mStopCount && si < kUiVecMaxStops; ++si) {
+            const UiVecPaint& record = si < 4u || more == nullptr ? paint : *more;
+            const std::uint32_t slot = si & 3u;
+            const std::uint32_t colors[4] = {record.mColor0, record.mColor1, record.mColor2, record.mColor3};
+            const float at = static_cast<float>((record.mOffsets >> (slot * 8u)) & 255u) / 255.0f;
             if (t > before) {
-              const UiVecColor next = Argb(colors[si]);
+              const UiVecColor next = Argb(colors[slot]);
               if (t >= at) {
                 color = next;
               } else {

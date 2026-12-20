@@ -95,11 +95,30 @@ namespace moho
         return false;
       }
     }
-    for (const UiVecPaint& paint : mPaints) {
+    constexpr auto kLinear = static_cast<std::uint32_t>(UiVecPaintKind::Linear);
+    constexpr auto kStops = static_cast<std::uint32_t>(UiVecPaintKind::Stops);
+    for (std::size_t i = 0; i < mPaints.size(); ++i) {
+      const UiVecPaint& paint = mPaints[i];
       const bool badStripes = paint.mKind == static_cast<std::uint32_t>(UiVecPaintKind::Stripes) &&
         !(paint.mFrom[0] > 0.0f && paint.mFrom[0] < 1e30f && paint.mFrom[1] >= 0.0f);
-      if (paint.mStopCount < 2u || paint.mStopCount > 4u || paint.mKind > 3u || badStripes) {
+      // a gradient of over 4 stops is followed by its Stops paint, and a Stops paint only follows one
+      const std::uint32_t maxStops = paint.mKind == kLinear ? kUiVecMaxStops : 4u;
+      const bool needsMore = paint.mKind == kLinear && paint.mStopCount > 4u;
+      const bool badMore = needsMore && (i + 1 >= mPaints.size() || mPaints[i + 1].mKind != kStops);
+      const bool badStops =
+        paint.mKind == kStops && (i == 0 || mPaints[i - 1].mKind != kLinear || mPaints[i - 1].mStopCount <= 4u);
+      if (
+        paint.mStopCount < 2u || paint.mStopCount > maxStops || paint.mKind > kStops || badStripes || badMore ||
+        badStops
+      ) {
         why = "a paint's kind, gradient stop count or stripes are out of range";
+        *this = UiVecPack{};
+        return false;
+      }
+    }
+    for (const UiVecLayer& layer : mLayers) {
+      if (mPaints[layer.mPaint].mKind == kStops) {
+        why = "a layer names a gradient's second stop record as its paint";
         *this = UiVecPack{};
         return false;
       }
@@ -642,18 +661,19 @@ float4 UiVecShade(uint picture, float2 pos, float aa, float4 current, float stro
             float2 to = float2(asfloat(UiVecPacks[pa + 6u]), asfloat(UiVecPacks[pa + 7u]));
             float2 dir = to - from;
             float t = saturate(dot(pos - from, dir) / max(dot(dir, dir), 1e-12));
-            // stops 0-3: colours in words 1, 2, 8, 9, offsets a byte each in word 11
+            // stops 0-3: colours in words 1, 2, 8, 9, offsets a byte each in word 11; stops 4-7 the same in the
+            // Stops paint right after
             uint stopCount = UiVecPacks[pa + 10u];
-            uint offsets = UiVecPacks[pa + 11u];
-            uint colors[4] = { UiVecPacks[pa + 1u], UiVecPacks[pa + 2u], UiVecPacks[pa + 8u], UiVecPacks[pa + 9u] };
-            float before = float(offsets & 255u) / 255.0;
-            paint = UiVecArgb(colors[0]);
+            float before = float(UiVecPacks[pa + 11u] & 255u) / 255.0;
+            paint = UiVecArgb(UiVecPacks[pa + 1u]);
             for (uint si = 1u; si < stopCount; ++si)
             {
-                float at = float((offsets >> (si * 8u)) & 255u) / 255.0;
+                uint rec = si < 4u ? pa : pa + 12u;
+                uint slot = si & 3u;
+                float at = float((UiVecPacks[rec + 11u] >> (slot * 8u)) & 255u) / 255.0;
                 if (t > before)
                 {
-                    float4 next = UiVecArgb(colors[si]);
+                    float4 next = UiVecArgb(UiVecPacks[rec + (slot < 2u ? 1u + slot : 6u + slot)]);
                     paint = t >= at ? next : lerp(paint, next, (t - before) / max(at - before, 1e-6));
                 }
                 before = at;
