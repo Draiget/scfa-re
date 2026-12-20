@@ -547,7 +547,7 @@ class Shard:
         # scenario loads them from /maps/scmp_028, so a downloaded copy goes into the probe's vault under that name.
         in_pack = find_folder(self.retail_maps, "SCMP_028")
         stock = in_pack or self.map_folder("scmp_028")
-        out = os.path.join(self.args.out, "probe")
+        out = os.path.abspath(os.path.join(self.args.out, "probe"))  # headless runs in `work`
         work = os.path.join(self.args.work, "probe")
         os.makedirs(out, exist_ok=True)
         os.makedirs(os.path.join(work, "prefs"), exist_ok=True)
