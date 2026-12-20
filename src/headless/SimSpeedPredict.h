@@ -102,7 +102,10 @@ namespace scfa::headless
     double share = 0.0;       // the share of references in which the speed stays below +0 for 10 game seconds
     double fromMinute = -1.0; // the earliest and latest minute at which that starts, or -1
     double toMinute = -1.0;
-    bool beyond = false; // some reference needs more units than the probe measured
+    int lowest = 0;          // the lowest speed any reference stays at for kSimSpeedSlowBeats beats
+    double belowShare = 0.0; // in the references that slow down: the share of the game below +0, median
+    double slowAt = -1.0;    // in those: when the slowdown starts, as a share of the game's length, median; or -1
+    bool beyond = false;     // some reference needs more units than the probe measured
   };
 
   struct SSimSpeedGamePrediction

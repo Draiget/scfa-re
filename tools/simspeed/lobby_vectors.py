@@ -57,8 +57,9 @@ def main():
         out = lobby.predict(refs, curves, game[0], game[1], game[2], requested=game[3], lag=500.0, count=10)
         print("// predict", game)
         for name, p in [("player 0", out["players"][0]), ("player 1", out["players"][1]), ("game", out["game"])]:
-            print("  %s: speed %d throughput %.9f p99 %.9f share %.6f from %.6f to %.6f beyond %s" % (
-                name, p["speed"], p["throughput"], p["p99"], p["share"], p["from"], p["to"], p["beyond"]))
+            print("  %s: speed %d throughput %.9f p99 %.9f share %.6f from %.6f to %.6f lowest %d below %.9f "
+                  "slow_at %.9f beyond %s" % (name, p["speed"], p["throughput"], p["p99"], p["share"], p["from"],
+                                             p["to"], p["lowest"], p["below"], p["slow_at"], p["beyond"]))
     print("// pick", lobby.pick(refs, 6, True, 1024.0, 1), lobby.pick(refs, 2, False, 512.0, 1),
           lobby.pick(refs, 4, False, 1024.0, 2))
     print("// encode", lobby.encode_ratio(1.0), lobby.encode_ratio(0.5), lobby.encode_ratio(2.0),

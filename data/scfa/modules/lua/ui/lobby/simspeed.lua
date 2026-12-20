@@ -4,9 +4,9 @@
 -- The engine measures this PC with the sim-speed probe, a short sim on a thread of its own (ScfaSimProbe_Start), and
 -- keeps the result, the probe curve, in the preferences: SimProbeCurve, with CPUBenchmark holding its regular beat at
 -- 5,000 units in tenths of a ms. The lobby sends both in FAF's CPUBenchmark message (Result and Curve). From every
--- player's curve and reference games like the one being set up, ScfaSimSpeed_Predict gives what the slot shows: the
--- speed the game settles on, game time per real time, the p99 beat, and the share of similar games in which the speed
--- falls below +0, with the minutes when it starts.
+-- player's curve and the recorded reference games closest to the one being set up, ScfaSimSpeed_Predict estimates what
+-- the slot shows: the speed the game settles on, the lowest speed it can drop to, game time per real time, the p99
+-- beat, the share of reference games in which the speed falls below +0, and when and for how long that happens.
 
 local MapUtil = import('/lua/ui/maputil.lua')
 
@@ -178,14 +178,28 @@ function Busy()
     return rawget(_G, 'ScfaSimSpeed_Busy') ~= nil and ScfaSimSpeed_Busy() or false
 end
 
-local function Percent(share)
-    return string.format('%d%%', math.floor(share * 100 + 0.5))
+--- How many of the reference games hold +0 the whole game, how many there are, and how many drop below it.
+function Held(p, references)
+    local count = references or 0
+    local slowed = math.floor(p.share * count + 0.5)
+    return count - slowed, count, slowed
 end
 
---- A prediction's look: 'good' when the game holds +0 in every similar game, 'warn' below a third, 'bad' above.
+--- The share of reference games that stay at +0 or above, 0 to 1: how full the slot's bar is.
+function HeldShare(p)
+    if not p or not p.known then
+        return 0
+    end
+    return math.max(0, math.min(1, 1 - p.share))
+end
+
+--- A prediction's look: 'good' when every reference game holds its speed, 'warn' when at least two thirds do, 'bad'
+--- below that or when the game runs below +0 most of the time.
 function Severity(p)
     if not p or not p.known then
         return 'muted'
+    elseif p.speed < 0 then
+        return 'bad'
     elseif p.share <= 0 then
         return 'good'
     elseif p.share < 1 / 3 then
@@ -194,19 +208,41 @@ function Severity(p)
     return 'bad'
 end
 
---- The slot's short text: the share of similar games that fall below +0 ("0%" holds), "..." while this PC measures
---- or the prediction is being worked out, "?" without a curve.
+local function Signed(speed)
+    return speed >= 0 and ('+' .. speed) or tostring(speed)
+end
+
+--- The slot's short text: the speed the game runs at, or the range it can drop through, "-1..+0"; "..." while this PC
+--- measures or the prediction is being worked out, "?" without a measurement.
 function Short(p, measuring)
     if measuring then
         return '...'
     elseif not p or not p.known then
         return '?'
+    elseif p.lowest and p.lowest < p.speed then
+        return Signed(p.lowest) .. '..' .. Signed(p.speed)
     end
-    return Percent(p.share)
+    return Signed(p.speed)
 end
 
-local function Signed(speed)
-    return speed >= 0 and ('+' .. speed) or tostring(speed)
+--- The tooltip's first line.
+function Headline(p, measuring)
+    if measuring or not p or not p.known then
+        return 'Sim speed: ' .. Short(p, measuring)
+    elseif p.lowest and p.lowest < p.speed then
+        return 'Sim speed estimate: ' .. Short(p, measuring) .. ', it can slow down'
+    end
+    return 'Sim speed estimate: ' .. Signed(p.speed) .. ' for the whole game'
+end
+
+--- When in a game a slowdown starts, from its share of the game's length.
+local function Phase(at)
+    if at < 1 / 3 then
+        return 'early in the game'
+    elseif at < 2 / 3 then
+        return 'in the middle of the game'
+    end
+    return 'late in the game'
 end
 
 --- The tooltip's lines for a player's (or the game's) prediction. `measuring` is true while this PC measures, and
@@ -219,20 +255,32 @@ function Describe(p, references, measuring)
     elseif not p or not p.known then
         return 'No sim-speed measurement from this player yet. Players on an older build or the FAF client send none.'
     end
-    local lines = {
-        string.format('Game speed: %s.', Signed(p.speed)),
-        string.format('Game time per real time: %.2f.', p.throughput),
-        string.format('Slowest 1 %% of beats: %d ms or longer.', math.floor(p.p99 + 0.5)),
-    }
-    if p.share > 0 then
-        local when = p.from >= 0 and (p.to - p.from >= 1 and
-            string.format(', from minute %d to %d', math.floor(p.from), math.ceil(p.to)) or
-            string.format(', near minute %d', math.floor(p.from + 0.5))) or ''
-        table.insert(lines, string.format('Falls below +0 in %s of %d similar games%s.', Percent(p.share),
-            references or 0, when))
+    local held, count, slowed = Held(p, references)
+    local lines = {}
+    if slowed == 0 then
+        if p.lowest and p.lowest < p.speed then
+            table.insert(lines, string.format('Estimate: %s, at times down to %s.', Signed(p.speed),
+                Signed(p.lowest)))
+        else
+            table.insert(lines, string.format('Estimate: %s for the whole game.', Signed(p.speed)))
+        end
+        table.insert(lines, string.format('Chance of dropping below +0: under 1 in %d, from the %d recorded test ' ..
+            'games closest to this one run at this speed.', count, count))
     else
-        table.insert(lines, string.format('Holds +0 in all %d similar games.', references or 0))
+        local when = Phase(p.slowAt or 1)
+        if p.from >= 0 then
+            when = when .. (p.to - p.from >= 1 and
+                string.format(' (minute %d to %d)', math.floor(p.from), math.ceil(p.to)) or
+                string.format(' (around minute %d)', math.floor(p.from + 0.5)))
+        end
+        table.insert(lines, string.format('Estimate: %s, dropping as low as %s %s; below +0 for about %d%% of ' ..
+            'the game.',
+            Signed(p.speed), Signed(p.lowest or p.speed), when, math.floor(100 * (p.below or 0) + 0.5)))
+        table.insert(lines, string.format('Chance of dropping below +0: %d in %d, from the %d recorded test games ' ..
+            'closest to this one run at this speed.', slowed, count, count))
     end
+    table.insert(lines, string.format('About %.2f game minutes per real minute; the slowest 1 in 100 sim ticks ' ..
+        'takes about %d ms (100 ms at +0).', p.throughput, math.floor(p.p99 + 0.5)))
     if p.beyond then
         table.insert(lines, 'Some of those games have more units than the measurement reached: less certain.')
     end
@@ -241,6 +289,34 @@ function Describe(p, references, measuring)
             p.missing == 1 and 'player' or 'players'))
     end
     return table.concat(lines, '\n')
+end
+
+--- The whole tip over a slot: the player's estimate, the game's when other players change it, and what the estimate
+--- rests on. `all` is Predict's answer, `extra` a last paragraph or nil.
+function Tip(entry, all, measuring, extra)
+    local text = Describe(entry, all and all.references, measuring)
+    local known = 0
+    for _, p in (all and all.bySlot or {}) do
+        if p.known then
+            known = known + 1
+        end
+    end
+    local game = all and all.game
+    if game and game.known and not measuring and (known > 1 or (game.missing or 0) > 0) then
+        text = text .. '\n\nThe whole game runs at its slowest player\'s speed:\n' ..
+            Describe(game, all.references, false)
+    end
+    if entry and entry.known and not measuring then
+        text = text .. '\n\nAn estimate from a model, not a measurement of this game: the lobby runs each PC\'s ' ..
+            'measured sim speed through recorded test games of similar map size and player count. It can be off by ' ..
+            'a speed step or more: in two games played on a test PC, sim ticks took 20 to 27% longer than ' ..
+            'estimated. After ' ..
+            'each longer game (about 8 minutes with 100 or more units), the lobby corrects this PC\'s estimate.'
+    end
+    if extra then
+        text = text .. '\n\n' .. extra
+    end
+    return text
 end
 
 --- At a game's start (gamemain.lua): what the engine needs to compare the game, once it ends, with reference games like

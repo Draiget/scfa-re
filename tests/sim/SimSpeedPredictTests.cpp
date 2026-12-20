@@ -136,6 +136,9 @@ TEST(
     double share;
     double from;
     double to;
+    int lowest;
+    double below;
+    double slowAt;
   };
   auto check = [](const scfa::headless::SSimSpeedPrediction& p, const SExpected& e) {
     EXPECT_EQ(p.speed, e.speed);
@@ -144,6 +147,9 @@ TEST(
     EXPECT_NEAR(p.share, e.share, 1e-9);
     EXPECT_NEAR(p.fromMinute, e.from, 1e-6);
     EXPECT_NEAR(p.toMinute, e.to, 1e-6);
+    EXPECT_EQ(p.lowest, e.lowest);
+    EXPECT_NEAR(p.belowShare, e.below, 1e-9);
+    EXPECT_NEAR(p.slowAt, e.slowAt, 1e-9);
     EXPECT_FALSE(p.beyond);
   };
 
@@ -154,18 +160,18 @@ TEST(
   const auto big = scfa::headless::SIMSPEED_Predict(refs, {&fast, &slow}, game);
   EXPECT_EQ(big.references, 2u);
   ASSERT_EQ(big.players.size(), 2u);
-  check(big.players[0], {0, 1.0, 36.764346673, 0.0, -1.0, -1.0});
-  check(big.players[1], {0, 0.970931338, 81.263946168, 0.5, 2.153333, 2.153333});
-  check(big.game, {0, 0.970931338, 81.263946168, 0.5, 2.153333, 2.153333});
+  check(big.players[0], {0, 1.0, 36.764346673, 0.0, -1.0, -1.0, 0, 0.0, -1.0});
+  check(big.players[1], {0, 0.970931338, 81.263946168, 0.5, 2.153333, 2.153333, -2, 0.138666667, 0.861333333});
+  check(big.game, {0, 0.970931338, 81.263946168, 0.5, 2.153333, 2.153333, -2, 0.138666667, 0.861333333});
 
   game.players = 2;
   game.ai = false;
   game.mapSize = 512.0;
   game.requested = 3;
   const auto small = scfa::headless::SIMSPEED_Predict(refs, {&fast, &slow}, game);
-  check(small.players[0], {3, 1.958658502, 36.764346673, 0.0, -1.0, -1.0});
-  check(small.players[1], {3, 1.644610960, 81.263946168, 0.5, 2.153333, 2.153333});
-  check(small.game, {3, 1.644610960, 81.263946168, 0.5, 2.153333, 2.153333});
+  check(small.players[0], {3, 1.958658502, 36.764346673, 0.0, -1.0, -1.0, 2, 0.0, -1.0});
+  check(small.players[1], {3, 1.644610960, 81.263946168, 0.5, 2.153333, 2.153333, -2, 0.138666667, 0.861333333});
+  check(small.game, {3, 1.644610960, 81.263946168, 0.5, 2.153333, 2.153333, -2, 0.138666667, 0.861333333});
 }
 
 TEST(

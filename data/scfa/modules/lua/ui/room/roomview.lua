@@ -411,8 +411,8 @@ local function MakeSlotRow(view, parent, slot, layout)
     local parts = { number = number, flag = flag, name = name, rating = rating, badge = badge, team = team,
         faction = faction, swatch = swatch, friend = friend, games = games }
 
-    -- Sim speed (issue #779): a bar of the share of similar games in which the speed falls below +0 (fuller is
-    -- slower) and the share after it; the tip says the rest, and a click on your own measures again.
+    -- Sim speed (issue #779): a bar of the share of reference games that stay at +0 or above (full: all of them) and the
+    -- speed after it, or the range it can drop through; the tip says the rest, and a click on your own measures again.
     if Column(layout, 'cpu') then
         local cpu = Group(row)
         cpu:DisableHitTest()
@@ -442,7 +442,8 @@ local function MakeSlotRow(view, parent, slot, layout)
         LayoutHelpers.AtVerticalCenterIn(cpuText, cpu)
         local cpuTrack = Theme.Rect(cpu, C.line)
         cpuTrack.Left:Set(cpu.Left)
-        cpuTrack.Right:Set(function() return cpu.Right() - Scale(32) end)
+        -- The bar ends before the text, which can be a range such as "-1..+0".
+        cpuTrack.Right:Set(function() return math.max(cpu.Left() + Scale(8), cpuText.Left() - Scale(6)) end)
         cpuTrack.Height:Set(Scale(5))
         cpuTrack.Width:Set(function() return cpuTrack.Right() - cpuTrack.Left() end)
         LayoutHelpers.AtVerticalCenterIn(cpuTrack, cpu)
@@ -650,15 +651,16 @@ function LobbyView:PaintSlot(row)
         local shown = (human and api.SimSpeed ~= nil) and true or false
         Theme.SetVisible(p.cpu, shown)
         Theme.SetVisible(p.cpuText, shown)
-        Theme.SetVisible(p.cpuTrack, shown)
-        Theme.SetVisible(p.cpuFill, shown and entry and entry.known and not measuring or false)
+        local bar = false
         if shown then
             local SimSpeed = import('/scfa/modules/lua/ui/lobby/simspeed.lua')
             local color = SimSpeedColor(measuring and 'muted' or SimSpeed.Severity(entry))
             Theme.SetText(p.cpuText, SimSpeed.Short(entry, measuring))
+            -- A long range ("-10..+0") in the narrow layout takes the whole column, without the bar.
+            bar = p.cpuText.Width() + Scale(14) <= p.cpu.Width()
             Theme.SetColor(p.cpuText, color)
             p.cpuFill:SetSolidColor(color)
-            local share = (entry and entry.known) and math.min(1, math.max(0.04, entry.share)) or 0.04
+            local share = math.max(0.04, SimSpeed.HeldShare(entry))
             if row.cpuShare ~= share then
                 row.cpuShare = share
                 p.cpuFill.Width:Set(function() return math.floor(p.cpuTrack.Width() * share) end)
@@ -667,6 +669,8 @@ function LobbyView:PaintSlot(row)
                 self:SimSpeedTip(row, p.cpu)
             end
         end
+        Theme.SetVisible(p.cpuTrack, bar)
+        Theme.SetVisible(p.cpuFill, bar and entry and entry.known and not measuring or false)
     end
 
     local label
@@ -1034,14 +1038,8 @@ function LobbyView:SimSpeedTip(row, anchor)
     end
     local SimSpeed = import('/scfa/modules/lua/ui/lobby/simspeed.lua')
     local entry, measuring, all = api.SimSpeed(row.slot)
-    local text = SimSpeed.Describe(entry, all and all.references, measuring)
-    if all and all.game and all.game.known and not measuring then
-        text = text .. '\n\nThe whole game runs at its slowest player\'s speed:\n' ..
-            SimSpeed.Describe(all.game, all.references, false)
-    end
-    if row.player.OwnerID == api.LocalPlayerID() and not measuring then
-        text = text .. '\n\nClick to measure this PC again (20 to 60 seconds, in the background).'
-    end
+    local text = SimSpeed.Tip(entry, all, measuring, row.player.OwnerID == api.LocalPlayerID() and not measuring and
+        'Click to measure this PC again (20 to 60 seconds, in the background).' or nil)
     self.simTip = self.simTip or Theme.Tip(self.root, 380)
     self.simTipRow = row
     self.simTip:Say(text, C.text, anchor)
@@ -1820,8 +1818,8 @@ function LobbyView:Build()
     Head('Team', 'team', 'left')
     Head('Faction', 'faction', layout == 'compact' and 'centre' or 'left')
     Head('Colour', 'color', 'centre')
-    -- The share of similar games in which the speed falls below +0 (simspeed.lua).
-    Head('Slowdown', 'cpu', 'left')
+    -- The speed the game runs at, or the range it can drop through (simspeed.lua).
+    Head('Sim speed', 'cpu', 'left')
     if withOthers then
         Head('Link', 'link', 'left')
         Head('Ping', 'ping')
