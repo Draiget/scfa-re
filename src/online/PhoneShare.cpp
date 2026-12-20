@@ -503,6 +503,9 @@ struct scfa::online::PhoneShare::Impl
   /** Per file, whether it went out to its last byte; a resumed file counts once its rest has gone. */
   std::vector<bool> whole;
   int filesSent = 0;
+  std::uint64_t apkSize = 0;
+  std::atomic<std::uint64_t> apkSent{0};
+  std::atomic<bool> apkDownloaded{false};
   std::atomic<bool> announcing{false};
 
   void StopBySelf(
@@ -679,6 +682,8 @@ struct scfa::online::PhoneShare::Impl
         fromPhone |= PrepareDownload(socket, *request, peer);
       } else if (request->method == "GET" && request->path == "/api/localsend/v2/download") {
         fromPhone |= Download(socket, *request, peer, keep);
+      } else if (request->method == "GET" && request->path == "/apk") {
+        fromPhone |= ServeApk(socket, *request, peer);
       } else if (request->method == "GET" && request->path == "/") {
         fromPhone |= Page(socket, *request, peer);
       } else {
@@ -876,6 +881,76 @@ struct scfa::online::PhoneShare::Impl
     return true;
   }
 
+  /** Sends the optional APK at GET /apk?pin=<PIN>, supporting Range requests. */
+  bool ServeApk(
+    const link::SocketHandle socket,
+    const PhoneShareRequest& request,
+    const std::string& peer
+  )
+  {
+    if (apkSize == 0) {
+      Respond(socket, 404, "Not Found", "text/plain", "no APK available\n");
+      return false;
+    }
+    const auto pin = request.query.find("pin");
+    if (pin == request.query.end() || pin->second.empty()) {
+      Respond(socket, 401, "Unauthorized", "text/plain", "PIN required\n");
+      return false;
+    }
+    if (!PinRight(pin->second)) {
+      Respond(socket, 401, "Unauthorized", "text/plain", "wrong PIN\n");
+      return false;
+    }
+    Seen(peer);
+    std::ifstream in(settings.apkPath, std::ios::binary);
+    if (!in) {
+      Respond(socket, 500, "Internal Server Error", "text/plain", "can't read APK\n");
+      return true;
+    }
+    const std::uint64_t from = request.rangeFrom.value_or(0);
+    if (request.rangeFrom && from >= apkSize) {
+      (void)Send(
+        socket,
+        Head(416, "Range Not Satisfiable", "text/plain", 0, "Content-Range: bytes */" + std::to_string(apkSize) + "\r\n")
+      );
+      return true;
+    }
+    std::string extra = "Content-Disposition: attachment; filename=\"scfa-re.apk\"\r\n";
+    if (request.rangeFrom) {
+      extra += "Content-Range: bytes " + std::to_string(from) + "-" + std::to_string(apkSize - 1) + "/" +
+        std::to_string(apkSize) + "\r\n";
+    }
+    if (!Send(
+          socket,
+          Head(
+            request.rangeFrom ? 206 : 200,
+            request.rangeFrom ? "Partial Content" : "OK",
+            "application/vnd.android.package-archive",
+            apkSize - from,
+            extra,
+            false
+          )
+        )) {
+      return true;
+    }
+    in.seekg(static_cast<std::streamoff>(from));
+    std::vector<char> chunk(kChunk);
+    std::uint64_t left = apkSize - from;
+    while (left > 0 && !stop.load()) {
+      in.read(chunk.data(), static_cast<std::streamsize>(std::min<std::uint64_t>(left, chunk.size())));
+      const auto read = static_cast<std::size_t>(in.gcount());
+      if (read == 0 || !link::SendAll(socket, chunk.data(), read)) {
+        return true;
+      }
+      left -= read;
+      apkSent += read;
+    }
+    if (left == 0 && from == 0) {
+      apkDownloaded = true;
+    }
+    return true;
+  }
+
   /** The page a phone's camera opens from the QR code: with the PIN in its address, the link into the app. */
   bool Page(
     const link::SocketHandle socket,
@@ -901,25 +976,36 @@ struct scfa::online::PhoneShare::Impl
     // The address the phone reached this page on is the one the app can reach too.
     if (right && !request.host.empty()) {
       const std::string& host = request.host;
-      const std::string page =
-        "http://" + host + ":" + std::to_string(port) + "/?pin=" + UrlEncode(settings.pin) + "&page";
-      const std::string link = "intent://share?host=" + UrlEncode(host) + "&port=" + std::to_string(port) +
-        "&pin=" + UrlEncode(settings.pin) + "&name=" + UrlEncode(settings.alias) +
-        "#Intent;scheme=scfare;package=" + std::string(kAppPackage) + ";S.browser_fallback_url=" + UrlEncode(page) +
-        ";end";
-      // On Android the code's address goes on into the app at once: the browser follows a redirect to an intent://
-      // link in a page another app (the camera) opened, and without the app it opens the fallback, this page.
-      const bool fallback = request.query.contains("page");
-      if (!fallback && request.userAgent.find("Android") != std::string::npos) {
-        (void)Send(socket, Head(302, "Found", "text/plain", 0, "Location: " + link + "\r\n"));
-        return true;
+      if (settings.files.empty() && apkSize > 0) {
+        const std::string apkUrl = "/apk?pin=" + UrlEncode(settings.pin);
+        body += "<a class=\"open\" href=\"" + HtmlEscape(apkUrl) +
+          "\">DOWNLOAD APK</a><p class=\"muted\">Install the scfa-re app, then transfer the game files from this "
+          "computer.</p>";
+      } else {
+        const std::string page =
+          "http://" + host + ":" + std::to_string(port) + "/?pin=" + UrlEncode(settings.pin) + "&page";
+        const std::string link = "intent://share?host=" + UrlEncode(host) + "&port=" + std::to_string(port) +
+          "&pin=" + UrlEncode(settings.pin) + "&name=" + UrlEncode(settings.alias) +
+          "#Intent;scheme=scfare;package=" + std::string(kAppPackage) + ";S.browser_fallback_url=" + UrlEncode(page) +
+          ";end";
+        // On Android the code's address goes on into the app at once: the browser follows a redirect to an intent://
+        // link in a page another app (the camera) opened, and without the app it opens the fallback, this page.
+        const bool fallback = request.query.contains("page");
+        if (!fallback && request.userAgent.find("Android") != std::string::npos) {
+          (void)Send(socket, Head(302, "Found", "text/plain", 0, "Location: " + link + "\r\n"));
+          return true;
+        }
+        const char* const note = fallback
+          ? "The scfa-re app isn't on this phone yet. Install it, then press the button or scan the code again."
+          : "The scfa-re app takes Forged Alliance's files and FAF's game files from this computer. If the button does "
+            "nothing, install the app first.";
+        body +=
+          "<a class=\"open\" href=\"" + HtmlEscape(link) + "\">OPEN IN THE APP</a><p class=\"muted\">" + note + "</p>";
+        if (apkSize > 0) {
+          const std::string apkUrl = "/apk?pin=" + UrlEncode(settings.pin);
+          body += "<a class=\"open\" href=\"" + HtmlEscape(apkUrl) + "\">DOWNLOAD APK</a>";
+        }
       }
-      const char* const note = fallback
-        ? "The scfa-re app isn't on this phone yet. Install it, then press the button or scan the code again."
-        : "The scfa-re app takes Forged Alliance's files and FAF's game files from this computer. If the button does "
-          "nothing, install the app first.";
-      body +=
-        "<a class=\"open\" href=\"" + HtmlEscape(link) + "\">OPEN IN THE APP</a><p class=\"muted\">" + note + "</p>";
     } else if (asked && !right) {
       body += "<p>The PIN in this address is wrong. Scan the code on the computer's screen again.</p>";
     } else {
@@ -953,6 +1039,15 @@ std::expected<void, std::string> scfa::online::PhoneShare::Start(
   }
   for (const PhoneShareFile& file : settings.files) {
     impl->total += file.size;
+  }
+  if (!settings.apkPath.empty()) {
+    std::error_code error;
+    if (std::filesystem::is_regular_file(settings.apkPath, error)) {
+      impl->apkSize = std::filesystem::file_size(settings.apkPath, error);
+      if (error) {
+        impl->apkSize = 0;
+      }
+    }
   }
   impl->fingerprint = RandomHex(16);
   impl->listener = link::ListenTcp(settings.address.c_str(), settings.port);
@@ -1015,6 +1110,10 @@ scfa::online::PhoneShareState scfa::online::PhoneShare::State() const
   state.filesSent = mImpl->filesSent;
   state.total = mImpl->total;
   state.files = static_cast<int>(mImpl->settings.files.size());
+  state.hasApk = mImpl->apkSize > 0;
+  state.apkSize = mImpl->apkSize;
+  state.apkSent = mImpl->apkSent.load();
+  state.apkDownloaded = mImpl->apkDownloaded.load();
   state.announcing = mImpl->announcing.load();
   return state;
 }

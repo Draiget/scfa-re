@@ -63,14 +63,20 @@ is written in Dart and Rust, while the game and the app are C++ and Java. The sh
 - **`GET /api/localsend/v2/download?sessionId=<id>&fileId=<id>`** sends the file with `200`. With `Range: bytes=N-`,
   it sends the rest from byte N with `206` and `Content-Range`. A range at or past the end gets `416`, an unknown
   session `403`, an unknown file `404`. A file sent whole leaves the connection open for the next request, for up to
-  ten seconds and unless the request says `Connection: close`; every other answer ends it. The app takes four files at
+  ten seconds and unless the request says `Connection: close`; every other answer ends it. The app takes eight files at
   a time. Most of the game's files are small, and over Wi-Fi a new connection for each takes longer than its bytes.
 - **`GET /?pin=<PIN>`** is what the QR code (`http://<address>:53318/?pin=<PIN>`) opens. With the right PIN and a
   `Host` header it leads into the app by
   `intent://share?host=&port=&pin=&name=#Intent;scheme=scfare;package=dev.draiget.scfare;S.browser_fallback_url=...;end`:
   for a browser whose `User-Agent` names Android as a `302` redirect, which the browser follows into the app as the
   camera opened the address, else as a page with the link. The fallback is this address with `&page`, the page; the
-  browser opens it when the app isn't installed.
+  browser opens it when the app isn't installed. When an APK is available on the computer, the fallback page also
+  includes a **Download APK** link to `/apk?pin=<PIN>`.
+- **`GET /apk?pin=<PIN>`** serves the Android APK (local file, cached copy, or downloaded from the latest GitHub
+  release) behind the same PIN, with `Range: bytes=N-` support (`206` / `416`). The launcher tab asks the phone
+  platform first (Android / iOS, where iOS says it is not implemented yet), then whether the APK is already installed;
+  choosing **No** prepares the APK, shows its QR code (`http://<address>:53318/apk?pin=<PIN>`), and highlights
+  **Transfer game files** once the full download finishes.
 
 ## Security
 
@@ -90,7 +96,7 @@ is written in Dart and Rust, while the game and the app are C++ and Java. The sh
 |---|---|
 | Server, file list, announcements | `src/online/PhoneShare.h`, `.cpp` |
 | QR code (byte mode, level M, versions 1 to 9) | `src/online/QrCode.h`, `.cpp` |
-| Launcher bindings `ScfaPhoneShare_Start`, `_Stop`, `_State`, `_Qr` | `src/moho/app/LauncherPhoneShare.cpp` |
+| Launcher bindings `ScfaPhoneShare_Start`, `_Stop`, `_State`, `_Qr`, `_PrepareApk`, `_CancelApk`, `_ApkState` | `src/moho/app/LauncherPhoneShare.cpp` |
 | Options tab | `data/scfa/modules/lua/ui/launcher/phonepage.lua` |
 | App: finding computers, the PIN, the download | `android/.../PcShare.java`, `GameFiles.receive`, `FafFiles.download` |
 | Tests | `tests/online/PhoneShareTests.cpp`, `tests/online/QrCodeTests.cpp` (`scfa_online_tests`) |

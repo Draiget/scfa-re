@@ -762,3 +762,74 @@ TEST(
     EXPECT_EQ(inet_pton(AF_INET, address.c_str(), &parsed), 1) << address;
   }
 }
+
+TEST_F(
+  Share,
+  ServesApkBehindPinAndTracksCompletion
+)
+{
+  const std::string apkBytes = TestBytes(2048);
+  Write(folder / "scfa-re.apk", apkBytes);
+  settings.apkPath = folder / "scfa-re.apk";
+  Start();
+
+  // Without PIN or with wrong PIN -> 401.
+  EXPECT_EQ(Get(port, "/apk").status, 401);
+  EXPECT_EQ(Get(port, "/apk?pin=999999").status, 401);
+  EXPECT_FALSE(share.State().apkDownloaded);
+
+  // Fallback page links to the APK.
+  const Reply page = Get(port, "/?pin=123456&page");
+  EXPECT_EQ(page.status, 200);
+  EXPECT_NE(page.body.find("/apk?pin=123456"), std::string::npos);
+  EXPECT_NE(page.body.find("DOWNLOAD APK"), std::string::npos);
+
+  // Range request returns 206 with tail bytes and does NOT mark the full APK downloaded; past-end returns 416.
+  const Reply partial = Get(port, "/apk?pin=123456", "Range: bytes=1000-\r\n");
+  EXPECT_EQ(partial.status, 206);
+  EXPECT_EQ(partial.body, apkBytes.substr(1000));
+  EXPECT_FALSE(share.State().apkDownloaded);
+  EXPECT_EQ(Get(port, "/apk?pin=123456", "Range: bytes=2048-\r\n").status, 416);
+
+  // Full download returns 200 with APK content-type and sets apkDownloaded.
+  const Reply full = Get(port, "/apk?pin=123456");
+  EXPECT_EQ(full.status, 200);
+  EXPECT_EQ(full.Header("Content-Type"), "application/vnd.android.package-archive");
+  EXPECT_EQ(full.body, apkBytes);
+  const auto state = share.State();
+  EXPECT_TRUE(state.hasApk);
+  EXPECT_EQ(state.apkSize, apkBytes.size());
+  EXPECT_TRUE(state.apkDownloaded);
+  EXPECT_GE(state.apkSent, apkBytes.size());
+}
+
+TEST_F(
+  Share,
+  ApkOnlyPageShowsDownloadInsteadOfIntentRedirect
+)
+{
+  const std::string apkBytes = TestBytes(128);
+  Write(folder / "scfa-re.apk", apkBytes);
+  settings.files.clear();
+  settings.apkPath = folder / "scfa-re.apk";
+  Start();
+
+  const Reply page = Get(port, "/?pin=123456", "User-Agent: Mozilla/5.0 (Linux; Android 14)\r\n");
+  EXPECT_EQ(page.status, 200);
+  EXPECT_NE(page.body.find("/apk?pin=123456"), std::string::npos);
+  EXPECT_NE(page.body.find("DOWNLOAD APK"), std::string::npos);
+  EXPECT_EQ(page.body.find("intent://"), std::string::npos);
+}
+
+TEST_F(
+  Share,
+  Returns404WhenNoApkConfigured
+)
+{
+  Start();
+  EXPECT_FALSE(share.State().hasApk);
+  EXPECT_EQ(Get(port, "/apk?pin=123456").status, 404);
+  const Reply page = Get(port, "/?pin=123456&page");
+  EXPECT_EQ(page.status, 200);
+  EXPECT_EQ(page.body.find("DOWNLOAD APK"), std::string::npos);
+}
