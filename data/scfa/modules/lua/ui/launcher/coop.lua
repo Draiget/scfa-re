@@ -381,28 +381,34 @@ function Build(launcher, page)
         LayoutHelpers.AtBottomIn(view.hostButton, detail, 18)
     end
     -- How the mission is played, over Host: the faction FAF's lobby starts you as (its LastFaction pref, which the
-    -- lobby reads), each in its own faction's light, and how many players the fastest completions are shown for.
+    -- lobby reads), each in its own faction's light; the difficulty (the co-op lobby's Difficulty option, keys 1 to
+    -- 3, which the lobby starts from the LobbyOpt_Difficulty pref); and how many players the fastest completions are
+    -- shown for.
     local Prefs = import('/lua/user/prefs.lua')
     local Palette = import('/scfa/modules/lua/ui/remaster/vector.lua').Palette
     local kPlayFactions = {
         { key = 'uef', name = 'UEF', index = 1 }, { key = 'aeon', name = 'Aeon', index = 2 },
         { key = 'cybran', name = 'Cybran', index = 3 },
     }
+    local kDifficulties = { { label = 'Easy', key = 1 }, { label = 'Medium', key = 2 }, { label = 'Hard', key = 3 } }
     local kPlayerCounts = { { label = 'Any', count = 0 }, { label = '1', count = 1 }, { label = '2', count = 2 },
         { label = '3', count = 3 }, { label = '4', count = 4 } }
     view.playersShown = 0
     view.play = Group(detail)
     Inside(view.play)
     view.play.Width:Set(function() return view.play.Right() - view.play.Left() end)
-    view.play.Height:Set(Scale(124))
+    view.play.Height:Set(Scale(182))
     view.play.Bottom:Set(function() return view.hostButton.Top() - Scale(14) end)
     view.play.Top:Set(function() return view.play.Bottom() - view.play.Height() end)
     local factionCaption = Theme.Caption(view.play, 'Your faction', C.accent)
     factionCaption.Left:Set(view.play.Left)
     factionCaption.Top:Set(view.play.Top)
+    local difficultyCaption = Theme.Caption(view.play, 'Difficulty', C.accent)
+    difficultyCaption.Left:Set(view.play.Left)
+    difficultyCaption.Top:Set(function() return view.play.Top() + Scale(64) end)
     local playersCaption = Theme.Caption(view.play, 'Players', C.accent)
     playersCaption.Left:Set(view.play.Left)
-    playersCaption.Top:Set(function() return view.play.Top() + Scale(70) end)
+    playersCaption.Top:Set(function() return view.play.Top() + Scale(122) end)
     --- A choice button of `count` in a row under `top()`: a panel, its label centred, clicks to `onClick`.
     local function Choice(index, count, top, height, label, onClick)
         local button = Theme.Panel(view.play, C.field, C.line)
@@ -445,6 +451,17 @@ function Build(launcher, page)
         end
         table.insert(view.factionButtons, button)
     end
+    view.difficultyButtons = {}
+    for i, choice in kDifficulties do
+        local key = choice.key
+        local button = Choice(i, table.getn(kDifficulties), function() return difficultyCaption.Bottom() + Scale(6) end,
+            28, choice.label, function()
+                Prefs.SetToCurrentProfile('LobbyOpt_Difficulty', key)
+                view:PaintPlay()
+            end)
+        button.key = key
+        table.insert(view.difficultyButtons, button)
+    end
     view.countButtons = {}
     for i, choice in kPlayerCounts do
         local count = choice.count
@@ -466,6 +483,14 @@ function Build(launcher, page)
             button:SetColors(Theme.WithAlpha(glow, lit and 0.26 or (button.over and 0.12 or 0.04)),
                 lit and core or (button.over and glow or dim))
             Theme.SetColor(button.text, lit and 'ffffffff' or ('ff' .. palette.soft))
+        end
+        -- The co-op lobby's own default is Hard (3).
+        local difficulty = Prefs.GetFromCurrentProfile('LobbyOpt_Difficulty') or 3
+        for _, button in self.difficultyButtons do
+            local lit = difficulty == button.key
+            button:SetColors(lit and Theme.WithAlpha(C.accent, 0.22) or (button.over and C.raised or C.field),
+                lit and C.accent or (button.over and C.lineStrong or C.line))
+            Theme.SetColor(button.text, lit and C.text or C.muted)
         end
         for _, button in self.countButtons do
             local lit = self.playersShown == button.count
