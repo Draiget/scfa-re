@@ -1,0 +1,151 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
+// The replay timeline's key moments (data/scfa/modules/lua/ui/game/replay_events.lua): the lines of the hidden process
+// that prepares the replay ahead (src/headless/ReplayMoments.h), and the score as a replay shows it when nothing does.
+
+#include <fstream>
+#include <iterator>
+#include <string>
+#include <gtest/gtest.h>
+
+#include "LuaTestSupport.h"
+
+namespace
+{
+  class LuaReplayEvents : public scfa_lua_tests::LuaFixture
+  {
+  protected:
+    void SetUp() override
+    {
+      Run(R"(
+        clock = 0
+        function GetSystemTimeSeconds() clock = clock + 1 return clock end
+        written = {}
+        running = true
+        function GetReplayMomentLines(from)
+          local out = {}
+          for i = from, table.getn(written) do table.insert(out, written[i]) end
+          return out, running
+        end
+        function Write(...) for i = 1, arg.n do table.insert(written, arg[i]) end end
+        function Kinds()
+          local out = {}
+          for _, m in Moments() do
+            table.insert(out, string.format('%s%d@%d%s%s', m.k, m.p, m.t, m.u and (':' .. m.u) or '',
+              m.by and ('<' .. m.by) or ''))
+          end
+          return table.concat(out, ' ')
+        end
+        function Score(army, cdrLost, cdrKills, expBuilt, massLost)
+          return { general = { built = { mass = 1000 }, lost = { mass = massLost or 0 } },
+            units = { cdr = { lost = cdrLost, kills = cdrKills }, experimental = { built = expBuilt, lost = 0 } } }
+        end)");
+      const std::string path = std::string(SCFA_GAME_UI_LUA_DIR) + "/replay_events.lua";
+      std::ifstream in(path, std::ios::binary);
+      ASSERT_TRUE(in.good()) << path;
+      Run(std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()));
+    }
+  };
+
+  // Every kind the hidden process writes, with the commander loss credited from the score lines as the live score is.
+  TEST_F(
+    LuaReplayEvents,
+    TheHiddenProcessLinesGiveEveryKindOfMoment
+  )
+  {
+    Run(R"(
+      Write('S 100 1 0 0 0 0 1000 0', 'S 100 2 0 0 0 0 1000 0',
+        'U 3450 1 t2 ueb0101', 'U 3720 2 t2 urb0101',
+        'S 120 1 0 0 0 0 1200 300', 'S 120 2 0 1 0 0 1200 0',
+        'S 140 1 1 0 0 0 1200 2300', 'S 140 2 0 1 0 0 1200 0',
+        'U 9460 1 x url0402', 'U 9480 1 x url0401', 'N 13950 2 100 200', 'U 18100 2 g xab1401', 'P 20000')
+      Poll())");
+    EXPECT_TRUE(Bool("return Prepared()"));
+    EXPECT_EQ(
+      Str("return Kinds()"),
+      "c1@140<2 t1@3450:ueb0101 t2@3720:urb0101 x1@9460:url0402 x1@9480:url0401 n2@13950 g2@18100:xab1401"
+    );
+    EXPECT_EQ(Num("for _, m in Moments() do if m.k == 't' then return m.lv end end"), 2.0);
+    EXPECT_EQ(Num("return Furthest()"), 20000.0);
+    // the wave: the mass lost from one score to the next, in the stretch it was lost in
+    EXPECT_EQ(Num("local list, every = Heat() return table.getn(list)"), 1.0);
+    EXPECT_EQ(Num("local list, every = Heat() return list[1].t"), 100.0);
+    EXPECT_EQ(Num("local list, every = Heat() return list[1].v"), 2300.0);
+    // lines written later are taken on a later poll, once each
+    Run("Write('U 21000 2 t3 urb0301') Poll() Poll()");
+    EXPECT_EQ(Num("return table.getn(Moments())"), 8.0);
+  }
+
+  // What the score showed before the first line gives way to the lines, and the score is not read again after them.
+  TEST_F(
+    LuaReplayEvents,
+    TheScoreCountsUntilTheHiddenProcessWrites
+  )
+  {
+    Run(R"(
+      OnScore({ Score(1, 0, 0, 0), Score(2, 0, 0, 0) }, 10)
+      OnScore({ Score(1, 0, 0, 0), Score(2, 1, 0, 0) }, 30)
+      OnScore({ Score(1, 0, 0, 1), Score(2, 1, 0, 0) }, 50)
+      Poll())");
+    EXPECT_FALSE(Bool("return Prepared()"));
+    EXPECT_EQ(Str("return Kinds()"), "c2@30 x1@50");
+    Run("Write('U 500 1 t2 ueb0101') Poll()");
+    EXPECT_TRUE(Bool("return Prepared()"));
+    EXPECT_EQ(Str("return Kinds()"), "t1@500:ueb0101");
+    Run("OnScore({ Score(1, 1, 0, 0), Score(2, 1, 0, 0) }, 70)");
+    EXPECT_EQ(Str("return Kinds()"), "t1@500:ueb0101");
+    // a new replay starts over
+    Run("Reset() written = {} OnScore({ Score(1, 0, 0, 0) }, 10)");
+    EXPECT_FALSE(Bool("return Prepared()"));
+  }
+
+  // The hidden process stopped before the end (turned off, or failed): the score counts past its last line, and a
+  // line of it read late for that stretch is not counted twice. While it runs, or once it wrote the end, it doesn't.
+  TEST_F(
+    LuaReplayEvents,
+    TheScoreTakesOverWhereTheHiddenProcessStopped
+  )
+  {
+    Run(R"(
+      Write('S 100 1 0 0 0 0 1000 0', 'S 100 2 0 0 0 0 1000 0', 'P 100')
+      Poll()
+      OnScore({ Score(1, 0, 0, 0), Score(2, 0, 0, 0) }, 200)
+      OnScore({ Score(1, 1, 0, 0), Score(2, 0, 0, 0) }, 220))");
+    EXPECT_EQ(Str("return Kinds()"), "");
+    // just stopped, its last lines may still be on the way: a score now doesn't count yet, and they do
+    Run(R"(
+      running = false
+      Poll()
+      OnScore({ Score(1, 0, 0, 0), Score(2, 0, 0, 0) }, 240)
+      Write('U 250 1 g xab1401')
+      Poll())");
+    EXPECT_EQ(Str("return Kinds()"), "g1@250:xab1401");
+    Run(R"(
+      Poll() Poll() Poll()
+      OnScore({ Score(1, 0, 0, 0), Score(2, 0, 0, 0) }, 300)
+      OnScore({ Score(1, 1, 0, 0), Score(2, 0, 0, 0) }, 320)
+      Write('U 310 2 x url0402')
+      Poll())");
+    EXPECT_EQ(Str("return Kinds()"), "g1@250:xab1401 c1@320");
+    Run(R"(
+      Reset() written = {} running = false
+      Write('S 100 1 0 0 0 0 1000 0', 'E 100')
+      Poll()
+      OnScore({ Score(1, 0, 0, 0) }, 200)
+      OnScore({ Score(1, 1, 0, 0) }, 220))");
+    EXPECT_EQ(Str("return Kinds()"), "");
+  }
+
+  // A jump in the replay leaves a gap: the counts after it are a new start, not a loss, nor a wave.
+  TEST_F(
+    LuaReplayEvents,
+    AScoreAfterAGapMakesNoMoments
+  )
+  {
+    Run(R"(
+      OnScore({ Score(1, 0, 0, 0, 0) }, 10)
+      OnScore({ Score(1, 1, 0, 2, 5000) }, 900))");
+    EXPECT_EQ(Str("return Kinds()"), "");
+    EXPECT_EQ(Num("return table.getn(Heat())"), 0.0);
+  }
+} // namespace
