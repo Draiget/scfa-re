@@ -338,10 +338,14 @@ local kAccountKinds = { friend = true, message = true, mention = true, match = t
 
 --- The notices and toasts of the account that signed out or switched.
 function Notifier:ClearHistory()
-    local notices, toasts = {}, {}
-    for _, notice in self.notices do
+    -- The newest notices come first, so the unseen ones are the first `unseen`: count those that stay.
+    local notices, toasts, unseen = {}, {}, 0
+    for index, notice in ipairs(self.notices) do
         if not kAccountKinds[notice.kind] then
             table.insert(notices, notice)
+            if index <= self.unseen then
+                unseen = unseen + 1
+            end
         end
     end
     for _, toast in self.toasts do
@@ -352,7 +356,7 @@ function Notifier:ClearHistory()
         end
     end
     self.notices, self.toasts = notices, toasts
-    self.unseen = math.min(self.unseen, table.getn(notices))
+    self.unseen = unseen
     self:PlaceToasts()
     self:PaintBell()
 end

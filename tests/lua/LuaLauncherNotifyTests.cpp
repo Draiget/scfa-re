@@ -110,6 +110,29 @@ namespace
     )");
   }
 
+  // The bell counts only the unseen notices an account switch keeps: an update seen before stays seen.
+  TEST_F(
+    LuaLauncherNotify,
+    AnAccountSwitchCountsOnlyTheUnseenNoticesItKeeps
+  )
+  {
+    Run(R"(
+      function notifier:PollFriends() self.friends = {} end
+      function notifier:PollChat() end
+      function notifier:PollMatch() end
+      function notifier:PollParty() end
+      notifier.launcher.lastStatus = { signIn = 'signedin', lobby = 'signedin', login = 'First' }
+      notifier:Poll()
+      -- The newest first: a message not seen yet, then an update the player has seen.
+      notifier.notices = { { kind = 'message', title = 'A message' }, { kind = 'update', title = 'An update' } }
+      notifier.unseen = 1
+      notifier.launcher.lastStatus = { signIn = 'signedin', lobby = 'signedin', login = 'Second' }
+      notifier:Poll()
+      assert(table.getn(notifier.notices) == 1 and notifier.notices[1].kind == 'update')
+      assert(notifier.unseen == 0, 'unseen ' .. notifier.unseen)
+    )");
+  }
+
   TEST_F(
     LuaLauncherNotify,
     AMatchFoundPlaysTheAlertAndShowsTheNoticeOnce
