@@ -1528,19 +1528,15 @@ function Movable(panel, opts)
 end
 
 function Message(root, title, text)
-    local cover = Modal(root, 520, 190)
-    local panel = cover.panel
-    local head = Theme.Title(panel, title, 16, C.text)
-    LayoutHelpers.AtLeftTopIn(head, panel, 24, 20)
-    local body = Theme.Paragraph(panel, 13, C.muted)
-    body.Left:Set(function() return panel.Left() + Scale(24) end)
-    body.Right:Set(function() return panel.Right() - Scale(24) end)
-    body.Top:Set(function() return panel.Top() + Scale(60) end)
-    body.maxLines = 4 -- down to the button
-    body:SetText(text)
-    local ok = Theme.Button(panel, T('OK'), function() cover:Destroy() end, 'primary', { width = 120 })
-    LayoutHelpers.AtRightIn(ok, panel, 24)
-    LayoutHelpers.AtBottomIn(ok, panel, 20)
+    -- ui.lua builds on this file, so it is looked up when a message opens
+    local UI = import('/scfa/modules/lua/ui/core/ui.lua')
+    local cover = UI.Dialog(root, { width = 520, height = 190, children = {
+        { 'title', text = title, size = 16, color = C.text, at = { left = 24, top = 20 } },
+        -- down to the button
+        { 'paragraph', text = text, size = 13, color = C.muted, maxLines = 4, at = { left = 24, right = 24, top = 60 } },
+        { 'button', label = T('OK'), kind = 'primary', width = 120, at = { right = 24, bottom = 20 },
+            onClick = function(dialog) dialog:Close() end },
+    } })
     return cover
 end
 
