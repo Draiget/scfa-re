@@ -2231,8 +2231,8 @@ function LobbyView:Build()
     ticker:DisableHitTest()
     LayoutHelpers.SetDimensions(ticker, 1, 1)
     LayoutHelpers.AtLeftTopIn(ticker, root, 0, 0)
-    -- SetClassic paints the room on entry. Wait a full interval before polling again.
-    ticker.elapsed = 0
+    -- The first frame paints again: a host's lobby moves slots and adds AIs after this screen is built (FAF CreateUI).
+    ticker.elapsed = kRefreshSeconds
     ticker:SetNeedsFrameUpdate(true)
     ticker.OnFrame = function(self, delta)
         self.elapsed = self.elapsed + delta

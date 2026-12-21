@@ -58,7 +58,7 @@ namespace
       function notifier:PollChat() end
       function notifier:PollMatch() end
       function notifier:PollParty() end
-      notifier.launcher.lastStatus = {lobby = 'signedin', login = 'First'}
+      notifier.launcher.lastStatus = {signIn = 'signedin', lobby = 'signedin', login = 'First'}
       notifier:Poll()
       assert(not notifier.friends)
       total, online = 1, true
@@ -70,6 +70,41 @@ namespace
       notifier.launcher.lastStatus.login, online = 'Second', true
       notifier:Poll()
       assert(count == 1 and not notifier.failed)
+    )");
+  }
+
+  // An account's notices: a lobby that retries keeps them and goes on reading chat, another account starts without
+  // them; those of no account (updates) and those from before the first sign-in stay.
+  TEST_F(
+    LuaLauncherNotify,
+    AnotherAccountStartsWithoutThePreviousNoticesAndALobbyRetryKeepsThem
+  )
+  {
+    Run(R"(
+      friendsPolls, chatPolls = 0, 0
+      function notifier:PollFriends() friendsPolls = friendsPolls + 1 self.friends = {} end
+      function notifier:PollChat() chatPolls = chatPolls + 1 end
+      function notifier:PollMatch() end
+      function notifier:PollParty() end
+      table.insert(notifier.notices, { kind = 'update', title = 'Before sign-in' })
+      notifier.unseen = 1
+      notifier:Poll()
+      -- Signed in from the FAF client's token: no login until the lobby's welcome, so no account yet.
+      notifier.launcher.lastStatus = { signIn = 'signedin', lobby = 'connecting', login = '' }
+      notifier:Poll()
+      notifier.launcher.lastStatus = { signIn = 'signedin', lobby = 'signedin', login = 'First' }
+      notifier:Poll()
+      assert(table.getn(notifier.notices) == 1 and friendsPolls == 1 and chatPolls == 1)
+      table.insert(notifier.notices, 1, { kind = 'message', title = 'A message' })
+      notifier.unseen = 2
+      notifier.launcher.lastStatus.lobby = 'connecting'
+      notifier:Poll()
+      assert(table.getn(notifier.notices) == 2 and notifier.friends and friendsPolls == 1 and chatPolls == 2)
+      notifier.launcher.lastStatus = { signIn = 'signedin', lobby = 'signedin', login = 'Second' }
+      notifier:Poll()
+      -- The message was the first account's; the update notice belongs to no account and stays.
+      assert(table.getn(notifier.notices) == 1 and notifier.notices[1].kind == 'update')
+      assert(notifier.unseen == 1 and not notifier.failed)
     )");
   }
 
