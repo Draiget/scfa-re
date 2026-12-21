@@ -422,6 +422,45 @@ namespace
 
   TEST_F(
     LuaLobbyRoom,
+    AJoinKeepsTheHoveredRowInPlaceUntilThePointerLeavesAndItsMenuCloses
+  )
+  {
+    Run(RatingOrderSource());
+    Run(kRatedRoom);
+    Run(R"(
+      function IsDestroyed(menu) return menu.closed end
+      room = MakeRoom({ rowsArea = { Top = function() return 10 end }, slotsShown = 3, builtSlots = 3 })
+      room.api.NumSlots = function() return 3 end
+      room.PaintSlot = function(_, row) row.player = players[row.slot] end
+      room:RefreshRows()
+      local target = room.rows[2]
+      assert(target.at() == 10)
+      target.over = true
+      players[3] = { Human = true, PL = 1500 }
+      room:RefreshRows()
+      assert(target.at() == 10 and target.player == players[2])
+      assert(room.rows[3].player == players[3])
+      target.over = false
+      room:RefreshRows()
+      assert(room.rows[3].at() == 10 and target.at() == 30)
+
+      target.overPart = 'team'
+      players[2].PL = 2000
+      room:PlaceRows() -- scrolling also places rows
+      assert(target.at() == 30)
+      room.slotMenu = {}
+      target.overPart = nil
+      room:RefreshRows()
+      assert(target.at() == 30)
+      room.slotMenu.closed = true
+      room:RefreshRows()
+      assert(target.at() == 10)
+    )");
+    EXPECT_TRUE(Bool("return Slots(room.rows)"));
+  }
+
+  TEST_F(
+    LuaLobbyRoom,
     AScrolledRoomMovesOnlyTheRowsARatingChangeReorders
   )
   {

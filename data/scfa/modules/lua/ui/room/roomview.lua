@@ -419,8 +419,10 @@ local function MakeSlotRow(view, parent, slot, layout)
         cpu:DisableHitTest()
         Theme.HitArea(cpu, function(self, event)
             if event.Type == 'MouseEnter' then
+                row.overPart = 'cpu'
                 view:SimSpeedTip(row, cpu)
             elseif event.Type == 'MouseExit' then
+                row.overPart = nil
                 if view.simTip then
                     view.simTip:Quiet()
                 end
@@ -481,6 +483,7 @@ local function MakeSlotRow(view, parent, slot, layout)
     end, 'ghost', { icon = 'chevronDown', width = Column(layout, 'menu').width, height = finger and 34 or 28 })
     menu.Right:Set(ColumnRight(row, 'menu', layout))
     LayoutHelpers.AtVerticalCenterIn(menu, row)
+    menu.onHover = function(over) row.overPart = over and 'menu' or nil end
     parts.menu = menu
 
     local mark = Theme.Rect(row, C.accent)
@@ -843,7 +846,7 @@ function LobbyView:OpenSlotMenu(slot, anchor)
     end
     local api = self.api
     local view = self
-    Widgets.Dropdown(anchor, items, function(item)
+    self.slotMenu = Widgets.Dropdown(anchor, items, function(item)
         if item.key == 'scfa_friend' then
             local ok, why = FafOnline_SetFriend(friendId, not IsFriend(friendId))
             if not ok then
@@ -869,7 +872,7 @@ function LobbyView:OpenPicker(kind, slot, anchor)
             table.insert(items, { free and ('Colour ' .. index) or ('Colour ' .. index .. ' (taken)'), key = index,
                 swatch = color, color = free and C.text or C.subtle })
         end
-        Widgets.Dropdown(anchor, items, function(item)
+        self.slotMenu = Widgets.Dropdown(anchor, items, function(item)
             fafSlot.color:SetItem(item.key)
             fafSlot.color.OnClick(fafSlot.color, item.key)
         end, { width = 200, maxRows = 12 })
@@ -877,7 +880,7 @@ function LobbyView:OpenPicker(kind, slot, anchor)
         for index, key in fafSlot.AvailableFactions or {} do
             table.insert(items, { FactionName(key), key = index, icon = FactionIcon(key) })
         end
-        Widgets.Dropdown(anchor, items, function(item)
+        self.slotMenu = Widgets.Dropdown(anchor, items, function(item)
             fafSlot.faction:SetItem(item.key)
             fafSlot.faction.OnClick(fafSlot.faction, item.key)
         end, { width = 200 })
@@ -886,7 +889,7 @@ function LobbyView:OpenPicker(kind, slot, anchor)
         for team = 1, 8 do
             table.insert(items, { 'Team ' .. team, key = team + 1 })
         end
-        Widgets.Dropdown(anchor, items, function(item)
+        self.slotMenu = Widgets.Dropdown(anchor, items, function(item)
             fafSlot.team:SetItem(item.key)
             fafSlot.team.OnClick(fafSlot.team, item.key, '')
         end, { width = 160 })
@@ -2274,6 +2277,7 @@ function LobbyView:BuildRows()
         row:Destroy()
     end
     self.rows = {}
+    self.placedSlots = nil
     local slots = math.max(2, self.api.NumSlots())
     self.builtSlots = self.api.NumSlots()
     local area = self.rowsArea
@@ -2320,13 +2324,28 @@ local function OrderKey(order)
     return key
 end
 
+-- A join must not change the target of a right-click. Scrolling also places rows, so use the same order there
+-- until the pointer leaves and any slot menu has closed. The next refresh takes the latest ratings.
+function LobbyView:RowOrder()
+    if self.placedSlots then
+        if self.slotMenu then
+            if not IsDestroyed(self.slotMenu) then return self.placedSlots end
+            self.slotMenu = nil
+        end
+        for _, row in self.rows do
+            if row.over or row.overPart then return self.placedSlots end
+        end
+    end
+    return self.api.RatedSlotOrder and self.api.RatedSlotOrder()
+end
+
 function LobbyView:RefreshRows()
     if self.api.NumSlots() ~= self.builtSlots then
         self:BuildRows()
         Theme.RepaintAll()
     else
         -- Rows move only when the rating order changes; this runs every refresh, so an unchanged order is left alone.
-        local order = self.api.RatedSlotOrder and self.api.RatedSlotOrder()
+        local order = self:RowOrder()
         if OrderKey(order) ~= self.placedOrder then
             self:PlaceRows()
         end
@@ -2340,13 +2359,14 @@ end
 function LobbyView:PlaceRows()
     local area, pitch = self.rowsArea, self.rowPitch
     local scalePitch = Scale(pitch)
-    local order = self.api.RatedSlotOrder and self.api.RatedSlotOrder()
-    self.placedOrder = OrderKey(order)
+    local order = self:RowOrder()
     -- A map with more start spots changes the seat count before the next refresh builds rows for it: until then the
     -- rows keep their slot order.
     if order and table.getn(order) ~= table.getn(self.rows) then
         order = nil
     end
+    self.placedSlots = order
+    self.placedOrder = OrderKey(order)
     local first = self.slots and self.slots.top or 1
     if self.slots and self.rowsContent then
         local areaH = area.Height()
