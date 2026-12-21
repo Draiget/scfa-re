@@ -464,3 +464,43 @@ TEST(
   EXPECT_FALSE(MergeBodyGrid(bins, merged));
   EXPECT_TRUE(merged.empty());
 }
+
+TEST(
+  WaterBodyTracker,
+  AFirstMoveThatWaitsForRoomIsAppliedOnceFromThePoseItCameInAt
+)
+{
+  using namespace moho::water;
+  BodyTracker tracker;
+  int ship = 0;
+  int hull = 0;
+  std::vector<float> changes;
+  const auto emit = [&](float, float, float delta) {
+    changes.push_back(delta);
+  };
+  // It comes into view: the pose is kept, nothing is worked out or emitted.
+  tracker.BeginFrame();
+  EXPECT_TRUE(tracker.SeeFirst(&ship, PoseAt(0.0f, &hull)));
+  tracker.EndFrame();
+  // Its first move, as the feed's Displace does it: the bins of the pose it came in at, then the change, which finds
+  // no room.
+  tracker.BeginFrame();
+  EXPECT_FALSE(tracker.SeeFirst(&ship, PoseAt(1.0f, &hull)));
+  const BodyPose* const earlier = tracker.EarlierPose(&ship);
+  ASSERT_NE(earlier, nullptr);
+  const BodyPose was = *earlier;
+  std::vector<BodyBin> bins{{0, 0, 3.0f}};
+  tracker.Update(&ship, bins, [](float, float, float) {}, true);
+  tracker.Remember(&ship, was);
+  bins = {{1, 0, 3.0f}};
+  EXPECT_FALSE(tracker.Update(&ship, bins, emit, false, false, 1U));
+  EXPECT_TRUE(changes.empty());
+  tracker.EndFrame();
+  // The next water step: no second first pose, and the whole move from where it came in, once.
+  tracker.BeginFrame();
+  EXPECT_FALSE(tracker.SeeFirst(&ship, PoseAt(2.0f, &hull)));
+  EXPECT_EQ(tracker.EarlierPose(&ship), nullptr);
+  bins = {{2, 0, 3.0f}};
+  EXPECT_TRUE(tracker.Update(&ship, bins, emit, false, false, 2U));
+  EXPECT_EQ(changes, (std::vector<float>{-3.0f, 3.0f}));
+}
