@@ -36,6 +36,8 @@ namespace
         function import() return widgets end
       )" +
         source + R"(
+        now = 100
+        function GetSystemTimeSeconds() return now end
         players = {[2] = {Human = true, OwnerID = 42, PlayerName = 'Guest'}}
         peer = {id = '42', login = 'Guest', connected = true}
         view = setmetatable({
@@ -46,10 +48,10 @@ namespace
             },
             links = {mode = 'native', peers = {{id = '77', login = 'Other'}, peer}},
             OpenSlotMenu = function(self, slot) slotMenu = slot end,
-            AddChat = function() end,
+            AddChat = function(self, name, text) chat = text end,
         }, LobbyView)
         function click(x, layout, left)
-            menu, slotMenu, requested = nil, nil, nil
+            menu, slotMenu, requested, chat = nil, nil, nil, nil
             local row = MakeSlotRow(view, {}, 2, layout or 'wide')
             row.player = players[2]
             return row:hit({Type = 'ButtonPress', MouseX = x, Modifiers = {Left = left, Right = not left}})
@@ -100,6 +102,8 @@ TEST_F(
         assert(menu.items[1][1] == 'Reconnect')
         menu.pick(menu.items[1])
         assert(requested == '42')
+        assert(string.find(chat, 'we wait for their next offer', 1, true))
+        now = now + 15
     end
     check('wide', 'direct')
     peer.remoteType = 'relay'
@@ -107,12 +111,60 @@ TEST_F(
     peer.connected = false
     check('wide', 'linking')
     -- A native link the engine dropped reports 'disconnected' (netlink LinkStateName has no failed state).
+    assert(string.find(chat, 'Reconnect requested for Guest', 1, true))
     peer.state = 'disconnected'
     check('wide', 'linking')
+    assert(string.find(chat, 'Guest is disconnected.', 1, true))
     assert(click(100))
     players[2] = {Human = true, OwnerID = 77, PlayerName = 'Other'}
     menu.pick(menu.items[1])
     assert(not requested)
+  )");
+}
+
+TEST_F(
+  LuaRoomLinkReconnect,
+  OnlySuccessfulRequestsStartACooldownForThatPeer
+)
+{
+  Run(R"(
+    function ScfaNet_ReconnectPeer(id) requested = id; return accepted end
+    local function retry()
+        assert(click(100) and menu)
+        menu.pick(menu.items[1])
+    end
+    accepted = false
+    retry()
+    assert(requested == '42' and chat == 'That player link is no longer available.')
+    accepted = true
+    retry()
+    assert(requested == '42')
+    now = now + 14.5
+    peer.connected = false
+    retry()
+    assert(not requested and chat == 'Wait 1 s before retrying Guest.')
+    local guest = players[2]
+    players[2] = {Human = true, OwnerID = 77, PlayerName = 'Other'}
+    retry()
+    assert(requested == '77')
+    players[2] = guest
+    now = now + 0.5
+    retry()
+    assert(requested == '42')
+  )");
+}
+
+TEST_F(
+  LuaRoomLinkReconnect,
+  AReplacedPeerWithTheSameNameCannotReceiveAStaleClick
+)
+{
+  Run(R"(
+    function ScfaNet_ReconnectPeer(id) error('unexpected reconnect') end
+    assert(click(100) and menu)
+    peer.id = '43'
+    menu.pick(menu.items[1])
+    assert(chat == 'That player link is no longer available.')
   )");
 }
 

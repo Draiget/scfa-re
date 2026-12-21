@@ -60,6 +60,8 @@ end
 local Scale = Theme.Scale
 
 local kRefreshSeconds = 0.3
+-- Give a slow peer one ICE check interval before another click can restart the attempt.
+local kReconnectCooldownSeconds = 15
 -- How often the FAF game behind the lobby is looked up again (FafOnline_Games builds the whole list).
 local kMatchGameSeconds = 3
 
@@ -823,26 +825,48 @@ local function OpenAiFillMenu(api, anchor)
     end, { width = 260, maxRows = 16 })
 end
 
---- Reconnect the displayed peer, even when the link is still negotiating or has failed.
-function LobbyView:OpenLinkMenu(row)
-    local player = row.player
-    local api = self.api
+local function NativePeer(view, player)
+    local api = view.api
     if not player or not player.Human or player.OwnerID == api.LocalPlayerID() or api.IsSinglePlayer()
-        or not self.links or self.links.mode ~= 'native' or not rawget(_G, 'ScfaNet_ReconnectPeer') then
-        return false
+        or not view.links or view.links.mode ~= 'native' or not rawget(_G, 'ScfaNet_ReconnectPeer') then
+        return nil
     end
-    local _, _, link = self:LinkOf(player)
+    local _, _, peer = view:LinkOf(player)
+    return peer
+end
+
+--- Request a reconnect for the displayed peer. Only the side that started the link can offer again.
+function LobbyView:OpenLinkMenu(row)
+    local link = NativePeer(self, row.player)
     if not link then return false end
 
-    local slot, owner, peerId = row.slot, player.OwnerID, link.id
+    local slot, owner, peerId = row.slot, row.player.OwnerID, link.id
     Widgets.Dropdown(row.parts.link, { { 'Reconnect' } }, function()
-        -- Seats can change while the menu is open. Never redirect a click to a replacement player.
-        local current = api.GameInfo().PlayerOptions[slot]
-        if current and current.Human and current.OwnerID == owner and ScfaNet_ReconnectPeer(peerId) then
-            self:AddChat(nil, 'Reconnecting to ' .. current.PlayerName .. '...')
-        else
+        -- Recheck the seat and the native peer. Both can change while the menu is open.
+        local current = self.api.GameInfo().PlayerOptions[slot]
+        local peer = NativePeer(self, current)
+        if not peer or current.OwnerID ~= owner or peer.id ~= peerId then
             self:AddChat(nil, 'That player link is no longer available.', C.warn)
+            return
         end
+        local now = GetSystemTimeSeconds()
+        self.reconnectAfter = self.reconnectAfter or {}
+        local remaining = (self.reconnectAfter[peerId] or 0) - now
+        if remaining > 0 then
+            local wait = string.format('Wait %d s before retrying %s.', math.ceil(remaining), current.PlayerName)
+            self:AddChat(nil, wait, C.warn)
+            return
+        end
+        if not ScfaNet_ReconnectPeer(peerId) then
+            self:AddChat(nil, 'That player link is no longer available.', C.warn)
+            return
+        end
+        self.reconnectAfter[peerId] = now + kReconnectCooldownSeconds
+        -- The binding confirms a local request, not a new offer. An answerer that is already disconnected
+        -- keeps waiting; one still negotiating drops the attempt and waits too.
+        local status = peer.state == 'disconnected' and (current.PlayerName .. ' is disconnected.') or
+            ('Reconnect requested for ' .. current.PlayerName .. '.')
+        self:AddChat(nil, status .. ' If we started the link, we retry now. Otherwise we wait for their next offer.')
     end, { width = 144 })
     return true
 end
