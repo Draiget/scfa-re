@@ -17,6 +17,7 @@ local MapUtil = import('/lua/ui/maputil.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local UI = import('/scfa/modules/lua/ui/core/ui.lua')
 local Remaster = import('/scfa/modules/lua/ui/remaster/remaster.lua')
 local Frame = import('/scfa/modules/lua/ui/remaster/frame.lua')
 local Glass = import('/scfa/modules/lua/ui/remaster/glass.lua')
@@ -2686,25 +2687,20 @@ function OnClosed(text, leave)
         return false
     end
     LOG('scfa-re lobby: closed: ' .. tostring(text))
-    local cover = Widgets.Modal(view.root, 540, 210)
-    local panel = cover.panel
-    local head = Theme.Title(panel, 'Lobby closed', 16, C.text)
-    LayoutHelpers.AtLeftTopIn(head, panel, 26, 22)
-    local body = Theme.Paragraph(panel, 14, C.muted)
-    body.Left:Set(function() return panel.Left() + Scale(26) end)
-    body.Right:Set(function() return panel.Right() - Scale(26) end)
-    body.Top:Set(function() return panel.Top() + Scale(64) end)
-    body:SetText(text)
+    local cover
     local function Leave()
         view.closedText = nil
         view.closedLeave = nil
         cover:Destroy()
         leave()
     end
+    cover = UI.Dialog(view.root, { width = 540, height = 210, children = {
+        { 'title', text = 'Lobby closed', at = { left = 26, top = 22 } },
+        { 'paragraph', text = text, size = 14, style = 'muted', at = { left = 26, right = 26, top = 64 } },
+        { 'button', label = 'Back to the launcher', kind = 'primary', width = 220, icon = 'arrowLeft',
+            at = { right = 26, bottom = 22 }, onClick = Leave },
+    } })
     cover.Close = Leave
-    local back = Theme.Button(panel, 'Back to the launcher', Leave, 'primary', { width = 220, icon = 'arrowLeft' })
-    LayoutHelpers.AtRightIn(back, panel, 26)
-    LayoutHelpers.AtBottomIn(back, panel, 22)
     view.closedText = text
     view.closedLeave = Leave -- tests press it with this
     return true
