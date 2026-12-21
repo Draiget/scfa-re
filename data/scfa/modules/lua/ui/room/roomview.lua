@@ -1059,6 +1059,23 @@ function LobbyView:BuildMap(parent)
     if self.low then
         self.changeMap.Width:Set(function() return right() - left() end)
     end
+    -- Where everyone starts, as the mockup's skirmish shows it over Change map: four of FAF's spawn settings (the
+    -- others stay in All options, and with one of them set no chip is marked). The host's, on a roomy card.
+    if not self.low then
+        local api = self.api
+        self.spawnChips = Widgets.Chips(card, { { 'fixed', 'Fixed' }, { 'random', 'Random' },
+            { 'balanced_flex', 'Balanced' }, { 'balanced', 'Optimal' } }, function(key)
+            api.SetOption('TeamSpawn', key)
+        end)
+        self.spawnLabel = Theme.Text(card, 'Spawn', 12, C.muted, true)
+        self.spawnLabel.Left:Set(left)
+        self.spawnChips.Left:Set(function() return self.spawnLabel.Right() + Scale(10) end)
+        self.spawnChips.Bottom:Set(function() return self.changeMap.Top() - Scale(10) end)
+        self.spawnChips.Top:Set(function() return self.spawnChips.Bottom() - Scale(24) end)
+        self.spawnLabel.Top:Set(function()
+            return self.spawnChips.Top() + math.floor((self.spawnChips.Height() - self.spawnLabel.Height()) / 2)
+        end)
+    end
     card.Height:Set(function() return frame.Bottom() - card.Top() + Scale(inset) end)
 end
 
@@ -1191,6 +1208,14 @@ function LobbyView:RefreshMap()
     local host = api.IsHost()
     Theme.SetVisible(self.changeMap, host)
     self.changeMap:SetEnabled(host and Enabled(api.GUI().gameoptionsButton))
+    if self.spawnChips then
+        Theme.SetVisible(self.spawnChips, host)
+        Theme.SetVisible(self.spawnLabel, host)
+        local spawn = api.GameInfo().GameOptions.TeamSpawn
+        if self.spawnChips.chosen ~= spawn then
+            self.spawnChips:Set(spawn)
+        end
+    end
 end
 
 --- Maps on this computer by name; the pick goes through what FAF's map dialog does for the host.
