@@ -214,6 +214,27 @@ namespace
     }
   }
 
+  // Options > Gameplay > Queue Over Reclaim: the same English as its option and a text in every shipped language, as
+  // its neighbour Transport Pre-orders has.
+  TEST_F(
+    LuaOptionsAdvanced,
+    TheQueueOverReclaimHelpHasEveryShippedLanguage
+  )
+  {
+    Run("__language = 'us' english = help.Help('queue_over_reclaim')");
+    EXPECT_EQ(
+      Str("return english"),
+      "Allow placing a building over a structure that one of your queued reclaim orders targets, to replace a "
+      "misplaced "
+      "factory, a power generator or an extractor."
+    );
+    for (const char* language : {"ru", "de", "fr", "pl", "es", "it", "cz", "cn", "tw", "ko"}) {
+      Run(std::string("__language = '") + language + "'");
+      EXPECT_TRUE(Bool("local text = help.Help('queue_over_reclaim') return text ~= '' and text ~= english"))
+        << language;
+    }
+  }
+
   // data/scfa/lua/options/options.lua wraps the game's own setter of the display option, which the options call at the
   // start: an error there leaves every option after it unset.
   TEST_F(
