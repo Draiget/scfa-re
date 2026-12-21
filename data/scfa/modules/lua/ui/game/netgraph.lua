@@ -222,6 +222,9 @@ end
 
 local function Destroy(s)
     if s.panel then
+        for _, part in s.parts or {} do
+            Glass.Detach(part)
+        end
         s.panel:Destroy()
         s.panel = nil
     end
@@ -636,6 +639,8 @@ local function Draw(s)
     local fps = mean > 0 and math.floor(1000 / mean + 0.5) or 0
     local by, bh = g.ln.bt[1], g.ln.bt[2]
     local first = kBeats - n -- samples fill from the right
+    -- no other player (a game against the AI): every beat is used at once, so none in hand is no wait
+    local alone = g.P and next(last.ping or {}) == nil
     local waitAt, waitRun = nil, 0
     for i = 1, kBeats do
         local b = hist[i - first]
@@ -653,7 +658,7 @@ local function Draw(s)
                 waitRun = waitRun + 1
             else
                 local v = math.max(0.25, math.min(6, b.ready or 0)) / 6 * bh
-                local color = (b.ready or 0) >= 2 and K.ok or (b.ready or 0) == 1 and K.warn or K.bad
+                local color = (alone or (b.ready or 0) >= 2) and K.ok or K.warn
                 Bar(s, bar, x, by + bh - v, g.bw - 1, v, 'cc' .. color)
                 cap.Height:Set(0)
             end
@@ -712,8 +717,9 @@ local function Draw(s)
     local pingText = np > 0 and (math.floor(pings[1] + 0.5) .. '–' .. math.floor(pings[np] + 0.5) .. ' ms') or 'alone'
     if g.L == 1 then
         local speed = last.speed and (Signed(last.speed[1]) .. ' / ' .. Signed(last.speed[2])) or '+0'
-        SetText(s.line1b, fps .. ' FPS  ·  ' .. (g.P and ('ping ' .. pingText) or ('round trip ' ..
-            (last.rtt and (math.floor(last.rtt + 0.5) .. ' ms') or '-'))) .. (g.P and ('  ·  speed ' .. speed) or ''))
+        SetText(s.line1b, fps .. ' FPS  ·  ' .. (g.P and (alone and 'no other players' or ('ping ' .. pingText)) or
+            ('round trip ' .. (last.rtt and (math.floor(last.rtt + 0.5) .. ' ms') or '-'))) ..
+            ((g.P and not alone) and ('  ·  speed ' .. speed) or ''))
         if g.P and last.stall then
             SetText(s.line2, string.format('Waiting for %s  ·  %.1f s  ·  no beats in hand', NameOf(s, last.who),
                 Run(hist, function(b) return b.stall end)), Argb(K.bad))
@@ -777,7 +783,7 @@ local function Draw(s)
     SetText(s.laneValue.fr, fps .. ' FPS', Argb(fps >= 60 and K.good or K.warn))
     if g.P then
         SetText(s.laneValue.bt, last.stall and 'waiting' or ((last.ready or 0) .. ' ready'),
-            Argb(last.stall and K.bad or (last.ready or 0) >= 2 and K.text or K.warn))
+            Argb(last.stall and K.bad or (alone or (last.ready or 0) >= 2) and K.text or K.warn))
         SetText(s.laneValue.pg, pingText, Argb(PingColor(pings[np])))
     else
         SetText(s.laneValue.bt, last.view == 'none' and 'empty' or string.format('%.1f of %d', last.depth or 0,
@@ -797,8 +803,8 @@ local function Draw(s)
         SetText(rows[1][2], np > 0 and string.format('%d / %d / %d ms', math.floor(pings[1] + 0.5),
             math.floor(Median(pings) + 0.5), math.floor(pings[np] + 0.5)) or 'no other players', white)
         local sp = last.speed or { 0, 0, 0 }
-        SetText(rows[2][1], string.format('%.1f ms  ·  speed %s/%s  ·  top %s', last.sim or 0, Signed(sp[1]),
-            Signed(sp[2]), Signed(sp[3])), white)
+        SetText(rows[2][1], alone and string.format('%.1f ms', last.sim or 0) or string.format(
+            '%.1f ms  ·  speed %s/%s  ·  top %s', last.sim or 0, Signed(sp[1]), Signed(sp[2]), Signed(sp[3])), white)
         SetText(rows[2][2], string.format('in %d  ·  out %d packets/s', math.floor(perSecond('received') + 0.5),
             math.floor(perSecond('sent') + 0.5)), white)
         SetText(rows[3][1], string.format('%d ready  ·  %d on the way  ·  %d queued', last.stall and 0 or last.ready or 0,
