@@ -455,6 +455,38 @@ TEST(
 
 TEST(
   SplatStack,
+  ASlowTurnedTrailStaysWhole
+)
+{
+  // A tank crawling along a diagonal: tread pieces 2 long and 1 wide every 0.2, each box widened by the turn. Some
+  // pieces are dropped, but the kept ones still overlap end to end and the trail's head lags by under half a piece.
+  const float halfBox = (1.0f + 0.5f) * 0.7071f;
+  std::vector<moho::SplatFootprint> kept;
+  std::vector<float> keptAlong;
+  int dropped = 0;
+  for (int i = 0; i < 60; ++i) {
+    const float along = i * 0.2f;
+    const float x = along * 0.7071f;
+    const moho::SplatFootprint piece{x - halfBox, x - halfBox, x + halfBox, x + halfBox, 100 + i, true};
+    const std::ptrdiff_t keeper = moho::FindSplatStackKeeper(piece, kept.size(), 3, [&](const std::size_t k) {
+      return kept[k];
+    });
+    if (keeper >= 0) {
+      ++dropped;
+      continue;
+    }
+    kept.push_back(piece);
+    keptAlong.push_back(along);
+  }
+  EXPECT_GT(dropped, 0);
+  for (std::size_t k = 1; k < keptAlong.size(); ++k) {
+    EXPECT_LT(keptAlong[k] - keptAlong[k - 1], 1.0f);
+  }
+  EXPECT_LT(59 * 0.2f - keptAlong.back(), 1.0f);
+}
+
+TEST(
+  SplatStack,
   PermanentAndFadedSplatsDoNotCount
 )
 {
