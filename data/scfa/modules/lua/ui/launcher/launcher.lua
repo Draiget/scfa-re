@@ -26,6 +26,7 @@ local Scale = Theme.Scale
 
 -- What a game is and how it's shown, shared with the Co-op page (gamecards.lua).
 local GameCards = import('/scfa/modules/lua/ui/launcher/gamecards.lua')
+local JoinObserve = import('/scfa/modules/lua/ui/launcher/joinobserve.lua')
 local FeaturedMods = GameCards.FeaturedMods
 
 local kRailWidth = 214
@@ -2072,7 +2073,10 @@ local function AskPassword(launcher, game)
             at = { left = 24, top = 84 },
             focus = true, onEnter = Join },
         { 'button', id = 'cancel', label = T('Cancel'), width = 110, at = { right = 24, bottom = 20 },
-            onClick = function(dialog) dialog:Close() end },
+            onClick = function(dialog)
+                JoinObserve.Clear()
+                dialog:Close()
+            end },
         { 'button', label = T('Join'), kind = 'primary', width = 110, at = { leftOf = 'cancel', gap = 10, bottom = 20 },
             onClick = Join },
     } })
@@ -2482,6 +2486,9 @@ function Launcher:Resume(status)
         self.resumed = 'join'
         resumedThisStart = self.resumed
         LOG('LAUNCHER: joining game ' .. tostring(resume.uid) .. ' after the restart')
+        if resume.observe then
+            JoinObserve.Request(resume.uid)
+        end
         self:Join({ source = 'faf', uid = resume.uid, featuredMod = resume.mod }, resume.password)
     end
 end
@@ -2532,6 +2539,10 @@ function Launcher:Join(game, password)
     if Battle.Leave(T('Join'), { game, password }) then
         return true
     end
+    -- Issue #753: a wish to observe is for its own game only (a rejoin or a server game here joins as a player).
+    if JoinObserve.Uid() ~= game.uid then
+        JoinObserve.Clear()
+    end
     local ok, why
     -- FAF's newer game files staged (updates.lua): into place first, without a restart, then the join (as HostRequest).
     if self.updates then
@@ -2548,8 +2559,10 @@ function Launcher:Join(game, password)
     local status = FafOnline_Status()
     local mod = (game.featuredMod and game.featuredMod ~= '') and game.featuredMod or status.loadedMod
     if game.source ~= 'server' and mod and mod ~= '' and mod ~= status.loadedMod then
-        ok, why = self:RestartOn(mod, { kind = 'join', uid = game.uid, password = password or '', mod = mod })
+        ok, why = self:RestartOn(mod, { kind = 'join', uid = game.uid, password = password or '', mod = mod,
+            observe = JoinObserve.Pending() or nil })
         if not ok then
+            JoinObserve.Clear()
             self.lastError = why
             LOG('LAUNCHER: joining game ' .. tostring(game.uid) .. ' on ' .. mod .. ' refused: ' .. tostring(why))
             self:Refresh()
@@ -2563,18 +2576,20 @@ function Launcher:Join(game, password)
     end
     if ok then
         self.lastError = false
-        LOG('LAUNCHER: joining game ' .. game.uid)
+        LOG('LAUNCHER: joining game ' .. game.uid .. (JoinObserve.Pending() and ' as an observer' or ''))
     else
+        JoinObserve.Clear()
         self.lastError = T('Could not join: %s', tostring(why))
         LOG('LAUNCHER: joining game ' .. tostring(game.uid) .. ' refused: ' .. tostring(why))
     end
     self:Refresh()
 end
 
-function Launcher:JoinSelected()
+--- `asObserver` (issue #753): into the lobby's observers (JoinGame).
+function Launcher:JoinSelected(asObserver)
     local view = self.online
     if view and view.selected then
-        self:JoinGame(view.selected)
+        self:JoinGame(view.selected, asObserver)
     end
 end
 
@@ -2650,10 +2665,16 @@ function Launcher:TakePendingJoin()
     self.takingJoin = false
 end
 
---- Joins a game of the list, asking for its password first; nothing for one that can't be joined now.
-function Launcher:JoinGame(game)
-    if WhyNotJoinable(game, self.lastStatus or FafOnline_Status()) then
+--- Joins a game of the list, asking for its password first; nothing for one that can't be joined now. `asObserver`
+--- (issue #753): the room view moves the player to the lobby's observers once seated (joinobserve.lua).
+function Launcher:JoinGame(game, asObserver)
+    if WhyNotJoinable(game, self.lastStatus or FafOnline_Status(), asObserver) then
         return
+    end
+    if asObserver then
+        JoinObserve.Request(game.uid)
+    elseif JoinObserve.Uid() ~= game.uid then
+        JoinObserve.Clear() -- a join elsewhere; the hosted menu's own Observe joins this game again (TakePendingJoin)
     end
     if game.password then
         AskPassword(self, game)
@@ -4808,10 +4829,14 @@ function OpenHostedMenu(root, back, switch)
     function menu:ProfileMenu()
         self:ShowProfile(self.lastStatus.login)
     end
-    function menu:JoinGame(game)
+    function menu:JoinGame(game, asObserver)
         if game.source ~= 'server' and game.uid == self.lastStatus.matchGame then
             back()
-        elseif not WhyNotJoinable(game, self.lastStatus) then
+        elseif not WhyNotJoinable(game, self.lastStatus, asObserver) then
+            -- The join itself comes after this room is left (TakePendingJoin); the wish waits for it (issue #753).
+            if asObserver then
+                JoinObserve.Request(game.uid)
+            end
             switch(game)
         end
     end
@@ -5618,7 +5643,8 @@ function TestWalk()
             local function Pending()
                 local parts = {}
                 for _, key in { 'scfa_visual_preset', 'water_sim', 'ambient_occlusion', 'water_reflections',
-                                'texture_anisotropy', 'shadow_filtering' } do
+                                'texture_anisotropy', 'shadow_filtering', 'modern_lighting', 'hdr', 'sky_sim',
+                                'fidelity', 'shadow_quality' } do
                     table.insert(parts, key .. '=' .. tostring(options.pending[key]))
                 end
                 return table.concat(parts, ' ')
@@ -5635,6 +5661,17 @@ function TestWalk()
                 Step('preset: enhanced picked, pending ' .. Pending())
                 options:Set(preset, 'balanced')
                 Step('preset: balanced picked, pending ' .. Pending())
+                -- High: every addition on, FAF's fidelity and shadow quality at their top, the Lua rows (hdr, sky_sim)
+                -- with it; one of those changed by hand shows Custom; Balanced leaves fidelity as it is
+                local fidelity = logic.FindOptionItem('fidelity')
+                options:Set(preset, 'high')
+                Step('preset: high picked, pending ' .. Pending())
+                if fidelity then
+                    options:Set(fidelity, 1)
+                    Step('preset: fidelity set by hand, pending ' .. Pending())
+                end
+                options:Set(preset, 'balanced')
+                Step('preset: balanced again, pending ' .. Pending())
                 options:Revert()
                 Step('preset: reverted, pending ' .. Pending())
             end

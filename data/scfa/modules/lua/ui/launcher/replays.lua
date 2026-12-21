@@ -17,6 +17,10 @@ local C = Theme.Colors
 local Scale = Theme.Scale
 
 local kPageSize = 30
+-- Who won, the rating changes and the game's length stay hidden until asked for (Options, and the page's own switch),
+-- so a replay can be watched or streamed without knowing the end. The length shows as this.
+local kHidePref = 'scfa_replay_hide_results'
+local kHiddenLength = '--:--'
 
 -- The vault's pickers (FAF's Java and Rust clients' filters): key, button title, width, choices {key, label}; the
 -- first choice is the default. The mods' list is FAF's own once it arrives (view:LoadFeaturedMods).
@@ -120,15 +124,15 @@ local function HeadPlayers(info)
     return players
 end
 
---- One line for a list: "a, b (won) vs c, d".
-local function TeamsText(teams)
+--- One line for a list: "a, b (won) vs c, d"; without "(won)" while results are hidden.
+local function TeamsText(teams, hidden)
     local parts = {}
     for _, team in teams do
         local names = {}
         for _, player in team.players do
             table.insert(names, player.name)
         end
-        table.insert(parts, table.concat(names, ', ') .. (team.won and (' ' .. T('(won)')) or ''))
+        table.insert(parts, table.concat(names, ', ') .. ((team.won and not hidden) and (' ' .. T('(won)')) or ''))
     end
     return table.concat(parts, '  ' .. T('vs') .. '  ')
 end
@@ -149,6 +153,7 @@ function Build(launcher, page)
     local view = { tab = 'local', infos = {}, vaultItems = {}, vaultPage = 1, vaultPages = 0, vaultTotal = 0,
         status = '', statusColor = C.subtle }
     launcher.replaysView = view
+    view.peeked = {} -- replays whose results were shown one by one, by path or game id, for this visit
 
     view.tabs = Widgets.Tabs(page, { { 'local', T('On this computer') }, { 'vault', T('FAF vault') } }, function(key)
         view:SetTab(key)
@@ -220,6 +225,24 @@ function Build(launcher, page)
     end, 'ghost', { icon = 'refresh', width = 120 })
     view.rescan.Left:Set(function() return view.search.Right() + Scale(12) end)
     view.rescan.Top:Set(view.search.Top)
+    -- Results hidden or shown, for every replay at once; at the toolbar's right (a low window: the icon alone).
+    view.resultsButton = Theme.Button(page, low and '' or T('Results hidden'), function()
+        view:SetHiding(not view:Hiding())
+    end, 'ghost', { icon = 'eyeOff', caps = false, width = low and 34 or nil })
+    view.resultsButton.Right:Set(page.Right)
+    view.resultsButton.Top:Set(view.search.Top)
+    view.resultsButton.onHover = function(over)
+        if not launcher.topTip then
+            return
+        end
+        if over then
+            launcher.topTip:Say(view:Hiding() and
+                T('Who won, the rating changes and the game length are hidden, so you can watch without spoilers. Click to show them.') or
+                T('Click to hide who won, the rating changes and the game length.'), C.text, view.resultsButton)
+        else
+            launcher.topTip:Quiet()
+        end
+    end
 
     view.fields = {}
     local fieldRow = {
@@ -360,9 +383,11 @@ function Build(launcher, page)
             return item.validity == 'VALID' and { T('Rated'), C.good } or { T('Unrated'), C.bad }
         end, kind = 'badge' },
         { Mark('Map'), low and 0.26 or 0.13, function(item) return item.mapName end, C.muted },
-        { Mark('Teams'), 0.29, function(item) return TeamsText(Teams(item.players)) end, C.muted },
+        { Mark('Teams'), 0.29, function(item) return TeamsText(Teams(item.players), view:Hidden(item)) end, C.muted },
         { Mark('Avg'), 0.08, function(item) return tostring(AverageRating(item.players) or '') end, C.gold },
-        { Mark('Length'), 0.09, function(item) return Length(item.seconds) end, C.muted },
+        { Mark('Length'), 0.09, function(item)
+            return view:Hidden(item) and kHiddenLength or Length(item.seconds)
+        end, C.muted },
         -- The day only: the details show the time.
         { Mark('Date'), low and 0.22 or 0.15, function(item) return string.sub(item.when or '', 1, 10) end, C.subtle },
     }
@@ -430,7 +455,10 @@ function Build(launcher, page)
     teamArea:DisableHitTest()
     teamArea.Left:Set(function() return details.Left() + Scale(edge) end)
     teamArea.Right:Set(textRight)
-    teamArea.Top:Set(function() return math.max(frame.Bottom(), view.detailLines.Bottom()) + Scale(low and 8 or 18) end)
+    local function TeamTop()
+        return math.max(frame.Bottom(), view.detailLines.Bottom()) + Scale(low and 8 or 18)
+    end
+    teamArea.Top:Set(TeamTop)
     teamArea.Width:Set(function() return teamArea.Right() - teamArea.Left() end)
     teamArea.Height:Set(Scale(10))
     view.teamRows = {}
@@ -470,7 +498,7 @@ function Build(launcher, page)
         row.change.Right:Set(place.Right)
         row.change.Top:Set(function() return top() + Scale(1) end)
         if low then
-            row.player.name:SetClipToWidth(true)
+            Theme.Clip(row.player.name)
             row.player.name.Right:Set(function() return place.Right() - Scale(62) end)
         end
         view.teamRows[index] = row
@@ -494,7 +522,7 @@ function Build(launcher, page)
             return teamArea.Top() + line * math.min(Scale(18), math.floor(room / rows))
         end)
     end
-    function view:ShowTeams(teams, note)
+    function view:ShowTeams(teams, note, hidden)
         local index = 0
         local ffa = table.getn(teams) == 1
         -- A low window's two columns: a team in each, or the lines of more or fewer teams in halves.
@@ -544,15 +572,16 @@ function Build(launcher, page)
             if i == 2 and table.getn(teams) == 2 then
                 column, line = 2, 0
             end
-            Line(heading, C.accent, team.won and Theme.Upper(T('Winner')) or nil, team.avg and T('avg %s', team.avg) or nil,
+            Line(heading, C.accent, (team.won and not hidden) and Theme.Upper(T('Winner')) or nil,
+                team.avg and T('avg %s', team.avg) or nil,
                 C.subtle)
             for _, player in team.players do
                 local change, color = nil, nil
-                if player.changed then
+                if player.changed and not hidden then
                     change = (player.change >= 0 and '+' or '') .. player.change
                     color = player.change >= 0 and C.good or C.bad
                 end
-                local winner = (ffa and player.won) and Theme.Upper(T('Winner')) or nil
+                local winner = (ffa and player.won and not hidden) and Theme.Upper(T('Winner')) or nil
                 Line(player.name, C.text, not low and winner or nil,
                     low and winner or player.rated and tostring(player.rating) or nil, C.gold, change, color, 12, player)
             end
@@ -595,12 +624,66 @@ function Build(launcher, page)
         view.download.Right:Set(view.watch.Right)
         view.download.Bottom:Set(function() return view.watch.Top() - Scale(10) end)
     end
+    -- While results are hidden: shows the chosen replay's, and only its.
+    view.peek = Theme.Button(details, T('Show result'), function()
+        local item = view.selected
+        if item then
+            view.peeked[view:Key(item)] = true
+            view:Repaint()
+        end
+    end, 'secondary', { icon = 'eye', caps = false, height = low and 28 or 30 })
+    view.peek.Left:Set(teamArea.Left)
+    view.peek.Top:Set(TeamTop)
+    --- The players go under Show result while it shows.
+    function view:PlacePeek(shown)
+        if self.peekShown ~= shown then
+            self.peekShown = shown
+            teamArea.Top:Set(function() return TeamTop() + (shown and Scale(low and 34 or 42) or 0) end)
+        end
+        Theme.SetVisible(self.peek, shown)
+    end
     view.detailNote = Theme.Paragraph(details, 12, C.muted)
     view.detailNote.Left:Set(view.watch.Left)
     view.detailNote.Right:Set(view.watch.Right)
     view.detailNote.Top:Set(function() return view.download.Top() - Scale(40) end)
 
     -- -------------------------------------------------------------------------------------------------------------
+
+    function view:Hiding()
+        return Prefs.GetOption(kHidePref) ~= 0
+    end
+
+    --- Hides or shows every replay's results, kept in the options; the ones shown one by one are hidden again.
+    function view:SetHiding(hiding)
+        Prefs.SetOption(kHidePref, hiding and 1 or 0)
+        self.peeked = {}
+        self:Repaint()
+    end
+
+    function view:Key(item)
+        return item.path or item.id
+    end
+
+    --- Whether a replay's results are hidden: all are while hiding, but the ones shown one by one.
+    function view:Hidden(item)
+        return item ~= nil and self:Hiding() and not self.peeked[self:Key(item)]
+    end
+
+    --- The switch says what the results are now (the Options page can change them too).
+    function view:PaintResults()
+        local hiding = self:Hiding()
+        if self.resultsButton.text then
+            self.resultsButton:SetLabel(hiding and T('Results hidden') or T('Results shown'))
+        end
+        self.resultsButton:SetIconName(hiding and 'eyeOff' or 'eye')
+    end
+
+    function view:Repaint()
+        self:PaintResults()
+        self.localList:Paint()
+        self.vaultList:Paint()
+        self:ShowDetails()
+    end
 
     --- What a local replay's head says, read once per file.
     function view:Info(item)
@@ -661,7 +744,7 @@ function Build(launcher, page)
             return ''
         end
         local found = info.uid and self.lookups and self.lookups[info.uid]
-        return TeamsText(Teams(found and found.players or HeadPlayers(info)))
+        return TeamsText(Teams(found and found.players or HeadPlayers(info)), self:Hidden(item))
     end
 
     --- A FAF replay's game in the vault (ratings, results), asked once per game while signed in.
@@ -1017,8 +1100,10 @@ function Build(launcher, page)
             self.detailTitle:SetText(T('Pick a replay to see its players.'), C.subtle)
             self.detailLines:SetText('')
             self:ShowTeams({}, '')
+            self:PlacePeek(false)
             self.detailNote:SetText('')
             self.watch:SetEnabled(false)
+            self.watch:SetBusy(false)
             Theme.SetVisible(self.download, false)
             return
         end
@@ -1028,8 +1113,13 @@ function Build(launcher, page)
         local map, title
         -- Game time (the replay's beats) against the time on the wall clock from start to end; a game that ran slower
         -- than real time (a slow machine, pauses) shows a longer wall time.
+        local hidden = self:Hidden(item)
         local function Times(game, wall)
             local parts = {}
+            if hidden and ((game and game > 0) or (wall and wall > 0)) then
+                table.insert(lines, T('Game time %s', kHiddenLength))
+                return
+            end
             if game and game > 0 then
                 table.insert(parts, T('Game time %s', Length(game)))
             end
@@ -1092,10 +1182,14 @@ function Build(launcher, page)
 
         local note = ''
         local canWatch = true
+        -- This replay's download running: its button (Download, or Watch that waits for it) shows it working.
+        local fetching = self.tab == 'vault' and self.downloadJob ~= nil and self.downloadFor == item.id
+        self.download:SetBusy(fetching and not self.watchAfter)
+        self.watch:SetBusy(fetching and self.watchAfter)
         if self.tab == 'vault' then
             Theme.SetVisible(self.download, true)
             local have = self.downloaded and self.downloaded[item.id]
-            self.download:SetEnabled(item.available and not have and not self.downloadJob)
+            self.download:SetEnabled(item.available and not have and (not self.downloadJob or fetching))
             if not item.available then
                 canWatch = false
                 note = T('FAF has no replay of this game.')
@@ -1105,9 +1199,10 @@ function Build(launcher, page)
         else
             Theme.SetVisible(self.download, false)
         end
-        self.watch:SetEnabled(canWatch and not self.downloadJob)
+        self.watch:SetEnabled(canWatch and (not self.downloadJob or fetching))
         -- A low window has both notes under the players.
-        self:ShowTeams(Teams(players), teamNote or low and note ~= '' and note or nil)
+        self:ShowTeams(Teams(players), teamNote or low and note ~= '' and note or nil, hidden)
+        self:PlacePeek(hidden)
         self.detailNote:SetText(low and '' or note, C.muted)
     end
 
@@ -1127,6 +1222,7 @@ function Build(launcher, page)
         Theme.SetVisible(self.filterButton, vault)
         Theme.SetVisible(self.filterArea, vault and self.showFilters)
         Theme.SetVisible(self.searchButton, vault)
+        self.searchButton:SetBusy(self.searchJob ~= nil) -- the vault answers on a worker; the page stays usable
         self:PlaceList()
         if vault and self.showFilters then
             self:LoadFeaturedMods()
@@ -1136,6 +1232,8 @@ function Build(launcher, page)
         end
         local listed = self:Listed()
         Theme.SetVisible(self.rescan, not vault)
+        Theme.SetVisible(self.resultsButton, listed)
+        self:PaintResults()
         Theme.SetVisible(self.localList, not vault)
         Theme.SetVisible(self.vaultList, vault and listed)
         Theme.SetVisible(self.previous, vault and listed)

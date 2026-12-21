@@ -106,11 +106,12 @@ local function TakeSample(s, info)
     b.mode = info.mode
     local links = s.level >= 2 and Links() or nil
     if links and links.peers then
-        local res, sent, received = 0, 0, 0
+        local res, cop, sent, received = 0, 0, 0, 0
         local before = s.lastLinks or {}
         for _, peer in links.peers do
             local old = before[peer.id]
             res = res + Delta(peer, old, 'resends')
+            cop = cop + Delta(peer, old, 'copies') -- sent twice on purpose while the link resends (#799)
             sent = sent + Delta(peer, old, 'sent')
             received = received + Delta(peer, old, 'received')
         end
@@ -119,7 +120,7 @@ local function TakeSample(s, info)
             keep[peer.id] = peer
         end
         s.lastLinks = keep
-        b.res, b.sent, b.received = res, sent, received
+        b.res, b.cop, b.sent, b.received = res, cop, sent, received
         s.links = links
     end
     if info.mode == 'peer' then
@@ -588,6 +589,7 @@ local function Card(s, g)
         table.insert(rows, { 'Sim waited', b.stall and ('100 ms, for ' .. NameOf(s, b.who)) or 'no' })
         table.insert(rows, { 'Slowest ping', worst and (NameOf(s, who) .. ' ' .. math.floor(worst + 0.5) .. ' ms') or '-' })
         table.insert(rows, { 'Resends', tostring(b.res or 0) })
+        table.insert(rows, { 'Copies', tostring(b.cop or 0) })
     else
         local views = { real = 'on time', late = 'late', made = 'made up from the last two', none = 'none: the display waited' }
         table.insert(rows, { 'View', views[b.view] or '-' })
@@ -813,7 +815,8 @@ local function Draw(s)
         for _, peer in (s.links and s.links.peers) or {} do
             loss = math.max(loss, peer.loss or 0)
         end
-        SetText(rows[3][2], string.format('%.1f %%  ·  %d resends/s', loss, math.floor(perSecond('res') + 0.5)), white)
+        SetText(rows[3][2], string.format('%.1f %%  ·  %d resends  ·  %d copies /s', loss, math.floor(perSecond('res') + 0.5),
+            math.floor(perSecond('cop') + 0.5)), white)
         if last.stall then
             SetText(rows[4][1], string.format('%s  ·  %.1f s so far', NameOf(s, last.who),
                 Run(hist, function(b) return b.stall end)), Argb(K.bad))

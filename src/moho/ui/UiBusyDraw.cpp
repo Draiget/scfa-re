@@ -23,13 +23,13 @@
 
 namespace moho
 {
-  bool ui_BusyIndicator = true;
+  bool ui_BusyIndicator = false;
 
   TConVar<bool> gTConVar_ui_BusyIndicator(
     "ui_BusyIndicator",
     "While slow frames (over 0.2 s each) fill 0.7 s of the last second, the engine draws a small box with a turning "
-    "spinner and a line under the Diplomacy tab (1, the default), so a slow window reads as busy rather than hung; 0 "
-    "never draws it.",
+    "spinner and a line under the Diplomacy tab (1); 0, the default, never draws it: the controls show their own "
+    "work instead. For diagnosing slow frames.",
     &ui_BusyIndicator
   );
 

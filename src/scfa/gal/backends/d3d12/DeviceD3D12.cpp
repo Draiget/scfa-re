@@ -423,7 +423,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     float lastViewport[4]{-1.0f, -1.0f, -1.0f, -1.0f};
     std::int32_t shadowCascadeParameter = -1; // scfa_ShadowCascades (ren_ShadowCascades)
     std::uint64_t shadowCascadeVersion = 0;
-    std::int32_t rayShadowParameter = -1; // scfa_RayShadows (ren_RayTracedShadows)
+    std::int32_t rayShadowParameter = -1; // scfa_RayShadows (ren_RayTracing)
     std::uint64_t rayShadowVersion = 0;
 
     std::uint64_t constantsVersion = 0;
@@ -683,7 +683,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     D3D12_STATIC_SAMPLER_DESC& sampler
   )
   {
-    // Added in our engine implementation (ren_RayAlphaShadows): the alpha-tested pieces' textures (t0..,
+    // Added in our engine implementation (ren_RayAlphaMeshes): the alpha-tested pieces' textures (t0..,
     // space2), their indices and texture coordinates (t1, space1) and the scene's per-instance records (t2,
     // space1), with a linear wrapping sampler (s0, space1) for the alpha (RayTracingD3D12.cpp).
     textures.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
@@ -739,7 +739,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     parameters[2].DescriptorTable.pDescriptorRanges = &samplers;
     parameters[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
 
-    // Added in our engine implementation (ren_RayTracedShadows): the ray-traced scene at t0, space1
+    // Added in our engine implementation (ren_RayTracing): the ray-traced scene at t0, space1
     // (RayTracingD3D12.cpp).
     parameters[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_SRV;
     parameters[3].Descriptor.ShaderRegister = 0U;
@@ -4015,9 +4015,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     // created comes from the pipeline library on disk instead of a driver compile in this frame.
     effects::Fnv1a64 cacheKey;
     cacheKey.Add(key.Key().data(), key.Key().size());
-    // Added in our engine implementation (ren_RayTracedShadows): with ray queries the root signature has the
+    // Added in our engine implementation (ren_RayTracing): with ray queries the root signature has the
     // scene's parameter, and a stored pipeline only loads with the root signature it was made with. 2: the ray
-    // root signature with the alpha-test parameters (ren_RayAlphaShadows); bump on any layout change.
+    // root signature with the alpha-test parameters (ren_RayAlphaMeshes); bump on any layout change.
     const std::uint8_t rootSignature = mRayQuery ? 2U : 0U;
     cacheKey.Add(&rootSignature, sizeof(rootSignature));
     if (defer) {
