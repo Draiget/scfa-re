@@ -149,9 +149,10 @@ end
 -- are the design's distances from that plate at UI scale 1.25, where the design and the game's layout agree.
 
 -- Economy (screens.js economy()): its plate at 20, 3, 402 x 87.
+-- The rows' line 2 lower than the design's, on FAF's own (its texts are placed for that line).
 local function Economy(T, X, Y, W, H)
     local d = Box(X + 2, Y + 6, W - 8, H - 13, 10)
-    return Glass(d) .. Hair(T, X + 4, Y + 43, X + W - 8, Y + 43, 0.85) .. Hair(T, X + 276, Y + 13, X + 276, Y + 73, 0.35) ..
+    return Glass(d) .. Hair(T, X + 4, Y + 45, X + W - 8, Y + 45, 0.85) .. Hair(T, X + 276, Y + 13, X + 276, Y + 73, 0.35) ..
         Tube(T, d, 1.5, 1) .. Bracket(T, X + W - 14, Y + 5, H - 11, 1, 9)
 end
 
@@ -360,7 +361,7 @@ local Kinds = {
     c_divider = { pad = 6, draw = Divider },
     c_box = { pad = 14, draw = SmallBox },
     c_minimap = { pad = { 20, 10, 20, 16 }, draw = Minimap },
-    c_clamp_l = { pad = { 4, 10, 4, 10 }, draw = function(T, X, Y, W, H) return Clamp(T, X, Y + 5, H - 8, 1) end },
+    c_clamp_l = { pad = { 4, 10, 4, 10 }, draw = function(T, X, Y, W, H) return Clamp(T, X, Y - 0.5, H - 2.5, 1) end },
     c_clamp_u = { pad = { 4, 10, 4, 10 }, draw = function(T, X, Y, W, H) return Clamp(T, X, Y + 5, H - 8, 1) end },
     c_clamp_r = { pad = { 4, 10, 4, 10 }, draw = function(T, X, Y, W, H) return Clamp(T, X + W, Y + 5, H - 8, -1) end },
     holo = { pad = 30, draw = function(T, X, Y, W, H)
@@ -620,7 +621,7 @@ local ShapeKinds = {
     chip_off = function(T, S) return { S.Plain(5, '04080a', 0.5, T.dim, 0.5) } end,
     chip_on = function(T, S) return { S.Plain(5, T.glow, 0.2, T.glow, 0.9) } end,
     c_economy = function(T, S, W, H)
-        return { S.Panel(S.In(2, 6, 8, 13), 10, { tube = 1.5 }), S.Hair(4, 8, 43, 0.85), S.VLine(276, 13, 73, 0.35),
+        return { S.Panel(S.In(2, 6, 8, 13), 10, { tube = 1.5 }), S.Hair(4, 8, 45, 0.85), S.VLine(276, 13, 73, 0.35),
             S.Bracket(true, -14, 5, 6, 1, 9) }
     end,
     c_mfd = function(T, S, W, H)
@@ -735,7 +736,8 @@ local ShapeKinds = {
         return { { kind = 'line', points = { { 1, 11 + 6, 0.5, 0 }, { 1, -(8 + 6), 0.5, 1 } }, line = 2,
             core = A(T.glow, 0.35) } }
     end,
-    c_clamp_l = function(T, S, W, H) return { S.Bracket(false, 25, 6, 4, -1, 8, 1.8, 0.9) } end,
+    -- its top starts above the panel's, as the design's: the game's bracket starts lower than the panel
+    c_clamp_l = function(T, S, W, H) return { S.Bracket(false, 25, 0.5, 4, -1, 8, 1.8, 0.9) } end,
     c_clamp_u = function(T, S, W, H) return { S.Bracket(false, 25, 6, 4, -1, 8, 1.8, 0.9) } end,
     c_clamp_r = function(T, S, W, H) return { S.Bracket(true, -25, 6, 4, 1, 8, 1.8, 0.9) } end,
     menuwin = function(T, S, W, H)

@@ -11,6 +11,7 @@
 #include <memory>
 #include <memory>
 #include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/Rect2.h"
 #include "scfa/core/containers/String.h"
 #include "scfa/core/utils/SharedPtrUtils.h"
 #include "legacy/containers/Map.h"
@@ -991,6 +992,28 @@ namespace moho
      */
     [[nodiscard]] virtual bool IsHitTestDisabled();
     /**
+     * Enables or disables clipping of descendant controls to this control's bounds.
+     * Clips child quads (axis-aligned and rotated/convex) and lines; instanced MSDF glyphs remain axis-aligned.
+     */
+    void SetClip(bool clipChildren) noexcept;
+    /**
+     * Returns whether descendant controls are clipped to this control's bounds.
+     */
+    [[nodiscard]] bool GetClip() const noexcept;
+    /**
+     * Evaluates this control's current screen-space bounds (`Left`, `Top`, `Right`, `Bottom`).
+     */
+    [[nodiscard]] scfa::Rect2f GetBoundsRect();
+    /**
+     * Computes the intersected clip rectangle from all clipping ancestors.
+     * Returns false when no ancestor clips this control.
+     */
+    [[nodiscard]] bool ComputeEffectiveClipRect(scfa::Rect2f& outClip);
+    /**
+     * Returns whether any live visible control currently enables child clipping.
+     */
+    [[nodiscard]] static bool HasAnyClippedControl() noexcept;
+    /**
      * Builds Lua event payload and invokes `HandleEvent(self, event)` callback.
      */
     [[nodiscard]] virtual bool HandleEvent(const SMauiEventData& eventData);
@@ -1205,6 +1228,34 @@ namespace moho
     UiTransitionState* mTransitions = nullptr;
     /// Added in our engine implementation: hidden, but drawn while a hide transition above it runs.
     bool mLeaving = false;
+    /// Added in our engine implementation: clips descendant rendering and hit testing to this control's bounds.
+    bool mClipChildren = false;
+
+    /// Added in our engine implementation: the layout values in the order Layout() takes them.
+    enum LayoutField : int
+    {
+      kLayoutLeft = 0,
+      kLayoutTop,
+      kLayoutRight,
+      kLayoutBottom,
+      kLayoutWidth,
+      kLayoutHeight,
+      kLayoutDepth,
+      kLayoutFields
+    };
+    /// Added in our engine implementation: a layout value as its lazy var holds it, from this control's copy while
+    /// Lua has dirtied none of the seven since it was read (ui_LayoutCache).
+    [[nodiscard]] float Layout(LayoutField field);
+    /// Added in our engine implementation: the copy of the seven layout values, the observer that marks it stale
+    /// (a lazy var reading all seven, whose OnDirty clears mLayoutValid), and whether the copy can be used.
+    float mLayout[kLayoutFields] = {};
+    LuaPlus::LuaObject mLayoutObserver;
+    bool mLayoutValid = false;
+    bool mLayoutObserverFailed = false;
+
+  private:
+    [[nodiscard]] CScriptLazyVar_float& LayoutVar(LayoutField field);
+    [[nodiscard]] bool WatchLayout();
   };
 
   /**
@@ -1530,6 +1581,8 @@ namespace moho
 
   struct UiShapeLayer; // moho/ui/UiShape.h
   struct UiPlot;       // moho/ui/UiShape.h
+  struct MsdfRetained; // moho/render/font/MsdfTextGpuRenderer.h
+  struct MsdfRetainedText; // moho/render/font/MsdfTextGpuRenderer.h
 
   class CMauiBitmap : public CMauiControl
   {
@@ -1622,6 +1675,10 @@ namespace moho
 
     /** Added in our engine implementation: queues `mShapeLayers` on the instanced pass; false when it can't. */
     bool DrawShapeLayers(CD3DPrimBatcher* primBatcher);
+    /** Added in our engine implementation: the layers and the plot queued over this rectangle. */
+    bool QueueShapeLayers(CD3DPrimBatcher& batcher, float left, float top, float right, float bottom, float scale);
+    /** Added in our engine implementation: queues `mVecPicture` on the instanced pass; false when it can't. */
+    bool DrawPicture(CD3DPrimBatcher* primBatcher);
 
   private:
     /**
@@ -1670,6 +1727,16 @@ namespace moho
     float mShapeScale = 1.0f;
     /// Added in our engine implementation: a line graph drawn as shapes (`SetPlot`); empty or one.
     std::vector<UiPlot> mPlots;
+    /// Added in our engine implementation: a picture of the vector pack drawn in place of the texture (`SetPicture`),
+    /// -1 for none, and its currentColor (ARGB).
+    std::int32_t mVecPicture = -1;
+    std::uint32_t mVecColor = 0xffffffffu;
+    float mVecStroke = 1.0f; // the picture's stroke widths times this
+    /// Added in our engine implementation: what the vector layers or picture queued last time, queued again while
+    /// the inputs that made it are the same; the serial moves on with every change of the layers or the plot.
+    std::shared_ptr<MsdfRetained> mRetained;
+    std::uint32_t mRetainedInputs[12] = {};
+    std::uint32_t mShapeSerial = 0u;
   };
 
   class CMauiGroup : public CMauiControl
@@ -2237,6 +2304,10 @@ namespace moho
     CScriptLazyVar_float mFontAscentLV{};
     CScriptLazyVar_float mFontDescentLV{};
     CScriptLazyVar_float mFontExternalLeadingLV{};
+    /// Added in our engine implementation: the drop shadow's and the text's glyph quads as last drawn
+    /// (CD3DFont::RenderRetained).
+    std::shared_ptr<MsdfRetainedText> mRetainedShadow;
+    std::shared_ptr<MsdfRetainedText> mRetainedText;
   };
 
   class CMauiBorder : public CMauiControl
@@ -2803,6 +2874,38 @@ namespace moho
    * Publishes the `CMauiControl:DisableHitTest([recursive])` Lua binder.
    */
   CScrLuaInitForm* func_CMauiControlDisableHitTest_LuaFuncDef();
+
+  /**
+   * Unwraps raw Lua callback context and forwards to
+   * `cfunc_CMauiControlSetClipL`.
+   */
+  int cfunc_CMauiControlSetClip(lua_State* luaContext);
+
+  /**
+   * Publishes the `CMauiControl:SetClip(clipChildren)` Lua binder.
+   */
+  CScrLuaInitForm* func_CMauiControlSetClip_LuaFuncDef();
+
+  /**
+   * Reads one `CMauiControl` and boolean and configures child clipping.
+   */
+  int cfunc_CMauiControlSetClipL(LuaPlus::LuaState* state);
+
+  /**
+   * Unwraps raw Lua callback context and forwards to
+   * `cfunc_CMauiControlGetClipL`.
+   */
+  int cfunc_CMauiControlGetClip(lua_State* luaContext);
+
+  /**
+   * Publishes the `CMauiControl:GetClip()` Lua binder.
+   */
+  CScrLuaInitForm* func_CMauiControlGetClip_LuaFuncDef();
+
+  /**
+   * Reads one `CMauiControl` and returns whether child clipping is enabled.
+   */
+  int cfunc_CMauiControlGetClipL(LuaPlus::LuaState* state);
 
   /**
    * Reads one `CMauiControl` plus optional recursion boolean and disables hit
@@ -3506,6 +3609,8 @@ namespace moho
   int cfunc_CMauiBitmapSetShapes(lua_State* luaContext);
   CScrLuaInitForm* func_CMauiBitmapSetShapes_LuaFuncDef();
   int cfunc_CMauiBitmapSetPlot(lua_State* luaContext);
+  int cfunc_CMauiBitmapSetPicture(lua_State* luaContext);
+  CScrLuaInitForm* func_CMauiBitmapSetPicture_LuaFuncDef();
   CScrLuaInitForm* func_CMauiBitmapSetPlot_LuaFuncDef();
 
   /**

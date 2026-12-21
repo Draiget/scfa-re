@@ -71,6 +71,7 @@
 #include "moho/task/CTaskThread.h"
 #include "moho/terrain/water/WaterSimulation.h"
 #include "moho/ui/IUIManager.h"
+#include "moho/render/textures/UiTexturePrefetch.h"
 #include "moho/ui/UiWorldShapes.h"
 #include "platform/Window.h"
 #if SCFA_SERVER_MODE
@@ -1559,6 +1560,12 @@ void CScApp::Main()
   }
 
   scfa::diag::FrameSamplerMark(); // debugging aid, off unless SCFA_FRAME_SAMPLER is set
+  moho::ui_texture_prefetch::OnFrame(); // Added in our engine implementation (ui_TexturePrefetch)
+
+#if SCFA_PLATFORM_ANDROID // a phone's cores differ in speed
+  moho::KeepToFastCores();
+#endif
+
   // Added in our engine implementation (wld_FrameClock): the clock may follow real time, in network
   // sessions only with wld_FrameClockNetwork. With wld_FrameClockOpening it then drops the session's
   // opening frames (its long first frame of play) from the window once its first tick is on screen;
@@ -1716,6 +1723,11 @@ void CScApp::Destroy()
     scfa::Warnf("could not restore the screensaver");
   }
 
+  // Added in our engine implementation (issue #779): the sim-speed probe's sim uses the loader, the sim's worker pool
+  // and the preferences, which go below or with the statics after this.
+  if (moho::gStopBackgroundSim != nullptr) {
+    moho::gStopBackgroundSim();
+  }
   moho::REN_SaveGlyphCache(true);          // Added in our engine implementation (ren_GlyphCache)
   moho::SCR_FlushUiScriptChunkCache(true); // Added in our engine implementation (res_UiScriptChunkCache)
   moho::WLD_Teardown();

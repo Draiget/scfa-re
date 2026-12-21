@@ -7,6 +7,7 @@ local Group = import('/lua/maui/group.lua').Group
 local Prefs = import('/lua/user/prefs.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local UI = import('/scfa/modules/lua/ui/core/ui.lua')
 local C = Theme.Colors
 local Scale = Theme.Scale
 
@@ -42,29 +43,19 @@ end
 --- A dialog over the launcher: title, its fields (built by fill(panel, dialog)), a line for what went wrong, and the
 --- action and Cancel along its bottom.
 local function Dialog(launcher, title, height, actionText, actionIcon, fill, onAction)
-    local cover = Widgets.Modal(launcher.root, 480, height)
-    local panel = cover.panel
-    local dialog = { cover = cover, panel = panel }
-    local head = Theme.Title(panel, title, 16, C.text)
-    LayoutHelpers.AtLeftTopIn(head, panel, 26, 22)
-    fill(panel, dialog)
-    dialog.problem = Theme.Paragraph(panel, 13, C.warn)
-    dialog.problem.Left:Set(function() return panel.Left() + Scale(26) end)
-    dialog.problem.Right:Set(function() return panel.Right() - Scale(26) end)
-    dialog.problem.Top:Set(function() return panel.Bottom() - Scale(108) end)
+    local _, dialog = UI.Dialog(launcher.root, { width = 480, height = height, children = {
+        { 'title', text = title, style = 'title', at = { left = 26, top = 22 } },
+        { 'custom', make = fill },
+        { 'paragraph', id = 'problem', style = 'warn', at = { left = 26, right = 26, topFromBottom = 108 } },
+        { 'button', id = 'action', label = actionText, kind = 'primary', icon = actionIcon, width = 200,
+            at = { right = 26, bottom = 22 }, onClick = onAction },
+        { 'button', label = 'Cancel', kind = 'secondary', width = 120, at = { leftOf = 'action', gap = 12, bottom = 22 },
+            onClick = function(d) d:Close() end },
+    } })
+    dialog.problem = dialog.nodes.problem
     dialog.Say = function(self, text)
         self.problem:SetText(text or '', C.warn)
     end
-    dialog.Close = function(self)
-        self.cover:Destroy()
-    end
-    local action = Theme.Button(panel, actionText, function() onAction(dialog) end, 'primary',
-        { icon = actionIcon, width = 200 })
-    LayoutHelpers.AtRightIn(action, panel, 26)
-    LayoutHelpers.AtBottomIn(action, panel, 22)
-    local cancel = Theme.Button(panel, 'Cancel', function() dialog:Close() end, 'secondary', { width = 120 })
-    cancel.Right:Set(function() return action.Left() - Scale(12) end)
-    LayoutHelpers.AtBottomIn(cancel, panel, 22)
     return dialog
 end
 
@@ -136,13 +127,15 @@ function Build(launcher, page)
     area.Top:Set(function() return heading.Bottom() + Scale(14) end)
     area.Bottom:Set(list.Bottom)
     Theme.SizeFromEdges(area)
+    area:SetClip(true)
+    local content = Widgets.ScrollContent(area)
     local besideBar = Theme.Low() and 10 or 0
-    for i = 1, kRows do
+    for i = 1, kRows + 2 do
         local offset = (i - 1) * (kRowHeight + 8)
-        local row = Theme.Panel(area, 'ff08121a', C.line)
-        row.Left:Set(area.Left)
-        row.Right:Set(function() return area.Right() - Scale(besideBar) end)
-        row.Top:Set(function() return area.Top() + Scale(offset) end)
+        local row = Theme.Panel(content, 'ff08121a', C.line)
+        row.Left:Set(content.Left)
+        row.Right:Set(function() return content.Right() - Scale(besideBar) end)
+        row.Top:Set(function() return content.Top() + Scale(offset) end)
         LayoutHelpers.SetHeight(row, kRowHeight)
         row.Width:Set(function() return row.Right() - row.Left() end)
         row.frame = Theme.Panel(row, 'ff060d13', C.line)
@@ -182,12 +175,29 @@ function Build(launcher, page)
     view.empty:SetText('Looking for games on this network. A game hosted on another computer here (or on this one) ' ..
         'shows up by itself; one elsewhere joins through Connect by address.', C.subtle)
     -- More games than rows: the wheel, a finger and the bar move through them.
+    local function ExactRoom()
+        return math.max(1, (view.list.Height() - Scale(30)) / Scale(kRowHeight + 8))
+    end
+    local rowScroller = Widgets.RowScroller(view, content, {
+        exactShown = ExactRoom,
+        total = function() return view.total or 0 end,
+        pitch = function() return Scale(kRowHeight + 8) end,
+        paint = function(fromScroller) view:Paint(fromScroller) end,
+        wheelStep = 1.0,
+    })
     function view:Scrolled()
-        local room = math.max(1, math.floor((self.list.Height() - Scale(30)) / Scale(kRowHeight + 8)))
-        return self.top, math.min(room, kRows), self.total
+        return rowScroller:Scrolled()
+    end
+    function view:ScrollToFloat(first)
+        rowScroller:Jump(first)
+    end
+    function view:ScrollWheel(event)
+        rowScroller:Wheel(event)
     end
     view.mark = Widgets.ScrollMark(area, view)
-    Theme.WheelArea(area, function(up) area:ScrollLines('Vert', up and -1 or 1) end)
+    Theme.WheelArea(area, function(_, _, event)
+        view:ScrollWheel(event)
+    end)
 
     ----------------------------------------------------------------------------------------------------------------
 
@@ -395,7 +405,7 @@ function Build(launcher, page)
         return shown
     end
 
-    function view:Paint()
+    function view:Paint(fromScroller)
         local shown = self:Shown()
         local count = table.getn(shown)
         Theme.SetText(self.count, count == 0 and '' or (count == 1 and '1 game' or (count .. ' games')))
@@ -403,11 +413,11 @@ function Build(launcher, page)
         Theme.SetVisible(self.empty, count == 0)
         Theme.SetText(self.status, self.statusText or '')
         self.total = count
-        local _, room = self:Scrolled()
-        self.top = math.max(1, math.min(self.top, count - room + 1))
+        rowScroller:SyncPaint(fromScroller)
         self.mark:Update()
+        local slotCount = math.min(table.getn(self.rows), math.ceil(ExactRoom()) + 1)
         for i, row in self.rows do
-            local game = (i <= room) and shown[self.top + i - 1] or nil
+            local game = (i <= slotCount) and shown[self.top + i - 1] or nil
             row.game = game
             Theme.SetVisible(row, game ~= nil)
             if game then

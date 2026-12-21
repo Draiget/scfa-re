@@ -240,6 +240,8 @@ set(SCFA_ENGINE_SOURCES
   moho/render/textures/SBatchTextureData.cpp
   moho/serialization/typeinfo/SBatchTextureDataTypeInfo.cpp
   moho/render/textures/SBatchTextureDataFactory.cpp
+  moho/render/textures/UiTexturePrefetch.cpp
+  moho/render/textures/UiTexturePrefetchList.cpp
   moho/misc/FileWaitHandleSet.cpp
   moho/net/Common.cpp
   platform/windows/NetWindows.cpp
@@ -460,6 +462,7 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/SimWaterEvents.cpp
   moho/sim/SimLuaGetters.cpp
   moho/sim/SimLuaFunctions.cpp
+  moho/sim/SimDebugTextLua.cpp
   moho/sim/SimLuaSetters.cpp
   moho/sim/SimCommands.cpp
   moho/sim/SimSave.cpp
@@ -1027,9 +1030,16 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/UiArtLua.cpp
   moho/ui/UiShape.cpp
   moho/ui/UiShapeLua.cpp
+  moho/ui/UiVecPack.cpp
+  moho/ui/UiVecRaster.cpp
+  moho/ui/UiVecLuaPictures.cpp
+  moho/ui/UiVecSvg.cpp
+  moho/ui/UiRasterCache.cpp
   moho/ui/UiTransition.cpp
   moho/ui/UiTransitionSpec.cpp
   moho/ui/UiTransitionLua.cpp
+  moho/ui/UiBusy.cpp
+  moho/ui/UiBusyDraw.cpp
   moho/ui/NetLinksLua.cpp
   moho/ui/CMauiBorder.cpp
   moho/ui/CMauiScrollbar.cpp
@@ -1162,6 +1172,7 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/UICommandGraph.cpp
   moho/sim/CWldSessionTypes.cpp
   moho/sim/CWldSessionCore.cpp
+  moho/sim/SimSpeedTrace.cpp
   moho/sim/CWldSessionCommands.cpp
   moho/sim/WldSessionControl.cpp
   moho/sim/ReplayTimeline.cpp

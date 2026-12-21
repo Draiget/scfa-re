@@ -55,8 +55,11 @@ end
 local kUnits = 0.8 -- the design's pixels are screen pixels at UI scale 1.25
 local kTolerance = 2 -- pieces this close in screen pixels belong to one plate
 
+-- modules read every frame, looked up once
+local LayoutHelpers, UIUtil = nil, nil
 local function Px()
-    return kUnits * import('/lua/maui/layouthelpers.lua').GetPixelScaleFactor()
+    LayoutHelpers = LayoutHelpers or import('/lua/maui/layouthelpers.lua')
+    return kUnits * LayoutHelpers.GetPixelScaleFactor()
 end
 
 -- The frame for a texture path: kind (a name, or false), folder; nil when it isn't a plate.
@@ -95,15 +98,22 @@ local groups = {}
 local driver = nil
 local draws = {} -- pictures drawn per kind, for tests
 
+-- The group's live pieces; the list is made again only when one has gone (nothing is allocated on a quiet frame).
 local function Members(group)
-    local alive = {}
-    for _, control in group.members do
-        if not IsDestroyed(control) and rawget(control, '_scfaChrome') == group then
-            table.insert(alive, control)
+    local members = group.members
+    for _, control in members do
+        if IsDestroyed(control) or rawget(control, '_scfaChrome') ~= group then
+            local alive = {}
+            for _, other in members do
+                if not IsDestroyed(other) and rawget(other, '_scfaChrome') == group then
+                    table.insert(alive, other)
+                end
+            end
+            group.members = alive
+            return alive
         end
     end
-    group.members = alive
-    return alive
+    return members
 end
 
 -- How much of a piece shows, 0 to 1: its alpha (the unit panel fades to 0 with nothing selected), or 0 when it or a
@@ -128,24 +138,77 @@ end
 -- The plates of a group: rectangles of pieces that touch, merged, top to bottom; each keeps its first piece, whose
 -- parent its picture hangs from. Edges, not sizes: a stretched strip keeps its texture's size and is placed by its
 -- edges.
-local function Plates(members)
-    local plates = {}
+local function Edges(control)
+    return control.Left(), control.Top(), control.Right(), control.Bottom(), control.Depth()
+end
+
+-- The plates in the group's own list, reused frame after frame, and how many there are this frame. The shown
+-- pieces' edges and alpha are kept from the last frame: while none has changed, last frame's merged plates stand.
+local kNoMembers = {}
+local function Plates(group, members)
+    local plates = group.plates
+    if not plates then
+        plates = {}
+        group.plates = plates
+    end
+    local seen = group.seen
+    if not seen then
+        seen = {}
+        group.seen = seen
+    end
+    local shown, changed = 0, false
+    -- The engine reads every piece in one call (ScfaUi_Edges, added in our engine implementation); a piece gone or
+    -- moved to another group makes the list again first. Without it, piece by piece below.
+    local native = rawget(_G, 'ScfaUi_Edges')
+    if native then
+        local gone
+        changed, shown, gone = native(members, seen, '_scfaChrome', group)
+        if gone > 0 then
+            members = Members(group)
+            changed, shown = native(members, seen, '_scfaChrome', group)
+            changed = true
+        end
+        members = kNoMembers -- the loop below is the version without the engine's call
+    end
     for _, control in members do
         -- a piece whose layout can't be read yet (its panel is still being laid out) waits for a later frame
-        local ok, l, t, r, b, depth = pcall(function()
-            return control.Left(), control.Top(), control.Right(), control.Bottom(), control.Depth()
-        end)
+        local ok, l, t, r, b, depth = pcall(Edges, control)
         local alpha = ok and Opacity(control) or 0
         if alpha > 0.01 then -- a hidden box (a closed list) is no part of a shown one beside it
-            table.insert(plates, { l = l, t = t, r = r, b = b, shown = true, alpha = alpha, depth = depth,
-                anchor = control })
+            local at = shown * 7
+            shown = shown + 1
+            if seen[at + 1] ~= control or seen[at + 2] ~= l or seen[at + 3] ~= t or seen[at + 4] ~= r or
+                seen[at + 5] ~= b or seen[at + 6] ~= depth or seen[at + 7] ~= alpha then
+                seen[at + 1], seen[at + 2], seen[at + 3], seen[at + 4] = control, l, t, r
+                seen[at + 5], seen[at + 6], seen[at + 7] = b, depth, alpha
+                changed = true
+            end
         end
+    end
+    if not changed and shown == group.seenCount and group.plateCount then
+        return plates, group.plateCount, false
+    end
+    for k = shown * 7 + 1, (group.seenCount or 0) * 7 do
+        seen[k] = nil -- no hold on a piece that has gone
+    end
+    group.seenCount = shown
+    local n = 0
+    for i = 0, shown - 1 do
+        local at = i * 7
+        n = n + 1
+        local plate = plates[n]
+        if not plate then
+            plate = {}
+            plates[n] = plate
+        end
+        plate.l, plate.t, plate.r, plate.b, plate.shown = seen[at + 2], seen[at + 3], seen[at + 4], seen[at + 5], true
+        plate.alpha, plate.depth, plate.anchor = seen[at + 7], seen[at + 6], seen[at + 1]
     end
     local merged = true
     while merged do
         merged = false
-        for i = 1, table.getn(plates) do
-            for j = i + 1, table.getn(plates) do
+        for i = 1, n do
+            for j = i + 1, n do
                 local a, b = plates[i], plates[j]
                 if a.l <= b.r + kTolerance and b.l <= a.r + kTolerance and a.t <= b.b + kTolerance and
                     b.t <= a.b + kTolerance then
@@ -154,7 +217,12 @@ local function Plates(members)
                     a.shown = a.shown or b.shown
                     a.alpha = math.max(a.alpha, b.alpha)
                     a.depth = math.min(a.depth, b.depth)
-                    table.remove(plates, j)
+                    -- the later ones move up one, in order; b's table goes to the end for the next frame
+                    for k = j, n - 1 do
+                        plates[k] = plates[k + 1]
+                    end
+                    plates[n] = b
+                    n = n - 1
                     merged = true
                     break
                 end
@@ -164,8 +232,16 @@ local function Plates(members)
             end
         end
     end
-    return plates
+    for k = n + 1, table.getn(plates) do
+        plates[k].anchor = nil -- no hold on a piece that has gone
+    end
+    group.plateCount = n
+    return plates, n, true
 end
+
+-- Set when a cell needs placing again although no plate moved (its shapes failed): every group places its cells on
+-- the next frame.
+local cellAsked = false
 
 -- One picture over a plate and its padding, drawn again when its size, scale or faction has changed and held for
 -- a moment (a dragged or animated panel isn't drawn every frame).
@@ -182,6 +258,7 @@ local function Cell(anchor)
     cell.OnShapesUnavailable = function(self)
         entry.noShapes = true
         entry.drawn = nil
+        cellAsked = true
     end
     return entry
 end
@@ -232,18 +309,20 @@ local function Place(group, cell, plate, delta, skin)
     end
     if shapes and not cell.noShapes then
         local W, H = (plate.r - plate.l) / px, (plate.b - plate.t) / px
-        local shapeKey = 'shapes|' .. px .. '|' .. skin ..
-            (Vector.ShapesFollowWidth(group.kind) and ('|' .. W .. 'x' .. H) or '')
-        if shapeKey ~= cell.drawn then
+        -- compared field by field: no key string made every frame
+        local follow = Vector.ShapesFollowWidth(group.kind)
+        if cell.drawn ~= 'shapes' or cell.shapePx ~= px or cell.shapeSkin ~= skin or
+            (follow and (cell.shapeW ~= W or cell.shapeH ~= H)) then
             local layers = Vector.ShapesOf(group.kind, skin, W, H)
             if layers then
                 bitmap:SetShapes(layers, kUnits)
                 draws[group.kind] = (draws[group.kind] or 0) + 1
             end
-            cell.drawn, cell.pending = shapeKey, nil
+            cell.drawn, cell.pending = 'shapes', nil
+            cell.shapePx, cell.shapeSkin, cell.shapeW, cell.shapeH = px, skin, W, H
         end
         return
-    elseif cell.drawn and string.sub(cell.drawn, 1, 7) == 'shapes|' then
+    elseif cell.drawn == 'shapes' then
         bitmap:SetShapes(nil) -- the renderer no longer draws them: back to the picture
         cell.drawn = nil
     end
@@ -258,11 +337,11 @@ local function Place(group, cell, plate, delta, skin)
     if cell.drawn and cell.since < 0.12 then
         if key ~= cell.pending then
             cell.pending, cell.still = key, 0
-            return
+            return true
         end
         cell.still = cell.still + (delta or 0)
         if cell.still < 0.12 then
-            return
+            return true
         end
     end
     local path = Vector.Draw(group.kind, skin, width, height, px)
@@ -274,9 +353,24 @@ local function Place(group, cell, plate, delta, skin)
 end
 
 -- One group's pictures follow its plates; a picture belongs to its plate's first piece.
-local function UpdateGroup(group, delta, skin)
-    local used = {}
-    for _, plate in Plates(Members(group)) do
+local frameStamp = 0 -- counts frames: a cell not marked with this frame's has lost its plate
+local function UpdateGroup(group, delta, skin, force)
+    -- with ScfaUi_Edges the engine tells when a piece has gone; without it the list is checked here each frame
+    local plates, count, fresh = Plates(group, rawget(_G, 'ScfaUi_Edges') and group.members or Members(group))
+    -- Nothing the pictures follow has changed (no plate moved, faded or went, the same scale, faction, look and
+    -- renderer, no picture waiting for its size to rest): they stay as placed. The time passes on to the next placing.
+    local px, on, shapes = Px(), Remaster.Enabled(), Vector.HasShapes(group.kind)
+    if not fresh and not force and not group.waiting and group.placedPx == px and group.placedSkin == skin and
+        group.placedOn == on and group.placedShapes == shapes then
+        group.idle = (group.idle or 0) + (delta or 0)
+        return
+    end
+    delta = (delta or 0) + (group.idle or 0)
+    group.idle = 0
+    group.placedPx = nil -- set again once every picture is placed
+    local waiting = false
+    for i = 1, count do
+        local plate = plates[i]
         if Holder(plate) then
             local cell = group.cells[plate.anchor]
             if not cell or IsDestroyed(cell.bitmap) then
@@ -285,12 +379,16 @@ local function UpdateGroup(group, delta, skin)
                 local l, t, r, b = Vector.Pad(group.kind)
                 Backdrop.AddFrame(cell.bitmap, group.kind, l, t, r, b)
             end
-            used[cell] = true
-            Place(group, cell, plate, delta, skin)
+            cell.used = frameStamp
+            if Place(group, cell, plate, delta, skin) then
+                waiting = true
+            end
         end
     end
+    group.waiting = waiting
+    group.placedPx, group.placedSkin, group.placedOn, group.placedShapes = px, skin, on, shapes
     for anchor, cell in group.cells do
-        if not used[cell] then
+        if cell.used ~= frameStamp then
             if not IsDestroyed(cell.bitmap) then
                 cell.bitmap:Destroy()
             end
@@ -301,9 +399,13 @@ end
 
 local warned = {}
 local function Update(delta)
-    local skin = import('/lua/ui/uiutil.lua').GetCurrentSkinName()
+    frameStamp = frameStamp + 1
+    UIUtil = UIUtil or import('/lua/ui/uiutil.lua')
+    local skin = UIUtil.GetCurrentSkinName()
+    local force = cellAsked
+    cellAsked = false
     for kind, group in groups do
-        local ok, why = pcall(UpdateGroup, group, delta, skin)
+        local ok, why = pcall(UpdateGroup, group, delta, skin, force)
         if not ok and not warned[kind] then
             warned[kind] = true
             WARN('scfa-re panel frame ' .. kind .. ': ' .. tostring(why))
@@ -343,7 +445,9 @@ end
 function Describe()
     local lines = {}
     for kind, group in groups do
-        for _, plate in Plates(Members(group)) do
+        local plates, count = Plates(group, Members(group))
+        for i = 1, count do
+            local plate = plates[i]
             table.insert(lines, string.format('%s [%d,%d to %d,%d] d%d shown %s', kind, plate.l, plate.t, plate.r,
                 plate.b, plate.depth, tostring(plate.shown)))
         end

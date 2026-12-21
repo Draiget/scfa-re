@@ -56,6 +56,9 @@ namespace scfa::gal
     kGpuFeatureTessellation = 1U << 5U,
     /** Inline ray queries in pixel and compute shaders against `SetRayInstances`' scene (RayTracing.h). */
     kGpuFeatureRayQuery = 1U << 6U,
+    /** `GetTexture2D` may run on any thread: it decodes through the image codec, not the device (added in our engine
+     *  implementation, ui_TexturePrefetch). */
+    kGpuFeatureThreadedImageDecode = 1U << 7U,
   };
 
   /**
@@ -102,6 +105,10 @@ namespace scfa::gal
     std::uint32_t capacity = 0U; ///< elements
     GpuBufferKind kind = GpuBufferKind::Structured;
     bool shaderWrite = false; ///< a compute shader writes it (u0..u1)
+    /// Added in our engine implementation: rewritten often, each update into a range the GPU no longer reads (a
+    /// ring): kept in memory the CPU writes and the GPU reads directly, so an update is a copy on the CPU with no
+    /// GPU copy or barrier between draws (Direct3D 12, Vulkan, Direct3D 11.1). Not with shaderWrite or IndirectArgs.
+    bool cpuStreamed = false;
   };
 
   /** One GPU buffer. Contents persist until overwritten by `UpdateGpuBuffer` or a compute shader. */
@@ -232,6 +239,12 @@ namespace scfa::gal
     /// t4..t5 where `textures` leaves the slot empty: a colour target's current buffer, read as a
     /// texture (Direct3D 11, 12 and Vulkan). It must not be the target the call draws into.
     RenderTarget* targets[kGpuMaxTextures]{};
+    /// Added in our engine implementation: t7 (Vulkan binding 11, `[[vk::binding(11, 0)]]` in HLSL), one more colour
+    /// target read as a texture (Direct3D 11, 12 and Vulkan); not the target the call draws into.
+    RenderTarget* extraTarget = nullptr;
+    /// Added in our engine implementation: t8 (Vulkan binding 12, `[[vk::binding(12, 0)]]` in HLSL), one more texture
+    /// (Direct3D 11, 12 and Vulkan).
+    Texture* extraTexture = nullptr;
     GpuBuffer* writeBuffers[kGpuMaxWriteBuffers]{}; ///< u0..u1, compute only
     /// t6 (Vulkan binding 10): the depth target bound when the call runs, as `Texture2D<float>`.
     /// Direct3D 12 and Vulkan create their head depth targets readable; anywhere else t6 reads 0.

@@ -158,7 +158,7 @@ function Build(launcher, page)
     view.search.Top:Set(top)
     view.search:OnChange(function()
         if view.tab == 'local' then
-            view.localList.top = 1
+            view.localList:ResetScroll()
             view:Refresh()
         end
     end)
@@ -611,10 +611,14 @@ function Build(launcher, page)
             self.readingAll = true
             local items = self.localItems or {}
             ForkThread(function()
-                for index, replay in items do
+                -- Counts files read, not list positions: cached replays cost nothing and must not skip a frame.
+                local reads = 0
+                for _, replay in items do
                     if self.infos[replay.path] == nil then
                         self:Info(replay)
-                        if math.mod(index, 8) == 0 then
+                        reads = reads + 1
+                        if reads == 8 then
+                            reads = 0
                             WaitFrames(1)
                         end
                     end
@@ -925,7 +929,7 @@ function Build(launcher, page)
                     self.vaultPage = self.searchPage
                     self.vaultPages = job.totalPages or 0
                     self.vaultTotal = job.totalRecords or 0
-                    self.vaultList.top = 1
+                    self.vaultList:ResetScroll()
                     -- A name typed in part: whose games these are.
                     self.status, self.statusColor = job.message or '', C.subtle
                     LOG('LAUNCHER: replay vault page ' .. self.vaultPage .. ' of ' .. self.vaultPages .. ', ' ..

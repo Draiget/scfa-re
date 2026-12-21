@@ -3,6 +3,7 @@
 // Added in our engine implementation: the interface's vector shapes (moho/ui/UiShape.h), whose distance and
 // shading the GPU repeats line by line.
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -347,5 +348,116 @@ namespace
     moho::UiPlotLayers(plot, 100.0f, 10.0f, layers);
     EXPECT_EQ(layers.size(), 2u); // no fill colour: segments only; the NaN reads as 0
     EXPECT_FLOAT_EQ(layers[0].mAnchors[3], 1.0f);
+  }
+
+  // The most any pixel centre inside [l, r) x [t, b) (screen) draws, by the CPU mirror of the shader.
+  float MostAlphaIn(
+    const UiShapeQuad& quad,
+    const float l,
+    const float t,
+    const float r,
+    const float b
+  )
+  {
+    float most = 0.0f;
+    for (float y = std::floor(t) + 0.5f; y < b; y += 1.0f) {
+      for (float x = std::floor(l) + 0.5f; x < r; x += 1.0f) {
+        float rgba[4];
+        UiShapeShade(quad.mShape, x - quad.mLeft, y - quad.mTop, rgba);
+        most = std::max(most, rgba[3]);
+      }
+    }
+    return most;
+  }
+
+  TEST(
+    UiShape,
+    HollowFrameLeavesOutOnlyPixelsThatDrawNothing
+  )
+  {
+    UiShapeLayer layer;
+    layer.mCorners[0] = 6.0f;  // cut
+    layer.mCorners[2] = -5.0f; // rounded
+    layer.mNotchHalf = 20.0f;
+    layer.mNotchDepth = 4.0f;
+    layer.mCoreWidth = 1.5f;
+    layer.mCoreColor = 0xFFE9F7FBu;
+    layer.mGlowColor = 0xFF8ED3DEu;
+    layer.mHaloWidth = 6.0f;
+    layer.mEdgeColor = 0x80FFFFFFu;
+    layer.mEdgeWidth = 3.0f;
+    layer.mWashColor = 0x40FFFFFFu;
+    layer.mWashWidth = 8.0f;
+    layer.mWashBlur = 2.0f;
+    UiShapeQuad quad;
+    ASSERT_TRUE(UiShapeBuild(layer, 100.0f, 100.0f, 400.0f, 260.0f, 1.0f, quad));
+    ASSERT_TRUE(quad.mHasHole);
+    const float* hole = quad.mHole;
+    EXPECT_LT(MostAlphaIn(quad, hole[0], hole[1], hole[2], hole[3]), 1.0f / 255.0f);
+    // the frame itself is still drawn, and the hole is most of the box
+    EXPECT_GT(MostAlphaIn(quad, quad.mLeft, quad.mTop, quad.mRight, hole[1]), 0.5f);
+    EXPECT_GT((hole[2] - hole[0]) * (hole[3] - hole[1]), 0.5f * 300.0f * 160.0f);
+
+    // a fill, scan lines or a shadow draw inside: no hole
+    layer.mFillTop = 0x20000000u;
+    ASSERT_TRUE(UiShapeBuild(layer, 100.0f, 100.0f, 400.0f, 260.0f, 1.0f, quad));
+    EXPECT_FALSE(quad.mHasHole);
+    layer.mFillTop = 0u;
+    layer.mShadowAlpha = 0.5f;
+    layer.mShadowBlur = 4.0f;
+    ASSERT_TRUE(UiShapeBuild(layer, 100.0f, 100.0f, 400.0f, 260.0f, 1.0f, quad));
+    EXPECT_FALSE(quad.mHasHole);
+  }
+
+  TEST(
+    UiShape,
+    DiagonalLineQuadCoversEveryPixelItDraws
+  )
+  {
+    UiShapeLayer layer;
+    layer.mKind = UiShapeKind::Line;
+    layer.mPointCount = 2;
+    layer.mPoints[0] = 10.0f;
+    layer.mPoints[1] = 15.0f;
+    layer.mPoints[2] = 170.0f;
+    layer.mPoints[3] = 95.0f;
+    layer.mCoreWidth = 2.0f;
+    layer.mCoreColor = 0xFFFFFFFFu;
+    layer.mGlowColor = 0xFF8ED3DEu;
+    UiShapeQuad quad;
+    ASSERT_TRUE(UiShapeBuild(layer, 0.0f, 0.0f, 200.0f, 120.0f, 1.0f, quad));
+    ASSERT_TRUE(quad.mOriented);
+    const float* c = quad.mCorners;
+    const auto Inside = [&](const float x, const float y) {
+      float sign = 0.0f;
+      for (int i = 0; i < 4; ++i) {
+        const int j = (i + 1) % 4;
+        const float cross = (c[j * 2] - c[i * 2]) * (y - c[i * 2 + 1]) - (c[j * 2 + 1] - c[i * 2 + 1]) * (x - c[i * 2]);
+        if (sign == 0.0f) {
+          sign = cross;
+        } else if (cross * sign < 0.0f) {
+          return false;
+        }
+      }
+      return true;
+    };
+    int drawn = 0;
+    int missed = 0;
+    for (float y = std::floor(quad.mTop) + 0.5f; y < quad.mBottom; y += 1.0f) {
+      for (float x = std::floor(quad.mLeft) + 0.5f; x < quad.mRight; x += 1.0f) {
+        float rgba[4];
+        UiShapeShade(quad.mShape, x - quad.mLeft, y - quad.mTop, rgba);
+        if (rgba[3] >= 1.0f / 255.0f) {
+          ++drawn;
+          missed += Inside(x, y) ? 0 : 1;
+        }
+      }
+    }
+    EXPECT_GT(drawn, 100);
+    EXPECT_EQ(missed, 0);
+    // a level line keeps its plain rectangle
+    layer.mPoints[3] = 15.0f;
+    ASSERT_TRUE(UiShapeBuild(layer, 0.0f, 0.0f, 200.0f, 120.0f, 1.0f, quad));
+    EXPECT_FALSE(quad.mOriented);
   }
 } // namespace

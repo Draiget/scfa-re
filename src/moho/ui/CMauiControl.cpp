@@ -3,6 +3,8 @@
 #include "moho/ui/UiPrivate.h"
 #include "moho/ui/UiTransition.h"
 
+#include <algorithm>
+
 #include "scfa/gal/RenderProfiler.h"
 
 namespace
@@ -17,6 +19,27 @@ namespace
     "Control:EnableHitTest([recursive]) -- hit testing will be checked for this control";
   constexpr const char* kCMauiControlIsHitTestDisabledHelpText =
     "Control:IsHitTestDisabled() -- determine if hit testing is disabled";
+  constexpr const char* kCMauiControlSetClipHelpText =
+    "Control:SetClip(bool) -- clip child quads and lines (and axis-aligned glyphs) to this control's bounds";
+  constexpr const char* kCMauiControlGetClipHelpText =
+    "bool Control:GetClip() -- return whether child controls are clipped to this control's bounds";
+  std::uint32_t gClipControlCount = 0u;
+  std::uint32_t gTotalClipControlCount = 0u;
+
+  void UpdateVisibleClipCount(
+    const bool wasActive,
+    const bool nowActive
+  ) noexcept
+  {
+    if (wasActive == nowActive) {
+      return;
+    }
+    if (nowActive) {
+      ++gClipControlCount;
+    } else if (gClipControlCount > 0u) {
+      --gClipControlCount;
+    }
+  }
   constexpr const char* kCMauiControlApplyFunctionHelpText =
     "ApplyFunction(func) - applys a function to this control and all children, function will recieve the control "
     "object "
@@ -107,7 +130,7 @@ namespace
       return false;
     }
 
-    const float resolvedDepth = moho::CScriptLazyVar_float::GetValue(&control->mDepthLV);
+    const float resolvedDepth = control->Layout(moho::CMauiControl::kLayoutDepth);
     if (control->mDepth == resolvedDepth) {
       return false;
     }
@@ -670,6 +693,75 @@ int moho::cfunc_CMauiControlIsHitTestDisabledL(
   CMauiControl* const control = SCR_FromLua_CMauiControl(controlObject, state);
 
   lua_pushboolean(state->m_state, control->IsHitTestDisabled());
+  (void)lua_gettop(state->m_state);
+  return 1;
+}
+
+int moho::cfunc_CMauiControlSetClip(
+  lua_State* const luaContext
+)
+{
+  return cfunc_CMauiControlSetClipL(ResolveBindingState(luaContext));
+}
+
+moho::CScrLuaInitForm* moho::func_CMauiControlSetClip_LuaFuncDef()
+{
+  static CScrLuaBinder binder(
+    moho::SCR_UserLuaInitSet(),
+    "SetClip",
+    &moho::cfunc_CMauiControlSetClip,
+    &moho::CScrLuaMetatableFactory<moho::CMauiControl>::Instance(),
+    "CMauiControl",
+    kCMauiControlSetClipHelpText
+  );
+  return &binder;
+}
+
+int moho::cfunc_CMauiControlSetClipL(
+  LuaPlus::LuaState* const state
+)
+{
+  moho::SCR_ExpectExactArgs(state, 2, kCMauiControlSetClipHelpText);
+
+  LuaPlus::LuaObject controlObject(LuaPlus::LuaStackObject(state, 1));
+  CMauiControl* const control = SCR_FromLua_CMauiControl(controlObject, state);
+  LuaPlus::LuaStackObject clipArg(state, 2);
+  const bool clipChildren = LuaPlus::LuaStackObject::GetBoolean(&clipArg);
+
+  control->SetClip(clipChildren);
+  return 0;
+}
+
+int moho::cfunc_CMauiControlGetClip(
+  lua_State* const luaContext
+)
+{
+  return cfunc_CMauiControlGetClipL(ResolveBindingState(luaContext));
+}
+
+moho::CScrLuaInitForm* moho::func_CMauiControlGetClip_LuaFuncDef()
+{
+  static CScrLuaBinder binder(
+    moho::SCR_UserLuaInitSet(),
+    "GetClip",
+    &moho::cfunc_CMauiControlGetClip,
+    &moho::CScrLuaMetatableFactory<moho::CMauiControl>::Instance(),
+    "CMauiControl",
+    kCMauiControlGetClipHelpText
+  );
+  return &binder;
+}
+
+int moho::cfunc_CMauiControlGetClipL(
+  LuaPlus::LuaState* const state
+)
+{
+  moho::SCR_ExpectExactArgs(state, 1, kCMauiControlGetClipHelpText);
+
+  LuaPlus::LuaObject controlObject(LuaPlus::LuaStackObject(state, 1));
+  CMauiControl* const control = SCR_FromLua_CMauiControl(controlObject, state);
+
+  lua_pushboolean(state->m_state, control->GetClip() ? 1 : 0);
   (void)lua_gettop(state->m_state);
   return 1;
 }
@@ -1674,6 +1766,7 @@ moho::CMauiControl::CMauiControl(
   , mRenderPass(0)
   , mRootFrame(nullptr)
   , mDebugName()
+  , mClipChildren(false)
 {
   mDebugName = controlKind;
 
@@ -1732,6 +1825,7 @@ moho::CMauiControl::~CMauiControl()
   // like. The splash screen reaches this: it captures its screen group, and
   // the group is destroyed on the click that leaves the splash.
   func_RemoveInputCapture(this);
+  SetClip(false);
 
   // Added in our engine implementation: no transition may name this control once it is gone.
   UI_ForgetTransitions(this);
@@ -1939,6 +2033,7 @@ void moho::CMauiControl::Destroy()
     ListLinkBefore(static_cast<CMauiControlListNode*>(&rootFrame->mDeletedControlList));
   }
 
+  SetClip(false);
   (void)RunScript("OnDestroy");
   ClearChildren();
 }
@@ -2023,7 +2118,9 @@ void moho::CMauiControl::SetHidden(
     UI_OnHiddenChanged(this, true);
   }
 
+  const bool wasClipActive = mClipChildren && !mIsHidden;
   mIsHidden = hidden;
+  UpdateVisibleClipCount(wasClipActive, mClipChildren && !mIsHidden);
 
   CMauiControlListNode* const sentinel = static_cast<CMauiControlListNode*>(&mChildrenList);
   for (CMauiControlListNode* childNode = mChildrenList.mNext; childNode != sentinel; childNode = childNode->mNext) {
@@ -2173,6 +2270,213 @@ bool moho::CMauiControl::IsHitTestDisabled()
   return mDisableHitTest;
 }
 
+void moho::CMauiControl::SetClip(
+  const bool clipChildren
+) noexcept
+{
+  if (mClipChildren == clipChildren) {
+    return;
+  }
+  const bool wasClipActive = mClipChildren && !mIsHidden;
+  mClipChildren = clipChildren;
+  if (clipChildren) {
+    ++gTotalClipControlCount;
+  } else if (gTotalClipControlCount > 0u) {
+    --gTotalClipControlCount;
+  }
+  UpdateVisibleClipCount(wasClipActive, mClipChildren && !mIsHidden);
+}
+
+bool moho::CMauiControl::GetClip() const noexcept
+{
+  return mClipChildren;
+}
+
+bool moho::CMauiControl::HasAnyClippedControl() noexcept
+{
+  return gClipControlCount > 0u || (UI_TransitionsRunning() && gTotalClipControlCount > 0u);
+}
+
+scfa::Rect2f moho::CMauiControl::GetBoundsRect()
+{
+  return scfa::Rect2f{
+    Layout(kLayoutLeft),
+    Layout(kLayoutTop),
+    Layout(kLayoutRight),
+    Layout(kLayoutBottom),
+  };
+}
+
+namespace
+{
+  // OnDirty of a control's layout observer (upvalue 1: the control's Lua object): its copy of the values is stale.
+  int LayoutObserverDirty(
+    lua_State* const L
+  )
+  {
+    LuaPlus::LuaState* const state = moho::SCR_ResolveBindingState(L);
+    if (state == nullptr) {
+      return 0;
+    }
+    lua_pushvalue(L, lua_upvalueindex(1));
+    const LuaPlus::LuaObject object(LuaPlus::LuaStackObject(state, lua_gettop(L)));
+    lua_pop(L, 1);
+    moho::CScriptObject** const slot = moho::SCR_ScriptObjectSlot(object);
+    if (slot != nullptr && *slot != nullptr) {
+      static_cast<moho::CMauiControl*>(*slot)->mLayoutValid = false;
+    }
+    return 0;
+  }
+
+  // The observer's function: calls the seven layout lazy vars (upvalues 1-7), so it depends on each of them.
+  int LayoutObserverRead(
+    lua_State* const L
+  )
+  {
+    for (int i = 1; i <= moho::CMauiControl::kLayoutFields; ++i) {
+      lua_pushvalue(L, lua_upvalueindex(i));
+      lua_call(L, 0, 1);
+      lua_pop(L, 1);
+    }
+    lua_pushnumber(L, 0.0f);
+    return 1;
+  }
+} // namespace
+
+namespace moho
+{
+  bool ui_LayoutCache = true;
+
+  TConVar<bool> gTConVar_ui_LayoutCache(
+    "ui_LayoutCache",
+    "Interface: 1 (default) keeps each control's seven layout values and reads them from Lua again only after Lua "
+    "has changed one of them; 0 reads them from Lua each time the engine needs one.",
+    &ui_LayoutCache
+  );
+} // namespace moho
+
+moho::CScriptLazyVar_float& moho::CMauiControl::LayoutVar(
+  const LayoutField field
+)
+{
+  switch (field) {
+  case kLayoutLeft:
+    return mLeftLV;
+  case kLayoutTop:
+    return mTopLV;
+  case kLayoutRight:
+    return mRightLV;
+  case kLayoutBottom:
+    return mBottomLV;
+  case kLayoutWidth:
+    return mWidthLV;
+  case kLayoutHeight:
+    return mHeightLV;
+  default:
+    return mDepthLV;
+  }
+}
+
+/**
+ * Makes the observer once (lazyvar.Create, SetFunction reading the seven, OnDirty clearing mLayoutValid) and
+ * evaluates it, which subscribes it to the seven again. False when Lua refuses; the values are then read each time.
+ */
+bool moho::CMauiControl::WatchLayout()
+{
+  LuaPlus::LuaState* const state = mLeftLV.GetActiveState();
+  if (state == nullptr || state->m_state == nullptr || mLayoutObserverFailed) {
+    return false;
+  }
+  lua_State* const L = state->m_state;
+  const int top = lua_gettop(L);
+  // a default LuaObject has no state, and IsNil() is false for it
+  if (mLayoutObserver.m_state == nullptr || mLayoutObserver.IsNil()) {
+    const LuaPlus::LuaObject create = SCR_Import(state, "/lua/lazyvar.lua").GetByName("Create");
+    create.PushStack(state);
+    if (LuaCallProtected(L, 0, 1) != 0 || !lua_istable(L, -1)) {
+      lua_settop(L, top);
+      mLayoutObserverFailed = true;
+      return false;
+    }
+    const int observer = lua_gettop(L);
+    lua_pushstring(L, "SetFunction");
+    lua_gettable(L, observer);
+    lua_pushvalue(L, observer);
+    for (int i = 0; i < kLayoutFields; ++i) {
+      LayoutVar(static_cast<LayoutField>(i)).PushStack(state);
+    }
+    lua_pushcclosure(L, &LayoutObserverRead, kLayoutFields);
+    if (LuaCallProtected(L, 2, 0) != 0) {
+      lua_settop(L, top);
+      mLayoutObserverFailed = true;
+      return false;
+    }
+    lua_pushstring(L, "OnDirty");
+    mLuaObj.PushStack(state);
+    lua_pushcclosure(L, &LayoutObserverDirty, 1);
+    lua_rawset(L, observer);
+    mLayoutObserver = LuaPlus::LuaObject(LuaPlus::LuaStackObject(state, observer));
+    lua_settop(L, top);
+  }
+  mLayoutObserver.PushStack(state);
+  const bool ok = LuaCallProtected(L, 0, 1) == 0;
+  lua_settop(L, top);
+  return ok;
+}
+
+float moho::CMauiControl::Layout(
+  const LayoutField field
+)
+{
+  if (!ui_LayoutCache || mLayoutObserverFailed) {
+    return CScriptLazyVar_float::GetValue(&LayoutVar(field));
+  }
+  if (!mLayoutValid) {
+    // The observer first: it works the seven out and subscribes to them. A change while they are read below clears
+    // mLayoutValid again through its OnDirty, so the next call reads afresh. A value that cannot be worked out (the
+    // observer's call fails too) is read again next time, as before; LuaPlus refusing turns the copy off here.
+    bool watched = false;
+    try {
+      watched = WatchLayout();
+    } catch (...) {
+      mLayoutObserverFailed = true;
+    }
+    mLayoutValid = watched;
+    for (int i = 0; i < kLayoutFields; ++i) {
+      mLayout[i] = CScriptLazyVar_float::GetValue(&LayoutVar(static_cast<LayoutField>(i)));
+    }
+  }
+  return mLayout[field];
+}
+
+bool moho::CMauiControl::ComputeEffectiveClipRect(
+  scfa::Rect2f& outClip
+)
+{
+  if (!HasAnyClippedControl()) {
+    return false;
+  }
+
+  bool hasClip = false;
+  for (CMauiControl* ancestor = mParent; ancestor != nullptr; ancestor = ancestor->mParent) {
+    if (!ancestor->mClipChildren) {
+      continue;
+    }
+
+    const scfa::Rect2f bounds = ancestor->GetBoundsRect();
+    if (!hasClip) {
+      outClip = bounds;
+      hasClip = true;
+    } else {
+      outClip.x0 = (std::max)(outClip.x0, bounds.x0);
+      outClip.z0 = (std::max)(outClip.z0, bounds.z0);
+      outClip.x1 = (std::min)(outClip.x1, bounds.x1);
+      outClip.z1 = (std::min)(outClip.z1, bounds.z1);
+    }
+  }
+  return hasClip;
+}
+
 /**
  * Invokes script callback `ScrollLines(axisText, amount)`.
  */
@@ -2227,8 +2531,19 @@ bool moho::CMauiControl::HitTest(
   const float y
 )
 {
-  return x >= CScriptLazyVar_float::GetValue(&mLeftLV) && CScriptLazyVar_float::GetValue(&mRightLV) > x &&
-    y >= CScriptLazyVar_float::GetValue(&mTopLV) && CScriptLazyVar_float::GetValue(&mBottomLV) > y;
+  const bool insideOwn =
+    x >= Layout(kLayoutLeft) && Layout(kLayoutRight) > x && y >= Layout(kLayoutTop) && Layout(kLayoutBottom) > y;
+  if (!insideOwn) {
+    return false;
+  }
+
+  if (gClipControlCount > 0u) {
+    scfa::Rect2f clip{};
+    if (ComputeEffectiveClipRect(clip)) {
+      return x >= clip.x0 && clip.x1 > x && y >= clip.z0 && clip.z1 > y;
+    }
+  }
+  return true;
 }
 
 /**

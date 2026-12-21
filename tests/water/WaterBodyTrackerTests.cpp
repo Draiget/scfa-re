@@ -11,6 +11,22 @@
 
 #include "moho/terrain/water/WaterSourceMask.h"
 #include "moho/terrain/water/HullDisplacement.h"
+#include "moho/terrain/water/HullFoot.h"
+
+TEST(
+  WaterBodyTracker,
+  UsesACrossingHullOnlyWhenTheDistantMeshEndsAtTheWaterline
+)
+{
+  using moho::water::MissingHullDraft;
+  EXPECT_TRUE(MissingHullDraft(0.0f, -1.5f, 13.0f));
+  EXPECT_TRUE(MissingHullDraft(-6.1e-8f, -1.5f, 13.0f)); // UEF frigate
+  EXPECT_TRUE(MissingHullDraft(6.1e-8f, -1.5f, 13.0f));
+  EXPECT_FALSE(MissingHullDraft(-0.01f, -1.5f, 13.0f));
+  EXPECT_FALSE(MissingHullDraft(0.4f, -1.5f, 13.0f));
+  EXPECT_FALSE(MissingHullDraft(0.0f, 0.0f, 13.0f));
+  EXPECT_FALSE(MissingHullDraft(0.0f, -1.5f, -0.2f));
+}
 
 namespace
 {
@@ -34,6 +50,91 @@ namespace
     return pose;
   }
 } // namespace
+
+TEST(
+  WaterBodyTracker,
+  WeightsTheWaterlineByTheBeamInWorldUnits
+)
+{
+  using namespace moho::water;
+  HullFoot hull;
+  hull.nx = 4;
+  hull.nz = 12;
+  hull.cellX = 0.75f;
+  hull.cellZ = 1.0f;
+  const float layer = WakeLayer(hull, 1.0f, 1.0f);
+  EXPECT_NEAR(layer, 0.24f, 1e-6f);
+  EXPECT_FLOAT_EQ(WakeLayer(hull, 0.25f, 1.0f), 0.18f);
+  EXPECT_FLOAT_EQ(WakeLayer(hull, 2.0f, 1.0f), 0.32f);
+  EXPECT_FLOAT_EQ(WakeLayer(hull, 2.0f, 0.25f), layer);
+  EXPECT_FLOAT_EQ(WakeDraft(0.0f, layer), 0.0f);
+  EXPECT_GT(WakeDraft(0.1f, layer), 0.1f);
+  EXPECT_FLOAT_EQ(WakeDraft(layer, layer), layer);
+  EXPECT_GT(WakeDraft(1.0f, layer), WakeDraft(0.5f, layer));
+  EXPECT_LT(WakeDraft(1.0f, layer), 2.0f * layer);
+}
+
+TEST(
+  WaterBodyTracker,
+  BroadHullsEaseTheWashWithoutChangingTheBow
+)
+{
+  using namespace moho::water;
+  HullFoot hull;
+  hull.nx = 4;
+  hull.nz = 12;
+  const float narrow = WakeWashFoam(hull, 0.5f, 1.0f);
+  const float broad = WakeWashFoam(hull, 1.0f, 1.0f);
+  EXPECT_FLOAT_EQ(narrow, kBodyWashFoam);
+  EXPECT_GT(broad, kBodyBowFoam);
+  EXPECT_LT(broad, WakeWashFoam(hull, 0.75f, 1.0f));
+  EXPECT_FLOAT_EQ(broad, WakeWashFoam(hull, 2.0f, 1.0f));
+  EXPECT_FLOAT_EQ(BodyFoam(0.0f, broad), 0.0f);
+  EXPECT_FLOAT_EQ(BodyFoam(0.5f, broad), 0.5f * kBodyBowFoam);
+  EXPECT_FLOAT_EQ(BodyFoam(-0.5f, narrow), 0.5f * kBodyWashFoam);
+  EXPECT_LT(BodyFoam(-0.5f, broad), BodyFoam(-0.5f, narrow));
+  EXPECT_FLOAT_EQ(BodyFoam(-0.5f, broad), BodyFoam(-0.125f, broad) + BodyFoam(-0.375f, broad));
+}
+
+TEST(
+  WaterBodyTracker,
+  TheTwoSidesOfAWakeStillBalance
+)
+{
+  using namespace moho::water;
+  HullFoot hull;
+  hull.nx = hull.nz = 1;
+  hull.has[0] = true;
+  hull.bottom[0] = -0.8f;
+  hull.top[0] = 0.2f;
+  const auto rotate = [](float x, float y, float z, float& wx, float& wy, float& wz) {
+    wx = x;
+    wy = y;
+    wz = z;
+  };
+  BodyTracker tracker;
+  std::vector<BodyBin> bins;
+  std::vector<float> changes;
+  const auto sample = [&](float x, float y) {
+    bins.clear();
+    BodyBins(hull, x, y, 0.f, 1.f, 1.f, 1.f, 0.f, rotate, bins);
+    tracker.BeginFrame();
+    tracker.Update(&hull, bins, [&](float, float, float d) {
+      changes.push_back(d);
+    });
+    tracker.EndFrame();
+  };
+  sample(0.f, 0.f);
+  sample(1.f, 0.f);
+  const float draft = WakeDraft(0.8f, WakeLayer(hull, 1.f, 1.f));
+  ASSERT_EQ(changes.size(), 2U);
+  EXPECT_FLOAT_EQ(changes[0], -draft);
+  EXPECT_FLOAT_EQ(changes[1], draft);
+  sample(1.f, 0.f);
+  EXPECT_EQ(changes.size(), 2U);
+  sample(1.f, 2.f);
+  EXPECT_TRUE(bins.empty());
+}
 
 TEST(
   WaterBodyTracker,
