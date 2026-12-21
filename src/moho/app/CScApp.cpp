@@ -57,6 +57,7 @@
 #include "moho/app/OnlineLauncher.h"
 #include "moho/app/SteamStatus.h"
 #include "moho/app/WinApp.h"
+#include "moho/core/PaceLog.h"
 #include "moho/core/ThreadPlacement.h"
 #include "moho/math/MathReflection.h"
 #include "moho/render/RCamManager.h"
@@ -73,6 +74,7 @@
 #include "moho/ui/IUIManager.h"
 #include "moho/render/textures/UiTexturePrefetch.h"
 #include "moho/ui/UiWorldShapes.h"
+#include "platform/Power.h"
 #include "platform/Window.h"
 #if SCFA_SERVER_MODE
 #include "remote/client/OracleGolden.h"
@@ -1557,6 +1559,20 @@ void CScApp::Main()
     }
 
     curTime.Reset();
+  }
+
+  // Added in our engine implementation: a minute's frame and sim times in the log, for stutter reports.
+  if (const std::string pace = moho::PACE_Frame(moho::WLD_GetActiveSession() != nullptr, frameSeconds); !pace.empty()) {
+#if SCFA_PLATFORM_ANDROID // Android reports thermal throttling
+    const int status = platform::power::ThermalStatus();
+    if (status >= 0) {
+      scfa::Logf("Pace: %s; thermal status %d/6", pace.c_str(), status);
+    } else {
+      scfa::Logf("Pace: %s; thermal status unavailable", pace.c_str());
+    }
+#else
+    scfa::Logf("Pace: %s", pace.c_str());
+#endif
   }
 
   scfa::diag::FrameSamplerMark(); // debugging aid, off unless SCFA_FRAME_SAMPLER is set
