@@ -7,6 +7,7 @@ local Group = import('/lua/maui/group.lua').Group
 local Prefs = import('/lua/user/prefs.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local UI = import('/scfa/modules/lua/ui/core/ui.lua')
 local C = Theme.Colors
 local Scale = Theme.Scale
 
@@ -42,29 +43,19 @@ end
 --- A dialog over the launcher: title, its fields (built by fill(panel, dialog)), a line for what went wrong, and the
 --- action and Cancel along its bottom.
 local function Dialog(launcher, title, height, actionText, actionIcon, fill, onAction)
-    local cover = Widgets.Modal(launcher.root, 480, height)
-    local panel = cover.panel
-    local dialog = { cover = cover, panel = panel }
-    local head = Theme.Title(panel, title, 16, C.text)
-    LayoutHelpers.AtLeftTopIn(head, panel, 26, 22)
-    fill(panel, dialog)
-    dialog.problem = Theme.Paragraph(panel, 13, C.warn)
-    dialog.problem.Left:Set(function() return panel.Left() + Scale(26) end)
-    dialog.problem.Right:Set(function() return panel.Right() - Scale(26) end)
-    dialog.problem.Top:Set(function() return panel.Bottom() - Scale(108) end)
+    local _, dialog = UI.Dialog(launcher.root, { width = 480, height = height, children = {
+        { 'title', text = title, style = 'title', at = { left = 26, top = 22 } },
+        { 'custom', make = fill },
+        { 'paragraph', id = 'problem', style = 'warn', at = { left = 26, right = 26, topFromBottom = 108 } },
+        { 'button', id = 'action', label = actionText, kind = 'primary', icon = actionIcon, width = 200,
+            at = { right = 26, bottom = 22 }, onClick = onAction },
+        { 'button', label = 'Cancel', kind = 'secondary', width = 120, at = { leftOf = 'action', gap = 12, bottom = 22 },
+            onClick = function(d) d:Close() end },
+    } })
+    dialog.problem = dialog.nodes.problem
     dialog.Say = function(self, text)
         self.problem:SetText(text or '', C.warn)
     end
-    dialog.Close = function(self)
-        self.cover:Destroy()
-    end
-    local action = Theme.Button(panel, actionText, function() onAction(dialog) end, 'primary',
-        { icon = actionIcon, width = 200 })
-    LayoutHelpers.AtRightIn(action, panel, 26)
-    LayoutHelpers.AtBottomIn(action, panel, 22)
-    local cancel = Theme.Button(panel, 'Cancel', function() dialog:Close() end, 'secondary', { width = 120 })
-    cancel.Right:Set(function() return action.Left() - Scale(12) end)
-    LayoutHelpers.AtBottomIn(cancel, panel, 22)
     return dialog
 end
 

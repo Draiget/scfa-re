@@ -226,6 +226,7 @@ local HoverCard = GameCards.HoverCard
 
 -- The shared pieces (widgets.lua).
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local UI = import('/scfa/modules/lua/ui/core/ui.lua')
 local LocalScenario = Widgets.LocalScenario
 local MapTitle = Widgets.MapTitle
 local MapPicture = Widgets.MapPicture
@@ -2052,32 +2053,22 @@ local function OpenHostDialog(launcher)
 end
 
 local function AskPassword(launcher, game)
-    local cover = Modal(launcher.root, 460, 210)
-    local panel = cover.panel
-    local head = Theme.Title(panel, 'Password', 16)
-    LayoutHelpers.AtLeftTopIn(head, panel, 24, 20)
-    local text = Theme.Cell(panel, 13, C.muted)
-    LayoutHelpers.AtLeftTopIn(text, panel, 24, 54)
-    LayoutHelpers.AtRightIn(text, panel, 24)
-    text:SetText(game.title .. ' needs a password.')
-    local field = Theme.TextField(panel, 412, 'Password', 'lock', 40)
-    LayoutHelpers.AtLeftTopIn(field, panel, 24, 84)
-    field.edit:AcquireFocus()
-    local function Join()
-        local password = field.edit:GetText()
-        cover:Destroy()
+    local function Join(dialog)
+        local password = dialog.nodes.field.edit:GetText()
+        dialog:Close()
         launcher:Join(game, password)
     end
-    field.edit.OnEnterPressed = function(self, value)
-        Join()
-        return true
-    end
-    local cancel = Theme.Button(panel, 'Cancel', function() cover:Destroy() end, 'secondary', { width = 110 })
-    LayoutHelpers.AtRightIn(cancel, panel, 24)
-    LayoutHelpers.AtBottomIn(cancel, panel, 20)
-    local join = Theme.Button(panel, 'Join', Join, 'primary', { width = 110 })
-    join.Right:Set(function() return cancel.Left() - Scale(10) end)
-    LayoutHelpers.AtBottomIn(join, panel, 20)
+    UI.Dialog(launcher.root, { width = 460, height = 210, children = {
+        { 'title', text = 'Password', size = 16, at = { left = 24, top = 20 } },
+        { 'text', text = game.title .. ' needs a password.', size = 13, color = C.muted,
+            at = { left = 24, top = 54, right = 24 } },
+        { 'field', id = 'field', width = 412, hint = 'Password', icon = 'lock', maxChars = 40, at = { left = 24, top = 84 },
+            focus = true, onEnter = Join },
+        { 'button', id = 'cancel', label = 'Cancel', width = 110, at = { right = 24, bottom = 20 },
+            onClick = function(dialog) dialog:Close() end },
+        { 'button', label = 'Join', kind = 'primary', width = 110, at = { leftOf = 'cancel', gap = 10, bottom = 20 },
+            onClick = Join },
+    } })
 end
 
 -- ---------------------------------------------------------------------------------------------------------------
@@ -2306,6 +2297,60 @@ function Launcher:FollowServerRequest(status)
         lobbyKey = request.lobbyKey }
 end
 
+--- Added in our engine implementation: a co-op mission (map folder `folder`) played alone and offline, on FAF's co-op
+--- files (the game starts again on them first), as the campaign plays one: FAF's campaign session with the difficulty
+--- and faction the Co-op page chose (LobbyOpt_Difficulty, LastFaction), the empty Coop partner slots left out as a
+--- co-op lobby leaves them, and the co-op lobby's other options at their defaults.
+function Launcher:PlayCoopAlone(folder)
+    local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
+    if rawget(_G, 'FafOnline_Status') and status.loadedMod ~= 'coop' then
+        return self:RestartOn('coop', { kind = 'coopsolo', map = folder, mod = 'coop' })
+    end
+    local ok, why = pcall(function()
+        -- A copy of its own: the session writes into the scenario, and LocalScenario's is the launcher's cached one.
+        local known = Widgets.LocalScenario(folder)
+        if not known or not known.file then
+            error('the map ' .. tostring(folder) .. ' isn\'t on this computer')
+        end
+        local scenario = import('/lua/ui/maputil.lua').LoadScenario(known.file)
+        if not scenario then
+            error('the map ' .. tostring(folder) .. ' can\'t be read')
+        end
+        local difficulty = tonumber(Prefs.GetFromCurrentProfile('LobbyOpt_Difficulty')) or 3
+        local faction = tonumber(Prefs.GetFromCurrentProfile('LastFaction')) or 1
+        local session = import('/lua/singleplayerlaunch.lua').SetupCampaignSession(scenario, difficulty, faction)
+        local players = {}
+        for _, player in session.teamInfo do
+            if player.Human or not string.find(player.ArmyName or '', '^Coop%d') then
+                table.insert(players, player)
+            end
+        end
+        session.teamInfo = players
+        local options = session.scenarioInfo.Options
+        local lobbyOptions = import('/lua/ui/lobby/lobbyOptions.lua')
+        for _, list in { lobbyOptions.globalOpts or {}, lobbyOptions.teamOptions or {} } do
+            for _, option in list do
+                local value = option.values and option.values[option.default or 1]
+                -- A value's key may be false (AllowObservers, which the engine reads as a bool): no `and/or` here.
+                if type(value) == 'table' then
+                    value = value.key
+                end
+                if option.key and options[option.key] == nil and value ~= nil then
+                    options[option.key] = value
+                end
+            end
+        end
+        session.scenarioMods = import('/lua/mods.lua').GetCampaignMods(scenario)
+        LOG('LAUNCHER: co-op alone: ' .. tostring(folder) .. ', difficulty ' .. difficulty .. ', faction ' .. faction ..
+            ', ' .. table.getn(players) .. ' armies')
+        LaunchSinglePlayerSession(session)
+    end)
+    if not ok then
+        WARN('LAUNCHER: co-op alone: ' .. tostring(why))
+    end
+    return ok, why
+end
+
 --- A FAF tutorial (trainingpage.lua): its scenario `technicalName` started offline on FAF's tutorials featured mod, as
 --- the FAF client starts it (/map); on other game files the game starts again on the tutorial's, then starts it.
 function Launcher:StartTutorial(technicalName)
@@ -2381,6 +2426,17 @@ function Launcher:Resume(status)
         if not ok then
             self.lastError = 'Could not play the replay on its own game files: ' .. tostring(why)
             self:ReturnFromReplayFiles()
+        end
+        return
+    end
+    -- A co-op mission played alone needs no FAF lobby either: it starts once the launcher is up on co-op's files.
+    if resume.kind == 'coopsolo' then
+        self.resume = false
+        self.resumed = 'coopsolo'
+        resumedThisStart = self.resumed
+        local ok, why = self:PlayCoopAlone(resume.map)
+        if not ok then
+            self.lastError = why
         end
         return
     end
@@ -4715,6 +4771,16 @@ function CreateUI(buildFafMenu)
         openOn = (kept and launcher.pages[kept]) and kept or nil
     end
     launcher:ShowPage(openOn or 'online')
+    -- This PC's sim speed (issue #779), measured in the background when it has no fresh measurement: first launch,
+    -- a new build or CPU, or 30 days on. A while after the menu shows, so start-up and sign-in go first.
+    if not rebuilt then
+        ForkThread(function()
+            WaitSeconds(15)
+            if current == launcher and not Battle.InBattle() then
+                import('/scfa/modules/lua/ui/lobby/simspeed.lua').MaybeStart()
+            end
+        end)
+    end
     -- On a replay's own game files (FafOnline_PlayReplayOn): the replay plays at once (a resume of kind 'watch',
     -- no FAF lobby needed); shown again once it is over, the launcher takes the game back to FAF's current files.
     -- The front end is also built again while the replay loads; the engine says when it is really over
@@ -5074,6 +5140,17 @@ function CreateUI(buildFafMenu)
                     launcher:ShowPage('leaderboards')
                     LOG('BATTLE TEST: the front end shows leaderboards; the battle starts')
                 end
+                -- This PC's sim speed (issue #779) goes first when it has no fresh measurement: the battle is a sim
+                -- too, and only one runs at a time. After start-up's first seconds, so loading and sign-in go first.
+                local SimSpeed = import('/scfa/modules/lua/ui/lobby/simspeed.lua')
+                local state = SimSpeed.State()
+                if state and state.stale and not state.running then
+                    WaitSeconds(8)
+                    if current == launcher and not launcher.screen and SimSpeed.MaybeStart() then
+                        LOG('MENU BATTLE: after this PC\'s sim-speed measurement')
+                        SimSpeed.Wait()
+                    end
+                end
                 if current == launcher and not launcher.screen and Battle.MayStart() then
                     Battle.Start()
                 end
@@ -5155,6 +5232,15 @@ function TestPreviewNow()
     current:PreviewUnit({ id = 'uel0303', name = 'Titan', stats = {
         { label = 'Range', old = 30, new = 24, oldText = '30', newText = '24' },
     } }, 'test')
+end
+
+-- A test hook: the Co-op page's Play alone for map folder `folder`, from the open launcher. Added in our engine
+-- implementation.
+function TestPlayCoopAlone(folder)
+    if not current then
+        return false, 'no launcher open'
+    end
+    return current:PlayCoopAlone(folder)
 end
 
 function TestJoin()

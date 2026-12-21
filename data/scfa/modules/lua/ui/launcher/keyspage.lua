@@ -8,6 +8,7 @@ local Group = import('/lua/maui/group.lua').Group
 local Prefs = import('/lua/user/prefs.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local UI = import('/scfa/modules/lua/ui/core/ui.lua')
 local C = Theme.Colors
 local Scale = Theme.Scale
 
@@ -253,25 +254,17 @@ function Build(launcher, parent, options)
 
     --- A yes/no question over the launcher; yes runs `onYes`.
     local function Confirm(title, text, yesText, onYes)
-        local cover = Widgets.Modal(launcher.root, 520, 220)
-        local panel = cover.panel
-        local head = Theme.Title(panel, title, 16, C.text)
-        LayoutHelpers.AtLeftTopIn(head, panel, 26, 22)
-        local body = Theme.Paragraph(panel, 14, C.muted)
-        body.Left:Set(function() return panel.Left() + Scale(26) end)
-        body.Right:Set(function() return panel.Right() - Scale(26) end)
-        body.Top:Set(function() return panel.Top() + Scale(64) end)
-        body:SetText(text)
-        local yes = Theme.Button(panel, yesText, function()
-            cover:Destroy()
-            onYes()
-        end, 'primary', { width = 200 })
-        LayoutHelpers.AtRightIn(yes, panel, 26)
-        LayoutHelpers.AtBottomIn(yes, panel, 22)
-        local no = Theme.Button(panel, 'Cancel', function() cover:Destroy() end, 'secondary', { width = 120 })
-        no.Right:Set(function() return yes.Left() - Scale(12) end)
-        LayoutHelpers.AtBottomIn(no, panel, 22)
-        return cover
+        return (UI.Dialog(launcher.root, { width = 520, height = 220, children = {
+            { 'title', text = title, size = 16, color = C.text, at = { left = 26, top = 22 } },
+            { 'paragraph', text = text, size = 14, color = C.muted, at = { left = 26, right = 26, top = 64 } },
+            { 'button', id = 'yes', label = yesText, kind = 'primary', width = 200, at = { right = 26, bottom = 22 },
+                onClick = function(dialog)
+                    dialog:Close()
+                    onYes()
+                end },
+            { 'button', label = 'Cancel', kind = 'secondary', width = 120, at = { leftOf = 'yes', gap = 12, bottom = 22 },
+                onClick = function(dialog) dialog:Close() end },
+        } }))
     end
 
     --- FAF's preset `name` in place of the bindings (the player's own changes go, unless saved as a preset first).
@@ -306,30 +299,22 @@ function Build(launcher, parent, options)
     end
 
     function view:AskSave()
-        local cover = Widgets.Modal(launcher.root, 480, 230)
-        local panel = cover.panel
-        local head = Theme.Title(panel, 'Save as my preset', 16, C.text)
-        LayoutHelpers.AtLeftTopIn(head, panel, 26, 22)
-        local field = Theme.TextField(panel, 428, 'A name for these key bindings', nil, 40)
-        LayoutHelpers.AtLeftTopIn(field, panel, 26, 84)
-        local function Save()
-            local name = field.edit:GetText()
+        local function Save(dialog)
+            local name = dialog.nodes.field.edit:GetText()
             if string.find(name, '%S') then
-                cover:Destroy()
+                dialog:Close()
                 view:SavePreset(name)
             end
         end
-        field.edit.OnEnterPressed = function()
-            Save()
-            return true
-        end
-        field.edit:AcquireFocus()
-        local save = Theme.Button(panel, 'Save', Save, 'primary', { width = 160, icon = 'check' })
-        LayoutHelpers.AtRightIn(save, panel, 26)
-        LayoutHelpers.AtBottomIn(save, panel, 22)
-        local cancel = Theme.Button(panel, 'Cancel', function() cover:Destroy() end, 'secondary', { width = 120 })
-        cancel.Right:Set(function() return save.Left() - Scale(12) end)
-        LayoutHelpers.AtBottomIn(cancel, panel, 22)
+        UI.Dialog(launcher.root, { width = 480, height = 230, children = {
+            { 'title', text = 'Save as my preset', style = 'title', at = { left = 26, top = 22 } },
+            { 'field', id = 'field', width = 428, hint = 'A name for these key bindings', maxChars = 40,
+                at = { left = 26, top = 84 }, focus = true, onEnter = Save },
+            { 'button', id = 'save', label = 'Save', kind = 'primary', width = 160, icon = 'check',
+                at = { right = 26, bottom = 22 }, onClick = Save },
+            { 'button', label = 'Cancel', kind = 'secondary', width = 120, at = { leftOf = 'save', gap = 12, bottom = 22 },
+                onClick = function(dialog) dialog:Close() end },
+        } })
     end
 
     --- The player's preset `name` in place of the bindings.
@@ -427,43 +412,41 @@ function Build(launcher, parent, options)
         if not entry then
             return
         end
-        local cover = Widgets.Modal(launcher.root, 560, 270)
-        local panel = cover.panel
-        local head = Theme.Title(panel, 'Press a key', 16, C.text)
-        LayoutHelpers.AtLeftTopIn(head, panel, 26, 22)
-        local what = Theme.Text(panel, 'For ' .. entry.name .. '. Hold Ctrl, Alt or Shift with it for a combination.', 13,
-            C.muted)
-        LayoutHelpers.AtLeftTopIn(what, panel, 26, 60)
-        local keyText = Theme.Text(panel, entry.keyText ~= '' and entry.keyText or '...', 28, C.gold, true)
-        LayoutHelpers.AtHorizontalCenterIn(keyText, panel)
-        LayoutHelpers.AtTopIn(keyText, panel, 100)
-        local clash = Theme.Paragraph(panel, 13, C.warn)
-        clash.Left:Set(function() return panel.Left() + Scale(26) end)
-        clash.Right:Set(function() return panel.Right() - Scale(26) end)
-        clash.Top:Set(function() return panel.Top() + Scale(150) end)
         local pattern = nil
-        local catcher = Group(panel)
-        LayoutHelpers.FillParent(catcher, panel)
-        catcher:AcquireKeyboardFocus(false)
+        local catcher, dialog
         local codes = KeyMapper.GetKeyCodeLookup()
         local names = import('/lua/keymap/keynames.lua').keyNames
         local function Close()
             catcher:AbandonKeyboardFocus()
-            cover:Destroy()
+            dialog:Close()
         end
+        local cover
+        cover, dialog = UI.Dialog(launcher.root, { width = 560, height = 270, children = {
+            { 'title', text = 'Press a key', at = { left = 26, top = 22 } },
+            { 'label', text = 'For ' .. entry.name .. '. Hold Ctrl, Alt or Shift with it for a combination.',
+                style = 'muted', at = { left = 26, top = 60 } },
+            { 'label', id = 'key', text = entry.keyText ~= '' and entry.keyText or '...', style = 'key',
+                at = { centerX = 0, top = 100 } },
+            { 'paragraph', id = 'clash', style = 'warn', at = { left = 26, right = 26, top = 150 } },
+            -- Takes the keys while the dialog is open; the buttons made after it stay on top for the mouse.
+            { 'custom', make = function(parent)
+                catcher = Group(parent)
+                LayoutHelpers.FillParent(catcher, parent)
+                catcher:AcquireKeyboardFocus(false)
+            end },
+            { 'button', id = 'assign', label = 'Use this key', kind = 'primary', width = 200, icon = 'check',
+                at = { right = 26, bottom = 22 }, onClick = function()
+                    if pattern then
+                        Close()
+                        view:Assign(entry, pattern)
+                    end
+                end },
+            { 'button', label = 'Cancel', kind = 'secondary', width = 120, at = { leftOf = 'assign', gap = 12, bottom = 22 },
+                onClick = Close },
+        } })
         cover.Close = Close
-        local assign = Theme.Button(panel, 'Use this key', function()
-            if pattern then
-                Close()
-                view:Assign(entry, pattern)
-            end
-        end, 'primary', { width = 200, icon = 'check' })
-        LayoutHelpers.AtRightIn(assign, panel, 26)
-        LayoutHelpers.AtBottomIn(assign, panel, 22)
+        local keyText, clash, assign = dialog.nodes.key, dialog.nodes.clash, dialog.nodes.assign
         assign:SetEnabled(false)
-        local cancel = Theme.Button(panel, 'Cancel', Close, 'secondary', { width = 120 })
-        cancel.Right:Set(function() return assign.Left() - Scale(12) end)
-        LayoutHelpers.AtBottomIn(cancel, panel, 22)
         --- A key pressed: its pattern (FAF's "Ctrl-Alt-Shift-Key" order) and who else has it.
         function view.TakeKey(code, modifiers)
             local key = codes[code]

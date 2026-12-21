@@ -347,12 +347,13 @@ namespace moho::water
           );
         }
       }
+      const float wash = water::WakeWashFoam(foot, pose.values[7], pose.values[9]);
       const float push = water::kBodyPush * water::SimBodyScale();
       const float foamScale = water::SimBodyFoamScale();
       Bodies().Update(&instance, bins, [&](const float x, const float z, const float delta) {
         // (a bin of the world is a unit of ground: the volume that came or went is the height of the water it raises
         // there)
-        const float foam = (delta > 0.0f ? water::kBodyBowFoam * delta : -water::kBodyWashFoam * delta) * foamScale;
+        const float foam = water::BodyFoam(delta, wash) * foamScale;
         water::SimAddSource(x, z, water::kBodyRadius, push * delta, foam, true);
       });
       Bodies().Remember(&instance, pose);
@@ -510,7 +511,13 @@ namespace moho::water
     float seaLevel = 0.0f;
     if (!SimWaterLevel(seaLevel)) {
       Bodies().Clear();
+      gHulls.clear();
       return;
+    }
+    const bool wakes = SimHullWaves();
+    if (!wakes) {
+      // Forget the old wake arms. EndFrame drops the unvisited body poses so switching back on starts fresh.
+      gHulls.clear();
     }
     Bodies().BeginFrame();
     for (const MeshBatchBucket& bucket : renderer.meshes) {
@@ -543,7 +550,8 @@ namespace moho::water
             OceanNoteHull(instance->sphere.Center.x, instance->sphere.Center.z, radius);
           }
         }
-        if (!AddWaterBody(*instance, *lod, level)) {
+        // Keep the ocean from lifting through a hull even when neither wake model should push the water.
+        if (wakes && !AddWaterBody(*instance, *lod, level)) {
           AddWaterSource(*instance, *lod, level);
         }
       }

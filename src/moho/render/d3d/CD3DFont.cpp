@@ -5,6 +5,7 @@
 
 #include <array>
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstdlib>
 #include <cstdio>
@@ -658,6 +659,22 @@ namespace moho
 
     void PollModFontBinding(CD3DFont& font, MsdfBinding& binding);
     void InitializeGlyphPageCache(CD3DFont::SCharInfoPages& pages);
+
+    // Added in our engine implementation: the atlas page the last instanced string was drawn from, for
+    // CD3DFont::RenderRetained; null when it was drawn some other way.
+    std::shared_ptr<CD3DDynamicTextureSheet> sInstancedPage;
+
+    // The current effect draws screen text (the primbatcher's screen text technique).
+    [[nodiscard]] bool ScreenTextTechnique(
+      CD3DEffect*& outEffect
+    )
+    {
+      CD3DDevice* const device = D3D_GetDevice();
+      outEffect = device != nullptr ? device->GetCurEffect() : nullptr;
+      return outEffect != nullptr && std::strcmp(outEffect->mName.c_str(), "primbatcher") == 0 &&
+        outEffect->mCurrentTechnique &&
+        std::strcmp(outEffect->mCurrentTechnique->GetName()->c_str(), kScreenTextTechnique) == 0;
+    }
     void DestroyGlyphPageCache(CD3DFont::SCharInfoPages& pages);
 
     /**
@@ -739,12 +756,8 @@ namespace moho
         }
       }
 
-      CD3DDevice* const device = D3D_GetDevice();
-      CD3DEffect* const effect = device != nullptr ? device->GetCurEffect() : nullptr;
-      if (
-        effect == nullptr || std::strcmp(effect->mName.c_str(), "primbatcher") != 0 || !effect->mCurrentTechnique ||
-        std::strcmp(effect->mCurrentTechnique->GetName()->c_str(), kScreenTextTechnique) != 0
-      ) {
+      CD3DEffect* effect = nullptr;
+      if (!ScreenTextTechnique(effect)) {
         return false;
       }
       std::int32_t pageX = 0;
@@ -777,6 +790,9 @@ namespace moho
       // One instanced draw from a GPU buffer where the backend has it; through the batcher otherwise.
       MsdfTextGpuRenderer& instancedText = MsdfTextGpuRenderer::Get();
       const bool instanced = instancedText.IsActive() && instancedText.BeginString(primBatcher, sheet);
+      if (instanced) {
+        sInstancedPage = sheet;
+      }
       CD3DPrimBatcher::TextureBinding previousTexture{};
       std::shared_ptr<scfa::gal::EffectTechnique> previousTechnique;
       if (!instanced) {
@@ -2158,6 +2174,89 @@ namespace moho
     }
 
     (void)glyphScale;
+    return cursor;
+  }
+
+  Vector3f CD3DFont::RenderRetained(
+    MsdfRetainedText& retained,
+    const scfa::StrArg text,
+    CD3DPrimBatcher* const primBatcher,
+    const Vector3f& origin,
+    const Vector3f& xAxis,
+    const Vector3f& yAxis,
+    const std::uint32_t color,
+    const float maxAdvance
+  )
+  {
+    if (!ui_RetainedDraw || primBatcher == nullptr) {
+      retained.quads.valid = false;
+      return Render(text, primBatcher, origin, xAxis, yAxis, color, 1.0f, maxAdvance);
+    }
+    PollModFont();
+    // everything the glyph quads are made from, the font's binding included: a font freed and another made at the
+    // same address matches only when it would draw the same quads
+    const auto bound = sMsdfBindings.find(this);
+    const MsdfBinding* const binding = bound != sMsdfBindings.end() ? &bound->second : nullptr;
+    const auto word = [](const float value) {
+      return std::bit_cast<std::uint32_t>(value);
+    };
+    const auto pointer = [](const void* const value) {
+      return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(value) >> 4u);
+    };
+    const std::uint32_t inputs[16] = {
+      word(origin.x),
+      word(origin.y),
+      word(origin.z),
+      word(xAxis.x),
+      word(xAxis.y),
+      word(xAxis.z),
+      word(yAxis.x),
+      word(yAxis.y),
+      word(yAxis.z),
+      color,
+      word(maxAdvance),
+      binding != nullptr ? pointer(binding->mAtlas.get()) : 0u,
+      binding != nullptr ? pointer(binding->mFallbackAtlas.get()) : 0u,
+      binding != nullptr ? static_cast<std::uint32_t>(binding->mPointSize) : 0u,
+      (ren_MsdfText ? 1u : 0u) | (ren_MsdfAdvances ? 2u : 0u) | (ren_GlyphAdvanceOnly ? 4u : 0u) |
+        (binding != nullptr && binding->mNoPage ? 8u : 0u),
+      static_cast<std::uint32_t>(ren_MsdfTextMinSize)
+    };
+    MsdfTextGpuRenderer& renderer = MsdfTextGpuRenderer::Get();
+    if (
+      retained.quads.valid && retained.font == this && std::memcmp(retained.inputs, inputs, sizeof(inputs)) == 0 &&
+      text != nullptr && retained.text == text
+    ) {
+      CD3DEffect* effect = nullptr;
+      CD3DDynamicTextureSheet::TextureHandle texture;
+      if (retained.page) {
+        (void)retained.page->GetTexture(texture);
+      }
+      // a new device made the page anew: drawn afresh, which writes the atlases into it again
+      if (
+        texture.get() != nullptr && texture.get() == retained.pageTexture && ScreenTextTechnique(effect) &&
+        renderer.ReplayText(*primBatcher, retained.page, retained.quads)
+      ) {
+        return Vector3f{retained.cursor[0], retained.cursor[1], retained.cursor[2]};
+      }
+    }
+    retained.text = text != nullptr ? text : "";
+    std::memcpy(retained.inputs, inputs, sizeof(inputs));
+    retained.font = this;
+    sInstancedPage.reset();
+    renderer.BeginRetain(retained.quads, *primBatcher, false);
+    const Vector3f cursor = Render(text, primBatcher, origin, xAxis, yAxis, color, 1.0f, maxAdvance);
+    renderer.EndRetain(sInstancedPage != nullptr);
+    retained.page = std::move(sInstancedPage);
+    retained.pageTexture = nullptr;
+    if (retained.page) {
+      CD3DDynamicTextureSheet::TextureHandle texture;
+      (void)retained.page->GetTexture(texture);
+      retained.pageTexture = texture.get();
+    }
+    retained.cursor[0] = cursor.x;
+    retained.cursor[1] = cursor.y;
+    retained.cursor[2] = cursor.z;
     return cursor;
   }
 
