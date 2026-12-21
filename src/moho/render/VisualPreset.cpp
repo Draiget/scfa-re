@@ -27,6 +27,9 @@ namespace moho::render
     constexpr PresetChoice kChoices[] = {
       {"ambient_occlusion", "0", "0"},
       {"water_sim", "0", "0"},
+      // Dormant when water_sim is off. Turning it on alone still gives the full effect on an older profile.
+      {"water_sim_foam", "1", "1"},
+      {"water_sim_wakes", "1", "1"},
       {"water_quality", "0", "1"},
       {"water_reflections", "0", "0"},
       {"water_caustics", "0", "0"},

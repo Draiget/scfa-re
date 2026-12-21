@@ -482,6 +482,16 @@ target_link_libraries(scfa_script_sound_reap_tests PRIVATE
 set_target_properties(scfa_script_sound_reap_tests PROPERTIES FOLDER "Tests/Audio")
 add_test(NAME script_sound_reap COMMAND scfa_script_sound_reap_tests)
 set_tests_properties(script_sound_reap PROPERTIES LABELS "Audio")
+# The Options > Video feature registry as the client registers it (tests/render, as Windows runs it), so CI's Linux job
+# checks every feature's states, defaults and presets.
+add_executable(scfa_visual_preset_registry_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/render/VisualPresetRegistryTests.cpp")
+target_include_directories(scfa_visual_preset_registry_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_visual_preset_registry_tests PRIVATE
+  scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
+set_target_properties(scfa_visual_preset_registry_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME visual_preset_registry COMMAND scfa_visual_preset_registry_tests)
+set_tests_properties(visual_preset_registry PROPERTIES LABELS "Render")
 # The wave simulation's patch of the detailed water on the shipped water_hd.fx (tests/water, as Windows runs it):
 # the client's water objects, so CI's Linux job runs it.
 add_executable(scfa_water_detail_patch_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/water/WaterDetailPatchTests.cpp")

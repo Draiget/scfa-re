@@ -50,6 +50,8 @@
 namespace moho::water
 {
   int ren_WaterSim = 1;
+  static int ren_WaterSimShowFoam = 1;
+  static int ren_WaterSimHullWaves = 1;
   static int ren_WaterSimStrength = 100;
   static int ren_WaterGrid = 1;
   static int ren_WaterDisplace = 100;
@@ -81,6 +83,16 @@ namespace moho::water
     "default) on, 0 the shipped water. "
     "Takes effect at the next map load for the shader patch; docs/WATER_SIMULATION.md.",
     &ren_WaterSim
+  );
+  static TConVar<int> gTConVar_ren_WaterSimShowFoam(
+    "ren_WaterSimShowFoam",
+    "Draw simulated foam and whitecaps (default 1). 0 keeps the surface moving without the foam.",
+    &ren_WaterSimShowFoam
+  );
+  static TConVar<int> gTConVar_ren_WaterSimHullWaves(
+    "ren_WaterSimHullWaves",
+    "Moving units push the water at the bow and leave a wake (default 1). 0 stops new waves from hulls.",
+    &ren_WaterSimHullWaves
   );
   static TConVar<int> gTConVar_ren_WaterSimTest(
     "ren_WaterSimTest",
@@ -1310,6 +1322,11 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
     return 0.01f * static_cast<float>(std::max(ren_WaterSimFoam, 0));
   }
 
+  bool SimHullWaves()
+  {
+    return ren_WaterSimHullWaves != 0;
+  }
+
   float SimWakeScale()
   {
     return 0.01f * static_cast<float>(std::max(ren_WaterSimWake, 0));
@@ -1716,7 +1733,10 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       }
       static HullWake sTestHull;
       static float sHullPhase = 0.0f;
-      if (ren_WaterSimHullTest > 0) {
+      if (!SimHullWaves() && !sTestHull.Empty()) {
+        sTestHull = HullWake{};
+      }
+      if (ren_WaterSimHullTest > 0 && SimHullWaves()) {
         const float speed = static_cast<float>(ren_WaterSimHullTest);
         sHullPhase += dt * speed;
         const float circle =
@@ -2019,7 +2039,9 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       const float params[4] = {
         1.0f / (static_cast<float>(kN) * kCell), centreX, centreZ, 0.5f * static_cast<float>(kN) * kCell
       };
-      const float params2[4] = {1.0f, strength, 0.12f, 0.01f * static_cast<float>(ren_WaterSolid)};
+      // The same gain gates the extra crest colour and the foam layer, including the ocean's whitecaps.
+      const float crest = ren_WaterSimShowFoam != 0 ? 0.12f : 0.0f;
+      const float params2[4] = {1.0f, strength, crest, 0.01f * static_cast<float>(ren_WaterSolid)};
       if (s.vars.texture.Exists()) {
         s.vars.texture.mEffectVariable->SetRenderTarget(s.texture);
       }
@@ -2462,10 +2484,12 @@ float3 ScfaWaterGridPosition(float2 uv, float elevation)
       const std::size_t at = text.find(crestMix) + crestMix.size();
       text.insert(
         at,
-        "\n    float scfaFoam = ScfaWaterFoam(ViewPosition.xz - inV.mViewVec.xz);"
-        "\n    float scfaFoamAmount = ScfaFoamAmount(scfaFoam, ViewPosition.xz - inV.mViewVec.xz, sum.a);"
-        "\n    float3 scfaFoamColor = float3(0.95, 0.98, 1.0) * (0.8 + 0.2 * saturate(dot(N, SunDirection)));"
-        "\n    water = lerp(water, scfaFoamColor, scfaFoamAmount * 0.92);"
+        "\n    if (waterSimParams2.z > 0.0) {"
+        "\n        float scfaFoam = ScfaWaterFoam(ViewPosition.xz - inV.mViewVec.xz);"
+        "\n        float scfaFoamAmount = ScfaFoamAmount(scfaFoam, ViewPosition.xz - inV.mViewVec.xz, sum.a);"
+        "\n        float3 scfaFoamColor = float3(0.95, 0.98, 1.0) * (0.8 + 0.2 * saturate(dot(N, SunDirection)));"
+        "\n        water = lerp(water, scfaFoamColor, scfaFoamAmount * 0.92);"
+        "\n    }"
       );
     }
     // The mask diagnostic: the shipped shader returns alpha 1 - mask and an alpha test drops the land cut-out.
@@ -2554,10 +2578,12 @@ float3 ScfaWaterGridPosition(float2 uv, float elevation)
     // the foam of the simulation over the colour of the water
     text.insert(
       text.find(crestMix) + crestMix.size(),
-      "\n    float scfaFoam = ScfaWaterFoam(worldPos.xz);"
-      "\n    float scfaFoamAmount = ScfaFoamAmount(scfaFoam, worldPos.xz, W0.a + W1.a + W2.a + W3.a);"
-      "\n    float3 scfaFoamColor = float3(0.95, 0.98, 1.0) * (0.8 + 0.2 * saturate(dot(N, SunDirection)));"
-      "\n    water = lerp(water, scfaFoamColor, scfaFoamAmount * 0.92);"
+      "\n    if (waterSimParams2.z > 0.0) {"
+      "\n        float scfaFoam = ScfaWaterFoam(worldPos.xz);"
+      "\n        float scfaFoamAmount = ScfaFoamAmount(scfaFoam, worldPos.xz, W0.a + W1.a + W2.a + W3.a);"
+      "\n        float3 scfaFoamColor = float3(0.95, 0.98, 1.0) * (0.8 + 0.2 * saturate(dot(N, SunDirection)));"
+      "\n        water = lerp(water, scfaFoamColor, scfaFoamAmount * 0.92);"
+      "\n    }"
     );
     // the mask diagnostics and the owner clip of the grid of one water
     text.insert(text.find(maskAlpha) + maskAlpha.size(), kMaskTailHlsl);
