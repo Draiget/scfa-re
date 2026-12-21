@@ -5,7 +5,8 @@
 // straight edges exactly as they are and moves the staircase of a slanted edge much closer to the exact pixel coverage
 // of the line it was drawn from; the sharpening of ren_Sharpen leaves flat areas and full-contrast edges alone and adds
 // contrast to soft edges; the grade leaves grey alone and lifts the saturation of dull colours more than that of strong
-// ones; FXAA leaves flat areas alone and smooths a staircase.
+// ones; FXAA leaves flat areas alone and smooths a staircase. The grass shaders (GrassCoverShader.h) compile, every
+// entry point.
 
 #define NOMINMAX
 #include <d3d11.h>
@@ -23,6 +24,7 @@
 #include <gtest/gtest.h>
 
 #include "moho/render/FxaaShader.h"
+#include "moho/render/GrassCoverShader.h"
 #include "moho/render/PostShader.h"
 #include "moho/render/SmaaShader.h"
 
@@ -607,4 +609,44 @@ TEST_F(
   }
   std::printf("FXAA: mean error in the band %.4f aliased, %.4f filtered\n", before / 5.0, after / 5.0);
   Check(after < 0.9 * before, "FXAA moves a slanted edge closer to the exact coverage");
+}
+
+// Added in our engine implementation: every entry point of ren_Grass's shaders compiles (the engine builds them with
+// DXC for Direct3D 12 and Vulkan; this compiler catches the same mistakes in the shared HLSL).
+TEST(
+  GrassCoverShader,
+  EveryEntryCompiles
+)
+{
+  struct Entry
+  {
+    const char* name;
+    const char* profile;
+  };
+  const Entry entries[] = {
+    {"GrassClearCS", "cs_5_0"},
+    {"GrassCullCS", "cs_5_0"},
+    {"GrassDecalMaskCS", "cs_5_0"},
+    {"GrassVS", "vs_5_0"},
+    {"GrassPS", "ps_5_0"},
+  };
+  for (const Entry& entry : entries) {
+    ComPtr<ID3DBlob> code;
+    ComPtr<ID3DBlob> errors;
+    const HRESULT result = D3DCompile(
+      moho::kGrassCoverShaderSource,
+      sizeof(moho::kGrassCoverShaderSource) - 1U,
+      "grass",
+      nullptr,
+      nullptr,
+      entry.name,
+      entry.profile,
+      0U,
+      0U,
+      &code,
+      &errors
+    );
+    EXPECT_TRUE(SUCCEEDED(result)) << entry.name << ": "
+                                   << (errors ? static_cast<const char*>(errors->GetBufferPointer()) : "?");
+  }
 }
