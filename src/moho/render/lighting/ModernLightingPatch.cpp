@@ -110,14 +110,13 @@ float3 ScfaGroundSky(float3 n)
     return ScfaMapFill(ShadowFillColor, SunAmbience, LightingMultiplier, n) + scfaSkyLight.rgb * (0.6 + 0.4 * saturate(n.y));
 }
 
-// `extra`: light the classic sum carried beyond the sun and the ambient (the dynamic lights), added as it was.
-float3 ScfaModernGround(float3 n, float3 v, float3 albedo, float3 f0, float roughness, float shadow, float occlusion, float3 extra)
+// The dynamic lights go on top of the result (LightEffectPatch), as they do on the classic colour.
+float3 ScfaModernGround(float3 n, float3 v, float3 albedo, float3 f0, float roughness, float shadow, float occlusion)
 {
     float3 base = ScfaLinear(albedo);
     float3 sun = ScfaLinear(SunColor) * (LightingMultiplier * scfaModernLight.x);
     float3 color = ScfaSunResponse(base, f0, roughness, scfaModernLight.w, n, v, SunDirection) * sun * (saturate(dot(n, SunDirection)) * shadow);
     color += base * ScfaGroundSky(n) * (scfaModernLight.y * occlusion);
-    color += base * max(extra, 0) * LightingMultiplier;
     return ScfaToFrame(color);
 }
 )HLSL";
@@ -213,17 +212,14 @@ float3 ScfaModernGround(float3 n, float3 v, float3 albedo, float3 f0, float roug
       return result;
     }
 
-    // CalculateLighting: the light term before the classic mapping (with what the dynamic lights add to it), then the
-    // modern colour in place of the classic one, before the water's tint.
+    // CalculateLighting: the modern colour in place of the classic one, before the water's tint.
     const std::size_t litBegin = source.find(litAnchor);
     const std::size_t litEnd = BodyEnd(source, litBegin);
     const std::string mapping = "    light = LightingMultiplier * light + ShadowFillColor * ( 1 - light );\n";
     const std::string classicColor = "    color.rgb = light * inAlbedo;\n";
-    const std::string sunTermSum =
-      "SunColor * saturate( SunDotNormal) * shadow + SunAmbience * ambientOcclusion + specular";
     if (
       litEnd == std::string::npos || Count(source, mapping, litBegin, litEnd) != 1 ||
-      Count(source, classicColor, litBegin, litEnd) != 1 || Count(source, sunTermSum, litBegin, litEnd) != 1 ||
+      Count(source, classicColor, litBegin, litEnd) != 1 ||
       source.find(mapping, litBegin) > source.find(classicColor, litBegin)
     ) {
       result.error = "terrain.fx: the light term of CalculateLighting changed";
@@ -258,7 +254,7 @@ float3 ScfaModernGround(float3 n, float3 v, float3 albedo, float3 f0, float roug
     const auto patchPbr = [&]() {
       text.insert(
         returnAt + 1,
-        "    color = ScfaModernGround(n, v, albedo, F0, roughness, shadow, ambientOcclusion, 0);   // modern lighting\n"
+        "    color = ScfaModernGround(n, v, albedo, F0, roughness, shadow, ambientOcclusion);   // modern lighting\n"
       );
     };
     const auto patchLit = [&]() {
@@ -266,12 +262,8 @@ float3 ScfaModernGround(float3 n, float3 v, float3 albedo, float3 f0, float roug
       text.insert(
         colorAt + classicColor.size(),
         "    color.rgb = ScfaModernGround(inNormal, -viewDirection, inAlbedo, float3(0.04, 0.04, 0.04) * "
-        "saturate(specAmount), 0.7, "
-        "shadow, ambientOcclusion, scfaLight - (" +
-          sunTermSum + "));   // modern lighting\n"
+        "saturate(specAmount), 0.7, shadow, ambientOcclusion);   // modern lighting\n"
       );
-      const std::size_t mappingAt = text.find(mapping, litBegin);
-      text.insert(mappingAt, "    float3 scfaLight = light;\n");
       text.insert(litBegin, std::string(kCommonCode) + kTerrainCode + "\n");
     };
     if (pbrFirst) {

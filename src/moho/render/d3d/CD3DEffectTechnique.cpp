@@ -1367,7 +1367,7 @@ technique EditorMeshFill
               std::copy_n(compatStateBuffer.GetPtr(0U, 0U), compatByteCount, mergedBuffer.GetPtr(0U, 0U));
             }
             std::copy_n(text.data(), text.size(), mergedBuffer.GetPtr(compatByteCount, 0U));
-            terrainLevelVariant += ".modern1";
+            terrainLevelVariant += ".modern2";
             scfa::Logf(
               "Modern lighting: %s patched, %d functions light in linear light", effectBaseName.c_str(), patch.sites
             );
@@ -1456,9 +1456,13 @@ technique EditorMeshFill
           return;
         }
         scfa::Logf(
-          "DynLights: %s patched, %d techniques have the light pass, terrain sun shadow: %d reads",
+          "DynLights: %s patched, %d techniques have the light pass (%d draw the ground again under the light, %d "
+          "light "
+          "it in CalculateLighting), terrain sun shadow: %d reads",
           effectBaseName.c_str(),
           patch.techniques,
+          patch.litOver,
+          patch.litInside,
           patch.sunShadowSites
         );
         mergedBuffer = scfa::AllocMemBuffer(compatByteCount + text.size());
@@ -1466,7 +1470,7 @@ technique EditorMeshFill
           std::copy_n(compatStateBuffer.GetPtr(0U, 0U), compatByteCount, mergedBuffer.GetPtr(0U, 0U));
         }
         std::copy_n(text.data(), text.size(), mergedBuffer.GetPtr(compatByteCount, 0U));
-        lightVariant = ".dynlights4";
+        lightVariant = ".dynlights5";
       };
       assembleLit();
 

@@ -1769,6 +1769,8 @@ void moho::WRenViewport::RenderWorldView(
 
   // Modern lighting: this frame's strengths, and whether the HDR pass applies the curve (docs/MODERN_LIGHTING.md).
   moho::lighting::BindModernLightingFrame();
+  // Dynamic lights on the ground: their strength and the white their room ends at (docs/DYNAMIC_LIGHTS.md).
+  moho::lights::BindGround(moho::HdrRenderer::Get().InView() && moho::ren_HdrCurve != 0);
 
   moho::TerrainCommon* const terrain = worldView->mTerrain.get();
 
@@ -1910,7 +1912,18 @@ void moho::WRenViewport::RenderWorldView(
   // ground and the opaque meshes, from the same depth, before effects and water draw over it.
   if (moho::DynamicLights& lights = moho::DynamicLights::Get(); lights.IsActive()) {
     const scfa::gal::RenderProfileScope profileLights("DynamicLights");
-    lights.Render(*mCam, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y);
+    // the frame so far, so the light fills only the room left up to white above each pixel
+    moho::ID3DRenderTarget::SurfaceHandle frameCopy{};
+    if (mPrimaryTargetLocks[mHead]) {
+      moho::CD3DDevice* const lightsDevice = moho::D3D_GetDevice();
+      std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
+      lightsDevice->GetWriterLock1(headTarget, mHead);
+      lightsDevice->SetViewRect(headTarget.get(), mPrimaryTargetLocks[mHead].get(), nullptr, nullptr);
+      (void)mPrimaryTargetLocks[mHead]->GetSurface(frameCopy);
+      lightsDevice->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+      SetViewportToLocalScreen();
+    }
+    lights.Render(*mCam, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y, frameCopy ? &*frameCopy : nullptr);
   }
   // Added in our engine implementation (ren_RayBounce): one bounce of diffuse light by ray, from the lit frame so
   // far (copied into the refraction copy, which the water copies again later), before effects and water draw over

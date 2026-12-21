@@ -140,7 +140,6 @@ TEST(
     EXPECT_EQ(r.sites, 2);
     EXPECT_EQ(Count(*source, "ScfaModernGround(inNormal, -viewDirection"), 1u);
     EXPECT_EQ(Count(*source, "color = ScfaModernGround(n, v, albedo, F0"), 1u);
-    EXPECT_EQ(Count(*source, "float3 scfaLight = light;"), 1u);
     EXPECT_EQ(Braces(*source), Braces(before));
     // the modern colour comes after the classic one and before the water's tint, in both functions
     const std::size_t lit = source->find("// calculate the lit pixels\nfloat4 CalculateLighting(");
@@ -154,9 +153,11 @@ TEST(
     EXPECT_TRUE(shadow.patched) << shadow.error;
     const moho::lights::EffectPatchResult dyn = moho::lights::PatchTerrainEffect(shadowed);
     EXPECT_TRUE(dyn.patched) << dyn.error;
-    // the dynamic lights' line lands in the light term the modern colour reads
-    const std::size_t dynLine = shadowed.find("light += DynLightTerrainFew(");
+    // the dynamic lights go over the modern colour, before the water's tint
+    const std::size_t litAt = shadowed.find("// calculate the lit pixels\nfloat4 CalculateLighting(");
+    const std::size_t dynLine = shadowed.find("color.rgb = DynLightsOver(color.rgb, inAlbedo, DynLightTerrainFew(");
     ASSERT_NE(dynLine, std::string::npos);
-    EXPECT_LT(dynLine, shadowed.find("float3 scfaLight = light;"));
+    EXPECT_LT(shadowed.find("ScfaModernGround(inNormal", litAt), dynLine);
+    EXPECT_LT(dynLine, shadowed.find("ApplyWaterColor(", litAt));
   }
 }
