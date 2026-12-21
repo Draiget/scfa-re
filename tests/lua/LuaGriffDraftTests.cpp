@@ -104,6 +104,7 @@ namespace
     EXPECT_FALSE(Bool("return PlansCanFollow({Unit('Guard')})"));
     EXPECT_FALSE(Bool("return PlansCanFollow({Unit('BuildMobile', 'Patrol')})"));
     EXPECT_FALSE(Bool("return PlansCanFollow({Unit('FormPatrol')})"));
+    EXPECT_FALSE(Bool("return PlansCanFollow({Unit('AssistCommander')})")) << "a drone pod assisting its commander";
     EXPECT_FALSE(Bool("return PlansCanFollow({Unit('Guard'), Unit('Patrol')})"));
     EXPECT_FALSE(Bool("return PlansCanFollow({})")) << "no builder";
     // A unit without a queue, for which FAF's GetCommandQueue gives nil.
