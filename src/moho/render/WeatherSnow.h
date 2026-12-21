@@ -260,6 +260,15 @@ technique TWeatherSnow
     "farScales",
     "calculateHomogenousCoordinate",
     "ShadowMatrix",
+    "VS_OUTPUT",
+    "Stratum0AlbedoTile",
+    "Stratum0NormalTile",
+    "Stratum1AlbedoTile",
+    "Stratum1NormalTile",
+    "Stratum2AlbedoTile",
+    "Stratum2NormalTile",
+    "Stratum3AlbedoTile",
+    "Stratum3NormalTile",
   };
 
   /** `effect` (terrain.fx with terrain_tess.fx and the snow pass on its end) has every name the twin reads. */

@@ -206,3 +206,43 @@ TEST(
     EXPECT_NE(source.find(need), std::string_view::npos) << need;
   }
 }
+
+// The snow's tessellated twin reads every name on its list, and the list holds every outside name the twin reads, so
+// a terrain.fx or terrain_tess.fx without one keeps the flat snow pass instead of failing the whole build.
+TEST(
+  WeatherSnowTessFits,
+  ListsNamesTheTwinUses
+)
+{
+  const std::string_view source(moho::kWeatherSnowTessSource);
+  for (std::string_view need : moho::kWeatherSnowTessNeeds) {
+    if (need.starts_with("struct ")) {
+      need.remove_prefix(7);
+    }
+    const std::size_t space = need.find(' ');
+    if (space != std::string_view::npos) {
+      need = need.substr(space + 1);
+    }
+    if (need.ends_with("(")) {
+      need.remove_suffix(1);
+    }
+    EXPECT_NE(source.find(need), std::string_view::npos) << need;
+  }
+  for (const std::string_view used :
+       {"TerrainTessVS",
+        "TerrainTessFactors",
+        "TerrainTessSurface",
+        "TerrainTessWorld",
+        "TerrainTessFade",
+        "calculateHomogenousCoordinate",
+        "ShadowMatrix",
+        "VS_OUTPUT",
+        "Stratum0AlbedoTile",
+        "Stratum3NormalTile"}) {
+    bool listed = false;
+    for (const std::string_view need : moho::kWeatherSnowTessNeeds) {
+      listed = listed || need.find(used) != std::string_view::npos;
+    }
+    EXPECT_TRUE(listed) << used;
+  }
+}
