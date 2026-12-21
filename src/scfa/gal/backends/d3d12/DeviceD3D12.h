@@ -530,7 +530,7 @@ namespace scfa::gal
     {
       RayRange range;
       std::uint32_t triangles = 0U;
-      // Added in our engine implementation (ren_RayAlphaShadows): where its triangle indices and texture
+      // Added in our engine implementation (ren_RayAlphaMeshes): where its triangle indices and texture
       // coordinates sit in mRayAttributes (indices first, three per triangle, then two floats per vertex); ~0
       // for an opaque piece.
       std::uint64_t indexOffset = ~0ULL;
@@ -555,7 +555,7 @@ namespace scfa::gal
     std::uint64_t mTlasBytes = 0U;
     D3D12_GPU_VIRTUAL_ADDRESS mTlasAddress = 0U;
     std::uint32_t mRayInstanceCount = 0U;
-    // Added in our engine implementation (ren_RayAlphaShadows): alpha-tested pieces. Their indices and
+    // Added in our engine implementation (ren_RayAlphaMeshes): alpha-tested pieces. Their indices and
     // texture coordinates (t1, space1, ByteAddressBuffer), one record per scene instance (t2, space1: index
     // offset, uv offset, texture slot, 1 when alpha-tested) and a table of their textures (t0..63, space2),
     // rebuilt in the frame's heap whenever the frame or the heap changes.

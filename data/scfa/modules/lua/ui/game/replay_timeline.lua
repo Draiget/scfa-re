@@ -599,6 +599,8 @@ function Create(keepMoments)
     bar.mTotal = total
 
     local scrubber = Scrubber(row, totalTicks, FormatTicks)
+    bar.mScrubber = scrubber -- for tests (ViewState)
+    bar.mEye = eye
     scrubber.Left:Set(function() return math.max(row.Left() + Scale(K.GrooveLeft), current.Right() + Scale(8)) end)
     scrubber.Right:Set(function() return row.Right() - Scale(K.GrooveRight) end)
     scrubber.Width:Set(function() return scrubber.Right() - scrubber.Left() end)
@@ -638,6 +640,7 @@ function Create(keepMoments)
     knob.Top:Set(function() return math.floor(scrubber.Top() + (scrubber.Height() - knob.Height()) / 2) end)
     knob.Depth:Set(function() return scrubber.Depth() + 7 end)
     knob:DisableHitTest()
+    state.knob = knob -- hidden with the eye closed (the frame's update reads it here)
     if Frame.Attach(knob, 'knob', Skin(), 0) then
         scrubber.mPlayhead:SetSolidColor('00000000')
     end
@@ -1303,6 +1306,19 @@ function Create(keepMoments)
             end
         end
         if not bar:IsHidden() then
+            -- the eye closed: the groove spans the replay so far and a light sweeps along it, so neither the played
+            -- part nor the knob tells how far into the replay this is
+            if scrubber.mConcealed == state.ahead then
+                scrubber:SetConcealed(not state.ahead)
+                if scrubber.mSweep then
+                    scrubber.mSweep:SetSolidColor('ff' .. Palette().core)
+                end
+                state.shownVersion = -1
+            end
+            -- every frame: the bar shown again shows all its children
+            if state.knob:IsHidden() == state.ahead then
+                state.knob:SetHidden(not state.ahead)
+            end
             -- During a move the playhead stands at the target, and the scrubber marks where the replay really is.
             scrubber:Update(playhead, progress and progress.currentTick or tick)
             untilKeyframeRefresh = untilKeyframeRefresh - delta
@@ -1314,7 +1330,7 @@ function Create(keepMoments)
                 for _, t in keyframes or {} do
                     furthest = math.max(furthest, t)
                 end
-                scrubber.mReadAhead:SetText(furthest > playhead and ('Reading ahead ' .. FormatTicks(furthest)) or '')
+                scrubber.mReadAhead:SetText((furthest > playhead and state.ahead) and ('Reading ahead ' .. FormatTicks(furthest)) or '')
             end
             if not scrubber:IsDragging() then
                 current:SetText(FormatTicks(playhead))
@@ -1432,7 +1448,27 @@ function ViewState()
         slide = bar.mState.away and 1 or 0, keep = bar.mState.keep, born = bar.mState.bornAt, played = bar.mState.played, ahead = bar.mState.ahead,
         fading = bar.IsTransitioning and bar:IsTransitioning() or false,
         total = bar.mTotal and bar.mTotal:GetText(), shown = not bar:IsHidden(),
-        pin = bar.mPin and { bar.mPin.Left(), bar.mPin.Top(), bar.mPin.Right(), bar.mPin.Bottom() } }
+        pin = bar.mPin and { bar.mPin.Left(), bar.mPin.Top(), bar.mPin.Right(), bar.mPin.Bottom() },
+        concealed = ScrubberState(), near = bar.mState.near }
+end
+
+--- For tests: the eye, as a click on it.
+function TestClickEye()
+    if bar and bar.mEye then
+        bar.mEye:OnClick()
+    end
+end
+
+--- For tests: the groove's concealed state, the sweep's left edge, whether the knob and the played part show, where
+--- the playhead maps to, and the groove's ends.
+function ScrubberState()
+    local s = bar and bar.mScrubber
+    if not s then
+        return nil
+    end
+    return { on = s.mConcealed, sweep = s.mSweep and not s.mSweep:IsHidden() and s.mSweep.Left() or false,
+        knob = bar.mState.knob and not bar.mState.knob:IsHidden(), played = not s.mPlayed:IsHidden(),
+        playheadX = s:XOf(s.mNow), left = s.Left(), right = s.Right(), readAhead = s.mReadAhead and s.mReadAhead:GetText() }
 end
 
 --- A reload of this file (the module manager in /lua/system/import.lua, when the file changes on disk): the old

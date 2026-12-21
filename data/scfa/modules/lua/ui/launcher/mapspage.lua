@@ -594,7 +594,10 @@ function Build(launcher, page)
         self.bigFrame:SetLoading(map ~= nil and not installed and thumb == nil and map.thumbnail ~= nil and
             self:ThumbsBusy())
         self.action:SetLabel(installed and T('Remove') or T('Download'))
-        self.action:SetEnabled(map ~= nil and (installed or map.url ~= nil) and not self.jobs.install and
+        -- this map's download running: the button shows it working (and takes no second press)
+        local fetching = map ~= nil and self.jobs.install ~= nil and self.jobs.install.map == map
+        self.action:SetBusy(fetching)
+        self.action:SetEnabled(map ~= nil and (installed or map.url ~= nil) and (not self.jobs.install or fetching) and
             not (launcher.hosted and installed))
         Theme.SetVisible(self.action, map ~= nil and not (map.isLocal and not self:FromVault(map)))
         local reviewable = map ~= nil and not map.isLocal and map.id ~= nil
