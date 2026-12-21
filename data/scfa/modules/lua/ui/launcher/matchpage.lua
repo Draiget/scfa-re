@@ -686,7 +686,9 @@ function Build(launcher, page)
             end
         end
         local text, color, busy = 'Pick a queue to search for a match.', C.subtle, false
-        if status.lobby ~= 'signedin' then
+        if launcher.hosted then
+            text, color = 'Leave the lobby before searching for a match.', C.warn
+        elseif status.lobby ~= 'signedin' then
             text, color = 'Connect to FAF on Custom games first; the matchmaker is part of FAF\'s lobby.', C.warn
         elseif status.match == 'preparing' and (status.matchMessage or '') ~= '' then
             -- The match found is getting ready here (its map downloaded or made first): how far it is.
@@ -747,7 +749,7 @@ function Build(launcher, page)
                 (self.pendingSearch == queue.name and 'Cancel' or 'Search'))
             -- In a party only its leader searches (FAF's lobby refuses the others).
             local follower = self.partyState and table.getn(self.partyState.members or {}) > 1 and not self.partyState.mine
-            card.button:SetEnabled(status.lobby == 'signedin' and info.state ~= 'found' and not follower)
+            card.button:SetEnabled(not launcher.hosted and status.lobby == 'signedin' and info.state ~= 'found' and not follower)
             Theme.SetVisible(card, true)
         end
         for i = table.getn(queues) + 1, table.getn(self.cards) do
