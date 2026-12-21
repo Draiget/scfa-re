@@ -450,14 +450,16 @@ void SurfaceCS(uint3 id : SV_DispatchThreadID)
         }
         // Snow on what the ground's own snow pass (TWeatherSnow) does not cover: units, the land outside the map, and
         // the ground too when that pass is not there (Box.y 0). The ground pass's drift and melt line at the same place,
-        // so a unit carries snow only where the ground beside it does, and keeps it while that ground stays white. On
+        // so a unit carries snow only where the ground beside it does. A unit melts as sunlit ground does (the ground
+        // pass thaws sunlit ground a little first), so its top never keeps snow after the ground next to it is bare. On
         // units it covers only what faces nearly straight up (roofs, decks, tops), more of them as the snow deepens.
         const float groundDrawn = inside ? ground * Box.y : 0.0;
         if (snow > 0.0 && !dry && groundDrawn < 1.0) {
             const float drift = SnowDrift(p.xz);
             const float onUnit = 1.0 - ground;
             const float edge = lerp(lerp(1.12, 0.5, snow), lerp(1.0, 0.8, snow), onUnit) + (drift - 0.5) * 0.18;
-            const float patches = saturate((drift * 0.85 + 0.3 - (1.0 - snow) * 1.15) / 0.2);
+            const float melt = 1.0 - snow;
+            const float patches = saturate((drift * 0.85 + 0.3 - melt * 1.15 - 0.12 * melt * onUnit) / 0.2);
             const float cover = saturate((facing - edge) / 0.08) * patches * (1.0 - groundDrawn);
             // Lit as the ground pass lights snow: the map's sun and a cold sky, bright blue-white, a soft top.
             const float lit = saturate((dot(n, Sun.xyz) + 0.25) / 1.25);
