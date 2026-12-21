@@ -562,6 +562,7 @@ do
     api.HostID = function() return hostID end
     api.LocalPlayerID = function() return localPlayerID end
     api.LocalSlot = function() return localPlayerID and FindSlotForID(localPlayerID) or nil end
+    api.IsLocalObserver = function() return localPlayerID ~= nil and IsObserver(localPlayerID) or false end
     api.IsSinglePlayer = function() return singlePlayer end
     api.GameName = function() return gameName or '' end
     api.NumSlots = function() return numOpenSlots end

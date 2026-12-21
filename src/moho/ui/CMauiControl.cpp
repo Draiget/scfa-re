@@ -4,6 +4,7 @@
 #include "moho/ui/UiTransition.h"
 
 #include <algorithm>
+#include <cstdint>
 
 #include "scfa/gal/RenderProfiler.h"
 
@@ -2442,6 +2443,11 @@ float moho::CMauiControl::Layout(
       mLayoutObserverFailed = true;
     }
     mLayoutValid = watched;
+    if (!watched) {
+      // One of the seven cannot be worked out (a control nobody placed): only the one asked for is read, as without
+      // the copy, so asking a control's depth never evaluates (and warns about) its edges.
+      return CScriptLazyVar_float::GetValue(&LayoutVar(field));
+    }
     for (int i = 0; i < kLayoutFields; ++i) {
       mLayout[i] = CScriptLazyVar_float::GetValue(&LayoutVar(static_cast<LayoutField>(i)));
     }
@@ -2546,6 +2552,63 @@ bool moho::CMauiControl::HitTest(
   return true;
 }
 
+namespace moho
+{
+  // Added in our engine implementation: the control under the mouse from the top of the root's depth-sorted render
+  // list, which stops at the first hit instead of visiting every control (the launcher has some 10,000).
+  int ui_FastHitTest = 1;
+
+  TConVar<int> gTConVar_ui_FastHitTest(
+    "ui_FastHitTest",
+    "Interface: 1 (default) finds the control under the mouse from the top of the frame's depth-sorted list, stopping "
+    "at the first one hit; 0 visits every control; 2 does both and logs when they differ.",
+    &ui_FastHitTest
+  );
+} // namespace moho
+
+namespace
+{
+  /** The fast hit test, or false when the root's list can't stand for its tree (not a frame, or changed since it
+   *  was last sorted: it may then hold a destroyed control). Ties keep the first in depth-first order, as the walk. */
+  [[nodiscard]] bool TopmostFromRenderedList(
+    moho::CMauiControl* const root,
+    const float x,
+    const float y,
+    moho::CMauiControl*& found
+  )
+  {
+    found = nullptr;
+    if (root->mParent != nullptr || root->mInvalidated) {
+      return false;
+    }
+    moho::CMauiControl* const* const begin = root->mRenderedChildren.begin();
+    moho::CMauiControl* const* const end = root->mRenderedChildren.end();
+    if (begin == nullptr || begin == end) {
+      return false;
+    }
+    std::uint32_t visited = 0U;
+    for (moho::CMauiControl* const* cursor = end; cursor != begin;) {
+      moho::CMauiControl* const control = *--cursor;
+      ++visited;
+      if (found != nullptr && control->mDepth < found->mDepth) {
+        break; // below the hit's depth: an earlier equal-depth entry can no longer come
+      }
+      // the walk's strict '>' from minus infinity never picks a depth that is NaN or minus infinity
+      if (
+        !(control->mDepth > scfa::nInf) || control->IsHidden() || control->IsHitTestDisabled() ||
+        !control->HitTest(x, y)
+      ) {
+        continue;
+      }
+      if (found == nullptr || control->mDepth >= found->mDepth) {
+        found = control; // equal depth: the earlier one in the list wins, as the walk's strict '>' keeps it
+      }
+    }
+    SCFA_PROFILE_COUNT("ui.hittest.fastvisits", visited);
+    return true;
+  }
+} // namespace
+
 /**
  * Scans one control subtree and returns topmost depth-matching visible control
  * under `(x,y)`.
@@ -2557,6 +2620,11 @@ moho::CMauiControl* moho::CMauiControl::GetTopmostControl(
 )
 {
   const scfa::gal::CpuProfileScope profileHitTest("UiHitTest"); // FAF instrumentation
+  CMauiControl* fast = nullptr;
+  const bool fastValid = ui_FastHitTest != 0 && root != nullptr && TopmostFromRenderedList(root, x, y, fast);
+  if (fastValid && ui_FastHitTest == 1) {
+    return fast;
+  }
   std::uint32_t visited = 0U;
   CMauiControl* topmostControl = nullptr;
   float topmostDepth = scfa::nInf;
@@ -2575,6 +2643,20 @@ moho::CMauiControl* moho::CMauiControl::GetTopmostControl(
   }
 
   SCFA_PROFILE_COUNT("ui.hittest.visits", visited);
+  if (fastValid && fast != topmostControl) {
+    static int mismatches = 0;
+    if (++mismatches <= 20) {
+      scfa::Warnf(
+        "ui_FastHitTest: at %.0f,%.0f the list found %s (depth %.1f), the walk %s (depth %.1f)",
+        x,
+        y,
+        fast != nullptr ? fast->mDebugName.c_str() : "nothing",
+        fast != nullptr ? fast->mDepth : 0.0f,
+        topmostControl != nullptr ? topmostControl->mDebugName.c_str() : "nothing",
+        topmostControl != nullptr ? topmostControl->mDepth : 0.0f
+      );
+    }
+  }
   return topmostControl;
 }
 

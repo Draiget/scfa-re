@@ -176,9 +176,9 @@ namespace scfa::remote::client
     void QueueSynthesized(const SBeatStamp& stamp);
     /**
      * docs/CLIENT_SERVER.md "Own units on the client": a real view's own units into the predictor (OwnUnitPredictor.h);
-     * units gone from the view are forgotten.
+     * units gone from the view are forgotten; issue #795: the view's path lane (wire/PathLane.h), their routes.
      */
-    void FeedPredictor(const moho::SSyncData& packet);
+    void FeedPredictor(const moho::SSyncData& packet, std::span<const std::uint8_t> paths);
     /** The packet the session takes now: the player's own units at the predictor's places. */
     void PredictOwnUnits(moho::SSyncData& packet, const SBeatStamp& stamp);
     /** Issue #793: the units the beat erases or deletes leave the session's ids, with what was kept of them. */
@@ -234,6 +234,7 @@ namespace scfa::remote::client
     static constexpr int kNoFocusGranted = -1000;
     std::int32_t mUid = 0; // the server's uid for this player (issue #577: which save voter is this one)
     std::atomic<int> mFocusGranted{kNoFocusGranted}; // plan WP11.1: the army the server granted; none: GameInfo's
+    int mFocusAsked = kNoFocusGranted; // issue #796: the army last asked of the server and not answered yet
     std::chrono::steady_clock::time_point mCamerasSentAt{};
     std::uint64_t mCamerasSent = 0;
     std::mutex mCameraLock;                 // plan WP9.3: `SetGeomCams` and the view's effects may differ in thread
@@ -329,6 +330,7 @@ namespace scfa::remote::client
     static constexpr std::int32_t kDefaultIssueLead = 10; // a second of beats, until answers say otherwise
     static constexpr std::size_t kLeadWindow = 32;
     std::uint64_t mLuaLanesBad = 0;
+    std::uint64_t mPathLanesBad = 0; // issue #795: path lanes that didn't decode
     std::uint64_t mLuaTablesLogged = 0;
   };
 

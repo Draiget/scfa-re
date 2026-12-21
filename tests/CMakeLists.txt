@@ -146,6 +146,15 @@ set_target_properties(scfa_renderscale_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME render_scale COMMAND scfa_renderscale_tests)
 set_tests_properties(render_scale PROPERTIES LABELS "Render")
 
+# Added in our engine implementation: where two height grids differ, the parts of the terrain normal map a replay
+# seek encodes again (src/moho/terrain/HeightDiff.h, ren_NormalMapDiff).
+add_executable(scfa_height_diff_tests EXCLUDE_FROM_ALL terrain/HeightDiffTests.cpp)
+target_include_directories(scfa_height_diff_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_height_diff_tests PRIVATE gtest_main)
+set_target_properties(scfa_height_diff_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME height_diff COMMAND scfa_height_diff_tests)
+set_tests_properties(height_diff PROPERTIES LABELS "Render")
+
 # Added in our engine implementation (issue #566): which graphics card a renderer draws on
 # (src/scfa/gal/backends/common/AdapterPick.h).
 add_executable(scfa_adapter_pick_tests EXCLUDE_FROM_ALL gal/AdapterPickTests.cpp)

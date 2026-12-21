@@ -367,8 +367,7 @@ namespace moho::render
       // Before the device exists the API is not known: an empty name and no features, so that the caller asks again
       // later.
       result.SetString("api", ActiveApiKnown() ? ApiName(api) : "");
-      // Whether the device traces rays (inline ray queries): the options of the ray-traced shadows and occlusion are
-      // shown only where it does.
+      // Whether the device traces rays (inline ray queries): the options that trace are shown only where it does.
       scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
       const bool rayTracing =
         device != nullptr && (device->GetGpuDrivenFeatures() & scfa::gal::kGpuFeatureRayQuery) != 0U;
@@ -632,10 +631,10 @@ namespace moho::render
   void DecideRayTracing()
   {
     const DeviceVerdict& device = Gpu().device;
-    if (scfa::gal::effects::gRayTracedShadows != 0 || SetsUpRayTracing(device.deviceClass)) {
+    if (scfa::gal::effects::gRayTracing != 0 || SetsUpRayTracing(device.deviceClass)) {
       return;
     }
-    scfa::gal::effects::gRayTracedShadows = -1;
+    scfa::gal::effects::gRayTracing = -1;
     scfa::Logf(
       "render features: no ray tracing on the %s class (%s)", DeviceClassKey(device.deviceClass), device.reason.c_str()
     );

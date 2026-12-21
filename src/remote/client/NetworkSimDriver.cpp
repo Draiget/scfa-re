@@ -57,6 +57,7 @@
 #include "remote/net/GameLinks.h"
 #include "remote/wire/BitStream.h"
 #include "remote/wire/LuaSyncLane.h"
+#include "remote/wire/PathLane.h"
 
 // Added in our engine implementation, server mode: see NetworkSimDriver.h.
 
@@ -644,7 +645,8 @@ namespace scfa::remote::client
   }
 
   void CNetworkSimDriver::FeedPredictor(
-    const moho::SSyncData& packet
+    const moho::SSyncData& packet,
+    const std::span<const std::uint8_t> paths
   )
   {
     const std::int32_t army = packet.mFocusArmy;
@@ -679,6 +681,24 @@ namespace scfa::remote::client
       const SPredictMotion motion =
         PredictMotionOf(found ? held.blueprint : nullptr, found && held.isUnit, entry.mVariableData);
       mPredict.OnServerTransform(packet.mCurBeat, id, ToSynth(entry.mVariableData.mCurTransform), motion);
+    }
+    if (!paths.empty()) {
+      wire::SPathLane lane;
+      if (!wire::ReadPathLane(paths, lane)) {
+        ++mPathLanesBad;
+      } else {
+        if (lane.whole) {
+          mPredict.ForgetPaths();
+        }
+        std::vector<std::array<float, 2>> corners;
+        for (const wire::SUnitPath& path : lane.paths) {
+          corners.clear();
+          for (const wire::SPathPoint& point : path.points) {
+            corners.push_back({wire::PathPointWorld(point[0]), wire::PathPointWorld(point[1])});
+          }
+          mPredict.OnServerPath(packet.mCurBeat, path.id, corners);
+        }
+      }
     }
     mPredict.EndServerBeat(packet.mCurBeat);
     // Units the view no longer holds (dead, given away, out of the game).
@@ -795,10 +815,16 @@ namespace scfa::remote::client
       float gx = 0.0f;
       float gz = 0.0f;
       const bool hasGoal = mPredict.NewestGoal(id, gx, gz);
+      // Issue #795: the yaws too (radians about the vertical, 0 along +z), to see whether the drawn facing follows the
+      // path.
+      const auto yawOf = [](const float w, const float x, const float y, const float z) {
+        return std::atan2(2.0f * (x * z + w * y), 1.0f - 2.0f * (x * x + y * y));
+      };
       if (hasData || shown != led.end()) {
+        const moho::math::Quaternionf q = shown != led.end() ? shown->second.second.orient_ : moho::math::Quaternionf{};
         scfa::Logf(
           "PREDLOG %.4f display %d led %d newest %d adv %d data %.3f %.3f raw %.3f %.3f shown %.3f %.3f goal %.3f %.3f "
-          "react %d",
+          "react %d yaw data %.3f shown %.3f",
           std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(),
           displayBeat,
           mPredict.LedBeat(),
@@ -812,7 +838,9 @@ namespace scfa::remote::client
           shown != led.end() ? shown->second.second.pos_.z : 0.0f,
           hasGoal ? gx : 0.0f,
           hasGoal ? gz : 0.0f,
-          mPredict.ReactionBeats()
+          mPredict.ReactionBeats(),
+          hasData ? yawOf(data.qw, data.qx, data.qy, data.qz) : 0.0f,
+          shown != led.end() ? yawOf(q.w, q.x, q.y, q.z) : 0.0f
         );
       }
     }
@@ -827,7 +855,9 @@ namespace scfa::remote::client
         "%llu places ahead (%llu past the newest view), %llu corrections (mean %.3f, most %.3f), %llu snapped, "
         "%llu answers unpaired; %llu poses placed with them (%llu with a view's bones ahead of the display), %llu "
         "with their walk led (%llu while the data still stood); %llu own shots started at a led unit; %llu led poses "
-        "a step on, %llu of them with the bones unchanged",
+        "a step on, %llu of them with the bones unchanged; %llu routes from the server (%llu for units not held, %llu "
+        "lanes "
+        "bad)",
         static_cast<unsigned long long>(stats.moveCommands),
         static_cast<unsigned long long>(stats.commands),
         static_cast<unsigned long long>(stats.refused),
@@ -848,7 +878,10 @@ namespace scfa::remote::client
         static_cast<unsigned long long>(mWalksStarted),
         static_cast<unsigned long long>(mShotsLed),
         static_cast<unsigned long long>(mLedMoved),
-        static_cast<unsigned long long>(mLedBonesStill)
+        static_cast<unsigned long long>(mLedBonesStill),
+        static_cast<unsigned long long>(stats.paths),
+        static_cast<unsigned long long>(stats.pathsUnknown),
+        static_cast<unsigned long long>(mPathLanesBad)
       );
     }
   }
@@ -1594,6 +1627,13 @@ namespace scfa::remote::client
       if (const std::optional<int> granted = DecodeFocusArmy(message); granted) {
         mFocusGranted.store(*granted, std::memory_order_relaxed);
         scfa::Logf("server driver: the server grants focus on army %d", *granted);
+        // Issue #796: kept on another army than asked. FAF's spawn menu asks when an army is picked in it and spawns
+        // for that army whatever the answer, so the player is told the units they spawn there aren't theirs.
+        if (
+          const int asked = std::exchange(mFocusAsked, kNoFocusGranted); asked != kNoFocusGranted && asked != *granted
+        ) {
+          moho::UI_NoteServerFocusRefused(asked, *granted);
+        }
       }
       return;
     }
@@ -1741,7 +1781,7 @@ namespace scfa::remote::client
     auto* const stream = new scfa::MemBufferStream(static_cast<unsigned int>(sync.size() + 16u));
     stream->Write(sync.data(), sync.size());
     packet->mStream = stream;
-    FeedPredictor(*packet);   // before the buffer eases its transforms: the server's own
+    FeedPredictor(*packet, view.paths); // before the buffer eases its transforms: the server's own
     StampView(view, *packet); // plan WP10.9: its display tick, with its stamp queued beside it
     mLastBeat = packet->mCurBeat;
     mPackets.push_back(std::move(packet));
@@ -1958,6 +1998,9 @@ namespace scfa::remote::client
     scfa::Logf(
       "server driver: focus on army %d asked of the server%s", army, sent ? "" : " (not sent: no server link)"
     );
+    if (sent) {
+      mFocusAsked = army;
+    }
   }
 
   void CNetworkSimDriver::SetGeomCams(

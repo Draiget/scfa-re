@@ -76,7 +76,7 @@ namespace moho::water
       MeshMaterial& material = lod.mat;
       if (!material.mDepthTechniqueResolved && (material.mShaderIndex < 0 || (material.mShaderIndex & 1) != 0)) {
         // The shadow pass may never have run for this material at the current zoom.
-        // This lookup also caches the depth technique for materials that do not use traced shadows.
+        // This lookup also caches the depth technique for materials the ray scene does not trace.
         (void)MeshMaterialTraced(material);
       }
       return material.mShaderIndex >= 0 && (material.mShaderIndex & 1) != 0 && material.mDepthTechniqueResolved &&

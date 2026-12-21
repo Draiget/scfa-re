@@ -558,6 +558,7 @@ function Build(launcher, page)
             self.body:SetContent(nil, '', '')
             self.detailNote:SetText('')
             self.action:SetEnabled(false)
+            self.action:SetBusy(false)
             self.action:SetLabel(T('Install'))
             Theme.SetVisible(self.remove, false)
             Theme.SetVisible(self.reviewsButton, false)
@@ -596,10 +597,13 @@ function Build(launcher, page)
         self.body:SetContent(self.tab .. (item.key or item.uid), table.concat(lines, '\n'), description or '')
 
         local note = ''
+        -- this mod's download running: the button shows it working (and takes no second press)
+        local installingThis = self.installing ~= nil and self.installing.uid == item.uid
+        self.action:SetBusy(installingThis and not installed)
         if not installed then
-            self.action:SetLabel(self.installing and self.installing.uid == item.uid and T('Installing...') or T('Install'))
+            self.action:SetLabel(installingThis and T('Installing...') or T('Install'))
             self.action:SetIconName('download')
-            self.action:SetEnabled(self.tab == 'vault' and not self.installJob and item.downloadUrl ~= '')
+            self.action:SetEnabled(self.tab == 'vault' and (not self.installJob or installingThis) and item.downloadUrl ~= '')
             note = T('Downloads into %s', not low and rawget(_G, 'FafLibrary_ModsFolder') and FafLibrary_ModsFolder() or
                 T('the mods folder'))
         else
@@ -646,6 +650,7 @@ function Build(launcher, page)
         end
         Theme.SetVisible(self.recommended, vault)
         Theme.SetVisible(self.searchButton, vault)
+        self.searchButton:SetBusy(self.searchJob ~= nil) -- the vault answers on a worker; the page stays usable
         Theme.SetVisible(self.localList, not vault)
         Theme.SetVisible(self.vaultList, vault)
         Theme.SetVisible(self.previous, vault)
