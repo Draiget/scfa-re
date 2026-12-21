@@ -1,6 +1,8 @@
 -- The ray-traced features one at a time against all off (run paused, -PauseAt, so frames compare). The shore preset
 -- looks at the water nearest the start on SCMP_009 (the scan scene's "water at 716.3 390.3" from a start of 672.5,
--- 346.5); move it for another map.
+-- 346.5); move it for another map. Ray water replaces the marched reflections (ren_WaterSSR, on by default), so
+-- 'water' against 'shoreoff' compares the two; 'rayonly' against 'nossr' shows the traced reflections alone. The
+-- 'noshadow' steps run the ray features with shadows off, where the scene is built from the view's batch.
 AB_PRESETS = {
     close = { 18, 0.5, 0, -20, 4 },
     shore = { 30, 0.35, 0, 44, 44 },
@@ -15,4 +17,11 @@ AB_STEPS = {
     { 'shoreoff', OFF, 'shore' },
     { 'water', { 'ren_RayWaterReflections 1' }, 'shore' },
     { 'shoreoff2', OFF, 'shore' },
+    { 'nossr', { 'ren_WaterSSR 0' }, 'shore' },
+    { 'rayonly', { 'ren_RayWaterReflections 1' }, 'shore' },
+    { 'ssrback', { 'ren_RayWaterReflections 0', 'ren_WaterSSR 1' }, 'shore' },
+    { 'noshadowoff', { 'ren_Shadows 0' }, 'close' },
+    { 'noshadowao', { 'ren_RayAo 1' }, 'close' },
+    { 'noshadowoff2', { 'ren_RayAo 0' }, 'close' },
+    { 'shadowback', { 'ren_Shadows 1' }, 'close' },
 }

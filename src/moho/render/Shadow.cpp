@@ -1026,6 +1026,33 @@ namespace moho
       }
       PublishCascades(vectors);
     }
+
+    // The height field the ray scene traces: none when the terrain isn't drawn (ren_Terrain off, or only its
+    // surface off).
+    const CHeightField* RaySceneHeightField()
+    {
+      IWldTerrainRes* const terrainRes = REN_GetTerrainRes();
+      if (!ren_Terrain || !ren_TerrainSurface || terrainRes == nullptr || terrainRes->mMap == nullptr) {
+        return nullptr;
+      }
+      return terrainRes->mMap->mHeightField.get();
+    }
+
+    // Added in our engine implementation: a frame without a shadow map (shadows off, or zoomed out past them) builds
+    // the ray scene from the view's own batch, so ray water, ambient occlusion and bounce light don't need shadows.
+    void SubmitRaysWithoutShadowMap(
+      const GeomCamera3& viewCamera
+    )
+    {
+      RayScene& scene = RayScene::Instance();
+      if (!scene.Active()) {
+        RayScene::PublishOff();
+        return;
+      }
+      MeshRenderer* const meshRenderer = MeshRenderer::GetInstance();
+      meshRenderer->Batch(REN_GetGameTick(), REN_GetSimDeltaSeconds(), viewCamera, viewCamera.viewport.r[1]);
+      (void)scene.Submit(*meshRenderer, meshRenderer->meshes, RaySceneHeightField());
+    }
   } // namespace
 
   /**
@@ -1038,7 +1065,7 @@ namespace moho
   )
   {
     if (mShadowFidelity == 0) {
-      RayScene::PublishOff();
+      SubmitRaysWithoutShadowMap(viewCamera);
       return;
     }
 
@@ -1047,7 +1074,7 @@ namespace moho
 
     sGroundCasts = false;
     if (!mShadowCameraValid) {
-      RayScene::PublishOff();
+      SubmitRaysWithoutShadowMap(viewCamera);
       // Nothing to draw - just leave the targets bound and cleared.
       device->SetRenderTarget1(mShadowMap.get(), mDepthStencil.get(), true, -1, 1.0f, 0);
       if (mShadowBlurEnabled) {
@@ -1096,12 +1123,7 @@ namespace moho
     // occlusion and bounce light read is built from the whole-view batch (RayScene.h). Sun shadows always come from
     // this map.
     const bool rays = RayScene::Instance().Active();
-    IWldTerrainRes* const rayTerrainRes = rays ? REN_GetTerrainRes() : nullptr;
-    // A height field that isn't drawn (ren_Terrain off, or only its surface off) isn't in the scene either.
-    const CHeightField* const rayHeightField =
-      (ren_Terrain && ren_TerrainSurface && rayTerrainRes != nullptr && rayTerrainRes->mMap != nullptr)
-      ? rayTerrainRes->mMap->mHeightField.get()
-      : nullptr;
+    const CHeightField* const rayHeightField = rays ? RaySceneHeightField() : nullptr;
     if (!rays) {
       RayScene::PublishOff();
     }
@@ -1281,7 +1303,7 @@ namespace moho
   )
   {
     if (!ren_Shadows) {
-      RayScene::PublishOff();
+      SubmitRaysWithoutShadowMap(viewCamera);
       return;
     }
 
