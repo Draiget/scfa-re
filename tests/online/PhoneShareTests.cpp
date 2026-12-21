@@ -1076,16 +1076,26 @@ TEST(
   moho::DownloadPolicy policy;
   policy.quietTries = 1;
 
+  // Plant an older APK in the cache; SaveCachedApkMetadata should remove it after storing the new verified one.
+  Write(cache / "scfa-engine-2026.11.001-android-arm64.apk", "old");
+
   // First fetch downloads and stores signed metadata.
   const auto first = scfa::update::FetchAndVerifyApk(asset, cache, watch, pub, policy);
   ASSERT_TRUE(first.has_value()) << first.error();
   EXPECT_EQ(server.ApkHits(), 1);
+  EXPECT_FALSE(fs::exists(cache / "scfa-engine-2026.11.001-android-arm64.apk"));
   EXPECT_TRUE(scfa::update::VerifyCachedApk(cache, "2026.12.001", pub).has_value());
 
   // Second fetch reuses the verified cache without hitting /apk.
   const auto second = scfa::update::FetchAndVerifyApk(asset, cache, watch, pub, policy);
   ASSERT_TRUE(second.has_value()) << second.error();
   EXPECT_EQ(server.ApkHits(), 1);
+
+  // Tampered tag.txt must fail cache verification.
+  Write(cache / "tag.txt", "2026.12.999\n");
+  EXPECT_FALSE(scfa::update::VerifyCachedApk(cache, {}, pub).has_value());
+  Write(cache / "tag.txt", "2026.12.001\n");
+  EXPECT_TRUE(scfa::update::VerifyCachedApk(cache, {}, pub).has_value());
 
   // Truncate cached APK to 1 byte while keeping its name and tag.txt: verification must fail.
   Write(cache / apkName, "x");

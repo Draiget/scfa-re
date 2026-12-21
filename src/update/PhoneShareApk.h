@@ -90,6 +90,7 @@ namespace scfa::update
     const std::filesystem::path& cacheFolder,
     const moho::DownloadWatch& watch,
     const moho::Ed25519Key& key = moho::kReleaseSigningKey,
-    const moho::DownloadPolicy& policy = {}
+    const moho::DownloadPolicy& policy = {},
+    const std::function<void(const std::string&)>& onName = {}
   );
 } // namespace scfa::update

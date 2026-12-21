@@ -1479,6 +1479,10 @@ Strings = {
     ['Checking for the latest APK on GitHub...'] = 'Поиск последнего APK на GitHub...',
     ['Downloading %s: %s'] = 'Загрузка %s: %s',
     ['Could not download the APK. Please try again later.'] = 'Не удалось скачать APK. Попробуйте позже.',
+    ["Couldn't find or verify the latest APK from GitHub. Check your internet connection and try again later."] =
+        'Не удалось найти или проверить последний APK на GitHub. Проверьте подключение к интернету и попробуйте позже.',
+    ["Couldn't download or verify the APK from GitHub. Check your internet connection and try again later."] =
+        'Не удалось скачать или проверить APK с GitHub. Проверьте подключение к интернету и попробуйте позже.',
     ['APK download cancelled. Press Retry to continue.'] =
         'Загрузка APK отменена. Нажмите «Повторить», чтобы продолжить.',
     ['Press Retry to share the APK again.'] = 'Нажмите «Повторить», чтобы снова раздать APK.',

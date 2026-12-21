@@ -250,7 +250,8 @@ namespace scfa::update
     const std::filesystem::path& cacheFolder,
     const moho::DownloadWatch& watch,
     const moho::Ed25519Key& key,
-    const moho::DownloadPolicy& policy
+    const moho::DownloadPolicy& policy,
+    const std::function<void(const std::string&)>& onName
   )
   {
     const auto manifestText = FetchSmall(asset.manifestUrl, "release.json");
@@ -285,6 +286,9 @@ namespace scfa::update
       return cached;
     }
 
+    if (onName) {
+      onName(verified->name);
+    }
     platform::http::Call download;
     download.url = apkUrl;
     const auto checked = DownloadChecked(download, target, verified->sha256, {}, watch, policy);

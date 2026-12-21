@@ -462,7 +462,9 @@ function Build(launcher, parent, options)
                 end
                 self.apkStatus:SetText(T('Downloading %s: %s', apk.name or 'APK', progress), C.muted)
             elseif apk.state == 'error' then
-                self.apkStatus:SetText(apk.error or T('Could not download the APK. Please try again later.'), C.bad)
+                local msg = (apk.error and apk.error ~= '') and T(apk.error) or
+                    T('Could not download the APK. Please try again later.')
+                self.apkStatus:SetText(msg, C.bad)
             elseif apk.state == 'cancelled' then
                 self.apkStatus:SetText(T('APK download cancelled. Press Retry to continue.'), C.warn)
             elseif self.problem then

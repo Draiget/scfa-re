@@ -9,9 +9,7 @@
 
 #if !SCFA_PLATFORM_ANDROID // the phone is the share's other side: the app takes the files (PcShare.java)
 
-#include <algorithm>
 #include <atomic>
-#include <cctype>
 #include <cstdint>
 #include <expected>
 #include <filesystem>
@@ -194,7 +192,10 @@ namespace
     watch.total = &gApk.total;
     watch.stop = &gApk.stop;
 
-    const auto result = scfa::update::FetchAndVerifyApk(*asset, cache, watch);
+    const auto result =
+      scfa::update::FetchAndVerifyApk(*asset, cache, watch, moho::kReleaseSigningKey, {}, [](const std::string& name) {
+      gApk.Set("downloading", {}, name, "github");
+    });
     if (gApk.stop.load()) {
       gApk.Set("cancelled");
       return;
