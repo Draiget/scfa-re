@@ -1566,11 +1566,18 @@ technique EditorMeshFill
           (void)std::snprintf(
             outlineVariant, sizeof(outlineVariant), d3d9Water ? ".water9%08x." : ".waterhd%08x.", fnv1a(waterDetailText)
           );
+        } else if (withTerrainTess) {
+          // terrain_tess.fx is another file than the one whose date the cache checks: its hash names its cache.
+          (void)std::snprintf(
+            outlineVariant,
+            sizeof(outlineVariant),
+            ".tess%08x.",
+            fnv1a(std::string_view(terrainTess.GetPtr(0U, 0U), terrainTess.Size()))
+          );
         }
         const char* const variant = boneTexture
           ? ".bonetex."
-          : (msdfText ? ".msdf."
-                      : (withTerrainTess ? ".tess." : ((editorOutline || withWaterDetail) ? outlineVariant : ".")));
+          : (msdfText ? ".msdf." : ((editorOutline || withWaterDetail || withTerrainTess) ? outlineVariant : "."));
         char weatherVariant[24]{};
         if (!weatherSource.empty()) {
           (void)std::snprintf(weatherVariant, sizeof(weatherVariant), ".weather9%08x", fnv1a(weatherSource));
