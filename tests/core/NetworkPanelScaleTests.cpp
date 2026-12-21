@@ -37,4 +37,61 @@ namespace
     EXPECT_FLOAT_EQ(moho::NETPANEL_Scale(std::nullopt, 9.0), 4.0f);
     EXPECT_FLOAT_EQ(moho::NETPANEL_Scale(std::nullopt, nan), 1.0f);
   }
+
+  TEST(
+    NetworkPanelScale,
+    UsesAFullLogPageAsTheReferenceForEveryTab
+  )
+  {
+    const auto full = moho::NETPANEL_Layout(1870, 1050, 8, 20, 6);
+    EXPECT_FLOAT_EQ(full.fit, 1.0f);
+    EXPECT_EQ(full.columns, 120);
+    EXPECT_EQ(full.LogLines(2), 18);
+
+    // 26 rows at 60 pixels plus both margins, independent of peer count, selection or warnings.
+    const auto limited = moho::NETPANEL_Layout(1870, 1050, 24, 60, 18);
+    EXPECT_FLOAT_EQ(limited.fit, 1050.0f / 1596.0f);
+    EXPECT_EQ(limited.rows, 26);
+    EXPECT_EQ(limited.LogLines(2), 18);
+    EXPECT_EQ(limited.LogLines(3), 17); // a wrapped header costs a line, not a change of scale
+  }
+
+  TEST(
+    NetworkPanelScale,
+    ShortWindowsKeepAtLeastHalfTheChosenSizeAndShowFewerLines
+  )
+  {
+    const auto shortWindow = moho::NETPANEL_Layout(1230, 690, 24, 60, 18);
+    EXPECT_FLOAT_EQ(shortWindow.fit, 0.5f);
+    EXPECT_EQ(shortWindow.rows, 22);
+    EXPECT_EQ(shortWindow.LogLines(2), 14);
+    const auto narrow = moho::NETPANEL_Layout(800, 690, 24, 60, 18);
+    EXPECT_FLOAT_EQ(narrow.fit, 0.5f);
+    EXPECT_LT(narrow.columns, 80);
+    EXPECT_LE((narrow.columns * 24 + 36) * narrow.fit, 800);
+    EXPECT_LE((narrow.rows * 60 + 36) * narrow.fit, 690);
+  }
+
+  TEST(
+    NetworkPanelScale,
+    ScrollsListsFromTheTopAndLogsFromTheEnd
+  )
+  {
+    const auto peers = moho::NETPANEL_Page(24, 14, 0, false);
+    EXPECT_EQ(peers.first, 0);
+    EXPECT_EQ(peers.last, 14);
+    EXPECT_EQ(peers.limit, 10);
+    const auto bottom = moho::NETPANEL_Page(24, 14, 14, false);
+    EXPECT_EQ(bottom.first, 10);
+    EXPECT_EQ(bottom.last, 24);
+    const auto fewer = moho::NETPANEL_Page(4, 14, bottom.scroll, false);
+    EXPECT_EQ(fewer.scroll, 0);
+    EXPECT_EQ(fewer.last, 4);
+    const auto newest = moho::NETPANEL_Page(24, 14, 0, true);
+    EXPECT_EQ(newest.first, 10);
+    EXPECT_EQ(newest.last, 24);
+    const auto oldest = moho::NETPANEL_Page(24, 14, 12, true);
+    EXPECT_EQ(oldest.first, 0);
+    EXPECT_EQ(oldest.last, 14);
+  }
 } // namespace
