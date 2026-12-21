@@ -32,9 +32,7 @@
 
 #if SCFA_PLATFORM_MACOS
 #include <crt_externs.h> // _NSGetArgc, _NSGetArgv: macOS only
-#include <libproc.h>     // proc_pidpath: macOS only
 #include <mach-o/dyld.h> // _NSGetExecutablePath: macOS only
-#include <sys/sysctl.h>  // KERN_PROC_PID: macOS only
 #endif
 #if SCFA_PLATFORM_LINUX // sys/prctl.h (PR_SET_PDEATHSIG) is Linux's alone
 #include <sys/prctl.h>
