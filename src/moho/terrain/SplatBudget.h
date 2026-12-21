@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <new>
 
 #include "scfa/core/containers/FastVector.h"
@@ -113,5 +114,62 @@ namespace moho
     backoff.Succeeded(bytes);
     budget.available = std::min(budget.limit, vertices.Capacity() / 4);
     return true;
+  }
+
+  // Added in our engine implementation (ren_SplatStack): a splat's box on the ground, the tick it starts to fade at,
+  // and whether it counts (a temporary splat that has not faded far).
+  struct SplatFootprint
+  {
+    float minX;
+    float minZ;
+    float maxX;
+    float maxZ;
+    std::int32_t removeTick;
+    bool counts;
+  };
+
+  /**
+   * Added in our engine implementation (ren_SplatStack): of `count` footprints (`footprintAt`), the index of the one
+   * lasting longest among those of at least half the added one's area whose inner half holds its middle, when at least
+   * `limit` do; else -1. Smaller ones do not count, so a large scorch is not dropped for small marks under it.
+   */
+  template <typename FootprintAt>
+  [[nodiscard]] std::ptrdiff_t FindSplatStackKeeper(
+    const SplatFootprint& added,
+    const std::size_t count,
+    const int limit,
+    FootprintAt&& footprintAt
+  )
+  {
+    if (limit <= 0) {
+      return -1;
+    }
+    const float x = (added.minX + added.maxX) * 0.5f;
+    const float z = (added.minZ + added.maxZ) * 0.5f;
+    const float addedArea = (added.maxX - added.minX) * (added.maxZ - added.minZ);
+    int covering = 0;
+    std::ptrdiff_t keeper = -1;
+    std::int32_t keeperTick = 0;
+    for (std::size_t i = 0; i < count; ++i) {
+      const SplatFootprint f = footprintAt(i);
+      if (!f.counts || (f.maxX - f.minX) * (f.maxZ - f.minZ) < addedArea * 0.5f) {
+        continue;
+      }
+      // The inner half of the box: the pictures are round blots, and their corners are clear.
+      const float halfX = (f.maxX - f.minX) * 0.25f;
+      const float halfZ = (f.maxZ - f.minZ) * 0.25f;
+      const float midX = (f.minX + f.maxX) * 0.5f;
+      const float midZ = (f.minZ + f.maxZ) * 0.5f;
+      const float dx = x - midX;
+      const float dz = z - midZ;
+      if ((dx < 0.0f ? -dx : dx) <= halfX && (dz < 0.0f ? -dz : dz) <= halfZ) {
+        ++covering;
+        if (keeper < 0 || f.removeTick > keeperTick) {
+          keeper = static_cast<std::ptrdiff_t>(i);
+          keeperTick = f.removeTick;
+        }
+      }
+    }
+    return covering >= limit ? keeper : -1;
   }
 } // namespace moho

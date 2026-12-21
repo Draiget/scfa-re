@@ -426,6 +426,12 @@ namespace moho
     void RemoveAllDecals();
 
     /**
+     * Added in our engine implementation (ren_SplatStack): drops the splat just added when its middle already lies
+     * under that many drawn splats, handing its remove tick to the longest-lasting of them; true when it was dropped.
+     */
+    bool KeepStackedSplat(std::int32_t removeTick);
+
+    /**
      * Initializes decal vectors, keyed lookup sentinels, and embedded spatial
      * db storage for the owning terrain map.
      */

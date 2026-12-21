@@ -15,6 +15,7 @@
 #include "legacy/algorithms/Sort.h"
 #include "moho/console/CConCommand.h"
 #include "moho/entity/UserEntity.h"
+#include "moho/mesh/Mesh.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/render/CDecalGroup.h"
 #include "moho/render/CDecalTypes.h"
@@ -23,11 +24,24 @@
 #include "moho/render/textures/CD3DBatchTexture.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/STIMap.h"
+#include "moho/terrain/SplatBudget.h"
 
 namespace moho
 {
   bool ren_SplatAtlasFix = true;
-}
+  int ren_SplatStack = 0;
+  namespace
+  {
+    TConVar<int> gTConVar_ren_SplatStack(
+      "ren_SplatStack",
+      "Most ground splats (scorch and tread marks) drawn one over another at a spot: a new one whose middle already "
+      "lies under that many of at least half its size is not drawn, and the longest-lasting of those lasts as long as "
+      "it would have. Shots striking a unit that stands still lay a scorch under it each time, which piled up into a "
+      "black patch. 0 (the default) draws every one; Options > Video > Fewer piled-up scorch marks sets 3.",
+      &ren_SplatStack
+    );
+  } // namespace
+} // namespace moho
 
 namespace
 {
@@ -377,6 +391,54 @@ namespace moho
   }
 
   /**
+   * Added in our engine implementation (ren_SplatStack): drops the splat just added when its middle already lies under
+   * that many drawn splats, handing its remove tick to the longest-lasting of them; true when it was dropped.
+   */
+  bool CDecalManager::KeepStackedSplat(
+    const std::int32_t removeTick
+  )
+  {
+    // A remove tick of 0 keeps a splat for good: the map's own, which mappers lay over one another on purpose.
+    if (ren_SplatStack <= 0 || removeTick <= 0 || mSplats.empty()) {
+      return false;
+    }
+    CWldSplat* const added = mSplats.back();
+    const float x = (added->mBoundsMinX + added->mBoundsMaxX) * 0.5f;
+    const float z = (added->mBoundsMinZ + added->mBoundsMaxZ) * 0.5f;
+    const SplatFootprint addedFootprint{
+      added->mBoundsMinX, added->mBoundsMinZ, added->mBoundsMaxX, added->mBoundsMaxZ, removeTick, true
+    };
+    // The splats whose boxes hold the new one's middle (their boxes span heights 0 to 128).
+    scfa::fastvector<CWldTerrainDecal*> under;
+    const SphereBoundsProbe probe{{x, 64.0f, z}, 0.01f};
+    (void)mSpatialDb.CollectInSphere(under, static_cast<EEntityType>(kSplatSpatialEntityType), probe);
+    const std::ptrdiff_t keeper =
+      FindSplatStackKeeper(addedFootprint, under.size(), ren_SplatStack, [&](const std::size_t i) {
+      const CWldTerrainDecal* const splat = under[i];
+      if (splat == nullptr || splat == added) {
+        return SplatFootprint{0.0f, 0.0f, 0.0f, 0.0f, 0, false};
+      }
+      return SplatFootprint{
+        splat->mBoundsMinX,
+        splat->mBoundsMinZ,
+        splat->mBoundsMaxX,
+        splat->mBoundsMaxZ,
+        splat->mRemoveTick,
+        splat->mRemoveTick > 0 && splat->mCurrentAlpha >= 0.5f
+      };
+    });
+    if (keeper < 0) {
+      return false;
+    }
+    CWldTerrainDecal* const longest = under[static_cast<std::size_t>(keeper)];
+    longest->mRemoveTick = std::max(longest->mRemoveTick, removeTick);
+    longest->mCurrentAlpha = 1.0f;
+    mSplats.pop_back();
+    delete added;
+    return true;
+  }
+
+  /**
    * Materializes one sync packet's worth of sim-authored decals. A splat record gets a fresh `CWldSplat` and is always
    * albedo.
    */
@@ -399,6 +461,9 @@ namespace moho
         decal = NewSplat();
         ApplyDecalRecordTransform(*decal, *record);
         decal->Update();
+        if (KeepStackedSplat(static_cast<std::int32_t>(record->mStartTick))) {
+          continue;
+        }
         decal->mType = WldTerrainDecalType_Albedo;
         decal->SetName(resolvedNames[0], 0);
       } else {

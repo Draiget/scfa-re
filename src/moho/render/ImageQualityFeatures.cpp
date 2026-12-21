@@ -156,6 +156,21 @@ namespace moho::render
       }
       {
         Feature feature;
+        feature.key = "splat_stack";
+        feature.title = "Fewer piled-up scorch marks";
+        feature.tip = "A unit under fire gets a scorch mark on the ground for every hit, which piles up into a black "
+                      "patch under it. On: at most three are drawn over one another at a spot.";
+        feature.console = "ren_SplatStack";
+        feature.after = "splat_budget_tier";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC _Off>", "0", "0"}, {"<LOC _On>", "3", "3"}};
+        feature.defaultLevel = 0;
+        feature.apis[static_cast<int>(Api::D3D9)].supported = true;
+        SupportOn(feature, true, true, true);
+        RegisterFeature(feature);
+      }
+      {
+        Feature feature;
         feature.key = "atmosphere";
         feature.title = "Sun shafts and height fog";
         feature.tip = "A light haze over the low ground and water, lit by the sun, darker where hills shade it. Never "

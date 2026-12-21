@@ -222,6 +222,8 @@ namespace
     EXPECT_STREQ(PresetStateKey("soft_particles", VisualPreset::High), "high");
     EXPECT_STREQ(PresetStateKey("water_quality", VisualPreset::High), "3");
     EXPECT_STREQ(PresetStateKey("texture_anisotropy", VisualPreset::High), "3");
+    EXPECT_STREQ(PresetStateKey("splat_stack", VisualPreset::High), "3");
+    EXPECT_STREQ(PresetStateKey("splat_stack", VisualPreset::Original), "0");
     // TAA does the anti-aliasing in High
     EXPECT_STREQ(PresetStateKey("fxaa_on", VisualPreset::High), "0");
     // every feature the presets set has a High key
