@@ -299,30 +299,22 @@ function Build(launcher, parent, options)
     end
 
     function view:AskSave()
-        local cover = Widgets.Modal(launcher.root, 480, 230)
-        local panel = cover.panel
-        local head = Theme.Title(panel, 'Save as my preset', 16, C.text)
-        LayoutHelpers.AtLeftTopIn(head, panel, 26, 22)
-        local field = Theme.TextField(panel, 428, 'A name for these key bindings', nil, 40)
-        LayoutHelpers.AtLeftTopIn(field, panel, 26, 84)
-        local function Save()
-            local name = field.edit:GetText()
+        local function Save(dialog)
+            local name = dialog.nodes.field.edit:GetText()
             if string.find(name, '%S') then
-                cover:Destroy()
+                dialog:Close()
                 view:SavePreset(name)
             end
         end
-        field.edit.OnEnterPressed = function()
-            Save()
-            return true
-        end
-        field.edit:AcquireFocus()
-        local save = Theme.Button(panel, 'Save', Save, 'primary', { width = 160, icon = 'check' })
-        LayoutHelpers.AtRightIn(save, panel, 26)
-        LayoutHelpers.AtBottomIn(save, panel, 22)
-        local cancel = Theme.Button(panel, 'Cancel', function() cover:Destroy() end, 'secondary', { width = 120 })
-        cancel.Right:Set(function() return save.Left() - Scale(12) end)
-        LayoutHelpers.AtBottomIn(cancel, panel, 22)
+        UI.Dialog(launcher.root, { width = 480, height = 230, children = {
+            { 'title', text = 'Save as my preset', style = 'title', at = { left = 26, top = 22 } },
+            { 'field', id = 'field', width = 428, hint = 'A name for these key bindings', maxChars = 40,
+                at = { left = 26, top = 84 }, focus = true, onEnter = Save },
+            { 'button', id = 'save', label = 'Save', kind = 'primary', width = 160, icon = 'check',
+                at = { right = 26, bottom = 22 }, onClick = Save },
+            { 'button', label = 'Cancel', kind = 'secondary', width = 120, at = { leftOf = 'save', gap = 12, bottom = 22 },
+                onClick = function(dialog) dialog:Close() end },
+        } })
     end
 
     --- The player's preset `name` in place of the bindings.
