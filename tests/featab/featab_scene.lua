@@ -455,6 +455,27 @@ ForkThread(function()
             IssueAggressiveMove(red, Vector(x0 - 30, GetTerrainHeight(x0 - 30, z0), z0))
         end
         Say(string.format('battle scene: %d against %d', table.getn(blue), table.getn(red)))
+        if rawget(_G, 'AB_TREADPROBE') then
+            -- Which units lay tread marks while they stand still: moving state, tread threads and their suspension.
+            ForkThread(function()
+                for pass = 1, 6 do
+                    WaitSeconds(4)
+                    local laying, moving = 0, 0
+                    for _, u in blue do
+                        if u and not u.Dead then
+                            if u:IsUnitState('Moving') then moving = moving + 1 end
+                            if u.TreadThreads and not u.TreadSuspend then
+                                laying = laying + 1
+                                if pass == 2 then
+                                    Say(string.format('treadprobe %s moving %s', u.Blueprint.BlueprintId, tostring(u:IsUnitState('Moving'))))
+                                end
+                            end
+                        end
+                    end
+                    Say(string.format('treadprobe pass %d: %d of %d blue units laying treads, %d moving', pass, laying, table.getn(blue), moving))
+                end
+            end)
+        end
         return
     end
     if AB_SCENE == 'ring' then
