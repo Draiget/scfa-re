@@ -503,6 +503,15 @@ target_link_libraries(scfa_water_detail_patch_tests PRIVATE
 set_target_properties(scfa_water_detail_patch_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME water_detail_patch COMMAND scfa_water_detail_patch_tests)
 set_tests_properties(water_detail_patch PROPERTIES LABELS "Render")
+# The body tracker and the hull wake weighting of the wave simulation (src/moho/terrain/water/HullDisplacement.h):
+# pure C++, so CI's Linux job runs it as Windows does.
+add_executable(scfa_water_body_tracker_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/water/WaterBodyTrackerTests.cpp")
+target_include_directories(scfa_water_body_tracker_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_features(scfa_water_body_tracker_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_water_body_tracker_tests PRIVATE gtest_main)
+set_target_properties(scfa_water_body_tracker_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME water_body_tracker COMMAND scfa_water_body_tracker_tests)
+set_tests_properties(water_body_tracker PROPERTIES LABELS "Render")
 # The engine's own Lua hooks and effects, which the engine mounts from the `scfa` folder next to
 # the executable at /scfa, replaced on every build as the Windows build does (src/CMakeLists.txt).
 add_custom_command(TARGET scfa_client POST_BUILD
