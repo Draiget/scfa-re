@@ -1,21 +1,17 @@
-# Ray tracing (ray-traced shadows, ambient light, bounce light, water reflections)
+# Ray tracing (ambient light, bounce light, water reflections)
 
-Direct3D 12 and Vulkan on GPUs with inline ray queries (DXR 1.1 / `VK_KHR_ray_query`). Direct3D 11 cannot trace and the rows are not listed there. Everything is off until the player turns it on
-(`ren_RayTracedShadows 0`), and **stays off by default**: measured against the cascade shadows it is not clearly better, and it costs much more than it was documented to (below).
-A phone or tablet (the Lowest and the Low class, `ren_DeviceClass`) doesn't set ray tracing up, even where its graphics card can trace, and doesn't list the rows: the ray code below is in every shadow lookup with the options off too, and
-Samsung's driver for the Xclipse 920 (Galaxy S22 Ultra) took 12 to 84 s for each of six mesh shaders with it. `/deviceclass medium` sets it up there for a test.
-Switches: [SWITCHES.md](SWITCHES.md) (`ren_RayTracedShadows`, `ren_RayShadow*`, `ren_RaySunAngle`, `ren_RaySoftRays`, `ren_RayAlphaShadows`, `ren_RayAo*`, `ren_RayBounce*`, `ren_RayWaterReflections`).
-Filter and AO background: [SHADOW_FILTERING.md](SHADOW_FILTERING.md), [AMBIENT_OCCLUSION.md](AMBIENT_OCCLUSION.md).
+Direct3D 12 and Vulkan on GPUs with inline ray queries (DXR 1.1 / `VK_KHR_ray_query`). Direct3D 11 cannot trace and the rows are not listed there. Every ray-traced option is off until the player turns it on.
+A phone or tablet (the Lowest and the Low class, `ren_DeviceClass`) doesn't set ray tracing up (`ren_RayTracing -1`), even where its graphics card can trace, and doesn't list the rows.
+Switches: [SWITCHES.md](SWITCHES.md) (`ren_RayTracing`, `ren_RayAlphaMeshes`, `ren_RayTerrainStep`, `ren_RayBuildBudget`, `ren_RayAo*`, `ren_RayBounce*`, `ren_RayWaterReflections`).
+AO background: [AMBIENT_OCCLUSION.md](AMBIENT_OCCLUSION.md).
+
+**Sun shadows always come from the shadow map.** Ray-traced sun shadows (`ren_RayTracedShadows`, the soft variant `ren_RaySunAngle`) were removed on 2026-12-21: they traced from every lit pixel of ground and units, cost 1 to 5 ms a frame hard and 5 to 21 ms soft on a Radeon RX 7900 XTX (the measurements below), and were not clearly better than the cascaded shadow map. The rays' coarse scene (the traced ground is sampled more sparsely than the drawn one far away) also made dark patches the shadow map doesn't have. The sections below are kept as the record of why.
 
 ## How it works
 
-Each frame `RayScene::Submit` (`src/moho/render/RayScene.cpp`, called from the shadow pass) builds one top-level structure: the ground as height-field tiles of 64 x 64 cells (mask 1, rehashed 64 a
-frame after the heights change), and one bottom-level piece per skin bone of every mesh in the shadow pass's whole-view batch (mask 2; trees by alpha texture, at most 64 textures). The effect
-layer (`src/scfa/gal/effects/ModernHlsl.cpp`, `kRayShadowHelpers`) rewrites each shadow lookup of `mesh.fx` / `terrain.fx` to rebuild the point in world space and trace towards the sun, so the stock effects are unchanged. The
-backends build the pieces (`backends/d3d12/RayTracingD3D12.cpp`, `backends/vulkan/RayTracingVulkan.cpp`) and bind the structure to every effect draw. Ray AO (`AmbientOcclusionShader.h`), bounce light
-(`BounceLightShader.h`) and water reflections (`kRayWaterHelpers`) trace the same scene.
+While one of the features that trace is on (`RayScene::Active`), `RayScene::Submit` (`src/moho/render/RayScene.cpp`, called from the shadow pass) builds one top-level structure each frame: the ground as height-field tiles of 64 x 64 cells (mask 1, rehashed 64 a frame after the heights change), and one bottom-level piece per skin bone of every mesh in the shadow pass's whole-view batch (mask 2; trees by alpha texture, at most 64 textures). The backends build the pieces (`backends/d3d12/RayTracingD3D12.cpp`, `backends/vulkan/RayTracingVulkan.cpp`). Ray AO (`AmbientOcclusionShader.h`), bounce light (`BounceLightShader.h`) and water reflections (`kRayWaterHelpers` in `src/scfa/gal/effects/ModernHlsl.cpp`) trace it. The shadow map draws the ground and every mesh, whatever traces.
 
-## What was measured here (2026-11-12)
+## What was measured here (2026-11-12, the removed ray-traced shadows)
 
 Machine: Radeon RX 7900 XTX, windowed 1600 x 900, `adaptive_acid_lakes`, the staged scene of `tests/featab` (`AB_SCENE rays`: the census structures of four factions, eight idle units, a wall, four gunships and 14
 trees, 814 ray instances), game paused so frames compare, GPU times from the render profile (`SCFA_GPU_PROFILE`, the minimum over the blocks of a step; other sessions used the GPU, so the absolute numbers are noisy and the order of magnitude is the point).
@@ -81,7 +77,7 @@ The cost items of that paragraph are examined below ("Cost items, 2026-11-12").
 
 ## Water reflections: ray-traced and screen-space
 
-`ren_RayWaterReflections` needs `ren_RayTracedShadows` (its scene), and while it traces, `WaterReflections.cpp` sets the march's steps to 0 (`tracedReflections`: `gRayShadows.vectors[8][0] > 0`), so SSR steps aside as intended and is back when the scene is not published (rays off, or the device
+`ren_RayWaterReflections` builds the ray scene, and while it traces, `WaterReflections.cpp` sets the march's steps to 0 (`tracedReflections`: `gRayShadows.vectors[8][0] > 0`), so SSR steps aside as intended and is back when the scene is not published (rays off, or the device
 could not build it: the constants are zeroed, so the check follows the frame, not the cvar). Staged views (a lake on `adaptive_acid_lakes`, the sea of Ozone Seas; heading looking along and across the shore, a top view; `none` / `ren_WaterSSR 1` / ray water with SSR on):
 
 | View | SSR against none (mean level) | ray water against none |

@@ -1092,12 +1092,12 @@ namespace moho
     MeshRenderer* const meshRenderer = MeshRenderer::GetInstance();
     gShadowCasterRegion = ren_ShadowCasterCull ? sCasterRegion : ShadowCasterRegion{};
 
-    // Added in our engine implementation (ren_RayTracedShadows): with rays, the ground and opaque meshes
-    // shadow by ray from the scene built off the whole-view batch (RayScene.h); the map draws only
-    // alpha-tested meshes.
-    bool rays = RayScene::Instance().Active();
+    // Added in our engine implementation: the ray-traced scene that the water reflections, ray-traced ambient
+    // occlusion and bounce light read is built from the whole-view batch (RayScene.h). Sun shadows always come from
+    // this map.
+    const bool rays = RayScene::Instance().Active();
     IWldTerrainRes* const rayTerrainRes = rays ? REN_GetTerrainRes() : nullptr;
-    // A height field that isn't drawn (ren_Terrain off, or only its surface off) casts no shadow by ray either.
+    // A height field that isn't drawn (ren_Terrain off, or only its surface off) isn't in the scene either.
     const CHeightField* const rayHeightField =
       (ren_Terrain && ren_TerrainSurface && rayTerrainRes != nullptr && rayTerrainRes->mMap != nullptr)
       ? rayTerrainRes->mMap->mHeightField.get()
@@ -1105,24 +1105,12 @@ namespace moho
     if (!rays) {
       RayScene::PublishOff();
     }
-    // Rays can drop out here (the device couldn't build the scene), or leave the ground uncovered (a tile still
-    // being built, or one whose geometry failed): then this tile draws its terrain depth after all, and so do the
-    // rest.
     // Added in our engine implementation: a height field whose surface isn't drawn (the editor's mesh terrain
-    // shown alone) casts nothing either; its depth would shadow the ground drawn as models over it.
-    bool terrainInMap = !rays && ren_TerrainSurface;
-    const auto submitRays = [&](const GeomCamera3& tileCamera) {
+    // shown alone) casts nothing; its depth would shadow the ground drawn as models over it.
+    const bool terrainInMap = ren_TerrainSurface;
+    const auto submitRays = [&]() {
       if (rays) {
-        // The map's sun direction points towards the sun (PrepareLightCamera's light travels along its negative).
-        const moho::math::Vector3f sun = rayTerrainRes->GetSunDirection();
-        const float sunDirection[3] = {sun.X(), sun.Y(), sun.Z()};
-        rays = RayScene::Instance().Submit(
-          *meshRenderer, meshRenderer->meshes, rayHeightField, mCamera, viewCamera, sunDirection
-        );
-        if (!terrainInMap && ren_TerrainSurface && (!rays || !RayScene::Instance().TerrainTraced())) {
-          terrain->DrawTerrainDepth(tileCamera);
-          terrainInMap = true;
-        }
+        (void)RayScene::Instance().Submit(*meshRenderer, meshRenderer->meshes, rayHeightField);
       }
     };
     if (IsCascadeAtlas(*this)) {
@@ -1155,7 +1143,7 @@ namespace moho
           }
         }
         if (tile == 0) {
-          submitRays(camera);
+          submitRays();
         }
         meshRenderer->RenderDepth(camera, meshRenderer->meshes);
       }
@@ -1167,18 +1155,13 @@ namespace moho
       }
 
       meshRenderer->Batch(REN_GetGameTick(), REN_GetSimDeltaSeconds(), mCamera, viewCamera.viewport.r[1]);
-      submitRays(mCamera);
+      submitRays();
       meshRenderer->RenderDepth(mCamera, meshRenderer->meshes);
     }
     gShadowCasterRegion.active = false;
     sGroundCasts = terrainInMap && shadowfilter::Active();
 
     restoreViewport();
-    // Added in our engine implementation (ren_RayTracedShadows): only the shadow pass leaves the
-    // traced meshes out.
-    gMeshDepthSkipsTraced = false;
-    gMeshDepthSkipsAlpha = false;
-
     const auto dumpShadowTargets = [&](const bool includeBlur) {
 #if SCFA_PLATFORM_WINDOWS
       static bool sDumped = false;

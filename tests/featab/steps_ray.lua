@@ -1,11 +1,18 @@
+-- The ray-traced features one at a time against all off (run paused, -PauseAt, so frames compare). The shore preset
+-- looks at the water nearest the start on SCMP_009 (the scan scene's "water at 716.3 390.3" from a start of 672.5,
+-- 346.5); move it for another map.
 AB_PRESETS = {
     close = { 18, 0.5, 0, -20, 4 },
+    shore = { 30, 0.35, 0, 44, 44 },
 }
+OFF = { 'ren_RayAo 0', 'ren_RayBounce 0', 'ren_RayWaterReflections 0' }
 AB_STEPS = {
-    { 'warm', { 'ren_ShadowFilter 3' }, 'close' },
-    { 'filt', { 'ren_ShadowFilter 3' }, 'close' },
-    { 'rays', { 'ren_RayTracedShadows 1' }, 'close' },
-    { 'rays2', { 'ren_RayTracedShadows 1' }, 'close' },
-    { 'raysoff', { 'ren_RayTracedShadows 0' }, 'close' },
-    { 'filt2', { 'ren_ShadowFilter 3' }, 'close' },
+    { 'warm', OFF, 'close' },
+    { 'off', OFF, 'close' },
+    { 'ao', { 'ren_RayAo 1' }, 'close' },
+    { 'bounce', { 'ren_RayAo 0', 'ren_RayBounce 1' }, 'close' },
+    { 'off2', OFF, 'close' },
+    { 'shoreoff', OFF, 'shore' },
+    { 'water', { 'ren_RayWaterReflections 1' }, 'shore' },
+    { 'shoreoff2', OFF, 'shore' },
 }
