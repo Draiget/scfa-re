@@ -31,6 +31,9 @@ local KEYS_ACROSS = 4
 --- each side of its 48), laid over the button while it is lit.
 local SELECTED = '/textures/ui/common/game/orders/move_btn_up_sel.dds'
 local EDGE, SIDE = 7, 48
+--- The frame of Griff's own buttons: dark glass in a steel rim with cyan corners, drawn at 112 pixels a side for the
+--- screens of phones and tablets and laid at FAF's order buttons' size, SIDE.
+local KEY_FRAME = '/scfa/textures/ui/griff-key.dds'
 --- FAF's glow over an order button under the mouse (orders.lua CreateOrderGlow): it pulses up to its brightest and back
 --- at this rate a second.
 local GLOW, GLOW_RATE = 0.4, 1.2
@@ -124,12 +127,13 @@ function GroupsShown()
     return groupsShown
 end
 
---- A button of FAF's orders panel without an order of its own: the empty slot's frame, the glow FAF lays over an order
---- button under the mouse, and a selected order's edge while lit (cut from its art: the four sides of FAF's
---- _btn_up_sel, its middle left for the icon). Under a finger it takes the press for itself, so that nothing reaches
---- the map beneath.
+--- A button as FAF's orders panel makes one without an order of its own, in Griff's key frame (KEY_FRAME): the glow FAF
+--- lays over an order button under the mouse, and a selected order's edge while lit (cut from its art: the four sides of
+--- FAF's _btn_up_sel, its middle left for the icon). Under a finger it takes the press for itself, so that nothing
+--- reaches the map beneath.
 local function OrderButton(parent, name)
-    local button = Bitmap(parent, UIUtil.SkinnableFile('/game/orders/basic-empty_bmp.dds'))
+    local button = Bitmap(parent, KEY_FRAME)
+    LayoutHelpers.SetDimensions(button, SIDE, SIDE)
     button.name = name
     button.glow = Bitmap(button, UIUtil.UIFile('/game/orders/glow-02_bmp.dds'))
     LayoutHelpers.AtCenterIn(button.glow, button)
