@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/render/Weather.h"
+#include "moho/render/HdrRenderer.h"
 
 #include <algorithm>
 #include <chrono>
@@ -492,7 +493,13 @@ namespace moho
     vars.ground.mEffectVariable->SetFloatArray(4U, data);
     if (vars.snowParams.Exists()) {
       // The wind from the north-north-east, the way the flakes drift.
-      const float params[] = {static_cast<float>(std::clamp(ren_WeatherSnowDebug, 0, 2)), 0.866f, 0.5f, 0.0f};
+      // With the HDR pass's film curve (1) or roll-off (2) after the world, the snow writes what comes out of it as its
+      // colour; the curve, exposure and knee packed into one number.
+      const int curve = std::clamp(ren_HdrCurve, 0, 2);
+      const float hdrCurve = (HdrRenderer::Get().InView() && curve > 0) ? static_cast<float>(curve) * 1000.0f +
+          std::round(std::clamp(ren_HdrExposure, 0.05f, 8.0f) * 100.0f) + std::clamp(ren_HdrKnee, 0.1f, 0.95f)
+                                                                        : 0.0f;
+      const float params[] = {static_cast<float>(std::clamp(ren_WeatherSnowDebug, 0, 2)), 0.866f, 0.5f, hdrCurve};
       vars.snowParams.mEffectVariable->SetFloatArray(4U, params);
     }
     terrainMesh.CondDrawTerrainTechnique({fa::string("TWeatherSnow"), camera.projection, camera.view});

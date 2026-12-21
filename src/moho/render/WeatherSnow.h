@@ -54,7 +54,8 @@ namespace moho
 // Wetness, snow, lightning flash and how much the rain dims the light, 0..1 each.
 float4 WeatherGround;
 // The debug view (0 off, 1 the ground's normal as colour, 2 green where it is used, red where the facet is), the wind's
-// direction over the ground (x, z), 0.
+// direction over the ground (x, z), and when the HDR pass's curve follows its number x 1000 plus the exposure x 100 plus
+// the roll-off's knee (else 0).
 float4 WeatherSnowParams;
 
 // A hash of a lattice point, 0..1.
@@ -201,6 +202,28 @@ float4 WeatherSnowPS(VS_OUTPUT input) : COLOR
     // Bright blue-white snow; in the hollows a touch darker and bluer, as light lost inside the snow.
     float cavity = lerp(0.9, 1.0, saturate(lumps * 1.6 - 0.1));
     float3 c = float3(0.9, 0.92, 0.95) * cavity * lerp(float3(0.95, 0.98, 1.04), 1.0, cavity) * relative;
+    // When the HDR pass's curve follows (w: the curve x 1000, the exposure x 100, the roll-off's knee), write the light
+    // that comes out of it as this colour: the curve squeezed sunlit snow, near white, to half its relief or less.
+    if (WeatherSnowParams.w > 0.5) {
+        float curve = floor(WeatherSnowParams.w / 1000.0);
+        float exposure = floor(fmod(WeatherSnowParams.w, 1000.0)) / 100.0;
+        float knee = frac(WeatherSnowParams.w);
+        float3 target = pow(saturate(c), 2.2);
+        float3 light = target;
+        if (curve > 1.5) {
+            // The roll-off: unchanged below the knee, then knee + span (1 - e^(-over / span)).
+            float span = 1.0 - knee;
+            float3 over = max(min(target, knee + span * 0.98) - knee, 0.0);
+            light = min(target, knee) - span * log(1.0 - over / span);
+        } else {
+            // The film curve, x (2.51 x + 0.03) / (x (2.43 x + 0.59) + 0.14) of 1.1 x the light, solved for x.
+            float3 t = min(target, 0.98);
+            float3 a = 2.51 - 2.43 * t;
+            float3 b = 0.03 - 0.59 * t;
+            light = (-b + sqrt(b * b + 0.56 * a * t)) / (2.0 * a) / 1.1;
+        }
+        c = pow(max(light / exposure, 0.0), 1.0 / 2.2);
+    }
     // Specular: snow measured as roughness 0.5 and an index of refraction of 1.31 (F0 0.018), the soft sheen it has
     // towards a low sun.
     float3 h = normalize(view + SunDirection);
