@@ -188,7 +188,9 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
         }
         color *= shade;
     }
-    else if (input.kind == 2u)
+    else
+#ifndef SCFA_UI_NO_PICTURES
+    if (input.kind == 2u)
     {
         // a picture's uv is in its own units, so the footprint is how many of them one pixel spans
         float aa = max(length(footprint) * 0.70710678, 0.00001);
@@ -201,6 +203,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
         color = float4(picture.rgb, picture.a * input.color.a);
     }
     else
+#endif
 #endif
     if (input.kind == 5u)
     {
@@ -478,6 +481,13 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
         desc.source = slim.c_str();
         desc.sourceBytes = slim.size();
         mSlimProgram = device->CreateGpuProgram(desc);
+        // without the pictures' shading, for draws that work shapes out but no picture: the pictures' code needs the
+        // most registers, and shapes drawn with it ran fewer pixels at once
+        static const std::string shapes = std::string("#define SCFA_UI_NO_PICTURES 1\n") + source;
+        desc.name = "MsdfTextShapes";
+        desc.source = shapes.c_str();
+        desc.sourceBytes = shapes.size();
+        mShapesProgram = device->CreateGpuProgram(desc);
         // the raster cache's: the shaders' CacheMode output written as it is, alpha too
         desc.name = "MsdfTextCache";
         desc.source = source.c_str();
@@ -949,6 +959,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
       return true; // clipped away, but drawn as far as the caller is concerned
     }
     mPendingDirect = mPendingDirect || !cached;
+    mPendingPictures = mPendingPictures || !cached;
     if (cached) {
       SCFA_PROFILE_COUNT("ui.cache.pictures", 1);
     } else {
@@ -981,11 +992,15 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     if (mPending.empty()) {
       return;
     }
-    // the slim shader when nothing pending works a shape or picture out (a failed slim build: the full one)
-    scfa::gal::GpuProgram* const program =
-      (mPendingDirect || mSlimProgram == nullptr || !ren_UiSlimShader) ? mProgram.get() : mSlimProgram.get();
-    if (program == mSlimProgram.get()) {
+    // the slim shader when nothing pending works a shape or picture out, the one without pictures when only shapes are
+    // (a failed build of either: the full one)
+    scfa::gal::GpuProgram* program = mProgram.get();
+    if (ren_UiSlimShader && !mPendingDirect && mSlimProgram != nullptr) {
+      program = mSlimProgram.get();
       SCFA_PROFILE_COUNT("msdf.flush.slim", 1);
+    } else if (ren_UiSlimShader && !mPendingPictures && mShapesProgram != nullptr) {
+      program = mShapesProgram.get();
+      SCFA_PROFILE_COUNT("msdf.flush.shapes", 1);
     }
     DrawPending(program, mComposite, mAlphaMultiplier, 0u);
   }
@@ -1095,6 +1110,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     mPending.clear();
     mPendingShapes.clear();
     mPendingDirect = false;
+    mPendingPictures = false;
   }
 
   void MsdfTextGpuRenderer::DrawRasterCache(
