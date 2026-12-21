@@ -1668,20 +1668,12 @@ namespace moho
       (void)FindOrCreateCommandIssueHelper(*mCommandManager, commandConstantData, 0u, 0);
     }
 
-    // Added in our engine implementation (issue #275): orders this client gave
-    // before it restarted keep their ids, and `Sim::ValidateNewCommandId`
-    // refuses an id in use.
-    if (
-      CClientManagerImpl* const clients = sSimDriver != nullptr ? sSimDriver->GetClientManager() : nullptr;
-      clients != nullptr && clients->mRejoinFeed != nullptr
-    ) {
-      for (const SSTICommandConstantData& commandConstantData : beat.mPublishedCommandDescriptors) {
-        const auto commandId = static_cast<std::uint32_t>(commandConstantData.cmd);
-        const std::int32_t lowId = static_cast<std::int32_t>(commandId & 0x00FFFFFFu);
-        if ((commandId >> 24u) == mCommandManager->mSourceId && lowId >= mCommandManager->mIdPool.mNextLowId) {
-          mCommandManager->mIdPool.mNextLowId = lowId + 1;
-        }
-      }
+    // Added in our engine implementation (issue #275, and server games): orders
+    // this client gave before it restarted keep their ids, and
+    // `Sim::ValidateNewCommandId` refuses an id in use. In a session that never
+    // restarted each of its own published ids is one it handed out already.
+    for (const SSTICommandConstantData& commandConstantData : beat.mPublishedCommandDescriptors) {
+      ReservePublishedCommandId(*mCommandManager, commandConstantData.cmd);
     }
   }
 
