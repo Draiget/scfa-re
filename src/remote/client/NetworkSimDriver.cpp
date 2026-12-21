@@ -8,6 +8,7 @@
 #include "remote/SpeedLimit.h"
 #include "remote/client/ServerLaneMeter.h"
 
+#include <cstdarg>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -63,6 +64,22 @@ namespace scfa::remote::client
 {
   namespace
   {
+    /** One line of the network stats panel (ren_ShowNetworkStats in a server game), formatted, in `color` (ARGB). */
+    [[gnu::format(printf, 3, 4)]] void AddStatsLine(
+      std::vector<moho::SNetworkStatsLine>& lines,
+      const std::uint32_t color,
+      const char* const format,
+      ...
+    )
+    {
+      char text[256];
+      va_list args;
+      va_start(args, format);
+      std::vsnprintf(text, sizeof(text), format, args);
+      va_end(args);
+      lines.push_back(moho::SNetworkStatsLine{text, color});
+    }
+
     constexpr std::uint32_t kSummaryEveryViews = 600; // one minute of game time
 
     // Plan WP10.9, WPR.14: the view buffer's switches (docs/SWITCHES.md, server mode), read live. They change only
@@ -2213,16 +2230,12 @@ namespace scfa::remote::client
       return seconds >= kBadSeconds ? kBad : (seconds >= kWarnSeconds ? kWarn : kPlain);
     };
     std::vector<moho::SNetworkStatsLine> lines;
-    const auto add = [&lines](const std::uint32_t color, const char* const format, auto... args) {
-      char text[256];
-      std::snprintf(text, sizeof(text), format, args...);
-      lines.push_back(moho::SNetworkStatsLine{text, color});
-    };
 
     lines.push_back(moho::SNetworkStatsLine{std::string(scfa::diag::BuildLabel()), kPlain});
     const double now = NowSeconds();
     if (const std::optional<SServerLinkView> link = ServerSessionLinkView()) {
-      add(
+      AddStatsLine(
+        lines,
         link->queueing ? kWarn : kPlain,
         "server: ping %.0f ms (lowest %.0f), loss %.1f %%, %u reconnects%s",
         link->rttMs,
@@ -2232,13 +2245,14 @@ namespace scfa::remote::client
         link->queueing ? ", a queue on the line" : ""
       );
     } else {
-      add(kBad, "server: no link");
+      AddStatsLine(lines, kBad, "server: no link");
     }
     if (mClock.HasFrames()) {
       // A paused game sends no views: their gap is no stall then.
       const bool paused = mPausedByLogged >= 0;
       const double sinceView = now - mClock.LastFrameSeconds();
-      add(
+      AddStatsLine(
+        lines,
         paused ? kPlain : severity(sinceView),
         "views: beat %d, last %.1f s ago%s",
         static_cast<int>(mLastBeat),
@@ -2247,7 +2261,8 @@ namespace scfa::remote::client
       );
       const double depth = mInterp.HasViews() ? mInterp.Depth(now) : 0.0;
       const double depthSeconds = depth / std::max(mClock.ExpectedBeatsPerSecond(), 1.0);
-      add(
+      AddStatsLine(
+        lines,
         severity(depthSeconds),
         "display: %.1f beats behind the newest view (target %d), skew %.2f, server speed %+d",
         depth,
@@ -2256,7 +2271,8 @@ namespace scfa::remote::client
         static_cast<int>(mClock.ServerSimRate())
       );
       const SInterpStats& interp = mInterp.Stats();
-      add(
+      AddStatsLine(
+        lines,
         kPlain,
         "views late: 95%% %.0f ms, median %.0f ms; %llu stalls (%.1f s), %llu outages",
         interp.lateness95Ms,
@@ -2266,9 +2282,10 @@ namespace scfa::remote::client
         static_cast<unsigned long long>(interp.outages)
       );
     } else {
-      add(kWarn, "views: none yet");
+      AddStatsLine(lines, kWarn, "views: none yet");
     }
-    add(
+    AddStatsLine(
+      lines,
       mAnswers[1] + mAnswers[2] != 0u ? kWarn : kPlain,
       "orders: %llu sent, %llu applied, %llu refused, %llu dropped; issue lead %d beats",
       static_cast<unsigned long long>(mCommandsSent),
@@ -2293,7 +2310,8 @@ namespace scfa::remote::client
         continue; // out of the game: a seat nobody took, a player who left
       }
       const double behind = entry.behind;
-      add(
+      AddStatsLine(
+        lines,
         severity(behind),
         "%2d%s %-20.20s %5.0f %6.1f s %5.1f s%s",
         static_cast<int>(entry.index),
