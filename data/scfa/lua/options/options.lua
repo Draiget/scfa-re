@@ -1072,6 +1072,48 @@ do
     end
 end
 
+-- The "Catching up" box (engine, moho/ui/UiBusy.h): shown under the Diplomacy tab while frames run long. Off hides
+-- it (console ui_BusyIndicator). After the replay results; only on an engine that has the switch.
+do
+    local command = 'ui_BusyIndicator'
+    local kind = type(ConTextMatches)
+    local supported = false
+    if kind == 'function' or kind == 'cfunction' then
+        local ok, matches = pcall(ConTextMatches, command)
+        for _, name in (ok and type(matches) == 'table') and matches or {} do
+            supported = supported or name == command
+        end
+    end
+    for _, tab in supported and options or {} do
+        local items = type(tab) == 'table' and tab.items
+        if items and not HasOptionKey(items, 'scfa_busy_indicator') then
+            local at = nil
+            for index, item in items do
+                if item.key == 'scfa_replay_hide_results' then
+                    at = index
+                end
+            end
+            if at then
+                table.insert(items, at + 1, {
+                    title = "Catching-up notice",
+                    key = 'scfa_busy_indicator',
+                    type = 'toggle',
+                    default = 1,
+                    set = function(key, value, startup)
+                        -- A missing or malformed preference takes the default.
+                        if value ~= 0 and value ~= 1 then
+                            value = 1
+                        end
+                        ConExecute(command .. ' ' .. tostring(value))
+                    end,
+                    custom = { states = { { text = "<LOC _On>", key = 1 }, { text = "<LOC _Off>", key = 0 } } },
+                })
+                break
+            end
+        end
+    end
+end
+
 -- Battle behind the launcher (/scfa/modules/lua/ui/launcher/battle.lua): AI armies fight on a small map behind
 -- the launcher's pages. Off gives the menu movie back. After Reduce motion.
 do
