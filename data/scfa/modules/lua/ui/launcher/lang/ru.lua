@@ -1452,6 +1452,7 @@ Strings = {
     ['Waiting for the FAF lobby connection.'] = 'Ожидание подключения к лобби FAF.',
     ['No live game matches the search.'] = 'По запросу не найдено текущих игр.',
     ['No public games are running.'] = 'Сейчас нет открытых игр.',
+    ['Double-tap a live game to watch. The countdown shows when viewing opens.'] = 'Дважды коснитесь игры для просмотра. Таймер показывает время до начала трансляции.',
     ['Double-click a live game to watch. The countdown shows when viewing opens.'] = 'Дважды щёлкните по игре для просмотра. Таймер показывает время до начала трансляции.',
     ['Double-click to watch. Right-click to copy the replay link.'] = 'Дважды щёлкните для просмотра. Щёлкните правой кнопкой, чтобы скопировать ссылку на запись.',
     ["Can't watch it yet: %d sim mods didn't download: %s."] =

@@ -1526,7 +1526,8 @@ function Build(launcher, page)
         Theme.SetText(self.footer, feedback and self.copyMessage or
             live and Theme.Clicks('Double-click a live game to watch. The countdown shows when viewing opens.') or
             self.status ~= '' and self.status or (vault and
-            Theme.Clicks('Double-click to watch. Right-click to copy the replay link.') or
+            (Theme.Touch() and Theme.Clicks('Double-click a game to watch it.') or
+                T('Double-click to watch. Right-click to copy the replay link.')) or
             Theme.Clicks('Double-click a replay to watch it.')))
         Theme.SetColor(self.footer, feedback and self.copyColor or live and C.subtle or self.statusColor)
         self:ShowDetails()

@@ -311,8 +311,9 @@ namespace scfa::online
     // A delayed or unavailable replay must not leave the launcher for a blocking read in the engine.
     std::string bytes;
     const auto receive = [&] {
-      const auto got = mSocket.Receive(bytes);
-      return got && *got == platform::http::WebSocket::Received::Message;
+      bool binary = false;
+      const auto got = mSocket.Receive(bytes, &binary);
+      return got && *got == platform::http::WebSocket::Received::Message && binary;
     };
     while (!mStop && bytes.empty()) {
       if (!receive()) {

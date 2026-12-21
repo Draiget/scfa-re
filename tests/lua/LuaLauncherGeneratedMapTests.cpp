@@ -42,6 +42,18 @@ namespace
     )LUA");
     Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua") + R"LUA(
       local launcher = setmetatable({}, { __index = Launcher })
+      -- A game on another featured mod should fail before fetching even its generated map.
+      local view = { tab = 'live', liveList = {}, selected = { map = 'missing' },
+                     Refresh = function() end, LiveReason = function() end, ShowDetails = function() end }
+      function view:CancelLive() self.liveRequest = nil end
+      function FafOnline_LiveReplay(uid, checkOnly)
+        assert(uid == '51' and checkOnly)
+        return false, 'wrong game files'
+      end
+      Battle.Leave = function() return false end
+      current, launcher.page, launcher.replaysView = launcher, 'replays', view
+      launcher:WatchLiveReplay('51')
+      assert(view.liveMessage == 'wrong game files' and view.liveError and not view.liveRequest)
       watched, resumed = nil, 0
       function launcher:WatchReplay(path) watched = path return true end
       local map = 'neroxis_map_generator_1.12.0_abc'

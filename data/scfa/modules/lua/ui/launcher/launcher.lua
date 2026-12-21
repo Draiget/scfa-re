@@ -3131,6 +3131,7 @@ function Launcher:WatchLiveReplay(uid)
                 local ready, result = FafOnline_LiveReplay()
                 if not ready then return Status(result, true) end
                 if result ~= '' then
+                    LOG('LAUNCHER: received the first live replay bytes for game ' .. uid)
                     local started, reason = self:StartReplay(result, true)
                     if not started then Status(reason, true) end
                     return

@@ -250,7 +250,7 @@ namespace
         at = end == std::string::npos ? head.size() : end + 2;
       }
       const std::string answer = "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
-                                 "Sec-WebSocket-Accept: " +
+                                 "Date: Fri, 04 Dec 2026 03:16:40 GMT\r\nSec-WebSocket-Accept: " +
         AcceptKey(key) + "\r\n" + (protocol.empty() ? std::string() : "Sec-WebSocket-Protocol: " + protocol + "\r\n") +
         "\r\n";
       (void)net::SendAll(client, answer.data(), answer.size());
@@ -1521,7 +1521,7 @@ TEST(
         R"("rating_min":800,"rating_max":null,"sim_mods":{"abc":"Mod A","def":"Mod B"},)"
         R"("hosted_at":"2026-12-04T03:05:44.123456+00:00","launched_at":1796353900.25},)"
         R"({"uid":104,"title":"Three","featured_mod":"coop","state":"open","hosted_at":"2026-12-04T05:05:44+02:00"},)"
-        R"({"uid":105,"title":"Four","featured_mod":"coop","state":"open","hosted_at":null},)"
+        R"({"uid":105,"title":"Four","featured_mod":"coop","state":"playing","hosted_at":null},)"
         R"({"uid":106,"title":"Five","featured_mod":"coop","state":"open","hosted_at":"yesterday"},)"
         R"({"uid":107,"title":"Six","featured_mod":"coop","state":"open","hosted_at":"2026-13-04T03:05:44Z"}]})"
         "\n",
@@ -1577,9 +1577,15 @@ TEST(
   // When the host opened it: 2026-12-04 03:05:44 UTC, also written in another zone; none, or not a time, is none.
   EXPECT_EQ(games[0].hostedAt, 1796353544);
   EXPECT_EQ(games[0].launchedAt, 1796353900.25);
+  // The test lobby's HTTP Date is 299.75 seconds after launch, regardless of the machine's clock.
+  ASSERT_TRUE(games[0].playingSeconds);
+  EXPECT_NEAR(*games[0].playingSeconds, 299.75, 10.0);
+  EXPECT_FALSE(games[1].playingSeconds);
   EXPECT_FALSE(games[1].launchedAt);
   EXPECT_EQ(games[1].hostedAt, 1796353544);
   EXPECT_FALSE(games[2].hostedAt);
+  ASSERT_TRUE(games[2].playingSeconds);
+  EXPECT_LT(*games[2].playingSeconds, 10.0);
   EXPECT_FALSE(games[3].hostedAt);
   EXPECT_FALSE(games[4].hostedAt);
 
@@ -2963,6 +2969,25 @@ TEST(
     return line.find("answered 401") != std::string::npos;
   });
   EXPECT_EQ(refused, 1);
+}
+
+TEST(
+  OnlineReplayRelay,
+  LiveViewerDoesNotGiveAnErrorTextToTheGame
+)
+{
+  EchoServer server(false, [](const std::string&) {
+    return std::vector<std::string>{"Replay not ready"};
+  });
+  scfa::online::ReplayRelaySettings settings;
+  settings.webSocketUrl = server.Url();
+  scfa::online::LiveReplayViewer viewer(settings);
+  viewer.Start({}, "51", "Viewer");
+  ASSERT_TRUE(WaitUntil([&] {
+    const auto result = viewer.Poll();
+    return !result || !result->empty();
+  }));
+  EXPECT_FALSE(viewer.Poll());
 }
 
 TEST(
