@@ -59,7 +59,6 @@
 #include "remote/wire/BitStream.h"
 #include "remote/wire/LuaSyncLane.h"
 #include "remote/wire/PathLane.h"
-#include "remote/client/PredictRoute.h"
 
 // Added in our engine implementation, server mode: see NetworkSimDriver.h.
 
@@ -741,118 +740,15 @@ namespace scfa::remote::client
   )
   {
     corners.clear();
-    const auto started = std::chrono::steady_clock::now();
     moho::CWldSession* const session = moho::WLD_GetActiveSession();
     if (!mViews || session == nullptr || session->mWldMap == nullptr || session->mWldMap->mTerrainRes == nullptr) {
       return;
     }
     const moho::STIMap* const map = session->mWldMap->mTerrainRes->mMap;
-    if (map == nullptr || map->mHeightField == nullptr) {
+    if (map == nullptr) {
       return;
     }
-    const CSyncRebuilder& rebuilder = mViews->Rebuilder();
-    CSyncRebuilder::SHeldView held;
-    if (!rebuilder.FindHeld(id, false, held) || held.blueprint == nullptr) {
-      return;
-    }
-    const moho::SFootprint& footprint = held.blueprint->mFootprint;
-    const std::int32_t width = map->mHeightField->width - 1;
-    const std::int32_t height = map->mHeightField->height - 1;
-    if (width <= 0 || height <= 0) {
-      return;
-    }
-    constexpr std::uint8_t kTerrainLayer = 1u;
-    constexpr std::uint8_t kWaterLayer = 2u;
-    constexpr std::uint8_t kTerrainLayerCaps = std::to_underlying(moho::EOccupancyCaps::OC_LAND) |
-      std::to_underlying(moho::EOccupancyCaps::OC_SEABED) | std::to_underlying(moho::EOccupancyCaps::OC_SUB);
-    constexpr std::uint8_t kLandSeabedCaps =
-      std::to_underlying(moho::EOccupancyCaps::OC_LAND) | std::to_underlying(moho::EOccupancyCaps::OC_SEABED);
-    const auto cellKey = [width](const std::int32_t x, const std::int32_t z) {
-      return static_cast<std::uint32_t>(z) * static_cast<std::uint32_t>(width) + static_cast<std::uint32_t>(x);
-    };
-    if (mStructureCellsView != mViewsTaken || mStructureCellsWidth != width || mStructureCellsHeight != height) {
-      // The structures this client holds, of every army, on the cells the sim's grid gives them: their footprints.
-      mStructureCellsView = mViewsTaken;
-      mStructureCellsWidth = width;
-      mStructureCellsHeight = height;
-      mStructureCells.clear();
-      mPassCache.clear();
-      rebuilder.ForEachLive([&](const std::uint32_t entity, const moho::SSTIEntityVariableData& data) {
-        CSyncRebuilder::SHeldView other;
-        if (
-          !rebuilder.FindHeld(entity, false, other) || !other.isUnit || other.blueprint == nullptr || data.mIsDead != 0u
-        ) {
-          return;
-        }
-        if (static_cast<const moho::RUnitBlueprint*>(other.blueprint)->Physics.MotionType != moho::RULEUMT_None) {
-          return; // it moves: not part of the ground's shape
-        }
-        // The sim's own rect for it, and the layers it takes there (COGrid::ExecuteOccupy): land, seabed and sub take
-        // the terrain layer, water the water layer.
-        const auto* const blueprint = static_cast<const moho::RUnitBlueprint*>(other.blueprint);
-        const scfa::Rect2i rect =
-          blueprint->GetFootprintRect(moho::SCoordsVec2{data.mCurTransform.pos_.x, data.mCurTransform.pos_.z});
-        const auto caps = std::to_underlying(blueprint->mFootprint.mOccupancyCaps);
-        const std::uint8_t layers = static_cast<std::uint8_t>(
-          ((caps & kTerrainLayerCaps) != 0u ? kTerrainLayer : 0u) |
-          ((caps & std::to_underlying(moho::EOccupancyCaps::OC_WATER)) != 0u ? kWaterLayer : 0u)
-        );
-        for (std::int32_t z = std::max(rect.z0, 0); z < std::min(rect.z1, height); ++z) {
-          for (std::int32_t x = std::max(rect.x0, 0); x < std::min(rect.x1, width); ++x) {
-            mStructureCells[cellKey(x, z)] |= layers;
-          }
-        }
-      });
-    }
-    SRouteRequest request;
-    request.fromX = fromX;
-    request.fromZ = fromZ;
-    request.toX = toX;
-    request.toZ = toZ;
-    request.sizeX = std::max<std::int32_t>(1, footprint.mSizeX);
-    request.sizeZ = std::max<std::int32_t>(1, footprint.mSizeZ);
-    // The footprint's answers, by its sizes, caps and the limits the terrain test reads: a group's units ask the same
-    // cells. Sparse, as a search touches a few thousand cells of maps of up to 16 million.
-    std::uint64_t signature = static_cast<std::uint64_t>(footprint.mSizeX) |
-      (static_cast<std::uint64_t>(footprint.mSizeZ) << 8) |
-      (static_cast<std::uint64_t>(std::to_underlying(footprint.mOccupancyCaps)) << 16);
-    for (const float limit : {footprint.mMaxSlope, footprint.mMinWaterDepth, footprint.mMaxWaterDepth}) {
-      std::uint32_t bits = 0;
-      std::memcpy(&bits, &limit, sizeof(bits));
-      signature = signature * 1099511628211ull ^ bits;
-    }
-    std::unordered_map<std::uint32_t, bool>& answers = mPassCache[signature];
-    const auto passable = [&](const std::int32_t x, const std::int32_t z) {
-      if (x < 0 || z < 0 || x + request.sizeX > width || z + request.sizeZ > height) {
-        return false;
-      }
-      const auto [known, added] = answers.try_emplace(cellKey(x, z), false);
-      if (!added) {
-        return known->second;
-      }
-      // As the sim's mobile test and occupancy filter (OCCUPY_MobileCheck, OCCUPY_Filter): the ground's caps for the
-      // footprint, less the layers a structure takes at the footprint's origin cell.
-      const moho::SOCellPos cell{static_cast<std::int16_t>(x), static_cast<std::int16_t>(z)};
-      auto caps = static_cast<std::uint8_t>(
-        std::to_underlying(moho::OCCUPY_MobileCheck(footprint, *map, cell)) &
-        std::to_underlying(footprint.mOccupancyCaps)
-      );
-      if (const auto taken = mStructureCells.find(cellKey(x, z)); taken != mStructureCells.end()) {
-        const bool ignores = (static_cast<std::uint8_t>(footprint.mFlags) &
-                              static_cast<std::uint8_t>(moho::EFootprintFlags::FPFLAG_IgnoreStructures)) != 0u;
-        if (!ignores && (taken->second & kTerrainLayer) != 0u) {
-          caps = static_cast<std::uint8_t>(caps & ~kLandSeabedCaps);
-        }
-        if ((taken->second & kWaterLayer) != 0u) {
-          caps = static_cast<std::uint8_t>(caps & ~std::to_underlying(moho::EOccupancyCaps::OC_WATER));
-        }
-      }
-      known->second = caps != 0u;
-      return known->second;
-    };
-    const ERouteResult result = PlanRoute(request, passable, corners);
-    ++mRoutesGuessed[static_cast<std::size_t>(result)];
-    mRouteGuessMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
+    (void)mGuesser.Guess(*map, mViews->Rebuilder(), mViewsTaken, id, fromX, fromZ, toX, toZ, corners);
   }
 
   void CNetworkSimDriver::PredictOwnUnits(
@@ -1019,12 +915,12 @@ namespace scfa::remote::client
         static_cast<unsigned long long>(stats.paths),
         static_cast<unsigned long long>(stats.pathsUnknown),
         static_cast<unsigned long long>(mPathLanesBad),
-        static_cast<unsigned long long>(mRoutesGuessed[0]),
-        static_cast<unsigned long long>(mRoutesGuessed[1]),
-        static_cast<unsigned long long>(mRoutesGuessed[2]),
-        static_cast<unsigned long long>(mRoutesGuessed[3]),
-        static_cast<unsigned long long>(mRoutesGuessed[4]),
-        mRouteGuessMs
+        static_cast<unsigned long long>(mGuesser.Counts()[0]),
+        static_cast<unsigned long long>(mGuesser.Counts()[1]),
+        static_cast<unsigned long long>(mGuesser.Counts()[2]),
+        static_cast<unsigned long long>(mGuesser.Counts()[3]),
+        static_cast<unsigned long long>(mGuesser.Counts()[4]),
+        mGuesser.Milliseconds()
       );
     }
   }

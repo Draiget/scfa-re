@@ -26,6 +26,7 @@
 #include "remote/client/BeatClock.h"
 #include "remote/client/BeatSynthesis.h"
 #include "remote/client/InterpBuffer.h"
+#include "remote/client/GuessRoute.h"
 #include "remote/client/OwnUnitPredictor.h"
 #include "remote/client/RemoteClientManager.h"
 #include "remote/client/ServerLaneMeter.h"
@@ -344,17 +345,7 @@ namespace scfa::remote::client
     static constexpr std::size_t kLeadWindow = 32;
     std::uint64_t mLuaLanesBad = 0;
     std::uint64_t mPathLanesBad = 0; // issue #795: path lanes that didn't decode
-    // Issue #795: the cells the structures this client holds stand on (z * width + x), as of view
-    // `mStructureCellsView`; and the routes guessed, by `ERouteResult`.
-    std::unordered_map<std::uint32_t, std::uint8_t> mStructureCells; // the layers taken: 1 terrain, 2 water
-    std::int32_t mStructureCellsWidth = 0;
-    std::int32_t mStructureCellsHeight = 0;
-    std::uint64_t mStructureCellsView = 0;
-    std::array<std::uint64_t, 5> mRoutesGuessed{};
-    // Each footprint's answers per cell asked (true: free), with the structure cells: a group's units ask the same
-    // cells.
-    std::unordered_map<std::uint64_t, std::unordered_map<std::uint32_t, bool>> mPassCache;
-    double mRouteGuessMs = 0.0; // spent guessing routes, all told
+    COwnRouteGuesser mGuesser;       // issue #795: the routes guessed for own units' orders (GuessRoute.h)
     std::uint64_t mLuaTablesLogged = 0;
   };
 

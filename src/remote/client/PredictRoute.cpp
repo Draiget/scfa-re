@@ -223,4 +223,72 @@ namespace scfa::remote::client
     }
     return ERouteResult::Nearest;
   }
+
+  void StructureCells(
+    const std::int32_t sizeX,
+    const std::int32_t sizeZ,
+    const std::vector<SOccupyRect>& rects,
+    const float x,
+    const float z,
+    std::vector<SCellRect>& out
+  )
+  {
+    out.clear();
+    if (rects.empty()) {
+      // The footprint at the origin the sim rounds (to nearest, ties to even).
+      const std::int32_t x0 = Round(x - static_cast<float>(sizeX) * 0.5f);
+      const std::int32_t z0 = Round(z - static_cast<float>(sizeZ) * 0.5f);
+      out.push_back(SCellRect{x0, z0, x0 + sizeX, z0 + sizeZ});
+      return;
+    }
+    // Each rect's edges rounded half up, as the sim's occupy rects round.
+    const auto edge = [](const float value) {
+      return static_cast<std::int32_t>(std::floor(value + 0.5f));
+    };
+    for (const SOccupyRect& rect : rects) {
+      out.push_back(
+        SCellRect{
+          edge((rect.centerX + x) - rect.halfX),
+          edge((z + rect.centerZ) - rect.halfZ),
+          edge((x + rect.halfX) + rect.centerX),
+          edge((z + rect.halfZ) + rect.centerZ),
+        }
+      );
+    }
+  }
+
+  namespace
+  {
+    // The sim's occupancy caps (moho::EOccupancyCaps); GuessRoute.cpp checks they agree.
+    constexpr std::uint8_t kCapLand = 0x1u;
+    constexpr std::uint8_t kCapSeabed = 0x2u;
+    constexpr std::uint8_t kCapSub = 0x4u;
+    constexpr std::uint8_t kCapWater = 0x8u;
+  } // namespace
+
+  std::uint8_t TakenLayers(
+    const std::uint8_t structureCaps
+  ) noexcept
+  {
+    return static_cast<std::uint8_t>(
+      ((structureCaps & (kCapLand | kCapSeabed | kCapSub)) != 0u ? kTakenTerrain : 0u) |
+      ((structureCaps & kCapWater) != 0u ? kTakenWater : 0u)
+    );
+  }
+
+  std::uint8_t CapsLeft(
+    const std::uint8_t caps,
+    const std::uint8_t taken,
+    const bool ignoresStructures
+  ) noexcept
+  {
+    std::uint8_t left = caps;
+    if (!ignoresStructures && (taken & kTakenTerrain) != 0u) {
+      left = static_cast<std::uint8_t>(left & ~(kCapLand | kCapSeabed));
+    }
+    if ((taken & kTakenWater) != 0u) {
+      left = static_cast<std::uint8_t>(left & ~kCapWater);
+    }
+    return left;
+  }
 } // namespace scfa::remote::client

@@ -72,5 +72,6 @@ set(SCFA_REMOTE_CLIENT_SOURCES
   remote/client/NetworkSimDriver.cpp
   remote/client/OwnUnitPredictor.cpp
   remote/client/PredictRoute.cpp
+  remote/client/GuessRoute.cpp
   remote/client/PredictMotion.cpp
 )

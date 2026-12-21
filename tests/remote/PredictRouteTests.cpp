@@ -2,7 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // Issue #795: the route a server-mode client guesses for its own unit when the player orders it (src/remote/client/
 // PredictRoute.h): straight when nothing stands in the way, round a wall, to the nearest cell when the point is shut
-// in, nothing when the unit is, and a footprint too wide for a gap goes round.
+// in, nothing when the unit is, and a footprint too wide for a gap goes round. The cells a structure takes (its
+// occupy rects, or else its footprint) and what a taken cell leaves a mover.
 
 #include <array>
 #include <cmath>
@@ -179,4 +180,71 @@ TEST(
   ASSERT_FALSE(corners.empty());
   EXPECT_FLOAT_EQ(corners.back()[0], 300.5f);
   EXPECT_FLOAT_EQ(corners.back()[1], 0.5f);
+}
+
+TEST(
+  PredictRoute,
+  AStructureWithoutOccupyRectsTakesItsFootprint
+)
+{
+  // The footprint's origin rounds to nearest, ties to even: a 3 x 3 at x 10.0 starts at 8.5, which rounds to 8.
+  std::vector<scfa::remote::client::SCellRect> cells;
+  scfa::remote::client::StructureCells(2, 2, {}, 10.0f, 10.0f, cells);
+  ASSERT_EQ(cells.size(), 1u);
+  EXPECT_EQ(cells[0].x0, 9);
+  EXPECT_EQ(cells[0].z0, 9);
+  EXPECT_EQ(cells[0].x1, 11);
+  EXPECT_EQ(cells[0].z1, 11);
+  scfa::remote::client::StructureCells(3, 3, {}, 10.0f, 11.0f, cells);
+  ASSERT_EQ(cells.size(), 1u);
+  EXPECT_EQ(cells[0].x0, 8);
+  EXPECT_EQ(cells[0].z0, 10); // 9.5 rounds to 10
+  EXPECT_EQ(cells[0].x1, 11);
+  EXPECT_EQ(cells[0].z1, 13);
+}
+
+TEST(
+  PredictRoute,
+  AStructureWithOccupyRectsTakesOnlyThose
+)
+{
+  // A 4 x 4 factory whose one rect leaves its south edge open (as an exit): only cells z 18 .. 19 are taken, not the
+  // footprint's 18 .. 21, and a second rect adds its own cells.
+  const std::vector<scfa::remote::client::SOccupyRect> rects{{0.0f, -1.0f, 2.0f, 1.0f}, {3.0f, 0.0f, 0.5f, 0.5f}};
+  std::vector<scfa::remote::client::SCellRect> cells;
+  scfa::remote::client::StructureCells(4, 4, rects, 20.0f, 20.0f, cells);
+  ASSERT_EQ(cells.size(), 2u);
+  EXPECT_EQ(cells[0].x0, 18);
+  EXPECT_EQ(cells[0].z0, 18);
+  EXPECT_EQ(cells[0].x1, 22);
+  EXPECT_EQ(cells[0].z1, 20);
+  EXPECT_EQ(cells[1].x0, 23); // 22.5 rounds half up
+  EXPECT_EQ(cells[1].z0, 20);
+  EXPECT_EQ(cells[1].x1, 24);
+  EXPECT_EQ(cells[1].z1, 21);
+}
+
+TEST(
+  PredictRoute,
+  ATakenCellLeavesAMoverTheLayersStructuresDontHold
+)
+{
+  using scfa::remote::client::CapsLeft;
+  using scfa::remote::client::kTakenTerrain;
+  using scfa::remote::client::kTakenWater;
+  using scfa::remote::client::TakenLayers;
+  constexpr std::uint8_t land = 0x1u;
+  constexpr std::uint8_t sub = 0x4u;
+  constexpr std::uint8_t water = 0x8u;
+  EXPECT_EQ(TakenLayers(land), kTakenTerrain);
+  EXPECT_EQ(TakenLayers(water), kTakenWater);
+  EXPECT_EQ(TakenLayers(land | water), kTakenTerrain | kTakenWater);
+  EXPECT_EQ(TakenLayers(0x10u), 0u); // an air cap takes no layer
+  EXPECT_EQ(CapsLeft(land, kTakenTerrain, false), 0u);
+  EXPECT_EQ(CapsLeft(land, kTakenTerrain, true), land);           // it ignores structures
+  EXPECT_EQ(CapsLeft(land | water, kTakenTerrain, false), water); // a hover goes on over water
+  EXPECT_EQ(CapsLeft(water, kTakenTerrain, false), water);
+  EXPECT_EQ(CapsLeft(water, kTakenWater, true), 0u); // ignoring structures doesn't free the water surface
+  EXPECT_EQ(CapsLeft(sub, kTakenTerrain, false), sub);
+  EXPECT_EQ(CapsLeft(land, 0u, false), land);
 }

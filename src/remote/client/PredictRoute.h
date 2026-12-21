@@ -50,4 +50,47 @@ namespace scfa::remote::client
    */
   ERouteResult
   PlanRoute(const SRouteRequest& request, const CellPassable& passable, std::vector<std::array<float, 2>>& corners);
+
+  /** A blueprint's occupy rect: its centre's offset from the unit and its half sizes, in world units. */
+  struct SOccupyRect
+  {
+    float centerX = 0.0f;
+    float centerZ = 0.0f;
+    float halfX = 0.0f;
+    float halfZ = 0.0f;
+  };
+
+  /** Cells x0 .. x1 - 1 by z0 .. z1 - 1. */
+  struct SCellRect
+  {
+    std::int32_t x0 = 0;
+    std::int32_t z0 = 0;
+    std::int32_t x1 = 0;
+    std::int32_t z1 = 0;
+  };
+
+  /**
+   * The cells a structure standing at (x, z) takes, as the sim marks them: each of its blueprint's occupy rects, or
+   * with none, its `sizeX` x `sizeZ` footprint. Written to `out`, which is cleared first.
+   */
+  void StructureCells(
+    std::int32_t sizeX,
+    std::int32_t sizeZ,
+    const std::vector<SOccupyRect>& rects,
+    float x,
+    float z,
+    std::vector<SCellRect>& out
+  );
+
+  inline constexpr std::uint8_t kTakenTerrain = 1u; // a structure takes the cell's ground (land, seabed, sub caps)
+  inline constexpr std::uint8_t kTakenWater = 2u;   // a structure takes the cell's water surface
+
+  /** The layers (kTakenTerrain, kTakenWater) a structure with these occupancy caps takes. */
+  [[nodiscard]] std::uint8_t TakenLayers(std::uint8_t structureCaps) noexcept;
+
+  /**
+   * What a mover keeps of its caps on a cell whose layers `taken` structures hold: the ground takes land and seabed
+   * (unless the mover ignores structures), the water surface takes water.
+   */
+  [[nodiscard]] std::uint8_t CapsLeft(std::uint8_t caps, std::uint8_t taken, bool ignoresStructures) noexcept;
 } // namespace scfa::remote::client
