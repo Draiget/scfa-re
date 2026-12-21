@@ -172,7 +172,9 @@ float4 WeatherSnowPS(VS_OUTPUT input) : COLOR
     // The snow's surface, turned into a normal from its slope in world space: two more samples a short step along x and
     // z, so the normal does not depend on the screen derivatives (they jump where a 2x2 pixel block straddles a triangle
     // edge of the ground mesh, and drew dotted lines along the edges). The slope is capped at a tilt of about 30 degrees.
-    float grainScale = max(length(ddx(p.xz)), length(ddy(p.xz))); // world units a pixel
+    // World units a pixel, from the distance and how steeply the view meets the ground: the screen derivatives of the
+    // position jump where a 2x2 pixel block straddles a triangle edge, which drew thin lines along the edges.
+    float grainScale = distanceToEye * 0.0014 / max(abs(dot(normalize(CameraPosition - p), ground)), 0.25);
     float stepSize = max(grainScale, 0.02);
     float lumps;
     float unusedLumps;
@@ -218,7 +220,7 @@ float4 WeatherSnowPS(VS_OUTPUT input) : COLOR
     float2 tiltAngle = float2(WeatherHash(grainCell + 17.0), WeatherHash(grainCell + 53.0)) * 2.0 - 1.0;
     float3 facetNormal = normalize(n + float3(tiltAngle.x, 0, tiltAngle.y) * 0.35);
     float grainShape = saturate(1.0 - length(frac(grainAt) - 0.5) * 2.6);
-    float grainPixels = max(length(ddx(grainAt)), length(ddy(grainAt)));
+    float grainPixels = grainScale * 12.0;
     float resolved = saturate((0.8 - grainPixels) / 0.4);
     float sparkle = pow(saturate(dot(facetNormal, h)), 350.0);
     c += SunColor * LightingMultiplier * (step(0.7, grain) * grainShape * sparkle * shadow * resolved * 5.0);
