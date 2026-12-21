@@ -1103,6 +1103,7 @@ function Build(launcher, page)
             self:PlacePeek(false)
             self.detailNote:SetText('')
             self.watch:SetEnabled(false)
+            self.watch:SetBusy(false)
             Theme.SetVisible(self.download, false)
             return
         end
@@ -1181,10 +1182,14 @@ function Build(launcher, page)
 
         local note = ''
         local canWatch = true
+        -- This replay's download running: its button (Download, or Watch that waits for it) shows it working.
+        local fetching = self.tab == 'vault' and self.downloadJob ~= nil and self.downloadFor == item.id
+        self.download:SetBusy(fetching and not self.watchAfter)
+        self.watch:SetBusy(fetching and self.watchAfter)
         if self.tab == 'vault' then
             Theme.SetVisible(self.download, true)
             local have = self.downloaded and self.downloaded[item.id]
-            self.download:SetEnabled(item.available and not have and not self.downloadJob)
+            self.download:SetEnabled(item.available and not have and (not self.downloadJob or fetching))
             if not item.available then
                 canWatch = false
                 note = T('FAF has no replay of this game.')
@@ -1194,7 +1199,7 @@ function Build(launcher, page)
         else
             Theme.SetVisible(self.download, false)
         end
-        self.watch:SetEnabled(canWatch and not self.downloadJob)
+        self.watch:SetEnabled(canWatch and (not self.downloadJob or fetching))
         -- A low window has both notes under the players.
         self:ShowTeams(Teams(players), teamNote or low and note ~= '' and note or nil, hidden)
         self:PlacePeek(hidden)
@@ -1217,6 +1222,7 @@ function Build(launcher, page)
         Theme.SetVisible(self.filterButton, vault)
         Theme.SetVisible(self.filterArea, vault and self.showFilters)
         Theme.SetVisible(self.searchButton, vault)
+        self.searchButton:SetBusy(self.searchJob ~= nil) -- the vault answers on a worker; the page stays usable
         self:PlaceList()
         if vault and self.showFilters then
             self:LoadFeaturedMods()

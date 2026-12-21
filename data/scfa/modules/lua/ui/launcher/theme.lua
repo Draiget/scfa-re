@@ -668,6 +668,31 @@ function Button(parent, label, onClick, kind, opts)
             Paint(false)
         end
     end
+    --- Busy: the work the button started runs on (a search, a download, a game starting). Its dots take the icon's
+    --- place (or sit at its right edge), clicks wait, and the rest of the screen stays usable.
+    button.SetBusy = function(self, busy)
+        busy = busy and true or false
+        if self.busy == busy then
+            return
+        end
+        self.busy = busy
+        if busy and not self.loader then
+            self.loader = Loader(self, style.text, true)
+            if icon then
+                self.loader.Left:Set(function() return icon.Left() + math.floor((icon.Width() - self.loader.Width()) / 2) end)
+            else
+                self.loader.Right:Set(function() return self.Right() - Scale(10) end)
+            end
+            LayoutHelpers.AtVerticalCenterIn(self.loader, self)
+        end
+        if self.loader then
+            SetVisible(self.loader, busy)
+            self.loader:SetNeedsFrameUpdate(busy)
+        end
+        if icon then
+            SetVisible(icon, not busy)
+        end
+    end
     button.onClick = onClick -- what a click runs (the launcher's test walk presses buttons with it)
     HitArea(button, function(self, event)
         if not button.enabled then
@@ -685,6 +710,8 @@ function Button(parent, label, onClick, kind, opts)
         elseif event.Type == 'MouseExit' then
             Paint(false, true)
             if button.onHover then button.onHover(false) end
+        elseif event.Type == 'ButtonPress' and event.Modifiers.Left and button.busy then
+            return true -- its work runs on; a second press would start it again
         elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
             ClickSound()
             -- A press flashes the edge and settles back (feedback before whatever the click opens).
@@ -813,14 +840,16 @@ function Tip(parent, width)
 end
 
 --- Three dots that pulse one after the other: something is on its way. They only move while shown.
-function Loader(parent, color)
+function Loader(parent, color, small)
     local loader = Group(parent)
     loader:DisableHitTest()
-    LayoutHelpers.SetDimensions(loader, 44, 10)
+    -- small: in a button, where its icon is (Button's SetBusy)
+    local size, gap = small and 5 or 8, small and 8 or 18
+    LayoutHelpers.SetDimensions(loader, size + 2 * gap, size + 2)
     local dots = {}
     for i = 1, 3 do
-        local dot = Dot(loader, 8, color or Colors.accent)
-        LayoutHelpers.AtLeftIn(dot, loader, (i - 1) * 18)
+        local dot = Dot(loader, size, color or Colors.accent)
+        LayoutHelpers.AtLeftIn(dot, loader, (i - 1) * gap)
         LayoutHelpers.AtVerticalCenterIn(dot, loader)
         dots[i] = dot
     end
