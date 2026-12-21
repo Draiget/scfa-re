@@ -57,6 +57,7 @@
 #include "remote/net/GameLinks.h"
 #include "remote/wire/BitStream.h"
 #include "remote/wire/LuaSyncLane.h"
+#include "remote/wire/PathLane.h"
 
 // Added in our engine implementation, server mode: see NetworkSimDriver.h.
 
@@ -644,7 +645,8 @@ namespace scfa::remote::client
   }
 
   void CNetworkSimDriver::FeedPredictor(
-    const moho::SSyncData& packet
+    const moho::SSyncData& packet,
+    const std::span<const std::uint8_t> paths
   )
   {
     const std::int32_t army = packet.mFocusArmy;
@@ -679,6 +681,24 @@ namespace scfa::remote::client
       const SPredictMotion motion =
         PredictMotionOf(found ? held.blueprint : nullptr, found && held.isUnit, entry.mVariableData);
       mPredict.OnServerTransform(packet.mCurBeat, id, ToSynth(entry.mVariableData.mCurTransform), motion);
+    }
+    if (!paths.empty()) {
+      wire::SPathLane lane;
+      if (!wire::ReadPathLane(paths, lane)) {
+        ++mPathLanesBad;
+      } else {
+        if (lane.whole) {
+          mPredict.ForgetPaths();
+        }
+        std::vector<std::array<float, 2>> corners;
+        for (const wire::SUnitPath& path : lane.paths) {
+          corners.clear();
+          for (const wire::SPathPoint& point : path.points) {
+            corners.push_back({wire::PathPointWorld(point[0]), wire::PathPointWorld(point[1])});
+          }
+          mPredict.OnServerPath(packet.mCurBeat, path.id, corners);
+        }
+      }
     }
     mPredict.EndServerBeat(packet.mCurBeat);
     // Units the view no longer holds (dead, given away, out of the game).
@@ -835,7 +855,9 @@ namespace scfa::remote::client
         "%llu places ahead (%llu past the newest view), %llu corrections (mean %.3f, most %.3f), %llu snapped, "
         "%llu answers unpaired; %llu poses placed with them (%llu with a view's bones ahead of the display), %llu "
         "with their walk led (%llu while the data still stood); %llu own shots started at a led unit; %llu led poses "
-        "a step on, %llu of them with the bones unchanged",
+        "a step on, %llu of them with the bones unchanged; %llu routes from the server (%llu for units not held, %llu "
+        "lanes "
+        "bad)",
         static_cast<unsigned long long>(stats.moveCommands),
         static_cast<unsigned long long>(stats.commands),
         static_cast<unsigned long long>(stats.refused),
@@ -856,7 +878,10 @@ namespace scfa::remote::client
         static_cast<unsigned long long>(mWalksStarted),
         static_cast<unsigned long long>(mShotsLed),
         static_cast<unsigned long long>(mLedMoved),
-        static_cast<unsigned long long>(mLedBonesStill)
+        static_cast<unsigned long long>(mLedBonesStill),
+        static_cast<unsigned long long>(stats.paths),
+        static_cast<unsigned long long>(stats.pathsUnknown),
+        static_cast<unsigned long long>(mPathLanesBad)
       );
     }
   }
@@ -1756,7 +1781,7 @@ namespace scfa::remote::client
     auto* const stream = new scfa::MemBufferStream(static_cast<unsigned int>(sync.size() + 16u));
     stream->Write(sync.data(), sync.size());
     packet->mStream = stream;
-    FeedPredictor(*packet);   // before the buffer eases its transforms: the server's own
+    FeedPredictor(*packet, view.paths); // before the buffer eases its transforms: the server's own
     StampView(view, *packet); // plan WP10.9: its display tick, with its stamp queued beside it
     mLastBeat = packet->mCurBeat;
     mPackets.push_back(std::move(packet));

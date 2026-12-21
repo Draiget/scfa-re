@@ -607,6 +607,8 @@ add_executable(scfa_remote_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/r
   "${PROJECT_SOURCE_DIR}/tests/remote/CommandLaneTests.cpp"
   # The decals and sounds lanes: their framing, the server's per-army decal routes, the client's receiver.
   "${PROJECT_SOURCE_DIR}/tests/remote/DecalSoundLaneTests.cpp"
+  # Issue #795: the path lane: its bytes, the server's per-client sender, a route's corners.
+  "${PROJECT_SOURCE_DIR}/tests/remote/PathLaneTests.cpp"
   # The client's walk lead: a looping track moved on a pose's bones.
   "${PROJECT_SOURCE_DIR}/tests/remote/AnimationTracksTests.cpp"
   # Own shots made while their unit is shown ahead.

@@ -39,6 +39,7 @@ set(SCFA_REMOTE_SOURCES
   remote/wire/IntelGridDelta.cpp
   remote/wire/NameTable.cpp
   remote/wire/OrdinalTable.cpp
+  remote/wire/PathLane.cpp
   remote/wire/PoseLane.cpp
   remote/wire/Quantize.cpp
   remote/wire/Roster.cpp
