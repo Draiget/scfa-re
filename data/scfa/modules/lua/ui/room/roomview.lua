@@ -1182,9 +1182,31 @@ function LobbyView:BuildMapList(panel)
     }, function(item)
         view:PickListedMap(item)
     end, { sort = false })
+    -- Players and size: chips as the mockup's skirmish shows them; a filter reads every map's facts, a few a frame
+    local filters = { players = 'any', size = 'any' }
+    local Fill
+    local function FilterRow(labelText, entries, field, above)
+        local label = Theme.Text(panel, labelText, 12, C.muted, true)
+        local chips = Widgets.Chips(panel, entries, function(key)
+            filters[field] = key
+            list:ResetScroll()
+            Fill()
+        end)
+        chips:Set('any')
+        chips.Left:Set(function() return panel.Left() + Scale(78) end)
+        chips.Top:Set(function() return above.Bottom() + Scale(8) end)
+        label.Left:Set(function() return panel.Left() + Scale(14) end)
+        label.Top:Set(function() return chips.Top() + math.floor((chips.Height() - label.Height()) / 2) end)
+        return chips
+    end
+    local playerChips = FilterRow('Players', { { 'any', 'Any' }, { 2, '2' }, { 4, '4' }, { 6, '6' }, { 8, '8+' } },
+        'players', search)
+    local sizeChips = FilterRow('Size', { { 'any', 'Any' }, { 5, '5' }, { 10, '10' }, { 20, '20' }, { 40, '40' },
+        { 80, '80' } }, 'size', playerChips)
     list.Left:Set(function() return panel.Left() + Scale(6) end)
     list.Right:Set(function() return panel.Right() - Scale(6) end)
-    list.Top:Set(function() return search.Bottom() + Scale(8) end)
+    list.Top:Set(function() return sizeChips.Bottom() + Scale(8) end)
+    self.mapChips = { players = playerChips, size = sizeChips }
     list.Bottom:Set(function() return panel.Bottom() - Scale(8) end)
     --- A row clicked: that map, unless it is the one the game has. FAF's lobby reads the map on this thread, so the
     --- row and the dots show the pick first, and the map is set two frames later.
@@ -1212,12 +1234,63 @@ function LobbyView:BuildMapList(panel)
         table.insert(paths, path)
     end
     table.sort(paths, function(a, b) return string.lower(a) < string.lower(b) end)
-    local function Fill()
+    -- 2 is two players, 4 three or four, 6 five or six, 8 seven and more (a one-player map shows under Any only); a
+    -- size is that size, 80 is 80 km and more
+    local function Fits(fact)
+        local players, km = filters.players, filters.size
+        local fewest = players == 2 and 2 or (players ~= 'any' and players - 1)
+        if players ~= 'any' and not (fact.players >= fewest and (players == 8 or fact.players <= players)) then
+            return false
+        end
+        if km ~= 'any' and not (fact.km == km or (km == 80 and fact.km >= 80)) then
+            return false
+        end
+        return true
+    end
+    local reading = nil
+    local function ReadFacts()
+        -- every map's facts, two a frame (a map takes 1.3 ms on average to read, some 6 ms), so a filter can sort
+        -- them out without stopping the frame; dots meanwhile, and the list filled again every 30 maps
+        if reading then
+            return
+        end
+        reading = ForkThread(function()
+            Theme.SetVisible(loader, true)
+            loader:SetNeedsFrameUpdate(true)
+            local count = 0
+            for _, path in paths do
+                if facts[path] == nil then
+                    Facts(path)
+                    count = count + 1
+                    if math.mod(count, 2) == 0 then
+                        WaitFrames(1)
+                        if IsDestroyed(panel) then
+                            return
+                        end
+                    end
+                    if math.mod(count, 30) == 0 then
+                        Fill()
+                    end
+                end
+            end
+            if not IsDestroyed(loader) and not view.mapPending then
+                Theme.SetVisible(loader, false)
+                loader:SetNeedsFrameUpdate(false)
+            end
+            Fill()
+        end)
+    end
+    Fill = function()
         local filter = string.lower(search.edit:GetText())
+        local filtered = filters.players ~= 'any' or filters.size ~= 'any'
+        if filtered then
+            ReadFacts()
+        end
         local items = {}
         for _, path in paths do
-            if filter == '' or string.find(string.lower(path), filter, 1, true) or
-                (facts[path] and string.find(string.lower(facts[path].name), filter, 1, true)) then
+            if (filter == '' or string.find(string.lower(path), filter, 1, true) or
+                (facts[path] and string.find(string.lower(facts[path].name), filter, 1, true))) and
+                (not filtered or (facts[path] and Fits(facts[path]))) then
                 table.insert(items, { key = string.lower(path), path = path })
             end
         end
