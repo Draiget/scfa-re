@@ -2036,7 +2036,9 @@ TEST(
   connector->Pull();
   EXPECT_EQ(lobby.Count(kWelcome, second), 1u);
 
-  // The channel gone: a connection asked for after that waits quietly too.
+  // The channel gone: a connection asked for after that waits quietly too. The first connection is freed by now,
+  // and the new one may get its address, so its recorded loss must not count for the new one.
+  lobby.received.clear();
   channel.up = false;
   connector->Pull();
   moho::INetConnection* const third = connector->Accept(AddressOf(1003), PortOf(1003));
