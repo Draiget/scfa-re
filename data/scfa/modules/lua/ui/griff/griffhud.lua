@@ -62,9 +62,9 @@ local CROSS_ICON = '/game/orders-panel/no-parking_bmp.dds'
 local TICK_SIDE, CROSS_SIDE = 30, 38
 
 --- How the touch layer has Box and Plus (Rail's Look, two bits each): idle, held while a finger is on it, lit for the
---- next action; and its bits for a finger on the tick, the cross and the undo's button.
+--- next action; and its bits for a finger on the tick, the cross, the undo's button and the tick with Plus's +.
 local IDLE, HELD, LIT = 0, 1, 2
-local TICK_HELD, CROSS_HELD, UNDO_HELD = 16, 32, 64
+local TICK_HELD, CROSS_HELD, UNDO_HELD, TICK_PLUS_HELD = 16, 32, 64, 128
 --- The undo's button as the touch layer has it (GriffInput.h kHudUndo*): none, offered, waiting for its undo.
 local UNDO_NONE, UNDO_WAITING = 0, 2
 
@@ -399,6 +399,15 @@ function Create(parent)
     LayoutHelpers.AtLeftTopIn(tick, parent)
     tick.icon = WholeIcon(tick, UIUtil.SkinnableFile(TICK_ICON), TICK_SIDE)
     tick:Hide()
+    -- The tick with Plus's + in its top right corner, as Plus writes it: the tick with Plus lit, in one tap.
+    local tickPlus = OrderButton(parent, 'tickplus')
+    tickPlus.Depth:Set(100)
+    LayoutHelpers.AtLeftTopIn(tickPlus, parent)
+    tickPlus.icon = WholeIcon(tickPlus, UIUtil.SkinnableFile(TICK_ICON), TICK_SIDE)
+    LayoutHelpers.AtCenterIn(tickPlus.icon, tickPlus, 4, -4)
+    tickPlus.label = Label(tickPlus, '+', 24)
+    LayoutHelpers.AtCenterIn(tickPlus.label, tickPlus, -10, 11)
+    tickPlus:Hide()
     local cross = OrderButton(parent, 'cross')
     cross.Depth:Set(100)
     LayoutHelpers.AtLeftTopIn(cross, parent)
@@ -413,7 +422,7 @@ function Create(parent)
     mark:Hide()
 
     pieces = {row = row, box = box, plus = plus, groups = groups, timeline = timeline, undo = undo, keys = keys,
-        tick = tick, cross = cross, mark = mark, said = {}, looks = 0, colour = false}
+        tick = tick, cross = cross, tickplus = tickPlus, mark = mark, said = {}, looks = 0, colour = false}
 end
 
 --- Whether a piece's box and one of the boxes the player opened (left, top, right and bottom of each) share more than
@@ -457,7 +466,8 @@ end
 
 --- The draft's tick and the cross while either shows: the tick a gap above the construction panel's top (`anchors.top`,
 --- the map's bottom where it does not show) and left of the column at the right (`anchors.left`, the map's right), the
---- cross a gap left of it, where it stands also while the tick does not show.
+--- cross a gap left of it, where it stands also while the tick does not show, and the tick with Plus's + a gap above
+--- the tick, where it leaves both in their places.
 local function PlaceTickAndCross(anchors)
     local view = WorldView.viewLeft
     local tick, cross = pieces.tick, pieces.cross
@@ -468,16 +478,20 @@ local function PlaceTickAndCross(anchors)
     tick.Top:Set(bottom - gap - tick.Height())
     cross.Left:Set(tick.Left() - gap - cross.Width())
     cross.Top:Set(tick.Top())
+    local tickPlus = pieces.tickplus
+    tickPlus.Left:Set(tick.Left())
+    tickPlus.Top:Set(tick.Top() - gap - tickPlus.Height())
 end
 
 --- Each frame of the session's UI: Box and Plus as the touch layer has them, Groups as it is, the undo's button with
 --- its time, the draft's tick while the draft is open and the cross while Griff's Esc has something to put away
---- (`anchors`: where the construction panel and the column at the right begin, griff.lua DraftAnchors), each stepping
---- aside from what the player opened (`opened`, opened.lua's boxes) and all of them while FAF's UI is hidden
---- (`hidden`); Groups' icon in one's own icons' colour (`colour`, griffgroups.lua's); where Box, Plus, the undo's
---- button, the tick and the cross are, for the touch layer's fingers, where that changed; the marked waypoint. `delta`:
---- the frame's seconds, for the glow's pulse.
-function Frame(opened, delta, anchors, hidden, colour)
+--- (`anchors`: where the construction panel and the column at the right begin, griff.lua DraftAnchors) and the tick
+--- with Plus's + while the plans it queues after the builders' orders get built (`queues`, griff.lua PlansCanFollow),
+--- each stepping aside from what the player opened (`opened`, opened.lua's boxes) and all of them while FAF's UI is
+--- hidden (`hidden`); Groups' icon in one's own icons' colour (`colour`, griffgroups.lua's); where Box, Plus, the
+--- undo's button, the tick, the cross and the tick with Plus's + are, for the touch layer's fingers, where that
+--- changed; the marked waypoint. `delta`: the frame's seconds, for the glow's pulse.
+function Frame(opened, delta, anchors, hidden, colour, queues)
     if not pieces then
         return
     end
@@ -498,6 +512,7 @@ function Frame(opened, delta, anchors, hidden, colour)
     Look(pieces.undo, Bit(UNDO_HELD), false, delta)
     Look(pieces.tick, Bit(TICK_HELD), false, delta)
     Look(pieces.cross, Bit(CROSS_HELD), false, delta)
+    Look(pieces.tickplus, Bit(TICK_PLUS_HELD), false, delta)
     if colour and colour ~= '' and pieces.colour ~= colour then
         for _, icon in pieces.groups.icons do
             icon:SetColorMask(colour)
@@ -519,8 +534,10 @@ function Frame(opened, delta, anchors, hidden, colour)
         Keys.Close()
     end
     local places = {}
+    -- Each piece in the touch layer's order, whether it is wanted, and whether only this frame knows that: the touch
+    -- layer does not know the builders' orders.
     for _, item in {{'box', true}, {'plus', true}, {'undo', undoShown ~= UNDO_NONE}, {'tick', drafting},
-            {'cross', escapes}} do
+            {'cross', escapes}, {'tickplus', drafting and queues, true}} do
         local piece = pieces[item[1]]
         local wanted = shown and item[2]
         local aside = Show(piece, wanted, opened)
@@ -528,8 +545,9 @@ function Frame(opened, delta, anchors, hidden, colour)
         table.insert(places, piece.Top())
         table.insert(places, piece.Right())
         table.insert(places, piece.Bottom())
-        -- Hidden with FAF's UI, a piece the touch layer knows is aside: its view takes no finger.
-        table.insert(places, (aside or (hidden and item[2])) and 1 or 0)
+        -- Hidden with FAF's UI, a piece the touch layer knows is aside: its view takes no finger; so is one that only
+        -- this frame knows is not wanted.
+        table.insert(places, (aside or (hidden and item[2]) or (item[3] and not wanted)) and 1 or 0)
     end
     Show(pieces.groups, shown, opened)
     if pieces.timeline then

@@ -121,6 +121,7 @@ With Griff a build icon of FAF's construction panel opens Griff's draft instead 
 - A drag from the newest plan draws a line of them, in one of eight directions; a drag from another plan moves the whole draft; with Box and an extractor picked, a box over deposits plans one on each free deposit in it. Any other drag pans, and a second finger gives the line, the move or the box up.
 - A finger that rests 400 ms on the map, on no plan, shows the plan its lift will place under it.
 - The tick orders the plans: FAF's build mode and a click per plan, for the builders that were selected. Their queues are replaced, or with Plus the plans are queued after them.
+- The tick with Plus's + stands above the tick: a tap queues the plans after what the builders do, as the tick with Plus does, so that a building under way is not left; builders without orders build them at once, as with the tick, so it stays when they finish theirs. It does not show while each builder's orders hold one that never ends, an assist (FAF's Guard) or a patrol, as a plan behind it would never be built.
 - The cross, or a quick tap of two fingers, drops the draft.
 
 A draft holds 30 plans at most. Another build icon takes its building for the next plans. Plans show as the ghosts of FAF's build preview, and the map draws the ground each building takes as FAF's build mode does (`src/moho/ui/GriffSkirts.h`): of each plan, of the line a finger draws, of each structure in view, brighter beside a plan that gains adjacency from it. An order armed while the draft has plans is refused with a hint: tick or drop them first.
@@ -141,7 +142,7 @@ Griff has no Ctrl to make a control group with, so groups 1, 2 and 3 always show
 
 Everything Griff shows is FAF's UI, in FAF's look and at the HUD's scale:
 
-- the rail, the Undo button, Keys and its actions, and the draft's tick and cross above the construction panel, made as FAF's orders panel makes its buttons (`griffhud.lua`); its hints where FAF prints its own messages;
+- the rail, the Undo button, Keys and its actions, and the draft's tick, its cross and the tick with Plus's + above the construction panel, made as FAF's orders panel makes its buttons (`griffhud.lua`); its hints where FAF prints its own messages;
 - the panel of key actions, in FAF's popup (`griffkeys.lua`);
 - the handle, a resting finger's ring, a route being drawn as FAF's command graph draws an ordered one with its label in FAF's tooltip, the draft's plans and Box's box over deposits (`griffmap.lua`);
 - the groups' icons (`griffgroups.lua`).
