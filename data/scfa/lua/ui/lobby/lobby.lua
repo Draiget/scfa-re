@@ -373,13 +373,45 @@ end
 
 do
     local originalUpdate = UpdateGame
+    -- A combo consumes MouseEnter and MouseExit before the row sees them. The map also sends the name control
+    -- synthetic enter/exit events for a start marker; only the actual pointer events have coordinates.
+    local function TrackPointer(row, control)
+        if not control or not control.HandleEvent then return end
+        local handle = control.HandleEvent
+        control.HandleEvent = function(self, event)
+            if event.MouseX then
+                if event.Type == 'MouseEnter' then row.scfaOver = true end
+                if event.Type == 'MouseExit' then row.scfaOver = false end
+            end
+            return handle(self, event)
+        end
+    end
+
+    local function Open(combo)
+        return combo and combo._dropdown and not combo._dropdown:IsHidden()
+    end
+
     -- Rows move on screen only: every player keeps the seat, team and start position they had.
     local function SortClassicLobbyRows()
         if not GUI or not GUI.labelGroup or not GUI.slots or not gameInfo or not gameInfo.PlayerOptions then return end
         local count = table.getn(GUI.slots)
         local hidden = {}
         for slot = 1, count do
-            hidden[slot] = GUI.slots[slot]:IsHidden()
+            local row = GUI.slots[slot]
+            if not row.scfaPointerTracked then
+                TrackPointer(row, row)
+                TrackPointer(row, row.name)
+                TrackPointer(row, row.team)
+                TrackPointer(row, row.faction)
+                TrackPointer(row, row.color)
+                TrackPointer(row, row.ready)
+                row.scfaPointerTracked = true
+            end
+            hidden[slot] = row:IsHidden()
+            if not hidden[slot] and (row.scfaOver or Open(row.name) or Open(row.team) or Open(row.faction)
+                or Open(row.color)) then
+                return true -- retry when the pointer and any open menu are clear
+            end
         end
         local order = ScfaRatingOrder(gameInfo.PlayerOptions, hidden, count)
         local key = ''
@@ -406,11 +438,26 @@ do
     -- Only the look of the list: a failure here leaves the rows where they were and the lobby working.
     local saidSortFailed = false
     local function SortRowsSafely()
-        local ok, problem = pcall(SortClassicLobbyRows)
+        local ok, held = pcall(SortClassicLobbyRows)
         if not ok and not saidSortFailed then
             saidSortFailed = true
-            WARN('scfa-re lobby rating order: ' .. tostring(problem))
+            WARN('scfa-re lobby rating order: ' .. tostring(held))
         end
+        return ok and held
+    end
+
+    -- A pointer exit or closing a combo need not cause another UpdateGame. Keep just one pending sort.
+    local function QueueSort()
+        local screen = GUI
+        if not screen or not screen.uiCreated or screen.ratingSortQueued then return end
+        screen.ratingSortQueued = true
+        ForkThread(function()
+            WaitFrames(1)
+            while GUI == screen and screen.uiCreated and SortRowsSafely() do
+                WaitSeconds(0.1)
+            end
+            screen.ratingSortQueued = false
+        end)
     end
 
     -- FAF also redraws individual slots on joins, leaves and seat changes.
@@ -418,19 +465,12 @@ do
     local refreshBeforeRatingSort = refreshObserverList
     refreshObserverList = function()
         refreshBeforeRatingSort()
-        local screen = GUI
-        if not screen or not screen.uiCreated or screen.ratingSortQueued then return end
-        screen.ratingSortQueued = true
-        ForkThread(function()
-            WaitFrames(1)
-            screen.ratingSortQueued = false
-            if GUI == screen and screen.uiCreated then SortRowsSafely() end
-        end)
+        QueueSort()
     end
 
     UpdateGame = function(...)
         local result = originalUpdate(unpack(arg))
-        SortRowsSafely()
+        if SortRowsSafely() then QueueSort() end
         return result
     end
 end
@@ -566,6 +606,9 @@ do
     api.IsSinglePlayer = function() return singlePlayer end
     api.GameName = function() return gameName or '' end
     api.NumSlots = function() return numOpenSlots end
+    api.RatedSlotOrder = function()
+        return ScfaRatingOrder(gameInfo.PlayerOptions, {}, numOpenSlots)
+    end
     api.GUI = function() return GUI end
     api.IsColorFree = function(index, slot) return IsColorFree(index, slot) end
     api.ShowMapPositions = function(control, scenario) ShowMapPositions(control, scenario) end

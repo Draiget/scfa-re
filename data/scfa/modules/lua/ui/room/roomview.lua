@@ -419,8 +419,10 @@ local function MakeSlotRow(view, parent, slot, layout)
         cpu:DisableHitTest()
         Theme.HitArea(cpu, function(self, event)
             if event.Type == 'MouseEnter' then
+                row.overPart = 'cpu'
                 view:SimSpeedTip(row, cpu)
             elseif event.Type == 'MouseExit' then
+                row.overPart = nil
                 if view.simTip then
                     view.simTip:Quiet()
                 end
@@ -481,6 +483,7 @@ local function MakeSlotRow(view, parent, slot, layout)
     end, 'ghost', { icon = 'chevronDown', width = Column(layout, 'menu').width, height = finger and 34 or 28 })
     menu.Right:Set(ColumnRight(row, 'menu', layout))
     LayoutHelpers.AtVerticalCenterIn(menu, row)
+    menu.onHover = function(over) row.overPart = over and 'menu' or nil end
     parts.menu = menu
 
     local mark = Theme.Rect(row, C.accent)
@@ -843,7 +846,7 @@ function LobbyView:OpenSlotMenu(slot, anchor)
     end
     local api = self.api
     local view = self
-    Widgets.Dropdown(anchor, items, function(item)
+    self.slotMenu = Widgets.Dropdown(anchor, items, function(item)
         if item.key == 'scfa_friend' then
             local ok, why = FafOnline_SetFriend(friendId, not IsFriend(friendId))
             if not ok then
@@ -869,7 +872,7 @@ function LobbyView:OpenPicker(kind, slot, anchor)
             table.insert(items, { free and ('Colour ' .. index) or ('Colour ' .. index .. ' (taken)'), key = index,
                 swatch = color, color = free and C.text or C.subtle })
         end
-        Widgets.Dropdown(anchor, items, function(item)
+        self.slotMenu = Widgets.Dropdown(anchor, items, function(item)
             fafSlot.color:SetItem(item.key)
             fafSlot.color.OnClick(fafSlot.color, item.key)
         end, { width = 200, maxRows = 12 })
@@ -877,7 +880,7 @@ function LobbyView:OpenPicker(kind, slot, anchor)
         for index, key in fafSlot.AvailableFactions or {} do
             table.insert(items, { FactionName(key), key = index, icon = FactionIcon(key) })
         end
-        Widgets.Dropdown(anchor, items, function(item)
+        self.slotMenu = Widgets.Dropdown(anchor, items, function(item)
             fafSlot.faction:SetItem(item.key)
             fafSlot.faction.OnClick(fafSlot.faction, item.key)
         end, { width = 200 })
@@ -886,7 +889,7 @@ function LobbyView:OpenPicker(kind, slot, anchor)
         for team = 1, 8 do
             table.insert(items, { 'Team ' .. team, key = team + 1 })
         end
-        Widgets.Dropdown(anchor, items, function(item)
+        self.slotMenu = Widgets.Dropdown(anchor, items, function(item)
             fafSlot.team:SetItem(item.key)
             fafSlot.team.OnClick(fafSlot.team, item.key, '')
         end, { width = 160 })
@@ -1182,9 +1185,31 @@ function LobbyView:BuildMapList(panel)
     }, function(item)
         view:PickListedMap(item)
     end, { sort = false })
+    -- Players and size: chips as the mockup's skirmish shows them; a filter reads every map's facts, a few a frame
+    local filters = { players = 'any', size = 'any' }
+    local Fill
+    local function FilterRow(labelText, entries, field, above)
+        local label = Theme.Text(panel, labelText, 12, C.muted, true)
+        local chips = Widgets.Chips(panel, entries, function(key)
+            filters[field] = key
+            list:ResetScroll()
+            Fill()
+        end)
+        chips:Set('any')
+        chips.Left:Set(function() return panel.Left() + Scale(78) end)
+        chips.Top:Set(function() return above.Bottom() + Scale(8) end)
+        label.Left:Set(function() return panel.Left() + Scale(14) end)
+        label.Top:Set(function() return chips.Top() + math.floor((chips.Height() - label.Height()) / 2) end)
+        return chips
+    end
+    local playerChips = FilterRow('Players', { { 'any', 'Any' }, { 2, '2' }, { 4, '4' }, { 6, '6' }, { 8, '8+' } },
+        'players', search)
+    local sizeChips = FilterRow('Size', { { 'any', 'Any' }, { 5, '5' }, { 10, '10' }, { 20, '20' }, { 40, '40' },
+        { 80, '80' } }, 'size', playerChips)
     list.Left:Set(function() return panel.Left() + Scale(6) end)
     list.Right:Set(function() return panel.Right() - Scale(6) end)
-    list.Top:Set(function() return search.Bottom() + Scale(8) end)
+    list.Top:Set(function() return sizeChips.Bottom() + Scale(8) end)
+    self.mapChips = { players = playerChips, size = sizeChips }
     list.Bottom:Set(function() return panel.Bottom() - Scale(8) end)
     --- A row clicked: that map, unless it is the one the game has. FAF's lobby reads the map on this thread, so the
     --- row and the dots show the pick first, and the map is set two frames later.
@@ -1212,12 +1237,63 @@ function LobbyView:BuildMapList(panel)
         table.insert(paths, path)
     end
     table.sort(paths, function(a, b) return string.lower(a) < string.lower(b) end)
-    local function Fill()
+    -- 2 is two players, 4 three or four, 6 five or six, 8 seven and more (a one-player map shows under Any only); a
+    -- size is that size, 80 is 80 km and more
+    local function Fits(fact)
+        local players, km = filters.players, filters.size
+        local fewest = players == 2 and 2 or (players ~= 'any' and players - 1)
+        if players ~= 'any' and not (fact.players >= fewest and (players == 8 or fact.players <= players)) then
+            return false
+        end
+        if km ~= 'any' and not (fact.km == km or (km == 80 and fact.km >= 80)) then
+            return false
+        end
+        return true
+    end
+    local reading = nil
+    local function ReadFacts()
+        -- every map's facts, two a frame (a map takes 1.3 ms on average to read, some 6 ms), so a filter can sort
+        -- them out without stopping the frame; dots meanwhile, and the list filled again every 30 maps
+        if reading then
+            return
+        end
+        reading = ForkThread(function()
+            Theme.SetVisible(loader, true)
+            loader:SetNeedsFrameUpdate(true)
+            local count = 0
+            for _, path in paths do
+                if facts[path] == nil then
+                    Facts(path)
+                    count = count + 1
+                    if math.mod(count, 2) == 0 then
+                        WaitFrames(1)
+                        if IsDestroyed(panel) then
+                            return
+                        end
+                    end
+                    if math.mod(count, 30) == 0 then
+                        Fill()
+                    end
+                end
+            end
+            if not IsDestroyed(loader) and not view.mapPending then
+                Theme.SetVisible(loader, false)
+                loader:SetNeedsFrameUpdate(false)
+            end
+            Fill()
+        end)
+    end
+    Fill = function()
         local filter = string.lower(search.edit:GetText())
+        local filtered = filters.players ~= 'any' or filters.size ~= 'any'
+        if filtered then
+            ReadFacts()
+        end
         local items = {}
         for _, path in paths do
-            if filter == '' or string.find(string.lower(path), filter, 1, true) or
-                (facts[path] and string.find(string.lower(facts[path].name), filter, 1, true)) then
+            if (filter == '' or string.find(string.lower(path), filter, 1, true) or
+                (facts[path] and string.find(string.lower(facts[path].name), filter, 1, true))) and
+                (not filtered or (facts[path] and Fits(facts[path]))) then
                 table.insert(items, { key = string.lower(path), path = path })
             end
         end
@@ -1722,7 +1798,7 @@ function LobbyView:Build()
         -- Both end before the buttons, however long a host's title is.
         for _, loopText in { self.title, self.subtitle } do
             local text = loopText
-            text:SetClipToWidth(true)
+            Theme.Clip(text)
             text.Width:Set(function() return math.min(math.ceil(text.TextAdvance()) + 1, view.headerEnd() - text.Left()) end)
         end
     end
@@ -1816,7 +1892,7 @@ function LobbyView:Build()
         browse.Right:Set(function() return nextButton.Left() - Scale(10) end)
         LayoutHelpers.AtTopIn(browse, root, 16)
         firstButton = browse
-        self.title:SetClipToWidth(true)
+        Theme.Clip(self.title)
         self.title.Width:Set(function()
             return math.max(1, math.min(view.title:GetStringAdvance(view.title.shown or '') + Scale(3),
                 browse.Left() - view.title.Left() - Scale(12)))
@@ -2418,6 +2494,7 @@ function LobbyView:BuildRows()
         row:Destroy()
     end
     self.rows = {}
+    self.placedSlots = nil
     local slots = math.max(2, self.api.NumSlots())
     self.builtSlots = self.api.NumSlots()
     local area = self.rowsArea
@@ -2455,24 +2532,80 @@ function LobbyView:BuildRows()
     self:PlaceRows()
 end
 
+-- The rating order as one string, to tell whether it changed (the game's table.concat takes strings only).
+local function OrderKey(order)
+    local key = ''
+    for _, slot in order or {} do
+        key = key .. tostring(slot) .. ' '
+    end
+    return key
+end
+
+-- A join must not change the target of a right-click. Scrolling also places rows, so use the same order there
+-- until the pointer leaves and any slot menu has closed. The next refresh takes the latest ratings.
+function LobbyView:RowOrder()
+    if self.placedSlots then
+        if self.slotMenu then
+            if not IsDestroyed(self.slotMenu) then return self.placedSlots end
+            self.slotMenu = nil
+        end
+        for _, row in self.rows do
+            if row.over or row.overPart then return self.placedSlots end
+        end
+    end
+    return self.api.RatedSlotOrder and self.api.RatedSlotOrder()
+end
+
+function LobbyView:RefreshRows()
+    if self.api.NumSlots() ~= self.builtSlots then
+        self:BuildRows()
+        Theme.RepaintAll()
+    else
+        -- Rows move only when the rating order changes; this runs every refresh, so an unchanged order is left alone.
+        local order = self:RowOrder()
+        if OrderKey(order) ~= self.placedOrder then
+            self:PlaceRows()
+        end
+    end
+    for _, row in self.rows do
+        self:PaintSlot(row)
+    end
+end
+
 --- Puts the rows on screen from the first shown one on (a low window's list is scrolled, elsewhere all show).
 function LobbyView:PlaceRows()
     local area, pitch = self.rowsArea, self.rowPitch
     local scalePitch = Scale(pitch)
+    local order = self:RowOrder()
+    -- A map with more start spots changes the seat count before the next refresh builds rows for it: until then the
+    -- rows keep their slot order.
+    if order and table.getn(order) ~= table.getn(self.rows) then
+        order = nil
+    end
+    self.placedSlots = order
+    self.placedOrder = OrderKey(order)
+    local first = self.slots and self.slots.top or 1
     if self.slots and self.rowsContent then
-        local first = self.slots.top or 1
         local areaH = area.Height()
-        local shiftPx = math.floor((first - 1) * scalePitch + 0.5)
-        self.rowsContent:SetShift(shiftPx)
-        for slot, row in self.rows do
-            local topPx = math.floor((slot - first) * scalePitch + 0.5)
+        self.rowsContent:SetShift(math.floor((first - 1) * scalePitch + 0.5))
+        for position = 1, table.getn(self.rows) do
+            local slot = order and order[position] or position
+            local row = self.rows[slot]
+            -- BuildRows anchors each row at its slot. Only a rating change needs a new anchor.
+            if (row.ratedPosition or slot) ~= position then
+                local offset = (position - 1) * pitch
+                row.Top:Set(function() return self.rowsContent.Top() + Scale(offset) end)
+                row.ratedPosition = position
+            end
+            local topPx = math.floor((position - first) * scalePitch + 0.5)
             Theme.SetVisible(row, topPx + row.Height() > 0 and topPx < areaH)
         end
         self.slots.mark:Update()
         return
     end
-    for slot, row in self.rows do
-        local at = slot - 1
+    for position = 1, table.getn(self.rows) do
+        local row = self.rows[order and order[position] or position]
+        local at = position - first
         local topPx = math.floor(at * scalePitch + 0.5)
         row.Top:Set(function() return area.Top() + topPx end)
         Theme.SetVisible(row, at >= 0 and at < self.slotsShown)
@@ -2735,13 +2868,7 @@ function LobbyView:Refresh()
         self.links = rawget(_G, 'ScfaNet_Links') and ScfaNet_Links() or nil
         self:RefreshNetwork(info)
 
-        if api.NumSlots() ~= self.builtSlots then
-            self:BuildRows()
-            Theme.RepaintAll()
-        end
-        for _, row in self.rows do
-            self:PaintSlot(row)
-        end
+        self:RefreshRows()
         self:RefreshMap()
 
         -- Mods and restrictions.

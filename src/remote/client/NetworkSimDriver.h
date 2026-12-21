@@ -14,6 +14,7 @@
 #include <span>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -25,6 +26,7 @@
 #include "remote/client/BeatClock.h"
 #include "remote/client/BeatSynthesis.h"
 #include "remote/client/InterpBuffer.h"
+#include "remote/client/GuessRoute.h"
 #include "remote/client/OwnUnitPredictor.h"
 #include "remote/client/RemoteClientManager.h"
 #include "remote/client/ServerLaneMeter.h"
@@ -179,6 +181,18 @@ namespace scfa::remote::client
      * units gone from the view are forgotten; issue #795: the view's path lane (wire/PathLane.h), their routes.
      */
     void FeedPredictor(const moho::SSyncData& packet, std::span<const std::uint8_t> paths);
+    /**
+     * Issue #795: the route an own unit takes round what this client knows stands in the way, from the map's blocking
+     * terrain and the structures it holds (PredictRoute.h), for the predictor's `RoutePlanner`.
+     */
+    void GuessRoute(
+      std::uint32_t id,
+      float fromX,
+      float fromZ,
+      float toX,
+      float toZ,
+      std::vector<std::array<float, 2>>& corners
+    );
     /** The packet the session takes now: the player's own units at the predictor's places. */
     void PredictOwnUnits(moho::SSyncData& packet, const SBeatStamp& stamp);
     /** Issue #793: the units the beat erases or deletes leave the session's ids, with what was kept of them. */
@@ -331,6 +345,7 @@ namespace scfa::remote::client
     static constexpr std::size_t kLeadWindow = 32;
     std::uint64_t mLuaLanesBad = 0;
     std::uint64_t mPathLanesBad = 0; // issue #795: path lanes that didn't decode
+    COwnRouteGuesser mGuesser;       // issue #795: the routes guessed for own units' orders (GuessRoute.h)
     std::uint64_t mLuaTablesLogged = 0;
   };
 

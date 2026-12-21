@@ -417,6 +417,72 @@ function MapPicture(frame)
     return picture
 end
 
+--- A row of short choices, one of them chosen (a filter's "Any, 2, 4, 6, 8+"): {key, label} each; onPick(key).
+--- :Set(key) marks one. Its width is its chips'; the caller places its left and top.
+function Chips(parent, entries, onPick, height)
+    local chips = Group(parent)
+    chips:DisableHitTest()
+    LayoutHelpers.SetHeight(chips, height or 24)
+    chips.items = {}
+    for i, entry in entries do
+        local chip = Theme.Panel(chips, C.field, C.line)
+        chip.key = entry[1]
+        chip.label = Theme.Text(chip, entry[2], 12, C.muted, true)
+        LayoutHelpers.AtCenterIn(chip.label, chip)
+        chip.Top:Set(chips.Top)
+        chip.Bottom:Set(chips.Bottom)
+        chip.Height:Set(function() return chip.Bottom() - chip.Top() end)
+        chip.Width:Set(function() return chip.label.Width() + Scale(20) end)
+        if i == 1 then
+            chip.Left:Set(chips.Left)
+        else
+            local before = chips.items[i - 1]
+            chip.Left:Set(function() return before.Right() + Scale(6) end)
+        end
+        Theme.HitArea(chip, function(self, event)
+            if event.Type == 'MouseEnter' then
+                chip.over = true
+                chips:Paint()
+            elseif event.Type == 'MouseExit' then
+                chip.over = false
+                chips:Paint()
+            elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
+                if chips.chosen ~= chip.key then
+                    Theme.ClickSound()
+                    chips:Set(chip.key)
+                    onPick(chip.key)
+                end
+                return true
+            end
+            return false
+        end)
+        chips.items[i] = chip
+    end
+    local last = chips.items[table.getn(chips.items)]
+    chips.Width:Set(function() return last.Right() - chips.Left() end)
+    chips.Paint = function(self)
+        for _, chip in self.items do
+            local chosen = chip.key == self.chosen
+            chip:SetColors(chosen and C.selected or (chip.over and C.raised or C.field), chosen and C.accent or
+                (chip.over and C.lineStrong or C.line))
+            Theme.SetColor(chip.label, chosen and C.accent or (chip.over and C.text or C.muted))
+        end
+    end
+    chips.Set = function(self, key)
+        self.chosen = key
+        self:Paint()
+    end
+    --- As a click on the chip of `key`.
+    chips.Pick = function(self, key)
+        if self.chosen ~= key then
+            self:Set(key)
+            onPick(key)
+        end
+    end
+    chips:Paint()
+    return chips
+end
+
 --- Tabs along a page's heading: {key, label} each; onPick(key). :Set(chosen, counts) marks one and writes counts.
 function Tabs(parent, entries, onPick)
     local tabs = Group(parent)

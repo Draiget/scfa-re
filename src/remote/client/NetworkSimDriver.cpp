@@ -31,6 +31,7 @@
 #include "moho/misc/LaunchInfoBase.h"
 #include "moho/resource/CSimResources.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
+#include "moho/containers/SCoordsVec2.h"
 #include "moho/net/CMessage.h"
 #include "moho/net/CMessageStream.h"
 #include "moho/net/MatchLobbyMsg.h"
@@ -360,6 +361,16 @@ namespace scfa::remote::client
     mPredict.SetHeights([this](const float x, const float z) {
       const moho::CHeightField* const field = mCarried && mCarried->terrain ? mCarried->terrain.get() : mSeedHeights;
       return field != nullptr ? field->GetElevation(x, z) : 0.0f;
+    });
+    mPredict.SetRoutePlanner([this](
+                               const std::uint32_t id,
+                               const float fromX,
+                               const float fromZ,
+                               const float toX,
+                               const float toZ,
+                               std::vector<std::array<float, 2>>& corners
+                             ) {
+      GuessRoute(id, fromX, fromZ, toX, toZ, corners);
     });
     mEmptySync = EmptyTableBytes(*mEmptySyncLua);
     mResources.reset(new moho::CSimResources());
@@ -719,6 +730,27 @@ namespace scfa::remote::client
     }
   }
 
+  void CNetworkSimDriver::GuessRoute(
+    const std::uint32_t id,
+    const float fromX,
+    const float fromZ,
+    const float toX,
+    const float toZ,
+    std::vector<std::array<float, 2>>& corners
+  )
+  {
+    corners.clear();
+    moho::CWldSession* const session = moho::WLD_GetActiveSession();
+    if (!mViews || session == nullptr || session->mWldMap == nullptr || session->mWldMap->mTerrainRes == nullptr) {
+      return;
+    }
+    const moho::STIMap* const map = session->mWldMap->mTerrainRes->mMap;
+    if (map == nullptr) {
+      return;
+    }
+    (void)mGuesser.Guess(*map, mViews->Rebuilder(), mViewsTaken, id, fromX, fromZ, toX, toZ, corners);
+  }
+
   void CNetworkSimDriver::PredictOwnUnits(
     moho::SSyncData& packet,
     const SBeatStamp& stamp
@@ -856,8 +888,9 @@ namespace scfa::remote::client
         "%llu answers unpaired; %llu poses placed with them (%llu with a view's bones ahead of the display), %llu "
         "with their walk led (%llu while the data still stood); %llu own shots started at a led unit; %llu led poses "
         "a step on, %llu of them with the bones unchanged; %llu routes from the server (%llu for units not held, %llu "
-        "lanes "
-        "bad)",
+        "lanes bad); routes guessed: %llu straight, %llu round something, %llu to the nearest reachable, %llu boxed "
+        "in, "
+        "%llu cut short (%.1f ms)",
         static_cast<unsigned long long>(stats.moveCommands),
         static_cast<unsigned long long>(stats.commands),
         static_cast<unsigned long long>(stats.refused),
@@ -881,7 +914,13 @@ namespace scfa::remote::client
         static_cast<unsigned long long>(mLedBonesStill),
         static_cast<unsigned long long>(stats.paths),
         static_cast<unsigned long long>(stats.pathsUnknown),
-        static_cast<unsigned long long>(mPathLanesBad)
+        static_cast<unsigned long long>(mPathLanesBad),
+        static_cast<unsigned long long>(mGuesser.Counts()[0]),
+        static_cast<unsigned long long>(mGuesser.Counts()[1]),
+        static_cast<unsigned long long>(mGuesser.Counts()[2]),
+        static_cast<unsigned long long>(mGuesser.Counts()[3]),
+        static_cast<unsigned long long>(mGuesser.Counts()[4]),
+        mGuesser.Milliseconds()
       );
     }
   }

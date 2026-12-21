@@ -5519,7 +5519,8 @@ function TestWalk()
             local function Pending()
                 local parts = {}
                 for _, key in { 'scfa_visual_preset', 'water_sim', 'ambient_occlusion', 'water_reflections',
-                                'texture_anisotropy', 'shadow_filtering' } do
+                                'texture_anisotropy', 'shadow_filtering', 'modern_lighting', 'hdr', 'sky_sim',
+                                'fidelity', 'shadow_quality', 'cloud_shadows' } do
                     table.insert(parts, key .. '=' .. tostring(options.pending[key]))
                 end
                 return table.concat(parts, ' ')
@@ -5527,6 +5528,7 @@ function TestWalk()
             local preset = logic.FindOptionItem('scfa_visual_preset')
             local waterSim = logic.FindOptionItem('water_sim')
             Step('preset: listed ' .. tostring(preset ~= nil) .. ', saved ' .. Pending())
+            Step('preset: cloud shadows listed ' .. tostring(logic.FindOptionItem('cloud_shadows') ~= nil))
             if preset and waterSim then
                 options:Set(preset, 'original')
                 Step('preset: original picked, pending ' .. Pending())
@@ -5536,6 +5538,17 @@ function TestWalk()
                 Step('preset: enhanced picked, pending ' .. Pending())
                 options:Set(preset, 'balanced')
                 Step('preset: balanced picked, pending ' .. Pending())
+                -- High: every addition on, FAF's fidelity and shadow quality at their top, the Lua rows (hdr, sky_sim)
+                -- with it; one of those changed by hand shows Custom; Balanced leaves fidelity as it is
+                local fidelity = logic.FindOptionItem('fidelity')
+                options:Set(preset, 'high')
+                Step('preset: high picked, pending ' .. Pending())
+                if fidelity then
+                    options:Set(fidelity, 1)
+                    Step('preset: fidelity set by hand, pending ' .. Pending())
+                end
+                options:Set(preset, 'balanced')
+                Step('preset: balanced again, pending ' .. Pending())
                 options:Revert()
                 Step('preset: reverted, pending ' .. Pending())
             end

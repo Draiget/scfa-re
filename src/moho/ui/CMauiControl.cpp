@@ -2,9 +2,12 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/ui/UiPrivate.h"
 #include "moho/ui/UiTransition.h"
+#include "moho/ui/UiShownList.h"
 
 #include <algorithm>
 #include <cstdint>
+#include <unordered_map>
+#include <vector>
 
 #include "scfa/gal/RenderProfiler.h"
 
@@ -1783,6 +1786,7 @@ moho::CMauiControl::CMauiControl(
 
     mRenderPass = parent->mRenderPass;
     mRootFrame = parent->mRootFrame;
+    UI_ShownListControlAdded(mRootFrame); // Added in our engine implementation (UiShownList.h)
   }
 
   LuaPlus::LuaObject& controlLuaObject = mLuaObj;
@@ -2065,7 +2069,18 @@ void moho::CMauiControl::Render()
     return;
   }
 
-  const bool depthChanged = RefreshDepthLaneForSubtree(this);
+  // the shown controls kept from the last frames are the set the walk below refreshes (it skips hidden ones)
+  bool depthChanged = false;
+  const bool walkAll = UI_ShownListTakeWalk(this);
+  if (const std::vector<CMauiControl*>* const shown = walkAll ? nullptr : UI_ShownList(this); shown != nullptr) {
+    for (CMauiControl* const control : *shown) {
+      if (RefreshDepthLaneForControl(control)) {
+        depthChanged = true;
+      }
+    }
+  } else {
+    depthChanged = RefreshDepthLaneForSubtree(this);
+  }
   if (!depthChanged && !mInvalidated) {
     return;
   }
@@ -2074,6 +2089,7 @@ void moho::CMauiControl::Render()
   RebuildRenderedChildrenLane(this);
   SortRenderedChildrenByDepth(mRenderedChildren);
   mInvalidated = false;
+  UI_ShownListStale();
 }
 
 /**
@@ -2120,6 +2136,9 @@ void moho::CMauiControl::SetHidden(
   }
 
   const bool wasClipActive = mClipChildren && !mIsHidden;
+  if (mIsHidden != hidden) {
+    UI_ShownListStale();
+  }
   mIsHidden = hidden;
   UpdateVisibleClipCount(wasClipActive, mClipChildren && !mIsHidden);
 
@@ -2435,7 +2454,13 @@ float moho::CMauiControl::Layout(
   if (!mLayoutValid) {
     // The observer first: it works the seven out and subscribes to them. A change while they are read below clears
     // mLayoutValid again through its OnDirty, so the next call reads afresh. A value that cannot be worked out (the
-    // observer's call fails too) is read again next time, as before; LuaPlus refusing turns the copy off here.
+    // observer's call fails too) is read directly; a failed observer gets no OnDirty, so it is tried again after a
+    // wait of reads that doubles with each failure. LuaPlus refusing turns the copy off here.
+    constexpr std::uint16_t kLayoutRetryMax = 256;
+    if (mLayoutRetryIn > 0) {
+      --mLayoutRetryIn;
+      return CScriptLazyVar_float::GetValue(&LayoutVar(field));
+    }
     bool watched = false;
     try {
       watched = WatchLayout();
@@ -2443,6 +2468,13 @@ float moho::CMauiControl::Layout(
       mLayoutObserverFailed = true;
     }
     mLayoutValid = watched;
+    if (watched) {
+      mLayoutRetryWait = 1;
+    } else {
+      mLayoutRetryIn = mLayoutRetryWait;
+      mLayoutRetryWait =
+        static_cast<std::uint16_t>((std::min)(mLayoutRetryWait * 2, static_cast<int>(kLayoutRetryMax)));
+    }
     if (!watched) {
       // One of the seven cannot be worked out (a control nobody placed): only the one asked for is read, as without
       // the copy, so asking a control's depth never evaluates (and warns about) its edges.
@@ -2564,6 +2596,82 @@ namespace moho
     "at the first one hit; 0 visits every control; 2 does both and logs when they differ.",
     &ui_FastHitTest
   );
+} // namespace moho
+
+namespace moho
+{
+  int ui_ShownList = 1;
+
+  TConVar<int> gTConVar_ui_ShownList(
+    "ui_ShownList",
+    "Interface: 1 (default) keeps each frame's shown controls in draw order between frames, so the depth refresh and "
+    "the draw passes visit what is on screen; 0 visits every control each time.",
+    &ui_ShownList
+  );
+
+  namespace
+  {
+    struct ShownList
+    {
+      std::uint64_t generation = 0;
+      std::vector<CMauiControl*> controls;
+    };
+    std::uint64_t gShownGeneration = 1;
+    std::unordered_map<const CMauiControl*, ShownList> gShownLists;
+    std::vector<const CMauiControl*> gShownWalkRoots; // roots with a control made since their last depth refresh
+  } // namespace
+
+  void UI_ShownListStale() noexcept
+  {
+    ++gShownGeneration;
+  }
+
+  void UI_ShownListControlAdded(
+    const CMauiControl* const root
+  ) noexcept
+  {
+    if (std::find(gShownWalkRoots.begin(), gShownWalkRoots.end(), root) == gShownWalkRoots.end()) {
+      gShownWalkRoots.push_back(root);
+    }
+  }
+
+  bool UI_ShownListTakeWalk(
+    const CMauiControl* const root
+  ) noexcept
+  {
+    const auto at = std::find(gShownWalkRoots.begin(), gShownWalkRoots.end(), root);
+    if (at == gShownWalkRoots.end()) {
+      return false;
+    }
+    gShownWalkRoots.erase(at);
+    return true;
+  }
+
+  const std::vector<CMauiControl*>* UI_ShownList(
+    CMauiControl* const root
+  )
+  {
+    if (ui_ShownList == 0 || root == nullptr || root->mInvalidated) {
+      return nullptr;
+    }
+    CMauiControl* const* const begin = root->mRenderedChildren.begin();
+    CMauiControl* const* const end = root->mRenderedChildren.end();
+    if (begin == nullptr || begin == end) {
+      return nullptr;
+    }
+    ShownList& list = gShownLists[root];
+    if (list.generation != gShownGeneration) {
+      list.generation = gShownGeneration;
+      list.controls.clear();
+      for (CMauiControl* const* cursor = begin; cursor != end; ++cursor) {
+        if (*cursor != nullptr && !(*cursor)->IsHidden()) {
+          list.controls.push_back(*cursor);
+        }
+      }
+      SCFA_PROFILE_COUNT("ui.shownlist.rebuilds", 1);
+    }
+    return &list.controls;
+  }
 } // namespace moho
 
 namespace

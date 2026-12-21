@@ -463,6 +463,20 @@ do
     end
 end
 
+-- The High visual preset (scfa_visual_preset) also puts FAF's own quality rows at their top: units take the shaders
+-- modern lighting reaches only at High fidelity. The other presets leave these rows as the player set them.
+do
+    local video = options and options.video
+    local high = { fidelity = 2, shadow_quality = 3, texture_level = 0, level_of_detail = 2 }
+    if video and video.items then
+        for _, item in video.items do
+            if high[item.key] ~= nil and not item.presetKeys then
+                item.presetKeys = { high = high[item.key] }
+            end
+        end
+    end
+end
+
 -- Ray-traced ambient occlusion (ren_RayAo), on Direct3D 12 and Vulkan devices that can trace rays, and the explosion
 -- and weapon lights (ren_DynamicLights). Shown only by an engine that has the commands, as the others. Both are off
 -- until the player turns them on. Their keys changed when the default went from on to off: the options screen saves
@@ -503,6 +517,8 @@ do
                 requiresRayTracing = true,
                 type = 'toggle',
                 default = 0,
+                -- the Visual preset's keys for this row (optionslogic.lua ScfaApplyVisualPreset): only High turns it on
+                presetKeys = { original = 0, balanced = 0, enhanced = 0, high = 1 },
                 tip = 'The shading of nooks, the ground around buildings and units under each other, traced by ray '
                     .. 'instead of read from the screen. Needs a graphics card that can trace rays, on Direct3D 12 or '
                     .. 'Vulkan, and Ambient Occlusion on.',
@@ -577,6 +593,7 @@ do
             follows = 'atmosphere',
             type = 'toggle',
             default = 0,
+            presetKeys = { original = 0, balanced = 0, enhanced = 0, high = 1 }, -- High: Film
             tip = 'Direct3D 12 and Vulkan: the world is lit with room above white, so explosions, the sun and bright '
                 .. 'lights keep their detail. Soft changes only the brightest parts; Film shapes the whole picture like a film camera, '
                 .. 'which also shifts the colours of selection brackets and range rings.',
@@ -636,6 +653,7 @@ do
             follows = 'hdr',
             type = 'toggle',
             default = 0,
+            presetKeys = { original = 0, balanced = 0, enhanced = 0, high = 2 }, -- High: with clouds
             tip = 'Direct3D 12 and Vulkan: a sky lit by the map\'s sun, in the map\'s own colours, with or without '
                 .. 'clouds. Clouds show only above the horizon, never over the battlefield.',
             set = function(key, value, startup)
@@ -651,8 +669,35 @@ do
                 },
             },
         })
+        -- The clouds' moving shadows darken the whole battlefield in turn: a choice of their own, off by default and
+        -- left alone by the visual presets.
+        local nextPosition = position + 1
+        if Supported('ren_CloudShadows') then
+            table.insert(video.items, nextPosition, {
+                title = 'Cloud shadows',
+                key = 'cloud_shadows',
+                advanced = true,
+                follows = 'sky_sim',
+                type = 'toggle',
+                default = 0,
+                tip = 'Direct3D 12 and Vulkan, with the Sky option on With clouds: the clouds\' shadows drift over '
+                    .. 'the ground and the units, darkening the picture where they pass.',
+                set = function(key, value, startup)
+                    local level = tonumber(value) or 0
+                    ConExecute('ren_CloudShadows ' .. (level == 2 and '0.45' or (level == 1 and '0.25' or '0')))
+                end,
+                custom = {
+                    states = {
+                        { text = 'Full', key = 2 },
+                        { text = 'Light', key = 1 },
+                        { text = '<LOC _Off>', key = 0 },
+                    },
+                },
+            })
+            nextPosition = nextPosition + 1
+        end
         if Supported('ren_Weather') then
-            table.insert(video.items, position + 1, {
+            table.insert(video.items, nextPosition, {
                 title = 'Weather',
                 key = 'weather',
                 advanced = true,
