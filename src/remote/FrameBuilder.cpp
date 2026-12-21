@@ -729,6 +729,28 @@ namespace scfa::remote
     }
   }
 
+  void ApplyAlliedBlipEntityOverrides(
+    moho::SSTIEntityVariableData& block,
+    const std::optional<moho::SAlliedBlipOverrides>& allied
+  ) noexcept
+  {
+    if (allied.has_value()) {
+      block.mIntelAttributes = allied->mIntelAttributes;
+    }
+  }
+
+  void ApplyAlliedBlipUnitOverrides(
+    wire::SUnitFields& unit,
+    wire::SUnitDetail& detail,
+    const std::optional<moho::SAlliedBlipOverrides>& allied
+  ) noexcept
+  {
+    if (allied.has_value()) {
+      unit.scriptBits = allied->mScriptbits;
+      detail.attributes.toggleCaps = allied->mToggleCapsMask;
+    }
+  }
+
   void CSharedEntityRecords::FillBlipRecord(
     SBlipRecord& out,
     moho::SSTIEntityVariableData& block,
@@ -737,22 +759,26 @@ namespace scfa::remote
     const std::size_t army,
     const moho::EUserEntityVisibilityMode mode,
     const std::uint32_t vision,
-    const bool hasVision
+    const bool hasVision,
+    const std::optional<moho::SAlliedBlipOverrides>& allied
   ) const
   {
     moho::Entity& entity = blip;
     CopyEntityBlockReadByBuilder(block, entity.mVarDat);
     WriteEntityBlockForView(block, entity, mode, requestRefreshUI);
     const moho::SPerArmyReconInfo& recon = blip.mReconDat[army];
+    const moho::Unit* const creator = blip.mCreator.GetObjectPtr();
     WriteReconBlock(block, recon, vision, hasVision);
+    ApplyAlliedBlipEntityOverrides(block, allied);
     out.record.id = static_cast<std::uint32_t>(entity.id_);
     std::uint64_t unknownUnderlays = 0; // none: `Shareable`
     ApplyVariableData(out.record, block, mCodec, mTables, nullptr, mNoUnderlays, unknownUnderlays, false);
     ApplyUnitData(out.record.unit, blip.mUnitVarDat);
     ApplyUnitDetail(out.detail, blip.mUnitVarDat, static_cast<std::int32_t>(recon.mReconFlags), mTables, mSession);
-    if (const moho::Unit* const creator = blip.mCreator.GetObjectPtr(); creator != nullptr) {
+    if (creator != nullptr) {
       out.detail.stunTicks = creator->mUnitVarDat.mStunTicks != 0 ? 1 : 0;
     }
+    ApplyAlliedBlipUnitOverrides(out.record.unit, out.detail, allied);
     out.hash = wire::HashBlipUpdate(out.record, out.detail);
   }
 
@@ -1286,14 +1312,17 @@ namespace scfa::remote
       const moho::SSTIUnitVariableData* unitData = nullptr;
       std::int32_t reconFlags = kUnitReconFlags;
       const moho::Unit* creator = nullptr;
+      std::optional<moho::SAlliedBlipOverrides> allied;
       if (target.unit != nullptr) {
         unitData = &target.unit->VarDat();
       } else if (target.blip != nullptr) {
         const moho::SPerArmyReconInfo& recon = target.blip->mReconDat[update.army];
         creator = target.blip->mCreator.GetObjectPtr();
+        allied = moho::AlliedBlipOverrides(*target.blip, creator, static_cast<std::int32_t>(update.army));
         unitData = &target.blip->mUnitVarDat;
         reconFlags = static_cast<std::int32_t>(recon.mReconFlags);
         WriteReconBlock(mBlockScratch, recon, update.vision, update.hasVision);
+        ApplyAlliedBlipEntityOverrides(mBlockScratch, allied);
       }
       // The view's own record holds what it sent last; a blip's place is the blip's, never a jump.
       const bool jumped = target.blip == nullptr && !RecordIsAt(*record, entity.mVarDat.mLastTransform.pos_, mCodec);
@@ -1304,6 +1333,7 @@ namespace scfa::remote
         if (creator != nullptr) {
           mDetailScratch.stunTicks = creator->mUnitVarDat.mStunTicks != 0 ? 1 : 0;
         }
+        ApplyAlliedBlipUnitOverrides(record->unit, mDetailScratch, allied);
         (void)record->unit.detail.Assign(mDetailScratch);
       }
       if (mTrackChanges) {

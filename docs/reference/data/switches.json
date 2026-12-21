@@ -6458,6 +6458,18 @@
   },
   {
    "names": [
+    "range_RenderAlliedIntel"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Merge allied Radar, Sonar, Omni and Counter-Intel rings into active range overlays: 0 off, 1 allied buildings only (default), 2 all allied units"
+  },
+  {
+   "names": [
     "ren_MinimapDebugOverlays"
    ],
    "kind": "console variable",

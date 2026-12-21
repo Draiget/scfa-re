@@ -386,6 +386,60 @@ do
     end
 end
 
+-- Allied intel range rings (range_RenderAlliedIntel): merge allied Radar, Sonar, Omni, and CounterIntel into overlays.
+do
+    local command = 'range_RenderAlliedIntel'
+    local function Supported()
+        local kind = type(ConTextMatches)
+        if kind ~= 'function' and kind ~= 'cfunction' then
+            return false
+        end
+        local ok, matches = pcall(ConTextMatches, command)
+        if not ok or type(matches) ~= 'table' then
+            return false
+        end
+        for _, name in ipairs(matches) do
+            if name == command then
+                return true
+            end
+        end
+        return false
+    end
+
+    local gameplay = options and options.gameplay
+    if Supported() and gameplay and gameplay.items and not HasOptionKey(gameplay.items, 'allied_intel_ranges') then
+        local entry = {
+            title = "Allied Intel Range Rings",
+            key = 'allied_intel_ranges',
+            type = 'toggle',
+            default = 1,
+            tip = "Include allied Radar, Sonar, Omni, and Counter-Intel rings in range overlays (buildings only or all units).",
+            set = function(key, value, startup)
+                if value ~= 0 and value ~= 1 and value ~= 2 then
+                    value = 1
+                end
+                ConExecute("range_RenderAlliedIntel " .. tostring(value))
+            end,
+            custom = {
+                states = {
+                    { text = "<LOC _Off>", key = 0 },
+                    { text = "Buildings only", key = 1 },
+                    { text = "All units", key = 2 },
+                },
+            },
+        }
+
+        local position = table.getn(gameplay.items) + 1
+        for index, item in ipairs(gameplay.items) do
+            if item.key == 'queue_over_reclaim' then
+                position = index + 1
+                break
+            end
+        end
+        table.insert(gameplay.items, position, entry)
+    end
+end
+
 -- Queue editing from the game view (ui_QueueReorder, ui_QueueTakeFirstKeepsRest): client-only,
 -- sent as ordinary orders. Older executables have neither command, so neither option is shown.
 -- Queue editing is off unless the player turns it on, so the game plays like the original by default.

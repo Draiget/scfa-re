@@ -40,10 +40,18 @@ namespace moho
   };
 
   /**
+   * Allied range-ring group a profile participates in (`None` for own-army-only profiles).
+   */
+  enum class EAlliedRangeGroup : std::uint8_t
+  {
+    None = 0,
+    Intel,
+  };
+
+  /**
    * Profile payload consumed by the three ring-render passes
    * (build/selected/highlighted) and by extract/submit chains.
-   */
-  /**
+   *
    * The implicit copy assignment MSVC emits for this record: the extractor
    * name's `_Tidy`-then-assign, the category filter's word-vector rebind, and
    * a straight copy of the three colours and two radius pairs. No source line
@@ -58,6 +66,7 @@ namespace moho
     RangeRingColor mHighlightedRingColor;
     RangeRingRadiusParams mInnerRingParams;
     RangeRingRadiusParams mOuterRingParams;
+    EAlliedRangeGroup mAlliedGroup = EAlliedRangeGroup::None;
   };
 
   /**
@@ -161,6 +170,28 @@ namespace moho
    * Output ring extraction payload vector accepted by `func_ExtractRanges`.
    */
   using SRangeExtractionPayloadVector = fa::vector<SRangeExtractionPayload>;
+
+  /**
+   * Controls which allied units contribute rings to range overlays.
+   */
+  enum class EAlliedRangeMode : int
+  {
+    Off = 0,
+    BuildingsOnly = 1,
+    AllUnits = 2,
+  };
+
+  /**
+   * Returns which allied range-ring group `extractorName` belongs to
+   * (`Intel` for `Radar`, `Sonar`, `Omni`, `CounterIntel`, `AllIntel`; `None` otherwise).
+   */
+  [[nodiscard]] EAlliedRangeGroup AlliedRangeGroupForProfile(std::string_view extractorName) noexcept;
+
+  /**
+   * Returns whether an allied unit with `blueprint` is included under `alliedMode`.
+   */
+  [[nodiscard]] bool
+  ShouldIncludeAlliedBlueprint(const RUnitBlueprint& blueprint, EAlliedRangeMode alliedMode) noexcept;
 
   /**
    * Per-visible-profile extraction pass: resolves the registered range extractor for the profile's extractor name,
