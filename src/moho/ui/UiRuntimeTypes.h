@@ -5006,6 +5006,9 @@ namespace moho
   int cfunc_CMauiTextGetTextScale(lua_State* luaContext);
   int cfunc_CMauiTextGetTextScaleL(LuaPlus::LuaState* state);
   CScrLuaInitForm* func_CMauiTextGetTextScale_LuaFuncDef();
+  int cfunc_CMauiTextSetEllipsis(lua_State* luaContext);
+  int cfunc_CMauiTextSetEllipsisL(LuaPlus::LuaState* state);
+  CScrLuaInitForm* func_CMauiTextSetEllipsis_LuaFuncDef();
   int cfunc_LoadFont(lua_State* luaContext);
   int cfunc_LoadFontL(LuaPlus::LuaState* state);
   CScrLuaInitForm* func_LoadFont_LuaFuncDef();

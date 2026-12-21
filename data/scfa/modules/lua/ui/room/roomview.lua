@@ -1722,7 +1722,7 @@ function LobbyView:Build()
         -- Both end before the buttons, however long a host's title is.
         for _, loopText in { self.title, self.subtitle } do
             local text = loopText
-            text:SetClipToWidth(true)
+            Theme.Clip(text)
             text.Width:Set(function() return math.min(math.ceil(text.TextAdvance()) + 1, view.headerEnd() - text.Left()) end)
         end
     end
@@ -1816,7 +1816,7 @@ function LobbyView:Build()
         browse.Right:Set(function() return nextButton.Left() - Scale(10) end)
         LayoutHelpers.AtTopIn(browse, root, 16)
         firstButton = browse
-        self.title:SetClipToWidth(true)
+        Theme.Clip(self.title)
         self.title.Width:Set(function()
             return math.max(1, math.min(view.title:GetStringAdvance(view.title.shown or '') + Scale(3),
                 browse.Left() - view.title.Left() - Scale(12)))
