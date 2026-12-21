@@ -12,6 +12,7 @@
 #include "scfa/core/containers/FastVector.h"
 #include "scfa/core/streams/BinaryReader.h"
 #include "scfa/core/streams/BinaryWriter.h"
+#include "scfa/gal/RenderProfiler.h"
 #include "legacy/algorithms/Sort.h"
 #include "moho/console/CConCommand.h"
 #include "moho/entity/UserEntity.h"
@@ -452,6 +453,7 @@ namespace moho
     const fa::vector<SDecalInfo>& decals
   )
   {
+    const scfa::gal::CpuProfileScope profile("DecalAdd"); // FAF instrumentation (scfa/gal/RenderProfiler.h)
     for (const SDecalInfo* record = decals.begin(); record != decals.end(); ++record) {
       const bool isSplat = record->mIsSplat != 0u;
 
