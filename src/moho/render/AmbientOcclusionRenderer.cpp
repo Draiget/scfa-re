@@ -101,7 +101,8 @@ namespace moho
     "ren_RayAo",
     "Direct3D 12 and Vulkan with ray tracing: ambient occlusion by short rays over "
     "the half-sphere above each point (ren_RayAoRays of them, ren_AoRadius long) instead of from the screen's depth, "
-    "so units, buildings and ground off the screen or behind others shade too. 1 on, 0 off (default: everything "
+    "so units, buildings and ground behind others shade too (and those off the screen, while the shadow map is "
+    "drawn). 1 on, 0 off (default: everything "
     "that traces rays is off until the player turns it on).",
     &ren_RayAo
   );

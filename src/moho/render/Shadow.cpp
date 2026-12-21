@@ -1050,7 +1050,10 @@ namespace moho
         return;
       }
       MeshRenderer* const meshRenderer = MeshRenderer::GetInstance();
-      meshRenderer->Batch(REN_GetGameTick(), REN_GetSimDeltaSeconds(), viewCamera, viewCamera.viewport.r[1]);
+      // A copy: clutter is batched only for the camera it was laid out for (the view's, jittered under TAA), so it
+      // stays out of this scene as it stays out of the shadow pass's, whether TAA is on or not.
+      const GeomCamera3 camera = viewCamera;
+      meshRenderer->Batch(REN_GetGameTick(), REN_GetSimDeltaSeconds(), camera, camera.viewport.r[1]);
       (void)scene.Submit(*meshRenderer, meshRenderer->meshes, RaySceneHeightField());
     }
   } // namespace
