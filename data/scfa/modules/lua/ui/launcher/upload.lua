@@ -3,6 +3,7 @@
 
 local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
+local T = import('/scfa/modules/lua/ui/launcher/lang.lua').T
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
 local UI = import('/scfa/modules/lua/ui/core/ui.lua')
 local C = Theme.Colors
@@ -21,7 +22,7 @@ function Open(launcher, subject)
     current = view
     local x = 26
     local children = {
-        { 'title', id = 'title', text = 'Upload to FAF\'s vault', size = 18,
+        { 'title', id = 'title', text = T("Upload to FAF's vault"), size = 18,
             at = { left = x + (subject.icon and 36 or 0), top = 22 } },
     }
     if subject.icon then
@@ -31,22 +32,24 @@ function Open(launcher, subject)
             icon:ShowPath(subject.icon)
         end })
     end
+    local name, folder = tostring(subject.name or subject.folder), tostring(subject.folder)
+    local login = status.login and status.login ~= '' and (', ' .. status.login) or ''
     table.insert(children, { 'paragraph', id = 'text', style = 'muted',
-        text = (subject.kind == 'map' and 'The map ' or 'The mod ') .. tostring(subject.name or subject.folder) ..
-            ' (folder ' .. tostring(subject.folder) .. ') goes up under your FAF name' ..
-            (status.login and status.login ~= '' and (', ' .. status.login) or '') ..
-            ', for every FAF player to download. FAF checks it first and may refuse it, saying why.',
+        text = subject.kind == 'map' and T('The map %s (folder %s) goes up under your FAF name%s, for every FAF ' ..
+            'player to download. FAF checks it first and may refuse it, saying why.', name, folder, login) or
+            T('The mod %s (folder %s) goes up under your FAF name%s, for every FAF player to download. FAF checks it ' ..
+            'first and may refuse it, saying why.', name, folder, login),
         at = { alignLeft = 'title', right = x, below = 'title', gap = 14 } })
     if subject.kind == 'map' then
         table.insert(children, { 'custom', id = 'ranked', make = function(panel)
-            return Theme.Checkbox(panel, 'Ranked: games on it count for the ratings', function() end)
+            return Theme.Checkbox(panel, T('Ranked: games on it count for the ratings'), function() end)
         end, at = { alignLeft = 'title', below = 'text', gap = 14 } })
     end
     table.insert(children, { 'text', id = 'status', size = 12, color = C.subtle,
         at = { alignLeft = 'title', right = x, bottom = 70 } })
-    table.insert(children, { 'button', id = 'upload', label = 'Upload', kind = 'primary', icon = 'upload', width = 160,
+    table.insert(children, { 'button', id = 'upload', label = T('Upload'), kind = 'primary', icon = 'upload', width = 160,
         at = { right = x, bottom = 18 }, onClick = function() view:Upload() end })
-    table.insert(children, { 'button', id = 'close', label = 'Cancel', kind = 'secondary', width = 130,
+    table.insert(children, { 'button', id = 'close', label = T('Cancel'), kind = 'secondary', width = 130,
         at = { leftOf = 'upload', gap = 10, alignTop = 'upload' }, onClick = function() view:Close() end })
     local cover, dialog = UI.Dialog(launcher.root, { width = 620, height = 300, children = children })
     view.cover = cover
@@ -59,16 +62,18 @@ function Open(launcher, subject)
 
     function view:Upload()
         if not rawget(_G, 'FafLibrary_Upload') then
-            self.statusText = 'This build can\'t upload.'
+            self.statusText = T("This build can't upload.")
+            self.failed = true
         else
             local id, why = FafLibrary_Upload({ kind = subject.kind, folder = subject.folder,
                 ranked = self.ranked and self.ranked.on or false })
             if id then
                 self.job = id
-                self.statusText = 'Uploading...'
+                self.statusText = T('Uploading...')
                 LOG('LAUNCHER: uploading the ' .. subject.kind .. ' ' .. subject.folder)
             else
-                self.statusText = 'Not uploaded: ' .. tostring(why)
+                self.statusText = T('Not uploaded: %s', tostring(why))
+                self.failed = true
             end
         end
         self:Paint()
@@ -81,13 +86,14 @@ function Open(launcher, subject)
         local state = FafLibrary_Job(self.job)
         if state and state.state == 'working' then
             if state.total and state.total > 0 then
-                self.statusText = string.format('Uploading %.1f MB...', state.total / 1048576)
+                self.statusText = T('Uploading %.1f MB...', state.total / 1048576)
             end
         else
             self.job = nil
             self.done = state and state.state == 'done'
-            self.statusText = self.done and ('Uploaded: FAF\'s vault has ' .. tostring(subject.name or subject.folder) ..
-                ' now.') or ('Not uploaded: ' .. tostring(state and state.message or 'no answer'))
+            self.statusText = self.done and T("Uploaded: FAF's vault has %s now.", tostring(subject.name or subject.folder))
+                or T('Not uploaded: %s', tostring(state and state.message or T('no answer')))
+            self.failed = not self.done
             LOG('LAUNCHER: upload of ' .. subject.folder .. ': ' .. self.statusText)
         end
         self:Paint()
@@ -95,11 +101,11 @@ function Open(launcher, subject)
 
     function view:Paint()
         local signedIn = (launcher.lastStatus or {}).lobby == 'signedin'
-        Theme.SetText(self.status, self.statusText or (signedIn and '' or 'Connect to FAF to upload.'))
-        Theme.SetColor(self.status, (self.statusText and string.find(self.statusText, '^Not ')) and C.bad or
+        Theme.SetText(self.status, self.statusText or (signedIn and '' or T('Connect to FAF to upload.')))
+        Theme.SetColor(self.status, (self.statusText and self.failed) and C.bad or
             (self.done and C.good or C.subtle))
         self.upload:SetEnabled(signedIn and not self.job and not self.done)
-        self.close:SetLabel(self.done and 'Close' or 'Cancel')
+        self.close:SetLabel(self.done and T('Close') or T('Cancel'))
     end
 
     function view:Close()

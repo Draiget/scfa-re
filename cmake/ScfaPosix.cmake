@@ -509,7 +509,8 @@ if(SCFA_HEADLESS_LIVE)
   target_link_libraries(headless PRIVATE scfa_netlink)
   # The links' own tests (tests/CMakeLists.txt builds them on Windows), with their own main (--bind, --marker).
   add_executable(scfa_netlink_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/netlink/NetlinkTests.cpp"
-    "${PROJECT_SOURCE_DIR}/tests/netlink/RelayPairingTests.cpp" "${PROJECT_SOURCE_DIR}/tests/netlink/RelayPairingProbe.c")
+    "${PROJECT_SOURCE_DIR}/tests/netlink/RelayPairingTests.cpp" "${PROJECT_SOURCE_DIR}/tests/netlink/GameCountersTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/netlink/RelayPairingProbe.c")
   # The probe alone reads libjuice's internal headers.
   set_source_files_properties("${PROJECT_SOURCE_DIR}/tests/netlink/RelayPairingProbe.c" PROPERTIES
     INCLUDE_DIRECTORIES "${SCFA_DEPENDENCIES_DIR}/libjuice/src;${SCFA_DEPENDENCIES_DIR}/libjuice/include/juice")
@@ -606,6 +607,8 @@ add_executable(scfa_remote_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/r
   "${PROJECT_SOURCE_DIR}/tests/remote/CommandLaneTests.cpp"
   # The decals and sounds lanes: their framing, the server's per-army decal routes, the client's receiver.
   "${PROJECT_SOURCE_DIR}/tests/remote/DecalSoundLaneTests.cpp"
+  # Issue #795: the path lane: its bytes, the server's per-client sender, a route's corners.
+  "${PROJECT_SOURCE_DIR}/tests/remote/PathLaneTests.cpp"
   # The client's walk lead: a looping track moved on a pose's bones.
   "${PROJECT_SOURCE_DIR}/tests/remote/AnimationTracksTests.cpp"
   # Own shots made while their unit is shown ahead.
@@ -882,8 +885,8 @@ _scfa_linux_portable_test(scfa_interp_buffer_tests interp_buffer
   tests/remote/InterpBufferTests.cpp src/remote/client/InterpBuffer.cpp src/remote/client/BeatSynthesis.cpp
   src/remote/client/DisplayModel.cpp src/remote/client/BeatClock.cpp)
 _scfa_linux_portable_test(scfa_own_unit_predictor_tests own_unit_predictor
-  tests/remote/OwnUnitPredictorTests.cpp tests/remote/WalkPhaseTests.cpp src/remote/client/OwnUnitPredictor.cpp
-  src/remote/client/BeatSynthesis.cpp)
+  tests/remote/OwnUnitPredictorTests.cpp tests/remote/WalkPhaseTests.cpp tests/remote/PredictRouteTests.cpp
+  src/remote/client/OwnUnitPredictor.cpp src/remote/client/PredictRoute.cpp src/remote/client/BeatSynthesis.cpp)
 _scfa_linux_portable_test(scfa_texture_quality_tests texture_quality tests/image_codec/TextureQualityTests.cpp)
 _scfa_linux_portable_test(scfa_profiler_tests profiler_facade tests/profiling/ProfilerFacadeTests.cpp)
 _scfa_linux_portable_test(scfa_spirv_reflect_tests spirv_reflect

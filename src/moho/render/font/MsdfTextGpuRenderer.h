@@ -261,7 +261,7 @@ namespace moho
     UiRasterCache mCache;
     std::vector<CacheJob> mCacheJobs;
     std::string mCacheKey;
-    bool mCacheFailed = false; // its texture could not be made: everything is drawn directly
+    bool mCacheFailed = false;          // its texture could not be made: everything is drawn directly
     MsdfRetained* mRetaining = nullptr; // BeginRetain's record, and whether all it got came from the cache
     bool mRetainCached = false;
     bool mInitialized = false;

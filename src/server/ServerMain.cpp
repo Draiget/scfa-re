@@ -142,7 +142,8 @@ namespace
     "[--view-threads <n>] [--per-player-views] [--team-views] [--away-pause-seconds <n>] [--defeated-view "
     "observe|disconnect] [--lobby-seconds <n> [--start-when-ready <seconds>]] [--lobby-away-seconds <n>] "
     "[--stats-every <beats>] [--pose-budget-kbps <n>] [--no-effect-ops | --effect-ops-all] [--no-command-records] "
-    "[--view-audit] [--congestion-control] [--link-stats <s>] [--reorder-persist <n>] [--timeout-copy-ms <ms>] "
+    "[--view-audit] [--no-congestion-control | --congestion-delay-ms <ms>] [--link-stats <s>] [--reorder-persist <n>] "
+    "[--timeout-copy-ms <ms>] "
     "[--view-repeats <n> [--view-repeat-max-kb <kb>] [--view-repeat-hold-ms <ms>] [--view-repeat-min-loss <percent>] "
     "[--view-repeat-max-loss-rise <percent>] [--view-repeat-stop-ms <ms>] [--view-repeat-stop-max-ms <ms>]] "
     "[--view-compression <level>] "
@@ -1399,8 +1400,10 @@ namespace
     if (reconnectGiven) {
       netConfig.reconnectSeconds = std::atof(text.c_str());
     }
-    netConfig.congestionControl =
-      moho::CFG_GetArgOption("--congestion-control", 0, nullptr); // plan WP10.7, off by default
+    netConfig.congestionControl = !moho::CFG_GetArgOption("--no-congestion-control", 0, nullptr); // plan WP10.7
+    if (ReadOption("--congestion-delay-ms", text)) {
+      netConfig.congestionDelayMs = std::atof(text.c_str());
+    }
     if (ReadOption("--reorder-persist", text)) {
       netConfig.reorderPersist = static_cast<std::uint32_t>(std::atoi(text.c_str())); // issue #529
     }

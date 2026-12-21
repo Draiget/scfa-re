@@ -53,6 +53,6 @@ namespace moho
   /** Draws the box on head `head` (`width` x `height` pixels) when frames run long; nothing when they don't. */
   void UI_DrawBusyIndicator(int head, CD3DPrimBatcher& batcher, float width, float height);
 
-  /** `ui_BusyIndicator`: 1 (the default) draws the box, 0 never does. */
+  /** `ui_BusyIndicator`: 1 draws the box, 0 (the default) never does. */
   extern bool ui_BusyIndicator;
 } // namespace moho

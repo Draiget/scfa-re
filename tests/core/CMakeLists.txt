@@ -15,6 +15,7 @@ add_executable(scfa_core_tests EXCLUDE_FROM_ALL
   StatItemTests.cpp
   ProbeWatchTests.cpp
   DiskWatchTests.cpp
+  ResourceManagerTests.cpp
   CrashReportTests.cpp
   CommandLineRedactTests.cpp
   CrashUploadTests.cpp

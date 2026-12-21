@@ -225,6 +225,19 @@ do
             SetColorIf(words, color)
         end
     end
+    -- The title band's middle below the panel's top: the frame's top line lands 10 design pixels less 3 screen pixels
+    -- down (measured at UI scale 1 and 1.5), the band below it is 23 tall (vector.lua Unit). And where the bars' fill
+    -- has its middle, as a share of the bar's height (tools/ui-textures: the fill starts 3 of 20 pixels down, ends 2 up).
+    local function BandMiddle(px)
+        return 21.5 * px - 2
+    end
+    local kFillMiddle = 10.5 / 20
+    -- How far below a text's top its capitals' middle is: an interface face's capitals end on the baseline (the
+    -- engine gives it Arial's line box with the capitals on Arial's), and Exo 2's are 0.69 of its size tall.
+    local function CapsMiddle(words)
+        local size = words._font and words._font._pointsize() or 12
+        return words.FontAscent() - size * 0.69 / 2
+    end
     -- The name's size worked out again only when its text, its width, its font (FAF set its own) or the scale changed.
     local function PlaceName(name, bg, px)
         local font = name._font
@@ -242,13 +255,65 @@ do
             KeepFafFont(name)
             rawset(name, '_scfaNameSize', size)
         end
-        local size = rawget(name, '_scfaNameSize') or kNameSize
-        local drop = math.floor((kNameSize - size) / 0.8 * px * 0.85)
-        local inset = math.floor(5 * px) + drop
+        local inset = math.floor(BandMiddle(px) - CapsMiddle(name) + 0.5)
         if rawget(name, '_scfaNameTop') ~= inset or name.Top() ~= bg.Top() + inset then
             rawset(name, '_scfaNameTop', inset)
             name.Top:Set(function() return bg.Top() + inset end)
         end
+    end
+    -- A bar's words with their capitals' middle on the middle of the bar's fill (FAF centres the text's box, which
+    -- leaves the digits a pixel high); `Faf(words, bar)` puts FAF's placement back with the option off.
+    local function CentreWords(words, bar, on, Faf)
+        if not words or not bar then
+            return
+        end
+        if not on then
+            if rawget(words, '_scfaWordsTop') then
+                rawset(words, '_scfaWordsTop', nil)
+                Faf(words, bar)
+            end
+            return
+        end
+        local offset = math.floor(bar.Height() * kFillMiddle - CapsMiddle(words) + 0.5)
+        if rawget(words, '_scfaWordsTop') ~= offset or words.Top() ~= bar.Top() + offset then
+            rawset(words, '_scfaWordsTop', offset)
+            words.Top:Set(function() return bar.Top() + offset end)
+        end
+    end
+    -- The shield as a bar like the health's, right under it and 15 design pixels tall, with its numbers on it, in the
+    -- room FAF gives its 2-unit bar and the line of numbers under that. FAF's layout sets the thin bar again, so the
+    -- height is checked on each update; FAF's bar and line come back with the option off.
+    local function ShieldBar(on)
+        local bar, health = controls and controls.shieldBar, controls and controls.healthBar
+        if not bar or not health then
+            return
+        end
+        local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
+        if on then
+            local height = math.floor(15 * import('/scfa/modules/lua/ui/remaster/glass.lua').Px())
+            if not rawget(bar, '_scfaTall') or bar.Height() ~= height then
+                rawset(bar, '_scfaTall', true)
+                bar.Top:Set(function() return health.Bottom() end)
+                bar.Height:Set(height)
+                -- the numbers now stand on the bar, which FAF made after them: over it (their outline one under them)
+                local words = controls.shieldText
+                if words then
+                    words.Depth:Set(function() return bar.Depth() + 2 end)
+                end
+            end
+        elseif rawget(bar, '_scfaTall') then
+            rawset(bar, '_scfaTall', nil)
+            LayoutHelpers.Below(bar, health)
+            LayoutHelpers.SetHeight(bar, 2)
+            local words = controls.shieldText
+            if words then
+                local parent = words:GetParent()
+                words.Depth:Set(function() return parent.Depth() + 1 end)
+            end
+        end
+        CentreWords(controls.shieldText, bar, on, function(words, shieldBar)
+            LayoutHelpers.CenteredBelow(words, shieldBar, 0)
+        end)
     end
     function ScfaPlaceName(on)
         if on == nil then
@@ -257,6 +322,10 @@ do
         local name, bg = controls and controls.name, controls and controls.bg
         Outline(controls and controls.health, on)
         Outline(controls and controls.shieldText, on)
+        CentreWords(controls and controls.health, controls and controls.healthBar, on, function(words, bar)
+            import('/lua/maui/layouthelpers.lua').AtVerticalCenterIn(words, bar)
+        end)
+        ShieldBar(on)
         if not on then
             GiveFafWords(controls and controls.health, 14)
             GiveFafWords(controls and controls.shieldText, 13)

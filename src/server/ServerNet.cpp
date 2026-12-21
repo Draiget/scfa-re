@@ -146,6 +146,7 @@ namespace scfa::server
     , mLinks([&config] {
       remote::net::ChannelConfig channel;
       channel.congestionControl = config.congestionControl;                                             // plan WP10.7
+      channel.congestionDelayTargetUs = static_cast<std::uint64_t>(std::max(0.0, config.congestionDelayMs) * 1000.0);
       channel.reorderPersist = config.reorderPersist;                                                   // issue #529
       channel.timeoutCopyUs = static_cast<std::uint64_t>(std::max(0.0, config.timeoutCopyMs) * 1000.0); // issue #529
       // Issue #529: repeats of the view stream while lossy (--view-repeats).
@@ -1081,14 +1082,15 @@ namespace scfa::server
       if (stats == nullptr) {
         continue;
       }
-      char line[512];
+      char line[768];
       std::snprintf(
         line,
         sizeof(line),
         "link %d: rtt %.1f var %.1f min %.1f ms, sent %llu (reliable %llu, unreliable only %llu, ack only %llu, "
         "keepalive %llu) lost %llu (spurious %llu), reorder allowance %u datagrams "
         "%u/8 rtt (reset %llu times), timeouts %llu backoff %u, resent %llu copied %llu repeated %llu bytes, repeats "
-        "stopped by their own loss %llu times (%llu of them back at once, the loss the link's own)",
+        "stopped by their own loss %llu times (%llu of them back at once, the loss the link's own); congestion window "
+        "%.1f KB, base rtt %.1f ms, cut %llu times for a loss and %llu for the queue, %llu drains",
         uid,
         static_cast<double>(stats->rttSmoothedUs) / 1000.0,
         static_cast<double>(stats->rttVarUs) / 1000.0,
@@ -1109,7 +1111,12 @@ namespace scfa::server
         static_cast<unsigned long long>(stats->reliableBytesCopied),
         static_cast<unsigned long long>(stats->reliableBytesRepeated),
         static_cast<unsigned long long>(stats->reliableRepeatLossStops),
-        static_cast<unsigned long long>(stats->reliableRepeatLossResumes)
+        static_cast<unsigned long long>(stats->reliableRepeatLossResumes),
+        static_cast<double>(stats->congestionWindow) / 1024.0,
+        static_cast<double>(stats->rttBaseUs) / 1000.0,
+        static_cast<unsigned long long>(stats->congestionCuts),
+        static_cast<unsigned long long>(stats->congestionDelayCuts),
+        static_cast<unsigned long long>(stats->congestionDrains)
       );
       Say(line);
     }

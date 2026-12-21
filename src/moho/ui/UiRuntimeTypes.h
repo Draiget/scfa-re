@@ -1252,6 +1252,10 @@ namespace moho
     LuaPlus::LuaObject mLayoutObserver;
     bool mLayoutValid = false;
     bool mLayoutObserverFailed = false;
+    /// Reads left before the observer is tried again after it failed, and the wait after the next failure (doubling
+    /// to kLayoutRetryMax): a value Lua cannot work out stays so until Lua sets one, and each try raises a Lua error.
+    std::uint16_t mLayoutRetryIn = 0;
+    std::uint16_t mLayoutRetryWait = 1;
 
   private:
     [[nodiscard]] CScriptLazyVar_float& LayoutVar(LayoutField field);
@@ -5006,6 +5010,9 @@ namespace moho
   int cfunc_CMauiTextGetTextScale(lua_State* luaContext);
   int cfunc_CMauiTextGetTextScaleL(LuaPlus::LuaState* state);
   CScrLuaInitForm* func_CMauiTextGetTextScale_LuaFuncDef();
+  int cfunc_CMauiTextSetEllipsis(lua_State* luaContext);
+  int cfunc_CMauiTextSetEllipsisL(LuaPlus::LuaState* state);
+  CScrLuaInitForm* func_CMauiTextSetEllipsis_LuaFuncDef();
   int cfunc_LoadFont(lua_State* luaContext);
   int cfunc_LoadFontL(LuaPlus::LuaState* state);
   CScrLuaInitForm* func_LoadFont_LuaFuncDef();

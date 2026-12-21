@@ -23,6 +23,7 @@ namespace
     std::ifstream in(path, std::ios::binary);
     ASSERT_TRUE(in.good()) << path;
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    LoadLauncherLang();
     Run(R"(
       local function Noop() end
       local edge = setmetatable({ Set = Noop }, { __call = function() return 100 end })
@@ -32,9 +33,12 @@ namespace
                    Refresh = Noop, SetText = Noop, DisableHitTest = Noop, Set = Noop }
       end
       local ui = { Colors = {}, Scale = function(n) return n end, GetFromCurrentProfile = Noop,
-                   Low = function() return false end }
+                   Low = function() return false end, Upper = launcherLang.Upper, Clicks = launcherLang.T }
       setmetatable(ui, { __index = function() return Control end })
-      function import() return ui end
+      function import(path)
+        if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
+        return ui
+      end
       function LOG() end
       function IsDestroyed() return false end
       function ForkThread(fn) fn() end
