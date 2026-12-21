@@ -2976,9 +2976,9 @@ TEST(
   LiveViewerDoesNotGiveAnErrorTextToTheGame
 )
 {
-  EchoServer server(false, [](const std::string&) {
-    return std::vector<std::string>{"Replay not ready"};
-  });
+  // Send a complete 16-byte text frame first. The fixture's default binary path records
+  // uploads without sending a reply, so a text callback there would never run.
+  EchoServer server(false, {}, "\x81\x10Replay not ready");
   scfa::online::ReplayRelaySettings settings;
   settings.webSocketUrl = server.Url();
   scfa::online::LiveReplayViewer viewer(settings);
