@@ -22,6 +22,7 @@ namespace
       ASSERT_TRUE(in.good()) << SCFA_LAUNCHER_UPDATES_LUA;
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
       // What the file imports and calls, and the engine's side of updates as a test sets it.
+      LoadLauncherLang();
       Run(R"(
         option = true
         function LOG() end
@@ -38,6 +39,8 @@ namespace
             return battle
           elseif path == '/scfa/modules/lua/ui/launcher/theme.lua' then
             return { Clicks = function(text) return text end }
+          elseif path == '/scfa/modules/lua/ui/launcher/lang.lua' then
+            return launcherLang
           end
           return {}
         end
@@ -914,11 +917,13 @@ namespace
     MenuSettingsReuseProfileOptionsWithoutChangingClassicSections
   )
   {
+    LoadLauncherLang();
     Run(R"(
       function GetDisplayScale() return 1 end
       function FafOnline_DesktopNotice() end
       function WARN(text) warned = text end
       function import(path)
+        if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
         return path == '/scfa/modules/lua/ui/uiscale.lua' and { Steps = { 1, 2, 2.5 } } or {}
       end
       options = { ui = { items = { { key = 'ui_scale', custom = { states = { { key = 2 } } } } } } }

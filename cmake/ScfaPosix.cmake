@@ -509,7 +509,8 @@ if(SCFA_HEADLESS_LIVE)
   target_link_libraries(headless PRIVATE scfa_netlink)
   # The links' own tests (tests/CMakeLists.txt builds them on Windows), with their own main (--bind, --marker).
   add_executable(scfa_netlink_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/netlink/NetlinkTests.cpp"
-    "${PROJECT_SOURCE_DIR}/tests/netlink/RelayPairingTests.cpp" "${PROJECT_SOURCE_DIR}/tests/netlink/RelayPairingProbe.c")
+    "${PROJECT_SOURCE_DIR}/tests/netlink/RelayPairingTests.cpp" "${PROJECT_SOURCE_DIR}/tests/netlink/GameCountersTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/netlink/RelayPairingProbe.c")
   # The probe alone reads libjuice's internal headers.
   set_source_files_properties("${PROJECT_SOURCE_DIR}/tests/netlink/RelayPairingProbe.c" PROPERTIES
     INCLUDE_DIRECTORIES "${SCFA_DEPENDENCIES_DIR}/libjuice/src;${SCFA_DEPENDENCIES_DIR}/libjuice/include/juice")
@@ -797,6 +798,22 @@ target_link_libraries(scfa_sim_load_trace_tests PRIVATE scfa_sim gtest_main)
 set_target_properties(scfa_sim_load_trace_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME sim_load_trace COMMAND scfa_sim_load_trace_tests)
 set_tests_properties(sim_load_trace PROPERTIES LABELS "Sim")
+
+# The sim-speed probe's curve text and when it is measured again (issue #779); no game data required.
+add_executable(scfa_sim_probe_curve_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/SimProbeCurveTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/headless/SimProbeCurve.cpp")
+target_link_libraries(scfa_sim_probe_curve_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_sim_probe_curve_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME sim_probe_curve COMMAND scfa_sim_probe_curve_tests)
+set_tests_properties(sim_probe_curve PROPERTIES LABELS "Sim")
+
+# The lobby's sim-speed prediction against tools/simspeed/lobby.py (issue #779); no game data required.
+add_executable(scfa_sim_speed_predict_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/SimSpeedPredictTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/headless/SimSpeedPredict.cpp" "${PROJECT_SOURCE_DIR}/src/headless/SimProbeCurve.cpp")
+target_link_libraries(scfa_sim_speed_predict_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_sim_speed_predict_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME sim_speed_predict COMMAND scfa_sim_speed_predict_tests)
+set_tests_properties(sim_speed_predict PROPERTIES LABELS "Sim")
 
 # The Lua collections' own worker pool (lua_GcWorkers); no game data required.
 add_executable(scfa_collector_pool_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/CollectorPoolTests.cpp")

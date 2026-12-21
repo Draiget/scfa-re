@@ -233,6 +233,9 @@ namespace scfa::remote::client
     /** The server's transform of `unit` at `beat` (its latest at or before); false: none that old. */
     [[nodiscard]] static bool AuthAt(const SUnit& unit, std::int32_t beat, SSynthTransform& out);
     [[nodiscard]] bool Raw(const SUnit& unit, std::int32_t beat, SSynthTransform& out) const;
+    /** Issue #795: a moving unit's drawn facing turned to its drawn step (no sideways slide while a correction fades).
+     */
+    void FaceDrawnStep(SUnit& unit, std::int32_t beat, const SSynthTransform& raw, SSynthTransform& shown) const;
     /**
      * Whether the server's data shows `unit` acting on an order that went in at `beat`: its motion at the newest view
      * differs from its motion just before that beat (it turned, braked or got going).

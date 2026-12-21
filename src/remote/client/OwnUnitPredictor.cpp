@@ -51,6 +51,8 @@ namespace scfa::remote::client
     constexpr float kStepFloorShare = 0.5f;
     constexpr float kFloorGoalSteps = 4.0f;
     constexpr float kLeastFlooredStep = 0.01f;
+    // Issue #795: a drawn step at least this share of the unit's full-speed step turns its drawn facing with it.
+    constexpr float kFacingStepShare = 0.3f;
 
     struct SQuat
     {
@@ -368,6 +370,51 @@ namespace scfa::remote::client
     mAdvanced = advanced;
   }
 
+  void COwnUnitPredictor::FaceDrawnStep(
+    SUnit& unit,
+    const std::int32_t beat,
+    const SSynthTransform& raw,
+    SSynthTransform& shown
+  ) const
+  {
+    // Issue #795: a correction fades as an offset of the place alone, so while it faded the unit was drawn moving
+    // across its facing, sliding sideways. On the move, the drawn facing keeps to the drawn step the angle the
+    // prediction's own facing keeps to its own step (none going forward, half a turn reversing), within the unit's turn
+    // rate. The turn joins the rotation correction, so it fades with it once the unit stops or slows, never snapping
+    // back. A tick that doesn't follow on from the last (the lead changed) has no step of the unit's own to go by.
+    const float least = kFacingStepShare * unit.motion.maxSpeed * mConfig.beatSeconds;
+    const float sx = shown.px - unit.shownAt.px;
+    const float sz = shown.pz - unit.shownAt.pz;
+    if (least <= 0.0f || PlaneLength(sx, sz) < least || beat != unit.rawBeat + 1) {
+      return;
+    }
+    // The prediction's facing against its own step, both from what the client holds now (the last tick's place as
+    // shown then can hold data since corrected, a step that isn't the unit's).
+    float offset = 0.0f;
+    SSynthTransform before;
+    if (Raw(unit, unit.rawBeat, before)) {
+      const float rx = raw.px - before.px;
+      const float rz = raw.pz - before.pz;
+      if (PlaneLength(rx, rz) >= least) {
+        // A step against the unit's own motion is a correction drawing it back: it doesn't turn the unit around.
+        if (sx * rx + sz * rz < 0.0f) {
+          return;
+        }
+        // A land unit drives forward or reverses: an angle in between is data that jumped, not the unit's motion.
+        offset = std::abs(WrapAngle(YawOf(QuatOf(raw)) - std::atan2(rx, rz))) > kPi * 0.5f ? kPi : 0.0f;
+      }
+    }
+    const float drawnYaw = YawOf(QuatOf(unit.shownAt));
+    float turn = WrapAngle(std::atan2(sx, sz) + offset - drawnYaw);
+    if (unit.motion.turnRateDegrees > 0.0f) {
+      const float most = unit.motion.turnRateDegrees * (kPi / 180.0f) * mConfig.beatSeconds;
+      turn = std::clamp(turn, -most, most);
+    }
+    const float wanted = WrapAngle(drawnYaw + turn);
+    SetQuat(shown, Normalized(Multiply(AboutUp(WrapAngle(wanted - YawOf(QuatOf(shown)))), QuatOf(shown))));
+    SetQuat(unit.eq, Normalized(Multiply(QuatOf(shown), Conjugate(QuatOf(raw)))));
+  }
+
   bool COwnUnitPredictor::Display(
     const std::uint32_t id,
     SSynthTransform& last,
@@ -494,6 +541,9 @@ namespace scfa::remote::client
     shown.py += unit.ey;
     shown.pz += unit.ez;
     SetQuat(shown, Normalized(Multiply(QuatOf(unit.eq), QuatOf(raw))));
+    if (unit.shown) {
+      FaceDrawnStep(unit, beat, raw, shown);
+    }
 
     last = unit.shown ? unit.shownAt : shown;
     unit.stepX = shown.px - last.px;

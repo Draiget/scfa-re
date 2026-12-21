@@ -1013,6 +1013,107 @@ do
     end
 end
 
+-- Replay bar (/scfa/modules/lua/ui/game/replay_timeline.lua): how long it shows when a replay starts before it fades
+-- out (it comes back with the mouse at the screen's bottom), 0 for hidden from the start, or never hidden. After the
+-- remastered UI look.
+do
+    for _, tab in options do
+        local items = type(tab) == 'table' and tab.items
+        if items and not HasOptionKey(items, 'scfa_replay_bar_seconds') then
+            local at = nil
+            for index, item in items do
+                if item.key == 'scfa_ui_remaster' then
+                    at = index
+                end
+            end
+            if at then
+                local states = {}
+                for seconds = 0, 10 do
+                    table.insert(states, { text = seconds == 0 and "Hidden from the start" or (seconds .. ' s'), key = seconds })
+                end
+                table.insert(states, { text = "Do not auto-hide", key = -1 })
+                table.insert(items, at + 1, {
+                    title = "Replay bar shows for",
+                    key = 'scfa_replay_bar_seconds',
+                    type = 'toggle',
+                    default = 5,
+                    custom = { states = states },
+                })
+                break
+            end
+        end
+    end
+end
+
+-- Replay results (/scfa/modules/lua/ui/launcher/replays.lua): who won, the rating changes and the game's length stay
+-- hidden in the launcher's replay lists until asked for, so a replay can be watched (or streamed) without knowing
+-- the end. After the replay bar's time.
+do
+    for _, tab in options do
+        local items = type(tab) == 'table' and tab.items
+        if items and not HasOptionKey(items, 'scfa_replay_hide_results') then
+            local at = nil
+            for index, item in items do
+                if item.key == 'scfa_replay_bar_seconds' then
+                    at = index
+                end
+            end
+            if at then
+                table.insert(items, at + 1, {
+                    title = "Replay results",
+                    key = 'scfa_replay_hide_results',
+                    type = 'toggle',
+                    default = 1,
+                    custom = { states = { { text = "Hidden until shown", key = 1 }, { text = "Shown", key = 0 } } },
+                })
+                break
+            end
+        end
+    end
+end
+
+-- The "Catching up" box (engine, moho/ui/UiBusy.h): shown under the Diplomacy tab while frames run long. Off hides
+-- it (console ui_BusyIndicator). After the replay results; only on an engine that has the switch.
+do
+    local command = 'ui_BusyIndicator'
+    local kind = type(ConTextMatches)
+    local supported = false
+    if kind == 'function' or kind == 'cfunction' then
+        local ok, matches = pcall(ConTextMatches, command)
+        for _, name in (ok and type(matches) == 'table') and matches or {} do
+            supported = supported or name == command
+        end
+    end
+    for _, tab in supported and options or {} do
+        local items = type(tab) == 'table' and tab.items
+        if items and not HasOptionKey(items, 'scfa_busy_indicator') then
+            local at = nil
+            for index, item in items do
+                if item.key == 'scfa_replay_hide_results' then
+                    at = index
+                end
+            end
+            if at then
+                table.insert(items, at + 1, {
+                    title = "Catching-up notice",
+                    key = 'scfa_busy_indicator',
+                    type = 'toggle',
+                    default = 1,
+                    set = function(key, value, startup)
+                        -- A missing or malformed preference takes the default.
+                        if value ~= 0 and value ~= 1 then
+                            value = 1
+                        end
+                        ConExecute(command .. ' ' .. tostring(value))
+                    end,
+                    custom = { states = { { text = "<LOC _On>", key = 1 }, { text = "<LOC _Off>", key = 0 } } },
+                })
+                break
+            end
+        end
+    end
+end
+
 -- Battle behind the launcher (/scfa/modules/lua/ui/launcher/battle.lua): AI armies fight on a small map behind
 -- the launcher's pages. Off gives the menu movie back. After Reduce motion.
 do
@@ -1102,6 +1203,28 @@ do
                     },
                 })
                 break
+            end
+        end
+    end
+end
+
+-- FAF's "Scale strategic icons" sets only ui_StrategicIconScale, so a missile in flight (nukes, anti-nukes,
+-- tactical missiles) kept its small icon beside the enlarged unit icons (issue #798). The option now sizes
+-- projectile icons too, at start and on Apply; the console can still set ui_ProjectileIconScale in between.
+do
+    local items = options.ui and options.ui.items
+    for _, item in items or {} do
+        if item.key == 'strat_icon_scale' and not item.scfaScalesProjectiles then
+            local fafSet = item.set
+            item.scfaScalesProjectiles = true
+            item.set = function(key, value, startup)
+                if fafSet then
+                    fafSet(key, value, startup)
+                end
+                local scale = tonumber(value)
+                if scale and scale > 0 then
+                    ConExecute("ui_ProjectileIconScale " .. tostring(scale))
+                end
             end
         end
     end

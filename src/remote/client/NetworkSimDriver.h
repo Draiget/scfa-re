@@ -181,6 +181,8 @@ namespace scfa::remote::client
     void FeedPredictor(const moho::SSyncData& packet);
     /** The packet the session takes now: the player's own units at the predictor's places. */
     void PredictOwnUnits(moho::SSyncData& packet, const SBeatStamp& stamp);
+    /** Issue #793: the units the beat erases or deletes leave the session's ids, with what was kept of them. */
+    void ForgetSessionUnits(const moho::SSyncData& packet);
     /**
      * Led own units' poses placed where the predictor shows them, with the bones of the led beat when the view buffer
      * holds it (`led`: each unit's last and current shown transforms).
@@ -232,6 +234,7 @@ namespace scfa::remote::client
     static constexpr int kNoFocusGranted = -1000;
     std::int32_t mUid = 0; // the server's uid for this player (issue #577: which save voter is this one)
     std::atomic<int> mFocusGranted{kNoFocusGranted}; // plan WP11.1: the army the server granted; none: GameInfo's
+    int mFocusAsked = kNoFocusGranted; // issue #796: the army last asked of the server and not answered yet
     std::chrono::steady_clock::time_point mCamerasSentAt{};
     std::uint64_t mCamerasSent = 0;
     std::mutex mCameraLock;                 // plan WP9.3: `SetGeomCams` and the view's effects may differ in thread

@@ -10,6 +10,7 @@
 #include "platform/EnvNames.h"
 #include <atomic>
 #include <cctype>
+#include <cerrno>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -117,6 +118,22 @@ namespace
     return bytes;
   }
 
+  /** Why the stream just failed, read at once: the C runtime's errno for its open or write. */
+  std::string StreamFailure()
+  {
+    const int code = errno;
+    return code != 0 ? std::generic_category().message(code) : std::string();
+  }
+
+  /** "unwritable: <path> (<why>)", so a blocked folder (access denied) reads differently from a full disk. */
+  std::string Unwritable(
+    const std::filesystem::path& path,
+    const std::string& why
+  )
+  {
+    return "unwritable: " + moho::PathToUtf8(path) + (why.empty() ? std::string() : " (" + why + ")");
+  }
+
   /** Writes `bytes` beside `path` and renames it there, so a half-written file is never seen under its name. */
   std::expected<void, std::string> WriteWhole(
     const std::filesystem::path& path,
@@ -131,13 +148,15 @@ namespace
       std::ofstream out(part, std::ios::binary | std::ios::trunc);
       out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
       if (!out) {
-        return std::unexpected("unwritable: " + moho::PathToUtf8(part));
+        const std::string why = StreamFailure();
+        return std::unexpected(Unwritable(part, why));
       }
     }
     std::filesystem::rename(part, path, error);
     if (error) {
+      const std::string why = error.message(); // before the cleanup below can change it
       std::filesystem::remove(part, error);
-      return std::unexpected("unwritable: " + moho::PathToUtf8(path));
+      return std::unexpected(Unwritable(path, why));
     }
     return {};
   }
@@ -1462,16 +1481,18 @@ namespace
       std::ofstream out(file, std::ios::binary | std::ios::trunc);
       out.write(entry.data.data(), static_cast<std::streamsize>(entry.data.size()));
       if (!out) {
+        const std::string why = StreamFailure(); // before the cleanup below can change it
         std::filesystem::remove_all(part, error);
-        return std::unexpected("unwritable: " + moho::PathToUtf8(file));
+        return std::unexpected(Unwritable(file, why));
       }
     }
     const std::filesystem::path target = modsFolder / moho::PathFromUtf8(root);
     std::filesystem::remove_all(target, error); // an older version
     std::filesystem::rename(part, target, error);
     if (error) {
+      const std::string why = error.message(); // before the cleanup below can change it
       std::filesystem::remove_all(part, error);
-      return std::unexpected("unwritable: " + moho::PathToUtf8(target));
+      return std::unexpected(Unwritable(target, why));
     }
     return root;
   }
@@ -1629,16 +1650,18 @@ namespace
       std::ofstream out(file, std::ios::binary | std::ios::trunc);
       out.write(entry.data.data(), static_cast<std::streamsize>(entry.data.size()));
       if (!out) {
+        const std::string why = StreamFailure(); // before the cleanup below can change it
         std::filesystem::remove_all(part, error);
-        return std::unexpected("unwritable: " + moho::PathToUtf8(file));
+        return std::unexpected(Unwritable(file, why));
       }
     }
     const std::filesystem::path target = mapsFolder / moho::PathFromUtf8(root);
     std::filesystem::remove_all(target, error);
     std::filesystem::rename(part, target, error);
     if (error) {
+      const std::string why = error.message(); // before the cleanup below can change it
       std::filesystem::remove_all(part, error);
-      return std::unexpected("unwritable: " + moho::PathToUtf8(target));
+      return std::unexpected(Unwritable(target, why));
     }
     return root;
   }
@@ -1864,7 +1887,8 @@ namespace
       std::ofstream out(archive, std::ios::binary | std::ios::trunc);
       out.write(body.data(), static_cast<std::streamsize>(body.size()));
       if (!out) {
-        return std::unexpected("unwritable: " + moho::PathToUtf8(archive));
+        const std::string why = StreamFailure();
+        return std::unexpected(Unwritable(archive, why));
       }
     }
     const std::string sha = scfa::update::FileSha256(archive);
@@ -1903,8 +1927,9 @@ namespace
       std::ofstream out(file, std::ios::binary | std::ios::trunc);
       out.write(entry.data.data(), static_cast<std::streamsize>(entry.data.size()));
       if (!out) {
+        const std::string why = StreamFailure(); // before the cleanup below can change it
         std::filesystem::remove_all(part, error);
-        return std::unexpected("unwritable: " + moho::PathToUtf8(file));
+        return std::unexpected(Unwritable(file, why));
       }
     }
     const std::filesystem::path program = part / "bin" / "java.exe";
@@ -1915,8 +1940,9 @@ namespace
     std::filesystem::remove_all(folder, error);
     std::filesystem::rename(part, folder, error);
     if (error) {
+      const std::string why = error.message(); // before the cleanup below can change it
       std::filesystem::remove_all(part, error);
-      return std::unexpected("unwritable: " + moho::PathToUtf8(folder));
+      return std::unexpected(Unwritable(folder, why));
     }
     LogLine("Java " + package->release + " is in " + moho::PathToUtf8(folder));
     const std::filesystem::path java = folder / "bin" / "java.exe";
@@ -2007,14 +2033,16 @@ namespace
           std::ofstream out(part, std::ios::binary | std::ios::trunc);
           out.write(body.data(), static_cast<std::streamsize>(body.size()));
           if (!out) {
-            job.Fail("unwritable: " + moho::PathToUtf8(part));
+            const std::string why = StreamFailure();
+            job.Fail(Unwritable(part, why));
             return;
           }
         }
         std::filesystem::rename(part, generator, error);
         if (error) {
+          const std::string why = error.message(); // before the cleanup below can change it
           std::filesystem::remove(part, error);
-          job.Fail("unwritable: " + moho::PathToUtf8(generator));
+          job.Fail(Unwritable(generator, why));
           return;
         }
         LogLine("downloaded FAF's map generator " + version + " to " + moho::PathToUtf8(generator));
