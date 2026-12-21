@@ -71,6 +71,7 @@
 #include "moho/task/CTaskThread.h"
 #include "moho/terrain/water/WaterSimulation.h"
 #include "moho/ui/IUIManager.h"
+#include "moho/render/textures/UiTexturePrefetch.h"
 #include "moho/ui/UiWorldShapes.h"
 #include "platform/Window.h"
 #if SCFA_SERVER_MODE
@@ -1559,6 +1560,7 @@ void CScApp::Main()
   }
 
   scfa::diag::FrameSamplerMark(); // debugging aid, off unless SCFA_FRAME_SAMPLER is set
+  moho::ui_texture_prefetch::OnFrame(); // Added in our engine implementation (ui_TexturePrefetch)
   // Added in our engine implementation (wld_FrameClock): the clock may follow real time, in network
   // sessions only with wld_FrameClockNetwork. With wld_FrameClockOpening it then drops the session's
   // opening frames (its long first frame of play) from the window once its first tick is on screen;

@@ -240,6 +240,8 @@ set(SCFA_ENGINE_SOURCES
   moho/render/textures/SBatchTextureData.cpp
   moho/serialization/typeinfo/SBatchTextureDataTypeInfo.cpp
   moho/render/textures/SBatchTextureDataFactory.cpp
+  moho/render/textures/UiTexturePrefetch.cpp
+  moho/render/textures/UiTexturePrefetchList.cpp
   moho/misc/FileWaitHandleSet.cpp
   moho/net/Common.cpp
   platform/windows/NetWindows.cpp
