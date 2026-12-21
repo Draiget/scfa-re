@@ -5,6 +5,9 @@
 local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
 local Group = import('/lua/maui/group.lua').Group
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
+local Lang = import('/scfa/modules/lua/ui/launcher/lang.lua')
+local T = Lang.T
+local Mark = Lang.Mark
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
 local C = Theme.Colors
 local Scale = Theme.Scale
@@ -258,7 +261,7 @@ local function Blocks(patch)
     if not patch.description and patch.path then
         local loaded, file = pcall(import, patch.path) -- read when shown
         patch.description = loaded and file and file.Changelog and file.Changelog.Description or
-            { "These notes can't be read." }
+            { T("These notes can't be read.") }
     end
     local ok, parsed = pcall(Notes.Parse, patch.description or {})
     if not ok then
@@ -394,9 +397,9 @@ function Build(launcher, page)
 
     local top = function() return page.Top() + Scale(8) end
     if not Theme.Low() then
-        local title = Theme.Title(page, 'Changelog', 24)
+        local title = Theme.Title(page, T('Changelog'), 24)
         LayoutHelpers.AtLeftTopIn(title, page, 0, 6)
-        local subtitle = Theme.Text(page, 'What changed in each version of FAF\'s game', 13, C.muted)
+        local subtitle = Theme.Text(page, T("What changed in each version of FAF's game"), 13, C.muted)
         subtitle.Left:Set(function() return title.Right() + Scale(24) end)
         subtitle.Bottom:Set(function() return title.Bottom() - Scale(2) end)
         local divider = Theme.Rect(page, C.line)
@@ -422,9 +425,9 @@ function Build(launcher, page)
     end
     view.items = items
     view.list = Widgets.VirtualList(listArea, {
-        { 'Version', 0.62, function(item) return item.patch.name or tostring(item.patch.version) end,
+        { Mark('Version'), 0.62, function(item) return item.patch.name or tostring(item.patch.version) end,
             sort = function(item) return tonumber(item.patch.version) or item.patch.name end },
-        { 'Date', 0.38, function(item) return item.patch.date or '' end, C.subtle },
+        { Mark('Date'), 0.38, function(item) return item.patch.date or '' end, C.subtle },
     }, function(item)
         view:Show(item)
     end, { sort = 'changelog' })
@@ -438,13 +441,13 @@ function Build(launcher, page)
     unitsArea.Top:Set(top)
     unitsArea.Bottom:Set(page.Bottom)
     unitsArea.Height:Set(function() return unitsArea.Bottom() - unitsArea.Top() end)
-    local unitsCaption = Theme.Caption(page, 'Unit changes')
+    local unitsCaption = Theme.Caption(page, T('Unit changes'))
     unitsCaption.Left:Set(unitsArea.Left)
     unitsCaption.Top:Set(unitsArea.Top)
-    view.colourButton = Theme.Button(page, 'Colours: up / down', function()
+    view.colourButton = Theme.Button(page, T('Colours: up / down'), function()
         view.document.colourMode = view.document.colourMode == 'better' and 'updown' or 'better'
-        view.colourButton:SetLabel(view.document.colourMode == 'better' and 'Colours: better / worse' or
-            'Colours: up / down')
+        view.colourButton:SetLabel(view.document.colourMode == 'better' and T('Colours: better / worse') or
+            T('Colours: up / down'))
         view.document:Paint()
     end, 'secondary', { height = 28, size = 12 })
     view.colourButton.Left:Set(unitsArea.Left)
@@ -459,8 +462,8 @@ function Build(launcher, page)
     cardsArea.Width:Set(function() return cardsArea.Right() - cardsArea.Left() end)
     cardsArea.Height:Set(function() return cardsArea.Bottom() - cardsArea.Top() end)
     view.cards = Widgets.VirtualList(cardsArea, {
-        { 'Unit', 0.78, function(item) return item.head.name or '' end },
-        { 'Values', 0.22, function(item) return tostring(item.head.count or 0) end, C.subtle },
+        { Mark('Unit'), 0.78, function(item) return item.head.name or '' end },
+        { Mark('Values'), 0.22, function(item) return tostring(item.head.count or 0) end, C.subtle },
     }, function(item)
         view.cards.selectedKey = item.key
         view.cards:Paint()
@@ -531,7 +534,7 @@ function Build(launcher, page)
     function view:Show(item)
         self.shown = item
         self.list.selectedKey = item and item.key or false
-        local blocks = item and Blocks(item.patch) or { { style = 'text', text = 'No notes in this build.' } }
+        local blocks = item and Blocks(item.patch) or { { style = 'text', text = T('No notes in this build.') } }
         self:Sections(blocks)
         self.document:SetBlocks(blocks)
         local cards = {}

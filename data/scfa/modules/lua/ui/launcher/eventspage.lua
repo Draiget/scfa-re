@@ -20,8 +20,11 @@ local Scale = Theme.Scale
 
 local kViews = { { 'upcoming', Mark('Coming up') }, { 'week', Mark('Week') }, { 'month', Mark('Month') } }
 local kWeekdays = { Mark('Mon'), Mark('Tue'), Mark('Wed'), Mark('Thu'), Mark('Fri'), Mark('Sat'), Mark('Sun') }
-local kMonths = { Mark('January'), Mark('February'), Mark('March'), Mark('April'), Mark('May'), Mark('June'),
-    Mark('July'), Mark('August'), Mark('September'), Mark('October'), Mark('November'), Mark('December') }
+-- The month view's title, month and year: a key of its own, as a month named alone takes another form than in a
+-- date in some languages (Russian: "Май 2026", but "5 мая").
+local kMonthYears = { Mark('January %d'), Mark('February %d'), Mark('March %d'), Mark('April %d'), Mark('May %d'),
+    Mark('June %d'), Mark('July %d'), Mark('August %d'), Mark('September %d'), Mark('October %d'), Mark('November %d'),
+    Mark('December %d') }
 -- The month's short form in a date (Sat 5 Dec 2026), as kit.lua's dates.
 local kShortMonths = { Mark('Jan'), Mark('Feb'), Mark('Mar'), Mark('Apr'), Mark('May'), Mark('Jun'), Mark('Jul'),
     Mark('Aug'), Mark('Sep'), Mark('Oct'), Mark('Nov'), Mark('Dec') }
@@ -809,7 +812,7 @@ function Build(launcher, page)
             self.list:SetItems(shown)
         else
             local y, m = CivilFromDays(self.anchor)
-            Theme.SetText(self.range, self.mode == 'month' and (T(kMonths[m]) .. ' ' .. y) or
+            Theme.SetText(self.range, self.mode == 'month' and T(kMonthYears[m], y) or
                 (low and (ShortDay(from, true) .. '  -  ' .. ShortDay(to)) or (LongDay(from) .. '  -  ' .. LongDay(to))))
             self:PlaceCells()
             local byDay = {}

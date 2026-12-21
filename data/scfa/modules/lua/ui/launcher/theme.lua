@@ -1049,7 +1049,7 @@ function Avatar(parent, login, size)
     avatar.SetLogin = function(self, newLogin)
         newLogin = newLogin or ''
         self:SetDotColor(WithAlpha(NameColor(newLogin), 0.35))
-        SetText(letter, newLogin ~= '' and string.upper(string.sub(newLogin, 1, 1)) or '?')
+        SetText(letter, newLogin ~= '' and Upper(Lang.Characters(newLogin)[1]) or '?')
     end
     avatar:SetLogin(login)
     avatar.letter = letter

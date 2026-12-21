@@ -22,6 +22,7 @@ namespace
       ASSERT_TRUE(in.good()) << SCFA_LAUNCHER_UPDATES_LUA;
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
       // What the file imports and calls, and the engine's side of updates as a test sets it.
+      LoadLauncherLang();
       Run(R"(
         option = true
         function LOG() end
@@ -38,6 +39,8 @@ namespace
             return battle
           elseif path == '/scfa/modules/lua/ui/launcher/theme.lua' then
             return { Clicks = function(text) return text end }
+          elseif path == '/scfa/modules/lua/ui/launcher/lang.lua' then
+            return launcherLang
           end
           return {}
         end

@@ -426,7 +426,7 @@ function Tabs(parent, entries, onPick)
     for i, entry in entries do
         local key = entry[1]
         local tab = Group(tabs)
-        tab.label = Theme.Text(tab, string.upper(entry[2]), 13, C.muted, true)
+        tab.label = Theme.Text(tab, Theme.Upper(entry[2]), 13, C.muted, true)
         tab.count = Theme.Text(tab, '', 11, C.subtle, true)
         LayoutHelpers.AtLeftIn(tab.label, tab, 0)
         LayoutHelpers.AtVerticalCenterIn(tab.label, tab)
