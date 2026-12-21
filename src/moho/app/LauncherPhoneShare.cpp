@@ -38,6 +38,7 @@
 #include "platform/Process.h"
 #include "scfa/core/containers/String.h"
 #include "update/FafGameFiles.h"
+#include "update/PhoneShareApk.h"
 #include "update/ResumableDownload.h"
 #include "update/UpdateRules.h"
 #include "update/Utf8Path.h"
@@ -47,16 +48,6 @@ namespace
   /** The one share; Lua calls it on the game's thread only, and its own threads end in Stop (or at exit). */
   scfa::online::PhoneShare gShare;
   bool gApkOnly = false;
-
-  std::string ToLowerAscii(
-    std::string text
-  )
-  {
-    std::ranges::transform(text, text.begin(), [](const unsigned char c) {
-      return static_cast<char>(std::tolower(c));
-    });
-    return text;
-  }
 
   std::filesystem::path ExeFolder()
   {
@@ -94,118 +85,6 @@ namespace
       }
     }
     return {};
-  }
-
-  std::pair<std::string, std::filesystem::path> FindCachedApk()
-  {
-    const std::filesystem::path cache = ApkCacheFolder();
-    std::string tag;
-    std::ifstream in(cache / "tag.txt", std::ios::binary);
-    std::getline(in, tag);
-    while (!tag.empty() && (tag.back() == '\r' || tag.back() == '\n')) {
-      tag.pop_back();
-    }
-    std::error_code error;
-    std::filesystem::path best;
-    for (const auto& entry : std::filesystem::directory_iterator(cache, error)) {
-      if (!error && entry.is_regular_file() && ToLowerAscii(moho::PathToUtf8(entry.path().extension())) == ".apk" &&
-          IsRegularNonEmpty(entry.path())) {
-        best = entry.path();
-        break;
-      }
-    }
-    return {tag, best};
-  }
-
-  struct ApkAsset
-  {
-    std::string tag;
-    std::string name;
-    std::string url;
-    std::string manifestUrl;
-  };
-
-  /** Picks universal APK if present, else arm64-v8a/arm64, else the first .apk in the newest release. */
-  std::optional<ApkAsset> PickApkAsset(
-    const scfa::online::JsonNode& releases
-  )
-  {
-    if (releases.kind != scfa::online::JsonNode::Kind::Array) {
-      return std::nullopt;
-    }
-    for (const auto& release : releases.items) {
-      if (release.Bool("draft")) {
-        continue;
-      }
-      const auto* assets = release.Get("assets");
-      if (assets == nullptr || assets->kind != scfa::online::JsonNode::Kind::Array) {
-        continue;
-      }
-      const std::string tag = release.String("tag_name");
-      std::string manifestUrl;
-      std::vector<std::pair<std::string, std::string>> apks;
-      for (const auto& asset : assets->items) {
-        const std::string name = asset.String("name");
-        const std::string url = asset.String("browser_download_url");
-        if (name == "release.json" && moho::AllowedReleaseUrl(url)) {
-          manifestUrl = url;
-        } else if (ToLowerAscii(name).ends_with(".apk") && moho::AllowedReleaseUrl(url)) {
-          apks.emplace_back(name, url);
-        }
-      }
-      if (apks.empty()) {
-        continue;
-      }
-      auto score = [](const std::string& name) {
-        const std::string lower = ToLowerAscii(name);
-        if (lower.contains("universal")) {
-          return 0;
-        }
-        if (!lower.contains("arm64") && !lower.contains("armeabi") && !lower.contains("x86")) {
-          return 1;
-        }
-        if (lower.contains("arm64")) {
-          return 2;
-        }
-        return 3;
-      };
-      std::ranges::stable_sort(apks, [&](const auto& a, const auto& b) {
-        return score(a.first) < score(b.first);
-      });
-      return ApkAsset{tag, apks.front().first, apks.front().second, manifestUrl};
-    }
-    return std::nullopt;
-  }
-
-  std::string FindManifestSha256(
-    const std::string& manifestUrl,
-    const std::string& fileName
-  )
-  {
-    if (manifestUrl.empty()) {
-      return {};
-    }
-    platform::http::Call call;
-    call.url = manifestUrl;
-    long status = 0;
-    std::string body;
-    if (!platform::http::Request(call, status, body) || status < 200 || status >= 300) {
-      return {};
-    }
-    const auto parsed = scfa::online::ParseJson(body);
-    if (!parsed) {
-      return {};
-    }
-    const auto* files = parsed->Get("files");
-    if (files == nullptr || files->kind != scfa::online::JsonNode::Kind::Object) {
-      return {};
-    }
-    const auto* entry = files->Get(fileName);
-    if (entry == nullptr) {
-      return {};
-    }
-    std::string sha = ToLowerAscii(entry->String("sha256"));
-    return sha.size() == 64 ? sha : std::string();
   }
 
   struct ApkTask
@@ -258,8 +137,12 @@ namespace
       return;
     }
 
-    const auto [cachedTag, cachedPath] = FindCachedApk();
-    const bool hasCached = !cachedPath.empty();
+    const std::filesystem::path cache = ApkCacheFolder();
+    const auto cached = scfa::update::VerifyCachedApk(cache);
+    const bool hasCached = cached.has_value();
+    if (!hasCached) {
+      scfa::Logf("PHONE SHARE: no verified cached APK: %s", cached.error().c_str());
+    }
     gApk.Set("checking");
 
     platform::http::Call call;
@@ -275,17 +158,17 @@ namespace
     const auto json = (got && status >= 200 && status < 300)
       ? scfa::online::ParseJson(body)
       : std::expected<scfa::online::JsonNode, std::string>(std::unexpected(std::string()));
-    const auto asset = json ? PickApkAsset(*json) : std::nullopt;
+    const auto asset = json ? scfa::update::PickApkReleaseAsset(*json) : std::nullopt;
     if (!asset) {
       scfa::Logf(
         "PHONE SHARE: GitHub release lookup failed (status=%ld, err=%s)",
         status,
-        got ? "no APK asset" : got.error().c_str()
+        got ? "no signed APK release" : got.error().c_str()
       );
       if (hasCached) {
-        const std::string utf8 = moho::PathToUtf8(cachedPath);
-        scfa::Logf("PHONE SHARE: reusing cached APK %s", utf8.c_str());
-        gApk.Set("ready", utf8, moho::PathToUtf8(cachedPath.filename()), "cache");
+        const std::string utf8 = moho::PathToUtf8(cached->path);
+        scfa::Logf("PHONE SHARE: reusing verified cached APK %s", utf8.c_str());
+        gApk.Set("ready", utf8, cached->name, "cache");
         return;
       }
       gApk.Set(
@@ -293,105 +176,55 @@ namespace
         {},
         {},
         {},
-        "Couldn't find or download the latest APK from GitHub. Check your internet connection and try again later."
+        "Couldn't find or verify the latest APK from GitHub. Check your internet connection and try again later."
       );
       return;
     }
 
-    const std::filesystem::path cache = ApkCacheFolder();
-    const std::filesystem::path target = cache / asset->name;
-    if (hasCached && cachedTag == asset->tag && cachedPath == target && IsRegularNonEmpty(target)) {
-      gApk.Set("ready", moho::PathToUtf8(target), asset->name, "cache");
-      return;
-    }
-
-    std::error_code error;
-    std::filesystem::create_directories(cache, error);
-    const std::string sha256 = FindManifestSha256(asset->manifestUrl, asset->name);
-    if (gApk.stop.load()) {
-      gApk.Set("cancelled");
+    if (hasCached && cached->tag == asset->tag) {
+      gApk.Set("ready", moho::PathToUtf8(cached->path), cached->name, "cache");
       return;
     }
 
     gApk.received = 0;
     gApk.total = 0;
-    gApk.Set("downloading", {}, asset->name, "github");
-    platform::http::Call download;
-    download.url = asset->url;
+    gApk.Set("downloading", {}, {}, "github");
     moho::DownloadWatch watch;
     watch.received = &gApk.received;
     watch.total = &gApk.total;
     watch.stop = &gApk.stop;
 
-    std::expected<void, std::string> result;
-    if (!sha256.empty()) {
-      const auto checked = scfa::update::DownloadChecked(download, target, sha256, {}, watch);
-      if (!checked) {
-        result = std::unexpected(checked.error().message);
-      }
-    } else {
-      // shortcut: falls back to unchecked DOWNLOAD_ToPart if release.json lacks sha256; require it once all releases include it.
-      scfa::Logf("PHONE SHARE: no sha256 in release.json for %s; downloading without checksum", asset->name.c_str());
-      const std::filesystem::path part = cache / (asset->name + ".part");
-      result = moho::DOWNLOAD_ToPart(download, part, asset->url, watch);
-      if (result) {
-        std::filesystem::rename(part, target, error);
-        if (error) {
-          result = std::unexpected("can't save APK: " + error.message());
-        } else {
-          moho::DOWNLOAD_DropPart(part);
-        }
-      }
-    }
-
+    const auto result = scfa::update::FetchAndVerifyApk(*asset, cache, watch);
     if (gApk.stop.load()) {
       gApk.Set("cancelled");
       return;
     }
     if (!result) {
-      scfa::Logf("PHONE SHARE: APK download failed: %s", result.error().c_str());
+      scfa::Logf("PHONE SHARE: APK download/verification failed: %s", result.error().c_str());
       if (hasCached) {
-        scfa::Logf("PHONE SHARE: reusing cached APK %s", moho::PathToUtf8(cachedPath).c_str());
-        gApk.Set("ready", moho::PathToUtf8(cachedPath), moho::PathToUtf8(cachedPath.filename()), "cache");
+        scfa::Logf("PHONE SHARE: reusing verified cached APK %s", moho::PathToUtf8(cached->path).c_str());
+        gApk.Set("ready", moho::PathToUtf8(cached->path), cached->name, "cache");
         return;
       }
       gApk.Set(
         "error",
         {},
-        asset->name,
         {},
-        "Couldn't download the APK from GitHub. Check your internet connection and try again later."
+        {},
+        "Couldn't download or verify the APK from GitHub. Check your internet connection and try again later."
       );
       return;
     }
 
-    // Remove older cached APKs so FindCachedApk() never picks a stale file.
-    for (const auto& entry : std::filesystem::directory_iterator(cache, error)) {
-      if (error) {
-        break;
-      }
-      if (entry.is_regular_file() && entry.path() != target &&
-          ToLowerAscii(moho::PathToUtf8(entry.path().extension())) == ".apk") {
-        std::error_code removeError;
-        if (!std::filesystem::remove(entry.path(), removeError) && removeError) {
-          scfa::Logf(
-            "PHONE SHARE: failed to remove old cached APK %s: %s",
-            moho::PathToUtf8(entry.path()).c_str(),
-            removeError.message().c_str()
-          );
-        }
-      }
-    }
-    std::ofstream(cache / "tag.txt", std::ios::binary | std::ios::trunc) << asset->tag << "\n";
-    scfa::Logf("PHONE SHARE: downloaded APK %s (%s)", asset->name.c_str(), asset->tag.c_str());
-    gApk.Set("ready", moho::PathToUtf8(target), asset->name, "github");
+    scfa::Logf("PHONE SHARE: verified APK %s (%s)", result->name.c_str(), result->tag.c_str());
+    gApk.Set("ready", moho::PathToUtf8(result->path), result->name, "github");
   }
 
   std::filesystem::path KnownApkPath()
   {
     {
       std::lock_guard<std::mutex> guard(gApk.lock);
-      if (gApk.state == "ready" && !gApk.path.empty()) {
+      if (gApk.state == "ready" && gApk.source == "local" && !gApk.path.empty()) {
         const std::filesystem::path ready = moho::PathFromUtf8(gApk.path);
         if (IsRegularNonEmpty(ready)) {
           return ready;
@@ -401,7 +234,8 @@ namespace
     if (const std::filesystem::path local = FindLocalApk(); !local.empty()) {
       return local;
     }
-    return FindCachedApk().second;
+    const auto cached = scfa::update::VerifyCachedApk(ApkCacheFolder());
+    return cached ? cached->path : std::filesystem::path();
   }
 
   void SetField(

@@ -911,7 +911,9 @@ struct scfa::online::PhoneShare::Impl
     if (request.rangeFrom && from >= apkSize) {
       (void)Send(
         socket,
-        Head(416, "Range Not Satisfiable", "text/plain", 0, "Content-Range: bytes */" + std::to_string(apkSize) + "\r\n")
+        Head(
+          416, "Range Not Satisfiable", "text/plain", 0, "Content-Range: bytes */" + std::to_string(apkSize) + "\r\n"
+        )
       );
       return true;
     }

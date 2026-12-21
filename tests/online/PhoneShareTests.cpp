@@ -6,10 +6,12 @@
 
 #include <gtest/gtest.h>
 
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <string>
 #include <thread>
 #include <vector>
@@ -17,6 +19,9 @@
 #include "online/Json.h"
 #include "online/PhoneShare.h"
 #include "online/link/LinkSocket.h"
+#include "update/FafGameFiles.h"
+#include "update/PhoneShareApk.h"
+#include "update/ReleaseSigning.h"
 
 namespace
 {
@@ -832,4 +837,264 @@ TEST_F(
   const Reply page = Get(port, "/?pin=123456&page");
   EXPECT_EQ(page.status, 200);
   EXPECT_EQ(page.body.find("DOWNLOAD APK"), std::string::npos);
+}
+
+namespace
+{
+  struct RouteAnswer
+  {
+    int status = 200;
+    std::string body;
+  };
+
+  class ReleaseServer
+  {
+  public:
+    explicit ReleaseServer(
+      std::map<std::string, RouteAnswer> routes
+    )
+      : mRoutes(std::move(routes))
+    {
+      (void)net::SocketsInit();
+      mListener = net::ListenTcp("127.0.0.1", 0);
+      mPort = net::LocalPort(mListener);
+      mThread = std::thread([this] {
+        while (!mStopping.load()) {
+          net::SocketHandle client = ::accept(mListener, nullptr, nullptr);
+          if (client == net::kInvalidSocket || mStopping.load()) {
+            net::CloseSocket(client);
+            return;
+          }
+          net::NoSigPipe(client);
+          std::string request;
+          char buf[1024];
+          while (request.find("\r\n\r\n") == std::string::npos && request.size() < 8192) {
+            const int n = ::recv(client, buf, sizeof(buf), 0);
+            if (n <= 0) {
+              break;
+            }
+            request.append(buf, static_cast<std::size_t>(n));
+          }
+          const std::size_t sp1 = request.find(' ');
+          const std::size_t sp2 = sp1 == std::string::npos ? std::string::npos : request.find(' ', sp1 + 1);
+          const std::string path =
+            (sp1 != std::string::npos && sp2 != std::string::npos) ? request.substr(sp1 + 1, sp2 - sp1 - 1) : "";
+          const auto it = mRoutes.find(path);
+          const RouteAnswer answer = it != mRoutes.end() ? it->second : RouteAnswer{404, ""};
+          if (path == "/apk") {
+            ++mApkHits;
+          }
+          const std::string head = "HTTP/1.1 " + std::to_string(answer.status) + " Test\r\n" +
+            "Content-Length: " + std::to_string(answer.body.size()) + "\r\nConnection: close\r\n\r\n";
+          (void)net::SendAll(client, head.data(), head.size());
+          if (!answer.body.empty()) {
+            (void)net::SendAll(client, answer.body.data(), answer.body.size());
+          }
+          net::CloseSocket(client);
+        }
+      });
+    }
+
+    ~ReleaseServer()
+    {
+      mStopping = true;
+      {
+        const Connection wake(mPort);
+      }
+      net::CloseSocket(mListener);
+      if (mThread.joinable()) {
+        mThread.join();
+      }
+    }
+
+    std::string Url(
+      const std::string& path
+    ) const
+    {
+      return "http://127.0.0.1:" + std::to_string(mPort) + path;
+    }
+
+    int ApkHits() const
+    {
+      return mApkHits.load();
+    }
+
+  private:
+    std::map<std::string, RouteAnswer> mRoutes;
+    net::SocketHandle mListener = net::kInvalidSocket;
+    std::uint16_t mPort = 0;
+    std::atomic<bool> mStopping{false};
+    std::atomic<int> mApkHits{0};
+    std::thread mThread;
+  };
+
+  moho::Ed25519Key TestSeed()
+  {
+    moho::Ed25519Key seed{};
+    for (std::size_t i = 0; i < seed.size(); ++i) {
+      seed[i] = static_cast<std::uint8_t>(i + 1);
+    }
+    return seed;
+  }
+
+  std::string MakeManifest(
+    const std::string& tag,
+    const std::string& apkName,
+    const std::string& sha256
+  )
+  {
+    return std::string("{\"schema\":1,\"tag\":\"") + tag + "\",\"files\":{\"" + apkName + "\":{\"sha256\":\"" + sha256 +
+      "\",\"package\":\"android-arm64\"}}}";
+  }
+} // namespace
+
+TEST(
+  PhoneShareApk,
+  PickRequiresSignedManifestAndApk
+)
+{
+  const std::string jsonText = R"([
+    {"draft":false,"tag_name":"v1.0.1","assets":[
+      {"name":"scfa-engine-v1.0.1-android-arm64.apk","browser_download_url":"https://github.com/Draiget/scfa-re/releases/download/v1.0.1/scfa-engine-v1.0.1-android-arm64.apk"},
+      {"name":"release.json","browser_download_url":"https://github.com/Draiget/scfa-re/releases/download/v1.0.1/release.json"}
+    ]},
+    {"draft":false,"tag_name":"v1.0.0","assets":[
+      {"name":"scfa-engine-v1.0.0-android-arm64.apk","browser_download_url":"https://github.com/Draiget/scfa-re/releases/download/v1.0.0/scfa-engine-v1.0.0-android-arm64.apk"},
+      {"name":"release.json","browser_download_url":"https://github.com/Draiget/scfa-re/releases/download/v1.0.0/release.json"},
+      {"name":"release.json.sig","browser_download_url":"https://github.com/Draiget/scfa-re/releases/download/v1.0.0/release.json.sig"}
+    ]}
+  ])";
+  const auto parsed = scfa::online::ParseJson(jsonText);
+  ASSERT_TRUE(parsed.has_value());
+  const auto picked = scfa::update::PickApkReleaseAsset(*parsed);
+  ASSERT_TRUE(picked.has_value());
+  EXPECT_EQ(picked->tag, "v1.0.0");
+}
+
+TEST(
+  PhoneShareApk,
+  RejectsHttp503ManifestWithoutDownloadingApk
+)
+{
+  const fs::path cache = FreshFolder("apk-503");
+  const moho::Ed25519Key seed = TestSeed();
+  const moho::Ed25519Key pub = moho::Ed25519PublicKey(seed);
+  const std::string apkBytes = TestBytes(256);
+  ReleaseServer server({
+    {"/release.json", {503, ""}},
+    {"/release.json.sig", {200, "unused"}},
+    {"/apk", {200, apkBytes}},
+  });
+
+  scfa::update::ApkReleaseAsset asset;
+  asset.tag = "2026.12.001";
+  asset.manifestUrl = server.Url("/release.json");
+  asset.signatureUrl = server.Url("/release.json.sig");
+  asset.apks.emplace_back("scfa-engine-2026.12.001-android-arm64.apk", server.Url("/apk"));
+
+  moho::DownloadWatch watch;
+  moho::DownloadPolicy policy;
+  policy.quietTries = 1;
+  const auto result = scfa::update::FetchAndVerifyApk(asset, cache, watch, pub, policy);
+  EXPECT_FALSE(result.has_value());
+  EXPECT_NE(result.error().find("503"), std::string::npos) << result.error();
+  EXPECT_EQ(server.ApkHits(), 0);
+  EXPECT_FALSE(fs::exists(cache / "scfa-engine-2026.12.001-android-arm64.apk"));
+  fs::remove_all(cache);
+}
+
+TEST(
+  PhoneShareApk,
+  RejectsInvalidSignatureAndWrongTag
+)
+{
+  const fs::path cache = FreshFolder("apk-badsig");
+  const moho::Ed25519Key seed = TestSeed();
+  const moho::Ed25519Key pub = moho::Ed25519PublicKey(seed);
+  const std::string apkBytes = TestBytes(256);
+  const std::string apkName = "scfa-engine-2026.12.001-android-arm64.apk";
+  Write(cache / "expected.apk", apkBytes);
+  const std::string sha = scfa::update::FileSha256(cache / "expected.apk");
+  const std::string manifest = MakeManifest("2026.12.001", apkName, sha);
+  std::string badSig = moho::SignEd25519(seed, manifest);
+  badSig[0] = static_cast<char>(badSig[0] ^ 0xFF);
+
+  ReleaseServer server({
+    {"/release.json", {200, manifest}},
+    {"/release.json.sig", {200, badSig}},
+    {"/apk", {200, apkBytes}},
+  });
+
+  scfa::update::ApkReleaseAsset asset;
+  asset.tag = "2026.12.001";
+  asset.manifestUrl = server.Url("/release.json");
+  asset.signatureUrl = server.Url("/release.json.sig");
+  asset.apks.emplace_back(apkName, server.Url("/apk"));
+
+  moho::DownloadWatch watch;
+  moho::DownloadPolicy policy;
+  policy.quietTries = 1;
+  const auto badSigResult = scfa::update::FetchAndVerifyApk(asset, cache / "out", watch, pub, policy);
+  EXPECT_FALSE(badSigResult.has_value());
+  EXPECT_EQ(server.ApkHits(), 0);
+
+  const std::string goodSig = moho::SignEd25519(seed, manifest);
+  const auto wrongTag = scfa::update::VerifyApkRelease(manifest, goodSig, "2026.12.002", pub);
+  EXPECT_FALSE(wrongTag.has_value());
+  fs::remove_all(cache);
+}
+
+TEST(
+  PhoneShareApk,
+  RevalidatesCachedApkAndRedownloadsWhenTruncated
+)
+{
+  const fs::path cache = FreshFolder("apk-cache");
+  const moho::Ed25519Key seed = TestSeed();
+  const moho::Ed25519Key pub = moho::Ed25519PublicKey(seed);
+  const std::string apkBytes = TestBytes(512);
+  const std::string apkName = "scfa-engine-2026.12.001-android-arm64.apk";
+  Write(cache / "expected.apk", apkBytes);
+  const std::string sha = scfa::update::FileSha256(cache / "expected.apk");
+  fs::remove(cache / "expected.apk");
+  const std::string manifest = MakeManifest("2026.12.001", apkName, sha);
+  const std::string sig = moho::SignEd25519(seed, manifest);
+
+  ReleaseServer server({
+    {"/release.json", {200, manifest}},
+    {"/release.json.sig", {200, sig}},
+    {"/apk", {200, apkBytes}},
+  });
+
+  scfa::update::ApkReleaseAsset asset;
+  asset.tag = "2026.12.001";
+  asset.manifestUrl = server.Url("/release.json");
+  asset.signatureUrl = server.Url("/release.json.sig");
+  asset.apks.emplace_back(apkName, server.Url("/apk"));
+
+  moho::DownloadWatch watch;
+  moho::DownloadPolicy policy;
+  policy.quietTries = 1;
+
+  // First fetch downloads and stores signed metadata.
+  const auto first = scfa::update::FetchAndVerifyApk(asset, cache, watch, pub, policy);
+  ASSERT_TRUE(first.has_value()) << first.error();
+  EXPECT_EQ(server.ApkHits(), 1);
+  EXPECT_TRUE(scfa::update::VerifyCachedApk(cache, "2026.12.001", pub).has_value());
+
+  // Second fetch reuses the verified cache without hitting /apk.
+  const auto second = scfa::update::FetchAndVerifyApk(asset, cache, watch, pub, policy);
+  ASSERT_TRUE(second.has_value()) << second.error();
+  EXPECT_EQ(server.ApkHits(), 1);
+
+  // Truncate cached APK to 1 byte while keeping its name and tag.txt: verification must fail.
+  Write(cache / apkName, "x");
+  EXPECT_FALSE(scfa::update::VerifyCachedApk(cache, "2026.12.001", pub).has_value());
+
+  // Next fetch re-downloads and verifies a clean APK.
+  const auto repaired = scfa::update::FetchAndVerifyApk(asset, cache, watch, pub, policy);
+  ASSERT_TRUE(repaired.has_value()) << repaired.error();
+  EXPECT_EQ(server.ApkHits(), 2);
+  EXPECT_EQ(fs::file_size(repaired->path), apkBytes.size());
+  fs::remove_all(cache);
 }

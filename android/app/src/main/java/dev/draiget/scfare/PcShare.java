@@ -24,7 +24,6 @@ import java.net.InetSocketAddress;
 import java.net.InterfaceAddress;
 import java.net.MulticastSocket;
 import java.net.NetworkInterface;
-import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.net.URLEncoder;
@@ -34,15 +33,11 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
-import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
@@ -444,21 +439,12 @@ final class PcShare {
     }
 
     /**
-     * Lists the computers that share on this network from both multicast announcements and a quick TCP /24 scan on
-     * {@link #PORT}, until closed: `found` hears the list, by name, each time it changes.
+     * Lists the computers that share on this network from their announcements, until closed: `found` hears the list,
+     * by name, on the finder's thread each time it changes.
      */
     static final class Finder implements Closeable {
-        private static final String PAGE_MARKER = "<title>Forged Alliance from ";
-        private static final int SCAN_THREADS = 32;
-        private static final int SCAN_CONNECT_MS = 250;
-        private static final int SCAN_READ_MS = 400;
-
         private final WifiManager.MulticastLock lock;
         private final AtomicBoolean stop = new AtomicBoolean();
-        private final Map<String, Pc> pcs = new LinkedHashMap<>();
-        private final Map<String, Long> heard = new LinkedHashMap<>();
-        private final Set<String> scanned = new LinkedHashSet<>();
-        private final ExecutorService scanner = Executors.newFixedThreadPool(SCAN_THREADS);
         private final Thread thread;
         private volatile MulticastSocket socket;
 
@@ -472,31 +458,11 @@ final class PcShare {
             }
             thread = new Thread(() -> listen(found), "share finder");
             thread.start();
-            new Thread(() -> scanSubnets(found), "share scanner").start();
-        }
-
-        private void record(Pc pc, boolean fromScan, Consumer<List<Pc>> found) {
-            List<Pc> snapshot = null;
-            synchronized (this) {
-                String key = pc.host + ":" + pc.port;
-                boolean changed = !pcs.containsKey(key);
-                pcs.put(key, pc);
-                if (fromScan) {
-                    scanned.add(key);
-                } else {
-                    heard.put(key, System.currentTimeMillis());
-                }
-                if (changed) {
-                    snapshot = new ArrayList<>(pcs.values());
-                    snapshot.sort((a, b) -> a.name.compareToIgnoreCase(b.name));
-                }
-            }
-            if (snapshot != null) {
-                found.accept(snapshot);
-            }
         }
 
         private void listen(Consumer<List<Pc>> found) {
+            Map<String, Pc> pcs = new LinkedHashMap<>();
+            Map<String, Long> heard = new LinkedHashMap<>();
             try (MulticastSocket s = new MulticastSocket(PORT)) {
                 socket = s;
                 s.setSoTimeout(1000);
@@ -513,126 +479,37 @@ final class PcShare {
                 byte[] buffer = new byte[4096];
                 while (!stop.get()) {
                     DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
+                    boolean changed = false;
                     try {
                         s.receive(packet);
                         Pc pc = announced(packet);
                         if (pc != null) {
-                            record(pc, false, found);
+                            String key = pc.host + ":" + pc.port;
+                            changed = !pcs.containsKey(key);
+                            pcs.put(key, pc);
+                            heard.put(key, System.currentTimeMillis());
                         }
                     } catch (SocketTimeoutException e) {
                         // a second without an announcement: time to drop the ones gone
                     }
                     long now = System.currentTimeMillis();
-                    List<Pc> snapshot = null;
-                    synchronized (this) {
-                        boolean changed = false;
-                        for (Iterator<Map.Entry<String, Long>> it = heard.entrySet().iterator(); it.hasNext(); ) {
-                            Map.Entry<String, Long> entry = it.next();
-                            if (now - entry.getValue() > GONE_MS) {
-                                // shortcut: TCP-scanned PCs stay until the dialog closes so blocked-multicast LANs don't flicker.
-                                if (!scanned.contains(entry.getKey())) {
-                                    pcs.remove(entry.getKey());
-                                    changed = true;
-                                }
-                                it.remove();
-                            }
-                        }
-                        if (changed) {
-                            snapshot = new ArrayList<>(pcs.values());
-                            snapshot.sort((a, b) -> a.name.compareToIgnoreCase(b.name));
+                    for (Iterator<Map.Entry<String, Long>> it = heard.entrySet().iterator(); it.hasNext(); ) {
+                        Map.Entry<String, Long> entry = it.next();
+                        if (now - entry.getValue() > GONE_MS) {
+                            pcs.remove(entry.getKey());
+                            it.remove();
+                            changed = true;
                         }
                     }
-                    if (snapshot != null) {
-                        found.accept(snapshot);
+                    if (changed) {
+                        List<Pc> list = new ArrayList<>(pcs.values());
+                        list.sort((a, b) -> a.name.compareToIgnoreCase(b.name));
+                        found.accept(list);
                     }
                 }
             } catch (IOException e) {
-                // Closed, or no network to listen on: the scan or manual entry can still find it.
+                // Closed, or no network to listen on: the address can still be entered by hand.
             }
-        }
-
-        /** Probes every other address in each local IPv4 /24 subnet on {@link #PORT} using GET / (no PIN needed). */
-        private void scanSubnets(Consumer<List<Pc>> found) {
-            Set<String> prefixes = new LinkedHashSet<>();
-            Set<String> own = new LinkedHashSet<>();
-            try {
-                for (NetworkInterface network : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                    if (!network.isUp() || network.isLoopback()) {
-                        continue;
-                    }
-                    for (InterfaceAddress addr : network.getInterfaceAddresses()) {
-                        byte[] bytes = addr.getAddress().getAddress();
-                        if (bytes.length != 4) {
-                            continue;
-                        }
-                        String ip = (bytes[0] & 0xFF) + "." + (bytes[1] & 0xFF) + "." + (bytes[2] & 0xFF) + "."
-                            + (bytes[3] & 0xFF);
-                        own.add(ip);
-                        prefixes.add((bytes[0] & 0xFF) + "." + (bytes[1] & 0xFF) + "." + (bytes[2] & 0xFF) + ".");
-                    }
-                }
-            } catch (IOException e) {
-                return;
-            }
-            for (String prefix : prefixes) {
-                for (int host = 1; host <= 254; host++) {
-                    if (stop.get()) {
-                        return;
-                    }
-                    String ip = prefix + host;
-                    if (own.contains(ip)) {
-                        continue;
-                    }
-                    try {
-                        scanner.execute(() -> {
-                            if (stop.get()) {
-                                return;
-                            }
-                            Pc pc = probe(ip);
-                            if (pc != null && !stop.get()) {
-                                record(pc, true, found);
-                            }
-                        });
-                    } catch (RuntimeException e) {
-                        return; // executor shut down
-                    }
-                }
-            }
-        }
-
-        private static Pc probe(String host) {
-            try (Socket s = new Socket()) {
-                s.connect(new InetSocketAddress(host, PORT), SCAN_CONNECT_MS);
-                s.setSoTimeout(SCAN_READ_MS);
-                OutputStream out = s.getOutputStream();
-                out.write(("GET / HTTP/1.1\r\nHost: " + host + "\r\nConnection: close\r\n\r\n")
-                    .getBytes(StandardCharsets.US_ASCII));
-                out.flush();
-                InputStream in = s.getInputStream();
-                byte[] buf = new byte[2048];
-                int total = 0;
-                int n;
-                while (total < buf.length && (n = in.read(buf, total, buf.length - total)) > 0) {
-                    total += n;
-                    String text = new String(buf, 0, total, StandardCharsets.UTF_8);
-                    int start = text.indexOf(PAGE_MARKER);
-                    if (start >= 0) {
-                        int from = start + PAGE_MARKER.length();
-                        int end = text.indexOf("</title>", from);
-                        if (end >= 0) {
-                            String name = text.substring(from, end)
-                                .replace("&amp;", "&")
-                                .replace("&lt;", "<")
-                                .replace("&gt;", ">")
-                                .replace("&quot;", "\"");
-                            return new Pc(name.isEmpty() ? host : name, host, PORT);
-                        }
-                    }
-                }
-            } catch (IOException e) {
-                // Closed port, unreachable host, or not a share server.
-            }
-            return null;
         }
 
         /** The computer an announcement names: one that shares over HTTP (LocalSend's form), from the sender's address. */
@@ -656,7 +533,6 @@ final class PcShare {
         @Override
         public void close() {
             stop.set(true);
-            scanner.shutdownNow();
             MulticastSocket s = socket;
             if (s != null) {
                 s.close(); // ends a receive at once
