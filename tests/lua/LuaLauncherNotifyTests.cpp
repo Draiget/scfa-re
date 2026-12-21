@@ -130,6 +130,12 @@ namespace
       notifier:Poll()
       assert(table.getn(notifier.notices) == 1 and notifier.notices[1].kind == 'update')
       assert(notifier.unseen == 0, 'unseen ' .. notifier.unseen)
+      -- The same login on FAF's other server is another account: its notices start empty too.
+      table.insert(notifier.notices, 1, { kind = 'message', title = 'On the main server' })
+      notifier.unseen = 1
+      notifier.launcher.lastStatus = { signIn = 'signedin', lobby = 'signedin', login = 'Second', server = 'test' }
+      notifier:Poll()
+      assert(table.getn(notifier.notices) == 1 and notifier.notices[1].kind == 'update' and notifier.unseen == 0)
     )");
   }
 

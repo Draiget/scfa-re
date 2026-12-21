@@ -364,9 +364,10 @@ end
 function Notifier:Poll()
     local status = self.launcher.lastStatus
     -- Keyed on the account, not the lobby connection: a lobby that reconnects keeps what was seen.
-    -- A sign-in from the FAF client's token has no login until the lobby's welcome; that is no account yet.
+    -- A sign-in from the FAF client's token has no login until the lobby's welcome; that is no account yet. Each FAF
+    -- server has a sign-in of its own, so the same login on another server is another account.
     local login = status and status.signIn == 'signedin' and status.login or ''
-    local account = login ~= '' and login or nil
+    local account = login ~= '' and ((status.server or '') .. '/' .. login) or nil
     if self.account ~= account then
         if self.account then
             self:ClearHistory()
