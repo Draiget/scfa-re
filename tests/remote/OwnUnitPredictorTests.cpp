@@ -1129,6 +1129,165 @@ TEST(
 
 TEST(
   OwnUnitPredictor,
+  AUnitTheDataShowsOffItsRouteIsCarriedOnNotSteeredBack
+)
+{
+  // Issue #795: the server moves the unit along +x while its route's next corner lies back past its left (a fast unit
+  // circling in a group, one pushed in a crowd): the data, not the route, says where it goes next.
+  COwnUnitPredictor predictor;
+  const auto place = MovesFrom(0);
+  for (std::int32_t beat = 0; beat <= 20; ++beat) {
+    predictor.OnServerTransform(beat, kTank, place(beat), Tank());
+    if (beat == 20) {
+      const std::array<float, 2> corners[] = {{2.0f, 8.0f}, {0.0f, 12.0f}};
+      predictor.OnServerPath(beat, kTank, corners);
+    }
+    predictor.EndServerBeat(beat);
+  }
+  SSynthTransform at;
+  ASSERT_TRUE(predictor.RawAt(kTank, 25, at));
+  EXPECT_GT(at.px, place(20).px + 1.0f);
+  EXPECT_NEAR(at.pz, 0.0f, 0.05f);
+
+  // Switched off, it is steered round onto the route.
+  COwnUnitPredictor routeAlways;
+  SPredictConfig config;
+  config.routeWhileFollowed = false;
+  routeAlways.SetConfig(config);
+  for (std::int32_t beat = 0; beat <= 20; ++beat) {
+    routeAlways.OnServerTransform(beat, kTank, place(beat), Tank());
+    if (beat == 20) {
+      const std::array<float, 2> corners[] = {{2.0f, 8.0f}, {0.0f, 12.0f}};
+      routeAlways.OnServerPath(beat, kTank, corners);
+    }
+    routeAlways.EndServerBeat(beat);
+  }
+  ASSERT_TRUE(routeAlways.RawAt(kTank, 25, at));
+  EXPECT_GT(at.pz, 0.2f);
+}
+
+TEST(
+  OwnUnitPredictor,
+  AUnitAtARoutesCornerTakesTheBendBeforeItHasTurned
+)
+{
+  // Issue #795: the unit has just reached a corner (0.5 ahead) where its route turns left by 90 degrees; it hasn't
+  // turned yet, and still counts as on the route: it takes the bend instead of being carried straight on.
+  COwnUnitPredictor predictor;
+  const auto place = MovesFrom(0);
+  for (std::int32_t beat = 0; beat <= 20; ++beat) {
+    predictor.OnServerTransform(beat, kTank, place(beat), Tank());
+    if (beat == 20) {
+      const std::array<float, 2> corners[] = {{6.5f, 0.0f}, {6.5f, 6.0f}};
+      predictor.OnServerPath(beat, kTank, corners);
+    }
+    predictor.EndServerBeat(beat);
+  }
+  SSynthTransform at;
+  ASSERT_TRUE(predictor.RawAt(kTank, 30, at));
+  EXPECT_GT(at.pz, 1.5f);
+  EXPECT_LT(at.px, 7.0f);
+}
+
+TEST(
+  OwnUnitPredictor,
+  TheServersRouteHoldsBeforeTheDataShowsTheUnitTurning
+)
+{
+  // Issue #795: walking +x, the unit is ordered north and the server's route goes round the left first. The data holds
+  // the order but not yet the unit's turn, so its motion is the old one: the route is followed, not judged off it.
+  COwnUnitPredictor predictor;
+  const auto place = MovesFrom(0);
+  for (std::int32_t beat = 0; beat <= 20; ++beat) {
+    predictor.OnServerTransform(beat, kTank, place(beat), Tank());
+    predictor.EndServerBeat(beat);
+  }
+  COwnUnitPredictor::SSentCommand command;
+  command.move = true;
+  command.ids = {kTank};
+  command.x = 6.0f;
+  command.z = 12.0f;
+  command.expectedBeat = 21;
+  predictor.OnCommandSent(command);
+  predictor.OnCommandAnswered(21);
+  for (std::int32_t beat = 21; beat <= 22; ++beat) {
+    predictor.OnServerTransform(beat, kTank, place(beat), Tank());
+    if (beat == 22) {
+      const std::array<float, 2> corners[] = {{2.0f, 6.0f}, {6.0f, 12.0f}};
+      predictor.OnServerPath(beat, kTank, corners);
+    }
+    predictor.EndServerBeat(beat);
+  }
+  SSynthTransform at;
+  ASSERT_TRUE(predictor.RawAt(kTank, 30, at));
+  // West of x = 6, towards the route's first corner (after the 2 beats it takes to react, at x = 6.6); steered straight
+  // north or carried on, it stays at x >= 6.6.
+  EXPECT_LT(at.px, 6.0f);
+  EXPECT_GT(at.pz, 1.0f);
+}
+
+TEST(
+  OwnUnitPredictor,
+  AUnitOffTheServersRouteIsNotSentBackToTheGuessedOne
+)
+{
+  // Issue #795: the client guessed a route round the south; the server's goes round the north, and the data shows the
+  // unit going straight east at its point, off both. It is carried on by its motion, not steered along the stale guess.
+  COwnUnitPredictor predictor;
+  predictor.SetRoutePlanner([](std::uint32_t, float, float, float, float, std::vector<std::array<float, 2>>& out) {
+    out = {{12.0f, -8.0f}, {30.0f, 0.0f}};
+  });
+  const auto place = MovesFrom(0);
+  for (std::int32_t beat = 0; beat <= 20; ++beat) {
+    predictor.OnServerTransform(beat, kTank, place(beat), Tank());
+    predictor.EndServerBeat(beat);
+  }
+  COwnUnitPredictor::SSentCommand command;
+  command.move = true;
+  command.ids = {kTank};
+  command.x = 30.0f;
+  command.z = 0.0f;
+  command.expectedBeat = 21;
+  predictor.OnCommandSent(command);
+  predictor.OnCommandAnswered(21);
+  for (std::int32_t beat = 21; beat <= 35; ++beat) {
+    predictor.OnServerTransform(beat, kTank, place(beat), Tank());
+    if (beat == 22) {
+      const std::array<float, 2> corners[] = {{14.0f, 8.0f}, {30.0f, 0.0f}};
+      predictor.OnServerPath(beat, kTank, corners);
+    }
+    predictor.EndServerBeat(beat);
+  }
+  SSynthTransform at;
+  ASSERT_TRUE(predictor.RawAt(kTank, 41, at));
+  EXPECT_NEAR(at.pz, 0.0f, 0.2f);
+  EXPECT_GT(at.px, place(35).px + 1.0f);
+}
+
+TEST(
+  OwnUnitPredictor,
+  AUnitTheServerHoldsStillIsNotWalkedAlongItsRoute
+)
+{
+  // Issue #795: no order of ours, a route from the server, and the data holding the unit still (blocked, waiting in a
+  // crowd): it stays where the data has it instead of sliding off along the route.
+  COwnUnitPredictor predictor;
+  for (std::int32_t beat = 0; beat <= 20; ++beat) {
+    predictor.OnServerTransform(beat, kTank, At(4.0f, 0.0f), Tank());
+    if (beat == 10) {
+      const std::array<float, 2> corners[] = {{4.0f, 6.0f}, {10.0f, 6.0f}};
+      predictor.OnServerPath(beat, kTank, corners);
+    }
+    predictor.EndServerBeat(beat);
+  }
+  SSynthTransform at;
+  ASSERT_TRUE(predictor.RawAt(kTank, 28, at));
+  EXPECT_NEAR(at.px, 4.0f, 0.05f);
+  EXPECT_NEAR(at.pz, 0.0f, 0.05f);
+}
+
+TEST(
+  OwnUnitPredictor,
   TheServersRouteTakesOverFromTheGuessedOne
 )
 {

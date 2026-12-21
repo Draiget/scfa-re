@@ -44,6 +44,10 @@ namespace scfa::remote::client
     float smoothSeconds = 0.15f;   // `net_ClientPredictSmoothMs` / 1000: how long a correction takes to fade (1/e)
     float snapDistance = 12.0f;    // a correction longer than this (world units) is applied at once
     float beatSeconds = 0.1f;      // a beat of game time
+    // Issue #795: the server's route is steered along only while the data shows the unit following it (heading within
+    // 45 degrees of its next corner, turning towards it, or getting going); a unit the server moves elsewhere (a
+    // formation's catch-up, a crowd) is carried on by its motion instead.
+    bool routeWhileFollowed = true;
 
     [[nodiscard]] bool operator==(const SPredictConfig& other) const noexcept = default;
   };

@@ -242,23 +242,37 @@ local function Rect(s, list, color, depth)
     b.Top:Set(0)
     b.Width:Set(0)
     b.Height:Set(0)
+    b._ngL, b._ngT, b._ngW, b._ngH = 0, 0, 0, 0
     table.insert(list, b)
     return b
+end
+
+-- Sets one edge of a bar only when it changes: every sample redraws every bar, and most keep their place and size.
+-- A bar's edges are set only here, so what it remembers is what it has.
+local function Edge(b, key, edge, value)
+    if b[key] ~= value then
+        b[key] = value
+        edge:Set(value)
+    end
+end
+
+local function Hide(b)
+    Edge(b, '_ngH', b.Height, 0)
 end
 
 -- Puts bar `b` at x, y, w, h design pixels in the panel, coloured `color` (or hides it with h <= 0).
 local function Bar(s, b, x, y, w, h, color)
     local px = s.px
     if h <= 0 or w <= 0 then
-        b.Height:Set(0)
+        Hide(b)
         return
     end
     local left, top = s.panel.Left(), s.panel.Top()
     local ox, oy = math.floor(x * px), math.floor(y * px)
-    b.Left:Set(left + ox)
-    b.Top:Set(top + oy)
-    b.Width:Set(math.max(1, math.floor((x + w) * px) - ox))
-    b.Height:Set(math.max(1, math.floor((y + h) * px) - oy))
+    Edge(b, '_ngL', b.Left, left + ox)
+    Edge(b, '_ngT', b.Top, top + oy)
+    Edge(b, '_ngW', b.Width, math.max(1, math.floor((x + w) * px) - ox))
+    Edge(b, '_ngH', b.Height, math.max(1, math.floor((y + h) * px) - oy))
     if b._ngColor ~= color then
         b._ngColor = color
         b:SetSolidColor(color)
@@ -569,8 +583,8 @@ local function Card(s, g)
     local i = s.hover
     local b = i and hist[i]
     if not b then
-        s.cardBack.Height:Set(0)
-        s.cardLine.Height:Set(0)
+        Hide(s.cardBack)
+        Hide(s.cardLine)
         for _, row in s.card do
             SetText(row[1], '')
             SetText(row[2], '')
@@ -649,7 +663,7 @@ local function Draw(s)
         local x = g.GX + (i - 1) * g.bw
         local bar, cap, dot = s.bars[i], s.caps[i], s.dots[i]
         if not b then
-            bar.Height:Set(0) cap.Height:Set(0) dot.Height:Set(0)
+            Hide(bar) Hide(cap) Hide(dot)
         elseif g.P then
             if b.stall then
                 Bar(s, bar, x, by, g.bw + 0.3, bh, '4dff5a4a')
@@ -662,13 +676,13 @@ local function Draw(s)
                 local v = math.max(0.25, math.min(6, b.ready or 0)) / 6 * bh
                 local color = (alone or (b.ready or 0) >= 2) and K.ok or K.warn
                 Bar(s, bar, x, by + bh - v, g.bw - 1, v, 'cc' .. color)
-                cap.Height:Set(0)
+                Hide(cap)
             end
             if (b.res or 0) > 0 and g.L > 1 then
                 local r = 1.3 + math.min(3, b.res) * 0.5
                 Bar(s, dot, x + g.bw / 2 - r, by + 5 - r, r * 2, r * 2, 'ff' .. K.res)
             else
-                dot.Height:Set(0)
+                Hide(dot)
             end
         else
             local z = by + bh - 2 / 8 * bh
@@ -687,7 +701,7 @@ local function Draw(s)
                 if b.catch then
                     Bar(s, cap, x, by + bh - 3, g.bw + 0.3, 3, 'ff' .. K.fast)
                 else
-                    cap.Height:Set(0)
+                    Hide(cap)
                 end
             end
             if (b.corr or 0) > 0 and g.L > 1 then
@@ -695,7 +709,7 @@ local function Draw(s)
                 local py, ph = g.ln.pg[1], g.ln.pg[2]
                 Bar(s, dot, x + g.bw / 2 - r, py + ph - 6 - r, r * 2, r * 2, 'e6' .. K.res)
             else
-                dot.Height:Set(0)
+                Hide(dot)
             end
         end
     end
@@ -750,7 +764,7 @@ local function Draw(s)
             table.insert(values, b.fa)
             table.insert(sims, b.sim or 0)
         else
-            bar.Height:Set(0)
+            Hide(bar)
         end
     end
     FpsMeter.DrawLine(s.framePlot, values, 'ff' .. K.good, 25)
@@ -913,7 +927,7 @@ local function Draw(s)
                     local y = g.dy + 26 + (i - 1) * 20 + 14
                     Bar(s, s.laneBars[i], g.X + 160, y - 9, math.max(1, rate / most * 90), 9, Argb(s.T.glow, 0.7))
                 else
-                    s.laneBars[i].Height:Set(0)
+                    Hide(s.laneBars[i])
                 end
                 SetText(row.key, own[i] and own[i][1] or '')
                 SetText(row.value, own[i] and tostring(own[i][2]) or '')

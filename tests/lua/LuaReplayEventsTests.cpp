@@ -148,4 +148,127 @@ namespace
     EXPECT_EQ(Str("return Kinds()"), "");
     EXPECT_EQ(Num("return table.getn(Heat())"), 0.0);
   }
+
+  // Two experimentals finished two seconds apart are two moments; the same stretch watched again adds none.
+  TEST_F(
+    LuaReplayEvents,
+    CountsCloseTogetherAreSeparateMomentsAndRewatchingAddsNone
+  )
+  {
+    Run(R"(
+      OnScore({ Score(1, 0, 0, 0) }, 180)
+      OnScore({ Score(1, 0, 0, 1) }, 200)
+      OnScore({ Score(1, 0, 0, 2) }, 220))");
+    EXPECT_EQ(Str("return Kinds()"), "x1@200 x1@220");
+    // back to before them and through again, then a start in the middle of them
+    Run(R"(
+      OnScore({ Score(1, 0, 0, 0) }, 180)
+      OnScore({ Score(1, 0, 0, 1) }, 200)
+      OnScore({ Score(1, 0, 0, 2) }, 220)
+      OnScore({ Score(1, 0, 0, 0) }, 100)
+      OnScore({ Score(1, 0, 0, 2) }, 150))");
+    EXPECT_EQ(Str("return Kinds()"), "x1@200 x1@220");
+    EXPECT_EQ(Num("local n = 0 for _, m in Moments() do n = n + m.n end return n"), 2.0);
+    // the third, seen after a start at the second's counts
+    Run(R"(
+      OnScore({ Score(1, 0, 0, 2) }, 300)
+      OnScore({ Score(1, 0, 0, 3) }, 320))");
+    EXPECT_EQ(Str("return Kinds()"), "x1@200 x1@220 x1@320");
+  }
+
+  // The hidden process stopped after an experimental it gave but before its next score: the score that takes over
+  // counts that one too, now or a few seconds later, and it is not kept twice; the next one is.
+  TEST_F(
+    LuaReplayEvents,
+    TheScoreTakingOverDoesNotCountTheHiddenProcessExperimentalsAgain
+  )
+  {
+    Run(R"(
+      Write('S 190 1 0 0 0 0 1000 0', 'U 200 1 x url0402')
+      Poll()
+      running = false
+      Poll() Poll() Poll() Poll()
+      OnScore({ Score(1, 0, 0, 0) }, 220)
+      OnScore({ Score(1, 0, 0, 1) }, 240))");
+    EXPECT_EQ(Str("return Kinds()"), "x1@200:url0402");
+    Run("OnScore({ Score(1, 0, 0, 2) }, 260)");
+    EXPECT_EQ(Str("return Kinds()"), "x1@200:url0402 x1@260");
+    // a game ender at the last score's own tick (written before it) that the score had not counted yet; and an
+    // experimental the last score had counted already
+    Run(R"(
+      Reset() written = {} running = true
+      Write('U 150 2 x url0402', 'U 190 1 g xab1401', 'S 190 1 0 0 0 0 1000 0', 'S 190 2 0 0 1 0 1000 0')
+      Poll()
+      running = false
+      Poll() Poll() Poll() Poll()
+      OnScore({ Score(1, 0, 0, 0), Score(2, 0, 0, 1) }, 220)
+      OnScore({ Score(1, 0, 0, 1), Score(2, 0, 0, 2) }, 240))");
+    EXPECT_EQ(Str("return Kinds()"), "x2@150:url0402 g1@190:xab1401 x2@240");
+  }
+
+  // One tick's score lines read in two polls are one set of counts: an army of the first poll keeps its counts for the
+  // credit when the score takes over and for what changes after.
+  TEST_F(
+    LuaReplayEvents,
+    ATickScoreLinesReadInTwoPollsAreOneSetOfCounts
+  )
+  {
+    Run(R"(
+      Write('U 150 1 x url0402', 'S 200 1 0 0 1 0 1000 0')
+      Poll()
+      Write('S 200 2 0 0 0 0 1000 0')
+      Poll()
+      running = false
+      Poll() Poll() Poll() Poll()
+      OnScore({ Score(1, 0, 0, 1), Score(2, 0, 0, 0) }, 220)
+      OnScore({ Score(1, 0, 0, 2), Score(2, 0, 0, 0) }, 240)
+      OnScore({ Score(1, 0, 0, 2), Score(2, 1, 0, 0) }, 260))");
+    EXPECT_EQ(Str("return Kinds()"), "x1@150:url0402 x1@240 c2@260");
+  }
+
+  // Two commanders lost close together are two losses, each credited to its own killer; watching again adds none.
+  TEST_F(
+    LuaReplayEvents,
+    CommandersLostCloseTogetherKeepTheirKillersWhenWatchedAgain
+  )
+  {
+    Run(R"(
+      function Pass()
+        OnScore({ Score(1, 0, 0, 0), Score(2, 0, 0, 0), Score(3, 0, 0, 0) }, 180)
+        OnScore({ Score(1, 1, 0, 0), Score(2, 0, 1, 0), Score(3, 0, 0, 0) }, 200)
+        OnScore({ Score(1, 1, 0, 0), Score(2, 1, 1, 0), Score(3, 0, 1, 0) }, 220)
+      end
+      Pass()
+      OnScore({ Score(1, 0, 0, 0), Score(2, 0, 0, 0), Score(3, 0, 0, 0) }, 100)
+      Pass())");
+    EXPECT_EQ(Str("return Kinds()"), "c1@200<2 c2@220<3");
+  }
+
+  // With the eye closed nothing after the playhead shows: a value is dated by the score that saw it, and the wave of a
+  // stretch counts only the losses up to the limit it is asked for.
+  TEST_F(
+    LuaReplayEvents,
+    ValuesAndTheWaveCarryTheTickTheyWereSeen
+  )
+  {
+    Run(R"(
+      OnScore({ Score(1, 0, 0, 0, 0) }, 120)
+      OnScore({ Score(1, 0, 0, 0, 300) }, 140)
+      OnScore({ Score(1, 0, 0, 0, 2300) }, 180))");
+    EXPECT_EQ(Num("return table.getn(Values()[1])"), 2.0);
+    EXPECT_EQ(Num("return Values()[1][1].t"), 140.0);
+    EXPECT_EQ(Num("return Values()[1][1].v"), 700.0);
+    EXPECT_EQ(Num("return Values()[1][2].t"), 180.0);
+    // the eye closed: each stretch gives its latest value already played, not the later one
+    EXPECT_EQ(Num("return table.getn(Values(150)[1])"), 1.0);
+    EXPECT_EQ(Num("return Values(130)[1][1].t"), 120.0);
+    EXPECT_EQ(Num("return Values(130)[1][1].v"), 1000.0);
+    // an earlier score of the same stretch, seen again after going back, doesn't replace the later one
+    Run("OnScore({ Score(1, 0, 0, 0, 0) }, 110)");
+    EXPECT_EQ(Num("return Values()[1][1].t"), 140.0);
+    EXPECT_EQ(Num("return Values(115)[1][1].t"), 110.0);
+    EXPECT_EQ(Num("local list = Heat() return list[1].v"), 2300.0);
+    EXPECT_EQ(Num("local list = Heat(150) return list[1].v"), 300.0);
+    EXPECT_EQ(Num("return table.getn(Heat(130))"), 0.0);
+  }
 } // namespace
