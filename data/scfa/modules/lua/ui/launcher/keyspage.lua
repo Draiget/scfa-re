@@ -412,43 +412,41 @@ function Build(launcher, parent, options)
         if not entry then
             return
         end
-        local cover = Widgets.Modal(launcher.root, 560, 270)
-        local panel = cover.panel
-        local head = Theme.Title(panel, 'Press a key', 16, C.text)
-        LayoutHelpers.AtLeftTopIn(head, panel, 26, 22)
-        local what = Theme.Text(panel, 'For ' .. entry.name .. '. Hold Ctrl, Alt or Shift with it for a combination.', 13,
-            C.muted)
-        LayoutHelpers.AtLeftTopIn(what, panel, 26, 60)
-        local keyText = Theme.Text(panel, entry.keyText ~= '' and entry.keyText or '...', 28, C.gold, true)
-        LayoutHelpers.AtHorizontalCenterIn(keyText, panel)
-        LayoutHelpers.AtTopIn(keyText, panel, 100)
-        local clash = Theme.Paragraph(panel, 13, C.warn)
-        clash.Left:Set(function() return panel.Left() + Scale(26) end)
-        clash.Right:Set(function() return panel.Right() - Scale(26) end)
-        clash.Top:Set(function() return panel.Top() + Scale(150) end)
         local pattern = nil
-        local catcher = Group(panel)
-        LayoutHelpers.FillParent(catcher, panel)
-        catcher:AcquireKeyboardFocus(false)
+        local catcher, dialog
         local codes = KeyMapper.GetKeyCodeLookup()
         local names = import('/lua/keymap/keynames.lua').keyNames
         local function Close()
             catcher:AbandonKeyboardFocus()
-            cover:Destroy()
+            dialog:Close()
         end
+        local cover
+        cover, dialog = UI.Dialog(launcher.root, { width = 560, height = 270, children = {
+            { 'title', text = 'Press a key', at = { left = 26, top = 22 } },
+            { 'label', text = 'For ' .. entry.name .. '. Hold Ctrl, Alt or Shift with it for a combination.',
+                style = 'muted', at = { left = 26, top = 60 } },
+            { 'label', id = 'key', text = entry.keyText ~= '' and entry.keyText or '...', style = 'key',
+                at = { centerX = 0, top = 100 } },
+            { 'paragraph', id = 'clash', style = 'warn', at = { left = 26, right = 26, top = 150 } },
+            -- Takes the keys while the dialog is open; the buttons made after it stay on top for the mouse.
+            { 'custom', make = function(parent)
+                catcher = Group(parent)
+                LayoutHelpers.FillParent(catcher, parent)
+                catcher:AcquireKeyboardFocus(false)
+            end },
+            { 'button', id = 'assign', label = 'Use this key', kind = 'primary', width = 200, icon = 'check',
+                at = { right = 26, bottom = 22 }, onClick = function()
+                    if pattern then
+                        Close()
+                        view:Assign(entry, pattern)
+                    end
+                end },
+            { 'button', label = 'Cancel', kind = 'secondary', width = 120, at = { leftOf = 'assign', gap = 12, bottom = 22 },
+                onClick = Close },
+        } })
         cover.Close = Close
-        local assign = Theme.Button(panel, 'Use this key', function()
-            if pattern then
-                Close()
-                view:Assign(entry, pattern)
-            end
-        end, 'primary', { width = 200, icon = 'check' })
-        LayoutHelpers.AtRightIn(assign, panel, 26)
-        LayoutHelpers.AtBottomIn(assign, panel, 22)
+        local keyText, clash, assign = dialog.nodes.key, dialog.nodes.clash, dialog.nodes.assign
         assign:SetEnabled(false)
-        local cancel = Theme.Button(panel, 'Cancel', Close, 'secondary', { width = 120 })
-        cancel.Right:Set(function() return assign.Left() - Scale(12) end)
-        LayoutHelpers.AtBottomIn(cancel, panel, 22)
         --- A key pressed: its pattern (FAF's "Ctrl-Alt-Shift-Key" order) and who else has it.
         function view.TakeKey(code, modifiers)
             local key = codes[code]

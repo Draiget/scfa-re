@@ -14,7 +14,8 @@
 -- layout units (scaled by the UI scale as LayoutHelpers does): left, top, right and bottom are distances from the
 -- parent's edges; topFromBottom puts the node's top that far above the parent's bottom; leftOf / rightOf = id puts the
 -- node's right (left) edge `gap` units from that node's left (right); below = id puts its top `gap` units under that
--- node; alignLeft = id gives it that node's left. A text node's style names an entry of Styles (its size, colour and
+-- node; alignLeft = id gives it that node's left; centerX = n centres it across the parent, n units right of the
+-- middle. A text node's style names an entry of Styles (its size, colour and
 -- boldness), which size, color and bold in the node override. A 'custom' node runs make(parent, dialog) at its place in
 -- the list, for what the kinds don't cover. Later steps solve this layout in the engine.
 
@@ -108,6 +109,8 @@ local function Place(control, parent, at, nodes)
     elseif at.rightOf then
         local node = Node(at.rightOf)
         control.Left:Set(function() return node.Right() + Scale(gap) end)
+    elseif at.centerX then
+        LayoutHelpers.AtHorizontalCenterIn(control, parent, at.centerX ~= 0 and at.centerX or nil)
     end
     if at.top then
         LayoutHelpers.AtTopIn(control, parent, at.top)
