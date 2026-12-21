@@ -1543,7 +1543,11 @@ TEST(
       return {};
     }
     if (command == "game_host") {
-      return {R"({"command":"game_launch","uid":103,"mod":"faf","args":["/numgames",5]})"
+      return {R"({"command":"game_info","uid":104,"state":"playing","visibility":"friends"})"
+              "\n"
+              R"({"command":"game_info","uid":105,"state":"closed"})"
+              "\n"
+              R"({"command":"game_launch","uid":103,"mod":"faf","args":["/numgames",5]})"
               "\n"};
     }
     return {};
@@ -1566,6 +1570,14 @@ TEST(
   ASSERT_TRUE(WaitUntil([&] {
     return ponged.load() && lobby.Games().size() == 5u;
   }));
+  EXPECT_TRUE(lobby.GameListReady());
+  const auto openRevision = lobby.OpenGamesRevision();
+  const auto openGames = lobby.Games(true);
+  ASSERT_EQ(openGames.size(), 3u); // 104, 106 and 107; 101 closed, 102 and 105 are playing
+  EXPECT_EQ(openGames.front().uid, "104");
+  EXPECT_EQ(openGames.back().uid, "107");
+  EXPECT_GT(openRevision, 0u);
+  EXPECT_EQ(openRevision, lobby.OpenGamesRevision());
   const auto games = lobby.Games();
   ASSERT_EQ(games.size(), 5u);
   EXPECT_EQ(games[0].uid, "102");
@@ -1606,6 +1618,11 @@ TEST(
   }));
   EXPECT_EQ(messages.front().String("command"), "welcome");
   EXPECT_EQ(messages.back().Get("uid")->text, "103");
+  EXPECT_GT(lobby.OpenGamesRevision(), openRevision);
+  const auto remaining = lobby.Games(true);
+  ASSERT_EQ(remaining.size(), 2u);
+  EXPECT_EQ(remaining.front().uid, "106");
+  EXPECT_EQ(remaining.back().uid, "107");
   EXPECT_TRUE(lobby.Message().contains("hello")) << lobby.Message();
   lobby.Disconnect();
 
@@ -1621,6 +1638,51 @@ TEST(
     "{\"command\":\"game_host\",\"title\":\"Mine\",\"mod\":\"faf\",\"mapname\":\"scmp_009\",\"visibility\":\"public\","
     "\"enforce_rating_range\":false}\n"
   );
+}
+
+TEST(
+  OnlineFafLobby,
+  DistinguishesAnEmptyGameListFromOneThatHasNotArrived
+)
+{
+  using namespace scfa::online;
+  EchoServer server(false, [](const std::string& text) -> std::vector<std::string> {
+    const auto message = ParseJson(text.substr(0, text.find('\n')));
+    const std::string command = message ? message->String("command") : "";
+    if (command == "ask_session") {
+      return {R"({"command":"session","session":42})"
+              "\n"};
+    }
+    if (command == "auth") {
+      return {R"({"command":"welcome","me":{"id":1,"login":"Tester"}})"
+              "\n"};
+    }
+    if (command == "send_list") {
+      return {R"({"command":"game_info","games":[]})"
+              "\n"};
+    }
+    return {};
+  });
+  FafServerSessionSettings settings;
+  settings.webSocketUrl = server.Url();
+  settings.testUniqueId = "test-uid";
+  FafServerSession lobby(settings);
+  lobby.Connect([] {
+    return std::expected<std::string, std::string>("ACCESS");
+  });
+  ASSERT_TRUE(WaitUntil([&] {
+    return lobby.GetState() == FafServerSession::State::SignedIn;
+  }));
+  EXPECT_FALSE(lobby.GameListReady());
+  const auto revision = lobby.OpenGamesRevision();
+  ASSERT_TRUE(lobby.Send(JsonObject({{"command", JsonString("send_list")}})));
+  ASSERT_TRUE(WaitUntil([&] {
+    return lobby.GameListReady();
+  }));
+  EXPECT_TRUE(lobby.Games().empty());
+  EXPECT_EQ(lobby.OpenGamesRevision(), revision);
+  lobby.Disconnect();
+  EXPECT_FALSE(lobby.GameListReady());
 }
 
 TEST(
