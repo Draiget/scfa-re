@@ -29,6 +29,7 @@ namespace
     OnlyAnAcceptedPeerJoinPreparesTheRoom
   )
   {
+    LoadLauncherLang();
     Run(R"LUA(
       function LOG() end
       function FafOnline_Status() return { loadedMod = 'faf' } end
@@ -36,6 +37,7 @@ namespace
       function FafOnline_JoinServer() return true end
       loads = 0
       function import(path)
+        if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
         if path == '/scfa/modules/lua/ui/room/roomview.lua' then
           loads = loads + 1
           preparedAfterSend = sent
