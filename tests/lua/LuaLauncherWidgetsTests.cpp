@@ -34,6 +34,11 @@ namespace
                               { __call = function() return 100 end })
         end
         local function Noop() end
+        local function ListControl()
+          return { Left = Edge(), Right = Edge(), Top = Edge(), Bottom = Edge(), Width = Edge(), Height = Edge(),
+                   Depth = Edge(), SetText = Noop, SetSolidColor = Noop, SetClip = Noop, DisableHitTest = Noop }
+        end
+        local function Noop() end
         -- A layout value as MAUI's: a number, a function of others or another value, read by calling it.
         function Var(value)
           local var = { value = value }
@@ -44,6 +49,7 @@ namespace
           end })
         end
         function Control()
+          if listTest then return ListControl() end
           local control = { Left = Var(0), Top = Var(0), Width = Var(0), Height = Var(0), Depth = Var(0) }
           control.Right = Var(function() return control.Left() + control.Width() end)
           control.Bottom = Var(function() return control.Top() + control.Height() end)
@@ -82,6 +88,9 @@ namespace
                      Panel = function() return Control() end, Title = function() return Control() end,
                      SizeFromEdges = function() end, Brackets = function() end, WheelArea = function() end,
                      WheelNotches = function(event) return event.WheelRotation > 0 and -1 or 1 end }
+          elseif path == '/lua/user/prefs.lua' then
+            return { GetFromCurrentProfile = function(key) return saved and saved[key] end,
+                     SetToCurrentProfile = function(key, value) saved = { [key] = value } end }
           elseif path == '/lua/ui/uiutil.lua' then
             return { GetCursor = function(name) return name end, UIFile = function(path) return path end }
           elseif path == '/scfa/modules/lua/ui/launcher/anim.lua' then
@@ -236,6 +245,23 @@ namespace
 
   TEST_F(
     LuaLauncherWidgets,
+    TileAndHeaderSortingShareTheSavedDirectionAndReset
+  )
+  {
+    Run(R"(
+      local state = SortState('games')
+      state:Set('Players', true)
+      local restored = SortState('games')
+      assert(restored.column == 'Players' and restored.down)
+      restored:Click('Players')
+      assert(SortState('games').column == nil)
+      restored:Click('Map')
+      assert(SortState('games').column == 'Map' and not restored.down)
+    )");
+  }
+
+  TEST_F(
+    LuaLauncherWidgets,
     AModShowsItsOwnIconElseTheIconInItsFolderElseNone
   )
   {
@@ -279,6 +305,38 @@ namespace
     EXPECT_TRUE(Bool("return thumb.visible == true"));
     EXPECT_EQ(Str("return thumb.texture"), "/mods/hud/hud.png");
   }
+
+  TEST_F(
+    LuaLauncherWidgets,
+    RightClickSelectsTheCurrentRowWithoutWatching
+  )
+  {
+    Run(R"(
+      listTest = true
+      function ScrollMark() end
+      local function Pick(item, double) selected, watched = item.key, double end
+      local function Menu(item, row, event)
+        target, menuRow, mouseX, mouseY = item.key, row, event.MouseX, event.MouseY
+      end
+      local columns = { { 'Title', 1, function(item) return item.key end } }
+      list = VirtualList({}, columns, Pick, { onContext = Menu })
+      list.items = { { key = 'A' }, { key = 'B' } }
+      list:Paint()
+      row = list.rows[1]
+      list.selectedKey = 'B'
+      click = { Type = 'ButtonPress', Modifiers = { Right = true }, MouseX = 73, MouseY = 26 }
+      handled = row:HandleEvent(click)
+    )");
+    EXPECT_TRUE(Bool("return handled and menuRow == row and mouseX == 73 and mouseY == 26"));
+    EXPECT_TRUE(Bool("return target == 'A' and selected == 'A' and list:Selected().key == 'A' and not watched"));
+    Run(R"(
+      target = nil
+      list:SetItems({})
+      handled = row:HandleEvent(click)
+    )");
+    EXPECT_TRUE(Bool("return not handled and target == nil"));
+  }
+
   // A panel at 100,100 of 1000 by 600 on a 1920 by 1080 screen, its header the band above y 180, at least 940 by 460.
   constexpr const char* kMovablePanel = R"(
     panel = Control()
@@ -318,6 +376,36 @@ namespace
     // The mouse let go: moving it no longer moves the dialog.
     Run("Mouse('MouseMotion', 0, 0)");
     EXPECT_EQ(Str("return Box()"), "1800,1040,1000,600");
+  }
+
+  TEST_F(
+    LuaLauncherWidgets,
+    OnlyVisibleReplaysBindMapPicturesAndReusedRowsClearThem
+  )
+  {
+    Run(R"(
+      listTest = true
+      function ScrollMark() end
+      function MapPicture(frame)
+        function frame:SetMap(folder) self.map = folder end
+      end
+      reads = 0
+      local function Folder(item) reads = reads + 1 return item.folder end
+      local function Pick(item, double) if double then watched = item.key end end
+      list = VirtualList({}, { { 'Title', 1, function(item) return item.key end, mapThumbnail = Folder } }, Pick)
+      list.items = { { key = 'A', folder = 'alpha' }, { key = 'B', folder = 'beta' }, { key = 'C' }, { key = 'D' }, { key = 'E' } }
+      list:Paint()
+      first, second = list.rows[1].mapFrame, list.rows[2].mapFrame
+    )");
+    EXPECT_EQ(Num("return reads"), 4.0); // Two full rows plus the two smooth-scroll buffer rows.
+    EXPECT_EQ(Str("return first.map"), "alpha");
+    Run("list:ScrollLines(nil, 1)");
+    EXPECT_EQ(Str("return first.map"), "beta");
+    EXPECT_TRUE(Bool("return second.visible and second.map == nil"));
+    Run("list.rows[1]:HandleEvent({ Type = 'ButtonDClick', Modifiers = { Left = true } })");
+    EXPECT_EQ(Str("return watched"), "B");
+    Run("list:SetItems({})");
+    EXPECT_TRUE(Bool("return not first.visible and not second.visible and first.map == nil"));
   }
 
   TEST_F(

@@ -12,6 +12,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <future>
 #include <cstdlib>
 #include <cstring>
 #include <exception>
@@ -441,6 +442,10 @@ namespace
   [[maybe_unused]] constexpr const char* kServerProgram = "server";
 #endif
 
+  // A closing socket can outlive the account that opened it. Keep the one-viewer limit
+  // across sign-out and server changes without joining its HTTP or WebSocket work here.
+  std::future<void> gClosingViewer;
+
   struct Service
   {
     FafAuth auth{GameEndpoints()};
@@ -591,6 +596,10 @@ namespace
     /// (LAUNCHLINK_AttachInProcess).
     std::shared_ptr<GameLink> link;
     std::unique_ptr<ReplayRelay> relay;
+    std::unique_ptr<LiveReplayViewer> liveViewer;
+    std::future<void> viewerTokenRead;
+    std::chrono::steady_clock::time_point liveDeadline;
+    bool liveSessionSeen = false;
     std::unique_ptr<ReplayRelay> finishingRelay; ///< the last match's, sending its last bytes
     std::chrono::steady_clock::time_point finishingSince;
     bool endedFromLobby = false;
@@ -774,8 +783,22 @@ namespace
       return handoff ? handoff->Token() : auth.AccessToken();
     }
 
+    // Token refresh and the initial HTTP handshake can still be running when the user clicks Cancel.
+    void CancelLiveViewer()
+    {
+      if (liveViewer) {
+        gClosingViewer = std::async(std::launch::async, [viewer = std::move(liveViewer)]() mutable {
+          viewer.reset();
+        });
+      }
+    }
+
     ~Service()
     {
+      CancelLiveViewer();
+      if (viewerTokenRead.valid()) {
+        viewerTokenRead.wait(); // only Tokens() needs this service, not the subsequent network handshake
+      }
 #if SCFA_SERVER_MODE
       StopHostedGame();
 #endif
@@ -2455,6 +2478,8 @@ namespace
     return 1;
   }
 
+  constexpr int kLiveDelaySeconds = 300;
+
   /** table FafOnline_Games(): FAF's open and running games, each a table. */
   int GamesBody(
     lua_State* const L
@@ -2486,6 +2511,11 @@ namespace
       SetField(L, "ratingType", game.ratingType);
       SetField(L, "gameType", game.gameType);
       SetField(L, "players", static_cast<double>(game.numPlayers));
+      if (game.playingSeconds) {
+        const double elapsed = *game.playingSeconds;
+        SetField(L, "playingSeconds", elapsed);
+        SetField(L, "liveDelay", std::max(0.0, kLiveDelaySeconds - elapsed));
+      }
       SetField(L, "maxPlayers", static_cast<double>(game.maxPlayers));
       SetField(L, "simMods", static_cast<double>(game.simMods.size()));
       // mods = { {uid, name}, ... }: the sim mods themselves.
@@ -3840,6 +3870,87 @@ namespace
     }
   }
 
+  // Only a game in the signed-in player's public lobby feed can start a stream.
+  std::expected<void, std::string> StartLiveReplay(
+    Service& s,
+    const std::string& uid,
+    const bool checkOnly
+  )
+  {
+    if (
+      s.liveViewer ||
+      (gClosingViewer.valid() && gClosingViewer.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+    ) {
+      return std::unexpected("Another live replay is still connecting or closing. Try again in a moment.");
+    }
+    if (s.lobby.GetState() != FafServerSession::State::SignedIn) {
+      return std::unexpected("Sign in to FAF to watch live replays.");
+    }
+    if ((s.match != MatchState::Idle && s.match != MatchState::Failed) || moho::WLD_GetActiveSession()) {
+      return std::unexpected("Leave the current game before watching a replay.");
+    }
+    for (const FafGame& game : s.lobby.Games()) {
+      if (game.uid != uid || game.state != "playing" || game.passwordProtected || game.visibility != "public") {
+        continue;
+      }
+      if (game.playingSeconds && *game.playingSeconds < kLiveDelaySeconds) {
+        return std::unexpected("The five-minute spectator delay is still running.");
+      }
+      if (const auto usable = CheckFeaturedMod(s, game.featuredMod); !usable) {
+        return std::unexpected("Live playback needs the matching " + game.featuredMod + " game files.");
+      }
+      if (checkOnly) {
+        return {};
+      }
+      ReplayRelaySettings settings;
+      settings.userServiceUrl = GameLobbySettings().userServiceUrl;
+      scfa::Logf("ONLINE: requesting live replay for game %s", uid.c_str());
+      s.liveViewer = std::make_unique<LiveReplayViewer>(settings);
+      s.liveSessionSeen = false;
+      s.liveDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+      auto done = std::make_shared<std::promise<void>>();
+      s.viewerTokenRead = done->get_future();
+      s.liveViewer->Start([read = s.Tokens(), done] {
+        auto token = read();
+        done->set_value();
+        return token;
+      }, uid, s.lobby.Login());
+      return {};
+    }
+    return std::unexpected("This game is no longer available to watch live.");
+  }
+
+  /** FafOnline_LiveReplay(uid, true) checks, (uid) starts, ("") cancels, () polls for the local viewer URI. */
+  int LiveReplayBody(
+    lua_State* const L
+  )
+  {
+    Service& s = TheService();
+    if (lua_isstring(L, 1)) {
+      const std::string uid = lua_tostring(L, 1);
+      if (uid.empty()) {
+        s.CancelLiveViewer();
+        PushResult(L, {});
+      } else {
+        PushResult(L, StartLiveReplay(s, uid, lua_toboolean(L, 2) != 0));
+      }
+      return 2;
+    }
+    if (!s.liveViewer) {
+      PushResult(L, std::unexpected("The live replay timed out. Try again or check the vault."));
+      return 2;
+    }
+    const auto result = s.liveViewer->Poll();
+    if (!result) {
+      s.CancelLiveViewer();
+      PushResult(L, std::unexpected(result.error()));
+    } else {
+      lua_pushboolean(L, 1);
+      lua_pushstring(L, result->c_str());
+    }
+    return 2;
+  }
+
   /** ok, why = FafOnline_Join(uid[, password]) */
   int JoinBody(
     lua_State* const L
@@ -4275,6 +4386,14 @@ namespace
       "<global>",
       "table FafOnline_Games() - open and running games. With open and a revision, returns changed open games or nil "
       "and the current revision."
+    );
+    static CScrLuaBinder liveReplay(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_LiveReplay",
+      &Binding<&LiveReplayBody>,
+      nullptr,
+      "<global>",
+      "bool, string FafOnline_LiveReplay([uid, checkOnly]) - check, start, poll or cancel a live replay."
     );
     static CScrLuaBinder join(
       moho::SCR_UserLuaInitSet(),
@@ -4747,6 +4866,13 @@ void moho::ONLINE_Frame()
     (void)TheService();
   }
   Service& s = *gService;
+  if (s.liveViewer) {
+    if (moho::WLD_GetActiveSession() || moho::WLD_GetFrameAction() != moho::EWldFrameAction::Inactive) {
+      s.liveSessionSeen = true;
+    } else if (s.liveSessionSeen || std::chrono::steady_clock::now() >= s.liveDeadline) {
+      s.CancelLiveViewer();
+    }
+  }
   // The sign-in's code came: its page goes to the browser (not through Lua's OpenURL, which only opens what the init
   // file's protocol list allows, from the game's thread).
   if (s.auth.TakeOpenPage()) {

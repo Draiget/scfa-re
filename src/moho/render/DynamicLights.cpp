@@ -250,8 +250,8 @@ namespace moho
       mLights.back().intensity *= ramp->strength;
     }
     for (const SWorldBeam& beam : batch.mBeams) {
-      if (beam.mBlendMode != SWorldBeam::BlendMode::Mode3) {
-        continue;
+      if (beam.mBlendMode != SWorldBeam::BlendMode::Mode3 || beam.mOutsideSimCameras) {
+        continue; // efx_BeamCullAtDraw queues beams out of view too; they give no light, as before
       }
       // A beam is sent again every beat while it lasts, so each light lives one beat. Its colour is the beam's own
       // (build lasers: UEF blue, Cybran red), at full brightness: the beam colours are dim (0.6 for a Cybran

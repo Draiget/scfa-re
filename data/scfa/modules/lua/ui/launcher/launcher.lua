@@ -364,10 +364,10 @@ end
 -- The list view's columns: title, from and to (shares of the width), what the column sorts by.
 local kListColumns = {
     { Mark('Type'), 0, 0.08, function(item) return (NetworkKind(item)) end },
-    { Mark('Title'), 0.08, 0.40, function(item) return item.title end },
-    { Mark('Map'), 0.40, 0.60, function(item) return GameCards.MapName(item.map) end },
-    { Mark('Players'), 0.60, 0.68, function(item) return GameCards.Seats(item) end },
-    { Mark('Avg. rating'), 0.68, 0.78, function(item)
+    { Mark('Title'), 0.08, 0.33, function(item) return item.title end },
+    { Mark('Map'), 0.33, 0.50, function(item) return GameCards.MapName(item.map) end },
+    { Mark('Players'), 0.50, 0.62, function(item) return GameCards.Seats(item) end },
+    { Mark('Avg. rating'), 0.62, 0.78, function(item)
         local _, average = TeamFigures(item)
         return average
     end },
@@ -376,6 +376,45 @@ local kListColumns = {
     end },
     { Mark('Host'), 0.88, 1.0, function(item) return item.host end },
 }
+
+--- `items` in the order `sort` (Widgets.SortState) picks; the tiles and the list show the same order.
+local function SortedGames(items, sort)
+    for _, column in kListColumns do
+        if column[1] == sort.column then
+            return Widgets.Sorted(items, column[4], sort.down)
+        end
+    end
+    return items
+end
+
+--- The column and direction a pick in the Sort by menu sets: the same column keeps its direction, nil is the default.
+local function PickedSort(sort, column)
+    return column, column ~= nil and column == sort.column and sort.down or false
+end
+
+--- The Sort by button's text.
+local function SortLabel(sort)
+    return sort.column and T('Sort by %s', T(sort.column)) or T('Sort by')
+end
+
+--- Rows for the Custom Games toolbar. The list/grid buttons mark the right edge, beside the details in a low
+--- window. Measure the translated controls, including the selected sort column, in the same pixels as the available
+--- space. Keep the filters and sort together unless even a row of their own would overlap.
+local function ToolbarRows(view, low)
+    local gap = Scale(low and 8 or 18)
+    local required = view.sortBy.Width() + Scale(4) + view.sortDirection.Width()
+    if low then
+        required = required + gap + view.filterButton.Width()
+    else
+        for _, box in view.filterList do
+            required = required + gap + box.Width()
+        end
+    end
+    if view.search.Right() + gap + required + Scale(12) <= view.listButton.Left() then
+        return 1
+    end
+    return required <= view.gridButton.Right() - view.games.Left() and 2 or 3
+end
 
 --- One game as a row of the list.
 local function MakeRow(grid, launcher)
@@ -430,7 +469,7 @@ local function GameGrid(parent, launcher)
     grid.mode = Prefs.GetFromCurrentProfile('scfa_launcher_view') or 'grid'
     grid.selectedKey = false
     grid.hoverKey = false
-    -- The list view's titles: a click sorts by one (the tiles keep the launcher's own order).
+    -- Both views share the list headers' sort keys and profile setting.
     grid.sort = Widgets.SortState('games')
     local header = Group(grid)
     header.Left:Set(grid.Left)
@@ -465,7 +504,10 @@ local function GameGrid(parent, launcher)
     viewport:DisableHitTest()
     viewport.Left:Set(grid.Left)
     viewport.Right:Set(function() return grid.Right() - Scale(10) end)
-    viewport.Top:Set(function() return grid.Top() + HeadRoom() end)
+    local function ViewportTop()
+        return grid.Top() + HeadRoom()
+    end
+    viewport.Top:Set(ViewportTop)
     viewport.Bottom:Set(grid.Bottom)
     Theme.SizeFromEdges(viewport)
     viewport:SetClip(true)
@@ -594,19 +636,14 @@ local function GameGrid(parent, launcher)
     end
 
     function grid:SetItems(items)
-        self.items = items
-        if self.mode == 'list' then
-            for _, column in kListColumns do
-                if column[1] == self.sort.column then
-                    self.items = Widgets.Sorted(items, column[4], self.sort.down)
-                end
-            end
-        end
+        self.items = SortedGames(items, self.sort)
         self:Paint()
     end
 
     function grid:SetMode(mode)
         self.mode = mode
+        -- The mode is a plain field. Re-evaluate the cached top so the first row leaves the sortable titles clear.
+        viewport.Top:Set(ViewportTop)
         Prefs.SetToCurrentProfile('scfa_launcher_view', mode)
         self.shape = false
         self:ResetScroll()
@@ -826,16 +863,43 @@ local function BuildOnlinePage(launcher, page)
 
     view.filters = {}
     view.filterList = {}
-    local lastFilter = view.search
-    -- One row when the button, the search, the filters and the view buttons fit; else the filters go under them.
+    local lastFilter
+    local sortWidth = 156
     local function OneRow()
-        local need = view.hostButton.Width() + view.search.Width() + Scale(12 + 18 + 34 + 4 + 34)
-        for _, box in view.filterList do
-            need = need + box.Width() + Scale(18)
-        end
-        return need <= games.Width()
+        return ToolbarRows(view, low) == 1
     end
     view.toolbarOneRow = OneRow
+    local function FilterLeft()
+        return OneRow() and view.search.Right() + Scale(low and 8 or 18) or games.Left()
+    end
+    local function FilterTop()
+        return OneRow() and games.Top() or view.hostButton.Bottom() + Scale(8)
+    end
+    local function SetSort(column, down)
+        view.grid.sort:Set(column, down)
+        view.grid:ScrollToFloat(1)
+        launcher:Refresh()
+    end
+    view.sortBy = Theme.Button(games, T('Sort by'), function()
+        local sort = view.grid.sort
+        local items = { { T('Default order'), color = not sort.column and C.accent or C.text } }
+        for _, column in kListColumns do
+            local key = column[1]
+            table.insert(items, { T(key), key = key, color = key == sort.column and C.accent or C.text })
+        end
+        Widgets.Dropdown(view.sortBy, items, function(item)
+            SetSort(PickedSort(sort, item.key))
+        end)
+    end, 'secondary', { icon = 'chevronDown', size = 12 })
+    -- At least sortWidth, wider when the column's name (or its translation) needs it.
+    view.sortBy.Width:Set(function()
+        local fit = Scale(32 + 8) + view.sortBy.text.Width() + view.sortBy.icon.Width()
+        return math.max(Scale(sortWidth), fit)
+    end)
+    view.sortDirection = Theme.Button(games, '', function()
+        local sort = view.grid.sort
+        if sort.column then SetSort(sort.column, not sort.down) end
+    end, 'secondary', { width = 34, icon = 'sortUp' })
     for _, entry in { { 'hidePrivate', T('Hide private') }, { 'hideModded', T('Hide sim mods') },
         { 'showStarted', T('Show started') } } do
         local key = entry[1]
@@ -846,19 +910,8 @@ local function BuildOnlinePage(launcher, page)
         end)
         box:SetOn(Prefs.GetFromCurrentProfile('scfa_launcher_' .. key) and true or false)
         local after = lastFilter
-        local first = after == view.search
-        box.Left:Set(function()
-            if first and not OneRow() then
-                return games.Left()
-            end
-            return after.Right() + Scale(18)
-        end)
-        box.Top:Set(function()
-            if OneRow() then
-                return games.Top() + math.floor((view.hostButton.Height() - box.Height()) / 2)
-            end
-            return view.hostButton.Bottom() + Scale(12)
-        end)
+        box.Left:Set(after and function() return after.Right() + Scale(18) end or FilterLeft)
+        box.Top:Set(after and after.Top or FilterTop)
         view.filters[key] = box
         table.insert(view.filterList, box)
         lastFilter = box
@@ -878,8 +931,8 @@ local function BuildOnlinePage(launcher, page)
                 item.box.onToggle(item.box)
             end, { width = 190 })
         end, 'secondary', { width = 110, icon = 'chevronDown', caps = false })
-        view.filterButton.Left:Set(function() return view.search.Right() + Scale(8) end)
-        LayoutHelpers.AtTopIn(view.filterButton, games, 0)
+        view.filterButton.Left:Set(FilterLeft)
+        view.filterButton.Top:Set(FilterTop)
     end
 
     -- Grid or list.
@@ -898,12 +951,7 @@ local function BuildOnlinePage(launcher, page)
     local listArea = Group(games)
     listArea.Left:Set(games.Left)
     listArea.Top:Set(function()
-        if low then
-            return view.hostButton.Bottom() + Scale(8)
-        elseif OneRow() then
-            return view.hostButton.Bottom() + Scale(16)
-        end
-        return view.filterList[1].Bottom() + Scale(14)
+        return view.sortBy.Bottom() + Scale(low and 8 or 16)
     end)
     listArea.Bottom:Set(function() return games.Bottom() - Scale(low and 20 or 30) end)
     local wide = function() return low or LayoutHelpers.InvScaleNumber(games.Width()) >= 940 end
@@ -918,6 +966,15 @@ local function BuildOnlinePage(launcher, page)
     end)
     view.gridButton.Right:Set(low and listArea.Right or games.Right)
     view.listButton.Right:Set(function() return view.gridButton.Left() - Scale(4) end)
+    local firstFilter = view.filterButton or view.filterList[1]
+    view.sortBy.Top:Set(function()
+        return ToolbarRows(view, low) == 3 and firstFilter.Bottom() + Scale(8) or firstFilter.Top()
+    end)
+    view.sortDirection.Top:Set(view.sortBy.Top)
+    view.sortBy.Right:Set(function() return view.sortDirection.Left() - Scale(4) end)
+    view.sortDirection.Right:Set(function()
+        return OneRow() and view.listButton.Left() - Scale(12) or view.gridButton.Right()
+    end)
     view.wide = wide
 
     view.grid = GameGrid(listArea, launcher)
@@ -1268,6 +1325,10 @@ local function RefreshOnline(launcher)
     end
     view.listButton.icon:SetIcon('list', view.grid.mode == 'list' and C.accent or C.muted)
     view.gridButton.icon:SetIcon('grid', view.grid.mode == 'grid' and C.accent or C.muted)
+    local sort = view.grid.sort
+    view.sortBy:SetLabel(SortLabel(sort))
+    view.sortDirection:SetIconName(sort.down and 'sortDown' or 'sortUp')
+    view.sortDirection:SetEnabled(sort.column ~= nil)
 end
 
 
@@ -3166,11 +3227,17 @@ function Launcher:WatchReplay(path, onStatus)
     if not ok then
         return false, playable
     end
+    return self:StartReplay(playable)
+end
+
+function Launcher:StartReplay(playable, live)
     LOG('LAUNCHER: watching ' .. tostring(playable))
     if LaunchReplaySession(playable) ~= true then
-        return false, T("the game couldn't start this replay")
+        return false, live and T('The live stream is unavailable or requires different game files.') or
+            T("the game couldn't start this replay")
     end
-    SetFrontEndData('replay_filename', playable)
+    -- A live viewer address is single-use and cannot be reopened as a saved replay.
+    SetFrontEndData('replay_filename', live and '' or playable)
     self:StopSounds()
     import('/scfa/modules/lua/ui/uiscale.lua').SetMainMenuVisible(false)
     Cleanup()
@@ -3178,9 +3245,82 @@ function Launcher:WatchReplay(path, onStatus)
     return true
 end
 
+--- Leave the menu battle before opening a stream. After the menu rebuilds, find the game again by its FAF id.
+function Launcher:WatchLiveReplay(uid)
+    if self.hosted or Battle.Leave('WatchLiveReplay', { uid }) then return end
+    if self.page ~= 'replays' then self:ShowPage('replays') end
+    local view = self.replaysView
+    if view.tab ~= 'live' then view:SetTab('live') end
+    view.liveList.selectedKey = uid
+    view:Refresh()
+    local item = view.selected
+    if not item or view:LiveReason(item) or view.liveRequest then return end
+
+    local request = {}
+    view.liveRequest = request
+    local function Active()
+        return current == self and self.page == 'replays' and view.liveRequest == request
+    end
+    local function Status(text, bad)
+        if not Active() then return end
+        if bad then view:CancelLive() end
+        view.liveMessage, view.liveError = text, bad
+        view:ShowDetails()
+    end
+    -- Check the loaded game files before downloading a map or any sim mods. Connect checks
+    -- again after those jobs, in case the game has closed in the meantime.
+    local compatible, reason = FafOnline_LiveReplay(uid, true)
+    if not compatible then return Status(reason, true) end
+    local function Connect()
+        if not Active() then return end
+        local ok, why = FafOnline_LiveReplay(uid)
+        if not ok then return Status(why, true) end
+        request.streaming = true
+        Status(T('Connecting to the live replay...'))
+        ForkThread(function()
+            while Active() do
+                local ready, result = FafOnline_LiveReplay()
+                if not ready then return Status(result, true) end
+                if result ~= '' then
+                    LOG('LAUNCHER: received the first live replay bytes for game ' .. uid)
+                    local started, reason = self:StartReplay(result, true)
+                    if not started then Status(reason, true) end
+                    return
+                end
+                WaitSeconds(0.2)
+            end
+        end)
+    end
+    local function GetMods()
+        if not Active() then return end
+        local missing = {}
+        if item.mods and item.mods[1] then
+            local ok, installed = pcall(function() return import('/lua/mods.lua').AllMods() end)
+            if not ok or type(installed) ~= 'table' then
+                return Status(T('Could not check which sim mods are installed.'), true)
+            end
+            for _, mod in item.mods do
+                if not installed[mod.uid] then table.insert(missing, mod.uid) end
+            end
+        end
+        if missing[1] then
+            local ok, why = self:FetchReplayMods(uid, missing, Status, Connect, Active)
+            if not ok then Status(why, true) end
+        else
+            Connect()
+        end
+    end
+    if item.map ~= '' and not Widgets.LocalScenario(item.map) then
+        local ok, why = self:FetchReplayMap(uid, item.map, Status, GetMods, Active)
+        if not ok then Status(why, true) end
+    else
+        GetMods()
+    end
+end
+
 --- A replay's map made by FAF's map generator (neroxis_map_generator_<version>_...): no vault has it, so it is made
 --- again from its name, as FAF's client makes it (FafLibrary_GenerateMap); then Watch goes on.
-function Launcher:GenerateReplayMap(path, folder, onStatus)
+function Launcher:GenerateReplayMap(path, folder, onStatus, resumeLive, active)
     local function Say(text, bad)
         if onStatus then
             pcall(onStatus, text, bad)
@@ -3213,14 +3353,18 @@ function Launcher:GenerateReplayMap(path, folder, onStatus)
             state = FafLibrary_Job(id)
         end
         self.mapPending[path] = nil
+        if active and not active() then return end
         if not state or state.state ~= 'done' then
             local failure = T("the map %s wasn't made: %s", folder, tostring(state and state.message))
             WARN('LAUNCHER: ' .. failure)
-            Say(T("Can't watch it yet: %s. Watch again tries it without the map.", failure), true)
+            Say(resumeLive and T("Can't watch it yet: %s.", failure) or
+                T("Can't watch it yet: %s. Watch again tries it without the map.", failure), true)
             return
         end
         LOG('LAUNCHER: made the generated map ' .. folder .. ' for the replay')
         Widgets.ForgetScenario(folder)
+        -- A live game goes on to its mods and the stream; a replay file is watched.
+        if resumeLive then return resumeLive() end
         local ok, err = self:WatchReplay(path, onStatus)
         if not ok then
             Say(T("Can't watch it: %s", tostring(err)), true)
@@ -3231,7 +3375,7 @@ end
 
 --- A replay's map from FAF's map vault (its version by folder name), installed where the game sees it at once; then
 --- Watch goes on. A map the vault doesn't have: it says so, and Watch again tries the replay without it.
-function Launcher:FetchReplayMap(path, folder, onStatus)
+function Launcher:FetchReplayMap(path, folder, onStatus, resumeLive, active)
     local function Say(text, bad)
         if onStatus then
             pcall(onStatus, text, bad)
@@ -3250,7 +3394,7 @@ function Launcher:FetchReplayMap(path, folder, onStatus)
     end
     -- Generated maps are never in the vault (issue #650): FAF's map generator makes them again from their name.
     if string.find(string.lower(folder), '^neroxis_map_generator_') and rawget(_G, 'FafLibrary_GenerateMap') then
-        return self:GenerateReplayMap(path, folder, onStatus)
+        return self:GenerateReplayMap(path, folder, onStatus, resumeLive, active)
     end
     local id, why = FafLibrary_Api('/data/mapVersion', { filter = 'folderName=="' .. folder .. '"', ['page[size]'] = '1' })
     if not id then
@@ -3262,6 +3406,7 @@ function Launcher:FetchReplayMap(path, folder, onStatus)
     self.mapPending[path] = true
     ForkThread(function()
         local state = Wait(id)
+        if active and not active() then return end
         local version = state and state.state == 'done' and state.data and state.data.data and state.data.data[1]
         local url = version and version.attributes and version.attributes.downloadUrl
         local failure = not url and T("FAF's map vault has no map %s", folder) or nil
@@ -3275,11 +3420,13 @@ function Launcher:FetchReplayMap(path, folder, onStatus)
         self.mapPending[path] = nil
         if failure then
             WARN('LAUNCHER: ' .. failure)
-            Say(T("Can't watch it yet: %s. Watch again tries it without the map.", failure), true)
+            Say(resumeLive and T("Can't watch it yet: %s.", failure) or
+                T("Can't watch it yet: %s. Watch again tries it without the map.", failure), true)
             return
         end
         LOG('LAUNCHER: installed the map ' .. folder .. ' for the replay')
         Widgets.ForgetScenario(folder)
+        if resumeLive then return resumeLive() end
         local ok, err = self:WatchReplay(path, onStatus)
         if not ok then
             Say(T("Can't watch it: %s", tostring(err)), true)
@@ -3290,7 +3437,7 @@ end
 
 --- A replay's sim mods from FAF's mod vault (each version by uid), installed where the game sees them at once; then
 --- Watch goes on. One the vault doesn't have: it says so, and Watch again plays without it.
-function Launcher:FetchReplayMods(path, uids, onStatus)
+function Launcher:FetchReplayMods(path, uids, onStatus, resumeLive, active)
     local function Say(text, bad)
         if onStatus then
             pcall(onStatus, text, bad)
@@ -3312,9 +3459,11 @@ function Launcher:FetchReplayMods(path, uids, onStatus)
     ForkThread(function()
         local failures = {}
         for index, uid in uids do
+            if active and not active() then return end
             Say(T("Getting the replay's sim mods from FAF's mod vault (%d of %d)...", index, table.getn(uids)))
             local id, why = FafLibrary_Api('/data/modVersion', { filter = 'uid=="' .. uid .. '"', ['page[size]'] = '1' })
             local state = id and Wait(id)
+            if active and not active() then return end
             local version = state and state.state == 'done' and state.data and state.data.data and state.data.data[1]
             local url = version and version.attributes and version.attributes.downloadUrl
             if url then
@@ -3329,12 +3478,18 @@ function Launcher:FetchReplayMods(path, uids, onStatus)
         end
         if failures[1] then
             WARN('LAUNCHER: the replay\'s sim mods: ' .. table.concat(failures, ', '))
-            Say(N(table.getn(failures), "Can't watch it yet: %d sim mod didn't download: %s. Watch again tries it " ..
-                'without it.', "Can't watch it yet: %d sim mods didn't download: %s. Watch again tries it without " ..
-                'them.', table.concat(failures, ', ')), true)
+            if resumeLive then
+                Say(N(table.getn(failures), "Can't watch it yet: %d sim mod didn't download: %s.",
+                    "Can't watch it yet: %d sim mods didn't download: %s.", table.concat(failures, ', ')), true)
+            else
+                Say(N(table.getn(failures), "Can't watch it yet: %d sim mod didn't download: %s. Watch again tries it " ..
+                    'without it.', "Can't watch it yet: %d sim mods didn't download: %s. Watch again tries it without " ..
+                    'them.', table.concat(failures, ', ')), true)
+            end
             return
         end
         LOG('LAUNCHER: installed the replay\'s sim mods')
+        if resumeLive then return resumeLive() end
         local ok, err = self:WatchReplay(path, onStatus)
         if not ok then
             Say(T("Can't watch it: %s", tostring(err)), true)
@@ -3735,6 +3890,9 @@ function Launcher:ShowPage(name)
             if self.activeView then return end
             name = 'online'
         end
+    end
+    if self.page == 'replays' and name ~= 'replays' and self.replaysView then
+        self.replaysView:CancelLive()
     end
     -- The LAN page listens for games only while it shows.
     if self.page == 'lan' and name ~= 'lan' and self.lanView then

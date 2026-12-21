@@ -59,9 +59,6 @@ namespace moho
     constexpr unsigned kMiddleDouble = 0x0209;
     constexpr unsigned kWheel = 0x020A;
 
-    constexpr int kMaxColumns = 120; // characters
-    constexpr int kLogLines = 18;    // the log tab's page
-
     enum class Tab : int
     {
       Peers,
@@ -93,11 +90,11 @@ namespace moho
         CopyDiagnostics,
         LogFolder,
         CopyLog,
-        LogOlder,
-        LogNewer,
+        Scroll,
       };
       Kind kind = Kind::Close;
       Tab tab = Tab::Peers;
+      int step = 0;
       std::int64_t peer = 0;
       std::string peerName;
       std::optional<nl::PathChoice> choice;
@@ -117,6 +114,13 @@ namespace moho
       Tab tab = Tab::Peers;
       std::optional<std::int64_t> selected;
       int logScroll = 0; // lines back from the newest
+      int listScroll = 0; // rows down from the top of Peers or ICE servers
+
+      int& Scroll()
+      {
+        return tab == Tab::Log ? logScroll : listScroll;
+      }
+
       float mouseX = -1.0f;
       float mouseY = -1.0f;
       std::optional<Box> panel; // as last drawn
@@ -136,16 +140,25 @@ namespace moho
       return state;
     }
 
-    // The profile's ui_scale option, as the other overlays read it; 1.0 when unset.
-    [[nodiscard]] float UiScale()
+    // Only the interactive panel has a scale override. The server stats overlay always follows ui_scale.
+    [[nodiscard]] float UiScale(
+      const bool panel = false
+    )
     {
       IUserPrefs* const prefs = USER_GetPreferences();
       if (prefs == nullptr) {
         return 1.0f;
       }
       const std::lock_guard<std::recursive_mutex> lock(USER_PreferencesLock()); // #247
+      std::optional<double> percent;
+      if (panel) {
+        const LuaPlus::LuaObject value = prefs->LookupCurrentOption("scfa_menu_ice_scale");
+        if (value.IsNumber()) {
+          percent = value.GetNumber();
+        }
+      }
       const LuaPlus::LuaObject value = prefs->LookupCurrentOption("ui_scale");
-      return value.IsNumber() ? std::clamp(static_cast<float>(value.GetNumber()), 0.5f, 4.0f) : 1.0f;
+      return NETPANEL_Scale(percent, value.IsNumber() ? std::optional<double>(value.GetNumber()) : std::nullopt);
     }
 
     // A monospaced face that draws smooth: Consolas from Windows' fonts folder, given to the MSDF registry like the
@@ -269,7 +282,9 @@ namespace moho
           NewLine();
           mColumn = 2;
         }
-        Current().items.push_back({mColumn, " " + label + " ", active ? kGood : kText, click, active, disabled});
+        Current().items.push_back(
+          {mColumn, " " + Cut(label, mColumns - mColumn - 2) + " ", active ? kGood : kText, click, active, disabled}
+        );
         mColumn += width + 1;
       }
 
@@ -543,29 +558,33 @@ namespace moho
     void BuildLog(
       Builder& b,
       const SNetlinkSnapshot& view,
-      int& scroll
+      int& scroll,
+      const int pageLines
     )
     {
       const std::string file = NETDIAG_LogFilePath();
       b.NewLine();
       b.Text("Log file: " + (file.empty() ? std::string("none (the game runs without /log)") : file), kHeading);
       const int total = static_cast<int>(view.log.size());
-      scroll = std::clamp(scroll, 0, std::max(0, total - kLogLines));
-      const int last = total - scroll; // exclusive
-      const int first = std::max(0, last - kLogLines);
+      const auto page = NETPANEL_Page(total, pageLines, scroll, true);
+      scroll = page.scroll;
+      const int first = page.first;
+      const int last = page.last;
       for (int i = first; i < last; ++i) {
         b.NewLine();
         b.Text(view.log[static_cast<std::size_t>(i)], kDim);
       }
-      for (int i = last - first; i < kLogLines; ++i) {
+      for (int i = last - first; i < pageLines; ++i) {
         b.NewLine(); // the page keeps its height
       }
       b.NewLine();
       b.NewLine();
       Click older;
-      older.kind = Click::Kind::LogOlder;
-      Click newer;
-      newer.kind = Click::Kind::LogNewer;
+      older.kind = Click::Kind::Scroll;
+      older.tab = Tab::Log;
+      older.step = std::max(1, pageLines / 2);
+      Click newer = older;
+      newer.step = -older.step;
       Click copy;
       copy.kind = Click::Kind::CopyLog;
       b.Button("Older", older, false, first == 0);
@@ -651,6 +670,7 @@ namespace moho
       case Click::Kind::Tab: {
         std::lock_guard lock(state.mutex);
         state.tab = click.tab;
+        state.listScroll = 0;
         return;
       }
       case Click::Kind::SelectPeer: {
@@ -709,14 +729,11 @@ namespace moho
         Flash(state, ok ? "Network log copied to the clipboard" : "The clipboard is busy, try again");
         return;
       }
-      case Click::Kind::LogOlder: {
+      case Click::Kind::Scroll: {
         std::lock_guard lock(state.mutex);
-        state.logScroll += kLogLines / 2;
-        return;
-      }
-      case Click::Kind::LogNewer: {
-        std::lock_guard lock(state.mutex);
-        state.logScroll = std::max(0, state.logScroll - kLogLines / 2);
+        if (state.tab == click.tab) {
+          state.Scroll() = std::max(0, state.Scroll() + click.step);
+        }
         return;
       }
       }
@@ -826,32 +843,42 @@ namespace moho
   )
   {
     PanelState& state = State();
-    if (!net_ShowPanel || batcher == nullptr) {
+    constexpr float left = 25.0f;
+    constexpr float top = 25.0f;
+    const float availableWidth = headWidth - 2.0f * left;
+    const float availableHeight = headHeight - top - 5.0f;
+    const auto clearPanel = [&]() {
       std::lock_guard lock(state.mutex);
       state.panel.reset();
       state.hits.clear();
+    };
+    if (!net_ShowPanel || batcher == nullptr || availableWidth <= 0 || availableHeight <= 0) {
+      clearPanel();
       return;
     }
     NETLINK_KeepLogLines(); // from now on, also in a game that runs no links
     const SNetlinkSnapshot view = NETLINK_GetSnapshot();
 
-    const int points = std::max(1, static_cast<int>(std::lround(10.0f * UiScale())));
+    const float scale = UiScale(true);
+    const int points = std::max(1, static_cast<int>(std::lround(10.0f * scale)));
     moho::CountedPtr<CD3DFont> fontHandle = CD3DFont::Create(points, PanelFace());
     CD3DFont* const font = fontHandle.tex;
     if (font == nullptr) {
       return;
     }
-    constexpr float kPad = 6.0f;
-    const float charWidth = std::max(1.0f, font->GetAdvance("M", -1));
-    const float rowStep = font->mHeight + font->mExternalLeading + 4.0f; // room for button boxes
-    const float left = 25.0f;
-    const float top = 25.0f;
-    const int columns =
-      std::clamp(static_cast<int>((headWidth - 2.0f * left - 2.0f * kPad) / charWidth), 20, kMaxColumns);
+    const float fontWidth = std::max(1.0f, font->GetAdvance("M", -1));
+    const float fontRow = font->mHeight + font->mExternalLeading + 4.0f * scale;
+    const float padding = 6.0f * scale;
+    const auto layout = NETPANEL_Layout(availableWidth, availableHeight, fontWidth, fontRow, padding);
+    if (layout.columns < 4 || layout.rows < 1) {
+      clearPanel();
+      return;
+    }
+    const int columns = layout.columns;
 
     Tab tab;
     std::optional<std::int64_t> selected;
-    int scroll;
+    int requestedScroll;
     float mouseX;
     float mouseY;
     std::string flash;
@@ -859,7 +886,7 @@ namespace moho
       std::lock_guard lock(state.mutex);
       tab = state.tab;
       selected = state.selected;
-      scroll = state.logScroll;
+      requestedScroll = state.Scroll();
       mouseX = state.mouseX;
       mouseY = state.mouseY;
       if (Clock::now() < state.flashUntil) {
@@ -895,23 +922,58 @@ namespace moho
     tabButton("Peers", Tab::Peers);
     tabButton("Log (" + std::to_string(view.log.size()) + ")", Tab::Log);
     tabButton("ICE servers (" + std::to_string(view.turnServers.size() + view.stunServers.size()) + ")", Tab::Servers);
-    b.NewLine();
+    std::vector<Line>& lines = b.Lines();
+    const int header = static_cast<int>(lines.size());
+    int scroll = requestedScroll;
+    if (layout.rows > header + SNetworkPanelLayout::kExtraRows) {
+      b.NewLine();
+    }
+    const int start = static_cast<int>(lines.size());
     if (tab == Tab::Peers) {
       BuildPeers(b, view, selected);
     } else if (tab == Tab::Log) {
-      BuildLog(b, view, scroll);
+      BuildLog(b, view, scroll, layout.LogLines(header));
     } else {
       BuildServers(b, view);
     }
-    b.NewLine();
-    b.NewLine();
-    b.Text(flash.empty() ? "Ctrl+Shift+F11 closes this panel." : flash, flash.empty() ? kDim : kGood);
 
-    std::vector<Line>& lines = b.Lines();
-    const float width = static_cast<float>(columns) * charWidth + 2.0f * kPad;
-    const float height = rowStep * static_cast<float>(lines.size()) + 2.0f * kPad;
-    const float right = left + width;
-    const float bottom = std::min(top + height, std::max(top + rowStep, headHeight - 5.0f));
+    // Keep the header and tabs in place. Remove hidden rows before building the hit list, too.
+    const int pageRows = std::max(1, layout.rows - start - 1);
+    const auto list = NETPANEL_Page(static_cast<int>(lines.size()) - start, pageRows, scroll, false);
+    if (tab != Tab::Log) {
+      scroll = list.scroll;
+    }
+    if (tab != Tab::Log && list.limit > 0) {
+      lines.erase(lines.begin() + start + list.last, lines.end());
+      lines.erase(lines.begin() + start, lines.begin() + start + list.first);
+      b.NewLine();
+      Click down;
+      down.kind = Click::Kind::Scroll;
+      down.tab = tab;
+      down.step = pageRows;
+      Click up = down;
+      up.step = -pageRows;
+      b.Button("Up", up, false, scroll == 0);
+      b.Button("Down", down, false, scroll == list.limit);
+      b.Text(flash.empty() ? " Mouse wheel scrolls." : flash, flash.empty() ? kDim : kGood);
+    } else {
+      if (static_cast<int>(lines.size()) + 2 <= layout.rows) {
+        b.NewLine();
+      }
+      b.NewLine();
+      b.Text(flash.empty() ? "Ctrl+Shift+F11 closes this panel." : flash, flash.empty() ? kDim : kGood);
+    }
+
+    const int rows = std::min(layout.rows, static_cast<int>(lines.size()));
+    const float width = static_cast<float>(columns) * fontWidth + 2.0f * padding;
+    const float height = fontRow * static_cast<float>(rows) + 2.0f * padding;
+    const float fit = layout.fit;
+    const float right = left + width * fit;
+    const float bottom = top + height * fit;
+    const float charWidth = fontWidth * fit;
+    const float rowStep = fontRow * fit;
+    const float pad = padding * fit;
+    const float inset = scale * fit;
 
     const std::shared_ptr<CD3DBatchTexture> white = CD3DBatchTexture::FromSolidColor(0xFFFFFFFFu);
     const auto quad = [&](const Box& box, const std::uint32_t color) {
@@ -926,15 +988,12 @@ namespace moho
     quad({left, top, right, bottom}, 0xD0000000u);
 
     std::vector<Hit> hits;
-    const Vector3f xAxis{1.0f, 0.0f, 0.0f};
-    const Vector3f yAxis{0.0f, -1.0f, 0.0f};
-    for (std::size_t r = 0; r < lines.size(); ++r) {
-      const float lineTop = top + kPad + rowStep * static_cast<float>(r);
-      if (lineTop + rowStep > bottom) {
-        break; // a window too short for the whole panel
-      }
+    const Vector3f xAxis{fit, 0.0f, 0.0f};
+    const Vector3f yAxis{0.0f, -fit, 0.0f};
+    for (std::size_t r = 0; r < static_cast<std::size_t>(rows); ++r) {
+      const float lineTop = top + pad + rowStep * static_cast<float>(r);
       const Line& line = lines[r];
-      const Box row{left + 2.0f, lineTop, right - 2.0f, lineTop + rowStep};
+      const Box row{left + 2.0f * inset, lineTop, right - 2.0f * inset, lineTop + rowStep};
       if (line.rowClick) {
         const bool hover = row.Has(mouseX, mouseY);
         if (line.selected || hover) {
@@ -942,11 +1001,11 @@ namespace moho
         }
       }
       for (const Item& item : line.items) {
-        const float x = left + kPad + static_cast<float>(item.column) * charWidth;
+        const float x = left + pad + static_cast<float>(item.column) * charWidth;
         std::uint32_t color = item.disabled ? 0xFF707070u : item.color;
         if (item.click) {
           const Box box{
-            x, lineTop + 1.0f, x + static_cast<float>(item.text.size()) * charWidth, lineTop + rowStep - 1.0f
+            x, lineTop + inset, x + static_cast<float>(item.text.size()) * charWidth, lineTop + rowStep - inset
           };
           const bool hover = !item.disabled && box.Has(mouseX, mouseY);
           quad(box, item.disabled ? 0xFF282828u : hover ? 0xFF4A6088u : item.active ? 0xFF2E5A36u : 0xFF33394Au);
@@ -955,7 +1014,14 @@ namespace moho
           }
         }
         (void)font->Render(
-          item.text.c_str(), batcher, {x, lineTop + 2.0f + font->mAscent, 0.0f}, xAxis, yAxis, color, 0.0f, scfa::NaN
+          item.text.c_str(),
+          batcher,
+          {x, lineTop + 2.0f * inset + font->mAscent * fit, 0.0f},
+          xAxis,
+          yAxis,
+          color,
+          0.0f,
+          scfa::NaN
         );
       }
       if (line.rowClick) {
@@ -979,7 +1045,10 @@ namespace moho
     state.headWidth = headWidth;
     state.headHeight = headHeight;
     state.hits = std::move(hits);
-    state.logScroll = scroll; // clamped to the log's length
+    // Don't overwrite a wheel or button event received during drawing.
+    if (state.tab == tab && state.Scroll() == requestedScroll) {
+      state.Scroll() = scroll;
+    }
   }
 
   bool NETPANEL_OnMouse(
@@ -1062,8 +1131,10 @@ namespace moho
         if (!onPanel) {
           return false;
         }
-        if (state.tab == Tab::Log) {
-          state.logScroll = std::max(0, state.logScroll + (wheel > 0 ? 3 : -3));
+        if (wheel != 0) {
+          state.pressed.reset();
+          const int up = state.tab == Tab::Log ? 3 : -3;
+          state.Scroll() = std::max(0, state.Scroll() + (wheel > 0 ? up : -up));
         }
         return true;
       default:
