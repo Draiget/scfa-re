@@ -826,11 +826,14 @@ local function OpenAiFillMenu(api, anchor)
 end
 
 local function NativePeer(view, player)
-    local api = view.api
+    local api, links = view.api, view.links
     if not player or not player.Human or player.OwnerID == api.LocalPlayerID() or api.IsSinglePlayer()
-        or not view.links or view.links.mode ~= 'native' or not rawget(_G, 'ScfaNet_ReconnectPeer') then
+        or not links or not rawget(_G, 'ScfaNet_ReconnectPeer') then
         return nil
     end
+    -- NetDetailsLua reports the session in mode and the transport in links. NetLinksLua puts the transport
+    -- directly in mode. Neither a server session nor the external adapter has a native player link to restart.
+    if links.mode ~= 'native' and not (links.mode == 'peer' and links.links == 'native') then return nil end
     local _, _, peer = view:LinkOf(player)
     return peer
 end
