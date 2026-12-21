@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/render/UiBackdrop.h"
 
+#include <atomic>
 #include <memory>
 #include <mutex>
 #include <utility>
@@ -241,6 +242,24 @@ namespace moho
       return true;
     }
   } // namespace
+
+  namespace
+  {
+    // Written by the render frame, read by the interface's Lua.
+    std::atomic<bool> gWorldDrawn{true};
+  } // namespace
+
+  void UI_NoteWorldDrawn(
+    const bool drawn
+  )
+  {
+    gWorldDrawn.store(drawn, std::memory_order_relaxed);
+  }
+
+  bool UI_WorldDrawn()
+  {
+    return gWorldDrawn.load(std::memory_order_relaxed);
+  }
 
   void UI_SetBackdropAreas(
     std::vector<UiBackdropArea> areas

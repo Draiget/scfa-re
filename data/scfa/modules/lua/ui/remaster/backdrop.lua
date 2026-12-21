@@ -176,9 +176,18 @@ local function Drive()
     driver.Width:Set(1)
     driver.Height:Set(1)
     driver:SetNeedsFrameUpdate(true)
+    -- With no world behind the interface (the menus) the engine blurs nothing: the glass is looked at again every
+    -- 30 frames only, so a world that appears (a battle behind the launcher) is blurred within half a second.
+    local waitFrames = 0
     driver.OnFrame = function(self, delta)
+        if waitFrames > 0 then
+            waitFrames = waitFrames - 1
+            return
+        end
         local ok, list = pcall(Collect)
-        ScfaUi_Backdrop(ok and list or {})
+        if ScfaUi_Backdrop(ok and list or {}) == false then
+            waitFrames = 29
+        end
     end
 end
 
