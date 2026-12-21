@@ -30,6 +30,7 @@ namespace
     ReturningKeepsTheRoomAndLeavingAsksFirst
   )
   {
+    LoadLauncherLang();
     Run(R"LUA(
       local function noop() end
       local function control()
@@ -54,7 +55,10 @@ namespace
           ReturnToMenu = function() returns = returns + 1 end,
           FindListedGame = function(uid) return { uid = uid } end,
       }, { __index = function() return noop end })
-      function import() return ui end
+      function import(path)
+        if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
+        return ui
+      end
       function IsDestroyed(control) return control.gone end
       function HasCommandLineArg(arg) return arg == '/gpgnet' end
       function GetSystemTimeSeconds() return 100 end
@@ -119,8 +123,10 @@ namespace
     TheMenuKeepsTheRoomAndRoutesSwitchesThroughConfirmation
   )
   {
+    LoadLauncherLang();
     Run(R"LUA(
       function import(path)
+          if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
           if string.find(path, 'gamecards.lua', 1, true) then
               return { WhyNotJoinable = function(g) if g.full then return 'Full' end end }
           end
@@ -170,8 +176,10 @@ namespace
     AConfirmedSwitchWaitsForTheRoomToCloseAndSurvivesANewLauncher
   )
   {
+    LoadLauncherLang();
     Run(R"LUA(
       function import(path)
+          if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
           if string.find(path, 'gamecards.lua', 1, true) then
               return { WhyNotJoinable = function() end }
           end
@@ -217,6 +225,7 @@ namespace
     TheRestartPromptRefusesOnlyInsideAHostedMenu
   )
   {
+    LoadLauncherLang();
     Run(R"LUA(
       function noop() end
       logic = { GetCurrent = function() return {} end, SetSummonVerifyDialogCallback = noop,
@@ -226,6 +235,7 @@ namespace
           if path == '/lua/options/optionsLogic.lua' then return logic end
           if path == '/lua/ui/uiutil.lua' then return { QuickDialog = function(_, text) said = text end } end
           if path == '/scfa/modules/lua/ui/restart.lua' then return { Button = function() return 'Restart', noop end } end
+          if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
           return setmetatable({}, { __index = function() return noop end })
       end
       function GetFrame() return {} end

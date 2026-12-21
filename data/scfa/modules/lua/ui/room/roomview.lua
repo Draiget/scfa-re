@@ -911,8 +911,9 @@ function LobbyView:GlassCard(panel)
 end
 
 --- With the glass on, `button` (Theme.Button) drawn as the redesign's glass button, red for a way out, its own fill
---- and edge clear; lit while the mouse is over it. Added in our engine implementation.
-function LobbyView:GlassButton(button, red, size)
+--- and edge clear; lit while the mouse is over it; `label` in place of the plain look's capitals (a primary button's).
+--- Added in our engine implementation.
+function LobbyView:GlassButton(button, red, size, label)
     if not self.glass then
         return
     end
@@ -936,6 +937,9 @@ function LobbyView:GlassButton(button, red, size)
     button:SetColors(rest, button.line)
     if button.text then
         button.text:SetFont(Glass.TitleFont, size or 18)
+        if label then
+            button.text:SetText(label)
+        end
     end
     self.glassFrames = self.glassFrames or {}
     table.insert(self.glassFrames, frame)
@@ -1941,7 +1945,7 @@ function LobbyView:Build()
     end, 'secondary', { height = 44, width = 140, icon = not low and 'check' or nil })
     self.ready.Right:Set(function() return view.launch.Left() - Scale(10) end)
     LayoutHelpers.AtBottomIn(self.ready, actions, 0)
-    self:GlassButton(self.launch, false, 20)
+    self:GlassButton(self.launch, false, 18, 'Launch Game')
     self:GlassButton(self.ready)
     self:GlassButton(leave, true)
     self.observe = Theme.Button(actions, 'Observe', function()

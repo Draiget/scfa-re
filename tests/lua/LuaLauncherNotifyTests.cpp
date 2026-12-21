@@ -21,6 +21,7 @@ namespace
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+      LoadLauncherLang();
       Run(
         R"(
         function LOG() end
@@ -28,6 +29,7 @@ namespace
         function GetSystemTimeSeconds() return 0 end
         prefs = {}
         function import(path)
+          if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
           if path == '/lua/user/prefs.lua' then return prefs end
           if path == '/scfa/modules/lua/ui/launcher/theme.lua' then
             return { Colors = {}, Scale = function(n) return n end }

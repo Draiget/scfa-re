@@ -7,6 +7,10 @@
 local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
 local Group = import('/lua/maui/group.lua').Group
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
+local Lang = import('/scfa/modules/lua/ui/launcher/lang.lua')
+local T = Lang.T
+local N = Lang.N
+local Mark = Lang.Mark
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
 local Prefs = import('/lua/user/prefs.lua')
 local C = Theme.Colors
@@ -18,31 +22,33 @@ local kPageSize = 30
 -- first choice is the default. The mods' list is FAF's own once it arrives (view:LoadFeaturedMods).
 local kDefaultDays = 365 -- as FAF's Java client: a search without a period reads every game there is, slowly
 local kPeriods = {
-    { kDefaultDays, 'Last year' }, { 7, 'Last week' }, { 30, 'Last month' }, { 91, 'Last 3 months' },
-    { 182, 'Last 6 months' }, { 0, 'Any time' } }
+    { kDefaultDays, Mark('Last year') }, { 7, Mark('Last week') }, { 30, Mark('Last month') },
+    { 91, Mark('Last 3 months') }, { 182, Mark('Last 6 months') }, { 0, Mark('Any time') } }
 local kPickerRowBreak = 5 -- the first five pickers on one row, the rest with Ranked maps and Clear on the next
 local kPickers = {
-    { key = 'mod', title = 'Mod', width = 170, choices = {
-        { '', 'Any' }, { 'faf', 'FAF' }, { 'ladder1v1', 'Ladder 1v1' }, { 'coop', 'Co-op' },
+    { key = 'mod', title = Mark('Mod'), width = 170, choices = {
+        { '', Mark('Any') }, { 'faf', 'FAF' }, { 'ladder1v1', Mark('Ladder 1v1') }, { 'coop', Mark('Co-op') },
         { 'nomads', 'Nomads' }, { 'fafbeta', 'FAF Beta' }, { 'fafdevelop', 'FAF Develop' } } },
-    { key = 'leaderboard', title = 'Leaderboard', width = 230, choices = {
-        { '', 'Any' }, { 'global', 'Global' }, { 'ladder_1v1', '1v1' }, { 'tmm_2v2', '2v2' },
-        { 'tmm_4v4_share_until_death', '4v4' }, { 'tmm_4v4_full_share', '4v4 full share' } } },
-    { key = 'faction', title = 'Faction', width = 150, choices = {
-        { '', 'Any' }, { 'UEF', 'UEF' }, { 'AEON', 'Aeon' }, { 'CYBRAN', 'Cybran' }, { 'SERAPHIM', 'Seraphim' },
+    { key = 'leaderboard', title = Mark('Leaderboard'), width = 230, choices = {
+        { '', Mark('Any') }, { 'global', Mark('Global') }, { 'ladder_1v1', '1v1' }, { 'tmm_2v2', '2v2' },
+        { 'tmm_4v4_share_until_death', '4v4' }, { 'tmm_4v4_full_share', Mark('4v4 full share') } } },
+    { key = 'faction', title = Mark('Faction'), width = 150, choices = {
+        { '', Mark('Any') }, { 'UEF', 'UEF' }, { 'AEON', 'Aeon' }, { 'CYBRAN', 'Cybran' }, { 'SERAPHIM', 'Seraphim' },
         { 'NOMAD', 'Nomads' } } },
-    { key = 'victory', title = 'Victory', width = 190, choices = {
-        { '', 'Any' }, { 'DEMORALIZATION', 'Assassination' }, { 'DOMINATION', 'Supremacy' },
-        { 'ERADICATION', 'Annihilation' }, { 'SANDBOX', 'Sandbox' } } },
-    { key = 'slots', title = 'Map', width = 170, choices = {
-        { '', 'Any size' }, { '2-2', '2 players' }, { '3-4', '3 to 4' }, { '5-8', '5 to 8' }, { '9-12', '9 to 12' },
-        { '13-', '13 or more' } } },
-    { key = 'review', title = 'Reviews', width = 160, choices = {
-        { 0, 'Any' }, { 2, '2+ stars' }, { 3, '3+ stars' }, { 4, '4+ stars' }, { 4.5, '4.5+ stars' } } },
-    { key = 'days', title = 'Period', width = 190, choices = kPeriods },
-    { key = 'sort', title = 'Order', width = 200, choices = {
-        { '-startTime', 'Newest' }, { 'startTime', 'Oldest' }, { '-replayTicks', 'Longest' },
-        { 'replayTicks', 'Shortest' }, { '-reviewsSummary.averageScore', 'Best reviewed' }, { 'name', 'Title' } } },
+    { key = 'victory', title = Mark('Victory'), width = 190, choices = {
+        { '', Mark('Any') }, { 'DEMORALIZATION', Mark('Assassination') }, { 'DOMINATION', Mark('Supremacy') },
+        { 'ERADICATION', Mark('Annihilation') }, { 'SANDBOX', Mark('Sandbox') } } },
+    { key = 'slots', title = Mark('Map'), width = 170, choices = {
+        { '', Mark('Any size') }, { '2-2', Mark('2 players') }, { '3-4', Mark('3 to 4') }, { '5-8', Mark('5 to 8') },
+        { '9-12', Mark('9 to 12') }, { '13-', Mark('13 or more') } } },
+    { key = 'review', title = Mark('Reviews'), width = 160, choices = {
+        { 0, Mark('Any') }, { 2, Mark('2+ stars') }, { 3, Mark('3+ stars') }, { 4, Mark('4+ stars') },
+        { 4.5, Mark('4.5+ stars') } } },
+    { key = 'days', title = Mark('Period'), width = 190, choices = kPeriods },
+    { key = 'sort', title = Mark('Order'), width = 200, choices = {
+        { '-startTime', Mark('Newest') }, { 'startTime', Mark('Oldest') }, { '-replayTicks', Mark('Longest') },
+        { 'replayTicks', Mark('Shortest') }, { '-reviewsSummary.averageScore', Mark('Best reviewed') },
+        { 'name', Mark('Title') } } },
 }
 
 local function Available()
@@ -73,7 +79,7 @@ local function Contains(text, filter)
     return text and string.find(string.lower(text), filter, 1, true) ~= nil
 end
 
-local kSourceNames = { game = 'This game', faf = 'FAF client', downloads = 'Downloaded' }
+local kSourceNames = { game = Mark('This game'), faf = Mark('FAF client'), downloads = Mark('Downloaded') }
 
 --- Players grouped by team, in team order: {team, won, avg, players = {name, rating, rated, change, changed, won}}.
 --- Team 1 (or none) is "no team": everyone for themselves.
@@ -122,9 +128,9 @@ local function TeamsText(teams)
         for _, player in team.players do
             table.insert(names, player.name)
         end
-        table.insert(parts, table.concat(names, ', ') .. (team.won and ' (won)' or ''))
+        table.insert(parts, table.concat(names, ', ') .. (team.won and (' ' .. T('(won)')) or ''))
     end
-    return table.concat(parts, '  vs  ')
+    return table.concat(parts, '  ' .. T('vs') .. '  ')
 end
 
 local function AverageRating(players)
@@ -144,16 +150,16 @@ function Build(launcher, page)
         status = '', statusColor = C.subtle }
     launcher.replaysView = view
 
-    view.tabs = Widgets.Tabs(page, { { 'local', 'On this computer' }, { 'vault', 'FAF vault' } }, function(key)
+    view.tabs = Widgets.Tabs(page, { { 'local', T('On this computer') }, { 'vault', T('FAF vault') } }, function(key)
         view:SetTab(key)
     end)
-    local top = Widgets.Heading(page, 'Replays', view.tabs)
+    local top = Widgets.Heading(page, T('Replays'), view.tabs)
     local low = Theme.Low()
 
     -- The toolbar: the search (local: title, map, player or file; vault: the map), the vault's player field (a whole
     -- name, or part of one with Exact name off), rated games only and the filters, then Search (vault) or Rescan
     -- (local). In a low window, where it stands over the list alone, the two checkboxes are among the filters.
-    view.search = Theme.TextField(page, 300, 'Search title, map or player', 'search', 60)
+    view.search = Theme.TextField(page, 300, T('Search title, map or player'), 'search', 60)
     LayoutHelpers.AtLeftIn(view.search, page, 0)
     view.search.Top:Set(top)
     view.search:OnChange(function()
@@ -162,7 +168,7 @@ function Build(launcher, page)
             view:Refresh()
         end
     end)
-    view.player = Theme.TextField(page, low and 130 or 220, 'Player', 'user', 40)
+    view.player = Theme.TextField(page, low and 130 or 220, T('Player'), 'user', 40)
     view.player.Left:Set(function() return view.search.Right() + Scale(low and 8 or 12) end)
     view.player.Top:Set(view.search.Top)
     -- The vault's other filters, under the toolbar while Filters is open: FAF's Java client's and the Rust client's
@@ -178,10 +184,10 @@ function Build(launcher, page)
         view.filterArea.Height:Set(Scale(122)) -- three rows: the fields, then the pickers in two
     end
     view.filterArea.Width:Set(function() return view.filterArea.Right() - view.filterArea.Left() end)
-    view.exact = Theme.Checkbox(low and view.filterArea or page, 'Exact name', function()
+    view.exact = Theme.Checkbox(low and view.filterArea or page, T('Exact name'), function()
         view:FiltersChanged()
     end)
-    view.rated = Theme.Checkbox(low and view.filterArea or page, 'Rated only', function()
+    view.rated = Theme.Checkbox(low and view.filterArea or page, T('Rated only'), function()
         view:FiltersChanged()
     end)
     if not low then
@@ -190,7 +196,7 @@ function Build(launcher, page)
         view.rated.Left:Set(function() return view.exact.Right() + Scale(18) end)
         view.rated.Top:Set(view.search.Top)
     end
-    view.filterButton = Theme.Button(page, 'Filters', function()
+    view.filterButton = Theme.Button(page, T('Filters'), function()
         view.showFilters = not view.showFilters
         view:Refresh()
     end, 'ghost', { icon = 'chevronDown', width = low and 100 or 130, caps = false })
@@ -204,11 +210,11 @@ function Build(launcher, page)
         end
         view:SearchVault(1)
     end
-    view.searchButton = Theme.Button(page, low and '' or 'Search', Search, 'secondary',
+    view.searchButton = Theme.Button(page, low and '' or T('Search'), Search, 'secondary',
         { icon = 'search', width = low and 34 or 120 })
     view.searchButton.Left:Set(function() return view.filterButton.Right() + Scale(low and 8 or 12) end)
     view.searchButton.Top:Set(view.search.Top)
-    view.rescan = Theme.Button(page, 'Rescan', function()
+    view.rescan = Theme.Button(page, T('Rescan'), function()
         view:ScanLocal()
         view:Refresh()
     end, 'ghost', { icon = 'refresh', width = 120 })
@@ -217,9 +223,9 @@ function Build(launcher, page)
 
     view.fields = {}
     local fieldRow = {
-        { 'title', 'Game title', 180 }, { 'host', 'Host', 140 }, { 'mapAuthor', 'Map author', 140 },
-        { 'id', 'Game id', 110 }, { 'minRating', 'Rating from', 106 }, { 'maxRating', 'to', 70 },
-        { 'minMinutes', 'Minutes from', 116 }, { 'maxMinutes', 'to', 70 },
+        { 'title', T('Game title'), 180 }, { 'host', T('Host'), 140 }, { 'mapAuthor', T('Map author'), 140 },
+        { 'id', T('Game id'), 110 }, { 'minRating', T('Rating from'), 106 }, { 'maxRating', T('to'), 70 },
+        { 'minMinutes', T('Minutes from'), 116 }, { 'maxMinutes', T('to'), 70 },
     }
     local previous = nil
     local flow = {} -- a low window's: all of them, in as many rows as they need
@@ -236,14 +242,14 @@ function Build(launcher, page)
         previous = field
         table.insert(flow, field)
     end
-    view.rankedMap = Theme.Checkbox(view.filterArea, 'Ranked maps', function()
+    view.rankedMap = Theme.Checkbox(view.filterArea, T('Ranked maps'), function()
         view:FiltersChanged()
     end)
     for _, box in { view.exact, view.rated, view.rankedMap } do
         table.insert(flow, box)
     end
     -- Ranked maps and Clear end the pickers' second row (placed after the pickers below).
-    view.clearFilters = Theme.Button(view.filterArea, 'Clear', function()
+    view.clearFilters = Theme.Button(view.filterArea, T('Clear'), function()
         view:ClearFilters()
         view:FiltersChanged()
     end, 'ghost', { icon = 'close', width = 100, caps = false })
@@ -267,10 +273,10 @@ function Build(launcher, page)
     for index, entry in kPickers do
         local picker = entry
         local button
-        button = Theme.Button(view.filterArea, picker.title, function()
+        button = Theme.Button(view.filterArea, T(picker.title), function()
             local items = {}
             for _, choice in view:Choices(picker) do
-                table.insert(items, { choice[2], key = choice[1],
+                table.insert(items, { T(choice[2]), key = choice[1],
                     color = choice[1] == view.filters[picker.key] and C.accent or C.text })
             end
             Widgets.Dropdown(button, items, function(item)
@@ -294,7 +300,7 @@ function Build(launcher, page)
         Widgets.Flow(view.filterArea, flow, 10, 42)
         view.clearFilters.Left:Set(view.filterArea.Left)
         view.clearFilters.Bottom:Set(view.filterArea.Bottom)
-        view.showFound = Theme.Button(view.filterArea, 'Show the games', Search, 'primary', { icon = 'search', width = 190 })
+        view.showFound = Theme.Button(view.filterArea, T('Show the games'), Search, 'primary', { icon = 'search', width = 190 })
         view.showFound.Right:Set(view.filterArea.Right)
         view.showFound.Bottom:Set(view.filterArea.Bottom)
     else
@@ -322,7 +328,7 @@ function Build(launcher, page)
     function view:PlaceSearch()
         if low then
             local vault = self.tab == 'vault'
-            self.search:SetHint(vault and 'Map' or 'Title, map or player')
+            self.search:SetHint(vault and T('Map') or T('Title, map or player'))
             LayoutHelpers.SetWidth(self.search, vault and 150 or 230)
         end
     end
@@ -337,28 +343,28 @@ function Build(launcher, page)
     end
     -- In a low window the lists are narrower: the rest is in the details.
     local localColumns = {
-        { 'Title', low and 0.40 or 0.24, function(item) return view:Title(item) end,
+        { Mark('Title'), low and 0.40 or 0.24, function(item) return view:Title(item) end,
             sort = function(item) return view:Known(item) and view:Title(item) or item.file end },
-        { 'Map', low and 0.32 or 0.19, function(item) return view:MapText(item) end, C.muted,
+        { Mark('Map'), low and 0.32 or 0.19, function(item) return view:MapText(item) end, C.muted,
             sort = function(item) return view:Known(item) and view:MapText(item) or '' end },
-        { 'Teams', 0.36, function(item) return view:TeamsText(item) end, C.muted, sort = false },
-        { 'Date', low and 0.28 or 0.21, function(item) return item.when end, C.subtle },
+        { Mark('Teams'), 0.36, function(item) return view:TeamsText(item) end, C.muted, sort = false },
+        { Mark('Date'), low and 0.28 or 0.21, function(item) return item.when end, C.subtle },
     }
     local vaultColumns = {
-        { 'Title', low and 0.34 or 0.17, function(item) return item.title end },
-        { 'Rating', low and 0.18 or 0.09, function(item)
+        { Mark('Title'), low and 0.34 or 0.17, function(item) return item.title end },
+        { Mark('Rating'), low and 0.18 or 0.09, function(item)
             -- FAF's verdict on the game: rated (VALID) or why not, as the kit's badge.
             if not item.validity or item.validity == '' then
                 return nil
             end
-            return item.validity == 'VALID' and { 'Rated', C.good } or { 'Unrated', C.bad }
+            return item.validity == 'VALID' and { T('Rated'), C.good } or { T('Unrated'), C.bad }
         end, kind = 'badge' },
-        { 'Map', low and 0.26 or 0.13, function(item) return item.mapName end, C.muted },
-        { 'Teams', 0.29, function(item) return TeamsText(Teams(item.players)) end, C.muted },
-        { 'Avg', 0.08, function(item) return tostring(AverageRating(item.players) or '') end, C.gold },
-        { 'Length', 0.09, function(item) return Length(item.seconds) end, C.muted },
+        { Mark('Map'), low and 0.26 or 0.13, function(item) return item.mapName end, C.muted },
+        { Mark('Teams'), 0.29, function(item) return TeamsText(Teams(item.players)) end, C.muted },
+        { Mark('Avg'), 0.08, function(item) return tostring(AverageRating(item.players) or '') end, C.gold },
+        { Mark('Length'), 0.09, function(item) return Length(item.seconds) end, C.muted },
         -- The day only: the details show the time.
-        { 'Date', low and 0.22 or 0.15, function(item) return string.sub(item.when or '', 1, 10) end, C.subtle },
+        { Mark('Date'), low and 0.22 or 0.15, function(item) return string.sub(item.when or '', 1, 10) end, C.subtle },
     }
     if low then
         table.remove(localColumns, 3)
@@ -534,18 +540,19 @@ function Build(launcher, page)
             Theme.SetColor(row.change, changeColor or C.good)
         end
         for i, team in teams do
-            local heading = (ffa or team.team <= 1) and 'NO TEAM' or ('TEAM ' .. (team.team - 1))
+            local heading = Theme.Upper((ffa or team.team <= 1) and T('No team') or T('Team %d', team.team - 1))
             if i == 2 and table.getn(teams) == 2 then
                 column, line = 2, 0
             end
-            Line(heading, C.accent, team.won and 'WINNER' or nil, team.avg and ('avg ' .. team.avg) or nil, C.subtle)
+            Line(heading, C.accent, team.won and Theme.Upper(T('Winner')) or nil, team.avg and T('avg %s', team.avg) or nil,
+                C.subtle)
             for _, player in team.players do
                 local change, color = nil, nil
                 if player.changed then
                     change = (player.change >= 0 and '+' or '') .. player.change
                     color = player.change >= 0 and C.good or C.bad
                 end
-                local winner = (ffa and player.won) and 'WINNER' or nil
+                local winner = (ffa and player.won) and Theme.Upper(T('Winner')) or nil
                 Line(player.name, C.text, not low and winner or nil,
                     low and winner or player.rated and tostring(player.rating) or nil, C.gold, change, color, 12, player)
             end
@@ -558,7 +565,7 @@ function Build(launcher, page)
             Line(note, C.subtle)
         end
         if index == 0 then
-            Line('No players listed.', C.subtle)
+            Line(T('No players listed.'), C.subtle)
         end
         for i = index + 1, table.getn(self.teamRows) do
             local row = self.teamRows[i]
@@ -569,14 +576,14 @@ function Build(launcher, page)
             Theme.SetText(row.change, '')
         end
     end
-    view.watch = Theme.Button(details, 'Watch', function()
+    view.watch = Theme.Button(details, T('Watch'), function()
         view:Watch()
     end, 'primary', { icon = 'play', height = low and 34 or 38 })
     view.watch.Left:Set(function() return low and details.Right() - Scale(edge + 160) or details.Left() + Scale(18) end)
     view.watch.Right:Set(textRight)
     view.watch.Width:Set(function() return view.watch.Right() - view.watch.Left() end)
     view.watch.Bottom:Set(function() return details.Bottom() - Scale(edge) end)
-    view.download = Theme.Button(details, 'Download', function()
+    view.download = Theme.Button(details, T('Download'), function()
         view:Download(false)
     end, 'secondary', { icon = 'download', height = low and 34 or 32 })
     view.download.Left:Set(teamArea.Left)
@@ -781,10 +788,10 @@ function Build(launcher, page)
             local label = tostring(self.filters[picker.key])
             for _, choice in self:Choices(picker) do
                 if choice[1] == self.filters[picker.key] then
-                    label = choice[2]
+                    label = T(choice[2])
                 end
             end
-            self.pickers[picker.key]:SetLabel(picker.title .. ': ' .. label)
+            self.pickers[picker.key]:SetLabel(T(picker.title) .. ': ' .. label)
             if self.filters[picker.key] ~= picker.choices[1][1] then
                 count = count + 1
             end
@@ -801,7 +808,7 @@ function Build(launcher, page)
         if low then -- these two stand among them
             count = count + (self.rated.on and 1 or 0) + (self.exact.on and 0 or 1)
         end
-        self.filterButton:SetLabel(count > 0 and ('Filters (' .. count .. ')') or 'Filters')
+        self.filterButton:SetLabel(count > 0 and T('Filters (%d)', count) or T('Filters'))
     end
 
     --- A pick or a tick: searched again at once in the vault.
@@ -862,7 +869,7 @@ function Build(launcher, page)
         self:SaveFilters()
         self.searchJob = FafLibrary_SearchReplays(self:Query(number))
         self.searchPage = number
-        self.status, self.statusColor = 'Searching FAF\'s replay vault...', C.accent
+        self.status, self.statusColor = T('Searching FAF\'s replay vault...'), C.accent
         self:Refresh()
     end
 
@@ -875,7 +882,7 @@ function Build(launcher, page)
         self.downloadJob = FafLibrary_DownloadReplay(item.id, item.title)
         self.downloadFor = item.id
         self.watchAfter = andWatch
-        self.status, self.statusColor = 'Downloading the replay of ' .. item.title .. '...', C.accent
+        self.status, self.statusColor = T('Downloading the replay of %s...', item.title), C.accent
         self:Refresh()
     end
 
@@ -892,13 +899,19 @@ function Build(launcher, page)
             end
             item = { path = path }
         end
-        local ok, why = launcher:WatchReplay(item.path, function(text, bad)
+        self:WatchPath(item.path)
+    end
+
+    --- Watches the replay file at `path`, with how it goes (its map, mods and game files) on this page's status line;
+    --- also what the launcher runs when it comes back from the menu battle that a Watch ended.
+    function view:WatchPath(path)
+        local ok, why = launcher:WatchReplay(path, function(text, bad)
             -- How far the replay's own game files got (Launcher:WatchOnOwnFiles).
             self.status, self.statusColor = text, bad and C.bad or C.subtle
             self:Refresh()
         end)
         if not ok then
-            self.status, self.statusColor = 'Can\'t watch it: ' .. tostring(why), C.bad
+            self.status, self.statusColor = T("Can't watch it: %s", tostring(why)), C.bad
             self:Refresh()
         end
     end
@@ -935,7 +948,7 @@ function Build(launcher, page)
                     LOG('LAUNCHER: replay vault page ' .. self.vaultPage .. ' of ' .. self.vaultPages .. ', ' ..
                         table.getn(job.items) .. ' games' .. ((job.message or '') ~= '' and (': ' .. job.message) or ''))
                 else
-                    self.status = 'The search failed: ' .. tostring(job and job.message or 'no answer')
+                    self.status = T('The search failed: %s', tostring(job and job.message or T('no answer')))
                     self.statusColor = C.bad
                     WARN('LAUNCHER: ' .. self.status)
                 end
@@ -948,7 +961,7 @@ function Build(launcher, page)
             local job = FafLibrary_Job(self.modsJob)
             if not job or job.state ~= 'working' then
                 self.modsJob = nil
-                local mods = { { '', 'Any' } }
+                local mods = { { '', Mark('Any') } }
                 for _, mod in (job and job.state == 'done' and job.data and job.data.data) or {} do
                     local attributes = mod.attributes or {}
                     if attributes.technicalName and attributes.technicalName ~= '' then
@@ -964,7 +977,7 @@ function Build(launcher, page)
             local job = FafLibrary_Job(self.downloadJob)
             if job and job.state == 'working' then
                 if job.total > 0 then
-                    self.status = string.format('Downloading the replay... %d%%', math.floor(job.received * 100 / job.total))
+                    self.status = T('Downloading the replay... %d%%', math.floor(job.received * 100 / job.total))
                 end
             else
                 self.downloadJob = nil
@@ -972,13 +985,13 @@ function Build(launcher, page)
                     self.downloaded = self.downloaded or {}
                     self.downloaded[self.downloadFor] = job.path
                     self.localItems = nil -- the local list shows it too
-                    self.status, self.statusColor = 'Downloaded: ' .. job.path, C.good
+                    self.status, self.statusColor = T('Downloaded: %s', job.path), C.good
                     LOG('LAUNCHER: replay downloaded to ' .. job.path)
                     if self.watchAfter and self.selected and self.selected.id == self.downloadFor then
                         self:Watch()
                     end
                 else
-                    self.status = 'The download failed: ' .. tostring(job and job.message or 'no answer')
+                    self.status = T('The download failed: %s', tostring(job and job.message or T('no answer')))
                     self.statusColor = C.bad
                     WARN('LAUNCHER: ' .. self.status)
                 end
@@ -988,9 +1001,9 @@ function Build(launcher, page)
 
     local function TeamName(team)
         if not team or team <= 1 then
-            return 'No team'
+            return T('No team')
         end
-        return 'Team ' .. (team - 1)
+        return T('Team %d', team - 1)
     end
 
     function view:ShowDetails()
@@ -1001,7 +1014,7 @@ function Build(launcher, page)
         end
         if not item then
             self.mapFrame:SetMap(nil)
-            self.detailTitle:SetText('Pick a replay to see its players.', C.subtle)
+            self.detailTitle:SetText(T('Pick a replay to see its players.'), C.subtle)
             self.detailLines:SetText('')
             self:ShowTeams({}, '')
             self.detailNote:SetText('')
@@ -1018,10 +1031,10 @@ function Build(launcher, page)
         local function Times(game, wall)
             local parts = {}
             if game and game > 0 then
-                table.insert(parts, 'Game time ' .. Length(game))
+                table.insert(parts, T('Game time %s', Length(game)))
             end
             if wall and wall > 0 then
-                table.insert(parts, 'real time ' .. Length(wall))
+                table.insert(parts, T('real time %s', Length(wall)))
             end
             if table.getn(parts) > 0 then
                 table.insert(lines, table.concat(parts, '  -  '))
@@ -1034,14 +1047,14 @@ function Build(launcher, page)
                 map = info.map
                 table.insert(lines, Widgets.MapTitle(info.map))
                 if info.featuredMod and info.featuredMod ~= '' then
-                    table.insert(lines, 'Featured mod: ' .. info.featuredMod)
+                    table.insert(lines, T('Featured mod: %s', info.featuredMod))
                 end
                 table.insert(lines, LocalTime(info.launchedAt ~= 0 and info.launchedAt or item.time))
                 local wall = (info.gameEnd and info.launchedAt and info.gameEnd > info.launchedAt) and
                     (info.gameEnd - info.launchedAt) or nil
                 Times(self:GameLength(item.path), wall)
                 if table.getn(info.mods or {}) > 0 then
-                    table.insert(lines, 'Mods: ' .. table.concat(info.mods, ', '))
+                    table.insert(lines, T('Mods: %s', table.concat(info.mods, ', ')))
                 end
                 players = HeadPlayers(info)
                 if info.kind == 'faf' and info.uid and info.uid ~= '' then
@@ -1050,24 +1063,26 @@ function Build(launcher, page)
                     if found then
                         players = found.players
                     elseif self.lookupJob and self.lookupFor == info.uid then
-                        teamNote = 'Asking FAF for ratings and results...'
+                        teamNote = T('Asking FAF for ratings and results...')
                     elseif found == false then
-                        teamNote = 'FAF has no ratings for this game, or you aren\'t signed in.'
+                        teamNote = T('FAF has no ratings for this game, or you aren\'t signed in.')
                     end
                 end
             else
-                table.insert(lines, 'Its head can\'t be read.')
+                table.insert(lines, T('Its head can\'t be read.'))
             end
-            table.insert(lines, (kSourceNames[item.source] or item.source) .. ' - ' .. item.file)
+            local source = kSourceNames[item.source] and T(kSourceNames[item.source]) or item.source
+            table.insert(lines, source .. ' - ' .. item.file)
         else
             title = item.title
             map = item.map
             table.insert(lines, item.mapName)
-            table.insert(lines, 'Featured mod: ' .. item.featuredMod .. (item.validity == 'VALID' and ', rated' or ''))
+            table.insert(lines, item.validity == 'VALID' and T('Featured mod: %s, rated', item.featuredMod) or
+                T('Featured mod: %s', item.featuredMod))
             table.insert(lines, item.when)
             Times(item.seconds, item.wallSeconds)
             if item.reviews > 0 then
-                table.insert(lines, string.format('Reviews: %.1f of 5 (%d)', item.reviewScore, item.reviews))
+                table.insert(lines, T('Reviews: %.1f of 5 (%d)', item.reviewScore, item.reviews))
             end
             players = item.players
         end
@@ -1083,9 +1098,9 @@ function Build(launcher, page)
             self.download:SetEnabled(item.available and not have and not self.downloadJob)
             if not item.available then
                 canWatch = false
-                note = 'FAF has no replay of this game.'
+                note = T('FAF has no replay of this game.')
             elseif have then
-                note = 'Downloaded to ' .. have
+                note = T('Downloaded to %s', have)
             end
         else
             Theme.SetVisible(self.download, false)
@@ -1128,7 +1143,8 @@ function Build(launcher, page)
         Theme.SetVisible(self.pageText, vault and listed)
         Theme.SetVisible(self.footer, listed)
         if self.showFound then
-            self.showFound:SetLabel(self.vaultTotal > 0 and ('Show ' .. self.vaultTotal .. ' games') or 'Show the games')
+            self.showFound:SetLabel(self.vaultTotal > 0 and N(self.vaultTotal, 'Show %d game', 'Show %d games') or
+                T('Show the games'))
         end
         self.search:Refresh()
         if vault then
@@ -1138,21 +1154,21 @@ function Build(launcher, page)
         local empty = ''
         local loading = false
         if not Available() then
-            empty = 'This build of the game has no replay library.'
+            empty = T('This build of the game has no replay library.')
         elseif vault then
             if self.searchJob and table.getn(self.vaultItems) == 0 then
-                empty, loading = 'Searching FAF\'s replay vault...', true
+                empty, loading = T('Searching FAF\'s replay vault...'), true
             elseif table.getn(self.vaultItems) == 0 and self.vaultSearched and not self.searchJob then
-                empty = 'No game matches.'
+                empty = T('No game matches.')
                 for _, choice in kPeriods do
                     if self.filters.days ~= 0 and choice[1] == self.filters.days then
-                        empty = 'No game of the ' .. string.lower(choice[2]) .. ' matches (Filters: Period).'
+                        empty = T('No game in the period "%s" matches (Filters: Period).', T(choice[2]))
                     end
                 end
             end
             self.vaultList:SetItems(self.vaultItems)
             Theme.SetText(self.pageText, self.vaultPages > 0 and
-                string.format('Page %d of %d', self.vaultPage, self.vaultPages) or '')
+                T('Page %d of %d', self.vaultPage, self.vaultPages) or '')
             self.previous:SetEnabled(self.vaultPage > 1 and not self.searchJob)
             self.next:SetEnabled(self.vaultPage < self.vaultPages and not self.searchJob)
         else
@@ -1180,15 +1196,16 @@ function Build(launcher, page)
                 end
             end
             if table.getn(shown) == 0 then
-                empty = filter ~= '' and 'No replay matches the search.' or 'No replays on this computer yet.'
+                empty = filter ~= '' and T('No replay matches the search.') or T('No replays on this computer yet.')
             end
             self.localList:SetItems(shown)
         end
         Theme.SetText(self.empty, listed and empty or '')
         Theme.SetVisible(self.loader, loading and listed)
-        Theme.SetText(self.footer, self.status ~= '' and self.status or Theme.Clicks(vault and
-            (low and 'Double-click a game to watch it.' or 'Double-click a game to download and watch its replay.') or
-            'Double-click a replay to watch it.'))
+        local hint = vault and (low and Theme.Clicks('Double-click a game to watch it.') or
+            Theme.Clicks('Double-click a game to download and watch its replay.')) or
+            Theme.Clicks('Double-click a replay to watch it.')
+        Theme.SetText(self.footer, self.status ~= '' and self.status or hint)
         Theme.SetColor(self.footer, self.statusColor)
         self:ShowDetails()
     end

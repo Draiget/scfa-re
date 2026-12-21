@@ -9,6 +9,10 @@ local Bitmap = import('/lua/maui/bitmap.lua').Bitmap
 local Group = import('/lua/maui/group.lua').Group
 local Edit = import('/lua/maui/edit.lua').Edit
 local Icons = import('/scfa/modules/lua/ui/launcher/icons.lua').Icons
+local Lang = import('/scfa/modules/lua/ui/launcher/lang.lua')
+
+--- `text` in capitals, Cyrillic and accented letters too (lang.lua).
+Upper = Lang.Upper
 
 Colors = {
     page = 'ff060b10',
@@ -70,12 +74,13 @@ function RowHeight()
     return Touch() and 36 or 28
 end
 
---- `text` that speaks of a click, as the player does it: a finger taps.
-function Clicks(text)
-    if not Touch() then
-        return text
+--- `text` that speaks of a click, as the player does it: a finger taps. In the player's language (lang.lua), which
+--- has the tap's English as a text of its own.
+function Clicks(text, ...)
+    if Touch() then
+        text = string.gsub(string.gsub(text, 'click', 'tap'), 'Click', 'Tap')
     end
-    return (string.gsub(string.gsub(text, 'click', 'tap'), 'Click', 'Tap'))
+    return Lang.T(text, unpack(arg))
 end
 
 -- Controls that keep some of their pieces hidden (a check mark, brackets) repaint after a Show on an ancestor, which
@@ -145,8 +150,7 @@ end
 
 --- A heading's text: capitals, spaced out.
 function Spaced(text)
-    local spaced = string.gsub(string.upper(text), '(.)', '%1 ')
-    return string.sub(spaced, 1, -2)
+    return table.concat(Lang.Characters(Upper(text)), ' ')
 end
 
 --- A heading in the game's title font, spaced out.
@@ -159,7 +163,7 @@ end
 
 --- Small bold capitals over a section.
 function Caption(parent, text, color)
-    return Text(parent, string.upper(text), 10, color or Colors.subtle, true)
+    return Text(parent, Upper(text), 10, color or Colors.subtle, true)
 end
 
 --- A text cut at a width; its left and right are set by the caller.
@@ -570,7 +574,7 @@ function Button(parent, label, onClick, kind, opts)
     local button = Panel(parent, style.fill, style.line)
     local text = nil
     if label ~= '' then
-        text = Text(button, caps and string.upper(label) or label, opts.size or 13, style.text, kind == 'primary')
+        text = Text(button, caps and Upper(label) or label, opts.size or 13, style.text, kind == 'primary')
     end
     local icon = opts.icon and Icon(button, opts.icon, 16, style.text) or nil
     LayoutHelpers.SetHeight(button, opts.height or 34)
@@ -654,7 +658,7 @@ function Button(parent, label, onClick, kind, opts)
     end
     button.SetLabel = function(self, newLabel)
         if text then
-            SetText(text, caps and string.upper(newLabel) or newLabel)
+            SetText(text, caps and Upper(newLabel) or newLabel)
         end
     end
     --- Another icon of the set (a button made with one).
@@ -730,7 +734,7 @@ function Paragraph(parent, size, color)
         if self.maxLines and table.getn(wrapped) > self.maxLines then
             local last = wrapped[self.maxLines]
             while last ~= '' and probe:GetStringAdvance(last .. '...') > self.Width() do
-                last = string.sub(last, 1, -2)
+                last = string.gsub(last, '[%z\1-\127\192-\253][\128-\191]*$', '') -- a whole character
             end
             wrapped[self.maxLines] = last .. '...'
             while table.getn(wrapped) > self.maxLines do
@@ -840,14 +844,14 @@ function Tag(parent, text, color, solid)
         return solid and 'f0071017' or WithAlpha(of, 0.08)
     end
     local tag = Panel(parent, Fill(color), WithAlpha(color, 0.6))
-    local label = Text(tag, string.upper(text), 10, color, true)
+    local label = Text(tag, Upper(text), 10, color, true)
     LayoutHelpers.AtCenterIn(label, tag)
     tag.Width:Set(function() return label.Width() + Scale(12) end)
     LayoutHelpers.SetHeight(tag, 18)
     -- room (optional): the width the tag may take; its text steps down from 10 to 8 points to fit, as a list's
     -- column of tags does at 1600x900 ('SIGN-UP OPEN').
     tag.SetTag = function(self, newText, newColor, room)
-        local shown = string.upper(newText)
+        local shown = Upper(newText)
         SetText(label, shown)
         SetColor(label, newColor)
         self:SetColors(Fill(newColor), WithAlpha(newColor, 0.6))
@@ -1045,7 +1049,7 @@ function Avatar(parent, login, size)
     avatar.SetLogin = function(self, newLogin)
         newLogin = newLogin or ''
         self:SetDotColor(WithAlpha(NameColor(newLogin), 0.35))
-        SetText(letter, newLogin ~= '' and string.upper(string.sub(newLogin, 1, 1)) or '?')
+        SetText(letter, newLogin ~= '' and Upper(Lang.Characters(newLogin)[1]) or '?')
     end
     avatar:SetLogin(login)
     avatar.letter = letter
