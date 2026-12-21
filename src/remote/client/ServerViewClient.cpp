@@ -146,6 +146,7 @@ namespace scfa::remote::client
   {
     // The client's own tables from its own rules, as the server builds its (WP7.2: both sides build them at load).
     const wire::SContentTables tables = BuildContentTables(rules);
+    mContentHash = tables.Hash();
     std::vector<const moho::REntityBlueprint*> blueprints = ResolveBlueprints(rules, tables);
     for (const moho::REntityBlueprint* const blueprint : blueprints) {
       mStats.blueprintsKnown += blueprint != nullptr ? 1u : 0u;
@@ -165,6 +166,40 @@ namespace scfa::remote::client
     });
     mEffects = std::make_unique<CEffectLaneApplier>(*mEffectTarget);
     mEffects->SetHorizon(kCountedEffectBeats);
+  }
+
+  bool CServerViewClient::UseServerContent(
+    moho::RRuleGameRules& rules,
+    const wire::SContentTables& tables
+  )
+  {
+    if (tables.Hash() == mContentHash) {
+      return false;
+    }
+    mContentHash = tables.Hash();
+    std::vector<const moho::REntityBlueprint*> blueprints = ResolveBlueprints(rules, tables);
+    std::vector<moho::RMeshBlueprint*> meshes = ResolveMeshes(rules, tables);
+    mStats.serverContent = true;
+    mStats.blueprintsKnown = 0;
+    mStats.blueprintsMissing = 0;
+    mStats.missingExamples.clear();
+    for (std::uint32_t ordinal = 0; ordinal < blueprints.size(); ++ordinal) {
+      if (blueprints[ordinal] != nullptr) {
+        ++mStats.blueprintsKnown;
+        continue;
+      }
+      if (++mStats.blueprintsMissing <= 8u) {
+        mStats.missingExamples += mStats.missingExamples.empty() ? "" : ", ";
+        mStats.missingExamples += tables.blueprints.Name(ordinal);
+      }
+    }
+    mStats.meshesMissing = 0;
+    for (const moho::RMeshBlueprint* const mesh : meshes) {
+      mStats.meshesMissing += mesh == nullptr ? 1u : 0u;
+    }
+    mCommands->SetBlueprints(blueprints);
+    mRebuilder->SetContent(std::move(blueprints), std::move(meshes));
+    return true;
   }
 
   bool CServerViewClient::HoldsEntity(
