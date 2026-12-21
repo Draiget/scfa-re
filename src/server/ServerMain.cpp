@@ -3288,7 +3288,18 @@ namespace
           );
         }
         for (const scfa::server::SLinkNews& change : linkSpeeds.Update(elapsed, pacedNow, asked, samples)) {
-          if (change.limit) {
+          if (change.stallChanged) {
+            if (change.stalled) {
+              Say(
+                "%s's link is stalled: it confirmed nothing for a window and is %.1f s behind; the game doesn't slow "
+                "for it",
+                nameOf(change.uid).c_str(),
+                change.behindSeconds
+              );
+            } else {
+              Say("%s's link moves again, %.1f s behind", nameOf(change.uid).c_str(), change.behindSeconds);
+            }
+          } else if (change.limit) {
             Say(
               "%s's link is %.1f s behind: it holds the game at %+d at most",
               nameOf(change.uid).c_str(),
