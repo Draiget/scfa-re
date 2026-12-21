@@ -3766,12 +3766,21 @@ TEST(
 
   EXPECT_EQ(view.pausedBy, -1); // no beat-state lane: running
 
-  // The eleventh, the beat's state: who paused (the command source + 1).
+  // The eleventh, the beat's state: who paused (the command source + 1); the twelfth, own units' paths (issue #795,
+  // wire/PathLane.h); a thirteenth is a newer server's, skipped.
   const std::vector<std::uint8_t> twelve = make(7u, false);
   ASSERT_TRUE(ReadViewMessage(twelve, view));
   EXPECT_EQ(view.sounds[0], 9u);
   EXPECT_EQ(view.pausedBy, 9); // the lane's first byte, 10
+  ASSERT_EQ(view.paths.size(), 3u);
+  EXPECT_EQ(view.paths[0], 11u);
+  EXPECT_EQ(view.lanesSkipped, 0u);
+  const std::vector<std::uint8_t> thirteen = make(8u, false);
+  ASSERT_TRUE(ReadViewMessage(thirteen, view));
+  EXPECT_EQ(view.paths[0], 11u);
   EXPECT_EQ(view.lanesSkipped, 1u);
+  ASSERT_TRUE(ReadViewMessage(ten, view));
+  EXPECT_TRUE(view.paths.empty()); // no path lane: no change
 
   EXPECT_FALSE(ReadViewMessage(make(2u, true), view)); // the effects lane cut short
   EXPECT_FALSE(ReadViewMessage(make(3u, true), view)); // the command-records lane cut short

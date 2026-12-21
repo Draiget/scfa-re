@@ -4,6 +4,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <limits>
 #include <numbers>
 
 namespace scfa::remote::client
@@ -53,6 +55,10 @@ namespace scfa::remote::client
     constexpr float kLeastFlooredStep = 0.01f;
     // Issue #795: a drawn step at least this share of the unit's full-speed step turns its drawn facing with it.
     constexpr float kFacingStepShare = 0.3f;
+    // Issue #795: a unit this close to a corner of the server's route steers at the next one.
+    constexpr float kCornerReached = 1.5f;
+    // The most corners of a route kept (as many as the path lane carries).
+    constexpr std::size_t kMostRouteCorners = 16;
 
     struct SQuat
     {
@@ -187,6 +193,96 @@ namespace scfa::remote::client
     {
       return PlaneLength(ax - bx, az - bz);
     }
+
+    /**
+     * The corner ending the leg of a route (from `from` through `along`) nearest to (x, z): where a unit standing there
+     * goes on to.
+     */
+    [[nodiscard]] std::size_t NearestLeg(
+      const std::array<float, 2>& from,
+      const std::span<const std::array<float, 2>> along,
+      const float x,
+      const float z
+    )
+    {
+      std::size_t best = 0;
+      float bestDistance = std::numeric_limits<float>::max();
+      std::array<float, 2> start = from;
+      for (std::size_t at = 0; at < along.size(); ++at) {
+        const float lx = along[at][0] - start[0];
+        const float lz = along[at][1] - start[1];
+        const float length2 = lx * lx + lz * lz;
+        const float t =
+          length2 > 1e-9f ? std::clamp(((x - start[0]) * lx + (z - start[1]) * lz) / length2, 0.0f, 1.0f) : 0.0f;
+        const float distance = GroundDistance(x, z, start[0] + lx * t, start[1] + lz * t);
+        if (distance <= bestDistance) {
+          bestDistance = distance;
+          best = at;
+        }
+        start = along[at];
+      }
+      return best;
+    }
+
+    /** Where the prediction stands in its walk: place, speed (per second), facing and heading (radians). */
+    struct SWalk
+    {
+      float x = 0.0f;
+      float z = 0.0f;
+      float speed = 0.0f;
+      float facing = 0.0f;
+      float heading = 0.0f;
+    };
+
+    /**
+     * Issue #795: one beat along a route, steered at its next corner as the prediction steers at a point, braking by
+     * the distance left along the route. `dataSpeed` (per second, or negative for none): no faster than the data shows.
+     * Always inlined: its math stays in `Raw`, where the Linux libm gate lists it (tests/linux/libm_allowlist.txt).
+     */
+    [[gnu::always_inline]] inline void StepAlong(
+      SWalk& walk,
+      const SPredictMotion& motion,
+      const float brake,
+      const float dt,
+      const float dataSpeed,
+      const std::span<const std::array<float, 2>> along,
+      std::size_t& at
+    )
+    {
+      while (at + 1u < along.size() && GroundDistance(walk.x, walk.z, along[at][0], along[at][1]) < kCornerReached) {
+        ++at;
+      }
+      const bool last = at + 1u == along.size();
+      const float dx = along[at][0] - walk.x;
+      const float dz = along[at][1] - walk.z;
+      const float distance = PlaneLength(dx, dz);
+      float left = distance;
+      for (std::size_t next = at; next + 1u < along.size(); ++next) {
+        left += GroundDistance(along[next][0], along[next][1], along[next + 1u][0], along[next + 1u][1]);
+      }
+      if (distance <= 0.05f && last) {
+        walk.speed = 0.0f;
+        return;
+      }
+      const float wanted = std::atan2(dx, dz);
+      const float turn = WrapAngle(wanted - walk.facing);
+      const float most = motion.turnRateDegrees > 0.0f ? motion.turnRateDegrees * (kPi / 180.0f) * dt : std::abs(turn);
+      walk.facing = WrapAngle(walk.facing + std::clamp(turn, -most, most));
+      walk.heading = walk.facing;
+      float target = dataSpeed >= 0.0f ? std::min(motion.maxSpeed, dataSpeed) : motion.maxSpeed;
+      if (brake > 0.0f) {
+        target = std::min(target, std::sqrt(2.0f * brake * left));
+      }
+      if (std::abs(WrapAngle(wanted - walk.facing)) > kPi * 0.5f) {
+        target = std::min(target, motion.maxSpeed * 0.1f);
+      }
+      const float up = motion.acceleration > 0.0f ? motion.acceleration * dt : target;
+      const float down = brake > 0.0f ? brake * dt : walk.speed;
+      walk.speed = std::max(std::clamp(target, walk.speed - down, walk.speed + up), 0.0f);
+      const float move = last ? std::min(walk.speed * dt, distance) : walk.speed * dt;
+      walk.x += std::sin(walk.heading) * move;
+      walk.z += std::cos(walk.heading) * move;
+    }
   } // namespace
 
   void COwnUnitPredictor::OnServerTransform(
@@ -198,6 +294,12 @@ namespace scfa::remote::client
   {
     SUnit& unit = mUnits[id];
     unit.motion = motion;
+    if (const auto waiting = mWaitingPaths.find(id); waiting != mWaitingPaths.end()) {
+      // Its route came before the unit did.
+      unit.pathBeat = waiting->second.first;
+      unit.path = std::move(waiting->second.second);
+      mWaitingPaths.erase(waiting);
+    }
     if (!unit.history.empty() && unit.history.back().beat >= beat) {
       // The same beat again (a catch-up of one already held): the newer data wins.
       while (!unit.history.empty() && unit.history.back().beat >= beat) {
@@ -212,6 +314,9 @@ namespace scfa::remote::client
   )
   {
     mNewest = std::max(mNewest, beat);
+    std::erase_if(mWaitingPaths, [this](const auto& waiting) {
+      return mNewest - waiting.second.first > kGoalLifeBeats; // its unit never came
+    });
     for (auto& [id, unit] : mUnits) {
       (void)id;
       // Goals the data holds: only the newest of them stays (the destination the prediction stops at).
@@ -269,6 +374,40 @@ namespace scfa::remote::client
   )
   {
     mUnits.erase(id);
+    mWaitingPaths.erase(id);
+  }
+
+  void COwnUnitPredictor::OnServerPath(
+    const std::int32_t beat,
+    const std::uint32_t id,
+    const std::span<const std::array<float, 2>> corners
+  )
+  {
+    ++mStats.paths;
+    const std::size_t kept = std::min(corners.size(), kMostRouteCorners);
+    const auto found = mUnits.find(id);
+    if (found == mUnits.end()) {
+      // The server sends a route once: it waits for its unit's first transform.
+      ++mStats.pathsUnknown;
+      if (kept == 0u) {
+        mWaitingPaths.erase(id);
+      } else {
+        mWaitingPaths[id] = {beat, {corners.begin(), corners.begin() + static_cast<std::ptrdiff_t>(kept)}};
+      }
+      return;
+    }
+    found->second.path.assign(corners.begin(), corners.begin() + static_cast<std::ptrdiff_t>(kept));
+    found->second.pathBeat = beat;
+  }
+
+  void COwnUnitPredictor::ForgetPaths()
+  {
+    mWaitingPaths.clear();
+    for (auto& [id, unit] : mUnits) {
+      (void)id;
+      unit.path.clear();
+      unit.pathBeat = -1;
+    }
   }
 
   void COwnUnitPredictor::OnCommandSent(
@@ -281,7 +420,13 @@ namespace scfa::remote::client
       ++mStats.moveCommands;
       // A group keeps its shape around the click (the sim forms it up there): each unit's goal is the target plus its
       // offset from the group's middle, pulled in to a radius that grows with the group.
-      std::vector<std::pair<SUnit*, SSynthTransform>> group;
+      struct SMember
+      {
+        std::uint32_t id = 0;
+        SUnit* unit = nullptr;
+        SSynthTransform at;
+      };
+      std::vector<SMember> group;
       float cx = 0.0f;
       float cz = 0.0f;
       for (const std::uint32_t id : command.ids) {
@@ -290,7 +435,7 @@ namespace scfa::remote::client
         if (found == mUnits.end() || !found->second.motion.leads || !AuthAt(found->second, mNewest, at)) {
           continue;
         }
-        group.emplace_back(&found->second, at);
+        group.push_back({id, &found->second, at});
         cx += at.px;
         cz += at.pz;
       }
@@ -299,7 +444,7 @@ namespace scfa::remote::client
         cz /= static_cast<float>(group.size());
       }
       const float radius = kGroupSpacing * std::sqrt(static_cast<float>(group.size()));
-      for (auto& [unit, at] : group) {
+      for (auto& [id, unit, at] : group) {
         float ox = group.size() > 1u ? at.px - cx : 0.0f;
         float oz = group.size() > 1u ? at.pz - cz : 0.0f;
         const float length = PlaneLength(ox, oz);
@@ -314,7 +459,15 @@ namespace scfa::remote::client
         goal.z = command.z + oz;
         goal.beat = command.expectedBeat;
         goal.guessed = group.size() > 1u;
-        unit->goals.push_back(goal);
+        if (mPlanner) {
+          mPlanner(id, at.px, at.pz, goal.x, goal.z, goal.route);
+          goal.routeFrom = {at.px, at.pz};
+          if (goal.route.size() > kMostRouteCorners) {
+            goal.route.resize(kMostRouteCorners);
+          }
+          mStats.routesGuessed += goal.route.empty() ? 0u : 1u;
+        }
+        unit->goals.push_back(std::move(goal));
       }
     }
     mPending.push_back({sequence, command.move, std::move(command.ids)});
@@ -787,10 +940,61 @@ namespace scfa::remote::client
       }
     }
 
+    // Issue #795: the server's route for the order the data holds (a route it sent after that order went in), or for
+    // whatever moves the unit when no order of this client's does. Then the unit steers from corner to corner, as the
+    // server's navigator does, instead of straight at the order's point through what stands in the way; a route cut
+    // short ends at the order's point.
+    std::array<std::array<float, 2>, kMostRouteCorners + 1u> routeAt{};
+    std::size_t routeSize = 0;
+    if (
+      motion.maxSpeed > 0.0f && !unit.path.empty() &&
+      (destination == nullptr ? unit.goals.empty() : unit.pathBeat >= destination->beat)
+    ) {
+      for (const std::array<float, 2>& point : unit.path) {
+        routeAt[routeSize++] = point; // `OnServerPath` keeps at most kMostRouteCorners
+      }
+      const std::array<float, 2>& end = routeAt[routeSize - 1u];
+      if (destination != nullptr && GroundDistance(end[0], end[1], destination->x, destination->z) > kArrived) {
+        routeAt[routeSize++] = {destination->x, destination->z};
+      }
+    }
+    const std::span<const std::array<float, 2>> route(routeAt.data(), routeSize);
+    std::size_t corner = 0;
+    bool routeCruising = false; // as `cruising`, towards its first corner
+    if (!route.empty()) {
+      while (corner + 1u < route.size() && GroundDistance(x, z, route[corner][0], route[corner][1]) < kCornerReached) {
+        ++corner;
+      }
+      const float stepLength = PlaneLength(vx, vz);
+      if (stepLength > 1e-3f) {
+        const float off =
+          WrapAngle(std::atan2(route[corner][0] - now.px, route[corner][1] - now.pz) - std::atan2(vx, vz));
+        routeCruising = stepLength >= 0.3f * motion.maxSpeed * dt && std::abs(off) < kPi * 0.25f &&
+          stepGain <= 0.01f * motion.maxSpeed * dt;
+      }
+    }
+
+    // Issue #795: a goal steered at goes by the route the client guessed for it round what it knows stands in the way
+    // (PredictRoute.h), until the server's route for the order takes over above.
+    const SGoal* guessGoal = nullptr;
+    std::size_t guessCorner = 0;
+
     const std::int32_t steps = std::min(beat - from, kMostPredictedBeats);
     for (std::int32_t step = 1; step <= steps; ++step) {
       const std::int32_t at = from + step;
       const SGoal* goal = GoalAt(unit, at);
+      // On the route: the order it is for is the one the unit follows at this beat (none: no order of ours).
+      const bool alongRoute = !route.empty() && goal == destination;
+      if (alongRoute) {
+        SWalk walk{x, z, speed, facing, heading};
+        StepAlong(walk, motion, brake, dt, routeCruising ? PlaneLength(vx, vz) / dt : -1.0f, route, corner);
+        x = walk.x;
+        z = walk.z;
+        speed = walk.speed;
+        facing = walk.facing;
+        heading = walk.heading;
+        continue;
+      }
       bool steer = false;
       bool following = false; // an order the data holds, and shows the unit acting on
       if (goal != nullptr && motion.maxSpeed > 0.0f) {
@@ -803,6 +1007,24 @@ namespace scfa::remote::client
         following = inData && !(sinceOrder && goal == destination) && goal == destination && forDestination &&
           distance > kArrived && !goal->guessed;
         steer = !inData || (sinceOrder && goal == destination) || following;
+      }
+      if (steer && !goal->route.empty()) {
+        if (guessGoal != goal) {
+          // Where the prediction starts the unit may be past a corner already (the data's unit went on): it goes on
+          // from the leg of the route nearest to it, not back to the first corner.
+          guessGoal = goal;
+          guessCorner = NearestLeg(goal->routeFrom, goal->route, x, z);
+        }
+        SWalk walk{x, z, speed, facing, heading};
+        StepAlong(
+          walk, motion, brake, dt, following && cruising ? PlaneLength(vx, vz) / dt : -1.0f, goal->route, guessCorner
+        );
+        x = walk.x;
+        z = walk.z;
+        speed = walk.speed;
+        facing = walk.facing;
+        heading = walk.heading;
+        continue;
       }
       if (steer) {
         const float dx = goal->x - x;
