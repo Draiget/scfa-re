@@ -23,12 +23,15 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaSerializeTests.cpp
   LuaGcTests.cpp
   LuaLauncherIconsTests.cpp
+  LuaLauncherLangTests.cpp
   ScrDebugHooksTests.cpp
   LuaCrashDumpTests.cpp
   LuaLauncherUpdatesTests.cpp
   LuaLauncherWidgetsTests.cpp
   LuaLauncherDownloadsTests.cpp
+  LuaLauncherReplaysTests.cpp
   LuaLauncherNotifyTests.cpp
+  LuaLauncherHostedMenuTests.cpp
   LuaUiScaleTests.cpp
   LuaMassFabsTests.cpp
   LuaWindowedMenuTests.cpp

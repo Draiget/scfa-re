@@ -630,6 +630,7 @@ namespace moho
   bool ren_ShadowVolumeCache = true;
   float ren_ShadowExtraMinY = 1.0f;
   float ren_ShadowExtraMaxY = 0.0f;
+  extern bool ren_Terrain;
   extern bool ren_TerrainSurface; // WRenViewport.cpp: the height field's surface drawn
   namespace
   {
@@ -1096,8 +1097,11 @@ namespace moho
     // alpha-tested meshes.
     bool rays = RayScene::Instance().Active();
     IWldTerrainRes* const rayTerrainRes = rays ? REN_GetTerrainRes() : nullptr;
+    // A height field that isn't drawn (ren_Terrain off, or only its surface off) casts no shadow by ray either.
     const CHeightField* const rayHeightField =
-      (rayTerrainRes != nullptr && rayTerrainRes->mMap != nullptr) ? rayTerrainRes->mMap->mHeightField.get() : nullptr;
+      (ren_Terrain && ren_TerrainSurface && rayTerrainRes != nullptr && rayTerrainRes->mMap != nullptr)
+      ? rayTerrainRes->mMap->mHeightField.get()
+      : nullptr;
     if (!rays) {
       RayScene::PublishOff();
     }

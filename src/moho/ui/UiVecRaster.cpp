@@ -221,9 +221,9 @@ namespace moho
       bool evenOdd = false;
       bool square = false;
       float halfWidth = 0.0f;
-      float reach = 0.0f;                           // how far from a segment its distance can still change a pixel
-      std::vector<std::vector<std::uint32_t>> near; // per tile of the current row of tiles: segments within reach
-      std::vector<std::pair<float, int>> crossings; // the current pixel row's ray crossings, x and direction
+      float reach = 0.0f;                             // how far from a segment its distance can still change a pixel
+      std::vector<std::vector<std::uint32_t>> nearby; // per tile of the current row of tiles: segments within reach
+      std::vector<std::pair<float, int>> crossings;   // the current pixel row's ray crossings, x and direction
       int total = 0;
       std::size_t passed = 0;
       int passedSum = 0;
@@ -376,7 +376,7 @@ namespace moho
       const int rowLo = tileRow * kTile;
       const int rowHi = std::min(height, rowLo + kTile) - 1;
       for (LayerWork& w : work) {
-        w.near.assign(static_cast<std::size_t>(columns), {});
+        w.nearby.assign(static_cast<std::size_t>(columns), {});
         for (std::uint32_t si = 0; si < w.segments.size(); ++si) {
           const float* box = w.segments[si].box;
           if (lastPixel(box[3], y0) < rowLo || firstPixel(box[1], y0) > rowHi) {
@@ -385,7 +385,7 @@ namespace moho
           const int from = std::max(firstPixel(box[0], x0), 0);
           const int to = std::min(lastPixel(box[2], x0), width - 1);
           for (int column = from / kTile; from <= to && column <= to / kTile; ++column) {
-            w.near[static_cast<std::size_t>(column)].push_back(si);
+            w.nearby[static_cast<std::size_t>(column)].push_back(si);
           }
         }
       }
@@ -424,7 +424,7 @@ namespace moho
             // up to sqrt 2 times further along its corner)
             if (w.stroke) {
               const float hullScale = w.square ? 0.7f : 1.0f;
-              for (const std::uint32_t si : w.near[tile]) {
+              for (const std::uint32_t si : w.nearby[tile]) {
                 const Segment& segment = w.segments[si];
                 if (HullDistance(segment, x, y) * hullScale - w.halfWidth < nearest) {
                   nearest = std::min(nearest, StrokeDistance(segment, x, y, w.halfWidth, w.square));
@@ -432,7 +432,7 @@ namespace moho
               }
               return nearest;
             }
-            for (const std::uint32_t si : w.near[tile]) {
+            for (const std::uint32_t si : w.nearby[tile]) {
               const Segment& segment = w.segments[si];
               if (HullDistance(segment, x, y) < nearest) {
                 nearest = std::min(nearest, UiVecQuadDistance(segment.p, x, y));

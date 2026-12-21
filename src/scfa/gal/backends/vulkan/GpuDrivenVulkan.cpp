@@ -426,7 +426,7 @@ namespace scfa::gal
 
   std::uint32_t DeviceVulkan::GetGpuDrivenFeatures() const
   {
-    return mGpuFeatures;
+    return mGpuFeatures | kGpuFeatureThreadedImageDecode; // GetTexture2D only uses the image codec
   }
 
   std::uint32_t DeviceVulkan::GetGpuDrivenVerified() const
