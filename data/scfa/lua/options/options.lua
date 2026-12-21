@@ -669,8 +669,35 @@ do
                 },
             },
         })
+        -- The clouds' moving shadows darken the whole battlefield in turn: a choice of their own, off by default and
+        -- left alone by the visual presets.
+        local nextPosition = position + 1
+        if Supported('ren_CloudShadows') then
+            table.insert(video.items, nextPosition, {
+                title = 'Cloud shadows',
+                key = 'cloud_shadows',
+                advanced = true,
+                follows = 'sky_sim',
+                type = 'toggle',
+                default = 0,
+                tip = 'Direct3D 12 and Vulkan, with the Sky option on With clouds: the clouds\' shadows drift over '
+                    .. 'the ground and the units, darkening the picture where they pass.',
+                set = function(key, value, startup)
+                    local level = tonumber(value) or 0
+                    ConExecute('ren_CloudShadows ' .. (level == 2 and '0.45' or (level == 1 and '0.25' or '0')))
+                end,
+                custom = {
+                    states = {
+                        { text = 'Full', key = 2 },
+                        { text = 'Light', key = 1 },
+                        { text = '<LOC _Off>', key = 0 },
+                    },
+                },
+            })
+            nextPosition = nextPosition + 1
+        end
         if Supported('ren_Weather') then
-            table.insert(video.items, position + 1, {
+            table.insert(video.items, nextPosition, {
                 title = 'Weather',
                 key = 'weather',
                 advanced = true,

@@ -5644,7 +5644,7 @@ function TestWalk()
                 local parts = {}
                 for _, key in { 'scfa_visual_preset', 'water_sim', 'ambient_occlusion', 'water_reflections',
                                 'texture_anisotropy', 'shadow_filtering', 'modern_lighting', 'hdr', 'sky_sim',
-                                'fidelity', 'shadow_quality' } do
+                                'fidelity', 'shadow_quality', 'cloud_shadows' } do
                     table.insert(parts, key .. '=' .. tostring(options.pending[key]))
                 end
                 return table.concat(parts, ' ')
@@ -5652,6 +5652,7 @@ function TestWalk()
             local preset = logic.FindOptionItem('scfa_visual_preset')
             local waterSim = logic.FindOptionItem('water_sim')
             Step('preset: listed ' .. tostring(preset ~= nil) .. ', saved ' .. Pending())
+            Step('preset: cloud shadows listed ' .. tostring(logic.FindOptionItem('cloud_shadows') ~= nil))
             if preset and waterSim then
                 options:Set(preset, 'original')
                 Step('preset: original picked, pending ' .. Pending())
