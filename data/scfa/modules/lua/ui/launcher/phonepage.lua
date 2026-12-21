@@ -85,19 +85,20 @@ function Build(launcher, parent, options)
     end
 
     local platformPrompt = MakePrompt(
-        'Which phone are you setting up?',
-        'Choose your phone platform to continue.',
+        T('Which phone are you setting up?'),
+        T('Choose your phone platform to continue.'),
         {
             { 'Android', function() view:SetStep('installed') end, 'primary', 180 },
         }
     )
     local installedPrompt = MakePrompt(
-        'Is the APK already installed on your phone?',
-        'If you already have the scfa-re app installed, go straight to transferring game files. Otherwise, download the APK via QR code first.',
+        T('Is the APK already installed on your phone?'),
+        T('If you already have the scfa-re app installed, go straight to transferring game files. Otherwise, ' ..
+            'download the APK via QR code first.'),
         {
-            { 'Yes, installed', function() view:SetStep('files') end, 'primary', 200 },
-            { 'No, download APK', function() view:SetStep('apk') end, 'secondary', 210 },
-            { 'Back', function() view:SetStep('platform') end, 'secondary', 120 },
+            { T('Yes, installed'), function() view:SetStep('files') end, 'primary', 200 },
+            { T('No, download APK'), function() view:SetStep('apk') end, 'secondary', 210 },
+            { T('Back'), function() view:SetStep('platform') end, 'secondary', 120 },
         }
     )
     view.prompts = {
@@ -160,7 +161,7 @@ function Build(launcher, parent, options)
     view.apkColumn = apkColumn
     local apkOver = apkColumn.Top
     if not low then
-        local apkTitle = Theme.Text(apkColumn, 'Install the Android app', 20, C.text, true)
+        local apkTitle = Theme.Text(apkColumn, T('Install the Android app'), 20, C.text, true)
         LayoutHelpers.AtLeftTopIn(apkTitle, apkColumn, 0, 6)
         apkOver = apkTitle.Bottom
     end
@@ -174,7 +175,7 @@ function Build(launcher, parent, options)
     view.apkStatus.Right:Set(apkColumn.Right)
     view.apkStatus.Top:Set(function() return view.apkAbout.Bottom() + Scale(at.status) end)
 
-    view.apkRetryButton = Theme.Button(apkColumn, 'Retry', function()
+    view.apkRetryButton = Theme.Button(apkColumn, T('Retry'), function()
         view.apkStarted = false
         if rawget(_G, 'ScfaPhoneShare_PrepareApk') then
             ScfaPhoneShare_PrepareApk()
@@ -184,7 +185,7 @@ function Build(launcher, parent, options)
     view.apkRetryButton.Left:Set(apkColumn.Left)
     view.apkRetryButton.Top:Set(function() return view.apkStatus.Bottom() + Scale(at.button) end)
 
-    view.apkFilesButton = Theme.Button(apkColumn, 'Transfer game files', function()
+    view.apkFilesButton = Theme.Button(apkColumn, T('Transfer game files'), function()
         view:LeaveApk('files')
     end, 'primary', { icon = 'upload', width = 230 })
     view.apkFilesButton.Left:Set(apkColumn.Left)
@@ -195,7 +196,7 @@ function Build(launcher, parent, options)
         return view.apkRetryButton.Bottom() + Scale(12)
     end)
 
-    view.apkBackButton = Theme.Button(apkColumn, 'Back', function()
+    view.apkBackButton = Theme.Button(apkColumn, T('Back'), function()
         view:LeaveApk('installed')
     end, 'ghost', { width = 140 })
     view.apkBackButton.Left:Set(function() return view.apkFilesButton.Right() + Scale(12) end)
@@ -225,7 +226,7 @@ function Build(launcher, parent, options)
     view.button.Left:Set(column.Left)
     view.button.Top:Set(function() return about.Bottom() + Scale(at.button) end)
 
-    view.needApkButton = Theme.Button(column, 'Need the APK?', function()
+    view.needApkButton = Theme.Button(column, T('Need the APK?'), function()
         if view.running then
             ScfaPhoneShare_Stop()
         end
@@ -448,35 +449,36 @@ function Build(launcher, parent, options)
                 self.qrHint:SetText('')
             else
                 self:DrawQr(nil)
-                self.qrHint:SetText(stopped and 'APK sharing stopped' or
-                    (apkReady and 'Starting APK server...' or 'Preparing APK...'))
+                self.qrHint:SetText(stopped and T('APK sharing stopped') or
+                    (apkReady and T('Starting APK server...') or T('Preparing APK...')))
             end
 
             if apk.state == 'checking' then
-                self.apkStatus:SetText('Checking for the latest APK on GitHub...', C.muted)
+                self.apkStatus:SetText(T('Checking for the latest APK on GitHub...'), C.muted)
             elseif apk.state == 'downloading' then
                 local progress = Bytes(apk.received)
                 if (apk.total or 0) > 0 then
                     progress = progress .. ' / ' .. Bytes(apk.total)
                 end
-                self.apkStatus:SetText('Downloading ' .. (apk.name or 'APK') .. ': ' .. progress, C.muted)
+                self.apkStatus:SetText(T('Downloading %s: %s', apk.name or 'APK', progress), C.muted)
             elseif apk.state == 'error' then
-                self.apkStatus:SetText(apk.error or 'Could not download the APK. Please try again later.', C.bad)
+                self.apkStatus:SetText(apk.error or T('Could not download the APK. Please try again later.'), C.bad)
             elseif apk.state == 'cancelled' then
-                self.apkStatus:SetText('APK download cancelled. Press Retry to continue.', C.warn)
+                self.apkStatus:SetText(T('APK download cancelled. Press Retry to continue.'), C.warn)
             elseif self.problem then
                 self.apkStatus:SetText(self.problem, C.bad)
             elseif stopped then
-                self.apkStatus:SetText(state.stopped .. '. Press Retry to share the APK again.', C.warn)
+                self.apkStatus:SetText(StopReason(state.stopped) .. '. ' .. T('Press Retry to share the APK again.'), C.warn)
             elseif state.apkDownloaded then
-                self.apkStatus:SetText('APK downloaded! Install it on your phone, then press Transfer game files.', C.good)
+                self.apkStatus:SetText(T('APK downloaded! Install it on your phone, then press Transfer game files.'), C.good)
             elseif apkReady and (state.apkSent or 0) > 0 then
                 local sentShown = (state.apkSize or 0) > 0 and math.min(state.apkSent, state.apkSize) or state.apkSent
-                self.apkStatus:SetText('Sending APK: ' .. Bytes(sentShown) .. ' / ' .. Bytes(state.apkSize), C.good)
+                self.apkStatus:SetText(T('Sending APK: %s / %s', Bytes(sentShown), Bytes(state.apkSize)), C.good)
             elseif apkReady then
-                self.apkStatus:SetText('Ready (' .. (apk.name or 'APK') .. ', ' .. (apk.source or 'local') .. '). Scan the QR code with your phone.', C.good)
+                self.apkStatus:SetText(T('Ready (%s, %s). Scan the QR code with your phone.', apk.name or 'APK',
+                    apk.source or 'local'), C.good)
             else
-                self.apkStatus:SetText('Preparing APK...', C.muted)
+                self.apkStatus:SetText(T('Preparing APK...'), C.muted)
             end
             return
         end

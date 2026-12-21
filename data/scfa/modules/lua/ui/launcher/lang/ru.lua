@@ -1460,4 +1460,32 @@ Strings = {
     ['Double-click to watch. Right-click to copy the replay link.'] = 'Дважды щёлкните для просмотра. Щёлкните правой кнопкой, чтобы скопировать ссылку на запись.',
     ["Can't watch it yet: %d sim mods didn't download: %s."] =
         { 'Пока нельзя посмотреть: %d игровой мод не загрузился: %s.', 'Пока нельзя посмотреть: %d игровых мода не загрузились: %s.', 'Пока нельзя посмотреть: %d игровых модов не загрузились: %s.' },
+
+    -- Share to phone: the APK steps (phonepage.lua)
+    ['Which phone are you setting up?'] = 'Какой телефон вы настраиваете?',
+    ['Choose your phone platform to continue.'] = 'Выберите платформу телефона, чтобы продолжить.',
+    ['Is the APK already installed on your phone?'] = 'APK уже установлен на телефоне?',
+    ['If you already have the scfa-re app installed, go straight to transferring game files. Otherwise, download the APK via QR code first.'] =
+        'Если приложение scfa-re уже установлено, сразу переходите к передаче игровых файлов. Иначе сначала скачайте APK по QR-коду.',
+    ['Yes, installed'] = 'Да, установлен',
+    ['No, download APK'] = 'Нет, скачать APK',
+    ['Install the Android app'] = 'Установка приложения для Android',
+    ['Retry'] = 'Повторить',
+    ['Transfer game files'] = 'Передать игровые файлы',
+    ['Need the APK?'] = 'Нужен APK?',
+    ['APK sharing stopped'] = 'Раздача APK остановлена',
+    ['Starting APK server...'] = 'Запуск сервера APK...',
+    ['Preparing APK...'] = 'Подготовка APK...',
+    ['Checking for the latest APK on GitHub...'] = 'Поиск последнего APK на GitHub...',
+    ['Downloading %s: %s'] = 'Загрузка %s: %s',
+    ['Could not download the APK. Please try again later.'] = 'Не удалось скачать APK. Попробуйте позже.',
+    ['APK download cancelled. Press Retry to continue.'] =
+        'Загрузка APK отменена. Нажмите «Повторить», чтобы продолжить.',
+    ['Press Retry to share the APK again.'] = 'Нажмите «Повторить», чтобы снова раздать APK.',
+    ['APK downloaded! Install it on your phone, then press Transfer game files.'] =
+        'APK скачан! Установите его на телефон, затем нажмите «Передать игровые файлы».',
+    ['Sending APK: %s / %s'] = 'Отправка APK: %s / %s',
+    ['Ready (%s, %s). Scan the QR code with your phone.'] = 'Готово (%s, %s). Отсканируйте QR-код телефоном.',
+    ['Scan the QR code with your phone camera to download the Android APK directly from this computer over Wi-Fi. Once downloaded, install it and press Transfer game files.'] =
+        'Отсканируйте QR-код камерой телефона, чтобы скачать APK для Android прямо с этого компьютера по Wi-Fi. После загрузки установите его и нажмите «Передать игровые файлы».',
 }
