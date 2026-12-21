@@ -228,7 +228,7 @@ namespace
       "misplaced "
       "factory, a power generator or an extractor."
     );
-    for (const char* language : {"ru", "de", "fr", "pl", "es", "it", "cz", "cn", "tw", "ko"}) {
+    for (const char* language : {"ru", "de", "fr", "pl", "es", "it", "cz", "cn", "tw", "ko", "kk"}) {
       Run(std::string("__language = '") + language + "'");
       EXPECT_TRUE(Bool("local text = help.Help('queue_over_reclaim') return text ~= '' and text ~= english"))
         << language;
