@@ -1575,9 +1575,33 @@ technique EditorMeshFill
         if (!weatherSource.empty()) {
           (void)std::snprintf(weatherVariant, sizeof(weatherVariant), ".weather9%08x", fnv1a(weatherSource));
         }
+        scfa::MemBuffer<char> source = msdfText
+          ? AppendSource(mergedBuffer, kMsdfTechniqueSource, sizeof(kMsdfTechniqueSource) - 1u)
+          : withTerrainTess ? AppendSource(mergedBuffer, terrainTess.GetPtr(0U, 0U), terrainTess.Size())
+          : editorOutline   ? AppendSource(mergedBuffer, kEditorOutlineSource, sizeof(kEditorOutlineSource) - 1u)
+          : withWaterDetail ? waterMerged
+                            : mergedBuffer;
+        if (snowAppend) {
+          if (WeatherSnowFits(std::string_view(source.data(), source.Size()))) {
+            source = AppendSource(source, kWeatherSnowSource, sizeof(kWeatherSnowSource) - 1u);
+          } else {
+            snowAppend = false; // a patch took a name the pass reads; the compute pass snows the ground
+            scfa::Warnf("Weather: the patched %s lacks what the snow pass reads; no ground snow pass", effectFilePath);
+          }
+        }
+        // the snow pass's text is ours, not a file whose date the cache checks: its hash names its cache
+        char snowVariant[24]{};
+        if (snowAppend) {
+          (void)std::snprintf(
+            snowVariant,
+            sizeof(snowVariant),
+            ".snow%08x",
+            fnv1a(std::string_view(kWeatherSnowSource, sizeof(kWeatherSnowSource) - 1u))
+          );
+        }
         const fa::string cachePath = cacheDirectory + "/" + mName + terrainLevelVariant.c_str() +
           shadowVariant.c_str() + lightVariant.c_str() + (patchedParticles ? ".lowres" : "") + waterVariant.c_str() +
-          weatherVariant + (snowAppend ? ".snow1" : "") + variant + engineVersion;
+          weatherVariant + snowVariant + variant + engineVersion;
         SDiskFileInfo cacheInfo{};
         bool useCachePayload = false;
         if (waitHandleSet->GetFileInfo(cachePath.c_str(), &cacheInfo, false)) {
@@ -1589,15 +1613,6 @@ technique EditorMeshFill
           effectMacros.push_back(scfa::gal::EffectMacro("FAF_BONE_TEXTURE", "1"));
         } else if (withWaterDetail && d3d9Water) {
           effectMacros.push_back(scfa::gal::EffectMacro("SCFA_D3D9_WATER", "1"));
-        }
-        scfa::MemBuffer<char> source = msdfText
-          ? AppendSource(mergedBuffer, kMsdfTechniqueSource, sizeof(kMsdfTechniqueSource) - 1u)
-          : withTerrainTess ? AppendSource(mergedBuffer, terrainTess.GetPtr(0U, 0U), terrainTess.Size())
-          : editorOutline   ? AppendSource(mergedBuffer, kEditorOutlineSource, sizeof(kEditorOutlineSource) - 1u)
-          : withWaterDetail ? waterMerged
-                            : mergedBuffer;
-        if (snowAppend) {
-          source = AppendSource(source, kWeatherSnowSource, sizeof(kWeatherSnowSource) - 1u);
         }
         const scfa::gal::EffectContext context(useCachePayload, mFile.c_str(), cachePath.c_str(), source, effectMacros);
         mEffect = scfa::gal::Effect::Create(context);
