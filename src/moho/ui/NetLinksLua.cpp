@@ -4,6 +4,7 @@
 // (NETLINK_GetSnapshot, the network panel's source), so the lobby screen can show each player's link: direct or
 // relayed, its state and its round trip. Read only; the links stay the netlink module's.
 
+#include <charconv>
 #include <cstdint>
 #include <cstdlib>
 #include <string>
@@ -83,6 +84,23 @@ namespace
     return 1;
   }
 
+  int ReconnectPeerBody(
+    lua_State* const L
+  )
+  {
+    // Keep the ID as text all the way back from ScfaNet_Links. Lua numbers can round it to another peer.
+    bool requested = false;
+    if (lua_type(L, 1) == LUA_TSTRING) {
+      const char* const first = lua_tostring(L, 1);
+      const char* const last = first + lua_strlen(L, 1);
+      std::int64_t id = 0;
+      const auto [end, ec] = std::from_chars(first, last, id);
+      requested = ec == std::errc{} && end == last && id > 0 && moho::NETLINK_ReconnectPeer(id);
+    }
+    lua_pushboolean(L, requested ? 1 : 0);
+    return 1;
+  }
+
   /** string|nil ScfaNet_PeerStyle(id): the lobby player's own name colour (rrggbb), when they have a proven one. */
   int PeerStyleBody(
     lua_State* const L
@@ -118,6 +136,14 @@ namespace
       "<global>",
       "table ScfaNet_Links() - the game's own peer links (mode, forceRelay, peers: id, login, state, connected, "
       "localType, remoteType, rttMs, lossPercent, attempts)."
+    );
+    static moho::CScrLuaBinder reconnectPeer(
+      moho::SCR_UserLuaInitSet(),
+      "ScfaNet_ReconnectPeer",
+      &Binding<&ReconnectPeerBody>,
+      nullptr,
+      "<global>",
+      "bool ScfaNet_ReconnectPeer(id) - request a reconnect for one native link using its text ID from ScfaNet_Links."
     );
     static moho::CScrLuaBinder peerStyle(
       moho::SCR_UserLuaInitSet(),

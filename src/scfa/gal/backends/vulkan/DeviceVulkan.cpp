@@ -369,18 +369,6 @@ namespace scfa::gal
       effects::ShaderStage::Domain
     };
 
-    /** A path's last part in small letters: FAF's archives and the game's write an effect's name differently. */
-    [[nodiscard]] std::string LowerFileName(
-      const std::string_view path
-    )
-    {
-      std::string name(path.substr(path.find_last_of("/\\") + 1U));
-      std::transform(name.begin(), name.end(), name.begin(), [](const unsigned char letter) {
-        return static_cast<char>(std::tolower(letter));
-      });
-      return name;
-    }
-
     [[nodiscard]] VkImageAspectFlags AspectOf(
       const VkFormat format
     ) noexcept
@@ -2906,7 +2894,7 @@ namespace scfa::gal
         scfa::Warnf("Vulkan: the last run ended while the driver built the pipeline %s", line.c_str());
       }
     }
-    mListPrograms[LowerFileName(sourceName)] = program;
+    mListPrograms[ListedEffectName(sourceName)] = program;
     if (
       const char* const precompile = std::getenv(SCFA_ENV("SHADER_PRECOMPILE"));
       precompile != nullptr && precompile[0] == '1'
@@ -5032,7 +5020,7 @@ namespace scfa::gal
   {
     const VkFormat backBufferFormat = mSwapChains.empty() ? VK_FORMAT_UNDEFINED : mSwapChains.front().format;
     ListedPipeline listed;
-    listed.effect = LowerFileName(pass.program->Name());
+    listed.effect = ListedEffectName(pass.program->Name());
     const effects::CompiledEntry* const shaders[4] = {
       pass.vertexShader, pass.pixelShader, pass.hullShader, pass.domainShader
     };
