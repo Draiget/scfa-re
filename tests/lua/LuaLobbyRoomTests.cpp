@@ -230,6 +230,7 @@ namespace
         rowPitch = 40,
         slotsShown = 2,
         rows = rows,
+        api = {},
       }, Room)
       room:PlaceRows()
       function RowState(i)
@@ -356,23 +357,67 @@ namespace
 
   TEST_F(
     LuaLobbyRoom,
-    RowsFollowTheRatingOrderAndScrollWithoutMovingAPlayerToAnotherSlot
+    RowsFollowTheRatingOrderWithoutMovingAPlayerToAnotherSlot
   )
   {
     Run(RatingOrderSource());
     Run(kRatedRoom);
     Run(R"(
-      room = MakeRoom({ rowsArea = { Top = function() return 10 end }, slotsShown = 2,
-                        slots = { top = 1, mark = { Update = function() end } } })
+      room = MakeRoom({ rowsArea = { Top = function() return 10 end }, slotsShown = 2 })
       room:PlaceRows()
-      assert(room.rows[2].at() == 10 and room.rows[1].at() == 30 and not room.rows[3].visible)
+      assert(room.rows[2].at() == 10 and room.rows[1].at() == 30 and room.rows[3].at() == 50)
+      assert(room.rows[2].visible and room.rows[1].visible and not room.rows[3].visible)
       players[1].PL = 1000
-      room.slots.top = 2
       room:PlaceRows()
-      assert(not room.rows[1].visible and room.rows[2].at() == 10)
-      assert(room.rows[3].at() == 30 and room.rows[3].visible)
+      assert(room.rows[1].at() == 10 and room.rows[2].at() == 30 and not room.rows[3].visible)
     )");
     EXPECT_TRUE(Bool("return Slots(room.rows)"));
+  }
+
+  // A map with more start spots raises the seat count before the next refresh builds rows for it.
+  TEST_F(
+    LuaLobbyRoom,
+    ASeatCountAheadOfTheRowsKeepsTheSlotOrderUntilTheRowsAreBuilt
+  )
+  {
+    Run(RatingOrderSource());
+    Run(kRatedRoom);
+    Run(R"(
+      room = MakeRoom({ rowsArea = { Top = function() return 10 end }, slotsShown = 3 })
+      players[5] = { Human = true, PL = 2000 }
+      room.api.RatedSlotOrder = function() return ScfaRatingOrder(players, {}, 5) end
+      room:PlaceRows()
+      assert(room.rows[1].at() == 10 and room.rows[2].at() == 30 and room.rows[3].at() == 50)
+    )");
+    EXPECT_TRUE(Bool("return Slots(room.rows)"));
+  }
+
+  // The room refreshes every 0.3 s; its rows are laid out again only when the rating order changes.
+  TEST_F(
+    LuaLobbyRoom,
+    ARefreshPlacesTheRowsOnlyWhenTheRatingOrderChanges
+  )
+  {
+    Run(RatingOrderSource());
+    Run(kRatedRoom);
+    Run(R"(
+      room = MakeRoom({ rowsArea = { Top = function() return 10 end }, slotsShown = 3, builtSlots = 3 })
+      room.api.NumSlots = function() return 3 end
+      room.PaintSlot = function() end
+      sets = 0
+      for _, row in room.rows do
+        local set = row.Top.Set
+        row.Top.Set = function(self, at) sets = sets + 1 set(self, at) end
+      end
+      room:RefreshRows()
+      assert(sets == 3 and room.rows[2].at() == 10)
+      room:RefreshRows()
+      room:RefreshRows()
+      assert(sets == 3)
+      players[1].PL = 1000
+      room:RefreshRows()
+      assert(sets == 6 and room.rows[1].at() == 10)
+    )");
   }
 
   TEST_F(

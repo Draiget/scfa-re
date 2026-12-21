@@ -2311,12 +2311,26 @@ function LobbyView:BuildRows()
     self:PlaceRows()
 end
 
+-- The rating order as one string, to tell whether it changed (the game's table.concat takes strings only).
+local function OrderKey(order)
+    local key = ''
+    for _, slot in order or {} do
+        key = key .. tostring(slot) .. ' '
+    end
+    return key
+end
+
 function LobbyView:RefreshRows()
     if self.api.NumSlots() ~= self.builtSlots then
         self:BuildRows()
         Theme.RepaintAll()
+    else
+        -- Rows move only when the rating order changes; this runs every refresh, so an unchanged order is left alone.
+        local order = self.api.RatedSlotOrder and self.api.RatedSlotOrder()
+        if OrderKey(order) ~= self.placedOrder then
+            self:PlaceRows()
+        end
     end
-    self:PlaceRows()
     for _, row in self.rows do
         self:PaintSlot(row)
     end
@@ -2327,6 +2341,12 @@ function LobbyView:PlaceRows()
     local area, pitch = self.rowsArea, self.rowPitch
     local scalePitch = Scale(pitch)
     local order = self.api.RatedSlotOrder and self.api.RatedSlotOrder()
+    self.placedOrder = OrderKey(order)
+    -- A map with more start spots changes the seat count before the next refresh builds rows for it: until then the
+    -- rows keep their slot order.
+    if order and table.getn(order) ~= table.getn(self.rows) then
+        order = nil
+    end
     local first = self.slots and self.slots.top or 1
     if self.slots and self.rowsContent then
         local areaH = area.Height()
