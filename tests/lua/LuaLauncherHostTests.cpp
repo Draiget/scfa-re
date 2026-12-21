@@ -16,6 +16,7 @@ namespace
   protected:
     void SetUp() override
     {
+      LoadLauncherLang();
       Run(R"(
         function noop() end
         LOG, ConExecute, FafOnline_RequestServerGame = noop, noop, noop
@@ -69,6 +70,7 @@ namespace
           return list
         end
         function import(path)
+          if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
           if path == '/scfa/modules/lua/ui/launcher/battle.lua' then return battle end
           if path == '/scfa/modules/lua/ui/launcher/theme.lua' then return theme end
           if path == '/scfa/modules/lua/ui/launcher/widgets.lua' then return widgets end

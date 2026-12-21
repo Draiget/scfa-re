@@ -17,6 +17,7 @@ local MapUtil = import('/lua/ui/maputil.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local UI = import('/scfa/modules/lua/ui/core/ui.lua')
 local Remaster = import('/scfa/modules/lua/ui/remaster/remaster.lua')
 local Frame = import('/scfa/modules/lua/ui/remaster/frame.lua')
 local Glass = import('/scfa/modules/lua/ui/remaster/glass.lua')
@@ -418,8 +419,10 @@ local function MakeSlotRow(view, parent, slot, layout)
         cpu:DisableHitTest()
         Theme.HitArea(cpu, function(self, event)
             if event.Type == 'MouseEnter' then
+                row.overPart = 'cpu'
                 view:SimSpeedTip(row, cpu)
             elseif event.Type == 'MouseExit' then
+                row.overPart = nil
                 if view.simTip then
                     view.simTip:Quiet()
                 end
@@ -480,6 +483,7 @@ local function MakeSlotRow(view, parent, slot, layout)
     end, 'ghost', { icon = 'chevronDown', width = Column(layout, 'menu').width, height = finger and 34 or 28 })
     menu.Right:Set(ColumnRight(row, 'menu', layout))
     LayoutHelpers.AtVerticalCenterIn(menu, row)
+    menu.onHover = function(over) row.overPart = over and 'menu' or nil end
     parts.menu = menu
 
     local mark = Theme.Rect(row, C.accent)
@@ -842,7 +846,7 @@ function LobbyView:OpenSlotMenu(slot, anchor)
     end
     local api = self.api
     local view = self
-    Widgets.Dropdown(anchor, items, function(item)
+    self.slotMenu = Widgets.Dropdown(anchor, items, function(item)
         if item.key == 'scfa_friend' then
             local ok, why = FafOnline_SetFriend(friendId, not IsFriend(friendId))
             if not ok then
@@ -868,7 +872,7 @@ function LobbyView:OpenPicker(kind, slot, anchor)
             table.insert(items, { free and ('Colour ' .. index) or ('Colour ' .. index .. ' (taken)'), key = index,
                 swatch = color, color = free and C.text or C.subtle })
         end
-        Widgets.Dropdown(anchor, items, function(item)
+        self.slotMenu = Widgets.Dropdown(anchor, items, function(item)
             fafSlot.color:SetItem(item.key)
             fafSlot.color.OnClick(fafSlot.color, item.key)
         end, { width = 200, maxRows = 12 })
@@ -876,7 +880,7 @@ function LobbyView:OpenPicker(kind, slot, anchor)
         for index, key in fafSlot.AvailableFactions or {} do
             table.insert(items, { FactionName(key), key = index, icon = FactionIcon(key) })
         end
-        Widgets.Dropdown(anchor, items, function(item)
+        self.slotMenu = Widgets.Dropdown(anchor, items, function(item)
             fafSlot.faction:SetItem(item.key)
             fafSlot.faction.OnClick(fafSlot.faction, item.key)
         end, { width = 200 })
@@ -885,7 +889,7 @@ function LobbyView:OpenPicker(kind, slot, anchor)
         for team = 1, 8 do
             table.insert(items, { 'Team ' .. team, key = team + 1 })
         end
-        Widgets.Dropdown(anchor, items, function(item)
+        self.slotMenu = Widgets.Dropdown(anchor, items, function(item)
             fafSlot.team:SetItem(item.key)
             fafSlot.team.OnClick(fafSlot.team, item.key, '')
         end, { width = 160 })
@@ -910,8 +914,9 @@ function LobbyView:GlassCard(panel)
 end
 
 --- With the glass on, `button` (Theme.Button) drawn as the redesign's glass button, red for a way out, its own fill
---- and edge clear; lit while the mouse is over it. Added in our engine implementation.
-function LobbyView:GlassButton(button, red, size)
+--- and edge clear; lit while the mouse is over it; `label` in place of the plain look's capitals (a primary button's).
+--- Added in our engine implementation.
+function LobbyView:GlassButton(button, red, size, label)
     if not self.glass then
         return
     end
@@ -935,6 +940,9 @@ function LobbyView:GlassButton(button, red, size)
     button:SetColors(rest, button.line)
     if button.text then
         button.text:SetFont(Glass.TitleFont, size or 18)
+        if label then
+            button.text:SetText(label)
+        end
     end
     self.glassFrames = self.glassFrames or {}
     table.insert(self.glassFrames, frame)
@@ -1131,6 +1139,191 @@ function LobbyView:RefreshMap()
 end
 
 --- Maps on this computer by name; the pick goes through what FAF's map dialog does for the host.
+--- A skirmish's maps in the band where a game with others has its chat (the mockup's skirmish): a search, then each
+--- map with its size and players; a click plays it. Size and players are read for the rows on screen only.
+function LobbyView:BuildMapList(panel)
+    local api = self.api
+    local view = self
+    local caption = Theme.Caption(panel, 'Maps', C.accent)
+    LayoutHelpers.AtLeftTopIn(caption, panel, 14, 10)
+    -- while a picked map is read: its row is marked at once and these dots run by the caption
+    local loader = Theme.Loader(panel, C.accent, true)
+    loader.Left:Set(function() return caption.Right() + Scale(10) end)
+    loader.Top:Set(function() return caption.Top() + math.floor((caption.Height() - loader.Height()) / 2) end)
+    Theme.SetVisible(loader, false)
+    loader:SetNeedsFrameUpdate(false)
+    local search = Theme.TextField(panel, 300, 'Search maps', 'search', 40)
+    search.Left:Set(function() return panel.Left() + Scale(10) end)
+    search.Right:Set(function() return panel.Right() - Scale(10) end)
+    search.Width:Set(function() return search.Right() - search.Left() end)
+    search.Top:Set(function() return caption.Bottom() + Scale(10) end)
+    local facts = {}
+    local function Facts(path)
+        if facts[path] == nil then
+            local _, _, folder = string.find(path, '^/maps/([^/]+)/')
+            local scenario = folder and Widgets.LocalScenario(folder)
+            if scenario then
+                local armies = MapUtil.GetArmies(scenario) or {}
+                facts[path] = { name = scenario.name and LOC(scenario.name) or folder,
+                    km = scenario.size and math.floor(scenario.size[1] / 51.2 + 0.5) or 0, players = table.getn(armies) }
+            else
+                facts[path] = { name = folder or path, km = 0, players = 0 }
+            end
+        end
+        return facts[path]
+    end
+    local list = Widgets.VirtualList(panel, {
+        { 'Map', 0.64, function(item) return Facts(item.path).name end },
+        { 'Size', 0.18, function(item)
+            local km = Facts(item.path).km
+            return km > 0 and (km .. ' km') or ''
+        end, C.muted },
+        { 'Players', 0.18, function(item)
+            local players = Facts(item.path).players
+            return players > 0 and tostring(players) or ''
+        end, C.muted },
+    }, function(item)
+        view:PickListedMap(item)
+    end, { sort = false })
+    -- Players and size: chips as the mockup's skirmish shows them; a filter reads every map's facts, a few a frame
+    local filters = { players = 'any', size = 'any' }
+    local Fill
+    local function FilterRow(labelText, entries, field, above)
+        local label = Theme.Text(panel, labelText, 12, C.muted, true)
+        local chips = Widgets.Chips(panel, entries, function(key)
+            filters[field] = key
+            list:ResetScroll()
+            Fill()
+        end)
+        chips:Set('any')
+        chips.Left:Set(function() return panel.Left() + Scale(78) end)
+        chips.Top:Set(function() return above.Bottom() + Scale(8) end)
+        label.Left:Set(function() return panel.Left() + Scale(14) end)
+        label.Top:Set(function() return chips.Top() + math.floor((chips.Height() - label.Height()) / 2) end)
+        return chips
+    end
+    local playerChips = FilterRow('Players', { { 'any', 'Any' }, { 2, '2' }, { 4, '4' }, { 6, '6' }, { 8, '8+' } },
+        'players', search)
+    local sizeChips = FilterRow('Size', { { 'any', 'Any' }, { 5, '5' }, { 10, '10' }, { 20, '20' }, { 40, '40' },
+        { 80, '80' } }, 'size', playerChips)
+    list.Left:Set(function() return panel.Left() + Scale(6) end)
+    list.Right:Set(function() return panel.Right() - Scale(6) end)
+    list.Top:Set(function() return sizeChips.Bottom() + Scale(8) end)
+    self.mapChips = { players = playerChips, size = sizeChips }
+    list.Bottom:Set(function() return panel.Bottom() - Scale(8) end)
+    --- A row clicked: that map, unless it is the one the game has. FAF's lobby reads the map on this thread, so the
+    --- row and the dots show the pick first, and the map is set two frames later.
+    function view:PickListedMap(item)
+        if self.mapPending or string.lower(api.GameInfo().GameOptions.ScenarioFile or '') == item.key then
+            return
+        end
+        self.mapPending = item.key
+        list.selectedKey = item.key
+        list:Paint()
+        Theme.SetVisible(loader, true)
+        loader:SetNeedsFrameUpdate(true)
+        ForkThread(function()
+            WaitFrames(2)
+            api.SetMap(item.path)
+            view.mapPending = nil
+            if not IsDestroyed(loader) then
+                Theme.SetVisible(loader, false)
+                loader:SetNeedsFrameUpdate(false)
+            end
+        end)
+    end
+    local paths = {}
+    for _, path in DiskFindFiles('/maps', '*_scenario.lua') do
+        table.insert(paths, path)
+    end
+    table.sort(paths, function(a, b) return string.lower(a) < string.lower(b) end)
+    -- 2 is two players, 4 three or four, 6 five or six, 8 seven and more (a one-player map shows under Any only); a
+    -- size is that size, 80 is 80 km and more
+    local function Fits(fact)
+        local players, km = filters.players, filters.size
+        local fewest = players == 2 and 2 or (players ~= 'any' and players - 1)
+        if players ~= 'any' and not (fact.players >= fewest and (players == 8 or fact.players <= players)) then
+            return false
+        end
+        if km ~= 'any' and not (fact.km == km or (km == 80 and fact.km >= 80)) then
+            return false
+        end
+        return true
+    end
+    local reading = nil
+    local function ReadFacts()
+        -- every map's facts, two a frame (a map takes 1.3 ms on average to read, some 6 ms), so a filter can sort
+        -- them out without stopping the frame; dots meanwhile, and the list filled again every 30 maps
+        if reading then
+            return
+        end
+        reading = ForkThread(function()
+            Theme.SetVisible(loader, true)
+            loader:SetNeedsFrameUpdate(true)
+            local count = 0
+            for _, path in paths do
+                if facts[path] == nil then
+                    Facts(path)
+                    count = count + 1
+                    if math.mod(count, 2) == 0 then
+                        WaitFrames(1)
+                        if IsDestroyed(panel) then
+                            return
+                        end
+                    end
+                    if math.mod(count, 30) == 0 then
+                        Fill()
+                    end
+                end
+            end
+            if not IsDestroyed(loader) and not view.mapPending then
+                Theme.SetVisible(loader, false)
+                loader:SetNeedsFrameUpdate(false)
+            end
+            Fill()
+        end)
+    end
+    Fill = function()
+        local filter = string.lower(search.edit:GetText())
+        local filtered = filters.players ~= 'any' or filters.size ~= 'any'
+        if filtered then
+            ReadFacts()
+        end
+        local items = {}
+        for _, path in paths do
+            if (filter == '' or string.find(string.lower(path), filter, 1, true) or
+                (facts[path] and string.find(string.lower(facts[path].name), filter, 1, true))) and
+                (not filtered or (facts[path] and Fits(facts[path]))) then
+                table.insert(items, { key = string.lower(path), path = path })
+            end
+        end
+        list:SetItems(items)
+    end
+    search:OnChange(function()
+        list:ResetScroll()
+        Fill()
+    end)
+    Fill()
+    self.mapList = list
+    --- The map the game has now is the one marked, and shown in the list (Refresh).
+    function view:MarkMapList()
+        if self.mapPending then
+            return -- the picked row stays marked until the map is set
+        end
+        local current = string.lower(self.api.GameInfo().GameOptions.ScenarioFile or '')
+        if self.mapList.selectedKey ~= current then
+            self.mapList.selectedKey = current
+            local index = self.mapList:IndexOf(current)
+            if index then
+                self.mapList:ScrollSetTop(nil, index - 3)
+            end
+            self.mapList:Paint()
+        end
+    end
+    self:MarkMapList()
+    return list
+end
+
 function LobbyView:OpenMapPicker()
     local api = self.api
     local view = self
@@ -1605,7 +1798,7 @@ function LobbyView:Build()
         -- Both end before the buttons, however long a host's title is.
         for _, loopText in { self.title, self.subtitle } do
             local text = loopText
-            text:SetClipToWidth(true)
+            Theme.Clip(text)
             text.Width:Set(function() return math.min(math.ceil(text.TextAdvance()) + 1, view.headerEnd() - text.Left()) end)
         end
     end
@@ -1687,6 +1880,23 @@ function LobbyView:Build()
         self.fillAI.Right:Set(function() return nextButton.Left() - Scale(10) end)
         LayoutHelpers.AtTopIn(self.fillAI, root, at.buttons)
         firstButton = self.fillAI
+    end
+    -- Both sides of a FAF lobby have the live game list. Presets and AI controls stay host-only.
+    local status = not api.IsSinglePlayer() and rawget(_G, 'FafOnline_Status') and FafOnline_Status()
+    if status and status.match == 'running' and status.matchGame and status.matchGame ~= ''
+        and not status.serverGame and rawget(_G, 'FafOnline_Games') then
+        local nextButton = firstButton
+        local browse = Theme.Button(root, 'Main menu', function()
+            import('/scfa/modules/lua/ui/room/hostbrowser.lua').Open(view)
+        end, 'primary', { width = 146 })
+        browse.Right:Set(function() return nextButton.Left() - Scale(10) end)
+        LayoutHelpers.AtTopIn(browse, root, 16)
+        firstButton = browse
+        Theme.Clip(self.title)
+        self.title.Width:Set(function()
+            return math.max(1, math.min(view.title:GetStringAdvance(view.title.shown or '') + Scale(3),
+                browse.Left() - view.title.Left() - Scale(12)))
+        end)
     end
     -- Test switch: /loadsavepress presses Load save 5 s after the screen is built, then the newest save in the list,
     -- each through its button's own click handler, as a host would.
@@ -1818,8 +2028,9 @@ function LobbyView:Build()
     Head('Team', 'team', 'left')
     Head('Faction', 'faction', layout == 'compact' and 'centre' or 'left')
     Head('Colour', 'color', 'centre')
-    -- The speed the game runs at, or the range it can drop through (simspeed.lua).
-    Head('Sim speed', 'cpu', 'left')
+    -- The speed the game runs at, or the range it can drop through (simspeed.lua); a narrow column's heading is shorter.
+    local cpuColumn = Column(layout, 'cpu')
+    Head((cpuColumn and cpuColumn.width < 70) and 'Speed' or 'Sim speed', 'cpu', 'left')
     if withOthers then
         Head('Link', 'link', 'left')
         Head('Ping', 'ping')
@@ -1903,8 +2114,16 @@ function LobbyView:Build()
     actions.Height:Set(Scale(44))
     actions.Width:Set(function() return actions.Right() - actions.Left() end)
     self.actions = actions
+    -- Its dots show at once; the launch (FAF's checks, then the game's load) starts two frames later.
     self.launch = Theme.Button(actions, 'Launch game', function()
-        api.Launch()
+        view.launch:SetBusy(true)
+        ForkThread(function()
+            WaitFrames(2)
+            api.Launch()
+            if not IsDestroyed(view.launch) then
+                view.launch:SetBusy(false) -- still here: FAF's checks held it back
+            end
+        end)
     end, 'primary', { height = 44, width = 200 })
     LayoutHelpers.AtRightIn(self.launch, actions, 0)
     LayoutHelpers.AtBottomIn(self.launch, actions, 0)
@@ -1922,7 +2141,7 @@ function LobbyView:Build()
     end, 'secondary', { height = 44, width = 140, icon = not low and 'check' or nil })
     self.ready.Right:Set(function() return view.launch.Left() - Scale(10) end)
     LayoutHelpers.AtBottomIn(self.ready, actions, 0)
-    self:GlassButton(self.launch, false, 20)
+    self:GlassButton(self.launch, false, 18, 'Launch Game')
     self:GlassButton(self.ready)
     self:GlassButton(leave, true)
     self.observe = Theme.Button(actions, 'Observe', function()
@@ -2042,6 +2261,19 @@ function LobbyView:Build()
         view.chatScroller:SetMax(maxBack, true)
         view.chatScroller:ScrollBy(notches * 2.5)
     end)
+    -- A skirmish in a roomy window has nobody to chat with: its band holds the maps instead (the mockup's skirmish).
+    if not low and not withOthers then
+        local maps = Theme.Panel(root, C.panel, C.line)
+        maps.Left:Set(chat.Left)
+        maps.Right:Set(chat.Right)
+        maps.Top:Set(chat.Top)
+        maps.Bottom:Set(chat.Bottom)
+        Theme.SizeFromEdges(maps)
+        self:GlassCard(maps)
+        Theme.SetVisible(chat, false)
+        self.mapsPanel = maps
+        self:BuildMapList(maps)
+    end
 
     -- Right: map, mods and restrictions, options.
     local modsHeight = low and 70 or 64
@@ -2090,7 +2322,14 @@ function LobbyView:Build()
         self.observerText.Right:Set(function() return mods.Right() - Scale(14) end)
         self.observerText.Top:Set(function() return observersCaption.Bottom() + Scale(8) end)
         modsCaption.Left:Set(function() return mods.Left() + Scale(14) end)
-        modsCaption.Top:Set(function() return view.observerText.Bottom() + Scale(22) end)
+        if withOthers then
+            modsCaption.Top:Set(function() return view.observerText.Bottom() + Scale(22) end)
+        else
+            -- a skirmish has nobody watching: the mods at the top
+            Theme.SetVisible(observersCaption, false)
+            Theme.SetVisible(self.observerText, false)
+            LayoutHelpers.AtTopIn(modsCaption, mods, 12)
+        end
     end
     self.modsButton = Theme.Button(mods, 'Manage', function()
         import('/scfa/modules/lua/ui/room/roompages.lua').OpenMods(view)
@@ -2219,6 +2458,9 @@ function LobbyView:Build()
         if self.elapsed >= kRefreshSeconds then
             self.elapsed = 0
             view:Refresh()
+            if view.browser and not IsDestroyed(view.browser) then
+                view.browser.RefreshGames()
+            end
         end
     end
 end
@@ -2252,6 +2494,7 @@ function LobbyView:BuildRows()
         row:Destroy()
     end
     self.rows = {}
+    self.placedSlots = nil
     local slots = math.max(2, self.api.NumSlots())
     self.builtSlots = self.api.NumSlots()
     local area = self.rowsArea
@@ -2289,24 +2532,80 @@ function LobbyView:BuildRows()
     self:PlaceRows()
 end
 
+-- The rating order as one string, to tell whether it changed (the game's table.concat takes strings only).
+local function OrderKey(order)
+    local key = ''
+    for _, slot in order or {} do
+        key = key .. tostring(slot) .. ' '
+    end
+    return key
+end
+
+-- A join must not change the target of a right-click. Scrolling also places rows, so use the same order there
+-- until the pointer leaves and any slot menu has closed. The next refresh takes the latest ratings.
+function LobbyView:RowOrder()
+    if self.placedSlots then
+        if self.slotMenu then
+            if not IsDestroyed(self.slotMenu) then return self.placedSlots end
+            self.slotMenu = nil
+        end
+        for _, row in self.rows do
+            if row.over or row.overPart then return self.placedSlots end
+        end
+    end
+    return self.api.RatedSlotOrder and self.api.RatedSlotOrder()
+end
+
+function LobbyView:RefreshRows()
+    if self.api.NumSlots() ~= self.builtSlots then
+        self:BuildRows()
+        Theme.RepaintAll()
+    else
+        -- Rows move only when the rating order changes; this runs every refresh, so an unchanged order is left alone.
+        local order = self:RowOrder()
+        if OrderKey(order) ~= self.placedOrder then
+            self:PlaceRows()
+        end
+    end
+    for _, row in self.rows do
+        self:PaintSlot(row)
+    end
+end
+
 --- Puts the rows on screen from the first shown one on (a low window's list is scrolled, elsewhere all show).
 function LobbyView:PlaceRows()
     local area, pitch = self.rowsArea, self.rowPitch
     local scalePitch = Scale(pitch)
+    local order = self:RowOrder()
+    -- A map with more start spots changes the seat count before the next refresh builds rows for it: until then the
+    -- rows keep their slot order.
+    if order and table.getn(order) ~= table.getn(self.rows) then
+        order = nil
+    end
+    self.placedSlots = order
+    self.placedOrder = OrderKey(order)
+    local first = self.slots and self.slots.top or 1
     if self.slots and self.rowsContent then
-        local first = self.slots.top or 1
         local areaH = area.Height()
-        local shiftPx = math.floor((first - 1) * scalePitch + 0.5)
-        self.rowsContent:SetShift(shiftPx)
-        for slot, row in self.rows do
-            local topPx = math.floor((slot - first) * scalePitch + 0.5)
+        self.rowsContent:SetShift(math.floor((first - 1) * scalePitch + 0.5))
+        for position = 1, table.getn(self.rows) do
+            local slot = order and order[position] or position
+            local row = self.rows[slot]
+            -- BuildRows anchors each row at its slot. Only a rating change needs a new anchor.
+            if (row.ratedPosition or slot) ~= position then
+                local offset = (position - 1) * pitch
+                row.Top:Set(function() return self.rowsContent.Top() + Scale(offset) end)
+                row.ratedPosition = position
+            end
+            local topPx = math.floor((position - first) * scalePitch + 0.5)
             Theme.SetVisible(row, topPx + row.Height() > 0 and topPx < areaH)
         end
         self.slots.mark:Update()
         return
     end
-    for slot, row in self.rows do
-        local at = slot - 1
+    for position = 1, table.getn(self.rows) do
+        local row = self.rows[order and order[position] or position]
+        local at = position - first
         local topPx = math.floor(at * scalePitch + 0.5)
         row.Top:Set(function() return area.Top() + topPx end)
         Theme.SetVisible(row, at >= 0 and at < self.slotsShown)
@@ -2314,6 +2613,7 @@ function LobbyView:PlaceRows()
 end
 
 function LobbyView:SetClassic(classic)
+    if classic and self.browser then self.browser.Back() end
     self.classic = classic
     Prefs.SetToCurrentProfile('scfa_lobby_classic', classic)
     Theme.SetVisible(self.root, not classic)
@@ -2400,6 +2700,12 @@ end
 
 function LobbyView:Refresh()
     if self.classic then
+        -- FAF's own screen shows; a join from the launcher's Observe still moves to the observers (issue #753).
+        local api = self.api
+        pcall(function()
+            local fafGui = api.GUI()
+            self:TakeObserveWish(api, api.LocalSlot() ~= nil, fafGui and fafGui.becomeObserver)
+        end)
         return
     end
     if self.low ~= Theme.Low() then
@@ -2562,13 +2868,7 @@ function LobbyView:Refresh()
         self.links = rawget(_G, 'ScfaNet_Links') and ScfaNet_Links() or nil
         self:RefreshNetwork(info)
 
-        if api.NumSlots() ~= self.builtSlots then
-            self:BuildRows()
-            Theme.RepaintAll()
-        end
-        for _, row in self.rows do
-            self:PaintSlot(row)
-        end
+        self:RefreshRows()
         self:RefreshMap()
 
         -- Mods and restrictions.
@@ -2607,6 +2907,9 @@ function LobbyView:Refresh()
             table.insert(observerNames, observer.PlayerName)
         end
         Theme.SetText(self.observerText, table.getn(observerNames) > 0 and table.concat(observerNames, ', ') or 'Nobody watches')
+        if self.MarkMapList then
+            self:MarkMapList() -- a skirmish's map list marks the map now chosen
+        end
 
         -- A game on our server is players against players: Launch waits for a second player, however many AIs there
         -- are (the server refuses the launch too, and a lobby whose time runs out short of players ends with no game).
@@ -2650,11 +2953,36 @@ function LobbyView:Refresh()
         self:PlaceObserve(withReady)
         self.observe:SetEnabled(Enabled(fafGui.becomeObserver))
         self.observe:SetLabel(mine and 'Observe' or 'Take a slot')
+        self:TakeObserveWish(api, mine ~= nil, fafGui.becomeObserver)
     end)
     if not ok and not self.failed then
         self.failed = true
         WARN('scfa-re lobby: the screen failed to update, FAF\'s screen shows instead: ' .. tostring(err))
         self:SetClassic(true)
+    end
+end
+
+--- Issue #753: a join from the launcher's Observe (joinobserve.lua). FAF's lobby seats every joiner as a player, and
+--- as an observer only when no slot is free; once seated, FAF's own Become observer asks the host to move it, once.
+--- That button swaps an observer back into a slot, so it is pressed only while this player holds a slot.
+function LobbyView:TakeObserveWish(api, seated, becomeObserver)
+    local ok, JoinObserve = pcall(import, '/scfa/modules/lua/ui/launcher/joinobserve.lua')
+    if not ok or not JoinObserve.Pending() then
+        return
+    end
+    if api.IsHost() or api.IsSinglePlayer() then
+        JoinObserve.Clear() -- a room of one's own: the wish was for another game
+        return
+    end
+    if api.IsLocalObserver and api.IsLocalObserver() then
+        JoinObserve.Clear()
+        LOG('scfa-re lobby: joined as an observer (no free slot, or already moved)')
+        return
+    end
+    if seated and Enabled(becomeObserver) then
+        JoinObserve.Clear()
+        LOG('scfa-re lobby: moving to the observers, as asked in the launcher')
+        becomeObserver.OnClick(becomeObserver)
     end
 end
 
@@ -2680,33 +3008,31 @@ end
 
 --- FAF's lobby lost its game (text: the host left, the connection failed, a kick): said over this screen in its
 --- own look; its button leaves the lobby with `leave` (FAF's ReturnToMenu). False when FAF's screen shows instead.
-function OnClosed(text, leave)
+function OnClosed(text, leave, dialog)
     local view = current
     if not view or not view.root or view.classic or view.root:IsHidden() then
         return false
     end
     LOG('scfa-re lobby: closed: ' .. tostring(text))
-    local cover = Widgets.Modal(view.root, 540, 210)
-    local panel = cover.panel
-    local head = Theme.Title(panel, 'Lobby closed', 16, C.text)
-    LayoutHelpers.AtLeftTopIn(head, panel, 26, 22)
-    local body = Theme.Paragraph(panel, 14, C.muted)
-    body.Left:Set(function() return panel.Left() + Scale(26) end)
-    body.Right:Set(function() return panel.Right() - Scale(26) end)
-    body.Top:Set(function() return panel.Top() + Scale(64) end)
-    body:SetText(text)
+    local cover
     local function Leave()
         view.closedText = nil
         view.closedLeave = nil
         cover:Destroy()
         leave()
     end
+    cover = UI.Dialog(view.root, { width = 540, height = 210, children = {
+        { 'title', text = 'Lobby closed', at = { left = 26, top = 22 } },
+        { 'paragraph', text = text, size = 14, style = 'muted', at = { left = 26, right = 26, top = 64 } },
+        { 'button', label = 'Back to the launcher', kind = 'primary', width = 220, icon = 'arrowLeft',
+            at = { right = 26, bottom = 22 }, onClick = Leave },
+    } })
     cover.Close = Leave
-    local back = Theme.Button(panel, 'Back to the launcher', Leave, 'primary', { width = 220, icon = 'arrowLeft' })
-    LayoutHelpers.AtRightIn(back, panel, 26)
-    LayoutHelpers.AtBottomIn(back, panel, 22)
     view.closedText = text
     view.closedLeave = Leave -- tests press it with this
+    -- FAF pushed its disconnect popup above the menu. Unwind the Escape handlers in that order.
+    if dialog then dialog:Close() end
+    if view.browser then view.browser.Back() end
     return true
 end
 

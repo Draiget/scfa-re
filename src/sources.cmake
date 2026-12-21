@@ -240,6 +240,8 @@ set(SCFA_ENGINE_SOURCES
   moho/render/textures/SBatchTextureData.cpp
   moho/serialization/typeinfo/SBatchTextureDataTypeInfo.cpp
   moho/render/textures/SBatchTextureDataFactory.cpp
+  moho/render/textures/UiTexturePrefetch.cpp
+  moho/render/textures/UiTexturePrefetchList.cpp
   moho/misc/FileWaitHandleSet.cpp
   moho/net/Common.cpp
   platform/windows/NetWindows.cpp
@@ -291,6 +293,9 @@ set(SCFA_ENGINE_SOURCES
   moho/render/lights/LightEffectPatch.cpp
   moho/render/lights/LightBinding.cpp
   moho/render/lights/PropsMaterialPatch.cpp
+  moho/render/lighting/ModernLighting.cpp
+  moho/render/lighting/ModernLightingPatch.cpp
+  moho/render/lighting/SkyIrradiance.cpp
   moho/render/lights/LightDebugView.cpp
   moho/render/lights/LightTexture.cpp
   moho/render/lights/LightTextureCache.cpp
@@ -412,6 +417,7 @@ set(SCFA_ENGINE_SOURCES
   moho/containers/SCoordsVec2TypeInfo.cpp
   moho/core/PartSlab.cpp
   moho/core/Thread.cpp
+  moho/core/PaceLog.cpp
   moho/core/ThreadPlacement.cpp
   moho/core/CpuBudget.cpp
   moho/math/GridPos.cpp

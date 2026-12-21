@@ -43,7 +43,9 @@ local function ScfaPresetWatch(item, value)
             chosen = presetItem.default
         end
     end
-    if chosen ~= 'custom' and item.presetKeys[chosen] ~= value then
+    -- a row the chosen preset leaves alone (no value for it) changes freely
+    local wanted = item.presetKeys[chosen]
+    if chosen ~= 'custom' and wanted ~= nil and wanted ~= value then
         scfaChosenPreset = 'custom'
         SetValue(scfaPresetKey, 'custom', true)
     end
@@ -199,7 +201,7 @@ do
             if info.api ~= '' and video and video.items then
                 ScfaMsaaEntry(video)
             end
-            -- The options of the ray-traced shadows (options.lua marks them requiresRayTracing) are listed wherever the engine has the
+            -- The ray-traced options (options.lua and the registry mark them requiresRayTracing) are listed wherever the engine has the
             -- commands; they do something only on a device that traces rays, so the others are left out once the device is known.
             if info.api ~= '' and not info.rayTracing then
                 local video = data and data.video
@@ -381,6 +383,21 @@ do
                                 end
                             end
                             table.insert(video.items, anchor, item)
+                        end
+                    end
+                    -- rows of FAF's and of options.lua with preset values (hdr, sky_sim, fidelity, ...): changing one
+                    -- by hand shows Custom too
+                    for _, row in video.items do
+                        if row.presetKeys and not row.renderFeature and not row.scfaPresetWatched then
+                            local watched = row
+                            local own = row.update -- FAF's rows (fidelity) may have one of their own: it still runs
+                            watched.scfaPresetWatched = true
+                            watched.update = function(control, value)
+                                if own then
+                                    own(control, value)
+                                end
+                                ScfaPresetWatch(watched, value)
+                            end
                         end
                     end
                     ScfaGroupAdvanced(video)

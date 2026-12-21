@@ -8,6 +8,7 @@ local Group = import('/lua/maui/group.lua').Group
 local LazyVar = import('/lua/lazyvar.lua')
 local Prefs = import('/lua/user/prefs.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
+local T = import('/scfa/modules/lua/ui/launcher/lang.lua').T
 local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 local C = Theme.Colors
 local Scale = Theme.Scale
@@ -416,6 +417,72 @@ function MapPicture(frame)
     return picture
 end
 
+--- A row of short choices, one of them chosen (a filter's "Any, 2, 4, 6, 8+"): {key, label} each; onPick(key).
+--- :Set(key) marks one. Its width is its chips'; the caller places its left and top.
+function Chips(parent, entries, onPick, height)
+    local chips = Group(parent)
+    chips:DisableHitTest()
+    LayoutHelpers.SetHeight(chips, height or 24)
+    chips.items = {}
+    for i, entry in entries do
+        local chip = Theme.Panel(chips, C.field, C.line)
+        chip.key = entry[1]
+        chip.label = Theme.Text(chip, entry[2], 12, C.muted, true)
+        LayoutHelpers.AtCenterIn(chip.label, chip)
+        chip.Top:Set(chips.Top)
+        chip.Bottom:Set(chips.Bottom)
+        chip.Height:Set(function() return chip.Bottom() - chip.Top() end)
+        chip.Width:Set(function() return chip.label.Width() + Scale(20) end)
+        if i == 1 then
+            chip.Left:Set(chips.Left)
+        else
+            local before = chips.items[i - 1]
+            chip.Left:Set(function() return before.Right() + Scale(6) end)
+        end
+        Theme.HitArea(chip, function(self, event)
+            if event.Type == 'MouseEnter' then
+                chip.over = true
+                chips:Paint()
+            elseif event.Type == 'MouseExit' then
+                chip.over = false
+                chips:Paint()
+            elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
+                if chips.chosen ~= chip.key then
+                    Theme.ClickSound()
+                    chips:Set(chip.key)
+                    onPick(chip.key)
+                end
+                return true
+            end
+            return false
+        end)
+        chips.items[i] = chip
+    end
+    local last = chips.items[table.getn(chips.items)]
+    chips.Width:Set(function() return last.Right() - chips.Left() end)
+    chips.Paint = function(self)
+        for _, chip in self.items do
+            local chosen = chip.key == self.chosen
+            chip:SetColors(chosen and C.selected or (chip.over and C.raised or C.field), chosen and C.accent or
+                (chip.over and C.lineStrong or C.line))
+            Theme.SetColor(chip.label, chosen and C.accent or (chip.over and C.text or C.muted))
+        end
+    end
+    chips.Set = function(self, key)
+        self.chosen = key
+        self:Paint()
+    end
+    --- As a click on the chip of `key`.
+    chips.Pick = function(self, key)
+        if self.chosen ~= key then
+            self:Set(key)
+            onPick(key)
+        end
+    end
+    chips:Paint()
+    return chips
+end
+
 --- Tabs along a page's heading: {key, label} each; onPick(key). :Set(chosen, counts) marks one and writes counts.
 function Tabs(parent, entries, onPick)
     local tabs = Group(parent)
@@ -425,7 +492,7 @@ function Tabs(parent, entries, onPick)
     for i, entry in entries do
         local key = entry[1]
         local tab = Group(tabs)
-        tab.label = Theme.Text(tab, string.upper(entry[2]), 13, C.muted, true)
+        tab.label = Theme.Text(tab, Theme.Upper(entry[2]), 13, C.muted, true)
         tab.count = Theme.Text(tab, '', 11, C.subtle, true)
         LayoutHelpers.AtLeftIn(tab.label, tab, 0)
         LayoutHelpers.AtVerticalCenterIn(tab.label, tab)
@@ -936,7 +1003,7 @@ function TextView(parent)
             head.kind = Theme.Cell(head.back, 12, C.muted)
             head.kind.Left:Set(head.name.Left)
             head.kind.Top:Set(function() return head.back.Top() + Scale(38) end)
-            head.button = Theme.Button(head.back, 'Preview in game', function()
+            head.button = Theme.Button(head.back, T('Preview in game'), function()
                 if head.line and view.onAction then
                     view.onAction('preview', head.line.head)
                 end
@@ -1457,7 +1524,7 @@ function Message(root, title, text)
     body.Top:Set(function() return panel.Top() + Scale(60) end)
     body.maxLines = 4 -- down to the button
     body:SetText(text)
-    local ok = Theme.Button(panel, 'OK', function() cover:Destroy() end, 'primary', { width = 120 })
+    local ok = Theme.Button(panel, T('OK'), function() cover:Destroy() end, 'primary', { width = 120 })
     LayoutHelpers.AtRightIn(ok, panel, 24)
     LayoutHelpers.AtBottomIn(ok, panel, 20)
     return cover
@@ -1744,7 +1811,7 @@ function SortTitle(header, label, title, left, right, sort, onChange)
     for _, name in { 'chevronUp', 'chevronDown' } do
         local arrow = Theme.Icon(header, name, 10, C.accent, 2.4)
         arrow.Left:Set(function()
-            return math.min(left() + label:GetStringAdvance(string.upper(title)) + Scale(4), right() - arrow.Width())
+            return math.min(left() + label:GetStringAdvance(Theme.Upper(T(title))) + Scale(4), right() - arrow.Width())
         end)
         LayoutHelpers.AtVerticalCenterIn(arrow, header)
         Theme.SetVisible(arrow, false)
@@ -1793,7 +1860,8 @@ function SortTitle(header, label, title, left, right, sort, onChange)
 end
 
 --- A list that has controls only for the rows on screen. columns: { {title, share, text(item), color}, ... };
---- onPick(item, double). A column with kind = 'player' draws a PlayerTag (flag, [clan], name) from text(item), which
+--- onPick(item, double). A title is in English (Mark) and shows in the player's language (lang.lua); sorting goes by
+--- the English. A column with kind = 'player' draws a PlayerTag (flag, [clan], name) from text(item), which
 --- then gives { login, country, clan, color } (or nil); the launcher's lists show players that way everywhere. A column
 --- with kind = 'badge' draws a Theme.Tag from text(item), which gives { text, color } (or nil for none).
 ---
@@ -1853,7 +1921,7 @@ function VirtualList(parent, columns, onPick, opts)
         local count = table.getn(columns)
         local least = {}
         for i = 1, count do
-            local advance = titles[i] and titles[i]:GetStringAdvance(string.upper(columns[i][1])) or 0
+            local advance = titles[i] and titles[i]:GetStringAdvance(Theme.Upper(T(columns[i][1]))) or 0
             least[i] = math.max(advance + Scale(18), Scale(columns[i].least or 0))
         end
         local shown = count
@@ -1921,7 +1989,7 @@ function VirtualList(parent, columns, onPick, opts)
     for index, column in columns do
         local title = titles[index]
         LayoutHelpers.AtVerticalCenterIn(title, header)
-        title:SetText(string.upper(column[1]))
+        title:SetText(Theme.Upper(T(column[1])))
         if sortable and column.sort ~= false then
             table.insert(sortPaints, SortTitle(header, title, column[1], Edge(index, body, false),
                 Edge(index, body, true), list.sort, function()

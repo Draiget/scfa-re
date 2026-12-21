@@ -343,7 +343,8 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
 
   void MsdfTextGpuRenderer::BeginRetain(
     MsdfRetained& into,
-    const CD3DPrimBatcher& batcher
+    const CD3DPrimBatcher& batcher,
+    const bool fromCache
   )
   {
     into.quads.clear();
@@ -352,7 +353,8 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     into.clipped = batcher.HasClipRect();
     into.clip = into.clipped ? batcher.GetClipRect() : scfa::Rect2f{};
     mRetaining = &into;
-    mRetainCached = ren_UiRasterCache && !mCacheFailed && CacheableView(batcher);
+    // glyphs read the atlas page, not the raster cache
+    mRetainCached = !fromCache || (ren_UiRasterCache && !mCacheFailed && CacheableView(batcher));
   }
 
   void MsdfTextGpuRenderer::EndRetain(
@@ -401,6 +403,32 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
       Push(quad);
     }
     SCFA_PROFILE_COUNT("ui.retained.quads", static_cast<double>(retained.quads.size()));
+    return true;
+  }
+
+  bool MsdfTextGpuRenderer::ReplayText(
+    CD3DPrimBatcher& batcher,
+    const std::shared_ptr<CD3DDynamicTextureSheet>& page,
+    MsdfRetained& retained
+  )
+  {
+    if (!retained.valid || !page || !IsActive()) {
+      return false;
+    }
+    if (
+      batcher.HasClipRect() != retained.clipped ||
+      (retained.clipped && std::memcmp(&batcher.GetClipRect(), &retained.clip, sizeof(retained.clip)) != 0)
+    ) {
+      return false;
+    }
+    // as RenderMsdfText: the page bound, what the batcher holds drawn first, the batcher's matrices taken
+    if (!BeginString(batcher, page)) {
+      return false;
+    }
+    for (const MsdfUiQuad& quad : retained.quads) {
+      Push(quad);
+    }
+    SCFA_PROFILE_COUNT("ui.retained.glyphs", static_cast<double>(retained.quads.size()));
     return true;
   }
 

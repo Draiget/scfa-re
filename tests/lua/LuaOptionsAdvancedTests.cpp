@@ -180,6 +180,21 @@ namespace
     EXPECT_EQ(Str("return Header(video).title"), english);
   }
 
+  // Issue #798: the engine's tooltip replaces FAF's help of "Scale strategic icons", which FAF translates only into
+  // Traditional Chinese; every language the game ships keeps a text of its own (TZM reads the English, as before).
+  TEST_F(
+    LuaOptionsAdvanced,
+    TheIconScaleHelpHasEveryShippedLanguage
+  )
+  {
+    Run("__language = 'us' english = help.Help('strat_icon_scale')");
+    EXPECT_NE(Str("return english"), "");
+    for (const char* language : {"ru", "de", "fr", "pl", "es", "it", "cz", "cn", "tw", "ko"}) {
+      Run(std::string("__language = '") + language + "'");
+      EXPECT_TRUE(Bool("local text = help.Help('strat_icon_scale') return text ~= '' and text ~= english")) << language;
+    }
+  }
+
   // data/scfa/lua/options/options.lua wraps the game's own setter of the display option, which the options call at the
   // start: an error there leaves every option after it unset.
   TEST_F(
@@ -210,5 +225,73 @@ namespace
     );
     EXPECT_EQ(Num("return applied"), 3.0);
     EXPECT_EQ(Num("return changed"), 3.0);
+  }
+
+  // Issue #798: FAF's "Scale strategic icons" sets only ui_StrategicIconScale; the hook makes it scale missiles in
+  // flight (ui_ProjectileIconScale) too, at the start and on Apply, after FAF's own setter.
+  class LuaOptionsIconScale : public scfa_lua_tests::LuaFixture
+  {
+  protected:
+    void RunHookBlock()
+    {
+      const std::string hook = ReadFile(std::string(SCFA_HOOK_LUA_DIR) + "/options/options.lua");
+      const std::size_t from = hook.find("-- FAF's \"Scale strategic icons\"");
+      ASSERT_NE(from, std::string::npos);
+      const std::size_t to = hook.find("\nend", from);
+      ASSERT_NE(to, std::string::npos);
+      Run(hook.substr(from, to + 4 - from));
+    }
+
+    void SetUp() override
+    {
+      Run(R"(
+        commands = {}
+        function ConExecute(command) table.insert(commands, command) end
+        options = { ui = { items = {
+          { key = 'strat_icon_scale', set = function(key, value, startup)
+              ConExecute('ui_StrategicIconScale ' .. value)
+            end },
+        } } }
+      )");
+    }
+  };
+
+  TEST_F(
+    LuaOptionsIconScale,
+    TheStrategicIconScaleAlsoScalesMissilesInFlight
+  )
+  {
+    RunHookBlock();
+    Run("options.ui.items[1].set('strat_icon_scale', 2, true)");
+    EXPECT_EQ(Num("return table.getn(commands)"), 2.0);
+    EXPECT_EQ(Str("return commands[1]"), "ui_StrategicIconScale 2");
+    EXPECT_EQ(Str("return commands[2]"), "ui_ProjectileIconScale 2");
+    Run("commands = {} options.ui.items[1].set('strat_icon_scale', 1.5, false)");
+    EXPECT_EQ(Str("return commands[2]"), "ui_ProjectileIconScale 1.5");
+  }
+
+  TEST_F(
+    LuaOptionsIconScale,
+    TheHookWrapsTheSetterOnceAndSkipsABrokenValue
+  )
+  {
+    RunHookBlock();
+    RunHookBlock(); // the hook file read twice must not set the scale twice
+    Run("options.ui.items[1].set('strat_icon_scale', 2, true)");
+    EXPECT_EQ(Num("return table.getn(commands)"), 2.0);
+    Run("commands = {} options.ui.items[1].set('strat_icon_scale', 'big', true)");
+    EXPECT_EQ(Num("return table.getn(commands)"), 1.0); // FAF's own setter only
+  }
+
+  TEST_F(
+    LuaOptionsIconScale,
+    AGameWithoutTheOptionIsLeftAlone
+  )
+  {
+    Run("options = { ui = { items = { { key = 'something_else' } } } }");
+    RunHookBlock();
+    Run("options = {}");
+    RunHookBlock();
+    EXPECT_EQ(Num("return table.getn(commands)"), 0.0);
   }
 } // namespace
