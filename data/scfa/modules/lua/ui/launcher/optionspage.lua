@@ -212,7 +212,7 @@ function Model(view)
     function view:Apply()
         local logic = Logic()
         logic.SetSummonRestartDialogCallback(function(proceed, cancel)
-            if launcher.hosted then
+            if view.launcher and view.launcher.hosted then
                 -- Browsing from a lobby: a restart would end the room without its own Leave, so the change goes back.
                 UIUtil.QuickDialog(GetFrame(0), 'Leave the lobby before changing options that need a restart.', 'OK',
                     cancel, nil, nil, nil, nil, true, { worldCover = true, enterButton = 1, escapeButton = 1 })
@@ -283,7 +283,8 @@ end
 local lastTab
 
 function Build(launcher, page)
-    local view = { tab = nil, rows = {}, top = 1, entries = {}, lines = {} }
+    -- view.launcher: the game's options window has none, and a restart there is never refused.
+    local view = { tab = nil, rows = {}, top = 1, entries = {}, lines = {}, launcher = launcher }
     launcher.optionsView = view
     local low = Theme.Low()
     local size = low and kLow or kRoomy

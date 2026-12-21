@@ -36,19 +36,28 @@ namespace
           return { Depth = { Set = noop }, Destroy = function(self) if self.OnDestroy then self.OnDestroy() end end,
                    SetLabel = function(_, s) returnLabel = s end }
       end
-      buttons, escapes, exits = {}, 1, 0
+      buttons, escapes, exits, returns, modals = {}, 1, 0, 0, 0
       local ui = setmetatable({
           Group = control, Rect = control, Colors = {}, Cell = control,
           FrameUnits = function() return 1280, 720 end,
           Button = function(_, label, click) buttons[label] = click return control() end,
-          Modal = function() return { panel = {}, Destroy = noop } end,
+          Modal = function()
+              modals = modals + 1
+              lastModal = { panel = {}, Destroy = function(self) self.gone = true end }
+              return lastModal
+          end,
           PushEscapeHandler = function() escapes = escapes + 1 end,
           PopEscapeHandler = function() escapes = escapes - 1 end,
           OpenHostedMenu = function(_, back, confirm) switch = confirm end,
-          ReturnToMenu = function() exits = exits + 1 end,
+          -- Under /gpgnet the room closes through the engine's ExitApplication, which calls ReturnToMenu itself.
+          SafeQuit = function() exits = exits + 1 end,
+          ReturnToMenu = function() returns = returns + 1 end,
           FindListedGame = function(uid) return { uid = uid } end,
       }, { __index = function() return noop end })
       function import() return ui end
+      function IsDestroyed(control) return control.gone end
+      function HasCommandLineArg(arg) return arg == '/gpgnet' end
+      function GetSystemTimeSeconds() return 100 end
       function FafOnline_Status() return { lobby = 'signedin', match = 'running', matchGame = '1' } end
       function SetFrontEndData(_, target) pending = target end
       local players = { { Human = true, PlayerName = 'Host' }, { Human = true, PlayerName = 'Guest' }, { Human = false } }
@@ -67,6 +76,18 @@ namespace
       buttons.Cancel()
       buttons['Return to Lobby']()
       assert(not view.browser and exits == 0 and escapes == 1 and not pending)
+      -- Esc reaches Widgets.CloseNewest first, which calls the dialog's Close: Leave asks again afterwards.
+      -- The dialog's own confirm button has the same label, so the menu's button is kept before it opens.
+      Open(view)
+      local leave = buttons['Leave lobby']
+      leave()
+      lastModal:Close()
+      assert(lastModal.gone, 'Close left the dialog')
+      leave()
+      assert(modals == 3 and not lastModal.gone, 'modals ' .. modals .. ' gone ' .. tostring(lastModal.gone))
+      -- The browser's own Esc, which FAF's chat line calls too: the dialog first, then back to the room.
+      assert(view.browser.Escape() and lastModal.gone and view.browser)
+      assert(view.browser.Escape() and not view.browser and exits == 0 and escapes == 1)
       -- The host launches while the guest browses: the menu goes, the room stays.
       Open(view)
       view.browser:Destroy()
@@ -75,14 +96,21 @@ namespace
       Open(view)
       switch({ uid = '2', source = 'faf', title = 'Next', host = 'Other' })
       buttons['Leave and join']()
-      assert(exits == 1 and escapes == 0 and pending.uid == '2')
+      assert(exits == 1 and returns == 0 and escapes == 0 and pending.uid == '2' and pending.at == 100)
       -- The host closes the lobby only after confirming it.
       host, escapes, pending, buttons = true, 1, nil, {}
       Open(view)
       assert(buttons['Close lobby'] and not buttons['Leave lobby'])
       buttons['Close lobby']()
       buttons['Close lobby']()
-      assert(exits == 2 and escapes == 0 and not pending)
+      assert(exits == 2 and returns == 0 and escapes == 0 and not pending)
+      -- Without /gpgnet (a LAN room) the lobby's own way back runs instead.
+      function HasCommandLineArg() return false end
+      escapes, buttons = 1, {}
+      Open(view)
+      buttons['Close lobby']()
+      buttons['Close lobby']()
+      assert(exits == 2 and returns == 1 and escapes == 0)
     )LUA");
   }
 
@@ -171,6 +199,56 @@ namespace
       menu:TakePendingJoin()
       menu:TakePendingJoin()
       assert(table.getn(joined) == 1 and joined[1] == '2' and not frontEnd.scfaHostedRoomJoin)
+      -- A switch kept through a lost FAF connection: a sign-in more than a minute later drops it instead of joining.
+      function GetSystemTimeSeconds() return 1000 end
+      frontEnd.scfaHostedRoomJoin = { uid = '2', server = false, at = 1000 - 61 }
+      local stale = NewLauncher('idle')
+      stale.notify = { Add = function(_, kind, title) told = title end }
+      stale:TakePendingJoin()
+      assert(table.getn(joined) == 1 and not frontEnd.scfaHostedRoomJoin and told == 'Could not join from lobby')
+      frontEnd.scfaHostedRoomJoin = { uid = '2', server = false, at = 1000 - 5 }
+      NewLauncher('idle'):TakePendingJoin()
+      assert(table.getn(joined) == 2 and not frontEnd.scfaHostedRoomJoin)
+    )LUA");
+  }
+
+  TEST_F(
+    LuaLauncherHostedMenu,
+    TheRestartPromptRefusesOnlyInsideAHostedMenu
+  )
+  {
+    Run(R"LUA(
+      function noop() end
+      logic = { GetCurrent = function() return {} end, SetSummonVerifyDialogCallback = noop,
+                SetSummonRestartDialogCallback = function(fn) restart = fn end,
+                SetCurrent = function() restart(noop, noop) end }
+      function import(path)
+          if path == '/lua/options/optionsLogic.lua' then return logic end
+          if path == '/lua/ui/uiutil.lua' then return { QuickDialog = function(_, text) said = text end } end
+          if path == '/scfa/modules/lua/ui/restart.lua' then return { Button = function() return 'Restart', noop end } end
+          return setmetatable({}, { __index = function() return noop end })
+      end
+      function GetFrame() return {} end
+      function LOG() end
+      function WARN(text) warned = text end
+    )LUA");
+    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/optionspage.lua") + R"LUA(
+      -- The game's options window has no launcher: the restart prompt shows.
+      local window = { data = {}, Paint = noop }
+      Model(window)
+      window:Load()
+      window:Apply()
+      assert(not warned and said and string.find(said, 'starts again', 1, true), tostring(warned))
+      -- The launcher's page: refused while it is opened over a room, else the same prompt.
+      for _, hosted in { true, false } do
+          said, warned = nil, nil
+          local page = { data = {}, Paint = noop, launcher = { hosted = hosted } }
+          Model(page)
+          page:Load()
+          page:Apply()
+          local refused = said and string.find(said, 'Leave the lobby', 1, true)
+          assert(not warned and said and (refused and true or false) == hosted, tostring(warned))
+      end
     )LUA");
   }
 } // namespace
