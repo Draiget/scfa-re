@@ -3045,7 +3045,7 @@ end
 
 --- A replay's map made by FAF's map generator (neroxis_map_generator_<version>_...): no vault has it, so it is made
 --- again from its name, as FAF's client makes it (FafLibrary_GenerateMap); then Watch goes on.
-function Launcher:GenerateReplayMap(path, folder, onStatus)
+function Launcher:GenerateReplayMap(path, folder, onStatus, resumeLive, active)
     local function Say(text, bad)
         if onStatus then
             pcall(onStatus, text, bad)
@@ -3078,14 +3078,17 @@ function Launcher:GenerateReplayMap(path, folder, onStatus)
             state = FafLibrary_Job(id)
         end
         self.mapPending[path] = nil
+        if active and not active() then return end
         if not state or state.state ~= 'done' then
             local failure = 'the map ' .. folder .. ' wasn\'t made: ' .. tostring(state and state.message)
             WARN('LAUNCHER: ' .. failure)
-            Say('Can\'t watch it yet: ' .. failure .. '. Watch again tries it without the map.', true)
+            Say('Can\'t watch it yet: ' .. failure .. (resumeLive and '.' or '. Watch again tries it without the map.'), true)
             return
         end
         LOG('LAUNCHER: made the generated map ' .. folder .. ' for the replay')
         Widgets.ForgetScenario(folder)
+        -- A live game goes on to its mods and the stream; a replay file is watched.
+        if resumeLive then return resumeLive() end
         local ok, err = self:WatchReplay(path, onStatus)
         if not ok then
             Say('Can\'t watch it: ' .. tostring(err), true)
@@ -3115,7 +3118,7 @@ function Launcher:FetchReplayMap(path, folder, onStatus, resumeLive, active)
     end
     -- Generated maps are never in the vault (issue #650): FAF's map generator makes them again from their name.
     if string.find(string.lower(folder), '^neroxis_map_generator_') and rawget(_G, 'FafLibrary_GenerateMap') then
-        return self:GenerateReplayMap(path, folder, onStatus)
+        return self:GenerateReplayMap(path, folder, onStatus, resumeLive, active)
     end
     local id, why = FafLibrary_Api('/data/mapVersion', { filter = 'folderName=="' .. folder .. '"', ['page[size]'] = '1' })
     if not id then

@@ -28,6 +28,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLauncherUpdatesTests.cpp
   LuaLauncherWidgetsTests.cpp
   LuaLauncherReplaysTests.cpp
+  LuaLauncherGeneratedMapTests.cpp
   LuaLauncherDownloadsTests.cpp
   LuaLauncherNotifyTests.cpp
   LuaUiScaleTests.cpp
