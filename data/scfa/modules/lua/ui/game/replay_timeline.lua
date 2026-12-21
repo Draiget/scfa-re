@@ -52,7 +52,7 @@ K.KeyframeRefreshSeconds = 1
 K.BoldFont = import('/scfa/modules/lua/ui/remaster/remaster.lua').BoldFont() -- labels, names and times
 K.ToggleKey = 'Ctrl-T'
 K.ShowPref = 'scfa_replay_bar_seconds' -- how long the bar shows when a replay starts (Options; -1: never hides)
-K.ShowSeconds = 5      -- that option's default
+K.ShowSeconds = 5      -- that option's default; seconds of the replay's game time, not of the clock
 K.Reveal = 34          -- the mouse this close above the bar's place (units) brings it back
 K.FadeOutSeconds = 1
 K.FadeInSeconds = 0.15
@@ -580,6 +580,10 @@ function Create(keepMoments)
     -- the pin: the bar stays shown; without it the bar hides after the first seconds (saved with the profile)
     state.keep = Prefs.GetFromCurrentProfile(K.PinPref) == true
     state.bornAt = GetSystemTimeSeconds()
+    -- game seconds played since the bar came: the first seconds count while the replay plays, not while it loads
+    -- or is paused, and run faster at a higher replay speed; a jump forward ends them, one back does not restart them
+    state.played = 0
+    state.playedTick = GameTick()
     state.away = false
     local pin = Button(row, 24, 'pin', nil, "Keep the bar shown (else it hides after the first seconds until the mouse comes to the bottom)")
     pin.Left:Set(function() return eye.Left() - Scale(3) - pin.Width() end)
@@ -1201,6 +1205,10 @@ function Create(keepMoments)
         local progress = ReplaySeekProgress()
         local tick = GameTick()
         local playhead = progress and progress.targetTick or tick
+        if tick > state.playedTick then
+            state.played = state.played + (tick - state.playedTick) / 10 -- the sim runs 10 ticks a game second
+        end
+        state.playedTick = tick
 
         -- the mouse: resting on the bar opens the view, leaving it closes it unless Events keeps it open
         local mouse = GetMouseScreenPos()
@@ -1272,7 +1280,7 @@ function Create(keepMoments)
         if type(intro) ~= 'number' then
             intro = K.ShowSeconds
         end
-        state.away = not (state.keep or intro < 0 or now - state.bornAt < intro or near or inside or state.want or
+        state.away = not (state.keep or intro < 0 or state.played < intro or near or inside or state.want or
             progress ~= nil or scrubber:IsDragging())
 
         -- SetHidden shows every child again, so it runs only on a change, and the view's parts follow it; the engine
@@ -1421,7 +1429,7 @@ function ViewState()
     return { open = bar.mState.open, pinned = bar.mState.pinned, want = bar.mState.want,
         moments = table.getn(Events.Moments()), frame = table.concat(pieces, ' '),
         rect = { bar.Left(), bar.Top(), bar.Right(), bar.Bottom() }, test = bar.mTest,
-        slide = bar.mState.away and 1 or 0, keep = bar.mState.keep, born = bar.mState.bornAt, ahead = bar.mState.ahead,
+        slide = bar.mState.away and 1 or 0, keep = bar.mState.keep, born = bar.mState.bornAt, played = bar.mState.played, ahead = bar.mState.ahead,
         fading = bar.IsTransitioning and bar:IsTransitioning() or false,
         total = bar.mTotal and bar.mTotal:GetText(), shown = not bar:IsHidden(),
         pin = bar.mPin and { bar.mPin.Left(), bar.mPin.Top(), bar.mPin.Right(), bar.mPin.Bottom() } }
