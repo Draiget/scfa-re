@@ -140,10 +140,12 @@ float WeatherSnowSurfaceD(float2 xz, float near, float grainScale, out float lum
     float2 dn;
     float ridgeNoise = WeatherGradientNoiseD(q * float2(0.12, 0.55), dn);
     float ridge = 1.0 - abs(ridgeNoise);
-    float2 ridgeQ = -sign(ridgeNoise) * dn * float2(0.12, 0.55) * WeatherSlopeFade(1.0 / 0.55, grainScale);
+    // Each axis of the stretched ridge noise has its own period, so each fades on its own.
+    float2 ridgeQ = -sign(ridgeNoise) * dn * float2(0.12 * WeatherSlopeFade(1.0 / 0.12, grainScale),
+                                                    0.55 * WeatherSlopeFade(1.0 / 0.55, grainScale));
     float2 r = float2(dot(q, float2(0.96, 0.28)), dot(q, float2(-0.28, 0.96)));
     float ridgeFine = WeatherGradientNoiseD(r * float2(0.35, 1.4) + 7.0, dn);
-    float2 fineR = dn * float2(0.35, 1.4) * WeatherSlopeFade(1.0 / 1.4, grainScale);
+    float2 fineR = dn * float2(0.35 * WeatherSlopeFade(1.0 / 0.35, grainScale), 1.4 * WeatherSlopeFade(1.0 / 1.4, grainScale));
     float2 fineQ = fineR.x * float2(0.96, 0.28) + fineR.y * float2(-0.28, 0.96);
     float2 heightQ = (2.0 * ridge * 0.16 * ridgeQ + 0.035 * fineQ) * near;
     float2 swellSlope;
