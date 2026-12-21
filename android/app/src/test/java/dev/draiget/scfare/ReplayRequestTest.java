@@ -43,6 +43,15 @@ public class ReplayRequestTest {
         }
     }
 
+    @Test public void vaultReplaysKeepTheNameTheEngineDecodesThemBy() throws IOException {
+        byte[] vault = "{\"uid\":1}\nAAAA".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        byte[] raw = "Supreme Commander v1.50.3599\0".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        assertEquals("client.fafreplay",
+            ReplayRequest.cacheName(ReplayRequest.copy(new ByteArrayInputStream(vault), new ByteArrayOutputStream(), 64)));
+        assertEquals("client.scfareplay",
+            ReplayRequest.cacheName(ReplayRequest.copy(new ByteArrayInputStream(raw), new ByteArrayOutputStream(), 64)));
+    }
+
     @Test public void replayCopyIsBoundedEvenWhenTheProviderGivesNoSize() throws IOException {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         ReplayRequest.copy(new ByteArrayInputStream(new byte[8]), output, 8);

@@ -89,16 +89,23 @@ public final class ReplayActivity extends Activity {
     }
 
     private String copy(Uri file) throws IOException {
-        File target = new File(getCacheDir(), "client.scfareplay");
+        File part = new File(getCacheDir(), "client.replay.part");
+        int first;
         try (InputStream input = getContentResolver().openInputStream(file);
-             FileOutputStream output = new FileOutputStream(target)) {
+             FileOutputStream output = new FileOutputStream(part)) {
             if (input == null) {
                 throw new IOException("Replay provider unavailable");
             }
-            ReplayRequest.copy(input, output, ReplayRequest.MAX_BYTES);
+            first = ReplayRequest.copy(input, output, ReplayRequest.MAX_BYTES);
         } catch (IOException | SecurityException e) {
-            target.delete();
+            part.delete();
             throw e;
+        }
+        // The engine reads a FAF vault replay only under its own extension (LIBRARY_PlayableReplay).
+        File target = new File(getCacheDir(), ReplayRequest.cacheName(first));
+        if (!part.renameTo(target)) {
+            part.delete();
+            throw new IOException("Could not keep the replay");
         }
         return target.getPath();
     }

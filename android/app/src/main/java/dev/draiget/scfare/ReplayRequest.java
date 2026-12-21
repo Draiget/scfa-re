@@ -48,12 +48,17 @@ final class ReplayRequest {
         return port > 0 && port <= 65535;
     }
 
-    static void copy(InputStream input, OutputStream output, int limit) throws IOException {
+    /** Copies at most `limit` bytes and returns the first one, which tells FAF's format from the game's. */
+    static int copy(InputStream input, OutputStream output, int limit) throws IOException {
         byte[] buffer = new byte[65536];
         int total = 0;
+        int first = -1;
         for (int count; (count = input.read(buffer)) != -1;) {
             if (count > limit - total) {
                 throw new IOException("Replay is too large");
+            }
+            if (total == 0 && count > 0) {
+                first = buffer[0] & 0xff;
             }
             output.write(buffer, 0, count);
             total += count;
@@ -61,6 +66,12 @@ final class ReplayRequest {
         if (total == 0) {
             throw new IOException("Replay is empty");
         }
+        return first;
+    }
+
+    /** FAF's vault replays start with a JSON header line, and the engine decodes them only by their .fafreplay name. */
+    static String cacheName(int firstByte) {
+        return firstByte == '{' ? "client.fafreplay" : "client.scfareplay";
     }
 
     /** Only the most recent request from the signed client can start a game. */
