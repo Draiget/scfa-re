@@ -1208,6 +1208,28 @@ do
     end
 end
 
+-- FAF's "Scale strategic icons" sets only ui_StrategicIconScale, so a missile in flight (nukes, anti-nukes,
+-- tactical missiles) kept its small icon beside the enlarged unit icons (issue #798). The option now sizes
+-- projectile icons too, at start and on Apply; the console can still set ui_ProjectileIconScale in between.
+do
+    local items = options.ui and options.ui.items
+    for _, item in items or {} do
+        if item.key == 'strat_icon_scale' and not item.scfaScalesProjectiles then
+            local fafSet = item.set
+            item.scfaScalesProjectiles = true
+            item.set = function(key, value, startup)
+                if fafSet then
+                    fafSet(key, value, startup)
+                end
+                local scale = tonumber(value)
+                if scale and scale > 0 then
+                    ConExecute("ui_ProjectileIconScale " .. tostring(scale))
+                end
+            end
+        end
+    end
+end
+
 -- Keep these in FAF's per-profile options so Apply, Revert and Defaults work like other controls.
 -- The new launcher groups them with the existing menu settings on its own tab.
 do
