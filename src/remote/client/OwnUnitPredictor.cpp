@@ -961,16 +961,32 @@ namespace scfa::remote::client
     const std::span<const std::array<float, 2>> route(routeAt.data(), routeSize);
     std::size_t corner = 0;
     bool routeCruising = false; // as `cruising`, towards its first corner
+    bool forRoute = true;       // as `forDestination`, towards its next corner (with `routeWhileFollowed`)
     if (!route.empty()) {
       while (corner + 1u < route.size() && GroundDistance(x, z, route[corner][0], route[corner][1]) < kCornerReached) {
         ++corner;
       }
       const float stepLength = PlaneLength(vx, vz);
+      float off = 0.0f;
       if (stepLength > 1e-3f) {
-        const float off =
-          WrapAngle(std::atan2(route[corner][0] - now.px, route[corner][1] - now.pz) - std::atan2(vx, vz));
+        off = WrapAngle(std::atan2(route[corner][0] - now.px, route[corner][1] - now.pz) - std::atan2(vx, vz));
         routeCruising = stepLength >= 0.3f * motion.maxSpeed * dt && std::abs(off) < kPi * 0.25f &&
           stepGain <= 0.01f * motion.maxSpeed * dt;
+      }
+      // Not judged before the data shows the unit acting on its order (its motion is the old one), while it gets going,
+      // nor just past a corner whose next leg bends away before the unit has turned. A unit the data holds still gets
+      // going only on a fresh order of ours or a fresh route; on an older one it is held (blocked, waiting in a crowd)
+      // and isn't walked along the route.
+      if (mConfig.routeWhileFollowed && !sinceOrder) {
+        const bool still = stepLength <= 1e-3f;
+        const bool slow = stepLength < 0.3f * motion.maxSpeed * dt;
+        const bool freshOrder = destination != nullptr && mNewest - destination->beat < kStartGraceBeats;
+        const bool freshRoute = mNewest - unit.pathBeat < kStartGraceBeats;
+        const bool gettingGoing = still ? (freshOrder || freshRoute) : slow && (destination == nullptr || freshOrder);
+        const bool atCorner =
+          corner > 0u && GroundDistance(x, z, route[corner - 1u][0], route[corner - 1u][1]) < 2.0f * kCornerReached;
+        const bool heading = !still && (std::abs(off) < kPi * 0.25f || off * stepTurn > 0.0f);
+        forRoute = gettingGoing || atCorner || heading;
       }
     }
 
@@ -984,7 +1000,7 @@ namespace scfa::remote::client
       const std::int32_t at = from + step;
       const SGoal* goal = GoalAt(unit, at);
       // On the route: the order it is for is the one the unit follows at this beat (none: no order of ours).
-      const bool alongRoute = !route.empty() && goal == destination;
+      const bool alongRoute = !route.empty() && goal == destination && forRoute;
       if (alongRoute) {
         SWalk walk{x, z, speed, facing, heading};
         StepAlong(walk, motion, brake, dt, routeCruising ? PlaneLength(vx, vz) / dt : -1.0f, route, corner);
@@ -1007,6 +1023,10 @@ namespace scfa::remote::client
         following = inData && !(sinceOrder && goal == destination) && goal == destination && forDestination &&
           distance > kArrived && !goal->guessed;
         steer = !inData || (sinceOrder && goal == destination) || following;
+        if (!route.empty() && goal == destination && !forRoute) {
+          steer =
+            false; // off the server's route by the data: carried on, not back to the guess or straight at the point
+        }
       }
       if (steer && !goal->route.empty()) {
         if (guessGoal != goal) {
