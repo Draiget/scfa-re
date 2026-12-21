@@ -288,6 +288,7 @@ namespace
       local shiftCalls = {}
       local markUpdates = 0
       room = setmetatable({
+        api = {}, -- no rating order: every row keeps the place of its slot
         rowsArea = {
           Top = function() return 100 end,
           Height = function() return 70 end,
@@ -312,5 +313,91 @@ namespace
       end
     )");
     EXPECT_EQ(Str("return State()"), "20:1:0:true,true,true,false");
+  }
+
+  // The classic lobby's rating order (data/scfa/lua/ui/lobby/lobby.lua), which the room's rows follow on screen, and a
+  // room of three slots whose first two hold players with ratings in `players`.
+  constexpr const char* kRatedRoom = R"(
+    local Room
+    for i = 1, 100 do
+      local name, value = debug.getupvalue(Create, i)
+      if name == 'LobbyView' then Room = value end
+    end
+    players = { { Human = true, PL = 500 }, { Human = true, PL = 900 } }
+    function MakeRoom(fields)
+      fields.api = { RatedSlotOrder = function() return ScfaRatingOrder(players, {}, 3) end }
+      fields.rowPitch = 20
+      fields.rows = {}
+      for i = 1, 3 do
+        local row = { slot = i }
+        row.Top = { Set = function(_, at) row.at = at end }
+        function row:Height() return 20 end
+        fields.rows[i] = row
+      end
+      return setmetatable(fields, Room)
+    end
+    function Slots(rows)
+      for i, row in rows do assert(row.slot == i) end
+      return true
+    end
+  )";
+
+  [[nodiscard]] std::string RatingOrderSource()
+  {
+    const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/ui/lobby/lobby.lua";
+    std::ifstream in(path, std::ios::binary);
+    EXPECT_TRUE(in.good()) << path;
+    const std::string lobby{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    const std::size_t begin = lobby.find("function ScfaRatingOrder");
+    const std::size_t end = begin == std::string::npos ? begin : lobby.find("\nend", begin);
+    EXPECT_NE(end, std::string::npos) << "ScfaRatingOrder in " << path;
+    return end == std::string::npos ? std::string() : lobby.substr(begin, end + 4 - begin);
+  }
+
+  TEST_F(
+    LuaLobbyRoom,
+    RowsFollowTheRatingOrderAndScrollWithoutMovingAPlayerToAnotherSlot
+  )
+  {
+    Run(RatingOrderSource());
+    Run(kRatedRoom);
+    Run(R"(
+      room = MakeRoom({ rowsArea = { Top = function() return 10 end }, slotsShown = 2,
+                        slots = { top = 1, mark = { Update = function() end } } })
+      room:PlaceRows()
+      assert(room.rows[2].at() == 10 and room.rows[1].at() == 30 and not room.rows[3].visible)
+      players[1].PL = 1000
+      room.slots.top = 2
+      room:PlaceRows()
+      assert(not room.rows[1].visible and room.rows[2].at() == 10)
+      assert(room.rows[3].at() == 30 and room.rows[3].visible)
+    )");
+    EXPECT_TRUE(Bool("return Slots(room.rows)"));
+  }
+
+  TEST_F(
+    LuaLobbyRoom,
+    AScrolledRoomMovesOnlyTheRowsARatingChangeReorders
+  )
+  {
+    Run(RatingOrderSource());
+    Run(kRatedRoom);
+    Run(R"(
+      shift = nil
+      room = MakeRoom({ rowsArea = { Top = function() return 10 end, Height = function() return 40 end },
+                        rowsContent = { Top = function() return 100 end,
+                                        SetShift = function(_, px) shift = px end },
+                        slots = { top = 1, mark = { Update = function() end } } })
+      room:PlaceRows()
+      -- The higher rating first: slot 2's row on top, slot 1's below it, slot 3's left where its slot put it.
+      assert(room.rows[2].at() == 100 and room.rows[1].at() == 120 and room.rows[3].at == nil)
+      assert(room.rows[2].visible and room.rows[1].visible and not room.rows[3].visible)
+      players[1].PL = 1000
+      room.slots.top = 2
+      room:PlaceRows()
+      assert(shift == 20 and room.rows[1].at() == 100 and room.rows[2].at() == 120)
+      assert(not room.rows[1].visible and room.rows[2].visible and room.rows[3].visible)
+    )");
+    EXPECT_TRUE(Bool("return Slots(room.rows)"));
   }
 } // namespace
