@@ -86,6 +86,9 @@ TEST(
     ("scfa-install-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
   ASSERT_TRUE(fs::create_directories(maps / name));
   std::ofstream(maps / name / "previous") << "keep";
+  // A run Android killed leaves its work folder, which DiskFindFiles('/maps', ...) would list as another map.
+  ASSERT_TRUE(fs::create_directories(maps / ".scfa-map-1" / name));
+  std::ofstream(maps / ".scfa-map-1" / name / (name + "_scenario.lua")) << "killed";
   const auto incomplete = [&](const fs::path& work) -> std::expected<void, std::string> {
     fs::create_directory(work / name);
     std::ofstream(work / name / (name + "_scenario.lua")) << "partial";
@@ -94,6 +97,7 @@ TEST(
   EXPECT_FALSE(InstallGeneratedMap(maps, "../bad", incomplete));
   EXPECT_FALSE(InstallGeneratedMap(maps, name, incomplete));
   EXPECT_TRUE(fs::exists(maps / name / "previous"));
+  EXPECT_FALSE(fs::exists(maps / ".scfa-map-1"));
   EXPECT_EQ(std::distance(fs::directory_iterator(maps), fs::directory_iterator()), 1);
   const auto installed = InstallGeneratedMap(maps, name, [&](const fs::path& work) -> std::expected<void, std::string> {
     fs::create_directory(work / name);
@@ -105,7 +109,8 @@ TEST(
   EXPECT_TRUE(installed);
   EXPECT_TRUE(moho::mapgen::HasGeneratedMap(maps, name));
   EXPECT_FALSE(fs::exists(maps / name / "previous"));
-  EXPECT_EQ(std::distance(fs::directory_iterator(maps), fs::directory_iterator()), 2);
+  // The incomplete copy it replaced would also be listed as a map, so none is kept.
+  EXPECT_EQ(std::distance(fs::directory_iterator(maps), fs::directory_iterator()), 1);
   fs::remove_all(maps);
 }
 
