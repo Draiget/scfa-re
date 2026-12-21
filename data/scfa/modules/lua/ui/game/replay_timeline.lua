@@ -2,8 +2,9 @@
 -- pause, the time, the groove with the replay's key moments as small marks, its length, the eye (show or hide what is
 -- still to come), the pin and Events. Resting the mouse on the bar for 0.7 s opens the events view, which grows upward from it:
 -- a lane for each player with the moments on it, filters, and the armies' value over time; leaving the bar closes it
--- again, and Events keeps it open. The bar shows for the replay's first 15 seconds and then slides down out of sight
+-- again, and Events keeps it open. The bar shows for the replay's first seconds and then fades out of sight
 -- (its end time would tell how long the match lasts), back while the mouse is near the screen's bottom; the pin keeps it.
+-- How long it shows first is an option (Replay bar shows for, 5 s by default); it fades out over a second.
 -- The replay's length and the moments still to come show only with the eye open, which is remembered. A click on a moment goes there five seconds early. A status strip shows above the
 -- bar while the replay moves to a chosen time; the engine does the moving (ReplaySeek) behind this session, so the
 -- view, this UI and this file all stay. Ctrl-T hides the bar or shows it again.
@@ -50,9 +51,11 @@ K.FadeSeconds = 0.12
 K.KeyframeRefreshSeconds = 1
 K.BoldFont = import('/scfa/modules/lua/ui/remaster/remaster.lua').BoldFont() -- labels, names and times
 K.ToggleKey = 'Ctrl-T'
-K.IntroSeconds = 15    -- the bar shows this long after the replay starts, then hides unless pinned
+K.ShowPref = 'scfa_replay_bar_seconds' -- how long the bar shows when a replay starts (Options; -1: never hides)
+K.ShowSeconds = 5      -- that option's default
 K.Reveal = 34          -- the mouse this close above the bar's place (units) brings it back
-K.SlideSeconds = 0.3
+K.FadeOutSeconds = 1
+K.FadeInSeconds = 0.15
 K.PinPref = 'scfa_replay_bar_pinned'
 K.AheadPref = 'scfa_replay_show_ahead' -- the eye: the replay's length and the moments still to come, hidden at first
 
@@ -503,12 +506,7 @@ function Create(keepMoments)
     bar = Group(parent, "ReplayTimelineBar")
     bar.Width:Set(function() return math.min(parent.Width() - Scale(40), Scale(K.BarWidth)) end)
     LayoutHelpers.AtHorizontalCenterIn(bar, parent)
-    -- slid down by `state.slide` (0 shown .. 1 out of sight): set again while it moves (Place)
-    local function Place()
-        local out = math.floor((state.slide or 0) * Scale(K.SlimHeight + K.BarBottom + 6))
-        bar.Bottom:Set(function() return parent.Bottom() - Scale(K.BarBottom) + out end)
-    end
-    Place()
+    bar.Bottom:Set(function() return parent.Bottom() - Scale(K.BarBottom) end)
     bar.Height:Set(function() return Scale(K.SlimHeight + ExtraHeight() * state.open) end)
     bar.Top:Set(function() return bar.Bottom() - bar.Height() end)
     bar.Depth:Set(K.BarDepth)
@@ -582,7 +580,7 @@ function Create(keepMoments)
     -- the pin: the bar stays shown; without it the bar hides after the first seconds (saved with the profile)
     state.keep = Prefs.GetFromCurrentProfile(K.PinPref) == true
     state.bornAt = GetSystemTimeSeconds()
-    state.slide = 0
+    state.away = false
     local pin = Button(row, 24, 'pin', nil, "Keep the bar shown (else it hides after the first seconds until the mouse comes to the bottom)")
     pin.Left:Set(function() return eye.Left() - Scale(3) - pin.Width() end)
     LayoutHelpers.AtVerticalCenterIn(pin, row)
@@ -1261,8 +1259,8 @@ function Create(keepMoments)
             state.shownVersion = -1
         end
 
-        -- shown while pinned, in the replay's first seconds, with the mouse near the bottom or on the bar, with the
-        -- events view open, or while the replay moves; else it slides down out of sight
+        -- shown while pinned, in the replay's first seconds (Options: Replay bar shows for), with the mouse near the
+        -- bottom or on the bar, with the events view open, or while the replay moves; else it fades out
         local restTop = parent.Bottom() - Scale(K.BarBottom + K.SlimHeight + K.Reveal)
         -- right after a click the position can read as not a number for a moment: the last answer holds then
         local near = state.near
@@ -1270,22 +1268,24 @@ function Create(keepMoments)
             near = my >= restTop and mx >= bar.Left() - Scale(K.Reveal) and mx <= bar.Right() + Scale(K.Reveal)
             state.near = near
         end
-        local wanted = state.keep or now - state.bornAt < K.IntroSeconds or near or inside or state.want or
-            progress ~= nil or scrubber:IsDragging()
-        local slideGoal = wanted and 0 or 1
-        if state.slide ~= slideGoal then
-            local step = delta / K.SlideSeconds
-            if import('/lua/user/prefs.lua').GetOption('scfa_reduce_motion') then
-                step = 1
-            end
-            state.slide = slideGoal > state.slide and math.min(1, state.slide + step) or math.max(0, state.slide - step)
-            Place()
+        local intro = import('/lua/user/prefs.lua').GetOption(K.ShowPref)
+        if type(intro) ~= 'number' then
+            intro = K.ShowSeconds
         end
+        state.away = not (state.keep or intro < 0 or now - state.bornAt < intro or near or inside or state.want or
+            progress ~= nil or scrubber:IsDragging())
 
-        -- SetHidden shows every child again, so it runs only on a change, and the view's parts follow it
-        local hide = (hidden or state.slide >= 1) and not progress and not scrubber:IsDragging() and true or false
+        -- SetHidden shows every child again, so it runs only on a change, and the view's parts follow it; the engine
+        -- fades the whole bar (its children keep their own alphas), at once with Reduce motion
+        local hide = (hidden or state.away) and not progress and not scrubber:IsDragging() and true or false
         if hide ~= shownHidden then
+            -- the first answer (the bar just made) and Reduce motion take effect at once
+            local still = shownHidden == nil or import('/lua/user/prefs.lua').GetOption('scfa_reduce_motion')
             shownHidden = hide
+            if bar.SetHideTransition then
+                bar:SetHideTransition(not still and { alpha = { 1, 0 }, seconds = K.FadeOutSeconds, ease = 'linear' } or nil)
+                bar:SetShowTransition(not still and { alpha = { 0, 1 }, seconds = K.FadeInSeconds, ease = 'linear' } or nil)
+            end
             bar:SetHidden(hide)
             if not hide then
                 local full = state.open >= 0.99
@@ -1421,7 +1421,8 @@ function ViewState()
     return { open = bar.mState.open, pinned = bar.mState.pinned, want = bar.mState.want,
         moments = table.getn(Events.Moments()), frame = table.concat(pieces, ' '),
         rect = { bar.Left(), bar.Top(), bar.Right(), bar.Bottom() }, test = bar.mTest,
-        slide = bar.mState.slide, keep = bar.mState.keep, born = bar.mState.bornAt, ahead = bar.mState.ahead,
+        slide = bar.mState.away and 1 or 0, keep = bar.mState.keep, born = bar.mState.bornAt, ahead = bar.mState.ahead,
+        fading = bar.IsTransitioning and bar:IsTransitioning() or false,
         total = bar.mTotal and bar.mTotal:GetText(), shown = not bar:IsHidden(),
         pin = bar.mPin and { bar.mPin.Left(), bar.mPin.Top(), bar.mPin.Right(), bar.mPin.Bottom() } }
 end
