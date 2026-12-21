@@ -74,6 +74,7 @@
 #include "headless/ReplayFpuReport.h"
 #include "headless/ReplayEffectOps.h"
 #include "headless/ReplayKeyframes.h"
+#include "headless/ReplayMoments.h"
 #if SCFA_SERVER_MODE
 // The wire format and the remote client (src/remote), built only with SCFA_SERVER_MODE:
 // --wire-stats, --loopback and --command-check (docs/SWITCHES.md, "headless").
@@ -1123,6 +1124,16 @@ namespace scfa::headless
       );
     }
 
+    // The replay viewer's hidden process: the replay's key moments for the timeline, beside its keyframes.
+    std::unique_ptr<CReplayMoments> moments;
+    if (keyframes && options.keyframePrepare) {
+      moments = std::make_unique<CReplayMoments>();
+      if (!moments->Open(options.keyframeDir + "/moments.txt")) {
+        std::println("[{}] moments: cannot write {}/moments.txt", label, options.keyframeDir);
+        moments.reset();
+      }
+    }
+
     if (keyframes) {
       keyframes->SetPreparing(options.keyframePrepare);
       if (options.keyframeFirst > 0) {
@@ -1359,6 +1370,9 @@ namespace scfa::headless
             }
           }
         }
+        if (moments) {
+          moments->OnPacket(*packet, syncState);
+        }
         const bool syncSaysEnded = InspectSync(*packet, syncState, options.syncKeysPath.empty() ? nullptr : &syncKeys);
         if (!result.gameEnded && syncSaysEnded) {
           result.gameEnded = true;
@@ -1468,6 +1482,9 @@ namespace scfa::headless
     moho::Sim::SetSyncObserver(nullptr);
 #endif
     result.playSeconds = SecondsSince(playStart);
+    if (moments) {
+      moments->Finish();
+    }
     if (liveLockstep) {
       LIVE_Finish();
     }

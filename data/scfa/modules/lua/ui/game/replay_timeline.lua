@@ -1,6 +1,6 @@
 -- The replay viewer's timeline. A slim bar at the bottom of the screen: the previous and next key moment, play and
--- pause, the time, the groove with the replay's key moments as small marks, its length, the eye (show or hide what is
--- still to come), the pin and Events. Resting the mouse on the bar for 0.7 s opens the events view, which grows upward from it:
+-- pause, the time, the groove with the replay's key moments as small marks over a wave of how much was destroyed when,
+-- its length, the eye (show or hide what is still to come), the pin and Events. Resting the mouse on the bar for 0.7 s opens the events view, which grows upward from it:
 -- a lane for each player with the moments on it, filters, and the armies' value over time; leaving the bar closes it
 -- again, and Events keeps it open. The bar shows for the replay's first seconds and then fades out of sight
 -- (its end time would tell how long the match lasts), back while the mouse is near the screen's bottom; the pin keeps it.
@@ -86,12 +86,26 @@ K.Icons = {
     graph = '<path d="M5 40H44M7 33L18 20L27 27L42 9" fill="none" stroke="currentColor" stroke-width="4"/>',
     diamond = '<path d="M24 3L45 24L24 45L3 24Z" fill="currentColor" stroke="#05090b" stroke-width="4"/>',
     shapes = '<path d="M6 40L16 12H32L42 40Z" fill="none" stroke="currentColor" stroke-width="4"/><path d="M18 30H30" stroke="currentColor" stroke-width="4"/>',
+    tech = '<circle cx="24" cy="25" r="17" fill="none" stroke="currentColor" stroke-width="3.6"/><path d="M20 8L24 2.5L28 8Z" fill="currentColor"/><rect x="14" y="17" width="4" height="16" fill="currentColor"/><rect x="22" y="17" width="4" height="16" fill="currentColor"/><rect x="30" y="17" width="4" height="16" fill="currentColor"/>',
+    tech2 = '<circle cx="24" cy="25" r="17" fill="none" stroke="currentColor" stroke-width="3.6"/><path d="M20 8L24 2.5L28 8Z" fill="currentColor"/><rect x="18" y="17" width="4" height="16" fill="currentColor"/><rect x="26" y="17" width="4" height="16" fill="currentColor"/>',
+    nuke = '<path d="M24 3L29.5 12V30L37 37V44H30L27 40H21L18 44H11V37L18.5 30V12Z" fill="currentColor"/><path d="M18.5 17H29.5M18.5 21H29.5" stroke="#0a0d0f" stroke-width="2"/>',
+    star = '<path d="M24 4L30 18L45 19L33.5 28.5L37.5 43L24 35L10.5 43L14.5 28.5L3 19L18 18Z" fill="currentColor"/>',
+    starMark = '<path d="M24 3L30 17.5L45.5 18.5L33.5 28.5L37.5 44L24 35.5L10.5 44L14.5 28.5L2.5 18.5L18 17.5Z" fill="currentColor" stroke="#05090b" stroke-width="3"/>',
+    triangle = '<path d="M24 5L45 43H3Z" fill="currentColor" stroke="#05090b" stroke-width="3.5"/>',
+    dot = '<circle cx="24" cy="24" r="19" fill="currentColor"/>',
 }
 K.Kinds = {
     { key = 'x', title = "Experimentals", glyph = 'exp' },
     { key = 'c', title = "Commanders lost", glyph = 'acu' },
+    { key = 'g', title = "Game enders", glyph = 'star' },
+    { key = 'n', title = "Nukes", glyph = 'nuke' },
+    { key = 't', title = "Tech levels", glyph = 'tech' },
 }
-K.Rank = { c = 3, x = 2, k = 1 }
+K.Rank = { c = 5, g = 4, n = 3, x = 2, k = 1, t = 0 }
+K.Gold = 'ffd76a'     -- game enders
+K.Nuke = 'ffd23e'     -- nuclear launches
+K.WaveHeight = 13     -- the wave's reach above and below the groove at its highest (units)
+K.WaveColumn = 4      -- the wave's columns (units)
 
 local bar = false
 local status = false
@@ -466,6 +480,33 @@ local function Players()
     return players, table.getn(teams)
 end
 
+-- A unit's name as the game shows it, from its blueprint id; nil when not known.
+local function UnitName(id)
+    local bp = id and __blueprints[id]
+    if not bp then
+        return nil
+    end
+    local name = bp.General and bp.General.UnitName
+    if name then
+        return LOC(name)
+    end
+    return bp.Description and LOC(bp.Description) or nil
+end
+
+-- A unit's icon file, as the build menu shows it, or nil.
+local function UnitIcon(id)
+    local bp = id and __blueprints[id]
+    local name = bp and bp.Display and bp.Display.IconName or id
+    if not name then
+        return nil
+    end
+    local path = UIUtil.UIFile('/icons/units/' .. name .. '_icon.dds', true)
+    if path and DiskGetFileInfo(path) then
+        return path
+    end
+    return nil
+end
+
 local function ArmyColor(color)
     if type(color) ~= 'string' then
         return 'ffffffff'
@@ -496,7 +537,8 @@ function Create(keepMoments)
 
     -- open: 0 slim .. 1 the events view at full height
     local state = { open = 0, want = false, pinned = false, graph = false, ahead = true, off = {},
-        restX = false, restY = false, restAt = false, outAt = false, shownVersion = -1, hover = false }
+        restX = false, restY = false, restAt = false, outAt = false, shownVersion = -1, hover = false, watched = 0,
+        drawnAt = 0 }
 
     local function ExtraHeight()
         return K.ViewTop + K.Lane * table.getn(players) + K.TeamGap * math.max(0, teamCount - 1) + K.ViewBottom +
@@ -941,8 +983,35 @@ function Create(keepMoments)
         if m.k == 'c' then
             local by = m.by and players[laneOf[m.by]]
             return "Commander lost", by and LOCF("Destroyed by %s", by.name) or "Destroyed"
-        elseif m.k == 'x' then
+        elseif m.k == 'x' or m.k == 'g' then
+            local name = UnitName(m.u)
+            if name then
+                return LOCF("%s finished", name), p.name or ''
+            elseif m.k == 'g' then
+                return "Game ender finished", p.name or ''
+            end
             return m.n > 1 and LOCF("%d experimentals finished", m.n) or "Experimental finished", p.name or ''
+        elseif m.k == 'n' then
+            return "Nuclear launch", p.name or ''
+        elseif m.k == 't' then
+            -- the first of the match, or of the player's team, says so
+            local first, teamFirst = true, true
+            for _, o in Events.Moments() do
+                if o.k == 't' and o.lv == m.lv and o.t < m.t then
+                    first = false
+                    local q = players[laneOf[o.p]]
+                    if q and q.team == p.team then
+                        teamFirst = false
+                    end
+                end
+            end
+            local title = LOCF("First Tech %d factory", m.lv or 2)
+            if first then
+                title = LOCF("%s of the match", title)
+            elseif teamFirst and teamCount > 1 then
+                title = LOCF("%s of team %d", title, p.team or 1)
+            end
+            return title, p.name or ''
         end
         return m.n > 1 and LOCF("%d experimentals lost", m.n) or "Experimental lost", p.name or ''
     end
@@ -996,7 +1065,7 @@ function Create(keepMoments)
             p:Destroy()
         end
         pips = {}
-        local counts = { x = 0, c = 0 }
+        local counts = {}
         local perLane = {}
         -- marks on the groove: team 1 above the line, the others below
         local grooveY = scrubber.Top() + scrubber.Height() / 2
@@ -1010,9 +1079,11 @@ function Create(keepMoments)
             local above = p.team == 1
             local y = grooveY + (above and -1 or 1) * Scale(10)
             local pip
-            if m.k == 'c' then
-                pip = MarkFor(m, XOf(m.t), y, 10, row, 9)
-                local i = Glyph(pip, 'diamond', 10, 'ff4a3c', 1)
+            local shape = ({ c = { 'diamond', 10, 'ff4a3c' }, g = { 'starMark', 12, K.Gold },
+                n = { 'triangle', 10, K.Nuke }, t = { 'dot', 6, Palette().soft } })[m.k]
+            if shape then
+                pip = MarkFor(m, XOf(m.t), y, shape[2], row, 9)
+                local i = Glyph(pip, shape[1], shape[2], shape[3], 1)
                 LayoutHelpers.AtCenterIn(i, pip)
             else
                 pip = MarkFor(m, XOf(m.t), y, 8, row, 9)
@@ -1083,7 +1154,7 @@ function Create(keepMoments)
                 end
                 local p = players[index]
                 local tile = MarkFor(top, g.x, LaneY(index), K.Marker, view, 8)
-                local rim = top.k == 'c' and K.Bad or ArmyColor(p.color)
+                local rim = top.k == 'c' and K.Bad or top.k == 'g' and 'ff' .. K.Gold or ArmyColor(p.color)
                 local face = Rect(tile, 'ff070c0e', 1)
                 LayoutHelpers.FillParent(face, tile)
                 for _, side in { 'top', 'bottom', 'left', 'right' } do
@@ -1100,10 +1171,24 @@ function Create(keepMoments)
                         if side == 'left' then r.Left:Set(tile.Left) else r.Left:Set(function() return tile.Right() - 1 end) end
                     end
                 end
-                local mark = Glyph(tile, top.k == 'c' and 'acu' or 'exp', K.Marker - 5,
-                    top.k == 'c' and 'f1f6f7' or string.sub(ArmyColor(p.color), 3), 3)
-                LayoutHelpers.AtCenterIn(mark, tile)
-                if top.k ~= 'x' then
+                -- the unit's own icon for experimentals and game enders, else the kind's picture
+                local icon = (top.k == 'x' or top.k == 'k' or top.k == 'g') and UnitIcon(top.u)
+                if icon then
+                    local picture = Bitmap(tile, icon)
+                    picture:DisableHitTest()
+                    LayoutHelpers.FillParentFixedBorder(picture, tile, 1)
+                    picture.Depth:Set(function() return tile.Depth() + 3 end)
+                    if top.k == 'k' then
+                        picture:SetAlpha(0.5)
+                    end
+                else
+                    local look = ({ c = { 'acu', 'f1f6f7' }, n = { 'nuke', K.Nuke },
+                        t = { top.lv == 3 and 'tech' or 'tech2', Palette().glow } })[top.k] or
+                        { 'exp', string.sub(ArmyColor(p.color), 3) }
+                    local mark = Glyph(tile, look[1], K.Marker - 5, look[2], 3)
+                    LayoutHelpers.AtCenterIn(mark, tile)
+                end
+                if top.k == 'k' or top.k == 'c' then
                     local x = Glyph(tile, 'cross', 9, 'ff4a3c', 4)
                     LayoutHelpers.AtRightIn(x, tile, 0)
                     LayoutHelpers.AtBottomIn(x, tile, 0)
@@ -1120,15 +1205,75 @@ function Create(keepMoments)
             end
         end
     end
+    -- the wave on the groove: the mass every army lost, per column of a few pixels, smoothed, reaching up and down
+    -- from the groove. Full height is the 90th percentile of the columns, not the largest: a game's end (a defeated
+    -- army loses every unit at once) loses tens of times more than any fight, and would flatten the rest; the square
+    -- root lets the smaller fights show beside the large ones.
+    local waves = {}
+    local function DrawWave(playhead)
+        for _, w in waves do
+            w:Destroy()
+        end
+        waves = {}
+        local list, every = Events.Heat()
+        local limit = state.ahead and Events.Furthest() or math.min(playhead, Events.Furthest())
+        local column = math.max(2, Scale(K.WaveColumn))
+        local left = scrubber.Left()
+        local sums = {}
+        for _, stretch in list do
+            if stretch.t <= limit then
+                local first = math.floor((XOf(stretch.t) - left) / column)
+                local last = math.max(first, math.floor((XOf(math.min(stretch.t + every, limit)) - left) / column))
+                for c = first, last do
+                    sums[c] = (sums[c] or 0) + stretch.v / (last - first + 1)
+                end
+            end
+        end
+        local smooth = {}
+        for c, v in sums do
+            for d = -1, 1 do
+                smooth[c + d] = (smooth[c + d] or 0) + v * (d == 0 and 0.5 or 0.25)
+            end
+        end
+        local sorted = {}
+        for _, v in smooth do
+            if v > 0 then
+                table.insert(sorted, v)
+            end
+        end
+        local count = table.getn(sorted)
+        if count == 0 then
+            return
+        end
+        table.sort(sorted)
+        local top = sorted[math.max(1, math.ceil(count * 0.9))]
+        local grooveY = scrubber.Top() + scrubber.Height() / 2
+        local reach = Scale(K.WaveHeight)
+        local color = Alpha(Palette().glow, 0x58)
+        for c, v in smooth do
+            local h = math.floor(reach * math.sqrt(math.min(1, v / top)))
+            local x = left + c * column
+            if h >= 1 and x >= left and x < scrubber.Right() then
+                local w = Rect(row, color, 3)
+                w.Left:Set(x)
+                w.Width:Set(column)
+                w.Top:Set(math.floor(grooveY - h))
+                w.Height:Set(2 * h)
+                table.insert(waves, w)
+            end
+        end
+    end
     local function DrawMoments(playhead)
         local shown = Shown(playhead)
+        DrawWave(playhead)
         DrawPips(shown, playhead)
         DrawTiles(shown, playhead)
     end
 
+    -- with the eye closed only what was watched: the moments still to come are known, and would give the game away
     local function NextMoment(direction, playhead)
         local best = nil
-        for _, m in Shown(1e12) do
+        for _, m in Shown(state.ahead and 1e12 or state.watched) do
             local target = m.t - K.EarlyTicks
             if direction > 0 and target > playhead + 10 and (not best or target < best) then
                 best = target
@@ -1205,6 +1350,7 @@ function Create(keepMoments)
     local shownHidden = nil
     local shownSkin = UIUtil.GetCurrentSkinName and UIUtil.GetCurrentSkinName()
     watcher.OnFrame = function(self, delta)
+        Events.Poll()
         local progress = ReplaySeekProgress()
         local tick = GameTick()
         local playhead = progress and progress.targetTick or tick
@@ -1212,6 +1358,7 @@ function Create(keepMoments)
             state.played = state.played + (tick - state.playedTick) / 10 -- the sim runs 10 ticks a game second
         end
         state.playedTick = tick
+        state.watched = math.max(state.watched, tick)
 
         -- the mouse: resting on the bar opens the view, leaving it closes it unless Events keeps it open
         local mouse = GetMouseScreenPos()
@@ -1356,9 +1503,13 @@ function Create(keepMoments)
                 state.playheadGlow.Left:Set(x - math.floor(state.playheadGlow.Width() / 2))
                 state.playheadLine.Left:Set(x - math.floor(state.playheadLine.Width() / 2))
             end
-            -- redraw the moments when there are new ones, or the playhead crossed a second
+            -- redraw the moments when there are new ones or the playhead crossed a second, at most once a second (the
+            -- hidden process adds some every half second, and a fast replay crosses many seconds); a change of the view
+            -- itself (shownVersion -1) at once
             local version = Events.Version()
-            if version ~= state.shownVersion or math.floor(playhead / 10) ~= math.floor(shownPlayhead / 10) then
+            local changed = version ~= state.shownVersion or math.floor(playhead / 10) ~= math.floor(shownPlayhead / 10)
+            if changed and (state.shownVersion == -1 or now - state.drawnAt >= 1) then
+                state.drawnAt = now
                 state.shownVersion = version
                 shownPlayhead = playhead
                 DrawMoments(playhead)
