@@ -2531,6 +2531,7 @@ function LobbyView:Build()
     ticker:DisableHitTest()
     LayoutHelpers.SetDimensions(ticker, 1, 1)
     LayoutHelpers.AtLeftTopIn(ticker, root, 0, 0)
+    -- The first frame paints again: a host's lobby moves slots and adds AIs after this screen is built (FAF CreateUI).
     ticker.elapsed = kRefreshSeconds
     ticker:SetNeedsFrameUpdate(true)
     ticker.OnFrame = function(self, delta)
@@ -3081,7 +3082,6 @@ function Create(api, before)
     view:Build()
     current = view
     view:SetClassic(Prefs.GetFromCurrentProfile('scfa_lobby_classic') and true or false)
-    view:Refresh()
     LOG('scfa-re lobby: shown')
     return view
 end

@@ -111,6 +111,7 @@ function Notifier:Toast(notice)
         return false
     end)
     toast.ends = GetSystemTimeSeconds() + kToastSeconds
+    toast.kind = notice.kind
     table.insert(self.toasts, 1, toast)
     import('/scfa/modules/lua/ui/launcher/anim.lua').FadeIn(toast, 0.2)
     while table.getn(self.toasts) > kMaxToasts do
@@ -206,6 +207,13 @@ function Notifier:PollFriends()
     if not rawget(_G, 'FafOnline_Contacts') then
         return
     end
+    -- The social IDs can arrive before player_info. Until the roster arrives,
+    -- an absent player has unknown presence. FAF includes our own login in
+    -- player_info even when nobody else is online.
+    if not self.friends and rawget(_G, 'FafOnline_Players') then
+        local _, total = FafOnline_Players('', 1)
+        if total == 0 then return end
+    end
     local contacts = FafOnline_Contacts()
     local online = {}
     for _, item in (contacts.friends or {}) do
@@ -236,6 +244,10 @@ function Notifier:PollChat()
     end
     local status = FafChat_Status()
     if status.state ~= 'joined' then
+        if self.chatStarted then
+            self.chatStarted = false
+            self.chatSeen = {}
+        end
         return
     end
     local nick = string.lower(status.nick or '')
@@ -321,8 +333,60 @@ function Notifier:PollParty()
     self.partyInvites = now
 end
 
+-- What an account's own notices are; updates, maps and join failures belong to no account and stay.
+local kAccountKinds = { friend = true, message = true, mention = true, match = true, party = true }
+
+--- The notices and toasts of the account that signed out or switched.
+function Notifier:ClearHistory()
+    -- The newest notices come first, so the unseen ones are the first `unseen`: count those that stay.
+    local notices, toasts, unseen = {}, {}, 0
+    for index, notice in ipairs(self.notices) do
+        if not kAccountKinds[notice.kind] then
+            table.insert(notices, notice)
+            if index <= self.unseen then
+                unseen = unseen + 1
+            end
+        end
+    end
+    for _, toast in self.toasts do
+        if kAccountKinds[toast.kind] then
+            toast:Destroy()
+        else
+            table.insert(toasts, toast)
+        end
+    end
+    self.notices, self.toasts = notices, toasts
+    self.unseen = unseen
+    self:PlaceToasts()
+    self:PaintBell()
+end
+
 function Notifier:Poll()
-    for _, source in { 'PollFriends', 'PollChat', 'PollMatch', 'PollParty' } do
+    local status = self.launcher.lastStatus
+    -- Keyed on the account, not the lobby connection: a lobby that reconnects keeps what was seen.
+    -- A sign-in from the FAF client's token has no login until the lobby's welcome; that is no account yet. Each FAF
+    -- server has a sign-in of its own, so the same login on another server is another account.
+    local login = status and status.signIn == 'signedin' and status.login or ''
+    local account = login ~= '' and ((status.server or '') .. '/' .. login) or nil
+    if self.account ~= account then
+        if self.account then
+            self:ClearHistory()
+        end
+        self.account = account
+        self.friends, self.partyInvites = nil, nil
+        self.matchState, self.matchCount = nil, nil
+        self.chatStarted, self.chatSeen = false, {}
+    end
+    if not account then
+        self:ExpireToasts()
+        return
+    end
+    -- Friends, matches and party come from the lobby; chat has its own connection and goes on while the lobby retries.
+    local sources = { 'PollChat' }
+    if status.lobby == 'signedin' then
+        sources = { 'PollFriends', 'PollChat', 'PollMatch', 'PollParty' }
+    end
+    for _, source in sources do
         local ok, why = pcall(self[source], self)
         if not ok and not self.failed then
             self.failed = true
