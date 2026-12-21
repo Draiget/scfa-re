@@ -2452,7 +2452,13 @@ float moho::CMauiControl::Layout(
   if (!mLayoutValid) {
     // The observer first: it works the seven out and subscribes to them. A change while they are read below clears
     // mLayoutValid again through its OnDirty, so the next call reads afresh. A value that cannot be worked out (the
-    // observer's call fails too) is read again next time, as before; LuaPlus refusing turns the copy off here.
+    // observer's call fails too) is read directly; a failed observer gets no OnDirty, so it is tried again after a
+    // wait of reads that doubles with each failure. LuaPlus refusing turns the copy off here.
+    constexpr std::uint16_t kLayoutRetryMax = 256;
+    if (mLayoutRetryIn > 0) {
+      --mLayoutRetryIn;
+      return CScriptLazyVar_float::GetValue(&LayoutVar(field));
+    }
     bool watched = false;
     try {
       watched = WatchLayout();
@@ -2460,6 +2466,13 @@ float moho::CMauiControl::Layout(
       mLayoutObserverFailed = true;
     }
     mLayoutValid = watched;
+    if (watched) {
+      mLayoutRetryWait = 1;
+    } else {
+      mLayoutRetryIn = mLayoutRetryWait;
+      mLayoutRetryWait =
+        static_cast<std::uint16_t>((std::min)(mLayoutRetryWait * 2, static_cast<int>(kLayoutRetryMax)));
+    }
     if (!watched) {
       // One of the seven cannot be worked out (a control nobody placed): only the one asked for is read, as without
       // the copy, so asking a control's depth never evaluates (and warns about) its edges.
