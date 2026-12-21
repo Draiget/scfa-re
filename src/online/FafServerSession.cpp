@@ -581,7 +581,6 @@ namespace scfa::online
           // A feed without launched_at must not bypass the five-minute spectator delay.
           // Count from first sight in that case, keeping the estimate across later game_info updates.
           if (game.state == "playing" && !game.launchedAt) {
-            const auto previous = mGames.find(game.uid);
             game.launchedAt =
               previous != mGames.end() && previous->second.state == "playing" && previous->second.launchedAt
               ? *previous->second.launchedAt

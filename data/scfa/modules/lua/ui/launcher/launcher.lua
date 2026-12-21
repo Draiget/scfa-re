@@ -3249,7 +3249,9 @@ end
 function Launcher:WatchLiveReplay(uid)
     if self.hosted or Battle.Leave('WatchLiveReplay', { uid }) then return end
     if self.page ~= 'replays' then self:ShowPage('replays') end
-    local view = self.replaysView
+    -- The Replays page may have failed to build, leaving the launcher on another page.
+    local view = self.page == 'replays' and self.replaysView
+    if not view then return end
     if view.tab ~= 'live' then view:SetTab('live') end
     view.liveList.selectedKey = uid
     view:Refresh()
