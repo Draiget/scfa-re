@@ -736,11 +736,14 @@ do
                 if view.Wanted() then
                     view.Create(api)
                     -- FAF's chat line has the keyboard here, and its Esc (a phone's Back) asks about leaving: the
-                    -- dialog or list on top goes first, our screen's or FAF's.
+                    -- dialog or list on top goes first, our screen's or FAF's, then the main menu over the room.
                     local escPressed = GUI.chatEdit.OnEscPressed
                     GUI.chatEdit.OnEscPressed = function(self, text)
+                        local room = view.Current and view.Current()
+                        local browser = room and room.browser
                         return import('/scfa/modules/lua/ui/launcher/widgets.lua').CloseNewest()
                             or import('/lua/ui/controls/popups/popup.lua').CloseNewest()
+                            or (browser and browser.Escape and browser.Escape())
                             or escPressed(self, text)
                     end
                 end

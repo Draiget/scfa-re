@@ -65,18 +65,26 @@ function Open(view)
     end
     cover.Back = Back
     local function Cancel()
-        confirmation:Destroy()
+        if confirmation and not IsDestroyed(confirmation) then
+            confirmation:Destroy()
+        end
         confirmation = nil
     end
-    Escape.PushEscapeHandler(function()
+    -- Esc closes the confirmation, else returns to the room. FAF's chat line, which keeps the keyboard, calls it too.
+    local function OnEscape()
         if confirmation then Cancel() else Back() end
-    end)
+        return true
+    end
+    cover.Escape = OnEscape
+    Escape.PushEscapeHandler(OnEscape)
     -- A UI scale change can rebuild the room without a click on Return.
     cover.OnDestroy = Detach
     local function Confirm(game)
         if confirmation then return end
         local width = Widgets.FrameUnits()
         confirmation = Widgets.Modal(cover, math.min(540, width - 24), 186)
+        -- Esc reaches Widgets.CloseNewest first, which calls this instead of destroying the dialog behind our back.
+        confirmation.Close = Cancel
         local box = confirmation.panel
         local action = hosting and 'Close your lobby' or 'Leave this lobby'
         Theme.SetText(Line(box, 20, 17, C.text), action .. (game and ' and switch games?' or '?'))
@@ -97,12 +105,18 @@ function Open(view)
                     Widgets.Message(cover, hosting and 'Still hosting' or 'Still in the lobby', why)
                     return
                 end
+                target.at = GetSystemTimeSeconds()
                 SetFrontEndData('scfaHostedRoomJoin', target)
             end
             Back()
-            -- Remove FAF's own room handler too, just as its confirmed Exit does.
+            -- FAF's confirmed Exit: its room handler goes, and under /gpgnet the engine closes the room through
+            -- lobby.ReturnToMenu once; calling ReturnToMenu here as well ran it twice.
             Escape.PopEscapeHandler()
-            import('/lua/ui/lobby/lobby.lua').ReturnToMenu(false)
+            if HasCommandLineArg('/gpgnet') then
+                Escape.SafeQuit()
+            else
+                import('/lua/ui/lobby/lobby.lua').ReturnToMenu(false)
+            end
         end, 'danger', { width = 165 })
         L.AtRightIn(yes, box, 24)
         L.AtBottomIn(yes, box, 20)

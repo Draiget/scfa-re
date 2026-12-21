@@ -2590,6 +2590,9 @@ function FindListedGame(uid, server)
     end
 end
 
+-- How long a switch chosen in a room waits for the room to close and the launcher to take it, in seconds.
+local kPendingJoinSeconds = 60
+
 --- A confirmed switch from our room or a Discord click (#561). Recheck the game and use the
 --- list's normal Join for passwords, game files and featured mods.
 function Launcher:TakePendingJoin()
@@ -2603,6 +2606,15 @@ function Launcher:TakePendingJoin()
     if ok and type(pending) == 'table' and pending.uid then
         if status.match == 'running' or status.match == 'ending' then return end
         SetFrontEndData('scfaHostedRoomJoin', false)
+        -- A switch is taken seconds after its room closes. One kept through a lost FAF connection is dropped, so a
+        -- later sign-in doesn't join an old game unasked.
+        if pending.at and GetSystemTimeSeconds() - pending.at > kPendingJoinSeconds then
+            LOG('LAUNCHER: a Join from the lobby for game ' .. pending.uid .. ' dropped: chosen too long ago')
+            if self.notify then
+                self.notify:Add('game', 'Could not join from lobby', 'The game was chosen over a minute ago.')
+            end
+            return
+        end
         uid, server, source = pending.uid, pending.server, 'lobby'
     elseif rawget(_G, 'FafOnline_TakeDiscordJoin') then
         uid, source = FafOnline_TakeDiscordJoin(), 'Discord'

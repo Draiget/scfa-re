@@ -265,6 +265,12 @@ namespace scfa::server
       std::uint32_t behindBeats = 0;
       double behindSeconds = 0.0; // how long the oldest view it hasn't acked whole has waited
       double silentSeconds = 0.0; // since its channel was last heard (0 before it joined, when lost or gone)
+      // Its link's datagram counts so far (remote/net/NetChannel.h `ChannelStats`): the log says them when the link
+      // stalls and moves again, so the two lines tell what got through in between.
+      std::uint64_t datagramsSent = 0;
+      std::uint64_t datagramsAcked = 0;
+      std::uint64_t datagramsLost = 0;
+      std::uint64_t datagramsReceived = 0;
     };
     [[nodiscard]] std::vector<SSeatState> Seats();
     /** Plan WP17.2: each verdict made since the last call, as the seat stood then (uid, name and the verdict fields).

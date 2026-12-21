@@ -1836,8 +1836,9 @@ function LobbyView:Build()
     Head('Team', 'team', 'left')
     Head('Faction', 'faction', layout == 'compact' and 'centre' or 'left')
     Head('Colour', 'color', 'centre')
-    -- The speed the game runs at, or the range it can drop through (simspeed.lua).
-    Head('Sim speed', 'cpu', 'left')
+    -- The speed the game runs at, or the range it can drop through (simspeed.lua); a narrow column's heading is shorter.
+    local cpuColumn = Column(layout, 'cpu')
+    Head((cpuColumn and cpuColumn.width < 70) and 'Speed' or 'Sim speed', 'cpu', 'left')
     if withOthers then
         Head('Link', 'link', 'left')
         Head('Ping', 'ping')

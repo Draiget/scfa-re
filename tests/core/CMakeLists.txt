@@ -20,6 +20,7 @@ add_executable(scfa_core_tests EXCLUDE_FROM_ALL
   CrashUploadTests.cpp
   TelemetryTests.cpp
   LoggingTests.cpp
+  PaceLogTests.cpp
   HeapTests.cpp
   FastCoresTests.cpp
   ConsoleTests.cpp
