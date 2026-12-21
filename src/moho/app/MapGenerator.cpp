@@ -159,10 +159,19 @@ std::expected<void, std::string> moho::mapgen::InstallGeneratedMap(
   if (!ParseGeneratedMapName(name)) {
     return std::unexpected("invalid generated map name");
   }
-  // Use the same volume for the rename. An app killed by Android can leave its working folder behind.
-  const auto tag = std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
-  const auto work = maps / (".scfa-map-" + tag);
+  // Use the same volume for the rename. An app killed by Android can leave its working folder behind, and the
+  // launcher calls one generation at a time, so any such folder is an earlier run's: DiskFindFiles would list it.
+  constexpr std::string_view kWorkPrefix = ".scfa-map-";
   std::error_code error;
+  for (fs::directory_iterator entry(maps, error), end; !error && entry != end; entry.increment(error)) {
+    if (entry->path().filename().string().starts_with(kWorkPrefix)) {
+      std::error_code ignored;
+      fs::remove_all(entry->path(), ignored);
+    }
+  }
+  const auto tag = std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+  const auto work = maps / (std::string(kWorkPrefix) + tag);
+  error.clear();
   if (!fs::create_directory(work, error)) {
     return std::unexpected("can't prepare the map folder: " + error.message());
   }
@@ -197,6 +206,9 @@ std::expected<void, std::string> moho::mapgen::InstallGeneratedMap(
       fs::rename(backup, folder, error);
     }
     return std::unexpected("can't put the generated map in place: " + why);
+  }
+  if (replacing) {
+    fs::remove_all(backup, error); // its scenario would show in the map list beside the complete map
   }
   return {};
 }

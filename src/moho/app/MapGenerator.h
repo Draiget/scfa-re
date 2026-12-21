@@ -56,7 +56,7 @@ namespace moho::mapgen
   /** A stopped generator may leave the scenario but no terrain, save or script. */
   [[nodiscard]] bool HasGeneratedMap(const std::filesystem::path& maps, const std::string& name);
 
-  /** Run in a fresh directory. Only make a complete map visible, keeping any previous incomplete copy. */
+  /** Run in a fresh directory. Only a complete map becomes visible, in place of an incomplete copy. */
   [[nodiscard]] std::expected<void, std::string> InstallGeneratedMap(
     const std::filesystem::path& maps,
     const std::string& name,

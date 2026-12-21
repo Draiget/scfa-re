@@ -3192,7 +3192,8 @@ function Launcher:WatchReplay(path, onStatus)
         return true
     end
     -- A failed generation must be retryable. Never use the vault's second-Watch fallback for a generated map.
-    if wanted and string.find(wanted.map or '', '^neroxis_map_generator_') and rawget(_G, 'FafLibrary_GenerateMap') then
+    if wanted and string.find(string.lower(wanted.map or ''), '^neroxis_map_generator_') and
+        rawget(_G, 'FafLibrary_GenerateMap') then
         if not ScfaLibrary_HasMap(wanted.map) then
             return self:GenerateReplayMap(path, wanted.map, onStatus)
         end
