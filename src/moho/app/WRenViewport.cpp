@@ -96,8 +96,7 @@ namespace moho
   extern bool ren_Fx;
   extern bool ren_Terrain;
   // Added in our engine implementation (the map editor's mesh terrain): false skips only the height field's
-  // surface. ren_Terrain off skips the whole terrain block, the shadow map with it, so ground drawn as models
-  // would have no shadows.
+  // surface; the shadow pass then leaves its depth out too.
   bool ren_TerrainSurface = true;
   extern bool ren_ShowSkeletons;
   extern bool ren_Water;
@@ -1767,7 +1766,9 @@ void moho::WRenViewport::RenderWorldView(
 
   moho::TerrainCommon* const terrain = worldView->mTerrain.get();
 
-  if (moho::ren_Terrain && terrain != nullptr) {
+  // ren_Terrain off (map scripts that draw their ground as meshes) still runs this block: the terrain's draws skip
+  // themselves, while the render context keeps the camera the water passes below read, and the meshes keep shadows.
+  if (terrain != nullptr) {
     // Per-frame render-context update (TerrainCommon slot 5). The viewport block is the 3 contiguous Vector2i fields
     // (mScreenPos/mScreenSize/mFullScreen). minimapPass is always false from this call site; forceRegenerate
     // is the `ren_RegenShore` latch taken on entry. Passing 1 here rebuilt the whole shoreline every frame.
@@ -1907,8 +1908,8 @@ void moho::WRenViewport::RenderWorldView(
   }
   // Added in our engine implementation (ren_RayBounce): one bounce of diffuse light by ray, from the lit frame so
   // far (copied into the refraction copy, which the water copies again later), before effects and water draw over
-  // it. Only when the terrain pass ran (it publishes this frame's ray scene through the shadow renderer) and at
-  // high fidelity (where the water copies the frame into the refraction copy again before it draws).
+  // it. Only with the ground drawn (ren_Terrain; the terrain pass publishes this frame's ray scene through the shadow
+  // renderer) and at high fidelity (where the water copies the frame into the refraction copy again before it draws).
   if (
     moho::BounceLight& bounce = moho::BounceLight::Get(); moho::ren_Terrain && terrain != nullptr &&
     moho::graphics_Fidelity >= 2 && bounce.IsActive() && mPrimaryTargetLocks[mHead]
