@@ -26,7 +26,7 @@ namespace
 
   TEST_F(
     LuaLobbyEntry,
-    OnlyAnAcceptedPeerJoinPreparesTheRoom
+    JoinLeavesLoadingTheRoomToTheLobby
   )
   {
     LoadLauncherLang();
@@ -40,8 +40,6 @@ namespace
         if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
         if path == '/scfa/modules/lua/ui/room/roomview.lua' then
           loads = loads + 1
-          preparedAfterSend = sent
-          error('room unavailable')
         end
         return { Leave = function() return false end }
       end
@@ -55,10 +53,10 @@ namespace
       accepted = false
       launcher:Join({ uid = '2' })
       assert(loads == 0 and launcher.lastError)
-      -- An accepted one loads the room screen after the request went out; a failing load is not an error.
+      -- Even an accepted join leaves the room import out of the click handler.
       sent, accepted = false, true
       launcher:Join({ uid = '3' })
-      assert(loads == 1 and preparedAfterSend and not launcher.lastError)
+      assert(sent and loads == 0 and not launcher.lastError)
     )LUA");
   }
 

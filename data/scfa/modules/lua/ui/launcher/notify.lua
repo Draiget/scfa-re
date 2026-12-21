@@ -208,7 +208,8 @@ function Notifier:PollFriends()
         return
     end
     -- The social IDs can arrive before player_info. Until the roster arrives,
-    -- an absent player has unknown presence, not a confirmed offline state.
+    -- an absent player has unknown presence. FAF includes our own login in
+    -- player_info even when nobody else is online.
     if not self.friends and rawget(_G, 'FafOnline_Players') then
         local _, total = FafOnline_Players('', 1)
         if total == 0 then return end
