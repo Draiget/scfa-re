@@ -13,11 +13,11 @@ With modern lighting on, units (`PBR()` of mesh.fx, all four factions' high-fide
 | Albedo | as stored | decoded (power 2.2) |
 | Sun | `sunDiffuse * lightMultiplier`, gamma | decoded sun colour times the multiplier times `ren_ModernSun`; Lambert plus a GGX highlight (Smith visibility, Schlick fresnel) |
 | Shadow side, units | env cube level 5 dimmed by the shadow correction, plus half the ambient | env cube at `ren_ModernSkyMip` (decoded) plus the map's fill and ambient colours, times `ren_ModernSky` and the occlusion |
-| Shadow side, ground | `ShadowFillColor * (1 - light)` | the map's fill and ambient colours (decoded, brighter on what faces up) plus `scfaSkyLight`, times `ren_ModernSky` and the occlusion |
+| Shadow side, ground | `ShadowFillColor * (1 - light)` | the map's fill and ambient colours (decoded, brighter on what faces up) plus the sky's light from the map's environment cube (`scfaSkyLight`), times `ren_ModernSky` and the occlusion |
 | Reflection, units | env cube at the roughness level, halved, plus 0.15 of the ambient | env cube at `roughness * ren_ModernSkyMip`, weighted by an analytic environment response, times `ren_ModernReflection` |
 | Output | as computed, 8-bit | times `ren_ModernExposure`, a filmic curve (the ACES fit) unless the HDR frame's own curve follows, encoded again |
 
-The ground's effect has no environment cube (it is at its 16-sampler limit), so its sky term comes from the map's colours; `scfaSkyLight` (zero for now) is where a computed sky irradiance goes.
+The ground's effect has no environment cube (it is at its 16-sampler limit). The engine reads the cube the terrain's `<default>` environment names once per map (`SkyIrradiance.cpp`: the six faces' smallest level of at most 16 texels, decoded to linear light, the upper half-sphere weighted by the cosine to level ground and by each texel's solid angle) and sets it as `scfaSkyLight`, times `ren_ModernGroundSky`; the log says "Modern lighting: the sky's light on the ground from ...". A cube the reader can't decode (DX10 header, BC4-7) leaves the ground the map's colours only, with a warning.
 
 What is not changed: props and trees (`NormalMappedPS`, see `ren_PropsGgx`), wrecks, the medium and low fidelity shaders, water, particles and the sky. Dynamic lights keep working: on units they are their own pass; on the ground the light the dynamic lights patch adds to `CalculateLighting`'s light term is carried into the modern result.
 
@@ -37,6 +37,7 @@ What is not changed: props and trees (`NormalMappedPS`, see `ren_PropsGgx`), wre
 | `ren_ModernFill` | 0.5 | share of the map's shadow fill colour |
 | `ren_ModernAmbient` | 0.5 | share of the map's ambient colour (times its multiplier) |
 | `ren_ModernSkyMip` | 7 | the env cube's level that lights units from all sides |
+| `ren_ModernGroundSky` | 1 | share of the environment cube's sky light in the ground's shadow side |
 
 All but the first are live (effect parameters `scfaModernLight`, `scfaModernLight2`, set once a frame).
 

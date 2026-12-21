@@ -3,7 +3,9 @@
 #include "moho/render/lighting/ModernLighting.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <cstring>
+#include <string>
 
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/EffectVariable.hpp"
@@ -12,7 +14,15 @@
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DDeviceResources.h"
 #include "moho/render/d3d/ShaderVar.h"
+#include "moho/misc/FileWaitHandleSet.h"
 #include "moho/render/lighting/ModernLightingPatch.h"
+#include "moho/render/lighting/SkyIrradiance.h"
+#include "moho/sim/CWldMap.h"
+
+namespace moho
+{
+  [[nodiscard]] IWldTerrainRes* REN_GetTerrainRes();
+} // namespace moho
 
 namespace moho::lighting
 {
@@ -24,6 +34,7 @@ namespace moho::lighting
   static float ren_ModernFill = 0.5f;
   static float ren_ModernAmbient = 0.5f;
   static float ren_ModernSkyMip = 7.0f;
+  static float ren_ModernGroundSky = 1.0f;
 
   static TConVar<int> gTConVar_ren_ModernLighting(
     "ren_ModernLighting",
@@ -63,6 +74,12 @@ namespace moho::lighting
     "ren_ModernAmbient",
     "Modern lighting: share of the map's ambient colour (times its light multiplier) in the shadow side's light (0.5).",
     &ren_ModernAmbient
+  );
+  static TConVar<float> gTConVar_ren_ModernGroundSky(
+    "ren_ModernGroundSky",
+    "Modern lighting: share of the sky's light, from the map's environment cube, in the ground's shadow side (1; 0 "
+    "leaves the ground the map's fill and ambient colours only).",
+    &ren_ModernGroundSky
   );
   static TConVar<float> gTConVar_ren_ModernSkyMip(
     "ren_ModernSkyMip",
@@ -110,6 +127,65 @@ namespace moho::lighting
     {
       static State* const state = new State();
       return *state;
+    }
+
+    // The sky's light on level ground from the map's default environment cube, read once per cube (the file the
+    // terrain's "<default>" environment names): the ground's effect has no cube of its own.
+    struct SkyCache
+    {
+      std::string path;
+      bool valid = false;
+      float rgb[3] = {0.0f, 0.0f, 0.0f};
+    };
+
+    const SkyCache& GroundSky()
+    {
+      static SkyCache cache;
+      IWldTerrainRes* const terrainRes = REN_GetTerrainRes();
+      if (terrainRes == nullptr) {
+        return cache;
+      }
+      TerrainEnvironmentLookupPairs pairs;
+      terrainRes->EnumerateEnvLookup(pairs);
+      std::string path;
+      for (const TerrainEnvironmentLookupPair& pair : pairs) {
+        if (std::strcmp(pair.first.c_str(), "<default>") == 0) {
+          path = pair.second.c_str();
+        }
+      }
+      if (path == cache.path) {
+        return cache;
+      }
+      cache.path = path;
+      cache.valid = false;
+      scfa::MemBuffer<const char> file;
+      if (
+        FWaitHandleSet* const waitHandleSet = FILE_GetWaitHandleSet();
+        !path.empty() && waitHandleSet != nullptr && waitHandleSet->mHandle != nullptr
+      ) {
+        fa::string resolved{};
+        (void)waitHandleSet->mHandle->FindFile(&resolved, path.c_str(), nullptr);
+        if (!resolved.empty()) {
+          file = DISK_MemoryMapFile(resolved.c_str());
+        }
+      }
+      const std::size_t size = file.Size();
+      if (size > 0 && size <= (16u << 20)) {
+        const auto* const bytes = reinterpret_cast<const std::uint8_t*>(file.GetPtr(0U, 0U));
+        cache.valid = bytes != nullptr && SkyIrradianceFromCube(bytes, size, cache.rgb);
+      }
+      if (cache.valid) {
+        scfa::Logf(
+          "Modern lighting: the sky's light on the ground from %s: %.3f %.3f %.3f",
+          path.c_str(),
+          cache.rgb[0],
+          cache.rgb[1],
+          cache.rgb[2]
+        );
+      } else {
+        scfa::Warnf("Modern lighting: no sky light from the environment cube '%s'", path.c_str());
+      }
+      return cache;
     }
 
     void SetVec(
@@ -202,7 +278,14 @@ namespace moho::lighting
       hdrCurve ? 0.0f : 1.0f,
       std::clamp(ren_ModernSkyMip, 0.0f, 10.0f),
     };
-    const float sky[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    const SkyCache& groundSky = GroundSky();
+    const float skyShare = groundSky.valid ? std::clamp(ren_ModernGroundSky, 0.0f, 4.0f) : 0.0f;
+    const float sky[4] = {
+      groundSky.rgb[0] * skyShare,
+      groundSky.rgb[1] * skyShare,
+      groundSky.rgb[2] * skyShare,
+      groundSky.valid ? 1.0f : 0.0f
+    };
     State& state = GetState();
     Bind(state.mesh, light, light2, sky);
     Bind(state.terrain, light, light2, sky);

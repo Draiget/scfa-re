@@ -773,8 +773,10 @@ add_test(NAME shadow_filter_patch COMMAND scfa_shadow_tests)
 # stock effects and checks that the shadow filter, water level and dynamic light patches still apply after it.
 #
 #   cmake --build --preset clang-x64-release --target scfa_modern_lighting_tests
-add_executable(scfa_modern_lighting_tests EXCLUDE_FROM_ALL lighting/ModernLightingPatchTests.cpp
+add_executable(scfa_modern_lighting_tests EXCLUDE_FROM_ALL lighting/ModernLightingPatchTests.cpp lighting/SkyIrradianceTests.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/render/lighting/ModernLightingPatch.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/lighting/SkyIrradiance.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/lights/LightTexture.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/render/shadow/ShadowEffectPatch.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/render/lights/LightEffectPatch.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/TerrainWaterLevelPatch.cpp
