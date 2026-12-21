@@ -85,6 +85,8 @@ namespace moho
     constexpr std::uint32_t kMaxTufts = 1U << 19U;
     // The heights are uploaded again at most this often while the field changes (craters, foundations).
     constexpr auto kHeightsInterval = std::chrono::milliseconds(500);
+    // The most samples along a side of the field copy the cull reads.
+    constexpr std::int32_t kMaxHeightSamples = 1025;
 
     struct GrassConstants
     {
@@ -178,7 +180,15 @@ namespace moho
       return false;
     }
     const std::uint64_t revision = HeightFieldRevision(&field);
-    const bool sameShape = &field == mHeightsField && field.Width() == mFieldWidth && field.Height() == mFieldHeight;
+    // A coarse copy of the field, at most about kMaxHeightSamples across and down: the cull needs the height only to
+    // find the pixel under a tuft's foot (it then takes the drawn ground's own height from the depth) and the slope,
+    // and a large map packed whole on the processor each time the ground moves would stall the frame.
+    const std::int32_t larger = std::max(field.Width(), field.Height());
+    const std::int32_t stride = std::max(1, (larger + kMaxHeightSamples - 1) / kMaxHeightSamples);
+    const std::int32_t across = (field.Width() + stride - 1) / stride;
+    const std::int32_t down = (field.Height() + stride - 1) / stride;
+    const bool sameShape =
+      &field == mHeightsField && across == mFieldWidth && down == mFieldHeight && stride == mFieldStride;
     if (sameShape && mHeights != nullptr) {
       if (revision == mHeightsRevision) {
         return true;
@@ -194,14 +204,20 @@ namespace moho
     }
     mHeightsField = &field;
     mHeightsRevision = revision;
-    mFieldWidth = field.Width();
-    mFieldHeight = field.Height();
+    mFieldWidth = across;
+    mFieldHeight = down;
+    mFieldStride = stride;
 
-    const std::size_t samples = static_cast<std::size_t>(mFieldWidth) * static_cast<std::size_t>(mFieldHeight);
+    const std::size_t samples = static_cast<std::size_t>(across) * static_cast<std::size_t>(down);
     std::vector<std::uint32_t> packed((samples + 1U) / 2U, 0U);
     const std::uint16_t* const heights = field.GetArrayAt(0, 0);
-    for (std::size_t index = 0; index < samples; ++index) {
-      packed[index >> 1U] |= static_cast<std::uint32_t>(heights[index]) << ((index & 1U) * 16U);
+    const auto rowLength = static_cast<std::size_t>(field.Width());
+    std::size_t index = 0;
+    for (std::int32_t z = 0; z < down; ++z) {
+      const std::uint16_t* const row = heights + static_cast<std::size_t>(z * stride) * rowLength;
+      for (std::int32_t x = 0; x < across; ++x, ++index) {
+        packed[index >> 1U] |= static_cast<std::uint32_t>(row[x * stride]) << ((index & 1U) * 16U);
+      }
     }
     if (mHeights == nullptr) {
       scfa::gal::GpuBufferDesc desc{};
@@ -252,6 +268,13 @@ namespace moho
     }
     const int width = device->GetHeadWidth(static_cast<unsigned int>(mHead));
     const int height = device->GetHeadHeight(static_cast<unsigned int>(mHead));
+    // made again when the head's size changed (another head, a window resized without a device reset)
+    if (into != nullptr && (width != mCopyWidth || height != mCopyHeight)) {
+      mBeforeDecals.reset();
+      mAfterDecals.reset();
+    }
+    mCopyWidth = width;
+    mCopyHeight = height;
     if (into == nullptr) {
       constexpr int kHeadTargetFormat = 2; // the viewport's own head copies' format
       if (ID3DDeviceResources* const resources = device->GetResources(); resources != nullptr) {
@@ -360,8 +383,8 @@ namespace moho
       return;
     }
     // The square round the eye within reach of it over the ground below; nothing with the camera higher than that.
-    const std::int32_t sampleX = std::clamp(static_cast<std::int32_t>(eyeX), 0, mFieldWidth - 1);
-    const std::int32_t sampleZ = std::clamp(static_cast<std::int32_t>(eyeZ), 0, mFieldHeight - 1);
+    const std::int32_t sampleX = std::clamp(static_cast<std::int32_t>(eyeX), 0, field.Width() - 1);
+    const std::int32_t sampleZ = std::clamp(static_cast<std::int32_t>(eyeZ), 0, field.Height() - 1);
     const float ground = static_cast<float>(*field.GetArrayAt(sampleX, sampleZ)) * (1.0f / 128.0f);
     const float above = std::max(eyeY - std::max(ground, waterLevel), 0.0f);
     if (above >= reach) {
@@ -410,6 +433,7 @@ namespace moho
     constants.look[0] = ren_GrassDebug > 0 ? 1.0f : 0.0f;
     constants.rings[0] = baseCell;
     constants.rings[1] = half;
+    constants.rings[3] = static_cast<float>(mFieldStride);
     // the decal marks only when they are this view's: same head and the same rectangle
     const bool maskHere =
       mMaskValid && mMask != nullptr && mView[0] == x && mView[1] == y && mView[2] == width && mView[3] == height;

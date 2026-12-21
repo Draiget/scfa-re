@@ -79,14 +79,17 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuBuffer> mHeights;
     const CHeightField* mHeightsField = nullptr;
     std::uint64_t mHeightsRevision = ~0ULL;
-    std::int32_t mFieldWidth = 0;
+    std::int32_t mFieldWidth = 0; // samples of the uploaded (coarse) field across and down
     std::int32_t mFieldHeight = 0;
+    std::int32_t mFieldStride = 1; // world units between its samples
 
     std::shared_ptr<scfa::gal::GpuProgram> mMaskProgram;
     std::shared_ptr<scfa::gal::GpuBuffer> mMask;
     std::uint32_t mMaskCapacity = 0U;
     std::shared_ptr<CD3DRenderTarget> mBeforeDecals;
     std::shared_ptr<CD3DRenderTarget> mAfterDecals;
+    int mCopyWidth = 0; // the size the two copies were made at
+    int mCopyHeight = 0;
     int mHead = -1;
     int mView[4]{}; // x, y, width, height of the view BeginFrame named
     bool mCapturedBefore = false;

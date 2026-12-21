@@ -32,12 +32,12 @@ cbuffer GrassConstants : register(b0)
     float4 ViewRect;   // origin and size of the view, in target pixels
     float4 Eye;        // camera position, then pixels per world unit at distance 1
     float4 Grid;       // first cell's x and z (in cells), cells a side, a cell's size in world units
-    float4 Field;      // heightfield width and depth, water level (very low without water), tuft capacity
+    float4 Field;      // the heightfield copy's samples across and down, water level (very low without water), tuft capacity
     float4 Tuft;       // tallest tuft (world units), density (0..1 of the cells), reach (camera distance), time (s)
     float4 Wind;       // wind direction x and z, sway strength, smallest tuft height in pixels before it fades out
     float4 Look;       // 1: tufts drawn magenta (ren_GrassDebug); this ring's inner and outer radius, its number
     float4 Rings;      // the nearest ring's cell size (each further ring doubles it), the outermost ring's radius,
-                       // 1 when DecalMask holds this frame's decals, then unused
+                       // 1 when DecalMask holds this frame's decals, world units between TerrainHeights' samples
 };
 
 struct GrassTuft
@@ -82,7 +82,7 @@ float GrassPatchNoise(float2 p)
                 lerp(GrassHash(i + float2(0, 1)), GrassHash(i + float2(1, 1)), u.x), u.y);
 }
 
-// The sim's heightfield: one sample per world unit, raw heights in 1/128 units.
+// The sim's heightfield, every Rings.w-th sample (one per world unit at 1), raw heights in 1/128 units.
 float GrassFieldHeight(int2 cell)
 {
     cell = clamp(cell, int2(0, 0), int2(Field.xy) - 1);
@@ -91,8 +91,9 @@ float GrassFieldHeight(int2 cell)
     return (float)(((index & 1) != 0) ? (pair >> 16) : (pair & 0xFFFF)) * 0.0078125;
 }
 
-float GrassFieldHeightAt(float2 xz)
+float GrassFieldHeightAt(float2 world)
 {
+    const float2 xz = world / Rings.w;
     const float2 base = floor(xz);
     const float2 f = xz - base;
     const int2 c = int2(base);
@@ -141,7 +142,9 @@ void GrassDecalMaskCS(uint3 id : SV_DispatchThreadID)
             change = max(change, length(after - before) / max(max(before.r, max(before.g, before.b)), 0.08));
         }
     }
-    DecalMaskOut[id.y * size.x + id.x] = saturate((change - 0.04) / 0.12);
+    // Only a decal that plainly changes the ground keeps it bare (markers, pads, scorch marks); a map's painted ground
+    // decals that shade the grass a little keep their grass.
+    DecalMaskOut[id.y * size.x + id.x] = saturate((change - 0.2) / 0.15);
 }
 
 float GrassDecalAt(int2 pixel)
@@ -172,7 +175,7 @@ void GrassCullCS(uint3 id : SV_DispatchThreadID)
     }
     const float2 jitter = float2(GrassHash(cell + 3.7), GrassHash(cell + 9.2));
     const float2 xz = (cell + jitter) * Grid.w;
-    if (xz.x < 1.0 || xz.y < 1.0 || xz.x > Field.x - 2.0 || xz.y > Field.y - 2.0) {
+    if (xz.x < 1.0 || xz.y < 1.0 || xz.x > (Field.x - 2.0) * Rings.w || xz.y > (Field.y - 2.0) * Rings.w) {
         return;
     }
     // This ring's cells: between the ring inside it and its own edge, overlapping each neighbour over 30 % of the

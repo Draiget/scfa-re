@@ -761,6 +761,7 @@ do
                 title = 'Grass',
                 key = 'grass_tufts',
                 advanced = true,
+                requiresGpuPasses = true,
                 type = 'toggle',
                 default = 0,
                 tip = 'Direct3D 12 and Vulkan: tufts of grass on grassy ground when the camera is close, coloured from '
