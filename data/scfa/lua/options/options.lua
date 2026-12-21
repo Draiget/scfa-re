@@ -463,6 +463,20 @@ do
     end
 end
 
+-- The High visual preset (scfa_visual_preset) also puts FAF's own quality rows at their top: units take the shaders
+-- modern lighting reaches only at High fidelity. The other presets leave these rows as the player set them.
+do
+    local video = options and options.video
+    local high = { fidelity = 2, shadow_quality = 3, texture_level = 0, level_of_detail = 2 }
+    if video and video.items then
+        for _, item in video.items do
+            if high[item.key] ~= nil and not item.presetKeys then
+                item.presetKeys = { high = high[item.key] }
+            end
+        end
+    end
+end
+
 -- Ray-traced ambient occlusion (ren_RayAo), on Direct3D 12 and Vulkan devices that can trace rays, and the explosion
 -- and weapon lights (ren_DynamicLights). Shown only by an engine that has the commands, as the others. Both are off
 -- until the player turns them on. Their keys changed when the default went from on to off: the options screen saves

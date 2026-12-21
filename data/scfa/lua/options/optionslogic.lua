@@ -43,7 +43,9 @@ local function ScfaPresetWatch(item, value)
             chosen = presetItem.default
         end
     end
-    if chosen ~= 'custom' and item.presetKeys[chosen] ~= value then
+    -- a row the chosen preset leaves alone (no value for it) changes freely
+    local wanted = item.presetKeys[chosen]
+    if chosen ~= 'custom' and wanted ~= nil and wanted ~= value then
         scfaChosenPreset = 'custom'
         SetValue(scfaPresetKey, 'custom', true)
     end
@@ -381,6 +383,21 @@ do
                                 end
                             end
                             table.insert(video.items, anchor, item)
+                        end
+                    end
+                    -- rows of FAF's and of options.lua with preset values (hdr, sky_sim, fidelity, ...): changing one
+                    -- by hand shows Custom too
+                    for _, row in video.items do
+                        if row.presetKeys and not row.renderFeature and not row.scfaPresetWatched then
+                            local watched = row
+                            local own = row.update -- FAF's rows (fidelity) may have one of their own: it still runs
+                            watched.scfaPresetWatched = true
+                            watched.update = function(control, value)
+                                if own then
+                                    own(control, value)
+                                end
+                                ScfaPresetWatch(watched, value)
+                            end
                         end
                     end
                     ScfaGroupAdvanced(video)
