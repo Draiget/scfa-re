@@ -127,6 +127,73 @@ float WeatherSnowSurface(float2 xz, float near, float grainScale, out float lump
     return WeatherSnowHeight(xz, near) + (lumps - 0.5) * 0.03 * near + fine;
 }
 
+// WeatherGradientNoise with its slope (d/dp) worked out alongside, so the snow's normal needs one evaluation and not
+// three.
+float WeatherGradientNoiseD(float2 p, out float2 slope)
+{
+    float2 cell = floor(p);
+    float2 f = p - cell;
+    float2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    float2 du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    float2 ga = WeatherGradient(cell);
+    float2 gb = WeatherGradient(cell + float2(1, 0));
+    float2 gc = WeatherGradient(cell + float2(0, 1));
+    float2 gd = WeatherGradient(cell + float2(1, 1));
+    float a = dot(ga, f);
+    float b = dot(gb, f - float2(1, 0));
+    float c = dot(gc, f - float2(0, 1));
+    float d = dot(gd, f - float2(1, 1));
+    float k = a - b - c + d;
+    slope = (ga + u.x * (gb - ga) + u.y * (gc - ga) + u.x * u.y * (ga - gb - gc + gd) +
+             du * float2(b - a + k * u.y, c - a + k * u.x)) * 1.4;
+    return (a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y) * 1.4;
+}
+
+// WeatherSnowSurface's height with its slope along x and z (`slope`), from the same terms.
+float WeatherSnowSurfaceD(float2 xz, float near, float grainScale, out float lumps, out float2 slope)
+{
+    float2 wind = WeatherSnowParams.yz;
+    float2 across = float2(-wind.y, wind.x);
+    float2 q = float2(dot(xz, wind), dot(xz, across));
+    float2 dn;
+    float ridgeNoise = WeatherGradientNoiseD(q * float2(0.12, 0.55), dn);
+    float ridge = 1.0 - abs(ridgeNoise);
+    float2 ridgeQ = -sign(ridgeNoise) * dn * float2(0.12, 0.55);
+    float2 r = float2(dot(q, float2(0.96, 0.28)), dot(q, float2(-0.28, 0.96)));
+    float ridgeFine = WeatherGradientNoiseD(r * float2(0.35, 1.4) + 7.0, dn);
+    float2 fineR = dn * float2(0.35, 1.4);
+    float2 fineQ = fineR.x * float2(0.96, 0.28) + fineR.y * float2(-0.28, 0.96);
+    float2 heightQ = (2.0 * ridge * 0.16 * ridgeQ + 0.035 * fineQ) * near;
+    float2 swellSlope;
+    float swell = WeatherGradientNoiseD(xz * 0.03 + 3.0, swellSlope);
+    swellSlope *= 0.03;
+    float swell2 = WeatherGradientNoiseD(xz * 0.071 + 11.0, dn);
+    swell += 0.5 * swell2;
+    swellSlope += 0.5 * 0.071 * dn;
+    float height = swell * 0.7 + (ridge * ridge * 0.16 + ridgeFine * 0.035) * near;
+    slope = swellSlope * 0.7 + heightQ.x * wind + heightQ.y * across;
+
+    lumps = 0.5;
+    if (near > 0.0) {
+        float2 q2 = float2(dot(xz, float2(0.6, 0.8)), dot(xz, float2(-0.8, 0.6)));
+        float2 d1;
+        float2 d2;
+        float raw = 0.5 + 0.55 * (WeatherGradientNoiseD(q2 * 1.3, d1) * 0.65 + WeatherGradientNoiseD(q2 * 3.1 + 11.0, d2) * 0.35);
+        lumps = saturate(raw);
+        float inside = (raw > 0.0 && raw < 1.0) ? 1.0 : 0.0;
+        float2 lumpsQ = 0.55 * (d1 * 1.3 * 0.65 + d2 * 3.1 * 0.35) * inside;
+        float k1 = saturate((0.05 - grainScale) / 0.03) * 0.004;
+        float k2 = saturate((0.015 - grainScale) / 0.01) * 0.0012;
+        float2 d3;
+        float2 d4;
+        float fine = WeatherGradientNoiseD(q2 * 7.0, d3) * k1 + WeatherGradientNoiseD(q2 * 17.0 + 5.0, d4) * k2;
+        float2 surfQ = lumpsQ * 0.03 * near + d3 * 7.0 * k1 + d4 * 17.0 * k2;
+        height += (lumps - 0.5) * 0.03 * near + fine;
+        slope += surfQ.x * float2(0.6, 0.8) + surfQ.y * float2(-0.8, 0.6);
+    }
+    return height;
+}
+
 // How much of the ground at p (x, height, z) with normal n lies under snow, for a snow amount (0..1); `ramp` is how
 // wide the edge on a slope is, `drift` the slow drift there (0..1). Slopes lose it first; on level ground it thins in
 // patches from the first moment it melts (and gathers in them as it falls), sunlit ground before shade.
@@ -170,19 +237,15 @@ float4 WeatherSnowPS(VS_OUTPUT input) : COLOR
     float fringe;
     float cover = WeatherSnowCover(p, ground, saturate(dot(SunDirection, ground)) * shadow, WeatherGround.y, hasMap ? 0.1 : 0.25, drift, fringe);
     clip(debugView ? 1.0 : max(cover, fringe) - 0.004);
-    // The snow's surface, turned into a normal from its slope in world space: two more samples a short step along x and
-    // z, so the normal does not depend on the screen derivatives (they jump where a 2x2 pixel block straddles a triangle
-    // edge of the ground mesh, and drew dotted lines along the edges). The slope is capped at a tilt of about 30 degrees.
+    // The snow's surface, turned into a normal from its slope in world space, worked out with the height, so the normal
+    // does not depend on the screen derivatives (they jump where a 2x2 pixel block straddles a triangle edge of the
+    // ground mesh, and drew dotted lines along the edges). The slope is capped at a tilt of about 30 degrees.
     // World units a pixel, from the distance and how steeply the view meets the ground: the screen derivatives of the
     // position jump where a 2x2 pixel block straddles a triangle edge, which drew thin lines along the edges.
     float grainScale = distanceToEye * 0.0014 / max(abs(dot(normalize(CameraPosition - p), ground)), 0.25);
-    float stepSize = max(grainScale, 0.02);
     float lumps;
-    float unusedLumps;
-    float h0 = WeatherSnowSurface(p.xz, near, grainScale, lumps);
-    float hx = WeatherSnowSurface(p.xz + float2(stepSize, 0), near, grainScale, unusedLumps);
-    float hz = WeatherSnowSurface(p.xz + float2(0, stepSize), near, grainScale, unusedLumps);
-    float2 slope = float2(hx - h0, hz - h0) / stepSize;
+    float2 slope;
+    WeatherSnowSurfaceD(p.xz, near, grainScale, lumps, slope);
     slope *= min(1.0, 0.58 / max(length(slope), 1e-4));
     float3 n = normalize(ground - float3(slope.x, 0, slope.y));
     float3 view = normalize(CameraPosition - p);
