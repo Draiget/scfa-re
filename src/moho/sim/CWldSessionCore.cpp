@@ -1288,6 +1288,12 @@ namespace moho
       if (!ResolveSyncTargets(session, updates, sTargets)) {
         return false;
       }
+      // Issue #793: an id held as no unit goes to the serial loop, which skips it.
+      for (UserEntity* const target : sTargets) {
+        if (target->IsUserUnit() == nullptr) {
+          return false;
+        }
+      }
 
       const auto unitAt = [](const std::size_t i) {
         return static_cast<UserUnit*>(sTargets[i]);
@@ -1347,6 +1353,40 @@ namespace moho
         __builtin_prefetch(&updates[i], 0, 1);
       });
       return true;
+    }
+
+    /// Added in our engine implementation (issue #793): an update for an id the session does not hold (or holds as
+    /// another kind) is skipped. A game server's view sent one; the first few are logged with what the id was.
+    void NoteUnknownUpdate(
+      const CWldSession& session,
+      const char* const kind,
+      const EntId entityId,
+      const std::int32_t beat,
+      const bool heldAsOtherKind = false
+    )
+    {
+      static std::uint64_t sSkipped = 0u;
+      ++sSkipped;
+      if (sSkipped > 20u && (sSkipped & (sSkipped - 1u)) != 0u) {
+        return; // the first 20, then at each power of two
+      }
+      const auto id = static_cast<std::uint32_t>(entityId);
+      bool orphaned = false;
+      for (UserEntity* const orphan : session.mOrphans) {
+        orphaned = orphaned || static_cast<std::uint32_t>(orphan->mParams.mEntityId) == id;
+      }
+      scfa::Warnf(
+        "CWldSession::DoBeat() %s update for an entity the session %s skipped: id 0x%08x (army %u, serial %u, %s), "
+        "beat %d, %llu skipped so far",
+        kind,
+        heldAsOtherKind ? "holds as no unit" : "does not hold",
+        id,
+        static_cast<unsigned>(ExtractEntityIdSourceIndex(id)),
+        static_cast<unsigned>(id & ToMask(EEntityIdBitMask::Serial)),
+        orphaned ? "still dying as an orphan" : "not among the dying either",
+        static_cast<int>(beat),
+        static_cast<unsigned long long>(sSkipped)
+      );
     }
   } // namespace
 
@@ -1685,27 +1725,47 @@ namespace moho
   {
     if (!ApplyUnitUpdatesParallel(*this, beat.mUnitUpdates)) {
       for (const SUnitVariableUpdateEntry& unitUpdate : beat.mUnitUpdates) {
-        auto* const unit = static_cast<UserUnit*>(LookupEntityId(unitUpdate.mEntityId));
+        UserEntity* const entity = LookupEntityId(unitUpdate.mEntityId);
+        UserUnit* const unit = entity != nullptr ? entity->IsUserUnit() : nullptr;
+        if (unit == nullptr) {
+          NoteUnknownUpdate(*this, "unit", unitUpdate.mEntityId, beat.mCurBeat, entity != nullptr);
+          continue;
+        }
         unit->UpdateUnitData(unitUpdate.mVariableData, unitUpdate.mReconFlags);
       }
     }
 #if SCFA_ARCH_64BIT
     // sim_SyncUnitDelta: short records, over the unit's last whole one.
     for (const SUnitHotUpdateEntry& hotUpdate : beat.mUnitHotUpdates) {
-      auto* const unit = static_cast<UserUnit*>(LookupEntityId(hotUpdate.mEntityId));
+      UserEntity* const entity = LookupEntityId(hotUpdate.mEntityId);
+      UserUnit* const unit = entity != nullptr ? entity->IsUserUnit() : nullptr;
+      if (unit == nullptr) {
+        NoteUnknownUpdate(*this, "unit hot", hotUpdate.mEntityId, beat.mCurBeat, entity != nullptr);
+        continue;
+      }
       unit->UpdateUnitHotData(hotUpdate.mData, static_cast<std::uint32_t>(hotUpdate.mReconFlags));
     }
 #endif
 
     if (!ApplyEntityUpdatesParallel(*this, beat.mEntityUpdates)) {
       for (const SEntityVariableUpdateEntry& entityUpdate : beat.mEntityUpdates) {
-        LookupEntityId(entityUpdate.mEntityId)->UpdateEntityData(entityUpdate.mVariableData);
+        UserEntity* const entity = LookupEntityId(entityUpdate.mEntityId);
+        if (entity == nullptr) {
+          NoteUnknownUpdate(*this, "entity", entityUpdate.mEntityId, beat.mCurBeat);
+          continue;
+        }
+        entity->UpdateEntityData(entityUpdate.mVariableData);
       }
     }
 #if SCFA_ARCH_64BIT
     // sim_SyncEntityDelta: short records, over the entity's last whole one.
     for (const SEntityHotUpdateEntry& hotUpdate : beat.mEntityHotUpdates) {
-      LookupEntityId(hotUpdate.mEntityId)->UpdateEntityHotData(hotUpdate.mData);
+      UserEntity* const entity = LookupEntityId(hotUpdate.mEntityId);
+      if (entity == nullptr) {
+        NoteUnknownUpdate(*this, "entity hot", hotUpdate.mEntityId, beat.mCurBeat);
+        continue;
+      }
+      entity->UpdateEntityHotData(hotUpdate.mData);
     }
 #endif
 
@@ -1739,6 +1799,15 @@ namespace moho
   {
     for (const SSyncPublishedCommandPacket& commandPacket : beat.mPublishedCommandPackets) {
       UserCommandIssueHelper* const helper = FindCommandIssueHelper(*mCommandManager, commandPacket.commandId);
+      if (helper == nullptr) {
+        // Added in our engine implementation (issue #793): an order the session has no helper for, as for entities.
+        scfa::Warnf(
+          "CWldSession::DoBeat() data for an order the session does not hold skipped: id 0x%08x, beat %d",
+          static_cast<unsigned>(commandPacket.commandId),
+          static_cast<int>(beat.mCurBeat)
+        );
+        continue;
+      }
       helper->mVariableData = commandPacket.variableData;
       helper->mVariableDataDirty = 1u;
     }

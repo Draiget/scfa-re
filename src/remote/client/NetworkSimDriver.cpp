@@ -287,6 +287,10 @@ namespace scfa::remote::client
 
   struct CNetworkSimDriver::SOwnDelivered
   {
+    // Issue #793: the unit ids the session holds, from the beats handed to it. The predictor knows ids from the
+    // newest view, beats ahead of the session, and the sim reuses a dead unit's id: an update made up for an id the
+    // session doesn't hold (yet, or any more) crashed `DoBeat`.
+    std::unordered_set<std::uint32_t> sessionUnits;
     std::unordered_map<std::uint32_t, moho::SSTIEntityVariableData> units;
     // Own units' unit data as the views last gave it, and the pose each led unit was last shown with (its world
     // transform where the predictor put it): the next tick blends from there.
@@ -741,7 +745,7 @@ namespace scfa::remote::client
     }
     // Led units this packet doesn't update still move on the screen: an update from the data the session holds.
     mPredict.ForEachUnit([&](const std::uint32_t id) {
-      if (inPacket.contains(id)) {
+      if (inPacket.contains(id) || !mOwnDelivered->sessionUnits.contains(id)) {
         return;
       }
       const auto held = delivered.find(id);
@@ -920,7 +924,10 @@ namespace scfa::remote::client
       moho::SSTIUnitVariableData* target = nullptr;
       if (const auto own = inPacket.find(id); own != inPacket.end()) {
         target = &packet.mUnitUpdates[own->second].mVariableData;
-      } else if (const auto data = mOwnDelivered->unitData.find(id); data != mOwnDelivered->unitData.end()) {
+      } else if (
+        const auto data = mOwnDelivered->unitData.find(id);
+        data != mOwnDelivered->unitData.end() && mOwnDelivered->sessionUnits.contains(id)
+      ) {
         moho::SUnitVariableUpdateEntry& entry = packet.mUnitUpdates.emplace_back();
         entry.mEntityId = static_cast<moho::EntId>(id);
         entry.mVariableData = data->second;
@@ -1848,6 +1855,10 @@ namespace scfa::remote::client
     if (!mPackets.empty()) {
       outSyncData = mPackets.front().release();
       mPackets.pop_front();
+      // The beat's units exist for its updates; its erases and deletes come after them (`CWldSession::DoBeat`).
+      for (const moho::SCreateUnitParams& created : outSyncData->mNewUnits) {
+        mOwnDelivered->sessionUnits.insert(static_cast<std::uint32_t>(created.mEntityId));
+      }
       if (!mStamps.empty()) {
         const SBeatStamp stamp = mStamps.front();
         mStamps.pop_front();
@@ -1857,10 +1868,35 @@ namespace scfa::remote::client
         mRealTaken += stamp.kind != EBeatKind::Synthesized ? 1u : 0u;
         RecordBuffer(now);
       }
+      ForgetSessionUnits(*outSyncData);
       mClock.OnShown(static_cast<std::uint32_t>(outSyncData->mCurBeat));
     }
     if (mPackets.empty()) {
       (void)::ResetEvent(mAvailable);
+    }
+  }
+
+  void CNetworkSimDriver::ForgetSessionUnits(
+    const moho::SSyncData& packet
+  )
+  {
+    // Gone from the session: what was kept of the unit goes too, so a unit given its id later starts afresh.
+    const auto forget = [this](const moho::EntId entityId) {
+      const auto id = static_cast<std::uint32_t>(entityId);
+      if (mOwnDelivered->sessionUnits.erase(id) == 0u) {
+        return;
+      }
+      mOwnDelivered->units.erase(id);
+      mOwnDelivered->unitData.erase(id);
+      mOwnDelivered->shownPose.erase(id);
+      mOwnDelivered->walk.erase(id);
+      mOwnDelivered->dataPlace.erase(id);
+    };
+    for (const moho::EntId id : packet.mEraseIds) {
+      forget(id);
+    }
+    for (const moho::EntId id : packet.mDeleteIds) {
+      forget(id);
     }
   }
 
