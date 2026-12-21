@@ -11,6 +11,9 @@
 // Switch: net_ShowPanel (console), or Ctrl+Shift+F11. The ICE adapter's debug
 // window used to show this; with no adapter the game does.
 
+#include <algorithm>
+#include <cmath>
+#include <optional>
 #include <string>
 
 namespace moho
@@ -23,6 +26,19 @@ namespace moho
   // "relayed (relay/host)", "direct (host/srflx)", or "-" while not connected: the
   // panel's path column, also used by the tray icon (#321).
   [[nodiscard]] std::string NETPANEL_PathText(const SNetlinkPeerInfo& peer);
+
+  // The panel's scale from Menu Settings' scfa_menu_ice_scale (a percent; 0, unset or not finite follows ui_scale) and
+  // the profile's ui_scale (1 when unset); each clamped to what its option offers.
+  [[nodiscard]] inline float NETPANEL_Scale(
+    const std::optional<double> panelPercent,
+    const std::optional<double> uiScale
+  )
+  {
+    if (panelPercent && std::isfinite(*panelPercent) && *panelPercent > 0.0) {
+      return std::clamp(static_cast<float>(*panelPercent) / 100.0f, 0.5f, 3.0f);
+    }
+    return uiScale && std::isfinite(*uiScale) ? std::clamp(static_cast<float>(*uiScale), 0.5f, 4.0f) : 1.0f;
+  }
 
   // Draws the panel when net_ShowPanel is on. The batcher's projection is the
   // head's screen space (REN_DebugStuff sets it). Render thread.

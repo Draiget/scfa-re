@@ -146,14 +146,15 @@ namespace moho
         return 1.0f;
       }
       const std::lock_guard<std::recursive_mutex> lock(USER_PreferencesLock()); // #247
+      std::optional<double> percent;
       if (panel) {
-        const LuaPlus::LuaObject percent = prefs->LookupCurrentOption("scfa_menu_ice_scale");
-        if (percent.IsNumber() && percent.GetNumber() > 0) {
-          return std::clamp(static_cast<float>(percent.GetNumber()) / 100.0f, 0.5f, 3.0f);
+        const LuaPlus::LuaObject value = prefs->LookupCurrentOption("scfa_menu_ice_scale");
+        if (value.IsNumber()) {
+          percent = value.GetNumber();
         }
       }
       const LuaPlus::LuaObject value = prefs->LookupCurrentOption("ui_scale");
-      return value.IsNumber() ? std::clamp(static_cast<float>(value.GetNumber()), 0.5f, 4.0f) : 1.0f;
+      return NETPANEL_Scale(percent, value.IsNumber() ? std::optional<double>(value.GetNumber()) : std::nullopt);
     }
 
     // A monospaced face that draws smooth: Consolas from Windows' fonts folder, given to the MSDF registry like the
