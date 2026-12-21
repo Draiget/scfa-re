@@ -207,7 +207,7 @@ namespace
       Str("return english"),
       "Resize the network panel, including text and buttons. The panel shrinks if needed to fit the window."
     );
-    for (const char* language : {"ru", "de", "fr", "pl", "es", "it", "cz", "cn", "tw", "ko"}) {
+    for (const char* language : {"ru", "de", "fr", "pl", "es", "it", "cz", "cn", "tw", "ko", "kk"}) {
       Run(std::string("__language = '") + language + "'");
       EXPECT_TRUE(Bool("local text = help.Help('scfa_menu_ice_scale') return text ~= '' and text ~= english"))
         << language;
