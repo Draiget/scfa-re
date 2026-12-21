@@ -1594,6 +1594,13 @@ namespace scfa::remote::client
       if (const std::optional<int> granted = DecodeFocusArmy(message); granted) {
         mFocusGranted.store(*granted, std::memory_order_relaxed);
         scfa::Logf("server driver: the server grants focus on army %d", *granted);
+        // Issue #796: kept on another army than asked. FAF's spawn menu asks when an army is picked in it and spawns
+        // for that army whatever the answer, so the player is told the units they spawn there aren't theirs.
+        if (
+          const int asked = std::exchange(mFocusAsked, kNoFocusGranted); asked != kNoFocusGranted && asked != *granted
+        ) {
+          moho::UI_NoteServerFocusRefused(asked, *granted);
+        }
       }
       return;
     }
@@ -1958,6 +1965,9 @@ namespace scfa::remote::client
     scfa::Logf(
       "server driver: focus on army %d asked of the server%s", army, sent ? "" : " (not sent: no server link)"
     );
+    if (sent) {
+      mFocusAsked = army;
+    }
   }
 
   void CNetworkSimDriver::SetGeomCams(

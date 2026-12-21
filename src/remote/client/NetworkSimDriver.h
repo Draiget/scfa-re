@@ -234,6 +234,7 @@ namespace scfa::remote::client
     static constexpr int kNoFocusGranted = -1000;
     std::int32_t mUid = 0; // the server's uid for this player (issue #577: which save voter is this one)
     std::atomic<int> mFocusGranted{kNoFocusGranted}; // plan WP11.1: the army the server granted; none: GameInfo's
+    int mFocusAsked = kNoFocusGranted; // issue #796: the army last asked of the server and not answered yet
     std::chrono::steady_clock::time_point mCamerasSentAt{};
     std::uint64_t mCamerasSent = 0;
     std::mutex mCameraLock;                 // plan WP9.3: `SetGeomCams` and the view's effects may differ in thread
