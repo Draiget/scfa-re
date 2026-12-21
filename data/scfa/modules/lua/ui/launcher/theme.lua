@@ -166,11 +166,19 @@ function Caption(parent, text, color)
     return Text(parent, Upper(text), 10, color or Colors.subtle, true)
 end
 
---- A text cut at a width; its left and right are set by the caller.
+--- A text cut at a width, ending in '...' when it does not fit; its left and right are set by the caller.
 function Cell(parent, size, color, bold)
     local label = Text(parent, '', size, color, bold)
-    label:SetClipToWidth(true)
+    Clip(label)
     return label
+end
+
+--- Cuts a text at its control's width with '...' after the last whole character (the engine refits it on resize).
+function Clip(label)
+    label:SetClipToWidth(true)
+    if label.SetEllipsis then
+        label:SetEllipsis(true)
+    end
 end
 
 function SetText(label, text)

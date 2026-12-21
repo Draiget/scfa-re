@@ -2,8 +2,12 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/ui/UiPrivate.h"
 #include "moho/ui/UiTransition.h"
+#include "moho/ui/UiShownList.h"
 
 #include <algorithm>
+#include <cstdint>
+#include <unordered_map>
+#include <vector>
 
 #include "scfa/gal/RenderProfiler.h"
 
@@ -2064,7 +2068,17 @@ void moho::CMauiControl::Render()
     return;
   }
 
-  const bool depthChanged = RefreshDepthLaneForSubtree(this);
+  // the shown controls kept from the last frames are the set the walk below refreshes (it skips hidden ones)
+  bool depthChanged = false;
+  if (const std::vector<CMauiControl*>* const shown = UI_ShownList(this); shown != nullptr) {
+    for (CMauiControl* const control : *shown) {
+      if (RefreshDepthLaneForControl(control)) {
+        depthChanged = true;
+      }
+    }
+  } else {
+    depthChanged = RefreshDepthLaneForSubtree(this);
+  }
   if (!depthChanged && !mInvalidated) {
     return;
   }
@@ -2073,6 +2087,7 @@ void moho::CMauiControl::Render()
   RebuildRenderedChildrenLane(this);
   SortRenderedChildrenByDepth(mRenderedChildren);
   mInvalidated = false;
+  UI_ShownListStale();
 }
 
 /**
@@ -2119,6 +2134,9 @@ void moho::CMauiControl::SetHidden(
   }
 
   const bool wasClipActive = mClipChildren && !mIsHidden;
+  if (mIsHidden != hidden) {
+    UI_ShownListStale();
+  }
   mIsHidden = hidden;
   UpdateVisibleClipCount(wasClipActive, mClipChildren && !mIsHidden);
 
@@ -2434,7 +2452,13 @@ float moho::CMauiControl::Layout(
   if (!mLayoutValid) {
     // The observer first: it works the seven out and subscribes to them. A change while they are read below clears
     // mLayoutValid again through its OnDirty, so the next call reads afresh. A value that cannot be worked out (the
-    // observer's call fails too) is read again next time, as before; LuaPlus refusing turns the copy off here.
+    // observer's call fails too) is read directly; a failed observer gets no OnDirty, so it is tried again after a
+    // wait of reads that doubles with each failure. LuaPlus refusing turns the copy off here.
+    constexpr std::uint16_t kLayoutRetryMax = 256;
+    if (mLayoutRetryIn > 0) {
+      --mLayoutRetryIn;
+      return CScriptLazyVar_float::GetValue(&LayoutVar(field));
+    }
     bool watched = false;
     try {
       watched = WatchLayout();
@@ -2442,6 +2466,13 @@ float moho::CMauiControl::Layout(
       mLayoutObserverFailed = true;
     }
     mLayoutValid = watched;
+    if (watched) {
+      mLayoutRetryWait = 1;
+    } else {
+      mLayoutRetryIn = mLayoutRetryWait;
+      mLayoutRetryWait =
+        static_cast<std::uint16_t>((std::min)(mLayoutRetryWait * 2, static_cast<int>(kLayoutRetryMax)));
+    }
     if (!watched) {
       // One of the seven cannot be worked out (a control nobody placed): only the one asked for is read, as without
       // the copy, so asking a control's depth never evaluates (and warns about) its edges.
@@ -2551,6 +2582,117 @@ bool moho::CMauiControl::HitTest(
   return true;
 }
 
+namespace moho
+{
+  // Added in our engine implementation: the control under the mouse from the top of the root's depth-sorted render
+  // list, which stops at the first hit instead of visiting every control (the launcher has some 10,000).
+  int ui_FastHitTest = 1;
+
+  TConVar<int> gTConVar_ui_FastHitTest(
+    "ui_FastHitTest",
+    "Interface: 1 (default) finds the control under the mouse from the top of the frame's depth-sorted list, stopping "
+    "at the first one hit; 0 visits every control; 2 does both and logs when they differ.",
+    &ui_FastHitTest
+  );
+} // namespace moho
+
+namespace moho
+{
+  int ui_ShownList = 1;
+
+  TConVar<int> gTConVar_ui_ShownList(
+    "ui_ShownList",
+    "Interface: 1 (default) keeps each frame's shown controls in draw order between frames, so the depth refresh and "
+    "the draw passes visit what is on screen; 0 visits every control each time.",
+    &ui_ShownList
+  );
+
+  namespace
+  {
+    struct ShownList
+    {
+      std::uint64_t generation = 0;
+      std::vector<CMauiControl*> controls;
+    };
+    std::uint64_t gShownGeneration = 1;
+    std::unordered_map<const CMauiControl*, ShownList> gShownLists;
+  } // namespace
+
+  void UI_ShownListStale() noexcept
+  {
+    ++gShownGeneration;
+  }
+
+  const std::vector<CMauiControl*>* UI_ShownList(
+    CMauiControl* const root
+  )
+  {
+    if (ui_ShownList == 0 || root == nullptr || root->mInvalidated) {
+      return nullptr;
+    }
+    CMauiControl* const* const begin = root->mRenderedChildren.begin();
+    CMauiControl* const* const end = root->mRenderedChildren.end();
+    if (begin == nullptr || begin == end) {
+      return nullptr;
+    }
+    ShownList& list = gShownLists[root];
+    if (list.generation != gShownGeneration) {
+      list.generation = gShownGeneration;
+      list.controls.clear();
+      for (CMauiControl* const* cursor = begin; cursor != end; ++cursor) {
+        if (*cursor != nullptr && !(*cursor)->IsHidden()) {
+          list.controls.push_back(*cursor);
+        }
+      }
+      SCFA_PROFILE_COUNT("ui.shownlist.rebuilds", 1);
+    }
+    return &list.controls;
+  }
+} // namespace moho
+
+namespace
+{
+  /** The fast hit test, or false when the root's list can't stand for its tree (not a frame, or changed since it
+   *  was last sorted: it may then hold a destroyed control). Ties keep the first in depth-first order, as the walk. */
+  [[nodiscard]] bool TopmostFromRenderedList(
+    moho::CMauiControl* const root,
+    const float x,
+    const float y,
+    moho::CMauiControl*& found
+  )
+  {
+    found = nullptr;
+    if (root->mParent != nullptr || root->mInvalidated) {
+      return false;
+    }
+    moho::CMauiControl* const* const begin = root->mRenderedChildren.begin();
+    moho::CMauiControl* const* const end = root->mRenderedChildren.end();
+    if (begin == nullptr || begin == end) {
+      return false;
+    }
+    std::uint32_t visited = 0U;
+    for (moho::CMauiControl* const* cursor = end; cursor != begin;) {
+      moho::CMauiControl* const control = *--cursor;
+      ++visited;
+      if (found != nullptr && control->mDepth < found->mDepth) {
+        break; // below the hit's depth: an earlier equal-depth entry can no longer come
+      }
+      // the walk's strict '>' from minus infinity never picks a depth that is NaN or minus infinity
+      if (
+        !(control->mDepth > scfa::nInf) || control->IsHidden() || control->IsHitTestDisabled() ||
+        !control->HitTest(x, y)
+      ) {
+        continue;
+      }
+      if (found == nullptr || control->mDepth >= found->mDepth) {
+        found = control; // equal depth: the earlier one in the list wins, as the walk's strict '>' keeps it
+      }
+    }
+    SCFA_PROFILE_COUNT("ui.hittest.fastvisits", visited);
+    return true;
+  }
+} // namespace
+
 /**
  * Scans one control subtree and returns topmost depth-matching visible control
  * under `(x,y)`.
@@ -2562,6 +2704,11 @@ moho::CMauiControl* moho::CMauiControl::GetTopmostControl(
 )
 {
   const scfa::gal::CpuProfileScope profileHitTest("UiHitTest"); // FAF instrumentation
+  CMauiControl* fast = nullptr;
+  const bool fastValid = ui_FastHitTest != 0 && root != nullptr && TopmostFromRenderedList(root, x, y, fast);
+  if (fastValid && ui_FastHitTest == 1) {
+    return fast;
+  }
   std::uint32_t visited = 0U;
   CMauiControl* topmostControl = nullptr;
   float topmostDepth = scfa::nInf;
@@ -2580,6 +2727,20 @@ moho::CMauiControl* moho::CMauiControl::GetTopmostControl(
   }
 
   SCFA_PROFILE_COUNT("ui.hittest.visits", visited);
+  if (fastValid && fast != topmostControl) {
+    static int mismatches = 0;
+    if (++mismatches <= 20) {
+      scfa::Warnf(
+        "ui_FastHitTest: at %.0f,%.0f the list found %s (depth %.1f), the walk %s (depth %.1f)",
+        x,
+        y,
+        fast != nullptr ? fast->mDebugName.c_str() : "nothing",
+        fast != nullptr ? fast->mDepth : 0.0f,
+        topmostControl != nullptr ? topmostControl->mDebugName.c_str() : "nothing",
+        topmostControl != nullptr ? topmostControl->mDepth : 0.0f
+      );
+    }
+  }
   return topmostControl;
 }
 

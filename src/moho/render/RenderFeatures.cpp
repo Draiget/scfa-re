@@ -333,6 +333,7 @@ namespace moho::render
         entry.balanced =
           feature.states[static_cast<std::size_t>(PresetLevel(feature, api, VisualPreset::Balanced))].key;
         entry.enhanced = feature.states[static_cast<std::size_t>(EnhancedLevel(feature, api))].key;
+        entry.high = feature.states[static_cast<std::size_t>(PresetLevel(feature, api, VisualPreset::High))].key;
         entries.push_back(std::move(entry));
       }
       return MatchVisualPreset(entries.data(), entries.size());
@@ -447,7 +448,8 @@ namespace moho::render
         if (InVisualPresets(feature.key)) {
           LuaPlus::LuaObject presets;
           presets.AssignNewTable(state, 0, 0);
-          for (const VisualPreset preset : {VisualPreset::Original, VisualPreset::Balanced, VisualPreset::Enhanced}) {
+          for (const VisualPreset preset :
+               {VisualPreset::Original, VisualPreset::Balanced, VisualPreset::Enhanced, VisualPreset::High}) {
             const int level = PresetLevel(feature, api, preset);
             presets.SetString(VisualPresetKey(preset), feature.states[static_cast<std::size_t>(level)].key.c_str());
           }
