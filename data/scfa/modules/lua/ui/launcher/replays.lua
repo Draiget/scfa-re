@@ -572,7 +572,7 @@ function Build(launcher, page)
     -- The teams: a heading per team (winner, average rating), then each player with the rating before the game and
     -- what the game changed it by. Only draw whole rows between the link and the fixed actions.
     local teamArea = Group(details)
-    teamArea.Left:Set(function() return details.Left() + Scale(18) end)
+    teamArea.Left:Set(function() return details.Left() + Scale(edge) end)
     teamArea.Right:Set(textRight)
     local function UnderHeader() return HeaderBottom() + Scale(low and 8 or 18) end
     local function UnderLink() return linkRow.Bottom() + Scale(12) end
