@@ -5,6 +5,8 @@
 // extracted from effects.nx2) it patches both, and the patches that run after it in the effect chain (shadow filter,
 // dynamic lights) still find their anchors in its text.
 
+#include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
@@ -13,6 +15,7 @@
 #include <gtest/gtest.h>
 
 #include "platform/EnvNames.h"
+#include "moho/render/HdrShader.h"
 #include "moho/render/WeatherSnow.h"
 #include "moho/render/lighting/ModernLightingPatch.h"
 #include "moho/render/lights/LightEffectPatch.h"
@@ -204,6 +207,44 @@ TEST(
         "mTexSS",
         "mShadow"}) {
     EXPECT_NE(source.find(need), std::string_view::npos) << need;
+  }
+}
+
+// The snow undoes the HDR pass's two curves: both shaders carry the same constants, and each curve given the snow's
+// inverse of a value gives that value back.
+TEST(
+  WeatherSnowFits,
+  UndoesTheHdrCurves
+)
+{
+  const std::string_view hdr(moho::kHdrShaderSource);
+  EXPECT_NE(hdr.find("(x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14)"), std::string_view::npos);
+  EXPECT_NE(hdr.find("AcesFit(light * 1.1)"), std::string_view::npos);
+  EXPECT_NE(hdr.find("min(x, knee) + span * (1.0 - exp(-over / span))"), std::string_view::npos);
+  const std::string_view snow(moho::kWeatherSnowSource);
+  for (const std::string_view inverse :
+       {"2.51 - 2.43 * t", "0.03 - 0.59 * t", "0.56 * a * t", "/ (2.0 * a) / 1.1", "- span * log(1.0 - over / span)"}) {
+    EXPECT_NE(snow.find(inverse), std::string_view::npos) << inverse;
+  }
+  const auto aces = [](const double x) {
+    return x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14);
+  };
+  const auto acesInverse = [](const double t) {
+    const double a = 2.51 - 2.43 * t;
+    const double b = 0.03 - 0.59 * t;
+    return (-b + std::sqrt(b * b + 0.56 * a * t)) / (2.0 * a) / 1.1;
+  };
+  const double knee = 0.6;
+  const double span = 1.0 - knee;
+  const auto rollOff = [&](const double x) {
+    return std::min(x, knee) + span * (1.0 - std::exp(-std::max(x - knee, 0.0) / span));
+  };
+  const auto rollOffInverse = [&](const double t) {
+    return std::min(t, knee) - span * std::log(1.0 - std::max(t - knee, 0.0) / span);
+  };
+  for (double t = 0.05; t < 0.97; t += 0.05) {
+    EXPECT_NEAR(aces(acesInverse(t) * 1.1), t, 1.0e-6) << t;
+    EXPECT_NEAR(rollOff(rollOffInverse(t)), t, 1.0e-6) << t;
   }
 }
 
