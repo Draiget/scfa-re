@@ -34,7 +34,7 @@ namespace
       const std::string key(VisualPresetFeatureKey(i));
       const moho::render::Feature* const feature = FindFeature(key);
       ASSERT_NE(feature, nullptr) << key;
-      for (const VisualPreset preset : {VisualPreset::Original, VisualPreset::Balanced}) {
+      for (const VisualPreset preset : {VisualPreset::Original, VisualPreset::Balanced, VisualPreset::High}) {
         const char* const want = PresetStateKey(key, preset);
         ASSERT_NE(want, nullptr) << key;
         bool found = false;

@@ -66,13 +66,15 @@ namespace moho::render
         feature.tip = "Sets this engine's graphics additions together. Original: the shipped look, every addition "
                       "off. Balanced: the shipped look made cleaner (anti-aliasing, sharpening, texture filtering, "
                       "filtered shadows, light water reflections); the game starts on it. Enhanced: all of them at "
-                      "their defaults. Custom: changed one by one.";
+                      "their defaults. High: every addition on at its best look, with modern lighting and HDR; for a "
+                      "strong graphics card. Custom: changed one by one.";
         feature.after = "graphics_api";
         feature.visualPreset = true;
         feature.states = {
           {"Original (shipped look)", "original"},
           {"Balanced", "balanced"},
           {"Enhanced", "enhanced"},
+          {"High", "high"},
           {"Custom", "custom"}
         };
         feature.defaultLevel = 2;
@@ -150,6 +152,21 @@ namespace moho::render
         "ren_WaterSimHullWaves",
         "water_sim_foam"
       );
+      {
+        Feature feature;
+        feature.key = "modern_lighting";
+        feature.title = "Modern lighting";
+        feature.tip =
+          "Direct3D 11, 12 and Vulkan: units and ground lit in linear light, with the sky's light in the "
+          "shade and on metal, exposure and a filmic curve. Best with HDR on. Off is the original lighting.";
+        feature.console = "ren_ModernLighting";
+        feature.after = "atmosphere";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
+        feature.defaultLevel = 1;
+        SupportOn(feature, false, true, true, true, "needs Direct3D 11, 12 or Vulkan");
+        RegisterFeature(feature);
+      }
       {
         Feature feature;
         feature.key = "water_detail";
