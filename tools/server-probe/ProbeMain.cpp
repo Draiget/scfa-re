@@ -63,6 +63,7 @@
 #include "remote/wire/EffectLane.h"
 #include "remote/wire/EntityFrame.h"
 #include "remote/wire/LuaSyncLane.h"
+#include "remote/wire/PathLane.h"
 #include "remote/net/RoomSignals.h"
 #include "server/RoomScriptData.h"
 
@@ -288,6 +289,7 @@ namespace
     // CSV of the ordered unit's places, and how many beats the display stands behind the newest view.
     std::string predictPath;
     std::int32_t predictDepth = 2;
+    bool predictPaths = true; // issue #795: the server's routes go into the prediction (0: they don't, to compare)
     std::string orderLogPath; // one line per scheduled order
     std::string beatLogPath;  // one line per beat: when its view came and when the game client's display showed it
     bool luaKeys =
@@ -542,6 +544,8 @@ namespace
         out.predictPath = value;
       } else if (name == "--predict-depth") {
         out.predictDepth = std::max(0, std::atoi(value));
+      } else if (name == "--predict-paths") {
+        out.predictPaths = std::atoi(value) != 0;
       } else if (name == "--order-log") {
         out.orderLogPath = value;
       } else if (name == "--beat-log") {
@@ -741,7 +745,13 @@ namespace
     std::uint64_t effectOpsByKind[static_cast<std::size_t>(moho::EEffectOp::Count)]{};
     std::uint64_t effectMaxLane = 0;
     std::uint64_t effectFailed = 0;
-    std::uint64_t lanesSkipped = 0; // past the command-records lane: a newer server's
+    std::uint64_t lanesSkipped = 0; // lanes this probe doesn't read: decals, sounds, beat state, a newer server's
+    // Issue #795: the views' path lanes (remote/wire/PathLane.h), decoded; the paths wait for the predictor.
+    std::uint64_t pathBytes = 0;
+    std::uint64_t pathLanes = 0; // with any path
+    std::uint64_t pathUnits = 0; // paths named, changes and clears
+    std::uint64_t pathFailed = 0;
+    std::vector<scfa::remote::wire::SPathLane> pendingPaths;
     // Plan WP5.14: the views' command-records lanes (remote/wire/CommandLane.h), each applied as the game client's view
     // client applies them: a record of a command it wasn't sent is dropped and counted (must stay 0).
     scfa::remote::wire::CCommandLaneReceiver commands;
@@ -976,6 +986,17 @@ namespace
       } else if (lane == 2) {
         commandLane = std::span<const std::uint8_t>(bytes, size);
         hasCommands = true;
+      } else if (lane == 6) {
+        // Issue #795: the twelfth, own units' paths.
+        out.pathBytes += size;
+        scfa::remote::wire::SPathLane paths;
+        if (!scfa::remote::wire::ReadPathLane(std::span<const std::uint8_t>(bytes, size), paths)) {
+          ++out.pathFailed;
+        } else if (paths.whole || !paths.paths.empty()) {
+          ++out.pathLanes;
+          out.pathUnits += paths.paths.size();
+          out.pendingPaths.push_back(std::move(paths));
+        }
       } else {
         ++out.lanesSkipped;
       }
@@ -1477,7 +1498,7 @@ int main(
       "<arrivals file>] [--loss <percent>] [--latency-ms <ms>] [--jitter-ms <ms>] [--partition-at <s> --partition-for "
       "<s>] [--lua-keys] [--bandwidth-kbps <kbit/s> [--buffer-ms <ms>]] [--rebuild <match.lua> /init <init.lua> "
       "[--host-effects]] [--orders <schedule> [--order-log <csv>] [--beat-log <csv>]] [--predict <csv> "
-      "[--predict-depth <beats>]]"
+      "[--predict-depth <beats>] [--predict-paths 0|1]]"
     );
     return 3;
   }
@@ -2350,6 +2371,9 @@ int main(
         }
       }
     }
+    if (predictLog == nullptr) {
+      views.pendingPaths.clear(); // nothing takes them
+    }
     if (predictLog != nullptr && views.haveFrame && views.haveInfo) {
       const auto beat = static_cast<std::int32_t>(views.frame.beat);
       if (beat > predictNewest) {
@@ -2367,6 +2391,24 @@ int main(
           }
         }
         );
+        for (const scfa::remote::wire::SPathLane& lane : views.pendingPaths) {
+          if (!options.predictPaths) {
+            break;
+          }
+          if (lane.whole) {
+            predictor.ForgetPaths();
+          }
+          for (const scfa::remote::wire::SUnitPath& path : lane.paths) {
+            std::vector<std::array<float, 2>> corners;
+            for (const scfa::remote::wire::SPathPoint& point : path.points) {
+              corners.push_back(
+                {scfa::remote::wire::PathPointWorld(point[0]), scfa::remote::wire::PathPointWorld(point[1])}
+              );
+            }
+            predictor.OnServerPath(beat, path.id, corners);
+          }
+        }
+        views.pendingPaths.clear();
         predictor.EndServerBeat(beat);
       }
       if (predictNewest >= 0 && elapsed >= predictTickAt) {
@@ -2761,6 +2803,15 @@ int main(
     );
   }
   const double viewSeconds = views.lastAt - views.firstAt;
+  std::println(
+    "probe {}: path lanes: {} bytes ({:.2f} KB/s), {} with paths, {} paths, {} didn't decode",
+    options.uid,
+    static_cast<unsigned long long>(views.pathBytes),
+    viewSeconds > 0.0 ? static_cast<double>(views.pathBytes) / 1024.0 / viewSeconds : 0.0,
+    static_cast<unsigned long long>(views.pathLanes),
+    static_cast<unsigned long long>(views.pathUnits),
+    static_cast<unsigned long long>(views.pathFailed)
+  );
   std::println(
     "probe {}: {} views, {} didn't decode, {} whole after the first, {} game infos, {} launch infos, {} session-table "
     "messages, {} checks ({} didn't match), last at beat {} with {} entities, {:.1f} KB/s (frames {:.1f}, poses "

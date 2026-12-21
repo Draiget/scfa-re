@@ -1,5 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
+// The launcher's Replays page (data/scfa/modules/lua/ui/launcher/replays.lua) without the launcher: sorting the local
+// list by a replay's own facts reads the uncached headers eight a frame, whichever rows are cached already.
+
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -17,11 +20,14 @@ namespace
       const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/replays.lua";
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
+      LoadLauncherLang();
       Run(
         R"(
-        ui = { Colors = {}, Scale = function(n) return n end }
+        ui = { Colors = {}, Scale = function(n) return n end, Upper = launcherLang.Upper, Clicks = launcherLang.T,
+               GetOption = function() return 0 end }
         widgets = { MapTitle = function(map) return map == 'scmp_007' and 'Open Palms' or map end }
         function import(path)
+            if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
             if path == '/scfa/modules/lua/ui/launcher/widgets.lua' then return widgets end
             return ui
         end
@@ -36,6 +42,39 @@ namespace
         end)"
       );
       Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
+      Run(R"(
+        local function Noop() end
+        local edge = setmetatable({ Set = Noop }, { __call = function() return 100 end })
+        function Control()
+          return { Left = edge, Right = edge, Top = edge, Bottom = edge, Width = edge, Height = edge,
+                   edit = { SetText = Noop, GetText = function() return '' end }, OnChange = Noop,
+                   SetText = Noop, SetLabel = Noop, SetOn = Noop, SetEnabled = Noop, SetMap = Noop, Set = Noop,
+                   SetBusy = Noop, SetIconName = Noop,
+                   DisableHitTest = Noop, Refresh = Noop, GetStringAdvance = function() return 1 end }
+        end
+        setmetatable(ui, { __index = function() return Control end })
+        function ui.Low() return false end
+        function widgets.ListAndDetails() return Control(), Control() end
+        widgets.Heading = function() return edge end
+        ui.GetFromCurrentProfile = Noop
+        function ui.SetVisible(control, visible) control.visible = visible end
+        function ui.SetText(control, text) control.text = text end
+        function ui.Button(parent, label, click)
+          if label == 'Copy' then linkRow, copy = parent, click
+          elseif parent == linkRow then open = click end
+          return Control()
+        end
+        function widgets.VirtualList(parent, columns, pick, opts)
+          return { pick = pick, menu = opts.onContext, ResetScroll = Noop, SetItems = Noop }
+        end
+        widgets.MapPicture, widgets.Tabs, widgets.PlayerTag = Noop, Control, Control
+        function widgets.ScrollMark(area) teamArea = area return { Update = Noop } end
+        function widgets.Dropdown(row, items, callback) command, choose = items[1][1], callback end
+        function GetSystemTimeSeconds() return 1 end
+        function CopyToClipboard(url) copied = url return true end
+        function OpenURL(url) opened = url end
+        function LOG() end
+      )");
     }
   };
 
@@ -60,36 +99,6 @@ namespace
   )
   {
     Run(R"(
-      local function Noop() end
-      local edge = setmetatable({ Set = Noop }, { __call = function() return 100 end })
-      function Control()
-        return { Left = edge, Right = edge, Top = edge, Bottom = edge, Width = edge, Height = edge,
-                 edit = { SetText = Noop, GetText = function() return '' end }, OnChange = Noop,
-                 SetText = Noop, SetLabel = Noop, SetOn = Noop, SetEnabled = Noop, SetMap = Noop, Set = Noop,
-                 DisableHitTest = Noop, Refresh = Noop, GetStringAdvance = function() return 1 end }
-      end
-      setmetatable(ui, { __index = function() return Control end })
-      function ui.Low() return false end
-      function widgets.ListAndDetails() return Control(), Control() end
-      widgets.Heading = Noop
-      ui.GetFromCurrentProfile = Noop
-      function ui.SetVisible(control, visible) control.visible = visible end
-      function ui.SetText(control, text) control.text = text end
-      function ui.Button(parent, label, click)
-        if label == 'Copy' then linkRow, copy = parent, click
-        elseif parent == linkRow then open = click end
-        return Control()
-      end
-      function widgets.VirtualList(parent, columns, pick, opts)
-        return { pick = pick, menu = opts.onContext, ResetScroll = Noop }
-      end
-      widgets.MapPicture, widgets.Tabs, widgets.PlayerTag = Noop, Control, Control
-      function widgets.ScrollMark(area) teamArea = area return { Update = Noop } end
-      function widgets.Dropdown(row, items, callback) command, choose = items[1][1], callback end
-      function GetSystemTimeSeconds() return 1 end
-      function CopyToClipboard(url) copied = url return true end
-      function OpenURL(url) opened = url end
-      function LOG() end
       function Replay(id, available)
         return { id = id, available = available, mapName = 'Map', featuredMod = 'faf', reviews = 0, players = {} }
       end
@@ -158,5 +167,33 @@ namespace
       EXPECT_EQ(Num("return table.getn(LiveItems(games, '" + filter + "'))"), 1) << filter;
     }
     EXPECT_EQ(Num("return table.getn(LiveItems(games, 'observer'))"), 0);
+  }
+
+  TEST_F(
+    LuaLauncherReplays,
+    CachedEighthRowsCannotSkipEveryYield
+  )
+  {
+    Run(R"(
+      function IsDestroyed() return false end
+      function ForkThread(fn) fn() end
+      reads, yields, paints = 0, {}, 0
+      function FafLibrary_ReplayInfo(path) reads = reads + 1 return {} end
+      function WaitFrames(n) assert(n == 1) table.insert(yields, reads) end
+      view = Build({}, {})
+      function view.localList:Arrange(force) assert(force) end
+      function view.localList:Paint() paints = paints + 1 end
+      view.localItems = {}
+      for i = 1, 24 do
+          view.localItems[i] = { path = i }
+          if math.mod(i, 8) == 0 then view.infos[i] = false end
+      end
+      view:Known(view.localItems[1])
+      view:Known(view.localItems[2])
+    )");
+    EXPECT_EQ(Num("return reads"), 21);
+    EXPECT_EQ(Num("return table.getn(yields)"), 2);
+    EXPECT_TRUE(Bool("return yields[1] == 8 and yields[2] == 16"));
+    EXPECT_TRUE(Bool("return paints == 1 and not view.readingAll"));
   }
 } // namespace

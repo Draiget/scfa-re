@@ -2286,6 +2286,11 @@ namespace moho
     const std::uint32_t color
   )
   {
+    // Added in our engine implementation: a server game's client can hold an order or a unit whose blueprint it doesn't
+    // know (an ordinal it can't resolve), which has no footprint to draw.
+    if (blueprint == nullptr) {
+      return;
+    }
     const SCoordsVec2 groundPosition{position.x, position.z};
     const scfa::Rect2f skirt = blueprint->GetSkirtRect(groundPosition);
 

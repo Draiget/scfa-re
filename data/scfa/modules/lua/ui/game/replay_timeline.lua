@@ -1,8 +1,11 @@
 -- The replay viewer's timeline. A slim bar at the bottom of the screen: the previous and next key moment, play and
 -- pause, the time, the groove with the replay's key moments as small marks, its length, the eye (show or hide what is
--- still to come) and Events. Resting the mouse on the bar for 0.7 s opens the events view, which grows upward from it:
+-- still to come), the pin and Events. Resting the mouse on the bar for 0.7 s opens the events view, which grows upward from it:
 -- a lane for each player with the moments on it, filters, and the armies' value over time; leaving the bar closes it
--- again, and Events keeps it open. A click on a moment goes there five seconds early. A status strip shows above the
+-- again, and Events keeps it open. The bar shows for the replay's first seconds and then fades out of sight
+-- (its end time would tell how long the match lasts), back while the mouse is near the screen's bottom; the pin keeps it.
+-- How long it shows first is an option (Replay bar shows for, 5 s by default); it fades out over a second.
+-- The replay's length and the moments still to come show only with the eye open, which is remembered. A click on a moment goes there five seconds early. A status strip shows above the
 -- bar while the replay moves to a chosen time; the engine does the moving (ReplaySeek) behind this session, so the
 -- view, this UI and this file all stay. Ctrl-T hides the bar or shows it again.
 --
@@ -30,8 +33,8 @@ K.BarWidth = 986
 K.SlimHeight = 38
 K.BarBottom = 8
 K.BarDepth = 9500
-K.GrooveLeft = 134     -- from the bar's left
-K.GrooveRight = 135    -- from the bar's right
+K.GrooveLeft = 142     -- from the bar's left: clear of the time with the knob at the start
+K.GrooveRight = 162    -- from the bar's right
 K.Lane = 22
 K.TeamGap = 6         -- between one team's lanes and the next's
 K.ViewTop = 37         -- the filters' row, above the first lane
@@ -48,6 +51,13 @@ K.FadeSeconds = 0.12
 K.KeyframeRefreshSeconds = 1
 K.BoldFont = import('/scfa/modules/lua/ui/remaster/remaster.lua').BoldFont() -- labels, names and times
 K.ToggleKey = 'Ctrl-T'
+K.ShowPref = 'scfa_replay_bar_seconds' -- how long the bar shows when a replay starts (Options; -1: never hides)
+K.ShowSeconds = 5      -- that option's default; seconds of the replay's game time, not of the clock
+K.Reveal = 34          -- the mouse this close above the bar's place (units) brings it back
+K.FadeOutSeconds = 1
+K.FadeInSeconds = 0.15
+K.PinPref = 'scfa_replay_bar_pinned'
+K.AheadPref = 'scfa_replay_show_ahead' -- the eye: the replay's length and the moments still to come, hidden at first
 
 -- The light of each faction, as the design's palettes (tools/ui-textures/design/kit.js, F).
 K.Palettes = {
@@ -65,6 +75,7 @@ K.Icons = {
     next = '<path d="M8 9V39L28 24Z" fill="currentColor"/><path d="M37 9L43 16V32L37 39L31 32V16Z" fill="currentColor"/>',
     play = '<path d="M14 8V40L39 24Z" fill="currentColor"/>',
     pause = '<rect x="13" y="11" width="8" height="26" fill="currentColor"/><rect x="27" y="11" width="8" height="26" fill="currentColor"/>',
+    pin = '<path d="M16 5H32L29 19L36 27H12L19 19Z" fill="currentColor"/><path d="M24 27V44" fill="none" stroke="currentColor" stroke-width="4"/>',
     eye = '<path d="M3 24C12 10 36 10 45 24C36 38 12 38 3 24Z" fill="none" stroke="currentColor" stroke-width="3.4"/><circle cx="24" cy="24" r="6.5" fill="currentColor"/>',
     eyeOff = '<path d="M3 24C12 10 36 10 45 24C36 38 12 38 3 24Z" fill="none" stroke="currentColor" stroke-width="3.4"/><circle cx="24" cy="24" r="6.5" fill="currentColor"/><path d="M8 41L40 7" fill="none" stroke="currentColor" stroke-width="4"/>',
     up = '<path d="M9 32L24 17L39 32" fill="none" stroke="currentColor" stroke-width="5.5"/>',
@@ -262,7 +273,8 @@ local function Button(parent, width, icon, label, tip, chip)
         elseif event.Type == 'MouseExit' then
             self.mOver = false
             self:Restyle()
-        elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
+        -- a quick second click comes as a double click: it is a click too (pause and play, the eye, the pin)
+        elseif (event.Type == 'ButtonPress' or event.Type == 'ButtonDClick') and event.Modifiers.Left then
             if self.OnClick then
                 self:OnClick()
             end
@@ -542,7 +554,13 @@ function Create(keepMoments)
     current.Left:Set(function() return nextB.Right() + Scale(6) end)
     LayoutHelpers.AtVerticalCenterIn(current, row)
 
-    local total = Text(row, totalTicks > 0 and FormatTicks(totalTicks) or "--:--", 12, pal.soft)
+    -- the replay's length only with the eye open: it tells how long the match lasts
+    local Prefs = import('/lua/user/prefs.lua')
+    state.ahead = Prefs.GetFromCurrentProfile(K.AheadPref) == true
+    local function TotalText()
+        return (state.ahead and totalTicks > 0) and FormatTicks(totalTicks) or "--:--"
+    end
+    local total = Text(row, TotalText(), 12, pal.soft)
     total.Left:Set(function() return row.Right() - Scale(K.GrooveRight) + Scale(8) end)
     LayoutHelpers.AtVerticalCenterIn(total, row)
 
@@ -553,13 +571,37 @@ function Create(keepMoments)
     open.Left:Set(function() return row.Right() - Scale(8) - open.Width() end)
     LayoutHelpers.AtVerticalCenterIn(open, row)
 
-    local eye = Button(row, 24, 'eye', nil, "Show or hide what is still to come")
+    local eye = Button(row, 24, 'eye', nil, "Show or hide what is still to come: the replay's length and the moments ahead")
     eye.Left:Set(function() return open.Left() - Scale(3) - eye.Width() end)
     LayoutHelpers.AtVerticalCenterIn(eye, row)
-    eye:SetOn(true)
+    eye:SetOn(state.ahead)
+    eye.mIcon:SetIcon(state.ahead and 'eye' or 'eyeOff', Palette().arrow)
+
+    -- the pin: the bar stays shown; without it the bar hides after the first seconds (saved with the profile)
+    state.keep = Prefs.GetFromCurrentProfile(K.PinPref) == true
+    state.bornAt = GetSystemTimeSeconds()
+    -- game seconds played since the bar came: the first seconds count while the replay plays, not while it loads
+    -- or is paused, and run faster at a higher replay speed; a jump forward ends them, one back does not restart them
+    state.played = 0
+    state.playedTick = GameTick()
+    state.away = false
+    local pin = Button(row, 24, 'pin', nil, "Keep the bar shown (else it hides after the first seconds until the mouse comes to the bottom)")
+    pin.Left:Set(function() return eye.Left() - Scale(3) - pin.Width() end)
+    LayoutHelpers.AtVerticalCenterIn(pin, row)
+    pin:SetOn(state.keep)
+    pin.OnClick = function(self)
+        state.keep = not state.keep
+        self:SetOn(state.keep)
+        Prefs.SetToCurrentProfile(K.PinPref, state.keep)
+        Prefs.SavePreferences()
+    end
+    bar.mPin = pin
+    bar.mTotal = total
 
     local scrubber = Scrubber(row, totalTicks, FormatTicks)
-    scrubber.Left:Set(function() return row.Left() + Scale(K.GrooveLeft) end)
+    bar.mScrubber = scrubber -- for tests (ViewState)
+    bar.mEye = eye
+    scrubber.Left:Set(function() return math.max(row.Left() + Scale(K.GrooveLeft), current.Right() + Scale(8)) end)
     scrubber.Right:Set(function() return row.Right() - Scale(K.GrooveRight) end)
     scrubber.Width:Set(function() return scrubber.Right() - scrubber.Left() end)
     scrubber.Top:Set(row.Top)
@@ -598,6 +640,7 @@ function Create(keepMoments)
     knob.Top:Set(function() return math.floor(scrubber.Top() + (scrubber.Height() - knob.Height()) / 2) end)
     knob.Depth:Set(function() return scrubber.Depth() + 7 end)
     knob:DisableHitTest()
+    state.knob = knob -- hidden with the eye closed (the frame's update reads it here)
     if Frame.Attach(knob, 'knob', Skin(), 0) then
         scrubber.mPlayhead:SetSolidColor('00000000')
     end
@@ -1120,6 +1163,9 @@ function Create(keepMoments)
         state.ahead = not state.ahead
         self:SetOn(state.ahead)
         self.mIcon:SetIcon(state.ahead and 'eye' or 'eyeOff', Palette().arrow)
+        total:SetText(TotalText())
+        Prefs.SetToCurrentProfile(K.AheadPref, state.ahead)
+        Prefs.SavePreferences()
         state.shownVersion = -1
     end
     open.OnClick = function()
@@ -1162,6 +1208,10 @@ function Create(keepMoments)
         local progress = ReplaySeekProgress()
         local tick = GameTick()
         local playhead = progress and progress.targetTick or tick
+        if tick > state.playedTick then
+            state.played = state.played + (tick - state.playedTick) / 10 -- the sim runs 10 ticks a game second
+        end
+        state.playedTick = tick
 
         -- the mouse: resting on the bar opens the view, leaving it closes it unless Events keeps it open
         local mouse = GetMouseScreenPos()
@@ -1220,10 +1270,33 @@ function Create(keepMoments)
             state.shownVersion = -1
         end
 
-        -- SetHidden shows every child again, so it runs only on a change, and the view's parts follow it
-        local hide = hidden and not progress and not scrubber:IsDragging() and true or false
+        -- shown while pinned, in the replay's first seconds (Options: Replay bar shows for), with the mouse near the
+        -- bottom or on the bar, with the events view open, or while the replay moves; else it fades out
+        local restTop = parent.Bottom() - Scale(K.BarBottom + K.SlimHeight + K.Reveal)
+        -- right after a click the position can read as not a number for a moment: the last answer holds then
+        local near = state.near
+        if mx == mx and my == my then
+            near = my >= restTop and mx >= bar.Left() - Scale(K.Reveal) and mx <= bar.Right() + Scale(K.Reveal)
+            state.near = near
+        end
+        local intro = import('/lua/user/prefs.lua').GetOption(K.ShowPref)
+        if type(intro) ~= 'number' then
+            intro = K.ShowSeconds
+        end
+        state.away = not (state.keep or intro < 0 or state.played < intro or near or inside or state.want or
+            progress ~= nil or scrubber:IsDragging())
+
+        -- SetHidden shows every child again, so it runs only on a change, and the view's parts follow it; the engine
+        -- fades the whole bar (its children keep their own alphas), at once with Reduce motion
+        local hide = (hidden or state.away) and not progress and not scrubber:IsDragging() and true or false
         if hide ~= shownHidden then
+            -- the first answer (the bar just made) and Reduce motion take effect at once
+            local still = shownHidden == nil or import('/lua/user/prefs.lua').GetOption('scfa_reduce_motion')
             shownHidden = hide
+            if bar.SetHideTransition then
+                bar:SetHideTransition(not still and { alpha = { 1, 0 }, seconds = K.FadeOutSeconds, ease = 'linear' } or nil)
+                bar:SetShowTransition(not still and { alpha = { 0, 1 }, seconds = K.FadeInSeconds, ease = 'linear' } or nil)
+            end
             bar:SetHidden(hide)
             if not hide then
                 local full = state.open >= 0.99
@@ -1233,6 +1306,19 @@ function Create(keepMoments)
             end
         end
         if not bar:IsHidden() then
+            -- the eye closed: the groove spans the replay so far and a light sweeps along it, so neither the played
+            -- part nor the knob tells how far into the replay this is
+            if scrubber.mConcealed == state.ahead then
+                scrubber:SetConcealed(not state.ahead)
+                if scrubber.mSweep then
+                    scrubber.mSweep:SetSolidColor('ff' .. Palette().core)
+                end
+                state.shownVersion = -1
+            end
+            -- every frame: the bar shown again shows all its children
+            if state.knob:IsHidden() == state.ahead then
+                state.knob:SetHidden(not state.ahead)
+            end
             -- During a move the playhead stands at the target, and the scrubber marks where the replay really is.
             scrubber:Update(playhead, progress and progress.currentTick or tick)
             untilKeyframeRefresh = untilKeyframeRefresh - delta
@@ -1244,7 +1330,7 @@ function Create(keepMoments)
                 for _, t in keyframes or {} do
                     furthest = math.max(furthest, t)
                 end
-                scrubber.mReadAhead:SetText(furthest > playhead and ('Reading ahead ' .. FormatTicks(furthest)) or '')
+                scrubber.mReadAhead:SetText((furthest > playhead and state.ahead) and ('Reading ahead ' .. FormatTicks(furthest)) or '')
             end
             if not scrubber:IsDragging() then
                 current:SetText(FormatTicks(playhead))
@@ -1358,7 +1444,31 @@ function ViewState()
     end
     return { open = bar.mState.open, pinned = bar.mState.pinned, want = bar.mState.want,
         moments = table.getn(Events.Moments()), frame = table.concat(pieces, ' '),
-        rect = { bar.Left(), bar.Top(), bar.Right(), bar.Bottom() }, test = bar.mTest }
+        rect = { bar.Left(), bar.Top(), bar.Right(), bar.Bottom() }, test = bar.mTest,
+        slide = bar.mState.away and 1 or 0, keep = bar.mState.keep, born = bar.mState.bornAt, played = bar.mState.played, ahead = bar.mState.ahead,
+        fading = bar.IsTransitioning and bar:IsTransitioning() or false,
+        total = bar.mTotal and bar.mTotal:GetText(), shown = not bar:IsHidden(),
+        pin = bar.mPin and { bar.mPin.Left(), bar.mPin.Top(), bar.mPin.Right(), bar.mPin.Bottom() },
+        concealed = ScrubberState(), near = bar.mState.near }
+end
+
+--- For tests: the eye, as a click on it.
+function TestClickEye()
+    if bar and bar.mEye then
+        bar.mEye:OnClick()
+    end
+end
+
+--- For tests: the groove's concealed state, the sweep's left edge, whether the knob and the played part show, where
+--- the playhead maps to, and the groove's ends.
+function ScrubberState()
+    local s = bar and bar.mScrubber
+    if not s then
+        return nil
+    end
+    return { on = s.mConcealed, sweep = s.mSweep and not s.mSweep:IsHidden() and s.mSweep.Left() or false,
+        knob = bar.mState.knob and not bar.mState.knob:IsHidden(), played = not s.mPlayed:IsHidden(),
+        playheadX = s:XOf(s.mNow), left = s.Left(), right = s.Right(), readAhead = s.mReadAhead and s.mReadAhead:GetText() }
 end
 
 --- A reload of this file (the module manager in /lua/system/import.lua, when the file changes on disk): the old

@@ -199,7 +199,7 @@ do
             if info.api ~= '' and video and video.items then
                 ScfaMsaaEntry(video)
             end
-            -- The options of the ray-traced shadows (options.lua marks them requiresRayTracing) are listed wherever the engine has the
+            -- The ray-traced options (options.lua and the registry mark them requiresRayTracing) are listed wherever the engine has the
             -- commands; they do something only on a device that traces rays, so the others are left out once the device is known.
             if info.api ~= '' and not info.rayTracing then
                 local video = data and data.video
