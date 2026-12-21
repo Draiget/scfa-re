@@ -1561,6 +1561,7 @@ void CScApp::Main()
     curTime.Reset();
   }
 
+  // Added in our engine implementation: a minute's frame and sim times in the log, for stutter reports.
   if (const std::string pace = moho::PACE_Frame(moho::WLD_GetActiveSession() != nullptr, frameSeconds); !pace.empty()) {
 #if SCFA_PLATFORM_ANDROID // Android reports thermal throttling
     const int status = platform::power::ThermalStatus();

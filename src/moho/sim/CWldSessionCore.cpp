@@ -5,7 +5,6 @@
 #include "moho/sim/SimKeyframe.h"
 #include "moho/sim/SimSpeedTrace.h"
 #include "moho/sim/CWldSessionPrivate.h"
-
 #include "moho/core/PaceLog.h"
 #include "moho/ui/CUIWorldMesh.h"
 #include "moho/sim/CBackgroundTaskControl.h"

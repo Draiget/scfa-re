@@ -7,13 +7,8 @@
 
 namespace moho
 {
-  /**
-   * Added in our engine implementation: how a computer keeps up with a match, for its log. Called each frame on the
-   * main thread with how long the last one took; once a minute it returns what the minute's frames, the beats the main
-   * thread took over from the sim and the sim's ticks took. On Linux and Android also how long both threads ran and how
-   * long they waited for a CPU, which tells a processor with too much to do from a slow one, and where the frames were
-   * made. Empty in between, and outside a match.
-   */
+  /// Added in our engine implementation: called each frame on the main thread; once a minute of a match it returns
+  /// the frame, sync-beat and sim-tick times (on Linux also the threads' CPU use) for the log, else an empty string.
   [[nodiscard]] std::string PACE_Frame(bool inMatch, float seconds);
 
   /// Counts one beat's data as taken over on the main thread while it lives.
