@@ -324,6 +324,11 @@ namespace moho
         options.SetBoolean(kScfaFlowFieldOption, true);
       }
     }
+    // Added in our engine implementation (#712): it names its sim fixes too, so its replay plays with them.
+    {
+      LuaPlus::LuaObject options = scenarioInfo["Options"];
+      SCFA_RecordSimFixes(options);
+    }
     launchInfo->mScenarioInfo = SCR_ToString(scenarioInfo);
     launchInfo->mGameMods = SCR_ToString(launchData["scenarioMods"]);
 

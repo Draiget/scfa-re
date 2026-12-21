@@ -3,6 +3,7 @@ package dev.draiget.scfare;
 import android.app.GameManager;
 import android.content.Context;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.view.Display;
@@ -22,9 +23,12 @@ import org.libsdl.app.SDLSurface;
  * the folder GameFiles.home names (SDL_GetAndroidExternalStoragePath, else the private one) itself.
  */
 public class GameActivity extends SDLActivity {
+    // The launcher status query runs on a Binder thread. Publish SDL's state after creation.
+    private static volatile boolean running;
+
     /** Whether the game runs: it ends with the process it was started in (onDestroy). */
     static boolean runs() {
-        return mActivityCreated;
+        return running;
     }
 
     @Override
@@ -32,6 +36,7 @@ public class GameActivity extends SDLActivity {
         // The setup page did this, but Android can bring back a game that was killed without that page.
         GameFiles.finishImports(this);
         super.onCreate(savedInstanceState);
+        running = mActivityCreated;
     }
 
     @Override
@@ -116,6 +121,12 @@ public class GameActivity extends SDLActivity {
      */
     public int gameMode() {
         return getSystemService(GameManager.class).getGameMode();
+    }
+
+    /** Android's thermal status for the engine's match log. */
+    public int thermalStatus() {
+        PowerManager power = getSystemService(PowerManager.class);
+        return power == null ? -1 : power.getCurrentThermalStatus();
     }
 
     private static int shortSide(Display.Mode mode) {

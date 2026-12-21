@@ -22,6 +22,7 @@ namespace
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+      LoadLauncherLang();
       Run(
         R"(
         function LOG() end
@@ -71,9 +72,10 @@ namespace
         end
         low = false
         function import(path)
+          if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
           if path == '/scfa/modules/lua/ui/launcher/theme.lua' then
             return { Colors = { clear = 'clear', raised = 'raised', selected = 'selected' },
-                     Cell = Control, Text = Control, SetText = Noop, SetColor = Noop, Touch = function() return false end,
+                     Upper = launcherLang.Upper, Cell = Control, Text = Control, SetText = Noop, SetColor = Noop, Touch = function() return false end,
                      RowHeight = function() return 28 end, Scale = function(n) return n end, Low = function() return low end,
                      SetVisible = function(control, visible) control.visible = visible end,
                      Rect = function(parent, color) local rect = Control() rect.color = color return rect end,

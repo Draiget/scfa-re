@@ -20,12 +20,14 @@ namespace
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+      LoadLauncherLang();
       Run(
         R"(
         function LOG() end
-        theme = { Colors = {}, Scale = function(n) return n end }
+        theme = { Colors = {}, Scale = function(n) return n end, Upper = launcherLang.Upper }
         widgets, layout = {}, {}
         function import(path)
+          if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
           if path == '/scfa/modules/lua/ui/launcher/theme.lua' then return theme end
           if path == '/scfa/modules/lua/ui/launcher/widgets.lua' then return widgets end
           if path == '/lua/maui/layouthelpers.lua' then return layout end
@@ -84,6 +86,7 @@ namespace
         LOC, Bitmap, Group, UIFile = identity, Control, Control, identity
         local previous = import
         function import(path)
+          if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
           if path == '/lua/maui/layouthelpers.lua' or string.find(path, '/launcher/', 1, true) then
             return previous(path)
           end

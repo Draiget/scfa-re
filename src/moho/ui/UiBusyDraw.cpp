@@ -23,13 +23,13 @@
 
 namespace moho
 {
-  bool ui_BusyIndicator = true;
+  bool ui_BusyIndicator = false;
 
   TConVar<bool> gTConVar_ui_BusyIndicator(
     "ui_BusyIndicator",
     "While slow frames (over 0.2 s each) fill 0.7 s of the last second, the engine draws a small box with a turning "
-    "spinner and a line under the Diplomacy tab (1, the default), so a slow window reads as busy rather than hung; 0 "
-    "never draws it.",
+    "spinner and a line under the Diplomacy tab (1); 0, the default, never draws it: the controls show their own "
+    "work instead. For diagnosing slow frames.",
     &ui_BusyIndicator
   );
 
@@ -158,9 +158,9 @@ namespace moho
     float cx = std::floor(width * 0.5f);
     float top = std::floor(80.0f * scale);
     if (CMauiControl* const anchor = spec.mAnchor.GetObjectPtr(); anchor != nullptr) {
-      const float left = CScriptLazyVar_float::GetValue(&anchor->mLeftLV);
-      const float right = CScriptLazyVar_float::GetValue(&anchor->mRightLV);
-      const float bottom = CScriptLazyVar_float::GetValue(&anchor->mBottomLV);
+      const float left = anchor->Layout(moho::CMauiControl::kLayoutLeft);
+      const float right = anchor->Layout(moho::CMauiControl::kLayoutRight);
+      const float bottom = anchor->Layout(moho::CMauiControl::kLayoutBottom);
       if (std::isfinite(left) && std::isfinite(right) && std::isfinite(bottom)) {
         cx = std::floor((left + right) * 0.5f);
         top = std::floor(bottom + 6.0f * scale);

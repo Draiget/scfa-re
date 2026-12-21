@@ -890,10 +890,10 @@ void moho::CUIManager::DebugMouseOverControl(
   const std::shared_ptr<CD3DBatchTexture> texture = CD3DBatchTexture::FromSolidColor(0xFFFF00FFu);
   primBatcher->SetTexture(texture);
 
-  const float left = CScriptLazyVar_float::GetValue(&control->mLeftLV);
-  const float right = CScriptLazyVar_float::GetValue(&control->mRightLV);
-  const float top = CScriptLazyVar_float::GetValue(&control->mTopLV);
-  const float bottom = CScriptLazyVar_float::GetValue(&control->mBottomLV);
+  const float left = control->Layout(moho::CMauiControl::kLayoutLeft);
+  const float right = control->Layout(moho::CMauiControl::kLayoutRight);
+  const float top = control->Layout(moho::CMauiControl::kLayoutTop);
+  const float bottom = control->Layout(moho::CMauiControl::kLayoutBottom);
 
   const Vector3f topLeft{left, top, 0.0f};
   const Vector3f widthAxis{right - left, 0.0f, 0.0f};

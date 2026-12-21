@@ -17,11 +17,14 @@ namespace
       const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/replays.lua";
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
+      LoadLauncherLang();
       Run(
         R"(
-        ui = { Colors = {}, Scale = function(n) return n end }
+        ui = { Colors = {}, Scale = function(n) return n end, Upper = launcherLang.Upper, Clicks = launcherLang.T,
+               GetOption = function() return 0 end }
         widgets = { MapTitle = function(map) return map == 'scmp_007' and 'Open Palms' or map end }
         function import(path)
+            if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
             if path == '/scfa/modules/lua/ui/launcher/widgets.lua' then return widgets end
             return ui
         end
@@ -35,6 +38,7 @@ namespace
         return { Left = edge, Right = edge, Top = edge, Bottom = edge, Width = edge, Height = edge,
                  edit = { SetText = Noop, GetText = function() return '' end }, OnChange = Noop,
                  SetText = Noop, SetLabel = Noop, SetOn = Noop, SetEnabled = Noop, SetMap = Noop, Set = Noop,
+                 SetIconName = Noop, SetBusy = Noop,
                  DisableHitTest = Noop, Refresh = Noop, GetStringAdvance = function() return 1 end }
       end
       setmetatable(ui, { __index = function() return Control end })
@@ -123,6 +127,10 @@ namespace
       view.lookups.a = { players = { { name = 'Scout', team = 2, result = 'VICTORY' } } }
     )");
     EXPECT_EQ(Num("return reads"), 2);
+    EXPECT_EQ(Str("return view:TeamsText(a)"), "Scout (won)");
+    Run("ui.GetOption = function() return 1 end");
+    EXPECT_EQ(Str("return view:TeamsText(a)"), "Scout");
+    Run("view.peeked[a.path] = true");
     EXPECT_EQ(Str("return view:TeamsText(a)"), "Scout (won)");
   }
 

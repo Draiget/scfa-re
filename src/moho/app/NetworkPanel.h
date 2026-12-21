@@ -35,6 +35,11 @@ namespace moho
   // Flips net_ShowPanel (the key). Any thread.
   void NETPANEL_Toggle();
 
+  // Added in our engine implementation: the net graph's level, 0-3 (console net_Graph, NetDetailsLua.cpp); the UI's
+  // netgraph.lua draws it. NETGRAPH_Step goes to the next level (Shift+F11).
+  extern int net_Graph;
+  void NETGRAPH_Step();
+
   // A mouse message for the game window (WD3DViewport::MSWWindowProc): `x`, `y` in client pixels of a `clientWidth` x
   // `clientHeight` client area, `wheel` the WM_MOUSEWHEEL delta.
   [[nodiscard]] bool
