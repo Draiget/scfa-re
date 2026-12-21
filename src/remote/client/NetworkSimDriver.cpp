@@ -795,10 +795,16 @@ namespace scfa::remote::client
       float gx = 0.0f;
       float gz = 0.0f;
       const bool hasGoal = mPredict.NewestGoal(id, gx, gz);
+      // Issue #795: the yaws too (radians about the vertical, 0 along +z), to see whether the drawn facing follows the
+      // path.
+      const auto yawOf = [](const float w, const float x, const float y, const float z) {
+        return std::atan2(2.0f * (x * z + w * y), 1.0f - 2.0f * (x * x + y * y));
+      };
       if (hasData || shown != led.end()) {
+        const moho::math::Quaternionf q = shown != led.end() ? shown->second.second.orient_ : moho::math::Quaternionf{};
         scfa::Logf(
           "PREDLOG %.4f display %d led %d newest %d adv %d data %.3f %.3f raw %.3f %.3f shown %.3f %.3f goal %.3f %.3f "
-          "react %d",
+          "react %d yaw data %.3f shown %.3f",
           std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(),
           displayBeat,
           mPredict.LedBeat(),
@@ -812,7 +818,9 @@ namespace scfa::remote::client
           shown != led.end() ? shown->second.second.pos_.z : 0.0f,
           hasGoal ? gx : 0.0f,
           hasGoal ? gz : 0.0f,
-          mPredict.ReactionBeats()
+          mPredict.ReactionBeats(),
+          hasData ? yawOf(data.qw, data.qx, data.qy, data.qz) : 0.0f,
+          shown != led.end() ? yawOf(q.w, q.x, q.y, q.z) : 0.0f
         );
       }
     }
