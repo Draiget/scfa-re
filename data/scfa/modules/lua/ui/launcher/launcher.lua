@@ -376,6 +376,26 @@ local kListColumns = {
     { Mark('Host'), 0.88, 1.0, function(item) return item.host end },
 }
 
+--- `items` in the order `sort` (Widgets.SortState) picks; the tiles and the list show the same order.
+local function SortedGames(items, sort)
+    for _, column in kListColumns do
+        if column[1] == sort.column then
+            return Widgets.Sorted(items, column[4], sort.down)
+        end
+    end
+    return items
+end
+
+--- The column and direction a pick in the Sort by menu sets: the same column keeps its direction, nil is the default.
+local function PickedSort(sort, column)
+    return column, column ~= nil and column == sort.column and sort.down or false
+end
+
+--- The Sort by button's text.
+local function SortLabel(sort)
+    return sort.column and T('Sort by %s', T(sort.column)) or T('Sort by')
+end
+
 --- One game as a row of the list.
 local function MakeRow(grid, launcher)
     local row = Theme.Panel(grid, C.panel, C.line)
@@ -593,13 +613,7 @@ local function GameGrid(parent, launcher)
     end
 
     function grid:SetItems(items)
-        self.items = items
-        for _, column in kListColumns do
-            if column[1] == self.sort.column then
-                self.items = Widgets.Sorted(items, column[4], self.sort.down)
-                break
-            end
-        end
+        self.items = SortedGames(items, self.sort)
         self:Paint()
     end
 
@@ -830,7 +844,7 @@ local function BuildOnlinePage(launcher, page)
     local function OneRow()
         if low then return false end
         local need = view.hostButton.Width() + view.search.Width() + Scale(12 + 18 + 34 + 4 + 34)
-        need = need + Scale(sortWidth + 4 + 34 + 12)
+        need = need + view.sortBy.Width() + Scale(4 + 34 + 12)
         for _, box in view.filterList do
             need = need + box.Width() + Scale(18)
         end
@@ -839,7 +853,7 @@ local function BuildOnlinePage(launcher, page)
     view.toolbarOneRow = OneRow
     local function SetSort(column, down)
         view.grid.sort:Set(column, down)
-        view.grid.top = 1
+        view.grid:ScrollToFloat(1)
         launcher:Refresh()
     end
     view.sortBy = Theme.Button(games, T('Sort by'), function()
@@ -850,9 +864,14 @@ local function BuildOnlinePage(launcher, page)
             table.insert(items, { T(key), key = key, color = key == sort.column and C.accent or C.text })
         end
         Widgets.Dropdown(view.sortBy, items, function(item)
-            SetSort(item.key, item.key == sort.column and sort.down)
+            SetSort(PickedSort(sort, item.key))
         end)
-    end, 'secondary', { width = sortWidth, icon = 'chevronDown', size = 12 })
+    end, 'secondary', { icon = 'chevronDown', size = 12 })
+    -- At least sortWidth, wider when the column's name (or its translation) needs it.
+    view.sortBy.Width:Set(function()
+        local fit = Scale(32 + 8) + view.sortBy.text.Width() + view.sortBy.icon.Width()
+        return math.max(Scale(sortWidth), fit)
+    end)
     view.sortDirection = Theme.Button(games, '', function()
         local sort = view.grid.sort
         if sort.column then SetSort(sort.column, not sort.down) end
@@ -1268,7 +1287,7 @@ local function RefreshOnline(launcher)
     view.listButton.icon:SetIcon('list', view.grid.mode == 'list' and C.accent or C.muted)
     view.gridButton.icon:SetIcon('grid', view.grid.mode == 'grid' and C.accent or C.muted)
     local sort = view.grid.sort
-    view.sortBy:SetLabel(sort.column and T('Sort by %s', T(sort.column)) or T('Sort by'))
+    view.sortBy:SetLabel(SortLabel(sort))
     view.sortDirection:SetIconName(sort.down and 'sortDown' or 'sortUp')
     view.sortDirection:SetEnabled(sort.column ~= nil)
 end
