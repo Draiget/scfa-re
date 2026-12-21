@@ -106,7 +106,7 @@ namespace
         function Resume()
           session = nil
           local action = Battle.TakePending()
-          if action then Launcher[action.method](setmetatable({ Refresh = noop }, Launcher), unpack(action.args)) end
+          if action then setmetatable({ Refresh = noop }, Launcher):ResumeAfterBattle(action) end
         end
       )");
     }
