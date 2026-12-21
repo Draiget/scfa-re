@@ -47,6 +47,10 @@ namespace
    *
    * Callers call `mTerrain.reset(IRenTerrain::Create())`.
    */
+
+  // Added in our engine implementation: whether a world view drew on the head this frame; without one (the menus)
+  // the glass panels have nothing behind them to blur.
+  bool gWorldDrawnThisFrame = false;
 } // namespace
 
 bool moho::gViewportLeaveKeepsFocus = false;
@@ -1702,6 +1706,7 @@ void moho::WRenViewport::RenderWorldView(
   if (mCam == nullptr) {
     return;
   }
+  gWorldDrawnThisFrame = true;
   // Added in our engine implementation (ren_Taa): the world passes of the first view draw with the camera
   // moved by this frame's sub-pixel offset; the view's overlay below draws with the unmoved one.
   moho::GeomCamera3* const unjitteredCamera = mCam;
@@ -2278,6 +2283,7 @@ void moho::WRenViewport::Render(
     scaledWorld.Finish(nullptr);
   }
 
+  gWorldDrawnThisFrame = false;
   for (SWorldViewInfo* worldView = begin; worldView != end; ++worldView) {
     RenderWorldView(worldView, head, begin, regenerateShoreline);
   }
@@ -2286,6 +2292,7 @@ void moho::WRenViewport::Render(
     const scfa::gal::RenderProfileScope profileRenderScale("RenderScale");
     scaledWorld.Finish(galDevice);
   }
+  moho::UI_NoteWorldDrawn(gWorldDrawnThisFrame);
 
   // Every world view has consumed this frame's decal set, so drop the decal
   // manager's pending-changes flag. Without it HasPendingChanges stays set and
@@ -2322,8 +2329,11 @@ void moho::WRenViewport::Render(
     if (moho::IUIManager* const uiManager = moho::UI_GetManager(); uiManager != nullptr) {
       SCFA_PROFILE_ZONE_NAMED("UI");
       const scfa::gal::RenderProfileScope profileDrawUi("DrawUi");
-      // Added in our engine implementation (Remastered UI look): the world behind the glass panels, blurred.
-      moho::REN_RenderUiBackdrop(mHead);
+      // Added in our engine implementation (Remastered UI look): the world behind the glass panels, blurred; with no
+      // world drawn (the menus) the back buffer holds only its clear, and blurring it would change nothing.
+      if (gWorldDrawnThisFrame) {
+        moho::REN_RenderUiBackdrop(mHead);
+      }
       uiManager->DrawUI(mHead, mPrimBatcher.get());
     }
   }
@@ -2331,7 +2341,9 @@ void moho::WRenViewport::Render(
   // Bloom post-process pass. Binary gates it on
   // `!ren_Oblivion && ren_Bloom && !ren_ShowNormals` and runs it on the active
   // head's bloom renderer. It becomes the glow-copy bias inside DoBloom.
-  if (!moho::ren_Oblivion && moho::ren_Bloom && !moho::ren_ShowNormals) {
+  // Changed in our engine implementation: only after a world was drawn. The bloom brightens the world's glowing parts;
+  // in the menus there is none, and its full-screen passes cost a weak graphics chip a large part of each frame.
+  if (!moho::ren_Oblivion && moho::ren_Bloom && !moho::ren_ShowNormals && gWorldDrawnThisFrame) {
     moho::IWldTerrainRes* const bloomTerrainRes = moho::REN_GetTerrainRes();
     const float bloomAmount = bloomTerrainRes != nullptr ? bloomTerrainRes->GetBloom() : 0.0f;
     {
