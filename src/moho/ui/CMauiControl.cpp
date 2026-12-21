@@ -1786,6 +1786,7 @@ moho::CMauiControl::CMauiControl(
 
     mRenderPass = parent->mRenderPass;
     mRootFrame = parent->mRootFrame;
+    UI_ShownListControlAdded(mRootFrame); // Added in our engine implementation (UiShownList.h)
   }
 
   LuaPlus::LuaObject& controlLuaObject = mLuaObj;
@@ -2070,7 +2071,8 @@ void moho::CMauiControl::Render()
 
   // the shown controls kept from the last frames are the set the walk below refreshes (it skips hidden ones)
   bool depthChanged = false;
-  if (const std::vector<CMauiControl*>* const shown = UI_ShownList(this); shown != nullptr) {
+  const bool walkAll = UI_ShownListTakeWalk(this);
+  if (const std::vector<CMauiControl*>* const shown = walkAll ? nullptr : UI_ShownList(this); shown != nullptr) {
     for (CMauiControl* const control : *shown) {
       if (RefreshDepthLaneForControl(control)) {
         depthChanged = true;
@@ -2616,11 +2618,33 @@ namespace moho
     };
     std::uint64_t gShownGeneration = 1;
     std::unordered_map<const CMauiControl*, ShownList> gShownLists;
+    std::vector<const CMauiControl*> gShownWalkRoots; // roots with a control made since their last depth refresh
   } // namespace
 
   void UI_ShownListStale() noexcept
   {
     ++gShownGeneration;
+  }
+
+  void UI_ShownListControlAdded(
+    const CMauiControl* const root
+  ) noexcept
+  {
+    if (std::find(gShownWalkRoots.begin(), gShownWalkRoots.end(), root) == gShownWalkRoots.end()) {
+      gShownWalkRoots.push_back(root);
+    }
+  }
+
+  bool UI_ShownListTakeWalk(
+    const CMauiControl* const root
+  ) noexcept
+  {
+    const auto at = std::find(gShownWalkRoots.begin(), gShownWalkRoots.end(), root);
+    if (at == gShownWalkRoots.end()) {
+      return false;
+    }
+    gShownWalkRoots.erase(at);
+    return true;
   }
 
   const std::vector<CMauiControl*>* UI_ShownList(

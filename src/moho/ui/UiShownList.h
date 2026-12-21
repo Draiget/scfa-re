@@ -19,6 +19,13 @@ namespace moho
   /** A control's hidden flag changed, or a draw list was rebuilt: kept lists are stale. */
   void UI_ShownListStale() noexcept;
 
+  /** A control was made under `root`: it is on no list yet, so the root's next depth refresh walks every control,
+   *  which finds it as the walk always did (its depth changes, and the draw list is rebuilt). */
+  void UI_ShownListControlAdded(const CMauiControl* root) noexcept;
+
+  /** True once after UI_ShownListControlAdded(`root`): this depth refresh must walk every control. */
+  [[nodiscard]] bool UI_ShownListTakeWalk(const CMauiControl* root) noexcept;
+
   /** The shown controls of `root`'s draw list in draw order, built again when stale; nullptr when the switch is off
    *  or the list can't stand for the tree now (root invalidated, or no draw list yet). */
   [[nodiscard]] const std::vector<CMauiControl*>* UI_ShownList(CMauiControl* root);
