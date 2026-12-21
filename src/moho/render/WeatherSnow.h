@@ -190,10 +190,15 @@ float4 WeatherSnowPS(VS_OUTPUT input) : COLOR
     float lit = saturate((dot(SunDirection, n) + wrap) / (1.0 + wrap));
     float3 light = SunColor * lit * shadow + SunAmbience * float3(0.86, 0.93, 1.07);
     light = LightingMultiplier * light + ShadowFillColor * (1 - light);
+    // Measured against the light level ground gets in the open sun, not taken as it is: the maps' light is well above 1,
+    // which put nearly every slope at white and left the snow without relief. Level sunlit snow gives the albedo; hills
+    // and drifts turned towards the sun go a little brighter, those turned away and the shade darker.
+    float openLit = saturate((SunDirection.y + wrap) / (1.0 + wrap));
+    float3 openSun = LightingMultiplier * (SunColor * openLit + SunAmbience * float3(0.86, 0.93, 1.07));
+    float3 relative = min(light / max(openSun, 0.05), 1.15);
     // Bright blue-white snow; in the hollows a touch darker and bluer, as light lost inside the snow.
-    float cavity = lerp(0.94, 1.0, saturate(lumps * 1.6 - 0.1));
-    float3 c = float3(0.9, 0.92, 0.95) * cavity * lerp(float3(0.97, 0.99, 1.03), 1.0, cavity) * light;
-    c /= 1.0 + 0.15 * c;
+    float cavity = lerp(0.9, 1.0, saturate(lumps * 1.6 - 0.1));
+    float3 c = float3(0.9, 0.92, 0.95) * cavity * lerp(float3(0.95, 0.98, 1.04), 1.0, cavity) * relative;
     // Specular: snow measured as roughness 0.5 and an index of refraction of 1.31 (F0 0.018), the soft sheen it has
     // towards a low sun.
     float3 h = normalize(view + SunDirection);
