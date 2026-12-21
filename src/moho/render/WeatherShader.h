@@ -470,7 +470,8 @@ void SurfaceCS(uint3 id : SV_DispatchThreadID)
         // reads as a winter day and not as a painted floor.
         if (snow > 0.0) {
             const float3 cold = lerp(dot(SkyTint.rgb, float3(0.3, 0.59, 0.11)), SkyTint.rgb, 0.35) * float3(0.9, 0.96, 1.08);
-            const float haze = (1.0 - exp(-distance / 900.0)) * 0.3 * snow;
+            // only past the first 300 units, so a camera high over the battlefield keeps its contrast and the far edge hazes
+            const float haze = (1.0 - exp(-max(distance - 300.0, 0.0) / 900.0)) * 0.15 * snow;
             Layer(add, keep, saturate(cold * 1.2 + 0.12), haze);
         }
     }

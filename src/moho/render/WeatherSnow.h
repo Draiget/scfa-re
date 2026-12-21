@@ -110,6 +110,22 @@ float WeatherSnowHeight(float2 xz, float near)
     return swell * 0.7 + (ridge * ridge * 0.16 + fine * 0.035) * near;
 }
 
+// The snow's surface over the ground at xz: the swell and wind ridges, and near the camera (`near` 0..1) soft lumps of
+// packed snow (`lumps` 1 on a top, 0 in a hollow, 0.5 away from the camera) and a faint grain that fades before it is
+// smaller than a pixel (`grainScale`: world units a pixel).
+float WeatherSnowSurface(float2 xz, float near, float grainScale, out float lumps)
+{
+    lumps = 0.5;
+    float fine = 0.0;
+    if (near > 0.0) {
+        float2 q = float2(dot(xz, float2(0.6, 0.8)), dot(xz, float2(-0.8, 0.6)));
+        lumps = saturate(0.5 + 0.55 * (WeatherGradientNoise(q * 1.3) * 0.65 + WeatherGradientNoise(q * 3.1 + 11.0) * 0.35));
+        fine = WeatherGradientNoise(q * 7.0) * saturate((0.05 - grainScale) / 0.03) * 0.004 +
+               WeatherGradientNoise(q * 17.0 + 5.0) * saturate((0.015 - grainScale) / 0.01) * 0.0012;
+    }
+    return WeatherSnowHeight(xz, near) + (lumps - 0.5) * 0.03 * near + fine;
+}
+
 // How much of the ground at p (x, height, z) with normal n lies under snow, for a snow amount (0..1); `ramp` is how
 // wide the edge on a slope is, `drift` the slow drift there (0..1). Slopes lose it first; on level ground it thins in
 // patches from the first moment it melts (and gathers in them as it falls), sunlit ground before shade.
@@ -142,45 +158,42 @@ float4 WeatherSnowPS(VS_OUTPUT input) : COLOR
     bool hasMap = mappedLength > 0.6 && mappedLength < 1.4 && mapped.y > 0.1;
     // One return only: Direct3D 9's effect compiler refuses a shader that returns early from an if.
     bool debugView = WeatherSnowParams.x > 0.5;
-    // Snow lies over the ground's relief and softens it.
-    float3 ground = hasMap ? normalize(lerp(normalize(mapped), float3(0, 1, 0), 0.45)) : normalize(lerp(facet, float3(0, 1, 0), 0.55));
+    float distanceToEye = distance(p, CameraPosition);
+    float near = saturate(1.0 - distanceToEye / 140.0);
+    // Snow lies over the ground's relief and softens it near the camera; from far away the hills keep their light and
+    // shade, which is what shows the land's shape under the snow.
+    float soften = lerp(0.15, 0.45, near);
+    float3 ground = hasMap ? normalize(lerp(normalize(mapped), float3(0, 1, 0), soften)) : normalize(lerp(facet, float3(0, 1, 0), soften + 0.1));
     float shadow = (1 == ShadowsEnabled) ? ComputeShadow(input.mShadow) : 1;
     float drift;
     float fringe;
     float cover = WeatherSnowCover(p, ground, saturate(dot(SunDirection, ground)) * shadow, WeatherGround.y, hasMap ? 0.1 : 0.25, drift, fringe);
     clip(debugView ? 1.0 : max(cover, fringe) - 0.004);
-    float distanceToEye = distance(p, CameraPosition);
-    float near = saturate(1.0 - distanceToEye / 140.0);
-    // The snow's surface as a height over the ground: its depth (so its edge stands up), the swell and wind ridges, and
-    // near the camera lumps; turned into a normal from its screen-space slope, one evaluation a pixel.
-    // lumps: soft swells of packed snow, 1 on a top, 0 in a hollow, 0.5 away from the camera
-    float lumps = 0.5;
+    // The snow's surface, turned into a normal from its slope in world space: two more samples a short step along x and
+    // z, so the normal does not depend on the screen derivatives (they jump where a 2x2 pixel block straddles a triangle
+    // edge of the ground mesh, and drew dotted lines along the edges). The slope is capped at a tilt of about 30 degrees.
     float grainScale = max(length(ddx(p.xz)), length(ddy(p.xz))); // world units a pixel
-    float fine = 0.0;
-    if (near > 0.0) {
-        float2 q = float2(dot(p.xz, float2(0.6, 0.8)), dot(p.xz, float2(-0.8, 0.6)));
-        lumps = saturate(0.5 + 0.55 * (WeatherGradientNoise(q * 1.3) * 0.65 + WeatherGradientNoise(q * 3.1 + 11.0) * 0.35));
-        fine = WeatherGradientNoise(q * 7.0) * saturate((0.05 - grainScale) / 0.03) * 0.004 +
-               WeatherGradientNoise(q * 17.0 + 5.0) * saturate((0.015 - grainScale) / 0.01) * 0.0012;
-    }
-    float height = cover * 0.3 + WeatherSnowHeight(p.xz, near) + (lumps - 0.5) * 0.03 * near + fine;
-    float3 dpdx = ddx(p);
-    float3 dpdy = ddy(p);
-    float3 r1 = cross(dpdy, ground);
-    float3 r2 = cross(ground, dpdx);
-    float det = dot(dpdx, r1);
-    float3 slopeOfHeight = sign(det) * (ddx(height) * r1 + ddy(height) * r2);
-    float3 n = normalize(abs(det) * ground - slopeOfHeight);
+    float stepSize = max(grainScale, 0.02);
+    float lumps;
+    float unusedLumps;
+    float h0 = WeatherSnowSurface(p.xz, near, grainScale, lumps);
+    float hx = WeatherSnowSurface(p.xz + float2(stepSize, 0), near, grainScale, unusedLumps);
+    float hz = WeatherSnowSurface(p.xz + float2(0, stepSize), near, grainScale, unusedLumps);
+    float2 slope = float2(hx - h0, hz - h0) / stepSize;
+    slope *= min(1.0, 0.58 / max(length(slope), 1e-4));
+    float3 n = normalize(ground - float3(slope.x, 0, slope.y));
     float3 view = normalize(CameraPosition - p);
     // Diffuse: the map's light, wrapped a little past the shadow line as light carries inside snow, with a cold sky in
     // the shade.
-    float lit = saturate((dot(SunDirection, n) + 0.25) / 1.25);
+    // Less wrap from far away, so sunlit and shaded slopes stay apart.
+    float wrap = lerp(0.1, 0.25, near);
+    float lit = saturate((dot(SunDirection, n) + wrap) / (1.0 + wrap));
     float3 light = SunColor * lit * shadow + SunAmbience * float3(0.86, 0.93, 1.07);
     light = LightingMultiplier * light + ShadowFillColor * (1 - light);
     // Bright blue-white snow; in the hollows a touch darker and bluer, as light lost inside the snow.
     float cavity = lerp(0.94, 1.0, saturate(lumps * 1.6 - 0.1));
-    float3 c = float3(0.84, 0.86, 0.9) * cavity * lerp(float3(0.97, 0.99, 1.03), 1.0, cavity) * light;
-    c /= 1.0 + 0.22 * c;
+    float3 c = float3(0.9, 0.92, 0.95) * cavity * lerp(float3(0.97, 0.99, 1.03), 1.0, cavity) * light;
+    c /= 1.0 + 0.15 * c;
     // Specular: snow measured as roughness 0.5 and an index of refraction of 1.31 (F0 0.018), the soft sheen it has
     // towards a low sun.
     float3 h = normalize(view + SunDirection);
@@ -223,6 +236,104 @@ technique TWeatherSnow
         DepthState( Depth_Enable_LessEqual_Write_None )
         AlphaTestEnable = false;
         VertexShader = compile vs_3_0 TerrainVS(true);
+        PixelShader = compile ps_3_0 WeatherSnowPS();
+    }
+}
+)FX";
+
+  /** What the snow's tessellated twin reads from terrain_tess.fx, which goes before it in the tessellated build. */
+  inline constexpr std::string_view kWeatherSnowTessNeeds[] = {
+    "struct TERRAIN_TESS_POINT",
+    "TERRAIN_TESS_POINT TerrainTessVS(",
+    "float4 TerrainTessFactors(",
+    "float4 TerrainTessSurface(",
+    "float3 TerrainTessWorld(",
+    "float TerrainTessFade(",
+    "nearScales",
+    "farScales",
+    "calculateHomogenousCoordinate",
+    "ShadowMatrix",
+  };
+
+  /** `effect` (terrain.fx with terrain_tess.fx and the snow pass on its end) has every name the twin reads. */
+  [[nodiscard]] inline bool WeatherSnowTessFits(
+    const std::string_view effect
+  )
+  {
+    for (const std::string_view need : kWeatherSnowTessNeeds) {
+      if (effect.find(need) == std::string_view::npos) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  // Added in our engine implementation (ren_Weather with ren_TerrainTessellation, Direct3D 12 and Vulkan): the snow
+  // pass's tessellated twin, TWeatherSnowTess, drawn instead of TWeatherSnow while the terrain is tessellated. The
+  // domain shader raises the snow over the original ground by its depth (deeper in the drifts, filling the cracks the
+  // tessellated ground sinks into), and the pass writes depth: drawn after the units, the snow covers their feet where
+  // it lies deeper, and the ambient occlusion that follows sees its rims.
+  inline constexpr char kWeatherSnowTessSource[] = R"FX(
+// Snow depth, world units: the least over covered ground, the most in a full drift, and the lumps' share near the camera.
+static const float WeatherSnowTessThin = 0.04;
+static const float WeatherSnowTessDrift = 0.1;
+
+// How deep the snow lies at `world` on ground facing `n` (the heightfield triangle's own normal: no screen normals in a
+// domain shader); the sunlit share is taken as half.
+float WeatherSnowDepthAt(float3 world, float3 n)
+{
+    float drift;
+    float fringe;
+    float cover = WeatherSnowCover(world, n, 0.5, WeatherGround.y, 0.1, drift, fringe);
+    float distanceToEye = distance(world, CameraPosition.xyz);
+    float near = saturate(1.0 - distanceToEye / 140.0);
+    float lumps;
+    WeatherSnowSurface(world.xz, near, 1.0, lumps);
+    float depth = cover * (WeatherSnowTessThin + WeatherSnowTessDrift * drift * drift) + cover * near * (lumps - 0.5) * 0.03;
+    return max(depth, 0.0) * TerrainTessFade(distanceToEye);
+}
+
+VS_OUTPUT WeatherSnowTessDS(float3 weights, TERRAIN_TESS_POINT a, TERRAIN_TESS_POINT b, TERRAIN_TESS_POINT c)
+{
+    float4 surface = TerrainTessSurface(weights, a, b, c);
+    float3 pa = TerrainTessWorld(a.mPosition);
+    float3 pb = TerrainTessWorld(b.mPosition);
+    float3 pc = TerrainTessWorld(c.mPosition);
+    float3 facing = normalize(cross(pb - pa, pc - pa));
+    facing *= sign(facing.y);
+    float4 position = surface;
+    position.y += WeatherSnowDepthAt(surface.xyz, facing);
+
+    VS_OUTPUT result;
+    result.nearScales = float4(Stratum0AlbedoTile.x, Stratum1AlbedoTile.x, Stratum2AlbedoTile.x, Stratum3AlbedoTile.x);
+    result.farScales = float4(Stratum0NormalTile.x, Stratum1NormalTile.x, Stratum2NormalTile.x, Stratum3NormalTile.x);
+    result.mPos = calculateHomogenousCoordinate(position);
+    result.mTexWT = position.xzyw;
+    result.mTexSS = result.mPos;
+    result.mTexDecal = float4(0, 0, 0, 0);
+    result.mViewDirection = normalize(position.xyz - CameraPosition.xyz);
+    if (1 == ShadowsEnabled) {
+        // the shadow map holds the original ground: the snow's top looks it up there, a little above
+        result.mShadow = mul(surface, ShadowMatrix);
+        result.mShadow.x = (+result.mShadow.x + result.mShadow.w) * 0.5;
+        result.mShadow.y = (-result.mShadow.y + result.mShadow.w) * 0.5;
+        result.mShadow.z -= 0.01f;
+    } else {
+        result.mShadow = float4(0, 0, 0, 1);
+    }
+    return result;
+}
+
+technique TWeatherSnowTess
+{
+    pass P0
+    {
+        AlphaState( AlphaBlend_SrcAlpha_InvSrcAlpha_Write_RGB )
+        DepthState( Depth_Enable )
+        AlphaTestEnable = false;
+        VertexShader = compile vs_1_1 TerrainTessVS();
+        HullShader = compile hs_5_0 TerrainTessFactors();
+        DomainShader = compile ds_5_0 WeatherSnowTessDS();
         PixelShader = compile ps_3_0 WeatherSnowPS();
     }
 }

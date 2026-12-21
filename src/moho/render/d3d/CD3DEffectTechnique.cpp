@@ -1588,9 +1588,15 @@ technique EditorMeshFill
           : editorOutline   ? AppendSource(mergedBuffer, kEditorOutlineSource, sizeof(kEditorOutlineSource) - 1u)
           : withWaterDetail ? waterMerged
                             : mergedBuffer;
+        bool snowTessAppended = false;
         if (snowAppend) {
           if (WeatherSnowFits(std::string_view(source.data(), source.Size()))) {
             source = AppendSource(source, kWeatherSnowSource, sizeof(kWeatherSnowSource) - 1u);
+            // the tessellated build also gets the snow's tessellated twin, when terrain_tess.fx has what it reads
+            if (withTerrainTess && WeatherSnowTessFits(std::string_view(source.data(), source.Size()))) {
+              source = AppendSource(source, kWeatherSnowTessSource, sizeof(kWeatherSnowTessSource) - 1u);
+              snowTessAppended = true;
+            }
           } else {
             snowAppend = false; // a patch took a name the pass reads; the compute pass snows the ground
             scfa::Warnf("Weather: the patched %s lacks what the snow pass reads; no ground snow pass", effectFilePath);
@@ -1603,7 +1609,9 @@ technique EditorMeshFill
             snowVariant,
             sizeof(snowVariant),
             ".snow%08x",
-            fnv1a(std::string_view(kWeatherSnowSource, sizeof(kWeatherSnowSource) - 1u))
+            fnv1a(std::string_view(kWeatherSnowSource, sizeof(kWeatherSnowSource) - 1u)) ^
+              (snowTessAppended ? fnv1a(std::string_view(kWeatherSnowTessSource, sizeof(kWeatherSnowTessSource) - 1u))
+                                : 0U)
           );
         }
         const fa::string cachePath = cacheDirectory + "/" + mName + terrainLevelVariant.c_str() +
