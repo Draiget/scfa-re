@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <new>
+#include <string_view>
 
 #include "scfa/core/containers/FastVector.h"
 #include "moho/terrain/splat/CWldSplat.h"
@@ -171,5 +172,40 @@ namespace moho
       }
     }
     return covering >= limit ? keeper : -1;
+  }
+
+  /**
+   * Added in our engine implementation (ren_SplatStack): whether two splat textures are the same kind of mark, their
+   * paths equal with digits skipped and case ignored, so scorch_003 and scorch_007 match and a tread mark does not.
+   */
+  [[nodiscard]] inline bool SameSplatMark(
+    const std::string_view a,
+    const std::string_view b
+  ) noexcept
+  {
+    const auto isDigit = [](const char c) {
+      return c >= '0' && c <= '9';
+    };
+    const auto lower = [](const char c) {
+      return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
+    };
+    std::size_t i = 0;
+    std::size_t j = 0;
+    for (;;) {
+      while (i < a.size() && isDigit(a[i])) {
+        ++i;
+      }
+      while (j < b.size() && isDigit(b[j])) {
+        ++j;
+      }
+      if (i == a.size() || j == b.size()) {
+        return i == a.size() && j == b.size();
+      }
+      if (lower(a[i]) != lower(b[j])) {
+        return false;
+      }
+      ++i;
+      ++j;
+    }
   }
 } // namespace moho

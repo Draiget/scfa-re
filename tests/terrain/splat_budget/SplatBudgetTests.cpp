@@ -487,6 +487,20 @@ TEST(
 
 TEST(
   SplatStack,
+  NumberedScorchesAreOneMarkAndTreadsAnother
+)
+{
+  // FAF picks each impact scorch from ten numbered textures; they stack as one kind of mark.
+  EXPECT_TRUE(moho::SameSplatMark("/env/splats/scorch_001_albedo.dds", "/env/splats/scorch_010_albedo.dds"));
+  EXPECT_TRUE(moho::SameSplatMark("/env/splats/Scorch_003_Albedo.dds", "/env/splats/scorch_007_albedo.dds"));
+  EXPECT_FALSE(moho::SameSplatMark("/env/splats/scorch_001_albedo.dds", "/env/splats/tank_treads_albedo.dds"));
+  EXPECT_FALSE(moho::SameSplatMark("/env/splats/scorch_001_albedo.dds", "/env/splats/scorch_001_normals.dds"));
+  EXPECT_FALSE(moho::SameSplatMark("/env/splats/scorch_001_albedo.dds", ""));
+  EXPECT_TRUE(moho::SameSplatMark("", ""));
+}
+
+TEST(
+  SplatStack,
   PermanentAndFadedSplatsDoNotCount
 )
 {

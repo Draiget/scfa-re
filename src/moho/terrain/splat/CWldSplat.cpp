@@ -7,6 +7,7 @@
 #include <cstring>
 #include <new>
 #include <set>
+#include <string_view>
 #include <vector>
 
 #include "scfa/core/containers/FastVector.h"
@@ -428,10 +429,14 @@ namespace moho
         splat->mBoundsMaxX,
         splat->mBoundsMaxZ,
         splat->mRemoveTick,
-        // Only the same mark drawn where this one is: the same texture (a tread piece never stands in for a scorch),
-        // the same fidelity band and the same army's sight.
+        // Only the same kind of mark drawn where this one is: the same texture but for its number (scorches come in
+        // numbered variants; a tread piece never stands in for a scorch), the same fidelity band and army's sight.
         splat->mRemoveTick > 0 && splat->mCurrentAlpha >= 0.5f && splat->mFidelity == fidelity &&
-          splat->mArmy == army && splat->mNames[0] == texture
+          splat->mArmy == army &&
+          SameSplatMark(
+            std::string_view(splat->mNames[0].c_str(), splat->mNames[0].size()),
+            std::string_view(texture.c_str(), texture.size())
+          )
       };
     });
     if (keeper < 0) {
