@@ -46,10 +46,10 @@ namespace
     EveryIconTheUiNamesIsDrawn
   )
   {
-    // A button's icon option, an Icon(parent, 'name'), a SetIconName and a rail entry ({ 'icon', 'Label', ... }), in
-    // every Lua file under data/scfa/modules/lua/ui (the launcher's folder and its siblings).
+    // A button's icon option, an Icon(parent, 'name'), a SetIconName and a rail entry ({ 'icon', Mark('Label'), ... }),
+    // in every Lua file under data/scfa/modules/lua/ui (the launcher's folder and its siblings).
     const std::regex uses(
-      R"(icon = '([A-Za-z]+)'|Icon\([A-Za-z.]+, '([A-Za-z]+)'|SetIconName\('([A-Za-z]+)'\)|\{ '([A-Za-z]+)', '[A-Z][A-Za-z ]*', function)"
+      R"(icon = '([A-Za-z]+)'|Icon\([A-Za-z.]+, '([A-Za-z]+)'|SetIconName\('([A-Za-z]+)'\)|\{ '([A-Za-z]+)', (?:Mark\()?'[A-Z][A-Za-z ]*'\)?, function)"
     );
     const std::filesystem::path ui = std::filesystem::path(SCFA_LAUNCHER_LUA_DIR).parent_path();
     std::set<std::string> names;
@@ -80,8 +80,8 @@ namespace
   )
   {
     const std::string launcher = ReadLauncherFile("launcher.lua");
-    EXPECT_NE(launcher.find("launcher:Exit() end, 'ghost', { icon = 'power'"), std::string::npos);
-    EXPECT_NE(launcher.find("{ 'power', 'Exit', function() launcher:Exit() end }"), std::string::npos);
+    EXPECT_NE(launcher.find("icon = launcher.hosted and 'arrowLeft' or 'power'"), std::string::npos);
+    EXPECT_NE(launcher.find("{ 'power', Mark('Exit'), function() launcher:Exit() end }"), std::string::npos);
     EXPECT_TRUE(Bool("return Icons.power ~= nil and Icons.power ~= Icons.logout"));
   }
 } // namespace

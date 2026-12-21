@@ -130,7 +130,7 @@ namespace
       return false;
     }
 
-    const float resolvedDepth = moho::CScriptLazyVar_float::GetValue(&control->mDepthLV);
+    const float resolvedDepth = control->Layout(moho::CMauiControl::kLayoutDepth);
     if (control->mDepth == resolvedDepth) {
       return false;
     }
@@ -2300,11 +2300,153 @@ bool moho::CMauiControl::HasAnyClippedControl() noexcept
 scfa::Rect2f moho::CMauiControl::GetBoundsRect()
 {
   return scfa::Rect2f{
-    CScriptLazyVar_float::GetValue(&mLeftLV),
-    CScriptLazyVar_float::GetValue(&mTopLV),
-    CScriptLazyVar_float::GetValue(&mRightLV),
-    CScriptLazyVar_float::GetValue(&mBottomLV),
+    Layout(kLayoutLeft),
+    Layout(kLayoutTop),
+    Layout(kLayoutRight),
+    Layout(kLayoutBottom),
   };
+}
+
+namespace
+{
+  // OnDirty of a control's layout observer (upvalue 1: the control's Lua object): its copy of the values is stale.
+  int LayoutObserverDirty(
+    lua_State* const L
+  )
+  {
+    LuaPlus::LuaState* const state = moho::SCR_ResolveBindingState(L);
+    if (state == nullptr) {
+      return 0;
+    }
+    lua_pushvalue(L, lua_upvalueindex(1));
+    const LuaPlus::LuaObject object(LuaPlus::LuaStackObject(state, lua_gettop(L)));
+    lua_pop(L, 1);
+    moho::CScriptObject** const slot = moho::SCR_ScriptObjectSlot(object);
+    if (slot != nullptr && *slot != nullptr) {
+      static_cast<moho::CMauiControl*>(*slot)->mLayoutValid = false;
+    }
+    return 0;
+  }
+
+  // The observer's function: calls the seven layout lazy vars (upvalues 1-7), so it depends on each of them.
+  int LayoutObserverRead(
+    lua_State* const L
+  )
+  {
+    for (int i = 1; i <= moho::CMauiControl::kLayoutFields; ++i) {
+      lua_pushvalue(L, lua_upvalueindex(i));
+      lua_call(L, 0, 1);
+      lua_pop(L, 1);
+    }
+    lua_pushnumber(L, 0.0f);
+    return 1;
+  }
+} // namespace
+
+namespace moho
+{
+  bool ui_LayoutCache = true;
+
+  TConVar<bool> gTConVar_ui_LayoutCache(
+    "ui_LayoutCache",
+    "Interface: 1 (default) keeps each control's seven layout values and reads them from Lua again only after Lua "
+    "has changed one of them; 0 reads them from Lua each time the engine needs one.",
+    &ui_LayoutCache
+  );
+} // namespace moho
+
+moho::CScriptLazyVar_float& moho::CMauiControl::LayoutVar(
+  const LayoutField field
+)
+{
+  switch (field) {
+  case kLayoutLeft:
+    return mLeftLV;
+  case kLayoutTop:
+    return mTopLV;
+  case kLayoutRight:
+    return mRightLV;
+  case kLayoutBottom:
+    return mBottomLV;
+  case kLayoutWidth:
+    return mWidthLV;
+  case kLayoutHeight:
+    return mHeightLV;
+  default:
+    return mDepthLV;
+  }
+}
+
+/**
+ * Makes the observer once (lazyvar.Create, SetFunction reading the seven, OnDirty clearing mLayoutValid) and
+ * evaluates it, which subscribes it to the seven again. False when Lua refuses; the values are then read each time.
+ */
+bool moho::CMauiControl::WatchLayout()
+{
+  LuaPlus::LuaState* const state = mLeftLV.GetActiveState();
+  if (state == nullptr || state->m_state == nullptr || mLayoutObserverFailed) {
+    return false;
+  }
+  lua_State* const L = state->m_state;
+  const int top = lua_gettop(L);
+  // a default LuaObject has no state, and IsNil() is false for it
+  if (mLayoutObserver.m_state == nullptr || mLayoutObserver.IsNil()) {
+    const LuaPlus::LuaObject create = SCR_Import(state, "/lua/lazyvar.lua").GetByName("Create");
+    create.PushStack(state);
+    if (LuaCallProtected(L, 0, 1) != 0 || !lua_istable(L, -1)) {
+      lua_settop(L, top);
+      mLayoutObserverFailed = true;
+      return false;
+    }
+    const int observer = lua_gettop(L);
+    lua_pushstring(L, "SetFunction");
+    lua_gettable(L, observer);
+    lua_pushvalue(L, observer);
+    for (int i = 0; i < kLayoutFields; ++i) {
+      LayoutVar(static_cast<LayoutField>(i)).PushStack(state);
+    }
+    lua_pushcclosure(L, &LayoutObserverRead, kLayoutFields);
+    if (LuaCallProtected(L, 2, 0) != 0) {
+      lua_settop(L, top);
+      mLayoutObserverFailed = true;
+      return false;
+    }
+    lua_pushstring(L, "OnDirty");
+    mLuaObj.PushStack(state);
+    lua_pushcclosure(L, &LayoutObserverDirty, 1);
+    lua_rawset(L, observer);
+    mLayoutObserver = LuaPlus::LuaObject(LuaPlus::LuaStackObject(state, observer));
+    lua_settop(L, top);
+  }
+  mLayoutObserver.PushStack(state);
+  const bool ok = LuaCallProtected(L, 0, 1) == 0;
+  lua_settop(L, top);
+  return ok;
+}
+
+float moho::CMauiControl::Layout(
+  const LayoutField field
+)
+{
+  if (!ui_LayoutCache || mLayoutObserverFailed) {
+    return CScriptLazyVar_float::GetValue(&LayoutVar(field));
+  }
+  if (!mLayoutValid) {
+    // The observer first: it works the seven out and subscribes to them. A change while they are read below clears
+    // mLayoutValid again through its OnDirty, so the next call reads afresh. A value that cannot be worked out (the
+    // observer's call fails too) is read again next time, as before; LuaPlus refusing turns the copy off here.
+    bool watched = false;
+    try {
+      watched = WatchLayout();
+    } catch (...) {
+      mLayoutObserverFailed = true;
+    }
+    mLayoutValid = watched;
+    for (int i = 0; i < kLayoutFields; ++i) {
+      mLayout[i] = CScriptLazyVar_float::GetValue(&LayoutVar(static_cast<LayoutField>(i)));
+    }
+  }
+  return mLayout[field];
 }
 
 bool moho::CMauiControl::ComputeEffectiveClipRect(
@@ -2389,9 +2531,8 @@ bool moho::CMauiControl::HitTest(
   const float y
 )
 {
-  const bool insideOwn = x >= CScriptLazyVar_float::GetValue(&mLeftLV) &&
-    CScriptLazyVar_float::GetValue(&mRightLV) > x && y >= CScriptLazyVar_float::GetValue(&mTopLV) &&
-    CScriptLazyVar_float::GetValue(&mBottomLV) > y;
+  const bool insideOwn =
+    x >= Layout(kLayoutLeft) && Layout(kLayoutRight) > x && y >= Layout(kLayoutTop) && Layout(kLayoutBottom) > y;
   if (!insideOwn) {
     return false;
   }

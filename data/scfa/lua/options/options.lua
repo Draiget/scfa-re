@@ -1013,6 +1013,38 @@ do
     end
 end
 
+-- Replay bar (/scfa/modules/lua/ui/game/replay_timeline.lua): how long it shows when a replay starts before it fades
+-- out (it comes back with the mouse at the screen's bottom), 0 for hidden from the start, or never hidden. After the
+-- remastered UI look.
+do
+    for _, tab in options do
+        local items = type(tab) == 'table' and tab.items
+        if items and not HasOptionKey(items, 'scfa_replay_bar_seconds') then
+            local at = nil
+            for index, item in items do
+                if item.key == 'scfa_ui_remaster' then
+                    at = index
+                end
+            end
+            if at then
+                local states = {}
+                for seconds = 0, 10 do
+                    table.insert(states, { text = seconds == 0 and "Hidden from the start" or (seconds .. ' s'), key = seconds })
+                end
+                table.insert(states, { text = "Do not auto-hide", key = -1 })
+                table.insert(items, at + 1, {
+                    title = "Replay bar shows for",
+                    key = 'scfa_replay_bar_seconds',
+                    type = 'toggle',
+                    default = 5,
+                    custom = { states = states },
+                })
+                break
+            end
+        end
+    end
+end
+
 -- Battle behind the launcher (/scfa/modules/lua/ui/launcher/battle.lua): AI armies fight on a small map behind
 -- the launcher's pages. Off gives the menu movie back. After Reduce motion.
 do

@@ -591,7 +591,7 @@ float moho::CMauiFrame::GetTopmostDepth()
   float topmostDepth = scfa::nInf;
   for (CMauiControl* controlCursor = DepthFirstSuccessor(this); controlCursor != nullptr;
        controlCursor = controlCursor->DepthFirstSuccessor(this)) {
-    const float controlDepth = CScriptLazyVar_float::GetValue(&controlCursor->mDepthLV);
+    const float controlDepth = controlCursor->Layout(moho::CMauiControl::kLayoutDepth);
     if (topmostDepth <= controlDepth) {
       topmostDepth = controlDepth;
     }

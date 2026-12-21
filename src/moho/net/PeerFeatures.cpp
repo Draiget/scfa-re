@@ -38,9 +38,10 @@ namespace
 std::uint64_t moho::PeerBuildMask() noexcept
 {
 #if SCFA_SERVER_MODE
-  return PeerFeatureBit(EPeerFeature::ServerSession) | PeerFeatureBit(EPeerFeature::InstantAssist);
+  return PeerFeatureBit(EPeerFeature::ServerSession) | PeerFeatureBit(EPeerFeature::InstantAssist) |
+    PeerFeatureBit(EPeerFeature::SimFixRecord);
 #else
-  return PeerFeatureBit(EPeerFeature::InstantAssist);
+  return PeerFeatureBit(EPeerFeature::InstantAssist) | PeerFeatureBit(EPeerFeature::SimFixRecord);
 #endif
 }
 
@@ -71,6 +72,8 @@ const char* moho::PeerFeatureName(
     return "InstantAssist";
   case EPeerFeature::NativeLinks:
     return "NativeLinks";
+  case EPeerFeature::SimFixRecord:
+    return "SimFixRecord";
   }
   return nullptr;
 }

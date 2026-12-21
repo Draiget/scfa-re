@@ -239,6 +239,8 @@ namespace scfa::headless
             record.firstCollection
           );
           break;
+        case moho::SSimLoadRecord::EKind::Take: // the game's display only (`/simspeedtrace`)
+          break;
         }
       }
       std::fclose(file);
@@ -590,7 +592,7 @@ namespace scfa::headless
     );
 
     moho::SWldGameData gameData{};
-    if (auto loaded = LoadSessionScenario(*sessionInfo, gameData); !loaded) {
+    if (auto loaded = LoadSessionScenario(*sessionInfo, gameData, options.loader, options.stop); !loaded) {
       result.error = loaded.error();
       moho::ReleaseWldGameDataHandles(&gameData);
       return result;
@@ -1105,7 +1107,7 @@ namespace scfa::headless
     if (!options.tickTimesPath.empty()) {
       moho::SIM_BeatTimesStart();
     }
-    if (!options.loadTracePath.empty()) {
+    if (!options.loadTracePath.empty() || options.loadTraceOut != nullptr) {
       moho::SIM_LoadTraceStart();
     }
 
@@ -1190,6 +1192,10 @@ namespace scfa::headless
       const double elapsed = SecondsSince(playStart);
       if (elapsed > timeLimit) {
         result.timedOut = true;
+        break;
+      }
+      if (options.stop != nullptr && options.stop->load(std::memory_order_relaxed)) {
+        result.stopped = true;
         break;
       }
       if (simDriver->DiagDriverState() == moho::EDriverState::Failed) {
@@ -1527,7 +1533,9 @@ namespace scfa::headless
     if (!options.tickTimesPath.empty()) {
       WriteTickTimes(options.tickTimesPath, label, moho::SIM_BeatTimesTake());
     }
-    if (!options.loadTracePath.empty()) {
+    if (options.loadTraceOut != nullptr) {
+      *options.loadTraceOut = moho::SIM_LoadTraceTake();
+    } else if (!options.loadTracePath.empty()) {
       WriteLoadTrace(options.loadTracePath, label, moho::SIM_LoadTraceTake());
     }
     if (digestFile != nullptr) {
