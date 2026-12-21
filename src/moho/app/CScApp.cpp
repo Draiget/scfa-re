@@ -1570,8 +1570,11 @@ void CScApp::Main()
   // sessions only with wld_FrameClockNetwork. With wld_FrameClockOpening it then drops the session's
   // opening frames (its long first frame of play) from the window once its first tick is on screen;
   // the median ignores one long frame, so the original clock keeps its window.
+  // Issue #797: a game on our servers issues no beats, so its clock only says when to show the server's views. On the
+  // median, a late game whose beat frames are long ran its display slower than the server sends, and fell behind.
   const bool realTimeClock = fixedFrameSeconds <= 0.0f && wld_FrameClock != 0 &&
-    (moho::SIM_GetSessionPacing() != moho::ESimSessionPacing::Network || wld_FrameClockNetwork != 0);
+    (moho::SIM_GetSessionPacing() != moho::ESimSessionPacing::Network || wld_FrameClockNetwork != 0 ||
+     scfa::remote::ServerSessionStarted());
   if (moho::WLD_TakeFrameClockReset() && realTimeClock && wld_FrameClockOpening != 0) {
     framerates.Reset();
   }

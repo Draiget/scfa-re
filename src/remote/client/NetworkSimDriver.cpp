@@ -18,6 +18,7 @@
 #include <unordered_set>
 #include <utility>
 
+#include "scfa/core/diagnostics/BuildInfo.h"
 #include "scfa/core/streams/MemBufferStream.h"
 #include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
@@ -416,7 +417,8 @@ namespace scfa::remote::client
       "%llu without their LuaSync; session tables: %llu records (%llu bad, %llu resets), "
       "%zu deposits, %llu terrain edits, %llu unknown ids; clock: server rate %+d, %.1f beats/s on its clock, %.1f "
       "arriving, "
-      "backlog %lld, skew %.2f; roster: %llu (%llu bad), %zu clients; chat: %llu sent, %llu received, %llu bad; "
+      "backlog %lld, skew %.2f (display depth %.1f of %d); roster: %llu (%llu bad), %zu clients; chat: %llu sent, "
+      "%llu not sent to clients out of the game, %llu received, %llu bad; "
       "KB by lane: entities %.0f, armies %.0f, grids %.0f, Lua %.0f, poses %.0f, effects %.0f",
       when,
       static_cast<unsigned long long>(mViewsTaken),
@@ -443,11 +445,15 @@ namespace scfa::remote::client
       mClock.ServerBeatsPerSecond(),
       mClock.ArrivalBeatsPerSecond(),
       static_cast<long long>(mClock.Backlog()),
-      mClock.Skew(),
+      // Issue #797: the skew the display clock follows (`GetSimSpeed`), not the beat clock's own.
+      mInterp.HasViews() ? mInterp.Skew(NowSeconds()) : 0.0,
+      mInterp.HasViews() ? mInterp.Depth(NowSeconds()) : 0.0,
+      static_cast<int>(mInterp.TargetDepth()),
       static_cast<unsigned long long>(mRosters),
       static_cast<unsigned long long>(mRostersBad),
       mClientManager.RosterCount(),
       static_cast<unsigned long long>(mChatSent),
+      static_cast<unsigned long long>(mClientManager.ChatToGone()),
       static_cast<unsigned long long>(mChatReceived),
       static_cast<unsigned long long>(mChatBad),
       static_cast<double>(mLaneBytes[0]) / 1024.0,
@@ -2149,13 +2155,122 @@ namespace scfa::remote::client
   }
 
   void CNetworkSimDriver::DrawNetworkStats(
-    moho::CD3DPrimBatcher*,
-    float,
-    float,
-    float,
-    float
+    moho::CD3DPrimBatcher* const batcher,
+    const float anchorX,
+    const float anchorY,
+    const float scaleX,
+    const float scaleY
   )
-  {}
+  {
+    // Issue #797 follow-up: ren_ShowNetworkStats in a game on our servers. The lockstep panel's columns (peers' beats
+    // and acks) mean nothing here; this one tells how the views from the server come, whether the display keeps up
+    // with them, and each player's link as the server measures it, so a stalled link shows on every screen.
+    if (moho::sNetworkStatsLinesDraw == nullptr) {
+      return;
+    }
+    constexpr std::uint32_t kPlain = 0xFFFFFFFFu;
+    constexpr std::uint32_t kWarn = 0xFFFFD040u;
+    constexpr std::uint32_t kBad = 0xFFFF5050u;
+    constexpr double kWarnSeconds = 2.0; // the server's own line between a far link and a lagging one
+    constexpr double kBadSeconds = 5.0;
+    const auto severity = [](const double seconds) {
+      return seconds >= kBadSeconds ? kBad : (seconds >= kWarnSeconds ? kWarn : kPlain);
+    };
+    std::vector<moho::SNetworkStatsLine> lines;
+    const auto add = [&lines](const std::uint32_t color, const char* const format, auto... args) {
+      char text[256];
+      std::snprintf(text, sizeof(text), format, args...);
+      lines.push_back(moho::SNetworkStatsLine{text, color});
+    };
+
+    lines.push_back(moho::SNetworkStatsLine{std::string(scfa::diag::BuildLabel()), kPlain});
+    const double now = NowSeconds();
+    if (const std::optional<SServerLinkView> link = ServerSessionLinkView()) {
+      add(
+        link->queueing ? kWarn : kPlain,
+        "server: ping %.0f ms (lowest %.0f), loss %.1f %%, %u reconnects%s",
+        link->rttMs,
+        link->rttMinMs,
+        link->lossPercent,
+        static_cast<unsigned>(link->reconnects),
+        link->queueing ? ", a queue on the line" : ""
+      );
+    } else {
+      add(kBad, "server: no link");
+    }
+    if (mClock.HasFrames()) {
+      // A paused game sends no views: their gap is no stall then.
+      const bool paused = mPausedByLogged >= 0;
+      const double sinceView = now - mClock.LastFrameSeconds();
+      add(
+        paused ? kPlain : severity(sinceView),
+        "views: beat %d, last %.1f s ago%s",
+        static_cast<int>(mLastBeat),
+        sinceView,
+        paused ? ", the game is paused" : (sinceView >= kBadSeconds ? ": the link to the server is stalled" : "")
+      );
+      const double depth = mInterp.HasViews() ? mInterp.Depth(now) : 0.0;
+      const double depthSeconds = depth / std::max(mClock.ExpectedBeatsPerSecond(), 1.0);
+      add(
+        severity(depthSeconds),
+        "display: %.1f beats behind the newest view (target %d), skew %.2f, server speed %+d",
+        depth,
+        static_cast<int>(mInterp.TargetDepth()),
+        mInterp.HasViews() ? mInterp.Skew(now) : 0.0,
+        static_cast<int>(mClock.ServerSimRate())
+      );
+      const SInterpStats& interp = mInterp.Stats();
+      add(
+        kPlain,
+        "views late: 95%% %.0f ms, median %.0f ms; %llu stalls (%.1f s), %llu outages",
+        interp.lateness95Ms,
+        interp.latenessMedianMs,
+        static_cast<unsigned long long>(interp.stalls),
+        interp.stallSeconds,
+        static_cast<unsigned long long>(interp.outages)
+      );
+    } else {
+      add(kWarn, "views: none yet");
+    }
+    add(
+      mAnswers[1] + mAnswers[2] != 0u ? kWarn : kPlain,
+      "orders: %llu sent, %llu applied, %llu refused, %llu dropped; issue lead %d beats",
+      static_cast<unsigned long long>(mCommandsSent),
+      static_cast<unsigned long long>(mAnswers[0]),
+      static_cast<unsigned long long>(mAnswers[1]),
+      static_cast<unsigned long long>(mAnswers[2]),
+      static_cast<int>(mIssueLead)
+    );
+
+    // The players as the server's roster has them: its ping, how long since it heard them, and how long the oldest
+    // view it sent them has waited for their confirmation (a stalled link grows it by a second a second).
+    lines.push_back(moho::SNetworkStatsLine{"     player                ping   quiet  behind", kPlain});
+    const int localIndex =
+      mClientManager.GetLocalClient() != nullptr ? mClientManager.GetLocalClient()->GetIndex() : -1;
+    for (std::size_t i = 0; i < mClientManager.NumberOfClients(); ++i) {
+      const CRosterClient* const client = mClientManager.RosterClient(static_cast<int>(i));
+      if (client == nullptr) {
+        continue;
+      }
+      const wire::SRosterEntry& entry = client->Entry();
+      if (!entry.connected) {
+        continue; // out of the game: a seat nobody took, a player who left
+      }
+      const double behind = entry.behind;
+      add(
+        severity(behind),
+        "%2d%s %-20.20s %5.0f %6.1f s %5.1f s%s",
+        static_cast<int>(entry.index),
+        static_cast<int>(entry.index) == localIndex ? "*" : " ",
+        entry.name.c_str(),
+        static_cast<double>(entry.ping),
+        static_cast<double>(entry.quiet) / 1000.0,
+        behind,
+        behind >= kBadSeconds ? " stalled?" : ""
+      );
+    }
+    moho::sNetworkStatsLinesDraw(batcher, anchorX, anchorY, scaleX, scaleY, lines);
+  }
 
   namespace
   {

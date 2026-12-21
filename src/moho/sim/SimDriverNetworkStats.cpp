@@ -352,4 +352,71 @@ namespace
 
   [[maybe_unused]] const bool gSimDriverNetworkStatsDrawSet =
     (moho::sSimDriverNetworkStatsDraw = &DrawSimDriverNetworkStats, true);
+
+  /// Added in our engine implementation (issue #797 follow-up): a game on our servers' panel, as lines in the lockstep
+  /// panel's box: the same font, backdrop, border and corner.
+  void DrawNetworkStatsLines(
+    CD3DPrimBatcher* const batcher,
+    const float anchorX,
+    const float anchorY,
+    const float scaleX,
+    const float scaleY,
+    const std::vector<moho::SNetworkStatsLine>& lines
+  )
+  {
+    if (batcher == nullptr || lines.empty()) {
+      return;
+    }
+    const int fontPoints = std::max(1, static_cast<int>(std::lround(10.0f * CurrentUiScale())));
+    moho::CountedPtr<CD3DFont> fontHandle = CD3DFont::Create(fontPoints, "Courier New");
+    CD3DFont* const font = fontHandle.tex;
+    if (font == nullptr) {
+      return;
+    }
+
+    float widest = 0.0f;
+    for (const moho::SNetworkStatsLine& line : lines) {
+      widest = std::max(widest, font->GetAdvance(line.text.c_str(), -1));
+    }
+    const float width = widest + 6.0f;
+    const auto rows = static_cast<float>(lines.size());
+    const float height = font->mHeight * rows + font->mExternalLeading * (rows - 1.0f) + 6.0f;
+    const float left = anchorX - std::floor(width * scaleX);
+    const float right = left + width;
+    const float top = anchorY - std::floor(height * scaleY);
+    const float bottom = top + height;
+
+    const std::shared_ptr<CD3DBatchTexture> whiteTex = CD3DBatchTexture::FromSolidColor(0xFFFFFFFFu);
+    batcher->SetTexture(whiteTex);
+    constexpr std::uint32_t kBackdropColor = 0x80000000u;
+    batcher->DrawQuad(
+      CD3DPrimBatcher::Vertex{left, top, 0.0f, kBackdropColor, 0.0f, 0.0f},
+      CD3DPrimBatcher::Vertex{right, top, 0.0f, kBackdropColor, 0.0f, 0.0f},
+      CD3DPrimBatcher::Vertex{right, bottom, 0.0f, kBackdropColor, 0.0f, 0.0f},
+      CD3DPrimBatcher::Vertex{left, bottom, 0.0f, kBackdropColor, 0.0f, 0.0f}
+    );
+
+    const Vector3f xAxis{1.0f, 0.0f, 0.0f};
+    const Vector3f yAxis{0.0f, -1.0f, 0.0f};
+    const float rowStep = font->mExternalLeading + font->mHeight;
+    float penY = top + font->mAscent + 3.0f;
+    for (const moho::SNetworkStatsLine& line : lines) {
+      const Vector3f origin{left + 3.0f, penY, 0.0f};
+      (void)font->Render(line.text.c_str(), batcher, origin, xAxis, yAxis, line.color, 0.0f, scfa::NaN);
+      penY += rowStep;
+    }
+
+    batcher->SetTexture(whiteTex);
+    constexpr std::uint32_t kBorderColor = 0xFFFFFFFFu;
+    const CD3DPrimBatcher::Vertex tl{left, top, 0.0f, kBorderColor, 0.0f, 0.0f};
+    const CD3DPrimBatcher::Vertex tr{right, top, 0.0f, kBorderColor, 0.0f, 0.0f};
+    const CD3DPrimBatcher::Vertex br{right, bottom, 0.0f, kBorderColor, 0.0f, 0.0f};
+    const CD3DPrimBatcher::Vertex bl{left, bottom, 0.0f, kBorderColor, 0.0f, 0.0f};
+    batcher->DrawLine(tl, tr);
+    batcher->DrawLine(tr, br);
+    batcher->DrawLine(br, bl);
+    batcher->DrawLine(bl, tl);
+  }
+
+  [[maybe_unused]] const bool gNetworkStatsLinesDrawSet = (moho::sNetworkStatsLinesDraw = &DrawNetworkStatsLines, true);
 } // namespace

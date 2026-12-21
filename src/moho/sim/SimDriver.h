@@ -6,6 +6,8 @@
 #include <cstdint>
 #include <functional>
 #include <new>
+#include <string>
+#include <vector>
 
 #include "legacy/thread/Condition.h"
 #include "legacy/thread/Thread.h"
@@ -725,5 +727,26 @@ namespace moho
   using SimDriverNetworkStatsDrawHook =
     void (*)(CSimDriver& driver, CD3DPrimBatcher* batcher, float anchorX, float anchorY, float scaleX, float scaleY);
   extern SimDriverNetworkStatsDrawHook sSimDriverNetworkStatsDraw;
+
+  /** Added in our engine implementation (issue #797 follow-up): one line of a text panel and its colour (ARGB). */
+  struct SNetworkStatsLine
+  {
+    std::string text;
+    std::uint32_t color = 0xFFFFFFFFu;
+  };
+  /**
+   * Added in our engine implementation (issue #797 follow-up): the network stats panel of a game on our servers, as
+   * lines of text in the same box, font and corner as the lockstep panel. Set with the hook above; null without a
+   * client.
+   */
+  using NetworkStatsLinesDrawHook = void (*)(
+    CD3DPrimBatcher* batcher,
+    float anchorX,
+    float anchorY,
+    float scaleX,
+    float scaleY,
+    const std::vector<SNetworkStatsLine>& lines
+  );
+  extern NetworkStatsLinesDrawHook sNetworkStatsLinesDraw;
 
 } // namespace moho

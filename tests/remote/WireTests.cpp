@@ -2247,6 +2247,7 @@ namespace
     host.simRate = 3;
     host.ping = 41.5f;
     host.quiet = 0.25f;
+    host.behind = 12.5f;
     SRosterEntry joiner = host;
     joiner.index = 1;
     joiner.name = "Joiner";
@@ -2261,9 +2262,20 @@ namespace
     BitReader reader(bytes);
     const std::optional<SRoster> back = SRoster::Decode(reader);
     EXPECT_TRUE(back && *back == roster);
+    // Issue #797 follow-up: the link lags follow the entries, a count byte and a float each (9 bytes for two). The
+    // message as a server from before them sent it ends there: every field but the lags, which stay 0.
+    const std::size_t entriesOnly = bytes.size() - 9u;
     for (std::size_t length = 0; length < bytes.size(); ++length) {
       BitReader cut(std::span<const std::uint8_t>(bytes.data(), length));
-      EXPECT_FALSE(SRoster::Decode(cut));
+      const std::optional<SRoster> part = SRoster::Decode(cut);
+      if (length == entriesOnly) {
+        SRoster older = roster;
+        older.entries[0].behind = 0.0f;
+        older.entries[1].behind = 0.0f;
+        EXPECT_TRUE(part && *part == older);
+      } else {
+        EXPECT_FALSE(part) << length;
+      }
     }
     BitWriter many;
     many.WriteVarUint(0u);
@@ -2297,6 +2309,7 @@ namespace
     SRoster pinged = roster;
     pinged.entries[0].ping = 80.0f;
     pinged.entries[0].quiet = 5.0f;
+    pinged.entries[0].behind = 30.0f;
     EXPECT_TRUE(scfa::remote::SameBesidesTimes(roster, pinged) && !(roster == pinged));
     SRoster dropped = roster;
     dropped.entries[0].connected = false;

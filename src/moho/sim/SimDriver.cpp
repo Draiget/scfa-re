@@ -2199,6 +2199,7 @@ namespace
 } // namespace
 
 SimDriverNetworkStatsDrawHook moho::sSimDriverNetworkStatsDraw = nullptr;
+NetworkStatsLinesDrawHook moho::sNetworkStatsLinesDraw = nullptr;
 
 /**
  * Draws the network-diagnostics HUD (ren_ShowNetworkStats). Added in our engine implementation (dedicated-server plan

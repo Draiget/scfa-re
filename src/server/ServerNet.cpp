@@ -906,6 +906,20 @@ namespace scfa::server
         entry.quiet = static_cast<float>(mLinks.SilentUs(uid, nowUs - mStartUs) / 1000u);
       }
       entry.connected = !seat.gone;
+      // Issue #797 follow-up: how long the oldest view it hasn't confirmed has waited, as `Seats` says, in whole
+      // milliseconds: every player's network stats show whose link lags or stalls.
+      if (!seat.gone && !seat.lost) {
+        const std::uint64_t backlog = mLinks.ReliableUnacked(uid);
+        const std::uint64_t acked = seat.viewBytesQueued > backlog ? seat.viewBytesQueued - backlog : 0u;
+        for (const SSeat::SViewEnd& end : seat.viewEnds) {
+          if (end.offset > acked) {
+            if (mNowUs >= end.queuedUs) {
+              entry.behind = static_cast<float>((mNowUs - end.queuedUs) / 1000u) / 1000.0f;
+            }
+            break;
+          }
+        }
+      }
       roster.entries.push_back(std::move(entry));
     }
     std::sort(roster.entries.begin(), roster.entries.end(), [](const auto& a, const auto& b) {
