@@ -3,6 +3,7 @@
 #include "moho/render/lighting/ModernLighting.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -136,6 +137,8 @@ namespace moho::lighting
       std::string path;
       bool valid = false;
       float rgb[3] = {0.0f, 0.0f, 0.0f};
+      const IWldTerrainRes* terrain = nullptr; // the terrain the path was looked up on
+      std::chrono::steady_clock::time_point looked{};
     };
 
     const SkyCache& GroundSky()
@@ -145,6 +148,14 @@ namespace moho::lighting
       if (terrainRes == nullptr) {
         return cache;
       }
+      // the lookup copies the map's environment names: once per terrain, and again each second (a new map can reuse
+      // the old terrain's address)
+      const auto now = std::chrono::steady_clock::now();
+      if (terrainRes == cache.terrain && now - cache.looked < std::chrono::seconds(1)) {
+        return cache;
+      }
+      cache.terrain = terrainRes;
+      cache.looked = now;
       TerrainEnvironmentLookupPairs pairs;
       terrainRes->EnumerateEnvLookup(pairs);
       std::string path;
@@ -182,6 +193,8 @@ namespace moho::lighting
           cache.rgb[1],
           cache.rgb[2]
         );
+      } else if (path.empty()) {
+        scfa::Logf("Modern lighting: the map names no <default> environment cube, the ground takes no sky light");
       } else {
         scfa::Warnf("Modern lighting: no sky light from the environment cube '%s'", path.c_str());
       }

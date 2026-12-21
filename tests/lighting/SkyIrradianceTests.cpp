@@ -3,7 +3,14 @@
 // Host test of the sky's light on level ground from a cube map (src/moho/render/lighting/SkyIrradiance) and of the
 // cube faces the DDS reader decodes for it (src/moho/render/lights/LightTexture DecodeDdsCubeFace), on synthetic files.
 
+#include <algorithm>
 #include <array>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <cstdint>
 #include <vector>
 
@@ -130,4 +137,65 @@ TEST(
   float rgb[3] = {7, 7, 7};
   EXPECT_FALSE(moho::lighting::SkyIrradianceFromCube(file.data(), file.size(), rgb));
   EXPECT_EQ(rgb[0], 0.0f);
+}
+
+// With SCFA_STOCK_CUBE_DIR (a folder of the game's environment cubes, extracted from gamedata/textures.scd): every cube
+// gives a sky light and each reads quickly (most stock cubes are 512 a face with no mip chain, so each is decoded at
+// full size). SCFA_STOCK_CUBE_VERBOSE prints every face's mean: the mipless cubes have the same top and bottom face.
+TEST(
+  SkyIrradiance,
+  StockCubes
+)
+{
+  const char* const dir = std::getenv("SCFA_STOCK_CUBE_DIR");
+  if (dir == nullptr || *dir == '\0') {
+    GTEST_SKIP() << "SCFA_STOCK_CUBE_DIR not set";
+  }
+  int cubes = 0;
+  int upBrighter = 0;
+  double slowest = 0.0;
+  for (const auto& entry : std::filesystem::directory_iterator(dir)) {
+    if (entry.path().extension() != ".dds") {
+      continue;
+    }
+    std::ifstream in(entry.path(), std::ios::binary);
+    const std::vector<std::uint8_t> file((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    float rgb[3] = {0, 0, 0};
+    const auto start = std::chrono::steady_clock::now();
+    const bool read = moho::lighting::SkyIrradianceFromCube(file.data(), file.size(), rgb);
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+    slowest = std::max(slowest, ms);
+    EXPECT_TRUE(read) << entry.path().filename().string();
+    double mean[2] = {0, 0};
+    for (int f = 0; f < 2; ++f) {
+      moho::lights::Rgba8Image face;
+      if (moho::lights::DecodeDdsCubeFace(file.data(), file.size(), 16, 2 + f, face)) {
+        for (std::size_t i = 0; i < face.rgba.size(); i += 4) {
+          mean[f] += face.rgba[i] + face.rgba[i + 1] + face.rgba[i + 2];
+        }
+        mean[f] /= static_cast<double>(std::max<std::size_t>(face.rgba.size(), 1));
+      }
+    }
+    if (std::getenv("SCFA_STOCK_CUBE_VERBOSE") != nullptr) {
+      std::printf("%s", entry.path().filename().string().c_str());
+      for (int f = 0; f < 6; ++f) {
+        moho::lights::Rgba8Image face;
+        double m = -1.0;
+        if (moho::lights::DecodeDdsCubeFace(file.data(), file.size(), 16, f, face) && !face.rgba.empty()) {
+          m = 0.0;
+          for (std::size_t i = 0; i < face.rgba.size(); i += 4) {
+            m += face.rgba[i] + face.rgba[i + 1] + face.rgba[i + 2];
+          }
+          m /= static_cast<double>(face.rgba.size()) * 0.75;
+        }
+        std::printf(" %.0f", m);
+      }
+      std::printf(" read=%d sky=%.3f %.3f %.3f\n", read ? 1 : 0, rgb[0], rgb[1], rgb[2]);
+    }
+    upBrighter += mean[0] > mean[1] ? 1 : 0;
+    ++cubes;
+  }
+  std::printf("stock cubes: %d read, +Y brighter than -Y on %d, slowest %.1f ms\n", cubes, upBrighter, slowest);
+  EXPECT_GT(cubes, 0);
+  EXPECT_LT(slowest, 100.0);
 }
