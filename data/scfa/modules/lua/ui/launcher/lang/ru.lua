@@ -387,6 +387,9 @@ Strings = {
         'Загрузка Java для генератора карт FAF (один раз)... %d %%',
     ["Downloading FAF's map generator... %d %%"] = 'Загрузка генератора карт FAF... %d %%',
     ["the map %s wasn't made: %s"] = 'карта %s не создана: %s',
+    ['the map files are missing'] = 'файлов карты нет',
+    ["Can't watch it yet: %s. Choose Watch to try again."] =
+        'Пока нельзя посмотреть: %s. Нажмите «Смотреть», чтобы попробовать снова.',
     ["Can't watch it yet: %s. Watch again tries it without the map."] =
         'Пока нельзя посмотреть: %s. «Смотреть» ещё раз попробует без карты.',
     ["Can't watch it: %s"] = 'Нельзя посмотреть: %s',

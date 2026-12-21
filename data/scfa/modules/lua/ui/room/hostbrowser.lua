@@ -2,6 +2,7 @@
 -- local slots, independent of launcher filters and the server listing's refresh rate.
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local UI = import('/scfa/modules/lua/ui/core/ui.lua')
 local Cards = import('/scfa/modules/lua/ui/launcher/gamecards.lua')
 local Launcher = import('/scfa/modules/lua/ui/launcher/launcher.lua')
 local Escape = import('/lua/ui/dialogs/eschandler.lua')
@@ -82,20 +83,8 @@ function Open(view)
     local function Confirm(game)
         if confirmation then return end
         local width = Widgets.FrameUnits()
-        confirmation = Widgets.Modal(cover, math.min(540, width - 24), 186)
-        -- Esc reaches Widgets.CloseNewest first, which calls this instead of destroying the dialog behind our back.
-        confirmation.Close = Cancel
-        local box = confirmation.panel
         local action = hosting and 'Close your lobby' or 'Leave this lobby'
-        Theme.SetText(Line(box, 20, 17, C.text), action .. (game and ' and switch games?' or '?'))
-        Theme.SetText(Line(box, 54, 13, C.warn), hosting and 'Everyone in your room will be disconnected.' or
-            'Only you will leave. The host and other players will stay.')
-        Theme.SetText(Line(box, 78, 13, C.text), game and ('Join ' .. game.title .. ' hosted by ' .. game.host) or
-            'You will return to the main menu.')
-        local cancel = Theme.Button(box, 'Cancel', Cancel, 'ghost', { width = 110 })
-        L.AtLeftIn(cancel, box, 24)
-        L.AtBottomIn(cancel, box, 20)
-        local yes = Theme.Button(box, game and (hosting and 'Close and join' or 'Leave and join') or leaveLabel, function()
+        local function Leave()
             if view.browser ~= cover or api.IsHost() ~= hosting then return end
             if game then
                 local target = { uid = game.uid, server = game.source == 'server' }
@@ -117,9 +106,22 @@ function Open(view)
             else
                 import('/lua/ui/lobby/lobby.lua').ReturnToMenu(false)
             end
-        end, 'danger', { width = 165 })
-        L.AtRightIn(yes, box, 24)
-        L.AtBottomIn(yes, box, 20)
+        end
+        local function Said(top, size, color, text)
+            return { 'text', text = text, size = size, color = color, bold = true, at = { left = 24, top = top, right = 24 } }
+        end
+        confirmation = UI.Dialog(cover, { width = math.min(540, width - 24), height = 186, children = {
+            Said(20, 17, C.text, action .. (game and ' and switch games?' or '?')),
+            Said(54, 13, C.warn, hosting and 'Everyone in your room will be disconnected.' or
+                'Only you will leave. The host and other players will stay.'),
+            Said(78, 13, C.text, game and ('Join ' .. game.title .. ' hosted by ' .. game.host) or
+                'You will return to the main menu.'),
+            { 'button', label = 'Cancel', kind = 'ghost', width = 110, at = { left = 24, bottom = 20 }, onClick = Cancel },
+            { 'button', label = game and (hosting and 'Close and join' or 'Leave and join') or leaveLabel, kind = 'danger',
+                width = 165, at = { right = 24, bottom = 20 }, onClick = Leave },
+        } })
+        -- Esc reaches Widgets.CloseNewest first, which calls this instead of destroying the dialog behind our back.
+        confirmation.Close = Cancel
     end
     local back = Theme.Button(cover, 'Return to Lobby', Back, 'primary', { width = 232, icon = 'arrowLeft' })
     L.AtRightTopIn(back, cover, 24, 12)

@@ -1709,6 +1709,7 @@ namespace
   // folder (downloaded there once from its GitHub release), run with a Java runtime in the maps folder. This does the
   // same.
 
+#if !SCFA_PLATFORM_ANDROID // Android keeps its verified generators in the app's private data
   /** The generator of `version`: one FAF's client or an earlier run left (`present`), else where a download goes. */
   std::filesystem::path GeneratorFile(
     const std::string& version,
@@ -1958,14 +1959,14 @@ namespace
 #endif
   }
 
-  /**
-   * A "map" job making the generated map `name` in the maps folder: its id, or why not for a name that is no generated
-   * map's, a generator version this game can't run, or a system that runs no programs.
-   */
+#endif
+
+  /** A "map" job making the generated map in the maps folder. */
   std::expected<int, std::string> StartMapGeneration(
-    const std::string& name
+    const std::string& requested
   )
   {
+    const std::string name = Lower(requested);
     const std::optional<moho::mapgen::GeneratedMapName> map = moho::mapgen::ParseGeneratedMapName(name);
     if (!map) {
       return std::unexpected("not a generated map's name: " + name);
@@ -1975,9 +1976,6 @@ namespace
         "the map was made by FAF's map generator " + map->version + ", and this game runs only its 1.x versions"
       );
     }
-#if SCFA_PLATFORM_ANDROID // an app starts no programs (platform/Process.h)
-    return std::unexpected(std::string("generated maps can't be made here: Android runs no programs for the game"));
-#else
     const std::filesystem::path maps = MapsFolder();
     const std::string version = map->version;
     return StartJob("map", [name, version, maps](Job& job) {
@@ -1987,9 +1985,8 @@ namespace
       static std::mutex sGenerating;
       std::lock_guard<std::mutex> one(sGenerating);
       const std::filesystem::path folder = maps / moho::PathFromUtf8(name);
-      const std::filesystem::path scenario = folder / moho::PathFromUtf8(name + "_scenario.lua");
       std::error_code error;
-      if (std::filesystem::is_regular_file(scenario, error)) {
+      if (moho::mapgen::HasGeneratedMap(maps, name)) {
         std::lock_guard<std::mutex> guard(job.lock);
         job.path = moho::PathToUtf8(folder);
         job.message = name;
@@ -2000,8 +1997,18 @@ namespace
         job.Fail("can't make the maps folder " + moho::PathToUtf8(maps) + (error ? ": " + error.message() : ""));
         return;
       }
+#if SCFA_PLATFORM_ANDROID // never run a JAR from the shared FAF directory
+      const auto digest = moho::mapgen::AndroidGeneratorSha256(version);
+      if (digest.empty() || !platform::process::gGenerateMapHook) {
+        job.Fail("this app has no verified map generator for " + version);
+        return;
+      }
+      const auto generator = moho::ONLINE_DataFolder() / "map_generator" / moho::mapgen::GeneratorFileName(version);
+      const bool present = scfa::update::FileSha256(generator) == digest;
+#else
       bool present = false;
       const std::filesystem::path generator = GeneratorFile(version, present);
+#endif
       if (!present) {
         {
           std::lock_guard<std::mutex> guard(job.lock);
@@ -2031,6 +2038,13 @@ namespace
             return;
           }
         }
+#if SCFA_PLATFORM_ANDROID // check the release before caching it
+        if (scfa::update::FileSha256(part) != digest) {
+          std::filesystem::remove(part, error);
+          job.Fail("FAF's map generator " + version + " failed its SHA-256 check");
+          return;
+        }
+#endif
         std::filesystem::rename(part, generator, error);
         if (error) {
           const std::string why = error.message(); // before the cleanup below can change it
@@ -2040,6 +2054,7 @@ namespace
         }
         LogLine("downloaded FAF's map generator " + version + " to " + moho::PathToUtf8(generator));
       }
+#if !SCFA_PLATFORM_ANDROID // the app carries its own headless OpenJDK
       const int required = GeneratorNeedsJava(generator);
       auto java = FindJava(required);
       if (!java) {
@@ -2049,12 +2064,38 @@ namespace
         job.Fail(java.error());
         return;
       }
+#endif
+      if (gJobsStop) {
+        job.Fail("the game is closing");
+        return;
+      }
       {
         std::lock_guard<std::mutex> guard(job.lock);
         job.step = "making";
       }
       std::filesystem::create_directories(moho::ONLINE_DataFolder(), error);
       const std::string log = moho::PathToUtf8(moho::ONLINE_DataFolder() / "map_generator.log");
+#if SCFA_PLATFORM_ANDROID // the app's private Java runtime, started by GameActivity
+      LogLine("generating the map " + name + " with the app's Java runtime");
+      const auto installed = moho::mapgen::InstallGeneratedMap(
+        maps, name, [&](const std::filesystem::path& work) -> std::expected<void, std::string> {
+        const auto result = platform::process::gGenerateMapHook(
+          moho::PathToUtf8(generator), name, moho::PathToUtf8(work), log, gJobsStop
+        );
+        if (!result) {
+          return std::unexpected(result.error());
+        }
+        if (*result != 0) {
+          return std::unexpected("FAF's map generator exited with code " + std::to_string(*result));
+        }
+        return {};
+      }
+      );
+      if (!installed) {
+        job.Fail(installed.error() + " (see " + log + ")");
+        return;
+      }
+#else
       LogLine(
         "generating the map " + name + " with " + moho::PathToUtf8(*java) + " -jar " + moho::PathToUtf8(generator) +
         " in " + moho::PathToUtf8(maps)
@@ -2080,26 +2121,31 @@ namespace
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(250));
       }
-      // Its exit code says nothing: 1.21.2 ends with 0 after an exception. The map is there when its scenario is.
-      if (!std::filesystem::is_regular_file(scenario, error)) {
+      // 1.21.2 also exits with 0 after an exception.
+      if (!moho::mapgen::HasGeneratedMap(maps, name)) {
         job.Fail(
           "FAF's map generator made no map " + name + " (exit code " + std::to_string((*child)->ExitCode()) +
           "; its output: " + log + ")"
         );
         return;
       }
+#endif
       LogLine("generated the map " + name + " into " + moho::PathToUtf8(maps));
       std::lock_guard<std::mutex> guard(job.lock);
       job.path = moho::PathToUtf8(folder);
       job.message = name;
     }, name);
-#endif
   }
 
-  /**
-   * id = FafLibrary_GenerateMap{name=}: the generated map `name` made in the maps folder, usable at once; nil and why
-   * for a name that is no generated map's, a generator version this game can't run, or a system that runs no programs.
-   */
+  int HasMapBody(
+    lua_State* const L
+  )
+  {
+    lua_pushboolean(L, lua_isstring(L, 1) && moho::LIBRARY_HasMap(lua_tostring(L, 1)));
+    return 1;
+  }
+
+  /** id = FafLibrary_GenerateMap{name=}: a map job for the named generator version, or nil and why. */
   int GenerateMapBody(
     lua_State* const L
   )
@@ -3013,6 +3059,14 @@ namespace
       "number FafLibrary_InstallMap{url=, name=} - downloads a map from FAF's vault into the maps folder, mounted at "
       "once."
     );
+    static moho::CScrLuaBinder hasMap(
+      moho::SCR_UserLuaInitSet(),
+      "ScfaLibrary_HasMap",
+      &Binding<&HasMapBody>,
+      nullptr,
+      "<global>",
+      "bool ScfaLibrary_HasMap(folder) - whether the game can see the map's files."
+    );
     static moho::CScrLuaBinder generateMap(
       moho::SCR_UserLuaInitSet(),
       "FafLibrary_GenerateMap",
@@ -3172,6 +3226,16 @@ bool moho::LIBRARY_HasMap(
   moho::FWaitHandleSet* const files = moho::FILE_GetWaitHandleSet();
   if (files == nullptr || files->mHandle == nullptr) {
     return false;
+  }
+  if (mapgen::ParseGeneratedMapName(folder)) {
+    const std::string base = "/maps/" + Lower(folder) + "/" + Lower(folder);
+    for (const char* suffix : mapgen::kMapFiles) {
+      SDiskFileInfo info{};
+      if (!FILE_GetFileInfo((base + suffix).c_str(), &info, false) || info.mFileSize == 0) {
+        return false;
+      }
+    }
+    return true;
   }
   fa::vector<fa::string> scenarios;
   // As DiskFindFiles asks it (FileWaitHandleSet.cpp), and on the main thread as it is.
