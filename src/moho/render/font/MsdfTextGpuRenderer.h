@@ -220,6 +220,7 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mCacheProgram; // the same shaders, written as they are into the cache
     std::shared_ptr<scfa::gal::GpuProgram> mSlimProgram;  // without the shapes' and pictures' own shading
+    std::shared_ptr<scfa::gal::GpuProgram> mShapesProgram; // without the pictures' own shading
     std::shared_ptr<scfa::gal::GpuBuffer> mBuffer;
     std::shared_ptr<scfa::gal::GpuBuffer> mShapeBuffer;
     // The vector pack as uploaded once (UiVecPack.h), and which UI_SetVecPack it holds; a one-element stand-in
@@ -234,6 +235,7 @@ namespace moho
     std::vector<MsdfUiQuad> mPending;
     std::vector<UiShapeGpu> mPendingShapes;
     bool mPendingDirect = false; // a pending quad works a shape or picture out in the shader
+    bool mPendingPictures = false; // and a picture among them (the shapes-only shader can't draw it)
     // The streamed rings (ren_UiStreamBuffers): what the frame being recorded and those in flight used of each, and
     // copied rings for a draw that would reach that.
     static constexpr int kStreamFrames = 4;

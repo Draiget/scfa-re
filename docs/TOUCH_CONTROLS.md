@@ -140,7 +140,7 @@ Griff has no Ctrl to make a control group with, so groups 1, 2 and 3 always show
 
 ### What Griff shows
 
-Everything Griff shows is FAF's UI, in FAF's look and at the HUD's scale:
+Everything Griff shows is FAF's UI, in FAF's look and at the HUD's scale; only its buttons have a frame of their own, a key drawn sharp enough for the screens of phones and tablets (`data/scfa/textures/ui/griff-key.dds`):
 
 - the rail, the Undo button, Keys and its actions, and the draft's tick, its cross and the tick with Plus's + above the construction panel, made as FAF's orders panel makes its buttons (`griffhud.lua`); its hints where FAF prints its own messages;
 - the panel of key actions, in FAF's popup (`griffkeys.lua`);

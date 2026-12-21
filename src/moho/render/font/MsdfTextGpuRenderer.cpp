@@ -174,9 +174,6 @@ QuadVertex MsdfTextVS(uint vertexId : SV_VertexID, uint instanceId : SV_Instance
 
 float4 MsdfTextPS(QuadVertex input) : SV_Target
 {
-    float4 image = ImageAtlas.Sample(LinearSampler, input.uv);
-    float3 field = MsdfPage.Sample(LinearSampler, input.uv).rgb;
-    float median = max(min(field.r, field.g), min(max(field.r, field.g), field.b));
     // A shape's uv is its local pixels; outside the branch, as derivatives need every pixel of the quad.
     float2 footprint = fwidth(input.uv);
     float4 color = input.color;
@@ -191,7 +188,9 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
         }
         color *= shade;
     }
-    else if (input.kind == 2u)
+    else
+#ifndef SCFA_UI_NO_PICTURES
+    if (input.kind == 2u)
     {
         // a picture's uv is in its own units, so the footprint is how many of them one pixel spans
         float aa = max(length(footprint) * 0.70710678, 0.00001);
@@ -204,6 +203,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
         color = float4(picture.rgb, picture.a * input.color.a);
     }
     else
+#endif
 #endif
     if (input.kind == 5u)
     {
@@ -220,13 +220,17 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
         float4 cached = RasterCache.SampleLevel(LinearSampler, input.uv, 0.0);
         color = float4(cached.rgb, cached.a * input.color.a);
     }
+    // Both atlases have one level and the sampler is linear without anisotropy, so SampleLevel reads what Sample
+    // would; read only by the quads that use them (a glyph's or an image's), not by every pixel.
     else if (input.pixelRange > 0.0)
     {
+        float3 field = MsdfPage.SampleLevel(LinearSampler, input.uv, 0.0).rgb;
+        float median = max(min(field.r, field.g), min(max(field.r, field.g), field.b));
         color.a *= saturate(input.pixelRange * (median - 0.5) + 0.5);
     }
     else
     {
-        color *= image;
+        color *= ImageAtlas.SampleLevel(LinearSampler, input.uv, 0.0);
     }
     color.a *= AlphaMultiplier;
     // D3D9 alpha test, AlphaFunc Greater, AlphaRef 0, on the 8-bit alpha.
@@ -477,6 +481,13 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
         desc.source = slim.c_str();
         desc.sourceBytes = slim.size();
         mSlimProgram = device->CreateGpuProgram(desc);
+        // without the pictures' shading, for draws that work shapes out but no picture: the pictures' code needs the
+        // most registers, and shapes drawn with it ran fewer pixels at once
+        static const std::string shapes = std::string("#define SCFA_UI_NO_PICTURES 1\n") + source;
+        desc.name = "MsdfTextShapes";
+        desc.source = shapes.c_str();
+        desc.sourceBytes = shapes.size();
+        mShapesProgram = device->CreateGpuProgram(desc);
         // the raster cache's: the shaders' CacheMode output written as it is, alpha too
         desc.name = "MsdfTextCache";
         desc.source = source.c_str();
@@ -948,6 +959,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
       return true; // clipped away, but drawn as far as the caller is concerned
     }
     mPendingDirect = mPendingDirect || !cached;
+    mPendingPictures = mPendingPictures || !cached;
     if (cached) {
       SCFA_PROFILE_COUNT("ui.cache.pictures", 1);
     } else {
@@ -980,11 +992,15 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     if (mPending.empty()) {
       return;
     }
-    // the slim shader when nothing pending works a shape or picture out (a failed slim build: the full one)
-    scfa::gal::GpuProgram* const program =
-      (mPendingDirect || mSlimProgram == nullptr || !ren_UiSlimShader) ? mProgram.get() : mSlimProgram.get();
-    if (program == mSlimProgram.get()) {
+    // the slim shader when nothing pending works a shape or picture out, the one without pictures when only shapes are
+    // (a failed build of either: the full one)
+    scfa::gal::GpuProgram* program = mProgram.get();
+    if (ren_UiSlimShader && !mPendingDirect && mSlimProgram != nullptr) {
+      program = mSlimProgram.get();
       SCFA_PROFILE_COUNT("msdf.flush.slim", 1);
+    } else if (ren_UiSlimShader && !mPendingPictures && mShapesProgram != nullptr) {
+      program = mShapesProgram.get();
+      SCFA_PROFILE_COUNT("msdf.flush.shapes", 1);
     }
     DrawPending(program, mComposite, mAlphaMultiplier, 0u);
   }
@@ -1094,6 +1110,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     mPending.clear();
     mPendingShapes.clear();
     mPendingDirect = false;
+    mPendingPictures = false;
   }
 
   void MsdfTextGpuRenderer::DrawRasterCache(
