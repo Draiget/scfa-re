@@ -5215,7 +5215,15 @@ function CreateUI(buildFafMenu)
             local method = current == launcher and Launcher[kept.method]
             if method then
                 LOG('LAUNCHER: after the battle: ' .. kept.method)
-                method(launcher, unpack(kept.args or {}))
+                -- a replay asked for on the Replays page goes on there, so its map download and any failure show
+                -- on that page instead of nowhere
+                local view = kept.method == 'WatchReplay' and launcher.pages.replays and launcher.replaysView
+                if view and view.WatchPath then
+                    launcher:Replays()
+                    view:WatchPath(unpack(kept.args or {}))
+                else
+                    method(launcher, unpack(kept.args or {}))
+                end
             end
             if GetCommandLineArg('/menubattletest', 0) then
                 WaitSeconds(6)

@@ -899,7 +899,13 @@ function Build(launcher, page)
             end
             item = { path = path }
         end
-        local ok, why = launcher:WatchReplay(item.path, function(text, bad)
+        self:WatchPath(item.path)
+    end
+
+    --- Watches the replay file at `path`, with how it goes (its map, mods and game files) on this page's status line;
+    --- also what the launcher runs when it comes back from the menu battle that a Watch ended.
+    function view:WatchPath(path)
+        local ok, why = launcher:WatchReplay(path, function(text, bad)
             -- How far the replay's own game files got (Launcher:WatchOnOwnFiles).
             self.status, self.statusColor = text, bad and C.bad or C.subtle
             self:Refresh()
