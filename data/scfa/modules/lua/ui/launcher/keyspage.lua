@@ -8,6 +8,7 @@ local Group = import('/lua/maui/group.lua').Group
 local Prefs = import('/lua/user/prefs.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local UI = import('/scfa/modules/lua/ui/core/ui.lua')
 local C = Theme.Colors
 local Scale = Theme.Scale
 
@@ -253,25 +254,17 @@ function Build(launcher, parent, options)
 
     --- A yes/no question over the launcher; yes runs `onYes`.
     local function Confirm(title, text, yesText, onYes)
-        local cover = Widgets.Modal(launcher.root, 520, 220)
-        local panel = cover.panel
-        local head = Theme.Title(panel, title, 16, C.text)
-        LayoutHelpers.AtLeftTopIn(head, panel, 26, 22)
-        local body = Theme.Paragraph(panel, 14, C.muted)
-        body.Left:Set(function() return panel.Left() + Scale(26) end)
-        body.Right:Set(function() return panel.Right() - Scale(26) end)
-        body.Top:Set(function() return panel.Top() + Scale(64) end)
-        body:SetText(text)
-        local yes = Theme.Button(panel, yesText, function()
-            cover:Destroy()
-            onYes()
-        end, 'primary', { width = 200 })
-        LayoutHelpers.AtRightIn(yes, panel, 26)
-        LayoutHelpers.AtBottomIn(yes, panel, 22)
-        local no = Theme.Button(panel, 'Cancel', function() cover:Destroy() end, 'secondary', { width = 120 })
-        no.Right:Set(function() return yes.Left() - Scale(12) end)
-        LayoutHelpers.AtBottomIn(no, panel, 22)
-        return cover
+        return (UI.Dialog(launcher.root, { width = 520, height = 220, children = {
+            { 'title', text = title, size = 16, color = C.text, at = { left = 26, top = 22 } },
+            { 'paragraph', text = text, size = 14, color = C.muted, at = { left = 26, right = 26, top = 64 } },
+            { 'button', id = 'yes', label = yesText, kind = 'primary', width = 200, at = { right = 26, bottom = 22 },
+                onClick = function(dialog)
+                    dialog:Close()
+                    onYes()
+                end },
+            { 'button', label = 'Cancel', kind = 'secondary', width = 120, at = { leftOf = 'yes', gap = 12, bottom = 22 },
+                onClick = function(dialog) dialog:Close() end },
+        } }))
     end
 
     --- FAF's preset `name` in place of the bindings (the player's own changes go, unless saved as a preset first).

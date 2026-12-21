@@ -226,6 +226,7 @@ local HoverCard = GameCards.HoverCard
 
 -- The shared pieces (widgets.lua).
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local UI = import('/scfa/modules/lua/ui/core/ui.lua')
 local LocalScenario = Widgets.LocalScenario
 local MapTitle = Widgets.MapTitle
 local MapPicture = Widgets.MapPicture
@@ -2052,32 +2053,22 @@ local function OpenHostDialog(launcher)
 end
 
 local function AskPassword(launcher, game)
-    local cover = Modal(launcher.root, 460, 210)
-    local panel = cover.panel
-    local head = Theme.Title(panel, 'Password', 16)
-    LayoutHelpers.AtLeftTopIn(head, panel, 24, 20)
-    local text = Theme.Cell(panel, 13, C.muted)
-    LayoutHelpers.AtLeftTopIn(text, panel, 24, 54)
-    LayoutHelpers.AtRightIn(text, panel, 24)
-    text:SetText(game.title .. ' needs a password.')
-    local field = Theme.TextField(panel, 412, 'Password', 'lock', 40)
-    LayoutHelpers.AtLeftTopIn(field, panel, 24, 84)
-    field.edit:AcquireFocus()
-    local function Join()
-        local password = field.edit:GetText()
-        cover:Destroy()
+    local function Join(dialog)
+        local password = dialog.nodes.field.edit:GetText()
+        dialog:Close()
         launcher:Join(game, password)
     end
-    field.edit.OnEnterPressed = function(self, value)
-        Join()
-        return true
-    end
-    local cancel = Theme.Button(panel, 'Cancel', function() cover:Destroy() end, 'secondary', { width = 110 })
-    LayoutHelpers.AtRightIn(cancel, panel, 24)
-    LayoutHelpers.AtBottomIn(cancel, panel, 20)
-    local join = Theme.Button(panel, 'Join', Join, 'primary', { width = 110 })
-    join.Right:Set(function() return cancel.Left() - Scale(10) end)
-    LayoutHelpers.AtBottomIn(join, panel, 20)
+    UI.Dialog(launcher.root, { width = 460, height = 210, children = {
+        { 'title', text = 'Password', size = 16, at = { left = 24, top = 20 } },
+        { 'text', text = game.title .. ' needs a password.', size = 13, color = C.muted,
+            at = { left = 24, top = 54, right = 24 } },
+        { 'field', id = 'field', width = 412, hint = 'Password', icon = 'lock', maxChars = 40, at = { left = 24, top = 84 },
+            focus = true, onEnter = Join },
+        { 'button', id = 'cancel', label = 'Cancel', width = 110, at = { right = 24, bottom = 20 },
+            onClick = function(dialog) dialog:Close() end },
+        { 'button', label = 'Join', kind = 'primary', width = 110, at = { leftOf = 'cancel', gap = 10, bottom = 20 },
+            onClick = Join },
+    } })
 end
 
 -- ---------------------------------------------------------------------------------------------------------------
