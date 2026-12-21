@@ -34,6 +34,8 @@
 #include "moho/render/lights/LightFeeds.h"
 #include "moho/render/shadow/ShadowEffectPatch.h"
 #include "moho/render/shadow/ShadowFilter.h"
+#include "moho/render/lighting/ModernLighting.h"
+#include "moho/render/lighting/ModernLightingPatch.h"
 #include "moho/render/lights/PropsMaterialPatch.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/misc/StartupHelpers.h"
@@ -1341,6 +1343,36 @@ technique EditorMeshFill
             );
           } else {
             scfa::Warnf("Water: %s not patched with the water levels: %s", effectBaseName.c_str(), patch.error.c_str());
+          }
+        }
+      }
+      // Added in our engine implementation (ren_ModernLighting, docs/MODERN_LIGHTING.md): mesh.fx and terrain.fx light
+      // in linear light. After the props and water level patches, before the shadow filter and the light patch, which
+      // find all their anchors in its text; a tag of its own.
+      if (std::strcmp(effectBaseName.c_str(), "mesh") == 0 || std::strcmp(effectBaseName.c_str(), "terrain") == 0) {
+        const bool terrainEffect = std::strcmp(effectBaseName.c_str(), "terrain") == 0;
+        const bool modernWanted = deviceContext != nullptr &&
+          scfa::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType) && effectByteCount > 0U &&
+          lighting::ModernLightingWanted();
+        lighting::SetModernLightingBuilt(effectBaseName.c_str(), lighting::ModernLightingWanted());
+        if (modernWanted) {
+          std::string text(effectSourceBuffer.GetPtr(0U, 0U), effectByteCount);
+          const lighting::PatchResult patch =
+            terrainEffect ? lighting::PatchTerrainLighting(text) : lighting::PatchMeshLighting(text);
+          if (patch.patched) {
+            effectSourceBuffer = scfa::CopyMemBuffer(text.data(), text.size());
+            effectByteCount = text.size();
+            mergedBuffer = scfa::AllocMemBuffer(compatByteCount + effectByteCount);
+            if (compatByteCount > 0U) {
+              std::copy_n(compatStateBuffer.GetPtr(0U, 0U), compatByteCount, mergedBuffer.GetPtr(0U, 0U));
+            }
+            std::copy_n(text.data(), text.size(), mergedBuffer.GetPtr(compatByteCount, 0U));
+            terrainLevelVariant += ".modern1";
+            scfa::Logf(
+              "Modern lighting: %s patched, %d functions light in linear light", effectBaseName.c_str(), patch.sites
+            );
+          } else {
+            scfa::Warnf("Modern lighting: %s not patched: %s", effectBaseName.c_str(), patch.error.c_str());
           }
         }
       }

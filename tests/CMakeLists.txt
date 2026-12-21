@@ -769,6 +769,22 @@ target_compile_features(scfa_shadow_tests PRIVATE cxx_std_20)
 
 add_test(NAME shadow_filter_patch COMMAND scfa_shadow_tests)
 
+# Modern lighting effect patch (src/moho/render/lighting): pure text in, text out. With SCFA_STOCK_FX_DIR set it patches FAF's
+# stock effects and checks that the shadow filter, water level and dynamic light patches still apply after it.
+#
+#   cmake --build --preset clang-x64-release --target scfa_modern_lighting_tests
+add_executable(scfa_modern_lighting_tests EXCLUDE_FROM_ALL lighting/ModernLightingPatchTests.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/lighting/ModernLightingPatch.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/shadow/ShadowEffectPatch.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/lights/LightEffectPatch.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/TerrainWaterLevelPatch.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/WaterEffectPatch.cpp)
+target_include_directories(scfa_modern_lighting_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_modern_lighting_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_modern_lighting_tests PRIVATE gtest_main)
+
+add_test(NAME modern_lighting_patch COMMAND scfa_modern_lighting_tests)
+
 # Ambient occlusion (src/scfa/gal/backends/common/AmbientOcclusion.h): the arithmetic, and the shaders run on a software Direct3D 11 device (WARP).
 #
 #   cmake --build --preset clang-x64-release --target scfa_ao_tests

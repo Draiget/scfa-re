@@ -503,6 +503,8 @@ do
                 requiresRayTracing = true,
                 type = 'toggle',
                 default = 0,
+                -- the Visual preset's keys for this row (optionslogic.lua ScfaApplyVisualPreset): only High turns it on
+                presetKeys = { original = 0, balanced = 0, enhanced = 0, high = 1 },
                 tip = 'The shading of nooks, the ground around buildings and units under each other, traced by ray '
                     .. 'instead of read from the screen. Needs a graphics card that can trace rays, on Direct3D 12 or '
                     .. 'Vulkan, and Ambient Occlusion on.',
@@ -577,6 +579,7 @@ do
             follows = 'atmosphere',
             type = 'toggle',
             default = 0,
+            presetKeys = { original = 0, balanced = 0, enhanced = 0, high = 1 }, -- High: Film
             tip = 'Direct3D 12 and Vulkan: the world is lit with room above white, so explosions, the sun and bright '
                 .. 'lights keep their detail. Soft changes only the brightest parts; Film shapes the whole picture like a film camera, '
                 .. 'which also shifts the colours of selection brackets and range rings.',
@@ -636,6 +639,7 @@ do
             follows = 'hdr',
             type = 'toggle',
             default = 0,
+            presetKeys = { original = 0, balanced = 0, enhanced = 0, high = 2 }, -- High: with clouds
             tip = 'Direct3D 12 and Vulkan: a sky lit by the map\'s sun, in the map\'s own colours, with or without '
                 .. 'clouds. Clouds show only above the horizon, never over the battlefield.',
             set = function(key, value, startup)

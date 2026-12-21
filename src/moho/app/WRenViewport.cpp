@@ -19,6 +19,7 @@
 #include "moho/render/UiBackdrop.h"
 #include "moho/render/WideBloomRenderer.h"
 #include "moho/particles/ParticleLowRes.h"
+#include "moho/render/lighting/ModernLighting.h"
 #include "moho/render/lights/LightBinding.h"
 #include "moho/render/lights/LightDebugView.h"
 #include "moho/render/lights/LightFeeds.h"
@@ -1284,7 +1285,9 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
   (void)moho::particlelowres::ApplyLive();
   const bool lightsRebuilt = moho::lights::ApplyLiveLevel();
   (void)moho::lights::ApplyPropsGgxLive(); // mesh.fx with or without the props material patch (#512)
-  const bool terrainEffectRebuilt = moho::water::ApplyTerrainWaterLevelsLive();
+  // mesh.fx and terrain.fx with or without the modern lighting (ren_ModernLighting)
+  const bool modernRebuilt = moho::lighting::ApplyModernLightingLive();
+  const bool terrainEffectRebuilt = moho::water::ApplyTerrainWaterLevelsLive() || modernRebuilt;
   const bool simEffectRebuilt = moho::water::ApplySimPatchLive();
   const bool waterEffectRebuilt = moho::water::ApplyOceanLive() || simEffectRebuilt;
   if (terrainEffectRebuilt || waterEffectRebuilt || lightsRebuilt) {
@@ -1763,6 +1766,9 @@ void moho::WRenViewport::RenderWorldView(
     const scfa::gal::RenderProfileScope profileSky("SkyDome");
     RenderSkyDome();
   }
+
+  // Modern lighting: this frame's strengths, and whether the HDR pass applies the curve (docs/MODERN_LIGHTING.md).
+  moho::lighting::BindModernLightingFrame();
 
   moho::TerrainCommon* const terrain = worldView->mTerrain.get();
 
