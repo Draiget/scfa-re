@@ -23,5 +23,16 @@ AB_STEPS = {
     { 'noshadowoff', { 'ren_Shadows 0' }, 'close' },
     { 'noshadowao', { 'ren_RayAo 1' }, 'close' },
     { 'noshadowoff2', { 'ren_RayAo 0' }, 'close' },
+    { 'noshadowbounce', { 'ren_RayBounce 1' }, 'close' },
+    { 'noshadowoff3', { 'ren_RayBounce 0' }, 'close' },
     { 'shadowback', { 'ren_Shadows 1' }, 'close' },
+    -- past the shadow range: the close view with the range cut to 10
+    { 'lodoff', { 'ren_ShadowLOD 10' }, 'close' },
+    { 'lodao', { 'ren_RayAo 1' }, 'close' },
+    { 'lodoff2', { 'ren_RayAo 0' }, 'close' },
+    { 'lodback', { 'ren_ShadowLOD 250' }, 'close' },
+    -- shadow fidelity 0 (the option's Off): the shadow renderer has no map
+    { 'fid0off', { 'shadow_Fidelity 0' }, 'close' },
+    { 'fid0ao', { 'ren_RayAo 1' }, 'close' },
+    { 'fid0off2', { 'ren_RayAo 0' }, 'close' },
 }
