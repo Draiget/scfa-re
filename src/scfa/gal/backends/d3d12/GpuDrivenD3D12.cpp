@@ -394,7 +394,7 @@ namespace scfa::gal
 
   std::uint32_t DeviceD3D12::GetGpuDrivenFeatures() const
   {
-    return mGpuFeatures;
+    return mGpuFeatures | kGpuFeatureThreadedImageDecode; // GetTexture2D only uses the image codec
   }
 
   std::uint32_t DeviceD3D12::GetGpuDrivenVerified() const

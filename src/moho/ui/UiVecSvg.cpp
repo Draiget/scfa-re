@@ -1143,7 +1143,8 @@ namespace moho
       UiVecPointD prev = q.p[0];
       for (int i = 1; i <= steps; ++i) {
         const UiVecPointD p = QuadPoint(q, static_cast<double>(i) / steps);
-        total += std::hypot(p.x - prev.x, p.y - prev.y);
+        // sqrt, not std::hypot: glibc 2.35 versioned hypot anew and the Linux client must run on glibc 2.34
+        total += std::sqrt((p.x - prev.x) * (p.x - prev.x) + (p.y - prev.y) * (p.y - prev.y));
         out.push_back(total);
         prev = p;
       }

@@ -226,6 +226,7 @@ local HoverCard = GameCards.HoverCard
 
 -- The shared pieces (widgets.lua).
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local UI = import('/scfa/modules/lua/ui/core/ui.lua')
 local LocalScenario = Widgets.LocalScenario
 local MapTitle = Widgets.MapTitle
 local MapPicture = Widgets.MapPicture
@@ -1016,7 +1017,7 @@ local function RefreshOnline(launcher)
     else
         Theme.SetVisible(view.games, signedIn)
     end
-    if signedIn and status.login ~= '' and launcher.profileLogin ~= status.login then
+    if not launcher.hosted and signedIn and status.login ~= '' and launcher.profileLogin ~= status.login then
         launcher.profileLogin = status.login
         local ok, why = pcall(ProfileForLogin, status.login)
         if not ok then
@@ -1085,7 +1086,8 @@ local function RefreshOnline(launcher)
         return
     end
 
-    view.hostButton:SetEnabled(status.lobby == 'signedin' and status.match ~= 'preparing' and status.match ~= 'running')
+    view.hostButton:SetEnabled(not launcher.hosted and status.lobby == 'signedin' and
+        status.match ~= 'preparing' and status.match ~= 'running')
     launcher:Resume(status)
     local filter = string.lower(view.search.edit:GetText())
     view.search:Refresh()
@@ -1195,6 +1197,8 @@ local function RefreshOnline(launcher)
     if request then
         footer = request.text
         footerColor = request.color
+    elseif launcher.hosted then
+        footer = 'You stay connected to the lobby. Switching games requires confirmation.'
     elseif status.match == 'preparing' or status.match == 'running' then
         footer = status.matchMessage ~= '' and status.matchMessage or 'Starting the game'
         footerColor = C.accent
@@ -1232,7 +1236,7 @@ local function RefreshOnline(launcher)
         view.footerJoin:SetEnabled(not request.cancelling and status.match ~= 'preparing' and status.match ~= 'running')
     else
         view.footerJoin:SetEnabled(selected ~= nil and WhyNotJoinable(selected, status) == nil and
-            status.match ~= 'preparing' and status.match ~= 'running')
+            status.match ~= 'preparing' and (launcher.hosted or status.match ~= 'running'))
     end
     view.listButton.icon:SetIcon('list', view.grid.mode == 'list' and C.accent or C.muted)
     view.gridButton.icon:SetIcon('grid', view.grid.mode == 'grid' and C.accent or C.muted)
@@ -2052,32 +2056,22 @@ local function OpenHostDialog(launcher)
 end
 
 local function AskPassword(launcher, game)
-    local cover = Modal(launcher.root, 460, 210)
-    local panel = cover.panel
-    local head = Theme.Title(panel, 'Password', 16)
-    LayoutHelpers.AtLeftTopIn(head, panel, 24, 20)
-    local text = Theme.Cell(panel, 13, C.muted)
-    LayoutHelpers.AtLeftTopIn(text, panel, 24, 54)
-    LayoutHelpers.AtRightIn(text, panel, 24)
-    text:SetText(game.title .. ' needs a password.')
-    local field = Theme.TextField(panel, 412, 'Password', 'lock', 40)
-    LayoutHelpers.AtLeftTopIn(field, panel, 24, 84)
-    field.edit:AcquireFocus()
-    local function Join()
-        local password = field.edit:GetText()
-        cover:Destroy()
+    local function Join(dialog)
+        local password = dialog.nodes.field.edit:GetText()
+        dialog:Close()
         launcher:Join(game, password)
     end
-    field.edit.OnEnterPressed = function(self, value)
-        Join()
-        return true
-    end
-    local cancel = Theme.Button(panel, 'Cancel', function() cover:Destroy() end, 'secondary', { width = 110 })
-    LayoutHelpers.AtRightIn(cancel, panel, 24)
-    LayoutHelpers.AtBottomIn(cancel, panel, 20)
-    local join = Theme.Button(panel, 'Join', Join, 'primary', { width = 110 })
-    join.Right:Set(function() return cancel.Left() - Scale(10) end)
-    LayoutHelpers.AtBottomIn(join, panel, 20)
+    UI.Dialog(launcher.root, { width = 460, height = 210, children = {
+        { 'title', text = 'Password', size = 16, at = { left = 24, top = 20 } },
+        { 'text', text = game.title .. ' needs a password.', size = 13, color = C.muted,
+            at = { left = 24, top = 54, right = 24 } },
+        { 'field', id = 'field', width = 412, hint = 'Password', icon = 'lock', maxChars = 40, at = { left = 24, top = 84 },
+            focus = true, onEnter = Join },
+        { 'button', id = 'cancel', label = 'Cancel', width = 110, at = { right = 24, bottom = 20 },
+            onClick = function(dialog) dialog:Close() end },
+        { 'button', label = 'Join', kind = 'primary', width = 110, at = { leftOf = 'cancel', gap = 10, bottom = 20 },
+            onClick = Join },
+    } })
 end
 
 -- ---------------------------------------------------------------------------------------------------------------
@@ -2113,7 +2107,7 @@ function Launcher:Refresh()
     -- on, and the top bar, the status bar and every page read them from here.
     if Online() then
         self.lastStatus = FafOnline_Status()
-        self:TakeDiscordJoin()
+        if not self.hosted then self:TakePendingJoin() end
     end
     -- Only the page on screen: a page's refresh shows its own pieces, and a piece shown under a hidden page still
     -- draws over the one on screen.
@@ -2244,7 +2238,7 @@ local kRequestStates = {
 --- The player's request for a game on our servers, for the footer: { text, color, active, cancelling }, or nil. Joins
 --- its lobby once it has the player's seat (once per request); a finished one is shown for 8 s, then forgotten.
 function Launcher:FollowServerRequest(status)
-    if not rawget(_G, 'FafOnline_ServerRequest') then
+    if self.hosted or not rawget(_G, 'FafOnline_ServerRequest') then
         return nil
     end
     local request = FafOnline_ServerRequest()
@@ -2304,6 +2298,60 @@ function Launcher:FollowServerRequest(status)
     end
     return { text = text .. '.', color = C.accent, action = action, cancelling = request.cancelling,
         lobbyKey = request.lobbyKey }
+end
+
+--- Added in our engine implementation: a co-op mission (map folder `folder`) played alone and offline, on FAF's co-op
+--- files (the game starts again on them first), as the campaign plays one: FAF's campaign session with the difficulty
+--- and faction the Co-op page chose (LobbyOpt_Difficulty, LastFaction), the empty Coop partner slots left out as a
+--- co-op lobby leaves them, and the co-op lobby's other options at their defaults.
+function Launcher:PlayCoopAlone(folder)
+    local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
+    if rawget(_G, 'FafOnline_Status') and status.loadedMod ~= 'coop' then
+        return self:RestartOn('coop', { kind = 'coopsolo', map = folder, mod = 'coop' })
+    end
+    local ok, why = pcall(function()
+        -- A copy of its own: the session writes into the scenario, and LocalScenario's is the launcher's cached one.
+        local known = Widgets.LocalScenario(folder)
+        if not known or not known.file then
+            error('the map ' .. tostring(folder) .. ' isn\'t on this computer')
+        end
+        local scenario = import('/lua/ui/maputil.lua').LoadScenario(known.file)
+        if not scenario then
+            error('the map ' .. tostring(folder) .. ' can\'t be read')
+        end
+        local difficulty = tonumber(Prefs.GetFromCurrentProfile('LobbyOpt_Difficulty')) or 3
+        local faction = tonumber(Prefs.GetFromCurrentProfile('LastFaction')) or 1
+        local session = import('/lua/singleplayerlaunch.lua').SetupCampaignSession(scenario, difficulty, faction)
+        local players = {}
+        for _, player in session.teamInfo do
+            if player.Human or not string.find(player.ArmyName or '', '^Coop%d') then
+                table.insert(players, player)
+            end
+        end
+        session.teamInfo = players
+        local options = session.scenarioInfo.Options
+        local lobbyOptions = import('/lua/ui/lobby/lobbyOptions.lua')
+        for _, list in { lobbyOptions.globalOpts or {}, lobbyOptions.teamOptions or {} } do
+            for _, option in list do
+                local value = option.values and option.values[option.default or 1]
+                -- A value's key may be false (AllowObservers, which the engine reads as a bool): no `and/or` here.
+                if type(value) == 'table' then
+                    value = value.key
+                end
+                if option.key and options[option.key] == nil and value ~= nil then
+                    options[option.key] = value
+                end
+            end
+        end
+        session.scenarioMods = import('/lua/mods.lua').GetCampaignMods(scenario)
+        LOG('LAUNCHER: co-op alone: ' .. tostring(folder) .. ', difficulty ' .. difficulty .. ', faction ' .. faction ..
+            ', ' .. table.getn(players) .. ' armies')
+        LaunchSinglePlayerSession(session)
+    end)
+    if not ok then
+        WARN('LAUNCHER: co-op alone: ' .. tostring(why))
+    end
+    return ok, why
 end
 
 --- A FAF tutorial (trainingpage.lua): its scenario `technicalName` started offline on FAF's tutorials featured mod, as
@@ -2381,6 +2429,17 @@ function Launcher:Resume(status)
         if not ok then
             self.lastError = 'Could not play the replay on its own game files: ' .. tostring(why)
             self:ReturnFromReplayFiles()
+        end
+        return
+    end
+    -- A co-op mission played alone needs no FAF lobby either: it starts once the launcher is up on co-op's files.
+    if resume.kind == 'coopsolo' then
+        self.resume = false
+        self.resumed = 'coopsolo'
+        resumedThisStart = self.resumed
+        local ok, why = self:PlayCoopAlone(resume.map)
+        if not ok then
+            self.lastError = why
         end
         return
     end
@@ -2518,48 +2577,76 @@ function Launcher:JoinSelected()
     end
 end
 
---- A friend's Join click in Discord (issue #561; the engine's Discord status gives the game's uid): that FAF game
---- joined through the list's own Join, which asks for its password, puts newer game files in place and restarts on
---- another featured mod. Taken only once FAF's lobby is up, so the game list is there to find it in.
-function Launcher:TakeDiscordJoin()
+--- Resolve the current listing before giving up a room and again after returning to the launcher.
+function FindListedGame(uid, server)
+    if server then
+        for _, lobby in ipairs(FafOnline_ServerGames()) do
+            if lobby.key == uid then return ServerGameItem(lobby) end
+        end
+    else
+        for _, game in ipairs(FafOnline_Games()) do
+            if game.uid == uid then
+                game.source = 'faf'
+                game.key = 'faf:' .. uid
+                return game
+            end
+        end
+    end
+end
+
+-- How long a switch chosen in a room waits for the room to close and the launcher to take it, in seconds.
+local kPendingJoinSeconds = 60
+
+--- A confirmed switch from our room or a Discord click (#561). Recheck the game and use the
+--- list's normal Join for passwords, game files and featured mods.
+function Launcher:TakePendingJoin()
     local status = self.lastStatus
-    if self.takingDiscordJoin or not status or status.lobby ~= 'signedin' or
-        not rawget(_G, 'FafOnline_TakeDiscordJoin') then
+    if self.takingJoin or not status or status.lobby ~= 'signedin' then
         return
     end
-    local uid = FafOnline_TakeDiscordJoin()
+    -- Kept in the front end's data until taken: a launcher built again while the room closes finds it too.
+    local ok, pending = pcall(GetFrontEndData, 'scfaHostedRoomJoin')
+    local uid, server, source
+    if ok and type(pending) == 'table' and pending.uid then
+        if status.match == 'running' or status.match == 'ending' then return end
+        SetFrontEndData('scfaHostedRoomJoin', false)
+        -- A switch is taken seconds after its room closes. One kept through a lost FAF connection is dropped, so a
+        -- later sign-in doesn't join an old game unasked.
+        if pending.at and GetSystemTimeSeconds() - pending.at > kPendingJoinSeconds then
+            LOG('LAUNCHER: a Join from the lobby for game ' .. pending.uid .. ' dropped: chosen too long ago')
+            if self.notify then
+                self.notify:Add('game', 'Could not join from lobby', 'The game was chosen over a minute ago.')
+            end
+            return
+        end
+        uid, server, source = pending.uid, pending.server, 'lobby'
+    elseif rawget(_G, 'FafOnline_TakeDiscordJoin') then
+        uid, source = FafOnline_TakeDiscordJoin(), 'Discord'
+    end
     if not uid then
         return
     end
-    self.takingDiscordJoin = true
-    local found = false
-    for _, game in FafOnline_Games() do
-        if game.uid == uid then
-            found = game
-            break
-        end
-    end
+    self.takingJoin = true
+    local found = FindListedGame(uid, server)
     local why = false
     if not found then
         why = 'The game is no longer open.'
     else
-        found.source = 'faf'
-        found.key = 'faf:' .. found.uid
         why = WhyNotJoinable(found, status)
         if not why and status.match ~= 'idle' and status.match ~= 'failed' then
             why = 'You are in a game already.'
         end
     end
     if why then
-        LOG('LAUNCHER: a Join from Discord for game ' .. uid .. ' refused: ' .. why)
+        LOG('LAUNCHER: a Join from ' .. source .. ' for game ' .. uid .. ' refused: ' .. why)
         if self.notify then
-            self.notify:Add('discord', 'Could not join from Discord', why)
+            self.notify:Add(source == 'Discord' and 'discord' or 'game', 'Could not join from ' .. source, why)
         end
     else
-        LOG('LAUNCHER: joining game ' .. uid .. ' from Discord')
+        LOG('LAUNCHER: joining game ' .. uid .. ' from ' .. source)
         self:JoinGame(found)
     end
-    self.takingDiscordJoin = false
+    self.takingJoin = false
 end
 
 --- Joins a game of the list, asking for its password first; nothing for one that can't be joined now.
@@ -3528,8 +3615,10 @@ function Launcher:ShowPage(name)
     end
     local previous = self.page
     self.page = name
-    lastShownPage = name
-    Battle.KeepPage(name) -- the launcher built over the battle's load and over the battle opens on it too
+    if not self.hosted then
+        lastShownPage = name
+        Battle.KeepPage(name) -- the launcher built over the battle's load and over the battle opens on it too
+    end
     for pageName, page in self.pages do
         Theme.SetVisible(page, pageName == name)
     end
@@ -3731,11 +3820,12 @@ local function BuildTopBar(launcher, body)
 
     -- The account at the right: avatar, name and where the FAF connection stands; a click opens the account menu.
     -- Exit has the power icon: with log-out's door it was taken for signing out (#596), which is in the account menu.
-    local exit = Theme.Button(bar, '', function() launcher:Exit() end, 'ghost', { icon = 'power', width = 40 })
+    local exit = Theme.Button(bar, '', function() launcher:Exit() end, 'ghost',
+        { icon = launcher.hosted and 'arrowLeft' or 'power', width = 40 })
     exit.onHover = function(over)
         if not launcher.topTip then return end
         if over then
-            launcher.topTip:Say('Exit the game', C.text, exit)
+            launcher.topTip:Say(launcher.hosted and 'Back to the lobby' or 'Exit the game', C.text, exit)
         else
             launcher.topTip:Quiet()
         end
@@ -4320,13 +4410,14 @@ end
 kBattleDim = 'd0040a10'
 
 local function Build(launcher)
-    local root = UIUtil.CreateScreenGroup(GetFrame(0), 'Launcher ScreenGroup')
+    local root = launcher.root or UIUtil.CreateScreenGroup(GetFrame(0), 'Launcher ScreenGroup')
     launcher.root = root
     root.OnDestroy = function()
+        if launcher.hosted and launcher.lanView then launcher.lanView:Stop() end
         launcher:StopSounds()
     end
 
-    launcher.battle = Battle.InBattle()
+    launcher.battle = not launcher.hosted and Battle.InBattle()
     Theme.SetGlass(launcher.battle)
     if launcher.battle then
         -- The battle shows through, darkened enough for text set straight on a page (lists, captions, the thin
@@ -4342,7 +4433,7 @@ local function Build(launcher)
     end
     -- The menu movie when no battle comes: the launcher built while a battle loads looks as the one before it and the
     -- one over the battle starts from it (an opaque page that fades to the battle, battle.lua).
-    if not launcher.battle and not Battle.BuildingOverLoad() and not Battle.MayStart() and
+    if not launcher.hosted and not launcher.battle and not Battle.BuildingOverLoad() and not Battle.MayStart() and
         Prefs.GetOption('mainmenu_bgmovie') then
         local movie = Movie(root)
         movie:Set('/movies/main_menu.sfd')
@@ -4368,7 +4459,9 @@ local function Build(launcher)
     Anim.Attach(root)
     launcher.notify = import('/scfa/modules/lua/ui/launcher/notify.lua').Create(launcher)
     -- A newer release of this engine, as a notice with its notes (updates.lua).
-    launcher.updates = import('/scfa/modules/lua/ui/launcher/updates.lua').Create(launcher)
+    if not launcher.hosted then
+        launcher.updates = import('/scfa/modules/lua/ui/launcher/updates.lua').Create(launcher)
+    end
     local bar = BuildTopBar(launcher, body)
     launcher.topBar = bar
     launcher.status = BuildStatusBar(launcher, body)
@@ -4673,6 +4766,36 @@ local function Build(launcher)
     end
 end
 
+--- Reuse the launcher's pages, navigation and refresh loop without starting another front end.
+--- The room owns this root and the online session. Only a confirmed switch can replace it.
+function OpenHostedMenu(root, back, switch)
+    local menu = setmetatable({ root = root, hosted = true, page = 'online', low = Theme.Low() }, Launcher)
+    local function Stay()
+        local reason = 'Leave the lobby before starting another session or changing accounts.'
+        Message(root, 'In a lobby', reason)
+        return false, reason
+    end
+    menu.Exit = back
+    menu.OpenScreen, menu.Skirmish, menu.Campaign = Stay, Stay, Stay
+    menu.OpenHostDialog, menu.HostRequest, menu.Join = Stay, Stay, Stay
+    menu.StartTutorial, menu.WatchReplay, menu.PreviewUnit = Stay, Stay, Stay
+    menu.SetServer, menu.SignOut = Stay, Stay
+    -- A co-op mission alone, and a restart on another featured mod, end the room too.
+    menu.PlayCoopAlone, menu.RestartOn = Stay, Stay
+    function menu:ProfileMenu()
+        self:ShowProfile(self.lastStatus.login)
+    end
+    function menu:JoinGame(game)
+        if game.source ~= 'server' and game.uid == self.lastStatus.matchGame then
+            back()
+        elseif not WhyNotJoinable(game, self.lastStatus) then
+            switch(game)
+        end
+    end
+    Build(menu)
+    menu:ShowPage('online')
+    return menu
+end
 local battleLanguageTested = false -- /battlelanguagetest ran in this Lua state
 
 --- Builds the launcher. `buildFafMenu` builds FAF's own main menu (the hook passes it); the launcher no longer opens
@@ -4719,6 +4842,16 @@ function CreateUI(buildFafMenu)
         openOn = (kept and launcher.pages[kept]) and kept or nil
     end
     launcher:ShowPage(openOn or 'online')
+    -- This PC's sim speed (issue #779), measured in the background when it has no fresh measurement: first launch,
+    -- a new build or CPU, or 30 days on. A while after the menu shows, so start-up and sign-in go first.
+    if not rebuilt then
+        ForkThread(function()
+            WaitSeconds(15)
+            if current == launcher and not Battle.InBattle() then
+                import('/scfa/modules/lua/ui/lobby/simspeed.lua').MaybeStart()
+            end
+        end)
+    end
     -- On a replay's own game files (FafOnline_PlayReplayOn): the replay plays at once (a resume of kind 'watch',
     -- no FAF lobby needed); shown again once it is over, the launcher takes the game back to FAF's current files.
     -- The front end is also built again while the replay loads; the engine says when it is really over
@@ -5078,6 +5211,17 @@ function CreateUI(buildFafMenu)
                     launcher:ShowPage('leaderboards')
                     LOG('BATTLE TEST: the front end shows leaderboards; the battle starts')
                 end
+                -- This PC's sim speed (issue #779) goes first when it has no fresh measurement: the battle is a sim
+                -- too, and only one runs at a time. After start-up's first seconds, so loading and sign-in go first.
+                local SimSpeed = import('/scfa/modules/lua/ui/lobby/simspeed.lua')
+                local state = SimSpeed.State()
+                if state and state.stale and not state.running then
+                    WaitSeconds(8)
+                    if current == launcher and not launcher.screen and SimSpeed.MaybeStart() then
+                        LOG('MENU BATTLE: after this PC\'s sim-speed measurement')
+                        SimSpeed.Wait()
+                    end
+                end
                 if current == launcher and not launcher.screen and Battle.MayStart() then
                     Battle.Start()
                 end
@@ -5159,6 +5303,15 @@ function TestPreviewNow()
     current:PreviewUnit({ id = 'uel0303', name = 'Titan', stats = {
         { label = 'Range', old = 30, new = 24, oldText = '30', newText = '24' },
     } }, 'test')
+end
+
+-- A test hook: the Co-op page's Play alone for map folder `folder`, from the open launcher. Added in our engine
+-- implementation.
+function TestPlayCoopAlone(folder)
+    if not current then
+        return false, 'no launcher open'
+    end
+    return current:PlayCoopAlone(folder)
 end
 
 function TestJoin()

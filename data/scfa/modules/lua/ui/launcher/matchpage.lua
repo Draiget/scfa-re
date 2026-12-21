@@ -8,6 +8,7 @@ local Group = import('/lua/maui/group.lua').Group
 local Prefs = import('/lua/user/prefs.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local UI = import('/scfa/modules/lua/ui/core/ui.lua')
 local C = Theme.Colors
 local Scale = Theme.Scale
 
@@ -541,20 +542,6 @@ function Build(launcher, page)
         if self.picker then
             self.picker:Destroy()
         end
-        local cover = Widgets.Modal(launcher.root, 520, 460)
-        self.picker = cover
-        cover.Close = function()
-            cover:Destroy()
-            view.picker = nil
-        end
-        local panel = cover.panel
-        local heading = Theme.Title(panel, 'Invite a friend', 16, C.text)
-        LayoutHelpers.AtLeftTopIn(heading, panel, 24, 20)
-        local close = Theme.Button(panel, '', cover.Close, 'ghost', { icon = 'close', width = 40 })
-        LayoutHelpers.AtRightTopIn(close, panel, 12, 12)
-        local note = Theme.Text(panel, Theme.Clicks('Friends online now. A click sends the invite.'), 12, C.muted)
-        note.Left:Set(heading.Left)
-        note.Top:Set(function() return heading.Bottom() + Scale(8) end)
         local friends = {}
         for _, item in ((rawget(_G, 'FafOnline_Contacts') and FafOnline_Contacts() or {}).friends or {}) do
             if item.online and item.id then
@@ -562,25 +549,37 @@ function Build(launcher, page)
                     country = item.country, clan = item.clan })
             end
         end
-        local list = Widgets.VirtualList(panel, {
-            { 'Player', 1.0, function(item) return { login = item.login, country = item.country, clan = item.clan } end,
-                kind = 'player' },
-        }, function(item)
-            local ok, why = FafOnline_PartyInvite(item.id)
-            view.notice = ok and nil or ('Not invited: ' .. tostring(why) .. '.')
-            view.invited = ok and item.login or nil
-            cover.Close()
-            view:Refresh()
-        end)
-        list.Left:Set(heading.Left)
-        list.Right:Set(function() return panel.Right() - Scale(24) end)
-        list.Top:Set(function() return note.Bottom() + Scale(14) end)
-        list.Bottom:Set(function() return panel.Bottom() - Scale(20) end)
+        local cover
+        local function Close()
+            cover:Destroy()
+            view.picker = nil
+        end
+        local dialog
+        cover, dialog = UI.Dialog(launcher.root, { width = 520, height = 460, children = {
+            { 'title', id = 'heading', text = 'Invite a friend', at = { left = 24, top = 20 } },
+            { 'button', kind = 'ghost', icon = 'close', width = 40, at = { right = 12, top = 12 }, onClick = Close },
+            { 'label', id = 'note', text = Theme.Clicks('Friends online now. A click sends the invite.'), style = 'muted',
+                size = 12, at = { alignLeft = 'heading', below = 'heading', gap = 8 } },
+            { 'custom', id = 'list', make = function(parent)
+                return Widgets.VirtualList(parent, {
+                    { 'Player', 1.0, function(item) return { login = item.login, country = item.country, clan = item.clan } end,
+                        kind = 'player' },
+                }, function(item)
+                    local ok, why = FafOnline_PartyInvite(item.id)
+                    view.notice = ok and nil or ('Not invited: ' .. tostring(why) .. '.')
+                    view.invited = ok and item.login or nil
+                    Close()
+                    view:Refresh()
+                end)
+            end, at = { alignLeft = 'heading', right = 24, below = 'note', gap = 14, bottom = 20 } },
+            { 'label', id = 'empty', text = 'None of your friends is online.', size = 13, color = C.subtle,
+                at = { alignLeft = 'heading', below = 'note', gap = 60 } },
+        } })
+        self.picker = cover
+        cover.Close = Close
+        local list = dialog.nodes.list
         list:SetItems(friends)
-        local empty = Theme.Text(panel, 'None of your friends is online.', 13, C.subtle)
-        empty.Left:Set(heading.Left)
-        empty.Top:Set(function() return note.Bottom() + Scale(60) end)
-        Theme.SetVisible(empty, table.getn(friends) == 0)
+        Theme.SetVisible(dialog.nodes.empty, table.getn(friends) == 0)
         return list, friends
     end
 
@@ -687,7 +686,9 @@ function Build(launcher, page)
             end
         end
         local text, color, busy = 'Pick a queue to search for a match.', C.subtle, false
-        if status.lobby ~= 'signedin' then
+        if launcher.hosted then
+            text, color = 'Leave the lobby before searching for a match.', C.warn
+        elseif status.lobby ~= 'signedin' then
             text, color = 'Connect to FAF on Custom games first; the matchmaker is part of FAF\'s lobby.', C.warn
         elseif status.match == 'preparing' and (status.matchMessage or '') ~= '' then
             -- The match found is getting ready here (its map downloaded or made first): how far it is.
@@ -748,7 +749,7 @@ function Build(launcher, page)
                 (self.pendingSearch == queue.name and 'Cancel' or 'Search'))
             -- In a party only its leader searches (FAF's lobby refuses the others).
             local follower = self.partyState and table.getn(self.partyState.members or {}) > 1 and not self.partyState.mine
-            card.button:SetEnabled(status.lobby == 'signedin' and info.state ~= 'found' and not follower)
+            card.button:SetEnabled(not launcher.hosted and status.lobby == 'signedin' and info.state ~= 'found' and not follower)
             Theme.SetVisible(card, true)
         end
         for i = table.getn(queues) + 1, table.getn(self.cards) do

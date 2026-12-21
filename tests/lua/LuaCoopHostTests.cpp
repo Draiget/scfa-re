@@ -68,7 +68,8 @@ namespace
         status = { match = 'idle' }
         function FafOnline_Status() return status end
         -- What a host of `mission` said and did: the status lines in order, the missions hosted, still downloading.
-        function Host(mission)
+        -- With `alone`, it is a start of the mission alone, which is listed as 'alone <folder>'.
+        function Host(mission, alone)
           local data, said, hosted = {}, {}, {}
           local view = setmetatable({ HostNow = function(self, m) table.insert(hosted, m.folder) end }, {
             __index = data,
@@ -76,7 +77,8 @@ namespace
               if key == 'statusText' then table.insert(said, value) end
               data[key] = value
             end })
-          FetchMap(view, mission)
+          local after = alone and function(m) table.insert(hosted, 'alone ' .. m.folder) end or nil
+          FetchMap(view, mission, after)
           return table.concat(said, ' / ') .. ' | hosted ' .. table.concat(hosted, ',') .. ' | downloading ' ..
             tostring(view.mapFetch ~= nil)
         end)");
@@ -148,6 +150,25 @@ namespace
       Str("return Host({ name = 'Landing', folder = 'coop_a.v0003', mapUrl = 'https://content/a.zip' })"),
       "Downloading the map of Landing... / Downloading the map of Landing... 50 % / The map of Landing is installed; "
       "not hosted, as a game started meanwhile. | hosted  | downloading false"
+    );
+  }
+
+  TEST_F(
+    LuaCoopHost,
+    AMissionPlayedAloneStartsOnceItsMapIsInstalledAndNotOverAGameStartedMeanwhile
+  )
+  {
+    Run("zips['https://content/a.zip'] = true");
+    EXPECT_EQ(
+      Str("return Host({ name = 'Landing', folder = 'coop_a.v0003', mapUrl = 'https://content/a.zip' }, true)"),
+      "Downloading the map of Landing... / Downloading the map of Landing... 50 % | hosted alone coop_a.v0003 | "
+      "downloading false"
+    );
+    Run("status.match = 'running'");
+    EXPECT_EQ(
+      Str("return Host({ name = 'Other', folder = 'coop_e.v0001', mapUrl = 'https://content/a.zip' }, true)"),
+      "Downloading the map of Other... / Downloading the map of Other... 50 % / The map of Other is installed; "
+      "not started, as a game started meanwhile. | hosted  | downloading false"
     );
   }
 
