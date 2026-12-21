@@ -812,6 +812,10 @@ namespace scfa::server
       }
       if (const remote::net::ChannelStats* const stats = mLinks.StatsOf(uid); stats != nullptr && !seat.gone) {
         state.pingMs = static_cast<std::uint32_t>(stats->rttSmoothedUs / 1000u);
+        state.datagramsSent = stats->datagramsSent;
+        state.datagramsAcked = stats->datagramsAcked;
+        state.datagramsLost = stats->datagramsLost;
+        state.datagramsReceived = stats->datagramsReceived;
       }
       states.push_back(std::move(state));
     }

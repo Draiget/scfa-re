@@ -3289,15 +3289,41 @@ namespace
         }
         for (const scfa::server::SLinkNews& change : linkSpeeds.Update(elapsed, pacedNow, asked, samples)) {
           if (change.stallChanged) {
+            // The link's own numbers with each line: whether its datagrams still go, come back acked, are counted
+            // lost, and whether anything comes from the player at all.
+            std::string link;
+            for (const scfa::server::CServerNet::SSeatState& seat : seatStates) {
+              if (seat.uid == change.uid) {
+                char text[200];
+                std::snprintf(
+                  text,
+                  sizeof(text),
+                  "ping %u ms, %llu KB unconfirmed; datagrams to them %llu sent, %llu acked, %llu lost; %llu from them",
+                  static_cast<unsigned>(seat.pingMs),
+                  static_cast<unsigned long long>(seat.backlogBytes / 1024u),
+                  static_cast<unsigned long long>(seat.datagramsSent),
+                  static_cast<unsigned long long>(seat.datagramsAcked),
+                  static_cast<unsigned long long>(seat.datagramsLost),
+                  static_cast<unsigned long long>(seat.datagramsReceived)
+                );
+                link = text;
+              }
+            }
             if (change.stalled) {
               Say(
                 "%s's link is stalled: it confirmed nothing for a window and is %.1f s behind; the game doesn't slow "
-                "for it",
+                "for it (%s)",
                 nameOf(change.uid).c_str(),
-                change.behindSeconds
+                change.behindSeconds,
+                link.c_str()
               );
             } else {
-              Say("%s's link moves again, %.1f s behind", nameOf(change.uid).c_str(), change.behindSeconds);
+              Say(
+                "%s's link moves again, %.1f s behind (%s)",
+                nameOf(change.uid).c_str(),
+                change.behindSeconds,
+                link.c_str()
+              );
             }
           } else if (change.limit) {
             Say(
