@@ -29,8 +29,10 @@ namespace
     ALiveGameGoesOnToItsStreamAndAReplayFileIsWatched
   )
   {
+    LoadLauncherLang();
     Run(R"LUA(
       function import(path)
+          if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
           return setmetatable({ ForgetScenario = function() end }, { __index = function() return function() end end })
       end
       function LOG() end

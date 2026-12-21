@@ -180,7 +180,10 @@ namespace
     Run(R"(
       local function Noop() end
       local ui = { Leave = Noop, ForgetScenario = Noop, FafGameVersion = function() return 3841 end }
-      function import() return ui end
+      function import(path)
+          if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
+          return ui
+      end
       LOG, WARN, ConExecute = Noop, Noop, Noop
       local map = 'neroxis_map_generator_1.21.2_eqftqklw5nkmw_ayeq'
       function FafGameFiles_ReplayVersion()
