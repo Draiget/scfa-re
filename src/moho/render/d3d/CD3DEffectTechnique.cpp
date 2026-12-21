@@ -43,7 +43,9 @@
 #include "moho/particles/ParticleLowRes.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/ID3DTextureSheet.h"
+#include "moho/render/Weather.h"
 #include "moho/render/WeatherD3D9.h"
+#include "moho/render/WeatherSnow.h"
 #include "moho/terrain/water/RiverFlow.h"
 #include "moho/terrain/water/RiverFlowBind.h"
 #include "moho/terrain/water/WaterBanks.h"
@@ -1522,13 +1524,27 @@ technique EditorMeshFill
       std::string waterDetailText; // water_hd.fx as appended (patched with the wave simulation when water2.fx is)
       scfa::MemBuffer<char> waterMerged{};
       std::string waterVariant; // the patches water2.fx got (see below), part of its cache name
-      const auto createEffectOnce = [&](
-                                      const bool boneTexture,
-                                      const bool msdfText = false,
-                                      const bool withTerrainTess = false,
-                                      const bool editorOutline = false,
-                                      const bool withWaterDetail = false
-                                    ) {
+      // Added in our engine implementation (ren_Weather, WeatherSnow.h): the ground's snow pass goes on the end of
+      // terrain.fx on the Direct3D 10 dialect backends (on Direct3D 9 it comes with the weather passes below). A build
+      // that fails with it is tried again without it; when that fails too, the failure is not the snow's.
+      bool snowAppend = deviceContext != nullptr && scfa::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType) &&
+        effectByteCount > 0U && std::strcmp(mName.c_str(), "terrain") == 0 &&
+        !water::TerrainWaterLevelsAdditionsDisabled() &&
+        WeatherSnowFits(std::string_view(effectSourceBuffer.GetPtr(0U, 0U), effectByteCount));
+      if (
+        !snowAppend && std::strcmp(mName.c_str(), "terrain") == 0 && deviceContext != nullptr &&
+        scfa::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType) && effectByteCount > 0U &&
+        !water::TerrainWaterLevelsAdditionsDisabled()
+      ) {
+        scfa::Warnf("Weather: %s lacks what the snow pass reads; snow stays on the screen-space pass", effectFilePath);
+      }
+      const auto createEffectBuild = [&](
+                                       const bool boneTexture,
+                                       const bool msdfText = false,
+                                       const bool withTerrainTess = false,
+                                       const bool editorOutline = false,
+                                       const bool withWaterDetail = false
+                                     ) {
         const auto fnv1a = [](const std::string_view text) {
           std::uint32_t hash = 2166136261u;
           for (const char c : text) {
@@ -1561,7 +1577,7 @@ technique EditorMeshFill
         }
         const fa::string cachePath = cacheDirectory + "/" + mName + terrainLevelVariant.c_str() +
           shadowVariant.c_str() + lightVariant.c_str() + (patchedParticles ? ".lowres" : "") + waterVariant.c_str() +
-          weatherVariant + variant + engineVersion;
+          weatherVariant + (snowAppend ? ".snow1" : "") + variant + engineVersion;
         SDiskFileInfo cacheInfo{};
         bool useCachePayload = false;
         if (waitHandleSet->GetFileInfo(cachePath.c_str(), &cacheInfo, false)) {
@@ -1574,18 +1590,48 @@ technique EditorMeshFill
         } else if (withWaterDetail && d3d9Water) {
           effectMacros.push_back(scfa::gal::EffectMacro("SCFA_D3D9_WATER", "1"));
         }
-        const scfa::gal::EffectContext context(
-          useCachePayload,
-          mFile.c_str(),
-          cachePath.c_str(),
-          msdfText            ? AppendSource(mergedBuffer, kMsdfTechniqueSource, sizeof(kMsdfTechniqueSource) - 1u)
-            : withTerrainTess ? AppendSource(mergedBuffer, terrainTess.GetPtr(0U, 0U), terrainTess.Size())
-            : editorOutline   ? AppendSource(mergedBuffer, kEditorOutlineSource, sizeof(kEditorOutlineSource) - 1u)
-            : withWaterDetail ? waterMerged
-                              : mergedBuffer,
-          effectMacros
-        );
+        scfa::MemBuffer<char> source = msdfText
+          ? AppendSource(mergedBuffer, kMsdfTechniqueSource, sizeof(kMsdfTechniqueSource) - 1u)
+          : withTerrainTess ? AppendSource(mergedBuffer, terrainTess.GetPtr(0U, 0U), terrainTess.Size())
+          : editorOutline   ? AppendSource(mergedBuffer, kEditorOutlineSource, sizeof(kEditorOutlineSource) - 1u)
+          : withWaterDetail ? waterMerged
+                            : mergedBuffer;
+        if (snowAppend) {
+          source = AppendSource(source, kWeatherSnowSource, sizeof(kWeatherSnowSource) - 1u);
+        }
+        const scfa::gal::EffectContext context(useCachePayload, mFile.c_str(), cachePath.c_str(), source, effectMacros);
         mEffect = scfa::gal::Effect::Create(context);
+        if (std::strcmp(mName.c_str(), "terrain") == 0) {
+          SetSnowGroundBuilt(
+            snowAppend || std::string_view(weatherSource).find("TWeatherSnow") != std::string_view::npos
+          );
+        }
+      };
+      const auto createEffectOnce = [&](
+                                      const bool boneTexture,
+                                      const bool msdfText = false,
+                                      const bool withTerrainTess = false,
+                                      const bool editorOutline = false,
+                                      const bool withWaterDetail = false
+                                    ) {
+        if (!snowAppend) {
+          createEffectBuild(boneTexture, msdfText, withTerrainTess, editorOutline, withWaterDetail);
+          return;
+        }
+        try {
+          createEffectBuild(boneTexture, msdfText, withTerrainTess, editorOutline, withWaterDetail);
+          return;
+        } catch (const std::exception& exception) {
+          mEffect.reset();
+          scfa::Warnf("%s: %s; building it without the snow pass", effectFilePath, exception.what());
+        }
+        snowAppend = false;
+        try {
+          createEffectBuild(boneTexture, msdfText, withTerrainTess, editorOutline, withWaterDetail);
+        } catch (...) {
+          snowAppend = true;
+          throw;
+        }
       };
 
       // Added in our engine implementation (Dynamic Lights): a lit effect the backend compiler rejects is built again
@@ -1699,7 +1745,12 @@ technique EditorMeshFill
         const bool batch = std::strcmp(mName.c_str(), "primbatcher") == 0;
         if (batch || std::strcmp(mName.c_str(), "terrain") == 0) {
           const auto original = mergedBuffer;
-          weatherSource = batch ? kWeatherQuadsSource : kWeatherGroundSource;
+          // the ground's snow pass comes first when the file has what it reads (WeatherSnowFits)
+          static const std::string groundWeather = std::string(kWeatherSnowSource) + kWeatherGroundSource;
+          static const std::string groundWeatherNoSnow = std::string("float4 WeatherGround;\n") + kWeatherGroundSource;
+          const bool snowFits = WeatherSnowFits(std::string_view(original.GetPtr(0U, 0U), original.Size()));
+          weatherSource = batch ? std::string_view(kWeatherQuadsSource)
+                                : std::string_view(snowFits ? groundWeather : groundWeatherNoSnow);
           try {
             mergedBuffer = AppendSource(original, weatherSource.data(), weatherSource.size());
             createEffect(false, batch);
@@ -1710,7 +1761,10 @@ technique EditorMeshFill
                 return std::strcmp(entry.c_str(), name) == 0;
               });
             };
-            if (batch ? (!available("TWeatherFall") || !available("TWeatherWater")) : !available("TWeatherGround")) {
+            if (
+              batch ? (!available("TWeatherFall") || !available("TWeatherWater"))
+                    : (!available("TWeatherGround") || (snowFits && !available("TWeatherSnow")))
+            ) {
               throw std::runtime_error("weather pass unavailable on this device");
             }
           } catch (const std::exception& exception) {

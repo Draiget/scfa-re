@@ -1890,6 +1890,13 @@ void moho::WRenViewport::RenderWorldView(
     const scfa::gal::RenderProfileScope profileMeshes("Meshes");
     RenderMeshes(0x14, false);
   }
+  // Added in our engine implementation (ren_Weather): the snow on the ground, before ambient occlusion, the lights and
+  // the clouds' shadows fall on it.
+  moho::Weather& weather = moho::Weather::Get();
+  const bool weatherActive = terrain != nullptr && weather.IsActive();
+  if (weatherActive) {
+    weather.RenderGroundSnow(*mCam, *terrain);
+  }
   // Added in our engine implementation (ren_Ao): ambient occlusion from the depth of terrain and
   // the opaque meshes, before effects and water draw over it.
   if (moho::AmbientOcclusionRenderer& occlusion = moho::AmbientOcclusionRenderer::Get(); occlusion.IsActive()) {
@@ -1956,8 +1963,6 @@ void moho::WRenViewport::RenderWorldView(
   }
   // Added in our engine implementation (ren_Weather): wet ground, puddles and snow on the opaque scene, before
   // effects and water.
-  moho::Weather& weather = moho::Weather::Get();
-  const bool weatherActive = terrain != nullptr && weather.IsActive();
   if (weatherActive) {
     weather.RenderSurface(*mCam, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y, *terrain);
   }

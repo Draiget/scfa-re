@@ -13,6 +13,7 @@
 #include <iterator>
 #include <string>
 
+#include "moho/render/WeatherSnow.h"
 #include "moho/render/lights/LightEffectPatch.h"
 #include "moho/terrain/water/WaterEffectPatch.h"
 
@@ -141,6 +142,15 @@ namespace
       std::printf("skipped: no terrain.fx in SCFA_STOCK_FX_DIR\n");
       return;
     }
+    // The snow pass is appended only to a terrain.fx that has every name it reads (WeatherSnow.h).
+    PCHECK(moho::WeatherSnowFits(original));
+    std::string withoutShadow = original;
+    for (std::size_t at = withoutShadow.find("ComputeShadow"); at != std::string::npos;
+         at = withoutShadow.find("ComputeShadow")) {
+      withoutShadow.replace(at, 13, "ComputeShade_");
+    }
+    PCHECK(!moho::WeatherSnowFits(withoutShadow));
+
     std::string text = original;
     const EffectPatchResult r = PatchTerrainEffect(text);
     if (!r.patched) {
