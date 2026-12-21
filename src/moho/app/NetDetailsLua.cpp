@@ -96,7 +96,7 @@ namespace
   }
 
   /** table = ScfaNet_Links(): { mode = 'server'|'peer', links = 'native'|'adapter', peers = { {id, login, state,
-   *  connected, path, localType, remoteType, rtt, lane, sent, resends, received, lost, loss}, ... },
+   *  connected, path, localType, remoteType, rtt, lane, sent, resends, copies, received, lost, loss}, ... },
    *  announced = { [client] = bool }, native = { [client] = bool } } (clients 1-based, as GetSessionClients). */
   int LinksBody(
     lua_State* const L
@@ -125,6 +125,7 @@ namespace
       SetString(L, "lane", LaneName(p));
       SetNumber(L, "sent", static_cast<double>(p.sent));
       SetNumber(L, "resends", static_cast<double>(p.resends));
+      SetNumber(L, "copies", static_cast<double>(p.copies));
       SetNumber(L, "received", static_cast<double>(p.received));
       SetNumber(L, "lost", static_cast<double>(p.lost));
       SetNumber(L, "loss", p.received > 0 ? p.lossPercent : -1.0);
