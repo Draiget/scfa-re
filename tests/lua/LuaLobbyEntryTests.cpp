@@ -38,6 +38,10 @@ namespace
       loads = 0
       function import(path)
         if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
+        if path == '/scfa/modules/lua/ui/launcher/joinobserve.lua' then
+          -- All three requests here join as a player.
+          return { Uid = function() return nil end, Pending = function() return false end, Clear = function() end }
+        end
         if path == '/scfa/modules/lua/ui/room/roomview.lua' then
           loads = loads + 1
         end
