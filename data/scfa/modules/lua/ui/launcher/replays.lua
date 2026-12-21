@@ -625,7 +625,7 @@ function Build(launcher, page)
         row.change.Right:Set(place.Right)
         row.change.Top:Set(function() return top() + Scale(1) end)
         if low then
-            row.player.name:SetClipToWidth(true)
+            Theme.Clip(row.player.name)
             row.player.name.Right:Set(function() return place.Right() - Scale(62) end)
         end
         view.teamRows[index] = row

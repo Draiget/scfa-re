@@ -14,6 +14,7 @@
 #include <span>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -179,6 +180,18 @@ namespace scfa::remote::client
      * units gone from the view are forgotten; issue #795: the view's path lane (wire/PathLane.h), their routes.
      */
     void FeedPredictor(const moho::SSyncData& packet, std::span<const std::uint8_t> paths);
+    /**
+     * Issue #795: the route an own unit takes round what this client knows stands in the way, from the map's blocking
+     * terrain and the structures it holds (PredictRoute.h), for the predictor's `RoutePlanner`.
+     */
+    void GuessRoute(
+      std::uint32_t id,
+      float fromX,
+      float fromZ,
+      float toX,
+      float toZ,
+      std::vector<std::array<float, 2>>& corners
+    );
     /** The packet the session takes now: the player's own units at the predictor's places. */
     void PredictOwnUnits(moho::SSyncData& packet, const SBeatStamp& stamp);
     /** Issue #793: the units the beat erases or deletes leave the session's ids, with what was kept of them. */
@@ -331,6 +344,17 @@ namespace scfa::remote::client
     static constexpr std::size_t kLeadWindow = 32;
     std::uint64_t mLuaLanesBad = 0;
     std::uint64_t mPathLanesBad = 0; // issue #795: path lanes that didn't decode
+    // Issue #795: the cells the structures this client holds stand on (z * width + x), as of view
+    // `mStructureCellsView`; and the routes guessed, by `ERouteResult`.
+    std::unordered_map<std::uint32_t, std::uint8_t> mStructureCells; // the layers taken: 1 terrain, 2 water
+    std::int32_t mStructureCellsWidth = 0;
+    std::int32_t mStructureCellsHeight = 0;
+    std::uint64_t mStructureCellsView = 0;
+    std::array<std::uint64_t, 5> mRoutesGuessed{};
+    // Each footprint's answers per cell asked (true: free), with the structure cells: a group's units ask the same
+    // cells.
+    std::unordered_map<std::uint64_t, std::unordered_map<std::uint32_t, bool>> mPassCache;
+    double mRouteGuessMs = 0.0; // spent guessing routes, all told
     std::uint64_t mLuaTablesLogged = 0;
   };
 
