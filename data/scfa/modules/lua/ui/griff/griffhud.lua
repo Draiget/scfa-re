@@ -31,8 +31,8 @@ local KEYS_ACROSS = 4
 --- each side of its 48), laid over the button while it is lit.
 local SELECTED = '/textures/ui/common/game/orders/move_btn_up_sel.dds'
 local EDGE, SIDE = 7, 48
---- The frame of Griff's own buttons: dark glass in a steel rim with cyan corners, drawn at 112 pixels a side for the
---- screens of phones and tablets and laid at FAF's order buttons' size, SIDE.
+--- The frame of Griff's own buttons: dark glass in a steel rim with cyan marks on its sides, drawn at 112 pixels a
+--- side for the screens of phones and tablets and laid at FAF's order buttons' size, SIDE.
 local KEY_FRAME = '/scfa/textures/ui/griff-key.dds'
 --- FAF's glow over an order button under the mouse (orders.lua CreateOrderGlow): it pulses up to its brightest and back
 --- at this rate a second.
