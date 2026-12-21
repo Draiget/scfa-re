@@ -212,6 +212,13 @@ namespace moho
         color[i] =
           std::min(1.0f, c.ambient[i] * (snow ? 1.0f : 0.9f) + c.sunColor[i] * (snow ? 0.6f : 0.25f) + c.sun[3]);
       }
+      if (snow) {
+        // Flakes read white whatever the sun's tint, as on the other renderers (WeatherShader.h PrecipitationVS).
+        const float grey = color[0] * 0.3f + color[1] * 0.59f + color[2] * 0.11f;
+        for (int i = 0; i < 3; ++i) {
+          color[i] += (grey - color[i]) * 0.7f;
+        }
+      }
       color[3] = c.particle[3] * c.eye[3] * (snow ? 1.0f : 1.3f);
       batcher.Setup("TWeatherFall");
       batcher.SetViewProjMatrix(camera);

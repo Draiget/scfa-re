@@ -142,7 +142,11 @@ ParticleOut PrecipitationVS(uint vertexId : SV_VertexID, uint instanceId : SV_In
     ParticleOut o;
     o.position = float4(screen / pixels * depthW, depthZ, depthW);
     o.uv = c;
-    const float3 lit = (Particle.x > 1.5) ? Ambient.rgb + SunColor.rgb * 0.6 : Ambient.rgb * 0.9 + SunColor.rgb * 0.25;
+    float3 lit = (Particle.x > 1.5) ? Ambient.rgb + SunColor.rgb * 0.6 : Ambient.rgb * 0.9 + SunColor.rgb * 0.25;
+    if (Particle.x > 1.5) {
+        // Flakes read white whatever the sun's tint.
+        lit = lerp(lit, dot(lit, float3(0.3, 0.59, 0.11)), 0.7);
+    }
     const float flash = Sun.w;
     o.color = float4(saturate(lit + flash), Particle.w * edgeFade * Eye.w * lerp(0.35, 1.0, thin));
     return o;

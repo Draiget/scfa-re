@@ -150,18 +150,36 @@ float4 WeatherSnowPS(VS_OUTPUT input) : COLOR
     float hx = WeatherSnowHeight(p.xz + float2(0.3, 0), near);
     float hz = WeatherSnowHeight(p.xz + float2(0, 0.3), near);
     float3 n = normalize(ground + float3(h0 - hx, 0, h0 - hz) / 0.3);
-    float lit = saturate(dot(SunDirection, n));
+    float3 view = normalize(CameraPosition - p);
+    // Diffuse: the map's light, wrapped a little past the shadow line as light carries inside snow, with a cold sky in
+    // the shade.
+    float lit = saturate((dot(SunDirection, n) + 0.25) / 1.25);
     float3 light = SunColor * lit * shadow + SunAmbience * float3(0.86, 0.93, 1.07);
     light = LightingMultiplier * light + ShadowFillColor * (1 - light);
     float3 c = float3(0.6, 0.62, 0.66) * light;
     c /= 1.0 + 0.3 * c;
-    // Glints: a few ice grains near the camera catch the sun.
-    float3 view = normalize(CameraPosition - p);
-    float2 grainAt = p.xz * 16.0;
-    float grain = WeatherHash(floor(grainAt) + 91.0);
-    float grainShape = saturate(1.0 - length(frac(grainAt) - 0.5) * 3.0); // a round grain in its cell
-    float glintNear = saturate(1.0 - distanceToEye / 50.0);
-    c += SunColor * (step(0.993, grain) * grainShape * pow(saturate(dot(n, normalize(view + SunDirection))), 12.0) * shadow * glintNear * 1.2);
+    // Specular: rough snow (GGX, roughness 0.6, F0 0.02), the soft sheen it has towards a low sun.
+    float3 h = normalize(view + SunDirection);
+    float nl = saturate(dot(n, SunDirection));
+    float nv = max(dot(n, view), 1e-3);
+    float nh = saturate(dot(n, h));
+    float fresnel = 0.02 + 0.98 * pow(1.0 - saturate(dot(view, h)), 5.0);
+    float a2 = 0.6 * 0.6 * 0.6 * 0.6;
+    float lobe = a2 / (3.14159265 * pow(nh * nh * (a2 - 1.0) + 1.0, 2.0));
+    float visibility = 0.5 / max(nl * sqrt(nv * nv * (1.0 - a2) + a2) + nv * sqrt(nl * nl * (1.0 - a2) + a2), 1e-4);
+    c += SunColor * LightingMultiplier * (lobe * visibility * fresnel * nl * shadow);
+    // Glitter: ice grains, each tilted its own way with a sharp lobe, flash where the sun meets the eye, brighter than
+    // white so the HDR glow catches them; gone where a grain is smaller than a pixel, so far snow does not shimmer.
+    float2 grainAt = p.xz * 12.0;
+    float2 grainCell = floor(grainAt);
+    float grain = WeatherHash(grainCell + 91.0);
+    float2 tiltAngle = float2(WeatherHash(grainCell + 17.0), WeatherHash(grainCell + 53.0)) * 2.0 - 1.0;
+    float3 facetNormal = normalize(n + float3(tiltAngle.x, 0, tiltAngle.y) * 0.35);
+    float grainShape = saturate(1.0 - length(frac(grainAt) - 0.5) * 2.6);
+    float grainPixels = max(length(ddx(grainAt)), length(ddy(grainAt)));
+    float resolved = saturate((0.8 - grainPixels) / 0.4);
+    float sparkle = pow(saturate(dot(facetNormal, h)), 350.0);
+    c += SunColor * (step(0.7, grain) * grainShape * sparkle * shadow * resolved * 10.0);
     // Where the drift is thin a little of the ground shows through.
     float4 result = float4(c, cover * lerp(0.8, 1.0, saturate(drift * 1.6 - 0.2)));
     if (debugView) {
