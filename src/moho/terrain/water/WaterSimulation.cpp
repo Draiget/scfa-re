@@ -8,9 +8,11 @@
 #include "moho/terrain/water/WaterOcean.h"
 #include "moho/terrain/water/WaterHull.h"
 #include "moho/terrain/water/WaterImpact.h"
+#include "moho/terrain/water/WaterMeshFeed.h"
 #include "moho/terrain/water/WaterShaderCommon.h"
 #include "moho/terrain/water/WaterSimParams.h"
 #include "moho/terrain/water/WaterSourceGate.h"
+#include "moho/terrain/water/WaterSourceMask.h"
 
 #include <algorithm>
 #include <chrono>
@@ -245,6 +247,7 @@ namespace moho::water
     constexpr float kCell = 0.5f;      // world units per cell
     constexpr std::uint32_t kTile = 8;
     constexpr std::uint32_t kMaxSources = 4096;
+    static_assert(kMaxSources <= 16 * 256 && kN == 1024 && kCell == 0.5f && kTile == 8);
     constexpr float kStepSeconds = 1.0f / 90.0f;
     constexpr int kMaxSteps = 6;
     constexpr std::uint32_t kFormat = 9U; // RGBA16F render target (DxgiFormats.cpp)
@@ -270,7 +273,8 @@ namespace moho::water
       float d[4]; // half extent (world), shore wave height factor, sea seed
       float e[4]; // map height samples x, z, water level in raw height units, 1 when the land mask is on
       float f[4]; // time (s), swell scale, foam kept per step, shore surf
-      float g[4]; // blocks x, z of the domain table, 1 when the domains are on, unused
+      float g[4]; // blocks x, z of the domain table, 1 when the domains are on, source mask enabled
+      WaterSourceMask mask;
     };
 
     constexpr char kSource[] = R"HLSL(
@@ -282,7 +286,8 @@ cbuffer SimConstants : register(b0)
     float4 sD;
     float4 sE;
     float4 sF;   // time (s), swell scale, foam kept per step, shore surf
-    float4 sG;   // blocks x, z of the domain table, 1 when the domains are on (a map with water bodies), unused
+    float4 sG;   // domain blocks x, z, domains enabled, source mask enabled
+    uint4 sBatches[8];
 };
 
 StructuredBuffer<float4> Cur : register(t0);     // height, last height, foam, 1 on land
@@ -454,8 +459,20 @@ void SimCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : SV
     float add = 0.0;
     float foamAdd = 0.0;
     uint total = (uint)sB.z;
+    // An entire 8 x 8 thread group is in one square. Use the world tile relative to the current window,
+    // not the wrapped texture coordinate. All threads must skip the same barriers.
+    uint batches = 0xffffu;
+    if (sG.w > 0.5 && total != 0)
+    {
+        uint2 square = uint2(tw - o) >> 7;
+        batches = sBatches[square.y][square.x >> 1] >> (16u * (square.x & 1u));
+    }
     for (uint basis = 0; basis < total; basis += 256)
     {
+        if ((batches & (1u << (basis >> 8))) == 0)
+        {
+            continue;
+        }
         if (index == 0)
         {
             sCount = 0;
@@ -1103,6 +1120,11 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
     p3y += d;
     p3z += d;
     return frac((p3x + p3y) * p3z);
+  }
+
+  std::size_t SimSourceRoom()
+  {
+    return kMaxSources - GetState().pending.size();
   }
 
   void SimAddSource(
@@ -1769,14 +1791,20 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       SimAddSource(centreX, centreZ, 5.0f, 40.0f);
     }
 
-    if (ren_WaterRec > 0) {
-      s.recSources = s.pending;
-    }
     s.accumulator += dt;
     int steps = std::min(kMaxSteps, static_cast<int>(s.accumulator / kStepSeconds));
     s.accumulator -= static_cast<float>(steps) * kStepSeconds;
     if (s.accumulator > kStepSeconds * 2.0f) {
       s.accumulator = 0.0f; // never run behind
+    }
+
+    // A body's signed changes telescope between steps. Only its last pose is needed, even if several frames
+    // were drawn. Give the other sources (impacts, waterfalls and the hand-made wakes) their slots first.
+    if (steps > 0) {
+      FeedWaterBodyStep();
+    }
+    if (ren_WaterRec > 0) {
+      s.recSources = s.pending;
     }
 
     static int sLogCounter = 0;
@@ -1840,6 +1868,13 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       constants.g[0] = static_cast<float>(s.domainBlocksX);
       constants.g[1] = static_cast<float>(s.domainBlocksZ);
       constants.g[2] = s.domainsOn ? 1.0f : 0.0f;
+      if (s.pending.size() >= 256U && UseWaterSourceMask()) {
+        constants.g[3] = 1.0f;
+        for (std::uint32_t i = 0; i < s.pending.size(); ++i) {
+          const Source& src = s.pending[i];
+          constants.mask.Add(i, src.x - originX * kCell, src.z - originZ * kCell, src.radius);
+        }
+      }
       constants.d[2] = WaterSeedValue(s.heightWidth, s.heightHeight, elevation);
       constants.d[1] = shoreField ? 0.01f * static_cast<float>(std::max(ren_WaterShoreWave, 0))
                                   : 0.0f; // the shore waves need the distance to the shore
