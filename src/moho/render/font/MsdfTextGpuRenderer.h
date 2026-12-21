@@ -50,6 +50,8 @@ namespace moho
   extern bool ren_GpuUiQuads;
   extern bool ren_GpuUiRgbaQuads;
   extern bool ren_UiSvgPictures;
+  /// `ren_UiShapeInterior`: a filled box's middle is shaded by the shader's short path (UiShapeQuad::mInterior).
+  extern bool ren_UiShapeInterior;
   /// `ren_UiRasterCache`: unchanging vector shapes and pictures are drawn once into a texture and read from it.
   extern bool ren_UiRasterCache;
 
@@ -65,6 +67,7 @@ namespace moho
     float mPixelRange = 0.0f;  // screen pixels covered by the distance range; 0 for an image quad
     std::uint32_t mKind = 0u;  // 0 image or glyph, 1 vector shape (UiShape.h), 2 vector picture (UiVecPack.h),
                                // 3 a shape and 4 a picture read from the raster cache (UiRasterCache.h)
+                               // 5 an image from the uncompressed atlas, 7 a box's middle (UiShapeInteriorShade)
     std::uint32_t mShape = 0u; // the shape's place among this draw's shapes; a picture's index in the pack
   };
   static_assert(sizeof(MsdfUiQuad) == 96, "MsdfUiQuad must match QuadInstance");

@@ -38,7 +38,15 @@ namespace moho
   bool ren_UiSlimShader = true;
   bool ren_GpuUiRgbaQuads = true;
   bool ren_UiSvgPictures = true;
+  bool ren_UiShapeInterior = true;
   bool gMsdfTextPending = false;
+
+  TConVar<bool> gTConVar_ren_UiShapeInterior(
+    "ren_UiShapeInterior",
+    "A filled vector box worked out each frame draws its middle, where no band, halo or shadow edge reaches, with the "
+    "shader's short path for the fill alone (1, the default), the same pixels; 0 works the whole box out everywhere.",
+    &ren_UiShapeInterior
+  );
 
   TConVar<bool> gTConVar_ren_UiSvgPictures(
     "ren_UiSvgPictures",
@@ -133,7 +141,7 @@ struct QuadInstance
     float z;
     float pixelRange; // screen pixels covered by the distance range; 0 for an image quad
     uint kind;        // 0 image or glyph, 1 vector shape, 2 vector picture, 3 a shape and 4 a picture from the cache,
-                      // 5 an image from the uncompressed atlas
+                      // 5 an image from the uncompressed atlas, 7 a box's middle
     uint shape;       // the shape's place among this draw's shapes
 };
 
@@ -187,6 +195,11 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
             return shade;
         }
         color *= shade;
+    }
+    else if (input.kind == 7u)
+    {
+        // a box's middle, past every band: the fill, the scan lines and the shadow under it (UiShapeInteriorShade)
+        color *= UiShapeInteriorShade(Shapes[input.shape + FirstShape], input.uv);
     }
     else
 #ifndef SCFA_UI_NO_PICTURES
@@ -673,7 +686,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     }
     float xs[4][4];
     float ys[4][4];
-    const int quads = ShapeQuads(shape, xs, ys);
+    int quads = ShapeQuads(shape, xs, ys);
     // culled by the batcher's clip rectangle: done, so DrawShapeLayers doesn't fall back to pictures
     bool shown = quads != 0 && !batcher.HasClipRect();
     for (int q = 0; q < quads && !shown; ++q) {
@@ -691,8 +704,8 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     if (!batcher.mVertices.empty()) {
       batcher.Flush();
     }
-    // up to four quads for one shape: they must all land in the same flush as the shape they read
-    if (mPending.size() + 4u > kMaxPendingQuads || mPendingShapes.size() >= kMaxPendingShapes) {
+    // up to five quads for one shape (a box's middle and four strips): all in the same flush as the shape they read
+    if (mPending.size() + 5u > kMaxPendingQuads || mPendingShapes.size() >= kMaxPendingShapes) {
       SCFA_PROFILE_COUNT("msdf.flush.cap", 1);
       Flush();
     }
@@ -743,6 +756,44 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
 
     const auto shapeIndex = static_cast<std::uint32_t>(mPendingShapes.size());
     const float texel = 1.0f / static_cast<float>(UiRasterCache::kSize);
+    // Worked out here, a filled box's middle is shaded by the shader's short interior path and its border strips by
+    // the whole one (UiShapeQuad::mInterior), the same pixels both ways.
+    const bool interior = !cached && ren_UiShapeInterior && shape.mHasInterior && !shape.mOriented && !shape.mHasHole;
+    if (interior) {
+      const float* middle = shape.mInterior;
+      int strips = 0;
+      const auto AddStrip = [&](const float l, const float t, const float r, const float b) {
+        if (r > l && b > t) {
+          const float x[4] = {l, r, r, l};
+          const float y[4] = {t, t, b, b};
+          std::copy(std::begin(x), std::end(x), xs[strips]);
+          std::copy(std::begin(y), std::end(y), ys[strips]);
+          ++strips;
+        }
+      };
+      // sharing edges, so no pixel is drawn twice or skipped
+      AddStrip(shape.mLeft, shape.mTop, shape.mRight, middle[1]);
+      AddStrip(shape.mLeft, middle[3], shape.mRight, shape.mBottom);
+      AddStrip(shape.mLeft, middle[1], middle[0], middle[3]);
+      AddStrip(middle[2], middle[1], shape.mRight, middle[3]);
+      quads = strips;
+      MsdfUiQuad inner;
+      const float x[4] = {middle[0], middle[2], middle[2], middle[0]};
+      const float y[4] = {middle[1], middle[1], middle[3], middle[3]};
+      for (int corner = 0; corner < 4; ++corner) {
+        inner.mX[corner] = x[corner];
+        inner.mY[corner] = y[corner];
+        inner.mU[corner] = x[corner] - shape.mLeft;
+        inner.mV[corner] = y[corner] - shape.mTop;
+        inner.mColor[corner] = color;
+      }
+      inner.mKind = 7u;
+      inner.mShape = shapeIndex;
+      if (!batcher.HasClipRect() || ClipMsdfQuad(inner, batcher.GetClipRect())) {
+        Push(inner);
+      }
+      SCFA_PROFILE_COUNT("ui.shapes.interiorpixels", (middle[2] - middle[0]) * (middle[3] - middle[1]));
+    }
     for (int q = 0; q < quads; ++q) {
       MsdfUiQuad quad;
       for (int corner = 0; corner < 4; ++corner) {

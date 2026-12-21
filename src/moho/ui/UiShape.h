@@ -142,6 +142,10 @@ namespace moho
     // this screen rectangle (left, top, right, bottom) cut out, and is drawn as four strips around it.
     bool mHasHole = false;
     float mHole[4] = {};
+    // Added in our engine implementation: a filled box's middle (screen left, top, right, bottom) where every band,
+    // halo and the shadow's edge add exactly nothing, so UiShapeInteriorShade gives what UiShapeShade gives there.
+    bool mHasInterior = false;
+    float mInterior[4] = {};
   };
 
   /**
@@ -175,6 +179,10 @@ namespace moho
 
   /** Straight-alpha RGBA (0..1) of the shape at local pixel x, y, as the shader draws it with one pixel per unit. */
   void UiShapeShade(const UiShapeGpu& shape, float x, float y, float rgba[4]);
+
+  /** Added in our engine implementation: UiShapeShade inside UiShapeQuad::mInterior, where only the fill, the scan
+   * lines and the shadow under the box are left (the shader's UiShapeInteriorShade). */
+  void UiShapeInteriorShade(const UiShapeGpu& shape, float x, float y, float rgba[4]);
 
   /** The shader functions `UiShapeDistance` and `UiShapeShade` mirror, for the interface's pixel shader. */
   extern const char kUiShapeHlsl[];

@@ -409,6 +409,94 @@ namespace
     EXPECT_FALSE(quad.mHasHole);
   }
 
+  // Every pixel centre of `quad`'s middle shades the same through the short path as through the whole one.
+  int InteriorMismatches(
+    const UiShapeQuad& quad,
+    int& checked
+  )
+  {
+    int mismatches = 0;
+    const float* m = quad.mInterior;
+    for (float y = std::floor(m[1]) + 0.5f; y < m[3]; y += 1.0f) {
+      for (float x = std::floor(m[0]) + 0.5f; x < m[2]; x += 1.0f) {
+        if (x < m[0] || y < m[1]) {
+          continue;
+        }
+        float whole[4];
+        float middle[4];
+        UiShapeShade(quad.mShape, x - quad.mLeft, y - quad.mTop, whole);
+        moho::UiShapeInteriorShade(quad.mShape, x - quad.mLeft, y - quad.mTop, middle);
+        ++checked;
+        for (int i = 0; i < 4; ++i) {
+          if (whole[i] != middle[i]) {
+            ++mismatches;
+            break;
+          }
+        }
+      }
+    }
+    return mismatches;
+  }
+
+  TEST(
+    UiShape,
+    FilledBoxMiddleShadesTheSameThroughTheShortPath
+  )
+  {
+    // the window frame's layers: a shadow alone, a glass gradient with its rim and wash, a flat fill; cut and
+    // rounded corners and the notch
+    UiShapeLayer shade;
+    shade.mCorners[0] = 23.0f;
+    shade.mCorners[2] = -12.0f;
+    shade.mNotchHalf = 200.0f;
+    shade.mNotchDepth = 7.0f;
+    shade.mShadowAlpha = 0.6f;
+    shade.mShadowBlur = 7.0f;
+    shade.mShadowDrop = 4.0f;
+    UiShapeLayer glass = shade;
+    glass.mShadowAlpha = 0.0f;
+    glass.mFillTop = 0xD10A1820u;
+    glass.mFillMid = 0xC8102030u;
+    glass.mFillBottom = 0xE0050A0Cu;
+    glass.mFillMidAt = 0.4f;
+    glass.mEdgeColor = 0x47000000u;
+    glass.mEdgeWidth = 9.0f;
+    glass.mWashColor = 0x5C8ED3DEu;
+    glass.mWashWidth = 30.0f;
+    glass.mWashBlur = 6.0f;
+    glass.mCoreWidth = 1.5f;
+    glass.mCoreColor = 0xFFE9F7FBu;
+    glass.mGlowColor = 0xFF8ED3DEu;
+    glass.mGlow = 0.9f;
+    glass.mHaloWidth = 6.0f;
+    glass.mHaloBlur = 3.4f;
+    glass.mScanColor = 0x10FFFFFFu;
+    glass.mScanPeriod = 3.0f;
+    UiShapeLayer flat;
+    flat.mFillTop = flat.mFillBottom = 0x4D05090Bu;
+    int checked = 0;
+    for (const UiShapeLayer& layer : {shade, glass, flat}) {
+      UiShapeQuad quad;
+      ASSERT_TRUE(UiShapeBuild(layer, 0.5f, 3.25f, 900.5f, 603.25f, 1.25f, quad));
+      ASSERT_TRUE(quad.mHasInterior);
+      ASSERT_FALSE(quad.mHasHole);
+      EXPECT_EQ(InteriorMismatches(quad, checked), 0);
+      // most of the box
+      const float* m = quad.mInterior;
+      EXPECT_GT((m[2] - m[0]) * (m[3] - m[1]), 0.5f * 900.0f * 600.0f);
+    }
+    EXPECT_GT(checked, 3 * 200000);
+
+    // a hollow frame keeps its hole and has no middle to shade
+    UiShapeLayer ring;
+    ring.mCoreWidth = 1.5f;
+    ring.mCoreColor = 0xFFE9F7FBu;
+    UiShapeQuad quad;
+    ASSERT_TRUE(UiShapeBuild(ring, 0.0f, 0.0f, 400.0f, 300.0f, 1.0f, quad));
+    EXPECT_TRUE(quad.mHasHole);
+    EXPECT_FALSE(quad.mHasInterior);
+  }
+
   TEST(
     UiShape,
     DiagonalLineQuadCoversEveryPixelItDraws
