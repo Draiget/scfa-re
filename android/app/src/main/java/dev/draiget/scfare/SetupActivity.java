@@ -57,6 +57,8 @@ public class SetupActivity extends Activity {
         super.onCreate(savedInstanceState);
         pages++;
         if (ReplayActivity.preparing() || GameActivity.runs()) {
+            // A replay the FAF client started runs in the client's task, so the icon can't bring it back.
+            Toast.makeText(this, R.string.game_runs, Toast.LENGTH_LONG).show();
             finish();
             return;
         }
