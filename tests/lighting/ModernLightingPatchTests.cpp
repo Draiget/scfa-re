@@ -13,6 +13,7 @@
 #include <gtest/gtest.h>
 
 #include "platform/EnvNames.h"
+#include "moho/render/WeatherSnow.h"
 #include "moho/render/lighting/ModernLightingPatch.h"
 #include "moho/render/lights/LightEffectPatch.h"
 #include "moho/render/shadow/ShadowEffectPatch.h"
@@ -159,5 +160,49 @@ TEST(
     ASSERT_NE(dynLine, std::string::npos);
     EXPECT_LT(shadowed.find("ScfaModernGround(inNormal", litAt), dynLine);
     EXPECT_LT(dynLine, shadowed.find("ApplyWaterColor(", litAt));
+  }
+}
+
+// The snow pass is appended to terrain.fx only when the file has every name it reads (WeatherSnow.h): a missing one
+// would break every ground shader of an effect compiled as one program.
+TEST(
+  WeatherSnowFits,
+  NeedsEveryNameThePassReads
+)
+{
+  std::string text;
+  for (const std::string_view need : moho::kWeatherSnowNeeds) {
+    text.append(need).append(" ...\n");
+  }
+  EXPECT_TRUE(moho::WeatherSnowFits(text));
+  for (const std::string_view need : moho::kWeatherSnowNeeds) {
+    std::string without = text;
+    without.erase(without.find(need), need.size());
+    EXPECT_FALSE(moho::WeatherSnowFits(without)) << need;
+  }
+  EXPECT_FALSE(moho::WeatherSnowFits(""));
+}
+
+// Each name the pass reads appears in it, so the list cannot fall behind the shader.
+TEST(
+  WeatherSnowFits,
+  ListsNamesThePassUses
+)
+{
+  const std::string_view source(moho::kWeatherSnowSource);
+  for (const std::string_view need :
+       {"ComputeShadow(",
+        "SampleScreen(",
+        "NormalSampler",
+        "ShadowsEnabled",
+        "WaterElevation",
+        "LightingMultiplier",
+        "ShadowFillColor",
+        "CameraPosition",
+        "TerrainVS(",
+        "mTexWT",
+        "mTexSS",
+        "mShadow"}) {
+    EXPECT_NE(source.find(need), std::string_view::npos) << need;
   }
 }
