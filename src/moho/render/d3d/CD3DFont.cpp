@@ -34,6 +34,7 @@
 #include "moho/render/d3d/CD3DEffectTechnique.h"
 #include "moho/render/d3d/CD3DPrimBatcher.h"
 #include "moho/render/d3d/ShaderVar.h"
+#include "moho/render/font/InterfaceLineBox.h"
 #include "moho/render/font/MsdfFontRegistry.h"
 #include "moho/render/font/MsdfTextGpuRenderer.h"
 #include "moho/render/textures/CD3DDynamicTextureSheet.h"
@@ -356,6 +357,116 @@ namespace moho
     {
       static auto* const identities = new std::unordered_map<const void*, std::uint64_t>();
       return *identities;
+    }
+
+    /// Windows' own ascent and descent of the interface's faces, whose line metrics are set like Arial's: the glyph
+    /// cells are cut from these.
+    struct GdiCell
+    {
+      float mAscent = 0.0f;
+      float mDescent = 0.0f;
+    };
+    std::mutex gGdiCellLock;
+    std::unordered_map<const void*, GdiCell>& GdiCells()
+    {
+      static auto* const cells = new std::unordered_map<const void*, GdiCell>();
+      return *cells;
+    }
+
+    /// Ascent and descent of a font's glyph cell: Windows' own for the interface's faces, the font's otherwise.
+    [[nodiscard]] GdiCell GlyphCell(
+      const CD3DFont& font
+    )
+    {
+      const std::lock_guard<std::mutex> lock(gGdiCellLock);
+      const auto found = GdiCells().find(&font);
+      return found != GdiCells().end() ? found->second : GdiCell{font.mAscent, font.mDescent};
+    }
+
+    /// The capitals' height in pixels of the font selected into `dc` at `em` pixels (OS/2 sCapHeight, version 2 on,
+    /// over 'head' unitsPerEm); 0 when the font doesn't say.
+    [[nodiscard]] float ReadCapHeight(
+      const HDC dc,
+      const float em
+    )
+    {
+      constexpr DWORD kOs2Table = 0x322F534Fu;  // 'OS/2'
+      constexpr DWORD kHeadTable = 0x64616568u; // 'head'
+      std::uint8_t os2[90] = {};
+      std::uint8_t head[20] = {};
+      if (
+        GetFontData(dc, kOs2Table, 0, os2, sizeof(os2)) != sizeof(os2) ||
+        GetFontData(dc, kHeadTable, 0, head, sizeof(head)) != sizeof(head)
+      ) {
+        return 0.0f;
+      }
+      const int version = (os2[0] << 8) | os2[1];
+      const auto capUnits = static_cast<std::int16_t>((os2[88] << 8) | os2[89]);
+      const int unitsPerEm = (head[18] << 8) | head[19];
+      if (version < 2 || capUnits <= 0 || unitsPerEm <= 0) {
+        return 0.0f;
+      }
+      return em * static_cast<float>(capUnits) / static_cast<float>(unitsPerEm);
+    }
+
+    /**
+     * The interface's own faces (scfa-ui.nx2) take Arial's line box at their size (InterfaceLineBox): FAF's layouts
+     * place text for Arial, and the system gives these faces far more room above their capitals.
+     */
+    void TakeArialLineBox(
+      CD3DFont& font,
+      const HDC dc,
+      const TEXTMETRICW& metrics
+    )
+    {
+      wchar_t wideFace[LF_FACESIZE] = {};
+      if (GetTextFaceW(dc, LF_FACESIZE, wideFace) <= 0) {
+        return;
+      }
+      std::string face;
+      for (const wchar_t* c = wideFace; *c != L'\0'; ++c) {
+        face.push_back(*c < 128 ? static_cast<char>(*c) : '?');
+      }
+      if (!MSDF_IsInterfaceFace(face.c_str())) {
+        return;
+      }
+      const float em = static_cast<float>(metrics.tmHeight - metrics.tmInternalLeading);
+      const float capHeight = ReadCapHeight(dc, em);
+      // Arial made as CD3DFont::Create makes a face at this size
+      const HFONT arial = CreateFontA(-static_cast<int>(em), 0, 0, 0, 0, 0, 0, 0, 1u, 0, 0, 4u, 0, "Arial");
+      if (capHeight <= 0.0f || arial == nullptr) {
+        if (arial != nullptr) {
+          DeleteObject(arial);
+        }
+        return;
+      }
+      const HGDIOBJ own = SelectObject(dc, arial);
+      TEXTMETRICW arialMetrics{};
+      const bool measured = GetTextMetricsW(dc, &arialMetrics) != FALSE;
+      // FAF's own Arial (/fonts/arial.ttf, OS/2 version 1) doesn't say; its capitals are 1467 of 2048 units, as in
+      // every Arial
+      float arialCap = ReadCapHeight(dc, em);
+      if (arialCap <= 0.0f) {
+        arialCap = em * 1467.0f / 2048.0f;
+      }
+      SelectObject(dc, own);
+      DeleteObject(arial);
+      if (!measured) {
+        return;
+      }
+      {
+        const std::lock_guard<std::mutex> lock(gGdiCellLock);
+        GdiCells()[&font] = GdiCell{font.mAscent, font.mDescent};
+      }
+      const SLineBox box = InterfaceLineBox(
+        SLineBox{static_cast<float>(arialMetrics.tmAscent), static_cast<float>(arialMetrics.tmDescent)},
+        arialCap,
+        capHeight
+      );
+      font.mAscent = box.mAscent;
+      font.mDescent = box.mDescent;
+      font.mHeight = font.mAscent + font.mDescent;
+      font.mInternalLeading = (std::max)(0.0f, font.mHeight - em);
     }
 
     /// The identity of the font selected into `dc`: its face, text metrics and 'head' table.
@@ -1656,6 +1767,8 @@ namespace moho
     mAveCharWidth = static_cast<float>(metrics.tmAveCharWidth);
     mOverhang = static_cast<float>(metrics.tmOverhang);
     mIsTruetype = (metrics.tmPitchAndFamily & TMPF_TRUETYPE) != 0;
+    // Added in our engine implementation: the interface's own faces put their capitals where Arial's go.
+    TakeArialLineBox(*this, mDeviceContext, metrics);
 
     // Added in our engine implementation (ren_GlyphCache): which font this is, for
     // the cached glyphs.
@@ -1710,6 +1823,10 @@ namespace moho
     {
       const std::lock_guard<std::mutex> lock(gFontIdentityLock);
       FontIdentities().erase(this);
+    }
+    {
+      const std::lock_guard<std::mutex> lock(gGdiCellLock);
+      GdiCells().erase(this);
     }
     if (const auto bound = sMsdfBindings.find(this); bound != sMsdfBindings.end()) {
       if (bound->second.mPreciseFont != nullptr) {
@@ -1794,8 +1911,9 @@ namespace moho
     }
 
     (void)SetTextAlign(mDeviceContext, 0x18u);
-    const int baselineAscent = static_cast<int>(std::ceil(mAscent + 1.0f));
-    const int baselineDescent = static_cast<int>(std::ceil(mDescent));
+    const GdiCell cell = GlyphCell(*this);
+    const int baselineAscent = static_cast<int>(std::ceil(cell.mAscent + 1.0f));
+    const int baselineDescent = static_cast<int>(std::ceil(cell.mDescent));
 
     // Added in our engine implementation (issue #304): a mod's font, once its atlas is here, has its own advances
     // and small bitmaps.

@@ -17,6 +17,7 @@ local MapUtil = import('/lua/ui/maputil.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local UI = import('/scfa/modules/lua/ui/core/ui.lua')
 local Remaster = import('/scfa/modules/lua/ui/remaster/remaster.lua')
 local Frame = import('/scfa/modules/lua/ui/remaster/frame.lua')
 local Glass = import('/scfa/modules/lua/ui/remaster/glass.lua')
@@ -1688,6 +1689,23 @@ function LobbyView:Build()
         LayoutHelpers.AtTopIn(self.fillAI, root, at.buttons)
         firstButton = self.fillAI
     end
+    -- Both sides of a FAF lobby have the live game list. Presets and AI controls stay host-only.
+    local status = not api.IsSinglePlayer() and rawget(_G, 'FafOnline_Status') and FafOnline_Status()
+    if status and status.match == 'running' and status.matchGame and status.matchGame ~= ''
+        and not status.serverGame and rawget(_G, 'FafOnline_Games') then
+        local nextButton = firstButton
+        local browse = Theme.Button(root, 'Main menu', function()
+            import('/scfa/modules/lua/ui/room/hostbrowser.lua').Open(view)
+        end, 'primary', { width = 146 })
+        browse.Right:Set(function() return nextButton.Left() - Scale(10) end)
+        LayoutHelpers.AtTopIn(browse, root, 16)
+        firstButton = browse
+        self.title:SetClipToWidth(true)
+        self.title.Width:Set(function()
+            return math.max(1, math.min(view.title:GetStringAdvance(view.title.shown or '') + Scale(3),
+                browse.Left() - view.title.Left() - Scale(12)))
+        end)
+    end
     -- Test switch: /loadsavepress presses Load save 5 s after the screen is built, then the newest save in the list,
     -- each through its button's own click handler, as a host would.
     if withRestore and HasCommandLineArg('/loadsavepress') then
@@ -1818,8 +1836,9 @@ function LobbyView:Build()
     Head('Team', 'team', 'left')
     Head('Faction', 'faction', layout == 'compact' and 'centre' or 'left')
     Head('Colour', 'color', 'centre')
-    -- The speed the game runs at, or the range it can drop through (simspeed.lua).
-    Head('Sim speed', 'cpu', 'left')
+    -- The speed the game runs at, or the range it can drop through (simspeed.lua); a narrow column's heading is shorter.
+    local cpuColumn = Column(layout, 'cpu')
+    Head((cpuColumn and cpuColumn.width < 70) and 'Speed' or 'Sim speed', 'cpu', 'left')
     if withOthers then
         Head('Link', 'link', 'left')
         Head('Ping', 'ping')
@@ -2219,6 +2238,9 @@ function LobbyView:Build()
         if self.elapsed >= kRefreshSeconds then
             self.elapsed = 0
             view:Refresh()
+            if view.browser and not IsDestroyed(view.browser) then
+                view.browser.RefreshGames()
+            end
         end
     end
 end
@@ -2334,6 +2356,7 @@ function LobbyView:PlaceRows()
 end
 
 function LobbyView:SetClassic(classic)
+    if classic and self.browser then self.browser.Back() end
     self.classic = classic
     Prefs.SetToCurrentProfile('scfa_lobby_classic', classic)
     Theme.SetVisible(self.root, not classic)
@@ -2694,33 +2717,31 @@ end
 
 --- FAF's lobby lost its game (text: the host left, the connection failed, a kick): said over this screen in its
 --- own look; its button leaves the lobby with `leave` (FAF's ReturnToMenu). False when FAF's screen shows instead.
-function OnClosed(text, leave)
+function OnClosed(text, leave, dialog)
     local view = current
     if not view or not view.root or view.classic or view.root:IsHidden() then
         return false
     end
     LOG('scfa-re lobby: closed: ' .. tostring(text))
-    local cover = Widgets.Modal(view.root, 540, 210)
-    local panel = cover.panel
-    local head = Theme.Title(panel, 'Lobby closed', 16, C.text)
-    LayoutHelpers.AtLeftTopIn(head, panel, 26, 22)
-    local body = Theme.Paragraph(panel, 14, C.muted)
-    body.Left:Set(function() return panel.Left() + Scale(26) end)
-    body.Right:Set(function() return panel.Right() - Scale(26) end)
-    body.Top:Set(function() return panel.Top() + Scale(64) end)
-    body:SetText(text)
+    local cover
     local function Leave()
         view.closedText = nil
         view.closedLeave = nil
         cover:Destroy()
         leave()
     end
+    cover = UI.Dialog(view.root, { width = 540, height = 210, children = {
+        { 'title', text = 'Lobby closed', at = { left = 26, top = 22 } },
+        { 'paragraph', text = text, size = 14, style = 'muted', at = { left = 26, right = 26, top = 64 } },
+        { 'button', label = 'Back to the launcher', kind = 'primary', width = 220, icon = 'arrowLeft',
+            at = { right = 26, bottom = 22 }, onClick = Leave },
+    } })
     cover.Close = Leave
-    local back = Theme.Button(panel, 'Back to the launcher', Leave, 'primary', { width = 220, icon = 'arrowLeft' })
-    LayoutHelpers.AtRightIn(back, panel, 26)
-    LayoutHelpers.AtBottomIn(back, panel, 22)
     view.closedText = text
     view.closedLeave = Leave -- tests press it with this
+    -- FAF pushed its disconnect popup above the menu. Unwind the Escape handlers in that order.
+    if dialog then dialog:Close() end
+    if view.browser then view.browser.Back() end
     return true
 end
 

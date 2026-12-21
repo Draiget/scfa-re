@@ -149,11 +149,14 @@ do
     -- The name in the design's face (16 pixels, semi-bold) on the design's baseline. FAF sets it again on each update,
     -- smaller for a long name and lower down, into the bar; a long name here shrinks on the same baseline.
     local kFace = 'Exo 2 SemiBold'
+    local kWordsFace = 'Exo 2 Bold'
     local kNameSize = 16 * 0.8
     local kWordsSize = 14 * 0.8
-    -- The bar's words outlined (screens.js: a dark stroke round the white): eight dark copies a pixel off each way,
-    -- under them, with their text and their hidden state; hidden with the option off.
-    local kRound = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 }, { -1, -1 }, { 1, 1 }, { -1, 1 }, { 1, -1 } }
+    -- The bars' words outlined (screens.js: a dark stroke round the white) and shadowed, bold, so the values read over
+    -- the fill: eight dark copies a pixel off each way and a shadow below right, under them, with their text and their
+    -- hidden state; hidden with the option off.
+    local kRound = { { 1, 2, 'b3000000' }, { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 }, { -1, -1 }, { 1, 1 }, { -1, 1 },
+        { 1, -1 } }
     local function Outline(words, on)
         if not words then
             return
@@ -168,7 +171,7 @@ do
                 local dx, dy = o[1], o[2]
                 local t = UIUtil.CreateText(words:GetParent(), '', 10, UIUtil.bodyFont)
                 t:DisableHitTest()
-                t:SetColor('ff041204')
+                t:SetColor(o[3] or 'ff041204')
                 t:SetDropShadow(false)
                 t.Left:Set(function() return words.Left() + dx end)
                 t.Top:Set(function() return words.Top() + dy end)
@@ -181,7 +184,7 @@ do
         local text = shown and words:GetText()
         for _, t in copies do
             if shown then
-                SetFontIf(t, kFace, kWordsSize)
+                SetFontIf(t, kWordsFace, kWordsSize)
                 if t:GetText() ~= text then
                     t:SetText(text)
                 end
@@ -191,6 +194,25 @@ do
             elseif not t:IsHidden() then
                 t:Hide()
             end
+        end
+    end
+    -- A bar's words back to FAF's face (its CreateText size) and colour, with the option off.
+    local function GiveFafWords(words, size)
+        if not words then
+            return
+        end
+        if rawget(words, '_scfaFontSet') then
+            rawset(words, '_scfaFontSet', nil)
+            local fonts = FafFonts()
+            if fonts and fonts[words] then
+                GiveFafFont(words)
+            else
+                words:SetFont(UIUtil.bodyFont, size)
+            end
+        end
+        if rawget(words, '_scfaColor') then
+            rawset(words, '_scfaColor', nil)
+            words:SetColor(UIUtil.fontColor)
         end
     end
     -- The stat column's values (13 pixels) and the veterancy meter's title and count (11.5), set once per control.
@@ -234,6 +256,11 @@ do
         end
         local name, bg = controls and controls.name, controls and controls.bg
         Outline(controls and controls.health, on)
+        Outline(controls and controls.shieldText, on)
+        if not on then
+            GiveFafWords(controls and controls.health, 14)
+            GiveFafWords(controls and controls.shieldText, 13)
+        end
         if not on or not name or not bg then
             if name and rawget(name, '_scfaNameFor') then
                 rawset(name, '_scfaNameFor', nil)
@@ -243,10 +270,11 @@ do
         end
         local px = import('/scfa/modules/lua/ui/remaster/glass.lua').Px()
         PlaceName(name, bg, px)
-        -- the bar's words: 14 pixels, semi-bold, as the design's
+        -- the bars' words: 14 pixels, bold, white
         for _, words in { controls.health, controls.shieldText } do
             if words then
-                SetFontIf(words, kFace, kWordsSize)
+                SetFontIf(words, kWordsFace, kWordsSize)
+                SetColorIf(words, 'ffffffff')
             end
         end
         for _, group in controls.statGroups or {} do

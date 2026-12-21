@@ -4,6 +4,7 @@
 local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local UI = import('/scfa/modules/lua/ui/core/ui.lua')
 local C = Theme.Colors
 local Scale = Theme.Scale
 
@@ -16,43 +17,45 @@ function Open(launcher, subject)
         current = false
     end
     local status = launcher.lastStatus or {}
-    local cover = Widgets.Modal(launcher.root, 620, 300)
-    local panel = cover.panel
-    local view = { cover = cover, subject = subject }
+    local view = { subject = subject }
     current = view
-    cover.Close = function() view:Close() end
     local x = 26
-    local title = Theme.Title(panel, 'Upload to FAF\'s vault', 18, C.text)
-    LayoutHelpers.AtLeftTopIn(title, panel, x + (subject.icon and 36 or 0), 22)
+    local children = {
+        { 'title', id = 'title', text = 'Upload to FAF\'s vault', size = 18,
+            at = { left = x + (subject.icon and 36 or 0), top = 22 } },
+    }
     if subject.icon then
-        local icon = Widgets.Thumbnail(panel, 28, function() return panel.Left() + Scale(x) end,
-            function() return panel.Top() + Scale(19) end)
-        icon:ShowPath(subject.icon)
+        table.insert(children, { 'custom', make = function(panel)
+            local icon = Widgets.Thumbnail(panel, 28, function() return panel.Left() + Scale(x) end,
+                function() return panel.Top() + Scale(19) end)
+            icon:ShowPath(subject.icon)
+        end })
     end
-    local text = Theme.Paragraph(panel, 13, C.muted)
-    text.Left:Set(title.Left)
-    text.Right:Set(function() return panel.Right() - Scale(x) end)
-    text.Top:Set(function() return title.Bottom() + Scale(14) end)
-    text:SetText((subject.kind == 'map' and 'The map ' or 'The mod ') .. tostring(subject.name or subject.folder) ..
-        ' (folder ' .. tostring(subject.folder) .. ') goes up under your FAF name' ..
-        (status.login and status.login ~= '' and (', ' .. status.login) or '') ..
-        ', for every FAF player to download. FAF checks it first and may refuse it, saying why.', C.muted)
+    table.insert(children, { 'paragraph', id = 'text', style = 'muted',
+        text = (subject.kind == 'map' and 'The map ' or 'The mod ') .. tostring(subject.name or subject.folder) ..
+            ' (folder ' .. tostring(subject.folder) .. ') goes up under your FAF name' ..
+            (status.login and status.login ~= '' and (', ' .. status.login) or '') ..
+            ', for every FAF player to download. FAF checks it first and may refuse it, saying why.',
+        at = { alignLeft = 'title', right = x, below = 'title', gap = 14 } })
     if subject.kind == 'map' then
-        view.ranked = Theme.Checkbox(panel, 'Ranked: games on it count for the ratings', function() end)
-        view.ranked.Left:Set(title.Left)
-        view.ranked.Top:Set(function() return text.Bottom() + Scale(14) end)
+        table.insert(children, { 'custom', id = 'ranked', make = function(panel)
+            return Theme.Checkbox(panel, 'Ranked: games on it count for the ratings', function() end)
+        end, at = { alignLeft = 'title', below = 'text', gap = 14 } })
+    end
+    table.insert(children, { 'text', id = 'status', size = 12, color = C.subtle,
+        at = { alignLeft = 'title', right = x, bottom = 70 } })
+    table.insert(children, { 'button', id = 'upload', label = 'Upload', kind = 'primary', icon = 'upload', width = 160,
+        at = { right = x, bottom = 18 }, onClick = function() view:Upload() end })
+    table.insert(children, { 'button', id = 'close', label = 'Cancel', kind = 'secondary', width = 130,
+        at = { leftOf = 'upload', gap = 10, alignTop = 'upload' }, onClick = function() view:Close() end })
+    local cover, dialog = UI.Dialog(launcher.root, { width = 620, height = 300, children = children })
+    view.cover = cover
+    cover.Close = function() view:Close() end
+    local n = dialog.nodes
+    view.ranked, view.status, view.upload, view.close = n.ranked, n.status, n.upload, n.close
+    if view.ranked then
         view.ranked:SetOn(true)
     end
-    view.status = Theme.Cell(panel, 12, C.subtle)
-    view.status.Left:Set(title.Left)
-    view.status.Right:Set(function() return panel.Right() - Scale(x) end)
-    view.status.Bottom:Set(function() return panel.Bottom() - Scale(70) end)
-    view.upload = Theme.Button(panel, 'Upload', function() view:Upload() end, 'primary', { icon = 'upload', width = 160 })
-    LayoutHelpers.AtRightIn(view.upload, panel, x)
-    LayoutHelpers.AtBottomIn(view.upload, panel, 18)
-    view.close = Theme.Button(panel, 'Cancel', function() view:Close() end, 'secondary', { width = 130 })
-    view.close.Right:Set(function() return view.upload.Left() - Scale(10) end)
-    view.close.Top:Set(view.upload.Top)
 
     function view:Upload()
         if not rawget(_G, 'FafLibrary_Upload') then

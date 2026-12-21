@@ -181,6 +181,8 @@ namespace scfa::remote::client
     void FeedPredictor(const moho::SSyncData& packet);
     /** The packet the session takes now: the player's own units at the predictor's places. */
     void PredictOwnUnits(moho::SSyncData& packet, const SBeatStamp& stamp);
+    /** Issue #793: the units the beat erases or deletes leave the session's ids, with what was kept of them. */
+    void ForgetSessionUnits(const moho::SSyncData& packet);
     /**
      * Led own units' poses placed where the predictor shows them, with the bones of the led beat when the view buffer
      * holds it (`led`: each unit's last and current shown transforms).

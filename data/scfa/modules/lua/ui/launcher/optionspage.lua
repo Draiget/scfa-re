@@ -212,6 +212,12 @@ function Model(view)
     function view:Apply()
         local logic = Logic()
         logic.SetSummonRestartDialogCallback(function(proceed, cancel)
+            if view.launcher and view.launcher.hosted then
+                -- Browsing from a lobby: a restart would end the room without its own Leave, so the change goes back.
+                UIUtil.QuickDialog(GetFrame(0), 'Leave the lobby before changing options that need a restart.', 'OK',
+                    cancel, nil, nil, nil, nil, true, { worldCover = true, enterButton = 1, escapeButton = 1 })
+                return
+            end
             -- Added in our engine implementation (issue #729): outside a match the game starts again by itself.
             local label, button = import('/scfa/modules/lua/ui/restart.lua').Button(proceed)
             UIUtil.QuickDialog(GetFrame(0), 'Some of these changes take effect only after the game starts again.',
@@ -277,7 +283,8 @@ end
 local lastTab
 
 function Build(launcher, page)
-    local view = { tab = nil, rows = {}, top = 1, entries = {}, lines = {} }
+    -- view.launcher: the game's options window has none, and a restart there is never refused.
+    local view = { tab = nil, rows = {}, top = 1, entries = {}, lines = {}, launcher = launcher }
     launcher.optionsView = view
     local low = Theme.Low()
     local size = low and kLow or kRoomy
@@ -884,13 +891,13 @@ function Build(launcher, page)
                 Theme.SetColor(row.title, entry.current and C.accent or C.text)
                 row.back:SetSolidColor(C.clear)
                 row.use:SetLabel('Use')
-                row.use:SetEnabled(not entry.current)
+                row.use:SetEnabled(not launcher.hosted and not entry.current)
             elseif kind == 'manage' then
                 Theme.SetText(row.title, entry.title)
                 Theme.SetColor(row.title, C.muted)
                 row.back:SetSolidColor(C.clear)
                 row.use:SetLabel('Manage profiles')
-                row.use:SetEnabled(true)
+                row.use:SetEnabled(not launcher.hosted)
             end
         end
         for i = shown + 1, table.getn(self.rows) do

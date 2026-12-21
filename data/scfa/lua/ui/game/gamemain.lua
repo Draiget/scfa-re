@@ -297,3 +297,19 @@ function CreateUI(isReplay)
         WARN('sim speed: ' .. tostring(why))
     end
 end
+
+-- ============================================================================
+-- The net graph (net_Graph 0-3, Shift+F11): a game's link beat by beat at the lower right
+-- (/scfa/modules/lua/ui/game/netgraph.lua); not over the launcher's background battle.
+-- ============================================================================
+local netGraphCreateUI = CreateUI
+function CreateUI(isReplay)
+    netGraphCreateUI(isReplay)
+    if not isReplay and MenuBattle() then
+        return
+    end
+    local ok, why = pcall(function() import('/scfa/modules/lua/ui/game/netgraph.lua').Start() end)
+    if not ok then
+        WARN('net graph: ' .. tostring(why))
+    end
+end
