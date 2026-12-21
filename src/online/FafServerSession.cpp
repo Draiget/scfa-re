@@ -269,16 +269,26 @@ namespace scfa::online
     return mPlayerId;
   }
 
-  std::vector<FafGame> FafServerSession::Games() const
+  std::uint64_t FafServerSession::OpenGamesRevision() const
+  {
+    std::lock_guard<std::mutex> lock(mLock);
+    return mOpenGamesRevision;
+  }
+
+  std::vector<FafGame> FafServerSession::Games(
+    const bool openOnly
+  ) const
   {
     std::lock_guard<std::mutex> lock(mLock);
     std::vector<FafGame> games;
     games.reserve(mGames.size());
     const double now = mLobbyEpoch + SteadySeconds();
     for (const auto& [uid, game] : mGames) {
-      games.push_back(game);
-      if (game.launchedAt) {
-        games.back().playingSeconds = std::max(0.0, now - *game.launchedAt);
+      if (!openOnly || game.state == "open") {
+        games.push_back(game);
+        if (game.launchedAt) {
+          games.back().playingSeconds = std::max(0.0, now - *game.launchedAt);
+        }
       }
     }
     return games;
@@ -306,10 +316,12 @@ namespace scfa::online
     mStop = false;
     mAuthSent = false;
     mKicked = false;
+    mGameListReady = false;
     mState = State::Connecting;
     {
       std::lock_guard<std::mutex> lock(mLock);
       mGames.clear();
+      ++mOpenGamesRevision;
       mMessages.clear();
       mCounts.clear();
       mLogin.clear();
@@ -557,7 +569,11 @@ namespace scfa::online
       const auto apply = [this](const JsonNode& node) {
         FafGame game = ReadGame(node);
         if (game.uid.empty()) {
-          return;
+          return false;
+        }
+        const auto previous = mGames.find(game.uid);
+        if (game.state == "open" || (previous != mGames.end() && previous->second.state == "open")) {
+          ++mOpenGamesRevision;
         }
         if (game.state == "closed") {
           mGames.erase(game.uid);
@@ -565,7 +581,6 @@ namespace scfa::online
           // A feed without launched_at must not bypass the five-minute spectator delay.
           // Count from first sight in that case, keeping the estimate across later game_info updates.
           if (game.state == "playing" && !game.launchedAt) {
-            const auto previous = mGames.find(game.uid);
             game.launchedAt =
               previous != mGames.end() && previous->second.state == "playing" && previous->second.launchedAt
               ? *previous->second.launchedAt
@@ -573,14 +588,16 @@ namespace scfa::online
           }
           mGames[game.uid] = std::move(game);
         }
+        return true;
       };
       if (list != nullptr && list->kind == JsonNode::Kind::Array) {
         for (const JsonNode& item : list->items) {
           apply(item);
         }
-      } else {
-        apply(message);
+      } else if (!apply(message)) {
+        return;
       }
+      mGameListReady = true;
       return;
     }
     if (command == "welcome") {

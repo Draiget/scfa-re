@@ -38,6 +38,7 @@ namespace
           return { Left = Edge(), Right = Edge(), Top = Edge(), Bottom = Edge(), Width = Edge(), Height = Edge(),
                    Depth = Edge(), SetText = Noop, SetSolidColor = Noop, SetClip = Noop, DisableHitTest = Noop }
         end
+        local function Noop() end
         -- A layout value as MAUI's: a number, a function of others or another value, read by calling it.
         function Var(value)
           local var = { value = value }
@@ -56,6 +57,8 @@ namespace
           function control:Destroy() self.destroyed = true end
           function control:SetSolidColor(color) self.color = color end
           function control:SetClip(clip) self.clipped = clip end
+          function control:SetText(text) self.text = text end
+          function control:GetStringAdvance(text) return string.len(text) * 6 end
           function control:GetRootFrame() return screen end
           function control:Place(left, top, width, height)
             self.Left:Set(left) self.Top:Set(top) self.Width:Set(width) self.Height:Set(height)
@@ -77,7 +80,8 @@ namespace
         function import(path)
           if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
           if path == '/scfa/modules/lua/ui/launcher/theme.lua' then
-            return { Colors = {}, Upper = launcherLang.Upper, Cell = Control, SetText = Noop, SetColor = Noop, Touch = function() return false end,
+            return { Colors = { clear = 'clear', raised = 'raised', selected = 'selected' },
+                     Upper = launcherLang.Upper, Cell = Control, Text = Control, SetText = Noop, SetColor = Noop, Touch = function() return false end,
                      RowHeight = function() return 28 end, Scale = function(n) return n end, Low = function() return low end,
                      SetVisible = function(control, visible) control.visible = visible end,
                      Rect = function(parent, color) local rect = Control() rect.color = color return rect end,
@@ -88,7 +92,7 @@ namespace
             return { GetFromCurrentProfile = function(key) return saved and saved[key] end,
                      SetToCurrentProfile = function(key, value) saved = { [key] = value } end }
           elseif path == '/lua/ui/uiutil.lua' then
-            return { GetCursor = function(name) return name end }
+            return { GetCursor = function(name) return name end, UIFile = function(path) return path end }
           elseif path == '/scfa/modules/lua/ui/launcher/anim.lua' then
             return {
               DialogIn = function() end,
@@ -120,7 +124,7 @@ namespace
           elseif path == '/lua/lazyvar.lua' then
             return { Create = Var }
           elseif path == '/lua/maui/layouthelpers.lua' then
-            return { SetHeight = Noop, AtVerticalCenterIn = function() end, FillParent = function() end, AtCenterIn = function() end,
+            return { SetHeight = Noop, AtLeftIn = Noop, AtVerticalCenterIn = Noop, FillParent = Noop, AtCenterIn = Noop,
                      InvScaleNumber = function(n) return n end,
                      SetWidth = function(control, width) control.Width:Set(width) end,
                      SetDimensions = function(control, width, height)
@@ -137,6 +141,107 @@ namespace
       Run(source);
     }
   };
+
+  TEST_F(
+    LuaLauncherWidgets,
+    SortingReadsEachKeyOnceAndPreservesTiesAndMissingValues
+  )
+  {
+    Run(R"(
+      items = {
+        { id = 'a', value = 'Tom' }, { id = 'b', value = '#4' }, { id = 'c', value = '' },
+        { id = 'd', value = '1,203' }, { id = 'e', value = 4 }, { id = 'f', value = 'tom' },
+        { id = 'g' }, { id = 'h', value = 'Alice' }
+      }
+      reads = 0
+      function Order(down)
+        local sorted = Sorted(items, function(item) reads = reads + 1 return item.value end, down)
+        local names = {}
+        for i, item in sorted do names[i] = item.id end
+        return table.concat(names)
+      end
+    )");
+    EXPECT_EQ(Str("return Order(false)"), "bedhafcg");
+    EXPECT_EQ(Str("return Order(true)"), "afhdbecg");
+    EXPECT_EQ(Num("return reads"), 16.0);
+    EXPECT_TRUE(Bool("return items[1].id == 'a' and items[8].id == 'h'"));
+  }
+
+  TEST_F(
+    LuaLauncherWidgets,
+    AListResizesOnlyItsTailAndRepaintsChangedRows
+  )
+  {
+    Run(R"(
+      function ScrollMark() end
+      local function Name(item) return item.key end
+      local function Hover(item) hovered = item and item.key or false end
+      list = VirtualList({}, { { 'Title', 0.5, Name }, { 'Map', 0.5, Name } },
+                         function() end, { sort = false, onHover = Hover })
+      list.body:Place(10, 0, 400, 84)
+      list.items = { { key='a' }, { key='b' }, { key='c' }, { key='d' }, { key='e' }, { key='f' } }
+      list:Paint()
+      first, fifth = list.rows[1], list.rows[5]
+      writes = 0
+      function first:SetSolidColor(color) self.color = color writes = writes + 1 end
+      list:Paint()
+    )");
+    EXPECT_EQ(Num("return writes"), 0.0);
+    EXPECT_EQ(Num("return first.cells[1].Right()"), 204.0);
+    Run(R"(
+      first:HandleEvent({ Type='MouseEnter' })
+      list.body:Place(10, 0, 600, 112)
+      list:Paint()
+      sixth = list.rows[6]
+    )");
+    EXPECT_TRUE(Bool("return first == list.rows[1] and not first.destroyed and sixth and hovered == 'a'"));
+    EXPECT_EQ(Num("return first.cells[1].Right()"), 304.0);
+    EXPECT_TRUE(Bool("return first.color == 'raised' and writes == 1"));
+    Run(R"(
+      list.selectedKey = 'a'
+      list:Paint()
+      list:Paint()
+      sixth:HandleEvent({ Type='MouseEnter' })
+      list.body.Height:Set(56)
+      list:Paint()
+    )");
+    EXPECT_TRUE(
+      Bool("return list.rows[1] == first and table.getn(list.rows) == 4 and fifth.destroyed and sixth.destroyed")
+    );
+    EXPECT_TRUE(Bool("return not hovered and not list.hoverRow and first.color == 'selected' and writes == 2"));
+    Run("list.items[1] = { key='new' } list:Paint()");
+    EXPECT_TRUE(Bool("return first.item.key == 'new' and first.color == 'clear' and writes == 3"));
+  }
+
+  TEST_F(
+    LuaLauncherWidgets,
+    PlayerTagReusesItsFlagButStillFollowsChangesAndLateFacts
+  )
+  {
+    Run(R"(
+      files['/countries/gb.dds'] = true
+      tag = PlayerTag({}, 13)
+      player = { login='A', country='GB', clan='one' }
+      tag:Set(player)
+      player.login, player.color = 'B', 'red'
+      tag:Set(player)
+    )");
+    EXPECT_TRUE(Bool("return lookups == 1 and tag.flag.loads == 1 and tag.flag.visible"));
+    EXPECT_TRUE(Bool("return tag.login == 'B' and tag.color == 'red' and tag.name.Left() == 31"));
+    Run("tag:Set({ login='C' })");
+    EXPECT_TRUE(Bool("return not tag.flag.visible and tag.name.Left() == 0"));
+    Run(R"(
+      function FafOnline_Player(login) return { country='au', clan='two' } end
+      tag:Set({ login='C' })
+    )");
+    EXPECT_TRUE(Bool("return not tag.flag.visible and tag.name.Left() == 5"));
+    Run("files['/countries/au.dds'] = true tag:Set({ login='C' })");
+    EXPECT_TRUE(
+      Bool("return tag.flag.texture == '/countries/au.dds' and tag.flag.loads == 2 and tag.name.Left() == 31")
+    );
+    Run("tag:Set(nil)");
+    EXPECT_TRUE(Bool("return not tag.flag.visible and tag.name.Left() == 0 and tag.login == nil"));
+  }
 
   TEST_F(
     LuaLauncherWidgets,
@@ -1169,5 +1274,141 @@ namespace
     EXPECT_EQ(Str("return cmdsDuringScroll"), "ren_BackdropMotion 1");
     EXPECT_EQ(Num("return runningAfterNewDestroy"), 0.0);
     EXPECT_EQ(Str("return cmdsAfterNewDestroy"), "ren_BackdropMotion 1,ren_BackdropMotion 0");
+  }
+  TEST_F(
+    LuaLauncherWidgets,
+    PagesAreBuiltOncePerLauncherAndFailedPagesFallBack
+  )
+  {
+    const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua";
+    std::ifstream in(path, std::ios::binary);
+    ASSERT_TRUE(in.good()) << path;
+    const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    Run(source + R"(
+      local built, failed, destroyed = 0, 0, 0
+      local function NewMenu()
+          local function Drop() destroyed = destroyed + 1 end
+          return setmetatable({
+              pages = { matchmaking = {}, mods = { Destroy = Drop } },
+              pendingPages = { matchmaking = 'matchpage', mods = 'modspage' },
+          }, Launcher)
+      end
+      function WARN() failed = failed + 1 end
+      function import(path)
+          if path == '/scfa/modules/lua/ui/launcher/matchpage.lua' then
+              return { Build = function(menu, page)
+                  assert(page.visible)
+                  built = built + 1
+                  menu.matchView = {}
+              end }
+          end
+          return { Build = function(menu) menu.modsView = {} error('missing resource') end }
+      end
+      local menu, hosted = NewMenu(), NewMenu()
+      assert(menu:PageView('unsupported') == nil and built == 0)
+      local view = menu:PageView('matchmaking')
+      assert(view and view == menu:PageView('matchmaking') and built == 1)
+      assert(not menu.pages.matchmaking.visible and not hosted.matchView)
+      assert(hosted:PageView('matchmaking') ~= view and built == 2)
+      assert(not menu:PageView('mods') and not menu:PageView('mods'))
+      assert(failed == 1 and destroyed == 1 and not menu.pages.mods and not menu.modsView)
+    )");
+  }
+
+  TEST_F(
+    LuaLauncherWidgets,
+    PreloadingPrioritisesHoverAndSkipsPagesOpenedBetweenSteps
+  )
+  {
+    const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua";
+    std::ifstream in(path, std::ios::binary);
+    ASSERT_TRUE(in.good()) << path;
+    const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    Run(source + R"(
+      local menu = setmetatable({
+          page = 'online', pages = { online = { visible = true } }, pendingPages = {},
+          preloadDelay = 0, preloadHint = 'mods',
+      }, Launcher)
+      for _, name in { 'chat', 'maps', 'mods' } do
+          menu.pages[name] = { name = name }
+          menu.pendingPages[name] = name .. 'page'
+      end
+      local built, refreshed = 0, 0
+      function import(path)
+          return { Build = function(launcher, page)
+              built = built + 1
+              launcher[page.name .. 'View'] = { Refresh = function() refreshed = refreshed + 1 end }
+          end }
+      end
+
+      local connected = { signIn = 'signedin', lobby = 'signedin' }
+      local received = false
+      function FafOnline_GameListReady() return received end
+      assert(not PendingGameList({signIn='signedout'}))
+      assert(not PendingGameList({signIn='signedin', lobby='failed'}))
+      assert(PendingGameList({signIn='working'}))
+      assert(PendingGameList({signIn='signedin', lobby='connecting'}))
+      menu.gameListPoll = PendingGameList(connected)
+      assert(menu.gameListPoll and not menu.gameListPoll())
+      menu:PreloadStep(1)
+      assert(built == 0 and menu.preloadHint == 'mods')
+      received = true
+      assert(menu.gameListPoll())
+      menu.gameListPoll = PendingGameList(connected)
+      assert(not menu.gameListPoll)
+
+      for _, key in { 'resume', 'hostDialog', 'screen' } do
+          menu[key] = {}
+          menu:PreloadStep(0.016)
+          menu[key] = nil
+      end
+      assert(built == 0)
+      menu:PreloadStep(0.016)
+      local warm = menu.modsView
+      assert(warm and built == 1 and not menu.pendingPages.mods and not menu.pages.mods.visible)
+      menu:PreloadStep(0.016)
+      assert(built == 1)
+
+      local clicked = menu:PageView('maps')
+      assert(clicked and built == 2)
+      for i = 1, 100 do menu:PreloadStep(0.016) end
+      assert(menu.chatView and not menu.pages.chat.visible)
+      assert(menu:PageView('mods') == warm and menu:PageView('maps') == clicked)
+      assert(menu.page == 'online' and menu.pages.online.visible and built == 3 and refreshed == 0)
+    )");
+  }
+
+  TEST_F(
+    LuaLauncherWidgets,
+    OpenGamesReusesOnlyTheCurrentSnapshotAndAdvancesItsClock
+  )
+  {
+    const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/gamecards.lua";
+    std::ifstream in(path, std::ios::binary);
+    ASSERT_TRUE(in.good()) << path;
+    Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
+    Run(R"(
+      local launcher, now, revision, copies = {}, 5, '1/0', 0
+      function GetSystemTimeSeconds() return now end
+      function FafOnline_Games(mode, known)
+          assert(mode == 'open')
+          if known == revision then return nil, revision end
+          copies = copies + 1
+          return {{uid = '1', openSeconds = 10}, {uid = '2'}}, revision
+      end
+      local games = OpenGames(launcher)
+      now = 5.8
+      assert(OpenGames(launcher) == games and games[1].openSeconds == 10)
+      now = 7.3
+      assert(OpenGames(launcher) == games and games[1].openSeconds == 12 and not games[2].openSeconds)
+      now = 8.1
+      assert(OpenGames(launcher)[1].openSeconds == 13 and copies == 1)
+      revision = '1/1'
+      assert(OpenGames(launcher) ~= games and copies == 2)
+      revision = '2/1'
+      assert(OpenGames(launcher)[1].openSeconds == 10 and copies == 3)
+      function FafOnline_Games() return {} end
+      assert(OpenGames(launcher) ~= OpenGames(launcher) and not launcher.openGames)
+    )");
   }
 } // namespace

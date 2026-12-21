@@ -39,9 +39,10 @@ std::uint64_t moho::PeerBuildMask() noexcept
 {
 #if SCFA_SERVER_MODE
   return PeerFeatureBit(EPeerFeature::ServerSession) | PeerFeatureBit(EPeerFeature::InstantAssist) |
-    PeerFeatureBit(EPeerFeature::SimFixRecord);
+    PeerFeatureBit(EPeerFeature::SimFixRecord) | PeerFeatureBit(EPeerFeature::QueueOverReclaim);
 #else
-  return PeerFeatureBit(EPeerFeature::InstantAssist) | PeerFeatureBit(EPeerFeature::SimFixRecord);
+  return PeerFeatureBit(EPeerFeature::InstantAssist) | PeerFeatureBit(EPeerFeature::SimFixRecord) |
+    PeerFeatureBit(EPeerFeature::QueueOverReclaim);
 #endif
 }
 
@@ -74,6 +75,8 @@ const char* moho::PeerFeatureName(
     return "NativeLinks";
   case EPeerFeature::SimFixRecord:
     return "SimFixRecord";
+  case EPeerFeature::QueueOverReclaim:
+    return "QueueOverReclaim";
   }
   return nullptr;
 }
@@ -517,6 +520,14 @@ std::int64_t CPeerFeatures::ReadyUs(
     return 0;
   }
   return mPeers[static_cast<std::size_t>(clientIndex)].readyUs;
+}
+
+bool CPeerFeatures::EveryPlayerSupports(
+  CClientManagerImpl& manager,
+  const EPeerFeature feature
+) const
+{
+  return manager.mLocalClient != nullptr && EveryoneSupports(manager, feature);
 }
 
 bool CPeerFeatures::EveryoneSupports(

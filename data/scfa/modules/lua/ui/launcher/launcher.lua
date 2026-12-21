@@ -1061,6 +1061,16 @@ function ServerGameItem(lobby)
     }
 end
 
+-- A welcome can precede the game list by several frames. While waiting, poll only the
+-- native ready flag. A received list can be empty, or every game can be filtered out.
+local function PendingGameList(status)
+    local ready = rawget(_G, 'FafOnline_GameListReady')
+    if ready and (status.signIn == 'working' or
+        (status.signIn == 'signedin' and status.lobby ~= 'failed' and not ready())) then
+        return ready
+    end
+end
+
 local function RefreshOnline(launcher)
     local view = launcher.online
     if not view then
@@ -1070,6 +1080,7 @@ local function RefreshOnline(launcher)
         return
     end
     local status = launcher.lastStatus -- Launcher:Refresh took it just now
+    launcher.gameListPoll = PendingGameList(status)
 
     local signedIn = status.signIn == 'signedin'
     local waiting = status.signIn == 'waiting' or status.signIn == 'working'
@@ -1111,6 +1122,7 @@ local function RefreshOnline(launcher)
     end
 
     if not signedIn then
+        launcher.openGames = nil
         local haveCode = waiting and status.code ~= ''
         Theme.SetVisible(view.openPage, haveCode)
         Theme.SetVisible(view.copyLink, haveCode)
@@ -1159,9 +1171,12 @@ local function RefreshOnline(launcher)
     local hideModded = view.filters.hideModded.on
     local showStarted = view.filters.showStarted.on
 
-    local all = FafOnline_Games()
-    for _, game in all do
+    if showStarted then launcher.openGames = nil end
+    local listed = showStarted and FafOnline_Games() or GameCards.OpenGames(launcher)
+    local all = {}
+    for _, game in listed do
         game.source = 'faf'
+        table.insert(all, game)
     end
     if rawget(_G, 'FafOnline_ServerGames') then
         for _, lobby in FafOnline_ServerGames() do
@@ -1197,10 +1212,15 @@ local function RefreshOnline(launcher)
     view.grid:SetItems(items)
     view.hover:Follow(items)
     -- A co-op game here shows its mission's name, which the Co-op page reads.
-    if launcher.coopView then
+    if launcher.pages.coop then
         for _, game in items do
             if game.featuredMod == 'coop' then
-                launcher.coopView:WantMissions()
+                -- Give the game cards a frame to draw before constructing another page.
+                if launcher.coopView then
+                    launcher.coopView:WantMissions()
+                else
+                    launcher.preloadHint = launcher.preloadHint or 'coop'
+                end
                 break
             end
         end
@@ -1221,7 +1241,7 @@ local function RefreshOnline(launcher)
 
     local empty = ''
     -- FAF's lobby not there yet: the games are still on their way, whatever the filters say.
-    local loading = status.lobby == 'connecting' or status.lobby == 'off'
+    local loading = status.lobby == 'connecting' or status.lobby == 'off' or launcher.gameListPoll ~= nil
     if loading and table.getn(items) == 0 then
         empty = status.lobby == 'off' and T('Connecting to the FAF lobby...') or T('Loading games from the FAF lobby...')
     elseif status.lobby == 'failed' and table.getn(items) == 0 then
@@ -2145,6 +2165,80 @@ end
 local Launcher = {}
 Launcher.__index = Launcher
 
+--- A page owns its controls and keeps its selection between visits. A deep link, a test or the
+--- mission list on Custom Games can also need a view before its tab has been selected.
+function Launcher:PageView(name)
+    local page = self.pages[name]
+    if not page then return nil end
+    local field = name == 'matchmaking' and 'matchView' or name .. 'View'
+    local module = self.pendingPages[name]
+    if module then
+        self.pendingPages[name] = nil
+        Theme.SetVisible(page, true)
+        local ok, why = pcall(function()
+            import('/scfa/modules/lua/ui/launcher/' .. module .. '.lua').Build(self, page)
+        end)
+        if not ok or not self[field] then
+            WARN('LAUNCHER: the ' .. name .. ' page failed to build: ' .. tostring(why))
+            self[field], self.pages[name] = nil, nil
+            page:Destroy()
+            return nil
+        end
+        Theme.SetVisible(page, false)
+    end
+    return self[field]
+end
+
+-- Front tabs first, then the less common destinations on their strips. One hidden page at
+-- a time, using the same builder as a click. A click never waits for the queue.
+local kPreloadOrder = { 'chat', 'replays', 'maps', 'mods', 'leaderboards', 'units', 'matchmaking', 'coop',
+    'options', 'news', 'contacts', 'training', 'lan', 'tournaments', 'events', 'links', 'changelog' }
+
+function Launcher:PreloadStep(delta)
+    -- The menu over a lobby room builds a page only when it is opened: the host can start the game any moment.
+    if self.hosted or self.preloadDone or self.gameListPoll or self.screen or self.hostDialog or self.resume or
+        self.watching then
+        return
+    end
+    self.preloadDelay = self.preloadDelay - delta
+    if self.preloadDelay > 0 then return end
+
+    local name = self.preloadHint
+    self.preloadHint = nil
+    if not (name and self.pendingPages[name]) then
+        name = nil
+        for _, key in kPreloadOrder do
+            if self.pendingPages[key] then
+                name = key
+                break
+            end
+        end
+    end
+    if not name then
+        self.preloadDone = true
+        return
+    end
+    self.preloadDelay = 0.08
+    self:PageView(name)
+end
+
+--- What the player asked for while the menu battle loaded, done now that it is over. A replay asked for on the
+--- Replays page goes on there (built now if it was still waiting), so its map download and any failure show on it.
+function Launcher:ResumeAfterBattle(kept)
+    local method = self[kept.method]
+    if not method then
+        return
+    end
+    LOG('LAUNCHER: after the battle: ' .. kept.method)
+    local view = kept.method == 'WatchReplay' and self:PageView('replays')
+    if view and view.WatchPath then
+        self:Replays()
+        view:WatchPath(unpack(kept.args or {}))
+    else
+        method(self, unpack(kept.args or {}))
+    end
+end
+
 function Launcher:SetHomeEscape()
     local launcher = self
     import('/lua/ui/uimain.lua').SetEscapeHandler(function()
@@ -2184,11 +2278,7 @@ function Launcher:Refresh()
         self.refreshFailed = true
         WARN('LAUNCHER: the online page failed to update: ' .. tostring(err))
     end
-    local pageView = (self.page == 'replays' and self.replaysView) or (self.page == 'mods' and self.modsView) or
-        (self.page == 'lan' and self.lanView) or (self.page == 'chat' and self.chatView) or
-        (self.page == 'matchmaking' and self.matchView) or (self.page == 'coop' and self.coopView) or
-        (self.page == 'maps' and self.mapsView) or (self.page == 'leaderboards' and self.leaderboardsView) or (self.page == 'units' and self.unitsView) or (self.page == 'news' and self.newsView) or (self.page == 'links' and self.linksView) or (self.page == 'events' and self.eventsView) or (self.page == 'tournaments' and self.tournamentsView) or (self.page == 'training' and self.trainingView) or (self.page == 'contacts' and self.contactsView) or
-        (self.page == 'changelog' and self.changelogView) or (self.page == 'options' and self.optionsView) or nil
+    local pageView = self.activeView
     if pageView then
         local done, why = pcall(pageView.Refresh, pageView)
         if not done and not self.pageFailed then
@@ -2595,7 +2685,7 @@ end
 --- Searches FAF's matchmaker queue `name` as its card does (matchpage.lua Toggle), for a search that waited for FAF's
 --- game files (updates.lua BeforeMatch). Nothing without the matchmaking page built: the player searches there.
 function Launcher:SearchQueue(name)
-    local view = self.matchView
+    local view = self:PageView('matchmaking')
     local isDestroyed = rawget(_G, 'IsDestroyed')
     if not view or not rawget(_G, 'FafOnline_Queues') or (isDestroyed and view.empty and isDestroyed(view.empty)) then
         LOG('LAUNCHER: the search of ' .. tostring(name) .. ' that waited for the game files is the player\'s again')
@@ -2963,7 +3053,7 @@ end
 --- The LAN page (lanpage.lua): games on this network, hosting, an address. FAF's own LAN screen stays for a build
 --- where the page failed to build.
 function Launcher:Lan()
-    if self.pages.lan then
+    if self:PageView('lan') then
         self:ShowPage('lan')
         return
     end
@@ -2975,7 +3065,7 @@ end
 --- The Replays page (replays.lua): this computer's replays and FAF's replay vault. FAF's own replay screen is still
 --- there for a build without the engine's replay library.
 function Launcher:Replays()
-    if self.pages.replays then
+    if self:PageView('replays') then
         self:ShowPage('replays')
         return
     end
@@ -3174,7 +3264,9 @@ end
 function Launcher:WatchLiveReplay(uid)
     if self.hosted or Battle.Leave('WatchLiveReplay', { uid }) then return end
     if self.page ~= 'replays' then self:ShowPage('replays') end
-    local view = self.replaysView
+    -- The Replays page may have failed to build, leaving the launcher on another page.
+    local view = self.page == 'replays' and self.replaysView
+    if not view then return end
     if view.tab ~= 'live' then view:SetTab('live') end
     view.liveList.selectedKey = uid
     view:Refresh()
@@ -3498,7 +3590,7 @@ end
 --- The Mods page (modspage.lua): installed mods and FAF's mod vault. FAF's own mod manager is still there for a build
 --- without the engine's mod library.
 function Launcher:Mods()
-    if self.pages.mods then
+    if self:PageView('mods') then
         self:ShowPage('mods')
         return
     end
@@ -3524,7 +3616,7 @@ end
 
 --- The Options page (optionspage.lua); FAF's options dialog for a launcher built without it.
 function Launcher:Options()
-    if self.pages.options then
+    if self:PageView('options') then
         self:ShowPage('options')
         return
     end
@@ -3808,6 +3900,14 @@ function Launcher:PlaceContent()
 end
 
 function Launcher:ShowPage(name)
+    local view
+    if name ~= 'online' then
+        view = self:PageView(name)
+        if not view then
+            if self.activeView then return end
+            name = 'online'
+        end
+    end
     if self.page == 'replays' and name ~= 'replays' and self.replaysView then
         self.replaysView:CancelLive()
     end
@@ -3816,7 +3916,10 @@ function Launcher:ShowPage(name)
         self.lanView:Stop()
     end
     local previous = self.page
-    self.page = name
+    -- Let the selected page draw and finish its slide before preparing any other controls.
+    self.preloadDelay, self.preloadHint, self.gameListPoll = 0.25, nil, nil
+    if name ~= 'online' and name ~= 'coop' then self.openGames = nil end
+    self.page, self.activeView = name, view
     if not self.hosted then
         lastShownPage = name
         Battle.KeepPage(name) -- the launcher built over the battle's load and over the battle opens on it too
@@ -3906,6 +4009,14 @@ local function TopTab(launcher, bar, iconName, label, action, pages)
         if event.Type == 'MouseEnter' then
             Theme.HoverSound()
             item:Paint(true)
+            if not launcher.preloadDone and not item:Chosen() then
+                for _, key in kPreloadOrder do
+                    if pages[key] and launcher.pendingPages[key] then
+                        launcher.preloadHint = key
+                        break
+                    end
+                end
+            end
             if item.compact and launcher.topTip then
                 launcher.topTip:Say(T(label), C.text, item)
             end
@@ -4186,6 +4297,9 @@ local function BuildTopBar(launcher, body)
         LayoutHelpers.SetHeight(strip, metrics.strip)
         strip.Width:Set(function() return strip.Right() - strip.Left() end)
         strip.tabs = Widgets.Tabs(strip, entries, onPick)
+        strip.tabs.onHover = function(key)
+            if launcher.pendingPages[key] then launcher.preloadHint = key end
+        end
         strip.tabs.Left:Set(strip.Left)
         strip.tabs.Top:Set(strip.Top)
         strip.tabs.Right:Set(strip.Right)
@@ -4699,263 +4813,35 @@ local function Build(launcher)
     launcher.pages = { online = onlinePage }
     BuildOnlinePage(launcher, onlinePage)
 
-    -- Replays: this computer's and FAF's vault (replays.lua), with the engine's replay library.
-    if rawget(_G, 'FafLibrary_LocalReplays') then
-        local replaysPage = Group(content, 'launcher replays')
-        LayoutHelpers.FillParent(replaysPage, content)
-        replaysPage.Width:Set(function() return replaysPage.Right() - replaysPage.Left() end)
-        replaysPage.Height:Set(function() return replaysPage.Bottom() - replaysPage.Top() end)
-        launcher.pages.replays = replaysPage
-        import('/scfa/modules/lua/ui/launcher/replays.lua').Build(launcher, replaysPage)
-        Theme.SetVisible(replaysPage, false)
+    -- Register lightweight roots first so the initial screen can draw before the other pages.
+    launcher.pendingPages = {}
+    local function Register(name, module, capability)
+        if capability and not rawget(_G, capability) then return end
+        local page = Group(content, 'launcher ' .. name)
+        LayoutHelpers.FillParent(page, content)
+        page.Width:Set(function() return page.Right() - page.Left() end)
+        page.Height:Set(function() return page.Bottom() - page.Top() end)
+        launcher.pages[name] = page
+        launcher.pendingPages[name] = module
+        Theme.SetVisible(page, false)
     end
-    -- Options: FAF's options in the launcher's look (optionspage.lua).
-    local optionsPage = Group(content, 'launcher options')
-    LayoutHelpers.FillParent(optionsPage, content)
-    optionsPage.Width:Set(function() return optionsPage.Right() - optionsPage.Left() end)
-    optionsPage.Height:Set(function() return optionsPage.Bottom() - optionsPage.Top() end)
-    launcher.pages.options = optionsPage
-    import('/scfa/modules/lua/ui/launcher/optionspage.lua').Build(launcher, optionsPage)
-    Theme.SetVisible(optionsPage, false)
-    -- Changelog: FAF's patch notes (changelog.lua).
-    local changelogPage = Group(content, 'launcher changelog')
-    LayoutHelpers.FillParent(changelogPage, content)
-    changelogPage.Width:Set(function() return changelogPage.Right() - changelogPage.Left() end)
-    changelogPage.Height:Set(function() return changelogPage.Bottom() - changelogPage.Top() end)
-    launcher.pages.changelog = changelogPage
-    import('/scfa/modules/lua/ui/launcher/changelog.lua').Build(launcher, changelogPage)
-    Theme.SetVisible(changelogPage, false)
-    -- Matchmaking: FAF's matchmaker queues (matchpage.lua), with the engine's FafOnline_Queues.
-    if rawget(_G, 'FafOnline_Queues') then
-        local matchPage = Group(content, 'launcher matchmaking')
-        LayoutHelpers.FillParent(matchPage, content)
-        matchPage.Width:Set(function() return matchPage.Right() - matchPage.Left() end)
-        matchPage.Height:Set(function() return matchPage.Bottom() - matchPage.Top() end)
-        local matchBuilt, matchWhy = pcall(function()
-            import('/scfa/modules/lua/ui/launcher/matchpage.lua').Build(launcher, matchPage)
-        end)
-        if matchBuilt then
-            launcher.pages.matchmaking = matchPage
-            Theme.SetVisible(matchPage, false)
-        else
-            WARN('LAUNCHER: the matchmaking page failed to build: ' .. tostring(matchWhy))
-            matchPage:Destroy()
-        end
-    end
-    -- Maps: this computer's and FAF's vault (mapspage.lua), with the engine's map installs.
-    if rawget(_G, 'FafLibrary_InstallMap') then
-        local mapsPage = Group(content, 'launcher maps')
-        LayoutHelpers.FillParent(mapsPage, content)
-        mapsPage.Width:Set(function() return mapsPage.Right() - mapsPage.Left() end)
-        mapsPage.Height:Set(function() return mapsPage.Bottom() - mapsPage.Top() end)
-        local mapsBuilt, mapsWhy = pcall(function()
-            import('/scfa/modules/lua/ui/launcher/mapspage.lua').Build(launcher, mapsPage)
-        end)
-        if mapsBuilt then
-            launcher.pages.maps = mapsPage
-            Theme.SetVisible(mapsPage, false)
-        else
-            WARN('LAUNCHER: the maps page failed to build: ' .. tostring(mapsWhy))
-            mapsPage:Destroy()
-        end
-    end
-    -- News: FAF's news posts and links (newspage.lua), with the engine's news reader.
-    if rawget(_G, 'FafLibrary_News') then
-        local newsPage = Group(content, 'launcher news')
-        LayoutHelpers.FillParent(newsPage, content)
-        newsPage.Width:Set(function() return newsPage.Right() - newsPage.Left() end)
-        newsPage.Height:Set(function() return newsPage.Bottom() - newsPage.Top() end)
-        local newsBuilt, newsWhy = pcall(function()
-            import('/scfa/modules/lua/ui/launcher/newspage.lua').Build(launcher, newsPage)
-        end)
-        if newsBuilt then
-            launcher.pages.news = newsPage
-            Theme.SetVisible(newsPage, false)
-        else
-            WARN('LAUNCHER: the news page failed to build: ' .. tostring(newsWhy))
-            newsPage:Destroy()
-        end
-    end
-    -- Events: FAF's calendar (eventspage.lua).
-    if rawget(_G, 'FafLibrary_Events') then
-        local eventsPage = Group(content, 'launcher events')
-        LayoutHelpers.FillParent(eventsPage, content)
-        eventsPage.Width:Set(function() return eventsPage.Right() - eventsPage.Left() end)
-        eventsPage.Height:Set(function() return eventsPage.Bottom() - eventsPage.Top() end)
-        local eventsBuilt, eventsWhy = pcall(function()
-            import('/scfa/modules/lua/ui/launcher/eventspage.lua').Build(launcher, eventsPage)
-        end)
-        if eventsBuilt then
-            launcher.pages.events = eventsPage
-            Theme.SetVisible(eventsPage, false)
-        else
-            WARN('LAUNCHER: the events page failed to build: ' .. tostring(eventsWhy))
-            eventsPage:Destroy()
-        end
-    end
-    -- Links: the sites FAF runs (linkspage.lua).
-    do
-        local linksPage = Group(content, 'launcher links')
-        LayoutHelpers.FillParent(linksPage, content)
-        linksPage.Width:Set(function() return linksPage.Right() - linksPage.Left() end)
-        linksPage.Height:Set(function() return linksPage.Bottom() - linksPage.Top() end)
-        local linksBuilt, linksWhy = pcall(function()
-            import('/scfa/modules/lua/ui/launcher/linkspage.lua').Build(launcher, linksPage)
-        end)
-        if linksBuilt then
-            launcher.pages.links = linksPage
-            Theme.SetVisible(linksPage, false)
-        else
-            WARN('LAUNCHER: the links page failed to build: ' .. tostring(linksWhy))
-            linksPage:Destroy()
-        end
-    end
-    -- Units: every unit's blueprint through FAF's unit analyzer (unitspage.lua).
-    do
-        local unitsPage = Group(content, 'launcher units')
-        LayoutHelpers.FillParent(unitsPage, content)
-        unitsPage.Width:Set(function() return unitsPage.Right() - unitsPage.Left() end)
-        unitsPage.Height:Set(function() return unitsPage.Bottom() - unitsPage.Top() end)
-        local unitsBuilt, unitsWhy = pcall(function()
-            import('/scfa/modules/lua/ui/launcher/unitspage.lua').Build(launcher, unitsPage)
-        end)
-        if unitsBuilt then
-            launcher.pages.units = unitsPage
-            Theme.SetVisible(unitsPage, false)
-        else
-            WARN('LAUNCHER: the units page failed to build: ' .. tostring(unitsWhy))
-            unitsPage:Destroy()
-        end
-    end
-    -- Leaderboards: FAF's rating ladders (leaderboards.lua), with the engine's FAF API access.
-    if rawget(_G, 'FafLibrary_Api') then
-        local boardsPage = Group(content, 'launcher leaderboards')
-        LayoutHelpers.FillParent(boardsPage, content)
-        boardsPage.Width:Set(function() return boardsPage.Right() - boardsPage.Left() end)
-        boardsPage.Height:Set(function() return boardsPage.Bottom() - boardsPage.Top() end)
-        local boardsBuilt, boardsWhy = pcall(function()
-            import('/scfa/modules/lua/ui/launcher/leaderboards.lua').Build(launcher, boardsPage)
-        end)
-        if boardsBuilt then
-            launcher.pages.leaderboards = boardsPage
-            Theme.SetVisible(boardsPage, false)
-        else
-            WARN('LAUNCHER: the leaderboards page failed to build: ' .. tostring(boardsWhy))
-            boardsPage:Destroy()
-        end
-    end
-    -- Contacts: friends, foes and the players online (contactspage.lua), beside Chat.
-    if rawget(_G, 'FafOnline_Contacts') then
-        local contactsPage = Group(content, 'launcher contacts')
-        LayoutHelpers.FillParent(contactsPage, content)
-        contactsPage.Width:Set(function() return contactsPage.Right() - contactsPage.Left() end)
-        contactsPage.Height:Set(function() return contactsPage.Bottom() - contactsPage.Top() end)
-        local contactsBuilt, contactsWhy = pcall(function()
-            import('/scfa/modules/lua/ui/launcher/contactspage.lua').Build(launcher, contactsPage)
-        end)
-        if contactsBuilt then
-            launcher.pages.contacts = contactsPage
-            Theme.SetVisible(contactsPage, false)
-        else
-            WARN('LAUNCHER: the contacts page failed to build: ' .. tostring(contactsWhy))
-            contactsPage:Destroy()
-        end
-    end
-    -- Training: FAF's tutorials (trainingpage.lua), on Play.
-    if rawget(_G, 'FafLibrary_Api') then
-        local trainingPage = Group(content, 'launcher training')
-        LayoutHelpers.FillParent(trainingPage, content)
-        trainingPage.Width:Set(function() return trainingPage.Right() - trainingPage.Left() end)
-        trainingPage.Height:Set(function() return trainingPage.Bottom() - trainingPage.Top() end)
-        local trainingBuilt, trainingWhy = pcall(function()
-            import('/scfa/modules/lua/ui/launcher/trainingpage.lua').Build(launcher, trainingPage)
-        end)
-        if trainingBuilt then
-            launcher.pages.training = trainingPage
-            Theme.SetVisible(trainingPage, false)
-        else
-            WARN('LAUNCHER: the training page failed to build: ' .. tostring(trainingWhy))
-            trainingPage:Destroy()
-        end
-    end
-    -- Tournaments: FAF's tournaments (tournamentspage.lua), beside the leaderboards.
-    if rawget(_G, 'FafLibrary_Api') then
-        local tourneyPage = Group(content, 'launcher tournaments')
-        LayoutHelpers.FillParent(tourneyPage, content)
-        tourneyPage.Width:Set(function() return tourneyPage.Right() - tourneyPage.Left() end)
-        tourneyPage.Height:Set(function() return tourneyPage.Bottom() - tourneyPage.Top() end)
-        local tourneyBuilt, tourneyWhy = pcall(function()
-            import('/scfa/modules/lua/ui/launcher/tournamentspage.lua').Build(launcher, tourneyPage)
-        end)
-        if tourneyBuilt then
-            launcher.pages.tournaments = tourneyPage
-            Theme.SetVisible(tourneyPage, false)
-        else
-            WARN('LAUNCHER: the tournaments page failed to build: ' .. tostring(tourneyWhy))
-            tourneyPage:Destroy()
-        end
-    end
-    -- Co-op: FAF's co-op missions (coop.lua), with the engine's FAF API access.
-    if rawget(_G, 'FafLibrary_Api') then
-        local coopPage = Group(content, 'launcher coop')
-        LayoutHelpers.FillParent(coopPage, content)
-        coopPage.Width:Set(function() return coopPage.Right() - coopPage.Left() end)
-        coopPage.Height:Set(function() return coopPage.Bottom() - coopPage.Top() end)
-        local coopBuilt, coopWhy = pcall(function()
-            import('/scfa/modules/lua/ui/launcher/coop.lua').Build(launcher, coopPage)
-        end)
-        if coopBuilt then
-            launcher.pages.coop = coopPage
-            Theme.SetVisible(coopPage, false)
-        else
-            WARN('LAUNCHER: the co-op page failed to build: ' .. tostring(coopWhy))
-            coopPage:Destroy()
-        end
-    end
-    -- Chat: FAF's chat (chatpage.lua), with the engine's chat functions.
-    if rawget(_G, 'FafChat_Status') then
-        local chatPage = Group(content, 'launcher chat')
-        LayoutHelpers.FillParent(chatPage, content)
-        chatPage.Width:Set(function() return chatPage.Right() - chatPage.Left() end)
-        chatPage.Height:Set(function() return chatPage.Bottom() - chatPage.Top() end)
-        local chatBuilt, chatWhy = pcall(function()
-            import('/scfa/modules/lua/ui/launcher/chatpage.lua').Build(launcher, chatPage)
-        end)
-        if chatBuilt then
-            launcher.pages.chat = chatPage
-            Theme.SetVisible(chatPage, false)
-        else
-            WARN('LAUNCHER: the chat page failed to build: ' .. tostring(chatWhy))
-            chatPage:Destroy()
-        end
-    end
-    -- LAN: games on this network, hosting one, an address (lanpage.lua).
-    local lanPage = Group(content, 'launcher lan')
-    LayoutHelpers.FillParent(lanPage, content)
-    lanPage.Width:Set(function() return lanPage.Right() - lanPage.Left() end)
-    lanPage.Height:Set(function() return lanPage.Bottom() - lanPage.Top() end)
-    local lanBuilt, lanWhy = pcall(function()
-        import('/scfa/modules/lua/ui/launcher/lanpage.lua').Build(launcher, lanPage)
-    end)
-    if lanBuilt then
-        launcher.pages.lan = lanPage
-    else
-        WARN('LAUNCHER: the LAN page failed to build: ' .. tostring(lanWhy))
-        lanPage:Destroy()
-    end
-    if launcher.pages.lan then
-        Theme.SetVisible(lanPage, false)
-    end
-    -- Mods: installed and FAF's vault (modspage.lua), with the engine's mod library.
-    if rawget(_G, 'FafLibrary_InstallMod') then
-        local modsPage = Group(content, 'launcher mods')
-        LayoutHelpers.FillParent(modsPage, content)
-        modsPage.Width:Set(function() return modsPage.Right() - modsPage.Left() end)
-        modsPage.Height:Set(function() return modsPage.Bottom() - modsPage.Top() end)
-        launcher.pages.mods = modsPage
-        import('/scfa/modules/lua/ui/launcher/modspage.lua').Build(launcher, modsPage)
-        Theme.SetVisible(modsPage, false)
-    end
+    Register('replays', 'replays', 'FafLibrary_LocalReplays')
+    Register('options', 'optionspage')
+    Register('changelog', 'changelog')
+    Register('matchmaking', 'matchpage', 'FafOnline_Queues')
+    Register('maps', 'mapspage', 'FafLibrary_InstallMap')
+    Register('news', 'newspage', 'FafLibrary_News')
+    Register('events', 'eventspage', 'FafLibrary_Events')
+    Register('links', 'linkspage')
+    Register('units', 'unitspage')
+    Register('leaderboards', 'leaderboards', 'FafLibrary_Api')
+    Register('contacts', 'contactspage', 'FafOnline_Contacts')
+    Register('training', 'trainingpage', 'FafLibrary_Api')
+    Register('tournaments', 'tournamentspage', 'FafLibrary_Api')
+    Register('coop', 'coop', 'FafLibrary_Api')
+    Register('chat', 'chatpage', 'FafChat_Status')
+    Register('lan', 'lanpage')
+    Register('mods', 'modspage', 'FafLibrary_InstallMod')
 
     -- Updates the page while the launcher shows.
     local ticker = Group(body, 'launcher ticker')
@@ -4966,11 +4852,13 @@ local function Build(launcher)
     ticker:SetNeedsFrameUpdate(true)
     ticker.OnFrame = function(self, delta)
         self.elapsed = self.elapsed + delta
-        if self.elapsed >= kRefreshSeconds then
+        if launcher.screen then return end
+        if self.elapsed >= kRefreshSeconds or (launcher.gameListPoll and launcher.gameListPoll()) then
             self.elapsed = 0
-            if not launcher.screen then
-                launcher:Refresh()
-            end
+            launcher:Refresh()
+        elseif not launcher.preloadDone and not body:IsHidden() and not Battle.BuildingOverLoad() and
+            Anim.Running() == 0 then
+            launcher:PreloadStep(delta)
         end
     end
 
@@ -5410,18 +5298,8 @@ function CreateUI(buildFafMenu)
     if kept then
         ForkThread(function()
             WaitSeconds(0.2)
-            local method = current == launcher and Launcher[kept.method]
-            if method then
-                LOG('LAUNCHER: after the battle: ' .. kept.method)
-                -- a replay asked for on the Replays page goes on there, so its map download and any failure show
-                -- on that page instead of nowhere
-                local view = kept.method == 'WatchReplay' and launcher.pages.replays and launcher.replaysView
-                if view and view.WatchPath then
-                    launcher:Replays()
-                    view:WatchPath(unpack(kept.args or {}))
-                else
-                    method(launcher, unpack(kept.args or {}))
-                end
+            if current == launcher then
+                launcher:ResumeAfterBattle(kept)
             end
             if GetCommandLineArg('/menubattletest', 0) then
                 WaitSeconds(6)
@@ -5626,7 +5504,7 @@ function TestWalk()
         -- the whole name, part of it, then with filters; each search's time, games and message logged. Then the walk
         -- ends.
         local replaySearch = GetCommandLineArg('/launcherreplaysearch', 1)
-        if replaySearch and replaySearch[1] and current and current.replaysView then
+        if replaySearch and replaySearch[1] and current and current:PageView('replays') then
             local login = replaySearch[1]
             -- FAF's lobby sign-in rebuilds the launcher's pages: the walk starts once it is in, and takes the page's
             -- view again before each search.
@@ -5806,7 +5684,7 @@ function TestWalk()
         -- /launcherpresettest: Options > Video's Visual preset on the real page (issue #553): Original puts its keys on
         -- the entries, a change by hand shows Custom, Enhanced puts the engine's defaults back; nothing is applied, the
         -- page is reverted. Each step logs the pending values. Then the walk ends.
-        if GetCommandLineArg('/launcherpresettest', 0) and current and current.optionsView then
+        if GetCommandLineArg('/launcherpresettest', 0) and current and current:PageView('options') then
             current:ShowPage('options')
             Wait(2)
             local options = current.optionsView
@@ -5857,7 +5735,7 @@ function TestWalk()
         -- the new language and its launcher opens on Options, so the page is taken again after each. Each step logs
         -- __language, a title as the strings give it now, the restart mark and the saved choice.
         local languageTest = GetCommandLineArg('/launcherlanguagetest', 1)
-        if languageTest and languageTest[1] and current and current.optionsView then
+        if languageTest and languageTest[1] and current and current:PageView('options') then
             current:ShowPage('options')
             Wait(2)
             local logic = import('/lua/options/optionsLogic.lua')
@@ -5910,7 +5788,7 @@ function TestWalk()
         -- first button pressed: the game starts again by itself (issue #729). The new start, which has the same
         -- switches, finds the option already set, logs the renderer it runs and quits.
         local restartTest = GetCommandLineArg('/launcherrestarttest', 1)
-        if restartTest and restartTest[1] and current and current.optionsView then
+        if restartTest and restartTest[1] and current and current:PageView('options') then
             local logic = import('/lua/options/optionsLogic.lua')
             local item = logic.FindOptionItem('graphics_api')
             local now = logic.GetCurrent().graphics_api
@@ -5944,7 +5822,7 @@ function TestWalk()
         -- with its button, its state and QR code logged, then every 10 s while it shares for <seconds> (a phone may
         -- take the files meanwhile, docs/PHONE_SHARE.md), stopped with its button. Then the game quits.
         local phoneShareTest = GetCommandLineArg('/launcherphonesharetest', 1)
-        if phoneShareTest and phoneShareTest[1] and current and current.optionsView then
+        if phoneShareTest and phoneShareTest[1] and current and current:PageView('options') then
             -- FAF's lobby sign-in rebuilds the launcher's pages: the page is taken once it is in.
             for i = 1, 90 do
                 local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status()
@@ -6199,7 +6077,7 @@ function TestWalk()
             -- (by the id the lobby's player list gives), the member accepts, both see a party of two (the member's
             -- Search off), the owner removes the member, both see it gone. /launcherpartyonly ends the walk there.
             local partyTest = GetCommandLineArg('/launcherpartytest', 2)
-            if partyTest and current.matchView and rawget(_G, 'FafOnline_Party') then
+            if partyTest and current:PageView('matchmaking') and rawget(_G, 'FafOnline_Party') then
                 current:ShowPage('matchmaking')
                 local role, other = partyTest[1], partyTest[2]
                 local function Party()
@@ -6268,7 +6146,7 @@ function TestWalk()
             -- /launchercontactstest <id>: the Contacts page: player <id> (offline) made a friend, named through FAF's
             -- API, made a foe, then taken off again, the players online listed.
             local contactsTest = GetCommandLineArg('/launchercontactstest', 1)
-            if contactsTest and contactsTest[1] and current.contactsView then
+            if contactsTest and contactsTest[1] and current:PageView('contacts') then
                 local contacts = current.contactsView
                 local id = contactsTest[1]
                 current:ShowPage('contacts')
@@ -6322,7 +6200,7 @@ function TestWalk()
             end
             -- /launchertrainingtest: the Training page: FAF's tutorials, one chosen, what Start would do (not pressed:
             -- starting one ends the walk).
-            if GetCommandLineArg('/launchertrainingtest', 0) and current.trainingView then
+            if GetCommandLineArg('/launchertrainingtest', 0) and current:PageView('training') then
                 local training = current.trainingView
                 current:ShowPage('training')
                 for i = 1, 20 do
@@ -6346,7 +6224,7 @@ function TestWalk()
                 Wait(1)
             end
             -- /launchertourneytest: the Tournaments page: FAF's tournaments by state, one chosen.
-            if GetCommandLineArg('/launchertourneytest', 0) and current.tournamentsView then
+            if GetCommandLineArg('/launchertourneytest', 0) and current:PageView('tournaments') then
                 local tourneys = current.tournamentsView
                 current:ShowPage('tournaments')
                 for i = 1, 20 do
@@ -6377,7 +6255,7 @@ function TestWalk()
                 Wait(1)
             end
             -- /launchernewstest: the News page: FAF's posts, a category, a post read, the next page.
-            if GetCommandLineArg('/launchernewstest', 0) and current.newsView then
+            if GetCommandLineArg('/launchernewstest', 0) and current:PageView('news') then
                 local news = current.newsView
                 current:ShowPage('news')
                 local function Settle(seconds)
@@ -6435,7 +6313,7 @@ function TestWalk()
                 MapPreviewTest(current, Step)
             end
             -- /launcherlinkstest: the Links page under News: its cards, their hosts, the strip (no link is opened).
-            if GetCommandLineArg('/launcherlinkstest', 0) and current.linksView then
+            if GetCommandLineArg('/launcherlinkstest', 0) and current:PageView('links') then
                 local links = current.linksView
                 current:ShowPage('links')
                 Wait(2)
@@ -6520,7 +6398,7 @@ function TestWalk()
             end
             -- /launchereventstest: the Events page: the sources read, the three views, a day, an event, a suggestion
             -- composed (not opened).
-            if GetCommandLineArg('/launchereventstest', 0) and current.eventsView then
+            if GetCommandLineArg('/launchereventstest', 0) and current:PageView('events') then
                 local events = current.eventsView
                 current:ShowPage('events')
                 for i = 1, 20 do
@@ -6627,7 +6505,7 @@ function TestWalk()
                 Prefs.SetOption('scfa_reduce_motion', false)
             end
             -- /launcherunitstest: the Units page: the blueprints read, a faction's units, a filter, a unit's card.
-            if GetCommandLineArg('/launcherunitstest', 0) and current.unitsView then
+            if GetCommandLineArg('/launcherunitstest', 0) and current:PageView('units') then
                 local units = current.unitsView
                 current:ShowPage('units')
                 for i = 1, 60 do
@@ -6685,7 +6563,7 @@ function TestWalk()
             end
             -- /launcherboardstest: the Leaderboards page: the 1v1 ranking, the signed-in player's place and the jump to
             -- it, another ladder, a search by name.
-            if GetCommandLineArg('/launcherboardstest', 0) and current.leaderboardsView then
+            if GetCommandLineArg('/launcherboardstest', 0) and current:PageView('leaderboards') then
                 local boards = current.leaderboardsView
                 current:ShowPage('leaderboards')
                 local function Settle(seconds)
@@ -6726,7 +6604,7 @@ function TestWalk()
                 Wait(2)
             end
             -- /launchermapstest: the Maps page: this computer's maps, the vault's first page, a map downloaded and removed.
-            if GetCommandLineArg('/launchermapstest', 0) and current.mapsView then
+            if GetCommandLineArg('/launchermapstest', 0) and current:PageView('maps') then
                 local maps = current.mapsView
                 current:ShowPage('maps')
                 Wait(2)
@@ -6766,7 +6644,7 @@ function TestWalk()
                 end
             end
             -- /launchercooptest: the Co-op page: FAF's missions, the first one's fastest completions.
-            if GetCommandLineArg('/launchercooptest', 0) and current.coopView then
+            if GetCommandLineArg('/launchercooptest', 0) and current.pages.coop then
                 -- Custom games names a co-op game's mission without a visit to the Co-op page.
                 current:ShowPage('online')
                 Wait(3)
@@ -7050,7 +6928,7 @@ function TestWalk()
             end
             -- /launchercoopjoin: a double-click on a co-op game's row. On other game files the game starts again on
             -- co-op's and joins there.
-            if GetCommandLineArg('/launchercoopjoin', 0) and current.coopView and not resumedThisStart then
+            if GetCommandLineArg('/launchercoopjoin', 0) and current:PageView('coop') and not resumedThisStart then
                 current:ShowPage('coop')
                 Wait(4)
                 for _, row in current.coopView.games.rows do
@@ -7062,7 +6940,7 @@ function TestWalk()
                 end
             end
             -- /launchermatchtest: the Matchmaking page: the queues FAF's lobby lists, a search started and stopped.
-            if GetCommandLineArg('/launchermatchtest', 0) and current.matchView then
+            if GetCommandLineArg('/launchermatchtest', 0) and current:PageView('matchmaking') then
                 current:ShowPage('matchmaking')
                 Wait(3)
                 local queues = FafOnline_Queues().queues or {}
@@ -7085,7 +6963,7 @@ function TestWalk()
             end
             -- /launcheruploadtest: a map and a mod of the vault's own folders uploaded to FAF's vault (both
             -- downloaded from the stand-in first, taken off again at the end).
-            if GetCommandLineArg('/launcheruploadtest', 0) and current.mapsView and rawget(_G, 'FafLibrary_Upload') then
+            if GetCommandLineArg('/launcheruploadtest', 0) and current:PageView('maps') and rawget(_G, 'FafLibrary_Upload') then
                 local Upload = import('/scfa/modules/lua/ui/launcher/upload.lua')
                 local function Job(id)
                     for i = 1, 30 do
@@ -7132,7 +7010,7 @@ function TestWalk()
                 Wait(1)
             end
             -- /launcherreviewstest: a vault map's reviews: read, the player's own written, changed and taken off.
-            if GetCommandLineArg('/launcherreviewstest', 0) and current.mapsView then
+            if GetCommandLineArg('/launcherreviewstest', 0) and current:PageView('maps') then
                 local maps = current.mapsView
                 current:ShowPage('maps')
                 maps.tab = 'vault'
@@ -7187,7 +7065,7 @@ function TestWalk()
             end
             -- /launchernotifytest: notifications away from the chat: a line naming the player, a private message
             -- (each a toast and a notice), the bell's list, a notice's click opening its conversation.
-            if GetCommandLineArg('/launchernotifytest', 0) and current.chatView and current.notify then
+            if GetCommandLineArg('/launchernotifytest', 0) and current:PageView('chat') and current.notify then
                 current:ShowPage('chat')
                 current.chatView:Start()
                 for i = 1, 20 do
@@ -7227,7 +7105,7 @@ function TestWalk()
                 Wait(1)
             end
             -- /launcherchattest: the Chat page: the chat started, a line said, a second channel joined.
-            if GetCommandLineArg('/launcherchattest', 0) and current.chatView then
+            if GetCommandLineArg('/launcherchattest', 0) and current:PageView('chat') then
                 current:ShowPage('chat')
                 Wait(2)
                 Step('chat: intro shown, chat ' .. FafChat_Status().state)
@@ -7403,7 +7281,7 @@ function TestWalk()
             end
         end
         -- The Replays page: this computer's replays, the first one's details, then the vault's first page.
-        if current and current.replaysView then
+        if current and current:PageView('replays') then
             current:ShowPage('replays')
             Wait(2)
             local replays = current.replaysView
@@ -7431,7 +7309,7 @@ function TestWalk()
                 replays:ShowDetails()
                 local info = replays:Info(first)
                 Step('first replay: ' .. tostring(first.file) .. ', map ' .. tostring(info and info.map) .. ', ' ..
-                    table.getn(info and info.players or {}) .. ' players')
+                    math.floor(table.getn(info and info.roster or {}) / 2) .. ' players')
                 for i = 1, 20 do
                     if not replays.lookupJob then
                         break
@@ -7484,7 +7362,7 @@ function TestWalk()
         end
         -- The Mods page: installed mods, the vault's first page; with /launchermodinstall, the vault's first mod
         -- installed, turned on and off, and removed again.
-        if current and current.modsView then
+        if current and current:PageView('mods') then
             current:ShowPage('mods')
             Wait(2)
             local mods = current.modsView
@@ -7535,7 +7413,7 @@ function TestWalk()
             current:ShowPage('online')
         end
         -- The Options page: each tab's rows; a slider changed, applied and set back.
-        if current and current.optionsView then
+        if current and current:PageView('options') then
             current:ShowPage('options')
             Wait(2)
             local options = current.optionsView
@@ -7699,7 +7577,7 @@ function TestWalk()
         end
         -- The LAN page: listening for games. /launcherlantest host|join: one client hosts a LAN game, the other finds
         -- it in its list and joins it.
-        if current and current.lanView then
+        if current and current:PageView('lan') then
             current:ShowPage('lan')
             Wait(3)
             local lan = current.lanView
@@ -7833,7 +7711,7 @@ function TestWalk()
             launcher:CloseScreen()
         end
         -- The Changelog page: FAF's patch notes, the newest first.
-        if current and current.changelogView then
+        if current and current:PageView('changelog') then
             current:ShowPage('changelog')
             Wait(2)
             local changelog = current.changelogView

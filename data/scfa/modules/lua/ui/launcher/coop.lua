@@ -678,9 +678,6 @@ function Build(launcher, page)
             end)
             view.missions = missions
             GameCards.SetMissions(missions)
-            if not view.chosen and missions[1] then
-                view:Choose(missions[1])
-            end
         end)
     end
 
@@ -886,7 +883,7 @@ function Build(launcher, page)
         local status = launcher.lastStatus or {}
         local games, players = {}, 0
         self.game = nil
-        for _, game in (rawget(_G, 'FafOnline_Games') and FafOnline_Games() or {}) do
+        for _, game in (rawget(_G, 'FafOnline_Games') and GameCards.OpenGames(launcher) or {}) do
             if game.featuredMod == 'coop' and game.state == 'open' then
                 game.source = 'faf'
                 game.key = 'faf:' .. game.uid
@@ -957,7 +954,12 @@ function Build(launcher, page)
     function view:Refresh()
         self:WantMissions()
         self:Poll()
-        self:Paint()
+        -- Custom Games needs only the names. Fetch scores and paint the first mission on the Co-op page.
+        if not self.chosen and self.missions and self.missions[1] then
+            self:Choose(self.missions[1])
+        else
+            self:Paint()
+        end
     end
 
     return view

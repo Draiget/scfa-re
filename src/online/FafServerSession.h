@@ -134,8 +134,15 @@ namespace scfa::online
     /** The login and id `welcome` named, once signed in. */
     [[nodiscard]] std::string Login() const;
     [[nodiscard]] std::string PlayerId() const;
+    /** The signed-in session has received its first game list (possibly empty) or individual game. */
+    [[nodiscard]] bool GameListReady() const noexcept
+    {
+      return GetState() == State::SignedIn && mGameListReady.load();
+    }
     /** The games the lobby announced and hasn't closed, in no particular order. */
-    [[nodiscard]] std::vector<FafGame> Games() const;
+    [[nodiscard]] std::vector<FafGame> Games(bool openOnly = false) const;
+    /** Changes when the open game list could have changed, including on reconnect. */
+    [[nodiscard]] std::uint64_t OpenGamesRevision() const;
     /**
      * The messages other than the handshake's, `ping` and `game_info`, in the order they came (welcome, notice,
      * player_info, social, game_launch, ...). At most 1000 wait; older ones are dropped.
@@ -163,6 +170,7 @@ namespace scfa::online
     std::thread mThread;
     std::atomic<State> mState{State::Disconnected};
     std::atomic<bool> mKicked{false};
+    std::atomic<bool> mGameListReady{false};
     std::string mLastNotice; ///< the text of the lobby's last notice, the reason it gives before it closes (mLock)
     std::atomic<bool> mStop{false};
     bool mAuthSent = false; ///< the reader thread's own
@@ -173,6 +181,7 @@ namespace scfa::online
     std::string mLogin;
     std::string mPlayerId;
     std::map<std::string, FafGame> mGames;
+    std::uint64_t mOpenGamesRevision = 0;
     double mLobbyEpoch = 0; ///< Unix time at the steady clock's origin, sampled on connect.
     std::vector<JsonNode> mMessages;
     std::map<std::string, int> mCounts;
