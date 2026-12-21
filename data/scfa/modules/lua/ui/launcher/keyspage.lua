@@ -7,6 +7,8 @@ local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
 local Group = import('/lua/maui/group.lua').Group
 local Prefs = import('/lua/user/prefs.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
+local Lang = import('/scfa/modules/lua/ui/launcher/lang.lua')
+local T, N, Mark = Lang.T, Lang.N, Lang.Mark
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
 local UI = import('/scfa/modules/lua/ui/core/ui.lua')
 local C = Theme.Colors
@@ -16,9 +18,9 @@ local KeyMapper = import('/lua/keymap/keymapper.lua')
 
 -- FAF's presets, by the names keymapper.ResetUserKeyMapTo takes.
 local kPresets = {
-    { 'defaultKeyMap.lua', 'GPG default' },
-    { 'hotbuildKeyMap.lua', 'Hotbuild' },
-    { 'alternativeKeyMap.lua', 'Alternative hotbuild' },
+    { 'defaultKeyMap.lua', Mark('GPG default') },
+    { 'hotbuildKeyMap.lua', Mark('Hotbuild') },
+    { 'alternativeKeyMap.lua', Mark('Alternative hotbuild') },
 }
 local kOwnPresets = 'scfa_key_presets' -- the player's presets: {name = {base, map, debug}}
 
@@ -89,7 +91,7 @@ local function Rows(filter)
     -- Each category's first row says the category.
     local last = nil
     for _, row in rows do
-        row.section = row.category ~= last and string.upper(row.categoryTitle) or ''
+        row.section = row.category ~= last and Theme.Upper(row.categoryTitle) or ''
         last = row.category
         row.color = (row.binding and row.binding ~= '') and C.text or C.muted
     end
@@ -110,14 +112,14 @@ function Build(launcher, parent, options)
     view.root = root
 
     -- Presets: FAF's three, and the player's own. In a low window one button beside the search field has them all.
-    local presetCaption = not low and Theme.Text(root, 'PRESET', 10, C.muted, true) or nil
+    local presetCaption = not low and Theme.Text(root, Theme.Upper(T('Preset')), 10, C.muted, true) or nil
     if presetCaption then
         LayoutHelpers.AtLeftTopIn(presetCaption, root, 0, 10)
     end
     view.presetChoices = {}
     local before = nil
     for _, preset in low and {} or kPresets do
-        local name, label = preset[1], preset[2]
+        local name, label = preset[1], T(preset[2])
         local choice = Theme.Choice(root, label, 170, function()
             view:AskPreset(name, label)
         end)
@@ -132,13 +134,13 @@ function Build(launcher, parent, options)
         table.insert(view.presetChoices, choice)
         before = choice
     end
-    view.mineButton = Theme.Button(root, 'My presets', function() view:OpenMine() end, 'secondary',
+    view.mineButton = Theme.Button(root, T('My presets'), function() view:OpenMine() end, 'secondary',
         { icon = 'chevronDown', width = low and 200 or 170 })
     view.mineButton.Top:Set(options.search.Top)
     if low then
         view.mineButton.Left:Set(function() return options.search.Right() + Scale(10) end)
     else
-        view.saveButton = Theme.Button(root, 'Save as my preset', function() view:AskSave() end, 'secondary',
+        view.saveButton = Theme.Button(root, T('Save as my preset'), function() view:AskSave() end, 'secondary',
             { icon = 'plus', width = 200 })
         -- Beside the search field (the options' Apply and Revert are gone on this tab).
         view.saveButton.Right:Set(root.Right)
@@ -154,9 +156,9 @@ function Build(launcher, parent, options)
     panel.Top:Set(low and root.Top or function() return view.presetChoices[1].Bottom() + Scale(14) end)
     panel.Bottom:Set(function() return root.Bottom() - Scale(low and 20 or 56) end)
     view.list = Widgets.VirtualList(panel, {
-        { 'Category', 0.2, function(item) return item.section end, C.accent },
-        { 'Action', 0.52, function(item) return item.name end },
-        { 'Key', 0.28, function(item) return item.keyText ~= '' and item.keyText or 'not bound' end, C.gold },
+        { Mark('Category'), 0.2, function(item) return item.section end, C.accent },
+        { Mark('Action'), 0.52, function(item) return item.name end },
+        { Mark('Key'), 0.28, function(item) return item.keyText ~= '' and item.keyText or T('not bound') end, C.gold },
     }, function(item, double)
         view.selected = item
         view:PaintButtons()
@@ -171,10 +173,10 @@ function Build(launcher, parent, options)
     Theme.SizeFromEdges(view.list)
 
     -- Under the list: what is chosen, Change key and Clear key; in a low window the buttons are in the search field's row.
-    view.changeButton = Theme.Button(root, 'Change key', function() view:AskKey(view.selected) end, 'primary',
+    view.changeButton = Theme.Button(root, T('Change key'), function() view:AskKey(view.selected) end, 'primary',
         { icon = 'keyboard', width = low and 160 or 180 })
     view.changeButton.Right:Set(root.Right)
-    view.clearButton = Theme.Button(root, 'Clear key', function() view:ClearKey(view.selected) end, 'secondary',
+    view.clearButton = Theme.Button(root, T('Clear key'), function() view:ClearKey(view.selected) end, 'secondary',
         { width = low and 110 or 140 })
     view.clearButton.Right:Set(function() return view.changeButton.Left() - Scale(10) end)
     view.status = Theme.Cell(root, low and 12 or 13, C.muted)
@@ -204,8 +206,8 @@ function Build(launcher, parent, options)
         self.changeButton:SetEnabled(entry ~= nil)
         self.clearButton:SetEnabled(entry ~= nil and entry.binding ~= nil and entry.binding ~= '')
         if entry then
-            self:Say(entry.name .. ': ' .. (entry.keyText ~= '' and entry.keyText or 'not bound') ..
-                '. ' .. Theme.Clicks('Double-click') .. ' or Change key to set another.')
+            self:Say(Theme.Clicks('%s: %s. Double-click or Change key to set another.', entry.name,
+                entry.keyText ~= '' and entry.keyText or T('not bound')))
         end
     end
 
@@ -238,17 +240,19 @@ function Build(launcher, parent, options)
         if low then
             for _, preset in kPresets do
                 if preset[1] == base then
-                    self.mineButton:SetLabel(preset[2])
+                    self.mineButton:SetLabel(T(preset[2]))
                 end
             end
         else
-            self.mineButton:SetLabel(count > 0 and ('My presets (' .. count .. ')') or 'My presets')
+            self.mineButton:SetLabel(count > 0 and T('My presets (%d)', count) or T('My presets'))
             self.mineButton:SetEnabled(count > 0)
         end
         self:PaintButtons()
         if not self.selected and not self.statusText then
-            self:Say(table.getn(self.rows) .. ' actions' .. (own and ', with your own changes' or '') ..
-                '. Pick one to change its key.')
+            local actions = table.getn(self.rows)
+            self:Say(own and N(actions, '%d action, with your own changes. Pick one to change its key.',
+                '%d actions, with your own changes. Pick one to change its key.') or
+                N(actions, '%d action. Pick one to change its key.', '%d actions. Pick one to change its key.'))
         end
     end
 
@@ -262,7 +266,7 @@ function Build(launcher, parent, options)
                     dialog:Close()
                     onYes()
                 end },
-            { 'button', label = 'Cancel', kind = 'secondary', width = 120, at = { leftOf = 'yes', gap = 12, bottom = 22 },
+            { 'button', label = T('Cancel'), kind = 'secondary', width = 120, at = { leftOf = 'yes', gap = 12, bottom = 22 },
                 onClick = function(dialog) dialog:Close() end },
         } }))
     end
@@ -272,7 +276,7 @@ function Build(launcher, parent, options)
         KeyMapper.ResetUserKeyMapTo(name)
         ApplyToInput()
         LOG('LAUNCHER: key bindings: the ' .. tostring(label or name) .. ' preset')
-        self:Say('The ' .. tostring(label or name) .. ' preset is in use.', C.good)
+        self:Say(T('The %s preset is in use.', tostring(label or name)), C.good)
         self:Refresh()
     end
 
@@ -280,9 +284,9 @@ function Build(launcher, parent, options)
         if Prefs.GetFromCurrentProfile('UserKeyMap') == nil and BaseName() == name then
             return
         end
-        Confirm('Use the ' .. label .. ' preset',
-            'Every key binding becomes the ' .. label .. ' preset\'s. Changes of your own go, unless you save them as ' ..
-            'a preset first.', 'Use ' .. label, function() view:UsePreset(name, label) end)
+        Confirm(T('Use the %s preset', label),
+            T("Every key binding becomes the %s preset's. Changes of your own go, unless you save them as a preset " ..
+            'first.', label), T('Use %s', label), function() view:UsePreset(name, label) end)
     end
 
     --- Saves the bindings as the player's preset `name` (replacing one of that name).
@@ -294,7 +298,7 @@ function Build(launcher, parent, options)
             SavePreferences()
         end
         LOG('LAUNCHER: key bindings saved as ' .. name)
-        self:Say('Saved as your preset "' .. name .. '".', C.good)
+        self:Say(T('Saved as your preset "%s".', name), C.good)
         self:Refresh()
     end
 
@@ -307,12 +311,12 @@ function Build(launcher, parent, options)
             end
         end
         UI.Dialog(launcher.root, { width = 480, height = 230, children = {
-            { 'title', text = 'Save as my preset', style = 'title', at = { left = 26, top = 22 } },
-            { 'field', id = 'field', width = 428, hint = 'A name for these key bindings', maxChars = 40,
+            { 'title', text = T('Save as my preset'), style = 'title', at = { left = 26, top = 22 } },
+            { 'field', id = 'field', width = 428, hint = T('A name for these key bindings'), maxChars = 40,
                 at = { left = 26, top = 84 }, focus = true, onEnter = Save },
-            { 'button', id = 'save', label = 'Save', kind = 'primary', width = 160, icon = 'check',
+            { 'button', id = 'save', label = T('Save'), kind = 'primary', width = 160, icon = 'check',
                 at = { right = 26, bottom = 22 }, onClick = Save },
-            { 'button', label = 'Cancel', kind = 'secondary', width = 120, at = { leftOf = 'save', gap = 12, bottom = 22 },
+            { 'button', label = T('Cancel'), kind = 'secondary', width = 120, at = { leftOf = 'save', gap = 12, bottom = 22 },
                 onClick = function(dialog) dialog:Close() end },
         } })
     end
@@ -328,7 +332,7 @@ function Build(launcher, parent, options)
         Prefs.SetToCurrentProfile('UserDebugKeyMap', preset.debug)
         ApplyToInput()
         LOG('LAUNCHER: key bindings from the preset ' .. name)
-        self:Say('Your preset "' .. name .. '" is in use.', C.good)
+        self:Say(T('Your preset "%s" is in use.', name), C.good)
         self:Refresh()
     end
 
@@ -339,7 +343,7 @@ function Build(launcher, parent, options)
         if rawget(_G, 'SavePreferences') then
             SavePreferences()
         end
-        self:Say('Your preset "' .. name .. '" is deleted.')
+        self:Say(T('Your preset "%s" is deleted.', name))
         self:Refresh()
     end
 
@@ -348,10 +352,10 @@ function Build(launcher, parent, options)
         if low then
             local base = BaseName()
             for _, preset in kPresets do
-                table.insert(items, { preset[2], key = 'preset', name = preset[1],
+                table.insert(items, { T(preset[2]), key = 'preset', name = preset[1],
                     color = preset[1] == base and C.accent or C.text })
             end
-            table.insert(items, { 'Save as my preset', key = 'save', color = C.text })
+            table.insert(items, { T('Save as my preset'), key = 'save', color = C.text })
         end
         local names = {}
         for name in Prefs.GetFromCurrentProfile(kOwnPresets) or {} do
@@ -359,10 +363,10 @@ function Build(launcher, parent, options)
         end
         table.sort(names)
         for _, name in names do
-            table.insert(items, { 'Use "' .. name .. '"', key = 'use', name = name, color = C.text })
+            table.insert(items, { T('Use "%s"', name), key = 'use', name = name, color = C.text })
         end
         for _, name in names do
-            table.insert(items, { 'Delete "' .. name .. '"', key = 'delete', name = name, color = C.bad })
+            table.insert(items, { T('Delete "%s"', name), key = 'delete', name = name, color = C.bad })
         end
         return Widgets.Dropdown(self.mineButton, items, function(item)
             if item.key == 'preset' then
@@ -370,11 +374,12 @@ function Build(launcher, parent, options)
             elseif item.key == 'save' then
                 view:AskSave()
             elseif item.key == 'use' then
-                Confirm('Use your preset', 'Every key binding becomes your preset "' .. item.name .. '"\'s.',
-                    'Use it', function() view:LoadPreset(item.name) end)
+                Confirm(T('Use your preset'), T('Every key binding becomes your preset "%s".', item.name),
+                    T('Use it'), function() view:LoadPreset(item.name) end)
             else
-                Confirm('Delete your preset', 'Your preset "' .. item.name .. '" goes. The key bindings in use stay.',
-                    'Delete', function() view:DeletePreset(item.name) end)
+                Confirm(T('Delete your preset'),
+                    T('Your preset "%s" goes. The key bindings in use stay.', item.name),
+                    T('Delete'), function() view:DeletePreset(item.name) end)
             end
         end, { width = 300 })
     end
@@ -389,7 +394,7 @@ function Build(launcher, parent, options)
         end
         ApplyToInput()
         LOG('LAUNCHER: key bindings: ' .. key .. ' for ' .. entry.action)
-        self:Say(entry.name .. ' is on ' .. KeyText(key) .. ' now.', C.good)
+        self:Say(T('%s is on %s now.', entry.name, KeyText(key)), C.good)
         self:Refresh()
     end
 
@@ -403,7 +408,7 @@ function Build(launcher, parent, options)
             KeyMapper.ClearUserKeyMapping(target.key)
         end
         ApplyToInput()
-        self:Say(entry.name .. ' has no key now.')
+        self:Say(T('%s has no key now.', entry.name))
         self:Refresh()
     end
 
@@ -422,8 +427,8 @@ function Build(launcher, parent, options)
         end
         local cover
         cover, dialog = UI.Dialog(launcher.root, { width = 560, height = 270, children = {
-            { 'title', text = 'Press a key', at = { left = 26, top = 22 } },
-            { 'label', text = 'For ' .. entry.name .. '. Hold Ctrl, Alt or Shift with it for a combination.',
+            { 'title', text = T('Press a key'), at = { left = 26, top = 22 } },
+            { 'label', text = T('For %s. Hold Ctrl, Alt or Shift with it for a combination.', entry.name),
                 style = 'muted', at = { left = 26, top = 60 } },
             { 'label', id = 'key', text = entry.keyText ~= '' and entry.keyText or '...', style = 'key',
                 at = { centerX = 0, top = 100 } },
@@ -434,14 +439,14 @@ function Build(launcher, parent, options)
                 LayoutHelpers.FillParent(catcher, parent)
                 catcher:AcquireKeyboardFocus(false)
             end },
-            { 'button', id = 'assign', label = 'Use this key', kind = 'primary', width = 200, icon = 'check',
+            { 'button', id = 'assign', label = T('Use this key'), kind = 'primary', width = 200, icon = 'check',
                 at = { right = 26, bottom = 22 }, onClick = function()
                     if pattern then
                         Close()
                         view:Assign(entry, pattern)
                     end
                 end },
-            { 'button', label = 'Cancel', kind = 'secondary', width = 120, at = { leftOf = 'assign', gap = 12, bottom = 22 },
+            { 'button', label = T('Cancel'), kind = 'secondary', width = 120, at = { leftOf = 'assign', gap = 12, bottom = 22 },
                 onClick = Close },
         } })
         cover.Close = Close
@@ -472,8 +477,8 @@ function Build(launcher, parent, options)
             assign:SetEnabled(true)
             local details = KeyMapper.GetKeyMappingDetails()[pattern]
             clash:SetText(details and details.id ~= entry.action and
-                (KeyText(pattern) .. ' is in use for "' .. tostring(details.name) .. '". It moves to ' .. entry.name ..
-                ', and that action keeps no key.') or '',
+                T('%s is in use for "%s". It moves to %s, and that action keeps no key.', KeyText(pattern),
+                tostring(details.name), entry.name) or '',
                 C.warn)
         end
         catcher.HandleEvent = function(self, event)

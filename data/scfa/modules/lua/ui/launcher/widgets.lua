@@ -8,6 +8,7 @@ local Group = import('/lua/maui/group.lua').Group
 local LazyVar = import('/lua/lazyvar.lua')
 local Prefs = import('/lua/user/prefs.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
+local T = import('/scfa/modules/lua/ui/launcher/lang.lua').T
 local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 local C = Theme.Colors
 local Scale = Theme.Scale
@@ -936,7 +937,7 @@ function TextView(parent)
             head.kind = Theme.Cell(head.back, 12, C.muted)
             head.kind.Left:Set(head.name.Left)
             head.kind.Top:Set(function() return head.back.Top() + Scale(38) end)
-            head.button = Theme.Button(head.back, 'Preview in game', function()
+            head.button = Theme.Button(head.back, T('Preview in game'), function()
                 if head.line and view.onAction then
                     view.onAction('preview', head.line.head)
                 end
@@ -1457,7 +1458,7 @@ function Message(root, title, text)
     body.Top:Set(function() return panel.Top() + Scale(60) end)
     body.maxLines = 4 -- down to the button
     body:SetText(text)
-    local ok = Theme.Button(panel, 'OK', function() cover:Destroy() end, 'primary', { width = 120 })
+    local ok = Theme.Button(panel, T('OK'), function() cover:Destroy() end, 'primary', { width = 120 })
     LayoutHelpers.AtRightIn(ok, panel, 24)
     LayoutHelpers.AtBottomIn(ok, panel, 20)
     return cover
@@ -1744,7 +1745,7 @@ function SortTitle(header, label, title, left, right, sort, onChange)
     for _, name in { 'chevronUp', 'chevronDown' } do
         local arrow = Theme.Icon(header, name, 10, C.accent, 2.4)
         arrow.Left:Set(function()
-            return math.min(left() + label:GetStringAdvance(string.upper(title)) + Scale(4), right() - arrow.Width())
+            return math.min(left() + label:GetStringAdvance(Theme.Upper(T(title))) + Scale(4), right() - arrow.Width())
         end)
         LayoutHelpers.AtVerticalCenterIn(arrow, header)
         Theme.SetVisible(arrow, false)
@@ -1793,7 +1794,8 @@ function SortTitle(header, label, title, left, right, sort, onChange)
 end
 
 --- A list that has controls only for the rows on screen. columns: { {title, share, text(item), color}, ... };
---- onPick(item, double). A column with kind = 'player' draws a PlayerTag (flag, [clan], name) from text(item), which
+--- onPick(item, double). A title is in English (Mark) and shows in the player's language (lang.lua); sorting goes by
+--- the English. A column with kind = 'player' draws a PlayerTag (flag, [clan], name) from text(item), which
 --- then gives { login, country, clan, color } (or nil); the launcher's lists show players that way everywhere. A column
 --- with kind = 'badge' draws a Theme.Tag from text(item), which gives { text, color } (or nil for none).
 ---
@@ -1853,7 +1855,7 @@ function VirtualList(parent, columns, onPick, opts)
         local count = table.getn(columns)
         local least = {}
         for i = 1, count do
-            local advance = titles[i] and titles[i]:GetStringAdvance(string.upper(columns[i][1])) or 0
+            local advance = titles[i] and titles[i]:GetStringAdvance(Theme.Upper(T(columns[i][1]))) or 0
             least[i] = math.max(advance + Scale(18), Scale(columns[i].least or 0))
         end
         local shown = count
@@ -1921,7 +1923,7 @@ function VirtualList(parent, columns, onPick, opts)
     for index, column in columns do
         local title = titles[index]
         LayoutHelpers.AtVerticalCenterIn(title, header)
-        title:SetText(string.upper(column[1]))
+        title:SetText(Theme.Upper(T(column[1])))
         if sortable and column.sort ~= false then
             table.insert(sortPaints, SortTitle(header, title, column[1], Edge(index, body, false),
                 Edge(index, body, true), list.sort, function()

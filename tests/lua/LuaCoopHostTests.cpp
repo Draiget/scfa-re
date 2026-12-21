@@ -23,6 +23,7 @@ namespace
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
       // Stand-ins for the engine: a job reports "working" once (half done), then its end state; the map is on this
       // computer once its download is done.
+      LoadLauncherLang();
       Run(R"(
         function LOG() end
         function WARN() end
@@ -30,6 +31,7 @@ namespace
         local Widgets = { LocalScenario = function(folder) return installed[string.lower(folder)] or false end,
                           ForgetScenario = function() end }
         function import(path)
+          if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
           if path == '/scfa/modules/lua/ui/launcher/theme.lua' then
             return { Colors = { bad = 'bad', accent = 'accent' }, Scale = function(n) return n end }
           elseif path == '/scfa/modules/lua/ui/launcher/widgets.lua' then
