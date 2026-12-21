@@ -1045,6 +1045,33 @@ do
     end
 end
 
+-- Replay results (/scfa/modules/lua/ui/launcher/replays.lua): who won, the rating changes and the game's length stay
+-- hidden in the launcher's replay lists until asked for, so a replay can be watched (or streamed) without knowing
+-- the end. After the replay bar's time.
+do
+    for _, tab in options do
+        local items = type(tab) == 'table' and tab.items
+        if items and not HasOptionKey(items, 'scfa_replay_hide_results') then
+            local at = nil
+            for index, item in items do
+                if item.key == 'scfa_replay_bar_seconds' then
+                    at = index
+                end
+            end
+            if at then
+                table.insert(items, at + 1, {
+                    title = "Replay results",
+                    key = 'scfa_replay_hide_results',
+                    type = 'toggle',
+                    default = 1,
+                    custom = { states = { { text = "Hidden until shown", key = 1 }, { text = "Shown", key = 0 } } },
+                })
+                break
+            end
+        end
+    end
+end
+
 -- Battle behind the launcher (/scfa/modules/lua/ui/launcher/battle.lua): AI armies fight on a small map behind
 -- the launcher's pages. Off gives the menu movie back. After Reduce motion.
 do

@@ -1420,4 +1420,9 @@ Strings = {
     ['Unit'] = 'Юнит',
     ['Values'] = 'Значения',
     ['No notes in this build.'] = 'В этой сборке нет заметок.',
+    ['Results hidden'] = 'Итоги скрыты',
+    ['Results shown'] = 'Итоги показаны',
+    ['Show result'] = 'Показать итог',
+    ['Who won, the rating changes and the game length are hidden, so you can watch without spoilers. Click to show them.'] = 'Победитель, изменения рейтинга и длительность игры скрыты, чтобы смотреть без спойлеров. Нажмите, чтобы показать.',
+    ['Click to hide who won, the rating changes and the game length.'] = 'Нажмите, чтобы скрыть победителя, изменения рейтинга и длительность игры.',
 }
