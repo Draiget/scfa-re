@@ -364,10 +364,10 @@ end
 -- The list view's columns: title, from and to (shares of the width), what the column sorts by.
 local kListColumns = {
     { Mark('Type'), 0, 0.08, function(item) return (NetworkKind(item)) end },
-    { Mark('Title'), 0.08, 0.40, function(item) return item.title end },
-    { Mark('Map'), 0.40, 0.60, function(item) return GameCards.MapName(item.map) end },
-    { Mark('Players'), 0.60, 0.68, function(item) return GameCards.Seats(item) end },
-    { Mark('Avg. rating'), 0.68, 0.78, function(item)
+    { Mark('Title'), 0.08, 0.33, function(item) return item.title end },
+    { Mark('Map'), 0.33, 0.50, function(item) return GameCards.MapName(item.map) end },
+    { Mark('Players'), 0.50, 0.62, function(item) return GameCards.Seats(item) end },
+    { Mark('Avg. rating'), 0.62, 0.78, function(item)
         local _, average = TeamFigures(item)
         return average
     end },
