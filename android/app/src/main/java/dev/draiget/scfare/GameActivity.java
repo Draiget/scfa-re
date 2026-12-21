@@ -11,6 +11,7 @@ import android.view.HapticFeedbackConstants;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -75,6 +76,11 @@ public class GameActivity extends SDLActivity {
     public boolean shareLogs() {
         Logs.share(this, null);
         return true;
+    }
+
+    /** Called on the launcher's map worker. It owns the process and stops it on timeout or shutdown. */
+    public Process startMapGenerator(String jar, String name, String maps, String log) throws IOException {
+        return MapGenerator.start(this, jar, name, maps, log);
     }
 
     /** Whether Reset graphics brought the player back to a game that runs (src/platform/Background.h, as shareLogs). */

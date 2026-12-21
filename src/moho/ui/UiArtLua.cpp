@@ -581,8 +581,8 @@ namespace
     });
   }
 
-  /** ScfaUi_Backdrop(areas): the glass panels whose world is blurred, each { left, top, right, bottom, cutTopLeft,
-   *  cutTopRight, cutBottomRight, cutBottomLeft } in screen pixels; nil or an empty table for none. */
+  /** world = ScfaUi_Backdrop(areas): the glass panels whose world is blurred, each { left, top, right, bottom,
+   *  cutTopLeft, cutTopRight, cutBottomRight, cutBottomLeft } in screen pixels; nil or an empty table for none. */
   int BackdropBody(
     lua_State* const L
   )
@@ -614,7 +614,10 @@ namespace
       }
     }
     moho::UI_SetBackdropAreas(std::move(areas));
-    return 0;
+    // Added in our engine implementation: whether the last frame drew a world behind the interface; without one the
+    // caller can stop reporting its glass until a world comes back.
+    lua_pushboolean(L, moho::UI_WorldDrawn() ? 1 : 0);
+    return 1;
   }
 
   /**
@@ -842,7 +845,9 @@ namespace
       nullptr,
       "<global>",
       "ScfaUi_Backdrop(areas) - the glass panels whose world is drawn blurred, each { left, top, right, bottom, "
-      "cutTopLeft, cutTopRight, cutBottomRight, cutBottomLeft } in screen pixels."
+      "cutTopLeft, cutTopRight, cutBottomRight, cutBottomLeft } in screen pixels; returns whether the last frame drew "
+      "a "
+      "world behind the interface."
     );
   }
 

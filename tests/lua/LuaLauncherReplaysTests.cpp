@@ -170,6 +170,90 @@ namespace
 
   TEST_F(
     LuaLauncherReplays,
+    WatchRetriesAFailedGeneratorAndWaitsForTheMountedMap
+  )
+  {
+    const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua";
+    std::ifstream in(path, std::ios::binary);
+    ASSERT_TRUE(in.good()) << path;
+    const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    Run(R"(
+      local function Noop() end
+      local ui = { Leave = Noop, ForgetScenario = Noop, FafGameVersion = function() return 3841 end }
+      function import(path)
+          if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
+          return ui
+      end
+      LOG, WARN, ConExecute = Noop, Noop, Noop
+      local map = 'neroxis_map_generator_1.21.2_eqftqklw5nkmw_ayeq'
+      function FafGameFiles_ReplayVersion()
+          return { map = map, mapPath = '/maps/' .. map .. '/' .. map .. '.scmap', version = 3841 }
+      end
+      function ScfaLibrary_HasMap(folder) assert(folder == map) return mounted end
+      function ForkThread(fn) worker = fn end
+      made, prepared = 0, 0
+      function FafLibrary_GenerateMap(args) assert(args.name == map) made = made + 1 return made end
+      function FafLibrary_Job(id) return { state = id == 1 and 'failed' or 'done' } end
+      function FafLibrary_PrepareReplay() prepared = prepared + 1 return false, 'stop here' end
+    )");
+    Run(source + "\nTestLauncher = Launcher");
+    Run(R"(
+      function Watch() TestLauncher:WatchReplay('28295617') end
+      Watch()
+      Watch()
+      assert(made == 1 and prepared == 0)
+      worker()
+      Watch()
+      worker() -- The job ended, but the game still cannot see the map.
+      assert(made == 2 and prepared == 0)
+      Watch()
+      mounted = true
+      worker()
+      Watch()
+    )");
+    EXPECT_EQ(Num("return made"), 3);
+    EXPECT_EQ(Num("return prepared"), 2);
+  }
+
+  TEST_F(
+    LuaLauncherReplays,
+    AGeneratorThatCannotStartLetsTheNextWatchGoOnWithoutTheMap
+  )
+  {
+    const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua";
+    std::ifstream in(path, std::ios::binary);
+    ASSERT_TRUE(in.good()) << path;
+    const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    Run(R"(
+      local function Noop() end
+      local ui = { Leave = Noop, ForgetScenario = Noop, FafGameVersion = function() return 3841 end }
+      function import(path)
+          if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
+          return ui
+      end
+      LOG, WARN, ConExecute = Noop, Noop, Noop
+      local map = 'neroxis_map_generator_0.9.0_abc'
+      function FafGameFiles_ReplayVersion()
+          return { map = map, mapPath = '/maps/' .. map .. '/' .. map .. '.scmap', version = 3841 }
+      end
+      function ScfaLibrary_HasMap(folder) return false end
+      function DiskGetFileInfo(path) return false end
+      made, prepared = 0, 0
+      function FafLibrary_GenerateMap(args) made = made + 1 return nil, 'no release we may run' end
+      function FafLibrary_PrepareReplay() prepared = prepared + 1 return false, 'stop here' end
+    )");
+    Run(source + "\nTestLauncher = Launcher");
+    Run(R"(
+      first, why = TestLauncher:WatchReplay('28295618')
+      assert(not first and why, 'the first Watch should say the map cannot be made')
+      TestLauncher:WatchReplay('28295618')
+    )");
+    EXPECT_EQ(Num("return made"), 1);
+    EXPECT_EQ(Num("return prepared"), 1);
+  }
+
+  TEST_F(
+    LuaLauncherReplays,
     CachedEighthRowsCannotSkipEveryYield
   )
   {

@@ -13,6 +13,7 @@
  * let the game start itself again, on another featured mod's files.
  */
 
+#include <atomic>
 #include <chrono>
 #include <expected>
 #include <memory>
@@ -43,7 +44,7 @@ namespace platform::process
    */
   [[nodiscard]] std::expected<void, std::string> OpenInBrowser(const std::string& url);
 
-#if SCFA_PLATFORM_ANDROID // an app starts no programs
+#if SCFA_PLATFORM_ANDROID // the app's services, through SDL
   /**
    * Android's opener for OpenInBrowser: the system opens pages for the window system (SDL, through the app's Java
    * side), which sets this when it starts (src/platform/posix/WindowSdlPosix.cpp). Any thread may call it.
@@ -58,6 +59,16 @@ namespace platform::process
 
   /** The app's side of ShareLogs, set by the window system as gOpenInBrowserHook is. */
   extern bool (*gShareLogsHook)();
+
+  /** Only the APK's map generator. Android's generic Start, Run and Child::Spawn stay disabled. */
+  using GenerateMap = std::expected<int, std::string>(
+    const std::string& jar,
+    const std::string& name,
+    const std::string& maps,
+    const std::string& log,
+    const std::atomic<bool>& stop
+  );
+  extern GenerateMap* gGenerateMapHook;
 #endif
 
   /** The running program's process id: the updater's setup waits for it to end before it swaps the files. */
