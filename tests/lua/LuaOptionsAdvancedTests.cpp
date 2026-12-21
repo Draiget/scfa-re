@@ -225,8 +225,7 @@ namespace
     EXPECT_EQ(
       Str("return english"),
       "Allow placing a building over a structure that one of your queued reclaim orders targets, to replace a "
-      "misplaced "
-      "factory, a power generator or an extractor."
+      "misplaced factory, a power generator or an extractor. Only in games where every player runs this engine."
     );
     for (const char* language : {"ru", "de", "fr", "pl", "es", "it", "cz", "cn", "tw", "ko", "kk"}) {
       Run(std::string("__language = '") + language + "'");

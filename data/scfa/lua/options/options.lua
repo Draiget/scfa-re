@@ -339,7 +339,8 @@ do
             type = 'toggle',
             default = 0,
             tip = "Allow placing a building over a structure that one of your queued reclaim orders targets, "
-                .. "to replace a misplaced factory, a power generator or an extractor.",
+                .. "to replace a misplaced factory, a power generator or an extractor."
+                .. " Only in games where every player runs this engine.",
             set = function(key, value, startup)
                 -- A missing or malformed preference takes the default (off).
                 if value ~= 1 then
