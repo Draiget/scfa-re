@@ -249,6 +249,35 @@ float Noise2(float2 p)
     return lerp(lerp(a, b, w.x), lerp(d, e, w.x), w.y);
 }
 
+// The ground snow pass's hash and gradient noise (WeatherSnow.h), so the drift here is the same at the same place.
+float SnowHash(float2 c)
+{
+    float3 q = frac(c.xyx * 0.1031);
+    q += dot(q, q.yzx + 33.33);
+    return frac((q.x + q.y) * q.z);
+}
+
+float SnowGradientNoise(float2 p)
+{
+    const float2 cell = floor(p);
+    const float2 f = p - cell;
+    const float2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    float corner[4];
+    [unroll] for (int i = 0; i < 4; ++i) {
+        const float2 o = float2(i & 1, i >> 1);
+        const float angle = SnowHash(cell + o) * 6.2831853;
+        corner[i] = dot(float2(cos(angle), sin(angle)), f - o);
+    }
+    return lerp(lerp(corner[0], corner[1], u.x), lerp(corner[2], corner[3], u.x), u.y) * 1.4;
+}
+
+float SnowDrift(float2 xz)
+{
+    const float2 a = float2(dot(xz, float2(0.8, 0.6)), dot(xz, float2(-0.6, 0.8)));
+    const float2 b = float2(dot(xz, float2(0.28, -0.96)), dot(xz, float2(0.96, 0.28)));
+    return saturate(0.5 + 0.42 * SnowGradientNoise(a / 26.0) + 0.22 * SnowGradientNoise(b / 7.3 + 17.0));
+}
+
 uint PackColor(float4 c)
 {
     const uint4 v = (uint4)round(saturate(c) * 255.0);
@@ -420,14 +449,21 @@ void SurfaceCS(uint3 id : SV_DispatchThreadID)
             }
         }
         // Snow on what the ground's own snow pass (TWeatherSnow) does not cover: units, the land outside the map, and
-        // the ground too when that pass is not there (Box.y 0). The same melt line as that pass, by the facing alone.
+        // the ground too when that pass is not there (Box.y 0). The ground pass's drift and melt line at the same place,
+        // so a unit carries snow only where the ground beside it does. On units it gathers more slowly and only on what
+        // faces nearly straight up (roofs, decks, tops), never down their walls.
         const float groundDrawn = inside ? ground * Box.y : 0.0;
         if (snow > 0.0 && !dry && groundDrawn < 1.0) {
-            const float3 snowLight = saturate(0.55 + Ambient.rgb * 0.3 + SunColor.rgb * saturate(dot(n, Sun.xyz)) * 0.35);
-            const float drift = Noise2(p.xz / 23.0) * 0.6 + Noise2(p.xz / 5.3 + 17.0) * 0.4;
-            const float edge = lerp(1.12, 0.5, snow) + (drift - 0.5) * 0.18;
-            const float patches = saturate((drift * 0.85 + 0.3 - (1.0 - snow) * 1.15) / 0.2);
-            const float cover = saturate((facing - edge) / 0.1) * patches * lerp(0.6, 1.0, ground) * (1.0 - groundDrawn);
+            const float drift = SnowDrift(p.xz);
+            const float onUnit = 1.0 - ground;
+            const float amount = lerp(snow, snow * snow * snow, onUnit);
+            const float edge = lerp(lerp(1.12, 0.5, amount), lerp(1.05, 0.78, amount), onUnit) + (drift - 0.5) * 0.18;
+            const float patches = saturate((drift * 0.85 + 0.3 - (1.0 - amount) * 1.15) / 0.2);
+            const float cover = saturate((facing - edge) / 0.08) * patches * (1.0 - groundDrawn);
+            // Lit as the ground pass lights snow: the map's sun and a cold sky, bright blue-white, a soft top.
+            const float lit = saturate((dot(n, Sun.xyz) + 0.25) / 1.25);
+            float3 snowLight = float3(0.84, 0.86, 0.9) * (SunColor.rgb * lit + Ambient.rgb * float3(0.86, 0.93, 1.07));
+            snowLight = saturate(snowLight / (1.0 + 0.22 * snowLight));
             Layer(add, keep, snowLight, cover);
         }
         // A cold haze while it snows: the air in front of far land, growing with the distance, so the strategic view
