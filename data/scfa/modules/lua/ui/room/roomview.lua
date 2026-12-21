@@ -559,7 +559,7 @@ function LobbyView:LinkOf(player)
         for _, link in links.peers do
             if link.id == tostring(player.OwnerID) or (link.login ~= '' and link.login == player.PlayerName) then
                 if link.connected then
-                    if link.localType == 'relay' or link.remoteType == 'relay' then
+                    if link.path == 'relayed' or link.localType == 'relay' or link.remoteType == 'relay' then
                         return 'relay', C.warn, link
                     end
                     return 'direct', C.good, link

@@ -108,8 +108,12 @@ TEST_F(
     check('wide', 'direct')
     -- The full client's ScfaNet_Links can come from NetDetailsLua instead of NetLinksLua.
     view.links.mode, view.links.links = 'peer', 'native'
+    peer.path = 'direct'
     check('wideRated', 'direct')
-    peer.remoteType = 'relay'
+    peer.path = 'relayed'
+    check('wideRated', 'relay')
+    view.links.mode, view.links.links = 'native', nil
+    peer.path, peer.remoteType = nil, 'relay'
     check('narrow', 'relay')
     peer.connected = false
     check('wide', 'linking')
