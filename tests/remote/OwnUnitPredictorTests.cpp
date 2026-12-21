@@ -12,6 +12,7 @@
 #include <functional>
 #include <iterator>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -1086,4 +1087,109 @@ TEST(
   ASSERT_TRUE(predictor.RawAt(kTank, 30, at));
   EXPECT_NEAR(at.px, 0.0f, 1e-3f);
   EXPECT_NEAR(at.pz, 3.0f, 0.05f);
+}
+
+TEST(
+  OwnUnitPredictor,
+  AMoveNotInTheDataYetGoesByTheRouteTheClientGuessed
+)
+{
+  // Issue #795: before the server's data has the order, the unit went straight at its point; with a route the client
+  // guessed round something in the way, it goes by that route.
+  const auto run = [](const bool withPlanner) {
+    COwnUnitPredictor predictor;
+    if (withPlanner) {
+      predictor.SetRoutePlanner([](std::uint32_t, float, float, float, float, std::vector<std::array<float, 2>>& out) {
+        out = {{3.0f, 3.0f}, {0.0f, 6.0f}};
+      });
+    }
+    for (std::int32_t beat = 0; beat <= 2; ++beat) {
+      predictor.OnServerTransform(beat, kTank, At(0.0f, 0.0f), Tank());
+      predictor.EndServerBeat(beat);
+    }
+    COwnUnitPredictor::SSentCommand command;
+    command.move = true;
+    command.ids = {kTank};
+    command.z = 6.0f;
+    command.expectedBeat = 3;
+    predictor.OnCommandSent(command);
+    SSynthTransform early;
+    SSynthTransform end;
+    EXPECT_TRUE(predictor.RawAt(kTank, 3 + predictor.ReactionBeats() + 4, early));
+    EXPECT_TRUE(predictor.RawAt(kTank, 34, end));
+    return std::make_pair(early, predictor.Stats().routesGuessed);
+  };
+  const auto [straight, none] = run(false);
+  EXPECT_NEAR(straight.px, 0.0f, 1e-3f);
+  EXPECT_EQ(none, 0u);
+  const auto [round, guessed] = run(true);
+  EXPECT_GT(round.px, 0.5f);
+  EXPECT_EQ(guessed, 1u);
+}
+
+TEST(
+  OwnUnitPredictor,
+  TheServersRouteTakesOverFromTheGuessedOne
+)
+{
+  COwnUnitPredictor predictor;
+  predictor.SetRoutePlanner([](std::uint32_t, float, float, float, float, std::vector<std::array<float, 2>>& out) {
+    out = {{-3.0f, 3.0f}, {0.0f, 6.0f}}; // round the left
+  });
+  for (std::int32_t beat = 0; beat <= 2; ++beat) {
+    predictor.OnServerTransform(beat, kTank, At(0.0f, 0.0f), Tank());
+    predictor.EndServerBeat(beat);
+  }
+  COwnUnitPredictor::SSentCommand command;
+  command.move = true;
+  command.ids = {kTank};
+  command.z = 6.0f;
+  command.expectedBeat = 3;
+  predictor.OnCommandSent(command);
+  predictor.OnCommandAnswered(3);
+  SSynthTransform at;
+  ASSERT_TRUE(predictor.RawAt(kTank, 9, at));
+  EXPECT_LT(at.px, -0.5f); // the guess
+  // The server's route goes round the right: it wins.
+  for (std::int32_t beat = 3; beat <= 4; ++beat) {
+    predictor.OnServerTransform(beat, kTank, At(0.0f, 0.0f), Tank());
+    if (beat == 4) {
+      const std::array<float, 2> corners[] = {{3.0f, 3.0f}, {0.0f, 6.0f}};
+      predictor.OnServerPath(beat, kTank, corners);
+    }
+    predictor.EndServerBeat(beat);
+  }
+  ASSERT_TRUE(predictor.RawAt(kTank, 10, at));
+  EXPECT_GT(at.px, 0.5f);
+}
+
+TEST(
+  OwnUnitPredictor,
+  AUnitPastAGuessedCornerGoesOnFromTheLegItIsOn
+)
+{
+  // The route was guessed from (0, 0) by (3, 3) to (0, 6); the data then shows the unit at (1.5, 4.5), on the second
+  // leg. It goes on towards (0, 6), not back to (3, 3).
+  COwnUnitPredictor predictor;
+  predictor.SetRoutePlanner([](std::uint32_t, float, float, float, float, std::vector<std::array<float, 2>>& out) {
+    out = {{3.0f, 3.0f}, {0.0f, 6.0f}};
+  });
+  for (std::int32_t beat = 0; beat <= 2; ++beat) {
+    predictor.OnServerTransform(beat, kTank, At(0.0f, 0.0f), Tank());
+    predictor.EndServerBeat(beat);
+  }
+  COwnUnitPredictor::SSentCommand command;
+  command.move = true;
+  command.ids = {kTank};
+  command.z = 6.0f;
+  command.expectedBeat = 10;
+  predictor.OnCommandSent(command);
+  for (std::int32_t beat = 3; beat <= 4; ++beat) { // standing there: nothing to carry on before the order
+    predictor.OnServerTransform(beat, kTank, At(1.5f, 4.5f), Tank());
+    predictor.EndServerBeat(beat);
+  }
+  SSynthTransform at;
+  ASSERT_TRUE(predictor.RawAt(kTank, 10 + predictor.ReactionBeats() + 3, at));
+  EXPECT_LT(at.px, 1.5f);
+  EXPECT_GT(at.pz, 4.5f);
 }

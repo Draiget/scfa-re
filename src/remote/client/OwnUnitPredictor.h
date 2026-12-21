@@ -78,6 +78,7 @@ namespace scfa::remote::client
     std::uint64_t reactionsMeasured = 0;  // orders whose start the server's data showed (ReactionBeats)
     std::uint64_t paths = 0;              // routes taken from the server (OnServerPath)
     std::uint64_t pathsUnknown = 0;       // of them, for a unit not known yet (kept until it comes)
+    std::uint64_t routesGuessed = 0;      // moves the client guessed a route round something for (RoutePlanner)
   };
 
   class COwnUnitPredictor
@@ -94,6 +95,24 @@ namespace scfa::remote::client
     [[nodiscard]] const SPredictConfig& Config() const noexcept
     {
       return mConfig;
+    }
+    /**
+     * Issue #795: the route to guess for unit `id` from (fromX, fromZ) to an order's point (toX, toZ), round what the
+     * client knows stands in the way (PredictRoute.h); empty `corners`: straight there. Without it, straight.
+     */
+    using RoutePlanner = std::function<void(
+      std::uint32_t id,
+      float fromX,
+      float fromZ,
+      float toX,
+      float toZ,
+      std::vector<std::array<float, 2>>& corners
+    )>;
+    void SetRoutePlanner(
+      RoutePlanner planner
+    )
+    {
+      mPlanner = std::move(planner);
     }
     /** The terrain ground-following units stand on; without it their height is carried from the data. */
     void SetHeights(
@@ -215,6 +234,10 @@ namespace scfa::remote::client
       // One unit of a group moved together: the point is a guess at its place in the formation the sim lays out
       // around the target, so once the data shows the unit acting on the order, the data's motion leads, not the point.
       bool guessed = false;
+      // Issue #795: the route the client guessed for it round what stands in the way (corners, world x, z); empty:
+      // straight there.
+      std::vector<std::array<float, 2>> route;
+      std::array<float, 2> routeFrom{}; // where the unit stood when it was guessed
     };
     struct SUnit
     {
@@ -267,6 +290,7 @@ namespace scfa::remote::client
 
     SPredictConfig mConfig;
     HeightAt mHeights;
+    RoutePlanner mPlanner;
     std::unordered_map<std::uint32_t, SUnit> mUnits;
     // Issue #795: routes for units not known yet (the beat and the corners), taken with their first transform.
     std::unordered_map<std::uint32_t, std::pair<std::int32_t, std::vector<std::array<float, 2>>>> mWaitingPaths;

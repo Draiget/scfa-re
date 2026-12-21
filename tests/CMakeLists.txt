@@ -243,7 +243,8 @@ set_tests_properties(interp_buffer PROPERTIES LABELS "Headless")
 # Added in our engine implementation (docs/CLIENT_SERVER.md "Own units on the client"): the server-mode client's
 # prediction of its own units against a scripted server; no engine needed.
 add_executable(scfa_own_unit_predictor_tests EXCLUDE_FROM_ALL remote/OwnUnitPredictorTests.cpp remote/WalkPhaseTests.cpp
-  ${CMAKE_SOURCE_DIR}/src/remote/client/OwnUnitPredictor.cpp ${CMAKE_SOURCE_DIR}/src/remote/client/BeatSynthesis.cpp)
+  remote/PredictRouteTests.cpp ${CMAKE_SOURCE_DIR}/src/remote/client/OwnUnitPredictor.cpp
+  ${CMAKE_SOURCE_DIR}/src/remote/client/PredictRoute.cpp ${CMAKE_SOURCE_DIR}/src/remote/client/BeatSynthesis.cpp)
 target_include_directories(scfa_own_unit_predictor_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(scfa_own_unit_predictor_tests PRIVATE gtest_main)
 set_target_properties(scfa_own_unit_predictor_tests PROPERTIES FOLDER "Tests/Headless")
