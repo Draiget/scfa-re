@@ -22,9 +22,12 @@ import org.libsdl.app.SDLSurface;
  * the folder GameFiles.home names (SDL_GetAndroidExternalStoragePath, else the private one) itself.
  */
 public class GameActivity extends SDLActivity {
+    // The launcher status query runs on a Binder thread. Publish SDL's state after creation.
+    private static volatile boolean running;
+
     /** Whether the game runs: it ends with the process it was started in (onDestroy). */
     static boolean runs() {
-        return mActivityCreated;
+        return running;
     }
 
     @Override
@@ -32,6 +35,7 @@ public class GameActivity extends SDLActivity {
         // The setup page did this, but Android can bring back a game that was killed without that page.
         GameFiles.finishImports(this);
         super.onCreate(savedInstanceState);
+        running = mActivityCreated;
     }
 
     @Override
