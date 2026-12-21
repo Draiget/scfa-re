@@ -98,35 +98,6 @@ float WeatherGradientNoise(float2 p)
     return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y) * 1.4;
 }
 
-// The snow's own surface (world units over the ground): a slow swell, and near the camera (`near` 0..1) ridges the wind
-// drew out along its direction, with finer ones turned a little against them.
-float WeatherSnowHeight(float2 xz, float near)
-{
-    float2 wind = WeatherSnowParams.yz;
-    float2 q = float2(dot(xz, wind), dot(xz, float2(-wind.y, wind.x)));
-    float ridge = 1.0 - abs(WeatherGradientNoise(q * float2(0.12, 0.55)));
-    float2 r = float2(dot(q, float2(0.96, 0.28)), dot(q, float2(-0.28, 0.96)));
-    float fine = WeatherGradientNoise(r * float2(0.35, 1.4) + 7.0);
-    float swell = WeatherGradientNoise(xz * 0.03 + 3.0) + 0.5 * WeatherGradientNoise(xz * 0.071 + 11.0);
-    return swell * 0.7 + (ridge * ridge * 0.16 + fine * 0.035) * near;
-}
-
-// The snow's surface over the ground at xz: the swell and wind ridges, and near the camera (`near` 0..1) soft lumps of
-// packed snow (`lumps` 1 on a top, 0 in a hollow, 0.5 away from the camera) and a faint grain that fades before it is
-// smaller than a pixel (`grainScale`: world units a pixel).
-float WeatherSnowSurface(float2 xz, float near, float grainScale, out float lumps)
-{
-    lumps = 0.5;
-    float fine = 0.0;
-    if (near > 0.0) {
-        float2 q = float2(dot(xz, float2(0.6, 0.8)), dot(xz, float2(-0.8, 0.6)));
-        lumps = saturate(0.5 + 0.55 * (WeatherGradientNoise(q * 1.3) * 0.65 + WeatherGradientNoise(q * 3.1 + 11.0) * 0.35));
-        fine = WeatherGradientNoise(q * 7.0) * saturate((0.05 - grainScale) / 0.03) * 0.004 +
-               WeatherGradientNoise(q * 17.0 + 5.0) * saturate((0.015 - grainScale) / 0.01) * 0.0012;
-    }
-    return WeatherSnowHeight(xz, near) + (lumps - 0.5) * 0.03 * near + fine;
-}
-
 // WeatherGradientNoise with its slope (d/dp) worked out alongside, so the snow's normal needs one evaluation and not
 // three.
 float WeatherGradientNoiseD(float2 p, out float2 slope)
@@ -149,7 +120,18 @@ float WeatherGradientNoiseD(float2 p, out float2 slope)
     return (a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y) * 1.4;
 }
 
-// WeatherSnowSurface's height with its slope along x and z (`slope`), from the same terms.
+// How much of a pattern repeating every `period` world units shows in the slope when a pixel covers `grainScale` units:
+// all of it while the pixel is under a quarter of the period, none past half, so a pattern finer than the pixels does
+// not shimmer in the light.
+float WeatherSlopeFade(float period, float grainScale)
+{
+    return saturate((period * 0.5 - grainScale) / (period * 0.25));
+}
+
+// The snow's surface over the ground at xz (world units over it): a slow swell, near the camera (`near` 0..1) ridges the
+// wind drew out along its direction with finer ones turned a little against them, soft lumps of packed snow (`lumps` 1
+// on a top, 0 in a hollow, 0.5 away from the camera) and a faint grain that fades before it is smaller than a pixel
+// (`grainScale`: world units a pixel). `slope` is its slope along x and z, worked out with the height.
 float WeatherSnowSurfaceD(float2 xz, float near, float grainScale, out float lumps, out float2 slope)
 {
     float2 wind = WeatherSnowParams.yz;
@@ -158,10 +140,10 @@ float WeatherSnowSurfaceD(float2 xz, float near, float grainScale, out float lum
     float2 dn;
     float ridgeNoise = WeatherGradientNoiseD(q * float2(0.12, 0.55), dn);
     float ridge = 1.0 - abs(ridgeNoise);
-    float2 ridgeQ = -sign(ridgeNoise) * dn * float2(0.12, 0.55);
+    float2 ridgeQ = -sign(ridgeNoise) * dn * float2(0.12, 0.55) * WeatherSlopeFade(1.0 / 0.55, grainScale);
     float2 r = float2(dot(q, float2(0.96, 0.28)), dot(q, float2(-0.28, 0.96)));
     float ridgeFine = WeatherGradientNoiseD(r * float2(0.35, 1.4) + 7.0, dn);
-    float2 fineR = dn * float2(0.35, 1.4);
+    float2 fineR = dn * float2(0.35, 1.4) * WeatherSlopeFade(1.0 / 1.4, grainScale);
     float2 fineQ = fineR.x * float2(0.96, 0.28) + fineR.y * float2(-0.28, 0.96);
     float2 heightQ = (2.0 * ridge * 0.16 * ridgeQ + 0.035 * fineQ) * near;
     float2 swellSlope;
@@ -181,7 +163,8 @@ float WeatherSnowSurfaceD(float2 xz, float near, float grainScale, out float lum
         float raw = 0.5 + 0.55 * (WeatherGradientNoiseD(q2 * 1.3, d1) * 0.65 + WeatherGradientNoiseD(q2 * 3.1 + 11.0, d2) * 0.35);
         lumps = saturate(raw);
         float inside = (raw > 0.0 && raw < 1.0) ? 1.0 : 0.0;
-        float2 lumpsQ = 0.55 * (d1 * 1.3 * 0.65 + d2 * 3.1 * 0.35) * inside;
+        float2 lumpsQ = 0.55 * (d1 * 1.3 * 0.65 * WeatherSlopeFade(1.0 / 1.3, grainScale) +
+                                d2 * 3.1 * 0.35 * WeatherSlopeFade(1.0 / 3.1, grainScale)) * inside;
         float k1 = saturate((0.05 - grainScale) / 0.03) * 0.004;
         float k2 = saturate((0.015 - grainScale) / 0.01) * 0.0012;
         float2 d3;
@@ -192,6 +175,13 @@ float WeatherSnowSurfaceD(float2 xz, float near, float grainScale, out float lum
         slope += surfQ.x * float2(0.6, 0.8) + surfQ.y * float2(-0.8, 0.6);
     }
     return height;
+}
+
+// The snow's surface height alone (the tessellated snow raises its vertices by it).
+float WeatherSnowSurface(float2 xz, float near, float grainScale, out float lumps)
+{
+    float2 unusedSlope;
+    return WeatherSnowSurfaceD(xz, near, grainScale, lumps, unusedSlope);
 }
 
 // How much of the ground at p (x, height, z) with normal n lies under snow, for a snow amount (0..1); `ramp` is how
