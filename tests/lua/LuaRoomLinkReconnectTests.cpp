@@ -1,5 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.
+// Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
+// Reconnecting a native peer from the lobby screen's link column (data/scfa/modules/lua/ui/room/roomview.lua and
+// ScfaNet_ReconnectPeer in src/moho/ui/NetLinksLua.cpp): only the seated player's link, other clicks keep the slot
+// menu.
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -11,7 +14,7 @@
 
 namespace
 {
-  class RoomView : public scfa_lua_tests::LuaFixture
+  class LuaRoomLinkReconnect : public scfa_lua_tests::LuaFixture
   {
   protected:
     void SetUp() override
@@ -58,20 +61,38 @@ namespace
 } // namespace
 
 TEST_F(
-  RoomView,
-  OnlyReconnectsTheSelectedPeer
+  LuaRoomLinkReconnect,
+  TheBindingTakesOnlyAWholeTextId
 )
 {
+  // The binding lives in the client's UI sources; the Linux sim-only test build has no such form.
+  moho::CScrLuaInitForm* found = nullptr;
   for (auto* form = moho::SCR_UserLuaInitSet().mForms; form; form = form->mNextInSet) {
     if (form->mName && std::string_view(form->mName) == "ScfaNet_ReconnectPeer") {
-      form->Run(&state);
+      found = form;
       break;
     }
   }
-  // Real binding, no live peer. Then record requests without starting a network session.
+  if (found == nullptr) {
+    GTEST_SKIP() << "ScfaNet_ReconnectPeer is not linked into this build";
+  }
+  found->Run(&state);
+  // No live peer: a well-formed ID asks and gets no link; the rest never reach the links.
   Run(R"(
     assert(ScfaNet_ReconnectPeer('42') == false)
     assert(ScfaNet_ReconnectPeer('42x') == false)
+    assert(ScfaNet_ReconnectPeer('-1') == false)
+    assert(ScfaNet_ReconnectPeer(42) == false)
+  )");
+}
+
+TEST_F(
+  LuaRoomLinkReconnect,
+  OnlyReconnectsTheSelectedPeer
+)
+{
+  // Requests are recorded instead of starting a network session.
+  Run(R"(
     function ScfaNet_ReconnectPeer(id) requested = id; return true end
     local function check(layout, label)
         assert(view:LinkOf(players[2]) == label)
@@ -85,8 +106,9 @@ TEST_F(
     check('narrow', 'relay')
     peer.connected = false
     check('wide', 'linking')
-    peer.state = 'failed'
-    check('wide', 'failed')
+    -- A native link the engine dropped reports 'disconnected' (netlink LinkStateName has no failed state).
+    peer.state = 'disconnected'
+    check('wide', 'linking')
     assert(click(100))
     players[2] = {Human = true, OwnerID = 77, PlayerName = 'Other'}
     menu.pick(menu.items[1])
@@ -95,7 +117,7 @@ TEST_F(
 }
 
 TEST_F(
-  RoomView,
+  LuaRoomLinkReconnect,
   OtherClicksKeepSlotBehaviour
 )
 {
