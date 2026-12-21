@@ -209,8 +209,7 @@ namespace moho
       const float pixels[] = {c.viewRect[2] * 0.5f, c.viewRect[3] * 0.5f, c.grid[3], snow ? 1.0f : 0.0f};
       float color[4]{};
       for (int i = 0; i < 3; ++i) {
-        color[i] =
-          std::min(1.0f, c.ambient[i] * (snow ? 1.0f : 0.9f) + c.sunColor[i] * (snow ? 0.6f : 0.25f) + c.sun[3]);
+        color[i] = c.ambient[i] * (snow ? 1.0f : 0.9f) + c.sunColor[i] * (snow ? 0.6f : 0.25f);
       }
       if (snow) {
         // Flakes read white whatever the sun's tint, as on the other renderers (WeatherShader.h PrecipitationVS).
@@ -218,6 +217,9 @@ namespace moho
         for (int i = 0; i < 3; ++i) {
           color[i] += (grey - color[i]) * 0.7f;
         }
+      }
+      for (int i = 0; i < 3; ++i) {
+        color[i] = std::min(1.0f, color[i] + c.sun[3]); // then the lightning's flash
       }
       color[3] = c.particle[3] * c.eye[3] * (snow ? 1.0f : 1.3f);
       batcher.Setup("TWeatherFall");

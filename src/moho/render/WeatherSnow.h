@@ -179,7 +179,7 @@ float4 WeatherSnowPS(VS_OUTPUT input) : COLOR
     float grainPixels = max(length(ddx(grainAt)), length(ddy(grainAt)));
     float resolved = saturate((0.8 - grainPixels) / 0.4);
     float sparkle = pow(saturate(dot(facetNormal, h)), 350.0);
-    c += SunColor * (step(0.7, grain) * grainShape * sparkle * shadow * resolved * 10.0);
+    c += SunColor * LightingMultiplier * (step(0.7, grain) * grainShape * sparkle * shadow * resolved * 5.0);
     // Where the drift is thin a little of the ground shows through.
     float4 result = float4(c, cover * lerp(0.8, 1.0, saturate(drift * 1.6 - 0.2)));
     if (debugView) {
