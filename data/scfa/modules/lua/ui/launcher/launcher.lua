@@ -504,7 +504,10 @@ local function GameGrid(parent, launcher)
     viewport:DisableHitTest()
     viewport.Left:Set(grid.Left)
     viewport.Right:Set(function() return grid.Right() - Scale(10) end)
-    viewport.Top:Set(function() return grid.Top() + HeadRoom() end)
+    local function ViewportTop()
+        return grid.Top() + HeadRoom()
+    end
+    viewport.Top:Set(ViewportTop)
     viewport.Bottom:Set(grid.Bottom)
     Theme.SizeFromEdges(viewport)
     viewport:SetClip(true)
@@ -639,6 +642,8 @@ local function GameGrid(parent, launcher)
 
     function grid:SetMode(mode)
         self.mode = mode
+        -- The mode is a plain field. Re-evaluate the cached top so the first row leaves the sortable titles clear.
+        viewport.Top:Set(ViewportTop)
         Prefs.SetToCurrentProfile('scfa_launcher_view', mode)
         self.shape = false
         self:ResetScroll()
