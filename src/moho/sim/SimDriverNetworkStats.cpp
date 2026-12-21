@@ -336,6 +336,67 @@ void CSimDriver::DrawNetworkStatsPanel(
   // Release the retained font handle.
 }
 
+void CSimDriver::TakeNetGraphSample(
+  SNetGraphSample& out
+)
+{
+  fa::mutex::scoped_lock lock(mLock);
+  out = SNetGraphSample{};
+  const int lastDispatchedBeat = mDispatchBeat - 1;
+  out.mBeat = lastDispatchedBeat;
+
+  int availableBeat = 0;
+  mClientManager->GetAvailableBeat(availableBeat);
+  out.mPending = (mNextIssueBeat - 1) - availableBeat;
+  out.mReady = availableBeat - lastDispatchedBeat;
+  out.mQueued = static_cast<int>(mSyncDataQueue.Size());
+  out.mSimStepMs = mSimSpeedSamples.Median();
+  out.mTopSpeed = mCurrentSimRate;
+  out.mWantedSpeed = mClientManager->GetSimRateRequested();
+  out.mRealSpeed = mClientManager->GetSimRate();
+
+  const SClientBottleneckInfo bottleneck = mClientManager->GetBottleneckInfo();
+  out.mWaitKind = static_cast<int>(bottleneck.mType);
+  out.mWaitBeat = bottleneck.mVal;
+  const unsigned int end = bottleneck.mSubobj.Max();
+  for (unsigned int value = bottleneck.mSubobj.GetNext(std::numeric_limits<unsigned int>::max()); value != end;
+       value = bottleneck.mSubobj.GetNext(value)) {
+    out.mWaitFor.push_back(static_cast<int>(value));
+  }
+
+  const IClient* const local = mClientManager->GetLocalClient();
+  const int count = static_cast<int>(mClientManager->NumberOfClients());
+  out.mPeers.reserve(static_cast<std::size_t>(count));
+  for (int i = 0; i < count; ++i) {
+    IClient* const client = mClientManager->GetClient(i);
+    if (client == nullptr) {
+      continue;
+    }
+    if (client == local) {
+      out.mLocalClient = i;
+    }
+    SNetGraphPeer& peer = out.mPeers.emplace_back();
+    peer.mClient = i;
+    peer.mName = client->GetNickname().c_str();
+    peer.mEjecting = !client->NoEjectionPending();
+    if (peer.mEjecting) {
+      continue;
+    }
+    std::uint32_t remoteDispatchedBeat = 0;
+    client->GetLatestBeatDispatchedRemote(remoteDispatchedBeat);
+    const int remoteDispatched = static_cast<int>(remoteDispatchedBeat);
+    peer.mPingMs = client->GetStatusMetricA();
+    peer.mMaxSpeed = client->GetSimRate();
+    std::uint32_t queuedBeat = 0;
+    client->GetQueuedBeat(queuedBeat);
+    peer.mData = static_cast<int>(queuedBeat) - lastDispatchedBeat;
+    peer.mBehind = lastDispatchedBeat - remoteDispatched;
+    std::uint32_t availableBeatRemote = 0;
+    client->GetAvailableBeatRemote(availableBeatRemote);
+    peer.mAvail = static_cast<int>(availableBeatRemote) - remoteDispatched;
+  }
+}
+
 namespace
 {
   void DrawSimDriverNetworkStats(

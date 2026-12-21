@@ -467,6 +467,40 @@ namespace moho
      */
     void DrawNetworkStatsPanel(CD3DPrimBatcher* batcher, float anchorX, float anchorY, float scaleX, float scaleY);
 
+    /** Added in our engine implementation: one player's link as the net graph reads it (beats relative to ours). */
+    struct SNetGraphPeer
+    {
+      int mClient = 0; // 0-based, as the client manager counts
+      std::string mName;
+      bool mEjecting = false;
+      float mPingMs = 0.0f;
+      int mMaxSpeed = 0;
+      int mData = 0;   // beats of this player's orders past our last dispatched beat
+      int mBehind = 0; // beats this player's dispatch trails ours
+      int mAvail = 0;  // beats this player has and has not dispatched
+    };
+
+    /** Added in our engine implementation: the lockstep numbers the net graph (net_Graph) samples each beat. */
+    struct SNetGraphSample
+    {
+      int mBeat = 0; // the last beat dispatched
+      int mPending = 0;
+      int mReady = 0;
+      int mQueued = 0;
+      float mSimStepMs = 0.0f;
+      int mTopSpeed = 0;
+      int mWantedSpeed = 0;
+      int mRealSpeed = 0;
+      int mWaitKind = 0; // 0 nothing, 1 readiness, 2 data, 3 ack
+      int mWaitBeat = 0;
+      std::vector<int> mWaitFor; // 0-based clients the sim waits for
+      int mLocalClient = -1;
+      std::vector<SNetGraphPeer> mPeers;
+    };
+
+    /** Added in our engine implementation: fills `out` with what DrawNetworkStatsPanel shows, as numbers. */
+    void TakeNetGraphSample(SNetGraphSample& out);
+
     /** Added in our engine implementation: `sleepMilliseconds` lets shutdown poll the stopping thread faster. */
     DWORD PerformNextEvent(DWORD sleepMilliseconds = 100);
 

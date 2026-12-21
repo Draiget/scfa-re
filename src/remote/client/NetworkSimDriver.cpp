@@ -1149,6 +1149,22 @@ namespace scfa::remote::client
     snapshot.stallSeconds = stats.stallSeconds;
     snapshot.catchUps = stats.catchUps;
     CServerLaneMeter::Get().RecordInterp(snapshot);
+
+    const SPredictStats& predicted = mPredict.Stats();
+    SServerPredictSnapshot predict;
+    predict.on = mPredict.Config().enabled;
+    predict.commands = predicted.commands;
+    predict.moveCommands = predicted.moveCommands;
+    predict.answered = predicted.answered;
+    predict.refused = predicted.refused;
+    predict.corrections = predicted.corrections;
+    predict.snaps = predicted.snaps;
+    predict.correctionSum = predicted.correctionSum;
+    predict.correctionMost = predicted.correctionMost;
+    predict.displayed = predicted.displayed;
+    predict.ledDisplayed = predicted.ledDisplayed;
+    predict.predictedDisplayed = predicted.predictedDisplayed;
+    CServerLaneMeter::Get().RecordPredict(predict);
   }
 
   void CNetworkSimDriver::StampView(
