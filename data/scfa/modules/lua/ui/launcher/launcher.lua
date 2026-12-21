@@ -364,10 +364,10 @@ end
 -- The list view's columns: title, from and to (shares of the width), what the column sorts by.
 local kListColumns = {
     { Mark('Type'), 0, 0.08, function(item) return (NetworkKind(item)) end },
-    { Mark('Title'), 0.08, 0.40, function(item) return item.title end },
-    { Mark('Map'), 0.40, 0.60, function(item) return GameCards.MapName(item.map) end },
-    { Mark('Players'), 0.60, 0.68, function(item) return GameCards.Seats(item) end },
-    { Mark('Avg. rating'), 0.68, 0.78, function(item)
+    { Mark('Title'), 0.08, 0.33, function(item) return item.title end },
+    { Mark('Map'), 0.33, 0.50, function(item) return GameCards.MapName(item.map) end },
+    { Mark('Players'), 0.50, 0.62, function(item) return GameCards.Seats(item) end },
+    { Mark('Avg. rating'), 0.62, 0.78, function(item)
         local _, average = TeamFigures(item)
         return average
     end },
@@ -376,6 +376,45 @@ local kListColumns = {
     end },
     { Mark('Host'), 0.88, 1.0, function(item) return item.host end },
 }
+
+--- `items` in the order `sort` (Widgets.SortState) picks; the tiles and the list show the same order.
+local function SortedGames(items, sort)
+    for _, column in kListColumns do
+        if column[1] == sort.column then
+            return Widgets.Sorted(items, column[4], sort.down)
+        end
+    end
+    return items
+end
+
+--- The column and direction a pick in the Sort by menu sets: the same column keeps its direction, nil is the default.
+local function PickedSort(sort, column)
+    return column, column ~= nil and column == sort.column and sort.down or false
+end
+
+--- The Sort by button's text.
+local function SortLabel(sort)
+    return sort.column and T('Sort by %s', T(sort.column)) or T('Sort by')
+end
+
+--- Rows for the Custom Games toolbar. The list/grid buttons mark the right edge, beside the details in a low
+--- window. Measure the translated controls, including the selected sort column, in the same pixels as the available
+--- space. Keep the filters and sort together unless even a row of their own would overlap.
+local function ToolbarRows(view, low)
+    local gap = Scale(low and 8 or 18)
+    local required = view.sortBy.Width() + Scale(4) + view.sortDirection.Width()
+    if low then
+        required = required + gap + view.filterButton.Width()
+    else
+        for _, box in view.filterList do
+            required = required + gap + box.Width()
+        end
+    end
+    if view.search.Right() + gap + required + Scale(12) <= view.listButton.Left() then
+        return 1
+    end
+    return required <= view.gridButton.Right() - view.games.Left() and 2 or 3
+end
 
 --- One game as a row of the list.
 local function MakeRow(grid, launcher)
@@ -430,7 +469,7 @@ local function GameGrid(parent, launcher)
     grid.mode = Prefs.GetFromCurrentProfile('scfa_launcher_view') or 'grid'
     grid.selectedKey = false
     grid.hoverKey = false
-    -- The list view's titles: a click sorts by one (the tiles keep the launcher's own order).
+    -- Both views share the list headers' sort keys and profile setting.
     grid.sort = Widgets.SortState('games')
     local header = Group(grid)
     header.Left:Set(grid.Left)
@@ -465,7 +504,10 @@ local function GameGrid(parent, launcher)
     viewport:DisableHitTest()
     viewport.Left:Set(grid.Left)
     viewport.Right:Set(function() return grid.Right() - Scale(10) end)
-    viewport.Top:Set(function() return grid.Top() + HeadRoom() end)
+    local function ViewportTop()
+        return grid.Top() + HeadRoom()
+    end
+    viewport.Top:Set(ViewportTop)
     viewport.Bottom:Set(grid.Bottom)
     Theme.SizeFromEdges(viewport)
     viewport:SetClip(true)
@@ -594,19 +636,14 @@ local function GameGrid(parent, launcher)
     end
 
     function grid:SetItems(items)
-        self.items = items
-        if self.mode == 'list' then
-            for _, column in kListColumns do
-                if column[1] == self.sort.column then
-                    self.items = Widgets.Sorted(items, column[4], self.sort.down)
-                end
-            end
-        end
+        self.items = SortedGames(items, self.sort)
         self:Paint()
     end
 
     function grid:SetMode(mode)
         self.mode = mode
+        -- The mode is a plain field. Re-evaluate the cached top so the first row leaves the sortable titles clear.
+        viewport.Top:Set(ViewportTop)
         Prefs.SetToCurrentProfile('scfa_launcher_view', mode)
         self.shape = false
         self:ResetScroll()
@@ -826,16 +863,43 @@ local function BuildOnlinePage(launcher, page)
 
     view.filters = {}
     view.filterList = {}
-    local lastFilter = view.search
-    -- One row when the button, the search, the filters and the view buttons fit; else the filters go under them.
+    local lastFilter
+    local sortWidth = 156
     local function OneRow()
-        local need = view.hostButton.Width() + view.search.Width() + Scale(12 + 18 + 34 + 4 + 34)
-        for _, box in view.filterList do
-            need = need + box.Width() + Scale(18)
-        end
-        return need <= games.Width()
+        return ToolbarRows(view, low) == 1
     end
     view.toolbarOneRow = OneRow
+    local function FilterLeft()
+        return OneRow() and view.search.Right() + Scale(low and 8 or 18) or games.Left()
+    end
+    local function FilterTop()
+        return OneRow() and games.Top() or view.hostButton.Bottom() + Scale(8)
+    end
+    local function SetSort(column, down)
+        view.grid.sort:Set(column, down)
+        view.grid:ScrollToFloat(1)
+        launcher:Refresh()
+    end
+    view.sortBy = Theme.Button(games, T('Sort by'), function()
+        local sort = view.grid.sort
+        local items = { { T('Default order'), color = not sort.column and C.accent or C.text } }
+        for _, column in kListColumns do
+            local key = column[1]
+            table.insert(items, { T(key), key = key, color = key == sort.column and C.accent or C.text })
+        end
+        Widgets.Dropdown(view.sortBy, items, function(item)
+            SetSort(PickedSort(sort, item.key))
+        end)
+    end, 'secondary', { icon = 'chevronDown', size = 12 })
+    -- At least sortWidth, wider when the column's name (or its translation) needs it.
+    view.sortBy.Width:Set(function()
+        local fit = Scale(32 + 8) + view.sortBy.text.Width() + view.sortBy.icon.Width()
+        return math.max(Scale(sortWidth), fit)
+    end)
+    view.sortDirection = Theme.Button(games, '', function()
+        local sort = view.grid.sort
+        if sort.column then SetSort(sort.column, not sort.down) end
+    end, 'secondary', { width = 34, icon = 'sortUp' })
     for _, entry in { { 'hidePrivate', T('Hide private') }, { 'hideModded', T('Hide sim mods') },
         { 'showStarted', T('Show started') } } do
         local key = entry[1]
@@ -846,19 +910,8 @@ local function BuildOnlinePage(launcher, page)
         end)
         box:SetOn(Prefs.GetFromCurrentProfile('scfa_launcher_' .. key) and true or false)
         local after = lastFilter
-        local first = after == view.search
-        box.Left:Set(function()
-            if first and not OneRow() then
-                return games.Left()
-            end
-            return after.Right() + Scale(18)
-        end)
-        box.Top:Set(function()
-            if OneRow() then
-                return games.Top() + math.floor((view.hostButton.Height() - box.Height()) / 2)
-            end
-            return view.hostButton.Bottom() + Scale(12)
-        end)
+        box.Left:Set(after and function() return after.Right() + Scale(18) end or FilterLeft)
+        box.Top:Set(after and after.Top or FilterTop)
         view.filters[key] = box
         table.insert(view.filterList, box)
         lastFilter = box
@@ -878,8 +931,8 @@ local function BuildOnlinePage(launcher, page)
                 item.box.onToggle(item.box)
             end, { width = 190 })
         end, 'secondary', { width = 110, icon = 'chevronDown', caps = false })
-        view.filterButton.Left:Set(function() return view.search.Right() + Scale(8) end)
-        LayoutHelpers.AtTopIn(view.filterButton, games, 0)
+        view.filterButton.Left:Set(FilterLeft)
+        view.filterButton.Top:Set(FilterTop)
     end
 
     -- Grid or list.
@@ -898,12 +951,7 @@ local function BuildOnlinePage(launcher, page)
     local listArea = Group(games)
     listArea.Left:Set(games.Left)
     listArea.Top:Set(function()
-        if low then
-            return view.hostButton.Bottom() + Scale(8)
-        elseif OneRow() then
-            return view.hostButton.Bottom() + Scale(16)
-        end
-        return view.filterList[1].Bottom() + Scale(14)
+        return view.sortBy.Bottom() + Scale(low and 8 or 16)
     end)
     listArea.Bottom:Set(function() return games.Bottom() - Scale(low and 20 or 30) end)
     local wide = function() return low or LayoutHelpers.InvScaleNumber(games.Width()) >= 940 end
@@ -918,6 +966,15 @@ local function BuildOnlinePage(launcher, page)
     end)
     view.gridButton.Right:Set(low and listArea.Right or games.Right)
     view.listButton.Right:Set(function() return view.gridButton.Left() - Scale(4) end)
+    local firstFilter = view.filterButton or view.filterList[1]
+    view.sortBy.Top:Set(function()
+        return ToolbarRows(view, low) == 3 and firstFilter.Bottom() + Scale(8) or firstFilter.Top()
+    end)
+    view.sortDirection.Top:Set(view.sortBy.Top)
+    view.sortBy.Right:Set(function() return view.sortDirection.Left() - Scale(4) end)
+    view.sortDirection.Right:Set(function()
+        return OneRow() and view.listButton.Left() - Scale(12) or view.gridButton.Right()
+    end)
     view.wide = wide
 
     view.grid = GameGrid(listArea, launcher)
@@ -1248,6 +1305,10 @@ local function RefreshOnline(launcher)
     end
     view.listButton.icon:SetIcon('list', view.grid.mode == 'list' and C.accent or C.muted)
     view.gridButton.icon:SetIcon('grid', view.grid.mode == 'grid' and C.accent or C.muted)
+    local sort = view.grid.sort
+    view.sortBy:SetLabel(SortLabel(sort))
+    view.sortDirection:SetIconName(sort.down and 'sortDown' or 'sortUp')
+    view.sortDirection:SetEnabled(sort.column ~= nil)
 end
 
 
