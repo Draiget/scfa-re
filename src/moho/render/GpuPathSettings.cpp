@@ -96,7 +96,8 @@ namespace moho
     /** Added in our engine implementation: `ren_PipelineList` (see scfa/gal/PipelineList.h). */
     TConVar<bool> gTConVar_ren_PipelineList(
       "ren_PipelineList",
-      "Vulkan: the pipelines a match draws with are built on worker threads while the player is still in the menus, "
+      "Vulkan and Direct3D 12: the pipelines a match draws with are built on worker threads while the player is still "
+      "in the menus, "
       "from the game's list of them and the player's own of what it lacked (1, the default), or each when a draw first "
       "needs it, which leaves the draw out until then (0).",
       &scfa::gal::gPipelineList
