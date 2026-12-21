@@ -206,6 +206,26 @@ namespace
     EXPECT_EQ(Str("return Kinds()"), "x2@150:url0402 g1@190:xab1401 x2@240");
   }
 
+  // One tick's score lines read in two polls are one set of counts: an army of the first poll keeps its counts for the
+  // credit when the score takes over and for what changes after.
+  TEST_F(
+    LuaReplayEvents,
+    ATickScoreLinesReadInTwoPollsAreOneSetOfCounts
+  )
+  {
+    Run(R"(
+      Write('U 150 1 x url0402', 'S 200 1 0 0 1 0 1000 0')
+      Poll()
+      Write('S 200 2 0 0 0 0 1000 0')
+      Poll()
+      running = false
+      Poll() Poll() Poll() Poll()
+      OnScore({ Score(1, 0, 0, 1), Score(2, 0, 0, 0) }, 220)
+      OnScore({ Score(1, 0, 0, 2), Score(2, 0, 0, 0) }, 240)
+      OnScore({ Score(1, 0, 0, 2), Score(2, 1, 0, 0) }, 260))");
+    EXPECT_EQ(Str("return Kinds()"), "x1@150:url0402 x1@240 c2@260");
+  }
+
   // Two commanders lost close together are two losses, each credited to its own killer; watching again adds none.
   TEST_F(
     LuaReplayEvents,
