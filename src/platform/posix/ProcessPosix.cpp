@@ -76,6 +76,7 @@ namespace platform::process
 #if SCFA_PLATFORM_ANDROID // an app starts no programs
   bool (*gOpenInBrowserHook)(const char* utf8Url) = nullptr;
   bool (*gShareLogsHook)() = nullptr;
+  GenerateMap* gGenerateMapHook = nullptr;
 
   std::expected<void, std::string> ShareLogs()
   {
