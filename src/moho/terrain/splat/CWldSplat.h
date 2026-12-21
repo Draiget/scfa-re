@@ -429,7 +429,7 @@ namespace moho
      * Added in our engine implementation (ren_SplatStack): drops the splat just added when its middle already lies
      * under that many drawn splats, handing its remove tick to the longest-lasting of them; true when it was dropped.
      */
-    bool KeepStackedSplat(std::int32_t removeTick);
+    bool KeepStackedSplat(std::int32_t removeTick, std::int32_t fidelity, std::int32_t army);
 
     /**
      * Initializes decal vectors, keyed lookup sentinels, and embedded spatial

@@ -395,7 +395,9 @@ namespace moho
    * that many drawn splats, handing its remove tick to the longest-lasting of them; true when it was dropped.
    */
   bool CDecalManager::KeepStackedSplat(
-    const std::int32_t removeTick
+    const std::int32_t removeTick,
+    const std::int32_t fidelity,
+    const std::int32_t army
   )
   {
     // A remove tick of 0 keeps a splat for good: the map's own, which mappers lay over one another on purpose.
@@ -424,7 +426,8 @@ namespace moho
         splat->mBoundsMaxX,
         splat->mBoundsMaxZ,
         splat->mRemoveTick,
-        splat->mRemoveTick > 0 && splat->mCurrentAlpha >= 0.5f
+        // Only splats drawn where this one is: the same fidelity band and the same army's sight.
+        splat->mRemoveTick > 0 && splat->mCurrentAlpha >= 0.5f && splat->mFidelity == fidelity && splat->mArmy == army
       };
     });
     if (keeper < 0) {
@@ -461,7 +464,13 @@ namespace moho
         decal = NewSplat();
         ApplyDecalRecordTransform(*decal, *record);
         decal->Update();
-        if (KeepStackedSplat(static_cast<std::int32_t>(record->mStartTick))) {
+        if (
+          KeepStackedSplat(
+            static_cast<std::int32_t>(record->mStartTick),
+            static_cast<std::int32_t>(record->mFidelity),
+            static_cast<std::int32_t>(record->mArmy)
+          )
+        ) {
           continue;
         }
         decal->mType = WldTerrainDecalType_Albedo;
