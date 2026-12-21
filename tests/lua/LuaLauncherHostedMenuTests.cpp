@@ -47,6 +47,15 @@ namespace
               lastModal = { panel = {}, Destroy = function(self) self.gone = true end }
               return lastModal
           end,
+          -- ui.lua's dialogs (the leave confirmation): a modal whose buttons are pressed by their labels.
+          Dialog = function(_, spec)
+              modals = modals + 1
+              for _, child in spec.children or {} do
+                  if child[1] == 'button' then buttons[child.label] = child.onClick end
+              end
+              lastModal = { Destroy = function(self) self.gone = true end }
+              return lastModal
+          end,
           PushEscapeHandler = function() escapes = escapes + 1 end,
           PopEscapeHandler = function() escapes = escapes - 1 end,
           OpenHostedMenu = function(_, back, confirm) switch = confirm end,
