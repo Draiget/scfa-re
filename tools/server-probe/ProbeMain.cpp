@@ -16,12 +16,14 @@
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <deque>
 #include <expected>
+#include <format>
 #include <map>
 #include <optional>
 #include <print>
@@ -64,6 +66,7 @@
 #include "remote/wire/EntityFrame.h"
 #include "remote/wire/LuaSyncLane.h"
 #include "remote/wire/PathLane.h"
+#include "remote/client/GuessRoute.h"
 #include "remote/net/RoomSignals.h"
 #include "server/RoomScriptData.h"
 
@@ -290,6 +293,8 @@ namespace
     std::string predictPath;
     std::int32_t predictDepth = 2;
     bool predictPaths = true; // issue #795: the server's routes go into the prediction (0: they don't, to compare)
+    bool predictGuess = true; // issue #795: the client's guessed route for an order (GuessRoute.h; 0: straight)
+    bool orderDetour = false; // issue #795: the single order goes to a nearby point whose way bends at once
     std::string orderLogPath; // one line per scheduled order
     std::string beatLogPath;  // one line per beat: when its view came and when the game client's display showed it
     bool luaKeys =
@@ -546,6 +551,10 @@ namespace
         out.predictDepth = std::max(0, std::atoi(value));
       } else if (name == "--predict-paths") {
         out.predictPaths = std::atoi(value) != 0;
+      } else if (name == "--predict-guess") {
+        out.predictGuess = std::atoi(value) != 0;
+      } else if (name == "--order-detour") {
+        out.orderDetour = std::atoi(value) != 0;
       } else if (name == "--order-log") {
         out.orderLogPath = value;
       } else if (name == "--beat-log") {
@@ -1498,7 +1507,7 @@ int main(
       "<arrivals file>] [--loss <percent>] [--latency-ms <ms>] [--jitter-ms <ms>] [--partition-at <s> --partition-for "
       "<s>] [--lua-keys] [--bandwidth-kbps <kbit/s> [--buffer-ms <ms>]] [--rebuild <match.lua> /init <init.lua> "
       "[--host-effects]] [--orders <schedule> [--order-log <csv>] [--beat-log <csv>]] [--predict <csv> "
-      "[--predict-depth <beats>] [--predict-paths 0|1]]"
+      "[--predict-depth <beats>] [--predict-paths 0|1] [--predict-guess 0|1] [--order-detour 0|1]]"
     );
     return 3;
   }
@@ -1619,6 +1628,41 @@ int main(
       return 3;
     }
     std::fprintf(predictLog, "kind,seconds,beat,a,b,c,d,e,f\n");
+  }
+  // Issue #795: the route the game client guesses for an order, on the map and the views this probe rebuilt (needs
+  // `--rebuild`); each guess is a G row: the result, then the corners as x;z pairs.
+  scfa::remote::client::COwnRouteGuesser guesser;
+  if (predictLog != nullptr && options.predictGuess) {
+    predictor.SetRoutePlanner([&](
+                                const std::uint32_t id,
+                                const float fromX,
+                                const float fromZ,
+                                const float toX,
+                                const float toZ,
+                                std::vector<std::array<float, 2>>& corners
+                              ) {
+      corners.clear();
+      const moho::STIMap* const map = rebuild.Map();
+      const scfa::remote::client::CSyncRebuilder* const held = rebuild.Rebuilder();
+      if (map == nullptr || held == nullptr) {
+        return;
+      }
+      const auto result = guesser.Guess(*map, *held, views.views, id, fromX, fromZ, toX, toZ, corners);
+      std::string points;
+      for (const std::array<float, 2>& corner : corners) {
+        points += std::format("{}{:.2f};{:.2f}", points.empty() ? "" : " ", corner[0], corner[1]);
+      }
+      std::fprintf(
+        predictLog,
+        "G,,,%d,%.2f,%.2f,%.2f,%.2f,%s\n",
+        result ? static_cast<int>(*result) : -1,
+        fromX,
+        fromZ,
+        toX,
+        toZ,
+        points.c_str()
+      );
+    });
   }
   bool orderWanted = false;
   bool blipWanted = false;
@@ -2594,8 +2638,49 @@ int main(
         // Repeated orders step 8 world units east and west of where the unit stands, in turn.
         const auto quantizer = scfa::remote::wire::SPositionQuantizer::ForMap(views.mapX, views.mapZ);
         const float stepX = (ordersSent % 2u) == 0u ? 8.0f : -8.0f;
-        const float targetX = repeat ? quantizer.x.Decode(unit->position[0]) + stepX : views.mapX * 0.5f;
-        const float targetZ = repeat ? quantizer.z.Decode(unit->position[2]) : views.mapZ * 0.5f;
+        float targetX = repeat ? quantizer.x.Decode(unit->position[0]) + stepX : views.mapX * 0.5f;
+        float targetZ = repeat ? quantizer.z.Decode(unit->position[2]) : views.mapZ * 0.5f;
+        if (options.orderDetour && !repeat && rebuild.Map() != nullptr && rebuild.Rebuilder() != nullptr) {
+          // Issue #795: a point 10 to 30 units off whose route, as the client guesses it, leaves the straight line
+          // the most at once (the first corner's way against the point's): the guessed route's test. Its own guesser:
+          // the order's guess below is the one counted.
+          scfa::remote::client::COwnRouteGuesser search;
+          const float fromX = quantizer.x.Decode(unit->position[0]);
+          const float fromZ = quantizer.z.Decode(unit->position[2]);
+          float bestTurn = 0.0f;
+          std::vector<std::array<float, 2>> corners;
+          for (const float radius : {10.0f, 15.0f, 20.0f, 30.0f}) {
+            for (int step = 0; step < 48; ++step) {
+              const float angle = static_cast<float>(step) * (6.2831853f / 48.0f);
+              const float toX = fromX + std::sin(angle) * radius;
+              const float toZ = fromZ + std::cos(angle) * radius;
+              const auto result = search.Guess(
+                *rebuild.Map(), *rebuild.Rebuilder(), views.views, unit->id, fromX, fromZ, toX, toZ, corners
+              );
+              if (!result || *result != scfa::remote::client::ERouteResult::Found || corners.size() < 2u) {
+                continue;
+              }
+              const float first = std::atan2(corners[0][0] - fromX, corners[0][1] - fromZ);
+              float turn = std::abs(first - angle);
+              turn = std::min(turn, 6.2831853f - turn);
+              if (turn > bestTurn) {
+                bestTurn = turn;
+                targetX = toX;
+                targetZ = toZ;
+              }
+            }
+          }
+          std::println(
+            "probe {}: --order-detour: from ({:.1f}, {:.1f}) to ({:.1f}, {:.1f}), first corner {:.0f} degrees off the "
+            "straight line",
+            options.uid,
+            fromX,
+            fromZ,
+            targetX,
+            targetZ,
+            bestTurn * 57.29578f
+          );
+        }
         SendCommand(
           link,
           kOpIssueCommand,
@@ -3143,6 +3228,19 @@ int main(
       stats.correctionMost,
       static_cast<unsigned long long>(stats.snaps),
       options.predictDepth + predictLead()
+    );
+    std::println(
+      "probe {}: routes guessed: {} straight, {} round something, {} to the nearest reachable, {} boxed in, {} cut "
+      "short "
+      "({:.1f} ms); routes from the server: {}",
+      options.uid,
+      static_cast<unsigned long long>(guesser.Counts()[0]),
+      static_cast<unsigned long long>(guesser.Counts()[1]),
+      static_cast<unsigned long long>(guesser.Counts()[2]),
+      static_cast<unsigned long long>(guesser.Counts()[3]),
+      static_cast<unsigned long long>(guesser.Counts()[4]),
+      guesser.Milliseconds(),
+      static_cast<unsigned long long>(stats.paths)
     );
     std::fclose(predictLog);
   }
