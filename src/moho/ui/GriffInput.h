@@ -36,14 +36,16 @@ namespace moho::griff::input
   constexpr int kHudUndoNone = 0;
   constexpr int kHudUndoOffered = 1;
   constexpr int kHudUndoWaiting = 2;
-  /// With a finger on the draft's tick, its cross and the undo's button: the looks' bits above the rail's two of each
-  /// button.
+  /// With a finger on the draft's tick, its cross, the undo's button and the tick with Plus's +: the looks' bits above
+  /// the rail's two of each button.
   constexpr int kHudHeldTick = 16;
   constexpr int kHudHeldCross = 32;
   constexpr int kHudHeldUndo = 64;
-  /// HudPlaces: five numbers for each of Box, Plus, the undo's button, the draft's tick and its cross.
+  constexpr int kHudHeldTickPlus = 128;
+  /// HudPlaces: five numbers for each of Box, Plus, the undo's button, the draft's tick, its cross and the tick with
+  /// Plus's +.
   constexpr int kHudPiece = 5;
-  constexpr int kHudPieces = 5;
+  constexpr int kHudPieces = 6;
 
   /// Griff's sizes in the picture's pixels: the handle's radius, how far from its middle a finger is on it, its room
   /// from the group's units and how far from its middle its arrow reaches; the tap help's reach and what counts as a
@@ -148,8 +150,9 @@ namespace moho::griff::input
   /// How the rail's Box and Plus look (platform::touch::Rail::Look, two bits each, Box's first) with kHudHeld bits, the
   /// undo's button (kHudUndo) and the part of its time left, which griffhud.lua draws.
   void SetHud(int looks, int undo, float undoLeft);
-  /// Where griffhud.lua drew Box, Plus, the undo's button, the draft's tick and its cross: left, top, right, bottom and
-  /// 1 where something the player opened of FAF's lies over it or FAF's UI is hidden, for each.
+  /// Where griffhud.lua drew Box, Plus, the undo's button, the draft's tick, its cross and the tick with Plus's +:
+  /// left, top, right, bottom and 1 where something the player opened of FAF's lies over it, FAF's UI is hidden or (the
+  /// tick with Plus's +) griffhud.lua does not show it, for each.
   [[nodiscard]] std::array<float, kHudPiece * kHudPieces> HudPlaces();
   /// The undo's button was tapped for record `number`.
   void Undo(int number);

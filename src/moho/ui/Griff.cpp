@@ -1767,20 +1767,21 @@ namespace
     "Griff_Hud() - how the touch layer has Griff's rail, undo button and draft's tick and cross: looks, undo, undoLeft";
   constexpr char kHudPlacesHelp[] =
     "Griff_HudPlaces(left, top, right, bottom, aside, ...) - where griffhud.lua drew Box, "
-    "Plus, the undo's button and the draft's tick and cross";
+    "Plus, the undo's button, the draft's tick and cross and the tick with Plus's +";
 
   /// How the touch layer has the rail's Box and Plus (platform::touch::Rail::Look, two bits each, Box's first: idle,
-  /// held, lit), a finger on the draft's tick, its cross and the undo's button (moho::griff::input::kHudHeld), and the
-  /// undo's button (moho::griff::input::kHudUndo: none, offered with the part of its time left, waiting for its undo),
-  /// for griffhud.lua, which draws them (moho::griff::input::SetHud).
+  /// held, lit), a finger on the draft's tick, its cross, the undo's button and the tick with Plus's +
+  /// (moho::griff::input::kHudHeld), and the undo's button (moho::griff::input::kHudUndo: none, offered with the part
+  /// of its time left, waiting for its undo), for griffhud.lua, which draws them (moho::griff::input::SetHud).
   std::atomic<int> gHudLooks{0};
   std::atomic<int> gUndoShown{0};
   std::atomic<float> gUndoLeft{0};
 
   /// Where griffhud.lua drew what a finger takes on the touch layer's side, Box, Plus, the undo's button, the draft's
-  /// tick and its cross: left, top, right and bottom in the picture's pixels and 1 where something the player opened of
-  /// FAF's lies over it, or FAF's UI is hidden, for each (moho::griff::input::HudPlaces); all 0 until it said.
-  constexpr std::size_t kHudPlaces = 25;
+  /// tick, its cross and the tick with Plus's +: left, top, right and bottom in the picture's pixels and 1 where
+  /// something the player opened of FAF's lies over it, or FAF's UI is hidden, for each
+  /// (moho::griff::input::HudPlaces); all 0 until it said.
+  constexpr std::size_t kHudPlaces = 30;
   static_assert(
     kHudPlaces == moho::griff::input::kHudPiece * moho::griff::input::kHudPieces,
     "moho::griff::input::HudPlaces holds them all"

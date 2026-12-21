@@ -53,6 +53,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaBuildModeHookTests.cpp
   LuaGriffHudTests.cpp
   LuaGriffCameraTests.cpp
+  LuaGriffDraftTests.cpp
   LuaGriffKeysTests.cpp
   LuaReplayEventsTests.cpp
   LuaLobbyPingTests.cpp

@@ -516,6 +516,8 @@ end
 --- tick, and those of the draft that ended last, which the undo's button may bring back; the selection the tick
 --- replaced; the camera as it was before the tick moved it to a plan.
 local draft = {builders = false, ended = false, before = false, camera = false}
+--- How often the frame asks whether the tick with Plus's + shows (PlansCanFollow), in seconds.
+local QUEUES_EVERY = 0.25
 
 --- Whether two lists hold the same units.
 local function SameUnits(units, others)
@@ -629,12 +631,9 @@ local function DraftAnchors()
     return {top = top, left = left}
 end
 
---- The tick begins (the engine's DraftCommitTask): its builders are the selected engineers, or else the draft's that
---- still live, and they are selected for FAF's build clicks; the selection the player had comes back at CommitEnd.
---- Answers whether there are any. Everything the tick orders comes between this and CommitEnd.
-function CommitBegin()
-    local units = GetSelectedUnits() or {}
-    local builders = EntityCategoryFilterDown(categories.ENGINEER, units)
+--- The units the tick orders: the selected engineers, or else the draft's that still live.
+function TickBuilders()
+    local builders = EntityCategoryFilterDown(categories.ENGINEER, GetSelectedUnits() or {})
     if table.empty(builders) then
         builders = {}
         for _, unit in draft.builders or {} do
@@ -643,6 +642,38 @@ function CommitBegin()
             end
         end
     end
+    return builders
+end
+
+--- Orders that end only when the player gives another, FAF's assist being a Guard and a drone pod's assist of its
+--- commander an AssistCommander: a plan queued behind one is never built.
+local ENDLESS = {Guard = true, Patrol = true, FormPatrol = true, AssistCommander = true}
+
+--- Whether plans queued after these builders' orders, as the tick with Plus queues them, get built: one of them has no
+--- order that never ends, and one without orders builds them at once, as with the tick. It is what the tick with Plus's
+--- + shows by (griffhud.lua), and not whether a builder has orders: a builder that finishes them would take the button
+--- from under the finger that taps it, and give the tap to the map.
+function PlansCanFollow(builders)
+    for _, unit in builders do
+        local follows = true
+        for _, order in unit:GetCommandQueue() or {} do
+            if ENDLESS[order.type] then
+                follows = false
+            end
+        end
+        if follows then
+            return true
+        end
+    end
+    return false
+end
+
+--- The tick begins (the engine's DraftCommitTask): its builders (TickBuilders) are selected for FAF's build clicks; the
+--- selection the player had comes back at CommitEnd. Answers whether there are any. Everything the tick orders comes
+--- between this and CommitEnd.
+function CommitBegin()
+    local units = GetSelectedUnits() or {}
+    local builders = TickBuilders()
     if table.empty(builders) then
         Griff_Answer(No)
         return
@@ -744,6 +775,9 @@ function Start(parent)
     local anchoring, opening, showing, grouping, mapping = true, true, true, true, true
     local viewSaid = false
     local anchors = {top = -1, left = -1}
+    -- Whether the plans the tick with Plus queues get built (PlansCanFollow), asked every QUEUES_EVERY seconds while
+    -- the draft is open (each GetCommandQueue makes a table of the unit's orders).
+    local queuing, queues, queuesAge = true, false, QUEUES_EVERY
     local colour = false
     -- Griff's pieces in FAF's UI, on the map's group as FAF's own panels: in the game Griff plays only.
     if Griff_Wanted() then
@@ -784,6 +818,21 @@ function Start(parent)
                 anchoring = false
             end
         end
+        if Griff_DraftPlans() < 0 then
+            queues, queuesAge = false, QUEUES_EVERY
+        elseif queuing then
+            queuesAge = queuesAge + delta
+            if queuesAge >= QUEUES_EVERY then
+                queuesAge = 0
+                local ok, found = pcall(function() return PlansCanFollow(TickBuilders()) end)
+                if ok then
+                    queues = found
+                else
+                    WARN('Griff: queues: ' .. tostring(found))
+                    queues, queuing = false, false
+                end
+            end
+        end
         if opening then
             local ok, problem = pcall(ReportOpened)
             if not ok then
@@ -794,7 +843,7 @@ function Start(parent)
             end
         end
         if showing then
-            local ok, problem = pcall(Hud.Frame, openedSaid, delta, anchors, hidden, colour)
+            local ok, problem = pcall(Hud.Frame, openedSaid, delta, anchors, hidden, colour, queues)
             if not ok then
                 WARN('Griff: hud: ' .. tostring(problem))
                 showing = false
