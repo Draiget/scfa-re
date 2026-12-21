@@ -2567,6 +2567,12 @@ end
 
 function LobbyView:Refresh()
     if self.classic then
+        -- FAF's own screen shows; a join from the launcher's Observe still moves to the observers (issue #753).
+        local api = self.api
+        pcall(function()
+            local fafGui = api.GUI()
+            self:TakeObserveWish(api, api.LocalSlot() ~= nil, fafGui and fafGui.becomeObserver)
+        end)
         return
     end
     if self.low ~= Theme.Low() then
@@ -2820,11 +2826,36 @@ function LobbyView:Refresh()
         self:PlaceObserve(withReady)
         self.observe:SetEnabled(Enabled(fafGui.becomeObserver))
         self.observe:SetLabel(mine and 'Observe' or 'Take a slot')
+        self:TakeObserveWish(api, mine ~= nil, fafGui.becomeObserver)
     end)
     if not ok and not self.failed then
         self.failed = true
         WARN('scfa-re lobby: the screen failed to update, FAF\'s screen shows instead: ' .. tostring(err))
         self:SetClassic(true)
+    end
+end
+
+--- Issue #753: a join from the launcher's Observe (joinobserve.lua). FAF's lobby seats every joiner as a player, and
+--- as an observer only when no slot is free; once seated, FAF's own Become observer asks the host to move it, once.
+--- That button swaps an observer back into a slot, so it is pressed only while this player holds a slot.
+function LobbyView:TakeObserveWish(api, seated, becomeObserver)
+    local ok, JoinObserve = pcall(import, '/scfa/modules/lua/ui/launcher/joinobserve.lua')
+    if not ok or not JoinObserve.Pending() then
+        return
+    end
+    if api.IsHost() or api.IsSinglePlayer() then
+        JoinObserve.Clear() -- a room of one's own: the wish was for another game
+        return
+    end
+    if api.IsLocalObserver and api.IsLocalObserver() then
+        JoinObserve.Clear()
+        LOG('scfa-re lobby: joined as an observer (no free slot, or already moved)')
+        return
+    end
+    if seated and Enabled(becomeObserver) then
+        JoinObserve.Clear()
+        LOG('scfa-re lobby: moving to the observers, as asked in the launcher')
+        becomeObserver.OnClick(becomeObserver)
     end
 end
 
