@@ -7,6 +7,7 @@ local Group = import('/lua/maui/group.lua').Group
 local Prefs = import('/lua/user/prefs.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Lang = import('/scfa/modules/lua/ui/launcher/lang.lua')
+local JoinObserve = import('/scfa/modules/lua/ui/launcher/joinobserve.lua')
 local T = Lang.T
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
 local UI = import('/scfa/modules/lua/ui/core/ui.lua')
@@ -277,6 +278,13 @@ function Build(launcher, page)
         end
         LOG('LAUNCHER: joining the LAN game ' .. tostring(game.GameName) .. ' at ' .. tostring(game.Address) ..
             (observe and ' to watch' or ''))
+        -- FAF's lobby.JoinGame takes `observe` but seats everyone as a player: the room view moves this one
+        -- (issue #753, joinobserve.lua).
+        if observe then
+            JoinObserve.Request(game.Address)
+        else
+            JoinObserve.Clear()
+        end
         self:OpenLobby('LAN game', function(lobby, host, back)
             lobby.CreateLobby(game.Protocol or 'UDP', 0, name, nil, nil, host, back)
             lobby.JoinGame(game.Address, observe)
@@ -386,6 +394,7 @@ function Build(launcher, page)
         Prefs.SetToCurrentProfile('last_dc_ipaddress', address)
         Prefs.SetToCurrentProfile('last_dc_port', tostring(port))
         LOG('LAUNCHER: connecting to ' .. tostring(valid))
+        JoinObserve.Clear()
         dialog:Close()
         self.dialog = false
         self:OpenLobby('LAN game', function(lobby, host, back)

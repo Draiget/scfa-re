@@ -885,3 +885,107 @@ TEST(
     EXPECT_LE(Gap(rig.shown[i - 1], rig.shown[i]), kSpeed * 0.1f * 1.6f) << "tick " << i;
   }
 }
+
+// Issue #795: the server's path runs 2 units to the side of where the unit was shown going (its pathing moved it). The
+// correction fades over a few ticks; meanwhile the unit is drawn facing the way it is drawn moving, not driving across
+// its own facing, which looked like sliding sideways.
+TEST(
+  OwnUnitPredictor,
+  ACorrectionTurnsTheUnitWithItsDrawnPathInsteadOfSlidingIt
+)
+{
+  SRig rig;
+  constexpr std::int32_t kSideStep = 40;
+  const auto straight = MovesFrom(0);
+  rig.place = [&](const std::int32_t beat) {
+    SSynthTransform t = straight(beat);
+    if (beat >= kSideStep) {
+      t.pz += 2.0f;
+    }
+    return t;
+  };
+  for (std::int32_t now = 3; now < kSideStep + 20; ++now) {
+    rig.Tick(now);
+  }
+  const auto wrap = [](float radians) {
+    while (radians > 3.14159265f) {
+      radians -= 6.2831853f;
+    }
+    while (radians < -3.14159265f) {
+      radians += 6.2831853f;
+    }
+    return radians;
+  };
+  const float fullStep = kSpeed * 0.1f;
+  std::size_t sideways = 0; // ticks drawn moving off the straight line
+  for (std::size_t i = 1; i < rig.shown.size(); ++i) {
+    const float dx = rig.shown[i].px - rig.shown[i - 1].px;
+    const float dz = rig.shown[i].pz - rig.shown[i - 1].pz;
+    if (std::hypot(dx, dz) < 0.3f * fullStep || dx <= 0.0f) { // a step drawn back doesn't turn it
+      continue;
+    }
+    sideways += std::abs(dz) > 0.05f * fullStep ? 1u : 0u;
+    EXPECT_NEAR(wrap(YawOf(rig.shown[i]) - std::atan2(dx, dz)), 0.0f, 0.02f) << "tick " << i;
+  }
+  EXPECT_GT(sideways, 0u); // the correction was drawn over ticks, not snapped
+}
+
+// Issue #795, with a turn rate: the drawn facing turns toward the drawn path no faster than the unit turns, and once
+// the correction has been drawn it faces the way it moves again.
+TEST(
+  OwnUnitPredictor,
+  ACorrectionTurnsTheUnitAtItsTurnRate
+)
+{
+  SRig rig;
+  rig.motion.turnRateDegrees = 90.0f;
+  constexpr std::int32_t kSideStep = 40;
+  const auto straight = MovesFrom(0);
+  rig.place = [&](const std::int32_t beat) {
+    SSynthTransform t = straight(beat);
+    if (beat >= kSideStep) {
+      t.pz += 2.0f;
+    }
+    return t;
+  };
+  for (std::int32_t now = 3; now < kSideStep + 30; ++now) {
+    rig.Tick(now);
+  }
+  const float most = 90.0f * 3.14159265f / 180.0f * 0.1f;
+  for (std::size_t i = 1; i < rig.shown.size(); ++i) {
+    const float turned = std::remainder(YawOf(rig.shown[i]) - YawOf(rig.shown[i - 1]), 6.2831853f);
+    EXPECT_LE(std::abs(turned), most + 1e-3f) << "tick " << i;
+  }
+  const SSynthTransform& end = rig.shown.back();
+  const SSynthTransform& before = rig.shown[rig.shown.size() - 2];
+  EXPECT_NEAR(std::remainder(YawOf(end) - std::atan2(end.px - before.px, end.pz - before.pz), 6.2831853f), 0.0f, 0.02f);
+}
+
+// Issue #795: a unit that stops while a correction still turns it doesn't snap back to its old heading: the turn fades
+// with the rest of the correction.
+TEST(
+  OwnUnitPredictor,
+  AUnitStoppingDuringACorrectionDoesNotSnapItsFacing
+)
+{
+  SRig rig;
+  rig.motion.turnRateDegrees = 90.0f;
+  constexpr std::int32_t kSideStep = 40;
+  constexpr std::int32_t kStop = 43;
+  const auto straight = MovesFrom(0);
+  rig.place = [&](const std::int32_t beat) {
+    SSynthTransform t = straight(std::min(beat, kStop));
+    if (beat >= kSideStep) {
+      t.pz += 2.0f;
+    }
+    return t;
+  };
+  for (std::int32_t now = 3; now < kStop + 30; ++now) {
+    rig.Tick(now);
+  }
+  const float most = 90.0f * 3.14159265f / 180.0f * 0.1f;
+  for (std::size_t i = 1; i < rig.shown.size(); ++i) {
+    const float turned = std::remainder(YawOf(rig.shown[i]) - YawOf(rig.shown[i - 1]), 6.2831853f);
+    EXPECT_LE(std::abs(turned), most + 1e-3f) << "tick " << i;
+  }
+}

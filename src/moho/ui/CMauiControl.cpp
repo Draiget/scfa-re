@@ -2442,6 +2442,11 @@ float moho::CMauiControl::Layout(
       mLayoutObserverFailed = true;
     }
     mLayoutValid = watched;
+    if (!watched) {
+      // One of the seven cannot be worked out (a control nobody placed): only the one asked for is read, as without
+      // the copy, so asking a control's depth never evaluates (and warns about) its edges.
+      return CScriptLazyVar_float::GetValue(&LayoutVar(field));
+    }
     for (int i = 0; i < kLayoutFields; ++i) {
       mLayout[i] = CScriptLazyVar_float::GetValue(&LayoutVar(static_cast<LayoutField>(i)));
     }

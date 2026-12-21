@@ -189,8 +189,12 @@ function OpenFor(game)
     return T('%d h %02d', math.floor(seconds / 3600), math.mod(math.floor(seconds / 60), 60))
 end
 
---- Why this build can't play a game right now, or nil.
-function WhyNotJoinable(game, status)
+--- Why this build can't play a game right now, or nil. `asObserver`: a full game takes an observer still (FAF's
+--- lobby seats a joiner as one when no slot is free); a game on our servers has no FAF lobby room to observe from.
+function WhyNotJoinable(game, status, asObserver)
+    if asObserver and game.source == 'server' then
+        return T('Joining as an observer is for FAF lobby games.')
+    end
     if game.source == 'server' then
         if game.joinable then
             return nil
@@ -209,7 +213,7 @@ function WhyNotJoinable(game, status)
             return T('It runs %s: %s.', ModName(game.featuredMod), tostring(why))
         end
     end
-    if Seats(game) >= game.maxPlayers and game.maxPlayers > 0 then
+    if not asObserver and Seats(game) >= game.maxPlayers and game.maxPlayers > 0 then
         return T('The game is full.')
     end
     return nil
@@ -463,9 +467,21 @@ function DetailsPanel(parent, launcher, opts)
         end
     end, 'primary', { height = low and 36 or 44 })
     join.Left:Set(function() return panel.Left() + Scale(edge) end)
-    join.Right:Set(function() return panel.Right() - Scale(edge) end)
     join.Width:Set(function() return join.Right() - join.Left() end)
     LayoutHelpers.AtBottomIn(join, panel, low and 26 or 40)
+    -- Issue #753: into the lobby as an observer, a full one too (custom games only; co-op passes its own onJoin).
+    local observe = nil
+    if not opts.onJoin then
+        observe = Theme.Button(panel, T('Observe'), function()
+            launcher:JoinSelected(true)
+        end, 'secondary', { height = low and 36 or 44, width = low and 104 or 124, icon = not low and 'eye' or nil })
+        observe.Right:Set(function() return panel.Right() - Scale(edge) end)
+        LayoutHelpers.AtBottomIn(observe, panel, low and 26 or 40)
+        join.Right:Set(function() return observe.Left() - Scale(8) end)
+    else
+        join.Right:Set(function() return panel.Right() - Scale(edge) end)
+    end
+    panel.observe = observe
     local note = Theme.Cell(panel, 12, C.subtle)
     note.Left:Set(join.Left)
     note.Right:Set(join.Right)
@@ -508,6 +524,9 @@ function DetailsPanel(parent, launcher, opts)
         Theme.SetVisible(empty, not hasGame)
         if not hasGame then
             join:SetEnabled(false)
+            if observe then
+                observe:SetEnabled(false)
+            end
             -- `gone`: why the game that was chosen isn't there any more.
             Theme.SetText(empty, gone or opts.hint or T('Pick a game to see its players.'))
             Theme.SetText(note, Theme.Clicks('Double-click a game to join it directly.'))
@@ -629,9 +648,15 @@ function DetailsPanel(parent, launcher, opts)
         local why = WhyNotJoinable(game, status)
         local busy = status.match == 'preparing' or (status.match == 'running' and not launcher.hosted)
         join:SetEnabled(why == nil and not busy)
-        Theme.SetText(note, why or (busy and T('A game is starting.') or
+        local whyNotObserve = observe and WhyNotJoinable(game, status, true)
+        if observe then
+            observe:SetEnabled(whyNotObserve == nil and not busy)
+        end
+        -- A full game still takes an observer: the note says so in place of "full".
+        local hint = observe and why and not whyNotObserve and T('Full: Observe joins its observers.')
+        Theme.SetText(note, hint or why or (busy and T('A game is starting.') or
             (opts.joinHint and Theme.Clicks(opts.joinHint) or Theme.Clicks('Or double-click its card.'))))
-        Theme.SetColor(note, why and C.warn or C.subtle)
+        Theme.SetColor(note, (why and not hint) and C.warn or C.subtle)
     end
 
     function roster:Paint(fromScroller)

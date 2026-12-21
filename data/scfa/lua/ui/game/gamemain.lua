@@ -313,3 +313,16 @@ function CreateUI(isReplay)
         WARN('net graph: ' .. tostring(why))
     end
 end
+
+-- ============================================================================
+-- UI mods that size the economy panel in plain pixels (Supreme Score Board) get those sizes scaled with UI Scale
+-- (/scfa/modules/lua/ui/game/rawsizes.lua).
+-- ============================================================================
+local rawSizesCreateUI = CreateUI
+function CreateUI(isReplay)
+    rawSizesCreateUI(isReplay)
+    local ok, why = pcall(function() import('/scfa/modules/lua/ui/game/rawsizes.lua').Install() end)
+    if not ok then
+        WARN('raw sizes: ' .. tostring(why))
+    end
+end

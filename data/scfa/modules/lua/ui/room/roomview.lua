@@ -1164,6 +1164,118 @@ function LobbyView:RefreshMap()
 end
 
 --- Maps on this computer by name; the pick goes through what FAF's map dialog does for the host.
+--- A skirmish's maps in the band where a game with others has its chat (the mockup's skirmish): a search, then each
+--- map with its size and players; a click plays it. Size and players are read for the rows on screen only.
+function LobbyView:BuildMapList(panel)
+    local api = self.api
+    local view = self
+    local caption = Theme.Caption(panel, 'Maps', C.accent)
+    LayoutHelpers.AtLeftTopIn(caption, panel, 14, 10)
+    -- while a picked map is read: its row is marked at once and these dots run by the caption
+    local loader = Theme.Loader(panel, C.accent, true)
+    loader.Left:Set(function() return caption.Right() + Scale(10) end)
+    loader.Top:Set(function() return caption.Top() + math.floor((caption.Height() - loader.Height()) / 2) end)
+    Theme.SetVisible(loader, false)
+    loader:SetNeedsFrameUpdate(false)
+    local search = Theme.TextField(panel, 300, 'Search maps', 'search', 40)
+    search.Left:Set(function() return panel.Left() + Scale(10) end)
+    search.Right:Set(function() return panel.Right() - Scale(10) end)
+    search.Width:Set(function() return search.Right() - search.Left() end)
+    search.Top:Set(function() return caption.Bottom() + Scale(10) end)
+    local facts = {}
+    local function Facts(path)
+        if facts[path] == nil then
+            local _, _, folder = string.find(path, '^/maps/([^/]+)/')
+            local scenario = folder and Widgets.LocalScenario(folder)
+            if scenario then
+                local armies = MapUtil.GetArmies(scenario) or {}
+                facts[path] = { name = scenario.name and LOC(scenario.name) or folder,
+                    km = scenario.size and math.floor(scenario.size[1] / 51.2 + 0.5) or 0, players = table.getn(armies) }
+            else
+                facts[path] = { name = folder or path, km = 0, players = 0 }
+            end
+        end
+        return facts[path]
+    end
+    local list = Widgets.VirtualList(panel, {
+        { 'Map', 0.64, function(item) return Facts(item.path).name end },
+        { 'Size', 0.18, function(item)
+            local km = Facts(item.path).km
+            return km > 0 and (km .. ' km') or ''
+        end, C.muted },
+        { 'Players', 0.18, function(item)
+            local players = Facts(item.path).players
+            return players > 0 and tostring(players) or ''
+        end, C.muted },
+    }, function(item)
+        view:PickListedMap(item)
+    end, { sort = false })
+    list.Left:Set(function() return panel.Left() + Scale(6) end)
+    list.Right:Set(function() return panel.Right() - Scale(6) end)
+    list.Top:Set(function() return search.Bottom() + Scale(8) end)
+    list.Bottom:Set(function() return panel.Bottom() - Scale(8) end)
+    --- A row clicked: that map, unless it is the one the game has. FAF's lobby reads the map on this thread, so the
+    --- row and the dots show the pick first, and the map is set two frames later.
+    function view:PickListedMap(item)
+        if self.mapPending or string.lower(api.GameInfo().GameOptions.ScenarioFile or '') == item.key then
+            return
+        end
+        self.mapPending = item.key
+        list.selectedKey = item.key
+        list:Paint()
+        Theme.SetVisible(loader, true)
+        loader:SetNeedsFrameUpdate(true)
+        ForkThread(function()
+            WaitFrames(2)
+            api.SetMap(item.path)
+            view.mapPending = nil
+            if not IsDestroyed(loader) then
+                Theme.SetVisible(loader, false)
+                loader:SetNeedsFrameUpdate(false)
+            end
+        end)
+    end
+    local paths = {}
+    for _, path in DiskFindFiles('/maps', '*_scenario.lua') do
+        table.insert(paths, path)
+    end
+    table.sort(paths, function(a, b) return string.lower(a) < string.lower(b) end)
+    local function Fill()
+        local filter = string.lower(search.edit:GetText())
+        local items = {}
+        for _, path in paths do
+            if filter == '' or string.find(string.lower(path), filter, 1, true) or
+                (facts[path] and string.find(string.lower(facts[path].name), filter, 1, true)) then
+                table.insert(items, { key = string.lower(path), path = path })
+            end
+        end
+        list:SetItems(items)
+    end
+    search:OnChange(function()
+        list:ResetScroll()
+        Fill()
+    end)
+    Fill()
+    self.mapList = list
+    --- The map the game has now is the one marked, and shown in the list (Refresh).
+    function view:MarkMapList()
+        if self.mapPending then
+            return -- the picked row stays marked until the map is set
+        end
+        local current = string.lower(self.api.GameInfo().GameOptions.ScenarioFile or '')
+        if self.mapList.selectedKey ~= current then
+            self.mapList.selectedKey = current
+            local index = self.mapList:IndexOf(current)
+            if index then
+                self.mapList:ScrollSetTop(nil, index - 3)
+            end
+            self.mapList:Paint()
+        end
+    end
+    self:MarkMapList()
+    return list
+end
+
 function LobbyView:OpenMapPicker()
     local api = self.api
     local view = self
@@ -1954,8 +2066,16 @@ function LobbyView:Build()
     actions.Height:Set(Scale(44))
     actions.Width:Set(function() return actions.Right() - actions.Left() end)
     self.actions = actions
+    -- Its dots show at once; the launch (FAF's checks, then the game's load) starts two frames later.
     self.launch = Theme.Button(actions, 'Launch game', function()
-        api.Launch()
+        view.launch:SetBusy(true)
+        ForkThread(function()
+            WaitFrames(2)
+            api.Launch()
+            if not IsDestroyed(view.launch) then
+                view.launch:SetBusy(false) -- still here: FAF's checks held it back
+            end
+        end)
     end, 'primary', { height = 44, width = 200 })
     LayoutHelpers.AtRightIn(self.launch, actions, 0)
     LayoutHelpers.AtBottomIn(self.launch, actions, 0)
@@ -2093,6 +2213,19 @@ function LobbyView:Build()
         view.chatScroller:SetMax(maxBack, true)
         view.chatScroller:ScrollBy(notches * 2.5)
     end)
+    -- A skirmish in a roomy window has nobody to chat with: its band holds the maps instead (the mockup's skirmish).
+    if not low and not withOthers then
+        local maps = Theme.Panel(root, C.panel, C.line)
+        maps.Left:Set(chat.Left)
+        maps.Right:Set(chat.Right)
+        maps.Top:Set(chat.Top)
+        maps.Bottom:Set(chat.Bottom)
+        Theme.SizeFromEdges(maps)
+        self:GlassCard(maps)
+        Theme.SetVisible(chat, false)
+        self.mapsPanel = maps
+        self:BuildMapList(maps)
+    end
 
     -- Right: map, mods and restrictions, options.
     local modsHeight = low and 70 or 64
@@ -2141,7 +2274,14 @@ function LobbyView:Build()
         self.observerText.Right:Set(function() return mods.Right() - Scale(14) end)
         self.observerText.Top:Set(function() return observersCaption.Bottom() + Scale(8) end)
         modsCaption.Left:Set(function() return mods.Left() + Scale(14) end)
-        modsCaption.Top:Set(function() return view.observerText.Bottom() + Scale(22) end)
+        if withOthers then
+            modsCaption.Top:Set(function() return view.observerText.Bottom() + Scale(22) end)
+        else
+            -- a skirmish has nobody watching: the mods at the top
+            Theme.SetVisible(observersCaption, false)
+            Theme.SetVisible(self.observerText, false)
+            LayoutHelpers.AtTopIn(modsCaption, mods, 12)
+        end
     end
     self.modsButton = Theme.Button(mods, 'Manage', function()
         import('/scfa/modules/lua/ui/room/roompages.lua').OpenMods(view)
@@ -2455,6 +2595,12 @@ end
 
 function LobbyView:Refresh()
     if self.classic then
+        -- FAF's own screen shows; a join from the launcher's Observe still moves to the observers (issue #753).
+        local api = self.api
+        pcall(function()
+            local fafGui = api.GUI()
+            self:TakeObserveWish(api, api.LocalSlot() ~= nil, fafGui and fafGui.becomeObserver)
+        end)
         return
     end
     if self.low ~= Theme.Low() then
@@ -2662,6 +2808,9 @@ function LobbyView:Refresh()
             table.insert(observerNames, observer.PlayerName)
         end
         Theme.SetText(self.observerText, table.getn(observerNames) > 0 and table.concat(observerNames, ', ') or 'Nobody watches')
+        if self.MarkMapList then
+            self:MarkMapList() -- a skirmish's map list marks the map now chosen
+        end
 
         -- A game on our server is players against players: Launch waits for a second player, however many AIs there
         -- are (the server refuses the launch too, and a lobby whose time runs out short of players ends with no game).
@@ -2705,11 +2854,36 @@ function LobbyView:Refresh()
         self:PlaceObserve(withReady)
         self.observe:SetEnabled(Enabled(fafGui.becomeObserver))
         self.observe:SetLabel(mine and 'Observe' or 'Take a slot')
+        self:TakeObserveWish(api, mine ~= nil, fafGui.becomeObserver)
     end)
     if not ok and not self.failed then
         self.failed = true
         WARN('scfa-re lobby: the screen failed to update, FAF\'s screen shows instead: ' .. tostring(err))
         self:SetClassic(true)
+    end
+end
+
+--- Issue #753: a join from the launcher's Observe (joinobserve.lua). FAF's lobby seats every joiner as a player, and
+--- as an observer only when no slot is free; once seated, FAF's own Become observer asks the host to move it, once.
+--- That button swaps an observer back into a slot, so it is pressed only while this player holds a slot.
+function LobbyView:TakeObserveWish(api, seated, becomeObserver)
+    local ok, JoinObserve = pcall(import, '/scfa/modules/lua/ui/launcher/joinobserve.lua')
+    if not ok or not JoinObserve.Pending() then
+        return
+    end
+    if api.IsHost() or api.IsSinglePlayer() then
+        JoinObserve.Clear() -- a room of one's own: the wish was for another game
+        return
+    end
+    if api.IsLocalObserver and api.IsLocalObserver() then
+        JoinObserve.Clear()
+        LOG('scfa-re lobby: joined as an observer (no free slot, or already moved)')
+        return
+    end
+    if seated and Enabled(becomeObserver) then
+        JoinObserve.Clear()
+        LOG('scfa-re lobby: moving to the observers, as asked in the launcher')
+        becomeObserver.OnClick(becomeObserver)
     end
 end
 
