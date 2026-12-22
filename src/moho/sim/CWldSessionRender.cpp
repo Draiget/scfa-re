@@ -1894,6 +1894,58 @@ namespace moho
   namespace
   {
     /**
+     * "Current zoom" scalar, the comparison baseline of the meshes' fade-in: the camera target position projected
+     * through row 1 of the viewport matrix.
+     */
+    [[nodiscard]] float IconZoom(
+      const CameraImpl& camera
+    )
+    {
+      const moho::math::Vector3f target = camera.GetTargetPosition();
+      const auto& row = camera.CameraGetView().viewport.r[1];
+      return (row.x * target.x) + (row.y * target.y) + (row.z * target.z) + row.w;
+    }
+
+    /** The furthest zoom at which a mesh may still be drawn without its icon. */
+    [[nodiscard]] float MaxZoomFade(
+      const CameraImpl& camera
+    )
+    {
+      return camera.GetMaxZoom() * 0.89f;
+    }
+
+    /**
+     * Added in our engine implementation (`ui_StrategicIconsOnBody`): whether units with this mesh have their strategic
+     * icons at this zoom, not only the paused and stunned overlays.
+     */
+    [[nodiscard]] bool IconDraws(
+      const RMeshBlueprint* const mesh,
+      const float zoom,
+      const float maxZoomFade
+    )
+    {
+      return ui_NisRenderIcons && ui_RenderIcons &&
+        (mesh == nullptr || ui_AlwaysRenderStrategicIcons || std::min(mesh->mIconFadeInZoom, maxZoomFade) <= zoom);
+    }
+  } // namespace
+
+  float ShownIconLift(
+    const UserEntity& entity,
+    const CameraImpl& camera
+  )
+  {
+    const REntityBlueprint* const blueprint = entity.mParams.mBlueprint;
+    if (blueprint == nullptr || blueprint->mStrategicIconName.empty() || entity.IsBeingBuilt()) {
+      return 0.0f;
+    }
+    return IconDraws(entity.mVariableData.mMeshBlueprint, IconZoom(camera), MaxZoomFade(camera))
+      ? StrategicIconLift(entity, *blueprint)
+      : 0.0f;
+  }
+
+  namespace
+  {
+    /**
      * One frame of `CWldSession::RenderStrategicIcons`: what its phases share. Lives for that call.
      */
     struct StrategicIconFrame
@@ -1919,8 +1971,8 @@ namespace moho
 
       /**
        * Added in our engine implementation (`ui_StrategicIconsOnBody`): how far a unit's bars and labels go up, as far
-       * as its icon where it has one, so they keep the original's distance to it. Without an icon, zoomed in to the
-       * unit's mesh, they are below its feet as in the original.
+       * as its icon where it has one, or as the paused or stunned overlay that stays without the icon zoomed in, so
+       * they keep the original's distance to it. With the unit's mesh alone they are below its feet as in the original.
        */
       [[nodiscard]] float BarLift(
         const UnitIconData& icon,
@@ -1928,9 +1980,10 @@ namespace moho
         const bool beingBuilt
       ) const
       {
-        const bool drawn = ui_NisRenderIcons && ui_RenderIcons && !beingBuilt &&
-          (mesh == nullptr || ui_AlwaysRenderStrategicIcons ||
-           std::min(mesh->mIconFadeInZoom, maxZoomFade) <= currentZoomValue);
+        // The paused overlay draws with `ui_RenderIcons` 0 too.
+        const bool overlay =
+          ui_NisRenderIcons && (icon.mShowPausedOverlay || (ui_RenderIcons && icon.mShowStunnedOverlay));
+        const bool drawn = !beingBuilt && (overlay || IconDraws(mesh, currentZoomValue, maxZoomFade));
         return drawn ? StrategicIconLift(*icon.mUnit, *icon.mBlueprint) : 0.0f;
       }
 
@@ -3030,12 +3083,7 @@ namespace moho
     primBatcher->SetProjectionMatrix(MakeViewportPixelProjection(view));
     primBatcher->SetViewMatrix(VMatrix4::Identity());
 
-    // "Current zoom" scalar used below as the mesh-fade-in comparison baseline:
-    // the camera target position projected through row 1 of the viewport
-    // matrix.
-    const moho::math::Vector3f targetPosition = camera->GetTargetPosition();
-    const float currentZoomValue = (view.viewport.r[1].x * targetPosition.x) +
-      (view.viewport.r[1].y * targetPosition.y) + (view.viewport.r[1].z * targetPosition.z) + view.viewport.r[1].w;
+    const float currentZoomValue = IconZoom(*camera);
 
     // --- Phase 3: classify every unit in frustum ------------------------
     UserArmy* const focusArmy = GetFocusArmy();
@@ -3043,7 +3091,7 @@ namespace moho
     const std::size_t frustumUnitCount = frustumUnits.size();
     StrategicIconRenderer& gpuIcons = StrategicIconRenderer::Get();
     const UserEntity* const hoveredEntity = GetHoveredUserEntity();
-    const float maxZoomFade = camera->GetMaxZoom() * 0.89f;
+    const float maxZoomFade = MaxZoomFade(*camera);
     // Added in our engine implementation (`ren_GpuIconClassify`): classify on the
     // GPU, from the records.
     const bool classifyOnGpu = ui_IconRecords && gpuIcons.IsClassifyActive();
