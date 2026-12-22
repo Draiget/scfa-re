@@ -358,6 +358,8 @@ set(SCFA_ENGINE_SOURCES
   moho/terrain/StratumMaterial.cpp
   moho/terrain/splat/CWldSplat.cpp
   moho/terrain/TerrainCommon.cpp
+  moho/terrain/TerrainDecalEarlyOut.cpp
+  moho/terrain/TerrainDecalPatch.cpp
   moho/terrain/TerrainDynamicTextureHelpers.cpp
   moho/terrain/TerrainFactory.cpp
   moho/terrain/TerrainShaderVars.cpp

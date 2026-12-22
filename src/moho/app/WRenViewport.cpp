@@ -26,6 +26,7 @@
 #include "moho/render/lights/LightFeeds.h"
 #include "moho/render/lights/PropsMaterialPatch.h"
 #include "moho/sim/STIMap.h"
+#include "moho/terrain/TerrainDecalEarlyOut.h"
 #include "moho/terrain/water/TerrainWaterLevels.h"
 #include "moho/terrain/water/WaterBodySurfaces.h"
 #include "moho/terrain/water/WaterMeshFeed.h"
@@ -1293,7 +1294,9 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
   (void)moho::lights::ApplyPropsGgxLive(); // mesh.fx with or without the props material patch (#512)
   // mesh.fx and terrain.fx with or without the modern lighting (ren_ModernLighting)
   const bool modernRebuilt = moho::lighting::ApplyModernLightingLive();
-  const bool terrainEffectRebuilt = moho::water::ApplyTerrainWaterLevelsLive() || modernRebuilt;
+  // terrain.fx with or without the decal early-out (ren_DecalEarlyOut)
+  const bool decalRebuilt = moho::terrain::ApplyDecalEarlyOutLive();
+  const bool terrainEffectRebuilt = moho::water::ApplyTerrainWaterLevelsLive() || modernRebuilt || decalRebuilt;
   const bool simEffectRebuilt = moho::water::ApplySimPatchLive();
   const bool waterEffectRebuilt = moho::water::ApplyOceanLive() || simEffectRebuilt;
   if (terrainEffectRebuilt || waterEffectRebuilt || lightsRebuilt) {
@@ -1807,6 +1810,7 @@ void moho::WRenViewport::RenderWorldView(
     {
       const scfa::gal::RenderProfileScope profileTerrainNormals("TerrainNormals");
       RenderTerrainNormals(terrain);
+      const scfa::gal::RenderProfileScope profileBasis("TNormalsBasis"); // render profile: TCreateBasis
       TransformTerrainNormals();
     }
 
@@ -2503,7 +2507,10 @@ void moho::WRenViewport::RenderCompositeTerrain(
   (void)terrain->DrawNormals(
     moho::REN_GetGameTick(), moho::REN_GetSimDeltaSeconds(), mPrimaryTargetLocks[mHead], shadowContext
   );
-  grass.CaptureAfterDecals();
+  {
+    const scfa::gal::RenderProfileScope profileGrass("TerrainGrassCopy2"); // render profile: the grass's second copy
+    grass.CaptureAfterDecals();
+  }
   terrain->DrawTerrainSkirt();
 }
 

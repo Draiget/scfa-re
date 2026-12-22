@@ -50,6 +50,8 @@
 #include "moho/terrain/water/RiverFlowBind.h"
 #include "moho/terrain/water/WaterBanks.h"
 #include "moho/terrain/water/WaterBanksBind.h"
+#include "moho/terrain/TerrainDecalEarlyOut.h"
+#include "moho/terrain/TerrainDecalPatch.h"
 #include "moho/terrain/water/TerrainWaterLevelPatch.h"
 #include "moho/terrain/water/TerrainWaterLevels.h"
 #include "moho/terrain/water/WaterEffectPatch.h"
@@ -1320,6 +1322,40 @@ technique EditorMeshFill
           }
         }
       }
+      // Added in our engine implementation (ren_DecalEarlyOut, TerrainDecalPatch.h): the albedo decal shaders stop
+      // before their lighting in the 2 x 2 blocks they leave as they are. First in the terrain chain, on the shipped
+      // text; the patches after it find their anchors as before. Direct3D 12 and Vulkan (shader model 6 derivatives).
+      if (std::strcmp(effectBaseName.c_str(), "terrain") == 0) {
+        terrain::SetDecalEarlyOutBuilt(terrain::DecalEarlyOutWanted());
+        if (
+          deviceContext != nullptr &&
+          (deviceContext->mDeviceType == scfa::gal::DeviceApi::Direct3D12 ||
+           deviceContext->mDeviceType == scfa::gal::DeviceApi::Vulkan) &&
+          effectByteCount > 0U && !water::TerrainWaterLevelsAdditionsDisabled() && terrain::DecalEarlyOutWanted()
+        ) {
+          std::string text(effectSourceBuffer.GetPtr(0U, 0U), effectByteCount);
+          const terrain::TerrainDecalPatchResult patch = terrain::PatchTerrainDecalEarlyOut(text);
+          if (patch.patched) {
+            effectSourceBuffer = scfa::CopyMemBuffer(text.data(), text.size());
+            effectByteCount = text.size();
+            mergedBuffer = scfa::AllocMemBuffer(compatByteCount + effectByteCount);
+            if (compatByteCount > 0U) {
+              std::copy_n(compatStateBuffer.GetPtr(0U, 0U), compatByteCount, mergedBuffer.GetPtr(0U, 0U));
+            }
+            std::copy_n(text.data(), text.size(), mergedBuffer.GetPtr(compatByteCount, 0U));
+            terrainLevelVariant += ".decalq1";
+            scfa::Logf(
+              "Decals: %s patched, %d albedo decal shaders skip the blocks they leave as they are%s%s",
+              effectBaseName.c_str(),
+              patch.sites,
+              patch.error.empty() ? "" : "; skipped: ",
+              patch.error.c_str()
+            );
+          } else {
+            scfa::Warnf("Decals: %s not patched with the early-out: %s", effectBaseName.c_str(), patch.error.c_str());
+          }
+        }
+      }
       if (std::strcmp(effectBaseName.c_str(), "terrain") == 0) {
         water::SetTerrainWaterLevelsPatched(false);
         if (
@@ -1336,7 +1372,7 @@ technique EditorMeshFill
               std::copy_n(compatStateBuffer.GetPtr(0U, 0U), compatByteCount, mergedBuffer.GetPtr(0U, 0U));
             }
             std::copy_n(text.data(), text.size(), mergedBuffer.GetPtr(compatByteCount, 0U));
-            terrainLevelVariant = ".wlev1";
+            terrainLevelVariant += ".wlev1";
             water::SetTerrainWaterLevelsPatched(true);
             scfa::Logf(
               "Water: %s patched, the tint under water bodies is computed per pixel (%d reads)",
