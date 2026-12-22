@@ -8,7 +8,6 @@
 // budget - and as allocation does through luaC_checkGC.
 
 #include <utility>
-#include <cstdint>
 #include <memory>
 #include <string>
 #include <gtest/gtest.h>
@@ -497,7 +496,7 @@ namespace
   }
 
   // lua_FastTableLength on the incremental collector: churn keeps a cycle under way, so the collection checks inside
-  // table.insert take steps; lengths, contents and the heap must match the original path step for step.
+  // table.insert take steps; lengths and contents must match the original path.
   TEST_F(
     LuaIncrementalGc,
     InsertFastLengthSameWithStepsAtTheChecks
@@ -523,13 +522,9 @@ namespace
         LuaState::LIB_BASE, std::to_underlying(moho::lua_incremental::ELuaVmRole::FrontendUi)
       );
       const LuaObject result = Run(script);
-      std::string text = result.IsString() ? result.GetString() : "?";
-#if INTPTR_MAX != INT32_MAX
-      // Exact heap counters only where Lua objects sit at the same arena offsets in every state: with the real
-      // addresses of 32-bit builds two fresh states can step differently whatever the switch.
-      text += "|" + std::to_string(G()->nblocks) + "|" + std::to_string(G()->GCthreshold);
-#endif
-      return text;
+      // Contents only: the heap size and threshold of a fresh state depend on what ran before it in the process, so
+      // two runs with the switch off can differ as much as an off and an on run.
+      return std::string(result.IsString() ? result.GetString() : "?");
     };
     // One pair only: later fresh incremental states in the same test start a few bytes apart whatever the switch.
     const bool saved = moho::lua_FastTableLength;
