@@ -1507,8 +1507,9 @@ do
 end
 
 -- Touch screens (issue #480, docs/TOUCH_CONTROLS.md): how the fingers play where the game takes a touch screen's fingers
--- itself (Touch_Screen), first on the Gameplay tab: the touch scheme Griff, a finger as the mouse, or SDL's own mouse of
--- the first finger. A change holds at once; Griff's pieces in FAF's UI come with the next game.
+-- itself (Touch_Screen), first on the Gameplay tab: the touch scheme Griff, Griff with what is being tried out in it, a
+-- finger as the mouse, or SDL's own mouse of the first finger. A change holds at once; Griff's pieces in FAF's UI come
+-- with the next game.
 do
     local items = options.gameplay and options.gameplay.items
     if items and not HasOptionKey(items, 'touch_scheme') and rawget(_G, 'Touch_Screen') and Touch_Screen() then
@@ -1518,7 +1519,9 @@ do
             type = 'toggle',
             default = 'griff',
             tip = "How the fingers play. Griff: a drag from the handle beside the selection gives it a route, a tap "
-                .. "selects or orders, and the rail at the top left has Box and Plus. A finger as the mouse: a tap "
+                .. "selects or orders, and the rail at the top left has Box and Plus. Griff Enhanced: Griff with what "
+                .. "is still being tried out: a building's plan shows above the finger that rests, a rested finger "
+                .. "drags a waypoint, and a tap beside an enemy or a wreck means it. A finger as the mouse: a tap "
                 .. "clicks, a held finger is the right button, two fingers move the camera. Off: the first finger is a "
                 .. "plain mouse.",
             set = function(key, value, startup)
@@ -1527,6 +1530,7 @@ do
             custom = {
                 states = {
                     { text = "Griff", key = 'griff' },
+                    { text = "Griff Enhanced", key = 'griff_enhanced' },
                     { text = "A finger as the mouse", key = 'mouse' },
                     { text = "<LOC _Off>", key = 'off' },
                 },

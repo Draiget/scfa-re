@@ -645,9 +645,11 @@ function TickBuilders()
     return builders
 end
 
---- Orders that end only when the player gives another, FAF's assist being a Guard and a drone pod's assist of its
---- commander an AssistCommander: a plan queued behind one is never built.
-local ENDLESS = {Guard = true, Patrol = true, FormPatrol = true, AssistCommander = true}
+--- Orders that end only when the player gives another, a drone pod's assist of its commander being an AssistCommander:
+--- a plan queued behind one is never built. An engineer's assist, FAF's Guard, is none of them: with an order behind it,
+--- the engineer leaves once it has helped with what is being built and nothing else there is to help with (the sim's
+--- CUnitGuardTask::ShouldAbortGuardForBuilderContext).
+local ENDLESS = {Patrol = true, FormPatrol = true, AssistCommander = true}
 
 --- Whether plans queued after these builders' orders, as the tick with Plus queues them, get built: one of them has no
 --- order that never ends, and one without orders builds them at once, as with the tick. It is what the tick with Plus's
@@ -705,10 +707,9 @@ function CommitEnd()
     end
 end
 
---- The camera of the engine's clicks, the tick's or the undo's, to a place the free map does not show, as high and
---- turned as it is; with `closer` under 1, that much of its zoom as well (not past FAF's nearest), for a building whose
---- cell no pixel of the picture lands in. LookBack puts it where it was.
-function LookAt(x, y, z, closer)
+--- The camera of the engine's clicks, the undo's, to a place the free map does not show, as high and turned as it is.
+--- LookBack puts it where it was.
+function LookAt(x, y, z)
     StopCamera()
     local camera = Camera()
     if not draft.camera then
@@ -716,9 +717,6 @@ function LookAt(x, y, z, closer)
     end
     local settings = camera:SaveSettings()
     settings.Focus = Vector(x, y, z)
-    if closer and closer < 1 then
-        settings.Zoom = math.max(camera:GetMinZoom(), settings.Zoom * closer)
-    end
     camera:RestoreSettings(settings)
 end
 
@@ -1026,6 +1024,29 @@ end
 function Troops()
     local units = GetSelectedUnits()
     Griff_Answer(units and HasTroops(units) and Yes or No)
+end
+
+--- What a finger beside it means, for the pull of Griff Enhanced (moho::UI_SetCursorPull): 1 an enemy's unit, 2 a
+--- wreck, 3 either, 0 neither. By FAF's order for it: the one armed; else those FAF offers the selection, whose right
+--- click is an attack or a reclaim there. Not of factories alone, whose right click sets their rally point.
+function Pulls()
+    local mode = CommandMode.GetCommandMode()
+    local units = GetSelectedUnits()
+    local orders = {}
+    if mode[1] then
+        orders = { mode[2] and mode[2].name }
+    elseif units and not table.empty(EntityCategoryFilterDown(categories.MOBILE, units)) then
+        orders = GetUnitCommandData(units)
+    end
+    local pulls = 0
+    for _, order in orders do
+        if order == 'RULEUCC_Attack' then
+            pulls = pulls + 1
+        elseif order == 'RULEUCC_Reclaim' then
+            pulls = pulls + 2
+        end
+    end
+    Griff_Answer(pulls)
 end
 
 --- Whether the command mode armed is FAF's attack-move, as its orders panel's button arms it.

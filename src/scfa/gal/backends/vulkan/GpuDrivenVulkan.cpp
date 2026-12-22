@@ -178,7 +178,8 @@ namespace scfa::gal
         return VK_NULL_HANDLE;
       }
       // A compute program's work group must fit the device: Vulkan promises 128 threads, CompactIconsCS has
-      // 1024, which desktop GPUs run and a phone's GPU need not. Without the program its path does without.
+      // 1024, which desktop GPUs run and a phone's GPU need not (StrategicIconRenderer then builds it with fewer).
+      // Without the program its path does without.
       std::uint32_t group[3]{};
       if (effects::ReflectSpirvComputeGroupSize(compiled.code, group) && !vulkan::WorkGroupFits(limits, group)) {
         scfa::Warnf(

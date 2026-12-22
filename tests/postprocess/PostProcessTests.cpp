@@ -262,13 +262,14 @@ namespace
       return ToImage(Read(out));
     }
 
-    // PostPS over a grey image: sharpening 0..1 (negative: off), vibrance, contrast. Alpha is not written by the
-    // program.
+    // PostPS over a grey image: sharpening 0..1 (negative: off), vibrance, contrast, film colour (0: off). Alpha is
+    // not written by the program.
     std::vector<std::uint8_t> PostBytes(
       const std::vector<std::uint8_t>& bytes,
       const float sharpen,
       const float vibrance,
-      const float contrast
+      const float contrast,
+      const float film = 0.0f
     )
     {
       Target source = MakeTarget(bytes.data());
@@ -281,7 +282,7 @@ namespace
         sharpen,
         vibrance,
         contrast,
-        0.0f
+        film
       };
       context->UpdateSubresource(constants.Get(), 0, nullptr, values, 0, 0);
       Draw(post.Get(), out, source.srv.Get(), nullptr, postVertexShader.Get(), true);
@@ -590,6 +591,70 @@ TEST_F(
     same[(30 * kWidth + 40) * 4] == 120 && same[(30 * kWidth + 40) * 4 + 1] == 100,
     "no sharpening and no grade return the input"
   );
+}
+
+// The film grade (ren_Grade 2: vibrance -0.25, colour 0.85) calms colour, dull colours most, and lifts dark tones a
+// little while pure black (the map's edge, the shroud) stays black.
+TEST_F(
+  PostProcessShaders,
+  FilmGradeCalmsDullColoursMoreThanTeamColours
+)
+{
+  const auto pixels = [](const std::uint8_t r, const std::uint8_t g, const std::uint8_t b) {
+    std::vector<std::uint8_t> bytes(kWidth * kHeight * 4);
+    for (int i = 0; i < kWidth * kHeight; ++i) {
+      bytes[i * 4 + 0] = r;
+      bytes[i * 4 + 1] = g;
+      bytes[i * 4 + 2] = b;
+      bytes[i * 4 + 3] = 255;
+    }
+    return bytes;
+  };
+  const int at = (30 * kWidth + 40) * 4;
+  const auto saturation = [at](const std::vector<std::uint8_t>& bytes) {
+    return static_cast<float>(
+      std::max({bytes[at], bytes[at + 1], bytes[at + 2]}) - std::min({bytes[at], bytes[at + 1], bytes[at + 2]})
+    );
+  };
+  const auto film = [&](const std::vector<std::uint8_t>& in) {
+    return runner.PostBytes(in, -1.0f, -0.25f, 0.0f, 0.85f);
+  };
+  const std::vector<std::uint8_t> grey = film(pixels(120, 120, 120));
+  Check(saturation(grey) <= 1.0f, "the film grade leaves grey grey");
+  const std::vector<std::uint8_t> black = film(pixels(0, 0, 0));
+  Check(black[at] == 0 && black[at + 1] == 0 && black[at + 2] == 0, "the film grade leaves pure black black");
+  const std::vector<std::uint8_t> dark = film(pixels(12, 12, 12));
+  Check(dark[at] >= 14 && dark[at] <= 18, "the film grade lifts dark tones a little");
+  const std::vector<std::uint8_t> dullIn = pixels(110, 120, 80);
+  const std::vector<std::uint8_t> strongIn = pixels(220, 40, 40);
+  const float dullKept = saturation(film(dullIn)) / saturation(dullIn);
+  const float strongKept = saturation(film(strongIn)) / saturation(strongIn);
+  std::printf(
+    "film grade: dull colour keeps %.0f %%, strong colour %.0f %% of its saturation\n",
+    100.0f * dullKept,
+    100.0f * strongKept
+  );
+  Check(dullKept < 0.75f, "the film grade calms a dull colour");
+  Check(strongKept > dullKept, "a strong colour keeps more of its colour than a dull one");
+  Check(strongKept > 0.6f, "team colours stay recognisable");
+  // At the High preset's constants (sharpening 0.5, contrast 0.15; a flat image, so sharpening adds nothing).
+  const auto high = [&](const std::vector<std::uint8_t>& in) {
+    return runner.PostBytes(in, 0.5f, -0.25f, 0.15f, 0.85f);
+  };
+  const float dullHigh = saturation(high(dullIn)) / saturation(dullIn);
+  const float strongHigh = saturation(high(strongIn)) / saturation(strongIn);
+  const std::vector<std::uint8_t> blackHigh = high(pixels(0, 0, 0));
+  const std::vector<std::uint8_t> darkHigh = high(pixels(12, 12, 12));
+  std::printf(
+    "film grade at High: dull keeps %.0f %%, strong %.0f %%, black %d, dark 12 -> %d\n",
+    100.0f * dullHigh,
+    100.0f * strongHigh,
+    blackHigh[at],
+    darkHigh[at]
+  );
+  Check(strongHigh > dullHigh && strongHigh > 0.6f, "at High's constants team colours keep more than dull ones");
+  Check(blackHigh[at] == 0, "at High's constants pure black stays black");
+  Check(darkHigh[at] >= 12 && darkHigh[at] <= 18, "at High's constants dark tones keep about their level");
 }
 
 TEST_F(

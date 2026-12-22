@@ -43,9 +43,10 @@
 //     as a mouse (Mouse::GriffDrag);
 //   - a finger that rests kRestMilliseconds (a ring shows it, Mouse::Ring) tells the game (Mouse::GriffRest), which
 //     marks a waypoint of the selection's orders under it, or on the ground with a selection makes the rest the right
-//     button's: then moving turns FAF's formation to face the drag and lifting orders it; on a waypoint moving gives
-//     the mark up and lifting deletes that order; elsewhere moving draws a selection box. A rest that lifts is FAF's
-//     right click on a panel; with Box, which has no rest, Box's tap on the map (Mouse::RestTap);
+//     button's: then moving turns FAF's formation to face the drag and lifting orders it; on a waypoint lifting deletes
+//     that order, and moving gives the mark up, or with Griff Enhanced takes the waypoint along; elsewhere moving draws
+//     a selection box. A rest that lifts is FAF's right click on a panel; with Box, which has no rest, Box's tap on the
+//     map (Mouse::RestTap);
 //   - a tap is FAF's click by what it lands on (Mouse::SmartTap): one's own unit is selected, else the selection gets
 //     FAF's right click there; taps soon after each other and near climb a ladder (TapLadder): all of a unit's type on
 //     the screen, then on the map, an attack-move in place of a move, all one's own on the screen;
@@ -179,7 +180,8 @@ namespace platform::touch
       /// Griff: what GriffDrag pressed goes up here; a pan's camera glides on at this velocity (pixels a second).
       virtual void GriffDragEnd(float x, float y, float velocityX, float velocityY) = 0;
       /// Griff: what GriffDrag pressed goes without a finger's lift, here: FAF's formation is given up, not ordered, as
-      /// a route is that no finger lifted; any other drag ends as at a lift, without a pan's glide.
+      /// a route is that no finger lifted, and a waypoint goes back; any other drag ends as at a lift, without a pan's
+      /// glide.
       virtual void GriffDragGiveUp(float x, float y) = 0;
       /// Griff: a rest without a drag: on a panel FAF's right click there (kRailQueue with Shift); on the map what the
       /// rest found (GriffRest): its waypoint deleted, or the ground's right click, else nothing.
@@ -399,8 +401,8 @@ namespace platform::touch
     /// Griff: the game made a pan of drag number `drag`, which only it can tell from a panel's drag or the minimap's: a
     /// second finger turns that drag into two fingers, and so does one that came before the word.
     void Panned(int drag, Millis time);
-    /// Griff: the game made FAF's formation of drag number `drag`, after a rest on the ground: a second finger gives it
-    /// up, nothing ordered, and so does one that came before the word, now.
+    /// Griff: the game made FAF's formation of drag number `drag`, after a rest on the ground, or takes a waypoint
+    /// along with it: a second finger gives it up, nothing ordered, and so does one that came before the word, now.
     void Formation(int drag);
     /// Griff: FAF stored a control group (a right press on its slot): whether the device buzzes for it now, so that
     /// each stored group is felt once.
