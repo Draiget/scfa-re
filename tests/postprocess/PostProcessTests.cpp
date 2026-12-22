@@ -789,6 +789,9 @@ TEST(
     {"GrassDecalMaskCS", "cs_5_0"},
     {"GrassVS", "vs_5_0"},
     {"GrassPS", "ps_5_0"},
+    {"GrassCarpetCS", "cs_5_0"},
+    {"GrassCarpetVS", "vs_5_0"},
+    {"GrassCarpetPS", "ps_5_0"},
   };
   for (const Entry& entry : entries) {
     ComPtr<ID3DBlob> code;
