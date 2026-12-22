@@ -298,8 +298,8 @@ namespace
     Run("__language = 'us' english = help.Help('gui_lifebar_only_damaged')");
     EXPECT_EQ(
       Str("return english"),
-      "Units at full health show no bars under them. Damage, a damaged shield, work in progress and low fuel still "
-      "show, and so do the names of units."
+      "Units at full health show no bars under them. Damage, a damaged or recharging shield, work in progress and low "
+      "fuel still show, and so do the names of units."
     );
     for (const char* language : {"ru", "de", "fr", "pl", "es", "it", "cz", "cn", "tw", "ko", "kk"}) {
       Run(std::string("__language = '") + language + "'");

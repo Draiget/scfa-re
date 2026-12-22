@@ -1009,6 +1009,20 @@ namespace moho
     }
 
     /**
+     * Added in our engine implementation (`ui_LifebarOnlyDamaged`): whether a factory's next order is a unit to build.
+     */
+    [[nodiscard]] bool HasUnitsToBuild(
+      UserEntity& entity
+    )
+    {
+      UserUnit* const unit = entity.IsUserUnit();
+      const UserCommandIssueHelper* const next =
+        unit != nullptr ? ResolveUserUnitFrontCommandIssueHelper(unit->GetCommandQueue()) : nullptr;
+      return next != nullptr &&
+        ResolveCommandIssueHelperCommandType(*next) == EUnitCommandType::UNITCOMMAND_BuildFactory;
+    }
+
+    /**
      * Draws one unit's stacked status bars in the strategic view and reports where a text label under them would start.
      * Row one is always the health bar.
      */
@@ -1109,7 +1123,10 @@ namespace moho
 
         // Added in our engine implementation (`ui_LifebarOnlyDamaged`): the bars are left out here and not where they
         // are collected, as the unit's names are drawn under them and stay.
-        if (ui_LifebarOnlyDamaged && !UnitBarsTellSomething(healthFraction, shieldRatio, fuelRatio, workProgress)) {
+        if (
+          ui_LifebarOnlyDamaged &&
+          !UnitBarsTellSomething(healthFraction, shieldRatio, fuelRatio, workProgress, HasUnitsToBuild(*icon.mUnit))
+        ) {
           labelCursor = moho::math::Vector2f(barLeft + halfBarWidth, barTop + barHeight);
           return;
         }

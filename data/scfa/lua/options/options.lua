@@ -1360,8 +1360,8 @@ do
             key = 'gui_lifebar_only_damaged',
             type = 'toggle',
             default = 0,
-            tip = "Units at full health show no bars under them. Damage, a damaged shield, work in progress and "
-                .. "low fuel still show, and so do the names of units.",
+            tip = "Units at full health show no bars under them. Damage, a damaged or recharging shield, work "
+                .. "in progress and low fuel still show, and so do the names of units.",
             set = function(key, value, startup)
                 -- A missing or malformed preference takes the default (off).
                 ConExecute("ui_LifebarOnlyDamaged " .. (value == 1 and '1' or '0'))
