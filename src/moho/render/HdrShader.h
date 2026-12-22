@@ -129,12 +129,13 @@ float4 HdrPS(float4 position : SV_Position) : SV_Target
         return float4((peak > 1.0 ? 1.0 : 0.0).xxx, alpha);
     }
 
-    float3 plain = pow(display, 2.2);
+    // The interface (below) keeps the picture without bloom or metered exposure.
+    const float3 plain = pow(display, 2.2) * Params.x;
+    float3 light = plain;
     if (Auto.x > 0.0) {
-        plain += Bloom.SampleLevel(Linear, position.xy * Auto.yz, 0).rgb * Auto.x;
+        light += Bloom.SampleLevel(Linear, position.xy * Auto.yz, 0).rgb * (Auto.x * Params.x);
     }
-    plain *= Params.x;
-    const float3 light = plain * (Mask.y > 0.5 ? Exposure[0].x : 1.0);
+    light *= Mask.y > 0.5 ? Exposure[0].x : 1.0;
     float3 mapped;
     if (Params.y < 0.5) {
         mapped = saturate(light);

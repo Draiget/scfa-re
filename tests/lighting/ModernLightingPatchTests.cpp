@@ -227,7 +227,7 @@ TEST(
         "StructuredBuffer<float4> Exposure : register(t0)",
         "clamp(Auto.x / max(average, 1.0e-4), Auto.y, Auto.z)",
         "lerp(last.x, target, target > last.x ? Auto.w : Mask.w)",
-        "plain * (Mask.y > 0.5 ? Exposure[0].x : 1.0)",
+        "light *= Mask.y > 0.5 ? Exposure[0].x : 1.0;",
         "lerp(mapped, saturate(plain),"}) {
     EXPECT_NE(hdr.find(need), std::string_view::npos) << need;
   }
@@ -242,9 +242,14 @@ TEST(
 {
   const std::string_view hdr(moho::kHdrShaderSource);
   EXPECT_NE(
-    hdr.find("plain += Bloom.SampleLevel(Linear, position.xy * Auto.yz, 0).rgb * Auto.x;"), std::string_view::npos
+    hdr.find("light += Bloom.SampleLevel(Linear, position.xy * Auto.yz, 0).rgb * (Auto.x * Params.x);"),
+    std::string_view::npos
   );
-  EXPECT_LT(hdr.find("plain += Bloom.SampleLevel("), hdr.find("plain *= Params.x;"));
+  // Bloom goes into the light before the curve, but the interface blends towards the picture without it.
+  EXPECT_LT(hdr.find("light += Bloom.SampleLevel("), hdr.find("mapped = AcesFit(light * 1.1)"));
+  EXPECT_NE(hdr.find("const float3 plain = pow(display, 2.2) * Params.x;"), std::string_view::npos);
+  EXPECT_NE(hdr.find("mapped = lerp(mapped, saturate(plain), Second.Load("), std::string_view::npos);
+  EXPECT_EQ(hdr.find("plain +="), std::string_view::npos);
   const std::string_view wide(moho::kWideBloomShaderSource);
   EXPECT_NE(wide.find("float4 DownHdrPS("), std::string_view::npos);
   EXPECT_NE(wide.find("pow(max(Glow.SampleLevel(Linear, at, 0).rgb, 0.0), 2.2)"), std::string_view::npos);
