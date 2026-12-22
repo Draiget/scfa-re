@@ -265,8 +265,10 @@ function Build(panel, dialog, onPlace)
         if not first then
             Solid(list, x0, yy, g.cw, 1, 5, Argb(T.dim, 0.22))
         end
-        Text(list, x0, mid + 5.5, title, 17, 'ffe6f0f2')
-        local help = OptionsPage.Help(item) or ''
+        -- Another option decides this one for now: it shows the value that applies, dimmed, and why, and takes no change.
+        local lockedWhy, lockedValue = OptionsPage.Locked(item, view.pending)
+        Text(list, x0, mid + 5.5, title, 17, lockedWhy and Argb(T.soft) or 'ffe6f0f2')
+        local help = lockedWhy and LOC(lockedWhy) or OptionsPage.Help(item) or ''
         -- The whole row shows the hint; the control's own areas lie over it.
         Area(list, x0 - 16, yy + 1, g.cw + 24, g.RH - 2, 14, function(event)
             if event.Type == 'MouseEnter' then
@@ -290,6 +292,9 @@ function Build(panel, dialog, onPlace)
             end
         end
         local value = view.pending[item.key]
+        if lockedWhy then
+            value = lockedValue
+        end
         if r.k == 'st' then
             local states = item.custom.states
             local count = table.getn(states)
@@ -324,7 +329,7 @@ function Build(panel, dialog, onPlace)
                     Text(list, x + j * w + w / 2, mid + 5, LOC(state.text), 14.5, color, true, 'middle')
                     Area(list, x + j * w, mid - h / 2, w, h, 16, function(event)
                         Over(event)
-                        if event.Type == 'ButtonPress' and not on then
+                        if event.Type == 'ButtonPress' and not on and not lockedWhy then
                             Set(item, state.key)
                             return true
                         end
@@ -336,7 +341,7 @@ function Build(panel, dialog, onPlace)
                 local x = x1 - w
                 local c2 = x + w / 2
                 local gp = math.min(34, (w - 100) / count)
-                Picture(list, x - 2, mid - 16, w + 4, 32, 8, 'step' .. count .. '|' .. v, function()
+                Picture(list, x - 2, mid - 16, w + 4, 32, 8, 'step' .. count .. '|' .. v .. (lockedWhy and '|locked' or ''), function()
                     local s = '<path d="' .. P.Box(x, mid - 14, w, 28, 6) .. '" fill="#04080a" fill-opacity=".6" stroke="#' ..
                         T.dim .. '" stroke-opacity=".55"/>'
                     for j = 0, count - 1 do
@@ -347,7 +352,7 @@ function Build(panel, dialog, onPlace)
                     end
                     for _, k in { -1, 1 } do
                         local ex = k < 0 and x or x1
-                        local fine = v + k >= 1 and v + k <= count
+                        local fine = not lockedWhy and v + k >= 1 and v + k <= count
                         s = s .. '<path d="M' .. N(ex - k * 17) .. ' ' .. N(mid - 6) .. 'l' .. N(k * 6) .. ' 6l' .. N(-k * 6) ..
                             ' 6" fill="none" stroke="#' .. (fine and T.arrow or T.dim) .. '" stroke-width="2.4" opacity="' ..
                             (fine and '1' or '.4') .. '"/>'
@@ -362,7 +367,7 @@ function Build(panel, dialog, onPlace)
                         Over(event)
                         if event.Type == 'ButtonPress' then
                             local to = v + step
-                            if to >= 1 and to <= count then
+                            if to >= 1 and to <= count and not lockedWhy then
                                 Set(item, states[to].key)
                             end
                             return true

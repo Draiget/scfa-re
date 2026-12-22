@@ -64,6 +64,19 @@ end
 
 --- `text` cut to fit `control`'s width (or `width` pixels), whole characters (UTF-8) and "..." when cut: the row's one
 --- line of help; the whole text shows under the list while the mouse is on the row.
+--- Why `item` can't be changed while `pending` holds the values being edited (an option's `locked`, such as Interface
+--- text under the remastered look), and the value it shows meanwhile; nil when it can.
+function Locked(item, pending)
+    if not item or not item.locked then
+        return nil
+    end
+    local ok, why, value = pcall(item.locked, pending or {})
+    if ok and why then
+        return why, value
+    end
+    return nil
+end
+
 function FitLine(control, text, width)
     width = width or control.Right() - control.Left()
     if width <= 0 or control:GetStringAdvance(text) <= width then
@@ -664,7 +677,7 @@ function Build(launcher, page)
         -- Made with a label: a button made without one has no text to change later.
         row.choice = Theme.Button(area, T('Off'), function()
             local item = row.entry and row.entry.item
-            if not item then
+            if not item or Locked(item, view.pending) then
                 return
             end
             local items = {}
@@ -919,14 +932,18 @@ function Build(launcher, page)
             elseif kind == 'item' then
                 local value = self.pending[item.key]
                 local changed = value ~= self.current[item.key]
+                -- Another option decides this one for now: it shows the value that applies, dimmed, and why.
+                local lockedWhy, lockedValue = Locked(item, self.pending)
                 Theme.SetText(row.title, Text(item.title))
-                local help = Help(item)
+                local help = lockedWhy and T(lockedWhy) or Help(item)
                 Theme.SetText(row.about, FitLine(row.about, help ~= '' and help or T('No description yet.')))
                 Theme.SetColor(row.about, C.subtle)
-                Theme.SetColor(row.title, changed and C.accent or C.text)
-                row.back:SetSolidColor(changed and Theme.WithAlpha(C.accent, 0.06) or C.clear)
+                Theme.SetColor(row.title, lockedWhy and C.muted or (changed and C.accent or C.text))
+                row.back:SetSolidColor((changed and not lockedWhy) and Theme.WithAlpha(C.accent, 0.06) or C.clear)
                 if isToggle then
-                    row.choice:SetLabel(FitLine(row.choice.text, StateText(item, value), Scale(size.choice - 32)))
+                    local shown = lockedWhy and lockedValue or value
+                    row.choice:SetLabel(FitLine(row.choice.text, StateText(item, shown), Scale(size.choice - 32)))
+                    row.choice:SetEnabled(not lockedWhy)
                 elseif isSlider then
                     local custom = item.custom or { min = 0, max = 1 }
                     local share = (custom.max > custom.min) and ((value or custom.min) - custom.min) / (custom.max - custom.min) or 0

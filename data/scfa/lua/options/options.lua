@@ -869,58 +869,47 @@ end
 
 -- Interface text (ren_MsdfText, ren_MsdfTextMinSize), on every renderer: smooth text from MSDF atlases, smooth text
 -- with the small sizes on the original Windows (GDI) glyphs, or the original glyphs everywhere. A mod's own font has
--- no GDI version and keeps its atlas either way. Shown only by an engine that has the commands.
+-- no GDI version and keeps its atlas either way. Shown only by an engine that has the commands. While the remastered
+-- UI look is on, text is Smooth whatever is chosen here (/scfa/modules/lua/ui/interfacetext.lua): with the look On
+-- the options screens show the row as Smooth and locked; with In replays, replays draw it Smooth.
 do
-    local function Supported(command)
-        -- The engine's Lua reports C functions as 'cfunction'.
-        local kind = type(ConTextMatches)
-        if kind ~= 'function' and kind ~= 'cfunction' then
-            return false
-        end
-        local ok, matches = pcall(ConTextMatches, command)
-        if not ok or type(matches) ~= 'table' then
-            return false
-        end
-        for _, name in ipairs(matches) do
-            if name == command then
-                return true
+    local InterfaceText = import('/scfa/modules/lua/ui/interfacetext.lua')
+
+    local video = options and options.video
+    if video and video.items and InterfaceText.Supported('ren_MsdfText')
+        and InterfaceText.Supported('ren_MsdfTextMinSize') then
+        -- FAF's options.lua carries this entry too (FAForever/fa#7372): it shows once, with FAF's text, and takes the
+        -- remastered look's rule here.
+        local item = nil
+        for _, existing in video.items do
+            if existing.key == 'interface_text' then
+                item = existing
+                break
             end
         end
-        return false
-    end
-
-    -- FAF's options.lua may carry this entry too (FAForever/fa#7372); then it shows once, with FAF's text.
-    local video = options and options.video
-    if video and video.items and not HasOptionKey(video.items, 'interface_text')
-        and Supported('ren_MsdfText') and Supported('ren_MsdfTextMinSize') then
-        -- Option values are levels, so a saved preference never reaches the commands as text.
-        -- 13: the GDI glyphs' hinting matters most below about 13 px, where MSDF text is softer and dimmer.
-        local modes = {
-            [0] = { on = '0', minSize = '1' },
-            [1] = { on = '1', minSize = '13' },
-            [2] = { on = '1', minSize = '1' },
-        }
-        table.insert(video.items, {
-            title = 'Interface text',
-            key = 'interface_text',
-            type = 'toggle',
-            default = 2,
-            tip = 'Smooth draws interface text from distance-field atlases, sharp at any size. Original draws it with '
-                .. 'the Windows glyphs, as the original game does. Small text original keeps text with a font size under 13 '
-                .. 'on the Windows glyphs.',
-            set = function(key, value, startup)
-                local mode = modes[value] or modes[2]
-                ConExecute('ren_MsdfTextMinSize ' .. mode.minSize)
-                ConExecute('ren_MsdfText ' .. mode.on)
-            end,
-            custom = {
-                states = {
-                    { text = '<LOC OPTIONS_INTERFACE_TEXT_SMOOTH>Smooth', key = 2 },
-                    { text = '<LOC OPTIONS_INTERFACE_TEXT_SMALL_ORIGINAL>Small text original', key = 1 },
-                    { text = '<LOC OPTIONS_INTERFACE_TEXT_ORIGINAL>Original', key = 0 },
+        if not item then
+            item = {
+                title = 'Interface text',
+                key = 'interface_text',
+                type = 'toggle',
+                default = 2,
+                tip = 'Smooth draws interface text from distance-field atlases, sharp at any size. Original draws it '
+                    .. 'with the Windows glyphs, as the original game does. Small text original keeps text with a font '
+                    .. 'size under 13 on the Windows glyphs. The remastered UI look always draws it Smooth.',
+                custom = {
+                    states = {
+                        { text = '<LOC OPTIONS_INTERFACE_TEXT_SMOOTH>Smooth', key = 2 },
+                        { text = '<LOC OPTIONS_INTERFACE_TEXT_SMALL_ORIGINAL>Small text original', key = 1 },
+                        { text = '<LOC OPTIONS_INTERFACE_TEXT_ORIGINAL>Original', key = 0 },
+                    },
                 },
-            },
-        })
+            }
+            table.insert(video.items, item)
+        end
+        item.set = function(key, value, startup)
+            InterfaceText.Apply(value)
+        end
+        item.locked = InterfaceText.Locked
     end
 end
 

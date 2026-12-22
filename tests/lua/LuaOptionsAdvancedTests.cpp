@@ -266,6 +266,111 @@ namespace
     EXPECT_EQ(Num("return changed"), 3.0);
   }
 
+  // Interface text under the remastered UI look (data/scfa/modules/lua/ui/interfacetext.lua): the look draws every
+  // interface text Smooth whatever the player chose, and the options screens show the row locked while the look's
+  // value being edited is On.
+  class LuaInterfaceText : public scfa_lua_tests::LuaFixture
+  {
+  protected:
+    void SetUp() override
+    {
+      const std::string module = ReadFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../interfacetext.lua");
+      Run(R"(
+        commands = {}
+        function ConExecute(command) table.insert(commands, command) end
+        function ConTextMatches(command) return { command } end
+        remasterOn = false
+        saved = 1
+        function import(path)
+          if path == '/lua/user/prefs.lua' then
+            return { GetOption = function(key) if key == 'interface_text' then return saved end end }
+          end
+          if path == '/scfa/modules/lua/ui/remaster/remaster.lua' then
+            return { Enabled = function() return remasterOn end }
+          end
+          return {}
+        end
+        function Last() return commands[table.getn(commands) - 1] .. ' / ' .. commands[table.getn(commands)] end
+      )");
+      Run(
+        "local chunk = assert(loadstring(" + Quoted(module) +
+        "))\n"
+        "text = setmetatable({}, { __index = _G }) setfenv(chunk, text) chunk()"
+      );
+    }
+  };
+
+  TEST_F(
+    LuaInterfaceText,
+    TheRemasteredLookDrawsTextSmoothAndGivesThePlayersChoiceBack
+  )
+  {
+    Run("text.Apply()"); // nothing chosen in this state yet: the profile's choice
+    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 13 / ren_MsdfText 1");
+    Run("text.Apply(0)");
+    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 0");
+    Run("remasterOn = true text.Apply()");
+    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 1");
+    Run("text.Apply(1)"); // chosen while the look is on: kept for later, still Smooth now
+    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 1");
+    Run("remasterOn = false text.Apply()");
+    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 13 / ren_MsdfText 1");
+  }
+
+  TEST_F(
+    LuaInterfaceText,
+    AnEngineWithoutTheCommandsIsLeftAlone
+  )
+  {
+    Run("ConTextMatches = nil text.Apply(0)");
+    EXPECT_EQ(Num("return table.getn(commands)"), 0.0);
+  }
+
+  TEST_F(
+    LuaInterfaceText,
+    TheRowIsLockedOnlyWhileTheLookIsOn
+  )
+  {
+    EXPECT_TRUE(
+      Bool("local why, value = text.Locked({ scfa_ui_remaster = true }) return type(why) == 'string' and value == 2")
+    );
+    // In replays: the choice still applies to games, so it stays open
+    EXPECT_TRUE(Bool("return text.Locked({ scfa_ui_remaster = 'replay' }) == nil"));
+    EXPECT_TRUE(Bool("return text.Locked({ scfa_ui_remaster = false }) == nil"));
+    EXPECT_TRUE(Bool("return text.Locked(nil) == nil"));
+  }
+
+  // The options screens' check (optionspage.lua, Locked): an option's `locked` decides with the values being edited, an
+  // error in it leaves the row open, and an option without one is never locked.
+  TEST_F(
+    LuaOptionsAdvanced,
+    AnOptionsLockedCheckSeesTheValuesBeingEdited
+  )
+  {
+    LoadLauncherLang();
+    Run(R"(
+      function noop() end
+      function import(path)
+        if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
+        return setmetatable({}, { __index = function() return noop end })
+      end
+    )");
+    Run(ReadFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/optionspage.lua"));
+    Run(R"(
+      item = { key = 'interface_text', locked = function(pending)
+        if pending.scfa_ui_remaster == true then return 'why', 2 end
+      end }
+      broken = { key = 'x', locked = function(pending) error('broken') end }
+    )");
+    EXPECT_TRUE(
+      Bool("local why, value = Locked(item, { scfa_ui_remaster = true }) return why == 'why' and value == 2")
+    );
+    EXPECT_TRUE(Bool("return Locked(item, { scfa_ui_remaster = false }) == nil"));
+    EXPECT_TRUE(Bool("return Locked(broken, {}) == nil"));
+    EXPECT_TRUE(Bool("return Locked({ key = 'plain' }, {}) == nil"));
+    EXPECT_TRUE(Bool("return Locked(nil, {}) == nil"));
+  }
+
   // Issue #798: FAF's "Scale strategic icons" sets only ui_StrategicIconScale; the hook makes it scale missiles in
   // flight (ui_ProjectileIconScale) too, at the start and on Apply, after FAF's own setter.
   class LuaOptionsIconScale : public scfa_lua_tests::LuaFixture
