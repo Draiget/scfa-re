@@ -3449,14 +3449,10 @@ function Launcher:FetchReplayMap(path, folder, onStatus, resumeLive, active)
     return true
 end
 
---- A replay's sim mods from FAF's mod vault (each version by uid), installed where the game sees them at once; then
---- Watch goes on. One the vault doesn't have: it says so, and Watch again plays without it.
-function Launcher:FetchReplayMods(path, uids, onStatus, resumeLive, active)
-    local function Say(text, bad)
-        if onStatus then
-            pcall(onStatus, text, bad)
-        end
-    end
+--- One version of a mod from FAF's mod vault, by its uid, installed where the game sees it at once: true, else false
+--- and why. For a thread, as it waits for the vault and the download. `active` (optional) says whether it is still
+--- wanted, asked before the download.
+function Launcher:FetchMod(uid, active)
     local function Wait(id)
         local state = FafLibrary_Job(id)
         while state and state.state == 'working' do
@@ -3464,6 +3460,32 @@ function Launcher:FetchReplayMods(path, uids, onStatus, resumeLive, active)
             state = FafLibrary_Job(id)
         end
         return state
+    end
+    local id, why = FafLibrary_Api('/data/modVersion', { filter = 'uid=="' .. uid .. '"', ['page[size]'] = '1' })
+    local state = id and Wait(id)
+    if active and not active() then
+        return false
+    end
+    local version = state and state.state == 'done' and state.data and state.data.data and state.data.data[1]
+    local url = version and version.attributes and version.attributes.downloadUrl
+    if not url then
+        return false, why or (state and state.state == 'failed' and state.message) or T("not in FAF's mod vault")
+    end
+    local job, err = FafLibrary_InstallMod({ url = url, uid = uid })
+    state = job and Wait(job)
+    if not state or state.state ~= 'done' then
+        return false, err or (state and state.message)
+    end
+    return true
+end
+
+--- A replay's sim mods from FAF's mod vault (each version by uid), installed where the game sees them at once; then
+--- Watch goes on. One the vault doesn't have: it says so, and Watch again plays without it.
+function Launcher:FetchReplayMods(path, uids, onStatus, resumeLive, active)
+    local function Say(text, bad)
+        if onStatus then
+            pcall(onStatus, text, bad)
+        end
     end
     if not rawget(_G, 'FafLibrary_Api') then
         return false, T("the replay's sim mods aren't here, and FAF's mod vault can't be asked")
@@ -3475,19 +3497,10 @@ function Launcher:FetchReplayMods(path, uids, onStatus, resumeLive, active)
         for index, uid in uids do
             if active and not active() then return end
             Say(T("Getting the replay's sim mods from FAF's mod vault (%d of %d)...", index, table.getn(uids)))
-            local id, why = FafLibrary_Api('/data/modVersion', { filter = 'uid=="' .. uid .. '"', ['page[size]'] = '1' })
-            local state = id and Wait(id)
+            local fetched, why = self:FetchMod(uid, active)
             if active and not active() then return end
-            local version = state and state.state == 'done' and state.data and state.data.data and state.data.data[1]
-            local url = version and version.attributes and version.attributes.downloadUrl
-            if url then
-                local job, err = FafLibrary_InstallMod({ url = url, uid = uid })
-                state = job and Wait(job)
-                if not job or not state or state.state ~= 'done' then
-                    table.insert(failures, uid .. ' (' .. tostring(err or (state and state.message)) .. ')')
-                end
-            else
-                table.insert(failures, uid .. ' (' .. tostring(why or T("not in FAF's mod vault")) .. ')')
+            if not fetched then
+                table.insert(failures, uid .. ' (' .. tostring(why) .. ')')
             end
         end
         if failures[1] then

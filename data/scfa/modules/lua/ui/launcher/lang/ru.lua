@@ -59,6 +59,36 @@ Strings = {
     ['%d changes not applied'] = { '%d изменение не применено', '%d изменения не применены',
         '%d изменений не применено' },
 
+    -- Options > Profile: a profile's file (optionspage.lua, profilefile.lua)
+    ['Profile file: for another device or a new install'] = 'Файл профиля: для другого устройства или новой установки',
+    ['Export this profile'] = 'Экспорт этого профиля',
+    ['Export'] = 'Экспорт',
+    ['Its options, keys and the list of its UI mods that are on, as one file. Nothing of the FAF sign-in.'] =
+        'Его настройки, клавиши и список включённых модов интерфейса одним файлом. Без данных входа в FAF.',
+    ['Import a profile'] = 'Импорт профиля',
+    ['Import'] = 'Импорт',
+    ["It becomes a new profile. UI mods that aren't here download from FAF's vault."] =
+        'Станет новым профилем. Недостающие моды интерфейса загрузятся из хранилища FAF.',
+    ['This file is not a profile.'] = 'Это не файл профиля.',
+    ['A newer version of the game made this profile file.'] = 'Этот файл профиля создан более новой версией игры.',
+    ['%d more'] = 'ещё %d',
+    ["Can't export it: %s"] = 'Не удалось сохранить: %s',
+    ["Can't import it: %s"] = 'Не удалось импортировать: %s',
+    ['Saved, with %d UI mods in the list.'] = { 'Сохранено, в списке %d мод интерфейса.',
+        'Сохранено, в списке %d мода интерфейса.', 'Сохранено, в списке %d модов интерфейса.' },
+    ["Getting %s from FAF's mod vault (%d of %d)..."] = 'Загрузка %s из хранилища модов FAF (%d из %d)...',
+    ['Imported as the profile %s.'] = 'Импортирован как профиль %s.',
+    ['The one before is now %s.'] = 'Прежний теперь называется %s.',
+    ['%d UI mods are on.'] = { 'Включён %d мод интерфейса.', 'Включены %d мода интерфейса.',
+        'Включено %d модов интерфейса.' },
+    ['Not on: %s.'] = 'Не включены: %s.',
+    ['it is no UI mod'] = 'это не мод интерфейса',
+    ['Its options hold after the game starts again.'] = 'Его настройки вступят в силу после перезапуска игры.',
+    ['Import the profile %s? The profiles that are here stay.'] =
+        'Импортировать профиль %s? Имеющиеся профили сохранятся.',
+    ['UI mods it turns on: %s.'] = 'Будут включены моды интерфейса: %s.',
+    ['UI mods only'] = 'Только моды',
+
     -- Options > Key bindings (keyspage.lua)
     ['GPG default'] = 'Стандартная GPG',
     ['Hotbuild'] = 'Hotbuild',
