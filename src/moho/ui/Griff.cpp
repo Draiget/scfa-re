@@ -621,10 +621,10 @@ namespace
   // --- Clicks at world places: the tick's plans, the undo's orders given again ---------------------------------------
 
   /// A step of Griff's own clicks, in a run: the clicks of a run go to the units selected for it (`select`, at the
-  /// run's first step; empty: the selection stays). A click at a world place in FAF's mode for it (the call of
-  /// griff.lua's that arms it), the run's first that FAF orders by replacing what the units do unless all are appended,
-  /// the others with Shift held to the run's end; a building's (FAF's build mode, `builds`) lands in the cell of
-  /// `building` at the place. Or the undo's: an `aimed` step comes a frame after its cursor went to its place and its
+  /// run's first step; empty: the selection stays), each in FAF's mode for it (the call of griff.lua's that arms it).
+  /// A building (FAF's build mode, `builds`: the tick's, the undo's) is ordered at its world place without a click
+  /// (UI_BuildAt), added to what the units do or not (`shift`), which the tick's first that FAF orders replaces unless
+  /// all are appended. The undo's others are aimed: a step comes a frame after its cursor went to its place and its
   /// mode was armed, once FAF's cursor knows what lies there (CursorAt): a click of the mode for its `way` with Shift
   /// or without (`shift`), on an entity (`target`, a unit: `onUnit`) only while FAF's cursor picks it, at the place it
   /// is then; or a removal, FAF's Shift+Ctrl right release on the waypoint of `command`, which takes it from its
@@ -637,8 +637,6 @@ namespace
     int run = 0;
     std::vector<int> select;
     bool builds = false;
-    moho::griff::draft::Building building;
-    bool aimed = false;
     moho::griff::undo::Way way = moho::griff::undo::Way::kNone;
     bool shift = true;
     int target = moho::griff::undo::kNoTarget;
@@ -648,13 +646,12 @@ namespace
   };
 
   /// The clicks that run (ClickStepTask), one a task, so that each sees what the one before did, and what comes after
-  /// the last of them (`finish`), also once the game is over. A place the free map does not show gets the camera first,
-  /// as high and turned as it is, and its click after the next frame that drew it there; a building whose cell no pixel
-  /// lands in gets it closer (`closer`, once a step). A place that no frame brought onto the free map, or that no pixel
-  /// lands on then, is not clicked (`unreached`), nor is a step the clicks did not come to, as they ended without a
-  /// frame, a game or after a throw. An aimed step waits for FAF's cursor at most kClickFrames frames (`aims`): a
-  /// target it never picked is `missed`, a command it never hovered `unremoved`. The orders FAF's UI gave for a click
-  /// are counted (Griff_Ordered), up to the next step, which comes after the click's input: a click that gave none was
+  /// the last of them (`finish`), also once the game is over. An aimed place the free map does not show gets the camera
+  /// first, as high and turned as it is, and its click after the next frame that drew it there. One that no frame
+  /// brought onto the free map is not clicked (`unreached`), nor is a step the clicks did not come to, as they ended
+  /// without a frame, a game or after a throw. An aimed step waits for FAF's cursor at most kClickFrames frames
+  /// (`aims`): a target it never picked is `missed`, a command it never hovered `unremoved`. The orders FAF's UI gave
+  /// for a step are counted (Griff_Ordered), up to the next one, which comes after its input: a step that gave none was
   /// `refused`, as where the ground was taken meanwhile, one that gave an order on another entity than its target
   /// `missed`. A removal is checked in its units' queues after its input. Units of a run that FAF selected as another
   /// unit (a transport carrying them) are `leftOut`. How many releases and clicks were made (`acted`), and how many
@@ -670,7 +667,6 @@ namespace
     bool holdsShift = false;
     bool looked = false;
     int waited = 0;
-    bool closer = false;
     int aims = 0;
     int aimX = 0;
     int aimY = 0;
@@ -1612,8 +1608,7 @@ namespace
     return true;
   }
 
-  /// What the draft and a building's click take of the blueprint `id`: its footprint, its skirt, the deposit it wants
-  /// and whether FAF's click drags it (the rules' DRAGBUILD category, as UIBuildDragger::ReleaseDrag asks it).
+  /// What the draft takes of the blueprint `id`: its footprint, its skirt and the deposit it wants.
   [[nodiscard]] moho::RUnitBlueprint* BlueprintBuilding(
     const char* const id,
     moho::griff::draft::Building& building
@@ -1647,8 +1642,6 @@ namespace
       building.deposit = moho::griff::draft::Deposit::kNone;
       break;
     }
-    const moho::EntityCategorySet* const dragged = session->mRules->GetEntityCategory("DRAGBUILD");
-    building.drags = dragged != nullptr && dragged->ContainsBit(blueprint->mBlueprintOrdinal);
     return blueprint;
   }
 
@@ -4227,76 +4220,21 @@ namespace
   /// then: a network game takes it its lag later (FAF's 500 ms and a beat). The gesture's orders the undo waits for
   /// without an end (TryUndo), as its fingers are free meanwhile.
   constexpr std::int64_t kSimPatience = 2000;
-  /// How many pixels a world unit takes at least where the camera comes closer for a building whose cell no pixel lands
-  /// in.
-  constexpr float kCellPixels = 4;
-
-  /// The camera to a world place, as high and turned as it is, or closer by `closer` of its zoom (griff.lua LookAt).
+  /// The camera to a world place, as high and turned as it is (griff.lua LookAt).
   void LookAt(
-    const moho::griff::undo::Place& place,
-    const float closer
-  )
-  {
-    char call[128];
-    std::snprintf(
-      call,
-      sizeof call,
-      "LookAt(%.3f, %.3f, %.3f, %.3f)",
-      static_cast<double>(place.x),
-      static_cast<double>(place.y),
-      static_cast<double>(place.z),
-      static_cast<double>(closer)
-    );
-    CallGriffLine(call);
-  }
-
-  /// The part of its zoom the camera keeps to come so close to a place that a world unit there takes kCellPixels on
-  /// both axes, from what it takes now; 1 where it does already or where the map shows no unit there.
-  [[nodiscard]] float Closer(
-    const MapView& map,
     const moho::griff::undo::Place& place
   )
   {
-    float x = 0;
-    float y = 0;
-    float acrossX = 0;
-    float acrossY = 0;
-    float downX = 0;
-    float downY = 0;
-    if (
-      !Project(map, place.x, place.y, place.z, x, y) ||
-      !Project(map, place.x + 1, place.y, place.z, acrossX, acrossY) ||
-      !Project(map, place.x, place.y, place.z + 1, downX, downY)
-    ) {
-      return 1;
-    }
-    // sqrt, not std::hypot: glibc 2.35 versioned hypot anew, and the Linux package must run on glibc 2.34 (#394).
-    const auto length = [](const float dx, const float dy) {
-      return std::sqrt(dx * dx + dy * dy);
-    };
-    const float pixels = (std::min)(length(acrossX - x, acrossY - y), length(downX - x, downY - y));
-    return pixels > 0 && pixels < kCellPixels ? pixels / kCellPixels : 1;
-  }
-
-  /// The pixel a building's click goes to, whose place the map shows at `x`, `y`: one whose world point FAF builds it
-  /// at, by the camera's own unprojection, which FAF's click goes through (moho::griff::draft::ClickPixel).
-  [[nodiscard]] bool BuildPixel(
-    const MapView& map,
-    const ClickStep& step,
-    const float x,
-    const float y,
-    int& clickX,
-    int& clickY
-  )
-  {
-    const moho::griff::draft::Place place{step.place.x, step.place.z};
-    const std::vector<moho::griff::draft::Candidate> deposits = DepositsOf(step.building.deposit);
-    const auto lands = [&](const int pixelX, const int pixelY) {
-      moho::griff::draft::Place under;
-      return Unproject(map, pixelX, pixelY, under) &&
-        moho::griff::draft::LandsAt(step.building, deposits, place, under.x, under.z);
-    };
-    return moho::griff::draft::ClickPixel(x, y, lands, clickX, clickY);
+    char call[96];
+    std::snprintf(
+      call,
+      sizeof call,
+      "LookAt(%.3f, %.3f, %.3f)",
+      static_cast<double>(place.x),
+      static_cast<double>(place.y),
+      static_cast<double>(place.z)
+    );
+    CallGriffLine(call);
   }
 
   /// Whether a wait for a frame since `since` (0: none) has outlasted the clicks' patience.
@@ -4385,18 +4323,17 @@ namespace
     return gClicking;
   }
 
-  /// To the next step: what the one before waited for, aimed at or came closer for goes with it.
+  /// To the next step: what the one before waited for or aimed at goes with it.
   void NextStep()
   {
     ++gClicks.next;
     gClicks.waited = 0;
-    gClicks.closer = false;
     gClicks.aims = 0;
     gClicks.redrawn = false;
   }
 
-  /// The step is not made, and counted where it says why (`count`): no frame brought its place onto the free map or no
-  /// pixel lands on it (unreached), FAF's cursor never picked its target (missed) or hovered its command (unremoved).
+  /// The step is not made, and counted where it says why (`count`): no frame brought its place onto the free map
+  /// (unreached), FAF's cursor never picked its target (missed) or hovered its command (unremoved).
   void SkipStep(
     int& count
   )
@@ -4570,7 +4507,6 @@ namespace
     back.place = kept.place;
     back.run = gClicks.steps.back().run + 1;
     back.select = units;
-    back.aimed = true;
     back.way = way;
     Release(hovered, std::move(units));
     gClicks.steps.push_back(std::move(back));
@@ -4578,15 +4514,21 @@ namespace
     return true;
   }
 
-  /// An aimed step's click at the pixel moho::griff::undo::AimedClick chose, or its release, which goes where FAF's
-  /// cursor hovers the command, at the aim.
+  /// What FAF orders for the step being made counts, up to the next one (ClickStepTask).
+  void CountOrders()
+  {
+    gClicks.counting = true;
+    gClicks.ordered = 0;
+    gClicks.orderedTarget = moho::griff::undo::kNoTarget;
+    ++gClicks.acted;
+  }
+
+  /// An aimed step's click where FAF's cursor is, at the aim, or its release there.
   void Act(
-    const ClickStep& step,
-    const int x,
-    const int y
+    const ClickStep& step
   )
   {
-    if (PressWaits(step.removal ? host::kButtonRight : host::kButtonLeft, x, y)) {
+    if (PressWaits(step.removal ? host::kButtonRight : host::kButtonLeft, gClicks.aimX, gClicks.aimY)) {
       return;
     }
     if (step.removal) {
@@ -4600,15 +4542,12 @@ namespace
       if (lift) {
         host::Key(VK_SHIFT, FALSE);
       }
-      host::MouseButton(host::kButtonLeft, TRUE, x, y);
-      host::MouseButton(host::kButtonLeft, FALSE, x, y);
+      host::MouseButton(host::kButtonLeft, TRUE, gClicks.aimX, gClicks.aimY);
+      host::MouseButton(host::kButtonLeft, FALSE, gClicks.aimX, gClicks.aimY);
       if (lift) {
         host::Key(VK_SHIFT, TRUE);
       }
-      gClicks.counting = true;
-      gClicks.ordered = 0;
-      gClicks.orderedTarget = moho::griff::undo::kNoTarget;
-      ++gClicks.acted;
+      CountOrders();
     }
     NextStep();
     host::RunOnGameThread(&ClickStepTask, 0);
@@ -4657,10 +4596,6 @@ namespace
       }
       const ClickStep& step = gClicks.steps[gClicks.next];
       if (step.run != gClicks.run) {
-        if (gClicks.holdsShift && !gClicks.appendAll) {
-          ReleaseShift();
-          gClicks.holdsShift = false;
-        }
         gClicks.run = step.run;
         gClicks.orderedInRun = 0;
         if (!step.select.empty()) {
@@ -4681,6 +4616,18 @@ namespace
           WaitForFrame();
           return;
         }
+      }
+      if (step.builds) {
+        // The order FAF's click would give there, without the click: it needs no place on the free map, so the camera
+        // stays where the player has it.
+        CallGriffLine(step.arm);
+        CountOrders();
+        moho::UI_BuildAt(
+          step.place.x, step.place.y, step.place.z, step.shift && (gClicks.appendAll || gClicks.orderedInRun > 0)
+        );
+        NextStep();
+        host::RunOnGameThread(&ClickStepTask, 0);
+        return;
       }
       // Where the step goes now: the waypoint of a removal's command, read again each pass, as it goes with what the
       // command targets (a unit walking on); a click's target where it is now.
@@ -4726,101 +4673,56 @@ namespace
       float x = 0;
       float y = 0;
       if (MapOf(mainMap, map) && Project(map, place.x, place.y, place.z, x, y) && free.DiscFree(x, y, kClickRoom)) {
-        int clickX = static_cast<int>(std::lround(x));
-        int clickY = static_cast<int>(std::lround(y));
-        if (step.builds && !BuildPixel(map, step, x, y, clickX, clickY)) {
-          // FAF would build it in a cell beside its place: no pixel's world point is in that cell here, as where a
-          // pixel spans more than one. Once the camera has come closer and still none is, it is not ordered.
-          if (gClicks.closer) {
-            SkipStep(gClicks.unreached);
-            return;
-          }
-          gClicks.closer = true;
-          gClicks.looked = true;
-          LookAt(place, Closer(map, place));
+        const int clickX = static_cast<int>(std::lround(x));
+        const int clickY = static_cast<int>(std::lround(y));
+        // Where FAF's cursor is found right, the click goes there, unless the ground it clicks is shown elsewhere now:
+        // then the cursor goes to the place again, as below.
+        if (
+          gClicks.aims > 0 && CursorAt(step) &&
+          moho::griff::undo::ClicksAtAim(step.removal || step.onUnit, gClicks.aimX, gClicks.aimY, clickX, clickY)
+        ) {
+          Act(step);
+          return;
+        }
+        const int hovered = session != nullptr ? session->CursorInfo().mIsDragger : -1;
+        if (gClicks.aims > 0 && step.removal && TakeInstead(hovered)) {
+          return;
+        }
+        // A command released already keeps its waypoint where FAF's cursor picks it, before others of the
+        // selection's, until the sim took its removal and FAF let its command go: the step waits for that, within the
+        // sim's patience, and counts none of those frames. FAF's graph keeps the waypoint of a command it let go,
+        // too, until it draws the graph anew, which it does after a frame without Shift
+        // (CUIWorldView::RenderCommandGraph lets it go): the key goes up for a frame, once a step, as Act's lift,
+        // whatever else holds Shift (a held Plus, gShiftHolders).
+        const bool released =
+          std::find(gClicks.released.begin(), gClicks.released.end(), hovered) != gClicks.released.end();
+        const bool alive = released && moho::FindCommandIssueHelperInSession(session, hovered) != nullptr;
+        const bool waits = step.removal && alive && Now() - gClicks.releasedAt < kSimPatience;
+        if (step.removal && released && !alive && !gClicks.redrawn && gClicks.holdsShift) {
+          host::Key(VK_SHIFT, FALSE);
+          gClicks.lifted = true;
+          gClicks.redrawn = true;
           WaitForFrame();
           return;
         }
-        if (step.aimed) {
-          // Where FAF's cursor is found right, the click goes by what decides where it lands: FAF's hover at the aim, a
-          // building's cell under this frame's pixel, the ground at the aim while the place is shown there still; else
-          // the cursor goes to the place again, as below.
-          if (gClicks.aims > 0 && CursorAt(step)) {
-            switch (moho::griff::undo::AimedClick(
-              moho::griff::undo::LandingOf(step.removal, step.onUnit, step.builds),
-              gClicks.aimX,
-              gClicks.aimY,
-              clickX,
-              clickY
-            )) {
-            case moho::griff::undo::Aim::kAtAim:
-              Act(step, gClicks.aimX, gClicks.aimY);
-              return;
-            case moho::griff::undo::Aim::kHere:
-              Act(step, clickX, clickY);
-              return;
-            case moho::griff::undo::Aim::kAgain:
-              break;
-            }
-          }
-          const int hovered = session != nullptr ? session->CursorInfo().mIsDragger : -1;
-          if (gClicks.aims > 0 && step.removal && TakeInstead(hovered)) {
-            return;
-          }
-          // A command released already keeps its waypoint where FAF's cursor picks it, before others of the
-          // selection's, until the sim took its removal and FAF let its command go: the step waits for that, within the
-          // sim's patience, and counts none of those frames. FAF's graph keeps the waypoint of a command it let go,
-          // too, until it draws the graph anew, which it does after a frame without Shift
-          // (CUIWorldView::RenderCommandGraph lets it go): the key goes up for a frame, once a step, as Act's lift,
-          // whatever else holds Shift (a held Plus, gShiftHolders).
-          const bool released =
-            std::find(gClicks.released.begin(), gClicks.released.end(), hovered) != gClicks.released.end();
-          const bool alive = released && moho::FindCommandIssueHelperInSession(session, hovered) != nullptr;
-          const bool waits = step.removal && alive && Now() - gClicks.releasedAt < kSimPatience;
-          if (step.removal && released && !alive && !gClicks.redrawn && gClicks.holdsShift) {
-            host::Key(VK_SHIFT, FALSE);
-            gClicks.lifted = true;
-            gClicks.redrawn = true;
-            WaitForFrame();
-            return;
-          }
-          if (gClicks.aims > kClickFrames && !waits) {
-            SkipStep(step.removal ? gClicks.unremoved : gClicks.missed);
-            return;
-          }
-          if (gClicks.aims == 0 && !step.removal) {
-            CallGriffLine(step.arm);
-          }
-          host::MouseMove(clickX, clickY);
-          gClicks.aimX = clickX;
-          gClicks.aimY = clickY;
-          if (!waits || gClicks.aims == 0) {
-            ++gClicks.aims;
-          }
-          WaitForFrame();
+        if (gClicks.aims > kClickFrames && !waits) {
+          SkipStep(step.removal ? gClicks.unremoved : gClicks.missed);
           return;
         }
-        if ((gClicks.orderedInRun > 0 || gClicks.appendAll) && !gClicks.holdsShift) {
-          HoldShift();
-          gClicks.holdsShift = true;
+        if (gClicks.aims == 0 && !step.removal) {
+          CallGriffLine(step.arm);
         }
-        if (PressWaits(host::kButtonLeft, clickX, clickY)) {
-          return;
+        host::MouseMove(clickX, clickY);
+        gClicks.aimX = clickX;
+        gClicks.aimY = clickY;
+        if (!waits || gClicks.aims == 0) {
+          ++gClicks.aims;
         }
-        CallGriffLine(step.arm);
-        // A mouse's click: a finger's press would only take FAF's ghost along (host::TouchButton).
-        host::MouseButton(host::kButtonLeft, TRUE, clickX, clickY);
-        host::MouseButton(host::kButtonLeft, FALSE, clickX, clickY);
-        gClicks.counting = true;
-        gClicks.ordered = 0;
-        gClicks.orderedTarget = moho::griff::undo::kNoTarget;
-        ++gClicks.acted;
-        NextStep();
-        host::RunOnGameThread(&ClickStepTask, 0);
+        WaitForFrame();
         return;
       }
       if (gClicks.waited == 0) {
-        LookAt(place, 1);
+        LookAt(place);
         gClicks.looked = true;
       }
       if (++gClicks.waited > kClickFrames) {
@@ -4835,7 +4737,7 @@ namespace
     }
   }
 
-  // --- The tick: FAF's build mode and a mouse's click per plan -------------------------------------------------------
+  // --- The tick: FAF's build mode and an order per plan --------------------------------------------------------------
 
   /// The watch over the tick's orders: one undo for all of its clicks.
   int gCommitWatch = 0;
@@ -4858,8 +4760,7 @@ namespace
     ForgetDraft();
   }
 
-  /// The tick (argument 1: Plus counts): no plans, no map's view to click on, no engineers, or nothing that can be
-  /// built says so.
+  /// The tick (argument 1: Plus counts): no plans, no engineers, or nothing that can be built says so.
   void DraftCommitTask(
     const Argument plus
   )
@@ -4881,12 +4782,6 @@ namespace
         Hint(kHintNoPlan);
         return;
       }
-      // Without the map's view each click would only wait for frames that never show its place (griff.lua's report of
-      // the view failed): no plan is ordered, and the draft stays.
-      if (!gSelection.viewKnown) {
-        Hint(kHintNotOrdered, static_cast<int>(gDraft.Plans().size()));
-        return;
-      }
       if (Ask(kCommitBegin) != kYes) {
         Hint(kHintNoEngineer);
         return;
@@ -4903,10 +4798,12 @@ namespace
       Clicks clicks;
       for (const moho::griff::draft::Plan& plan : buildable) {
         ClickStep step;
-        step.arm = "StartBuild('" + gDraft.BuildingOf(plan).id + "')";
-        step.place = moho::griff::undo::Place{plan.x, SurfaceAt(plan.x, plan.z), plan.z};
+        const moho::griff::draft::Building& building = gDraft.BuildingOf(plan);
+        const moho::griff::draft::Place at =
+          moho::griff::draft::OrderPlace(building, moho::griff::draft::Place{plan.x, plan.z});
+        step.arm = "StartBuild('" + building.id + "')";
+        step.place = moho::griff::undo::Place{at.x, SurfaceAt(at.x, at.z), at.z};
         step.builds = true;
-        step.building = gDraft.BuildingOf(plan);
         clicks.steps.push_back(std::move(step));
       }
       clicks.appendAll = plus != 0;
@@ -5070,7 +4967,6 @@ namespace
     for (const moho::griff::undo::Removal& removal : plan.removals) {
       ClickStep step;
       step.removal = true;
-      step.aimed = true;
       step.command = removal.command;
       step.units = removal.units;
       step.select = steps.empty() ? removing : std::vector<int>{};
@@ -5085,14 +4981,11 @@ namespace
         step.place = click.place;
         step.run = static_cast<int>(group) + 1;
         step.select = at == 0 ? plan.groups[group].units : std::vector<int>{};
-        step.aimed = true;
         step.way = click.way;
         step.shift = click.shift;
         step.target = click.target;
         step.onUnit = click.target != moho::griff::undo::kNoTarget && UnitOf(click.target) != nullptr;
-        // A building given again at its place lands in its cell, as the tick's.
-        step.builds = click.way == moho::griff::undo::Way::kBuild &&
-          BlueprintBuilding(click.blueprint.c_str(), step.building) != nullptr;
+        step.builds = click.way == moho::griff::undo::Way::kBuild;
         if (click.way == moho::griff::undo::Way::kGuard && click.target != moho::griff::undo::kNoTarget) {
           again.insert(click.target);
         }
