@@ -114,22 +114,34 @@ namespace moho::lighting
     double sum[3] = {0.0, 0.0, 0.0};
     std::size_t land = 0;
     const std::size_t texels = static_cast<std::size_t>(image.width) * image.height;
-    if (image.rgba.size() < texels * 4) {
+    if (texels == 0 || image.rgba.size() < texels * 4) {
       return false;
     }
-    for (std::size_t i = 0; i < texels; ++i) {
-      const std::uint8_t* const t = &image.rgba[i * 4];
-      const int r = t[0];
-      const int g = t[1];
-      const int b = t[2];
-      // water: blue well above both red and green (snow and grey rock have the three about equal)
-      if (b > 40 && b * 10 > r * 12 && b * 10 > g * 11) {
-        continue;
+    static const std::array<float, 256> kLinear = [] {
+      std::array<float, 256> table{};
+      for (int i = 0; i < 256; ++i) {
+        table[i] = static_cast<float>(std::pow(i / 255.0, 2.2));
       }
-      for (int c = 0; c < 3; ++c) {
-        sum[c] += std::pow(t[c] / 255.0, 2.2);
+      return table;
+    }();
+    // at most 64 x 64 samples, evenly spread
+    const std::uint32_t stepX = std::max<std::uint32_t>(1, image.width / 64);
+    const std::uint32_t stepY = std::max<std::uint32_t>(1, image.height / 64);
+    for (std::uint32_t y = 0; y < image.height; y += stepY) {
+      for (std::uint32_t x = 0; x < image.width; x += stepX) {
+        const std::uint8_t* const t = &image.rgba[(static_cast<std::size_t>(y) * image.width + x) * 4];
+        const int r = t[0];
+        const int g = t[1];
+        const int b = t[2];
+        // water: blue well above both red and green (snow and grey rock have the three about equal)
+        if (b > 40 && b * 10 > r * 12 && b * 10 > g * 11) {
+          continue;
+        }
+        for (int c = 0; c < 3; ++c) {
+          sum[c] += kLinear[t[c]];
+        }
+        ++land;
       }
-      ++land;
     }
     if (land == 0) {
       return false;

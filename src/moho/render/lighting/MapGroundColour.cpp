@@ -19,6 +19,7 @@ namespace moho::lighting
     struct Remembered
     {
       const void* sheet = nullptr;
+      bool known = false;
       float rgb[3] = {0.0f, 0.0f, 0.0f};
     };
 
@@ -40,9 +41,8 @@ namespace moho::lighting
     lights::Rgba8Image image;
     Remembered entry;
     entry.sheet = sheet;
-    if (!lights::DecodeDds(dds, size, 64, image) || !MapGroundColourFromImage(image, entry.rgb)) {
-      return;
-    }
+    // a failed read is remembered too: a new sheet at a freed one's address must not take the old map's colour
+    entry.known = lights::DecodeDds(dds, size, 64, image) && MapGroundColourFromImage(image, entry.rgb);
     const std::lock_guard<std::mutex> lock(gLock);
     for (Remembered& known : gColours) {
       if (known.sheet == sheet) {
@@ -71,6 +71,9 @@ namespace moho::lighting
     const std::lock_guard<std::mutex> lock(gLock);
     for (const Remembered& known : gColours) {
       if (known.sheet == sheet.get()) {
+        if (!known.known) {
+          return false;
+        }
         out[0] = known.rgb[0];
         out[1] = known.rgb[1];
         out[2] = known.rgb[2];
