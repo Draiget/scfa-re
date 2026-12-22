@@ -1725,14 +1725,14 @@ namespace moho
       {
         EStrategicIconRun mRun;
         const UserEntity* mUnit;
-        float mX, mY, mZ;
+        float mX, mY, mZ, mBarLift;
         std::uint8_t mFlags;
         const CD3DBatchTexture* mTexture;
         [[nodiscard]] bool operator==(
           const Stored& other
         ) const noexcept
         {
-          return mRun == other.mRun && mUnit == other.mUnit && std::memcmp(&mX, &other.mX, sizeof(float) * 3u) == 0 &&
+          return mRun == other.mRun && mUnit == other.mUnit && std::memcmp(&mX, &other.mX, sizeof(float) * 4u) == 0 &&
             mFlags == other.mFlags && mTexture == other.mTexture;
         }
       };
@@ -1754,6 +1754,7 @@ namespace moho
               data.mWorldX,
               data.mWorldY,
               data.mWorldZ,
+              data.mBarLift,
               static_cast<std::uint8_t>(
                 data.mIsFriendly | (data.mShowPausedOverlay << 1) | (data.mShowStunnedOverlay << 2) |
                 (data.mSuppressBaseIcon << 3)
@@ -1775,7 +1776,7 @@ namespace moho
             ++sReported;
             scfa::Warnf(
               "icon record check: entry %zu differs (units stored %zu, records stored %zu; first run %d/%d, pos "
-              "%g,%g,%g / %g,%g,%g)",
+              "%g,%g,%g / %g,%g,%g, bar lift %g / %g)",
               i,
               sA.size(),
               sB.size(),
@@ -1786,7 +1787,9 @@ namespace moho
               sA.empty() ? 0.0 : sA[0].mZ,
               sB.empty() ? 0.0 : sB[0].mX,
               sB.empty() ? 0.0 : sB[0].mY,
-              sB.empty() ? 0.0 : sB[0].mZ
+              sB.empty() ? 0.0 : sB[0].mZ,
+              sA.empty() ? 0.0 : sA[0].mBarLift,
+              sB.empty() ? 0.0 : sB[0].mBarLift
             );
           }
         }
