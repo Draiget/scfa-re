@@ -358,14 +358,17 @@ namespace scfa::gal
         // frames they cover: one sample set per call.
         const double gpuPerCall = totals.gpuSamples != 0U ? totals.gpuMilliseconds / totals.gpuSamples : 0.0;
         scfa::Logf(
-          "  pass %-22s %6.2f calls  CPU %7.3f ms  GPU %7.3f ms per frame, %7.1f draws, %8.1f KB, slowest GPU %7.3f ms",
+          "  pass %-22s %6.2f calls  CPU %7.3f ms  GPU %7.3f ms per frame, %7.1f draws, %8.1f KB, slowest GPU %7.3f "
+          "ms, "
+          "CPU %7.3f ms",
           totals.name,
           static_cast<double>(totals.calls) / frames,
           TicksToMilliseconds(totals.cpuTicks) / frames,
           gpuPerCall * static_cast<double>(totals.calls) / frames,
           static_cast<double>(totals.draws) / frames,
           static_cast<double>(totals.uploadBytes) / frames / 1024.0,
-          totals.maxGpuMilliseconds
+          totals.maxGpuMilliseconds,
+          TicksToMilliseconds(totals.maxCallTicks)
         );
         if (totals.statisticsSamples != 0U) {
           // Averaged over the calls measured, then per frame like the GPU time.
