@@ -103,8 +103,10 @@ public class GameActivity extends SDLActivity {
     /** SDL's save dialog has no name for the file (SDL 3.4 leaves it out on Android): the player would type one. */
     @Override
     public void startActivityForResult(Intent intent, int requestCode, Bundle options) {
-        if (Intent.ACTION_CREATE_DOCUMENT.equals(intent.getAction())) {
+        // Once: a later save dialog that didn't name its file (the log window's, say) starts empty.
+        if (Intent.ACTION_CREATE_DOCUMENT.equals(intent.getAction()) && saveName != null) {
             intent.putExtra(Intent.EXTRA_TITLE, saveName);
+            saveName = null;
         }
         super.startActivityForResult(intent, requestCode, options);
     }

@@ -218,6 +218,15 @@ namespace
       uiMods = {{uid = 'a-1_b.2'}, {uid = 'x";name=="y'}, {uid = 5}, 'z', {name = 'no uid'}}}))");
     EXPECT_EQ(Num("return table.getn(file.uiMods)"), 1);
     EXPECT_EQ(Str("return file.uiMods[1].uid .. ' ' .. file.name"), "a-1_b.2 Profile");
+    // The name is the folder of the profile's saved games and replays: one FAF's profile dialog refuses is none.
+    Run(R"(
+      function NameOf(name)
+        return Read({format = 'scfa-re profile', version = 1, profile = {Name = name}}).name
+      end)");
+    EXPECT_EQ(Str("return NameOf('..\\\\..\\\\Startup')"), "Profile");
+    EXPECT_EQ(Str("return NameOf('a/b') .. NameOf('nul') .. NameOf('Com3')"), "ProfileProfileProfile");
+    EXPECT_EQ(Str("return NameOf(' Ann') .. NameOf('x:y') .. NameOf(string.rep('a', 31))"), "ProfileProfileProfile");
+    EXPECT_EQ(Str("return NameOf('Ann Bo-2_\\208\\144')"), "Ann Bo-2_\xD0\x90");
   }
 
   TEST_F(
@@ -242,6 +251,26 @@ namespace
     // The class goes with the options that were filled for it; what the file's device doesn't know stays.
     EXPECT_EQ(Str("return same.scfa_device_class .. other.scfa_device_class"), "highlow");
     EXPECT_EQ(Str("return other.options.touch_scheme"), "griff");
+  }
+
+  // FAF puts some of a profile's own values into console commands too, beside its options (its overlay filters and
+  // range rings: ConExecute(key .. ' ' .. tostring(value))), and the console runs what follows a ';' as a command of
+  // its own. A table goes into none whole: FAF's escaped notify messages stay.
+  TEST_F(
+    LuaLauncherProfileFile,
+    AnImportLeavesOutWhatCouldEndACommandOutsideTheOptionsToo
+  )
+  {
+    Run(R"(
+      file = {name = 'Ann', device = phone, profile = {Name = 'Ann', range_RenderDirectFire = 'true; quit',
+        Notify_Messages_ESC = {'\\\\u54\\\\u65'}, ['x;y'] = true, skin = 'uef', UserKeyMap = {['1'] = 'group1'},
+        options = {zoom = 3, ['zoom;quit'] = 1}}}
+      imported = Imported(file, 'Ann', {options = {}}, items, phone)
+    )");
+    EXPECT_TRUE(Bool("return imported.range_RenderDirectFire == nil and imported['x;y'] == nil"));
+    EXPECT_EQ(Str("return imported.Notify_Messages_ESC[1]"), "\\\\u54\\\\u65");
+    EXPECT_TRUE(Bool("return imported.options.zoom == 3 and imported.options['zoom;quit'] == nil"));
+    EXPECT_EQ(Str("return imported.skin .. imported.UserKeyMap['1']"), "uefgroup1");
   }
 
   TEST_F(

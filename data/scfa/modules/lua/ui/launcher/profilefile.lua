@@ -69,6 +69,21 @@ function ActiveUiMods(installed, active)
     return list
 end
 
+-- Windows' names of devices, which no folder may have (FAF's filepicker.lua).
+local kDeviceNames = { CON = true, PRN = true, AUX = true, ['CLOCK$'] = true, NUL = true }
+
+--- Whether `name` may name a profile: it is the folder of the profile's saved games and replays (GetSpecialFilePath),
+--- so it is checked as FAF's profile dialog checks it (filepicker.lua IsFilenameInvalid).
+local function FolderName(name)
+    local length = type(name) == 'string' and (rawget(_G, 'STR_Utf8Len') or string.len)(name) or 0
+    if length == 0 or length > 30 or string.find(name, '[\\/:%*%?<>|\'"%.%c]') or
+        string.find(name, '^ ') or string.find(name, ' $') then
+        return false
+    end
+    local upper = string.upper(name)
+    return not kDeviceNames[upper] and not string.find(upper, '^COM%d$') and not string.find(upper, '^LPT%d$')
+end
+
 --- A file as Contents made it: { name, profile, uiMods, device }, or nil and why it is none.
 function Read(data)
     if type(data) ~= 'table' or data.format ~= kFormat or type(data.profile) ~= 'table' then
@@ -87,7 +102,7 @@ function Read(data)
     end
     local name = data.profile.Name
     return {
-        name = type(name) == 'string' and name ~= '' and name or T('Profile'),
+        name = FolderName(name) and name or T('Profile'),
         profile = data.profile,
         uiMods = mods,
         device = type(data.device) == 'table' and data.device or {},
@@ -131,7 +146,11 @@ function Imported(file, name, current, items, device)
     local same = file.device.platform == device.platform and file.device.screen == device.screen
     local profile = {}
     for key, value in file.profile do
-        profile[key] = value
+        -- FAF puts some of a profile's own values into console commands as well (its overlay filters and range rings,
+        -- each a key's tostring); a table goes into none of them whole, and may hold text such as escaped messages.
+        if key == 'options' or (Plain(key) and (type(value) == 'table' or Plain(value))) then
+            profile[key] = value
+        end
     end
     for _, own in same and { kLeftOut } or { kLeftOut, kDeviceKeys } do
         for key in own do
@@ -145,7 +164,8 @@ function Imported(file, name, current, items, device)
     local options = {}
     for key, value in type(file.profile.options) == 'table' and file.profile.options or {} do
         local default = items[key] and items[key].default
-        if (same or not OfDevice(key)) and Plain(value) and (default == nil or type(default) == type(value)) then
+        if (same or not OfDevice(key)) and Plain(key) and Plain(value) and
+            (default == nil or type(default) == type(value)) then
             options[key] = value
         end
     end
