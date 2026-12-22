@@ -59,14 +59,28 @@ set(_scfa_libm_calls
 #
 # Never -ffast-math or -Ofast: checked below.
 if(SCFA_PLATFORM_POSIX)
+  set(CMAKE_CXX_STANDARD 23)
+  set(CMAKE_CXX_STANDARD_REQUIRED ON)
+  set(CMAKE_CXX_EXTENSIONS OFF)
+  set(CMAKE_C_STANDARD 17)
+  # Release optimises as the Windows builds' /O2 does: CMake appends its GNU
+  # default (-O3 -DNDEBUG) after the toolchain's -O2, so the later -O3 would win.
+  foreach(_lang C CXX ASM)
+    string(REPLACE "-O3" "-O2" CMAKE_${_lang}_FLAGS_RELEASE "${CMAKE_${_lang}_FLAGS_RELEASE}")
+    string(REPLACE "-O2 -DNDEBUG -O2 -DNDEBUG" "-O2 -DNDEBUG" CMAKE_${_lang}_FLAGS_RELEASE "${CMAKE_${_lang}_FLAGS_RELEASE}")
+  endforeach()
+
   set(_scfa_no_builtin "")
   foreach(_fn IN LISTS _scfa_libm_calls)
     list(APPEND _scfa_no_builtin "-fno-builtin-${_fn}" "-fno-builtin-${_fn}f" "-fno-builtin-${_fn}l")
   endforeach()
-  foreach(_flags IN ITEMS CMAKE_C_FLAGS CMAKE_CXX_FLAGS CMAKE_C_FLAGS_RELEASE CMAKE_CXX_FLAGS_RELEASE)
-    if("${${_flags}}" MATCHES "-ffast-math|-Ofast|-ffp-contract=(on|fast)|-march=|-mfma|-mavx")
-      message(FATAL_ERROR "${_flags} contains a flag that changes floating-point results: ${${_flags}}")
-    endif()
+  foreach(_lang IN ITEMS C CXX)
+    foreach(_config IN ITEMS "" _DEBUG _RELEASE _RELWITHDEBINFO _MINSIZEREL)
+      set(_flags "CMAKE_${_lang}_FLAGS${_config}")
+      if("${${_flags}}" MATCHES "-ffast-math|-Ofast|-ffp-contract=(on|fast)|-march=|-mfma|-mavx")
+        message(FATAL_ERROR "${_flags} contains a flag that changes floating-point results: ${${_flags}}")
+      endif()
+    endforeach()
   endforeach()
   target_compile_options(scfa_codegen INTERFACE
     "$<$<COMPILE_LANGUAGE:C,CXX>:-ffp-model=precise;-ffp-contract=off;-fmath-errno;${_scfa_no_builtin};-fno-strict-aliasing;-fwrapv;-fno-delete-null-pointer-checks;-fno-strict-float-cast-overflow;-fno-finite-loops;-fsigned-char;-ffunction-sections;-fdata-sections;-Wno-overriding-option>"
@@ -76,6 +90,20 @@ if(SCFA_PLATFORM_POSIX)
     target_link_options(scfa_codegen INTERFACE -Wl,-dead_strip -Wl,-no_warn_duplicate_libraries)
   else()
     target_link_options(scfa_codegen INTERFACE -Wl,--gc-sections)
+  endif()
+
+  # What a C++ command gets from this file and the toolchain, in order, one option a line: codegen-CXX.txt.
+  # - Read by: cmake/ScfaCheckX87Commands.cmake, which allows the software x87 these and the options of
+  #   cmake/ScfaX87Codegen.cmake only.
+  # - Written here: the values are this file's, whatever a later one adds to the same variables or target.
+  # - Not for a multi-configuration generator: the file would differ between its configurations.
+  get_property(_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+  if(NOT _multi_config)
+    get_target_property(_options scfa_codegen INTERFACE_COMPILE_OPTIONS)
+    string(TOUPPER "${CMAKE_BUILD_TYPE}" _config)
+    separate_arguments(_flags NATIVE_COMMAND "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_${_config}}")
+    file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/codegen-$<COMPILE_LANGUAGE>.txt"
+         CONTENT "$<$<COMPILE_LANGUAGE:CXX>:$<JOIN:${_flags};${_options},\n>>\n")
   endif()
   return()
 endif()

@@ -3698,7 +3698,6 @@ namespace moho
           if (unit->IsUnit()->AiNavigator->IsIgnoringFormation()) {
             SCoordsVec2 formationPos{};
             GetFormationPosition(&formationPos, unit, &group);
-            (void)mapData->mHeightField->GetElevation(formationPos.x, formationPos.z);
             target = formationPos;
           } else {
             const float distToLeader = FlatDistance(unit->GetPosition(), leader->GetPosition());
@@ -3835,7 +3834,6 @@ namespace moho
           (void)unit->GetBlueprint();
           SCoordsVec2 formationPos{};
           GetFormationPosition(&formationPos, unit, &group);
-          (void)mapData->mHeightField->GetElevation(formationPos.x, formationPos.z);
           const moho::math::Vector3f& unitPos = unit->GetPosition();
           const float distance = std::sqrt(
             (unitPos.z - formationPos.z) * (unitPos.z - formationPos.z) +

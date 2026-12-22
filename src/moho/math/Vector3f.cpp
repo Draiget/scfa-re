@@ -268,8 +268,8 @@ namespace moho
   )
   {
     const float halfRoll = roll * 0.5f;
-    const float sinHalfRoll = fa::sinf(halfRoll);
-    outQuaternion->w = fa::cosf(halfRoll);
+    const auto [sinHalfRoll, cosHalfRoll] = fa::SinCosX87(halfRoll);
+    outQuaternion->w = cosHalfRoll;
     // `axis * sin` multiplies on the x87 stack, one float store per lane
     // (differs from SSE only for a denormal product).
     fa::ScaleVectorX87(&outQuaternion->x, &axis->x, sinHalfRoll);

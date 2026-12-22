@@ -11,7 +11,7 @@
 #
 # The Android toolchains (cmake/toolchains/android-*.cmake) build the Linux project with the NDK
 # against bionic, for arm64-v8a and x86_64: the targets their build presets name (headless,
-# scfa_sim_math_tests, scfa_x87_soft_tests, scfa-sim-link and the toolchain check), not the
+# scfa_sim_math_tests, the four scfa_x87_*_tests, scfa-sim-link and the toolchain check), not the
 # difffuzz dump (scfa_math_dump), which reads x86's cpuid.
 #
 #   cmake --preset android-arm64-release && cmake --build --preset android-arm64-release
@@ -124,18 +124,7 @@ endif()
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}")
 
 # --- Build-wide settings ------------------------------------------------------------
-set(CMAKE_CXX_STANDARD 23)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
-set(CMAKE_C_STANDARD 17)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-
-# Release optimises as the Windows builds' /O2 does: CMake appends its GNU
-# default (-O3 -DNDEBUG) after the toolchain's -O2, so the later -O3 would win.
-foreach(_lang C CXX ASM)
-  string(REPLACE "-O3" "-O2" CMAKE_${_lang}_FLAGS_RELEASE "${CMAKE_${_lang}_FLAGS_RELEASE}")
-  string(REPLACE "-O2 -DNDEBUG -O2 -DNDEBUG" "-O2 -DNDEBUG" CMAKE_${_lang}_FLAGS_RELEASE "${CMAKE_${_lang}_FLAGS_RELEASE}")
-endforeach()
 
 if(SCFA_PLATFORM_ANDROID)
   # Android's executables link bionic dynamically, as every program on a device does (the
@@ -275,18 +264,8 @@ else()
   scfa_build_info(scfa_sim ${SCFA_TARGET_ARCH}-linux)
 endif()
 
-# The 64-bit half of legacy/math/X87Math.cpp (the msvc8_x87_* routines, legacy/math/X87Routines.h):
-# on x86-64 the x87 unit runs them, in GNU syntax for System V (plan WPL.10); without one (ARM64)
-# they are software, bit for bit the same (legacy/math/X87Soft.cpp, #262). SCFA_SOFT_X87 takes the
-# software on x86-64 too, to compare.
-option(SCFA_SOFT_X87 "Run legacy/math's x87 routines in software even where an x87 unit exists" OFF)
-if(SCFA_ARCH_X87 AND NOT SCFA_SOFT_X87)
-  enable_language(ASM)
-  target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Math64.S")
-else()
-  target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Soft.cpp")
-  target_compile_definitions(scfa_sim_settings INTERFACE SCFA_SOFT_X87=1)
-endif()
+# The x87 math: its implementation and its checks.
+include(ScfaX87)
 # scfa::gal::Math without D3DX (plan WPR.12; Windows' scfa_main links it too, #317).
 target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/scfa/gal/MatrixPortable.cpp")
 # The Win32 calls the shared code makes, on POSIX (plan WPL.5).
@@ -740,12 +719,18 @@ target_link_libraries(scfa_netbench PRIVATE scfa_sim scfa_netchannel scfa_monocy
 target_compile_definitions(scfa_netbench PRIVATE SCFA_SERVER_MODE=1)
 target_link_options(scfa_netbench PRIVATE ${SCFA_LINK_ALL_ERRORS})
 
-# The libm gate (plan WPL.13): the scfa_sim objects call no host libm transcendental outside
-# tests/linux/libm_allowlist.txt; headless is not built while one does. Linux and macOS run it with
-# python3, nm and objdump from PATH. Android runs it with the NDK's llvm-nm and llvm-objdump, which
+# The libm gate (plan WPL.13): the scfa_sim objects, and the software x87's where the simulation runs it, call no
+# host libm transcendental outside tests/linux/libm_allowlist.txt; headless is not built while one does. Linux and
+# macOS run it with python3, nm and objdump from PATH. Android runs it with the NDK's llvm-nm and llvm-objdump, which
 # read its objects (AArch64's, and a Windows host has no nm or objdump), so a failure of either
 # fails the gate (LibmGate.py), and with the Python sync_policy_gen runs; the object list goes in
 # a response file, as on a Windows host it is longer than a command line may be.
+set(_scfa_libm_gate_inputs "$<TARGET_OBJECTS:scfa_sim>")
+set(_scfa_libm_gate_targets scfa_sim)
+if(NOT SCFA_ARCH_X87 OR SCFA_SOFT_X87)
+  list(APPEND _scfa_libm_gate_targets scfa_x87_soft)
+  list(APPEND _scfa_libm_gate_inputs "$<TARGET_OBJECTS:scfa_x87_soft>")
+endif()
 if(SCFA_PLATFORM_ANDROID)
   if(NOT CMAKE_NM OR NOT CMAKE_OBJDUMP OR NOT SCFA_PYTHON3)
     message(FATAL_ERROR "The libm gate needs the NDK's llvm-nm and llvm-objdump and Python 3 (CMAKE_NM "
@@ -755,22 +740,48 @@ if(SCFA_PLATFORM_ANDROID)
   # header, which TARGET_OBJECTS lists and no nm reads.
   set(_scfa_libm_gate_list "${CMAKE_BINARY_DIR}/scfa_sim_objects-$<CONFIG>.rsp")
   file(GENERATE OUTPUT "${_scfa_libm_gate_list}"
-       CONTENT "$<JOIN:$<FILTER:$<TARGET_OBJECTS:scfa_sim>,EXCLUDE,\\.pch$>,\n>\n")
+       CONTENT "$<JOIN:$<FILTER:${_scfa_libm_gate_inputs},EXCLUDE,\\.pch$>,\n>\n")
   set(_scfa_libm_gate_command "${CMAKE_COMMAND}" -E env "SCFA_NM=${CMAKE_NM}" "SCFA_OBJDUMP=${CMAKE_OBJDUMP}"
       "${SCFA_PYTHON3}")
   set(_scfa_libm_gate_objects "@${_scfa_libm_gate_list}")
 else()
   set(_scfa_libm_gate_command python3)
-  set(_scfa_libm_gate_objects "$<TARGET_OBJECTS:scfa_sim>")
+  set(_scfa_libm_gate_objects "${_scfa_libm_gate_inputs}")
 endif()
 add_custom_target(scfa_sim_libm_gate
   COMMAND ${_scfa_libm_gate_command} "${PROJECT_SOURCE_DIR}/tests/linux/LibmGate.py"
           "${PROJECT_SOURCE_DIR}/tests/linux/libm_allowlist.txt" "${_scfa_libm_gate_objects}"
-  DEPENDS scfa_sim
+  DEPENDS ${_scfa_libm_gate_targets}
   COMMAND_EXPAND_LISTS
   COMMENT "Checking scfa_sim's libm transcendental calls against tests/linux/libm_allowlist.txt"
   VERBATIM)
 add_dependencies(headless scfa_sim_libm_gate)
+
+# The software x87's objects (legacy/math/x87) call nothing but the compiler's own support: a
+# host math library's results differ between hosts, and a call in a fast path costs more than the path.
+# - __udivti3 and the like: 128-bit integers, in the compiler's runtime.
+if(NOT SCFA_ARCH_X87 OR SCFA_SOFT_X87)
+  set(_scfa_x87_soft_calls "__float(un)?tidf|__u?(div|mod)ti3|bzero|mem(cpy|set|move)")
+  string(APPEND _scfa_x87_soft_calls "|_GLOBAL_OFFSET_TABLE_|__stack_chk_(fail|guard)|__(asan|tsan|ubsan|llvm)_.*")
+  # Unoptimized code still refers to the exception runtime, though nothing in the files throws, and macOS probes the stack
+  # for its larger frames.
+  string(APPEND _scfa_x87_soft_calls
+    "$<$<CONFIG:Debug>:|_Unwind_Resume|_ZSt9terminatev|__cxa_begin_catch|__gxx_personality_v0|__chkstk_darwin>")
+  add_custom_target(scfa_x87_soft_calls_gate
+    COMMAND "${CMAKE_COMMAND}" "-DNM=${CMAKE_NM}" "-DAPPLE_NAMES=$<BOOL:${APPLE}>"
+            "-DOBJECTS=$<TARGET_OBJECTS:scfa_x87_soft>" "-DALLOWED=${_scfa_x87_soft_calls}"
+            -P "${PROJECT_SOURCE_DIR}/cmake/ScfaCheckObjectCalls.cmake"
+    DEPENDS scfa_x87_soft
+    COMMENT "Checking that the software x87 calls no math library"
+    VERBATIM)
+  add_dependencies(headless scfa_x87_soft_calls_gate)
+  # The game links the same objects, and its build does not include headless.
+  if(TARGET scfa_client)
+    add_dependencies(scfa_client scfa_x87_soft_calls_gate)
+  endif()
+endif()
+# How it was compiled: the tests and checks that keep its options and its fast paths' machine code.
+scfa_x87_codegen_guards()
 
 # --- scfa_registration_dump_sim (plan WPL.4) ----------------------------------------------
 # What the static initialisers of the Linux scfa_sim objects registered (tests/registry): its
@@ -933,34 +944,6 @@ _scfa_linux_portable_test(scfa_vulkan_surface_lifecycle_tests vulkan_surface_lif
 # When the Vulkan pipeline cache's file is written (scfa/gal/backends/vulkan/PipelineCacheSchedule.h).
 _scfa_linux_portable_test(scfa_vulkan_cache_schedule_tests vulkan_pipeline_cache_schedule
   tests/vulkan/PipelineCacheScheduleTests.cpp)
-
-# The software x87 (legacy/math/X87Soft.cpp, #262): its double fast path against its exact model,
-# on every target.
-add_executable(scfa_x87_soft_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/x87_soft/X87SoftTests.cpp"
-  "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Soft.cpp")
-target_include_directories(scfa_x87_soft_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
-target_compile_options(scfa_x87_soft_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
-target_link_libraries(scfa_x87_soft_tests PRIVATE scfa_codegen gtest_main)
-add_test(NAME x87_soft COMMAND scfa_x87_soft_tests)
-set_target_properties(scfa_x87_soft_tests PROPERTIES FOLDER "Tests/Sim")
-set_tests_properties(x87_soft PROPERTIES LABELS "Sim")
-# The tools that measure it (tools/x87-oracle): one hash per routine over every float input and a seeded corpus: equal on x86-64 and ARM64 means
-# the ARM64 build gives the bits the oracle below proves against the x87 unit.
-add_executable(scfa_x87_soft_digest EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tools/x87-oracle/X87SoftDigest.cpp"
-  "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Soft.cpp")
-target_include_directories(scfa_x87_soft_digest PRIVATE "${PROJECT_SOURCE_DIR}/src")
-target_compile_options(scfa_x87_soft_digest PRIVATE "SHELL:-include platform/PlatformDefines.h")
-target_link_libraries(scfa_x87_soft_digest PRIVATE scfa_codegen -pthread)
-# The same routines against the x87 unit itself (legacy/math/X87Math64.S), where there is one: all
-# 2^32 inputs of the one-argument routines and random corpora of the rest (tools/x87-oracle/X87Oracle.cpp).
-if(SCFA_ARCH_X87)
-  enable_language(ASM)
-  add_executable(scfa_x87_oracle EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tools/x87-oracle/X87Oracle.cpp"
-    "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Soft.cpp" "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Math64.S")
-  target_include_directories(scfa_x87_oracle PRIVATE "${PROJECT_SOURCE_DIR}/src")
-  target_compile_options(scfa_x87_oracle PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include platform/PlatformDefines.h>")
-  target_link_libraries(scfa_x87_oracle PRIVATE scfa_codegen -pthread)
-endif()
 
 file(GLOB _scfa_core_test_sources "${PROJECT_SOURCE_DIR}/tests/core/*.cpp")
 add_executable(scfa_core_tests EXCLUDE_FROM_ALL ${_scfa_core_test_sources})

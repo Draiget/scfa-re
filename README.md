@@ -283,11 +283,11 @@ The client runs on the game's files (Forged Alliance's `gamedata`, `fonts`, `sou
 
 To play, build the Mac app instead: `tools/release/macos/build.sh` builds the target `scfa_macos_app` in `build/macos-client` and copies **Forged Alliance (scfa-re).app** into Applications. The app finds Forged Alliance, downloads FAF's game files after a FAF sign-in, and starts the game. [docs/MACOS.md](docs/MACOS.md) is the guide for players.
 
-Apple silicon has no x87 unit, so the simulation's x87 routines run in software there (`src/legacy/math/X87Soft.cpp`), checked against the x87 unit on x86-64 by `tools/x87-oracle`. A NaN made by an invalid operation has a positive sign on ARM and a negative one on x86; `tests/sim_math/known_macos-arm64.txt` lists the golden cases where that is the only difference.
+Apple silicon has no x87 unit, so the simulation's x87 routines run in software there (`src/legacy/math/x87`), checked against an Intel x87 unit by `tools/x87-oracle` ([docs/X87_MATH.md](docs/X87_MATH.md)). A NaN made by an invalid operation has a positive sign on ARM and a negative one on x86; `tests/sim_math/known_macos-arm64.txt` lists the golden cases where that is the only difference. The build sets and checks that math's [compiler settings](docs/X87_MATH.md#compiler-settings); there is nothing to pass.
 
 ### Android
 
-An arm64 app for Android 13 or later and a GPU with Vulkan 1.3, or 1.1 with timeline semaphores and scalar block layout, built on a Linux or macOS host with the pinned NDK (`cmake/toolchains/android-pins.cmake`, looked for under `$ANDROID_HOME/ndk`), CMake 3.25+ and Ninja, and for the app JDK 17 and the Android SDK. The client is a shared library, `libscfa_client.so`, which the app's SDL activity starts (`android/`); DXC and FFmpeg are cross-built from their sources. The same presets build the headless simulation and its tests.
+An arm64 app for Android 13 or later and a GPU with Vulkan 1.3, or 1.1 with timeline semaphores and scalar block layout, built on a Linux or macOS host with the pinned NDK (`cmake/toolchains/android-pins.cmake`, looked for under `$ANDROID_HOME/ndk`), CMake 3.25+ and Ninja, and for the app JDK 17 and the Android SDK. The client is a shared library, `libscfa_client.so`, which the app's SDL activity starts (`android/`); DXC and FFmpeg are cross-built from their sources. The same presets build the headless simulation and its tests. The simulation's x87 math is software there too, with the same [compiler settings](docs/X87_MATH.md#compiler-settings), set by the build.
 
 ```sh
 cmake --preset android-arm64-release -DSCFA_POSIX_CLIENT=ON
@@ -366,7 +366,7 @@ CMake configure fetches all of them at the exact version below and applies the p
 | DirectX Shader Compiler | 1.9.2609 (University of Illinois/NCSA and MIT; Microsoft's license for its own parts) | [DXC release](https://github.com/microsoft/DirectXShaderCompiler/releases/tag/v1.9.2609) | none |
 | DirectX SDK | June 2010 (Microsoft's license) | an installed SDK, else extracted from [Microsoft's installer](https://download.microsoft.com/download/A/E/7/AE743F1F-632B-4809-87A9-AA1BB3458E31/DXSDK_Jun10.exe) | none; D3DX9, XACT3 and X3DAudio, linked under the additional permission in [LEGAL.md](LEGAL.md#additional-permission-for-microsoft-components) |
 
-Lua is part of the engine source: it carries the Lua 5.0 C API headers of LuaPlus build 1081 (`src/lua/luaplus/`, MIT; notices in `src/lua/luaplus/LICENSE`), not the LuaPlus library. The UI's incremental collector (`src/lua/LuaGcIncremental.inl`) is ported from Lua 5.1.5 (MIT; notice at the top of that file). The original's BugSplat crash reporter is not used. Graphics: Direct3D 9 and 10 as shipped, plus Direct3D 11, Direct3D 12 and Vulkan added here.
+Lua is part of the engine source: it carries the Lua 5.0 C API headers of LuaPlus build 1081 (`src/lua/luaplus/`, MIT; notices in `src/lua/luaplus/LICENSE`), not the LuaPlus library. The UI's incremental collector (`src/lua/LuaGcIncremental.inl`) is ported from Lua 5.1.5 (MIT; notice at the top of that file). The software x87 follows the instruction procedures of softfpu (MIT; notice in [x87 math](docs/X87_MATH.md#sources)). The original's BugSplat crash reporter is not used. Graphics: Direct3D 9 and 10 as shipped, plus Direct3D 11, Direct3D 12 and Vulkan added here.
 
 ## SFD movie playback
 

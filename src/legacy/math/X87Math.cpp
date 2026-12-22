@@ -30,6 +30,14 @@ extern "C" int __cdecl SetSse2Mode(
 
 // The 64-bit targets' msvc8_x87_* routines: legacy/math/X87Routines.h.
 
+#if SCFA_ARCH_64BIT
+static_assert(
+  noexcept(msvc8_x87_acos(0.0)) && noexcept(msvc8_x87_asin(0.0)) && noexcept(msvc8_x87_pow(0.0, 0.0)),
+  "X87Routines.h: without noexcept each noexcept caller pays a stack frame and a landing pad "
+  "(docs/X87_MATH.md, Compiler settings)"
+);
+#endif
+
 namespace fa
 {
   namespace
@@ -40,6 +48,8 @@ namespace fa
       unsigned short hardwareControlWord;
       __asm { fnstcw hardwareControlWord }
       return hardwareControlWord;
+#elif SCFA_SOFT_X87
+      return x87::kControlWord;
 #else
       return msvc8_x87_control_word();
 #endif
@@ -125,6 +135,7 @@ namespace fa
 
   bool gSseIntRounding = true;
 
+#if !SCFA_SOFT_X87 || SCFA_ARCH_X86 || SCFA_ARCH_X64
   std::int32_t RoundToInt(
     const float value
   ) noexcept
@@ -143,11 +154,15 @@ namespace fa
       fistp result
     }
     return result;
+#elif SCFA_SOFT_X87
+    return x87::RoundToInt(value);
 #else
     return msvc8_x87_round_to_int(value);
 #endif
   }
+#endif
 
+#if !SCFA_ARCH_ARM64 // X87Math.h holds the ARM64 ones
   std::int32_t FloorToIntX87(
     const float value
   ) noexcept
@@ -192,7 +207,9 @@ namespace fa
     const std::uint32_t carry = value > nearest ? 1u : 0u;
     return static_cast<std::int32_t>(whole + carry);
   }
+#endif
 
+#if !SCFA_SOFT_X87 // X87MathSoft.h has the software ones, visible to their callers
   void ScaleVectorByMaxLengthX87(
     float& x,
     float& y,
@@ -344,6 +361,7 @@ namespace fa
     return msvc8_x87_box_radius_on_axis(boxLanes, axisLanes);
 #endif
   }
+#endif
 
   double fmod(
     const double x,
@@ -430,6 +448,7 @@ namespace fa
     return static_cast<float>(std::fabs(static_cast<double>(minuend) - static_cast<double>(subtrahend)) * 0.5);
   }
 
+#if !SCFA_SOFT_X87 // X87MathSoft.h has the software ones, visible to their callers
   void ScaleVectorToLengthOfX87(
     float* const destLanes,
     const float* const sourceLanes,
@@ -545,6 +564,7 @@ namespace fa
     return msvc8_x87_subtract_bilinear_height(top, h00, h01, h10, h11, fracX, fracZ);
 #endif
   }
+#endif
 
   float MulTwisterWord(
     const float factor,
@@ -553,9 +573,19 @@ namespace fa
   {
     const double wordValue =
       word < 0x80000000u ? static_cast<double>(word) : static_cast<double>(static_cast<float>(word));
+    // The product rounded to double and then to float is rounded once unless the double lies on the midpoint
+    // of two floats, or the float is denormal and has its midpoints elsewhere.
+    constexpr std::uint64_t kDroppedBits = (std::uint64_t{1} << 29) - 1;
+    const double product = static_cast<double>(factor) * wordValue;
+    if (
+      (std::bit_cast<std::uint64_t>(product) & kDroppedBits) != std::uint64_t{1} << 28 && std::fabs(product) >= 0x1p-126
+    ) [[likely]] {
+      return static_cast<float>(product);
+    }
     return RoundExactProductToFloat(static_cast<double>(factor), wordValue);
   }
 
+#if !SCFA_SOFT_X87 // X87MathSoft.h has the software ones, visible to their callers
   float TwisterWordInRange(
     const float lower,
     const float upper,
@@ -624,6 +654,13 @@ namespace fa
 #else
     return msvc8_x87_cosf(x);
 #endif
+  }
+
+  SineCosine SinCosX87(
+    const float x
+  ) noexcept
+  {
+    return {sinf(x), cosf(x)};
   }
 
   float tanf(
@@ -950,6 +987,7 @@ namespace fa
     return msvc8_x87_cos_times_cos(firstArg, secondArg);
 #endif
   }
+#endif
 
   float asinf(
     const float x
@@ -967,10 +1005,29 @@ namespace fa
     const float x
   ) noexcept
   {
+#if SCFA_SOFT_X87
+    if (x >= -1.0f && x <= 1.0f && !TakesSse2Lane(CurrentControlWord())) {
+      return msvc8_x87_acosf(x);
+    }
+#endif
     return static_cast<float>(acos(static_cast<double>(x)));
   }
 
-  double acos(
+  float AsinfX87(
+    const float x
+  ) noexcept
+  {
+#if SCFA_SOFT_X87
+    if (x >= -1.0f && x <= 1.0f && !TakesSse2Lane(CurrentControlWord())) {
+      return msvc8_x87_asinf(x);
+    }
+#endif
+    return static_cast<float>(asin(static_cast<double>(x)));
+  }
+
+  // Never inlined, like asin() below: the host's function is called from one place, whatever a compiler inlines into
+  // the float forms. tests/linux/libm_allowlist.txt names that place.
+  [[gnu::noinline]] double acos(
     const double x
   ) noexcept
   {
@@ -1009,7 +1066,7 @@ namespace fa
 #endif
   }
 
-  double asin(
+  [[gnu::noinline]] double asin(
     const double x
   ) noexcept
   {
@@ -1139,6 +1196,7 @@ namespace fa
     return static_cast<float>(std::pow(static_cast<double>(x), static_cast<double>(y)));
   }
 
+#if !SCFA_SOFT_X87 // X87MathSoft.h has the software ones, visible to their callers
   float VectorLengthZYXX87(
     const float* const lanes
   ) noexcept
@@ -1165,4 +1223,5 @@ namespace fa
     return msvc8_x87_vector_length_zyx(lanes);
 #endif
   }
+#endif
 } // namespace fa

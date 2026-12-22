@@ -1,0 +1,201 @@
+name: x87 against Intel
+
+# Compares the software x87 math (src/legacy/math/x87) with an Intel CPU's results, bit for bit: every input
+# of each routine and instruction that has few enough, and fixed samples of the others. What is complete and what
+# is a sample: https://github.com/Draiget/scfa-re/blob/master/docs/X87_MATH.md#checks
+#
+# It starts only when a pull request, or a push to master, changes that math, its reference data, its checks or the
+# settings they are compiled with. The scfa_x87_workflow_tests program, which runs here first, fails when this list and
+# the files those targets are built from differ, and when a part or a set would be left out.
+#
+# A change of more than 3,000 files starts it only when one of these is among the first 3,000 that GitHub lists:
+# https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#git-diff-comparisons
+# After such a change, start it by hand on a branch of this repository that has it: "Run workflow" on this workflow's
+# page, or `gh workflow run x87-reference.yml --ref <branch>`.
+#
+# Two gates keep it from comparing what did not change:
+# - `paths` below: no change to a file the checks are built from, no run.
+# - The build job's last step: it builds scfa_x87_soft_digest from the base too. When the two programs and the two
+#   digests.txt are equal byte for byte, as after a comment or a rename, no machine compares. Whatever fails there, and
+#   a start by hand, means "compare".
+#
+# Intel's results are stored (tests/x87_reference), so no Intel CPU is needed, and the runner's own x87 unit is never
+# used: an AMD one gives other last bits. The software runs on ARM64, as on the devices that need it. The NDK runs
+# on x86-64 only, so one job builds and the others compare.
+on:
+  push:
+    branches: [master]
+    paths: &paths
+      - .github/workflows/x87-reference.yml
+      - cmake/ScfaCheckX87Commands.cmake
+      - cmake/ScfaCodegen.cmake
+      - cmake/ScfaX87.cmake
+      - cmake/ScfaX87Codegen.cmake
+      - cmake/toolchains/android-arm64.cmake
+      - cmake/toolchains/android-common.cmake
+      - cmake/toolchains/android-pins.cmake
+      - cmake/toolchains/android-x64.cmake
+      - cmake/toolchains/scfa-legacy-names.cmake
+      - src/legacy/math/X87Routines.h
+      - src/legacy/math/X87Soft.h
+      - src/legacy/math/x87/X87SoftAngles.cpp
+      - src/legacy/math/x87/X87SoftArithmetic.cpp
+      - src/legacy/math/x87/X87SoftLogExp.cpp
+      - src/legacy/math/x87/X87SoftTrig.cpp
+      - src/legacy/math/x87/common/HostFp.h
+      - src/legacy/math/x87/common/IeeeBits.h
+      - src/legacy/math/x87/common/IntelConstants.h
+      - src/legacy/math/x87/common/LaneOrder.h
+      - src/legacy/math/x87/common/WideInt.h
+      - src/legacy/math/x87/fast/AnglesAttempt.h
+      - src/legacy/math/x87/fast/ArithmeticAttempt.h
+      - src/legacy/math/x87/fast/AtanKernel.h
+      - src/legacy/math/x87/fast/AtanTables.h
+      - src/legacy/math/x87/fast/Binary64.h
+      - src/legacy/math/x87/fast/Constants.h
+      - src/legacy/math/x87/fast/Decide.h
+      - src/legacy/math/x87/fast/ErrorBound.h
+      - src/legacy/math/x87/fast/ExpKernel.h
+      - src/legacy/math/x87/fast/LogExpAttempt.h
+      - src/legacy/math/x87/fast/LogKernel.h
+      - src/legacy/math/x87/fast/LogTable.h
+      - src/legacy/math/x87/fast/Round24.h
+      - src/legacy/math/x87/fast/TrigAttempt.h
+      - src/legacy/math/x87/fast/TrigKernel.h
+      - src/legacy/math/x87/intel/Arithmetic.h
+      - src/legacy/math/x87/intel/Atan.h
+      - src/legacy/math/x87/intel/Convert.h
+      - src/legacy/math/x87/intel/Exp.h
+      - src/legacy/math/x87/intel/Log.h
+      - src/legacy/math/x87/intel/MicroOps.h
+      - src/legacy/math/x87/intel/Register.h
+      - src/legacy/math/x87/intel/Round.h
+      - src/legacy/math/x87/intel/Trig.h
+      - src/legacy/math/x87/model/Angles.h
+      - src/legacy/math/x87/model/Arithmetic.h
+      - src/legacy/math/x87/model/LogExp.h
+      - src/legacy/math/x87/model/Trig.h
+      - src/platform/PlatformDefines.h
+      - tests/x87_reference/digests.txt
+      - tests/x87_reference/hard-cases.txt
+      - tests/x87_soft/X87HardCaseTests.cpp
+      - tests/x87_soft/X87SoftTesting.cpp
+      - tests/x87_soft/X87SoftTests.cpp
+      - tests/x87_soft/X87WorkflowTests.cpp
+      - tools/x87-oracle/X87Cases.cpp
+      - tools/x87-oracle/X87Cases.h
+      - tools/x87-oracle/X87Parts.h
+      - tools/x87-oracle/X87SoftDigest.cpp
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Each push has its own group: it compares only its own change, so a later one must not replace it in the queue.
+concurrency:
+  group: x87-reference-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    if: github.repository == 'Draiget/scfa-re'
+    runs-on: ubuntu-24.04
+    outputs:
+      parts: ${{ steps.parts.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # a pull request's merge commit and its parents
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build
+      # The pinned NDK, under $ANDROID_HOME, where android-common.cmake looks first.
+      - name: Pinned NDK
+        run: |
+          cat > "$RUNNER_TEMP/ndk.cmake" << 'EOF'
+          include(cmake/toolchains/android-pins.cmake)
+          if(NOT SCFA_ANDROID_PINNED_NDK_REVISION MATCHES "^[0-9.]+$")
+            message(FATAL_ERROR "android-pins.cmake sets no SCFA_ANDROID_PINNED_NDK_REVISION")
+          endif()
+          execute_process(COMMAND "${CMAKE_COMMAND}" -E echo "${SCFA_ANDROID_PINNED_NDK_REVISION}")
+          EOF
+          version=$(cmake -P "$RUNNER_TEMP/ndk.cmake")
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$version" > /dev/null
+      - uses: actions/cache/restore@v6
+        with:
+          path: dependencies/.downloads
+          key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
+      - run: >
+          cmake -S . -B build/x87 -G Ninja -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/android-arm64.cmake -DSCFA_ANDROID_STATIC_EXECUTABLES=ON
+      - run: cmake --build build/x87 --target scfa_x87_soft_tests scfa_x87_soft_digest
+      # The same NDK builds the guard for this x86-64 runner. It reads the ARM64 build's compile commands: the simulation
+      # must run the very object the checks compare.
+      - run: >
+          cmake -S . -B build/x87-guard -G Ninja -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/android-x64.cmake -DSCFA_ANDROID_STATIC_EXECUTABLES=ON
+      - run: cmake --build build/x87-guard --target scfa_x87_workflow_tests scfa_x87_soft_digest
+      - run: |
+          ninja -C build/x87 -t deps > build/x87/x87-deps.txt
+          ninja -C build/x87-guard -t deps > build/x87-guard/x87-deps.txt
+          SCFA_X87_CHECKED_BUILD=build/x87 build/x87-guard/scfa_x87_workflow_tests
+      - uses: actions/upload-artifact@v7
+        with:
+          name: x87-checks
+          path: |
+            build/x87/scfa_x87_soft_tests
+            build/x87/scfa_x87_soft_digest
+          if-no-files-found: error
+          retention-days: 7
+      # As many machines as the cases need (tools/x87-oracle/X87Parts.h), or none when the base has the same program and
+      # digests. The base is the merge commit's first parent, as base.sha can be older, or master before the push.
+      # It is built in an empty folder of the same name: paths are equal, and no setting of the head stays behind.
+      - id: parts
+        run: |
+          parts=$(build/x87-guard/scfa_x87_soft_digest --parts)
+          base=
+          case "$GITHUB_EVENT_NAME" in
+            pull_request) git rev-parse --verify HEAD^2 && base=$(git rev-parse --verify HEAD^1) || base= ;;
+            push) git fetch --depth=1 origin ${{ github.event.before }} && base=${{ github.event.before }} || base= ;;
+          esac
+          if [ -n "$base" ] &&
+            git show "$base:tests/x87_reference/digests.txt" | cmp - tests/x87_reference/digests.txt &&
+            mv build/x87 build/x87-head &&
+            git checkout --force --detach "$base" &&
+            cmake -S . -B build/x87 -G Ninja -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/android-arm64.cmake -DSCFA_ANDROID_STATIC_EXECUTABLES=ON &&
+            cmake --build build/x87 --target scfa_x87_soft_digest &&
+            cmp build/x87/scfa_x87_soft_digest build/x87-head/scfa_x87_soft_digest
+          then
+            parts='[]'
+          fi
+          echo "parts=$parts" | tee -a "$GITHUB_OUTPUT"
+
+  compare:
+    if: github.repository == 'Draiget/scfa-re' && needs.build.outputs.parts != '[]'
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each takes every n-th block of every set, so together they compare all of them.
+        part: ${{ fromJSON(needs.build.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: tests/x87_reference
+      - uses: actions/download-artifact@v8
+        with:
+          name: x87-checks
+          path: bin
+      - run: |
+          chmod +x bin/*
+          # Both, whatever the first gives: a hard case that fails must not hide which digests differ.
+          failed=0
+          bin/scfa_x87_soft_digest --check tests/x87_reference/digests.txt --part ${{ matrix.part }} || failed=1
+          bin/scfa_x87_soft_tests || failed=1
+          exit $failed

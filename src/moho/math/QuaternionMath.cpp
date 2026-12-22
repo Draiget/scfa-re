@@ -396,18 +396,15 @@ namespace moho
     const float oneMinusT = 1.0f - tClamped;
 
     // Spherical path gates, each falling back to the lerp+normalize path:
-    // `1 - dot > 0.001`; the unrounded `acos(dot)` is `>= 0.001` (`fcomi` +
-    // `jb`); `pi - (float)angle >= 0.001`; and `_finite(angle)`. All three
-    // compares reject NaN.
+    // `1 - dot > 0.001`; `acos(dot) >= 0.001` (`fcomi` + `jb`, before the
+    // float store: the first gate leaves angles above 0.044, so the store
+    // can't change it); `pi - angle >= 0.001`; and `_finite(angle)`. All
+    // three compares reject NaN.
     constexpr float kSpreadEpsilon = 0.001f;
     constexpr float kPi = 3.1415927f;
     if ((1.0f - dot) > kSpreadEpsilon) {
-      const double angleExact = fa::acos(static_cast<double>(dot));
-      const float angle = static_cast<float>(angleExact);
-      if (
-        angleExact >= static_cast<double>(kSpreadEpsilon) && (kPi - angle) >= kSpreadEpsilon &&
-        std::isfinite(angleExact)
-      ) {
+      const float angle = fa::acosf(dot);
+      if (angle >= kSpreadEpsilon && (kPi - angle) >= kSpreadEpsilon && std::isfinite(angle)) {
         // The sines, `1/sin(angle)`, both weights and every `q1*w1 + rhs*w2`
         // stay on the x87 stack (24-bit mantissa, extended exponent) until the
         // one float store per lane. Rounding the weights to float first
@@ -448,7 +445,8 @@ namespace moho
     const float qy = quat->y;
     const float qz = quat->z;
 
-    float sinHalf = fa::sinf(halfAngle);
+    const fa::SineCosine half = fa::SinCosX87(halfAngle);
+    float sinHalf = half.sine;
     const float axisLenSq = (qz * qz) + (qx * qx) + (qy * qy);
     // `comiss` + `jbe`: unordered (NaN) lanes reject too.
     if (!(axisLenSq > (sinHalf * sinHalf))) {
@@ -468,7 +466,7 @@ namespace moho
     quat->x = axis.x * sinHalf;
     quat->y = axis.y * sinHalf;
     quat->z = axis.z * sinHalf;
-    quat->w = fa::cosf(halfAngle);
+    quat->w = half.cosine;
 
     return true;
   }
@@ -548,7 +546,7 @@ namespace moho
     if (!(quaternion.w > -1.0f)) {
       halfAngle = kPi;
     } else if (quaternion.w < 1.0f) {
-      halfAngle = static_cast<float>(fa::acos(static_cast<double>(quaternion.w)));
+      halfAngle = fa::acosf(quaternion.w);
     }
 
     *angleRadiansOut = halfAngle * 2.0f;
@@ -568,9 +566,9 @@ namespace moho
   {
     const float angle = moho::math::Vector3f::Normalize(&axisAngle);
     const float halfAngle = angle * 0.5f;
-    const float sinHalfAngle = fa::sinf(halfAngle);
+    const auto [sinHalfAngle, cosHalfAngle] = fa::SinCosX87(halfAngle);
 
-    quat->w = fa::cosf(halfAngle);
+    quat->w = cosHalfAngle;
     // `axis * sin` multiplies on the x87 stack, one float store per lane
     // (differs from SSE only for a denormal product).
     fa::ScaleVectorX87(&quat->x, &axisAngle.x, sinHalfAngle);
@@ -665,12 +663,9 @@ namespace moho
     const float roll
   ) noexcept
   {
-    const float ch = fa::cosf(heading);
-    const float sh = fa::sinf(heading);
-    const float cp = fa::cosf(pitch);
-    const float sp = fa::sinf(pitch);
-    const float cr = fa::cosf(roll);
-    const float sr = fa::sinf(roll);
+    const auto [sh, ch] = fa::SinCosX87(heading);
+    const auto [sp, cp] = fa::SinCosX87(pitch);
+    const auto [sr, cr] = fa::SinCosX87(roll);
 
     const moho::math::Vector3f headingMatrix[3] = {
       moho::math::Vector3f{ch, 0.0f, sh}, moho::math::Vector3f{0.0f, 1.0f, 0.0f}, moho::math::Vector3f{-sh, 0.0f, ch}
