@@ -222,6 +222,14 @@ namespace moho
       float originX = 0.0f;
       float originY = 0.0f;
       bool strip = false; // only the part of the shape in `rect`: a border strip of a box too large to keep whole
+      // A box's middle as one row of texels, one per screen row (it changes only down the box): `rowLen` of them
+      // from screen row `rowTop`, read at local x `rowU`; with `hasUnder`, `under`'s middle under it.
+      bool row = false;
+      bool hasUnder = false;
+      UiShapeQuad under{};
+      float rowTop = 0.0f;
+      float rowU = 0.0f;
+      int rowLen = 0;
     };
 
     /** Draws the pending quads with `program`, `composite` and `cacheMode` (the shader's CacheMode). */
