@@ -37,6 +37,7 @@ namespace moho::render
       {"water_caustics", "0", "0", "3"},
       {"water_detail", "0", "0", "1"},
       {"modern_lighting", "0", "0", "1"},
+      {"hdr_auto_exposure", "0", "0", "1"},
       {"shadow_cascades", "0", "0", "3"},
       {"shadow_filtering", "off", "low", "high"},
       {"fxaa_on", "0", "1", "0"},

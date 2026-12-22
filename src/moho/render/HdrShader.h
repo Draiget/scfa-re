@@ -17,6 +17,12 @@
 //    compressed smoothly towards white, so the map's mid tones are unchanged and only highlights gain range.
 // Params.z = 1 is a measuring view: white where any channel of the frame is above 1, black elsewhere.
 //
+// Automatic exposure (Mask.y = 1): `ExposureCS` meters the frame before the tone map, a log average of linear
+// luminance over 4096 points weighted toward the middle of the view (the interface's pixels left out), and keeps one
+// exposure in a one-element buffer across frames: the key divided by that average, within Auto.y..Auto.z, eased
+// toward each frame's value (brightening at Auto.w, darkening at Mask.w per frame). `HdrPS` multiplies the light by
+// it; the interface's pixels keep the exposure without it.
+//
 // The interface drawn in the world (playable boundary, selection brackets, range rings) uses colours at and near
 // white, which curves 1 and 2 would change. `HdrMaskPS` runs right after that pass: it compares the frame with a copy
 // taken just before it (t5, 8-bit) and writes how much the pass changed each pixel, full from 24 levels on. Where
@@ -32,12 +38,57 @@ namespace moho
 cbuffer HdrConstants : register(b0)
 {
     float4 Params; // exposure, curve, debug view, roll-off knee (linear)
-    float4 Mask;   // 1 when t5 holds this frame's interface mask, unused, unused, unused
+    float4 Mask;   // 1 when t5 holds this frame's interface mask, automatic exposure on, restart it, darkening blend
+    float4 View;   // the view's left, top, width, height in pixels
+    float4 Auto;   // key (linear luminance), lowest exposure, highest exposure, brightening blend
 };
 
 Texture2D<float4> Scene : register(t4);
 Texture2D<float4> Second : register(t5); // HdrMaskPS: the frame before the interface pass; HdrPS: the mask
 SamplerState Linear : register(s0);
+RWStructuredBuffer<float4> ExposureState : register(u0); // ExposureCS: exposure, average, target, 1 once written
+StructuredBuffer<float4> Exposure : register(t0);        // HdrPS: the same buffer
+
+groupshared float2 gMeter[256];
+
+[numthreads(16, 16, 1)]
+void ExposureCS(uint3 thread : SV_GroupThreadID, uint index : SV_GroupIndex)
+{
+    float2 sum = float2(0.0, 0.0);
+    for (uint j = 0; j < 4; ++j) {
+        for (uint i = 0; i < 4; ++i) {
+            const float2 uv = (float2(thread.xy) + (float2(i, j) + 0.5) / 4.0) / 16.0;
+            const int3 at = int3(int2(View.xy + uv * View.zw), 0);
+            if (Mask.x > 0.5 && Second.Load(at).r > 0.0) {
+                continue;
+            }
+            const float3 light = pow(max(Scene.Load(at).rgb, 0.0), 2.2);
+            const float luminance = dot(light, float3(0.2126, 0.7152, 0.0722));
+            const float2 off = (uv - 0.5) * float2(1.6, 2.0);
+            const float weight = lerp(1.0, 0.35, saturate(dot(off, off)));
+            sum += float2(weight * log2(luminance + 1.0e-3), weight);
+        }
+    }
+    gMeter[index] = sum;
+    GroupMemoryBarrierWithGroupSync();
+    for (uint stride = 128; stride > 0; stride >>= 1) {
+        if (index < stride) {
+            gMeter[index] += gMeter[index + stride];
+        }
+        GroupMemoryBarrierWithGroupSync();
+    }
+    if (index == 0) {
+        const float average = gMeter[0].y > 0.0 ? exp2(gMeter[0].x / gMeter[0].y) : Auto.x;
+        const float target = clamp(Auto.x / max(average, 1.0e-4), Auto.y, Auto.z);
+        const float4 last = ExposureState[0];
+        float exposure = target;
+        // a value this buffer did not get from here (a new buffer, or limits changed) restarts at the target
+        if (Mask.z < 0.5 && last.w == 1.0 && last.x >= Auto.y && last.x <= Auto.z) {
+            exposure = lerp(last.x, target, target > last.x ? Auto.w : Mask.w);
+        }
+        ExposureState[0] = float4(exposure, average, target, 1.0);
+    }
+}
 
 float4 HdrVS(uint vertexId : SV_VertexID) : SV_Position
 {
@@ -69,7 +120,8 @@ float4 HdrPS(float4 position : SV_Position) : SV_Target
         return float4((peak > 1.0 ? 1.0 : 0.0).xxx, alpha);
     }
 
-    const float3 light = pow(display, 2.2) * Params.x;
+    const float3 plain = pow(display, 2.2) * Params.x;
+    const float3 light = plain * (Mask.y > 0.5 ? Exposure[0].x : 1.0);
     float3 mapped;
     if (Params.y < 0.5) {
         mapped = saturate(light);
@@ -79,7 +131,7 @@ float4 HdrPS(float4 position : SV_Position) : SV_Target
         mapped = saturate(RollOff(light, Params.w));
     }
     if (Mask.x > 0.5) {
-        mapped = lerp(mapped, saturate(light), Second.Load(int3(int2(position.xy), 0)).r);
+        mapped = lerp(mapped, saturate(plain), Second.Load(int3(int2(position.xy), 0)).r);
     }
     return float4(pow(mapped, 1.0 / 2.2), alpha);
 }

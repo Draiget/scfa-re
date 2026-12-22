@@ -212,6 +212,27 @@ TEST(
   }
 }
 
+// Automatic exposure: the meter writes one exposure the tone map reads, eased from the last frame's within its
+// limits, and the interface drawn in the world keeps the exposure without it.
+TEST(
+  HdrAutoExposure,
+  MetersOnceAndLeavesTheInterfaceAlone
+)
+{
+  const std::string_view hdr(moho::kHdrShaderSource);
+  for (const std::string_view need :
+       {"void ExposureCS(",
+        "RWStructuredBuffer<float4> ExposureState : register(u0)",
+        "StructuredBuffer<float4> Exposure : register(t0)",
+        "clamp(Auto.x / max(average, 1.0e-4), Auto.y, Auto.z)",
+        "lerp(last.x, target, target > last.x ? Auto.w : Mask.w)",
+        "plain * (Mask.y > 0.5 ? Exposure[0].x : 1.0)",
+        "lerp(mapped, saturate(plain),"}) {
+    EXPECT_NE(hdr.find(need), std::string_view::npos) << need;
+  }
+  EXPECT_EQ(hdr.find("lerp(mapped, saturate(light),"), std::string_view::npos);
+}
+
 // The snow undoes the HDR pass's two curves: both shaders carry the same constants, and each curve given the snow's
 // inverse of a value gives that value back.
 TEST(

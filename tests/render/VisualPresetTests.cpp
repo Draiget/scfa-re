@@ -111,6 +111,7 @@ namespace
           "water_reflections",
           "water_detail",
           "modern_lighting",
+          "hdr_auto_exposure",
           "shadow_cascades",
           "taa",
           "atmosphere",
@@ -204,6 +205,7 @@ namespace
   {
     for (const char* const on :
          {"modern_lighting",
+          "hdr_auto_exposure",
           "water_sim",
           "water_reflections",
           "water_detail",

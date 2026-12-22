@@ -169,6 +169,21 @@ namespace moho::render
       }
       {
         Feature feature;
+        feature.key = "hdr_auto_exposure";
+        feature.title = "Automatic exposure";
+        feature.tip = "Direct3D 11, 12 and Vulkan, with HDR lighting on: the picture brightens over about a second "
+                      "when the view turns murky (under cloud, in a dark map), as an eye does; bright views keep the "
+                      "map's own brightness. Off keeps the map's brightness everywhere.";
+        feature.console = "ren_HdrAutoExposure";
+        feature.after = "modern_lighting";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
+        feature.defaultLevel = 1;
+        SupportOn(feature, false, true, true, true, "needs Direct3D 11, 12 or Vulkan");
+        RegisterFeature(feature);
+      }
+      {
+        Feature feature;
         feature.key = "water_detail";
         feature.title = "Detailed water";
         feature.tip = "Direct3D 9, 12 and Vulkan, high fidelity: rolling waves, a sun path and sparkles on the water, "

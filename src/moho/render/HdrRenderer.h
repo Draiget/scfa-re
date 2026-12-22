@@ -2,12 +2,15 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
+#include <chrono>
 #include <memory>
 
 namespace scfa::gal
 {
   class Device;
+  class GpuBuffer;
   class GpuProgram;
+  class RenderTarget;
 } // namespace scfa::gal
 
 namespace moho
@@ -21,6 +24,10 @@ namespace moho
   extern float ren_HdrKnee;
   extern int ren_HdrDebug;
   extern int ren_HdrUiExact;
+  extern int ren_HdrAutoExposure;
+  extern float ren_HdrAutoKey;
+  extern float ren_HdrAutoMin;
+  extern float ren_HdrAutoMax;
 
   /**
    * Added in our engine implementation (`ren_Hdr`, issue #511): the first world view draws into a floating-point frame
@@ -78,6 +85,9 @@ namespace moho
   private:
     [[nodiscard]] bool IsSupported();
     [[nodiscard]] bool EnsureTargets(int width, int height);
+    /** Meters the float frame and eases the automatic exposure; whether `mExposure` holds it for this frame. */
+    [[nodiscard]] bool
+    MeterExposure(scfa::gal::RenderTarget* scene, scfa::gal::RenderTarget* mask, const float view[4]);
 
     scfa::gal::Device* mDevice = nullptr;
     bool mSupported = false;
@@ -87,6 +97,10 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mRecutProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mMaskAddProgram; // a later pass: strength added to red
     std::shared_ptr<scfa::gal::GpuProgram> mMaskCutProgram; // a later pass: cut factors, red kept
+    std::shared_ptr<scfa::gal::GpuProgram> mExposureProgram; // compute: the automatic exposure's meter
+    std::shared_ptr<scfa::gal::GpuBuffer> mExposure;         // one element: exposure, average, target, written
+    bool mExposureRestart = true;
+    std::chrono::steady_clock::time_point mExposureTime{};
     int mWidth = 0;
     int mHeight = 0;
     // Outside a view: the float frame and the float frame copy. Inside one: the head's own lock and the view's

@@ -3,6 +3,7 @@
 #include "moho/render/HdrRenderer.h"
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 #include "scfa/core/utils/Logging.h"
@@ -64,6 +65,41 @@ namespace moho
     &ren_HdrUiExact
   );
 
+  int ren_HdrAutoExposure = 0;
+
+  TConVar<int> gTConVar_ren_HdrAutoExposure(
+    "ren_HdrAutoExposure",
+    "With ren_Hdr: 1 meters each frame's brightness and eases the exposure toward ren_HdrAutoKey over about a second, "
+    "within ren_HdrAutoMin to ren_HdrAutoMax, on top of ren_HdrExposure (Direct3D 11, 12 and Vulkan); 0 (the default) "
+    "off.",
+    &ren_HdrAutoExposure
+  );
+
+  float ren_HdrAutoKey = 0.1f;
+
+  TConVar<float> gTConVar_ren_HdrAutoKey(
+    "ren_HdrAutoKey",
+    "ren_HdrAutoExposure: the linear brightness a frame's log average is brought to (0.1 the default), 0.01 to 0.5.",
+    &ren_HdrAutoKey
+  );
+
+  float ren_HdrAutoMin = 1.0f;
+
+  TConVar<float> gTConVar_ren_HdrAutoMin(
+    "ren_HdrAutoMin",
+    "ren_HdrAutoExposure: the lowest exposure it sets (1 the default: it only brightens murky frames and leaves bright "
+    "maps, and snow tuned for the curve, as they are), 0.1 to 1.",
+    &ren_HdrAutoMin
+  );
+
+  float ren_HdrAutoMax = 4.0f;
+
+  TConVar<float> gTConVar_ren_HdrAutoMax(
+    "ren_HdrAutoMax",
+    "ren_HdrAutoExposure: the highest exposure it sets (4 the default), 1 to 8.",
+    &ren_HdrAutoMax
+  );
+
   int ren_HdrDebug = 0;
 
   TConVar<int> gTConVar_ren_HdrDebug(
@@ -79,6 +115,10 @@ namespace moho
     constexpr int kFloatFrameFormat = 9;
     // B8G8R8A8_UNORM: the interface mask.
     constexpr int kMaskFormat = 2;
+    // The automatic exposure eases toward each frame's value at these rates per second: faster when the frame
+    // turns brighter, as an eye does.
+    constexpr float kExposureBrighten = 1.2f;
+    constexpr float kExposureDarken = 2.5f;
   } // namespace
 
   HdrRenderer& HdrRenderer::Get()
@@ -135,6 +175,22 @@ namespace moho
         desc.name = "HdrInterfaceRecut";
         desc.pixelEntry = "HdrRecutPS";
         mRecutProgram = device->CreateGpuProgram(desc);
+        if ((device->GetGpuDrivenFeatures() & scfa::gal::kGpuFeatureCompute) != 0U) {
+          scfa::gal::GpuProgramDesc compute{};
+          compute.name = "HdrExposure";
+          compute.source = kHdrShaderSource;
+          compute.sourceBytes = sizeof(kHdrShaderSource) - 1U;
+          compute.computeEntry = "ExposureCS";
+          mExposureProgram = device->CreateGpuProgram(compute);
+          if (mExposureProgram != nullptr) {
+            scfa::gal::GpuBufferDesc state{};
+            state.name = "HdrExposure";
+            state.stride = 4U * sizeof(float);
+            state.capacity = 1U;
+            state.shaderWrite = true;
+            mExposure = device->CreateGpuBuffer(state);
+          }
+        }
       }
       mSupported = mProgram != nullptr;
       if (mSupported) {
@@ -342,6 +398,57 @@ namespace moho
     mDevice->DrawGpuProgram(draw);
   }
 
+  bool HdrRenderer::MeterExposure(
+    scfa::gal::RenderTarget* const scene,
+    scfa::gal::RenderTarget* const mask,
+    const float view[4]
+  )
+  {
+    const auto now = std::chrono::steady_clock::now();
+    const float seconds = std::chrono::duration<float>(now - mExposureTime).count();
+    mExposureTime = now;
+    if (ren_HdrAutoExposure == 0 || mExposureProgram == nullptr || mExposure == nullptr) {
+      mExposureRestart = true;
+      return false;
+    }
+    // A stall (loading, a dragged window) restarts at the frame's own value instead of easing from a stale one.
+    const bool restart = mExposureRestart || !(seconds >= 0.0f && seconds < 1.0f);
+    mExposureRestart = false;
+    const float step = restart ? 0.0f : seconds;
+    const float lowest = std::clamp(ren_HdrAutoMin, 0.1f, 1.0f);
+    const float constants[16] = {
+      0.0f,
+      0.0f,
+      0.0f,
+      0.0f,
+      mask != nullptr ? 1.0f : 0.0f,
+      1.0f,
+      restart ? 1.0f : 0.0f,
+      1.0f - std::exp(-kExposureDarken * step),
+      view[0],
+      view[1],
+      view[2],
+      view[3],
+      std::clamp(ren_HdrAutoKey, 0.01f, 0.5f),
+      lowest,
+      std::max(std::clamp(ren_HdrAutoMax, 1.0f, 8.0f), lowest),
+      1.0f - std::exp(-kExposureBrighten * step),
+    };
+    const scfa::gal::RenderProfileScope profile("HdrExposure"); // FAF instrumentation (scfa/gal/RenderProfiler.h)
+    scfa::gal::GpuDispatch dispatch{};
+    dispatch.program = mExposureProgram.get();
+    dispatch.bindings.constants = constants;
+    dispatch.bindings.constantBytes = sizeof(constants);
+    dispatch.bindings.targets[0] = scene;
+    dispatch.bindings.targets[1] = mask;
+    dispatch.bindings.writeBuffers[0] = mExposure.get();
+    dispatch.groupsX = 1U;
+    dispatch.groupsY = 1U;
+    dispatch.groupsZ = 1U;
+    mDevice->DispatchGpuProgram(dispatch);
+    return true;
+  }
+
   void HdrRenderer::EndView()
   {
     if (!mInView) {
@@ -374,12 +481,27 @@ namespace moho
     if (maskReady && mMask) {
       (void)mMask->GetSurface(mask);
     }
-    const float constants[8] = {
+    const float view[4] = {
+      static_cast<float>(viewPos.x),
+      static_cast<float>(viewPos.y),
+      static_cast<float>(viewSize.x),
+      static_cast<float>(viewSize.y),
+    };
+    const bool exposure = MeterExposure(scene.get(), mask.get(), view);
+    const float constants[16] = {
       std::clamp(ren_HdrExposure, 0.05f, 8.0f),
       static_cast<float>(std::clamp(ren_HdrCurve, 0, 2)),
       ren_HdrDebug != 0 ? 1.0f : 0.0f,
       std::clamp(ren_HdrKnee, 0.1f, 0.95f),
       mask ? 1.0f : 0.0f,
+      exposure ? 1.0f : 0.0f,
+      0.0f,
+      0.0f,
+      view[0],
+      view[1],
+      view[2],
+      view[3],
+      0.0f,
       0.0f,
       0.0f,
       0.0f,
@@ -390,6 +512,7 @@ namespace moho
     draw.bindings.constantBytes = sizeof(constants);
     draw.bindings.targets[0] = scene.get();
     draw.bindings.targets[1] = mask.get();
+    draw.bindings.readBuffers[0] = exposure ? mExposure.get() : nullptr;
     draw.vertexCountPerInstance = 3U;
     draw.instanceCount = 1U;
     mDevice->DrawGpuProgram(draw);
