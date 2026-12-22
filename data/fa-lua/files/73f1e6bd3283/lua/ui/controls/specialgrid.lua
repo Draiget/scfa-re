@@ -165,12 +165,16 @@ SpecialGrid = ClassUI(Group) {
             self._scrollMax:Disable()
             self._pageMax:Disable()
         end
-        for i = itemIndex, table.getsize(self.Items) do
-            local index = i
-            self.Items[index]:Hide()
-            if self.Items[index][maxControl]() > self[maxControl]() then
-                self.Items[index]:Destroy()
-                self.Items[index] = nil
+        -- Hide the items from itemIndex on. One that didn't fit was destroyed above, and one destroyed here is gone
+        -- at the next call: both leave a hole, so go over the items there are, not up to table.getsize, which
+        -- counts them and falls short of the highest index.
+        for index, item in self.Items do
+            if index >= itemIndex then
+                item:Hide()
+                if item[maxControl]() > self[maxControl]() then
+                    item:Destroy()
+                    self.Items[index] = nil
+                end
             end
         end
     end,
