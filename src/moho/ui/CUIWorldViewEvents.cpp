@@ -6,6 +6,7 @@
 #include "moho/console/CConCommand.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/sim/PlannedFactoryProxy.h"
+#include "moho/sim/UserArmy.h"
 #include <utility>
 #include <chrono>
 #include <unordered_map>
@@ -34,6 +35,31 @@ namespace
   std::atomic<bool> sPlacingBuilding{false};
   std::atomic<bool> sGamePlaying{false};
   std::atomic<moho::CUIWorldView*> sMainWorldView{nullptr};
+
+  /** What UI_SetCursorPull said. */
+  struct CursorPull
+  {
+    float reach = 0;
+    bool enemies = false;
+    bool wrecks = false;
+  };
+
+  CursorPull sCursorPull;
+
+  /** Whether this pulls the cursor: an enemy's unit, or a wreck, which FAF's script class for one tells from the map's
+   * trees and rocks. */
+  [[nodiscard]] bool PullsCursor(
+    const moho::UserEntity& entity,
+    const moho::UserArmy* const focusArmy
+  )
+  {
+    if (entity.IsUserUnit() != nullptr) {
+      return sCursorPull.enemies && focusArmy != nullptr && entity.mArmy != nullptr &&
+        focusArmy->IsEnemy(static_cast<std::uint32_t>(entity.mArmy->mArmyIndex));
+    }
+    const moho::REntityBlueprint* const blueprint = entity.mParams.mBlueprint;
+    return sCursorPull.wrecks && blueprint != nullptr && blueprint->mScriptClass == "Wreckage";
+  }
 
   /** What the world's next press would be for, if anything: an order, a ping, a building. Ask only with a world view
    * up. */
@@ -1088,6 +1114,27 @@ void moho::UIBuildDragger::DragRelease(
   mWldView->mEnd = invalid;
 
   delete this;
+}
+
+/**
+ * Added in our engine implementation (issue #480): a finger gave up the waypoint it was dragging. A replaced dragger
+ * puts the waypoint back where its order is.
+ */
+void moho::UI_CancelCommandDrag()
+{
+  if (dynamic_cast<UICommandDragger*>(func_GetCurrentDragger()) != nullptr) {
+    func_PostDragger(nullptr, nullptr, nullptr);
+  }
+}
+
+/** see the declaration. */
+void moho::UI_SetCursorPull(
+  const float reach,
+  const bool enemies,
+  const bool wrecks
+)
+{
+  sCursorPull = {.reach = enemies || wrecks ? reach : 0, .enemies = enemies, .wrecks = wrecks};
 }
 
 /**
@@ -2577,128 +2624,142 @@ void moho::CUIWorldView::UpdateSelection(
 
   if (raycastHitWorld) {
     const GeomCamera3& cameraView = mCamera->CameraGetView();
-
-    scfa::Rect2f selectionRect{};
-    selectionRect.x0 = mouseScreenPos.x - ui_SelectTolerance;
-    selectionRect.x1 = mouseScreenPos.x + ui_SelectTolerance;
-    selectionRect.z0 = mouseScreenPos.y - ui_SelectTolerance;
-    selectionRect.z1 = mouseScreenPos.y + ui_SelectTolerance;
-    CGeomSolid3 selectionSolid = cameraView.Unproject(selectionRect);
-
     const float cameraZoom = mCamera->CameraGetTargetZoom();
 
-    scfa::fastvector<UserEntity*> collected;
-    auto* const spatialDb = mWldSession->GetEntitySpatialDbStorage();
-    const EEntityType volumeEntityMask =
-      (cameraZoom <= 150.0f) ? static_cast<EEntityType>(ENTITYTYPE_Unit | ENTITYTYPE_Prop) : ENTITYTYPE_Unit;
-    (void)spatialDb->CollectInVolume(collected, volumeEntityMask, &selectionSolid);
+    // Added in our engine implementation (issue #480): `pulled`, the pick of what pulls the cursor from further away
+    // (UI_SetCursorPull), by its bounds at any zoom, as it is what the cursor is beside.
+    const auto nearestWithin = [&](const float tolerance, const bool pulled) -> UserEntity* {
+      scfa::Rect2f selectionRect{};
+      selectionRect.x0 = mouseScreenPos.x - tolerance;
+      selectionRect.x1 = mouseScreenPos.x + tolerance;
+      selectionRect.z0 = mouseScreenPos.y - tolerance;
+      selectionRect.z1 = mouseScreenPos.y + tolerance;
+      CGeomSolid3 selectionSolid = cameraView.Unproject(selectionRect);
 
-    float bestDistSq = std::numeric_limits<float>::max();
+      UserEntity* nearest = nullptr;
+      scfa::fastvector<UserEntity*> collected;
+      auto* const spatialDb = mWldSession->GetEntitySpatialDbStorage();
+      const EEntityType volumeEntityMask =
+        (cameraZoom <= 150.0f) ? static_cast<EEntityType>(ENTITYTYPE_Unit | ENTITYTYPE_Prop) : ENTITYTYPE_Unit;
+      (void)spatialDb->CollectInVolume(collected, volumeEntityMask, &selectionSolid);
 
-    for (UserEntity* const candidate : collected) {
-      if (candidate->mVariableData.mIsDead) {
-        continue;
-      }
+      float bestDistSq = std::numeric_limits<float>::max();
 
-      // SELECTABLE, or FERRYBEACON, or (not) UNTARGETABLE.
-      bool included = candidate->IsInCategory("SELECTABLE");
-      if (!included) {
-        included = candidate->IsInCategory("FERRYBEACON") || !candidate->IsInCategory("UNTARGETABLE");
-      }
-      if (!included) {
-        continue;
-      }
+      for (UserEntity* const candidate : collected) {
+        if (candidate->mVariableData.mIsDead) {
+          continue;
+        }
+        if (pulled && !PullsCursor(*candidate, mWldSession->GetFocusUserArmy())) {
+          continue;
+        }
 
-      bool isOnCarrier = false;
-      if (UserEntity* const attachmentParent = candidate->GetAttachmentParent()) {
-        isOnCarrier = attachmentParent->IsInCategory("CARRIER");
-      }
-      if (isOnCarrier) {
-        continue;
-      }
+        // SELECTABLE, or FERRYBEACON, or (not) UNTARGETABLE.
+        bool included = candidate->IsInCategory("SELECTABLE");
+        if (!included) {
+          included = candidate->IsInCategory("FERRYBEACON") || !candidate->IsInCategory("UNTARGETABLE");
+        }
+        if (!included) {
+          continue;
+        }
 
-      // Strategic-icon suppression bit; see CWldSession.cpp's identical
-      // `kStrategicIconEntitySuppressedMask` local constant for the byte-offset
-      // evidence this bit shares.
-      constexpr std::uint32_t kStrategicIconEntitySuppressedMask = 0x20u;
-      UserUnit* const candidateAsUnit = candidate->IsUserUnit();
-      if (
-        candidateAsUnit != nullptr && (candidateAsUnit->mIntelStateFlags & kStrategicIconEntitySuppressedMask) != 0u
-      ) {
-        continue;
-      }
+        bool isOnCarrier = false;
+        if (UserEntity* const attachmentParent = candidate->GetAttachmentParent()) {
+          isOnCarrier = attachmentParent->IsInCategory("CARRIER");
+        }
+        if (isOnCarrier) {
+          continue;
+        }
 
-      const std::int32_t focusArmy = mWldSession->FocusArmy;
-      UserArmy* const focusArmyPtr = (focusArmy < 0) ? nullptr : mWldSession->userArmies[focusArmy];
-      const bool ownedByFocusArmy = candidate->mArmy == focusArmyPtr;
-      const bool visibleOnPlayableMap =
-        mWldSession->GetSTIMap()->IsPlayable(candidate->mVariableData.mCurTransform.pos_) &&
-        (candidateAsUnit == nullptr || !candidateAsUnit->mUnitVarDat.mIsBusy);
-      if (!ownedByFocusArmy && !visibleOnPlayableMap) {
-        continue;
-      }
+        // Strategic-icon suppression bit; see CWldSession.cpp's identical
+        // `kStrategicIconEntitySuppressedMask` local constant for the byte-offset
+        // evidence this bit shares.
+        constexpr std::uint32_t kStrategicIconEntitySuppressedMask = 0x20u;
+        UserUnit* const candidateAsUnit = candidate->IsUserUnit();
+        if (
+          candidateAsUnit != nullptr && (candidateAsUnit->mIntelStateFlags & kStrategicIconEntitySuppressedMask) != 0u
+        ) {
+          continue;
+        }
 
-      if (MeshInstance* const mesh = candidate->mMeshInstance) {
-        const REntityBlueprint* const blueprint = candidate->mParams.mBlueprint;
-        if (blueprint->IsMobile() && blueprint->mUseOOBTestZoom > cameraZoom) {
-          // Tight zoom on a mobile unit: exact oriented-mesh pick test
-          // against the camera's screen-point pick ray.
-          const GeomLine3 pickRay = cameraView.Unproject(mouseScreenPos);
-          const moho::math::Line3f wmPickRay(pickRay.pos, pickRay.dir);
-          mesh->UpdateInterpolatedFields();
-          if (!moho::math::TestLine3Box3(wmPickRay, mesh->box)) {
-            continue;
-          }
-        } else {
-          // Otherwise a cheap axis-aligned mesh-bounds test, adjusted by the
-          // blueprint's selection-mesh top-weighting and X/Z rescale knobs.
-          mesh->UpdateInterpolatedFields();
-          float boxXMin = mesh->xMin;
-          float boxXMax = mesh->xMax;
-          float boxYMin = mesh->yMin;
-          float boxYMax = mesh->yMax;
-          float boxZMin = mesh->zMin;
-          float boxZMax = mesh->zMax;
+        const std::int32_t focusArmy = mWldSession->FocusArmy;
+        UserArmy* const focusArmyPtr = (focusArmy < 0) ? nullptr : mWldSession->userArmies[focusArmy];
+        const bool ownedByFocusArmy = candidate->mArmy == focusArmyPtr;
+        const bool visibleOnPlayableMap =
+          mWldSession->GetSTIMap()->IsPlayable(candidate->mVariableData.mCurTransform.pos_) &&
+          (candidateAsUnit == nullptr || !candidateAsUnit->mUnitVarDat.mIsBusy);
+        if (!ownedByFocusArmy && !visibleOnPlayableMap) {
+          continue;
+        }
 
-          if (blueprint->mSelectionMeshUseTopAmount <= 0.0f) {
-            boxYMax = boxYMax - ((boxYMax - boxYMin) * blueprint->mSelectionYOffset);
+        if (MeshInstance* const mesh = candidate->mMeshInstance) {
+          const REntityBlueprint* const blueprint = candidate->mParams.mBlueprint;
+          if (!pulled && blueprint->IsMobile() && blueprint->mUseOOBTestZoom > cameraZoom) {
+            // Tight zoom on a mobile unit: exact oriented-mesh pick test
+            // against the camera's screen-point pick ray.
+            const GeomLine3 pickRay = cameraView.Unproject(mouseScreenPos);
+            const moho::math::Line3f wmPickRay(pickRay.pos, pickRay.dir);
+            mesh->UpdateInterpolatedFields();
+            if (!moho::math::TestLine3Box3(wmPickRay, mesh->box)) {
+              continue;
+            }
           } else {
-            boxYMin = ((1.0f - blueprint->mSelectionMeshUseTopAmount) * (boxYMax - boxYMin)) + boxYMin;
-          }
-          if (blueprint->mSelectionMeshScaleX != 1.0f) {
-            const float centerX = (boxXMin + boxXMax) * 0.5f;
-            const float halfX = (boxXMax - centerX) * blueprint->mSelectionMeshScaleX;
-            boxXMax = centerX + halfX;
-            boxXMin = centerX - halfX;
-          }
-          if (blueprint->mSelectionMeshScaleZ != 1.0f) {
-            const float centerZ = (boxZMin + boxZMax) * 0.5f;
-            const float halfZ = (boxZMax - centerZ) * blueprint->mSelectionMeshScaleZ;
-            boxZMax = centerZ + halfZ;
-            boxZMin = centerZ - halfZ;
-          }
+            // Otherwise a cheap axis-aligned mesh-bounds test, adjusted by the
+            // blueprint's selection-mesh top-weighting and X/Z rescale knobs.
+            mesh->UpdateInterpolatedFields();
+            float boxXMin = mesh->xMin;
+            float boxXMax = mesh->xMax;
+            float boxYMin = mesh->yMin;
+            float boxYMax = mesh->yMax;
+            float boxZMin = mesh->zMin;
+            float boxZMax = mesh->zMax;
 
-          const moho::math::AxisAlignedBox3f selectionBounds{{boxXMin, boxYMin, boxZMin}, {boxXMax, boxYMax, boxZMax}};
-          if (!selectionSolid.Intersects(selectionBounds)) {
-            continue;
+            if (blueprint->mSelectionMeshUseTopAmount <= 0.0f) {
+              boxYMax = boxYMax - ((boxYMax - boxYMin) * blueprint->mSelectionYOffset);
+            } else {
+              boxYMin = ((1.0f - blueprint->mSelectionMeshUseTopAmount) * (boxYMax - boxYMin)) + boxYMin;
+            }
+            if (blueprint->mSelectionMeshScaleX != 1.0f) {
+              const float centerX = (boxXMin + boxXMax) * 0.5f;
+              const float halfX = (boxXMax - centerX) * blueprint->mSelectionMeshScaleX;
+              boxXMax = centerX + halfX;
+              boxXMin = centerX - halfX;
+            }
+            if (blueprint->mSelectionMeshScaleZ != 1.0f) {
+              const float centerZ = (boxZMin + boxZMax) * 0.5f;
+              const float halfZ = (boxZMax - centerZ) * blueprint->mSelectionMeshScaleZ;
+              boxZMax = centerZ + halfZ;
+              boxZMin = centerZ - halfZ;
+            }
+
+            const moho::math::AxisAlignedBox3f selectionBounds{
+              {boxXMin, boxYMin, boxZMin}, {boxXMax, boxYMax, boxZMax}
+            };
+            if (!selectionSolid.Intersects(selectionBounds)) {
+              continue;
+            }
           }
         }
-      }
 
-      // Interpolation alpha reads the still-zero (from entry) `mIsDragger`
-      // scratch slot - i.e. always 0.0f (last-known/non-interpolated pose).
-      const moho::math::Vector3f interpolatedPosition = candidate->GetInterpolatedPosition(0.0f);
-      const moho::math::Vector2f projected = cameraView.Project(interpolatedPosition);
-      const float dx = projected.x - mouseScreenPos.x;
-      const float dy = projected.y - mouseScreenPos.y;
-      const float distSq = (dx * dx) + (dy * dy);
+        // Interpolation alpha reads the still-zero (from entry) `mIsDragger`
+        // scratch slot - i.e. always 0.0f (last-known/non-interpolated pose).
+        const moho::math::Vector3f interpolatedPosition = candidate->GetInterpolatedPosition(0.0f);
+        const moho::math::Vector2f projected = cameraView.Project(interpolatedPosition);
+        const float dx = projected.x - mouseScreenPos.x;
+        const float dy = projected.y - mouseScreenPos.y;
+        const float distSq = (dx * dx) + (dy * dy);
 
-      const bool preferOverCurrentBest =
-        bestCandidate != nullptr && bestCandidate->IsUserUnit() == nullptr && candidateAsUnit != nullptr;
-      if (bestDistSq > distSq || preferOverCurrentBest) {
-        bestDistSq = distSq;
-        bestCandidate = candidate;
+        const bool preferOverNearest =
+          nearest != nullptr && nearest->IsUserUnit() == nullptr && candidateAsUnit != nullptr;
+        if (bestDistSq > distSq || preferOverNearest) {
+          bestDistSq = distSq;
+          nearest = candidate;
+        }
       }
+      return nearest;
+    };
+    bestCandidate = nearestWithin(ui_SelectTolerance, false);
+    if (bestCandidate == nullptr && !mIsMiniMap && sCursorPull.reach > ui_SelectTolerance) {
+      bestCandidate = nearestWithin(sCursorPull.reach, true);
     }
 
     if (bestCandidate != nullptr) {

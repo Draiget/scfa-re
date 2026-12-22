@@ -1024,6 +1024,29 @@ function Troops()
     Griff_Answer(units and HasTroops(units) and Yes or No)
 end
 
+--- What a finger beside it means, for the pull of Griff Enhanced (moho::UI_SetCursorPull): 1 an enemy's unit, 2 a
+--- wreck, 3 either, 0 neither. By FAF's order for it: the one armed; else those FAF offers the selection, whose right
+--- click is an attack or a reclaim there. Not of factories alone, whose right click sets their rally point.
+function Pulls()
+    local mode = CommandMode.GetCommandMode()
+    local units = GetSelectedUnits()
+    local orders = {}
+    if mode[1] then
+        orders = { mode[2] and mode[2].name }
+    elseif units and not table.empty(EntityCategoryFilterDown(categories.MOBILE, units)) then
+        orders = GetUnitCommandData(units)
+    end
+    local pulls = 0
+    for _, order in orders do
+        if order == 'RULEUCC_Attack' then
+            pulls = pulls + 1
+        elseif order == 'RULEUCC_Reclaim' then
+            pulls = pulls + 2
+        end
+    end
+    Griff_Answer(pulls)
+end
+
 --- Whether the command mode armed is FAF's attack-move, as its orders panel's button arms it.
 local function IsAttackMoveArmed()
     local mode = CommandMode.GetCommandMode()

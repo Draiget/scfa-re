@@ -1,10 +1,11 @@
 # Touch controls
 
-On a phone the game is played with the fingers. Where the game takes a touch screen's fingers itself (on Android, whose window layer turns off SDL's mouse of the first finger), the touch layer (`src/moho/ui/TouchLayer.cpp`) plays them by one of two schemes, or leaves them to SDL. Options → Gameplay → **Touch controls**, the first entry there, chooses; it shows only where the game takes the fingers (`Touch_Screen`), and a change holds at once, Griff's buttons coming with the next game:
+On a phone the game is played with the fingers. Where the game takes a touch screen's fingers itself (on Android, whose window layer turns off SDL's mouse of the first finger), the touch layer (`src/moho/ui/TouchLayer.cpp`) plays them by one of two schemes, Griff with a second setting for what is new in it, or leaves them to SDL. Options → Gameplay → **Touch controls**, the first entry there, chooses; it shows only where the game takes the fingers (`Touch_Screen`), and a change holds at once, Griff's buttons coming with the next game:
 
 | Setting | The fingers in a game |
 |---|---|
 | Griff (default) | The touch scheme [Griff](#griff): a drag from the handle beside the selection gives it a route, a tap selects or orders, and the rail at the top left has Box and Plus |
+| Griff Enhanced | Griff with what is still being tried out in it ([Griff Enhanced](#griff-enhanced)) |
 | A finger as the mouse | [Fingers as a mouse](#fingers-as-a-mouse): a tap clicks, a held finger is the right button, two fingers move the camera |
 | Off | SDL's mouse of the first finger, as on a desktop: the left button alone |
 
@@ -138,6 +139,14 @@ Supreme Commander 2's groups, as on a console (`src/moho/ui/GriffGroups.h`): the
 
 Griff has no Ctrl to make a control group with, so groups 1, 2 and 3 always show in FAF's own column of control groups, an empty one dimmed (the `controlgroups.lua` hook). A tap on a slot is FAF's click on it, two its double click; a rest stores the selection there, as Ctrl and the number do, and with Plus adds the selection to the group. FAF's other groups stay FAF's.
 
+### Griff Enhanced
+
+A setting of its own beside Griff, for ideas that need a while in real games before they are Griff's: everything above, and
+
+- **the plan above the finger**: a finger that rests in the draft shows its plan 12 mm above the fingertip instead of under it, and the lift places it there, so that the place is seen as it is chosen. A tap still places a plan where it came down;
+- **a waypoint's drag**: a finger that rests on a waypoint and then moves takes the waypoint along, as FAF's own Shift drag of it does, and the order goes where the finger lifts: a move to that place, a building's order to that ground, an attack to the unit of the same army nearest to it. A second finger puts it back. Lifting without moving deletes the order as in Griff;
+- **a pull towards targets**: a tap, or a route's end, up to 3.5 mm beside an enemy's unit or a wreck is on it, where nothing is nearer: an enemy where FAF offers the selection an attack, a wreck where it offers a reclaim; an armed attack or reclaim pulls towards its own targets alone. A rest's formation, a route's waypoints before its end and factories alone have no pull. FAF's cursor picks the target (`UI_SetCursorPull` in `src/moho/ui/CUIWorldViewEvents.cpp`), so a route's label says the attack or the reclaim before the lift.
+
 ### What Griff shows
 
 Everything Griff shows is FAF's UI, in FAF's look and at the HUD's scale; only its buttons have a frame of their own, a key drawn sharp enough for the screens of phones and tablets (`data/scfa/textures/ui/griff-key.dds`):
@@ -158,7 +167,7 @@ On a phone's small screen FAF's panels along the view's edges hid the map's edge
 | Function | What it does |
 |---|---|
 | `Touch_Screen()` | Whether the game takes a touch screen's fingers itself, so that the schemes apply |
-| `Touch_SetScheme(scheme)` | `'griff'`, `'mouse'` or `'off'`, from now on: the options' Touch controls |
+| `Touch_SetScheme(scheme)` | `'griff'`, `'griff_enhanced'`, `'mouse'` or `'off'`, from now on: the options' Touch controls |
 | `Touch_SetFingers(menu)` | Whether this game's fingers act as in the menus; `gamemain.lua` says it for each game's UI, `score.lua` for the score screen; after a game's end the fingers stay the game's until then |
 | `Touch_SetHud(factor)` | The session's UI factor, by which Griff sizes its handle |
 
