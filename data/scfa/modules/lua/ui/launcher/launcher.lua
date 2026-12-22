@@ -2076,14 +2076,10 @@ local function OpenHostDialog(launcher)
                 errorText:SetText(T('Pick a map with %d or more start spots.', kMinServerPlayers))
                 return
             end
-            local players = PlayersOn(spots)
-            local ok, why = FafOnline_HostServerGame({ name = request.title, map = map.folder, scenario = map.path,
-                seats = players, code = codeField.edit:GetText() })
-            if not ok then
-                errorText:SetText(T('Could not start the server: %s', tostring(why)))
+            if not launcher:HostServerGame({ name = request.title, map = map.folder, scenario = map.path,
+                seats = PlayersOn(spots), code = codeField.edit:GetText() }, errorText) then
                 return
             end
-            LOG('LAUNCHER: hosting ' .. map.folder .. ' on this PC for ' .. players .. ' players')
             Close()
             launcher:Refresh()
             return
@@ -2357,6 +2353,25 @@ function Launcher:HostRequest(request)
     if not ok then
         return false, T('FAF refused: %s', tostring(why))
     end
+    return true
+end
+
+--- On my PC: the engine needs a free session. Keep the request while the battle ends and the dialog closes.
+function Launcher:HostServerGame(request, errorText)
+    if Battle.Leave('HostServerGame', { request }) then
+        return true
+    end
+    local ok, why = FafOnline_HostServerGame(request)
+    if not ok then
+        local message = T('Could not start the server: %s', tostring(why))
+        if errorText then
+            errorText:SetText(message)
+        else
+            Message(self.root, T('Create game'), message)
+        end
+        return false
+    end
+    LOG('LAUNCHER: hosting ' .. request.map .. ' on this PC for ' .. request.seats .. ' players')
     return true
 end
 
