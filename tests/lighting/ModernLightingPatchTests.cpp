@@ -311,6 +311,33 @@ TEST(
   }
 }
 
+// Snow on units takes the sun's shadow from meshes nearer the sun and is lit with the ground snow pass's formula (the
+// map's light and shadow fill), so a shaded roof matches shaded ground snow.
+TEST(
+  WeatherSnowFits,
+  UnitSnowTakesTheSunsShadow
+)
+{
+  const std::string_view surface(moho::kWeatherShaderSource);
+  for (const std::string_view line :
+       {"Texture2D<float4> ShadowMap : register(t4);",
+        "float MeshSunSeen(float3 world, float3 n)",
+        "(caster.g > 0.5 || caster.r + bias >= z)",
+        "const float sunSeen = lerp(MeshSunSeen(p, n), 1.0, ground);",
+        "float3 light = MapSun.rgb * lit * sunSeen + sky;",
+        "light = MapSun.w * light + ShadowParams.yzw * (1.0 - light);",
+        "const float3 openSun = MapSun.w * (MapSun.rgb * openLit + sky);"}) {
+    EXPECT_NE(surface.find(line), std::string_view::npos) << line;
+  }
+  const std::string_view ground(moho::kWeatherSnowSource);
+  for (const std::string_view line :
+       {"float3 light = SunColor * lit * shadow + SunAmbience * float3(0.86, 0.93, 1.07);",
+        "light = LightingMultiplier * light + ShadowFillColor * (1 - light);",
+        "float3 openSun = LightingMultiplier * (SunColor * openLit + SunAmbience * float3(0.86, 0.93, 1.07));"}) {
+    EXPECT_NE(ground.find(line), std::string_view::npos) << line;
+  }
+}
+
 // Lit snow written through the snow colour's curve inverse comes back from the HDR pass's per-channel curve within 6
 // of 255 on every channel, for knees 0.2 to 0.9, the film curve and exposures 0.5 to 2.
 TEST(
