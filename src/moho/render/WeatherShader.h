@@ -20,16 +20,18 @@
 //    `SurfaceSpecularPS` adds the reflected light.
 // The scene depth is the depth target bound when the dispatch runs (`readBoundDepth`), at t6; on Vulkan binding 10.
 
+#include "moho/render/WeatherSnowTone.h"
+
 namespace moho
 {
-  inline constexpr char kWeatherShaderSource[] = R"hlsl(
+  inline constexpr char kWeatherShaderSource[] = SCFA_WEATHER_SNOW_DISPLAY_HLSL R"hlsl(
 cbuffer WeatherConstants : register(b0)
 {
     row_major float4x4 ViewProjection;        // world to clip, for the particles
     row_major float4x4 InverseViewProjection; // without the camera's position: world = p.xyz / p.w + Eye.xyz
     float4 ViewRect;   // origin and size of the view, in target pixels
     float4 Eye;        // camera position, then how far the particles show at strategic zoom (0..1)
-    float4 Box;        // particle box: lowest corner, then its size
+    float4 Box;        // particle box: lowest corner, size; SurfaceCS: water level, ground snow on, HDR curve
     float4 Fall;       // particle velocity (world units per second), then time in seconds
     float4 Particle;   // kind (1 rain, 2 snow), smallest width in pixels, streak time (s), opacity
     float4 Sun;        // direction towards the sun, then the lightning flash (0..1)
@@ -37,6 +39,11 @@ cbuffer WeatherConstants : register(b0)
     float4 Ambient;    // the ambient light, then snow cover (0..1)
     float4 SkyTint;    // the sky's colour (display values), then how much the rain dims the light (0..1)
     float4 Grid;       // heightfield width and depth, particles, the projection's vertical scale
+    row_major float4x4 ShadowMatrix; // SurfaceCS: world to the sun's clip space, the effects' ShadowMatrix
+    float4 ShadowParams;             // 1 when ShadowMap holds this frame's sun shadow, then the map's shadow fill colour
+    float4 ShadowCascades[9];        // the effects' scfa_ShadowCascades (scfa/gal/effects/ShadowCascades.h)
+    float4 MapSun;                   // SurfaceCS: the map's sun colour and lighting multiplier, as the terrain gets them
+    float4 MapAmbience;              // SurfaceCS: the map's sun ambience, then unused
 };
 
 RWStructuredBuffer<uint> SurfaceOut : register(u0);
@@ -52,6 +59,8 @@ static const float kPi = 3.14159265;
 [[vk::binding(10, 0)]]
 #endif
 Texture2D<float> SceneDepth : register(t6);
+// The sun's shadow texture: the depth from the sun of the nearest thing in red, and 0 in green where that is a mesh.
+Texture2D<float4> ShadowMap : register(t4);
 
 float3 Hash3(uint n)
 {
@@ -229,6 +238,55 @@ float4 FieldInfoAt(float2 xz)
     return float4(normalize(float3(v.x, y, v.y)), v.z);
 }
 
+// How much sun reaches a unit's surface at `world` (normal `n`): only meshes nearer the sun cast (the ground's depth in
+// the map is scaled), four texels weighted as a bilinear lookup; 1 without a shadow map or outside it.
+float MeshSunSeen(float3 world, float3 n)
+{
+    float seen = 1.0;
+    const float4 coord = mul(float4(world, 1.0), ShadowMatrix);
+    float2 uv = float2(coord.x + coord.w, coord.w - coord.y) * 0.5 / coord.w;
+    bool use = ShadowParams.x > 0.0 && all(uv >= 0.0) && all(uv <= 1.0);
+    float4 tile = float4(0.0, 0.0, 1.0, 1.0);
+    const int count = (int)ShadowCascades[0].x;
+    if (use && count > 0) {
+        bool found = false;
+        [unroll] for (int k = 0; k < 4; ++k) {
+            if (!found && k < count) {
+                const float4 box = ShadowCascades[1 + 2 * k];
+                if (all(uv >= box.xy) && all(uv <= box.zw)) {
+                    const float4 map = ShadowCascades[2 + 2 * k];
+                    uv = uv * map.xy + map.zw;
+                    tile = float4(box.xy * map.xy + map.zw, box.zw * map.xy + map.zw);
+                    found = true;
+                }
+            }
+        }
+        use = found;
+    }
+    if (use) {
+        uint width;
+        uint height;
+        ShadowMap.GetDimensions(width, height);
+        const float2 size = float2(width, height);
+        const float z = coord.z / coord.w;
+        // Held off its own surface more the more it turns from the sun.
+        const float bias = 0.0015 + 0.004 * (1.0 - saturate(dot(n, Sun.xyz)));
+        const float2 at = uv * size - 0.5;
+        const float2 f = frac(at);
+        const int2 lo = int2(ceil(tile.xy * size));
+        const int2 hi = max(int2(floor(tile.zw * size)) - 1, lo);
+        seen = 0.0;
+        [unroll] for (int t = 0; t < 4; ++t) {
+            const int2 o = int2(t & 1, t >> 1);
+            const int2 texel = clamp(int2(floor(at)) + o, lo, hi);
+            const float4 caster = ShadowMap.Load(int3(texel, 0));
+            const float lit = (caster.g > 0.5 || caster.r + bias >= z) ? 1.0 : 0.0;
+            seen += lit * (o.x == 1 ? f.x : 1.0 - f.x) * (o.y == 1 ? f.y : 1.0 - f.y);
+        }
+    }
+    return seen;
+}
+
 float3 ScenePosition(int2 pixel, float depth)
 {
     const float2 local = (float2(pixel) + 0.5 - ViewRect.xy) / ViewRect.zw;
@@ -389,7 +447,13 @@ void SurfaceCS(uint3 id : SV_DispatchThreadID)
             n = -n;
         }
         const bool inside = p.x >= 0.0 && p.z >= 0.0 && p.x <= Grid.x - 1.0 && p.z <= Grid.y - 1.0;
-        const float ground = inside ? saturate(1.0 - (p.y - FieldHeightAt(p.xz) - 0.4) * 0.5) : 1.0;
+        // Ground is what lies in a band over the heightfield. Near the eye the terrain follows the heightfield closely
+        // (tessellated relief and snow move it by under 0.3), so the band is narrow there and a factory's low deck
+        // counts as a unit top; farther out the coarser terrain mesh strays further from the heightfield.
+        const float bandFar = saturate((length(Eye.xyz - p) - 60.0) / 190.0);
+        const float ground = inside
+          ? saturate(1.0 - (p.y - FieldHeightAt(p.xz) - lerp(0.2, 0.4, bandFar)) / lerp(0.4, 2.0, bandFar))
+          : 1.0;
         // Ground takes its slope from the heightfield (smooth across the terrain mesh's triangles, which the depth
         // shows as facets); units keep the depth's.
         const float4 fieldInfo = inside ? FieldInfoAt(p.xz) : float4(0.0, 1.0, 0.0, 0.0);
@@ -461,10 +525,20 @@ void SurfaceCS(uint3 id : SV_DispatchThreadID)
             const float melt = 1.0 - snow;
             const float patches = saturate((drift * 0.85 + 0.3 - melt * 1.15 - 0.12 * melt * onUnit) / 0.2);
             const float cover = saturate((facing - edge) / 0.08) * patches * (1.0 - groundDrawn);
-            // Lit as the ground pass lights snow: the map's sun and a cold sky, bright blue-white, a soft top.
-            const float lit = saturate((dot(n, Sun.xyz) + 0.25) / 1.25);
-            float3 snowLight = float3(0.84, 0.86, 0.9) * (SunColor.rgb * lit + Ambient.rgb * float3(0.86, 0.93, 1.07));
-            snowLight = saturate(snowLight / (1.0 + 0.22 * snowLight));
+            // Lit as the ground pass (TWeatherSnow) lights snow, from the map's own light and shadow fill, against the
+            // light level ground gets in the open sun: a sunlit roof is as white as the snow beside it, one in a taller
+            // unit's shadow as blue-grey as shaded ground snow. Written as what the HDR pass's curve turns into that
+            // colour (Box.z).
+            const float wrap = lerp(0.1, 0.25, saturate(1.0 - distance / 140.0));
+            const float3 sky = MapAmbience.rgb * float3(0.86, 0.93, 1.07);
+            const float sunSeen = lerp(MeshSunSeen(p, n), 1.0, ground);
+            const float lit = saturate((dot(n, Sun.xyz) + wrap) / (1.0 + wrap));
+            float3 light = MapSun.rgb * lit * sunSeen + sky;
+            light = MapSun.w * light + ShadowParams.yzw * (1.0 - light);
+            const float openLit = saturate((Sun.y + wrap) / (1.0 + wrap));
+            const float3 openSun = MapSun.w * (MapSun.rgb * openLit + sky);
+            const float3 relative = min(light / max(openSun, 0.05), 1.15);
+            const float3 snowLight = WeatherSnowDisplay(float3(0.9, 0.92, 0.95) * relative, Box.z);
             Layer(add, keep, snowLight, cover);
         }
         // A cold haze while it snows: the air in front of far land, growing with the distance, so the strategic view
@@ -482,8 +556,12 @@ void SurfaceCS(uint3 id : SV_DispatchThreadID)
 
     const float opacity = 1.0 - keep;
     const float3 colour = opacity > 1.0e-4 ? add / opacity : 0.0;
+    // The blended colour is kept to 0..1; what lies above (snow written for the HDR curve at a low exposure) goes to
+    // the added light, so the two draws still sum to it.
+    const float3 blended = saturate(colour);
+    spec += (colour - blended) * opacity;
     const uint index = id.y * (uint)ViewRect.z + id.x;
-    SurfaceOut[index * 2] = PackColor(float4(colour, opacity));
+    SurfaceOut[index * 2] = PackColor(float4(blended, opacity));
     // The added light, in halves (0 to 2): the composite's second draw adds it.
     SurfaceOut[index * 2 + 1] = PackColor(float4(saturate(spec * 0.5), 1.0));
 }

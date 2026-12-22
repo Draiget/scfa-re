@@ -560,6 +560,38 @@ namespace moho
     }
   }
 
+  bool UiShapeMergeMiddle(
+    const UiShapeQuad& lower,
+    const UiShapeQuad* const between,
+    const std::size_t betweenCount,
+    const UiShapeQuad& upper,
+    float rect[4]
+  )
+  {
+    const auto filled = [](const UiShapeQuad& quad) {
+      return quad.mHasInterior && !quad.mOriented && !quad.mHasHole;
+    };
+    if (!filled(lower) || !filled(upper)) {
+      return false;
+    }
+    const auto cut = [rect](const float* other) {
+      rect[0] = std::max(rect[0], other[0]);
+      rect[1] = std::max(rect[1], other[1]);
+      rect[2] = std::min(rect[2], other[2]);
+      rect[3] = std::min(rect[3], other[3]);
+    };
+    std::copy(std::begin(lower.mInterior), std::end(lower.mInterior), rect);
+    cut(upper.mInterior);
+    for (std::size_t i = 0; i < betweenCount; ++i) {
+      if (!between[i].mHasHole) {
+        return false;
+      }
+      cut(between[i].mHole);
+    }
+    constexpr float kMinSide = 64.0f;
+    return rect[2] - rect[0] >= kMinSide && rect[3] - rect[1] >= kMinSide;
+  }
+
   // The same arithmetic as UiShapeDistance and UiShapeShade above; the pixel's size in shape units is `aa`.
   const char kUiShapeHlsl[] = R"hlsl(
 struct UiShape

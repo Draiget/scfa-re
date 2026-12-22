@@ -67,13 +67,18 @@ namespace moho
     float mPixelRange = 0.0f;  // screen pixels covered by the distance range; 0 for an image quad
     std::uint32_t mKind = 0u;  // 0 image or glyph, 1 vector shape (UiShape.h), 2 vector picture (UiVecPack.h),
                                // 3 a shape and 4 a picture read from the raster cache (UiRasterCache.h)
-                               // 5 an image from the uncompressed atlas, 7 a box's middle (UiShapeInteriorShade)
+                               // 5 an image from the uncompressed atlas, 7 a box's middle (UiShapeInteriorShade),
+                               // 8 two boxes' middles at once (the shape after this one under this one)
     std::uint32_t mShape = 0u; // the shape's place among this draw's shapes; a picture's index in the pack
   };
   static_assert(sizeof(MsdfUiQuad) == 96, "MsdfUiQuad must match QuadInstance");
 
   /// `ui_RetainedDraw`: a control's vector pieces read from the raster cache are queued again as they were while
   /// nothing they are made from changed, instead of being worked out and looked up each frame.
+  /// `ren_UiShapeMergeMiddles`: two filled boxes of one control too large for the raster cache, with only hollow
+  /// layers between them, draw their shared middle in one pass (CMauiBitmap::QueueShapeLayers).
+  extern bool ren_UiShapeMergeMiddles;
+
   extern bool ui_RetainedDraw;
 
   /**
@@ -139,8 +144,16 @@ namespace moho
     /**
      * Adds one vector shape (`UiShapeBuild`'s result) tinted by `color` (ARGB). False when it has to be drawn
      * some other way: the path is off, or the caller draws with a technique other than the UI's.
+     * Added in our engine implementation: with `middle` (UiShapeMergeMiddle's rectangle) the box leaves that
+     * rectangle out, and with `under` too it draws there both boxes' middles at once, `under`'s first.
      */
-    [[nodiscard]] bool QueueShape(CD3DPrimBatcher& batcher, const UiShapeQuad& shape, std::uint32_t color);
+    [[nodiscard]] bool QueueShape(
+      CD3DPrimBatcher& batcher,
+      const UiShapeQuad& shape,
+      std::uint32_t color,
+      const float* middle = nullptr,
+      const UiShapeQuad* under = nullptr
+    );
 
     /**
      * Adds picture `picture` of the interface's vector pack (UI_GetVecPack) over left, top, right, bottom in screen
@@ -208,6 +221,15 @@ namespace moho
       float uv[4] = {0.0f, 0.0f, 1.0f, 1.0f}; // the part of the picture shown there
       float originX = 0.0f;
       float originY = 0.0f;
+      bool strip = false; // only the part of the shape in `rect`: a border strip of a box too large to keep whole
+      // A box's middle as one row of texels, one per screen row (it changes only down the box): `rowLen` of them
+      // from screen row `rowTop`, read at local x `rowU`; with `hasUnder`, `under`'s middle under it.
+      bool row = false;
+      bool hasUnder = false;
+      UiShapeQuad under{};
+      float rowTop = 0.0f;
+      float rowU = 0.0f;
+      int rowLen = 0;
     };
 
     /** Draws the pending quads with `program`, `composite` and `cacheMode` (the shader's CacheMode). */
@@ -262,10 +284,12 @@ namespace moho
     bool mCheckedTechniqueAllowsQuads = false;
     // The raster cache: its texture, what is in it, and the pieces to draw into it before the next pass.
     std::shared_ptr<ID3DRenderTarget> mCacheTarget;
+    int mCacheTargetSide = 0; // the side mCacheTarget was made with
     std::shared_ptr<scfa::gal::RenderTarget> mCacheSurface;
     UiRasterCache mCache;
     std::vector<CacheJob> mCacheJobs;
     std::string mCacheKey;
+    std::string mPieceKey; // a strip's or a middle's rows: kept apart, the whole shape's key is queued after them
     bool mCacheFailed = false;          // its texture could not be made: everything is drawn directly
     MsdfRetained* mRetaining = nullptr; // BeginRetain's record, and whether all it got came from the cache
     bool mRetainCached = false;

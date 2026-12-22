@@ -1628,6 +1628,10 @@ technique EditorMeshFill
           effectMacros.push_back(scfa::gal::EffectMacro("FAF_BONE_TEXTURE", "1"));
         } else if (withWaterDetail && d3d9Water) {
           effectMacros.push_back(scfa::gal::EffectMacro("SCFA_D3D9_WATER", "1"));
+        } else if (!weatherSource.empty()) {
+          // Added in our engine implementation: the Direct3D 9 weather passes build without dynamic branches, which
+          // the legacy compiler otherwise weighs for minutes in the snow pass.
+          effectMacros.push_back(scfa::gal::EffectMacro("SCFA_D3D9_WEATHER", "1"));
         }
         const scfa::gal::EffectContext context(useCachePayload, mFile.c_str(), cachePath.c_str(), source, effectMacros);
         mEffect = scfa::gal::Effect::Create(context);

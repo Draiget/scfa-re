@@ -390,6 +390,18 @@ int moho::cfunc_InternalCreateFrameL(
   return 1;
 }
 
+namespace moho
+{
+  bool ui_CoverCull = true;
+
+  TConVar<bool> gTConVar_ui_CoverCull(
+    "ui_CoverCull",
+    "Interface: 1 (default) draws nothing under the last control of a pass that paints the whole screen one opaque "
+    "colour, as none of it can show; 0 draws every shown control.",
+    &ui_CoverCull
+  );
+} // namespace moho
+
 /**
  * Walks the rendered-child lane and dispatches `DoRender` for each visible
  * child whose render-pass mask intersects the requested draw mask.
@@ -457,6 +469,31 @@ void moho::CMauiFrame::RenderChildControls(
     }
   } const shownCopyRelease{useShown};
 
+  // Added in our engine implementation (ui_CoverCull): what lies under the last control that paints the whole frame
+  // one opaque colour in this pass can't show, so it isn't drawn; a world view still is, as its draw sets its camera.
+  std::size_t firstShown = 0uz;
+  if (ui_CoverCull && useShown) {
+    const scfa::Rect2f frame = GetBoundsRect();
+    for (std::size_t i = shownCopy.size(); i-- > 0uz;) {
+      CMauiControl* const control = shownCopy[i];
+      if (control == nullptr || control->IsHidden() || (drawMask & control->mRenderPass) == 0) {
+        continue;
+      }
+      if (const scfa::RType* const type = control->GetClass(); type != CMauiBitmap::sType) {
+        continue;
+      }
+      bool clipped = false;
+      for (const CMauiControl* parent = control->GetParent(); anyClipped && parent != nullptr && !clipped;
+           parent = parent->mParent) {
+        clipped = parent->mClipChildren;
+      }
+      if (!clipped && static_cast<CMauiBitmap*>(control)->CoversOpaquely(frame.x0, frame.z0, frame.x1, frame.z1)) {
+        firstShown = i;
+        break;
+      }
+    }
+  }
+
   for (std::uint32_t childIndex = 0;; ++childIndex) {
     CMauiControl* const* const renderedBegin = useShown ? shownCopy.data() : mRenderedChildren.begin();
     if (renderedBegin == nullptr) {
@@ -475,6 +512,11 @@ void moho::CMauiFrame::RenderChildControls(
     }
 
     if ((drawMask & childControl->mRenderPass) == 0) {
+      continue;
+    }
+
+    if (childIndex < firstShown && childControl->GetClass() != CUIWorldView::StaticGetClass()) {
+      SCFA_PROFILE_COUNT("ui.covered", 1);
       continue;
     }
 
