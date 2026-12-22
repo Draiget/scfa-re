@@ -24,6 +24,7 @@
 #include "scfa/gal/DeviceContext.hpp"
 #include "scfa/gal/DrawIndexedContext.hpp"
 #include "scfa/gal/Head.hpp"
+#include "scfa/gal/RenderProfiler.h"
 #include "scfa/gal/IndexBufferContext.hpp"
 #include "scfa/gal/VertexBufferContext.hpp"
 #include "moho/app/AppRuntimeTypes.h"
@@ -893,6 +894,7 @@ namespace
     rangeRenderer.mFrame.InitTransformedVerts(static_cast<float>(head.mWidth), static_cast<float>(head.mHeight));
 
     const auto runFramePass = [&](const std::string_view technique) {
+      const scfa::gal::RenderProfileScope profile("RangeFrames"); // render profile: the full-screen ring passes
       rangeRenderer.mFrame.mName.assign_owned(technique);
       rangeRenderer.mFrame.Render(static_cast<int>(head.mWidth), static_cast<int>(head.mHeight));
     };
@@ -925,6 +927,7 @@ namespace
 
         void* lockedWritePtr = nullptr;
         std::uint32_t previousVertexCount = 0u;
+        const scfa::gal::RenderProfileScope profile("RangeVolumes"); // render profile: the ring volumes
         if (gpuCast) {
           moho::RangeGpuRenderer::Get().Cast(rangeRenderer, cameraView, gpuFirstPayload + drawn, batchCount);
         } else if (ReserveDynamicRingVertexSlice(batchCount, &lockedWritePtr, rangeRenderer, &previousVertexCount)) {
@@ -982,6 +985,7 @@ namespace
     }
 
     if (!keepShapeInStencil) {
+      const scfa::gal::RenderProfileScope profile("RangeClears"); // render profile: the stencil clears
       device->Clear(false, false, true, 0xFFFFFFFFu, 1.0f, 0);
     }
   }

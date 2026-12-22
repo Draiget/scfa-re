@@ -1629,7 +1629,10 @@ void moho::WRenViewport::RenderWorldViewPostEffects()
     device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
     std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
     device->GetWriterLock1(headTarget, mHead);
-    device->SetViewRect(headTarget.get(), mPrimaryTargetLocks[mHead].get(), nullptr, nullptr);
+    {
+      const scfa::gal::RenderProfileScope profileCopy("PostCopy"); // render profile: the head copied for the pass
+      device->SetViewRect(headTarget.get(), mPrimaryTargetLocks[mHead].get(), nullptr, nullptr);
+    }
     moho::ID3DRenderTarget::SurfaceHandle copy{};
     (void)mPrimaryTargetLocks[mHead]->GetSurface(copy);
     if (!copy) {
