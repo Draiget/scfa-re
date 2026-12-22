@@ -36,6 +36,10 @@ namespace moho::touch::mouse
   void PointerLeaveAfterLift();
   /// A finger came down, ahead of what it sends (PointerLeave).
   void PointerStay();
-  /// FAF's UI says whether a hover tip shows (Touch_TipShown). On the main thread.
-  void TipShown(bool shown);
+  /// FAF's UI says whether a hover tip shows, and whether its control's right click does something of its own
+  /// (Touch_TipShown). On the main thread.
+  void TipShown(bool shown, bool rightClicks);
+  /// Whether a finger that rested on a control only read its tip, and clicks nothing (HeldTip::ReadsTip). On the main
+  /// thread.
+  [[nodiscard]] bool RestReadsTip();
 } // namespace moho::touch::mouse

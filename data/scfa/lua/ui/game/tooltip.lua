@@ -120,25 +120,35 @@ do
 end
 
 -- Touch screens (issue #480): each tooltip says when it shows and goes, so that one a finger held on the screen stays
--- after the lift until the next finger comes (/scfa/modules/lua/ui/core/touchtips.lua). FAF's hover tooltips go through
--- these two, its idle engineers' avatars' too.
+-- after the lift until the next finger comes, and the rest that read it clicks nothing where a right click does nothing
+-- of its own (/scfa/modules/lua/ui/core/touchtips.lua). FAF's hover tooltips go through these, its idle engineers'
+-- avatars' too, which have their tooltip's key themselves.
 do
-    local function Told(tooltip)
+    local hoverKey = false
+
+    local createMouseoverDisplay = CreateMouseoverDisplay
+    function CreateMouseoverDisplay(parent, ID, ...)
+        hoverKey = ID
+        createMouseoverDisplay(parent, ID, unpack(arg))
+        hoverKey = false
+    end
+
+    local function Told(parent, tooltip)
         if tooltip then
             local tips = import('/scfa/modules/lua/ui/core/touchtips.lua')
             tips.Watch(tooltip)
-            tips.Shows(tooltip)
+            tips.Shows(tooltip, tips.RightClicks(hoverKey or parent and parent.tooltipKey))
         end
         return tooltip
     end
 
     local createToolTip = CreateToolTip
     function CreateToolTip(parent, text)
-        return Told(createToolTip(parent, text))
+        return Told(parent, createToolTip(parent, text))
     end
 
     local createExtendedToolTip = CreateExtendedToolTip
     function CreateExtendedToolTip(parent, text, desc, width, padding, descFontSize, textFontSize)
-        return Told(createExtendedToolTip(parent, text, desc, width, padding, descFontSize, textFontSize))
+        return Told(parent, createExtendedToolTip(parent, text, desc, width, padding, descFontSize, textFontSize))
     end
 end

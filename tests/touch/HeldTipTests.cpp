@@ -21,13 +21,13 @@ TEST(
 )
 {
   HeldTip tip;
-  EXPECT_FALSE(tip.Shown(true, 1000));
+  EXPECT_FALSE(tip.Shown(true, false, 1000));
   EXPECT_TRUE(tip.KeepsPointer(1000 + kRead));
   // The next finger lets it go, once.
   EXPECT_TRUE(tip.FingerCame());
   EXPECT_FALSE(tip.FingerCame());
   // The tip goes as the pointer leaves: nothing more to let go.
-  EXPECT_FALSE(tip.Shown(false, 3000));
+  EXPECT_FALSE(tip.Shown(false, false, 3000));
 }
 
 TEST(
@@ -36,7 +36,7 @@ TEST(
 )
 {
   HeldTip tip;
-  EXPECT_FALSE(tip.Shown(true, 1000));
+  EXPECT_FALSE(tip.Shown(true, false, 1000));
   EXPECT_FALSE(tip.KeepsPointer(1000 + kRead - 1));
   EXPECT_FALSE(tip.FingerCame());
 }
@@ -50,8 +50,8 @@ TEST(
   EXPECT_FALSE(tip.KeepsPointer(5000));
   EXPECT_FALSE(tip.FingerCame());
   // A tip that came and went before the lift keeps nothing either.
-  EXPECT_FALSE(tip.Shown(true, 1000));
-  EXPECT_FALSE(tip.Shown(false, 2000));
+  EXPECT_FALSE(tip.Shown(true, false, 1000));
+  EXPECT_FALSE(tip.Shown(false, false, 2000));
   EXPECT_FALSE(tip.KeepsPointer(3000));
 }
 
@@ -61,9 +61,9 @@ TEST(
 )
 {
   HeldTip tip;
-  EXPECT_FALSE(tip.Shown(true, 1000));
+  EXPECT_FALSE(tip.Shown(true, false, 1000));
   EXPECT_TRUE(tip.KeepsPointer(2000));
-  EXPECT_TRUE(tip.Shown(false, 2500));
+  EXPECT_TRUE(tip.Shown(false, false, 2500));
   // The pointer left with it: the next finger finds nothing kept.
   EXPECT_FALSE(tip.FingerCame());
 }
@@ -74,9 +74,9 @@ TEST(
 )
 {
   HeldTip tip;
-  EXPECT_FALSE(tip.Shown(true, 1000));
+  EXPECT_FALSE(tip.Shown(true, false, 1000));
   // Said again while it shows, as when a second tip comes beside it: still the first one's moment.
-  EXPECT_FALSE(tip.Shown(true, 1200));
+  EXPECT_FALSE(tip.Shown(true, false, 1200));
   EXPECT_TRUE(tip.KeepsPointer(1000 + kRead));
 }
 
@@ -86,6 +86,35 @@ TEST(
 )
 {
   HeldTip tip;
-  EXPECT_FALSE(tip.Shown(true, 2100));
+  EXPECT_FALSE(tip.Shown(true, false, 2100));
   EXPECT_FALSE(tip.KeepsPointer(2000));
+}
+
+TEST(
+  HeldTip,
+  ARestWhileATipShowsReadsIt
+)
+{
+  HeldTip tip;
+  EXPECT_FALSE(tip.ReadsTip());
+  EXPECT_FALSE(tip.Shown(true, false, 1000));
+  EXPECT_TRUE(tip.ReadsTip());
+  EXPECT_FALSE(tip.Shown(false, false, 2000));
+  EXPECT_FALSE(tip.ReadsTip());
+}
+
+TEST(
+  HeldTip,
+  ARestOnAControlWithARightClickOfItsOwnIsThatClick
+)
+{
+  HeldTip tip;
+  EXPECT_FALSE(tip.Shown(true, true, 1000));
+  EXPECT_FALSE(tip.ReadsTip());
+  // Its tip stays after the lift as any other.
+  EXPECT_TRUE(tip.KeepsPointer(1000 + kRead));
+  // The next control's tip is only one to read.
+  EXPECT_TRUE(tip.Shown(false, false, 2000));
+  EXPECT_FALSE(tip.Shown(true, false, 2000));
+  EXPECT_TRUE(tip.ReadsTip());
 }

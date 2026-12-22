@@ -2091,12 +2091,12 @@ namespace
     return 0;
   }
 
-  /// FAF's UI says whether a hover tip shows (/scfa/modules/lua/ui/core/touchtips.lua).
+  /// FAF's UI says whether a hover tip shows, and of which control (/scfa/modules/lua/ui/core/touchtips.lua).
   int TouchTipShown(
     lua_State* const lua
   )
   {
-    moho::touch::mouse::TipShown(lua_toboolean(lua, 1) != 0);
+    moho::touch::mouse::TipShown(lua_toboolean(lua, 1) != 0, lua_toboolean(lua, 2) != 0);
     return 0;
   }
 
@@ -2125,8 +2125,10 @@ namespace
     &TouchTipShown,
     nullptr,
     "<global>",
-    "Touch_TipShown(shown) - whether a hover tip shows, FAF's tooltip or the launcher's tip: one that a finger held on "
-    "the screen stays after the lift until the next finger comes. Engine addition (issue #480)."
+    "Touch_TipShown(shown, rightClicks) - whether a hover tip shows, FAF's tooltip or the launcher's tip: one that a "
+    "finger held on the screen stays after the lift until the next finger comes, and the rest that read it clicks "
+    "nothing, unless the right click of the tip's control does something of its own (rightClicks). Engine addition "
+    "(issue #480)."
   );
 
   moho::CScrLuaBinder gSetTouchSchemeBinder(

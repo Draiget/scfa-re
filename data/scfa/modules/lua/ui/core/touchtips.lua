@@ -4,36 +4,71 @@
 -- next finger comes, or until it goes by itself (src/platform/touch/HeldTip.h). FAF's tooltips (the tooltip.lua hook)
 -- and the launcher's tips (theme.lua Tip) say here when one shows and goes; the engine hears whether any shows
 -- (Touch_TipShown, which only a game that takes a touch screen's fingers itself has a use for).
+--
+-- A finger that rests on a control and lifts is the right button's click there. While a tip shows it was reading, and
+-- clicks nothing, but on a control whose right click does something of its own (RightClicks): FAF's orders with an
+-- automatic mode or a second use, its avatars, the team colours' settings, the lobby's empty slots.
 
 local shown = {}
 local count = 0
+local rightClicks = 0
 
 local function Tell()
     local tell = rawget(_G, 'Touch_TipShown')
     if tell then
-        tell(count > 0)
+        tell(count > 0, rightClicks > 0)
     end
 end
 
---- `tip`, a control, shows: until it says Goes, or is destroyed where Watch watches it.
-function Shows(tip)
+-- By the key of FAF's tooltip (/lua/ui/help/tooltips.lua), an order's without the "_auto" of its automatic mode.
+local kRightClicks = {
+    assist = true,                -- the assisters are spread
+    attack = true,                -- the target priorities
+    auto_deploy = true,           -- a carrier's automatic mode
+    build_nuke = true,            -- automatic building
+    build_tactical = true,
+    dive = true,                  -- automatic surfacing
+    dock = true,                  -- only the damaged ones
+    drone = true,                 -- the pod's automatic assisting
+    overcharge = true,            -- automatic overcharge
+    toggle_shield = true,         -- the shields are discharged
+    transport = true,             -- the selection boards
+    avatar_Avatar_ACU = true,     -- selects and shows the place, as the idle units' avatars do (mfd_idle_*)
+    mfd_defense = true,           -- the team colours' settings
+    lob_close_empty_slots = true, -- closes them for more mass, on an adaptive map
+}
+
+--- Whether the control of FAF's tooltip `key` does something of its own by a right click.
+function RightClicks(key)
+    if type(key) ~= 'string' then
+        return false
+    end
+    local order = string.gsub(key, '_auto$', '')
+    return kRightClicks[order] == true or string.find(key, '^mfd_idle_') ~= nil
+end
+
+--- `tip`, a control, shows: until it says Goes, or is destroyed where Watch watches it. `right`: its control does
+--- something of its own by a right click.
+function Shows(tip, right)
     if tip and not shown[tip] then
-        shown[tip] = true
+        shown[tip] = right and 'right' or 'plain'
         count = count + 1
-        if count == 1 then
-            Tell()
+        if right then
+            rightClicks = rightClicks + 1
         end
+        Tell()
     end
 end
 
 --- `tip` went: hidden or destroyed.
 function Goes(tip)
     if tip and shown[tip] then
+        if shown[tip] == 'right' then
+            rightClicks = rightClicks - 1
+        end
         shown[tip] = nil
         count = count - 1
-        if count == 0 then
-            Tell()
-        end
+        Tell()
     end
 end
 

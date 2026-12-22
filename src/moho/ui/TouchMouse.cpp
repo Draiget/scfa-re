@@ -53,6 +53,14 @@ namespace
     host::MouseButton(Coordinate(press, 2), Coordinate(press, 3) != 0, Coordinate(press, 0), Coordinate(press, 1));
   }
 
+  /// A hover tip that a finger held on the screen, which keeps the pointer where it is until the next finger, and whose
+  /// reading clicks nothing (on the game's thread).
+  platform::touch::HeldTip gTip;
+
+  /// The right button of a finger that rested (TouchInput::kHoldMilliseconds) was not pressed, as the finger reads a
+  /// tip: its release is none either (on the game's thread).
+  bool gRightHeldBack = false;
+
   void PressTouchButton(
     const Argument press
   )
@@ -60,7 +68,17 @@ namespace
     if (moho::touch::clicks::GriffClicking()) {
       return;
     }
-    host::TouchButton(Coordinate(press, 2), Coordinate(press, 3) != 0, Coordinate(press, 0), Coordinate(press, 1));
+    const int button = Coordinate(press, 2);
+    const bool down = Coordinate(press, 3) != 0;
+    if (button == host::kButtonRight) {
+      if (down) {
+        gRightHeldBack = gTip.ReadsTip();
+      }
+      if (gRightHeldBack) {
+        return;
+      }
+    }
+    host::TouchButton(button, down, Coordinate(press, 0), Coordinate(press, 1));
   }
 
   void TurnWheel(
@@ -134,7 +152,9 @@ namespace
     const Argument places
   )
   {
-    ClickNear(places, host::kButtonRight);
+    if (!gTip.ReadsTip()) {
+      ClickNear(places, host::kButtonRight);
+    }
   }
 
   /// On the game's thread: a finger's press that starts a drag goes where a tap's click would. Where a tap would click
@@ -205,10 +225,6 @@ namespace
       LeaveNow();
     }
   }
-
-  /// A hover tip that a finger held on the screen, which keeps the pointer where it is until the next finger (on the
-  /// game's thread).
-  platform::touch::HeldTip gTip;
 
   /// The tips' clock, on the game's thread.
   [[nodiscard]] platform::touch::Millis TipClock()
@@ -370,10 +386,16 @@ void moho::touch::mouse::PointerStay()
 }
 
 void moho::touch::mouse::TipShown(
-  const bool shown
+  const bool shown,
+  const bool rightClicks
 )
 {
-  if (gTip.Shown(shown, TipClock()) && !moho::touch::clicks::GriffClicking()) {
+  if (gTip.Shown(shown, rightClicks, TipClock()) && !moho::touch::clicks::GriffClicking()) {
     LeaveNow();
   }
+}
+
+bool moho::touch::mouse::RestReadsTip()
+{
+  return gTip.ReadsTip();
 }

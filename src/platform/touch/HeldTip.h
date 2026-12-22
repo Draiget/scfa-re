@@ -10,8 +10,13 @@
 // when the next finger comes, ahead of what that finger does, or when the tip goes by itself. A tap's tip goes as
 // before, so that a tap on a button leaves none.
 //
-// FAF's UI says when a tip shows and goes (/scfa/modules/lua/ui/core/touchtips.lua, Touch_TipShown): FAF's tooltips
-// and the launcher's tips. On the game's thread.
+// A finger that rests on a control and lifts is a click of the right button there, which most of FAF's controls take
+// as they take the left one: reading the tip of Stop stopped the units. While a tip shows, a rest was for reading it
+// and clicks nothing (ReadsTip), but on the few controls whose right click does something of its own, which a finger
+// has no other way to give, such as Overcharge's automatic mode.
+//
+// FAF's UI says when a tip shows and goes, and which of the two its control is (/scfa/modules/lua/ui/core/
+// touchtips.lua, Touch_TipShown): FAF's tooltips and the launcher's tips. On the game's thread.
 
 #include "platform/touch/Numbers.h"
 
@@ -23,17 +28,26 @@ namespace platform::touch
     /// How long a tip has to have shown before the finger's lift to stay after it.
     static constexpr Millis kReadMilliseconds = 300;
 
-    /// A tip shows now, or none (`shown`), at `time`: whether the pointer leaves now, as the tip it stayed for went.
+    /// A tip shows now, or none (`shown`), at `time`, of a control whose right click does something of its own or not
+    /// (`rightClicks`): whether the pointer leaves now, as the tip it stayed for went.
     [[nodiscard]] bool Shown(
       const bool shown,
+      const bool rightClicks,
       const Millis time
     ) noexcept
     {
+      mRightClicks = rightClicks;
       if (shown && !mShown) {
         mShownAt = time;
       }
       mShown = shown;
       return !shown && Release();
+    }
+
+    /// A finger rested on a control, whose right click it would be: whether it only read the control's tip.
+    [[nodiscard]] bool ReadsTip() const noexcept
+    {
+      return mShown && !mRightClicks;
     }
 
     /// The last finger lifted at `lift`, and the pointer would leave now: whether it stays for the tip.
@@ -60,6 +74,7 @@ namespace platform::touch
     }
 
     bool mShown = false;
+    bool mRightClicks = false;
     Millis mShownAt = 0;
     bool mKeeps = false;
   };

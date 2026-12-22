@@ -51,6 +51,7 @@
 
 #include "moho/ui/GriffShown.h"
 #include "moho/ui/TouchClicks.h"
+#include "moho/ui/TouchMouse.h"
 #include "platform/sdl/TouchSdl.h"
 #include "moho/ui/TouchTaskPlaces.h"
 #include "moho/ui/TouchWorldView.h"
@@ -3808,10 +3809,13 @@ namespace
         }
         return;
       }
-      // A right click on a panel may order, as on the minimap: watched.
-      const int watch = playing ? WatchOrders(false) : 0;
-      ClickUi((tap.rail & kRailQueue) != 0, static_cast<float>(tap.x), static_cast<float>(tap.y), host::kButtonRight);
-      EndWatchAfterInput(watch);
+      // A rest that read a control's tip clicks nothing. Else a right click on a panel may order, as on the minimap:
+      // watched.
+      if (!moho::touch::mouse::RestReadsTip()) {
+        const int watch = playing ? WatchOrders(false) : 0;
+        ClickUi((tap.rail & kRailQueue) != 0, static_cast<float>(tap.x), static_cast<float>(tap.y), host::kButtonRight);
+        EndWatchAfterInput(watch);
+      }
       if ((tap.rail & kRailBox) != 0) {
         // Box, which the touch layer left to the answer, was none of this: it stays lit, and Plus goes out.
         AnswerTap(tap, kTapUi);
