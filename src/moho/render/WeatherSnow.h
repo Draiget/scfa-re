@@ -11,6 +11,8 @@
 // it melts off slopes and sunlit ground first and stays longest in hollows and shade, along a line a slow drift moves.
 #include <string_view>
 
+#include "moho/render/WeatherSnowTone.h"
+
 namespace moho
 {
   /**
@@ -50,7 +52,7 @@ namespace moho
     return true;
   }
 
-  inline constexpr char kWeatherSnowSource[] = R"FX(
+  inline constexpr char kWeatherSnowSource[] = SCFA_WEATHER_SNOW_DISPLAY_HLSL R"FX(
 // Wetness, snow, lightning flash and how much the rain dims the light, 0..1 each.
 float4 WeatherGround;
 // The debug view (0 off, 1 the ground's normal as colour, 2 green where it is used, red where the facet is), the wind's
@@ -98,33 +100,92 @@ float WeatherGradientNoise(float2 p)
     return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y) * 1.4;
 }
 
-// The snow's own surface (world units over the ground): a slow swell, and near the camera (`near` 0..1) ridges the wind
-// drew out along its direction, with finer ones turned a little against them.
-float WeatherSnowHeight(float2 xz, float near)
+// WeatherGradientNoise with its slope (d/dp) worked out alongside, so the snow's normal needs one evaluation and not
+// three.
+float WeatherGradientNoiseD(float2 p, out float2 slope)
 {
-    float2 wind = WeatherSnowParams.yz;
-    float2 q = float2(dot(xz, wind), dot(xz, float2(-wind.y, wind.x)));
-    float ridge = 1.0 - abs(WeatherGradientNoise(q * float2(0.12, 0.55)));
-    float2 r = float2(dot(q, float2(0.96, 0.28)), dot(q, float2(-0.28, 0.96)));
-    float fine = WeatherGradientNoise(r * float2(0.35, 1.4) + 7.0);
-    float swell = WeatherGradientNoise(xz * 0.03 + 3.0) + 0.5 * WeatherGradientNoise(xz * 0.071 + 11.0);
-    return swell * 0.7 + (ridge * ridge * 0.16 + fine * 0.035) * near;
+    float2 cell = floor(p);
+    float2 f = p - cell;
+    float2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    float2 du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    float2 ga = WeatherGradient(cell);
+    float2 gb = WeatherGradient(cell + float2(1, 0));
+    float2 gc = WeatherGradient(cell + float2(0, 1));
+    float2 gd = WeatherGradient(cell + float2(1, 1));
+    float a = dot(ga, f);
+    float b = dot(gb, f - float2(1, 0));
+    float c = dot(gc, f - float2(0, 1));
+    float d = dot(gd, f - float2(1, 1));
+    float k = a - b - c + d;
+    slope = (ga + u.x * (gb - ga) + u.y * (gc - ga) + u.x * u.y * (ga - gb - gc + gd) +
+             du * float2(b - a + k * u.y, c - a + k * u.x)) * 1.4;
+    return (a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y) * 1.4;
 }
 
-// The snow's surface over the ground at xz: the swell and wind ridges, and near the camera (`near` 0..1) soft lumps of
-// packed snow (`lumps` 1 on a top, 0 in a hollow, 0.5 away from the camera) and a faint grain that fades before it is
-// smaller than a pixel (`grainScale`: world units a pixel).
+// How much of a pattern repeating every `period` world units shows in the slope when a pixel covers `grainScale` units:
+// all of it while the pixel is under a quarter of the period, none past half, so a pattern finer than the pixels does
+// not shimmer in the light.
+float WeatherSlopeFade(float period, float grainScale)
+{
+    return saturate((period * 0.5 - grainScale) / (period * 0.25));
+}
+
+// The snow's surface over the ground at xz (world units over it): a slow swell, near the camera (`near` 0..1) ridges the
+// wind drew out along its direction with finer ones turned a little against them, soft lumps of packed snow (`lumps` 1
+// on a top, 0 in a hollow, 0.5 away from the camera) and a faint grain that fades before it is smaller than a pixel
+// (`grainScale`: world units a pixel). `slope` is its slope along x and z, worked out with the height.
+float WeatherSnowSurfaceD(float2 xz, float near, float grainScale, out float lumps, out float2 slope)
+{
+    float2 wind = WeatherSnowParams.yz;
+    float2 across = float2(-wind.y, wind.x);
+    float2 q = float2(dot(xz, wind), dot(xz, across));
+    float2 dn;
+    float ridgeNoise = WeatherGradientNoiseD(q * float2(0.12, 0.55), dn);
+    float ridge = 1.0 - abs(ridgeNoise);
+    // Each axis of the stretched ridge noise has its own period, so each fades on its own.
+    float2 ridgeQ = -sign(ridgeNoise) * dn * float2(0.12 * WeatherSlopeFade(1.0 / 0.12, grainScale),
+                                                    0.55 * WeatherSlopeFade(1.0 / 0.55, grainScale));
+    float2 r = float2(dot(q, float2(0.96, 0.28)), dot(q, float2(-0.28, 0.96)));
+    float ridgeFine = WeatherGradientNoiseD(r * float2(0.35, 1.4) + 7.0, dn);
+    float2 fineR = dn * float2(0.35 * WeatherSlopeFade(1.0 / 0.35, grainScale), 1.4 * WeatherSlopeFade(1.0 / 1.4, grainScale));
+    float2 fineQ = fineR.x * float2(0.96, 0.28) + fineR.y * float2(-0.28, 0.96);
+    float2 heightQ = (2.0 * ridge * 0.16 * ridgeQ + 0.035 * fineQ) * near;
+    float2 swellSlope;
+    float swell = WeatherGradientNoiseD(xz * 0.03 + 3.0, swellSlope);
+    swellSlope *= 0.03;
+    float swell2 = WeatherGradientNoiseD(xz * 0.071 + 11.0, dn);
+    swell += 0.5 * swell2;
+    swellSlope += 0.5 * 0.071 * dn;
+    float height = swell * 0.7 + (ridge * ridge * 0.16 + ridgeFine * 0.035) * near;
+    slope = swellSlope * 0.7 + heightQ.x * wind + heightQ.y * across;
+
+    lumps = 0.5;
+    if (near > 0.0) {
+        float2 q2 = float2(dot(xz, float2(0.6, 0.8)), dot(xz, float2(-0.8, 0.6)));
+        float2 d1;
+        float2 d2;
+        float raw = 0.5 + 0.55 * (WeatherGradientNoiseD(q2 * 1.3, d1) * 0.65 + WeatherGradientNoiseD(q2 * 3.1 + 11.0, d2) * 0.35);
+        lumps = saturate(raw);
+        float inside = (raw > 0.0 && raw < 1.0) ? 1.0 : 0.0;
+        float2 lumpsQ = 0.55 * (d1 * 1.3 * 0.65 * WeatherSlopeFade(1.0 / 1.3, grainScale) +
+                                d2 * 3.1 * 0.35 * WeatherSlopeFade(1.0 / 3.1, grainScale)) * inside;
+        float k1 = saturate((0.05 - grainScale) / 0.03) * 0.004;
+        float k2 = saturate((0.015 - grainScale) / 0.01) * 0.0012;
+        float2 d3;
+        float2 d4;
+        float fine = WeatherGradientNoiseD(q2 * 7.0, d3) * k1 + WeatherGradientNoiseD(q2 * 17.0 + 5.0, d4) * k2;
+        float2 surfQ = lumpsQ * 0.03 * near + d3 * 7.0 * k1 + d4 * 17.0 * k2;
+        height += (lumps - 0.5) * 0.03 * near + fine;
+        slope += surfQ.x * float2(0.6, 0.8) + surfQ.y * float2(-0.8, 0.6);
+    }
+    return height;
+}
+
+// The snow's surface height alone (the tessellated snow raises its vertices by it).
 float WeatherSnowSurface(float2 xz, float near, float grainScale, out float lumps)
 {
-    lumps = 0.5;
-    float fine = 0.0;
-    if (near > 0.0) {
-        float2 q = float2(dot(xz, float2(0.6, 0.8)), dot(xz, float2(-0.8, 0.6)));
-        lumps = saturate(0.5 + 0.55 * (WeatherGradientNoise(q * 1.3) * 0.65 + WeatherGradientNoise(q * 3.1 + 11.0) * 0.35));
-        fine = WeatherGradientNoise(q * 7.0) * saturate((0.05 - grainScale) / 0.03) * 0.004 +
-               WeatherGradientNoise(q * 17.0 + 5.0) * saturate((0.015 - grainScale) / 0.01) * 0.0012;
-    }
-    return WeatherSnowHeight(xz, near) + (lumps - 0.5) * 0.03 * near + fine;
+    float2 unusedSlope;
+    return WeatherSnowSurfaceD(xz, near, grainScale, lumps, unusedSlope);
 }
 
 // How much of the ground at p (x, height, z) with normal n lies under snow, for a snow amount (0..1); `ramp` is how
@@ -170,19 +231,15 @@ float4 WeatherSnowPS(VS_OUTPUT input) : COLOR
     float fringe;
     float cover = WeatherSnowCover(p, ground, saturate(dot(SunDirection, ground)) * shadow, WeatherGround.y, hasMap ? 0.1 : 0.25, drift, fringe);
     clip(debugView ? 1.0 : max(cover, fringe) - 0.004);
-    // The snow's surface, turned into a normal from its slope in world space: two more samples a short step along x and
-    // z, so the normal does not depend on the screen derivatives (they jump where a 2x2 pixel block straddles a triangle
-    // edge of the ground mesh, and drew dotted lines along the edges). The slope is capped at a tilt of about 30 degrees.
+    // The snow's surface, turned into a normal from its slope in world space, worked out with the height, so the normal
+    // does not depend on the screen derivatives (they jump where a 2x2 pixel block straddles a triangle edge of the
+    // ground mesh, and drew dotted lines along the edges). The slope is capped at a tilt of about 30 degrees.
     // World units a pixel, from the distance and how steeply the view meets the ground: the screen derivatives of the
     // position jump where a 2x2 pixel block straddles a triangle edge, which drew thin lines along the edges.
     float grainScale = distanceToEye * 0.0014 / max(abs(dot(normalize(CameraPosition - p), ground)), 0.25);
-    float stepSize = max(grainScale, 0.02);
     float lumps;
-    float unusedLumps;
-    float h0 = WeatherSnowSurface(p.xz, near, grainScale, lumps);
-    float hx = WeatherSnowSurface(p.xz + float2(stepSize, 0), near, grainScale, unusedLumps);
-    float hz = WeatherSnowSurface(p.xz + float2(0, stepSize), near, grainScale, unusedLumps);
-    float2 slope = float2(hx - h0, hz - h0) / stepSize;
+    float2 slope;
+    WeatherSnowSurfaceD(p.xz, near, grainScale, lumps, slope);
     slope *= min(1.0, 0.58 / max(length(slope), 1e-4));
     float3 n = normalize(ground - float3(slope.x, 0, slope.y));
     float3 view = normalize(CameraPosition - p);
@@ -202,28 +259,8 @@ float4 WeatherSnowPS(VS_OUTPUT input) : COLOR
     // Bright blue-white snow; in the hollows a touch darker and bluer, as light lost inside the snow.
     float cavity = lerp(0.9, 1.0, saturate(lumps * 1.6 - 0.1));
     float3 c = float3(0.9, 0.92, 0.95) * cavity * lerp(float3(0.95, 0.98, 1.04), 1.0, cavity) * relative;
-    // When the HDR pass's curve follows (w: the curve x 1000, the exposure x 100, the roll-off's knee), write the light
-    // that comes out of it as this colour: the curve squeezed sunlit snow, near white, to half its relief or less.
-    if (WeatherSnowParams.w > 0.5) {
-        float curve = floor(WeatherSnowParams.w / 1000.0);
-        float exposure = floor(fmod(WeatherSnowParams.w, 1000.0)) / 100.0;
-        float knee = frac(WeatherSnowParams.w);
-        float3 target = pow(saturate(c), 2.2);
-        float3 linearLight = target;
-        if (curve > 1.5) {
-            // The roll-off: unchanged below the knee, then knee + span (1 - e^(-over / span)).
-            float span = 1.0 - knee;
-            float3 over = max(min(target, knee + span * 0.98) - knee, 0.0);
-            linearLight = min(target, knee) - span * log(1.0 - over / span);
-        } else {
-            // The film curve, x (2.51 x + 0.03) / (x (2.43 x + 0.59) + 0.14) of 1.1 x the light, solved for x.
-            float3 t = min(target, 0.98);
-            float3 a = 2.51 - 2.43 * t;
-            float3 b = 0.03 - 0.59 * t;
-            linearLight = (-b + sqrt(b * b + 0.56 * a * t)) / (2.0 * a) / 1.1;
-        }
-        c = pow(max(linearLight / exposure, 0.0), 1.0 / 2.2);
-    }
+    // Written as what the HDR pass's curve turns into this colour, when one follows (w).
+    c = WeatherSnowDisplay(c, WeatherSnowParams.w);
     // Specular: snow measured as roughness 0.5 and an index of refraction of 1.31 (F0 0.018), the soft sheen it has
     // towards a low sun.
     float3 h = normalize(view + SunDirection);

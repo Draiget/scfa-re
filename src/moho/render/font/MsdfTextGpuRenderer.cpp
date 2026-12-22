@@ -43,7 +43,25 @@ namespace moho
   bool ren_UiRasterCacheRestPlaces = true;
   bool ren_UiShapeStripCache = true;
   bool ren_UiRasterCacheGrow = true;
+  bool ren_UiShapeMergeMiddles = true;
+  bool ren_UiShapeRowCache = true;
   bool gMsdfTextPending = false;
+
+  TConVar<bool> gTConVar_ren_UiShapeRowCache(
+    "ren_UiShapeRowCache",
+    "A filled vector box's middle worked out each frame, which changes only from row to row (a gradient, scan lines), "
+    "is kept in the interface's raster cache as one texel per row and stretched across the box (1, the default); 0 "
+    "works it out for every pixel.",
+    &ren_UiShapeRowCache
+  );
+
+  TConVar<bool> gTConVar_ren_UiShapeMergeMiddles(
+    "ren_UiShapeMergeMiddles",
+    "Two filled vector boxes of one control too large for the raster cache, such as a lobby window's glass and its "
+    "dark tint, with only hollow layers between them, work out and blend their shared middle once (1, the default); "
+    "0 draws each box's middle on its own.",
+    &ren_UiShapeMergeMiddles
+  );
 
   TConVar<bool> gTConVar_ren_UiRasterCacheGrow(
     "ren_UiRasterCacheGrow",
@@ -233,6 +251,17 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     {
         // a box's middle, past every band: the fill, the scan lines and the shadow under it (UiShapeInteriorShade)
         color *= UiShapeInteriorShade(Shapes[input.shape + FirstShape], input.uv);
+    }
+    else if (input.kind == 8u)
+    {
+        // two boxes' middles at once: the lower one, then this one over it, blended here as two draws would blend
+        float4 upper = UiShapeInteriorShade(Shapes[input.shape + FirstShape], input.uv);
+        float4 lower = UiShapeInteriorShade(Shapes[input.shape + FirstShape + 1u], input.uv);
+        float upperA = color.a * upper.a;
+        float lowerA = color.a * lower.a;
+        float a = upperA + lowerA * (1.0 - upperA);
+        float3 rgb = color.rgb * (upper.rgb * upperA + lower.rgb * lowerA * (1.0 - upperA));
+        color = float4(a > 0.0 ? rgb / a : float3(0.0, 0.0, 0.0), a);
     }
     else
 #ifndef SCFA_UI_NO_PICTURES
@@ -713,7 +742,9 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
   bool MsdfTextGpuRenderer::QueueShape(
     CD3DPrimBatcher& batcher,
     const UiShapeQuad& shape,
-    const std::uint32_t color
+    const std::uint32_t color,
+    const float* middle,
+    const UiShapeQuad* const under
   )
   {
     if (!IsActive() || !TechniqueAllowsQuads()) {
@@ -739,8 +770,8 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     if (!batcher.mVertices.empty()) {
       batcher.Flush();
     }
-    // up to five quads for one shape (a box's middle and four strips): all in the same flush as the shape they read
-    if (mPending.size() + 5u > kMaxPendingQuads || mPendingShapes.size() >= kMaxPendingShapes) {
+    // up to five quads for one shape (a box's middle and four strips): all in the same flush as the shapes they read
+    if (mPending.size() + 5u > kMaxPendingQuads || mPendingShapes.size() + 2u > kMaxPendingShapes) {
       SCFA_PROFILE_COUNT("msdf.flush.cap", 1);
       Flush();
     }
@@ -794,9 +825,19 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     const float texel = 1.0f / static_cast<float>(mCache.Side());
     // Worked out here, a filled box's middle is shaded by the shader's short interior path and its border strips by
     // the whole one (UiShapeQuad::mInterior), the same pixels both ways.
-    const bool interior = !cached && ren_UiShapeInterior && shape.mHasInterior && !shape.mOriented && !shape.mHasHole;
+    // a middle given by the caller is shared with another box (UiShapeMergeMiddle): never one kept whole
+    if (middle != nullptr) {
+      cached = false;
+    }
+    const bool interior = middle != nullptr ||
+      (!cached && ren_UiShapeInterior && shape.mHasInterior && !shape.mOriented && !shape.mHasHole);
+    bool middleCached = false; // the middle read from the cache's rows: no shape record needed for it
+    bool middleDirect = false; // the middle worked out here
     if (interior) {
-      const float* middle = shape.mInterior;
+      const bool drawMiddle = middle == nullptr || under != nullptr; // else the box above draws it
+      if (middle == nullptr) {
+        middle = shape.mInterior;
+      }
       int strips = 0;
       const auto AddStrip = [&](const float l, const float t, const float r, const float b) {
         if (r > l && b > t) {
@@ -823,35 +864,84 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
         inner.mV[corner] = y[corner] - shape.mTop;
         inner.mColor[corner] = color;
       }
-      inner.mKind = 7u;
+      inner.mKind = under != nullptr ? 8u : 7u;
       inner.mShape = shapeIndex;
-      if (!batcher.HasClipRect() || ClipMsdfQuad(inner, batcher.GetClipRect())) {
+      // The middle changes only down the box (UiShapeInteriorShade reads the row alone): one texel per row in the
+      // raster cache, stretched across. Two boxes' middles only at full opacity, as the control's alpha enters their
+      // blend.
+      if (drawMiddle && ren_UiShapeRowCache && cacheable && (under == nullptr || (color >> 24) == 0xFFu)) {
+        const float rowTop = std::floor(middle[1]);
+        const int rowLen = static_cast<int>(std::ceil(middle[3]) - rowTop);
+        mPieceKey.assign(1, 'r');
+        AppendBytes(mPieceKey, &shape.mShape, sizeof(shape.mShape));
+        AppendFloat(mPieceKey, shape.mTop - rowTop);
+        if (under != nullptr) {
+          AppendBytes(mPieceKey, &under->mShape, sizeof(under->mShape));
+          AppendFloat(mPieceKey, under->mTop - rowTop);
+        }
+        AppendFloat(mPieceKey, middle[1] - rowTop);
+        AppendFloat(mPieceKey, middle[3] - rowTop);
+        UiRasterCache::Slot rowSlot;
+        bool rowQueue = false;
+        if (mCache.Find(mPieceKey, rowLen, 1, rowSlot, rowQueue)) {
+          // a pixel's row centre falls on its texel's centre; every column reads the same texel row
+          for (int corner = 0; corner < 4; ++corner) {
+            inner.mU[corner] = (y[corner] - rowTop + static_cast<float>(rowSlot.x)) * texel;
+            inner.mV[corner] = (static_cast<float>(rowSlot.y) + 0.5f) * texel;
+          }
+          inner.mKind = 3u;
+          middleCached = true;
+          SCFA_PROFILE_COUNT("ui.cache.rows", 1);
+        } else if (rowQueue) {
+          CacheJob job;
+          job.shape = shape;
+          job.row = true;
+          job.hasUnder = under != nullptr;
+          if (under != nullptr) {
+            job.under = *under;
+          }
+          job.rowTop = rowTop;
+          job.rowU = 0.5f * (middle[0] + middle[2]) - shape.mLeft;
+          job.rowLen = rowLen;
+          mCache.QueueDraw(mPieceKey, static_cast<std::uint32_t>(mCacheJobs.size()));
+          mCacheJobs.push_back(job);
+        }
+      }
+      if (drawMiddle && (!batcher.HasClipRect() || ClipMsdfQuad(inner, batcher.GetClipRect()))) {
         Push(inner);
       }
-      SCFA_PROFILE_COUNT("ui.shapes.interiorpixels", (middle[2] - middle[0]) * (middle[3] - middle[1]));
+      if (drawMiddle && !middleCached) {
+        middleDirect = true;
+        SCFA_PROFILE_COUNT("ui.shapes.interiorpixels", (middle[2] - middle[0]) * (middle[3] - middle[1]));
+      }
+      if (under != nullptr) {
+        SCFA_PROFILE_COUNT("ui.shapes.mergedpixels", (middle[2] - middle[0]) * (middle[3] - middle[1]));
+      }
     }
-    // A box too large to keep whole keeps its border strips, each a piece of its own named like a whole shape.
+    // A box too large to keep whole keeps its border strips, each a piece of its own named like a whole shape: a
+    // filled box's around its middle, a hollow one's around its hole.
     bool fromCache[4] = {cached, cached, cached, cached};
     UiRasterCache::Slot slots[4] = {slot, slot, slot, slot};
     float pieceX[4] = {originX, originX, originX, originX};
     float pieceY[4] = {originY, originY, originY, originY};
-    if (interior && ren_UiShapeStripCache && cacheable && !mCache.Fits(w, h)) {
+    const bool inStrips = interior || (shape.mHasHole && !shape.mOriented && !cached);
+    if (inStrips && ren_UiShapeStripCache && cacheable && !mCache.Fits(w, h)) {
       for (int q = 0; q < quads; ++q) {
         // the strips are axis-aligned rectangles: corner 0 the top left, corner 2 the bottom right
         pieceX[q] = std::floor(xs[q][0]);
         pieceY[q] = std::floor(ys[q][0]);
-        mCacheKey.assign(1, 'b');
-        AppendBytes(mCacheKey, &shape.mShape, sizeof(shape.mShape));
-        AppendFloat(mCacheKey, shape.mLeft - pieceX[q]);
-        AppendFloat(mCacheKey, shape.mTop - pieceY[q]);
+        mPieceKey.assign(1, 'b');
+        AppendBytes(mPieceKey, &shape.mShape, sizeof(shape.mShape));
+        AppendFloat(mPieceKey, shape.mLeft - pieceX[q]);
+        AppendFloat(mPieceKey, shape.mTop - pieceY[q]);
         for (int corner = 0; corner < 4; ++corner) {
-          AppendFloat(mCacheKey, xs[q][corner] - pieceX[q]);
-          AppendFloat(mCacheKey, ys[q][corner] - pieceY[q]);
+          AppendFloat(mPieceKey, xs[q][corner] - pieceX[q]);
+          AppendFloat(mPieceKey, ys[q][corner] - pieceY[q]);
         }
         const int sw = static_cast<int>(std::ceil(xs[q][2]) - pieceX[q]);
         const int sh = static_cast<int>(std::ceil(ys[q][2]) - pieceY[q]);
         bool stripQueue = false;
-        fromCache[q] = mCache.Find(mCacheKey, sw, sh, slots[q], stripQueue);
+        fromCache[q] = mCache.Find(mPieceKey, sw, sh, slots[q], stripQueue);
         if (fromCache[q]) {
           SCFA_PROFILE_COUNT("ui.cache.strips", 1);
           SCFA_PROFILE_COUNT("ui.cache.strippixels", (xs[q][2] - xs[q][0]) * (ys[q][2] - ys[q][0]));
@@ -866,7 +956,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
           job.rect[1] = ys[q][0];
           job.rect[2] = xs[q][2];
           job.rect[3] = ys[q][2];
-          mCache.QueueDraw(mCacheKey, static_cast<std::uint32_t>(mCacheJobs.size()));
+          mCache.QueueDraw(mPieceKey, static_cast<std::uint32_t>(mCacheJobs.size()));
           mCacheJobs.push_back(job);
         }
       }
@@ -898,7 +988,23 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
       SCFA_PROFILE_COUNT("ui.cache.hits", 1);
       return true;
     }
+    // every quad read from the cache (strips and the middle's rows): no shape record, and the draw needs no shape code
+    bool anyDirect = middleDirect;
+    for (int q = 0; q < quads; ++q) {
+      anyDirect = anyDirect || !fromCache[q];
+    }
+    if (!anyDirect) {
+      SCFA_PROFILE_COUNT("ui.cache.wholeboxes", 1);
+      return true;
+    }
     mPendingShapes.push_back(shape.mShape);
+    if (under != nullptr && middleDirect) {
+      // the box under it, read in this box's local pixels: its origin moved by the difference of their corners
+      UiShapeGpu lower = under->mShape;
+      lower.mOriginX += under->mLeft - shape.mLeft;
+      lower.mOriginY += under->mTop - shape.mTop;
+      mPendingShapes.push_back(lower);
+    }
     mPendingDirect = true;
     // SCFA_GPU_PROFILE: the area worked out directly (overdraw included), lines apart
     SCFA_PROFILE_COUNT("ui.shapes.pixels", area);
@@ -1361,7 +1467,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
       if (item.slot.w <= 0 || item.payload >= mCacheJobs.size()) {
         continue;
       }
-      if (mPending.size() + 4u > kMaxPendingQuads || mPendingShapes.size() >= kMaxPendingShapes) {
+      if (mPending.size() + 4u > kMaxPendingQuads || mPendingShapes.size() + 2u > kMaxPendingShapes) {
         DrawPending(mCacheProgram.get(), composite, 1.0f, 1u);
       }
       const CacheJob& job = mCacheJobs[item.payload];
@@ -1401,6 +1507,34 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
         quad.mKind = 2u;
         quad.mShape = shaderPicture;
         quad.mPixelRange = job.strokeScale;
+        mPending.push_back(quad);
+      } else if (job.row) {
+        // the middle's rows lying along the slot: texel i is screen row rowTop + i, read at one column
+        const auto shapeIndex = static_cast<std::uint32_t>(mPendingShapes.size());
+        mPendingShapes.push_back(job.shape.mShape);
+        if (job.hasUnder) {
+          UiShapeGpu lower = job.under.mShape;
+          lower.mOriginX += job.under.mLeft - job.shape.mLeft;
+          lower.mOriginY += job.under.mTop - job.shape.mTop;
+          mPendingShapes.push_back(lower);
+        }
+        const float left = static_cast<float>(item.slot.x);
+        const float top = static_cast<float>(item.slot.y);
+        const float len = static_cast<float>(job.rowLen);
+        const float xs[4] = {left, left + len, left + len, left};
+        const float ys[4] = {top, top, top + 1.0f, top + 1.0f};
+        const float first = job.rowTop - job.shape.mTop;
+        const float vs[4] = {first, first + len, first + len, first};
+        MsdfUiQuad quad;
+        for (int corner = 0; corner < 4; ++corner) {
+          quad.mX[corner] = xs[corner];
+          quad.mY[corner] = ys[corner];
+          quad.mU[corner] = job.rowU;
+          quad.mV[corner] = vs[corner];
+          quad.mColor[corner] = 0xFFFFFFFFu;
+        }
+        quad.mKind = job.hasUnder ? 8u : 7u;
+        quad.mShape = shapeIndex;
         mPending.push_back(quad);
       } else {
         float xs[4][4];
