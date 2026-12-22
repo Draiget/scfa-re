@@ -990,6 +990,13 @@ add_dependencies(scfa_replay_playback_tests headless)
 add_test(NAME replay_playback COMMAND scfa_replay_playback_tests)
 set_tests_properties(replay_playback PROPERTIES TIMEOUT 7200)
 
+# The replay viewer's keyframe spacing (tests/replay/ReplayKeyframePacingTests.cpp, header only), which the Android
+# viewer uses; Windows builds it into scfa_replay_scan_tests.
+add_executable(scfa_replay_pacing_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/replay/ReplayKeyframePacingTests.cpp")
+target_include_directories(scfa_replay_pacing_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_replay_pacing_tests PRIVATE gtest_main)
+add_test(NAME replay_pacing COMMAND scfa_replay_pacing_tests)
+
 # The Lua VM, parser, libraries and LuaObject API (tests/lua/Lua*.cpp; the folder's two other
 # files are executables of their own).
 file(GLOB _scfa_lua_test_sources "${PROJECT_SOURCE_DIR}/tests/lua/Lua*.cpp")
