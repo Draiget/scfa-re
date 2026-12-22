@@ -399,7 +399,8 @@ void platform::touch::TouchInput::StartOneFinger(
     }
   } else {
     mGhostPlaced = false;
-    mCircle = mGriff ? mMouse.OnCircle(x, y) : 0;
+    // Box's drag is a box, also from a circle.
+    mCircle = mGriff && mFingerBox == 0 ? mMouse.OnCircle(x, y) : 0;
     StartPending(id, x, y, time);
   }
 }

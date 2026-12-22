@@ -151,7 +151,8 @@ namespace platform::touch
       virtual void Deselect() = 0;
       /// Griff: whether the handle over the selection is under this place.
       [[nodiscard]] virtual bool OnGriff(float x, float y) = 0;
-      /// Griff Enhanced: the number of the group whose circle is under this place, 0 where there is none.
+      /// Griff Enhanced: the number of the group whose circle is under this place, 0 where there is none. Not asked
+      /// while Box counts, whose drag is a box.
       [[nodiscard]] virtual std::uint64_t OnCircle(float x, float y) = 0;
       /// Griff Enhanced: the stroke that begins is this group's (OnCircle's number): its units are the selection.
       virtual void TakeCircle(std::uint64_t circle) = 0;

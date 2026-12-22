@@ -1489,7 +1489,7 @@ TEST_F(
   EXPECT_EVENTS("move 104 50", "take circle 7");
   Up(0, 2000);
   EXPECT_EVENTS("move 104 50", "take circle 7", "route 254 50, 404 50 rail 0");
-  // Beside the circle the map's pan is as it was, and so it is where no circle takes a drag (plain Griff, Box).
+  // Beside the circle the map's pan is as it was, and so it is where no circle takes a drag (plain Griff).
   mouse.events.clear();
   Down(0, 130, 50, 4000);
   MoveFirst(230, 50, 4050);
@@ -1508,6 +1508,32 @@ TEST_F(
     "move 200 50",
     "griff drag end 200 50"
   );
+}
+
+TEST_F(
+  TouchFixture,
+  TouchGriffWithBoxADragFromAGroupsCircleIsTheBoxs
+)
+{
+  Griff();
+  mouse.circleX = 100;
+  mouse.circleY = 50;
+  mouse.circle = 7;
+  mouse.rail = TouchInput::kRailBox;
+  Down(0, 100, 50, 1000);
+  MoveFirst(200, 50, 1050);
+  Up(0, 1500);
+  EXPECT_EVENTS(
+    "move 100 50", "griff drag 100 50 now 200 50 rail 1", "move 200 50", "rail used 1", "griff drag end 200 50"
+  );
+  // And a rest there is Box's, not the handle's.
+  Down(0, 100, 50, 4000);
+  TimerRuns();
+  Up(0, 4700);
+  EXPECT_EQ(mouse.handleRests, 0);
+  for (const std::string& event : mouse.events) {
+    EXPECT_TRUE(event.find("circle") == std::string::npos) << event;
+  }
 }
 
 TEST_F(

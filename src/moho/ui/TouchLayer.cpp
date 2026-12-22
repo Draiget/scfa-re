@@ -751,16 +751,13 @@ namespace
         platform::touch::Hypot(x - mHandle.X(), y - mHandle.Y()) <= HandleRadius() + kHandleTouchMm * Millimetre();
     }
 
-    /// Griff Enhanced: the group whose circle is under this place, 0 for none. As the handle, the circles leave Box's
-    /// drag alone.
+    /// Griff Enhanced: the group whose circle is under this place, 0 for none.
     [[nodiscard]] std::uint64_t CircleAt(
       const float x,
       const float y
     ) const
     {
-      return mGriffPolling && (RailCounting() & TouchInput::kRailBox) == 0
-        ? moho::griff::input::CircleAt(PictureX(x), PictureY(y))
-        : 0;
+      return mGriffPolling ? moho::griff::input::CircleAt(PictureX(x), PictureY(y)) : 0;
     }
 
     /// Griff Enhanced: this group is the selection; the handle of the one before goes now, as a stroke would keep it.

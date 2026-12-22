@@ -565,6 +565,9 @@ namespace
   Handle gHandle;
   moho::griff::place::Cross gFree;
   Circles gCircles;
+  /// The group whose circle a finger took while Griff's own clicks ran, 0 for none: it is the selection once they are
+  /// over (FinishClicks), before any later task of the finger's.
+  std::uint64_t gCircleWaits = 0;
 
   /// The handle for the group whose units take `units` on the screen, about their middle (moho::griff::place::Place).
   [[nodiscard]] Handle Place(
@@ -2996,7 +2999,11 @@ namespace
   )
   {
     try {
-      if (!moho::UI_GamePlaying() || ClicksRun()) {
+      if (!moho::UI_GamePlaying()) {
+        return;
+      }
+      if (ClicksRun()) {
+        gCircleWaits = circle;
         return;
       }
       const moho::griff::groups::Origin origin = moho::griff::groups::OriginOf(circle);
@@ -4515,7 +4522,8 @@ namespace
   }
 
   /// The clicks are over, or the game is: Shift as it was (the key down again first where a step lifted it for a frame,
-  /// whatever else holds it), the camera where it was, then the tick's or the undo's own end.
+  /// whatever else holds it), the camera where it was, then the tick's or the undo's own end; and the group whose
+  /// circle a finger took meanwhile is the selection.
   void FinishClicks()
   {
     gClicking = false;
@@ -4534,6 +4542,9 @@ namespace
       gClicks.finish();
     }
     gClicks = Clicks{};
+    if (const std::uint64_t circle = std::exchange(gCircleWaits, 0); circle != 0) {
+      TakeCircleTask(circle);
+    }
   }
 
   /// Whether Griff's own clicks run, for a task that would act between them, which then does nothing. Clicks that have
@@ -5482,7 +5493,8 @@ std::uint64_t moho::griff::input::CircleAt(
   const int y
 )
 {
-  if (!gOn.load()) {
+  // The circles of the last frame stay until the next one: a switch to plain Griff between the two takes them at once.
+  if (!gOn.load() || !gDrawsFromGroups.load()) {
     return 0;
   }
   const std::lock_guard<std::mutex> lock(gHandleMutex);
