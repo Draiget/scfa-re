@@ -261,6 +261,11 @@ float4 WeatherSnowPS(VS_OUTPUT input) : COLOR
     float3 c = float3(0.9, 0.92, 0.95) * cavity * lerp(float3(0.95, 0.98, 1.04), 1.0, cavity) * relative;
     // Written as what the HDR pass's curve turns into this colour, when one follows (w).
     c = WeatherSnowDisplay(c, WeatherSnowParams.w);
+#ifdef SCFA_DYN_LIGHTS_TERRAIN
+    // The dynamic lights (weapons, explosions, engines) over the snow as over the bare ground under it, which the
+    // snow covers: without them a shot lit the ground beside a drift and left the drift dark.
+    c = DynLightsOver(c, float3(0.9, 0.92, 0.95) * cavity, DynLightTerrainFew(p, n));
+#endif
     // Specular: snow measured as roughness 0.5 and an index of refraction of 1.31 (F0 0.018), the soft sheen it has
     // towards a low sun.
     float3 h = normalize(view + SunDirection);
