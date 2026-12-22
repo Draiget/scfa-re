@@ -5759,7 +5759,7 @@ function TestWalk()
                 options:Set(preset, 'balanced')
                 Step('preset: balanced picked, pending ' .. Pending())
                 -- High: every addition on, FAF's fidelity and shadow quality at their top, the Lua rows (hdr, sky_sim)
-                -- with it; one of those changed by hand shows Custom; Balanced leaves fidelity as it is
+                -- with it; one of those changed by hand shows Custom; each level also sets FAF's quality rows (fidelity, shadows)
                 local fidelity = logic.FindOptionItem('fidelity')
                 options:Set(preset, 'high')
                 Step('preset: high picked, pending ' .. Pending())

@@ -41,7 +41,7 @@ What is not changed: props and trees (`NormalMappedPS`, see `ren_PropsGgx`), wre
 
 All but the first are live (effect parameters `scfaModernLight`, `scfaModernLight2`, set once a frame).
 
-## The High visual preset
+## The Ultra level of the Graphics preset
 
 Options > Video > Graphics preset > Ultra turns every addition on at its best look, short of the two costliest levels:
 modern lighting, ambient occlusion High, the wave simulation with foam and wakes, water quality High with
