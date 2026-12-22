@@ -211,7 +211,6 @@ namespace
           "water_sim",
           "water_reflections",
           "water_detail",
-          "grade_on",
           "taa",
           "atmosphere",
           "ray_water_optin",
@@ -219,6 +218,7 @@ namespace
       ASSERT_NE(PresetStateKey(on, VisualPreset::High), nullptr) << on;
       EXPECT_STREQ(PresetStateKey(on, VisualPreset::High), "1") << on;
     }
+    EXPECT_STREQ(PresetStateKey("grade_on", VisualPreset::High), "2"); // the film grade
     EXPECT_STREQ(PresetStateKey("ambient_occlusion", VisualPreset::High), "high");
     EXPECT_STREQ(PresetStateKey("shadow_cascades", VisualPreset::High), "3");
     EXPECT_STREQ(PresetStateKey("shadow_filtering", VisualPreset::High), "high");
