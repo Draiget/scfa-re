@@ -1275,8 +1275,6 @@ function LobbyView:BuildMapList(panel)
     loader:SetNeedsFrameUpdate(false)
     local search = Theme.TextField(panel, 300, 'Search maps', 'search', 40)
     search.Left:Set(function() return panel.Left() + Scale(10) end)
-    search.Right:Set(function() return panel.Right() - Scale(10) end)
-    search.Width:Set(function() return search.Right() - search.Left() end)
     search.Top:Set(function() return caption.Bottom() + Scale(10) end)
     local facts = {}
     local function Facts(path)
@@ -1294,11 +1292,11 @@ function LobbyView:BuildMapList(panel)
         return facts[path]
     end
     local list = Widgets.VirtualList(panel, {
-        { 'Map', 0.64, function(item) return Facts(item.path).name end },
+        { 'Map', 0.64, function(item) return Facts(item.path).name end, least = 110 },
         { 'Size', 0.18, function(item)
             local km = Facts(item.path).km
             return km > 0 and (km .. ' km') or ''
-        end, C.muted },
+        end, C.muted, least = 56 },
         { 'Players', 0.18, function(item)
             local players = Facts(item.path).players
             return players > 0 and tostring(players) or ''
@@ -1327,9 +1325,21 @@ function LobbyView:BuildMapList(panel)
         'players', search)
     local sizeChips = FilterRow('Size', { { 'any', 'Any' }, { 5, '5' }, { 10, '10' }, { 20, '20' }, { 40, '40' },
         { 80, '80' } }, 'size', playerChips)
-    list.Left:Set(function() return panel.Left() + Scale(6) end)
+    -- The list is under the filters where it has three rows there. In a lower panel (a tablet, a window of 1280x720) it
+    -- is beside them, from the panel's top, unless that leaves the maps' names too little width.
+    local function FiltersRight()
+        return math.max(playerChips.Left() + playerChips.Width(), sizeChips.Left() + sizeChips.Width())
+    end
+    local function Beside()
+        local rows = list.header.Height() + Scale(4 + 3 * Theme.RowHeight())
+        return sizeChips.Bottom() + Scale(8) + rows > panel.Bottom() - Scale(8) and
+            panel.Right() - FiltersRight() >= Scale(160)
+    end
+    search.Right:Set(function() return Beside() and FiltersRight() or panel.Right() - Scale(10) end)
+    search.Width:Set(function() return search.Right() - search.Left() end)
+    list.Left:Set(function() return Beside() and FiltersRight() + Scale(10) or panel.Left() + Scale(6) end)
     list.Right:Set(function() return panel.Right() - Scale(6) end)
-    list.Top:Set(function() return sizeChips.Bottom() + Scale(8) end)
+    list.Top:Set(function() return Beside() and panel.Top() + Scale(10) or sizeChips.Bottom() + Scale(8) end)
     self.mapChips = { players = playerChips, size = sizeChips }
     list.Bottom:Set(function() return panel.Bottom() - Scale(8) end)
     --- A row clicked: that map, unless it is the one the game has. FAF's lobby reads the map on this thread, so the
@@ -2497,6 +2507,11 @@ function LobbyView:Build()
         self.modsButton.Bottom:Set(function() return mods.Bottom() - Scale(12) end)
         self.restrictButton.Right:Set(function() return view.modsButton.Left() - Scale(8) end)
         self.restrictButton.Bottom:Set(self.modsButton.Bottom)
+        -- on a tablet the panel is narrower than the two buttons
+        local wide = self.restrictButton.Width()
+        self.restrictButton.Width:Set(function()
+            return math.min(wide, view.restrictButton.Right() - mods.Left() - Scale(12))
+        end)
     end
     -- The sim mods' names, and the restrictions' count: one line in a low window, two lines in a roomy one.
     self.restrictText = Theme.Text(mods, '', 11, C.muted)
