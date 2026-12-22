@@ -499,16 +499,22 @@ GrassVertex GrassVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
     float2 facing;
     sincos(turn, facing.y, facing.x);
     const float2 across = float2(-facing.y, facing.x);
-    const float height = tuft.height * lerp(0.65, 1.0, bladeSeed);
+    // Three kinds of tuft: grass; broad-leaf weeds in clusters of their own (a few wide, short leaves lying outward,
+    // darker green); dry stalks, mostly in the dry patches (thin, tall and nearly straight, straw with a seed head).
+    const float2 xz = tuft.foot.xz;
+    const float dry = smoothstep(0.35, 0.8, GrassPatchNoise(xz * 0.25));
+    const float kindPick = frac(tuft.seed * 41.3);
+    const bool weed = kindPick < 0.04 + 0.4 * smoothstep(0.58, 0.72, GrassPatchNoise(xz * 0.7 + 113.0));
+    const bool stalk = !weed && kindPick > 0.94 - 0.3 * dry;
+    const float height = tuft.height * lerp(0.65, 1.0, bladeSeed) * (weed ? 0.55 : (stalk ? 1.35 : 1.0));
     // the blades spread from a root as wide as a third of the tuft's height (or its cell) and lean out, curving more
     // toward the tip: a bush that reads from above, not a needle
-    const float2 root = facing * max(spread * 0.45, height * 0.3) * lerp(0.3, 1.0, bladeSeed);
+    const float2 root = facing * max(spread * 0.45, height * 0.3) * lerp(0.3, 1.0, bladeSeed) * (stalk ? 0.4 : 1.0);
     // leaning well over, so the blades show from the game's steep camera and not only as dots
-    const float lean = lerp(0.3, 0.8, frac(bladeSeed * 3.7)) * height;
+    const float lean = lerp(0.3, 0.8, frac(bladeSeed * 3.7)) * height * (weed ? 1.6 : (stalk ? 0.3 : 1.0));
     float2 offset = root + facing * lean * along * along;
 
     // Wind: a slow gust over the ground plus the blade's own flutter; more toward the tip.
-    const float2 xz = tuft.foot.xz;
     const float gust = sin(Tuft.w * 1.3 + dot(xz, Wind.xy) * 0.9) * 0.5 + 0.5;
     const float flutter = sin(Tuft.w * 4.1 + bladeSeed * 6.28 + xz.x * 2.1);
     offset += Wind.xy * (gust * 0.8 + flutter * 0.2) * Wind.z * height * along * along;
@@ -525,9 +531,12 @@ GrassVertex GrassVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
     // enough on screen that a head is more than a speck; a head's top stays wide instead of tapering to a point.
     const float clump = smoothstep(0.62, 0.7, GrassPatchNoise(xz * 0.45 + 71.0));
     const float flowerSeed = frac(bladeSeed * 13.7 + tuft.seed * 5.3);
-    const bool flower = clump * contrast > 0.3 && flowerSeed < 0.3;
-    const float taper = flower && step >= 2 ? 0.55 : 1.0 - along * 0.85;
-    const float width = max(height * 0.2, pixelSize * 1.2) * lerp(2.5, 1.0, lod) * taper;
+    const bool flower = !weed && !stalk && clump * contrast > 0.3 && flowerSeed < 0.3;
+    // a weed's leaf is widest in its middle and rounded at the tip; a stalk's seed head is its widest part
+    const float leaf = step == 1 ? 1.0 : (step == 2 ? 0.75 : 0.0);
+    const float taper = (flower || stalk) && step >= 2 ? 0.55 : (weed ? leaf : 1.0 - along * 0.85);
+    const float bladeWidth = height * (weed ? 0.55 : (stalk ? 0.08 : 0.2));
+    const float width = max(bladeWidth, pixelSize * 1.2) * lerp(2.5, 1.0, lod) * taper;
     offset += across * width * 0.5 * kSide[corner];
 
     const float3 world = tuft.foot + float3(offset.x, rise, offset.y);
@@ -544,10 +553,19 @@ GrassVertex GrassVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
     const float3 tint = lerp(1.0, lerp(float3(0.95, 1.0, 0.92), float3(1.15, 1.1, 0.7), lift), contrast);
     // Meadow patches a few units across, drier and yellower or lusher and darker than the ground's colour: broad
     // enough to read from the play view as a meadow and not as noise, so they show at any size on screen.
-    const float dry = smoothstep(0.35, 0.8, GrassPatchNoise(xz * 0.25));
     const float lush = GrassPatchNoise(xz * 0.6 + 31.0);
     const float3 patch = lerp(float3(0.82, 0.95, 0.74) * lerp(0.82, 1.05, lush), float3(1.12, 1.05, 0.8), dry);
     float3 colour = vivid * shade * tint * lerp(1.0, patch, lerp(0.7, 1.0, contrast));
+    // a weed's leaves deeper and bluer green, a stalk straw-coloured with a brown seed head (both from the ground's
+    // light, so they sit in its shadow and sun); kept to the ground's colour while the tuft is a speck on screen
+    if (weed) {
+        colour = lerp(colour, colour * float3(0.72, 0.92, 0.78), contrast);
+    } else if (stalk) {
+        // at most about one and a half times the ground's brightness at the tip: brighter reads as frost
+        const float3 hue = step >= 2 ? float3(0.85, 0.62, 0.4) : float3(1.25, 1.05, 0.65);
+        const float3 straw = grey * lerp(0.55, 1.2, lift) * hue;
+        colour = lerp(colour, straw, contrast);
+    }
     // a flower's head is lit as the ground it grows from is
     if (flower && step >= 2) {
         const float light = grey * 1.7;
