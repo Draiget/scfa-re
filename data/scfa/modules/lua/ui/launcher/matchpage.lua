@@ -182,7 +182,7 @@ function FetchPool(name, onDone)
                 end
                 nextMap = nextMap + 1
                 if not HasMap(map.folder) and not Downloading(map.folder) then -- got, or being got, meanwhile
-                    local job, err = FafLibrary_InstallMap({ url = map.url, name = map.folder })
+                    local job, err = FafLibrary_InstallMap({ url = map.url, name = map.folder, forGame = true })
                     local state = job and WaitJob(job)
                     if not state or state.state ~= 'done' then
                         pool.failed = pool.failed + 1

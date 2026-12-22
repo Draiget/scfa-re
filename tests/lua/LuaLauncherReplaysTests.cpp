@@ -252,6 +252,49 @@ namespace
     EXPECT_EQ(Num("return prepared"), 1);
   }
 
+  // One an earlier replay left in the app's cache isn't asked for again, and one that downloads goes there (forGame).
+  TEST_F(
+    LuaLauncherReplays,
+    AReplaysMissingModsComeFromTheCacheOrGoThere
+  )
+  {
+    const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua";
+    std::ifstream in(path, std::ios::binary);
+    ASSERT_TRUE(in.good()) << path;
+    const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    Run(R"(
+      local function Noop() end
+      local ui = { Leave = Noop, FafGameVersion = function() return 3841 end }
+      function ui.AllMods() return { here = {} } end
+      function import(path)
+          if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
+          return ui
+      end
+      LOG, WARN, ConExecute = Noop, Noop, Noop
+      function FafGameFiles_ReplayVersion() return { mods = { 'here', 'cached', 'new' }, version = 3841 } end
+      function ForkThread(fn) fn() end
+      asked, installed, used = '', '', ''
+      function FafLibrary_UseFetchedMod(uid) if uid == 'cached' then used = used .. uid return true end return false end
+      function FafLibrary_Api(route, query) asked = asked .. query.filter return 1 end
+      function FafLibrary_InstallMod(args)
+          installed = installed .. args.uid .. ' ' .. args.url .. ' ' .. tostring(args.forGame)
+          return 2
+      end
+      function FafLibrary_Job(id)
+          return { state = 'done', data = id == 1 and { data = { { attributes = { downloadUrl = 'zip' } } } } or nil }
+      end
+      function FafLibrary_PrepareReplay() return false, 'stop here' end
+    )");
+    Run(source + "\nTestLauncher = Launcher");
+    Run("TestLauncher:WatchReplay('28295619')");
+    EXPECT_EQ(Str("return used"), "cached");
+    EXPECT_EQ(Str("return asked"), "uid==\"new\"");
+    EXPECT_EQ(Str("return installed"), "new zip true");
+    // A profile's mod is the player's: from the vault, whatever a replay left.
+    Run("installed = '' TestLauncher:FetchMod('cached')");
+    EXPECT_EQ(Str("return installed"), "cached zip nil");
+  }
+
   TEST_F(
     LuaLauncherReplays,
     CachedEighthRowsCannotSkipEveryYield

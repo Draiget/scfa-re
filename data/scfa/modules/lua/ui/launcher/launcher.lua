@@ -3425,7 +3425,7 @@ function Launcher:FetchReplayMap(path, folder, onStatus, resumeLive, active)
         local url = version and version.attributes and version.attributes.downloadUrl
         local failure = not url and T("FAF's map vault has no map %s", folder) or nil
         if url then
-            local install, err = FafLibrary_InstallMap({ url = url, name = folder })
+            local install, err = FafLibrary_InstallMap({ url = url, name = folder, forGame = true })
             state = install and Wait(install)
             if not install or not state or state.state ~= 'done' then
                 failure = T("the map %s didn't download: %s", folder, tostring(err or (state and state.message)))
@@ -3451,8 +3451,12 @@ end
 
 --- One version of a mod from FAF's mod vault, by its uid, installed where the game sees it at once: true, else false
 --- and why. For a thread, as it waits for the vault and the download. `active` (optional) says whether it is still
---- wanted, asked before the download.
-function Launcher:FetchMod(uid, active)
+--- wanted, asked before the download. `forGame`: only a replay needs it, so on Android it stays in the app's cache,
+--- from where the next replay takes it without the vault.
+function Launcher:FetchMod(uid, active, forGame)
+    if forGame and rawget(_G, 'FafLibrary_UseFetchedMod') and FafLibrary_UseFetchedMod(uid) then
+        return true
+    end
     local function Wait(id)
         local state = FafLibrary_Job(id)
         while state and state.state == 'working' do
@@ -3471,7 +3475,7 @@ function Launcher:FetchMod(uid, active)
     if not url then
         return false, why or (state and state.state == 'failed' and state.message) or T("not in FAF's mod vault")
     end
-    local job, err = FafLibrary_InstallMod({ url = url, uid = uid })
+    local job, err = FafLibrary_InstallMod({ url = url, uid = uid, forGame = forGame })
     state = job and Wait(job)
     if not state or state.state ~= 'done' then
         return false, err or (state and state.message)
@@ -3497,7 +3501,7 @@ function Launcher:FetchReplayMods(path, uids, onStatus, resumeLive, active)
         for index, uid in uids do
             if active and not active() then return end
             Say(T("Getting the replay's sim mods from FAF's mod vault (%d of %d)...", index, table.getn(uids)))
-            local fetched, why = self:FetchMod(uid, active)
+            local fetched, why = self:FetchMod(uid, active, true)
             if active and not active() then return end
             if not fetched then
                 table.insert(failures, uid .. ' (' .. tostring(why) .. ')')
