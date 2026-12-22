@@ -16,14 +16,18 @@
 #include "scfa/gal/EffectVariable.hpp"
 #include "scfa/gal/GpuDriven.h"
 #include "scfa/gal/RenderProfiler.h"
+#include "scfa/gal/effects/ShadowCascades.h"
 #include "moho/console/CConCommand.h"
 #include "moho/math/VMatrix4.h"
 #include "moho/render/BoundDepthSupport.h"
+#include "moho/render/ID3DRenderTarget.h"
+#include "moho/render/Shadow.h"
 #include "moho/render/SkyDome.h"
 #include "moho/render/WeatherShader.h"
 #include "moho/render/camera/EyeRelative.h"
 #include "moho/render/camera/GeomCamera3.h"
 #include "moho/render/d3d/CD3DPrimBatcher.h"
+#include "moho/render/d3d/CD3DRenderTarget.h"
 #include "moho/render/d3d/ShaderVar.h"
 #include "moho/terrain/MediumFidelityTerrain.h"
 #include "moho/sim/CWldMap.h"
@@ -77,8 +81,13 @@ namespace moho
       float ambient[4];
       float skyTint[4];
       float grid[4];
+      VMatrix4 shadowMatrix;
+      float shadowParams[4];
+      float shadowCascades[scfa::gal::effects::kShadowCascadeVectors][4];
+      float mapSun[4];
+      float mapAmbience[4];
     };
-    static_assert(sizeof(WeatherConstants) == 288, "WeatherConstants matches the shader's cbuffer");
+    static_assert(sizeof(WeatherConstants) == 544, "WeatherConstants matches the shader's cbuffer");
 
     constexpr int kRain = 1;
     constexpr int kSnow = 2;
@@ -95,6 +104,11 @@ namespace moho
       float sunColor[3]{1.0f, 1.0f, 1.0f};
       float ambient[3]{0.3f, 0.3f, 0.3f};
       float sky[3]{0.56f, 0.67f, 0.89f};
+      // The map's light as the terrain effect gets it, for the snow on units.
+      float mapSun[3]{1.0f, 1.0f, 1.0f};
+      float mapAmbience[3]{0.3f, 0.3f, 0.3f};
+      float shadowFill[3]{0.0f, 0.0f, 0.0f};
+      float multiplier = 1.0f;
     };
   } // namespace
 
@@ -277,6 +291,16 @@ namespace moho
       light.sky[0] = dome.mHorizonColor.X();
       light.sky[1] = dome.mHorizonColor.Y();
       light.sky[2] = dome.mHorizonColor.Z();
+      const moho::math::Vector3f fill = terrain->GetShadowFillColor();
+      const float raw[3][3] = {
+        {sunColor.X(), sunColor.Y(), sunColor.Z()},
+        {ambience.X(), ambience.Y(), ambience.Z()},
+        {fill.X(), fill.Y(), fill.Z()}
+      };
+      std::copy(raw[0], raw[0] + 3, light.mapSun);
+      std::copy(raw[1], raw[1] + 3, light.mapAmbience);
+      std::copy(raw[2], raw[2] + 3, light.shadowFill);
+      light.multiplier = multiplier;
       return light;
     }
   } // namespace
@@ -523,7 +547,8 @@ namespace moho
     const int y,
     const int width,
     const int height,
-    TerrainCommon& terrainMesh
+    TerrainCommon& terrainMesh,
+    const Shadow* const shadow
   )
   {
     if (!mSupported || width < 1 || height < 1) {
@@ -589,6 +614,26 @@ namespace moho
     constants.box[0] = (terrain != nullptr && terrain->IsWaterEnabled()) ? terrain->GetWaterElevation() : -1.0e9f;
     constants.box[1] = groundSnow ? 1.0f : 0.0f;
     constants.box[2] = PackedHdrCurve(); // the unit snow's colour allows for the HDR pass's curve as the ground's does
+    std::copy(light.mapSun, light.mapSun + 3, constants.mapSun);
+    constants.mapSun[3] = light.multiplier;
+    std::copy(light.mapAmbience, light.mapAmbience + 3, constants.mapAmbience);
+    std::copy(light.shadowFill, light.shadowFill + 3, constants.shadowParams + 1);
+    // The sun's shadow texture, so a taller unit's shadow falls on the snow on units.
+    ID3DRenderTarget::SurfaceHandle shadowSurface{};
+    if (shadow != nullptr && shadow->mShadowCameraValid && mSnow > 0.0f) {
+      // The raw map (depth in red, 0 in green on meshes), not the variance-blurred copy the shipped lookups read.
+      std::shared_ptr<CD3DRenderTarget> shadowTexture;
+      if (shadow->GetShadowMap(shadowTexture); shadowTexture) {
+        (void)shadowTexture->GetSurface(shadowSurface);
+      }
+      if (shadowSurface) {
+        constants.shadowMatrix = shadow->mCamera.viewProjection;
+        constants.shadowParams[0] = 1.0f;
+        std::memcpy(
+          constants.shadowCascades, scfa::gal::effects::gShadowCascades.vectors, sizeof(constants.shadowCascades)
+        );
+      }
+    }
 
     static_assert(sizeof(constants) == sizeof(mLastSurface), "the kept constants fit");
     std::memcpy(mLastSurface, static_cast<const void*>(&constants), sizeof(constants));
@@ -601,6 +646,9 @@ namespace moho
     dispatch.bindings.writeBuffers[0] = mSurfaceBuffer.get();
     dispatch.bindings.readBuffers[1] = mHeights.get();
     dispatch.bindings.readBuffers[2] = mFieldInfo.get();
+    if (shadowSurface) {
+      dispatch.bindings.targets[0] = shadowSurface.get();
+    }
     dispatch.bindings.readBoundDepth = true;
     dispatch.groupsX = (static_cast<std::uint32_t>(width) + 7U) / 8U;
     dispatch.groupsY = (static_cast<std::uint32_t>(height) + 7U) / 8U;
@@ -637,6 +685,7 @@ namespace moho
     if (constants.box[0] <= -1.0e8f) {
       return; // no water on this map
     }
+    constants.shadowParams[0] = 0.0f;                                // the water's rain binds no shadow texture
     const scfa::gal::RenderProfileScope profile("WeatherWaterRain"); // FAF instrumentation
     constants.inverseViewProjection = EyeRelativeInverseViewProjection(camera);
     scfa::gal::GpuDispatch dispatch{};
