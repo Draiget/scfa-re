@@ -2370,7 +2370,8 @@ namespace
         selected = selected && session->mSelection.Find(unit) != session->mSelection.end();
         const moho::math::Vector3f place = unit->GetInterpolatedPosition(session->mTimeSinceLastTick);
         sumX += place.x;
-        sumY += place.y;
+        // Where the unit's own icon is.
+        sumY += place.y + moho::StrategicIconLift(*unit, *unit->mParams.mBlueprint);
         sumZ += place.z;
       }
       const float count = static_cast<float>(units.size());

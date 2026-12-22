@@ -60,6 +60,7 @@ namespace moho
   class RRuleGameRules;
   class RRuleGameRulesImpl;
   class UserEntity;
+  struct REntityBlueprint;
   class CameraImpl;
   class CD3DPrimBatcher;
   class UICommandGraph;
@@ -1127,6 +1128,12 @@ namespace moho
   extern fa::string ui_CustomNameFont;
   extern bool ui_ForceLifbarsOnEnemy;
   extern bool ui_AlwaysRenderStrategicIcons;
+
+  /**
+   * Added in our engine implementation (`ui_StrategicIconsOnBody`): how far above its unit's feet a strategic icon
+   * sits, for everything that is drawn with the icons. 0 with the switch off.
+   */
+  [[nodiscard]] float StrategicIconLift(const UserEntity& entity, const REntityBlueprint& blueprint);
 
   /**
    * Debug toggle gating `UICommandGraph::DrawCommandGraphMesh`'s path-preview
