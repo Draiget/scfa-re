@@ -352,8 +352,8 @@ if(EXISTS "${_scfa_math_types_golden}")
 endif()
 
 # Added in our engine implementation (replay timeline): reading a replay's length leaves
-# the stream as it was (tests/replay).
-add_executable(scfa_replay_scan_tests EXCLUDE_FROM_ALL replay/ReplayScanTests.cpp)
+# the stream as it was, and the keyframes the viewer saves itself keep to 5% of the time (tests/replay).
+add_executable(scfa_replay_scan_tests EXCLUDE_FROM_ALL replay/ReplayScanTests.cpp replay/ReplayKeyframePacingTests.cpp)
 target_link_libraries(scfa_replay_scan_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_replay_scan_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME replay_scan COMMAND scfa_replay_scan_tests)
