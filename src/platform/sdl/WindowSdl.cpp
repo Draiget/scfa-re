@@ -1786,6 +1786,9 @@ namespace platform::window
       return false;
     }
     SDL_Window* const sdlWindow = AsWindow(window);
+    // GUARDED(speed): the window covers the display, for which macOS turns Game Mode on; in a window it stays off.
+    //   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/DISPLAY.md#game-mode-on-macos
+    //   Guard: https://github.com/Draiget/scfa-re/blob/master/tests/shell/MacGameModeTests.cpp
     // A null mode is SDL's borderless full screen at the desktop mode; it also gives back a mode of the game's own.
     if (!SDL_SetWindowFullscreenMode(sdlWindow, nullptr) || !SDL_SetWindowFullscreen(sdlWindow, true)) {
       scfa::Warnf("display: borderless full screen refused (%s)", SDL_GetError());

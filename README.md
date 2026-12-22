@@ -276,10 +276,10 @@ cmake --build --preset macos-clang-arm64-release --target headless   # build/mac
 
 # The game client, in a build tree of its own: Vulkan through MoltenVK, shaders through DXC built from source.
 cmake --preset macos-clang-arm64-release -B build/macos-client -DSCFA_POSIX_CLIENT=ON
-cmake --build build/macos-client --target scfa_client   # scfa_client, libMoltenVK.dylib, libdxcompiler.dylib
+cmake --build build/macos-client --target scfa_client   # scfa_client.app, and scfa_client, a link to the program in it
 ```
 
-The client runs on the game's files (Forged Alliance's `gamedata`, `fonts`, `sounds`, `movies` and `maps`, and FAF's data folder with `bin/init_faf.lua` and a `fa_path.lua` naming the game folder): `scfa_client /init <FAF data>/bin/init_faf.lua /windowed 2048 1280`. Window sizes are in pixels, as on Windows: on a Retina display, 2048×1280 is a 1024×640 window.
+The client runs on the game's files (Forged Alliance's `gamedata`, `fonts`, `sounds`, `movies` and `maps`, and FAF's data folder with `bin/init_faf.lua` and a `fa_path.lua` naming the game folder): `build/macos-client/scfa_client /init <FAF data>/bin/init_faf.lua /windowed 2048 1280`. Window sizes are in pixels, as on Windows: on a Retina display, 2048×1280 is a 1024×640 window. In full screen macOS turns Game Mode on ([docs/DISPLAY.md](docs/DISPLAY.md#game-mode-on-macos)).
 
 To play, build the Mac app instead: `tools/release/macos/build.sh` builds the target `scfa_macos_app` in `build/macos-client` and copies **Forged Alliance (scfa-re).app** into Applications. The app finds Forged Alliance, downloads FAF's game files after a FAF sign-in, and starts the game. [docs/MACOS.md](docs/MACOS.md) is the guide for players.
 
