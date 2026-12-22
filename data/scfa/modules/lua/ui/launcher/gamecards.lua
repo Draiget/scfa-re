@@ -210,14 +210,15 @@ function OpenFor(game)
     return T('%d h %02d', math.floor(seconds / 3600), math.mod(math.floor(seconds / 60), 60))
 end
 
---- Use the same observer request as the Observe button, including when switching rooms.
+--- Whether Join enters this game as an observer, as Observe does: an open FAF lobby, not co-op, whose player seats
+--- are all taken (FAF's lobby seats a joiner as an observer when no slot is free).
 function JoinAsObserver(game)
     return game.source == 'faf' and game.state == 'open' and game.featuredMod ~= 'coop'
         and (game.maxPlayers or 0) > 0 and Seats(game) >= game.maxPlayers
 end
 
---- Why this game cannot be joined, or nil.
---- Co-op still requires a player slot. Server games report their own admission rules.
+--- Why this build can't play a game right now, or nil. `asObserver`: the Observe button's join. A full co-op game
+--- takes no one, as co-op needs a player slot; a game on our servers has no FAF lobby room to observe from.
 function WhyNotJoinable(game, status, asObserver)
     if asObserver and game.source == 'server' then
         return T('Joining as an observer is for FAF lobby games.')
