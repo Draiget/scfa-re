@@ -266,9 +266,10 @@ namespace
     EXPECT_EQ(Num("return changed"), 3.0);
   }
 
-  // Interface text under the remastered UI look (data/scfa/modules/lua/ui/interfacetext.lua): the look draws every
-  // interface text Smooth whatever the player chose, and the options screens show the row locked while the look's
-  // value being edited is On.
+  // Interface text (data/scfa/modules/lua/ui/interfacetext.lua): MSDF fonts or Original; the remastered UI look draws
+  // every interface text with MSDF fonts whatever the player chose, and the options screens show the row locked while
+  // the look's value being edited is On. A profile that saved the old third choice (1, Small text original) gets MSDF
+  // fonts.
   class LuaInterfaceText : public scfa_lua_tests::LuaFixture
   {
   protected:
@@ -280,13 +281,28 @@ namespace
         function ConExecute(command) table.insert(commands, command) end
         function ConTextMatches(command) return { command } end
         remasterOn = false
-        saved = 1
+        profile = { interface_text = 0 }
+        written = 0
         function import(path)
           if path == '/lua/user/prefs.lua' then
-            return { GetOption = function(key) if key == 'interface_text' then return saved end end }
+            return {
+              GetOption = function(key) return profile[key] end,
+              GetFromCurrentProfile = function(field)
+                if field ~= 'options' then return nil end
+                local copy = {}
+                for k, v in profile do copy[k] = v end
+                return copy
+              end,
+              SetToCurrentProfile = function(field, value)
+                if field == 'options' then profile = value written = written + 1 end
+              end,
+            }
           end
           if path == '/scfa/modules/lua/ui/remaster/remaster.lua' then
             return { Enabled = function() return remasterOn end }
+          end
+          if path == '/scfa/modules/lua/ui/interfacetext.lua' then
+            return text
           end
           return {}
         end
@@ -302,19 +318,77 @@ namespace
 
   TEST_F(
     LuaInterfaceText,
-    TheRemasteredLookDrawsTextSmoothAndGivesThePlayersChoiceBack
+    TheRemasteredLookUsesMsdfFontsAndGivesThePlayersChoiceBack
   )
   {
-    Run("text.Apply()"); // nothing chosen in this state yet: the profile's choice
-    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 13 / ren_MsdfText 1");
-    Run("text.Apply(0)");
+    Run("text.Apply()"); // nothing chosen in this state yet: the profile's choice, Original
     EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 0");
     Run("remasterOn = true text.Apply()");
     EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 1");
-    Run("text.Apply(1)"); // chosen while the look is on: kept for later, still Smooth now
+    Run("text.Apply(0)"); // chosen while the look is on: kept for later, MSDF fonts now
     EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 1");
     Run("remasterOn = false text.Apply()");
-    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 13 / ren_MsdfText 1");
+    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 0");
+    Run("text.Apply(2)");
+    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 1");
+    EXPECT_EQ(Num("return written"), 0.0);
+  }
+
+  TEST_F(
+    LuaInterfaceText,
+    TheOldSmallTextOriginalChoiceBecomesMsdfFontsInTheProfile
+  )
+  {
+    Run("profile = { interface_text = 1, other = 'kept' } text.Apply()");
+    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 1");
+    EXPECT_EQ(Num("return profile.interface_text"), 2.0);
+    EXPECT_EQ(Str("return profile.other"), "kept");
+    EXPECT_EQ(Num("return written"), 1.0);
+    Run("text.Apply()"); // once only
+    EXPECT_EQ(Num("return written"), 1.0);
+  }
+
+  // FAF's options.lua carries the entry with three choices; data/scfa/lua/options/options.lua takes it over with two,
+  // keeping FAF's title, and the choice goes through interfacetext.lua instead of FAF's setter.
+  TEST_F(
+    LuaInterfaceText,
+    TheOptionTakesOverFafsEntryWithTwoChoices
+  )
+  {
+    const std::string hook = ReadFile(std::string(SCFA_HOOK_LUA_DIR) + "/options/options.lua");
+    const std::size_t from = hook.find("-- Interface text (ren_MsdfText)");
+    ASSERT_NE(from, std::string::npos);
+    const std::size_t to = hook.find("\nend", from);
+    ASSERT_NE(to, std::string::npos);
+    Run(R"(
+      fafSet = false
+      options = { video = { items = {
+        { key = 'vsync' },
+        { key = 'interface_text', title = 'FAF title', type = 'toggle', default = 2,
+          set = function() fafSet = true end,
+          custom = { states = { { key = 2 }, { key = 1 }, { key = 0 } } } },
+      } } }
+    )");
+    Run(hook.substr(from, to + 4 - from));
+    EXPECT_EQ(Num("return table.getn(options.video.items)"), 2.0);
+    EXPECT_EQ(Str("return options.video.items[2].title"), "FAF title");
+    EXPECT_EQ(Num("return table.getn(options.video.items[2].custom.states)"), 2.0);
+    EXPECT_EQ(Num("return options.video.items[2].custom.states[1].key"), 0.0);
+    EXPECT_EQ(Num("return options.video.items[2].custom.states[2].key"), 2.0);
+    Run("options.video.items[2].set('interface_text', 0, true)");
+    EXPECT_FALSE(Bool("return fafSet"));
+    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 0");
+    EXPECT_TRUE(Bool("return options.video.items[2].locked == text.Locked"));
+  }
+
+  TEST_F(
+    LuaInterfaceText,
+    AnUnknownSavedValueCountsAsMsdfFonts
+  )
+  {
+    Run("profile = { interface_text = 'junk' } text.Apply()");
+    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 1");
+    EXPECT_EQ(Num("return written"), 0.0);
   }
 
   TEST_F(

@@ -867,19 +867,19 @@ end
 -- occlusion kernel: Off, Standard (ren_Ao's own, the old On), and the GTAO levels Low, Medium and High. The keys of
 -- Off ("0") and Standard ("-1") are the values the old On / Off toggle stored.
 
--- Interface text (ren_MsdfText, ren_MsdfTextMinSize), on every renderer: smooth text from MSDF atlases, smooth text
--- with the small sizes on the original Windows (GDI) glyphs, or the original glyphs everywhere. A mod's own font has
--- no GDI version and keeps its atlas either way. Shown only by an engine that has the commands. While the remastered
--- UI look is on, text is Smooth whatever is chosen here (/scfa/modules/lua/ui/interfacetext.lua): with the look On
--- the options screens show the row as Smooth and locked; with In replays, replays draw it Smooth.
+-- Interface text (ren_MsdfText), on every renderer: MSDF fonts (multi-channel signed distance fields: one atlas per
+-- font, sharp at any size and scale) or the original Windows (GDI) glyphs. A mod's own font has no GDI version and keeps
+-- its atlas either way. Shown only by an engine that has the commands. While the remastered UI look is on, text uses
+-- MSDF fonts whatever is chosen here (/scfa/modules/lua/ui/interfacetext.lua): with the look On the options screens
+-- show the row as MSDF fonts and locked; with In replays, replays use them.
 do
     local InterfaceText = import('/scfa/modules/lua/ui/interfacetext.lua')
 
     local video = options and options.video
     if video and video.items and InterfaceText.Supported('ren_MsdfText')
         and InterfaceText.Supported('ren_MsdfTextMinSize') then
-        -- FAF's options.lua carries this entry too (FAForever/fa#7372): it shows once, with FAF's text, and takes the
-        -- remastered look's rule here.
+        -- FAF's options.lua carries this entry too (FAForever/fa#7372), with a third choice, Small text original: the
+        -- entry is taken over here with the two choices and the remastered look's rule.
         local item = nil
         for _, existing in video.items do
             if existing.key == 'interface_text' then
@@ -888,24 +888,20 @@ do
             end
         end
         if not item then
-            item = {
-                title = 'Interface text',
-                key = 'interface_text',
-                type = 'toggle',
-                default = 2,
-                tip = 'Smooth draws interface text from distance-field atlases, sharp at any size. Original draws it '
-                    .. 'with the Windows glyphs, as the original game does. Small text original keeps text with a font '
-                    .. 'size under 13 on the Windows glyphs. The remastered UI look always draws it Smooth.',
-                custom = {
-                    states = {
-                        { text = '<LOC OPTIONS_INTERFACE_TEXT_SMOOTH>Smooth', key = 2 },
-                        { text = '<LOC OPTIONS_INTERFACE_TEXT_SMALL_ORIGINAL>Small text original', key = 1 },
-                        { text = '<LOC OPTIONS_INTERFACE_TEXT_ORIGINAL>Original', key = 0 },
-                    },
-                },
-            }
+            item = { title = 'Interface text', key = 'interface_text', type = 'toggle' }
             table.insert(video.items, item)
         end
+        item.default = 2
+        item.tip = 'MSDF fonts is a modern scalable font renderer built on multi-channel signed distance fields: text '
+            .. 'stays sharp at any size and interface scale. Original draws text with the Windows glyphs, as the original '
+            .. 'game does. The remastered UI look always uses MSDF fonts.'
+        -- Original first: the game's options window draws two choices as a switch, the second one lit.
+        item.custom = {
+            states = {
+                { text = '<LOC OPTIONS_INTERFACE_TEXT_ORIGINAL>Original', key = 0 },
+                { text = 'MSDF fonts', key = 2 },
+            },
+        }
         item.set = function(key, value, startup)
             InterfaceText.Apply(value)
         end

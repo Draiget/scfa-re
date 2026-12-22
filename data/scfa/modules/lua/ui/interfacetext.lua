@@ -1,18 +1,15 @@
--- Interface text (Options > Video, option key interface_text) as the engine draws it: the player's choice, or Smooth
--- while the remastered UI look is on (/scfa/modules/lua/ui/remaster/remaster.lua), whose panels are made for the
--- distance-field text. Applied when either option is chosen and when a game, a replay or the menus start, since the
--- look's "In replays" choice turns it on only in replays.
+-- Interface text (Options > Video, option key interface_text) as the engine draws it: the player's choice of MSDF
+-- fonts or Original, or MSDF fonts while the remastered UI look is on (/scfa/modules/lua/ui/remaster/remaster.lua),
+-- whose panels are made for them. Applied when either option is chosen and when a game, a replay or the menus start,
+-- since the look's "In replays" choice turns it on only in replays.
 
 local Prefs = import('/lua/user/prefs.lua')
 
--- Option values are levels, so a saved preference never reaches the commands as text.
--- 13: the GDI glyphs' hinting matters most below about 13 px, where MSDF text is softer and dimmer.
-local modes = {
-    [0] = { on = '0', minSize = '1' },
-    [1] = { on = '1', minSize = '13' },
-    [2] = { on = '1', minSize = '1' },
-}
-local smooth = 2
+-- Option values are levels, so a saved preference never reaches the commands as text. 1 was "Small text original"
+-- (sizes under 13 on the Windows glyphs), a choice no longer offered: it counts as MSDF fonts.
+local original = 0
+local smallOriginal = 1
+local msdf = 2
 
 -- The player's choice, once taken from the option or the profile.
 local choice = nil
@@ -36,10 +33,26 @@ function Supported(command)
     return false
 end
 
---- Whether the remastered UI look is on now, which draws every interface text smooth.
-function RemasterForcesSmooth()
+--- Whether the remastered UI look is on now, which draws every interface text with MSDF fonts.
+function RemasterForcesMsdf()
     local ok, on = pcall(function() return import('/scfa/modules/lua/ui/remaster/remaster.lua').Enabled() end)
     return ok and on == true
+end
+
+-- A profile that saved "Small text original" is changed to MSDF fonts once, so the options screens show a choice they
+-- list.
+local function Migrate(level)
+    if level ~= smallOriginal then
+        return level
+    end
+    pcall(function()
+        local options = Prefs.GetFromCurrentProfile('options')
+        if type(options) == 'table' and options.interface_text == smallOriginal then
+            options.interface_text = msdf
+            Prefs.SetToCurrentProfile('options', options)
+        end
+    end)
+    return msdf
 end
 
 --- Sets the engine's text switches: `value` is the player's newly chosen level, or nil to keep the one taken before.
@@ -52,17 +65,18 @@ function Apply(value)
     elseif choice == nil then
         choice = Prefs.GetOption('interface_text')
     end
-    local level = RemasterForcesSmooth() and smooth or choice
-    local mode = modes[level] or modes[smooth]
-    ConExecute('ren_MsdfTextMinSize ' .. mode.minSize)
-    ConExecute('ren_MsdfText ' .. mode.on)
+    choice = Migrate(choice)
+    local on = RemasterForcesMsdf() or choice ~= original
+    ConExecute('ren_MsdfTextMinSize 1')
+    ConExecute('ren_MsdfText ' .. (on and '1' or '0'))
 end
 
 --- The options screens' check of interface_text: while the values being edited turn the remastered look on, why the
---- row can't be changed and the level it shows (Smooth); nil when it can.
+--- row can't be changed and the level it shows (MSDF fonts); nil when it can.
 function Locked(pending)
     if pending and pending.scfa_ui_remaster == true then
-        return 'The remastered UI look always draws interface text Smooth. Turn the look off to choose here.', smooth
+        return 'The remastered UI look always draws interface text with MSDF fonts. Turn the look off to choose here.',
+            msdf
     end
     return nil
 end
