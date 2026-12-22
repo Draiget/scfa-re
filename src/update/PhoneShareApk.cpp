@@ -117,7 +117,8 @@ namespace scfa::update
 
   std::optional<ApkReleaseAsset> PickApkReleaseAsset(
     const scfa::online::JsonNode& releases,
-    const std::function<bool(std::string_view)>& allowedUrl
+    const std::function<bool(std::string_view)>& allowedUrl,
+    const bool allowNightly
   )
   {
     if (releases.kind != scfa::online::JsonNode::Kind::Array) {
@@ -130,12 +131,16 @@ namespace scfa::update
       if (release.Bool("draft")) {
         continue;
       }
+      const std::string tag = release.String("tag_name");
+      if (!allowNightly && (release.Bool("prerelease") || tag.ends_with("-nightly"))) {
+        continue;
+      }
       const auto* assets = release.Get("assets");
       if (assets == nullptr || assets->kind != scfa::online::JsonNode::Kind::Array) {
         continue;
       }
       ApkReleaseAsset candidate;
-      candidate.tag = release.String("tag_name");
+      candidate.tag = tag;
       for (const auto& asset : assets->items) {
         const std::string name = asset.String("name");
         const std::string url = asset.String("browser_download_url");

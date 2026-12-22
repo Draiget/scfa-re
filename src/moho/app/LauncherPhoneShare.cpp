@@ -35,6 +35,7 @@
 #include "platform/Http.h"
 #include "platform/Process.h"
 #include "scfa/core/containers/String.h"
+#include "scfa/core/diagnostics/BuildInfo.h"
 #include "update/FafGameFiles.h"
 #include "update/PhoneShareApk.h"
 #include "update/ResumableDownload.h"
@@ -67,8 +68,22 @@ namespace
       std::filesystem::file_size(path, error) > 0 && !error;
   }
 
+  bool IsDevBuild()
+  {
+    return !moho::IsReleaseVersion(scfa::diag::BuildVersion());
+  }
+
+  bool IsNightlyBuild()
+  {
+    return std::string_view(scfa::diag::BuildVersion()).ends_with("-nightly");
+  }
+
   std::filesystem::path FindLocalApk()
   {
+    // Release builds never serve an unverified local APK ahead of signed GitHub releases.
+    if (!IsDevBuild()) {
+      return {};
+    }
     const std::filesystem::path exeDir = ExeFolder();
     const std::vector<std::filesystem::path> candidates = {
       exeDir / "scfa-re.apk",
@@ -156,7 +171,7 @@ namespace
     const auto json = (got && status >= 200 && status < 300)
       ? scfa::online::ParseJson(body)
       : std::expected<scfa::online::JsonNode, std::string>(std::unexpected(std::string()));
-    const auto asset = json ? scfa::update::PickApkReleaseAsset(*json) : std::nullopt;
+    const auto asset = json ? scfa::update::PickApkReleaseAsset(*json, {}, IsNightlyBuild()) : std::nullopt;
     if (!asset) {
       scfa::Logf(
         "PHONE SHARE: GitHub release lookup failed (status=%ld, err=%s)",
@@ -221,16 +236,22 @@ namespace
     gApk.Set("ready", moho::PathToUtf8(result->path), result->name, "github");
   }
 
+  std::filesystem::path ReadyApkPath()
+  {
+    std::lock_guard<std::mutex> guard(gApk.lock);
+    if (gApk.state == "ready" && !gApk.path.empty()) {
+      const std::filesystem::path ready = moho::PathFromUtf8(gApk.path);
+      if (IsRegularNonEmpty(ready)) {
+        return ready;
+      }
+    }
+    return {};
+  }
+
   std::filesystem::path KnownApkPath()
   {
-    {
-      std::lock_guard<std::mutex> guard(gApk.lock);
-      if (gApk.state == "ready" && gApk.source == "local" && !gApk.path.empty()) {
-        const std::filesystem::path ready = moho::PathFromUtf8(gApk.path);
-        if (IsRegularNonEmpty(ready)) {
-          return ready;
-        }
-      }
+    if (const std::filesystem::path ready = ReadyApkPath(); !ready.empty()) {
+      return ready;
     }
     if (const std::filesystem::path local = FindLocalApk(); !local.empty()) {
       return local;
@@ -354,7 +375,8 @@ namespace
       return Fail(L, "the network didn't start");
     }
     const bool apkOnly = lua_gettop(L) >= 1 && lua_toboolean(L, 1) != 0;
-    const std::filesystem::path apk = KnownApkPath();
+    // Plain game-file sharing never hashes the ~80 MB cached APK on the game thread; reuse an already-ready path.
+    const std::filesystem::path apk = apkOnly ? KnownApkPath() : ReadyApkPath();
     scfa::online::PhoneShareSettings settings;
     settings.alias = ComputerName();
     settings.apkPath = apk;
@@ -445,8 +467,7 @@ namespace
   {
     {
       std::lock_guard<std::mutex> guard(gApk.lock);
-      if (gApk.state == "checking" || gApk.state == "downloading") {
-        gApk.stop = false;
+      if ((gApk.state == "checking" || gApk.state == "downloading") && !gApk.stop.load()) {
         lua_pushboolean(L, 1);
         return 1;
       }

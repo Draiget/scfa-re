@@ -40,7 +40,7 @@ namespace
   constexpr std::array<std::string_view, 10> kFafPackages =
     {"effects", "env", "etc", "loc", "lua", "meshes", "mods", "projectiles", "textures", "units"};
   constexpr std::size_t kMaxHead = 8 * 1024;
-  // The app takes four files at once (PcShare.AT_ONCE); a phone whose Wi-Fi dropped comes back while its lost
+  // The app takes eight files at once (PcShare.AT_ONCE); a phone whose Wi-Fi dropped comes back while its lost
   // connections still wait for their timeout here.
   constexpr std::size_t kMaxConnections = 16;
   constexpr std::size_t kChunk = 1 << 20;
@@ -947,7 +947,7 @@ struct scfa::online::PhoneShare::Impl
       left -= read;
       apkSent += read;
     }
-    if (left == 0 && from == 0) {
+    if (left == 0 && (from == 0 || apkSent.load() >= apkSize)) {
       apkDownloaded = true;
     }
     return true;

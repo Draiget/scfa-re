@@ -49,11 +49,13 @@ namespace scfa::update
 
   /**
    * Picks the newest non-draft release in GitHub's releases array that has release.json, release.json.sig and at least
-   * one .apk asset, all passing `allowedUrl` (moho::AllowedReleaseUrl by default).
+   * one .apk asset, all passing `allowedUrl` (moho::AllowedReleaseUrl by default). Nightly/prerelease builds are
+   * skipped unless `allowNightly` is true (matching updates.lua).
    */
   [[nodiscard]] std::optional<ApkReleaseAsset> PickApkReleaseAsset(
     const scfa::online::JsonNode& releases,
-    const std::function<bool(std::string_view)>& allowedUrl = {}
+    const std::function<bool(std::string_view)>& allowedUrl = {},
+    bool allowNightly = false
   );
 
   /**

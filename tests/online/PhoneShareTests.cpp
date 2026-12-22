@@ -954,6 +954,16 @@ TEST(
 )
 {
   const std::string jsonText = R"([
+    {"draft":false,"tag_name":"2026.12.005-nightly","assets":[
+      {"name":"scfa-engine-2026.12.005-nightly-android-arm64.apk","browser_download_url":"https://github.com/Draiget/scfa-re/releases/download/2026.12.005-nightly/scfa-engine-2026.12.005-nightly-android-arm64.apk"},
+      {"name":"release.json","browser_download_url":"https://github.com/Draiget/scfa-re/releases/download/2026.12.005-nightly/release.json"},
+      {"name":"release.json.sig","browser_download_url":"https://github.com/Draiget/scfa-re/releases/download/2026.12.005-nightly/release.json.sig"}
+    ]},
+    {"draft":false,"prerelease":true,"tag_name":"v1.0.2","assets":[
+      {"name":"scfa-engine-v1.0.2-android-arm64.apk","browser_download_url":"https://github.com/Draiget/scfa-re/releases/download/v1.0.2/scfa-engine-v1.0.2-android-arm64.apk"},
+      {"name":"release.json","browser_download_url":"https://github.com/Draiget/scfa-re/releases/download/v1.0.2/release.json"},
+      {"name":"release.json.sig","browser_download_url":"https://github.com/Draiget/scfa-re/releases/download/v1.0.2/release.json.sig"}
+    ]},
     {"draft":false,"tag_name":"v1.0.1","assets":[
       {"name":"scfa-engine-v1.0.1-android-arm64.apk","browser_download_url":"https://github.com/Draiget/scfa-re/releases/download/v1.0.1/scfa-engine-v1.0.1-android-arm64.apk"},
       {"name":"release.json","browser_download_url":"https://github.com/Draiget/scfa-re/releases/download/v1.0.1/release.json"}
@@ -966,9 +976,33 @@ TEST(
   ])";
   const auto parsed = scfa::online::ParseJson(jsonText);
   ASSERT_TRUE(parsed.has_value());
-  const auto picked = scfa::update::PickApkReleaseAsset(*parsed);
-  ASSERT_TRUE(picked.has_value());
-  EXPECT_EQ(picked->tag, "v1.0.0");
+  const auto stable = scfa::update::PickApkReleaseAsset(*parsed);
+  ASSERT_TRUE(stable.has_value());
+  EXPECT_EQ(stable->tag, "v1.0.0");
+  const auto nightly = scfa::update::PickApkReleaseAsset(*parsed, {}, true);
+  ASSERT_TRUE(nightly.has_value());
+  EXPECT_EQ(nightly->tag, "2026.12.005-nightly");
+}
+
+TEST_F(
+  Share,
+  ResumedApkDownloadMarksCompleted
+)
+{
+  const std::string apkBytes = TestBytes(2048);
+  Write(folder / "scfa-re.apk", apkBytes);
+  settings.apkPath = folder / "scfa-re.apk";
+  Start();
+
+  // First range sends bytes 1000..2047 (1048 bytes < 2048): not yet a full download.
+  const Reply tail = Get(port, "/apk?pin=123456", "Range: bytes=1000-\r\n");
+  EXPECT_EQ(tail.status, 206);
+  EXPECT_FALSE(share.State().apkDownloaded);
+
+  // Second range completes the missing volume (apkSent >= apkSize and reaches EOF).
+  const Reply retry = Get(port, "/apk?pin=123456", "Range: bytes=1000-\r\n");
+  EXPECT_EQ(retry.status, 206);
+  EXPECT_TRUE(share.State().apkDownloaded);
 }
 
 TEST(

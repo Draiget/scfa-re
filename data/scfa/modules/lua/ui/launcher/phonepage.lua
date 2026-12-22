@@ -421,7 +421,7 @@ function Build(launcher, parent, options)
         end
         local address = self.running and addresses[self.address]
         for _, control in self.details do
-            Theme.SetVisible(control, address and true or false)
+            Theme.SetVisible(control, (address and self.step ~= 'apk') and true or false)
         end
         Theme.SetVisible(self.otherButton, self.running and count > 1)
 
@@ -468,7 +468,7 @@ function Build(launcher, parent, options)
             elseif apk.state == 'cancelled' then
                 self.apkStatus:SetText(T('APK download cancelled. Press Retry to continue.'), C.warn)
             elseif self.problem then
-                self.apkStatus:SetText(self.problem, C.bad)
+                self.apkStatus:SetText(T(self.problem), C.bad)
             elseif stopped then
                 self.apkStatus:SetText(StopReason(state.stopped) .. '. ' .. T('Press Retry to share the APK again.'), C.warn)
             elseif state.apkDownloaded then
