@@ -39,7 +39,40 @@ namespace moho
   bool ren_GpuUiRgbaQuads = true;
   bool ren_UiSvgPictures = true;
   bool ren_UiShapeInterior = true;
+  int ren_UiCacheTrace = 0;
+  bool ren_UiRasterCacheRestPlaces = true;
+  bool ren_UiShapeStripCache = true;
+  bool ren_UiRasterCacheGrow = true;
   bool gMsdfTextPending = false;
+
+  TConVar<bool> gTConVar_ren_UiRasterCacheGrow(
+    "ren_UiRasterCacheGrow",
+    "When the shapes and pictures the interface keeps in its raster cache don't fit its 2048x2048 texture, it grows "
+    "once to 4096x4096 (1, the default; 64 MB instead of 16); 0 keeps the smaller one and draws what doesn't fit "
+    "directly.",
+    &ren_UiRasterCacheGrow
+  );
+
+  TConVar<bool> gTConVar_ren_UiShapeStripCache(
+    "ren_UiShapeStripCache",
+    "A filled vector box too large for the interface's raster cache keeps its border strips there, each drawn once, "
+    "and works out only its middle each frame (1, the default); 0 works the strips out every frame too.",
+    &ren_UiShapeStripCache
+  );
+
+  TConVar<bool> gTConVar_ren_UiRasterCacheRestPlaces(
+    "ren_UiRasterCacheRestPlaces",
+    "After the interface's raster cache filled up twice in a short while it stops starting over for a while; new "
+    "shapes and pictures are still placed where it has room (1, the default); 0 places none until that time ends.",
+    &ren_UiRasterCacheRestPlaces
+  );
+
+  TConVar<int> gTConVar_ren_UiCacheTrace(
+    "ren_UiCacheTrace",
+    "Logs this many of the next vector shapes the interface works out directly, with why the raster cache had none "
+    "(0, the default, none); -1 adds how full the cache is to the SCFA_GPU_PROFILE reports instead.",
+    &ren_UiCacheTrace
+  );
 
   TConVar<bool> gTConVar_ren_UiShapeInterior(
     "ren_UiShapeInterior",
@@ -325,9 +358,11 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
 
     // Texels to the cache texture's clip space with the interface's own half-pixel offset (CD3DPrimBatcher::
     // SetToViewport): pixel centres fall the same way on the coordinates in both, so a piece's pixels map to texels.
-    VMatrix4 CacheComposite()
+    VMatrix4 CacheComposite(
+      const int side
+    )
     {
-      const float size = static_cast<float>(UiRasterCache::kSize);
+      const float size = static_cast<float>(side);
       VMatrix4 m{};
       m.r[0].x = 2.0f / size;
       m.r[1].y = -2.0f / size;
@@ -731,7 +766,10 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     UiRasterCache::Ticket ticket;
     bool queue = false;
     bool cached = false;
-    if (ren_UiRasterCache && !mCacheFailed && CacheableView(batcher)) {
+    const int w = static_cast<int>(std::ceil(maxX) - originX);
+    const int h = static_cast<int>(std::ceil(maxY) - originY);
+    const bool cacheable = ren_UiRasterCache && !mCacheFailed && CacheableView(batcher);
+    if (cacheable) {
       mCacheKey.assign(1, 's');
       AppendBytes(mCacheKey, &shape.mShape, sizeof(shape.mShape));
       AppendFloat(mCacheKey, shape.mLeft - originX);
@@ -742,8 +780,6 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
           AppendFloat(mCacheKey, ys[q][corner] - originY);
         }
       }
-      const int w = static_cast<int>(std::ceil(maxX) - originX);
-      const int h = static_cast<int>(std::ceil(maxY) - originY);
       cached = mCache.Find(mCacheKey, w, h, slot, queue, mRetaining != nullptr ? &ticket : nullptr);
     }
     if (mRetaining != nullptr) {
@@ -755,7 +791,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     }
 
     const auto shapeIndex = static_cast<std::uint32_t>(mPendingShapes.size());
-    const float texel = 1.0f / static_cast<float>(UiRasterCache::kSize);
+    const float texel = 1.0f / static_cast<float>(mCache.Side());
     // Worked out here, a filled box's middle is shaded by the shader's short interior path and its border strips by
     // the whole one (UiShapeQuad::mInterior), the same pixels both ways.
     const bool interior = !cached && ren_UiShapeInterior && shape.mHasInterior && !shape.mOriented && !shape.mHasHole;
@@ -794,23 +830,64 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
       }
       SCFA_PROFILE_COUNT("ui.shapes.interiorpixels", (middle[2] - middle[0]) * (middle[3] - middle[1]));
     }
+    // A box too large to keep whole keeps its border strips, each a piece of its own named like a whole shape.
+    bool fromCache[4] = {cached, cached, cached, cached};
+    UiRasterCache::Slot slots[4] = {slot, slot, slot, slot};
+    float pieceX[4] = {originX, originX, originX, originX};
+    float pieceY[4] = {originY, originY, originY, originY};
+    if (interior && ren_UiShapeStripCache && cacheable && !UiRasterCache::Fits(w, h)) {
+      for (int q = 0; q < quads; ++q) {
+        // the strips are axis-aligned rectangles: corner 0 the top left, corner 2 the bottom right
+        pieceX[q] = std::floor(xs[q][0]);
+        pieceY[q] = std::floor(ys[q][0]);
+        mCacheKey.assign(1, 'b');
+        AppendBytes(mCacheKey, &shape.mShape, sizeof(shape.mShape));
+        AppendFloat(mCacheKey, shape.mLeft - pieceX[q]);
+        AppendFloat(mCacheKey, shape.mTop - pieceY[q]);
+        for (int corner = 0; corner < 4; ++corner) {
+          AppendFloat(mCacheKey, xs[q][corner] - pieceX[q]);
+          AppendFloat(mCacheKey, ys[q][corner] - pieceY[q]);
+        }
+        const int sw = static_cast<int>(std::ceil(xs[q][2]) - pieceX[q]);
+        const int sh = static_cast<int>(std::ceil(ys[q][2]) - pieceY[q]);
+        bool stripQueue = false;
+        fromCache[q] = mCache.Find(mCacheKey, sw, sh, slots[q], stripQueue);
+        if (fromCache[q]) {
+          SCFA_PROFILE_COUNT("ui.cache.strips", 1);
+          SCFA_PROFILE_COUNT("ui.cache.strippixels", (xs[q][2] - xs[q][0]) * (ys[q][2] - ys[q][0]));
+        } else if (stripQueue) {
+          CacheJob job;
+          job.shape = shape;
+          job.color = color;
+          job.originX = pieceX[q];
+          job.originY = pieceY[q];
+          job.strip = true;
+          job.rect[0] = xs[q][0];
+          job.rect[1] = ys[q][0];
+          job.rect[2] = xs[q][2];
+          job.rect[3] = ys[q][2];
+          mCache.QueueDraw(mCacheKey, static_cast<std::uint32_t>(mCacheJobs.size()));
+          mCacheJobs.push_back(job);
+        }
+      }
+    }
     for (int q = 0; q < quads; ++q) {
       MsdfUiQuad quad;
       for (int corner = 0; corner < 4; ++corner) {
         quad.mX[corner] = xs[q][corner];
         quad.mY[corner] = ys[q][corner];
-        if (cached) {
+        if (fromCache[q]) {
           // the same pixel of the piece in the cache, whole texels away: both passes put a pixel's centre half way
           // across a coordinate (CacheComposite), as a texel's is
-          quad.mU[corner] = (xs[q][corner] - originX + static_cast<float>(slot.x)) * texel;
-          quad.mV[corner] = (ys[q][corner] - originY + static_cast<float>(slot.y)) * texel;
+          quad.mU[corner] = (xs[q][corner] - pieceX[q] + static_cast<float>(slots[q].x)) * texel;
+          quad.mV[corner] = (ys[q][corner] - pieceY[q] + static_cast<float>(slots[q].y)) * texel;
         } else {
           quad.mU[corner] = xs[q][corner] - shape.mLeft;
           quad.mV[corner] = ys[q][corner] - shape.mTop;
         }
         quad.mColor[corner] = color;
       }
-      quad.mKind = cached ? 3u : 1u;
+      quad.mKind = fromCache[q] ? 3u : 1u;
       quad.mShape = shapeIndex;
       // cut to the clip rectangle, its uv with it (both the shape's and the cache's are linear in the position)
       if (!batcher.HasClipRect() || ClipMsdfQuad(quad, batcher.GetClipRect())) {
@@ -827,6 +904,32 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     SCFA_PROFILE_COUNT("ui.shapes.pixels", area);
     if ((shape.mShape.mKind & 255u) == static_cast<std::uint32_t>(UiShapeKind::Line)) {
       SCFA_PROFILE_COUNT("ui.shapes.linepixels", area);
+    }
+    if (ren_UiCacheTrace > 0) {
+      --ren_UiCacheTrace;
+      const UiShapeGpu& s = shape.mShape;
+      scfa::Logf(
+        "UIR cachemiss frame=%u queue=%d rest=%d view=%d px=%.0f at=%.2f,%.2f box=%.2f,%.2f size=%.2fx%.2f kind=%u "
+        "fill=%08x core=%08x glow=%.3f halo=%.2f shadow=%.3f color=%08x",
+        mCache.Frame(),
+        queue ? 1 : 0,
+        mCache.Resting() ? 1 : 0,
+        CacheableView(batcher) ? 1 : 0,
+        area,
+        shape.mLeft,
+        shape.mTop,
+        s.mOriginX,
+        s.mOriginY,
+        s.mSizeX,
+        s.mSizeY,
+        s.mKind,
+        s.mFillTop,
+        s.mCoreColor,
+        s.mGlow,
+        s.mHaloWidth,
+        s.mShadowAlpha,
+        color
+      );
     }
     if (queue) {
       CacheJob job;
@@ -995,7 +1098,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     float us[4];
     float vs[4];
     PictureCorners(record->mViewBox, part, us, vs);
-    const float texel = 1.0f / static_cast<float>(UiRasterCache::kSize);
+    const float texel = 1.0f / static_cast<float>(mCache.Side());
     for (int corner = 0; corner < 4; ++corner) {
       quad.mX[corner] = xs[corner];
       quad.mY[corner] = ys[corner];
@@ -1172,10 +1275,24 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     if (!mInitialized || !IsActive()) {
       return;
     }
+    mCache.SetPlaceWhileResting(ren_UiRasterCacheRestPlaces); // for the next frame's pieces
+    mCache.SetGrow(ren_UiRasterCacheGrow);
     bool startedOver = false;
     const std::vector<UiRasterCache::Queued>& queued = mCache.Place(startedOver);
     if (startedOver) {
       SCFA_PROFILE_COUNT("ui.cache.startover", 1);
+    }
+    if (mCache.Resting()) {
+      SCFA_PROFILE_COUNT("ui.cache.resting", 1);
+    }
+    if (ren_UiCacheTrace < 0 && (mCache.Frame() & 15u) == 0u) {
+      // ren_UiCacheTrace -1: how full the cache is, as per-frame averages in the profile reports
+      const UiRasterCache::Usage usage = mCache.Measure();
+      SCFA_PROFILE_COUNT("ui.cache.rows", 16.0 * usage.rows);
+      SCFA_PROFILE_COUNT("ui.cache.live", 16.0 * usage.live);
+      SCFA_PROFILE_COUNT("ui.cache.livearea", 16.0 * static_cast<double>(usage.liveArea));
+      SCFA_PROFILE_COUNT("ui.cache.livecells", 16.0 * static_cast<double>(usage.liveCells));
+      SCFA_PROFILE_COUNT("ui.cache.entries", 16.0 * static_cast<double>(mCache.Size()));
     }
     if (queued.empty() || !ren_UiRasterCache || mCacheFailed || mCacheProgram == nullptr) {
       mCache.Drawn();
@@ -1192,20 +1309,25 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
       (void)UploadVecPacks(*pack);
     }
     bool fresh = false;
+    if (mCacheTarget && mCacheTargetSide != mCache.Side()) {
+      // it grew: a new texture of the new size (the old one goes once the GPU is done with it)
+      mCacheSurface.reset();
+      mCacheTarget.reset();
+      SCFA_PROFILE_COUNT("ui.cache.grew", 1);
+    }
     if (!mCacheTarget) {
       ID3DDeviceResources::RenderTargetHandle created{};
-      D3D_GetDevice()->GetResources()->CreateRenderTarget(
-        created, UiRasterCache::kSize, UiRasterCache::kSize, kCacheFormat
-      );
+      D3D_GetDevice()->GetResources()->CreateRenderTarget(created, mCache.Side(), mCache.Side(), kCacheFormat);
       mCacheTarget = created;
+      mCacheTargetSide = mCache.Side();
       if (mCacheTarget) {
         (void)mCacheTarget->GetSurface(mCacheSurface);
       }
       if (!mCacheSurface) {
         scfa::Logf(
           "UI raster cache: its %dx%d texture could not be made; pieces are drawn directly",
-          UiRasterCache::kSize,
-          UiRasterCache::kSize
+          mCache.Side(),
+          mCache.Side()
         );
         mCacheFailed = true;
         mCacheTarget.reset();
@@ -1230,10 +1352,10 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
       device->Clear(true, false, false, 0u, 1.0f, 0);
     }
     moho::math::Vector2i origin{0, 0};
-    moho::math::Vector2i size{UiRasterCache::kSize, UiRasterCache::kSize};
+    moho::math::Vector2i size{mCache.Side(), mCache.Side()};
     d3d->SetViewport(&origin, &size, 0.0f, 1.0f);
 
-    const VMatrix4 composite = CacheComposite();
+    const VMatrix4 composite = CacheComposite(mCache.Side());
     std::uint32_t drawn = 0u;
     for (const UiRasterCache::Queued& item : queued) {
       if (item.slot.w <= 0 || item.payload >= mCacheJobs.size()) {
@@ -1283,7 +1405,15 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
       } else {
         float xs[4][4];
         float ys[4][4];
-        const int quads = ShapeQuads(job.shape, xs, ys);
+        int quads = 1;
+        if (job.strip) {
+          const float x[4] = {job.rect[0], job.rect[2], job.rect[2], job.rect[0]};
+          const float y[4] = {job.rect[1], job.rect[1], job.rect[3], job.rect[3]};
+          std::copy(std::begin(x), std::end(x), xs[0]);
+          std::copy(std::begin(y), std::end(y), ys[0]);
+        } else {
+          quads = ShapeQuads(job.shape, xs, ys);
+        }
         const auto shapeIndex = static_cast<std::uint32_t>(mPendingShapes.size());
         mPendingShapes.push_back(job.shape.mShape);
         for (int q = 0; q < quads; ++q) {
