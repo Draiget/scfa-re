@@ -3185,6 +3185,22 @@ function Launcher:ProfileMenu(anchor)
     end, { width = 320 })
 end
 
+--- Those of a replay's sim mods (`uids`) that aren't installed; nil when that can't be said. One in the app's cache isn't:
+--- the game has it only while a replay plays (Launcher:StartReplay).
+local function MissingMods(uids)
+    local ok, installed = pcall(function() return import('/lua/mods.lua').AllMods() end)
+    if not ok or type(installed) ~= 'table' then
+        return nil
+    end
+    local missing = {}
+    for _, uid in uids do
+        if not installed[uid] then
+            table.insert(missing, uid)
+        end
+    end
+    return missing
+end
+
 --- Watches a replay file (a FAF replay is decoded first), as FAF's replay screen launches one. False and why when the
 --- game can't start it.
 function Launcher:WatchReplay(path, onStatus)
@@ -3224,16 +3240,8 @@ function Launcher:WatchReplay(path, onStatus)
     end
     -- Its sim mods, the ones not on this computer, from FAF's mod vault (as FAF's client does).
     self.modsTried = self.modsTried or {}
-    local missing = {}
-    if wanted and wanted.mods and wanted.mods[1] and not self.modsTried[path] and rawget(_G, 'FafLibrary_InstallMod') then
-        local okAll, all = pcall(function() return import('/lua/mods.lua').AllMods() end)
-        for _, uid in wanted.mods do
-            if okAll and type(all) == 'table' and not all[uid] then
-                table.insert(missing, uid)
-            end
-        end
-    end
-    if missing[1] then
+    local missing = wanted and wanted.mods and MissingMods(wanted.mods) or {}
+    if missing[1] and not self.modsTried[path] and rawget(_G, 'FafLibrary_InstallMod') then
         self.modsTried[path] = true
         return self:FetchReplayMods(path, missing, onStatus)
     end
@@ -3253,14 +3261,19 @@ function Launcher:WatchReplay(path, onStatus)
     if not ok then
         return false, playable
     end
-    return self:StartReplay(playable)
+    return self:StartReplay(playable, false, missing)
 end
 
-function Launcher:StartReplay(playable, live)
+--- `missing` (optional): the uids of its sim mods that aren't installed. The game takes those it fetched into the app's
+--- cache for as long as this replay plays.
+function Launcher:StartReplay(playable, live, missing)
     LOG('LAUNCHER: watching ' .. tostring(playable))
     if LaunchReplaySession(playable) ~= true then
         return false, live and T('The live stream is unavailable or requires different game files.') or
             T("the game couldn't start this replay")
+    end
+    if missing and missing[1] and rawget(_G, 'FafLibrary_UseFetchedMods') then
+        FafLibrary_UseFetchedMods(missing)
     end
     -- A live viewer address is single-use and cannot be reopened as a saved replay.
     SetFrontEndData('replay_filename', live and '' or playable)
@@ -3299,6 +3312,7 @@ function Launcher:WatchLiveReplay(uid)
     -- again after those jobs, in case the game has closed in the meantime.
     local compatible, reason = FafOnline_LiveReplay(uid, true)
     if not compatible then return Status(reason, true) end
+    local missing = {}
     local function Connect()
         if not Active() then return end
         local ok, why = FafOnline_LiveReplay(uid)
@@ -3311,7 +3325,7 @@ function Launcher:WatchLiveReplay(uid)
                 if not ready then return Status(result, true) end
                 if result ~= '' then
                     LOG('LAUNCHER: received the first live replay bytes for game ' .. uid)
-                    local started, reason = self:StartReplay(result, true)
+                    local started, reason = self:StartReplay(result, true, missing)
                     if not started then Status(reason, true) end
                     return
                 end
@@ -3321,14 +3335,14 @@ function Launcher:WatchLiveReplay(uid)
     end
     local function GetMods()
         if not Active() then return end
-        local missing = {}
         if item.mods and item.mods[1] then
-            local ok, installed = pcall(function() return import('/lua/mods.lua').AllMods() end)
-            if not ok or type(installed) ~= 'table' then
-                return Status(T('Could not check which sim mods are installed.'), true)
-            end
+            local uids = {}
             for _, mod in item.mods do
-                if not installed[mod.uid] then table.insert(missing, mod.uid) end
+                table.insert(uids, mod.uid)
+            end
+            missing = MissingMods(uids)
+            if not missing then
+                return Status(T('Could not check which sim mods are installed.'), true)
             end
         end
         if missing[1] then
@@ -3466,10 +3480,10 @@ end
 
 --- One version of a mod from FAF's mod vault, by its uid, installed where the game sees it at once: true, else false
 --- and why. For a thread, as it waits for the vault and the download. `active` (optional) says whether it is still
---- wanted, asked before the download. `forGame`: only a replay needs it, so on Android it stays in the app's cache,
---- from where the next replay takes it without the vault.
+--- wanted, asked before the download. `forGame`: only a replay needs it, so on Android it goes into the app's cache, where
+--- the replay takes it from as it starts (Launcher:StartReplay), and the next one that needs it.
 function Launcher:FetchMod(uid, active, forGame)
-    if forGame and rawget(_G, 'FafLibrary_UseFetchedMod') and FafLibrary_UseFetchedMod(uid) then
+    if forGame and rawget(_G, 'FafLibrary_HasFetchedMod') and FafLibrary_HasFetchedMod(uid) then
         return true
     end
     local function Wait(id)
@@ -3498,8 +3512,8 @@ function Launcher:FetchMod(uid, active, forGame)
     return true
 end
 
---- A replay's sim mods from FAF's mod vault (each version by uid), installed where the game sees them at once; then
---- Watch goes on. One the vault doesn't have: it says so, and Watch again plays without it.
+--- A replay's sim mods from FAF's mod vault (each version by uid), for this replay (FetchMod's forGame); then Watch goes
+--- on. One the vault doesn't have: it says so, and Watch again plays without it.
 function Launcher:FetchReplayMods(path, uids, onStatus, resumeLive, active)
     local function Say(text, bad)
         if onStatus then

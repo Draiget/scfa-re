@@ -952,6 +952,12 @@ namespace moho
   int DISK_UnmountNow(const char* mountpoint);
 
   /**
+   * Added in our engine implementation (a replay's mods from the app's cache): every folder mounted at `mountpoint` is
+   * mounted at `target` instead, the rest of the file system as it was. How many there were.
+   */
+  int DISK_MoveMountNow(const char* mountpoint, const char* target);
+
+  /**
    * Returns a copy of startup-configured URL protocols allowed by the disk layer.
    */
   [[nodiscard]] std::vector<std::wstring> DISK_GetAllowedProtocols();

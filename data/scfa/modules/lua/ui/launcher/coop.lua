@@ -222,6 +222,8 @@ function FetchMap(view, mission, after)
             end
         end
         if not failure then
+            -- Among the player's maps, not in the app's cache (no forGame): they picked the mission, and it can be
+            -- played again without a network.
             local install, err = FafLibrary_InstallMap({ url = url, name = mission.folder })
             local state = install and Wait(install, true)
             if not install or not state or state.state ~= 'done' then

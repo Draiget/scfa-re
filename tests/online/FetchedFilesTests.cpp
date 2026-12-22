@@ -6,6 +6,8 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -37,6 +39,30 @@ namespace
     ) const
     {
       return moho::fetched::Place(mFolders, files, forGame);
+    }
+
+    /** A map's archive of one version, unpacked; its folder. */
+    [[nodiscard]] std::filesystem::path Install(
+      const std::string& terrain,
+      const bool forGame
+    ) const
+    {
+      const auto folder = moho::fetched::Install(
+        {{"seton/", ""}, {"seton/seton_scenario.lua", "scenario"}, {"seton\\env\\seton.scmap", terrain}},
+        "seton",
+        mFolders,
+        forGame
+      );
+      EXPECT_TRUE(folder) << folder.error();
+      return folder.value_or(std::filesystem::path());
+    }
+
+    [[nodiscard]] static std::string Read(
+      const std::filesystem::path& file
+    )
+    {
+      std::ifstream in(file, std::ios::binary);
+      return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     }
 
     std::filesystem::path mRoot;
@@ -78,6 +104,50 @@ namespace
     EXPECT_EQ(moho::fetched::Find(mFolders, "nowhere"), mFolders.own / "nowhere");
   }
 
+  TEST_F(
+    FetchedFiles,
+    WhatTheGameFetchedReplacesOnlyItsOwnOlderCopy
+  )
+  {
+    const std::filesystem::path theirs = Install("the player's", false);
+    EXPECT_EQ(theirs, mFolders.own / "seton");
+    EXPECT_FALSE(moho::fetched::Cached(mFolders, theirs));
+    (void)Install("older", true);
+    const std::filesystem::path cached = Install("newer", true);
+    EXPECT_EQ(cached, mFolders.cache / "seton");
+    EXPECT_TRUE(moho::fetched::Cached(mFolders, cached));
+    EXPECT_EQ(Read(cached / "env" / "seton.scmap"), "newer");
+    EXPECT_EQ(Read(theirs / "env" / "seton.scmap"), "the player's");
+    EXPECT_FALSE(std::filesystem::exists(mFolders.cache / "seton.part"));
+  }
+
+  // The player chose it now: a copy in the cache would only take room, and come back once theirs is removed.
+  TEST_F(
+    FetchedFiles,
+    WhatThePlayerGetsTakesTheCachedCopyAway
+  )
+  {
+    ASSERT_TRUE(std::filesystem::is_directory(Install("fetched", true)));
+    const std::filesystem::path theirs = Install("chosen", false);
+    EXPECT_EQ(Read(theirs / "env" / "seton.scmap"), "chosen");
+    EXPECT_FALSE(std::filesystem::exists(mFolders.cache / "seton"));
+  }
+
+  TEST_F(
+    FetchedFiles,
+    ACachedFolderIsWholeUntilAFileOfItGoes
+  )
+  {
+    const std::filesystem::path cached = Install("terrain", true);
+    EXPECT_TRUE(moho::fetched::Whole(cached));
+    std::filesystem::remove(cached / "env" / "seton.scmap");
+    EXPECT_FALSE(moho::fetched::Whole(cached)) << "its scenario is still there";
+    (void)Install("terrain", true);
+    std::filesystem::remove(cached / ".whole");
+    EXPECT_FALSE(moho::fetched::Whole(cached));
+    EXPECT_FALSE(moho::fetched::Whole(mFolders.cache / "nowhere"));
+  }
+
   // Windows, Linux and macOS have one folder for both.
   TEST_F(
     FetchedFiles,
@@ -87,5 +157,9 @@ namespace
     mFolders.cache = mFolders.own;
     EXPECT_EQ(Place({"mod_info.lua"}), mFolders.own);
     EXPECT_EQ(moho::fetched::Find(mFolders, "Balance"), mFolders.own / "Balance");
+    const std::filesystem::path folder = Install("terrain", true);
+    EXPECT_FALSE(moho::fetched::Cached(mFolders, folder));
+    EXPECT_TRUE(std::filesystem::exists(folder / "seton_scenario.lua"));
+    EXPECT_FALSE(std::filesystem::exists(folder / ".whole")) << "FAF's client reads this folder too";
   }
 } // namespace
