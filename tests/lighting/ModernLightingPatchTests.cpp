@@ -104,6 +104,10 @@ TEST(
   EXPECT_EQ(Count(text, "float3 PBR(\n    NORMALMAPPED_VERTEX vertex,"), 1u);
   EXPECT_EQ(Count(text, "float3 ScfaClassicPBR(\n    NORMALMAPPED_VERTEX vertex,"), 1u);
   EXPECT_EQ(Count(text, "return ScfaModernMeshPBR("), 1u);
+  // what faces down takes the ground's light (ren_ModernGroundBounce) in place of the cube's floor
+  EXPECT_EQ(Count(text, "float4 scfaGroundLight = float4(0, 0, 0, 0);"), 1u);
+  EXPECT_EQ(Count(text, "scfaGroundLight.rgb, below * scfaGroundLight.w);"), 1u);
+  EXPECT_EQ(Count(text, "scfaGroundLight.rgb, mirrorBelow);"), 1u);
   EXPECT_EQ(Braces(text), Braces(original));
   // the new PBR() comes after the old one and before its first caller (PBR_UEF)
   EXPECT_LT(text.find("float3 ScfaClassicPBR("), text.find("float3 PBR("));

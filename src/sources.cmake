@@ -296,6 +296,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/lights/LightBinding.cpp
   moho/render/lights/PropsMaterialPatch.cpp
   moho/render/lighting/ModernLighting.cpp
+  moho/render/lighting/MapGroundColour.cpp
   moho/render/lighting/ModernLightingPatch.cpp
   moho/render/lighting/SkyIrradiance.cpp
   moho/render/lights/LightDebugView.cpp
