@@ -1166,6 +1166,12 @@ namespace moho
   [[nodiscard]] moho::math::Vector3f ResolveCommandGraphAnchorWorldPosition(UserCommandIssueHelper& helper) noexcept;
 
   /**
+   * Added in our engine implementation: what a command is aimed at now, the UI's own edits the sim has not taken yet
+   * included, in the form `ISSUE_SetCommandTarget` aims it again. Griff's undo of a waypoint's drag keeps it.
+   */
+  [[nodiscard]] UserTarget CommandTarget(const UserCommandIssueHelper& helper);
+
+  /**
    * Defined in CUIWorldView.cpp (a free function, not a UICommandGraph member - it has two independent callers,
    * `UICommandGraph:: DrawCommandOrderline` and `moho::DrawPathPreview`). See that definition for the full doc comment.
    */
