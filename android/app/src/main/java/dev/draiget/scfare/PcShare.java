@@ -244,7 +244,7 @@ final class PcShare {
                 throw e; // FileNotFoundException: the phone's storage won't take the file
             } catch (IOException e) {
                 if (SystemClock.elapsedRealtime() - heard.get() >= PATIENCE_MS) {
-                    throw new IOException("the computer no longer answers", e);
+                    throw new Gone(e);
                 }
                 if (out.length() > before) {
                     attempt = 0;
@@ -276,6 +276,13 @@ final class PcShare {
         Status(int status) {
             super(status == HttpURLConnection.HTTP_FORBIDDEN ? "the computer stopped sharing"
                 : "HTTP " + status + " from the computer", null);
+        }
+    }
+
+    /** Nothing came from the computer for PATIENCE_MS. */
+    static final class Gone extends Final {
+        Gone(IOException last) {
+            super("the computer no longer answers", last);
         }
     }
 

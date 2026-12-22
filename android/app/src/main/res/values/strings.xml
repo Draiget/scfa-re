@@ -40,6 +40,8 @@
     <string name="share_take_mods">UI mods only</string>
     <string name="share_no_mods">the computer\'s game doesn\'t share UI mods: update it</string>
     <string name="share_mods_in">The UI mods are here. The game turns them on when it starts</string>
+    <string name="share_mods_left_out">These UI mods didn\'t come along:\n%1$s</string>
+    <string name="share_mods_failed">The UI mods didn\'t come along: %1$s</string>
     <string name="share_bad_address">Enter the address as the computer shows it</string>
     <string name="share_bad_pin">Enter the six digits of the PIN</string>
     <string name="share_have_all">The files are here already. From computer takes them again</string>

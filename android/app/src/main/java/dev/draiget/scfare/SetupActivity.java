@@ -293,7 +293,8 @@ public class SetupActivity extends Activity {
     /**
      * Both kinds of game files from a computer's share, Forged Alliance's, then FAF's (FafFiles takes each package from
      * the computer that has FAF's newest): the kind that isn't on the phone yet, or both again when both are. The UI
-     * mods come first: they are small, so they are in even when the transfer breaks off later.
+     * mods come first: they are small, so they are in even when the transfer breaks off later. What can't be had of them
+     * is said and holds up nothing else.
      */
     private void receive(String host, int port, String pin) {
         if (busy) {
@@ -312,9 +313,10 @@ public class SetupActivity extends Activity {
             PcShare.Unfinished.keep(this, host, port, pin);
             if (!offer.get().mods().isEmpty()) {
                 GameFiles.Result mods = GameFiles.receiveMods(this, offer.get(), (bytes, total) -> {}, cancelled);
-                if (mods.status != GameFiles.Result.Status.OK) {
+                if (mods.status == GameFiles.Result.Status.CANCELLED) {
                     return mods;
                 }
+                runOnUiThread(() -> sayLeftOut(mods));
             }
             return fa ? GameFiles.receive(this, offer.get(), progress, cancelled) : fafJob.run(progress);
         };
@@ -332,6 +334,7 @@ public class SetupActivity extends Activity {
         if (busy) {
             return;
         }
+        AtomicReference<GameFiles.Result> mods = new AtomicReference<>();
         run(GameFiles.Kind.FA, R.string.receiving, R.string.receive_failed, progress -> {
             AtomicReference<PcShare.Offer> offer = new AtomicReference<>();
             GameFiles.Result asked = ask(host, port, pin, offer);
@@ -341,8 +344,27 @@ public class SetupActivity extends Activity {
             if (offer.get().mods().isEmpty()) {
                 return GameFiles.Result.failed(getString(R.string.share_no_mods));
             }
-            return GameFiles.receiveMods(this, offer.get(), progress, cancelled);
-        }, () -> Toast.makeText(this, R.string.share_mods_in, Toast.LENGTH_LONG).show());
+            mods.set(GameFiles.receiveMods(this, offer.get(), progress, cancelled));
+            return mods.get();
+        }, () -> {
+            if (mods.get().reason.isEmpty()) {
+                Toast.makeText(this, R.string.share_mods_in, Toast.LENGTH_LONG).show();
+            } else {
+                sayLeftOut(mods.get());
+            }
+        });
+    }
+
+    /** Names the UI mods that `mods` (receiveMods) left out, if any, or says why none came. */
+    private void sayLeftOut(GameFiles.Result mods) {
+        if (mods.reason.isEmpty() || isFinishing() || isDestroyed()) {
+            return;
+        }
+        boolean some = mods.status == GameFiles.Result.Status.OK;
+        new AlertDialog.Builder(this)
+            .setMessage(getString(some ? R.string.share_mods_left_out : R.string.share_mods_failed, mods.reason))
+            .setPositiveButton(android.R.string.ok, null)
+            .show();
     }
 
     /** What the computer gives for `pin` into `offer`; how it failed, or null when it didn't. */

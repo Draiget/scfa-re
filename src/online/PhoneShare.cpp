@@ -339,18 +339,21 @@ std::expected<std::vector<PhoneShareFile>, std::string> scfa::online::PhoneShare
   return files;
 }
 
-std::expected<std::vector<PhoneShareFile>, std::string> scfa::online::PhoneShareMods(
+scfa::online::PhoneShareModFiles scfa::online::PhoneShareMods(
   const std::vector<std::filesystem::path>& folders,
   std::string list
 )
 {
-  std::vector<PhoneShareFile> files;
-  std::error_code error;
+  PhoneShareModFiles mods;
   for (const std::filesystem::path& folder : folders) {
+    const std::string name = Utf8(folder.filename());
+    std::error_code error;
     if (!std::filesystem::is_directory(folder, error)) {
+      mods.leftOut.push_back(name + ": " + (error ? error.message() : "it is no folder"));
       continue;
     }
-    const std::string root = "mods/" + Utf8(folder.filename()) + "/";
+    const std::string root = "mods/" + name + "/";
+    std::vector<PhoneShareFile> files;
     std::filesystem::recursive_directory_iterator below(folder, error);
     for (; !error && below != std::filesystem::recursive_directory_iterator(); below.increment(error)) {
       if (Utf8(below->path().filename()).starts_with('.')) {
@@ -367,15 +370,15 @@ std::expected<std::vector<PhoneShareFile>, std::string> scfa::online::PhoneShare
       files.push_back({root + Utf8(below->path().lexically_relative(folder)), below->path(), size});
     }
     if (error) {
-      return std::unexpected("can't read " + Utf8(folder) + ": " + error.message());
+      mods.leftOut.push_back(name + ": " + error.message());
+    } else {
+      std::ranges::move(files, std::back_inserter(mods.files));
     }
   }
-  std::sort(files.begin(), files.end(), [](const PhoneShareFile& a, const PhoneShareFile& b) {
-    return a.name < b.name;
-  });
+  std::ranges::sort(mods.files, {}, &PhoneShareFile::name);
   const std::uint64_t size = list.size();
-  files.push_back({"mods/list.json", {}, size, std::move(list)});
-  return files;
+  mods.files.push_back({"mods/list.json", {}, size, std::move(list)});
+  return mods;
 }
 
 std::vector<std::string> scfa::online::PhoneShareAddresses()

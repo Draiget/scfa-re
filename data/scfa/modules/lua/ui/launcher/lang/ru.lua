@@ -190,6 +190,7 @@ Strings = {
     ['Sharing %s. Waiting for the phone.'] = 'Раздаётся: %s. Ожидание телефона.',
     ['The app may not list this computer: enter the address and the PIN by hand.'] =
         'Приложение может не увидеть этот компьютер: введите адрес и PIN-код вручную.',
+    ['UI mods left out: %s.'] = 'Моды интерфейса, которые не передаются: %s.',
     -- Play: the games list (launcher.lua)
     ['not signed in'] = 'не выполнен вход',
     ['signed in'] = 'вход выполнен',

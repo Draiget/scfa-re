@@ -1,16 +1,24 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
 // A profile as a file (Options > Profile, Export and Import): preferences as JSON and back
-// (src/moho/app/ProfileFile.h), and what the launcher puts in and takes out (profilefile.lua).
+// (src/moho/app/ProfileFile.h), and what the launcher puts in and takes out (profilefile.lua). And where the UI mods it
+// gives a phone are on the disk (src/moho/app/ModFolder.h).
 
+#include <cstdint>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <memory>
 #include <string>
+#include <system_error>
 
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "moho/app/ModFolder.h"
 #include "moho/app/ProfileFile.h"
+#include "moho/misc/FileWaitHandleSet.h"
+#include "moho/sim/CVFSImpl.h"
 
 namespace
 {
@@ -381,11 +389,8 @@ namespace
   )
   {
     StandIns();
-    Run(R"(
-      function DiskToLocal(path) return 'C:' .. path end
-      disk.hud.location = '/mods/HUD'
-      list, folders = ForShare())");
-    EXPECT_TRUE(Bool("return table.getn(folders) == 1 and folders[1] == 'C:/mods/HUD'"));
+    Run("disk.hud.location = '/mods/hud' list, folders = ForShare()");
+    EXPECT_TRUE(Bool("return table.getn(folders) == 1 and folders[1] == '/mods/hud'")) << "as the game mounts it";
     EXPECT_TRUE(
       Bool("return table.getn(list.uiMods) == 1 and list.uiMods[1].uid == 'hud' and next(list.profile) == nil")
     );
@@ -408,5 +413,81 @@ namespace
     );
     EXPECT_EQ(Str("return notice"), "1 UI mod is on.");
     EXPECT_EQ(Num("return table.getn(dialogs)"), 1);
+  }
+
+  void Put(
+    std::string& out,
+    const std::uint32_t value,
+    const int bytes
+  )
+  {
+    for (int i = 0; i < bytes; ++i) {
+      out.push_back(static_cast<char>(value >> (8 * i)));
+    }
+  }
+
+  /** An archive that lists the empty file `name`, which is all a lookup reads of one. */
+  void WriteArchive(
+    const std::filesystem::path& path,
+    const std::string& name
+  )
+  {
+    std::string directory;
+    Put(directory, 0x02014B50u, 4);
+    Put(directory, 20, 2);      // made by
+    Put(directory, 20, 2);      // needed
+    directory.append(20, '\0'); // stored, no size
+    Put(directory, static_cast<std::uint32_t>(name.size()), 2);
+    directory.append(16, '\0'); // no more fields; its data would be at 0
+    directory += name;
+    std::string end;
+    Put(end, 0x06054B50u, 4);
+    Put(end, 0, 4);
+    Put(end, 1, 2);
+    Put(end, 1, 2);
+    Put(end, static_cast<std::uint32_t>(directory.size()), 4);
+    Put(end, 0, 4); // the directory starts the file
+    Put(end, 0, 2);
+    std::ofstream(path, std::ios::binary) << directory << end;
+  }
+
+  TEST(
+    ModFolderOnDisk,
+    IsTheFolderThatTheMountedModCameFrom
+  )
+  {
+    // As FAF mounts the vault's mods: each folder at /mods/<its name>.
+    const std::filesystem::path root = std::filesystem::temp_directory_path() / "scfa-mod-folder-test";
+    std::error_code error;
+    std::filesystem::remove_all(root, error);
+    const std::filesystem::path folder = root / "Vault" / "mods" / "HUD Plus";
+    std::filesystem::create_directories(folder);
+    std::ofstream(folder / "mod_info.lua", std::ios::binary) << "name = 'HUD Plus'";
+    WriteArchive(root / "packed.scd", "packed/mod_info.lua");
+    fa::vector<moho::SVFSMountPoint> mounts;
+    mounts.push_back(moho::SVFSMountPoint(folder.string().c_str(), "/mods/HUD Plus"));
+    mounts.push_back(moho::SVFSMountPoint((root / "packed.scd").string().c_str(), "/mods"));
+    auto vfs = std::make_unique<moho::CVFSImpl>(mounts, root);
+    moho::CVirtualFileSystem* const before = moho::DISK_ExchangeVFS(vfs.get());
+
+    // mods.lua's locations are the folders of what this finds.
+    fa::vector<fa::string> infos;
+    vfs->EnumerateFiles("/mods", "*mod_info.lua", true, &infos);
+    ASSERT_EQ(infos.size(), 2u);
+    EXPECT_EQ(infos[0].view(), "/mods/hud plus/mod_info.lua");
+    EXPECT_EQ(infos[1].view(), "/mods/packed/mod_info.lua");
+
+    const auto found = moho::ModFolderOnDisk("/mods/hud plus");
+    const auto packed = moho::ModFolderOnDisk("/mods/packed");
+    const auto gone = moho::ModFolderOnDisk("/mods/gone");
+    (void)moho::DISK_ExchangeVFS(before);
+    vfs.reset();
+
+    ASSERT_TRUE(found.has_value()) << found.error();
+    EXPECT_TRUE(std::filesystem::equivalent(*found, folder, error)) << found->string();
+    EXPECT_EQ(found->filename(), "HUD Plus") << "the disk's spelling";
+    EXPECT_EQ(packed.error_or(""), "it is in an archive");
+    EXPECT_EQ(gone.error_or(""), "it isn't there any more");
+    std::filesystem::remove_all(root, error);
   }
 } // namespace

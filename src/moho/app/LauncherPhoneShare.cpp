@@ -10,6 +10,7 @@
 
 #if !SCFA_PLATFORM_ANDROID // the phone is the share's other side: the app takes the files (PcShare.java)
 
+#include <algorithm>
 #include <cstdint>
 #include <expected>
 #include <filesystem>
@@ -23,6 +24,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/app/LauncherPaths.h"
+#include "moho/app/ModFolder.h"
 #include "moho/app/OnlineLauncher.h"
 #include "moho/app/ProfileFile.h"
 #include "moho/lua/CScrLuaBinder.h"
@@ -72,6 +74,19 @@ namespace
     lua_rawset(L, -3);
   }
 
+  void PushStrings(
+    lua_State* const L,
+    const std::vector<std::string>& values
+  )
+  {
+    lua_newtable(L);
+    int index = 1;
+    for (const std::string& value : values) {
+      lua_pushstring(L, value.c_str());
+      lua_rawseti(L, -2, index++);
+    }
+  }
+
   void SetStrings(
     lua_State* const L,
     const char* const key,
@@ -79,12 +94,7 @@ namespace
   )
   {
     lua_pushstring(L, key);
-    lua_newtable(L);
-    int index = 1;
-    for (const std::string& value : values) {
-      lua_pushstring(L, value.c_str());
-      lua_rawseti(L, -2, index++);
-    }
+    PushStrings(L, values);
     lua_rawset(L, -3);
   }
 
@@ -148,9 +158,10 @@ namespace
 
   /**
    * The UI mods that are on, from the call's arguments (ScfaPhoneShare_Start): nothing without them. The list goes as a
-   * profile file with the mods alone, which the phone's launcher reads as it reads any.
+   * profile file with the mods alone, which the phone's launcher reads as it reads any. It names every mod, so the
+   * launcher there also says which of them didn't come.
    */
-  std::expected<std::vector<scfa::online::PhoneShareFile>, std::string> UiMods(
+  scfa::online::PhoneShareModFiles UiMods(
     lua_State* const L
   )
   {
@@ -159,19 +170,27 @@ namespace
     }
     auto list = moho::profile_file::TableText(L, 1);
     if (!list) {
-      return std::unexpected(list.error());
+      return {.files = {}, .leftOut = {"all of them: " + list.error()}}; // no use on the phone without their list
     }
     std::vector<std::filesystem::path> folders;
+    std::vector<std::string> leftOut;
     for (int i = 1;; ++i) {
       lua_rawgeti(L, 2, i);
       if (lua_type(L, -1) != LUA_TSTRING) {
         lua_pop(L, 1);
         break;
       }
-      folders.push_back(moho::NativeFolder(lua_tostring(L, -1)));
+      const std::string location = lua_tostring(L, -1);
+      if (auto folder = moho::ModFolderOnDisk(location)) {
+        folders.push_back(std::move(*folder));
+      } else {
+        leftOut.push_back(location.substr(location.rfind('/') + 1) + ": " + folder.error());
+      }
       lua_pop(L, 1);
     }
-    return scfa::online::PhoneShareMods(folders, std::move(*list));
+    auto mods = scfa::online::PhoneShareMods(folders, std::move(*list));
+    std::ranges::move(leftOut, std::back_inserter(mods.leftOut));
+    return mods;
   }
 
   int StartBody(
@@ -203,10 +222,7 @@ namespace
       return Fail(L, "No Forged Alliance game files in " + moho::PathToUtf8(*game));
     }
     auto mods = UiMods(L);
-    if (!mods) {
-      return Fail(L, mods.error());
-    }
-    for (scfa::online::PhoneShareFile& file : *mods) {
+    for (scfa::online::PhoneShareFile& file : mods.files) {
       bytes += file.size;
       files->push_back(std::move(file));
     }
@@ -223,8 +239,12 @@ namespace
       static_cast<unsigned long long>(bytes >> 20),
       static_cast<unsigned>(gShare.State().port)
     );
+    for (const std::string& mod : mods.leftOut) {
+      scfa::Warnf("PHONE SHARE: a UI mod is left out, %s", mod.c_str());
+    }
     lua_pushboolean(L, 1);
-    return 1;
+    PushStrings(L, mods.leftOut);
+    return 2;
   }
 
   int StopBody(
@@ -301,9 +321,9 @@ namespace
       &Binding<&StartBody>,
       nullptr,
       "<global>",
-      "bool, string ScfaPhoneShare_Start(uiMods, folders) - shares Forged Alliance's and FAF's game files with the "
-      "Android app on this network (ScfaPhoneShare_State), and the mods in the folders with their list; false and why "
-      "not."
+      "bool, table|string ScfaPhoneShare_Start(uiMods, folders) - shares Forged Alliance's and FAF's game files with "
+      "the Android app on this network (ScfaPhoneShare_State), and the mods in the mounted folders with their list; "
+      "true and the mods it leaves out with why, or false and why not."
     );
     static moho::CScrLuaBinder stop(
       moho::SCR_UserLuaInitSet(),

@@ -44,7 +44,7 @@ local function StopReason(text)
 end
 
 function Build(launcher, parent, options)
-    local view = { address = 1 }
+    local view = { address = 1, leftOut = {} }
     options.phoneView = view
     local low = Theme.Low()
     local at = low and kLow or kRoomy
@@ -228,6 +228,7 @@ function Build(launcher, parent, options)
         else
             local ok, why = ScfaPhoneShare_Start(ProfileFile.ForShare())
             self.problem = (not ok) and why or nil
+            self.leftOut = ok and why or {}
             self.address = 1
         end
         self:Update()
@@ -286,7 +287,11 @@ function Build(launcher, parent, options)
         if not state.announcing then
             text = text .. ' ' .. T('The app may not list this computer: enter the address and the PIN by hand.')
         end
-        self:Say(text, C.good)
+        local leftOut = table.getn(self.leftOut) > 0
+        if leftOut then
+            text = text .. ' ' .. T('UI mods left out: %s.', table.concat(self.leftOut, ', '))
+        end
+        self:Say(text, leftOut and C.warn or C.good)
     end
 
     function view:Refresh()

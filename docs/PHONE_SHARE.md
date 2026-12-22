@@ -46,8 +46,11 @@ FAF's file list, but most bytes come over the local network.
 
 The UI mods wait in `shared-mods/` until the game starts. The launcher then moves each folder to the player's mods,
 over an older one of its name, turns the listed mods on beside those that are on already, and says so in a notice, or
-in a dialog when one isn't on. Only UI mods are turned on. A mod that is an archive on the computer has no folder to
-give, so the phone names it as not installed.
+in a dialog when one isn't on. Only UI mods are turned on. When a folder can't be moved, the older one stays.
+
+A mod that can't come along holds up nothing else. The computer leaves out one that it can't read, or that is an
+archive and so has no folder to give, and names it under **Start sharing**; the phone names one that it couldn't
+receive. The list still has such a mod, so the phone's launcher also names it as not installed.
 
 A transfer that stops goes on where it stopped, also inside a file. While the app is open it tries Forged Alliance's
 files again by itself until nothing has come in for two minutes, so a phone that loses its Wi-Fi for a moment only
@@ -103,6 +106,7 @@ is written in Dart and Rust, while the game and the app are C++ and Java. The sh
 | Launcher bindings `ScfaPhoneShare_Start`, `_Stop`, `_State`, `_Qr` | `src/moho/app/LauncherPhoneShare.cpp` |
 | Options tab | `data/scfa/modules/lua/ui/launcher/phonepage.lua` |
 | Which UI mods go, and turning them on on the phone | `ForShare`, `TakeShared` in `data/scfa/modules/lua/ui/launcher/profilefile.lua` |
+| Where a mounted mod is on the computer | `src/moho/app/ModFolder.h`, `.cpp` |
 | Moving them to the player's mods | `src/moho/app/SharedMods.h`, `.cpp`, `FafLibrary_TakeSharedMods` in `src/moho/app/LauncherLibrary.cpp` |
 | App: finding computers, the PIN, the download | `android/.../PcShare.java`, `GameFiles.receive`, `GameFiles.receiveMods`, `FafFiles.download` |
 | Tests | `tests/online/PhoneShareTests.cpp`, `tests/online/QrCodeTests.cpp` (`scfa_online_tests`), `tests/lua/LuaLauncherProfileFileTests.cpp` (`scfa_lua_tests`) |

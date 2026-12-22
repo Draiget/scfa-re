@@ -9,6 +9,7 @@ import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.os.StatFs;
 import android.provider.DocumentsContract;
+import android.text.format.Formatter;
 import android.util.Log;
 
 import java.io.BufferedReader;
@@ -23,7 +24,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Function;
 
 /**
  * The game's files on the phone, laid out as tools/release/linux/scfa-launch lays them out on Linux. The engine finds
@@ -66,7 +70,10 @@ final class GameFiles {
         enum Status { OK, NOT_GAME_FOLDER, ENCRYPTED, NO_ROOM, FAILED, CANCELLED }
 
         final Status status;
-        /** NO_ROOM: the bytes still needed; FAILED: the reason; ENCRYPTED: the file that needs a password. */
+        /**
+         * NO_ROOM: the bytes still needed; FAILED: the reason; ENCRYPTED: the file that needs a password; OK of
+         * receiveMods: the mods left out, a line each with why.
+         */
         final long bytes;
         final String reason;
 
@@ -384,31 +391,54 @@ final class GameFiles {
     /**
      * Takes the UI mods that are on on a computer from its share: its mods/... files, with the list of them. They wait
      * in shared-mods/ for the launcher, which moves them to the player's mods and turns them on at its next start
-     * (src/moho/app/SharedMods.h). Whole each time, as they are small next to the game's files.
+     * (src/moho/app/SharedMods.h). Whole each time, as they are small next to the game's files. A mod that can't be had
+     * is left out, and the result names it; the others come.
      */
     static Result receiveMods(Context context, PcShare.Offer offer, Progress progress, AtomicBoolean cancelled) {
         try {
-            List<PcShare.Shared> files = new ArrayList<>();
+            List<PcShare.Shared> list = new ArrayList<>();
+            Map<String, List<PcShare.Shared>> mods = new TreeMap<>(); // each one's folder and its files
             long size = 0;
             for (PcShare.Shared file : offer.mods()) {
                 if (staysInside(file.name)) {
-                    files.add(file);
+                    String path = file.name.substring(PcShare.MODS.length());
+                    int slash = path.indexOf('/');
+                    (slash < 0 ? list : mods.computeIfAbsent(path.substring(0, slash), mod -> new ArrayList<>()))
+                        .add(file);
                     size += file.size;
                 }
-            }
-            long room = new StatFs(home(context).getPath()).getAvailableBytes() - ROOM_KEPT;
-            if (size > room) {
-                return Result.noRoom(size - Math.max(room, 0));
             }
             File shared = new File(home(context), "shared-mods");
             File part = part(shared);
             deleteTree(part);
+            Function<PcShare.Shared, File> place = file -> new File(part, file.name.substring(PcShare.MODS.length()));
+            PcShare.fetch(offer, list, place, bytes -> {}, cancelled);
+            List<String> leftOut = new ArrayList<>();
             long all = size;
-            PcShare.fetch(offer, files, file -> new File(part, file.name.substring(PcShare.MODS.length())),
-                bytes -> progress.copied(bytes, all), cancelled);
+            long done = 0;
+            for (Map.Entry<String, List<PcShare.Shared>> mod : mods.entrySet()) {
+                long before = done;
+                for (PcShare.Shared file : mod.getValue()) {
+                    done += file.size;
+                }
+                try {
+                    long room = new StatFs(home(context).getPath()).getAvailableBytes() - ROOM_KEPT;
+                    if (done - before > room) {
+                        throw new IOException(context.getString(R.string.no_room,
+                            Formatter.formatShortFileSize(context, done - before - Math.max(room, 0))));
+                    }
+                    PcShare.fetch(offer, mod.getValue(), place, bytes -> progress.copied(before + bytes, all),
+                        cancelled);
+                } catch (PcShare.Cancelled | PcShare.Gone e) {
+                    throw e; // the next mod would only wait as long again
+                } catch (IOException e) {
+                    deleteTree(new File(part, mod.getKey()));
+                    leftOut.add(mod.getKey() + ": " + e.getMessage());
+                }
+            }
             deleteTree(shared); // an earlier transfer's that no launcher took yet
             rename(part, shared);
-            return Result.of(Result.Status.OK);
+            return new Result(Result.Status.OK, 0, String.join("\n", leftOut));
         } catch (PcShare.Cancelled e) {
             return Result.of(Result.Status.CANCELLED);
         } catch (IOException | RuntimeException e) {

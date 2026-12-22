@@ -25,6 +25,9 @@ namespace moho::shared_mods
     std::vector<std::string> problems;
   };
 
-  /** Moves the mods' folders in `from` into `into`, each over one of its name, and removes `from`. */
+  /**
+   * Moves the mods' folders in `from` into `into`, each over one of its name, and removes `from`. One that can't be
+   * moved leaves the player's folder of its name as it was.
+   */
   [[nodiscard]] Taken Take(const std::filesystem::path& from, const std::filesystem::path& into);
 } // namespace moho::shared_mods

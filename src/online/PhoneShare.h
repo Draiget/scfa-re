@@ -59,12 +59,19 @@ namespace scfa::online
   [[nodiscard]] std::expected<std::vector<PhoneShareFile>, std::string>
   PhoneShareFiles(const std::filesystem::path& game, const std::filesystem::path& faf);
 
+  /** The mods' files, and the mods that are left out: "<folder's name>: <why>". */
+  struct PhoneShareModFiles
+  {
+    std::vector<PhoneShareFile> files;
+    std::vector<std::string> leftOut;
+  };
+
   /**
    * The mods in `folders`, each as "mods/<its folder's name>/...", and "mods/list.json", which holds `list`. What
-   * starts with a dot is no part of a mod (.git). A path that is no folder gives nothing: a mod in an archive.
+   * starts with a dot is no part of a mod (.git). A mod goes whole or not at all: one that can't be read is left out,
+   * and one whose path is no folder, as it is in an archive.
    */
-  [[nodiscard]] std::expected<std::vector<PhoneShareFile>, std::string>
-  PhoneShareMods(const std::vector<std::filesystem::path>& folders, std::string list);
+  [[nodiscard]] PhoneShareModFiles PhoneShareMods(const std::vector<std::filesystem::path>& folders, std::string list);
 
   /** This computer's IPv4 addresses on a network, the one of its default route first; no loopback or link-local one. */
   [[nodiscard]] std::vector<std::string> PhoneShareAddresses();
