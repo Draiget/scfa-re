@@ -1575,7 +1575,7 @@ void CScApp::Main()
 #endif
   }
 
-  scfa::diag::FrameSamplerMark(); // debugging aid, off unless SCFA_FRAME_SAMPLER is set
+  scfa::diag::FrameSamplerMark();       // debugging aid, off unless SCFA_FRAME_SAMPLER is set
   moho::ui_texture_prefetch::OnFrame(); // Added in our engine implementation (ui_TexturePrefetch)
 
 #if SCFA_PLATFORM_ANDROID // a phone's cores differ in speed
@@ -1752,7 +1752,7 @@ void CScApp::Destroy()
   moho::WLD_Teardown();
   moho::ONLINE_Shutdown(); // Added in our engine implementation (in-game launcher), before launcher link goes
   moho::LAUNCHLINK_Shutdown();
-  moho::STEAM_Stop(); // Added in our engine implementation (issue #560)
+  moho::STEAM_Stop();                  // Added in our engine implementation (issue #560)
   moho::ui_texture_prefetch::OnExit(); // Added in our engine implementation (ui_TexturePrefetch)
   moho::UI_Exit();
   moho::GetWldSessionLoader()->Finalize();
