@@ -43,7 +43,16 @@ namespace moho
   bool ren_UiRasterCacheRestPlaces = true;
   bool ren_UiShapeStripCache = true;
   bool ren_UiRasterCacheGrow = true;
+  bool ren_UiShapeMergeMiddles = true;
   bool gMsdfTextPending = false;
+
+  TConVar<bool> gTConVar_ren_UiShapeMergeMiddles(
+    "ren_UiShapeMergeMiddles",
+    "Two filled vector boxes of one control too large for the raster cache, such as a lobby window's glass and its "
+    "dark tint, with only hollow layers between them, work out and blend their shared middle once (1, the default); "
+    "0 draws each box's middle on its own.",
+    &ren_UiShapeMergeMiddles
+  );
 
   TConVar<bool> gTConVar_ren_UiRasterCacheGrow(
     "ren_UiRasterCacheGrow",
@@ -233,6 +242,17 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     {
         // a box's middle, past every band: the fill, the scan lines and the shadow under it (UiShapeInteriorShade)
         color *= UiShapeInteriorShade(Shapes[input.shape + FirstShape], input.uv);
+    }
+    else if (input.kind == 8u)
+    {
+        // two boxes' middles at once: the lower one, then this one over it, blended here as two draws would blend
+        float4 upper = UiShapeInteriorShade(Shapes[input.shape + FirstShape], input.uv);
+        float4 lower = UiShapeInteriorShade(Shapes[input.shape + FirstShape + 1u], input.uv);
+        float upperA = color.a * upper.a;
+        float lowerA = color.a * lower.a;
+        float a = upperA + lowerA * (1.0 - upperA);
+        float3 rgb = color.rgb * (upper.rgb * upperA + lower.rgb * lowerA * (1.0 - upperA));
+        color = float4(a > 0.0 ? rgb / a : float3(0.0, 0.0, 0.0), a);
     }
     else
 #ifndef SCFA_UI_NO_PICTURES
@@ -713,7 +733,9 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
   bool MsdfTextGpuRenderer::QueueShape(
     CD3DPrimBatcher& batcher,
     const UiShapeQuad& shape,
-    const std::uint32_t color
+    const std::uint32_t color,
+    const float* middle,
+    const UiShapeQuad* const under
   )
   {
     if (!IsActive() || !TechniqueAllowsQuads()) {
@@ -739,8 +761,8 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     if (!batcher.mVertices.empty()) {
       batcher.Flush();
     }
-    // up to five quads for one shape (a box's middle and four strips): all in the same flush as the shape they read
-    if (mPending.size() + 5u > kMaxPendingQuads || mPendingShapes.size() >= kMaxPendingShapes) {
+    // up to five quads for one shape (a box's middle and four strips): all in the same flush as the shapes they read
+    if (mPending.size() + 5u > kMaxPendingQuads || mPendingShapes.size() + 2u > kMaxPendingShapes) {
       SCFA_PROFILE_COUNT("msdf.flush.cap", 1);
       Flush();
     }
@@ -794,9 +816,17 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     const float texel = 1.0f / static_cast<float>(mCache.Side());
     // Worked out here, a filled box's middle is shaded by the shader's short interior path and its border strips by
     // the whole one (UiShapeQuad::mInterior), the same pixels both ways.
-    const bool interior = !cached && ren_UiShapeInterior && shape.mHasInterior && !shape.mOriented && !shape.mHasHole;
+    // a middle given by the caller is shared with another box (UiShapeMergeMiddle): never one kept whole
+    if (middle != nullptr) {
+      cached = false;
+    }
+    const bool interior = middle != nullptr ||
+      (!cached && ren_UiShapeInterior && shape.mHasInterior && !shape.mOriented && !shape.mHasHole);
     if (interior) {
-      const float* middle = shape.mInterior;
+      const bool drawMiddle = middle == nullptr || under != nullptr; // else the box above draws it
+      if (middle == nullptr) {
+        middle = shape.mInterior;
+      }
       int strips = 0;
       const auto AddStrip = [&](const float l, const float t, const float r, const float b) {
         if (r > l && b > t) {
@@ -823,12 +853,17 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
         inner.mV[corner] = y[corner] - shape.mTop;
         inner.mColor[corner] = color;
       }
-      inner.mKind = 7u;
+      inner.mKind = under != nullptr ? 8u : 7u;
       inner.mShape = shapeIndex;
-      if (!batcher.HasClipRect() || ClipMsdfQuad(inner, batcher.GetClipRect())) {
+      if (drawMiddle && (!batcher.HasClipRect() || ClipMsdfQuad(inner, batcher.GetClipRect()))) {
         Push(inner);
       }
-      SCFA_PROFILE_COUNT("ui.shapes.interiorpixels", (middle[2] - middle[0]) * (middle[3] - middle[1]));
+      if (drawMiddle) {
+        SCFA_PROFILE_COUNT("ui.shapes.interiorpixels", (middle[2] - middle[0]) * (middle[3] - middle[1]));
+      }
+      if (under != nullptr) {
+        SCFA_PROFILE_COUNT("ui.shapes.mergedpixels", (middle[2] - middle[0]) * (middle[3] - middle[1]));
+      }
     }
     // A box too large to keep whole keeps its border strips, each a piece of its own named like a whole shape.
     bool fromCache[4] = {cached, cached, cached, cached};
@@ -899,6 +934,13 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
       return true;
     }
     mPendingShapes.push_back(shape.mShape);
+    if (under != nullptr && interior) {
+      // the box under it, read in this box's local pixels: its origin moved by the difference of their corners
+      UiShapeGpu lower = under->mShape;
+      lower.mOriginX += under->mLeft - shape.mLeft;
+      lower.mOriginY += under->mTop - shape.mTop;
+      mPendingShapes.push_back(lower);
+    }
     mPendingDirect = true;
     // SCFA_GPU_PROFILE: the area worked out directly (overdraw included), lines apart
     SCFA_PROFILE_COUNT("ui.shapes.pixels", area);

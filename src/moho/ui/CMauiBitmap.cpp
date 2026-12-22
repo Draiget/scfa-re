@@ -1125,13 +1125,48 @@ bool moho::CMauiBitmap::QueueShapeLayers(
 {
   MsdfTextGpuRenderer& renderer = MsdfTextGpuRenderer::Get();
   CD3DPrimBatcher* const primBatcher = &batcher;
+  // Added in our engine implementation: every layer built first, so two filled boxes too large for the raster cache
+  // (a window's glass and its tint) can shade their shared middle in one pass (UiShapeMergeMiddle).
+  static std::vector<UiShapeQuad> sQuads; // the UI draws on one thread
   const auto queue = [&](const std::vector<UiShapeLayer>& layers) {
+    sQuads.clear();
     for (const UiShapeLayer& layer : layers) {
       UiShapeQuad quad;
-      if (!UiShapeBuild(layer, left, top, right, bottom, scale, quad)) {
+      if (UiShapeBuild(layer, left, top, right, bottom, scale, quad)) {
+        sQuads.push_back(quad);
+      }
+    }
+    const auto tooLarge = [](const UiShapeQuad& quad) {
+      const int w = static_cast<int>(std::ceil(quad.mRight) - std::floor(quad.mLeft));
+      const int h = static_cast<int>(std::ceil(quad.mBottom) - std::floor(quad.mTop));
+      return !UiRasterCache::FitsIn(UiRasterCache::kLargeSize, w, h);
+    };
+    for (std::size_t i = 0; i < sQuads.size(); ++i) {
+      // the next filled layer over this one, with only hollow ones between
+      std::size_t j = i + 1;
+      while (j < sQuads.size() && sQuads[j].mHasHole) {
+        ++j;
+      }
+      float middle[4];
+      if (
+        ren_UiShapeMergeMiddles && j < sQuads.size() && tooLarge(sQuads[i]) && tooLarge(sQuads[j]) &&
+        UiShapeMergeMiddle(sQuads[i], sQuads.data() + i + 1, j - i - 1, sQuads[j], middle)
+      ) {
+        if (!renderer.QueueShape(*primBatcher, sQuads[i], mVertexAlpha, middle)) {
+          return false;
+        }
+        for (std::size_t k = i + 1; k < j; ++k) {
+          if (!renderer.QueueShape(*primBatcher, sQuads[k], mVertexAlpha)) {
+            return false;
+          }
+        }
+        if (!renderer.QueueShape(*primBatcher, sQuads[j], mVertexAlpha, middle, &sQuads[i])) {
+          return false;
+        }
+        i = j;
         continue;
       }
-      if (!renderer.QueueShape(*primBatcher, quad, mVertexAlpha)) {
+      if (!renderer.QueueShape(*primBatcher, sQuads[i], mVertexAlpha)) {
         return false;
       }
     }
