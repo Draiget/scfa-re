@@ -102,8 +102,9 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mMaskAddProgram; // a later pass: strength added to red
     std::shared_ptr<scfa::gal::GpuProgram> mMaskCutProgram; // a later pass: cut factors, red kept
     std::shared_ptr<scfa::gal::GpuProgram> mExposureProgram; // compute: the automatic exposure's meter
-    std::shared_ptr<scfa::gal::GpuBuffer> mExposure;         // one element: exposure, average, target, written
-    bool mExposureRestart = true;
+    // per head (0, 1), each metering its own view: one element, exposure, average, target, written
+    std::shared_ptr<scfa::gal::GpuBuffer> mExposure[2];
+    bool mExposureRestart[2] = {true, true};
     // ren_HdrBloom: halvings of the float frame, the light above white (WideBloomShader.h)
     static constexpr int kBloomLevels = 5;
     struct BloomLevel
@@ -116,7 +117,7 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mBloomDown;
     std::shared_ptr<scfa::gal::GpuProgram> mBloomHalve;
     std::shared_ptr<scfa::gal::GpuProgram> mBloomUp;
-    std::chrono::steady_clock::time_point mExposureTime{};
+    std::chrono::steady_clock::time_point mExposureTime[2]{};
     int mWidth = 0;
     int mHeight = 0;
     // Outside a view: the float frame and the float frame copy. Inside one: the head's own lock and the view's

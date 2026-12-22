@@ -106,8 +106,8 @@ namespace moho
 
   TConVar<float> gTConVar_ren_HdrBloom(
     "ren_HdrBloom",
-    "With ren_Hdr and ren_BloomWide on: the strength of the glow spread from the light above white, added before the "
-    "tone curve (0.4 the default), 0 to 4; 0 off.",
+    "With ren_Hdr and the wide bloom (ren_BloomWide, Direct3D 12 and Vulkan): the strength of the glow spread from the "
+    "light above white, added before the tone curve (0.4 the default), 0 to 4; 0 off.",
     &ren_HdrBloom
   );
 
@@ -232,7 +232,8 @@ namespace moho
             state.stride = 4U * sizeof(float);
             state.capacity = 1U;
             state.shaderWrite = true;
-            mExposure = device->CreateGpuBuffer(state);
+            mExposure[0] = device->CreateGpuBuffer(state);
+            mExposure[1] = device->CreateGpuBuffer(state);
           }
         }
       }
@@ -449,15 +450,16 @@ namespace moho
   )
   {
     const auto now = std::chrono::steady_clock::now();
-    const float seconds = std::chrono::duration<float>(now - mExposureTime).count();
-    mExposureTime = now;
-    if (ren_HdrAutoExposure == 0 || mExposureProgram == nullptr || mExposure == nullptr) {
-      mExposureRestart = true;
+    const int head = mHead == 1 ? 1 : 0;
+    const float seconds = std::chrono::duration<float>(now - mExposureTime[head]).count();
+    mExposureTime[head] = now;
+    if (ren_HdrAutoExposure == 0 || mExposureProgram == nullptr || mExposure[head] == nullptr) {
+      mExposureRestart[head] = true;
       return false;
     }
     // A stall (loading, a dragged window) restarts at the frame's own value instead of easing from a stale one.
-    const bool restart = mExposureRestart || !(seconds >= 0.0f && seconds < 1.0f);
-    mExposureRestart = false;
+    const bool restart = mExposureRestart[head] || !(seconds >= 0.0f && seconds < 1.0f);
+    mExposureRestart[head] = false;
     const float step = restart ? 0.0f : seconds;
     const float lowest = std::clamp(ren_HdrAutoMin, 0.1f, 1.0f);
     const float constants[16] = {
@@ -485,7 +487,7 @@ namespace moho
     dispatch.bindings.constantBytes = sizeof(constants);
     dispatch.bindings.targets[0] = scene;
     dispatch.bindings.targets[1] = mask;
-    dispatch.bindings.writeBuffers[0] = mExposure.get();
+    dispatch.bindings.writeBuffers[0] = mExposure[head].get();
     dispatch.groupsX = 1U;
     dispatch.groupsY = 1U;
     dispatch.groupsZ = 1U;
@@ -527,7 +529,7 @@ namespace moho
   {
     const float strength = std::clamp(ren_HdrBloom, 0.0f, 4.0f);
     if (
-      strength <= 0.0f || ren_BloomWide <= 0.0f || ren_HdrDebug != 0 || mBloomDown == nullptr ||
+      strength <= 0.0f || !WideBloomRenderer::Get(mHead).IsActive() || ren_HdrDebug != 0 || mBloomDown == nullptr ||
       mBloomHalve == nullptr || mBloomUp == nullptr || !EnsureBloomLevels()
     ) {
       return nullptr;
@@ -682,7 +684,7 @@ namespace moho
     draw.bindings.constantBytes = sizeof(constants);
     draw.bindings.targets[0] = scene.get();
     draw.bindings.targets[1] = mask.get();
-    draw.bindings.readBuffers[0] = exposure ? mExposure.get() : nullptr;
+    draw.bindings.readBuffers[0] = exposure ? mExposure[mHead == 1 ? 1 : 0].get() : nullptr;
     draw.vertexCountPerInstance = 3U;
     draw.instanceCount = 1U;
     mDevice->DrawGpuProgram(draw);
