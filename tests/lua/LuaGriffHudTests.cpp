@@ -1,8 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
 // The buttons of the touch scheme Griff in FAF's UI (data/scfa/modules/lua/ui/griff/griffhud.lua): Time and a replay's
-// timeline bar, the key actions' rows and the draft's tick with Plus's +. FAF's controls, layout and skin are stand-ins
-// that take whatever is asked of them.
+// timeline bar, the key actions' rows, the draft's tick with Plus's + and a pressed button's glow. FAF's controls,
+// layout and skin are stand-ins that take whatever is asked of them.
 
 #include <filesystem>
 #include <fstream>
@@ -55,6 +55,22 @@ namespace
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       Run(std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()));
+    }
+
+    /** Stand-ins for what Frame asks of the touch layer and the layout; the rail's looks are `looks`. */
+    void StandInsForFrame()
+    {
+      Run(R"(
+        -- The layout's sizes are stand-ins too, and so is the map's corner the tick stands at without the panels'
+        -- anchors: what is reckoned with them is a stand-in.
+        getmetatable(import('a size')).__sub = function(size) return size end
+        looks = 0
+        function Griff_Hud() return looks, 0, 0 end
+        function Griff_DraftPlans() return 0 end
+        function Griff_Escapes() return false end
+        function Griff_Marked() end
+        function Griff_HudPlaces(...) said = arg end
+        anchors = {top = -1, left = -1})");
     }
   };
 
@@ -152,16 +168,8 @@ namespace
     TheTickWithPlusTakesAFingerOnlyWhereItShows
   )
   {
+    StandInsForFrame();
     Run(R"(
-      -- The layout's sizes are stand-ins too, and so is the map's corner the tick stands at without the panels' anchors:
-      -- what is reckoned with them is a stand-in.
-      getmetatable(import('a size')).__sub = function(size) return size end
-      function Griff_Hud() return 0, 0, 0 end
-      function Griff_DraftPlans() return 0 end
-      function Griff_Escapes() return false end
-      function Griff_Marked() end
-      function Griff_HudPlaces(...) said = arg end
-      anchors = {top = -1, left = -1}
       local tickPlus = buttons.tickplus
       function tickPlus:Show() self.shown = true end
       function tickPlus:Hide() self.shown = false end)");
@@ -173,5 +181,59 @@ namespace
     Run("Frame({}, 0.1, anchors, false, false, true)");
     EXPECT_EQ(Num("return said[30]"), 0);
     EXPECT_TRUE(Bool("return buttons.tickplus.shown"));
+  }
+
+  // A key action runs at the press, which the touch layer doesn't hold: the press lights FAF's glow over its button at
+  // its brightest, and it fades within a third of a second, so that the player sees the tap was taken.
+  TEST_F(
+    LuaGriffHud,
+    AKeyActionLightsUpAtATapAndFades
+  )
+  {
+    Run(R"(
+      local others = import
+      keys = {
+        Pinned = function() return {{'spreadattack', 'Spread', 'attack'}} end,
+        Run = function(name) ran = name end,
+      }
+      function import(name)
+        if name == '/scfa/modules/lua/ui/griff/griffkeys.lua' then return keys end
+        return others(name)
+      end)");
+    LoadHud();
+    Run("Create(import('the parent'))");
+    StandInsForFrame();
+    Run(R"(
+      glow = buttons.spreadattack.glow
+      function glow:SetAlpha(alpha) self.alpha = alpha end
+      buttons.spreadattack:HandleEvent({Type = 'ButtonPress'}))");
+    EXPECT_EQ(Str("return ran"), "spreadattack");
+    EXPECT_NEAR(Num("return glow.alpha"), 0.4, 1e-6) << "the tap shows at once";
+    Run("Frame({}, 0.1, anchors, false, false, false)");
+    EXPECT_NEAR(Num("return glow.alpha"), 0.28, 1e-6) << "it fades";
+    Run("for i = 1, 3 do Frame({}, 0.1, anchors, false, false, false) end");
+    EXPECT_EQ(Num("return glow.alpha"), 0.0);
+  }
+
+  // A finger on Box lights its glow at its brightest at once, which a quick tap wouldn't reach rising from nothing, and
+  // after the lift it fades from where it was.
+  TEST_F(
+    LuaGriffHud,
+    AFingerOnBoxLightsItAtOnceAndItFadesAfterTheLift
+  )
+  {
+    StandInsForFrame();
+    Run(R"(
+      glow = buttons.box.glow
+      function glow:SetAlpha(alpha) self.alpha = alpha end
+      looks = 1 -- a finger on Box
+      Frame({}, 0.1, anchors, false, false, false))");
+    EXPECT_NEAR(Num("return glow.alpha"), 0.4, 1e-6);
+    Run("Frame({}, 0.1, anchors, false, false, false)");
+    EXPECT_NEAR(Num("return glow.alpha"), 0.28, 1e-6) << "held, it pulses as FAF's";
+    Run("looks = 0 Frame({}, 0.1, anchors, false, false, false)");
+    EXPECT_NEAR(Num("return glow.alpha"), 0.16, 1e-6) << "lifted, it fades from where it was";
+    Run("for i = 1, 2 do Frame({}, 0.1, anchors, false, false, false) end");
+    EXPECT_EQ(Num("return glow.alpha"), 0.0);
   }
 } // namespace
