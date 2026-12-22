@@ -120,9 +120,20 @@ namespace moho
     std::uint32_t mLineColor = 0u;
     float mLineWidth = 1.0f;       // design units
     std::uint32_t mFillColor = 0u; // under the line; 0: none
+    // Added in our engine implementation (Bitmap:SetBars): filled rectangles in design units from the control's
+    // top-left, drawn before the line
+    struct Bar
+    {
+      float mLeft = 0.0f;
+      float mTop = 0.0f;
+      float mWidth = 0.0f;
+      float mHeight = 0.0f;
+      std::uint32_t mColor = 0u;
+    };
+    std::vector<Bar> mBars;
   };
 
-  /** The layers of `plot` on a control `width` x `height` design units: the fill strips, then the line's segments. */
+  /** The layers of `plot` on a control `width` x `height` design units: its bars, the fill strips, then the line. */
   void UiPlotLayers(const UiPlot& plot, float width, float height, std::vector<UiShapeLayer>& out);
 
   /** Where one shape's quad goes on screen and what it reads. */
