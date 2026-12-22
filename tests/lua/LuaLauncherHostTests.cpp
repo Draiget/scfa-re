@@ -75,6 +75,17 @@ namespace
           if path == '/scfa/modules/lua/ui/launcher/theme.lua' then return theme end
           if path == '/scfa/modules/lua/ui/launcher/widgets.lua' then return widgets end
           if path == '/scfa/modules/lua/ui/launcher/gamecards.lua' then return { FeaturedMods = {} } end
+          -- The dialog's fixed parts are built from layout specs: fields through the theme's stand-in, so the join
+          -- code still gets its text, and everything else as a plain control.
+          if path == '/scfa/modules/lua/ui/core/ui.lua' then return { Build = function(parent, specs)
+            local built = {}
+            for _, spec in specs do
+              if spec.id then
+                built[spec.id] = spec[1] == 'field' and theme.TextField(parent, spec.width, spec.hint) or Control()
+              end
+            end
+            return built
+          end } end
           if path == '/lua/maui/layouthelpers.lua' then return { AtLeftTopIn = noop, AtRightTopIn = noop,
             AtTopIn = noop, AtRightIn = noop, AtBottomIn = noop } end
           if path == '/lua/user/prefs.lua' then return { GetFromCurrentProfile = noop, SetToCurrentProfile = noop } end
