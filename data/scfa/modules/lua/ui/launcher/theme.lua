@@ -812,6 +812,14 @@ function Button(parent, label, onClick, kind, opts)
     button.Paint = function(self, over)
         Paint(over)
     end
+    --- Something else draws the button as dark glass now, in place of its own fill (the lobby's buttons, roomview.lua
+    --- GlassButton): a label made for a fill of the accent, Modern's primary, is light there.
+    button.OnGlass = function(self)
+        if style.text == Look.OnAccent then
+            style.text = Colors.text
+            Paint(false)
+        end
+    end
     if button.brackets then
         Paintable(button)
     end
