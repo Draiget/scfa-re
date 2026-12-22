@@ -1060,20 +1060,30 @@ function LobbyView:BuildMap(parent)
         self.changeMap.Width:Set(function() return right() - left() end)
     end
     -- Where everyone starts, as the mockup's skirmish shows it over Change map: four of FAF's spawn settings (the
-    -- others stay in All options, and with one of them set no chip is marked). The host's, on a roomy card.
+    -- others stay in All options, and with one of them set no chip is marked). The host's, on a roomy card. Beside the
+    -- large picture of a tall window (a tablet's) the column is too narrow for all four in a row beside the label: it
+    -- goes above them, and the chips that would pass the card's edge go on a row below, growing up from Change map.
     if not self.low then
         local api = self.api
         self.spawnChips = Widgets.Chips(card, { { 'fixed', 'Fixed' }, { 'random', 'Random' },
             { 'balanced_flex', 'Balanced' }, { 'balanced', 'Optimal' } }, function(key)
             api.SetOption('TeamSpawn', key)
-        end)
+        end, nil, right)
         self.spawnLabel = Theme.Text(card, 'Spawn', 12, C.muted, true)
         self.spawnLabel.Left:Set(left)
-        self.spawnChips.Left:Set(function() return self.spawnLabel.Right() + Scale(10) end)
+        local function Beside()
+            return self.spawnLabel.Right() + Scale(10) + self.spawnChips:RowWidth() <= right()
+        end
+        self.spawnChips.Left:Set(function() return Beside() and self.spawnLabel.Right() + Scale(10) or left() end)
         self.spawnChips.Bottom:Set(function() return self.changeMap.Top() - Scale(10) end)
-        self.spawnChips.Top:Set(function() return self.spawnChips.Bottom() - Scale(24) end)
+        self.spawnChips.Top:Set(function() return self.spawnChips.Bottom() - self.spawnChips.Height() end)
+        -- Beside the first row, or over the chips.
         self.spawnLabel.Top:Set(function()
-            return self.spawnChips.Top() + math.floor((self.spawnChips.Height() - self.spawnLabel.Height()) / 2)
+            if not Beside() then
+                return self.spawnChips.Top() - Scale(6) - self.spawnLabel.Height()
+            end
+            local first = self.spawnChips.items[1]
+            return first.Top() + math.floor((first.Height() - self.spawnLabel.Height()) / 2)
         end)
     end
     card.Height:Set(function() return frame.Bottom() - card.Top() + Scale(inset) end)

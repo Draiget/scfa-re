@@ -56,6 +56,7 @@ namespace
           function control:DisableHitTest() self.noHits = true end
           function control:Destroy() self.destroyed = true end
           function control:SetSolidColor(color) self.color = color end
+          function control:SetColors(fill, line) self.fill, self.line = fill, line end
           function control:SetClip(clip) self.clipped = clip end
           function control:SetText(text) self.text = text end
           function control:GetStringAdvance(text) return string.len(text) * 6 end
@@ -85,7 +86,7 @@ namespace
                      RowHeight = function() return 28 end, Scale = function(n) return n end, Low = function() return low end,
                      SetVisible = function(control, visible) control.visible = visible end,
                      Rect = function(parent, color) local rect = Control() rect.color = color return rect end,
-                     Panel = function() return Control() end, Title = function() return Control() end,
+                     Panel = function() return Control() end, Title = function() return Control() end, HitArea = Noop,
                      SizeFromEdges = function() end, Brackets = function() end, WheelArea = function() end,
                      WheelNotches = function(event) return event.WheelRotation > 0 and -1 or 1 end }
           elseif path == '/lua/user/prefs.lua' then
@@ -1409,6 +1410,50 @@ namespace
       assert(OpenGames(launcher)[1].openSeconds == 10 and copies == 3)
       function FafOnline_Games() return {} end
       assert(OpenGames(launcher) ~= OpenGames(launcher) and not launcher.openGames)
+    )");
+  }
+
+  TEST_F(
+    LuaLauncherWidgets,
+    ChipsWrapAtTheirRightEdgeAndGrowUpFromTheirBottom
+  )
+  {
+    // The room's spawn chips beside a large map picture, as on a tablet: four in a row passed the card's edge.
+    Run(R"(
+      local function Make(wrapRight)
+          local chips = Chips(Control(), { { 'fixed', 'Fixed' }, { 'random', 'Random' },
+              { 'balanced_flex', 'Balanced' }, { 'balanced', 'Optimal' } }, function() end, nil, wrapRight)
+          for i, width in { 30, 44, 54, 46 } do
+              chips.items[i].label.Width:Set(width) -- the chips are 50, 64, 74 and 66 wide
+          end
+          chips.Left:Set(100)
+          return chips
+      end
+      local function Places(chips)
+          local text = ''
+          for _, chip in chips.items do
+              text = text .. chip.Left() .. ',' .. chip.Top() .. ' '
+          end
+          return text .. chips.Width() .. 'x' .. chips.Height()
+      end
+      -- Without an edge, as the map list's filters: one row, whatever its width.
+      local row = Make()
+      row.Top:Set(50)
+      assert(Places(row) == '100,50 156,50 226,50 306,50 272x24', Places(row))
+      -- Hung from their bottom, as over Change map: room for all four.
+      local edge = Var(1000)
+      local spawn = Make(edge)
+      spawn.Bottom:Set(200)
+      spawn.Top:Set(function() return spawn.Bottom() - spawn.Height() end)
+      assert(Places(spawn) == '100,176 156,176 226,176 306,176 272x24', Places(spawn))
+      -- Balanced would pass the edge: it and Optimal go on a row below, and the rows grow up.
+      edge:Set(290)
+      assert(Places(spawn) == '100,146 156,146 100,176 180,176 146x54', Places(spawn))
+      -- Room for one a row; the first stays on the first row however narrow.
+      edge:Set(170)
+      assert(Places(spawn) == '100,86 100,116 100,146 100,176 74x114', Places(spawn))
+      -- What they need in one row, for a caller that places them by whether they fit: the same on any number of rows.
+      assert(spawn:RowWidth() == 272 and row:RowWidth() == 272, spawn:RowWidth())
     )");
   }
 } // namespace
