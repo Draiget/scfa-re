@@ -561,6 +561,16 @@ function HoverSound()
     PlaySound(Sound({ Cue = 'UI_Menu_Rollover_Sml', Bank = 'Interface' }))
 end
 
+--- Centres `icon` and `text` in `button` as one piece, the text `gap` units after the icon.
+function CenterPair(button, icon, text, gap)
+    LayoutHelpers.AtVerticalCenterIn(icon, button)
+    LayoutHelpers.AtVerticalCenterIn(text, button)
+    icon.Left:Set(function()
+        return button.Left() + math.floor((button.Width() - icon.Width() - Scale(gap) - text.Width()) / 2)
+    end)
+    text.Left:Set(function() return icon.Right() + Scale(gap) end)
+end
+
 --- A button. kind: 'primary' (cyan, bracketed), 'secondary' (bordered), 'ghost' (only on hover), 'danger'.
 --- opts: icon, width (units; else it fits its label), height (default 34), size (text), caps (default for primary).
 function Button(parent, label, onClick, kind, opts)
@@ -587,12 +597,7 @@ function Button(parent, label, onClick, kind, opts)
     local icon = opts.icon and Icon(button, opts.icon, 16, style.text) or nil
     LayoutHelpers.SetHeight(button, opts.height or 34)
     if text and icon then
-        LayoutHelpers.AtVerticalCenterIn(icon, button)
-        LayoutHelpers.AtVerticalCenterIn(text, button)
-        icon.Left:Set(function()
-            return button.Left() + math.floor((button.Width() - icon.Width() - Scale(8) - text.Width()) / 2)
-        end)
-        text.Left:Set(function() return icon.Right() + Scale(8) end)
+        CenterPair(button, icon, text, 8)
     elseif text then
         LayoutHelpers.AtCenterIn(text, button)
     elseif icon then
