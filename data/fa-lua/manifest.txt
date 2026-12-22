@@ -11,7 +11,7 @@ feeb418dfed2395be3f4d9933ec07bc83c9319d974622b31df508d770e9846ad /lua/ui/game/cu
 b9f529e2dcfc07c01451841d10aa81bef605b4006e0715d31ecd188334b0d7ec /lua/ui/game/layouts/unitview_left.lua files/b9f529e2dcfc/lua/ui/game/layouts/unitview_left.lua FAForever/fa#7417 deploy/faf,deploy/fafbeta
 677a04fa0b5dc6351c215e909b5de2d1726917b9c27f1aebd0a96afa69779bc0 /lua/ui/game/layouts/unitview_mini.lua files/677a04fa0b5d/lua/ui/game/layouts/unitview_mini.lua FAForever/fa#7417 deploy/faf,deploy/fafbeta
 d754662518c5ff6d1a5d58b3c7b2b42cdb50d86a73a8232417943f7814249c8f /lua/ui/game/layouts/unitview_right.lua files/d754662518c5/lua/ui/game/layouts/unitview_right.lua FAForever/fa#7417 deploy/faf,deploy/fafbeta
-672996983e287b6ff9721a962c70d5cf06d16b0a3e08cf94895a67d631008d1e /lua/ui/game/orders.lua files/672996983e28/lua/ui/game/orders.lua local:ui-orders-keep deploy/faf,deploy/fafbeta,deploy/fafdevelop,develop
+672996983e287b6ff9721a962c70d5cf06d16b0a3e08cf94895a67d631008d1e /lua/ui/game/orders.lua files/672996983e28/lua/ui/game/orders.lua FAForever/fa#7492,local:ui-orders-keep deploy/faf,deploy/fafbeta,deploy/fafdevelop,develop
 614cd418ef0f60257166dd5298667b6a8999a1eee75d6cf9f78d4ba3f0a52d8e /lua/ui/game/reclaim.lua files/614cd418ef0f/lua/ui/game/reclaim.lua local:ui-reclaim-labels deploy/fafdevelop,develop
 ec56b36a288ea414f9852d4c68ed87840f6e4fcd767f17e08a603c8afe098226 /lua/ui/game/reclaim.lua files/ec56b36a288e/lua/ui/game/reclaim.lua FAForever/fa#7415,local:ui-reclaim-labels deploy/faf,deploy/fafbeta
 46ce5856b0406b8572e0493f495ca67147f58cf50411503831e47d2f0db3f21e /lua/ui/game/selection.lua files/46ce5856b040/lua/ui/game/selection.lua FAForever/fa#7415 deploy/faf,deploy/fafbeta
