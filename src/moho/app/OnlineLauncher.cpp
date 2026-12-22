@@ -416,6 +416,24 @@ namespace
 #if SCFA_SERVER_MODE
   std::unique_ptr<scfa::online::HostedGame> gHostedGame;
   bool gHostedJoinPending = false;
+
+  // Issue #802: how other players reach a game hosted here.
+  bool net_PortMapping = true;
+  moho::TConVar<bool> gTConVar_net_PortMapping(
+    "net_PortMapping",
+    "1 (default): a server game hosted on this computer asks the router to forward its UDP port (UPnP, NAT-PMP or "
+    "PCP) and removes the forward when it ends; 0: the forward is made by hand. Read when hosting starts.",
+    &net_PortMapping
+  );
+  bool net_StunCheck = true;
+  moho::TConVar<bool> gTConVar_net_StunCheck(
+    "net_StunCheck",
+    "1 (default): a server game hosted on this computer asks two public STUN servers (Google's and Cloudflare's) "
+    "which outside address it has, to list that address and to tell a second router or the provider's shared address "
+    "from a forwarded port; 0: not asked, the master server fills in the address. Read when hosting starts.",
+    &net_StunCheck
+  );
+  constexpr const char* kStunServers[] = {"stun.l.google.com:19302", "stun.cloudflare.com:3478"};
   std::chrono::steady_clock::time_point gHostedJoinSince;
 
   /**
@@ -3285,6 +3303,22 @@ namespace
       }
       return;
     }
+    // Issue #802: the host joins once the game knows how others reach it, so the launcher's line has said it; a warning
+    // stays up 5 s. The address is decided within about 10 s of the start, so this adds nothing on most machines.
+    const auto decided = gHostedGame->ReachDecidedAt();
+    const auto now = std::chrono::steady_clock::now();
+    if (now - gHostedJoinSince < std::chrono::seconds(20)) {
+      if (!decided) {
+        return;
+      }
+      const auto reach = gHostedGame->Reach();
+      const bool warn = reach.cause == scfa::online::EReachCause::ForwardedCarrierNat ||
+        reach.cause == scfa::online::EReachCause::ForwardedDoubleNat ||
+        reach.cause == scfa::online::EReachCause::NotForwarded || reach.cause == scfa::online::EReachCause::NotYet;
+      if (warn && now - *decided < std::chrono::seconds(5)) {
+        return;
+      }
+    }
     gHostedJoinPending = false;
     if (auto joined = BeginServerJoin(s, std::string(kPlayerGameKey) + "own", gHostedGame->HostJoinLine()); !joined) {
       Fail(s, joined.error());
@@ -3789,8 +3823,18 @@ namespace
       spec.saveFolder = moho::gSessionSaveFolder(); // issue #577: the host's lobby may restore one of these saves
     }
     spec.version = scfa::diag::BuildVersion();
-    // The master fills in the address the listing comes from (a game behind a router doesn't know its own).
+    // The address comes from the STUN check, else the master fills in the one the listing comes from.
     spec.publicHost.clear();
+    spec.portMapping = net_PortMapping;
+    if (net_StunCheck) {
+      spec.stunServers.assign(std::begin(kStunServers), std::end(kStunServers));
+    }
+    spec.log = [](const char* const line) {
+      LogLine((std::string("hosted game: ") + line).c_str());
+    };
+    scfa::online::SetPortMappingLog([](const char* const line) {
+      LogLine((std::string("port mapping: ") + line).c_str());
+    });
     ControlServiceClient* control = nullptr;
     for (const auto& candidate : s.controls) {
       if (candidate->GetState() == ControlServiceClient::State::Live) {
@@ -3835,6 +3879,17 @@ namespace
     lua_newtable(L);
     SetBool(L, "running", gHostedGame->Running());
     SetField(L, "status", gHostedGame->Status());
+    // Issue #802: whether other players can reach the server ("open", "closed", "behind" or "unknown") and why.
+    const scfa::online::SHostReach reach = gHostedGame->Reach();
+    static constexpr const char* kReach[] = {"unknown", "open", "closed", "behind"};
+    static constexpr const char* kCause[] = {
+      "", "direct", "forwarded", "carriernat", "doublenat", "notforwarded", "notyet", "off"
+    };
+    SetField(L, "reach", kReach[static_cast<int>(reach.reach)]);
+    SetField(L, "reachCause", kCause[static_cast<int>(reach.cause)]);
+    SetField(L, "reachPort", static_cast<double>(reach.port));
+    SetField(L, "reachProtocol", reach.protocol);
+    SetField(L, "reachText", reach.text);
     SetBool(L, "listed", !gHostedGame->ListingId().empty());
     SetBool(L, "joining", gHostedJoinPending);
 #else

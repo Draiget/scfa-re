@@ -127,7 +127,7 @@ TEST(
   EXPECT_EQ(args[0], "--match");
   EXPECT_EQ(args[1], "m.lua");
   EXPECT_EQ(args[4], "--listen");
-  EXPECT_EQ(args[5], "0.0.0.0:27311");
+  EXPECT_EQ(args[5], "[::]:27311") << "IPv4 and IPv6 players";
   EXPECT_EQ(args[6], "--lobby-seconds");
   EXPECT_EQ(args[7], "1200");
   EXPECT_EQ(args[8], "/init");

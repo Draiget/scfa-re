@@ -2409,6 +2409,19 @@ local kRequestStates = {
     game = Mark('Your game on our server is running'),
 }
 
+-- Issue #802: what the game found out about reaching a server it hosts (FafOnline_HostedGame().reachCause); the
+-- causes that leave players outside, drawn as a warning.
+local kReachWarns = { carriernat = true, doublenat = true, notforwarded = true, notyet = true }
+local kReachTexts = {
+    direct = Mark('this PC has a public address: players should be able to join on UDP port %d'),
+    forwarded = Mark('the router forwards UDP port %d (%s): players should be able to join'),
+    carriernat = Mark("the router forwards UDP port %d, but your provider shares one outside address between customers: players can't join; host the game on our servers instead"),
+    doublenat = Mark('the router forwards UDP port %d, but another router stands in front of it: forward the port there too, or host the game on our servers'),
+    notforwarded = Mark("the router didn't open UDP port %d by itself: unless you forwarded it to this PC, players can't join"),
+    notyet = Mark("the router hasn't answered yet: unless UDP port %d is forwarded to this PC, players can't join"),
+    off = Mark('opening the port by the game is off (net_PortMapping 0): forward UDP port %d to this PC'),
+}
+
 --- The player's request for a game on our servers, for the footer: { text, color, active, cancelling }, or nil. Joins
 --- its lobby once it has the player's seat (once per request); a finished one is shown for 8 s, then forgotten.
 function Launcher:FollowServerRequest(status)
@@ -2420,6 +2433,13 @@ function Launcher:FollowServerRequest(status)
         -- A game hosted on this PC (FafOnline_HostServerGame): its server loads, then the game joins it by itself.
         local hosted = rawget(_G, 'FafOnline_HostedGame') and FafOnline_HostedGame()
         if hosted and hosted.joining then
+            -- Issue #802: whether other players can reach it (the router's forward, the STUN check), once known.
+            local said = kReachTexts[hosted.reachCause or '']
+            if said then
+                return { text = T('Starting the game server on this PC') .. ': ' ..
+                    T(said, hosted.reachPort or 0, hosted.reachProtocol or ''),
+                    color = kReachWarns[hosted.reachCause] and C.warn or C.muted, active = true }
+            end
             return { text = T('Starting the game server on this PC'), color = C.muted, active = true }
         end
         return nil
