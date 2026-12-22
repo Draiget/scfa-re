@@ -731,6 +731,28 @@ namespace scfa::remote::client
     }
   }
 
+  bool CNetworkSimDriver::EffectLead(
+    const std::uint32_t id,
+    const std::uint32_t beat,
+    moho::VTransform& last,
+    moho::VTransform& cur
+  ) const
+  {
+    // The beat this view will be shown at, with the lead the screen draws own units at now.
+    if (mPredictArmy < 0 || !IsArmyUnitId(id, mPredictArmy)) {
+      return false;
+    }
+    const std::int32_t at = static_cast<std::int32_t>(beat) + mPredict.ShownLead();
+    SSynthTransform before;
+    SSynthTransform then;
+    if (!mPredict.LeadAt(id, at - 1, before) || !mPredict.LeadAt(id, at, then)) {
+      return false;
+    }
+    FromSynth(before, last);
+    FromSynth(then, cur);
+    return true;
+  }
+
   void CNetworkSimDriver::GuessRoute(
     const std::uint32_t id,
     const float fromX,
@@ -1404,8 +1426,8 @@ namespace scfa::remote::client
       const SHostedEffectCounts& drawn = hosted->Counts();
       scfa::Logf(
         "server driver hosted effects %s: %llu beats, %llu made (%llu not: blueprint or entity), %llu ended by "
-        "themselves, %zu alive now (most %llu), %zu entities followed (most %llu); to the session: %llu particles, "
-        "%llu trail segments, %llu beams, %llu lights; %zu cameras",
+        "themselves, %zu alive now (most %llu), %zu entities followed (most %llu, own units where drawn %llu times); "
+        "to the session: %llu particles, %llu trail segments, %llu beams, %llu lights; %zu cameras",
         when,
         static_cast<unsigned long long>(drawn.beats),
         static_cast<unsigned long long>(drawn.created),
@@ -1415,6 +1437,7 @@ namespace scfa::remote::client
         static_cast<unsigned long long>(drawn.mostAlive),
         hosted->Targets(),
         static_cast<unsigned long long>(drawn.mostTargets),
+        static_cast<unsigned long long>(drawn.ledTargets),
         static_cast<unsigned long long>(drawn.particles),
         static_cast<unsigned long long>(drawn.trails),
         static_cast<unsigned long long>(drawn.beams),
@@ -1502,6 +1525,16 @@ namespace scfa::remote::client
           return session->mWldMap->mTerrainRes->mMap;
         };
         mViews->HostEffects(mRules, std::move(world));
+        // The predictor takes each view's own units before its effects tick, so the effects that follow a led unit go
+        // where the screen draws it (the server's place is beats behind), as its tread marks and footprints do.
+        mViews->SetFrameAppliedHandler([this](const SViewMessage& applied, const moho::SSyncData& packet) {
+          FeedPredictor(packet, applied.paths); // before the buffer eases its transforms: the server's own
+        });
+        mViews->SetEffectLead(
+          [this](const std::uint32_t id, const std::uint32_t beat, moho::VTransform& last, moho::VTransform& cur) {
+          return EffectLead(id, beat, last, cur);
+        }
+        );
         if (mSeedHeights != nullptr) {
           mViews->SeedTerrain(
             *mSeedHeights
@@ -1856,7 +1889,6 @@ namespace scfa::remote::client
     auto* const stream = new scfa::MemBufferStream(static_cast<unsigned int>(sync.size() + 16u));
     stream->Write(sync.data(), sync.size());
     packet->mStream = stream;
-    FeedPredictor(*packet, view.paths); // before the buffer eases its transforms: the server's own
     StampView(view, *packet); // plan WP10.9: its display tick, with its stamp queued beside it
     mLastBeat = packet->mCurBeat;
     mPackets.push_back(std::move(packet));

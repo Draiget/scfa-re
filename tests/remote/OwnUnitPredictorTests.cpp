@@ -12,6 +12,7 @@
 #include <functional>
 #include <iterator>
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -356,6 +357,120 @@ TEST(
   SSynthTransform cur;
   EXPECT_FALSE(predictor.Display(kTank, last, cur));
   EXPECT_FALSE(predictor.Display(0x00100099u, last, cur)); // not known at all
+  EXPECT_FALSE(predictor.LeadAt(kTank, 6, cur));
+}
+
+namespace
+{
+  /** How far the effects' place for each view's beat lands from the unit drawn when that beat is shown. */
+  struct SEffectGaps
+  {
+    float leadMean = 0.0f; // asking `LeadAt` when the view arrives, as the effects do
+    float leadMost = 0.0f;
+    float dataMean = 0.0f; // the view's own place, as the effects read it before
+    float dataMost = 0.0f;
+  };
+
+  /**
+   * The client from wall beat 3 to `end`: when a view arrives its effects ask `LeadAt` for the beat it will be shown
+   * at (its beat plus the lead shown), as `CNetworkSimDriver::EffectLead` does; `depth` ticks later the display draws
+   * that beat. Gaps are taken from `from` on.
+   */
+  [[nodiscard]] SEffectGaps EffectGaps(
+    SRig& rig,
+    const std::int32_t from,
+    const std::int32_t end
+  )
+  {
+    std::vector<std::pair<std::int32_t, SSynthTransform>> asked; // view beat, where its effects went
+    SEffectGaps gaps;
+    std::int32_t measured = 0;
+    for (std::int32_t now = 3; now < end; ++now) {
+      const std::int32_t newest = now - rig.latency;
+      while (rig.fed < newest) {
+        ++rig.fed;
+        rig.predictor.OnServerTransform(rig.fed, kTank, rig.place(rig.fed), rig.motion);
+        rig.predictor.EndServerBeat(rig.fed);
+        SSynthTransform ahead;
+        if (rig.predictor.LeadAt(kTank, rig.fed + rig.predictor.ShownLead(), ahead)) {
+          asked.emplace_back(rig.fed, ahead);
+        }
+      }
+      rig.Tick(now);
+      const std::int32_t shownBeat = newest - rig.depth;
+      for (const auto& [beat, at] : asked) {
+        if (beat != shownBeat || now < from) {
+          continue;
+        }
+        const float lead = Gap(at, rig.shown.back());
+        const float data = Gap(rig.place(beat), rig.shown.back());
+        gaps.leadMean += lead;
+        gaps.dataMean += data;
+        gaps.leadMost = std::max(gaps.leadMost, lead);
+        gaps.dataMost = std::max(gaps.dataMost, data);
+        ++measured;
+      }
+    }
+    if (measured > 0) {
+      gaps.leadMean /= static_cast<float>(measured);
+      gaps.dataMean /= static_cast<float>(measured);
+    }
+    return gaps;
+  }
+
+  /** The server moves the unit along +x from beat 0 and turns it to +z at beat `turn` (a re-order the data shows). */
+  [[nodiscard]] std::function<SSynthTransform(std::int32_t)> MovesThenTurns(
+    const std::int32_t turn
+  )
+  {
+    return [=](const std::int32_t beat) {
+      const float step = kSpeed * 0.1f;
+      const float x = step * static_cast<float>(std::min(std::max(beat, 0), turn));
+      const float z = step * static_cast<float>(std::max(0, beat - turn));
+      SSynthTransform t = At(x, z);
+      const float yaw = beat > turn ? 0.0f : 3.14159265f * 0.5f;
+      t.qw = std::cos(yaw * 0.5f);
+      t.qy = std::sin(yaw * 0.5f);
+      return t;
+    };
+  }
+} // namespace
+
+// The effects that follow an own unit ask, when a view arrives, where the screen will draw the unit when that view's
+// beat is shown: on a steady move that is the place drawn then, where the view's own place stands the lead behind.
+TEST(
+  OwnUnitPredictor,
+  WhereAViewsBeatWillBeDrawnIsWhereTheDisplayDrawsIt
+)
+{
+  SRig rig;
+  rig.place = MovesFrom(0);
+  SSynthTransform ahead;
+  EXPECT_FALSE(rig.predictor.LeadAt(kTank, 5, ahead)); // nothing drawn yet
+  const SEffectGaps gaps = EffectGaps(rig, 20, 40);
+  EXPECT_EQ(rig.predictor.ShownLead(), rig.lead);
+  EXPECT_LT(gaps.leadMost, 1e-3f);
+  // The view's place stands the lead's distance behind: before, the effects trailed the unit by that much.
+  EXPECT_NEAR(gaps.dataMean, kSpeed * 0.1f * static_cast<float>(rig.lead), 1e-3f);
+  EXPECT_FALSE(rig.predictor.LeadAt(0x00100099u, 25, ahead)); // not known at all
+}
+
+// When the unit turns, the place asked for when a view arrived misses what is drawn later by the correction the
+// newer views bring, far less than the view's own place misses it.
+TEST(
+  OwnUnitPredictor,
+  AViewsEffectsStayCloseToTheUnitDrawnThroughATurn
+)
+{
+  SRig rig;
+  rig.place = MovesThenTurns(30);
+  const SEffectGaps gaps = EffectGaps(rig, 20, 60);
+  RecordProperty("leadMean", std::to_string(gaps.leadMean));
+  RecordProperty("leadMost", std::to_string(gaps.leadMost));
+  RecordProperty("dataMean", std::to_string(gaps.dataMean));
+  RecordProperty("dataMost", std::to_string(gaps.dataMost));
+  EXPECT_LT(gaps.leadMean, 0.25f * gaps.dataMean) << "lead " << gaps.leadMean << ", data " << gaps.dataMean;
+  EXPECT_LT(gaps.leadMost, gaps.dataMost) << "lead " << gaps.leadMost << ", data " << gaps.dataMost;
 }
 
 TEST(

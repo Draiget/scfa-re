@@ -196,6 +196,16 @@ namespace scfa::remote::client
 
     /** Where `id` stands at `beat` with what the client knows now (no offset); false: unknown. For the tests. */
     [[nodiscard]] bool RawAt(std::uint32_t id, std::int32_t beat, SSynthTransform& out) const;
+    /**
+     * Where the screen will draw `id` at `beat`: its prediction there with the correction it is shown with now. False:
+     * not a unit that is led (not ours, or one `Display` leaves to the data).
+     */
+    [[nodiscard]] bool LeadAt(std::uint32_t id, std::int32_t beat, SSynthTransform& out) const;
+    /** The lead the last display tick showed own units with, in beats past the beat displayed. */
+    [[nodiscard]] std::int32_t ShownLead() const noexcept
+    {
+      return mDisplayBeat - mLowestDisplay;
+    }
 
     [[nodiscard]] const SPredictStats& Stats() const noexcept
     {
