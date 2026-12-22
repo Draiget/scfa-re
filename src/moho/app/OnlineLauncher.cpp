@@ -743,8 +743,10 @@ namespace
                   .c_str());
       }
       StartHandoff();
-      if (fixedToken.empty() && !handoff) {
+      if (fixedToken.empty() && !handoff && !moho::CFG_LegacyGpgNetAllowed()) {
         auth.Resume(); // a kept sign-in signs in again; without one, nothing goes out
+      } else if (moho::CFG_LegacyGpgNetAllowed()) {
+        LogLine("legacy /gpgnet launch: skipping automatic FAF sign-in");
       }
     }
 
@@ -4942,7 +4944,8 @@ void moho::ONLINE_Frame()
     }
   }
   // Signed in: into FAF's lobby and our control services' event streams; signed out: out of them.
-  if (s.SignedIn() && !s.lobbyStarted) {
+  // Legacy /gpgnet launches keep the external FAF client's session, so never open a second lobby connection.
+  if (s.SignedIn() && !s.lobbyStarted && !moho::CFG_LegacyGpgNetAllowed()) {
     s.lobby.Connect(s.Tokens());
     s.lobbyStarted = true;
     for (const std::string& address : ControlServiceAddresses()) {
