@@ -2047,7 +2047,13 @@ void moho::WRenViewport::RenderWorldView(
   if (moho::Atmosphere& atmosphere = moho::Atmosphere::Get(); terrain != nullptr && atmosphere.IsActive()) {
     const scfa::gal::RenderProfileScope profileAtmosphere("Atmosphere");
     atmosphere.Render(
-      *mCam, worldView->mView->CameraGetZoom(), mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y
+      *mCam,
+      worldView->mView->CameraGetZoom(),
+      worldView->mView->GetMaxZoom(),
+      mScreenPos.x,
+      mScreenPos.y,
+      mScreenSize.x,
+      mScreenSize.y
     );
   }
   // Added in our engine implementation (ren_Weather): the rain on the water, then the falling rain or snow,

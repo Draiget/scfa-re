@@ -48,6 +48,11 @@ namespace scfa::remote::client
     // 45 degrees of its next corner, turning towards it, or getting going); a unit the server moves elsewhere (a
     // formation's catch-up, a crowd) is carried on by its motion instead.
     bool routeWhileFollowed = true;
+    // Issue #795: while the prediction moves the unit, a drawn step points no further off the drawn facing than 10
+    // degrees or the prediction's own slide; the rest is drawn once the unit has turned (a new view turned the path
+    // faster than the unit turns), unless the step goes back past its side; at most a second of its full-speed travel
+    // is held back.
+    bool stepKeepsFacing = true;
 
     [[nodiscard]] bool operator==(const SPredictConfig& other) const noexcept = default;
   };
@@ -74,6 +79,7 @@ namespace scfa::remote::client
     std::uint64_t answerOrderLost = 0;    // answers that came with no command waiting (counts must stay 0)
     std::uint64_t corrections = 0;        // corrections added to a unit's offset
     std::uint64_t snaps = 0;              // corrections applied at once
+    std::uint64_t slidesHeld = 0;         // drawn steps held to the facing (issue #795: no sideways slide)
     double correctionSum = 0.0;           // their lengths, all told
     double correctionMost = 0.0;          // the longest
     std::uint64_t displayed = 0;          // unit transforms given to the display
@@ -287,7 +293,7 @@ namespace scfa::remote::client
     [[nodiscard]] bool Raw(const SUnit& unit, std::int32_t beat, SSynthTransform& out) const;
     /** Issue #795: a moving unit's drawn facing turned to its drawn step (no sideways slide while a correction fades).
      */
-    void FaceDrawnStep(SUnit& unit, std::int32_t beat, const SSynthTransform& raw, SSynthTransform& shown) const;
+    void FaceDrawnStep(SUnit& unit, std::int32_t beat, const SSynthTransform& raw, SSynthTransform& shown);
     /**
      * Whether the server's data shows `unit` acting on an order that went in at `beat`: its motion at the newest view
      * differs from its motion just before that beat (it turned, braked or got going).

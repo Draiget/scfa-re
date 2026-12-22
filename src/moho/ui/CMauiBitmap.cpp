@@ -1465,6 +1465,69 @@ int moho::cfunc_CMauiBitmapSetPlot(
   return 0;
 }
 
+int moho::cfunc_CMauiBitmapSetBars(
+  lua_State* const luaContext
+)
+{
+  LuaPlus::LuaState* const state = ResolveBindingState(luaContext);
+  lua_State* const L = state->m_state;
+  if (lua_gettop(L) != 2 || (!lua_isnil(L, 2) && !lua_istable(L, 2))) {
+    luaL_error(L, "Bitmap:SetBars(nil) or Bitmap:SetBars({left, top, width, height, color, ...})");
+  }
+  LuaPlus::LuaObject bitmapObject(LuaPlus::LuaStackObject(state, 1));
+  CMauiBitmap* const bitmap = SCR_FromLua_CMauiBitmap(bitmapObject, state);
+  if (bitmap == nullptr) {
+    return 0;
+  }
+  bitmap->mPlots.clear();
+  ++bitmap->mShapeSerial;
+  if (lua_isnil(L, 2)) {
+    return 0;
+  }
+  // screen pixels in, design units kept: the layers are scaled back to pixels when drawn
+  const float scale = bitmap->mShapeScale * UiShapeGlobalScale();
+  UiPlot plot;
+  constexpr int kMaxBars = 1024;
+  for (int i = 0; i < kMaxBars; ++i) {
+    float values[4] = {};
+    lua_rawgeti(L, 2, i * 5 + 1);
+    if (lua_isnil(L, -1)) {
+      lua_pop(L, 1);
+      break;
+    }
+    lua_pop(L, 1);
+    for (int k = 0; k < 4; ++k) {
+      lua_rawgeti(L, 2, i * 5 + 1 + k);
+      const float v = lua_isnumber(L, -1) ? static_cast<float>(lua_tonumber(L, -1)) : 0.0f;
+      lua_pop(L, 1);
+      values[k] = std::isfinite(v) ? v / scale : 0.0f;
+    }
+    std::uint32_t color = 0u;
+    lua_rawgeti(L, 2, i * 5 + 5);
+    if (!lua_isstring(L, -1) || !SCR_ParseColor(lua_tostring(L, -1), &color)) {
+      luaL_error(L, "Bitmap:SetBars: bar %d's colour must be a colour", i + 1);
+    }
+    lua_pop(L, 1);
+    plot.mBars.push_back({values[0], values[1], values[2], values[3], color});
+  }
+  bitmap->mPlots.push_back(std::move(plot));
+  return 0;
+}
+
+moho::CScrLuaInitForm* moho::func_CMauiBitmapSetBars_LuaFuncDef()
+{
+  static CScrLuaBinder binder(
+    moho::SCR_UserLuaInitSet(),
+    "SetBars",
+    &moho::cfunc_CMauiBitmapSetBars,
+    &moho::CScrLuaMetatableFactory<moho::CMauiBitmap>::Instance(),
+    "CMauiBitmap",
+    "Bitmap:SetBars(bars|nil) - filled rectangles drawn as GPU shapes where the GPU can, five values each: left, top, "
+    "width, height in screen pixels from the bitmap's top-left, and a colour; replaces a SetPlot graph"
+  );
+  return &binder;
+}
+
 moho::CScrLuaInitForm* moho::func_CMauiBitmapSetPlot_LuaFuncDef()
 {
   static CScrLuaBinder binder(

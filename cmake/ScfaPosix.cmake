@@ -550,6 +550,7 @@ add_executable(server
   "${PROJECT_SOURCE_DIR}/src/headless/SessionLoad.cpp"
   "${PROJECT_SOURCE_DIR}/src/headless/ReplayLuaState.cpp"
   "${PROJECT_SOURCE_DIR}/src/headless/StateDigest.cpp"
+  "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp"
 )
 target_link_libraries(server PRIVATE scfa_sim scfa_netchannel scfa_monocypher)
 target_compile_definitions(server PRIVATE SCFA_SERVER_MODE=1)
@@ -637,6 +638,12 @@ if(SCFA_PYTHON3)
   add_test(NAME sync_policy_gen COMMAND "${SCFA_PYTHON3}" "${PROJECT_SOURCE_DIR}/tools/sync-routing/test_policy_gen.py")
 endif()
 
+# One argument in a command line as CommandLineToArgvW reads it back (src/platform/CommandLineQuote.h), and the
+# Win32 shim's GetCommandLine over it: started with an argument holding a space and one holding a quote.
+add_executable(scfa_command_line_quote_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/platform/CommandLineQuoteTests.cpp")
+target_link_libraries(scfa_command_line_quote_tests PRIVATE scfa_sim gtest_main)
+target_link_options(scfa_command_line_quote_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
+add_test(NAME command_line_quote COMMAND scfa_command_line_quote_tests "two words" "a\"b")
 # platform::net on BSD sockets (issue #259): loopback sockets and the socket events moho/net's
 # lockstep transport waits on.
 add_executable(scfa_platform_net_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/PlatformNetTests.cpp")
@@ -1011,7 +1018,8 @@ target_compile_definitions(scfa_lua_tests PRIVATE
   "SCFA_GRIFF_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/griff\""
   "SCFA_GAME_UI_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/game\""
   "SCFA_USER_INIT_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/lua/userInit.lua\""
-  "SCFA_HOOK_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/lua\"")
+  "SCFA_HOOK_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/lua\""
+  "SCFA_FA_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/fa-lua\"")
 target_link_options(scfa_lua_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME lua COMMAND scfa_lua_tests)
 
@@ -1048,3 +1056,9 @@ add_test(NAME formation_iunit COMMAND scfa_formation_iunit_tests)
 # Every GoogleTest executable of the Linux build (cmake/ScfaTests.cmake).
 include(ScfaTests)
 scfa_add_tests_target("${PROJECT_SOURCE_DIR}")
+
+# --- The macOS app (#272) -------------------------------------------------------------------
+# "Forged Alliance (scfa-re).app" from the client, the server and setup (cmake/ScfaMacosApp.cmake), once all three exist.
+if(SCFA_PLATFORM_MACOS AND TARGET scfa_client AND TARGET scfa_re_setup)
+  include(ScfaMacosApp)
+endif()

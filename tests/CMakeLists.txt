@@ -21,6 +21,15 @@ set_target_properties(scfa_peer_transport_tests PROPERTIES FOLDER "Tests/Existin
 add_test(NAME net_peer_transport COMMAND scfa_peer_transport_tests)
 set_tests_properties(net_peer_transport PROPERTIES LABELS "Existing")
 
+# One argument in a command line as CommandLineToArgvW reads it back (src/platform/CommandLineQuote.h), checked against
+# CommandLineToArgvW itself; Linux and macOS run the same file on GetCommandLine (cmake/ScfaPosix.cmake).
+add_executable(scfa_command_line_quote_tests EXCLUDE_FROM_ALL platform/CommandLineQuoteTests.cpp)
+target_include_directories(scfa_command_line_quote_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_command_line_quote_tests PRIVATE gtest_main shell32)
+set_target_properties(scfa_command_line_quote_tests PROPERTIES FOLDER "Tests/Platform")
+add_test(NAME command_line_quote COMMAND scfa_command_line_quote_tests)
+set_tests_properties(command_line_quote PROPERTIES LABELS "Platform")
+
 # platform::net (issue #259): loopback sockets and the socket events the lockstep transport
 # waits on; Linux runs the same file on NetPosix.cpp (cmake/ScfaPosix.cmake).
 add_executable(scfa_platform_net_tests EXCLUDE_FROM_ALL net/PlatformNetTests.cpp)
@@ -793,6 +802,17 @@ target_compile_features(scfa_modern_lighting_tests PRIVATE cxx_std_20)
 target_link_libraries(scfa_modern_lighting_tests PRIVATE gtest_main)
 
 add_test(NAME modern_lighting_patch COMMAND scfa_modern_lighting_tests)
+
+# Native layout of the declarative interface layer (src/moho/ui/UiLayoutSolver, ui_NativeLayout): pure C++.
+#
+#   cmake --build --preset clang-x64-release --target scfa_ui_layout_tests
+add_executable(scfa_ui_layout_tests EXCLUDE_FROM_ALL ui/UiLayoutSolverTests.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/ui/UiLayoutSolver.cpp)
+target_include_directories(scfa_ui_layout_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_ui_layout_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_ui_layout_tests PRIVATE gtest_main)
+
+add_test(NAME ui_layout_solver COMMAND scfa_ui_layout_tests)
 
 # Decal early-out patch of terrain.fx (src/moho/terrain/TerrainDecalPatch, ren_DecalEarlyOut): pure text in, text out. With
 # SCFA_STOCK_FX_DIR set it patches FAF's stock terrain.fx and checks that the patches after it in the chain still apply.
