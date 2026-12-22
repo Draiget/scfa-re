@@ -208,6 +208,7 @@ namespace moho
       float uv[4] = {0.0f, 0.0f, 1.0f, 1.0f}; // the part of the picture shown there
       float originX = 0.0f;
       float originY = 0.0f;
+      bool strip = false; // only the part of the shape in `rect`: a border strip of a box too large to keep whole
     };
 
     /** Draws the pending quads with `program`, `composite` and `cacheMode` (the shader's CacheMode). */
@@ -262,6 +263,7 @@ namespace moho
     bool mCheckedTechniqueAllowsQuads = false;
     // The raster cache: its texture, what is in it, and the pieces to draw into it before the next pass.
     std::shared_ptr<ID3DRenderTarget> mCacheTarget;
+    int mCacheTargetSide = 0; // the side mCacheTarget was made with
     std::shared_ptr<scfa::gal::RenderTarget> mCacheSurface;
     UiRasterCache mCache;
     std::vector<CacheJob> mCacheJobs;
