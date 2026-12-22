@@ -33,8 +33,8 @@ Strings = {
     ['OK'] = 'ОК',
     ['Some of these changes take effect only after the game starts again.'] =
         'Некоторые изменения вступят в силу только после перезапуска игры.',
-    ['Restart the game now'] = 'Перезапустить игру',
-    ['Quit the game now'] = 'Выйти из игры',
+    ['Restart now'] = 'Перезапустить',
+    ['Quit now'] = 'Выйти',
     ['Keep playing'] = 'Продолжить игру',
     ['Keep these display settings? They go back in 15 seconds.'] =
         'Оставить эти настройки экрана? Через 15 секунд вернутся прежние.',
