@@ -908,7 +908,8 @@ namespace scfa::remote::client
         "server driver: own units: %llu moves predicted of %llu commands (%llu refused), lead %d beats (orders start "
         "%d beats after they go in, %llu measured), %llu of "
         "%llu places ahead (%llu past the newest view), %llu corrections (mean %.3f, most %.3f), %llu snapped, "
-        "%llu answers unpaired; %llu poses placed with them (%llu with a view's bones ahead of the display), %llu "
+        "%llu steps held to the facing, %llu answers unpaired; %llu poses placed with them (%llu with a view's bones "
+        "ahead of the display), %llu "
         "with their walk led (%llu while the data still stood); %llu own shots started at a led unit; %llu led poses "
         "a step on, %llu of them with the bones unchanged; %llu routes from the server (%llu for units not held, %llu "
         "lanes bad); routes guessed: %llu straight, %llu round something, %llu to the nearest reachable, %llu boxed "
@@ -927,6 +928,7 @@ namespace scfa::remote::client
         stats.corrections != 0u ? stats.correctionSum / static_cast<double>(stats.corrections) : 0.0,
         stats.correctionMost,
         static_cast<unsigned long long>(stats.snaps),
+        static_cast<unsigned long long>(stats.slidesHeld),
         static_cast<unsigned long long>(stats.answerOrderLost),
         static_cast<unsigned long long>(mPosesLed),
         static_cast<unsigned long long>(mPosesAhead),

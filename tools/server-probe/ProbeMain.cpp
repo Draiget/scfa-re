@@ -306,8 +306,9 @@ namespace
     bool orderDetour = false; // issue #795: the single order goes to a nearby point whose way bends at once
     int orderGroup = 1;       // issue #795: the single order moves up to this many of the player's own land units
     // Issue #795: several predictions of the same game side by side, comma-separated, each a name of letters: p the
-    // server's routes, g the guessed route, f routes only while followed (SPredictConfig::routeWhileFollowed), n
-    // none of them. Empty: one, by --predict-paths and --predict-guess.
+    // server's routes, g the guessed route, f routes only while followed (SPredictConfig::routeWhileFollowed), h steps
+    // held to the facing (SPredictConfig::stepKeepsFacing), n none of them. Empty: one, by --predict-paths and
+    // --predict-guess.
     std::string predictVariants;
     // Issue #795: <s>:<dx>:<dz>,... further moves of the first order's units, that many seconds after it, to the
     // commander's place then plus (dx, dz): quick re-orders as a player gives them.
@@ -1638,7 +1639,7 @@ int main(
       "<s>] [--lua-keys] [--bandwidth-kbps <kbit/s> [--buffer-ms <ms>]] [--rebuild <match.lua> /init <init.lua> "
       "[--host-effects]] [--orders <schedule> [--order-log <csv>] [--beat-log <csv>]] [--predict <csv> "
       "[--predict-depth <beats>] [--predict-paths 0|1] [--predict-guess 0|1] [--order-detour 0|1] [--order-group <n>] "
-      "[--predict-variants <p|g|f|n>,...] [--reorders <s>:<dx>:<dz>,...] "
+      "[--predict-variants <p|g|f|h|n>,...] [--reorders <s>:<dx>:<dz>,...] "
       "[--spawn <bp>:<n>,... [--spawn-at <s>]]]"
     );
     return 3;
@@ -1768,6 +1769,7 @@ int main(
       variant.guess = variant.name.find('g') != std::string::npos;
       scfa::remote::client::SPredictConfig config;
       config.routeWhileFollowed = variant.name.find('f') != std::string::npos;
+      config.stepKeepsFacing = variant.name.find('h') != std::string::npos;
       variant.predictor->SetConfig(config);
       variants.push_back(std::move(variant));
       start = end + 1u;
