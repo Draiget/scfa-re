@@ -705,10 +705,9 @@ function CommitEnd()
     end
 end
 
---- The camera of the engine's clicks, the tick's or the undo's, to a place the free map does not show, as high and
---- turned as it is; with `closer` under 1, that much of its zoom as well (not past FAF's nearest), for a building whose
---- cell no pixel of the picture lands in. LookBack puts it where it was.
-function LookAt(x, y, z, closer)
+--- The camera of the engine's clicks, the undo's, to a place the free map does not show, as high and turned as it is.
+--- LookBack puts it where it was.
+function LookAt(x, y, z)
     StopCamera()
     local camera = Camera()
     if not draft.camera then
@@ -716,9 +715,6 @@ function LookAt(x, y, z, closer)
     end
     local settings = camera:SaveSettings()
     settings.Focus = Vector(x, y, z)
-    if closer and closer < 1 then
-        settings.Zoom = math.max(camera:GetMinZoom(), settings.Zoom * closer)
-    end
     camera:RestoreSettings(settings)
 end
 

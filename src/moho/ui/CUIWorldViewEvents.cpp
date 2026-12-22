@@ -916,25 +916,18 @@ namespace
 } // namespace
 
 /**
- * Turns one finished build drag into the run of build orders it stands for. Re-resolves the left-mouse command mode
- * against a local snapshot of the session cursor and bails unless it is a build mode.
+ * Turns one finished build drag, from `start` to `end`, into the run of build orders it stands for. Re-resolves the
+ * left-mouse command mode against `cursorSnapshot` and bails unless it is a build mode. `appendToQueue` turns "replace
+ * the queue" into "append to it".
  */
 static void IssueBuildDragOrders(
-  moho::UIBuildDragger* const dragger,
-  const moho::SMauiEventData* const eventData
+  moho::CWldSession* const session,
+  const moho::MouseInfo& cursorSnapshot,
+  const moho::math::Vector3f& start,
+  const moho::math::Vector3f& end,
+  const bool appendToQueue
 )
 {
-  moho::CWldSession* const session = dragger->mWldSession;
-
-  // Copy-construct a local cursor snapshot from the session's own MouseInfo
-  // lane. The copy relinks the hovered-unit weak-owner chain onto the
-  // local; scope exit unlinks it.
-  const moho::MouseInfo cursorSnapshot(session->GetCursorInfo());
-
-  // Only the SHIFT bit of the modifier mask survives - it turns "replace the
-  // queue" into "append to it".
-  const bool appendToQueue = (eventData->mModifiers & moho::MEM_Shift) != 0;
-
   moho::CommandModeData commandMode{};
   (void)session->GetLeftMouseButtonAction(&commandMode, &cursorSnapshot, 0);
 
@@ -948,14 +941,10 @@ static void IssueBuildDragOrders(
 
   // Both drag ends move from footprint centre to footprint origin, round to the
   // nearest cell, and narrow to 16 bits.
-  const float startX =
-    static_cast<float>(BuildDragCellCoord(dragger->mStart.x - static_cast<float>(footprint.mSizeX) * 0.5f));
-  const float startZ =
-    static_cast<float>(BuildDragCellCoord(dragger->mStart.z - static_cast<float>(footprint.mSizeZ) * 0.5f));
-  const float endX =
-    static_cast<float>(BuildDragCellCoord(dragger->mEnd.x - static_cast<float>(footprint.mSizeX) * 0.5f));
-  const float endZ =
-    static_cast<float>(BuildDragCellCoord(dragger->mEnd.z - static_cast<float>(footprint.mSizeZ) * 0.5f));
+  const float startX = static_cast<float>(BuildDragCellCoord(start.x - static_cast<float>(footprint.mSizeX) * 0.5f));
+  const float startZ = static_cast<float>(BuildDragCellCoord(start.z - static_cast<float>(footprint.mSizeZ) * 0.5f));
+  const float endX = static_cast<float>(BuildDragCellCoord(end.x - static_cast<float>(footprint.mSizeX) * 0.5f));
+  const float endZ = static_cast<float>(BuildDragCellCoord(end.z - static_cast<float>(footprint.mSizeZ) * 0.5f));
 
   // Only the first order of the run may clear the target queue.
   bool hasIssuedAnyOrder = false;
@@ -1089,7 +1078,10 @@ void moho::UIBuildDragger::DragRelease(
 )
 {
   ReleaseDrag(eventData);
-  IssueBuildDragOrders(this, eventData);
+  // A copy of the session's cursor, whose hovered-unit weak owner relinks onto it. Only the SHIFT bit of the modifier
+  // mask survives.
+  const MouseInfo cursorSnapshot(mWldSession->GetCursorInfo());
+  IssueBuildDragOrders(mWldSession, cursorSnapshot, mStart, mEnd, (eventData->mModifiers & MEM_Shift) != 0);
 
   const moho::math::Vector3f& invalid = InvalidBuildDragVector();
   mWldView->mStart = invalid;
@@ -1112,6 +1104,28 @@ void moho::UI_CancelBuildDrag()
   dragger->mWldView->mStart = invalid;
   dragger->mWldView->mEnd = invalid;
   func_PostDragger(nullptr, nullptr, nullptr);
+}
+
+/**
+ * Added in our engine implementation (issue #480): the drag's orders without its mouse. The cursor the command mode is
+ * resolved against is one over the ground at the place.
+ */
+void moho::UI_BuildAt(
+  const float x,
+  const float y,
+  const float z,
+  const bool append
+)
+{
+  CWldSession* const session = WLD_GetActiveSession();
+  if (session == nullptr) {
+    return;
+  }
+  MouseInfo cursor;
+  cursor.mHitValid = 1;
+  cursor.mMouseWorldPos = math::Vector3f(x, y, z);
+  cursor.mIsDragger = -1;
+  IssueBuildDragOrders(session, cursor, cursor.mMouseWorldPos, cursor.mMouseWorldPos, append);
 }
 
 /**

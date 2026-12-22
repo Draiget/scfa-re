@@ -120,7 +120,7 @@ With Griff a build icon of FAF's construction panel opens Griff's draft instead 
 - A tap places a plan where it came down, or removes the plan it is on. A plan stands only where FAF's own build check lets the building stand; an extractor takes the free deposit within 5 mm of the finger.
 - A drag from the newest plan draws a line of them, in one of eight directions; a drag from another plan moves the whole draft; with Box and an extractor picked, a box over deposits plans one on each free deposit in it. Any other drag pans, and a second finger gives the line, the move or the box up.
 - A finger that rests 400 ms on the map, on no plan, shows the plan its lift will place under it.
-- The tick orders the plans: FAF's build mode and a click per plan, for the builders that were selected. Their queues are replaced, or with Plus the plans are queued after them.
+- The tick orders the plans, for the builders that were selected: each as FAF's build mode orders a click at its place, whether the map shows that place or not, so the camera stays where it is. Their queues are replaced, or with Plus the plans are queued after them.
 - The tick with Plus's + stands above the tick: a tap queues the plans after what the builders do, as the tick with Plus does, so that a building under way is not left; builders without orders build them at once, as with the tick, so it stays when they finish theirs. It does not show while each builder's orders hold one that never ends, an assist (FAF's Guard) or a patrol, as a plan behind it would never be built.
 - The cross, or a quick tap of two fingers, drops the draft.
 

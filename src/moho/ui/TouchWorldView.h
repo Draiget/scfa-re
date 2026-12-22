@@ -22,4 +22,8 @@ namespace moho
   [[nodiscard]] bool UI_TapTarget(float x, float y, float reach, float smallSide, float* targetX, float* targetY);
   // Gives up the line of buildings being drawn, if one is, with nothing built and no preview left.
   void UI_CancelBuildDrag();
+  // The order a click on the ground at this world place gives in the build mode FAF's UI is in, whose building stands
+  // on its cells there, wherever the camera looks: nothing in another mode, or where FAF refuses the ground. `append`
+  // adds it to what the selected builders do, as Shift does.
+  void UI_BuildAt(float x, float y, float z, bool append);
 } // namespace moho
