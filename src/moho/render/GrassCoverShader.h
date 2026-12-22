@@ -325,7 +325,14 @@ GrassVertex GrassVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
     const float pixelSize = distance / max(Eye.w, 1.0);
     const float tuftPixels = tuft.height / max(pixelSize, 1e-5);
     const float lod = smoothstep(4.0, 14.0, tuftPixels);
-    const float width = max(height * 0.2, pixelSize * 1.2) * lerp(2.5, 1.0, lod) * (1.0 - along * 0.85);
+    const float contrast = smoothstep(2.0, 10.0, tuftPixels);
+    // Flowers in a few clumps: some blades carry a white or yellow head on their top third, once a tuft is tall
+    // enough on screen that a head is more than a speck; a head's top stays wide instead of tapering to a point.
+    const float clump = smoothstep(0.62, 0.7, GrassPatchNoise(xz * 0.45 + 71.0));
+    const float flowerSeed = frac(bladeSeed * 13.7 + tuft.seed * 5.3);
+    const bool flower = clump * contrast > 0.3 && flowerSeed < 0.3;
+    const float taper = flower && step >= 2 ? 0.55 : 1.0 - along * 0.85;
+    const float width = max(height * 0.2, pixelSize * 1.2) * lerp(2.5, 1.0, lod) * taper;
     offset += across * width * 0.5 * kSide[corner];
 
     const float3 world = tuft.foot + float3(offset.x, rise, offset.y);
@@ -334,14 +341,24 @@ GrassVertex GrassVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
     // sunlit blade is against the ground it grows from; each blade a little lighter or darker than its neighbours.
     // A tuft only a few pixels tall keeps the ground's own colour (else its bright tip is a speck and the meadow
     // turns to noise from a player's height); the root's shade and the tip's light come in as it grows on screen.
-    const float contrast = smoothstep(2.0, 10.0, tuftPixels);
     const float lift = along * along * (3.0 - 2.0 * along);
     const float shade = lerp(1.0, lerp(0.3, 1.9, lift) * lerp(0.8, 1.2, bladeSeed), contrast);
     // the tips more saturated and yellower than the ground: the lit blade, not the soil between
     const float grey = dot(tuft.colour, float3(0.3, 0.59, 0.11));
     const float3 vivid = max(lerp(grey.xxx, tuft.colour, 1.0 + 0.7 * lift * contrast), 0.0);
     const float3 tint = lerp(1.0, lerp(float3(0.95, 1.0, 0.92), float3(1.15, 1.1, 0.7), lift), contrast);
-    result.colour = Look.x > 0.5 ? float3(1.0, 0.0, 1.0) : vivid * shade * tint;
+    // Meadow patches a few units across, drier and yellower or lusher and darker than the ground's colour: broad
+    // enough to read from the play view as a meadow and not as noise, so they show at any size on screen.
+    const float dry = smoothstep(0.35, 0.8, GrassPatchNoise(xz * 0.25));
+    const float lush = GrassPatchNoise(xz * 0.6 + 31.0);
+    const float3 patch = lerp(float3(0.82, 0.95, 0.74) * lerp(0.82, 1.05, lush), float3(1.12, 1.05, 0.8), dry);
+    float3 colour = vivid * shade * tint * lerp(1.0, patch, lerp(0.7, 1.0, contrast));
+    // a flower's head is lit as the ground it grows from is
+    if (flower && step >= 2) {
+        const float light = grey * 1.7;
+        colour = light * (flowerSeed < 0.15 ? float3(0.95, 0.95, 0.9) : float3(1.0, 0.85, 0.25));
+    }
+    result.colour = Look.x > 0.5 ? float3(1.0, 0.0, 1.0) : colour;
     return result;
 }
 

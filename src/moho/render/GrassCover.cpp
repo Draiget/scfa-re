@@ -28,7 +28,7 @@ namespace moho
 {
   // Added in our engine implementation (ren_Grass): see GrassCover.h.
   int ren_Grass = 0;
-  float ren_GrassHeight = 0.2f;
+  float ren_GrassHeight = 0.3f;
   int ren_GrassDebug = 0;
   float ren_GrassDensity = 0.85f;
   float ren_GrassCell = 0.1f;
@@ -45,8 +45,8 @@ namespace moho
     );
     TConVar<float> gTConVar_ren_GrassHeight(
       "ren_GrassHeight",
-      "ren_Grass: the tallest tuft in world units (0.2 the default; a small tank is about 0.5 tall). Clamped to "
-      "0.02-0.25.",
+      "ren_Grass: the tallest tuft in world units (0.3 the default; a small tank is about 0.5 tall). Clamped to "
+      "0.02-0.6.",
       &ren_GrassHeight
     );
     TConVar<int> gTConVar_ren_GrassDebug(
@@ -367,7 +367,7 @@ namespace moho
     if (!mSupported || width < 8 || height < 8) {
       return;
     }
-    const float tallest = std::clamp(ren_GrassHeight, 0.02f, 0.25f);
+    const float tallest = std::clamp(ren_GrassHeight, 0.02f, 0.6f);
     const float minPixels = std::max(ren_GrassMinPixels, 0.5f);
     const float density = std::clamp(ren_GrassDensity, 0.0f, 1.0f);
     if (density <= 0.0f) {
