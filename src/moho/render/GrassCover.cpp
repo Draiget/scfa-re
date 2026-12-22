@@ -17,6 +17,7 @@
 #include "scfa/gal/GpuDriven.h"
 #include "moho/console/CConCommand.h"
 #include "moho/math/VMatrix4.h"
+#include "scfa/gal/RenderProfiler.h"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/math/IVector2.h"
 #include "moho/render/BoundDepthSupport.h"
@@ -41,6 +42,7 @@ namespace moho
   float ren_GrassCell = 0.1f;
   float ren_GrassMinPixels = 2.0f;
   float ren_GrassWind = 0.35f;
+  float ren_GrassCarpet = 0.7f;
 
   namespace
   {
@@ -78,6 +80,12 @@ namespace moho
       "below 10 pixels a tuft fades to the ground's colour and below 14 grows sparser and wider; "
       "with the camera far enough that every tuft is under it, the pass does nothing.",
       &ren_GrassMinPixels
+    );
+    TConVar<float> gTConVar_ren_GrassCarpet(
+      "ren_GrassCarpet",
+      "ren_Grass: how strongly grassy ground past the tufts (too small to read, or the camera above them) is shaded as "
+      "a meadow of lush and dry patches and clumps, so grass reads from high up; 0 off, 1 full (0.7 the default).",
+      &ren_GrassCarpet
     );
     TConVar<float> gTConVar_ren_GrassWind(
       "ren_GrassWind",
@@ -148,6 +156,9 @@ namespace moho
         compute.name = "GrassDecalMask";
         compute.computeEntry = "GrassDecalMaskCS";
         mMaskProgram = device->CreateGpuProgram(compute);
+        compute.name = "GrassCarpet";
+        compute.computeEntry = "GrassCarpetCS";
+        mCarpetProgram = device->CreateGpuProgram(compute);
 
         scfa::gal::GpuProgramDesc draw{};
         draw.name = "Grass";
@@ -162,6 +173,19 @@ namespace moho
         draw.depthFunc = scfa::gal::GpuCompare::LessEqual;
         draw.cullBackFaces = false;
         mDraw = device->CreateGpuProgram(draw);
+
+        scfa::gal::GpuProgramDesc carpet{};
+        carpet.name = "GrassCarpetDraw";
+        carpet.source = kGrassCoverShaderSource;
+        carpet.sourceBytes = sizeof(kGrassCoverShaderSource) - 1U;
+        carpet.vertexEntry = "GrassCarpetVS";
+        carpet.pixelEntry = "GrassCarpetPS";
+        carpet.blend = scfa::gal::GpuBlend::Multiply;
+        carpet.colorWriteMask = 0x07U; // alpha is the glow amount and the water mask
+        carpet.depthTest = false;
+        carpet.depthWrite = false;
+        carpet.cullBackFaces = false;
+        mCarpetDraw = device->CreateGpuProgram(carpet);
 
         scfa::gal::GpuBufferDesc args{};
         args.name = "GrassDrawArgs";
@@ -392,16 +416,19 @@ namespace moho
     if (!std::isfinite(reach) || reach <= 0.0f || !UploadHeights(field)) {
       return;
     }
-    // The square round the eye within reach of it over the ground below; nothing with the camera higher than that.
+    // The square round the eye within reach of it over the ground below; no tufts with the camera higher than that
+    // (the carpet still shades the meadow).
     const std::int32_t sampleX = std::clamp(static_cast<std::int32_t>(eyeX), 0, field.Width() - 1);
     const std::int32_t sampleZ = std::clamp(static_cast<std::int32_t>(eyeZ), 0, field.Height() - 1);
     const float ground = static_cast<float>(*field.GetArrayAt(sampleX, sampleZ)) * (1.0f / 128.0f);
     const float above = std::max(eyeY - std::max(ground, waterLevel), 0.0f);
-    if (above >= reach) {
+    const float carpetStrength = std::clamp(ren_GrassCarpet, 0.0f, 1.0f);
+    bool tufts = above < reach;
+    if (!tufts && (carpetStrength <= 0.0f || mCarpetProgram == nullptr || mCarpetDraw == nullptr)) {
       return;
     }
-    const float half = std::sqrt(reach * reach - above * above);
-    if (mTufts == nullptr) {
+    const float half = tufts ? std::sqrt(reach * reach - above * above) : 0.0f;
+    if (tufts && mTufts == nullptr) {
       scfa::gal::GpuBufferDesc desc{};
       desc.name = "GrassTufts";
       desc.stride = 8U * sizeof(float);
@@ -409,9 +436,7 @@ namespace moho
       desc.shaderWrite = true;
       mTufts = mDevice->CreateGpuBuffer(desc);
       mTuftCapacity = (mTufts != nullptr) ? desc.capacity : 0U;
-      if (mTufts == nullptr) {
-        return;
-      }
+      tufts = mTufts != nullptr;
     }
     const float baseCell = std::max(ren_GrassCell, 0.03f);
 
@@ -508,72 +533,120 @@ namespace moho
       }
     }
 
-    scfa::gal::GpuDispatch clear{};
-    clear.program = mClear.get();
-    clear.bindings.constants = &constants;
-    clear.bindings.constantBytes = sizeof(constants);
-    clear.bindings.writeBuffers[0] = mTufts.get();
-    clear.bindings.writeBuffers[1] = mArgs.get();
-    mDevice->DispatchGpuProgram(clear);
+    if (tufts) {
+      scfa::gal::GpuDispatch clear{};
+      clear.program = mClear.get();
+      clear.bindings.constants = &constants;
+      clear.bindings.constantBytes = sizeof(constants);
+      clear.bindings.writeBuffers[0] = mTufts.get();
+      clear.bindings.writeBuffers[1] = mArgs.get();
+      mDevice->DispatchGpuProgram(clear);
 
-    // Rings round the eye, each twice as wide as the one inside it with cells twice the size, so the tufts lie about
-    // as many pixels apart near and far; each ring takes the cells between the inner ring's radius and its own.
-    float inner = 0.0f;
-    std::uint32_t rings = 0U;
-    for (std::uint32_t ring = 0U; ring < kMaxRings && inner < half; ++ring) {
-      const float cell = baseCell * static_cast<float>(1U << ring);
-      const float outer = std::min(cell * static_cast<float>(kRingCellsOut), half);
-      const std::uint32_t side = static_cast<std::uint32_t>(std::ceil(2.0f * outer / cell)) + 1U;
-      constants.grid[0] = std::floor((eyeX - outer) / cell);
-      constants.grid[1] = std::floor((eyeZ - outer) / cell);
-      constants.grid[2] = static_cast<float>(side);
-      constants.grid[3] = cell;
-      constants.look[1] = inner;
-      constants.look[2] = outer;
-      constants.look[3] = static_cast<float>(ring);
+      // Rings round the eye, each twice as wide as the one inside it with cells twice the size, so the tufts lie about
+      // as many pixels apart near and far; each ring takes the cells between the inner ring's radius and its own.
+      float inner = 0.0f;
+      std::uint32_t rings = 0U;
+      for (std::uint32_t ring = 0U; ring < kMaxRings && inner < half; ++ring) {
+        const float cell = baseCell * static_cast<float>(1U << ring);
+        const float outer = std::min(cell * static_cast<float>(kRingCellsOut), half);
+        const std::uint32_t side = static_cast<std::uint32_t>(std::ceil(2.0f * outer / cell)) + 1U;
+        constants.grid[0] = std::floor((eyeX - outer) / cell);
+        constants.grid[1] = std::floor((eyeZ - outer) / cell);
+        constants.grid[2] = static_cast<float>(side);
+        constants.grid[3] = cell;
+        constants.look[1] = inner;
+        constants.look[2] = outer;
+        constants.look[3] = static_cast<float>(ring);
 
-      scfa::gal::GpuDispatch cull{};
-      cull.program = mCull.get();
-      cull.bindings.constants = &constants;
-      cull.bindings.constantBytes = sizeof(constants);
-      cull.bindings.writeBuffers[0] = mTufts.get();
-      cull.bindings.writeBuffers[1] = mArgs.get();
-      cull.bindings.readBuffers[1] = mHeights.get();
-      cull.bindings.readBuffers[2] = maskHere ? mMask.get() : mHeights.get();
-      cull.bindings.targets[0] = &frame;
-      cull.bindings.textures[1] = maskA.get();
-      cull.bindings.extraTexture = maskB != nullptr ? maskB.get() : maskA.get();
-      cull.bindings.readBoundDepth = true;
-      cull.groupsX = (side + 7U) / 8U;
-      cull.groupsY = (side + 7U) / 8U;
-      mDevice->DispatchGpuProgram(cull);
-      inner = outer;
-      ++rings;
+        scfa::gal::GpuDispatch cull{};
+        cull.program = mCull.get();
+        cull.bindings.constants = &constants;
+        cull.bindings.constantBytes = sizeof(constants);
+        cull.bindings.writeBuffers[0] = mTufts.get();
+        cull.bindings.writeBuffers[1] = mArgs.get();
+        cull.bindings.readBuffers[1] = mHeights.get();
+        cull.bindings.readBuffers[2] = maskHere ? mMask.get() : mHeights.get();
+        cull.bindings.targets[0] = &frame;
+        cull.bindings.textures[1] = maskA.get();
+        cull.bindings.extraTexture = maskB != nullptr ? maskB.get() : maskA.get();
+        cull.bindings.readBoundDepth = true;
+        cull.groupsX = (side + 7U) / 8U;
+        cull.groupsY = (side + 7U) / 8U;
+        mDevice->DispatchGpuProgram(cull);
+        inner = outer;
+        ++rings;
+      }
+
+      if (ren_GrassDebug > 0) {
+        static auto sLoggedAt = std::chrono::steady_clock::time_point{};
+        if (const auto now = std::chrono::steady_clock::now(); now - sLoggedAt > std::chrono::seconds(1)) {
+          sLoggedAt = now;
+          scfa::Logf(
+            "Grass: reach %.1f, eye %.1f above the ground, %u rings out to %.1f, cells from %.3f, %.0f pixels a unit "
+            "at "
+            "1",
+            reach,
+            above,
+            rings,
+            inner,
+            baseCell,
+            pixelsPerUnit
+          );
+        }
+      }
+
+      scfa::gal::GpuDrawCall draw{};
+      draw.program = mDraw.get();
+      draw.bindings.constants = &constants;
+      draw.bindings.constantBytes = sizeof(constants);
+      draw.bindings.readBuffers[0] = mTufts.get();
+      draw.indirectArgs = mArgs.get();
+      mDevice->DrawGpuProgram(draw);
     }
 
-    if (ren_GrassDebug > 0) {
-      static auto sLoggedAt = std::chrono::steady_clock::time_point{};
-      if (const auto now = std::chrono::steady_clock::now(); now - sLoggedAt > std::chrono::seconds(1)) {
-        sLoggedAt = now;
-        scfa::Logf(
-          "Grass: reach %.1f, eye %.1f above the ground, %u rings out to %.1f, cells from %.3f, %.0f pixels a unit at "
-          "1",
-          reach,
-          above,
-          rings,
-          inner,
-          baseCell,
-          pixelsPerUnit
-        );
+    // The meadow past the tufts: a factor per pixel from the depth, the layers and the frame, then multiplied in.
+    if (carpetStrength <= 0.0f || mCarpetProgram == nullptr || mCarpetDraw == nullptr) {
+      return;
+    }
+    // one factor per 2x2 pixels
+    const std::uint32_t pixels =
+      ((static_cast<std::uint32_t>(width) + 1U) / 2U) * ((static_cast<std::uint32_t>(height) + 1U) / 2U);
+    if (mCarpet == nullptr || mCarpetCapacity < pixels) {
+      scfa::gal::GpuBufferDesc desc{};
+      desc.name = "GrassCarpet";
+      desc.stride = sizeof(std::uint32_t);
+      desc.capacity = pixels;
+      desc.shaderWrite = true;
+      mCarpet = mDevice->CreateGpuBuffer(desc);
+      mCarpetCapacity = (mCarpet != nullptr) ? pixels : 0U;
+      if (mCarpet == nullptr) {
+        return;
       }
     }
+    constants.look[1] = carpetStrength;
+    const scfa::gal::RenderProfileScope profile("GrassCarpet"); // FAF instrumentation
+    scfa::gal::GpuDispatch carpet{};
+    carpet.program = mCarpetProgram.get();
+    carpet.bindings.constants = &constants;
+    carpet.bindings.constantBytes = sizeof(constants);
+    carpet.bindings.writeBuffers[0] = mCarpet.get();
+    carpet.bindings.readBuffers[1] = mHeights.get();
+    carpet.bindings.readBuffers[2] = maskHere ? mMask.get() : mHeights.get();
+    carpet.bindings.targets[0] = &frame;
+    carpet.bindings.textures[1] = maskA.get();
+    carpet.bindings.extraTexture = maskB != nullptr ? maskB.get() : maskA.get();
+    carpet.bindings.readBoundDepth = true;
+    carpet.groupsX = (static_cast<std::uint32_t>(width) + 15U) / 16U; // a thread per 2x2 pixels
+    carpet.groupsY = (static_cast<std::uint32_t>(height) + 15U) / 16U;
+    mDevice->DispatchGpuProgram(carpet);
 
-    scfa::gal::GpuDrawCall draw{};
-    draw.program = mDraw.get();
-    draw.bindings.constants = &constants;
-    draw.bindings.constantBytes = sizeof(constants);
-    draw.bindings.readBuffers[0] = mTufts.get();
-    draw.indirectArgs = mArgs.get();
-    mDevice->DrawGpuProgram(draw);
+    scfa::gal::GpuDrawCall apply{};
+    apply.program = mCarpetDraw.get();
+    apply.bindings.constants = &constants;
+    apply.bindings.constantBytes = sizeof(constants);
+    apply.bindings.readBuffers[0] = mCarpet.get();
+    apply.vertexCountPerInstance = 3U;
+    apply.instanceCount = 1U;
+    mDevice->DrawGpuProgram(apply);
   }
 } // namespace moho

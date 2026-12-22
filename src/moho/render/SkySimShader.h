@@ -13,6 +13,8 @@
 //  - `MultiScatterCS` (once per device): the light that reaches a point after scattering more than once, per height
 //    and sun zenith angle, as the geometric series of the second order (Hillaire's isotropic approximation).
 //  - `SkyViewCS` (when the sun moves): the sky's light per view zenith angle and azimuth from the sun, marched once.
+//  - `HorizonCS` (each frame the sky is drawn): the sky just over the horizon in 32 directions, as `SkyPS` shows it,
+//    for the atmosphere's distance haze.
 //  - `SkyVS`/`SkyPS`: per pixel, the sky-view table along the pixel's direction, the sun's disc, a brightness that
 //    puts the zenith at the map's own sky colour, and a tint towards the map's sky and horizon colours.
 // Tables are structured buffers of float4 read with manual bilinear filtering.
@@ -518,12 +520,10 @@ struct SkyLook
     float3 ambient;    // the sky's light on the clouds
 };
 
-SkyLook LookAt(float4 position)
+SkyLook LookAlong(float3 dir)
 {
     SkyLook look;
-    const float2 local = (floor(position.xy) + 0.5 - ViewRect.xy) / ViewRect.zw;
-    const float4 far = mul(float4(local.x * 2.0 - 1.0, 1.0 - local.y * 2.0, 0.5, 1.0), InverseViewProjection);
-    look.dir = normalize(far.xyz / far.w);
+    look.dir = dir;
     look.sun = normalize(Sun.xyz);
 
     const float3 sky = TableBilinear(SkyViewTable, kSkyViewSize, SkyViewUv(look.dir, look.sun)).rgb;
@@ -548,11 +548,43 @@ SkyLook LookAt(float4 position)
     return look;
 }
 
+SkyLook LookAt(float4 position)
+{
+    const float2 local = (floor(position.xy) + 0.5 - ViewRect.xy) / ViewRect.zw;
+    const float4 far = mul(float4(local.x * 2.0 - 1.0, 1.0 - local.y * 2.0, 0.5, 1.0), InverseViewProjection);
+    return LookAlong(normalize(far.xyz / far.w));
+}
+
 // Display values for the target: kept above white on the float frame, compressed towards it otherwise.
 float3 Encode(float3 light)
 {
     const float3 encoded = Output.x > 0.5 ? light : RollOff(light);
     return pow(max(encoded, 0.0), 1.0 / 2.2);
+}
+
+// The sky just over the horizon all round, as the sky and cloud passes show it (display values), for the distance
+// haze (Atmosphere.cpp): kHorizonBins directions, the first along +x, turning towards +z.
+static const uint kHorizonBins = 32;
+
+[numthreads(32, 1, 1)]
+void HorizonCS(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= kHorizonBins) {
+        return;
+    }
+    const float angle = (id.x + 0.5) * (2.0 * kPi / kHorizonBins);
+    const float3 dir = normalize(float3(cos(angle), 0.05, sin(angle))); // about three degrees over the horizon
+    const SkyLook look = LookAlong(dir);
+    float3 colour = Encode(look.light);
+    if (Output.y > 0.5) {
+        // The clouds over it, blended as the cloud pass blends them.
+        const float4 clouds = MarchClouds(look.dir, look.sun, look.sunLight, look.ambient, float2(id.x, 0.0));
+        const float opacity = 1.0 - clouds.w;
+        if (opacity > 1.0e-3) {
+            colour = lerp(colour, Encode(clouds.rgb / opacity), opacity);
+        }
+    }
+    Out0[id.x] = float4(colour, 1.0);
 }
 
 float4 SkyPS(float4 position : SV_Position) : SV_Target

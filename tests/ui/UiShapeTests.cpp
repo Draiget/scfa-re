@@ -350,6 +350,36 @@ namespace
     EXPECT_FLOAT_EQ(layers[0].mAnchors[3], 1.0f);
   }
 
+  TEST(
+    UiShape,
+    PlotBarsAreFilledBoxesBeforeTheLine
+  )
+  {
+    moho::UiPlot plot;
+    plot.mBars = {
+      {10.0f, 20.0f, 5.0f, 30.0f, 0xcc00ff00u},
+      {0.0f, 0.0f, 0.0f, 4.0f, 0xffffffffu},
+      {1.0f, 1.0f, 2.0f, 2.0f, 0x00ffffffu}
+    };
+    plot.mValues = {1.0f, 2.0f};
+    plot.mLineColor = 0xffffffffu;
+    std::vector<UiShapeLayer> layers;
+    moho::UiPlotLayers(plot, 100.0f, 50.0f, layers);
+    ASSERT_EQ(layers.size(), 2u); // the empty and the clear bar draw nothing; then the line's one segment
+    const UiShapeLayer& bar = layers[0];
+    EXPECT_EQ(bar.mKind, UiShapeKind::Box);
+    EXPECT_FLOAT_EQ(bar.mInset[0], 10.0f);
+    EXPECT_FLOAT_EQ(bar.mInset[1], 20.0f);
+    EXPECT_FLOAT_EQ(bar.mInset[2], 85.0f);
+    EXPECT_FLOAT_EQ(bar.mInset[3], 0.0f);
+    EXPECT_EQ(bar.mFillTop, 0xcc00ff00u);
+    EXPECT_EQ(bar.mFillBottom, 0xcc00ff00u);
+    EXPECT_EQ(layers[1].mKind, UiShapeKind::Line);
+    plot.mValues.clear(); // bars alone
+    moho::UiPlotLayers(plot, 100.0f, 50.0f, layers);
+    EXPECT_EQ(layers.size(), 1u);
+  }
+
   // The most any pixel centre inside [l, r) x [t, b) (screen) draws, by the CPU mirror of the shader.
   float MostAlphaIn(
     const UiShapeQuad& quad,

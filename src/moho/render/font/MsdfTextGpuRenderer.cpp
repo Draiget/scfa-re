@@ -1509,9 +1509,6 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
       profiler.AddCount(profiler.Counter(kQuadNames[drawIndex]), count);
       profiler.AddCount(profiler.Counter(kShapeNames[drawIndex]), shapeCount);
     }
-    if (cacheMode == 1u || cacheMode == 2u) {
-      ++mCacheGeneration; // what a slot of the cache shows may change: a layer reading it is drawn again
-    }
     if (cacheMode == 0u && ui_DrawLayers && count >= kLayerMinQuads && DrawThroughLayer(program, composite, alpha)) {
       mPending.clear();
       mPendingShapes.clear();
@@ -1884,9 +1881,37 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
   ) const
   {
     std::uint64_t hash = 1469598103934665603ULL;
+    // a large draw's quads are some 100 KB, hashed every frame it is drawn: four lanes of eight bytes a step, so one
+    // lane's multiply doesn't wait for another's, then eight bytes, then single bytes
     const auto mix = [&hash](const void* const data, const std::size_t bytes) {
+      constexpr std::uint64_t kMul = 0x9E3779B97F4A7C15ULL;
       const auto* const p = static_cast<const unsigned char*>(data);
-      for (std::size_t i = 0; i < bytes; ++i) {
+      std::size_t i = 0;
+      if (bytes >= 4u * sizeof(std::uint64_t)) {
+        std::uint64_t lanes[4] = {
+          hash, hash ^ 0x6A09E667F3BCC908ULL, hash ^ 0xBB67AE8584CAA73BULL, hash ^ 0x3C6EF372FE94F82BULL
+        };
+        for (; i + sizeof(lanes) <= bytes; i += sizeof(lanes)) {
+          std::uint64_t words[4];
+          std::memcpy(words, p + i, sizeof(words));
+          for (int k = 0; k < 4; ++k) {
+            lanes[k] = (lanes[k] ^ words[k]) * kMul;
+            lanes[k] ^= lanes[k] >> 29u;
+          }
+        }
+        hash = lanes[0];
+        for (int k = 1; k < 4; ++k) {
+          hash = (hash ^ lanes[k]) * kMul;
+          hash ^= hash >> 29u;
+        }
+      }
+      for (; i + sizeof(std::uint64_t) <= bytes; i += sizeof(std::uint64_t)) {
+        std::uint64_t word = 0;
+        std::memcpy(&word, p + i, sizeof(word));
+        hash = (hash ^ word) * 0x9E3779B97F4A7C15ULL;
+        hash ^= hash >> 29u;
+      }
+      for (; i < bytes; ++i) {
         hash = (hash ^ p[i]) * 1099511628211ULL;
       }
     };
@@ -1898,7 +1923,9 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
     // quads read the same images; the raster cache's slots and the vector packs can change under the same quads
     const void* const identities[] = {program, mPage.get(), mBatcher, mCacheSurface.get(), mVecBuffer.get()};
     mix(identities, sizeof(identities));
-    const std::uint64_t generations[] = {mCacheGeneration, mVecGeneration, mLuaGeneration};
+    // a piece drawn into a free part of the raster cache changes no slot a layer reads; the cache's epoch moves when
+    // one may (a piece forgotten, the texture started over or cleared)
+    const std::uint64_t generations[] = {mCache.Epoch(), mVecGeneration, mLuaGeneration};
     mix(generations, sizeof(generations));
     return hash;
   }
@@ -1912,7 +1939,11 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
     if (mLayerCompositeProgram == nullptr || mLayerProgram == nullptr) {
       return false;
     }
-    const std::uint64_t key = DrawKey(program, composite, alpha);
+    std::uint64_t key = 0u;
+    {
+      const scfa::gal::CpuProfileScope profileKey("UiLayerKey");
+      key = DrawKey(program, composite, alpha);
+    }
     DrawLayer* seen = nullptr;
     for (DrawLayer& layer : mLayers) {
       if (layer.key == key && layer.lastFrame + 1u >= mLayerFrame) {
@@ -2027,10 +2058,17 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
         maxX = std::max(maxX, px);
         maxY = std::max(maxY, py);
       }
-      const int x0 = std::clamp(static_cast<int>(std::floor(minX)) / 64 - 1, 0, tilesX - 1);
-      const int y0 = std::clamp(static_cast<int>(std::floor(minY)) / 64 - 1, 0, tilesY - 1);
-      const int x1 = std::clamp(static_cast<int>(std::ceil(maxX)) / 64 + 1, 0, tilesX - 1);
-      const int y1 = std::clamp(static_cast<int>(std::ceil(maxY)) / 64 + 1, 0, tilesY - 1);
+      // the tiles holding the pixels whose centres the quad can cover: from floor(left) to ceil(right) - 1
+      if (maxX <= 0.0f || maxY <= 0.0f) {
+        continue;
+      }
+      const int x0 = std::clamp(static_cast<int>(std::floor(minX / 64.0f)), 0, tilesX - 1);
+      const int y0 = std::clamp(static_cast<int>(std::floor(minY / 64.0f)), 0, tilesY - 1);
+      const int x1 = std::clamp(static_cast<int>(std::floor((std::ceil(maxX) - 1.0f) / 64.0f)), 0, tilesX - 1);
+      const int y1 = std::clamp(static_cast<int>(std::floor((std::ceil(maxY) - 1.0f) / 64.0f)), 0, tilesY - 1);
+      if (x1 < x0 || y1 < y0) {
+        continue;
+      }
       for (int ty = y0; ty <= y1; ++ty) {
         std::fill_n(sCovered.begin() + ty * tilesX + x0, x1 - x0 + 1, std::uint8_t{1});
       }
@@ -2067,6 +2105,8 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
     const DrawLayer& layer
   )
   {
+    const scfa::gal::RenderProfileScope profileComposite("UiLayerComposite");
+    SCFA_PROFILE_COUNT("ui.layer.compositetiles", layer.tileCount);
     moho::math::Vector2i viewPos{};
     moho::math::Vector2i viewSize{};
     float minZ = 0.0f;

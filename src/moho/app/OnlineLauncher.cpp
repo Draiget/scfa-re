@@ -3780,11 +3780,11 @@ namespace
       PushResult(L, std::unexpected(program.error()));
       return 2;
     }
-    spec.serverProgram = (std::filesystem::path(*program).parent_path() / kServerProgram).string();
+    spec.serverProgram = moho::PathToUtf8(moho::PathFromUtf8(*program).parent_path() / kServerProgram);
     if (!s.realInit.empty()) {
       spec.engineArgs = {"/init", s.realInit};
     }
-    spec.folder = (DataFolder() / "hosted").string();
+    spec.folder = moho::PathToUtf8(DataFolder() / "hosted");
     if (moho::gSessionSaveFolder != nullptr) {
       spec.saveFolder = moho::gSessionSaveFolder(); // issue #577: the host's lobby may restore one of these saves
     }

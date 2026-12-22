@@ -293,8 +293,7 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mLayerCompositeProgram;
     DrawLayer mLayers[4];
     std::uint64_t mLayerFrame = 0u;
-    std::uint64_t mCacheGeneration = 0u; // pieces drawn into the raster cache so far
-    int mLayerHead = 0;                  // the head the interface draws into (DrawRasterCache's)
+    int mLayerHead = 0; // the head the interface draws into (DrawRasterCache's)
     std::shared_ptr<scfa::gal::GpuBuffer> mBuffer;
     std::shared_ptr<scfa::gal::GpuBuffer> mShapeBuffer;
     // The vector pack as uploaded once (UiVecPack.h), and which UI_SetVecPack it holds; a one-element stand-in

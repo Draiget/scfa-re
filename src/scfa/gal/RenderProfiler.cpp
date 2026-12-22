@@ -8,8 +8,14 @@
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 
 #include <Windows.h>
+
+#include "platform/PlatformDefines.h"
+#if SCFA_PLATFORM_WINDOWS
+#include <intrin.h>
+#endif
 
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/Device.hpp"
@@ -34,6 +40,37 @@ namespace scfa::gal
     }();
     return 1000.0 * static_cast<double>(ticks) / sFrequency;
   }
+
+  namespace
+  {
+    // Added in our engine implementation: the calling thread's processor time so far, exact per frame: cycles of the
+    // time-stamp counter on Windows (its own times move only once per scheduler tick), nanoseconds elsewhere
+    std::uint64_t ThreadWorkUnits() noexcept
+    {
+#if SCFA_PLATFORM_WINDOWS
+      ULONG64 cycles = 0U;
+      return ::QueryThreadCycleTime(::GetCurrentThread(), &cycles) ? static_cast<std::uint64_t>(cycles) : 0U;
+#else
+      timespec spent{};
+      if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &spent) != 0) {
+        return 0U;
+      }
+      return static_cast<std::uint64_t>(spent.tv_sec) * 1'000'000'000U + static_cast<std::uint64_t>(spent.tv_nsec);
+#endif
+    }
+
+    // what ThreadWorkUnits counts in, read now: the time-stamp counter on Windows, nanoseconds elsewhere
+    std::uint64_t WorkStamp() noexcept
+    {
+#if SCFA_PLATFORM_WINDOWS
+      return static_cast<std::uint64_t>(__rdtsc());
+#else
+      timespec now{};
+      clock_gettime(CLOCK_MONOTONIC, &now);
+      return static_cast<std::uint64_t>(now.tv_sec) * 1'000'000'000U + static_cast<std::uint64_t>(now.tv_nsec);
+#endif
+    }
+  } // namespace
 
   RenderProfiler& RenderProfiler::Get() noexcept
   {
@@ -220,13 +257,17 @@ namespace scfa::gal
     if (!Enabled()) {
       return;
     }
+    const std::uint64_t threadWork = ThreadWorkUnits();
     if (mFrames == 0U) {
       mIntervalStartTicks = NowTicks();
+      mIntervalStartStamp = WorkStamp();
     }
     if (mFrames != 0U) {
       // The first frame of an interval also holds the time the last one's log took.
       mFrameWalls.push_back(static_cast<float>(mSummary.lastFrameWallMilliseconds));
+      mFrameWork.push_back({static_cast<float>(mSummary.lastFrameWallMilliseconds), threadWork - mLastThreadWork});
     }
+    mLastThreadWork = threadWork;
     mUploadBytes += frame.uploadBytes;
     mStateChanges += frame.stateChanges;
     mDrawCalls += frame.drawCalls;
@@ -267,6 +308,33 @@ namespace scfa::gal
         count
       );
       mFrameWalls.clear();
+    }
+    // The slowest 1 % of frames (at least one): how long the frame's thread worked in them, against their wall time
+    const double intervalMilliseconds = TicksToMilliseconds(NowTicks() - mIntervalStartTicks);
+    if (!mFrameWork.empty() && intervalMilliseconds > 0.0) {
+      const double unitsPerMillisecond = static_cast<double>(WorkStamp() - mIntervalStartStamp) / intervalMilliseconds;
+      std::sort(mFrameWork.begin(), mFrameWork.end(), [](const FrameWork& a, const FrameWork& b) {
+        return a.wallMilliseconds > b.wallMilliseconds;
+      });
+      const std::size_t slow = std::max<std::size_t>(1U, mFrameWork.size() / 100U);
+      double wall = 0.0;
+      double work = 0.0;
+      for (std::size_t index = 0U; index < slow; ++index) {
+        wall += static_cast<double>(mFrameWork[index].wallMilliseconds);
+        work += static_cast<double>(mFrameWork[index].work) / unitsPerMillisecond;
+      }
+      double allWork = 0.0;
+      for (const FrameWork& frameWork : mFrameWork) {
+        allWork += static_cast<double>(frameWork.work) / unitsPerMillisecond;
+      }
+      scfa::Logf(
+        "  frame thread worked %.2f ms a frame; in the slowest %zu frames %.2f of %.2f ms",
+        allWork / static_cast<double>(mFrameWork.size()),
+        slow,
+        work / static_cast<double>(slow),
+        wall / static_cast<double>(slow)
+      );
+      mFrameWork.clear();
     }
     mSummary.intervalFrames = mFrames;
     mSummary.intervalGpuMilliseconds = mGpuFrames != 0U ? mGpuFrameMilliseconds / static_cast<double>(mGpuFrames) : 0.0;

@@ -306,7 +306,8 @@ float TerrainShadowFactor(float3 world, float distance)
         return 1.0;
     }
     const float reach = TerrainShadowSize.z;
-    const float fadeIn = reach > 0.0 ? saturate((distance - reach) / (0.15 * reach + 1.0)) : 1.0;
+    // over the last 15% of the reach, where the shadow map's shadows fade out (PublishShadowFade in Shadow.cpp)
+    const float fadeIn = reach > 0.0 ? saturate((distance - 0.85 * reach) / (0.15 * reach + 1.0)) : 1.0;
     if (fadeIn <= 0.0) {
         return 1.0;
     }

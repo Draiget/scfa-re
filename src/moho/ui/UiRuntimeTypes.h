@@ -1583,9 +1583,9 @@ namespace moho
     std::int32_t mTargetHead = -1;
   };
 
-  struct UiShapeLayer; // moho/ui/UiShape.h
-  struct UiPlot;       // moho/ui/UiShape.h
-  struct MsdfRetained; // moho/render/font/MsdfTextGpuRenderer.h
+  struct UiShapeLayer;     // moho/ui/UiShape.h
+  struct UiPlot;           // moho/ui/UiShape.h
+  struct MsdfRetained;     // moho/render/font/MsdfTextGpuRenderer.h
   struct MsdfRetainedText; // moho/render/font/MsdfTextGpuRenderer.h
 
   /// Added in our engine implementation: controls that can't show aren't drawn (`ui_CoverCull`, CMauiFrame.cpp).
@@ -1734,7 +1734,7 @@ namespace moho
     /// Added in our engine implementation: vector layers drawn in place of the texture (`SetShapes`).
     std::vector<UiShapeLayer> mShapeLayers;
     float mShapeScale = 1.0f;
-    /// Added in our engine implementation: a line graph drawn as shapes (`SetPlot`); empty or one.
+    /// Added in our engine implementation: a line graph or bars drawn as shapes (`SetPlot`, `SetBars`); empty or one.
     std::vector<UiPlot> mPlots;
     /// Added in our engine implementation: a picture of the vector pack drawn in place of the texture (`SetPicture`),
     /// -1 for none, and its currentColor (ARGB).
@@ -3618,9 +3618,11 @@ namespace moho
   int cfunc_CMauiBitmapSetShapes(lua_State* luaContext);
   CScrLuaInitForm* func_CMauiBitmapSetShapes_LuaFuncDef();
   int cfunc_CMauiBitmapSetPlot(lua_State* luaContext);
+  int cfunc_CMauiBitmapSetBars(lua_State* luaContext);
   int cfunc_CMauiBitmapSetPicture(lua_State* luaContext);
   CScrLuaInitForm* func_CMauiBitmapSetPicture_LuaFuncDef();
   CScrLuaInitForm* func_CMauiBitmapSetPlot_LuaFuncDef();
+  CScrLuaInitForm* func_CMauiBitmapSetBars_LuaFuncDef();
 
   /**
    * Unwraps raw Lua callback context and forwards to
