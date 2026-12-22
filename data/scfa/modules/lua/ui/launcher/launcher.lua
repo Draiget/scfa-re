@@ -2687,7 +2687,7 @@ function Launcher:SearchQueue(name)
 end
 
 function Launcher:Join(game, password)
-    if Battle.Leave(T('Join'), { game, password }) then
+    if Battle.Leave('Join', { game, password }) then
         return true
     end
     -- Issue #753: a wish to observe is for its own game only (a rejoin or a server game here joins as a player).
@@ -2697,7 +2697,7 @@ function Launcher:Join(game, password)
     local ok, why
     -- FAF's newer game files staged (updates.lua): into place first, without a restart, then the join (as HostRequest).
     if self.updates then
-        local go, updateWhy = self.updates:BeforeMatch({ method = T('Join'), args = { game, password } })
+        local go, updateWhy = self.updates:BeforeMatch({ method = 'Join', args = { game, password } })
         if not go then
             self.lastError = updateWhy
             LOG('LAUNCHER: joining game ' .. tostring(game.uid) .. ' waits for the game files: ' .. tostring(updateWhy))
