@@ -1902,12 +1902,16 @@ void moho::WRenViewport::RenderWorldView(
     const scfa::gal::RenderProfileScope profileMeshes("Meshes");
     RenderMeshes(0x14, false);
   }
-  // Added in our engine implementation (ren_Weather): the snow on the ground, before ambient occlusion, the lights and
-  // the clouds' shadows fall on it.
+  // Added in our engine implementation (ren_Weather): the snow on the ground, then wet ground, puddles and the snow on
+  // units, before ambient occlusion, the lights and the clouds' shadows fall on all of them alike.
   moho::Weather& weather = moho::Weather::Get();
   const bool weatherActive = terrain != nullptr && weather.IsActive();
   if (weatherActive) {
     weather.RenderGroundSnow(*mCam, *terrain);
+    const bool sunShadow = moho::ren_Shadows && moho::shadow_Fidelity != 0 && mShadowRenderer.mShadowCameraValid;
+    weather.RenderSurface(
+      *mCam, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y, *terrain, sunShadow ? &mShadowRenderer : nullptr
+    );
   }
   // Added in our engine implementation (ren_Ao): ambient occlusion from the depth of terrain and
   // the opaque meshes, before effects and water draw over it.
@@ -1969,8 +1973,8 @@ void moho::WRenViewport::RenderWorldView(
     }
   }
   // Added in our engine implementation (ren_Grass): tufts of grass on grassy ground near the camera, coloured from the
-  // lit ground under them (a fresh copy of the frame, bounce light included), before the clouds' shadows and the
-  // weather fall on them too.
+  // lit ground under them (a fresh copy of the frame, bounce light, wet ground and snow included), before the clouds'
+  // shadows fall on them too.
   if (
     moho::GrassCover& grass = moho::GrassCover::Get();
     moho::ren_Terrain && terrain != nullptr && grass.IsActive() && mPrimaryTargetLocks[mHead]
@@ -2000,11 +2004,6 @@ void moho::WRenViewport::RenderWorldView(
   // effects and water.
   if (terrain != nullptr) {
     moho::SkySim::Get().RenderCloudShadows(*mCam);
-  }
-  // Added in our engine implementation (ren_Weather): wet ground, puddles and snow on the opaque scene, before
-  // effects and water.
-  if (weatherActive) {
-    weather.RenderSurface(*mCam, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y, *terrain);
   }
   {
     const scfa::gal::RenderProfileScope profileEffects("Effects");
