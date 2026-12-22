@@ -1555,6 +1555,11 @@ namespace
       return true;
     }
 
+    [[nodiscard]] bool UsesFastScale() const noexcept
+    {
+      return mFrame.fast;
+    }
+
     // The next view of the frame: the scaled targets again (not cleared).
     void Resume()
     {
@@ -2124,7 +2129,11 @@ void moho::WRenViewport::RenderWorldView(
   if (scaledViewResolved) {
     UpdateRenderViewportCoordinates();
   }
-  RenderWorldViewPostEffects();
+  // ren_RenderScaleFast: its one pass took the place of FXAA and Post, and of their copies of the whole head; the
+  // overlays below are drawn at the screen's resolution as ever.
+  if (!scaledViewResolved || !sScaledWorldScope->UsesFastScale()) {
+    RenderWorldViewPostEffects();
+  }
   mCam = unjitteredCamera;           // ren_Taa: overlays stay pixel-exact
   UpdateRenderViewportCoordinates(); // ren_RenderScale: the view's full rectangle again
   if (scaledViewResolved) {
