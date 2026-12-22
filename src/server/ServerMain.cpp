@@ -4393,8 +4393,7 @@ int main(
   }
   // Plan WP0.7: `--data <dir>`, the game data a deployment ships in one folder (fa/, faf/, vault/, as the server's
   // images and runs lay it out): without `/init`, its `faf/bin/init_replay.lua` is the init file. The engine reads
-  // the command line from `__argv` on every lookup (`CFG_GetArgOption`), so the option joins it before anything reads
-  // it.
+  // the switches set here as if they were on the command line, as UTF-8 text (CFG_SetLaunchArgs, issue #833).
   if (std::string dataDir; ReadOption("--data", dataDir) && !moho::CFG_GetArgOption("/init", 1, nullptr)) {
     const std::filesystem::path init = moho::PathFromUtf8(dataDir) / "faf" / "bin" / "init_replay.lua";
     std::error_code initError;
@@ -4402,25 +4401,7 @@ int main(
       std::println("--data {}: no {}", dataDir, moho::PathToUtf8(init));
       return kExitBadInput;
     }
-    // The engine reads `/init` from `__argv`, in the code page (DISK_SetupDataAndSearchPaths).
-    std::string initText;
-    try {
-      initText = init.string();
-    } catch (const std::exception&) {
-      std::println("--data {}: the system's code page has no letters for this folder's name", dataDir);
-      return kExitBadInput;
-    }
-    static std::vector<std::string> sDataArgs{"/init", initText};
-    static std::vector<char*> sArgv;
-    for (int i = 0; i < __argc; ++i) {
-      sArgv.push_back(__argv[i]);
-    }
-    for (std::string& arg : sDataArgs) {
-      sArgv.push_back(arg.data());
-    }
-    sArgv.push_back(nullptr);
-    __argv = sArgv.data();
-    __argc = static_cast<int>(sArgv.size()) - 1;
+    moho::CFG_SetLaunchArgs({"/init", moho::PathToUtf8(init)});
   }
   // Plan WP17.13: a server started on chosen CPUs (server-host pins each lobby's process before it starts, or
   // `--cpus`) keeps them. Without the lock FAF's init script moves the process onto its own CPU range through
