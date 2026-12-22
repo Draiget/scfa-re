@@ -62,20 +62,20 @@ namespace moho::render
       {
         Feature feature;
         feature.key = "scfa_visual_preset";
-        feature.title = "Visual preset";
-        feature.tip = "Sets this engine's graphics additions together. Original: the shipped look, every addition "
-                      "off. Balanced: the shipped look made cleaner (anti-aliasing, sharpening, texture filtering, "
-                      "filtered shadows, light water reflections); the game starts on it. Enhanced: all of them at "
-                      "their defaults. High: every addition on at its best look, with modern lighting and HDR; for a "
-                      "strong graphics card. Custom: changed one by one.";
+        feature.title = "Graphics preset";
+        feature.tip = "One choice for every graphics row below it. Low: the original game's look, lightest on the "
+                      "graphics card. Medium: the same look with smoother edges and sharper textures. High: adds the "
+                      "new lighting, water and effects. Ultra: everything at its best, for a strong graphics card. "
+                      "Custom: you changed a row by hand. At the first start the game picks one for this computer.";
         feature.after = "graphics_api";
         feature.visualPreset = true;
+        // the keys stay as profiles store them; the names are the game's own, translated
         feature.states = {
-          {"Original (shipped look)", "original"},
-          {"Balanced", "balanced"},
-          {"Enhanced", "enhanced"},
-          {"High", "high"},
-          {"Custom", "custom"}
+          {"<LOC _Low>Low", "original"},
+          {"<LOC _Medium>Medium", "balanced"},
+          {"<LOC _High>High", "enhanced"},
+          {"<LOC _Ultra>Ultra", "high"},
+          {"<LOC _Custom>Custom", "custom"}
         };
         feature.defaultLevel = 2;
         SupportOn(feature, true, true, true, true, "");

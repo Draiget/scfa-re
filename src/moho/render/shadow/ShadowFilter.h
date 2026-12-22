@@ -13,8 +13,9 @@ namespace moho::shadowfilter
   // Options > Video entry.
   extern int ren_ShadowFilter;
 
-  // Whether hills take the sun from what is behind them: the ground in the filtered shadow map, and the light field's
-  // march of the sun over the height field. Console variable ren_ShadowHills; set live by the Options > Video entry.
+  // Whether hills take the sun from what is behind them: the ground in the filtered shadow map, the light field's march
+  // of the sun over the height field, and the bakes of the fog (ren_Atmosphere) and of ren_TerrainShadows. Console
+  // variable ren_ShadowHills; set live by the Options > Video entry.
   extern int ren_ShadowHills;
 
   struct LevelParams
@@ -29,6 +30,9 @@ namespace moho::shadowfilter
 
   // The parameters of a level (1..4); level 0 returns the Low entry.
   const LevelParams& ParamsFor(int level);
+
+  // The largest radius of a level, after ren_ShadowPenumbraMax (the soft levels only).
+  float MaxRadiusFor(const LevelParams& params);
 
   // The largest tile of a shadow atlas (ren_ShadowCascades) a level asks for: the atlas has four of them (2 x 2), so a
   // 4096 tile would be an 8192 x 8192 target twice.

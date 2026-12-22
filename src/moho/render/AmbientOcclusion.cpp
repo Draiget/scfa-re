@@ -22,6 +22,7 @@ namespace moho
   float ren_AORadius = 1.5f;
   float ren_AOIntensity = 1.0f;
   float ren_AOPower = 1.6f;
+  float ren_AOThin = 2.0f;
   int ren_AOHalfRes = -1;
   float ren_AOPlaneTolerance = 0.35f;
   float ren_AOSmoothReach = 1.5f;
@@ -54,6 +55,14 @@ namespace moho
       "GTAO ambient occlusion: contrast of the occlusion; more is darker in the creases and lighter on open ground. "
       "Default 1.6.",
       &ren_AOPower
+    );
+    // Added in our engine implementation: cut-out foliage (pine needles) has a depth that jumps between needles, which
+    // the horizon search read as deep creases and turned forests black.
+    TConVar<float> gTConVar_ren_AOThin(
+      "ren_AOThin",
+      "GTAO ambient occlusion: how much sooner a neighbour far in front of or behind the point (in depth) stops "
+      "counting, as for thin geometry like needles and leaves (2 the default, 0 as before).",
+      &ren_AOThin
     );
     TConVar<int> gTConVar_ren_AOHalfRes(
       "ren_AOHalfRes",
@@ -181,7 +190,8 @@ namespace moho
     const int y,
     const int width,
     const int height,
-    const int quality
+    const int quality,
+    const bool leaveResult
   )
   {
     if (quality <= 0 || device == nullptr || width <= 0 || height <= 0) {
@@ -232,10 +242,12 @@ namespace moho
     params.radius = ren_AORadius;
     params.intensity = ren_AOIntensity;
     params.power = ren_AOPower;
+    params.thinOccluders = ren_AOThin;
     params.halfResolution = ren_AOHalfRes;
     params.planeTolerance = ren_AOPlaneTolerance;
     params.smoothReach = ren_AOSmoothReach;
     params.interpolateTaps = ren_AOTapInterp != 0;
+    params.leaveResult = leaveResult;
     static int sLoggedQuality = -1;
     const bool applied = scfa::gal::AmbientOcclusionPass::Instance().Apply(*device, params);
     if (sLoggedQuality != quality) {

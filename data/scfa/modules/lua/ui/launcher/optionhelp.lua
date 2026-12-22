@@ -480,18 +480,18 @@ local texts = {
         kk = 'Жарықтар, жарылыстар мен қалқандардың айналасына жарқырауға қосымша жұмсақ, кең шұғыла. Bloom Render керек. Тек Direct3D 12 және Vulkan.',
     },
     interface_text = {
-        us = 'Smooth draws interface text from distance-field atlases, sharp at any size. Original draws it with the Windows glyphs, as the original game does. Small text original keeps text with a font size under 13 on the Windows glyphs. The remastered UI look always draws it Smooth.',
-        ru = '«Гладкий» рисует текст интерфейса из атласов полей расстояний, чётко в любом размере. «Исходный» рисует его глифами Windows, как оригинальная игра. «Мелкий текст исходный» оставляет на глифах Windows текст размером меньше 13. Обновлённый вид интерфейса всегда рисует его «Гладким».',
-        de = 'Glatt zeichnet Oberflächentext aus Distanzfeld-Atlanten, scharf in jeder Größe. Original zeichnet ihn mit den Windows-Glyphen wie das Originalspiel. Kleiner Text original lässt Text unter Schriftgröße 13 bei den Windows-Glyphen. Der überarbeitete UI-Look zeichnet ihn immer glatt.',
-        fr = "Lisse dessine le texte de l'interface à partir d'atlas de champs de distance, net à toute taille. Original le dessine avec les glyphes de Windows, comme le jeu d'origine. Petit texte original garde le texte de taille inférieure à 13 en glyphes Windows. L'apparence remastérisée de l'interface le dessine toujours en Lisse.",
-        pl = 'Gładki rysuje tekst interfejsu z atlasów pól odległości, ostry w każdym rozmiarze. Oryginalny rysuje go glifami Windows, jak oryginalna gra. Mały tekst oryginalny zostawia tekst poniżej rozmiaru 13 na glifach Windows. Odświeżony wygląd interfejsu zawsze rysuje go jako Gładki.',
-        es = 'Suave dibuja el texto de la interfaz con atlas de campos de distancia, nítido a cualquier tamaño. Original lo dibuja con los glifos de Windows, como el juego original. Texto pequeño original deja el texto de tamaño menor que 13 con los glifos de Windows. El aspecto remasterizado de la interfaz siempre lo dibuja Suave.',
-        it = "Liscio disegna il testo dell'interfaccia da atlanti di campi di distanza, nitido a ogni dimensione. Originale lo disegna con i glifi di Windows, come il gioco originale. Testo piccolo originale lascia il testo sotto la dimensione 13 con i glifi di Windows. L'aspetto rimasterizzato dell'interfaccia lo disegna sempre Liscio.",
-        cz = 'Hladký kreslí text rozhraní z atlasů vzdálenostních polí, ostrý v každé velikosti. Původní ho kreslí glyfy Windows jako původní hra. Malý text původní ponechá text menší než 13 na glyfech Windows. Remasterovaný vzhled rozhraní ho kreslí vždy Hladký.',
-        cn = '“平滑”用距离场图集绘制界面文字，任何字号都清晰。“原版”像原版游戏一样用 Windows 字形绘制。“小字原版”让字号小于 13 的文字仍用 Windows 字形。重制版界面外观始终用“平滑”绘制。',
-        tw = '「平滑」用距離場圖集繪製介面文字，任何字級都清晰。「原版」像原版遊戲一樣用 Windows 字形繪製。「小字原版」讓字級小於 13 的文字仍用 Windows 字形。重製版介面外觀一律以「平滑」繪製。',
-        ko = '부드럽게는 거리장 아틀라스로 인터페이스 글자를 그려 어떤 크기에서도 선명합니다. 원본은 원래 게임처럼 Windows 글리프로 그립니다. 작은 글자 원본은 글꼴 크기 13 미만의 글자를 Windows 글리프로 둡니다. 리마스터 UI 모습은 항상 부드럽게로 그립니다.',
-        kk = '«Тегіс» интерфейс мәтінін қашықтық өрістерінің атластарынан салады, кез келген өлшемде анық. «Бастапқы» оны бастапқы ойындағыдай Windows глифтерімен салады. «Ұсақ мәтін бастапқы» өлшемі 13-тен кіші мәтінді Windows глифтерінде қалдырады. Жаңартылған интерфейс көрінісі оны әрқашан «Тегіс» салады.',
+        us = 'MSDF fonts is a modern scalable font renderer built on multi-channel signed distance fields: text stays sharp at any size and interface scale. Original draws text with the Windows glyphs, as the original game does. The remastered UI look always uses MSDF fonts.',
+        ru = '«MSDF-шрифты» — современная масштабируемая отрисовка шрифтов на многоканальных полях расстояний со знаком: текст остаётся чётким при любом размере и масштабе интерфейса. «Оригинальный» рисует текст глифами Windows, как оригинальная игра. Обновлённый вид интерфейса всегда использует MSDF-шрифты.',
+        de = 'MSDF-Schriften sind eine moderne skalierbare Schriftdarstellung auf Basis mehrkanaliger vorzeichenbehafteter Distanzfelder: Text bleibt bei jeder Größe und Oberflächenskalierung scharf. Original zeichnet Text mit den Windows-Glyphen wie das Originalspiel. Der überarbeitete UI-Look verwendet immer MSDF-Schriften.',
+        fr = "Polices MSDF : un rendu de polices moderne et redimensionnable fondé sur des champs de distance signée multicanaux ; le texte reste net à toute taille et à toute échelle de l'interface. Original dessine le texte avec les glyphes de Windows, comme le jeu d'origine. L'apparence remastérisée de l'interface utilise toujours les polices MSDF.",
+        pl = 'Czcionki MSDF to nowoczesne skalowalne renderowanie czcionek oparte na wielokanałowych polach odległości ze znakiem: tekst pozostaje ostry w każdym rozmiarze i skali interfejsu. Oryginalny rysuje tekst glifami Windows, jak oryginalna gra. Odświeżony wygląd interfejsu zawsze używa czcionek MSDF.',
+        es = 'Fuentes MSDF es un renderizado de fuentes moderno y escalable basado en campos de distancia con signo multicanal: el texto se ve nítido a cualquier tamaño y escala de la interfaz. Original dibuja el texto con los glifos de Windows, como el juego original. El aspecto remasterizado de la interfaz siempre usa fuentes MSDF.',
+        it = "Font MSDF è un rendering dei caratteri moderno e scalabile basato su campi di distanza con segno multicanale: il testo resta nitido a ogni dimensione e scala dell'interfaccia. Originale disegna il testo con i glifi di Windows, come il gioco originale. L'aspetto rimasterizzato dell'interfaccia usa sempre i font MSDF.",
+        cz = 'Písma MSDF jsou moderní škálovatelné vykreslování písma založené na vícekanálových znaménkových vzdálenostních polích: text zůstává ostrý v každé velikosti a měřítku rozhraní. Původní kreslí text glyfy Windows jako původní hra. Remasterovaný vzhled rozhraní vždy používá písma MSDF.',
+        cn = '“MSDF 字体”是基于多通道有符号距离场的现代可缩放字体渲染：文字在任何字号和界面缩放下都清晰。“原版”像原版游戏一样用 Windows 字形绘制文字。重制版界面外观始终使用 MSDF 字体。',
+        tw = '「MSDF 字型」是以多通道有號距離場為基礎的現代可縮放字型繪製：文字在任何字級與介面縮放下都清晰。「原版」像原版遊戲一樣用 Windows 字形繪製文字。重製版介面外觀一律使用 MSDF 字型。',
+        ko = 'MSDF 글꼴은 다채널 부호 거리장에 기반한 현대적인 확장형 글꼴 렌더링으로, 어떤 크기와 인터페이스 배율에서도 글자가 선명합니다. 원본은 원래 게임처럼 Windows 글리프로 글자를 그립니다. 리마스터 UI 모습은 항상 MSDF 글꼴을 씁니다.',
+        kk = '«MSDF қаріптері» — көпарналы таңбалы қашықтық өрістеріне негізделген заманауи масштабталатын қаріп сызу: мәтін кез келген өлшем мен интерфейс масштабында анық қалады. «Бастапқы» мәтінді бастапқы ойындағыдай Windows глифтерімен салады. Жаңартылған интерфейс көрінісі әрқашан MSDF қаріптерін қолданады.',
     },
     splat_budget_tier = {
         us = 'Maximum ground splats drawn in each view, including tread marks. At Medium/High fidelity: Original 2,499; Enhanced 10,000; Very high 25,000; Extreme 50,000. At Low fidelity: 249; 1,000; 2,500; 5,000. Applies after pressing Apply or OK, without restarting. Higher limits use more memory and rendering time. Marks can still disappear when the selected limit or available memory is exceeded. This does not change splat lifetime or every type of decal.',
@@ -1381,21 +1381,73 @@ local texts = {
     },
 }
 
--- The headers the options screens add to FAF's tabs (data/scfa/lua/options/optionslogic.lua), by name.
+-- The Graphics preset's help in the other languages; English is the engine's tip (VisualPresetFeatures.cpp), which
+-- also names the device's class.
+texts.scfa_visual_preset = {
+    us = "One choice for every graphics row below it. Low: the original game's look, lightest on the graphics card. Medium: the same look with smoother edges and sharper textures. High: adds the new lighting, water and effects. Ultra: everything at its best, for a strong graphics card. Custom: you changed a row by hand. At the first start the game picks one for this computer.",
+    ru = 'Один выбор для всех графических настроек ниже. Низкие: вид оригинальной игры, самая лёгкая нагрузка на видеокарту. Средние: тот же вид с более гладкими краями и чёткими текстурами. Высокие: добавляют новое освещение, воду и эффекты. Ультра: всё на максимуме, для мощной видеокарты. Своя: вы изменили настройку вручную. При первом запуске игра выбирает уровень для этого компьютера.',
+    de = 'Eine Wahl für alle Grafikeinstellungen darunter. Niedrig: der Look des Originalspiels, am schonendsten für die Grafikkarte. Mittel: derselbe Look mit glatteren Kanten und schärferen Texturen. Hoch: fügt die neue Beleuchtung, das Wasser und die Effekte hinzu. Ultra: alles in bester Qualität, für eine starke Grafikkarte. Benutzerdefiniert: Sie haben eine Einstellung von Hand geändert. Beim ersten Start wählt das Spiel eine Stufe für diesen Computer.',
+    fr = "Un seul choix pour tous les réglages graphiques ci-dessous. Bas : l'apparence du jeu d'origine, la plus légère pour la carte graphique. Moyen : la même apparence avec des contours plus lisses et des textures plus nettes. Élevé : ajoute le nouvel éclairage, l'eau et les effets. Ultra : tout au mieux, pour une carte graphique puissante. Personnalisé : vous avez changé un réglage à la main. Au premier lancement, le jeu en choisit un pour cet ordinateur.",
+    pl = 'Jeden wybór dla wszystkich ustawień grafiki poniżej. Niskie: wygląd oryginalnej gry, najlżejsze dla karty graficznej. Średnie: ten sam wygląd z gładszymi krawędziami i ostrzejszymi teksturami. Wysokie: dodaje nowe oświetlenie, wodę i efekty. Ultra: wszystko na najwyższym poziomie, dla mocnej karty graficznej. Własne: zmieniono ustawienie ręcznie. Przy pierwszym uruchomieniu gra wybiera poziom dla tego komputera.',
+    es = 'Una sola elección para todos los ajustes gráficos de abajo. Bajo: el aspecto del juego original, el más ligero para la tarjeta gráfica. Medio: el mismo aspecto con bordes más suaves y texturas más nítidas. Alto: añade la nueva iluminación, el agua y los efectos. Ultra: todo al máximo, para una tarjeta gráfica potente. Personalizado: has cambiado un ajuste a mano. En el primer inicio el juego elige uno para este ordenador.',
+    it = "Un'unica scelta per tutte le impostazioni grafiche sottostanti. Bassa: l'aspetto del gioco originale, la più leggera per la scheda grafica. Media: lo stesso aspetto con bordi più morbidi e texture più nitide. Alta: aggiunge la nuova illuminazione, l'acqua e gli effetti. Ultra: tutto al massimo, per una scheda grafica potente. Personalizzata: hai cambiato un'impostazione a mano. Al primo avvio il gioco ne sceglie una per questo computer.",
+    cz = 'Jedna volba pro všechna grafická nastavení níže. Nízké: vzhled původní hry, nejšetrnější ke grafické kartě. Střední: stejný vzhled s hladšími hranami a ostřejšími texturami. Vysoké: přidává nové osvětlení, vodu a efekty. Ultra: vše na maximum, pro výkonnou grafickou kartu. Vlastní: změnili jste nastavení ručně. Při prvním spuštění hra vybere úroveň pro tento počítač.',
+    cn = '一个选项设定下方所有图形设置。低：原版游戏的画面，对显卡负担最小。中：同样的画面，边缘更平滑、纹理更清晰。高：加入新的光照、水面和特效。极致：全部最佳效果，适合高性能显卡。自定义：你手动改过某项设置。首次启动时，游戏会为这台电脑选择一个档位。',
+    tw = '一個選項設定下方所有圖形設定。低：原版遊戲的畫面，對顯示卡負擔最小。中：同樣的畫面，邊緣更平滑、材質更清晰。高：加入新的光照、水面與特效。極致：全部最佳效果，適合高效能顯示卡。自訂：你手動改過某項設定。首次啟動時，遊戲會為這台電腦選擇一個等級。',
+    ko = '아래의 모든 그래픽 설정을 한 번에 정합니다. 낮음: 원작 게임의 모습, 그래픽 카드 부담이 가장 적습니다. 중간: 같은 모습에 가장자리가 더 매끄럽고 텍스처가 더 선명합니다. 높음: 새로운 조명, 물, 효과를 더합니다. 울트라: 모든 것을 최고 품질로, 강력한 그래픽 카드용입니다. 사용자 지정: 설정을 직접 바꿨습니다. 처음 시작할 때 게임이 이 컴퓨터에 맞는 단계를 고릅니다.',
+    kk = 'Төмендегі барлық графика баптауларына бір таңдау. Төмен: түпнұсқа ойынның көрінісі, видеокартаға ең жеңіл. Орташа: сол көрініс, жиектері тегісірек, текстуралары анығырақ. Жоғары: жаңа жарықтандыру, су және эффектілер қосылады. Ультра: бәрі ең жақсы деңгейде, қуатты видеокартаға арналған. Өзіндік: баптауды қолмен өзгерттіңіз. Алғаш іске қосқанда ойын осы компьютерге бір деңгей таңдайды.',
+}
+
+-- The headers the options screens add to FAF's tabs (data/scfa/lua/options/optionslogic.lua ScfaGroupAdvanced): the
+-- groups of Options > Video, by name.
 local headers = {
-    advanced = {
-        us = 'Advanced: added by this engine, some lower the frame rate',
-        ru = 'Дополнительно: добавлено этим движком, некоторые снижают частоту кадров',
-        de = 'Erweitert: von dieser Engine hinzugefügt, manche senken die Bildrate',
-        fr = "Avancé : ajouté par ce moteur, certains réduisent la fréquence d'images",
-        pl = 'Zaawansowane: dodane przez ten silnik, niektóre obniżają liczbę klatek',
-        es = 'Avanzado: añadido por este motor, algunos bajan la tasa de fotogramas',
-        it = 'Avanzate: aggiunte da questo motore, alcune riducono i fotogrammi al secondo',
-        cz = 'Pokročilé: přidané tímto enginem, některé snižují snímkovou frekvenci',
-        cn = '高级：本引擎新增，部分会降低帧率',
-        tw = '進階：本引擎新增，部分會降低影格率',
-        ko = '고급: 이 엔진이 추가한 설정, 일부는 프레임 속도를 낮춤',
-        kk = 'Қосымша: осы қозғалтқыш қосқан, кейбірі кадр жиілігін төмендетеді',
+    screen = {
+        us = 'Screen and performance', ru = 'Экран и производительность', de = 'Bildschirm und Leistung',
+        fr = 'Écran et performances', pl = 'Ekran i wydajność', es = 'Pantalla y rendimiento',
+        it = 'Schermo e prestazioni', cz = 'Obrazovka a výkon', cn = '屏幕与性能', tw = '螢幕與效能',
+        ko = '화면과 성능', kk = 'Экран және өнімділік',
+    },
+    detail = {
+        us = 'Detail', ru = 'Детализация', de = 'Details', fr = 'Détails', pl = 'Szczegółowość', es = 'Detalle',
+        it = 'Dettaglio', cz = 'Detaily', cn = '细节', tw = '細節', ko = '세부 묘사', kk = 'Бөлшектер',
+    },
+    lighting = {
+        us = 'Lighting', ru = 'Освещение', de = 'Beleuchtung', fr = 'Éclairage', pl = 'Oświetlenie',
+        es = 'Iluminación', it = 'Illuminazione', cz = 'Osvětlení', cn = '光照', tw = '光照', ko = '조명',
+        kk = 'Жарықтандыру',
+    },
+    glow = {
+        us = 'Glow and colour', ru = 'Свечение и цвет', de = 'Leuchten und Farbe', fr = 'Lueur et couleur',
+        pl = 'Poświata i kolor', es = 'Resplandor y color', it = 'Bagliore e colore', cz = 'Záře a barvy',
+        cn = '辉光与色彩', tw = '光暈與色彩', ko = '빛 번짐과 색감', kk = 'Жарқырау және түс',
+    },
+    effects = {
+        us = 'Effects', ru = 'Эффекты', de = 'Effekte', fr = 'Effets', pl = 'Efekty', es = 'Efectos', it = 'Effetti',
+        cz = 'Efekty', cn = '特效', tw = '特效', ko = '효과', kk = 'Эффектілер',
+    },
+    shadows = {
+        us = 'Shadows', ru = 'Тени', de = 'Schatten', fr = 'Ombres', pl = 'Cienie', es = 'Sombras', it = 'Ombre',
+        cz = 'Stíny', cn = '阴影', tw = '陰影', ko = '그림자', kk = 'Көлеңкелер',
+    },
+    water = {
+        us = 'Water', ru = 'Вода', de = 'Wasser', fr = 'Eau', pl = 'Woda', es = 'Agua', it = 'Acqua', cz = 'Voda',
+        cn = '水面', tw = '水面', ko = '물', kk = 'Су',
+    },
+    world = {
+        us = 'Sky, grass and weather', ru = 'Небо, трава и погода', de = 'Himmel, Gras und Wetter',
+        fr = 'Ciel, herbe et météo', pl = 'Niebo, trawa i pogoda', es = 'Cielo, hierba y clima',
+        it = 'Cielo, erba e meteo', cz = 'Obloha, tráva a počasí', cn = '天空、草地和天气', tw = '天空、草地與天氣',
+        ko = '하늘, 풀, 날씨', kk = 'Аспан, шөп және ауа райы',
+    },
+    image = {
+        us = 'Edges and sharpness', ru = 'Сглаживание и резкость', de = 'Kantenglättung und Schärfe',
+        fr = 'Contours et netteté', pl = 'Krawędzie i ostrość', es = 'Bordes y nitidez', it = 'Bordi e nitidezza',
+        cz = 'Hrany a ostrost', cn = '边缘与锐度', tw = '邊緣與銳利度', ko = '가장자리와 선명도',
+        kk = 'Жиектер мен анықтық',
+    },
+    more = {
+        us = 'More', ru = 'Ещё', de = 'Weitere', fr = 'Plus', pl = 'Więcej', es = 'Más', it = 'Altro', cz = 'Další',
+        cn = '更多', tw = '更多', ko = '기타', kk = 'Тағы',
     },
 }
 

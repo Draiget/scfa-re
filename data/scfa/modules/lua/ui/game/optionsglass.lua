@@ -130,7 +130,7 @@ end
 
 local function StateIndex(item, value)
     for i, state in item.custom.states do
-        if state.key == value then
+        if OptionsPage.SameState(state.key, value) then
             return i
         end
     end
@@ -156,6 +156,7 @@ function Build(panel, dialog, onPlace)
     local hover = { tab = nil, row = nil, button = nil }
     local layer = {} -- what Layout made, destroyed when it lays out again
     local rowsLayer = {}
+    local points = {} -- where the shown rows' parts are, in design pixels, by option key (tests: dialog.Point)
     local hintText
 
     local frame = Frame.Attach(panel, 'holo', skin, 0)
@@ -236,6 +237,31 @@ function Build(panel, dialog, onPlace)
         view:Set(item, value)
     end
 
+    -- A click on an option another one decides: why, on a line under its row (above it at the list's foot), for a few
+    -- seconds or until the rows are made again.
+    local warning = {}
+    local warned = 0
+    local function Warn(text, x0, yy, g)
+        Clear(warning)
+        warned = warned + 1
+        local mine = warned
+        local h = 28
+        local y = yy + g.RH
+        if y + h > g.top + g.lh then
+            y = yy - h
+        end
+        Solid(warning, x0 - 16, y, g.cw + 24, h, 30, 'f00e0a04')
+        Solid(warning, x0 - 16, y, 3, h, 31, 'ffe0b74a')
+        local t = Text(warning, x0, y + 18.5, text, 14, 'ffe0b74a', false, nil, 31)
+        t:SetText(OptionsPage.FitLine(t, text, math.floor((g.cw - 8) * Px())))
+        ForkThread(function()
+            WaitSeconds(4)
+            if warned == mine then
+                Clear(warning)
+            end
+        end)
+    end
+
     -- One option's row in slot `slot`.
     local function Row(list, rows, index, slot, g)
         local r = rows[index]
@@ -267,10 +293,22 @@ function Build(panel, dialog, onPlace)
         end
         -- Another option decides this one for now: it shows the value that applies, dimmed, and why, and takes no change.
         local lockedWhy, lockedValue = OptionsPage.Locked(item, view.pending)
+        local pt = { row = { x0 + 40, mid - 6 }, cells = {}, bars = {}, arrows = {} }
+        points[item.key] = pt
         Text(list, x0, mid + 5.5, title, 17, lockedWhy and Argb(T.soft) or 'ffe6f0f2')
         local help = lockedWhy and LOC(lockedWhy) or OptionsPage.Help(item) or ''
+        -- a press on a locked row or its control says why nothing changes
+        local function Refuse()
+            if lockedWhy then
+                Warn(LOC(lockedWhy), x0, yy, g)
+            end
+        end
         -- The whole row shows the hint; the control's own areas lie over it.
         Area(list, x0 - 16, yy + 1, g.cw + 24, g.RH - 2, 14, function(event)
+            if event.Type == 'ButtonPress' and lockedWhy then
+                Refuse()
+                return true
+            end
             if event.Type == 'MouseEnter' then
                 hover.row = item.key
                 Lit(true)
@@ -284,11 +322,19 @@ function Build(panel, dialog, onPlace)
             end
             return false
         end)
+        -- the row's controls light it too, and leaving one leaves the row unlit (the row's own area lights it again
+        -- when the mouse goes back onto it)
         local function Over(event)
             if event.Type == 'MouseEnter' then
                 hover.row = item.key
                 Lit(true)
                 Hint(help)
+            elseif event.Type == 'MouseExit' then
+                if hover.row == item.key then
+                    hover.row = nil
+                end
+                Lit(false)
+                Hint('')
             end
         end
         local value = view.pending[item.key]
@@ -327,9 +373,12 @@ function Build(panel, dialog, onPlace)
                     local color = on and (j > 0 and 'ff04090b' or 'ffffffff') or Argb(T.soft)
                     local state = states[order[j + 1]]
                     Text(list, x + j * w + w / 2, mid + 5, LOC(state.text), 14.5, color, true, 'middle')
+                    table.insert(pt.cells, { x + j * w + w / 2, mid })
                     Area(list, x + j * w, mid - h / 2, w, h, 16, function(event)
                         Over(event)
-                        if event.Type == 'ButtonPress' and not on and not lockedWhy then
+                        if event.Type == 'ButtonPress' and lockedWhy then
+                            Refuse()
+                        elseif event.Type == 'ButtonPress' and not on then
                             Set(item, state.key)
                             return true
                         end
@@ -360,14 +409,33 @@ function Build(panel, dialog, onPlace)
                     return s
                 end)
                 Text(list, c2, mid + 2.5, LOC(states[v].text), 15.5, 'ffffffff', true, 'middle')
+                -- each bar picks its own state, the strip under the name divided between them
+                for j = 0, count - 1 do
+                    local pick = j + 1
+                    table.insert(pt.bars, { c2 - count * gp / 2 + (j + 0.5) * gp, mid + 7 })
+                    Area(list, c2 - count * gp / 2 + j * gp, mid + 1, gp, 13, 16, function(event)
+                        Over(event)
+                        if event.Type == 'ButtonPress' then
+                            if lockedWhy then
+                                Refuse()
+                            elseif pick ~= v then
+                                Set(item, states[pick].key)
+                            end
+                            return true
+                        end
+                    end)
+                end
                 for _, k in { -1, 1 } do
                     local step = k
                     local ex = step < 0 and x or x1 - 40
+                    table.insert(pt.arrows, { ex + 20, mid })
                     Area(list, ex, mid - 14, 40, 28, 16, function(event)
                         Over(event)
                         if event.Type == 'ButtonPress' then
                             local to = v + step
-                            if to >= 1 and to <= count and not lockedWhy then
+                            if lockedWhy then
+                                Refuse()
+                            elseif to >= 1 and to <= count then
                                 Set(item, states[to].key)
                             end
                             return true
@@ -430,7 +498,10 @@ function Build(panel, dialog, onPlace)
             -- Pressed: the value follows the mouse until it is let go, then it is set once (with its preview).
             Area(list, sx - 10, yy + 3, cwid + 20, g.RH - 6, 16, function(event, self)
                 Over(event)
-                if event.Type == 'ButtonPress' and event.Modifiers.Left then
+                if event.Type == 'ButtonPress' and lockedWhy then
+                    Refuse()
+                    return true
+                elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
                     dragging = At(event.MouseX)
                     AddInputCapture(self)
                     Show(dragging)
@@ -483,6 +554,8 @@ function Build(panel, dialog, onPlace)
             return -- closed meanwhile: a destroyed window stays until the engine frees it, and a cancel repaints
         end
         Clear(rowsLayer)
+        Clear(warning)
+        points = {}
         -- the rows under the mouse are new: they light when it moves onto them
         hover.row = nil
         Hint('')
@@ -499,6 +572,8 @@ function Build(panel, dialog, onPlace)
         local most
         view.scroll, most = Scroll(rows, g, 0)
         local placed = Placement(rows, g, view.scroll)
+        -- inside the list, left of every row's own area
+        points._list = { cells = {}, bars = {}, arrows = {}, row = { g.L + 4, g.top + 30 } }
         for _, pair in placed do
             Row(rowsLayer, rows, pair[1], pair[2], g)
         end
@@ -658,7 +733,8 @@ function Build(panel, dialog, onPlace)
         if g.cols > 1 then
             Solid(layer, g.L + 24 + g.cw + g.gap / 2, g.top + 14, 1, g.lh - 18, 3, Argb(T.dim, 0.35))
         end
-        Area(layer, g.L, g.top, W - 44, g.lh, 1, function() end)
+        -- above the window's mover (gamemenu.lua puts it at the panel's depth + 1), which would take the turn
+        Area(layer, g.L, g.top, W - 44, g.lh, 2, function() end)
         -- The hint line.
         Solid(layer, g.L + 8, g.bot - 43, W - 44 - 36, 1, 3, Argb(T.dim, 0.35))
         Picture(layer, g.L + 22, g.bot - 34, 22, 22, 4, 'info', function()
@@ -735,6 +811,22 @@ function Build(panel, dialog, onPlace)
     view:Load()
     Fit()
     dialog.Fit = Fit
+    -- Tests: the screen pixel of a shown row's part ('row', or 'cells' / 'bars' / 'arrows' with an index); key
+    -- '_list' is a place inside the list that no row takes. Nil when that row isn't shown.
+    dialog.Point = function(key, part, index)
+        local pt = points[key]
+        local at = pt and pt[part]
+        if index then
+            at = at and at[index]
+        end
+        if not at or type(at[1]) ~= 'number' then
+            return nil
+        end
+        local px = Px()
+        return math.floor(panel.Left() + at[1] * px + 0.5), math.floor(panel.Top() + at[2] * px + 0.5)
+    end
+    dialog.Laid = function() return laid end
+    dialog.Hovered = function() return hover.row end
     dialog.ShowTab = function(key)
         if view.data[key] then
             view.tab = key

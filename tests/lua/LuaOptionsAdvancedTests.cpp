@@ -1,9 +1,10 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
-// The Advanced section of Options > Video (data/scfa/lua/options/optionslogic.lua, ScfaGroupAdvanced): the original
-// game's entries first, then one header and this engine's graphics additions, the Visual preset first. The header's
-// text comes from the launcher's optionhelp.lua in the player's language. The engine appends the hook to FAF's
-// optionslogic.lua; the tests run it after stand-ins for what it takes from FAF's file.
+// Options > Video's layout (data/scfa/lua/options/optionslogic.lua, ScfaGroupAdvanced): the Graphics preset first,
+// then the screen rows under Screen and performance, then every other row under a named group (Detail, Lighting, Glow
+// and colour, Effects, Shadows, Water, Sky/grass/weather, Edges and sharpness, More), FAF's Fidelity presets row left
+// out. The headers come from the launcher's optionhelp.lua in the player's language. The engine appends the hook to
+// FAF's optionslogic.lua; the tests run it after stand-ins for what it takes from FAF's file.
 
 #include <fstream>
 #include <iterator>
@@ -122,62 +123,115 @@ namespace
 
   TEST_F(
     LuaOptionsAdvanced,
-    TheAdditionsFollowTheOriginalEntriesUnderOneHeaderVisualPresetFirst
+    ThePresetComesFirstThenTheScreenRowsThenTheNamedGroups
   )
   {
     Run("video = Tab() ScfaGroupAdvanced(video)");
     EXPECT_EQ(
       Str("return Keys(video)"),
-      "primary_adapter fidelity vsync fps_limit graphics_api bloom_render interface_text "
-      "# scfa_visual_preset ambient_occlusion hdr "
+      "scfa_visual_preset # primary_adapter vsync fps_limit graphics_api interface_text "
+      "# fidelity # hdr ambient_occlusion # bloom_render "
     );
     // FAF's headers carry an empty key and default; the screens look items up by key.
     EXPECT_EQ(Str("return Header(video).key"), "");
     EXPECT_EQ(Str("return Header(video).default"), "");
+    EXPECT_EQ(Str("return Header(video).title"), "Screen and performance");
   }
 
   // Every options sync for a new graphics API groups the tab again.
   TEST_F(
     LuaOptionsAdvanced,
-    GroupingAgainKeepsOneHeader
+    GroupingAgainKeepsOneHeaderPerGroup
   )
   {
     Run("video = Tab() ScfaGroupAdvanced(video) ScfaGroupAdvanced(video)");
     EXPECT_EQ(
       Str("return Keys(video)"),
-      "primary_adapter fidelity vsync fps_limit graphics_api bloom_render interface_text "
-      "# scfa_visual_preset ambient_occlusion hdr "
+      "scfa_visual_preset # primary_adapter vsync fps_limit graphics_api interface_text "
+      "# fidelity # hdr ambient_occlusion # bloom_render "
     );
   }
 
   TEST_F(
     LuaOptionsAdvanced,
-    ATabWithoutAdditionsGetsNoHeader
+    OnlyGroupsWithRowsGetAHeader
   )
   {
     Run(
-      "video = { items = { Item('fidelity'), Item('vsync'), Item('fps_limit', { renderFeature = true }) } }"
+      "video = { items = { Item('vsync'), Item('fps_limit', { renderFeature = true }) } }"
       " ScfaGroupAdvanced(video)"
     );
-    EXPECT_EQ(Str("return Keys(video)"), "fidelity vsync fps_limit ");
+    EXPECT_EQ(Str("return Keys(video)"), "vsync fps_limit ");
+  }
+
+  // FAF's Fidelity presets row goes (the Graphics preset sets its rows) and leaves the options map.
+  TEST_F(
+    LuaOptionsAdvanced,
+    FafsFidelityPresetsRowIsLeftOut
+  )
+  {
+    Run(
+      "video = { items = { Item('vsync'), Item('fidelity_presets'), Item('fidelity') } }"
+      " optionItemMap.fidelity_presets = video.items[2]"
+      " ScfaGroupAdvanced(video)"
+    );
+    EXPECT_EQ(Str("return Keys(video)"), "vsync # fidelity ");
+    EXPECT_TRUE(Bool("return optionItemMap.fidelity_presets == nil"));
+  }
+
+  // Render resolution stays with the screen rows, after the frame rate limit; a row no group names goes under More,
+  // after every group; inside a group the rows follow the group's own order.
+  TEST_F(
+    LuaOptionsAdvanced,
+    RenderScaleStaysOnTopAndUnknownRowsGoUnderMore
+  )
+  {
+    Run(
+      "video = { items = {"
+      " Item('render_scale', { renderFeature = true }), Item('vsync'), Item('new_effect', { renderFeature = true }),"
+      " Item('water_sim', { renderFeature = true }), Item('fps_limit', { renderFeature = true }),"
+      " Item('water_quality', { renderFeature = true }), Item('shadow_quality') } }"
+      " ScfaGroupAdvanced(video)"
+    );
+    EXPECT_EQ(
+      Str("return Keys(video)"), "vsync fps_limit render_scale # shadow_quality # water_quality water_sim # new_effect "
+    );
   }
 
   TEST_F(
     LuaOptionsAdvanced,
-    TheHeaderIsInThePlayersLanguage
+    TheHeadersAreInThePlayersLanguage
   )
   {
-    const std::string english = "Advanced: added by this engine, some lower the frame rate";
     Run("__language = 'us' video = Tab() ScfaGroupAdvanced(video)");
-    EXPECT_EQ(Str("return Header(video).title"), english);
+    EXPECT_EQ(Str("return Header(video).title"), "Screen and performance");
     Run("__language = 'ru' video = Tab() ScfaGroupAdvanced(video)");
-    EXPECT_NE(Str("return Header(video).title"), english);
+    EXPECT_NE(Str("return Header(video).title"), "Screen and performance");
     EXPECT_EQ(Num("return string.byte(Header(video).title, 1)"), 208.0); // Cyrillic, UTF-8 lead byte 0xD0
     // A language without a text, and no optionhelp.lua at all: English.
     Run("__language = 'xx' video = Tab() ScfaGroupAdvanced(video)");
-    EXPECT_EQ(Str("return Header(video).title"), english);
+    EXPECT_EQ(Str("return Header(video).title"), "Screen and performance");
     Run("__language = 'ru' helpBroken = true video = Tab() ScfaGroupAdvanced(video)");
-    EXPECT_EQ(Str("return Header(video).title"), english);
+    EXPECT_EQ(Str("return Header(video).title"), "Screen and performance");
+  }
+
+  // The Graphics preset's help and every group header have a text in each shipped language.
+  TEST_F(
+    LuaOptionsAdvanced,
+    ThePresetHelpAndTheHeadersHaveEveryShippedLanguage
+  )
+  {
+    Run("__language = 'us' english = help.Help('scfa_visual_preset')");
+    EXPECT_NE(Str("return english"), "");
+    for (const char* language : {"ru", "de", "fr", "pl", "es", "it", "cz", "cn", "tw", "ko", "kk"}) {
+      Run(std::string("__language = '") + language + "'");
+      EXPECT_TRUE(Bool("local text = help.Help('scfa_visual_preset') return text ~= '' and text ~= english"))
+        << language;
+      for (const char* group :
+           {"screen", "detail", "lighting", "glow", "effects", "shadows", "water", "world", "image", "more"}) {
+        EXPECT_TRUE(Bool(std::string("return help.Header('") + group + "') ~= nil")) << language << " " << group;
+      }
+    }
   }
 
   // Issue #798: the engine's tooltip replaces FAF's help of "Scale strategic icons", which FAF translates only into
@@ -286,9 +340,10 @@ namespace
     EXPECT_EQ(Num("return changed"), 3.0);
   }
 
-  // Interface text under the remastered UI look (data/scfa/modules/lua/ui/interfacetext.lua): the look draws every
-  // interface text Smooth whatever the player chose, and the options screens show the row locked while the look's
-  // value being edited is On.
+  // Interface text (data/scfa/modules/lua/ui/interfacetext.lua): MSDF fonts or Original; the remastered UI look draws
+  // every interface text with MSDF fonts whatever the player chose, and the options screens show the row locked while
+  // the look's value being edited is On. A profile that saved the old third choice (1, Small text original) gets MSDF
+  // fonts.
   class LuaInterfaceText : public scfa_lua_tests::LuaFixture
   {
   protected:
@@ -300,13 +355,28 @@ namespace
         function ConExecute(command) table.insert(commands, command) end
         function ConTextMatches(command) return { command } end
         remasterOn = false
-        saved = 1
+        profile = { interface_text = 0 }
+        written = 0
         function import(path)
           if path == '/lua/user/prefs.lua' then
-            return { GetOption = function(key) if key == 'interface_text' then return saved end end }
+            return {
+              GetOption = function(key) return profile[key] end,
+              GetFromCurrentProfile = function(field)
+                if field ~= 'options' then return nil end
+                local copy = {}
+                for k, v in profile do copy[k] = v end
+                return copy
+              end,
+              SetToCurrentProfile = function(field, value)
+                if field == 'options' then profile = value written = written + 1 end
+              end,
+            }
           end
           if path == '/scfa/modules/lua/ui/remaster/remaster.lua' then
             return { Enabled = function() return remasterOn end }
+          end
+          if path == '/scfa/modules/lua/ui/interfacetext.lua' then
+            return text
           end
           return {}
         end
@@ -322,19 +392,125 @@ namespace
 
   TEST_F(
     LuaInterfaceText,
-    TheRemasteredLookDrawsTextSmoothAndGivesThePlayersChoiceBack
+    TheRemasteredLookUsesMsdfFontsAndGivesThePlayersChoiceBack
   )
   {
-    Run("text.Apply()"); // nothing chosen in this state yet: the profile's choice
-    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 13 / ren_MsdfText 1");
-    Run("text.Apply(0)");
+    Run("text.Apply()"); // nothing chosen in this state yet: the profile's choice, Original
     EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 0");
     Run("remasterOn = true text.Apply()");
     EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 1");
-    Run("text.Apply(1)"); // chosen while the look is on: kept for later, still Smooth now
+    Run("text.Apply(0)"); // chosen while the look is on: kept for later, MSDF fonts now
     EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 1");
     Run("remasterOn = false text.Apply()");
-    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 13 / ren_MsdfText 1");
+    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 0");
+    Run("text.Apply(2)");
+    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 1");
+    EXPECT_EQ(Num("return written"), 0.0);
+  }
+
+  TEST_F(
+    LuaInterfaceText,
+    TheOldSmallTextOriginalChoiceBecomesMsdfFontsInTheProfile
+  )
+  {
+    Run("profile = { interface_text = 1, other = 'kept' } text.Apply()");
+    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 1");
+    EXPECT_EQ(Num("return profile.interface_text"), 2.0);
+    EXPECT_EQ(Str("return profile.other"), "kept");
+    EXPECT_EQ(Num("return written"), 1.0);
+    Run("text.Apply()"); // once only
+    EXPECT_EQ(Num("return written"), 1.0);
+  }
+
+  // FAF's options.lua carries the entry with three choices; data/scfa/lua/options/options.lua takes it over with two,
+  // keeping FAF's title, and the choice goes through interfacetext.lua instead of FAF's setter.
+  TEST_F(
+    LuaInterfaceText,
+    TheOptionTakesOverFafsEntryWithTwoChoices
+  )
+  {
+    const std::string hook = ReadFile(std::string(SCFA_HOOK_LUA_DIR) + "/options/options.lua");
+    const std::size_t from = hook.find("-- Interface text (ren_MsdfText)");
+    ASSERT_NE(from, std::string::npos);
+    const std::size_t to = hook.find("\nend", from);
+    ASSERT_NE(to, std::string::npos);
+    Run(R"(
+      fafSet = false
+      options = { video = { items = {
+        { key = 'vsync' },
+        { key = 'interface_text', title = 'FAF title', type = 'toggle', default = 2,
+          set = function() fafSet = true end,
+          custom = { states = { { key = 2 }, { key = 1 }, { key = 0 } } } },
+      } } }
+    )");
+    Run(hook.substr(from, to + 4 - from));
+    EXPECT_EQ(Num("return table.getn(options.video.items)"), 2.0);
+    EXPECT_EQ(Str("return options.video.items[2].title"), "FAF title");
+    EXPECT_EQ(Num("return table.getn(options.video.items[2].custom.states)"), 2.0);
+    EXPECT_EQ(Num("return options.video.items[2].custom.states[1].key"), 0.0);
+    EXPECT_EQ(Num("return options.video.items[2].custom.states[2].key"), 2.0);
+    Run("options.video.items[2].set('interface_text', 0, true)");
+    EXPECT_FALSE(Bool("return fafSet"));
+    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 0");
+    EXPECT_TRUE(Bool("return options.video.items[2].locked == text.Locked"));
+  }
+
+  // The row goes from Video, where FAF's entry and the block above put it, to Interface after Remastered UI look.
+  TEST_F(
+    LuaInterfaceText,
+    TheRowMovesToInterfaceAfterTheLook
+  )
+  {
+    const std::string hook = ReadFile(std::string(SCFA_HOOK_LUA_DIR) + "/options/options.lua");
+    const std::size_t from = hook.find("-- Interface text goes to Interface");
+    ASSERT_NE(from, std::string::npos);
+    const std::size_t to = hook.find("\nend", from);
+    ASSERT_NE(to, std::string::npos);
+    Run(R"(
+      options = {
+        video = { items = { { key = 'vsync' }, { key = 'interface_text' }, { key = 'fidelity' } } },
+        ui = { items = { { key = 'skin_change_on_start' }, { key = 'scfa_ui_remaster' }, { key = 'ui_scale' } } },
+      }
+    )");
+    Run(hook.substr(from, to + 4 - from));
+    EXPECT_EQ(Num("return table.getn(options.video.items)"), 2.0);
+    EXPECT_EQ(Str("return options.video.items[2].key"), "fidelity");
+    EXPECT_EQ(Num("return table.getn(options.ui.items)"), 4.0);
+    EXPECT_EQ(Str("return options.ui.items[3].key"), "interface_text");
+    EXPECT_EQ(Str("return options.ui.items[4].key"), "ui_scale");
+  }
+
+  // FAF's entry may sit in Interface already: it still ends up once, after Remastered UI look.
+  TEST_F(
+    LuaInterfaceText,
+    TheRowInInterfaceMovesAfterTheLook
+  )
+  {
+    const std::string hook = ReadFile(std::string(SCFA_HOOK_LUA_DIR) + "/options/options.lua");
+    const std::size_t from = hook.find("-- Interface text goes to Interface");
+    ASSERT_NE(from, std::string::npos);
+    const std::size_t to = hook.find("\nend", from);
+    ASSERT_NE(to, std::string::npos);
+    Run(R"(
+      options = {
+        video = { items = { { key = 'vsync' } } },
+        ui = { items = { { key = 'scfa_ui_remaster' }, { key = 'ui_scale' }, { key = 'interface_text' } } },
+      }
+    )");
+    Run(hook.substr(from, to + 4 - from));
+    EXPECT_EQ(Num("return table.getn(options.ui.items)"), 3.0);
+    EXPECT_EQ(Str("return options.ui.items[2].key"), "interface_text");
+    EXPECT_EQ(Str("return options.ui.items[3].key"), "ui_scale");
+  }
+
+  TEST_F(
+    LuaInterfaceText,
+    AnUnknownSavedValueCountsAsMsdfFonts
+  )
+  {
+    Run("profile = { interface_text = 'junk' } text.Apply()");
+    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 1");
+    EXPECT_EQ(Num("return written"), 0.0);
   }
 
   TEST_F(

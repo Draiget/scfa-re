@@ -15,10 +15,12 @@ add_library(scfa_online STATIC
   FafVault.cpp
   GameLink.cpp
   HostedGame.cpp
+  HostReach.cpp
   Json.cpp
   LaunchArgs.cpp
   LauncherHandoff.cpp
   PhoneShare.cpp
+  PortMapping.cpp
   QrCode.cpp
   ReplayRelay.cpp
   SteamLink.cpp
@@ -63,8 +65,20 @@ else()
   # dlopen for the Steam client's library (SteamLink.cpp), in libdl before glibc 2.34.
   target_link_libraries(scfa_online PUBLIC scfa_mbedtls Threads::Threads ${CMAKE_DL_LIBS})
 endif()
-# zlib and zstd: the replay vault's .fafreplay files (FafReplay.cpp).
-target_link_libraries(scfa_online PRIVATE scfa_codegen zlib123 scfa_zstd)
+# zlib and zstd: the replay vault's .fafreplay files (FafReplay.cpp); the net channel's UDP socket: the STUN check of a
+# game the player hosts (HostReach.cpp).
+target_link_libraries(scfa_online PRIVATE scfa_codegen zlib123 scfa_zstd scfa_netchannel)
+# libplum: the router forwards the port of a game the player hosts (PortMapping.cpp, issue #802). Not on Android, which
+# ships no server program to host with; a build without the download (SCFA_FETCH_DEPENDENCIES=OFF) maps nothing.
+if(NOT SCFA_PLATFORM_ANDROID AND NOT TARGET scfa_plum AND NOT EXISTS "${SCFA_DEPENDENCIES_DIR}/libplum/src/plum.c")
+  message(STATUS "scfa_online: no port mapping, no libplum in ${SCFA_DEPENDENCIES_DIR}/libplum")
+elseif(NOT SCFA_PLATFORM_ANDROID)
+  if(NOT TARGET scfa_plum)
+    add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/libplum" "${CMAKE_BINARY_DIR}/deps/libplum")
+  endif()
+  target_link_libraries(scfa_online PRIVATE scfa_plum)
+  target_compile_definitions(scfa_online PRIVATE SCFA_PORT_MAPPING=1)
+endif()
 set_target_properties(scfa_online PROPERTIES FOLDER "net")
 
 # scfa-online-probe: signs in to FAF's lobby and prints what it sees (WP2's check, local stacks and the live server).

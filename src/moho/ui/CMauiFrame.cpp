@@ -9,6 +9,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "lua/LuaMemAccounting.h"
 #include "moho/render/d3d/CD3DPrimBatcher.h"
 #include "scfa/gal/RenderProfiler.h"
 
@@ -26,6 +27,8 @@ namespace
     std::string name;
     std::int64_t ticks = 0;
     std::uint64_t calls = 0U;
+    std::uint64_t allocBlocks = 0U; // the UI Lua state's allocations during its calls
+    std::uint64_t allocBytes = 0U;
   };
 
   struct OnFrameSiteKey
@@ -69,15 +72,19 @@ namespace
     for (std::size_t index = 0; index < sorted.size() && index < kLogged; ++index) {
       const OnFrameSite& site = *sorted[index];
       scfa::Logf(
-        "  onframe %-72s %7.2f calls %8.4f ms per frame",
+        "  onframe %-72s %7.2f calls %8.4f ms per frame %7.1f allocs %8.0f bytes",
         site.name.c_str(),
         static_cast<double>(site.calls) / frames,
-        scfa::gal::RenderProfiler::TicksToMilliseconds(site.ticks) / frames
+        scfa::gal::RenderProfiler::TicksToMilliseconds(site.ticks) / frames,
+        static_cast<double>(site.allocBlocks) / frames,
+        static_cast<double>(site.allocBytes) / frames
       );
     }
     for (OnFrameSite* const site : sorted) {
       site->ticks = 0;
       site->calls = 0U;
+      site->allocBlocks = 0U;
+      site->allocBytes = 0U;
     }
   }
 
@@ -145,10 +152,13 @@ namespace
   )
   {
     OnFrameSite& site = FindOnFrameSite(control);
+    const lua::ProfiledAllocationsSince allocations;
     const std::int64_t start = scfa::gal::RenderProfiler::NowTicks();
     control->Frame(deltaSeconds);
     site.ticks += scfa::gal::RenderProfiler::NowTicks() - start;
     ++site.calls;
+    site.allocBlocks += allocations.Blocks();
+    site.allocBytes += allocations.Bytes();
   }
 
   constexpr const char* kCMauiFrameGetTopmostDepthHelpText = "float GetTopmostDepth()";
