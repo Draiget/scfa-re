@@ -84,9 +84,11 @@ namespace
   /// The draft: an extractor takes the free deposit within this of the finger.
   constexpr double kDepositMm = 5;
   /// Griff Enhanced: how far above a finger that rests in the draft its plan stands, clear of the fingertip; and how
-  /// far beside an enemy or a wreck a finger is still on it, as far as beside one's own unit with no troops selected.
+  /// far beside an enemy or a wreck a finger is still on it, as far as beside one's own unit with no troops selected,
+  /// which is also how far around it a further tap finds a unit of another kind.
   constexpr double kAimLiftMm = 12;
   constexpr double kPullMm = 3.5;
+  constexpr double kCrowdMm = kNearMm;
 
   /// Whether the scheme is Griff, with or without what is being tried out in it.
   [[nodiscard]] constexpr bool IsGriff(
@@ -855,6 +857,7 @@ namespace
         sizes.aimLift = static_cast<float>(kAimLiftMm * pixels);
         sizes.pull = static_cast<float>(kPullMm * pixels);
         sizes.dragsWaypoints = true;
+        sizes.crowdReach = static_cast<float>(kCrowdMm * pixels);
       }
       moho::griff::input::SetGriff(true, sizes);
     }

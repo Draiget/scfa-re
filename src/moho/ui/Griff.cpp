@@ -42,6 +42,7 @@
 
 #include "moho/ui/GriffCameraClear.h"
 #include "moho/ui/GriffCamera.h"
+#include "moho/ui/GriffCrowd.h"
 #include "moho/ui/GriffDraft.h"
 #include "moho/ui/GriffGroups.h"
 #include "moho/ui/GriffPlace.h"
@@ -65,6 +66,7 @@
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "moho/sim/CFormation.h"
 #include "moho/sim/CWldSession.h"
+#include "moho/sim/PlannedFactoryProxy.h"
 #include "moho/sim/UserArmy.h"
 #include "moho/ui/UiPrivate.h"
 #include "moho/unit/core/UserUnit.h"
@@ -101,6 +103,15 @@ namespace
       }
     }
     return units;
+  }
+
+  /// The unit that is the whole selection, by its id; none where nothing or more is selected.
+  [[nodiscard]] std::optional<int> OnlySelected(
+    const moho::CWldSession& session
+  )
+  {
+    const std::vector<moho::UserUnit*> units = SelectedUnits(session);
+    return units.size() == 1 ? std::optional<int>(static_cast<int>(units.front()->mParams.mEntityId)) : std::nullopt;
   }
 
   // TouchInput::kStep: a tap's step on its ladder.
@@ -230,11 +241,12 @@ namespace
   std::atomic<float> gNearReach{0};
   std::atomic<float> gNearReachWithTroops{0};
   /// Griff Enhanced's, nothing in plain Griff (moho::griff::input::Sizes): how far above a resting finger the draft's
-  /// plan stands, how far beside an enemy or a wreck a finger is on it, and whether a drag takes a marked waypoint
-  /// along.
+  /// plan stands, how far beside an enemy or a wreck a finger is on it, whether a drag takes a marked waypoint along,
+  /// and how far around a further tap finds a unit of another kind.
   std::atomic<float> gAimLift{0};
   std::atomic<float> gPull{0};
   std::atomic<bool> gDragsWaypoints{false};
+  std::atomic<float> gCrowdReach{0};
   /// The speed a second under which the camera's glide stops.
   std::atomic<float> gGlideStop{0};
   /// How far from a finger the draft looks for a free deposit for an extractor.
@@ -610,6 +622,20 @@ namespace
   };
 
   Selection gSelection;
+
+  /// Griff Enhanced's taps in a crowd (src/moho/ui/GriffCrowd.h).
+  struct Crowd
+  {
+    moho::griff::crowd::Choice choice;
+    /// The last tap that took a unit of another kind, by its number, and the unit that was selected before it, which
+    /// the ladder's next rung is for.
+    int tap = 0;
+    int before = 0;
+    /// Where the next one comes, which the handle keeps clear of.
+    std::optional<moho::griff::crowd::FurtherTap> further;
+  };
+
+  Crowd gCrowd;
 
   // --- The draft: plans at world places --------------------------------------------------------
 
@@ -1440,8 +1466,15 @@ namespace
       moho::CUIWorldView* mainMap = nullptr;
       const moho::griff::place::FreeMap free = FreeMapOver(selection.view, &mainMap);
       const moho::griff::place::Cross cross = moho::griff::place::CrossAt(free, selection.view);
+      Box units = selection.units;
+      if (
+        const moho::CWldSession* const session = moho::WLD_GetActiveSession(); session != nullptr &&
+        selection.count == 1 && gCrowd.further.has_value() && OnlySelected(*session) == gCrowd.further->unit
+      ) {
+        units = gCrowd.further->KeptClear(units, selection.middleX, selection.middleY, gCrowdReach.load());
+      }
       const Handle handle = selection.count > 0 && !drafting
-        ? Place(free, selection.count, selection.middleX, selection.middleY, selection.units, selection.view)
+        ? Place(free, selection.count, selection.middleX, selection.middleY, units, selection.view)
         : Handle{};
       if (drafting) {
         PublishDraft(free, mainMap);
@@ -1573,6 +1606,7 @@ namespace
     SetPull(0);
     ForgetDraft();
     gEscapes = false;
+    gCrowd = Crowd{};
     {
       const std::lock_guard<std::mutex> lock(gOpenedMutex);
       gOpened.clear();
@@ -2949,6 +2983,93 @@ namespace
     }
   }
 
+  /// One's own units that a finger on the map may mean, the nearest first as FAF's cursor measures it: those a click
+  /// can select with their bounds within `reach` of it. What is in a transport, a factory or a carrier is not there
+  /// for a click, nor is a planned factory.
+  [[nodiscard]] std::vector<moho::griff::crowd::Unit> OwnUnitsAround(
+    const float x,
+    const float y,
+    const float reach
+  )
+  {
+    MapView map;
+    moho::CWldSession* const session = moho::WLD_GetActiveSession();
+    if (session == nullptr || !MapAt(static_cast<int>(x), static_cast<int>(y), map)) {
+      return {};
+    }
+    const moho::GeomCamera3& camera = map.view->GetCamera()->CameraGetView();
+    moho::CGeomSolid3 around = camera.Unproject(scfa::Rect2f{x - reach, y - reach, x + reach, y + reach});
+    scfa::fastvector<moho::UserEntity*> found;
+    (void)session->GetEntitySpatialDbStorage()->CollectInVolume(found, moho::ENTITYTYPE_Unit, &around);
+
+    std::vector<std::pair<float, moho::griff::crowd::Unit>> byDistance;
+    for (moho::UserEntity* const entity : found) {
+      moho::UserUnit* const unit = entity->IsUserUnit();
+      if (
+        unit == nullptr || !session->CanSelectUnit(unit) || unit->IsBeingBuilt() ||
+        entity->GetAttachmentParent() != nullptr || moho::PlannedFactoryManager::IsPlannedProxyUnit(unit)
+      ) {
+        continue;
+      }
+      const moho::math::Vector2f at = camera.Project(entity->GetInterpolatedPosition(0.0f));
+      const float dx = at.x - x;
+      const float dy = at.y - y;
+      byDistance.push_back(
+        {dx * dx + dy * dy, {.id = IdOf(*entity), .kind = entity->mParams.mBlueprint, .x = dx, .y = dy}}
+      );
+    }
+    std::stable_sort(byDistance.begin(), byDistance.end(), [](const auto& one, const auto& other) {
+      return one.first < other.first;
+    });
+    std::vector<moho::griff::crowd::Unit> units;
+    for (const auto& [distance, unit] : byDistance) {
+      units.push_back(unit);
+    }
+    return units;
+  }
+
+  /// One of one's own units is the selection, as after a click on it; false where it is no more.
+  bool SelectOne(
+    moho::CWldSession& session,
+    const int id
+  )
+  {
+    moho::UserUnit* const unit = UnitOf(id);
+    if (unit == nullptr) {
+      return false;
+    }
+    fa::vector<moho::UserUnit*> units;
+    units.push_back(unit);
+    session.SetSelectionUnits(units);
+    return true;
+  }
+
+  /// Griff Enhanced: a further tap on the unit selected takes the nearest one of another kind under the finger, where
+  /// there is one; false where the tap is FAF's click.
+  [[nodiscard]] bool SelectNextInCrowd(
+    const Tap& tap
+  )
+  {
+    const float reach = gCrowdReach.load();
+    moho::CWldSession* const session = moho::WLD_GetActiveSession();
+    if (reach <= 0 || session == nullptr) {
+      return false;
+    }
+    const std::vector<moho::griff::crowd::Unit> under =
+      OwnUnitsAround(static_cast<float>(tap.x), static_cast<float>(tap.y), reach);
+    const std::optional<int> selected = OnlySelected(*session);
+    const std::optional<int> next = gCrowd.choice.Next(under, selected);
+    if (!next.has_value() || !SelectOne(*session, *next)) {
+      // FAF's click takes the nearest.
+      gCrowd.further = !under.empty() ? moho::griff::crowd::FurtherTapFor(under, under.front().id) : std::nullopt;
+      return false;
+    }
+    gCrowd.further = moho::griff::crowd::FurtherTapFor(under, *next);
+    gCrowd.tap = tap.number;
+    gCrowd.before = *selected;
+    return true;
+  }
+
   /// A tap where the finger was and the cursor has rested (TouchInput): FAF's click by what it lands on. The UI's
   /// controls take it, with the tap help; a command mode that FAF's orders panel armed takes it (its attack-move too).
   void TapByPlace(
@@ -2998,6 +3119,10 @@ namespace
       return;
     }
     if (own && !(queue && troops)) {
+      if (!queue && SelectNextInCrowd(tap)) {
+        AnswerTap(tap, kTapOwn);
+        return;
+      }
       ClickWith(queue, host::kButtonLeft, x, y);
       AnswerTap(tap, queue ? kTapOther : kTapOwn);
       return;
@@ -3020,6 +3145,12 @@ namespace
   {
     switch (tap.step) {
     case kStepTypeInView:
+      // A double tap means the unit that was selected as it began, not the one its first tap took from the crowd.
+      if (
+        moho::CWldSession* const session = moho::WLD_GetActiveSession(); session != nullptr && tap.number == gCrowd.tap
+      ) {
+        SelectOne(*session, gCrowd.before);
+      }
       moho::CON_Execute(kTypeInView);
       break;
     case kStepAgain:
@@ -5398,6 +5529,7 @@ void moho::griff::input::SetGriff(
   gAimLift.store(sizes.aimLift);
   gPull.store(sizes.pull);
   gDragsWaypoints.store(sizes.dragsWaypoints);
+  gCrowdReach.store(sizes.crowdReach);
   // The next finger's down says what pulls; a scheme without a pull, and Griff's end, have none left over.
   SetPull(0);
   gOn.store(on);
