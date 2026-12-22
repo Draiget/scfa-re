@@ -549,6 +549,7 @@ add_executable(server
   "${PROJECT_SOURCE_DIR}/src/headless/SessionLoad.cpp"
   "${PROJECT_SOURCE_DIR}/src/headless/ReplayLuaState.cpp"
   "${PROJECT_SOURCE_DIR}/src/headless/StateDigest.cpp"
+  "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp"
 )
 target_link_libraries(server PRIVATE scfa_sim scfa_netchannel scfa_monocypher)
 target_compile_definitions(server PRIVATE SCFA_SERVER_MODE=1)
