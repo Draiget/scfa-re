@@ -366,7 +366,7 @@ TEST(
        {"Texture2D<float4> ShadowMap : register(t4);",
         "float MeshSunSeen(float3 world, float3 n)",
         "(caster.g > 0.5 || caster.r + bias >= z)",
-        "const float sunSeen = lerp(MeshSunSeen(p, n), 1.0, ground);",
+        "const float sunSeen = lerp(MeshSunSeen(p, n), 1.0, ground * (1.0 - foliageHere));",
         "float3 light = MapSun.rgb * lit * sunSeen + sky;",
         "light = MapSun.w * light + ShadowParams.yzw * (1.0 - light);",
         "const float3 openSun = MapSun.w * (MapSun.rgb * openLit + sky);"}) {

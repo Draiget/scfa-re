@@ -17,6 +17,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -24,6 +25,7 @@
 #include "moho/console/CConCommand.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaInitForm.h"
+#include "moho/misc/WeakPtr.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/render/UiBackdrop.h"
 #include "moho/render/font/MsdfTextGpuRenderer.h"
@@ -653,12 +655,31 @@ namespace
     return ok;
   }
 
+  // Added in our engine implementation: the control each entry of a list (by the list's table) was found to be last
+  // call, so a list read every frame skips the `_c_object` lookup and type checks for an entry still on the same table.
+  bool ui_EdgesMemo = true;
+  moho::TConVar<bool> gTConVar_ui_EdgesMemo(
+    "ui_EdgesMemo",
+    "Interface: 1 remembers which control each entry of a list ScfaUi_Edges reads was (the default); 0 looks each one "
+    "up again every call and checks each entry's owner field. Same results.",
+    &ui_EdgesMemo
+  );
+
+  struct EdgesMemo
+  {
+    std::vector<const void*> items;
+    std::vector<moho::WeakPtr<moho::CMauiControl>> controls;
+    std::uint64_t used = 0;
+  };
+  [[clang::no_destroy]] std::unordered_map<const void*, EdgesMemo> gEdgesMemos;
+  std::uint64_t gEdgesCalls = 0;
+
   /**
    * changed, shown, gone = ScfaUi_Edges(controls, out[, ownerKey, owner]): for each control of the list that shows
    * (alpha over 0.01, no hidden control above it) and whose layout reads, seven entries in `out` from the start:
    * control, left, top, right, bottom, depth, alpha. `changed` says whether any differ from what `out` held; `gone`
-   * counts controls destroyed or (with ownerKey) whose field ownerKey is no longer `owner`. Added in our engine
-   * implementation: what Lua read control by control each frame, in one call.
+   * counts controls destroyed or (with ownerKey, under ui_EdgesMemo 0) whose field ownerKey is no longer `owner`; with
+   * the memo on, the caller marks a list whose controls left it. Added in our engine implementation.
    */
   int EdgesBody(
     lua_State* const L
@@ -667,7 +688,7 @@ namespace
     if (!lua_istable(L, 1) || !lua_istable(L, 2)) {
       luaL_error(L, "ScfaUi_Edges(controls, out[, ownerKey, owner]) takes two tables");
     }
-    const bool owned = lua_gettop(L) >= 4 && lua_isstring(L, 3);
+    const bool owned = !ui_EdgesMemo && lua_gettop(L) >= 4 && lua_isstring(L, 3);
     LuaPlus::LuaState* const state = moho::SCR_ResolveBindingState(L);
     const int count = lua_getn(L, 1);
     int shown = 0;
@@ -685,6 +706,21 @@ namespace
         lua_pop(L, 2);
       }
     };
+    EdgesMemo* memo = nullptr;
+    if (ui_EdgesMemo) {
+      ++gEdgesCalls;
+      if ((gEdgesCalls & 1023u) == 0) {
+        std::erase_if(gEdgesMemos, [](const auto& entry) {
+          return entry.second.used + 1024u < gEdgesCalls;
+        });
+      }
+      memo = &gEdgesMemos[lua_topointer(L, 1)];
+      memo->used = gEdgesCalls;
+      if (memo->items.size() != static_cast<std::size_t>(count)) {
+        memo->items.assign(static_cast<std::size_t>(count), nullptr);
+        memo->controls.assign(static_cast<std::size_t>(count), moho::WeakPtr<moho::CMauiControl>{});
+      }
+    }
     for (int i = 1; i <= count; ++i) {
       lua_rawgeti(L, 1, i);
       const int item = lua_gettop(L);
@@ -692,21 +728,34 @@ namespace
         lua_pop(L, 1);
         continue;
       }
-      LuaPlus::LuaObject object(LuaPlus::LuaStackObject(state, item));
-      moho::CScriptObject** const slot = moho::SCR_ScriptObjectSlot(object);
-      bool alive = slot != nullptr && *slot != nullptr;
-      if (alive && owned) {
-        lua_pushvalue(L, 3);
-        lua_rawget(L, item);
-        alive = lua_rawequal(L, -1, 4) != 0;
-        lua_pop(L, 1);
+      // While the control remembered for this entry lives, its own table can't have been freed, so a table at the
+      // same address is that table.
+      const void* const itemTable = lua_topointer(L, item);
+      moho::CMauiControl* control = nullptr;
+      if (memo != nullptr && memo->items[i - 1] == itemTable) {
+        control = memo->controls[i - 1].GetObjectPtr();
       }
-      if (!alive) {
-        ++gone;
-        lua_pop(L, 1);
-        continue;
+      if (control == nullptr) {
+        LuaPlus::LuaObject object(LuaPlus::LuaStackObject(state, item));
+        moho::CScriptObject** const slot = moho::SCR_ScriptObjectSlot(object);
+        bool alive = slot != nullptr && *slot != nullptr;
+        if (alive && owned) {
+          lua_pushvalue(L, 3);
+          lua_rawget(L, item);
+          alive = lua_rawequal(L, -1, 4) != 0;
+          lua_pop(L, 1);
+        }
+        if (!alive) {
+          ++gone;
+          lua_pop(L, 1);
+          continue;
+        }
+        control = moho::SCR_FromLua_CMauiControl(object, state);
+        if (memo != nullptr) {
+          memo->items[i - 1] = itemTable;
+          memo->controls[i - 1].ResetFromObject(control);
+        }
       }
-      moho::CMauiControl* const control = moho::SCR_FromLua_CMauiControl(object, state);
       bool hidden = false;
       for (moho::CMauiControl* at = control; at != nullptr; at = at->GetParent()) {
         if (at->IsHidden()) {

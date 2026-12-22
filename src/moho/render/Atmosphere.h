@@ -71,6 +71,7 @@ namespace moho
     std::int32_t mFieldWidth = 0;
     std::int32_t mFieldHeight = 0;
     float mBakedSun[3]{};
+    bool mBakedHills = true; // whether hills shade the fog in it (ren_ShadowHills)
     std::shared_ptr<scfa::gal::GpuBuffer> mHeights;
     std::shared_ptr<scfa::gal::GpuBuffer> mSunHeights;
     std::uint32_t mCellSize = 1U;

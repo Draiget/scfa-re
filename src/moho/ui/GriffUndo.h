@@ -344,14 +344,15 @@ namespace moho::griff::undo
   }
 
   /// What a record of the undo's holds (the game's Record): a gesture's orders, which its undo takes back by FAF's
-  /// clicks once the sim took them; or what a gesture of Griff's own threw away that ordered nothing, which its undo
-  /// puts back at the tap: the draft the cross or two fingers' tap dropped, the units of a control group a rest stored
-  /// over.
+  /// clicks once the sim took them; or what a gesture of Griff's own changed that gave no order, which its undo puts
+  /// back at the tap: the draft the cross or two fingers' tap dropped, the units of a control group a rest stored over,
+  /// the target of an order whose waypoint a finger dragged.
   enum class Kept
   {
     kOrders,
     kDraft,
     kGroup,
+    kWaypoint,
   };
 
   /// Whether the undo's button offers to bring back a draft that the cross or two fingers' tap dropped, a record of

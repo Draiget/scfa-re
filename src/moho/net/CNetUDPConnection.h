@@ -5,6 +5,7 @@
 
 #include <memory>
 #include <string>
+#include "platform/Net.h"
 #include "scfa/core/algorithms/MD5.h"
 #include "scfa/core/containers/DList.h"
 #include "scfa/core/streams/PipeStream.h"

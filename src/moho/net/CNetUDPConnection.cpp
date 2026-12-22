@@ -2034,8 +2034,9 @@ void CNetUDPConnection::ConsumeInputBytes(
   }
 
   // The game thread has fallen this far behind, or a small deflate stream
-  // has expanded this far: either way the peer is not playing.
-  if (!mReceivedEndOfInput && mInputBuffer.GetLength() > kMaxBufferedInputBytes) {
+  // has expanded this far: either way the peer is not playing. The held count,
+  // as the game thread moves the read cursor without the pipe's lock.
+  if (!mReceivedEndOfInput && mInputBuffer.GetHeldLength() > kMaxBufferedInputBytes) {
     scfa::Logf(
       "CNetUDPConnection<%u,%s>: over %u bytes received and not yet dispatched, dropping input.",
       mConnector->GetLocalPort(),

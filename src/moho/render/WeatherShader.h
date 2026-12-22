@@ -365,6 +365,24 @@ float3 WaterReflection(float3 n, float3 view, float roughness)
     return sky * fresnel + SunColor.rgb * 2.5 * min(d * sunF * nl / max(4.0 * nv, 1.0e-3), 4.0);
 }
 
+// How far the depth strays from a plane around `pixel` (two pixels each way), against the span it is measured over,
+// the smaller of the two axes: near 0 on ground and hulls, high on cut-out foliage whose depth jumps between needles.
+float FoliageAt(int2 pixel, float3 p, int2 last)
+{
+    const int2 first = int2(ViewRect.xy);
+    const int2 l = clamp(pixel - int2(2, 0), first, last);
+    const int2 r = clamp(pixel + int2(2, 0), first, last);
+    const int2 u = clamp(pixel - int2(0, 2), first, last);
+    const int2 d = clamp(pixel + int2(0, 2), first, last);
+    const float3 left = ScenePosition(l, SceneDepth.Load(int3(l, 0)));
+    const float3 right = ScenePosition(r, SceneDepth.Load(int3(r, 0)));
+    const float3 up = ScenePosition(u, SceneDepth.Load(int3(u, 0)));
+    const float3 down = ScenePosition(d, SceneDepth.Load(int3(d, 0)));
+    const float bendX = length((left + right) * 0.5 - p) / (length(right - left) + 1.0e-4);
+    const float bendY = length((up + down) * 0.5 - p) / (length(down - up) + 1.0e-4);
+    return saturate((min(bendX, bendY) - 0.15) / 0.25);
+}
+
 [numthreads(8, 8, 1)]
 void SurfaceCS(uint3 id : SV_DispatchThreadID)
 {
@@ -469,21 +487,32 @@ void SurfaceCS(uint3 id : SV_DispatchThreadID)
         // so a unit carries snow only where the ground beside it does. A unit melts as sunlit ground does (the ground
         // pass thaws sunlit ground a little first), so its top never keeps snow after the ground next to it is bare. On
         // units it covers only what faces nearly straight up (roofs, decks, tops), more of them as the snow deepens.
-        const float groundDrawn = inside ? ground * Box.y : 0.0;
+        // Foliage near the ground (a far pine's crown lies inside the ground band) is still a tree: the ground pass
+        // paints only the terrain, so those pixels get their snow here. Smooth terrain measures near 0.
+        const float foliageHere = snow > 0.0 && !dry ? FoliageAt(pixel, p, last) : 0.0;
+        const float groundDrawn = inside ? ground * (1.0 - foliageHere) * Box.y : 0.0;
         if (snow > 0.0 && !dry && groundDrawn < 1.0) {
             const float drift = SnowDrift(p.xz);
-            const float onUnit = 1.0 - ground;
+            const float onUnit = max(1.0 - ground, foliageHere);
             const float edge = lerp(lerp(1.12, 0.5, snow), lerp(1.0, 0.8, snow), onUnit) + (drift - 0.5) * 0.18;
             const float melt = 1.0 - snow;
             const float patches = saturate((drift * 0.85 + 0.3 - melt * 1.15 - 0.12 * melt * onUnit) / 0.2);
-            const float cover = saturate((facing - edge) / 0.08) * patches * (1.0 - groundDrawn);
+            // Trees: needles give no clean upward faces, so on foliage the snow follows the upward share of the
+            // surface and clumps along the branches (a world-space noise), more of them as the snow deepens; the sides
+            // and undersides stay dark green.
+            const float foliage = foliageHere;
+            const float clumps = Noise2(p.xz / 0.55 + p.y * 1.7) * 0.6 + Noise2(p.xz / 0.21 - p.y * 2.3 + 5.0) * 0.4;
+            const float branchEdge = lerp(0.72, 0.4, snow) + (drift - 0.5) * 0.12;
+            const float onBranch = saturate((facing * 0.35 + clumps * 0.65 - branchEdge) / 0.1);
+            const float cover = lerp(saturate((facing - edge) / 0.08), onBranch, foliage) * patches * (1.0 - groundDrawn);
             // Lit as the ground pass (TWeatherSnow) lights snow, from the map's own light and shadow fill, against the
             // light level ground gets in the open sun: a sunlit roof is as white as the snow beside it, one in a taller
             // unit's shadow as blue-grey as shaded ground snow. Written as what the HDR pass's curve turns into that
             // colour (Box.z).
             const float wrap = lerp(0.1, 0.25, saturate(1.0 - distance / 140.0));
             const float3 sky = MapAmbience.rgb * float3(0.86, 0.93, 1.07);
-            const float sunSeen = lerp(MeshSunSeen(p, n), 1.0, ground);
+            // a tree's crown inside the ground band reads its own shadow, as a unit does
+            const float sunSeen = lerp(MeshSunSeen(p, n), 1.0, ground * (1.0 - foliageHere));
             const float lit = saturate((dot(n, Sun.xyz) + wrap) / (1.0 + wrap));
             float3 light = MapSun.rgb * lit * sunSeen + sky;
             light = MapSun.w * light + ShadowParams.yzw * (1.0 - light);

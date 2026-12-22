@@ -451,6 +451,17 @@ namespace moho
   bool CFG_GetArgOption(scfa::StrArg option, std::uint32_t requiredArgCount, fa::vector<fa::string>* outArgs);
 
   /**
+   * Added in our engine implementation (issue #833): `option`'s value as a path, empty when it isn't given. On Windows
+   * the command line is read wide, so letters the code page lacks keep; the launcher's switches are UTF-8.
+   */
+  [[nodiscard]] std::filesystem::path CFG_GetArgPath(scfa::StrArg option);
+
+  /** Added in our engine implementation (issue #833): a path from the engine's text, UTF-8 as on Linux. */
+  [[nodiscard]] std::filesystem::path DISK_PathFromText(scfa::StrArg text);
+  /** Added in our engine implementation (issue #833): a path as the engine's text, UTF-8. */
+  [[nodiscard]] std::string DISK_PathText(const std::filesystem::path& path);
+
+  /**
    * Added in our engine implementation (issue #633): true when the process's command line (`__argv`) holds `option`,
    * compared without case.
    */

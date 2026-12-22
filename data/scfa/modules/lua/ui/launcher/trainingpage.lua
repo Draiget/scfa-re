@@ -102,7 +102,7 @@ function Build(launcher, page)
     Theme.SizeFromEdges(detail)
     local x = low and 16 or 24
     local side = low and 96 or 170
-    view.picture = Theme.Panel(detail, 'ff08121a', C.line)
+    view.picture = Theme.Panel(detail, C.field, C.line)
     LayoutHelpers.SetDimensions(view.picture, side, side)
     LayoutHelpers.AtLeftTopIn(view.picture, detail, x, x)
     view.pictureMap = Bitmap(view.picture)

@@ -22,10 +22,12 @@
 #include "moho/math/IVector2.h"
 #include "moho/render/BoundDepthSupport.h"
 #include "moho/render/GrassCoverShader.h"
+#include "moho/render/WRenViewport.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DRenderTarget.h"
 #include "moho/render/camera/EyeRelative.h"
 #include "moho/render/camera/GeomCamera3.h"
+#include "moho/sim/CWldMap.h"
 #include "moho/sim/STIMap.h"
 #include "moho/terrain/StratumMaskRange.h"
 #include "moho/terrain/StratumMaterial.h"
@@ -43,6 +45,7 @@ namespace moho
   float ren_GrassMinPixels = 2.0f;
   float ren_GrassWind = 0.35f;
   float ren_GrassCarpet = 0.7f;
+  int ren_GrassStones = 1;
 
   namespace
   {
@@ -58,9 +61,16 @@ namespace moho
       "0.02-0.6.",
       &ren_GrassHeight
     );
+    TConVar<int> gTConVar_ren_GrassStones(
+      "ren_GrassStones",
+      "ren_Grass: small stones on bare ground and, on snow, snow-capped stones and ice shards, drawn with the tufts "
+      "(1 the default, 0 off).",
+      &ren_GrassStones
+    );
     TConVar<int> gTConVar_ren_GrassDebug(
       "ren_GrassDebug",
-      "ren_Grass: 1 draws every tuft magenta, to see where the pass puts them; 0 off (default).",
+      "ren_Grass: 1 draws every tuft magenta (stones and ice shards cyan), to see where the pass puts them; 0 off "
+      "(default).",
       &ren_GrassDebug
     );
     TConVar<float> gTConVar_ren_GrassDensity(
@@ -117,8 +127,9 @@ namespace moho
       float rings[4];
       float strata[4];
       float layers[12];
+      float sun[4];
     };
-    static_assert(sizeof(GrassConstants) == 320, "GrassConstants matches the shader's cbuffer");
+    static_assert(sizeof(GrassConstants) == 336, "GrassConstants matches the shader's cbuffer");
 
     std::chrono::steady_clock::time_point gHeightsAt{};
   } // namespace
@@ -466,6 +477,17 @@ namespace moho
     constants.wind[2] = std::max(ren_GrassWind, 0.0f);
     constants.wind[3] = minPixels;
     constants.look[0] = ren_GrassDebug > 0 ? 1.0f : 0.0f;
+    // the map's sun, so stones and ice shards (GrassVS) are shaded on their facets; w: whether they are drawn
+    if (IWldTerrainRes* const terrain = REN_GetTerrainRes(); terrain != nullptr) {
+      moho::math::Vector3f sun = terrain->GetSunDirection();
+      sun.Normalize();
+      constants.sun[0] = sun.X();
+      constants.sun[1] = sun.Y();
+      constants.sun[2] = sun.Z();
+    } else {
+      constants.sun[1] = 1.0f;
+    }
+    constants.sun[3] = ren_GrassStones > 0 ? 1.0f : 0.0f;
     constants.rings[0] = baseCell;
     constants.rings[1] = half;
     constants.rings[3] = static_cast<float>(mFieldStride);

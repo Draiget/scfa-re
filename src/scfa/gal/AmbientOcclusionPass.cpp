@@ -137,6 +137,7 @@ namespace scfa::gal
       }
       return false;
     };
+    mResultReady = false;
     if (params.level <= 0 || params.rectWidth < 1.0f || params.rectHeight < 1.0f || mFailed) {
       return false;
     }
@@ -215,12 +216,20 @@ namespace scfa::gal
     constants.blur[0] = 0.0f;
     constants.blur[1] = 1.0f;
     constants.blur[3] = smooth ? 1.0f : 0.0f;
-    draw(
-      mComposite.get(),
-      back,
-      MakeViewport(params.rectX, params.rectY, params.rectWidth, params.rectHeight),
-      mTargetB.get()
-    );
+    if (params.leaveResult) {
+      // Added in our engine implementation: the vertical blur back into A, for the caller to apply.
+      draw(mBlur.get(), mTargetA, aoViewport, mTargetB.get());
+      mResultReady = true;
+      mResultScale = constants.size[0];
+      mResultIntensity = constants.quality[1];
+    } else {
+      draw(
+        mComposite.get(),
+        back,
+        MakeViewport(params.rectX, params.rectY, params.rectWidth, params.rectHeight),
+        mTargetB.get()
+      );
+    }
 
     device.ClearTarget(&saved);
     device.SetViewport(&savedViewport);

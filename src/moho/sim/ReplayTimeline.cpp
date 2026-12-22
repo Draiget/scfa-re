@@ -643,11 +643,8 @@ namespace moho
       return;
 #endif
       wchar_t exePath[MAX_PATH] = {};
-      fa::vector<fa::string> initArgs;
-      if (
-        ::GetModuleFileNameW(nullptr, exePath, MAX_PATH) == 0 || !CFG_GetArgOption("/init", 1u, &initArgs) ||
-        initArgs.empty()
-      ) {
+      const std::filesystem::path init = CFG_GetArgPath("/init");
+      if (::GetModuleFileNameW(nullptr, exePath, MAX_PATH) == 0 || init.empty()) {
         scfa::Logf("Replay timeline: no keyframes prepared ahead: no /init to give the hidden process");
         return;
       }
@@ -660,16 +657,23 @@ namespace moho
       std::snprintf(every, sizeof(every), "%d", replay_KeyframeEvery);
       char first[16];
       std::snprintf(first, sizeof(first), "%d", kFirstKeyframeTick);
-      const std::string command = "\"" + self.string() +
-        "\" /replaykeyframes --keep-client-data --label prepare --replay \"" + sReplayPath + "\" /init \"" +
-        initArgs[0].c_str() + "\" /nobugreport /nosound /log \"" + (directory / "prepare.log").string() +
-        "\" --keyframe-every " + every + " --keyframe-first " + first + " --keyframe-dir \"" + directory.string() +
-        "\" --keyframe-prepare" + (replay_KeyframeQuietDisk ? " --keyframe-quiet" : "");
+#if SCFA_PLATFORM_WINDOWS
+      // Wide, each part read as its own text: the replay's path may be the code page's while the others are UTF-8.
+      const auto ascii = [](const char* const text) {
+        return std::wstring(text, text + std::strlen(text));
+      };
+      const std::wstring command = L"\"" + self.wstring() +
+        L"\" /replaykeyframes --keep-client-data --label prepare --replay \"" +
+        scfa::STR_PathTextToWide(sReplayPath.c_str()) + L"\" /init \"" + init.wstring() +
+        L"\" /nobugreport /nosound /log \"" + (directory / "prepare.log").wstring() + L"\" --keyframe-every " +
+        ascii(every) + L" --keyframe-first " + ascii(first) + L" --keyframe-dir \"" + directory.wstring() +
+        L"\" --keyframe-prepare" + (replay_KeyframeQuietDisk ? L" --keyframe-quiet" : L"");
+#endif
 
 #if !SCFA_PLATFORM_WINDOWS
-      // The same arguments as the command line above, without a shell in between, so the death signal
+      // The same arguments as the Windows command line, without a shell in between, so the death signal
       // reaches this exe itself. Lower priority, as BELOW_NORMAL_PRIORITY_CLASS.
-      (void)command;
+      const std::string initText = DISK_PathText(init);
       const std::string logPath = (directory / "prepare.log").string();
       const std::string directoryText = directory.string();
       const std::string selfText = self.string();
@@ -683,7 +687,7 @@ namespace moho
         "--replay",
         sReplayPath,
         "/init",
-        initArgs[0].c_str(),
+        initText,
         "/nobugreport",
         "/nosound",
         "/log",
@@ -723,12 +727,12 @@ namespace moho
       }
       sPreparePid = child;
 #else
-      STARTUPINFOA startup{};
+      STARTUPINFOW startup{};
       startup.cb = sizeof(startup);
       PROCESS_INFORMATION process{};
-      std::string mutableCommand = command;
-      const std::string folder = self.parent_path().string();
-      if (!::CreateProcessA(
+      std::wstring mutableCommand = command;
+      const std::wstring folder = self.parent_path().wstring();
+      if (!::CreateProcessW(
             nullptr,
             mutableCommand.data(),
             nullptr,
@@ -741,7 +745,9 @@ namespace moho
             &process
           )) {
         scfa::Warnf(
-          "Replay timeline: no keyframes prepared ahead: can't start %s (%lu)", self.string().c_str(), ::GetLastError()
+          "Replay timeline: no keyframes prepared ahead: can't start %s (%lu)",
+          DISK_PathText(self).c_str(),
+          ::GetLastError()
         );
         return;
       }

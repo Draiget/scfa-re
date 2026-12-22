@@ -58,6 +58,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "moho/command/CommandIssueHelper.h"
 #include "moho/command/UserCommandQueue.h"
+#include "moho/command/UserTarget.h"
 #include "moho/console/CConCommand.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/render/camera/CameraImpl.h"
@@ -776,7 +777,7 @@ namespace
   Watch gWatch;
   int gWatches = 0;
 
-  /// What a record's undo puts back: a gesture's orders, or what a gesture of Griff's own threw away (Offer).
+  /// What a record's undo puts back: a gesture's orders, or what a gesture of Griff's own changed (Offer).
   using moho::griff::undo::Kept;
 
   /// The last gesture that ordered, which the undo's button takes back: its number (0: none), whether the button asked
@@ -785,8 +786,8 @@ namespace
   /// upgrades FAF ordered for them; the watches it holds (the tap ladder's attack-move joins the move's) and the groups
   /// their orders took units from, where an undo that takes all of it back puts them again
   /// (moho::griff::groups::Book::Undone). One level: the next gesture's replaces it, and any other order ends it. A
-  /// record of Griff's own holds what its gesture threw away instead (`kept`): the draft as it was, with its buildings'
-  /// blueprints; a control group's number and the units it held.
+  /// record of Griff's own holds what its gesture changed instead (`kept`): the draft as it was, with its buildings'
+  /// blueprints; a control group's number and the units it held; a dragged waypoint's command and what it was aimed at.
   struct Record
   {
     int number = 0;
@@ -802,6 +803,8 @@ namespace
     std::unordered_map<std::string, moho::RUnitBlueprint*> blueprints;
     int group = 0;
     std::vector<int> held;
+    int command = 0;
+    moho::UserTarget target;
   };
 
   Record gRecord;
@@ -1869,6 +1872,29 @@ namespace
     return entity != nullptr ? entity->IsUserUnit() : nullptr;
   }
 
+  /// A command of this game's by its id, while a unit still has it in its queue.
+  [[nodiscard]] moho::UserCommandIssueHelper* CommandOf(
+    const int id
+  )
+  {
+    moho::CWldSession* const session = moho::WLD_GetActiveSession();
+    return session != nullptr ? moho::FindCommandIssueHelperInSession(session, id) : nullptr;
+  }
+
+  /// Whether two targets of a command are the same: the same living entity, or the same place on the ground.
+  [[nodiscard]] bool SameTarget(
+    const moho::UserTarget& one,
+    const moho::UserTarget& other
+  )
+  {
+    if (one.targetType != other.targetType) {
+      return false;
+    }
+    return one.targetType == moho::UserTargetType::Entity
+      ? one.targetEntity.GetObjectPtr() == other.targetEntity.GetObjectPtr()
+      : one.position.x == other.position.x && one.position.z == other.position.z;
+  }
+
   [[nodiscard]] int IdOf(
     const moho::UserEntity& entity
   )
@@ -2345,7 +2371,8 @@ namespace
         selected = selected && session->mSelection.Find(unit) != session->mSelection.end();
         const moho::math::Vector3f place = unit->GetInterpolatedPosition(session->mTimeSinceLastTick);
         sumX += place.x;
-        sumY += place.y;
+        // Where the unit's own icon is.
+        sumY += place.y + moho::StrategicIconLift(*unit, *unit->mParams.mBlueprint);
         sumZ += place.z;
       }
       const float count = static_cast<float>(units.size());
@@ -3252,6 +3279,27 @@ namespace
     }
   }
 
+  /// The order whose waypoint a finger drags (Drag::kWaypoint), as it was before: the record of Griff's own that the
+  /// drag becomes.
+  Record gDragged;
+
+  /// A waypoint's drag is over: where it aimed the order at something else, the undo's button aims it back.
+  void WaypointDraggedTask(
+    const Argument
+  )
+  {
+    try {
+      Record dragged = std::move(gDragged);
+      gDragged = Record{};
+      const moho::UserCommandIssueHelper* const helper = CommandOf(dragged.command);
+      if (moho::UI_GamePlaying() && helper != nullptr && !SameTarget(moho::CommandTarget(*helper), dragged.target)) {
+        Offer(std::move(dragged));
+      }
+    } catch (const std::exception& exception) {
+      scfa::Warnf("Griff: %s", exception.what());
+    }
+  }
+
   /// What the finger's drag pressed goes up here; a pan's camera glides on at the velocity, not while Griff's own
   /// clicks run, which aim by the camera.
   void EndDrag(
@@ -3273,9 +3321,14 @@ namespace
       host::TouchButton(host::kButtonLeft, FALSE, x, y);
       break;
     case Drag::kAddingBox:
+      host::TouchButton(host::kButtonLeft, FALSE, x, y);
+      ReleaseShift();
+      break;
     case Drag::kWaypoint:
       host::TouchButton(host::kButtonLeft, FALSE, x, y);
       ReleaseShift();
+      // After the release, at which FAF's drag aims the order.
+      host::RunOnGameThread(&WaypointDraggedTask, 0);
       break;
     case Drag::kFormation:
     case Drag::kQueuedFormation:
@@ -3603,6 +3656,14 @@ namespace
     ) {
       return false;
     }
+    const moho::UserCommandIssueHelper* const helper = CommandOf(gRest.command);
+    if (helper == nullptr) {
+      return false;
+    }
+    gDragged = Record{};
+    gDragged.kept = Kept::kWaypoint;
+    gDragged.command = gRest.command;
+    gDragged.target = moho::CommandTarget(*helper);
     // Shift stays down from the mark (ForgetRest) to the drag's end.
     HoldShift();
     gDrag = Drag::kWaypoint;
@@ -5199,8 +5260,25 @@ namespace
     SayUndone(record.number, back ? kUndoneWhole : kNotUndone);
   }
 
+  /// The undo of a waypoint a finger dragged (Kept::kWaypoint): its order is aimed again at what it was, as FAF's drag
+  /// aims it, where the order still waits and the unit it was on, if any, lives.
+  void WaypointBack()
+  {
+    const Record record = std::move(gRecord);
+    gRecord = Record{};
+    moho::UserCommandIssueHelper* const helper = moho::UI_GamePlaying() ? CommandOf(record.command) : nullptr;
+    const bool gone =
+      record.target.targetType == moho::UserTargetType::Entity && !record.target.targetEntity.HasValue();
+    if (helper != nullptr && !gone) {
+      moho::ISSUE_SetCommandTarget(helper, record.target);
+    }
+    // Where the order's rules refuse the target (ISSUE_SetCommandTarget), nothing is undone.
+    const bool back = helper != nullptr && !gone && SameTarget(moho::CommandTarget(*helper), record.target);
+    SayUndone(record.number, back ? kUndoneWhole : kNotUndone);
+  }
+
   /// The undo's button was tapped for record `number`: a gesture's orders taken back, now or once the tick's or another
-  /// undo's clicks are over; what a gesture of Griff's own threw away put back at once.
+  /// undo's clicks are over; what a gesture of Griff's own changed put back at once.
   void UndoTask(
     const Argument number
   )
@@ -5219,6 +5297,9 @@ namespace
         break;
       case Kept::kGroup:
         GroupBack();
+        break;
+      case Kept::kWaypoint:
+        WaypointBack();
         break;
       }
     } catch (const std::exception& exception) {
