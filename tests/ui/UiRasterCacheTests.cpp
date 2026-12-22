@@ -175,9 +175,12 @@ namespace
   )
   {
     // a border strip along a window 1422 pixels wide
-    EXPECT_TRUE(UiRasterCache::Fits(1422, 30));
-    EXPECT_FALSE(UiRasterCache::Fits(1422, 200)); // too many pixels
-    EXPECT_FALSE(UiRasterCache::Fits(0, 30));
+    EXPECT_TRUE(UiRasterCache::FitsIn(UiRasterCache::kSize, 1422, 30));
+    EXPECT_FALSE(UiRasterCache::FitsIn(UiRasterCache::kSize, 1422, 200)); // too many pixels
+    EXPECT_FALSE(UiRasterCache::FitsIn(UiRasterCache::kSize, 0, 30));
+    // the grown texture keeps a window's whole frame
+    EXPECT_TRUE(UiRasterCache::FitsIn(UiRasterCache::kLargeSize, 948, 688));
+    EXPECT_FALSE(UiRasterCache::FitsIn(UiRasterCache::kSize, 948, 688));
     UiRasterCache cache;
     for (int frame = 0; frame < 2; ++frame) {
       (void)Frame(cache, {"strip"}, 1422, 30);

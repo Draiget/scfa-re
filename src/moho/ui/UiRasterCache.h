@@ -20,7 +20,7 @@ namespace moho
     static constexpr int kSize = 2048;            // the texture's side at first, in texels
     static constexpr int kLargeSize = 4096;       // and once the pieces in use didn't fit it (SetGrow)
     static constexpr int kMaxSide = kSize - 2;    // a piece wider or taller is always drawn directly
-    static constexpr int kMaxArea = 512 * 512;    // and so is one this many pixels
+    static constexpr int kMaxArea = 512 * 512;    // and so is one this many pixels (a sixteenth of the texture)
     static constexpr std::uint32_t kForget = 600; // frames a piece may go unseen before its place is forgotten
 
     struct Slot
@@ -87,13 +87,23 @@ namespace moho
       mGrow = grow;
     }
 
-    /** A piece of this many pixels may be kept: not larger than the limits above. */
-    [[nodiscard]] static constexpr bool Fits(
+    /** A piece of this many pixels may be kept in a texture of `side`: up to a sixteenth of it, and narrower. */
+    [[nodiscard]] static constexpr bool FitsIn(
+      const int side,
       const int w,
       const int h
     )
     {
-      return w > 0 && h > 0 && w <= kMaxSide && h <= kMaxSide && w * h <= kMaxArea;
+      return w > 0 && h > 0 && w <= side - 2 && h <= side - 2 && w * h <= side / 4 * (side / 4);
+    }
+
+    /** The same for the texture as it is now: a grown one keeps larger pieces (a window's frame, a big picture). */
+    [[nodiscard]] bool Fits(
+      const int w,
+      const int h
+    ) const
+    {
+      return FitsIn(mSide, w, h);
     }
 
     /** How full it is: texel rows its shelves take, and what the pieces seen in the last few frames would need. */
