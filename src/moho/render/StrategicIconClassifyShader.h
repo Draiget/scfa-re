@@ -59,7 +59,8 @@ namespace moho
     std::int32_t mUnderlaySlotOrNone = -1;  ///< atlas slot of the identified underlay, -1 for none
     std::int32_t mLastFocusDamageTick = 0;  ///< `mLastFocusDamageGameTick`
     std::uint32_t mHoveredIconSlots = 0xFFFFFFFFU; ///< the hovered icon (low 16 bits) and hovered selected icon (high)
-    std::uint32_t mUnused[2] = {};
+    float mLift = 0.0f; ///< how far above the position the icon sits with kIconsOnBody (`StrategicIconLift`)
+    std::uint32_t mUnused = 0U;
   };
   static_assert(sizeof(StrategicIconSourceRecord) == 64, "StrategicIconSourceRecord must match IconSource");
 
@@ -73,6 +74,7 @@ namespace moho
       kAlwaysRenderIcons = 1U << 2U,
       kBlinkHidden = 1U << 3U, ///< the shared blink phase is in its hidden half
       kHasPlayableRect = 1U << 4U,
+      kIconsOnBody = 1U << 5U, ///< `ui_StrategicIconsOnBody`
     };
 
     float mViewProjection[16] = {}; ///< `GeomCamera3::viewProjection`, rows r[0]..r[3]
@@ -134,6 +136,7 @@ static const uint kRenderIcons = 1u << 1;
 static const uint kAlwaysRenderIcons = 1u << 2;
 static const uint kBlinkHidden = 1u << 3;
 static const uint kHasPlayableRect = 1u << 4;
+static const uint kIconsOnBody = 1u << 5;
 
 static const uint kNoSlot = 0xFFFFu;
 static const uint kHoveredRun = 4u;
@@ -151,7 +154,8 @@ struct IconSource
     int underlaySlot;   // -1: none
     int lastFocusDamageTick;
     uint hoveredIconSlots; // hovered icon (low), hovered selected icon (high)
-    uint2 unused;
+    float lift;
+    uint unused;
 };
 
 struct IconInstance
@@ -296,6 +300,8 @@ void ClassifyIconsCS(uint3 thread : SV_DispatchThreadID)
     }
     if (!blinkedOut)
     {
+        position.y = position.y + ((FrameFlags & kIconsOnBody) != 0u ? source.lift : 0.0);
+
         // GeomCamera3::Project, operation by operation.
         precise float w = ((ViewProjection[0].w * position.x) + (ViewProjection[1].w * position.y) +
                            (ViewProjection[2].w * position.z)) + ViewProjection[3].w;

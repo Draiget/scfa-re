@@ -98,6 +98,17 @@ namespace moho
     &ui_ProjectileIconScale
   );
 
+  // Added in our engine implementation: the original draws a unit's strategic icon at its feet. A body leans away from
+  // the view's middle in perspective, so there the icon slides off it while the map is dragged.
+  bool ui_StrategicIconsOnBody = true;
+
+  TConVar<bool> gTConVar_ui_StrategicIconsOnBody(
+    "ui_StrategicIconsOnBody",
+    "Strategic icons sit on the middle of their unit's body, so they stay on it across the view. 0 puts them at its "
+    "feet, as in the original game.",
+    &ui_StrategicIconsOnBody
+  );
+
   // Per-army team-color palette, distinct from `StrategicIconAux`'s own
   // Self/Ally/Enemy/Neutral relation colors: `RenderUnitIcon` indexes this one
   // directly by the icon's owning army's `mArmyIndex` (as FAF's
@@ -1379,6 +1390,23 @@ namespace moho
       const std::shared_ptr<CD3DBatchTexture>* mUnderlay = nullptr;
     };
 
+    /**
+     * Added in our engine implementation (`ui_StrategicIconsOnBody`): how far above its unit's feet an icon sits, the
+     * middle of the collision box (where weapons aim). 0 for a radar contact that isn't identified: no body is drawn.
+     */
+    [[nodiscard]] float StrategicIconLift(
+      const UserEntity& entity,
+      const REntityBlueprint& blueprint
+    )
+    {
+      const UserUnit* const asUnit = entity.IsUserUnit();
+      constexpr std::uint32_t kHasBlueprintIconDataMask = 0x10u;
+      if (asUnit != nullptr && (asUnit->mIntelStateFlags & kHasBlueprintIconDataMask) == 0u) {
+        return 0.0f;
+      }
+      return std::max(blueprint.mCollisionOffsetY + (blueprint.mSizeY * 0.5f), 0.0f);
+    }
+
     [[nodiscard]] UnitIconPlacement PlaceUnitIcon(
       const UnitIconData& icon,
       const StrategicIconAux& aux
@@ -1386,8 +1414,11 @@ namespace moho
     {
       UnitIconPlacement placement{};
 
+      // A formation ghost's height already is its body's top.
+      const float lift =
+        (ui_StrategicIconsOnBody && !icon.mIsFormationGhost) ? StrategicIconLift(*icon.mUnit, *icon.mBlueprint) : 0.0f;
       const moho::math::Vector2f screenPoint = aux.mCamera->Project(
-        moho::math::Vector3f(icon.mWorldX, icon.mWorldY, icon.mWorldZ),
+        moho::math::Vector3f(icon.mWorldX, icon.mWorldY + lift, icon.mWorldZ),
         0.0f,
         aux.mViewportWidth,
         aux.mViewportHeight,
@@ -2188,6 +2219,7 @@ namespace moho
         record.mCurrentPosition[1] = source.mCurrentPosition.y;
         record.mCurrentPosition[2] = source.mCurrentPosition.z;
         record.mImpact = source.mImpact;
+        record.mLift = StrategicIconLift(*entity, *source.mBlueprint);
 
         // `PlaceUnitIcon`'s colour, everything before its blink test.
         const UserUnit* const asUnit = entity->IsUserUnit();
@@ -2580,6 +2612,9 @@ namespace moho
         }
         if (ui_AlwaysRenderStrategicIcons) {
           frameFlags |= Constants::kAlwaysRenderIcons;
+        }
+        if (ui_StrategicIconsOnBody) {
+          frameFlags |= Constants::kIconsOnBody;
         }
         constants.mFlags = frameFlags;
         constants.mHovered = sourceSet.mHoveredIndex;
