@@ -7,7 +7,8 @@
 --
 -- A finger that rests on a control and lifts is the right button's click there. While a tip shows it was reading, and
 -- clicks nothing, but on a control whose right click does something of its own (RightClicks): FAF's orders with an
--- automatic mode or a second use, its avatars, the team colours' settings, the lobby's empty slots.
+-- automatic mode or a second use, the construction panel's units, its avatars, the team colours' settings, the lobby's
+-- empty slots.
 
 local shown = {}
 local count = 0
@@ -38,8 +39,21 @@ local kRightClicks = {
     lob_close_empty_slots = true, -- closes them for more mass, on an adaptive map
 }
 
---- Whether the control of FAF's tooltip `key` does something of its own by a right click.
-function RightClicks(key)
+-- By what a button of FAF's construction panel holds (construction.lua, the type of its Data): its tooltip is the unit's
+-- description, which is no key. An enhancement's right click is its left one, an attached unit's is nothing.
+local kConstructionRightClicks = {
+    item = true,       -- takes the unit out of the factory's queue
+    queuestack = true, -- the same, on the queue itself
+    unitstack = true,  -- takes the units out of the selection
+    templates = true,  -- the template's options
+}
+
+--- Whether `control`, whose tooltip in FAF is `key`, does something of its own by a right click.
+function RightClicks(key, control)
+    local holds = control and control.Data
+    if type(holds) == 'table' and kConstructionRightClicks[holds.type] then
+        return true
+    end
     if type(key) ~= 'string' then
         return false
     end
@@ -69,6 +83,19 @@ function Goes(tip)
         shown[tip] = nil
         count = count - 1
         Tell()
+    end
+end
+
+--- A tooltip that fades in, as FAF's do, a hover one after the options' delay (tooltip_delay): it shows from the first
+--- frame that draws any of it, and goes by being destroyed.
+function ShowsAsItFadesIn(tip, right)
+    Watch(tip)
+    local setAlpha = tip.SetAlpha
+    tip.SetAlpha = function(self, alpha, children)
+        if alpha > 0 then
+            Shows(self, right)
+        end
+        return setAlpha(self, alpha, children)
     end
 end
 

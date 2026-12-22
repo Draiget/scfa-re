@@ -7,9 +7,13 @@
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <utility>
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "moho/ui/CUIManager.h"
+#include "moho/ui/TouchMouse.h"
+#include "platform/PlatformDefines.h"
 
 namespace
 {
@@ -36,12 +40,16 @@ namespace
       // FAF's tooltip.lua, as far as its hover tooltips go through the functions the hook takes.
       Run(
         R"(
-        local touchtips = {Watch = Watch, Shows = Shows, RightClicks = RightClicks}
+        local touchtips = {ShowsAsItFadesIn = ShowsAsItFadesIn, RightClicks = RightClicks}
         function import(name)
           return name == '/scfa/modules/lua/ui/core/touchtips.lua' and touchtips or {}
         end
         local function Tip()
-          return {OnDestroy = function(self) end, Destroy = function(self) self:OnDestroy() end}
+          return {
+            OnDestroy = function(self) end,
+            Destroy = function(self) self:OnDestroy() end,
+            SetAlpha = function(self, alpha, children) self.drawn = {alpha, children} end,
+          }
         end
         local display = false
         off = false
@@ -56,18 +64,25 @@ namespace
           if off then return end
           widthSeen = width
           display = extended and CreateExtendedToolTip(parent, ID, '') or CreateToolTip(parent, ID)
+          display:SetAlpha(0, true)
+        end
+        -- A frame of the tooltip's: FAF draws nothing of it until the options' delay is over, then fades it in.
+        function Frame(alpha)
+          display:SetAlpha(alpha, true)
+          return display.drawn[1] == alpha and display.drawn[2] == true
         end
         )" +
         Text(std::string(SCFA_HOOK_LUA_DIR) + "/ui/game/tooltip.lua")
       );
     }
 
-    /// What the engine heard as the tooltip `key`, a Lua value, came.
+    /// What the engine heard as the tooltip `key` of `control`, Lua values, came.
     std::string Said(
-      const std::string& key
+      const std::string& key,
+      const std::string& control = "{}"
     )
     {
-      Run("CreateMouseoverDisplay({}, " + key + ", nil, true)");
+      Run("CreateMouseoverDisplay(" + control + ", " + key + ", nil, true) if not off then Frame(0.1) end");
       return Str("return said");
     }
   };
@@ -84,6 +99,31 @@ TEST_F(
   // FAF's option without tooltips makes none.
   Run("off = true said = 'nothing'");
   EXPECT_EQ(Said("'stop'"), "nothing");
+}
+
+// The options' delay (tooltip_delay) is one of FAF's: until it is over the tooltip is there and nothing of it is drawn,
+// so a finger reads nothing yet.
+TEST_F(
+  LuaTouchTips,
+  ATooltipShowsFromTheFirstFrameThatDrawsIt
+)
+{
+  Run("CreateMouseoverDisplay({}, 'stop', nil, true)");
+  EXPECT_TRUE(Bool("return Frame(0)"));
+  EXPECT_EQ(Str("return said"), "nothing yet");
+  // One that went before said nothing at all.
+  Run("DestroyMouseoverDisplay()");
+  EXPECT_EQ(Str("return said"), "nothing yet");
+
+  Run("CreateMouseoverDisplay({}, 'overcharge', nil, true)");
+  EXPECT_TRUE(Bool("return Frame(0) and Frame(0.1)"));
+  EXPECT_EQ(Str("return said"), "a tip, right clicks");
+  // It says so once, and FAF's fade goes on.
+  Run("said = 'nothing more'");
+  EXPECT_TRUE(Bool("return Frame(0.5) and Frame(1)"));
+  EXPECT_EQ(Str("return said"), "nothing more");
+  Run("DestroyMouseoverDisplay()");
+  EXPECT_EQ(Str("return said"), "none");
 }
 
 TEST_F(
@@ -103,6 +143,24 @@ TEST_F(
   EXPECT_EQ(Said("{text = 'overcharge', body = ''}"), "a tip");
 }
 
+// Its tooltips are the units' descriptions, which are no keys: what the button holds says it.
+TEST_F(
+  LuaTouchTips,
+  TheConstructionPanelsUnitsHaveARightClickOfTheirOwn
+)
+{
+  for (const char* const type : {"item", "queuestack", "unitstack", "templates"}) {
+    EXPECT_EQ(Said("'Light Assault Bot'", "{Data = {type = '" + std::string(type) + "'}}"), "a tip, right clicks")
+      << type;
+  }
+  // An enhancement's right click orders it as its left one does, and an attached unit's does nothing.
+  for (const char* const type : {"enhancement", "attachedunit"}) {
+    EXPECT_EQ(Said("'Light Assault Bot'", "{Data = {type = '" + std::string(type) + "'}}"), "a tip") << type;
+  }
+  // Another control's Data is its own affair.
+  EXPECT_EQ(Said("'stop'", "{Data = 5}"), "a tip");
+}
+
 // They make their tooltip without the function the others go through.
 TEST_F(
   LuaTouchTips,
@@ -110,9 +168,9 @@ TEST_F(
 )
 {
   Run("CreateMouseoverDisplay({}, 'stop') DestroyMouseoverDisplay()");
-  Run("tip = CreateExtendedToolTip({tooltipKey = 'mfd_idle_engineer'}, 'Idle engineers', '')");
+  Run("tip = CreateExtendedToolTip({tooltipKey = 'mfd_idle_engineer'}, 'Idle engineers', '') tip:SetAlpha(0.1, true)");
   EXPECT_EQ(Str("return said"), "a tip, right clicks");
-  Run("tip:Destroy() CreateExtendedToolTip({}, 'Reclaim', '')");
+  Run("tip:Destroy() CreateExtendedToolTip({}, 'Reclaim', ''):SetAlpha(0.1, true)");
   EXPECT_EQ(Str("return said"), "a tip");
 }
 
@@ -124,3 +182,24 @@ TEST_F(
   Run("CreateMouseoverDisplay({}, 'stop', nil, true, 320)");
   EXPECT_EQ(Num("return widthSeen"), 320);
 }
+
+#if SCFA_PLATFORM_WINDOWS
+// A UI whose controls went without a word leaves no tip behind, which every rest in the next one would only read.
+TEST_F(
+  LuaTouchTips,
+  ANewUiStartsWithoutATip
+)
+{
+  Run("function import(path) return {SetupUI = function() end} end");
+  moho::touch::mouse::TipShown(true, false, 1000);
+  ASSERT_TRUE(moho::touch::mouse::RestReadsTip());
+
+  moho::CUIManager manager;
+  auto* const previous = std::exchange(moho::g_UIManager, &manager);
+  const bool switched = manager.SetNewLuaState(&state);
+  moho::g_UIManager = previous;
+  EXPECT_TRUE(switched);
+  EXPECT_FALSE(moho::touch::mouse::RestReadsTip());
+  manager.ClearFrames();
+}
+#endif

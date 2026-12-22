@@ -275,6 +275,7 @@ namespace
 
     void Move(float x, float y) override;
     void Button(int button, bool down, float x, float y) override;
+    void RestPress(float x, float y) override;
     void Tap(float x, float y) override;
     void TapNearGhost(float fingerX, float fingerY, float ghostX, float ghostY) override;
     void StartLine(float x, float y) override;
@@ -1502,6 +1503,14 @@ namespace
   )
   {
     moho::touch::mouse::TouchButton(button, down, mLayer.FingerX(x), mLayer.FingerY(y));
+  }
+
+  void GameMouse::RestPress(
+    const float x,
+    const float y
+  )
+  {
+    moho::touch::mouse::RestPress(mLayer.FingerX(x), mLayer.FingerY(y));
   }
 
   void GameMouse::Tap(

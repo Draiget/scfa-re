@@ -15,6 +15,9 @@ namespace moho::touch::mouse
   void MouseButton(int button, bool down, int x, int y);
   /// A finger's button (host::TouchButton): where a building's ghost waits, its press does not place the building.
   void TouchButton(int button, bool down, int x, int y);
+  /// A finger rested: the right button goes down until TouchButton lets it go, unless the finger reads a control's tip
+  /// (HeldTip::RestPresses).
+  void RestPress(int x, int y);
   /// `delta` in WHEEL_DELTA units of 120 per notch, positive away from the user; less than 32768 at a time.
   void MouseWheel(int delta, int x, int y);
   /// Whether a building's ghost waits to be placed: fingers then move it (TouchInput). On the main thread.
@@ -41,7 +44,8 @@ namespace moho::touch::mouse
   /// A finger came down, ahead of what it sends (PointerLeave).
   void PointerStay();
   /// FAF's UI says whether a hover tip shows, and whether its control's right click does something of its own
-  /// (Touch_TipShown), at `time`. On the main thread.
+  /// (Touch_TipShown), at `time`. None shows once the UI went, whatever it said (CUIManager::SetNewLuaState). On the
+  /// main thread.
   void TipShown(bool shown, bool rightClicks, platform::touch::Millis time);
   /// Whether a finger that rested on a control only read its tip, and clicks nothing (HeldTip::ReadsTip). On the main
   /// thread.

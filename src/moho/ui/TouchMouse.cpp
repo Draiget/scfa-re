@@ -55,10 +55,6 @@ namespace
   /// reading clicks nothing (on the game's thread).
   platform::touch::HeldTip gTip;
 
-  /// The right button of a finger that rested (TouchInput::kHoldMilliseconds) was not pressed, as the finger reads a
-  /// tip: its release is none either (on the game's thread).
-  bool gRightHeldBack = false;
-
   void PressTouchButton(
     const Argument press
   )
@@ -68,15 +64,21 @@ namespace
     }
     const int button = Coordinate(press, 2);
     const bool down = Coordinate(press, 3) != 0;
-    if (button == host::kButtonRight) {
-      if (down) {
-        gRightHeldBack = gTip.ReadsTip();
-      }
-      if (gRightHeldBack) {
-        return;
-      }
+    if (button != host::kButtonRight || gTip.RightButtonGoes(down)) {
+      host::TouchButton(button, down, Coordinate(press, 0), Coordinate(press, 1));
     }
-    host::TouchButton(button, down, Coordinate(press, 0), Coordinate(press, 1));
+  }
+
+  void PressRested(
+    const Argument place
+  )
+  {
+    if (moho::touch::clicks::GriffClicking()) {
+      return;
+    }
+    if (gTip.RestPresses()) {
+      host::TouchButton(host::kButtonRight, true, Coordinate(place, 0), Coordinate(place, 1));
+    }
   }
 
   void TurnWheel(
@@ -224,7 +226,6 @@ namespace
     }
   }
 
-  /// The tips' clock, on the game's thread.
   /// When the last finger lifted, for the leave that its lift asked for.
   std::atomic<platform::touch::Millis> gLiftedAt{0};
 
@@ -300,6 +301,14 @@ void moho::touch::mouse::TouchButton(
 )
 {
   host::RunOnGameThread(&PressTouchButton, Places(x, y, button, down ? 1 : 0));
+}
+
+void moho::touch::mouse::RestPress(
+  const int x,
+  const int y
+)
+{
+  host::RunOnGameThread(&PressRested, Places(x, y));
 }
 
 void moho::touch::mouse::MouseWheel(

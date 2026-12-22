@@ -13,7 +13,8 @@
 // A finger that rests on a control and lifts is a click of the right button there, which most of FAF's controls take
 // as they take the left one: reading the tip of Stop stopped the units. While a tip shows, a rest was for reading it
 // and clicks nothing (ReadsTip), but on the few controls whose right click does something of its own, which a finger
-// has no other way to give, such as Overcharge's automatic mode.
+// has no other way to give, such as Overcharge's automatic mode or a factory's queue. A quick tap of two fingers is the
+// right button too, and reads nothing: its click goes through whatever tip shows (RightButtonGoes).
 //
 // FAF's UI says when a tip shows and goes, and which of the two its control is (/scfa/modules/lua/ui/core/
 // touchtips.lua, Touch_TipShown): FAF's tooltips and the launcher's tips. On the game's thread.
@@ -50,6 +51,25 @@ namespace platform::touch
       return mShown && !mRightClicks;
     }
 
+    /// A finger rested, and the right button would go down where it is until it lifts: whether it does. It does not for
+    /// a rest that reads a tip.
+    [[nodiscard]] bool RestPresses() noexcept
+    {
+      mRestHeldBack = ReadsTip();
+      return !mRestHeldBack;
+    }
+
+    /// The right button goes down or up otherwise, a tap of two fingers' or the lift of a finger that rested: whether
+    /// it does. Only the lift of a rest that did not press does not.
+    [[nodiscard]] bool RightButtonGoes(
+      const bool down
+    ) noexcept
+    {
+      const bool goes = down || !mRestHeldBack;
+      mRestHeldBack = false;
+      return goes;
+    }
+
     /// The last finger lifted at `lift`, and the pointer would leave now: whether it stays for the tip.
     [[nodiscard]] bool KeepsPointer(
       const Millis lift
@@ -77,5 +97,6 @@ namespace platform::touch
     bool mRightClicks = false;
     Millis mShownAt = 0;
     bool mKeeps = false;
+    bool mRestHeldBack = false;
   };
 } // namespace platform::touch

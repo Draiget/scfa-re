@@ -136,8 +136,7 @@ do
     local function Told(parent, tooltip)
         if tooltip then
             local tips = import('/scfa/modules/lua/ui/core/touchtips.lua')
-            tips.Watch(tooltip)
-            tips.Shows(tooltip, tips.RightClicks(hoverKey or parent and parent.tooltipKey))
+            tips.ShowsAsItFadesIn(tooltip, tips.RightClicks(hoverKey or parent and parent.tooltipKey, parent))
         end
         return tooltip
     end

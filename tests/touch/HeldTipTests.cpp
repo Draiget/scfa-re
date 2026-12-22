@@ -105,6 +105,39 @@ TEST(
 
 TEST(
   HeldTip,
+  ARestThatReadsATipDoesNotPressTheRightButton
+)
+{
+  HeldTip tip;
+  EXPECT_FALSE(tip.Shown(true, false, 1000));
+  EXPECT_FALSE(tip.RestPresses());
+  // Its lift is no release either, whatever became of the tip by then.
+  EXPECT_FALSE(tip.Shown(false, false, 2000));
+  EXPECT_FALSE(tip.RightButtonGoes(false));
+
+  // Without a tip, or as the tip came after the press, the press and its release go as a pair.
+  EXPECT_TRUE(tip.RestPresses());
+  EXPECT_FALSE(tip.Shown(true, false, 3000));
+  EXPECT_TRUE(tip.RightButtonGoes(false));
+}
+
+TEST(
+  HeldTip,
+  ATapOfTwoFingersClicksTheRightButtonWhateverTipShows
+)
+{
+  HeldTip tip;
+  EXPECT_FALSE(tip.Shown(true, false, 1000));
+  EXPECT_TRUE(tip.RightButtonGoes(true));
+  EXPECT_TRUE(tip.RightButtonGoes(false));
+  // Also after a rest whose lift never came.
+  EXPECT_FALSE(tip.RestPresses());
+  EXPECT_TRUE(tip.RightButtonGoes(true));
+  EXPECT_TRUE(tip.RightButtonGoes(false));
+}
+
+TEST(
+  HeldTip,
   ARestOnAControlWithARightClickOfItsOwnIsThatClick
 )
 {

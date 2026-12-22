@@ -905,7 +905,10 @@ void platform::touch::TouchInput::Timer()
     } else if (mGriff) {
       StartRest();
     } else {
-      Press(kButtonRight, mStartX, mStartY);
+      mPressed = kButtonRight;
+      mPressedGriff = false;
+      mMouse.RestPress(mStartX, mStartY);
+      mState = State::kPressed;
       mMouse.Held();
     }
   } else if (mState == State::kPlacePending) {
