@@ -67,13 +67,18 @@ namespace moho
     float mPixelRange = 0.0f;  // screen pixels covered by the distance range; 0 for an image quad
     std::uint32_t mKind = 0u;  // 0 image or glyph, 1 vector shape (UiShape.h), 2 vector picture (UiVecPack.h),
                                // 3 a shape and 4 a picture read from the raster cache (UiRasterCache.h)
-                               // 5 an image from the uncompressed atlas, 7 a box's middle (UiShapeInteriorShade)
+                               // 5 an image from the uncompressed atlas, 7 a box's middle (UiShapeInteriorShade),
+                               // 8 two boxes' middles at once (the shape after this one under this one)
     std::uint32_t mShape = 0u; // the shape's place among this draw's shapes; a picture's index in the pack
   };
   static_assert(sizeof(MsdfUiQuad) == 96, "MsdfUiQuad must match QuadInstance");
 
   /// `ui_RetainedDraw`: a control's vector pieces read from the raster cache are queued again as they were while
   /// nothing they are made from changed, instead of being worked out and looked up each frame.
+  /// `ren_UiShapeMergeMiddles`: two filled boxes of one control too large for the raster cache, with only hollow
+  /// layers between them, draw their shared middle in one pass (CMauiBitmap::QueueShapeLayers).
+  extern bool ren_UiShapeMergeMiddles;
+
   extern bool ui_RetainedDraw;
 
   /**
@@ -139,8 +144,16 @@ namespace moho
     /**
      * Adds one vector shape (`UiShapeBuild`'s result) tinted by `color` (ARGB). False when it has to be drawn
      * some other way: the path is off, or the caller draws with a technique other than the UI's.
+     * Added in our engine implementation: with `middle` (UiShapeMergeMiddle's rectangle) the box leaves that
+     * rectangle out, and with `under` too it draws there both boxes' middles at once, `under`'s first.
      */
-    [[nodiscard]] bool QueueShape(CD3DPrimBatcher& batcher, const UiShapeQuad& shape, std::uint32_t color);
+    [[nodiscard]] bool QueueShape(
+      CD3DPrimBatcher& batcher,
+      const UiShapeQuad& shape,
+      std::uint32_t color,
+      const float* middle = nullptr,
+      const UiShapeQuad* under = nullptr
+    );
 
     /**
      * Adds picture `picture` of the interface's vector pack (UI_GetVecPack) over left, top, right, bottom in screen

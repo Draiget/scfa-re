@@ -184,6 +184,19 @@ namespace moho
    * lines and the shadow under the box are left (the shader's UiShapeInteriorShade). */
   void UiShapeInteriorShade(const UiShapeGpu& shape, float x, float y, float rgba[4]);
 
+  /**
+   * Added in our engine implementation: the rectangle (screen left, top, right, bottom) where two filled boxes drawn
+   * in that order, with only the `between` hollow ones in between, both shade only their middles and the hollow ones
+   * draw nothing, so one pass may shade both there. False when there is none at least 64 pixels a side.
+   */
+  [[nodiscard]] bool UiShapeMergeMiddle(
+    const UiShapeQuad& lower,
+    const UiShapeQuad* between,
+    std::size_t betweenCount,
+    const UiShapeQuad& upper,
+    float rect[4]
+  );
+
   /** The shader functions `UiShapeDistance` and `UiShapeShade` mirror, for the interface's pixel shader. */
   extern const char kUiShapeHlsl[];
 } // namespace moho
