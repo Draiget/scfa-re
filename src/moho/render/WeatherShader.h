@@ -511,7 +511,8 @@ void SurfaceCS(uint3 id : SV_DispatchThreadID)
             // colour (Box.z).
             const float wrap = lerp(0.1, 0.25, saturate(1.0 - distance / 140.0));
             const float3 sky = MapAmbience.rgb * float3(0.86, 0.93, 1.07);
-            const float sunSeen = lerp(MeshSunSeen(p, n), 1.0, ground);
+            // a tree's crown inside the ground band reads its own shadow, as a unit does
+            const float sunSeen = lerp(MeshSunSeen(p, n), 1.0, ground * (1.0 - foliageHere));
             const float lit = saturate((dot(n, Sun.xyz) + wrap) / (1.0 + wrap));
             float3 light = MapSun.rgb * lit * sunSeen + sky;
             light = MapSun.w * light + ShadowParams.yzw * (1.0 - light);
