@@ -794,6 +794,17 @@ target_link_libraries(scfa_modern_lighting_tests PRIVATE gtest_main)
 
 add_test(NAME modern_lighting_patch COMMAND scfa_modern_lighting_tests)
 
+# Native layout of the declarative interface layer (src/moho/ui/UiLayoutSolver, ui_NativeLayout): pure C++.
+#
+#   cmake --build --preset clang-x64-release --target scfa_ui_layout_tests
+add_executable(scfa_ui_layout_tests EXCLUDE_FROM_ALL ui/UiLayoutSolverTests.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/ui/UiLayoutSolver.cpp)
+target_include_directories(scfa_ui_layout_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_ui_layout_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_ui_layout_tests PRIVATE gtest_main)
+
+add_test(NAME ui_layout_solver COMMAND scfa_ui_layout_tests)
+
 # Decal early-out patch of terrain.fx (src/moho/terrain/TerrainDecalPatch, ren_DecalEarlyOut): pure text in, text out. With
 # SCFA_STOCK_FX_DIR set it patches FAF's stock terrain.fx and checks that the patches after it in the chain still apply.
 #
