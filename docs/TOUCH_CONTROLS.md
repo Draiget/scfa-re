@@ -114,6 +114,8 @@ A tap lights a button for the next action, which puts it out, as does a second t
 
 Under these stand **Keys** and the key actions the player put beside it (`griffkeys.lua`), as a touch screen has no keyboard. Keys opens a panel of FAF's key actions, with FAF's words for each; it leaves out what FAF's panels have a button for or Griff a gesture, what acts where the mouse is, and what FAF's developers have keys for. A tap runs one, as its key does. A rest puts it beside Keys as a button of its own or takes it out, at most seven of them, which the profile keeps; Distribute orders (the key G, "Spread attack" here) is there from the start, and spreads the orders of the selected unit that has the most.
 
+With [Griff Enhanced](#griff-enhanced) the panel has a column more, of FAF's key actions that act where the mouse is: copy a unit's orders, upgrade a building, cap one, target a unit's kind first, split the selection by a line. A tap on one lights its button, or Keys, and a hint says what to tap; the next tap on the map does it there. Meanwhile fingers move the camera, and a second tap on the button, the cross or two fingers' tap put it away. A draft with plans comes first.
+
 ### The draft
 
 With Griff a build icon of FAF's construction panel opens Griff's draft instead of FAF's ghost (`src/moho/ui/GriffDraft.h`): buildings are planned on the map first, and nothing is ordered until the tick.

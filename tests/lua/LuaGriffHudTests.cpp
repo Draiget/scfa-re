@@ -195,6 +195,7 @@ namespace
       keys = {
         Pinned = function() return {{'spreadattack', 'Spread', 'attack'}} end,
         Run = function(name) ran = name end,
+        Waiting = function() return waiting end,
       }
       function import(name)
         if name == '/scfa/modules/lua/ui/griff/griffkeys.lua' then return keys end
@@ -213,6 +214,13 @@ namespace
     EXPECT_NEAR(Num("return glow.alpha"), 0.28, 1e-6) << "it fades";
     Run("for i = 1, 3 do Frame({}, 0.1, anchors, false, false, false) end");
     EXPECT_EQ(Num("return glow.alpha"), 0.0);
+    // An action that waits for a tap on the map lights its button, or Keys where it has none in the rail.
+    Run("waiting = 'spreadattack' Frame({}, 0.1, anchors, false, false, false)");
+    EXPECT_TRUE(Bool("return buttons.spreadattack.lit == true and buttons.keys.lit == false"));
+    Run("waiting = 'cap' Frame({}, 0.1, anchors, false, false, false)");
+    EXPECT_TRUE(Bool("return buttons.spreadattack.lit == false and buttons.keys.lit == true"));
+    Run("waiting = false Frame({}, 0.1, anchors, false, false, false)");
+    EXPECT_TRUE(Bool("return buttons.spreadattack.lit == false and buttons.keys.lit == false"));
   }
 
   // A finger on Box lights its glow at its brightest at once, which a quick tap wouldn't reach rising from nothing, and

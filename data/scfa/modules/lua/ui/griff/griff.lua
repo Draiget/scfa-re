@@ -564,29 +564,34 @@ function BuildIconClicked(item, modifiers)
     Griff_Draft(item.id)
 end
 
---- The draft ended (ticked, dropped, ended by an order mode): its builders are forgotten, but for the undo of a drop.
+--- Whether FAF's command mode takes the next click on the map as the draft would take the tap: an order's, or that of
+--- its pings, which the key actions wait in too (griffkeys.lua). The build mode is the draft's own.
+local function WaitsForAClick(mode)
+    return mode == 'order' or mode == 'ping'
+end
+
+--- The draft ended (ticked, dropped, ended by such a mode): its builders are forgotten, but for the undo of a drop.
 function DraftEnded()
     draft.ended = draft.builders
     draft.builders = false
 end
 
---- The undo's button brought the dropped draft back (the engine's DraftBack): its builders are the draft's again. An
---- order mode armed since the drop ends first, as OrderWhileDrafting keeps none armed while plans wait: the draft comes
---- first.
+--- The undo's button brought the dropped draft back (the engine's DraftBack): its builders are the draft's again. A
+--- mode armed since the drop ends first, as ModeWhileDrafting keeps none armed while plans wait: the draft comes first.
 function DraftBack()
-    if CommandMode.GetCommandMode()[1] == 'order' then
+    if WaitsForAClick(CommandMode.GetCommandMode()[1]) then
         CommandMode.EndCommandMode(true)
     end
     draft.builders = draft.ended
     draft.ended = false
 end
 
---- An order mode armed while the draft is open (FAF's orders panel, a key): with plans the draft comes first, by its
---- tick or cross, and nothing is armed; an empty draft ends and the mode stays. FAF's own start behaviours have run
---- before this one, as its identifier puts it after them.
-function OrderWhileDrafting(mode, data)
+--- An order armed, or a ping or a key action that waits for a tap, while the draft is open: with plans the draft comes
+--- first, by its tick or cross, and nothing is armed; an empty draft ends and the mode stays. FAF's own start behaviours
+--- have run before this one, as its identifier puts it after them.
+function ModeWhileDrafting(mode, data)
     -- The undo's own modes, which give orders back, are none of the draft's.
-    if mode ~= 'order' or not Griff_Wanted() or undo then
+    if not WaitsForAClick(mode) or not Griff_Wanted() or undo then
         return
     end
     local plans = Griff_DraftPlans()
@@ -893,7 +898,7 @@ function Start(parent)
         Griff_Ended()
     end
     reporter:SetNeedsFrameUpdate(true)
-    CommandMode.AddStartBehavior(OrderWhileDrafting, 'griff')
+    CommandMode.AddStartBehavior(ModeWhileDrafting, 'griff')
     -- The orders FAF's UI gives, which the engine hears of for the gestures' undo (Ordered). A FAF without
     -- OnCommandIssued costs those, and nothing else of Griff's.
     local watched, unwatched = pcall(function()
