@@ -34,7 +34,8 @@ namespace moho::shadowfilter
     "ren_ShadowHills",
     "With filtered shadows (ren_ShadowFilter 1 and up) or Dynamic Lights, hills shade the ground, units and water "
     "behind them (1, the default), or only units, buildings and props cast shadows, which then also go through a hill "
-    "(0). Normally set by the Hill Shadows option (Options, Video); applies at once.",
+    "(0). The fog of ren_Atmosphere and ren_TerrainShadows follow it too. Normally set by the Hill Shadows option "
+    "(Options, Video); applies at once.",
     &ren_ShadowHills
   );
 

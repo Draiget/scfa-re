@@ -13,8 +13,9 @@ namespace moho::shadowfilter
   // Options > Video entry.
   extern int ren_ShadowFilter;
 
-  // Whether hills take the sun from what is behind them: the ground in the filtered shadow map, and the light field's
-  // march of the sun over the height field. Console variable ren_ShadowHills; set live by the Options > Video entry.
+  // Whether hills take the sun from what is behind them: the ground in the filtered shadow map, the light field's march
+  // of the sun over the height field, and the bakes of the fog (ren_Atmosphere) and of ren_TerrainShadows. Console
+  // variable ren_ShadowHills; set live by the Options > Video entry.
   extern int ren_ShadowHills;
 
   struct LevelParams

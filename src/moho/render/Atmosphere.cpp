@@ -19,6 +19,7 @@
 #include "moho/render/BoundDepthSupport.h"
 #include "moho/render/DynamicLights.h"
 #include "moho/render/camera/GeomCamera3.h"
+#include "moho/render/shadow/ShadowFilter.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/STIMap.h"
 
@@ -237,7 +238,8 @@ namespace moho
     const bool sameShape =
       field == mBakedField && field->Width() == mFieldWidth && field->Height() == mFieldHeight && mHeights != nullptr;
     const bool sunMoved = sun[0] != mBakedSun[0] || sun[1] != mBakedSun[1] || sun[2] != mBakedSun[2];
-    if (sameShape && revision == mBakedRevision && !mRepacking && !sunMoved) {
+    const bool hills = shadowfilter::ren_ShadowHills != 0;
+    if (sameShape && revision == mBakedRevision && !mRepacking && !sunMoved && hills == mBakedHills) {
       return mBaked;
     }
     const auto started = std::chrono::steady_clock::now();
@@ -335,9 +337,10 @@ namespace moho
       reason = " (terrain changed)";
       terrainChanged = true;
     } else {
-      reason = " (sun moved)";
+      reason = sunMoved ? " (sun moved)" : " (Hill Shadows switched)";
     }
     std::copy(sun, sun + 3, mBakedSun);
+    mBakedHills = hills;
     mBaked = false;
     // The log's pack time: a repack's slowest slice, a new field's whole pack.
     const double packMilliseconds = terrainChanged
@@ -352,7 +355,8 @@ namespace moho
     constants.grid[0] = static_cast<float>(mFieldWidth);
     constants.grid[1] = static_cast<float>(mFieldHeight);
     constants.grid[2] = static_cast<float>(mCellSize);
-    constants.grid[3] = mHeightRange + 1.0f;
+    // The march towards the sun ends at this height: at 0 it takes no step, and only the ground's own height is left.
+    constants.grid[3] = hills ? mHeightRange + 1.0f : 0.0f;
     constants.gridSize[0] = static_cast<float>(mCellsAcross);
     constants.gridSize[1] = static_cast<float>(mCellsDown);
     scfa::gal::GpuDispatch bake{};
