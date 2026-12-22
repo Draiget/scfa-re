@@ -38,6 +38,11 @@ cbuffer GrassConstants : register(b0)
     float4 Look;       // 1: tufts drawn magenta (ren_GrassDebug); this ring's inner and outer radius, its number
     float4 Rings;      // the nearest ring's cell size (each further ring doubles it), the outermost ring's radius,
                        // 1 when DecalMask holds this frame's decals, world units between TerrainHeights' samples
+    float4 Strata;     // 1 when StratumMaskA/B hold the map's layer masks, the map's width and depth in world units,
+                       // the strata the shader reads through saturate(2m - 1) (bit k: stratum k + 1)
+    float4 Layers[3];  // how much each layer is grass: the lower layer, then strata 1-8 (1 a plant layer, 0 rock,
+                       // sand, dirt and the like, -1 a layer its name doesn't tell: the lit colour decides there);
+                       // Layers[2].y: 1 when the eighth stratum is a layer (the 1xx and 2xx shaders read it as roughness)
 };
 
 struct GrassTuft
@@ -56,6 +61,11 @@ StructuredBuffer<uint> TerrainHeights : register(t1); // two 16-bit samples per 
 StructuredBuffer<float> DecalMask : register(t2);     // GrassDecalMaskCS's marks, half resolution, row by row
 Texture2D<float4> SceneColour : register(t4);
 Texture2D<float4> AfterDecals : register(t5);
+Texture2D<float4> StratumMaskA : register(t5); // GrassCullCS: strata 1-4 in red, green, blue, alpha
+#ifdef __spirv__
+[[vk::binding(12, 0)]]
+#endif
+Texture2D<float4> StratumMaskB : register(t8); // strata 5-8
 #ifdef __spirv__
 [[vk::binding(10, 0)]]
 #endif
@@ -120,6 +130,72 @@ float GrassLikeness(float3 c)
     // green must lead blue and not trail red by much: grass runs from yellow-green to blue-green
     const float green = saturate((c.g - c.b) / (high * 0.18)) * saturate((c.g - c.r * 0.8) / (high * 0.12));
     return green * saturate((saturation - 0.12) / 0.12);
+}
+
+// How much the lit ground reads as snow: bright and grey, or blue over green (snow in shade is blue-grey).
+float GrassSnowLikeness(float3 c)
+{
+    const float high = max(c.r, max(c.g, c.b));
+    const float low = min(c.r, min(c.g, c.b));
+    if (high <= 0.25) {
+        return 0.0;
+    }
+    const float saturation = (high - low) / high;
+    const float grey = saturate((0.2 - saturation) / 0.1) * saturate((high - 0.45) / 0.15);
+    const float blue = saturate((c.b - c.g) / (high * 0.06));
+    return max(grey, blue);
+}
+
+float4 GrassMaskAt(Texture2D<float4> mask, float2 uv)
+{
+    uint width;
+    uint height;
+    mask.GetDimensions(width, height);
+    const float2 p = uv * float2(width, height) - 0.5;
+    const int2 base = int2(floor(p));
+    const float2 f = p - floor(p);
+    const int2 top = int2(width, height) - 1;
+    const float4 a = mask.Load(int3(clamp(base, int2(0, 0), top), 0));
+    const float4 b = mask.Load(int3(clamp(base + int2(1, 0), int2(0, 0), top), 0));
+    const float4 c = mask.Load(int3(clamp(base + int2(0, 1), int2(0, 0), top), 0));
+    const float4 d = mask.Load(int3(clamp(base + int2(1, 1), int2(0, 0), top), 0));
+    return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
+}
+
+// How much the ground at xz is grass, from the map's layers and not the light on them, so a shadow passing over a
+// meadow takes no grass away: each layer covers the ones under it by its mask, as the terrain blends them. A layer
+// whose name doesn't tell (Layers -1) asks the lit colour, as the whole map did before.
+float GrassMaterial(float2 xz, float3 colour)
+{
+    const float2 uv = saturate(xz / max(Strata.yz, 1.0));
+    const float4 a = GrassMaskAt(StratumMaskA, uv);
+    const float4 b = GrassMaskAt(StratumMaskB, uv);
+    float masks[8] = {a.r, a.g, a.b, a.a, b.r, b.g, b.b, b.a};
+    // as the map's terrain shader reads them (TERRAIN_RemappedStrata)
+    const uint remapped = (uint)Strata.w;
+    [unroll] for (int s = 0; s < 8; ++s) {
+        masks[s] = ((remapped >> (uint)s) & 1u) != 0u ? saturate(masks[s] * 2.0 - 1.0) : saturate(masks[s]);
+    }
+    if (Layers[2].y < 0.5) {
+        masks[7] = 0.0;
+    }
+    float left = 1.0;
+    float known = 0.0;
+    float unknown = 0.0;
+    [unroll] for (int i = 7; i >= -1; --i) {
+        const float weight = (i >= 0 ? masks[max(i, 0)] : 1.0) * left;
+        const uint k = (uint)(i + 1);
+        const float grass = Layers[k >> 2][k & 3];
+        if (grass < 0.0) {
+            unknown += weight;
+        } else {
+            known += weight * grass;
+        }
+        if (i >= 0) {
+            left *= 1.0 - masks[i];
+        }
+    }
+    return saturate(known * (1.0 - GrassSnowLikeness(colour)) + unknown * GrassLikeness(colour));
 }
 
 // One mark per 2x2 pixels of the view: how much the decals changed the ground there (the cull looks a few pixels
@@ -247,7 +323,7 @@ void GrassCullCS(uint3 id : SV_DispatchThreadID)
     if (decal > 0.9) {
         return;
     }
-    const float grassy = GrassLikeness(colour) * (1.0 - decal);
+    const float grassy = (Strata.x > 0.5 ? GrassMaterial(xz, colour) : GrassLikeness(colour)) * (1.0 - decal);
     // The meadow grows in clumps a few units across with thin grass and gaps between, turned off the map's grid.
     const float2 turned = float2(dot(xz, float2(0.8, 0.6)), dot(xz, float2(-0.6, 0.8)));
     const float meadow = GrassPatchNoise(turned / 2.6) * 0.7 + GrassPatchNoise(turned / 0.9 + 13.0) * 0.3;

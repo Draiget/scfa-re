@@ -1995,7 +1995,15 @@ void moho::WRenViewport::RenderWorldView(
       if (frameCopy) {
         const float waterLevel = (grassMap->IsWaterEnabled()) ? grassMap->GetWaterElevation() : -1.0e9f;
         grass.Render(
-          *mCam, *frameCopy, *grassField, waterLevel, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y
+          *mCam,
+          *frameCopy,
+          *grassField,
+          &grassMap->GetStratumMaterial(),
+          waterLevel,
+          mScreenPos.x,
+          mScreenPos.y,
+          mScreenSize.x,
+          mScreenSize.y
         );
       }
     }

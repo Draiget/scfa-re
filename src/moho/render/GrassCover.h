@@ -21,6 +21,7 @@ namespace moho
 {
   class CD3DRenderTarget;
   class CHeightField;
+  class StratumMaterial;
   struct GeomCamera3;
 
   extern int ren_Grass;
@@ -36,12 +37,14 @@ namespace moho
     /**
      * Lists the tufts in view and draws them into the bound colour and depth targets over the view at (`x`, `y`),
      * `width` by `height`. `frame` is a copy of the lit colour so far (read, never the bound target); `field` the
-     * drawn heightfield; `waterLevel` very low without water.
+     * drawn heightfield; `strata` the map's layers and their masks (null: the lit colour alone says where grass
+     * grows); `waterLevel` very low without water.
      */
     void Render(
       const GeomCamera3& camera,
       scfa::gal::RenderTarget& frame,
       CHeightField& field,
+      StratumMaterial* strata,
       float waterLevel,
       int x,
       int y,

@@ -19,6 +19,7 @@
 #include <cstdio>
 #include <functional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -609,6 +610,23 @@ TEST_F(
   }
   std::printf("FXAA: mean error in the band %.4f aliased, %.4f filtered\n", before / 5.0, after / 5.0);
   Check(after < 0.9 * before, "FXAA moves a slanted edge closer to the exact coverage");
+}
+
+// Grass grows where the map's layers are grass, not where the lit colour looks green: a shadow takes none away. Layers
+// whose names don't tell fall back to the colour, and snow over a grass layer keeps it bare.
+TEST(
+  GrassCoverShader,
+  PlacesByTheLayerMasks
+)
+{
+  const std::string_view source(moho::kGrassCoverShaderSource);
+  for (const std::string_view need :
+       {"Strata.x > 0.5 ? GrassMaterial(xz, colour) : GrassLikeness(colour)",
+        "known * (1.0 - GrassSnowLikeness(colour)) + unknown * GrassLikeness(colour)",
+        "left *= 1.0 - saturate(masks[i]);",
+        "Texture2D<float4> StratumMaskB : register(t8);"}) {
+    EXPECT_NE(source.find(need), std::string_view::npos) << need;
+  }
 }
 
 // Added in our engine implementation: every entry point of ren_Grass's shaders compiles (the engine builds them with

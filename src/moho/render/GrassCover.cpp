@@ -6,6 +6,9 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
+#include <string>
+#include <string_view>
 #include <vector>
 
 #include "scfa/core/utils/Logging.h"
@@ -23,6 +26,10 @@
 #include "moho/render/camera/EyeRelative.h"
 #include "moho/render/camera/GeomCamera3.h"
 #include "moho/sim/STIMap.h"
+#include "moho/terrain/StratumMaskRange.h"
+#include "moho/terrain/StratumMaterial.h"
+#include "moho/terrain/TerrainTessellation.h"
+#include "moho/render/ID3DTextureSheet.h"
 
 namespace moho
 {
@@ -100,8 +107,10 @@ namespace moho
       float wind[4];
       float look[4];
       float rings[4];
+      float strata[4];
+      float layers[12];
     };
-    static_assert(sizeof(GrassConstants) == 256, "GrassConstants matches the shader's cbuffer");
+    static_assert(sizeof(GrassConstants) == 320, "GrassConstants matches the shader's cbuffer");
 
     std::chrono::steady_clock::time_point gHeightsAt{};
   } // namespace
@@ -357,6 +366,7 @@ namespace moho
     const GeomCamera3& camera,
     scfa::gal::RenderTarget& frame,
     CHeightField& field,
+    StratumMaterial* const strata,
     const float waterLevel,
     const int x,
     const int y,
@@ -439,6 +449,64 @@ namespace moho
       mMaskValid && mMask != nullptr && mView[0] == x && mView[1] == y && mView[2] == width && mView[3] == height;
     constants.rings[2] = maskHere ? 1.0f : 0.0f;
 
+    // The map's layer masks and what each layer is, so a tuft grows where the paint is grass and not where the lit
+    // colour looks green (a shadow over a meadow would take the grass away).
+    ID3DTextureSheet::TextureHandle maskA{};
+    ID3DTextureSheet::TextureHandle maskB{};
+    if (strata != nullptr && strata->mStratumMask0 != nullptr) {
+      (void)strata->mStratumMask0->GetTexture(maskA);
+      if (strata->mStratumMask1 != nullptr) {
+        (void)strata->mStratumMask1->GetTexture(maskB);
+      }
+    }
+    if (maskA != nullptr) {
+      const CStratumMaterial* const layers[9] = {
+        &strata->mLowerAlbedoTexture,
+        &strata->mStratum0AlbedoTexture,
+        &strata->mStratum1AlbedoTexture,
+        &strata->mStratum2AlbedoTexture,
+        &strata->mStratum3AlbedoTexture,
+        &strata->mStratum4AlbedoTexture,
+        &strata->mStratum5AlbedoTexture,
+        &strata->mStratum6AlbedoTexture,
+        &strata->mStratum7AlbedoTexture,
+      };
+      for (std::size_t index = 0U; index < 9U; ++index) {
+        const float relief = layers[index]->mPath.empty() ? 0.5f : TERRAIN_LayerRelief(layers[index]->mPath);
+        constants.layers[index] = relief <= 0.0f ? 1.0f : (relief >= 1.0f ? 0.0f : -1.0f);
+      }
+      constants.strata[0] = 1.0f;
+      constants.strata[1] = static_cast<float>(std::max(field.Width() - 1, 1));
+      constants.strata[2] = static_cast<float>(std::max(field.Height() - 1, 1));
+      const std::string_view shader(strata->mShaderName.c_str());
+      constants.strata[3] = static_cast<float>(TERRAIN_RemappedStrata(shader));
+      constants.layers[9] = TERRAIN_EighthStratumIsLayer(shader) ? 1.0f : 0.0f;
+      // Once per map: how the grass reads the layers (1 grass, 0 bare, -1 the lit colour decides).
+      char summary[160]{};
+      (void)std::snprintf(
+        summary,
+        sizeof(summary),
+        "shader %s, remapped 0x%02X, eighth stratum %s, layers %g %g %g %g %g %g %g %g %g",
+        strata->mShaderName.c_str(),
+        static_cast<unsigned>(TERRAIN_RemappedStrata(shader)),
+        constants.layers[9] > 0.5f ? "a layer" : "roughness",
+        constants.layers[0],
+        constants.layers[1],
+        constants.layers[2],
+        constants.layers[3],
+        constants.layers[4],
+        constants.layers[5],
+        constants.layers[6],
+        constants.layers[7],
+        constants.layers[8]
+      );
+      static std::string sLoggedLayers;
+      if (sLoggedLayers != summary) {
+        sLoggedLayers = summary;
+        scfa::Logf("Grass: grows by the map's layers: %s", summary);
+      }
+    }
+
     scfa::gal::GpuDispatch clear{};
     clear.program = mClear.get();
     clear.bindings.constants = &constants;
@@ -472,6 +540,8 @@ namespace moho
       cull.bindings.readBuffers[1] = mHeights.get();
       cull.bindings.readBuffers[2] = maskHere ? mMask.get() : mHeights.get();
       cull.bindings.targets[0] = &frame;
+      cull.bindings.textures[1] = maskA.get();
+      cull.bindings.extraTexture = maskB != nullptr ? maskB.get() : maskA.get();
       cull.bindings.readBoundDepth = true;
       cull.groupsX = (side + 7U) / 8U;
       cull.groupsY = (side + 7U) / 8U;
