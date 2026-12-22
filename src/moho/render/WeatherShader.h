@@ -389,7 +389,13 @@ void SurfaceCS(uint3 id : SV_DispatchThreadID)
             n = -n;
         }
         const bool inside = p.x >= 0.0 && p.z >= 0.0 && p.x <= Grid.x - 1.0 && p.z <= Grid.y - 1.0;
-        const float ground = inside ? saturate(1.0 - (p.y - FieldHeightAt(p.xz) - 0.4) * 0.5) : 1.0;
+        // Ground is what lies in a band over the heightfield. Near the eye the terrain follows the heightfield closely
+        // (tessellated relief and snow move it by under 0.3), so the band is narrow there and a factory's low deck
+        // counts as a unit top; farther out the coarser terrain mesh strays further from the heightfield.
+        const float bandFar = saturate((length(Eye.xyz - p) - 60.0) / 190.0);
+        const float ground = inside
+          ? saturate(1.0 - (p.y - FieldHeightAt(p.xz) - lerp(0.2, 0.4, bandFar)) / lerp(0.4, 2.0, bandFar))
+          : 1.0;
         // Ground takes its slope from the heightfield (smooth across the terrain mesh's triangles, which the depth
         // shows as facets); units keep the depth's.
         const float4 fieldInfo = inside ? FieldInfoAt(p.xz) : float4(0.0, 1.0, 0.0, 0.0);
