@@ -289,6 +289,7 @@ namespace moho
     UiRasterCache mCache;
     std::vector<CacheJob> mCacheJobs;
     std::string mCacheKey;
+    std::string mPieceKey; // a strip's or a middle's rows: kept apart, the whole shape's key is queued after them
     bool mCacheFailed = false;          // its texture could not be made: everything is drawn directly
     MsdfRetained* mRetaining = nullptr; // BeginRetain's record, and whether all it got came from the cache
     bool mRetainCached = false;
