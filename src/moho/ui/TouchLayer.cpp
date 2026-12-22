@@ -529,6 +529,7 @@ namespace
       const Millis time
     )
     {
+      mLiftedAt = time;
       FlushMove();
       Finger* const found = Find(sdl);
       if (found == nullptr) {
@@ -558,6 +559,7 @@ namespace
       const Millis time
     )
     {
+      mLiftedAt = time;
       Finger* const found = Find(sdl);
       if (found == nullptr) {
         return;
@@ -634,7 +636,7 @@ namespace
         mPage.Timer();
         break;
       case kLeaveTimer:
-        moho::touch::mouse::PointerLeaveAfterLift();
+        moho::touch::mouse::PointerLeaveAfterLift(mLiftedAt);
         break;
       case kPollTimer:
         FollowGame();
@@ -1434,6 +1436,8 @@ namespace
     int mPictureWidth;
     int mPictureHeight;
     Timers mTimers;
+    /// When a finger last lifted, by its event.
+    Millis mLiftedAt = 0;
     GameMouse mGameMouse;
     PageMouse mPageMouse;
     TouchInput mTouch;
@@ -2096,7 +2100,7 @@ namespace
     lua_State* const lua
   )
   {
-    moho::touch::mouse::TipShown(lua_toboolean(lua, 1) != 0, lua_toboolean(lua, 2) != 0);
+    moho::touch::mouse::TipShown(lua_toboolean(lua, 1) != 0, lua_toboolean(lua, 2) != 0, Now());
     return 0;
   }
 

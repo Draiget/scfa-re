@@ -12,7 +12,6 @@
 #include "moho/ui/TouchMouse.h"
 
 #include <atomic>
-#include <chrono>
 #include <cstdint>
 
 #include "moho/ui/GriffTap.h"
@@ -22,7 +21,6 @@
 #include "moho/ui/TouchWorldView.h"
 #include "platform/sdl/TouchSdl.h"
 #include "platform/touch/HeldTip.h"
-#include "platform/touch/TouchInput.h"
 
 // The window system's touch host (src/platform/sdl/TouchSdl.h).
 namespace host = platform::window::touch;
@@ -227,21 +225,15 @@ namespace
   }
 
   /// The tips' clock, on the game's thread.
-  [[nodiscard]] platform::touch::Millis TipClock()
-  {
-    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch())
-      .count();
-  }
+  /// When the last finger lifted, for the leave that its lift asked for.
+  std::atomic<platform::touch::Millis> gLiftedAt{0};
 
-  /// The leave the last finger's lift asked for (PointerLeave), which a tip the finger held keeps back: the lift came
-  /// the leave's wait before this.
+  /// The leave the last finger's lift asked for (PointerLeave), which a tip the finger held keeps back.
   void PointerLeaveAfterLift(
     const Argument fingersDownThen
   )
   {
-    if (
-      LeaveAsked(fingersDownThen) && !gTip.KeepsPointer(TipClock() - platform::touch::TouchInput::kLeaveMilliseconds)
-    ) {
+    if (LeaveAsked(fingersDownThen) && !gTip.KeepsPointer(gLiftedAt.load())) {
       LeaveNow();
     }
   }
@@ -374,8 +366,11 @@ void moho::touch::mouse::PointerLeave()
   host::RunOnGameThread(&::PointerLeave, gFingersDown.load());
 }
 
-void moho::touch::mouse::PointerLeaveAfterLift()
+void moho::touch::mouse::PointerLeaveAfterLift(
+  const platform::touch::Millis lift
+)
 {
+  gLiftedAt.store(lift);
   host::RunOnGameThread(&::PointerLeaveAfterLift, gFingersDown.load());
 }
 
@@ -387,10 +382,11 @@ void moho::touch::mouse::PointerStay()
 
 void moho::touch::mouse::TipShown(
   const bool shown,
-  const bool rightClicks
+  const bool rightClicks,
+  const platform::touch::Millis time
 )
 {
-  if (gTip.Shown(shown, rightClicks, TipClock()) && !moho::touch::clicks::GriffClicking()) {
+  if (gTip.Shown(shown, rightClicks, time) && !moho::touch::clicks::GriffClicking()) {
     LeaveNow();
   }
 }
