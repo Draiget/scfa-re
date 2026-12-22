@@ -835,7 +835,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     UiRasterCache::Slot slots[4] = {slot, slot, slot, slot};
     float pieceX[4] = {originX, originX, originX, originX};
     float pieceY[4] = {originY, originY, originY, originY};
-    if (interior && ren_UiShapeStripCache && cacheable && !UiRasterCache::Fits(w, h)) {
+    if (interior && ren_UiShapeStripCache && cacheable && !mCache.Fits(w, h)) {
       for (int q = 0; q < quads; ++q) {
         // the strips are axis-aligned rectangles: corner 0 the top left, corner 2 the bottom right
         pieceX[q] = std::floor(xs[q][0]);
