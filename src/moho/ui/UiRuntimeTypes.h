@@ -1588,6 +1588,9 @@ namespace moho
   struct MsdfRetained; // moho/render/font/MsdfTextGpuRenderer.h
   struct MsdfRetainedText; // moho/render/font/MsdfTextGpuRenderer.h
 
+  /// Added in our engine implementation: controls that can't show aren't drawn (`ui_CoverCull`, CMauiFrame.cpp).
+  extern bool ui_CoverCull;
+
   class CMauiBitmap : public CMauiControl
   {
   public:
@@ -1683,6 +1686,8 @@ namespace moho
     bool QueueShapeLayers(CD3DPrimBatcher& batcher, float left, float top, float right, float bottom, float scale);
     /** Added in our engine implementation: queues `mVecPicture` on the instanced pass; false when it can't. */
     bool DrawPicture(CD3DPrimBatcher* primBatcher);
+    /** Added in our engine implementation: true when the next draw is one opaque colour over all of the rectangle. */
+    [[nodiscard]] bool CoversOpaquely(float left, float top, float right, float bottom);
 
   private:
     /**

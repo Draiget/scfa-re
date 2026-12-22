@@ -418,6 +418,13 @@ set_target_properties(scfa_fa_lua_tests PROPERTIES FOLDER "Tests/Zip")
 add_test(NAME fa_lua_overrides COMMAND scfa_fa_lua_tests)
 set_tests_properties(fa_lua_overrides PROPERTIES LABELS "Zip")
 
+# Added in our engine implementation: sealed console lines (moho/console/ConsoleTrailSeal.h).
+add_executable(scfa_console_trail_tests EXCLUDE_FROM_ALL console/ConsoleTrailSealTests.cpp console/ConsoleTrailHookTests.cpp)
+target_link_libraries(scfa_console_trail_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_console_trail_tests PROPERTIES FOLDER "Tests/Console")
+add_test(NAME console_trail_seal COMMAND scfa_console_trail_tests)
+set_tests_properties(console_trail_seal PROPERTIES LABELS "Console")
+
 # Added in our engine implementation (#247): the user preferences from several
 # threads at once (tests/prefs); fails without USER_PreferencesLock.
 add_executable(scfa_prefs_thread_tests EXCLUDE_FROM_ALL prefs/PrefsThreadTests.cpp)

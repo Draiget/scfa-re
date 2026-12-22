@@ -872,18 +872,18 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
       if (drawMiddle && ren_UiShapeRowCache && cacheable && (under == nullptr || (color >> 24) == 0xFFu)) {
         const float rowTop = std::floor(middle[1]);
         const int rowLen = static_cast<int>(std::ceil(middle[3]) - rowTop);
-        mCacheKey.assign(1, 'r');
-        AppendBytes(mCacheKey, &shape.mShape, sizeof(shape.mShape));
-        AppendFloat(mCacheKey, shape.mTop - rowTop);
+        mPieceKey.assign(1, 'r');
+        AppendBytes(mPieceKey, &shape.mShape, sizeof(shape.mShape));
+        AppendFloat(mPieceKey, shape.mTop - rowTop);
         if (under != nullptr) {
-          AppendBytes(mCacheKey, &under->mShape, sizeof(under->mShape));
-          AppendFloat(mCacheKey, under->mTop - rowTop);
+          AppendBytes(mPieceKey, &under->mShape, sizeof(under->mShape));
+          AppendFloat(mPieceKey, under->mTop - rowTop);
         }
-        AppendFloat(mCacheKey, middle[1] - rowTop);
-        AppendFloat(mCacheKey, middle[3] - rowTop);
+        AppendFloat(mPieceKey, middle[1] - rowTop);
+        AppendFloat(mPieceKey, middle[3] - rowTop);
         UiRasterCache::Slot rowSlot;
         bool rowQueue = false;
-        if (mCache.Find(mCacheKey, rowLen, 1, rowSlot, rowQueue)) {
+        if (mCache.Find(mPieceKey, rowLen, 1, rowSlot, rowQueue)) {
           // a pixel's row centre falls on its texel's centre; every column reads the same texel row
           for (int corner = 0; corner < 4; ++corner) {
             inner.mU[corner] = (y[corner] - rowTop + static_cast<float>(rowSlot.x)) * texel;
@@ -903,7 +903,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
           job.rowTop = rowTop;
           job.rowU = 0.5f * (middle[0] + middle[2]) - shape.mLeft;
           job.rowLen = rowLen;
-          mCache.QueueDraw(mCacheKey, static_cast<std::uint32_t>(mCacheJobs.size()));
+          mCache.QueueDraw(mPieceKey, static_cast<std::uint32_t>(mCacheJobs.size()));
           mCacheJobs.push_back(job);
         }
       }
@@ -930,18 +930,18 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
         // the strips are axis-aligned rectangles: corner 0 the top left, corner 2 the bottom right
         pieceX[q] = std::floor(xs[q][0]);
         pieceY[q] = std::floor(ys[q][0]);
-        mCacheKey.assign(1, 'b');
-        AppendBytes(mCacheKey, &shape.mShape, sizeof(shape.mShape));
-        AppendFloat(mCacheKey, shape.mLeft - pieceX[q]);
-        AppendFloat(mCacheKey, shape.mTop - pieceY[q]);
+        mPieceKey.assign(1, 'b');
+        AppendBytes(mPieceKey, &shape.mShape, sizeof(shape.mShape));
+        AppendFloat(mPieceKey, shape.mLeft - pieceX[q]);
+        AppendFloat(mPieceKey, shape.mTop - pieceY[q]);
         for (int corner = 0; corner < 4; ++corner) {
-          AppendFloat(mCacheKey, xs[q][corner] - pieceX[q]);
-          AppendFloat(mCacheKey, ys[q][corner] - pieceY[q]);
+          AppendFloat(mPieceKey, xs[q][corner] - pieceX[q]);
+          AppendFloat(mPieceKey, ys[q][corner] - pieceY[q]);
         }
         const int sw = static_cast<int>(std::ceil(xs[q][2]) - pieceX[q]);
         const int sh = static_cast<int>(std::ceil(ys[q][2]) - pieceY[q]);
         bool stripQueue = false;
-        fromCache[q] = mCache.Find(mCacheKey, sw, sh, slots[q], stripQueue);
+        fromCache[q] = mCache.Find(mPieceKey, sw, sh, slots[q], stripQueue);
         if (fromCache[q]) {
           SCFA_PROFILE_COUNT("ui.cache.strips", 1);
           SCFA_PROFILE_COUNT("ui.cache.strippixels", (xs[q][2] - xs[q][0]) * (ys[q][2] - ys[q][0]));
@@ -956,7 +956,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
           job.rect[1] = ys[q][0];
           job.rect[2] = xs[q][2];
           job.rect[3] = ys[q][2];
-          mCache.QueueDraw(mCacheKey, static_cast<std::uint32_t>(mCacheJobs.size()));
+          mCache.QueueDraw(mPieceKey, static_cast<std::uint32_t>(mCacheJobs.size()));
           mCacheJobs.push_back(job);
         }
       }
