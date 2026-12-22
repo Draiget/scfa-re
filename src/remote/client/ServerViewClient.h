@@ -227,6 +227,18 @@ namespace scfa::remote::client
     {
       return mHosted.get();
     }
+    /** Where the hosted effects that follow an own unit place it (`CClientEffects::SetLead`). */
+    void SetEffectLead(CClientEffects::LeadFn lead);
+    /**
+     * Added in our engine implementation: `applied(view, packet)` once a view's frame is in `packet`, before its
+     * effects tick, so what the effects ask about own units (`SetEffectLead`) already knows that frame.
+     */
+    void SetFrameAppliedHandler(
+      std::function<void(const SViewMessage&, const moho::SSyncData&)> applied
+    )
+    {
+      mFrameApplied = std::move(applied);
+    }
 
     ~CServerViewClient();
 
@@ -256,6 +268,8 @@ namespace scfa::remote::client
     std::unique_ptr<CClientEffects> mHosted; // `HostEffects`; declared before the applier that drives it
     std::unique_ptr<CEffectLaneApplier> mEffects;
     std::unique_ptr<CCommandLaneApplier> mCommands;
+    CClientEffects::LeadFn mEffectLead; // `SetEffectLead`, kept for `HostEffects`
+    std::function<void(const SViewMessage&, const moho::SSyncData&)> mFrameApplied; // `SetFrameAppliedHandler`
     wire::CDecalLaneReceiver mDecals;
     // The sim's loops as this client plays them: a handle of its own for each (the user side keeps the cue in it).
     std::unordered_map<std::uint32_t, moho::HSound*> mLoops;

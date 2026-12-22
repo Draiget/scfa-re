@@ -185,6 +185,12 @@ namespace scfa::remote::client
      */
     void FeedPredictor(const moho::SSyncData& packet, std::span<const std::uint8_t> paths);
     /**
+     * Where the screen will draw own unit `id` when `beat` is shown, the tick before and then (the hosted effects that
+     * follow it read these, `CClientEffects::SetLead`); false for any other entity or a unit not led.
+     */
+    [[nodiscard]] bool
+    EffectLead(std::uint32_t id, std::uint32_t beat, moho::VTransform& last, moho::VTransform& cur) const;
+    /**
      * Issue #795: the route an own unit takes round what this client knows stands in the way, from the map's blocking
      * terrain and the structures it holds (PredictRoute.h), for the predictor's `RoutePlanner`.
      */

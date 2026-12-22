@@ -732,6 +732,32 @@ namespace scfa::remote::client
     return found != mUnits.end() && Raw(found->second, beat, out);
   }
 
+  bool COwnUnitPredictor::LeadAt(
+    const std::uint32_t id,
+    const std::int32_t beat,
+    SSynthTransform& out
+  ) const
+  {
+    const auto found = mUnits.find(id);
+    if (found == mUnits.end() || !mConfig.enabled) {
+      return false;
+    }
+    const SUnit& unit = found->second;
+    if (!unit.motion.leads || !unit.shown) {
+      return false;
+    }
+    SSynthTransform raw;
+    if (!Raw(unit, beat, raw)) {
+      return false;
+    }
+    out = raw;
+    out.px += unit.ex;
+    out.py += unit.ey;
+    out.pz += unit.ez;
+    SetQuat(out, Normalized(Multiply(QuatOf(unit.eq), QuatOf(raw))));
+    return true;
+  }
+
   bool COwnUnitPredictor::AuthAt(
     const SUnit& unit,
     const std::int32_t beat,
