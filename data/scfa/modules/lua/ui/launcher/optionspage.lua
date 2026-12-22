@@ -124,10 +124,19 @@ local function SliderText(item, value)
     return tostring(math.floor((value or 0) + 0.5))
 end
 
+--- Whether a toggle's state `key` is `value`. Names compare without case: FAF lists the languages in capitals
+--- (userInit.lua) while the language in use, and so the option's value, is the folder's name in lower case.
+function SameState(key, value)
+    if type(key) == 'string' and type(value) == 'string' then
+        return string.lower(key) == string.lower(value)
+    end
+    return key == value
+end
+
 --- A toggle's state text for `value`.
 local function StateText(item, value)
     for _, state in item.custom and item.custom.states or {} do
-        if state.key == value then
+        if SameState(state.key, value) then
             return Text(state.text)
         end
     end
@@ -683,7 +692,7 @@ function Build(launcher, page)
             local items = {}
             for _, state in item.custom and item.custom.states or {} do
                 table.insert(items, { Text(state.text), key = state.key,
-                    color = state.key == view.pending[item.key] and C.accent or C.text })
+                    color = SameState(state.key, view.pending[item.key]) and C.accent or C.text })
             end
             Widgets.Dropdown(row.choice, items, function(picked)
                 view:Set(item, picked.key)

@@ -381,6 +381,54 @@ namespace
     EXPECT_TRUE(Bool("return options.video.items[2].locked == text.Locked"));
   }
 
+  // The row goes from Video, where FAF's entry and the block above put it, to Interface after Remastered UI look.
+  TEST_F(
+    LuaInterfaceText,
+    TheRowMovesToInterfaceAfterTheLook
+  )
+  {
+    const std::string hook = ReadFile(std::string(SCFA_HOOK_LUA_DIR) + "/options/options.lua");
+    const std::size_t from = hook.find("-- Interface text goes to Interface");
+    ASSERT_NE(from, std::string::npos);
+    const std::size_t to = hook.find("\nend", from);
+    ASSERT_NE(to, std::string::npos);
+    Run(R"(
+      options = {
+        video = { items = { { key = 'vsync' }, { key = 'interface_text' }, { key = 'fidelity' } } },
+        ui = { items = { { key = 'skin_change_on_start' }, { key = 'scfa_ui_remaster' }, { key = 'ui_scale' } } },
+      }
+    )");
+    Run(hook.substr(from, to + 4 - from));
+    EXPECT_EQ(Num("return table.getn(options.video.items)"), 2.0);
+    EXPECT_EQ(Str("return options.video.items[2].key"), "fidelity");
+    EXPECT_EQ(Num("return table.getn(options.ui.items)"), 4.0);
+    EXPECT_EQ(Str("return options.ui.items[3].key"), "interface_text");
+    EXPECT_EQ(Str("return options.ui.items[4].key"), "ui_scale");
+  }
+
+  // FAF's entry may sit in Interface already: it still ends up once, after Remastered UI look.
+  TEST_F(
+    LuaInterfaceText,
+    TheRowInInterfaceMovesAfterTheLook
+  )
+  {
+    const std::string hook = ReadFile(std::string(SCFA_HOOK_LUA_DIR) + "/options/options.lua");
+    const std::size_t from = hook.find("-- Interface text goes to Interface");
+    ASSERT_NE(from, std::string::npos);
+    const std::size_t to = hook.find("\nend", from);
+    ASSERT_NE(to, std::string::npos);
+    Run(R"(
+      options = {
+        video = { items = { { key = 'vsync' } } },
+        ui = { items = { { key = 'scfa_ui_remaster' }, { key = 'ui_scale' }, { key = 'interface_text' } } },
+      }
+    )");
+    Run(hook.substr(from, to + 4 - from));
+    EXPECT_EQ(Num("return table.getn(options.ui.items)"), 3.0);
+    EXPECT_EQ(Str("return options.ui.items[2].key"), "interface_text");
+    EXPECT_EQ(Str("return options.ui.items[3].key"), "ui_scale");
+  }
+
   TEST_F(
     LuaInterfaceText,
     AnUnknownSavedValueCountsAsMsdfFonts

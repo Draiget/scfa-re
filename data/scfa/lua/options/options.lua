@@ -872,6 +872,7 @@ end
 -- its atlas either way. Shown only by an engine that has the commands. While the remastered UI look is on, text uses
 -- MSDF fonts whatever is chosen here (/scfa/modules/lua/ui/interfacetext.lua): with the look On the options screens
 -- show the row as MSDF fonts and locked; with In replays, replays use them.
+-- Built here, among the Video entries FAF's own copy sits with, and moved to Interface after the look below.
 do
     local InterfaceText = import('/scfa/modules/lua/ui/interfacetext.lua')
 
@@ -880,10 +881,16 @@ do
         and InterfaceText.Supported('ren_MsdfTextMinSize') then
         -- FAF's options.lua carries this entry too (FAForever/fa#7372), with a third choice, Small text original: the
         -- entry is taken over here with the two choices and the remastered look's rule.
+        -- found in Video, where FAF puts it, or in Interface, should FAF move it there
         local item = nil
-        for _, existing in video.items do
-            if existing.key == 'interface_text' then
-                item = existing
+        for _, tab in { video, options.ui } do
+            for _, existing in tab and tab.items or {} do
+                if existing.key == 'interface_text' then
+                    item = existing
+                    break
+                end
+            end
+            if item then
                 break
             end
         end
@@ -899,7 +906,7 @@ do
         item.custom = {
             states = {
                 { text = '<LOC OPTIONS_INTERFACE_TEXT_ORIGINAL>Original', key = 0 },
-                { text = 'MSDF fonts', key = 2 },
+                { text = '<LOC OPTIONS_INTERFACE_TEXT_MSDF>MSDF fonts', key = 2 },
             },
         }
         item.set = function(key, value, startup)
@@ -1052,6 +1059,36 @@ do
                 })
                 break
             end
+        end
+    end
+end
+
+-- Interface text goes to Interface, after Remastered UI look, which decides it while on (FAF's copy of the entry sits in
+-- Video or Interface; the option's key, and so the saved choice, stays the same).
+do
+    local video = options and options.video
+    local ui = options and options.ui
+    if video and video.items and ui and ui.items then
+        local item = nil
+        for _, tab in { video, ui } do
+            for index, existing in tab.items do
+                if existing.key == 'interface_text' then
+                    item = table.remove(tab.items, index)
+                    break
+                end
+            end
+            if item then
+                break
+            end
+        end
+        if item then
+            local at = table.getn(ui.items)
+            for index, existing in ui.items do
+                if existing.key == 'scfa_ui_remaster' then
+                    at = index
+                end
+            end
+            table.insert(ui.items, at + 1, item)
         end
     end
 end

@@ -1,4 +1,4 @@
--- Interface text (Options > Video, option key interface_text) as the engine draws it: the player's choice of MSDF
+-- Interface text (Options > Interface, option key interface_text) as the engine draws it: the player's choice of MSDF
 -- fonts or Original, or MSDF fonts while the remastered UI look is on (/scfa/modules/lua/ui/remaster/remaster.lua),
 -- whose panels are made for them. Applied when either option is chosen and when a game, a replay or the menus start,
 -- since the look's "In replays" choice turns it on only in replays.
@@ -75,8 +75,8 @@ end
 --- row can't be changed and the level it shows (MSDF fonts); nil when it can.
 function Locked(pending)
     if pending and pending.scfa_ui_remaster == true then
-        return 'The remastered UI look always draws interface text with MSDF fonts. Turn the look off to choose here.',
-            msdf
+        return 'Remastered UI look (Options > Interface) overrides this: it always draws interface text with MSDF ' ..
+            'fonts. Turn the look off to choose here.', msdf
     end
     return nil
 end
