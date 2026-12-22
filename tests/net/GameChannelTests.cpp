@@ -79,6 +79,8 @@ namespace
     std::mt19937 rng{7};
     std::atomic<int> channelDatagrams{0};
     std::atomic<int> dataPackets{0};
+    std::mutex lastMutex;
+    std::vector<std::uint8_t> lastChannel; // the newest game channel datagram it carried (issue #805)
 
     void SendDatagram(
       const void* data,
@@ -88,6 +90,10 @@ namespace
       const auto* bytes = static_cast<const std::uint8_t*>(data);
       if (size > 0 && bytes[0] == scfa::remote::net::kDatagramTag) {
         ++channelDatagrams;
+        {
+          std::lock_guard lock(lastMutex);
+          lastChannel.assign(bytes, bytes + size);
+        }
         if (std::uniform_real_distribution<double>(0.0, 1.0)(rng) < loss) {
           return;
         }
@@ -257,4 +263,82 @@ TEST(
   EXPECT_GT(r.dataPackets, 0);
   EXPECT_TRUE(r.ended);
   EXPECT_LT(r.roundTripMs, 0.0); // no channel, no channel round trip
+}
+
+TEST(
+  Net_GameChannel,
+  SaysWhatItTurnedAwayFromThePeer
+)
+{
+  // Issue #805: a game channel connection that timed out logged nothing about the channel; now it says how many of the
+  // peer's datagrams came and why any were turned away. A tampered datagram fails its tag, one seen before is a
+  // duplicate.
+  ASSERT_TRUE(NET_Init()) << "NET_Init failed";
+  net_GameChannel = 1;
+  auto* a = static_cast<CNetUDPConnector*>(NET_MakeUDPConnector(0, {}));
+  auto* b = static_cast<CNetUDPConnector*>(NET_MakeUDPConnector(0, {}));
+  ASSERT_NE(a, nullptr);
+  ASSERT_NE(b, nullptr);
+  auto toB = std::make_shared<Pipe>();
+  toB->to = b;
+  toB->fromAddr = kAddrA;
+  toB->fromPort = 1;
+  toB->initiator = true;
+  auto toA = std::make_shared<Pipe>();
+  toA->to = a;
+  toA->fromAddr = kAddrB;
+  toA->fromPort = 2;
+  NET_SetPeerTransport(a, kAddrB, 2, toB);
+  NET_SetPeerTransport(b, kAddrA, 1, toA);
+  INetConnection* ab = a->Connect(kAddrB, 2);
+  INetConnection* ba = b->Accept(kAddrA, 1);
+  Arrivals atA;
+  ab->PushReceiver(kMessageType, kMessageType + 1, &atA);
+  const auto pump = [&](const int ms) {
+    const Clock::time_point until = Clock::now() + std::chrono::milliseconds(ms);
+    while (Clock::now() < until) {
+      a->Pull();
+      b->Pull();
+      std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+  };
+  for (int i = 0; i < 20 && atA.Count() < 5u; ++i) {
+    CMessage m(MessageType(static_cast<std::uint8_t>(kMessageType)));
+    m.Append("hello", 5);
+    ba->Write(m);
+    b->Push();
+    pump(50);
+  }
+  ASSERT_GE(atA.Count(), 5u);
+  std::string before;
+  {
+    fa::recursive_mutex::scoped_lock lock{a->lock_};
+    ASSERT_TRUE(static_cast<CNetUDPConnection*>(ab)->InGameChannel());
+    before = static_cast<CNetUDPConnection*>(ab)->GameChannelReceiveSummary();
+  }
+  EXPECT_NE(
+    before.find("0 duplicate, 0 too old, 0 malformed, 0 unauthenticated, 0 after the channel closed"), std::string::npos
+  ) << before;
+  std::vector<std::uint8_t> seen;
+  {
+    std::lock_guard lock(toA->lastMutex);
+    seen = toA->lastChannel;
+  }
+  ASSERT_FALSE(seen.empty());
+  std::vector<std::uint8_t> tampered = seen;
+  tampered.back() ^= 0x5A; // the tag no longer matches
+  NET_DeliverFromPeerTransport(a, kAddrB, 2, tampered.data(), tampered.size());
+  NET_DeliverFromPeerTransport(a, kAddrB, 2, seen.data(), seen.size()); // taken already
+  pump(200);
+  std::string after;
+  {
+    fa::recursive_mutex::scoped_lock lock{a->lock_};
+    after = static_cast<CNetUDPConnection*>(ab)->GameChannelReceiveSummary();
+  }
+  std::printf("  before: %s\n  after:  %s\n", before.c_str(), after.c_str());
+  EXPECT_NE(after.find("1 duplicate"), std::string::npos) << after;
+  EXPECT_NE(after.find("1 unauthenticated"), std::string::npos) << after;
+  EXPECT_NE(after.find("channel connected"), std::string::npos) << after;
+  ab->RemoveReceiver(kMessageType, kMessageType + 1, &atA);
+  EXPECT_TRUE(net_test::EndConnected(a, ab, b, ba));
 }

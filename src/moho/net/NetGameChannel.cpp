@@ -12,10 +12,13 @@
 #include "remote/net/NetChannel.h"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdint>
+#include <cstdio>
 #include <memory>
 #include <mutex>
+#include <string>
 #include <unordered_map>
 #include <vector>
 
@@ -51,6 +54,9 @@ namespace moho
       std::uint64_t datagramsSent = 0;
       std::uint32_t loggedBackoff = 0; // net_DebugLevel >= 2: the last resend backoff logged
       std::uint64_t nextStatsUs = 0;   // net_GameChannelStatsSec: when the next CHANSTATS line is due
+      // Issue #805: each datagram from the peer by what the channel made of it (rn::ReceiveResult). The channel's own
+      // counts leave out what it turned away once closed.
+      std::array<std::uint64_t, 6> received{};
     };
 
     // Keyed by connection. Every use but the destructor's holds the connector lock; the destructor may run on the
@@ -128,6 +134,50 @@ namespace moho
   bool CNetUDPConnection::InGameChannel() const
   {
     return Find(this) != nullptr;
+  }
+
+  std::string CNetUDPConnection::GameChannelReceiveSummary() const
+  {
+    const GameChannel* const gc = Find(this);
+    if (gc == nullptr) {
+      return {};
+    }
+    const auto& n = gc->received;
+    const auto at = [&n](const rn::ReceiveResult r) {
+      return static_cast<unsigned long long>(n[static_cast<std::size_t>(r)]);
+    };
+    const char* state = "connecting";
+    switch (gc->channel.State()) {
+    case rn::ChannelState::Connecting:
+      break;
+    case rn::ChannelState::Connected:
+      state = "connected";
+      break;
+    case rn::ChannelState::TimedOut:
+      state = "timed out";
+      break;
+    case rn::ChannelState::Failed:
+      state = "closed: the peer broke the protocol";
+      break;
+    }
+    char text[320];
+    std::snprintf(
+      text,
+      sizeof(text),
+      "%llu datagrams from the peer: %llu taken; turned away: %llu duplicate, %llu too old, %llu malformed, %llu "
+      "unauthenticated, %llu after the channel closed; channel %s, %llu datagrams sent",
+      at(rn::ReceiveResult::Accepted) + at(rn::ReceiveResult::Duplicate) + at(rn::ReceiveResult::TooOld) +
+        at(rn::ReceiveResult::Malformed) + at(rn::ReceiveResult::Unauthenticated) + at(rn::ReceiveResult::Closed),
+      at(rn::ReceiveResult::Accepted),
+      at(rn::ReceiveResult::Duplicate),
+      at(rn::ReceiveResult::TooOld),
+      at(rn::ReceiveResult::Malformed),
+      at(rn::ReceiveResult::Unauthenticated),
+      at(rn::ReceiveResult::Closed),
+      state,
+      static_cast<unsigned long long>(gc->datagramsSent)
+    );
+    return text;
   }
 
   bool CNetUDPConnection::StartGameChannel()
@@ -310,7 +360,12 @@ namespace moho
       return;
     }
     const std::int64_t nowUs = mConnector->GetTime();
-    if (gc->channel.Receive(data, size, static_cast<std::uint64_t>(nowUs)) != rn::ReceiveResult::Accepted) {
+    const rn::ReceiveResult result = gc->channel.Receive(data, size, static_cast<std::uint64_t>(nowUs));
+    const auto reason = static_cast<std::size_t>(result);
+    if (reason < gc->received.size()) {
+      ++gc->received[reason];
+    }
+    if (result != rn::ReceiveResult::Accepted) {
       return;
     }
     mLastRecv = nowUs;
