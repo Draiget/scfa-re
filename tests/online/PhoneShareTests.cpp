@@ -2,7 +2,8 @@
 // Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
 // Share to phone, the computer's side (src/online/PhoneShare.h): which files it gives, how it reads a request, and a
 // share on 127.0.0.1 asked as the app asks it: the PIN, LocalSend's prepare-download and download, Range, the page the
-// QR code opens, and the share stopping by itself.
+// QR code opens, and the share stopping by itself. Then the UI mods the app took, on their way to the player's mods
+// (src/moho/app/SharedMods.h).
 
 #include <gtest/gtest.h>
 
@@ -10,10 +11,12 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <string>
 #include <thread>
 #include <vector>
 
+#include "moho/app/SharedMods.h"
 #include "online/Json.h"
 #include "online/PhoneShare.h"
 #include "online/link/LinkSocket.h"
@@ -43,6 +46,14 @@ namespace
   {
     fs::create_directories(file.parent_path());
     std::ofstream(file, std::ios::binary) << text;
+  }
+
+  std::string Read(
+    const fs::path& file
+  )
+  {
+    std::ifstream in(file, std::ios::binary);
+    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
   }
 
   std::string TestBytes(
@@ -336,6 +347,68 @@ TEST(
 }
 
 TEST(
+  PhoneShareMods,
+  TakesEachModsFolderAndTheList
+)
+{
+  const fs::path root = FreshFolder("mods");
+  Write(root / "Hud" / "mod_info.lua", "info");
+  Write(root / "Hud" / "modules" / "hud.lua", "hud");
+  Write(root / "Hud" / ".git" / "HEAD", "not the mod's");
+  Write(root / "Hud" / ".gitignore", "not the mod's");
+  Write(root / "Keys" / "mod_info.lua", "keys");
+  Write(root / "packed.scd", "a mod in an archive");
+
+  const auto files = scfa::online::PhoneShareMods({root / "Keys", root / "Hud", root / "packed.scd"}, "the list");
+  ASSERT_TRUE(files.has_value()) << files.error();
+  EXPECT_EQ(
+    Names(*files),
+    (std::vector<std::string>{
+      "mods/Hud/mod_info.lua", "mods/Hud/modules/hud.lua", "mods/Keys/mod_info.lua", "mods/list.json"
+    })
+  );
+  EXPECT_EQ((*files)[1].size, 3u);
+  EXPECT_EQ(files->back().size, 8u);
+  EXPECT_EQ(files->back().text, "the list");
+
+  const auto none = scfa::online::PhoneShareMods({}, "{}");
+  ASSERT_TRUE(none.has_value());
+  EXPECT_EQ(Names(*none), std::vector<std::string>{"mods/list.json"});
+  std::error_code ignored;
+  fs::remove_all(root, ignored);
+}
+
+TEST(
+  SharedMods,
+  MoveIntoThePlayersModsOnce
+)
+{
+  const fs::path root = FreshFolder("shared");
+  const fs::path from = root / "shared-mods";
+  const fs::path into = root / "vault" / "mods";
+  Write(from / moho::shared_mods::kListName, "the list");
+  Write(from / "Hud" / "modules" / "hud.lua", "new");
+  Write(into / "Hud" / "old.lua", "an older version's");
+  Write(into / "Other" / "mod_info.lua", "stays");
+
+  const auto taken = moho::shared_mods::Take(from, into);
+  EXPECT_EQ(taken.list, "the list");
+  EXPECT_EQ(taken.folders, std::vector<fs::path>{into / "Hud"});
+  EXPECT_TRUE(taken.problems.empty());
+  EXPECT_EQ(Read(into / "Hud" / "modules" / "hud.lua"), "new");
+  EXPECT_FALSE(fs::exists(into / "Hud" / "old.lua"));
+  EXPECT_TRUE(fs::exists(into / "Other" / "mod_info.lua"));
+  EXPECT_FALSE(fs::exists(from));
+
+  // Nothing waits: nothing is touched.
+  const auto again = moho::shared_mods::Take(from, into);
+  EXPECT_TRUE(again.list.empty() && again.folders.empty() && again.problems.empty());
+  EXPECT_TRUE(fs::exists(into / "Hud" / "modules" / "hud.lua"));
+  std::error_code ignored;
+  fs::remove_all(root, ignored);
+}
+
+TEST(
   PhoneShareRequest,
   ReadsTheTargetTheQueryTheHostAndTheRange
 )
@@ -527,6 +600,20 @@ TEST_F(
   const auto state = share.State();
   EXPECT_EQ(state.sent, 500000u);
   EXPECT_EQ(state.filesSent, 2);
+}
+
+TEST_F(
+  Share,
+  SendsTheModsListThatIsNoFileHere
+)
+{
+  const auto mods = scfa::online::PhoneShareMods({}, R"({"uiMods":[]})");
+  ASSERT_TRUE(mods.has_value()) << mods.error();
+  settings.files.push_back(mods->front());
+  Start();
+  const std::string list = "/api/localsend/v2/download?sessionId=" + Session() + "&fileId=2";
+  EXPECT_EQ(Get(port, list).body, R"({"uiMods":[]})");
+  EXPECT_EQ(Get(port, list, "Range: bytes=10-\r\n").body, "[]}");
 }
 
 TEST_F(

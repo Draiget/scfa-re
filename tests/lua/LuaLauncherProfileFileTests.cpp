@@ -374,4 +374,39 @@ namespace
     EXPECT_TRUE(Bool("return active.hud and active.units == nil and active.sim == nil"));
     EXPECT_EQ(Str("return said"), "1 UI mod is on. Not on: Units, Sim (it is no UI mod), Gone (not there).");
   }
+
+  TEST_F(
+    LuaLauncherProfileFile,
+    AComputersUiModsAreOnAtThePhonesNextStart
+  )
+  {
+    StandIns();
+    Run(R"(
+      function DiskToLocal(path) return 'C:' .. path end
+      disk.hud.location = '/mods/HUD'
+      list, folders = ForShare())");
+    EXPECT_TRUE(Bool("return table.getn(folders) == 1 and folders[1] == 'C:/mods/HUD'"));
+    EXPECT_TRUE(
+      Bool("return table.getn(list.uiMods) == 1 and list.uiMods[1].uid == 'hud' and next(list.profile) == nil")
+    );
+
+    // On the phone the engine has moved the folders and gives the list, once.
+    Run(R"(
+      active = {units = true}
+      list.uiMods[2] = {uid = 'packed', name = 'Packed'}
+      function FafLibrary_TakeSharedMods() local given = list list = nil return given end
+      launcher.notify = {Add = function(self, kind, title, text) notice = text end}
+      TakeShared(launcher))");
+    EXPECT_TRUE(Bool("return active.hud and active.units and active.packed == nil and notice == nil"));
+    EXPECT_EQ(Str("return dialogs[1].text"), "1 UI mod is on. Not on: Packed (it is not installed).");
+
+    Run("TakeShared(launcher)");
+    EXPECT_TRUE(Bool("return table.getn(dialogs) == 1 and notice == nil")) << "nothing waits any more";
+
+    Run(
+      "list = {format = 'scfa-re profile', version = 1, profile = {}, uiMods = {{uid = 'hud'}}} TakeShared(launcher)"
+    );
+    EXPECT_EQ(Str("return notice"), "1 UI mod is on.");
+    EXPECT_EQ(Num("return table.getn(dialogs)"), 1);
+  }
 } // namespace

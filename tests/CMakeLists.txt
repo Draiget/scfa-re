@@ -1116,7 +1116,8 @@ if(SCFA_PLATFORM_WINDOWS)
     online/MapGeneratorTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/MapGenerator.cpp
     online/GameFilesUpdateTests.cpp online/ResumableDownloadTests.cpp online/SteamLinkTests.cpp
     online/PhoneShareTests.cpp online/QrCodeTests.cpp
-    ${CMAKE_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp ${CMAKE_SOURCE_DIR}/src/moho/misc/GameFilesUpdate.cpp)
+    ${CMAKE_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/SharedMods.cpp
+    ${CMAKE_SOURCE_DIR}/src/moho/misc/GameFilesUpdate.cpp)
   target_compile_options(scfa_online_tests PRIVATE /EHsc)
   target_compile_definitions(scfa_online_tests PRIVATE _CRT_SECURE_NO_WARNINGS)
   target_link_libraries(scfa_online_tests PRIVATE scfa_online scfa_update scfa_mbedtls gtest_main zlib123 scfa_zstd)

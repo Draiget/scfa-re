@@ -12,6 +12,7 @@
 #include <mutex>
 #include <random>
 #include <set>
+#include <sstream>
 #include <system_error>
 #include <thread>
 #include <utility>
@@ -335,6 +336,45 @@ std::expected<std::vector<PhoneShareFile>, std::string> scfa::online::PhoneShare
   std::sort(files.begin(), files.end(), [](const PhoneShareFile& a, const PhoneShareFile& b) {
     return a.name < b.name;
   });
+  return files;
+}
+
+std::expected<std::vector<PhoneShareFile>, std::string> scfa::online::PhoneShareMods(
+  const std::vector<std::filesystem::path>& folders,
+  std::string list
+)
+{
+  std::vector<PhoneShareFile> files;
+  std::error_code error;
+  for (const std::filesystem::path& folder : folders) {
+    if (!std::filesystem::is_directory(folder, error)) {
+      continue;
+    }
+    const std::string root = "mods/" + Utf8(folder.filename()) + "/";
+    std::filesystem::recursive_directory_iterator below(folder, error);
+    for (; !error && below != std::filesystem::recursive_directory_iterator(); below.increment(error)) {
+      if (Utf8(below->path().filename()).starts_with('.')) {
+        below.disable_recursion_pending();
+        continue;
+      }
+      if (!below->is_regular_file()) {
+        continue;
+      }
+      const std::uint64_t size = below->file_size(error);
+      if (error) {
+        break;
+      }
+      files.push_back({root + Utf8(below->path().lexically_relative(folder)), below->path(), size});
+    }
+    if (error) {
+      return std::unexpected("can't read " + Utf8(folder) + ": " + error.message());
+    }
+  }
+  std::sort(files.begin(), files.end(), [](const PhoneShareFile& a, const PhoneShareFile& b) {
+    return a.name < b.name;
+  });
+  const std::uint64_t size = list.size();
+  files.push_back({"mods/list.json", {}, size, std::move(list)});
   return files;
 }
 
@@ -820,7 +860,14 @@ struct scfa::online::PhoneShare::Impl
     }
     const std::size_t index = std::stoul(digits);
     const PhoneShareFile& file = settings.files[index];
-    std::ifstream in(file.path, std::ios::binary);
+    std::ifstream onDisk;
+    std::istringstream held;
+    if (file.text) {
+      held.str(*file.text);
+    } else {
+      onDisk.open(file.path, std::ios::binary);
+    }
+    std::istream& in = file.text ? static_cast<std::istream&>(held) : onDisk;
     if (!in) {
       Respond(socket, 500, "Internal Server Error", "text/plain", "can't read " + file.name + "\n");
       return true;

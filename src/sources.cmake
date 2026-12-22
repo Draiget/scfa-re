@@ -1205,6 +1205,7 @@ set(SCFA_ENGINE_SOURCES
   moho/app/MapGenerator.cpp
   moho/app/OnlineLauncher.cpp
   moho/app/ProfileFile.cpp
+  moho/app/SharedMods.cpp
   moho/app/SteamStatus.cpp
   moho/app/OutsideLaunch.cpp
   moho/app/ServerRoomUi.cpp

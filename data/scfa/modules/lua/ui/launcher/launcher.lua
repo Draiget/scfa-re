@@ -4961,6 +4961,7 @@ function CreateUI(buildFafMenu)
         openOn = (kept and launcher.pages[kept]) and kept or nil
     end
     launcher:ShowPage(openOn or 'online')
+    import('/scfa/modules/lua/ui/launcher/profilefile.lua').TakeShared(launcher)
     -- This PC's sim speed (issue #779), measured in the background when it has no fresh measurement: first launch,
     -- a new build or CPU, or 30 days on. A while after the menu shows, so start-up and sign-in go first.
     if not rebuilt then

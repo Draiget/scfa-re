@@ -362,18 +362,58 @@ final class GameFiles {
         }
     }
 
-    /** A path below one of the game's folders, as the share names it: no step out, no root, no backslash. */
+    /** A path below one of the game's folders, as the share names it. */
     private static boolean isSafePath(String path) {
-        if (path.isEmpty() || path.startsWith("/") || path.contains("\\") || path.contains("\0")) {
+        String folder = path.substring(0, Math.max(path.indexOf('/'), 0));
+        return staysInside(path) && isGameFolder(folder) && folder.equals(folder.toLowerCase(Locale.ROOT));
+    }
+
+    /** Whether a path the share names stays in the folder it is for: no step out, no root, no backslash. */
+    private static boolean staysInside(String path) {
+        if (path.contains("\\") || path.contains("\0")) {
             return false;
         }
-        String[] steps = path.split("/", -1);
-        for (String step : steps) {
+        for (String step : path.split("/", -1)) {
             if (step.isEmpty() || step.equals(".") || step.equals("..")) {
                 return false;
             }
         }
-        return steps.length > 1 && isGameFolder(steps[0]) && steps[0].equals(steps[0].toLowerCase(Locale.ROOT));
+        return true;
+    }
+
+    /**
+     * Takes the UI mods that are on on a computer from its share: its mods/... files, with the list of them. They wait
+     * in shared-mods/ for the launcher, which moves them to the player's mods and turns them on at its next start
+     * (src/moho/app/SharedMods.h). Whole each time, as they are small next to the game's files.
+     */
+    static Result receiveMods(Context context, PcShare.Offer offer, Progress progress, AtomicBoolean cancelled) {
+        try {
+            List<PcShare.Shared> files = new ArrayList<>();
+            long size = 0;
+            for (PcShare.Shared file : offer.mods()) {
+                if (staysInside(file.name)) {
+                    files.add(file);
+                    size += file.size;
+                }
+            }
+            long room = new StatFs(home(context).getPath()).getAvailableBytes() - ROOM_KEPT;
+            if (size > room) {
+                return Result.noRoom(size - Math.max(room, 0));
+            }
+            File shared = new File(home(context), "shared-mods");
+            File part = part(shared);
+            deleteTree(part);
+            long all = size;
+            PcShare.fetch(offer, files, file -> new File(part, file.name.substring(PcShare.MODS.length())),
+                bytes -> progress.copied(bytes, all), cancelled);
+            deleteTree(shared); // an earlier transfer's that no launcher took yet
+            rename(part, shared);
+            return Result.of(Result.Status.OK);
+        } catch (PcShare.Cancelled e) {
+            return Result.of(Result.Status.CANCELLED);
+        } catch (IOException | RuntimeException e) {
+            return Result.failed(String.valueOf(e.getMessage()));
+        }
     }
 
     /** How libscfa_import's unpacking ended (FaUnpack, src/update/FaArchive.h); the native side makes it. */

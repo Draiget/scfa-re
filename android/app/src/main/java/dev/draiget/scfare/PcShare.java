@@ -81,6 +81,9 @@ final class PcShare {
         }
     }
 
+    /** What the names of the UI mods' files start with (PhoneShare.h). */
+    static final String MODS = "mods/";
+
     /** One of the computer's files. */
     static final class Shared {
         final String id;
@@ -119,6 +122,17 @@ final class PcShare {
                 }
             }
             return null;
+        }
+
+        /** The UI mods' files (MODS); empty from a computer whose game doesn't share them yet. */
+        List<Shared> mods() {
+            List<Shared> mods = new ArrayList<>();
+            for (Shared file : files) {
+                if (file.name.startsWith(MODS)) {
+                    mods.add(file);
+                }
+            }
+            return mods;
         }
 
         String url(Shared file) {
