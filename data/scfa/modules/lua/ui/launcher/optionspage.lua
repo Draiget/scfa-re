@@ -200,6 +200,18 @@ function Model(view)
         return count
     end
 
+    --- The changed options as `key=value`, in the keys' order: what the log says an apply changed.
+    function view:ChangedNames()
+        local names = {}
+        for key, value in self.pending do
+            if self.current[key] ~= value then
+                table.insert(names, tostring(key) .. '=' .. (type(value) == 'table' and 'table' or tostring(value)))
+            end
+        end
+        table.sort(names)
+        return names
+    end
+
     function view:Set(item, value)
         if self.Hush then
             self:Hush()
@@ -251,11 +263,13 @@ function Model(view)
             end)
         end)
         local changed = self:Changed()
+        local names = self:ChangedNames()
         local done, why = pcall(logic.SetCurrent, CopyTable(self.pending))
         if not done then
             WARN('LAUNCHER: options failed to apply: ' .. tostring(why))
         end
-        LOG('LAUNCHER: options applied (' .. changed .. ' changed)')
+        LOG('LAUNCHER: options applied (' .. changed .. ' changed' ..
+            (changed > 0 and ': ' .. table.concat(names, ', ') or '') .. ')')
         self:Load()
         self:Paint()
     end
