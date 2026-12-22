@@ -28,6 +28,7 @@ namespace moho
   extern float ren_HdrAutoKey;
   extern float ren_HdrAutoMin;
   extern float ren_HdrAutoMax;
+  extern float ren_HdrBloom;
 
   /**
    * Added in our engine implementation (`ren_Hdr`, issue #511): the first world view draws into a floating-point frame
@@ -88,6 +89,9 @@ namespace moho
     /** Meters the float frame and eases the automatic exposure; whether `mExposure` holds it for this frame. */
     [[nodiscard]] bool
     MeterExposure(scfa::gal::RenderTarget* scene, scfa::gal::RenderTarget* mask, const float view[4]);
+    /** Spreads the float frame's light above white into the bloom levels; the largest one, or null without bloom. */
+    [[nodiscard]] scfa::gal::RenderTarget* Bloom(scfa::gal::RenderTarget* scene);
+    [[nodiscard]] bool EnsureBloomLevels();
 
     scfa::gal::Device* mDevice = nullptr;
     bool mSupported = false;
@@ -100,6 +104,18 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mExposureProgram; // compute: the automatic exposure's meter
     std::shared_ptr<scfa::gal::GpuBuffer> mExposure;         // one element: exposure, average, target, written
     bool mExposureRestart = true;
+    // ren_HdrBloom: halvings of the float frame, the light above white (WideBloomShader.h)
+    static constexpr int kBloomLevels = 5;
+    struct BloomLevel
+    {
+      std::shared_ptr<ID3DRenderTarget> target;
+      int width = 0;
+      int height = 0;
+    };
+    BloomLevel mBloomLevels[kBloomLevels];
+    std::shared_ptr<scfa::gal::GpuProgram> mBloomDown;
+    std::shared_ptr<scfa::gal::GpuProgram> mBloomHalve;
+    std::shared_ptr<scfa::gal::GpuProgram> mBloomUp;
     std::chrono::steady_clock::time_point mExposureTime{};
     int mWidth = 0;
     int mHeight = 0;

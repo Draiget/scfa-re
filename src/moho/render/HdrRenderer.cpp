@@ -14,6 +14,8 @@
 #include "scfa/gal/RenderProfiler.h"
 #include "moho/console/CConCommand.h"
 #include "moho/render/HdrShader.h"
+#include "moho/render/WideBloomRenderer.h"
+#include "moho/render/WideBloomShader.h"
 #include "moho/render/ID3DRenderTarget.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/math/IVector2.h"
@@ -100,6 +102,25 @@ namespace moho
     &ren_HdrAutoMax
   );
 
+  float ren_HdrBloom = 0.4f;
+
+  TConVar<float> gTConVar_ren_HdrBloom(
+    "ren_HdrBloom",
+    "With ren_Hdr and ren_BloomWide on: the strength of the glow spread from the light above white, added before the "
+    "tone curve (0.4 the default), 0 to 4; 0 off.",
+    &ren_HdrBloom
+  );
+
+  float ren_HdrBloomThreshold = 2.0f;
+
+  TConVar<float> gTConVar_ren_HdrBloomThreshold(
+    "ren_HdrBloomThreshold",
+    "ren_HdrBloom: the linear light (1 is white before the exposure) above which a pixel spreads glow, ramped in over "
+    "as "
+    "much again (2 the default; sunlit ground under modern lighting reaches past 1), 1 to 16.",
+    &ren_HdrBloomThreshold
+  );
+
   int ren_HdrDebug = 0;
 
   TConVar<int> gTConVar_ren_HdrDebug(
@@ -175,6 +196,29 @@ namespace moho
         desc.name = "HdrInterfaceRecut";
         desc.pixelEntry = "HdrRecutPS";
         mRecutProgram = device->CreateGpuProgram(desc);
+        {
+          scfa::gal::GpuProgramDesc bloom{};
+          bloom.source = kWideBloomShaderSource;
+          bloom.sourceBytes = sizeof(kWideBloomShaderSource) - 1U;
+          bloom.vertexEntry = "WideVS";
+          bloom.depthTest = false;
+          bloom.depthWrite = false;
+          bloom.cullBackFaces = false;
+          bloom.sampler = scfa::gal::GpuSampler::LinearClamp;
+          bloom.blend = scfa::gal::GpuBlend::Opaque;
+          bloom.colorWriteMask = 0x0FU;
+          bloom.name = "HdrBloomDown";
+          bloom.pixelEntry = "DownHdrPS";
+          mBloomDown = device->CreateGpuProgram(bloom);
+          bloom.name = "HdrBloomHalve";
+          bloom.pixelEntry = "DownPS";
+          mBloomHalve = device->CreateGpuProgram(bloom);
+          bloom.name = "HdrBloomUp";
+          bloom.pixelEntry = "UpPS";
+          bloom.blend = scfa::gal::GpuBlend::Additive; // src * weight + dst
+          bloom.colorWriteMask = 0x07U;
+          mBloomUp = device->CreateGpuProgram(bloom);
+        }
         if ((device->GetGpuDrivenFeatures() & scfa::gal::kGpuFeatureCompute) != 0U) {
           scfa::gal::GpuProgramDesc compute{};
           compute.name = "HdrExposure";
@@ -449,6 +493,125 @@ namespace moho
     return true;
   }
 
+  bool HdrRenderer::EnsureBloomLevels()
+  {
+    const int halfWidth = std::max(mWidth / 2, 1);
+    const int halfHeight = std::max(mHeight / 2, 1);
+    if (mBloomLevels[0].target && mBloomLevels[0].width == halfWidth && mBloomLevels[0].height == halfHeight) {
+      return true;
+    }
+    ID3DDeviceResources* const resources = D3D_GetDevice()->GetResources();
+    int width = mWidth;
+    int height = mHeight;
+    for (BloomLevel& level : mBloomLevels) {
+      width = std::max(width / 2, 1);
+      height = std::max(height / 2, 1);
+      level.width = width;
+      level.height = height;
+      level.target.reset();
+      ID3DDeviceResources::RenderTargetHandle created{};
+      resources->CreateRenderTarget(created, width, height, kFloatFrameFormat);
+      level.target = created;
+      if (!level.target) {
+        scfa::Logf("Hdr: bloom target %dx%d could not be created; no HDR bloom on this device", width, height);
+        mBloomLevels[0].target.reset();
+        return false;
+      }
+    }
+    return true;
+  }
+
+  scfa::gal::RenderTarget* HdrRenderer::Bloom(
+    scfa::gal::RenderTarget* const scene
+  )
+  {
+    const float strength = std::clamp(ren_HdrBloom, 0.0f, 4.0f);
+    if (
+      strength <= 0.0f || ren_BloomWide <= 0.0f || ren_HdrDebug != 0 || mBloomDown == nullptr ||
+      mBloomHalve == nullptr || mBloomUp == nullptr || !EnsureBloomLevels()
+    ) {
+      return nullptr;
+    }
+    const scfa::gal::RenderProfileScope profile("HdrBloom"); // FAF instrumentation (scfa/gal/RenderProfiler.h)
+    CD3DDevice* const device = D3D_GetDevice();
+    std::shared_ptr<CD3DDepthStencil> activeDepthStencil;
+    ID3DDepthStencil* const depthStencil = device->GetDepthStencil(activeDepthStencil).get();
+    const auto pass = [&](
+                        scfa::gal::GpuProgram* const program,
+                        scfa::gal::RenderTarget* const source,
+                        const int sourceWidth,
+                        const int sourceHeight,
+                        const BloomLevel& into,
+                        const float threshold
+                      ) {
+      moho::math::Vector2i pos{0, 0};
+      moho::math::Vector2i size{into.width, into.height};
+      device->SetRenderTarget1(into.target.get(), depthStencil, false, 0, 1.0f, 0);
+      device->SetViewport(&pos, &size, 0.0f, 1.0f);
+      const float constants[12] = {
+        1.0f / static_cast<float>(sourceWidth),
+        1.0f / static_cast<float>(sourceHeight),
+        static_cast<float>(sourceWidth),
+        static_cast<float>(sourceHeight),
+        1.0f / static_cast<float>(into.width),
+        1.0f / static_cast<float>(into.height),
+        static_cast<float>(into.width),
+        static_cast<float>(into.height),
+        1.0f,
+        threshold,
+        0.0f,
+        0.0f,
+      };
+      scfa::gal::GpuDrawCall draw{};
+      draw.program = program;
+      draw.bindings.constants = constants;
+      draw.bindings.constantBytes = sizeof(constants);
+      draw.bindings.targets[0] = source;
+      draw.vertexCountPerInstance = 3U;
+      draw.instanceCount = 1U;
+      mDevice->DrawGpuProgram(draw);
+    };
+    const auto surfaceOf = [](const BloomLevel& level) {
+      ID3DRenderTarget::SurfaceHandle surface{};
+      (void)level.target->GetSurface(surface);
+      return surface;
+    };
+    // Down: the frame's light above white into the first level, then halved four more times.
+    pass(mBloomDown.get(), scene, mWidth, mHeight, mBloomLevels[0], std::clamp(ren_HdrBloomThreshold, 1.0f, 16.0f));
+    for (int index = 1; index < kBloomLevels; ++index) {
+      const ID3DRenderTarget::SurfaceHandle source = surfaceOf(mBloomLevels[index - 1]);
+      if (!source) {
+        return nullptr;
+      }
+      pass(
+        mBloomHalve.get(),
+        source.get(),
+        mBloomLevels[index - 1].width,
+        mBloomLevels[index - 1].height,
+        mBloomLevels[index],
+        0.0f
+      );
+    }
+    // Up: each level added into the next larger through a tent, so the first holds the sum.
+    for (int index = kBloomLevels - 1; index > 0; --index) {
+      const ID3DRenderTarget::SurfaceHandle source = surfaceOf(mBloomLevels[index]);
+      if (!source) {
+        return nullptr;
+      }
+      pass(
+        mBloomUp.get(),
+        source.get(),
+        mBloomLevels[index].width,
+        mBloomLevels[index].height,
+        mBloomLevels[index - 1],
+        0.0f
+      );
+    }
+    ID3DRenderTarget::SurfaceHandle largest{};
+    (void)mBloomLevels[0].target->GetSurface(largest);
+    return largest.get();
+  }
+
   void HdrRenderer::EndView()
   {
     if (!mInView) {
@@ -488,6 +651,12 @@ namespace moho
       static_cast<float>(viewSize.y),
     };
     const bool exposure = MeterExposure(scene.get(), mask.get(), view);
+    scfa::gal::RenderTarget* const bloom = Bloom(scene.get());
+    if (bloom != nullptr) {
+      // the bloom drew into its own levels: the head again, over the view
+      device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+      device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
+    }
     const float constants[16] = {
       std::clamp(ren_HdrExposure, 0.05f, 8.0f),
       static_cast<float>(std::clamp(ren_HdrCurve, 0, 2)),
@@ -501,13 +670,14 @@ namespace moho
       view[1],
       view[2],
       view[3],
-      0.0f,
-      0.0f,
-      0.0f,
+      bloom != nullptr ? std::clamp(ren_HdrBloom, 0.0f, 4.0f) / static_cast<float>(kBloomLevels) : 0.0f,
+      1.0f / static_cast<float>(std::max(mWidth, 1)),
+      1.0f / static_cast<float>(std::max(mHeight, 1)),
       0.0f,
     };
     scfa::gal::GpuDrawCall draw{};
     draw.program = mProgram.get();
+    draw.bindings.extraTarget = bloom;
     draw.bindings.constants = constants;
     draw.bindings.constantBytes = sizeof(constants);
     draw.bindings.targets[0] = scene.get();

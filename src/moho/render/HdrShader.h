@@ -23,6 +23,10 @@
 // toward each frame's value (brightening at Auto.w, darkening at Mask.w per frame). `HdrPS` multiplies the light by
 // it; the interface's pixels keep the exposure without it.
 //
+// Bloom (Auto.x > 0 in HdrPS): HdrRenderer halves the float frame five times keeping only the light above white
+// (WideBloomShader.h, DownHdrPS), adds the levels back up, and HdrPS adds the result (t7, half the head's size) to the
+// light before the exposure and the curve, so a bright explosion glows in light, not in the display value.
+//
 // The interface drawn in the world (playable boundary, selection brackets, range rings) uses colours at and near
 // white, which curves 1 and 2 would change. `HdrMaskPS` runs right after that pass: it compares the frame with a copy
 // taken just before it (t5, 8-bit) and writes how much the pass changed each pixel, full from 24 levels on. Where
@@ -40,7 +44,8 @@ cbuffer HdrConstants : register(b0)
     float4 Params; // exposure, curve, debug view, roll-off knee (linear)
     float4 Mask;   // 1 when t5 holds this frame's interface mask, automatic exposure on, restart it, darkening blend
     float4 View;   // the view's left, top, width, height in pixels
-    float4 Auto;   // key (linear luminance), lowest exposure, highest exposure, brightening blend
+    float4 Auto;   // ExposureCS: key (linear luminance), lowest exposure, highest exposure, brightening blend;
+                   // HdrPS: the bloom's strength (0: none), 1 / the head's width, 1 / its height
 };
 
 Texture2D<float4> Scene : register(t4);
@@ -48,6 +53,10 @@ Texture2D<float4> Second : register(t5); // HdrMaskPS: the frame before the inte
 SamplerState Linear : register(s0);
 RWStructuredBuffer<float4> ExposureState : register(u0); // ExposureCS: exposure, average, target, 1 once written
 StructuredBuffer<float4> Exposure : register(t0);        // HdrPS: the same buffer
+#ifdef __spirv__
+[[vk::binding(11, 0)]]
+#endif
+Texture2D<float4> Bloom : register(t7); // HdrPS: the light above white, spread (HdrRenderer::Bloom)
 
 groupshared float2 gMeter[256];
 
@@ -120,7 +129,11 @@ float4 HdrPS(float4 position : SV_Position) : SV_Target
         return float4((peak > 1.0 ? 1.0 : 0.0).xxx, alpha);
     }
 
-    const float3 plain = pow(display, 2.2) * Params.x;
+    float3 plain = pow(display, 2.2);
+    if (Auto.x > 0.0) {
+        plain += Bloom.SampleLevel(Linear, position.xy * Auto.yz, 0).rgb * Auto.x;
+    }
+    plain *= Params.x;
     const float3 light = plain * (Mask.y > 0.5 ? Exposure[0].x : 1.0);
     float3 mapped;
     if (Params.y < 0.5) {
