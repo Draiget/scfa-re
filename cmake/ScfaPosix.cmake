@@ -1054,3 +1054,9 @@ add_test(NAME formation_iunit COMMAND scfa_formation_iunit_tests)
 # Every GoogleTest executable of the Linux build (cmake/ScfaTests.cmake).
 include(ScfaTests)
 scfa_add_tests_target("${PROJECT_SOURCE_DIR}")
+
+# --- The macOS app (#272) -------------------------------------------------------------------
+# "Forged Alliance (scfa-re).app" from the client, the server and setup (cmake/ScfaMacosApp.cmake), once all three exist.
+if(SCFA_PLATFORM_MACOS AND TARGET scfa_client AND TARGET scfa_re_setup)
+  include(ScfaMacosApp)
+endif()

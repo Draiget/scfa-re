@@ -281,6 +281,8 @@ cmake --build build/macos-client --target scfa_client   # scfa_client, libMolten
 
 The client runs on the game's files (Forged Alliance's `gamedata`, `fonts`, `sounds`, `movies` and `maps`, and FAF's data folder with `bin/init_faf.lua` and a `fa_path.lua` naming the game folder): `scfa_client /init <FAF data>/bin/init_faf.lua /windowed 2048 1280`. Window sizes are in pixels, as on Windows: on a Retina display, 2048×1280 is a 1024×640 window.
 
+To play, build the Mac app instead: `tools/release/macos/build.sh` builds the target `scfa_macos_app` in `build/macos-client` and copies **Forged Alliance (scfa-re).app** into Applications. The app finds Forged Alliance, downloads FAF's game files after a FAF sign-in, and starts the game. [docs/MACOS.md](docs/MACOS.md) is the guide for players.
+
 Apple silicon has no x87 unit, so the simulation's x87 routines run in software there (`src/legacy/math/X87Soft.cpp`), checked against the x87 unit on x86-64 by `tools/x87-oracle`. A NaN made by an invalid operation has a positive sign on ARM and a negative one on x86; `tests/sim_math/known_macos-arm64.txt` lists the golden cases where that is the only difference.
 
 ### Android
