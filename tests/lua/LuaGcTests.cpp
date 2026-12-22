@@ -407,6 +407,56 @@ namespace
     EXPECT_TRUE(Bool("local ok, v = coroutine.resume(co) return ok and v == 100 and coroutine.status(co) == 'dead'"));
   }
 
+  // lua_replace moves a table while the sweep is under way and has already passed it (the lobby's peer styles move
+  // its GUI table so on every slot refresh). The table must end the cycle white, so the next cycle scans what it holds.
+  TEST_F(
+    LuaIncrementalGc,
+    ReplaceDuringSweepKeepsTheTableScanned
+  )
+  {
+    Run(R"(
+      for i = 1, 2000 do local t = {i} end
+      child = {v = 'kept'}
+      seen = setmetatable({}, {__mode = 'v'})
+      seen[1] = child
+      gui = {child = child}
+      child = nil)");
+    const auto pushGui = [this] {
+      lua_pushstring(L(), "gui");
+      lua_gettable(L(), LUA_GLOBALSINDEX);
+    };
+    pushGui();
+    const auto* const gui = static_cast<const Table*>(lua_topointer(L(), -1));
+    lua_pop(L(), 1);
+    ASSERT_NE(gui, nullptr);
+
+    const moho::lua_incremental::SState* const collector = moho::lua_incremental::Find(G());
+    ASSERT_NE(collector, nullptr);
+    (void)FinishCycle(1 << 20); // from a pause, so the cycle below marks the table first
+    bool done = scfa_lua51_gc_slice(L(), 1, true);
+    bool marked = false;
+    bool replaced = false;
+    while (!done && !replaced) {
+      const bool white = (gui->marked & moho::lua_incremental::kWhiteBits) != 0;
+      marked = marked || (collector->state == moho::lua_incremental::EState::SweepObjects && !white);
+      if (marked && white && collector->state == moho::lua_incremental::EState::SweepObjects) {
+        pushGui();
+        lua_pushvalue(L(), -1);
+        lua_replace(L(), -2);
+        lua_pop(L(), 1);
+        replaced = true;
+      } else {
+        done = scfa_lua51_gc_slice(L(), 1, false);
+      }
+    }
+    ASSERT_TRUE(replaced) << "the sweep never passed the marked table";
+    while (!scfa_lua51_gc_slice(L(), 1, false)) {}
+    EXPECT_NE(gui->marked & moho::lua_incremental::kWhiteBits, 0) << "left gray into the next cycle";
+
+    (void)FinishCycle(1 << 20);
+    EXPECT_TRUE(Bool("return seen[1] ~= nil and gui.child.v == 'kept'"));
+  }
+
   // A C++ root held across incremental cycles stays alive.
   TEST_F(
     LuaIncrementalGc,
