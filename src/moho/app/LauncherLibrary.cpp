@@ -88,7 +88,7 @@ namespace
 
   std::filesystem::path DownloadsFolder()
   {
-    return moho::ONLINE_DataFolder() / "replays";
+    return moho::ONLINE_CacheFolder() / "replays";
   }
 
   /** A file's last change in seconds since 1970. */
@@ -366,7 +366,7 @@ namespace
     std::snprintf(hash, sizeof(hash), "%016llx", static_cast<unsigned long long>(std::hash<std::string>{}(call.url)));
     // The part of a link another job downloads now (the map a replay needs, fetched from the maps page as well) is
     // that job's: this one takes a part of its own, so two never write one file.
-    const std::filesystem::path partial = moho::ONLINE_DataFolder() / "partial";
+    const std::filesystem::path partial = moho::ONLINE_CacheFolder() / "partial";
     std::call_once(gPartsPruned, [&partial] {
       // A download given up long ago that nobody asked for again: its part isn't kept for ever.
       std::error_code error;
@@ -1589,6 +1589,23 @@ namespace
     return VaultFolder() / "maps";
   }
 
+  /** Where generated maps go: beside the vault's as FAF's client puts them, or in the app's cache on Android. */
+  std::filesystem::path GeneratedMapsFolder()
+  {
+    const std::filesystem::path cache = moho::ONLINE_CacheFolder();
+    return cache == moho::ONLINE_DataFolder() ? MapsFolder() : cache / "maps";
+  }
+
+  /** The folder of the map `folder` on disk, whether it is there or not. */
+  std::filesystem::path MapFolder(
+    const std::string& folder
+  )
+  {
+    const std::filesystem::path generated = GeneratedMapsFolder() / moho::PathFromUtf8(folder);
+    std::error_code error;
+    return std::filesystem::is_directory(generated, error) ? generated : MapsFolder() / moho::PathFromUtf8(folder);
+  }
+
   /** The map archive `zip` unpacked into `mapsFolder` (an older copy replaced): its folder's name, or why not. */
   std::expected<std::string, std::string> InstallMapZip(
     const std::string& zip,
@@ -1709,7 +1726,7 @@ namespace
   // folder (downloaded there once from its GitHub release), run with a Java runtime in the maps folder. This does the
   // same.
 
-#if !SCFA_PLATFORM_ANDROID // Android keeps its verified generators in the app's private data
+#if !SCFA_PLATFORM_ANDROID // Android keeps its verified generators in the app's private cache
   /** The generator of `version`: one FAF's client or an earlier run left (`present`), else where a download goes. */
   std::filesystem::path GeneratorFile(
     const std::string& version,
@@ -1976,7 +1993,7 @@ namespace
         "the map was made by FAF's map generator " + map->version + ", and this game runs only its 1.x versions"
       );
     }
-    const std::filesystem::path maps = MapsFolder();
+    const std::filesystem::path maps = GeneratedMapsFolder();
     const std::string version = map->version;
     return StartJob("map", [name, version, maps](Job& job) {
       // A "map" job: once done, FafLibrary_Job mounts its folder at /maps/<folder> as for a vault download.
@@ -2003,7 +2020,7 @@ namespace
         job.Fail("this app has no verified map generator for " + version);
         return;
       }
-      const auto generator = moho::ONLINE_DataFolder() / "map_generator" / moho::mapgen::GeneratorFileName(version);
+      const auto generator = moho::ONLINE_CacheFolder() / "map_generator" / moho::mapgen::GeneratorFileName(version);
       const bool present = scfa::update::FileSha256(generator) == digest;
 #else
       bool present = false;
@@ -2073,8 +2090,8 @@ namespace
         std::lock_guard<std::mutex> guard(job.lock);
         job.step = "making";
       }
-      std::filesystem::create_directories(moho::ONLINE_DataFolder(), error);
-      const std::string log = moho::PathToUtf8(moho::ONLINE_DataFolder() / "map_generator.log");
+      std::filesystem::create_directories(moho::ONLINE_CacheFolder(), error);
+      const std::string log = moho::PathToUtf8(moho::ONLINE_CacheFolder() / "map_generator.log");
 #if SCFA_PLATFORM_ANDROID // the app's private Java runtime, started by GameActivity
       LogLine("generating the map " + name + " with the app's Java runtime");
       const auto installed = moho::mapgen::InstallGeneratedMap(
@@ -2171,7 +2188,7 @@ namespace
       lua_pushstring(L, "not a map's folder");
       return 2;
     }
-    const std::filesystem::path path = MapsFolder() / moho::PathFromUtf8(folder);
+    const std::filesystem::path path = MapFolder(folder);
     std::error_code error;
     if (!std::filesystem::is_directory(path, error)) {
       lua_pushboolean(L, 0);
@@ -2306,7 +2323,7 @@ namespace
       lua_pop(L, 1);
     }
     std::error_code error;
-    const std::filesystem::path path = (kind == "map" ? MapsFolder() : ModsFolder()) / moho::PathFromUtf8(folder);
+    const std::filesystem::path path = kind == "map" ? MapFolder(folder) : ModsFolder() / moho::PathFromUtf8(folder);
     if ((kind != "map" && kind != "mod") || !SafeFolderName(folder) || !std::filesystem::is_directory(path, error)) {
       lua_pushnil(L);
       lua_pushstring(L, ("no " + kind + " folder " + folder + " in the vault").c_str());
@@ -2396,7 +2413,7 @@ namespace
 
   std::filesystem::path ThumbnailFolder()
   {
-    return moho::ONLINE_DataFolder() / "thumbnails";
+    return moho::ONLINE_CacheFolder() / "thumbnails";
   }
 
   /** A picture's file name: a hash of its address, with the address's own extension (.png when it has none). */
@@ -3212,6 +3229,26 @@ std::expected<std::string, std::string> moho::LIBRARY_PlayableReplay(
   }
   LogLine("ready to play " + moho::PathToUtf8(path.filename()) + " as " + moho::PathToUtf8(play));
   return moho::PathToUtf8(play);
+}
+
+void moho::LIBRARY_MountGeneratedMaps()
+{
+  const std::filesystem::path maps = GeneratedMapsFolder();
+  if (maps == MapsFolder()) {
+    return; // FAF's init file mounts them with the vault's
+  }
+  std::vector<std::pair<std::filesystem::path, std::string>> folders;
+  std::error_code error;
+  for (const auto& entry : std::filesystem::directory_iterator(maps, error)) {
+    const std::string name = moho::PathToUtf8(entry.path().filename());
+    // Not a generation's work folder, nor a map the system took a file of: the launcher makes that one again.
+    if (mapgen::ParseGeneratedMapName(name) && mapgen::HasGeneratedMap(maps, name)) {
+      folders.emplace_back(entry.path(), "/maps/" + name);
+    }
+  }
+  if (!folders.empty() && DISK_MountDirectoriesNow(folders)) {
+    LogLine("mounted " + std::to_string(folders.size()) + " generated map(s) from " + moho::PathToUtf8(maps));
+  }
 }
 
 bool moho::LIBRARY_HasMap(
