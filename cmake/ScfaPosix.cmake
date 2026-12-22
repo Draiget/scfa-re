@@ -637,6 +637,12 @@ if(SCFA_PYTHON3)
   add_test(NAME sync_policy_gen COMMAND "${SCFA_PYTHON3}" "${PROJECT_SOURCE_DIR}/tools/sync-routing/test_policy_gen.py")
 endif()
 
+# One argument in a command line as CommandLineToArgvW reads it back (src/platform/CommandLineQuote.h), and the
+# Win32 shim's GetCommandLine over it: started with an argument holding a space and one holding a quote.
+add_executable(scfa_command_line_quote_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/platform/CommandLineQuoteTests.cpp")
+target_link_libraries(scfa_command_line_quote_tests PRIVATE scfa_sim gtest_main)
+target_link_options(scfa_command_line_quote_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
+add_test(NAME command_line_quote COMMAND scfa_command_line_quote_tests "two words" "a\"b")
 # platform::net on BSD sockets (issue #259): loopback sockets and the socket events moho/net's
 # lockstep transport waits on.
 add_executable(scfa_platform_net_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/PlatformNetTests.cpp")

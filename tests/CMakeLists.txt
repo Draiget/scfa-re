@@ -21,6 +21,15 @@ set_target_properties(scfa_peer_transport_tests PROPERTIES FOLDER "Tests/Existin
 add_test(NAME net_peer_transport COMMAND scfa_peer_transport_tests)
 set_tests_properties(net_peer_transport PROPERTIES LABELS "Existing")
 
+# One argument in a command line as CommandLineToArgvW reads it back (src/platform/CommandLineQuote.h), checked against
+# CommandLineToArgvW itself; Linux and macOS run the same file on GetCommandLine (cmake/ScfaPosix.cmake).
+add_executable(scfa_command_line_quote_tests EXCLUDE_FROM_ALL platform/CommandLineQuoteTests.cpp)
+target_include_directories(scfa_command_line_quote_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_command_line_quote_tests PRIVATE gtest_main shell32)
+set_target_properties(scfa_command_line_quote_tests PROPERTIES FOLDER "Tests/Platform")
+add_test(NAME command_line_quote COMMAND scfa_command_line_quote_tests)
+set_tests_properties(command_line_quote PROPERTIES LABELS "Platform")
+
 # platform::net (issue #259): loopback sockets and the socket events the lockstep transport
 # waits on; Linux runs the same file on NetPosix.cpp (cmake/ScfaPosix.cmake).
 add_executable(scfa_platform_net_tests EXCLUDE_FROM_ALL net/PlatformNetTests.cpp)
