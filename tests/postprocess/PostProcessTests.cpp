@@ -691,6 +691,7 @@ TEST(
         "left *= 1.0 - masks[i];",
         "saturate(masks[s] * 2.0 - 1.0)",
         "masks[7] = 0.0;",
+        "Layers[2].z > 0.5 ? GrassMaskAt(StratumMaskB, uv) : float4(0.0, 0.0, 0.0, 0.0)",
         "Texture2D<float4> StratumMaskB : register(t8);"}) {
     EXPECT_NE(source.find(need), std::string_view::npos) << need;
   }

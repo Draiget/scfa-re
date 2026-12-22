@@ -102,12 +102,13 @@ namespace moho
     &ren_HdrAutoMax
   );
 
-  float ren_HdrBloom = 0.4f;
+  float ren_HdrBloom = 0.0f;
 
   TConVar<float> gTConVar_ren_HdrBloom(
     "ren_HdrBloom",
     "With ren_Hdr and the wide bloom (ren_BloomWide, Direct3D 12 and Vulkan): the strength of the glow spread from the "
-    "light above white, added before the tone curve (0.4 the default), 0 to 4; 0 off.",
+    "light above white, added before the tone curve, 0 to 4; 0 (the default) off. Options > Video > HDR bloom sets "
+    "0.4.",
     &ren_HdrBloom
   );
 

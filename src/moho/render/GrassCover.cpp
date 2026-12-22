@@ -481,6 +481,7 @@ namespace moho
       const std::string_view shader(strata->mShaderName.c_str());
       constants.strata[3] = static_cast<float>(TERRAIN_RemappedStrata(shader));
       constants.layers[9] = TERRAIN_EighthStratumIsLayer(shader) ? 1.0f : 0.0f;
+      constants.layers[10] = maskB != nullptr ? 1.0f : 0.0f;
       // Once per map: how the grass reads the layers (1 grass, 0 bare, -1 the lit colour decides).
       char summary[160]{};
       (void)std::snprintf(

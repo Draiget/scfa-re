@@ -184,6 +184,21 @@ namespace moho::render
       }
       {
         Feature feature;
+        feature.key = "hdr_bloom";
+        feature.title = "HDR bloom";
+        feature.tip =
+          "Direct3D 12 and Vulkan, with HDR lighting and the wide bloom on: explosions, beams and other light "
+          "brighter than white glow softly around their brightest parts. Off keeps the bloom as it was.";
+        feature.console = "ren_HdrBloom";
+        feature.after = "hdr_auto_exposure";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC _On>", "1", "0.4"}, {"<LOC _Off>", "0", "0"}};
+        feature.defaultLevel = 1;
+        SupportOn(feature, false, false, true, true, "needs Direct3D 12 or Vulkan");
+        RegisterFeature(feature);
+      }
+      {
+        Feature feature;
         feature.key = "water_detail";
         feature.title = "Detailed water";
         feature.tip = "Direct3D 9, 12 and Vulkan, high fidelity: rolling waves, a sun path and sparkles on the water, "

@@ -42,7 +42,8 @@ cbuffer GrassConstants : register(b0)
                        // the strata the shader reads through saturate(2m - 1) (bit k: stratum k + 1)
     float4 Layers[3];  // how much each layer is grass: the lower layer, then strata 1-8 (1 a plant layer, 0 rock,
                        // sand, dirt and the like, -1 a layer its name doesn't tell: the lit colour decides there);
-                       // Layers[2].y: 1 when the eighth stratum is a layer (the 1xx and 2xx shaders read it as roughness)
+                       // Layers[2].y: 1 when the eighth stratum is a layer (the 1xx and 2xx shaders read it as roughness);
+                       // Layers[2].z: 1 when StratumMaskB holds the second mask (strata 5-8 are empty without it)
 };
 
 struct GrassTuft
@@ -169,7 +170,7 @@ float GrassMaterial(float2 xz, float3 colour)
 {
     const float2 uv = saturate(xz / max(Strata.yz, 1.0));
     const float4 a = GrassMaskAt(StratumMaskA, uv);
-    const float4 b = GrassMaskAt(StratumMaskB, uv);
+    const float4 b = Layers[2].z > 0.5 ? GrassMaskAt(StratumMaskB, uv) : float4(0.0, 0.0, 0.0, 0.0);
     float masks[8] = {a.r, a.g, a.b, a.a, b.r, b.g, b.b, b.a};
     // as the map's terrain shader reads them (TERRAIN_RemappedStrata)
     const uint remapped = (uint)Strata.w;
