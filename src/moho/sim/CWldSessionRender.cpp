@@ -158,6 +158,8 @@ namespace moho
       bool mSuppressBaseIcon = false;
       /// Formation-preview ghost rather than a live unit.
       bool mIsFormationGhost = false;
+      /// Added in our engine implementation: how far the bars and labels go up with the icon (`BarLift`).
+      float mBarLift = 0.0f;
       // Is alignment padding, not a member: neither the copy
       // constructor nor `operator=` copies it.
     };
@@ -1018,7 +1020,7 @@ namespace moho
 
       const GeomCamera3& camera = *aux.mCamera;
       const REntityBlueprint& blueprint = *icon.mBlueprint;
-      const moho::math::Vector3f worldPosition{icon.mWorldX, icon.mWorldY, icon.mWorldZ};
+      const moho::math::Vector3f worldPosition{icon.mWorldX, icon.mWorldY + icon.mBarLift, icon.mWorldZ};
 
       // Row 2 of the viewport matrix is the perspective-correct width factor;
       // dividing by it keeps the bar a constant on-screen size as the camera
@@ -1241,7 +1243,7 @@ namespace moho
         textBaseline = labelCursor.Y();
       } else {
         const moho::math::Vector2f projected = aux.mCamera->Project(
-          moho::math::Vector3f(icon.mWorldX, icon.mWorldY, icon.mWorldZ),
+          moho::math::Vector3f(icon.mWorldX, icon.mWorldY + icon.mBarLift, icon.mWorldZ),
           0.0f,
           aux.mViewportWidth,
           aux.mViewportHeight,
@@ -1310,7 +1312,7 @@ namespace moho
         textBaseline = labelCursor.Y();
       } else {
         const moho::math::Vector2f projected = aux.mCamera->Project(
-          moho::math::Vector3f(icon.mWorldX, icon.mWorldY, icon.mWorldZ),
+          moho::math::Vector3f(icon.mWorldX, icon.mWorldY + icon.mBarLift, icon.mWorldZ),
           0.0f,
           aux.mViewportWidth,
           aux.mViewportHeight,
@@ -1391,10 +1393,10 @@ namespace moho
     };
 
     /**
-     * Added in our engine implementation (`ui_StrategicIconsOnBody`): how far above its unit's feet an icon sits, the
-     * middle of the collision box (where weapons aim). 0 for a radar contact that isn't identified: no body is drawn.
+     * Added in our engine implementation (`ui_StrategicIconsOnBody`): how high the middle of a unit's collision box is
+     * above its feet (where weapons aim). 0 for a radar contact that isn't identified: no body is drawn.
      */
-    [[nodiscard]] float StrategicIconLift(
+    [[nodiscard]] float BodyMiddle(
       const UserEntity& entity,
       const REntityBlueprint& blueprint
     )
@@ -1414,9 +1416,8 @@ namespace moho
     {
       UnitIconPlacement placement{};
 
-      // A formation ghost's height already is its body's top.
-      const float lift =
-        (ui_StrategicIconsOnBody && !icon.mIsFormationGhost) ? StrategicIconLift(*icon.mUnit, *icon.mBlueprint) : 0.0f;
+      // A formation ghost's height already is its icon's (DrawFormationPreviews).
+      const float lift = icon.mIsFormationGhost ? 0.0f : StrategicIconLift(*icon.mUnit, *icon.mBlueprint);
       const moho::math::Vector2f screenPoint = aux.mCamera->Project(
         moho::math::Vector3f(icon.mWorldX, icon.mWorldY + lift, icon.mWorldZ),
         0.0f,
@@ -1879,6 +1880,14 @@ namespace moho
     }
   } // namespace
 
+  float StrategicIconLift(
+    const UserEntity& entity,
+    const REntityBlueprint& blueprint
+  )
+  {
+    return ui_StrategicIconsOnBody ? BodyMiddle(entity, blueprint) : 0.0f;
+  }
+
   namespace
   {
     /**
@@ -1904,6 +1913,23 @@ namespace moho
       const bool classifyOnGpu;
       const StrategicIconSource* iconSources = nullptr;
       StrategicIconSourceSet* activeSourceSet = nullptr;
+
+      /**
+       * Added in our engine implementation (`ui_StrategicIconsOnBody`): how far a unit's bars and labels go up, as far
+       * as its icon where it has one, so they keep the original's distance to it. Without an icon, zoomed in to the
+       * unit's mesh, they are below its feet as in the original.
+       */
+      [[nodiscard]] float BarLift(
+        const UnitIconData& icon,
+        const RMeshBlueprint* const mesh,
+        const bool beingBuilt
+      ) const
+      {
+        const bool drawn = ui_NisRenderIcons && ui_RenderIcons && !beingBuilt &&
+          (mesh == nullptr || ui_AlwaysRenderStrategicIcons ||
+           std::min(mesh->mIconFadeInZoom, maxZoomFade) <= currentZoomValue);
+        return drawn ? StrategicIconLift(*icon.mUnit, *icon.mBlueprint) : 0.0f;
+      }
 
       // Added in our engine implementation (`ui_ParallelIcons`): the classification below reads each entity and writes
       // only that entity's interpolation cache and its own icon record.
@@ -2010,6 +2036,7 @@ namespace moho
               !unitBridge->IsUnitState(UNITSTATE_BeingUpgraded) && !attachedAndHidden &&
               unitBridge->GetBlueprint()->Display.HideLifebars == 0
             ) {
+              iconData.mBarLift = BarLift(iconData, entity->mVariableData.mMeshBlueprint, entity->IsBeingBuilt());
               store(EStrategicIconRun::Lifebar, iconData, nullptr);
             }
           }
@@ -2219,7 +2246,7 @@ namespace moho
         record.mCurrentPosition[1] = source.mCurrentPosition.y;
         record.mCurrentPosition[2] = source.mCurrentPosition.z;
         record.mImpact = source.mImpact;
-        record.mLift = StrategicIconLift(*entity, *source.mBlueprint);
+        record.mLift = BodyMiddle(*entity, *source.mBlueprint);
 
         // `PlaceUnitIcon`'s colour, everything before its blink test.
         const UserUnit* const asUnit = entity->IsUserUnit();
@@ -2316,6 +2343,7 @@ namespace moho
           if (eligible && source.Has(StrategicIconSource::kLifebarUnit)) {
             const bool attachedAndHidden = !showAttachedUnitLifebars && source.Has(StrategicIconSource::kBusy);
             if (!attachedAndHidden) {
+              iconData.mBarLift = BarLift(iconData, source.mMesh, source.Has(StrategicIconSource::kBeingBuilt));
               store(EStrategicIconRun::Lifebar, iconData, nullptr);
             }
           }
@@ -2918,8 +2946,12 @@ namespace moho
             instance->GetFormationPosition(&slot, bridge, nullptr);
             const RUnitBlueprint* const blueprint = bridge->GetBlueprint();
             iconData.mWorldX = slot.x;
+            // Changed in our engine implementation (`ui_StrategicIconsOnBody`): the original puts the ghost's icon a
+            // body's height above the slot. The unit's own icon will be at the middle of its body there.
+            const float aboveSlot =
+              ui_StrategicIconsOnBody ? BodyMiddle(*iconData.mUnit, *blueprint) : blueprint->mSizeY;
             iconData.mWorldY =
-              (blueprint->mSizeY + session.GetSTIMap()->GetSurface(slot.x, slot.z)) + blueprint->Physics.Elevation;
+              (aboveSlot + session.GetSTIMap()->GetSurface(slot.x, slot.z)) + blueprint->Physics.Elevation;
             iconData.mWorldZ = slot.z;
 
             // The camera-distance test of the main pass, without its
