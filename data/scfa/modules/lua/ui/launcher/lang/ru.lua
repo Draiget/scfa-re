@@ -1484,6 +1484,7 @@ Strings = {
     ['Could not download the APK. Please try again later.'] = 'Не удалось скачать APK. Попробуйте позже.',
     ['No APK is ready to share yet'] = 'APK ещё не готов к раздаче',
     ['APK sharing is not available in this build.'] = 'Раздача APK недоступна в этой сборке.',
+    ["the network didn't start"] = 'Сеть не запустилась',
     ["Couldn't find or verify the latest APK from GitHub. Check your internet connection and try again later."] =
         'Не удалось найти или проверить последний APK на GitHub. Проверьте подключение к интернету и попробуйте позже.',
     ["Couldn't download or verify the APK from GitHub. Check your internet connection and try again later."] =

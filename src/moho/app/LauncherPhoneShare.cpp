@@ -105,8 +105,8 @@ namespace
     std::mutex lock;
     std::thread worker;
     std::atomic<bool> stop{false};
-    std::atomic<bool> busy{false};
-    std::atomic<bool> restart{false};
+    bool busy = false;    ///< guarded by lock
+    bool restart = false; ///< guarded by lock
     std::atomic<std::uint64_t> received{0};
     std::atomic<std::uint64_t> total{0};
     std::string state = "idle";
@@ -118,8 +118,11 @@ namespace
 
     ~ApkTask()
     {
-      restart = false;
-      stop = true;
+      {
+        std::lock_guard<std::mutex> guard(lock);
+        restart = false;
+        stop = true;
+      }
       // shortcut: platform::http::Request has no cancel token, so quitting mid-lookup waits for it to return.
       if (worker.joinable()) {
         worker.join();
@@ -136,6 +139,9 @@ namespace
     )
     {
       std::lock_guard<std::mutex> guard(lock);
+      if (newState == "cancelled" && restart) {
+        return; // a restart was already queued; keep showing "checking"
+      }
       state = newState;
       path = newPath;
       name = newName;
@@ -480,34 +486,51 @@ namespace
     lua_State* const L
   )
   {
-    if (gApk.busy.load()) {
-      if (gApk.stop.load()) {
-        // Queue a fresh run once the stopping worker returns instead of blocking the game thread in join().
-        gApk.restart = true;
-        gApk.Set("checking");
+    {
+      std::lock_guard<std::mutex> guard(gApk.lock);
+      if (gApk.busy) {
+        if (gApk.stop.load()) {
+          // Queue a fresh run once the stopping worker returns instead of blocking the game thread in join().
+          gApk.restart = true;
+          gApk.state = "checking";
+          gApk.path.clear();
+          gApk.name.clear();
+          gApk.source.clear();
+          gApk.error.clear();
+          gApk.verifiedSize = 0;
+        }
+        lua_pushboolean(L, 1);
+        return 1;
       }
-      lua_pushboolean(L, 1);
-      return 1;
+      gApk.busy = true;
+      gApk.restart = false;
+      gApk.stop = false;
+      gApk.state = "checking";
+      gApk.path.clear();
+      gApk.name.clear();
+      gApk.source.clear();
+      gApk.error.clear();
+      gApk.verifiedSize = 0;
     }
     if (gApk.worker.joinable()) {
       gApk.worker.join();
     }
-    gApk.stop = false;
-    gApk.restart = false;
-    gApk.busy = true;
     gApk.received = 0;
     gApk.total = 0;
-    gApk.Set("checking");
     gApk.worker = std::thread([] {
-      do {
+      for (;;) {
+        PrepareApkWorker();
+        std::lock_guard<std::mutex> guard(gApk.lock);
+        if (!gApk.restart) {
+          gApk.busy = false;
+          return;
+        }
         gApk.restart = false;
         gApk.stop = false;
         gApk.received = 0;
         gApk.total = 0;
-        gApk.Set("checking");
-        PrepareApkWorker();
-      } while (gApk.restart.exchange(false));
-      gApk.busy = false;
+        gApk.state = "checking";
+      }
     });
     lua_pushboolean(L, 1);
     return 1;
@@ -517,6 +540,7 @@ namespace
     lua_State* const
   )
   {
+    std::lock_guard<std::mutex> guard(gApk.lock);
     gApk.restart = false;
     gApk.stop = true;
     return 0;

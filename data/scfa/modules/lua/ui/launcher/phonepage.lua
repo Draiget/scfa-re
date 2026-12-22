@@ -272,8 +272,8 @@ function Build(launcher, parent, options)
         { note, T('If Windows asks whether the game may use the network, allow it on private networks, or the ' ..
             "phone can't reach this computer. Sharing stops after five wrong PINs, and after 15 minutes in which " ..
             'no phone asks for anything.') },
-        { view.apkAbout, 'Scan the QR code with your phone camera to download the Android APK directly from this ' ..
-            'computer over Wi-Fi. Once downloaded, install it and press Transfer game files.' },
+        { view.apkAbout, T('Scan the QR code with your phone camera to download the Android APK directly from this ' ..
+            'computer over Wi-Fi. Once downloaded, install it and press Transfer game files.') },
         { platformPrompt.body, platformPrompt.bodyText },
         { installedPrompt.body, installedPrompt.bodyText },
     }
