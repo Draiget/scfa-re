@@ -25,6 +25,10 @@
 #include <gtest/gtest.h>
 
 #include "moho/render/FxaaShader.h"
+#include "moho/terrain/StratumMaskRange.h"
+#include "moho/render/HdrShader.h"
+#include "moho/render/SkySimShader.h"
+#include "moho/render/WideBloomShader.h"
 #include "moho/render/GrassCoverShader.h"
 #include "moho/render/PostShader.h"
 #include "moho/render/SmaaShader.h"
@@ -612,6 +616,67 @@ TEST_F(
   Check(after < 0.9 * before, "FXAA moves a slanted edge closer to the exact coverage");
 }
 
+// The HDR pass (its exposure meter included), the bloom's halvings and the sky's cloud shadows compile at every entry
+// point, as the grass does below: a compile error would only show as a pass that silently stays off.
+TEST(
+  HdrBloomSkyShaders,
+  EveryEntryCompiles
+)
+{
+  struct Entry
+  {
+    const char* source;
+    std::size_t bytes;
+    const char* name;
+    const char* profile;
+  };
+  const Entry entries[] = {
+    {moho::kHdrShaderSource, sizeof(moho::kHdrShaderSource) - 1U, "HdrVS", "vs_5_0"},
+    {moho::kHdrShaderSource, sizeof(moho::kHdrShaderSource) - 1U, "HdrPS", "ps_5_0"},
+    {moho::kHdrShaderSource, sizeof(moho::kHdrShaderSource) - 1U, "HdrMaskPS", "ps_5_0"},
+    {moho::kHdrShaderSource, sizeof(moho::kHdrShaderSource) - 1U, "HdrMaskAddPS", "ps_5_0"},
+    {moho::kHdrShaderSource, sizeof(moho::kHdrShaderSource) - 1U, "HdrClampPS", "ps_5_0"},
+    {moho::kHdrShaderSource, sizeof(moho::kHdrShaderSource) - 1U, "HdrRecutPS", "ps_5_0"},
+    {moho::kHdrShaderSource, sizeof(moho::kHdrShaderSource) - 1U, "ExposureCS", "cs_5_0"},
+    {moho::kWideBloomShaderSource, sizeof(moho::kWideBloomShaderSource) - 1U, "WideVS", "vs_5_0"},
+    {moho::kWideBloomShaderSource, sizeof(moho::kWideBloomShaderSource) - 1U, "DownPS", "ps_5_0"},
+    {moho::kWideBloomShaderSource, sizeof(moho::kWideBloomShaderSource) - 1U, "DownHdrPS", "ps_5_0"},
+    {moho::kWideBloomShaderSource, sizeof(moho::kWideBloomShaderSource) - 1U, "UpPS", "ps_5_0"},
+    {moho::kSkySimShaderSource, sizeof(moho::kSkySimShaderSource) - 1U, "CloudShadowCS", "cs_5_0"},
+    {moho::kSkySimShaderSource, sizeof(moho::kSkySimShaderSource) - 1U, "CloudShadowPS", "ps_5_0"},
+  };
+  for (const Entry& entry : entries) {
+    ComPtr<ID3DBlob> code;
+    ComPtr<ID3DBlob> errors;
+    const HRESULT result = D3DCompile(
+      entry.source, entry.bytes, entry.name, nullptr, nullptr, entry.name, entry.profile, 0U, 0U, &code, &errors
+    );
+    EXPECT_TRUE(SUCCEEDED(result)) << entry.name << ": "
+                                   << (errors ? static_cast<const char*>(errors->GetBufferPointer()) : "?");
+  }
+}
+
+// The masks as each terrain shader reads them: the original and half-range shaders through saturate(2m - 1), the 1xx
+// and 2xx ones with the eighth stratum as roughness, not a layer.
+TEST(
+  StratumMaskRange,
+  FollowsTheTerrainShaders
+)
+{
+  EXPECT_EQ(moho::TERRAIN_RemappedStrata("TTerrain"), 0xFF);
+  EXPECT_EQ(moho::TERRAIN_RemappedStrata("TTerrainXP"), 0xFF);
+  EXPECT_EQ(moho::TERRAIN_RemappedStrata("Terrain301"), 0xFF);
+  EXPECT_EQ(moho::TERRAIN_RemappedStrata("Terrain250B"), 0x7F);
+  EXPECT_EQ(moho::TERRAIN_RemappedStrata("Terrain050"), 0xFF);
+  EXPECT_EQ(moho::TERRAIN_RemappedStrata("Terrain200"), 0);
+  EXPECT_EQ(moho::TERRAIN_RemappedStrata("terrainpbr"), 0);
+  EXPECT_TRUE(moho::TERRAIN_EighthStratumIsLayer("TTerrainXP"));
+  EXPECT_TRUE(moho::TERRAIN_EighthStratumIsLayer("Terrain301"));
+  EXPECT_TRUE(moho::TERRAIN_EighthStratumIsLayer("Terrain050"));
+  EXPECT_FALSE(moho::TERRAIN_EighthStratumIsLayer("Terrain250B"));
+  EXPECT_FALSE(moho::TERRAIN_EighthStratumIsLayer("terrain101"));
+}
+
 // Grass grows where the map's layers are grass, not where the lit colour looks green: a shadow takes none away. Layers
 // whose names don't tell fall back to the colour, and snow over a grass layer keeps it bare.
 TEST(
@@ -623,7 +688,9 @@ TEST(
   for (const std::string_view need :
        {"Strata.x > 0.5 ? GrassMaterial(xz, colour) : GrassLikeness(colour)",
         "known * (1.0 - GrassSnowLikeness(colour)) + unknown * GrassLikeness(colour)",
-        "left *= 1.0 - saturate(masks[i]);",
+        "left *= 1.0 - masks[i];",
+        "saturate(masks[s] * 2.0 - 1.0)",
+        "masks[7] = 0.0;",
         "Texture2D<float4> StratumMaskB : register(t8);"}) {
     EXPECT_NE(source.find(need), std::string_view::npos) << need;
   }
