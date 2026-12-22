@@ -2003,7 +2003,11 @@ void moho::WRenViewport::RenderWorldView(
   // Added in our engine implementation (ren_Clouds): the clouds' shadows on the opaque scene, before
   // effects and water.
   if (terrain != nullptr) {
-    moho::SkySim::Get().RenderCloudShadows(*mCam);
+    moho::SkySim::Get().RenderCloudShadows(
+      *mCam,
+      (moho::ren_Shadows && moho::shadow_Fidelity != 0 && mShadowRenderer.mShadowCameraValid) ? &mShadowRenderer
+                                                                                              : nullptr
+    );
   }
   {
     const scfa::gal::RenderProfileScope profileEffects("Effects");

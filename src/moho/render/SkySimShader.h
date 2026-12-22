@@ -17,6 +17,8 @@
 //    puts the zenith at the map's own sky colour, and a tint towards the map's sky and horizon colours.
 // Tables are structured buffers of float4 read with manual bilinear filtering.
 
+#include "moho/render/SunShadowHlsl.h"
+
 namespace moho
 {
   inline constexpr char kSkySimShaderSource[] = R"hlsl(
@@ -32,6 +34,11 @@ cbuffer SkySimConstants : register(b0)
     float4 World;       // the camera's place on the map in km (x, z), so the clouds stay put as it moves; its height in
                         // world units; the cloud shadows' strength (0..1)
     float4 SunTint;     // the map's sun colour, brightest channel 1, for the clouds' sunlit side; unused
+    row_major float4x4 ShadowMatrix; // cloud shadows: world to the sun's clip space, the effects' ShadowMatrix
+    float4 ShadowParams;             // 1 when ShadowMap holds this frame's sun shadow; the sun's share of the light on
+                                     // open level ground (0..1); unused, unused
+    float4 ShadowCascades[9];        // the effects' scfa_ShadowCascades (scfa/gal/effects/ShadowCascades.h)
+    float4 Eye;                      // the camera's world position, then unused
 };
 
 RWStructuredBuffer<float4> Out0 : register(u0);
@@ -44,6 +51,7 @@ StructuredBuffer<float4> NoiseVolume : register(t3); // kNoiseSize^3: low-freque
 [[vk::binding(10, 0)]]
 #endif
 Texture2D<float> SceneDepth : register(t6); // the bound depth, for the cloud shadows
+)hlsl" SCFA_MESH_SUN_SEEN_HLSL R"hlsl(
 
 static const float kPi = 3.14159265;
 static const float kBottom = 6360.0;     // planet radius, km
@@ -660,7 +668,9 @@ void CloudShadowCS(uint3 id : SV_DispatchThreadID)
         for (int i = 0; i < 4; ++i) {
             optical += CloudDensity(p + sun * (tEnter + (i + 0.5) * dt), false) * dt;
         }
-        shade = (1.0 - exp(-optical)) * World.w;
+        // A cloud takes away the sun's light only: the sky's light stays, and ground the sun's shadow already shades
+        // keeps its shade as it is.
+        shade = (1.0 - exp(-optical)) * World.w * ShadowParams.y * MeshSunSeen(offset + Eye.xyz, float3(0.0, 1.0, 0.0));
     }
     Out0[id.y * size.x + id.x] = float4(shade, 0.0, 0.0, 0.0);
 }
