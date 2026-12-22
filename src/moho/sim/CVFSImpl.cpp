@@ -5,6 +5,7 @@
 #include <Windows.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -51,17 +52,23 @@ namespace moho
 
   std::uint32_t DISK_EnumerationOrderFuzzSeed()
   {
-    if (res_EnumOrderFuzz < 0) {
+    // The threads that list folders ask at once: the first to fill the setting in stores and logs it, the others take
+    // its value.
+    std::atomic_ref<int> setting(res_EnumOrderFuzz);
+    int current = setting.load(std::memory_order_acquire);
+    if (current < 0) {
       fa::vector<fa::string> args;
       const int seed = CFG_GetArgOption("/enumorderfuzz", 1u, &args) && !args.empty()
         ? static_cast<int>(std::max(0L, std::strtol(args[0].c_str(), nullptr, 10)))
         : 0;
-      if (seed != 0) {
-        scfa::Logf("res_EnumOrderFuzz: directory listings shuffled with seed %d before they are sorted", seed);
+      if (setting.compare_exchange_strong(current, seed, std::memory_order_acq_rel, std::memory_order_acquire)) {
+        current = seed;
+        if (seed != 0) {
+          scfa::Logf("res_EnumOrderFuzz: directory listings shuffled with seed %d before they are sorted", seed);
+        }
       }
-      res_EnumOrderFuzz = seed;
     }
-    return static_cast<std::uint32_t>(res_EnumOrderFuzz);
+    return static_cast<std::uint32_t>(current);
   }
 } // namespace moho
 
