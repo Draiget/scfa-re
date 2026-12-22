@@ -20,6 +20,11 @@ namespace moho
   // Where a finger's tap here clicks (docs/TOUCH_CONTROLS.md "Tap help"): the small control it meant, if one is within
   // `reach`, at the pixel of it nearest to the tap; otherwise where it landed.
   [[nodiscard]] bool UI_TapTarget(float x, float y, float reach, float smallSide, float* targetX, float* targetY);
+  // Gives up the drag of an order's waypoint, if one is under way: the order stays where it is.
+  void UI_CancelCommandDrag();
+  // From now on the main map's cursor is also on an enemy's unit (`enemies`) or a wreck (`wrecks`) up to `reach` beside
+  // it, where nothing is within ui_SelectTolerance: a finger beside one means it. 0: as for a mouse.
+  void UI_SetCursorPull(float reach, bool enemies, bool wrecks);
   // Gives up the line of buildings being drawn, if one is, with nothing built and no preview left.
   void UI_CancelBuildDrag();
 } // namespace moho

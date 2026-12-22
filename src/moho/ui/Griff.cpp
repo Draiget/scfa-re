@@ -178,9 +178,14 @@ namespace
   // griff.lua's yes and no for Ask, whose 0 is no answer.
   constexpr int kYes = 2;
 
+  // The answer of Pulls in griff.lua.
+  constexpr int kPullsEnemies = 1;
+  constexpr int kPullsWrecks = 2;
+
   constexpr char kGriffLua[] = "UI_Lua import('/scfa/modules/lua/ui/griff/griff.lua').";
   constexpr char kTapKind[] = "UI_Lua import('/scfa/modules/lua/ui/griff/griff.lua').TapKind()";
   constexpr char kTroops[] = "UI_Lua import('/scfa/modules/lua/ui/griff/griff.lua').Troops()";
+  constexpr char kPulls[] = "UI_Lua import('/scfa/modules/lua/ui/griff/griff.lua').Pulls()";
   constexpr char kStrokeKind[] = "UI_Lua import('/scfa/modules/lua/ui/griff/griff.lua').StrokeKind()";
   constexpr char kStartAttackMove[] = "UI_Lua import('/scfa/modules/lua/ui/griff/griff.lua').StartAttackMove()";
   constexpr char kAttackMoveArmed[] = "UI_Lua import('/scfa/modules/lua/ui/griff/griff.lua').AttackMoveArmed()";
@@ -223,6 +228,12 @@ namespace
   /// How far beside a unit a tap picks it: without troops selected, and with them.
   std::atomic<float> gNearReach{0};
   std::atomic<float> gNearReachWithTroops{0};
+  /// Griff Enhanced's, nothing in plain Griff (moho::griff::input::Sizes): how far above a resting finger the draft's
+  /// plan stands, how far beside an enemy or a wreck a finger is on it, and whether a drag takes a marked waypoint
+  /// along.
+  std::atomic<float> gAimLift{0};
+  std::atomic<float> gPull{0};
+  std::atomic<bool> gDragsWaypoints{false};
   /// The speed a second under which the camera's glide stops.
   std::atomic<float> gGlideStop{0};
   /// How far from a finger the draft looks for a free deposit for an extractor.
@@ -1529,6 +1540,16 @@ namespace
     ExecuteTolerance(wanted);
   }
 
+  /// What a finger beside it means, as the selection's right click or an armed order is for it (`pulls`, griff.lua
+  /// Pulls), and FAF's cursor is on then (Griff Enhanced; moho::UI_SetCursorPull). From a finger's down to Griff's own
+  /// clicks, which are where they are.
+  void SetPull(
+    const int pulls
+  )
+  {
+    moho::UI_SetCursorPull(gPull.load(), (pulls & kPullsEnemies) != 0, (pulls & kPullsWrecks) != 0);
+  }
+
   /// No draft any more on the game's side: its plans, its buildings, what a finger showed of it; the touch layer hears
   /// it with the next read. The tick's clicks, which hold what they click, end by themselves.
   void ForgetDraft()
@@ -1550,6 +1571,7 @@ namespace
       ExecuteTolerance(gPlayersTolerance);
     }
     gToleranceSet = false;
+    SetPull(0);
     ForgetDraft();
     gEscapes = false;
     {
@@ -2727,6 +2749,9 @@ namespace
         const bool troops = !box && Ask(kTroops) == kYes;
         SetTolerance(troops ? gNearReachWithTroops.load() : gNearReach.load());
       }
+      if (gPull.load() > 0) {
+        SetPull(box ? 0 : Ask(kPulls));
+      }
     } catch (const std::exception& exception) {
       scfa::Warnf("Griff: %s", exception.what());
     }
@@ -3205,6 +3230,7 @@ namespace
     kPanel,
     kFormation,
     kQueuedFormation,
+    kWaypoint,
   };
 
   Drag gDrag = Drag::kNone;
@@ -3253,6 +3279,7 @@ namespace
       host::TouchButton(host::kButtonLeft, FALSE, x, y);
       break;
     case Drag::kAddingBox:
+    case Drag::kWaypoint:
       host::TouchButton(host::kButtonLeft, FALSE, x, y);
       ReleaseShift();
       break;
@@ -3270,6 +3297,20 @@ namespace
       break;
     }
     gDrag = Drag::kNone;
+  }
+
+  /// GiveUpDrag's waypoint: back where its order is, and then the button and Shift go up.
+  void GiveUpWaypointTask(
+    const Argument places
+  )
+  {
+    try {
+      moho::UI_CancelCommandDrag();
+    } catch (const std::exception& exception) {
+      scfa::Warnf("Griff: %s", exception.what());
+    }
+    host::TouchButton(host::kButtonLeft, FALSE, Coordinate(places, 0), Coordinate(places, 1));
+    ReleaseShift();
   }
 
   /// GiveUpDrag's formation.
@@ -3301,13 +3342,20 @@ namespace
     }
   }
 
-  /// The finger's drag goes without its lift (moho::griff::input::DragGiveUp: a second finger on FAF's formation, the
-  /// system taking the fingers, a new first finger): FAF's formation is given up, not ordered.
+  /// The finger's drag goes without its lift (moho::griff::input::DragGiveUp: a second finger on FAF's formation or on
+  /// a waypoint's drag, the system taking the fingers, a new first finger): FAF's formation is given up, not ordered,
+  /// and the waypoint stays where it was.
   void GiveUpDrag(
     const int x,
     const int y
   )
   {
+    if (gDrag == Drag::kWaypoint) {
+      // After the drag's moves, which come first.
+      host::RunOnGameThread(&GiveUpWaypointTask, Places(x, y));
+      gDrag = Drag::kNone;
+      return;
+    }
     if (gDrag != Drag::kFormation && gDrag != Drag::kQueuedFormation) {
       EndDrag(x, y, 0, 0);
       return;
@@ -3430,14 +3478,31 @@ namespace
   }
 
   /// How a resting finger's ring looks (moho::griff::tap::RestLook, griffmap.lua): what its drag gives, by what the
-  /// rest found, or nothing on a Checkbox of FAF's (`checkbox`).
+  /// rest found, or nothing on a Checkbox of FAF's (`checkbox`). A waypoint that the drag takes along goes by the left
+  /// button's drag.
   void ShowRest(
     const bool checkbox
   )
   {
     const moho::griff::tap::RestLook look =
-      moho::griff::tap::RestLookOf(checkbox, gRest.kind == Rest::kWaypoint, gRest.formation);
+      moho::griff::tap::RestLookOf(checkbox, gRest.kind == Rest::kWaypoint && !gDragsWaypoints.load(), gRest.formation);
     moho::griff::shown::Set(moho::griff::shown::kRest, {static_cast<float>(look)});
+  }
+
+  /// FAF's cursor is on nothing that it is only beside (SetPull), now and for the rest's gesture: a rest is for the
+  /// ground under the finger, a formation or a box beside an enemy too.
+  void EndPull(
+    const int x,
+    const int y
+  )
+  {
+    if (gPull.load() <= 0) {
+      return;
+    }
+    SetPull(0);
+    if (moho::CUIWorldView* const view = WorldViewAt(static_cast<float>(x), static_cast<float>(y)); view != nullptr) {
+      view->UpdateSelection(moho::math::Vector2f(static_cast<float>(x), static_cast<float>(y)));
+    }
   }
 
   /// A finger rested here on the map (moho::griff::input::Rest), without Box: on a waypoint of the selection's orders
@@ -3453,12 +3518,15 @@ namespace
       // The map of a game that goes on, as what a rest finds there is for orders. After the game's end DragTask still
       // takes the map, where the drag that may follow this rest boxes.
       const bool map = moho::UI_GamePlaying() && OnMap(static_cast<float>(x), static_cast<float>(y));
-      if (map && !ClicksRun() && !Covered(x, y) && !CommandModeArmed() && !MarkWaypoint(x, y)) {
-        // What the cursor is over, where it rests: the finger's place since its down.
-        const int kind = Ask(kTapKind);
-        if ((kind & kSelection) != 0 && (kind & kMoveOrder) != 0) {
-          gRest.kind = Rest::kGround;
-          gRest.formation = kRestDragGivesFormation && (kind & kMobileSelected) != 0;
+      if (map && !ClicksRun() && !Covered(x, y)) {
+        EndPull(x, y);
+        if (!CommandModeArmed() && !MarkWaypoint(x, y)) {
+          // What the cursor is over, where it rests: the finger's place since its down.
+          const int kind = Ask(kTapKind);
+          if ((kind & kSelection) != 0 && (kind & kMoveOrder) != 0) {
+            gRest.kind = Rest::kGround;
+            gRest.formation = kRestDragGivesFormation && (kind & kMobileSelected) != 0;
+          }
         }
       }
       ShowRest(!map && PressComesToCheckbox(static_cast<float>(x), static_cast<float>(y)));
@@ -3475,15 +3543,20 @@ namespace
     ForgetRest();
   }
 
-  /// Not where the press would pair with the press before it as the host's double click, which FAF's world view takes
-  /// otherwise.
-  [[nodiscard]] bool DeleteMarked()
+  /// Whether a press of `button` at the marked waypoint comes to it: FAF's cursor hovers it, and the press would not
+  /// pair with the press before it as the host's double click, which FAF's world view takes otherwise.
+  [[nodiscard]] bool MarkedTakes(
+    const int button
+  )
   {
     moho::CWldSession* const session = moho::WLD_GetActiveSession();
-    if (
-      session == nullptr || session->CursorInfo().mIsDragger != gRest.command ||
-      host::DoubleClickWait(host::kButtonRight, gRest.aimX, gRest.aimY) != 0
-    ) {
+    return gRest.kind == Rest::kWaypoint && session != nullptr && session->CursorInfo().mIsDragger == gRest.command &&
+      host::DoubleClickWait(button, gRest.aimX, gRest.aimY) == 0;
+  }
+
+  [[nodiscard]] bool DeleteMarked()
+  {
+    if (!MarkedTakes(host::kButtonRight)) {
       return false;
     }
     host::Key(VK_CONTROL, TRUE);
@@ -3524,6 +3597,28 @@ namespace
   moho::CScrLuaBinder
     gMarkedBinder(moho::SCR_UserLuaInitSet(), "Griff_Marked", &Marked, nullptr, "<global>", kMarkedHelp);
 
+  /// Griff Enhanced: the waypoint that the rest marked goes with the finger, by FAF's own drag of it, the left button's
+  /// with Shift held, pressed where FAF's cursor hovers it.
+  [[nodiscard]] bool DragMarked(
+    const DragStart& drag
+  )
+  {
+    if (
+      !gDragsWaypoints.load() || !drag.rested || !moho::UI_GamePlaying() || ClicksRun() ||
+      !MarkedTakes(host::kButtonLeft)
+    ) {
+      return false;
+    }
+    // Shift stays down from the mark (ForgetRest) to the drag's end.
+    HoldShift();
+    gDrag = Drag::kWaypoint;
+    host::TouchButton(host::kButtonLeft, TRUE, gRest.aimX, gRest.aimY);
+    host::MouseMove(drag.nowX, drag.nowY);
+    // As a formation, it is given up where its fingers go without a lift.
+    Say(kSaidFormation, drag.number, 0);
+    return true;
+  }
+
   /// A finger's drag from where it came down, as the place wants it: on the map the middle button's, which pans the
   /// camera, pressed where the finger is now so that the map does not jump by the slop it went; with Box.
   void DragTask(
@@ -3540,6 +3635,14 @@ namespace
       gDrags.pop_front();
     }
     EndDrag(drag.x, drag.y, 0, 0);
+    try {
+      if (DragMarked(drag)) {
+        ForgetRest();
+        return;
+      }
+    } catch (const std::exception& exception) {
+      scfa::Warnf("Griff: %s", exception.what());
+    }
     // What the rest before the drag found is this drag's, once: the rest's gesture goes on as the drag.
     const Rest rest = drag.rested ? gRest.kind : Rest::kNone;
     const bool formation = drag.rested && gRest.formation;
@@ -3803,6 +3906,9 @@ namespace
   /// replaces, comes back for the next.
   Route gRoute;
   std::size_t gNextPoint = 0;
+  /// What pulls FAF's cursor at the route's end, as its stroke's label said it (SetPull); its waypoints before that are
+  /// where the finger went, whatever is beside them.
+  int gRoutePulls = 0;
   bool gRouteHoldsShift = false;
   /// The watch over the route's orders, one undo for all of its clicks.
   int gRouteWatch = 0;
@@ -3849,6 +3955,8 @@ namespace
       if (CommandModeArmed() && !gRoute.attackMove) {
         moho::CON_Execute(kEndCommandMode);
       }
+      gRoutePulls = gPull.load() > 0 && !gRoute.patrol ? Ask(kPulls) : 0;
+      SetPull(0);
       gRouteWatch = WatchOrders(false);
     } catch (const std::exception& exception) {
       scfa::Warnf("Griff: %s", exception.what());
@@ -3869,6 +3977,9 @@ namespace
     const bool appended = gNextPoint > 0 || (gRoute.rail & kRailQueue) != 0;
     ++gNextPoint;
     try {
+      if (gNextPoint == gRoute.points.size()) {
+        SetPull(gRoutePulls);
+      }
       if (appended && !gRouteHoldsShift) {
         HoldShift();
         gRouteHoldsShift = true;
@@ -4104,8 +4215,18 @@ namespace
     gDraft.MoveAbort();
   }
 
-  /// A finger that rests in the draft on no plan: the plan its lift would place shown under it, as it moves (the moves
-  /// coalesce), also where its ground is taken (WouldPlace); at the lift that plan.
+  /// Where the plan of a finger that rests in the draft stands on the map's picture: under the finger, or with Griff
+  /// Enhanced above it, clear of the fingertip, as far as the map goes up.
+  [[nodiscard]] int AimedY(
+    const MapView& map,
+    const int y
+  )
+  {
+    return (std::max)(static_cast<int>(map.box.top), y - static_cast<int>(gAimLift.load()));
+  }
+
+  /// A finger that rests in the draft on no plan: the plan its lift would place shown where it stands (AimedY), as it
+  /// moves (the moves coalesce), also where its ground is taken (WouldPlace); at the lift that plan.
   void DraftAimTask(
     const Argument places
   )
@@ -4116,7 +4237,7 @@ namespace
       const int y = Coordinate(places, 1);
       gAimOnMap = !ClicksRun() && gDraft.Open() && MapAt(x, y, map);
       bool taken = false;
-      gAimShown = gAimOnMap && WouldPlace(map, x, y, gAim, taken);
+      gAimShown = gAimOnMap && WouldPlace(map, x, AimedY(map, y), gAim, taken);
       gAimTaken = taken;
     } catch (const std::exception& exception) {
       scfa::Warnf("Griff: %s", exception.what());
@@ -4146,7 +4267,7 @@ namespace
       }
       MapView map;
       if (gDraft.Open() && MapAt(x, y, map)) {
-        PlaceAt(map, x, y);
+        PlaceAt(map, x, AimedY(map, y));
       }
     } catch (const std::exception& exception) {
       scfa::Warnf("Griff: %s", exception.what());
@@ -4338,6 +4459,7 @@ namespace
   )
   {
     gClicks = std::move(clicks);
+    SetPull(0);
     gClicking = true;
     ++gClickRuns;
     moho::UI_CancelBuildDrag();
@@ -5299,6 +5421,11 @@ void moho::griff::input::SetGriff(
   gNearReachWithTroops.store(sizes.nearReachWithTroops);
   gGlideStop.store(sizes.glideStop);
   gDepositReach.store(sizes.depositReach);
+  gAimLift.store(sizes.aimLift);
+  gPull.store(sizes.pull);
+  gDragsWaypoints.store(sizes.dragsWaypoints);
+  // The next finger's down says what pulls; a scheme without a pull, and Griff's end, have none left over.
+  SetPull(0);
   gOn.store(on);
   moho::griff::camera_clear::gApplies.store(on);
 }
