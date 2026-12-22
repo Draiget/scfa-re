@@ -673,7 +673,7 @@ namespace
         // bin folder beside it (DISK_SetupDataAndSearchPaths), and every featured mod's init file, fa_path.lua and
         // the replays folder are looked up from there (#518).
         const std::filesystem::path loaded = moho::DISK_GetDataPathScriptFile();
-        realInit = loaded.empty() ? std::string(init[0].c_str()) : moho::PathToUtf8(loaded);
+        realInit = moho::PathToUtf8(loaded.empty() ? moho::CFG_GetArgPath("/init") : loaded);
       } else {
         // Started without /init (the exe run directly): the init file the default data-path script ran.
         realInit = InitFromDataPathScript();

@@ -592,3 +592,73 @@ function Dialog(root, spec)
     Build(cover.panel, spec.children or {}, dialog)
     return cover, dialog
 end
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- The in-game glass look (remaster/glass.lua): a window's nodes made by its canvas, placed at design pixels from the
+-- window's top left as the canvas places them. `at` = { x, y, w, h }; `depth` is the canvas's depth inside the window.
+--
+--   UI.Glass(canvas, list, {
+--       { 'glass', w = 420, h = 200, cut = 10 },
+--       { 'text', text = 'Recall', size = 21, face = 'title', align = 'middle', at = { x = 210, y = 34 } },
+--       { 'button', id = 'yes', label = 'Yes', size = 17, at = { x = 80, y = 140, w = 120, h = 40 },
+--           onClick = function() end },
+--   })
+--
+-- Kinds: glass (the blurred world behind: w, h, cut), picture (key, body: SVG in design pixels, drawn again only when
+-- key or its size changes), solid (color), area (on(event) takes the mouse), text (text, size, color, face, align: its
+-- baseline at x, y), button (label, size, onClick, look: the canvas's button options), chip (label, on, onClick),
+-- tabs (tabw, labels, icons, open, onPick: a rail across x .. x + w at height y), sign (faction, color, size), custom
+-- (make(canvas, list) for what the kinds don't cover). Nodes are made in the list's order; later ones draw over
+-- earlier ones at the same depth.
+
+local glassKinds = {
+    glass = function(canvas, list, spec)
+        canvas.Glass(spec.w, spec.h, spec.cut)
+    end,
+    picture = function(canvas, list, spec, at)
+        return canvas.Picture(list, at.x, at.y, at.w, at.h, spec.depth or 1, spec.key, spec.body)
+    end,
+    solid = function(canvas, list, spec, at)
+        return canvas.Solid(list, at.x, at.y, at.w, at.h, spec.depth or 1, spec.color)
+    end,
+    area = function(canvas, list, spec, at)
+        return canvas.Area(list, at.x, at.y, at.w, at.h, spec.depth or 2, spec.on)
+    end,
+    text = function(canvas, list, spec, at)
+        return canvas.Text(list, at.x, at.y, spec.text or '', spec.size, spec.color, spec.face, spec.align, spec.depth)
+    end,
+    button = function(canvas, list, spec, at)
+        return canvas.Button(list, at.x, at.y, at.w, at.h, spec.label, spec.size, spec.onClick, spec.look)
+    end,
+    chip = function(canvas, list, spec, at)
+        return canvas.Chip(list, at.x, at.y, at.w, spec.label, spec.on, spec.onClick)
+    end,
+    tabs = function(canvas, list, spec, at)
+        return canvas.Tabs(list, at.x, at.w, at.y, spec.tabw, spec.labels, spec.icons, spec.open, spec.onPick)
+    end,
+    sign = function(canvas, list, spec, at)
+        return canvas.Sign(list, spec.faction, spec.color, at.x, at.y, spec.size, spec.depth)
+    end,
+    custom = function(canvas, list, spec)
+        return spec.make(canvas, list)
+    end,
+}
+
+local kNoPlace = {}
+
+--- Makes `children` with `canvas` (Glass.Canvas) into `list`, the window's parts, and returns them by id.
+function Glass(canvas, list, children)
+    local nodes = {}
+    for _, spec in children do
+        local kind = spec[1] or spec.kind
+        local make = glassKinds[kind]
+        if not make then
+            error('ui.lua: no glass node kind "' .. tostring(kind) .. '"', 2)
+        end
+        local control = make(canvas, list, spec, spec.at or kNoPlace)
+        if spec.id and control then
+            nodes[spec.id] = control
+        end
+    end
+    return nodes
+end

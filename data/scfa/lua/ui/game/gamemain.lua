@@ -219,6 +219,8 @@ local battleCreateUI = CreateUI
 function CreateUI(isReplay)
     local menuBattle = not isReplay and MenuBattle()
     import('/scfa/modules/lua/ui/uiscale.lua').BeginScreen(menuBattle)
+    -- the remastered look's "In replays" turns smooth interface text on in a replay only
+    pcall(function() import('/scfa/modules/lua/ui/interfacetext.lua').Apply() end)
     battleCreateUI(isReplay)
     if menuBattle then
         local ok, why = pcall(function()

@@ -1642,6 +1642,7 @@ TEST(
   EXPECT_FALSE(OpeningEndsRecord(true, Kept::kDraft));
   EXPECT_FALSE(OpeningEndsRecord(false, Kept::kOrders));
   EXPECT_FALSE(OpeningEndsRecord(false, Kept::kGroup));
+  EXPECT_FALSE(OpeningEndsRecord(false, Kept::kWaypoint));
 }
 
 // A rest that stored a control group over other units is a record of Griff's own, which orders nothing: offered where
@@ -1693,6 +1694,7 @@ TEST(
   // The group's units and more offer none, so the record of a gesture's orders stays on the button; the group's own
   // ends.
   EXPECT_TRUE(OutcomeOfStore(Kept::kOrders, 0, 2, false, {7, 8}, {9, 8, 7}) == StoreOutcome::kKeep);
+  EXPECT_TRUE(OutcomeOfStore(Kept::kWaypoint, 0, 2, false, {7, 8}, {9, 8, 7}) == StoreOutcome::kKeep);
   EXPECT_TRUE(OutcomeOfStore(Kept::kGroup, 2, 2, false, {7, 8}, {9, 8, 7}) == StoreOutcome::kEnd);
   // Fewer of the group's units: a record of its own.
   EXPECT_TRUE(OutcomeOfStore(Kept::kGroup, 2, 2, false, {7, 8, 9}, {8}) == StoreOutcome::kOffer);

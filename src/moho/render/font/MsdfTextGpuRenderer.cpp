@@ -20,6 +20,7 @@
 #include "scfa/gal/GpuDriven.h"
 #include "scfa/gal/Texture.hpp"
 #include "moho/console/CConCommand.h"
+#include "moho/render/font/AppendCapped.h"
 #include "moho/render/GpuPathSettings.h"
 #include "moho/render/ID3DRenderTarget.h"
 #include "moho/render/d3d/CD3DDevice.h"
@@ -478,6 +479,16 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
     &ui_DrawLayers
   );
 
+  // Added in our engine implementation: a retained string's or picture's quads appended in one copy.
+  bool ui_BulkReplay = true;
+
+  TConVar<bool> gTConVar_ui_BulkReplay(
+    "ui_BulkReplay",
+    "Interface: 1 appends a retained string's or picture's quads to the frame's list in one copy (the default); 0 "
+    "one quad at a time. The same quads in the same order.",
+    &ui_BulkReplay
+  );
+
   bool ui_RetainedDraw = true;
 
   TConVar<bool> gTConVar_ui_RetainedDraw(
@@ -545,9 +556,7 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
       Flush();
     }
     PrepareFor(batcher);
-    for (const MsdfUiQuad& quad : retained.quads) {
-      Push(quad);
-    }
+    PushRange(retained.quads);
     SCFA_PROFILE_COUNT("ui.retained.quads", static_cast<double>(retained.quads.size()));
     return true;
   }
@@ -571,9 +580,7 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
     if (!BeginString(batcher, page)) {
       return false;
     }
-    for (const MsdfUiQuad& quad : retained.quads) {
-      Push(quad);
-    }
+    PushRange(retained.quads);
     SCFA_PROFILE_COUNT("ui.retained.glyphs", static_cast<double>(retained.quads.size()));
     return true;
   }
@@ -728,6 +735,31 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
     mPending.push_back(quad);
     if (mRetaining != nullptr) {
       mRetaining->quads.push_back(quad);
+    }
+    gMsdfTextPending = true;
+  }
+
+  void MsdfTextGpuRenderer::PushRange(
+    const std::vector<MsdfUiQuad>& quads
+  )
+  {
+    // Added in our engine implementation (ui_BulkReplay): a retained string's or picture's quads in one copy, the cap
+    // checked once; the same quads in the same order, flushed at the same quad as quad by quad.
+    if (!ui_BulkReplay || quads.size() > kMaxPendingQuads) {
+      for (const MsdfUiQuad& quad : quads) {
+        Push(quad);
+      }
+      return;
+    }
+    if (quads.empty()) {
+      return;
+    }
+    AppendCapped(mPending, std::span<const MsdfUiQuad>(quads), kMaxPendingQuads, [this] {
+      SCFA_PROFILE_COUNT("msdf.flush.cap", 1);
+      Flush();
+    });
+    if (mRetaining != nullptr) {
+      mRetaining->quads.insert(mRetaining->quads.end(), quads.begin(), quads.end());
     }
     gMsdfTextPending = true;
   }
