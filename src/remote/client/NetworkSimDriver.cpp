@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "remote/client/NetworkSimDriver.h"
+#include "remote/ContentCheck.h"
 #include "remote/FocusAndCameras.h"
 #include "remote/SaveVoteMessages.h"
 #include "moho/net/SessionSave.h"
@@ -1506,6 +1507,10 @@ namespace scfa::remote::client
             *mSeedHeights
           ); // no edit has reached the session's field yet: none is applied before a view
         }
+        if (mServerContent) {
+          UseServerContent(*mServerContent);
+          mServerContent.reset();
+        }
         scfa::Logf(
           "server driver: map %.0f x %.0f, army %d, source %u, %llu blueprints known",
           info.mapSizeX,
@@ -1514,6 +1519,19 @@ namespace scfa::remote::client
           info.source,
           static_cast<unsigned long long>(mViews->Stats().blueprintsKnown)
         );
+      }
+      return;
+    }
+    case net::ESeatMessage::ContentNames: {
+      wire::SContentTables tables;
+      if (!DecodeContentNames(message, tables)) {
+        scfa::Warnf("server driver: a malformed ContentNames");
+        return;
+      }
+      if (mViews) {
+        UseServerContent(tables);
+      } else {
+        mServerContent = std::move(tables);
       }
       return;
     }
@@ -1679,6 +1697,24 @@ namespace scfa::remote::client
     default:
       return; // LaunchInfo (the session was made from it), ViewCheck (the probe compares; not yet here)
     }
+  }
+
+  void CNetworkSimDriver::UseServerContent(
+    const wire::SContentTables& tables
+  )
+  {
+    if (!mViews->UseServerContent(mRules, tables)) {
+      return; // the tables in use: the client's own are the server's, or a reconnect sent them again
+    }
+    const SServerViewStats& stats = mViews->Stats();
+    scfa::Logf(
+      "server driver: this game's data differs from the server's; its views are read through the server's tables: "
+      "%llu blueprints known, %llu blueprints and %llu meshes this game doesn't have (units of those aren't shown: %s)",
+      static_cast<unsigned long long>(stats.blueprintsKnown),
+      static_cast<unsigned long long>(stats.blueprintsMissing),
+      static_cast<unsigned long long>(stats.meshesMissing),
+      stats.missingExamples.empty() ? "none" : stats.missingExamples.c_str()
+    );
   }
 
   void CNetworkSimDriver::ReleaseViews()

@@ -4,12 +4,12 @@
 // a mouse", "Griff"). It works in the window's pixels; Griff measures its gestures in millimetres of the glass, from
 // the screen's short side the system gives (platform::window::touch::ScreenMillimetres).
 //
-// A finger on one of the pieces of Griff's that FAF's UI draws (Box, Plus, the undo's button, the draft's tick and
-// cross) is the piece's, never the map's: their boxes as FAF's UI placed them are the hit tests here. The engine's
-// words for the layer (moho::griff::input::TakeSaid) and the menus' (moho::touch::menus) come in a task of their own
-// after the task that had them, and the handle and the draft are read after each frame of the session's UI (Griff.cpp
-// PlaceTask). The layer's timers are SDL's, whose callbacks put an event of the layer's in SDL's queue: they come on
-// the main thread, in order with the fingers.
+// A finger on one of the pieces of Griff's that FAF's UI draws (Box, Plus, the undo's button, the draft's tick, its
+// cross and the tick with Plus's +) is the piece's, never the map's: their boxes as FAF's UI placed them are the hit
+// tests here. The engine's words for the layer (moho::griff::input::TakeSaid) and the menus' (moho::touch::menus) come
+// in a task of their own after the task that had them, and the handle and the draft are read after each frame of the
+// session's UI (Griff.cpp PlaceTask). The layer's timers are SDL's, whose callbacks put an event of the layer's in
+// SDL's queue: they come on the main thread, in order with the fingers.
 
 #include "moho/ui/TouchLayer.h"
 
@@ -93,6 +93,7 @@ namespace
   constexpr int kUndoPiece = 2;
   constexpr int kTickPiece = 3;
   constexpr int kCrossPiece = 4;
+  constexpr int kTickPlusPiece = 5;
   /// A stroke's numbers for FAF's UI (moho::griff::shown::kStroke): what lifting it gives, whether FAF's attack-move is
   /// armed, the label's place, how many places follow; then its start and its waypoints.
   constexpr int kStrokeHead = 5;
@@ -887,7 +888,9 @@ namespace
     }
 
     /// Wanted in a game: the rail always, the undo's button while its time runs or its undo waits, the tick while the
-    /// draft is open, the cross also while Griff's Esc has something to put away.
+    /// draft is open, the cross also while Griff's Esc has something to put away. The tick with Plus's + while the
+    /// draft is open, where griffhud.lua shows it: it says the piece aside where it does not, as only it knows the
+    /// builders' orders.
     [[nodiscard]] bool PieceWanted(
       const int piece,
       const Millis time
@@ -903,6 +906,7 @@ namespace
       case kUndoPiece:
         return mUndo.Showing(time);
       case kTickPiece:
+      case kTickPlusPiece:
         return mDraft.Open();
       case kCrossPiece:
         return mDraft.Open() || moho::griff::input::Escapes();
@@ -1051,6 +1055,10 @@ namespace
         // used.
         moho::griff::input::DraftCommit((mRail.Counting(time) & TouchInput::kRailQueue) != 0);
         break;
+      case kTickPlusPiece:
+        // The tick with Plus, in one tap: every plan is appended to what the builders do.
+        moho::griff::input::DraftCommit(true);
+        break;
       case kCrossPiece:
         // Griff's Esc: the draft, else the armed command mode, else the selection goes.
         moho::griff::input::Escape();
@@ -1100,7 +1108,8 @@ namespace
       }
       const int held = (PiecePressed(kTickPiece) ? moho::griff::input::kHudHeldTick : 0) |
         (PiecePressed(kCrossPiece) ? moho::griff::input::kHudHeldCross : 0) |
-        (PiecePressed(kUndoPiece) ? moho::griff::input::kHudHeldUndo : 0);
+        (PiecePressed(kUndoPiece) ? moho::griff::input::kHudHeldUndo : 0) |
+        (PiecePressed(kTickPlusPiece) ? moho::griff::input::kHudHeldTickPlus : 0);
       moho::griff::input::SetHud(
         mRail.Look(TouchInput::kRailBox) | mRail.Look(TouchInput::kRailQueue) << 2 | held, undo, mUndo.Left(now)
       );

@@ -7,6 +7,7 @@
 #include "moho/render/AmbientOcclusionRenderer.h"
 #include "moho/render/Atmosphere.h"
 #include "moho/render/BounceLight.h"
+#include "moho/render/GrassCover.h"
 #include "moho/render/DynamicLights.h"
 #include "moho/render/FxaaRenderer.h"
 #include "moho/render/TemporalAA.h"
@@ -1259,6 +1260,7 @@ void moho::WRenViewport::D3DWindowOnDeviceExit(
   mSecondaryTargetLocks[1].reset();
   mDepthStencilLocks[0].reset();
   mDepthStencilLocks[1].reset();
+  moho::GrassCover::Get().ReleaseTargets();
 }
 
 /**
@@ -1895,12 +1897,16 @@ void moho::WRenViewport::RenderWorldView(
     const scfa::gal::RenderProfileScope profileMeshes("Meshes");
     RenderMeshes(0x14, false);
   }
-  // Added in our engine implementation (ren_Weather): the snow on the ground, before ambient occlusion, the lights and
-  // the clouds' shadows fall on it.
+  // Added in our engine implementation (ren_Weather): the snow on the ground, then wet ground, puddles and the snow on
+  // units, before ambient occlusion, the lights and the clouds' shadows fall on all of them alike.
   moho::Weather& weather = moho::Weather::Get();
   const bool weatherActive = terrain != nullptr && weather.IsActive();
   if (weatherActive) {
     weather.RenderGroundSnow(*mCam, *terrain);
+    const bool sunShadow = moho::ren_Shadows && moho::shadow_Fidelity != 0 && mShadowRenderer.mShadowCameraValid;
+    weather.RenderSurface(
+      *mCam, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y, *terrain, sunShadow ? &mShadowRenderer : nullptr
+    );
   }
   // Added in our engine implementation (ren_Ao): ambient occlusion from the depth of terrain and
   // the opaque meshes, before effects and water draw over it.
@@ -1961,15 +1967,38 @@ void moho::WRenViewport::RenderWorldView(
       bounce.Render(*mCam, *frameCopy, waterLevel, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y);
     }
   }
+  // Added in our engine implementation (ren_Grass): tufts of grass on grassy ground near the camera, coloured from the
+  // lit ground under them (a fresh copy of the frame, bounce light, wet ground and snow included), before the clouds'
+  // shadows fall on them too.
+  if (
+    moho::GrassCover& grass = moho::GrassCover::Get();
+    moho::ren_Terrain && terrain != nullptr && grass.IsActive() && mPrimaryTargetLocks[mHead]
+  ) {
+    moho::IWldTerrainRes* const grassMap = moho::REN_GetTerrainRes();
+    moho::CHeightField* const grassField =
+      (grassMap != nullptr && grassMap->mMap != nullptr) ? grassMap->mMap->mHeightField.get() : nullptr;
+    if (grassField != nullptr) {
+      const scfa::gal::RenderProfileScope profileGrass("Grass");
+      moho::CD3DDevice* const grassDevice = moho::D3D_GetDevice();
+      std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
+      grassDevice->GetWriterLock1(headTarget, mHead);
+      grassDevice->SetViewRect(headTarget.get(), mPrimaryTargetLocks[mHead].get(), nullptr, nullptr);
+      moho::ID3DRenderTarget::SurfaceHandle frameCopy{};
+      (void)mPrimaryTargetLocks[mHead]->GetSurface(frameCopy);
+      grassDevice->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+      SetViewportToLocalScreen();
+      if (frameCopy) {
+        const float waterLevel = (grassMap->IsWaterEnabled()) ? grassMap->GetWaterElevation() : -1.0e9f;
+        grass.Render(
+          *mCam, *frameCopy, *grassField, waterLevel, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y
+        );
+      }
+    }
+  }
   // Added in our engine implementation (ren_Clouds): the clouds' shadows on the opaque scene, before
   // effects and water.
   if (terrain != nullptr) {
     moho::SkySim::Get().RenderCloudShadows(*mCam);
-  }
-  // Added in our engine implementation (ren_Weather): wet ground, puddles and snow on the opaque scene, before
-  // effects and water.
-  if (weatherActive) {
-    weather.RenderSurface(*mCam, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y, *terrain);
   }
   {
     const scfa::gal::RenderProfileScope profileEffects("Effects");
@@ -2446,9 +2475,14 @@ void moho::WRenViewport::RenderCompositeTerrain(
   // draw whose pipeline a worker is still building can wait a frame (scfa/gal/PipelineDefer.h); a decal or stratum
   // shader first seen when the camera moved stalled the frame 0.4 s on the driver.
   const scfa::gal::PipelineDeferScope deferPipelines;
+  // Added in our engine implementation (ren_Grass): the terrain pass copies the ground before its decals, and the copy
+  // after them marks where they lie, so the grass keeps off them.
+  moho::GrassCover& grass = moho::GrassCover::Get();
+  grass.BeginFrame(mHead, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y);
   (void)terrain->DrawNormals(
     moho::REN_GetGameTick(), moho::REN_GetSimDeltaSeconds(), mPrimaryTargetLocks[mHead], shadowContext
   );
+  grass.CaptureAfterDecals();
   terrain->DrawTerrainSkirt();
 }
 

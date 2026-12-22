@@ -212,6 +212,12 @@ add_executable(scfa_gamelink_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests
 target_link_libraries(scfa_gamelink_tests PRIVATE scfa_netchannel scfa_monocypher gtest_main)
 add_test(NAME remote_netchannel COMMAND scfa_netchannel_tests)
 add_test(NAME remote_gamelink COMMAND scfa_gamelink_tests)
+# Sealed console lines (moho/console/ConsoleTrailSeal.h): only the standard library and Monocypher.
+add_executable(scfa_console_trail_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/console/ConsoleTrailSealTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/console/ConsoleTrailSeal.cpp")
+target_include_directories(scfa_console_trail_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_console_trail_tests PRIVATE scfa_monocypher gtest_main)
+add_test(NAME console_trail_seal COMMAND scfa_console_trail_tests)
 
 # --- scfa_sim ----------------------------------------------------------------------------
 # The simulation's translation units (src/sim_sources.cmake), in the engine's
@@ -615,6 +621,8 @@ add_executable(scfa_remote_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/r
   "${PROJECT_SOURCE_DIR}/tests/remote/ShotLeadTests.cpp"
   # The state digest's Lua Sync part: equal in two processes though tostring's addresses differ (issue #637).
   "${PROJECT_SOURCE_DIR}/tests/remote/StateDigestTests.cpp" "${PROJECT_SOURCE_DIR}/src/headless/StateDigest.cpp"
+  # The server's content tables by name, and units a client has no blueprint for.
+  "${PROJECT_SOURCE_DIR}/tests/remote/ContentNamesTests.cpp"
   # Plan WP9.5: a beam's create parameters from the server's recorder, through the lane, into the client's beam.
   "${PROJECT_SOURCE_DIR}/src/server/EffectOpEncoder.cpp" "${PROJECT_SOURCE_DIR}/src/server/EffectOpRecorder.cpp")
 target_link_libraries(scfa_remote_tests PRIVATE scfa_sim gtest_main)

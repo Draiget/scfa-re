@@ -1125,13 +1125,48 @@ bool moho::CMauiBitmap::QueueShapeLayers(
 {
   MsdfTextGpuRenderer& renderer = MsdfTextGpuRenderer::Get();
   CD3DPrimBatcher* const primBatcher = &batcher;
+  // Added in our engine implementation: every layer built first, so two filled boxes too large for the raster cache
+  // (a window's glass and its tint) can shade their shared middle in one pass (UiShapeMergeMiddle).
+  static std::vector<UiShapeQuad> sQuads; // the UI draws on one thread
   const auto queue = [&](const std::vector<UiShapeLayer>& layers) {
+    sQuads.clear();
     for (const UiShapeLayer& layer : layers) {
       UiShapeQuad quad;
-      if (!UiShapeBuild(layer, left, top, right, bottom, scale, quad)) {
+      if (UiShapeBuild(layer, left, top, right, bottom, scale, quad)) {
+        sQuads.push_back(quad);
+      }
+    }
+    const auto tooLarge = [](const UiShapeQuad& quad) {
+      const int w = static_cast<int>(std::ceil(quad.mRight) - std::floor(quad.mLeft));
+      const int h = static_cast<int>(std::ceil(quad.mBottom) - std::floor(quad.mTop));
+      return !UiRasterCache::FitsIn(UiRasterCache::kLargeSize, w, h);
+    };
+    for (std::size_t i = 0; i < sQuads.size(); ++i) {
+      // the next filled layer over this one, with only hollow ones between
+      std::size_t j = i + 1;
+      while (j < sQuads.size() && sQuads[j].mHasHole) {
+        ++j;
+      }
+      float middle[4];
+      if (
+        ren_UiShapeMergeMiddles && j < sQuads.size() && tooLarge(sQuads[i]) && tooLarge(sQuads[j]) &&
+        UiShapeMergeMiddle(sQuads[i], sQuads.data() + i + 1, j - i - 1, sQuads[j], middle)
+      ) {
+        if (!renderer.QueueShape(*primBatcher, sQuads[i], mVertexAlpha, middle)) {
+          return false;
+        }
+        for (std::size_t k = i + 1; k < j; ++k) {
+          if (!renderer.QueueShape(*primBatcher, sQuads[k], mVertexAlpha)) {
+            return false;
+          }
+        }
+        if (!renderer.QueueShape(*primBatcher, sQuads[j], mVertexAlpha, middle, &sQuads[i])) {
+          return false;
+        }
+        i = j;
         continue;
       }
-      if (!renderer.QueueShape(*primBatcher, quad, mVertexAlpha)) {
+      if (!renderer.QueueShape(*primBatcher, sQuads[i], mVertexAlpha)) {
         return false;
       }
     }
@@ -1667,6 +1702,37 @@ bool moho::CMauiBitmap::HitTest(
 }
 
 /**
+ * Added in our engine implementation: true when DoRender would draw one solid texture colour, opaque and untinted in
+ * alpha, over the whole of the given rectangle, so nothing drawn under it in the same pass can show.
+ */
+bool moho::CMauiBitmap::CoversOpaquely(
+  const float left,
+  const float top,
+  const float right,
+  const float bottom
+)
+{
+  if (
+    !mShapeLayers.empty() || !mPlots.empty() || mVecPicture >= 0 || mTextureBatches.empty() || mCurrentFrame < 0 ||
+    mCurrentFrame >= static_cast<std::int32_t>(mFrames.size())
+  ) {
+    return false;
+  }
+  const std::int32_t frameIndex = mFrames[mCurrentFrame];
+  if (frameIndex < 0 || frameIndex >= static_cast<std::int32_t>(mTextureBatches.size())) {
+    return false;
+  }
+  const CD3DBatchTexture* const texture = mTextureBatches[frameIndex].get();
+  if (
+    texture == nullptr || !texture->mSolid || (texture->mSolidColor >> 24u) != 0xFFu || (mVertexAlpha >> 24u) != 0xFFu
+  ) {
+    return false;
+  }
+  return Layout(kLayoutLeft) <= left && Layout(kLayoutTop) <= top && Layout(kLayoutRight) >= right &&
+    Layout(kLayoutBottom) >= bottom;
+}
+
+/**
  * Renders the current animation frame's texture batch over the control bounds, as a tiled quad when tiling is enabled
  * or a UV-clipped quad otherwise. No-op when no frames/textures are bound.
  */
@@ -1707,6 +1773,11 @@ void moho::CMauiBitmap::DoRender(
   destRect.z1 = bottom;
 
   const std::shared_ptr<CD3DBatchTexture> texture = mTextureBatches[frameIndex];
+  // Added in our engine implementation (ui_CoverCull): transparent black changes no pixel under any blend the
+  // interface draws with, so it isn't drawn.
+  if (ui_CoverCull && texture->mSolid && texture->mSolidColor == 0u) {
+    return;
+  }
   const std::uint32_t vertexColor = mVertexAlpha;
 
   // Added in our engine implementation: a picture drawn from a design SVG file that the vector pack holds is drawn

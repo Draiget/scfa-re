@@ -1,10 +1,13 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
 // The buttons of the touch scheme Griff in FAF's UI (data/scfa/modules/lua/ui/griff/griffhud.lua): Time and a replay's
-// timeline bar. FAF's controls, layout and skin are stand-ins that take whatever is asked of them.
+// timeline bar, the key actions' rows and the draft's tick with Plus's +. FAF's controls, layout and skin are stand-ins
+// that take whatever is asked of them.
 
+#include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <sstream>
 #include <string>
 #include <gtest/gtest.h>
 
@@ -54,6 +57,41 @@ namespace
       Run(std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()));
     }
   };
+
+  // Each texture of the engine's own that the HUD names (/scfa/...) is in data/scfa, which the game mounts at /scfa:
+  // without it a button is a plain square.
+  TEST_F(
+    LuaGriffHud,
+    TheEnginesOwnTexturesAreInItsData
+  )
+  {
+    Run(R"(
+      named = {}
+      local others = import
+      local bitmaps = {
+        Bitmap = function(parent, texture)
+          if type(texture) == 'string' and string.find(texture, '^/scfa/') then
+            named[texture] = true
+          end
+          return others('a bitmap')
+        end,
+      }
+      function import(name)
+        if name == '/lua/maui/bitmap.lua' then return bitmaps end
+        return others(name)
+      end)");
+    LoadHud();
+    Run("Create(import('the parent'))");
+    std::istringstream names(
+      Str("local list = {} for name in named do table.insert(list, name) end return table.concat(list, ';')")
+    );
+    const std::filesystem::path data = std::filesystem::path(SCFA_GRIFF_LUA_DIR) / ".." / ".." / ".." / "..";
+    int found = 0;
+    for (std::string name; std::getline(names, name, ';'); ++found) {
+      EXPECT_TRUE(std::filesystem::is_regular_file(data / name.substr(std::string("/scfa/").size()))) << name;
+    }
+    EXPECT_GT(found, 0) << "the buttons' key frame";
+  }
 
   // The mouse is where the last finger was, so a map moved down to the screen's bottom opened the bar.
   TEST_F(
@@ -105,5 +143,35 @@ namespace
     Run("Create(import('the parent'))");
     Run("failing = true buttons.keys:HandleEvent({Type = 'ButtonPress'})");
     EXPECT_TRUE(Bool("return warned ~= nil and string.find(warned, 'no actions') ~= nil"));
+  }
+
+  // The touch layer does not know the builders' orders: where the tick with Plus's + does not show, the HUD says it
+  // aside, which leaves a finger on its place to the map.
+  TEST_F(
+    LuaGriffHud,
+    TheTickWithPlusTakesAFingerOnlyWhereItShows
+  )
+  {
+    Run(R"(
+      -- The layout's sizes are stand-ins too, and so is the map's corner the tick stands at without the panels' anchors:
+      -- what is reckoned with them is a stand-in.
+      getmetatable(import('a size')).__sub = function(size) return size end
+      function Griff_Hud() return 0, 0, 0 end
+      function Griff_DraftPlans() return 0 end
+      function Griff_Escapes() return false end
+      function Griff_Marked() end
+      function Griff_HudPlaces(...) said = arg end
+      anchors = {top = -1, left = -1}
+      local tickPlus = buttons.tickplus
+      function tickPlus:Show() self.shown = true end
+      function tickPlus:Hide() self.shown = false end)");
+    Run("Frame({}, 0.1, anchors, false, false, false)");
+    EXPECT_EQ(Num("return said.n"), 30);
+    EXPECT_EQ(Num("return said[30]"), 1) << "the plans it queued would never be built";
+    EXPECT_EQ(Num("return said[20]"), 0) << "the tick takes the finger";
+    EXPECT_FALSE(Bool("return buttons.tickplus.shown"));
+    Run("Frame({}, 0.1, anchors, false, false, true)");
+    EXPECT_EQ(Num("return said[30]"), 0);
+    EXPECT_TRUE(Bool("return buttons.tickplus.shown"));
   }
 } // namespace

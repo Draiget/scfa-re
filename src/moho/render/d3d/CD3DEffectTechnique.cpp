@@ -1566,11 +1566,18 @@ technique EditorMeshFill
           (void)std::snprintf(
             outlineVariant, sizeof(outlineVariant), d3d9Water ? ".water9%08x." : ".waterhd%08x.", fnv1a(waterDetailText)
           );
+        } else if (withTerrainTess) {
+          // terrain_tess.fx is another file than the one whose date the cache checks: its hash names its cache.
+          (void)std::snprintf(
+            outlineVariant,
+            sizeof(outlineVariant),
+            ".tess%08x.",
+            fnv1a(std::string_view(terrainTess.GetPtr(0U, 0U), terrainTess.Size()))
+          );
         }
         const char* const variant = boneTexture
           ? ".bonetex."
-          : (msdfText ? ".msdf."
-                      : (withTerrainTess ? ".tess." : ((editorOutline || withWaterDetail) ? outlineVariant : ".")));
+          : (msdfText ? ".msdf." : ((editorOutline || withWaterDetail || withTerrainTess) ? outlineVariant : "."));
         char weatherVariant[24]{};
         if (!weatherSource.empty()) {
           (void)std::snprintf(weatherVariant, sizeof(weatherVariant), ".weather9%08x", fnv1a(weatherSource));
@@ -1581,9 +1588,15 @@ technique EditorMeshFill
           : editorOutline   ? AppendSource(mergedBuffer, kEditorOutlineSource, sizeof(kEditorOutlineSource) - 1u)
           : withWaterDetail ? waterMerged
                             : mergedBuffer;
+        bool snowTessAppended = false;
         if (snowAppend) {
           if (WeatherSnowFits(std::string_view(source.data(), source.Size()))) {
             source = AppendSource(source, kWeatherSnowSource, sizeof(kWeatherSnowSource) - 1u);
+            // the tessellated build also gets the snow's tessellated twin, when terrain_tess.fx has what it reads
+            if (withTerrainTess && WeatherSnowTessFits(std::string_view(source.data(), source.Size()))) {
+              source = AppendSource(source, kWeatherSnowTessSource, sizeof(kWeatherSnowTessSource) - 1u);
+              snowTessAppended = true;
+            }
           } else {
             snowAppend = false; // a patch took a name the pass reads; the compute pass snows the ground
             scfa::Warnf("Weather: the patched %s lacks what the snow pass reads; no ground snow pass", effectFilePath);
@@ -1596,7 +1609,9 @@ technique EditorMeshFill
             snowVariant,
             sizeof(snowVariant),
             ".snow%08x",
-            fnv1a(std::string_view(kWeatherSnowSource, sizeof(kWeatherSnowSource) - 1u))
+            fnv1a(std::string_view(kWeatherSnowSource, sizeof(kWeatherSnowSource) - 1u)) ^
+              (snowTessAppended ? fnv1a(std::string_view(kWeatherSnowTessSource, sizeof(kWeatherSnowTessSource) - 1u))
+                                : 0U)
           );
         }
         const fa::string cachePath = cacheDirectory + "/" + mName + terrainLevelVariant.c_str() +
@@ -1613,6 +1628,10 @@ technique EditorMeshFill
           effectMacros.push_back(scfa::gal::EffectMacro("FAF_BONE_TEXTURE", "1"));
         } else if (withWaterDetail && d3d9Water) {
           effectMacros.push_back(scfa::gal::EffectMacro("SCFA_D3D9_WATER", "1"));
+        } else if (!weatherSource.empty()) {
+          // Added in our engine implementation: the Direct3D 9 weather passes build without dynamic branches, which
+          // the legacy compiler otherwise weighs for minutes in the snow pass.
+          effectMacros.push_back(scfa::gal::EffectMacro("SCFA_D3D9_WEATHER", "1"));
         }
         const scfa::gal::EffectContext context(useCachePayload, mFile.c_str(), cachePath.c_str(), source, effectMacros);
         mEffect = scfa::gal::Effect::Create(context);

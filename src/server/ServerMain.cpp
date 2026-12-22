@@ -2756,6 +2756,8 @@ namespace
         WriteResult(resultPath, end);
         return kExitBadInput;
       }
+      // The tables by name, so a client whose game data differs reads the views' blueprints and meshes by them.
+      const std::vector<std::uint8_t> contentNames = scfa::remote::EncodeContentNames(contentTables);
       std::map<std::size_t, std::int32_t> viewPlayers;
       const auto& armies = sessionInfo->mLaunchInfo->mArmyLaunchInfo;
       // As each army decides it (CArmyImpl): fog unless the game option
@@ -2772,6 +2774,7 @@ namespace
           }
         }
         net->QueueView(client.uid, launchInfo);
+        net->QueueView(client.uid, contentNames);
         net->QueueView(
           client.uid, scfa::server::MakeGameInfo(mapSizeX, mapSizeZ, playerArmy, client.commandSource, fogOfWar)
         );

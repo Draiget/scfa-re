@@ -187,6 +187,8 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/CRandomStreamSerializer.cpp
   moho/console/CConCommand.cpp
   moho/console/ClientConCommands.cpp
+  moho/console/ConsoleTrailSeal.cpp
+  moho/console/ConsoleTrail.cpp
   moho/console/CVarAccess.cpp
   moho/entity/EntityCategoryLookupResolver.cpp
   moho/misc/StatItem.cpp
@@ -991,6 +993,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/AmbientOcclusionRenderer.cpp
   moho/render/Atmosphere.cpp
   moho/render/BounceLight.cpp
+  moho/render/GrassCover.cpp
   moho/render/DynamicLights.cpp
   moho/render/TemporalAA.cpp
   moho/render/FrameLimiter.cpp

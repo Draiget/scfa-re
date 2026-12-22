@@ -755,6 +755,29 @@ do
             })
             nextPosition = nextPosition + 1
         end
+        -- Grass tufts near the camera: off by default and left alone by the visual presets, as the cloud shadows.
+        if Supported('ren_Grass') then
+            table.insert(video.items, nextPosition, {
+                title = 'Grass',
+                key = 'grass_tufts',
+                advanced = true,
+                requiresGpuPasses = true,
+                type = 'toggle',
+                default = 0,
+                tip = 'Direct3D 12 and Vulkan: tufts of grass on grassy ground when the camera is close, coloured from '
+                    .. 'the ground and swaying in the wind. None on decals, cliffs, water or under units.',
+                set = function(key, value, startup)
+                    ConExecute('ren_Grass ' .. ((tonumber(value) or 0) == 1 and '1' or '0'))
+                end,
+                custom = {
+                    states = {
+                        { text = '<LOC _On>', key = 1 },
+                        { text = '<LOC _Off>', key = 0 },
+                    },
+                },
+            })
+            nextPosition = nextPosition + 1
+        end
         if Supported('ren_Weather') then
             table.insert(video.items, nextPosition, {
                 title = 'Weather',

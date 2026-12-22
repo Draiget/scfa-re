@@ -50,6 +50,7 @@ namespace moho::render
       {"dynlights_quality", "off", "off", "high"},
       {"ray_water_optin", "0", "0", "1"},
       {"ray_bounce_optin", "0", "0", "1"},
+      {"splat_stack", "0", "0", "3"},
     };
 
     const PresetChoice* FindChoice(

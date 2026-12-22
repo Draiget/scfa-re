@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/terrain/MediumFidelityTerrain.h"
+#include "moho/render/GrassCover.h"
 #include "moho/terrain/SplatChunkRenderer.h"
 #include "moho/terrain/SplatBudget.h"
 #include "moho/terrain/TerrainIndexBudget.h"
@@ -1204,6 +1205,8 @@ namespace moho
 
     DrawTriangles();
 
+    // Added in our engine implementation (ren_Grass): the ground before its decals, so the grass can keep off them.
+    GrassCover::Get().CaptureBeforeDecals();
     DrawDecalPass(gameTick, deltaSeconds, WldTerrainDecalType_GlowMask, "TDecalGlowMask");
     DrawDecalPass(gameTick, deltaSeconds, WldTerrainDecalType_Albedo, "TDecals");
     DrawSplatComposite();
