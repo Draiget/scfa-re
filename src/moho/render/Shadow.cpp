@@ -1131,8 +1131,9 @@ namespace moho
       RayScene::PublishOff();
     }
     // Added in our engine implementation: a height field whose surface isn't drawn (the editor's mesh terrain
-    // shown alone) casts nothing; its depth would shadow the ground drawn as models over it.
-    const bool terrainInMap = ren_TerrainSurface;
+    // shown alone) casts nothing; its depth would shadow the ground drawn as models over it. Nor do hills without
+    // Hill Shadows (ren_ShadowHills).
+    const bool terrainInMap = ren_TerrainSurface && shadowfilter::GroundInMap();
     const auto submitRays = [&]() {
       if (rays) {
         (void)RayScene::Instance().Submit(*meshRenderer, meshRenderer->meshes, rayHeightField);

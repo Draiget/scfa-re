@@ -2772,7 +2772,8 @@ namespace
     const std::string init = lua_isstring(L, 1) ? lua_tostring(L, 1) : "";
     const std::string replay = lua_isstring(L, 2) ? lua_tostring(L, 2) : "";
     std::error_code error;
-    const std::filesystem::path folder = std::filesystem::weakly_canonical(DataFolder() / "gamefiles", error);
+    const std::filesystem::path folder =
+      std::filesystem::weakly_canonical(moho::ONLINE_CacheFolder() / "gamefiles", error);
     const std::filesystem::path wanted = std::filesystem::weakly_canonical(moho::PathFromUtf8(init), error);
     const auto [end, at] = std::mismatch(folder.begin(), folder.end(), wanted.begin(), wanted.end());
     if (init.empty() || end != folder.end() || !std::filesystem::is_regular_file(wanted, error)) {
@@ -3779,11 +3780,11 @@ namespace
       PushResult(L, std::unexpected(program.error()));
       return 2;
     }
-    spec.serverProgram = (std::filesystem::path(*program).parent_path() / kServerProgram).string();
+    spec.serverProgram = moho::PathToUtf8(moho::PathFromUtf8(*program).parent_path() / kServerProgram);
     if (!s.realInit.empty()) {
       spec.engineArgs = {"/init", s.realInit};
     }
-    spec.folder = (DataFolder() / "hosted").string();
+    spec.folder = moho::PathToUtf8(DataFolder() / "hosted");
     if (moho::gSessionSaveFolder != nullptr) {
       spec.saveFolder = moho::gSessionSaveFolder(); // issue #577: the host's lobby may restore one of these saves
     }
@@ -5329,6 +5330,11 @@ bool moho::ONLINE_ReturnToLauncherInsteadOfQuitting()
 std::filesystem::path moho::ONLINE_DataFolder()
 {
   return DataFolder();
+}
+
+std::filesystem::path moho::ONLINE_CacheFolder()
+{
+  return scfa::update::GameCacheFolder();
 }
 
 std::string moho::ONLINE_ApiBase()

@@ -48,6 +48,7 @@
 #include "moho/misc/StartupHelpers.h"
 #include "moho/sim/CWldSession.h"
 #include "moho/sim/ISTIDriver.h"
+#include "moho/sim/ReplayKeyframePacing.h"
 #include "moho/sim/Sim.h"
 #include "moho/sim/SimArchiveMode.h"
 #include "moho/sim/SimDriver.h"
@@ -64,7 +65,7 @@ namespace moho
     TConVar<int> gTConVar_replay_KeyframeEvery(
       "replay_KeyframeEvery",
       "Ticks of a replay between the keyframes the viewer keeps to move back to (300: 30 seconds of game time), more "
-      "when saves get slow. 0: none, "
+      "when saves get slow, and on Android when the replay plays faster than normal. 0: none, "
       "and moving back starts from the replay's beginning.",
       &replay_KeyframeEvery
     );
@@ -102,9 +103,6 @@ namespace moho
     constexpr std::size_t kMaxHeldBeats = 3000;
     // Beats that can't come for this long mean the replay has ended before its target.
     constexpr double kFastForwardStallSeconds = 10.0;
-    // A save stops the sim, so the next keyframe waits this many ticks per second the last save took:
-    // at normal speed, saving takes at most 5% of the time however big the game gets.
-    constexpr double kKeyframeTicksPerSaveSecond = 200.0;
     // The first keyframe comes this early: loading it is quicker than starting the replay over, and thinning keeps it.
     constexpr std::int32_t kFirstKeyframeTick = 20;
     // Keyframes this close are the same place as far as a move is concerned.
@@ -126,7 +124,7 @@ namespace moho
     std::uint64_t sKeyframeBytes = 0;
     std::int32_t sLastKeyframeTick = 0;
     bool sKeyframePending = false;
-    double sLastSaveSeconds = 0.0;
+    SReplayKeyframePacing sLastSave;
 
     std::int32_t sTargetTick = -1;
     std::int32_t sStartTick = 0;
@@ -823,7 +821,7 @@ namespace moho
       sMomentLines.clear();
       sKeyframeBytes = 0;
       sLastKeyframeTick = 0;
-      sLastSaveSeconds = 0.0;
+      sLastSave = {};
     }
 
     /** Past the budget: every second one of the older half goes, oldest first, so the newest stay close together. */
@@ -962,13 +960,13 @@ namespace moho
         mArchive = nullptr;
         mFile.reset();
         sKeyframePending = false;
-        sLastSaveSeconds = std::chrono::duration<double>(Clock::now() - mAsked).count();
+        sLastSave = {mAsked, std::chrono::duration<double>(Clock::now() - mAsked).count()};
         if (data.useSuggestedName) {
           std::error_code ignored;
           const std::uintmax_t size = std::filesystem::file_size(mPath, ignored);
           sKeyframeBytes += ignored ? 0u : size;
           sKeyframes[mTick] = SKeyframeFile{mPath, ignored ? 0u : static_cast<std::uint64_t>(size)};
-          scfa::Logf("Replay timeline: keyframe of tick %d saved in %.2f s", mTick, sLastSaveSeconds);
+          scfa::Logf("Replay timeline: keyframe of tick %d saved in %.2f s", mTick, sLastSave.seconds);
           QueueKeyframeCompression(mTick, mPath);
         } else {
           scfa::Warnf("Replay timeline: a keyframe failed at tick %d: %s", mTick, data.saveName.c_str());
@@ -1240,11 +1238,17 @@ namespace moho
       return;
     }
     const std::int32_t tick = session.mGameTick;
-    const std::int32_t spacing =
-      std::max(replay_KeyframeEvery, static_cast<std::int32_t>(sLastSaveSeconds * kKeyframeTicksPerSaveSecond));
+    const std::int32_t spacing = sLastSave.MinimumTicks(replay_KeyframeEvery);
     if (tick < (sLastKeyframeTick == 0 ? kFirstKeyframeTick : sLastKeyframeTick + spacing)) {
       return;
     }
+#if SCFA_PLATFORM_ANDROID // no hidden process (StartKeyframePreparation): the viewer saves every keyframe itself
+    // At +10 the same ticks pass in a tenth of the time, and saving would stop the game far more than 5% of it. A move
+    // back still finds a keyframe within kMaxHeldBeats.
+    if (sLastSave.TooSoon(Clock::now(), tick - sLastKeyframeTick, kMaxHeldBeats)) {
+      return;
+    }
+#endif
     sLastKeyframeTick = tick;
     // The hidden process is past here: this sim needn't stop to save.
     if (sPreparedTick >= tick) {

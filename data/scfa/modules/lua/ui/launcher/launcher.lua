@@ -1606,10 +1606,54 @@ local function OpenHostDialog(launcher)
     local panel = cover.panel
     launcher.hostDialog = cover
 
-    local head = Theme.Title(panel, T('Create game'), low and 18 or 20)
-    LayoutHelpers.AtLeftTopIn(head, panel, at.edge, at.head)
-    local note = Theme.Text(panel, T("Hosted on FAF: players on FAF's own client see it and can join."), 12, C.muted)
-    LayoutHelpers.AtLeftTopIn(note, panel, at.edge, at.note)
+    -- What stays where it is whatever is picked, as a table (ui.lua): the head, the captions, the fields and the map's
+    -- picture and name. The choices, the map list and the buttons are made below.
+    local function Spot(spot, right, down)
+        return { left = spot[1] + right, top = spot[2] + down }
+    end
+    local fixedSpecs = {
+        { 'title', id = 'head', text = T('Create game'), size = low and 18 or 20, at = { left = at.edge, top = at.head } },
+        { 'label', id = 'note', text = T("Hosted on FAF: players on FAF's own client see it and can join."), size = 12,
+            color = C.muted, at = { left = at.edge, top = at.note } },
+        { 'caption', text = T('Title'), at = Spot(at.title, 0, 0) },
+        { 'field', id = 'title', width = at.field, hint = T("The game's name"), maxChars = 60, at = Spot(at.title, 0, 16) },
+        { 'caption', id = 'passwordLabel', text = T('Password'), at = Spot(at.second, 0, 0) },
+        { 'field', id = 'password', width = at.field, hint = T('None: anyone can join'), icon = 'lock', maxChars = 40,
+            at = Spot(at.second, 0, 16) },
+        { 'caption', text = T('Featured mod'), at = Spot(at.mods, 0, 0) },
+        { 'caption', id = 'visLabel', text = T('Who sees it'), at = Spot(at.sees, 0, 0) },
+        { 'caption', id = 'seatsLabel', text = T('Players'), at = Spot(at.second, 0, 0) },
+        { 'caption', id = 'ratingLabel', text = T('Rating range'), at = Spot(at.rating, 0, 0) },
+        { 'field', id = 'min', width = at.limit, hint = T('Any'), maxChars = 5, at = Spot(at.rating, 0, 16) },
+        { 'label', id = 'dash', text = '-', size = 14, color = C.subtle,
+            at = Spot(at.rating, at.limit + (low and 4 or 8), 23) },
+        { 'field', id = 'max', width = at.limit, hint = T('Any'), maxChars = 5,
+            at = Spot(at.rating, at.limit + (low and 14 or 22), 16) },
+        { 'checkbox', id = 'enforce', label = T('Enforce'), at = Spot(at.rating, 2 * at.limit + (low and 22 or 36), 16) },
+        -- on the player's own computer: the join code others need (the master server hands out seats only with it)
+        { 'caption', id = 'codeLabel', text = T('Join code'), at = Spot(at.sees, 0, 0) },
+        { 'field', id = 'code', width = at.side - at.edge, hint = T('None: anyone signed in can join'), icon = 'lock',
+            maxChars = 40, at = Spot(at.sees, 0, 16) },
+    }
+    -- the map: its picture, its name and facts beside it, the search under it (or beside it, low)
+    if not low then
+        table.insert(fixedSpecs, { 'caption', text = T('Map'), at = { left = at.maps, top = 84 } })
+    end
+    table.insert(fixedSpecs, { 'custom', id = 'frame', make = function(parent)
+        local frame = Theme.Panel(parent, C.field, C.line)
+        frame.Height:Set(Scale(at.picture))
+        frame.Width:Set(Scale(at.picture))
+        MapPicture(frame)
+        return frame
+    end, at = { left = at.maps, top = at.mapTop } })
+    table.insert(fixedSpecs, { 'text', id = 'mapTitle', size = 15, color = C.text, bold = true,
+        at = { rightOf = { 'frame', 14 }, right = at.edge, alignTop = 'frame' } })
+    table.insert(fixedSpecs, { 'text', id = 'mapInfo', size = 12, color = C.muted,
+        at = { alignLeft = 'mapTitle', right = at.edge, below = { 'mapTitle', 4 } } })
+    table.insert(fixedSpecs, { 'field', id = 'mapSearch', width = 300, hint = T('Search maps'), icon = 'search', maxChars = 40,
+        at = { left = not low and at.maps or nil, alignLeft = low and 'mapTitle' or nil, right = at.edge } })
+    local fixed = UI.Build(panel, fixedSpecs)
+    local note = fixed.note
     -- Where it runs: on FAF (the players' games link to each other), or on one of our servers, which runs the game and
     -- sends each player what their army sees. Our servers only when a control service of ours is set up.
     local where = 'faf'
@@ -1647,24 +1691,13 @@ local function OpenHostDialog(launcher)
     local function Place(control, spot, right, down)
         LayoutHelpers.AtLeftTopIn(control, panel, spot[1] + right, spot[2] + down)
     end
-    local function Label(text, spot)
-        local caption = Theme.Caption(panel, text)
-        Place(caption, spot, 0, 0)
-        return caption
-    end
 
-    Label(T('Title'), at.title)
-    local titleField = Theme.TextField(panel, at.field, T("The game's name"), nil, 60)
+    local titleField = fixed.title
     titleField.edit:SetText(Prefs.GetFromCurrentProfile('scfa_host_title') or
         (status.login ~= '' and T("%s's game", status.login) or T('My game')))
     titleField:Refresh()
-    Place(titleField, at.title, 0, 16)
+    local passwordLabel, passwordField = fixed.passwordLabel, fixed.password
 
-    local passwordLabel = Label(T('Password'), at.second)
-    local passwordField = Theme.TextField(panel, at.field, T('None: anyone can join'), 'lock', 40)
-    Place(passwordField, at.second, 0, 16)
-
-    Label(T('Featured mod'), at.mods)
     local modChoices = {}
     local modNoteRefresh = nil -- set once the note exists
     local chosenMod = status.loadedMod ~= '' and status.loadedMod or 'faf'
@@ -1719,7 +1752,7 @@ local function OpenHostDialog(launcher)
     ModNote()
     cover.modChoices = modChoices -- for the test walk
 
-    local visLabel = Label(T('Who sees it'), at.sees)
+    local visLabel = fixed.visLabel
     local visibility = 'public'
     local visChoices = {}
     for i, entry in { { 'public', T('Everyone') }, { 'friends', T('Friends only') } } do
@@ -1740,7 +1773,7 @@ local function OpenHostDialog(launcher)
 
     -- On our server: how many of the map's start spots are players. Our servers host players against players, so 2
     -- or more; the AI (Rush) takes the spots left. Remembered between dialogs (0: every spot a player).
-    local seatsLabel = Label(T('Players'), at.second)
+    local seatsLabel = fixed.seatsLabel
     local wantedPlayers = Prefs.GetFromCurrentProfile('scfa_server_players') or 0
     local shownSpots = 0 -- the picked map's start spots (ShowMap, below)
     local function PlayersOn(spots)
@@ -1791,15 +1824,7 @@ local function OpenHostDialog(launcher)
     Place(playersButton, at.second, 0, 16)
     cover.SetPlayers = SetPlayers -- for the test walk
 
-    local ratingLabel = Label(T('Rating range'), at.rating)
-    local minField = Theme.TextField(panel, at.limit, T('Any'), nil, 5)
-    Place(minField, at.rating, 0, 16)
-    local dash = Theme.Text(panel, '-', 14, C.subtle)
-    Place(dash, at.rating, at.limit + (low and 4 or 8), 23)
-    local maxField = Theme.TextField(panel, at.limit, T('Any'), nil, 5)
-    Place(maxField, at.rating, at.limit + (low and 14 or 22), 16)
-    local enforce = Theme.Checkbox(panel, T('Enforce'), function() end)
-    Place(enforce, at.rating, 2 * at.limit + (low and 22 or 36), 16)
+    local ratingLabel, minField, dash, maxField, enforce = fixed.ratingLabel, fixed.min, fixed.dash, fixed.max, fixed.enforce
 
     -- What each place takes: FAF's own settings, or the seats on our server (its game runs FAF's files, open to all).
     local fafOnly = { passwordLabel, passwordField, minField, dash, maxField, enforce, visLabel, ratingLabel }
@@ -1807,10 +1832,7 @@ local function OpenHostDialog(launcher)
         table.insert(fafOnly, choice)
     end
     local serverOnly = { seatsLabel, playersButton, playersNote }
-    -- On the player's own computer: the join code others need (the master server hands out seats only with it).
-    local codeLabel = Label(T('Join code'), at.sees)
-    local codeField = Theme.TextField(panel, at.side - at.edge, T('None: anyone signed in can join'), 'lock', 40)
-    Place(codeField, at.sees, 0, 16)
+    local codeLabel, codeField = fixed.codeLabel, fixed.code
     local ownOnly = { codeLabel, codeField }
     ApplyWhere = function()
         local onServer = where == 'server' or where == 'own'
@@ -1850,32 +1872,10 @@ local function OpenHostDialog(launcher)
     end
     ApplyWhere()
 
-    -- The map: its picture, a search and the maps on this computer, by name.
+    -- The maps on this computer, by name, under the search.
     local right = function() return panel.Right() - Scale(at.edge) end
     local mapLeft = function() return panel.Left() + Scale(at.maps) end
-    if not low then
-        local mapCaption = Theme.Caption(panel, T('Map'))
-        mapCaption.Left:Set(mapLeft)
-        LayoutHelpers.AtTopIn(mapCaption, panel, 84)
-    end
-    local frame = Theme.Panel(panel, C.field, C.line)
-    frame.Left:Set(mapLeft)
-    LayoutHelpers.AtTopIn(frame, panel, at.mapTop)
-    frame.Height:Set(Scale(at.picture))
-    frame.Width:Set(Scale(at.picture))
-    MapPicture(frame)
-    local mapTitle = Theme.Cell(panel, 15, C.text, true)
-    mapTitle.Left:Set(function() return frame.Right() + Scale(14) end)
-    mapTitle.Right:Set(right)
-    mapTitle.Top:Set(frame.Top)
-    local mapInfo = Theme.Cell(panel, 12, C.muted)
-    mapInfo.Left:Set(mapTitle.Left)
-    mapInfo.Right:Set(right)
-    mapInfo.Top:Set(function() return mapTitle.Bottom() + Scale(4) end)
-    -- Under the picture, or beside it under the map's name.
-    local mapSearch = Theme.TextField(panel, 300, T('Search maps'), 'search', 40)
-    mapSearch.Left:Set(low and mapTitle.Left or mapLeft)
-    mapSearch.Right:Set(right)
+    local frame, mapTitle, mapInfo, mapSearch = fixed.frame, fixed.mapTitle, fixed.mapInfo, fixed.mapSearch
     mapSearch.Width:Set(function() return mapSearch.Right() - mapSearch.Left() end)
     mapSearch.Top:Set(function() return frame.Bottom() + (low and -mapSearch.Height() or Scale(12)) end)
     -- Under the search: how many players, how big, in which order (remembered between dialogs).
@@ -3464,14 +3464,10 @@ function Launcher:FetchReplayMap(path, folder, onStatus, resumeLive, active)
     return true
 end
 
---- A replay's sim mods from FAF's mod vault (each version by uid), installed where the game sees them at once; then
---- Watch goes on. One the vault doesn't have: it says so, and Watch again plays without it.
-function Launcher:FetchReplayMods(path, uids, onStatus, resumeLive, active)
-    local function Say(text, bad)
-        if onStatus then
-            pcall(onStatus, text, bad)
-        end
-    end
+--- One version of a mod from FAF's mod vault, by its uid, installed where the game sees it at once: true, else false
+--- and why. For a thread, as it waits for the vault and the download. `active` (optional) says whether it is still
+--- wanted, asked before the download.
+function Launcher:FetchMod(uid, active)
     local function Wait(id)
         local state = FafLibrary_Job(id)
         while state and state.state == 'working' do
@@ -3479,6 +3475,32 @@ function Launcher:FetchReplayMods(path, uids, onStatus, resumeLive, active)
             state = FafLibrary_Job(id)
         end
         return state
+    end
+    local id, why = FafLibrary_Api('/data/modVersion', { filter = 'uid=="' .. uid .. '"', ['page[size]'] = '1' })
+    local state = id and Wait(id)
+    if active and not active() then
+        return false
+    end
+    local version = state and state.state == 'done' and state.data and state.data.data and state.data.data[1]
+    local url = version and version.attributes and version.attributes.downloadUrl
+    if not url then
+        return false, why or (state and state.state == 'failed' and state.message) or T("not in FAF's mod vault")
+    end
+    local job, err = FafLibrary_InstallMod({ url = url, uid = uid })
+    state = job and Wait(job)
+    if not state or state.state ~= 'done' then
+        return false, err or (state and state.message)
+    end
+    return true
+end
+
+--- A replay's sim mods from FAF's mod vault (each version by uid), installed where the game sees them at once; then
+--- Watch goes on. One the vault doesn't have: it says so, and Watch again plays without it.
+function Launcher:FetchReplayMods(path, uids, onStatus, resumeLive, active)
+    local function Say(text, bad)
+        if onStatus then
+            pcall(onStatus, text, bad)
+        end
     end
     if not rawget(_G, 'FafLibrary_Api') then
         return false, T("the replay's sim mods aren't here, and FAF's mod vault can't be asked")
@@ -3490,19 +3512,10 @@ function Launcher:FetchReplayMods(path, uids, onStatus, resumeLive, active)
         for index, uid in uids do
             if active and not active() then return end
             Say(T("Getting the replay's sim mods from FAF's mod vault (%d of %d)...", index, table.getn(uids)))
-            local id, why = FafLibrary_Api('/data/modVersion', { filter = 'uid=="' .. uid .. '"', ['page[size]'] = '1' })
-            local state = id and Wait(id)
+            local fetched, why = self:FetchMod(uid, active)
             if active and not active() then return end
-            local version = state and state.state == 'done' and state.data and state.data.data and state.data.data[1]
-            local url = version and version.attributes and version.attributes.downloadUrl
-            if url then
-                local job, err = FafLibrary_InstallMod({ url = url, uid = uid })
-                state = job and Wait(job)
-                if not job or not state or state.state ~= 'done' then
-                    table.insert(failures, uid .. ' (' .. tostring(err or (state and state.message)) .. ')')
-                end
-            else
-                table.insert(failures, uid .. ' (' .. tostring(why or T("not in FAF's mod vault")) .. ')')
+            if not fetched then
+                table.insert(failures, uid .. ' (' .. tostring(why) .. ')')
             end
         end
         if failures[1] then

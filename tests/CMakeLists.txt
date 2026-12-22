@@ -21,6 +21,15 @@ set_target_properties(scfa_peer_transport_tests PROPERTIES FOLDER "Tests/Existin
 add_test(NAME net_peer_transport COMMAND scfa_peer_transport_tests)
 set_tests_properties(net_peer_transport PROPERTIES LABELS "Existing")
 
+# One argument in a command line as CommandLineToArgvW reads it back (src/platform/CommandLineQuote.h), checked against
+# CommandLineToArgvW itself; Linux and macOS run the same file on GetCommandLine (cmake/ScfaPosix.cmake).
+add_executable(scfa_command_line_quote_tests EXCLUDE_FROM_ALL platform/CommandLineQuoteTests.cpp)
+target_include_directories(scfa_command_line_quote_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_command_line_quote_tests PRIVATE gtest_main shell32)
+set_target_properties(scfa_command_line_quote_tests PROPERTIES FOLDER "Tests/Platform")
+add_test(NAME command_line_quote COMMAND scfa_command_line_quote_tests)
+set_tests_properties(command_line_quote PROPERTIES LABELS "Platform")
+
 # platform::net (issue #259): loopback sockets and the socket events the lockstep transport
 # waits on; Linux runs the same file on NetPosix.cpp (cmake/ScfaPosix.cmake).
 add_executable(scfa_platform_net_tests EXCLUDE_FROM_ALL net/PlatformNetTests.cpp)
@@ -352,8 +361,8 @@ if(EXISTS "${_scfa_math_types_golden}")
 endif()
 
 # Added in our engine implementation (replay timeline): reading a replay's length leaves
-# the stream as it was (tests/replay).
-add_executable(scfa_replay_scan_tests EXCLUDE_FROM_ALL replay/ReplayScanTests.cpp)
+# the stream as it was, and the keyframes the viewer saves itself keep to 5% of the time (tests/replay).
+add_executable(scfa_replay_scan_tests EXCLUDE_FROM_ALL replay/ReplayScanTests.cpp replay/ReplayKeyframePacingTests.cpp)
 target_link_libraries(scfa_replay_scan_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_replay_scan_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME replay_scan COMMAND scfa_replay_scan_tests)
@@ -416,6 +425,13 @@ target_compile_definitions(scfa_fa_lua_tests PRIVATE
 set_target_properties(scfa_fa_lua_tests PROPERTIES FOLDER "Tests/Zip")
 add_test(NAME fa_lua_overrides COMMAND scfa_fa_lua_tests)
 set_tests_properties(fa_lua_overrides PROPERTIES LABELS "Zip")
+
+# Added in our engine implementation: sealed console lines (moho/console/ConsoleTrailSeal.h).
+add_executable(scfa_console_trail_tests EXCLUDE_FROM_ALL console/ConsoleTrailSealTests.cpp console/ConsoleTrailHookTests.cpp)
+target_link_libraries(scfa_console_trail_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_console_trail_tests PROPERTIES FOLDER "Tests/Console")
+add_test(NAME console_trail_seal COMMAND scfa_console_trail_tests)
+set_tests_properties(console_trail_seal PROPERTIES LABELS "Console")
 
 # Added in our engine implementation (#247): the user preferences from several
 # threads at once (tests/prefs); fails without USER_PreferencesLock.
@@ -786,6 +802,35 @@ target_compile_features(scfa_modern_lighting_tests PRIVATE cxx_std_20)
 target_link_libraries(scfa_modern_lighting_tests PRIVATE gtest_main)
 
 add_test(NAME modern_lighting_patch COMMAND scfa_modern_lighting_tests)
+
+# Native layout of the declarative interface layer (src/moho/ui/UiLayoutSolver, ui_NativeLayout): pure C++.
+#
+#   cmake --build --preset clang-x64-release --target scfa_ui_layout_tests
+add_executable(scfa_ui_layout_tests EXCLUDE_FROM_ALL ui/UiLayoutSolverTests.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/ui/UiLayoutSolver.cpp)
+target_include_directories(scfa_ui_layout_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_ui_layout_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_ui_layout_tests PRIVATE gtest_main)
+
+add_test(NAME ui_layout_solver COMMAND scfa_ui_layout_tests)
+
+# Decal early-out patch of terrain.fx (src/moho/terrain/TerrainDecalPatch, ren_DecalEarlyOut): pure text in, text out. With
+# SCFA_STOCK_FX_DIR set it patches FAF's stock terrain.fx and checks that the patches after it in the chain still apply.
+#
+#   cmake --build --preset clang-x64-release --target scfa_terrain_decal_tests
+add_executable(scfa_terrain_decal_tests EXCLUDE_FROM_ALL terrain/TerrainDecalPatchTests.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/terrain/TerrainDecalPatch.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/lighting/ModernLightingPatch.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/lights/LightTexture.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/shadow/ShadowEffectPatch.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/lights/LightEffectPatch.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/TerrainWaterLevelPatch.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/WaterEffectPatch.cpp)
+target_include_directories(scfa_terrain_decal_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_terrain_decal_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_terrain_decal_tests PRIVATE gtest_main)
+
+add_test(NAME terrain_decal_patch COMMAND scfa_terrain_decal_tests)
 
 # Ambient occlusion (src/scfa/gal/backends/common/AmbientOcclusion.h): the arithmetic, and the shaders run on a software Direct3D 11 device (WARP).
 #

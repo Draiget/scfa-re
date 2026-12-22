@@ -187,6 +187,8 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/CRandomStreamSerializer.cpp
   moho/console/CConCommand.cpp
   moho/console/ClientConCommands.cpp
+  moho/console/ConsoleTrailSeal.cpp
+  moho/console/ConsoleTrail.cpp
   moho/console/CVarAccess.cpp
   moho/entity/EntityCategoryLookupResolver.cpp
   moho/misc/StatItem.cpp
@@ -356,6 +358,8 @@ set(SCFA_ENGINE_SOURCES
   moho/terrain/StratumMaterial.cpp
   moho/terrain/splat/CWldSplat.cpp
   moho/terrain/TerrainCommon.cpp
+  moho/terrain/TerrainDecalEarlyOut.cpp
+  moho/terrain/TerrainDecalPatch.cpp
   moho/terrain/TerrainDynamicTextureHelpers.cpp
   moho/terrain/TerrainFactory.cpp
   moho/terrain/TerrainShaderVars.cpp
@@ -991,6 +995,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/AmbientOcclusionRenderer.cpp
   moho/render/Atmosphere.cpp
   moho/render/BounceLight.cpp
+  moho/render/GrassCover.cpp
   moho/render/DynamicLights.cpp
   moho/render/TemporalAA.cpp
   moho/render/FrameLimiter.cpp
@@ -1032,6 +1037,8 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/UiArt.cpp
   moho/ui/UiArtSvg.cpp
   moho/ui/UiArtLua.cpp
+  moho/ui/UiLayoutLua.cpp
+  moho/ui/UiLayoutSolver.cpp
   moho/ui/UiShape.cpp
   moho/ui/UiShapeLua.cpp
   moho/ui/UiVecPack.cpp
@@ -1195,9 +1202,11 @@ set(SCFA_ENGINE_SOURCES
   moho/app/LauncherLibrary.cpp
   moho/app/LauncherPaths.cpp
   moho/app/LauncherPhoneShare.cpp
+  moho/app/LauncherProfile.cpp
   moho/app/LauncherUpdates.cpp
   moho/app/MapGenerator.cpp
   moho/app/OnlineLauncher.cpp
+  moho/app/ProfileFile.cpp
   moho/app/SteamStatus.cpp
   moho/app/OutsideLaunch.cpp
   moho/app/ServerRoomUi.cpp

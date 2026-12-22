@@ -37,6 +37,7 @@ namespace scfa::online
     std::string publicHost;
     std::int32_t hostUid = 0;
     std::string hostName;
+    // Paths here are UTF-8 text (update/Utf8Path.h), as platform::process takes them.
     std::string serverProgram;           ///< the server beside the game (server_x64.exe / server.exe)
     std::vector<std::string> engineArgs; ///< the game's data switches, e.g. "/init", "init_faf.lua"
     std::string folder;                  ///< its match file, the server's output and log

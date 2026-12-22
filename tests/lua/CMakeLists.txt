@@ -13,6 +13,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLanguageTests.cpp
   LuaMetatableTests.cpp
   LuaOrdersHookTests.cpp
+  LuaConstructionHookTests.cpp
   LuaParserTests.cpp
   LuaBaseLibTests.cpp
   LuaStringLibTests.cpp
@@ -33,8 +34,10 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLauncherDownloadsTests.cpp
   LuaLauncherReplaysTests.cpp
   LuaLauncherPreloadTests.cpp
+  LuaLauncherProfileFileTests.cpp
   LuaLauncherNotifyTests.cpp
   LuaLauncherHostedMenuTests.cpp
+  LuaLauncherOptionsLogTests.cpp
   LuaLauncherGameSortTests.cpp
   LuaLauncherObserveTests.cpp
   LuaUiScaleTests.cpp
@@ -54,6 +57,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaBuildModeHookTests.cpp
   LuaGriffHudTests.cpp
   LuaGriffCameraTests.cpp
+  LuaGriffDraftTests.cpp
   LuaGriffKeysTests.cpp
   LuaReplayEventsTests.cpp
   LuaLobbyPingTests.cpp

@@ -11,6 +11,7 @@
 
 #include "online/ControlService.h"
 #include "online/Json.h"
+#include "update/Utf8Path.h"
 
 // Added in our engine implementation: see HostedGame.h.
 
@@ -144,12 +145,12 @@ namespace scfa::online
     const std::string& matchPath
   )
   {
-    const std::filesystem::path out = std::filesystem::path(spec.folder) / "out";
+    const std::filesystem::path out = moho::PathFromUtf8(spec.folder) / "out";
     std::vector<std::string> args{
       "--match",
       matchPath,
       "--out",
-      out.string(),
+      moho::PathToUtf8(out),
       "--listen",
       "0.0.0.0:" + std::to_string(spec.port),
       "--lobby-seconds",
@@ -168,14 +169,16 @@ namespace scfa::online
     ControlServiceClient* const control
   )
   {
-    if (spec.serverProgram.empty() || !std::filesystem::exists(spec.serverProgram)) {
+    const std::filesystem::path program = moho::PathFromUtf8(spec.serverProgram);
+    std::error_code error;
+    if (spec.serverProgram.empty() || !std::filesystem::exists(program, error)) {
       return std::unexpected("no server program at " + spec.serverProgram);
     }
     if (spec.scenarioFile.empty() || spec.hostUid <= 0 || spec.port == 0u) {
       return std::unexpected(std::string("a hosted game needs a map, the player's FAF id and a port"));
     }
-    std::error_code error;
-    std::filesystem::create_directories(std::filesystem::path(spec.folder) / "out", error);
+    const std::filesystem::path folder = moho::PathFromUtf8(spec.folder);
+    std::filesystem::create_directories(folder / "out", error);
     if (error) {
       return std::unexpected("can't make " + spec.folder + ": " + error.message());
     }
@@ -183,19 +186,17 @@ namespace scfa::online
     game->mSpec = spec;
     game->mControl = control;
     game->mSeats = MakeHostedSeats(spec);
-    const std::string matchPath = (std::filesystem::path(spec.folder) / "match.lua").string();
+    const std::filesystem::path matchFile = folder / "match.lua";
+    const std::string matchPath = moho::PathToUtf8(matchFile);
     {
-      std::ofstream file(matchPath, std::ios::binary | std::ios::trunc);
+      std::ofstream file(matchFile, std::ios::binary | std::ios::trunc);
       file << HostedMatchFile(spec, game->mSeats, static_cast<std::uint32_t>(std::random_device{}()));
       if (!file) {
         return std::unexpected("unwritable: " + matchPath);
       }
     }
     auto server = platform::process::Child::Spawn(
-      spec.serverProgram,
-      HostedServerArgs(spec, matchPath),
-      std::filesystem::path(spec.serverProgram).parent_path().string(),
-      game->LogFile()
+      spec.serverProgram, HostedServerArgs(spec, matchPath), moho::PathToUtf8(program.parent_path()), game->LogFile()
     );
     if (!server) {
       return std::unexpected(server.error());
@@ -239,7 +240,7 @@ namespace scfa::online
     if (!mLobbyOpen && now - mLogReadAt >= std::chrono::milliseconds(250)) {
       mLogReadAt = now;
       // The server says "Lobby open for <n> s, hosted by uid <uid>" once its port takes players (ServerMain.cpp).
-      std::ifstream log(LogFile(), std::ios::binary);
+      std::ifstream log(moho::PathFromUtf8(LogFile()), std::ios::binary);
       for (std::string line; !mLobbyOpen && std::getline(log, line);) {
         mLobbyOpen = line.find("Lobby open for") != std::string::npos;
       }
@@ -249,7 +250,7 @@ namespace scfa::online
 
   std::string HostedGame::LogFile() const
   {
-    return (std::filesystem::path(mSpec.folder) / "server.out").string();
+    return moho::PathToUtf8(moho::PathFromUtf8(mSpec.folder) / "server.out");
   }
 
   std::string HostedGame::Status() const

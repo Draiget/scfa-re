@@ -46,7 +46,7 @@ All but the first are live (effect parameters `scfaModernLight`, `scfaModernLigh
 Options > Video > Visual preset > High turns every addition on at its best look, short of the two costliest levels:
 modern lighting, ambient occlusion High, the wave simulation with foam and wakes, water quality High with
 reflections, caustics and detailed water, the near shadow cascades, shadow filtering High (not Ultra's 4096 map),
-TAA with medium sharpening (FXAA off), the colour grade, 16x texture filtering, soft particles High, atmosphere,
+TAA with medium sharpening (FXAA off), the film colour grade (`ren_Grade 2`), 16x texture filtering, soft particles High, atmosphere,
 wide bloom, dynamic lights High (not Ultra), and on a card that traces rays the ray-traced water reflections and
 bounce light. The rows options.lua adds outside the engine's table follow it too: HDR (Film), ray-traced ambient
 light and the computed sky with clouds. Balanced stays the preset a new profile starts on

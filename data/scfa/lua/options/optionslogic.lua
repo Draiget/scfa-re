@@ -217,6 +217,21 @@ do
                     video.items = kept
                 end
             end
+            -- Options marked requiresGpuPasses draw with passes only Direct3D 12 and Vulkan have (grass): left out elsewhere.
+            if info.api ~= '' and info.api ~= 'd3d12' and info.api ~= 'vulkan' then
+                local video = data and data.video
+                if video and video.items then
+                    local kept = {}
+                    for _, item in video.items do
+                        if item.requiresGpuPasses then
+                            optionItemMap[item.key] = nil
+                        else
+                            table.insert(kept, item)
+                        end
+                    end
+                    video.items = kept
+                end
+            end
             if info.api ~= '' and info.api ~= syncedApi then
                 syncedApi = info.api
                 local video = data and data.video

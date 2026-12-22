@@ -418,27 +418,42 @@ function MapPicture(frame)
 end
 
 --- A row of short choices, one of them chosen (a filter's "Any, 2, 4, 6, 8+"): {key, label} each; onPick(key).
---- :Set(key) marks one. Its width is its chips'; the caller places its left and top.
-function Chips(parent, entries, onPick, height)
+--- :Set(key) marks one. Its width is its chips'; the caller places its left and top. Given `wrapRight`, a function of
+--- the x the chips have to stay left of, those that would pass it go on rows below, and its height counts the rows.
+function Chips(parent, entries, onPick, height, wrapRight)
     local chips = Group(parent)
     chips:DisableHitTest()
-    LayoutHelpers.SetHeight(chips, height or 24)
+    local rowHeight, gap = height or 24, 6
     chips.items = {}
+    -- Each chip's row and its distance from the chips' left, from the widths alone: the places and the height follow
+    -- from these, so the height waits for no place, and a caller may hang the chips from their bottom.
+    local function Flow()
+        local limit = wrapRight and wrapRight() - chips.Left()
+        local places, row, x = {}, 1, 0
+        for i, chip in chips.items do
+            local width = chip.Width()
+            if i > 1 then
+                x = x + Scale(gap)
+                if limit and x + width > limit then
+                    row, x = row + 1, 0
+                end
+            end
+            places[i] = { row = row, x = x }
+            x = x + width
+        end
+        return places, row
+    end
     for i, entry in entries do
+        local index = i -- for the functions below: FA's Lua gives them the loop's own variable as nil once it is over
         local chip = Theme.Panel(chips, C.field, C.line)
         chip.key = entry[1]
         chip.label = Theme.Text(chip, entry[2], 12, C.muted, true)
         LayoutHelpers.AtCenterIn(chip.label, chip)
-        chip.Top:Set(chips.Top)
-        chip.Bottom:Set(chips.Bottom)
-        chip.Height:Set(function() return chip.Bottom() - chip.Top() end)
         chip.Width:Set(function() return chip.label.Width() + Scale(20) end)
-        if i == 1 then
-            chip.Left:Set(chips.Left)
-        else
-            local before = chips.items[i - 1]
-            chip.Left:Set(function() return before.Right() + Scale(6) end)
-        end
+        chip.Height:Set(function() return Scale(rowHeight) end)
+        chip.Left:Set(function() return chips.Left() + Flow()[index].x end)
+        chip.Top:Set(function() return chips.Top() + (Flow()[index].row - 1) * (Scale(rowHeight) + Scale(gap)) end)
+        chip.Bottom:Set(function() return chip.Top() + chip.Height() end)
         Theme.HitArea(chip, function(self, event)
             if event.Type == 'MouseEnter' then
                 chip.over = true
@@ -458,8 +473,25 @@ function Chips(parent, entries, onPick, height)
         end)
         chips.items[i] = chip
     end
-    local last = chips.items[table.getn(chips.items)]
-    chips.Width:Set(function() return last.Right() - chips.Left() end)
+    chips.Width:Set(function()
+        local widest = 0
+        for _, chip in chips.items do
+            widest = math.max(widest, chip.Right() - chips.Left())
+        end
+        return widest
+    end)
+    chips.Height:Set(function()
+        local _, rows = Flow()
+        return rows * Scale(rowHeight) + (rows - 1) * Scale(gap)
+    end)
+    --- The width of all the chips in one row, wherever they stand: for a caller that places them by whether they fit.
+    chips.RowWidth = function(self)
+        local width = 0
+        for i, chip in self.items do
+            width = width + chip.Width() + (i > 1 and Scale(gap) or 0)
+        end
+        return width
+    end
     chips.Paint = function(self)
         for _, chip in self.items do
             local chosen = chip.key == self.chosen

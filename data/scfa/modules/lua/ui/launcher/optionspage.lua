@@ -2,7 +2,8 @@
 -- scfa's hook), drawn in the launcher's look. A tab per section and a search over all of them; toggles as
 -- dropdowns of their states, sliders with their value. Changes wait for Apply, which goes through FAF's options logic
 -- (optionsLogic.SetCurrent), so an option that needs a restart or a check ("keep these settings?") asks as in FAF's own
--- screen. A Profile tab switches profiles (each profile has its own options).
+-- screen. A Profile tab switches profiles (each profile has its own options) and takes one to another device as a file
+-- (profilefile.lua).
 
 local UIUtil = import('/lua/ui/uiutil.lua')
 local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
@@ -12,6 +13,7 @@ local Lang = import('/scfa/modules/lua/ui/launcher/lang.lua')
 local T, N = Lang.T, Lang.N
 local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local ProfileFile = import('/scfa/modules/lua/ui/launcher/profilefile.lua')
 local C = Theme.Colors
 local Scale = Theme.Scale
 
@@ -200,6 +202,18 @@ function Model(view)
         return count
     end
 
+    --- The changed options as `key=value`, in the keys' order: what the log says an apply changed.
+    function view:ChangedNames()
+        local names = {}
+        for key, value in self.pending do
+            if self.current[key] ~= value then
+                table.insert(names, tostring(key) .. '=' .. (type(value) == 'table' and 'table' or tostring(value)))
+            end
+        end
+        table.sort(names)
+        return names
+    end
+
     function view:Set(item, value)
         if self.Hush then
             self:Hush()
@@ -251,11 +265,13 @@ function Model(view)
             end)
         end)
         local changed = self:Changed()
+        local names = self:ChangedNames()
         local done, why = pcall(logic.SetCurrent, CopyTable(self.pending))
         if not done then
             WARN('LAUNCHER: options failed to apply: ' .. tostring(why))
         end
-        LOG('LAUNCHER: options applied (' .. changed .. ' changed)')
+        LOG('LAUNCHER: options applied (' .. changed .. ' changed' ..
+            (changed > 0 and ': ' .. table.concat(names, ', ') or '') .. ')')
         self:Load()
         self:Paint()
     end
@@ -575,6 +591,15 @@ function Build(launcher, page)
                     current = index == current })
             end
             table.insert(entries, { kind = 'manage', title = T('Create, rename or delete profiles') })
+            -- The launcher's alone: a game's options window has no vault to get mods from, and a game's profile stays.
+            if launcher.FetchMod and ProfileFile.Available() then
+                table.insert(entries, { kind = 'header', title = T('Profile file: for another device or a new install') })
+                table.insert(entries, { kind = 'export', title = T('Export this profile'), button = T('Export'),
+                    about = T('Its options, keys and the list of its UI mods that are on, as one file. ' ..
+                        'Nothing of the FAF sign-in.') })
+                table.insert(entries, { kind = 'import', title = T('Import a profile'), button = T('Import'),
+                    about = T("It becomes a new profile. UI mods that aren't here download from FAF's vault.") })
+            end
             return entries
         end
         if filter ~= '' then
@@ -790,7 +815,7 @@ function Build(launcher, page)
                 prevSliderDestroy(self)
             end
         end
-        -- A profile: Use; the manager: FAF's profile dialog.
+        -- A profile: Use; the manager: FAF's profile dialog; a profile's file: its export and import.
         row.use = Theme.Button(area, T('Use'), function()
             local entry = row.entry
             if entry and entry.kind == 'profile' then
@@ -809,6 +834,24 @@ function Build(launcher, page)
                         end)
                     end)
                 end)
+            elseif entry and (entry.kind == 'export' or entry.kind == 'import') then
+                -- How far it is stands in the entry's line of help. The page may be gone when it ends.
+                local function Say(text, bad)
+                    view.fileSaid = { kind = entry.kind, text = text, bad = bad }
+                    if launcher.optionsView == view then
+                        view:Paint()
+                    end
+                end
+                if entry.kind == 'export' then
+                    ProfileFile.Export(Say)
+                else
+                    ProfileFile.Import(launcher, Say, function()
+                        if launcher.optionsView == view then
+                            view:Load()
+                            view:Refresh()
+                        end
+                    end)
+                end
             end
         end, 'secondary', { width = size.use })
         row.use.Right:Set(function() return Right() - Scale(size.right) end)
@@ -852,9 +895,10 @@ function Build(launcher, page)
             row.entry = entry
             local kind = entry and entry.kind
             local item = entry and entry.item
-            Theme.SetVisible(row.back, kind == 'item' or kind == 'profile' or kind == 'manage')
-            Theme.SetVisible(row.title, kind == 'item' or kind == 'profile' or kind == 'manage')
-            Theme.SetVisible(row.about, kind == 'item')
+            local isFile = kind == 'export' or kind == 'import'
+            Theme.SetVisible(row.back, kind == 'item' or kind == 'profile' or kind == 'manage' or isFile)
+            Theme.SetVisible(row.title, kind == 'item' or kind == 'profile' or kind == 'manage' or isFile)
+            Theme.SetVisible(row.about, kind == 'item' or isFile)
             Theme.SetVisible(row.heading, kind == 'header')
             local isToggle = kind == 'item' and item.type == 'toggle'
             local isSlider = kind == 'item' and item.type == 'slider'
@@ -869,7 +913,7 @@ function Build(launcher, page)
             end
             Theme.SetVisible(row.value, isSlider)
             Theme.SetVisible(row.sliderArea, isSlider)
-            Theme.SetVisible(row.use, kind == 'profile' or kind == 'manage')
+            Theme.SetVisible(row.use, kind == 'profile' or kind == 'manage' or isFile)
             if kind == 'header' then
                 Theme.SetText(row.heading, Theme.Upper(entry.title))
             elseif kind == 'item' then
@@ -878,6 +922,7 @@ function Build(launcher, page)
                 Theme.SetText(row.title, Text(item.title))
                 local help = Help(item)
                 Theme.SetText(row.about, FitLine(row.about, help ~= '' and help or T('No description yet.')))
+                Theme.SetColor(row.about, C.subtle)
                 Theme.SetColor(row.title, changed and C.accent or C.text)
                 row.back:SetSolidColor(changed and Theme.WithAlpha(C.accent, 0.06) or C.clear)
                 if isToggle then
@@ -903,6 +948,15 @@ function Build(launcher, page)
                 Theme.SetColor(row.title, C.muted)
                 row.back:SetSolidColor(C.clear)
                 row.use:SetLabel(T('Manage profiles'))
+                row.use:SetEnabled(not launcher.hosted)
+            elseif isFile then
+                local said = self.fileSaid and self.fileSaid.kind == kind and self.fileSaid
+                Theme.SetText(row.title, entry.title)
+                Theme.SetColor(row.title, C.text)
+                Theme.SetText(row.about, FitLine(row.about, said and said.text or entry.about))
+                Theme.SetColor(row.about, said and (said.bad and C.bad or C.accent) or C.subtle)
+                row.back:SetSolidColor(C.clear)
+                row.use:SetLabel(entry.button)
                 row.use:SetEnabled(not launcher.hosted)
             end
         end

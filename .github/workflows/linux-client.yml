@@ -33,6 +33,13 @@ on:
       - "data/scfa/lua/ui/dialogs/options.lua" # with the hook on FAF's options dialog
       - "data/scfa/lua/ui/uimain.lua" # and the uimain hook's server-game notices
       - "data/scfa/modules/lua/ui/game/replay_events.lua" # and the replay bar's key moments
+      - "data/scfa/lua/ui/game/construction.lua" # and the construction panel hook (Griff's build icons)
+      - "data/scfa/lua/ui/controls/popups/popup.lua" # and the popup hook
+      - "data/scfa/lua/ui/dialogs/eschandler.lua" # and the Esc handler hook
+      - "data/scfa/modules/lua/ui/fafstart.lua" # and the front end's start
+      - "data/scfa/modules/lua/ui/restart.lua" # and the restart prompt
+      - "data/scfa/modules/lua/ui/lobby/**" # and the lobby restore
+      - "data/fa-lua/**" # and the FAF Lua replacements scfa-lua.nx2 ships (the build grid's test)
       - "CMakeLists.txt"
       - "CMakePresets.json"
       - ".github/workflows/linux-client.yml"
