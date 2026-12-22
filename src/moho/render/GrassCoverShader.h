@@ -388,6 +388,12 @@ void GrassCullCS(uint3 id : SV_DispatchThreadID)
             return;
         }
     }
+    // pebbles on bare ground the smallest, snowed stones a little larger, ice shards the tallest; a stone under the
+    // smallest drawn size on screen (the tuft's own test used a full tuft's height) is left out, not a flickering speck
+    const float stoneSize = (kind > 2.5 ? 1.2 : (kind > 1.5 ? 0.55 : 0.4)) * lerp(0.35, 1.1, seed * seed);
+    if (kind > 0.5 && pixels * stoneSize < Wind.w) {
+        return;
+    }
 
     uint slot;
     GrassArgs.InterlockedAdd(4, 1u, slot);
@@ -397,9 +403,7 @@ void GrassCullCS(uint3 id : SV_DispatchThreadID)
     GrassTuft tuft;
     tuft.foot = foot;
     // tallest in the middle of a clump, short in the thin grass between, lower where the ground is less grassy
-    // pebbles on bare ground the smallest, snowed stones a little larger, ice shards the tallest
-    const float stoneSize = kind > 2.5 ? 1.2 : (kind > 1.5 ? 0.55 : 0.4);
-    tuft.height = kind > 0.5 ? Tuft.x * grow * lerp(0.35, 1.1, seed * seed) * stoneSize
+    tuft.height = kind > 0.5 ? Tuft.x * grow * stoneSize
                              : Tuft.x * grow * lerp(0.55, 1.0, seed) * lerp(0.45, 1.0, clump) * lerp(0.6, 1.0, grassy);
     tuft.colour = colour;
     tuft.seed = seed + Look.w + kind * 16.0; // the ring's number in the whole part, the kind sixteen rings apart
