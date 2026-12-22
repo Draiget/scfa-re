@@ -16,8 +16,10 @@
 #include "moho/console/CConCommand.h"
 #include "moho/math/VMatrix4.h"
 #include "moho/render/AtmosphereShader.h"
+#include "moho/render/SkySim.h"
 #include "moho/render/BoundDepthSupport.h"
 #include "moho/render/DynamicLights.h"
+#include "moho/render/HdrRenderer.h"
 #include "moho/render/camera/GeomCamera3.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/STIMap.h"
@@ -36,6 +38,9 @@ namespace moho
   int ren_AtmosphereVolume = 0;
   float ren_AtmosphereDrift = 0.5f;
   float ren_AtmosphereLightGlow = 1.0f;
+  float ren_AtmosphereHaze = 0.003f;
+  float ren_AtmosphereHazeMax = 0.5f;
+  float ren_AtmosphereHazeStart = 1.5f;
 
   namespace
   {
@@ -71,6 +76,24 @@ namespace moho
       "and "
       "comes in over one focus distance, so the ground being looked at stays clear.",
       &ren_AtmosphereClear
+    );
+    TConVar<float> gTConVar_ren_AtmosphereHaze(
+      "ren_AtmosphereHaze",
+      "ren_Atmosphere: distance haze per world unit past the camera's focus (0.003 the default, 0 off): far land "
+      "fades towards the sky's colour at the horizon in its direction (the computed sky's, or the fog's light).",
+      &ren_AtmosphereHaze
+    );
+    TConVar<float> gTConVar_ren_AtmosphereHazeMax(
+      "ren_AtmosphereHazeMax",
+      "ren_AtmosphereHaze: the most of a pixel's colour the distance haze takes, 0 to 1 (0.5 the default).",
+      &ren_AtmosphereHazeMax
+    );
+    TConVar<float> gTConVar_ren_AtmosphereHazeStart(
+      "ren_AtmosphereHazeStart",
+      "ren_AtmosphereHaze: the haze starts this many times the camera's focus distance away (1.5 the default), so the "
+      "whole view stays clear from straight above; it also fades out between a fifth and 44% of the farthest zoom (the "
+      "map overview).",
+      &ren_AtmosphereHazeStart
     );
     TConVar<float> gTConVar_ren_AtmosphereReach(
       "ren_AtmosphereReach",
@@ -121,10 +144,12 @@ namespace moho
       float gridSize[4];
       float range[4];
       float volume[4];
+      float haze[4];
+      float hazeColor[4];
       float lights[kVolumeLights * 2][4];
     };
     static_assert(
-      sizeof(AtmosphereConstants) == 224 + 16 + kVolumeLights * 2 * 16,
+      sizeof(AtmosphereConstants) == 224 + 16 + 32 + kVolumeLights * 2 * 16,
       "AtmosphereConstants matches the shader's cbuffer"
     );
     static_assert(sizeof(AtmosphereConstants) <= scfa::gal::kGpuMaxConstantBytes, "AtmosphereConstants fits");
@@ -387,6 +412,7 @@ namespace moho
   void Atmosphere::Render(
     const GeomCamera3& camera,
     const float focus,
+    const float farthest,
     const int x,
     const int y,
     const int width,
@@ -472,6 +498,21 @@ namespace moho
     // Clear up to three quarters of the way to the camera's focus, then in over one focus distance.
     constants.range[0] = std::max(focus, 1.0f) * std::max(ren_AtmosphereClear, 0.0f);
     constants.range[1] = std::max(focus, 1.0f);
+    // Distance haze past the focus, coloured by the computed sky's horizon when it is drawn.
+    scfa::gal::GpuBuffer* const horizon = SkySim::Get().TakeHorizonLight();
+    // Far zooms are the map overview, where the whole map should read clearly: the haze fades out from a fifth of
+    // the farthest zoom to 44 percent of it (200 to 450 on a 20 km map).
+    const float reach = std::max(farthest, 1.0f);
+    const float overview = std::clamp((0.44f * reach - focus) / (0.24f * reach), 0.0f, 1.0f);
+    constants.haze[0] = std::max(ren_AtmosphereHaze, 0.0f);
+    constants.haze[1] = horizon != nullptr ? 1.0f : 0.0f;
+    constants.haze[2] = std::max(focus, 1.0f) * std::max(ren_AtmosphereHazeStart, 0.0f);
+    constants.haze[3] = std::clamp(ren_AtmosphereHazeMax, 0.0f, 1.0f) * overview;
+    constants.hazeColor[0] = constants.ambient[0];
+    constants.hazeColor[1] = constants.ambient[1];
+    constants.hazeColor[2] = constants.ambient[2];
+    // An HDR view keeps light over 1, so a haze towards a bright sky meets it without a clipped edge.
+    constants.hazeColor[3] = HdrRenderer::Get().InView() ? 64.0f : 1.0f;
 
     const bool useVolume = ren_AtmosphereVolume > 0 && mFroxels != nullptr && mFroxelSum != nullptr &&
       mFroxelApply != nullptr && mVolume != nullptr && mVolumeSum != nullptr;
@@ -534,6 +575,7 @@ namespace moho
     dispatch.bindings.readBuffers[0] = useVolume ? mVolumeSum.get() : nullptr;
     dispatch.bindings.readBuffers[1] = mHeights.get();
     dispatch.bindings.readBuffers[2] = mSunHeights.get();
+    dispatch.bindings.readBuffers[3] = horizon;
     dispatch.bindings.readBoundDepth = true;
     dispatch.groupsX = (samplesAcross + 7U) / 8U;
     dispatch.groupsY = (samplesDown + 7U) / 8U;

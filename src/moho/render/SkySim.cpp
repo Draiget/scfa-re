@@ -131,6 +131,7 @@ namespace moho
     constexpr std::uint32_t kSkyViewWidth = 192U;
     constexpr std::uint32_t kSkyViewHeight = 108U;
     constexpr std::uint32_t kNoiseSize = 64U;
+    constexpr std::uint32_t kHorizonBins = 32U;
 
     /** The cloud layer, km over the ground. */
     constexpr float kCloudBottom = 1.5f;
@@ -203,6 +204,9 @@ namespace moho
         compute.name = "SkySimNoise";
         compute.computeEntry = "NoiseCS";
         mNoiseProgram = device->CreateGpuProgram(compute);
+        compute.name = "SkySimHorizon";
+        compute.computeEntry = "HorizonCS";
+        mHorizonProgram = device->CreateGpuProgram(compute);
 
         scfa::gal::GpuProgramDesc draw{};
         draw.name = "SkySim";
@@ -248,6 +252,7 @@ namespace moho
         mMultiScatter = table("SkySimMultiScatter", kMultiScatterWidth * kMultiScatterHeight);
         mSkyView = table("SkySimSkyView", kSkyViewWidth * kSkyViewHeight);
         mNoise = table("SkySimNoise", kNoiseSize * kNoiseSize * kNoiseSize);
+        mHorizon = table("SkySimHorizon", kHorizonBins);
       }
       mSupported = mTransmittanceProgram != nullptr && mMultiScatterProgram != nullptr && mSkyViewProgram != nullptr &&
         mSkyProgram != nullptr && mNoiseProgram != nullptr && mCloudsProgram != nullptr && mTransmittance != nullptr &&
@@ -270,10 +275,12 @@ namespace moho
   )
   {
     if (ren_SkySim == 0 || width < 1 || height < 1 || !IsSupported()) {
+      mHorizonValid = false;
       return false;
     }
     IWldTerrainRes* const terrain = REN_GetTerrainRes();
     if (terrain == nullptr) {
+      mHorizonValid = false;
       return false;
     }
     moho::math::Vector3f sunVector = terrain->GetSunDirection();
@@ -380,6 +387,23 @@ namespace moho
     const auto* const bytes = reinterpret_cast<const std::uint8_t*>(&constants);
     mLastConstants.assign(bytes, bytes + sizeof(constants));
 
+    // The horizon all round, for the atmosphere's distance haze: one small dispatch with the same constants.
+    mHorizonValid = false;
+    if (mHorizonProgram != nullptr && mHorizon != nullptr) {
+      scfa::gal::GpuDispatch horizon{};
+      horizon.program = mHorizonProgram.get();
+      horizon.bindings.constants = &constants;
+      horizon.bindings.constantBytes = sizeof(constants);
+      horizon.bindings.readBuffers[0] = mTransmittance.get();
+      horizon.bindings.readBuffers[2] = mSkyView.get();
+      horizon.bindings.readBuffers[3] = mNoise.get();
+      horizon.bindings.writeBuffers[0] = mHorizon.get();
+      horizon.groupsX = 1U;
+      horizon.groupsY = 1U;
+      mDevice->DispatchGpuProgram(horizon);
+      mHorizonValid = true;
+    }
+
     scfa::gal::GpuDrawCall draw{};
     draw.program = mSkyProgram.get();
     draw.bindings.constants = &constants;
@@ -391,6 +415,13 @@ namespace moho
     draw.instanceCount = 1U;
     mDevice->DrawGpuProgram(draw);
     return true;
+  }
+
+  scfa::gal::GpuBuffer* SkySim::TakeHorizonLight() noexcept
+  {
+    const bool valid = mHorizonValid;
+    mHorizonValid = false;
+    return valid ? mHorizon.get() : nullptr;
   }
 
   void SkySim::RenderCloudShadows(

@@ -26,6 +26,7 @@
 
 #include "moho/render/FxaaShader.h"
 #include "moho/terrain/StratumMaskRange.h"
+#include "moho/render/AtmosphereShader.h"
 #include "moho/render/HdrShader.h"
 #include "moho/render/SkySimShader.h"
 #include "moho/render/WideBloomShader.h"
@@ -709,6 +710,14 @@ TEST(
     {moho::kWideBloomShaderSource, sizeof(moho::kWideBloomShaderSource) - 1U, "UpPS", "ps_5_0"},
     {moho::kSkySimShaderSource, sizeof(moho::kSkySimShaderSource) - 1U, "CloudShadowCS", "cs_5_0"},
     {moho::kSkySimShaderSource, sizeof(moho::kSkySimShaderSource) - 1U, "CloudShadowPS", "ps_5_0"},
+    {moho::kSkySimShaderSource, sizeof(moho::kSkySimShaderSource) - 1U, "SkyPS", "ps_5_0"},
+    {moho::kSkySimShaderSource, sizeof(moho::kSkySimShaderSource) - 1U, "HorizonCS", "cs_5_0"},
+    {moho::kAtmosphereShaderSource, sizeof(moho::kAtmosphereShaderSource) - 1U, "AtmosphereCS", "cs_5_0"},
+    {moho::kAtmosphereShaderSource, sizeof(moho::kAtmosphereShaderSource) - 1U, "FroxelCS", "cs_5_0"},
+    {moho::kAtmosphereShaderSource, sizeof(moho::kAtmosphereShaderSource) - 1U, "FroxelIntegrateCS", "cs_5_0"},
+    {moho::kAtmosphereShaderSource, sizeof(moho::kAtmosphereShaderSource) - 1U, "FroxelApplyCS", "cs_5_0"},
+    {moho::kAtmosphereShaderSource, sizeof(moho::kAtmosphereShaderSource) - 1U, "AtmosphereCompositePS", "ps_5_0"},
+    {moho::kAtmosphereShaderSource, sizeof(moho::kAtmosphereShaderSource) - 1U, "AtmosphereGlowPS", "ps_5_0"},
   };
   for (const Entry& entry : entries) {
     ComPtr<ID3DBlob> code;
