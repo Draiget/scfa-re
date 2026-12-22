@@ -100,6 +100,7 @@ SpecialGrid = ClassUI(Group) {
         end
         local maxItemWidth = 0
         local itemIndex = 1
+        local full = false
         local minControl = 'Left'
         local maxControl = 'Right'
         if self._vertical then
@@ -111,7 +112,7 @@ SpecialGrid = ClassUI(Group) {
             if not self.Items[itemIndex] then
                 self.Items[itemIndex] = self.CreateElement()
                 if self._vertical then
-                    if index == 1 then
+                    if itemIndex == 1 then
                         LayoutHelpers.AtTopIn(self.Items[itemIndex], self)
                         LayoutHelpers.AtHorizontalCenterIn(self.Items[itemIndex], self)
                     else
@@ -119,7 +120,7 @@ SpecialGrid = ClassUI(Group) {
                         LayoutHelpers.AtHorizontalCenterIn(self.Items[itemIndex], self)
                     end
                 else
-                    if index == 1 then
+                    if itemIndex == 1 then
                         LayoutHelpers.AtLeftIn(self.Items[itemIndex], self)
                         LayoutHelpers.AtVerticalCenterIn(self.Items[itemIndex], self)
                     else
@@ -145,11 +146,23 @@ SpecialGrid = ClassUI(Group) {
                 -- if an item is found that can't fit it needs to be destroyed because it won't display
                 -- ideally the calculation as to whether it can fit would be done before creating the item
                 -- but this will do in a pinch
-                self.Items[itemIndex]:Destroy()
-                self.Items[itemIndex] = nil
+                full = true
                 break
             end
             itemIndex = itemIndex + 1
+        end
+        -- The items an earlier fill left behind the last one shown: hidden while they fit, and from the first that
+        -- doesn't on, all destroyed. Each is laid out from the one before it, and scrolling counts the items, so
+        -- `Items` must not get a hole.
+        for index = itemIndex, TableGetN(self.Items) do
+            local item = self.Items[index]
+            full = full or item[maxControl]() > self[maxControl]()
+            if full then
+                item:Destroy()
+                self.Items[index] = nil
+            else
+                item:Hide()
+            end
         end
         if self._scrollMin and self.top == 1 then
             self._scrollMin:Disable()
@@ -164,18 +177,6 @@ SpecialGrid = ClassUI(Group) {
         elseif self._scrollMax then
             self._scrollMax:Disable()
             self._pageMax:Disable()
-        end
-        -- Hide the items from itemIndex on. One that didn't fit was destroyed above, and one destroyed here is gone
-        -- at the next call: both leave a hole, so go over the items there are, not up to table.getsize, which
-        -- counts them and falls short of the highest index.
-        for index, item in self.Items do
-            if index >= itemIndex then
-                item:Hide()
-                if item[maxControl]() > self[maxControl]() then
-                    item:Destroy()
-                    self.Items[index] = nil
-                end
-            end
         end
     end,
 
