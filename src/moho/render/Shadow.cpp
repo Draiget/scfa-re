@@ -695,13 +695,18 @@ namespace moho
     );
   } // namespace
 
+  bool ShadowGroundCasts()
+  {
+    return ren_ShadowGround && ren_Shadows && sGroundCasts;
+  }
+
   ShadowCasterRegion ShadowGroundRegion(
     const GeomCamera3& camera,
     const CHeightField& heightField,
     const moho::math::Vector3f& sunDirection
   )
   {
-    if (!ren_ShadowGround || !ren_Shadows || !sGroundCasts) {
+    if (!ShadowGroundCasts()) {
       return {};
     }
     const moho::math::AxisAlignedBox3f ground = heightField.ConvexIntersection(camera.solid2);

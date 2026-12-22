@@ -782,7 +782,7 @@ namespace moho
     // (TerrainHeightsMoved), not every frame.
     bool dirty = terrainRes->IsInEditMode() && TerrainHeightsMoved(this);
     if (!dirty) {
-      dirty = mCamera->tranform.Compare(mCachedCameraTransform);
+      dirty = mCamera->tranform.Compare(mCachedCameraTransform) || mTesselator->ShadowGroundChanged();
     }
 
     mCachedCameraTransform = mCamera->tranform;

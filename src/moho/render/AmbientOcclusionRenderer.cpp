@@ -25,6 +25,7 @@
 #include "moho/render/AmbientOcclusion.h"
 #include "moho/render/AmbientOcclusionShader.h"
 #include "moho/render/lights/LightField.h"
+#include "moho/render/shadow/ShadowFilter.h"
 #include "moho/render/BoundDepthSupport.h"
 #include "moho/render/ID3DRenderTarget.h"
 #include "moho/render/Shadow.h"
@@ -121,7 +122,8 @@ namespace moho
     "ren_TerrainShadows",
     "Terrain shadows from the heightfield beyond the shadow map's reach (part of ren_Ao): how much of the sun's "
     "direct light they take, 0 to 1 (0 off, the default; 0.45 was the old default). Off on maps that bake their own "
-    "(stratum 7 terrain info), when shadows are off and while the light field of Dynamic Lights shades the hills.",
+    "(stratum 7 terrain info), when shadows are off, with ren_ShadowHills 0 and while the light field of Dynamic "
+    "Lights shades the hills.",
     &ren_TerrainShadows
   );
 
@@ -467,10 +469,11 @@ namespace moho
         constants.contact[1] = std::max(ren_AoContactThickness, constants.contact[0] / 8.0f);
       }
       // The light field's march (Dynamic Lights) shades the hills in the lit passes when the terrain takes it
-      // (ren_DynLightsTerrainSunShadow, off by default); the bake would darken the same hills again.
+      // (ren_DynLightsTerrainSunShadow, off by default); the bake would darken the same hills again. With Hill Shadows
+      // off neither shades them.
       if (
-        ren_TerrainShadows > 0.0f && shadowReach >= 0.0f && !lights::TerrainSunShadowActive() &&
-        PrepareTerrainShadows(constants.sun)
+        ren_TerrainShadows > 0.0f && shadowfilter::ren_ShadowHills != 0 && shadowReach >= 0.0f &&
+        !lights::TerrainSunShadowActive() && PrepareTerrainShadows(constants.sun)
       ) {
         constants.terrainGrid[0] = static_cast<float>(mFieldWidth);
         constants.terrainGrid[1] = static_cast<float>(mFieldHeight);
