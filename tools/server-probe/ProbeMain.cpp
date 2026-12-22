@@ -2670,9 +2670,14 @@ int main(
             scfa::remote::client::SSynthTransform data;
             const bool led = predictor.Display(id, last, shown);
             if (predictor.RawAt(id, predictShown, data)) {
+              // Issue #795: the facing shown and the data's, as yaw (radians from +z towards +x), so a slide (motion
+              // the unit doesn't face) can be told from the places.
+              const auto yawOf = [](const scfa::remote::client::SSynthTransform& t) {
+                return std::atan2(2.0f * (t.qx * t.qz + t.qw * t.qy), 1.0f - 2.0f * (t.qx * t.qx + t.qy * t.qy));
+              };
               std::fprintf(
                 predictLog,
-                "D,%.3f,%d,%d,%d,%.4f,%.4f,%.4f,%.4f,%d,%u,%s\n",
+                "D,%.3f,%d,%d,%d,%.4f,%.4f,%.4f,%.4f,%d,%u,%s,%.4f,%.4f\n",
                 elapsed,
                 predictShown,
                 lead,
@@ -2683,7 +2688,9 @@ int main(
                 data.pz,
                 led ? 1 : 0,
                 id,
-                variant.name.c_str()
+                variant.name.c_str(),
+                led ? yawOf(shown) : yawOf(data),
+                yawOf(data)
               );
             }
           }
