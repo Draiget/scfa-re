@@ -1753,6 +1753,7 @@ void CScApp::Destroy()
   moho::ONLINE_Shutdown(); // Added in our engine implementation (in-game launcher), before launcher link goes
   moho::LAUNCHLINK_Shutdown();
   moho::STEAM_Stop(); // Added in our engine implementation (issue #560)
+  moho::ui_texture_prefetch::OnExit(); // Added in our engine implementation (ui_TexturePrefetch)
   moho::UI_Exit();
   moho::GetWldSessionLoader()->Finalize();
   moho::DestroyMovieManagerSingleton();
