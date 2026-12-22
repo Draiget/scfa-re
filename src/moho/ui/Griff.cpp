@@ -3123,6 +3123,23 @@ namespace
     }
   }
 
+  /// Two fingers' second tap (moho::griff::input::ZoomPop, griff.lua), which on a panel or the minimap does nothing
+  /// more than the first. Not between Griff's own clicks, which aim by the camera.
+  void ZoomPopTask(
+    const Argument places
+  )
+  {
+    try {
+      const int x = Coordinate(places, 0);
+      const int y = Coordinate(places, 1);
+      if (OnMap(static_cast<float>(x), static_cast<float>(y)) && !ClicksRun()) {
+        CallGriff("ZoomPop(%d, %d, %d)", x, y, static_cast<int>(CameraViewAt(x, y)));
+      }
+    } catch (const std::exception& exception) {
+      scfa::Warnf("Griff: %s", exception.what());
+    }
+  }
+
   /// A hint of the touch layer's (moho::griff::input::Hint): its kind and number.
   void HintTask(
     const Argument places
@@ -5492,6 +5509,14 @@ void moho::griff::input::SmartTap(
 void moho::griff::input::Deselect()
 {
   host::RunOnGameThread(&DeselectTask, 0);
+}
+
+void moho::griff::input::ZoomPop(
+  const int x,
+  const int y
+)
+{
+  host::RunOnGameThread(&ZoomPopTask, Places(x, y));
 }
 
 void moho::griff::input::ToGroup(
