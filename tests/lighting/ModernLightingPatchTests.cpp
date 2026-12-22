@@ -17,6 +17,7 @@
 
 #include "platform/EnvNames.h"
 #include "moho/render/HdrShader.h"
+#include "moho/render/WideBloomShader.h"
 #include "moho/render/WeatherShader.h"
 #include "moho/render/WeatherSnow.h"
 #include "moho/render/lighting/ModernLightingPatch.h"
@@ -210,6 +211,48 @@ TEST(
         "mShadow"}) {
     EXPECT_NE(source.find(need), std::string_view::npos) << need;
   }
+}
+
+// Automatic exposure: the meter writes one exposure the tone map reads, eased from the last frame's within its
+// limits, and the interface drawn in the world keeps the exposure without it.
+TEST(
+  HdrAutoExposure,
+  MetersOnceAndLeavesTheInterfaceAlone
+)
+{
+  const std::string_view hdr(moho::kHdrShaderSource);
+  for (const std::string_view need :
+       {"void ExposureCS(",
+        "RWStructuredBuffer<float4> ExposureState : register(u0)",
+        "StructuredBuffer<float4> Exposure : register(t0)",
+        "clamp(Auto.x / max(average, 1.0e-4), Auto.y, Auto.z)",
+        "lerp(last.x, target, target > last.x ? Auto.w : Mask.w)",
+        "light *= Mask.y > 0.5 ? Exposure[0].x : 1.0;",
+        "lerp(mapped, saturate(plain),"}) {
+    EXPECT_NE(hdr.find(need), std::string_view::npos) << need;
+  }
+  EXPECT_EQ(hdr.find("lerp(mapped, saturate(light),"), std::string_view::npos);
+}
+
+// The bloom spreads light above white before the exposure and the curve, from the float frame, not the display value.
+TEST(
+  HdrBloom,
+  SpreadsLightBeforeTheCurve
+)
+{
+  const std::string_view hdr(moho::kHdrShaderSource);
+  EXPECT_NE(
+    hdr.find("light += Bloom.SampleLevel(Linear, position.xy * Auto.yz, 0).rgb * (Auto.x * Params.x);"),
+    std::string_view::npos
+  );
+  // Bloom goes into the light before the curve, but the interface blends towards the picture without it.
+  EXPECT_LT(hdr.find("light += Bloom.SampleLevel("), hdr.find("mapped = AcesFit(light * 1.1)"));
+  EXPECT_NE(hdr.find("const float3 plain = pow(display, 2.2) * Params.x;"), std::string_view::npos);
+  EXPECT_NE(hdr.find("mapped = lerp(mapped, saturate(plain), Second.Load("), std::string_view::npos);
+  EXPECT_EQ(hdr.find("plain +="), std::string_view::npos);
+  const std::string_view wide(moho::kWideBloomShaderSource);
+  EXPECT_NE(wide.find("float4 DownHdrPS("), std::string_view::npos);
+  EXPECT_NE(wide.find("pow(max(Glow.SampleLevel(Linear, at, 0).rgb, 0.0), 2.2)"), std::string_view::npos);
 }
 
 // The snow undoes the HDR pass's two curves: both shaders carry the same constants, and each curve given the snow's

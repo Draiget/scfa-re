@@ -42,6 +42,7 @@ namespace
           return unit
         end
         selected = {}
+        armed = {}
         function GetSelectedUnits() return selected end
         function EntityCategoryFilterDown(_, units) return units end
         categories = {}
@@ -60,6 +61,7 @@ namespace
           },
           ['/scfa/modules/lua/ui/griff/griffhud.lua'] = hud,
           ['/lua/ui/game/gamemain.lua'] = {gameUIHidden = false},
+          ['/lua/ui/game/commandmode.lua'] = setmetatable({GetCommandMode = function() return armed end}, StandIn),
         }
         function import(name) return files[name] or New() end
         -- Of what Griff warns, the queues' matters here: the rest comes from what the stand-ins lack.
@@ -157,5 +159,40 @@ namespace
     Run("shows = nil asked = 0 selected[1].failing = false Frame() Frame() Frame()");
     EXPECT_TRUE(Bool("return shows == false"));
     EXPECT_EQ(Num("return asked"), 0);
+  }
+
+  // Griff Enhanced: beside what FAF's cursor counts as on it (moho::UI_SetCursorPull; Griff.cpp kPullsEnemies 1,
+  // kPullsWrecks 2), by the orders FAF offers the selection, or by the one armed.
+  TEST_F(
+    LuaGriffDraft,
+    WhatPullsTheCursorGoesByTheOrder
+  )
+  {
+    Run(R"(
+      categories = {MOBILE = 'mobile'}
+      function EntityCategoryFilterDown(_, units) return factories and {} or units end
+      function table.empty(all) return next(all) == nil end
+      function GetUnitCommandData() return offered, {}, {} end
+      function Griff_Answer(number) answer = number end
+      function PullsWith(...)
+        offered = arg
+        Pulls()
+        return answer
+      end
+      selected = {Unit()})");
+    EXPECT_EQ(Num("return PullsWith('RULEUCC_Move', 'RULEUCC_Attack', 'RULEUCC_Patrol')"), 1) << "troops";
+    EXPECT_EQ(Num("return PullsWith('RULEUCC_Move', 'RULEUCC_Reclaim', 'RULEUCC_Repair')"), 2) << "engineers";
+    EXPECT_EQ(Num("return PullsWith('RULEUCC_Attack', 'RULEUCC_Reclaim')"), 3) << "the commander";
+    EXPECT_EQ(Num("return PullsWith('RULEUCC_Move', 'RULEUCC_Transport')"), 0);
+    Run("armed = {'order', {name = 'RULEUCC_Reclaim'}}");
+    EXPECT_EQ(Num("return PullsWith('RULEUCC_Attack', 'RULEUCC_Reclaim')"), 2) << "the armed order alone";
+    Run("armed = {'order', {name = 'RULEUCC_Move'}}");
+    EXPECT_EQ(Num("return PullsWith('RULEUCC_Attack', 'RULEUCC_Reclaim')"), 0);
+    Run("armed = {'build', {name = 'ueb1101'}}");
+    EXPECT_EQ(Num("return PullsWith('RULEUCC_Attack', 'RULEUCC_Reclaim')"), 0);
+    Run("armed = {} factories = true");
+    EXPECT_EQ(Num("return PullsWith('RULEUCC_Attack')"), 0) << "a rally point stays where the finger is";
+    Run("factories = false selected = nil");
+    EXPECT_EQ(Num("return PullsWith('RULEUCC_Attack')"), 0) << "nothing selected";
   }
 } // namespace

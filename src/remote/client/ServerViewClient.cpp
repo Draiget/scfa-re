@@ -304,6 +304,9 @@ namespace scfa::remote::client
       return false;
     }
     ++mStats.applied;
+    if (mFrameApplied) {
+      mFrameApplied(view, packet);
+    }
     // The effects lane, after the frames whose entities it names. A view whose own frame came against nothing is
     // whole: the server takes this client to hold no effect then.
     const bool whole = wire::PeekFrameBaseline(view.own) == wire::kNoBaseline;
@@ -472,5 +475,16 @@ namespace scfa::remote::client
     mHosted->SetEndedHandler([this](const std::uint32_t id) {
       mEffects->Ended(id);
     });
+    mHosted->SetLead(mEffectLead);
+  }
+
+  void CServerViewClient::SetEffectLead(
+    CClientEffects::LeadFn lead
+  )
+  {
+    mEffectLead = std::move(lead);
+    if (mHosted) {
+      mHosted->SetLead(mEffectLead);
+    }
   }
 } // namespace scfa::remote::client

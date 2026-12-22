@@ -19,11 +19,16 @@
 #include <cstdio>
 #include <functional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include "moho/render/FxaaShader.h"
+#include "moho/terrain/StratumMaskRange.h"
+#include "moho/render/HdrShader.h"
+#include "moho/render/SkySimShader.h"
+#include "moho/render/WideBloomShader.h"
 #include "moho/render/GrassCoverShader.h"
 #include "moho/render/PostShader.h"
 #include "moho/render/SmaaShader.h"
@@ -257,13 +262,14 @@ namespace
       return ToImage(Read(out));
     }
 
-    // PostPS over a grey image: sharpening 0..1 (negative: off), vibrance, contrast. Alpha is not written by the
-    // program.
+    // PostPS over a grey image: sharpening 0..1 (negative: off), vibrance, contrast, film colour (0: off). Alpha is
+    // not written by the program.
     std::vector<std::uint8_t> PostBytes(
       const std::vector<std::uint8_t>& bytes,
       const float sharpen,
       const float vibrance,
-      const float contrast
+      const float contrast,
+      const float film = 0.0f
     )
     {
       Target source = MakeTarget(bytes.data());
@@ -276,7 +282,7 @@ namespace
         sharpen,
         vibrance,
         contrast,
-        0.0f
+        film
       };
       context->UpdateSubresource(constants.Get(), 0, nullptr, values, 0, 0);
       Draw(post.Get(), out, source.srv.Get(), nullptr, postVertexShader.Get(), true);
@@ -587,6 +593,70 @@ TEST_F(
   );
 }
 
+// The film grade (ren_Grade 2: vibrance -0.25, colour 0.85) calms colour, dull colours most, and lifts dark tones a
+// little while pure black (the map's edge, the shroud) stays black.
+TEST_F(
+  PostProcessShaders,
+  FilmGradeCalmsDullColoursMoreThanTeamColours
+)
+{
+  const auto pixels = [](const std::uint8_t r, const std::uint8_t g, const std::uint8_t b) {
+    std::vector<std::uint8_t> bytes(kWidth * kHeight * 4);
+    for (int i = 0; i < kWidth * kHeight; ++i) {
+      bytes[i * 4 + 0] = r;
+      bytes[i * 4 + 1] = g;
+      bytes[i * 4 + 2] = b;
+      bytes[i * 4 + 3] = 255;
+    }
+    return bytes;
+  };
+  const int at = (30 * kWidth + 40) * 4;
+  const auto saturation = [at](const std::vector<std::uint8_t>& bytes) {
+    return static_cast<float>(
+      std::max({bytes[at], bytes[at + 1], bytes[at + 2]}) - std::min({bytes[at], bytes[at + 1], bytes[at + 2]})
+    );
+  };
+  const auto film = [&](const std::vector<std::uint8_t>& in) {
+    return runner.PostBytes(in, -1.0f, -0.25f, 0.0f, 0.85f);
+  };
+  const std::vector<std::uint8_t> grey = film(pixels(120, 120, 120));
+  Check(saturation(grey) <= 1.0f, "the film grade leaves grey grey");
+  const std::vector<std::uint8_t> black = film(pixels(0, 0, 0));
+  Check(black[at] == 0 && black[at + 1] == 0 && black[at + 2] == 0, "the film grade leaves pure black black");
+  const std::vector<std::uint8_t> dark = film(pixels(12, 12, 12));
+  Check(dark[at] >= 14 && dark[at] <= 18, "the film grade lifts dark tones a little");
+  const std::vector<std::uint8_t> dullIn = pixels(110, 120, 80);
+  const std::vector<std::uint8_t> strongIn = pixels(220, 40, 40);
+  const float dullKept = saturation(film(dullIn)) / saturation(dullIn);
+  const float strongKept = saturation(film(strongIn)) / saturation(strongIn);
+  std::printf(
+    "film grade: dull colour keeps %.0f %%, strong colour %.0f %% of its saturation\n",
+    100.0f * dullKept,
+    100.0f * strongKept
+  );
+  Check(dullKept < 0.75f, "the film grade calms a dull colour");
+  Check(strongKept > dullKept, "a strong colour keeps more of its colour than a dull one");
+  Check(strongKept > 0.6f, "team colours stay recognisable");
+  // At the High preset's constants (sharpening 0.5, contrast 0.15; a flat image, so sharpening adds nothing).
+  const auto high = [&](const std::vector<std::uint8_t>& in) {
+    return runner.PostBytes(in, 0.5f, -0.25f, 0.15f, 0.85f);
+  };
+  const float dullHigh = saturation(high(dullIn)) / saturation(dullIn);
+  const float strongHigh = saturation(high(strongIn)) / saturation(strongIn);
+  const std::vector<std::uint8_t> blackHigh = high(pixels(0, 0, 0));
+  const std::vector<std::uint8_t> darkHigh = high(pixels(12, 12, 12));
+  std::printf(
+    "film grade at High: dull keeps %.0f %%, strong %.0f %%, black %d, dark 12 -> %d\n",
+    100.0f * dullHigh,
+    100.0f * strongHigh,
+    blackHigh[at],
+    darkHigh[at]
+  );
+  Check(strongHigh > dullHigh && strongHigh > 0.6f, "at High's constants team colours keep more than dull ones");
+  Check(blackHigh[at] == 0, "at High's constants pure black stays black");
+  Check(darkHigh[at] >= 12 && darkHigh[at] <= 18, "at High's constants dark tones keep about their level");
+}
+
 TEST_F(
   PostProcessShaders,
   FxaaLeavesFlatAreasAndSmoothsAStaircase
@@ -609,6 +679,87 @@ TEST_F(
   }
   std::printf("FXAA: mean error in the band %.4f aliased, %.4f filtered\n", before / 5.0, after / 5.0);
   Check(after < 0.9 * before, "FXAA moves a slanted edge closer to the exact coverage");
+}
+
+// The HDR pass (its exposure meter included), the bloom's halvings and the sky's cloud shadows compile at every entry
+// point, as the grass does below: a compile error would only show as a pass that silently stays off.
+TEST(
+  HdrBloomSkyShaders,
+  EveryEntryCompiles
+)
+{
+  struct Entry
+  {
+    const char* source;
+    std::size_t bytes;
+    const char* name;
+    const char* profile;
+  };
+  const Entry entries[] = {
+    {moho::kHdrShaderSource, sizeof(moho::kHdrShaderSource) - 1U, "HdrVS", "vs_5_0"},
+    {moho::kHdrShaderSource, sizeof(moho::kHdrShaderSource) - 1U, "HdrPS", "ps_5_0"},
+    {moho::kHdrShaderSource, sizeof(moho::kHdrShaderSource) - 1U, "HdrMaskPS", "ps_5_0"},
+    {moho::kHdrShaderSource, sizeof(moho::kHdrShaderSource) - 1U, "HdrMaskAddPS", "ps_5_0"},
+    {moho::kHdrShaderSource, sizeof(moho::kHdrShaderSource) - 1U, "HdrClampPS", "ps_5_0"},
+    {moho::kHdrShaderSource, sizeof(moho::kHdrShaderSource) - 1U, "HdrRecutPS", "ps_5_0"},
+    {moho::kHdrShaderSource, sizeof(moho::kHdrShaderSource) - 1U, "ExposureCS", "cs_5_0"},
+    {moho::kWideBloomShaderSource, sizeof(moho::kWideBloomShaderSource) - 1U, "WideVS", "vs_5_0"},
+    {moho::kWideBloomShaderSource, sizeof(moho::kWideBloomShaderSource) - 1U, "DownPS", "ps_5_0"},
+    {moho::kWideBloomShaderSource, sizeof(moho::kWideBloomShaderSource) - 1U, "DownHdrPS", "ps_5_0"},
+    {moho::kWideBloomShaderSource, sizeof(moho::kWideBloomShaderSource) - 1U, "UpPS", "ps_5_0"},
+    {moho::kSkySimShaderSource, sizeof(moho::kSkySimShaderSource) - 1U, "CloudShadowCS", "cs_5_0"},
+    {moho::kSkySimShaderSource, sizeof(moho::kSkySimShaderSource) - 1U, "CloudShadowPS", "ps_5_0"},
+  };
+  for (const Entry& entry : entries) {
+    ComPtr<ID3DBlob> code;
+    ComPtr<ID3DBlob> errors;
+    const HRESULT result = D3DCompile(
+      entry.source, entry.bytes, entry.name, nullptr, nullptr, entry.name, entry.profile, 0U, 0U, &code, &errors
+    );
+    EXPECT_TRUE(SUCCEEDED(result)) << entry.name << ": "
+                                   << (errors ? static_cast<const char*>(errors->GetBufferPointer()) : "?");
+  }
+}
+
+// The masks as each terrain shader reads them: the original and half-range shaders through saturate(2m - 1), the 1xx
+// and 2xx ones with the eighth stratum as roughness, not a layer.
+TEST(
+  StratumMaskRange,
+  FollowsTheTerrainShaders
+)
+{
+  EXPECT_EQ(moho::TERRAIN_RemappedStrata("TTerrain"), 0xFF);
+  EXPECT_EQ(moho::TERRAIN_RemappedStrata("TTerrainXP"), 0xFF);
+  EXPECT_EQ(moho::TERRAIN_RemappedStrata("Terrain301"), 0xFF);
+  EXPECT_EQ(moho::TERRAIN_RemappedStrata("Terrain250B"), 0x7F);
+  EXPECT_EQ(moho::TERRAIN_RemappedStrata("Terrain050"), 0xFF);
+  EXPECT_EQ(moho::TERRAIN_RemappedStrata("Terrain200"), 0);
+  EXPECT_EQ(moho::TERRAIN_RemappedStrata("terrainpbr"), 0);
+  EXPECT_TRUE(moho::TERRAIN_EighthStratumIsLayer("TTerrainXP"));
+  EXPECT_TRUE(moho::TERRAIN_EighthStratumIsLayer("Terrain301"));
+  EXPECT_TRUE(moho::TERRAIN_EighthStratumIsLayer("Terrain050"));
+  EXPECT_FALSE(moho::TERRAIN_EighthStratumIsLayer("Terrain250B"));
+  EXPECT_FALSE(moho::TERRAIN_EighthStratumIsLayer("terrain101"));
+}
+
+// Grass grows where the map's layers are grass, not where the lit colour looks green: a shadow takes none away. Layers
+// whose names don't tell fall back to the colour, and snow over a grass layer keeps it bare.
+TEST(
+  GrassCoverShader,
+  PlacesByTheLayerMasks
+)
+{
+  const std::string_view source(moho::kGrassCoverShaderSource);
+  for (const std::string_view need :
+       {"Strata.x > 0.5 ? GrassMaterial(xz, colour) : GrassLikeness(colour)",
+        "known * (1.0 - GrassSnowLikeness(colour)) + unknown * GrassLikeness(colour)",
+        "left *= 1.0 - masks[i];",
+        "saturate(masks[s] * 2.0 - 1.0)",
+        "masks[7] = 0.0;",
+        "Layers[2].z > 0.5 ? GrassMaskAt(StratumMaskB, uv) : float4(0.0, 0.0, 0.0, 0.0)",
+        "Texture2D<float4> StratumMaskB : register(t8);"}) {
+    EXPECT_NE(source.find(need), std::string_view::npos) << need;
+  }
 }
 
 // Added in our engine implementation: every entry point of ren_Grass's shaders compiles (the engine builds them with

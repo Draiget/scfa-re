@@ -38,6 +38,12 @@ cbuffer GrassConstants : register(b0)
     float4 Look;       // 1: tufts drawn magenta (ren_GrassDebug); this ring's inner and outer radius, its number
     float4 Rings;      // the nearest ring's cell size (each further ring doubles it), the outermost ring's radius,
                        // 1 when DecalMask holds this frame's decals, world units between TerrainHeights' samples
+    float4 Strata;     // 1 when StratumMaskA/B hold the map's layer masks, the map's width and depth in world units,
+                       // the strata the shader reads through saturate(2m - 1) (bit k: stratum k + 1)
+    float4 Layers[3];  // how much each layer is grass: the lower layer, then strata 1-8 (1 a plant layer, 0 rock,
+                       // sand, dirt and the like, -1 a layer its name doesn't tell: the lit colour decides there);
+                       // Layers[2].y: 1 when the eighth stratum is a layer (the 1xx and 2xx shaders read it as roughness);
+                       // Layers[2].z: 1 when StratumMaskB holds the second mask (strata 5-8 are empty without it)
 };
 
 struct GrassTuft
@@ -56,6 +62,11 @@ StructuredBuffer<uint> TerrainHeights : register(t1); // two 16-bit samples per 
 StructuredBuffer<float> DecalMask : register(t2);     // GrassDecalMaskCS's marks, half resolution, row by row
 Texture2D<float4> SceneColour : register(t4);
 Texture2D<float4> AfterDecals : register(t5);
+Texture2D<float4> StratumMaskA : register(t5); // GrassCullCS: strata 1-4 in red, green, blue, alpha
+#ifdef __spirv__
+[[vk::binding(12, 0)]]
+#endif
+Texture2D<float4> StratumMaskB : register(t8); // strata 5-8
 #ifdef __spirv__
 [[vk::binding(10, 0)]]
 #endif
@@ -120,6 +131,72 @@ float GrassLikeness(float3 c)
     // green must lead blue and not trail red by much: grass runs from yellow-green to blue-green
     const float green = saturate((c.g - c.b) / (high * 0.18)) * saturate((c.g - c.r * 0.8) / (high * 0.12));
     return green * saturate((saturation - 0.12) / 0.12);
+}
+
+// How much the lit ground reads as snow: bright and grey, or blue over green (snow in shade is blue-grey).
+float GrassSnowLikeness(float3 c)
+{
+    const float high = max(c.r, max(c.g, c.b));
+    const float low = min(c.r, min(c.g, c.b));
+    if (high <= 0.25) {
+        return 0.0;
+    }
+    const float saturation = (high - low) / high;
+    const float grey = saturate((0.2 - saturation) / 0.1) * saturate((high - 0.45) / 0.15);
+    const float blue = saturate((c.b - c.g) / (high * 0.06));
+    return max(grey, blue);
+}
+
+float4 GrassMaskAt(Texture2D<float4> mask, float2 uv)
+{
+    uint width;
+    uint height;
+    mask.GetDimensions(width, height);
+    const float2 p = uv * float2(width, height) - 0.5;
+    const int2 base = int2(floor(p));
+    const float2 f = p - floor(p);
+    const int2 top = int2(width, height) - 1;
+    const float4 a = mask.Load(int3(clamp(base, int2(0, 0), top), 0));
+    const float4 b = mask.Load(int3(clamp(base + int2(1, 0), int2(0, 0), top), 0));
+    const float4 c = mask.Load(int3(clamp(base + int2(0, 1), int2(0, 0), top), 0));
+    const float4 d = mask.Load(int3(clamp(base + int2(1, 1), int2(0, 0), top), 0));
+    return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
+}
+
+// How much the ground at xz is grass, from the map's layers and not the light on them, so a shadow passing over a
+// meadow takes no grass away: each layer covers the ones under it by its mask, as the terrain blends them. A layer
+// whose name doesn't tell (Layers -1) asks the lit colour, as the whole map did before.
+float GrassMaterial(float2 xz, float3 colour)
+{
+    const float2 uv = saturate(xz / max(Strata.yz, 1.0));
+    const float4 a = GrassMaskAt(StratumMaskA, uv);
+    const float4 b = Layers[2].z > 0.5 ? GrassMaskAt(StratumMaskB, uv) : float4(0.0, 0.0, 0.0, 0.0);
+    float masks[8] = {a.r, a.g, a.b, a.a, b.r, b.g, b.b, b.a};
+    // as the map's terrain shader reads them (TERRAIN_RemappedStrata)
+    const uint remapped = (uint)Strata.w;
+    [unroll] for (int s = 0; s < 8; ++s) {
+        masks[s] = ((remapped >> (uint)s) & 1u) != 0u ? saturate(masks[s] * 2.0 - 1.0) : saturate(masks[s]);
+    }
+    if (Layers[2].y < 0.5) {
+        masks[7] = 0.0;
+    }
+    float left = 1.0;
+    float known = 0.0;
+    float unknown = 0.0;
+    [unroll] for (int i = 7; i >= -1; --i) {
+        const float weight = (i >= 0 ? masks[max(i, 0)] : 1.0) * left;
+        const uint k = (uint)(i + 1);
+        const float grass = Layers[k >> 2][k & 3];
+        if (grass < 0.0) {
+            unknown += weight;
+        } else {
+            known += weight * grass;
+        }
+        if (i >= 0) {
+            left *= 1.0 - masks[i];
+        }
+    }
+    return saturate(known * (1.0 - GrassSnowLikeness(colour)) + unknown * GrassLikeness(colour));
 }
 
 // One mark per 2x2 pixels of the view: how much the decals changed the ground there (the cull looks a few pixels
@@ -247,7 +324,7 @@ void GrassCullCS(uint3 id : SV_DispatchThreadID)
     if (decal > 0.9) {
         return;
     }
-    const float grassy = GrassLikeness(colour) * (1.0 - decal);
+    const float grassy = (Strata.x > 0.5 ? GrassMaterial(xz, colour) : GrassLikeness(colour)) * (1.0 - decal);
     // The meadow grows in clumps a few units across with thin grass and gaps between, turned off the map's grid.
     const float2 turned = float2(dot(xz, float2(0.8, 0.6)), dot(xz, float2(-0.6, 0.8)));
     const float meadow = GrassPatchNoise(turned / 2.6) * 0.7 + GrassPatchNoise(turned / 0.9 + 13.0) * 0.3;
@@ -325,7 +402,14 @@ GrassVertex GrassVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
     const float pixelSize = distance / max(Eye.w, 1.0);
     const float tuftPixels = tuft.height / max(pixelSize, 1e-5);
     const float lod = smoothstep(4.0, 14.0, tuftPixels);
-    const float width = max(height * 0.2, pixelSize * 1.2) * lerp(2.5, 1.0, lod) * (1.0 - along * 0.85);
+    const float contrast = smoothstep(2.0, 10.0, tuftPixels);
+    // Flowers in a few clumps: some blades carry a white or yellow head on their top third, once a tuft is tall
+    // enough on screen that a head is more than a speck; a head's top stays wide instead of tapering to a point.
+    const float clump = smoothstep(0.62, 0.7, GrassPatchNoise(xz * 0.45 + 71.0));
+    const float flowerSeed = frac(bladeSeed * 13.7 + tuft.seed * 5.3);
+    const bool flower = clump * contrast > 0.3 && flowerSeed < 0.3;
+    const float taper = flower && step >= 2 ? 0.55 : 1.0 - along * 0.85;
+    const float width = max(height * 0.2, pixelSize * 1.2) * lerp(2.5, 1.0, lod) * taper;
     offset += across * width * 0.5 * kSide[corner];
 
     const float3 world = tuft.foot + float3(offset.x, rise, offset.y);
@@ -334,14 +418,24 @@ GrassVertex GrassVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
     // sunlit blade is against the ground it grows from; each blade a little lighter or darker than its neighbours.
     // A tuft only a few pixels tall keeps the ground's own colour (else its bright tip is a speck and the meadow
     // turns to noise from a player's height); the root's shade and the tip's light come in as it grows on screen.
-    const float contrast = smoothstep(2.0, 10.0, tuftPixels);
     const float lift = along * along * (3.0 - 2.0 * along);
     const float shade = lerp(1.0, lerp(0.3, 1.9, lift) * lerp(0.8, 1.2, bladeSeed), contrast);
     // the tips more saturated and yellower than the ground: the lit blade, not the soil between
     const float grey = dot(tuft.colour, float3(0.3, 0.59, 0.11));
     const float3 vivid = max(lerp(grey.xxx, tuft.colour, 1.0 + 0.7 * lift * contrast), 0.0);
     const float3 tint = lerp(1.0, lerp(float3(0.95, 1.0, 0.92), float3(1.15, 1.1, 0.7), lift), contrast);
-    result.colour = Look.x > 0.5 ? float3(1.0, 0.0, 1.0) : vivid * shade * tint;
+    // Meadow patches a few units across, drier and yellower or lusher and darker than the ground's colour: broad
+    // enough to read from the play view as a meadow and not as noise, so they show at any size on screen.
+    const float dry = smoothstep(0.35, 0.8, GrassPatchNoise(xz * 0.25));
+    const float lush = GrassPatchNoise(xz * 0.6 + 31.0);
+    const float3 patch = lerp(float3(0.82, 0.95, 0.74) * lerp(0.82, 1.05, lush), float3(1.12, 1.05, 0.8), dry);
+    float3 colour = vivid * shade * tint * lerp(1.0, patch, lerp(0.7, 1.0, contrast));
+    // a flower's head is lit as the ground it grows from is
+    if (flower && step >= 2) {
+        const float light = grey * 1.7;
+        colour = light * (flowerSeed < 0.15 ? float3(0.95, 0.95, 0.9) : float3(1.0, 0.85, 0.25));
+    }
+    result.colour = Look.x > 0.5 ? float3(1.0, 0.0, 1.0) : colour;
     return result;
 }
 

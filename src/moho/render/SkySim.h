@@ -26,6 +26,7 @@ namespace scfa::gal
 namespace moho
 {
   struct GeomCamera3;
+  class Shadow;
   class SkyDome;
 
   extern int ren_SkySim;
@@ -55,7 +56,7 @@ namespace moho
      * `ren_CloudShadows`: the clouds' shadows over the bound colour target from the bound depth, with this frame's sky
      * constants. Call it after the opaque meshes, before effects and water, with the view's viewport set.
      */
-    void RenderCloudShadows(const GeomCamera3& camera);
+    void RenderCloudShadows(const GeomCamera3& camera, const Shadow* shadow);
 
   private:
     [[nodiscard]] bool IsSupported();

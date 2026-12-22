@@ -617,6 +617,52 @@ do
     end
 end
 
+-- Fast scaling (ren_RenderScaleFast), on Android: with Render resolution on Automatic, one pass brings the world to the
+-- screen in place of the upscale, sharpening, FXAA and Post passes. On until the player turns it off.
+do
+    local function Supported(command)
+        -- The engine's Lua reports C functions as 'cfunction'.
+        local kind = type(ConTextMatches)
+        if kind ~= 'function' and kind ~= 'cfunction' then
+            return false
+        end
+        local ok, matches = pcall(ConTextMatches, command)
+        if not ok or type(matches) ~= 'table' then
+            return false
+        end
+        for _, name in ipairs(matches) do
+            if name == command then
+                return true
+            end
+        end
+        return false
+    end
+
+    local video = options and options.video
+    if video and video.items and Supported('ren_RenderScaleFast') then
+        table.insert(video.items, {
+            title = 'Fast scaling',
+            key = 'render_scale_fast',
+            follows = 'render_scale',
+            type = 'toggle',
+            default = 1,
+            tip = 'With Render resolution on Automatic: one pass brings the world to the screen in place of the '
+                .. 'upscale, its sharpening and FXAA, much faster on a large screen such as a tablet\'s. The picture '
+                .. 'is a little softer and FXAA is left out; the interface stays sharp. SMAA, temporal anti-aliasing, '
+                .. 'colour grading or Sharpening above Low keep the usual passes.',
+            set = function(key, value, startup)
+                ConExecute('ren_RenderScaleFast ' .. (tonumber(value) == 1 and '1' or '0'))
+            end,
+            custom = {
+                states = {
+                    { text = '<LOC _On>', key = 1 },
+                    { text = '<LOC _Off>', key = 0 },
+                },
+            },
+        })
+    end
+end
+
 -- HDR lighting (ren_Hdr, ren_HdrCurve), on Direct3D 11, 12 and Vulkan: off until the player turns it on.
 do
     local function Supported(command)
@@ -1461,8 +1507,9 @@ do
 end
 
 -- Touch screens (issue #480, docs/TOUCH_CONTROLS.md): how the fingers play where the game takes a touch screen's fingers
--- itself (Touch_Screen), first on the Gameplay tab: the touch scheme Griff, a finger as the mouse, or SDL's own mouse of
--- the first finger. A change holds at once; Griff's pieces in FAF's UI come with the next game.
+-- itself (Touch_Screen), first on the Gameplay tab: the touch scheme Griff, Griff with what is being tried out in it, a
+-- finger as the mouse, or SDL's own mouse of the first finger. A change holds at once; Griff's pieces in FAF's UI come
+-- with the next game.
 do
     local items = options.gameplay and options.gameplay.items
     if items and not HasOptionKey(items, 'touch_scheme') and rawget(_G, 'Touch_Screen') and Touch_Screen() then
@@ -1472,7 +1519,9 @@ do
             type = 'toggle',
             default = 'griff',
             tip = "How the fingers play. Griff: a drag from the handle beside the selection gives it a route, a tap "
-                .. "selects or orders, and the rail at the top left has Box and Plus. A finger as the mouse: a tap "
+                .. "selects or orders, and the rail at the top left has Box and Plus. Griff Enhanced: Griff with what "
+                .. "is still being tried out: a building's plan shows above the finger that rests, a rested finger "
+                .. "drags a waypoint, and a tap beside an enemy or a wreck means it. A finger as the mouse: a tap "
                 .. "clicks, a held finger is the right button, two fingers move the camera. Off: the first finger is a "
                 .. "plain mouse.",
             set = function(key, value, startup)
@@ -1481,6 +1530,7 @@ do
             custom = {
                 states = {
                     { text = "Griff", key = 'griff' },
+                    { text = "Griff Enhanced", key = 'griff_enhanced' },
                     { text = "A finger as the mouse", key = 'mouse' },
                     { text = "<LOC _Off>", key = 'off' },
                 },

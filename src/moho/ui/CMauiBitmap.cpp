@@ -1128,7 +1128,7 @@ bool moho::CMauiBitmap::QueueShapeLayers(
   // Added in our engine implementation: every layer built first, so two filled boxes too large for the raster cache
   // (a window's glass and its tint) can shade their shared middle in one pass (UiShapeMergeMiddle).
   static std::vector<UiShapeQuad> sQuads; // the UI draws on one thread
-  const auto queue = [&](const std::vector<UiShapeLayer>& layers) {
+  const auto queue = [&](const std::vector<UiShapeLayer>& layers, const bool stackable) {
     sQuads.clear();
     for (const UiShapeLayer& layer : layers) {
       UiShapeQuad quad;
@@ -1141,6 +1141,14 @@ bool moho::CMauiBitmap::QueueShapeLayers(
       const int h = static_cast<int>(std::ceil(quad.mBottom) - std::floor(quad.mTop));
       return !UiRasterCache::FitsIn(UiRasterCache::kLargeSize, w, h);
     };
+    // Added in our engine implementation (ren_UiShapeStacks): layers that each fit the cache whole are kept and read
+    // as one piece (a plot changes too often to keep)
+    if (
+      stackable && sQuads.size() >= 2u && std::none_of(sQuads.begin(), sQuads.end(), tooLarge) &&
+      renderer.QueueShapeStack(*primBatcher, sQuads.data(), sQuads.size(), mVertexAlpha)
+    ) {
+      return true;
+    }
     for (std::size_t i = 0; i < sQuads.size(); ++i) {
       // the next filled layer over this one, with only hollow ones between
       std::size_t j = i + 1;
@@ -1172,12 +1180,12 @@ bool moho::CMauiBitmap::QueueShapeLayers(
     }
     return true;
   };
-  bool ok = queue(mShapeLayers);
+  bool ok = queue(mShapeLayers, true);
   if (ok && !mPlots.empty() && scale > 0.0f) {
     static std::vector<UiShapeLayer> sPlotLayers; // the UI draws on one thread
     for (const UiPlot& plot : mPlots) {
       UiPlotLayers(plot, (right - left) / scale, (bottom - top) / scale, sPlotLayers);
-      ok = ok && queue(sPlotLayers);
+      ok = ok && queue(sPlotLayers, false);
     }
   }
   return ok;

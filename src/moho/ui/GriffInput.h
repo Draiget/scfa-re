@@ -14,8 +14,9 @@
 namespace moho::griff::input
 {
   /// What the game says to the layer (Said): what a tap was, a group stored, the tick's clicks over, a drag it made a
-  /// pan or a formation of, an order's record for the undo and its end, whether the draft's rest is on FAF's UI,
-  /// whether the handle's rest distributes.
+  /// pan or a formation of (or one that takes a waypoint along, which a second finger gives up as a formation), an
+  /// order's record for the undo and its end, whether the draft's rest is on FAF's UI, whether the handle's rest
+  /// distributes.
   enum Said : int
   {
     kSaidTap = 1,
@@ -50,7 +51,9 @@ namespace moho::griff::input
   /// Griff's sizes in the picture's pixels: the handle's radius, how far from its middle a finger is on it, its room
   /// from the group's units and how far from its middle its arrow reaches; the tap help's reach and what counts as a
   /// small control; how far beside a unit a tap picks it, without troops and with them; the speed a second under which
-  /// the camera's glide stops; how far from a finger the draft finds a deposit.
+  /// the camera's glide stops; how far from a finger the draft finds a deposit. Then Griff Enhanced's, nothing in plain
+  /// Griff: how far above a resting finger the draft's plan stands, how far beside an enemy or a wreck a finger is on
+  /// it, and whether a drag takes the waypoint along that its rest marked.
   struct Sizes
   {
     float radius = 0;
@@ -63,6 +66,9 @@ namespace moho::griff::input
     float nearReachWithTroops = 0;
     float glideStop = 0;
     float depositReach = 0;
+    float aimLift = 0;
+    float pull = 0;
+    bool dragsWaypoints = false;
   };
 
   /// The scheme is on or off, with its sizes.

@@ -26,6 +26,7 @@
 #include "moho/render/lights/LightFeeds.h"
 #include "moho/render/lights/PropsMaterialPatch.h"
 #include "moho/sim/STIMap.h"
+#include "moho/terrain/TerrainDecalEarlyOut.h"
 #include "moho/terrain/water/TerrainWaterLevels.h"
 #include "moho/terrain/water/WaterBodySurfaces.h"
 #include "moho/terrain/water/WaterMeshFeed.h"
@@ -1293,7 +1294,9 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
   (void)moho::lights::ApplyPropsGgxLive(); // mesh.fx with or without the props material patch (#512)
   // mesh.fx and terrain.fx with or without the modern lighting (ren_ModernLighting)
   const bool modernRebuilt = moho::lighting::ApplyModernLightingLive();
-  const bool terrainEffectRebuilt = moho::water::ApplyTerrainWaterLevelsLive() || modernRebuilt;
+  // terrain.fx with or without the decal early-out (ren_DecalEarlyOut)
+  const bool decalRebuilt = moho::terrain::ApplyDecalEarlyOutLive();
+  const bool terrainEffectRebuilt = moho::water::ApplyTerrainWaterLevelsLive() || modernRebuilt || decalRebuilt;
   const bool simEffectRebuilt = moho::water::ApplySimPatchLive();
   const bool waterEffectRebuilt = moho::water::ApplyOceanLive() || simEffectRebuilt;
   if (terrainEffectRebuilt || waterEffectRebuilt || lightsRebuilt) {
@@ -1555,6 +1558,11 @@ namespace
       return true;
     }
 
+    [[nodiscard]] bool UsesFastScale() const noexcept
+    {
+      return mFrame.fast;
+    }
+
     // The next view of the frame: the scaled targets again (not cleared).
     void Resume()
     {
@@ -1621,7 +1629,10 @@ void moho::WRenViewport::RenderWorldViewPostEffects()
     device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
     std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
     device->GetWriterLock1(headTarget, mHead);
-    device->SetViewRect(headTarget.get(), mPrimaryTargetLocks[mHead].get(), nullptr, nullptr);
+    {
+      const scfa::gal::RenderProfileScope profileCopy("PostCopy"); // render profile: the head copied for the pass
+      device->SetViewRect(headTarget.get(), mPrimaryTargetLocks[mHead].get(), nullptr, nullptr);
+    }
     moho::ID3DRenderTarget::SurfaceHandle copy{};
     (void)mPrimaryTargetLocks[mHead]->GetSurface(copy);
     if (!copy) {
@@ -1802,6 +1813,7 @@ void moho::WRenViewport::RenderWorldView(
     {
       const scfa::gal::RenderProfileScope profileTerrainNormals("TerrainNormals");
       RenderTerrainNormals(terrain);
+      const scfa::gal::RenderProfileScope profileBasis("TNormalsBasis"); // render profile: TCreateBasis
       TransformTerrainNormals();
     }
 
@@ -1990,7 +2002,15 @@ void moho::WRenViewport::RenderWorldView(
       if (frameCopy) {
         const float waterLevel = (grassMap->IsWaterEnabled()) ? grassMap->GetWaterElevation() : -1.0e9f;
         grass.Render(
-          *mCam, *frameCopy, *grassField, waterLevel, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y
+          *mCam,
+          *frameCopy,
+          *grassField,
+          &grassMap->GetStratumMaterial(),
+          waterLevel,
+          mScreenPos.x,
+          mScreenPos.y,
+          mScreenSize.x,
+          mScreenSize.y
         );
       }
     }
@@ -1998,7 +2018,11 @@ void moho::WRenViewport::RenderWorldView(
   // Added in our engine implementation (ren_Clouds): the clouds' shadows on the opaque scene, before
   // effects and water.
   if (terrain != nullptr) {
-    moho::SkySim::Get().RenderCloudShadows(*mCam);
+    moho::SkySim::Get().RenderCloudShadows(
+      *mCam,
+      (moho::ren_Shadows && moho::shadow_Fidelity != 0 && mShadowRenderer.mShadowCameraValid) ? &mShadowRenderer
+                                                                                              : nullptr
+    );
   }
   {
     const scfa::gal::RenderProfileScope profileEffects("Effects");
@@ -2123,7 +2147,11 @@ void moho::WRenViewport::RenderWorldView(
   if (scaledViewResolved) {
     UpdateRenderViewportCoordinates();
   }
-  RenderWorldViewPostEffects();
+  // ren_RenderScaleFast: its one pass took the place of FXAA and Post, and of their copies of the whole head; the
+  // overlays below are drawn at the screen's resolution as ever.
+  if (!scaledViewResolved || !sScaledWorldScope->UsesFastScale()) {
+    RenderWorldViewPostEffects();
+  }
   mCam = unjitteredCamera;           // ren_Taa: overlays stay pixel-exact
   UpdateRenderViewportCoordinates(); // ren_RenderScale: the view's full rectangle again
   if (scaledViewResolved) {
@@ -2482,7 +2510,10 @@ void moho::WRenViewport::RenderCompositeTerrain(
   (void)terrain->DrawNormals(
     moho::REN_GetGameTick(), moho::REN_GetSimDeltaSeconds(), mPrimaryTargetLocks[mHead], shadowContext
   );
-  grass.CaptureAfterDecals();
+  {
+    const scfa::gal::RenderProfileScope profileGrass("TerrainGrassCopy2"); // render profile: the grass's second copy
+    grass.CaptureAfterDecals();
+  }
   terrain->DrawTerrainSkirt();
 }
 

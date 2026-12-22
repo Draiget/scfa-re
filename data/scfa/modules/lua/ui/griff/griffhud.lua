@@ -163,11 +163,15 @@ local function OrderButton(parent, name)
     return button
 end
 
---- How a button looks this frame: while a finger holds it FAF's glow pulsing, from nothing up to its brightest and
---- back, as FAF's over an order button under the mouse; while it is lit the selected order's edge.
+--- How a button looks this frame: a finger that came onto it lights FAF's glow at its brightest at once, which pulses
+--- while the finger stays, as FAF's over an order button under the mouse, and fades from where it is when the finger
+--- lifted or after a press the button took for itself (Flash), so that a tap shows too; while it is lit the selected
+--- order's edge.
 local function Look(button, held, lit, delta)
-    if held then
-        local pulse = button.pulse or {alpha = 0, rising = true}
+    local pulse = button.pulse
+    if held and not (pulse and pulse.held) then
+        pulse = {alpha = GLOW, rising = false, held = true}
+    elseif held then
         local alpha = pulse.alpha + (pulse.rising and 1 or -1) * delta * GLOW_RATE
         if alpha > GLOW then
             alpha, pulse.rising = GLOW, false
@@ -175,12 +179,17 @@ local function Look(button, held, lit, delta)
             alpha, pulse.rising = 0, true
         end
         pulse.alpha = alpha
-        button.pulse = pulse
-        button.glow:SetAlpha(alpha)
-    elseif button.pulse then
-        button.pulse = false
-        button.glow:SetAlpha(0)
+    elseif pulse then
+        pulse.held = false
+        pulse.alpha = pulse.alpha - delta * GLOW_RATE
+        if pulse.alpha <= 0 then
+            pulse = false
+        end
     end
+    if pulse or button.pulse then
+        button.glow:SetAlpha(pulse and pulse.alpha or 0)
+    end
+    button.pulse = pulse
     if button.lit ~= lit then
         button.lit = lit
         for _, edge in button.edges do
@@ -234,11 +243,18 @@ local function Label(button, text, size)
     return label
 end
 
---- FAF's press on a button does `act`, with FAF's sound of an order button's press.
+--- A press a button took for itself (OnPress): FAF's glow at its brightest, which fades from there (Look).
+local function Flash(button)
+    button.pulse = {alpha = GLOW, rising = false, held = false}
+    button.glow:SetAlpha(GLOW)
+end
+
+--- FAF's press on a button does `act`, with FAF's sound of an order button's press and its glow (Flash).
 local function OnPress(button, act)
     button.HandleEvent = function(self, event)
         if event.Type == 'ButtonPress' or event.Type == 'ButtonDClick' then
             PlaySound(Sound({Bank = 'Interface', Cue = 'UI_Action_MouseDown'}))
+            Flash(button)
             act()
         end
         return true
@@ -555,10 +571,12 @@ function Frame(opened, delta, anchors, hidden, colour, queues)
     end
     Show(pieces.groups, shown, opened)
     if pieces.timeline then
+        Look(pieces.timeline, false, false, delta)
         Show(pieces.timeline, shown, opened)
     end
     if pieces.keys then
         for _, button in pieces.keys.buttons do
+            Look(button, false, false, delta)
             Show(button, shown, opened)
         end
     end

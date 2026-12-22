@@ -75,11 +75,12 @@ namespace moho::render
         Feature feature;
         feature.key = "grade_on";
         feature.title = "Colour grading";
-        feature.tip = "Livelier dull colours and slightly deeper contrast; team colours stay as they are.";
+        feature.tip = "On: livelier dull colours and slightly deeper contrast; team colours stay as they are. Film: "
+                      "calmer colours like a photograph, softest near black and white.";
         feature.console = "ren_Grade";
         feature.after = "sharpen_level";
         feature.numericKeys = true;
-        feature.states = {{"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
+        feature.states = {{"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}, {"Film", "2", "2"}};
         feature.defaultLevel = 0;
         SupportOn(feature, true, true, true);
         RegisterFeature(feature);
