@@ -614,7 +614,8 @@ namespace moho
     draw.vertexCountPerInstance = 3U;
     draw.instanceCount = 1U;
     mDevice->DrawGpuProgram(draw);
-    if (mWetness > 0.0f) {
+    // The added light: wet ground's reflections, and snow's colour above 1 at a low HDR exposure.
+    if (mWetness > 0.0f || mSnow > 0.0f) {
       draw.program = mSpecular.get();
       mDevice->DrawGpuProgram(draw);
     }

@@ -493,8 +493,12 @@ void SurfaceCS(uint3 id : SV_DispatchThreadID)
 
     const float opacity = 1.0 - keep;
     const float3 colour = opacity > 1.0e-4 ? add / opacity : 0.0;
+    // The blended colour is kept to 0..1; what lies above (snow written for the HDR curve at a low exposure) goes to
+    // the added light, so the two draws still sum to it.
+    const float3 blended = saturate(colour);
+    spec += (colour - blended) * opacity;
     const uint index = id.y * (uint)ViewRect.z + id.x;
-    SurfaceOut[index * 2] = PackColor(float4(colour, opacity));
+    SurfaceOut[index * 2] = PackColor(float4(blended, opacity));
     // The added light, in halves (0 to 2): the composite's second draw adds it.
     SurfaceOut[index * 2 + 1] = PackColor(float4(saturate(spec * 0.5), 1.0));
 }
