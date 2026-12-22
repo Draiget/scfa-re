@@ -989,19 +989,49 @@ TEST_F(
   ResumedApkDownloadMarksCompleted
 )
 {
-  const std::string apkBytes = TestBytes(2048);
+  // Use a file larger than kChunk (1 MiB) + loopback socket buffers so closing after 1 MiB interrupts the transfer.
+  const std::size_t chunk = 1u << 20;
+  const std::size_t size = 9u * chunk;
+  const std::string apkBytes(size, 'A');
   Write(folder / "scfa-re.apk", apkBytes);
   settings.apkPath = folder / "scfa-re.apk";
   Start();
 
-  // First range sends bytes 1000..2047 (1048 bytes < 2048): not yet a full download.
-  const Reply tail = Get(port, "/apk?pin=123456", "Range: bytes=1000-\r\n");
-  EXPECT_EQ(tail.status, 206);
+  // Retrying only the tail twice must NOT count as a full download because bytes 0..chunk-1 were never sent.
+  const std::string tailRange = "Range: bytes=" + std::to_string(chunk) + "-\r\n";
+  EXPECT_EQ(Get(port, "/apk?pin=123456", tailRange).status, 206);
+  EXPECT_EQ(Get(port, "/apk?pin=123456", tailRange).status, 206);
   EXPECT_FALSE(share.State().apkDownloaded);
 
-  // Second range completes the missing volume (apkSent >= apkSize and reaches EOF).
-  const Reply retry = Get(port, "/apk?pin=123456", "Range: bytes=1000-\r\n");
-  EXPECT_EQ(retry.status, 206);
+  // Send the first chunk starting at byte 0 and close before EOF.
+  {
+    net::SocketHandle s = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    const sockaddr_in to = net::MakeAddress("127.0.0.1", port);
+    ASSERT_EQ(connect(s, reinterpret_cast<const sockaddr*>(&to), sizeof(to)), 0);
+    const std::string req = "GET /apk?pin=123456 HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n";
+    ASSERT_TRUE(net::SendAll(s, req.data(), req.size()));
+    std::string head;
+    char ch = 0;
+    while (head.find("\r\n\r\n") == std::string::npos) {
+      ASSERT_EQ(::recv(s, &ch, 1, 0), 1);
+      head.push_back(ch);
+    }
+    EXPECT_NE(head.find(" 200 "), std::string::npos);
+    std::vector<char> sink(chunk);
+    std::size_t got = 0;
+    while (got < sink.size()) {
+      const int n = ::recv(s, sink.data() + got, static_cast<int>(sink.size() - got), 0);
+      ASSERT_GT(n, 0);
+      got += static_cast<std::size_t>(n);
+    }
+    net::CloseSocket(s);
+  }
+  EXPECT_FALSE(share.State().apkDownloaded);
+
+  // Resume from the end of the first chunk: contiguous prefix now reaches EOF.
+  const Reply rest = Get(port, "/apk?pin=123456", tailRange);
+  EXPECT_EQ(rest.status, 206);
+  EXPECT_EQ(rest.body.size(), size - chunk);
   EXPECT_TRUE(share.State().apkDownloaded);
 }
 

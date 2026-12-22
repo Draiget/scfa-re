@@ -105,6 +105,8 @@ namespace
     std::mutex lock;
     std::thread worker;
     std::atomic<bool> stop{false};
+    std::atomic<bool> busy{false};
+    std::atomic<bool> restart{false};
     std::atomic<std::uint64_t> received{0};
     std::atomic<std::uint64_t> total{0};
     std::string state = "idle";
@@ -112,9 +114,11 @@ namespace
     std::string name;
     std::string source;
     std::string error;
+    std::uint64_t verifiedSize = 0;
 
     ~ApkTask()
     {
+      restart = false;
       stop = true;
       // shortcut: platform::http::Request has no cancel token, so quitting mid-lookup waits for it to return.
       if (worker.joinable()) {
@@ -127,7 +131,8 @@ namespace
       const std::string& newPath = {},
       const std::string& newName = {},
       const std::string& newSource = {},
-      const std::string& newError = {}
+      const std::string& newError = {},
+      const std::uint64_t newSize = 0
     )
     {
       std::lock_guard<std::mutex> guard(lock);
@@ -136,17 +141,27 @@ namespace
       name = newName;
       source = newSource;
       error = newError;
+      verifiedSize = newSize;
     }
   };
 
   ApkTask gApk;
+
+  std::uint64_t FileSizeOrZero(
+    const std::filesystem::path& path
+  )
+  {
+    std::error_code error;
+    const auto size = std::filesystem::file_size(path, error);
+    return error ? 0 : static_cast<std::uint64_t>(size);
+  }
 
   void PrepareApkWorker()
   {
     if (const std::filesystem::path local = FindLocalApk(); !local.empty()) {
       const std::string utf8 = moho::PathToUtf8(local);
       scfa::Logf("PHONE SHARE: using local APK %s", utf8.c_str());
-      gApk.Set("ready", utf8, moho::PathToUtf8(local.filename()), "local");
+      gApk.Set("ready", utf8, moho::PathToUtf8(local.filename()), "local", {}, FileSizeOrZero(local));
       return;
     }
 
@@ -181,7 +196,7 @@ namespace
       if (hasCached) {
         const std::string utf8 = moho::PathToUtf8(cached->path);
         scfa::Logf("PHONE SHARE: reusing verified cached APK %s", utf8.c_str());
-        gApk.Set("ready", utf8, cached->name, "cache");
+        gApk.Set("ready", utf8, cached->name, "cache", {}, FileSizeOrZero(cached->path));
         return;
       }
       gApk.Set(
@@ -195,7 +210,7 @@ namespace
     }
 
     if (hasCached && cached->tag == asset->tag) {
-      gApk.Set("ready", moho::PathToUtf8(cached->path), cached->name, "cache");
+      gApk.Set("ready", moho::PathToUtf8(cached->path), cached->name, "cache", {}, FileSizeOrZero(cached->path));
       return;
     }
 
@@ -219,7 +234,7 @@ namespace
       scfa::Logf("PHONE SHARE: APK download/verification failed: %s", result.error().c_str());
       if (hasCached) {
         scfa::Logf("PHONE SHARE: reusing verified cached APK %s", moho::PathToUtf8(cached->path).c_str());
-        gApk.Set("ready", moho::PathToUtf8(cached->path), cached->name, "cache");
+        gApk.Set("ready", moho::PathToUtf8(cached->path), cached->name, "cache", {}, FileSizeOrZero(cached->path));
         return;
       }
       gApk.Set(
@@ -233,7 +248,7 @@ namespace
     }
 
     scfa::Logf("PHONE SHARE: verified APK %s (%s)", result->name.c_str(), result->tag.c_str());
-    gApk.Set("ready", moho::PathToUtf8(result->path), result->name, "github");
+    gApk.Set("ready", moho::PathToUtf8(result->path), result->name, "github", {}, FileSizeOrZero(result->path));
   }
 
   std::filesystem::path ReadyApkPath()
@@ -241,7 +256,7 @@ namespace
     std::lock_guard<std::mutex> guard(gApk.lock);
     if (gApk.state == "ready" && !gApk.path.empty()) {
       const std::filesystem::path ready = moho::PathFromUtf8(gApk.path);
-      if (IsRegularNonEmpty(ready)) {
+      if (IsRegularNonEmpty(ready) && (gApk.verifiedSize == 0 || FileSizeOrZero(ready) == gApk.verifiedSize)) {
         return ready;
       }
     }
@@ -465,21 +480,35 @@ namespace
     lua_State* const L
   )
   {
-    {
-      std::lock_guard<std::mutex> guard(gApk.lock);
-      if ((gApk.state == "checking" || gApk.state == "downloading") && !gApk.stop.load()) {
-        lua_pushboolean(L, 1);
-        return 1;
+    if (gApk.busy.load()) {
+      if (gApk.stop.load()) {
+        // Queue a fresh run once the stopping worker returns instead of blocking the game thread in join().
+        gApk.restart = true;
+        gApk.Set("checking");
       }
+      lua_pushboolean(L, 1);
+      return 1;
     }
     if (gApk.worker.joinable()) {
       gApk.worker.join();
     }
     gApk.stop = false;
+    gApk.restart = false;
+    gApk.busy = true;
     gApk.received = 0;
     gApk.total = 0;
     gApk.Set("checking");
-    gApk.worker = std::thread(PrepareApkWorker);
+    gApk.worker = std::thread([] {
+      do {
+        gApk.restart = false;
+        gApk.stop = false;
+        gApk.received = 0;
+        gApk.total = 0;
+        gApk.Set("checking");
+        PrepareApkWorker();
+      } while (gApk.restart.exchange(false));
+      gApk.busy = false;
+    });
     lua_pushboolean(L, 1);
     return 1;
   }
@@ -488,6 +517,7 @@ namespace
     lua_State* const
   )
   {
+    gApk.restart = false;
     gApk.stop = true;
     return 0;
   }

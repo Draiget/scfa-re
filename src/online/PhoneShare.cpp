@@ -505,6 +505,7 @@ struct scfa::online::PhoneShare::Impl
   int filesSent = 0;
   std::uint64_t apkSize = 0;
   std::atomic<std::uint64_t> apkSent{0};
+  std::atomic<std::uint64_t> apkReached{0}; ///< contiguous bytes sent from offset 0
   std::atomic<bool> apkDownloaded{false};
   std::atomic<bool> announcing{false};
 
@@ -937,6 +938,7 @@ struct scfa::online::PhoneShare::Impl
     }
     in.seekg(static_cast<std::streamoff>(from));
     std::vector<char> chunk(kChunk);
+    std::uint64_t pos = from;
     std::uint64_t left = apkSize - from;
     while (left > 0 && !stop.load()) {
       in.read(chunk.data(), static_cast<std::streamsize>(std::min<std::uint64_t>(left, chunk.size())));
@@ -944,10 +946,14 @@ struct scfa::online::PhoneShare::Impl
       if (read == 0 || !link::SendAll(socket, chunk.data(), read)) {
         return true;
       }
+      const std::uint64_t end = pos + read;
+      std::uint64_t reached = apkReached.load();
+      while (pos <= reached && end > reached && !apkReached.compare_exchange_weak(reached, end)) {}
+      pos = end;
       left -= read;
       apkSent += read;
     }
-    if (left == 0 && (from == 0 || apkSent.load() >= apkSize)) {
+    if (apkReached.load() >= apkSize) {
       apkDownloaded = true;
     }
     return true;
