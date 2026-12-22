@@ -1367,21 +1367,73 @@ local texts = {
     },
 }
 
--- The headers the options screens add to FAF's tabs (data/scfa/lua/options/optionslogic.lua), by name.
+-- The Graphics preset's help in the other languages; English is the engine's tip (VisualPresetFeatures.cpp), which
+-- also names the device's class.
+texts.scfa_visual_preset = {
+    us = "One choice for every graphics row below it. Low: the original game's look, lightest on the graphics card. Medium: the same look with smoother edges and sharper textures. High: adds the new lighting, water and effects. Ultra: everything at its best, for a strong graphics card. Custom: you changed a row by hand. At the first start the game picks one for this computer.",
+    ru = 'Один выбор для всех графических настроек ниже. Низкие: вид оригинальной игры, самая лёгкая нагрузка на видеокарту. Средние: тот же вид с более гладкими краями и чёткими текстурами. Высокие: добавляют новое освещение, воду и эффекты. Ультра: всё на максимуме, для мощной видеокарты. Своя: вы изменили настройку вручную. При первом запуске игра выбирает уровень для этого компьютера.',
+    de = 'Eine Wahl für alle Grafikeinstellungen darunter. Niedrig: der Look des Originalspiels, am schonendsten für die Grafikkarte. Mittel: derselbe Look mit glatteren Kanten und schärferen Texturen. Hoch: fügt die neue Beleuchtung, das Wasser und die Effekte hinzu. Ultra: alles in bester Qualität, für eine starke Grafikkarte. Benutzerdefiniert: Sie haben eine Einstellung von Hand geändert. Beim ersten Start wählt das Spiel eine Stufe für diesen Computer.',
+    fr = "Un seul choix pour tous les réglages graphiques ci-dessous. Bas : l'apparence du jeu d'origine, la plus légère pour la carte graphique. Moyen : la même apparence avec des contours plus lisses et des textures plus nettes. Élevé : ajoute le nouvel éclairage, l'eau et les effets. Ultra : tout au mieux, pour une carte graphique puissante. Personnalisé : vous avez changé un réglage à la main. Au premier lancement, le jeu en choisit un pour cet ordinateur.",
+    pl = 'Jeden wybór dla wszystkich ustawień grafiki poniżej. Niskie: wygląd oryginalnej gry, najlżejsze dla karty graficznej. Średnie: ten sam wygląd z gładszymi krawędziami i ostrzejszymi teksturami. Wysokie: dodaje nowe oświetlenie, wodę i efekty. Ultra: wszystko na najwyższym poziomie, dla mocnej karty graficznej. Własne: zmieniono ustawienie ręcznie. Przy pierwszym uruchomieniu gra wybiera poziom dla tego komputera.',
+    es = 'Una sola elección para todos los ajustes gráficos de abajo. Bajo: el aspecto del juego original, el más ligero para la tarjeta gráfica. Medio: el mismo aspecto con bordes más suaves y texturas más nítidas. Alto: añade la nueva iluminación, el agua y los efectos. Ultra: todo al máximo, para una tarjeta gráfica potente. Personalizado: has cambiado un ajuste a mano. En el primer inicio el juego elige uno para este ordenador.',
+    it = "Un'unica scelta per tutte le impostazioni grafiche sottostanti. Bassa: l'aspetto del gioco originale, la più leggera per la scheda grafica. Media: lo stesso aspetto con bordi più morbidi e texture più nitide. Alta: aggiunge la nuova illuminazione, l'acqua e gli effetti. Ultra: tutto al massimo, per una scheda grafica potente. Personalizzata: hai cambiato un'impostazione a mano. Al primo avvio il gioco ne sceglie una per questo computer.",
+    cz = 'Jedna volba pro všechna grafická nastavení níže. Nízké: vzhled původní hry, nejšetrnější ke grafické kartě. Střední: stejný vzhled s hladšími hranami a ostřejšími texturami. Vysoké: přidává nové osvětlení, vodu a efekty. Ultra: vše na maximum, pro výkonnou grafickou kartu. Vlastní: změnili jste nastavení ručně. Při prvním spuštění hra vybere úroveň pro tento počítač.',
+    cn = '一个选项设定下方所有图形设置。低：原版游戏的画面，对显卡负担最小。中：同样的画面，边缘更平滑、纹理更清晰。高：加入新的光照、水面和特效。极致：全部最佳效果，适合高性能显卡。自定义：你手动改过某项设置。首次启动时，游戏会为这台电脑选择一个档位。',
+    tw = '一個選項設定下方所有圖形設定。低：原版遊戲的畫面，對顯示卡負擔最小。中：同樣的畫面，邊緣更平滑、材質更清晰。高：加入新的光照、水面與特效。極致：全部最佳效果，適合高效能顯示卡。自訂：你手動改過某項設定。首次啟動時，遊戲會為這台電腦選擇一個等級。',
+    ko = '아래의 모든 그래픽 설정을 한 번에 정합니다. 낮음: 원작 게임의 모습, 그래픽 카드 부담이 가장 적습니다. 중간: 같은 모습에 가장자리가 더 매끄럽고 텍스처가 더 선명합니다. 높음: 새로운 조명, 물, 효과를 더합니다. 울트라: 모든 것을 최고 품질로, 강력한 그래픽 카드용입니다. 사용자 지정: 설정을 직접 바꿨습니다. 처음 시작할 때 게임이 이 컴퓨터에 맞는 단계를 고릅니다.',
+    kk = 'Төмендегі барлық графика баптауларына бір таңдау. Төмен: түпнұсқа ойынның көрінісі, видеокартаға ең жеңіл. Орташа: сол көрініс, жиектері тегісірек, текстуралары анығырақ. Жоғары: жаңа жарықтандыру, су және эффектілер қосылады. Ультра: бәрі ең жақсы деңгейде, қуатты видеокартаға арналған. Өзіндік: баптауды қолмен өзгерттіңіз. Алғаш іске қосқанда ойын осы компьютерге бір деңгей таңдайды.',
+}
+
+-- The headers the options screens add to FAF's tabs (data/scfa/lua/options/optionslogic.lua ScfaGroupAdvanced): the
+-- groups of Options > Video, by name.
 local headers = {
-    advanced = {
-        us = 'Advanced: added by this engine, some lower the frame rate',
-        ru = 'Дополнительно: добавлено этим движком, некоторые снижают частоту кадров',
-        de = 'Erweitert: von dieser Engine hinzugefügt, manche senken die Bildrate',
-        fr = "Avancé : ajouté par ce moteur, certains réduisent la fréquence d'images",
-        pl = 'Zaawansowane: dodane przez ten silnik, niektóre obniżają liczbę klatek',
-        es = 'Avanzado: añadido por este motor, algunos bajan la tasa de fotogramas',
-        it = 'Avanzate: aggiunte da questo motore, alcune riducono i fotogrammi al secondo',
-        cz = 'Pokročilé: přidané tímto enginem, některé snižují snímkovou frekvenci',
-        cn = '高级：本引擎新增，部分会降低帧率',
-        tw = '進階：本引擎新增，部分會降低影格率',
-        ko = '고급: 이 엔진이 추가한 설정, 일부는 프레임 속도를 낮춤',
-        kk = 'Қосымша: осы қозғалтқыш қосқан, кейбірі кадр жиілігін төмендетеді',
+    screen = {
+        us = 'Screen and performance', ru = 'Экран и производительность', de = 'Bildschirm und Leistung',
+        fr = 'Écran et performances', pl = 'Ekran i wydajność', es = 'Pantalla y rendimiento',
+        it = 'Schermo e prestazioni', cz = 'Obrazovka a výkon', cn = '屏幕与性能', tw = '螢幕與效能',
+        ko = '화면과 성능', kk = 'Экран және өнімділік',
+    },
+    detail = {
+        us = 'Detail', ru = 'Детализация', de = 'Details', fr = 'Détails', pl = 'Szczegółowość', es = 'Detalle',
+        it = 'Dettaglio', cz = 'Detaily', cn = '细节', tw = '細節', ko = '세부 묘사', kk = 'Бөлшектер',
+    },
+    lighting = {
+        us = 'Lighting', ru = 'Освещение', de = 'Beleuchtung', fr = 'Éclairage', pl = 'Oświetlenie',
+        es = 'Iluminación', it = 'Illuminazione', cz = 'Osvětlení', cn = '光照', tw = '光照', ko = '조명',
+        kk = 'Жарықтандыру',
+    },
+    glow = {
+        us = 'Glow and colour', ru = 'Свечение и цвет', de = 'Leuchten und Farbe', fr = 'Lueur et couleur',
+        pl = 'Poświata i kolor', es = 'Resplandor y color', it = 'Bagliore e colore', cz = 'Záře a barvy',
+        cn = '辉光与色彩', tw = '光暈與色彩', ko = '빛 번짐과 색감', kk = 'Жарқырау және түс',
+    },
+    effects = {
+        us = 'Effects', ru = 'Эффекты', de = 'Effekte', fr = 'Effets', pl = 'Efekty', es = 'Efectos', it = 'Effetti',
+        cz = 'Efekty', cn = '特效', tw = '特效', ko = '효과', kk = 'Эффектілер',
+    },
+    shadows = {
+        us = 'Shadows', ru = 'Тени', de = 'Schatten', fr = 'Ombres', pl = 'Cienie', es = 'Sombras', it = 'Ombre',
+        cz = 'Stíny', cn = '阴影', tw = '陰影', ko = '그림자', kk = 'Көлеңкелер',
+    },
+    water = {
+        us = 'Water', ru = 'Вода', de = 'Wasser', fr = 'Eau', pl = 'Woda', es = 'Agua', it = 'Acqua', cz = 'Voda',
+        cn = '水面', tw = '水面', ko = '물', kk = 'Су',
+    },
+    world = {
+        us = 'Sky, grass and weather', ru = 'Небо, трава и погода', de = 'Himmel, Gras und Wetter',
+        fr = 'Ciel, herbe et météo', pl = 'Niebo, trawa i pogoda', es = 'Cielo, hierba y clima',
+        it = 'Cielo, erba e meteo', cz = 'Obloha, tráva a počasí', cn = '天空、草地和天气', tw = '天空、草地與天氣',
+        ko = '하늘, 풀, 날씨', kk = 'Аспан, шөп және ауа райы',
+    },
+    image = {
+        us = 'Edges and sharpness', ru = 'Сглаживание и резкость', de = 'Kantenglättung und Schärfe',
+        fr = 'Contours et netteté', pl = 'Krawędzie i ostrość', es = 'Bordes y nitidez', it = 'Bordi e nitidezza',
+        cz = 'Hrany a ostrost', cn = '边缘与锐度', tw = '邊緣與銳利度', ko = '가장자리와 선명도',
+        kk = 'Жиектер мен анықтық',
+    },
+    more = {
+        us = 'More', ru = 'Ещё', de = 'Weitere', fr = 'Plus', pl = 'Więcej', es = 'Más', it = 'Altro', cz = 'Další',
+        cn = '更多', tw = '更多', ko = '기타', kk = 'Тағы',
     },
 }
 

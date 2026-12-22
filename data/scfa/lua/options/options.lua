@@ -522,15 +522,23 @@ do
     end
 end
 
--- The High visual preset (scfa_visual_preset) also puts FAF's own quality rows at their top: units take the shaders
--- modern lighting reaches only at High fidelity. The other presets leave these rows as the player set them.
+-- The Graphics preset (scfa_visual_preset; its keys original, balanced, enhanced, high show as Low, Medium, High,
+-- Ultra) sets FAF's own quality rows too, so one choice sets the whole tab and FAF's Fidelity presets row can go
+-- (optionslogic.lua). Each level takes the rows FAF's preset of the same name set (Low, Medium, High, Ultra); units
+-- take the shaders modern lighting reaches only at High fidelity. Texture detail counts down (0 is the sharpest).
 do
     local video = options and options.video
-    local high = { fidelity = 2, shadow_quality = 3, texture_level = 0, level_of_detail = 2 }
+    local levels = {
+        fidelity = { original = 0, balanced = 1, enhanced = 2, high = 2 },
+        shadow_quality = { original = 0, balanced = 1, enhanced = 2, high = 3 },
+        texture_level = { original = 2, balanced = 1, enhanced = 0, high = 0 },
+        level_of_detail = { original = 0, balanced = 1, enhanced = 2, high = 2 },
+        render_skydome = { original = 0, balanced = 1, enhanced = 1, high = 1 },
+    }
     if video and video.items then
         for _, item in video.items do
-            if high[item.key] ~= nil and not item.presetKeys then
-                item.presetKeys = { high = high[item.key] }
+            if levels[item.key] ~= nil and not item.presetKeys then
+                item.presetKeys = levels[item.key]
             end
         end
     end
