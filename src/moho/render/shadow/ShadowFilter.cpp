@@ -79,6 +79,7 @@ namespace moho::shadowfilter
     float gLightWidth = 0.0f;
     float gLightDepthRange = 0.0f;
     float gLightBiasRange = 0.0f;
+    float gShadowFade[4] = {0.0f, 0.0f, 0.0f, 0.0f};
 
     struct FilterVars
     {
@@ -86,12 +87,16 @@ namespace moho::shadowfilter
       ShaderVar meshFilter2{};
       ShaderVar terrainFilter{};
       ShaderVar terrainFilter2{};
+      ShaderVar meshFilter3{};
+      ShaderVar terrainFilter3{};
       FilterVars()
       {
         RegisterShaderVar("shadowFilter", &meshFilter, "mesh");
         RegisterShaderVar("shadowFilter2", &meshFilter2, "mesh");
         RegisterShaderVar("ShadowFilter", &terrainFilter, "terrain");
         RegisterShaderVar("ShadowFilter2", &terrainFilter2, "terrain");
+        RegisterShaderVar("shadowFilter3", &meshFilter3, "mesh");
+        RegisterShaderVar("ShadowFilter3", &terrainFilter3, "terrain");
       }
     };
 
@@ -268,6 +273,13 @@ namespace moho::shadowfilter
     gLightBiasRange = biasRange;
   }
 
+  void SetShadowFade(
+    const float fade[4]
+  )
+  {
+    std::copy(fade, fade + 4, gShadowFade);
+  }
+
   void UpdateShaderVars(
     const int textureSize,
     const bool cameraValid
@@ -296,6 +308,9 @@ namespace moho::shadowfilter
     SetShaderVarMem(vars.meshFilter, 4U, filter);
     SetShaderVarMem(vars.meshFilter2, 4U, filter2);
     SetShaderVarMem(vars.terrainFilter2, 4U, filter2);
+    const float noFade[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    SetShaderVarMem(vars.meshFilter3, 4U, cameraValid ? gShadowFade : noFade);
+    SetShaderVarMem(vars.terrainFilter3, 4U, cameraValid ? gShadowFade : noFade);
     if (!cameraValid) {
       filter[0] =
         0.0f; // the terrain's shipped lookup: the shadow map is cleared to lit, the matrix is from an earlier frame

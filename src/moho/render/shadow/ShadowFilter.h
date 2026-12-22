@@ -75,6 +75,10 @@ namespace moho::shadowfilter
   // all but what the box reaches further towards the sun for hills outside the view (ren_ShadowGround).
   void SetLightVolume(float width, float depthRange, float biasRange);
 
+  // Called with the light camera: the lookup keeps 1 - saturate(dot(fade, (u, v, depth, 1))) of a shadow, so shadows
+  // fade out before the shadow distance, where the map stops holding casters. All zeros: no fade.
+  void SetShadowFade(const float fade[4]);
+
   // Writes the shader parameters of the current level (every frame, before the shadow lookups are drawn).
   void UpdateShaderVars(int textureSize, bool cameraValid);
 } // namespace moho::shadowfilter
