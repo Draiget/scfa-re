@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <iterator>
 
 #include "moho/console/CConCommand.h"
 #include "moho/render/RenderFeatures.h"
@@ -14,6 +15,7 @@
 namespace moho::shadowfilter
 {
   int ren_ShadowFilter = 0;
+  int ren_ShadowHills = 1;
   static float ren_ShadowFilterBias = 0.5f;
   static float ren_ShadowFilterSlope = 1.0f;
   static float ren_ShadowFilterTerrainBias = 1.0f;
@@ -26,6 +28,14 @@ namespace moho::shadowfilter
     "contact-hardening soft shadows. "
     "Normally set by the Shadow Filtering option (Options, Video); applies at once. Direct3D 11, 12 and Vulkan.",
     &ren_ShadowFilter
+  );
+
+  static TConVar<int> gTConVar_ren_ShadowHills(
+    "ren_ShadowHills",
+    "With filtered shadows (ren_ShadowFilter 1 and up) or Dynamic Lights, hills shade the ground, units and water "
+    "behind them (1, the default), or only units, buildings and props cast shadows, which then also go through a hill "
+    "(0). Normally set by the Hill Shadows option (Options, Video); applies at once.",
+    &ren_ShadowHills
   );
 
   static TConVar<float> gTConVar_ren_ShadowFilterBias(
@@ -137,6 +147,22 @@ namespace moho::shadowfilter
         ren_ShadowFilter = level;
       };
       render::RegisterFeature(feature);
+
+      render::Feature hills;
+      hills.key = "hill_shadows";
+      hills.after = "shadow_filtering";
+      hills.title = "Hill Shadows";
+      hills.tip = "Hills and crater walls shade the ground and the units behind them. Where a map's sun stands low, "
+                  "that can be most of the ground. Off: only units, buildings and trees cast shadows, as in the "
+                  "original game; their shadows then also go through a hill. Needs Shadow Filtering or Dynamic "
+                  "Lights. Render only, never affects the game; applies at once.";
+      hills.console = "ren_ShadowHills";
+      hills.numericKeys = true;
+      hills.states = {{"<LOC _Off>", "0", "0"}, {"<LOC _On>", "1", "1"}};
+      hills.defaultLevel = 1;
+      hills.needsRestart = false;
+      std::copy(std::begin(feature.apis), std::end(feature.apis), std::begin(hills.apis));
+      render::RegisterFeature(hills);
       return true;
     }();
   } // namespace
@@ -206,6 +232,11 @@ namespace moho::shadowfilter
   {
     return ren_ShadowFilter > 0 && gMeshPatched.load(std::memory_order_relaxed) &&
       gTerrainPatched.load(std::memory_order_relaxed);
+  }
+
+  bool GroundInMap()
+  {
+    return ren_ShadowHills != 0 || !Active();
   }
 
   int WantedMapSize(
