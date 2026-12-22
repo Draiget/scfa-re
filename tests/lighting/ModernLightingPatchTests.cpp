@@ -359,7 +359,7 @@ TEST(
 }
 
 // Snow on units takes the sun's shadow from meshes nearer the sun and is lit with the ground snow pass's formula (the
-// map's light and shadow fill), so a shaded roof matches shaded ground snow.
+// map's light and shadow fill), so a shaded roof matches shaded ground snow; the open-sun reference takes the fill too.
 TEST(
   WeatherSnowFits,
   UnitSnowTakesTheSunsShadow
@@ -373,14 +373,14 @@ TEST(
         "const float sunSeen = lerp(MeshSunSeen(p, n), 1.0, ground * (1.0 - foliageHere));",
         "float3 light = MapSun.rgb * lit * sunSeen + sky;",
         "light = MapSun.w * light + ShadowParams.yzw * (1.0 - light);",
-        "const float3 openSun = MapSun.w * (MapSun.rgb * openLit + sky);"}) {
+        "openSun = MapSun.w * openSun + ShadowParams.yzw * (1.0 - openSun);"}) {
     EXPECT_NE(surface.find(line), std::string_view::npos) << line;
   }
   const std::string_view ground(moho::kWeatherSnowSource);
   for (const std::string_view line :
        {"float3 light = SunColor * lit * shadow + SunAmbience * float3(0.86, 0.93, 1.07);",
         "light = LightingMultiplier * light + ShadowFillColor * (1 - light);",
-        "float3 openSun = LightingMultiplier * (SunColor * openLit + SunAmbience * float3(0.86, 0.93, 1.07));"}) {
+        "openSun = LightingMultiplier * openSun + ShadowFillColor * (1 - openSun);"}) {
     EXPECT_NE(ground.find(line), std::string_view::npos) << line;
   }
 }

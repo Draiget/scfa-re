@@ -254,7 +254,9 @@ float4 WeatherSnowPS(VS_OUTPUT input) : COLOR
     // which put nearly every slope at white and left the snow without relief. Level sunlit snow gives the albedo; hills
     // and drifts turned towards the sun go a little brighter, those turned away and the shade darker.
     float openLit = saturate((SunDirection.y + wrap) / (1.0 + wrap));
-    float3 openSun = LightingMultiplier * (SunColor * openLit + SunAmbience * float3(0.86, 0.93, 1.07));
+    // with the shadow fill as the light above gets it: maps with a strong fill put level sunlit snow at white
+    float3 openSun = SunColor * openLit + SunAmbience * float3(0.86, 0.93, 1.07);
+    openSun = LightingMultiplier * openSun + ShadowFillColor * (1 - openSun);
     float3 relative = min(light / max(openSun, 0.05), 1.15);
     // Bright blue-white snow; in the hollows a touch darker and bluer, as light lost inside the snow.
     float cavity = lerp(0.9, 1.0, saturate(lumps * 1.6 - 0.1));
