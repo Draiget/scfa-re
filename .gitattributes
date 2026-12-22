@@ -16,3 +16,6 @@ tests/replay_sets/*.tsv text eol=lf
 
 # FAF Lua that scfa-re ships (tools/fa-lua/refresh.py): kept byte for byte as FAF has it (LF).
 data/fa-lua/** -text
+
+# A game host's first-boot script (docs/PROVISIONING.md), run by the machine's Linux shell.
+tools/provision/*.tmpl text eol=lf

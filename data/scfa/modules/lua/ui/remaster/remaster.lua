@@ -74,14 +74,18 @@ end
 --- the interface is skinned and laid out again, as the rotate-skin key does, with the panels' state kept. Runs a frame
 --- later, after the options screen has saved its table.
 function OnChosen(value, startup)
+    -- the look draws interface text Smooth while it is on (interfacetext.lua)
+    local InterfaceText = import('/scfa/modules/lua/ui/interfacetext.lua')
     if startup then
         chosen = value
+        InterfaceText.Apply()
         return
     end
     ForkThread(function()
         WaitSeconds(0)
         local was = Enabled()
         chosen = value
+        InterfaceText.Apply()
         if On(value) == was then
             return
         end

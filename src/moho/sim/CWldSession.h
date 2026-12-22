@@ -60,6 +60,7 @@ namespace moho
   class RRuleGameRules;
   class RRuleGameRulesImpl;
   class UserEntity;
+  struct REntityBlueprint;
   class CameraImpl;
   class CD3DPrimBatcher;
   class UICommandGraph;
@@ -1129,6 +1130,12 @@ namespace moho
   extern bool ui_AlwaysRenderStrategicIcons;
 
   /**
+   * Added in our engine implementation (`ui_StrategicIconsOnBody`): how far above its unit's feet a strategic icon
+   * sits, for everything that is drawn with the icons. 0 with the switch off.
+   */
+  [[nodiscard]] float StrategicIconLift(const UserEntity& entity, const REntityBlueprint& blueprint);
+
+  /**
    * Debug toggle gating `UICommandGraph::DrawCommandGraphMesh`'s path-preview
    * pass. Lies in the same zero-filled `.data` tail as
    * `UI_SelectAnything`/`UI_CurGlowTime` with no file-backed initializer, so it
@@ -1164,6 +1171,12 @@ namespace moho
    * (the command-graph render pass in `CUIWorldView.cpp`).
    */
   [[nodiscard]] moho::math::Vector3f ResolveCommandGraphAnchorWorldPosition(UserCommandIssueHelper& helper) noexcept;
+
+  /**
+   * Added in our engine implementation: what a command is aimed at now, the UI's own edits the sim has not taken yet
+   * included, in the form `ISSUE_SetCommandTarget` aims it again. Griff's undo of a waypoint's drag keeps it.
+   */
+  [[nodiscard]] UserTarget CommandTarget(const UserCommandIssueHelper& helper);
 
   /**
    * Defined in CUIWorldView.cpp (a free function, not a UICommandGraph member - it has two independent callers,

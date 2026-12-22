@@ -22,13 +22,22 @@ A player-hosted game runs the whole simulation on the host player's machine, so 
 In the launcher's Create game window, "On my PC" (shown when a master server answers and the game was built with server mode) hosts a game this way (`src/online/HostedGame.cpp`, `FafOnline_HostServerGame`):
 
 1. The game writes a match file into its data folder (`hosted/match.lua`): the host in seat 1 with a host's powers in the lobby (`MatchLobbyControl = 'player'`), one open seat per other player, each with its own random token.
-2. It starts `server_x64.exe` (`server` on Linux) from its own folder as a child process, on the game files it has loaded, listening on UDP port 27300. The server's output goes to `hosted/server.out`. Closing the game ends the server.
-3. It lists the game on the master server with the open seats' join lines and the join code, if one was given. The address is sent as `:27300`: the master fills in the address the listing came from, so a game behind a router needn't know its public address.
+2. It asks the router to forward UDP port 27300 to this PC (`src/online/PortMapping.cpp`, on libplum: PCP, which includes NAT-PMP, then UPnP-IGD), and starts `server_x64.exe` (`server` on Linux) from its own folder as a child process, on the game files it has loaded, listening on UDP port 27300 over IPv4 and IPv6. The server's output goes to `hosted/server.out`. Closing the game ends the server.
+3. Before the first listing it waits up to 10 seconds for the router's answer and asks two public STUN servers (Google's and Cloudflare's) which outside address this PC's datagrams leave from (`src/online/HostReach.cpp`). It lists the game on the master server with the open seats' join lines and the join code, if one was given, at the address the STUN servers agree on and the outside port the router forwards. When neither is known the address is sent as `:27300` and the master fills in the address the listing came from. The address and port stay as first listed, since claimed seats are matched by their join line.
 4. Once the server's log says its lobby is open, the game joins it over `127.0.0.1` like any other player.
 
 Other players see the game in the launcher's games list and join it there: their game claims a seat from the master (with the code, if the game has one) and connects with the join line it gets. The listing is renewed every 5 seconds while the lobby waits and every heartbeat once the game runs, and is taken off when the server ends.
 
-The host's router has to let UDP port 27300 through to the host's PC (a port forward). Without one, players outside the host's network can't reach the game.
+The host's router has to let UDP port 27300 through to the host's PC. The game asks it to (`net_PortMapping`); a router with UPnP or NAT-PMP turned off needs a port forward made by hand. While the game server starts, the launcher's footer says what the check found (`FafOnline_HostedGame().reach`, `reachCause` and `reachPort`, worded in the player's language), and the log has an `ONLINE: hosted game:` line for each answer:
+
+| `reach` | What it means |
+|---|---|
+| `open` | the router forwards the port, or the PC has a public address itself (a firewall on the PC can still block players: nothing outside sends to the port to check) |
+| `closed` | the router didn't open the port itself; a forward made by hand still works, and the line says so |
+| `behind` | the router forwards it, but its outside address is a private one (another router in front), a carrier-grade NAT one (the 100.64/10 range, shared between the provider's customers) or not the one the STUN servers see: a forward on the home router doesn't help; the line points to a game on our servers |
+| `unknown` | nothing answered |
+
+The host's game joins its server once this is known, and stays 5 seconds longer on a warning so it can be read. A router that takes only permanent UPnP leases gets one; the game removes it when hosting ends, but a game that crashes leaves it on the router until the router restarts or the port is mapped again. A game behind a carrier-grade NAT can't be hosted this way; issue #802 tracks hole punching for that case.
 
 ## Own units on the client
 

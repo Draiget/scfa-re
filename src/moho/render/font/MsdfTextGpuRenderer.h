@@ -253,6 +253,7 @@ namespace moho
     /** The file pack `pack` and the Lua-made pictures' pack on the GPU as they are now; false when it can't be. */
     [[nodiscard]] bool UploadVecPacks(const UiVecPack& pack);
     void Push(const MsdfUiQuad& quad);
+    void PushRange(const std::vector<MsdfUiQuad>& quads);
     /** The current technique is the interface's, so quads may join the list. */
     [[nodiscard]] bool TechniqueAllowsQuads();
 

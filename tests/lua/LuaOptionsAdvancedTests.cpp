@@ -266,6 +266,233 @@ namespace
     EXPECT_EQ(Num("return changed"), 3.0);
   }
 
+  // Interface text (data/scfa/modules/lua/ui/interfacetext.lua): MSDF fonts or Original; the remastered UI look draws
+  // every interface text with MSDF fonts whatever the player chose, and the options screens show the row locked while
+  // the look's value being edited is On. A profile that saved the old third choice (1, Small text original) gets MSDF
+  // fonts.
+  class LuaInterfaceText : public scfa_lua_tests::LuaFixture
+  {
+  protected:
+    void SetUp() override
+    {
+      const std::string module = ReadFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../interfacetext.lua");
+      Run(R"(
+        commands = {}
+        function ConExecute(command) table.insert(commands, command) end
+        function ConTextMatches(command) return { command } end
+        remasterOn = false
+        profile = { interface_text = 0 }
+        written = 0
+        function import(path)
+          if path == '/lua/user/prefs.lua' then
+            return {
+              GetOption = function(key) return profile[key] end,
+              GetFromCurrentProfile = function(field)
+                if field ~= 'options' then return nil end
+                local copy = {}
+                for k, v in profile do copy[k] = v end
+                return copy
+              end,
+              SetToCurrentProfile = function(field, value)
+                if field == 'options' then profile = value written = written + 1 end
+              end,
+            }
+          end
+          if path == '/scfa/modules/lua/ui/remaster/remaster.lua' then
+            return { Enabled = function() return remasterOn end }
+          end
+          if path == '/scfa/modules/lua/ui/interfacetext.lua' then
+            return text
+          end
+          return {}
+        end
+        function Last() return commands[table.getn(commands) - 1] .. ' / ' .. commands[table.getn(commands)] end
+      )");
+      Run(
+        "local chunk = assert(loadstring(" + Quoted(module) +
+        "))\n"
+        "text = setmetatable({}, { __index = _G }) setfenv(chunk, text) chunk()"
+      );
+    }
+  };
+
+  TEST_F(
+    LuaInterfaceText,
+    TheRemasteredLookUsesMsdfFontsAndGivesThePlayersChoiceBack
+  )
+  {
+    Run("text.Apply()"); // nothing chosen in this state yet: the profile's choice, Original
+    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 0");
+    Run("remasterOn = true text.Apply()");
+    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 1");
+    Run("text.Apply(0)"); // chosen while the look is on: kept for later, MSDF fonts now
+    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 1");
+    Run("remasterOn = false text.Apply()");
+    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 0");
+    Run("text.Apply(2)");
+    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 1");
+    EXPECT_EQ(Num("return written"), 0.0);
+  }
+
+  TEST_F(
+    LuaInterfaceText,
+    TheOldSmallTextOriginalChoiceBecomesMsdfFontsInTheProfile
+  )
+  {
+    Run("profile = { interface_text = 1, other = 'kept' } text.Apply()");
+    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 1");
+    EXPECT_EQ(Num("return profile.interface_text"), 2.0);
+    EXPECT_EQ(Str("return profile.other"), "kept");
+    EXPECT_EQ(Num("return written"), 1.0);
+    Run("text.Apply()"); // once only
+    EXPECT_EQ(Num("return written"), 1.0);
+  }
+
+  // FAF's options.lua carries the entry with three choices; data/scfa/lua/options/options.lua takes it over with two,
+  // keeping FAF's title, and the choice goes through interfacetext.lua instead of FAF's setter.
+  TEST_F(
+    LuaInterfaceText,
+    TheOptionTakesOverFafsEntryWithTwoChoices
+  )
+  {
+    const std::string hook = ReadFile(std::string(SCFA_HOOK_LUA_DIR) + "/options/options.lua");
+    const std::size_t from = hook.find("-- Interface text (ren_MsdfText)");
+    ASSERT_NE(from, std::string::npos);
+    const std::size_t to = hook.find("\nend", from);
+    ASSERT_NE(to, std::string::npos);
+    Run(R"(
+      fafSet = false
+      options = { video = { items = {
+        { key = 'vsync' },
+        { key = 'interface_text', title = 'FAF title', type = 'toggle', default = 2,
+          set = function() fafSet = true end,
+          custom = { states = { { key = 2 }, { key = 1 }, { key = 0 } } } },
+      } } }
+    )");
+    Run(hook.substr(from, to + 4 - from));
+    EXPECT_EQ(Num("return table.getn(options.video.items)"), 2.0);
+    EXPECT_EQ(Str("return options.video.items[2].title"), "FAF title");
+    EXPECT_EQ(Num("return table.getn(options.video.items[2].custom.states)"), 2.0);
+    EXPECT_EQ(Num("return options.video.items[2].custom.states[1].key"), 0.0);
+    EXPECT_EQ(Num("return options.video.items[2].custom.states[2].key"), 2.0);
+    Run("options.video.items[2].set('interface_text', 0, true)");
+    EXPECT_FALSE(Bool("return fafSet"));
+    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 0");
+    EXPECT_TRUE(Bool("return options.video.items[2].locked == text.Locked"));
+  }
+
+  // The row goes from Video, where FAF's entry and the block above put it, to Interface after Remastered UI look.
+  TEST_F(
+    LuaInterfaceText,
+    TheRowMovesToInterfaceAfterTheLook
+  )
+  {
+    const std::string hook = ReadFile(std::string(SCFA_HOOK_LUA_DIR) + "/options/options.lua");
+    const std::size_t from = hook.find("-- Interface text goes to Interface");
+    ASSERT_NE(from, std::string::npos);
+    const std::size_t to = hook.find("\nend", from);
+    ASSERT_NE(to, std::string::npos);
+    Run(R"(
+      options = {
+        video = { items = { { key = 'vsync' }, { key = 'interface_text' }, { key = 'fidelity' } } },
+        ui = { items = { { key = 'skin_change_on_start' }, { key = 'scfa_ui_remaster' }, { key = 'ui_scale' } } },
+      }
+    )");
+    Run(hook.substr(from, to + 4 - from));
+    EXPECT_EQ(Num("return table.getn(options.video.items)"), 2.0);
+    EXPECT_EQ(Str("return options.video.items[2].key"), "fidelity");
+    EXPECT_EQ(Num("return table.getn(options.ui.items)"), 4.0);
+    EXPECT_EQ(Str("return options.ui.items[3].key"), "interface_text");
+    EXPECT_EQ(Str("return options.ui.items[4].key"), "ui_scale");
+  }
+
+  // FAF's entry may sit in Interface already: it still ends up once, after Remastered UI look.
+  TEST_F(
+    LuaInterfaceText,
+    TheRowInInterfaceMovesAfterTheLook
+  )
+  {
+    const std::string hook = ReadFile(std::string(SCFA_HOOK_LUA_DIR) + "/options/options.lua");
+    const std::size_t from = hook.find("-- Interface text goes to Interface");
+    ASSERT_NE(from, std::string::npos);
+    const std::size_t to = hook.find("\nend", from);
+    ASSERT_NE(to, std::string::npos);
+    Run(R"(
+      options = {
+        video = { items = { { key = 'vsync' } } },
+        ui = { items = { { key = 'scfa_ui_remaster' }, { key = 'ui_scale' }, { key = 'interface_text' } } },
+      }
+    )");
+    Run(hook.substr(from, to + 4 - from));
+    EXPECT_EQ(Num("return table.getn(options.ui.items)"), 3.0);
+    EXPECT_EQ(Str("return options.ui.items[2].key"), "interface_text");
+    EXPECT_EQ(Str("return options.ui.items[3].key"), "ui_scale");
+  }
+
+  TEST_F(
+    LuaInterfaceText,
+    AnUnknownSavedValueCountsAsMsdfFonts
+  )
+  {
+    Run("profile = { interface_text = 'junk' } text.Apply()");
+    EXPECT_EQ(Str("return Last()"), "ren_MsdfTextMinSize 1 / ren_MsdfText 1");
+    EXPECT_EQ(Num("return written"), 0.0);
+  }
+
+  TEST_F(
+    LuaInterfaceText,
+    AnEngineWithoutTheCommandsIsLeftAlone
+  )
+  {
+    Run("ConTextMatches = nil text.Apply(0)");
+    EXPECT_EQ(Num("return table.getn(commands)"), 0.0);
+  }
+
+  TEST_F(
+    LuaInterfaceText,
+    TheRowIsLockedOnlyWhileTheLookIsOn
+  )
+  {
+    EXPECT_TRUE(
+      Bool("local why, value = text.Locked({ scfa_ui_remaster = true }) return type(why) == 'string' and value == 2")
+    );
+    // In replays: the choice still applies to games, so it stays open
+    EXPECT_TRUE(Bool("return text.Locked({ scfa_ui_remaster = 'replay' }) == nil"));
+    EXPECT_TRUE(Bool("return text.Locked({ scfa_ui_remaster = false }) == nil"));
+    EXPECT_TRUE(Bool("return text.Locked(nil) == nil"));
+  }
+
+  // The options screens' check (optionspage.lua, Locked): an option's `locked` decides with the values being edited, an
+  // error in it leaves the row open, and an option without one is never locked.
+  TEST_F(
+    LuaOptionsAdvanced,
+    AnOptionsLockedCheckSeesTheValuesBeingEdited
+  )
+  {
+    LoadLauncherLang();
+    Run(R"(
+      function noop() end
+      function import(path)
+        if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
+        return setmetatable({}, { __index = function() return noop end })
+      end
+    )");
+    Run(ReadFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/optionspage.lua"));
+    Run(R"(
+      item = { key = 'interface_text', locked = function(pending)
+        if pending.scfa_ui_remaster == true then return 'why', 2 end
+      end }
+      broken = { key = 'x', locked = function(pending) error('broken') end }
+    )");
+    EXPECT_TRUE(
+      Bool("local why, value = Locked(item, { scfa_ui_remaster = true }) return why == 'why' and value == 2")
+    );
+    EXPECT_TRUE(Bool("return Locked(item, { scfa_ui_remaster = false }) == nil"));
+    EXPECT_TRUE(Bool("return Locked(broken, {}) == nil"));
+    EXPECT_TRUE(Bool("return Locked({ key = 'plain' }, {}) == nil"));
+    EXPECT_TRUE(Bool("return Locked(nil, {}) == nil"));
+  }
+
   // Issue #798: FAF's "Scale strategic icons" sets only ui_StrategicIconScale; the hook makes it scale missiles in
   // flight (ui_ProjectileIconScale) too, at the start and on Apply, after FAF's own setter.
   class LuaOptionsIconScale : public scfa_lua_tests::LuaFixture
