@@ -6,6 +6,7 @@
 // dynamic lights) still find their anchors in its text.
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
@@ -263,6 +264,118 @@ TEST(
   }
   EXPECT_NE(ground.find("WeatherSnowDisplay(c, WeatherSnowParams.w)"), std::string_view::npos);
   EXPECT_NE(surface.find("WeatherSnowDisplay(float3(0.9, 0.92, 0.95) * relative, Box.z)"), std::string_view::npos);
+}
+
+// The snow's tint is widened by what the curve's slope narrows it by, at most 1.5 times: not at all below the
+// roll-off's knee, and the film curve's slope is its true derivative.
+TEST(
+  WeatherSnowFits,
+  TintFollowsTheCurvesSlope
+)
+{
+  const std::string_view snow(moho::kWeatherSnowSource);
+  for (const std::string_view line :
+       {"slope = 1.0 - over / span;",
+        "slope = 1.1 * ((5.02 * y + 0.03) * d - n * (4.86 * y + 0.59)) / (d * d);",
+        "float gain = clamp(brightness / max(linearBrightness * slope, 1.0e-4), 1.0, 1.5);",
+        "float3 tinted = max(brightness + (target - brightness) * gain, 0.0);"}) {
+    EXPECT_NE(snow.find(line), std::string_view::npos) << line;
+  }
+  const auto film = [](const double light) {
+    const double y = 1.1 * light;
+    return y * (2.51 * y + 0.03) / (y * (2.43 * y + 0.59) + 0.14);
+  };
+  const auto filmSlope = [](const double light) {
+    const double y = 1.1 * light;
+    const double n = y * (2.51 * y + 0.03);
+    const double d = y * (2.43 * y + 0.59) + 0.14;
+    return 1.1 * ((5.02 * y + 0.03) * d - n * (4.86 * y + 0.59)) / (d * d);
+  };
+  for (double light = 0.05; light < 3.0; light += 0.05) {
+    const double h = 1.0e-5;
+    EXPECT_NEAR(filmSlope(light), (film(light + h) - film(light - h)) / (2.0 * h), 1.0e-6) << light;
+  }
+  const double knee = 0.6;
+  const double span = 1.0 - knee;
+  const auto rollOffGain = [&](const double brightness) {
+    const double over = std::max(std::min(brightness, knee + span * 0.98) - knee, 0.0);
+    const double linear = std::min(brightness, knee) - span * std::log(1.0 - over / span);
+    return std::clamp(brightness / std::max(linear * (1.0 - over / span), 1.0e-4), 1.0, 1.5);
+  };
+  for (double brightness = 0.01; brightness <= knee; brightness += 0.01) {
+    EXPECT_DOUBLE_EQ(rollOffGain(brightness), 1.0) << brightness;
+  }
+  for (double brightness = knee; brightness < 1.0; brightness += 0.01) {
+    EXPECT_GE(rollOffGain(brightness), 1.0) << brightness;
+    EXPECT_LE(rollOffGain(brightness), 1.5) << brightness;
+  }
+}
+
+// Lit snow written through the snow colour's curve inverse comes back from the HDR pass's per-channel curve within 6
+// of 255 on every channel, for knees 0.2 to 0.9, the film curve and exposures 0.5 to 2.
+TEST(
+  WeatherSnowFits,
+  LitSnowComesBackThroughTheCurve
+)
+{
+  using Rgb = std::array<double, 3>;
+  const auto display = [](const Rgb& c, const int curve, const double exposure, const double knee) {
+    Rgb target{};
+    for (int i = 0; i < 3; ++i) {
+      target[i] = std::pow(std::clamp(c[i], 0.0, 1.0), 2.2);
+    }
+    const double brightness = std::max(target[0] * 0.3 + target[1] * 0.59 + target[2] * 0.11, 1.0e-4);
+    double linear = brightness;
+    double slope = 1.0;
+    if (curve == 2) {
+      const double span = 1.0 - knee;
+      const double over = std::max(std::min(brightness, knee + span * 0.98) - knee, 0.0);
+      linear = std::min(brightness, knee) - span * std::log(1.0 - over / span);
+      slope = 1.0 - over / span;
+    } else {
+      const double t = std::min(brightness, 0.98);
+      const double a = 2.51 - 2.43 * t;
+      const double b = 0.03 - 0.59 * t;
+      linear = (-b + std::sqrt(b * b + 0.56 * a * t)) / (2.0 * a) / 1.1;
+      const double y = 1.1 * linear;
+      const double n = y * (2.51 * y + 0.03);
+      const double d = y * (2.43 * y + 0.59) + 0.14;
+      slope = 1.1 * ((5.02 * y + 0.03) * d - n * (4.86 * y + 0.59)) / (d * d);
+    }
+    const double gain = std::clamp(brightness / std::max(linear * slope, 1.0e-4), 1.0, 1.5);
+    Rgb out{};
+    for (int i = 0; i < 3; ++i) {
+      const double tinted = std::max(brightness + (target[i] - brightness) * gain, 0.0);
+      out[i] = std::pow(std::max(tinted * (linear / brightness) / exposure, 0.0), 1.0 / 2.2);
+    }
+    return out;
+  };
+  const auto hdrPass = [](const double written, const int curve, const double exposure, const double knee) {
+    const double light = std::pow(std::max(written, 0.0), 2.2) * exposure;
+    double mapped = 0.0;
+    if (curve == 2) {
+      const double span = std::max(1.0 - knee, 1.0e-3);
+      mapped = std::min(light, knee) + span * (1.0 - std::exp(-std::max(light - knee, 0.0) / span));
+    } else {
+      const double y = light * 1.1;
+      mapped = y * (2.51 * y + 0.03) / (y * (2.43 * y + 0.59) + 0.14);
+    }
+    return std::pow(std::clamp(mapped, 0.0, 1.0), 1.0 / 2.2);
+  };
+  const std::array<std::pair<int, double>, 4> curves{{{2, 0.2}, {2, 0.6}, {2, 0.9}, {1, 0.6}}};
+  for (const auto& [curve, knee] : curves) {
+    for (const double exposure : {0.5, 1.0, 2.0}) {
+      for (const double light : {0.6, 0.8, 1.0}) {
+        const Rgb c{0.9 * light, 0.92 * light, 0.95 * light};
+        const Rgb written = display(c, curve, exposure, knee);
+        for (int i = 0; i < 3; ++i) {
+          EXPECT_NEAR(hdrPass(written[i], curve, exposure, knee) * 255.0, c[i] * 255.0, 6.0)
+            << "curve " << curve << " knee " << knee << " exposure " << exposure << " light " << light << " channel "
+            << i;
+        }
+      }
+    }
+  }
 }
 
 // The snow's tessellated twin reads every name on its list, and the list holds every outside name the twin reads, so
