@@ -1881,10 +1881,30 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
   ) const
   {
     std::uint64_t hash = 1469598103934665603ULL;
-    // eight bytes a step: a large draw's quads are some 100 KB, hashed every frame it is drawn
+    // a large draw's quads are some 100 KB, hashed every frame it is drawn: four lanes of eight bytes a step, so one
+    // lane's multiply doesn't wait for another's, then eight bytes, then single bytes
     const auto mix = [&hash](const void* const data, const std::size_t bytes) {
+      constexpr std::uint64_t kMul = 0x9E3779B97F4A7C15ULL;
       const auto* const p = static_cast<const unsigned char*>(data);
       std::size_t i = 0;
+      if (bytes >= 4u * sizeof(std::uint64_t)) {
+        std::uint64_t lanes[4] = {
+          hash, hash ^ 0x6A09E667F3BCC908ULL, hash ^ 0xBB67AE8584CAA73BULL, hash ^ 0x3C6EF372FE94F82BULL
+        };
+        for (; i + sizeof(lanes) <= bytes; i += sizeof(lanes)) {
+          std::uint64_t words[4];
+          std::memcpy(words, p + i, sizeof(words));
+          for (int k = 0; k < 4; ++k) {
+            lanes[k] = (lanes[k] ^ words[k]) * kMul;
+            lanes[k] ^= lanes[k] >> 29u;
+          }
+        }
+        hash = lanes[0];
+        for (int k = 1; k < 4; ++k) {
+          hash = (hash ^ lanes[k]) * kMul;
+          hash ^= hash >> 29u;
+        }
+      }
       for (; i + sizeof(std::uint64_t) <= bytes; i += sizeof(std::uint64_t)) {
         std::uint64_t word = 0;
         std::memcpy(&word, p + i, sizeof(word));
@@ -1919,7 +1939,11 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
     if (mLayerCompositeProgram == nullptr || mLayerProgram == nullptr) {
       return false;
     }
-    const std::uint64_t key = DrawKey(program, composite, alpha);
+    std::uint64_t key = 0u;
+    {
+      const scfa::gal::CpuProfileScope profileKey("UiLayerKey");
+      key = DrawKey(program, composite, alpha);
+    }
     DrawLayer* seen = nullptr;
     for (DrawLayer& layer : mLayers) {
       if (layer.key == key && layer.lastFrame + 1u >= mLayerFrame) {
