@@ -43,6 +43,11 @@ namespace moho
       {}
 
       rn::NetChannel channel;
+      // Issue #799: the peer's address and the channel's smoothed round trip (-1: no sample), read by the network panel
+      // under the table's lock.
+      std::uint32_t addr = 0;
+      std::uint16_t port = 0;
+      std::int64_t roundTripUs = -1;
       std::uint64_t datagramsSent = 0;
       std::uint32_t loggedBackoff = 0; // net_DebugLevel >= 2: the last resend backoff logged
       std::uint64_t nextStatsUs = 0;   // net_GameChannelStatsSec: when the next CHANSTATS line is due
@@ -104,6 +109,22 @@ namespace moho
     t.channels.erase(connection);
   }
 
+  double NET_GameChannelRoundTripMs(
+    const std::uint32_t addr,
+    const std::uint16_t port
+  )
+  {
+    Table& t = Channels();
+    std::scoped_lock lock(t.lock);
+    for (const auto& [connection, channel] : t.channels) {
+      (void)connection;
+      if (channel->addr == addr && channel->port == port && channel->roundTripUs >= 0) {
+        return static_cast<double>(channel->roundTripUs) / 1000.0;
+      }
+    }
+    return -1.0;
+  }
+
   bool CNetUDPConnection::InGameChannel() const
   {
     return Find(this) != nullptr;
@@ -123,6 +144,8 @@ namespace moho
       return false;
     }
     auto channel = std::make_unique<GameChannel>(GameChannelConfig());
+    channel->addr = GetAddr();
+    channel->port = GetPort();
     if (keyed) {
       keyed = channel->channel.SetKeys(keys);
     }
@@ -146,6 +169,11 @@ namespace moho
     GameChannel* const gc = Find(this);
     rn::NetChannel& channel = gc->channel;
     const auto now = static_cast<std::uint64_t>(nowUs);
+    if (const rn::ChannelStats& stats = channel.Stats(); stats.rttSamples > 0) {
+      Table& t = Channels();
+      std::scoped_lock lock(t.lock);
+      gc->roundTripUs = static_cast<std::int64_t>(stats.rttSmoothedUs);
+    }
 
     // The stream: held, as DATA packets are, until it is flushed, net_SendDelay has passed or a packet's worth waits
     // (HasPacketWaiting); then all of it goes into the channel at once.

@@ -18,6 +18,7 @@
 #include "moho/net/INetConnection.h"
 #include "moho/net/INetConnector.h"
 #include "moho/net/NetConVars.h"
+#include "moho/net/NetGameChannel.h"
 #include "moho/net/NetPeerTransport.h"
 #include "remote/net/Datagram.h"
 #include "remote/net/DatagramCipher.h"
@@ -122,6 +123,7 @@ namespace
     int channelDatagrams = 0;
     int dataPackets = 0;
     bool ended = false;
+    double roundTripMs = -1.0; // issue #799: what the network panel reads for the link to B, before the end
   };
 
   Result RunChannel(
@@ -200,6 +202,7 @@ namespace
       r.allInOrder = atB.got == sentAB && atA.got == sentBA;
     }
     r.channelDatagrams = toB->channelDatagrams.load() + toA->channelDatagrams.load();
+    r.roundTripMs = NET_GameChannelRoundTripMs(kAddrB, 2);
     r.dataPackets = toB->dataPackets.load() + toA->dataPackets.load();
 
     ba->RemoveReceiver(kMessageType, kMessageType + 1, &atB);
@@ -234,6 +237,10 @@ TEST(
   EXPECT_GT(r.channelDatagrams, 0);
   EXPECT_EQ(r.dataPackets, 0); // the stream never went in shipped DATA packets
   EXPECT_TRUE(r.ended);
+  // Issue #799: the panel shows the channel's round trip for a link that runs it (the pipe adds no delay).
+  EXPECT_GE(r.roundTripMs, 0.0);
+  EXPECT_LT(r.roundTripMs, 1000.0);
+  EXPECT_LT(NET_GameChannelRoundTripMs(kAddrB, 2), 0.0); // gone with the connection
 }
 
 TEST(
@@ -249,4 +256,5 @@ TEST(
   EXPECT_EQ(r.channelDatagrams, 0);
   EXPECT_GT(r.dataPackets, 0);
   EXPECT_TRUE(r.ended);
+  EXPECT_LT(r.roundTripMs, 0.0); // no channel, no channel round trip
 }
