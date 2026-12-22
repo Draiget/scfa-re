@@ -10,6 +10,7 @@ local Prefs = import('/lua/user/prefs.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local T = import('/scfa/modules/lua/ui/launcher/lang.lua').T
 local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
+local Look = import('/scfa/modules/lua/ui/launcher/look.lua')
 local C = Theme.Colors
 local Scale = Theme.Scale
 
@@ -524,7 +525,8 @@ function Tabs(parent, entries, onPick)
     for i, entry in entries do
         local key = entry[1]
         local tab = Group(tabs)
-        tab.label = Theme.Text(tab, Theme.Upper(entry[2]), 13, C.muted, true)
+        tab.label = Look.Metal() and Theme.TitleText(tab, Theme.Upper(entry[2]), 14, C.muted) or
+            Theme.Text(tab, Look.Modern() and entry[2] or Theme.Upper(entry[2]), 14, C.muted, true)
         tab.count = Theme.Text(tab, '', 11, C.subtle, true)
         LayoutHelpers.AtLeftIn(tab.label, tab, 0)
         LayoutHelpers.AtVerticalCenterIn(tab.label, tab)
@@ -568,9 +570,9 @@ function Tabs(parent, entries, onPick)
         tabs.items[i] = tab
     end
     -- One underline for the strip, sliding from the tab left to the tab chosen (anim.lua); each tab's own stays hidden.
-    local slider = Theme.Rect(tabs, C.accent)
+    -- Metal: a light tube; Modern: a rounded bar of the accent.
+    local slider = Theme.Underline(tabs)
     slider.Bottom:Set(tabs.Bottom)
-    slider.Height:Set(Scale(2))
     slider.Left:Set(tabs.Left)
     slider.Right:Set(tabs.Left)
     slider.Width:Set(function() return slider.Right() - slider.Left() end)
@@ -580,7 +582,7 @@ function Tabs(parent, entries, onPick)
         local chosenTab = nil
         for _, tab in self.items do
             local chosen = tab.key == self.chosen
-            Theme.SetColor(tab.label, chosen and C.accent or (tab.over and C.text or C.muted))
+            Theme.SetColor(tab.label, chosen and Theme.ChosenText() or (tab.over and C.text or C.muted))
             Theme.SetVisible(tab.underline, false)
             if chosen then
                 chosenTab = tab
@@ -885,7 +887,7 @@ function TextView(parent)
         end
         for i = table.getn(pool) + 1, count do
             local cell = {}
-            cell.frame = Theme.Panel(view, 'ff08121a', C.line)
+            cell.frame = Theme.Panel(view, C.field, C.line)
             LayoutHelpers.SetDimensions(cell.frame, kUnitIcon + 2, kUnitIcon + 2)
             cell.frame.Left:Set(view.Left)
             cell.frame.Top:Set(view.Top)
@@ -1016,14 +1018,14 @@ function TextView(parent)
         local head = view.headRows[index]
         if not head then
             head = { stats = {} }
-            head.back = Theme.Panel(view, 'ff0d1c27', C.line)
+            head.back = Theme.Panel(view, C.raised, C.line)
             head.accent = Theme.Rect(head.back, C.accent)
             head.accent:DisableHitTest()
             head.accent.Left:Set(head.back.Left)
             head.accent.Top:Set(head.back.Top)
             head.accent.Bottom:Set(head.back.Bottom)
             head.accent.Width:Set(Scale(3))
-            head.frame = Theme.Panel(head.back, 'ff08121a', C.line)
+            head.frame = Theme.Panel(head.back, C.field, C.line)
             LayoutHelpers.SetDimensions(head.frame, 56, 56)
             LayoutHelpers.AtLeftTopIn(head.frame, head.back, 12, 10)
             head.icon = Bitmap(head.frame)
@@ -1401,7 +1403,7 @@ function Modal(root, width, height, opts)
             return true
         end
     end
-    local panel = opts.bare and Group(cover) or Theme.Panel(cover, 'ff0b161e', C.lineStrong)
+    local panel = opts.bare and Group(cover) or Theme.Panel(cover, C.panel, C.lineStrong, 'pop')
     local roomWide, roomHigh = FrameUnits()
     LayoutHelpers.SetDimensions(panel, math.min(width, roomWide - 16), math.min(height, roomHigh - 16))
     LayoutHelpers.AtCenterIn(panel, root)
@@ -2111,7 +2113,7 @@ function VirtualList(parent, columns, onPick, opts)
                 cell.Left:Set(leftEdges[c])
                 cell.Right:Set(rightEdges[c])
                 if c == mapColumn then
-                    local frame = Theme.Panel(row, 'ff060d13', C.line)
+                    local frame = Theme.Panel(row, C.field, C.line)
                     LayoutHelpers.SetDimensions(frame, 32, 32)
                     frame.Left:Set(leftEdges[c])
                     LayoutHelpers.AtVerticalCenterIn(frame, row)
@@ -2478,7 +2480,7 @@ function Dropdown(anchor, items, onPick, opts)
     local count = table.getn(items)
     local frameWidth, frameHeight = FrameUnits()
     local shown = math.min(count, opts.maxRows or 14, math.floor((frameHeight - 8) / rowHeight))
-    local panel = Theme.Panel(catcher, 'ff0b161e', C.lineStrong)
+    local panel = Theme.Panel(catcher, C.panel, C.lineStrong, 'pop')
     panel.Depth:Set(function() return catcher.Depth() + 1 end)
     LayoutHelpers.SetDimensions(panel, math.min(frameWidth, opts.width or
         math.max(120, LayoutHelpers.InvScaleNumber(anchor.Width()))), shown * rowHeight + 8)

@@ -1053,7 +1053,7 @@ do
                     title = "Remastered UI look",
                     key = 'scfa_ui_remaster',
                     type = 'toggle',
-                    default = false,
+                    default = import('/scfa/modules/lua/ui/remaster/remaster.lua').Default(),
                     set = function(key, value, startup)
                         import('/scfa/modules/lua/ui/remaster/remaster.lua').OnChosen(value, startup)
                     end,
@@ -1166,6 +1166,45 @@ do
                             { text = "<LOC _Off>", key = false },
                             { text = "Auto", key = 'auto' },
                             { text = "<LOC _On>", key = true },
+                        },
+                    },
+                })
+                break
+            end
+        end
+    end
+end
+
+-- Launcher look (/scfa/modules/lua/ui/launcher/look.lua): Metal, the remastered interface's glass and light, or Modern,
+-- rounded translucent panels; Auto (the default) is Modern in the Android app and Metal elsewhere. The menus are built
+-- again in the look chosen; after Launcher-style menus.
+do
+    for _, tab in options do
+        local items = type(tab) == 'table' and tab.items
+        if items and not HasOptionKey(items, 'scfa_launcher_look') then
+            local at = nil
+            for index, item in items do
+                if item.key == 'scfa_launcher_menus' then
+                    at = index
+                end
+            end
+            if at then
+                table.insert(items, at + 1, {
+                    title = "Launcher look",
+                    key = 'scfa_launcher_look',
+                    type = 'toggle',
+                    default = 'auto',
+                    set = function(key, value, startup)
+                        if startup then
+                            return
+                        end
+                        import('/scfa/modules/lua/ui/launcher/look.lua').Choose(value)
+                    end,
+                    custom = {
+                        states = {
+                            { text = "Auto", key = 'auto' },
+                            { text = "Metal", key = 'metal' },
+                            { text = "Modern", key = 'modern' },
                         },
                     },
                 })

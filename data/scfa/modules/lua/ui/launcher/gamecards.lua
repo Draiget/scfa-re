@@ -755,7 +755,7 @@ end
 
 function HoverCard(parent, launcher)
     -- Opaque: what is under it (another game's row) would read through its text.
-    local card = Theme.Panel(parent, 'ff0a141c', C.lineStrong)
+    local card = Theme.Panel(parent, C.panel, C.lineStrong)
     card.Depth:Set(function() return parent.Depth() + 200 end)
     Theme.Brackets(card, C.accent)
     LayoutHelpers.SetDimensions(card, 10, 10)

@@ -1113,6 +1113,19 @@ namespace
     EXPECT_TRUE(Bool("return MigrateSavedDefaults(chosen) == true"));
     EXPECT_TRUE(Bool("return chosen.scfa_target_priority == false and chosen.scfa_ui_remaster == true"));
     EXPECT_TRUE(Bool("return MigrateSavedDefaults(nil) == false"));
+
+    // The Android app turns a saved Remastered UI look Off (the old default) On, once; a later Off is the player's.
+    Run(R"(
+      function import(path)
+        return { GetOption = function(key) return saved[key] end, Platform = function() return 'android' end }
+      end
+      phone = { scfa_defaults_712 = true, scfa_ui_remaster = false }
+    )");
+    EXPECT_TRUE(Bool("return MigrateSavedDefaults(phone) == true and phone.scfa_ui_remaster == true"));
+    Run("phone.scfa_ui_remaster = false");
+    EXPECT_TRUE(Bool("return MigrateSavedDefaults(phone) == false and phone.scfa_ui_remaster == false"));
+    // the desktop's profiles above were marked done for #712 only: nothing more changes for them
+    EXPECT_TRUE(Bool("return profile.scfa_defaults_android_remaster == nil"));
   }
 
   TEST_F(
