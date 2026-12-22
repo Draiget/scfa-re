@@ -865,12 +865,14 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
         SCFA_PROFILE_COUNT("ui.shapes.mergedpixels", (middle[2] - middle[0]) * (middle[3] - middle[1]));
       }
     }
-    // A box too large to keep whole keeps its border strips, each a piece of its own named like a whole shape.
+    // A box too large to keep whole keeps its border strips, each a piece of its own named like a whole shape: a
+    // filled box's around its middle, a hollow one's around its hole.
     bool fromCache[4] = {cached, cached, cached, cached};
     UiRasterCache::Slot slots[4] = {slot, slot, slot, slot};
     float pieceX[4] = {originX, originX, originX, originX};
     float pieceY[4] = {originY, originY, originY, originY};
-    if (interior && ren_UiShapeStripCache && cacheable && !mCache.Fits(w, h)) {
+    const bool inStrips = interior || (shape.mHasHole && !shape.mOriented && !cached);
+    if (inStrips && ren_UiShapeStripCache && cacheable && !mCache.Fits(w, h)) {
       for (int q = 0; q < quads; ++q) {
         // the strips are axis-aligned rectangles: corner 0 the top left, corner 2 the bottom right
         pieceX[q] = std::floor(xs[q][0]);
