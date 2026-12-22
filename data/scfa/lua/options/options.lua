@@ -811,7 +811,8 @@ do
                 type = 'toggle',
                 default = 0,
                 tip = 'Direct3D 12 and Vulkan: tufts of grass on grassy ground when the camera is close, coloured from '
-                    .. 'the ground and swaying in the wind. None on decals, cliffs, water or under units.',
+                    .. 'the ground and swaying in the wind; farther off, the grassy ground is shaded as a meadow of lush '
+                    .. 'and dry patches, so grass reads from high up. None on decals, cliffs, water or under units.',
                 set = function(key, value, startup)
                     ConExecute('ren_Grass ' .. ((tonumber(value) or 0) == 1 and '1' or '0'))
                 end,

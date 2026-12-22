@@ -93,8 +93,8 @@ namespace
     }
   };
 
-  // A plan queued behind an order that never ends is never built, and FAF's assist is a Guard; an idle builder builds
-  // the plans at once, with the tick as well.
+  // A plan queued behind an order that never ends is never built. An engineer's assist, FAF's Guard, ends for the order
+  // behind it once it has nothing to help with; an idle builder builds the plans at once, with the tick as well.
   TEST_F(
     LuaGriffDraft,
     PlansFollowOrdersThatEnd
@@ -103,15 +103,15 @@ namespace
     EXPECT_TRUE(Bool("return PlansCanFollow({Unit('BuildMobile')})"));
     EXPECT_TRUE(Bool("return PlansCanFollow({Unit('Reclaim', 'BuildMobile', 'Move')})"));
     EXPECT_TRUE(Bool("return PlansCanFollow({Unit()})"));
-    EXPECT_FALSE(Bool("return PlansCanFollow({Unit('Guard')})"));
+    EXPECT_TRUE(Bool("return PlansCanFollow({Unit('Guard')})")) << "an assist";
     EXPECT_FALSE(Bool("return PlansCanFollow({Unit('BuildMobile', 'Patrol')})"));
     EXPECT_FALSE(Bool("return PlansCanFollow({Unit('FormPatrol')})"));
     EXPECT_FALSE(Bool("return PlansCanFollow({Unit('AssistCommander')})")) << "a drone pod assisting its commander";
-    EXPECT_FALSE(Bool("return PlansCanFollow({Unit('Guard'), Unit('Patrol')})"));
+    EXPECT_FALSE(Bool("return PlansCanFollow({Unit('AssistCommander'), Unit('Patrol')})"));
     EXPECT_FALSE(Bool("return PlansCanFollow({})")) << "no builder";
     // A unit without a queue, for which FAF's GetCommandQueue gives nil.
     EXPECT_TRUE(Bool("local unit = Unit() unit.queue = nil return PlansCanFollow({unit})"));
-    EXPECT_TRUE(Bool("return PlansCanFollow({Unit('Guard'), Unit('Repair')})")) << "one builder gets to them";
+    EXPECT_TRUE(Bool("return PlansCanFollow({Unit('Patrol'), Unit('Repair')})")) << "one builder gets to them";
   }
 
   TEST_F(
@@ -124,7 +124,9 @@ namespace
     Run("plans = 0 Frame()");
     EXPECT_TRUE(Bool("return shows")) << "from the draft's first frame";
     Run("selected[1].queue = {{type = 'Guard'}} Frame() Frame() Frame()");
-    EXPECT_FALSE(Bool("return shows")) << "the builder went to assist";
+    EXPECT_TRUE(Bool("return shows")) << "the builder went to assist";
+    Run("selected[1].queue = {{type = 'Patrol'}} Frame() Frame() Frame()");
+    EXPECT_FALSE(Bool("return shows")) << "the builder went to patrol";
     Run("selected[1].queue = {{type = 'BuildMobile'}} Frame() Frame() Frame()");
     EXPECT_TRUE(Bool("return shows"));
     // Seen on the emulator: the commander finished its building as the finger came down on the button, which went, and

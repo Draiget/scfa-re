@@ -5,13 +5,17 @@
 #include "scfa/gal/DeviceContext.hpp"
 
 // Engine side of the filtered shadows (docs/SHADOW_FILTERING.md): the quality level, the shadow map size that goes with
-// it, the shader parameters of the patched lookup (ShadowEffectPatch) and the render features registry entry
-// (`shadow_filtering`). Render only: nothing here reads or writes sim state.
+// it, the shader parameters of the patched lookup (ShadowEffectPatch), whether hills cast, and the render features
+// registry entries (`shadow_filtering`, `hill_shadows`). Render only: nothing here reads or writes sim state.
 namespace moho::shadowfilter
 {
   // 0 = Off (the shipped lookup), 1..4 = Low, Medium, High, Ultra. Console variable ren_ShadowFilter; set live by the
   // Options > Video entry.
   extern int ren_ShadowFilter;
+
+  // Whether hills take the sun from what is behind them: the ground in the filtered shadow map, and the light field's
+  // march of the sun over the height field. Console variable ren_ShadowHills; set live by the Options > Video entry.
+  extern int ren_ShadowHills;
 
   struct LevelParams
   {
@@ -54,6 +58,10 @@ namespace moho::shadowfilter
   // (a ray-traced frame keeps the shipped lookups and the shipped map, which the rays complete).
   bool Active();
 
+  // Whether the ground belongs in the shadow map. The shipped lookup needs it there, as it asks what is nearest to the
+  // sun; the filtered one shades what is behind it, which is the hills' shadow.
+  bool GroundInMap();
+
   // The shadow map edge the shadow renderer should have: the larger of the level's and the user's ren_ShadowSize, or
   // just the user's while the filter is off.
   int WantedMapSize(int userSize, bool atlas);
@@ -66,6 +74,10 @@ namespace moho::shadowfilter
   // map in world units, depth range in world units), and the part of the depth range the constant bias is meant for:
   // all but what the box reaches further towards the sun for hills outside the view (ren_ShadowGround).
   void SetLightVolume(float width, float depthRange, float biasRange);
+
+  // Called with the light camera: the lookup keeps 1 - saturate(dot(fade, (u, v, depth, 1))) of a shadow, so shadows
+  // fade out before the shadow distance, where the map stops holding casters. All zeros: no fade.
+  void SetShadowFade(const float fade[4]);
 
   // Writes the shader parameters of the current level (every frame, before the shadow lookups are drawn).
   void UpdateShaderVars(int textureSize, bool cameraValid);

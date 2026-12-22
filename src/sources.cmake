@@ -1037,6 +1037,8 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/UiArt.cpp
   moho/ui/UiArtSvg.cpp
   moho/ui/UiArtLua.cpp
+  moho/ui/UiLayoutLua.cpp
+  moho/ui/UiLayoutSolver.cpp
   moho/ui/UiShape.cpp
   moho/ui/UiShapeLua.cpp
   moho/ui/UiVecPack.cpp
@@ -1200,9 +1202,11 @@ set(SCFA_ENGINE_SOURCES
   moho/app/LauncherLibrary.cpp
   moho/app/LauncherPaths.cpp
   moho/app/LauncherPhoneShare.cpp
+  moho/app/LauncherProfile.cpp
   moho/app/LauncherUpdates.cpp
   moho/app/MapGenerator.cpp
   moho/app/OnlineLauncher.cpp
+  moho/app/ProfileFile.cpp
   moho/app/SteamStatus.cpp
   moho/app/OutsideLaunch.cpp
   moho/app/ServerRoomUi.cpp

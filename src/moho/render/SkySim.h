@@ -58,6 +58,13 @@ namespace moho
      */
     void RenderCloudShadows(const GeomCamera3& camera, const Shadow* shadow);
 
+    /**
+     * The sky just over the horizon in 32 directions round the map as the last `Render` drew it (display values, one
+     * float4 each, the first along +x turning towards +z), for the atmosphere's distance haze. Taking it clears it, so
+     * a view whose sky was not drawn since (sky dome off, no terrain, another map) gets null.
+     */
+    [[nodiscard]] scfa::gal::GpuBuffer* TakeHorizonLight() noexcept;
+
   private:
     [[nodiscard]] bool IsSupported();
 
@@ -70,6 +77,7 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mSkyViewProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mSkyProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mNoiseProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mHorizonProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mCloudsProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mCloudsHalfProgram; // ren_CloudsHalf: the march
     std::shared_ptr<scfa::gal::GpuProgram> mCloudsUpProgram;   // and the blend up
@@ -84,5 +92,7 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuBuffer> mMultiScatter;
     std::shared_ptr<scfa::gal::GpuBuffer> mSkyView;
     std::shared_ptr<scfa::gal::GpuBuffer> mNoise;
+    std::shared_ptr<scfa::gal::GpuBuffer> mHorizon;
+    bool mHorizonValid = false; // mHorizon holds the sky of a frame the computed sky was drawn in
   };
 } // namespace moho

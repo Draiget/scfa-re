@@ -164,9 +164,25 @@ namespace moho
   )
   {
     out.clear();
+    if (!(width > 0.0f) || !(height > 0.0f)) {
+      return;
+    }
+    for (const UiPlot::Bar& bar : plot.mBars) {
+      if (!(bar.mWidth > 0.0f) || !(bar.mHeight > 0.0f) || (bar.mColor >> 24u) == 0u) {
+        continue;
+      }
+      UiShapeLayer box;
+      box.mInset[0] = bar.mLeft;
+      box.mInset[1] = bar.mTop;
+      box.mInset[2] = width - (bar.mLeft + bar.mWidth);
+      box.mInset[3] = height - (bar.mTop + bar.mHeight);
+      box.mFillTop = bar.mColor;
+      box.mFillBottom = bar.mColor;
+      out.push_back(box);
+    }
     const int count = static_cast<int>(plot.mValues.size());
     const int slots = std::max(plot.mSlots, count);
-    if (count < 2 || slots < 2 || !(width > 0.0f) || !(height > 0.0f)) {
+    if (count < 2 || slots < 2) {
       return;
     }
     const int first = slots - count; // the values fill the last places

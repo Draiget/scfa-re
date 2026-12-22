@@ -24,7 +24,13 @@ add_library(scfa_online STATIC
   SteamLink.cpp
   "${PROJECT_SOURCE_DIR}/src/online/link/LinkWire.cpp"
   Url.cpp
-  Zip.cpp)
+  Zip.cpp
+  # Paths as UTF-8 text (issue #833: the server a player hosts, from a folder named outside ASCII); scfa_update, built
+  # on this library, shares it.
+  "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp")
+# Utf8Path.cpp reads the environment with plain _wgetenv, as scfa_update does.
+set_source_files_properties("${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp" PROPERTIES
+  COMPILE_DEFINITIONS _CRT_SECURE_NO_WARNINGS)
 target_include_directories(scfa_online PUBLIC "${PROJECT_SOURCE_DIR}/src")
 # FAF's public key for the lobby's unique_id, read from FAF's faf-uid program at configure time (issue #542).
 include("${PROJECT_SOURCE_DIR}/cmake/ScfaFafUidKey.cmake")

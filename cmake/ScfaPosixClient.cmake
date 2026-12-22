@@ -552,6 +552,9 @@ if(SCFA_PLATFORM_MACOS) # MoltenVK and a source-built DXC: neither ships for mac
       "-DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}" "-DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
       "-DCMAKE_OSX_ARCHITECTURES=${CMAKE_OSX_ARCHITECTURES}"
       "-DCMAKE_OSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}"
+      # The engine's SDK, which the toolchain takes from the compiler's own Xcode: another one beside this linker
+      # fails the link (cmake/toolchains/macos-clang-arm64.cmake).
+      "-DCMAKE_OSX_SYSROOT=${CMAKE_OSX_SYSROOT}"
     BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --target dxcompiler -j${_scfa_ffmpeg_jobs}
     INSTALL_COMMAND ""
     BUILD_BYPRODUCTS "${_scfa_dxc_prefix}/build/lib/libdxcompiler.dylib")

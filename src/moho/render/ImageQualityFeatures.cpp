@@ -174,8 +174,9 @@ namespace moho::render
         Feature feature;
         feature.key = "atmosphere";
         feature.title = "Sun shafts and height fog";
-        feature.tip = "A light haze over the low ground and water, lit by the sun, darker where hills shade it. Never "
-                      "thick enough to hide units.";
+        feature.tip = "A light haze over the low ground and water, lit by the sun, darker where hills shade it. Far "
+                      "land fades towards the sky near the horizon, but not in the map overview. Never thick enough to "
+                      "hide units.";
         feature.console = "ren_Atmosphere";
         feature.after = "dynamic_lights_optin";
         feature.numericKeys = true;

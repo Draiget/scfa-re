@@ -645,9 +645,11 @@ function TickBuilders()
     return builders
 end
 
---- Orders that end only when the player gives another, FAF's assist being a Guard and a drone pod's assist of its
---- commander an AssistCommander: a plan queued behind one is never built.
-local ENDLESS = {Guard = true, Patrol = true, FormPatrol = true, AssistCommander = true}
+--- Orders that end only when the player gives another, a drone pod's assist of its commander being an AssistCommander:
+--- a plan queued behind one is never built. An engineer's assist, FAF's Guard, is none of them: with an order behind it,
+--- the engineer leaves once it has helped with what is being built and nothing else there is to help with (the sim's
+--- CUnitGuardTask::ShouldAbortGuardForBuilderContext).
+local ENDLESS = {Patrol = true, FormPatrol = true, AssistCommander = true}
 
 --- Whether plans queued after these builders' orders, as the tick with Plus queues them, get built: one of them has no
 --- order that never ends, and one without orders builds them at once, as with the tick. It is what the tick with Plus's

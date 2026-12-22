@@ -36,9 +36,9 @@ namespace moho
 
     /**
      * Lists the tufts in view and draws them into the bound colour and depth targets over the view at (`x`, `y`),
-     * `width` by `height`. `frame` is a copy of the lit colour so far (read, never the bound target); `field` the
-     * drawn heightfield; `strata` the map's layers and their masks (null: the lit colour alone says where grass
-     * grows); `waterLevel` very low without water.
+     * `width` by `height`, then shades the grassy ground past them as a meadow (ren_GrassCarpet). `frame` is a copy of
+     * the lit colour so far (read, never the bound target); `field` the drawn heightfield; `strata` the map's layers
+     * and their masks (null: the lit colour alone says where grass grows); `waterLevel` very low without water.
      */
     void Render(
       const GeomCamera3& camera,
@@ -87,6 +87,10 @@ namespace moho
     std::int32_t mFieldStride = 1; // world units between its samples
 
     std::shared_ptr<scfa::gal::GpuProgram> mMaskProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mCarpetProgram; // the meadow past the tufts: a factor per pixel
+    std::shared_ptr<scfa::gal::GpuProgram> mCarpetDraw;    // multiplies the frame by it
+    std::shared_ptr<scfa::gal::GpuBuffer> mCarpet;
+    std::uint32_t mCarpetCapacity = 0U;
     std::shared_ptr<scfa::gal::GpuBuffer> mMask;
     std::uint32_t mMaskCapacity = 0U;
     std::shared_ptr<CD3DRenderTarget> mBeforeDecals;

@@ -17,6 +17,12 @@ namespace moho
   class UiRasterCache
   {
   public:
+    /** Moves on whenever a piece already in the texture may show something else (forgotten, placed again, cleared). */
+    [[nodiscard]] std::uint32_t Epoch() const
+    {
+      return mEpoch;
+    }
+
     static constexpr int kSize = 2048;            // the texture's side at first, in texels
     static constexpr int kLargeSize = 4096;       // and once the pieces in use didn't fit it (SetGrow)
     static constexpr int kMaxSide = kSize - 2;    // a piece wider or taller is always drawn directly

@@ -2076,14 +2076,10 @@ local function OpenHostDialog(launcher)
                 errorText:SetText(T('Pick a map with %d or more start spots.', kMinServerPlayers))
                 return
             end
-            local players = PlayersOn(spots)
-            local ok, why = FafOnline_HostServerGame({ name = request.title, map = map.folder, scenario = map.path,
-                seats = players, code = codeField.edit:GetText() })
-            if not ok then
-                errorText:SetText(T('Could not start the server: %s', tostring(why)))
+            if not launcher:HostServerGame({ name = request.title, map = map.folder, scenario = map.path,
+                seats = PlayersOn(spots), code = codeField.edit:GetText() }, errorText) then
                 return
             end
-            LOG('LAUNCHER: hosting ' .. map.folder .. ' on this PC for ' .. players .. ' players')
             Close()
             launcher:Refresh()
             return
@@ -2357,6 +2353,25 @@ function Launcher:HostRequest(request)
     if not ok then
         return false, T('FAF refused: %s', tostring(why))
     end
+    return true
+end
+
+--- On my PC: the engine needs a free session. Keep the request while the battle ends and the dialog closes.
+function Launcher:HostServerGame(request, errorText)
+    if Battle.Leave('HostServerGame', { request }) then
+        return true
+    end
+    local ok, why = FafOnline_HostServerGame(request)
+    if not ok then
+        local message = T('Could not start the server: %s', tostring(why))
+        if errorText then
+            errorText:SetText(message)
+        else
+            Message(self.root, T('Create game'), message)
+        end
+        return false
+    end
+    LOG('LAUNCHER: hosting ' .. request.map .. ' on this PC for ' .. request.seats .. ' players')
     return true
 end
 
@@ -2687,7 +2702,7 @@ function Launcher:SearchQueue(name)
 end
 
 function Launcher:Join(game, password)
-    if Battle.Leave(T('Join'), { game, password }) then
+    if Battle.Leave('Join', { game, password }) then
         return true
     end
     -- Issue #753: a wish to observe is for its own game only (a rejoin or a server game here joins as a player).
@@ -2697,7 +2712,7 @@ function Launcher:Join(game, password)
     local ok, why
     -- FAF's newer game files staged (updates.lua): into place first, without a restart, then the join (as HostRequest).
     if self.updates then
-        local go, updateWhy = self.updates:BeforeMatch({ method = T('Join'), args = { game, password } })
+        local go, updateWhy = self.updates:BeforeMatch({ method = 'Join', args = { game, password } })
         if not go then
             self.lastError = updateWhy
             LOG('LAUNCHER: joining game ' .. tostring(game.uid) .. ' waits for the game files: ' .. tostring(updateWhy))
@@ -2822,7 +2837,7 @@ function Launcher:JoinGame(game, asObserver)
     if WhyNotJoinable(game, self.lastStatus or FafOnline_Status(), asObserver) then
         return
     end
-    if asObserver then
+    if asObserver or GameCards.JoinAsObserver(game) then
         JoinObserve.Request(game.uid)
     elseif JoinObserve.Uid() ~= game.uid then
         JoinObserve.Clear() -- a join elsewhere; the hosted menu's own Observe joins this game again (TakePendingJoin)
@@ -3449,14 +3464,10 @@ function Launcher:FetchReplayMap(path, folder, onStatus, resumeLive, active)
     return true
 end
 
---- A replay's sim mods from FAF's mod vault (each version by uid), installed where the game sees them at once; then
---- Watch goes on. One the vault doesn't have: it says so, and Watch again plays without it.
-function Launcher:FetchReplayMods(path, uids, onStatus, resumeLive, active)
-    local function Say(text, bad)
-        if onStatus then
-            pcall(onStatus, text, bad)
-        end
-    end
+--- One version of a mod from FAF's mod vault, by its uid, installed where the game sees it at once: true, else false
+--- and why. For a thread, as it waits for the vault and the download. `active` (optional) says whether it is still
+--- wanted, asked before the download.
+function Launcher:FetchMod(uid, active)
     local function Wait(id)
         local state = FafLibrary_Job(id)
         while state and state.state == 'working' do
@@ -3464,6 +3475,32 @@ function Launcher:FetchReplayMods(path, uids, onStatus, resumeLive, active)
             state = FafLibrary_Job(id)
         end
         return state
+    end
+    local id, why = FafLibrary_Api('/data/modVersion', { filter = 'uid=="' .. uid .. '"', ['page[size]'] = '1' })
+    local state = id and Wait(id)
+    if active and not active() then
+        return false
+    end
+    local version = state and state.state == 'done' and state.data and state.data.data and state.data.data[1]
+    local url = version and version.attributes and version.attributes.downloadUrl
+    if not url then
+        return false, why or (state and state.state == 'failed' and state.message) or T("not in FAF's mod vault")
+    end
+    local job, err = FafLibrary_InstallMod({ url = url, uid = uid })
+    state = job and Wait(job)
+    if not state or state.state ~= 'done' then
+        return false, err or (state and state.message)
+    end
+    return true
+end
+
+--- A replay's sim mods from FAF's mod vault (each version by uid), installed where the game sees them at once; then
+--- Watch goes on. One the vault doesn't have: it says so, and Watch again plays without it.
+function Launcher:FetchReplayMods(path, uids, onStatus, resumeLive, active)
+    local function Say(text, bad)
+        if onStatus then
+            pcall(onStatus, text, bad)
+        end
     end
     if not rawget(_G, 'FafLibrary_Api') then
         return false, T("the replay's sim mods aren't here, and FAF's mod vault can't be asked")
@@ -3475,19 +3512,10 @@ function Launcher:FetchReplayMods(path, uids, onStatus, resumeLive, active)
         for index, uid in uids do
             if active and not active() then return end
             Say(T("Getting the replay's sim mods from FAF's mod vault (%d of %d)...", index, table.getn(uids)))
-            local id, why = FafLibrary_Api('/data/modVersion', { filter = 'uid=="' .. uid .. '"', ['page[size]'] = '1' })
-            local state = id and Wait(id)
+            local fetched, why = self:FetchMod(uid, active)
             if active and not active() then return end
-            local version = state and state.state == 'done' and state.data and state.data.data and state.data.data[1]
-            local url = version and version.attributes and version.attributes.downloadUrl
-            if url then
-                local job, err = FafLibrary_InstallMod({ url = url, uid = uid })
-                state = job and Wait(job)
-                if not job or not state or state.state ~= 'done' then
-                    table.insert(failures, uid .. ' (' .. tostring(err or (state and state.message)) .. ')')
-                end
-            else
-                table.insert(failures, uid .. ' (' .. tostring(why or T("not in FAF's mod vault")) .. ')')
+            if not fetched then
+                table.insert(failures, uid .. ' (' .. tostring(why) .. ')')
             end
         end
         if failures[1] then
@@ -4892,7 +4920,7 @@ function OpenHostedMenu(root, back, switch)
             back()
         elseif not WhyNotJoinable(game, self.lastStatus, asObserver) then
             -- The join itself comes after this room is left (TakePendingJoin); the wish waits for it (issue #753).
-            if asObserver then
+            if asObserver or GameCards.JoinAsObserver(game) then
                 JoinObserve.Request(game.uid)
             end
             switch(game)
