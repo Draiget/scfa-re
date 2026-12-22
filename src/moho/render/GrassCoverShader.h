@@ -376,13 +376,14 @@ void GrassCullCS(uint3 id : SV_DispatchThreadID)
         const float plain = (1.0 - grassy) * GrassStoneLikeness(colour);
         const float bare = max(plain, rock) * (1.0 - snowy) * (1.0 - decal);
         const float stones = saturate((GrassPatchNoise(turned / 3.3 + 41.0) - 0.4) / 0.3);
-        // pebbles: a few in a hundred empty cells (a tenth of a unit each), else sand and dry soil read as a scree
+        // a few in a hundred empty cells (a tenth of a unit each), else sand, dry soil and snowed-over meadows read
+        // as a scree; on snow, a third of them ice shards
         const float keep = stones * fadeIn * fadeOut * lerp(0.4, 1.0, lod);
         const float pickStone = GrassHash(cell + 29.7);
         if (pickStone < 0.04 * (1.0 + rock) * keep * bare) {
             kind = 1.0;
-        } else if (pickStone < 0.16 * keep * snowy) {
-            kind = GrassHash(cell + 51.3) < 0.25 ? 3.0 : 2.0;
+        } else if (pickStone < 0.05 * keep * snowy) {
+            kind = GrassHash(cell + 51.3) < 0.35 ? 3.0 : 2.0;
         } else {
             return;
         }
@@ -396,8 +397,8 @@ void GrassCullCS(uint3 id : SV_DispatchThreadID)
     GrassTuft tuft;
     tuft.foot = foot;
     // tallest in the middle of a clump, short in the thin grass between, lower where the ground is less grassy
-    // pebbles on bare ground half the size of snowed stones, ice shards the tallest
-    const float stoneSize = kind > 2.5 ? 1.2 : (kind > 1.5 ? 0.8 : 0.4);
+    // pebbles on bare ground the smallest, snowed stones a little larger, ice shards the tallest
+    const float stoneSize = kind > 2.5 ? 1.2 : (kind > 1.5 ? 0.55 : 0.4);
     tuft.height = kind > 0.5 ? Tuft.x * grow * lerp(0.35, 1.1, seed * seed) * stoneSize
                              : Tuft.x * grow * lerp(0.55, 1.0, seed) * lerp(0.45, 1.0, clump) * lerp(0.6, 1.0, grassy);
     tuft.colour = colour;
