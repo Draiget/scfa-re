@@ -33,7 +33,7 @@ While a building's ghost waits to be placed, a finger would cover the place it c
 - a finger that stays on the ghost and then moves draws a line of buildings from there with the game's own preview, which go up when it lifts; a second finger gives the line up;
 - a quick tap of two fingers is the right button, which cancels.
 
-Fingers beyond the two a gesture uses are ignored. A mouse's pointer goes on being somewhere and the game shows what it is over; a finger's leaves 300 ms after the last finger lifted, so that a rollover does not stay in the way of what it opened.
+Fingers beyond the two a gesture uses are ignored. A mouse's pointer goes on being somewhere and the game shows what it is over; a finger's leaves 300 ms after the last finger lifted, so that a rollover does not stay in the way of what it opened. A tooltip or a launcher's tip that had shown for 300 ms when the finger lifted stays with the pointer until the next finger comes, which then does what it does, or until the tip goes by itself (`src/platform/touch/HeldTip.h`): a finger held on a control to read its tip can lift and go on reading. A tap's tip goes with the pointer, so a tap on a button leaves none.
 
 ## Menus
 

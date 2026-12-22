@@ -31,6 +31,11 @@ namespace moho::touch::mouse
   void RightClickNear(int x, int y, int reach, int smallSide);
   /// No finger is on the glass: the pointer leaves what it is over, unless a finger came since.
   void PointerLeave();
+  /// The same, a while after the last finger lifted (TouchInput::kLeaveMilliseconds): a hover tip the finger held on
+  /// the screen keeps the pointer until the next finger comes or the tip goes (src/platform/touch/HeldTip.h).
+  void PointerLeaveAfterLift();
   /// A finger came down, ahead of what it sends (PointerLeave).
   void PointerStay();
+  /// FAF's UI says whether a hover tip shows (Touch_TipShown). On the main thread.
+  void TipShown(bool shown);
 } // namespace moho::touch::mouse

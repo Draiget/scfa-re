@@ -118,3 +118,27 @@ do
         return tooltip
     end
 end
+
+-- Touch screens (issue #480): each tooltip says when it shows and goes, so that one a finger held on the screen stays
+-- after the lift until the next finger comes (/scfa/modules/lua/ui/core/touchtips.lua). FAF's hover tooltips go through
+-- these two, its idle engineers' avatars' too.
+do
+    local function Told(tooltip)
+        if tooltip then
+            local tips = import('/scfa/modules/lua/ui/core/touchtips.lua')
+            tips.Watch(tooltip)
+            tips.Shows(tooltip)
+        end
+        return tooltip
+    end
+
+    local createToolTip = CreateToolTip
+    function CreateToolTip(parent, text)
+        return Told(createToolTip(parent, text))
+    end
+
+    local createExtendedToolTip = CreateExtendedToolTip
+    function CreateExtendedToolTip(parent, text, desc, width, padding, descFontSize, textFontSize)
+        return Told(createExtendedToolTip(parent, text, desc, width, padding, descFontSize, textFontSize))
+    end
+end

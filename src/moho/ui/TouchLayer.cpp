@@ -620,7 +620,7 @@ namespace
         mPage.Timer();
         break;
       case kLeaveTimer:
-        moho::touch::mouse::PointerLeave();
+        moho::touch::mouse::PointerLeaveAfterLift();
         break;
       case kPollTimer:
         FollowGame();
@@ -2067,6 +2067,15 @@ namespace
     return 0;
   }
 
+  /// FAF's UI says whether a hover tip shows (/scfa/modules/lua/ui/core/touchtips.lua).
+  int TouchTipShown(
+    lua_State* const lua
+  )
+  {
+    moho::touch::mouse::TipShown(lua_toboolean(lua, 1) != 0);
+    return 0;
+  }
+
   /// Whether the schemes apply here, for FAF's options (Touch_Screen).
   int TouchScreen(
     lua_State* const lua
@@ -2084,6 +2093,16 @@ namespace
     "<global>",
     "Touch_Screen() - whether the game takes a touch screen's fingers itself, as on a phone, so that the touch schemes "
     "(Touch_SetScheme) apply. Engine addition (issue #480)."
+  );
+
+  moho::CScrLuaBinder gTouchTipShownBinder(
+    moho::SCR_UserLuaInitSet(),
+    "Touch_TipShown",
+    &TouchTipShown,
+    nullptr,
+    "<global>",
+    "Touch_TipShown(shown) - whether a hover tip shows, FAF's tooltip or the launcher's tip: one that a finger held on "
+    "the screen stays after the lift until the next finger comes. Engine addition (issue #480)."
   );
 
   moho::CScrLuaBinder gSetTouchSchemeBinder(
