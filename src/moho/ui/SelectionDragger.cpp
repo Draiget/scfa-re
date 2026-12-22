@@ -30,6 +30,7 @@
 #include "moho/terrain/splat/CWldSplat.h"
 #include "moho/unit/core/IUnit.h"
 #include "moho/unit/core/UserUnit.h"
+#include "platform/touch/Numbers.h"
 
 namespace
 {
@@ -92,7 +93,7 @@ namespace
     for (std::size_t at = 0; at < points.size(); ++at) {
       const moho::griff::lasso::Point& from = points[at];
       const moho::griff::lasso::Point& to = points[(at + 1) % points.size()];
-      const float length = std::hypot(to.x - from.x, to.y - from.y);
+      const float length = static_cast<float>(platform::touch::Hypot(to.x - from.x, to.y - from.y));
       if (length <= 0) {
         continue;
       }

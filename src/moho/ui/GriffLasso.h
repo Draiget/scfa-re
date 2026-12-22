@@ -13,6 +13,8 @@
 #include <cstddef>
 #include <vector>
 
+#include "platform/touch/Numbers.h"
+
 namespace moho::griff::lasso
 {
   /// How wide a line that is a lasso is at least on its way, in the picture's pixels: a finger's wobble is none, nor a
@@ -65,7 +67,7 @@ namespace moho::griff::lasso
           .bottom = std::max(mBounds.bottom, y)
         };
         mTwiceArea += (mPoints.back().x * y) - (x * mPoints.back().y);
-        mLength += std::hypot(x - mPoints.back().x, y - mPoints.back().y);
+        mLength += static_cast<float>(platform::touch::Hypot(x - mPoints.back().x, y - mPoints.back().y));
       }
       mPoints.push_back({x, y});
     }
@@ -78,8 +80,9 @@ namespace moho::griff::lasso
       }
       const Point& start = mPoints.front();
       const Point& end = mPoints.back();
-      const float gap = std::hypot(end.x - start.x, end.y - start.y);
-      const float diagonal = std::hypot(mBounds.right - mBounds.left, mBounds.bottom - mBounds.top);
+      const float gap = static_cast<float>(platform::touch::Hypot(end.x - start.x, end.y - start.y));
+      const float diagonal =
+        static_cast<float>(platform::touch::Hypot(mBounds.right - mBounds.left, mBounds.bottom - mBounds.top));
       // Its width is what it goes around over the half of its length, whichever way it lies.
       const float twiceArea = std::fabs(mTwiceArea + (end.x * start.y) - (start.x * end.y));
       return gap <= kBack * diagonal && twiceArea >= mLeastWidth * (mLength + gap);
