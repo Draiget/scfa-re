@@ -81,6 +81,7 @@ namespace moho
 
   extern bool ui_RetainedDraw;
   extern bool ren_UiShapeStacks;
+  extern bool ui_DrawLayers;
 
   /**
    * Added in our engine implementation: the quads one control queued when every piece came from the raster cache,
@@ -255,6 +256,29 @@ namespace moho
     /** The current technique is the interface's, so quads may join the list. */
     [[nodiscard]] bool TechniqueAllowsQuads();
 
+    // Added in our engine implementation (ui_DrawLayers): a large interface draw the same as last frame's is drawn
+    // once into a layer, premultiplied, and then shown as that layer laid over the screen on the tiles it covers.
+    struct DrawLayer
+    {
+      std::shared_ptr<ID3DRenderTarget> target;
+      std::shared_ptr<scfa::gal::RenderTarget> surface;
+      std::shared_ptr<scfa::gal::GpuBuffer> tiles; // the 64-pixel tiles the draw covers, x | y << 16
+      std::uint32_t tileCount = 0u;
+      std::uint64_t key = 0u;       // DrawKey of the draw it was seen with
+      std::uint64_t lastFrame = 0u; // mLayerFrame when last seen
+      bool valid = false;           // holds that draw
+      int width = 0;
+      int height = 0;
+    };
+    /** What a draw of the pending quads depends on: the quads, shapes, matrices, programs and textures. */
+    [[nodiscard]] std::uint64_t
+    DrawKey(const scfa::gal::GpuProgram* program, const VMatrix4& composite, float alpha) const;
+    /** Draws the pending quads through a layer; false when they are to be drawn directly this frame. */
+    [[nodiscard]] bool DrawThroughLayer(scfa::gal::GpuProgram* program, const VMatrix4& composite, float alpha);
+    [[nodiscard]] bool
+    BuildLayer(DrawLayer& layer, scfa::gal::GpuProgram* program, const VMatrix4& composite, float alpha);
+    void CompositeLayer(const DrawLayer& layer);
+
     std::shared_ptr<scfa::gal::GpuProgram> mProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mCacheProgram; // the same shaders, written as they are into the cache
     // Added in our engine implementation (ren_UiShapeStacks): the cache's shaders laying a stack's layers over each
@@ -262,6 +286,15 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mCacheStackProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mSlimProgram;   // without the shapes' and pictures' own shading
     std::shared_ptr<scfa::gal::GpuProgram> mShapesProgram; // without the pictures' own shading
+    // ui_DrawLayers: the three above drawing premultiplied into a layer, and the layer laid over the screen
+    std::shared_ptr<scfa::gal::GpuProgram> mLayerProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mLayerSlimProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mLayerShapesProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mLayerCompositeProgram;
+    DrawLayer mLayers[4];
+    std::uint64_t mLayerFrame = 0u;
+    std::uint64_t mCacheGeneration = 0u; // pieces drawn into the raster cache so far
+    int mLayerHead = 0;                  // the head the interface draws into (DrawRasterCache's)
     std::shared_ptr<scfa::gal::GpuBuffer> mBuffer;
     std::shared_ptr<scfa::gal::GpuBuffer> mShapeBuffer;
     // The vector pack as uploaded once (UiVecPack.h), and which UI_SetVecPack it holds; a one-element stand-in

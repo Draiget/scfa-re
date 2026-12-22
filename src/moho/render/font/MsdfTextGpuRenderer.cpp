@@ -178,7 +178,8 @@ cbuffer MsdfTextConstants : register(b0)
     float AlphaMultiplier;        // the batcher's alpha multiplier
     uint FirstInstance;           // where this draw's quads start: SV_InstanceID doesn't count a start offset
     uint FirstShape;              // where this draw's shapes start in the shape buffer
-    uint CacheMode;               // 1: drawing pieces into the raster cache, as they are, nothing tinted or dropped
+    uint CacheMode;               // 1: drawing pieces into the raster cache, as they are, nothing tinted or dropped;
+                                  // 2: a stack's layers; 3: a screen draw into a layer (ui_DrawLayers)
 };
 
 #ifdef __spirv__
@@ -258,7 +259,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
         {
             return float4(shade.rgb * shade.a, shade.a); // one layer of a stack, drawn over those under it
         }
-        if (CacheMode != 0u)
+        if (CacheMode == 1u)
         {
             return shade;
         }
@@ -288,7 +289,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
         float aa = max(length(footprint) * 0.70710678, 0.00001);
         // a picture's pixelRange carries its stroke scale (Bitmap:SetPicture)
         float4 picture = UiVecShade(input.shape, input.uv, aa, input.color, input.pixelRange > 0.0 ? input.pixelRange : 1.0);
-        if (CacheMode != 0u)
+        if (CacheMode == 1u || CacheMode == 2u)
         {
             return picture;
         }
@@ -336,6 +337,12 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     {
         discard;
     }
+    if (CacheMode == 3u)
+    {
+        // a draw into a layer (ui_DrawLayers): premultiplied, laid over the layer as the screen's blend would
+        float4 c = saturate(color);
+        return float4(c.rgb * c.a, c.a);
+    }
     return color;
 }
 )hlsl";
@@ -354,6 +361,32 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
 
     // B8G8R8A8_UNORM (scfa/gal/backends/dxgi/DxgiFormats.cpp): the raster cache's texture.
     constexpr int kCacheFormat = 2;
+
+    // ui_DrawLayers: the layer laid over the screen on its tiles (64 pixels, x | y << 16), premultiplied.
+    constexpr char kLayerCompositeSource[] = R"hlsl(
+cbuffer LayerConstants : register(b0)
+{
+    float4 View; // the viewport: left, top, width, height
+};
+StructuredBuffer<uint> Tiles : register(t0);
+Texture2D<float4> Layer : register(t4);
+
+float4 LayerVS(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID) : SV_Position
+{
+    static const float2 kCorner[6] = { float2(0, 0), float2(1, 0), float2(1, 1), float2(1, 1), float2(0, 1), float2(0, 0) };
+    const uint tile = Tiles[instanceId];
+    const float2 origin = float2(tile & 0xFFFFu, tile >> 16) * 64.0;
+    const float2 p = (origin + kCorner[vertexId] * 64.0 - View.xy) / View.zw;
+    return float4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.0, 1.0);
+}
+
+float4 LayerPS(float4 position : SV_Position) : SV_Target
+{
+    return Layer.Load(int3(position.xy, 0));
+}
+)hlsl";
+    constexpr std::uint32_t kLayerMinQuads = 256u; // smaller draws are drawn directly
+    constexpr std::uint32_t kLayerMaxTiles = 4096u;
 
     /** The quads that cover a shape: one, one turned along a line, or four strips around a hollow frame's middle. */
     int ShapeQuads(
@@ -435,6 +468,15 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
       return std::memcmp(&batcher.mViewMatrix, &identity, sizeof(identity)) == 0;
     }
   } // namespace
+
+  bool ui_DrawLayers = true;
+
+  TConVar<bool> gTConVar_ui_DrawLayers(
+    "ui_DrawLayers",
+    "Interface: 1 draws a large interface draw that is the same as the last frame's once into a layer and then lays "
+    "that layer over the screen on the tiles it covers (the default); 0 draws every quad each frame.",
+    &ui_DrawLayers
+  );
 
   bool ui_RetainedDraw = true;
 
@@ -536,6 +578,11 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     return true;
   }
 
+  namespace
+  {
+    int gUiDrawIndex = 0; // render profile: the interface draws made this frame (main thread)
+  } // namespace
+
   MsdfTextGpuRenderer& MsdfTextGpuRenderer::Get()
   {
     static MsdfTextGpuRenderer sRenderer;
@@ -599,6 +646,26 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
         desc.name = "MsdfTextCacheStack";
         desc.blend = scfa::gal::GpuBlend::PremultipliedOver;
         mCacheStackProgram = device->CreateGpuProgram(desc);
+        // ui_DrawLayers: the screen's programs drawing premultiplied into a layer (CacheMode 3), alpha too
+        desc.name = "MsdfTextLayer";
+        mLayerProgram = device->CreateGpuProgram(desc);
+        desc.name = "MsdfTextLayerSlim";
+        desc.source = slim.c_str();
+        desc.sourceBytes = slim.size();
+        mLayerSlimProgram = device->CreateGpuProgram(desc);
+        desc.name = "MsdfTextLayerShapes";
+        desc.source = shapes.c_str();
+        desc.sourceBytes = shapes.size();
+        mLayerShapesProgram = device->CreateGpuProgram(desc);
+        // a layer laid over the screen, tile by tile
+        desc.name = "UiLayerComposite";
+        desc.source = kLayerCompositeSource;
+        desc.sourceBytes = sizeof(kLayerCompositeSource) - 1u;
+        desc.vertexEntry = "LayerVS";
+        desc.pixelEntry = "LayerPS";
+        desc.colorWriteMask = 0x07u;
+        desc.sampler = scfa::gal::GpuSampler::PointClamp;
+        mLayerCompositeProgram = device->CreateGpuProgram(desc);
 
         scfa::gal::GpuBufferDesc bufferDesc{};
         bufferDesc.name = "MsdfUiQuads";
@@ -1407,6 +1474,51 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     const auto shapeCount = static_cast<std::uint32_t>(mPendingShapes.size());
     // SCFA_GPU_PROFILE: one instanced draw and its quads.
     scfa::gal::CpuProfileScope profileFlush("MsdfFlush");
+    // render profile: the interface's own draws, and the draws that fill the raster cache
+    const scfa::gal::RenderProfileScope profileGpu(
+      cacheMode == 0u ? "UiDraws" : (cacheMode == 3u ? "UiLayerBuild" : "UiCacheFill")
+    );
+    // render profile: each of the frame's interface draws on its own, with its quads and shapes
+    static constexpr const char* kDrawNames[] = {
+      "UiDraw1", "UiDraw2", "UiDraw3", "UiDraw4", "UiDraw5", "UiDraw6", "UiDraw7", "UiDraw8"
+    };
+    static constexpr const char* kQuadNames[] = {
+      "ui.draw1.quads",
+      "ui.draw2.quads",
+      "ui.draw3.quads",
+      "ui.draw4.quads",
+      "ui.draw5.quads",
+      "ui.draw6.quads",
+      "ui.draw7.quads",
+      "ui.draw8.quads"
+    };
+    static constexpr const char* kShapeNames[] = {
+      "ui.draw1.shapes",
+      "ui.draw2.shapes",
+      "ui.draw3.shapes",
+      "ui.draw4.shapes",
+      "ui.draw5.shapes",
+      "ui.draw6.shapes",
+      "ui.draw7.shapes",
+      "ui.draw8.shapes"
+    };
+    const int drawIndex = cacheMode == 0u ? std::min(gUiDrawIndex++, 7) : -1;
+    const scfa::gal::RenderProfileScope profileDraw(drawIndex >= 0 ? kDrawNames[drawIndex] : "UiCacheFillDraw");
+    if (drawIndex >= 0 && scfa::gal::RenderProfiler::Enabled()) {
+      scfa::gal::RenderProfiler& profiler = scfa::gal::RenderProfiler::Get();
+      profiler.AddCount(profiler.Counter(kQuadNames[drawIndex]), count);
+      profiler.AddCount(profiler.Counter(kShapeNames[drawIndex]), shapeCount);
+    }
+    if (cacheMode == 1u || cacheMode == 2u) {
+      ++mCacheGeneration; // what a slot of the cache shows may change: a layer reading it is drawn again
+    }
+    if (cacheMode == 0u && ui_DrawLayers && count >= kLayerMinQuads && DrawThroughLayer(program, composite, alpha)) {
+      mPending.clear();
+      mPendingShapes.clear();
+      mPendingDirect = false;
+      mPendingPictures = false;
+      return;
+    }
     SCFA_PROFILE_COUNT("msdf.quads", count);
     scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
 
@@ -1460,7 +1572,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     // The prim batcher's atlases, with what was added to them since their last upload; the cache's pieces read none.
     ID3DTextureSheet::TextureHandle imageAtlas;
     ID3DTextureSheet::TextureHandle rgbaAtlas;
-    if (cacheMode == 0u && mBatcher != nullptr && mBatcher->mTextureBatcher != nullptr) {
+    if ((cacheMode == 0u || cacheMode == 3u) && mBatcher != nullptr && mBatcher->mTextureBatcher != nullptr) {
       const std::shared_ptr<ID3DTextureSheet> sheet = mBatcher->mTextureBatcher->GetCompositeTexture();
       if (sheet) {
         (void)sheet->GetTexture(imageAtlas);
@@ -1490,7 +1602,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     call.bindings.textures[0] = mPage ? mPage.get() : imageAtlas.get();
     call.bindings.textures[1] = imageAtlas ? imageAtlas.get() : mPage.get();
     // the cache is read by the interface's draws, never by the one drawing into it
-    call.bindings.extraTarget = cacheMode == 0u ? mCacheSurface.get() : nullptr;
+    call.bindings.extraTarget = (cacheMode == 0u || cacheMode == 3u) ? mCacheSurface.get() : nullptr;
     call.bindings.extraTexture = rgbaAtlas.get();
     call.vertexCountPerInstance = kVerticesPerQuad;
     call.instanceCount = count;
@@ -1512,7 +1624,9 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     if (!mInitialized || !IsActive()) {
       return;
     }
-    mCache.SetPlaceWhileResting(ren_UiRasterCacheRestPlaces); // for the next frame's pieces
+    mLayerHead = head;
+    const scfa::gal::RenderProfileScope profileCache("UiCache"); // render profile: the raster cache's pass
+    mCache.SetPlaceWhileResting(ren_UiRasterCacheRestPlaces);    // for the next frame's pieces
     mCache.SetGrow(ren_UiRasterCacheGrow);
     bool startedOver = false;
     const std::vector<UiRasterCache::Queued>& queued = mCache.Place(startedOver);
@@ -1763,6 +1877,218 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     mStackLayers.clear();
   }
 
+  std::uint64_t MsdfTextGpuRenderer::DrawKey(
+    const scfa::gal::GpuProgram* const program,
+    const VMatrix4& composite,
+    const float alpha
+  ) const
+  {
+    std::uint64_t hash = 1469598103934665603ULL;
+    const auto mix = [&hash](const void* const data, const std::size_t bytes) {
+      const auto* const p = static_cast<const unsigned char*>(data);
+      for (std::size_t i = 0; i < bytes; ++i) {
+        hash = (hash ^ p[i]) * 1099511628211ULL;
+      }
+    };
+    mix(mPending.data(), mPending.size() * sizeof(MsdfUiQuad));
+    mix(mPendingShapes.data(), mPendingShapes.size() * sizeof(UiShapeGpu));
+    mix(&composite, sizeof(composite));
+    mix(&alpha, sizeof(alpha));
+    // the quads' texture coordinates are looked up each frame in atlases that only grow or start over, so the same
+    // quads read the same images; the raster cache's slots and the vector packs can change under the same quads
+    const void* const identities[] = {program, mPage.get(), mBatcher, mCacheSurface.get(), mVecBuffer.get()};
+    mix(identities, sizeof(identities));
+    const std::uint64_t generations[] = {mCacheGeneration, mVecGeneration, mLuaGeneration};
+    mix(generations, sizeof(generations));
+    return hash;
+  }
+
+  bool MsdfTextGpuRenderer::DrawThroughLayer(
+    scfa::gal::GpuProgram* const program,
+    const VMatrix4& composite,
+    const float alpha
+  )
+  {
+    if (mLayerCompositeProgram == nullptr || mLayerProgram == nullptr) {
+      return false;
+    }
+    const std::uint64_t key = DrawKey(program, composite, alpha);
+    DrawLayer* seen = nullptr;
+    for (DrawLayer& layer : mLayers) {
+      if (layer.key == key && layer.lastFrame + 1u >= mLayerFrame) {
+        seen = &layer;
+        break;
+      }
+    }
+    if (seen == nullptr) {
+      // first sight of this draw: drawn directly, remembered in the slot seen longest ago
+      DrawLayer* oldest = &mLayers[0];
+      for (DrawLayer& layer : mLayers) {
+        if (layer.lastFrame < oldest->lastFrame) {
+          oldest = &layer;
+        }
+      }
+      oldest->key = key;
+      oldest->valid = false;
+      oldest->lastFrame = mLayerFrame;
+      SCFA_PROFILE_COUNT("ui.layer.direct", 1);
+      return false;
+    }
+    seen->lastFrame = mLayerFrame;
+    if (!seen->valid) {
+      if (!BuildLayer(*seen, program, composite, alpha)) {
+        seen->key = 0u;
+        return false;
+      }
+      SCFA_PROFILE_COUNT("ui.layer.built", 1);
+    } else {
+      SCFA_PROFILE_COUNT("ui.layer.reused", 1);
+    }
+    CompositeLayer(*seen);
+    return true;
+  }
+
+  bool MsdfTextGpuRenderer::BuildLayer(
+    DrawLayer& layer,
+    scfa::gal::GpuProgram* const program,
+    const VMatrix4& composite,
+    const float alpha
+  )
+  {
+    CD3DDevice* const d3d = D3D_GetDevice();
+    const int width = d3d->GetHeadWidth(static_cast<unsigned int>(mLayerHead));
+    const int height = d3d->GetHeadHeight(static_cast<unsigned int>(mLayerHead));
+    if (width <= 0 || height <= 0) {
+      return false;
+    }
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+    if (!layer.target || layer.width != width || layer.height != height) {
+      layer.surface.reset();
+      layer.target.reset();
+      ID3DDeviceResources::RenderTargetHandle created{};
+      d3d->GetResources()->CreateRenderTarget(created, width, height, kCacheFormat);
+      layer.target = created;
+      if (layer.target) {
+        (void)layer.target->GetSurface(layer.surface);
+      }
+      if (!layer.surface) {
+        layer.target.reset();
+        return false;
+      }
+      layer.width = width;
+      layer.height = height;
+    }
+    if (!layer.tiles) {
+      scfa::gal::GpuBufferDesc desc{};
+      desc.name = "UiLayerTiles";
+      desc.stride = sizeof(std::uint32_t);
+      desc.capacity = kLayerMaxTiles;
+      layer.tiles = device->CreateGpuBuffer(desc);
+      if (!layer.tiles) {
+        return false;
+      }
+    }
+    scfa::gal::GpuProgram* const layerProgram = program == mSlimProgram.get() ? mLayerSlimProgram.get()
+      : program == mShapesProgram.get()                                       ? mLayerShapesProgram.get()
+                                                                              : mLayerProgram.get();
+    if (layerProgram == nullptr) {
+      return false;
+    }
+
+    // the tiles the quads reach on the screen, from their corners through the composite and the viewport
+    moho::math::Vector2i viewPos{};
+    moho::math::Vector2i viewSize{};
+    float minZ = 0.0f;
+    float maxZ = 1.0f;
+    d3d->GetView(&viewPos, &viewSize, &minZ, &maxZ);
+    const int tilesX = (width + 63) / 64;
+    const int tilesY = (height + 63) / 64;
+    static std::vector<std::uint8_t> sCovered; // the UI draws on one thread
+    sCovered.assign(static_cast<std::size_t>(tilesX) * static_cast<std::size_t>(tilesY), 0u);
+    for (const MsdfUiQuad& quad : mPending) {
+      float minX = 1.0e30f;
+      float minY = 1.0e30f;
+      float maxX = -1.0e30f;
+      float maxY = -1.0e30f;
+      for (int corner = 0; corner < 4; ++corner) {
+        const float x = quad.mX[corner];
+        const float y = quad.mY[corner];
+        const float z = quad.mZ;
+        const float cx = x * composite.r[0].x + y * composite.r[1].x + z * composite.r[2].x + composite.r[3].x;
+        const float cy = x * composite.r[0].y + y * composite.r[1].y + z * composite.r[2].y + composite.r[3].y;
+        const float cw = x * composite.r[0].w + y * composite.r[1].w + z * composite.r[2].w + composite.r[3].w;
+        if (!(cw > 0.0f)) {
+          return false; // not a screen-space draw
+        }
+        const float px = static_cast<float>(viewPos.x) + (cx / cw * 0.5f + 0.5f) * static_cast<float>(viewSize.x);
+        const float py = static_cast<float>(viewPos.y) + (0.5f - cy / cw * 0.5f) * static_cast<float>(viewSize.y);
+        minX = std::min(minX, px);
+        minY = std::min(minY, py);
+        maxX = std::max(maxX, px);
+        maxY = std::max(maxY, py);
+      }
+      const int x0 = std::clamp(static_cast<int>(std::floor(minX)) / 64 - 1, 0, tilesX - 1);
+      const int y0 = std::clamp(static_cast<int>(std::floor(minY)) / 64 - 1, 0, tilesY - 1);
+      const int x1 = std::clamp(static_cast<int>(std::ceil(maxX)) / 64 + 1, 0, tilesX - 1);
+      const int y1 = std::clamp(static_cast<int>(std::ceil(maxY)) / 64 + 1, 0, tilesY - 1);
+      for (int ty = y0; ty <= y1; ++ty) {
+        std::fill_n(sCovered.begin() + ty * tilesX + x0, x1 - x0 + 1, std::uint8_t{1});
+      }
+    }
+    static std::vector<std::uint32_t> sTiles;
+    sTiles.clear();
+    for (int ty = 0; ty < tilesY; ++ty) {
+      for (int tx = 0; tx < tilesX; ++tx) {
+        if (sCovered[static_cast<std::size_t>(ty * tilesX + tx)] != 0u) {
+          sTiles.push_back(static_cast<std::uint32_t>(tx) | (static_cast<std::uint32_t>(ty) << 16u));
+        }
+      }
+    }
+    if (sTiles.empty() || sTiles.size() > kLayerMaxTiles) {
+      return false;
+    }
+    device->UpdateGpuBuffer(*layer.tiles, 0u, static_cast<std::uint32_t>(sTiles.size()), sTiles.data());
+    layer.tileCount = static_cast<std::uint32_t>(sTiles.size());
+
+    // the quads into the cleared layer, through the same viewport, premultiplied
+    const std::shared_ptr<scfa::gal::DepthStencilTarget> noDepth;
+    const scfa::gal::OutputContext target(layer.surface, noDepth);
+    device->ClearTarget(&target);
+    device->Clear(true, false, false, 0u, 1.0f, 0);
+    d3d->SetViewport(&viewPos, &viewSize, minZ, maxZ);
+    DrawPending(layerProgram, composite, alpha, 3u);
+    d3d->SetRenderTarget2(mLayerHead, false, 0, 1.0f, 0);
+    d3d->SetViewport(&viewPos, &viewSize, minZ, maxZ);
+    layer.valid = true;
+    return true;
+  }
+
+  void MsdfTextGpuRenderer::CompositeLayer(
+    const DrawLayer& layer
+  )
+  {
+    moho::math::Vector2i viewPos{};
+    moho::math::Vector2i viewSize{};
+    float minZ = 0.0f;
+    float maxZ = 1.0f;
+    D3D_GetDevice()->GetView(&viewPos, &viewSize, &minZ, &maxZ);
+    const float constants[4] = {
+      static_cast<float>(viewPos.x),
+      static_cast<float>(viewPos.y),
+      static_cast<float>(viewSize.x),
+      static_cast<float>(viewSize.y),
+    };
+    scfa::gal::GpuDrawCall call{};
+    call.program = mLayerCompositeProgram.get();
+    call.bindings.constants = constants;
+    call.bindings.constantBytes = sizeof(constants);
+    call.bindings.readBuffers[0] = layer.tiles.get();
+    call.bindings.targets[0] = layer.surface.get();
+    call.vertexCountPerInstance = 6u;
+    call.instanceCount = layer.tileCount;
+    scfa::gal::Device::GetInstance()->DrawGpuProgram(call);
+  }
+
   void MSDF_FlushPendingTextSlow()
   {
     MsdfTextGpuRenderer::Get().Flush();
@@ -1770,6 +2096,8 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
 
   void MsdfTextGpuRenderer::FramePresented()
   {
+    ++mLayerFrame;
+    gUiDrawIndex = 0;
     mFrameSlot = (mFrameSlot + 1) % kStreamFrames;
     mFrameQuads[mFrameSlot] = 0u;
     mFrameShapes[mFrameSlot] = 0u;
