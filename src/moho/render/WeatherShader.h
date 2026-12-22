@@ -20,16 +20,18 @@
 //    `SurfaceSpecularPS` adds the reflected light.
 // The scene depth is the depth target bound when the dispatch runs (`readBoundDepth`), at t6; on Vulkan binding 10.
 
+#include "moho/render/WeatherSnowTone.h"
+
 namespace moho
 {
-  inline constexpr char kWeatherShaderSource[] = R"hlsl(
+  inline constexpr char kWeatherShaderSource[] = SCFA_WEATHER_SNOW_DISPLAY_HLSL R"hlsl(
 cbuffer WeatherConstants : register(b0)
 {
     row_major float4x4 ViewProjection;        // world to clip, for the particles
     row_major float4x4 InverseViewProjection; // without the camera's position: world = p.xyz / p.w + Eye.xyz
     float4 ViewRect;   // origin and size of the view, in target pixels
     float4 Eye;        // camera position, then how far the particles show at strategic zoom (0..1)
-    float4 Box;        // particle box: lowest corner, then its size
+    float4 Box;        // particle box: lowest corner, size; SurfaceCS: water level, ground snow on, HDR curve
     float4 Fall;       // particle velocity (world units per second), then time in seconds
     float4 Particle;   // kind (1 rain, 2 snow), smallest width in pixels, streak time (s), opacity
     float4 Sun;        // direction towards the sun, then the lightning flash (0..1)
@@ -467,10 +469,13 @@ void SurfaceCS(uint3 id : SV_DispatchThreadID)
             const float melt = 1.0 - snow;
             const float patches = saturate((drift * 0.85 + 0.3 - melt * 1.15 - 0.12 * melt * onUnit) / 0.2);
             const float cover = saturate((facing - edge) / 0.08) * patches * (1.0 - groundDrawn);
-            // Lit as the ground pass lights snow: the map's sun and a cold sky, bright blue-white, a soft top.
+            // Lit as the ground pass lights snow: against the light level ground gets in the open sun, so a sunlit roof is
+            // as white as the snow beside it, and written as what the HDR pass's curve turns into that colour (Box.z).
+            const float3 sky = Ambient.rgb * float3(0.86, 0.93, 1.07);
             const float lit = saturate((dot(n, Sun.xyz) + 0.25) / 1.25);
-            float3 snowLight = float3(0.84, 0.86, 0.9) * (SunColor.rgb * lit + Ambient.rgb * float3(0.86, 0.93, 1.07));
-            snowLight = saturate(snowLight / (1.0 + 0.22 * snowLight));
+            const float openLit = saturate((Sun.y + 0.25) / 1.25);
+            const float3 relative = min((SunColor.rgb * lit + sky) / max(SunColor.rgb * openLit + sky, 0.05), 1.15);
+            const float3 snowLight = WeatherSnowDisplay(float3(0.9, 0.92, 0.95) * relative, Box.z);
             Layer(add, keep, snowLight, cover);
         }
         // A cold haze while it snows: the air in front of far land, growing with the distance, so the strategic view

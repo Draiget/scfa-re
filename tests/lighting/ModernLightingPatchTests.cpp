@@ -16,6 +16,7 @@
 
 #include "platform/EnvNames.h"
 #include "moho/render/HdrShader.h"
+#include "moho/render/WeatherShader.h"
 #include "moho/render/WeatherSnow.h"
 #include "moho/render/lighting/ModernLightingPatch.h"
 #include "moho/render/lights/LightEffectPatch.h"
@@ -246,6 +247,22 @@ TEST(
     EXPECT_NEAR(aces(acesInverse(t) * 1.1), t, 1.0e-6) << t;
     EXPECT_NEAR(rollOff(rollOffInverse(t)), t, 1.0e-6) << t;
   }
+}
+
+// Added in our engine implementation: the snow on units writes its colour through the same curve function as the
+// ground's snow, with the curve the surface pass is given, so a snowed roof matches the snowed ground beside it.
+TEST(
+  WeatherSnowFits,
+  UnitSnowSharesTheGroundsCurve
+)
+{
+  const std::string_view ground(moho::kWeatherSnowSource);
+  const std::string_view surface(moho::kWeatherShaderSource);
+  for (const std::string_view source : {ground, surface}) {
+    EXPECT_NE(source.find("float3 WeatherSnowDisplay(float3 c, float packedCurve)"), std::string_view::npos);
+  }
+  EXPECT_NE(ground.find("WeatherSnowDisplay(c, WeatherSnowParams.w)"), std::string_view::npos);
+  EXPECT_NE(surface.find("WeatherSnowDisplay(float3(0.9, 0.92, 0.95) * relative, Box.z)"), std::string_view::npos);
 }
 
 // The snow's tessellated twin reads every name on its list, and the list holds every outside name the twin reads, so

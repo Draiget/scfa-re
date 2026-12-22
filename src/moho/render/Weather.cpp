@@ -237,6 +237,20 @@ namespace moho
       batcher.SetTextureBinding(binding);
     }
 
+    /**
+     * With the HDR pass's film curve (1) or roll-off (2) after the world, the snow writes what comes out of it as its
+     * colour: the curve, exposure and knee packed into one number for both snow passes (WeatherSnowTone.h); 0 without.
+     */
+    float PackedHdrCurve()
+    {
+      const int curve = std::clamp(ren_HdrCurve, 0, 2);
+      if (!HdrRenderer::Get().InView() || curve <= 0) {
+        return 0.0f;
+      }
+      return static_cast<float>(curve) * 1000.0f + std::round(std::clamp(ren_HdrExposure, 0.05f, 8.0f) * 100.0f) +
+        std::clamp(ren_HdrKnee, 0.1f, 0.95f);
+    }
+
     MapLight ReadMapLight()
     {
       MapLight light{};
@@ -492,14 +506,11 @@ namespace moho
     const float data[] = {mWetness, mSnow, mFlash, dim};
     vars.ground.mEffectVariable->SetFloatArray(4U, data);
     if (vars.snowParams.Exists()) {
-      // The wind from the north-north-east, the way the flakes drift.
-      // With the HDR pass's film curve (1) or roll-off (2) after the world, the snow writes what comes out of it as its
-      // colour; the curve, exposure and knee packed into one number.
-      const int curve = std::clamp(ren_HdrCurve, 0, 2);
-      const float hdrCurve = (HdrRenderer::Get().InView() && curve > 0) ? static_cast<float>(curve) * 1000.0f +
-          std::round(std::clamp(ren_HdrExposure, 0.05f, 8.0f) * 100.0f) + std::clamp(ren_HdrKnee, 0.1f, 0.95f)
-                                                                        : 0.0f;
-      const float params[] = {static_cast<float>(std::clamp(ren_WeatherSnowDebug, 0, 2)), 0.866f, 0.5f, hdrCurve};
+      // The wind from the north-north-east, the way the flakes drift; the HDR pass's curve the snow's colour allows
+      // for.
+      const float params[] = {
+        static_cast<float>(std::clamp(ren_WeatherSnowDebug, 0, 2)), 0.866f, 0.5f, PackedHdrCurve()
+      };
       vars.snowParams.mEffectVariable->SetFloatArray(4U, params);
     }
     terrainMesh.CondDrawTerrainTechnique({fa::string("TWeatherSnow"), camera.projection, camera.view});
@@ -577,6 +588,7 @@ namespace moho
     IWldTerrainRes* const terrain = REN_GetTerrainRes();
     constants.box[0] = (terrain != nullptr && terrain->IsWaterEnabled()) ? terrain->GetWaterElevation() : -1.0e9f;
     constants.box[1] = groundSnow ? 1.0f : 0.0f;
+    constants.box[2] = PackedHdrCurve(); // the unit snow's colour allows for the HDR pass's curve as the ground's does
 
     static_assert(sizeof(constants) == sizeof(mLastSurface), "the kept constants fit");
     std::memcpy(mLastSurface, static_cast<const void*>(&constants), sizeof(constants));
