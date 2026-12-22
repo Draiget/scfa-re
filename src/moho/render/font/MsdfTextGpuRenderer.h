@@ -80,6 +80,7 @@ namespace moho
   extern bool ren_UiShapeMergeMiddles;
 
   extern bool ui_RetainedDraw;
+  extern bool ren_UiShapeStacks;
 
   /**
    * Added in our engine implementation: the quads one control queued when every piece came from the raster cache,
@@ -156,6 +157,14 @@ namespace moho
     );
 
     /**
+     * Added in our engine implementation (ren_UiShapeStacks): a bitmap's `count` layers, all small enough to keep
+     * whole, read from the raster cache as one piece in one quad tinted by `color` (ARGB). False when they must be
+     * queued one by one this time (the path is off, the stack isn't kept yet or can't be): the caller does that.
+     */
+    [[nodiscard]] bool
+    QueueShapeStack(CD3DPrimBatcher& batcher, const UiShapeQuad* layers, std::size_t count, std::uint32_t color);
+
+    /**
      * Adds picture `picture` of the interface's vector pack (UI_GetVecPack) over left, top, right, bottom in screen
      * pixels, `color` (ARGB) its currentColor and alpha. False when the path is off, no pack is loaded or the index
      * is out of range: the caller draws it some other way. Its strokes are `strokeScale` times as wide as packed.
@@ -230,6 +239,10 @@ namespace moho
       float rowTop = 0.0f;
       float rowU = 0.0f;
       int rowLen = 0;
+      // A bitmap's layers kept as one piece: `stackCount` shapes of mStackLayers from `stackFirst`, drawn in order.
+      bool stack = false;
+      std::uint32_t stackFirst = 0u;
+      std::uint32_t stackCount = 0u;
     };
 
     /** Draws the pending quads with `program`, `composite` and `cacheMode` (the shader's CacheMode). */
@@ -244,7 +257,10 @@ namespace moho
 
     std::shared_ptr<scfa::gal::GpuProgram> mProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mCacheProgram; // the same shaders, written as they are into the cache
-    std::shared_ptr<scfa::gal::GpuProgram> mSlimProgram;  // without the shapes' and pictures' own shading
+    // Added in our engine implementation (ren_UiShapeStacks): the cache's shaders laying a stack's layers over each
+    // other
+    std::shared_ptr<scfa::gal::GpuProgram> mCacheStackProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mSlimProgram;   // without the shapes' and pictures' own shading
     std::shared_ptr<scfa::gal::GpuProgram> mShapesProgram; // without the pictures' own shading
     std::shared_ptr<scfa::gal::GpuBuffer> mBuffer;
     std::shared_ptr<scfa::gal::GpuBuffer> mShapeBuffer;
@@ -259,7 +275,7 @@ namespace moho
     std::uint32_t mVecCapacity = 0u;
     std::vector<MsdfUiQuad> mPending;
     std::vector<UiShapeGpu> mPendingShapes;
-    bool mPendingDirect = false; // a pending quad works a shape or picture out in the shader
+    bool mPendingDirect = false;   // a pending quad works a shape or picture out in the shader
     bool mPendingPictures = false; // and a picture among them (the shapes-only shader can't draw it)
     // The streamed rings (ren_UiStreamBuffers): what the frame being recorded and those in flight used of each, and
     // copied rings for a draw that would reach that.
@@ -288,9 +304,10 @@ namespace moho
     std::shared_ptr<scfa::gal::RenderTarget> mCacheSurface;
     UiRasterCache mCache;
     std::vector<CacheJob> mCacheJobs;
+    std::vector<UiShapeQuad> mStackLayers; // the layers of this frame's stack jobs (CacheJob::stack)
     std::string mCacheKey;
-    std::string mPieceKey; // a strip's or a middle's rows: kept apart, the whole shape's key is queued after them
-    bool mCacheFailed = false;          // its texture could not be made: everything is drawn directly
+    std::string mPieceKey;     // a strip's or a middle's rows: kept apart, the whole shape's key is queued after them
+    bool mCacheFailed = false; // its texture could not be made: everything is drawn directly
     MsdfRetained* mRetaining = nullptr; // BeginRetain's record, and whether all it got came from the cache
     bool mRetainCached = false;
     bool mInitialized = false;

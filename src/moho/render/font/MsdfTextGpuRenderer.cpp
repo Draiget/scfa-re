@@ -45,6 +45,7 @@ namespace moho
   bool ren_UiRasterCacheGrow = true;
   bool ren_UiShapeMergeMiddles = true;
   bool ren_UiShapeRowCache = true;
+  bool ren_UiShapeStacks = true;
   bool gMsdfTextPending = false;
 
   TConVar<bool> gTConVar_ren_UiShapeRowCache(
@@ -120,6 +121,14 @@ namespace moho
     "renderer starts.",
     &ren_UiStreamBuffers
   );
+  TConVar<bool> gTConVar_ren_UiShapeStacks(
+    "ren_UiShapeStacks",
+    "Interface: 1 (default) keeps a bitmap's vector layers that each fit the raster cache whole (a window's shadow, "
+    "glass, tint and border) as one piece, its layers drawn over each other once, and reads it in one quad; 0 reads "
+    "each layer's own piece, so every pixel is blended once per layer.",
+    &ren_UiShapeStacks
+  );
+
   TConVar<bool> gTConVar_ren_UiSlimShader(
     "ren_UiSlimShader",
     "Interface draws with no shape or picture worked out directly use a shader without that code (1, the default), "
@@ -236,11 +245,19 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     // A shape's uv is its local pixels; outside the branch, as derivatives need every pixel of the quad.
     float2 footprint = fwidth(input.uv);
     float4 color = input.color;
+    if (input.kind == 10u)
+    {
+        return float4(0.0, 0.0, 0.0, 0.0); // a stack's slot in the cache, emptied before its layers are drawn
+    }
 #ifndef SCFA_UI_SLIM
     if (input.kind == 1u)
     {
         float aa = max(length(footprint) * 0.70710678, 0.0001);
         float4 shade = UiShapeShade(Shapes[input.shape + FirstShape], input.uv, aa);
+        if (CacheMode == 2u)
+        {
+            return float4(shade.rgb * shade.a, shade.a); // one layer of a stack, drawn over those under it
+        }
         if (CacheMode != 0u)
         {
             return shade;
@@ -289,6 +306,12 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     {
         // a shape as the cache holds it: its pixel centres fall on the texels' (UiRasterCache.h)
         color *= RasterCache.SampleLevel(LinearSampler, input.uv, 0.0);
+    }
+    else if (input.kind == 9u)
+    {
+        // a stack of layers as the cache holds it, premultiplied: back to the colour the blend takes
+        float4 stack = RasterCache.SampleLevel(LinearSampler, input.uv, 0.0);
+        color *= float4(stack.a > 0.0 ? stack.rgb / stack.a : float3(0.0, 0.0, 0.0), stack.a);
     }
     else if (input.kind == 4u)
     {
@@ -572,6 +595,10 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
         desc.blend = scfa::gal::GpuBlend::Opaque;
         desc.colorWriteMask = 0x0Fu;
         mCacheProgram = device->CreateGpuProgram(desc);
+        // a stack's layers over each other in the cache, their colour premultiplied (CacheMode 2)
+        desc.name = "MsdfTextCacheStack";
+        desc.blend = scfa::gal::GpuBlend::PremultipliedOver;
+        mCacheStackProgram = device->CreateGpuProgram(desc);
 
         scfa::gal::GpuBufferDesc bufferDesc{};
         bufferDesc.name = "MsdfUiQuads";
@@ -737,6 +764,110 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
         std::strcmp(mCheckedTechnique->GetName()->c_str(), kUiTechnique) == 0;
     }
     return mCheckedTechniqueAllowsQuads;
+  }
+
+  bool MsdfTextGpuRenderer::QueueShapeStack(
+    CD3DPrimBatcher& batcher,
+    const UiShapeQuad* const layers,
+    const std::size_t count,
+    const std::uint32_t color
+  )
+  {
+    if (
+      !ren_UiShapeStacks || count < 2u || !IsActive() || !TechniqueAllowsQuads() || !ren_UiRasterCache ||
+      mCacheFailed || mCacheStackProgram == nullptr || !CacheableView(batcher)
+    ) {
+      return false;
+    }
+    // every layer's quads and their bounds, all together
+    float minX = 0.0f, minY = 0.0f, maxX = 0.0f, maxY = 0.0f;
+    bool any = false;
+    for (std::size_t i = 0; i < count; ++i) {
+      if (layers[i].mOriented) {
+        return false;
+      }
+      float xs[4][4];
+      float ys[4][4];
+      const int quads = ShapeQuads(layers[i], xs, ys);
+      for (int q = 0; q < quads; ++q) {
+        for (int corner = 0; corner < 4; ++corner) {
+          minX = any ? std::min(minX, xs[q][corner]) : xs[q][corner];
+          maxX = any ? std::max(maxX, xs[q][corner]) : xs[q][corner];
+          minY = any ? std::min(minY, ys[q][corner]) : ys[q][corner];
+          maxY = any ? std::max(maxY, ys[q][corner]) : ys[q][corner];
+          any = true;
+        }
+      }
+    }
+    if (!any) {
+      return false;
+    }
+    const float originX = std::floor(minX);
+    const float originY = std::floor(minY);
+    const float right = std::ceil(maxX);
+    const float bottom = std::ceil(maxY);
+    const int w = static_cast<int>(right - originX);
+    const int h = static_cast<int>(bottom - originY);
+    if (!mCache.Fits(w, h)) {
+      return false;
+    }
+    // named by every layer as the shader reads it and where it falls against whole pixels
+    mPieceKey.assign(1, 'k');
+    for (std::size_t i = 0; i < count; ++i) {
+      AppendBytes(mPieceKey, &layers[i].mShape, sizeof(layers[i].mShape));
+      AppendFloat(mPieceKey, layers[i].mLeft - originX);
+      AppendFloat(mPieceKey, layers[i].mTop - originY);
+      AppendFloat(mPieceKey, layers[i].mRight - originX);
+      AppendFloat(mPieceKey, layers[i].mBottom - originY);
+    }
+    UiRasterCache::Slot slot;
+    UiRasterCache::Ticket ticket;
+    bool queue = false;
+    const bool cached = mCache.Find(mPieceKey, w, h, slot, queue, mRetaining != nullptr ? &ticket : nullptr);
+    if (!cached) {
+      if (queue) {
+        CacheJob job;
+        job.stack = true;
+        job.stackFirst = static_cast<std::uint32_t>(mStackLayers.size());
+        job.stackCount = static_cast<std::uint32_t>(count);
+        job.originX = originX;
+        job.originY = originY;
+        mStackLayers.insert(mStackLayers.end(), layers, layers + count);
+        mCache.QueueDraw(mPieceKey, static_cast<std::uint32_t>(mCacheJobs.size()));
+        mCacheJobs.push_back(job);
+      }
+      return false; // this time layer by layer, as they come
+    }
+    if (mRetaining != nullptr) {
+      mRetaining->tickets.push_back(ticket);
+    }
+    if (!batcher.mVertices.empty()) {
+      batcher.Flush();
+    }
+    if (mPending.size() + 1u > kMaxPendingQuads) {
+      SCFA_PROFILE_COUNT("msdf.flush.cap", 1);
+      Flush();
+    }
+    PrepareFor(batcher);
+    const float texel = 1.0f / static_cast<float>(mCache.Side());
+    const float xs[4] = {originX, right, right, originX};
+    const float ys[4] = {originY, originY, bottom, bottom};
+    MsdfUiQuad quad;
+    for (int corner = 0; corner < 4; ++corner) {
+      quad.mX[corner] = xs[corner];
+      quad.mY[corner] = ys[corner];
+      quad.mU[corner] = (xs[corner] - originX + static_cast<float>(slot.x)) * texel;
+      quad.mV[corner] = (ys[corner] - originY + static_cast<float>(slot.y)) * texel;
+      quad.mColor[corner] = color;
+    }
+    quad.mKind = 9u;
+    quad.mShape = 0u;
+    if (!batcher.HasClipRect() || ClipMsdfQuad(quad, batcher.GetClipRect())) {
+      Push(quad);
+    }
+    SCFA_PROFILE_COUNT("ui.cache.stacks", 1);
+    SCFA_PROFILE_COUNT("ui.cache.stacklayers", count);
+    return true;
   }
 
   bool MsdfTextGpuRenderer::QueueShape(
@@ -1403,6 +1534,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     if (queued.empty() || !ren_UiRasterCache || mCacheFailed || mCacheProgram == nullptr) {
       mCache.Drawn();
       mCacheJobs.clear();
+      mStackLayers.clear();
       if (!ren_UiRasterCache && mCache.Size() != 0u) {
         mCache.Clear(); // turned off: what it held may be stale when it is turned on again
       }
@@ -1439,6 +1571,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
         mCacheTarget.reset();
         mCache.Clear();
         mCacheJobs.clear();
+        mStackLayers.clear();
         return;
       }
       fresh = true;
@@ -1463,6 +1596,10 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
 
     const VMatrix4 composite = CacheComposite(mCache.Side());
     std::uint32_t drawn = 0u;
+    // Added in our engine implementation (ren_UiShapeStacks): stacks' slots are emptied with the other pieces, their
+    // layers drawn after them with the program that lays each over the last
+    static std::vector<const UiRasterCache::Queued*> sStacks; // the UI draws on one thread
+    sStacks.clear();
     for (const UiRasterCache::Queued& item : queued) {
       if (item.slot.w <= 0 || item.payload >= mCacheJobs.size()) {
         continue;
@@ -1508,6 +1645,22 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
         quad.mShape = shaderPicture;
         quad.mPixelRange = job.strokeScale;
         mPending.push_back(quad);
+      } else if (job.stack) {
+        const float l = static_cast<float>(item.slot.x);
+        const float t = static_cast<float>(item.slot.y);
+        const float r = l + static_cast<float>(item.slot.w);
+        const float b = t + static_cast<float>(item.slot.h);
+        const float xs[4] = {l, r, r, l};
+        const float ys[4] = {t, t, b, b};
+        MsdfUiQuad quad;
+        for (int corner = 0; corner < 4; ++corner) {
+          quad.mX[corner] = xs[corner];
+          quad.mY[corner] = ys[corner];
+          quad.mColor[corner] = 0xFFFFFFFFu;
+        }
+        quad.mKind = 10u;
+        mPending.push_back(quad);
+        sStacks.push_back(&item);
       } else if (job.row) {
         // the middle's rows lying along the slot: texel i is screen row rowTop + i, read at one column
         const auto shapeIndex = static_cast<std::uint32_t>(mPendingShapes.size());
@@ -1569,12 +1722,45 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     if (!mPending.empty()) {
       DrawPending(mCacheProgram.get(), composite, 1.0f, 1u);
     }
+    for (const UiRasterCache::Queued* const item : sStacks) {
+      const CacheJob& job = mCacheJobs[item->payload];
+      const float dx = static_cast<float>(item->slot.x) - job.originX;
+      const float dy = static_cast<float>(item->slot.y) - job.originY;
+      for (std::uint32_t i = 0; i < job.stackCount && job.stackFirst + i < mStackLayers.size(); ++i) {
+        const UiShapeQuad& layer = mStackLayers[job.stackFirst + i];
+        if (mPending.size() + 4u > kMaxPendingQuads || mPendingShapes.size() + 1u > kMaxPendingShapes) {
+          DrawPending(mCacheStackProgram.get(), composite, 1.0f, 2u);
+        }
+        float xs[4][4];
+        float ys[4][4];
+        const int quads = ShapeQuads(layer, xs, ys);
+        const auto shapeIndex = static_cast<std::uint32_t>(mPendingShapes.size());
+        mPendingShapes.push_back(layer.mShape);
+        for (int q = 0; q < quads; ++q) {
+          MsdfUiQuad quad;
+          for (int corner = 0; corner < 4; ++corner) {
+            quad.mX[corner] = xs[q][corner] + dx;
+            quad.mY[corner] = ys[q][corner] + dy;
+            quad.mU[corner] = xs[q][corner] - layer.mLeft;
+            quad.mV[corner] = ys[q][corner] - layer.mTop;
+            quad.mColor[corner] = 0xFFFFFFFFu;
+          }
+          quad.mKind = 1u;
+          quad.mShape = shapeIndex;
+          mPending.push_back(quad);
+        }
+      }
+    }
+    if (!mPending.empty()) {
+      DrawPending(mCacheStackProgram.get(), composite, 1.0f, 2u);
+    }
     SCFA_PROFILE_COUNT("ui.cache.drawn", drawn);
 
     d3d->SetRenderTarget2(head, false, 0, 1.0f, 0);
     d3d->SetViewport(&savedPos, &savedSize, savedMinZ, savedMaxZ);
     mCache.Drawn();
     mCacheJobs.clear();
+    mStackLayers.clear();
   }
 
   void MSDF_FlushPendingTextSlow()
