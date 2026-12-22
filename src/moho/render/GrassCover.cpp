@@ -69,7 +69,8 @@ namespace moho
     );
     TConVar<int> gTConVar_ren_GrassDebug(
       "ren_GrassDebug",
-      "ren_Grass: 1 draws every tuft magenta, to see where the pass puts them; 0 off (default).",
+      "ren_Grass: 1 draws every tuft magenta (stones and ice shards cyan), to see where the pass puts them; 0 off "
+      "(default).",
       &ren_GrassDebug
     );
     TConVar<float> gTConVar_ren_GrassDensity(
