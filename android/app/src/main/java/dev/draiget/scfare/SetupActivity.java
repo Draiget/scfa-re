@@ -236,7 +236,8 @@ public class SetupActivity extends Activity {
                 if (view == dialog.getButton(AlertDialog.BUTTON_NEUTRAL)) {
                     receiveMods(host, port, code);
                 } else {
-                    receive(host, port, code, true);
+                    // A stopped transfer goes on as it began: a link's without the mods it left there.
+                    receive(host, port, code, unfinished == null || unfinished.withMods || !unfinished.is(host, code));
                 }
             }
         };
@@ -288,7 +289,7 @@ public class SetupActivity extends Activity {
             return;
         }
         String pin = link.getQueryParameter("pin");
-        receive(pc.host, pc.port, pin != null ? pin : "", !GameFiles.hasMods(this));
+        receive(pc.host, pc.port, pin != null ? pin : "", !PhoneMods.any(GameFiles.home(this)));
     }
 
     /**
@@ -311,9 +312,11 @@ public class SetupActivity extends Activity {
             if (asked != null) {
                 return asked;
             }
-            PcShare.Unfinished.keep(this, host, port, pin);
-            if (!withMods && offer.get().hasMods()) {
-                runOnUiThread(() -> tell(getString(R.string.share_mods_stay)));
+            PcShare.Unfinished.keep(this, host, port, pin, withMods);
+            if (!withMods) {
+                if (offer.get().hasMods()) {
+                    runOnUiThread(() -> tell(getString(R.string.share_mods_stay)));
+                }
             } else if (!offer.get().mods().isEmpty()) {
                 GameFiles.Result mods = GameFiles.receiveMods(this, offer.get(), (bytes, total) -> {}, cancelled);
                 if (mods.status == GameFiles.Result.Status.CANCELLED || mods.status == GameFiles.Result.Status.GONE) {

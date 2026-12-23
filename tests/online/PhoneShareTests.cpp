@@ -469,6 +469,7 @@ TEST(
   EXPECT_EQ(taken.folders, std::vector<fs::path>{into / "Hud"});
   EXPECT_TRUE(taken.problems.empty());
   EXPECT_EQ(Read(into / "Hud" / "hud.lua"), "new");
+  EXPECT_TRUE(taken.back.empty()) << "the new one has taken its place since";
   EXPECT_FALSE(fs::exists(from));
   EXPECT_FALSE(fs::exists(root / "shared-mods.replaced"));
   std::error_code ignored;
@@ -490,7 +491,9 @@ TEST(
   Write(into / "Keys" / "keys.lua", "new");
   Write(from / moho::shared_mods::kListName, "the list");
   Write(from / "Map" / "map.lua", "new");
-  EXPECT_EQ(moho::shared_mods::Take(from, into).folders, std::vector<fs::path>{into / "Map"});
+  const auto taken = moho::shared_mods::Take(from, into);
+  EXPECT_EQ(taken.folders, std::vector<fs::path>{into / "Map"});
+  EXPECT_EQ(taken.back, std::vector<fs::path>{into / "Hud"}) << "the game has yet to mount it";
   EXPECT_EQ(Read(into / "Hud" / "hud.lua"), "the player's");
   EXPECT_EQ(Read(into / "Keys" / "keys.lua"), "new");
   EXPECT_FALSE(fs::exists(aside));
@@ -498,7 +501,9 @@ TEST(
   // Also when no transfer waits.
   fs::create_directories(aside);
   fs::rename(into / "Hud", aside / "Hud");
-  EXPECT_TRUE(moho::shared_mods::Take(from, into).list.empty());
+  const auto none = moho::shared_mods::Take(from, into);
+  EXPECT_TRUE(none.list.empty() && none.folders.empty());
+  EXPECT_EQ(none.back, std::vector<fs::path>{into / "Hud"});
   EXPECT_EQ(Read(into / "Hud" / "hud.lua"), "the player's");
   EXPECT_FALSE(fs::exists(aside));
   std::error_code ignored;

@@ -1677,15 +1677,20 @@ namespace
     // HOME is the app's folder (ClientMainPosix.cpp), GameFiles.home there.
     const moho::shared_mods::Taken taken =
       moho::shared_mods::Take(moho::PathFromEnv("HOME") / "shared-mods", ModsFolder());
+    for (const std::filesystem::path& folder : taken.back) {
+      LogLine("a mod of the player's that an earlier start left aside is back: " + moho::PathToUtf8(folder.filename()));
+    }
     for (const std::string& problem : taken.problems) {
       LogLine("a mod from the computer couldn't be moved to the mods folder: " + problem);
     }
-    for (const std::filesystem::path& folder : taken.folders) {
-      const std::string mount = "/mods/" + moho::PathToUtf8(folder.filename());
-      (void)moho::DISK_UnmountNow(mount.c_str()); // an older version's
-      (void)moho::DISK_MountDirectoryNow(folder, mount.c_str());
+    for (const std::vector<std::filesystem::path>& folders : {taken.back, taken.folders}) {
+      for (const std::filesystem::path& folder : folders) {
+        const std::string mount = "/mods/" + moho::PathToUtf8(folder.filename());
+        (void)moho::DISK_UnmountNow(mount.c_str()); // an older version's
+        (void)moho::DISK_MountDirectoryNow(folder, mount.c_str());
+      }
     }
-    if (!taken.folders.empty()) {
+    if (!taken.back.empty() || !taken.folders.empty()) {
       ForgetFileInfo(L);
     }
     if (taken.list.empty()) {

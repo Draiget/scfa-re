@@ -16,14 +16,15 @@ namespace
   /**
    * Puts back the player's folders in `aside`, which a start that was cut off or a failed move left there: into `into`,
    * where theirs is missing. Where one of the name is, the new one got in, and theirs goes. What can't be put back
-   * stays for the next start.
+   * stays for the next start. Gives those it put back.
    */
-  void PutBack(
+  std::vector<fs::path> PutBack(
     const fs::path& aside,
     const fs::path& into
   )
   {
     std::error_code ignored;
+    std::vector<fs::path> back;
     std::vector<fs::path> folders;
     for (fs::directory_iterator entry(aside, ignored), end; !ignored && entry != end; entry.increment(ignored)) {
       folders.push_back(entry->path());
@@ -34,10 +35,15 @@ namespace
         fs::remove_all(folder, ignored);
       } else {
         fs::create_directories(into, ignored);
-        fs::rename(folder, target, ignored);
+        std::error_code failed;
+        fs::rename(folder, target, failed);
+        if (!failed) {
+          back.push_back(target);
+        }
       }
     }
     fs::remove(aside, ignored); // only when it is empty
+    return back;
   }
 
   /**
@@ -75,8 +81,8 @@ moho::shared_mods::Taken moho::shared_mods::Take(
 )
 {
   const fs::path aside = fs::path(from) += kAsideSuffix;
-  PutBack(aside, into);
   Taken taken;
+  taken.back = PutBack(aside, into);
   {
     std::ifstream in(from / kListName, std::ios::binary);
     if (!in) {
@@ -98,6 +104,7 @@ moho::shared_mods::Taken moho::shared_mods::Take(
       taken.problems.push_back(PathToUtf8(folder.filename()) + ": " + failed.message());
     } else {
       taken.folders.push_back(target);
+      std::erase(taken.back, target);
     }
   }
   // Also what couldn't be moved: the next start would fail on it again. `aside` stays while a folder of the player's is

@@ -26,6 +26,8 @@ namespace moho::shared_mods
     std::string list;
     /** The mods' folders where they are now. */
     std::vector<std::filesystem::path> folders;
+    /** The player's own folders that came back from aside and are theirs still: the game hasn't mounted them yet. */
+    std::vector<std::filesystem::path> back;
     /** What couldn't be moved, and why. */
     std::vector<std::string> problems;
   };

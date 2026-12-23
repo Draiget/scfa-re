@@ -366,15 +366,23 @@ final class PcShare {
         private static final String HOST = "host";
         private static final String PORT = "port";
         private static final String PIN = "pin";
+        private static final String WITH_MODS = "withMods";
 
         final String host;
         final int port;
         final String pin;
+        final boolean withMods;
 
-        private Unfinished(String host, int port, String pin) {
+        private Unfinished(String host, int port, String pin, boolean withMods) {
             this.host = host;
             this.port = port;
             this.pin = pin;
+            this.withMods = withMods;
+        }
+
+        /** Whether it is the transfer from this computer with this PIN, which each start of its share makes anew. */
+        boolean is(String host, String pin) {
+            return this.host.equals(host) && this.pin.equals(pin);
         }
 
         private static SharedPreferences kept(Context context) {
@@ -385,11 +393,13 @@ final class PcShare {
         static Unfinished get(Context context) {
             SharedPreferences kept = kept(context);
             String host = kept.getString(HOST, null);
-            return host == null ? null : new Unfinished(host, kept.getInt(PORT, 0), kept.getString(PIN, ""));
+            return host == null ? null
+                : new Unfinished(host, kept.getInt(PORT, 0), kept.getString(PIN, ""), kept.getBoolean(WITH_MODS, true));
         }
 
-        static void keep(Context context, String host, int port, String pin) {
-            kept(context).edit().putString(HOST, host).putInt(PORT, port).putString(PIN, pin).apply();
+        static void keep(Context context, String host, int port, String pin, boolean withMods) {
+            kept(context).edit().putString(HOST, host).putInt(PORT, port).putString(PIN, pin)
+                .putBoolean(WITH_MODS, withMods).apply();
         }
 
         static void forget(Context context) {

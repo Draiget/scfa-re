@@ -395,21 +395,6 @@ final class GameFiles {
     }
 
     /**
-     * Whether the player has mods on the phone, UI mods or others, where the game keeps them, or a transfer's that wait
-     * for its next start.
-     */
-    static boolean hasMods(Context context) {
-        File kept = new File(home(context), "Documents/My Games/Gas Powered Games/Supreme Commander Forged Alliance/mods");
-        for (File mods : new File[] {kept, new File(home(context), "shared-mods")}) {
-            String[] names = mods.list();
-            if (names != null && names.length > 0) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
      * Takes the UI mods that are on on a computer from its share: its mods/... files, with the list of them. They wait
      * in shared-mods/ for the launcher, which moves them to the player's mods and turns them on at its next start
      * (src/moho/app/SharedMods.h). Whole each time, as they are small next to the game's files. A mod that can't be had
@@ -429,7 +414,7 @@ final class GameFiles {
                     size += file.size;
                 }
             }
-            File shared = new File(home(context), "shared-mods");
+            File shared = PhoneMods.shared(home(context));
             File part = part(shared);
             deleteTree(part);
             Function<PcShare.Shared, File> place = file -> new File(part, file.name.substring(PcShare.MODS.length()));
@@ -437,6 +422,7 @@ final class GameFiles {
             List<String> leftOut = new ArrayList<>();
             long all = size;
             long done = 0;
+            boolean whole = false;
             PcShare.Gone gone = null;
             for (Map.Entry<String, List<PcShare.Shared>> mod : mods.entrySet()) {
                 long before = done;
@@ -451,6 +437,7 @@ final class GameFiles {
                     }
                     PcShare.fetch(offer, mod.getValue(), place, bytes -> progress.copied(before + bytes, all),
                         cancelled);
+                    whole = true;
                 } catch (PcShare.Cancelled e) {
                     throw e;
                 } catch (PcShare.Gone e) {
@@ -463,8 +450,12 @@ final class GameFiles {
                     leftOut.add(mod.getKey() + ": " + e.getMessage());
                 }
             }
-            deleteTree(shared); // an earlier transfer's that no launcher took yet
-            rename(part, shared);
+            if (PhoneMods.replaces(home(context), whole, gone != null)) {
+                deleteTree(shared); // an earlier transfer's that no launcher took yet
+                rename(part, shared);
+            } else {
+                deleteTree(part);
+            }
             return gone != null ? Result.gone(gone.getMessage())
                 : new Result(Result.Status.OK, 0, String.join("\n", leftOut));
         } catch (PcShare.Cancelled e) {
