@@ -414,6 +414,7 @@ struct GrassVertex
 {
     float4 position : SV_Position;
     float3 colour : COLOR0;
+    float3 leaf : TEXCOORD0; // across the blade (-1..1), along it (0 root, 1 tip; -1 a stone), the blade's own seed
 };
 
 // A stone or a cluster of ice shards from the tuft's vertices: each of the six blades is one wedge round the middle
@@ -492,6 +493,7 @@ GrassVertex GrassVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
     GrassVertex result;
     result.position = float4(0.0, 0.0, -2.0, 1.0);
     result.colour = 0.0;
+    result.leaf = float3(0.0, -1.0, 0.0);
     if (instance >= (uint)Field.w) {
         return result; // past the list's capacity: the count can run over it, the tufts can't
     }
@@ -536,10 +538,11 @@ GrassVertex GrassVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
     const float lean = lerp(0.3, 0.8, frac(bladeSeed * 3.7)) * height * (weed ? 1.6 : (stalk ? 0.3 : 1.0));
     float2 offset = root + facing * lean * along * along;
 
-    // Wind: a slow gust over the ground plus the blade's own flutter; more toward the tip.
-    const float gust = sin(Tuft.w * 1.3 + dot(xz, Wind.xy) * 0.9) * 0.5 + 0.5;
-    const float flutter = sin(Tuft.w * 4.1 + bladeSeed * 6.28 + xz.x * 2.1);
-    offset += Wind.xy * (gust * 0.8 + flutter * 0.2) * Wind.z * height * along * along;
+    // Wind: a slow, broad gust over the ground plus a gentle stir of the blade's own; more toward the tip. Kept slow:
+    // a fast flutter turns thin blades edge-on and back each few frames, which reads as blinking.
+    const float gust = sin(Tuft.w * 0.6 + dot(xz, Wind.xy) * 0.35) * 0.5 + 0.5;
+    const float flutter = sin(Tuft.w * 1.7 + bladeSeed * 6.28 + xz.x * 1.3);
+    offset += Wind.xy * (gust * 0.85 + flutter * 0.15) * Wind.z * height * along * along;
     const float rise = height * along * (1.0 - 0.2 * along * along);
 
     // A blade a fifth as wide as it is tall at the root, and never under about a pixel, tapering to the tip; up to
@@ -594,12 +597,30 @@ GrassVertex GrassVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
         colour = light * (flowerSeed < 0.15 ? float3(0.95, 0.95, 0.9) : float3(1.0, 0.85, 0.25));
     }
     result.colour = Look.x > 0.5 ? float3(1.0, 0.0, 1.0) : colour;
+    result.leaf = float3(kSide[corner], along, Look.x > 0.5 ? -1.0 : bladeSeed);
     return result;
 }
 
+// A blade's leaf: a lighter midrib, faint parallel veins, darker rolled edges and a drier tip. Each detail fades out
+// where it would be finer than about a pixel (fwidth), so a far blade keeps its plain colour instead of shimmering.
 float4 GrassPS(GrassVertex input) : SV_Target
 {
-    return float4(input.colour, 1.0);
+    float3 colour = input.colour;
+    if (input.leaf.y >= 0.0 && input.leaf.z >= 0.0) {
+        const float across = abs(input.leaf.x);
+        const float pixel = max(fwidth(input.leaf.x), 1.0e-4);
+        // folded along the midrib, one half turned to the light: still reads on a blade three pixels wide
+        const float fold = clamp(input.leaf.x / max(pixel, 0.12), -1.0, 1.0) * saturate(1.7 - pixel);
+        const float rib = (1.0 - smoothstep(0.05, 0.05 + pixel * 1.5, across)) * saturate(1.6 - pixel * 1.6);
+        const float veins = (0.5 + 0.5 * cos(across * 18.85)) * saturate(1.0 - pixel * 7.0);
+        const float edge = smoothstep(0.6, 1.0, across) * saturate(1.4 - pixel * 2.0);
+        const float lengthPixel = max(fwidth(input.leaf.y), 1.0e-4);
+        const float streak = sin(input.leaf.y * 23.0 + input.leaf.z * 40.0) * saturate(1.0 - lengthPixel * 12.0);
+        colour *= 1.0 + 0.24 * fold + 0.35 * rib - 0.14 * veins - 0.2 * edge + 0.06 * streak;
+        const float dryTip = smoothstep(0.82, 1.0, input.leaf.y) * (0.25 + 0.35 * frac(input.leaf.z * 7.7));
+        colour = lerp(colour, colour * float3(1.08, 0.92, 0.62), dryTip);
+    }
+    return float4(colour, 1.0);
 }
 
 // The meadow's tint at xz as GrassVS tints a full-size tuft, held at 1 at most (the carpet only multiplies): drier

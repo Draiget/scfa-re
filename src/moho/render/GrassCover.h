@@ -34,6 +34,11 @@ namespace moho
     /** `ren_Grass` is on and the renderer reads the bound depth in a dispatch and draws by indirect counts. */
     [[nodiscard]] bool IsActive();
 
+    /** Whether the camera is low enough for tufts to draw in a view `height` pixels tall (past that only the carpet).
+     */
+    [[nodiscard]] static bool
+    TuftsInReach(const GeomCamera3& camera, CHeightField& field, float waterLevel, int height);
+
     /**
      * Lists the tufts in view and draws them into the bound colour and depth targets over the view at (`x`, `y`),
      * `width` by `height`, then shades the grassy ground past them as a meadow (ren_GrassCarpet). `frame` is a copy of

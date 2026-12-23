@@ -224,6 +224,22 @@ namespace moho::render
         SupportOn(feature, false, false, true, true, "needs Direct3D 12 or Vulkan");
         RegisterFeature(feature);
       }
+      {
+        Feature feature;
+        feature.key = "grass_tufts";
+        feature.title = "Grass";
+        feature.tip =
+          "Direct3D 12 and Vulkan: tufts of grass on grassy ground when the camera is close, coloured from "
+          "the ground and stirring in the wind; farther off, the grassy ground is shaded as a meadow of "
+          "lush and dry patches, so grass reads from high up. None on decals, cliffs, water or under units.";
+        feature.console = "ren_Grass";
+        feature.after = "cloud_shadows";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
+        feature.defaultLevel = 1;
+        SupportOn(feature, false, false, true, true, "needs Direct3D 12 or Vulkan");
+        RegisterFeature(feature);
+      }
       return true;
     }();
   } // namespace

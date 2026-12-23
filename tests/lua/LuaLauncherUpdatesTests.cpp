@@ -1197,6 +1197,12 @@ namespace
     EXPECT_TRUE(Bool("return MigrateSavedDefaults(chosen) == true"));
     EXPECT_TRUE(Bool("return chosen.scfa_target_priority == false and chosen.scfa_ui_remaster == true"));
     EXPECT_TRUE(Bool("return MigrateSavedDefaults(nil) == false"));
+    // Grass joined the Ultra preset: on once for a profile on Ultra, untouched on any other, and off again stays off.
+    EXPECT_TRUE(Bool("return chosen.grass_tufts == nil"));
+    Run("ultra = { scfa_visual_preset = 'high', grass_tufts = 0, scfa_defaults_712 = true }");
+    EXPECT_TRUE(Bool("return MigrateSavedDefaults(ultra) == true and ultra.grass_tufts == 1"));
+    Run("ultra.grass_tufts = 0");
+    EXPECT_TRUE(Bool("return MigrateSavedDefaults(ultra) == false and ultra.grass_tufts == 0"));
 
     // The Android app turns a saved Remastered UI look Off (the old default) On, once; a later Off is the player's.
     Run(R"(

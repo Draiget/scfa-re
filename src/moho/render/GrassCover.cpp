@@ -43,7 +43,7 @@ namespace moho
   float ren_GrassDensity = 0.85f;
   float ren_GrassCell = 0.1f;
   float ren_GrassMinPixels = 2.0f;
-  float ren_GrassWind = 0.35f;
+  float ren_GrassWind = 0.15f;
   float ren_GrassCarpet = 0.7f;
   int ren_GrassStones = 1;
 
@@ -99,7 +99,7 @@ namespace moho
     );
     TConVar<float> gTConVar_ren_GrassWind(
       "ren_GrassWind",
-      "ren_Grass: how far the wind bends the blades, as a share of their height (0.35 the default, 0 still).",
+      "ren_Grass: how far the wind bends the blades, as a share of their height (0.15 the default, 0 still).",
       &ren_GrassWind
     );
 
@@ -397,6 +397,47 @@ namespace moho
     mMaskValid = true;
   }
 
+  namespace
+  {
+    // How far a tuft still covers ren_GrassMinPixels, and how high the eye is over the ground or water below it.
+    struct TuftReach
+    {
+      float reach;
+      float above;
+      float minPixels;
+      float pixelsPerUnit; // at distance 1
+    };
+
+    TuftReach ReachOf(
+      const GeomCamera3& camera,
+      CHeightField& field,
+      const float waterLevel,
+      const int height
+    )
+    {
+      const float tallest = std::clamp(ren_GrassHeight, 0.02f, 0.6f);
+      const float minPixels = std::max(ren_GrassMinPixels, 0.5f);
+      const float pixelsPerUnit = camera.projection.r[1].y * static_cast<float>(height) * 0.5f;
+      const auto& eye = camera.inverseView.r[3];
+      const std::int32_t sampleX = std::clamp(static_cast<std::int32_t>(eye.x), 0, field.Width() - 1);
+      const std::int32_t sampleZ = std::clamp(static_cast<std::int32_t>(eye.z), 0, field.Height() - 1);
+      const float ground = static_cast<float>(*field.GetArrayAt(sampleX, sampleZ)) * (1.0f / 128.0f);
+      const float above = std::max(eye.y - std::max(ground, waterLevel), 0.0f);
+      return {tallest * pixelsPerUnit / minPixels, above, minPixels, pixelsPerUnit};
+    }
+  } // namespace
+
+  bool GrassCover::TuftsInReach(
+    const GeomCamera3& camera,
+    CHeightField& field,
+    const float waterLevel,
+    const int height
+  )
+  {
+    const TuftReach at = ReachOf(camera, field, waterLevel, height);
+    return std::isfinite(at.reach) && at.above < at.reach && ren_GrassDensity > 0.0f;
+  }
+
   void GrassCover::Render(
     const GeomCamera3& camera,
     scfa::gal::RenderTarget& frame,
@@ -413,14 +454,11 @@ namespace moho
       return;
     }
     const float tallest = std::clamp(ren_GrassHeight, 0.02f, 0.6f);
-    const float minPixels = std::max(ren_GrassMinPixels, 0.5f);
     const float density = std::clamp(ren_GrassDensity, 0.0f, 1.0f);
     if (density <= 0.0f) {
       return;
     }
-    // Pixels per world unit at distance 1, and from it how far a tuft still covers minPixels.
-    const float pixelsPerUnit = camera.projection.r[1].y * static_cast<float>(height) * 0.5f;
-    const float reach = tallest * pixelsPerUnit / minPixels;
+    const auto [reach, above, minPixels, pixelsPerUnit] = ReachOf(camera, field, waterLevel, height);
     const float eyeX = camera.inverseView.r[3].x;
     const float eyeY = camera.inverseView.r[3].y;
     const float eyeZ = camera.inverseView.r[3].z;
@@ -429,10 +467,6 @@ namespace moho
     }
     // The square round the eye within reach of it over the ground below; no tufts with the camera higher than that
     // (the carpet still shades the meadow).
-    const std::int32_t sampleX = std::clamp(static_cast<std::int32_t>(eyeX), 0, field.Width() - 1);
-    const std::int32_t sampleZ = std::clamp(static_cast<std::int32_t>(eyeZ), 0, field.Height() - 1);
-    const float ground = static_cast<float>(*field.GetArrayAt(sampleX, sampleZ)) * (1.0f / 128.0f);
-    const float above = std::max(eyeY - std::max(ground, waterLevel), 0.0f);
     const float carpetStrength = std::clamp(ren_GrassCarpet, 0.0f, 1.0f);
     bool tufts = above < reach;
     if (!tufts && (carpetStrength <= 0.0f || mCarpetProgram == nullptr || mCarpetDraw == nullptr)) {

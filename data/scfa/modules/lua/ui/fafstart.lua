@@ -26,6 +26,7 @@ end
 --- options (the target priority panel on, Remastered UI look 'replay'), which would keep them on in a run FAF's client
 --- started. Once per profile `options` (the profile's saved options) turns a saved old default into the new one; a value
 --- the player chose otherwise stays. Returns true when it changed the table, which the caller saves.
+--- The Grass row joined the Ultra preset after it had shipped off by default: a profile on Ultra gets it once too.
 function MigrateSavedDefaults(options)
     if type(options) ~= 'table' then
         return false
@@ -48,6 +49,13 @@ function MigrateSavedDefaults(options)
             options.scfa_ui_remaster = true
         end
         options.scfa_defaults_android_remaster = true
+        changed = true
+    end
+    if not options.scfa_grass_in_ultra then
+        if options.scfa_visual_preset == 'high' then
+            options.grass_tufts = 1
+        end
+        options.scfa_grass_in_ultra = true
         changed = true
     end
     return changed

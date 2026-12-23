@@ -54,6 +54,7 @@ namespace moho::render
       {"ray_water_optin", "0", "0", "1"},
       {"ray_bounce_optin", "0", "0", "1"},
       {"splat_stack", "0", "0", "3"},
+      {"grass_tufts", "0", "0", "1"},
     };
 
     const PresetChoice* FindChoice(

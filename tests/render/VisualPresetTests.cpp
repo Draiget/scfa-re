@@ -228,6 +228,9 @@ namespace
     EXPECT_STREQ(PresetStateKey("texture_anisotropy", VisualPreset::High), "3");
     EXPECT_STREQ(PresetStateKey("splat_stack", VisualPreset::High), "3");
     EXPECT_STREQ(PresetStateKey("splat_stack", VisualPreset::Original), "0");
+    EXPECT_STREQ(PresetStateKey("grass_tufts", VisualPreset::High), "1");
+    EXPECT_STREQ(PresetStateKey("grass_tufts", VisualPreset::Balanced), "0");
+    EXPECT_STREQ(PresetStateKey("grass_tufts", VisualPreset::Original), "0");
     // TAA does the anti-aliasing in High
     EXPECT_STREQ(PresetStateKey("fxaa_on", VisualPreset::High), "0");
     // every feature the presets set has a High key
