@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Small device-free helpers of scfa/gal and its backends: the backends' error reporting and
 // diagnostic switches (backends/common/BackendErrors.h), the guarded lock copy
 // (backends/common/LockShadow.h), the recent-pipeline table (backends/common/PipelineMemo.h), the

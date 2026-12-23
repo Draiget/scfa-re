@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation: updates of this engine from its GitHub releases, and the game files of other FAF
 // game versions for replays. Engine side of the launcher's update notice
 // (data/scfa/modules/lua/ui/launcher/updates.lua) and of its Replays page (replays.lua).
@@ -772,7 +772,7 @@ namespace
 
   std::filesystem::path GameFilesRoot()
   {
-    return moho::ONLINE_DataFolder() / "gamefiles";
+    return moho::ONLINE_CacheFolder() / "gamefiles";
   }
 
   /** The file list of `mod` at `version` ("latest" or a number) from FAF's API, with the player's sign-in. */

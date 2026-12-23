@@ -1,11 +1,12 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/unit/core/SSTIUnitConstantDataSerializer.h"
 
 #include <cstdint>
 #include <cstdlib>
 #include <new>
 #include <typeinfo>
+#include <utility>
 
 #include "scfa/core/containers/ArchiveSerialization.h"
 #include "scfa/core/reflection/SerializationError.h"
@@ -88,6 +89,17 @@ namespace moho
       SCFA_NONVIRTUAL_DESTROY(delete root);
     });
   }
+
+  /// Added in our engine implementation: holds the given fields and allocates no stats root.
+  SSTIUnitConstantData::SSTIUnitConstantData(
+    const std::uint8_t buildStateTag,
+    std::shared_ptr<Stats<StatItem>> statsRoot,
+    const std::uint8_t fake
+  )
+    : mBuildStateTag(buildStateTag)
+    , mStatsRoot(std::move(statsRoot))
+    , mFake(fake)
+  {}
 
   /**
    * Loads build-state tag, stats root shared-pointer lane, and fake flag from

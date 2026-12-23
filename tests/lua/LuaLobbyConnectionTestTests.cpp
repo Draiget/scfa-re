@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // The lobby's connection test (data/scfa/lua/ui/lobby/connectiontest.lua, connectionscore.lua, the hook in
 // lobby.lua; docs/CONNECTION_TEST.md): the host starts 240 probes per link, a reply within 500 ms counts, and every
 // player sees each player's worst link. Each lobby here is one copy of connectiontest.lua in an environment of its

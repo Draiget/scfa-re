@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 #include <cstddef>
@@ -424,6 +424,12 @@ namespace moho
      * replaces the last one.
      */
     void RemoveAllDecals();
+
+    /**
+     * Added in our engine implementation (ren_SplatStack): drops the splat just added when its middle already lies
+     * under that many drawn splats, handing its remove tick to the longest-lasting of them; true when it was dropped.
+     */
+    bool KeepStackedSplat(std::int32_t removeTick, std::int32_t fidelity, std::int32_t army, const fa::string& texture);
 
     /**
      * Initializes decal vectors, keyed lookup sentinels, and embedded spatial

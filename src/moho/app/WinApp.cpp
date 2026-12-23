@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "WinApp.h"
 #include "moho/misc/WideStringRange.h"
 #include "platform/X87Precision.h"
@@ -1139,6 +1139,10 @@ namespace
   // CSimDriver::PerformNextEvent (moho/sim/SimDriver.cpp) ran before the move.
   void AppPumpEvents()
   {
+    // The game's windowless replay player (/replaykeyframes) has no shell: nothing to pump.
+    if (gShellApp == nullptr) {
+      return;
+    }
     bool keepIdle = true;
     for (;;) {
       if (gShellApp->Pending()) {

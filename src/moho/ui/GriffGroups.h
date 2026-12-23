@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 // Added in our engine implementation (issue #480): the touch scheme Griff's groups (docs/TOUCH_CONTROLS.md, "The
@@ -42,6 +42,21 @@ namespace moho::griff::groups
       return one.factory != other.factory ? !one.factory : one.number < other.number;
     }
   };
+
+  /// An origin as one number, never 0, for the touch layer and a task's argument; and the origin of such a number.
+  [[nodiscard]] inline std::uint64_t NumberOf(
+    const Origin& origin
+  )
+  {
+    return (static_cast<std::uint64_t>(origin.number) << 1 | (origin.factory ? 1 : 0)) + 1;
+  }
+
+  [[nodiscard]] inline Origin OriginOf(
+    const std::uint64_t number
+  )
+  {
+    return Origin{((number - 1) & 1) != 0, static_cast<std::uint32_t>((number - 1) >> 1)};
+  }
 
   /// Where a unit was before a gesture's order took it into the gesture's group: in the group of `origin`, or (`held`
   /// false) in none.

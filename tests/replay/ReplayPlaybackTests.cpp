@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Recorded games played back by headless, every recorded checksum compared (docs/PR_REPLAY_CHECK.md):
 // the simulation as a whole under test. Needs the game data, so it is skipped without it:
 //
@@ -15,6 +15,7 @@
 
 #include "platform/PlatformDefines.h"
 #include "platform/EnvNames.h"
+#include "moho/sim/SimChecksumMessage.h"
 #include <gtest/gtest.h>
 
 #include <cstdio>
@@ -322,16 +323,14 @@ TEST(
   EXPECT_NE(log.find("ZOO: scenarios done"), std::string::npos) << "the zoo's scenarios didn't finish";
   EXPECT_NE(log.find("ZOO: sweeps done"), std::string::npos) << "the zoo's getter sweeps didn't finish";
 
-  // The sim's checksum at each recorded beat, from "Checksum for beat N mismatched: <md5> (sim) != ...".
+  // The sim's checksum at each recorded beat, from "Beat N checksum does not match: <md5> (sim) != ...".
   std::map<int, std::string> sums;
-  const std::string marker = "Checksum for beat ";
-  for (std::size_t at = run.output.find(marker); at != std::string::npos; at = run.output.find(marker, at + 1)) {
-    std::istringstream line(run.output.substr(at + marker.size(), 80));
+  std::istringstream outputLines(run.output);
+  for (std::string text; std::getline(outputLines, text);) {
     int beat = 0;
-    std::string word;
-    std::string md5;
-    if (line >> beat >> word >> md5 && word == "mismatched:") {
-      sums[beat] = md5;
+    std::string_view md5;
+    if (moho::ParseChecksumMismatch(text, &beat, &md5)) {
+      sums[beat] = std::string(md5);
     }
   }
   // The golden file holds them for 26930624, the original game's up to the beat its header names.

@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 // Added in our engine implementation.
@@ -89,7 +89,6 @@ namespace moho
     bool mSupported = false;
     std::shared_ptr<scfa::gal::GpuProgram> mCompute;
     std::shared_ptr<scfa::gal::GpuProgram> mComposite;
-    std::shared_ptr<scfa::gal::GpuProgram> mCompositeAlpha; // writes alpha too (ren_RenderScale under 1)
     std::shared_ptr<scfa::gal::GpuBuffer> mHistory[2];
     std::shared_ptr<scfa::gal::GpuBuffer> mHistoryDistance[2]; // each pixel's distance along the view (ren_TaaReject)
     std::uint32_t mHistoryCapacity = 0U;

@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // scfa-re-setup (tools/setup, issue #648): the FAF sign-in it hands to the game, and FAF's game files it downloads
 // for a computer without FAF's client, against a stand-in for FAF's sign-in, API and content server on 127.0.0.1.
 // Ported from the Go installer's tests; how a single download survives the network is tested where it lives
@@ -256,6 +256,34 @@ TEST_F(
   EXPECT_EQ(scfa::update::GameDataFolder(), mData.Path() / "scfa-re" / "online");
   EXPECT_EQ(Read(mData / "scfa-re" / "online" / "game.token"), "saved");
   EXPECT_FALSE(Exists(mData / "faf-re" / "online"));
+}
+
+// What the game can get again moves to an app's cache, once and whole; the sign-in beside it stays.
+TEST_F(
+  SetupGameFilesTest,
+  CacheFolderTakesOverWhatCanBeHadAgain
+)
+{
+  const std::filesystem::path cache = mData / "cache";
+  const std::filesystem::path data = mData / "scfa-re" / "online";
+  const std::filesystem::path folder = cache / "scfa-re" / "online";
+  Write(data / "game.token", "saved");
+  Write(data / "gamefiles" / "faf-3835" / "bin" / "init_faf.lua", "init");
+  Write(data / "replays" / "1.fafreplay", "replay");
+  EXPECT_EQ(scfa::update::CacheFolderIn(cache, data), folder);
+  EXPECT_EQ(Read(folder / "gamefiles" / "faf-3835" / "bin" / "init_faf.lua"), "init");
+  EXPECT_EQ(Read(folder / "replays" / "1.fafreplay"), "replay");
+  EXPECT_FALSE(Exists(data / "gamefiles"));
+  EXPECT_FALSE(Exists(data / "replays"));
+  EXPECT_EQ(Read(data / "game.token"), "saved");
+
+  // An older build ran once more after that: its copy goes, the cache's stays.
+  Write(data / "replays" / "2.fafreplay", "older");
+  EXPECT_EQ(scfa::update::CacheFolderIn(cache, data), folder);
+  EXPECT_FALSE(Exists(data / "replays"));
+  EXPECT_EQ(Read(folder / "replays" / "1.fafreplay"), "replay");
+
+  EXPECT_EQ(scfa::update::CacheFolderIn({}, data), data) << "no cache: all in one folder, as on a computer";
 }
 
 // A saved sign-in renews without a code, and the new refresh token replaces the spent one.

@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (issue #407): what the SDL3 window layer
 // (src/platform/sdl/WindowSdl.cpp) needs on Windows. The engine's own Win32 calls (GetKeyState,
 // GetWindowRect, ClipCursor, the clipboard) work on the SDL window's HWND as they did on wx's, so
@@ -258,6 +258,13 @@ namespace platform::window::sdl
     // GetKeyState reads Windows' own keyboard state.
     (void)virtualKey;
     (void)down;
+  }
+
+  void NameNextSave(
+    const char* const utf8Name
+  )
+  {
+    (void)utf8Name; // SDL gives the dialog its name (PickFile)
   }
 
   void Buzz() {}

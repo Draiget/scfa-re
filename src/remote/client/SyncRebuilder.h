@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 #include <chrono>
@@ -75,6 +75,7 @@ namespace scfa::remote::client
     std::uint64_t blueprintMismatches = 0;
     std::uint64_t noBlueprint =
       0; // creations with no blueprint (the sim's packet has none either unless blueprintMismatches)
+    std::uint64_t unitsWithoutBlueprint = 0; // of them, units: not made (this client's rules lack the blueprint)
     std::uint64_t eraseMismatches = 0;
     std::uint64_t deleteMismatches = 0;
     std::uint64_t packetUpdatesDropped = 0; // entity or unit updates for ids the client does not hold
@@ -155,6 +156,15 @@ namespace scfa::remote::client
      * taken at the same instant as its own). Without it the first beat's field from the packet is taken.
      */
     void SeedTerrain(const moho::CHeightField& heights);
+    /**
+     * The blueprints and meshes the frames' ordinals name, in place of those given at construction (the server's
+     * tables by name, `ContentNames`). Entities created from then on take them.
+     */
+    void SetContent(std::vector<const moho::REntityBlueprint*> blueprints, std::vector<moho::RMeshBlueprint*> meshes);
+    /** The blueprint id a frame's blueprint ordinal names, or "" when it names none. */
+    [[nodiscard]] const char* BlueprintName(std::uint32_t ordinal) const noexcept;
+    /** The mesh blueprint id a frame's mesh ordinal names, or "" when it names none. */
+    [[nodiscard]] const char* MeshName(std::uint32_t ordinal) const noexcept;
     /** The last frame decoded: the baseline the next frame must name. */
     [[nodiscard]] const wire::SViewFrame* Baseline() const noexcept
     {
@@ -173,6 +183,7 @@ namespace scfa::remote::client
     {
       bool live = false; // in the session's id map (not orphaned)
       bool seen = false; // made live from a frame, so `data` holds its last state (an orphan made unseen has none)
+      bool unmade = false; // a unit this client has no blueprint for: not made, and not tried again while it lasts
       moho::SSTIEntityVariableData data{};
       std::shared_ptr<moho::Stats<moho::StatItem>> stats;   // a unit's stats tree (the client's own)
       std::unique_ptr<moho::SSTIUnitVariableData> unit;     // a unit's data as last given to the session
@@ -274,6 +285,11 @@ namespace scfa::remote::client
       std::uint32_t poseTracks = 0;
       std::uint32_t poseCoveredBones = 0;
       bool poseClockStill = false; // every track it plays steps 0 (its playback stands still)
+      // A unit's multipliers of its blueprint's speed, acceleration (and brake) and turn rate, as the sim scales its
+      // steering by them (a buff, an upgrade); 1 for anything else.
+      float speedMult = 1.0f;
+      float accelerationMult = 1.0f;
+      float turnMult = 1.0f;
     };
     /**
      * An entity live in the frame shown; with `orRemoved` also one the shown frame keeps as an orphan (a prop in its

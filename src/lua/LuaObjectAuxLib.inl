@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Part of LuaObject.cpp, included there: library opening and the auxiliary library (lauxlib).
 
 /**
@@ -688,8 +688,7 @@ lua_State* luaE_newthread(
     state->l_G, sweep_boundaries::kListThreads, valtogco(thread)
   ); // Added in our engine implementation: lua_ParallelSweep
 
-  thread->marked = 0;
-  scfa_lua51_gc_color_thread(state, thread);
+  thread->marked = lua::igc::NewObjectMark(state->l_G); // Added in our engine implementation: 0, or the white
   thread->stack = nullptr;
   thread->stacksize = 0;
   thread->openupval = nullptr;
@@ -997,7 +996,7 @@ int luaL_loadfile(
   LuaLoadFileState lf;
   if (filename != nullptr) {
     lua_pushfstring(state, "@%s", filename);
-    lf.f = std::fopen(LuaIoPath(filename).c_str(), "r"); // LuaObjectIoLib.inl: POSIX paths as Windows finds them
+    lf.f = LuaIoPath(filename).Open("r"); // LuaObjectIoLib.inl: POSIX paths as Windows finds them, Windows UTF-8
   } else {
     lua_pushlstring(state, "=stdin", 6u);
     lf.f = stdin;
@@ -1018,7 +1017,7 @@ int luaL_loadfile(
   std::ungetc(first, lf.f);
   if (std::isspace(first) == 0 && std::isprint(first) == 0 && lf.f != stdin) {
     std::fclose(lf.f);
-    lf.f = std::fopen(LuaIoPath(filename).c_str(), "rb");
+    lf.f = LuaIoPath(filename).Open("rb");
     if (lf.f == nullptr) {
       return errfile(state, fnameindex);
     }
@@ -1129,11 +1128,6 @@ Closure* luaF_newLclosure(
   luaC_link(state, valtogco(closure), LUA_TFUNCTION);
 
   closure->l.g = *environment;
-  scfa_lua51_gc_barrier_value(
-    state,
-    valtogco(closure),
-    environment
-  ); // Lua 5.1.5 lfunc.c: luaF_newLclosure() environment barrier
   closure->l.nupvalues = static_cast<lu_byte>(nelems);
   return closure;
 }

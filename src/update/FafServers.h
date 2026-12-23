@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 // Added in our engine implementation: the FAF servers the game signs in to and where it keeps its sign-in, shared by
@@ -50,6 +50,17 @@ namespace scfa::update
    * before 2026-12-08 kept it in faf-re/online: that folder is moved over the first time.
    */
   [[nodiscard]] std::filesystem::path GameDataFolder();
+
+  /**
+   * Where the game keeps what it can get again: replays and other versions' game files it downloaded, the map generator
+   * and its maps, pictures. On Android the app's cache ($XDG_CACHE_HOME, set by ClientMainPosix.cpp), which the player
+   * empties in the system's settings and the system itself when the storage runs low; elsewhere GameDataFolder().
+   */
+  [[nodiscard]] std::filesystem::path GameCacheFolder();
+
+  /** scfa-re/online in `cache`, with what an earlier build kept of it in `data` moved over. */
+  [[nodiscard]] std::filesystem::path
+  CacheFolderIn(const std::filesystem::path& cache, const std::filesystem::path& data);
 
   /**
    * How the game signs in to `server`: its addresses, the FAF client's id, the lobby's scopes, and the label its token

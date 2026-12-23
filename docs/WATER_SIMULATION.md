@@ -33,6 +33,8 @@ stops the water, and the speed of the game scales it. Waves travel at about 2.5 
 splash becomes a train of crests) and lose their shortest part to viscosity. A copy pass (`SimCopyPS`) turns the state into one RGBA16F texture (slope x,
 slope z, height, foam) in the window.
 
+Where the view is wider than the window (from about 400 units of water across), the result texture covers the view or the whole map with larger texels (1, 2 or 4 units, `ResultCell`): the open-sea swell, a function of place and time, is drawn over all of it, and what the simulation holds is added where its window lies, fading over the last 15 % of it. Before, the swell ended with the window, and from far out the water moved only in a square in the middle of the screen.
+
 * **Land is a wall.** A cell whose ground (bilinear raw height) is above the water level holds no wave, so a wave dies at the beach and nothing that happens
   ashore moves the sea. The height map goes to the GPU once and again when the drawn heights change (at most every 1.5 s). On a map with water bodies "the water
   level" is the level of the cell's own water and the water of another level is a wall too, see ["Water bodies"](#water-bodies).
@@ -203,8 +205,8 @@ does there, **as built**:
   `WaterBodySurfaces::OwnerTexture` makes an 8-bit texture with one texel per block holding the number of the water that owns it and the pixel shader (the
   `water2.fx` patch) drops the pixels of the grid that another water or dry ground owns, through the alpha test the water pass has. Waters that get no grid
   (past the cap, off the screen, `ren_WaterGrid 0`, `ren_WaterDomains 0`) are drawn as their meshes, as before, and the ripples bend their normals either way.
-  The cut-out mask pass keeps the meshes. The simulation window is 512 units: a lake outside it has its grid at its level but no waves (the lift and the
-  ripples are zero outside the window).
+  The cut-out mask pass keeps the meshes. The simulation window is 512 units: a lake outside it has its grid at its level but no wakes or splashes; it has
+  the swell once the view is wider than the window.
 * `ren_WaterDomains 0` brings back the earlier behaviour on a map with bodies: one level of simulation (a lake above the sea is a wall, a lake below it sits
   in the sea's water, a hull on a lake makes no waves) and the meshes.
 * **Shoreline and tessellation** work per block level: a shore cell is cut at the water level of its own block (the sea's or its body's), a dry body has none,

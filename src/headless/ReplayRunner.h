@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 #include <atomic>
@@ -93,7 +93,11 @@ namespace scfa::headless
     float poseCameraZ = 0.0f;       // budget (a top-down square, as scfa_server_probe --camera-at), and the dump's
     float poseCameraHalf = 0.0f;    // on-screen units; 0: none
     bool viewTeams = false;         // with `viewPipelineThreads`: one view per team and each player's own units
-    std::string viewDumpPath; // with `viewBenchPath`: what each client holds, every 2000 beats, to compare two runs
+    int viewDumpEvery = 0;          // with `viewDumpPath`: every this many beats instead of 2000
+    int viewDumpUntil = 0;          // with `viewDumpPath`: no dump after this beat (0: to the end)
+    std::string viewBytesPath;      // with `viewBenchPath`: each lane's size and hash per beat and view (issue #718)
+    int viewLaneTextBeat = -1; // with `viewBytesPath`: the effects and pose lanes as text for 100 beats from this one
+    std::string viewDumpPath;  // with `viewBenchPath`: what each client holds, every 2000 beats, to compare two runs
     bool parallelViews =
       false; // with `viewFramesPath`, `viewBenchPath` or `viewPacketsPath`: views built on the sim's workers
     bool keepClientData = false; // keep what only a client reads (`--keep-client-data`)
@@ -139,7 +143,7 @@ namespace scfa::headless
     bool crashed = false;
     int beats = 0; // packets taken off the queue
     int lastBeat = -1;
-    int mismatches = 0;    // "Checksum for beat N mismatched" warnings
+    int mismatches = 0;    // "Beat N checksum does not match" warnings
     int desyncReports = 0; // entries in the packets' desync runs
     std::uint64_t digestsWritten = 0;
     double loadSeconds = 0.0;

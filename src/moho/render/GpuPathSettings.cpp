@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (see GpuPathSettings.h).
 
 #include "moho/render/GpuPathSettings.h"
@@ -19,6 +19,7 @@
 #include "scfa/gal/PlacedResources.h"
 #include "moho/console/CConCommand.h"
 #include "moho/render/ProjectileIconRenderer.h"
+#include "moho/render/RangeFieldRenderer.h"
 #include "moho/render/RangeGpuRenderer.h"
 #include "moho/render/SelectionBracketGpuRenderer.h"
 #include "moho/render/StrategicIconRenderer.h"
@@ -372,6 +373,7 @@ int moho::REN_PrepareGpuPaths()
   active += SelectionBracketGpuRenderer::Get().IsActive() ? 1 : 0;
   active += WorldShapeGpuRenderer::Get().IsActive() ? 1 : 0;
   active += RangeGpuRenderer::Get().IsActive() ? 1 : 0;
+  active += RangeFieldRenderer::Get().IsActive() ? 1 : 0;
   active += REN_PrepareGpuVisionCaster() ? 1 : 0;
   return active;
 }

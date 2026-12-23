@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (issue #255): the POSIX SHFileOperation deletes as Windows'
 // shell does. The engine deletes saves, replays and profiles with it (DISK_Recycle: FO_DELETE with
 // FOF_ALLOWUNDO, the recycle bin) and purges its cache (USER_PurgeAppCacheDir: "<cache>\*"). Its

@@ -13,11 +13,11 @@ ctest --test-dir build/clang-x64-release -L Vulkan --output-on-failure
 
 ## Vulkan 1.1
 
-`scfa_vulkan_11_tests` compiles `src/scfa/gal/backends/vulkan/Vulkan11.cpp`, what stands in for Vulkan 1.3's functions on an older device, over a table whose Vulkan 1.1 functions only note how they are called. It checks that a pipeline is made for the render pass its formats are drawn in, that a framebuffer goes with its views (a driver gives a new view the handle of one that went), and how barriers, submissions with timeline values, fences and timestamps reach the driver. No driver and no GPU.
+`scfa_vulkan_11_tests` compiles `src/scfa/gal/backends/vulkan/Vulkan11.cpp`, what stands in for Vulkan 1.3's functions on an older device, over a table whose Vulkan 1.1 functions only note how they are called. It checks that a pipeline is made for the render pass its formats are drawn in, that a pass which begins with a clear loads nothing, that a framebuffer goes with its views (a driver gives a new view the handle of one that went), and how barriers, submissions with timeline values, fences and timestamps reach the driver. No driver and no GPU.
 
 ## Attachment barriers
 
-`scfa_vulkan_attachment_tests` checks `AttachmentWriteBarrier` (`src/scfa/gal/backends/vulkan/VulkanAttachmentBarrier.h`), the barrier `DeviceVulkan::BeginRendering` records when a color or depth target starts a new dynamic-rendering instance in the layout it already has. Six tests cover color, depth and depth/stencil: stages, access masks, kept layout, image and the mip 0 / layer 0 range that render-target views use. It needs only the pinned Vulkan headers; no driver, device or engine.
+`scfa_vulkan_attachment_tests` checks `AttachmentWriteBarrier` (`src/scfa/gal/backends/vulkan/VulkanAttachmentBarrier.h`), the barrier `DeviceVulkan::BeginRendering` records when a color or depth target starts a new dynamic-rendering instance in the layout it already has. Six tests cover color, depth and depth/stencil: stages, access masks, kept layout, image and the mip 0 / layer 0 range that render-target views use. Two more cover `VulkanPassClear.h`: which clears a pass begins with in place of its targets' old contents. It needs only the pinned Vulkan headers; no driver, device or engine.
 
 ## Swap chain
 

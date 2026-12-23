@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 #include "Stream.h"
@@ -87,6 +87,12 @@ namespace scfa
      * Computes committed readable byte count across head/middle/tail chunk ranges.
      */
     size_t GetLength();
+
+    /**
+     * Added in our engine implementation: the published bytes the chunks hold, counting what was read of the first one
+     * (at most 4 KiB too many); any thread may ask, as it leaves the read cursor alone.
+     */
+    size_t GetHeldLength();
 
     /**
      * Internal read loop that drains current buffers and optionally waits for new committed bytes.

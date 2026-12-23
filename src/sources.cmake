@@ -128,7 +128,6 @@ set(SCFA_ENGINE_SOURCES
   lua/LuaDump.cpp
   lua/LuaError.cpp
   lua/LuaObject.cpp
-  lua/LuaIncrementalGc.cpp
   lua/LuaParser.cpp
   lua/LuaObjectTypeInfo.cpp
   lua/LuaRuntimeTypeInfo.cpp
@@ -187,6 +186,8 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/CRandomStreamSerializer.cpp
   moho/console/CConCommand.cpp
   moho/console/ClientConCommands.cpp
+  moho/console/ConsoleTrailSeal.cpp
+  moho/console/ConsoleTrail.cpp
   moho/console/CVarAccess.cpp
   moho/entity/EntityCategoryLookupResolver.cpp
   moho/misc/StatItem.cpp
@@ -293,7 +294,10 @@ set(SCFA_ENGINE_SOURCES
   moho/render/lights/LightEffectPatch.cpp
   moho/render/lights/LightBinding.cpp
   moho/render/lights/PropsMaterialPatch.cpp
+  moho/render/lights/WreckGlow.cpp
+  moho/render/lights/WreckGlowPatch.cpp
   moho/render/lighting/ModernLighting.cpp
+  moho/render/lighting/MapGroundColour.cpp
   moho/render/lighting/ModernLightingPatch.cpp
   moho/render/lighting/SkyIrradiance.cpp
   moho/render/lights/LightDebugView.cpp
@@ -356,6 +360,8 @@ set(SCFA_ENGINE_SOURCES
   moho/terrain/StratumMaterial.cpp
   moho/terrain/splat/CWldSplat.cpp
   moho/terrain/TerrainCommon.cpp
+  moho/terrain/TerrainDecalEarlyOut.cpp
+  moho/terrain/TerrainDecalPatch.cpp
   moho/terrain/TerrainDynamicTextureHelpers.cpp
   moho/terrain/TerrainFactory.cpp
   moho/terrain/TerrainShaderVars.cpp
@@ -781,7 +787,12 @@ set(SCFA_ENGINE_SOURCES
   moho/debug/RDebugNavWaypointsTypeInfo.cpp
   moho/debug/RDebugNavSteering.cpp
   moho/debug/RDebugNavSteeringTypeInfo.cpp
+  moho/mesh/MeshAutoLod.cpp
   moho/mesh/MeshBatch.cpp
+  moho/render/GeometryDebug.cpp
+  moho/render/GeometryDebugText.cpp
+  moho/mesh/MeshBoneEffectPatch.cpp
+  moho/mesh/MeshBoneTextureSwitch.cpp
   moho/mesh/HardwareMeshBatch.cpp
   moho/mesh/MeshBatchKey.cpp
   moho/mesh/MeshEnvironment.cpp
@@ -991,6 +1002,11 @@ set(SCFA_ENGINE_SOURCES
   moho/render/AmbientOcclusionRenderer.cpp
   moho/render/Atmosphere.cpp
   moho/render/BounceLight.cpp
+  moho/render/GrassCover.cpp
+  moho/render/GroundHeights.cpp
+  moho/render/HitMarks.cpp
+  moho/render/WreckGround.cpp
+  moho/render/GroundInterface.cpp
   moho/render/DynamicLights.cpp
   moho/render/TemporalAA.cpp
   moho/render/FrameLimiter.cpp
@@ -1032,12 +1048,16 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/UiArt.cpp
   moho/ui/UiArtSvg.cpp
   moho/ui/UiArtLua.cpp
+  moho/ui/UiLayoutLua.cpp
+  moho/ui/UiLayoutSolver.cpp
   moho/ui/UiShape.cpp
   moho/ui/UiShapeLua.cpp
   moho/ui/UiVecPack.cpp
   moho/ui/UiVecRaster.cpp
   moho/ui/UiVecLuaPictures.cpp
   moho/ui/UiVecSvg.cpp
+  moho/ui/UiKeptBlocks.cpp
+  moho/ui/UiQuietFrames.cpp
   moho/ui/UiRasterCache.cpp
   moho/ui/UiTransition.cpp
   moho/ui/UiTransitionSpec.cpp
@@ -1120,6 +1140,8 @@ set(SCFA_ENGINE_SOURCES
   moho/render/SelectionBracketGpuRenderer.cpp
   moho/render/WorldShapeGpuRenderer.cpp
   moho/render/RangeGpuRenderer.cpp
+  moho/render/RangeField.cpp
+  moho/render/RangeFieldRenderer.cpp
   moho/ui/UiWorldShapes.cpp
   moho/render/ProjectileIconRenderer.cpp
   moho/render/GpuPathSettings.cpp
@@ -1192,12 +1214,15 @@ set(SCFA_ENGINE_SOURCES
   moho/audio/SofdecRuntime.cpp
   moho/movie/sfd/SfdHeaderInfo.cpp
   moho/app/CScApp.cpp
+  moho/app/FetchedFiles.cpp
   moho/app/LauncherLibrary.cpp
   moho/app/LauncherPaths.cpp
   moho/app/LauncherPhoneShare.cpp
+  moho/app/LauncherProfile.cpp
   moho/app/LauncherUpdates.cpp
   moho/app/MapGenerator.cpp
   moho/app/OnlineLauncher.cpp
+  moho/app/ProfileFile.cpp
   moho/app/SteamStatus.cpp
   moho/app/OutsideLaunch.cpp
   moho/app/ServerRoomUi.cpp

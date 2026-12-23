@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // The engine's decisions behind Options > Video's Visual preset (src/moho/render/VisualPreset.cpp, issue #553): which
 // graphics cards count as weak, which state each preset gives a feature, and which preset a profile's values match.
 // No device and no Lua.
@@ -111,6 +111,8 @@ namespace
           "water_reflections",
           "water_detail",
           "modern_lighting",
+          "hdr_auto_exposure",
+          "hdr_bloom",
           "shadow_cascades",
           "taa",
           "atmosphere",
@@ -204,10 +206,11 @@ namespace
   {
     for (const char* const on :
          {"modern_lighting",
+          "hdr_auto_exposure",
+          "hdr_bloom",
           "water_sim",
           "water_reflections",
           "water_detail",
-          "grade_on",
           "taa",
           "atmosphere",
           "ray_water_optin",
@@ -215,6 +218,7 @@ namespace
       ASSERT_NE(PresetStateKey(on, VisualPreset::High), nullptr) << on;
       EXPECT_STREQ(PresetStateKey(on, VisualPreset::High), "1") << on;
     }
+    EXPECT_STREQ(PresetStateKey("grade_on", VisualPreset::High), "2"); // the film grade
     EXPECT_STREQ(PresetStateKey("ambient_occlusion", VisualPreset::High), "high");
     EXPECT_STREQ(PresetStateKey("shadow_cascades", VisualPreset::High), "3");
     EXPECT_STREQ(PresetStateKey("shadow_filtering", VisualPreset::High), "high");
@@ -222,6 +226,17 @@ namespace
     EXPECT_STREQ(PresetStateKey("soft_particles", VisualPreset::High), "high");
     EXPECT_STREQ(PresetStateKey("water_quality", VisualPreset::High), "3");
     EXPECT_STREQ(PresetStateKey("texture_anisotropy", VisualPreset::High), "3");
+    EXPECT_STREQ(PresetStateKey("splat_stack", VisualPreset::High), "3");
+    EXPECT_STREQ(PresetStateKey("splat_stack", VisualPreset::Original), "0");
+    EXPECT_STREQ(PresetStateKey("grass_tufts", VisualPreset::High), "1");
+    EXPECT_STREQ(PresetStateKey("grass_tufts", VisualPreset::Balanced), "0");
+    EXPECT_STREQ(PresetStateKey("grass_tufts", VisualPreset::Original), "0");
+    EXPECT_STREQ(PresetStateKey("wreck_glow", VisualPreset::High), "1");
+    EXPECT_STREQ(PresetStateKey("wreck_glow", VisualPreset::Original), "0");
+    EXPECT_STREQ(PresetStateKey("hit_marks", VisualPreset::High), "1");
+    EXPECT_STREQ(PresetStateKey("hit_marks", VisualPreset::Balanced), "0");
+    EXPECT_STREQ(PresetStateKey("ground_relief", VisualPreset::High), "1");
+    EXPECT_STREQ(PresetStateKey("ground_relief", VisualPreset::Balanced), "0");
     // TAA does the anti-aliasing in High
     EXPECT_STREQ(PresetStateKey("fxaa_on", VisualPreset::High), "0");
     // every feature the presets set has a High key

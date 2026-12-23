@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "remote/client/ServerConnect.h"
 #include "platform/EnvNames.h"
 
@@ -212,6 +212,12 @@ namespace scfa::remote
       {
         const std::scoped_lock lock(mLock);
         (void)mLink.SendReliable(frame.data(), frame.size());
+      }
+
+      std::uint64_t UnackedBytes() const override
+      {
+        const std::scoped_lock lock(mLock);
+        return mLink.ReliableUnacked();
       }
 
       bool TakeLobbyFrame(

@@ -1,9 +1,12 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/render/lighting/ModernLighting.h"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
+#include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -12,10 +15,12 @@
 #include "scfa/gal/EffectVariable.hpp"
 #include "moho/console/CConCommand.h"
 #include "moho/render/HdrRenderer.h"
+#include "moho/render/Weather.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DDeviceResources.h"
 #include "moho/render/d3d/ShaderVar.h"
 #include "moho/misc/FileWaitHandleSet.h"
+#include "moho/render/lighting/MapGroundColour.h"
 #include "moho/render/lighting/ModernLightingPatch.h"
 #include "moho/render/lighting/SkyIrradiance.h"
 #include "moho/sim/CWldMap.h"
@@ -36,6 +41,7 @@ namespace moho::lighting
   static float ren_ModernAmbient = 0.5f;
   static float ren_ModernSkyMip = 7.0f;
   static float ren_ModernGroundSky = 1.0f;
+  static float ren_ModernGroundBounce = 1.0f;
 
   static TConVar<int> gTConVar_ren_ModernLighting(
     "ren_ModernLighting",
@@ -82,6 +88,12 @@ namespace moho::lighting
     "leaves the ground the map's fill and ambient colours only).",
     &ren_ModernGroundSky
   );
+  static TConVar<float> gTConVar_ren_ModernGroundBounce(
+    "ren_ModernGroundBounce",
+    "Modern lighting: strength of the light the ground throws up onto the undersides of units, from the colour of "
+    "the map's preview (and white while snow lies) (1; 0 leaves them the environment cube's floor).",
+    &ren_ModernGroundBounce
+  );
   static TConVar<float> gTConVar_ren_ModernSkyMip(
     "ren_ModernSkyMip",
     "Modern lighting: the environment cube's level that lights units from all sides (7; the rough mirror goes up to "
@@ -95,6 +107,7 @@ namespace moho::lighting
     {
       bool known = false;
       bool wanted = false;
+      bool patched = false; // the effect in use lights in linear light: the wish can be refused (a text it can't patch)
     };
 
     Built gMesh;
@@ -122,6 +135,12 @@ namespace moho::lighting
     {
       EffectVars mesh{"mesh"};
       EffectVars terrain{"terrain"};
+      ShaderVar ground{};
+
+      State()
+      {
+        RegisterShaderVar(kGroundParameter, &ground, "mesh");
+      }
     };
 
     State& GetState()
@@ -259,6 +278,14 @@ namespace moho::lighting
     built.wanted = wanted;
   }
 
+  void SetModernLightingPatched(
+    const char* const effect,
+    const bool patched
+  )
+  {
+    (std::strcmp(effect, "terrain") == 0 ? gTerrain : gMesh).patched = patched;
+  }
+
   bool ApplyModernLightingLive()
   {
     CD3DDevice* const device = D3D_GetDevice();
@@ -302,5 +329,53 @@ namespace moho::lighting
     State& state = GetState();
     Bind(state.mesh, light, light2, sky);
     Bind(state.terrain, light, light2, sky);
+    float groundRgb[3] = {0.0f, 0.0f, 0.0f};
+    const bool groundKnown = ActiveMapGroundColour(groundRgb);
+    float ground[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    const float bounce = std::clamp(ren_ModernGroundBounce, 0.0f, 4.0f);
+    GroundBounceLight(groundRgb, groundKnown, Weather::Get().SnowCover(), light[2], bounce, ground);
+    SetVec(state.ground, ground);
+    static float logged[3] = {-1.0f, -1.0f, -1.0f};
+    if (groundKnown && (groundRgb[0] != logged[0] || groundRgb[1] != logged[1] || groundRgb[2] != logged[2])) {
+      std::copy(groundRgb, groundRgb + 3, logged);
+      scfa::Logf(
+        "Modern lighting: the ground's colour from the map preview: %.3f %.3f %.3f", logged[0], logged[1], logged[2]
+      );
+    }
+  }
+
+  bool ModernGroundShadowFactor(
+    const IWldTerrainRes& terrain,
+    std::array<float, 3>& left
+  )
+  {
+    if (!ModernLightingWanted() || !gTerrain.patched) {
+      return false;
+    }
+    // As ScfaModernGround and ScfaGroundSky (ModernLightingPatch.cpp) light ground that faces up, with nothing over it.
+    moho::math::Vector3f direction = terrain.GetSunDirection();
+    direction.Normalize();
+    const float height = std::max(direction.Y(), 0.0f);
+    const moho::math::Vector3f sunColour = terrain.GetSunColor();
+    const moho::math::Vector3f ambient = terrain.GetSunAmbience();
+    const moho::math::Vector3f fill = terrain.GetShadowFillColor();
+    const float strength = terrain.GetLightingMultiplier();
+    const SkyCache& groundSky = GroundSky();
+    const float skyShare = groundSky.valid ? std::clamp(ren_ModernGroundSky, 0.0f, 4.0f) : 0.0f;
+    const auto linear = [](const float colour) {
+      return std::pow(std::max(colour, 0.0f), 2.2f);
+    };
+    const float suns[3] = {sunColour.X(), sunColour.Y(), sunColour.Z()};
+    const float ambients[3] = {ambient.X(), ambient.Y(), ambient.Z()};
+    const float fills[3] = {fill.X(), fill.Y(), fill.Z()};
+    for (std::size_t c = 0U; c < 3U; ++c) {
+      const float sun = linear(suns[c]) * strength * std::clamp(ren_ModernSun, 0.0f, 8.0f) * height;
+      const float sky =
+        (linear(fills[c]) * std::clamp(ren_ModernFill, 0.0f, 4.0f) +
+         linear(ambients[c]) * strength * std::clamp(ren_ModernAmbient, 0.0f, 4.0f) + groundSky.rgb[c] * skyShare) *
+        std::clamp(ren_ModernSky, 0.0f, 8.0f);
+      left[c] = FrameFactorInShadow(sun, sky);
+    }
+    return true;
   }
 } // namespace moho::lighting

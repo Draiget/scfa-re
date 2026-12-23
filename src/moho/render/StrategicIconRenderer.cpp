@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (see StrategicIconRenderer.h).
 
 #include "StrategicIconRenderer.h"
@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstring>
 #include <optional>
+#include <string>
 
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/Device.hpp"
@@ -358,6 +359,17 @@ namespace moho
     desc.name = "StrategicIconCompact";
     desc.computeEntry = "CompactIconsCS";
     mCompactProgram = device->CreateGpuProgram(desc);
+    if (mCompactProgram == nullptr) {
+      // A phone's GPU may run fewer threads in a group than the compaction's 1024 (a Mali-G77 runs 512), which the
+      // backend refuses: the same program in groups of as many as every Vulkan device runs.
+      const std::string fewer = StrategicIconClassifySourceCompacting(kIconCompactFewerThreads);
+      desc.source = fewer.c_str();
+      desc.sourceBytes = fewer.size();
+      mCompactProgram = device->CreateGpuProgram(desc);
+      if (mCompactProgram != nullptr) {
+        scfa::Logf("Strategic icons: the GPU compaction in groups of %u threads", kIconCompactFewerThreads);
+      }
+    }
 
     scfa::gal::GpuBufferDesc argsDesc{};
     argsDesc.name = "StrategicIconDrawArgs";

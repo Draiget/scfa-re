@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (issue #779): the UI Lua's handle on the sim-speed probe (headless/SimProbe.h)
 // and the prediction made from it (headless/SimSpeedPredict.h). The lobby starts the probe, shows its progress, and
 // reads this PC's curve, the curves other players send, and what they predict for the game being set up.

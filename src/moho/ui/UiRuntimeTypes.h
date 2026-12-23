@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 #include <cstddef>
@@ -28,6 +28,9 @@
 #include "moho/sim/CWldSession.h"
 #include "moho/resource/blueprints/RUnitBlueprintCapabilityEnums.h"
 #include "moho/script/CScriptObject.h"
+#include "moho/ui/UiFrameList.h"
+#include "moho/ui/UiKeptBlocks.h"
+#include "moho/ui/UiQuietFrames.h"
 #include "moho/ui/UiStateTypes.h"
 #include "moho/math/Quaternion.h"
 
@@ -53,6 +56,8 @@ namespace scfa
 
 namespace moho
 {
+  extern bool ui_LayoutCache; // CMauiControl.cpp; CMauiControl::Layout reads it
+
   class CScrLuaInitForm;
   class CUIManager;
   class IClient;
@@ -1245,7 +1250,12 @@ namespace moho
     };
     /// Added in our engine implementation: a layout value as its lazy var holds it, from this control's copy while
     /// Lua has dirtied none of the seven since it was read (ui_LayoutCache).
-    [[nodiscard]] float Layout(LayoutField field);
+    [[nodiscard]] float Layout(
+      const LayoutField field
+    )
+    {
+      return ui_LayoutCache && mLayoutValid && !mLayoutObserverFailed ? mLayout[field] : LayoutRead(field);
+    }
     /// Added in our engine implementation: the copy of the seven layout values, the observer that marks it stale
     /// (a lazy var reading all seven, whose OnDirty clears mLayoutValid), and whether the copy can be used.
     float mLayout[kLayoutFields] = {};
@@ -1257,7 +1267,29 @@ namespace moho
     std::uint16_t mLayoutRetryIn = 0;
     std::uint16_t mLayoutRetryWait = 1;
 
+    /// Added in our engine implementation (ui_KeptBlocks, UiKeptBlocks.h): what this control draws changes. Called by
+    /// everything that sets a member DoRender reads, and when its layout changes; its block is drawn anew.
+    void LookChanged() noexcept
+    {
+      mLookFrame = gUiKeptFrame;
+      if (mWatched) {
+        UI_WatchedChanged();
+      }
+      if (mKeptBlock != 0u) {
+        UI_KeptBlockStale(mKeptBlock);
+        mKeptBlock = 0u;
+      }
+    }
+    /// The frame it last changed, and the block it is kept in (0: none).
+    std::uint32_t mLookFrame = 0;
+    std::uint32_t mKeptBlock = 0;
+    /// Added in our engine implementation (UiQuietFrames.h): ScfaUi_Edges reads it, so its changes are counted; and its
+    /// own OnFrame is called on such a change only.
+    bool mWatched = false;
+    bool mFrameOnChange = false;
+
   private:
+    [[nodiscard]] float LayoutRead(LayoutField field); // Layout when the copy can't be used yet
     [[nodiscard]] CScriptLazyVar_float& LayoutVar(LayoutField field);
     [[nodiscard]] bool WatchLayout();
   };
@@ -1581,12 +1613,17 @@ namespace moho
     TDatList<CMauiControl, void> mDeletedControlList{};
     CMauiEventMapper* mEventHandler = nullptr;
     std::int32_t mTargetHead = -1;
+    /// Added in our engine implementation (UiFrameList.h): the controls under this frame that asked for frames.
+    UiFrameList<CMauiControl> mFrameList;
   };
 
-  struct UiShapeLayer; // moho/ui/UiShape.h
-  struct UiPlot;       // moho/ui/UiShape.h
-  struct MsdfRetained; // moho/render/font/MsdfTextGpuRenderer.h
+  struct UiShapeLayer;     // moho/ui/UiShape.h
+  struct UiPlot;           // moho/ui/UiShape.h
+  struct MsdfRetained;     // moho/render/font/MsdfTextGpuRenderer.h
   struct MsdfRetainedText; // moho/render/font/MsdfTextGpuRenderer.h
+
+  /// Added in our engine implementation: controls that can't show aren't drawn (`ui_CoverCull`, CMauiFrame.cpp).
+  extern bool ui_CoverCull;
 
   class CMauiBitmap : public CMauiControl
   {
@@ -1683,6 +1720,8 @@ namespace moho
     bool QueueShapeLayers(CD3DPrimBatcher& batcher, float left, float top, float right, float bottom, float scale);
     /** Added in our engine implementation: queues `mVecPicture` on the instanced pass; false when it can't. */
     bool DrawPicture(CD3DPrimBatcher* primBatcher);
+    /** Added in our engine implementation: true when the next draw is one opaque colour over all of the rectangle. */
+    [[nodiscard]] bool CoversOpaquely(float left, float top, float right, float bottom);
 
   private:
     /**
@@ -1729,7 +1768,7 @@ namespace moho
     /// Added in our engine implementation: vector layers drawn in place of the texture (`SetShapes`).
     std::vector<UiShapeLayer> mShapeLayers;
     float mShapeScale = 1.0f;
-    /// Added in our engine implementation: a line graph drawn as shapes (`SetPlot`); empty or one.
+    /// Added in our engine implementation: a line graph or bars drawn as shapes (`SetPlot`, `SetBars`); empty or one.
     std::vector<UiPlot> mPlots;
     /// Added in our engine implementation: a picture of the vector pack drawn in place of the texture (`SetPicture`),
     /// -1 for none, and its currentColor (ARGB).
@@ -1741,6 +1780,12 @@ namespace moho
     std::shared_ptr<MsdfRetained> mRetained;
     std::uint32_t mRetainedInputs[12] = {};
     std::uint32_t mShapeSerial = 0u;
+    /// Added in our engine implementation: the shapes or plots changed, so what was drawn of them can't be reused.
+    void ShapesChanged() noexcept
+    {
+      ++mShapeSerial;
+      LookChanged();
+    }
   };
 
   class CMauiGroup : public CMauiControl
@@ -3613,9 +3658,11 @@ namespace moho
   int cfunc_CMauiBitmapSetShapes(lua_State* luaContext);
   CScrLuaInitForm* func_CMauiBitmapSetShapes_LuaFuncDef();
   int cfunc_CMauiBitmapSetPlot(lua_State* luaContext);
+  int cfunc_CMauiBitmapSetBars(lua_State* luaContext);
   int cfunc_CMauiBitmapSetPicture(lua_State* luaContext);
   CScrLuaInitForm* func_CMauiBitmapSetPicture_LuaFuncDef();
   CScrLuaInitForm* func_CMauiBitmapSetPlot_LuaFuncDef();
+  CScrLuaInitForm* func_CMauiBitmapSetBars_LuaFuncDef();
 
   /**
    * Unwraps raw Lua callback context and forwards to

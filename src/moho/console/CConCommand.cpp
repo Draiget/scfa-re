@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/console/CConCommand.h"
 #include "moho/console/ConCommandJoin.h"
 
@@ -921,6 +921,24 @@ moho::CConCommand* moho::CON_FindCommand(
   return FindRegisteredConCommand(commandName);
 }
 
+namespace
+{
+  // Added in our engine implementation: constant-initialised, so static initialisation order can't reset it.
+  moho::UnknownCommandHandler gUnknownCommandHandler = nullptr;
+} // namespace
+
+void moho::CON_SetUnknownCommandHandler(
+  const UnknownCommandHandler handler
+)
+{
+  gUnknownCommandHandler = handler;
+}
+
+moho::UnknownCommandHandler moho::CON_GetUnknownCommandHandler()
+{
+  return gUnknownCommandHandler;
+}
+
 /**
  * Executes a semicolon-chain of console command text.
  */
@@ -958,7 +976,10 @@ void moho::ExecuteConsoleCommandText(
           DecStringChars(tips);
           DecStringChars(sens);
           CON_Printf("%s %s   %s %s", go.c_str(), tips.c_str(), go.c_str(), sens.c_str());
-        } else {
+        } else if (
+          gUnknownCommandHandler == nullptr || ::GetCurrentThreadId() != THREAD_GetMainThreadId() ||
+          !gUnknownCommandHandler(parsedTokens)
+        ) {
           CON_Printf("No such console command \"%s\"", parsedTokens[0].c_str());
         }
       }

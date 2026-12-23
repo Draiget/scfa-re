@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // scfa-re-setup: the checks before an install (Setup.h).
 
 #include <cstdio>
@@ -329,6 +329,9 @@ namespace scfa::setup
 
     for (Check& c : PlatformChecks(s)) {
       out.push_back(std::move(c));
+    }
+    if (s.gameFilesOnly) {
+      return out; // nothing is installed: the folder, its room and the running engine don't matter
     }
 
     // The install folder: writable, with room, and the engine in it not running.

@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 #include <cstddef>
@@ -115,6 +115,10 @@ namespace moho
     std::string mVecSource;
     std::int32_t mVecPicture = -1;
     std::uint32_t mVecGeneration = 0;
+    // Added in our engine implementation: a texture of one colour (FromSolidColor) and that colour (ARGB), so a bitmap
+    // can tell without a type check that it draws nothing or hides what lies under it.
+    bool mSolid = false;
+    std::uint32_t mSolidColor = 0;
   };
 
   /**

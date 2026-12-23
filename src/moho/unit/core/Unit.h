@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 #include "moho/core/PartSlab.h"
@@ -203,6 +203,10 @@ namespace moho
      * `Stats<StatItem>` shared root.
      */
     SSTIUnitConstantData();
+
+    /// Added in our engine implementation: holds the given fields and allocates no stats root,
+    /// for saving and loading another type's copy of them.
+    SSTIUnitConstantData(std::uint8_t buildStateTag, std::shared_ptr<Stats<StatItem>> statsRoot, std::uint8_t fake);
 
     /**
      * Loads build-state tag, stats root shared-pointer lane, and fake flag from

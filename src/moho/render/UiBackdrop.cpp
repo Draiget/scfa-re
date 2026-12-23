@@ -1,14 +1,16 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/render/UiBackdrop.h"
 
 #include <atomic>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <utility>
 
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/Device.hpp"
+#include "scfa/gal/RenderProfiler.h"
 #include "moho/console/CConCommand.h"
 #include "moho/math/IVector2.h"
 #include "moho/misc/ID3DDeviceResources.h"
@@ -270,6 +272,12 @@ namespace moho
     gFramesSinceSet = 0;
   }
 
+  void UI_KeepBackdropAreas()
+  {
+    const std::lock_guard<std::mutex> lock(gAreasLock);
+    gFramesSinceSet = 0;
+  }
+
   void REN_RenderUiBackdrop(
     const int head
   )
@@ -311,8 +319,11 @@ namespace moho
     if (!backBuffer) {
       return;
     }
-    device->SetViewRect(backBuffer.get(), state.half.get(), nullptr, nullptr);
-    device->SetViewRect(state.half.get(), state.quarter[0].get(), nullptr, nullptr);
+    {
+      const scfa::gal::RenderProfileScope profileDown("GlassDown");
+      device->SetViewRect(backBuffer.get(), state.half.get(), nullptr, nullptr);
+      device->SetViewRect(state.half.get(), state.quarter[0].get(), nullptr, nullptr);
+    }
 
     // Blurred at quarter size by the bloom's blur at unit strength, then stretched back to full size.
     const int quarterWidth = std::max(width / 4, 1);
@@ -321,6 +332,7 @@ namespace moho
     moho::math::Vector2i quarterSize{quarterWidth, quarterHeight};
     const float bloomScale = ren_BloomBlurKernelScale;
     ren_BloomBlurKernelScale = 1.0f;
+    std::optional<scfa::gal::RenderProfileScope> profileBlur(std::in_place, "GlassBlur");
     for (int pass = 0; pass < kBlurPasses; ++pass) {
       device->SetRenderTarget1(state.quarter[1].get(), depthStencil, false, 0, 1.0f, 0);
       device->SetViewport(&origin, &quarterSize, 0.0f, 1.0f);
@@ -335,6 +347,8 @@ namespace moho
       state.blurFrame.Render(quarterWidth, quarterHeight);
     }
     ren_BloomBlurKernelScale = bloomScale;
+    profileBlur.reset();
+    const scfa::gal::RenderProfileScope profileDraw("GlassDraw");
     // Changed in our engine implementation: the glass reads the quarter-size blur itself unless asked for the copy.
     const bool direct = ui_GlassDirect || !state.full;
     if (!direct) {

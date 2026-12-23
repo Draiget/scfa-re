@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/render/textures/CD3DSolidBatchTexture.h"
 
 #include <map>
@@ -224,7 +224,10 @@ namespace moho
   )
     : CD3DBatchTexture(kSolidTextureWidth, kSolidTextureHeight, kSolidTextureBorder)
     , mColor(rgba)
-  {}
+  {
+    mSolid = true;
+    mSolidColor = rgba;
+  }
 
   /**
    * Removes this solid-color texture from the global color cache and then

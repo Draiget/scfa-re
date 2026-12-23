@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 #include <cstddef>
@@ -13,6 +13,7 @@
 #include "legacy/containers/Map.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
+#include "moho/mesh/MeshAutoLod.h"
 #include "moho/mesh/SpatialDb.h"
 #include "moho/mesh/MeshBatchKey.h"
 #include "moho/mesh/MeshEnvironment.h"
@@ -200,6 +201,12 @@ namespace moho
      */
     void SetCutoff(float cutoffValue);
 
+    /**
+     * Added in our engine implementation (ren_MeshAutoLod): this LOD's coarser triangle lists, made
+     * on first use, or null when its model gives none.
+     */
+    [[nodiscard]] const autolod::LevelSet* AutoLevels();
+
   public:
     std::uint8_t useDissolve;
     float cutoff;
@@ -212,6 +219,9 @@ namespace moho
     std::shared_ptr<RMeshBlueprintLOD> lodBlueprintCopy;
     std::shared_ptr<MeshBatch> staticBatch;
     std::shared_ptr<MeshBatch> dynamicBatch;
+    /// Added in our engine implementation (ren_MeshAutoLod): see AutoLevels.
+    std::shared_ptr<const autolod::LevelSet> autoLevels{};
+    bool autoLevelsTried = false;
   };
 
   class Mesh : public CResourceWatcher
@@ -442,6 +452,13 @@ namespace moho
      */
     [[nodiscard]] moho::math::AxisAlignedBox3f GetSweptAlignedBox() const;
 
+    /// Added in our engine implementation: the swept box grown by the box last drawn, while that is a few stances old,
+    /// so a pick between a sync and the next render finds a moving unit where the screen shows it (issue #783).
+    [[nodiscard]] moho::math::AxisAlignedBox3f GetSweptAndDrawnBox() const;
+
+    /// Added in our engine implementation: the most stances a drawn box may lag and still count (GetSweptAndDrawnBox).
+    static constexpr std::uint8_t kDrawnBoxStances = 8;
+
   public:
     // The TDatListItem<MeshInstance, void> base.
     SpatialDBEntry<MeshInstance> db;
@@ -485,6 +502,9 @@ namespace moho
      */
     std::uint8_t frameCounter;
     std::uint8_t interpolationStateFresh;
+    /// Added in our engine implementation: the stances applied since xMin..zMax and `box` were last built (a draw),
+    /// stopping at 255; a new instance has none built.
+    std::uint8_t stancesSinceDrawn{0xFFu};
     float currInterpolant;
     moho::math::Sphere3f sphere;
     float xMin;
@@ -501,10 +521,18 @@ namespace moho
     float renderMaxY;
     float renderMaxZ;
     std::uint8_t boundsValid;
+    /// Added in our engine implementation: where the bone palette texture holds this instance's bones and vertex
+    /// record, and for which batch and filling of it; see `BonePaletteTexture` in HardwareMeshBatch.cpp.
+    std::uint32_t boneEpoch{0};
+    std::uint32_t boneBase{0};
+    std::uint32_t boneRecord{0};
+    std::uint32_t boneBatch{0};
 
   public:
     static std::uint8_t sFrameCounter;
     static float sCurrentInterpolant;
+    /// Added in our engine implementation: counts `SetCurrentInterpolant` calls without the 256-frame wrap.
+    static std::uint32_t sFrameSerial;
   };
 
   /**
@@ -678,6 +706,14 @@ namespace moho
    */
   extern float ren_ThumbnailFov;
 
+  /**
+   * Added in our engine implementation (ren_MeshAutoLod): `MeshRenderer::Batch`'s `autoLodPixels` for a
+   * view, whose fade plane measures the view's width at a point times its LOD scale.
+   */
+  [[nodiscard]] float MeshAutoLodPixels(const GeomCamera3& viewCamera) noexcept;
+  extern bool ren_MeshAutoLod;
+  extern float ren_MeshAutoLodPixels;
+
   class MeshRenderer
   {
   public:
@@ -759,7 +795,15 @@ namespace moho
      * Rebuilds the renderer's per-key render-batch map for one frame. Clears the owned `meshes` bucket tree, collects
      * every renderable mesh instance whose bounds intersect the camera frustum from the mesh spatial DB.
      */
-    void Batch(std::int32_t gameTick, float deltaFrame, const GeomCamera3& camera, const Vector4f& fadePlane);
+    /// `autoLodPixels` (ren_MeshAutoLod): the pixels one world unit covers where `fadePlane` measures 1, or 0
+    /// for a view that draws every model's own triangles.
+    void Batch(
+      std::int32_t gameTick,
+      float deltaFrame,
+      const GeomCamera3& camera,
+      const Vector4f& fadePlane,
+      float autoLodPixels = 0.0f
+    );
 
     /// Added in our engine implementation (ren_ShadowTileReuse): one bucket of
     /// a saved batch.

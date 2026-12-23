@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 // Added in our engine implementation (issue #480): the ground each building takes, as FAF's build mode shows it, for
@@ -8,6 +8,8 @@
 // that gains adjacency from it, and of each building placed (CUIWorldView.cpp DrawCommandGraph). The draft ends FAF's
 // build mode, as a finger's tap makes a plan there, not an order, so the map's view draws the same for the draft's
 // plans (CUIWorldView.cpp), the line a finger draws and the plan it aims, which Griff gives (src/moho/ui/Griff.cpp).
+// The range renderer gives them the rings FAF's build mode draws around the building under the cursor, its weapons'
+// reach and its intel's (RangeRenderer.cpp RenderDraftRings).
 
 #include <cstdint>
 #include <vector>
@@ -63,6 +65,7 @@ namespace moho::griff::skirts
     return kFree;
   }
 
-  /// What Griff gives of its draft as the map's view draws, on the game's thread: false without a draft.
+  /// What Griff gives of its draft as the map's view and the range renderer draw, on the game's thread: false without a
+  /// draft.
   inline bool (*gDraft)(Draft& draft) = nullptr;
 } // namespace moho::griff::skirts

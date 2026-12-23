@@ -96,6 +96,18 @@ end
 -- touch, wherever they hang.
 local groups = {}
 local driver = nil
+
+-- The engine leaves out the driver's frames while no piece has moved, faded or been shown or hidden, for this many at
+-- most (ScfaUi_FrameOnChange, added in our engine implementation); what only Lua knows of wakes it.
+local kQuiet = 15
+local asked = nil -- what the engine was asked last: kQuiet, or 0 for every frame
+local function Quiet(frames)
+    local ask = rawget(_G, 'ScfaUi_FrameOnChange')
+    if ask and driver and not IsDestroyed(driver) and asked ~= frames then
+        asked = frames
+        ask(driver, frames)
+    end
+end
 local draws = {} -- pictures drawn per kind, for tests
 
 -- The group's live pieces; the list is made again only when one has gone (nothing is allocated on a quiet frame).
@@ -161,6 +173,11 @@ local function Plates(group, members)
     -- moved to another group makes the list again first. Without it, piece by piece below.
     local native = rawget(_G, 'ScfaUi_Edges')
     if native then
+        -- a piece moved to another group or let go of its plate (Swap) makes the list again first
+        if group.stale then
+            group.stale = nil
+            members = Members(group)
+        end
         local gone
         changed, shown, gone = native(members, seen, '_scfaChrome', group)
         if gone > 0 then
@@ -259,6 +276,7 @@ local function Cell(anchor)
         entry.noShapes = true
         entry.drawn = nil
         cellAsked = true
+        Quiet(0)
     end
     return entry
 end
@@ -355,7 +373,8 @@ end
 -- One group's pictures follow its plates; a picture belongs to its plate's first piece.
 local frameStamp = 0 -- counts frames: a cell not marked with this frame's has lost its plate
 local function UpdateGroup(group, delta, skin, force)
-    -- with ScfaUi_Edges the engine tells when a piece has gone; without it the list is checked here each frame
+    -- with ScfaUi_Edges the engine tells when a piece has gone (Swap when one has left); without it the list is
+    -- checked here each frame
     local plates, count, fresh = Plates(group, rawget(_G, 'ScfaUi_Edges') and group.members or Members(group))
     -- Nothing the pictures follow has changed (no plate moved, faded or went, the same scale, faction, look and
     -- renderer, no picture waiting for its size to rest): they stay as placed. The time passes on to the next placing.
@@ -404,13 +423,17 @@ local function Update(delta)
     local skin = UIUtil.GetCurrentSkinName()
     local force = cellAsked
     cellAsked = false
+    local waiting = false
     for kind, group in groups do
         local ok, why = pcall(UpdateGroup, group, delta, skin, force)
         if not ok and not warned[kind] then
             warned[kind] = true
             WARN('scfa-re panel frame ' .. kind .. ': ' .. tostring(why))
         end
+        waiting = waiting or group.waiting or not ok
     end
+    -- a picture waiting for its size to rest counts the time: it needs every frame
+    Quiet((waiting or cellAsked) and 0 or kQuiet)
 end
 
 -- The one frame driver for every group, on the root frame.
@@ -426,6 +449,7 @@ local function Drive()
     driver.Width:Set(1)
     driver.Height:Set(1)
     driver:SetNeedsFrameUpdate(true)
+    asked = nil
     driver.OnFrame = function(self, delta)
         Update(delta)
     end
@@ -509,6 +533,13 @@ local function PingPicture(texture)
     return path
 end
 
+-- A piece no longer drawn as its group's frame; the group makes its list again on its next frame.
+local function Leave(control, group)
+    rawset(control, '_scfaChrome', nil)
+    group.stale = true
+    Quiet(0)
+end
+
 function Swap(control, texture)
     local kind, folder = Part(texture)
     local was = rawget(control, '_scfaChrome')
@@ -516,7 +547,7 @@ function Swap(control, texture)
         local drawn = PingPicture(texture) or ControlPicture(texture)
         if drawn then
             if was then
-                rawset(control, '_scfaChrome', nil)
+                Leave(control, was)
             end
             return drawn
         end
@@ -524,7 +555,7 @@ function Swap(control, texture)
     if kind == nil or not Remaster.Enabled() or not rawget(_G, 'ScfaUi_Svg') or not Vector.Has('c_economy') or
         not Trial() then
         if was then
-            rawset(control, '_scfaChrome', nil)
+            Leave(control, was)
         end
         return nil
     end
@@ -534,14 +565,19 @@ function Swap(control, texture)
     end
     if not kind then -- drawn as part of a neighbour's frame
         if was then
-            rawset(control, '_scfaChrome', nil)
+            Leave(control, was)
         end
         return blank
     end
     local group = Group(kind)
     if was ~= group then
+        if was then
+            was.stale = true
+            Quiet(0)
+        end
         rawset(control, '_scfaChrome', group)
         table.insert(group.members, control)
+        Quiet(0)
     end
     return blank
 end

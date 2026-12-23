@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // The launcher's own text in the player's language (data/scfa/modules/lua/ui/launcher/lang.lua, issue #791): a text
 // shows in the game's language or else in English, counts take the language's plural forms, capitals cover Cyrillic
 // and accented letters, and every text the launcher's Lua gives T, N, Mark or Clicks has its Russian translation with
@@ -10,6 +10,7 @@
 #include <iterator>
 #include <map>
 #include <optional>
+#include <regex>
 #include <set>
 #include <string>
 #include <vector>
@@ -458,5 +459,41 @@ namespace
         }
       }
     }
+  }
+
+  TEST_F(
+    LuaLauncherLang,
+    AnActionKeptForLaterIsNamedByItsMethodNotItsText
+  )
+  {
+    // An action kept for after the menu battle (battle.lua Leave) or after the game files check (updates.lua
+    // BeforeMatch) is looked up later as a launcher method (self[kept.method], launcher[after.method]), so a
+    // translated name finds nothing and the action is dropped in that language.
+    const fs::path launcherDir(SCFA_LAUNCHER_LUA_DIR);
+    const std::string launcher = ReadFile(launcherDir / "launcher.lua");
+    std::set<std::string> methods;
+    const std::regex method(R"(function Launcher:(\w+)\()");
+    for (auto it = std::sregex_iterator(launcher.begin(), launcher.end(), method); it != std::sregex_iterator(); ++it) {
+      methods.insert((*it)[1].str());
+    }
+    ASSERT_TRUE(methods.contains("ResumeAfterBattle"));
+    const std::regex kept(R"((?:Battle\.Leave\(|battle\.lua'\)\.Leave\(|BeforeMatch\(\{ *method *= *)([^,)}]*))");
+    int calls = 0;
+    for (const auto& entry : fs::recursive_directory_iterator(launcherDir.parent_path())) {
+      if (entry.path().extension() != ".lua") {
+        continue;
+      }
+      const std::string source = ReadFile(entry.path());
+      for (auto it = std::sregex_iterator(source.begin(), source.end(), kept); it != std::sregex_iterator(); ++it) {
+        ++calls;
+        const std::string name = (*it)[1].str();
+        const std::string where = entry.path().filename().string() + ": " + (*it)[0].str();
+        EXPECT_TRUE(name.size() > 2 && name.front() == '\'' && name.back() == '\'') << where;
+        if (name.size() > 2) {
+          EXPECT_TRUE(methods.contains(name.substr(1, name.size() - 2))) << where;
+        }
+      }
+    }
+    EXPECT_GE(calls, 13);
   }
 } // namespace

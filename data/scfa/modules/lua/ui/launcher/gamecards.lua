@@ -210,8 +210,15 @@ function OpenFor(game)
     return T('%d h %02d', math.floor(seconds / 3600), math.mod(math.floor(seconds / 60), 60))
 end
 
---- Why this build can't play a game right now, or nil. `asObserver`: a full game takes an observer still (FAF's
---- lobby seats a joiner as one when no slot is free); a game on our servers has no FAF lobby room to observe from.
+--- Whether Join enters this game as an observer, as Observe does: an open FAF lobby, not co-op, whose player seats
+--- are all taken (FAF's lobby seats a joiner as an observer when no slot is free).
+function JoinAsObserver(game)
+    return game.source == 'faf' and game.state == 'open' and game.featuredMod ~= 'coop'
+        and (game.maxPlayers or 0) > 0 and Seats(game) >= game.maxPlayers
+end
+
+--- Why this build can't play a game right now, or nil. `asObserver`: the Observe button's join. A full co-op game
+--- takes no one, as co-op needs a player slot; a game on our servers has no FAF lobby room to observe from.
 function WhyNotJoinable(game, status, asObserver)
     if asObserver and game.source == 'server' then
         return T('Joining as an observer is for FAF lobby games.')
@@ -234,7 +241,7 @@ function WhyNotJoinable(game, status, asObserver)
             return T('It runs %s: %s.', ModName(game.featuredMod), tostring(why))
         end
     end
-    if not asObserver and Seats(game) >= game.maxPlayers and game.maxPlayers > 0 then
+    if game.featuredMod == 'coop' and not asObserver and Seats(game) >= game.maxPlayers and game.maxPlayers > 0 then
         return T('The game is full.')
     end
     return nil
@@ -674,10 +681,10 @@ function DetailsPanel(parent, launcher, opts)
             observe:SetEnabled(whyNotObserve == nil and not busy)
         end
         -- A full game still takes an observer: the note says so in place of "full".
-        local hint = observe and why and not whyNotObserve and T('Full: Observe joins its observers.')
+        local hint = observe and not why and not busy and JoinAsObserver(game) and T('Full: Join as an observer.')
         Theme.SetText(note, hint or why or (busy and T('A game is starting.') or
             (opts.joinHint and Theme.Clicks(opts.joinHint) or Theme.Clicks('Or double-click its card.'))))
-        Theme.SetColor(note, (why and not hint) and C.warn or C.subtle)
+        Theme.SetColor(note, why and C.warn or C.subtle)
     end
 
     function roster:Paint(fromScroller)
@@ -748,7 +755,7 @@ end
 
 function HoverCard(parent, launcher)
     -- Opaque: what is under it (another game's row) would read through its text.
-    local card = Theme.Panel(parent, 'ff0a141c', C.lineStrong)
+    local card = Theme.Panel(parent, C.panel, C.lineStrong)
     card.Depth:Set(function() return parent.Depth() + 200 end)
     Theme.Brackets(card, C.accent)
     LayoutHelpers.SetDimensions(card, 10, 10)

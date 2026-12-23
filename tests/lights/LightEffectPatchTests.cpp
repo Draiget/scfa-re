@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Host test of the effect source patch (src/moho/render/lights/LightEffectPatch): it must refuse text it does not
 // recognise and leave it untouched, and, when SCFA_STOCK_FX_DIR names a folder with FAF's stock mesh.fx and terrain.fx
 // (extract them from effects.nx2; the files are not part of this repository), patch both completely and consistently.
@@ -15,6 +15,7 @@
 
 #include "moho/render/WeatherSnow.h"
 #include "moho/render/lights/LightEffectPatch.h"
+#include "moho/render/lights/WreckGlowPatch.h"
 #include "moho/terrain/water/WaterEffectPatch.h"
 
 namespace
@@ -131,6 +132,16 @@ namespace
     broken.replace(broken.find("0.01 * vertex.depth.y"), 21, "0.02 * vertex.depth.y");
     const std::string brokenBefore = broken;
     PCHECK(!PatchMeshEffect(broken).patched && broken == brokenBefore);
+
+    // the wreck glow goes in once, before the light patch, which still finds its places after it
+    std::string glowing = original;
+    std::string error;
+    PCHECK(PatchWreckGlow(glowing, error));
+    PCHECK(Count(glowing, "ScfaWreckGlow(") == 2);
+    PCHECK(Braces(glowing) == Braces(original));
+    const std::string glowingOnce = glowing;
+    PCHECK(!PatchWreckGlow(glowing, error) && !error.empty() && glowing == glowingOnce);
+    PCHECK(PatchMeshEffect(glowing).techniques == r.techniques);
   }
 
   void TestStockTerrain(
@@ -178,6 +189,11 @@ namespace
     );
     PCHECK(Count(text, "light += DynLightTerrainFew(") == 0);
     PCHECK(Count(text, "float3 DynLightTerrain(") == 1);
+    // the snow pass appended after the patched file lights its snow with the same lights, behind the patch's define
+    PCHECK(Count(text, "#define SCFA_DYN_LIGHTS_TERRAIN 1") == 1);
+    PCHECK(text.find("#define SCFA_DYN_LIGHTS_TERRAIN 1") < text.find("float3 DynLightsOver("));
+    PCHECK(moho::WeatherSnowFits(text));
+    PCHECK(std::string_view(moho::kWeatherSnowSource).find("DynLightsOver(c, ") != std::string_view::npos);
     // the declarations come before their first use; each redraw shader once, before the first technique calling it
     PCHECK(text.find("float3 DynLightsOver(") < text.find("color.rgb = DynLightsOver("));
     PCHECK(text.find("float4 TerrainLightsPS(") < text.find("technique TTerrainDepth"));

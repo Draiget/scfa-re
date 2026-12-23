@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation: see UiRasterCache.h.
 
 #include "moho/ui/UiRasterCache.h"
@@ -70,7 +70,7 @@ namespace moho
   )
   {
     queue = false;
-    if (w <= 0 || h <= 0 || w > kMaxSide || h > kMaxSide || w * h > kMaxArea) {
+    if (!Fits(w, h)) {
       return false;
     }
     auto found = mEntries.find(key);
@@ -79,7 +79,7 @@ namespace moho
       entry.lastSeen = mFrame;
       entry.slot.w = w;
       entry.slot.h = h;
-      mEntries.emplace(std::string(key), entry);
+      GiveHandle(mEntries.emplace(std::string(key), entry).first->second);
       return false;
     }
     Entry& entry = found->second;
@@ -90,12 +90,14 @@ namespace moho
     if (entry.ready) {
       slot = entry.slot;
       if (ticket != nullptr) {
-        ticket->entry = &entry;
+        ticket->handle = entry.handle;
+        ticket->serial = mHandles[entry.handle].serial;
         ticket->epoch = mEpoch;
       }
       return true;
     }
-    queue = !entry.queued && entry.seenBefore != 0u && mFrame - entry.seenBefore <= kSeenWithin && mFrame >= mRestUntil;
+    queue = !entry.queued && entry.seenBefore != 0u && mFrame - entry.seenBefore <= kSeenWithin &&
+      (mPlaceWhileResting || mFrame >= mRestUntil);
     return false;
   }
 
@@ -103,11 +105,14 @@ namespace moho
     const Ticket& ticket
   )
   {
-    if (ticket.entry == nullptr || ticket.epoch != mEpoch) {
+    if (ticket.serial == 0u || ticket.epoch != mEpoch || ticket.handle >= mHandles.size()) {
       return false;
     }
-    // an entry stays at its address in the map until erased, and every erase moves the epoch on
-    Entry& entry = *static_cast<Entry*>(const_cast<void*>(ticket.entry));
+    const Handle& handle = mHandles[ticket.handle];
+    if (handle.serial != ticket.serial || handle.entry == nullptr) {
+      return false; // its piece was forgotten
+    }
+    Entry& entry = *handle.entry;
     if (entry.lastSeen != mFrame) {
       entry.seenBefore = entry.lastSeen;
       entry.lastSeen = mFrame;
@@ -144,7 +149,7 @@ namespace moho
     const int cellW = w + 1;
     const int cellH = ShelfHeight(h + 1);
     for (Shelf& shelf : mShelves) {
-      if (shelf.h == cellH && shelf.x + cellW <= kSize) {
+      if (shelf.h == cellH && shelf.x + cellW <= mSide) {
         slot.x = shelf.x;
         slot.y = shelf.y;
         shelf.x += cellW;
@@ -152,7 +157,7 @@ namespace moho
       }
     }
     const int top = mShelves.empty() ? 1 : mNextShelfY;
-    if (top + cellH > kSize || 1 + cellW > kSize) {
+    if (top + cellH > mSide || 1 + cellW > mSide) {
       return false;
     }
     mShelves.push_back(Shelf{top, cellH, 1 + cellW});
@@ -173,17 +178,21 @@ namespace moho
       if (Allocate(slot.w, slot.h, slot)) {
         continue;
       }
-      if (startedOver || keepWhatFits) {
-        slot.w = 0; // drawn directly
+      if (startedOver || keepWhatFits || mFrame < mRestUntil) {
+        slot.w = 0; // drawn directly; resting, it waits for space rather than starting over
         continue;
       }
       if (mLastStartOver != 0u && mFrame - mLastStartOver < kThrashWithin) {
-        // full again so soon: the pieces don't fit together; what is in it stays, the rest is drawn directly, and
-        // nothing new is queued for a while rather than the texture being drawn anew every frame
-        keepWhatFits = true;
-        mRestUntil = mFrame + kRestAfterThrash;
-        slot.w = 0;
-        continue;
+        if (!mGrow || mSide >= kLargeSize) {
+          // full again so soon: the pieces don't fit together; what is in it stays, the rest is drawn directly,
+          // and it doesn't start over for a while rather than being drawn anew every frame (new pieces still take
+          // free space)
+          keepWhatFits = true;
+          mRestUntil = mFrame + kRestAfterThrash;
+          slot.w = 0;
+          continue;
+        }
+        mSide = kLargeSize; // the pieces in use don't fit the smaller texture: once, a larger one
       }
       // full: every piece is placed again from the start, the queued ones first
       startedOver = true;
@@ -224,8 +233,11 @@ namespace moho
     if ((mFrame & 63u) == 0u) {
       for (auto it = mEntries.begin(); it != mEntries.end();) {
         if (mFrame - it->second.lastSeen > kForget) {
+          TakeHandle(it->second);
           it = mEntries.erase(it);
-          mEpoch = NextEpoch();
+          if (mForgetMovesEpoch) {
+            mEpoch = NextEpoch();
+          }
         } else {
           ++it;
         }
@@ -233,10 +245,51 @@ namespace moho
     }
   }
 
+  UiRasterCache::Usage UiRasterCache::Measure() const
+  {
+    Usage usage;
+    usage.rows = mNextShelfY;
+    for (const auto& [key, entry] : mEntries) {
+      if (mFrame - entry.lastSeen <= kSeenWithin) {
+        ++usage.live;
+        usage.liveArea += static_cast<std::int64_t>(entry.slot.w) * entry.slot.h;
+        usage.liveCells += static_cast<std::int64_t>(entry.slot.w + 1) * ShelfHeight(entry.slot.h + 1);
+      }
+    }
+    return usage;
+  }
+
+  void UiRasterCache::GiveHandle(
+    Entry& entry
+  )
+  {
+    if (mFreeHandles.empty()) {
+      entry.handle = static_cast<std::uint32_t>(mHandles.size());
+      mHandles.emplace_back();
+    } else {
+      entry.handle = mFreeHandles.back();
+      mFreeHandles.pop_back();
+    }
+    if (mNextSerial == 0u) {
+      mNextSerial = 1u; // 0 says "no ticket"
+    }
+    mHandles[entry.handle] = Handle{&entry, mNextSerial++};
+  }
+
+  void UiRasterCache::TakeHandle(
+    const Entry& entry
+  )
+  {
+    mHandles[entry.handle] = Handle{};
+    mFreeHandles.push_back(entry.handle);
+  }
+
   void UiRasterCache::Clear()
   {
     mEpoch = NextEpoch();
     mEntries.clear();
+    mHandles.clear();
+    mFreeHandles.clear();
     mQueuedKeys.clear();
     mQueued.clear();
     mShelves.clear();

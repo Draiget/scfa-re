@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 #include <functional>
 #include <initializer_list>
@@ -10,6 +10,7 @@
 #include "legacy/thread/Thread.h"
 #include <memory>
 #include <memory>
+#include "platform/Net.h"
 #include "scfa/core/utils/Sync.h"
 #include "INetNATTraversalProvider.h"
 #include "legacy/containers/Deque.h"

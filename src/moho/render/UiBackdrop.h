@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 // Added in our engine implementation (Remastered UI look): the glass behind the interface's panels. The design lays
@@ -98,6 +98,9 @@ namespace moho
 
   /** The glass panels of the next frames, replacing the last list (empty: none). */
   void UI_SetBackdropAreas(std::vector<UiBackdropArea> areas);
+
+  /** The panels are where they were: the last areas stay for another frame. */
+  void UI_KeepBackdropAreas();
 
   /** Whether the last frame drew a world behind the interface (none in the menus, so no glass is blurred there). */
   void UI_NoteWorldDrawn(bool drawn);

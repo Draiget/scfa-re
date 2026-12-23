@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "CD3DFont.h"
 #include "scfa/gal/RenderProfiler.h"
 
@@ -527,6 +527,19 @@ namespace moho
       "The smallest text in pixels ren_MsdfText draws from an atlas; smaller text stays on GDI glyphs. Not for a mod's "
       "font.",
       &ren_MsdfTextMinSize
+    );
+
+    /**
+     * Added in our engine implementation: `ren_TextPixelSnap`. A GDI glyph is a bitmap drawn one texel per pixel, but
+     * layout puts text at fractional positions (UI scale, centring), where the linear sampler spreads every texel over
+     * two pixels and the text blurs. Unscaled screen text drawn through GDI glyphs starts on the nearest whole pixel.
+     */
+    bool ren_TextPixelSnap = true;
+    TConVar<bool> gTConVar_ren_TextPixelSnap(
+      "ren_TextPixelSnap",
+      "Start unscaled screen text drawn through GDI glyphs on a whole pixel, so it stays sharp (1, the default), or at "
+      "the layout's fractional position, which blurs it (0).",
+      &ren_TextPixelSnap
     );
 
     /**
@@ -1653,6 +1666,18 @@ namespace moho
     return bound != sMsdfBindings.end() && bound->second.mIsMod;
   }
 
+  bool CD3DFont::GlyphsSettled() const
+  {
+    const auto bound = sMsdfBindings.find(this);
+    return bound == sMsdfBindings.end() || !bound->second.mIsMod || bound->second.mAtlas != nullptr;
+  }
+
+  std::uint32_t CD3DFont::DrawSwitches()
+  {
+    return (ren_MsdfText ? 1u : 0u) | (ren_MsdfAdvances ? 2u : 0u) | (ren_GlyphAdvanceOnly ? 4u : 0u) |
+      (static_cast<std::uint32_t>(ren_MsdfTextMinSize) << 3u);
+  }
+
   void CD3DFont::PollModFont()
   {
     if (!sHasModFonts) {
@@ -2271,6 +2296,16 @@ namespace moho
       return cursor;
     }
 
+    // Added in our engine implementation (ren_TextPixelSnap): glyph corners are whole pixels from the pen, so a whole
+    // starting pixel puts each glyph texel on one screen pixel.
+    if (
+      ren_TextPixelSnap && xAxis.x == 1.0f && xAxis.y == 0.0f && xAxis.z == 0.0f && yAxis.x == 0.0f &&
+      yAxis.y == -1.0f && yAxis.z == 0.0f
+    ) {
+      cursor.x = std::floor(cursor.x + 0.5f);
+      cursor.y = std::floor(cursor.y + 0.5f);
+    }
+
     float totalAdvance = 0.0f;
 
     wchar_t codepoint = 0;
@@ -2308,6 +2343,7 @@ namespace moho
   {
     if (!ui_RetainedDraw || primBatcher == nullptr) {
       retained.quads.valid = false;
+      MsdfTextGpuRenderer::Get().PieceNotKept();
       return Render(text, primBatcher, origin, xAxis, yAxis, color, 1.0f, maxAdvance);
     }
     PollModFont();
@@ -2372,6 +2408,7 @@ namespace moho
       (void)retained.page->GetTexture(texture);
       retained.pageTexture = texture.get();
     }
+    renderer.PieceReads(retained.page);
     retained.cursor[0] = cursor.x;
     retained.cursor[1] = cursor.y;
     retained.cursor[2] = cursor.z;

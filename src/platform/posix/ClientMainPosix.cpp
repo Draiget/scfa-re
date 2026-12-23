@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (issues #255, #256): the Linux client's entry point, in
 // WinMain's place (moho/app/WinMain.cpp, Windows only). It keeps what WinMain does around the game
 // itself: the main thread's name, the crash diagnostics and the report of an engine Die(), the
@@ -170,6 +170,7 @@ int main(
   }
   if (const char* const cache = SDL_GetAndroidCachePath(); cache != nullptr) {
     (void)::setenv("TMPDIR", cache, 1);
+    (void)::setenv("XDG_CACHE_HOME", cache, 1); // what the game can download again (update/FafServers.h)
   }
   // The Java thread has the runtime's default stack, 1 MB: the program runs on a thread with Linux's 8 MB, which
   // std::thread gets here (platform/PosixCompat.h).

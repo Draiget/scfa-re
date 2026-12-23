@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 // Added in our engine implementation.
@@ -140,6 +140,12 @@ namespace scfa::gal
     Additive,   ///< src * srcAlpha + dst
     Multiply,   ///< src * dst in colour; mask alpha off, it takes src
     Brighten,   ///< src * dst + dst in colour: the colour times (1 + src), past the target's 0..1 output clamp
+    /// Added in our engine implementation: src + dst * (1 - srcAlpha) in colour and alpha, for a premultiplied
+    /// colour drawn over a premultiplied target (the layers of one raster cache piece).
+    PremultipliedOver,
+    /// Added in our engine implementation: 2 * src * dst in colour, so one draw both darkens and brightens (up to
+    /// twice); mask alpha off, it takes src.
+    MultiplyDouble,
   };
 
   enum class GpuCompare : std::uint8_t

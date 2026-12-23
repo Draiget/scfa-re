@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation: the raster cache's bookkeeping (moho/ui/UiRasterCache.h).
 
 #include <gtest/gtest.h>
@@ -135,6 +135,7 @@ namespace
   )
   {
     UiRasterCache cache;
+    cache.SetGrow(false);
     // 40 pieces of 300 x 300 seen every frame: more than fit, so the texture starts over and over at first
     std::vector<std::string> keys;
     for (int i = 0; i < 40; ++i) {
@@ -168,6 +169,95 @@ namespace
     EXPECT_EQ(cache.Size(), 0u);
   }
 
+  TEST(
+    UiRasterCache,
+    AWideThinPieceFitsAsLongAsItsAreaDoes
+  )
+  {
+    // a border strip along a window 1422 pixels wide
+    EXPECT_TRUE(UiRasterCache::FitsIn(UiRasterCache::kSize, 1422, 30));
+    EXPECT_FALSE(UiRasterCache::FitsIn(UiRasterCache::kSize, 1422, 200)); // too many pixels
+    EXPECT_FALSE(UiRasterCache::FitsIn(UiRasterCache::kSize, 0, 30));
+    // the grown texture keeps a window's whole frame
+    EXPECT_TRUE(UiRasterCache::FitsIn(UiRasterCache::kLargeSize, 948, 688));
+    EXPECT_FALSE(UiRasterCache::FitsIn(UiRasterCache::kSize, 948, 688));
+    UiRasterCache cache;
+    for (int frame = 0; frame < 2; ++frame) {
+      (void)Frame(cache, {"strip"}, 1422, 30);
+    }
+    EXPECT_TRUE(Frame(cache, {"strip"}, 1422, 30)[0]);
+  }
+
+  // 40 pieces of 300 x 300 seen every frame, more than fit: the texture starts over, fills again and rests.
+  UiRasterCache Thrashed(
+    const bool placeWhileResting
+  )
+  {
+    UiRasterCache cache;
+    cache.SetGrow(false);
+    cache.SetPlaceWhileResting(placeWhileResting);
+    std::vector<std::string> keys;
+    for (int i = 0; i < 40; ++i) {
+      keys.push_back("big " + std::to_string(i));
+    }
+    for (int frame = 0; frame < 10; ++frame) {
+      (void)Frame(cache, keys, 300, 300);
+    }
+    EXPECT_TRUE(cache.Resting());
+    return cache;
+  }
+
+  TEST(
+    UiRasterCache,
+    ARestingTextureStillPlacesNewPiecesWhereItHasRoom
+  )
+  {
+    // 6 rows of 6 big pieces leave a band at the bottom that a 100 x 40 piece fits in
+    UiRasterCache cache = Thrashed(true);
+    for (int frame = 0; frame < 2; ++frame) {
+      (void)Frame(cache, {"late"}, 100, 40);
+    }
+    EXPECT_TRUE(Frame(cache, {"late"}, 100, 40)[0]);
+    EXPECT_TRUE(cache.Resting());
+
+    // switched off, nothing new is queued until the rest ends
+    UiRasterCache waiting = Thrashed(false);
+    for (int frame = 0; frame < 3; ++frame) {
+      EXPECT_FALSE(Frame(waiting, {"late"}, 100, 40)[0]);
+    }
+  }
+
+  TEST(
+    UiRasterCache,
+    PiecesThatDontFitGrowTheTextureOnce
+  )
+  {
+    UiRasterCache cache;
+    ASSERT_EQ(cache.Side(), UiRasterCache::kSize);
+    // 40 pieces of 300 x 300 seen every frame: 36 fit the first texture, all of them the larger one
+    std::vector<std::string> keys;
+    for (int i = 0; i < 40; ++i) {
+      keys.push_back("big " + std::to_string(i));
+    }
+    for (int frame = 0; frame < 10; ++frame) {
+      (void)Frame(cache, keys, 300, 300);
+    }
+    EXPECT_EQ(cache.Side(), UiRasterCache::kLargeSize);
+    EXPECT_FALSE(cache.Resting());
+    int hits = 0;
+    for (const bool hit : Frame(cache, keys, 300, 300)) {
+      hits += hit ? 1 : 0;
+    }
+    EXPECT_EQ(hits, 40);
+    UiRasterCache::Slot slot;
+    bool queue = false;
+    for (const std::string& key : keys) {
+      ASSERT_TRUE(cache.Find(key, 300, 300, slot, queue));
+      EXPECT_LE(slot.x + slot.w, UiRasterCache::kLargeSize);
+      EXPECT_LE(slot.y + slot.h, UiRasterCache::kLargeSize);
+    }
+  }
+
   // A piece read from the texture, and its ticket.
   UiRasterCache::Ticket Ready(
     UiRasterCache& cache,
@@ -181,7 +271,7 @@ namespace
     bool queue = false;
     UiRasterCache::Ticket ticket;
     EXPECT_TRUE(cache.Find(key, 100, 40, slot, queue, &ticket));
-    EXPECT_NE(ticket.entry, nullptr);
+    EXPECT_NE(ticket.serial, 0u);
     return ticket;
   }
 
@@ -237,6 +327,59 @@ namespace
       ASSERT_TRUE(over);
       EXPECT_FALSE(cache.Touch(ticket));
     }
+  }
+
+  TEST(
+    UiRasterCache,
+    ForgettingOnePieceLeavesAnotherPiecesTicketAndTheEpoch
+  )
+  {
+    for (const bool moves : {false, true}) {
+      UiRasterCache cache;
+      cache.SetForgetMovesEpoch(moves);
+      const UiRasterCache::Ticket gone = Ready(cache, "gone");
+      const UiRasterCache::Ticket plate = Ready(cache, "plate");
+      const std::uint32_t epoch = cache.Epoch();
+      ASSERT_EQ(cache.Size(), 2u);
+      // "plate" is touched every frame, "gone" never again
+      bool held = true;
+      for (int frame = 0; frame < static_cast<int>(UiRasterCache::kForget) + 100; ++frame) {
+        held = cache.Touch(plate) && held;
+        (void)Frame(cache, {}, 0, 0);
+      }
+      EXPECT_EQ(cache.Size(), 1u) << moves;
+      EXPECT_FALSE(cache.Touch(gone)) << moves;
+      // the switch's old way ends every ticket with the forgotten piece; the default ends only that piece's
+      EXPECT_EQ(held, !moves);
+      EXPECT_EQ(cache.Touch(plate), !moves);
+      EXPECT_EQ(cache.Epoch() == epoch, !moves);
+      // either way the piece itself is still in the texture
+      EXPECT_TRUE(Frame(cache, {"plate"}, 100, 40)[0]) << moves;
+    }
+  }
+
+  TEST(
+    UiRasterCache,
+    AForgottenPiecesTicketNeverReadsThePieceThatTookItsPlace
+  )
+  {
+    UiRasterCache cache;
+    const UiRasterCache::Ticket old = Ready(cache, "old");
+    for (int frame = 0; frame < static_cast<int>(UiRasterCache::kForget) + 100; ++frame) {
+      (void)Frame(cache, {}, 0, 0);
+    }
+    ASSERT_EQ(cache.Size(), 0u);
+    // the next piece is kept where the forgotten one was
+    const UiRasterCache::Ticket next = Ready(cache, "next");
+    EXPECT_EQ(next.handle, old.handle);
+    EXPECT_NE(next.serial, old.serial);
+    EXPECT_TRUE(cache.Touch(next));
+    EXPECT_FALSE(cache.Touch(old));
+    UiRasterCache::Ticket none;
+    EXPECT_FALSE(cache.Touch(none));
+    UiRasterCache::Ticket far = next;
+    far.handle = 100000u;
+    EXPECT_FALSE(cache.Touch(far));
   }
 
   TEST(

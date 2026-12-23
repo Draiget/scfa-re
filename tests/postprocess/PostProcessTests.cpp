@@ -1,11 +1,12 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Host tests of the post-process shaders (src/moho/render/SmaaShader.h, PostShader.h, FxaaShader.h): the real shaders
 // run on a software Direct3D 11 device (WARP) over synthetic images whose answer is known. SMAA leaves flat areas and
 // straight edges exactly as they are and moves the staircase of a slanted edge much closer to the exact pixel coverage
 // of the line it was drawn from; the sharpening of ren_Sharpen leaves flat areas and full-contrast edges alone and adds
 // contrast to soft edges; the grade leaves grey alone and lifts the saturation of dull colours more than that of strong
-// ones; FXAA leaves flat areas alone and smooths a staircase.
+// ones; FXAA leaves flat areas alone and smooths a staircase. The grass shaders (GrassCoverShader.h) compile, every
+// entry point.
 
 #define NOMINMAX
 #include <d3d11.h>
@@ -13,16 +14,30 @@
 #include <wrl/client.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <functional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include "moho/render/FxaaShader.h"
+#include "moho/terrain/StratumMaskRange.h"
+#include "moho/render/AtmosphereShader.h"
+#include "moho/render/HdrShader.h"
+#include "moho/render/SkySimShader.h"
+#include "moho/render/WideBloomShader.h"
+#include "moho/render/GrassCoverShader.h"
+#include "moho/render/GroundPlantsShader.h"
+#include "moho/render/GroundStonesShader.h"
+#include "moho/render/GroundPatchShader.h"
+#include "moho/render/HitMarks.h"
+#include "moho/render/HitMarksShader.h"
+#include "moho/render/WreckGroundShader.h"
 #include "moho/render/PostShader.h"
 #include "moho/render/SmaaShader.h"
 
@@ -255,13 +270,14 @@ namespace
       return ToImage(Read(out));
     }
 
-    // PostPS over a grey image: sharpening 0..1 (negative: off), vibrance, contrast. Alpha is not written by the
-    // program.
+    // PostPS over a grey image: sharpening 0..1 (negative: off), vibrance, contrast, film colour (0: off). Alpha is
+    // not written by the program.
     std::vector<std::uint8_t> PostBytes(
       const std::vector<std::uint8_t>& bytes,
       const float sharpen,
       const float vibrance,
-      const float contrast
+      const float contrast,
+      const float film = 0.0f
     )
     {
       Target source = MakeTarget(bytes.data());
@@ -274,7 +290,7 @@ namespace
         sharpen,
         vibrance,
         contrast,
-        0.0f
+        film
       };
       context->UpdateSubresource(constants.Get(), 0, nullptr, values, 0, 0);
       Draw(post.Get(), out, source.srv.Get(), nullptr, postVertexShader.Get(), true);
@@ -518,6 +534,30 @@ TEST_F(
 
 TEST_F(
   PostProcessShaders,
+  SharpeningHardlyDeepensGrain
+)
+{
+  const Image grain = Filled([](int x, int y) {
+    std::uint32_t h = (static_cast<std::uint32_t>(x) * 73856093U) ^ (static_cast<std::uint32_t>(y) * 19349663U);
+    h ^= h >> 13U;
+    h *= 0x5bd1e995U;
+    h ^= h >> 15U;
+    return 0.25f + 0.2f * static_cast<float>(h & 0xFFU) / 255.0f;
+  });
+  const Image sharp = runner.Sharpen(grain, 1.0f);
+  const auto roughness = [](const Image& image) {
+    double sum = 0.0;
+    for (std::size_t i = 1U; i < image.size(); ++i) {
+      sum += std::abs(image[i] - image[i - 1U]);
+    }
+    return sum;
+  };
+  std::printf("sharpened grain: %.2f times as rough\n", roughness(sharp) / roughness(grain));
+  Check(roughness(sharp) < roughness(grain) * 1.4, "grain grows by less than 40 % at full strength");
+}
+
+TEST_F(
+  PostProcessShaders,
   SharpeningAddsContrastToSoftEdgesMoreWithMoreStrength
 )
 {
@@ -585,6 +625,70 @@ TEST_F(
   );
 }
 
+// The film grade (ren_Grade 2: vibrance -0.25, colour 0.85) calms colour, dull colours most, and lifts dark tones a
+// little while pure black (the map's edge, the shroud) stays black.
+TEST_F(
+  PostProcessShaders,
+  FilmGradeCalmsDullColoursMoreThanTeamColours
+)
+{
+  const auto pixels = [](const std::uint8_t r, const std::uint8_t g, const std::uint8_t b) {
+    std::vector<std::uint8_t> bytes(kWidth * kHeight * 4);
+    for (int i = 0; i < kWidth * kHeight; ++i) {
+      bytes[i * 4 + 0] = r;
+      bytes[i * 4 + 1] = g;
+      bytes[i * 4 + 2] = b;
+      bytes[i * 4 + 3] = 255;
+    }
+    return bytes;
+  };
+  const int at = (30 * kWidth + 40) * 4;
+  const auto saturation = [at](const std::vector<std::uint8_t>& bytes) {
+    return static_cast<float>(
+      std::max({bytes[at], bytes[at + 1], bytes[at + 2]}) - std::min({bytes[at], bytes[at + 1], bytes[at + 2]})
+    );
+  };
+  const auto film = [&](const std::vector<std::uint8_t>& in) {
+    return runner.PostBytes(in, -1.0f, -0.25f, 0.0f, 0.85f);
+  };
+  const std::vector<std::uint8_t> grey = film(pixels(120, 120, 120));
+  Check(saturation(grey) <= 1.0f, "the film grade leaves grey grey");
+  const std::vector<std::uint8_t> black = film(pixels(0, 0, 0));
+  Check(black[at] == 0 && black[at + 1] == 0 && black[at + 2] == 0, "the film grade leaves pure black black");
+  const std::vector<std::uint8_t> dark = film(pixels(12, 12, 12));
+  Check(dark[at] >= 14 && dark[at] <= 18, "the film grade lifts dark tones a little");
+  const std::vector<std::uint8_t> dullIn = pixels(110, 120, 80);
+  const std::vector<std::uint8_t> strongIn = pixels(220, 40, 40);
+  const float dullKept = saturation(film(dullIn)) / saturation(dullIn);
+  const float strongKept = saturation(film(strongIn)) / saturation(strongIn);
+  std::printf(
+    "film grade: dull colour keeps %.0f %%, strong colour %.0f %% of its saturation\n",
+    100.0f * dullKept,
+    100.0f * strongKept
+  );
+  Check(dullKept < 0.75f, "the film grade calms a dull colour");
+  Check(strongKept > dullKept, "a strong colour keeps more of its colour than a dull one");
+  Check(strongKept > 0.6f, "team colours stay recognisable");
+  // At the High preset's constants (sharpening 0.5, contrast 0.15; a flat image, so sharpening adds nothing).
+  const auto high = [&](const std::vector<std::uint8_t>& in) {
+    return runner.PostBytes(in, 0.5f, -0.25f, 0.15f, 0.85f);
+  };
+  const float dullHigh = saturation(high(dullIn)) / saturation(dullIn);
+  const float strongHigh = saturation(high(strongIn)) / saturation(strongIn);
+  const std::vector<std::uint8_t> blackHigh = high(pixels(0, 0, 0));
+  const std::vector<std::uint8_t> darkHigh = high(pixels(12, 12, 12));
+  std::printf(
+    "film grade at High: dull keeps %.0f %%, strong %.0f %%, black %d, dark 12 -> %d\n",
+    100.0f * dullHigh,
+    100.0f * strongHigh,
+    blackHigh[at],
+    darkHigh[at]
+  );
+  Check(strongHigh > dullHigh && strongHigh > 0.6f, "at High's constants team colours keep more than dull ones");
+  Check(blackHigh[at] == 0, "at High's constants pure black stays black");
+  Check(darkHigh[at] >= 12 && darkHigh[at] <= 18, "at High's constants dark tones keep about their level");
+}
+
 TEST_F(
   PostProcessShaders,
   FxaaLeavesFlatAreasAndSmoothsAStaircase
@@ -607,4 +711,263 @@ TEST_F(
   }
   std::printf("FXAA: mean error in the band %.4f aliased, %.4f filtered\n", before / 5.0, after / 5.0);
   Check(after < 0.9 * before, "FXAA moves a slanted edge closer to the exact coverage");
+}
+
+// The HDR pass (its exposure meter included), the bloom's halvings and the sky's cloud shadows compile at every entry
+// point, as the grass does below: a compile error would only show as a pass that silently stays off.
+TEST(
+  HdrBloomSkyShaders,
+  EveryEntryCompiles
+)
+{
+  struct Entry
+  {
+    const char* source;
+    std::size_t bytes;
+    const char* name;
+    const char* profile;
+  };
+  const Entry entries[] = {
+    {moho::kHdrShaderSource, sizeof(moho::kHdrShaderSource) - 1U, "HdrVS", "vs_5_0"},
+    {moho::kHdrShaderSource, sizeof(moho::kHdrShaderSource) - 1U, "HdrPS", "ps_5_0"},
+    {moho::kHdrShaderSource, sizeof(moho::kHdrShaderSource) - 1U, "HdrMaskPS", "ps_5_0"},
+    {moho::kHdrShaderSource, sizeof(moho::kHdrShaderSource) - 1U, "HdrMaskAddPS", "ps_5_0"},
+    {moho::kHdrShaderSource, sizeof(moho::kHdrShaderSource) - 1U, "HdrClampPS", "ps_5_0"},
+    {moho::kHdrShaderSource, sizeof(moho::kHdrShaderSource) - 1U, "HdrRecutPS", "ps_5_0"},
+    {moho::kHdrShaderSource, sizeof(moho::kHdrShaderSource) - 1U, "ExposureCS", "cs_5_0"},
+    {moho::kWideBloomShaderSource, sizeof(moho::kWideBloomShaderSource) - 1U, "WideVS", "vs_5_0"},
+    {moho::kWideBloomShaderSource, sizeof(moho::kWideBloomShaderSource) - 1U, "DownPS", "ps_5_0"},
+    {moho::kWideBloomShaderSource, sizeof(moho::kWideBloomShaderSource) - 1U, "DownHdrPS", "ps_5_0"},
+    {moho::kWideBloomShaderSource, sizeof(moho::kWideBloomShaderSource) - 1U, "UpPS", "ps_5_0"},
+    {moho::kSkySimShaderSource, sizeof(moho::kSkySimShaderSource) - 1U, "CloudShadowCS", "cs_5_0"},
+    {moho::kSkySimShaderSource, sizeof(moho::kSkySimShaderSource) - 1U, "CloudShadowPS", "ps_5_0"},
+    {moho::kSkySimShaderSource, sizeof(moho::kSkySimShaderSource) - 1U, "SkyPS", "ps_5_0"},
+    {moho::kSkySimShaderSource, sizeof(moho::kSkySimShaderSource) - 1U, "HorizonCS", "cs_5_0"},
+    {moho::kAtmosphereShaderSource, sizeof(moho::kAtmosphereShaderSource) - 1U, "AtmosphereCS", "cs_5_0"},
+    {moho::kAtmosphereShaderSource, sizeof(moho::kAtmosphereShaderSource) - 1U, "FroxelCS", "cs_5_0"},
+    {moho::kAtmosphereShaderSource, sizeof(moho::kAtmosphereShaderSource) - 1U, "FroxelIntegrateCS", "cs_5_0"},
+    {moho::kAtmosphereShaderSource, sizeof(moho::kAtmosphereShaderSource) - 1U, "FroxelApplyCS", "cs_5_0"},
+    {moho::kAtmosphereShaderSource, sizeof(moho::kAtmosphereShaderSource) - 1U, "AtmosphereCompositePS", "ps_5_0"},
+    {moho::kAtmosphereShaderSource, sizeof(moho::kAtmosphereShaderSource) - 1U, "AtmosphereGlowPS", "ps_5_0"},
+  };
+  for (const Entry& entry : entries) {
+    ComPtr<ID3DBlob> code;
+    ComPtr<ID3DBlob> errors;
+    const HRESULT result = D3DCompile(
+      entry.source, entry.bytes, entry.name, nullptr, nullptr, entry.name, entry.profile, 0U, 0U, &code, &errors
+    );
+    EXPECT_TRUE(SUCCEEDED(result)) << entry.name << ": "
+                                   << (errors ? static_cast<const char*>(errors->GetBufferPointer()) : "?");
+  }
+}
+
+// The masks as each terrain shader reads them: the original and half-range shaders through saturate(2m - 1), the 1xx
+// and 2xx ones with the eighth stratum as roughness, not a layer.
+TEST(
+  StratumMaskRange,
+  FollowsTheTerrainShaders
+)
+{
+  EXPECT_EQ(moho::TERRAIN_RemappedStrata("TTerrain"), 0xFF);
+  EXPECT_EQ(moho::TERRAIN_RemappedStrata("TTerrainXP"), 0xFF);
+  EXPECT_EQ(moho::TERRAIN_RemappedStrata("Terrain301"), 0xFF);
+  EXPECT_EQ(moho::TERRAIN_RemappedStrata("Terrain250B"), 0x7F);
+  EXPECT_EQ(moho::TERRAIN_RemappedStrata("Terrain050"), 0xFF);
+  EXPECT_EQ(moho::TERRAIN_RemappedStrata("Terrain200"), 0);
+  EXPECT_EQ(moho::TERRAIN_RemappedStrata("terrainpbr"), 0);
+  EXPECT_TRUE(moho::TERRAIN_EighthStratumIsLayer("TTerrainXP"));
+  EXPECT_TRUE(moho::TERRAIN_EighthStratumIsLayer("Terrain301"));
+  EXPECT_TRUE(moho::TERRAIN_EighthStratumIsLayer("Terrain050"));
+  EXPECT_FALSE(moho::TERRAIN_EighthStratumIsLayer("Terrain250B"));
+  EXPECT_FALSE(moho::TERRAIN_EighthStratumIsLayer("terrain101"));
+  // the two original shaders draw four strata: the grass must not read what their maps hold in the second mask
+  EXPECT_FALSE(moho::TERRAIN_BlendsSecondMask("TTerrain"));
+  EXPECT_FALSE(moho::TERRAIN_BlendsSecondMask("TTerrainGlow"));
+  EXPECT_TRUE(moho::TERRAIN_BlendsSecondMask("TTerrainXP"));
+  EXPECT_TRUE(moho::TERRAIN_BlendsSecondMask("Terrain301"));
+}
+
+// Grass grows where the map's layers are grass, not where the lit colour looks green: a shadow or a light takes none
+// away. Layers without a texture count for nothing, and snow over a grass layer keeps it bare. Rock layers lay pebbles
+// unless the ground looks green.
+TEST(
+  GrassCoverShader,
+  PlacesByTheLayerMasks
+)
+{
+  const std::string_view source(moho::kGrassCoverShaderSource);
+  for (const std::string_view need :
+       {"Strata.x > 0.5 ? GrassMaterial(xz, colour) : GrassLikeness(colour)",
+        "Strata.x > 0.5 ? GrassMaterial(xz, colour, stony, sand, snowLayer) : GrassLikeness(colour)",
+        "if (grass > 1.5) {",
+        // white ground counts as snow only where snow can lie: a bright light on a meadow takes no grass away
+        "saturate(known * (1.0 - Layers[2].w * GrassSnowLikeness(colour)))",
+        // a layer without a texture counts for nothing: the lit colour (a light on the ground) never decides
+        "if (grass < 0.0) {",
+        "stony += weight * (stones >= 4.0 ? stones - 4.0 : stones);",
+        "left *= 1.0 - masks[i];",
+        "saturate(masks[s] * 2.0 - 1.0)",
+        "masks[7] = 0.0;",
+        "Layers[2].z > 0.5 ? GrassMaskAt(StratumMaskB, uv) : float4(0.0, 0.0, 0.0, 0.0)",
+        "Texture2D<float4> StratumMaskB : register(t8);"}) {
+    EXPECT_NE(source.find(need), std::string_view::npos) << need;
+  }
+}
+
+// Added in our engine implementation: a stone's or a plant's shadow is a flat quad over ground that is not flat. Held
+// only centimetres off it, parts of it sink into the ground, and which parts changes as the camera moves: it blinks.
+TEST(
+  GroundStonesShader,
+  HoldsItsShadowOffTheGround
+)
+{
+  const std::string_view stones(moho::kGroundStonesShaderSource);
+  EXPECT_NE(
+    stones.find("normalize(Eye.xyz - ground) * (0.10 + 0.0075 * length(Eye.xyz - ground))"), std::string_view::npos
+  );
+  // the plants lay theirs through the same function
+  const std::string_view plants(moho::kGroundPlantsShaderSource);
+  EXPECT_NE(plants.find("return StoneShadowOf(vertex, plant,"), std::string_view::npos);
+}
+
+// Added in our engine implementation: snow whitens the ground, and a stone must neither move nor change its size with
+// it, so nothing that places one may read the ground's colour or the snow on it (`cover` is only its look).
+TEST(
+  GrassCoverShader,
+  StonesLieWhereTheMapPutsThem
+)
+{
+  const std::string_view source(moho::kGrassCoverShaderSource);
+  const std::size_t chance = source.find("const float stoneChance =");
+  const std::size_t chanceEnd = source.find("const float beside", chance);
+  const std::size_t stone = source.find("const float larger = GrassHash", chanceEnd);
+  const std::size_t stoneEnd = source.find("} else if (pick < grassChance)", stone);
+  ASSERT_NE(stoneEnd, std::string_view::npos);
+  for (const std::string_view part :
+       {source.substr(chance, chanceEnd - chance), source.substr(stone, stoneEnd - stone)}) {
+    for (const std::string_view weather : {"colour", "cover", "lit", "grassy"}) {
+      EXPECT_EQ(part.find(weather), std::string_view::npos) << weather << " in: " << part;
+    }
+  }
+}
+
+// Added in our engine implementation: the shaders of what is laid on the ground compile (ren_WreckGround,
+// ren_HitMarks).
+TEST(
+  GroundPatchShaders,
+  EveryEntryCompiles
+)
+{
+  const std::string wreck = std::string(moho::kGroundPatchShaderSource) + moho::kWreckGroundShaderSource;
+  const std::string marks = std::string(moho::kGroundPatchShaderSource) + moho::kHitMarksShaderSource;
+  struct Entry
+  {
+    const std::string& source;
+    const char* name;
+    const char* profile;
+  };
+  for (const auto& [source, name, profile] :
+       {Entry{wreck, "ScorchVS", "vs_5_0"},
+        Entry{wreck, "ScorchPS", "ps_5_0"},
+        Entry{wreck, "EmberPS", "ps_5_0"},
+        Entry{wreck, "PieceVS", "vs_5_0"},
+        Entry{wreck, "PiecePS", "ps_5_0"},
+        Entry{marks, "MarkVS", "vs_5_0"},
+        Entry{marks, "MarkPS", "ps_5_0"},
+        Entry{marks, "MarkDepthCS", "cs_5_0"}}) {
+    ComPtr<ID3DBlob> code;
+    ComPtr<ID3DBlob> errors;
+    const HRESULT result =
+      D3DCompile(source.data(), source.size(), "ground", nullptr, nullptr, name, profile, 0U, 0U, &code, &errors);
+    EXPECT_TRUE(SUCCEEDED(result)) << name << ": "
+                                   << (errors ? static_cast<const char*>(errors->GetBufferPointer()) : "?");
+  }
+}
+
+// Added in our engine implementation: every entry point of ren_Grass's shaders compiles (the engine builds them with
+// DXC for Direct3D 12 and Vulkan; this compiler catches the same mistakes in the shared HLSL).
+TEST(
+  GrassCoverShader,
+  EveryEntryCompiles
+)
+{
+  struct Entry
+  {
+    const char* name;
+    const char* profile;
+  };
+  const Entry entries[] = {
+    {"GrassClearCS", "cs_5_0"},
+    {"GrassCullCS", "cs_5_0"},
+    {"GrassDecalMaskCS", "cs_5_0"},
+    {"GrassVS", "vs_5_0"},
+    {"GrassPS", "ps_5_0"},
+    {"GrassCarpetCS", "cs_5_0"},
+    {"GrassCarpetVS", "vs_5_0"},
+    {"GrassCarpetPS", "ps_5_0"},
+    {"StoneVS", "vs_5_0"},
+    {"StoneNearVS", "vs_5_0"},
+    {"StonePS", "ps_5_0"},
+    {"StoneShadowVS", "vs_5_0"},
+    {"StoneShadowNearVS", "vs_5_0"},
+    {"StoneShadowPS", "ps_5_0"},
+    {"PlantLeavesVS", "vs_5_0"},
+    {"PlantStalksVS", "vs_5_0"},
+    {"PlantPS", "ps_5_0"},
+    {"PlantLeavesShadowVS", "vs_5_0"},
+    {"PlantStalksShadowVS", "vs_5_0"},
+    {"PlantShadowPS", "ps_5_0"},
+  };
+  // the stones' and plants' shaders follow the grass's in one source, as GrassCover builds them
+  const std::string source =
+    std::string(moho::kGrassCoverShaderSource) + moho::kGroundStonesShaderSource + moho::kGroundPlantsShaderSource;
+  for (const Entry& entry : entries) {
+    ComPtr<ID3DBlob> code;
+    ComPtr<ID3DBlob> errors;
+    const HRESULT result = D3DCompile(
+      source.c_str(), source.size(), "grass", nullptr, nullptr, entry.name, entry.profile, 0U, 0U, &code, &errors
+    );
+    EXPECT_TRUE(SUCCEEDED(result)) << entry.name << ": "
+                                   << (errors ? static_cast<const char*>(errors->GetBufferPointer()) : "?");
+  }
+}
+
+// A crater lies in the middle of the scorch the game laid, which is stored by a corner of its turned square.
+TEST(
+  HitMarks,
+  LieInTheMiddleOfTheScorch
+)
+{
+  const std::array<float, 2> plain = moho::DecalMiddle(10.0f, 20.0f, 4.0f, 6.0f, 0.0f);
+  EXPECT_FLOAT_EQ(plain[0], 12.0f);
+  EXPECT_FLOAT_EQ(plain[1], 23.0f);
+  // a quarter turn carries the square's first side along z and its second against x
+  const std::array<float, 2> turned = moho::DecalMiddle(10.0f, 20.0f, 4.0f, 6.0f, 1.57079633f);
+  EXPECT_NEAR(turned[0], 7.0f, 1.0e-4f);
+  EXPECT_NEAR(turned[1], 22.0f, 1.0e-4f);
+  // a nuke's scorch, sixty across: its corner is some forty-two from where the missile fell
+  const std::array<float, 2> wide = moho::DecalMiddle(0.0f, 0.0f, 60.0f, 60.0f, 0.7f);
+  EXPECT_NEAR(std::hypot(wide[0], wide[1]), 42.4264f, 1.0e-3f);
+}
+
+// A shell digs as wide as it burns; a nuke's scorch, sixty across, leaves a crater no wider than a large bomb's and
+// burnt ground with no crater that keeps inside the scorch the game would have laid.
+TEST(
+  HitMarks,
+  LargeBlastsDigSmallAndBurnWide
+)
+{
+  const moho::HitMarkSize shell = moho::HitMarkSizeOf(3.0f, false);
+  EXPECT_FLOAT_EQ(shell.crater, 0.75f);
+  EXPECT_FLOAT_EQ(shell.burnt, 0.0f);
+  const moho::HitMarkSize nuke = moho::HitMarkSizeOf(60.0f, false);
+  EXPECT_FLOAT_EQ(nuke.crater, 4.5f);
+  EXPECT_GT(nuke.burnt, 15.0f);
+  EXPECT_LE(nuke.burnt * 1.6f, 30.0f + 1.0e-3f); // the soot's reach against half the scorch
+  const moho::HitMarkSize commander = moho::HitMarkSizeOf(20.0f, true);
+  EXPECT_NEAR(commander.crater, 2.78f, 1.0e-3f);
+  EXPECT_FLOAT_EQ(commander.burnt, 6.25f);
+  // the shader tells burnt ground with no crater by its depth, and draws it with soot alone
+  const std::string marks = moho::kHitMarksShaderSource;
+  EXPECT_NE(marks.find("if (pit <= 0.0) {"), std::string::npos);
 }

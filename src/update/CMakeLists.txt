@@ -10,8 +10,7 @@ add_library(scfa_update STATIC
   PhoneShareApk.cpp
   ReleaseSigning.cpp
   ResumableDownload.cpp
-  UpdateRules.cpp
-  Utf8Path.cpp)
+  UpdateRules.cpp)
 target_include_directories(scfa_update PUBLIC "${PROJECT_SOURCE_DIR}/src")
 # The settings and folders are read with plain getenv and _wgetenv, as scfa_engine does.
 if(SCFA_PLATFORM_WINDOWS)

@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Plan WP9.3 (hosting): the sim's effect classes run in a manager with no sim (moho/effects/rendering/
 // CHostedEffectManager.h) over a host and follow targets (EffectHost.h), and the server-mode client's follow target
 // (remote/client/EffectHosting.h). No window, no GPU: emitters without textures, beams without a camera.
@@ -13,6 +13,8 @@
 #include <gtest/gtest.h>
 
 #include <memory>
+#include "moho/animation/CAniPose.h"
+#include "moho/animation/CAniSkel.h"
 #include "moho/effects/rendering/CEffectImpl.h"
 #include "moho/effects/rendering/CEfxBeam.h"
 #include "moho/effects/rendering/CHostedEffectManager.h"
@@ -400,6 +402,38 @@ TEST(
   const VTransform local = target.BoneLocal(3);
   EXPECT_FLOAT_EQ(local.pos_.x, 0.0f);
   EXPECT_FLOAT_EQ(local.orient_.w, 1.0f);
+}
+
+// An own unit the screen draws ahead of the data: its effects follow where it is drawn, its bones included, not the
+// data's place the pose was posed at, which stands the lead behind.
+TEST(
+  EffectHosting,
+  ALedUnitsEffectsFollowWhereItIsDrawn
+)
+{
+  using scfa::remote::client::CClientFollowTarget;
+  auto pose = std::make_shared<moho::CAniPose>(moho::CAniSkel::GetDefaultSkeleton(), 1.0f);
+  VTransform data{};
+  data.pos_ = moho::math::Vector3f(10.0f, 1.0f, 4.0f);
+  pose->SetWorldTransform(data);
+  CClientFollowTarget::SState state;
+  state.isUnit = true;
+  state.current = data;
+  state.pending = data;
+  state.pose = pose;
+  CClientFollowTarget target;
+  target.Update(state);
+  EXPECT_NEAR(target.BoneWorld(0).pos_.x, 10.0f, 1e-5f); // not led: the pose's bone, where the data has it
+
+  state.led = true;
+  state.current.pos_ = moho::math::Vector3f(13.0f, 1.0f, 4.0f);
+  state.pending.pos_ = moho::math::Vector3f(14.0f, 1.0f, 4.0f);
+  target.Update(state);
+  EXPECT_NEAR(target.Current().pos_.x, 13.0f, 1e-6f);
+  EXPECT_NEAR(target.Pending().pos_.x, 14.0f, 1e-6f);
+  const VTransform bone = target.BoneWorld(0);
+  EXPECT_NEAR(bone.pos_.x, 14.0f, 1e-5f);
+  EXPECT_NEAR(bone.pos_.z, 4.0f, 1e-5f);
 }
 
 namespace

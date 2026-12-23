@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation: the FAF servers and the game's sign-in
 // folder (FafServers.h).
 
@@ -10,6 +10,7 @@
 #include <system_error>
 
 #include "platform/EnvNames.h"
+#include "platform/PlatformDefines.h"
 #include "update/Utf8Path.h"
 
 namespace scfa::update
@@ -101,6 +102,40 @@ namespace scfa::update
       std::filesystem::rename(old, folder, error);
       if (error) {
         return old;
+      }
+    }
+    return folder;
+  }
+
+  std::filesystem::path GameCacheFolder()
+  {
+#if SCFA_PLATFORM_ANDROID // a phone's storage fills up; a desktop has no system that would empty this folder
+    static const std::filesystem::path folder = CacheFolderIn(moho::PathFromEnv("XDG_CACHE_HOME"), GameDataFolder());
+    return folder;
+#else
+    return GameDataFolder();
+#endif
+  }
+
+  std::filesystem::path CacheFolderIn(
+    const std::filesystem::path& cache,
+    const std::filesystem::path& data
+  )
+  {
+    if (cache.empty()) {
+      return data;
+    }
+    const std::filesystem::path folder = cache / "scfa-re" / "online";
+    for (const char* name : {"gamefiles", "map_generator", "partial", "replays", "thumbnails"}) {
+      std::error_code error;
+      if (!std::filesystem::is_directory(data / name, error)) {
+        continue;
+      }
+      std::filesystem::create_directories(folder, error);
+      std::filesystem::rename(data / name, folder / name, error);
+      if (error) {
+        // It is in the cache already, or can't go there: it can be had again.
+        std::filesystem::remove_all(data / name, error);
       }
     }
     return folder;

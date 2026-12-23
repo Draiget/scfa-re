@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 // Added in our engine implementation: the interface as one instanced draw (`ren_GpuText`, `ren_GpuUiQuads`,
@@ -26,6 +26,7 @@
 #include <memory>
 #include "moho/math/VMatrix4.h"
 #include "moho/render/d3d/CD3DPrimBatcher.h"
+#include "moho/ui/UiKeptBlocks.h"
 #include "moho/ui/UiRasterCache.h"
 #include "moho/ui/UiShape.h"
 
@@ -50,6 +51,8 @@ namespace moho
   extern bool ren_GpuUiQuads;
   extern bool ren_GpuUiRgbaQuads;
   extern bool ren_UiSvgPictures;
+  /// `ren_UiShapeInterior`: a filled box's middle is shaded by the shader's short path (UiShapeQuad::mInterior).
+  extern bool ren_UiShapeInterior;
   /// `ren_UiRasterCache`: unchanging vector shapes and pictures are drawn once into a texture and read from it.
   extern bool ren_UiRasterCache;
 
@@ -65,13 +68,21 @@ namespace moho
     float mPixelRange = 0.0f;  // screen pixels covered by the distance range; 0 for an image quad
     std::uint32_t mKind = 0u;  // 0 image or glyph, 1 vector shape (UiShape.h), 2 vector picture (UiVecPack.h),
                                // 3 a shape and 4 a picture read from the raster cache (UiRasterCache.h)
+                               // 5 an image from the uncompressed atlas, 7 a box's middle (UiShapeInteriorShade),
+                               // 8 two boxes' middles at once (the shape after this one under this one)
     std::uint32_t mShape = 0u; // the shape's place among this draw's shapes; a picture's index in the pack
   };
   static_assert(sizeof(MsdfUiQuad) == 96, "MsdfUiQuad must match QuadInstance");
 
   /// `ui_RetainedDraw`: a control's vector pieces read from the raster cache are queued again as they were while
   /// nothing they are made from changed, instead of being worked out and looked up each frame.
+  /// `ren_UiShapeMergeMiddles`: two filled boxes of one control too large for the raster cache, with only hollow
+  /// layers between them, draw their shared middle in one pass (CMauiBitmap::QueueShapeLayers).
+  extern bool ren_UiShapeMergeMiddles;
+
   extern bool ui_RetainedDraw;
+  extern bool ren_UiShapeStacks;
+  extern bool ui_DrawLayers;
 
   /**
    * Added in our engine implementation: the quads one control queued when every piece came from the raster cache,
@@ -99,6 +110,16 @@ namespace moho
     const void* pageTexture = nullptr;
     std::shared_ptr<CD3DDynamicTextureSheet> page;
     float cursor[3] = {};
+  };
+
+  /** Added in our engine implementation (ui_KeptBlocks): the quads of neighbouring controls, in one draw's order. */
+  struct MsdfKeptQuads final : UiKeptContent
+  {
+    std::vector<MsdfUiQuad> quads;
+    std::vector<UiRasterCache::Ticket> tickets;
+    std::shared_ptr<CD3DDynamicTextureSheet> page; // the glyphs' atlas page, when there are any
+    const void* pageTexture = nullptr;
+    std::uint32_t draw = 0u; // the draw they were recorded in
   };
 
   class MsdfTextGpuRenderer
@@ -136,8 +157,24 @@ namespace moho
     /**
      * Adds one vector shape (`UiShapeBuild`'s result) tinted by `color` (ARGB). False when it has to be drawn
      * some other way: the path is off, or the caller draws with a technique other than the UI's.
+     * Added in our engine implementation: with `middle` (UiShapeMergeMiddle's rectangle) the box leaves that
+     * rectangle out, and with `under` too it draws there both boxes' middles at once, `under`'s first.
      */
-    [[nodiscard]] bool QueueShape(CD3DPrimBatcher& batcher, const UiShapeQuad& shape, std::uint32_t color);
+    [[nodiscard]] bool QueueShape(
+      CD3DPrimBatcher& batcher,
+      const UiShapeQuad& shape,
+      std::uint32_t color,
+      const float* middle = nullptr,
+      const UiShapeQuad* under = nullptr
+    );
+
+    /**
+     * Added in our engine implementation (ren_UiShapeStacks): a bitmap's `count` layers, all small enough to keep
+     * whole, read from the raster cache as one piece in one quad tinted by `color` (ARGB). False when they must be
+     * queued one by one this time (the path is off, the stack isn't kept yet or can't be): the caller does that.
+     */
+    [[nodiscard]] bool
+    QueueShapeStack(CD3DPrimBatcher& batcher, const UiShapeQuad* layers, std::size_t count, std::uint32_t color);
 
     /**
      * Adds picture `picture` of the interface's vector pack (UI_GetVecPack) over left, top, right, bottom in screen
@@ -165,6 +202,27 @@ namespace moho
      */
     void BeginRetain(MsdfRetained& into, const CD3DPrimBatcher& batcher, bool fromCache = true);
     void EndRetain(bool drawn);
+
+    /**
+     * Added in our engine implementation (ui_KeptBlocks): from BeginPiece on, what one control draws is noted;
+     * PieceKept then tells whether all of it was quads that can be queued again, and AppendPiece adds them.
+     */
+    void BeginPiece();
+    void EndPiece();
+    [[nodiscard]] bool PieceKept() const;
+    [[nodiscard]] bool AppendPiece(MsdfKeptQuads& into) const;
+    /** The piece's quads are `kept`'s from `at` on, which moves past them. */
+    [[nodiscard]] bool PieceMatches(const MsdfKeptQuads& kept, std::size_t& at) const;
+    /** Something was drawn that can't be queued again. */
+    void PieceNotKept();
+    /** The piece's glyphs read `page`. */
+    void PieceReads(const std::shared_ptr<CD3DDynamicTextureSheet>& page);
+    /** What kept quads read is still there and they can join the list now. */
+    [[nodiscard]] bool KeptUsable(CD3DPrimBatcher& batcher, const MsdfKeptQuads& kept);
+    /** Queues kept quads that are KeptUsable again. */
+    void QueueKept(CD3DPrimBatcher& batcher, const MsdfKeptQuads& kept);
+    /** The settings kept quads depend on, in one number. */
+    [[nodiscard]] static std::uint64_t KeptSwitches();
 
     /**
      * Added in our engine implementation: queues `retained` again when every piece is still in the raster cache and
@@ -205,6 +263,19 @@ namespace moho
       float uv[4] = {0.0f, 0.0f, 1.0f, 1.0f}; // the part of the picture shown there
       float originX = 0.0f;
       float originY = 0.0f;
+      bool strip = false; // only the part of the shape in `rect`: a border strip of a box too large to keep whole
+      // A box's middle as one row of texels, one per screen row (it changes only down the box): `rowLen` of them
+      // from screen row `rowTop`, read at local x `rowU`; with `hasUnder`, `under`'s middle under it.
+      bool row = false;
+      bool hasUnder = false;
+      UiShapeQuad under{};
+      float rowTop = 0.0f;
+      float rowU = 0.0f;
+      int rowLen = 0;
+      // A bitmap's layers kept as one piece: `stackCount` shapes of mStackLayers from `stackFirst`, drawn in order.
+      bool stack = false;
+      std::uint32_t stackFirst = 0u;
+      std::uint32_t stackCount = 0u;
     };
 
     /** Draws the pending quads with `program`, `composite` and `cacheMode` (the shader's CacheMode). */
@@ -214,12 +285,48 @@ namespace moho
     /** The file pack `pack` and the Lua-made pictures' pack on the GPU as they are now; false when it can't be. */
     [[nodiscard]] bool UploadVecPacks(const UiVecPack& pack);
     void Push(const MsdfUiQuad& quad);
+    void PushRange(const std::vector<MsdfUiQuad>& quads);
     /** The current technique is the interface's, so quads may join the list. */
     [[nodiscard]] bool TechniqueAllowsQuads();
 
+    // Added in our engine implementation (ui_DrawLayers): a large interface draw the same as last frame's is drawn
+    // once into a layer, premultiplied, and then shown as that layer laid over the screen on the tiles it covers.
+    struct DrawLayer
+    {
+      std::shared_ptr<ID3DRenderTarget> target;
+      std::shared_ptr<scfa::gal::RenderTarget> surface;
+      std::shared_ptr<scfa::gal::GpuBuffer> tiles; // the 64-pixel tiles the draw covers, x | y << 16
+      std::uint32_t tileCount = 0u;
+      std::uint64_t key = 0u;       // DrawKey of the draw it was seen with
+      std::uint64_t lastFrame = 0u; // mLayerFrame when last seen
+      bool valid = false;           // holds that draw
+      int width = 0;
+      int height = 0;
+    };
+    /** What a draw of the pending quads depends on: the quads, shapes, matrices, programs and textures. */
+    [[nodiscard]] std::uint64_t
+    DrawKey(const scfa::gal::GpuProgram* program, const VMatrix4& composite, float alpha) const;
+    /** Draws the pending quads through a layer; false when they are to be drawn directly this frame. */
+    [[nodiscard]] bool DrawThroughLayer(scfa::gal::GpuProgram* program, const VMatrix4& composite, float alpha);
+    [[nodiscard]] bool
+    BuildLayer(DrawLayer& layer, scfa::gal::GpuProgram* program, const VMatrix4& composite, float alpha);
+    void CompositeLayer(const DrawLayer& layer);
+
     std::shared_ptr<scfa::gal::GpuProgram> mProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mCacheProgram; // the same shaders, written as they are into the cache
-    std::shared_ptr<scfa::gal::GpuProgram> mSlimProgram;  // without the shapes' and pictures' own shading
+    // Added in our engine implementation (ren_UiShapeStacks): the cache's shaders laying a stack's layers over each
+    // other
+    std::shared_ptr<scfa::gal::GpuProgram> mCacheStackProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mSlimProgram;   // without the shapes' and pictures' own shading
+    std::shared_ptr<scfa::gal::GpuProgram> mShapesProgram; // without the pictures' own shading
+    // ui_DrawLayers: the three above drawing premultiplied into a layer, and the layer laid over the screen
+    std::shared_ptr<scfa::gal::GpuProgram> mLayerProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mLayerSlimProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mLayerShapesProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mLayerCompositeProgram;
+    DrawLayer mLayers[4];
+    std::uint64_t mLayerFrame = 0u;
+    int mLayerHead = 0; // the head the interface draws into (DrawRasterCache's)
     std::shared_ptr<scfa::gal::GpuBuffer> mBuffer;
     std::shared_ptr<scfa::gal::GpuBuffer> mShapeBuffer;
     // The vector pack as uploaded once (UiVecPack.h), and which UI_SetVecPack it holds; a one-element stand-in
@@ -233,7 +340,8 @@ namespace moho
     std::uint32_t mVecCapacity = 0u;
     std::vector<MsdfUiQuad> mPending;
     std::vector<UiShapeGpu> mPendingShapes;
-    bool mPendingDirect = false; // a pending quad works a shape or picture out in the shader
+    bool mPendingDirect = false;   // a pending quad works a shape or picture out in the shader
+    bool mPendingPictures = false; // and a picture among them (the shapes-only shader can't draw it)
     // The streamed rings (ren_UiStreamBuffers): what the frame being recorded and those in flight used of each, and
     // copied rings for a draw that would reach that.
     static constexpr int kStreamFrames = 4;
@@ -257,13 +365,29 @@ namespace moho
     bool mCheckedTechniqueAllowsQuads = false;
     // The raster cache: its texture, what is in it, and the pieces to draw into it before the next pass.
     std::shared_ptr<ID3DRenderTarget> mCacheTarget;
+    int mCacheTargetSide = 0; // the side mCacheTarget was made with
     std::shared_ptr<scfa::gal::RenderTarget> mCacheSurface;
     UiRasterCache mCache;
     std::vector<CacheJob> mCacheJobs;
+    std::vector<UiShapeQuad> mStackLayers; // the layers of this frame's stack jobs (CacheJob::stack)
     std::string mCacheKey;
-    bool mCacheFailed = false;          // its texture could not be made: everything is drawn directly
+    std::string mPieceKey;     // a strip's or a middle's rows: kept apart, the whole shape's key is queued after them
+    bool mCacheFailed = false; // its texture could not be made: everything is drawn directly
     MsdfRetained* mRetaining = nullptr; // BeginRetain's record, and whether all it got came from the cache
     bool mRetainCached = false;
+    // ui_KeptBlocks: the piece being noted: its quads are mPending's from `first` on while `draw` is the draw's number
+    struct Piece
+    {
+      bool active = false;
+      bool kept = true;
+      bool any = false;
+      std::size_t first = 0u;
+      std::uint32_t draw = 0u;
+      std::vector<UiRasterCache::Ticket> tickets;
+      std::shared_ptr<CD3DDynamicTextureSheet> page;
+    };
+    Piece mPiece;
+    std::uint32_t mDrawNumber = 0u; // counts Flush's draws
     bool mInitialized = false;
     bool mSupported = false;
   };

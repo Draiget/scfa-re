@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/render/shadow/ShadowEffectPatch.h"
 
 #include <cstddef>
@@ -50,6 +50,18 @@ namespace moho::shadowfilter
 // ---- FAF shadow filter (ShadowEffectPatch): filtered shadow-map lookup, see docs/SHADOW_FILTERING.md ----
 float4 @FILTER@;    // x taps (0 = shipped lookup), y radius (texels), z largest radius (texels), w penumbra scale (uv per depth unit)
 float4 @FILTER2@;   // x constant bias scale, y receiver-plane bias scale
+float4 @FILTER3@;   // the fade before the shadow distance: a shadow keeps 1 - saturate(dot(@FILTER3@, (u, v, depth, 1))); 0 = none
+float4 @CLOUDS@[4]; // how much fainter the clouds make a shadow, at 4 by 4 points over the map (a row along u, then v)
+
+// Under a cloud the light comes from the whole sky, and a shadow is faint.
+float ShadowUnderClouds(float lit, float2 uv)
+{
+    float2 at = saturate(uv) * 3.0;
+    float4 u = saturate(1.0 - abs(at.x - float4(0, 1, 2, 3)));
+    float4 v = saturate(1.0 - abs(at.y - float4(0, 1, 2, 3)));
+    float4 rows = float4(dot(@CLOUDS@[0], u), dot(@CLOUDS@[1], u), dot(@CLOUDS@[2], u), dot(@CLOUDS@[3], u));
+    return lerp(lit, 1.0, dot(rows, v));
+}
 
 float4 ShadowFilterTile(float2 uv)
 {
@@ -149,7 +161,9 @@ float ShadowFilterLookup(float4 coords)
         lit += (depth + bias >= z + dot(slope, o)) ? w : 0.0;
         weights += w;
     }
-    return lit / weights;
+    // past the shadow distance the map holds no casters for the ground: fade out before it
+    float keep = saturate(1.0 - dot(@FILTER3@, float4(uv, z, 1.0)));
+    return ShadowUnderClouds(lerp(1.0, lit / weights, keep), uv);
 }
 )HLSL";
 
@@ -170,6 +184,7 @@ float ShadowFilterLookup(float4 coords)
     string BuildLookup(
       const string_view filter,
       const string_view filter2,
+      const string_view filter3,
       const string_view size,
       const string_view bias,
       const string_view sampler,
@@ -180,7 +195,9 @@ float ShadowFilterLookup(float4 coords)
       code = Replace(code, "@SLOPESCALE@", string(filter2) + ".y");
       code = Replace(code, "@BIAS@", string(bias));
       code = Replace(code, "@FILTER2@", filter2);
+      code = Replace(code, "@FILTER3@", filter3);
       code = Replace(code, "@FILTER@", filter);
+      code = Replace(code, "@CLOUDS@", string(filter) + "Clouds");
       code = Replace(code, "@TAPS@", "(int)" + string(filter) + ".x");
       if (tileAware) {
         code = Replace(code, "@TILE@", "tex2Dtile(" + string(sampler) + ", uv)");
@@ -319,6 +336,7 @@ float ShadowFilterLookup(float4 coords)
     string code = BuildLookup(
       "shadowFilter",
       "shadowFilter2",
+      "shadowFilter3",
       "shadowSize",
       "shadowFilter2.x * (shadowBias + 0.001)",
       "shadowSampler",
@@ -414,7 +432,13 @@ float ShadowFilterLookup(float4 coords)
     );
 
     string code = BuildLookup(
-      "ShadowFilter", "ShadowFilter2", "ShadowSize", "ShadowFilter2.x * 0.0003", "ShadowSampler", tileAware
+      "ShadowFilter",
+      "ShadowFilter2",
+      "ShadowFilter3",
+      "ShadowSize",
+      "ShadowFilter2.x * 0.0003",
+      "ShadowSampler",
+      tileAware
     );
     code += R"HLSL(
 // The sun term at a shadow coordinate (xy = uv, z = depth from the light): the filtered lookup, or the shipped one (the blurred G channel).

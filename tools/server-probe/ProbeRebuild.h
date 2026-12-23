@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 #include <functional>
@@ -74,6 +74,11 @@ namespace scfa::probe
 
     /** A whole `SessionTables` message (plan WP11 step 4). */
     void OnTables(std::span<const std::uint8_t> message);
+    /**
+     * A whole `ContentNames` message: the views' blueprints and meshes are read through the server's names, as the game
+     * client reads them (`CServerViewClient::UseServerContent`). Held until `GameInfo` starts the rebuilder.
+     */
+    void OnContentNames(std::span<const std::uint8_t> message);
 
     /** The match's rules are loaded (from the file, or from the server's `LaunchInfo`). */
     [[nodiscard]] bool HasRules() const noexcept;

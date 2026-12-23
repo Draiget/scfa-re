@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 // Added in our engine implementation (issue #480): the touch layer (docs/TOUCH_CONTROLS.md "Fingers as a mouse",
@@ -11,12 +11,14 @@
 
 namespace moho::touch
 {
-  // Whether fingers are the layer's at all, and how a game takes them: as the mouse the game was made for, or Griff.
+  // Whether fingers are the layer's at all, and how a game takes them: as the mouse the game was made for, or Griff,
+  // or Griff with what is still being tried out in it (docs/TOUCH_CONTROLS.md "Griff Enhanced").
   enum class Scheme
   {
     kOff,
     kMouse,
     kGriff,
+    kGriffEnhanced,
   };
 
   // The scheme from now on: a gesture under way ends, and with kOff fingers are SDL's mouse, as on a desktop. Griff

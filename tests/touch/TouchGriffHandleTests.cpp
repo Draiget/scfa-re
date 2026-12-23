@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (issue #480): Griff's handle as the screen shows it
 // (src/platform/touch/GriffHandle.h): the game's, kept while a stroke is drawn, gone without a game's frames.
 
@@ -63,6 +63,24 @@ TEST(
   // Placed without the frames, as a caller might say it: still none.
   EXPECT_TRUE(handle.Place(false, true, 300, 80));
   EXPECT_FALSE(handle.Shown());
+}
+
+TEST(
+  TouchGriffHandle,
+  GriffHandleOfASelectionThatChangesIsGoneAlsoForAStrokeThatBeginsAtOnce
+)
+{
+  // A drag from a group's circle: the handle is the selection's before, which the stroke would keep on the screen.
+  platform::touch::GriffHandle handle;
+  handle.Place(true, true, 100, 50);
+  handle.Drop();
+  EXPECT_FALSE(handle.Shown());
+  handle.Stroke(true);
+  EXPECT_FALSE(handle.Place(true, true, 100, 50));
+  EXPECT_FALSE(handle.Shown());
+  handle.Stroke(false);
+  EXPECT_TRUE(handle.Place(true, true, 300, 80));
+  EXPECT_TRUE(handle.Shown());
 }
 
 TEST(

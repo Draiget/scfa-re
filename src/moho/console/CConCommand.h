@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 #include <cstddef>
@@ -158,6 +158,16 @@ namespace moho
    * Tokenizes and executes a single console command text line through the global registry.
    */
   void ExecuteConsoleCommandText(const char* commandText);
+
+  /// Added in our engine implementation: asked, on the main thread only, about a line whose first word is no command;
+  /// true when it took the line.
+  using UnknownCommandHandler = bool (*)(const fa::vector<fa::string>& tokens);
+
+  /// Added in our engine implementation: sets the handler (client code, at static initialisation).
+  void CON_SetUnknownCommandHandler(UnknownCommandHandler handler);
+
+  /// Added in our engine implementation: the handler set, or nullptr.
+  [[nodiscard]] UnknownCommandHandler CON_GetUnknownCommandHandler();
 
   /**
    * Public console-execution entry point; forwards to command tokenizer/dispatcher.

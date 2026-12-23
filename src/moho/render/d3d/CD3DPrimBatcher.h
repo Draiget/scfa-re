@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 #include <array>
@@ -19,6 +19,9 @@
 
 namespace moho
 {
+  /// `ren_UiRgbaAtlas`: small uncompressed pictures share one atlas (mRgbaAtlas).
+  extern bool ren_UiRgbaAtlas;
+
   class CHeightField;
   class CUIManager;
   struct GeomCamera3;
@@ -27,6 +30,9 @@ namespace moho
   class CD3DVertexSheet;
   class CD3DDynamicTextureSheet;
   class ID3DTextureSheet;
+
+  /// Added in our engine implementation: draws every batcher made so far (ui_BatcherWho tells who caused one).
+  extern std::uint32_t gPrimBatcherFlushes;
 
   class CD3DPrimBatcher
   {

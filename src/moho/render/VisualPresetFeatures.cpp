@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (issue #553): the Visual preset entry of Options > Video, and the water and
 // shadow entries that were Lua blocks of data/scfa/lua/options/options.lua, in the render feature registry
 // (RenderFeatures.h). As registry entries their defaults are the engine's: the starting preset for the graphics
@@ -62,20 +62,20 @@ namespace moho::render
       {
         Feature feature;
         feature.key = "scfa_visual_preset";
-        feature.title = "Visual preset";
-        feature.tip = "Sets this engine's graphics additions together. Original: the shipped look, every addition "
-                      "off. Balanced: the shipped look made cleaner (anti-aliasing, sharpening, texture filtering, "
-                      "filtered shadows, light water reflections); the game starts on it. Enhanced: all of them at "
-                      "their defaults. High: every addition on at its best look, with modern lighting and HDR; for a "
-                      "strong graphics card. Custom: changed one by one.";
+        feature.title = "Graphics preset";
+        feature.tip = "One choice for every graphics row below it. Low: the original game's look, lightest on the "
+                      "graphics card. Medium: the same look with smoother edges and sharper textures. High: adds the "
+                      "new lighting, water and effects. Ultra: everything at its best, for a strong graphics card. "
+                      "Custom: you changed a row by hand. At the first start the game picks one for this computer.";
         feature.after = "graphics_api";
         feature.visualPreset = true;
+        // the keys stay as profiles store them; the names are the game's own, translated
         feature.states = {
-          {"Original (shipped look)", "original"},
-          {"Balanced", "balanced"},
-          {"Enhanced", "enhanced"},
-          {"High", "high"},
-          {"Custom", "custom"}
+          {"<LOC _Low>Low", "original"},
+          {"<LOC _Medium>Medium", "balanced"},
+          {"<LOC _High>High", "enhanced"},
+          {"<LOC _Ultra>Ultra", "high"},
+          {"<LOC _Custom>Custom", "custom"}
         };
         feature.defaultLevel = 2;
         SupportOn(feature, true, true, true, true, "");
@@ -169,6 +169,59 @@ namespace moho::render
       }
       {
         Feature feature;
+        feature.key = "hdr_auto_exposure";
+        feature.title = "Automatic exposure";
+        feature.tip = "Direct3D 11, 12 and Vulkan, with HDR lighting on: the picture brightens over about a second "
+                      "when the view turns murky (under cloud, in a dark map), as an eye does; bright views keep the "
+                      "map's own brightness. Off keeps the map's brightness everywhere.";
+        feature.console = "ren_HdrAutoExposure";
+        feature.after = "modern_lighting";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
+        feature.defaultLevel = 1;
+        SupportOn(feature, false, true, true, true, "needs Direct3D 11, 12 or Vulkan");
+        RegisterFeature(feature);
+      }
+      {
+        // The player's own taste, like a monitor's brightness: no preset sets it.
+        Feature feature;
+        feature.key = "hdr_exposure_level";
+        feature.title = "Exposure";
+        feature.tip = "Direct3D 11, 12 and Vulkan, with HDR lighting on: how bright the whole picture is. Each step "
+                      "is about a third brighter or darker than the one beside it. It works with Automatic exposure "
+                      "on or off: with that off, raise this on maps that look dark.";
+        feature.console = "ren_HdrExposure";
+        feature.after = "hdr_auto_exposure";
+        feature.numericKeys = true;
+        feature.states = {
+          {"Brightest", "6", "2.4"},
+          {"Brighter", "5", "1.8"},
+          {"Bright", "4", "1.35"},
+          {"Normal", "3", "1"},
+          {"Dark", "2", "0.75"},
+          {"Darker", "1", "0.55"}
+        };
+        feature.defaultLevel = 3;
+        SupportOn(feature, false, true, true, true, "needs Direct3D 11, 12 or Vulkan");
+        RegisterFeature(feature);
+      }
+      {
+        Feature feature;
+        feature.key = "hdr_bloom";
+        feature.title = "HDR bloom";
+        feature.tip =
+          "Direct3D 12 and Vulkan, with HDR lighting and the wide bloom on: explosions, beams and other light "
+          "brighter than white glow softly around their brightest parts. Off keeps the bloom as it was.";
+        feature.console = "ren_HdrBloom";
+        feature.after = "hdr_auto_exposure";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC _On>", "1", "0.4"}, {"<LOC _Off>", "0", "0"}};
+        feature.defaultLevel = 1;
+        SupportOn(feature, false, false, true, true, "needs Direct3D 12 or Vulkan");
+        RegisterFeature(feature);
+      }
+      {
+        Feature feature;
         feature.key = "water_detail";
         feature.title = "Detailed water";
         feature.tip = "Direct3D 9, 12 and Vulkan, high fidelity: rolling waves, a sun path and sparkles on the water, "
@@ -191,6 +244,63 @@ namespace moho::render
         feature.numericKeys = true;
         feature.states = {{"<LOC _On>", "3", "3"}, {"<LOC _Off>", "0", "0"}};
         feature.defaultLevel = 0;
+        SupportOn(feature, false, false, true, true, "needs Direct3D 12 or Vulkan");
+        RegisterFeature(feature);
+      }
+      {
+        Feature feature;
+        feature.key = "grass_tufts";
+        feature.title = "Grass";
+        feature.tip =
+          "Direct3D 12 and Vulkan: tufts of grass on grassy ground when the camera is close, coloured from "
+          "the ground and stirring in the wind; farther off, the grassy ground is shaded as a meadow of "
+          "lush and dry patches, so grass reads from high up. None on decals, cliffs, water or under units.";
+        feature.console = "ren_Grass";
+        feature.after = "cloud_shadows";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
+        feature.defaultLevel = 1;
+        SupportOn(feature, false, false, true, true, "needs Direct3D 12 or Vulkan");
+        RegisterFeature(feature);
+      }
+      {
+        Feature feature;
+        feature.key = "wreck_glow";
+        feature.title = "Glowing wrecks";
+        feature.tip = "Fresh wrecks have melted metal that cools to dark in a few seconds, with burnt ground and torn "
+                      "pieces of metal round them.";
+        feature.console = "ren_WreckGlow";
+        feature.after = "splat_stack";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
+        feature.defaultLevel = 1;
+        SupportOn(feature, false, true, true, true, "needs Direct3D 11, 12 or Vulkan");
+        RegisterFeature(feature);
+      }
+      {
+        Feature feature;
+        feature.key = "hit_marks";
+        feature.title = "Craters and burnt ground";
+        feature.tip = "Direct3D 12 and Vulkan: weapon hits leave craters and burnt ground that stay for five minutes.";
+        feature.console = "ren_HitMarks";
+        feature.after = "wreck_glow";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
+        feature.defaultLevel = 1;
+        SupportOn(feature, false, false, true, true, "needs Direct3D 12 or Vulkan");
+        RegisterFeature(feature);
+      }
+      {
+        Feature feature;
+        feature.key = "ground_relief";
+        feature.title = "Ground depth";
+        feature.tip = "Direct3D 12 and Vulkan: real depth in sand, rock and dirt near the camera: ripples, cracks and "
+                      "gaps between stones sink into the ground.";
+        feature.console = "ren_TerrainTessellation";
+        feature.after = "texture_anisotropy";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
+        feature.defaultLevel = 1;
         SupportOn(feature, false, false, true, true, "needs Direct3D 12 or Vulkan");
         RegisterFeature(feature);
       }

@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (issues #256, #407): what the SDL3 window layer
 // (src/platform/sdl/WindowSdl.cpp) needs on POSIX systems. The engine's Win32 window, cursor and
 // message-box calls go to the POSIX <Windows.h> (src/platform/posix/Win32WindowPosix.cpp), which
@@ -480,6 +480,25 @@ namespace platform::window::sdl
   )
   {
     platform::posix::SetKeyDown(virtualKey, down);
+  }
+
+  void NameNextSave(
+    const char* const utf8Name
+  )
+  {
+#if SCFA_PLATFORM_ANDROID // SDL's save dialog is the app's to name (GameActivity.nameNextSave)
+    (void)CallActivity(
+      "nameNextSave",
+      "(Ljava/lang/String;)V",
+      [utf8Name](JNIEnv* const env, const jobject activity, const jmethodID method) {
+      const jstring name = env->NewStringUTF(utf8Name);
+      env->CallVoidMethod(activity, method, name);
+      env->DeleteLocalRef(name);
+    }
+    );
+#else
+    (void)utf8Name; // SDL gives the dialog its name (PickFile)
+#endif
   }
 
   void Buzz()

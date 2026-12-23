@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 // Per-pass render timings. With SCFA_GPU_PROFILE=<frames> in the environment,
@@ -155,6 +155,16 @@ namespace scfa::gal
     std::int64_t mIntervalStartTicks = 0;
     std::int64_t mLastFrameEndTicks = 0;
     std::vector<float> mFrameWalls; // this interval's frame times (wall, ms), for the spike line
+    // Added in our engine implementation: each frame's wall time with the time the frame's thread spent working in
+    // it (in ThreadWorkUnits), to tell a slow frame that worked from one that waited or got no processor
+    struct FrameWork
+    {
+      float wallMilliseconds = 0.0f;
+      std::uint64_t work = 0U;
+    };
+    std::vector<FrameWork> mFrameWork;
+    std::uint64_t mLastThreadWork = 0U;
+    std::uint64_t mIntervalStartStamp = 0U;
 
     Summary mSummary{};
   };

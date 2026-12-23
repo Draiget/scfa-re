@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (issue #480): the touch scheme Griff's groups (src/moho/ui/GriffGroups.h): which
 // group a unit is in, by the gesture that ordered it last or the run of the factory that made it, and where it goes
 // back to when an undo takes that gesture back; which units a factory's run holds; from which zoom the game draws a
@@ -158,6 +158,14 @@ TEST(
   EXPECT_FALSE((factory1 < gesture9));
   EXPECT_TRUE(factory3 == (Origin{true, 3}));
   EXPECT_FALSE((factory3 == (Origin{false, 3})));
+  // As one number, for what carries no more: never 0, which says none, and another for each.
+  using moho::griff::groups::NumberOf;
+  using moho::griff::groups::OriginOf;
+  for (const Origin& origin : {Origin{false, 0}, Origin{true, 0}, gesture9, factory3, Origin{true, 0xFFFFFFFF}}) {
+    EXPECT_TRUE(NumberOf(origin) != 0);
+    EXPECT_TRUE(OriginOf(NumberOf(origin)) == origin);
+  }
+  EXPECT_TRUE(NumberOf(factory3) != NumberOf(Origin{false, 3}));
 }
 
 TEST(

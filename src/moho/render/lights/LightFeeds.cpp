@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/sim/WldSessionInfo.h"
 #include "platform/EnvNames.h"
 #include "moho/render/DynamicLights.h"
@@ -372,11 +372,26 @@ namespace moho::lights
         GetBindingStats().failures,
         GetBindingStats().boundVariables
       );
+      // the field's window: a light's reach is at least a cell and a half, so a window stretched far makes lights wide
+      const FieldFrame& field = CurrentField();
+      if (field.valid) {
+        const float cell = 1.0f / std::max(field.params[2], 1.0e-6f);
+        scfa::Logf(
+          "DynLights: field window from (%.0f, %.0f), %.0f cells of %.2f units (%.0f across)",
+          field.params[0],
+          field.params[1],
+          field.params[3],
+          cell,
+          field.params[3] * cell
+        );
+      }
     }
   }
 
   namespace
   {
+    bool gFieldBound = false; // the effects hold a field (BindField) that a switch-off has to take away
+
     // The frame's lights were built without the grid (the field was to carry them): when the field is not valid, the
     // shaders take the grid path, so it is made now, from the same lights, before anything is drawn with it.
     void EnsureGrid()
@@ -408,6 +423,11 @@ namespace moho::lights
   )
   {
     if (gCollector.Quality() == model::kOff) {
+      // switched off in a running game: the ground must not go on reading the field of the last lit frame
+      if (gFieldBound) {
+        BindField(FieldFrame{});
+        gFieldBound = false;
+      }
       return;
     }
     const moho::math::Vector3f& eye = camera.tranform.pos_;
@@ -459,6 +479,7 @@ namespace moho::lights
       }
       (void)UpdateField(camera, gFrameImage, terrain);
       BindField(CurrentField());
+      gFieldBound = CurrentField().valid;
     }
     EnsureGrid();
 

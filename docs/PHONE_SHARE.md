@@ -80,8 +80,13 @@ is written in Dart and Rust, while the game and the app are C++ and Java. The sh
 
 ## Security
 
-- Sharing is off until the player starts it on the computer. It stops after **five wrong PINs**, and after **15
-  minutes** in which no phone asks for anything or downloads a file.
+- Sharing is off until the player starts it on the computer. It stops after **15 minutes** in which no phone asks for
+  anything or downloads a file. Only a connection that has shown the PIN or a session counts for that.
+- After **five wrong PINs** from one address, that address gets `429` until sharing is started again, also with the
+  right PIN. **Fifty wrong PINs** from all addresses together stop the share.
+- One address may hold 6 connections at a time, or 16 once it has shown the PIN, and the share holds 32. When all are
+  taken, the oldest one without the PIN is closed for the new one, so strangers' connections don't keep a phone out. A
+  request's head has ten seconds to arrive whole.
 - Everything goes over plain HTTP on the local network, behind the PIN. The app therefore allows cleartext HTTP
   (`usesCleartextTraffic`). FAF's and GitHub's servers stay HTTPS.
 - The share gives only the files listed above, by number. A request can't name a path.

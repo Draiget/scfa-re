@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Part of Sim.cpp, included there: Sim accessors, checksums and resume.
 
 /**
@@ -213,13 +213,7 @@ void Sim::VerifyChecksum(
   const fa::string incomingHash = checksum.ToString();
   const fa::string simHash = expected->ToString();
 
-  scfa::Warnf(
-    "Beat %d checksum does not match: %s (sim) != %s (%s).",
-    beat,
-    simHash.c_str(),
-    incomingHash.c_str(),
-    GetCurrentCommandSourceName()
-  );
+  scfa::Warnf(kChecksumMismatchFormat, beat, simHash.c_str(), incomingHash.c_str(), GetCurrentCommandSourceName());
 
   mIsDesyncFree = false;
   mDesyncLogLines.clear();

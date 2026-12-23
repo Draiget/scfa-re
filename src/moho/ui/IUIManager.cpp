@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/ui/IUIManager.h"
 
 #include <cstdint>
@@ -12,6 +12,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "scfa/core/utils/Global.h"
 #include "legacy/exceptions/StdExcept.h"
+#include "moho/render/textures/UiTexturePrefetch.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/lua/SCR_Color.h"
 #include "moho/misc/StartupHelpers.h"
@@ -36,6 +37,13 @@ namespace
       return false;
     }
 
+    // Added in our engine implementation (ui_TexturePrefetch): the menus' images are recorded while they are up
+    if (moho::sUIState == moho::UIS_frontend && stateValue != moho::UIS_frontend) {
+      moho::ui_texture_prefetch::OnFrontEndEnded();
+    }
+    if (stateValue == moho::UIS_frontend) {
+      moho::ui_texture_prefetch::OnFrontEndStarting();
+    }
     moho::sUIState = stateValue;
     if (!uiManager->SetNewLuaState(state)) {
       return false;

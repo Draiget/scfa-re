@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation: scripted input for test runs (`/testinput <file>`,
 // platform/sdl/TestInput.h).
 //
@@ -26,7 +26,7 @@
 //   clipsave                       keeps the desktop's clipboard text, put back when the script ends
 //   clip <utf-8>                   the clipboard's text becomes this (keeping the old text first)
 //   getclip                        logs "TESTINPUT clip: <the clipboard's text>"
-//   pick <folder> | pick cancel    the next folder picker answers this without a dialog
+//   pick <path> | pick cancel      the next folder or file dialog answers this without showing
 //   frames <label> <count>         logs frame-interval statistics over the next <count> frames
 //   close [<win>]                  a window's close button (the main window's by default)
 //   log <text>                     logs "TESTINPUT note: <text>"

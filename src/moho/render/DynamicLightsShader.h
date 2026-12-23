@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 // Added in our engine implementation.
@@ -23,6 +23,7 @@ cbuffer LightConstants : register(b0)
     float4 BufferSize; // samples across and down, then their reciprocals
     float4 Eye;        // camera position, then the number of lights
     float4 Params;     // the brightest a pixel gets (1 + this), a test light's radius at the view's centre (0: none), the share of the room up to white a light may fill, white (LightsOverPS)
+    float4 Limits;     // how much brighter than itself a light may make a pixel (LightsOverPS); the rest unused
     float4 Lights[192]; // per light: position and radius; colour times intensity, unused
 };
 
@@ -157,13 +158,15 @@ float4 LightsCompositePS(float4 position : SV_Position) : SV_Target
 }
 
 // With a copy of the frame: the light on the pixel's own colour, filling the room between it and white smoothly and
-// never more than Params.z of it, so bright ground does not turn white under a flash and the effect stays visible.
+// never more than Params.z of it, so bright ground does not turn white under a flash and the effect stays visible. Held
+// to Limits.x of the pixel's own brightness as the terrain's lights are, so it stays in step with the exposure.
 float4 LightsOverPS(float4 position : SV_Position) : SV_Target
 {
     const float3 lit = Frame.Load(int3(position.xy, 0)).rgb;
     const float3 added = lit * CompositeLight(position);
     const float top = max(added.x, max(added.y, added.z));
-    const float room = Params.z * max(Params.w - max(lit.x, max(lit.y, lit.z)), 0.0);
+    const float litTop = max(lit.x, max(lit.y, lit.z));
+    const float room = min(Params.z * max(Params.w - litTop, 0.0), Limits.x * max(litTop, 0.2));
     const float fill = room * (1.0 - exp(-top / max(room, 0.001)));
     return float4(lit + added * (fill / max(top, 0.0001)), 1.0);
 }

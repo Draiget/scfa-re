@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (issue #753): "Observe" in the launcher's game details. The launcher keeps the
 // wish (launcher/joinobserve.lua), a full game stays joinable for it (gamecards.lua WhyNotJoinable), and the room view
 // (room/roomview.lua TakeObserveWish) presses FAF's Become observer once the lobby has seated the player.
@@ -106,7 +106,7 @@ namespace
 
   TEST_F(
     LuaLauncherObserve,
-    AFullGameIsJoinableOnlyAsAnObserver
+    FullCustomLobbiesAcceptJoinAndObserve
   )
   {
     LoadModule("Cards", std::string(SCFA_LAUNCHER_LUA_DIR) + "/gamecards.lua");
@@ -115,11 +115,24 @@ namespace
       full = { source = 'faf', state = 'open', featuredMod = 'faf', maxPlayers = 2, players = 2 }
       function Why(game, asObserver) return tostring(Cards.WhyNotJoinable(game, status, asObserver)) end
     )");
-    EXPECT_TRUE(Bool("return Cards.Seats(full) >= 2"));
-    EXPECT_EQ(Str("return Why(full)"), "The game is full.");
+    EXPECT_TRUE(Bool("return Cards.JoinAsObserver(full)"));
+    Run("full.teams = { {team = -1, players = {'Watcher'}} }");
+    EXPECT_FALSE(Bool("return Cards.JoinAsObserver(full)"));
+    Run("full.players = 3");
+    EXPECT_TRUE(Bool("return Cards.JoinAsObserver(full)"));
+    Run("full.maxPlayers = 0");
+    EXPECT_FALSE(Bool("return Cards.JoinAsObserver(full)"));
+    Run("full.maxPlayers = 2");
+    EXPECT_FALSE(Bool("return Cards.JoinAsObserver({source = 'server', state = 'open', players = 2, maxPlayers = 2})"));
+    EXPECT_EQ(Str("return Why(full)"), "nil");
     EXPECT_EQ(Str("return Why(full, true)"), "nil");
+    EXPECT_EQ(Str("return Why({ source = 'server', joinable = false, why = 'Full' })"), "Full");
+    Run("status.loadedMod = 'coop'; full.featuredMod = 'coop'");
+    EXPECT_FALSE(Bool("return Cards.JoinAsObserver(full)"));
+    EXPECT_EQ(Str("return Why(full)"), "The game is full.");
     // Started games and games on our servers stay closed to it.
-    Run("full.state = 'playing'");
+    Run("full.state = 'playing'; full.featuredMod = 'faf'");
+    EXPECT_FALSE(Bool("return Cards.JoinAsObserver(full)"));
     EXPECT_EQ(Str("return Why(full, true)"), "The game has started.");
     EXPECT_NE(Str("return Why({ source = 'server', joinable = true }, true)"), "nil");
     EXPECT_EQ(Str("return Why({ source = 'server', joinable = true })"), "nil");

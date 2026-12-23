@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation, server mode (plan WP10.9, WPR.14): the server-mode client's interpolation buffer
 // (src/remote/client/InterpBuffer.h), its beat synthesis (BeatSynthesis.h) and the display model both run under
 // (DisplayModel.h), on scripted view arrivals: steady, jittery, bursts behind a lost datagram, a lone late view, a cut.
@@ -170,6 +170,43 @@ namespace
     EXPECT_EQ(buffer.Stats().catchUps, 2u);
     EXPECT_EQ(buffer.Stats().lateViews, 3u);              // 3, 4 and 5 all came after the display asked for their tick
     EXPECT_NEAR(buffer.Stats().longestStall, 0.05, 1e-9); // from the refused tick to the real beat 5
+  }
+
+  TEST(
+    InterpBuffer,
+    NoBeatIsMadeUpWhileThePictureIsToldToWait
+  )
+  {
+    CInterpBuffer buffer;
+    buffer.Configure(Adaptive());
+    double now = 0.0;
+    for (int beat = 0; beat < 3; ++beat) {
+      const auto stamp = buffer.OnView(beat, beat * kBeat, now);
+      buffer.OnTaken(stamp, now);
+      now += kBeat;
+    }
+    // The caller expects a pause: the picture stands on the last real beat, and the wait counts as a stall.
+    EXPECT_FALSE(buffer.OnUnderrun(now, false).has_value());
+    EXPECT_FALSE(buffer.OnUnderrun(now + 0.016, false).has_value());
+    EXPECT_EQ(buffer.Stats().synthesized, 0u);
+    EXPECT_EQ(buffer.Stats().underruns, 1u);
+    EXPECT_EQ(buffer.Stats().stalls, 1u);
+
+    // The next real beat is shown as it comes: nothing to catch up, as no tick was made up.
+    now += 0.05;
+    const auto three = buffer.OnView(3, 0.3, now);
+    EXPECT_EQ(three.kind, EBeatKind::Real);
+    EXPECT_TRUE(three.advanced);
+    EXPECT_EQ(three.tick, 3);
+    buffer.OnTaken(three, now);
+    EXPECT_EQ(buffer.Stats().catchUps, 0u);
+
+    // Once the wait is lifted, beats are made up again as before.
+    now += kBeat;
+    const auto made = buffer.OnUnderrun(now);
+    ASSERT_TRUE(made.has_value());
+    EXPECT_EQ(made->kind, EBeatKind::Synthesized);
+    EXPECT_EQ(made->tick, 4);
   }
 
   TEST(

@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 // scfa-re-setup installs the rebuilt engine from a GitHub release in one step (issue #648: written in C++ on the
@@ -75,6 +75,7 @@ namespace scfa::setup
     bool noGameFiles = false;         ///< --no-game-files: FAF's game files must be there already
     std::string needFiles;            ///< why setup downloads FAF's game files (they're missing), empty when there
     bool needFaPath = false;          ///< fa_path.lua doesn't name the Forged Alliance folder the checks found
+    bool gameFilesOnly = false;       ///< no release package for this system (macOS): only FAF's game files
   };
 
   /** One line of the checks: ok, a warning the install can go on after, or a failure. */

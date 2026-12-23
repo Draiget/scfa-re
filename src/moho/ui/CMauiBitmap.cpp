@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/ui/UiPrivate.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/lua/SCR_Color.h"
@@ -101,6 +101,7 @@ int moho::cfunc_CMauiBitmapSetNewTextureL(
   LuaPlus::LuaObject bitmapObject(LuaPlus::LuaStackObject(state, 1));
   CMauiBitmap* const bitmap = SCR_FromLua_CMauiBitmap(bitmapObject, state);
 
+  bitmap->LookChanged();
   bitmap->mTextureBatches.clear();
   bitmap->SetFrame(0);
 
@@ -197,6 +198,7 @@ int moho::cfunc_CMauiBitmapInternalSetSolidColorL(
   LuaPlus::LuaObject bitmapObject(LuaPlus::LuaStackObject(state, 1));
   CMauiBitmap* const bitmap = SCR_FromLua_CMauiBitmap(bitmapObject, state);
 
+  bitmap->LookChanged();
   bitmap->mTextureBatches.clear();
   bitmap->SetFrame(0);
 
@@ -269,6 +271,7 @@ static moho::CMauiBitmap* func_SetBitmapUvClamped(
     return value;
   };
 
+  bitmap->LookChanged();
   bitmap->mU0 = clamp01(u0);
   bitmap->mV0 = clamp01(v0);
   bitmap->mU1 = clamp01(u1);
@@ -1036,7 +1039,11 @@ int moho::cfunc_CMauiBitmapSetColorMaskL(
   }
 
   // The colour replaces the vertex colour's RGB; its alpha (SetAlpha) stays.
-  bitmap->mVertexAlpha = (bitmap->mVertexAlpha & 0xFF000000u) | (color & 0x00FFFFFFu);
+  const std::uint32_t vertexColor = (bitmap->mVertexAlpha & 0xFF000000u) | (color & 0x00FFFFFFu);
+  if (bitmap->mVertexAlpha != vertexColor) {
+    bitmap->LookChanged();
+  }
+  bitmap->mVertexAlpha = vertexColor;
   return 0;
 }
 
@@ -1125,24 +1132,67 @@ bool moho::CMauiBitmap::QueueShapeLayers(
 {
   MsdfTextGpuRenderer& renderer = MsdfTextGpuRenderer::Get();
   CD3DPrimBatcher* const primBatcher = &batcher;
-  const auto queue = [&](const std::vector<UiShapeLayer>& layers) {
+  // Added in our engine implementation: every layer built first, so two filled boxes too large for the raster cache
+  // (a window's glass and its tint) can shade their shared middle in one pass (UiShapeMergeMiddle).
+  static std::vector<UiShapeQuad> sQuads; // the UI draws on one thread
+  const auto queue = [&](const std::vector<UiShapeLayer>& layers, const bool stackable) {
+    sQuads.clear();
     for (const UiShapeLayer& layer : layers) {
       UiShapeQuad quad;
-      if (!UiShapeBuild(layer, left, top, right, bottom, scale, quad)) {
+      if (UiShapeBuild(layer, left, top, right, bottom, scale, quad)) {
+        sQuads.push_back(quad);
+      }
+    }
+    const auto tooLarge = [](const UiShapeQuad& quad) {
+      const int w = static_cast<int>(std::ceil(quad.mRight) - std::floor(quad.mLeft));
+      const int h = static_cast<int>(std::ceil(quad.mBottom) - std::floor(quad.mTop));
+      return !UiRasterCache::FitsIn(UiRasterCache::kLargeSize, w, h);
+    };
+    // Added in our engine implementation (ren_UiShapeStacks): layers that each fit the cache whole are kept and read
+    // as one piece (a plot changes too often to keep)
+    if (
+      stackable && sQuads.size() >= 2u && std::none_of(sQuads.begin(), sQuads.end(), tooLarge) &&
+      renderer.QueueShapeStack(*primBatcher, sQuads.data(), sQuads.size(), mVertexAlpha)
+    ) {
+      return true;
+    }
+    for (std::size_t i = 0; i < sQuads.size(); ++i) {
+      // the next filled layer over this one, with only hollow ones between
+      std::size_t j = i + 1;
+      while (j < sQuads.size() && sQuads[j].mHasHole) {
+        ++j;
+      }
+      float middle[4];
+      if (
+        ren_UiShapeMergeMiddles && j < sQuads.size() && tooLarge(sQuads[i]) && tooLarge(sQuads[j]) &&
+        UiShapeMergeMiddle(sQuads[i], sQuads.data() + i + 1, j - i - 1, sQuads[j], middle)
+      ) {
+        if (!renderer.QueueShape(*primBatcher, sQuads[i], mVertexAlpha, middle)) {
+          return false;
+        }
+        for (std::size_t k = i + 1; k < j; ++k) {
+          if (!renderer.QueueShape(*primBatcher, sQuads[k], mVertexAlpha)) {
+            return false;
+          }
+        }
+        if (!renderer.QueueShape(*primBatcher, sQuads[j], mVertexAlpha, middle, &sQuads[i])) {
+          return false;
+        }
+        i = j;
         continue;
       }
-      if (!renderer.QueueShape(*primBatcher, quad, mVertexAlpha)) {
+      if (!renderer.QueueShape(*primBatcher, sQuads[i], mVertexAlpha)) {
         return false;
       }
     }
     return true;
   };
-  bool ok = queue(mShapeLayers);
+  bool ok = queue(mShapeLayers, true);
   if (ok && !mPlots.empty() && scale > 0.0f) {
     static std::vector<UiShapeLayer> sPlotLayers; // the UI draws on one thread
     for (const UiPlot& plot : mPlots) {
       UiPlotLayers(plot, (right - left) / scale, (bottom - top) / scale, sPlotLayers);
-      ok = ok && queue(sPlotLayers);
+      ok = ok && queue(sPlotLayers, false);
     }
   }
   return ok;
@@ -1162,7 +1212,7 @@ void moho::UI_ShapesUnavailable(
   }
   bitmap->mShapeLayers.clear();
   bitmap->mPlots.clear();
-  ++bitmap->mShapeSerial;
+  bitmap->ShapesChanged();
   sShapeFallbacks.emplace_back(static_cast<CScriptObject*>(bitmap));
 }
 
@@ -1269,6 +1319,7 @@ int moho::cfunc_CMauiBitmapSetPicture(
   if (bitmap == nullptr) {
     return 0;
   }
+  bitmap->LookChanged();
   if (lua_isnil(L, 2)) {
     bitmap->mVecPicture = -1;
     lua_pushboolean(L, 0);
@@ -1358,7 +1409,7 @@ int moho::cfunc_CMauiBitmapSetShapes(
     scale = static_cast<float>(lua_tonumber(L, 3));
   }
   bitmap->mShapeLayers = std::move(layers);
-  ++bitmap->mShapeSerial;
+  bitmap->ShapesChanged();
   bitmap->mShapeScale = std::isfinite(scale) && scale > 0.0f && scale <= 64.0f ? scale : 1.0f;
   return 0;
 }
@@ -1380,7 +1431,7 @@ int moho::cfunc_CMauiBitmapSetPlot(
   }
   if (lua_isnil(L, 2)) {
     bitmap->mPlots.clear();
-    ++bitmap->mShapeSerial;
+    bitmap->ShapesChanged();
     return 0;
   }
   if (!lua_istable(L, 2) || argc < 5) {
@@ -1418,8 +1469,71 @@ int moho::cfunc_CMauiBitmapSetPlot(
   plot.mSlots = argc >= 7 ? static_cast<int>(number(7, 0.0f, 0.0f, static_cast<float>(kMaxValues))) : 0;
   bitmap->mPlots.clear();
   bitmap->mPlots.push_back(std::move(plot));
-  ++bitmap->mShapeSerial;
+  bitmap->ShapesChanged();
   return 0;
+}
+
+int moho::cfunc_CMauiBitmapSetBars(
+  lua_State* const luaContext
+)
+{
+  LuaPlus::LuaState* const state = ResolveBindingState(luaContext);
+  lua_State* const L = state->m_state;
+  if (lua_gettop(L) != 2 || (!lua_isnil(L, 2) && !lua_istable(L, 2))) {
+    luaL_error(L, "Bitmap:SetBars(nil) or Bitmap:SetBars({left, top, width, height, color, ...})");
+  }
+  LuaPlus::LuaObject bitmapObject(LuaPlus::LuaStackObject(state, 1));
+  CMauiBitmap* const bitmap = SCR_FromLua_CMauiBitmap(bitmapObject, state);
+  if (bitmap == nullptr) {
+    return 0;
+  }
+  bitmap->mPlots.clear();
+  bitmap->ShapesChanged();
+  if (lua_isnil(L, 2)) {
+    return 0;
+  }
+  // screen pixels in, design units kept: the layers are scaled back to pixels when drawn
+  const float scale = bitmap->mShapeScale * UiShapeGlobalScale();
+  UiPlot plot;
+  constexpr int kMaxBars = 1024;
+  for (int i = 0; i < kMaxBars; ++i) {
+    float values[4] = {};
+    lua_rawgeti(L, 2, i * 5 + 1);
+    if (lua_isnil(L, -1)) {
+      lua_pop(L, 1);
+      break;
+    }
+    lua_pop(L, 1);
+    for (int k = 0; k < 4; ++k) {
+      lua_rawgeti(L, 2, i * 5 + 1 + k);
+      const float v = lua_isnumber(L, -1) ? static_cast<float>(lua_tonumber(L, -1)) : 0.0f;
+      lua_pop(L, 1);
+      values[k] = std::isfinite(v) ? v / scale : 0.0f;
+    }
+    std::uint32_t color = 0u;
+    lua_rawgeti(L, 2, i * 5 + 5);
+    if (!lua_isstring(L, -1) || !SCR_ParseColor(lua_tostring(L, -1), &color)) {
+      luaL_error(L, "Bitmap:SetBars: bar %d's colour must be a colour", i + 1);
+    }
+    lua_pop(L, 1);
+    plot.mBars.push_back({values[0], values[1], values[2], values[3], color});
+  }
+  bitmap->mPlots.push_back(std::move(plot));
+  return 0;
+}
+
+moho::CScrLuaInitForm* moho::func_CMauiBitmapSetBars_LuaFuncDef()
+{
+  static CScrLuaBinder binder(
+    moho::SCR_UserLuaInitSet(),
+    "SetBars",
+    &moho::cfunc_CMauiBitmapSetBars,
+    &moho::CScrLuaMetatableFactory<moho::CMauiBitmap>::Instance(),
+    "CMauiBitmap",
+    "Bitmap:SetBars(bars|nil) - filled rectangles drawn as GPU shapes where the GPU can, five values each: left, top, "
+    "width, height in screen pixels from the bitmap's top-left, and a colour; replaces a SetPlot graph"
+  );
+  return &binder;
 }
 
 moho::CScrLuaInitForm* moho::func_CMauiBitmapSetPlot_LuaFuncDef()
@@ -1533,6 +1647,9 @@ namespace
     const bool enabled
   ) noexcept
   {
+    if (bitmap->mIsTiled != enabled) {
+      bitmap->LookChanged();
+    }
     bitmap->mIsTiled = enabled;
     return bitmap;
   }
@@ -1576,7 +1693,7 @@ namespace
       static_cast<std::uint32_t>(bitmap->mTextureBatches.capacity() - bitmap->mTextureBatches.size());
     if (remainingSlots > 1u) {
       bitmap->mIsPlaying = true;
-      bitmap->mNeedsFrameUpdate = true;
+      bitmap->SetNeedsFrameUpdate(true);
     }
     return remainingSlots;
   }
@@ -1667,6 +1784,37 @@ bool moho::CMauiBitmap::HitTest(
 }
 
 /**
+ * Added in our engine implementation: true when DoRender would draw one solid texture colour, opaque and untinted in
+ * alpha, over the whole of the given rectangle, so nothing drawn under it in the same pass can show.
+ */
+bool moho::CMauiBitmap::CoversOpaquely(
+  const float left,
+  const float top,
+  const float right,
+  const float bottom
+)
+{
+  if (
+    !mShapeLayers.empty() || !mPlots.empty() || mVecPicture >= 0 || mTextureBatches.empty() || mCurrentFrame < 0 ||
+    mCurrentFrame >= static_cast<std::int32_t>(mFrames.size())
+  ) {
+    return false;
+  }
+  const std::int32_t frameIndex = mFrames[mCurrentFrame];
+  if (frameIndex < 0 || frameIndex >= static_cast<std::int32_t>(mTextureBatches.size())) {
+    return false;
+  }
+  const CD3DBatchTexture* const texture = mTextureBatches[frameIndex].get();
+  if (
+    texture == nullptr || !texture->mSolid || (texture->mSolidColor >> 24u) != 0xFFu || (mVertexAlpha >> 24u) != 0xFFu
+  ) {
+    return false;
+  }
+  return Layout(kLayoutLeft) <= left && Layout(kLayoutTop) <= top && Layout(kLayoutRight) >= right &&
+    Layout(kLayoutBottom) >= bottom;
+}
+
+/**
  * Renders the current animation frame's texture batch over the control bounds, as a tiled quad when tiling is enabled
  * or a UV-clipped quad otherwise. No-op when no frames/textures are bound.
  */
@@ -1707,6 +1855,11 @@ void moho::CMauiBitmap::DoRender(
   destRect.z1 = bottom;
 
   const std::shared_ptr<CD3DBatchTexture> texture = mTextureBatches[frameIndex];
+  // Added in our engine implementation (ui_CoverCull): transparent black changes no pixel under any blend the
+  // interface draws with, so it isn't drawn.
+  if (ui_CoverCull && texture->mSolid && texture->mSolidColor == 0u) {
+    return;
+  }
   const std::uint32_t vertexColor = mVertexAlpha;
 
   // Added in our engine implementation: a picture drawn from a design SVG file that the vector pack holds is drawn
@@ -1800,6 +1953,10 @@ void moho::CMauiBitmap::DoRender(
     uvRect.z1 = mV1;
     DRAW_ClippedQuad(primBatcher, destRect, uvRect, destRect, vertexColor);
   }
+  // Added in our engine implementation (ui_KeptBlocks): a quad left in the batcher isn't in the instanced list
+  if (!primBatcher->mVertices.empty()) {
+    MsdfTextGpuRenderer::Get().PieceNotKept();
+  }
 }
 
 /**
@@ -1811,6 +1968,7 @@ void moho::CMauiBitmap::ShareTextures(
 )
 {
 
+  LookChanged();
   mTextureBatches = sourceBitmap->mTextureBatches;
 
   const std::shared_ptr<CD3DBatchTexture>* const textureStart = mTextureBatches.begin();
@@ -1826,6 +1984,7 @@ void moho::CMauiBitmap::SetTexture(
   const std::shared_ptr<CD3DBatchTexture>& texture
 )
 {
+  LookChanged();
   AppendBitmapTextureBatch(mTextureBatches, texture);
 
   const std::shared_ptr<CD3DBatchTexture>* const textureStart = mTextureBatches.begin();
@@ -1853,6 +2012,7 @@ void moho::CMauiBitmap::SetFramePattern(
   const fa::vector<std::int32_t>& framePattern
 )
 {
+  LookChanged();
   mFrames.clear();
 
   const std::int32_t textureCount = GetBitmapTextureBatchCount(this);
@@ -1892,6 +2052,7 @@ void moho::CMauiBitmap::SetFramePattern(
  */
 void moho::CMauiBitmap::SetForwardPattern()
 {
+  LookChanged();
   mFrames.clear();
 
   const std::int32_t textureCount = GetBitmapTextureBatchCount(this);
@@ -1905,6 +2066,7 @@ void moho::CMauiBitmap::SetForwardPattern()
  */
 void moho::CMauiBitmap::SetBackwardPattern()
 {
+  LookChanged();
   mFrames.clear();
 
   const std::int32_t textureCount = GetBitmapTextureBatchCount(this);
@@ -1918,6 +2080,7 @@ void moho::CMauiBitmap::SetBackwardPattern()
  */
 void moho::CMauiBitmap::SetPingPongPattern()
 {
+  LookChanged();
   mFrames.clear();
 
   const std::int32_t textureCount = GetBitmapTextureBatchCount(this);
@@ -1944,6 +2107,7 @@ void moho::CMauiBitmap::SetPingPongPattern()
  */
 void moho::CMauiBitmap::SetLoopPingPongPattern()
 {
+  LookChanged();
   mFrames.clear();
 
   const std::int32_t textureCount = GetBitmapTextureBatchCount(this);
@@ -1977,7 +2141,7 @@ void moho::CMauiBitmap::StopAnimationPlayback()
   }
 
   mIsPlaying = false;
-  mNeedsFrameUpdate = false;
+  SetNeedsFrameUpdate(false);
   RunScript("OnAnimationStopped");
 }
 
@@ -2005,6 +2169,9 @@ std::int32_t moho::CMauiBitmap::SetFrame(
     selectedFrame = 0;
   }
 
+  if (mCurrentFrame != selectedFrame) {
+    LookChanged();
+  }
   mCurrentFrame = selectedFrame;
   return selectedFrame;
 }
@@ -2049,6 +2216,7 @@ void moho::CMauiBitmap::OnPatternEnd()
     return;
   }
 
+  LookChanged();
   ++mCurrentFrame;
   if (mCurrentFrame < 0) {
     mCurrentFrame = 0;
@@ -2066,7 +2234,7 @@ void moho::CMauiBitmap::OnPatternEnd()
         terminalFrameStart != nullptr ? static_cast<std::int32_t>(mFrames.end() - terminalFrameStart) : 0;
       mCurrentFrame = terminalFrameCount - 1;
       mIsPlaying = false;
-      mNeedsFrameUpdate = false;
+      SetNeedsFrameUpdate(false);
     }
 
     RunScript("OnAnimationFinished");

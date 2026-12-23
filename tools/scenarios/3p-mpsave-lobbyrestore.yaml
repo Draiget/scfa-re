@@ -25,8 +25,8 @@ game:
 
 players:
   - { uid: 1, name: Asker, faction: uef, args: ['/title', 'mplobby-1', '/restoresavelobby', 'latest', '/restoresavelobbylaunch', '/con', 'net_PeerFeatures=1'] }
-  - { uid: 2, name: Agrees, faction: cybran, args: ['/title', 'mplobby-2', '/scfatestlaunch', '3', '/con', 'net_PeerFeatures=1'] }
-  - { uid: 3, name: AlsoAgrees, faction: aeon, args: ['/title', 'mplobby-3', '/scfatestlaunch', '3', '/con', 'net_PeerFeatures=1'] }
+  - { uid: 2, name: Agrees, faction: cybran, args: ['/title', 'mplobby-2', '/scfatestlaunch', '3', '/restoresavelobbyaccept', '/con', 'net_PeerFeatures=1'] }
+  - { uid: 3, name: AlsoAgrees, faction: aeon, args: ['/title', 'mplobby-3', '/scfatestlaunch', '3', '/restoresavelobbyaccept', '/con', 'net_PeerFeatures=1'] }
 
 steps:
   - start: all
@@ -47,5 +47,5 @@ expect:
     - { uids: [1, 2, 3], pattern: 'SAVE: restoring multiplayer save ([0-9a-f]+) at beat (\d+), checksum ([0-9a-f]+)' }
   logsAbsent:
     - { uids: [1, 2, 3], pattern: 'Multiplayer save:' }
-    - { uids: [1, 2, 3], pattern: 'mismatched' }
+    - { uids: [1, 2, 3], pattern: 'checksum does not match|mismatched' }
     - { uids: [1, 2, 3], pattern: 'lobby restore' }

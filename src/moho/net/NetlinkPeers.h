@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 // Added in our engine implementation (issues #233, #274): the peer links in the
@@ -28,7 +28,7 @@ namespace moho
     bool connected = false;
     std::string localType; // the selected pair's candidate types ("host", "srflx", "prflx", "relay")
     std::string remoteType;
-    double rttMs = -1;          // the offerer's echo, else the lane's RTT; -1 when neither has a sample
+    double rttMs = -1; // the offerer's echo, else the lane's RTT, the game channel's or the game packets'; -1: none
     bool onLane = false;        // the redundant lane (#240)
     bool laneEncrypted = false; // #289
     bool gameChannel = false;   // net_GameChannel: connections to this peer use the game channel

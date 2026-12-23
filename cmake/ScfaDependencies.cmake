@@ -218,6 +218,13 @@ set(_scfa_download_libjuice
     "eeff67ebd5c163e219d93dc1957ec0c60bf9d9e3df5fcf4e7560fdd71d4db062"
     "libjuice-1.7.6"
     "libjuice-1.7.6.tar.gz")
+# libplum (MPL-2.0): port mapping on the router (UPnP-IGD, NAT-PMP, PCP) for a server game the player hosts
+# (issue #802). The tag's source archive; cmake/deps/libplum builds it.
+set(_scfa_download_libplum
+    "https://github.com/paullouisageneau/libplum/archive/refs/tags/v0.6.0.tar.gz"
+    "f8b2290f94b5b38ab26f5b07cb8204eb3af218adbf434a9f0a227e90d80a320c"
+    "libplum-0.6.0"
+    "libplum-0.6.0.tar.gz")
 # libdatachannel (MPL-2.0) and what it needs for WebRTC data channels (issue
 # #238): usrsctp (BSD-3-Clause) and plog (MIT) at the commits libdatachannel
 # 0.24.6 pins as submodules, Mbed TLS 3.6 LTS (Apache-2.0) for DTLS. Its
@@ -291,6 +298,13 @@ set(_scfa_download_msdfgen
     "93cd1ad8918c1a78c5c96e82d4f4c77f0eb86c2e7e8579a0967e54196c4b7167"
     "msdfgen-1.13"
     "msdfgen-1.13.tar.gz")
+# meshoptimizer 1.3 (MIT): makes a model's coarser triangle lists (moho/mesh/MeshAutoLod.cpp). The tag's
+# source archive; cmake/deps/meshoptimizer builds it.
+set(_scfa_download_meshoptimizer
+    "https://github.com/zeux/meshoptimizer/archive/refs/tags/v1.3.tar.gz"
+    "ca4f47d451201593904b9e3067fa54b65db94bc34ab5173864950862b748a145"
+    "meshoptimizer-1.3"
+    "meshoptimizer-1.3.tar.gz")
 # lunasvg 3.5.0 with the plutovg 1.3.1 it carries (both MIT): draws the interface's vector panels
 # (moho/ui/UiArt.cpp, ScfaUi_Svg). The tag's source archive; cmake/deps/lunasvg builds one static library.
 set(_scfa_download_lunasvg
@@ -585,6 +599,7 @@ scfa_dependency_submodule(vulkan)
 scfa_dependency_submodule(ffmpeg)
 scfa_dependency_download(dxc)
 scfa_dependency_download(libjuice)
+scfa_dependency_download(libplum)
 scfa_dependency_download(libdatachannel)
 scfa_dependency_download(usrsctp)
 scfa_dependency_download(plog)
@@ -617,6 +632,7 @@ if(NOT SCFA_MSDFGEN_DIR AND NOT DEFINED ENV{SCFA_MSDFGEN_DIR})
   scfa_dependency_download(msdfgen)
 endif()
 scfa_dependency_download(lunasvg)
+scfa_dependency_download(meshoptimizer)
 scfa_dependency_download(exo2)
 if(NOT SCFA_ZSTD_DIR)
   scfa_dependency_download(zstd)
@@ -627,6 +643,8 @@ endif()
 
 scfa_dependency_patches(zlib-1.2.3 submodule
   zlib_1_2_3_scfa_required.patch)
+# libplum: a router that takes only permanent UPnP leases (error 725) is asked for one (issue #802).
+scfa_dependency_patches(libplum download libplum_0_6_0_scfa_permanent_lease.patch)
 scfa_dependency_patches(libjuice download
   libjuice_1_7_6_scfa_turn_release.patch
   libjuice_1_7_6_scfa_consent_requests.patch

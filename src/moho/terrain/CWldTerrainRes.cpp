@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (dedicated-server plan WPL.4, WPR.11):
 // CWldTerrainRes, the terrain resource the client loads, draws and edits (sky, lighting,
 // strata, water, normal maps, decals), and the map preview's save, moved unchanged out
@@ -56,6 +56,7 @@
 #include "moho/render/RCamManager.h"
 #include "moho/render/camera/CameraImpl.h"
 #include "moho/render/SkyDome.h"
+#include "moho/render/lighting/MapGroundColour.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DEffectTechnique.h"
 #include "moho/render/d3d/RD3DTextureResource.h"
@@ -63,6 +64,7 @@
 #include "moho/render/textures/DXTCodec.h"
 #include "moho/sim/CBackgroundTaskControl.h"
 #include "moho/sim/CWldSession.h"
+#include "moho/sim/MapFileLimits.h"
 #include "moho/sim/STIMap.h"
 #include "moho/sim/UserArmy.h"
 #include "moho/terrain/StratumMaskSize.h"
@@ -944,6 +946,7 @@ namespace
   {
     std::uint32_t payloadSize = 0;
     reader.ReadExact(payloadSize);
+    moho::MAP_RequireBytes(reader, payloadSize);
     std::vector<char> payload(payloadSize);
     if (payloadSize != 0u) {
       reader.Read(payload.data(), payload.size());
@@ -966,6 +969,7 @@ namespace
     for (; skipCount > 0; --skipCount) {
       std::int32_t recordSize = 0;
       reader.ReadExact(recordSize);
+      recordSize = std::max(recordSize, 0); // never back to a record already skipped
       reader.stream()->VirtSeek(scfa::Stream::ModeReceive, scfa::Stream::OriginCurr, recordSize);
     }
   }
@@ -3461,6 +3465,7 @@ namespace moho
     reader.ReadExact(mapWidth);
     reader.ReadExact(mapHeight);
     reader.ReadExact(heightScale);
+    MAP_RequireSize(reader, mapWidth, mapHeight);
     TickLoadingProgress(loadControl);
 
     // Build a fresh STIMap and adopt it, destroying any previous map.
@@ -3976,6 +3981,12 @@ namespace
     moho::ID3DDeviceResources* const resources = device->GetResources();
     if (payloadSize != 0U) {
       resources->GetTextureSheet(previewTexture, kPreviewSheetLocation, static_cast<void*>(payload), payloadSize);
+      // Added in our engine implementation: the ground's colour, for the light it throws up onto units.
+      moho::lighting::NoteMapPreviewColour(
+        static_cast<moho::ID3DTextureSheet*>(previewTexture.get()),
+        reinterpret_cast<const std::uint8_t*>(payload),
+        payloadSize
+      );
     } else {
       resources->GetTexture(previewTexture, kFallbackPreviewTexture, 0, true);
     }

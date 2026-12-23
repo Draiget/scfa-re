@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "remote/client/ServerViewClient.h"
 
 #include <algorithm>
@@ -15,6 +15,7 @@
 #include "remote/ViewLanes.h"
 #include "remote/net/Datagram.h"
 #include "remote/net/GameLinks.h"
+#include "remote/wire/BeatState.h"
 #include "remote/wire/BitStream.h"
 
 // Added in our engine implementation, server mode: see ServerViewClient.h.
@@ -78,6 +79,7 @@ namespace scfa::remote::client
     out.decals = {};
     out.sounds = {};
     out.pausedBy = -1;
+    out.ticked = -1;
     out.paths = {};
     out.lanesSkipped = 0;
     for (std::size_t lane = 0; !reader.AtEnd(); ++lane) {
@@ -100,14 +102,12 @@ namespace scfa::remote::client
       } else if (lane == 4u) {
         out.sounds = span;
       } else if (lane == 5u) {
-        if (!span.empty()) {
-          net::ByteReader state(span.data(), span.size());
-          const std::uint64_t pausedBy = state.Varint();
-          if (!state.Ok() || pausedBy > 0x7FFFFFFFu) {
-            return false;
-          }
-          out.pausedBy = static_cast<std::int32_t>(pausedBy) - 1;
+        wire::SBeatState state;
+        if (!wire::ReadBeatState(span, state)) {
+          return false;
         }
+        out.pausedBy = state.pausedBy;
+        out.ticked = state.ticked;
       } else if (lane == 6u) {
         out.paths = span;
       } else {
@@ -146,6 +146,7 @@ namespace scfa::remote::client
   {
     // The client's own tables from its own rules, as the server builds its (WP7.2: both sides build them at load).
     const wire::SContentTables tables = BuildContentTables(rules);
+    mContentHash = tables.Hash();
     std::vector<const moho::REntityBlueprint*> blueprints = ResolveBlueprints(rules, tables);
     for (const moho::REntityBlueprint* const blueprint : blueprints) {
       mStats.blueprintsKnown += blueprint != nullptr ? 1u : 0u;
@@ -165,6 +166,40 @@ namespace scfa::remote::client
     });
     mEffects = std::make_unique<CEffectLaneApplier>(*mEffectTarget);
     mEffects->SetHorizon(kCountedEffectBeats);
+  }
+
+  bool CServerViewClient::UseServerContent(
+    moho::RRuleGameRules& rules,
+    const wire::SContentTables& tables
+  )
+  {
+    if (tables.Hash() == mContentHash) {
+      return false;
+    }
+    mContentHash = tables.Hash();
+    std::vector<const moho::REntityBlueprint*> blueprints = ResolveBlueprints(rules, tables);
+    std::vector<moho::RMeshBlueprint*> meshes = ResolveMeshes(rules, tables);
+    mStats.serverContent = true;
+    mStats.blueprintsKnown = 0;
+    mStats.blueprintsMissing = 0;
+    mStats.missingExamples.clear();
+    for (std::uint32_t ordinal = 0; ordinal < blueprints.size(); ++ordinal) {
+      if (blueprints[ordinal] != nullptr) {
+        ++mStats.blueprintsKnown;
+        continue;
+      }
+      if (++mStats.blueprintsMissing <= 8u) {
+        mStats.missingExamples += mStats.missingExamples.empty() ? "" : ", ";
+        mStats.missingExamples += tables.blueprints.Name(ordinal);
+      }
+    }
+    mStats.meshesMissing = 0;
+    for (const moho::RMeshBlueprint* const mesh : meshes) {
+      mStats.meshesMissing += mesh == nullptr ? 1u : 0u;
+    }
+    mCommands->SetBlueprints(blueprints);
+    mRebuilder->SetContent(std::move(blueprints), std::move(meshes));
+    return true;
   }
 
   bool CServerViewClient::HoldsEntity(
@@ -269,6 +304,9 @@ namespace scfa::remote::client
       return false;
     }
     ++mStats.applied;
+    if (mFrameApplied) {
+      mFrameApplied(view, packet);
+    }
     // The effects lane, after the frames whose entities it names. A view whose own frame came against nothing is
     // whole: the server takes this client to hold no effect then.
     const bool whole = wire::PeekFrameBaseline(view.own) == wire::kNoBaseline;
@@ -437,5 +475,16 @@ namespace scfa::remote::client
     mHosted->SetEndedHandler([this](const std::uint32_t id) {
       mEffects->Ended(id);
     });
+    mHosted->SetLead(mEffectLead);
+  }
+
+  void CServerViewClient::SetEffectLead(
+    CClientEffects::LeadFn lead
+  )
+  {
+    mEffectLead = std::move(lead);
+    if (mHosted) {
+      mHosted->SetLead(mEffectLead);
+    }
   }
 } // namespace scfa::remote::client

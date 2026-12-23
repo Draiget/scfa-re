@@ -1,10 +1,11 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/ui/UiPrivate.h"
 #include "moho/entity/REntityBlueprint.h"
 #include "moho/sim/PlannedFactoryProxy.h"
 #include "moho/sim/SFootprint.h"
 #include "moho/sim/SOCellPos.h"
+#include "moho/ui/GriffUndo.h"
 #include "moho/ui/UserQueueReorder.h"
 #include <utility>
 
@@ -291,6 +292,10 @@ void moho::UICommandDragger::DragRelease(
       moho::ReanchorCommandGraphDrawNode(*mGraph, mCommandId);
     } else {
       moho::ProcessCommandDrag(surfacePoint, *mGraph, mCommandId, true);
+      // Added in our engine implementation (issue #480): Griff's undo of an earlier drag of this waypoint ends.
+      if (moho::griff::undo::gAimed != nullptr) {
+        moho::griff::undo::gAimed(mCommandId);
+      }
     }
   }
   func_OnCommandDragEnd(const_cast<moho::SMauiEventData*>(eventData), mCommandId, mSession->mState);

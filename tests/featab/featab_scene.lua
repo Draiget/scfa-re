@@ -25,7 +25,8 @@ ForkThread(function()
     Say(string.format('start position (%.1f, %.1f)', x0, z0))
     -- The commanders are moved far away and out of view: an ACU at the start position fires at the test units and glows, and its lights and
     -- effects skewed every capture (they are only collected while on screen).
-    for _, brain in { brainA, brainB } do
+    -- Scene 'acu' keeps them: the underwater commander at a sea start is what it looks at.
+    for _, brain in (AB_SCENE == 'acu' and {} or { brainA, brainB }) do
         for _, u in brain:GetListOfUnits(categories.COMMAND, false) do
             local fx, fz = 470, 40
             Warp(u, Vector(fx, GetTerrainHeight(fx, fz), fz))
@@ -48,17 +49,20 @@ ForkThread(function()
     end
 
     if AB_SCENE == 'deepscan' then
-        -- the deepest water within 150 units of the start position
+        -- the deepest water within AB_SPAN (150) units of the start position, and the water closest to 6 deep
         local bx, bz, bd = 0, 0, 0
-        for r = 0, 150, 5 do
+        local sx, sz, sd = 0, 0, 0
+        for r = 0, rawget(_G, 'AB_SPAN') or 150, 5 do
             for i = 0, 35 do
                 local ang = i * math.pi / 18
                 local x, z = x0 + r * math.cos(ang), z0 + r * math.sin(ang)
                 local d = GetSurfaceHeight(x, z) - GetTerrainHeight(x, z)
                 if d > bd then bx, bz, bd = x, z, d end
+                if math.abs(d - 6) < math.abs(sd - 6) then sx, sz, sd = x, z, d end
             end
         end
-        Say(string.format('deepest water at %.1f %.1f depth %.2f', bx, bz, bd))
+        Say(string.format('water 6 deep at %.1f %.1f depth %.2f surface %.2f', sx, sz, sd, GetSurfaceHeight(sx, sz)))
+        Say(string.format('deepest water at %.1f %.1f depth %.2f surface %.2f', bx, bz, bd, GetSurfaceHeight(bx, bz)))
         return
     end
     if AB_SCENE == 'waterlight' then
@@ -246,6 +250,79 @@ ForkThread(function()
         end
         return
     end
+    if AB_SCENE == 'wrecks' or AB_SCENE == 'wrecksfog' then
+        -- tanks, a heavy bot and a factory of each kind blown up together; their wrecks cool down in view
+        -- (wrecksfog: the enemy's, where the player's army has never looked, so nothing may show)
+        local owner = AB_SCENE == 'wrecksfog' and brainB or brainA
+        WaitUntil(4)
+        local victims = {}
+        for i, id in ipairs({ 'uel0201', 'url0202', 'ual0202', 'uel0303', 'url0303', 'ueb1103', 'uab2101', 'ueb0101' }) do
+            local ux, uz = AB_TX + (math.mod(i - 1, 4) - 1.5) * 5, AB_TZ + (i > 4 and 6 or -3) + (i == 8 and 4 or 0)
+            table.insert(victims, CreateUnitHPR(id, owner.Name, ux, GetSurfaceHeight(ux, uz), uz, 0, i, 0))
+        end
+        WaitUntil(16)
+        Say('WRECKS now')
+        for _, u in victims do
+            if u and not u.Dead then u:Kill() end
+        end
+        return
+    end
+    if AB_SCENE == 'shelling' or AB_SCENE == 'hurt' or AB_SCENE == 'shellfog' then
+        -- artillery and missile launchers shell the ground, tanks fire at each other across it, some of them die
+        WaitUntil(4)
+        local function Put(id, brain, dx, dz)
+            local ux, uz = AB_TX + dx, AB_TZ + dz
+            return CreateUnitHPR(id, brain.Name, ux, GetSurfaceHeight(ux, uz), uz, 0, 0, 0)
+        end
+        local guns = {}
+        for i, id in ipairs({ 'uel0103', 'url0103', 'ual0103', 'uel0111', 'uel0304', 'url0304', 'uel0103', 'url0103' }) do
+            -- 'shellfog': the enemy's guns, and none of the player's units near: its army sees none of the hits until a
+            -- tank of its own arrives at 40 s
+            local u = Put(id, AB_SCENE == 'shellfog' and brainB or brainA, -14 + i * 3, 34)
+            if u then u:SetCanTakeDamage(false) table.insert(guns, u) end
+        end
+        local targets = {}
+        for i = 1, 5 do table.insert(targets, Put(math.mod(i, 2) == 0 and 'url0202' or 'uel0201', brainB, -12 + i * 4, -4)) end
+        Say('SHELLING begins')
+        local round = 0
+        -- 'hurt': a short shelling, then the standing factory is half destroyed, so its health bar shows
+        while GetGameTimeSeconds() < (AB_SCENE == 'hurt' and 16 or 75) do
+            for gi, u in guns do
+                if not u.Dead then
+                    IssueClearCommands({ u })
+                    local gx, gz = AB_TX + Random() * 26 - 13, AB_TZ + Random() * 18 - 9
+                    -- 'hurt': half of the guns keep to one spot, so craters are dug into one another there
+                    if AB_SCENE == 'hurt' and math.mod(gi, 2) == 0 then
+                        gx, gz = AB_TX + 9 + Random() * 5, AB_TZ - 9 + Random() * 4
+                    end
+                    IssueAttack({ u }, { gx, GetSurfaceHeight(gx, gz), gz })
+                end
+            end
+            round = round + 1
+            if AB_SCENE == 'shellfog' and round == 13 then
+                local scout = Put('uel0201', brainA, 0, 0)
+                if scout then scout:SetCanTakeDamage(false) end
+                Say('SHELLFOG the player sees the ground from now')
+            end
+            WaitSeconds(3)
+        end
+        for _, u in guns do IssueClearCommands({ u }) end
+        if AB_SCENE == 'shellfog' then return end
+        -- larger units leave another kind of scorch when they die; then tanks and a factory stand on the marks
+        for i, id in ipairs({ 'ueb0101', 'uel0303' }) do
+            local u = Put(id, brainB, -16 + i * 12, 12)
+            if u then u:Kill() end
+        end
+        for i = 1, 6 do
+            -- they stay alive, so the player's army keeps seeing the shelled ground
+            local tank = Put('uel0201', brainA, -14 + i * 4, math.mod(i, 2) * 5)
+            if tank then tank:SetCanTakeDamage(false) end
+        end
+        local stands = Put('ueb0101', brainA, 4, -8)
+        if AB_SCENE == 'hurt' and stands then stands:SetHealth(stands, stands:GetMaxHealth() * 0.47) end
+        Say('SHELLING ends after ' .. round .. ' rounds')
+        return
+    end
     if AB_SCENE == 'aircrash' then
         -- aircraft shot down over the bay: a fighter, a gunship, a strategic bomber
         WaitUntil(4)
@@ -271,10 +348,69 @@ ForkThread(function()
             if u then
                 u:SetCanTakeDamage(false)
                 local bx, bz = ux, uz + 8
+                if AB_SLOWBUILD then u:SetBuildRate(0.01) end -- the beams stay on for the whole run
                 IssueBuildMobile({ u }, { bx, GetTerrainHeight(bx, bz), bz }, structures[i], {})
             end
         end
         WaitSeconds(60)
+        return
+    end
+    if AB_SCENE == 'orders' then
+        -- slow tanks on patrol, one with an attack order on an immortal building, one assisted by an engineer: with everything selected and
+        -- Shift held (orders_input.txt) their order lines cross the ground the camera looks at (AB_TX, AB_TZ)
+        WaitUntil(4)
+        local function At(dx, dz) return { AB_TX + dx, GetSurfaceHeight(AB_TX + dx, AB_TZ + dz), AB_TZ + dz } end
+        local function Unit(id, brain, dx, dz)
+            local p = At(dx, dz)
+            local u = CreateUnitHPR(id, brain.Name, p[1], p[2], p[3], 0, 0, 0)
+            Say(string.format('ORDERS unit %s: %s', id, tostring(u ~= nil)))
+            if u then u:SetCanTakeDamage(false) end
+            return u
+        end
+        local target = Unit('ueb1101', brainB, 14, -8)
+        Unit('ueb1101', brainA, -6, 4) -- on the gunner's range ring, which has to pass under it
+        for i = 1, 3 do
+            local u = Unit('uel0201', brainA, -16, -10 + i * 5)
+            if u then
+                u:SetSpeedMult(0.05)
+                for k = 0, 6 do
+                    IssuePatrol({ u }, At(-10 + k * 4, -10 + i * 5 + (math.mod(k, 2) == 0 and 3 or -1)))
+                end
+                if i == 3 then
+                    local helper = Unit('uel0105', brainA, -4, 12)
+                    if helper then
+                        helper:SetSpeedMult(0.05)
+                        IssueGuard({ helper }, u)
+                    end
+                end
+            end
+        end
+        local gunner = Unit('uel0201', brainA, -6, -14)
+        if gunner and target then
+            gunner:SetSpeedMult(0)
+            gunner:SetWeaponEnabledByLabel('MainGun', false)
+            IssueAttack({ gunner }, target)
+        end
+        WaitSeconds(120)
+        return
+    end
+    if AB_SCENE == 'rings' then
+        -- ten tanks apart from each other, so their range rings are drawn in one pass (ren_RangeOnePass), with a generator
+        -- and a factory where the rings' outer edge passes
+        WaitUntil(4)
+        local function Place(id, brain, dx, dz)
+            local x, z = AB_TX + dx, AB_TZ + dz
+            local u = CreateUnitHPR(id, brain.Name, x, GetSurfaceHeight(x, z), z, 0, 0, 0)
+            Say(string.format('RINGS unit %s: %s', id, tostring(u ~= nil)))
+            if u then u:SetCanTakeDamage(false) end
+        end
+        for i = 0, 9 do
+            Place('uel0201', brainA, -9 + math.mod(i, 5) * 4.5, i < 5 and -4 or 2)
+        end
+        Place('ueb1101', brainB, 0, 19)
+        Place('ueb0101', brainB, 9, -21)
+        Place('ueb1101', brainB, -24, 6)
+        WaitSeconds(120)
         return
     end
     if AB_SCENE == 'titan' then
@@ -295,6 +431,19 @@ ForkThread(function()
     end
     brainA:GiveResource('Energy', 100000)
     brainA:GiveResource('Mass', 100000)
+    if AB_SCENE == 'seabed' then
+        -- land units standing on the sea bed at (AB_TX, AB_TZ): their shadows under the water
+        WaitUntil(4)
+        local ids = { 'uel0001', 'uel0201', 'url0402' }
+        for i = 1, 3 do
+            local ux, uz = AB_TX - 12 + (i - 1) * 12, AB_TZ
+            if __blueprints[ids[i]] then
+                CreateUnitHPR(ids[i], brainA.Name, ux, GetTerrainHeight(ux, uz), uz, 0, 0.6 * i, 0)
+            end
+        end
+        Say('seabed scene created')
+        return
+    end
     if AB_SCENE == 'static' then
         WaitUntil(4)
         for fi, prefix in FACTIONS do
@@ -417,6 +566,59 @@ ForkThread(function()
         end
         return
     end
+    if AB_SCENE == 'lights' then
+        -- Dynamic lights on a meadow: a clump of trees planted at the view's middle with engineers of every faction
+        -- reclaiming it (reclaim beams and their glow), and beam and bolt defences firing at tanks that cannot die.
+        local function Put(id, brain, dx, dz)
+            local ux, uz = AB_TX + dx, AB_TZ + dz
+            return CreateUnitHPR(id, brain.Name, ux, GetSurfaceHeight(ux, uz), uz, 0, 0, 0)
+        end
+        -- the map's own kind of tree, from the nearest one
+        local kind, nearest = nil, 1e9
+        for _, r in GetReclaimablesInRect(Rect(AB_TX - 80, AB_TZ - 80, AB_TX + 80, AB_TZ + 80)) or {} do
+            if IsProp(r) then
+                local pos = r:GetPosition()
+                local d = VDist2(pos[1], pos[3], AB_TX, AB_TZ)
+                local id = r:GetBlueprint().BlueprintId
+                local single = string.find(string.lower(id), '/trees/', 1, true) and
+                    not string.find(string.lower(id), 'group', 1, true)
+                if d < nearest and single then nearest, kind = d, id end
+            end
+        end
+        -- a map whose trees stand in groups only: the single pine of its set
+        kind = kind or '/env/evergreen/props/trees/pine06_big_prop.bp'
+        local trees = {}
+        if kind then
+            for i = 1, 420 do
+                local tx, tz = AB_TX - 13 + Random() * 26, AB_TZ + 3 + Random() * 11
+                local tree = CreatePropHPR(kind, tx, GetSurfaceHeight(tx, tz), tz, Random() * 360, 0, 0)
+                if tree then table.insert(trees, tree) end
+            end
+        end
+        local engineers = {}
+        for i, id in ipairs({ 'uel0105', 'url0105', 'ual0105', 'xsl0105', 'uel0105', 'url0105', 'ual0105', 'xsl0105',
+            'uel0105', 'url0105', 'ual0105', 'xsl0105' }) do
+            local u = Put(id, brainA, -13 + i * 2, 1)
+            if u then u:SetCanTakeDamage(false) table.insert(engineers, u) end
+        end
+        -- an engineering station reclaims too: its beams go out to several trees at once
+        local station = Put('xrb0304', brainA, 13, 8)
+        if station then station:SetCanTakeDamage(false) table.insert(engineers, station) end
+        for i, tree in ipairs(trees) do
+            IssueReclaim({ engineers[math.mod(i - 1, table.getn(engineers)) + 1] }, tree)
+        end
+        for i, id in ipairs({ 'urb2101', 'urb2301', 'urb2101' }) do
+            local gun = Put(id, brainA, -12 + i * 6, -4)
+            if gun then gun:SetCanTakeDamage(false) end
+        end
+        for i = 1, 3 do
+            local t = Put('uel0201', brainB, -8 + i * 4, -16)
+            if t then t:SetCanTakeDamage(false) t:SetImmobile(true) end
+        end
+        Say(string.format('lights scene: %d engineers, %d trees planted of kind %s', table.getn(engineers),
+            table.getn(trees), tostring(kind)))
+        return
+    end
     if AB_SCENE == 'beam1' then
         -- one spider bot firing at one immortal tank: a single beam and its impact, nothing else
         local shooter = CreateUnitHPR('url0402', brainA.Name, x0, GetTerrainHeight(x0, z0), z0, 0, math.pi * 0.5, 0)
@@ -455,6 +657,87 @@ ForkThread(function()
             IssueAggressiveMove(red, Vector(x0 - 30, GetTerrainHeight(x0 - 30, z0), z0))
         end
         Say(string.format('battle scene: %d against %d', table.getn(blue), table.getn(red)))
+        if rawget(_G, 'AB_TREADPROBE') then
+            -- Which units lay tread marks while they stand still: moving state, tread threads and their suspension.
+            ForkThread(function()
+                for pass = 1, 6 do
+                    WaitSeconds(4)
+                    local laying, moving = 0, 0
+                    for _, u in blue do
+                        if u and not u.Dead then
+                            if u:IsUnitState('Moving') then moving = moving + 1 end
+                            if u.TreadThreads and not u.TreadSuspend then
+                                laying = laying + 1
+                                if pass == 2 then
+                                    Say(string.format('treadprobe %s moving %s', u.Blueprint.BlueprintId, tostring(u:IsUnitState('Moving'))))
+                                end
+                            end
+                        end
+                    end
+                    Say(string.format('treadprobe pass %d: %d of %d blue units laying treads, %d moving', pass, laying, table.getn(blue), moving))
+                end
+            end)
+        end
+        return
+    end
+    if AB_SCENE == 'navalbattle' then
+        -- Two fleets of all factions and hover tanks fight over open water, half of each side immortal so the fight lasts;
+        -- every 20 s they turn and sail back through each other (wakes, bow waves), and a cruiser shells the water
+        -- between them (splashes). For the water's effects: foam, wakes, splashes, explosions on the surface.
+        WaitUntil(4)
+        local x0, z0 = AB_TX, AB_TZ -- the fight is staged at the camera's target, out on the water
+        local blueIds = { 'ues0103', 'ues0201', 'uas0103', 'uas0201', 'ues0202', 'uas0202', 'uel0203', 'ual0201', 'uel0203', 'ual0201' }
+        local redIds = { 'urs0103', 'urs0201', 'xss0103', 'xss0201', 'urs0202', 'xss0202', 'xsl0203', 'xsl0203', 'urs0103', 'xss0103' }
+        local blue, red = {}, {}
+        for i = 1, table.getn(blueIds) do
+            local row, col = math.floor((i - 1) / 5), math.mod(i - 1, 5)
+            local az = z0 - 28 + col * 14
+            local ax, bx = x0 - 40 - row * 10, x0 + 40 + row * 10
+            local a = CreateUnitHPR(blueIds[i], brainA.Name, ax, GetSurfaceHeight(ax, az), az, 0, math.pi * 0.5, 0)
+            local b = CreateUnitHPR(redIds[i], brainB.Name, bx, GetSurfaceHeight(bx, az), az, 0, -math.pi * 0.5, 0)
+            if a then
+                if math.mod(i, 2) == 0 then a:SetCanTakeDamage(false) end
+                table.insert(blue, a)
+            end
+            if b then
+                if math.mod(i, 2) == 1 then b:SetCanTakeDamage(false) end
+                table.insert(red, b)
+            end
+        end
+        Say(string.format('naval battle: %d against %d, depth here %.1f', table.getn(blue), table.getn(red), GetSurfaceHeight(x0, z0) - GetTerrainHeight(x0, z0)))
+        local gunner = CreateUnitHPR('ues0202', brainA.Name, x0, GetSurfaceHeight(x0, z0 + 60), z0 + 60, 0, 0, 0)
+        if gunner then gunner:SetCanTakeDamage(false) end
+        ForkThread(function()
+            while true do
+                if gunner and not gunner.Dead then
+                    for k = 1, 4 do
+                        local proj = gunner:CreateProjectile('/projectiles/TDFGauss01/TDFGauss01_proj.bp', -30 + k * 12, 6, -55, 0, -1, 0)
+                        if proj then
+                            proj:PassDamageData({ DamageAmount = 600, DamageRadius = 2, DamageType = 'Normal', DamageFriendly = false, DamageSelf = false })
+                        end
+                        WaitSeconds(0.4)
+                    end
+                end
+                WaitSeconds(3)
+            end
+        end)
+        for round = 1, 30 do
+            local alive = function(list)
+                local out = {}
+                for _, u in list do if u and not u.Dead then table.insert(out, u) end end
+                return out
+            end
+            local side = math.mod(round, 2) == 1 and 1 or -1
+            IssueClearCommands(alive(blue))
+            IssueClearCommands(alive(red))
+            IssueAggressiveMove(alive(blue), Vector(x0 + side * 45, GetSurfaceHeight(x0 + side * 45, z0), z0))
+            IssueAggressiveMove(alive(red), Vector(x0 - side * 45, GetSurfaceHeight(x0 - side * 45, z0), z0))
+            WaitSeconds(20)
+        end
+        return
+    end
+    if AB_SCENE == 'acu' then
+        Say(string.format('acu scene: commander kept at (%.1f, %.1f), depth %.1f', x0, z0, GetSurfaceHeight(x0, z0) - GetTerrainHeight(x0, z0)))
         return
     end
     if AB_SCENE == 'ring' then
@@ -579,6 +862,23 @@ ForkThread(function()
             end
         end
         Say('water scene created')
+        return
+    end
+    if AB_SCENE == 'bigblast' then
+        -- The decals of the largest explosions, laid as the game's effects lay them (sizes from their scripts): a strategic
+        -- missile's on the camera's target, a commander's death 45 units east of it, a tank shell's 8 units south for scale.
+        WaitUntil(12)
+        local army = brainA:GetArmyIndex() -- the viewer's own: another army's decals are shown only where it is seen
+        local function Lay(x, z, crater, scorch)
+            local at = Vector(x, GetTerrainHeight(x, z), z)
+            CreateDecal(at, 0.7, 'Crater01_albedo', '', 'Albedo', crater, crater, 1200, 0, army)
+            CreateDecal(at, 0.7, 'Crater01_normals', '', 'Normals', crater, crater, 1200, 0, army)
+            CreateDecal(at, 0.7, 'nuke_scorch_003_albedo', '', 'Albedo', scorch, scorch, 1200, 0, army)
+        end
+        Lay(AB_TX, AB_TZ, 50, 60)
+        Lay(AB_TX + 45, AB_TZ, 20, 20)
+        CreateSplat(Vector(AB_TX, GetTerrainHeight(AB_TX, AB_TZ + 38), AB_TZ + 38), 0, 'scorch_001_albedo', 3, 3, 200, 500, army)
+        Say(string.format('bigblast: decals laid at %.1f %.1f and %.1f %.1f', AB_TX, AB_TZ, AB_TX + 45, AB_TZ))
         return
     end
     if AB_SCENE == 'nuke' then

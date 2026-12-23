@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 #include <cstdint>
@@ -40,6 +40,14 @@ namespace scfa::remote::client
   public:
     /** `blueprints`: the client's own, by the content tables' ordinal (`ResolveBlueprints`). */
     explicit CCommandLaneApplier(std::vector<const moho::REntityBlueprint*> blueprints);
+
+    /** The server's tables by name took the place of the client's own (`CServerViewClient::UseServerContent`). */
+    void SetBlueprints(
+      std::vector<const moho::REntityBlueprint*> blueprints
+    )
+    {
+      mBlueprints = std::move(blueprints);
+    }
 
     /** One view's lane into `packet`'s command lists. False when it doesn't decode (nothing applied, counted). */
     bool Apply(std::span<const std::uint8_t> lane, moho::SSyncData& packet);

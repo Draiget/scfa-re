@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 #include <cstdint>
@@ -44,6 +44,7 @@ namespace moho
   {
     bool active = false;  ///< a scaled frame is in progress (between Begin and the end of the world loop)
     bool swapped = false; ///< the engine's lanes currently hold the scaled targets
+    bool fast = false;    ///< ren_RenderScaleFast: one pass stands in for the upscale, sharpening, FXAA and Post
     float factor = 1.0f;
     int head = 0;
     int width = 0; ///< scaled target size

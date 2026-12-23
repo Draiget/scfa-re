@@ -1,9 +1,10 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
+#include "platform/PlatformDefines.h"
 
 namespace scfa
 {
@@ -61,6 +62,13 @@ namespace scfa
    * the terminating NUL.
    */
   std::wstring STR_Utf8ToWide(StrArg str);
+#if SCFA_PLATFORM_WINDOWS
+  /**
+   * Added in our engine implementation (issue #833): a path's text for the wide Windows calls. Paths are UTF-8; text
+   * that isn't valid UTF-8 is read in the code page, as it was written before.
+   */
+  std::wstring STR_PathTextToWide(StrArg str);
+#endif
 
   /**
    * Skips delimiter characters, copies the next token into `dest`, and advances

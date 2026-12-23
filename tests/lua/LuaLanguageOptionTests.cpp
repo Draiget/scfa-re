@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Options > Interface > Language without the game (data/scfa/modules/lua/ui/language.lua, issue #729): a language
 // chosen in the menus or over the launcher's battle applies at once; in a match it waits for the restart it asks for,
 // and the menus after the match take it up.
@@ -185,7 +185,7 @@ namespace
         function BaseSetRestartStill() return OptionsLogic.SetSummonRestartDialogCallback == BaseSetRestart end
         offered = false
         local Restart = { Offered = function() return offered end,
-                          Button = function(proceed) return 'Restart the game now', proceed end }
+                          Button = function(proceed) return 'Restart now', proceed end }
         function GetFrame() return {} end
         function import(path)
           if path == '/lua/ui/uiutil.lua' then return UIUtil end
@@ -271,7 +271,7 @@ namespace
     Run("restartQuestion(function() end, function() end)"); // in a match, or a game FAF's client started
     EXPECT_EQ(Str("return Events()"), "open modal FAF asked");
     Run("offered = true restartQuestion(function() end, function() end)");
-    EXPECT_EQ(Str("return Events()"), "open modal FAF asked asked: Restart the game now");
+    EXPECT_EQ(Str("return Events()"), "open modal FAF asked asked: Restart now");
   }
   // The restart offered by the options screens (data/scfa/modules/lua/ui/restart.lua) for options taken at a start.
   class LuaRestartOffer : public scfa_lua_tests::LuaFixture
@@ -311,7 +311,7 @@ namespace
   )
   {
     EXPECT_TRUE(Bool("return Offered()"));
-    EXPECT_EQ(Str("return Pressed()"), "Restart the game now: saved and quitting, start");
+    EXPECT_EQ(Str("return Pressed()"), "Restart now: saved and quitting, start");
   }
 
   TEST_F(
@@ -327,7 +327,7 @@ namespace
     EXPECT_FALSE(Bool("return Offered()"));
     Run("canStart, FafOnline_RestartGame = true, nil");
     EXPECT_FALSE(Bool("return Offered()"));
-    EXPECT_EQ(Str("return Pressed()"), "Quit the game now: saved and quitting");
+    EXPECT_EQ(Str("return Pressed()"), "Quit now: saved and quitting");
   }
 
   TEST_F(
@@ -336,6 +336,6 @@ namespace
   )
   {
     Run("starts = false");
-    EXPECT_EQ(Str("return Pressed()"), "Restart the game now: saved and quitting, start, warned");
+    EXPECT_EQ(Str("return Pressed()"), "Restart now: saved and quitting, start, warned");
   }
 } // namespace

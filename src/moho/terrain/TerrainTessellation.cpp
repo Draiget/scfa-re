@@ -1,8 +1,13 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation: see TerrainTessellation.h.
 
 #include "moho/terrain/TerrainTessellation.h"
+
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/GpuDriven.h"
+#include "moho/render/d3d/CD3DDevice.h"
+#include "moho/render/d3d/CD3DDeviceResources.h"
 
 #include <array>
 #include <cctype>
@@ -50,37 +55,37 @@ namespace moho
       return false;
     }
 
-    /** 1 for rock, sand, dirt and the like, 0 for plant layers, 0.5 when the name says neither or both. */
-    [[nodiscard]] float LayerRelief(
-      const fa::string& path
-    )
-    {
-      std::string name(path.c_str());
-      const std::size_t slash = name.find_last_of("/\\");
-      if (slash != std::string::npos) {
-        name.erase(0U, slash + 1U);
-      }
-      if (name.empty()) {
-        return 0.0f;
-      }
-      for (char& character : name) {
-        character = static_cast<char>(std::tolower(static_cast<unsigned char>(character)));
-      }
-      const bool plant =
-        Mentions(name, {"grass", "moss", "leaf", "leaves", "flower", "foliage", "fern", "clover", "lawn", "vine"});
-      const bool hard =
-        Mentions(name, {"rock",    "cliff",  "stone",  "gravel", "pebble",  "sand", "dirt",   "mud",      "soil",
-                        "crack",   "crater", "lava",   "rubble", "boulder", "dune", "desert", "ash",      "slate",
-                        "granite", "basalt", "scorch", "earth",  "ground",  "road", "path",   "concrete", "debris"});
-      if (hard && !plant) {
-        return 1.0f;
-      }
-      if (plant && !hard) {
-        return 0.0f;
-      }
-      return 0.5f;
-    }
   } // namespace
+
+  float TERRAIN_LayerRelief(
+    const fa::string& path
+  )
+  {
+    std::string name(path.c_str());
+    const std::size_t slash = name.find_last_of("/\\");
+    if (slash != std::string::npos) {
+      name.erase(0U, slash + 1U);
+    }
+    if (name.empty()) {
+      return 0.0f;
+    }
+    for (char& character : name) {
+      character = static_cast<char>(std::tolower(static_cast<unsigned char>(character)));
+    }
+    const bool plant =
+      Mentions(name, {"grass", "moss", "leaf", "leaves", "flower", "foliage", "fern", "clover", "lawn", "vine"});
+    const bool hard =
+      Mentions(name, {"rock",    "cliff",  "stone",  "gravel", "pebble",  "sand", "dirt",   "mud",      "soil",
+                      "crack",   "crater", "lava",   "rubble", "boulder", "dune", "desert", "ash",      "slate",
+                      "granite", "basalt", "scorch", "earth",  "ground",  "road", "path",   "concrete", "debris"});
+    if (hard && !plant) {
+      return 1.0f;
+    }
+    if (plant && !hard) {
+      return 0.0f;
+    }
+    return 0.5f;
+  }
 
   void TERRAIN_SetTessellationLayers(
     const StratumMaterial& strata
@@ -103,7 +108,7 @@ namespace moho
     };
     float values[12]{};
     for (std::size_t index = 0U; index < layers.size(); ++index) {
-      values[index] = LayerRelief(layers[index]->mPath);
+      values[index] = TERRAIN_LayerRelief(layers[index]->mPath);
     }
     SetShaderVarMem(vars.layers[0], 4U, values);
     SetShaderVarMem(vars.layers[1], 4U, values + 4);
@@ -132,5 +137,40 @@ namespace moho
       logged = summary;
       scfa::Logf("terrain: tessellation relief per layer:%s", summary.c_str());
     }
+  }
+
+  namespace
+  {
+    bool gBuiltKnown = false; // terrain.fx was built at least once
+    bool gBuiltWith = false;  // with the tessellated techniques asked for
+  } // namespace
+
+  void TERRAIN_SetTessellationBuilt(
+    const bool built
+  )
+  {
+    gBuiltKnown = true;
+    gBuiltWith = built;
+  }
+
+  bool TERRAIN_ApplyTessellationLive()
+  {
+    // Turned off, the effect draws its plain techniques again by itself.
+    if (!gBuiltKnown || gBuiltWith || !ren_TerrainTessellation) {
+      return false;
+    }
+    const scfa::gal::Device* const gal = scfa::gal::Device::GetInstance();
+    if (gal == nullptr || (gal->GetGpuDrivenFeatures() & scfa::gal::kGpuFeatureTessellation) == 0U) {
+      return false;
+    }
+    CD3DDevice* const device = D3D_GetDevice();
+    ID3DDeviceResources* const resources = device != nullptr ? device->GetResources() : nullptr;
+    if (resources == nullptr) {
+      return false;
+    }
+    gBuiltWith = true; // first: a failed rebuild must not repeat every frame
+    const bool rebuilt = static_cast<CD3DDeviceResources*>(resources)->ReloadEffectNamed("terrain");
+    scfa::Logf("terrain: terrain.fx rebuilt with tessellation (%s)", rebuilt ? "ok" : "it could not be rebuilt");
+    return rebuilt;
   }
 } // namespace moho

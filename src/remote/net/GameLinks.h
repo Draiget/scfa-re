@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 #include <array>
@@ -174,6 +174,13 @@ namespace scfa::remote::net
      * know it ignores it.
      */
     EndingGame = 25,
+    /**
+     * Server to player, reliable, after `LaunchInfo` and before `GameInfo`, and again with them after a reconnect: the
+     * server's blueprint and mesh tables by name (remote/ContentCheck.h `EncodeContentNames`). A view frame names
+     * blueprints and meshes by their place in these tables, so a player whose game data differs reads them through
+     * the names. A game that doesn't know it ignores it and reads them through its own tables.
+     */
+    ContentNames = 26,
   };
 
   /** What became of a player's command. */
@@ -455,6 +462,12 @@ namespace scfa::remote::net
     }
 
     bool SendReliable(const void* data, std::size_t size);
+    /** Bytes `SendReliable` took that the server hasn't acknowledged. */
+    [[nodiscard]] std::uint64_t ReliableUnacked() const
+    {
+      const std::scoped_lock lock(mLock);
+      return mChannel ? mChannel->ReliableUnacked() : 0u;
+    }
     bool TakeUnreliable(std::vector<std::uint8_t>& out);
     /** The next message, a `Compressed` one decoded (plan WP10.13). A message that doesn't decode loses the link. */
     bool TakeReliable(std::vector<std::uint8_t>& out);
