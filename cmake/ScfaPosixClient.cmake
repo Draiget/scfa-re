@@ -326,8 +326,7 @@ elseif(SCFA_PLATFORM_ANDROID)
   endif()
 else()
   set(_scfa_ffmpeg_env "")
-  # hypot bound to the version glibc 2.34 has (see the header).
-  set(_scfa_ffmpeg_cflags "-w -include ${PROJECT_SOURCE_DIR}/cmake/deps/ffmpeg-linux-glibc.h")
+  set(_scfa_ffmpeg_cflags "-w")
   set(_scfa_ffmpeg_ldflags "")
   set(_scfa_ffmpeg_cross "")
 endif()
@@ -446,6 +445,15 @@ target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/headless/GameEntry
 # headless links scfa_sim alone.
 target_link_libraries(scfa_client PRIVATE scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux)
 target_link_options(scfa_client PRIVATE ${SCFA_LINK_ALL_ERRORS})
+# hypot and hypotf as glibc 2.34 has them, for every object and library of the client: a new library needs nothing.
+target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/GlibcHypot.cpp")
+if(SCFA_PLATFORM_LINUX) # glibc's symbol versions
+  add_executable(scfa_glibc_hypot_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/linux/GlibcHypotTests.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/posix/GlibcHypot.cpp")
+  target_include_directories(scfa_glibc_hypot_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+  target_link_libraries(scfa_glibc_hypot_tests PRIVATE gtest_main)
+  add_test(NAME glibc_hypot COMMAND scfa_glibc_hypot_tests)
+endif()
 
 # The interface's 32-bit picture atlas (moho/render/d3d/CD3DTextureBatcher.cpp, ren_UiRgbaAtlas), linked as the client is,
 # with no device: its pixels and UV rectangles on the CPU.
