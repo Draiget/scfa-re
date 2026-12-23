@@ -53,6 +53,11 @@ namespace moho
       mField.Begin();
       mCollecting = true;
     }
+    /** What was added stays for a later Draw, and RenderRingBatch draws its volumes again. */
+    void Keep() noexcept
+    {
+      mCollecting = false;
+    }
     /** Whether what was added is worth the pass over `bounds`; if not, forgets it, and the volumes are to be drawn. */
     [[nodiscard]] bool Worthwhile(const RangeFieldBounds& bounds);
 

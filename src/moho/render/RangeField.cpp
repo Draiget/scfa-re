@@ -125,6 +125,27 @@ namespace moho
     return count;
   }
 
+  bool RangeField::AnyEdgeIn(
+    const RangeFieldBounds& bounds
+  ) const
+  {
+    return std::ranges::any_of(mRings, [&bounds](const RangeFieldRing& ring) {
+      const float beforeX = bounds.minX - ring.centerX;
+      const float pastX = bounds.maxX - ring.centerX;
+      const float beforeZ = bounds.minZ - ring.centerZ;
+      const float pastZ = bounds.maxZ - ring.centerZ;
+      const float nearest = std::hypot(std::max({beforeX, -pastX, 0.0f}), std::max({beforeZ, -pastZ, 0.0f}));
+      const float farthest = std::hypot(std::max(-beforeX, pastX), std::max(-beforeZ, pastZ));
+      for (const float* const edge : {ring.edges, ring.edges + 2}) {
+        const bool underFill = edge[0] >= ring.fill[0] && edge[1] <= ring.fill[1];
+        if (edge[1] > edge[0] && !underFill && nearest <= edge[1] && farthest >= edge[0] * kApothem) {
+          return true;
+        }
+      }
+      return false;
+    });
+  }
+
   bool RangeField::Build(
     const RangeFieldBounds& bounds
   )

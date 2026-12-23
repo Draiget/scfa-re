@@ -1867,7 +1867,10 @@ void moho::WRenViewport::RenderWorldView(
   // already covers all of that, so it is called directly.
   moho::CWldSession* const rangeSession = moho::WLD_GetActiveSession();
   moho::CameraImpl* const rangeCamera = worldView->mView->GetCamera();
-  const bool drawRanges = rangeSession != nullptr && rangeCamera != nullptr && moho::ren_Ranges && moho::ren_Ui;
+  const bool drawRanges = rangeSession != nullptr && rangeCamera != nullptr && moho::ren_Ranges && moho::ren_Ui &&
+    mRangeRenderer.GatherInView(
+      rangeSession, rangeCamera, static_cast<unsigned int>(head), moho::REN_GetSimDeltaSeconds()
+    );
   moho::Weather& weather = moho::Weather::Get();
   const bool weatherActive = terrain != nullptr && weather.IsActive();
   // Added in our engine implementation (ren_GroundInterface): with a pass on that draws over the ground, the rings
@@ -1880,7 +1883,7 @@ void moho::WRenViewport::RenderWorldView(
   const bool rangesLate = groundActive && drawRanges &&
     (grassActive || weatherActive || moho::AmbientOcclusionRenderer::Get().IsActive() ||
      moho::BounceLight::Get().IsActive() || moho::SkySim::Get().HasCloudShadows()) &&
-    mRangeRenderer.MayDraw(*rangeSession) && ground.KeepTerrain();
+    ground.KeepTerrain();
   const moho::RangeFieldView rangeView{mCam, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y};
   if (drawRanges && !rangesLate) {
     const scfa::gal::RenderProfileScope profileRanges("Ranges");

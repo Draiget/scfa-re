@@ -70,6 +70,10 @@ namespace moho
     /** How many of the rings added reach into `bounds`; those of a kept shape count once. */
     [[nodiscard]] std::size_t RingsNear(const RangeFieldBounds& bounds) const;
 
+    /** Whether the edge band of any ring added may show in `bounds`: false off to the side and deep inside every ring.
+     */
+    [[nodiscard]] bool AnyEdgeIn(const RangeFieldBounds& bounds) const;
+
     /** Sorts what was added into cells over `bounds`. False when there is nothing to draw there or too much to index.
      */
     [[nodiscard]] bool Build(const RangeFieldBounds& bounds);

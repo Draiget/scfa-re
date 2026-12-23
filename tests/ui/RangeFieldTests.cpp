@@ -158,6 +158,29 @@ namespace
 
   TEST(
     RangeField,
+    TellsWhetherAnEdgeShowsInView
+  )
+  {
+    RangeField field;
+    field.Begin();
+    const moho::RangeFieldBounds view{0.0f, 0.0f, 100.0f, 100.0f};
+    EXPECT_FALSE(field.AnyEdgeIn(view));
+    Add(field, {{500.0f, 50.0f, 0.0f, 20.0f}}, 1.0f, kRed);  // off to the side
+    Add(field, {{50.0f, 50.0f, 0.0f, 400.0f}}, 1.0f, kRed);  // the view lies deep inside
+    Add(field, {{-15.0f, -15.0f, 0.0f, 19.0f}}, 1.0f, kRed); // its square reaches the corner, its circle doesn't
+    EXPECT_FALSE(field.AnyEdgeIn(view));
+    Add(field, {{110.0f, 50.0f, 0.0f, 20.0f}}, 1.0f, kBlue);
+    EXPECT_TRUE(field.AnyEdgeIn(view));
+    // whatever a pixel of the view can find is never left out
+    field.Begin();
+    Add(field, {{50.0f, 50.0f, 0.0f, 70.0f}}, 1.0f, kBlue); // only the corners reach the edge
+    ASSERT_TRUE(field.Build(view));
+    EXPECT_EQ(field.GroupAt(0.4f, 0.4f) >= 0, field.GroupAtDirect(0.4f, 0.4f) >= 0);
+    EXPECT_TRUE(field.AnyEdgeIn(view));
+  }
+
+  TEST(
+    RangeField,
     NothingInViewBuildsNothing
   )
   {

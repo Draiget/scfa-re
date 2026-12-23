@@ -13,6 +13,7 @@
 #include <new>
 #include <stdexcept>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "scfa/gal/Effect.hpp"
@@ -2091,6 +2092,46 @@ namespace moho
     );
   }
 
+  bool RangeRenderer::GatherInView(
+    CWldSession* const worldSession,
+    CameraImpl* const camera,
+    const unsigned int viewportHeadIndex,
+    const float alpha
+  )
+  {
+    mGathered = false;
+    RangeFieldRenderer& field = RangeFieldRenderer::Get();
+    if (!field.IsActive() && (!range_ViewCull || mShowsFor > 0)) {
+      --mShowsFor; // RenderInView gathers again here: with rings in view, look only now and then
+      return true;
+    }
+    RangeViewFootprint footprint{};
+    IWldTerrainRes* const terrain = REN_GetTerrainRes();
+    if (
+      camera == nullptr || terrain == nullptr || range_Fill ||
+      !BuildGroundFootprint(camera->CameraGetView(), terrain->GetHeightField(), footprint)
+    ) {
+      return true; // not known here
+    }
+    if (footprint.count == 0u) {
+      return !range_ViewCull; // none of the ground a ring reaches is in view
+    }
+    mGatheredBounds = {footprint.points[0].x, footprint.points[0].y, footprint.points[0].x, footprint.points[0].y};
+    for (std::uint32_t i = 1u; i < footprint.count; ++i) {
+      mGatheredBounds.minX = std::min(mGatheredBounds.minX, footprint.points[i].x);
+      mGatheredBounds.maxX = std::max(mGatheredBounds.maxX, footprint.points[i].x);
+      mGatheredBounds.minZ = std::min(mGatheredBounds.minZ, footprint.points[i].y);
+      mGatheredBounds.maxZ = std::max(mGatheredBounds.maxZ, footprint.points[i].y);
+    }
+    field.Begin();
+    Render(worldSession, camera, viewportHeadIndex, alpha);
+    field.Keep();
+    mGathered = true;
+    const bool shows = field.Field().AnyEdgeIn(mGatheredBounds);
+    mShowsFor = shows ? 15 : 0;
+    return shows || !range_ViewCull;
+  }
+
   void RangeRenderer::RenderInView(
     CWldSession* const worldSession,
     CameraImpl* const camera,
@@ -2101,72 +2142,22 @@ namespace moho
   {
     // the original's optional fill (`range_Fill`) blends each batch over the ones before it
     RangeFieldRenderer& field = RangeFieldRenderer::Get();
-    RangeViewFootprint footprint{};
-    IWldTerrainRes* const terrain = REN_GetTerrainRes();
     if (
-      camera == nullptr || view.camera == nullptr || terrain == nullptr || range_Fill || !field.IsActive() ||
-      !BuildGroundFootprint(camera->CameraGetView(), terrain->GetHeightField(), footprint)
+      !std::exchange(mGathered, false) || view.camera == nullptr || !field.IsActive() ||
+      !field.Worthwhile(mGatheredBounds)
     ) {
-      Render(worldSession, camera, viewportHeadIndex, alpha);
-      return;
-    }
-    if (footprint.count == 0u) {
-      return; // none of the ground a ring reaches is in view
-    }
-    RangeFieldBounds bounds{footprint.points[0].x, footprint.points[0].y, footprint.points[0].x, footprint.points[0].y};
-    for (std::uint32_t i = 1u; i < footprint.count; ++i) {
-      bounds.minX = std::min(bounds.minX, footprint.points[i].x);
-      bounds.maxX = std::max(bounds.maxX, footprint.points[i].x);
-      bounds.minZ = std::min(bounds.minZ, footprint.points[i].y);
-      bounds.maxZ = std::max(bounds.maxZ, footprint.points[i].y);
-    }
-    field.Begin();
-    Render(worldSession, camera, viewportHeadIndex, alpha);
-    if (!field.Worthwhile(bounds)) {
       Render(worldSession, camera, viewportHeadIndex, alpha);
       return;
     }
     // the template ends exactly at the highest ground: a point there found from the depth may round to just above it
     constexpr float kHeightRounding = 0.5f;
-    field.Draw(view, bounds, sRingTemplateLowerHeight, sRingTemplateUpperHeight + kHeightRounding);
+    field.Draw(view, mGatheredBounds, sRingTemplateLowerHeight, sRingTemplateUpperHeight + kHeightRounding);
   }
 
   /**
    * Rebuilds visible range profiles by resolving each category key through the
    * range-profile tree and appending matching profile values in caller order.
    */
-  bool RangeRenderer::MayDraw(
-    CWldSession& worldSession
-  ) const
-  {
-    if (
-      !mVisibleProfiles.empty() || range_RenderSelectedAtCursor || range_RenderReclaimAtCursor ||
-      range_RenderHoveredAttack || (range_RenderHighlighted && worldSession.GetHoveredUserEntity() != nullptr)
-    ) {
-      return true;
-    }
-    if (griff::skirts::Draft draft; griff::skirts::gDraft != nullptr && griff::skirts::gDraft(draft)) {
-      return true;
-    }
-    if (range_RenderSelected) {
-      fa::vector<UserUnit*> selectedUnits;
-      worldSession.GetSelectionUnits(selectedUnits);
-      if (!selectedUnits.empty()) {
-        return true;
-      }
-    }
-    if (range_RenderBuild) {
-      CommandModeData modeData{};
-      (void)worldSession.GetLeftMouseButtonAction(&modeData, &worldSession.GetCursorInfo(), 0);
-      if (modeData.mMode == COMMOD_Build || modeData.mMode == COMMOD_BuildAnchored) {
-        return true;
-      }
-    }
-    RangeExtractionPayloadVector noRush;
-    ExtractFocusArmyNoRushRange(worldSession, noRush);
-    return !noRush.empty();
-  }
-
   void RangeRenderer::MoveCategories(
     const fa::vector<fa::string>& categories
   )

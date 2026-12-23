@@ -17,6 +17,7 @@
 #include "moho/misc/RangeExtractor.h"
 #include "moho/misc/WeakPtr.h"
 #include "moho/render/CRenFrame.h"
+#include "moho/render/RangeField.h"
 #include "moho/render/RenderGeometryBuffers.h"
 
 namespace moho
@@ -109,9 +110,11 @@ namespace moho
     );
 
     /**
-     * Added in our engine implementation: false when `Render` has no ring to draw this frame, by cheap checks only.
+     * Added in our engine implementation: false when no ring's line crosses the ground in view, so the passes around
+     * the rings aren't needed. The rings it gathers are kept for the view's `RenderInView`.
      */
-    [[nodiscard]] bool MayDraw(CWldSession& worldSession) const;
+    [[nodiscard]] bool
+    GatherInView(CWldSession* worldSession, CameraImpl* camera, unsigned int viewportHeadIndex, float alpha);
 
     /**
      * Rebuilds the visible-profile vector from category-name keys using the
@@ -134,6 +137,9 @@ namespace moho
     std::uint32_t mDynamicRingVertexCount;
     std::shared_ptr<scfa::gal::VertexBuffer> mDynamicVertexBuffer;
     CRenFrame mFrame;
+    RangeFieldBounds mGatheredBounds; // the ground GatherInView gathered over
+    bool mGathered = false;           // for the next RenderInView
+    int mShowsFor = 0;                // views GatherInView takes the rings to show for without looking
   };
 
   /**
