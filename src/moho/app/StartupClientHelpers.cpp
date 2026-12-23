@@ -11,6 +11,7 @@
 
 #include "moho/lua/CScrLuaInitForm.h"
 #include "platform/EnvNames.h"
+#include "platform/DisplayModes.h"
 #include "platform/PictureSizes.h"
 #include "platform/Window.h"
 #include "moho/movie/sfd/IndependentSfdBackend.h"
@@ -225,7 +226,8 @@ namespace
   {
     std::ostringstream stream;
     stream << mode.width << 'x' << mode.height;
-    if (platform::window::ChangesDisplayMode()) { // else a size of the 3D picture, which sets no rate
+    // Without a rate: a size of the 3D picture, which sets none, or a rate the system does not tell.
+    if (platform::window::ChangesDisplayMode() && mode.refreshRate != 0U) {
       stream << '(' << mode.refreshRate << ')';
     }
     return fa::string(stream.str().c_str());
@@ -269,13 +271,13 @@ namespace
         display = platform::window::DisplayOfWindow(moho::sMainWindow->GetPlatformWindow());
       }
       std::vector<platform::window::DisplayMode> choices = platform::window::ListDisplayModes(display);
-      if (!platform::window::ChangesDisplayMode()) {
-        moho::ResolutionTriple chosen{};
-        (void)moho::CFG_ParseResolutionTriple(moho::OPTIONS_GetString("primary_adapter").c_str(), &chosen);
-        choices = platform::window::PictureSizes(
-          choices, platform::window::DisplayMode{chosen.width, chosen.height, chosen.framesPerSecond}
-        );
-      }
+      // The profile's choice is listed also when the display has no such mode any more: the options screen puts another
+      // one in place of a choice it can't find.
+      moho::ResolutionTriple held{};
+      (void)moho::CFG_ParseResolutionTriple(moho::OPTIONS_GetString("primary_adapter").c_str(), &held);
+      const platform::window::DisplayMode chosen{held.width, held.height, held.framesPerSecond};
+      choices = platform::window::ChangesDisplayMode() ? platform::window::WithHeldMode(std::move(choices), chosen)
+                                                       : platform::window::PictureSizes(choices, chosen);
       for (const platform::window::DisplayMode& mode : choices) {
         adapterModes.push_back(
           scfa::gal::HeadAdapterMode{

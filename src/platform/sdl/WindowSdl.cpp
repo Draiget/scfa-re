@@ -23,6 +23,7 @@
 #include <Windows.h>
 
 #include "scfa/core/utils/Logging.h"
+#include "platform/DisplayModes.h"
 #include "platform/sdl/MouseButtonState.h"
 #include "platform/sdl/TestInput.h"
 #include "platform/sdl/TouchSdl.h"
@@ -31,6 +32,7 @@
 namespace
 {
   bool gInitialized = false;
+  unsigned gDisplaysVersion = 0u; // DisplaysVersion
   // The windows made here, the first being the main one.
   std::vector<SDL_Window*> gWindows;
   // Events PollEvent returns before SDL's: typed text, one character each, and what the system
@@ -413,6 +415,8 @@ namespace
     case SDL_EVENT_DISPLAY_REMOVED:
     case SDL_EVENT_DISPLAY_MOVED:
     case SDL_EVENT_DISPLAY_ORIENTATION:
+    case SDL_EVENT_DISPLAY_DESKTOP_MODE_CHANGED:
+      ++gDisplaysVersion;
       system::OnDisplaysChanged();
       out.type = EventType::DisplaysChanged;
       return true;
@@ -1137,14 +1141,16 @@ namespace platform::window
     const SDL_DisplayID display = SDL_GetDisplayForWindow(sdlWindow);
     const SDL_DisplayMode* const desktop = display != 0 ? SDL_GetDesktopDisplayMode(display) : nullptr;
     SDL_DisplayMode mode{};
-    const bool found = desktop != nullptr && width > 0 && height > 0 &&
+    // The display's own size needs no mode, listed or not.
+    const bool desktopSize = desktop != nullptr && width == desktop->w && height == desktop->h;
+    const bool found = desktop != nullptr && !desktopSize && width > 0 && height > 0 &&
       SDL_GetClosestFullscreenDisplayMode(
                          display, width, height, refreshHz > 0 ? static_cast<float>(refreshHz) : 0.0f, false, &mode
       );
     // Only a size of its own changes the mode: at the desktop's size the window covers the display
     // as it is, so a refresh rate alone never costs the player a mode switch on every Alt+Tab.
     const bool ownMode = found && (mode.w != desktop->w || mode.h != desktop->h);
-    if (width > 0 && height > 0 && !found) {
+    if (width > 0 && height > 0 && !found && !desktopSize) {
       scfa::Warnf("display: no mode near %dx%d on the window's display (%s)", width, height, SDL_GetError());
     }
 
@@ -1744,6 +1750,11 @@ namespace platform::window
     return true;
   }
 
+  unsigned DisplaysVersion()
+  {
+    return gDisplaysVersion;
+  }
+
   int ResolveDisplay(
     const int number
   )
@@ -1795,21 +1806,24 @@ namespace platform::window
     if (!gInitialized) {
       return result;
     }
+    const auto entry = [](const SDL_DisplayMode& mode) {
+      return DisplayMode{
+        mode.w,
+        mode.h,
+        static_cast<int>(std::lround(mode.refresh_rate)),
+        mode.pixel_density > 0.0f ? mode.pixel_density : 1.0f
+      };
+    };
     int count = 0;
-    SDL_DisplayMode** const modes = SDL_GetFullscreenDisplayModes(DisplayIdOf(number), &count);
+    const SDL_DisplayID display = DisplayIdOf(number);
+    SDL_DisplayMode** const modes = SDL_GetFullscreenDisplayModes(display, &count);
     for (int index = 0; modes != nullptr && index < count; ++index) {
-      const SDL_DisplayMode& mode = *modes[index];
-      result.push_back(
-        DisplayMode{
-          mode.w,
-          mode.h,
-          static_cast<int>(std::lround(mode.refresh_rate)),
-          mode.pixel_density > 0.0f ? mode.pixel_density : 1.0f
-        }
-      );
+      result.push_back(entry(*modes[index]));
     }
     SDL_free(modes);
-    return result;
+    // SDL reads the mode in use from the system anew at each change; the list it reads once and keeps.
+    const SDL_DisplayMode* const desktop = SDL_GetDesktopDisplayMode(display);
+    return WithModeInUse(std::move(result), desktop != nullptr ? entry(*desktop) : DisplayMode{});
   }
 
   void MoveToDisplay(

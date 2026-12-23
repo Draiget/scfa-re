@@ -80,6 +80,12 @@ namespace moho
   void APP_MoveDisplayIfDue();
 
   /**
+   * @brief Makes the options' lists of displays and resolutions anew when a display came, went or has another size or
+   * rate since the last call, so the mode in use is always there to choose. Costs one comparison when nothing changed.
+   */
+  void APP_FollowDisplays();
+
+  /**
    * @brief The game starts in full screen and its space is not open yet: the start's mode waits for it.
    * @param refused The system refused the space, so there is one more try.
    */

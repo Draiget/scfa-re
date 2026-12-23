@@ -902,7 +902,7 @@ _scfa_linux_portable_test(scfa_device_class_tests device_class
   tests/render/DeviceClassTests.cpp src/moho/render/DeviceClass.cpp src/moho/render/VisualPreset.cpp)
 # The sizes nobody chose, the 3D picture's share of the window, and who may give the display another mode.
 _scfa_linux_portable_test(scfa_display_tests display
-  tests/shell/DefaultSizeTests.cpp tests/platform/DisplayModeRuleTests.cpp)
+  tests/shell/DefaultSizeTests.cpp tests/platform/DisplayModeRuleTests.cpp tests/platform/DisplayModesTests.cpp)
 target_compile_definitions(scfa_display_tests PRIVATE SCFA_TEST_SRC_DIR="${PROJECT_SOURCE_DIR}/src")
 _scfa_linux_portable_test(scfa_scripted_decal_tests scripted_decal_placement tests/scripted_decal/PlacementTests.cpp)
 _scfa_linux_portable_test(scfa_effect_scan_tests effect_scan tests/effect_scan/EffectScanTests.cpp)

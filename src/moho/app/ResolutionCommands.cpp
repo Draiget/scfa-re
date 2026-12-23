@@ -29,6 +29,7 @@
 #include "moho/render/WRenViewport.h"
 #include "moho/ui/CUIManager.h"
 #include "moho/ui/IUIManager.h"
+#include "platform/DisplayModes.h"
 #include "platform/Window.h"
 #include "platform/shell/gdicmn.h"
 #include "platform/shell/toplevel.h"
@@ -725,6 +726,18 @@ namespace moho
     if (sWaitingMode.TakeDisplayMove()) {
       MoveToChosenDisplay();
     }
+  }
+
+  void APP_FollowDisplays()
+  {
+    static platform::window::DisplayListsDue sDue;
+    const void* const state = g_UIManager != nullptr ? g_UIManager->mLuaState : nullptr;
+    if (state == nullptr || !sDue.Take(platform::window::DisplaysVersion(), state)) {
+      return;
+    }
+    scfa::Logf("display: the displays or their modes changed");
+    SetupPrimaryAdapterSettings();
+    SetupDisplayAndCardSettings(); // logs each display's size and rate
   }
 
   void APP_WaitForFullscreenStart(

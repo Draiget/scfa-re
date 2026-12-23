@@ -23,11 +23,12 @@ namespace
 
   TEST(
     DefaultSize,
-    FullScreenIsFullHdOrTheDisplaysOwnSizeWhenSmaller
+    FullScreenIsTheDisplaysOwnSize
   )
   {
     EXPECT_EQ(DefaultFullscreenSize({1920, 1080}), (ScreenExtent{1920, 1080}));
-    EXPECT_EQ(DefaultFullscreenSize({3840, 2160}), (ScreenExtent{1920, 1080}));
+    EXPECT_EQ(DefaultFullscreenSize({3840, 2160}), (ScreenExtent{3840, 2160}));
+    EXPECT_EQ(DefaultFullscreenSize({3008, 1692}), (ScreenExtent{3008, 1692})); // a mode of the player's own
     EXPECT_EQ(DefaultFullscreenSize({1280, 800}), (ScreenExtent{1280, 800}));
     EXPECT_EQ(DefaultFullscreenSize({1080, 1920}), (ScreenExtent{1080, 1920})); // turned on its side
     EXPECT_EQ(DefaultFullscreenSize({}), (ScreenExtent{1920, 1080}));

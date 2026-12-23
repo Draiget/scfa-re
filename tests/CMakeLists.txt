@@ -1130,7 +1130,8 @@ set_tests_properties(mouse_button_state PROPERTIES LABELS "Shell")
 
 # The sizes nobody chose, the 3D picture's share of the window, and who may give the display another mode: header-only
 # code, and the sources themselves. No window.
-add_executable(scfa_display_tests EXCLUDE_FROM_ALL shell/DefaultSizeTests.cpp platform/DisplayModeRuleTests.cpp)
+add_executable(scfa_display_tests EXCLUDE_FROM_ALL shell/DefaultSizeTests.cpp platform/DisplayModeRuleTests.cpp
+  platform/DisplayModesTests.cpp)
 target_include_directories(scfa_display_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(scfa_display_tests PRIVATE SCFA_TEST_SRC_DIR="${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_display_tests PRIVATE gtest_main)

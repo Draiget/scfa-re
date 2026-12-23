@@ -41,14 +41,13 @@ namespace moho
   /**
    * @brief The size of a full screen nobody chose one for.
    * @param display The display's own size in pixels, or unknown.
-   * @return kDefaultScreen, or the display's own size when either side of it is smaller.
+   * @return The display's own size; kDefaultScreen where no display is known.
    */
   [[nodiscard]] constexpr ScreenExtent DefaultFullscreenSize(
     const ScreenExtent display
   ) noexcept
   {
-    const bool smaller = display.width < kDefaultScreen.width || display.height < kDefaultScreen.height;
-    return display.Known() && smaller ? display : kDefaultScreen;
+    return display.Known() ? display : kDefaultScreen;
   }
 
   /**

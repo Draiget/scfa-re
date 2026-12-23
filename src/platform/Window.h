@@ -279,6 +279,9 @@ namespace platform::window
     bool primary = false;
   };
   [[nodiscard]] std::vector<DisplayInfo> ListDisplays();
+  /// Counts the changes of the displays while the program runs: one added, removed, moved or turned, or its own mode
+  /// changed. A mode the game sets for its window does not count.
+  [[nodiscard]] unsigned DisplaysVersion();
   // `number` when that display exists, else the primary display's number; 0 when no display is known.
   [[nodiscard]] int ResolveDisplay(int number);
   // The display that holds the point (screen coordinates), or the nearest one; 0 when none is known.

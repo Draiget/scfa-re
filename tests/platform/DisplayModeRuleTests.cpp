@@ -127,6 +127,28 @@ namespace
     }
   }
 
+  // A size or a rate that changes while the game runs has to reach the lists, and the list the mode in use.
+  TEST(
+    DisplayModeRule,
+    TheWindowSystemTellsOfEveryChangeAndTheModeInUse
+  )
+  {
+    for (const Source& source : Sources()) {
+      if (source.path != "platform/sdl/WindowSdl.cpp") {
+        continue;
+      }
+      const std::size_t taken = source.text.find("++gDisplaysVersion;");
+      ASSERT_NE(taken, std::string::npos);
+      const std::string cases = source.text.substr(taken > 500 ? taken - 500 : 0, taken > 500 ? 500 : taken);
+      for (const std::string_view event : {"ADDED", "REMOVED", "DESKTOP_MODE_CHANGED"}) {
+        EXPECT_NE(cases.find("caseSDL_EVENT_DISPLAY_" + std::string(event) + ":"), std::string::npos) << event;
+      }
+      EXPECT_NE(source.text.find("returnWithModeInUse("), std::string::npos);
+      return;
+    }
+    FAIL() << "platform/sdl/WindowSdl.cpp was not read";
+  }
+
   TEST(
     DisplayModeRule,
     OnMacosTheModeStays

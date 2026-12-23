@@ -1974,6 +1974,20 @@ namespace
     }
   }
   /**
+   * The rate for a full screen of a size from the command line: the display's own at the display's size, else 0,
+   * which leaves it to the system. The display's rate may not exist at another size.
+   * @param display The head as set up for the display itself.
+   */
+  std::uint32_t RateForSize(
+    const scfa::gal::Head& display,
+    const std::uint32_t width,
+    const std::uint32_t height
+  )
+  {
+    return width == display.mWidth && height == display.mHeight ? display.framesPerSecond : 0U;
+  }
+
+  /**
    * Part of CScApp::CreateDevice: the heads and their sizes, from `/window`,
    * `/fullscreen` or `/windowed` on the command line, else from the adapter options.
    */
@@ -2001,8 +2015,11 @@ namespace
 
       primaryHead->mWindowed = true;
       secondaryHead.mWindowed = true;
-      primaryHead->mWidth = ClampAtLeast(moho::kSmallestScreen.width, ParseIntegerArg(options[0]));
-      primaryHead->mHeight = ClampAtLeast(moho::kSmallestScreen.height, ParseIntegerArg(options[1]));
+      const std::uint32_t width = ClampAtLeast(moho::kSmallestScreen.width, ParseIntegerArg(options[0]));
+      const std::uint32_t height = ClampAtLeast(moho::kSmallestScreen.height, ParseIntegerArg(options[1]));
+      primaryHead->framesPerSecond = RateForSize(*primaryHead, width, height);
+      primaryHead->mWidth = width;
+      primaryHead->mHeight = height;
 
       if (options.size() == 4) {
         secondaryHead.mWidth = ClampAtLeast(moho::kSmallestScreen.width, ParseIntegerArg(options[2]));
@@ -2014,11 +2031,13 @@ namespace
 
       moho::sAdapterNotCLOverridden = 0;
     } else if (TryGetFullscreenOptionArgs(&options)) {
+      const std::uint32_t width = ClampAtLeast(moho::kSmallestScreen.width, ParseIntegerArg(options[0]));
+      const std::uint32_t height = ClampAtLeast(moho::kSmallestScreen.height, ParseIntegerArg(options[1]));
       SetUpFullscreenHead(
         *primaryHead,
-        static_cast<int>(ClampAtLeast(moho::kSmallestScreen.width, ParseIntegerArg(options[0]))),
-        static_cast<int>(ClampAtLeast(moho::kSmallestScreen.height, ParseIntegerArg(options[1]))),
-        static_cast<int>(primaryHead->framesPerSecond)
+        static_cast<int>(width),
+        static_cast<int>(height),
+        static_cast<int>(RateForSize(*primaryHead, width, height))
       );
       moho::sAdapterNotCLOverridden = 0;
     } else if (TryGetWindowedOptionArgs(&options)) {
@@ -2145,7 +2164,7 @@ bool CScApp::CreateDevice()
     );
     defaults.mWidth = static_cast<std::uint32_t>(size.width);
     defaults.mHeight = static_cast<std::uint32_t>(size.height);
-    defaults.framesPerSecond = 60;
+    defaults.framesPerSecond = static_cast<std::uint32_t>(std::max(0, display.refreshHz)); // 0: the display's own
   }
 
   ShellPoint position = kShellDefaultPosition;
