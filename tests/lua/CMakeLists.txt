@@ -78,6 +78,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaCoopHostTests.cpp
   LuaLanguageOptionTests.cpp
   ScrImportTests.cpp
+  ScrMauiMovieTests.cpp
   ScrFromLuaTests.cpp
 )
 target_link_libraries(scfa_lua_tests PRIVATE scfa_engine gtest_main)

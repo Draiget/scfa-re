@@ -279,7 +279,10 @@ void moho::CMauiMovie::OnMinimized(
       }
     }
   } else if (mIsMinimized) {
-    mMovie->PlayMovie();
+    // Changed in our engine implementation: a script may have set a film that didn't open meanwhile.
+    if (mMovie != nullptr) {
+      mMovie->PlayMovie();
+    }
     mIsMinimized = false;
   }
 
@@ -333,19 +336,21 @@ bool moho::CMauiMovie::IsLoaded() const
 }
 
 /**
- * Returns frame count from attached movie playback resource.
+ * Returns frame count from attached movie playback resource. Changed in our engine implementation: a control whose film
+ * didn't open (a missing file, /nomovie) has none, where the original read through a null pointer.
  */
 std::int32_t moho::CMauiMovie::GetNumFrames() const
 {
-  return mMovie->GetFrameCount();
+  return mMovie != nullptr ? mMovie->GetFrameCount() : 0;
 }
 
 /**
- * Returns playback framerate from attached movie resource.
+ * Returns playback framerate from attached movie resource. Without a film (GetNumFrames) it is 1, so that the length
+ * FAF's movie.lua works out from the two is 0 s and not 0 / 0.
  */
 float moho::CMauiMovie::GetFrameRate() const
 {
-  return mMovie->GetFrameRate();
+  return mMovie != nullptr ? mMovie->GetFrameRate() : 1.0f;
 }
 
 /**
