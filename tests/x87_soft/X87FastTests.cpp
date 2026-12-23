@@ -8,6 +8,7 @@
 #include "X87FastRoutines.h"
 
 #include "legacy/math/X87Float.h"
+#include "legacy/math/x87/fast/AnglesAttempt.h"
 #include "legacy/math/x87/fast/ArithmeticAttempt.h"
 
 #include <gtest/gtest.h>
@@ -15,6 +16,7 @@
 #include <algorithm>
 #include <bit>
 #include <cmath>
+#include <cstdint>
 #include <initializer_list>
 #include <iterator>
 #include <string_view>
@@ -179,6 +181,26 @@ TEST(
       routine.engine(in, got);
       ASSERT_EQ(got, Exact(routine, in)) << routine.name << " case " << i;
     }
+  }
+}
+
+// The largest denormal y looks larger than it is by more than any other.
+TEST(
+  X87Fast,
+  ArctangentTurnsNoDenormalBeyondItsAngle
+)
+{
+  namespace fast = fa::x87::fast;
+  const float largest = std::bit_cast<float>(0x007FFFFFu);
+  double angle = 0.0;
+  EXPECT_FALSE(fast::Atan2<fast::AngleFor::Store>(largest, std::bit_cast<float>(0x027FFFFFu), angle));
+  EXPECT_FALSE(fast::Atan2<fast::AngleFor::Sum>(largest, std::bit_cast<float>(0x027FFFFFu), angle));
+  for (const float x : {0x1p-122f, -0x1p-122f}) {
+    const double want = std::atan2(double{largest}, double{x});
+    ASSERT_TRUE(fast::Atan2<fast::AngleFor::Store>(largest, x, angle));
+    EXPECT_NEAR(angle, want, std::abs(want) * 0x1p-40);
+    ASSERT_TRUE(fast::Atan2<fast::AngleFor::Sum>(largest, x, angle));
+    EXPECT_NEAR(angle, want, std::abs(want) * 0x1p-47);
   }
 }
 

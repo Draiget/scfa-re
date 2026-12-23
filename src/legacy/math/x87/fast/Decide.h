@@ -5,6 +5,8 @@
 
 #include "legacy/math/x87/fast/Round24.h"
 
+#include <bit>
+
 #pragma clang fp contract(off)
 
 /**
@@ -31,26 +33,22 @@
  */
 namespace fa::x87::fast
 {
-  /// Whether v is more than `margin` of its ulps from every 24-bit midpoint.
-  /// @pre margin < 2^27. The kernels' margins are constants far below it.
+  /**
+   * @brief Whether v is at least `margin` of its ulps from every 24-bit midpoint.
+   *
+   * For a power of two the bits above the margin tell it, one comparison without a constant from memory.
+   *
+   * @pre margin < 2^27. The kernels' margins are constants far below it. Zero decides every v.
+   */
   [[nodiscard, gnu::always_inline]] inline bool FarFromMidpoint24(
     const u64 bits,
     const u64 margin
   ) noexcept
   {
-    return (bits & kDropped) - (kMidpoint - margin) > 2 * margin;
-  }
-
-  /// The same with an absolute margin, false for one of 2^27 ulps or more. `biased` is v's exponent field.
-  [[nodiscard, gnu::always_inline]] inline bool FarFromMidpoint24(
-    const u64 bits,
-    const u64 biased,
-    const double margin
-  ) noexcept
-  {
-    const double ulp = FromBits((biased - 52) << 52);
-    const i64 distance = static_cast<i64>(bits & kDropped) - static_cast<i64>(kMidpoint);
-    return static_cast<double>(distance < 0 ? -distance : distance) * ulp > margin && margin < ulp * 0x1p27;
+    if (std::has_single_bit(margin)) {
+      return ((bits + margin) & kDropped & ~(2 * margin - 1)) != kMidpoint;
+    }
+    return margin == 0 || (bits & kDropped) - (kMidpoint - margin) > 2 * margin;
   }
 
   /// Whether a double with this exponent field stores as a normal float: [2^-126, 2^127).
@@ -76,20 +74,36 @@ namespace fa::x87::fast
     return true;
   }
 
-  /// The same with an absolute margin, for a v formed by a cancelling sum.
+  /// DecideFloat() of a v that is a float already or stores as a normal one.
+  [[nodiscard, gnu::always_inline]] inline bool DecideFloatInRange(
+    const double v,
+    const u64 margin,
+    float& out
+  ) noexcept
+  {
+    out = static_cast<float>(v);
+    return FarFromMidpoint24(Bits(v), margin);
+  }
+
+  /**
+   * @brief The same with an absolute margin, for a v formed by a cancelling sum.
+   *
+   * Rounding keeps an order, so where both ends store as one float, so does all between them. Declines a result outside
+   * the normal floats and 2^-126 itself: below it the sum has been rounded to 24 bits in its register before the store
+   * rounds it again.
+   *
+   * @pre margin also covers the rounding of v - margin and v + margin.
+   */
   [[nodiscard, gnu::always_inline]] inline bool DecideFloatWithin(
     const double v,
     const double margin,
     float& out
   ) noexcept
   {
-    const u64 bits = Bits(v);
-    const u64 biased = (bits >> 52) & 0x7FF;
-    if (!IsNormalFloat(biased) || !FarFromMidpoint24(bits, biased, margin)) {
-      return false;
-    }
-    out = static_cast<float>(v);
-    return true;
+    out = static_cast<float>(v); // not one of the ends: what follows needn't wait for the margin
+    const float size = __builtin_fabsf(out);
+    return static_cast<float>(v - margin) == static_cast<float>(v + margin) && size > 0x1p-126f &&
+      size < __builtin_inff();
   }
 
   /// Q rounded to 24 bits in a register, |v - Q| < `margin` ulps of v. Declines a v outside the normal floats,
@@ -108,20 +122,17 @@ namespace fa::x87::fast
     return true;
   }
 
-  /// The same with an absolute margin.
+  /// Q rounded to 24 bits in a register with an absolute margin, as DecideFloatWithin().
   [[nodiscard, gnu::always_inline]] inline bool Decide24Within(
     const double v,
     const double margin,
     double& out
   ) noexcept
   {
-    const u64 bits = Bits(v);
-    const u64 biased = (bits >> 52) & 0x7FF;
-    if (!IsNormalFloat(biased) || !FarFromMidpoint24(bits, biased, margin)) {
-      return false;
-    }
-    out = Round24AsFloat(v);
-    return true;
+    float stored;
+    const bool decided = DecideFloatWithin(v, margin, stored);
+    out = stored;
+    return decided;
   }
 
   /// Q as `fstp m64` stores it, |(hi + lo) - Q| <= `margin` |hi| and hi the double nearest hi + lo. From 2^-969 on

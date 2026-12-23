@@ -22,8 +22,9 @@ namespace fa::x87::fast
   inline constexpr std::size_t kTableAlignment = 128;
 
   /// `values`, with where they are hidden from the optimizer: it can no longer replace a load by the value.
-  [[nodiscard, gnu::always_inline]] inline const double* Loaded(
-    const double* values
+  template <class T>
+  [[nodiscard, gnu::always_inline]] inline const T* Loaded(
+    const T* values
   ) noexcept
   {
     __asm__("" : "+r"(values));

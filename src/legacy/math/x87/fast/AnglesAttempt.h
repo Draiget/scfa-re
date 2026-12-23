@@ -19,25 +19,31 @@ namespace fa::x87::fast
     float& out
   ) noexcept
   {
-    return IsFiniteNonzero(y) && IsFiniteNonzero(x) && DecideFloat(Atan2(y, x), kArctangentMargin * kMarginScale, out);
+    double angle;
+    if (Atan2(y, x, angle) && DecideFloat(angle, kArctangentMargin * kMarginScale, out)) [[likely]] {
+      return true;
+    }
+    out = y; // the angle of a point on the positive half axis is y's zero
+    return y == 0.0f && x > 0.0f;
   }
 
   /**
-   * @brief AcosAsinRadicand() in float arithmetic, for a float |x| < 1.
+   * @brief The square of AcosAsinRadicand(), 1 - x^2, in float arithmetic, for a float x.
    *
-   * Each result is zero or a normal float, so IEEE single rounding is the x87's at _PC_24.
+   * Up to |x| = 1 each result is zero or a normal float, so IEEE single rounding is the x87's at _PC_24. Beyond it the
+   * result is negative and its root a NaN, which no rounding decision accepts.
    */
-  [[nodiscard, gnu::always_inline]] inline float AcosAsinRadicandf(
+  [[nodiscard, gnu::always_inline]] inline float AcosAsinSquaref(
     const float x
   ) noexcept
   {
-    return __builtin_elementwise_sqrt((1.0f + x) * (1.0f - x));
+    return (1.0f + x) * (1.0f - x);
   }
 
   /**
    * @name Acosf and Asinf: the arccosine and arcsine of a float, stored as a double and then as a float
    *
-   * They keep Atan2f()'s margin: the double store in between needs none. Rounding to double and then to
+   * Their margin is kUnitAngleMargin: the double store in between needs none. Rounding to double and then to
    * float never reverses an order and leaves the interval's two ends, which are doubles, to the float
    * rounding alone. Where DecideFloat() finds that both ends round to one float, so does all between them.
    */
@@ -48,7 +54,10 @@ namespace fa::x87::fast
     float& out
   ) noexcept
   {
-    return Abs(x) < 1.0f && DecideFloat(Atan2(AcosAsinRadicandf(x), x), kArctangentMargin * kMarginScale, out);
+    const float square = AcosAsinSquaref(x);
+    const double angle = UnitAngle(__builtin_elementwise_sqrt(square), Abs(x), square, x * x);
+    const AngleConstants::Side& side = Loaded(&kAngles)->side[std::bit_cast<std::uint32_t>(x) >> 31 << 1];
+    return DecideFloat(Fma(angle, side.sign, side.offset), kUnitAngleMargin * kMarginScale, out);
   }
 
   template <int kMarginScale = 1>
@@ -57,7 +66,9 @@ namespace fa::x87::fast
     float& out
   ) noexcept
   {
-    return Abs(x) < 1.0f && DecideFloat(Atan2(x, AcosAsinRadicandf(x)), kArctangentMargin * kMarginScale, out);
+    const float square = AcosAsinSquaref(x);
+    const double angle = UnitAngle(Abs(x), __builtin_elementwise_sqrt(square), x * x, square);
+    return DecideFloat(__builtin_copysign(angle, static_cast<double>(x)), kUnitAngleMargin * kMarginScale, out);
   }
   /// @}
 
@@ -105,10 +116,10 @@ namespace fa::x87::fast
     float& out
   ) noexcept
   {
-    if (!IsFiniteNonzero(y) || !IsFiniteNonzero(x)) {
+    double angle;
+    if (!Atan2<AngleFor::Sum>(y, x, angle)) [[unlikely]] {
       return false;
     }
-    const double angle = Atan2(y, x);
     const double sum = angle + static_cast<double>(addend);
     return DecideFloatWithin(
       sum, (Abs(angle) * kArctangentRelative + Abs(sum) * kRoundingRelative) * kMarginScale, out
@@ -125,10 +136,10 @@ namespace fa::x87::fast
   ) noexcept
   {
     float first;
-    if (!Atan2f<kMarginScale>(firstY, firstX, first) || !IsFiniteNonzero(secondY) || !IsFiniteNonzero(secondX)) {
+    double second;
+    if (!Atan2f<kMarginScale>(firstY, firstX, first) || !Atan2<AngleFor::Sum>(secondY, secondX, second)) [[unlikely]] {
       return false;
     }
-    const double second = Atan2(secondY, secondX);
     const double difference = static_cast<double>(first) - second;
     const double margin = (Abs(second) * kArctangentRelative + Abs(difference) * kRoundingRelative) * kMarginScale;
     return DecideFloatWithin(difference, margin, out);

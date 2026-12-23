@@ -12,52 +12,61 @@
 
 namespace fa::x87::fast
 {
-  /// atan2's offset and the reduced angle's: [0] atan(j/8), [1] pi/2 - it, [2] pi - it, [3] pi/2 + it.
-  alignas(kTableAlignment) constexpr double kAtanC[4][9][2] = {
-    {
-      {0x0.0p+0, 0x0.0p+0},
-      {0x1.fd5ba9aac2f6ep-4, -0x1.cd37686760c17p-59},
-      {0x1.f5b75f92c80ddp-3, 0x1.8ab6e3cf7afbdp-57},
-      {0x1.6f61941e4def1p-2, -0x1.c63aae6f6e918p-56},
-      {0x1.dac670561bb4fp-2, 0x1.a2b7f222f65e2p-56},
-      {0x1.1e00babdefeb4p-1, -0x1.928df287a668fp-58},
-      {0x1.4978fa3269ee1p-1, 0x1.2419a87f2a458p-56},
-      {0x1.700a7c5784634p-1, -0x1.8c34d25aadef6p-56},
-      {0x1.921fb54442d18p-1, 0x1.1a62633145c07p-55},
-    },
-    {
-      {0x1.921fb54442d18p+0, 0x1.1a62633145c07p-54},
-      {0x1.7249faa996a21p+0, 0x1.a8cc1e7480c68p-54},
-      {0x1.5368c951e9cfdp+0, -0x1.96f47948a99f1p-54},
-      {0x1.3647503caf55cp+0, 0x1.17e21d9a42c9ap-55},
-      {0x1.1b6e192ebbe44p+0, 0x1.b1b466a88828ep-54},
-      {0x1.031f57e54adbep+0, 0x1.338b4259c0270p-54},
-      {0x1.dac670561bb4fp-1, 0x1.a2b7f222f65e2p-55},
-      {0x1.b434ee31013fdp-1, -0x1.0520d0701d877p-55},
-      {0x1.921fb54442d18p-1, 0x1.1a62633145c07p-55},
-    },
-    {
-      {0x1.921fb54442d18p+1, 0x1.1a62633145c07p-53},
-      {0x1.8234d7f6ecb9dp+1, -0x1.3cd17e5a39792p-54},
-      {0x1.72c43f4b1650ap+1, 0x1.c1b6f4f44e10bp-53},
-      {0x1.643382c07913ap+1, 0x1.a65371fe67254p-54},
-      {0x1.56c6e7397f5aep+1, 0x1.660b64ece6f4bp-53},
-      {0x1.4a9f8694c6d6bp+1, 0x1.26f6d2c582f3bp-53},
-      {0x1.3fc176b7a8560p+1, -0x1.441a3bd3f1083p-58},
-      {0x1.361d162e61b8bp+1, 0x1.4be8fd7c9b7e6p-53},
-      {0x1.2d97c7f3321d2p+1, 0x1.a79394c9e8a0ap-54},
-    },
-    {
-      {0x1.921fb54442d18p+0, 0x1.1a62633145c07p-54},
-      {0x1.b1f56fdeef00fp+0, 0x1.17f14fdc1574cp-55},
-      {0x1.d0d6a1369bd34p+0, -0x1.a23602a65700cp-57},
-      {0x1.edf81a4bd64d4p+0, 0x1.a8d3b7956a1c1p-54},
-      {0x1.0468a8ace4df6p+1, 0x1.0620bf7406affp-55},
-      {0x1.109009519d639p+1, 0x1.01398408cb59ep-54},
-      {0x1.1b6e192ebbe44p+1, 0x1.b1b466a88828ep-53},
-      {0x1.251279b802819p+1, 0x1.6eaa5d3534893p-55},
-      {0x1.2d97c7f3321d2p+1, 0x1.a79394c9e8a0ap-54},
-    },
+  /// An angle g the fast arctangent turns its operands back by.
+  struct alignas(
+    32
+  ) Turn
+  {
+    double cosine;
+    double sine;
+    double angle;
+    double unused;
+  };
+
+  /**
+   * @brief The turns, by the logarithm of |y| / |x| in quarters of an octave, from 2^-4 to 2^4.
+   *
+   * The logarithm is the difference of the two floats' bits, which follows the true one within 0.09. Each `angle` is
+   * the middle of the angles its entry covers, so what is left has a tangent of at most 0.06551. The first and the
+   * last entry turn by exactly 0 and pi / 2 and take everything beyond: a small angle keeps its relative error.
+   */
+  inline constexpr int kFirstTurn = -17;
+  inline constexpr int kLastTurn = 16;
+  alignas(kTableAlignment) inline constexpr Turn kTurns[kLastTurn - kFirstTurn + 1] = {
+    {1.0, 0.0, 0.0, 0.0},
+    {0x1.febd3c4909edcp-1, 0x1.1f45fa7840033p-4, 0x1.1f82675096a49p-4, 0.0},
+    {0x1.fe435cec1f8fcp-1, 0x1.5118b03a624a8p-4, 0x1.517a6719ccc4ap-4, 0.0},
+    {0x1.fda3f61472968p-1, 0x1.88c829950a97dp-4, 0x1.8962e932bff01p-4, 0.0},
+    {0x1.fcca9a293b8f4p-1, 0x1.c9d775084d72cp-4, 0x1.cacce8ec77dddp-4, 0.0},
+    {0x1.fb03833e641b7p-1, 0x1.1d20803d2fb3ep-3, 0x1.1e0e61b0e3d12p-3, 0.0},
+    {0x1.f9295c27c3effp-1, 0x1.4d9b0c406c80ap-3, 0x1.4f195082249efp-3, 0.0},
+    {0x1.f6c2fcce3835cp-1, 0x1.834acdd64e1e6p-3, 0x1.85a376b677dc0p-3, 0.0},
+    {0x1.f386c8d2bd92dp-1, 0x1.c14e7aa17cc58p-3, 0x1.c4fdbf911d374p-3, 0.0},
+    {0x1.ece8f1bf87abdp-1, 0x1.1502d9c0a0d82p-2, 0x1.1881919cf161dp-2, 0.0},
+    {0x1.e63e7298f4c24p-1, 0x1.40b124d0e2d03p-2, 0x1.462e150afb65fp-2, 0.0},
+    {0x1.dde3ddcd1102cp-1, 0x1.6f815ff264baep-2, 0x1.77e3f3379616fp-2, 0.0},
+    {0x1.d31120eb9111ap-1, 0x1.a37ce040589b3p-2, 0x1.b034f38649c88p-2, 0.0},
+    {0x1.be9068dfdf5d0p-1, 0x1.f4e5afb72017dp-2, 0x1.05b1f9747ee2ep-1, 0.0},
+    {0x1.abe5a91f8a381p-1, 0x1.1927a5a54d139p-1, 0x1.29a33f97bdbeap-1, 0.0},
+    {0x1.9688b22cf89d1p-1, 0x1.373f00253e462p-1, 0x1.4e8c94dbf54e5p-1, 0.0},
+    {0x1.7d816b684cc4bp-1, 0x1.5576badbb691dp-1, 0x1.75cbad2a40bd5p-1, 0.0},
+    {0x1.5576badbb691dp-1, 0x1.7d816b684cc4bp-1, 0x1.ae73bd5e44e5bp-1, 0.0},
+    {0x1.373f00253e462p-1, 0x1.9688b22cf89d1p-1, 0x1.d5b2d5ac9054cp-1, 0.0},
+    {0x1.1927a5a54d139p-1, 0x1.abe5a91f8a381p-1, 0x1.fa9c2af0c7e46p-1, 0.0},
+    {0x1.f4e5afb72017dp-2, 0x1.be9068dfdf5d0p-1, 0x1.0f46b88a03601p+0, 0.0},
+    {0x1.a37ce040589b3p-2, 0x1.d31120eb9111ap-1, 0x1.26127862b05f6p+0, 0.0},
+    {0x1.6f815ff264baep-2, 0x1.dde3ddcd1102cp-1, 0x1.3426b8765d4bdp+0, 0.0},
+    {0x1.40b124d0e2d03p-2, 0x1.e63e7298f4c24p-1, 0x1.4094300183f80p+0, 0.0},
+    {0x1.1502d9c0a0d82p-2, 0x1.ece8f1bf87abdp-1, 0x1.4bff50dd06791p+0, 0.0},
+    {0x1.c14e7aa17cc58p-3, 0x1.f386c8d2bd92dp-1, 0x1.597ffd521f2aap+0, 0.0},
+    {0x1.834acdd64e1e6p-3, 0x1.f6c2fcce3835cp-1, 0x1.616b466d73d60p+0, 0.0},
+    {0x1.4d9b0c406c80ap-3, 0x1.f9295c27c3effp-1, 0x1.683c8b33fe3dap+0, 0.0},
+    {0x1.1d20803d2fb3ep-3, 0x1.fb03833e641b7p-1, 0x1.6e5de90e26576p+0, 0.0},
+    {0x1.c9d775084d72cp-4, 0x1.fcca9a293b8f4p-1, 0x1.7572e6b57b53ap+0, 0.0},
+    {0x1.88c829950a97dp-4, 0x1.fda3f61472968p-1, 0x1.798986b116d28p+0, 0.0},
+    {0x1.5118b03a624a8p-4, 0x1.fe435cec1f8fcp-1, 0x1.7d080ed2a6054p+0, 0.0},
+    {0x1.1f45fa7840033p-4, 0x1.febd3c4909edcp-1, 0x1.80278ecf39674p+0, 0.0},
+    {0.0, 1.0, 0x1.921fb54442d18p+0, 0.0},
   };
 
   /// The same offsets in steps of 1/64, for the arctangent rounded to a double.
@@ -237,7 +246,7 @@ namespace fa::x87::fast
   };
 
   static_assert(
-    sizeof(kAtanC) == 4 * 9 * 2 * sizeof(double) && sizeof(kAtan64) == 4 * 65 * 2 * sizeof(double),
+    sizeof(kTurns) == 34 * 4 * sizeof(double) && sizeof(kAtan64) == 4 * 65 * 2 * sizeof(double),
     "The kernels index these tables without a check (AtanKernel.h)"
   );
 } // namespace fa::x87::fast

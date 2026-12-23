@@ -421,8 +421,13 @@ namespace
       double out = 0.0;
       return fast::Tan(in[0], out) ? out : 0.0;
     });
-    table.Row("evaluation", "Atan2", widePlanes, [](const Doubles& in) {
-      return fast::Atan2(in[0], in[1]);
+    table.Row("evaluation", "Atan2", planes, [](const Operands<float>& in) {
+      double out = 0.0;
+      return fast::Atan2(in[0], in[1], out) ? out : 0.0;
+    });
+    table.Row("evaluation", "Atan2, for a sum", planes, [](const Operands<float>& in) {
+      double out = 0.0;
+      return fast::Atan2<fast::AngleFor::Sum>(in[0], in[1], out) ? out : 0.0;
     });
     table.Row("evaluation", "Atan2Pair", widePlanes, [](const Doubles& in) {
       const fast::Pair v = fast::Atan2Pair(in[0], in[1]);

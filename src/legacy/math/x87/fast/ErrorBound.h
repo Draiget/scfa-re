@@ -45,9 +45,11 @@ namespace fa::x87::fast
 
   // Reduction adds nothing: Reduce() and the model take the same exact remainder by the 66-bit pi. Where they
   // choose neighbouring quadrants the angle shifts by pi66/2 - pi/2, 2^-68.7: part of `evaluation`.
+  constexpr KernelError kArctangentError{3074.0, 58.0}; ///< Atan2() for a store.
+  constexpr KernelError kArctangentSumError{2.7, 58.0}; ///< Atan2() for a sum.
+  constexpr KernelError kUnitAngleError{924.0, 65.0};   ///< UnitAngle(), with the second order of its scaling.
   constexpr KernelError kSineError{262.3, 7.2};
   constexpr KernelError kCosineError{13.0, 3.1};
-  constexpr KernelError kArctangentError{2.5, 4.2};
   constexpr KernelError kLog2Error{4.6, 4.2};
   constexpr KernelError kExp2Error{0.4, 1.9};
 
@@ -75,9 +77,13 @@ namespace fa::x87::fast
   constexpr u64 kSineTimesMargin = 320;
   static_assert(kSineError.Sum() + kInstructionError + kRoundingError <= kSineTimesMargin);
 
-  /// Atan2().
-  constexpr u64 kArctangentMargin = 16;
+  /// Atan2() for a store.
+  constexpr u64 kArctangentMargin = 8192;
   static_assert(kArctangentError.Sum() + kInstructionError <= kArctangentMargin);
+
+  /// UnitAngle(), and the sum with a multiple of pi.
+  constexpr u64 kUnitAngleMargin = 1024;
+  static_assert(kUnitAngleError.Sum() + kInstructionError <= kUnitAngleMargin);
 
   /// The high half of Atan2Pair(). Its low half is at most 1/2 ulp; the pair's own error and fpatan's follow.
   constexpr u64 kPairHighMargin = 1;
@@ -105,13 +111,13 @@ namespace fa::x87::fast
 
   // Relative margins, for the terms of a sum.
 
-  /// Atan2().
-  constexpr double kArctangentRelative = 0x1.8p-50;
-  static_assert((kArctangentError.Sum() + kInstructionError) * 0x1p-53 <= kArctangentRelative);
+  /// Atan2() for a sum.
+  constexpr double kArctangentRelative = 0x1p-47;
+  static_assert((kArctangentSumError.Sum() + kInstructionError) * 0x1p-53 <= kArctangentRelative);
 
-  /// One operation in double.
-  constexpr double kRoundingRelative = 0x1.1p-53;
-  static_assert(kRoundingError * 0x1p-53 <= kRoundingRelative);
+  /// A sum in double, and the end of the interval that DecideFloatWithin() rounds.
+  constexpr double kRoundingRelative = 0x1.1p-52;
+  static_assert(2 * kRoundingError * 0x1p-53 <= kRoundingRelative);
 
   /// y * Log2(x).
   constexpr double kPowArgumentRelative = 0x1p-48;

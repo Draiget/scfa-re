@@ -109,7 +109,7 @@ namespace
   }
 
   /// The margins the fast routines use, and the ends of the range a margin may have.
-  constexpr u64 kMargins[] = {1, 2, 16, 24, 40, 300, 330, 640, u64{1} << 20, (u64{1} << 27) - 1};
+  constexpr u64 kMargins[] = {1, 2, 4, 40, 300, 1024, 2048, 8192, u64{1} << 20, (u64{1} << 27) - 1};
 
   /// The dropped patterns on both sides of a margin's edge, on both sides of the midpoint, and far away.
   [[nodiscard]] std::vector<u64> PatternsAroundMargin(
@@ -296,23 +296,29 @@ TEST(
               const double v = FromBits(bits);
               const u64 field = bits >> 52 & 0x7FF; // the pattern 2^29 carries
               const auto value = Decode<6>(bits, kBinary64);
-              const bool far = field == biased && edge > margin && margin < ulp * 0x1p27;
+              // A margin holds the rounding of v - margin and v + margin too, at most an ulp of v. What is left of it
+              // is the error whose every number has to round alike. Zero, the checks' own, decides every v.
+              if (margin != 0.0 && margin < ulp) {
+                continue;
+              }
+              const double error = margin == 0.0 ? 0.0 : margin - ulp;
+              const bool far = field == biased && edge > margin + ulp && margin < ulp * 0x1p27;
 
               float single = 0.0f;
               if (fa::x87::fast::DecideFloatWithin(v, margin, single)) {
-                const auto settled = SettledWithin(value, Decode<6>(margin), false, toFloat);
+                const auto settled = SettledWithin(value, Decode<6>(error), false, toFloat);
                 unsound += !settled;
                 wrong += settled && std::bit_cast<std::uint32_t>(single) != *settled;
               } else {
-                undecided += far && biased >= 897 && biased <= 1149;
+                undecided += far && biased >= 897 && biased <= 1149 && std::fabs(static_cast<float>(v)) > 0x1p-126f;
               }
               double wide = 0.0;
               if (fa::x87::fast::Decide24Within(v, margin, wide)) {
-                const auto settled = SettledWithin(value, Decode<6>(margin), false, to24);
+                const auto settled = SettledWithin(value, Decode<6>(error), false, to24);
                 unsound += !settled;
                 wrong += settled && std::bit_cast<u64>(wide) != *settled;
               } else {
-                undecided += far && biased >= 897 && biased <= 1149;
+                undecided += far && biased >= 897 && biased <= 1149 && std::fabs(static_cast<float>(v)) > 0x1p-126f;
               }
             }
           }
@@ -357,6 +363,13 @@ TEST(
       EXPECT_FALSE(fa::x87::fast::Decide24Within(signedV, 0.0, wide)) << v;
       EXPECT_FALSE(fa::x87::fast::DecideDouble(signedV, 0.0, 0x1p-60, wide)) << v;
     }
+  }
+  // The least normal float: a number just below it is a denormal one, which is rounded twice.
+  for (const double v : {0x1p-126, -0x1p-126}) {
+    float single = 0.0f;
+    double wide = 0.0;
+    EXPECT_FALSE(fa::x87::fast::DecideFloatWithin(v, 0.0, single));
+    EXPECT_FALSE(fa::x87::fast::Decide24Within(v, 0.0, wide));
   }
 }
 
