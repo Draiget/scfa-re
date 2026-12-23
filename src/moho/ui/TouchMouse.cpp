@@ -11,9 +11,12 @@
 
 #include "moho/ui/TouchMouse.h"
 
+#include <algorithm>
 #include <atomic>
 #include <cstdint>
+#include <cstring>
 
+#include "lua/LuaRuntimeTypes.h"
 #include "moho/ui/GriffTap.h"
 #include "moho/ui/TouchClicks.h"
 #include "moho/ui/TouchMenus.h"
@@ -403,4 +406,20 @@ void moho::touch::mouse::TipShown(
 bool moho::touch::mouse::RestReadsTip()
 {
   return gTip.ReadsTip();
+}
+
+bool moho::touch::mouse::ReadsRightButton(
+  lua_State* const lua,
+  const int index
+)
+{
+  if (lua_type(lua, index) != LUA_TFUNCTION) {
+    return false;
+  }
+  // The names of the fields a function reads are among its constants. string.dump would give them to a script, but
+  // refuses a function with upvalues, which a handler nearly always has.
+  const Proto& code = *static_cast<const Closure*>(lua_topointer(lua, index))->l.p;
+  return std::any_of(code.k, code.k + code.sizek, [](const LuaPlus::TObject& constant) {
+    return constant.tt == LUA_TSTRING && std::strcmp(static_cast<const TString*>(constant.value.p)->str, "Right") == 0;
+  });
 }

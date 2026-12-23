@@ -2174,6 +2174,15 @@ namespace
     return 0;
   }
 
+  /// Whether a control's handler of a click reads the right button, for a control no list of touchtips.lua names.
+  int TouchReadsRightButton(
+    lua_State* const lua
+  )
+  {
+    lua_pushboolean(lua, moho::touch::mouse::ReadsRightButton(lua, 1) ? 1 : 0);
+    return 1;
+  }
+
   /// Whether the schemes apply here, for FAF's options (Touch_Screen).
   int TouchScreen(
     lua_State* const lua
@@ -2203,6 +2212,17 @@ namespace
     "finger held on the screen stays after the lift until the next finger comes, and the rest that read it clicks "
     "nothing, unless the right click of the tip's control does something of its own (rightClicks). Engine addition "
     "(issue #480)."
+  );
+
+  moho::CScrLuaBinder gTouchReadsRightButtonBinder(
+    moho::SCR_UserLuaInitSet(),
+    "Touch_ReadsRightButton",
+    &TouchReadsRightButton,
+    nullptr,
+    "<global>",
+    "Touch_ReadsRightButton(handler) - whether a control's handler of a click reads the right button "
+    "(event.Modifiers.Right), so that a finger's rest on the control is a right click also while its tip shows. False "
+    "for what is no script function. Engine addition (issue #480)."
   );
 
   moho::CScrLuaBinder gSetTouchSchemeBinder(
