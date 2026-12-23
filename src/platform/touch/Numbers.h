@@ -14,7 +14,6 @@
 namespace platform::touch
 {
   /// The length of (x, y), in double: float differences are widened first, as the comparisons with the slops want.
-  /// sqrt, not std::hypot: glibc 2.35 versioned hypot anew, and the Linux package must run on glibc 2.34 (#394).
   [[nodiscard]] inline double Hypot(
     const double x,
     const double y

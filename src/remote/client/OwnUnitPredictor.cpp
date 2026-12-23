@@ -180,8 +180,8 @@ namespace scfa::remote::client
     }
 
     /**
-     * The length of (x, z). Not std::hypot: glibc 2.35 gave hypotf a new symbol version, which the Linux client may
-     * not need (tools/release/linux/elf_glibc_versions.py --max 2.34); the square root is one instruction.
+     * The length of (x, z). Not std::hypot, a libm call that the simulation's gate refuses (tests/linux/LibmGate.py);
+     * the square root is one instruction.
      */
     [[nodiscard]] float PlaneLength(
       const float x,

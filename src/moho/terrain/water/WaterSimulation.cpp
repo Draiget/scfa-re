@@ -1148,7 +1148,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       }
       const float acrossX = x[1] - x[0];
       const float acrossZ = z[1] - z[0];
-      const float across = std::sqrt(acrossX * acrossX + acrossZ * acrossZ); // std::hypot of two needs glibc 2.35
+      const float across = std::sqrt(acrossX * acrossX + acrossZ * acrossZ);
       return std::isfinite(across) ? across : 0.0f;
     }
 
