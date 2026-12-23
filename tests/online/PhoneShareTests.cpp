@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <string>
 #include <thread>
 #include <vector>
@@ -91,8 +92,10 @@ namespace
   class Connection
   {
   public:
+    /** From `from`, another address of this computer's, when it names one. */
     explicit Connection(
-      const std::uint16_t port
+      const std::uint16_t port,
+      const std::string& from = {}
     )
       : mSocket(socket(AF_INET, SOCK_STREAM, IPPROTO_TCP))
     {
@@ -102,6 +105,10 @@ namespace
       const timeval wait{5, 0};
 #endif
       setsockopt(mSocket, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&wait), sizeof(wait));
+      if (!from.empty()) {
+        const sockaddr_in local = net::MakeAddress(from.c_str(), 0);
+        (void)bind(mSocket, reinterpret_cast<const sockaddr*>(&local), sizeof(local));
+      }
       const sockaddr_in to = net::MakeAddress("127.0.0.1", port);
       if (connect(mSocket, reinterpret_cast<const sockaddr*>(&to), sizeof(to)) != 0) {
         net::CloseSocket(mSocket);
@@ -119,6 +126,18 @@ namespace
     )
     {
       return mSocket != net::kInvalidSocket && net::SendAll(mSocket, request.data(), request.size());
+    }
+
+    /** Whether the share closed the connection within `wait`. */
+    bool Closed(
+      const std::chrono::milliseconds wait
+    )
+    {
+      if (net::WaitReadable(mSocket, static_cast<int>(wait.count())) <= 0) {
+        return false;
+      }
+      char byte = 0;
+      return ::recv(mSocket, &byte, 1, 0) <= 0;
     }
 
     /** The next answer, as long as its Content-Length says; status 0 when the share closed the connection instead. */
@@ -693,18 +712,109 @@ TEST_F(
   EXPECT_EQ(hostless.body.find("intent://"), std::string::npos);
 }
 
+// Every address of 127.0.0.0/8 is this computer's: another one stands for another device on the network.
 TEST_F(
   Share,
-  StopsAfterFiveWrongPins
+  FiveWrongPinsShutOutTheirAddressAlone
 )
 {
+#if SCFA_PLATFORM_MACOS // only 127.0.0.1 is this computer's there
+  GTEST_SKIP() << "one loopback address only";
+#endif
   Start();
+  const std::string ask = "/api/localsend/v2/prepare-download?pin=";
   for (int i = 1; i < scfa::online::kPhoneShareWrongPins; ++i) {
     // The page counts too: the PIN in its address is as good as the app's.
     EXPECT_EQ(Get(port, "/?pin=11111" + std::to_string(i)).status, 200);
-    EXPECT_TRUE(share.State().running) << i;
   }
-  EXPECT_EQ(Post(port, "/api/localsend/v2/prepare-download?pin=999999").status, 401);
+  EXPECT_EQ(Post(port, ask + "999999").status, 401);
+  // From now on not even the right one, or trying on would find it.
+  EXPECT_EQ(Post(port, ask + "123456").status, 429);
+  EXPECT_NE(Get(port, "/?pin=123456").body.find("Too many wrong PINs"), std::string::npos);
+  EXPECT_TRUE(share.State().running);
+  Connection other(port, "127.0.0.2");
+  ASSERT_TRUE(other.Send("POST " + ask + "123456 HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 0\r\n\r\n"));
+  EXPECT_EQ(other.Read().status, 200);
+  EXPECT_EQ(share.State().phone, "127.0.0.2");
+}
+
+TEST_F(
+  Share,
+  StrangersConnectionsDontKeepAPhoneOut
+)
+{
+#if SCFA_PLATFORM_MACOS // only 127.0.0.1 is this computer's there
+  GTEST_SKIP() << "one loopback address only";
+#endif
+  Start();
+  const auto begin = std::chrono::steady_clock::now();
+  // More than the share holds, from several addresses, none of which says a word.
+  std::vector<std::unique_ptr<Connection>> silent;
+  for (int device = 2; device < 12; ++device) {
+    for (int i = 0; i < 6; ++i) {
+      silent.push_back(std::make_unique<Connection>(port, "127.0.0." + std::to_string(device)));
+    }
+  }
+  EXPECT_FALSE(Session().empty());
+  EXPECT_LT(std::chrono::steady_clock::now() - begin, std::chrono::seconds(4));
+}
+
+TEST_F(
+  Share,
+  ARequestSentByDripsEnds
+)
+{
+  settings.requestTime = std::chrono::milliseconds(600);
+  Start();
+  Connection slow(port);
+  const auto begin = std::chrono::steady_clock::now();
+  // A byte every so often, always within a single receive's own wait.
+  bool open = true;
+  while (open && std::chrono::steady_clock::now() - begin < std::chrono::seconds(8)) {
+    (void)slow.Send("G");
+    open = !slow.Closed(std::chrono::milliseconds(100));
+  }
+  EXPECT_FALSE(open);
+  EXPECT_LT(std::chrono::steady_clock::now() - begin, std::chrono::seconds(5));
+}
+
+TEST_F(
+  Share,
+  AStrangersConnectionDoesntHoldOffTheIdleStop
+)
+{
+  settings.idle = std::chrono::seconds(1);
+  Start();
+  const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(8);
+  std::unique_ptr<Connection> held;
+  while (share.State().running && std::chrono::steady_clock::now() < until) {
+    held = std::make_unique<Connection>(port);
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  }
+  EXPECT_FALSE(share.State().running);
+}
+
+TEST_F(
+  Share,
+  StopsAfterManyWrongPinsFromEverywhere
+)
+{
+#if SCFA_PLATFORM_MACOS // only 127.0.0.1 is this computer's there
+  GTEST_SKIP() << "one loopback address only";
+#endif
+  Start();
+  const auto wrong = [&](const int device) {
+    Connection other(port, "127.0.1." + std::to_string(device));
+    (void)other.Send("GET /?pin=999999 HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
+    return other.Read().status;
+  };
+  constexpr int kAddresses = scfa::online::kPhoneShareWrongPinsInAll / scfa::online::kPhoneShareWrongPins;
+  for (int device = 1; device <= kAddresses; ++device) {
+    EXPECT_TRUE(share.State().running) << device;
+    for (int i = 0; i < scfa::online::kPhoneShareWrongPins; ++i) {
+      EXPECT_EQ(wrong(device), 200);
+    }
+  }
   const auto state = share.State();
   EXPECT_FALSE(state.running);
   EXPECT_NE(state.stopped.find("wrong PINs"), std::string::npos) << state.stopped;

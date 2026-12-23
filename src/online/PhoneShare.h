@@ -14,7 +14,9 @@
 // - a page at / for a phone whose camera read the launcher's QR code (http://<address>:<port>/?pin=): a link into the
 //   app with the address and the PIN.
 //
-// Five wrong PINs stop it, and so do 15 minutes in which no phone asks for anything or downloads a file.
+// Five wrong PINs from one address shut that address out, fifty from all of them stop it, and so do 15 minutes in which
+// no phone asks for anything or downloads a file. A connection counts for that, and is safe from having to make room
+// for another one, only once it has shown the PIN or a session: anybody on the network can open one.
 
 #include <chrono>
 #include <cstdint>
@@ -33,8 +35,10 @@ namespace scfa::online
   inline constexpr std::uint16_t kPhoneSharePort = 53318;
   /** LocalSend's group: some Android phones take multicast only in 224.0.0.0/24. */
   inline constexpr const char* kPhoneShareGroup = "224.0.0.167";
-  /** Wrong PINs that stop the share. */
+  /** Wrong PINs from one address after which it is refused, also with the right one. */
   inline constexpr int kPhoneShareWrongPins = 5;
+  /** Wrong PINs from everywhere that stop the share: far too few to find one of a million by trying. */
+  inline constexpr int kPhoneShareWrongPinsInAll = 50;
 
   /** A file the computer gives: its name for the app and where it is. */
   struct PhoneShareFile
@@ -71,6 +75,8 @@ namespace scfa::online
     std::string address = "0.0.0.0";
     bool announce = true;
     std::chrono::seconds idle{15 * 60};
+    /** How long a connection may take to send a request's whole head. */
+    std::chrono::milliseconds requestTime{10000};
   };
 
   struct PhoneShareState
