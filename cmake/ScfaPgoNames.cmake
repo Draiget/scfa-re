@@ -1,5 +1,5 @@
 # scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-# Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # Makes a stored profile (cmake/pgo) apply in every checkout, and stops the configure when it does not.
 #
 # GUARDED(speed): no name in a stored profile holds a folder of the computer that recorded it.

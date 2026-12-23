@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // A packed keyframe (headless/KeyframeFile.h) is there only when it is whole: not after a write that failed, not over
 // a limit, not when nobody committed it. One that is cut or changed later fails when it is unpacked. Each test writes

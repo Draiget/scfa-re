@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation: tools/x87-registers/X87Registers.h on lines as llvm-objdump prints them, with the
 // fault and without. The first case is code of a 32-bit engine that was wrong on a Mac.
 #include "x87-registers/X87Registers.h"

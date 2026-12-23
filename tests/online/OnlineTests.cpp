@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // scfa_online (src/online, .plans/ingame-launcher WP1): JSON, URL encoding, the sealed token store, a WebSocket on
 // 127.0.0.1, and FAF's sign-in against canned answers. No test reaches the network.
 
@@ -3407,6 +3407,41 @@ TEST(
     EXPECT_EQ((*read)[i].name, written[i].name);
     EXPECT_EQ((*read)[i].data, written[i].data);
   }
+}
+
+// An archive's own numbers decide where the reader looks and how much it copies: wrong ones are refused.
+TEST(
+  OnlineZip,
+  RefusesOffsetsAndSizesThatDontFit
+)
+{
+  using namespace scfa::online;
+  const std::string stored = "abc"; // too short to pack: stored
+  const auto zip = WriteZip({{"a.txt", stored}});
+  ASSERT_TRUE(zip) << zip.error();
+  ASSERT_TRUE(ReadZip(*zip));
+  const auto get32 = [&](const std::size_t at) {
+    std::uint32_t value = 0;
+    std::memcpy(&value, zip->data() + at, sizeof(value));
+    return value;
+  };
+  const std::size_t end = zip->size() - 22;
+  const std::size_t directory = get32(end + 16);
+  const auto changed = [&](const std::size_t at, const std::uint32_t value) {
+    std::string copy = *zip;
+    std::memcpy(copy.data() + at, &value, sizeof(value));
+    return copy;
+  };
+  // The local header's offset, and the directory's, near 2^32: a sum of 32 bits wraps to the archive's start.
+  for (const std::uint32_t offset : {0xFFFFFFFFu, 0xFFFFFFF0u, 0xFFFFFFE2u, 0xFFFFFFD2u, 0x7FFFFFFFu}) {
+    EXPECT_FALSE(ReadZip(changed(directory + 42, offset))) << offset;
+    EXPECT_FALSE(ReadZip(changed(end + 16, offset))) << offset;
+  }
+  // A stored entry whose size, which the limit counts, isn't the bytes it takes.
+  EXPECT_FALSE(ReadZip(changed(directory + 24, 0u)));
+  EXPECT_FALSE(ReadZip(changed(directory + 20, 0xFFFFFFFFu)));
+  // More than the limit in one entry.
+  EXPECT_FALSE(ReadZip(changed(directory + 24, 0xFFFFFFFFu)));
 }
 
 #if SCFA_PLATFORM_POSIX // our own HTTP/1.1 and WebSocket code; on Windows WinHTTP reads these

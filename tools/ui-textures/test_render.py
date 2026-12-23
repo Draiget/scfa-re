@@ -1,5 +1,5 @@
 # scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-# Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 """Tests of how the design's pages are drawn (render.py), with a program in place of Chrome that draws nothing: the
 picture of a page is its address. Nothing is written to the disk: what render.py keeps in files is in memory here.
 

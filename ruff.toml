@@ -12,7 +12,7 @@ ignore = [
   'EM', 'FBT', 'N818', 'PTH', 'TRY003', 'UP031',
   # A `try` in a loop costs nothing that these programs would feel.
   'PERF203',
-  # LICENSE holds for every file; a notice in each one is not asked for.
+  # Whether a file names its licence is for the review.
   'CPY001',
   # Counts of branches, arguments and numbers: what is too much is for the review.
   'C901', 'PLR09', 'PLR2004',

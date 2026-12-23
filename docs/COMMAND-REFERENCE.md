@@ -581,8 +581,9 @@ package [<package>...]: makes the package that people download
 
 Group:     Publish
 For:       A release. The packages of a release on GitHub are made by this
-           command too, so yours are built alike. Yours are for you: LICENSE
-           allows nobody to hand out a build of his own.
+           command too, so yours are built alike. Whoever passes one on
+           offers its source code under the same licence, and a changed game
+           has a name of its own: LEGAL.md.
 Runs:      The build of the preset release-<package> of CMakePresets.json,
            with every setting that makes the game fast; it fails when one is
            missing. Then it puts the package together and looks into it:

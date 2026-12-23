@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (in-game launcher, WP5): the UI Lua's way to the pictures moho/ui/UiArt.h
 // draws. Each call draws once per distinct request, keeps the PNG in memory under /scfa-mem/ and returns that path
 // for Bitmap:SetTexture.

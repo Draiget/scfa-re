@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation, server mode (docs/CLIENT_SERVER.md "Own units on the client"): the server-mode
 // client's prediction of its own units (src/remote/client/OwnUnitPredictor.h) against a scripted server: an order
 // given at a click moves the unit at once, the server's data then takes over without a jump, a wrong guess fades out,

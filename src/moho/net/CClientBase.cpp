@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "CClientBase.h"
 
 #include <utility>
@@ -592,7 +592,8 @@ void CClientBase::UpdateState(
         uint8_t claimedSource = 0;
         reader.ReadExact(claimedSource);
 
-        if (!mValidCommandSources.Contains(claimedSource)) {
+        // Added in our engine implementation (issue #719): any client may speak for a carried player.
+        if (!mValidCommandSources.Contains(claimedSource) && !mManager->mCarriedSources.Contains(claimedSource)) {
           scfa::Logf(
             "Client %d:%s claims command source %d, yet lacks permission for it.",
             mIndex,

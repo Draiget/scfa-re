@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // tools/testwatch/TestWatch.cpp names a test that stands and leaves one that works alone. This program plays all parts:
 // it starts the watcher, which starts it as `ctest`, which starts it as two tests.
 

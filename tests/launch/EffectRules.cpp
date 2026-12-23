@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Each configure tries the options of cmake/settings with its compiler and linker, and looks whether they have their
 // effect (cmake/ScfaTrySettings.cmake). It plants an option that is missing at each run; here is that nobody switches

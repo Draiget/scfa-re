@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 // Added in our engine implementation (issue #529): headless as one player of a live lockstep game, for
@@ -43,6 +43,13 @@ namespace scfa::headless
     std::string linkLogPath;    // --link-log: each link's figures every second
     int stopBeat = 0;           // --stop-beat: end after this beat (0: the game's end)
     std::string recordPath; // --record: record this player's replay there (a restored game's goes on from its save's)
+    // Issue #719. The match's `MatchCarried = { [uid] = hostUid }` names the players who don't simulate; no process
+    // plays them, and their host gives their orders from this schedule under their armies.
+    std::string carriedOrdersPath; // --live-carried-orders
+    int quitBeat = 0;              // --live-quit-beat: the process ends at once when this beat is shown, as a crash
+    // --live-eject-seconds: a player whose link has been down this long is ejected, as a player's vote does in the
+    // game (0: never, and the game waits for it)
+    double ejectSeconds = 0.0;
   };
 
   struct SLiveSetup

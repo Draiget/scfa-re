@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Golden tests of the engine's geometry types (src/moho/math: vectors,
 // quaternions, boxes, spheres, circles, planes, lines, segments, the scalar
 // helpers and the geometry queries).

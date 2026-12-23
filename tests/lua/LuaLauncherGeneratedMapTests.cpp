@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // A replay's generated map (data/scfa/modules/lua/ui/launcher/launcher.lua, FetchReplayMap and GenerateReplayMap):
 // once FAF's map generator has made it, a live game goes on to its mods and stream and a replay file is watched; a
 // live watch cancelled meanwhile goes no further.

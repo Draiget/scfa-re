@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // A test that is left out on one system, or under a sanitizer, says why: with the issue that brings it back, or with
 // what makes it impossible there. Else a fault hides behind a green line, and nobody looks for it again.
 

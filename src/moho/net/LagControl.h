@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 // Added in our engine implementation (net_LagAuto, off by default): the order delay (net_Lag) from the round trip
 // to the slowest peer instead of a fixed 500 ms, for players on good links who switch it on.

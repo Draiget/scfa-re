@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // `scfa clean` (cmake/launch/disk.cmake) deletes only what the commands made in this checkout and what is in
 // the shared cache: never sources, the game, its settings, another build folder, or what somebody uses at this moment.

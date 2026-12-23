@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (issues #256, #407): what the SDL3 window layer
 // (src/platform/sdl/WindowSdl.cpp) needs on POSIX systems. The engine's Win32 window, cursor and
 // message-box calls go to the POSIX <Windows.h> (src/platform/posix/Win32WindowPosix.cpp), which

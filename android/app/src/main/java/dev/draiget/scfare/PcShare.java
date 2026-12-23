@@ -134,6 +134,13 @@ final class PcShare {
         }
     }
 
+    /** The computer takes no more PINs from this phone: too many were wrong. */
+    static final class TooManyPins extends IOException {
+        TooManyPins() {
+            super("too many wrong PINs");
+        }
+    }
+
     /** The computer's files for `pin`: LocalSend's prepare-download. */
     static Offer prepare(String host, int port, String pin) throws IOException {
         URL url = new URL("http", host, port,
@@ -148,6 +155,9 @@ final class PcShare {
             int status = connection.getResponseCode();
             if (status == HttpURLConnection.HTTP_UNAUTHORIZED) {
                 throw new WrongPin();
+            }
+            if (status == 429) { // Too Many Requests; HttpURLConnection has no name for it
+                throw new TooManyPins();
             }
             if (status != HttpURLConnection.HTTP_OK) {
                 throw new IOException("HTTP " + status + " from the computer");

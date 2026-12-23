@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // The launcher's Co-op page (data/scfa/modules/lua/ui/launcher/coop.lua) without a launcher: a mission whose map isn't
 // on this computer gets its map before it is hosted, from the mission's own download or else FAF's map vault, and the
 // two buttons that start a mission share the card's width by their labels.

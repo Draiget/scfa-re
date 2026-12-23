@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Memory that goes from C++'s library to the engine and back (https://github.com/Draiget/scfa-re/issues/869). On a Mac
 // the library is a file of the system, and it has to find the engine's operator new and delete
 // (scfa/core/utils/Global.cpp). ThinLTO decides whether they are still there, so `scfa package macos-arm64`

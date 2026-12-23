@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "MatchLobbyPeerFeatures.h"
 
 #include <cstdio>
@@ -133,6 +133,20 @@ namespace
       }
     }
     return false;
+  }
+
+  std::size_t UnsentSaveBytes(
+    const std::int32_t uid
+  )
+  {
+    if (sSaveLobby != nullptr) {
+      for (SPeer* const peer : sSaveLobby->peers.owners()) {
+        if (peer->uid == uid && peer->peerConnection != nullptr) {
+          return peer->peerConnection->UnsentBytes();
+        }
+      }
+    }
+    return 0;
   }
 
   void PushField(
@@ -294,6 +308,7 @@ CMatchLobbyPeerFeatures::CMatchLobbyPeerFeatures(
   LoadKey();
   sSaveLobby = &lobby;
   gSessionSaveLobbySend = &SendSavePayload;
+  gSessionSaveLobbyUnsent = &UnsentSaveBytes;
   if (mFlowField) {
     scfa::Logf("PEERS: this lobby plays with flow-field pathing; players without it can't join");
   }
@@ -307,6 +322,7 @@ CMatchLobbyPeerFeatures::~CMatchLobbyPeerFeatures()
   if (sSaveLobby == &mLobby) {
     sSaveLobby = nullptr;
     gSessionSaveLobbySend = nullptr;
+    gSessionSaveLobbyUnsent = nullptr;
     SESSIONSAVE_LobbyClosed();
   }
 }

@@ -1,5 +1,5 @@
 # scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-# Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
 #
 # Fails when a source of the engine is compiled, or a program of it linked, without an option of cmake/settings, or with

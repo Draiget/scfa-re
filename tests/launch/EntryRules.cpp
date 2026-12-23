@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // What keeps `scfa` the one way to build, test and start the engine: its two files in the root, `scfa` for sh and
 // `scfa.cmd` for cmd and PowerShell, are there and only hand on, nothing else does the same beside them, and no text

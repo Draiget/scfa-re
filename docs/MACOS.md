@@ -2,7 +2,7 @@
 
 Each [release](https://github.com/Draiget/scfa-re/releases/latest) has the Mac app, `scfa-engine-<version>-macos-arm64.zip`: **Forged Alliance (scfa-re)**, one app for every Apple processor. You can also build it yourself from the source. FAF's client isn't needed: the app downloads FAF's game files itself the first time it opens. The macOS client is still in progress (#273), so expect rough edges.
 
-> Build it for yourself; hand out only the releases. The app you build is for your own Mac: the [licence](../LICENSE) lets you build and run the engine, but only the project's own signed releases may be passed on to others.
+> The app you build is yours to use, change and share. Whoever passes it on offers its source code under the same licence, and a changed game has a name of its own ([LEGAL.md](../LEGAL.md)).
 
 ## Install a release
 

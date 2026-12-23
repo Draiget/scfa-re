@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The linters and formatters (cmake/launch/lint.cmake) look at each file that git tracks, with fixed programs, and no
 // setting takes away a check that finds hidden failures. What they find is their own matter: `scfa check`

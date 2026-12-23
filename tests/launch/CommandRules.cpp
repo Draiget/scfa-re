@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The commands of scfa-re: each one is documented, has its file to double-click and its row in README.md, and
 // does what its name says. CONTRIBUTING.md, "Naming", has the rules for the names.

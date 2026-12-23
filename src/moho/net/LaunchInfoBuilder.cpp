@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/net/LaunchInfoBuilder.h"
 
 #include <algorithm>
@@ -46,7 +46,85 @@ namespace moho
       return std::atoi(ownerIdStr ? ownerIdStr : "");
     }
 
+    [[nodiscard]] SLaunchCarried* FindCarried(
+      std::vector<SLaunchCarried>& carried,
+      const std::int32_t uid
+    ) noexcept
+    {
+      for (SLaunchCarried& entry : carried) {
+        if (entry.uid == uid) {
+          return &entry;
+        }
+      }
+      return nullptr;
+    }
+
+    /** A carried player's command source, appended to `commandSources` the first time. */
+    [[nodiscard]] std::uint32_t AssignCarriedSource(
+      SLaunchCarried& carried,
+      const char* const name,
+      const std::int32_t timeouts,
+      fa::vector<SSTICommandSource>& commandSources
+    )
+    {
+      if (carried.commandSource == kInvalidCommandSourceId) {
+        carried.name = fa::string(name != nullptr ? name : "");
+        carried.commandSource = static_cast<std::uint32_t>(commandSources.size());
+        const SSTICommandSource entry{carried.commandSource, carried.name.c_str(), timeouts};
+        AppendSSTICommandSource(commandSources, entry);
+      }
+      return carried.commandSource;
+    }
+
+    /** The owner ids of the config's human players and observers. */
+    [[nodiscard]] std::vector<std::int32_t> HumanOwners(
+      const LuaPlus::LuaObject& dat
+    )
+    {
+      std::vector<std::int32_t> owners;
+      LuaPlus::LuaObject players = dat["PlayerOptions"];
+      if (!players.IsNil()) {
+        for (LuaPlus::LuaTableIterator it(&players, 1); !it.m_isDone; it.Next()) {
+          LuaPlus::LuaObject option = it.GetValue();
+          if (option["Human"].GetBoolean()) {
+            owners.push_back(ParseOwnerId(option["OwnerID"]));
+          }
+        }
+      }
+      LuaPlus::LuaObject observers = dat["Observers"];
+      if (!observers.IsNil()) {
+        for (LuaPlus::LuaTableIterator it(&observers, 1); !it.m_isDone; it.Next()) {
+          LuaPlus::LuaObject observer = it.GetValue();
+          owners.push_back(ParseOwnerId(observer["OwnerID"]));
+        }
+      }
+      return owners;
+    }
   } // namespace
+
+  bool CarryPlanFits(
+    const std::span<const SLaunchCarried> carry,
+    const std::span<const std::int32_t> owners,
+    const std::int32_t localUid
+  )
+  {
+    const auto carriedUid = [&carry](const std::int32_t uid) {
+      return std::ranges::any_of(carry, [uid](const SLaunchCarried& entry) {
+        return entry.uid == uid;
+      });
+    };
+    for (const SLaunchCarried& entry : carry) {
+      const bool inGame = std::ranges::find(owners, entry.uid) != owners.end();
+      const bool hostInGame = std::ranges::find(owners, entry.hostUid) != owners.end();
+      const bool once = std::ranges::count_if(carry, [&entry](const SLaunchCarried& other) {
+        return other.uid == entry.uid;
+      }) == 1;
+      if (!inGame || !hostInGame || !once || entry.uid == localUid || carriedUid(entry.hostUid)) {
+        return false;
+      }
+    }
+    return true;
+  }
 
   SLaunchSpeed ReadLaunchSpeed(
     const LuaPlus::LuaObject& gameOptions
@@ -195,11 +273,24 @@ namespace moho
     ILaunchParticipants& participants,
     const std::int32_t seed,
     const bool isMultiplayer,
-    LuaPlus::LuaState* const state
+    LuaPlus::LuaState* const state,
+    const std::span<const SLaunchCarried> carry
   )
   {
     SLaunchBuild build{};
     LuaPlus::LuaObject gameOptions = dat["GameOptions"];
+
+    // Added in our engine implementation (issue #719): the players who don't simulate get no lockstep client below.
+    if (!carry.empty() && !CarryPlanFits(carry, HumanOwners(dat), participants.LocalUid())) {
+      build.failure = "CarriedPlayers";
+      return build;
+    }
+    build.carried.assign(carry.begin(), carry.end());
+    for (SLaunchCarried& entry : build.carried) {
+      entry.name = fa::string();
+      entry.commandSource = kInvalidCommandSourceId;
+      entry.army = -1;
+    }
 
     const LuaPlus::LuaObject scenarioFileObject = gameOptions["ScenarioFile"];
     const char* const scenarioFileText = scenarioFileObject.GetString();
@@ -357,12 +448,19 @@ namespace moho
 
         const LuaPlus::LuaObject playerNameObject = option["PlayerName"];
         const char* const optionPlayerName = playerNameObject.GetString();
-        participants.AssignClientIndex(
-          clientIndex, ownerId, optionPlayerName ? optionPlayerName : "", localClientIndex
-        );
-
-        const std::uint32_t sourceId =
-          participants.AssignCommandSource(timeouts, ownerId, launchInfo->mCommandSources.mSrcs, localSourceId);
+        std::uint32_t sourceId = kInvalidCommandSourceId;
+        if (SLaunchCarried* const carried = FindCarried(build.carried, ownerId); carried != nullptr) {
+          sourceId = AssignCarriedSource(*carried, optionPlayerName, timeouts, launchInfo->mCommandSources.mSrcs);
+          if (carried->army == -1) {
+            carried->army = static_cast<std::int32_t>(playerIndex);
+          }
+        } else {
+          participants.AssignClientIndex(
+            clientIndex, ownerId, optionPlayerName ? optionPlayerName : "", localClientIndex
+          );
+          sourceId =
+            participants.AssignCommandSource(timeouts, ownerId, launchInfo->mCommandSources.mSrcs, localSourceId);
+        }
         if (sourceId != kInvalidCommandSourceId) {
           (void)commandSourceSet.Add(sourceId);
         }
@@ -381,12 +479,15 @@ namespace moho
       const std::int32_t ownerId = ParseOwnerId(observer["OwnerID"]);
       const LuaPlus::LuaObject observerNameObject = observer["PlayerName"];
       const char* const observerName = observerNameObject.GetString();
-      participants.AssignClientIndex(clientIndex, ownerId, observerName ? observerName : "", localClientIndex);
-
       const std::int32_t observerTimeouts = isMultiplayer ? 0 : -1;
-      (void)participants.AssignCommandSource(
-        observerTimeouts, ownerId, launchInfo->mCommandSources.mSrcs, localSourceId
-      );
+      if (SLaunchCarried* const carried = FindCarried(build.carried, ownerId); carried != nullptr) {
+        (void)AssignCarriedSource(*carried, observerName, observerTimeouts, launchInfo->mCommandSources.mSrcs);
+      } else {
+        participants.AssignClientIndex(clientIndex, ownerId, observerName ? observerName : "", localClientIndex);
+        (void)participants.AssignCommandSource(
+          observerTimeouts, ownerId, launchInfo->mCommandSources.mSrcs, localSourceId
+        );
+      }
       observerIt.Next();
     }
 

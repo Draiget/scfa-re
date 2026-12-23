@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/unit/MotionPrepass.h"
 #include "moho/console/CConCommand.h"
 #include "moho/path/PathAhead.h"
@@ -731,6 +731,7 @@ namespace moho
 
         int count = 0;
         archive->ReadInt(&count);
+        archive->CheckCount(count);
         EnsureSize(count);
         EntityCollisionCellNode** link = &buckets[bucket];
         for (int index = 0; index < count; ++index) {

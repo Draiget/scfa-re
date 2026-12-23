@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The compiler cache (cmake/ScfaCompilerCache.cmake) never gives an object of other code. In the simulation such an
 // object is a desync with every other player, and nothing in the build would tell.

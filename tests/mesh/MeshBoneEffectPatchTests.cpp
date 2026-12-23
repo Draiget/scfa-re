@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Host test of the mesh.fx source patch that moves the bones into the bone palette texture
 // (src/moho/mesh/MeshBoneEffectPatch): it must patch a source of the shape it relies on, leave no read of the constant
 // arrays and no bone index without the base's high byte, and refuse, untouched, a source where either could be left.

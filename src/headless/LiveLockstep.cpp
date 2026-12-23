@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "headless/LiveLockstep.h"
 #include "platform/EnvNames.h"
 
@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -94,7 +95,9 @@ namespace scfa::headless
       std::shared_ptr<nl::Link> link;
       std::atomic<bool> connected{false};
       double connectedAfter = -1.0; // seconds from the start of linking
-      std::uint32_t outgoing = 0;   // signal files written to it
+      double downSince = -1.0;      // seconds of play when the link was first seen down; -1: it is up
+      bool ejected = false;
+      std::uint32_t outgoing = 0; // signal files written to it
     };
 
     // One entry of the order schedule: at `at` seconds of play, `count` orders at once.
@@ -122,9 +125,32 @@ namespace scfa::headless
       bool placed = false;
     };
 
+    // A player whose game doesn't simulate (issue #719). No process plays it here: the simulating player that
+    // carries it gives its orders, and when that player leaves, the first simulating player still in the game does.
+    struct SCarried
+    {
+      std::int32_t uid = 0;
+      std::int32_t hostUid = 0;
+      int hostClient = -1; // the client index of the simulating player that carries it now
+      std::uint32_t source = 0;
+      int army = -1;
+      std::map<std::uint32_t, SUnit> units;
+      std::uint32_t unitCursor = 0;
+      std::uint32_t nextCommand = 1;
+      std::size_t nextScheduled = 0;
+      std::uint64_t ordersGiven = 0;   // by this process
+      std::uint64_t ordersSkipped = 0; // due with no unit to order
+      int takenOverAtBeat = -1;        // the beat shown when this process became its host; -1: never, or from the start
+      double movedCarriedHere = 0.0;   // world units its units moved while this process carried it
+    };
+
     struct SLive
     {
       SLiveOptions options;
+      moho::CClientManagerImpl* manager = nullptr;
+      int clientIndex = -1; // this player's
+      std::vector<SCarried> carried;
+      std::vector<SScheduled> carriedSchedule;
       std::vector<std::unique_ptr<SPeer>> peers;
       Clock::time_point linkStart{};
       std::atomic<bool> tickerStop{false};
@@ -375,6 +401,33 @@ namespace scfa::headless
     const LuaPlus::LuaObject seedObject = state->GetGlobal("MatchSeed");
     const std::int32_t seed = seedObject.IsNumber() ? static_cast<std::int32_t>(seedObject.GetNumber()) : 1;
 
+    // Issue #719: who doesn't simulate, and who carries each.
+    std::vector<moho::SLaunchCarried> carry;
+    if (LuaPlus::LuaObject carriedTable = state->GetGlobal("MatchCarried"); carriedTable.IsTable()) {
+      for (LuaPlus::LuaTableIterator it(&carriedTable, 1); !it.m_isDone; it.Next()) {
+        moho::SLaunchCarried entry;
+        entry.uid = static_cast<std::int32_t>(it.GetKey().GetNumber());
+        entry.hostUid = static_cast<std::int32_t>(it.GetValue().GetNumber());
+        carry.push_back(entry);
+      }
+      std::sort(carry.begin(), carry.end(), [](const moho::SLaunchCarried& a, const moho::SLaunchCarried& b) {
+        return a.uid < b.uid;
+      });
+    }
+    const auto isCarried = [&carry](const std::int32_t uid) {
+      return std::ranges::any_of(carry, [uid](const moho::SLaunchCarried& entry) {
+        return entry.uid == uid;
+      });
+    };
+    if (isCarried(options.uid)) {
+      return std::unexpected("player " + std::to_string(options.uid) + " is carried: its host plays it");
+    }
+    if (auto schedule = ReadSchedule(options.carriedOrdersPath); schedule) {
+      live->carriedSchedule = std::move(*schedule);
+    } else {
+      return std::unexpected(schedule.error());
+    }
+
     std::vector<SHuman> humans;
     std::string ownName;
     LuaPlus::LuaObject players = config["PlayerOptions"];
@@ -390,7 +443,7 @@ namespace scfa::headless
       human.name = name.IsString() ? name.GetString() : std::to_string(human.uid);
       if (human.uid == options.uid) {
         ownName = human.name;
-      } else {
+      } else if (!isCarried(human.uid)) {
         humans.push_back(human);
       }
     }
@@ -510,7 +563,7 @@ namespace scfa::headless
 
     // The launch, as every player of a lobby builds it from the same config: indices and sources in naming order.
     moho::CLaunchRoster roster(options.uid, fa::string(ownName.c_str()), {});
-    moho::SLaunchBuild build = moho::BuildLaunchInfo(config, roster, seed, true, state);
+    moho::SLaunchBuild build = moho::BuildLaunchInfo(config, roster, seed, true, state, carry);
     if (build.failure != nullptr) {
       return std::unexpected(std::string("the match can't launch: ") + build.failure);
     }
@@ -539,6 +592,31 @@ namespace scfa::headless
       moho::INetConnection* const connection = connector->Connect(peer->address.addrHost, peer->address.portHost);
       manager->CreateNetClient(client.name.c_str(), client.clientIndex, client.uid, client.commandSource, connection);
     }
+    sLive->manager = manager;
+    sLive->clientIndex = build.localClientIndex;
+    if (!build.carried.empty()) {
+      moho::BVIntSet carriedSources{};
+      for (const moho::SLaunchCarried& entry : build.carried) {
+        SCarried carried;
+        carried.uid = entry.uid;
+        carried.hostUid = entry.hostUid;
+        carried.source = entry.commandSource;
+        carried.army = entry.army;
+        carried.hostClient = build.localClientIndex;
+        for (const moho::SLaunchClient& client : roster.Remotes()) {
+          if (client.uid == entry.hostUid) {
+            carried.hostClient = client.clientIndex;
+          }
+        }
+        // Ids of a carried player's orders are its own; each simulating player numbers the ones it gives apart.
+        carried.nextCommand = (static_cast<std::uint32_t>(build.localClientIndex) << 20u) + 1u;
+        if (entry.army >= 0) {
+          (void)carriedSources.Add(entry.commandSource);
+          sLive->carried.push_back(std::move(carried));
+        }
+      }
+      manager->SetCarriedSources(carriedSources);
+    }
 
     SLiveSetup setup;
     for (std::size_t army = 0; army < build.launchInfo->mArmyLaunchInfo.size(); ++army) {
@@ -552,7 +630,9 @@ namespace scfa::headless
     }
     sLive->army = setup.army;
     sLive->source = build.localSourceId;
-    build.launchInfo->mCommandSources.mOriginalSource = setup.army;
+    // A player that carries others looks at the whole game, as a replay's viewer does: it gives the carried players'
+    // orders to their own units, which its own army's view would show only as what that army sees of them.
+    build.launchInfo->mCommandSources.mOriginalSource = sLive->carried.empty() ? setup.army : -1;
 
     setup.sessionInfo = std::make_unique<moho::SWldSessionInfo>();
     setup.sessionInfo->mIsBeingRecorded = true;
@@ -582,8 +662,135 @@ namespace scfa::headless
       sLive->peers.size(),
       sLive->schedule.size()
     );
+    for (const SCarried& carried : sLive->carried) {
+      std::println(
+        "LIVE: carried player {}: army {}, source {}, carried by client {}{}",
+        carried.uid,
+        carried.army,
+        carried.source,
+        carried.hostClient,
+        carried.hostClient == sLive->clientIndex ? " (this player)" : ""
+      );
+    }
     return setup;
   }
+
+  namespace
+  {
+    // `--live-eject-seconds`: what a player's vote does in the game, for a player whose link stays down.
+    void EjectSilentPlayers(
+      SLive& live,
+      const double now
+    )
+    {
+      for (const auto& peer : live.peers) {
+        if (peer->connected.load()) {
+          peer->downSince = -1.0;
+          continue;
+        }
+        if (peer->downSince < 0.0) {
+          peer->downSince = now;
+        }
+        if (peer->ejected || now - peer->downSince < live.options.ejectSeconds) {
+          continue;
+        }
+        if (moho::IClient* const client = live.manager->GetClientWithData(peer->uid); client != nullptr) {
+          std::println(
+            "LIVE: ejecting player {} at beat {}: its link has been down {:.1f} s",
+            peer->uid,
+            live.shownBeat,
+            now - peer->downSince
+          );
+          client->Eject();
+        }
+        peer->ejected = true;
+      }
+    }
+
+    // A carried player whose host has left goes to the first simulating player still in the game. Every simulating
+    // player works this out the same way, so exactly one of them gives its orders from then on.
+    void MoveCarriedPlayers(
+      SLive& live
+    )
+    {
+      for (SCarried& carried : live.carried) {
+        moho::IClient* const host = live.manager->GetClient(carried.hostClient);
+        if (host != nullptr && host->NoEjectionPending()) {
+          continue;
+        }
+        const int count = static_cast<int>(live.manager->NumberOfClients());
+        for (int index = 0; index < count; ++index) {
+          moho::IClient* const client = live.manager->GetClient(index);
+          if (client == nullptr || !client->NoEjectionPending()) {
+            continue;
+          }
+          std::println(
+            "LIVE: carried player {} moves from client {} to client {}{} at beat {}",
+            carried.uid,
+            carried.hostClient,
+            index,
+            index == live.clientIndex ? " (this player)" : "",
+            live.shownBeat
+          );
+          carried.hostClient = index;
+          if (index == live.clientIndex) {
+            carried.takenOverAtBeat = live.shownBeat;
+          }
+          break;
+        }
+      }
+    }
+
+    // The carried players' orders that are due, for those this player carries: one unit moved per order, each order
+    // in place of the unit's earlier ones, so a unit walks for as long as orders for it arrive.
+    void GiveCarriedOrders(
+      SLive& live,
+      const double now
+    )
+    {
+      moho::CMarshaller marshaller(live.manager);
+      for (SCarried& carried : live.carried) {
+        if (carried.hostClient != live.clientIndex) {
+          // Its schedule runs on with the game, so a later host doesn't give the orders an earlier one gave.
+          while (carried.nextScheduled < live.carriedSchedule.size() &&
+                 live.carriedSchedule[carried.nextScheduled].at <= now) {
+            ++carried.nextScheduled;
+          }
+          continue;
+        }
+        while (carried.nextScheduled < live.carriedSchedule.size() &&
+               live.carriedSchedule[carried.nextScheduled].at <= now) {
+          const SScheduled& due = live.carriedSchedule[carried.nextScheduled++];
+          moho::CClientManagerImpl::CarriedOrders scope(
+            *live.manager, static_cast<moho::CommandSourceId>(carried.source)
+          );
+          for (int i = 0; i < due.count; ++i) {
+            if (carried.units.empty() || !scope.Active()) {
+              ++carried.ordersSkipped;
+              continue;
+            }
+            auto it = carried.units.upper_bound(carried.unitCursor);
+            if (it == carried.units.end()) {
+              it = carried.units.begin();
+            }
+            carried.unitCursor = it->first;
+            const SUnit& unit = it->second;
+            moho::BVSet<moho::EntId, moho::EntIdUniverse> entities{};
+            (void)entities.Bits().Add(it->first);
+            moho::SSTICommandIssueData data(moho::EUnitCommandType::UNITCOMMAND_Move);
+            data.nextCommandId =
+              static_cast<std::int32_t>((carried.source << 24u) | (carried.nextCommand++ & 0x00FFFFFFu));
+            data.mTarget.mType = moho::EAiTargetType::AITARGET_Ground;
+            const float step = (carried.ordersGiven % 2u) == 0u ? 8.0f : -8.0f;
+            data.mTarget.mPos =
+              moho::math::Vector3f(unit.placed ? unit.x + step : 256.0f, 0.0f, unit.placed ? unit.z : 256.0f);
+            marshaller.IssueCommand(entities, data, true);
+            ++carried.ordersGiven;
+          }
+        }
+      }
+    }
+  } // namespace
 
   void LIVE_OnFrame(
     moho::ISTIDriver& driver
@@ -597,6 +804,13 @@ namespace scfa::headless
     if (now >= live.nextLinkLog) {
       WriteLinkLine(live, now);
       live.nextLinkLog = now + 1.0;
+    }
+    if (live.options.ejectSeconds > 0.0) {
+      EjectSilentPlayers(live, now);
+    }
+    if (!live.carried.empty()) {
+      MoveCarriedPlayers(live);
+      GiveCarriedOrders(live, now);
     }
     while (live.nextScheduled < live.schedule.size() && live.schedule[live.nextScheduled].at <= now) {
       const SScheduled& due = live.schedule[live.nextScheduled++];
@@ -654,6 +868,11 @@ namespace scfa::headless
       if ((id >> 28u) == 0u && static_cast<int>((id >> 20u) & 0xFFu) == live.army) {
         live.units.emplace(id, SUnit{});
       }
+      for (SCarried& carried : live.carried) {
+        if ((id >> 28u) == 0u && static_cast<int>((id >> 20u) & 0xFFu) == carried.army) {
+          carried.units.emplace(id, SUnit{});
+        }
+      }
     }
     for (const moho::SEntityVariableUpdateEntry& update : packet.mEntityUpdates) {
       if (auto it = live.units.find(update.mEntityId); it != live.units.end()) {
@@ -661,9 +880,24 @@ namespace scfa::headless
         it->second.z = update.mVariableData.mCurTransform.pos_.z;
         it->second.placed = true;
       }
+      for (SCarried& carried : live.carried) {
+        if (auto it = carried.units.find(update.mEntityId); it != carried.units.end()) {
+          if (it->second.placed && carried.hostClient == live.clientIndex) {
+            const float dx = update.mVariableData.mCurTransform.pos_.x - it->second.x;
+            const float dz = update.mVariableData.mCurTransform.pos_.z - it->second.z;
+            carried.movedCarriedHere += std::sqrt(dx * dx + dz * dz);
+          }
+          it->second.x = update.mVariableData.mCurTransform.pos_.x;
+          it->second.z = update.mVariableData.mCurTransform.pos_.z;
+          it->second.placed = true;
+        }
+      }
     }
     for (const moho::EntId id : packet.mDeleteIds) {
       live.units.erase(static_cast<std::uint32_t>(id));
+      for (SCarried& carried : live.carried) {
+        carried.units.erase(static_cast<std::uint32_t>(id));
+      }
     }
     // Orders whose beat is now shown.
     for (std::size_t i = live.firstUnshown; i < live.orders.size(); ++i) {
@@ -678,6 +912,12 @@ namespace scfa::headless
     }
     if (live.options.stopBeat > 0 && packet.mCurBeat >= live.options.stopBeat) {
       live.done = true;
+    }
+    if (live.options.quitBeat > 0 && packet.mCurBeat >= live.options.quitBeat) {
+      // As a crash: nothing is sent, no link is closed, and the others find out from the silence.
+      std::println("LIVE: quitting at beat {} without leaving the game (--live-quit-beat)", packet.mCurBeat);
+      std::fflush(stdout);
+      std::_Exit(0);
     }
   }
 
@@ -722,6 +962,19 @@ namespace scfa::headless
       live.ordersSkipped,
       live.shownBeat
     );
+    for (const SCarried& carried : live.carried) {
+      std::println(
+        "LIVE: carried player {}: {} orders given by this player, {} due with no unit, {} unit(s) at the end, "
+        "carried by client {} at the end, taken over at beat {}, its units moved {:.1f} while this player carried it",
+        carried.uid,
+        carried.ordersGiven,
+        carried.ordersSkipped,
+        carried.units.size(),
+        carried.hostClient,
+        carried.takenOverAtBeat,
+        carried.movedCarriedHere
+      );
+    }
     if (live.beatLog != nullptr) {
       std::fclose(live.beatLog);
       live.beatLog = nullptr;

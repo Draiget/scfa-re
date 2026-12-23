@@ -62,7 +62,7 @@ A recorded game that is equal in one kind and differs in the other shows a fault
 | `scfa perf` | starts the game and shows where its time goes | the game is slow or stutters; before and after you make code faster | a list in `tmp/perf` | `scfa perf /windowed 1920 1080` | the change, then `perf` again |
 | `scfa profile` | records what the game runs on this computer, and optimizes for it | once for each computer, for a faster game on it; it takes hours | the profile, in the shared cache | `scfa profile` | `play`; it takes the profile by itself |
 | **Publish** | | | | | |
-| `scfa package` | makes the package that people download | a release, or to look into its package. [LICENSE](../LICENSE) allows nobody to hand out a build of his own | packages in `tmp/release` | `scfa package` | install it and play |
+| `scfa package` | makes the package that people download | a release, or to look into its package. Whoever passes one on offers its source code under the same licence, and a changed game has a name of its own ([LEGAL.md](../LEGAL.md)) | packages in `tmp/release` | `scfa package` | install it and play |
 | **Free space** | | | | | |
 | `scfa clean` | deletes the builds, logs and temporary files here | this checkout takes too much space. No change needs it | the shared cache, so that the next build is short | `scfa clean --dry-run` | `clean unused` |
 | `scfa clean unused` | deletes cached versions that no checkout uses | a worktree is gone, or a library got a new version | all that some checkout still uses | `scfa clean unused` | `health` shows the space |

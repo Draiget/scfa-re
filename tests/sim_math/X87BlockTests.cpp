@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The x87 blocks of the 32-bit engine, inlined between SSE instructions as ThinLTO inlines them. Rosetta computed with
 // a wrong register after some of them (src/legacy/math/X87Block.h).

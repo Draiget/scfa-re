@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation: finds, in the disassembly of a 32-bit program, each SSE register whose value
 // lives on over an x87 calculation. cmake/ScfaX87Registers.cmake runs it after the link.
 #pragma once

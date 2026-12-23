@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // `scfa test races` reports two locks that are taken in one order here and in the other order there. Two threads that
 // do that at the same moment wait for each other for ever, which an ordinary test meets only by chance. ThreadSanitizer
 // keeps the orders it has seen, so it needs no such chance: https://clang.llvm.org/docs/ThreadSanitizer.html

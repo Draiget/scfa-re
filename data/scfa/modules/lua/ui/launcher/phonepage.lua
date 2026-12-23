@@ -159,7 +159,7 @@ function Build(launcher, parent, options)
         { steps[2], T("2. If the app doesn't list it, enter the address and the PIN shown here.") },
         { steps[3], T('3. Keep the game open until the app says Ready.') },
         { note, T('If Windows asks whether the game may use the network, allow it on private networks, or the ' ..
-            "phone can't reach this computer. Sharing stops after five wrong PINs, and after 15 minutes in which " ..
+            "phone can't reach this computer. Sharing stops after too many wrong PINs, and after 15 minutes in which " ..
             'no phone asks for anything.') },
     }
 

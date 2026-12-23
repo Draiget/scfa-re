@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation, server mode (docs/SWITCHES.md, "headless"): the entry
 // point of `headless`, a console program that plays one replay with no window, render device or
 // audio engine and reports whether every checksum the players recorded matches.
@@ -312,6 +312,10 @@ namespace
       "                            --live-ice-servers <json>, --live-relay, --live-connect-seconds <s>,\n"
       "                            --orders <schedule>, --order-log <csv>, --beat-log <csv>, --link-log <csv>,\n"
       "                            --stop-beat <n> (issue #529, tools/netcompare), --record <replay> (issue #608)\n"
+      "                            --live-carried-orders <schedule>: the orders of the players the match's\n"
+      "                            MatchCarried table gives this one to carry; --live-quit-beat <n>: end at\n"
+      "                            once at this beat, as a crash; --live-eject-seconds <s>: eject a player\n"
+      "                            whose link has been down this long (issue #719)\n"
       "  --checksum-period <n>     sim_ChecksumPeriod for this run (default: "
       "the game's, 50)\n  --lead <n>                beats the sim may run ahead (sim_ReplayLead, default 10)\n  --pace "
       "<ms>               one beat per this many ms, as a live game plays (100 is speed 0); time a late\n              "
@@ -402,6 +406,11 @@ int HEADLESS_Main(
     (void)ReadOption("--link-log", options.live.linkLogPath);
     (void)ReadIntOption("--stop-beat", options.live.stopBeat, bad);
     (void)ReadOption("--record", options.live.recordPath);
+    (void)ReadOption("--live-carried-orders", options.live.carriedOrdersPath);
+    (void)ReadIntOption("--live-quit-beat", options.live.quitBeat, bad);
+    if (std::string seconds; ReadOption("--live-eject-seconds", seconds)) {
+      options.live.ejectSeconds = std::atof(seconds.c_str());
+    }
   }
   (void)ReadOption("--digests", options.digestPath);
   (void)ReadOption("--tick-times", options.tickTimesPath);

@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation: ImageCodec::WriteDds and the reload
 // DeviceVulkan::UpdateSurface and DeviceD3D12::UpdateSurface do with its output, against
 // whichever d3dx11_43.dll this process loads: Microsoft's on Windows, Wine's under Wine. Wine

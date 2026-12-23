@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Two threads' first searches of one archive at the same moment, as the main thread's Lua hook lookup and the sound
 // thread's bank search do at startup. Each walks the archive's lowered names while the other stores its own; with
 // AddressSanitizer (CI's asan job) a search that read names the other had freed stops the test.

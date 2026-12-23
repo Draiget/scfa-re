@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Part of LuaObject.cpp, included there: the base library and coroutines (lbaselib).
 
 /**
@@ -471,6 +471,11 @@ extern "C" int lua_resume(
 )
 {
   CallInfo* const ci = state->ci;
+
+  // Added in our engine implementation: a task's count of arguments can come from a save.
+  if (nargs < 0 || nargs > state->top - state->base) {
+    return resume_error(state, "cannot resume with arguments that aren't there");
+  }
 
   if (ci == state->base_ci) {
     if (nargs >= state->top - state->base) {

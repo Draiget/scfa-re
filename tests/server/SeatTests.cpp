@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation, dedicated server: a player's seat (remote/ServerClient.h)
 // with a real client manager: it keeps up with the server's beats whatever its player does, takes
 // only what a player may send, and ends as a lockstep ejection ends.
@@ -29,6 +29,7 @@
 #include "moho/net/EClientMsg.h"
 #include "moho/net/ECmdStreamOp.h"
 #include "moho/net/IMessageReceiver.h"
+#include "moho/net/LaunchInfoBuilder.h"
 #include "moho/net/MatchLobbyMsg.h"
 #include "netlink/EngineLinks.h"
 #include "remote/FocusAndCameras.h"
@@ -517,8 +518,237 @@ namespace
     (void)game.Available();
     Check(game.manager->IsEveryoneReady(), "and starts when they have");
   }
+  // Issue #719: a game in which some players don't simulate. The local client and the two seats stand for the
+  // simulating players (a seat's `AppendFromServer` is what a simulating peer's stream delivers); sources 3 and 4
+  // are carried players'.
+  constexpr std::uint32_t kCarriedOneSource = 3u;
+  constexpr std::uint32_t kCarriedTwoSource = 4u;
+
+  struct SCarryGame : SGame
+  {
+    explicit SCarryGame(
+      const bool withCarried = true
+    )
+      : marshaller(manager.get())
+    {
+      if (withCarried) {
+        moho::BVIntSet carried{};
+        (void)carried.Add(kCarriedOneSource);
+        (void)carried.Add(kCarriedTwoSource);
+        manager->SetCarriedSources(carried);
+      }
+      marshaller.SetCommandSource(kServerSource);
+    }
+
+    void Beat()
+    {
+      IssueBeats(1);
+      const int beat = Available();
+      manager->UpdateStates(beat);
+    }
+
+    static void Claim(
+      CServerClient& peer,
+      const std::uint32_t source
+    )
+    {
+      moho::CMessage message(ECmdStreamOp::CMDST_SetCommandSource);
+      moho::CMessageStream stream(message);
+      stream.Write(static_cast<std::uint8_t>(source));
+      peer.AppendFromServer(message);
+    }
+
+    static void Send(
+      CServerClient& peer,
+      const ECmdStreamOp op
+    )
+    {
+      moho::CMessage message(op);
+      peer.AppendFromServer(message);
+    }
+
+    /** The source each `op` reached the sim under, in order. */
+    [[nodiscard]] std::vector<int> SourcesOf(
+      const ECmdStreamOp op
+    ) const
+    {
+      std::vector<int> sources;
+      int source = -1;
+      for (const CMergedStream::SEntry& entry : merged.mEntries) {
+        if (entry.source >= 0) {
+          source = entry.source;
+        } else if (entry.type == static_cast<std::uint8_t>(op)) {
+          sources.push_back(source);
+        }
+      }
+      return sources;
+    }
+
+    moho::CMarshaller marshaller;
+  };
+
+  void TheLocalPlayersGameSendsACarriedPlayersOrders()
+  {
+    SCarryGame game;
+    {
+      moho::CClientManagerImpl::CarriedOrders carried(*game.manager, kCarriedOneSource);
+      Check(carried.Active(), "a carried player's source is taken");
+      game.marshaller.RequestPause();
+    }
+    game.marshaller.Resume();
+    game.Beat();
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_RequestPause) == std::vector<int>{static_cast<int>(kCarriedOneSource)},
+      "the carried player's order reaches the sim under its own source"
+    );
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_Resume) == std::vector<int>{static_cast<int>(kServerSource)},
+      "and the local player's next order under the local player's"
+    );
+
+    {
+      moho::CClientManagerImpl::CarriedOrders notCarried(*game.manager, kSeatTwoSource);
+      Check(!notCarried.Active(), "a simulating player's source is not taken");
+      game.marshaller.RequestPause();
+    }
+    game.Beat();
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_RequestPause).back() == static_cast<int>(kServerSource),
+      "what is sent then goes out as the local player's own"
+    );
+  }
+
+  void ASimulatingPeerSpeaksForACarriedPlayer()
+  {
+    SCarryGame game;
+    SCarryGame::Claim(*game.one, kCarriedTwoSource);
+    SCarryGame::Send(*game.one, ECmdStreamOp::CMDST_RequestPause);
+    SCarryGame::Claim(*game.one, kSeatOneSource);
+    SCarryGame::Send(*game.one, ECmdStreamOp::CMDST_Resume);
+    game.Beat();
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_RequestPause) == std::vector<int>{static_cast<int>(kCarriedTwoSource)},
+      "a peer's stream may name a carried player"
+    );
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_Resume) == std::vector<int>{static_cast<int>(kSeatOneSource)},
+      "and go back to the peer's own source"
+    );
+
+    // Another simulating player's source stays refused, and so does a carried one in a game with none.
+    SCarryGame::Claim(*game.one, kSeatTwoSource);
+    SCarryGame::Send(*game.one, ECmdStreamOp::CMDST_SingleStep);
+    game.Beat();
+    Check(game.merged.Count(ECmdStreamOp::CMDST_SingleStep) == 0, "a peer can't speak for another simulating player");
+
+    SCarryGame plain(false);
+    SCarryGame::Claim(*plain.one, kCarriedTwoSource);
+    SCarryGame::Send(*plain.one, ECmdStreamOp::CMDST_RequestPause);
+    plain.Beat();
+    Check(plain.merged.Count(ECmdStreamOp::CMDST_RequestPause) == 0, "with no carried players the claim is refused");
+  }
+
+  void ACarriedPlayerOutlivesItsHost()
+  {
+    SCarryGame game;
+    SCarryGame::Claim(*game.one, kCarriedOneSource);
+    SCarryGame::Send(*game.one, ECmdStreamOp::CMDST_RequestPause);
+    game.Beat();
+    game.one->Eject();
+    game.Beat();
+    game.Beat();
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_CommandSourceTerminated) == std::vector<int>{static_cast<int>(kSeatOneSource)},
+      "an ejected host ends its own source and no carried player's"
+    );
+
+    SCarryGame::Claim(*game.two, kCarriedOneSource);
+    SCarryGame::Send(*game.two, ECmdStreamOp::CMDST_Resume);
+    game.Beat();
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_Resume) == std::vector<int>{static_cast<int>(kCarriedOneSource)},
+      "another simulating player then sends the carried player's orders"
+    );
+  }
+
+  void ACarriedPlayerThatLeavesEndsItsOwnSource()
+  {
+    SCarryGame game;
+    {
+      moho::CClientManagerImpl::CarriedOrders carried(*game.manager, kCarriedOneSource);
+      carried.Terminate();
+    }
+    game.marshaller.RequestPause();
+    game.Beat();
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_CommandSourceTerminated) ==
+        std::vector<int>{static_cast<int>(kCarriedOneSource)},
+      "the sim is told the carried player left"
+    );
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_RequestPause) == std::vector<int>{static_cast<int>(kServerSource)},
+      "and its host's own orders still reach the sim"
+    );
+    Check(game.manager->mLocalClient->NoEjectionPending(), "the host itself stays in the game");
+  }
+
+  void TheCarryPlanIsChecked()
+  {
+    const std::vector<std::int32_t> owners{10, 11, 12, 13};
+    const auto carried = [](const std::int32_t uid, const std::int32_t host) {
+      moho::SLaunchCarried entry;
+      entry.uid = uid;
+      entry.hostUid = host;
+      return entry;
+    };
+    using Plan = std::vector<moho::SLaunchCarried>;
+    Check(moho::CarryPlanFits(Plan{}, owners, 10), "no carried players: a plain game");
+    Check(moho::CarryPlanFits(Plan{carried(12, 10), carried(13, 11)}, owners, 10), "two hosts, one carried each");
+    Check(moho::CarryPlanFits(Plan{carried(12, 10), carried(13, 10)}, owners, 11), "one host carries two");
+    Check(!moho::CarryPlanFits(Plan{carried(10, 11)}, owners, 10), "the local player simulates");
+    Check(!moho::CarryPlanFits(Plan{carried(12, 13), carried(13, 10)}, owners, 10), "a host isn't carried itself");
+    Check(!moho::CarryPlanFits(Plan{carried(12, 99)}, owners, 10), "a host is in the game");
+    Check(!moho::CarryPlanFits(Plan{carried(99, 10)}, owners, 10), "a carried player is in the game");
+    Check(!moho::CarryPlanFits(Plan{carried(12, 10), carried(12, 11)}, owners, 10), "and has one host");
+    Check(!moho::CarryPlanFits(Plan{carried(12, 12)}, owners, 10), "which isn't itself");
+  }
 } // namespace
 
+TEST(
+  Carried_Players,
+  TheLocalPlayersGameSendsACarriedPlayersOrders
+)
+{
+  TheLocalPlayersGameSendsACarriedPlayersOrders();
+}
+TEST(
+  Carried_Players,
+  ASimulatingPeerSpeaksForACarriedPlayer
+)
+{
+  ASimulatingPeerSpeaksForACarriedPlayer();
+}
+TEST(
+  Carried_Players,
+  ACarriedPlayerOutlivesItsHost
+)
+{
+  ACarriedPlayerOutlivesItsHost();
+}
+TEST(
+  Carried_Players,
+  ACarriedPlayerThatLeavesEndsItsOwnSource
+)
+{
+  ACarriedPlayerThatLeavesEndsItsOwnSource();
+}
+TEST(
+  Carried_Players,
+  TheCarryPlanIsChecked
+)
+{
+  TheCarryPlanIsChecked();
+}
 TEST(
   Existing_Seat,
   Policy
@@ -997,12 +1227,73 @@ TEST(
       LuaBytes(LuaTable({{LuaString("Type"), LuaString(request)}, {LuaString("RequestedSlot"), LuaNumber(2.0f)}}));
     EXPECT_EQ(scfa::server::LimitPlayerScript(asked), EPlayerScript::Refused) << request;
   }
-  // Chat, game options, garbage: not this rule's.
-  std::vector<std::uint8_t> chat =
-    LuaBytes(LuaTable({{LuaString("Type"), LuaString("Chat")}, {LuaString("Text"), LuaString("gl hf")}}));
-  EXPECT_EQ(scfa::server::LimitPlayerScript(chat), EPlayerScript::Unchanged);
+  // What only the host sends, and what nobody knows.
+  for (const char* const type :
+       {"Peer_Really_Disconnected", "GameOptions", "ClearSlot", "SlotMove", "SystemMessage", "Other"}) {
+    std::vector<std::uint8_t> sent =
+      LuaBytes(LuaTable({{LuaString("Type"), LuaString(type)}, {LuaString("Slot"), LuaNumber(2.0f)}}));
+    EXPECT_EQ(scfa::server::LimitPlayerScript(sent), EPlayerScript::Refused) << type;
+  }
+  // Chat and the rest of what a player's lobby sends goes as it is.
+  for (const char* const type :
+       {"PublicChat", "PrivateChat", "CPUBenchmark", "SetAvailableMods", "MissingMap", "ScfaRestoreHave"}) {
+    std::vector<std::uint8_t> sent =
+      LuaBytes(LuaTable({{LuaString("Type"), LuaString(type)}, {LuaString("Text"), LuaString("gl hf")}}));
+    EXPECT_EQ(scfa::server::LimitPlayerScript(sent), EPlayerScript::Unchanged) << type;
+  }
   std::vector<std::uint8_t> garbage = {104u, 105u, 33u};
-  EXPECT_EQ(scfa::server::LimitPlayerScript(garbage), EPlayerScript::Unchanged);
+  EXPECT_EQ(scfa::server::LimitPlayerScript(garbage), EPlayerScript::Refused);
+}
+
+// A joining player's lobby says who they are, not where they sit.
+TEST(
+  RoomScriptData,
+  JoiningSetsNoSlotOrTeam
+)
+{
+  using scfa::server::EPlayerScript;
+  const auto join = [](std::vector<std::pair<SLuaBytesValue, SLuaBytesValue>> options) {
+    return LuaBytes(LuaTable(
+      {{LuaString("Type"), LuaString("AddPlayer")}, {LuaString("PlayerOptions"), LuaTable(std::move(options))}}
+    ));
+  };
+  std::vector<std::uint8_t> plain =
+    join({{LuaString("PlayerName"), LuaString("a")}, {LuaString("NG"), LuaNumber(5.0f)}});
+  EXPECT_EQ(scfa::server::LimitPlayerScript(plain), EPlayerScript::Unchanged);
+  std::vector<std::uint8_t> more = join(
+    {{LuaString("PlayerName"), LuaString("a")},
+     {LuaString("Team"), LuaNumber(2.0f)},
+     {LuaString("StartSpot"), LuaNumber(1.0f)}}
+  );
+  EXPECT_EQ(scfa::server::LimitPlayerScript(more), EPlayerScript::Rewritten);
+  SLuaBytesValue back;
+  ASSERT_TRUE(scfa::server::ParseLuaBytes(more, back));
+  ASSERT_NE(back.Field("PlayerOptions"), nullptr);
+  EXPECT_EQ(back.Field("PlayerOptions")->keys.size(), 1u);
+}
+
+// Lua keeps the last value of a key written twice, a reader here the first: such a table isn't read at all.
+TEST(
+  RoomScriptData,
+  AKeyTwiceIsRefused
+)
+{
+  std::vector<std::uint8_t> twice =
+    LuaBytes(LuaTable({{LuaString("Type"), LuaString("PublicChat")}, {LuaString("Type"), LuaString("MovePlayer")}}));
+  SLuaBytesValue out;
+  EXPECT_FALSE(scfa::server::ParseLuaBytes(twice, out));
+  EXPECT_EQ(scfa::server::LimitPlayerScript(twice), scfa::server::EPlayerScript::Refused);
+  // 0 and -0 are one key too; a number and a string that look alike are two.
+  EXPECT_FALSE(
+    scfa::server::ParseLuaBytes(
+      LuaBytes(LuaTable({{LuaNumber(0.0f), LuaNumber(1.0f)}, {LuaNumber(-0.0f), LuaNumber(2.0f)}})), out
+    )
+  );
+  EXPECT_TRUE(
+    scfa::server::ParseLuaBytes(
+      LuaBytes(LuaTable({{LuaNumber(1.0f), LuaNumber(1.0f)}, {LuaString("1"), LuaNumber(2.0f)}})), out
+    )
+  );
 }
 
 TEST(
@@ -1045,9 +1336,18 @@ TEST(
   const std::vector<std::uint8_t> hostMove = script(PlayerOptions({{LuaString("Faction"), LuaNumber(2.0f)}}));
   const SRelayed host = Relay(relay, 1001, LobbyBody(1002, hostMove), 1u);
   EXPECT_EQ(std::vector<std::uint8_t>(host.frame.begin() + 3, host.frame.end()), hostMove);
-  const std::vector<std::uint8_t> chat = script(LuaBytes(LuaTable({{LuaString("Type"), LuaString("Chat")}})));
+  const std::vector<std::uint8_t> chat = script(LuaBytes(LuaTable({{LuaString("Type"), LuaString("PublicChat")}})));
   const SRelayed chatted = Relay(relay, 1002, LobbyBody(1001, chat), 1u);
   EXPECT_EQ(std::vector<std::uint8_t>(chatted.frame.begin() + 3, chatted.frame.end()), chat);
+  // Script data that doesn't read to its end, or whose header says another size: from nobody, the host included.
+  std::vector<std::uint8_t> trailing =
+    LuaBytes(LuaTable({{LuaString("Type"), LuaString("MovePlayer")}, {LuaString("RequestedSlot"), LuaNumber(1.0f)}}));
+  trailing.push_back(0u);
+  EXPECT_EQ(Relay(relay, 1002, LobbyBody(1001, script(trailing)), 1u).verdict, ERoomRelayVerdict::Malformed);
+  EXPECT_EQ(Relay(relay, 1001, LobbyBody(1002, script(trailing)), 1u).verdict, ERoomRelayVerdict::Malformed);
+  std::vector<std::uint8_t> otherSize = chat;
+  otherSize[1] = static_cast<std::uint8_t>(otherSize[1] + 1u);
+  EXPECT_EQ(Relay(relay, 1002, LobbyBody(1001, otherSize), 1u).verdict, ERoomRelayVerdict::Malformed);
   // A player-hosted lobby's players change what they like.
   CRoomRelay player;
   player.SetControl(scfa::server::ERoomControl::Player);
@@ -1282,6 +1582,7 @@ TEST(
   CRoomRelay relay;
   relay.AddParticipant(1001);
   relay.AddParticipant(1002);
+  relay.SetHost(1001);
   relay.PinOptions({{"Victory", LuaBytes(LuaString("demoralization"))}});
   const std::vector<std::uint8_t> payload = LuaBytes(LuaTable(
     {{LuaString("Type"), LuaString("GameOptions")},
@@ -1298,8 +1599,10 @@ TEST(
   EXPECT_EQ(static_cast<std::size_t>(message[1]) | (static_cast<std::size_t>(message[2]) << 8u), message.size());
   EXPECT_EQ(OptionIn(std::vector<std::uint8_t>(message.begin() + 3, message.end()), "Victory"), "demoralization");
   // A message with nothing pinned in it goes as it came.
-  const std::vector<std::uint8_t> hello =
-    LobbyMessage(moho::EMatchLobbyMsg::LOBMSG_DirectScriptData, {104u, 105u, 33u});
+  const std::vector<std::uint8_t> hello = LobbyMessage(
+    moho::EMatchLobbyMsg::LOBMSG_DirectScriptData,
+    LuaBytes(LuaTable({{LuaString("Type"), LuaString("PublicChat")}, {LuaString("text"), LuaString("hi!")}}))
+  );
   const SRelayed same = Relay(relay, 1001, LobbyBody(1002, hello), 1u);
   EXPECT_EQ(std::vector<std::uint8_t>(same.frame.begin() + 3, same.frame.end()), hello);
   EXPECT_EQ(relay.OptionsPinned(), 1u);
@@ -1712,6 +2015,12 @@ namespace
     std::vector<std::int32_t> gone;
     bool up = true;
     int connectorsGone = 0;
+    std::uint64_t unacked = 0;
+
+    std::uint64_t UnackedBytes() const override
+    {
+      return unacked;
+    }
 
     void SendLobbyFrame(
       const std::span<const std::uint8_t> frame
@@ -1955,7 +2264,10 @@ TEST(
   EXPECT_EQ(lobbyB.Count(kWelcome, bToA), 1u);
 
   // Script data arrives as from the participant that sent it.
-  const std::vector<std::uint8_t> script = {kDirectScript, 6u, 0u, 104u, 105u, 33u};
+  const std::vector<std::uint8_t> script = LobbyMessage(
+    moho::EMatchLobbyMsg::LOBMSG_DirectScriptData,
+    LuaBytes(LuaTable({{LuaString("Type"), LuaString("PublicChat")}, {LuaString("text"), LuaString("hi!")}}))
+  );
   WriteMessage(*bToA, script);
   server.Pump();
   connectorA->Pull();
@@ -1964,7 +2276,7 @@ TEST(
 
   // A peer can't make up this side's connection events; a message with a wrong size is dropped.
   WriteMessage(*aToB, {kConnLostEof, 3u, 0u});
-  WriteMessage(*aToB, {kDirectScript, 9u, 0u, 120u});
+  WriteMessage(*aToB, {kWelcome, 9u, 0u, 120u}); // script data with one doesn't even pass the server
   server.Pump();
   connectorB->Pull();
   EXPECT_EQ(lobbyB.Count(kConnLostEof, bToA), 0u);
@@ -2084,6 +2396,24 @@ TEST(
   connector->Pull();
   EXPECT_EQ(lobby.lost, 1);
   EXPECT_EQ(channel.connectorsGone, 1);
+}
+
+// A host that serves its save paces itself by what the link still holds, shared by the players it goes to.
+TEST(
+  RelayConnector,
+  ItsConnectionsSayWhatIsUnsent
+)
+{
+  SLoopChannel channel;
+  auto* const connector = new CServerRelayConnector(channel);
+  moho::INetConnection* const first = connector->Connect(AddressOf(1001), PortOf(1001));
+  channel.unacked = 1'000'000u;
+  EXPECT_EQ(first->UnsentBytes(), 1'000'000u);
+  (void)connector->Connect(AddressOf(1002), PortOf(1002));
+  EXPECT_EQ(first->UnsentBytes(), 500'000u);
+  connector->ChannelGone();
+  EXPECT_EQ(first->UnsentBytes(), 0u);
+  connector->Destroy();
 }
 
 // Issue #773: the session's channel is freed while the lobby holding the connector lives on (the launcher took over

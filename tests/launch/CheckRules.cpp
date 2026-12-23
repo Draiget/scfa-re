@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Guards the workflow that looks whether each workflow of a pull request is connected to `scfa check`, and
 // that runs the tests of this folder, both for each pull request. Its look fails when these tests no longer run, and
