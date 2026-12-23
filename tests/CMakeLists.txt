@@ -452,14 +452,13 @@ set_target_properties(scfa_prefs_thread_tests PROPERTIES FOLDER "Tests/Existing"
 add_test(NAME prefs_threads COMMAND scfa_prefs_thread_tests)
 set_tests_properties(prefs_threads PROPERTIES LABELS "Existing")
 
-# Added in our engine implementation (#396): RScmResource::GetSkeleton from several
-# threads at once (tests/resource); every thread must get the one skeleton built
-# for the resource.
-add_executable(scfa_skeleton_build_thread_tests EXCLUDE_FROM_ALL resource/SkeletonBuildThreadTests.cpp)
-target_link_libraries(scfa_skeleton_build_thread_tests PRIVATE scfa_engine gtest_main)
-set_target_properties(scfa_skeleton_build_thread_tests PROPERTIES FOLDER "Tests/Existing")
-add_test(NAME skeleton_build_threads COMMAND scfa_skeleton_build_thread_tests)
-set_tests_properties(skeleton_build_threads PROPERTIES LABELS "Existing")
+# Added in our engine implementation: the skeleton a model builds the first time it is asked for, from a model
+# made in memory (tests/resource): its bones, one skeleton for threads that ask together, what it keeps alive.
+add_executable(scfa_scm_skeleton_tests EXCLUDE_FROM_ALL resource/ScmSkeletonTests.cpp)
+target_link_libraries(scfa_scm_skeleton_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_scm_skeleton_tests PROPERTIES FOLDER "Tests/Existing")
+add_test(NAME scm_skeleton COMMAND scfa_scm_skeleton_tests)
+set_tests_properties(scm_skeleton PROPERTIES LABELS "Existing")
 
 # Added in our engine implementation (dedicated-server plan WPL.4, WPR.11): what
 # the static initialisers of scfa_main's objects registered (tests/registry).
