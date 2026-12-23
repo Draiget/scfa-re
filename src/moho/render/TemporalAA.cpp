@@ -11,6 +11,7 @@
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DeviceContext.hpp"
 #include "scfa/gal/GpuDriven.h"
+#include "scfa/gal/RenderProfiler.h"
 #include "moho/console/CConCommand.h"
 #include "moho/math/VMatrix4.h"
 #include "moho/render/Backdrop.h"
@@ -330,7 +331,12 @@ namespace moho
     dispatch.bindings.readBoundDepth = true;
     dispatch.groupsX = (static_cast<std::uint32_t>(width) + 7U) / 8U;
     dispatch.groupsY = (static_cast<std::uint32_t>(height) + 7U) / 8U;
-    mDevice->DispatchGpuProgram(dispatch);
+    {
+      const scfa::gal::RenderProfileScope profile("TaaBlend");
+      mDevice->DispatchGpuProgram(dispatch);
+    }
+
+    const scfa::gal::RenderProfileScope profile("TaaCopy");
 
     scfa::gal::GpuDrawCall draw{};
     draw.program = mComposite.get();

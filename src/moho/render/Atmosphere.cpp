@@ -13,6 +13,7 @@
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DeviceContext.hpp"
 #include "scfa/gal/GpuDriven.h"
+#include "scfa/gal/RenderProfiler.h"
 #include "moho/console/CConCommand.h"
 #include "moho/math/VMatrix4.h"
 #include "moho/render/AtmosphereShader.h"
@@ -207,7 +208,7 @@ namespace moho
         composite.vertexEntry = "AtmosphereCompositeVS";
         composite.pixelEntry = "AtmosphereCompositePS";
         composite.blend = scfa::gal::GpuBlend::AlphaBlend; // colour * (1 - opacity) + light
-        composite.colorWriteMask = 0x07U;                 // alpha is the glow amount and the water mask
+        composite.colorWriteMask = 0x07U;                  // alpha is the glow amount and the water mask
         composite.depthTest = false;
         composite.depthWrite = false;
         composite.cullBackFaces = false;
@@ -549,6 +550,7 @@ namespace moho
         scfa::Logf("Atmosphere: %zu dynamic lights glow in the fog volume (ren_AtmosphereVolume)", lit.size());
       }
 
+      const scfa::gal::RenderProfileScope profile("AtmosphereVolume");
       scfa::gal::GpuDispatch cells{};
       cells.program = mFroxels.get();
       cells.bindings.constants = &constants;
@@ -583,7 +585,12 @@ namespace moho
     dispatch.bindings.readBoundDepth = true;
     dispatch.groupsX = (samplesAcross + 7U) / 8U;
     dispatch.groupsY = (samplesDown + 7U) / 8U;
-    mDevice->DispatchGpuProgram(dispatch);
+    {
+      const scfa::gal::RenderProfileScope profile("AtmosphereTerms");
+      mDevice->DispatchGpuProgram(dispatch);
+    }
+
+    const scfa::gal::RenderProfileScope profile("AtmosphereBlend");
 
     scfa::gal::GpuDrawCall draw{};
     draw.program = mComposite.get();
