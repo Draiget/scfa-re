@@ -69,6 +69,8 @@
 #include "moho/render/Backdrop.h"
 #include "moho/render/FrameLimiter.h"
 #include "moho/render/RenderFeatures.h"
+#include "moho/render/lighting/ModernLighting.h"
+#include "moho/render/lights/WreckGlowPatch.h"
 #include "moho/task/CTaskThread.h"
 #include "moho/terrain/water/WaterSimulation.h"
 #include "moho/ui/IUIManager.h"
@@ -374,27 +376,36 @@ namespace
     return moho::USER_GetSaveGameDir() + loadPath + "." + moho::USER_GetSaveGameExt();
   }
 
-  /**
-   * Added in our engine implementation: what the command-line bootstrap does before it picks a session - the telemetry
-   * flags and switch defaults (issue #218).
-   */
-  // Added in our engine implementation: the water effect takes the wave simulation's patch as CreateDevice builds it,
-  // before the options are applied. The profile's choice is read first, so Off builds the shipped water once.
-  void ApplyProfileWaterSim()
+  // Added in our engine implementation: the device builds its shaders before the options are applied. The profile's
+  // choices that patch them are read first, so each is built once (mesh.fx takes half a minute on Direct3D 11).
+  void ApplyProfileShaderOptions(
+    const scfa::gal::DeviceApi api
+  )
   {
     moho::IUserPrefs* const prefs = moho::USER_GetPreferences();
     if (prefs == nullptr) {
       return;
     }
     const std::lock_guard<std::recursive_mutex> lock(moho::USER_PreferencesLock()); // #247
-    const LuaPlus::LuaObject value = prefs->LookupCurrentOption("water_sim");
-    if (value.IsNumber()) {
-      moho::water::ren_WaterSim = value.GetNumber() != 0.0 ? 1 : 0;
-    } else if (value.IsString()) {
-      moho::water::ren_WaterSim = std::strcmp(value.GetString(), "0") != 0 ? 1 : 0;
+    const auto apply = [prefs](const char* const option, int& setting) {
+      const LuaPlus::LuaObject value = prefs->LookupCurrentOption(option);
+      if (value.IsNumber()) {
+        setting = value.GetNumber() != 0.0 ? 1 : 0;
+      } else if (value.IsString()) {
+        setting = std::strcmp(value.GetString(), "0") != 0 ? 1 : 0;
+      }
+    };
+    apply("water_sim", moho::water::ren_WaterSim);
+    if (scfa::gal::UsesD3D10EffectDialect(api)) {
+      apply("modern_lighting", moho::lighting::ren_ModernLighting);
+      apply("wreck_glow", moho::lights::ren_WreckGlow);
     }
   }
 
+  /**
+   * Added in our engine implementation: what the command-line bootstrap does before it picks a session - the telemetry
+   * flags and switch defaults (issue #218).
+   */
   void RunCommandLinePrologue()
   {
     static bool sDone = false;
@@ -1421,7 +1432,6 @@ bool CScApp::Init()
   moho::REN_Init();
 
   moho::UI_Init();
-  ApplyProfileWaterSim();
   const bool deviceCreated = CreateDevice();
   // Added in our engine implementation (wld_EarlyCommandLineSession): an early load's unit icons may
   // use the device now, or find there is none, as a load that starts after this does.
@@ -2384,6 +2394,7 @@ bool CScApp::CreateAppFrame(
       moho::gAppBeforeDeviceCreate(context, primaryHead.mHandle);
     }
     moho::render::DecideRayTracing();
+    ApplyProfileShaderOptions(context.mDeviceType);
     scfa::gal::Device::Create(&context);
 
     device->SetRenViewport(static_cast<moho::WRenViewport*>(viewport));
