@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // What FAF's tooltips say to a touch screen (data/scfa/modules/lua/ui/core/touchtips.lua, and the end of the hook
 // data/scfa/lua/ui/game/tooltip.lua): that one shows, and whether its control's right click does something of its own.
 // The engine appends the hook to FAF's file, so the test runs a stand-in for it with the hook after it.

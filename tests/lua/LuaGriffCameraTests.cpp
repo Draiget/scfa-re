@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // The camera under the fingers of the touch scheme Griff (data/scfa/modules/lua/ui/griff/griff.lua): two fingers move
 // and zoom it, but not while the game holds the view's input, as in a mission's cutscene. FAF's controls are stand-ins
 // that take whatever is asked of them; the camera looks straight down, a pixel of the picture to a unit at a zoom of

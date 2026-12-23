@@ -183,7 +183,7 @@ namespace scfa::remote::client
      * docs/CLIENT_SERVER.md "Own units on the client": a real view's own units into the predictor (OwnUnitPredictor.h);
      * units gone from the view are forgotten; issue #795: the view's path lane (wire/PathLane.h), their routes.
      */
-    void FeedPredictor(const moho::SSyncData& packet, std::span<const std::uint8_t> paths);
+    void FeedPredictor(const moho::SSyncData& packet, std::span<const std::uint8_t> paths, bool ticked);
     /**
      * Where the screen will draw own unit `id` when `beat` is shown, the tick before and then (the hosted effects that
      * follow it read these, `CClientEffects::SetLead`); false for any other entity or a unit not led.

@@ -33,6 +33,12 @@
 // Air units, structures and units attached to something are never led: they are shown on the display's beat with
 // everything else. A unit at rest shows the same at `D` and `D + K`, so leading it costs nothing.
 //
+// A Stop is predicted too: the unit brakes a step a beat from the tick after the order goes in.
+//
+// While the server's beats come without game time (a pause, the game over) every led unit holds the place it is drawn
+// at. Inside, beats are counted in game time: a beat the sim didn't tick takes none (`Tick`), so the server's data has
+// no standstill in it, and an order that goes in during a pause starts with the first beat that ticks again.
+//
 // Pure logic on plain transforms, for the unit tests; the driver feeds it the packets and commands.
 
 namespace scfa::remote::client
@@ -74,6 +80,8 @@ namespace scfa::remote::client
   {
     std::uint64_t commands = 0;           // commands sent
     std::uint64_t moveCommands = 0;       // of them, moves the client predicted
+    std::uint64_t stopCommands = 0;       // of them, stops the client predicted
+    std::uint64_t heldUnticked = 0;       // unit transforms held because their beat had no game time (a pause)
     std::uint64_t answered = 0;           // answers taken
     std::uint64_t refused = 0;            // of them, refused or dropped
     std::uint64_t answerOrderLost = 0;    // answers that came with no command waiting (counts must stay 0)
@@ -138,8 +146,11 @@ namespace scfa::remote::client
      */
     void
     OnServerTransform(std::int32_t beat, std::uint32_t id, const SSynthTransform& at, const SPredictMotion& motion);
-    /** Every own unit of real beat `beat` given: it is the newest the client holds. */
-    void EndServerBeat(std::int32_t beat);
+    /**
+     * Every own unit of real beat `beat` given: it is the newest the client holds. `ticked` false: the sim didn't
+     * tick in it (a pause, the game over): it takes no game time, and led units hold their place through it.
+     */
+    void EndServerBeat(std::int32_t beat, bool ticked = true);
     /** The unit is gone (dead, given away, no longer this player's). */
     void Forget(std::uint32_t id);
     /**
@@ -151,12 +162,13 @@ namespace scfa::remote::client
     void ForgetPaths();
 
     /**
-     * A command frame sent to the server, in the order sent (every command, so answers pair up). `move`: the order
-     * the client predicts, a move to a ground point that replaces the units' queue; its units and target.
+     * A command frame sent to the server, in the order sent (every command, so answers pair up). `move`: a move to a
+     * ground point that replaces the units' queue, with its units and target. `stop`: a Stop, with its units.
      */
     struct SSentCommand
     {
       bool move = false;
+      bool stop = false;
       std::vector<std::uint32_t> ids;
       float x = 0.0f;
       float y = 0.0f;
@@ -192,7 +204,7 @@ namespace scfa::remote::client
     ) const
     {
       const auto found = mUnits.find(id);
-      if (found == mUnits.end() || found->second.goals.empty()) {
+      if (found == mUnits.end() || found->second.goals.empty() || found->second.goals.back().kind != EGoal::Move) {
         return false;
       }
       x = found->second.goals.back().x;
@@ -210,7 +222,7 @@ namespace scfa::remote::client
     /** The lead the last display tick showed own units with, in beats past the beat displayed. */
     [[nodiscard]] std::int32_t ShownLead() const noexcept
     {
-      return mDisplayBeat - mLowestDisplay;
+      return mLedReal - mLowestReal;
     }
 
     [[nodiscard]] const SPredictStats& Stats() const noexcept
@@ -219,7 +231,7 @@ namespace scfa::remote::client
     }
     [[nodiscard]] std::int32_t NewestBeat() const noexcept
     {
-      return mNewest;
+      return mNewestReal;
     }
     /**
      * How many beats after a move order goes in the server's data shows the unit acting on it (the sim starts a move a
@@ -232,10 +244,25 @@ namespace scfa::remote::client
     /** The beat own units are shown at this tick (the display's beat and the lead). */
     [[nodiscard]] std::int32_t LedBeat() const noexcept
     {
-      return mDisplayBeat;
+      return mLedReal;
+    }
+    /**
+     * Beat `real` in game time: how many beats up to it the sim ticked. Two beats with the same game time have a
+     * pause between them; beats the client has no view of yet count as ticking.
+     */
+    [[nodiscard]] std::int32_t GameBeat(
+      const std::int32_t real
+    ) const noexcept
+    {
+      return Tick(real);
     }
 
   private:
+    enum class EGoal : std::uint8_t
+    {
+      Move, // to a ground point
+      Stop, // brakes where it is
+    };
     struct SSample
     {
       std::int32_t beat = 0;
@@ -244,13 +271,19 @@ namespace scfa::remote::client
     /** An order a unit follows in the prediction: where to, and from which beat. */
     struct SGoal
     {
+      EGoal kind = EGoal::Move;
       std::uint64_t command = 0; // its sequence number (`mSent`)
       float x = 0.0f;
       float y = 0.0f;
       float z = 0.0f;
-      std::int32_t beat = 0; // the beat it goes in: the answer's, else the driver's estimate
+      std::int32_t real = 0; // the real beat it goes in: the answer's, else the driver's estimate
+      std::int32_t beat = 0; // the same in game time (`OrderTick`)
       bool answered = false;
       bool reactionSeen = false; // its start in the data was measured (ReactionBeats)
+      // A Stop: the unit's shortest step in the data since the data showed it braking, and whether the data has moved
+      // the unit on since (something else took the unit over).
+      float slowest = 3.0e38f;
+      bool movedOn = false;
       // One unit of a group moved together: the point is a guess at its place in the formation the sim lays out
       // around the target, so once the data shows the unit acting on the order, the data's motion leads, not the point.
       bool guessed = false;
@@ -284,7 +317,7 @@ namespace scfa::remote::client
     struct SPending
     {
       std::uint64_t sequence = 0;
-      bool move = false;
+      bool tracked = false; // its units hold a goal for it
       std::vector<std::uint32_t> ids;
     };
 
@@ -304,9 +337,33 @@ namespace scfa::remote::client
      * smaller change than ReactedSince asks: a unit braking gently differs a little first); `mNewest` when none.
      */
     [[nodiscard]] std::int32_t FirstChangedStep(const SUnit& unit, std::int32_t beat) const;
+    /**
+     * The unit's step a beat as of `beat` in the server's data: the mean of its last steps while they agree. Places
+     * come rounded to the wire's 1/64 unit, so one step is known to a 64th only, and a brake predicted from it rested
+     * the unit up to a sixth of a unit off, differently each view.
+     */
+    [[nodiscard]] float SteadyStep(const SUnit& unit, std::int32_t beat) const;
+    /** The first beat whose place shows the unit acting on `stop`, a Stop goal. */
+    [[nodiscard]] std::int32_t StopShownFrom(const SGoal& stop) const noexcept;
     /** The goal a unit follows at `beat` in the prediction, null when none. */
     [[nodiscard]] const SGoal* GoalAt(const SUnit& unit, std::int32_t beat) const;
     void Trim(SUnit& unit) const;
+    /** How many real beats up to `real` had no game time. */
+    [[nodiscard]] std::int32_t Stood(std::int32_t real) const noexcept;
+    /** Real beat `real` in game time: the beats before it that ticked (later ones than the newest count as ticking). */
+    [[nodiscard]] std::int32_t Tick(
+      const std::int32_t real
+    ) const noexcept
+    {
+      return real - Stood(real);
+    }
+    /** Whether the game stands as far as the client knows: the newest real beat had no game time. */
+    [[nodiscard]] bool Standing() const noexcept
+    {
+      return !mStood.empty() && mStood.back()[1] == mNewestReal;
+    }
+    /** The game time an order that goes in at `real` acts from: in a beat without game time, the next that ticks. */
+    [[nodiscard]] std::int32_t OrderTick(std::int32_t real) const noexcept;
 
     SPredictConfig mConfig;
     HeightAt mHeights;
@@ -318,10 +375,19 @@ namespace scfa::remote::client
     std::deque<std::int32_t> mReactions; // the last orders' starts in the data, beats after they went in
     std::int32_t mReactionBeats = 2;     // their median; 2 before any was measured
     std::uint64_t mSent = 0;
-    std::int32_t mNewest = -1;     // the newest real beat
-    std::int32_t mDisplayBeat = 0; // this tick's display beat, lead included
+    // Runs of real beats without game time (first, last), oldest first; the oldest are folded into a count, which
+    // every beat the predictor is still asked about lies after. From here down beats are in game time.
+    std::vector<std::array<std::int32_t, 2>> mStood;
+    std::int32_t mStoodBefore = 0;
+    std::int32_t mNewestReal = -1; // the newest real beat
+    std::int32_t mNewest = -1;     // the same in game time
+    std::int32_t mLedReal = 0;     // this tick's display beat, lead included, as a real beat
+    std::int32_t mLowestReal = 0;  // and without the lead
+    std::int32_t mDisplayBeat = 0; // `mLedReal` in game time
     std::int32_t mLowestDisplay = 0;
+    std::int32_t mLedStood = 0; // `Stood(mLedReal)` at the last tick
     bool mAdvanced = true;
+    bool mHeld = false; // this tick the game stands where own units are shown: the screen holds
     SPredictStats mStats;
   };
 } // namespace scfa::remote::client

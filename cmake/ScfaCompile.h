@@ -1,3 +1,6 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+
 /* Compiles a source through ccache, so that an object in the cache is always of the files and the command that name it,
  * and a cache that cannot be used stops no build. Built by the configure (ScfaCompilerCache.cmake) and used on Windows,
  * where ccache refuses the options behind /clang: (https://github.com/Draiget/scfa-re/issues/905).
