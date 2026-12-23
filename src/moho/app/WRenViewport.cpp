@@ -1857,7 +1857,9 @@ void moho::WRenViewport::RenderWorldView(
     {
       const scfa::gal::RenderProfileScope profileLights("LightsFrame"); // render profile: the lights of the frame
       moho::lights::BeginFrame(moho::REN_GetGameTick(), moho::REN_GetSimDeltaSeconds());
-      moho::lights::SetView(*mCam);
+      // ren_Taa: the light field's window is fitted to the unmoved camera, as the shadow map is; the offset moved a
+      // corner's ray across the horizon and back, and the window changed size with it every frame.
+      moho::lights::SetView(*unjitteredCamera);
     }
 
     FogOn(worldView->mView->CameraGetZoom());
