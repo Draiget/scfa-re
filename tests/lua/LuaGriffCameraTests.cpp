@@ -180,11 +180,18 @@ namespace
       function Unit(blueprint, x, z)
         return {GetPosition = function() return {x or 10, 0, z or 20} end, GetBlueprint = function() return blueprint end}
       end
-      function Seen(blueprint)
+      -- Looking steeply down: low on the screen a head is a little below the feet, in front of the camera.
+      function Steep(_, place)
+        asked = asked + 1
+        return {place[1] * 10, place[3] * 10 + place[2]}
+      end
+      function Seen(blueprint, project, scale)
         asked = 0
-        return string.format('%.1f %.1f box %.1f %.1f %.1f %.1f', Extent({Project = Lean}, Unit(blueprint), 10)) ..
+        local view = {Project = project or Lean, Top = function() return 40 end, Bottom = function() return 540 end}
+        return string.format('%.1f %.1f box %.1f %.1f %.1f %.1f', Extent(view, Unit(blueprint), scale or 10)) ..
           ' asked ' .. asked
       end
+      factory = {SizeX = 4.2, SizeY = 0.6, SizeZ = 4.4, Physics = {MeshExtentsY = 4.5}}
       colossus = {SizeX = 3, SizeY = 7, SizeZ = 1.9, CollisionOffsetY = 0.3, Physics = {MeshExtentsY = 6.75}}
       tank = {SizeX = 0.7, SizeY = 0.5, SizeZ = 1.1, Physics = {MeshExtentsY = 0.35}})");
     // 7.3 lengths up to a Galactic Colossus' head: 58.4 pixels above its feet, and 14.6 to the right.
@@ -192,12 +199,15 @@ namespace
     // A tank is flat: the ground about it holds it, and its head isn't asked for.
     EXPECT_EQ(Str("return Seen(tank)"), "100.0 200.0 box 94.5 194.5 105.5 205.5 asked 1");
     // A UEF land factory is hit up to 0.6 and drawn up to 4.5.
-    EXPECT_EQ(
-      Str("return Seen({SizeX = 4.2, SizeY = 0.6, SizeZ = 4.4, Physics = {MeshExtentsY = 4.5}})"),
-      "100.0 200.0 box 78.0 164.0 131.0 222.0 asked 2"
-    );
+    EXPECT_EQ(Str("return Seen(factory)"), "100.0 200.0 box 78.0 164.0 131.0 222.0 asked 2");
+    // Zoomed out its head is below its feet too, and its box doesn't go up to the view's top for that.
+    EXPECT_EQ(Str("return Seen(factory, Steep)"), "100.0 200.0 box 78.0 178.0 122.0 222.0 asked 5");
     // The head behind the camera, which projects below the feet: the body goes on past the view's top.
-    EXPECT_EQ(Str("return Seen({SizeX = 3, SizeY = 30, SizeZ = 3})"), "100.0 200.0 box -50.0 0.0 250.0 350.0 asked 2");
+    EXPECT_EQ(Str("return Seen({SizeX = 3, SizeY = 30, SizeZ = 3})"), "100.0 200.0 box -50.0 0.0 250.0 350.0 asked 5");
+    // Also where the selection's first unit, whose scale it is, stands further away.
+    EXPECT_EQ(
+      Str("return Seen({SizeX = 3, SizeY = 30, SizeZ = 3}, nil, 5)"), "100.0 200.0 box 25.0 0.0 175.0 275.0 asked 5"
+    );
   }
 
   // The box as the engine gets it each frame, on a view that begins at (40, 30) of the picture.

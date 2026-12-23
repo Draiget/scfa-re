@@ -101,12 +101,15 @@ function Extent(view, unit, scale)
     local height = math.max((blueprint.CollisionOffsetY or 0) + tall, (blueprint.Physics or {}).MeshExtentsY or 0)
     if height * scale > half then
         local head = view:Project(Vector(position[1], position[2] + height, position[3]))
-        if head[2] > y then
-            -- Behind the camera, at the closest zoom: the body goes on past the view's top.
+        -- A head behind the camera projects below the feet; so does one in front of it, low on the screen of a camera
+        -- that looks steeply down. Behind it is only one as tall there as most of the view, at the closest zoom; measured
+        -- at its own place, as `scale` may be that of a unit further away.
+        if head[2] > y and height * PixelsPerLength(view, position) > 0.5 * (view.Bottom() - view.Top()) then
+            -- The body goes on past the view's top.
             top = math.min(top, 0)
         else
             left, right = math.min(left, head[1] - wide * scale), math.max(right, head[1] + wide * scale)
-            top = math.min(top, head[2])
+            top, bottom = math.min(top, head[2]), math.max(bottom, head[2])
         end
     end
     return x, y, left, top, right, bottom
