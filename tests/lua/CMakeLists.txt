@@ -43,6 +43,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLauncherGameSortTests.cpp
   LuaLauncherObserveTests.cpp
   LuaUiScaleTests.cpp
+  ScrMauiBitmapTests.cpp
   LuaServerFocusNoticeTests.cpp
   LuaMassFabsTests.cpp
   LuaWindowedMenuTests.cpp

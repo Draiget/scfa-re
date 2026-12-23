@@ -1730,7 +1730,7 @@ moho::CMauiBitmap::~CMauiBitmap()
 
 /**
  * Applies base bounds hit-testing first, then uses packed hit-mask lanes when
- * present; otherwise optionally checks texture alpha at the local pixel.
+ * present; otherwise optionally checks texture alpha at the texel drawn there.
  */
 bool moho::CMauiBitmap::HitTest(
   const float x,
@@ -1759,17 +1759,27 @@ bool moho::CMauiBitmap::HitTest(
     return baseHit;
   }
 
-  const std::int32_t* const frameStart = mFrames.begin();
-  const std::shared_ptr<CD3DBatchTexture>* const textureStart = mTextureBatches.begin();
-  const std::int32_t frameTextureIndex = frameStart[mCurrentFrame];
-  const std::shared_ptr<CD3DBatchTexture>& texture = textureStart[frameTextureIndex];
+  // Changed in our engine implementation: without a texture, which DoRender allows for too, the whole bitmap is hit.
+  // The original read the first of no frames.
+  if (mFrames.empty() || mTextureBatches.empty()) {
+    return baseHit;
+  }
+  const std::shared_ptr<CD3DBatchTexture>& texture = mTextureBatches[mFrames[mCurrentFrame]];
   if (!texture) {
     return baseHit;
   }
 
-  const std::int32_t pixelX = static_cast<std::int32_t>(localX);
-  const std::int32_t pixelY = static_cast<std::int32_t>(localY);
-  return texture->GetAlphaAt(static_cast<std::uint32_t>(pixelX), static_cast<std::uint32_t>(pixelY)) != 0u;
+  // Changed in our engine implementation: the texel DoRender draws at the point. The original took the screen pixel
+  // for it, so a bitmap drawn larger than its texture (the interface's scale) was asked for texels outside it.
+  const auto texelAt =
+    [this](const float at, const float drawn, const std::uint32_t texels, const float uv0, const float uv1) {
+    const float size = static_cast<float>(texels);
+    const float texel = mIsTiled ? std::fmod(at, size) : (uv0 * drawn + at * (uv1 - uv0)) * size / drawn;
+    return static_cast<std::uint32_t>(std::max(0.0f, std::min(size - 1.0f, texel)));
+  };
+  const std::uint32_t texelX = texelAt(localX, Layout(kLayoutRight) - Layout(kLayoutLeft), texture->mWidth, mU0, mU1);
+  const std::uint32_t texelY = texelAt(localY, Layout(kLayoutBottom) - Layout(kLayoutTop), texture->mHeight, mV0, mV1);
+  return texture->GetAlphaAt(texelX, texelY) != 0u;
 }
 
 /**
