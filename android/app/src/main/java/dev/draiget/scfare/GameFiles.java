@@ -68,11 +68,12 @@ final class GameFiles {
 
     /** How a copy ended: OK, or why not. */
     static final class Result {
-        enum Status { OK, NOT_GAME_FOLDER, ENCRYPTED, NO_ROOM, FAILED, CANCELLED }
+        /** GONE: a failure because the computer no longer answers, so another try would only wait as long again. */
+        enum Status { OK, NOT_GAME_FOLDER, ENCRYPTED, NO_ROOM, FAILED, GONE, CANCELLED }
 
         final Status status;
         /**
-         * NO_ROOM: the bytes still needed; FAILED: the reason; ENCRYPTED: the file that needs a password; OK of
+         * NO_ROOM: the bytes still needed; FAILED, GONE: the reason; ENCRYPTED: the file that needs a password; OK of
          * receiveMods: the mods left out, a line each with why.
          */
         final long bytes;
@@ -94,6 +95,10 @@ final class GameFiles {
 
         static Result failed(String reason) {
             return new Result(Status.FAILED, 0, reason);
+        }
+
+        static Result gone(String reason) {
+            return new Result(Status.GONE, 0, reason);
         }
 
         static Result encrypted(String file) {
@@ -390,6 +395,21 @@ final class GameFiles {
     }
 
     /**
+     * Whether the player has mods on the phone, UI mods or others, where the game keeps them, or a transfer's that wait
+     * for its next start.
+     */
+    static boolean hasMods(Context context) {
+        File kept = new File(home(context), "Documents/My Games/Gas Powered Games/Supreme Commander Forged Alliance/mods");
+        for (File mods : new File[] {kept, new File(home(context), "shared-mods")}) {
+            String[] names = mods.list();
+            if (names != null && names.length > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Takes the UI mods that are on on a computer from its share: its mods/... files, with the list of them. They wait
      * in shared-mods/ for the launcher, which moves them to the player's mods and turns them on at its next start
      * (src/moho/app/SharedMods.h). Whole each time, as they are small next to the game's files. A mod that can't be had
@@ -401,8 +421,8 @@ final class GameFiles {
             Map<String, List<PcShare.Shared>> mods = new TreeMap<>(); // each one's folder and its files
             long size = 0;
             for (PcShare.Shared file : offer.mods()) {
-                if (staysInside(file.name)) {
-                    String path = file.name.substring(PcShare.MODS.length());
+                String path = file.name.substring(PcShare.MODS.length());
+                if (staysInside(file.name) && !path.startsWith(".")) {
                     int slash = path.indexOf('/');
                     (slash < 0 ? list : mods.computeIfAbsent(path.substring(0, slash), mod -> new ArrayList<>()))
                         .add(file);
@@ -417,6 +437,7 @@ final class GameFiles {
             List<String> leftOut = new ArrayList<>();
             long all = size;
             long done = 0;
+            PcShare.Gone gone = null;
             for (Map.Entry<String, List<PcShare.Shared>> mod : mods.entrySet()) {
                 long before = done;
                 for (PcShare.Shared file : mod.getValue()) {
@@ -430,8 +451,13 @@ final class GameFiles {
                     }
                     PcShare.fetch(offer, mod.getValue(), place, bytes -> progress.copied(before + bytes, all),
                         cancelled);
-                } catch (PcShare.Cancelled | PcShare.Gone e) {
-                    throw e; // the next mod would only wait as long again
+                } catch (PcShare.Cancelled e) {
+                    throw e;
+                } catch (PcShare.Gone e) {
+                    // The mods that are in whole stay; the list names the others for the launcher.
+                    deleteTree(new File(part, mod.getKey()));
+                    gone = e;
+                    break;
                 } catch (IOException e) {
                     deleteTree(new File(part, mod.getKey()));
                     leftOut.add(mod.getKey() + ": " + e.getMessage());
@@ -439,9 +465,12 @@ final class GameFiles {
             }
             deleteTree(shared); // an earlier transfer's that no launcher took yet
             rename(part, shared);
-            return new Result(Result.Status.OK, 0, String.join("\n", leftOut));
+            return gone != null ? Result.gone(gone.getMessage())
+                : new Result(Result.Status.OK, 0, String.join("\n", leftOut));
         } catch (PcShare.Cancelled e) {
             return Result.of(Result.Status.CANCELLED);
+        } catch (PcShare.Gone e) {
+            return Result.gone(e.getMessage());
         } catch (IOException | RuntimeException e) {
             return Result.failed(String.valueOf(e.getMessage()));
         }

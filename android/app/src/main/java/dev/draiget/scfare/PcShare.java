@@ -135,6 +135,16 @@ final class PcShare {
             return mods;
         }
 
+        /** Whether a UI mod comes along: the list of them comes also with none on, or none that can. */
+        boolean hasMods() {
+            for (Shared file : files) {
+                if (file.name.startsWith(MODS) && file.name.indexOf('/', MODS.length()) >= 0) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         String url(Shared file) {
             return "http://" + host + ":" + port + "/api/localsend/v2/download?sessionId=" + session + "&fileId="
                 + file.id;

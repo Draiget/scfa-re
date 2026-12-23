@@ -13,8 +13,32 @@ namespace
 {
   namespace fs = std::filesystem;
 
-  /** In `from`, the player's folders that a new one is taking the place of: until it is in, or for good if it isn't. */
-  constexpr const char* kReplaced = ".replaced";
+  /**
+   * Puts back the player's folders in `aside`, which a start that was cut off or a failed move left there: into `into`,
+   * where theirs is missing. Where one of the name is, the new one got in, and theirs goes. What can't be put back
+   * stays for the next start.
+   */
+  void PutBack(
+    const fs::path& aside,
+    const fs::path& into
+  )
+  {
+    std::error_code ignored;
+    std::vector<fs::path> folders;
+    for (fs::directory_iterator entry(aside, ignored), end; !ignored && entry != end; entry.increment(ignored)) {
+      folders.push_back(entry->path());
+    }
+    for (const fs::path& folder : folders) {
+      const fs::path target = into / folder.filename();
+      if (fs::exists(target, ignored)) {
+        fs::remove_all(folder, ignored);
+      } else {
+        fs::create_directories(into, ignored);
+        fs::rename(folder, target, ignored);
+      }
+    }
+    fs::remove(aside, ignored); // only when it is empty
+  }
 
   /**
    * Moves `folder` to `target`; `replaced` holds the one that was there meanwhile, and only when it can't be put back
@@ -29,7 +53,6 @@ namespace
     std::error_code error;
     std::error_code ignored;
     if (fs::exists(target, ignored)) {
-      fs::remove_all(replaced, ignored); // what a start that was cut off left: `target` is in place
       fs::create_directories(replaced.parent_path(), ignored);
       fs::rename(target, replaced, error);
       if (error) {
@@ -51,6 +74,8 @@ moho::shared_mods::Taken moho::shared_mods::Take(
   const std::filesystem::path& into
 )
 {
+  const fs::path aside = fs::path(from) += kAsideSuffix;
+  PutBack(aside, into);
   Taken taken;
   {
     std::ifstream in(from / kListName, std::ios::binary);
@@ -63,25 +88,21 @@ moho::shared_mods::Taken moho::shared_mods::Take(
   fs::create_directories(into, error);
   std::vector<fs::path> folders;
   for (fs::directory_iterator entry(from, error), end; !error && entry != end; entry.increment(error)) {
-    if (entry->is_directory() && entry->path().filename() != kReplaced) {
+    if (entry->is_directory()) {
       folders.push_back(entry->path());
     }
   }
-  bool stranded = false;
   for (const fs::path& folder : folders) {
     const fs::path target = into / folder.filename();
-    const fs::path replaced = from / kReplaced / folder.filename();
-    if (const std::error_code failed = Replace(folder, target, replaced)) {
+    if (const std::error_code failed = Replace(folder, target, aside / folder.filename())) {
       taken.problems.push_back(PathToUtf8(folder.filename()) + ": " + failed.message());
-      stranded = stranded || (!fs::exists(target, error) && fs::exists(replaced, error));
     } else {
       taken.folders.push_back(target);
     }
   }
-  // Also what couldn't be moved: the next start would fail on it again. Not a folder of the player's that couldn't go
-  // back: that start tries once more.
-  if (!stranded) {
-    fs::remove_all(from, error);
-  }
+  // Also what couldn't be moved: the next start would fail on it again. `aside` stays while a folder of the player's is
+  // still in it (PutBack).
+  fs::remove_all(from, error);
+  fs::remove(aside, error);
   return taken;
 }

@@ -46,11 +46,14 @@ FAF's file list, but most bytes come over the local network.
 
 The UI mods wait in `shared-mods/` until the game starts. The launcher then moves each folder to the player's mods,
 over an older one of its name, turns the listed mods on beside those that are on already, and says so in a notice, or
-in a dialog when one isn't on. Only UI mods are turned on. When a folder can't be moved, the older one stays.
+in a dialog when one isn't on. Only UI mods are turned on. When a folder can't be moved, the older one stays. While a
+new folder takes its place, the older one is in `shared-mods.replaced/`, beside the transfer's folder, which the next
+transfer fills anew. A start that was cut off there leaves it, and the next one puts it back first.
 
 A mod that can't come along holds up nothing else. The computer leaves out one that it can't read, or that is an
 archive and so has no folder to give, and names it under **Start sharing**; the phone names one that it couldn't
-receive. The list still has such a mod, so the phone's launcher also names it as not installed.
+receive. The list still has such a mod, so the phone's launcher also names it as not installed. When the computer goes
+away during the mods, the transfer ends there, and the mods that were in whole are kept.
 
 A transfer that stops goes on where it stopped, also inside a file. While the app is open it tries Forged Alliance's
 files again by itself until nothing has come in for two minutes, so a phone that loses its Wi-Fi for a moment only
@@ -92,7 +95,8 @@ is written in Dart and Rust, while the game and the app are C++ and Java. The sh
 - Everything goes over plain HTTP on the local network, behind the PIN. The app therefore allows cleartext HTTP
   (`usesCleartextTraffic`). FAF's and GitHub's servers stay HTTPS.
 - The share gives only the files listed above, by number. A request can't name a path.
-- The app takes a link only while game files are missing, so a link can't replace the files the phone has. It takes
+- The app takes a link only while game files are missing, and leaves the computer's UI mods out when the phone has mods
+  of its own, so a link can't replace what the phone has. It takes
   it only for an address on a local network: in the subnet of one of the phone's own networks, or in `10/8`,
   `172.16/12`, `192.168/16` or `169.254/16`. So a web page can't send the app to a server elsewhere.
 - A path in the share's list that leaves the folder it is for (`..`, a root, a backslash) isn't taken.

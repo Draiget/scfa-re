@@ -236,7 +236,7 @@ public class SetupActivity extends Activity {
                 if (view == dialog.getButton(AlertDialog.BUTTON_NEUTRAL)) {
                     receiveMods(host, port, code);
                 } else {
-                    receive(host, port, code);
+                    receive(host, port, code, true);
                 }
             }
         };
@@ -265,7 +265,8 @@ public class SetupActivity extends Activity {
     /**
      * A link from a computer's share (scfare://share: its QR code's address leads here): takes the game files that
      * aren't on the phone yet at once, and only from an address on a local network. With all of them there it does
-     * nothing, so a link can't replace files the phone has: that takes From computer on this page (receive).
+     * nothing, and with mods there it leaves the computer's out, so a link can't replace what the phone has: that takes
+     * From computer on this page (receive).
      */
     private void offerLink(Intent intent) {
         Uri link = intent != null && Intent.ACTION_VIEW.equals(intent.getAction()) ? intent.getData() : null;
@@ -287,16 +288,16 @@ public class SetupActivity extends Activity {
             return;
         }
         String pin = link.getQueryParameter("pin");
-        receive(pc.host, pc.port, pin != null ? pin : "");
+        receive(pc.host, pc.port, pin != null ? pin : "", !GameFiles.hasMods(this));
     }
 
     /**
      * Both kinds of game files from a computer's share, Forged Alliance's, then FAF's (FafFiles takes each package from
      * the computer that has FAF's newest): the kind that isn't on the phone yet, or both again when both are. The UI
      * mods come first: they are small, so they are in even when the transfer breaks off later. What can't be had of them
-     * is said and holds up nothing else.
+     * is said and holds up nothing else, unless the computer is gone. Without `withMods` they stay there, which is said.
      */
-    private void receive(String host, int port, String pin) {
+    private void receive(String host, int port, String pin, boolean withMods) {
         if (busy) {
             return;
         }
@@ -311,9 +312,11 @@ public class SetupActivity extends Activity {
                 return asked;
             }
             PcShare.Unfinished.keep(this, host, port, pin);
-            if (!offer.get().mods().isEmpty()) {
+            if (!withMods && offer.get().hasMods()) {
+                runOnUiThread(() -> tell(getString(R.string.share_mods_stay)));
+            } else if (!offer.get().mods().isEmpty()) {
                 GameFiles.Result mods = GameFiles.receiveMods(this, offer.get(), (bytes, total) -> {}, cancelled);
-                if (mods.status == GameFiles.Result.Status.CANCELLED) {
+                if (mods.status == GameFiles.Result.Status.CANCELLED || mods.status == GameFiles.Result.Status.GONE) {
                     return mods;
                 }
                 runOnUiThread(() -> sayLeftOut(mods));
@@ -344,6 +347,9 @@ public class SetupActivity extends Activity {
             if (offer.get().mods().isEmpty()) {
                 return GameFiles.Result.failed(getString(R.string.share_no_mods));
             }
+            if (!offer.get().hasMods()) {
+                return GameFiles.Result.failed(getString(R.string.share_no_mod_on));
+            }
             mods.set(GameFiles.receiveMods(this, offer.get(), progress, cancelled));
             return mods.get();
         }, () -> {
@@ -357,14 +363,17 @@ public class SetupActivity extends Activity {
 
     /** Names the UI mods that `mods` (receiveMods) left out, if any, or says why none came. */
     private void sayLeftOut(GameFiles.Result mods) {
-        if (mods.reason.isEmpty() || isFinishing() || isDestroyed()) {
-            return;
+        if (!mods.reason.isEmpty()) {
+            boolean some = mods.status == GameFiles.Result.Status.OK;
+            tell(getString(some ? R.string.share_mods_left_out : R.string.share_mods_failed, mods.reason));
         }
-        boolean some = mods.status == GameFiles.Result.Status.OK;
-        new AlertDialog.Builder(this)
-            .setMessage(getString(some ? R.string.share_mods_left_out : R.string.share_mods_failed, mods.reason))
-            .setPositiveButton(android.R.string.ok, null)
-            .show();
+    }
+
+    /** Says `message` until the player has read it, while the page shows. */
+    private void tell(String message) {
+        if (!isFinishing() && !isDestroyed()) {
+            new AlertDialog.Builder(this).setMessage(message).setPositiveButton(android.R.string.ok, null).show();
+        }
     }
 
     /** What the computer gives for `pin` into `offer`; how it failed, or null when it didn't. */
@@ -442,7 +451,7 @@ public class SetupActivity extends Activity {
             case ENCRYPTED -> say(kind, getText(R.string.encrypted), R.color.bad);
             case NO_ROOM -> say(kind, getString(R.string.no_room, Formatter.formatShortFileSize(this, result.bytes)),
                 R.color.bad);
-            case FAILED -> say(kind, getString(failed, result.reason), R.color.bad);
+            case FAILED, GONE -> say(kind, getString(failed, result.reason), R.color.bad);
             case CANCELLED -> say(kind, getText(hint(kind)), R.color.muted);
         }
         update();

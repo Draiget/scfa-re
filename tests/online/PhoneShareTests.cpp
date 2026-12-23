@@ -464,12 +464,43 @@ TEST(
   const fs::path into = root / "vault" / "mods";
   Write(from / moho::shared_mods::kListName, "the list");
   Write(from / "Hud" / "hud.lua", "new");
-  Write(from / ".replaced" / "Hud" / "hud.lua", "the player's");
+  Write(root / "shared-mods.replaced" / "Hud" / "hud.lua", "the player's");
   const auto taken = moho::shared_mods::Take(from, into);
   EXPECT_EQ(taken.folders, std::vector<fs::path>{into / "Hud"});
   EXPECT_TRUE(taken.problems.empty());
   EXPECT_EQ(Read(into / "Hud" / "hud.lua"), "new");
   EXPECT_FALSE(fs::exists(from));
+  EXPECT_FALSE(fs::exists(root / "shared-mods.replaced"));
+  std::error_code ignored;
+  fs::remove_all(root, ignored);
+}
+
+TEST(
+  SharedMods,
+  APlayersFolderLeftAsideComesBackAlsoAfterAnotherTransfer
+)
+{
+  const fs::path root = FreshFolder("shared-aside");
+  const fs::path from = root / "shared-mods";
+  const fs::path aside = root / "shared-mods.replaced";
+  const fs::path into = root / "vault" / "mods";
+  // The last start left two aside: Hud's new one never got in, Keys' did. The transfer since then has neither.
+  Write(aside / "Hud" / "hud.lua", "the player's");
+  Write(aside / "Keys" / "keys.lua", "the player's");
+  Write(into / "Keys" / "keys.lua", "new");
+  Write(from / moho::shared_mods::kListName, "the list");
+  Write(from / "Map" / "map.lua", "new");
+  EXPECT_EQ(moho::shared_mods::Take(from, into).folders, std::vector<fs::path>{into / "Map"});
+  EXPECT_EQ(Read(into / "Hud" / "hud.lua"), "the player's");
+  EXPECT_EQ(Read(into / "Keys" / "keys.lua"), "new");
+  EXPECT_FALSE(fs::exists(aside));
+
+  // Also when no transfer waits.
+  fs::create_directories(aside);
+  fs::rename(into / "Hud", aside / "Hud");
+  EXPECT_TRUE(moho::shared_mods::Take(from, into).list.empty());
+  EXPECT_EQ(Read(into / "Hud" / "hud.lua"), "the player's");
+  EXPECT_FALSE(fs::exists(aside));
   std::error_code ignored;
   fs::remove_all(root, ignored);
 }

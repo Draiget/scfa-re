@@ -14,6 +14,11 @@ namespace moho::shared_mods
 {
   /** The list beside the mods' folders: a profile file's text (moho/app/ProfileFile.h) with the UI mods alone. */
   inline constexpr const char* kListName = "list.json";
+  /**
+   * What the folder beside `from` is called more, where the player's own folders wait while a new one takes their
+   * place. Not in `from`, which the next transfer fills anew.
+   */
+  inline constexpr const char* kAsideSuffix = ".replaced";
 
   struct Taken
   {
@@ -27,7 +32,8 @@ namespace moho::shared_mods
 
   /**
    * Moves the mods' folders in `from` into `into`, each over one of its name, and removes `from`. One that can't be
-   * moved leaves the player's folder of its name as it was.
+   * moved leaves the player's folder of its name as it was. First of all, and also when nothing waits, a folder of the
+   * player's that an earlier start left aside comes back.
    */
   [[nodiscard]] Taken Take(const std::filesystem::path& from, const std::filesystem::path& into);
 } // namespace moho::shared_mods
