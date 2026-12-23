@@ -56,6 +56,7 @@
 #include "moho/sim/ReconBlip.h"
 #include "moho/sim/RRuleGameRules.h"
 #include "moho/sim/Sim.h"
+#include "moho/sim/SimArchiveMode.h"
 #include "moho/sim/STIMap.h"
 #include "moho/task/CTask.h"
 #include "moho/task/CTaskThread.h"
@@ -706,11 +707,8 @@ namespace moho
   }
 
   /**
-   * FAF addition (FA-Binary-Patches#179): sets the per-weapon fire lock (`mWeaponBusy`)
-   * that `UnitWeapon::CanFire` checks instead of the unit busy state when
-   * `sim_FixPerWeaponBusy` is active. Nil and false clear the lock. Always registered,
-   * so game data that calls it runs on every version; without the fix it only stores
-   * the value. Not serialized, as in the binary patch.
+   * FAF addition (FA-Binary-Patches#179): sets the weapon's fire lock (`mWeaponBusy`); nil and false clear it.
+   * Registered on every version, so game data can call it; without `sim_FixPerWeaponBusy` it only stores the value.
    */
   int cfunc_UnitWeaponSetWeaponBusyL(
     LuaPlus::LuaState* const state
@@ -3833,6 +3831,13 @@ namespace moho
 
     archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mAimingAt, ownerRef);
     archive->ReadInt(&mShotsAtTarget);
+
+    // Added in our engine implementation (keyframes): the weapon's fire lock, which a save game leaves out.
+    if (gSimExactArchive.load(std::memory_order_relaxed)) {
+      bool weaponBusy = (mWeaponBusy != 0u);
+      archive->ReadBool(&weaponBusy);
+      mWeaponBusy = weaponBusy ? 1u : 0u;
+    }
   }
 
   void UnitWeapon::MemberSerialize(
@@ -3865,6 +3870,9 @@ namespace moho
     archive->WriteBool(mAimReachable != 0u);
     archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mAimingAt, ownerRef);
     archive->WriteInt(mShotsAtTarget);
+    if (gSimExactArchive.load(std::memory_order_relaxed)) {
+      archive->WriteBool(mWeaponBusy != 0u);
+    }
   }
 } // namespace moho
 
