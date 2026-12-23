@@ -1489,9 +1489,11 @@ namespace
       const moho::griff::place::Cross cross = moho::griff::place::CrossAt(free, selection.view);
       Circles circles = drafting ? Circles{} : CirclesOver(free);
       Box units = selection.units;
+      // A crowd point left from Griff Enhanced moves nothing once the scheme has no crowd reach.
       if (
         const moho::CWldSession* const session = moho::WLD_GetActiveSession(); session != nullptr &&
-        selection.count == 1 && gCrowd.further.has_value() && OnlySelected(*session) == gCrowd.further->unit
+        selection.count == 1 && gCrowdReach.load() > 0 && gCrowd.further.has_value() &&
+        OnlySelected(*session) == gCrowd.further->unit
       ) {
         units = gCrowd.further->KeptClear(units, selection.middleX, selection.middleY, gCrowdReach.load());
       }
