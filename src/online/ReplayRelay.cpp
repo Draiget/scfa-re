@@ -6,6 +6,7 @@
 #include "online/ReplayRelay.h"
 
 #include <algorithm>
+#include <optional>
 
 #include "online/Json.h"
 
@@ -16,6 +17,8 @@ namespace scfa::online
     constexpr std::size_t kChunk = 16384;
     /** How long the end of a game keeps trying to get its last bytes out (the Rust client's UPLOAD_FLUSH_TIMEOUT). */
     constexpr auto kFlushTime = std::chrono::seconds(60);
+    /** How long a stopped relay waits for more from a game that is still sending. */
+    constexpr auto kDrainTime = std::chrono::seconds(1);
     constexpr auto kFirstBackoff = std::chrono::seconds(2);
     constexpr auto kMaxBackoff = std::chrono::seconds(30);
 
@@ -70,6 +73,13 @@ namespace scfa::online
   )
   {
     mLog = std::move(log);
+  }
+
+  void ReplayRelay::SetKeep(
+    KeepRecording keep
+  )
+  {
+    mKeep = std::move(keep);
   }
 
   void ReplayRelay::Log(
@@ -221,16 +231,27 @@ namespace scfa::online
       mGame = game;
     }
     char buffer[65536];
+    bool whole = false; // every byte that the game recorded was read
+    std::optional<std::chrono::steady_clock::time_point> stopped;
     for (;;) {
-      const int waited = link::WaitReadable(game, 200);
-      if (waited == 0 && !mStop.load()) {
+      // Once stopped, only what the game has sent already is read: the upload may have kept it waiting. Its last bytes
+      // may still be on their way through the loopback, so an empty slice ends it, and not the first look; after
+      // kDrainTime one look does, for a game that goes on sending.
+      const bool stopping = mStop.load();
+      if (stopping && !stopped) {
+        stopped = std::chrono::steady_clock::now();
+      }
+      const bool late = stopped && std::chrono::steady_clock::now() - *stopped > kDrainTime;
+      const int waited = link::WaitReadable(game, late ? 0 : 200);
+      if (waited == 0 && !stopping) {
         continue;
       }
-      const int got = waited < 0 || mStop.load() ? -1 : static_cast<int>(::recv(game, buffer, sizeof(buffer), 0));
-      if (got < 0 && waited > 0 && !mStop.load() && link::WouldBlock(link::LastSocketError())) {
+      const int got = waited <= 0 ? -1 : static_cast<int>(::recv(game, buffer, sizeof(buffer), 0));
+      if (got < 0 && waited > 0 && link::WouldBlock(link::LastSocketError())) {
         continue; // nothing there after all
       }
-      if (got <= 0 || mStop.load()) {
+      if (got <= 0) {
+        whole = got == 0;
         break;
       }
       if (mStream.size() + static_cast<std::size_t>(got) > mSettings.maxBytes) {
@@ -239,7 +260,18 @@ namespace scfa::online
       }
       mStream.append(buffer, static_cast<std::size_t>(got));
       mFromGame = mStream.size();
-      (void)Forward(); // a failure is retried with the next bytes, from the start
+      if (!mStop.load()) { // asked again: it may have been stopped while this waited
+        (void)Forward();   // a failure is retried with the next bytes, from the start
+      }
+    }
+    // Nothing changes mStream from here on, so the upload below and the keeper read it side by side: neither a slow
+    // disk nor a slow connection holds the other up.
+    std::thread keeper;
+    const std::size_t opening = mStream.find('\0');
+    if (mKeep && opening != std::string::npos && opening + 1 < mStream.size()) {
+      keeper = std::thread([this, opening, whole] {
+        mKeep(std::string_view(mStream).substr(opening + 1), whole);
+      });
     }
     // The game's stream ended: the last bytes tell the service the game is over, so keep trying for a while.
     bool allSent = false;
@@ -269,6 +301,9 @@ namespace scfa::online
       std::string(allSent ? "sent " : "gave up after ") + std::to_string(mSent.load()) + " of " +
       std::to_string(mStream.size()) + " bytes"
     );
+    if (keeper.joinable()) {
+      keeper.join();
+    }
     std::lock_guard<std::mutex> lock(mDoneLock);
     mDone = true;
     mAllSent = arrived;
