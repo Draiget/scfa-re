@@ -2694,17 +2694,51 @@ void luaC_collectgarbage(
   timer.Lap(lua::GcTimer::kFinalize);
 }
 
+/// Pins the string keys that `t[k] = nil` left in their slots against collection, and returns those it pinned.
+static std::vector<TString*> PinRemovedKeys(
+  global_State* const g
+)
+{
+  std::vector<TString*> pinned;
+  for (GCObject* object = g->rootgc; object != nullptr; object = object->gch.next) {
+    if (object->gch.tt != LUA_TTABLE) {
+      continue;
+    }
+    const Table& table = object->h;
+    for (int index = 0; index < (1 << table.lsizenode); ++index) {
+      const Node& node = table.node[index];
+      if (node.i_val.tt != LUA_TNIL || !node.KeyIs(LUA_TSTRING)) {
+        continue;
+      }
+      auto* const key = static_cast<TString*>(node.KeyValue().p);
+      if ((key->marked & kLuaFixedStringMark) == 0u) {
+        key->marked |= kLuaFixedStringMark;
+        pinned.push_back(key);
+      }
+    }
+  }
+  return pinned;
+}
+
 /**
  * Added in our engine implementation (replay keyframes): one full collection that treats weak tables as strong. After a
  * keyframe's load it frees what the session's start built and the keyframe replaced, and nothing the keyframe holds.
+ *
+ * That includes the string keys that only removed entries hold. In the game that was saved they live until its next
+ * collection, and assigning such a key again before that finds its old slot. With the string gone the key takes
+ * another slot, and `next` walks the table in another order than in the saved game.
  */
 extern "C" void lua_collectkeepingweaktables(
   lua_State* const state
 )
 {
+  const std::vector<TString*> pinned = PinRemovedKeys(state->l_G);
   sKeepWeakTablesOf.store(state->l_G, std::memory_order_relaxed);
   luaC_collectgarbage(state);
   sKeepWeakTablesOf.store(nullptr, std::memory_order_relaxed);
+  for (TString* const key : pinned) {
+    key->marked &= static_cast<lu_byte>(~kLuaFixedStringMark);
+  }
 }
 
 /**
