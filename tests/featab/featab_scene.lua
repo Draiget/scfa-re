@@ -534,6 +534,10 @@ ForkThread(function()
         end
         local siege = AB_SCENE == 'shieldsiege'
         local mover = rawget(_G, 'AB_SHOOTER') == 'mover'
+        -- 'enemy': the second generator is the shooters' own, so its dome overlaps ours and shares nothing with it.
+        -- 'drop': one dome is switched off and on again under fire and another generator dies, with waves running.
+        local enemy = rawget(_G, 'AB_SHOOTER') == 'enemy'
+        local drop = rawget(_G, 'AB_SHOOTER') == 'drop'
         local gens
         if siege then
             gens = { Put('ueb4301', brainA, -14, 2), Put('uab4202', brainA, 14, -8), Put('xsb4202', brainA, 12, 14),
@@ -544,7 +548,7 @@ ForkThread(function()
             end
         else
             gens = { Put('ueb4202', brainA, -9, 0),
-                Put(mover and 'uel0307' or rawget(_G, 'AB_SHIELDUNIT') or 'ueb4202', brainA, 9, 0),
+                Put(mover and 'uel0307' or rawget(_G, 'AB_SHIELDUNIT') or 'ueb4202', enemy and brainB or brainA, 9, 0),
                 Put('uab4202', brainA, 46, 0) }
             if mover and gens[2] then
                 -- a mobile generator carried up and down beside the fixed one: its waves have to stay on its dome.
@@ -592,7 +596,7 @@ ForkThread(function()
                 + Fire({ 'uea0305', 'uea0305' }, -50, 30, 0, 8, gens[1])
         elseif mover then
             shooters = Fire({ 'uel0103', 'uel0103' }, 4, 36, 8, 0, gens[2]) + Fire({ 'uel0201', 'uel0201' }, 44, -6, 0, 8, gens[2])
-        elseif rawget(_G, 'AB_SHOOTER') == 'few' then
+        elseif rawget(_G, 'AB_SHOOTER') == 'few' or enemy or drop then
             -- one slow gun on each side, so single waves can be followed and two of them meet
             shooters = Fire({ 'uel0103' }, -9, 36, 5, 0, gens[1]) + Fire({ 'uel0103' }, -44, -3, 6, 0, gens[1])
                 + Fire({ 'uel0103' }, 44, 34, 5, 0, gens[3])
@@ -607,6 +611,18 @@ ForkThread(function()
             if gen then up = up + 1 end
         end
         Say(string.format('SHIELDHITS: %d shooters, %d of %d generators', shooters, up, table.getn(gens)))
+        if drop then
+            WaitSeconds(22)
+            gens[1]:DisableShield()
+            Say('SHIELDHITS: first dome switched off')
+            WaitSeconds(8)
+            gens[1]:EnableShield()
+            Say('SHIELDHITS: first dome switched on')
+            WaitSeconds(20)
+            gens[2]:SetCanTakeDamage(true)
+            gens[2]:Kill()
+            Say('SHIELDHITS: second generator killed')
+        end
         return
     end
     if AB_SCENE == 'shieldwater' then
@@ -617,6 +633,26 @@ ForkThread(function()
         local u = CreateUnitHPR('ueb4202', brainA.Name, gx, GetTerrainHeight(gx, gz), gz, 0, 0, 0)
         if u then u:SetCanTakeDamage(false) end
         Say(string.format('shieldwater: generator at %.1f %.1f, ground %.2f, surface %.2f', gx, gz, GetTerrainHeight(gx, gz), GetSurfaceHeight(gx, gz)))
+        if u and rawget(_G, 'AB_SHOOTER') then
+            -- gunships over the lake shoot at the dome, which stays up
+            ForkThread(function()
+                while not u.Dead do
+                    local shield = u.MyShield
+                    if shield and shield:IsUp() then shield:SetHealth(u, shield:GetMaxHealth()) end
+                    WaitSeconds(1)
+                end
+            end)
+            local ships = {}
+            for i = 1, 3 do
+                local sx, sz = gx - 30 + i * 4, gz + 26
+                local ship = CreateUnitHPR('uea0203', brainB.Name, sx, GetSurfaceHeight(sx, sz) + 12, sz, 0, 0, 0)
+                if ship then table.insert(ships, ship) end
+            end
+            -- a generator under the surface can't be aimed at: the ships then shoot at the water above it
+            local wet = GetSurfaceHeight(gx, gz) > GetTerrainHeight(gx, gz) + 1
+            if table.getn(ships) > 0 then IssueAttack(ships, wet and Vector(gx, GetSurfaceHeight(gx, gz), gz) or u) end
+            Say(string.format('shieldwater: %d gunships shoot at the dome', table.getn(ships)))
+        end
         return
     end
     if AB_SCENE == 'fire' then
