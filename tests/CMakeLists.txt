@@ -151,7 +151,8 @@ set_tests_properties(post_process_shaders PROPERTIES LABELS "Render")
 # Direct3D 11 device (WARP).
 #
 #   cmake --build --preset clang-x64-release --target scfa_renderscale_tests
-add_executable(scfa_renderscale_tests EXCLUDE_FROM_ALL renderscale/RenderScaleTests.cpp)
+# The blur behind the interface's glass (src/moho/render/GlassBlur.h) as well: the same picture as frame.fx's passes make.
+add_executable(scfa_renderscale_tests EXCLUDE_FROM_ALL renderscale/RenderScaleTests.cpp renderscale/GlassBlurTests.cpp)
 target_include_directories(scfa_renderscale_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_renderscale_tests PRIVATE cxx_std_20)
 target_link_libraries(scfa_renderscale_tests PRIVATE gtest_main)
