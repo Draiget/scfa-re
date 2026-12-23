@@ -43,6 +43,20 @@ public class PhoneModsTest {
         assertTrue(PhoneMods.any(home.getRoot()));
     }
 
+    @Test public void aStoppedTransferGoesOnWithTheModsAsItBegan() {
+        // The link opened again: the mods on the phone now are the ones its transfer brought.
+        PcShare.Unfinished took = new PcShare.Unfinished("192.0.2.7", 47625, "123456", true);
+        assertTrue(PcShare.Unfinished.withMods(took, "192.0.2.7", "123456", false));
+        PcShare.Unfinished left = new PcShare.Unfinished("192.0.2.7", 47625, "123456", false);
+        assertFalse(PcShare.Unfinished.withMods(left, "192.0.2.7", "123456", true));
+        // Another computer's, or a share started again: a transfer of its own.
+        for (boolean anew : new boolean[] {false, true}) {
+            assertEquals(anew, PcShare.Unfinished.withMods(took, "192.0.2.8", "123456", anew));
+            assertEquals(anew, PcShare.Unfinished.withMods(left, "192.0.2.7", "654321", anew));
+            assertEquals(anew, PcShare.Unfinished.withMods(null, "192.0.2.7", "123456", anew));
+        }
+    }
+
     @Test public void waitingModsGiveWayOnlyToAModThatIsInWhole() throws IOException {
         // Nothing waits: the list alone goes in, so the launcher names what didn't come along.
         assertTrue(PhoneMods.replaces(home.getRoot(), false, false));

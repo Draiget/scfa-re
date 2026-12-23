@@ -373,16 +373,20 @@ final class PcShare {
         final String pin;
         final boolean withMods;
 
-        private Unfinished(String host, int port, String pin, boolean withMods) {
+        Unfinished(String host, int port, String pin, boolean withMods) {
             this.host = host;
             this.port = port;
             this.pin = pin;
             this.withMods = withMods;
         }
 
-        /** Whether it is the transfer from this computer with this PIN, which each start of its share makes anew. */
-        boolean is(String host, String pin) {
-            return this.host.equals(host) && this.pin.equals(pin);
+        /**
+         * Whether a transfer from this computer with this PIN, which each start of its share makes anew, takes its UI
+         * mods: as it began when it is the `unfinished` one (or null), else as `anew` says.
+         */
+        static boolean withMods(Unfinished unfinished, String host, String pin, boolean anew) {
+            boolean goesOn = unfinished != null && unfinished.host.equals(host) && unfinished.pin.equals(pin);
+            return goesOn ? unfinished.withMods : anew;
         }
 
         private static SharedPreferences kept(Context context) {

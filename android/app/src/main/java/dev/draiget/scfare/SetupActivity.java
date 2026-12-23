@@ -237,7 +237,7 @@ public class SetupActivity extends Activity {
                     receiveMods(host, port, code);
                 } else {
                     // A stopped transfer goes on as it began: a link's without the mods it left there.
-                    receive(host, port, code, unfinished == null || unfinished.withMods || !unfinished.is(host, code));
+                    receive(host, port, code, PcShare.Unfinished.withMods(unfinished, host, code, true));
                 }
             }
         };
@@ -267,7 +267,8 @@ public class SetupActivity extends Activity {
      * A link from a computer's share (scfare://share: its QR code's address leads here): takes the game files that
      * aren't on the phone yet at once, and only from an address on a local network. With all of them there it does
      * nothing, and with mods there it leaves the computer's out, so a link can't replace what the phone has: that takes
-     * From computer on this page (receive).
+     * From computer on this page (receive). Opened again after its transfer stopped, it goes on as that began: the mods
+     * there may be the ones it brought.
      */
     private void offerLink(Intent intent) {
         Uri link = intent != null && Intent.ACTION_VIEW.equals(intent.getAction()) ? intent.getData() : null;
@@ -288,8 +289,10 @@ public class SetupActivity extends Activity {
             Toast.makeText(this, R.string.share_have_all, Toast.LENGTH_LONG).show();
             return;
         }
-        String pin = link.getQueryParameter("pin");
-        receive(pc.host, pc.port, pin != null ? pin : "", !PhoneMods.any(GameFiles.home(this)));
+        String given = link.getQueryParameter("pin");
+        String pin = given != null ? given : "";
+        receive(pc.host, pc.port, pin, PcShare.Unfinished.withMods(PcShare.Unfinished.get(this), pc.host, pin,
+            !PhoneMods.any(GameFiles.home(this))));
     }
 
     /**

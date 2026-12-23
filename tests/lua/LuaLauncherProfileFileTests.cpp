@@ -401,16 +401,16 @@ namespace
       list.uiMods[2] = {uid = 'packed', name = 'Packed'}
       function FafLibrary_TakeSharedMods() local given = list list = nil return given end
       launcher.notify = {Add = function(self, kind, title, text) notice = text end}
-      TakeShared(launcher))");
+      TurnOnShared(launcher, TakeShared()))");
     EXPECT_TRUE(Bool("return active.hud and active.units and active.packed == nil and notice == nil"));
     EXPECT_EQ(Str("return dialogs[1].text"), "1 UI mod is on. Not on: Packed (it is not installed).");
 
-    Run("TakeShared(launcher)");
+    Run("TurnOnShared(launcher, TakeShared())");
     EXPECT_TRUE(Bool("return table.getn(dialogs) == 1 and notice == nil")) << "nothing waits any more";
 
-    Run(
-      "list = {format = 'scfa-re profile', version = 1, profile = {}, uiMods = {{uid = 'hud'}}} TakeShared(launcher)"
-    );
+    Run(R"(
+      list = {format = 'scfa-re profile', version = 1, profile = {}, uiMods = {{uid = 'hud'}}}
+      TurnOnShared(launcher, TakeShared()))");
     EXPECT_EQ(Str("return notice"), "1 UI mod is on.");
     EXPECT_EQ(Num("return table.getn(dialogs)"), 1);
   }

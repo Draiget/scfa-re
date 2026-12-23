@@ -433,11 +433,18 @@ function ForShare()
     return Contents({}, mods, Device()), folders
 end
 
---- On the phone, at the launcher's start: turns on the UI mods the app took from a computer, if any, and says so. A
---- notice shows one line, so which mods aren't on is a dialog's to say.
-function TakeShared(launcher)
+--- On the phone, at the launcher's start: the mods the app took from a computer, and any of the player's own that came
+--- back, are in the mods folder from here on. Before a page reads the mods, as FAF then turns off for good each that
+--- isn't on the disk (mods.lua GetSelectedMods). Gives the list for TurnOnShared, nil without one.
+function TakeShared()
     local take = rawget(_G, 'FafLibrary_TakeSharedMods')
-    local file = take and Read(take())
+    return take and take()
+end
+
+--- Turns on the UI mods of TakeShared's list, if any, and says so. A notice shows one line, so which mods aren't on is a
+--- dialog's to say.
+function TurnOnShared(launcher, list)
+    local file = Read(list)
     if not file or not file.uiMods[1] then
         return
     end
