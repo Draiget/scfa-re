@@ -31,4 +31,8 @@ namespace moho
   // on its cells there, wherever the camera looks: nothing in another mode, or where FAF refuses the ground. `append`
   // adds it to what the selected builders do, as Shift does.
   void UI_BuildAt(float x, float y, float z, bool append);
+  // The order that the right button's click on the ground at this world place gives the selection, or the left one's in
+  // the order mode FAF's UI is in, wherever the camera looks; nothing in a mode of another kind. `append` adds it to
+  // what the units do, as Shift does.
+  void UI_OrderAt(float x, float y, float z, bool append);
 } // namespace moho

@@ -174,6 +174,7 @@ namespace platform::touch
       virtual void Distribute() = 0;
       /// Griff: a route from the handle, `count` waypoints, each FAF's right click there, the last on what is there;
       /// all but the first with Shift, the first too with kRailQueue; with FAF's attack-move armed attack-moves.
+      /// One beyond the view's edges, over which the map went on (StrokeOnMap), is an order for the ground there.
       virtual void Route(const float* xs, const float* ys, int count, int rail, bool patrol) = 0;
       /// Griff: the stroke as far as it goes, for the screen: its points (count 0: none, and the handle is free again).
       virtual void StrokeShown(
@@ -185,6 +186,10 @@ namespace platform::touch
         const float* waypointYs,
         int waypoints
       ) = 0;
+      /// Griff Enhanced: a frame with the finger here at a stroke of `count` points, which go with the map they were
+      /// drawn on: where the camera moved, as the game moves it on for a finger at the view's edge, they are where it
+      /// shows their places now, and true. Otherwise false, and nothing changed.
+      [[nodiscard]] virtual bool StrokeOnMap(float x, float y, float* xs, float* ys, int count) = 0;
       /// Griff: the cursor hovers here for the stroke, so that the game shows and says what its end is on.
       virtual void StrokeHover(float x, float y) = 0;
       /// Griff: a stroke or FAF's formation was given up before it gave anything, which the user should see.
@@ -430,6 +435,9 @@ namespace platform::touch
     /// Griff: the game says that the lift of the handle's rest number `rest` gives FAF's Distribute orders: its ring
     /// shows and buzzes and the label above the finger says FAF's own words, while the finger stays within the slop.
     void Distributes(int rest);
+    /// Griff Enhanced: the game drew a frame: a stroke's points go with the map (Mouse::StrokeOnMap), and it goes on
+    /// where the map moved under a finger that rests on the glass.
+    void Frame(Millis time);
     /// Griff: the game says that the finger of the draft's rest number `rest` is on FAF's UI: its rest is the panel's,
     /// as outside the draft, whose lift is FAF's right click there and whose slide the panel's drag.
     void DraftRestOnUi(int rest);
@@ -511,7 +519,7 @@ namespace platform::touch
     static constexpr float kWaypointMm = 15;
     static constexpr float kCornerMm = 2.5f;
     static constexpr float kStrokePointMm = 1;
-    static constexpr int kStrokePoints = 512;
+    static constexpr int kStrokePoints = 2048;
     static constexpr int kMaxWaypoints = 32;
     /// Griff: the moves that the settled lift and a stroke's trim to it look back over.
     static constexpr int kTrail = 8;

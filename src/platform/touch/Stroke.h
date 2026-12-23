@@ -62,6 +62,7 @@ namespace platform::touch::stroke
 
   /// Writes the waypoints of the first `count` points of xs/ys into outX/outY, which have room for `room`, and returns
   /// how many: about one every `step` along the straight, and every corner the finger drew, ending on the stroke's end.
+  /// Where there is no room for all, those between the corners stand further apart.
   int Waypoints(
     const float* xs,
     const float* ys,

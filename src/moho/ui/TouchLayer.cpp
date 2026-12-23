@@ -91,7 +91,7 @@ namespace
   constexpr double kCrowdMm = kNearMm;
   /// Griff Enhanced: how wide a lasso is at least; a narrower loop of the finger is a box's drag.
   constexpr double kLassoMm = 6;
-  /// How near the view's edge a finger that draws a box or takes a waypoint along moves the map on: its half, from
+  /// How near the view's edge a finger that draws or takes something along moves the map on: its half, from
   /// which on it goes at full speed, is where a fingertip is as it touches the edge.
   constexpr double kEdgeMm = 6;
 
@@ -315,6 +315,7 @@ namespace
       const float* waypointYs,
       int waypoints
     ) override;
+    [[nodiscard]] bool StrokeOnMap(float x, float y, float* xs, float* ys, int count) override;
     void StrokeHover(float x, float y) override;
     void StrokeGivenUp() override;
     int Rail() override;
@@ -669,6 +670,7 @@ namespace
       PassDrag();
       if (mGriffPolling) {
         ReadGriff();
+        mTouch.Frame(Now());
       }
     }
 
@@ -705,6 +707,15 @@ namespace
     {
       const int place = PictureY(y);
       return mGriff ? std::max(1, std::min(mPictureHeight - 2, place)) : place;
+    }
+
+    /// Whether a place is in the picture: a stroke's may be beyond its edges, where the map went on.
+    [[nodiscard]] bool InPicture(
+      const float x,
+      const float y
+    ) const
+    {
+      return x >= 0 && y >= 0 && x <= static_cast<float>(mPictureWidth) && y <= static_cast<float>(mPictureHeight);
     }
 
     /// This many mm on the glass in the picture's pixels.
@@ -1728,10 +1739,11 @@ namespace
   {
     std::vector<int> places(static_cast<std::size_t>(2 * std::max(0, count)));
     for (int at = 0; at < count; ++at) {
-      places[static_cast<std::size_t>(2 * at)] = mLayer.FingerX(xs[at]);
-      places[static_cast<std::size_t>(2 * at + 1)] = mLayer.FingerY(ys[at]);
+      const bool inPicture = mLayer.InPicture(xs[at], ys[at]);
+      places[static_cast<std::size_t>(2 * at)] = inPicture ? mLayer.FingerX(xs[at]) : mLayer.PictureX(xs[at]);
+      places[static_cast<std::size_t>(2 * at + 1)] = inPicture ? mLayer.FingerY(ys[at]) : mLayer.PictureY(ys[at]);
     }
-    moho::griff::input::Route(places.data(), count, rail, patrol);
+    moho::griff::input::Route(places.data(), count, rail, patrol, mLayer.StrokeNumber());
   }
 
   void GameMouse::StrokeShown(
@@ -1745,6 +1757,17 @@ namespace
   )
   {
     mLayer.StrokeShown(xs, ys, count, mode, waypointXs, waypointYs, waypoints);
+  }
+
+  bool GameMouse::StrokeOnMap(
+    const float x,
+    const float y,
+    float* const xs,
+    float* const ys,
+    const int count
+  )
+  {
+    return moho::griff::input::StrokeOnMap(mLayer.StrokeNumber(), x, y, xs, ys, count);
   }
 
   void GameMouse::StrokeHover(
