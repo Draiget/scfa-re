@@ -487,7 +487,8 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
   TConVar<int> gTConVar_ui_LayerWhy(
     "ui_LayerWhy",
     "Interface check: logs the next N times a large interface draw differs from the last frame's (ui_DrawLayers): "
-    "which part changed and the first quad that differs. 0 (default) off.",
+    "which part changed and the first quad that differs. It follows the first 8 large draws of a frame by their order, "
+    "on one window. 0 (default) off.",
     &ui_LayerWhy
   );
 
