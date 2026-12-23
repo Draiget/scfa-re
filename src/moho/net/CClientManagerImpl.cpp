@@ -353,7 +353,63 @@ void CMarshaller::SetCommandSource(
   CMessageStream stream{message};
   const auto sourceByte = static_cast<std::uint8_t>(sourceId);
   stream.Write(sourceByte);
+  std::scoped_lock lock(mClientManager->mLock);
+  mClientManager->mLocalStreamSource = sourceId;
   mClientManager->ProcessClients(message);
+}
+
+/**
+ * Added in our engine implementation: see the declaration.
+ */
+void CClientManagerImpl::SetCarriedSources(
+  const BVIntSet& sources
+)
+{
+  std::scoped_lock lock(mLock);
+  mCarriedSources = sources;
+}
+
+namespace
+{
+  void SendSetCommandSource(
+    CClientManagerImpl& manager,
+    const CommandSourceId sourceId
+  )
+  {
+    CMessage message{ECmdStreamOp::CMDST_SetCommandSource};
+    CMessageStream stream{message};
+    stream.Write(static_cast<std::uint8_t>(sourceId));
+    manager.ProcessClients(message);
+  }
+} // namespace
+
+CClientManagerImpl::CarriedOrders::CarriedOrders(
+  CClientManagerImpl& manager,
+  const CommandSourceId source
+)
+  : mManager(manager)
+{
+  mManager.mLock.lock();
+  mActive = mManager.mCarriedSources.Contains(static_cast<unsigned int>(source));
+  if (mActive) {
+    SendSetCommandSource(mManager, source);
+  }
+}
+
+CClientManagerImpl::CarriedOrders::~CarriedOrders()
+{
+  if (mActive) {
+    SendSetCommandSource(mManager, mManager.mLocalStreamSource);
+  }
+  mManager.mLock.unlock();
+}
+
+void CClientManagerImpl::CarriedOrders::Terminate()
+{
+  if (mActive) {
+    CMessage message{ECmdStreamOp::CMDST_CommandSourceTerminated};
+    mManager.ProcessClients(message);
+  }
 }
 
 void CMarshaller::OnCommandSourceTerminated()

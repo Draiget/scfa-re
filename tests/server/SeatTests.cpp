@@ -29,6 +29,7 @@
 #include "moho/net/EClientMsg.h"
 #include "moho/net/ECmdStreamOp.h"
 #include "moho/net/IMessageReceiver.h"
+#include "moho/net/LaunchInfoBuilder.h"
 #include "moho/net/MatchLobbyMsg.h"
 #include "netlink/EngineLinks.h"
 #include "remote/FocusAndCameras.h"
@@ -517,8 +518,237 @@ namespace
     (void)game.Available();
     Check(game.manager->IsEveryoneReady(), "and starts when they have");
   }
+  // Issue #719: a game in which some players don't simulate. The local client and the two seats stand for the
+  // simulating players (a seat's `AppendFromServer` is what a simulating peer's stream delivers); sources 3 and 4
+  // are carried players'.
+  constexpr std::uint32_t kCarriedOneSource = 3u;
+  constexpr std::uint32_t kCarriedTwoSource = 4u;
+
+  struct SCarryGame : SGame
+  {
+    explicit SCarryGame(
+      const bool withCarried = true
+    )
+      : marshaller(manager.get())
+    {
+      if (withCarried) {
+        moho::BVIntSet carried{};
+        (void)carried.Add(kCarriedOneSource);
+        (void)carried.Add(kCarriedTwoSource);
+        manager->SetCarriedSources(carried);
+      }
+      marshaller.SetCommandSource(kServerSource);
+    }
+
+    void Beat()
+    {
+      IssueBeats(1);
+      const int beat = Available();
+      manager->UpdateStates(beat);
+    }
+
+    static void Claim(
+      CServerClient& peer,
+      const std::uint32_t source
+    )
+    {
+      moho::CMessage message(ECmdStreamOp::CMDST_SetCommandSource);
+      moho::CMessageStream stream(message);
+      stream.Write(static_cast<std::uint8_t>(source));
+      peer.AppendFromServer(message);
+    }
+
+    static void Send(
+      CServerClient& peer,
+      const ECmdStreamOp op
+    )
+    {
+      moho::CMessage message(op);
+      peer.AppendFromServer(message);
+    }
+
+    /** The source each `op` reached the sim under, in order. */
+    [[nodiscard]] std::vector<int> SourcesOf(
+      const ECmdStreamOp op
+    ) const
+    {
+      std::vector<int> sources;
+      int source = -1;
+      for (const CMergedStream::SEntry& entry : merged.mEntries) {
+        if (entry.source >= 0) {
+          source = entry.source;
+        } else if (entry.type == static_cast<std::uint8_t>(op)) {
+          sources.push_back(source);
+        }
+      }
+      return sources;
+    }
+
+    moho::CMarshaller marshaller;
+  };
+
+  void TheLocalPlayersGameSendsACarriedPlayersOrders()
+  {
+    SCarryGame game;
+    {
+      moho::CClientManagerImpl::CarriedOrders carried(*game.manager, kCarriedOneSource);
+      Check(carried.Active(), "a carried player's source is taken");
+      game.marshaller.RequestPause();
+    }
+    game.marshaller.Resume();
+    game.Beat();
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_RequestPause) == std::vector<int>{static_cast<int>(kCarriedOneSource)},
+      "the carried player's order reaches the sim under its own source"
+    );
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_Resume) == std::vector<int>{static_cast<int>(kServerSource)},
+      "and the local player's next order under the local player's"
+    );
+
+    {
+      moho::CClientManagerImpl::CarriedOrders notCarried(*game.manager, kSeatTwoSource);
+      Check(!notCarried.Active(), "a simulating player's source is not taken");
+      game.marshaller.RequestPause();
+    }
+    game.Beat();
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_RequestPause).back() == static_cast<int>(kServerSource),
+      "what is sent then goes out as the local player's own"
+    );
+  }
+
+  void ASimulatingPeerSpeaksForACarriedPlayer()
+  {
+    SCarryGame game;
+    SCarryGame::Claim(*game.one, kCarriedTwoSource);
+    SCarryGame::Send(*game.one, ECmdStreamOp::CMDST_RequestPause);
+    SCarryGame::Claim(*game.one, kSeatOneSource);
+    SCarryGame::Send(*game.one, ECmdStreamOp::CMDST_Resume);
+    game.Beat();
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_RequestPause) == std::vector<int>{static_cast<int>(kCarriedTwoSource)},
+      "a peer's stream may name a carried player"
+    );
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_Resume) == std::vector<int>{static_cast<int>(kSeatOneSource)},
+      "and go back to the peer's own source"
+    );
+
+    // Another simulating player's source stays refused, and so does a carried one in a game with none.
+    SCarryGame::Claim(*game.one, kSeatTwoSource);
+    SCarryGame::Send(*game.one, ECmdStreamOp::CMDST_SingleStep);
+    game.Beat();
+    Check(game.merged.Count(ECmdStreamOp::CMDST_SingleStep) == 0, "a peer can't speak for another simulating player");
+
+    SCarryGame plain(false);
+    SCarryGame::Claim(*plain.one, kCarriedTwoSource);
+    SCarryGame::Send(*plain.one, ECmdStreamOp::CMDST_RequestPause);
+    plain.Beat();
+    Check(plain.merged.Count(ECmdStreamOp::CMDST_RequestPause) == 0, "with no carried players the claim is refused");
+  }
+
+  void ACarriedPlayerOutlivesItsHost()
+  {
+    SCarryGame game;
+    SCarryGame::Claim(*game.one, kCarriedOneSource);
+    SCarryGame::Send(*game.one, ECmdStreamOp::CMDST_RequestPause);
+    game.Beat();
+    game.one->Eject();
+    game.Beat();
+    game.Beat();
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_CommandSourceTerminated) == std::vector<int>{static_cast<int>(kSeatOneSource)},
+      "an ejected host ends its own source and no carried player's"
+    );
+
+    SCarryGame::Claim(*game.two, kCarriedOneSource);
+    SCarryGame::Send(*game.two, ECmdStreamOp::CMDST_Resume);
+    game.Beat();
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_Resume) == std::vector<int>{static_cast<int>(kCarriedOneSource)},
+      "another simulating player then sends the carried player's orders"
+    );
+  }
+
+  void ACarriedPlayerThatLeavesEndsItsOwnSource()
+  {
+    SCarryGame game;
+    {
+      moho::CClientManagerImpl::CarriedOrders carried(*game.manager, kCarriedOneSource);
+      carried.Terminate();
+    }
+    game.marshaller.RequestPause();
+    game.Beat();
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_CommandSourceTerminated) ==
+        std::vector<int>{static_cast<int>(kCarriedOneSource)},
+      "the sim is told the carried player left"
+    );
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_RequestPause) == std::vector<int>{static_cast<int>(kServerSource)},
+      "and its host's own orders still reach the sim"
+    );
+    Check(game.manager->mLocalClient->NoEjectionPending(), "the host itself stays in the game");
+  }
+
+  void TheCarryPlanIsChecked()
+  {
+    const std::vector<std::int32_t> owners{10, 11, 12, 13};
+    const auto carried = [](const std::int32_t uid, const std::int32_t host) {
+      moho::SLaunchCarried entry;
+      entry.uid = uid;
+      entry.hostUid = host;
+      return entry;
+    };
+    using Plan = std::vector<moho::SLaunchCarried>;
+    Check(moho::CarryPlanFits(Plan{}, owners, 10), "no carried players: a plain game");
+    Check(moho::CarryPlanFits(Plan{carried(12, 10), carried(13, 11)}, owners, 10), "two hosts, one carried each");
+    Check(moho::CarryPlanFits(Plan{carried(12, 10), carried(13, 10)}, owners, 11), "one host carries two");
+    Check(!moho::CarryPlanFits(Plan{carried(10, 11)}, owners, 10), "the local player simulates");
+    Check(!moho::CarryPlanFits(Plan{carried(12, 13), carried(13, 10)}, owners, 10), "a host isn't carried itself");
+    Check(!moho::CarryPlanFits(Plan{carried(12, 99)}, owners, 10), "a host is in the game");
+    Check(!moho::CarryPlanFits(Plan{carried(99, 10)}, owners, 10), "a carried player is in the game");
+    Check(!moho::CarryPlanFits(Plan{carried(12, 10), carried(12, 11)}, owners, 10), "and has one host");
+    Check(!moho::CarryPlanFits(Plan{carried(12, 12)}, owners, 10), "which isn't itself");
+  }
 } // namespace
 
+TEST(
+  Carried_Players,
+  TheLocalPlayersGameSendsACarriedPlayersOrders
+)
+{
+  TheLocalPlayersGameSendsACarriedPlayersOrders();
+}
+TEST(
+  Carried_Players,
+  ASimulatingPeerSpeaksForACarriedPlayer
+)
+{
+  ASimulatingPeerSpeaksForACarriedPlayer();
+}
+TEST(
+  Carried_Players,
+  ACarriedPlayerOutlivesItsHost
+)
+{
+  ACarriedPlayerOutlivesItsHost();
+}
+TEST(
+  Carried_Players,
+  ACarriedPlayerThatLeavesEndsItsOwnSource
+)
+{
+  ACarriedPlayerThatLeavesEndsItsOwnSource();
+}
+TEST(
+  Carried_Players,
+  TheCarryPlanIsChecked
+)
+{
+  TheCarryPlanIsChecked();
+}
 TEST(
   Existing_Seat,
   Policy
