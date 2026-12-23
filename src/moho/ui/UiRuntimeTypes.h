@@ -29,6 +29,7 @@
 #include "moho/resource/blueprints/RUnitBlueprintCapabilityEnums.h"
 #include "moho/script/CScriptObject.h"
 #include "moho/ui/UiKeptBlocks.h"
+#include "moho/ui/UiQuietFrames.h"
 #include "moho/ui/UiStateTypes.h"
 #include "moho/math/Quaternion.h"
 
@@ -1270,6 +1271,9 @@ namespace moho
     void LookChanged() noexcept
     {
       mLookFrame = gUiKeptFrame;
+      if (mWatched) {
+        UI_WatchedChanged();
+      }
       if (mKeptBlock != 0u) {
         UI_KeptBlockStale(mKeptBlock);
         mKeptBlock = 0u;
@@ -1278,6 +1282,10 @@ namespace moho
     /// The frame it last changed, and the block it is kept in (0: none).
     std::uint32_t mLookFrame = 0;
     std::uint32_t mKeptBlock = 0;
+    /// Added in our engine implementation (UiQuietFrames.h): ScfaUi_Edges reads it, so its changes are counted; and its
+    /// own OnFrame is called on such a change only.
+    bool mWatched = false;
+    bool mFrameOnChange = false;
 
   private:
     [[nodiscard]] float LayoutRead(LayoutField field); // Layout when the copy can't be used yet

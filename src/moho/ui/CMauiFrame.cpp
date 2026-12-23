@@ -1,7 +1,9 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/ui/UiPrivate.h"
+#include "moho/render/UiBackdrop.h"
 #include "moho/ui/UiKeptBlocks.h"
+#include "moho/ui/UiQuietFrames.h"
 #include "moho/ui/UiTransition.h"
 #include "moho/ui/UiShownList.h"
 
@@ -435,6 +437,95 @@ namespace moho
     "and draws it again without visiting them; 0 visits every shown control each frame. The same pixels.",
     &ui_KeptBlocks
   );
+
+  bool ui_QuietFrames = true;
+
+  TConVar<bool> gTConVar_ui_QuietFrames(
+    "ui_QuietFrames",
+    "Interface: 1 (default) calls the per-frame Lua of the panel frames and their glass only when a panel moved, "
+    "faded, "
+    "was shown or hidden (and every 15th frame); 0 calls it every frame. The same results.",
+    &ui_QuietFrames
+  );
+
+  bool ui_QuietFramesVerify = false;
+
+  TConVar<bool> gTConVar_ui_QuietFramesVerify(
+    "ui_QuietFramesVerify",
+    "Interface check, slower: 1 makes the calls ui_QuietFrames leaves out as well and logs each that finds a panel "
+    "changed; 0 (default) off.",
+    &ui_QuietFramesVerify
+  );
+
+  namespace
+  {
+    std::uint64_t sWatchedChanges = 0u;
+    bool sQuietFrameChecked = false;
+    std::unordered_map<const CMauiControl*, UiQuietFrames> sQuietFrames; // of controls with mFrameOnChange
+  } // namespace
+
+  void UI_WatchedChanged() noexcept
+  {
+    ++sWatchedChanges;
+  }
+
+  std::uint64_t UI_WatchedChanges() noexcept
+  {
+    return sWatchedChanges + UI_ShownListChanges(); // both only grow
+  }
+
+  bool UI_QuietFrameChecked() noexcept
+  {
+    return sQuietFrameChecked;
+  }
+
+  void UI_FrameOnChange(
+    CMauiControl& control,
+    const int most
+  )
+  {
+    control.mFrameOnChange = true;
+    sQuietFrames[&control].Ask(most);
+  }
+
+  void UI_QuietFramesForget(
+    const CMauiControl& control
+  )
+  {
+    if (control.mWatched) {
+      UI_WatchedChanged();
+    }
+    if (control.mFrameOnChange) {
+      sQuietFrames.erase(&control);
+    }
+  }
+
+  bool UI_SkipQuietFrame(
+    CMauiControl& control,
+    float& seconds
+  )
+  {
+    sQuietFrameChecked = false;
+    if (!control.mFrameOnChange) {
+      return false;
+    }
+    const auto found = sQuietFrames.find(&control);
+    if (!ui_QuietFrames || found == sQuietFrames.end()) {
+      return false;
+    }
+    const float frame = seconds;
+    if (!found->second.Skip(UI_WatchedChanges(), seconds)) {
+      return false;
+    }
+    if (ui_QuietFramesVerify) {
+      sQuietFrameChecked = true;
+      seconds = frame;
+      return false;
+    }
+    UI_KeepBackdropAreas();
+    SCFA_PROFILE_COUNT("ui.onframe.quiet", 1);
+    return true;
+  }
 
   bool ui_KeptBlocksVerify = false;
 
@@ -1014,11 +1105,15 @@ void moho::CMauiFrame::Frame(
       ++invisible;
     }
     if (!currentControl->mInvisible && currentControl->mNeedsFrameUpdate) {
+      float seconds = deltaSeconds;
+      if (UI_SkipQuietFrame(*currentControl, seconds)) {
+        continue;
+      }
       ++ticked;
       if (profiling) {
-        ProfiledControlFrame(currentControl, deltaSeconds);
+        ProfiledControlFrame(currentControl, seconds);
       } else {
-        currentControl->Frame(deltaSeconds);
+        currentControl->Frame(seconds);
       }
     }
   }

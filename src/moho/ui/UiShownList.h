@@ -35,6 +35,9 @@ namespace moho
   /** A control's hidden flag changed, or a draw list was rebuilt: kept lists are stale. */
   void UI_ShownListStale() noexcept;
 
+  /** How often UI_ShownListStale was called. */
+  [[nodiscard]] std::uint64_t UI_ShownListChanges() noexcept;
+
   /** A control was made under `root`: it is on no list yet, so the root's next depth refresh walks every control,
    *  which finds it as the walk always did (its depth changes, and the draw list is rebuilt). */
   void UI_ShownListControlAdded(const CMauiControl* root) noexcept;

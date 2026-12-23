@@ -1910,6 +1910,7 @@ moho::CMauiControl::~CMauiControl()
 
   // Added in our engine implementation: no transition may name this control once it is gone.
   UI_ForgetTransitions(this);
+  UI_QuietFramesForget(*this);
 
   mInvalidated = true;
 
@@ -2828,6 +2829,11 @@ namespace moho
   void UI_ShownListStale() noexcept
   {
     ++gShownGeneration;
+  }
+
+  std::uint64_t UI_ShownListChanges() noexcept
+  {
+    return gShownGeneration;
   }
 
   void UI_ShownListControlAdded(

@@ -1057,6 +1057,7 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/UiVecLuaPictures.cpp
   moho/ui/UiVecSvg.cpp
   moho/ui/UiKeptBlocks.cpp
+  moho/ui/UiQuietFrames.cpp
   moho/ui/UiRasterCache.cpp
   moho/ui/UiTransition.cpp
   moho/ui/UiTransitionSpec.cpp
