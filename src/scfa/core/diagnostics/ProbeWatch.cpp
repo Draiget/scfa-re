@@ -60,6 +60,20 @@ namespace scfa::diag
       return address & ~static_cast<std::uintptr_t>(sizeof(Watched) - 1);
     }
 
+    /** Copies the value at <address>; false when it can't be read, also when another thread frees it meanwhile. */
+    template <class T>
+    bool CopyFrom(
+      const std::uintptr_t address,
+      T& value
+    )
+    {
+      SIZE_T copied = 0;
+      const BOOL read = ::ReadProcessMemory(
+        ::GetCurrentProcess(), reinterpret_cast<const void*>(address), &value, sizeof(value), &copied
+      );
+      return read != FALSE && copied == sizeof(value);
+    }
+
     struct Watch
     {
       std::uintptr_t address = 0;     // dword-rounded
@@ -398,10 +412,9 @@ namespace scfa::diag
         } else if (!regValue(inner, base)) {
           return false;
         }
-        if (::IsBadReadPtr(reinterpret_cast<void*>(base), sizeof(void*)) != FALSE) {
+        if (!CopyFrom(base, address)) {
           return false;
         }
-        address = *reinterpret_cast<std::uintptr_t*>(base);
         index = close + 1;
       } else {
         char regCopy[16] = {};
@@ -454,17 +467,8 @@ namespace scfa::diag
         (void)::sprintf_s(addressText, sizeof(addressText), "%llX", static_cast<unsigned long long>(watch.address));
       }
 
-      // Any address can be watched, and another thread can free it: the copy fails then, where a read would crash.
       Watched writtenValue = 0;
-      SIZE_T copied = 0;
-      const BOOL read = ::ReadProcessMemory(
-        ::GetCurrentProcess(),
-        reinterpret_cast<const void*>(watch.address),
-        &writtenValue,
-        sizeof(writtenValue),
-        &copied
-      );
-      if (read == FALSE || copied != sizeof(writtenValue)) {
+      if (!CopyFrom(watch.address, writtenValue)) {
         writtenValue = 0;
       }
 
@@ -651,7 +655,8 @@ namespace scfa::diag
 
       s.watches[armedCount].armed = true;
       s.watches[armedCount].address = address;
-      s.watches[armedCount].baseAddress = (plus != nullptr) ? base : 0;
+      // Rounding can put the start before the base: the report then names the address alone, not a negative offset.
+      s.watches[armedCount].baseAddress = (plus != nullptr && address >= base) ? base : 0;
       ++armedCount;
 
       if (comma == nullptr) {
