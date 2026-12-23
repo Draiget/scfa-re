@@ -46,6 +46,13 @@ set_target_properties(scfa_lobby_wire_tests PROPERTIES FOLDER "Tests/Net")
 add_test(NAME lobby_wire COMMAND scfa_lobby_wire_tests)
 set_tests_properties(lobby_wire PROPERTIES LABELS "Net")
 
+# Who simulates and who carries whom in a game where the slower PCs are carried (moho/net/CarryChoice.h, issue #722).
+add_executable(scfa_carry_choice_tests EXCLUDE_FROM_ALL net/CarryChoiceTests.cpp)
+target_link_libraries(scfa_carry_choice_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_carry_choice_tests PROPERTIES FOLDER "Tests/Net")
+add_test(NAME carry_choice COMMAND scfa_carry_choice_tests)
+set_tests_properties(carry_choice PROPERTIES LABELS "Net")
+
 # A multiplayer save passed over the lobby link to a player who hasn't got it (moho/net/SessionSave.cpp, issue #576):
 # host and player in one process.
 add_executable(scfa_session_save_transfer_tests EXCLUDE_FROM_ALL net/SessionSaveTransferTests.cpp)
@@ -172,6 +179,15 @@ target_link_libraries(scfa_adapter_pick_tests PRIVATE gtest_main)
 set_target_properties(scfa_adapter_pick_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME adapter_pick COMMAND scfa_adapter_pick_tests)
 set_tests_properties(adapter_pick PROPERTIES LABELS "Render")
+
+# Added in our engine implementation (d3d_StateFilter): which state calls a recording command list already holds
+# (src/scfa/gal/backends/common/RepeatedState.h), header-only, no device.
+add_executable(scfa_repeated_state_tests EXCLUDE_FROM_ALL gal/RepeatedStateTests.cpp)
+target_include_directories(scfa_repeated_state_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_repeated_state_tests PRIVATE gtest_main)
+set_target_properties(scfa_repeated_state_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME repeated_state COMMAND scfa_repeated_state_tests)
+set_tests_properties(repeated_state PROPERTIES LABELS "Render")
 
 # Added in our engine implementation: the stable shadow box (ren_ShadowStable) and the ground outside the view
 # that shades it (ren_ShadowGround), pure maths with no device.
@@ -1191,11 +1207,15 @@ set_tests_properties(ui_art PROPERTIES LABELS "UI")
 # The interface's vector shapes (moho/ui/UiShape.h): signed distances, layers and quads the GPU draws them from;
 # its transitions' easing (moho/ui/UiTransition.h); when the busy spinner shows (moho/ui/UiBusy.h); which units show
 # bars (moho/ui/UnitBars.h); the list of interface images prefetched while a game loads
-# (moho/render/textures/UiTexturePrefetch.h); and the range rings' grid (moho/render/RangeField.h).
+# (moho/render/textures/UiTexturePrefetch.h); the range rings' grid (moho/render/RangeField.h); and
+# the draw passes' kept blocks (moho/ui/UiKeptBlocks.h).
 add_executable(
   scfa_ui_shape_tests EXCLUDE_FROM_ALL ui/UiShapeTests.cpp ui/UiShapeLuaTests.cpp ui/UiTransitionTests.cpp
   ui/UiRgbaAtlasTests.cpp ui/UiVecPackTests.cpp ui/UiVecSvgTests.cpp ui/UiRasterCacheTests.cpp ui/UiBusyTests.cpp
   ui/UiTexturePrefetchTests.cpp ui/UnitBarsTests.cpp ui/RangeFieldTests.cpp
+  ui/UiKeptBlocksTests.cpp
+  ui/UiFrameListTests.cpp
+  ui/UiQuietFramesTests.cpp
 )
 target_link_libraries(scfa_ui_shape_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_ui_shape_tests PROPERTIES FOLDER "Tests/UI")

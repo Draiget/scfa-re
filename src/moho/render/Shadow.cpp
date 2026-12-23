@@ -11,6 +11,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/RenderProfiler.h"
 #include "scfa/gal/effects/ShadowCascades.h"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/ID3DDeviceResources.h"
@@ -1078,17 +1079,6 @@ namespace moho
       PublishCascades(vectors);
     }
 
-    // The height field the ray scene traces: none when the terrain isn't drawn (ren_Terrain off, or only its
-    // surface off).
-    const CHeightField* RaySceneHeightField()
-    {
-      IWldTerrainRes* const terrainRes = REN_GetTerrainRes();
-      if (!ren_Terrain || !ren_TerrainSurface || terrainRes == nullptr || terrainRes->mMap == nullptr) {
-        return nullptr;
-      }
-      return terrainRes->mMap->mHeightField.get();
-    }
-
     // Added in our engine implementation: a frame without a shadow map (shadows off, or zoomed out past them) builds
     // the ray scene from the view's own batch, so ray water, ambient occlusion and bounce light don't need shadows.
     void SubmitRaysWithoutShadowMap(
@@ -1100,14 +1090,32 @@ namespace moho
         RayScene::PublishOff();
         return;
       }
+      // Changed in our engine implementation (ren_RayViewBatch): the view gathers the same meshes for its own
+      // drawing a moment later, so the scene waits for that batch instead of gathering them here as well.
+      if (ren_RayViewBatch > 0) {
+        scene.WaitForViewBatch();
+        return;
+      }
       MeshRenderer* const meshRenderer = MeshRenderer::GetInstance();
       // A copy: clutter is batched only for the camera it was laid out for (the view's, jittered under TAA), so it
       // stays out of this scene as it stays out of the shadow pass's, whether TAA is on or not.
       const GeomCamera3 camera = viewCamera;
-      meshRenderer->Batch(REN_GetGameTick(), REN_GetSimDeltaSeconds(), camera, camera.viewport.r[1]);
+      {
+        const scfa::gal::RenderProfileScope profileBatch("ShadowBatch");
+        meshRenderer->Batch(REN_GetGameTick(), REN_GetSimDeltaSeconds(), camera, camera.viewport.r[1]);
+      }
       (void)scene.Submit(*meshRenderer, meshRenderer->meshes, RaySceneHeightField());
     }
   } // namespace
+
+  const CHeightField* RaySceneHeightField()
+  {
+    IWldTerrainRes* const terrainRes = REN_GetTerrainRes();
+    if (!ren_Terrain || !ren_TerrainSurface || terrainRes == nullptr || terrainRes->mMap == nullptr) {
+      return nullptr;
+    }
+    return terrainRes->mMap->mHeightField.get();
+  }
 
   /**
    * Draws the shadow map for this frame: terrain depth first, then every mesh, both from the light camera
@@ -1206,37 +1214,51 @@ namespace moho
         device->SetViewport(&tilePos, &tileSize, savedMinDepth, savedMaxDepth);
         const GeomCamera3& camera = (tile == 0) ? mCamera : sCascadeFrame.cameras[tile - 1];
         if (terrainInMap) {
+          const scfa::gal::RenderProfileScope profileGround("ShadowGround");
           terrain->DrawTerrainDepth(camera);
         }
         // Changed in our engine implementation (ren_ShadowTileReuse): a finer tile's box lies inside the
         // whole-view tile's, in the same light space and depth range, so its meshes are the whole-view tile's
         // that fall in its box.
-        if (tile > 0 && ren_ShadowTileReuse) {
-          meshRenderer->BatchFromSaved(REN_GetGameTick(), REN_GetSimDeltaSeconds(), camera, sWholeTileBatch);
-        } else {
-          meshRenderer->Batch(
-            REN_GetGameTick(), REN_GetSimDeltaSeconds(), camera, viewCamera.viewport.r[1], MeshAutoLodPixels(viewCamera)
-          );
-          if (tile == 0 && ren_ShadowTileReuse && sCascadeFrame.finer > 0) {
-            meshRenderer->SaveBatch(sWholeTileBatch);
+        {
+          const scfa::gal::RenderProfileScope profileBatch("ShadowBatch");
+          if (tile > 0 && ren_ShadowTileReuse) {
+            meshRenderer->BatchFromSaved(REN_GetGameTick(), REN_GetSimDeltaSeconds(), camera, sWholeTileBatch);
+          } else {
+            meshRenderer->Batch(
+              REN_GetGameTick(),
+              REN_GetSimDeltaSeconds(),
+              camera,
+              viewCamera.viewport.r[1],
+              MeshAutoLodPixels(viewCamera)
+            );
+            if (tile == 0 && ren_ShadowTileReuse && sCascadeFrame.finer > 0) {
+              meshRenderer->SaveBatch(sWholeTileBatch);
+            }
           }
         }
         if (tile == 0) {
           submitRays();
         }
+        const scfa::gal::RenderProfileScope profileDepth("ShadowMeshes");
         meshRenderer->RenderDepth(camera, meshRenderer->meshes);
       }
     } else {
       bindTargetWithBorder(mShadowMap);
 
       if (terrainInMap) {
+        const scfa::gal::RenderProfileScope profileGround("ShadowGround");
         terrain->DrawTerrainDepth(mCamera);
       }
 
-      meshRenderer->Batch(
-        REN_GetGameTick(), REN_GetSimDeltaSeconds(), mCamera, viewCamera.viewport.r[1], MeshAutoLodPixels(viewCamera)
-      );
+      {
+        const scfa::gal::RenderProfileScope profileBatch("ShadowBatch");
+        meshRenderer->Batch(
+          REN_GetGameTick(), REN_GetSimDeltaSeconds(), mCamera, viewCamera.viewport.r[1], MeshAutoLodPixels(viewCamera)
+        );
+      }
       submitRays();
+      const scfa::gal::RenderProfileScope profileDepth("ShadowMeshes");
       meshRenderer->RenderDepth(mCamera, meshRenderer->meshes);
     }
     gShadowCasterRegion.active = false;

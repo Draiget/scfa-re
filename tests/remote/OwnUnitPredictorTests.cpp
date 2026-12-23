@@ -84,9 +84,11 @@ namespace
     std::int32_t depth = 2;
     std::int32_t lead = 6;
     bool leadsReaction = false;
-    std::int32_t fed = -1; // the newest beat fed
+    std::int32_t fed = -1;      // the newest beat fed
+    bool dataWhenUnled = false; // a unit the predictor doesn't draw is shown from the data (an aircraft not ahead)
+    std::uint64_t unled = 0;    // ticks it was
     SPredictMotion motion = Tank();
-    std::vector<SSynthTransform> shown; // every tick's `cur`
+    std::vector<SSynthTransform> shown;       // every tick's `cur`
     std::function<bool(std::int32_t)> ticks;  // whether the sim ticked in a beat; none: in every beat
     std::function<bool(std::int32_t)> lost;   // whether a beat's view never comes; none: every view comes
     std::function<void(std::int32_t)> onBeat; // what else a beat's view brings (a route), before the beat ends
@@ -111,8 +113,20 @@ namespace
       predictor.BeginDisplay(newest - depth, lead + (leadsReaction ? predictor.ReactionBeats() : 0), true);
       SSynthTransform last;
       SSynthTransform cur;
-      ASSERT_TRUE(predictor.Display(kTank, last, cur));
-      if (!shown.empty()) {
+      const bool led = predictor.Display(kTank, last, cur);
+      if (!led && dataWhenUnled) {
+        // Drawn from the data, as the game draws a unit the predictor leaves alone.
+        last = place(newest - depth - 1);
+        cur = place(newest - depth);
+        ++unled;
+      } else {
+        ASSERT_TRUE(led);
+      }
+      if (!shown.empty() && dataWhenUnled) {
+        // Handed back to the data, a fading correction may be let go a hundredth of a unit early.
+        EXPECT_NEAR(last.px, shown.back().px, 0.011f);
+        EXPECT_NEAR(last.pz, shown.back().pz, 0.011f);
+      } else if (!shown.empty()) {
         EXPECT_FLOAT_EQ(last.px, shown.back().px);
         EXPECT_FLOAT_EQ(last.pz, shown.back().pz);
       }
@@ -3000,4 +3014,518 @@ TEST(
   EXPECT_GE(patrol[1], kSpeed * 0.1f * 0.95f); // at the server's pace up to the point
   EXPECT_LT(move[1], kSpeed * 0.1f * 0.85f);   // a move brakes for it
   EXPECT_EQ(patrol[2], 0.0f);
+}
+
+namespace
+{
+  /** A gunship: an aircraft that isn't winged, in the air. */
+  [[nodiscard]] SPredictMotion Gunship()
+  {
+    SPredictMotion motion;
+    motion.maxSpeed = 13.5f;
+    motion.airMove = 0.8f;
+    motion.airDamping = 2.0f;
+    motion.hover = true;
+    motion.airborne = true;
+    motion.leads = true;
+    return motion;
+  }
+
+  /**
+   * The server's gunship by the sim's hover rule: beat by beat from (0, 0), flown at `target(beat)` (none: as it
+   * goes), places rounded to the wire's 1/64 unit.
+   */
+  [[nodiscard]] std::vector<SSynthTransform> HoverTrack(
+    const std::int32_t beats,
+    const std::function<std::optional<std::array<float, 2>>(std::int32_t, float, float)>& target,
+    const float startSpeed = 0.0f
+  )
+  {
+    const SPredictMotion motion = Gunship();
+    std::vector<SSynthTransform> track;
+    float x = 0.0f;
+    float z = 0.0f;
+    float vx = startSpeed;
+    float vz = 0.0f;
+    for (std::int32_t beat = 0; beat < beats; ++beat) {
+      if (beat > 0) {
+        const float ux = vx;
+        const float uz = vz;
+        if (const auto at = target(beat, x, z)) {
+          const float dx = (*at)[0] - x;
+          const float dz = (*at)[1] - z;
+          const float distance = std::sqrt(dx * dx + dz * dz);
+          const float wanted = std::min(distance, motion.maxSpeed);
+          const float over = std::max(wanted, 1.0f);
+          const float damping =
+            motion.maxSpeed <= over ? motion.airMove : std::min(motion.maxSpeed / over, motion.airDamping);
+          const float scale = distance > 1e-6f ? wanted / distance : 0.0f;
+          vx += (dx * scale * motion.airMove - vx * damping) * 0.1f;
+          vz += (dz * scale * motion.airMove - vz * damping) * 0.1f;
+        }
+        x += (ux + vx) * 0.05f;
+        z += (uz + vz) * 0.05f;
+      }
+      SSynthTransform t = At(std::round(x * 64.0f) / 64.0f, std::round(z * 64.0f) / 64.0f);
+      t.py = 10.0f;
+      track.push_back(t);
+    }
+    return track;
+  }
+
+  struct SHoverRun
+  {
+    std::int32_t firstMove = -1; // the first wall beat the shown aircraft moved, after the click
+    float mostOff = 0.0f;        // the shown place against the server's at the beat shown, at most
+    float lastOff = 0.0f;
+    float mostStep = 0.0f;   // the longest step shown a tick
+    float mostBack = 0.0f;   // the longest step shown against the way it flies
+    std::uint64_t led = 0;   // ticks it was shown ahead
+    std::uint64_t drawn = 0; // ticks the predictor drew it at all (the rest are the data's)
+    std::uint64_t snaps = 0;
+  };
+
+  /** Plays `track` to a client that clicks at wall beat `click` (`send`), ticking to `until`. */
+  [[nodiscard]] SHoverRun PlayHover(
+    const std::vector<SSynthTransform>& track,
+    const SPredictMotion& motion,
+    const std::int32_t click,
+    const std::int32_t applied,
+    const std::int32_t until,
+    const std::function<void(COwnUnitPredictor&)>& send,
+    const std::int32_t offFrom = 14,                             // the gap counts from this many ticks after the click
+    const std::function<void(COwnUnitPredictor&)>& earlier = {}, // an order given at wall beat 6, answered for beat 8
+    const bool leadAircraft = true                               // the switch `net_ClientPredictAir`
+  )
+  {
+    SRig rig;
+    rig.motion = motion;
+    SPredictConfig config = rig.predictor.Config();
+    config.leadAircraft = leadAircraft;
+    rig.predictor.SetConfig(config);
+    rig.dataWhenUnled = true;
+    rig.place = [&track](const std::int32_t beat) {
+      return track[static_cast<std::size_t>(
+        std::clamp<std::int32_t>(beat, 0, static_cast<std::int32_t>(track.size()) - 1)
+      )];
+    };
+    SHoverRun out;
+    for (std::int32_t now = 3; now < until; ++now) {
+      if (now == 6 && earlier) {
+        earlier(rig.predictor);
+      }
+      if (now == 8 && earlier) {
+        rig.predictor.OnCommandAnswered(8);
+      }
+      if (now == click && send) {
+        send(rig.predictor);
+      }
+      if (now == click + 2 && send) {
+        rig.predictor.OnCommandAnswered(applied);
+      }
+      const std::uint64_t ledBefore = rig.predictor.Stats().hoverLedDisplayed;
+      rig.Tick(now);
+      const std::size_t n = rig.shown.size();
+      const bool ledNow = rig.predictor.Stats().hoverLedDisplayed > ledBefore;
+      out.led += ledNow ? 1u : 0u;
+      if (n >= 2u) {
+        const float step = rig.shown[n - 1u].px - rig.shown[n - 2u].px;
+        out.mostStep = std::max(out.mostStep, std::abs(step));
+        out.mostBack = std::max(out.mostBack, -step);
+        if (now >= click && out.firstMove < 0 && std::abs(step) > 0.01f) {
+          out.firstMove = now;
+        }
+      }
+      // Shown ahead, it stands for the beat its own lead reaches (a part of a beat while that grows or shrinks).
+      if (ledNow && now >= click + offFrom) {
+        const float own = rig.predictor.ShownLeadOf(kTank);
+        const auto whole = static_cast<std::int32_t>(std::floor(own));
+        SSynthTransform at = rig.place(now - rig.latency - rig.depth + whole);
+        const SSynthTransform next = rig.place(now - rig.latency - rig.depth + whole + 1);
+        at.px += (next.px - at.px) * (own - static_cast<float>(whole));
+        at.pz += (next.pz - at.pz) * (own - static_cast<float>(whole));
+        const float off = Gap(rig.shown.back(), at);
+        out.mostOff = std::max(out.mostOff, off);
+        out.lastOff = off;
+      }
+    }
+    out.snaps = rig.predictor.Stats().snaps;
+    out.drawn = rig.predictor.Stats().hoverDisplayed;
+    EXPECT_EQ(rig.predictor.Stats().answerOrderLost, 0u);
+    return out;
+  }
+} // namespace
+
+// A gunship is flown by the sim's hover rule. Sent to a point from rest it starts as the data shows it (eight ticks
+// after the click: the sim holds a starting aircraft back, so a start at the click would be drawn back), and once it
+// is under way it is led and drawn where the server has it at the beat shown.
+TEST(
+  OwnUnitPredictor,
+  AHoverAircraftStartsWithTheDataAndIsLedOnceUnderWay
+)
+{
+  constexpr std::int32_t kClick = 20;
+  constexpr std::int32_t kApplied = 22;
+  const auto track = HoverTrack(140, [](const std::int32_t beat, float, float) {
+    return beat >= kApplied + 2 ? std::optional<std::array<float, 2>>({60.0f, 0.0f}) : std::nullopt;
+  });
+  const auto send = [](COwnUnitPredictor& predictor) {
+    COwnUnitPredictor::SSentCommand command;
+    command.move = true;
+    command.ids = {kTank};
+    command.x = 60.0f;
+    command.expectedBeat = kApplied;
+    predictor.OnCommandSent(command);
+  };
+  const SHoverRun led = PlayHover(track, Gunship(), kClick, kApplied, 130, send, 0);
+  RecordProperty("firstMove", std::to_string(led.firstMove));
+  RecordProperty("mostOff", std::to_string(led.mostOff));
+  EXPECT_EQ(led.firstMove, kClick + 8);
+  EXPECT_LE(led.mostOff, 0.15f);
+  EXPECT_LE(led.mostBack, 0.02f);
+  EXPECT_GT(led.led, 40u);
+  EXPECT_EQ(led.snaps, 0u);
+
+  // On the ground it is shown with the data all the way.
+  SPredictMotion landed = Gunship();
+  landed.airborne = false;
+  const SHoverRun waits = PlayHover(track, landed, kClick, kApplied, 130, send);
+  EXPECT_EQ(waits.firstMove, kClick + 8);
+  EXPECT_EQ(waits.led, 0u);
+}
+
+// A gunship flying on something this client didn't order is shown with the data. An order then leads it: the lead
+// grows a part of a beat a tick, so the drawn aircraft speeds up by a quarter for a while and never jumps.
+TEST(
+  OwnUnitPredictor,
+  AHoverAircraftsLeadGrowsWithoutAJump
+)
+{
+  constexpr std::int32_t kClick = 40;
+  constexpr std::int32_t kApplied = 42;
+  const auto track = HoverTrack(140, [](std::int32_t, float, float) {
+    return std::optional<std::array<float, 2>>({400.0f, 0.0f});
+  }, 13.5f);
+  const SHoverRun run = PlayHover(track, Gunship(), kClick, kApplied, 110, [](COwnUnitPredictor& predictor) {
+    COwnUnitPredictor::SSentCommand command;
+    command.move = true;
+    command.ids = {kTank};
+    command.x = 400.0f;
+    command.expectedBeat = kApplied;
+    predictor.OnCommandSent(command);
+  });
+  RecordProperty("mostStep", std::to_string(run.mostStep));
+  RecordProperty("mostOff", std::to_string(run.mostOff));
+  EXPECT_LE(run.mostStep, 1.35f * 1.25f + 0.1f); // its step a beat and a quarter as much again
+  EXPECT_LE(run.mostBack, 0.0f);
+  EXPECT_LE(run.mostOff, 0.15f);
+  EXPECT_GT(run.led, 50u);
+  EXPECT_EQ(run.snaps, 0u);
+}
+
+// A Stop flies a gunship at the place a second of its flight ahead of where the Stop found it: it brakes into that
+// place, and the shown aircraft does so with the server's instead of flying on for its lead and being drawn back.
+TEST(
+  OwnUnitPredictor,
+  AHoverAircraftStopsWithTheServer
+)
+{
+  constexpr std::int32_t kClick = 40;
+  constexpr std::int32_t kApplied = 42;
+  std::optional<std::array<float, 2>> anchor;
+  float lastX = 0.0f;
+  const auto track = HoverTrack(160, [&anchor, &lastX](const std::int32_t beat, const float x, const float z) {
+    // (Asked for the step into `beat`, with the place at the beat before.)
+    if (beat <= kApplied) {
+      lastX = x;
+      return std::optional<std::array<float, 2>>({400.0f, 0.0f});
+    }
+    if (!anchor) {
+      anchor = {x + (x - lastX) * 10.0f, z};
+    }
+    return anchor;
+  }, 13.5f);
+  const SHoverRun run = PlayHover(track, Gunship(), kClick, kApplied, 150, [](COwnUnitPredictor& predictor) {
+    COwnUnitPredictor::SSentCommand command;
+    command.stop = true;
+    command.ids = {kTank};
+    command.expectedBeat = kApplied;
+    predictor.OnCommandSent(command);
+  }, 0, [](COwnUnitPredictor& predictor) {
+    COwnUnitPredictor::SSentCommand command; // it flies on a move of this client's
+    command.move = true;
+    command.ids = {kTank};
+    command.x = 400.0f;
+    command.expectedBeat = 8;
+    predictor.OnCommandSent(command);
+  });
+  RecordProperty("mostOff", std::to_string(run.mostOff));
+  RecordProperty("mostBack", std::to_string(run.mostBack));
+  EXPECT_LE(run.mostOff, 0.3f);
+  EXPECT_LE(run.mostBack, 0.05f);
+  EXPECT_EQ(run.snaps, 0u);
+}
+
+// A gunship in flight acts on a new order from the beat after it goes in (from rest it takes a beat more): sent back
+// the way it came, the shown aircraft brakes and turns with the server's.
+TEST(
+  OwnUnitPredictor,
+  AHoverAircraftInFlightTurnsABeatAfterItsOrder
+)
+{
+  constexpr std::int32_t kClick = 40;
+  constexpr std::int32_t kApplied = 42;
+  const auto track = HoverTrack(150, [](const std::int32_t beat, float, float) {
+    return std::optional<std::array<float, 2>>({beat > kApplied ? -400.0f : 400.0f, 0.0f});
+  }, 13.5f);
+  const SHoverRun run = PlayHover(track, Gunship(), kClick, kApplied, 140, [](COwnUnitPredictor& predictor) {
+    COwnUnitPredictor::SSentCommand command;
+    command.move = true;
+    command.ids = {kTank};
+    command.x = -400.0f;
+    command.expectedBeat = kApplied;
+    predictor.OnCommandSent(command);
+  }, 0, [](COwnUnitPredictor& predictor) {
+    COwnUnitPredictor::SSentCommand command; // it flies on a move of this client's
+    command.move = true;
+    command.ids = {kTank};
+    command.x = 400.0f;
+    command.expectedBeat = 8;
+    predictor.OnCommandSent(command);
+  });
+  RecordProperty("mostOff", std::to_string(run.mostOff));
+  EXPECT_LE(run.mostOff, 0.3f);
+  EXPECT_GT(run.led, 80u);
+  EXPECT_EQ(run.snaps, 0u);
+}
+
+// With the switch off no aircraft is led: a gunship in flight stays on the display's beat through an order.
+TEST(
+  OwnUnitPredictor,
+  TheAircraftSwitchLeavesAGunshipToTheData
+)
+{
+  constexpr std::int32_t kClick = 40;
+  constexpr std::int32_t kApplied = 42;
+  const auto track = HoverTrack(140, [](std::int32_t, float, float) {
+    return std::optional<std::array<float, 2>>({400.0f, 0.0f});
+  }, 13.5f);
+  const SHoverRun run = PlayHover(track, Gunship(), kClick, kApplied, 110, [](COwnUnitPredictor& predictor) {
+    COwnUnitPredictor::SSentCommand command;
+    command.move = true;
+    command.ids = {kTank};
+    command.x = 400.0f;
+    command.expectedBeat = kApplied;
+    predictor.OnCommandSent(command);
+  }, 14, {}, false);
+  EXPECT_EQ(run.led, 0u);
+  EXPECT_EQ(run.drawn, 0u); // not the predictor's at all: the game draws it from the data as before
+  EXPECT_EQ(run.snaps, 0u);
+}
+
+// A gunship sent on patrol turns back before it reaches the point, so the client leaves it to the data.
+TEST(
+  OwnUnitPredictor,
+  AHoverAircraftOnPatrolIsLeftToTheData
+)
+{
+  constexpr std::int32_t kClick = 40;
+  constexpr std::int32_t kApplied = 42;
+  const auto track = HoverTrack(140, [](const std::int32_t beat, float, float) {
+    return beat >= kApplied + 2 ? std::optional<std::array<float, 2>>({60.0f, 0.0f}) : std::nullopt;
+  });
+  const SHoverRun run = PlayHover(track, Gunship(), kClick, kApplied, 130, [](COwnUnitPredictor& predictor) {
+    COwnUnitPredictor::SSentCommand command;
+    command.move = true;
+    command.guess = true;
+    command.ids = {kTank};
+    command.x = 60.0f;
+    command.expectedBeat = kApplied;
+    predictor.OnCommandSent(command);
+  });
+  EXPECT_EQ(run.led, 0u);
+  EXPECT_EQ(run.drawn, 0u);
+  EXPECT_EQ(run.snaps, 0u);
+}
+
+// A pause finds a led gunship drawn ahead of where the game stands: it is held there, not drawn back, and flies on
+// with the server's when the game goes on.
+TEST(
+  OwnUnitPredictor,
+  AHoverAircraftLedIntoAPauseIsHeldAndFliesOn
+)
+{
+  constexpr std::int32_t kClick = 40;
+  constexpr std::int32_t kApplied = 42;
+  constexpr std::int32_t kPause = 70; // the game stands for the beats 70 to 89
+  constexpr std::int32_t kPaused = 20;
+  const auto track = HoverTrack(200, [](std::int32_t, float, float) {
+    return std::optional<std::array<float, 2>>({2000.0f, 0.0f});
+  }, 13.5f);
+  SRig rig;
+  rig.motion = Gunship();
+  rig.dataWhenUnled = true;
+  rig.place = [&track](const std::int32_t beat) {
+    const std::int32_t flown = beat < kPause ? beat : std::max(beat - kPaused, kPause - 1);
+    return track[static_cast<std::size_t>(std::clamp<std::int32_t>(flown, 0, 199))];
+  };
+  rig.ticks = [](const std::int32_t beat) {
+    return beat < kPause || beat >= kPause + kPaused;
+  };
+  float mostBack = 0.0f;
+  float mostStep = 0.0f;
+  float stoodStep = 0.0f;
+  float lastOff = 0.0f;
+  for (std::int32_t now = 3; now < 150; ++now) {
+    if (now == kClick) {
+      COwnUnitPredictor::SSentCommand command;
+      command.move = true;
+      command.ids = {kTank};
+      command.x = 2000.0f;
+      command.expectedBeat = kApplied;
+      rig.predictor.OnCommandSent(command);
+    }
+    if (now == kClick + 2) {
+      rig.predictor.OnCommandAnswered(kApplied);
+    }
+    rig.Tick(now);
+    const std::size_t n = rig.shown.size();
+    if (n >= 2u) {
+      const float step = rig.shown[n - 1u].px - rig.shown[n - 2u].px;
+      mostBack = std::max(mostBack, -step);
+      mostStep = std::max(mostStep, step);
+      if (now >= kPause + 12 && now < kPause + kPaused) {
+        stoodStep = std::max(stoodStep, std::abs(step)); // the views say the game stands
+      }
+    }
+    if (now >= 140) {
+      const float own = rig.predictor.ShownLeadOf(kTank);
+      const auto whole = static_cast<std::int32_t>(std::floor(own));
+      SSynthTransform at = rig.place(now - rig.latency - rig.depth + whole);
+      const SSynthTransform next = rig.place(now - rig.latency - rig.depth + whole + 1);
+      at.px += (next.px - at.px) * (own - static_cast<float>(whole));
+      lastOff = Gap(rig.shown.back(), at);
+    }
+  }
+  RecordProperty("mostBack", std::to_string(mostBack));
+  RecordProperty("mostStep", std::to_string(mostStep));
+  RecordProperty("stoodStep", std::to_string(stoodStep));
+  RecordProperty("lastOff", std::to_string(lastOff));
+  EXPECT_LE(mostBack, 0.01f);
+  EXPECT_LE(mostStep, 1.35f * 1.25f + 0.1f);
+  EXPECT_LE(stoodStep, 0.01f);
+  EXPECT_LE(lastOff, 0.15f);
+  EXPECT_GT(rig.predictor.Stats().heldUnticked, 0u);
+  EXPECT_GT(rig.predictor.ShownLeadOf(kTank), 5.0f); // led again at the end
+  EXPECT_EQ(rig.predictor.Stats().snaps, 0u);
+}
+
+// A view that never comes leaves a led gunship's speed to the views around it: the way between two of them is flown
+// over the beats between, so the aircraft isn't drawn at twice its speed for a tick.
+TEST(
+  OwnUnitPredictor,
+  AHoverAircraftIsNotThrownAheadByALostView
+)
+{
+  constexpr std::int32_t kClick = 40;
+  constexpr std::int32_t kApplied = 42;
+  const auto track = HoverTrack(200, [](std::int32_t, float, float) {
+    return std::optional<std::array<float, 2>>({2000.0f, 0.0f});
+  }, 13.5f);
+  SRig rig;
+  rig.motion = Gunship();
+  rig.dataWhenUnled = true;
+  rig.place = [&track](const std::int32_t beat) {
+    return track[static_cast<std::size_t>(std::clamp<std::int32_t>(beat, 0, 199))];
+  };
+  rig.lost = [](const std::int32_t beat) {
+    return beat == 80 || beat == 100 || beat == 101;
+  };
+  float mostBack = 0.0f;
+  float mostStep = 0.0f;
+  float mostOff = 0.0f;
+  for (std::int32_t now = 3; now < 150; ++now) {
+    if (now == kClick) {
+      COwnUnitPredictor::SSentCommand command;
+      command.move = true;
+      command.ids = {kTank};
+      command.x = 2000.0f;
+      command.expectedBeat = kApplied;
+      rig.predictor.OnCommandSent(command);
+    }
+    if (now == kClick + 2) {
+      rig.predictor.OnCommandAnswered(kApplied);
+    }
+    rig.Tick(now);
+    const std::size_t n = rig.shown.size();
+    if (n >= 2u && now >= 70) {
+      const float step = rig.shown[n - 1u].px - rig.shown[n - 2u].px;
+      mostBack = std::max(mostBack, -step);
+      mostStep = std::max(mostStep, step);
+      const float own = rig.predictor.ShownLeadOf(kTank);
+      const auto whole = static_cast<std::int32_t>(std::floor(own));
+      SSynthTransform at = rig.place(now - rig.latency - rig.depth + whole);
+      const SSynthTransform next = rig.place(now - rig.latency - rig.depth + whole + 1);
+      at.px += (next.px - at.px) * (own - static_cast<float>(whole));
+      mostOff = std::max(mostOff, Gap(rig.shown.back(), at));
+    }
+  }
+  RecordProperty("mostBack", std::to_string(mostBack));
+  RecordProperty("mostStep", std::to_string(mostStep));
+  RecordProperty("mostOff", std::to_string(mostOff));
+  EXPECT_LE(mostBack, 0.01f);
+  EXPECT_LE(mostStep, 1.35f * 1.25f + 0.1f);
+  EXPECT_LE(mostOff, 0.3f);
+  EXPECT_EQ(rig.predictor.Stats().snaps, 0u);
+}
+
+// A gunship moved in a formation flies at its place in the formation, which moves at the formation's pace: left to
+// the data as well.
+TEST(
+  OwnUnitPredictor,
+  AHoverAircraftInAFormationMoveIsLeftToTheData
+)
+{
+  constexpr std::int32_t kClick = 40;
+  constexpr std::int32_t kApplied = 42;
+  const auto track = HoverTrack(140, [](const std::int32_t beat, float, float) {
+    return beat >= kApplied + 2 ? std::optional<std::array<float, 2>>({60.0f, 0.0f}) : std::nullopt;
+  });
+  const SHoverRun run = PlayHover(track, Gunship(), kClick, kApplied, 130, [](COwnUnitPredictor& predictor) {
+    COwnUnitPredictor::SSentCommand command;
+    command.move = true;
+    command.inFormation = true;
+    command.ids = {kTank};
+    command.x = 60.0f;
+    command.expectedBeat = kApplied;
+    predictor.OnCommandSent(command);
+  });
+  EXPECT_EQ(run.led, 0u);
+  EXPECT_EQ(run.drawn, 0u);
+  EXPECT_EQ(run.snaps, 0u);
+}
+
+// A gunship on an attack-move circles what it meets on the way, so the client leaves that to the data too.
+TEST(
+  OwnUnitPredictor,
+  AHoverAircraftOnAnAttackMoveIsLeftToTheData
+)
+{
+  constexpr std::int32_t kClick = 40;
+  constexpr std::int32_t kApplied = 42;
+  const auto track = HoverTrack(140, [](const std::int32_t beat, float, float) {
+    return beat >= kApplied + 2 ? std::optional<std::array<float, 2>>({60.0f, 0.0f}) : std::nullopt;
+  });
+  const SHoverRun run = PlayHover(track, Gunship(), kClick, kApplied, 130, [](COwnUnitPredictor& predictor) {
+    COwnUnitPredictor::SSentCommand command;
+    command.move = true;
+    command.engages = true;
+    command.ids = {kTank};
+    command.x = 60.0f;
+    command.expectedBeat = kApplied;
+    predictor.OnCommandSent(command);
+  });
+  EXPECT_EQ(run.led, 0u);
+  EXPECT_EQ(run.drawn, 0u);
+  EXPECT_EQ(run.snaps, 0u);
 }

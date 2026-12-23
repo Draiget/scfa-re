@@ -6,6 +6,7 @@
 #include "moho/app/AppPrivate.h"
 #include "moho/render/AmbientOcclusionRenderer.h"
 #include "moho/render/RangeFieldRenderer.h"
+#include "moho/render/RayScene.h"
 #include "moho/render/Atmosphere.h"
 #include "moho/render/BounceLight.h"
 #include "moho/render/GrassCover.h"
@@ -1857,7 +1858,9 @@ void moho::WRenViewport::RenderWorldView(
     {
       const scfa::gal::RenderProfileScope profileLights("LightsFrame"); // render profile: the lights of the frame
       moho::lights::BeginFrame(moho::REN_GetGameTick(), moho::REN_GetSimDeltaSeconds());
-      moho::lights::SetView(*mCam);
+      // ren_Taa: the light field's window is fitted to the unmoved camera, as the shadow map is; the offset moved a
+      // corner's ray across the horizon and back, and the window changed size with it every frame.
+      moho::lights::SetView(*unjitteredCamera);
     }
 
     FogOn(worldView->mView->CameraGetZoom());
@@ -1920,6 +1923,8 @@ void moho::WRenViewport::RenderWorldView(
       moho::MeshAutoLodPixels(*mCam)
     );
   }
+  // A frame without a shadow map builds the ray-traced scene from this batch (ren_RayViewBatch).
+  moho::RayScene::Instance().SubmitFromViewBatch(*meshRenderer, meshRenderer->meshes);
   // Dynamic lights: the glowing unit and projectile meshes on screen become lights, and the shadow casters of the next
   // frame are listed.
   {
@@ -2058,13 +2063,36 @@ void moho::WRenViewport::RenderWorldView(
     );
   }
   // Added in our engine implementation (ren_HitMarks): craters and burnt ground where weapons hit, under the wrecks'.
-  if (moho::HitMarks& marks = moho::HitMarks::Get(); moho::ren_Terrain && terrain != nullptr && marks.IsActive()) {
+  if (
+    moho::HitMarks& marks = moho::HitMarks::Get();
+    moho::ren_Terrain && terrain != nullptr && marks.IsActive() && !marks.ClearsGrass()
+  ) {
     moho::IWldTerrainRes* const map = moho::REN_GetTerrainRes();
     if (map != nullptr && map->mMap != nullptr) {
       const scfa::gal::RenderProfileScope profileMarks("HitMarks");
-      marks.Render(
-        *mCam, *map->mMap, moho::SkySim::Get().SunOnGround(), mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y
-      );
+      // the frame as it is, for the colour of the ground under the marks: the head copied into the view's spare target
+      moho::ID3DRenderTarget::SurfaceHandle frame{};
+      if (mPrimaryTargetLocks[mHead] && marks.Collect(*mCam, *map->mMap, mScreenSize.x, mScreenSize.y)) {
+        moho::CD3DDevice* const marksDevice = moho::D3D_GetDevice();
+        std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
+        marksDevice->GetWriterLock1(headTarget, mHead);
+        marksDevice->SetViewRect(headTarget.get(), mPrimaryTargetLocks[mHead].get(), nullptr, nullptr);
+        (void)mPrimaryTargetLocks[mHead]->GetSurface(frame);
+        marksDevice->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+        SetViewportToLocalScreen();
+      }
+      if (frame) {
+        marks.Render(
+          *mCam,
+          *map->mMap,
+          *frame,
+          moho::SkySim::Get().SunOnGround(),
+          mScreenPos.x,
+          mScreenPos.y,
+          mScreenSize.x,
+          mScreenSize.y
+        );
+      }
     }
   }
   // Added in our engine implementation (ren_WreckGround): scorched ground and pieces of metal round wrecks, before the
@@ -2673,6 +2701,38 @@ void moho::WRenViewport::RenderCompositeTerrain(
   (void)terrain->DrawNormals(
     moho::REN_GetGameTick(), moho::REN_GetSimDeltaSeconds(), mPrimaryTargetLocks[mHead], shadowContext
   );
+  // Added in our engine implementation (ren_HitMarksGrass): the marks of weapon hits count as decals for the grass.
+  if (moho::HitMarks& marks = moho::HitMarks::Get(); moho::ren_Terrain && marks.IsActive() && marks.ClearsGrass()) {
+    moho::IWldTerrainRes* const map = moho::REN_GetTerrainRes();
+    if (map != nullptr && map->mMap != nullptr) {
+      const scfa::gal::RenderProfileScope profileMarks("HitMarks");
+      // the clouds' shadows of the frame before: this frame's come after the meshes
+      // the frame as it is, for the colour of the ground under the marks: the head copied into the view's spare target
+      moho::ID3DRenderTarget::SurfaceHandle frame{};
+      if (mPrimaryTargetLocks[mHead] && marks.Collect(*mCam, *map->mMap, mScreenSize.x, mScreenSize.y)) {
+        moho::CD3DDevice* const marksDevice = moho::D3D_GetDevice();
+        std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
+        marksDevice->GetWriterLock1(headTarget, mHead);
+        marksDevice->SetViewRect(headTarget.get(), mPrimaryTargetLocks[mHead].get(), nullptr, nullptr);
+        (void)mPrimaryTargetLocks[mHead]->GetSurface(frame);
+        marksDevice->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+        marksDevice->SetColorWriteState(true, false);
+        SetViewportToLocalScreen();
+      }
+      if (frame) {
+        marks.Render(
+          *mCam,
+          *map->mMap,
+          *frame,
+          moho::SkySim::Get().SunOnGround(),
+          mScreenPos.x,
+          mScreenPos.y,
+          mScreenSize.x,
+          mScreenSize.y
+        );
+      }
+    }
+  }
   {
     const scfa::gal::RenderProfileScope profileGrass("TerrainGrassCopy2"); // render profile: the grass's second copy
     grass.CaptureAfterDecals();

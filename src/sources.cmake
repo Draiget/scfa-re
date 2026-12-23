@@ -92,6 +92,7 @@ set(SCFA_ENGINE_SOURCES
   scfa/gal/backends/common/LockShadow.cpp
   scfa/gal/backends/common/RuntimeInfo.cpp
   scfa/gal/backends/common/WindowsCursor.cpp
+  scfa/gal/backends/d3d12/CommandRecorderD3D12.cpp
   scfa/gal/backends/d3d12/D3D12Core.cpp
   scfa/gal/backends/d3d12/ResourcesD3D12.cpp
   scfa/gal/backends/d3d12/DeviceD3D12.cpp
@@ -1056,6 +1057,8 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/UiVecRaster.cpp
   moho/ui/UiVecLuaPictures.cpp
   moho/ui/UiVecSvg.cpp
+  moho/ui/UiKeptBlocks.cpp
+  moho/ui/UiQuietFrames.cpp
   moho/ui/UiRasterCache.cpp
   moho/ui/UiTransition.cpp
   moho/ui/UiTransitionSpec.cpp
@@ -1107,6 +1110,7 @@ set(SCFA_ENGINE_SOURCES
   moho/net/CWldUiInterface.cpp
   moho/net/CHostManager.cpp
   moho/net/MatchLobby.cpp
+  moho/net/CarryChoice.cpp
   moho/net/LaunchInfoBuilder.cpp
   moho/net/CDiscoveryServiceTypeInfo.cpp
   moho/net/SPeer.cpp
