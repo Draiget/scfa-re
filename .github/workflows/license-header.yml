@@ -45,6 +45,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: $/.github/actions/python
-      - run: |
+      - run: |-
           python -m unittest discover -s .github/scripts -p "test_license_header.py"
           python .github/scripts/license_header.py --all
