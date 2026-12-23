@@ -20,6 +20,7 @@
 #include "moho/containers/TDatList.h"
 #include "moho/misc/CDiskWatch.h"
 #include "moho/resource/RResId.h"
+#include "platform/LoaderLift.h"
 
 namespace scfa
 {
@@ -69,6 +70,7 @@ namespace moho
     RResId mId;
     const scfa::RType* mType;
     bool mLoading;
+    platform::LoaderId mLoader; // the thread that loads it, while mLoading
     bool mReloadPending; // the file changed while it was loading
     std::weak_ptr<void> mResource;
     bool mLoadFailed;

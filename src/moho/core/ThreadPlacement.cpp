@@ -29,6 +29,8 @@
 #include <set>
 
 #include "moho/core/FastCores.h"
+#endif
+#if SCFA_PLATFORM_POSIX
 #include "platform/posix/SystemPosix.h"
 #endif
 
@@ -440,10 +442,20 @@ namespace moho
   )
   {
 #if SCFA_PLATFORM_ANDROID // KeepToFastCores sets their cores
-    MarkGameThread();
+    if (role != EThreadRole::SimCollector) {
+      MarkGameThread();
+    }
+#endif
+#if SCFA_PLATFORM_POSIX
+    const bool simulates =
+      role == EThreadRole::Sim || role == EThreadRole::SimWorker || role == EThreadRole::SimCollector;
+    (void)platform::posix::SetThreadWork(
+      simulates ? platform::posix::ThreadWork::Sim : platform::posix::ThreadWork::Frame
+    );
+    scfa::Logf("Thread %s", platform::posix::ThreadWorkText().c_str());
 #endif
     const int mode = ResolvePlacementMode();
-    if (mode != 1 && mode != 2) {
+    if ((mode != 1 && mode != 2) || role == EThreadRole::SimCollector) {
       return;
     }
     std::call_once(sPlanOnce, BuildPlan);
@@ -468,6 +480,8 @@ namespace moho
     case EThreadRole::UserWorker:
       cpu = WorkerCpu(false, index);
       break;
+    case EThreadRole::SimCollector:
+      return;
     }
 
     if (mode == 2) {

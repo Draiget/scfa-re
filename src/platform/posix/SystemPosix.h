@@ -13,10 +13,13 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <functional>
 #include <optional>
 #include <string>
 #include <vector>
+
+#include <sys/types.h>
 
 namespace platform::posix
 {
@@ -65,6 +68,62 @@ namespace platform::posix
    * the mask is recorded and reported back.
    */
   [[nodiscard]] std::uint64_t SetThreadCpuMask(std::uint64_t mask) noexcept;
+
+  /** What a thread works for, the most urgent first. */
+  enum class ThreadWork
+  {
+    Frame,  ///< the picture, the input and the network: someone waits for each millisecond
+    Sim,    ///< the simulation and its helpers
+    Loader, ///< files, shaders and glyphs ahead of their need; a frame may wait for the one it needs now
+  };
+
+  /**
+   * @brief Tells the system what the calling thread works for, so that loaders give way when the processor is busy.
+   *
+   * It says which work goes first and leaves the choice of the core to the system. Results never depend on it. False
+   * when the system refused.
+   *
+   * | Work | macOS: quality-of-service class | Linux and Android: policy |
+   * |---|---|---|
+   * | Frame | user interactive | SCHED_OTHER |
+   * | Sim | user initiated | SCHED_OTHER |
+   * | Loader | default | SCHED_BATCH |
+   *
+   * platform::LoaderLift raises a loader while a frame waits for it. A normal Linux user could not take a lowered nice
+   * value back for that. So a loader keeps its full share of the processor there and only never takes it from a running
+   * thread, which is what SCHED_BATCH says.
+   *
+   * - https://developer.apple.com/videos/play/tech-talks/110147/
+   * - https://man7.org/linux/man-pages/man7/sched.7.html
+   */
+  bool SetThreadWork(ThreadWork work) noexcept;
+
+  /**
+   * @brief Starts `program`, whose threads all give way to this one's; its process id, or why it did not start.
+   *
+   * `arguments` begin with the name the program sees as its own; `folder` is the one it works in, empty for this one's.
+   * macOS caps every class that the program asks for at "utility"; Linux and Android give it the nice value 10.
+   */
+  [[nodiscard]] std::expected<pid_t, std::string>
+  StartBehind(const std::string& program, const std::vector<std::string>& arguments, const std::string& folder);
+
+  /** @brief The calling thread's name and the priority the system gives it, for the log. */
+  [[nodiscard]] std::string ThreadWorkText();
+
+#if SCFA_PLATFORM_MACOS // the role of a process
+  /**
+   * @brief Tells the kernel that this process draws a window, unless the system has given it a role already;
+   * false when it has none afterwards.
+   *
+   * Without a role the kernel treats the two highest quality-of-service classes as the default one, and SetThreadWork
+   * would change nothing. An app opened from the Finder has its role; a program started from a terminal has none.
+   * https://github.com/apple-oss-distributions/xnu/blob/xnu-12377.121.6/osfmk/kern/task_policy.c#L829-L889
+   */
+  [[nodiscard]] bool TakeApplicationRole() noexcept;
+#endif
+
+  /** @brief Names the calling thread for debuggers, profilers and ThreadWorkText. */
+  void SetThreadName(const char* name) noexcept;
 
 #if SCFA_PLATFORM_LINUX // Linux keeps CPUs for each thread and rates their speed, macOS has neither
   /// The CPUs the calling thread may run on now.

@@ -24,6 +24,7 @@
 #include "ShadowCascades.h"
 #include "SpirvReflect.h"
 #include "scfa/core/utils/LocalCache.h"
+#include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/DrawStatistics.h"
 #include "scfa/gal/Device.hpp"
@@ -179,6 +180,7 @@ namespace scfa::gal::effects
     private:
       void Run()
       {
+        scfa::SetThreadName(0xFFFFFFFFu, "Shaders ahead");
         ::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
         for (;;) {
           ShaderJobQueue::Job job;
@@ -388,13 +390,15 @@ namespace scfa::gal::effects
     {
       std::unique_lock<std::mutex> lock(mCompileMutex);
       // A worker already reading or compiling this entry finishes sooner than a second compile.
-      mEntryPrepared.wait(lock, [&] {
-        return !mCompiled[entry].preparing;
-      });
+      while (mCompiled[entry].preparing) {
+        const platform::LoaderLift lift(mCompiled[entry].preparer);
+        mEntryPrepared.wait(lock);
+      }
       if (mCompiled[entry].attempted) {
         return mCompiled[entry];
       }
       mCompiled[entry].preparing = true;
+      mCompiled[entry].preparer = platform::LoaderId::Current();
     }
     Prepare(entry, PrepareMode::OnUse);
     return mCompiled[entry];
@@ -505,6 +509,7 @@ namespace scfa::gal::effects
       return false;
     }
     compiled.preparing = true;
+    compiled.preparer = platform::LoaderId::Current();
     return true;
   }
 

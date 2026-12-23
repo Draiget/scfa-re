@@ -14,6 +14,8 @@
 #include <sys/resource.h>
 #include <sys/wait.h>
 #include <unistd.h>
+
+#include "platform/posix/SystemPosix.h"
 #endif
 #include <chrono>
 #include <condition_variable>
@@ -36,9 +38,11 @@
 
 #include <memory>
 #include <ranges>
+#include "platform/LoaderLift.h"
 #include "scfa/core/containers/ReadArchive.h"
 #include "scfa/core/containers/WriteArchive.h"
 #include "scfa/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/CSaveGameRequestImpl.h"
@@ -336,6 +340,7 @@ namespace moho
     std::vector<SCompressedKeyframe> sCompressDone;
     std::atomic<bool> sCompressStop{false};
     std::thread* sCompressThread = nullptr;
+    platform::LoaderId sCompressLoader; // that thread, once it runs; under sCompressLock
 
     /** A keyframe the hidden process finished, moved up by the background thread. An empty path: one here already. */
     struct SPreparedKeyframe
@@ -491,6 +496,11 @@ namespace moho
 
     void CompressThreadMain()
     {
+      scfa::SetThreadName(0xFFFFFFFFu, "Replay compress");
+      {
+        const std::lock_guard<std::mutex> lock(sCompressLock);
+        sCompressLoader = platform::LoaderId::Current();
+      }
       ::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
       Clock::time_point nextScan = Clock::now();
       std::unique_lock<std::mutex> lock(sCompressLock);
@@ -562,8 +572,10 @@ namespace moho
 
     void StopKeyframeCompression()
     {
+      platform::LoaderId loader;
       {
         const std::lock_guard<std::mutex> lock(sCompressLock);
+        loader = std::exchange(sCompressLoader, {});
         sCompressStop.store(true);
         sCompressQueue.clear();
         sRemoveQueue.clear();
@@ -571,6 +583,7 @@ namespace moho
         sCompressWake.notify_one();
       }
       if (sCompressThread != nullptr) {
+        const platform::LoaderLift lift(loader);
         sCompressThread->join();
         delete sCompressThread;
         sCompressThread = nullptr;
@@ -707,25 +720,12 @@ namespace moho
       // build's job object does there).
       arguments.emplace_back("--keyframe-parent");
       arguments.emplace_back(std::to_string(::getpid()));
-      std::vector<char*> argv;
-      for (std::string& argument : arguments) {
-        argv.push_back(argument.data());
-      }
-      argv.push_back(nullptr);
-      const pid_t child = ::fork();
-      if (child == 0) {
-        (void)::setpriority(PRIO_PROCESS, 0, 10);
-        (void)::chdir(folder.c_str());
-        ::execv(argv[0], argv.data());
-        ::_exit(127);
-      }
-      if (child < 0) {
-        scfa::Warnf(
-          "Replay timeline: no keyframes prepared ahead: can't start %s (%s)", selfText.c_str(), std::strerror(errno)
-        );
+      const std::expected<pid_t, std::string> child = platform::posix::StartBehind(selfText, arguments, folder);
+      if (!child) {
+        scfa::Warnf("Replay timeline: no keyframes prepared ahead: %s", child.error().c_str());
         return;
       }
-      sPreparePid = child;
+      sPreparePid = *child;
 #else
       STARTUPINFOW startup{};
       startup.cb = sizeof(startup);

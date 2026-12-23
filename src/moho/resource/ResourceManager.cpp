@@ -404,6 +404,7 @@ namespace moho
 
       ResourceFactoryBase* const factory = FindFactory(record->mType);
       record->mLoading = true;
+      record->mLoader = platform::LoaderId::Current();
       lock.unlock();
       if (res_SpewLoadSpam) {
         scfa::Debugf("Pre-loading %s resource from %s", record->mType->GetName(), record->mId.name.c_str());
@@ -469,6 +470,7 @@ namespace moho
     }
     ResourceFactoryBase* const factory = FindFactory(record->mType);
     record->mLoading = true;
+    record->mLoader = platform::LoaderId::Current();
     lock.unlock();
     std::shared_ptr<void> preloaded;
     bool threw = false;
@@ -639,6 +641,7 @@ namespace moho
   {
     const std::shared_ptr<PrefetchData> prefetch = record.mPrefetch.lock();
     while (record.mLoading) {
+      const platform::LoaderLift lift(record.mLoader);
       mLoadFinished.wait(lock);
     }
 
@@ -649,6 +652,7 @@ namespace moho
 
     ResourceFactoryBase* const factory = FindFactory(record.mType);
     record.mLoading = true;
+    record.mLoader = platform::LoaderId::Current();
     ++mLoadsInProgress;
     const auto finish = [&]() {
       record.mResource = resource;

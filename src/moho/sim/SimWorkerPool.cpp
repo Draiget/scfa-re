@@ -219,11 +219,7 @@ namespace moho
       char name[32];
       std::snprintf(name, sizeof(name), collector ? "SimGcWorker %u" : "SimWorker %u", index);
       scfa::SetThreadName(0xFFFFFFFFu, name);
-      // Collector threads can outnumber the worker CPUs of the placement plan, where they would share one CPU, so
-      // the OS places them.
-      if (!collector) {
-        PlaceCurrentThread(EThreadRole::SimWorker, index);
-      }
+      PlaceCurrentThread(collector ? EThreadRole::SimCollector : EThreadRole::SimWorker, index);
 
       // `seenGeneration` is the generation current when this thread was started, so a pool that
       // was resized wakes it only for jobs dispatched after that.

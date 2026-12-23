@@ -8,6 +8,7 @@
 #if SCFA_PLATFORM_POSIX
 
 #include <algorithm>
+#include <cerrno>
 #include <climits>
 #include <csignal>
 #include <cstdint>
@@ -19,6 +20,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include <fcntl.h>
 #include <pthread.h>
@@ -29,6 +31,7 @@
 #include <dirent.h>
 #include <malloc.h>
 #include <sys/prctl.h>
+#include <sys/resource.h>
 #include <sys/syscall.h>
 
 extern "C" char __executable_start; // the GNU linkers' symbol for the image's first byte
@@ -39,8 +42,11 @@ extern "C" char __executable_start; // the GNU linkers' symbol for the image's f
 #include <mach-o/ldsyms.h>
 #include <mach/mach.h>
 #include <mach/mach_vm.h>
+#include <mach/task_policy.h>
 #include <malloc/malloc.h>
 #include <pthread/qos.h>
+#include <pthread/spawn.h>
+#include <spawn.h>
 #include <sys/mount.h>
 #include <sys/sysctl.h>
 #endif
@@ -531,7 +537,6 @@ namespace platform::posix
   {
     const std::uint64_t previous = tThreadMask != 0 ? tThreadMask : ProcessCpuMask();
     tThreadMask = mask;
-    (void)::pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
     return previous;
   }
 
@@ -643,6 +648,143 @@ namespace platform::posix
     }
   }
 #endif
+
+  namespace
+  {
+    /// The calling thread's name, kept here as Linux cuts one after 15 characters.
+    thread_local char tThreadName[64] = "";
+  } // namespace
+
+#if SCFA_PLATFORM_MACOS // the role of a process
+  bool TakeApplicationRole() noexcept
+  {
+    task_category_policy_data_t policy{};
+    mach_msg_type_number_t count = TASK_CATEGORY_POLICY_COUNT;
+    boolean_t isDefault = FALSE;
+    if (
+      ::task_policy_get(
+        ::mach_task_self(), TASK_CATEGORY_POLICY, reinterpret_cast<task_policy_t>(&policy), &count, &isDefault
+      ) != KERN_SUCCESS
+    ) {
+      return false;
+    }
+    if (policy.role != TASK_UNSPECIFIED) {
+      return true;
+    }
+    policy.role = TASK_DEFAULT_APPLICATION;
+    return ::task_policy_set(
+             ::mach_task_self(), TASK_CATEGORY_POLICY, reinterpret_cast<task_policy_t>(&policy), count
+           ) == KERN_SUCCESS;
+  }
+#endif
+
+  void SetThreadName(
+    const char* const name
+  ) noexcept
+  {
+    std::snprintf(tThreadName, sizeof(tThreadName), "%s", name);
+#if SCFA_PLATFORM_MACOS // names the calling thread alone
+    (void)::pthread_setname_np(tThreadName);
+#else
+    if (::gettid() != ::getpid()) { // the first thread's name is the program's, by which others look for it
+      char cut[16];
+      std::snprintf(cut, sizeof(cut), "%s", name);
+      (void)::pthread_setname_np(::pthread_self(), cut);
+    }
+#endif
+  }
+
+  bool SetThreadWork(
+    const ThreadWork work
+  ) noexcept
+  {
+#if SCFA_PLATFORM_MACOS // quality-of-service classes
+    const qos_class_t asked = work == ThreadWork::Frame ? QOS_CLASS_USER_INTERACTIVE
+      : work == ThreadWork::Sim                         ? QOS_CLASS_USER_INITIATED
+                                                        : QOS_CLASS_DEFAULT;
+    return ::pthread_set_qos_class_self_np(asked, 0) == 0;
+#else
+    // Only what was set here is taken back: a program may be started as a batch job on purpose (`chrt --batch`).
+    thread_local bool batch = false;
+    if (work != ThreadWork::Loader && !batch) {
+      return true;
+    }
+    const sched_param none{};
+    if (::sched_setscheduler(0, work == ThreadWork::Loader ? SCHED_BATCH : SCHED_OTHER, &none) != 0) {
+      return false;
+    }
+    batch = work == ThreadWork::Loader;
+    return true;
+#endif
+  }
+
+  std::expected<pid_t, std::string> StartBehind(
+    const std::string& program,
+    const std::vector<std::string>& arguments,
+    const std::string& folder
+  )
+  {
+    std::vector<char*> argv;
+    for (const std::string& argument : arguments) {
+      argv.push_back(const_cast<char*>(argument.c_str()));
+    }
+    argv.push_back(nullptr);
+    pid_t child = -1;
+#if SCFA_PLATFORM_MACOS // posix_spawnattr_set_qos_class_np; a thread's class would outrank a nice value
+    posix_spawnattr_t attributes;
+    int error = ::posix_spawnattr_init(&attributes);
+    if (error == 0) {
+      posix_spawn_file_actions_t actions;
+      error = ::posix_spawn_file_actions_init(&actions);
+      if (error == 0) {
+        error = ::posix_spawnattr_set_qos_class_np(&attributes, QOS_CLASS_UTILITY);
+        if (error == 0 && !folder.empty()) {
+          error = ::posix_spawn_file_actions_addchdir_np(&actions, folder.c_str());
+        }
+        if (error == 0) {
+          error = ::posix_spawn(&child, program.c_str(), &actions, &attributes, argv.data(), *_NSGetEnviron());
+        }
+        (void)::posix_spawn_file_actions_destroy(&actions);
+      }
+      (void)::posix_spawnattr_destroy(&attributes);
+    }
+#else
+    child = ::fork();
+    if (child == 0) {
+      (void)::setpriority(PRIO_PROCESS, 0, 10);
+      if (folder.empty() || ::chdir(folder.c_str()) == 0) {
+        ::execv(program.c_str(), argv.data());
+      }
+      ::_exit(127);
+    }
+    const int error = child < 0 ? errno : 0;
+#endif
+    if (error != 0) {
+      return std::unexpected("couldn't start " + program + " (" + std::strerror(error) + ")");
+    }
+    return child;
+  }
+
+  std::string ThreadWorkText()
+  {
+#if SCFA_PLATFORM_MACOS // quality-of-service classes
+    const qos_class_t has = ::qos_class_self();
+    const char* const shown = has == QOS_CLASS_USER_INTERACTIVE ? "class user interactive"
+      : has == QOS_CLASS_USER_INITIATED                         ? "class user initiated"
+      : has == QOS_CLASS_DEFAULT                                ? "class default"
+                                                                : "a lower class";
+#else
+    char shown[32];
+    std::snprintf(
+      shown,
+      sizeof(shown),
+      "%snice %d",
+      ::sched_getscheduler(0) == SCHED_BATCH ? "batch, " : "",
+      ::getpriority(PRIO_PROCESS, static_cast<id_t>(::gettid()))
+    );
+#endif
+    return std::string(tThreadName[0] != '\0' ? tThreadName : "without a name") + ": " + shown;
+  }
 } // namespace platform::posix
 
 #endif // SCFA_PLATFORM_POSIX

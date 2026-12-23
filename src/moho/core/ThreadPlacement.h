@@ -16,6 +16,7 @@ namespace moho
     Sim,        // CSimDriver::ThreadCreateSim
     Issue,      // CSimDriver::ThreadRun
     SimWorker,  // CSimWorkerPool
+    SimCollector, // CSimWorkerPool's collectors; can outnumber the plan's CPUs, so the OS places them
     UserWorker, // CUserWorkerPool
   };
 
@@ -32,7 +33,9 @@ namespace moho
   extern int sys_ThreadPlacement;
 
   /**
-   * Added in our engine implementation: places the calling thread according to `sys_ThreadPlacement`. The plan is made
+   * Added in our engine implementation: tells the system what the calling thread works for
+   * (platform::posix::SetThreadWork; Windows keeps every thread at its normal priority) and places it according to
+   * `sys_ThreadPlacement`. The plan is made
    * once from `GetLogicalProcessorInformationEx`: the main.
    */
   void PlaceCurrentThread(EThreadRole role, unsigned int index = 0);
