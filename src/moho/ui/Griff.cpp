@@ -1939,25 +1939,23 @@ namespace
     return session != nullptr ? moho::FindCommandIssueHelperInSession(session, id) : nullptr;
   }
 
-  /// Whether two targets of a command are the same: the same living entity, or the same place on the ground.
-  [[nodiscard]] bool SameTarget(
-    const moho::UserTarget& one,
-    const moho::UserTarget& other
-  )
-  {
-    if (one.targetType != other.targetType) {
-      return false;
-    }
-    return one.targetType == moho::UserTargetType::Entity
-      ? one.targetEntity.GetObjectPtr() == other.targetEntity.GetObjectPtr()
-      : one.position.x == other.position.x && one.position.z == other.position.z;
-  }
-
   [[nodiscard]] int IdOf(
     const moho::UserEntity& entity
   )
   {
     return static_cast<int>(entity.mParams.mEntityId);
+  }
+
+  /// A command's target for the undo's rules.
+  [[nodiscard]] moho::griff::undo::Aim AimOf(
+    const moho::UserTarget& target
+  )
+  {
+    if (target.targetType != moho::UserTargetType::Entity) {
+      return {.x = target.position.x, .z = target.position.z};
+    }
+    const moho::UserEntity* const entity = target.targetEntity.GetObjectPtr();
+    return entity != nullptr ? moho::griff::undo::Aim{.entity = IdOf(*entity)} : moho::griff::undo::Aim{.gone = true};
   }
 
   /// One of a unit's command queues: its own, or a factory's rally route (none for other units).
@@ -3547,7 +3545,24 @@ namespace
   /// drag becomes.
   Record gDragged;
 
-  /// A waypoint's drag is over: where it aimed the order at something else, the undo's button aims it back.
+  /// FAF's drag aimed this order again (moho::griff::undo::gAimed). The finger's own drag says itself what it changed
+  /// (WaypointDraggedTask).
+  void Aimed(
+    const int command
+  )
+  {
+    if (
+      gRecord.number != 0 && gDragged.command != command &&
+      moho::griff::undo::AimingEndsRecord(gRecord.kept, gRecord.command, command)
+    ) {
+      EndRecord();
+    }
+  }
+
+  [[maybe_unused]] const bool gAimedAsked = (moho::griff::undo::gAimed = &Aimed, true);
+
+  /// A waypoint's drag is over: where it aimed the order at something else, the undo's button aims it back, if what it
+  /// was on still lives.
   void WaypointDraggedTask(
     const Argument
   )
@@ -3556,8 +3571,15 @@ namespace
       Record dragged = std::move(gDragged);
       gDragged = Record{};
       const moho::UserCommandIssueHelper* const helper = CommandOf(dragged.command);
-      if (moho::UI_GamePlaying() && helper != nullptr && !SameTarget(moho::CommandTarget(*helper), dragged.target)) {
+      if (!moho::UI_GamePlaying() || helper == nullptr) {
+        return;
+      }
+      const moho::griff::undo::Aim before = AimOf(dragged.target);
+      const moho::griff::undo::Aim now = AimOf(moho::CommandTarget(*helper));
+      if (moho::griff::undo::DragSavesWork(before, now)) {
         Offer(std::move(dragged));
+      } else if (!(before == now)) {
+        Aimed(dragged.command);
       }
     } catch (const std::exception& exception) {
       scfa::Warnf("Griff: %s", exception.what());
@@ -3616,6 +3638,7 @@ namespace
   )
   {
     try {
+      gDragged = Record{};
       moho::UI_CancelCommandDrag();
     } catch (const std::exception& exception) {
       scfa::Warnf("Griff: %s", exception.what());
@@ -5532,13 +5555,12 @@ namespace
     const Record record = std::move(gRecord);
     gRecord = Record{};
     moho::UserCommandIssueHelper* const helper = moho::UI_GamePlaying() ? CommandOf(record.command) : nullptr;
-    const bool gone =
-      record.target.targetType == moho::UserTargetType::Entity && !record.target.targetEntity.HasValue();
-    if (helper != nullptr && !gone) {
+    const moho::griff::undo::Aim before = AimOf(record.target);
+    if (helper != nullptr && !before.gone) {
       moho::ISSUE_SetCommandTarget(helper, record.target);
     }
     // Where the order's rules refuse the target (ISSUE_SetCommandTarget), nothing is undone.
-    const bool back = helper != nullptr && !gone && SameTarget(moho::CommandTarget(*helper), record.target);
+    const bool back = helper != nullptr && !before.gone && AimOf(moho::CommandTarget(*helper)) == before;
     SayUndone(record.number, back ? kUndoneWhole : kNotUndone);
   }
 

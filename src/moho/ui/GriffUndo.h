@@ -421,6 +421,44 @@ namespace moho::griff::undo
     return kept == Kept::kGroup && recordGroup == group && before != after ? StoreOutcome::kEnd : StoreOutcome::kKeep;
   }
 
+  /// What an order is aimed at (the game's UserTarget): an entity by its id, or a place on the ground.
+  struct Aim
+  {
+    int entity = kNoTarget;
+    /// The entity it was on lives no more.
+    bool gone = false;
+    float x = 0;
+    float z = 0;
+
+    [[nodiscard]] bool operator==(const Aim&) const = default;
+  };
+
+  /// Whether the undo's button offers to aim an order again at what it was on `before` a finger dragged its waypoint, a
+  /// record of Griff's own that orders nothing: where the drag aimed it elsewhere and that can be aimed at still.
+  [[nodiscard]] inline bool DragSavesWork(
+    const Aim& before,
+    const Aim& now
+  )
+  {
+    return !before.gone && !(before == now);
+  }
+
+  /// Whether order `command` aimed again, by a drag that is no record itself, ends the undo's record, which holds
+  /// `kept`: where that is a drag of the same order's waypoint, `recordCommand`, whose undo would go back past this
+  /// one.
+  [[nodiscard]] constexpr bool AimingEndsRecord(
+    const Kept kept,
+    const int recordCommand,
+    const int command
+  )
+  {
+    return kept == Kept::kWaypoint && recordCommand == command;
+  }
+
+  /// What Griff does as FAF's own drag of a waypoint, a mouse's or a finger's, aimed order `command` again, on the
+  /// game's thread.
+  inline void (*gAimed)(int command) = nullptr;
+
   /// Whether an order is the script FAF's attack-move button gives (commandmode.lua's OnScriptIssued then asks the
   /// sim's AttackMove callback for an AggressiveMove at its place).
   [[nodiscard]] inline bool AttackMoveScript(
