@@ -1954,6 +1954,61 @@ namespace moho
       return ui_NisRenderIcons && ui_RenderIcons &&
         (mesh == nullptr || ui_AlwaysRenderStrategicIcons || std::min(mesh->mIconFadeInZoom, maxZoomFade) <= zoom);
     }
+
+    /**
+     * `mIntelStateFlags` bit 0x08 ("health-valid") and bit 0x10 ("has-data").
+     */
+    constexpr std::uint32_t kIntelHealthValidMask = 0x08u;
+    constexpr std::uint32_t kHasBlueprintIconDataMask = 0x10u;
+
+    /** Whether the player sees the mesh of what has this icon: it is in sight now, or a building seen before. */
+    [[nodiscard]] bool MeshStandsForIcon(
+      const UserUnit* const unit,
+      const REntityBlueprint& blueprint
+    )
+    {
+      return unit == nullptr || (unit->mIntelStateFlags & kIntelHealthValidMask) != 0u ||
+        ((unit->mIntelStateFlags & kHasBlueprintIconDataMask) != 0u && !blueprint.IsMobile());
+    }
+
+    /** Whether a friendly unit has the paused overlay: it is paused, or one of its toggles is off. */
+    [[nodiscard]] bool ShowsPausedOverlay(
+      const UserUnit& unit
+    )
+    {
+      const std::uint32_t toggleCaps = unit.GetAttributes().toggleCapsMask;
+      // Shield uses the opposite polarity; weapon and special toggles are
+      // excluded.
+      return ((toggleCaps & RULEUTC_ShieldToggle) != 0u && !unit.HasScriptBit(0)) ||
+        ((toggleCaps & RULEUTC_JammingToggle) != 0u && unit.HasScriptBit(2)) ||
+        ((toggleCaps & RULEUTC_IntelToggle) != 0u && unit.HasScriptBit(3)) ||
+        ((toggleCaps & RULEUTC_ProductionToggle) != 0u && unit.HasScriptBit(4)) ||
+        ((toggleCaps & RULEUTC_StealthToggle) != 0u && unit.HasScriptBit(5)) ||
+        ((toggleCaps & RULEUTC_GenericToggle) != 0u && unit.HasScriptBit(6)) ||
+        ((toggleCaps & RULEUTC_CloakToggle) != 0u && unit.HasScriptBit(8)) || unit.mUnitVarDat.mIsPaused;
+    }
+
+    /**
+     * Added in our engine implementation (`ui_StrategicIconsOnBody`): whether a unit keeps its icon, or the paused or
+     * stunned overlay in its place, zoomed in to where its mesh stands for it.
+     */
+    [[nodiscard]] bool IconStaysCloseUp(
+      const UserEntity& entity,
+      const REntityBlueprint& blueprint
+    )
+    {
+      const CWldSession* const session = WLD_GetActiveSession();
+      const UserUnit* const unit = entity.IsUserUnit();
+      if (session == nullptr || unit == nullptr || !ui_NisRenderIcons) {
+        return false;
+      }
+      const UserArmy* const focusArmy = session->GetFocusUserArmy();
+      const bool friendly =
+        focusArmy == nullptr || focusArmy->IsAlly(static_cast<std::uint32_t>(entity.mArmy->mArmyIndex));
+      // The paused overlay draws with `ui_RenderIcons` 0 too.
+      return (friendly && ShowsPausedOverlay(*unit)) ||
+        (ui_RenderIcons && (unit->mUnitVarDat.mStunTicks != 0 || !MeshStandsForIcon(unit, blueprint)));
+    }
   } // namespace
 
   float ShownIconLift(
@@ -1965,9 +2020,9 @@ namespace moho
     if (blueprint == nullptr || blueprint->mStrategicIconName.empty() || entity.IsBeingBuilt()) {
       return 0.0f;
     }
-    return IconDraws(entity.mVariableData.mMeshBlueprint, IconZoom(camera), MaxZoomFade(camera))
-      ? StrategicIconLift(entity, *blueprint)
-      : 0.0f;
+    const bool drawn = IconDraws(entity.mVariableData.mMeshBlueprint, IconZoom(camera), MaxZoomFade(camera)) ||
+      IconStaysCloseUp(entity, *blueprint);
+    return drawn ? StrategicIconLift(entity, *blueprint) : 0.0f;
   }
 
   namespace
@@ -2051,31 +2106,15 @@ namespace moho
         iconData.mWorldY = interpolated.pos_.y;
         iconData.mWorldZ = interpolated.pos_.z;
 
-        // `mIntelStateFlags` bit 0x08 ("health-valid") / bit 0x10 ("has-data"):
-        // both default true for non-`UserUnit` entities (wrecks, props, ...).
-        constexpr std::uint32_t kIntelHealthValidMask = 0x08u;
-        constexpr std::uint32_t kHasBlueprintIconDataMask = 0x10u;
+        // True for non-`UserUnit` entities (wrecks, props, ...).
         const bool selectedVariantEligible =
           asUnit == nullptr || (asUnit->mIntelStateFlags & kIntelHealthValidMask) != 0u;
-        const bool hasFullBlueprintIconData =
-          asUnit == nullptr || (asUnit->mIntelStateFlags & kHasBlueprintIconDataMask) != 0u;
 
         iconData.mIsFriendly =
           focusArmy == nullptr || focusArmy->IsAlly(static_cast<std::uint32_t>(entity->mArmy->mArmyIndex));
 
         iconData.mShowStunnedOverlay = asUnit != nullptr && asUnit->mUnitVarDat.mStunTicks != 0;
-        if (iconData.mIsFriendly && asUnit != nullptr) {
-          const std::uint32_t toggleCaps = asUnit->GetAttributes().toggleCapsMask;
-          // Shield uses the opposite polarity; weapon and special toggles are
-          // excluded.
-          iconData.mShowPausedOverlay = ((toggleCaps & RULEUTC_ShieldToggle) != 0u && !asUnit->HasScriptBit(0)) ||
-            ((toggleCaps & RULEUTC_JammingToggle) != 0u && asUnit->HasScriptBit(2)) ||
-            ((toggleCaps & RULEUTC_IntelToggle) != 0u && asUnit->HasScriptBit(3)) ||
-            ((toggleCaps & RULEUTC_ProductionToggle) != 0u && asUnit->HasScriptBit(4)) ||
-            ((toggleCaps & RULEUTC_StealthToggle) != 0u && asUnit->HasScriptBit(5)) ||
-            ((toggleCaps & RULEUTC_GenericToggle) != 0u && asUnit->HasScriptBit(6)) ||
-            ((toggleCaps & RULEUTC_CloakToggle) != 0u && asUnit->HasScriptBit(8)) || asUnit->mUnitVarDat.mIsPaused;
-        }
+        iconData.mShowPausedOverlay = iconData.mIsFriendly && asUnit != nullptr && ShowsPausedOverlay(*asUnit);
 
         if (focusArmy == nullptr || entity->mArmy == focusArmy) {
           if (
@@ -2134,8 +2173,7 @@ namespace moho
         // stunned. A radar contact out of sight has no mesh, so it keeps its icon at every
         // zoom.
         const bool skipWhenMeshVisible =
-          (selectedVariantEligible || (hasFullBlueprintIconData && !blueprint->IsMobile())) &&
-          !iconData.mShowPausedOverlay && !iconData.mShowStunnedOverlay;
+          MeshStandsForIcon(asUnit, *blueprint) && !iconData.mShowPausedOverlay && !iconData.mShowStunnedOverlay;
 
         const RMeshBlueprint* const mesh = entity->mVariableData.mMeshBlueprint;
         if (mesh != nullptr && !ui_AlwaysRenderStrategicIcons) {
@@ -2204,12 +2242,8 @@ namespace moho
           return;
         }
 
-        constexpr std::uint32_t kIntelHealthValidMask = 0x08u;
-        constexpr std::uint32_t kHasBlueprintIconDataMask = 0x10u;
         const bool selectedVariantEligible =
           asUnit == nullptr || (asUnit->mIntelStateFlags & kIntelHealthValidMask) != 0u;
-        const bool hasFullBlueprintIconData =
-          asUnit == nullptr || (asUnit->mIntelStateFlags & kHasBlueprintIconDataMask) != 0u;
         const bool friendly =
           focusArmy == nullptr || focusArmy->IsAlly(static_cast<std::uint32_t>(entity->mArmy->mArmyIndex));
 
@@ -2223,17 +2257,7 @@ namespace moho
           return;
         }
 
-        bool paused = false;
-        if (friendly && asUnit != nullptr) {
-          const std::uint32_t toggleCaps = asUnit->GetAttributes().toggleCapsMask;
-          paused = ((toggleCaps & RULEUTC_ShieldToggle) != 0u && !asUnit->HasScriptBit(0)) ||
-            ((toggleCaps & RULEUTC_JammingToggle) != 0u && asUnit->HasScriptBit(2)) ||
-            ((toggleCaps & RULEUTC_IntelToggle) != 0u && asUnit->HasScriptBit(3)) ||
-            ((toggleCaps & RULEUTC_ProductionToggle) != 0u && asUnit->HasScriptBit(4)) ||
-            ((toggleCaps & RULEUTC_StealthToggle) != 0u && asUnit->HasScriptBit(5)) ||
-            ((toggleCaps & RULEUTC_GenericToggle) != 0u && asUnit->HasScriptBit(6)) ||
-            ((toggleCaps & RULEUTC_CloakToggle) != 0u && asUnit->HasScriptBit(8)) || asUnit->mUnitVarDat.mIsPaused;
-        }
+        const bool paused = friendly && asUnit != nullptr && ShowsPausedOverlay(*asUnit);
 
         std::uint16_t flags = 0U;
         const auto set = [&flags](const bool condition, const StrategicIconSource::Flags flag) {
@@ -2259,10 +2283,7 @@ namespace moho
         set(entity->IsBeingBuilt(), StrategicIconSource::kBeingBuilt);
         // `classify`'s skip test.
         const bool stunned = asUnit != nullptr && asUnit->mUnitVarDat.mStunTicks != 0;
-        set(
-          (selectedVariantEligible || (hasFullBlueprintIconData && !blueprint->IsMobile())) && !paused && !stunned,
-          StrategicIconSource::kSkipWhenMeshVisible
-        );
+        set(MeshStandsForIcon(asUnit, *blueprint) && !paused && !stunned, StrategicIconSource::kSkipWhenMeshVisible);
         set(blueprint->mStrategicIconSortPriority < static_cast<std::uint8_t>('A'), StrategicIconSource::kHighPriority);
 
         source.mEntity = entity;
