@@ -334,7 +334,7 @@ float4 MarkPS(MarkVertex input) : SV_Target
         const float stretches = Cloud(lying * 0.3 + 31.0, seed * 29.0);
         const float rays = Noise(heading * 22.0 + 41.0, seed * 37.0) * smoothstep(0.15, 0.6, reached);
         const float light = lerp(0.66, 0.46, burnt.y) * (1.0 - 0.3 * grain.w) * (0.8 + 0.4 * stretches) *
-            (0.92 + 0.2 * rays) * (1.0 - 0.45 * smoothstep(0.9, 0.0, reached));
+            (0.92 + 0.2 * rays) * (1.0 - 0.2 * smoothstep(0.9, 0.0, reached));
         float3 ash = light * float3(1.22, 1.14, 1.06);
         if (Late.w > 0.5) {
             ash = Burnt(GroundWas(inView), light, float3(1.07, 1.0, 0.9));
@@ -478,7 +478,9 @@ float4 MarkPS(MarkVertex input) : SV_Target
         lerp(1.0, earthen, thrown * (0.45 + 0.55 * rays) * (1.0 - 0.6 * soot.x)) *
         // the hollows between lumps are dark, the earth has a grain of its own, and stones lie in it
         (1.0 - 0.4 * saturate(-earth.x) * rough) * (1.0 + 0.3 * earth.w * saturate(1.5 * rough)) *
-        (1.0 + 0.3 * streaks) * stoneTint;
+        (1.0 + 0.3 * streaks) * stoneTint *
+        // dug out of burnt ground, the bowl shows the earth under the soot: lighter than the ground round it
+        lerp(1.0, 1.5, input.listed.y * smoothstep(1.2, 0.5, bent));
     // where two marks meet each does its part of the seam
     const float3 factor = pow(max(whole, 1e-3), mine);
 
