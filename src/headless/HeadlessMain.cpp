@@ -325,7 +325,10 @@ namespace
       "                            --live-host-digests <csv>: each view message's beat, army, size and hash,\n"
       "                            to compare two hosts of one game; --live-host-beat-clock: the views carry\n"
       "                            the beat's time, not this host's clock) (issue #720); --live-host-alter-beat <n>:\n"
-      "                            from that beat this host's views carry altered values (issue #721)\n"
+      "                            from that beat this host's views carry altered values (issue #721);\n"
+      "                            --live-carried-gone-seconds <s>: a carried player with no link to the\n"
+      "                            simulating player that serves it for that long has its command source\n"
+      "                            ended (default 30, 0: never)\n"
       "  --checksum-period <n>     sim_ChecksumPeriod for this run (default: "
       "the game's, 50)\n  --lead <n>                beats the sim may run ahead (sim_ReplayLead, default 10)\n  --pace "
       "<ms>               one beat per this many ms, as a live game plays (100 is speed 0); time a late\n              "
@@ -425,6 +428,9 @@ int HEADLESS_Main(
     if (fa::vector<fa::string> leave; moho::CFG_GetArgOption("--live-carried-leave", 2, &leave) && leave.size() == 2) {
       options.live.carriedLeaveUid = std::atoi(leave[0].c_str());
       options.live.carriedLeaveBeat = std::atoi(leave[1].c_str());
+    }
+    if (std::string seconds; ReadOption("--live-carried-gone-seconds", seconds)) {
+      options.live.carriedGoneSeconds = std::atof(seconds.c_str());
     }
     if (std::string seconds; ReadOption("--live-eject-seconds", seconds)) {
       options.live.ejectSeconds = std::atof(seconds.c_str());

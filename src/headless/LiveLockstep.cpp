@@ -13,6 +13,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <ctime>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -151,6 +152,8 @@ namespace scfa::headless
       int takenOverAtBeat = -1;        // the beat shown when this process became its host; -1: never, or from the start
       double movedCarriedHere = 0.0;   // world units its units moved while this process carried it
       bool left = false;               // this process ended its source (--live-carried-leave)
+      double lastLinkAt = 0.0;         // seconds of play when this process, serving it, last had a link to it
+      bool playedHere = false;         // it played from this process's views when last looked at
     };
 
     // Issue #720: the carried players' network and views on this player. The seats outlive the network's thread and
@@ -870,7 +873,8 @@ namespace scfa::headless
     // A carried player whose host has left goes to the first simulating player still in the game. Every simulating
     // player works this out the same way, so exactly one of them gives its orders from then on.
     void MoveCarriedPlayers(
-      SLive& live
+      SLive& live,
+      const double now
     )
     {
       for (SCarried& carried : live.carried) {
@@ -893,12 +897,93 @@ namespace scfa::headless
             live.shownBeat
           );
           carried.hostClient = index;
+          carried.lastLinkAt = now; // the time it gets to come starts here
           if (index == live.clientIndex) {
             carried.takenOverAtBeat = live.shownBeat;
           }
           break;
         }
       }
+    }
+
+    // Issue #720: the simulating player that last spoke for a carried player serves it. A player that takes one in says
+    // so in the stream at once, and the one that serves a player it has had no link to for
+    // `--live-carried-gone-seconds` ends its command source, as a lockstep player that stays away is ejected.
+    void ServeCarriedPlayers(
+      SLive& live,
+      const double now
+    )
+    {
+      const std::vector<server::CServerNet::SSeatState> seats = live.hosting->net->Seats();
+      for (SCarried& carried : live.carried) {
+        if (carried.left) {
+          continue;
+        }
+        const int speaker = live.manager->mCarriedSpeaker[carried.source & 0xFFu].load(std::memory_order_relaxed);
+        if (speaker >= 0 && speaker != carried.hostClient) {
+          if (
+            moho::IClient* const client = live.manager->GetClient(speaker);
+            client != nullptr && client->NoEjectionPending()
+          ) {
+            std::println(
+              "LIVE: carried player {} is served by client {}{} from beat {} (it was client {})",
+              carried.uid,
+              speaker,
+              speaker == live.clientIndex ? " (this player)" : "",
+              live.shownBeat,
+              carried.hostClient
+            );
+            carried.hostClient = speaker;
+            carried.lastLinkAt = now;
+          }
+        }
+        bool playsHere = false;
+        bool linked = false;
+        for (const server::CServerNet::SSeatState& seat : seats) {
+          if (seat.uid == carried.uid) {
+            playsHere = seat.playsHere;
+            linked = seat.joined && !seat.lost && !seat.gone;
+          }
+        }
+        // Only on arriving: a link that went quiet still counts as playing here until it times out, and by then the
+        // player may be served elsewhere.
+        const bool cameHere = playsHere && !carried.playedHere;
+        carried.playedHere = playsHere;
+        if (cameHere && carried.hostClient != live.clientIndex) {
+          // It came to this player: an empty turn under its source says so to every simulating player.
+          const moho::CClientManagerImpl::CarriedOrders scope(
+            *live.manager, static_cast<moho::CommandSourceId>(carried.source)
+          );
+          std::println(
+            "LIVE: carried player {} plays from this player's views at beat {}: this player speaks for it",
+            carried.uid,
+            live.shownBeat
+          );
+        }
+        if (carried.hostClient != live.clientIndex) {
+          continue;
+        }
+        if (linked) {
+          carried.lastLinkAt = now;
+          continue;
+        }
+        if (live.options.carriedGoneSeconds > 0.0 && now - carried.lastLinkAt >= live.options.carriedGoneSeconds) {
+          moho::CClientManagerImpl::CarriedOrders scope(
+            *live.manager, static_cast<moho::CommandSourceId>(carried.source)
+          );
+          scope.Terminate();
+          carried.left = true;
+          std::println(
+            "LIVE: carried player {} has had no link to this player for {:.0f} s: this player ends its source at beat "
+            "{}{}",
+            carried.uid,
+            now - carried.lastLinkAt,
+            live.shownBeat,
+            scope.Active() ? "" : " (it had ended already)"
+          );
+        }
+      }
+      std::fflush(stdout);
     }
 
     // The carried players' orders that are due, for those this player carries: one unit moved per order, each order
@@ -1006,7 +1091,10 @@ namespace scfa::headless
       }
     }
     if (!live.carried.empty()) {
-      MoveCarriedPlayers(live);
+      MoveCarriedPlayers(live, now);
+      if (live.hosting) {
+        ServeCarriedPlayers(live, now);
+      }
       GiveCarriedOrders(live, now);
     }
     while (live.nextScheduled < live.schedule.size() && live.schedule[live.nextScheduled].at <= now) {
@@ -1216,6 +1304,15 @@ namespace scfa::headless
         hosting.seats.size(),
         static_cast<double>(hosting.net->BytesSent()) / 1048576.0,
         hosting.views->Failures()
+      );
+      // What hosting costs this player's game: the sim's thread builds the carried armies' views after each beat.
+      std::println(
+        "LIVE: host: the views of the carried armies took {:.2f} s to build over {} beats ({:.2f} ms a beat); this "
+        "process used {:.1f} s of CPU",
+        hosting.views->BuildSeconds(),
+        live.shownBeat,
+        live.shownBeat > 0 ? hosting.views->BuildSeconds() * 1000.0 / static_cast<double>(live.shownBeat) : 0.0,
+        static_cast<double>(std::clock()) / static_cast<double>(CLOCKS_PER_SEC)
       );
       std::println("LIVE: host: {}", hosting.net->Intake().Report());
       std::println("LIVE: host: {}", hosting.views->LaneReport());

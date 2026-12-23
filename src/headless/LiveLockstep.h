@@ -67,6 +67,9 @@ namespace scfa::headless
     // --live-eject-seconds: a player whose link has been down this long, or who has held the game up this long, is
     // ejected, as a player's vote does in the game (0: never, and the game waits for it)
     double ejectSeconds = 0.0;
+    // --live-carried-gone-seconds: the simulating player that serves a carried player ends its command source when it
+    // has had no link to it for this long, as a lockstep player that stays away is ejected. 0: never.
+    double carriedGoneSeconds = 30.0;
   };
 
   struct SLiveSetup

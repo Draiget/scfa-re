@@ -648,14 +648,21 @@ namespace
     SCarryGame::Send(*plain.one, ECmdStreamOp::CMDST_RequestPause);
     plain.Beat();
     Check(plain.merged.Count(ECmdStreamOp::CMDST_RequestPause) == 0, "with no carried players the claim is refused");
+    Check(plain.manager->mCarriedSpeaker[kCarriedTwoSource].load() == -1, "and names nobody's server");
   }
 
   void ACarriedPlayerOutlivesItsHost()
   {
     SCarryGame game;
+    Check(game.manager->mCarriedSpeaker[kCarriedOneSource].load() == -1, "nobody serves a carried player at the start");
     SCarryGame::Claim(*game.one, kCarriedOneSource);
     SCarryGame::Send(*game.one, ECmdStreamOp::CMDST_RequestPause);
     game.Beat();
+    Check(
+      game.manager->mCarriedSpeaker[kCarriedOneSource].load() == game.one->GetIndex(),
+      "the player that speaks for a carried player is the one that serves it"
+    );
+    Check(game.manager->mCarriedSpeaker[kCarriedTwoSource].load() == -1, "and only that carried player");
     game.one->Eject();
     game.Beat();
     game.Beat();
@@ -670,6 +677,10 @@ namespace
     Check(
       game.SourcesOf(ECmdStreamOp::CMDST_Resume) == std::vector<int>{static_cast<int>(kCarriedOneSource)},
       "another simulating player then sends the carried player's orders"
+    );
+    Check(
+      game.manager->mCarriedSpeaker[kCarriedOneSource].load() == game.two->GetIndex(),
+      "and is the one that serves it from then on"
     );
   }
 
