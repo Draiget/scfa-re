@@ -1693,7 +1693,7 @@ namespace
       static_cast<std::uint32_t>(bitmap->mTextureBatches.capacity() - bitmap->mTextureBatches.size());
     if (remainingSlots > 1u) {
       bitmap->mIsPlaying = true;
-      bitmap->mNeedsFrameUpdate = true;
+      bitmap->SetNeedsFrameUpdate(true);
     }
     return remainingSlots;
   }
@@ -2141,7 +2141,7 @@ void moho::CMauiBitmap::StopAnimationPlayback()
   }
 
   mIsPlaying = false;
-  mNeedsFrameUpdate = false;
+  SetNeedsFrameUpdate(false);
   RunScript("OnAnimationStopped");
 }
 
@@ -2234,7 +2234,7 @@ void moho::CMauiBitmap::OnPatternEnd()
         terminalFrameStart != nullptr ? static_cast<std::int32_t>(mFrames.end() - terminalFrameStart) : 0;
       mCurrentFrame = terminalFrameCount - 1;
       mIsPlaying = false;
-      mNeedsFrameUpdate = false;
+      SetNeedsFrameUpdate(false);
     }
 
     RunScript("OnAnimationFinished");

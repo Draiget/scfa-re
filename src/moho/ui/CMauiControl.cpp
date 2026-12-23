@@ -1863,6 +1863,7 @@ moho::CMauiControl::CMauiControl(
     mRenderPass = parent->mRenderPass;
     mRootFrame = parent->mRootFrame;
     UI_ShownListControlAdded(mRootFrame); // Added in our engine implementation (UiShownList.h)
+    UI_FrameListStale();                  // Added in our engine implementation (UiFrameList.h)
   }
 
   LuaPlus::LuaObject& controlLuaObject = mLuaObj;
@@ -1911,6 +1912,7 @@ moho::CMauiControl::~CMauiControl()
   // Added in our engine implementation: no transition may name this control once it is gone.
   UI_ForgetTransitions(this);
   UI_QuietFramesForget(*this);
+  UI_FrameListStale();
 
   mInvalidated = true;
 
@@ -1951,7 +1953,10 @@ void moho::CMauiControl::SetNeedsFrameUpdate(
   const bool needsFrameUpdate
 )
 {
-  mNeedsFrameUpdate = needsFrameUpdate;
+  if (mNeedsFrameUpdate != needsFrameUpdate) {
+    mNeedsFrameUpdate = needsFrameUpdate;
+    UI_FrameListStale(); // Added in our engine implementation (UiFrameList.h)
+  }
 }
 
 /**
@@ -2082,6 +2087,7 @@ void moho::CMauiControl::SetParent(
     currentParent->Invalidate();
   }
 
+  UI_FrameListStale(); // Added in our engine implementation (UiFrameList.h)
   ListUnlink();
   mParent = newParent;
 
@@ -2117,6 +2123,7 @@ void moho::CMauiControl::Destroy()
   CMauiFrame* const rootFrame = static_cast<CMauiFrame*>(mRootFrame);
   mInvisible = true;
   mParent = nullptr;
+  UI_FrameListStale(); // Added in our engine implementation (UiFrameList.h)
 
   if (this != rootFrame) {
     ListLinkBefore(static_cast<CMauiControlListNode*>(&rootFrame->mDeletedControlList));

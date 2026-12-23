@@ -28,6 +28,7 @@
 #include "moho/sim/CWldSession.h"
 #include "moho/resource/blueprints/RUnitBlueprintCapabilityEnums.h"
 #include "moho/script/CScriptObject.h"
+#include "moho/ui/UiFrameList.h"
 #include "moho/ui/UiKeptBlocks.h"
 #include "moho/ui/UiQuietFrames.h"
 #include "moho/ui/UiStateTypes.h"
@@ -1612,6 +1613,8 @@ namespace moho
     TDatList<CMauiControl, void> mDeletedControlList{};
     CMauiEventMapper* mEventHandler = nullptr;
     std::int32_t mTargetHead = -1;
+    /// Added in our engine implementation (UiFrameList.h): the controls under this frame that asked for frames.
+    UiFrameList<CMauiControl> mFrameList;
   };
 
   struct UiShapeLayer;     // moho/ui/UiShape.h

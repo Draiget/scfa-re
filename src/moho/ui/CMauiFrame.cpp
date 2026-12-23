@@ -607,6 +607,39 @@ namespace moho
     &ui_RenderSites
   );
 
+  bool ui_FrameList = true;
+
+  TConVar<bool> gTConVar_ui_FrameList(
+    "ui_FrameList",
+    "Interface: 1 (default) keeps the controls that asked for a per-frame call in a list and goes through those; 0 "
+    "looks at every control each frame. The same calls in the same order.",
+    &ui_FrameList
+  );
+
+  bool ui_FrameListVerify = false;
+
+  TConVar<bool> gTConVar_ui_FrameListVerify(
+    "ui_FrameListVerify",
+    "Interface check, slower: 1 looks at every control each frame as well and logs a kept list (ui_FrameList) that "
+    "differs from what it finds; 0 (default) off.",
+    &ui_FrameListVerify
+  );
+
+  namespace
+  {
+    std::uint64_t sFrameListChanges = 0u;
+  } // namespace
+
+  void UI_FrameListStale() noexcept
+  {
+    ++sFrameListChanges;
+  }
+
+  std::uint64_t UI_FrameListChanges() noexcept
+  {
+    return sFrameListChanges;
+  }
+
   bool ui_KeptBlocksVerify = false;
 
   TConVar<bool> gTConVar_ui_KeptBlocksVerify(
@@ -1122,7 +1155,7 @@ moho::CMauiFrame::CMauiFrame(
   mTargetHead = 0;
   mEventHandler = new CMauiEventMapper(this);
 
-  mNeedsFrameUpdate = true;
+  SetNeedsFrameUpdate(true);
   mRootFrame = this;
 }
 
@@ -1222,42 +1255,77 @@ void moho::CMauiFrame::Frame(
 
   // FAF instrumentation (SCFA_GPU_PROFILE).
   const bool profiling = scfa::gal::RenderProfiler::Enabled();
-  std::uint32_t visited = 0U;
-  std::uint32_t invisible = 0U;
   std::uint32_t ticked = 0U;
   // The walk's own time apart from the calls it makes, and what the per-call bookkeeping adds while profiling.
   const std::int64_t walkStart = profiling ? scfa::gal::RenderProfiler::NowTicks() : 0;
   std::int64_t callTicks = 0;
   std::int64_t probeTicks = 0;
 
-  CMauiControl* nextControl = DepthFirstSuccessor(this);
-  while (nextControl != nullptr) {
-    CMauiControl* const currentControl = nextControl;
-    nextControl = currentControl->DepthFirstSuccessor(this);
+  struct Tree
+  {
+    CMauiControl* root;
+    [[nodiscard]] CMauiControl* Next(
+      CMauiControl* const control
+    ) const
+    {
+      return control->DepthFirstSuccessor(root);
+    }
+    [[nodiscard]] bool Asks(
+      const CMauiControl* const control
+    ) const
+    {
+      return control->mNeedsFrameUpdate;
+    }
+    [[nodiscard]] bool Invisible(
+      const CMauiControl* const control
+    ) const
+    {
+      return control->mInvisible;
+    }
+    [[nodiscard]] std::uint64_t Changes() const
+    {
+      return UI_FrameListChanges();
+    }
+  };
+  Tree tree{this};
+  auto call = [&](CMauiControl* const control) {
+    float seconds = deltaSeconds;
+    if (UI_SkipQuietFrame(*control, seconds)) {
+      return;
+    }
+    ++ticked;
+    if (profiling) {
+      const std::int64_t before = scfa::gal::RenderProfiler::NowTicks();
+      const std::int64_t took = ProfiledControlFrame(control, seconds);
+      callTicks += took;
+      probeTicks += scfa::gal::RenderProfiler::NowTicks() - before - took;
+    } else {
+      control->Frame(seconds);
+    }
+  };
 
-    ++visited;
-    if (currentControl->mInvisible) {
-      ++invisible;
-    }
-    if (!currentControl->mInvisible && currentControl->mNeedsFrameUpdate) {
-      float seconds = deltaSeconds;
-      if (UI_SkipQuietFrame(*currentControl, seconds)) {
-        continue;
-      }
-      ++ticked;
-      if (profiling) {
-        const std::int64_t before = scfa::gal::RenderProfiler::NowTicks();
-        const std::int64_t took = ProfiledControlFrame(currentControl, seconds);
-        callTicks += took;
-        probeTicks += scfa::gal::RenderProfiler::NowTicks() - before - took;
-      } else {
-        currentControl->Frame(seconds);
+  // Added in our engine implementation (UiFrameList.h): the kept list of the controls that ask, or the walk itself.
+  UiFrameListCounts counts;
+  CMauiControl* const firstControl = DepthFirstSuccessor(this);
+  if (ui_FrameList) {
+    counts = mFrameList.Run(firstControl, tree, call, ui_FrameListVerify);
+    if (counts.differed) {
+      SCFA_PROFILE_COUNT("ui.framelist.missed", 1);
+      static int sWarnings = 0;
+      if (sWarnings < 20) {
+        ++sWarnings;
+        scfa::Warnf("ui_FrameListVerify: the kept list of controls that ask for frames differs from the tree");
       }
     }
+  } else {
+    mFrameList.Forget();
+    UiFrameList<CMauiControl>::Walk(firstControl, tree, call, counts);
   }
 
-  SCFA_PROFILE_COUNT("ui.controls", visited);
-  SCFA_PROFILE_COUNT("ui.controls.invisible", invisible);
+  // the controls under this root; with the kept list, as counted by the walk that made it
+  SCFA_PROFILE_COUNT("ui.controls", counts.tree);
+  SCFA_PROFILE_COUNT("ui.controls.invisible", counts.treeInvisible);
+  SCFA_PROFILE_COUNT("ui.controls.walked", counts.visited);
   SCFA_PROFILE_COUNT("ui.onframe.calls", ticked);
   if (profiling) {
     const std::int64_t walkTicks = scfa::gal::RenderProfiler::NowTicks() - walkStart - callTicks - probeTicks;
