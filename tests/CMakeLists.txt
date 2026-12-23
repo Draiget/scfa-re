@@ -207,6 +207,15 @@ set_target_properties(scfa_append_capped_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME append_capped COMMAND scfa_append_capped_tests)
 set_tests_properties(append_capped PROPERTIES LABELS "Render")
 
+# Added in our engine implementation (ren_ShieldRipples): where a wave on a shield dome enters a dome overlapping it.
+# Header only.
+add_executable(scfa_shield_ripple_tests EXCLUDE_FROM_ALL render/ShieldRippleMathTests.cpp)
+target_include_directories(scfa_shield_ripple_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_shield_ripple_tests PRIVATE gtest_main)
+set_target_properties(scfa_shield_ripple_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME shield_ripple_math COMMAND scfa_shield_ripple_tests)
+set_tests_properties(shield_ripple_math PROPERTIES LABELS "Render")
+
 # Added in our engine implementation (issue #553): the Visual preset's decisions (src/moho/render/VisualPreset.cpp):
 # weak graphics cards, the preset table and the preset a profile matches. No device, no Lua.
 add_executable(scfa_visual_preset_tests EXCLUDE_FROM_ALL render/VisualPresetTests.cpp

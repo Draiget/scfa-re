@@ -28,6 +28,7 @@ local UltraRows = {
     { 'scfa_wrecks_in_ultra', 'wreck_glow', 1 },
     { 'scfa_hitmarks_in_ultra', 'hit_marks', 1 },
     { 'scfa_relief_in_ultra', 'ground_relief', 1 },
+    { 'scfa_shieldwaves_in_ultra', 'shield_ripples', 1 },
 }
 
 --- FAF's GetCurrent saves every option's default into the profile, so most profiles hold the old defaults of these

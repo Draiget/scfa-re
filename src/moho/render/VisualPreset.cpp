@@ -57,6 +57,7 @@ namespace moho::render
       {"grass_tufts", "0", "0", "1"},
       {"wreck_glow", "0", "0", "1"},
       {"hit_marks", "0", "0", "1"},
+      {"shield_ripples", "0", "0", "1"},
       {"ground_relief", "0", "0", "1"},
     };
 

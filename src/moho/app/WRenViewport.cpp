@@ -29,6 +29,7 @@
 #include "moho/render/lights/LightFeeds.h"
 #include "moho/render/lights/PropsMaterialPatch.h"
 #include "moho/render/HitMarks.h"
+#include "moho/render/ShieldRipples.h"
 #include "moho/render/WreckGround.h"
 #include "moho/render/lights/WreckGlowPatch.h"
 #include "moho/mesh/MeshBoneEffectPatch.h"
@@ -2252,6 +2253,12 @@ void moho::WRenViewport::RenderWorldView(
   {
     const scfa::gal::RenderProfileScope profileMeshes("Meshes");
     RenderMeshes(0x28, false);
+  }
+  // Added in our engine implementation (ren_ShieldRipples): the waves of hits on shield domes, over the shields.
+  if (moho::ShieldRipples& ripples = moho::ShieldRipples::Get(); !RenderAdditionsDisabled() && ripples.IsActive()) {
+    const scfa::gal::RenderProfileScope profileRipples("ShieldRipples");
+    moho::IWldTerrainRes* const map = moho::REN_GetTerrainRes();
+    ripples.Render(*mCam, map != nullptr && map->IsWaterEnabled() ? map->GetWaterElevation() : -1.0e9f);
   }
 
   // Fog is dropped *before* the refracting-effects pass, not after it. Emitting

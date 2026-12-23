@@ -235,6 +235,8 @@ namespace
     EXPECT_STREQ(PresetStateKey("wreck_glow", VisualPreset::Original), "0");
     EXPECT_STREQ(PresetStateKey("hit_marks", VisualPreset::High), "1");
     EXPECT_STREQ(PresetStateKey("hit_marks", VisualPreset::Balanced), "0");
+    EXPECT_STREQ(PresetStateKey("shield_ripples", VisualPreset::High), "1");
+    EXPECT_STREQ(PresetStateKey("shield_ripples", VisualPreset::Balanced), "0");
     EXPECT_STREQ(PresetStateKey("ground_relief", VisualPreset::High), "1");
     EXPECT_STREQ(PresetStateKey("ground_relief", VisualPreset::Balanced), "0");
     // TAA does the anti-aliasing in High
