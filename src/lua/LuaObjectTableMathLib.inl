@@ -514,7 +514,7 @@ int math_acos(
 )
 {
   const lua_Number value = luaL_checknumber(state, 1);
-  lua_pushnumber(state, fa::acosf(value)); // _CIacos lane dispatch
+  lua_pushnumber(state, fa::acosf(value));
   return 1;
 }
 

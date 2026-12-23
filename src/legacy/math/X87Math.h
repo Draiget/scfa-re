@@ -11,14 +11,6 @@
 #include <limits>
 #include <type_traits>
 
-/**
- * The CRT's SSE2 math lane (`_set_SSE2_enable`): CScApp turns it off unless
- * /sse2 is given, so the `_CI*` entries fa::acos, asin and pow reproduce take
- * their x87 bodies. Defined in X87Math.cpp next to the helpers that read it.
- */
-extern "C" int global_mode_sse2;
-extern "C" int __cdecl SetSse2Mode(int enableSse2);
-
 namespace fa
 {
   /**
@@ -245,24 +237,24 @@ namespace fa
   [[nodiscard]] float CosTimesCos(float firstArg, float secondArg) noexcept;
 
   /**
-   * Except for the legacy-dispatched acos overload below, these float functions go through a double routine and round
-   * once, which is what the x86 CRT's own float overloads do.
+   * Except for acosf and AsinfX87 below, these float functions go through a double routine and round once, which is
+   * what the x86 CRT's own float overloads do.
    */
   [[nodiscard]] float asinf(float x) noexcept;
   /// `acos(double)` below, its result stored as a float.
   [[nodiscard]] float acosf(float x) noexcept;
-  // Legacy CRT dispatch: the engine's /sse2 option selects the SSE lane;
-  // simulation otherwise uses x87 arithmetic with single precision control.
+  /// The MSVC8 CRT's `acos` (`_CIacos`): its x87 body for |x| <= 1, at the caller's
+  /// precision on x86, which is 24 bits in the game, and at 24 bits elsewhere.
   [[nodiscard]] double acos(double x) noexcept;
   /**
-   * The MSVC8 CRT's `asin` (`_CIasin`) under the same dispatch as `acos`. With the SSE2 lane off (the game's setting)
+   * The MSVC8 CRT's `asin` (`_CIasin`).
    * |x| <= 1 takes the x87 body: atan2(x, sqrt((1 + x) * (1 - x))), whose adds.
    */
   [[nodiscard]] double asin(double x) noexcept;
   /// `asin(double)` above, its result stored as a float. asinf() is another function: it never takes the x87 body.
   [[nodiscard]] float AsinfX87(float x) noexcept;
   /**
-   * The MSVC8 CRT's `pow` (`_CIpow`) under the same dispatch as `acos`. With the SSE2 lane off (the engine's default) a
+   * The MSVC8 CRT's `pow` (`_CIpow`). A
    * positive finite base takes the x87 body: `fyl2x`, then `frndint`/`f2xm1`/`fscale`.
    */
   [[nodiscard]] double pow(double x, double y) noexcept;

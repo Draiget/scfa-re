@@ -115,7 +115,7 @@ if(_forwards MATCHES "[^/] [*] [a-z]" AND NOT _forwards MATCHES "\n#pragma clang
   list(APPEND _errors "X87MathSoft.h: multiplies without '#pragma clang fp contract(off)': in a caller with other "
     "options the sum fuses, which changes the stored bits")
 endif()
-# X87Math.cpp has the C runtime's SSE2 switch before the first three, and reads kControlWord itself.
+# X87Math.cpp has the domain's bounds before the inverse angles and the power; ControlWord is a constant.
 set(_dispatched Acos Asin Pow Acosf Asinf ControlWord)
 string(REGEX REPLACE "namespace testing.*" "" _public "${_public}")
 string(REGEX MATCHALL "[A-Z][A-Za-z0-9]+\\([^()]*\\) noexcept" _routines "${_public}")

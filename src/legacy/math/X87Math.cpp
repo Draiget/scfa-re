@@ -3,30 +3,14 @@
 #include "legacy/math/X87Math.h"
 #include "legacy/math/Libm.h"
 #include "legacy/math/X87Routines.h"
-#include "platform/FpControl.h"
 
 #include <bit>
 #include <cmath>
 #include <limits>
 
-// Moved here unchanged from moho/math/MathReflection.cpp (dedicated-server plan
-// WPL.23): the lane state belongs with the helpers that read it, and the
-// simulation's math tests link this file without the reflection code.
-extern "C" int global_mode_sse2 = 1;
-extern "C" int global_compat_flag = 1;
-
-/**
- * Enables/disables the SSE2 runtime lane by masking with the startup
- * compatibility flag, then publishes and returns the resulting mode value.
- */
-extern "C" int __cdecl SetSse2Mode(
-  const int enableSse2
-)
-{
-  const int mode = (enableSse2 != 0) ? global_compat_flag : 0;
-  global_mode_sse2 = mode;
-  return mode;
-}
+#if SCFA_ARCH_X86 || SCFA_ARCH_X64
+#include <xmmintrin.h>
+#endif
 
 // The 64-bit targets' msvc8_x87_* routines: legacy/math/X87Routines.h.
 
@@ -42,44 +26,14 @@ namespace fa
 {
   namespace
   {
+#if SCFA_ARCH_X86
     [[nodiscard]] unsigned int CurrentControlWord() noexcept
     {
-#if SCFA_ARCH_X86
       unsigned short hardwareControlWord;
       __asm { fnstcw hardwareControlWord }
       return hardwareControlWord;
-#elif SCFA_SOFT_X87
-      return x87::kControlWord;
-#else
-      return msvc8_x87_control_word();
+    }
 #endif
-    }
-
-    /**
-     * The `_CI*` entries' shared prologue: the SSE2 body runs only with
-     * `global_mode_sse2` set, MXCSR masks at their default and the x87 control
-     * word's low byte at 0x7F. The game clears `global_mode_sse2` through
-     * _set_SSE2_enable(0), so in game every entry takes its x87 body.
-     */
-    /**
-     * The `_CI*` prologue's MXCSR test, every SSE exception masked (bits 7-12). ARM64 runs with
-     * every FPCR trap disabled (platform/FpControl.h), its counterpart.
-     */
-    [[nodiscard]] bool SimdExceptionsMasked() noexcept
-    {
-#if SCFA_ARCH_X86 || SCFA_ARCH_X64
-      return (platform::ReadMxcsr() & 0x1F80u) == 0x1F80u;
-#else
-      return (platform::ReadFpcr() & 0x9F00u) == 0;
-#endif
-    }
-
-    [[nodiscard]] bool TakesSse2Lane(
-      const unsigned int controlWord
-    ) noexcept
-    {
-      return global_mode_sse2 != 0 && SimdExceptionsMasked() && (controlWord & 0x7Fu) == 0x7Fu;
-    }
 
     /** Added in our engine implementation (dedicated-server plan WPL.11): the NaN a domain error gives. */
     [[nodiscard]] double DomainErrorNaN() noexcept
@@ -1012,7 +966,7 @@ namespace fa
   ) noexcept
   {
 #if SCFA_SOFT_X87
-    if (x >= -1.0f && x <= 1.0f && !TakesSse2Lane(CurrentControlWord())) {
+    if (x >= -1.0f && x <= 1.0f) {
       return msvc8_x87_acosf(x);
     }
 #endif
@@ -1024,16 +978,14 @@ namespace fa
   ) noexcept
   {
 #if SCFA_SOFT_X87
-    if (x >= -1.0f && x <= 1.0f && !TakesSse2Lane(CurrentControlWord())) {
+    if (x >= -1.0f && x <= 1.0f) {
       return msvc8_x87_asinf(x);
     }
 #endif
     return static_cast<float>(asin(static_cast<double>(x)));
   }
 
-  // Never inlined, like asin() below: the host's function is called from one place, whatever a compiler inlines into
-  // the float forms. tests/linux/libm_allowlist.txt names that place.
-  [[gnu::noinline]] double acos(
+  double acos(
     const double x
   ) noexcept
   {
@@ -1045,9 +997,6 @@ namespace fa
     }
     if (!(x >= -1.0 && x <= 1.0)) {
       return DomainErrorNaN();
-    }
-    if (TakesSse2Lane(CurrentControlWord())) {
-      return std::acos(x);
     }
 
 #if SCFA_ARCH_X86
@@ -1072,23 +1021,24 @@ namespace fa
 #endif
   }
 
+  // Never inlined: the host's function, which passes a NaN through, is called from one place, whatever a compiler
+  // inlines into the float form. tests/linux/libm_allowlist.txt names that place.
   [[gnu::noinline]] double asin(
     const double x
   ) noexcept
   {
-    const unsigned int controlWord = CurrentControlWord();
-    // NaN, infinities and |x| > 1 take the CRT's errno lane. Added in our engine
-    // implementation (plan WPL.11): the domain errors' NaN is spelled out (DomainErrorNaN);
-    // a NaN passes through the CRT.
-    if (!std::isnan(x) && !(x >= -1.0 && x <= 1.0)) {
-      return DomainErrorNaN();
-    }
-    if (TakesSse2Lane(controlWord) || !(x >= -1.0 && x <= 1.0)) {
+    // Added in our engine implementation (plan WPL.11): beyond |x| = 1, infinities too, the
+    // C runtime's domain error, spelled out (DomainErrorNaN). A NaN passes through the CRT.
+    if (std::isnan(x)) {
       return std::asin(x);
+    }
+    if (!(x >= -1.0 && x <= 1.0)) {
+      return DomainErrorNaN();
     }
 
 #if SCFA_ARCH_X86
     double result;
+    const unsigned int controlWord = CurrentControlWord();
     // The body runs with (caller CW & precision) | 0x7F.
     const unsigned short bodyControlWord = static_cast<unsigned short>((controlWord & 0x300u) | 0x7Fu);
     const unsigned short savedControlWord = static_cast<unsigned short>(controlWord);
@@ -1114,19 +1064,15 @@ namespace fa
 #endif
   }
 
-  static double PowPositiveBase(unsigned int controlWord, double x, double y) noexcept;
+  static double PowPositiveBase(double x, double y) noexcept;
 
   double pow(
     const double x,
     const double y
   ) noexcept
   {
-    const unsigned int controlWord = CurrentControlWord();
-    if (TakesSse2Lane(controlWord)) {
-      return std::pow(x, y);
-    }
-    // Zero, infinite and NaN operands, and a negative base with a fractional
-    // exponent (the domain-error lane), are left to the host CRT.
+    // Zero, infinite and NaN operands are left to the host CRT. A negative base with a
+    // fractional exponent is the CRT's domain error, spelled out (DomainErrorNaN).
     if (!std::isfinite(x) || !std::isfinite(y) || x == 0.0) {
       return std::pow(x, y);
     }
@@ -1137,20 +1083,20 @@ namespace fa
         return DomainErrorNaN(); // Added in our engine implementation (plan WPL.11), the CRT's domain error
       }
       const bool oddExponent = (y * 0.5) != std::floor(y * 0.5);
-      const double magnitude = PowPositiveBase(controlWord, -x, y);
+      const double magnitude = PowPositiveBase(-x, y);
       return oddExponent ? -magnitude : magnitude;
     }
-    return PowPositiveBase(controlWord, x, y);
+    return PowPositiveBase(x, y);
   }
 
   static double PowPositiveBase(
-    [[maybe_unused]] const unsigned int controlWord,
     const double x,
     const double y
   ) noexcept
   {
 #if SCFA_ARCH_X86
     double result;
+    const unsigned int controlWord = CurrentControlWord();
     // The body runs with (caller CW & precision) | 0x7F.
     const unsigned short bodyControlWord = static_cast<unsigned short>((controlWord & 0x300u) | 0x7Fu);
     const unsigned short savedControlWord = static_cast<unsigned short>(controlWord);
