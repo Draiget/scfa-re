@@ -2429,14 +2429,14 @@ TEST(
   ItsConnectionsSayWhatIsUnsent
 )
 {
-  SLoopChannel channel;
-  auto* const connector = new CServerRelayConnector(channel);
+  auto channel = std::make_unique<SLoopChannel>();
+  auto* const connector = new CServerRelayConnector(*channel);
   moho::INetConnection* const first = connector->Connect(AddressOf(1001), PortOf(1001));
-  channel.unacked = 1'000'000u;
+  channel->unacked = 1'000'000u;
   EXPECT_EQ(first->UnsentBytes(), 1'000'000u);
   (void)connector->Connect(AddressOf(1002), PortOf(1002));
   EXPECT_EQ(first->UnsentBytes(), 500'000u);
-  connector->ChannelGone();
+  channel.reset();
   EXPECT_EQ(first->UnsentBytes(), 0u);
   connector->Destroy();
 }
