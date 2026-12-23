@@ -295,5 +295,9 @@ namespace
     EXPECT_EQ(Str("return profile.options.primary_adapter"), "2560,1440,60");
     Run("profile.options.primary_adapter = 'windowed' executed = {} ScfaToggleFullscreen(false, true)");
     EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter borderless");
+    // The command line set the window (/windowed): the profile's mode was not asked for, and stays as it is.
+    Run("profile.options.primary_adapter = '1024,768,60' executed = {} ScfaToggleFullscreen(false, false)");
+    EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter borderless");
+    EXPECT_EQ(Str("return profile.options.primary_adapter"), "1024,768,60");
   }
 } // namespace

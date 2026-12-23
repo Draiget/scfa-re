@@ -556,8 +556,9 @@ function ScfaToggleFullscreen(fullscreen, save)
         target = 'windowed'
     else
         -- The profile can hold a full-screen mode while the menus are in a window (windowedmenu.lua): that is the one.
+        -- Not when the command line set the window (no `save`): the profile's mode was not asked for in this session.
         local mode = current.primary_adapter
-        local held = type(mode) == 'string' and mode ~= 'windowed' and mode ~= 'overridden'
+        local held = save and type(mode) == 'string' and mode ~= 'windowed' and mode ~= 'overridden'
         target = held and mode or GetPreference('scfa_fullscreen_mode') or 'borderless'
     end
     ConExecute('SC_PrimaryAdapter ' .. target)
