@@ -695,9 +695,25 @@ float4 SimVS(uint id : SV_VertexID) : SV_Position
     return float4(uv * 2.0 - 1.0, 0.0, 1.0);
 }
 
-// The swell of the open sea: six long waves (wave lengths 58 to 7 units, deep-water speeds, headings around the wind), each carried by patches of noise so
-// that no crest runs on for ever and no sea repeats. Height, and its slope in x and z. It is added to what the simulation holds when the result is made:
-// the lifted water and the tilt of the surface show it, the simulation (and its foam) never sees it.
+// Noise and its slope (value, d/dx, d/dy), smooth to the second derivative: what is lit by it shows no line at a cell's edge.
+float3 ScfaNoiseSlope(float2 p)
+{
+    float2 i = floor(p);
+    float2 f = p - i;
+    float2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    float2 du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    float a = ScfaNoiseCorner(i);
+    float b = ScfaNoiseCorner(i + float2(1.0, 0.0)) - a;
+    float c = ScfaNoiseCorner(i + float2(0.0, 1.0)) - a;
+    float d = ScfaNoiseCorner(i + float2(1.0, 1.0)) - a - b - c;
+    return float3(a + b * u.x + c * u.y + d * u.x * u.y, du * float2(b + d * u.y, c + d * u.x));
+}
+
+// The swell of the open sea: six long waves (wave lengths 58 to 7 units, deep-water speeds, headings around the wind).
+// Straight waves add up to the same sea again after a while, a lattice from far out. So noise that covers the whole map
+// bends each out of step with itself, always by less than the wave itself advances (more would fold a crest into a
+// crease), and carries it in sets. Height, and its slope in x and z. Added to what the simulation holds when the result
+// is made: the lifted water and the tilt of the surface show it, the simulation (and its foam) never sees it.
 static const float kOceanLength[6] = { 58.0, 37.0, 24.0, 16.0, 10.5, 7.0 };
 // A wave with fewer than three or so cells to its length is left out: `cell` is the size of a texel of the result.
 float3 ScfaOceanSwell(float2 p, float t, float seed, float cell)
@@ -712,15 +728,22 @@ float3 ScfaOceanSwell(float2 p, float t, float seed, float cell)
         float2 dir = float2(cos(heading), sin(heading));
         float k = 6.2832 / lambda;
         float omega = sqrt(3.2 * k);
-        float th = k * dot(dir, p) - omega * t + 6.2832 * ScfaNoiseCorner(float2(seed + 9.9, fi * 5.3 + 2.0));
-        float patch = 0.45 + 1.0 * ScfaNoise2(p * 0.02 + float2(fi * 7.3 + t * 0.01, 3.1 + seed));
+        // turned by its own angle, so the noise's cells don't line up from wave to wave
+        float2 turned = float2(dot(p, dir), dot(p, float2(-dir.y, dir.x)));
+        float3 broad = ScfaNoiseSlope(turned / (lambda * 5.5) + float2(fi * 17.3 + seed, 5.1));
+        float3 fine = ScfaNoiseSlope(turned / (lambda * 2.6) + float2(9.7, fi * 13.1 + seed));
+        float th = k * dot(dir, p) - omega * t + 6.2832 * (ScfaNoiseCorner(float2(seed + 9.9, fi * 5.3 + 2.0)) + 1.5 * broad.x + 0.45 * fine.x);
+        // how fast the bent phase runs, along the wave and across it
+        float2 run = float2(k, 0.0) + 6.2832 * (1.5 * broad.yz / (lambda * 5.5) + 0.45 * fine.yz / (lambda * 2.6));
+        // the sets the waves run in: some stretches nearly calm, others half again as high
+        float group = ScfaNoiseSlope(turned.yx / (lambda * 2.6) + float2(fi * 7.3 + t * 0.01, 3.1 + seed)).x;
+        float patch = 0.2 + 1.5 * group * group * (3.0 - 2.0 * group);
         float a = 0.020 * lambda * patch * smoothstep(2.0, 4.0, lambda / cell);
         float s = sin(th);
         float arg = th + 0.35 * s;
         r.x += a * sin(arg);
-        float d = a * cos(arg) * (1.0 + 0.35 * cos(th)) * k;
-        r.y += d * dir.x;
-        r.z += d * dir.y;
+        float d = a * cos(arg) * (1.0 + 0.35 * cos(th));
+        r.yz += d * float2(run.x * dir.x - run.y * dir.y, run.x * dir.y + run.y * dir.x);
     }
     return r;
 }
@@ -2513,6 +2536,28 @@ float4 ScfaWaterRipple(float2 xz)
     return r;
 }
 
+// What a pixel shows of the waves: seen flat, far off, it covers a long strip of water, and one point of it flickers. The
+// waves are averaged along the strip.
+float4 ScfaWaterRippleSeen(float4 ripple, float2 xz, float2 across, float2 down)
+{
+    float2 strip = dot(across, across) > dot(down, down) ? across : down;
+    float reach = length(strip);
+    if (reach > 1.0)
+    {
+        ripple = 0.2 * (ripple + ScfaWaterRipple(xz - strip * 0.4) + ScfaWaterRipple(xz - strip * 0.2)
+                               + ScfaWaterRipple(xz + strip * 0.2) + ScfaWaterRipple(xz + strip * 0.4));
+    }
+    return ripple;
+}
+
+// How much of its tilt the surface keeps where a pixel covers `across` and `down` of it (world units): over many ripples the
+// tilts cancel out. With the tilt of one point such a pixel mirrors now the sky, now the hills behind the water.
+float ScfaWaterCalm(float2 across, float2 down)
+{
+    float past = max(sqrt(max(dot(across, across), dot(down, down))) - 1.0, 0.0) * 0.25;
+    return 1.0 / (1.0 + past * past);
+}
+
 // The projected grid: the vertex's uv is its place on the screen; its position is where that screen ray meets the water plane (limited to
 // the map), lifted by the height of the wave simulation.
 float4x4 waterGridInv;     // inverse view projection of the camera
@@ -2605,6 +2650,8 @@ float3 ScfaWaterGridPosition(float2 uv, float elevation)
       "\n    float4 scfaU1 = tex2D(NormalSampler2, (scfaUv - normal3Movement * Time * 4.0) * normalRepeatRate.z * 0.7);"
       "\n    float3 scfaU = (scfaU0.xyz + scfaU1.xyz) - 1.0;"
       "\n    N = normalize(N + float3(scfaU.x, 0.0, scfaU.y) * waterGridParams2.y * 0.9);"
+      "\n    float scfaCalm = ScfaWaterCalm(ddx(scfaUv), ddy(scfaUv));"
+      "\n    N = normalize(float3(N.x * scfaCalm, N.y, N.z * scfaCalm));"
     );
     const std::size_t crestAt = text.find(crest);
     if (crestAt > normalAt) {
@@ -2613,7 +2660,9 @@ float3 ScfaWaterGridPosition(float2 uv, float elevation)
     }
     text.insert(
       crestAt + crest.size(),
-      "\n    float4 simRipple = ScfaWaterRipple(ViewPosition.xz - inV.mViewVec.xz);"
+      "\n    float2 scfaRippleAt = ViewPosition.xz - inV.mViewVec.xz;"
+      "\n    float4 simRipple = ScfaWaterRipple(scfaRippleAt);"
+      "\n    simRipple = ScfaWaterRippleSeen(simRipple, scfaRippleAt, ddx(scfaRippleAt), ddy(scfaRippleAt));"
       "\n    waveCrest = saturate(waveCrest + simRipple.w * saturate(abs(simRipple.z) * waterSimParams2.z));"
     );
     // the vertex shader: the projected grid (the input uv is the screen position of the vertex) or the flat quad
@@ -2724,9 +2773,13 @@ float3 ScfaWaterGridPosition(float2 uv, float elevation)
     text.insert(
       normalAt + normal.size(),
       "\n    float4 simRipple = ScfaWaterRipple(worldPos.xz);"
+      "\n    simRipple = ScfaWaterRippleSeen(simRipple, worldPos.xz, ddx(worldPos.xz), ddy(worldPos.xz));"
       "\n    float2 scfaBend = ScfaWaterBend(simRipple);"
       "\n    float2 scfaExcessSlope = scfaBend * (0.8 / max(N.y, 0.0001));"
       "\n    N = normalize(N + float3(scfaBend.x, 0.0, scfaBend.y));"
+      "\n    float scfaCalm = ScfaWaterCalm(ddx(worldPos.xz), ddy(worldPos.xz));"
+      "\n    N = normalize(float3(N.x * scfaCalm, N.y, N.z * scfaCalm));"
+      "\n    scfaExcessSlope *= scfaCalm;"
       "\n    waveCrest = saturate(waveCrest + simRipple.w * saturate(abs(simRipple.z) * waterSimParams2.z));"
     );
     // the foam of the simulation over the colour of the water
