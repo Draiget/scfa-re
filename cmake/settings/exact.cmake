@@ -60,7 +60,7 @@ scfa_setting(null-checks compile "a check for null stays, also behind a use" FOR
   MACOS -fno-delete-null-pointer-checks
   ANDROID -fno-delete-null-pointer-checks)
 
-scfa_setting(float-to-integer compile "a float too large for its integer gives the processor's value" FOR engine
+scfa_setting(float-to-integer compile "a float outside its integer's range gives the nearest one, and NaN 0" FOR engine
   WINDOWS /clang:-fno-strict-float-cast-overflow
   LINUX -fno-strict-float-cast-overflow
   MACOS -fno-strict-float-cast-overflow

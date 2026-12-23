@@ -20,8 +20,9 @@
 #    MSVC x64 inlines sqrtsd too.
 #
 #  - Undefined behaviour MSVC does not exploit stays unexploited: no type-based alias analysis, wrapping signed overflow,
-#    null checks kept, float-to-int conversions that behave like cvttss2si on out-of-range values (MSVC's 0x80000000), no
-#    forward-progress assumption for loops, and no "unreachable" after a missing return.
+#    null checks kept, no forward-progress assumption for loops, and no "unreachable" after a missing return. A float
+#    outside the range of its integer gives the nearest integer and NaN gives 0, on every system. MSVC's code gives
+#    0x80000000 there: https://github.com/Draiget/scfa-re/issues/958 is about the places where that matters.
 
 add_library(scfa_codegen INTERFACE)
 
