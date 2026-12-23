@@ -33,11 +33,19 @@ namespace
           return setmetatable({Set = function(self, to) value = to end}, {__call = function() return value end})
         end
         place = {500, 700}
-        win = {Top = Edge(500), Bottom = Edge(700), _scfaWanted = function() return place[1], place[2] end}
-        function DragTo(top)
-          local height = win.Bottom() - win.Top()
+        win = {Top = Edge(500), Bottom = Edge(700), Left = Edge(10), Right = Edge(410),
+          _scfaWanted = function() return place[1], place[2], 10, 410 end}
+        function DragTo(top, left)
+          local height, width = win.Bottom() - win.Top(), win.Right() - win.Left()
+          left = left or win.Left()
           win.Top:Set(top)
           win.Bottom:Set(top + height)
+          win.Left:Set(left)
+          win.Right:Set(left + width)
+          win._sizeLock = true
+        end
+        function DragRightEdgeTo(right)
+          win.Right:Set(right)
           win._sizeLock = true
         end
         function Release()
@@ -88,8 +96,22 @@ TEST_F(
 )
 {
   Run(R"(
-    DragTo(300)
+    DragTo(300, 200)
     Cancel()
     assert(not Follow(win))
-    assert(win.Top() == 500 and win.Bottom() == 700))");
+    assert(win.Top() == 500 and win.Bottom() == 700)
+    assert(win.Left() == 10 and win.Right() == 410, 'sideways too'))");
+}
+
+TEST_F(
+  LuaChatPlace,
+  ASizingGivenUpIsDrawnAnew
+)
+{
+  Run(R"(
+    DragRightEdgeTo(600)
+    assert(not Follow(win) and win.Right() == 600, 'a frame in the middle of the drag')
+    Cancel()
+    assert(Follow(win), 'its width is the design\'s again, and is drawn')
+    assert(win.Right() == 410))");
 }
