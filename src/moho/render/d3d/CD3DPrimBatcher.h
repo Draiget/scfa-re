@@ -31,6 +31,9 @@ namespace moho
   class CD3DDynamicTextureSheet;
   class ID3DTextureSheet;
 
+  /// Added in our engine implementation: draws every batcher made so far (ui_BatcherWho tells who caused one).
+  extern std::uint32_t gPrimBatcherFlushes;
+
   class CD3DPrimBatcher
   {
   public:

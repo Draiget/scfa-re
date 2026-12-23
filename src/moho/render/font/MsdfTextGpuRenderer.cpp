@@ -472,6 +472,30 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
     }
   } // namespace
 
+  // Added in our engine implementation: says what changed in a layered draw, to find what keeps a layer from standing.
+  int ui_LayerWhy = 0;
+
+  TConVar<int> gTConVar_ui_LayerWhy(
+    "ui_LayerWhy",
+    "Interface check: logs the next N times a large interface draw differs from the last frame's (ui_DrawLayers): "
+    "which part changed and the first quad that differs. 0 (default) off.",
+    &ui_LayerWhy
+  );
+
+  namespace
+  {
+    /** ui_LayerWhy: one layered draw's inputs as they were the frame before. */
+    struct LayerWas
+    {
+      std::vector<MsdfUiQuad> quads;
+      std::vector<unsigned char> shapes;
+      VMatrix4 composite{};
+      float alpha = 0.0f;
+      std::uint64_t generations[3] = {};
+    };
+    LayerWas sLayerWas[8];
+  } // namespace
+
   bool ui_DrawLayers = true;
 
   TConVar<bool> gTConVar_ui_DrawLayers(
@@ -2160,6 +2184,87 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
         seen = &layer;
         break;
       }
+    }
+    if (ui_LayerWhy > 0) {
+      // which of the frame's layered draws this is: its contents change, its place among them mostly stays
+      static std::uint64_t sFrame = 0u;
+      static std::uint32_t sOrdinal = 0u;
+      if (sFrame != mLayerFrame) {
+        sFrame = mLayerFrame;
+        sOrdinal = 0u;
+      }
+      const std::uint32_t ordinal = std::min<std::uint32_t>(sOrdinal++, 7u);
+      LayerWas& was = sLayerWas[ordinal];
+      const auto* const shapeBytes = reinterpret_cast<const unsigned char*>(mPendingShapes.data());
+      const std::size_t shapeSize = mPendingShapes.size() * sizeof(UiShapeGpu);
+      const std::uint64_t generations[3] = {mCache.Epoch(), mVecGeneration, mLuaGeneration};
+      if (seen == nullptr && !was.quads.empty()) {
+        --ui_LayerWhy;
+        std::size_t first = 0;
+        const std::size_t both = std::min(was.quads.size(), mPending.size());
+        while (first < both && std::memcmp(&was.quads[first], &mPending[first], sizeof(MsdfUiQuad)) == 0) {
+          ++first;
+        }
+        std::size_t differing = 0;
+        for (std::size_t i = first; i < both; ++i) {
+          differing += std::memcmp(&was.quads[i], &mPending[i], sizeof(MsdfUiQuad)) != 0 ? 1u : 0u;
+        }
+        const bool shapesSame = was.shapes.size() == shapeSize &&
+          (shapeSize == 0u || std::memcmp(was.shapes.data(), shapeBytes, shapeSize) == 0);
+        scfa::Logf(
+          "ui_LayerWhy: draw %u frame %llu quads %zu was %zu, %zu differ from %zu; shapes %s matrix %s alpha %s "
+          "cache %llu>%llu vec %llu>%llu lua %llu>%llu",
+          ordinal,
+          static_cast<unsigned long long>(mLayerFrame),
+          mPending.size(),
+          was.quads.size(),
+          differing,
+          first,
+          shapesSame ? "same" : "differ",
+          std::memcmp(&was.composite, &composite, sizeof(composite)) == 0 ? "same" : "differs",
+          was.alpha == alpha ? "same" : "differs",
+          static_cast<unsigned long long>(was.generations[0]),
+          static_cast<unsigned long long>(generations[0]),
+          static_cast<unsigned long long>(was.generations[1]),
+          static_cast<unsigned long long>(generations[1]),
+          static_cast<unsigned long long>(was.generations[2]),
+          static_cast<unsigned long long>(generations[2])
+        );
+        if (first < both) {
+          const MsdfUiQuad& a = was.quads[first];
+          const MsdfUiQuad& b = mPending[first];
+          scfa::Logf(
+            "ui_LayerWhy: quad %zu kind %u>%u shape %u>%u x %.2f..%.2f>%.2f..%.2f y %.2f..%.2f>%.2f..%.2f u %.5f>%.5f "
+            "v %.5f>%.5f colour %08x>%08x range %.3f>%.3f",
+            first,
+            a.mKind,
+            b.mKind,
+            a.mShape,
+            b.mShape,
+            a.mX[0],
+            a.mX[2],
+            b.mX[0],
+            b.mX[2],
+            a.mY[0],
+            a.mY[2],
+            b.mY[0],
+            b.mY[2],
+            a.mU[0],
+            b.mU[0],
+            a.mV[0],
+            b.mV[0],
+            a.mColor[0],
+            b.mColor[0],
+            a.mPixelRange,
+            b.mPixelRange
+          );
+        }
+      }
+      was.quads.assign(mPending.begin(), mPending.end());
+      was.shapes.assign(shapeBytes, shapeBytes + shapeSize);
+      was.composite = composite;
+      was.alpha = alpha;
+      std::copy(std::begin(generations), std::end(generations), std::begin(was.generations));
     }
     if (seen == nullptr) {
       // first sight of this draw: drawn directly, remembered in the slot seen longest ago

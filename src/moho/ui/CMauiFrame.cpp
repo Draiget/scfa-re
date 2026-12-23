@@ -154,7 +154,8 @@ namespace
     return sites.emplace(key, std::move(site)).first->second;
   }
 
-  void ProfiledControlFrame(
+  /** Runs one control's frame call under the profiler and returns the ticks the call itself took. */
+  std::int64_t ProfiledControlFrame(
     moho::CMauiControl* const control,
     const float deltaSeconds
   )
@@ -163,10 +164,69 @@ namespace
     const lua::ProfiledAllocationsSince allocations;
     const std::int64_t start = scfa::gal::RenderProfiler::NowTicks();
     control->Frame(deltaSeconds);
-    site.ticks += scfa::gal::RenderProfiler::NowTicks() - start;
+    const std::int64_t took = scfa::gal::RenderProfiler::NowTicks() - start;
+    site.ticks += took;
     ++site.calls;
     site.allocBlocks += allocations.Blocks();
     site.allocBytes += allocations.Bytes();
+    return took;
+  }
+
+  // Added in our engine implementation (ui_RenderSites): the draw walk's time by control class, logged with each
+  // profile block.
+  struct RenderSite
+  {
+    std::string name;
+    std::int64_t ticks = 0;
+    std::uint64_t calls = 0U;
+  };
+
+  std::unordered_map<const void*, RenderSite>& RenderSites()
+  {
+    static std::unordered_map<const void*, RenderSite> sSites;
+    return sSites;
+  }
+
+  void LogRenderSites(
+    const double frames
+  )
+  {
+    std::vector<RenderSite*> sorted;
+    for (auto& entry : RenderSites()) {
+      if (entry.second.calls != 0U) {
+        sorted.push_back(&entry.second);
+      }
+    }
+    std::sort(sorted.begin(), sorted.end(), [](const RenderSite* a, const RenderSite* b) {
+      return a->ticks > b->ticks;
+    });
+    for (RenderSite* const site : sorted) {
+      scfa::Logf(
+        "  render %-48s %8.2f calls %8.4f ms per frame",
+        site->name.c_str(),
+        static_cast<double>(site->calls) / frames,
+        scfa::gal::RenderProfiler::TicksToMilliseconds(site->ticks) / frames
+      );
+      site->ticks = 0;
+      site->calls = 0U;
+    }
+  }
+
+  RenderSite& FindRenderSite(
+    const void* const key,
+    const char* const name
+  )
+  {
+    auto& sites = RenderSites();
+    if (const auto found = sites.find(key); found != sites.end()) {
+      return found->second;
+    }
+    if (sites.empty()) {
+      scfa::gal::RenderProfiler::Get().AddReportHook(&LogRenderSites);
+    }
+    RenderSite site;
+    site.name = name;
+    return sites.emplace(key, std::move(site)).first->second;
   }
 
   constexpr const char* kCMauiFrameGetTopmostDepthHelpText = "float GetTopmostDepth()";
@@ -527,6 +587,26 @@ namespace moho
     return true;
   }
 
+  // Added in our engine implementation: names the controls that still draw through the batcher, each of which
+  // splits the interface's instanced draw in two.
+  int ui_BatcherWho = 0;
+
+  TConVar<int> gTConVar_ui_BatcherWho(
+    "ui_BatcherWho",
+    "Interface check: logs the next N controls that draw through the batcher instead of the instanced interface "
+    "renderer (each such control splits that renderer's draw). 0 (default) off.",
+    &ui_BatcherWho
+  );
+
+  bool ui_RenderSites = false;
+
+  TConVar<bool> gTConVar_ui_RenderSites(
+    "ui_RenderSites",
+    "Interface check: 1 times the draw walk by control class, and its kept blocks, and logs them with each profile "
+    "block (SCFA_GPU_PROFILE). 0 (default) off.",
+    &ui_RenderSites
+  );
+
   bool ui_KeptBlocksVerify = false;
 
   TConVar<bool> gTConVar_ui_KeptBlocksVerify(
@@ -838,11 +918,20 @@ void moho::CMauiFrame::RenderChildControls(
   }
   std::uint32_t keptMismatches = kept != nullptr ? kept->Mismatches() : 0u;
 
+  const bool renderSites = ui_RenderSites && scfa::gal::RenderProfiler::Enabled();
+  static const char kKeptSite = 0;
+
   for (std::uint32_t childIndex = 0;; ++childIndex) {
     if (kept != nullptr) {
+      const std::int64_t before = renderSites ? scfa::gal::RenderProfiler::NowTicks() : 0;
       for (std::size_t past = kept->Next(childIndex, *keptClient); past != childIndex;
            past = kept->Next(childIndex, *keptClient)) {
         childIndex = static_cast<std::uint32_t>(past);
+      }
+      if (renderSites) {
+        RenderSite& site = FindRenderSite(&kKeptSite, "<kept blocks>");
+        site.ticks += scfa::gal::RenderProfiler::NowTicks() - before;
+        ++site.calls;
       }
     }
     CMauiControl* const* const renderedBegin = useShown ? shownCopy.data() : mRenderedChildren.begin();
@@ -928,8 +1017,49 @@ void moho::CMauiFrame::RenderChildControls(
     }
 
     SCFA_PROFILE_COUNT("ui.rendered", 1);
-    if (kept == nullptr) {
+    const std::size_t batchedBefore = primBatcher != nullptr ? primBatcher->mVertices.size() : 0uz;
+    const std::uint32_t flushesBefore = gPrimBatcherFlushes;
+    const auto batcherWho = [&] {
+      if (ui_BatcherWho <= 0 || primBatcher == nullptr) {
+        return;
+      }
+      const std::size_t batched = primBatcher->mVertices.size();
+      if (batched == batchedBefore && gPrimBatcherFlushes == flushesBefore) {
+        return;
+      }
+      --ui_BatcherWho;
+      const fa::string name = childControl->GetDebugName();
+      const scfa::Rect2f at = childControl->GetBoundsRect();
+      scfa::Logf(
+        "ui_BatcherWho: pass %d index %u %s at %.0f,%.0f %.0fx%.0f vertices %zu>%zu flushes %u",
+        drawMask,
+        childIndex,
+        name.c_str(),
+        at.x0,
+        at.z0,
+        at.x1 - at.x0,
+        at.z1 - at.z0,
+        batchedBefore,
+        batched,
+        gPrimBatcherFlushes - flushesBefore
+      );
+    };
+    const auto renderChild = [&] {
+      if (!renderSites) {
+        childControl->DoRender(primBatcher, drawMask);
+        return;
+      }
+      const std::type_info& controlClass = typeid(*childControl);
+      const std::int64_t before = scfa::gal::RenderProfiler::NowTicks();
       childControl->DoRender(primBatcher, drawMask);
+      const std::int64_t took = scfa::gal::RenderProfiler::NowTicks() - before;
+      RenderSite& site = FindRenderSite(&controlClass, controlClass.name());
+      site.ticks += took;
+      ++site.calls;
+    };
+    if (kept == nullptr) {
+      renderChild();
+      batcherWho();
       continue;
     }
     MsdfTextGpuRenderer& renderer = MsdfTextGpuRenderer::Get();
@@ -937,7 +1067,8 @@ void moho::CMauiFrame::RenderChildControls(
     if (records) {
       renderer.BeginPiece();
     }
-    childControl->DoRender(primBatcher, drawMask);
+    renderChild();
+    batcherWho();
     const bool empty = records && DrawsNothing(*childControl);
     const bool keepable = empty || (records && DrawsFromItsState(*childControl) && renderer.PieceKept());
     renderer.EndPiece();
@@ -1094,6 +1225,10 @@ void moho::CMauiFrame::Frame(
   std::uint32_t visited = 0U;
   std::uint32_t invisible = 0U;
   std::uint32_t ticked = 0U;
+  // The walk's own time apart from the calls it makes, and what the per-call bookkeeping adds while profiling.
+  const std::int64_t walkStart = profiling ? scfa::gal::RenderProfiler::NowTicks() : 0;
+  std::int64_t callTicks = 0;
+  std::int64_t probeTicks = 0;
 
   CMauiControl* nextControl = DepthFirstSuccessor(this);
   while (nextControl != nullptr) {
@@ -1111,7 +1246,10 @@ void moho::CMauiFrame::Frame(
       }
       ++ticked;
       if (profiling) {
-        ProfiledControlFrame(currentControl, seconds);
+        const std::int64_t before = scfa::gal::RenderProfiler::NowTicks();
+        const std::int64_t took = ProfiledControlFrame(currentControl, seconds);
+        callTicks += took;
+        probeTicks += scfa::gal::RenderProfiler::NowTicks() - before - took;
       } else {
         currentControl->Frame(seconds);
       }
@@ -1121,7 +1259,13 @@ void moho::CMauiFrame::Frame(
   SCFA_PROFILE_COUNT("ui.controls", visited);
   SCFA_PROFILE_COUNT("ui.controls.invisible", invisible);
   SCFA_PROFILE_COUNT("ui.onframe.calls", ticked);
+  if (profiling) {
+    const std::int64_t walkTicks = scfa::gal::RenderProfiler::NowTicks() - walkStart - callTicks - probeTicks;
+    SCFA_PROFILE_COUNT("ui.onframe.walk.ns", scfa::gal::RenderProfiler::TicksToMilliseconds(walkTicks) * 1.0e6);
+    SCFA_PROFILE_COUNT("ui.onframe.probe.ns", scfa::gal::RenderProfiler::TicksToMilliseconds(probeTicks) * 1.0e6);
+  }
 
+  const scfa::gal::CpuProfileScope profilePurge("UiPurge");
   PurgeDeleted();
   // Added in our engine implementation (the Android client): an edit box destroyed with the focus took it
   // without a word to the window, whose keyboard on the screen would stay up.
