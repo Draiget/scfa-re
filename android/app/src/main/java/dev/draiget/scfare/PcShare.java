@@ -312,13 +312,16 @@ final class PcShare {
         }
     }
 
-    private static void fetchOnce(String url, long size, File out, FafFiles.Bytes progress, BooleanSupplier stopped)
+    static void fetchOnce(String url, long size, File out, FafFiles.Bytes progress, BooleanSupplier stopped)
         throws IOException {
         if (stopped.getAsBoolean()) {
             throw new Cancelled();
         }
         long from = out.length();
         if (from == size) {
+            if (size == 0) {
+                out.createNewFile(); // one that isn't there has no bytes either
+            }
             progress.downloaded(size);
             return;
         }
