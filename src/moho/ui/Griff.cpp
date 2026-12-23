@@ -44,6 +44,7 @@
 #include "moho/ui/GriffCamera.h"
 #include "moho/ui/GriffDraft.h"
 #include "moho/ui/GriffGroups.h"
+#include "moho/ui/GriffLasso.h"
 #include "moho/ui/GriffPlace.h"
 #include "moho/ui/GriffSkirts.h"
 #include "moho/ui/GriffTap.h"
@@ -5556,6 +5557,7 @@ void moho::griff::input::SetGriff(
   gDepositReach.store(sizes.depositReach);
   gAimLift.store(sizes.aimLift);
   gPull.store(sizes.pull);
+  moho::griff::lasso::gLeastWidth.store(sizes.lasso);
   gDragsWaypoints.store(sizes.dragsWaypoints);
   gDrawsFromGroups.store(sizes.drawsFromGroups);
   // The next finger's down says what pulls; a scheme without a pull, and Griff's end, have none left over.
