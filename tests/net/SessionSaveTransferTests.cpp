@@ -227,6 +227,92 @@ TEST_F(
   EXPECT_EQ(kept, 0u);
 }
 
+// What a player's own game makes of the asking player's "everyone agreed" (SESSIONSAVE_CheckCommit). Players 0 to 3;
+// 0 asks, 1 is this game, 3 dropped out unless a test says otherwise.
+namespace
+{
+  SSaveCommitView Rehost()
+  {
+    SSaveCommitView view;
+    view.local = 1;
+    view.initiator = 0;
+    view.voters = {0, 1, 2};
+    view.answers = {1, 1, 1, -1};
+    view.active = {0, 1, 2};
+    view.rehost = true;
+    view.dropped = {3};
+    view.lost = {3};
+    return view;
+  }
+} // namespace
+
+TEST(
+  SessionSaveCommit,
+  EveryoneAgreedAndTheDroppedPlayerIsGone
+)
+{
+  EXPECT_EQ(SESSIONSAVE_CheckCommit(Rehost()), ESaveCommitCheck::Go);
+  SSaveCommitView save = Rehost();
+  save.rehost = false;
+  save.dropped = {};
+  save.lost = {};
+  EXPECT_EQ(SESSIONSAVE_CheckCommit(save), ESaveCommitCheck::Go);
+}
+
+TEST(
+  SessionSaveCommit,
+  APlayerStillInTheGameIsNotThrownOut
+)
+{
+  // Named as dropped, but this game hears from them.
+  SSaveCommitView view = Rehost();
+  view.active = {0, 1, 2, 3};
+  view.lost = {};
+  EXPECT_NE(SESSIONSAVE_CheckCommit(view), ESaveCommitCheck::Go);
+  // The same with a second player who really is gone.
+  view.dropped = {2, 3};
+  view.voters = {0, 1};
+  view.lost = {3};
+  EXPECT_NE(SESSIONSAVE_CheckCommit(view), ESaveCommitCheck::Go);
+  // This player, by name, or nobody at all.
+  view = Rehost();
+  view.dropped = {1};
+  EXPECT_EQ(SESSIONSAVE_CheckCommit(view), ESaveCommitCheck::Refuse);
+  view.dropped = {};
+  EXPECT_EQ(SESSIONSAVE_CheckCommit(view), ESaveCommitCheck::Refuse);
+}
+
+TEST(
+  SessionSaveCommit,
+  TheAskersWordIsNoAnswer
+)
+{
+  // This player hasn't answered, or said no: the asking player can't have everyone's yes.
+  SSaveCommitView view = Rehost();
+  view.answers[1] = -1;
+  EXPECT_EQ(SESSIONSAVE_CheckCommit(view), ESaveCommitCheck::Refuse);
+  view.answers[1] = 0;
+  EXPECT_EQ(SESSIONSAVE_CheckCommit(view), ESaveCommitCheck::Refuse);
+  // Left out of the voters, so never asked.
+  view = Rehost();
+  view.voters = {0, 2};
+  view.answers[1] = -1;
+  EXPECT_EQ(SESSIONSAVE_CheckCommit(view), ESaveCommitCheck::Refuse);
+  // Another player's answer isn't here yet, or they were left out: wait for it.
+  view = Rehost();
+  view.answers[2] = -1;
+  EXPECT_EQ(SESSIONSAVE_CheckCommit(view), ESaveCommitCheck::Wait);
+  view = Rehost();
+  view.voters = {0, 1};
+  EXPECT_EQ(SESSIONSAVE_CheckCommit(view), ESaveCommitCheck::Wait);
+  view.voters = {0, 1, 2, 200};
+  EXPECT_EQ(SESSIONSAVE_CheckCommit(view), ESaveCommitCheck::Wait);
+  // Another player said no.
+  view = Rehost();
+  view.answers[2] = 0;
+  EXPECT_EQ(SESSIONSAVE_CheckCommit(view), ESaveCommitCheck::Refuse);
+}
+
 // A restore's lobby numbers command sources by slot; the restore puts them back in the saved numbering by name
 // (SESSIONSAVE_SavedSourceNumbers, issue #580).
 namespace

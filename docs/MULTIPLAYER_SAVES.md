@@ -21,7 +21,7 @@ The game menu shows "Save game (every player agrees)" in a multiplayer game when
 
 ## The messages
 
-The vote travels as peer feature traffic, `CLIMSG_PeerFeatures` (type 58) with kinds 9 to 12, on the ordered game link. Nothing enters the command stream, so the sim and the replay are the same as without the vote. All integers little-endian:
+The vote travels as peer feature traffic, `CLIMSG_PeerFeatures` (type 58) with kinds 9 to 12, on the ordered game link. Nothing enters the command stream, so the sim and the replay are the same as without the vote. The asking player's `SaveCommit` is only their word, so every game checks it for itself before it saves or ejects anyone (`SESSIONSAVE_CheckCommit`): its own player said yes if they are still playing, it has a yes from every voter over that voter's own link, every player it sees as still playing was among the voters, and, for save and rehost, every player named as dropped is one it has lost too. What can still arrive is waited for until the vote's time is up; anything else ends the vote in that game with no save and nobody ejected. All integers little-endian:
 
 | Kind | Name | Payload after the kind | Sent by |
 |---|---|---|---|
