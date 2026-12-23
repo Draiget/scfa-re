@@ -434,11 +434,15 @@ namespace
       const fast::Pair v = fast::Atan2Pair(in[0], in[1]);
       return Word(v.hi) ^ Word(v.lo);
     });
-    table.Row("evaluation", "Log2", powers, [](const Doubles& in) {
-      return fast::Log2(in[0]);
+    table.Row("evaluation", "Ln", positives, [](const Operands<float>& in) {
+      return fast::Ln(in[0]);
+    });
+    table.Row("evaluation", "Ln, for a power", powers, [](const Doubles& in) {
+      return fast::Ln<fast::LogFor::Power>(in[0]);
     });
     table.Row("evaluation", "Exp2", fractions, [](const Doubles& in) {
-      return fast::Exp2(in[0], fast::RoundToInteger(in[0] * 64.0));
+      const double steps = fast::Fma(in[0], 128.0, 0x1.8p52);
+      return fast::Exp2(Word(steps), fast::Fma(steps - 0x1.8p52, -0x1p-7, in[0]));
     });
 
     // ---- The rounding and its decision ----

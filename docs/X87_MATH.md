@@ -133,11 +133,25 @@ A routine with a transcendental instruction first runs in `double` arithmetic. T
 2. If `v` is farther from it than the bound, `Q` lies on the same side, so both round to the same stored value. That value is returned.
 3. Otherwise the routine declines, and the exact routine runs.
 
-This is [Ziv's strategy](https://doi.org/10.1145/114697.116813). A routine with several rounded steps decides at each of them. Infinities, NaNs and operands outside the kernels' range always go to the exact routine, and so do denormal results where the store is the rounding that is decided. So does a zero, except where the result follows from it exactly: a zero angle in a product or a blend, a heading along an axis, and `Pow` of one or of a power of two with an exponent of whole halves. `IntrinsicExp` decides the power at 24 bits before it is scaled, so it keeps a denormal result.
+This is [Ziv's strategy](https://doi.org/10.1145/114697.116813). A routine with several rounded steps decides at each of them. Infinities, NaNs and operands outside the kernels' range always go to the exact routine, and so do denormal results where the store is the rounding that is decided. So does a zero, except where the result follows from it exactly: an angle of zero, alone, in a product or in a blend, a heading along an axis, and `Pow` with a whole power of two as its result or a power of two with an exponent of whole halves. `IntrinsicExp` answers arguments up to 87 in size, whose results are normal floats.
 
 The bound covers three errors: the kernel's own, the roundings after it, and 2^-62 per instruction for the distance between `Q` and the true function.
 
 The fast paths need a fused multiply-add instruction, because the bounds assume one rounding. A build for a processor without it, such as baseline x86-64, runs the exact routines only.
+
+### The kernels
+
+A stored `float` needs an approximation good to about 2^-40: at that bound some thirty calls in a million are too close to a midpoint, and each costs a few hundred cycles, so 0.01 cycles a call. What is more exact than that is work without a use. Every kernel therefore computes in single doubles, without the low halves of an exact calculation, except where a sum may cancel most of the result or the result is stored as a `double`.
+
+| Kernel | How | Tables |
+|---|---|---|
+| Sine, cosine | The angle less a multiple of pi/2, then one polynomial of five terms. The row of the quadrant holds its coefficients, the choice of sine or cosine, and the sign, so nothing is selected or negated afterwards. For both at once, the same with two rows in the two lanes of a register | 256 bytes, 512 for both |
+| Arctangent | The operands turned back by the nearest of 34 angles, `t = (y cos g - x sin g) / (x cos g + y sin g)`. The angle is chosen by the difference of the two floats' bits, which is nearly the logarithm of their quotient, so there is one division and no exchange of the operands. An `x` below 2^-122 in size, zero excepted, is declined: a denormal `y` looks larger than it is there and would get a turn beyond its angle. Then `g` plus a polynomial of three terms, four for a sum | 1,088 bytes |
+| Arccosine, arcsine | The same turn. The operands already lie on a circle whose radius differs from 1 by the root's rounding alone, so it needs no division: both are scaled by that difference, and the turned sine goes into a polynomial of three terms | the same |
+| Logarithm | The factor `1/c` of one of 64 intervals and a polynomial of four terms, six for the exponent of a power | 1,024 bytes |
+| Power | 128 steps an octave and a polynomial of three terms. The step's octave is added to the exponent as an integer | 1,024 bytes |
+
+The coefficients give the least largest error over the kernel's range (Remez exchange), not the Taylor series: the same terms are worth six to nine bits more.
 
 ### Error bounds
 
@@ -145,33 +159,35 @@ A margin bounds the distance to the value that the exact routine hands to the sa
 
 | Routines | Error to cover | Margin |
 |---|---:|---|
-| `Sinf`, `Cosf`, `SinCosf` | 269.6 | 300 ulps |
-| `Tanf` | 286.7 | 330 ulps |
-| `SinTimesCos`, `CosTimesCos` | 540.1 | 640 ulps |
-| `SinOfProductTimes`, `SlerpSphericalBlend` | 270.6 at each decision | 320 ulps |
-| `Atan2f`, `Acosf`, `Asinf` | 6.8 | 16 ulps |
-| `Atan2Plus`, `Atan2Difference` | 6.8 of the angle, 1 of the sum | 2^-49.4 of the angle and 2^-52.9 of the sum |
-| `Atan2Difference`, second attempt | 2^-61.83, relative, for each angle | 1 ulp of the first angle's high half, then 2^-61.75 of the second and 2^-52.9 of the difference |
-| `IntrinsicLn`, `IntrinsicLog10` | 10.4 | 24 ulps |
-| `IntrinsicLnQuotient` | 18.7 | 40 ulps |
-| `ScaledLnQuotient` | 11.4 | 28 ulps |
-| `IntrinsicExp` | 1.5 for the argument, 2.4 for the power | 3 ulps, 8 ulps |
-| `Pow` | 9.9 for the exponent, 2.4 for the power | 2^-48 (32 units), 8 ulps |
+| `Sinf`, `Cosf`, `SinCosf` | 694.1 | 1,024 ulps |
+| `Tanf` | 750.1 | 1,024 ulps |
+| `SinTimesCos`, `CosTimesCos` | 1,389.1 | 2,048 ulps |
+| `SinOfProductTimes`, `SlerpSphericalBlend` | 695.1 at each decision | 1,024 ulps |
+| `Atan2f` | 3,132.1 | 8,192 ulps |
+| `Acosf`, `Asinf` | 989.1 | 1,024 ulps |
+| `Atan2Plus`, `Atan2Difference` | 60.8 of the angle, 2 of the sum | 2^-47 of the angle and 2^-51.9 of the sum |
+| `Atan2Difference`, second attempt | 2^-61.83, relative, for each angle | 1 ulp of the first angle's high half, then 2^-61.75 of the second and 2^-51.9 of the difference |
+| `IntrinsicLn`, `IntrinsicLog10`, `ScaledLnQuotient` | 3,086.6 | 8,192 ulps |
+| `IntrinsicLnQuotient` | 6,169.1 | 8,192 ulps |
+| `IntrinsicExp` | 1.5 for the argument, 3,806.1 for the power | 4 ulps, 8,192 ulps |
+| `Pow` | 12.7 for the exponent, 3,806.1 for the power | 2^-49.3, 8,192 ulps |
 | `Acos`, `Asin` | 2^-61.83, relative | 2^-61.75 |
+
+A margin that is a power of two is one addition and one comparison of the bits above it.
 
 Each error is a sum. The terms are constants beside the margins in [`ErrorBound.h`](https://github.com/Draiget/scfa-re/blob/master/src/legacy/math/x87/fast/ErrorBound.h), rounded up, and the compiler checks every sum against its margin.
 
 Derived, by a forward error analysis:
 
-- **Truncation** of the series: 262.3 for the sine at the end of its range, 13.0 for the cosine, 2.5 for the arctangent, 4.6 for the logarithm, 0.4 for the power.
-- **Evaluation and tables:** the roundings of the polynomial and of the table's entries, bounded over small intervals of the reduced operand, with every table entry.
-- **Reduction:** nothing. The fast and the exact routine take the same exact remainder by Intel's 66-bit pi. Near an odd multiple of pi/4 they may choose neighbouring quadrants, which shifts the angle by 2^-68.7.
+- **Truncation** of the polynomials: 47 for the sine, 690 for the cosine, 3,074 for the arctangent (2.7 for a sum), 924 for the arccosine and arcsine with the second order of their scaling, 3,075 for the logarithm (0.1 for a power's exponent) and 3,802 for the power. The errors are evaluated at 95 digits over the kernel's range, relative to the result.
+- **Evaluation and tables:** the roundings of the polynomial and of the table's entries, bounded over small intervals of the reduced operand, with every table entry: 4.0 for the sine, 3.6 for the cosine, 57.4 for the arctangent, 64.5 for the arccosine and arcsine, 8.5 for the logarithm, 2.1 for the power. `ErrorBound.h` rounds them up.
+- **Reduction:** one rounding, counted above. The fast and the exact routine take the same exact remainder by Intel's 66-bit pi. Near an odd multiple of pi/4 they may choose neighbouring quadrants, which shifts the angle by 2^-68.7.
 
 Measured:
 
 - **The instructions:** 2^-62 each, against the true function; the evidence is below.
 
-As a check of the derived terms, the largest distances from the exact routines' registers, over 40 million operands for each function and half of the angles next to a quadrant's end, are 260.6 for the sine, 274.8 for the tangent, 4.6 for the arctangent, 6.1 for the logarithm and 2.1 for the power.
+The allowance is measured, not derived. The second attempt of `Atan2Difference` and the `double` `Acos` and `Asin` rest on it. The margin of every other decision of an instruction's result would hold more than 100 times as much.
 
 The measured 2^-62 allowance is about twice what the instructions need:
 
@@ -192,62 +208,64 @@ A routine whose check fails runs again on registers.
 
 ### Calls that reach the exact routine
 
-Measured on a loaded Apple M-series machine, the least of two runs, so single figures can be off.
+Measured on an Apple M4 with the processor's own counters, only on its performance cores.
 
 Operands spread evenly over the ranges a game uses, 16.8 million per row.
 
-| Routine | Calls per million that reach the exact routine | Cycles of one such call |
+| Routine | Calls per million that the fast path leaves | Cycles of one such call |
 |---|---:|---:|
-| `Sinf` | 1.7 | 298 |
-| `Cosf` | 1.4 | 309 |
-| `Tanf` | 0.8 | 452 |
-| `Acos`, a `double` | 3313 | 580 |
-| `Asin`, a `double` | 3322 | 560 |
-| `Acosf` | 0.2 | 408 |
-| `Asinf` | 0.1 | 278 |
-| `Pow` | 27.5 | 822 |
-| `IntrinsicLnQuotient` | 0.06 | 675 |
-| `ScaledLnQuotient` | 0.06 | 55 |
-| `SinTimesCos` | 2.7 | 588 |
-| `CosTimesCos` | 2.4 | 601 |
-| `SinOfProductTimes` | 1.3 | 361 |
-| `Atan2Plus` | 0.1 | 364 |
-| `Atan2Difference` | 0 | - |
-| `SlerpSphericalBlend` | 4.2 | 1155 |
-| `IntrinsicExp`, `IntrinsicLn`, `IntrinsicLog10`, `Atan2f`, the arithmetic routines | 0 | - |
+| `Sinf` | 4.0 | 302 |
+| `Cosf` | 4.2 | 288 |
+| `Tanf` | 3.9 | 436 |
+| `Acos`, a `double` | 3321 | 565 |
+| `Asin`, a `double` | 3332 | 599 |
+| `Acosf` | 5.0 | 503 |
+| `Asinf` | 4.4 | 509 |
+| `Atan2f` | 29.7 | 352 |
+| `Atan2Plus` | 0.4 | 360 |
+| `Atan2Difference` | 31.2 | 66 (its second attempt) |
+| `Pow` | 42.3 | 779 |
+| `IntrinsicExp` | 34.5 | 455 |
+| `IntrinsicLn` | 31.1 | not measured |
+| `IntrinsicLog10` | 31.4 | 324 |
+| `IntrinsicLnQuotient` | 31.1 | 699 |
+| `ScaledLnQuotient` | 32.2 | 411 |
+| `SinTimesCos` | 6.8 | 578 |
+| `CosTimesCos` | 7.5 | 587 |
+| `SinOfProductTimes` | 3.9 | 330 |
+| `SlerpSphericalBlend` | 12.5 | 1085 |
+| The arithmetic routines | 0 | - |
 
-Operands a game repeats, one million per row. The steps for them settle what the general bound cannot. Cycles are the average of a whole call.
+Operands a game repeats, one million per row. Cycles are the average of a whole call.
 
-| Operands | Exact calls per million without the steps | With them | Cycles with them |
-|---|---:|---:|---:|
-| Equal headings | 1,000,000 | 1474 | 88 |
-| Equal headings, one scaled | 966,884 | 1413 | 90 |
-| Headings within 1e-4 rad | 4352 | 1.9 | 32 |
-| Headings within 1e-6 rad | 209,297 | 134 | 51 |
-| One heading along an axis | 1,000,000 | 0 | 56 to 70 |
-| Both headings along +z | 1,000,000 | 0 | 13 |
-| `SinTimesCos`, sine of 0 | 1,000,000 | 0 | 15 |
-| `SinOfProductTimes`, zero factor | 1,000,000 | 0 | 15 |
-| `Pow`, 2^k to whole halves | 1,000,000 | 0 | 39 |
-| `Pow`, whole numbers to 2 or 0.5 | 70,431 | 0 | 25 |
-| `Pow`, any to 0 | 1,000,000 | 1,000,000 | 63 |
-| Slerp at t = 0 or 1 | 1,000,000 | 3.8 | 53 |
-| Vectors scaled to length 0 | 0 | 0 | 11 to 12 |
-| Vectors scaled to a zero vector's length | 0 | 0 | 12 to 13 |
-| Vectors along an axis: scaling, length | 0 to 1 | 0 | 3 to 6 |
-| `Atan2f` along an axis | 1,000,000 | 1,000,000 | 15 to 21 |
-| `Acos`, `Asin` of 1 or -1 | 1,000,000 | 1,000,000 | 47 to 51 |
-| `Acos`, `Asin` of 0 | 1,000,000 | 1,000,000 | 151 to 161 |
+| Operands | Calls per million that reach the exact routine | Cycles |
+|---|---:|---:|
+| Equal headings | 1,454 | 78 |
+| Equal headings, one scaled | 1,400 | 82 |
+| Headings within 1e-4 rad | 4 | 21 |
+| Headings within 1e-6 rad | 124 | 65 |
+| One heading along an axis | 0 | 24 |
+| Both headings along +z | 0 | 23 |
+| `Sinf` of 0 | 0 | 5 |
+| `Atan2f` along an axis | 0 | 12 |
+| `Acosf` of 0 | 0 | 9 |
+| `Acosf` of 1 and -1 | 500,000 | 22 |
+| `SinTimesCos`, sine of 0 | 0 | 10 |
+| `SinOfProductTimes`, zero factor | 0 | 9 |
+| `Pow`, 2^k to whole halves | 0 | 20 |
+| `Pow`, whole numbers to 2 or 0.5 | 0 | 16 |
+| `Pow`, any to 0 | 0 | 15 |
+| Slerp at t = 0 or 1 | 10 | 24 |
 
 - **A length of zero** is a unit told to stop. Its factor is an exact zero, not a lost value. The exact routine takes about 190 cycles for it, so a step of its own answers it. That step lies in a separate function: the test for it costs a call with any other length nothing. `X87Fast.ZeroLengthsAndHeadingsKeepTheirSigns` and `X87Fast.StructuredOperandsStayWithinBudget` guard it.
-- **What still reaches the exact routine** costs too little per call for another step. In the general ranges that is at most 0.02 cycles per call, except about 2 for the `double` `Acos` and `Asin`, which the engine does not call. The rows at one million are fixed values that run no procedure, or that only Lua code can pass.
+- **What still reaches the exact routine** costs too little per call for another step. In the general ranges that is at most 0.02 cycles per call, except about 2 for the `double` `Acos` and `Asin`, which the engine does not call.
 - **Not measured:** how often a game passes each of these operands.
 
 ### Keeping the margins
 
 - **Decision:** each margin in [`ErrorBound.h`](https://github.com/Draiget/scfa-re/blob/master/src/legacy/math/x87/fast/ErrorBound.h) is at least the sum of the errors above. It is never fitted to the inputs that happen to pass.
 - **Measurement:** `scfa_x87_fast_proof` compares every result with the exact routine's. With `--without-margin` it must report differences.
-- **Guard:** `X87Fast.HardCasesKeepTheExactBits` holds inputs that each routine must decline. Most give a wrong result without the margin. For `IntrinsicExp`, `IntrinsicLn`, `IntrinsicLog10`, `Atan2f`, `Acosf`, `Asinf`, `IntrinsicLnQuotient` and `ScaledLnQuotient` a search of two billion operands found no wrong result, so there the test checks only that they decline. `X87Fast.UndecidedCallsStayWithinBudget` holds the number of calls that decline, so a margin that grows is seen too.
+- **Guard:** `X87Fast.KernelsStayWithinTheirMargins` measures the errors of the arctangent and the logarithm on operands of every size: a kernel beyond its margin gives a wrong bit only near a midpoint, which 20 million random operands can miss. `X87Fast.HardCasesKeepTheExactBits` holds inputs that each routine must decline. Most give a wrong result without the margin. The others lie close to a midpoint and still have to be declined. `X87Fast.UndecidedCallsStayWithinBudget` holds the number of calls that decline, so a margin that grows is seen too.
 - **To change it:** derive the new bound, run the whole proof, then update the margin, this table and the guards together.
 
 ## Speed of the exact model
@@ -286,12 +304,12 @@ The settings below exist for speed. None changes a stored bit, and none needs an
 
 The Windows build has no software x87, so it refuses `SCFA_SOFT_X87`. Options that change floating-point results stop the configuration of every other build: [`ScfaCodegen.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaCodegen.cmake).
 
-Measured on an Apple M4 with the best of repeated, interleaved runs. "None" means that the machine code is the same or the time differs by less than the noise of about 2 %.
+Measured on an Apple M4 with the best of repeated, interleaved runs, on the fast paths of [`43069fd`](https://github.com/Draiget/scfa-re/commit/43069fdbb9536a6ea7d38a00575184da957fb011). The kernels that replaced those take about half the time, so the share a setting saves can differ now. "None" means that the machine code is the same or the time differs by less than the noise of about 2 %.
 
 | Setting | Purpose | Measured effect | Guard |
 |---|---|---|---|
 | Constants loaded from aligned tables (`Loaded()`, `Constants`) | A compiler tuned for a processor that fuses `mov` and `movk` [builds each constant from up to five instructions](https://github.com/llvm/llvm-project/issues/229238) instead of one load | `IntrinsicExp` 3.07 to 2.79 ns, `IntrinsicLn` 2.21 to 1.94, `IntrinsicLnQuotient` 3.19 to 2.71, `SinTimesCos` 4.90 to 4.40, `SlerpSphericalBlend` 14.9 to 14.0 | shape |
-| Entries of `kLog` padded to 32 bytes, tables aligned to 128 | A lookup touches one cache line | none | `static_assert` in `LogTable.h` and beside each kernel's constants |
+| Entries and rows of the tables as large as a power of two, tables aligned to 128 | A lookup touches one cache line | none | `static_assert` beside each kernel's constants |
 | Forwards in `X87MathSoft.h` | The engine calls the routine itself, not through two functions | With the tables, through the engine's names: `sinf` 2.95 to 2.58 ns, `IntrinsicLn` 2.58 to 1.87, `IntrinsicExp` 3.75 to 2.70 | layers |
 | `Tanf`, `Pow`, `SinOfProductTimes`, `SinCosf` and `Atan2Difference` end in a jump to a cold function with their own operands (`X87SoftTrig.cpp` and the other entry files) | The common path keeps nothing across a call and stores no register. The rare path, at most 24 of a million random calls, computes again | Cycles per call: `Tanf` 14.1 to 12.5, `Pow` 19.2 to 18.5, `SinOfProductTimes` 14.1 to 13.2, `SinCosf` and `Atan2Difference` the same with 6 and 9 instructions fewer | shape |
 | `ScaleVectorToLength`, `ScaleVectorMaxLength` and `ScaleVectorToLengthOf` leave a length of zero to such a function | The test for it costs a call of any other length nothing | Cycles per call: 10.1 to 8.8, 10.5 to 9.4 and 11.1 to 10.8. A length of zero takes 11 instead of 186 in the exact routine | shape |

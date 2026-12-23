@@ -8,10 +8,11 @@
 #pragma clang fp contract(off)
 
 /**
- * The kernels approximate the function to 2^-44 (trigonometry) or 2^-49 (the rest), relative, which is
- * what a 24-bit rounding needs to be decided nearly always, and to 2^-65 for the arctangent stored as a
- * double. Polynomials are evaluated by [Estrin's scheme](https://doi.org/10.1145/1460361.1460365), the
- * logarithm and the exponential after [Tang 1989](https://doi.org/10.1145/63522.214389).
+ * The kernels approximate the function to between 2^-43 and 2^-40, relative: a 24-bit rounding is then undecided
+ * about thirty times in a million, and a more exact kernel would cost every call more than that. A result that a sum
+ * may cancel gets 2^-47, and the arctangent stored as a double 2^-65. Polynomials are evaluated by [Estrin's
+ * scheme](https://doi.org/10.1145/1460361.1460365), the logarithm and the exponential after [Tang
+ * 1989](https://doi.org/10.1145/63522.214389).
  *
  * @pre `detail::kHardwareFma`, and round-to-nearest. The bounds assume `Fma` rounds once.
  */
@@ -50,8 +51,9 @@ namespace fa::x87::fast
   constexpr KernelError kArctangentError{3074.0, 58.0}; ///< Atan2() for a store.
   constexpr KernelError kArctangentSumError{2.7, 58.0}; ///< Atan2() for a sum.
   constexpr KernelError kUnitAngleError{924.0, 65.0};   ///< UnitAngle(), with the second order of its scaling.
-  constexpr KernelError kLog2Error{4.6, 4.2};
-  constexpr KernelError kExp2Error{0.4, 1.9};
+  constexpr KernelError kLnError{3075.0, 9.0};          ///< Ln() for a store.
+  constexpr KernelError kLnPowerError{0.1, 9.0};        ///< Ln() for a power.
+  constexpr KernelError kExp2Error{3802.0, 4.0};
 
   constexpr double kRoundingError = 1.0; ///< Derived: one operation in double.
   constexpr double kConstantError = 0.5; ///< Derived: fldln2, fldlg2 or fldl2e as a double.
@@ -90,24 +92,20 @@ namespace fa::x87::fast
   constexpr u64 kPairHighMargin = 1;
   static_assert(0.5 + 0x1p-12 + kInstructionError <= kPairHighMargin);
 
-  /// Log2() times a constant.
-  constexpr u64 kLogMargin = 24;
-  static_assert(kLog2Error.Sum() + kConstantError + kRoundingError + kInstructionError <= kLogMargin);
+  /// Ln(), also times a constant and an operand.
+  constexpr u64 kLogMargin = 8192;
+  static_assert(kLnError.Sum() + kConstantError + 2 * kRoundingError + kInstructionError <= kLogMargin);
 
   /// The quotient of two logarithms.
-  constexpr u64 kLogQuotientMargin = 40;
-  static_assert(2 * (kLog2Error.Sum() + kInstructionError) + kRoundingError <= kLogQuotientMargin);
-
-  /// A logarithm times a constant and an operand.
-  constexpr u64 kLogTimesMargin = 28;
-  static_assert(kLog2Error.Sum() + kConstantError + 2 * kRoundingError + kInstructionError <= kLogTimesMargin);
+  constexpr u64 kLogQuotientMargin = 8192;
+  static_assert(2 * (kLnError.Sum() + kInstructionError) + kRoundingError <= kLogQuotientMargin);
 
   /// Exp2().
-  constexpr u64 kPowerMargin = 8;
+  constexpr u64 kPowerMargin = 8192;
   static_assert(kExp2Error.Sum() + 2 * kInstructionError <= kPowerMargin);
 
   /// The double product with fldl2e. No float's product comes near.
-  constexpr u64 kExpArgumentMargin = 3;
+  constexpr u64 kExpArgumentMargin = 4;
   static_assert(kConstantError + kRoundingError <= kExpArgumentMargin);
 
   // Relative margins, for the terms of a sum.
@@ -120,9 +118,11 @@ namespace fa::x87::fast
   constexpr double kRoundingRelative = 0x1.1p-52;
   static_assert(2 * kRoundingError * 0x1p-53 <= kRoundingRelative);
 
-  /// y * Log2(x).
-  constexpr double kPowArgumentRelative = 0x1p-48;
-  static_assert((kLog2Error.Sum() + kRoundingError + kInstructionError) * 0x1p-53 <= kPowArgumentRelative);
+  /// Ln(x) log2(e) y, and the end of the interval that DecideFloatWithin() rounds.
+  constexpr double kPowArgumentRelative = 0x1.ap-50;
+  static_assert(
+    (kLnPowerError.Sum() + kConstantError + 3 * kRoundingError + kInstructionError) * 0x1p-53 <= kPowArgumentRelative
+  );
 
   /// Atan2Pair(), 2^-65.
   constexpr double kArctangent53Relative = 0x1.3p-62;

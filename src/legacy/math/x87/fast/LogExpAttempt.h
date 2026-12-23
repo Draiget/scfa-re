@@ -9,16 +9,27 @@
 #include "legacy/math/x87/fast/ExpKernel.h"
 #include "legacy/math/x87/fast/LogKernel.h"
 
+#include <bit>
+#include <cstdint>
+
 #pragma clang fp contract(off)
 
 namespace fa::x87::fast
 {
-  /// Whether v is positive and finite for a v converted from a float.
-  [[nodiscard, gnu::always_inline]] inline bool IsPositiveFloat(
-    const double v
+  /// Whether x is positive, normal and finite: Ln()'s operands.
+  [[nodiscard, gnu::always_inline]] inline bool IsPositiveNormal(
+    const float x
   ) noexcept
   {
-    return v > 0.0 && v < 0x1p128;
+    return std::bit_cast<std::uint32_t>(x) - 0x00800000U < 0x7F000000U;
+  }
+
+  /// The same for a double, below 2^1023.
+  [[nodiscard, gnu::always_inline]] inline bool IsPositiveNormal(
+    const double x
+  ) noexcept
+  {
+    return (Bits(x) >> 52) - 1 < 2045;
   }
 
   template <int kMarginScale = 1>
@@ -28,29 +39,36 @@ namespace fa::x87::fast
     double& out
   ) noexcept
   {
-    if (!(x >= 0x1p-1022 && x < 0x1p1023 && IsFiniteNonzero(y) && Abs(y) >= 0x1p-1000)) {
+    const ExpConstants* const k = Loaded(&kExp);
+    const double t = Ln<LogFor::Power>(x) * Loaded(&kLog)->log2 * y;
+    if (!(IsPositiveNormal(x) && Abs(t) < 1000.0)) [[unlikely]] { // an infinite or undefined y fails as t
       return false;
     }
-    const double t = y * Log2(x);
-    if (!(Abs(t) < 1000.0)) {
-      return false;
-    }
+    // Relative, which a t below 2^-960 may lose with its last digits. Its error is then below 2^-960 too, and the whole
+    // power below, which leaves 2^-26 of room, answers it.
     const double margin = Abs(t) * kPowArgumentRelative * kMarginScale;
-    const double n = RoundToInteger(t);
+    const double n = (t + k->integer) - k->integer;
     const double f = t - n; // exact
-    const double j = RoundToInteger(t * 64.0) - n * 64.0;
-    double fraction;
-    double power;
-    if (!(Abs(f) + margin < 0.5 && Decide24Within(f, margin, fraction) &&
-          Decide24(Exp2(fraction, j), kPowerMargin * kMarginScale, power))) {
+    float fraction;
+    if (!(Abs(f) + margin < 0.5 && DecideFloatWithin(f, margin, fraction))) [[unlikely]] {
+      if (!(Abs(f) + margin < 0x1p-26)) {
+        return false;
+      }
+      fraction = 0.0f; // 1 + (2^f - 1) rounds to 1 for every such f, whichever it is: a whole power
+    }
+    // The nearest 1/128 is taken of t, which is there before the fraction is rounded.
+    const double steps = Fma(t, 128.0, k->integer);
+    const double r = Fma(Fma(n, -128.0, steps - k->integer), k->step, static_cast<double>(fraction)); // exact
+    const double power = Exp2(Bits(steps), r);
+    if (!FarFromMidpoint24(Bits(power), kPowerMargin * kMarginScale)) [[unlikely]] {
       return false;
     }
-    out = power * PowerOfTwo(static_cast<i64>(n));
+    out = Round24Decided(power);
     return true;
   }
 
   /**
-   * @brief Pow() of one, or of a power of two with an exponent of whole halves, which Pow() declines.
+   * @brief Pow() of a power of two with an exponent of whole halves, whose half powers Pow() declines.
    *
    * Every step up to the exponential is exact there: the logarithm is a whole number and the exponent
    * leaves a fraction of 0 or a half. 2^(1/2) at _PC_24 is 0x1.6a09e6p+0.
@@ -85,25 +103,16 @@ namespace fa::x87::fast
     float& out
   ) noexcept
   {
-    const double v = x;
-    if (!(Abs(v) <= 100.0)) {
-      return false;
-    }
-    if (v == 0.0) {
-      out = 1.0f;
-      return true;
-    }
-    double t;
-    if (!Decide24(v * kL2e, kExpArgumentMargin * kMarginScale, t)) {
-      return false;
-    }
-    const double n = RoundToInteger(t);
-    double power;
-    if (!Decide24(Exp2(t - n, RoundToInteger(t * 64.0) - n * 64.0), kPowerMargin * kMarginScale, power)) {
-      return false;
-    }
-    out = static_cast<float>(power * PowerOfTwo(static_cast<i64>(n)));
-    return true;
+    // Rounding does not depend on the scale, so 2^t is rounded whole and not its fraction's power. Within the limit
+    // the result is a normal float. A product below the normal floats loses digits here that the register keeps: at
+    // most 2^-150, which changes the power by less than 2^-150.
+    const ExpConstants* const k = Loaded(&kExp);
+    const double product = static_cast<double>(x) * k->l2e;
+    const double t = Round24AsFloat(product);
+    const double steps = Fma(t, 128.0, k->integer);
+    const double r = Fma(steps - k->integer, k->step, t); // exact
+    return Abs(x) <= 87.0f && FarFromMidpoint24(Bits(product), kExpArgumentMargin * kMarginScale) &&
+      DecideFloatInRange(Exp2(Bits(steps), r), kPowerMargin * kMarginScale, out);
   }
 
   template <int kMarginScale = 1>
@@ -112,8 +121,7 @@ namespace fa::x87::fast
     float& out
   ) noexcept
   {
-    const double v = x;
-    return IsPositiveFloat(v) && DecideFloat(kLn2 * Log2(v), kLogMargin * kMarginScale, out);
+    return IsPositiveNormal(x) && DecideFloatInRange(Ln(x), kLogMargin * kMarginScale, out);
   }
 
   template <int kMarginScale = 1>
@@ -122,8 +130,7 @@ namespace fa::x87::fast
     float& out
   ) noexcept
   {
-    const double v = x;
-    return IsPositiveFloat(v) && DecideFloat(kLg2 * Log2(v), kLogMargin * kMarginScale, out);
+    return IsPositiveNormal(x) && DecideFloatInRange(Ln(x) * Loaded(&kLog)->lg, kLogMargin * kMarginScale, out);
   }
 
   template <int kMarginScale = 1>
@@ -133,9 +140,8 @@ namespace fa::x87::fast
     float& out
   ) noexcept
   {
-    const double v = x;
-    return IsPositiveFloat(v) && base >= 0x1p-1022 && base < 0x1p1023 &&
-      DecideFloat(Log2(v) / Log2(base), kLogQuotientMargin * kMarginScale, out); // both fldln2 factors cancel
+    return IsPositiveNormal(x) && IsPositiveNormal(base) &&
+      DecideFloat(Ln(x) / Ln(base), kLogQuotientMargin * kMarginScale, out); // both fldln2 factors cancel
   }
 
   template <int kMarginScale = 1>
@@ -147,11 +153,9 @@ namespace fa::x87::fast
   ) noexcept
   {
     const double quotient = static_cast<double>(numerator) / static_cast<double>(denominator);
-    if (!(quotient >= 0x1p-1000 && quotient < 0x1p1000)) {
+    if (!IsPositiveNormal(quotient)) {
       return false;
     }
-    return DecideFloat(
-      kLn2 * Log2(Round24Even(quotient)) * static_cast<double>(scale), kLogTimesMargin * kMarginScale, out
-    );
+    return DecideFloat(Ln(Round24Even(quotient)) * static_cast<double>(scale), kLogMargin * kMarginScale, out);
   }
 } // namespace fa::x87::fast

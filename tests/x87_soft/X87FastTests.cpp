@@ -10,6 +10,8 @@
 #include "legacy/math/X87Float.h"
 #include "legacy/math/x87/fast/AnglesAttempt.h"
 #include "legacy/math/x87/fast/ArithmeticAttempt.h"
+#include "legacy/math/x87/fast/ExpKernel.h"
+#include "legacy/math/x87/fast/LogKernel.h"
 
 #include <gtest/gtest.h>
 
@@ -19,6 +21,7 @@
 #include <cstdint>
 #include <initializer_list>
 #include <iterator>
+#include <limits>
 #include <string_view>
 
 namespace
@@ -181,6 +184,71 @@ TEST(
       routine.engine(in, got);
       ASSERT_EQ(got, Exact(routine, in)) << routine.name << " case " << i;
     }
+  }
+}
+
+// A margin only holds with an error below it, and a wrong bit needs an operand near a midpoint besides: of 20 million
+// pairs of denormals none showed a kernel that was off by twice its margin. So the kernels' own errors are measured,
+// here on operands of every size, against the C library's functions, which are within 2 ulps.
+TEST(
+  X87Fast,
+  KernelsStayWithinTheirMargins
+)
+{
+  namespace fast = fa::x87::fast;
+  const auto distance = [](const double got, const double want) {
+    const auto difference = std::bit_cast<std::int64_t>(got) - std::bit_cast<std::int64_t>(want);
+    return static_cast<std::uint64_t>(difference < 0 ? -difference : difference);
+  };
+  constexpr std::uint64_t kLibrary = 2;
+  constexpr auto kPowerLogError = static_cast<std::uint64_t>(fast::kLnPowerError.Sum()) + 1;
+  for (Word i = 0; i < 2'000'000; ++i) {
+    const Word random = Mix(i + 1);
+    // Every fourth pair is denormal in both, every fourth in one of them.
+    const std::uint32_t mask = i % 4 == 0 ? 0x807FFFFF : 0xFFFFFFFF;
+    const auto y = std::bit_cast<float>(static_cast<std::uint32_t>(random) & (i % 4 == 1 ? 0x807FFFFF : mask));
+    const auto x = std::bit_cast<float>(static_cast<std::uint32_t>(random >> 32) & (i % 4 == 2 ? 0x807FFFFF : mask));
+    double angle = 0.0;
+    if (fast::Atan2<fast::AngleFor::Store>(y, x, angle)) {
+      ASSERT_LE(distance(angle, std::atan2(double{y}, double{x})), fast::kArctangentMargin - kLibrary)
+        << y << ", " << x;
+    }
+    if (fast::Atan2<fast::AngleFor::Sum>(y, x, angle)) {
+      const double want = std::atan2(double{y}, double{x});
+      ASSERT_LE(std::abs(angle - want), std::abs(want) * (fast::kArctangentRelative - kLibrary * 0x1p-52))
+        << y << ", " << x;
+    }
+    const float unit = std::ldexp(
+      std::bit_cast<float>(0x3F800000u | (static_cast<std::uint32_t>(random) & 0x7FFFFF)),
+      -1 - static_cast<int>(random >> 60) * 9
+    );
+    const float square = fast::AcosAsinSquaref(unit);
+    const double other = std::sqrt(square);
+    ASSERT_LE(
+      distance(fast::UnitAngle(other, unit, square, unit * unit), std::atan2(other, double{unit})),
+      fast::kUnitAngleMargin - kLibrary
+    ) << unit;
+    ASSERT_LE(
+      distance(fast::UnitAngle(unit, other, unit * unit, square), std::atan2(double{unit}, other)),
+      fast::kUnitAngleMargin - kLibrary
+    ) << unit;
+    if (std::isnormal(x) && x > 0.0f) {
+      ASSERT_LE(distance(fast::Ln(x), std::log(double{x})), fast::kLogMargin - kLibrary) << x;
+    }
+    // Every other double lies near 1, where a logarithm is small beside the table's.
+    const double wide = std::abs(std::bit_cast<double>(random));
+    const double base = i % 2 == 0
+      ? wide
+      : 1.0 + std::ldexp(static_cast<double>(random >> 32) - 0x1p31, -32 - static_cast<int>(random % 20));
+    if (std::isnormal(base) && base < 0x1p1023) {
+      ASSERT_LE(distance(fast::Ln(base), std::log(base)), fast::kLogMargin - kLibrary) << base;
+      ASSERT_LE(distance(fast::Ln<fast::LogFor::Power>(base), std::log(base)), kPowerLogError + kLibrary) << base;
+    }
+    const double exponent = std::ldexp(static_cast<double>(random >> 11), -53) * 252.0 - 126.0;
+    const double steps = std::nearbyint(exponent * 128.0);
+    const auto whole = static_cast<fa::x87::detail::u64>(static_cast<std::int64_t>(steps));
+    ASSERT_LE(distance(fast::Exp2(whole, exponent - steps / 128.0), std::exp2(exponent)), fast::kPowerMargin - kLibrary)
+      << exponent;
   }
 }
 
