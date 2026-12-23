@@ -40,6 +40,19 @@ namespace moho::griff::lasso
     float bottom = 0;
   };
 
+  /// How far the line from a place in front of the camera to another is seen, 1 all of it: a place on the map that a
+  /// scroll brought beside or behind the camera has none on the screen, and the line towards it ends this near to the
+  /// camera's plane, a part of the first place's distance from that plane (their `distance`s).
+  [[nodiscard]] inline float SeenPart(
+    const float distance,
+    const float otherDistance
+  )
+  {
+    constexpr float kNearest = 0.1f;
+    const float nearest = kNearest * distance;
+    return otherDistance >= nearest ? 1 : (distance - nearest) / (distance - otherDistance);
+  }
+
   /// The line a drag has gone so far.
   class Line
   {
@@ -70,6 +83,14 @@ namespace moho::griff::lasso
         mLength += static_cast<float>(platform::touch::Hypot(x - mPoints.back().x, y - mPoints.back().y));
       }
       mPoints.push_back({x, y});
+    }
+
+    /// Begins again, for the same line elsewhere on the screen: the camera moved over the map it was drawn on.
+    void Clear()
+    {
+      mPoints.clear();
+      mTwiceArea = 0;
+      mLength = 0;
     }
 
     /// Whether the line, closed from its end to its start, is the selection as it is now.
