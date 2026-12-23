@@ -43,9 +43,24 @@ namespace scfa::remote::client
     motion.brake = physics.MaxBrake;
     motion.turnRateDegrees = physics.TurnRate;
     motion.groundFollow = physics.MotionType == moho::RULEUMT_Land || physics.MotionType == moho::RULEUMT_Biped;
-    motion.leads = physics.MotionType != moho::RULEUMT_None && physics.MotionType != moho::RULEUMT_Air &&
-      physics.MaxSpeed > 0.0f && data.mAttachmentParentRef == moho::ToRaw(moho::EEntityIdSentinel::Invalid) &&
+    const bool free = data.mAttachmentParentRef == moho::ToRaw(moho::EEntityIdSentinel::Invalid) &&
       data.mIsBeingBuilt == 0u && data.mIsDead == 0u;
+    motion.leads = physics.MotionType != moho::RULEUMT_None && physics.MotionType != moho::RULEUMT_Air &&
+      physics.MaxSpeed > 0.0f && free;
+    if (physics.MotionType == moho::RULEUMT_Air) {
+      // An aircraft that isn't winged (a gunship) flies by the sim's hover rule, with its `Air` numbers. Winged ones
+      // and transports (what they carry is drawn where the data has it) are left to the data.
+      const auto& unit = *static_cast<const moho::RUnitBlueprint*>(blueprint);
+      const auto& air = unit.Air;
+      const bool carries = (static_cast<std::uint32_t>(unit.General.CommandCaps) &
+                            static_cast<std::uint32_t>(moho::RULEUCC_Transport)) != 0u;
+      motion.hover = air.CanFly != 0u && air.Winged == 0u && !carries && air.MaxAirspeed > 0.0f && air.KMove > 0.0f;
+      motion.airborne = data.mLayerMask == moho::LAYER_Air;
+      motion.maxSpeed = air.MaxAirspeed;
+      motion.airMove = air.KMove;
+      motion.airDamping = air.KMoveDamping;
+      motion.leads = motion.hover && free;
+    }
     return ScaleMotion(motion, mults);
   }
 

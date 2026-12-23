@@ -292,7 +292,7 @@ namespace
     std::vector<double> scalesAt; // times (s, comma-separated) to list the scale of each non-unit entity in the view
     bool scalesUnits = false;     // `--scales-units`: units too
     double selfDestructAt = -1.0; // FAF's SelfDestruct of every own unit but the commander, to leave wrecks
-    std::int32_t breakWith = -1; // the army index to stop being allied with, as FAF's diplomacy screen asks
+    std::int32_t breakWith = -1;  // the army index to stop being allied with, as FAF's diplomacy screen asks
 
     double beatMs = 0.0;            // the game's beat, to tell how late views come; 0: no telling
     bool noDecode = false;          // the channel's limit alone, as decoding takes a while
@@ -313,6 +313,7 @@ namespace
     std::string orderKind;    // --order-kind move|patrol|attack: the order given (to a ground point); empty: move
     float orderStep = 8.0f;   // --order-step <units>: how far beside the unit a repeated order's point lies
     bool orderDetour = false; // issue #795: the single order goes to a nearby point whose way bends at once
+    int orderForm = 0;        // --order-form: 1 the group's order carries a formation, 2 and is a formation move
     int orderGroup = 1;       // issue #795: the single order moves up to this many of the player's own land units
     // Issue #795: several predictions of the same game side by side, comma-separated, each a name of letters: p the
     // server's routes, g the guessed route, f routes only while followed (SPredictConfig::routeWhileFollowed), h steps
@@ -614,6 +615,8 @@ namespace
         out.reorders = value;
       } else if (name == "--predict-variants") {
         out.predictVariants = value;
+      } else if (name == "--order-form") {
+        out.orderForm = std::atoi(value);
       } else if (name == "--order-group") {
         out.orderGroup = std::max(1, std::atoi(value));
       } else if (name == "--order-log") {
@@ -808,7 +811,9 @@ namespace
     const moho::EUnitCommandType type,
     const std::uint32_t targetId,
     const float x,
-    const float z
+    const float z,
+    const bool formation = false,
+    const float heading = 0.0f
   )
   {
     std::vector<std::uint8_t> out;
@@ -832,7 +837,18 @@ namespace
       PutFloat(out, z);
     }
     out.push_back(0u); // AITARGET_None
-    PutU32(out, 0xFFFFFFFFu);
+    if (formation) {
+      // --order-form: the first formation script, facing the way the group goes, at its usual scale: what the game's
+      // own click on a group carries.
+      PutU32(out, 0u);
+      PutFloat(out, std::cos(heading * 0.5f));
+      PutFloat(out, 0.0f);
+      PutFloat(out, std::sin(heading * 0.5f));
+      PutFloat(out, 0.0f);
+      PutFloat(out, 1.0f);
+    } else {
+      PutU32(out, 0xFFFFFFFFu);
+    }
     out.push_back(0u); // no blueprint
     PutU32(out, 0u);   // no cells
     PutU32(out, 1u);
@@ -2720,7 +2736,7 @@ int main(
               };
               std::fprintf(
                 predictLog,
-                "D,%.3f,%d,%d,%d,%.4f,%.4f,%.4f,%.4f,%d,%u,%s,%.4f,%.4f\n",
+                "D,%.3f,%d,%d,%d,%.4f,%.4f,%.4f,%.4f,%d,%u,%s,%.4f,%.4f,%.3f\n",
                 elapsed,
                 predictShown,
                 lead,
@@ -2733,7 +2749,8 @@ int main(
                 id,
                 variant.name.c_str(),
                 led ? yawOf(shown) : yawOf(data),
-                yawOf(data)
+                yawOf(data),
+                led ? predictor.ShownLeadOf(id) : 0.0f
               );
             }
           }
@@ -3187,18 +3204,28 @@ int main(
         }
         // The order's kind (--order-kind): a move, a patrol or an attack on the ground point, told to the predictor
         // as the game client tells it (`CNetworkSimDriver::IssueCommand`).
+        // --order-form: a group's move as the game sends it: with a formation (1), and as a formation move (2).
+        const bool inFormation = options.orderForm > 0 && watch.group.size() > 1;
         const moho::EUnitCommandType orderType = options.orderKind == "patrol"
           ? moho::EUnitCommandType::UNITCOMMAND_Patrol
-          : options.orderKind == "attack" ? moho::EUnitCommandType::UNITCOMMAND_Attack
-                                          : moho::EUnitCommandType::UNITCOMMAND_Move;
+          : options.orderKind == "attack"         ? moho::EUnitCommandType::UNITCOMMAND_Attack
+          : inFormation && options.orderForm >= 2 ? moho::EUnitCommandType::UNITCOMMAND_FormMove
+                                                  : moho::EUnitCommandType::UNITCOMMAND_Move;
+        const float formHeading =
+          std::atan2(targetX - quantizer.x.Decode(unit->position[0]), targetZ - quantizer.z.Decode(unit->position[2]));
         SendCommand(
-          link, kOpIssueCommand, OrderPayload(watch.group, watch.commandId, orderType, kGroundTarget, targetX, targetZ)
+          link,
+          kOpIssueCommand,
+          OrderPayload(
+            watch.group, watch.commandId, orderType, kGroundTarget, targetX, targetZ, inFormation, formHeading
+          )
         );
         if (predictLog != nullptr) {
           scfa::remote::client::COwnUnitPredictor::SSentCommand move;
           move.approach = scfa::remote::client::IsApproachOrder(orderType);
           move.move = !move.approach;
           move.guess = orderType == moho::EUnitCommandType::UNITCOMMAND_Patrol;
+          move.inFormation = orderType == moho::EUnitCommandType::UNITCOMMAND_FormMove;
           move.ids = watch.group;
           if (move.approach) {
             for (const std::uint32_t id : watch.group) {
