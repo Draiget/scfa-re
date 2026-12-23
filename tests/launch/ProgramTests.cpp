@@ -1174,3 +1174,25 @@ TEST(
   EXPECT_EQ(of("a run from Windows"), "  claims build/linux-x64-races.wsl.lock\n  \"process 9\"\n");
   EXPECT_EQ(of("the build of another command"), "  \"\"\n");
 }
+
+// Nobody can read tmp/logs while a workflow runs: its own log says how far a step is, and what runs when nothing moves
+// on.
+TEST(
+  Programs,
+  AWorkflowTellsAStepThatStandsFromOneThatWorks
+)
+{
+  const std::string work = (std::filesystem::current_path() / "progress").generic_string();
+  const auto log = [&](const std::string& works) {
+    return rules::Prints(
+      "\"-DWORK=" + work + "\" -DWORKS=" + works + " -P \"" +
+      (rules::kSource / "tests/launch/progress.cmake").generic_string() + "\""
+    );
+  };
+  const std::string working = log("ON");
+  EXPECT_TRUE(working.contains("step: 2 of 9") && working.contains("status 3")) << working;
+  EXPECT_FALSE(working.contains("a_test_that_waits")) << working;
+  const std::string standing = log("OFF");
+  EXPECT_TRUE(standing.contains("step: 1 of 9, the same for ")) << standing;
+  EXPECT_TRUE(standing.contains("what runs: a_test_that_waits") && standing.contains("status 3")) << standing;
+}

@@ -135,7 +135,37 @@ function(scfa_try status_out)
   set(${status_out} "${status}" PARENT_SCOPE)
 endfunction()
 
-# The same for a program that writes much, like a build. This is the one place that decides how much of it is shown.
+set(SCFA_PROGRESS_SECONDS 120)
+
+# Runs the command <...> with its output in the file <file> of the checkout, and says every two minutes how far it is:
+# in a workflow nobody can read the file before the step has ended. Sets <out> to the status.
+function(scfa_run_with_progress out file name)
+  set(log "${SCFA_ROOT}/${file}")
+  file(REMOVE "${log}.started" "${log}.status")
+  # A script of its own runs the command, so that the reader beside it sees by a lock when it has ended, or died.
+  set(words "")
+  foreach(argument IN LISTS ARGN)
+    scfa_unpack(argument "${argument}")
+    string(APPEND words "\n  [====[${argument}]====]")
+  endforeach()
+  file(WRITE "${log}.cmake" "file(LOCK \"${log}.running\")
+file(WRITE \"${log}.started\" \"\")
+execute_process(COMMAND${words}
+  WORKING_DIRECTORY \"${SCFA_ROOT}\" RESULT_VARIABLE status OUTPUT_FILE \"${log}\" ERROR_FILE \"${log}\")
+file(WRITE \"${log}.status\" \"\${status}\")
+")
+  execute_process(COMMAND "${CMAKE_COMMAND}" -P "${log}.cmake"
+    COMMAND "${CMAKE_COMMAND}" "-DLOG=${log}" "-DNAME=${name}" "-DSECONDS=${SCFA_PROGRESS_SECONDS}"
+      -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/progress.cmake")
+  set(status "ended before its command did")
+  if(EXISTS "${log}.status")
+    file(READ "${log}.status" status)
+  endif()
+  file(REMOVE "${log}.started" "${log}.status" "${log}.running" "${log}.cmake")
+  set(${out} "${status}" PARENT_SCOPE)
+endfunction()
+
+# The same as scfa_try for a program that writes much, like a build. This is the one place that decides how much of it is shown.
 # In the short form all of it goes to tmp/logs/<log>.log, which the next run writes anew. One line names that file, one
 # says how the command ended and how long it took, and what failed (cmake/launch/failures.cmake) comes between the two.
 # While the command runs its log is locked, against the same command in another terminal and against `clean`.
@@ -174,8 +204,12 @@ function(scfa_try_logged status_out log text_out)
       string(APPEND arguments " \"\${argument_${count}}\"")
       math(EXPR count "${count} + 1")
     endforeach()
-    cmake_language(EVAL CODE "execute_process(COMMAND ${arguments} WORKING_DIRECTORY \"\${SCFA_ROOT}\"
-      RESULT_VARIABLE status ${output})")
+    if(file AND DEFINED ENV{GITHUB_ACTIONS})
+      scfa_run_with_progress(status "${file}" "${log}" ${command})
+    else()
+      cmake_language(EVAL CODE "execute_process(COMMAND ${arguments} WORKING_DIRECTORY \"\${SCFA_ROOT}\"
+        RESULT_VARIABLE status ${output})")
+    endif()
   endif()
   if(file)
     string(TIMESTAMP end "%s")
