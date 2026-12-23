@@ -8,6 +8,9 @@
 #if SCFA_PLATFORM_POSIX
 
 #include <algorithm>
+#include <atomic>
+#include <bit>
+#include <cerrno>
 #include <climits>
 #include <csignal>
 #include <cstdint>
@@ -16,9 +19,11 @@
 #include <cstring>
 #include <fstream>
 #include <functional>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include <fcntl.h>
 #include <pthread.h>
@@ -120,19 +125,81 @@ namespace platform::posix
       return set;
     }
 
-    /// The process's CPU set. Linux keeps a set per thread, so a pinned thread must not change what
-    /// this reports: it is read before main starts, and only SetProcessCpuMask changes it.
-    [[nodiscard]] std::uint64_t& ProcessMask() noexcept
+    [[nodiscard]] cpu_set_t SetOfThread(
+      const pid_t thread
+    ) noexcept
     {
-      static std::uint64_t mask = [] {
-        cpu_set_t initial;
-        CPU_ZERO(&initial);
-        (void)::sched_getaffinity(0, sizeof(initial), &initial);
-        return MaskOf(initial);
-      }();
-      return mask;
+      cpu_set_t set;
+      CPU_ZERO(&set);
+      (void)::sched_getaffinity(thread, sizeof(set), &set); // empty when the thread has ended
+      return set;
     }
-    [[maybe_unused]] const bool sProcessMaskRead = (static_cast<void>(ProcessMask()), true);
+
+    [[nodiscard]] bool GiveSet(
+      const pid_t thread,
+      const cpu_set_t& set
+    ) noexcept
+    {
+      return ::sched_setaffinity(thread, sizeof(set), &set) == 0;
+    }
+
+    /**
+     * The process's CPU set, which Linux doesn't have: it keeps one for each thread, and a thread starts with a copy
+     * of its creator's.
+     */
+    struct ProcessSet
+    {
+      std::mutex mutex;                      ///< held while threads are given a set, the process's or their own
+      cpu_set_t recorded = SetOfThread(0);   ///< what the process started with or SetProcessCpuMask gave it
+      std::atomic<std::uint32_t> begun{1};   ///< counts the times someone began to give it to every thread
+      std::atomic<std::uint32_t> given{1};   ///< counts the times every thread had it
+      std::atomic<std::uint32_t> eachOwn{0}; ///< `given` when SetThreadsCpuMasks last gave threads sets of their own
+    };
+
+    [[nodiscard]] ProcessSet& Process() noexcept
+    {
+      static ProcessSet* const process = new ProcessSet(); // never deleted: threads outlive static teardown
+      return *process;
+    }
+    // Read before main starts, when the only thread has the process's set.
+    [[maybe_unused]] const bool sProcessSetRead = (static_cast<void>(Process()), true);
+
+    /// `ProcessSet::given` when the calling thread was last given a set of its own; the process's next set ends it.
+    thread_local std::uint32_t tOwnSet = 0;
+
+    /**
+     * The process's set as the kernel has it now, so a set changed from outside (a container's, `taskset -a`) is seen:
+     * the calling thread's, unless it has one of its own. Then it is the recorded one.
+     */
+    [[nodiscard]] cpu_set_t CurrentProcessSet() noexcept
+    {
+      ProcessSet& process = Process();
+      const std::uint32_t given = process.given.load(std::memory_order_acquire);
+      if (tOwnSet != given && process.eachOwn.load(std::memory_order_acquire) != given) {
+        return SetOfThread(0);
+      }
+      const std::lock_guard<std::mutex> lock(process.mutex);
+      return process.recorded;
+    }
+
+    /**
+     * The ids of the process's threads.
+     */
+    [[nodiscard]] std::vector<pid_t> ThreadIds()
+    {
+      std::vector<pid_t> ids;
+      DIR* const threads = ::opendir("/proc/self/task");
+      if (threads == nullptr) {
+        return ids;
+      }
+      while (const dirent* const entry = ::readdir(threads)) {
+        if (const pid_t thread = std::atoi(entry->d_name); thread != 0) { // 0: "." and ".."
+          ids.push_back(thread);
+        }
+      }
+      (void)::closedir(threads);
+      return ids;
+    }
   } // namespace
 
   std::uint32_t CurrentThreadId() noexcept
@@ -185,7 +252,7 @@ namespace platform::posix
     const char* const onlineList
   ) noexcept
   {
-    return ReportedCpuMasks(ProcessMask(), ReadCpuList(onlineList));
+    return ReportedCpuMasks(MaskOf(CurrentProcessSet()), ReadCpuList(onlineList));
   }
 
   CpuMasks CurrentCpuMasks() noexcept
@@ -195,20 +262,66 @@ namespace platform::posix
     return CpuMasksFromOnlineList("/sys/devices/system/cpu/online");
   }
 
+  unsigned ProcessCpuCount() noexcept
+  {
+    const cpu_set_t set = CurrentProcessSet();
+    // The kernel leaves offline CPUs out of a thread's set; the recorded one may still hold them, and above CPU 63
+    // keeps them.
+    const std::uint64_t mask = MaskOf(set);
+    const std::uint64_t offline = mask & ~ReportedCpuMasks(mask, ReadCpuList("/sys/devices/system/cpu/online")).process;
+    return static_cast<unsigned>(CPU_COUNT(&set) - std::popcount(offline));
+  }
+
   bool SetProcessCpuMask(
     const std::uint64_t mask
   ) noexcept
   {
-    const cpu_set_t wanted = SetOf(mask);
-    if (::sched_setaffinity(0, sizeof(wanted), &wanted) != 0) {
+    ProcessSet& process = Process();
+    const std::lock_guard<std::mutex> lock(process.mutex);
+    // The calling thread first: the kernel refuses here what it would refuse for the others, and nothing has changed.
+    if (!GiveSet(0, SetOf(mask))) {
       return false;
     }
     // What the kernel kept: a CPU outside the container's set drops out.
-    cpu_set_t kept;
-    CPU_ZERO(&kept);
-    (void)::sched_getaffinity(0, sizeof(kept), &kept);
-    ProcessMask() = MaskOf(kept);
+    process.recorded = SetOfThread(0);
+    process.begun.fetch_add(1, std::memory_order_seq_cst);
+    // From here a thread that starts takes the new set itself, and waits for the lock before it runs (TakeProcessCpus).
+    // Only a thread that a shared library started does not, so the list is read until it has no thread that was not
+    // given the set. Each is given it once: the kernel may keep less of it for one.
+    std::vector<pid_t> done;
+    for (bool found = true; found;) {
+      found = false;
+      for (const pid_t thread : ThreadIds()) {
+        const cpu_set_t has = SetOfThread(thread);
+        if (CPU_EQUAL(&has, &process.recorded) || std::ranges::find(done, thread) != done.end()) {
+          continue;
+        }
+        (void)GiveSet(thread, process.recorded); // refused for a thread that has just ended
+        done.push_back(thread);
+        found = true;
+      }
+    }
+    process.given.fetch_add(1, std::memory_order_release);
     return true;
+  }
+
+  std::uint32_t CpusForNewThread() noexcept
+  {
+    const std::uint32_t given = Process().given.load(std::memory_order_seq_cst);
+    return tOwnSet == given ? 0 : given;
+  }
+
+  void TakeProcessCpus(
+    const std::uint32_t atCreation
+  ) noexcept
+  {
+    ProcessSet& process = Process();
+    if (process.begun.load(std::memory_order_seq_cst) == atCreation) {
+      return;
+    }
+    // Under the lock, or a set given to the threads meanwhile would be replaced by the older one.
+    const std::lock_guard<std::mutex> lock(process.mutex);
+    (void)GiveSet(0, process.recorded);
   }
 
   std::uint64_t SetThreadCpuMask(
@@ -216,41 +329,37 @@ namespace platform::posix
   ) noexcept
   {
     // sched_*affinity on pid 0 is the calling thread's mask, as pthread_*affinity_np on
-    // pthread_self(), which bionic declares from API level 36 only (Android port).
-    cpu_set_t previous;
-    CPU_ZERO(&previous);
-    (void)::sched_getaffinity(0, sizeof(previous), &previous);
-    const cpu_set_t wanted = SetOf(mask);
-    if (::sched_setaffinity(0, sizeof(wanted), &wanted) != 0) {
+    // pthread_self(), which bionic declares from API level 36 only (Android port). Under the lock, or a set that the
+    // process is given meanwhile would leave this thread its own CPUs, and nobody would know.
+    ProcessSet& process = Process();
+    const std::lock_guard<std::mutex> lock(process.mutex);
+    const std::uint64_t previous = MaskOf(SetOfThread(0));
+    if (!GiveSet(0, SetOf(mask))) {
       return 0;
     }
-    const std::uint64_t previousMask = MaskOf(previous);
-    return previousMask != 0 ? previousMask : 1u;
+    tOwnSet = process.given.load(std::memory_order_relaxed);
+    return previous != 0 ? previous : 1u;
   }
 
   std::uint64_t ThreadCpuMask() noexcept
   {
-    cpu_set_t set;
-    CPU_ZERO(&set);
-    (void)::sched_getaffinity(0, sizeof(set), &set);
-    return MaskOf(set);
+    return MaskOf(SetOfThread(0));
   }
 
   void SetThreadsCpuMasks(
     const std::function<std::uint64_t(std::uint32_t)>& maskOf
   )
   {
-    DIR* const threads = ::opendir("/proc/self/task");
-    if (threads == nullptr) {
-      return;
+    std::vector<std::pair<pid_t, cpu_set_t>> sets; // asked for before the lock, which no caller's code runs under
+    for (const pid_t thread : ThreadIds()) {
+      sets.emplace_back(thread, SetOf(maskOf(static_cast<std::uint32_t>(thread))));
     }
-    while (const dirent* const entry = ::readdir(threads)) {
-      if (const pid_t thread = std::atoi(entry->d_name); thread != 0) { // 0: "." and ".."
-        const cpu_set_t wanted = SetOf(maskOf(static_cast<std::uint32_t>(thread)));
-        (void)::sched_setaffinity(thread, sizeof(wanted), &wanted); // refused for a thread that has just ended
-      }
+    ProcessSet& process = Process();
+    const std::lock_guard<std::mutex> lock(process.mutex);
+    process.eachOwn.store(process.given.load(std::memory_order_relaxed), std::memory_order_release);
+    for (const auto& [thread, set] : sets) {
+      (void)GiveSet(thread, set); // refused for one that has just ended
     }
-    (void)::closedir(threads);
   }
 
   std::vector<unsigned> CpuSpeeds(
@@ -435,7 +544,7 @@ namespace platform::posix
     }
 
     /// What SetProcessCpuMask and SetThreadCpuMask were last given (macOS has no affinity to apply).
-    std::uint64_t sProcessMask = 0;
+    std::atomic<std::uint64_t> sProcessMask{0};
     thread_local std::uint64_t tThreadMask = 0;
 
     /// Every CPU, read at every call.
@@ -444,10 +553,13 @@ namespace platform::posix
       return FirstCpus(LogicalCpus());
     }
 
-    /// The CPUs the process was given, or every CPU.
-    [[nodiscard]] std::uint64_t ProcessCpuMask() noexcept
+    /// The CPUs of `online` the process was given, or all of them.
+    [[nodiscard]] std::uint64_t ProcessCpuMask(
+      const std::uint64_t online
+    ) noexcept
     {
-      return sProcessMask != 0 ? sProcessMask : OnlineCpuMask();
+      const std::uint64_t given = sProcessMask.load(std::memory_order_relaxed) & online;
+      return given != 0 ? given : online;
     }
   } // namespace
 
@@ -514,22 +626,32 @@ namespace platform::posix
   CpuMasks CurrentCpuMasks() noexcept
   {
     const std::uint64_t online = OnlineCpuMask();
-    return {sProcessMask != 0 ? sProcessMask : online, online};
+    return {ProcessCpuMask(online), online};
   }
 
   bool SetProcessCpuMask(
     const std::uint64_t mask
   ) noexcept
   {
-    sProcessMask = mask & OnlineCpuMask();
-    return sProcessMask != 0;
+    const std::uint64_t wanted = mask & OnlineCpuMask();
+    if (wanted == 0) {
+      errno = EINVAL; // as Linux refuses it; the process keeps the set it has
+      return false;
+    }
+    sProcessMask.store(wanted, std::memory_order_relaxed);
+    return true;
+  }
+
+  unsigned ProcessCpuCount() noexcept
+  {
+    return static_cast<unsigned>(std::popcount(CurrentCpuMasks().process));
   }
 
   std::uint64_t SetThreadCpuMask(
     const std::uint64_t mask
   ) noexcept
   {
-    const std::uint64_t previous = tThreadMask != 0 ? tThreadMask : ProcessCpuMask();
+    const std::uint64_t previous = tThreadMask != 0 ? tThreadMask : ProcessCpuMask(OnlineCpuMask());
     tThreadMask = mask;
     (void)::pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
     return previous;

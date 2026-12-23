@@ -313,8 +313,10 @@ target_sources(scfa_sim PRIVATE
 # at x87 precision 64). On ARM64 a new thread starts at FPCR 0, the simulation's value: macOS's
 # default, and on Linux (Android) its creator's, which is 0 for the engine's threads; every
 # simulation thread loads it again (platform/X87Precision.h).
+# The wrapper also starts a thread with the process's CPUs rather than its creator's, on every
+# architecture of Linux and Android: https://github.com/Draiget/scfa-re/issues/633
 target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/FpEnvPosix.cpp")
-if(SCFA_ARCH_X64)
+if(NOT SCFA_PLATFORM_MACOS)
   target_link_options(scfa_sim_settings INTERFACE "-Wl,--wrap=pthread_create")
 endif()
 
