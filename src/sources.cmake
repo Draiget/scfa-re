@@ -787,7 +787,12 @@ set(SCFA_ENGINE_SOURCES
   moho/debug/RDebugNavWaypointsTypeInfo.cpp
   moho/debug/RDebugNavSteering.cpp
   moho/debug/RDebugNavSteeringTypeInfo.cpp
+  moho/mesh/MeshAutoLod.cpp
   moho/mesh/MeshBatch.cpp
+  moho/render/GeometryDebug.cpp
+  moho/render/GeometryDebugText.cpp
+  moho/mesh/MeshBoneEffectPatch.cpp
+  moho/mesh/MeshBoneTextureSwitch.cpp
   moho/mesh/HardwareMeshBatch.cpp
   moho/mesh/MeshBatchKey.cpp
   moho/mesh/MeshEnvironment.cpp

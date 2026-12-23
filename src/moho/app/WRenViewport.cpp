@@ -30,6 +30,8 @@
 #include "moho/render/HitMarks.h"
 #include "moho/render/WreckGround.h"
 #include "moho/render/lights/WreckGlowPatch.h"
+#include "moho/mesh/MeshBoneEffectPatch.h"
+#include "moho/render/GeometryDebug.h"
 #include "moho/sim/STIMap.h"
 #include "moho/terrain/TerrainDecalEarlyOut.h"
 #include "moho/terrain/TerrainTessellation.h"
@@ -714,11 +716,14 @@ void moho::REN_DebugStuff(
   const int head
 )
 {
+  // Added in our engine implementation (ren_GeometryDebug): the view hides the strategic icons while it is on.
+  moho::geomdebug::SyncIcons();
+
   // Bail (releasing the batcher) when nothing is armed. Added in our engine
   // implementation (issue #322): the network panel is one more overlay.
   if (
     !moho::ren_ShowFrameTimes && !moho::ren_ShowNetworkStats && !moho::ren_ShowBandwidthUsage &&
-    !moho::UI_ShowControlUnderMouse && !moho::net_ShowPanel
+    !moho::UI_ShowControlUnderMouse && !moho::net_ShowPanel && !moho::geomdebug::ren_GeometryDebug
   ) {
     return; // batcher shared_ptr destructs here
   }
@@ -786,6 +791,8 @@ void moho::REN_DebugStuff(
   // Added in our engine implementation (issue #322): the network panel, last so
   // it is on top.
   moho::NETPANEL_Draw(primBatcher, widthF, heightF);
+  // Added in our engine implementation (ren_GeometryDebug): the geometry debug view's panel, under the economy bar.
+  moho::geomdebug::Draw(primBatcher, 12.0f, heightF * 0.30f, std::max(1.0f, heightF / 1080.0f));
 
   // Flush the accumulated debug geometry.
   primBatcher->Flush();
@@ -1304,6 +1311,7 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
   const bool lightsRebuilt = moho::lights::ApplyLiveLevel();
   (void)moho::lights::ApplyPropsGgxLive(); // mesh.fx with or without the props material patch (#512)
   (void)moho::lights::ApplyWreckGlowLive();
+  (void)moho::meshbones::ApplyLive(); // mesh.fx with or without the bone palette texture (ren_MeshBoneTexture)
   // mesh.fx and terrain.fx with or without the modern lighting (ren_ModernLighting)
   const bool modernRebuilt = moho::lighting::ApplyModernLightingLive();
   // terrain.fx with or without the decal early-out (ren_DecalEarlyOut)
@@ -1744,6 +1752,8 @@ void moho::WRenViewport::RenderWorldView(
   ) {
     mCam = taa.Jitter(*mCam, static_cast<bool>(mPrimaryTargetLocks[mHead]));
   }
+  // Added in our engine implementation (ren_GeometryDebug): the camera the ground's mesh is made for.
+  const moho::GeomCamera3* const groundMeshCamera = mCam;
 
   // Added in our engine implementation (ren_Hdr, #511): the first view's world passes draw into a floating-point
   // frame, mapped into the head just before the post passes (EndView below); the scope puts the head back on any
@@ -1902,7 +1912,13 @@ void moho::WRenViewport::RenderWorldView(
   moho::MeshRenderer* const meshRenderer = moho::MeshRenderer::GetInstance();
   {
     const scfa::gal::RenderProfileScope profileMeshBatch("MeshBatch");
-    meshRenderer->Batch(moho::REN_GetGameTick(), moho::REN_GetSimDeltaSeconds(), *mCam, mCam->viewport.r[1]);
+    meshRenderer->Batch(
+      moho::REN_GetGameTick(),
+      moho::REN_GetSimDeltaSeconds(),
+      *mCam,
+      mCam->viewport.r[1],
+      moho::MeshAutoLodPixels(*mCam)
+    );
   }
   // Dynamic lights: the glowing unit and projectile meshes on screen become lights, and the shadow casters of the next
   // frame are listed.
@@ -2331,6 +2347,8 @@ void moho::WRenViewport::RenderWorldView(
   // OWN debug canvas (`mDebugCanvas`) and runs cleanup this pass does
   // not cover. Left out rather than guessed.
   SetViewportToLocalScreen();
+  // Added in our engine implementation (ren_GeometryDebug): the ground's tint, over this view.
+  moho::geomdebug::DrawGround(mPrimBatcher.get(), groundMeshCamera, *mCam);
   if (moho::CWldSession* const activeSession = moho::WLD_GetActiveSession(); activeSession != nullptr) {
     if (
       std::shared_ptr<moho::CDebugCanvas> tickCanvas = activeSession->GetTickDebugCanvas(); tickCanvas.get() != nullptr

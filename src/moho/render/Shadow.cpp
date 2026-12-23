@@ -1214,7 +1214,9 @@ namespace moho
         if (tile > 0 && ren_ShadowTileReuse) {
           meshRenderer->BatchFromSaved(REN_GetGameTick(), REN_GetSimDeltaSeconds(), camera, sWholeTileBatch);
         } else {
-          meshRenderer->Batch(REN_GetGameTick(), REN_GetSimDeltaSeconds(), camera, viewCamera.viewport.r[1]);
+          meshRenderer->Batch(
+            REN_GetGameTick(), REN_GetSimDeltaSeconds(), camera, viewCamera.viewport.r[1], MeshAutoLodPixels(viewCamera)
+          );
           if (tile == 0 && ren_ShadowTileReuse && sCascadeFrame.finer > 0) {
             meshRenderer->SaveBatch(sWholeTileBatch);
           }
@@ -1231,7 +1233,9 @@ namespace moho
         terrain->DrawTerrainDepth(mCamera);
       }
 
-      meshRenderer->Batch(REN_GetGameTick(), REN_GetSimDeltaSeconds(), mCamera, viewCamera.viewport.r[1]);
+      meshRenderer->Batch(
+        REN_GetGameTick(), REN_GetSimDeltaSeconds(), mCamera, viewCamera.viewport.r[1], MeshAutoLodPixels(viewCamera)
+      );
       submitRays();
       meshRenderer->RenderDepth(mCamera, meshRenderer->meshes);
     }

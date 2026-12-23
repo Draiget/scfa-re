@@ -30,6 +30,7 @@
 #include "scfa/gal/GpuDriven.h"
 #include "scfa/gal/TextureContext.h"
 #include "moho/console/CConCommand.h"
+#include "moho/mesh/MeshBoneEffectPatch.h"
 #include "moho/render/lights/LightEffectPatch.h"
 #include "moho/render/lights/LightFeeds.h"
 #include "moho/render/shadow/ShadowEffectPatch.h"
@@ -1592,6 +1593,14 @@ technique EditorMeshFill
       ) {
         scfa::Warnf("Weather: %s lacks what the snow pass reads; snow stays on the screen-space pass", effectFilePath);
       }
+      // Added in our engine implementation (ren_MeshBoneTexture): see createEffectBuild.
+      const bool meshBonesWanted = deviceContext != nullptr &&
+        scfa::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType) && std::strcmp(mName.c_str(), "mesh") == 0 &&
+        meshbones::Wanted();
+      bool meshBonesFailed = false;
+      if (std::strcmp(mName.c_str(), "mesh") == 0) {
+        meshbones::SetBuilt(meshbones::Wanted());
+      }
       const auto createEffectBuild = [&](
                                        const bool boneTexture,
                                        const bool msdfText = false,
@@ -1668,15 +1677,6 @@ technique EditorMeshFill
                                 : 0U)
           );
         }
-        const fa::string cachePath = cacheDirectory + "/" + mName + terrainLevelVariant.c_str() +
-          shadowVariant.c_str() + lightVariant.c_str() + (patchedParticles ? ".lowres" : "") + waterVariant.c_str() +
-          weatherVariant + snowVariant + variant + engineVersion;
-        SDiskFileInfo cacheInfo{};
-        bool useCachePayload = false;
-        if (waitHandleSet->GetFileInfo(cachePath.c_str(), &cacheInfo, false)) {
-          useCachePayload = IsDiskFileInfoNotOlder(cacheInfo, sourceInfo);
-        }
-
         fa::vector<scfa::gal::EffectMacro> effectMacros{};
         if (boneTexture) {
           effectMacros.push_back(scfa::gal::EffectMacro("FAF_BONE_TEXTURE", "1"));
@@ -1687,8 +1687,60 @@ technique EditorMeshFill
           // the legacy compiler otherwise weighs for minutes in the snow pass.
           effectMacros.push_back(scfa::gal::EffectMacro("SCFA_D3D9_WEATHER", "1"));
         }
-        const scfa::gal::EffectContext context(useCachePayload, mFile.c_str(), cachePath.c_str(), source, effectMacros);
-        mEffect = scfa::gal::Effect::Create(context);
+        // Builds `text`, from its compiled copy in the cache when that is at least as new as the source file;
+        // `extraVariant` goes into the cache's name.
+        const auto buildFrom = [&](const scfa::MemBuffer<char>& text, const char* const extraVariant) {
+          const fa::string cachePath = cacheDirectory + "/" + mName + terrainLevelVariant.c_str() +
+            shadowVariant.c_str() + lightVariant.c_str() + (patchedParticles ? ".lowres" : "") + waterVariant.c_str() +
+            weatherVariant + snowVariant + extraVariant + variant + engineVersion;
+          SDiskFileInfo cacheInfo{};
+          bool useCachePayload = false;
+          if (waitHandleSet->GetFileInfo(cachePath.c_str(), &cacheInfo, false)) {
+            useCachePayload = IsDiskFileInfoNotOlder(cacheInfo, sourceInfo);
+          }
+          const scfa::gal::EffectContext context(useCachePayload, mFile.c_str(), cachePath.c_str(), text, effectMacros);
+          mEffect = scfa::gal::Effect::Create(context);
+        };
+        // Added in our engine implementation (ren_MeshBoneTexture, MeshBoneEffectPatch.h): mesh.fx reads its bones
+        // from the bone palette texture. On the text as it is built, after every other patch and appended pass, so
+        // their shaders read the texture too; the patch's hash names the cache. Text the patch doesn't know, or a
+        // build that fails with it, builds as it would without: the bones then stay in the shader constants.
+        bool builtWithBones = false;
+        if (meshBonesWanted && !meshBonesFailed && !boneTexture) {
+          std::string text(source.data(), source.Size());
+          const meshbones::PatchResult patch = meshbones::PatchMeshEffect(text);
+          if (patch.patched) {
+            scfa::MemBuffer<char> patched = scfa::AllocMemBuffer(text.size());
+            std::memcpy(patched.data(), text.data(), text.size());
+            char boneVariant[24]{};
+            (void)std::snprintf(boneVariant, sizeof(boneVariant), ".bones%08x", meshbones::PatchHash());
+            try {
+              buildFrom(patched, boneVariant);
+              builtWithBones = true;
+              scfa::Logf(
+                "Mesh bones: %s patched, %d bone indices and %d palette reads take the bone palette texture",
+                mName.c_str(),
+                patch.indexSites,
+                patch.paletteReads
+              );
+            } catch (const std::exception& exception) {
+              mEffect.reset();
+              meshBonesFailed = true;
+              scfa::Warnf(
+                "Mesh bones: %s with the bone palette texture: %s; built without", mName.c_str(), exception.what()
+              );
+            }
+          } else {
+            meshBonesFailed = true;
+            scfa::Warnf("Mesh bones: %s not patched: %s", mName.c_str(), patch.error.c_str());
+          }
+        }
+        if (!builtWithBones) {
+          buildFrom(source, "");
+        }
+        if (std::strcmp(mName.c_str(), "mesh") == 0) {
+          meshbones::SetPatched(builtWithBones);
+        }
         if (std::strcmp(mName.c_str(), "terrain") == 0) {
           SetSnowGroundBuilt(
             snowAppend || std::string_view(weatherSource).find("TWeatherSnow") != std::string_view::npos

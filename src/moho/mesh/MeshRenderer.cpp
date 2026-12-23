@@ -5,6 +5,7 @@
 #include <string_view>
 
 #include "scfa/gal/PipelineDefer.h"
+#include "scfa/gal/RenderProfiler.h"
 #include "moho/console/CConCommand.h"
 #include "moho/render/lights/LightBinding.h"
 
@@ -34,6 +35,25 @@ namespace moho
    * the order.
    */
   bool ren_MeshParallelInterp = true;
+  /**
+   * Added in our engine implementation: `ren_MeshAutoLod`. A model seen from far enough is drawn with
+   * fewer of its own triangles: the coarsest generated level (MeshAutoLod.h) whose surface is within
+   * `ren_MeshAutoLodPixels` pixels of the model's. The LOD the blueprint picks, with its textures, stays.
+   */
+  bool ren_MeshAutoLod = false;
+  float ren_MeshAutoLodPixels = 1.0f;
+  TConVar<bool> gTConVar_ren_MeshAutoLod(
+    "ren_MeshAutoLod",
+    "Draw far models with coarser triangle lists made from their own triangles (1), or always all of them (0, the "
+    "default).",
+    &ren_MeshAutoLod
+  );
+  TConVar<float> gTConVar_ren_MeshAutoLodPixels(
+    "ren_MeshAutoLodPixels",
+    "With ren_MeshAutoLod: how many pixels a coarser model's surface may be from the original's (default 1).",
+    &ren_MeshAutoLodPixels
+  );
+
   TConVar<bool> gTConVar_ren_MeshParallelInterp(
     "ren_MeshParallelInterp",
     "Place the meshes a pass gathers between ticks on worker threads (1, the default), or one by one in the pass (0).",
@@ -874,6 +894,7 @@ namespace moho
           lod->GetStaticBatch(batchHandle);
         }
         if (batchHandle) {
+          batchHandle->SelectAutoLevel(bucket.first.mAutoLevel);
           batchHandle->Render(bucket.second, false);
         }
       }
@@ -931,6 +952,7 @@ namespace moho
           lod->GetStaticBatch(batchHandle);
         }
         if (batchHandle) {
+          batchHandle->SelectAutoLevel(bucket.first.mAutoLevel);
           batchHandle->Render(bucket.second, false);
         }
       }
@@ -1088,6 +1110,7 @@ namespace moho
           lod->GetStaticBatch(batchHandle);
         }
         if (batchHandle) {
+          batchHandle->SelectAutoLevel(bucket.first.mAutoLevel);
           batchHandle->Render(bucket.second, false);
         }
       }
@@ -1188,6 +1211,7 @@ namespace moho
         lod->GetStaticBatch(batchHandle);
       }
       if (batchHandle) {
+        batchHandle->SelectAutoLevel(bucket.first.mAutoLevel);
         batchHandle->Render(bucket.second, mirrored);
       }
     }
@@ -1316,7 +1340,8 @@ namespace moho
     const std::int32_t gameTick,
     const float deltaFrameArg,
     const GeomCamera3& camera,
-    const Vector4f& fadePlane
+    const Vector4f& fadePlane,
+    const float autoLodPixels
   )
   {
     // Clear last frame's buckets and reset the renderer frame lanes.
@@ -1337,12 +1362,16 @@ namespace moho
     // frustum solid. SpatialDB<MeshInstance> yields its own payload type, so
     // these slots no longer have to be laundered through UserEntity*.
     scfa::fastvector<MeshInstance*> collected;
-    meshSpatialDb.CollectAllInVolume(collected, &const_cast<GeomCamera3&>(camera).solid2, cameraForward, fadePlane);
+    {
+      const scfa::gal::CpuProfileScope profileCollect("MeshCollect");
+      meshSpatialDb.CollectAllInVolume(collected, &const_cast<GeomCamera3&>(camera).solid2, cameraForward, fadePlane);
+    }
 
     // Changed in our engine implementation (ren_MeshParallelInterp): the instances the walk below would
     // place, placed first on the worker pool. The gates are the walk's own, so the same instances are
     // updated either way.
     if (ren_MeshParallelInterp && CUserWorkerPool::ConfiguredWorkerCount() != 0U) {
+      const scfa::gal::CpuProfileScope profileInterp("MeshInterp");
       static std::vector<MeshInstance*> sStale;
       sStale.clear();
       for (MeshInstance* const instance : collected) {
@@ -1370,6 +1399,7 @@ namespace moho
       }
     }
 
+    const scfa::gal::CpuProfileScope profileBucket("MeshBucket");
     for (MeshInstance* const instance : collected) {
 
       // Skinned/static inclusion gates plus the hidden flag.
@@ -1436,6 +1466,17 @@ namespace moho
       key.mIsStaticPose = instance->isStaticPose;
       key.mLod = const_cast<MeshLOD*>(lod);
       key.mSortKey = mesh->GetSortOrder();
+      // Added in our engine implementation (ren_MeshAutoLod). `distance` is the width of the view at the
+      // instance, so the pixels a unit of error covers there fall with it.
+      if (ren_MeshAutoLod && autoLodPixels > 0.0f) {
+        if (const autolod::LevelSet* const levels = key.mLod->AutoLevels(); levels != nullptr) {
+          const float scale = std::max({instance->scale.x, instance->scale.y, instance->scale.z});
+          key.mAutoLevel = static_cast<std::uint8_t>(
+            autolod::SelectLevel(*levels, distance, scale, autoLodPixels, ren_MeshAutoLodPixels) + 1
+          );
+          SCFA_PROFILE_COUNT("mesh.autolod.coarser", key.mAutoLevel != 0U ? 1 : 0);
+        }
+      }
 
       MeshBatchInstanceVector* const bucket = MeshBatchBucketTreeFindOrCreateInstances(key, meshes);
       if (bucket != nullptr) {
@@ -1507,11 +1548,20 @@ namespace moho
     PrepareBonePalettes();
   }
 
+  float MeshAutoLodPixels(
+    const GeomCamera3& viewCamera
+  ) noexcept
+  {
+    // viewport.r[3] is {x, y, width, height} in pixels.
+    return viewCamera.viewport.r[3].z * viewCamera.lodScale;
+  }
+
   void MeshRenderer::PrepareBonePalettes()
   {
     if (!HardwareMeshBatch::UsesBoneTexture()) {
       return;
     }
+    const scfa::gal::CpuProfileScope profileBones("MeshBones");
 
     HardwareMeshBatch::BeginBonePalettes();
     for (const MeshBatchBucket& bucket : meshes) {

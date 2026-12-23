@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/terrain/LowFidelityTerrain.h"
+#include "moho/render/GeometryDebug.h"
 #include "moho/render/GrassCover.h"
 #include "moho/terrain/SplatChunkRenderer.h"
 #include "moho/terrain/SplatBudget.h"
@@ -298,6 +299,7 @@ namespace moho
    */
   void LowFidelityTerrain::DrawTriangles()
   {
+    geomdebug::NoteGroundDraw(static_cast<std::uint32_t>(mSkirtStartIndex) / 3U);
     DrawTerrainIndexedRange(
       mTerrainVertexSheet,
       mTerrainIndexSheet,
@@ -782,7 +784,8 @@ namespace moho
     // (TerrainHeightsMoved), not every frame.
     bool dirty = terrainRes->IsInEditMode() && TerrainHeightsMoved(this);
     if (!dirty) {
-      dirty = mCamera->tranform.Compare(mCachedCameraTransform) || mTesselator->ShadowGroundChanged();
+      dirty = mCamera->tranform.Compare(mCachedCameraTransform) || mTesselator->ShadowGroundChanged() ||
+        mTesselator->DetailChanged();
     }
 
     mCachedCameraTransform = mCamera->tranform;
