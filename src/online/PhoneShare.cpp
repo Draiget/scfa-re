@@ -45,7 +45,7 @@ namespace
   // connections still wait for their timeout here.
   constexpr std::size_t kMaxConnections = 32;
   // Of one address: a phone that showed the PIN, and anybody else (a browser opens a few at once).
-  constexpr std::size_t kMaxFromPhone = 16;
+  constexpr std::size_t kMaxFromPhone = 24;
   constexpr std::size_t kMaxFromStranger = 6;
   constexpr std::size_t kChunk = 1 << 20;
   // The Android app's package (android/app/build.gradle), which the page's link opens.
@@ -503,8 +503,8 @@ struct scfa::online::PhoneShare::Impl
 
   mutable std::mutex stateLock;
   std::set<std::string> sessions;
-  /** Wrong PINs, by address and in all. */
-  std::map<std::string, int> wrongPins;
+  /** Wrong PINs, by address and in all; the same one again is no new try. */
+  std::map<std::string, std::set<std::string>> wrongPins;
   int wrongPinsInAll = 0;
   /** The addresses that showed the PIN. */
   std::set<std::string> phones;
@@ -703,7 +703,8 @@ struct scfa::online::PhoneShare::Impl
 
   /**
    * Whether `pin` is the share's, from `peer`. A wrong one counts against its address, which is refused after a few so
-   * that it can't stop the share for everyone; the last one allowed from everywhere stops the share.
+   * that it can't stop the share for everyone; the last one allowed from everywhere stops the share. The same one again
+   * doesn't count: a browser may ask for the APK over and over with the PIN of a share that has ended.
    */
   EPin CheckPin(
     const std::string& pin,
@@ -714,14 +715,15 @@ struct scfa::online::PhoneShare::Impl
     {
       std::lock_guard<std::mutex> guard(stateLock);
       const auto wrong = wrongPins.find(peer);
-      if (wrong != wrongPins.end() && wrong->second >= kPhoneShareWrongPins) {
+      if (wrong != wrongPins.end() && wrong->second.size() >= kPhoneShareWrongPins) {
         return EPin::Refused;
       }
       if (pin == settings.pin) {
         return EPin::Right;
       }
-      ++wrongPins[peer];
-      stopNow = ++wrongPinsInAll >= kPhoneShareWrongPinsInAll;
+      if (wrongPins[peer].insert(pin).second) {
+        stopNow = ++wrongPinsInAll >= kPhoneShareWrongPinsInAll;
+      }
     }
     if (stopNow) {
       StopBySelf("Stopped after " + std::to_string(kPhoneShareWrongPinsInAll) + " wrong PINs");

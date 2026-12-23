@@ -808,16 +808,16 @@ TEST_F(
   GTEST_SKIP() << "one loopback address only";
 #endif
   Start();
-  const auto wrong = [&](const int device) {
+  const auto wrong = [&](const int device, const int pin) {
     Connection other(port, "127.0.1." + std::to_string(device));
-    (void)other.Send("GET /?pin=999999 HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
+    (void)other.Send("GET /?pin=99999" + std::to_string(pin) + " HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
     return other.Read().status;
   };
   constexpr int kAddresses = scfa::online::kPhoneShareWrongPinsInAll / scfa::online::kPhoneShareWrongPins;
   for (int device = 1; device <= kAddresses; ++device) {
     EXPECT_TRUE(share.State().running) << device;
     for (int i = 0; i < scfa::online::kPhoneShareWrongPins; ++i) {
-      EXPECT_EQ(wrong(device), 200);
+      EXPECT_EQ(wrong(device, i), 200);
     }
   }
   const auto state = share.State();
@@ -934,6 +934,45 @@ TEST_F(
   EXPECT_EQ(Post(port, "/api/localsend/v2/prepare-download?pin=123456").status, 429);
   EXPECT_TRUE(share.State().running);
   EXPECT_FALSE(share.State().apkDownloaded);
+}
+
+// The launcher starts a new share for the game files, with a new PIN. The phone's browser may still ask for the APK
+// with the old one, as often as it likes: the app gets its files all the same.
+TEST_F(
+  Share,
+  AnOldPinAskedAgainDoesntShutThePhoneOut
+)
+{
+  Write(folder / "scfa-re.apk", TestBytes(128));
+  settings.apkPath = folder / "scfa-re.apk";
+  Start();
+  for (int i = 0; i < 2 * scfa::online::kPhoneShareWrongPins; ++i) {
+    EXPECT_EQ(Get(port, "/apk?pin=654321").status, 401);
+  }
+  EXPECT_FALSE(Session().empty());
+}
+
+// A phone whose Wi-Fi dropped twice within the share's timeouts: sixteen lost connections, and the app's eight new
+// ones.
+TEST_F(
+  Share,
+  APhoneBackFromTwoDropsGetsAllItsConnections
+)
+{
+  Start();
+  ASSERT_FALSE(Session().empty());
+  std::vector<std::unique_ptr<Connection>> lost;
+  for (int i = 0; i < 16; ++i) {
+    lost.push_back(std::make_unique<Connection>(port, "127.0.0.1"));
+  }
+  std::vector<std::unique_ptr<Connection>> back;
+  for (int i = 0; i < 8; ++i) {
+    back.push_back(std::make_unique<Connection>(port, "127.0.0.1"));
+  }
+  for (const auto& connection : back) {
+    ASSERT_TRUE(connection->Send("GET /?pin=123456&page HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"));
+    EXPECT_EQ(connection->Read().status, 200);
+  }
 }
 
 TEST_F(

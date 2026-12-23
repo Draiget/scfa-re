@@ -73,8 +73,8 @@ is written in Dart and Rust, while the game and the app are C++ and Java. The sh
   browser opens it when the app isn't installed. When an APK is available on the computer, the fallback page also
   includes a **Download APK** link to `/apk?pin=<PIN>`.
 - **`GET /apk?pin=<PIN>`** serves the Android APK (local file, cached copy, or downloaded from the latest GitHub
-  release) behind the same PIN, with `Range: bytes=N-` support (`206` / `416`). The launcher tab starts with the
-  **Android** button, then asks whether the APK is already installed;
+  release) behind the same PIN (`401` for a wrong or missing one, `429` after too many), with `Range: bytes=N-` support
+  (`206` / `416`). The launcher tab starts with the **Android** button, then asks whether the APK is already installed;
   choosing **No** prepares the APK, shows its QR code (`http://<address>:53318/apk?pin=<PIN>`), and highlights
   **Transfer game files** once the full download finishes.
 
@@ -83,13 +83,14 @@ is written in Dart and Rust, while the game and the app are C++ and Java. The sh
 - Sharing is off until the player starts it on the computer. It stops after **15 minutes** in which no phone asks for
   anything or downloads a file. Only a connection that has shown the PIN or a session counts for that.
 - After **five wrong PINs** from one address, that address gets `429` until sharing is started again, also with the
-  right PIN. **Fifty wrong PINs** from all addresses together stop the share.
-- One address may hold 6 connections at a time, or 16 once it has shown the PIN, and the share holds 32. When all are
+  right PIN. **Fifty wrong PINs** from all addresses together stop the share. The same wrong PIN again from one address
+  counts once: a browser may still ask with the PIN of a share that has ended.
+- One address may hold 6 connections at a time, or 24 once it has shown the PIN, and the share holds 32. When all are
   taken, the oldest one without the PIN is closed for the new one, so strangers' connections don't keep a phone out. A
   request's head has ten seconds to arrive whole.
 - Everything goes over plain HTTP on the local network, behind the PIN. The app therefore allows cleartext HTTP
   (`usesCleartextTraffic`). FAF's and GitHub's servers stay HTTPS.
-- The share gives only the files listed above, by number. A request can't name a path.
+- The share gives only the files listed above, by number, and the one APK at `/apk`. A request can't name a path.
 - The app takes a link only while game files are missing, so a link can't replace the files the phone has. It takes
   it only for an address on a local network: in the subnet of one of the phone's own networks, or in `10/8`,
   `172.16/12`, `192.168/16` or `169.254/16`. So a web page can't send the app to a server elsewhere.
