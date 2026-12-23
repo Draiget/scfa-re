@@ -244,8 +244,8 @@ namespace
   )
   {
     Run(R"(
-      function Rail(windows, right, bottom)
-        local left, top = Stand(10, 145, 212, 150, 2, windows, right or 1280, bottom or 648)
+      function Rail(windows, right, bottom, kept)
+        local left, top = Stand(10, 145, 212, 150, 2, windows, kept or {{}}, right or 1280, bottom or 648)
         return left .. ' ' .. top
       end)");
     EXPECT_EQ(Str("return Rail({})"), "10 145");
@@ -261,6 +261,104 @@ namespace
     EXPECT_EQ(Str("return Rail({0, 160, 250, 300, 0, 310, 400, 480, 260, 100, 700, 290})"), "10 482");
     // A window over all of it: it stays, and its pieces step aside.
     EXPECT_EQ(Str("return Rail({0, 0, 1280, 768})"), "10 145");
+    // A mission's speaker under the minimap, and the unit view under the rail's place there: right of the minimap.
+    EXPECT_EQ(Str("return Rail({0, 160, 250, 365}, 1280, 648, {{0, 373, 250, 480}})"), "252 145");
+    // Where the unit view may come leaves no place: it goes where that isn't now, and stays where it is.
+    EXPECT_EQ(Str("return Rail({0, 160, 250, 365}, 1280, 648, {{0, 200, 700, 648}, {}})"), "10 367");
+    EXPECT_EQ(Str("return Rail({0, 160, 250, 365}, 1280, 648, {{0, 200, 700, 648}, {0, 200, 700, 648}})"), "10 145");
+  }
+
+  // The rail in a layout that reckons: FAF's edges as MAUI's, values or functions of others, at a scale of its own.
+  TEST_F(
+    LuaGriffHud,
+    TheRailMovesForTheMinimapAndGoesBackAtTheScaleOfThen
+  )
+  {
+    Run(R"(
+      scale = 1
+      local others = import
+      local Any = getmetatable(others('any'))
+      local function Edge(value)
+        return setmetatable({Set = function(edge, to) edge.value = to end},
+          {__index = {value = value or 0}, __call = function(edge)
+            return type(edge.value) == 'number' and edge.value or edge.value()
+          end})
+      end
+      groups = {}
+      local function Control()
+        local control = {Left = Edge(), Top = Edge(), Width = Edge(), Height = Edge()}
+        control.Right = Edge(function() return control.Left() + control.Width() end)
+        control.Bottom = Edge(function() return control.Top() + control.Height() end)
+        setmetatable(control, {__index = Any.__index, __newindex = Any.__newindex})
+        return control
+      end
+      local layout = setmetatable({
+        ScaleNumber = function(units) return units * scale end,
+        AtLeftTopIn = function(control, parent, left, top)
+          control.Left:Set(function() return parent.Left() + (left or 0) * scale end)
+          control.Top:Set(function() return parent.Top() + (top or 0) * scale end)
+        end,
+        RightOf = function(control, left, gap)
+          control.Left:Set(function() return left.Right() + (gap or 0) * scale end)
+          control.Top:Set(left.Top)
+        end,
+        Below = function(control, above, gap)
+          control.Left:Set(above.Left)
+          control.Top:Set(function() return above.Bottom() + (gap or 0) * scale end)
+        end,
+        SetDimensions = function(control, width, height)
+          control.Width:Set(function() return width * scale end)
+          control.Height:Set(function() return height * scale end)
+        end,
+      }, {__index = Any.__index})
+      unitView = Control()
+      unitView.Width:Set(330)
+      unitView.Height:Set(130)
+      function IsDestroyed() return false end
+      function import(name)
+        if name == '/lua/maui/layouthelpers.lua' then return layout end
+        if name == '/lua/maui/group.lua' then
+          return {Group = function() table.insert(groups, Control()) return groups[table.getn(groups)] end}
+        end
+        if name == '/lua/maui/bitmap.lua' then return {Bitmap = Control} end
+        if name == '/lua/ui/game/missiontext.lua' then return {controls = {movieBrackets = speaker or false}} end
+        if name == '/lua/ui/game/unitview.lua' then return {controls = {bg = unitView}} end
+        if name == '/scfa/modules/lua/ui/griff/griffkeys.lua' then
+          return {Pinned = function() return {} end, Waiting = function() return false end}
+        end
+        if name == '/scfa/modules/lua/ui/griff/opened.lua' then
+          return {Shows = function(control) return control.shown == true end}
+        end
+        return others(name)
+      end)");
+    LoadHud();
+    StandInsForFrame();
+    Run(R"(
+      function Griff_DraftPlans() return -1 end
+      picture = import('/lua/maui/group.lua').Group()
+      picture.Width:Set(1280)
+      picture.Height:Set(768)
+      Create(picture)
+      row = groups[2]
+      function At(windows)
+        Frame(windows or {}, 0.1, anchors, false, '', false, windows)
+        return row.Left() .. ' ' .. row.Top()
+      end
+      minimap = {0, 160, 250, 365})");
+    EXPECT_EQ(Str("return At()"), "10 145");
+    EXPECT_EQ(Str("return At(minimap)"), "10 367");
+    // A mission's speaker comes up under the minimap, and goes.
+    EXPECT_EQ(
+      Str(
+        "speaker = import('/lua/maui/group.lua').Group() speaker.shown = true speaker.Top:Set(373) "
+        "speaker.Width:Set(250) speaker.Height:Set(110) return At(minimap)"
+      ),
+      "252 145"
+    );
+    EXPECT_EQ(Str("speaker.shown = false return At(minimap)"), "10 367");
+    // The minimap closed: the rail's own place, which goes with the interface's scale as before.
+    EXPECT_EQ(Str("return At()"), "10 145");
+    EXPECT_EQ(Str("scale = 2 return At()"), "20 290");
   }
 
   // opened.lua: the minimap is a window the player may keep open, a popup is not.

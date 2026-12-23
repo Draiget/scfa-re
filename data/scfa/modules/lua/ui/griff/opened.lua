@@ -13,7 +13,7 @@
 local said = setmetatable({}, {__mode = 'k'})
 
 --- `control` was opened, and covers its own box; or the box `covers(control)` gives, left, top, right and bottom.
---- `window`: it is one of FAF's windows, which the player may keep open.
+--- `window`: it is a window of FAF's that the player may keep open.
 function Add(control, covers, window)
     said[control] = {covers = covers or false, window = window or false}
 end
@@ -23,7 +23,7 @@ local function OwnBox(control)
 end
 
 --- Whether the control shows: it is not destroyed, and neither it nor a control that holds it is hidden.
-local function Shows(control)
+function Shows(control)
     if IsDestroyed(control) then
         return false
     end

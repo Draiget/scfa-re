@@ -19,6 +19,7 @@ local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
 local UIUtil = import('/lua/ui/uiutil.lua')
 local WorldView = import('/lua/ui/game/worldview.lua')
 local Keys = import('/scfa/modules/lua/ui/griff/griffkeys.lua')
+local Opened = import('/scfa/modules/lua/ui/griff/opened.lua')
 
 --- The row's place in FAF's pixels at the HUD's factor: the top an H under FAF's panels at the left edge (138 of its
 --- lines, the multifunction panel's bottom), the left as far in as the multifunction panel's buttons; its buttons as
@@ -26,8 +27,9 @@ local Keys = import('/scfa/modules/lua/ui/griff/griffkeys.lua')
 --- button after the rail. The draft's tick and cross that gap above the construction panel and left of the column at
 --- the right (FAF's avatars), and as far apart.
 local TOP, LEFT, GAP, UNDO_GAP = 145, 10, 2, 12
---- How high FAF's orders and construction panels stand at the screen's bottom, in FAF's pixels: the rail keeps above it.
-local PANELS = 120
+--- How high FAF's orders and construction panels stand at the screen's bottom, in FAF's pixels, and how high its view of
+--- a unit stands over that at most (unitview_mini.lua PositionWindow, a replay's): the rail keeps above them.
+local PANELS, UNIT_VIEW = 120, 140
 --- How many buttons Keys' rows have side by side: as wide as the multifunction panel above them.
 local KEYS_ACROSS = 4
 --- A selected order's edge, cut from FAF's art of one (orders/move_btn_up_sel: its frame and its edge, this far in from
@@ -355,6 +357,11 @@ MadeKeysRows = function(parent, above)
     return rows
 end
 
+--- The rail's own place, at the HUD's scale also after that changes.
+local function AtHome(row, parent)
+    LayoutHelpers.AtLeftTopIn(row, parent, LEFT, TOP)
+end
+
 --- The row (the user's decision of 2026-11-13: at the top left, where FAF's panels leave the map's edge free): Box,
 --- with FAF's own icon for selecting (the construction panel's selection tab, FAF's Select of its mouse tooltips);
 --- Plus, Shift's +; Groups, with the group icon it shows; in a replay Time, with FAF's clock; and after a gap the
@@ -363,7 +370,7 @@ end
 function Create(parent)
     local row = Group(parent)
     row:DisableHitTest()
-    LayoutHelpers.AtLeftTopIn(row, parent, LEFT, TOP)
+    AtHome(row, parent)
     row.Depth:Set(100)
 
     local box = OrderButton(row, 'box')
@@ -460,8 +467,9 @@ end
 
 --- Where the rail stands, `width` by `height`, whose place is `left`, `top`: there, or while a window (`windows`: left,
 --- top, right and bottom of each) lies over it, a gap under that window, else a gap right of it, where it is clear of
---- all of them and ends before `right` and `bottom`. Where there is no room it stays, and its pieces step aside.
-function Stand(left, top, width, height, gap, windows, right, bottom)
+--- all of them and ends before `right` and `bottom`. It keeps off what else FAF shows there: `kept` is lists of boxes,
+--- each tried only where the one before leaves no place. Without a place it stays, and its pieces step aside.
+function Stand(left, top, width, height, gap, windows, kept, right, bottom)
     if not Covered(left, top, left + width, top + height, windows) then
         return left, top
     end
@@ -472,14 +480,54 @@ function Stand(left, top, width, height, gap, windows, right, bottom)
     for at = 1, table.getn(windows), 4 do
         table.insert(places, {windows[at + 2] + gap, top})
     end
-    for _, place in places do
-        local x, y = place[1], place[2]
-        if x >= left and y >= top and x + width <= right and y + height <= bottom
-                and not Covered(x, y, x + width, y + height, windows) then
-            return x, y
+    for _, boxes in kept do
+        for _, place in places do
+            local x, y = place[1], place[2]
+            if x >= left and y >= top and x + width <= right and y + height <= bottom
+                    and not Covered(x, y, x + width, y + height, windows)
+                    and not Covered(x, y, x + width, y + height, boxes) then
+                return x, y
+            end
         end
     end
     return left, top
+end
+
+--- What the rail keeps off beside a window, as Stand takes it: a mission's speaker with the words while they show, and
+--- the view of a unit. That comes and goes with each selection, so the rail first looks for a place that is clear of
+--- where it may come, over the panels, and only then for one that is clear of it now.
+local function Kept(parent)
+    local may, now = {}, {}
+    local function Take(list, left, top, right, bottom)
+        for _, value in {left, top, right, bottom} do
+            table.insert(list, value)
+        end
+    end
+    local function TakeShown(control)
+        if control and Opened.Shows(control) then
+            for _, list in {may, now} do
+                Take(list, control.Left(), control.Top(), control.Right(), control.Bottom())
+            end
+        end
+    end
+    -- FAF's or a mod's own: one that is made otherwise costs its box alone.
+    pcall(function()
+        local speaker = import('/lua/ui/game/missiontext.lua').controls
+        if speaker.movieBrackets then
+            TakeShown(speaker.movieBrackets)
+            TakeShown(speaker.movieBrackets.panel)
+        end
+        for _, line in speaker.subtitles and speaker.subtitles.text or {} do
+            TakeShown(line)
+        end
+    end)
+    pcall(function()
+        local unit = import('/lua/ui/game/unitview.lua').controls.bg
+        TakeShown(unit)
+        Take(may, unit.Left(), parent.Bottom() - LayoutHelpers.ScaleNumber(UNIT_VIEW) - unit.Height(), unit.Right(),
+            parent.Bottom())
+    end)
+    return {may, now}
 end
 
 --- The rail beside the windows that lie on its place (Stand), and back once none does.
@@ -488,17 +536,22 @@ local function PlaceRail(windows)
         return
     end
     local parent, row, keys = pieces.parent, pieces.row, pieces.keys
+    if not windows[1] then
+        AtHome(row, parent)
+        pieces.moved = false
+        return
+    end
     local left, top = parent.Left() + LayoutHelpers.ScaleNumber(LEFT), parent.Top() + LayoutHelpers.ScaleNumber(TOP)
     local width, height = row.Width(), row.Height()
     if keys then
         width, height = math.max(width, keys.Width()), keys.Bottom() - row.Top()
     end
-    local x, y = Stand(left, top, width, height, LayoutHelpers.ScaleNumber(GAP), windows, parent.Right(),
+    local x, y = Stand(left, top, width, height, LayoutHelpers.ScaleNumber(GAP), windows, Kept(parent), parent.Right(),
         parent.Bottom() - LayoutHelpers.ScaleNumber(PANELS))
-    pieces.moved = x ~= left or y ~= top
     if x ~= row.Left() or y ~= row.Top() then
         row.Left:Set(x)
         row.Top:Set(y)
+        pieces.moved = true
     end
 end
 
