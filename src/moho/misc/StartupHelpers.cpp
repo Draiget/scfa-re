@@ -3741,6 +3741,20 @@ namespace
     moho::DISK_NotifyChanged(changed);
     return changed.size();
   }
+
+  /** A mount point as two are compared: case, the kind of slash and one at the end aside. */
+  std::string NormalMountpoint(
+    std::string text
+  )
+  {
+    for (char& c : text) {
+      c = c == '\\' ? '/' : static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
+    while (text.size() > 1 && text.back() == '/') {
+      text.pop_back();
+    }
+    return text;
+  }
 } // namespace
 
 std::string moho::DISK_RemountGameData()
@@ -3831,16 +3845,7 @@ int moho::DISK_UnmountNow(
   const char* const mountpoint
 )
 {
-  const auto normal = [](std::string text) {
-    for (char& c : text) {
-      c = c == '\\' ? '/' : static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    }
-    while (text.size() > 1 && text.back() == '/') {
-      text.pop_back();
-    }
-    return text;
-  };
-  const std::string wanted = normal(mountpoint != nullptr ? mountpoint : "");
+  const std::string wanted = NormalMountpoint(mountpoint != nullptr ? mountpoint : "");
   fa::vector<moho::SVFSMountPoint> mountPoints;
   std::filesystem::path launchDirectory;
   int removed = 0;
@@ -3851,7 +3856,7 @@ int moho::DISK_UnmountNow(
     }
     fa::vector<moho::SVFSMountPoint> kept;
     for (const moho::SVFSMountPoint& point : gMountedPoints) {
-      if (normal(point.mMountpoint.c_str()) == wanted) {
+      if (NormalMountpoint(point.mMountpoint.c_str()) == wanted) {
         ++removed;
       } else {
         kept.push_back(point);
@@ -3866,6 +3871,33 @@ int moho::DISK_UnmountNow(
   }
   (void)InstallFileSystem(mountPoints, launchDirectory);
   return removed;
+}
+
+int moho::DISK_MoveMountNow(
+  const char* const mountpoint,
+  const char* const target
+)
+{
+  const std::string wanted = NormalMountpoint(mountpoint);
+  fa::vector<moho::SVFSMountPoint> mountPoints;
+  std::filesystem::path launchDirectory;
+  int moved = 0;
+  {
+    std::lock_guard<std::mutex> lock(gDiskPathStateLock);
+    for (moho::SVFSMountPoint& point : gMountedPoints) {
+      if (NormalMountpoint(point.mMountpoint.c_str()) == wanted) {
+        point.mMountpoint = target;
+        ++moved;
+      }
+    }
+    if (moved == 0) {
+      return 0;
+    }
+    mountPoints = gMountedPoints;
+    launchDirectory = gLaunchDirectory;
+  }
+  (void)InstallFileSystem(mountPoints, launchDirectory);
+  return moved;
 }
 
 /**

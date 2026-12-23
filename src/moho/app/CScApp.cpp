@@ -1364,7 +1364,7 @@ bool CScApp::Init()
   if (!AppInitCommonServices()) {
     return false;
   }
-  moho::LIBRARY_MountGeneratedMaps(); // Added in our engine implementation
+  moho::LIBRARY_MountFetchedMaps(); // Added in our engine implementation
 
   // Added in our engine implementation: `lua_IncrementalGC` is a startup-only
   // switch - the collector role of a Lua VM is fixed when the VM is created.
