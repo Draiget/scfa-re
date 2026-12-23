@@ -172,10 +172,10 @@ namespace
   )
   {
     // English does not mark its verbs, so they are named: a new one joins them with the first rule that needs it.
-    static const std::set<std::string> verbs{"is",     "are",   "has",    "have",    "may",   "must", "stands",
-                                             "stand",  "stops", "take",   "takes",   "needs", "need", "passes",
-                                             "serves", "says",  "counts", "comes",   "stays", "goes", "runs",
-                                             "names",  "ends",  "waits",  "changes", "does"};
+    static const std::set<std::string> verbs{"is",     "are",   "has",    "have",    "may",   "must",   "stands",
+                                             "stand",  "stops", "take",   "takes",   "needs", "need",   "passes",
+                                             "serves", "says",  "counts", "comes",   "stays", "goes",   "runs",
+                                             "names",  "ends",  "waits",  "changes", "does",  "deletes"};
     std::istringstream words(name);
     for (std::string word; std::getline(words, word, '-');) {
       if (verbs.contains(word)) {

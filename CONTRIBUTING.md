@@ -27,6 +27,7 @@ One file in [`docs/rules`](docs/rules) for each, and **its name is the rule**, s
 
 - **[Every fact has one source of truth](docs/rules/every-fact-has-one-source-of-truth.md)**: the main rule. Many of the others apply it.
 - [A change to a check needs a maintainer](docs/rules/a-change-to-a-check-needs-a-maintainer.md)
+- [A command deletes for good](docs/rules/a-command-deletes-for-good.md)
 - [A rule file is named by its rule](docs/rules/a-rule-file-is-named-by-its-rule.md)
 - [A rule is short, structured and linked](docs/rules/a-rule-is-short-structured-and-linked.md)
 - [A test is seen failing before it counts](docs/rules/a-test-is-seen-failing-before-it-counts.md)

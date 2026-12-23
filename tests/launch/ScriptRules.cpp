@@ -1555,4 +1555,108 @@ namespace
     cured.at("CMakeLists.txt") = std::regex_replace(cured.at("CMakeLists.txt"), std::regex("# Temporary: "), "# ");
     ExpectFound(LeftForNow, cured, "CMakeLists.txt", "it is cured");
   }
+
+  /** Lines that move something to the system's trash. The game does that for what a player deletes, in src. */
+  Breaches FillsATrash(
+    const Texts& texts
+  )
+  {
+    static const std::regex calls(
+      R"(SHFileOperation|IFileOperation|SendToRecycleBin|shell:RecycleBinFolder|\$Recycle\.Bin|Namespace\((10|0xa)\))"
+      R"(|trashItem|recycleURLs|\.Trash\b|share/Trash|/Trash/files|gio"?\s+"?trash|gvfs-trash|trash-put|trash:/)"
+      R"(|send2trash|\bFinder\b.*\bdelete\b)"
+      R"(|(^|[;&|]|\bCOMMAND|\bsudo|\bthen|\bdo)\s*"?([\w./-]*/)?trash"?(\s|$))",
+      std::regex::icase
+    );
+    static const std::regex comment(R"(\s*(#|//|/?\*|::\s|REM\s).*)", std::regex::icase);
+    static constexpr std::array kParts{"trash", "recycle", "fileoperation", "namespace(", "finder"};
+    Breaches breaches;
+    for (const auto& [file, text] : texts) {
+      if (file.ends_with(".md") || file.ends_with(".json")) {
+        continue;
+      }
+      std::istringstream in(text);
+      int at = 0;
+      for (std::string line; std::getline(in, line);) {
+        ++at;
+        std::string small = line;
+        std::ranges::transform(small, small.begin(), [](const unsigned char c) {
+          return static_cast<char>(std::tolower(c));
+        });
+        if (
+          std::ranges::none_of(
+            kParts,
+            [&](const char* const part) {
+          return small.contains(part);
+        }
+          ) ||
+          std::regex_match(line, comment) || !std::regex_search(line, calls)
+        ) {
+          continue;
+        }
+        breaches.push_back(
+          {file,
+           at,
+           "it uses the system's trash: " + line,
+           "the disk stays full, and the user's trash fills with files that nobody wants back "
+           "(docs/rules/a-command-deletes-for-good.md)",
+           "Delete with scfa_delete (cmake/ScfaDelete.cmake)"}
+        );
+      }
+    }
+    return breaches;
+  }
+
+  TEST(
+    ScriptRules,
+    ACommandDeletesForGood
+  )
+  {
+    ExpectKept([](const Texts&) {
+      Texts all = EveryScript();
+      Read(all, "tools", std::regex(R"(.*\.(bat|cmd|cpp|h|m|mm))"));
+      return FillsATrash(all);
+    });
+  }
+
+  TEST(
+    ScriptRules,
+    ACommandDeletesForGood_FindsEach
+  )
+  {
+    const auto with = [](const std::string& file, const std::string& line) {
+      return Texts{{file, EveryScript().at(file) + "\n" + line + "\n"}};
+    };
+    const std::string script = "cmake/ScfaDelete.cmake";
+    for (const char* const line :
+         {"execute_process(COMMAND trash \"${path}\")",
+          "execute_process(COMMAND gio trash \"${path}\")",
+          "execute_process(COMMAND \"gio\" \"trash\" \"${path}\")",
+          "file(RENAME \"${path}\" \"$ENV{HOME}/.Trash/${name}\")",
+          "file(RENAME \"${path}\" \"$ENV{HOME}/.local/share/Trash/files/${name}\")",
+          "[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($p, 'OnlyErrorDialogs', 'SendToRecycleBin')",
+          "(New-Object -ComObject Shell.Application).Namespace(10).MoveHere($p)",
+          "osascript -e 'tell application \"Finder\" to delete POSIX file \"/x\"'",
+          "trash-put \"$folder\"",
+          "execute_process(COMMAND /usr/bin/trash \"${path}\")",
+          "gvfs-trash \"$folder\"",
+          "gio move \"$folder\" trash:///",
+          "mv \"$folder\" \"$XDG_DATA_HOME/Trash/files/$name\"",
+          "osascript -l JavaScript -e 'Application(\"Finder\").delete(Path(\"/x\"))'",
+          "rm -f a; trash b",
+          "from send2trash import send2trash"}) {
+      ExpectFound(FillsATrash, with(script, line), script, "the system's trash");
+    }
+    ExpectFound(
+      FillsATrash, with("scripts/perf/sampler.py", "os.system('gio trash x')"), "scripts/perf/sampler.py", "trash"
+    );
+    for (const char* const line :
+         {"# Never call gio trash",
+          "set(trash \"${dir}\")",
+          "scfa_delete(kept \"${dir}\" \"${path}\")",
+          "file(REMOVE_RECURSE \"${path}\")",
+          "set(sim_RecyclePose 1)"}) {
+      EXPECT_TRUE(FillsATrash(with(script, line)).empty()) << line;
+    }
+  }
 } // namespace
