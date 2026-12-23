@@ -12,6 +12,26 @@ if(NOT CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE)
       RESULT_VARIABLE result OUTPUT_QUIET ERROR_QUIET)
     set(${failed} "${result}" PARENT_SCOPE)
   endfunction()
+
+  # Sets <out> to the text of <file>, which another process may replace at this moment, and to "" when it cannot be read.
+  # Windows refuses a file that is just being replaced, and file(READ) would end this process then.
+  function(scfa_read_file out file)
+    if(NOT CMAKE_HOST_WIN32)
+      file(READ "${file}" text)
+      set(${out} "${text}" PARENT_SCOPE)
+      return()
+    endif()
+    foreach(attempt RANGE 20)
+      execute_process(COMMAND "${CMAKE_COMMAND}" -E cat "${file}"
+        RESULT_VARIABLE failed OUTPUT_VARIABLE text ERROR_QUIET ENCODING UTF-8)
+      if(failed EQUAL 0 AND NOT text STREQUAL "") # a file that goes away while it is read reads as empty
+        string(REPLACE "\r\n" "\n" text "${text}")
+        set(${out} "${text}" PARENT_SCOPE)
+        return()
+      endif()
+    endforeach()
+    set(${out} "" PARENT_SCOPE)
+  endfunction()
   return()
 endif()
 

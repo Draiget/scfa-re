@@ -95,6 +95,16 @@ namespace
   };
 } // namespace
 
+// A configure fetches everything at once, and each process marks the folder of the downloads. On Windows one that read
+// the mark while another one replaced it was refused and ended: "Permission denied".
+TEST(
+  Programs,
+  AMarkThatIsBeingReplacedEndsNobody
+)
+{
+  EXPECT_EQ(Case("marked"), "here after 1\nhere after 3\nelsewhere after 21\n");
+}
+
 TEST(
   Programs,
   GetALongListInPartsThatStart

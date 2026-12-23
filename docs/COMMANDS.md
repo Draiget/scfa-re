@@ -247,6 +247,7 @@ In each of the three stretches the checksums of the simulation for 500 beats fro
 | Decision | Reason | To change it |
 |---|---|---|
 | **One command at a time in a build folder,** the next one waits and says for whom | two builds in one folder write the same files | `scfa_lock` in [`steps.cmake`](../cmake/launch/steps.cmake) |
+| **A mark that another process is just replacing is read again,** by `scfa_read_file` in [`ScfaWriteFile.cmake`](../cmake/ScfaWriteFile.cmake) | a configure fetches everything at once, and each process marks the folder of the downloads. Windows refuses to read a file at that moment, and `file(READ)` would end the configure | `Programs.AMarkThatIsBeingReplacedEndsNobody` |
 | **One lock for each entry of the cache, and never two at once** | many checkouts build at the same time; whoever holds one lock and waits for another can wait forever. `clean` looks at each entry again under its lock, because a build may have taken it since the list was made | `SharedCacheRules.EveryEntryIsUsedUnderItsLock`, `NoFunctionLeavesALockBehind`, `Programs.AreAskedAgainBeforeAnEntryGoes` |
 | **Start files in a folder for each choice of game folders,** never changed once they are there, and deleted on Linux when no game uses it any more | the game reads them again when it changes the mod, while a second one may have started | [`scfa-launch`](../tools/release/linux/scfa-launch) and its Windows twin |
 

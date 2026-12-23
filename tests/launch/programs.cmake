@@ -308,6 +308,26 @@ elseif(CASE STREQUAL "entries") # one is locked, one was noted since the list wa
   endfunction()
   scfa_delete_entries()
 
+elseif(CASE STREQUAL "marked") # a mark that another process replaces at this moment, which Windows refuses to read
+  set(SCFA_MARK README.md) # a file that is there
+  set(CMAKE_HOST_WIN32 ON)
+  function(answer text status cmake e cat)
+    get_property(asked GLOBAL PROPERTY asked)
+    math(EXPR asked "${asked} + 1")
+    set_property(GLOBAL PROPERTY asked ${asked})
+    if(asked LESS REFUSED)
+      set(${status} 1 PARENT_SCOPE)
+    else()
+      _scfa_real_path(real "${SCFA_ROOT}")
+      set(${text} "Made\r\nFolder: ${real}\r\n" PARENT_SCOPE)
+    endif()
+  endfunction()
+  foreach(REFUSED 1 3 99)
+    set_property(GLOBAL PROPERTY asked 0)
+    scfa_marked(marked "${SCFA_ROOT}")
+    get_property(asked GLOBAL PROPERTY asked)
+    message("${marked} after ${asked}")
+  endforeach()
 elseif(CASE STREQUAL "deletes") # what the checkout has in place of somebody's files; nothing is deleted or renamed
   include("${SCFA_ROOT}/cmake/launch/commands/update.cmake")
   function(tell text)
