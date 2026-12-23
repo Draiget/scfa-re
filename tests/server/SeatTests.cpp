@@ -1227,12 +1227,73 @@ TEST(
       LuaBytes(LuaTable({{LuaString("Type"), LuaString(request)}, {LuaString("RequestedSlot"), LuaNumber(2.0f)}}));
     EXPECT_EQ(scfa::server::LimitPlayerScript(asked), EPlayerScript::Refused) << request;
   }
-  // Chat, game options, garbage: not this rule's.
-  std::vector<std::uint8_t> chat =
-    LuaBytes(LuaTable({{LuaString("Type"), LuaString("Chat")}, {LuaString("Text"), LuaString("gl hf")}}));
-  EXPECT_EQ(scfa::server::LimitPlayerScript(chat), EPlayerScript::Unchanged);
+  // What only the host sends, and what nobody knows.
+  for (const char* const type :
+       {"Peer_Really_Disconnected", "GameOptions", "ClearSlot", "SlotMove", "SystemMessage", "Other"}) {
+    std::vector<std::uint8_t> sent =
+      LuaBytes(LuaTable({{LuaString("Type"), LuaString(type)}, {LuaString("Slot"), LuaNumber(2.0f)}}));
+    EXPECT_EQ(scfa::server::LimitPlayerScript(sent), EPlayerScript::Refused) << type;
+  }
+  // Chat and the rest of what a player's lobby sends goes as it is.
+  for (const char* const type :
+       {"PublicChat", "PrivateChat", "CPUBenchmark", "SetAvailableMods", "MissingMap", "ScfaRestoreHave"}) {
+    std::vector<std::uint8_t> sent =
+      LuaBytes(LuaTable({{LuaString("Type"), LuaString(type)}, {LuaString("Text"), LuaString("gl hf")}}));
+    EXPECT_EQ(scfa::server::LimitPlayerScript(sent), EPlayerScript::Unchanged) << type;
+  }
   std::vector<std::uint8_t> garbage = {104u, 105u, 33u};
-  EXPECT_EQ(scfa::server::LimitPlayerScript(garbage), EPlayerScript::Unchanged);
+  EXPECT_EQ(scfa::server::LimitPlayerScript(garbage), EPlayerScript::Refused);
+}
+
+// A joining player's lobby says who they are, not where they sit.
+TEST(
+  RoomScriptData,
+  JoiningSetsNoSlotOrTeam
+)
+{
+  using scfa::server::EPlayerScript;
+  const auto join = [](std::vector<std::pair<SLuaBytesValue, SLuaBytesValue>> options) {
+    return LuaBytes(LuaTable(
+      {{LuaString("Type"), LuaString("AddPlayer")}, {LuaString("PlayerOptions"), LuaTable(std::move(options))}}
+    ));
+  };
+  std::vector<std::uint8_t> plain =
+    join({{LuaString("PlayerName"), LuaString("a")}, {LuaString("NG"), LuaNumber(5.0f)}});
+  EXPECT_EQ(scfa::server::LimitPlayerScript(plain), EPlayerScript::Unchanged);
+  std::vector<std::uint8_t> more = join(
+    {{LuaString("PlayerName"), LuaString("a")},
+     {LuaString("Team"), LuaNumber(2.0f)},
+     {LuaString("StartSpot"), LuaNumber(1.0f)}}
+  );
+  EXPECT_EQ(scfa::server::LimitPlayerScript(more), EPlayerScript::Rewritten);
+  SLuaBytesValue back;
+  ASSERT_TRUE(scfa::server::ParseLuaBytes(more, back));
+  ASSERT_NE(back.Field("PlayerOptions"), nullptr);
+  EXPECT_EQ(back.Field("PlayerOptions")->keys.size(), 1u);
+}
+
+// Lua keeps the last value of a key written twice, a reader here the first: such a table isn't read at all.
+TEST(
+  RoomScriptData,
+  AKeyTwiceIsRefused
+)
+{
+  std::vector<std::uint8_t> twice =
+    LuaBytes(LuaTable({{LuaString("Type"), LuaString("PublicChat")}, {LuaString("Type"), LuaString("MovePlayer")}}));
+  SLuaBytesValue out;
+  EXPECT_FALSE(scfa::server::ParseLuaBytes(twice, out));
+  EXPECT_EQ(scfa::server::LimitPlayerScript(twice), scfa::server::EPlayerScript::Refused);
+  // 0 and -0 are one key too; a number and a string that look alike are two.
+  EXPECT_FALSE(
+    scfa::server::ParseLuaBytes(
+      LuaBytes(LuaTable({{LuaNumber(0.0f), LuaNumber(1.0f)}, {LuaNumber(-0.0f), LuaNumber(2.0f)}})), out
+    )
+  );
+  EXPECT_TRUE(
+    scfa::server::ParseLuaBytes(
+      LuaBytes(LuaTable({{LuaNumber(1.0f), LuaNumber(1.0f)}, {LuaString("1"), LuaNumber(2.0f)}})), out
+    )
+  );
 }
 
 TEST(
@@ -1275,9 +1336,18 @@ TEST(
   const std::vector<std::uint8_t> hostMove = script(PlayerOptions({{LuaString("Faction"), LuaNumber(2.0f)}}));
   const SRelayed host = Relay(relay, 1001, LobbyBody(1002, hostMove), 1u);
   EXPECT_EQ(std::vector<std::uint8_t>(host.frame.begin() + 3, host.frame.end()), hostMove);
-  const std::vector<std::uint8_t> chat = script(LuaBytes(LuaTable({{LuaString("Type"), LuaString("Chat")}})));
+  const std::vector<std::uint8_t> chat = script(LuaBytes(LuaTable({{LuaString("Type"), LuaString("PublicChat")}})));
   const SRelayed chatted = Relay(relay, 1002, LobbyBody(1001, chat), 1u);
   EXPECT_EQ(std::vector<std::uint8_t>(chatted.frame.begin() + 3, chatted.frame.end()), chat);
+  // Script data that doesn't read to its end, or whose header says another size: from nobody, the host included.
+  std::vector<std::uint8_t> trailing =
+    LuaBytes(LuaTable({{LuaString("Type"), LuaString("MovePlayer")}, {LuaString("RequestedSlot"), LuaNumber(1.0f)}}));
+  trailing.push_back(0u);
+  EXPECT_EQ(Relay(relay, 1002, LobbyBody(1001, script(trailing)), 1u).verdict, ERoomRelayVerdict::Malformed);
+  EXPECT_EQ(Relay(relay, 1001, LobbyBody(1002, script(trailing)), 1u).verdict, ERoomRelayVerdict::Malformed);
+  std::vector<std::uint8_t> otherSize = chat;
+  otherSize[1] = static_cast<std::uint8_t>(otherSize[1] + 1u);
+  EXPECT_EQ(Relay(relay, 1002, LobbyBody(1001, otherSize), 1u).verdict, ERoomRelayVerdict::Malformed);
   // A player-hosted lobby's players change what they like.
   CRoomRelay player;
   player.SetControl(scfa::server::ERoomControl::Player);
@@ -1512,6 +1582,7 @@ TEST(
   CRoomRelay relay;
   relay.AddParticipant(1001);
   relay.AddParticipant(1002);
+  relay.SetHost(1001);
   relay.PinOptions({{"Victory", LuaBytes(LuaString("demoralization"))}});
   const std::vector<std::uint8_t> payload = LuaBytes(LuaTable(
     {{LuaString("Type"), LuaString("GameOptions")},
@@ -1528,8 +1599,10 @@ TEST(
   EXPECT_EQ(static_cast<std::size_t>(message[1]) | (static_cast<std::size_t>(message[2]) << 8u), message.size());
   EXPECT_EQ(OptionIn(std::vector<std::uint8_t>(message.begin() + 3, message.end()), "Victory"), "demoralization");
   // A message with nothing pinned in it goes as it came.
-  const std::vector<std::uint8_t> hello =
-    LobbyMessage(moho::EMatchLobbyMsg::LOBMSG_DirectScriptData, {104u, 105u, 33u});
+  const std::vector<std::uint8_t> hello = LobbyMessage(
+    moho::EMatchLobbyMsg::LOBMSG_DirectScriptData,
+    LuaBytes(LuaTable({{LuaString("Type"), LuaString("PublicChat")}, {LuaString("text"), LuaString("hi!")}}))
+  );
   const SRelayed same = Relay(relay, 1001, LobbyBody(1002, hello), 1u);
   EXPECT_EQ(std::vector<std::uint8_t>(same.frame.begin() + 3, same.frame.end()), hello);
   EXPECT_EQ(relay.OptionsPinned(), 1u);
@@ -1942,6 +2015,12 @@ namespace
     std::vector<std::int32_t> gone;
     bool up = true;
     int connectorsGone = 0;
+    std::uint64_t unacked = 0;
+
+    std::uint64_t UnackedBytes() const override
+    {
+      return unacked;
+    }
 
     void SendLobbyFrame(
       const std::span<const std::uint8_t> frame
@@ -2185,7 +2264,10 @@ TEST(
   EXPECT_EQ(lobbyB.Count(kWelcome, bToA), 1u);
 
   // Script data arrives as from the participant that sent it.
-  const std::vector<std::uint8_t> script = {kDirectScript, 6u, 0u, 104u, 105u, 33u};
+  const std::vector<std::uint8_t> script = LobbyMessage(
+    moho::EMatchLobbyMsg::LOBMSG_DirectScriptData,
+    LuaBytes(LuaTable({{LuaString("Type"), LuaString("PublicChat")}, {LuaString("text"), LuaString("hi!")}}))
+  );
   WriteMessage(*bToA, script);
   server.Pump();
   connectorA->Pull();
@@ -2194,7 +2276,7 @@ TEST(
 
   // A peer can't make up this side's connection events; a message with a wrong size is dropped.
   WriteMessage(*aToB, {kConnLostEof, 3u, 0u});
-  WriteMessage(*aToB, {kDirectScript, 9u, 0u, 120u});
+  WriteMessage(*aToB, {kWelcome, 9u, 0u, 120u}); // script data with one doesn't even pass the server
   server.Pump();
   connectorB->Pull();
   EXPECT_EQ(lobbyB.Count(kConnLostEof, bToA), 0u);
@@ -2314,6 +2396,24 @@ TEST(
   connector->Pull();
   EXPECT_EQ(lobby.lost, 1);
   EXPECT_EQ(channel.connectorsGone, 1);
+}
+
+// A host that serves its save paces itself by what the link still holds, shared by the players it goes to.
+TEST(
+  RelayConnector,
+  ItsConnectionsSayWhatIsUnsent
+)
+{
+  SLoopChannel channel;
+  auto* const connector = new CServerRelayConnector(channel);
+  moho::INetConnection* const first = connector->Connect(AddressOf(1001), PortOf(1001));
+  channel.unacked = 1'000'000u;
+  EXPECT_EQ(first->UnsentBytes(), 1'000'000u);
+  (void)connector->Connect(AddressOf(1002), PortOf(1002));
+  EXPECT_EQ(first->UnsentBytes(), 500'000u);
+  connector->ChannelGone();
+  EXPECT_EQ(first->UnsentBytes(), 0u);
+  connector->Destroy();
 }
 
 // Issue #773: the session's channel is freed while the lobby holding the connector lives on (the launcher took over

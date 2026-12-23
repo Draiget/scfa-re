@@ -48,7 +48,7 @@ namespace scfa::server
   /** Tables nested deeper than this aren't read (a lobby message is a few levels deep). */
   constexpr int kLuaBytesMaxDepth = 32;
 
-  /** `bytes` hold exactly one value. False for anything else. */
+  /** `bytes` hold exactly one value, as `ToByteStream` writes it (no key twice in a table). False for anything else. */
   [[nodiscard]] bool ParseLuaBytes(std::span<const std::uint8_t> bytes, SLuaBytesValue& out);
   /** Appends `value` in the same form. */
   void WriteLuaBytes(const SLuaBytesValue& value, std::vector<std::uint8_t>& out);
@@ -66,8 +66,8 @@ namespace scfa::server
   enum class EPlayerScript : std::uint8_t
   {
     Unchanged,
-    Rewritten, // a `PlayerOptions` message kept only `Ready`
-    Refused,   // a request to move, change colour or change sides, or `PlayerOptions` with nothing but those left
+    Rewritten, // a `PlayerOptions` message kept only `Ready`, or an `AddPlayer` only what joining needs
+    Refused,   // any other type (a request to move, the host's own messages), or bytes that don't read
   };
 
   /**
