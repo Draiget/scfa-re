@@ -46,6 +46,13 @@ set_target_properties(scfa_lobby_wire_tests PROPERTIES FOLDER "Tests/Net")
 add_test(NAME lobby_wire COMMAND scfa_lobby_wire_tests)
 set_tests_properties(lobby_wire PROPERTIES LABELS "Net")
 
+# Who simulates and who carries whom in a game where the slower PCs are carried (moho/net/CarryChoice.h, issue #722).
+add_executable(scfa_carry_choice_tests EXCLUDE_FROM_ALL net/CarryChoiceTests.cpp)
+target_link_libraries(scfa_carry_choice_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_carry_choice_tests PROPERTIES FOLDER "Tests/Net")
+add_test(NAME carry_choice COMMAND scfa_carry_choice_tests)
+set_tests_properties(carry_choice PROPERTIES LABELS "Net")
+
 # A multiplayer save passed over the lobby link to a player who hasn't got it (moho/net/SessionSave.cpp, issue #576):
 # host and player in one process.
 add_executable(scfa_session_save_transfer_tests EXCLUDE_FROM_ALL net/SessionSaveTransferTests.cpp)

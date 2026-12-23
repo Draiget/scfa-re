@@ -1110,6 +1110,7 @@ set(SCFA_ENGINE_SOURCES
   moho/net/CWldUiInterface.cpp
   moho/net/CHostManager.cpp
   moho/net/MatchLobby.cpp
+  moho/net/CarryChoice.cpp
   moho/net/LaunchInfoBuilder.cpp
   moho/net/CDiscoveryServiceTypeInfo.cpp
   moho/net/SPeer.cpp

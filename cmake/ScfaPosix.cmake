@@ -662,6 +662,11 @@ add_executable(scfa_lobby_wire_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tes
 target_link_libraries(scfa_lobby_wire_tests PRIVATE scfa_sim gtest_main)
 target_link_options(scfa_lobby_wire_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME lobby_wire COMMAND scfa_lobby_wire_tests)
+# Who simulates and who carries whom in a game where the slower PCs are carried (moho/net/CarryChoice.h, issue #722).
+add_executable(scfa_carry_choice_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/CarryChoiceTests.cpp")
+target_link_libraries(scfa_carry_choice_tests PRIVATE scfa_sim gtest_main)
+target_link_options(scfa_carry_choice_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
+add_test(NAME carry_choice COMMAND scfa_carry_choice_tests)
 # A multiplayer save passed over the lobby link (moho/net/SessionSave.cpp, issue #576).
 add_executable(scfa_session_save_transfer_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/SessionSaveTransferTests.cpp")
 target_link_libraries(scfa_session_save_transfer_tests PRIVATE scfa_sim gtest_main)
