@@ -324,7 +324,8 @@ namespace
       "                            tokens are the match's MatchTokens; --view-pipeline: its threads;\n"
       "                            --live-host-digests <csv>: each view message's beat, army, size and hash,\n"
       "                            to compare two hosts of one game; --live-host-beat-clock: the views carry\n"
-      "                            the beat's time, not this host's clock) (issue #720)\n"
+      "                            the beat's time, not this host's clock) (issue #720); --live-host-alter-beat <n>:\n"
+      "                            from that beat this host's views carry altered values (issue #721)\n"
       "  --checksum-period <n>     sim_ChecksumPeriod for this run (default: "
       "the game's, 50)\n  --lead <n>                beats the sim may run ahead (sim_ReplayLead, default 10)\n  --pace "
       "<ms>               one beat per this many ms, as a live game plays (100 is speed 0); time a late\n              "
@@ -417,6 +418,7 @@ int HEADLESS_Main(
     (void)ReadOption("--record", options.live.recordPath);
     (void)ReadOption("--live-carried-orders", options.live.carriedOrdersPath);
     (void)ReadIntOption("--live-quit-beat", options.live.quitBeat, bad);
+    (void)ReadIntOption("--live-host-alter-beat", options.live.hostAlterBeat, bad);
     (void)ReadOption("--live-host-listen", options.live.hostListen);
     (void)ReadOption("--live-host-digests", options.live.hostDigests);
     options.live.hostBeatClock = moho::CFG_GetArgOption("--live-host-beat-clock", 0, nullptr);

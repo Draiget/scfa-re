@@ -48,6 +48,7 @@
 #include "server/RoomRelay.h"
 #include "server/RoomScriptData.h"
 #include "server/SeatIntake.h"
+#include "server/ViewTail.h"
 
 namespace
 {
@@ -2901,4 +2902,128 @@ TEST(
   ASSERT_EQ(news.size(), 1u);
   EXPECT_FALSE(news[0].stallChanged);
   EXPECT_EQ(news[0].limit, std::optional<int>(-1));
+}
+
+namespace
+{
+  /** A seat message with a beat, as the host queues it: its kind, the beat as a varint, one byte of content. */
+  std::vector<std::uint8_t> BeatMessage(
+    const scfa::remote::net::ESeatMessage kind,
+    const std::uint64_t beat
+  )
+  {
+    std::vector<std::uint8_t> message;
+    scfa::remote::net::ByteWriter writer(message);
+    writer.Byte(static_cast<std::uint8_t>(kind));
+    writer.Varint(beat);
+    writer.Byte(0x5Au);
+    return message;
+  }
+
+  /** One beat as a host queues it: now and then new session-table entries, the Lua lane, the view, now and then a
+   * check. */
+  void KeepBeat(
+    scfa::server::CViewTail& tail,
+    const std::uint64_t beat,
+    const std::uint32_t keepBeats
+  )
+  {
+    using scfa::remote::net::ESeatMessage;
+    if (beat % 4u == 3u) {
+      tail.Keep(BeatMessage(ESeatMessage::SessionTables, beat), keepBeats);
+    }
+    tail.Keep(BeatMessage(ESeatMessage::LuaSync, beat), keepBeats);
+    tail.Keep(BeatMessage(ESeatMessage::View, beat), keepBeats);
+    if (beat % 8u == 0u) {
+      tail.Keep(BeatMessage(ESeatMessage::ViewCheck, beat), keepBeats);
+    }
+    tail.Keep(BeatMessage(ESeatMessage::CommandAnswer, beat), keepBeats); // an answer is the old host's: never kept
+  }
+} // namespace
+
+TEST(
+  Carried_Players,
+  APlayerFromAnotherHostGoesOnFromTheKeptViews
+)
+{
+  using scfa::remote::net::ESeatMessage;
+  scfa::server::CViewTail tail;
+  for (std::uint64_t beat = 1; beat <= 10; ++beat) {
+    KeepBeat(tail, beat, 100);
+  }
+  EXPECT_EQ(tail.Kept(), 10u + 10u + 2u + 1u); // views, Lua lanes, tables at 3 and 7, the check at 8
+
+  // It holds the views up to beat 5, the tables of beat 3 and the Lua lane of beat 6 (which came ahead of its view).
+  std::vector<std::vector<std::uint8_t>> lacking;
+  ASSERT_TRUE(tail.Resume(5, 3, 6, lacking));
+  EXPECT_EQ(tail.Kept(), 0u);
+  std::vector<std::pair<ESeatMessage, std::uint64_t>> got;
+  for (const std::vector<std::uint8_t>& message : lacking) {
+    got.emplace_back(static_cast<ESeatMessage>(message[0]), scfa::server::CViewTail::BeatOf(message));
+  }
+  const std::vector<std::pair<ESeatMessage, std::uint64_t>> expected{
+    {ESeatMessage::View, 6},
+    {ESeatMessage::SessionTables, 7},
+    {ESeatMessage::LuaSync, 7},
+    {ESeatMessage::View, 7},
+    {ESeatMessage::LuaSync, 8},
+    {ESeatMessage::View, 8},
+    {ESeatMessage::ViewCheck, 8},
+    {ESeatMessage::LuaSync, 9},
+    {ESeatMessage::View, 9},
+    {ESeatMessage::LuaSync, 10},
+    {ESeatMessage::View, 10},
+  };
+  EXPECT_EQ(got, expected);
+  // What the host queues from then on goes as it comes.
+  EXPECT_FALSE(tail.HeldAlready(BeatMessage(ESeatMessage::LuaSync, 11)));
+  EXPECT_FALSE(tail.HeldAlready(BeatMessage(ESeatMessage::View, 11)));
+}
+
+TEST(
+  Carried_Players,
+  AHostThatNoLongerKeepsTheNextViewGivesAWholeOne
+)
+{
+  scfa::server::CViewTail tail;
+  std::vector<std::vector<std::uint8_t>> lacking;
+  EXPECT_FALSE(tail.Resume(5, 5, 5, lacking)); // nothing kept at all
+  for (std::uint64_t beat = 1; beat <= 300; ++beat) {
+    KeepBeat(tail, beat, 100);
+  }
+  // Only the last 100 beats are kept: a player that holds beat 150 can't go on, one that holds beat 199 can.
+  scfa::server::CViewTail other = tail;
+  EXPECT_FALSE(tail.Resume(150, 150, 150, lacking));
+  EXPECT_TRUE(lacking.empty());
+  EXPECT_EQ(tail.Kept(), 0u);
+  ASSERT_TRUE(other.Resume(199, 199, 199, lacking));
+  ASSERT_FALSE(lacking.empty());
+  EXPECT_EQ(scfa::server::CViewTail::BeatOf(lacking.front()), 200u);
+}
+
+TEST(
+  Carried_Players,
+  AHostBehindTheOneThatLeftLeavesOutWhatThePlayerHolds
+)
+{
+  using scfa::remote::net::ESeatMessage;
+  scfa::server::CViewTail tail;
+  for (std::uint64_t beat = 1; beat <= 5; ++beat) {
+    KeepBeat(tail, beat, 100);
+  }
+  // The player is three beats ahead of this host: nothing kept is new to it, and neither are the next three beats.
+  std::vector<std::vector<std::uint8_t>> lacking;
+  ASSERT_TRUE(tail.Resume(8, 7, 8, lacking));
+  EXPECT_TRUE(lacking.empty());
+  EXPECT_TRUE(tail.HeldAlready(BeatMessage(ESeatMessage::LuaSync, 6)));
+  EXPECT_TRUE(tail.HeldAlready(BeatMessage(ESeatMessage::View, 6)));
+  EXPECT_TRUE(tail.HeldAlready(BeatMessage(ESeatMessage::SessionTables, 7)));
+  EXPECT_TRUE(tail.HeldAlready(BeatMessage(ESeatMessage::View, 8)));
+  EXPECT_TRUE(tail.HeldAlready(BeatMessage(ESeatMessage::ViewCheck, 8)));
+  EXPECT_FALSE(tail.HeldAlready(BeatMessage(ESeatMessage::View, 9)));
+  EXPECT_TRUE(tail.HeldAlready(BeatMessage(ESeatMessage::LuaSync, 8))); // late, after the next view
+  EXPECT_FALSE(tail.HeldAlready(BeatMessage(ESeatMessage::LuaSync, 9)));
+  EXPECT_FALSE(tail.HeldAlready(BeatMessage(ESeatMessage::View, 11)));
+  // Well past what it held, nothing is left out any more; and a new link forgets it at once.
+  EXPECT_FALSE(tail.HeldAlready(BeatMessage(ESeatMessage::LuaSync, 8)));
 }

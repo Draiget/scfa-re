@@ -52,6 +52,7 @@
 #include "netlink/WebRtc.h"
 #include "remote/CarriedSeat.h"
 #include "remote/ContentCheck.h"
+#include "remote/FrameBuilder.h"
 #include "remote/net/UdpSocket.h"
 #include "server/ServerNet.h"
 #include "server/ServerViews.h"
@@ -736,6 +737,8 @@ namespace scfa::headless
     netConfig.joinSeconds = 1.0e9;
     netConfig.reconnectSeconds = 1.0e9;
     netConfig.viewCompression = server::ViewCompressionSwitch();
+    // Issue #721: ten seconds of every carried player's views are kept, so one whose host is gone goes on from them.
+    netConfig.resumeBeats = 100;
 
     auto hosting = std::make_unique<SHosting>();
     hosting->net = std::make_unique<server::CServerNet>(netConfig);
@@ -1121,6 +1124,16 @@ namespace scfa::headless
     }
     if (live.options.stopBeat > 0 && packet.mCurBeat >= live.options.stopBeat) {
       live.done = true;
+    }
+    if (
+      live.hosting && live.options.hostAlterBeat > 0 && packet.mCurBeat >= live.options.hostAlterBeat &&
+      !remote::gTestAlterViews.exchange(true)
+    ) {
+      std::println(
+        "LIVE: host: beat {}: this host's views carry altered values from here (--live-host-alter-beat)",
+        packet.mCurBeat
+      );
+      std::fflush(stdout);
     }
     if (live.options.quitBeat > 0 && packet.mCurBeat >= live.options.quitBeat) {
       // As a crash: nothing is sent, no link is closed, and the others find out from the silence.

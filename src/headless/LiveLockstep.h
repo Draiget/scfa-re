@@ -62,7 +62,8 @@ namespace scfa::headless
     std::string hostListen;
     std::string hostDigests;    // --live-host-digests <csv>: each view message's beat, army, size and hash
     bool hostBeatClock = false; // --live-host-beat-clock: the views carry the beat's time, not this host's clock
-    int quitBeat = 0;           // --live-quit-beat: the process ends at once when this beat is shown, as a crash
+    int hostAlterBeat = 0; // --live-host-alter-beat: from this beat this host's views carry altered values (a test)
+    int quitBeat = 0;      // --live-quit-beat: the process ends at once when this beat is shown, as a crash
     // --live-eject-seconds: a player whose link has been down this long, or who has held the game up this long, is
     // ejected, as a player's vote does in the game (0: never, and the game waits for it)
     double ejectSeconds = 0.0;
