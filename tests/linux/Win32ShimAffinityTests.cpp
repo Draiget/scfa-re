@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation: the POSIX GetProcessAffinityMask reports the system mask as
 // Windows does: a superset of the process's set that doesn't follow it, and narrowing the process
 // with SetProcessAffinityMask changes the process mask alone. On Linux both masks come from the

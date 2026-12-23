@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (in-game launcher, WP5b): the UI Lua's read of the game's own peer links
 // (NETLINK_GetSnapshot, the network panel's source), so the lobby screen can show each player's link: direct or
 // relayed, its state and its round trip. Read only; the links stay the netlink module's.

@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation, server mode: tests for the server-mode wire format
 // (src/remote/wire): bit stream, quantisation, content ordinals, the version handshake, and view
 // frames. The frame tests are the property WPR.38 asks for: decode(encode(f, b), b) == f over

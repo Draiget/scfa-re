@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation, dedicated server (plan WP1.1, WP0.7, WP1.5): the `server`
 // program. The sim and what a game needs of the engine, with no CScApp, window-library, D3D, XACT or
 // Win32.

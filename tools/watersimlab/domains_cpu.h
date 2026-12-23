@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // The checks of the domain tests (docs/WATER_SIMULATION.md, "Water bodies") that need no GPU: the shore fields per
 // water against a brute-force reference, the fetch of small lakes and the window centre on several levels. Included by
 // the lab (domains.h, which adds the ones that run the shader on WARP) and by the host test

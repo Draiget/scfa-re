@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // A map file whose sizes say more than the file holds is refused before memory is taken for them (MapFileLimits.h).
 
 #include <gtest/gtest.h>

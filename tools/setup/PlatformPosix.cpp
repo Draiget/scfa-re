@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // scfa-re-setup on Linux and macOS (Setup.h): FAF's data folder from the client's prefs, Steam's libraries in the home
 // folder, glibc and the Vulkan loader, the running engine from /proc, and a menu entry that starts scfa-launch.
 // Releases carry no macOS package: there setup brings FAF's game files only, for the app built on the Mac

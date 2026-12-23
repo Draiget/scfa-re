@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Host test of the modern lighting patch (src/moho/render/lighting/ModernLightingPatch): it refuses text it does not
 // recognise and leaves it untouched, and with SCFA_STOCK_FX_DIR (a folder with FAF's stock mesh.fx and terrain.fx,
 // extracted from effects.nx2) it patches both, and the patches that run after it in the effect chain (shadow filter,

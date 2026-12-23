@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Share to phone, the computer's side (src/online/PhoneShare.h): which files it gives, how it reads a request, and a
 // share on 127.0.0.1 asked as the app asks it: the PIN, LocalSend's prepare-download and download, Range, the page the
 // QR code opens, and the share stopping by itself.

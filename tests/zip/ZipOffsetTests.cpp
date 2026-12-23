@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // CZipFile reads an entry whose data starts at or past 2 GiB.
 //
 // Each test writes a sparse archive, so the gap before the entry takes no disk space, and reads the

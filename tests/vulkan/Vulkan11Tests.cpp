@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // What Vulkan11.cpp makes of the backend's Vulkan 1.3 calls on an older device: the actual compilation unit over a
 // table whose Vulkan 1.1 functions only note how they are called. No driver and no GPU.
 #include <gtest/gtest.h>

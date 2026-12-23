@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Host test of the ambient occlusion pass (src/scfa/gal/backends/common/AmbientOcclusion.h): the arithmetic around the
 // shaders, and the shaders themselves, run on a software Direct3D 11 device (WARP) over synthetic depth buffers whose
 // answer is known: open ground stays unoccluded, the foot of a box and a groove are darkened, the box's roof is not,

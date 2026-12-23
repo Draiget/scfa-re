@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation, server mode (docs/SWITCHES.md, "headless"): the entry
 // point of `headless`, a console program that plays one replay with no window, render device or
 // audio engine and reports whether every checksum the players recorded matches.

@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // WriteArchive / ReadArchive (binary and text), the object and pointer framing in ArchiveSerialization.cpp,
 // and the ArchiveToken enum type. The expected bytes are built here from the format the bodies document: each
 // scalar at its width, little-endian; a string as a 32-bit length and its bytes without a terminator; a token

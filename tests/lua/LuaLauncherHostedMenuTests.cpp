@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // The main menu opened from a FAF lobby (data/scfa/modules/lua/ui/room/hostbrowser.lua and launcher.lua's
 // OpenHostedMenu) without a launcher or a live FAF session: returning keeps the room, leaving and switching games ask
 // first, and the menu's own actions can't start a second session. Each test appends its checks to the module's source

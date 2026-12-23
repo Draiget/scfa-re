@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // The launcher's update notice (data/scfa/modules/lua/ui/launcher/updates.lua) without the launcher: which
 // releases a build is offered, and whether it installs them by itself or only shows the download page (issue #525).
 

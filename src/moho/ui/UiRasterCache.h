@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation: the bookkeeping of the interface's raster cache. A vector piece (a shape
 // layer or a picture) that looks the same two frames running is drawn once by the GPU into one texture, at its
 // exact pixel size and offset, and read from there after; one that changes every frame (an animation) is drawn

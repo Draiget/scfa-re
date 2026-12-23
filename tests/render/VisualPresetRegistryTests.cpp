@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // The Visual preset against the render feature registry the engine builds (issue #553): every feature the presets'
 // table names is registered, each preset gives it a state it has, and Balanced and Original really move the costly
 // features off their Enhanced default. The same for what each class of device starts on (issue #666). Linked with the

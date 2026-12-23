@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // The range rings sorted into a grid (moho/render/RangeField.h): the grid's answer at a ground point is the one every
 // ring together gives, and only cells along an outline list rings.
 

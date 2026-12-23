@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // A developer window's owner (src/platform/sdl/ToolWindowOwner.h, issue #593): a hidden window takes
 // its owner only when it is shown, since on macOS SDL attaches an owned window as an AppKit child
 // window and AppKit puts a child window on screen as it is attached. The rule's tests need no
