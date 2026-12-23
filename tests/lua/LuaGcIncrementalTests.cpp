@@ -206,6 +206,127 @@ namespace
     );
   }
 
+  // The UI manager's request starts a cycle once the heap has grown a quarter over what the last cycle left alive, or
+  // the twelfth time in a row; a cycle, however it began, starts the count again.
+  TEST_P(
+    IncrementalGc,
+    APeriodicRequestWaitsForGrowthOrTheTwelfthAsk
+  )
+  {
+    HoldAllocationSteps();
+    Run("kept = {} for i = 1, 4000 do kept[i] = {i} end");
+    lua::IncrementalGcRequestCycle(L());
+    FinishCycle(1u << 20);
+    L()->l_G->GCthreshold = 0xFFFFFFFFu;
+    const lua::IncrementalGcStats settled = Stats();
+    ASSERT_GT(settled.estimate, 0u);
+    ASSERT_LT(L()->l_G->nblocks, settled.estimate + settled.estimate / 8u);
+
+    for (int ask = 0; ask < 11; ++ask) {
+      lua::IncrementalGcPeriodicRequest(L());
+      ASSERT_EQ(Phase(), lua::IncrementalGcPhase::Pause) << ask;
+    }
+    EXPECT_EQ(Stats().skippedRequests, settled.skippedRequests + 11u);
+    lua::IncrementalGcPeriodicRequest(L());
+    EXPECT_EQ(Phase(), lua::IncrementalGcPhase::Propagate);
+    EXPECT_EQ(Stats().requestedCycles, settled.requestedCycles + 1u);
+    lua::IncrementalGcPeriodicRequest(L()); // one is running: nothing to pass over
+    EXPECT_EQ(Stats().skippedRequests, settled.skippedRequests + 11u);
+    FinishCycle(1u << 20);
+    L()->l_G->GCthreshold = 0xFFFFFFFFu;
+
+    // A cycle that a plain request began starts the count again too.
+    for (int ask = 0; ask < 5; ++ask) {
+      lua::IncrementalGcPeriodicRequest(L());
+    }
+    lua::IncrementalGcRequestCycle(L());
+    FinishCycle(1u << 20);
+    L()->l_G->GCthreshold = 0xFFFFFFFFu;
+    for (int ask = 0; ask < 11; ++ask) {
+      lua::IncrementalGcPeriodicRequest(L());
+      ASSERT_EQ(Phase(), lua::IncrementalGcPhase::Pause) << ask;
+    }
+    EXPECT_EQ(Stats().skippedRequests, settled.skippedRequests + 27u);
+
+    // Grown by more than a quarter: the next request starts a cycle, with asks to spare.
+    lua::IncrementalGcRequestCycle(L());
+    FinishCycle(1u << 20);
+    L()->l_G->GCthreshold = 0xFFFFFFFFu;
+    const lu_mem live = Stats().estimate;
+    lua::IncrementalGcPeriodicRequest(L());
+    ASSERT_EQ(Phase(), lua::IncrementalGcPhase::Pause);
+    Run("local junk = {} for i = 1, 4000 do junk[i] = {i} end");
+    ASSERT_GT(L()->l_G->nblocks, live + live / 4u);
+    const std::uint64_t requested = Stats().requestedCycles;
+    lua::IncrementalGcPeriodicRequest(L());
+    EXPECT_EQ(Phase(), lua::IncrementalGcPhase::Propagate);
+    EXPECT_EQ(Stats().requestedCycles, requested + 1u);
+    EXPECT_EQ(Stats().skippedRequests, settled.skippedRequests + 28u);
+    FinishCycle(1u << 20);
+    EXPECT_LT(L()->l_G->nblocks, live + live / 4u);
+  }
+
+  // The UI manager's count of passed requests starts again after a whole collection and after a cycle the heap's
+  // threshold began, and both leave the live size the next request compares with.
+  TEST_P(
+    IncrementalGc,
+    AFullOrThresholdCycleStartsThePeriodicCountAgain
+  )
+  {
+    HoldAllocationSteps();
+    Run("kept = {} for i = 1, 4000 do kept[i] = {i} end");
+    lua::IncrementalGcFullCycle(L());
+    L()->l_G->GCthreshold = 0xFFFFFFFFu;
+    const auto passEleven = [this] {
+      for (int ask = 0; ask < 11; ++ask) {
+        lua::IncrementalGcPeriodicRequest(L());
+        ASSERT_EQ(Phase(), lua::IncrementalGcPhase::Pause) << ask;
+      }
+    };
+
+    for (int ask = 0; ask < 7; ++ask) {
+      lua::IncrementalGcPeriodicRequest(L());
+    }
+    ASSERT_EQ(Phase(), lua::IncrementalGcPhase::Pause);
+    lua::IncrementalGcFullCycle(L()); // `collectgarbage()` from the UI's Lua
+    L()->l_G->GCthreshold = 0xFFFFFFFFu;
+    passEleven();
+
+    // The heap passes its threshold: a step begins the cycle, not a request.
+    const lua::IncrementalGcStats before = Stats();
+    L()->l_G->GCthreshold = 0u;
+    (void)lua::IncrementalGcStep(L(), 4096u);
+    FinishCycle(1u << 20);
+    L()->l_G->GCthreshold = 0xFFFFFFFFu;
+    ASSERT_EQ(Stats().thresholdCycles, before.thresholdCycles + 1u);
+    ASSERT_EQ(Stats().requestedCycles, before.requestedCycles);
+    passEleven();
+    lua::IncrementalGcPeriodicRequest(L());
+    EXPECT_EQ(Phase(), lua::IncrementalGcPhase::Propagate);
+    EXPECT_EQ(Stats().requestedCycles, before.requestedCycles + 1u);
+    FinishCycle(1u << 20);
+  }
+
+  // A state no cycle has run in yet compares with its size when it was made, so the first request collects what
+  // loading left behind.
+  TEST(
+    IncrementalGcFirstRequest,
+    AStateThatHasGrownSinceItWasMadeStartsItsFirstCycleAtOnce
+  )
+  {
+    LuaState state(LuaState::LIB_NONE, true); // no library: nothing has run a cycle in it yet
+    lua_State* const L = state.GetCState();
+    ASSERT_TRUE(lua::IncrementalGcUsed(L));
+    L->l_G->GCthreshold = 0xFFFFFFFFu;
+    RunIn(state, "loaded = {} for i = 1, 4000 do loaded[i] = {i} end");
+    const lua::IncrementalGcStats before = lua::IncrementalGcGetStats(L);
+    ASSERT_EQ(before.cyclesStarted, 0u);
+    ASSERT_EQ(lua::IncrementalGcGetPhase(L), lua::IncrementalGcPhase::Pause);
+    lua::IncrementalGcPeriodicRequest(L);
+    EXPECT_EQ(lua::IncrementalGcGetPhase(L), lua::IncrementalGcPhase::Propagate);
+    EXPECT_EQ(lua::IncrementalGcGetStats(L).skippedRequests, before.skippedRequests);
+  }
+
   TEST_P(
     IncrementalGc,
     SmallStepsEndLikeAFullCycleAndWaitWhenPaused

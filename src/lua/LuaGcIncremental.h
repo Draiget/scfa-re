@@ -31,7 +31,8 @@ namespace lua
   {
     std::uint64_t cyclesStarted = 0;
     std::uint64_t cyclesFinished = 0;
-    std::uint64_t requestedCycles = 0;   // cycles the UI manager's 5-second request started
+    std::uint64_t requestedCycles = 0;   // cycles a request started
+    std::uint64_t skippedRequests = 0;   // periodic requests passed over: the heap had hardly grown
     std::uint64_t thresholdCycles = 0;   // cycles a step started because the heap passed its threshold
     std::uint64_t steps = 0;             // every bounded step, whatever drove it
     std::uint64_t allocationSteps = 0;   // steps the state's own allocations drove
@@ -61,8 +62,14 @@ namespace lua
   [[nodiscard]] IncrementalGcPhase IncrementalGcGetPhase(const lua_State* L) noexcept;
   [[nodiscard]] IncrementalGcStats IncrementalGcGetStats(const lua_State* L) noexcept;
 
-  /// The UI manager's periodic request: starts a cycle when none is under way. The work comes from later steps.
+  /// Starts a cycle when none is under way. The work comes from later steps.
   void IncrementalGcRequestCycle(lua_State* L);
+
+  /**
+   * The UI manager's request, every 5 seconds: IncrementalGcRequestCycle once the heap has grown a quarter over what
+   * the last cycle left alive, or when a minute of requests was passed over (kRequestGrowth, kRequestSkips).
+   */
+  void IncrementalGcPeriodicRequest(lua_State* L);
 
   /**
    * The displayed state's share of one frame (`seconds` long): the work the cycle under way owes by now, bounded in
