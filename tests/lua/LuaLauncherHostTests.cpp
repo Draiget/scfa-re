@@ -114,6 +114,7 @@ namespace
           dialog.SetPlayers(3)
           dialog.createButton.onClick()
         end
+        function NewLauncher(fields) return setmetatable(fields, Launcher) end
         function Resume()
           session = nil
           local action = Battle.TakePending()
@@ -122,6 +123,29 @@ namespace
       )");
     }
   };
+
+  TEST_F(
+    LuaLauncherHost,
+    StartingAgainOnAnotherModLeavesTheScreenUntilTheCallerIsDone
+  )
+  {
+    // The dialog or page that asked goes on after it, and repaints controls of the launcher's screen.
+    Run(R"(
+      threads, quits = {}, 0
+      function ForkThread(run) table.insert(threads, run) end
+      function ExitApplication() quits = quits + 1 end
+      function FafOnline_RestartOn(mod, action) restarted = mod .. ' ' .. action.kind return true end
+      root = { Destroy = function(self) self.gone = true end }
+      launcher = NewLauncher({ page = 'online', root = root, StopSounds = noop })
+      assert(launcher:HostRequest({ map = 'scmp_009', mod = 'coop' }))
+      assert(restarted == 'coop host')
+    )");
+    EXPECT_TRUE(Bool("return root.gone == nil"));
+    EXPECT_EQ(Num("return quits"), 0.0);
+    Run("for _, run in threads do run() end");
+    EXPECT_TRUE(Bool("return root.gone == true"));
+    EXPECT_EQ(Num("return quits"), 1.0);
+  }
 
   TEST_F(
     LuaLauncherHost,

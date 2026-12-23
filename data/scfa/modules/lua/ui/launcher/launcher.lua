@@ -2593,9 +2593,12 @@ function Launcher:RestartOn(mod, action)
     if rawget(_G, 'SavePreferences') then
         SavePreferences()
     end
-    self:StopSounds()
-    self.root:Destroy()
-    ExitApplication()
+    -- In the next frame: the dialog or page that asked still goes on and repaints its controls.
+    ForkThread(function()
+        self:StopSounds()
+        self.root:Destroy()
+        ExitApplication()
+    end)
     return true
 end
 
