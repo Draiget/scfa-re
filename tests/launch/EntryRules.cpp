@@ -329,6 +329,20 @@ namespace
 
   // ---- Places ----
 
+  /**
+   * Whether <text> holds one of <parts>. An expression takes minutes for all texts on Windows, so a rule asks this
+   * first, with parts of which each match of its expression has one.
+   */
+  bool HasOneOf(
+    const std::string& text,
+    const std::initializer_list<std::string_view> parts
+  )
+  {
+    return std::ranges::any_of(parts, [&](const std::string_view part) {
+      return text.contains(part);
+    });
+  }
+
   /** Texts that name the command where it is not, or a file to double-click that is not there. */
   Breaches PlacesThatAreNotThere(
     const Texts& texts
@@ -353,6 +367,9 @@ namespace
         file == "cmake/ScfaCommandName.cmake"
       ) {
         continue; // they plant such mistakes, and the last one knows the earlier names
+      }
+      if (!HasOneOf(text, {"launch/", "launch\\", "scfa-re ", "scfa-re.cm"})) {
+        continue;
       }
       for (std::sregex_iterator it(text.begin(), text.end(), old), end; it != end; ++it) {
         if ((*it)[1].matched && !(*it)[4].matched && (*it)[5].matched) {
@@ -468,6 +485,9 @@ namespace
     for (const auto& [file, text] : texts) {
       if (file.starts_with("tests/launch/")) {
         continue; // they plant such mistakes
+      }
+      if (!HasOneOf(text, {"/scfa", "\\scfa"}) || !HasOneOf(text, {"scfa ", "scfa.cmd", "scfa\"", "scfa'"})) {
+        continue;
       }
       for (std::sregex_iterator it(text.begin(), text.end(), call), end; it != end; ++it) {
         const std::string command = (*it)[1];
