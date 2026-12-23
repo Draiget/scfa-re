@@ -500,6 +500,127 @@ namespace
     return breaches;
   }
 
+  /** The brace that opens the class or function around `from`; npos when there is none. */
+  std::size_t BraceAround(
+    const std::string& text,
+    std::size_t from
+  )
+  {
+    for (int depth = 0; from != 0 && depth != 1;) {
+      from = text.find_last_of("{}", from - 1);
+      if (from == std::string::npos) {
+        break;
+      }
+      depth += text[from] == '{' ? 1 : -1;
+    }
+    return from;
+  }
+
+  /** Every name behind the colon of a class: what some class of the engine implements or extends. */
+  std::set<std::string> Implemented(
+    const Texts& texts
+  )
+  {
+    std::set<std::string> names;
+    for (const auto& [file, text] : texts) {
+      for (const std::string word : {"class ", "struct "}) {
+        for (std::size_t at = text.find(word); at != std::string::npos; at = text.find(word, at + 1)) {
+          std::size_t colon = text.find_first_of(":;{}", at);
+          while (colon != std::string::npos && text.compare(colon, 2, "::") == 0) {
+            colon = text.find_first_of(":;{}", colon + 2);
+          }
+          if (colon == std::string::npos || text[colon] != ':') {
+            continue;
+          }
+          std::string name;
+          for (std::size_t c = colon + 1; c < text.size() && !std::string_view(";{}").contains(text[c]); ++c) {
+            if (std::isalnum(static_cast<unsigned char>(text[c])) != 0 || text[c] == '_') {
+              name += text[c];
+            } else if (!name.empty()) {
+              names.insert(std::exchange(name, {}));
+            }
+          }
+          names.insert(name);
+        }
+      }
+    }
+    // `using A = B<int>;`: who implements A implements B.
+    static const std::regex alias(R"(\busing\s+(\w+)\s*=\s*([\w:]+))");
+    for (const auto& [file, text] : texts) {
+      for (std::size_t at = text.find("using "); at != std::string::npos; at = text.find("using ", at + 1)) {
+        const std::string line = text.substr(at, text.find(';', at) - at);
+        std::smatch match;
+        if (std::regex_search(line, match, alias) && names.contains(match[1].str())) {
+          const std::string of = match[2].str();
+          names.insert(of.substr(of.rfind(':') + 1));
+        }
+      }
+    }
+    return names;
+  }
+
+  /**
+   * An interface that no class of the engine implements: when it has objects, they come from outside, such as Steam's.
+   * The first class of ours that implements it, a wrapper for example, would get the calls for the library's object. An
+   * interface that comes together with its wrapper is not seen here; the rule below sees one of the system.
+   */
+  Breaches OutsideInterfacesNotMarked(
+    const Texts& texts
+  )
+  {
+    // A made-up class of CAiReconDBImplTypeInfo.cpp, through which an object of the engine is deleted.
+    static const std::set<std::string> kNotOfALibrary{"DeleteWithFlagSlot0"};
+    const std::set<std::string> implemented = Implemented(texts);
+    Breaches breaches;
+    for (const auto& [file, text] : texts) {
+      std::set<std::size_t> seen;
+      for (std::size_t at = text.find("= 0;"); at != std::string::npos; at = text.find("= 0;", at + 1)) {
+        const std::size_t from = text.find_last_of(";{}", at) + 1;
+        if (!text.substr(from, at - from).contains("virtual ")) {
+          continue;
+        }
+        const std::size_t body = BraceAround(text, from);
+        if (body == std::string::npos || !seen.insert(body).second) {
+          continue;
+        }
+        const std::size_t head = text.find_last_of(";{}", body - 1) + 1;
+        const std::string before = text.substr(head, body - head); // a comment above the class too
+        const std::size_t begin = std::max(before.rfind("class ") + 1, before.rfind("struct ") + 1);
+        if (begin == 0) {
+          continue;
+        }
+        const std::string all = before.substr(begin - 1);
+        if (all.contains("lto_visibility_public") || all.contains("__declspec(uuid")) {
+          continue;
+        }
+        // The last word before the bases: attributes and macros stand in front of the name, and `final` behind it.
+        std::size_t end = all.find(':');
+        while (end != std::string::npos && all.compare(end, 2, "::") == 0) {
+          end = all.find(':', end + 2);
+        }
+        std::string name;
+        std::istringstream words(all.substr(0, end));
+        for (std::string word; words >> word;) {
+          if (word != "final") {
+            name = word.substr(word.rfind(':') + 1);
+          }
+        }
+        if (implemented.contains(name) || kNotOfALibrary.contains(name)) {
+          continue;
+        }
+        breaches.push_back(
+          {file,
+           LineAt(text, body),
+           "no class of the engine implements " + name + ", so an object of it comes from outside",
+           "with ThinLTO the first class of ours that implements it gets the calls for the library's object",
+           "Declare it [[clang::lto_visibility_public]] (docs/SWITCHES.md, \"What a released game is built with\"), or "
+           "delete it when nothing uses it"}
+        );
+      }
+    }
+    return breaches;
+  }
+
   /**
    * An interface that the engine declares itself, and that a system library implements: its functions have the calling
    * convention of the system. The linker sees the engine's classes alone, and sends a call for the library's object to
@@ -519,14 +640,7 @@ namespace
           if (!function.contains("virtual ") || !function.contains("= 0")) {
             continue;
           }
-          std::size_t body = from; // the brace that the class opens
-          for (int depth = 0; body != 0 && depth != 1;) {
-            body = text.find_last_of("{}", body - 1);
-            if (body == std::string::npos) {
-              break;
-            }
-            depth += text[body] == '{' ? 1 : -1;
-          }
+          const std::size_t body = BraceAround(text, from);
           if (body == std::string::npos || !seen.insert(body).second) {
             continue;
           }
@@ -1355,6 +1469,22 @@ namespace
       sound,
       "IXACTCue"
     );
+    const Breaches outside = OutsideInterfacesNotMarked(texts);
+    EXPECT_TRUE(outside.empty()) << Tell(outside);
+    const char* const steam = "src/online/SteamInterfaces.h";
+    ExpectFound(
+      OutsideInterfacesNotMarked,
+      Planted(texts, steam, "class [[clang::lto_visibility_public]] ISteamApps", "class ISteamApps"),
+      steam,
+      "ISteamApps"
+    );
+    for (const std::string head : {"class IDriver\n", "struct IDriver ", "class IDriver final\n"}) {
+      Texts planted = texts;
+      planted["src/Planted.cpp"] = head + "{\npublic:\n  virtual int Version() = 0;\n};\n";
+      ExpectFound(OutsideInterfacesNotMarked, planted, "src/Planted.cpp", "IDriver");
+      planted["src/Own.cpp"] = "class Driver final : public scfa::IDriver\n{\n  int Version() override;\n};\n";
+      EXPECT_TRUE(OutsideInterfacesNotMarked(planted).empty()) << head;
+    }
     const Breaches taken = TexturesTakenForAnotherClass(texts);
     EXPECT_TRUE(taken.empty()) << Tell(taken);
     for (const std::string cast :
