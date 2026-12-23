@@ -2659,25 +2659,43 @@ namespace scfa::gal
     }
   }
 
-  void DeviceVulkan::BeginRendering()
+  DeviceVulkan::PassTargets DeviceVulkan::BoundTargets()
   {
+    PassTargets targets;
     VkFormat colorFormat = VK_FORMAT_UNDEFINED;
-    vulkan::TrackedImage* colorImage = nullptr;
     std::uint32_t width = 0x7FFFFFFFU;
     std::uint32_t height = 0x7FFFFFFFU;
-    const VkImageView color = TargetView(colorFormat, colorImage, width, height);
-    VkImageView depth = VK_NULL_HANDLE;
-    vulkan::TrackedImage* depthImage = nullptr;
+    targets.color = TargetView(colorFormat, targets.colorImage, width, height);
     if (outputContext_.depthStencil != nullptr) {
       auto* const target = static_cast<DepthStencilTargetVulkan*>(outputContext_.depthStencil.get());
-      depth = target->View();
-      depthImage = &target->Image();
-      width = std::min(width, depthImage->width);
-      height = std::min(height, depthImage->height);
+      targets.depth = target->View();
+      targets.depthImage = &target->Image();
+      width = std::min(width, targets.depthImage->width);
+      height = std::min(height, targets.depthImage->height);
     }
-    if (mRendering && color == mRenderingColor && depth == mRenderingDepth) {
+    if (width != 0x7FFFFFFFU) {
+      targets.width = width;
+      targets.height = height;
+    }
+    return targets;
+  }
+
+  bool DeviceVulkan::RendersTo(
+    const PassTargets& targets
+  ) const noexcept
+  {
+    return mRendering && targets.color == mRenderingColor && targets.depth == mRenderingDepth;
+  }
+
+  void DeviceVulkan::BeginRendering(
+    const vulkan::PassClear* const clear
+  )
+  {
+    const PassTargets targets = BoundTargets();
+    if (RendersTo(targets)) {
       return;
     }
+    const auto& [color, depth, colorImage, depthImage, width, height] = targets;
     EndRendering();
     // A new dynamic-rendering instance has no implicit dependency on the
     // previous instance. A layout change supplies one through Transition;
@@ -2709,27 +2727,29 @@ namespace scfa::gal
     colorAttachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
     colorAttachment.imageView = color;
     colorAttachment.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-    colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD; // Vulkan11.cpp's render passes load and store too
-    colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    colorAttachment.loadOp = vulkan::LoadOpFor(clear, VK_IMAGE_ASPECT_COLOR_BIT);
+    colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE; // Vulkan11.cpp's render passes store too
     VkRenderingAttachmentInfo depthAttachment{};
     depthAttachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
     depthAttachment.imageView = depth;
     depthAttachment.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-    depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+    depthAttachment.loadOp = vulkan::LoadOpFor(clear, VK_IMAGE_ASPECT_DEPTH_BIT);
     depthAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    if (clear != nullptr) {
+      colorAttachment.clearValue.color = clear->color;
+      depthAttachment.clearValue.depthStencil = clear->depthStencil;
+    }
+    VkRenderingAttachmentInfo stencilAttachment = depthAttachment;
+    stencilAttachment.loadOp = vulkan::LoadOpFor(clear, VK_IMAGE_ASPECT_STENCIL_BIT);
     VkRenderingInfo info{};
     info.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
-    if (width == 0x7FFFFFFFU) {
-      width = 1U;
-      height = 1U;
-    }
     info.renderArea = {{0, 0}, {width, height}};
     info.layerCount = 1U;
     info.colorAttachmentCount = (color != VK_NULL_HANDLE) ? 1U : 0U;
     info.pColorAttachments = (color != VK_NULL_HANDLE) ? &colorAttachment : nullptr;
     info.pDepthAttachment = (depth != VK_NULL_HANDLE) ? &depthAttachment : nullptr;
     info.pStencilAttachment =
-      (depth != VK_NULL_HANDLE && depthImage != nullptr && vulkan::HasStencil(depthImage->format)) ? &depthAttachment
+      (depth != VK_NULL_HANDLE && depthImage != nullptr && vulkan::HasStencil(depthImage->format)) ? &stencilAttachment
                                                                                                    : nullptr;
     Vk().vkCmdBeginRendering(mCommands, &info);
     mRendering = true;
@@ -3953,42 +3973,36 @@ namespace scfa::gal
   )
   {
     const std::lock_guard<std::recursive_mutex> lock(mMutex);
-    BeginRendering();
-    constexpr float kScale = 1.0f / 255.0f;
-    VkClearAttachment attachments[2]{};
-    std::uint32_t count = 0U;
-    if (clearColor && mRenderingColor != VK_NULL_HANDLE) {
-      VkClearAttachment& color = attachments[count++];
-      color.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-      color.colorAttachment = 0U;
-      color.clearValue.color.float32[0] = static_cast<float>((packedColor >> 16U) & 0xFFU) * kScale;
-      color.clearValue.color.float32[1] = static_cast<float>((packedColor >> 8U) & 0xFFU) * kScale;
-      color.clearValue.color.float32[2] = static_cast<float>(packedColor & 0xFFU) * kScale;
-      color.clearValue.color.float32[3] = static_cast<float>((packedColor >> 24U) & 0xFFU) * kScale;
+    const PassTargets targets = BoundTargets();
+    vulkan::PassClear clear;
+    if (clearColor && targets.color != VK_NULL_HANDLE) {
+      constexpr float kScale = 1.0f / 255.0f;
+      clear.aspects |= VK_IMAGE_ASPECT_COLOR_BIT;
+      clear.color.float32[0] = static_cast<float>((packedColor >> 16U) & 0xFFU) * kScale;
+      clear.color.float32[1] = static_cast<float>((packedColor >> 8U) & 0xFFU) * kScale;
+      clear.color.float32[2] = static_cast<float>(packedColor & 0xFFU) * kScale;
+      clear.color.float32[3] = static_cast<float>((packedColor >> 24U) & 0xFFU) * kScale;
     }
-    if ((clearDepth || clearStencil) && mRenderingDepth != VK_NULL_HANDLE) {
-      VkClearAttachment& depthStencil = attachments[count++];
-      auto* const target = static_cast<DepthStencilTargetVulkan*>(outputContext_.depthStencil.get());
-      depthStencil.aspectMask = (clearDepth ? VK_IMAGE_ASPECT_DEPTH_BIT : 0U) |
-        ((clearStencil && vulkan::HasStencil(target->Image().format)) ? VK_IMAGE_ASPECT_STENCIL_BIT : 0U);
-      depthStencil.clearValue.depthStencil = {depth, static_cast<std::uint32_t>(stencil & 0xFF)};
-      if (depthStencil.aspectMask == 0U) {
-        --count;
-      }
+    if (targets.depth != VK_NULL_HANDLE) {
+      clear.aspects |= (clearDepth ? VK_IMAGE_ASPECT_DEPTH_BIT : 0U) |
+        ((clearStencil && vulkan::HasStencil(targets.depthImage->format)) ? VK_IMAGE_ASPECT_STENCIL_BIT : 0U);
+      clear.depthStencil = {depth, static_cast<std::uint32_t>(stencil & 0xFF)};
     }
-    if (count == 0U) {
+    // The engine binds a target by a clear of nothing (CD3DDevice::SetRenderTarget1): that begins no pass, which a
+    // phone's GPU would load and store whole.
+    if (clear.aspects == 0U) {
       return;
     }
     // D3D9's Clear covers the viewport, clipped to the targets.
     const std::int32_t left =
-      std::min<std::int32_t>(static_cast<std::int32_t>(mViewport.X), static_cast<std::int32_t>(mRenderingWidth));
+      std::min<std::int32_t>(static_cast<std::int32_t>(mViewport.X), static_cast<std::int32_t>(targets.width));
     const std::int32_t top =
-      std::min<std::int32_t>(static_cast<std::int32_t>(mViewport.Y), static_cast<std::int32_t>(mRenderingHeight));
+      std::min<std::int32_t>(static_cast<std::int32_t>(mViewport.Y), static_cast<std::int32_t>(targets.height));
     const std::int32_t right = std::min<std::int32_t>(
-      static_cast<std::int32_t>(mViewport.X + mViewport.Width), static_cast<std::int32_t>(mRenderingWidth)
+      static_cast<std::int32_t>(mViewport.X + mViewport.Width), static_cast<std::int32_t>(targets.width)
     );
     const std::int32_t bottom = std::min<std::int32_t>(
-      static_cast<std::int32_t>(mViewport.Y + mViewport.Height), static_cast<std::int32_t>(mRenderingHeight)
+      static_cast<std::int32_t>(mViewport.Y + mViewport.Height), static_cast<std::int32_t>(targets.height)
     );
     if (right <= left || bottom <= top) {
       return;
@@ -3997,6 +4011,25 @@ namespace scfa::gal
     rect.rect = {{left, top}, {static_cast<std::uint32_t>(right - left), static_cast<std::uint32_t>(bottom - top)}};
     rect.baseArrayLayer = 0U;
     rect.layerCount = 1U;
+    if (!RendersTo(targets) && vulkan::CoversPass(rect.rect, targets.width, targets.height)) {
+      BeginRendering(&clear);
+      return;
+    }
+    BeginRendering();
+    VkClearAttachment attachments[2]{};
+    std::uint32_t count = 0U;
+    if ((clear.aspects & VK_IMAGE_ASPECT_COLOR_BIT) != 0U) {
+      attachments[count].aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+      attachments[count].colorAttachment = 0U;
+      attachments[count++].clearValue.color = clear.color;
+    }
+    if (
+      const VkImageAspectFlags depthStencil = clear.aspects & ~VkImageAspectFlags{VK_IMAGE_ASPECT_COLOR_BIT};
+      depthStencil != 0U
+    ) {
+      attachments[count].aspectMask = depthStencil;
+      attachments[count++].clearValue.depthStencil = clear.depthStencil;
+    }
     Vk().vkCmdClearAttachments(mCommands, count, attachments, 1U, &rect);
   }
 

@@ -419,6 +419,22 @@ target_include_directories(scfa_vulkan_limits_tests PRIVATE
 target_link_libraries(scfa_vulkan_limits_tests PRIVATE gtest_main)
 add_test(NAME vulkan_limits COMMAND scfa_vulkan_limits_tests)
 
+# How the Vulkan backend's passes begin (VulkanPassClear.h, VulkanAttachmentBarrier.h) and what stands in for them on
+# Vulkan 1.1 (Vulkan11.cpp), as Windows runs them (tests/vulkan): over functions of the tests' own, no driver.
+add_executable(scfa_vulkan_attachment_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/vulkan/AttachmentBarrierTests.cpp" "${PROJECT_SOURCE_DIR}/tests/vulkan/PassClearTests.cpp")
+add_executable(scfa_vulkan_11_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/vulkan/Vulkan11Tests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/scfa/gal/backends/vulkan/Vulkan11.cpp")
+foreach(test attachment 11)
+  target_include_directories(scfa_vulkan_${test}_tests PRIVATE
+    "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/vulkan/include"
+    "${PROJECT_SOURCE_DIR}/src/platform/posix/win32" "${CMAKE_BINARY_DIR}/win32-alias"
+    "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
+  target_link_libraries(scfa_vulkan_${test}_tests PRIVATE gtest_main)
+endforeach()
+add_test(NAME vulkan_attachment_barriers COMMAND scfa_vulkan_attachment_tests)
+add_test(NAME vulkan_11 COMMAND scfa_vulkan_11_tests)
+
 # The Linux client executable (issue #256): its entry point (src/platform/posix/ClientMainPosix.cpp,
 # WinMain's place), the client objects and the simulation. Not built by default until it links;
 # `--target scfa_client` lists what is still unresolved.
