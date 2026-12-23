@@ -86,20 +86,30 @@ local function ReportView()
 end
 
 --- What a unit takes on the view, in its pixels, where one of the world's lengths takes `scale` of them: the place it
---- stands at, how far it reaches about that, and how high up its body goes. A tall one, such as an experimental on
---- legs, stands far above its feet.
+--- stands at, and the left, top, right and bottom of its box. A tall one, such as an experimental on legs, stands far
+--- above its feet, and leans away from the view's middle there. Some buildings are drawn far taller than what a shot
+--- hits of them: a UEF land factory is 4.5 high, and 0.6 of that is hit.
 function Extent(view, unit, scale)
     local position = unit:GetPosition()
     local place = view:Project(position)
+    local x, y = place[1], place[2]
     local blueprint = unit:GetBlueprint()
+    local wide = 0.5 * math.max(blueprint.SizeX or 1, blueprint.SizeZ or 1)
     local tall = blueprint.SizeY or 1
-    local half = 0.5 * math.max(blueprint.SizeX or 1, tall, blueprint.SizeZ or 1)
-    local top = place[2] - half * scale
-    local height = (blueprint.CollisionOffsetY or 0) + tall
-    if height > half then
-        top = math.min(top, view:Project(Vector(position[1], position[2] + height, position[3]))[2])
+    local half = math.max(wide, 0.5 * tall) * scale
+    local left, top, right, bottom = x - half, y - half, x + half, y + half
+    local height = math.max((blueprint.CollisionOffsetY or 0) + tall, (blueprint.Physics or {}).MeshExtentsY or 0)
+    if height * scale > half then
+        local head = view:Project(Vector(position[1], position[2] + height, position[3]))
+        if head[2] > y then
+            -- Behind the camera, at the closest zoom: the body goes on past the view's top.
+            top = math.min(top, 0)
+        else
+            left, right = math.min(left, head[1] - wide * scale), math.max(right, head[1] + wide * scale)
+            top = math.min(top, head[2])
+        end
     end
-    return place[1], place[2], half * scale, top
+    return x, y, left, top, right, bottom
 end
 
 --- The selection's units on the screen, in the picture's pixels: their middle and the box they take, with their sizes
@@ -117,13 +127,13 @@ local function Report()
     local sumX, sumY, sampled = 0, 0, 0
     local minX, minY, maxX, maxY = 1e9, 1e9, -1e9, -1e9
     for at = 1, count, math.ceil(count / SampledUnits) do
-        local x, y, half, head = Extent(view, units[at], scale)
-        x, y = x + left, y + top
+        local x, y, unitLeft, unitTop, unitRight, unitBottom = Extent(view, units[at], scale)
         sumX, sumY, sampled = sumX + x, sumY + y, sampled + 1
-        minX, maxX = math.min(minX, x - half), math.max(maxX, x + half)
-        minY, maxY = math.min(minY, head + top), math.max(maxY, y + half)
+        minX, maxX = math.min(minX, unitLeft), math.max(maxX, unitRight)
+        minY, maxY = math.min(minY, unitTop), math.max(maxY, unitBottom)
     end
-    Griff_Box(count, sumX / sampled, sumY / sampled, minX, minY, maxX, maxY, left, top, right, bottom)
+    Griff_Box(count, left + sumX / sampled, top + sumY / sampled, left + minX, top + minY, left + maxX, top + maxY, left,
+        top, right, bottom)
 end
 
 -- --- The camera ------------------------------------------------------------------------------------------------------

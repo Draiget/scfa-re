@@ -163,31 +163,71 @@ namespace
   }
 
   // The selection's box on the screen, which the handle stands beside, holds a tall unit's body, not the ground about
-  // its feet alone. Here the camera leans: ten pixels a length across, and eight up for one of height.
+  // its feet alone. Here the camera leans: ten pixels a length across, and up eight for one of height, with the head
+  // shifted by two; what is 30 up or higher is behind it.
   TEST_F(
     LuaGriffCamera,
-    ATallUnitsPlaceReachesItsHead
+    ATallUnitsBoxHoldsItsBody
   )
   {
     Run(R"(
       asked = 0
-      leaning = {Project = function(_, place)
+      function Lean(_, place)
         asked = asked + 1
-        return {place[1] * 10, place[3] * 10 - place[2] * 8}
-      end}
-      function Unit(blueprint)
-        return {GetPosition = function() return {10, 0, 20} end, GetBlueprint = function() return blueprint end}
+        local up = place[2] >= 30 and -9 or place[2]
+        return {place[1] * 10 + up * 2, place[3] * 10 - up * 8}
+      end
+      function Unit(blueprint, x, z)
+        return {GetPosition = function() return {x or 10, 0, z or 20} end, GetBlueprint = function() return blueprint end}
       end
       function Seen(blueprint)
         asked = 0
-        return string.format('%.1f %.1f %.1f %.1f', Extent(leaning, Unit(blueprint), 10)) .. ' asked ' .. asked
-      end)");
-    // A Galactic Colossus: 7.3 lengths up to its head, which is 58.4 pixels above its feet.
-    EXPECT_EQ(
-      Str("return Seen({SizeX = 3, SizeY = 7, SizeZ = 1.9, CollisionOffsetY = 0.3})"), "100.0 200.0 35.0 141.6 asked 2"
-    );
+        return string.format('%.1f %.1f box %.1f %.1f %.1f %.1f', Extent({Project = Lean}, Unit(blueprint), 10)) ..
+          ' asked ' .. asked
+      end
+      colossus = {SizeX = 3, SizeY = 7, SizeZ = 1.9, CollisionOffsetY = 0.3, Physics = {MeshExtentsY = 6.75}}
+      tank = {SizeX = 0.7, SizeY = 0.5, SizeZ = 1.1, Physics = {MeshExtentsY = 0.35}})");
+    // 7.3 lengths up to a Galactic Colossus' head: 58.4 pixels above its feet, and 14.6 to the right.
+    EXPECT_EQ(Str("return Seen(colossus)"), "100.0 200.0 box 65.0 141.6 135.0 235.0 asked 2");
     // A tank is flat: the ground about it holds it, and its head isn't asked for.
-    EXPECT_EQ(Str("return Seen({SizeX = 0.7, SizeY = 0.5, SizeZ = 1.1})"), "100.0 200.0 5.5 194.5 asked 1");
-    EXPECT_EQ(Str("return Seen({SizeX = 5, SizeY = 2.4, SizeZ = 5})"), "100.0 200.0 25.0 175.0 asked 1");
+    EXPECT_EQ(Str("return Seen(tank)"), "100.0 200.0 box 94.5 194.5 105.5 205.5 asked 1");
+    // A UEF land factory is hit up to 0.6 and drawn up to 4.5.
+    EXPECT_EQ(
+      Str("return Seen({SizeX = 4.2, SizeY = 0.6, SizeZ = 4.4, Physics = {MeshExtentsY = 4.5}})"),
+      "100.0 200.0 box 78.0 164.0 131.0 222.0 asked 2"
+    );
+    // The head behind the camera, which projects below the feet: the body goes on past the view's top.
+    EXPECT_EQ(Str("return Seen({SizeX = 3, SizeY = 30, SizeZ = 3})"), "100.0 200.0 box -50.0 0.0 250.0 350.0 asked 2");
+  }
+
+  // The box as the engine gets it each frame, on a view that begins at (40, 30) of the picture.
+  TEST_F(
+    LuaGriffCamera,
+    TheReportHoldsAllOfTheSelectionInThePicture
+  )
+  {
+    Run(R"(
+      function At(value) return function() return value end end
+      view.Left, view.Top, view.Right, view.Bottom = At(40), At(30), At(1040), At(830)
+      function view:Project(place) return {place[1] * 10 + place[2] * 2, place[3] * 10 - place[2] * 8} end
+      files['/lua/ui/game/gamemain.lua'].gameUIHidden = false
+      categories = {MOBILE = 'mobile'}
+      function EntityCategoryFilterDown(_, units) return units end
+      function Unit(blueprint, x, z)
+        return {GetPosition = function() return {x, 0, z} end, GetBlueprint = function() return blueprint end}
+      end
+      selected = {
+        Unit({SizeX = 3, SizeY = 7, SizeZ = 1.9, CollisionOffsetY = 0.3}, 10, 20),
+        Unit({SizeX = 0.7, SizeY = 0.5, SizeZ = 1.1}, 30, 24),
+      }
+      function GetSelectedUnits() return selected end
+      function Griff_Box(...) box = arg end
+      controls = {}
+      Start(New())
+      Frame()
+      words = {}
+      for at = 1, 11 do table.insert(words, string.format('%.1f', box[at])) end)");
+    // Two units about (200, 220) of the view, from the Colossus' head to the tank's right.
+    EXPECT_EQ(Str("return table.concat(words, ' ')"), "2.0 240.0 250.0 105.0 171.6 345.5 275.5 40.0 30.0 1040.0 830.0");
   }
 } // namespace
