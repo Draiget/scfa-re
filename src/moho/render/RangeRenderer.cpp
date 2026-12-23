@@ -40,6 +40,7 @@
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DEffectTechnique.h"
 #include "moho/render/d3d/ShaderVar.h"
+#include "moho/render/RangeFieldRenderer.h"
 #include "moho/render/RangeGpuRenderer.h"
 #include "moho/render/RangeRendererStartupRegistrations.h"
 #include "moho/render/RenderScale.h"
@@ -739,23 +740,21 @@ namespace
   }
 
   /**
-   * Added in our engine implementation (`range_ViewCull`): drops payloads "Cast" would draw with no effect on the
-   * image. - A volume whose (x, z) extent misses the footprint has no fragment in view.
+   * Added in our engine implementation (`range_ViewCull`, `ren_RangeOnePass`): the ground in view that rings reach,
+   * tightened to the lowest terrain there. False when the camera or the ring template gives none.
    */
-  void CullRingPayloadsToView(
+  [[nodiscard]] bool BuildGroundFootprint(
     const moho::GeomCamera3& camera,
     const moho::CHeightField* const heightField,
-    RangeExtractionPayloadVector& fillPayloads,
-    RangeExtractionPayloadVector& edgePayloads
+    RangeViewFootprint& footprint
   )
   {
     if (!sRingTemplateHeightsKnown) {
-      return;
+      return false;
     }
-    RangeViewFootprint footprint{};
     float lowerHeight = sRingTemplateLowerHeight;
     if (!BuildRangeViewFootprint(camera, lowerHeight, sRingTemplateUpperHeight, footprint)) {
-      return;
+      return false;
     }
     // A visible surface point is never below the terrain under it: the camera is above the
     // terrain, so a view ray reaching a point under the ground crosses the ground first, and the
@@ -793,6 +792,24 @@ namespace
         tighter.farPlaneBelowSlab = footprint.farPlaneBelowSlab;
         footprint = tighter;
       }
+    }
+    return true;
+  }
+
+  /**
+   * Added in our engine implementation (`range_ViewCull`): drops payloads "Cast" would draw with no effect on the
+   * image. - A volume whose (x, z) extent misses the footprint has no fragment in view.
+   */
+  void CullRingPayloadsToView(
+    const moho::GeomCamera3& camera,
+    const moho::CHeightField* const heightField,
+    RangeExtractionPayloadVector& fillPayloads,
+    RangeExtractionPayloadVector& edgePayloads
+  )
+  {
+    RangeViewFootprint footprint{};
+    if (!BuildGroundFootprint(camera, heightField, footprint)) {
+      return;
     }
 
     const auto outOfView = [&](const moho::SRangeExtractionPayload& payload) {
@@ -873,6 +890,17 @@ namespace
     RangeExtractionPayloadVector edgePayloads;
     RangeRingGeometryBuildState buildState{innerThicknessOffset, outerThicknessOffset, &fillPayloads, &edgePayloads};
     BuildRingPayloadBuffers(buildState, ringEntries.begin(), ringEntries.end());
+
+    // Added in our engine implementation (`ren_RangeOnePass`): drawn with every other batch at the end (RenderInView).
+    if (moho::RangeFieldRenderer& field = moho::RangeFieldRenderer::Get(); field.Collecting()) {
+      field.Field().AddGroup(
+        {fillPayloads.begin(), fillPayloads.end()},
+        {edgePayloads.begin(), edgePayloads.end()},
+        &ringColor.r,
+        keepShapeInStencil
+      );
+      return;
+    }
 
     if (moho::range_ViewCull) {
       CullRingPayloadsToView(cameraView, terrainRes->GetHeightField(), fillPayloads, edgePayloads);
@@ -2014,7 +2042,11 @@ namespace moho
           );
           if (selected != nullptr && scratchPayload.empty()) {
             // Nothing left to draw over the kept selection shape: clear it here.
-            scfa::gal::Device::GetInstance()->Clear(false, false, true, 0xFFFFFFFFu, 1.0f, 0);
+            if (RangeFieldRenderer& field = RangeFieldRenderer::Get(); field.Collecting()) {
+              field.Field().DropKeptShape();
+            } else {
+              scfa::gal::Device::GetInstance()->Clear(false, false, true, 0xFFFFFFFFu, 1.0f, 0);
+            }
             continue;
           }
           RenderRingBatch(
@@ -2057,6 +2089,46 @@ namespace moho
     RenderRingBatch(
       kNoRushOuterRing, *camera, *this, viewportHeadIndex, kNoRushRingColor, kNoRushInnerRing, scratchPayload
     );
+  }
+
+  void RangeRenderer::RenderInView(
+    CWldSession* const worldSession,
+    CameraImpl* const camera,
+    const unsigned int viewportHeadIndex,
+    const float alpha,
+    const RangeFieldView& view
+  )
+  {
+    // the original's optional fill (`range_Fill`) blends each batch over the ones before it
+    RangeFieldRenderer& field = RangeFieldRenderer::Get();
+    RangeViewFootprint footprint{};
+    IWldTerrainRes* const terrain = REN_GetTerrainRes();
+    if (
+      camera == nullptr || view.camera == nullptr || terrain == nullptr || range_Fill || !field.IsActive() ||
+      !BuildGroundFootprint(camera->CameraGetView(), terrain->GetHeightField(), footprint)
+    ) {
+      Render(worldSession, camera, viewportHeadIndex, alpha);
+      return;
+    }
+    if (footprint.count == 0u) {
+      return; // none of the ground a ring reaches is in view
+    }
+    RangeFieldBounds bounds{footprint.points[0].x, footprint.points[0].y, footprint.points[0].x, footprint.points[0].y};
+    for (std::uint32_t i = 1u; i < footprint.count; ++i) {
+      bounds.minX = std::min(bounds.minX, footprint.points[i].x);
+      bounds.maxX = std::max(bounds.maxX, footprint.points[i].x);
+      bounds.minZ = std::min(bounds.minZ, footprint.points[i].y);
+      bounds.maxZ = std::max(bounds.maxZ, footprint.points[i].y);
+    }
+    field.Begin();
+    Render(worldSession, camera, viewportHeadIndex, alpha);
+    if (!field.Worthwhile(bounds)) {
+      Render(worldSession, camera, viewportHeadIndex, alpha);
+      return;
+    }
+    // the template ends exactly at the highest ground: a point there found from the depth may round to just above it
+    constexpr float kHeightRounding = 0.5f;
+    field.Draw(view, bounds, sRingTemplateLowerHeight, sRingTemplateUpperHeight + kHeightRounding);
   }
 
   /**

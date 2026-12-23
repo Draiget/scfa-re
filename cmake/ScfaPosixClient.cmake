@@ -169,7 +169,8 @@ target_link_libraries(scfa_ui_art_tests PRIVATE scfa_lunasvg zlib123 gtest_main)
 add_test(NAME ui_art COMMAND scfa_ui_art_tests)
 # The interface's vector shapes (moho/ui/UiShape.h): their arithmetic alone, as the GPU repeats it; when the busy
 # spinner shows (moho/ui/UiBusy.h); which units show bars (moho/ui/UnitBars.h); and the list of interface images
-# prefetched while a game loads (moho/render/textures/UiTexturePrefetch.h).
+# prefetched while a game loads (moho/render/textures/UiTexturePrefetch.h); the range rings' grid
+# (moho/render/RangeField.h).
 add_executable(scfa_ui_shape_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ui/UiShapeTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/ui/UiShape.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/UiVecPackTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/ui/UiVecPack.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/UiRasterCacheTests.cpp"
@@ -178,7 +179,8 @@ add_executable(scfa_ui_shape_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests
   "${PROJECT_SOURCE_DIR}/src/moho/ui/UiRasterCache.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/UiBusyTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/ui/UiBusy.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/UiTexturePrefetchTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/render/textures/UiTexturePrefetchList.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/ui/UnitBarsTests.cpp")
+  "${PROJECT_SOURCE_DIR}/tests/ui/UnitBarsTests.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/RangeFieldTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/RangeField.cpp")
 target_include_directories(scfa_ui_shape_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_options(scfa_ui_shape_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
 target_link_libraries(scfa_ui_shape_tests PRIVATE gtest_main)

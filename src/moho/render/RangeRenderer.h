@@ -65,6 +65,8 @@ namespace moho
    */
   using SRangeRenderProfileMap = fa::map<fa::string, SRangeRenderProfile>;
 
+  struct RangeFieldView; // moho/render/RangeFieldRenderer.h
+
   class RangeRenderer
   {
   public:
@@ -93,6 +95,18 @@ namespace moho
      * The camera parameter is `CameraImpl`, not `Cartographic`.
      */
     void Render(CWldSession* worldSession, CameraImpl* camera, unsigned int viewportHeadIndex, float alpha);
+
+    /**
+     * Added in our engine implementation (`ren_RangeOnePass`): Render for a world view whose terrain is in the bound
+     * depth; its rings are drawn in one pass where that is on.
+     */
+    void RenderInView(
+      CWldSession* worldSession,
+      CameraImpl* camera,
+      unsigned int viewportHeadIndex,
+      float alpha,
+      const RangeFieldView& view
+    );
 
     /**
      * Rebuilds the visible-profile vector from category-name keys using the

@@ -1128,6 +1128,8 @@ set(SCFA_ENGINE_SOURCES
   moho/render/SelectionBracketGpuRenderer.cpp
   moho/render/WorldShapeGpuRenderer.cpp
   moho/render/RangeGpuRenderer.cpp
+  moho/render/RangeField.cpp
+  moho/render/RangeFieldRenderer.cpp
   moho/ui/UiWorldShapes.cpp
   moho/render/ProjectileIconRenderer.cpp
   moho/render/GpuPathSettings.cpp

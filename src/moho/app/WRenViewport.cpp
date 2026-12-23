@@ -5,6 +5,7 @@
 #include "moho/app/NetworkPanel.h"
 #include "moho/app/AppPrivate.h"
 #include "moho/render/AmbientOcclusionRenderer.h"
+#include "moho/render/RangeFieldRenderer.h"
 #include "moho/render/Atmosphere.h"
 #include "moho/render/BounceLight.h"
 #include "moho/render/GrassCover.h"
@@ -1857,7 +1858,13 @@ void moho::WRenViewport::RenderWorldView(
       // Added in our engine implementation (ren_Hdr): the rings keep the 8-bit picture's
       // colours (HdrRenderer).
       moho::HdrRenderer::Get().BeginInterface();
-      mRangeRenderer.Render(rangeSession, rangeCamera, static_cast<unsigned int>(head), moho::REN_GetSimDeltaSeconds());
+      mRangeRenderer.RenderInView(
+        rangeSession,
+        rangeCamera,
+        static_cast<unsigned int>(head),
+        moho::REN_GetSimDeltaSeconds(),
+        moho::RangeFieldView{mCam, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y}
+      );
       moho::HdrRenderer::Get().EndInterface();
     }
   }
