@@ -37,6 +37,7 @@
 
 #include "ResourcesVulkan.h"
 #include "VulkanCore.h"
+#include "VulkanPassClear.h"
 #include "GpuDrivenVulkan.h"
 #include "VulkanSurfaceLifecycle.h"
 #include <memory>
@@ -404,8 +405,23 @@ namespace scfa::gal
     void CollectCompleted();
     void AcquireNextImages();
 
+    /** The views the bound targets are drawn in through, null for one there isn't, and a pass's size. */
+    struct PassTargets
+    {
+      VkImageView color = VK_NULL_HANDLE;
+      VkImageView depth = VK_NULL_HANDLE;
+      vulkan::TrackedImage* colorImage = nullptr;
+      vulkan::TrackedImage* depthImage = nullptr;
+      std::uint32_t width = 1U;
+      std::uint32_t height = 1U;
+    };
+
+    [[nodiscard]] PassTargets BoundTargets();
+    /** Whether the pass that is being recorded draws in `targets`. */
+    [[nodiscard]] bool RendersTo(const PassTargets& targets) const noexcept;
     void EndRendering();
-    void BeginRendering();
+    /** Begins a pass in the bound targets unless one goes on there; a new one begins with `clear`, when given. */
+    void BeginRendering(const vulkan::PassClear* clear = nullptr);
     void Transition(vulkan::TrackedImage& image, VkImageLayout layout);
     /** To TRANSFER_DST for a copy into `image`, or a barrier after the transfer write that left it there. */
     void TransitionForTransferWrite(vulkan::TrackedImage& image);
