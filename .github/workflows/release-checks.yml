@@ -1,10 +1,10 @@
 name: Release checks
 
-# Tests of what makes a release, on every change to it: the version a build reports (cmake/ScfaBuildInfo.cmake) and
-# the release scripts (tools/release). scfa-re-setup, the release signing tool and the updater inside the game are the
-# engine's own C++ since issue #648 (tools/setup, tools/release-sign, src/update). The setup job builds and runs
-# scfa_setup_tests on Windows (DPAPI, shortcuts, the registry, files swapped in); the Linux client job runs them on
-# Linux, with scfa_online_tests and scfa_lua_tests.
+# Tests of what makes a release, on every change to it: the version a build reports (cmake/ScfaBuildInfo.cmake), the
+# release scripts (tools/release) and the fit of the stored profile to the build folder (tools/pgo). scfa-re-setup,
+# the release signing tool and the updater inside the game are the engine's own C++ since issue #648 (tools/setup,
+# tools/release-sign, src/update). The setup job builds and runs scfa_setup_tests on Windows (DPAPI, shortcuts, the
+# registry, files swapped in); the Linux client job runs them on Linux, with scfa_online_tests and scfa_lua_tests.
 on:
   push:
     branches: [master]
@@ -12,6 +12,7 @@ on:
       - "cmake/ScfaBuildInfo.cmake"
       - "cmake/ScfaLuaArchive.cmake"
       - "cmake/ScfaDataArchive.cmake"
+      - "cmake/ScfaPgoRemap.cmake"
       - "tests/release/**"
       - "tests/setup/**"
       - "tools/release/**"
@@ -19,6 +20,7 @@ on:
       - "tools/release-sign/**"
       - "tools/fa-lua/**"
       - "tools/ui-vec/**"
+      - "tools/pgo/**"
       - "data/fa-lua/**"
       - "src/update/**"
       - "src/online/**"
@@ -60,6 +62,20 @@ jobs:
         run: python -m unittest discover -s tools/fa-lua -p "test_*.py"
       - name: The interface's vector picture pack (scfa-vec.bin)
         run: python -m unittest discover -s tools/ui-vec -p "test_*.py"
+      # The round trip through llvm-profdata must run, not be skipped: Linux installs the tool when the runner lacks
+      # it and then requires it. A Windows runner without LLVM gets a warning and the tests that need no tool.
+      - name: The stored profile's fit to the build folder (tools/pgo/remap_profile.py)
+        shell: bash
+        run: |
+          needed=1
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            command -v llvm-profdata-18 >/dev/null || command -v llvm-profdata >/dev/null ||
+              { sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends llvm-18; }
+          elif [ ! -f "/c/Program Files/LLVM/bin/llvm-profdata.exe" ] && ! command -v llvm-profdata >/dev/null; then
+            needed=0
+            echo "::warning::no llvm-profdata on this runner: the round trip through it was not tested here"
+          fi
+          SCFA_PGO_TEST_NEEDS_PROFDATA=$needed python -m unittest discover -s tools/pgo -p "test_*.py" -v
 
   # scfa-re-setup's tests on Windows, built as the nightly builds setup (clang-cl, the same pin as the Network links
   # and Replay check workflows). They don't link the engine, so a runner without the game's DLLs runs them.

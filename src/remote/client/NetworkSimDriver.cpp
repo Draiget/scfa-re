@@ -130,6 +130,7 @@ namespace scfa::remote::client
     std::int32_t net_ClientPredictMaxLead = 8;
     std::int32_t net_ClientPredictSmoothMs = 150;
     std::int32_t net_ClientPredictPoses = 1;
+    std::int32_t net_ClientPredictAir = 1;
     std::int32_t net_ClientPredictWalk = 1;
     std::int32_t net_ClientPredictShotsMs = 300;
     std::int32_t net_ClientPredictTrace = 0;
@@ -156,6 +157,12 @@ namespace scfa::remote::client
       "Server-mode games: 1 (default) draws your own units' bodies and animation where they are predicted; 0 moves "
       "only their position (selection ring, bars) and leaves the body on the display's beat.",
       &net_ClientPredictPoses
+    );
+    moho::TConVar<std::int32_t> gTConVar_net_ClientPredictAir(
+      "net_ClientPredictAir",
+      "Server-mode games: 1 (default) shows your own gunships ahead too while they are under way, flown by the sim's "
+      "rule for aircraft that hover; 0 shows every aircraft with everything else.",
+      &net_ClientPredictAir
     );
     moho::TConVar<std::int32_t> gTConVar_net_ClientPredictTrace(
       "net_ClientPredictTrace",
@@ -634,6 +641,7 @@ namespace scfa::remote::client
     config.enabled = net_ClientPredict != 0;
     config.maxLeadBeats = std::clamp<std::int32_t>(net_ClientPredictMaxLead, 0, 30);
     config.smoothSeconds = static_cast<float>(std::clamp<std::int32_t>(net_ClientPredictSmoothMs, 0, 2000)) / 1000.0f;
+    config.leadAircraft = net_ClientPredictAir != 0;
     if (config == mPredict.Config() && mPredictLogged != 0u) {
       return;
     }
@@ -2299,6 +2307,10 @@ namespace scfa::remote::client
     }
     order.move = (moves || patrol) && ground;
     order.guess = patrol;
+    order.engages =
+      type == EUnitCommandType::UNITCOMMAND_AggressiveMove || type == EUnitCommandType::UNITCOMMAND_FormAggressiveMove;
+    order.inFormation = type == EUnitCommandType::UNITCOMMAND_FormMove ||
+      type == EUnitCommandType::UNITCOMMAND_FormAggressiveMove || type == EUnitCommandType::UNITCOMMAND_FormPatrol;
     order.queued = !clear;
     order.stop = clear && type == EUnitCommandType::UNITCOMMAND_Stop;
     order.approach = !order.move && havePoint && IsApproachOrder(type);
