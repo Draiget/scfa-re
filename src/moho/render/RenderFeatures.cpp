@@ -465,7 +465,9 @@ namespace moho::render
         for (int level = 0; level <= top; ++level) {
           LuaPlus::LuaObject stateEntry;
           stateEntry.AssignNewTable(state, 0, 0);
-          stateEntry.SetString("text", feature.states[static_cast<std::size_t>(level)].text.c_str());
+          const FeatureState& shown = feature.states[static_cast<std::size_t>(level)];
+          const std::string text = shown.detail != nullptr ? shown.text + shown.detail() : shown.text;
+          stateEntry.SetString("text", text.c_str());
           stateEntry.SetString("key", feature.states[static_cast<std::size_t>(level)].key.c_str());
           stateEntry.SetString("value", feature.states[static_cast<std::size_t>(level)].value.c_str());
           stateEntry.SetNumber("level", static_cast<float>(level));

@@ -96,11 +96,15 @@ namespace moho
   }
 
   float REN_RequestedRenderScale(
-    const float width,
-    const float height
+    const float viewWidth,
+    const float viewHeight,
+    const int windowWidth,
+    const int windowHeight
   )
   {
-    const float own = ren_RenderScale <= 0.0f ? scfa::gal::AutomaticRenderScale(width, height) : ren_RenderScale;
+    const float own = scfa::gal::RequestedRenderScale(
+      ren_RenderScale, scfa::gal::DefaultRenderShare(windowWidth, windowHeight), viewWidth, viewHeight
+    );
     return REN_BackdropScaleFor(REN_BackdropActive(), own, ren_BackdropScale);
   }
 

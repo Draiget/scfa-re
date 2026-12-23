@@ -300,6 +300,19 @@ do
                     video.items = kept
                 end
             end
+            if info.api ~= '' and info.api == syncedApi then
+                -- A state can say what it gives in the window as it is now (Render resolution's Default).
+                for _, feature in info.features do
+                    local item = optionItemMap[feature.key]
+                    if item and item.renderFeature and item.custom and item.custom.states then
+                        for index, state in feature.states do
+                            if item.custom.states[index] then
+                                item.custom.states[index].text = state.text
+                            end
+                        end
+                    end
+                end
+            end
             if info.api ~= '' and info.api ~= syncedApi then
                 syncedApi = info.api
                 local video = data and data.video

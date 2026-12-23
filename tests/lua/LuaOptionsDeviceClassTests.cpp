@@ -82,8 +82,9 @@ namespace
         function SetCustomData(key, custom, default) optionItemMap[key].default = default end
         -- The engine (RenderFeatures.cpp): two registered entries and the options that start by the class.
         api, class, olderProfile = 'vulkan', 'low', 'medium'
+        picture = ' (2880x1620)' -- what Default draws in the window as it is
         local starting = {
-          render_scale = { lowest = '0', low = '0', medium = '100', high = '100' },
+          render_scale = { lowest = '0', low = '0', medium = '-1', high = '-1' },
           fps_limit = { lowest = 'fps60', low = 'fps60', medium = 'off', high = 'off' },
           mainmenu_bgmovie = { lowest = 'false', low = 'false', medium = 'true', high = 'true' },
           scfa_menu_battle = { lowest = 'false', low = 'false', medium = 'true', high = 'true' },
@@ -92,7 +93,7 @@ namespace
         local function Feature(key, numeric, keys)
           local states = {}
           for index, text in keys do
-            table.insert(states, { text = text, key = text, value = '', level = index - 1 })
+            table.insert(states, { text = text == '-1' and 'Default' .. picture or text, key = text, value = '', level = index - 1 })
           end
           return { key = key, title = key, tip = '', console = '', after = '', numericKeys = numeric,
             restart = false, formerKey = '', default = starting[key][class], states = states }
@@ -102,7 +103,7 @@ namespace
           return {
             api = api, rayTracing = true,
             features = {
-              Feature('render_scale', true, { '0', '100', '75' }),
+              Feature('render_scale', true, { '-1', '0', '100', '75' }),
               Feature('fps_limit', false, { 'off', 'fps60', 'fps120' }),
             },
             device = { class = class, reason = '', olderProfile = olderProfile, options = starting },
@@ -140,8 +141,32 @@ namespace
   )
   {
     Run("class = 'high'");
-    EXPECT_EQ(Str("return Held()"), "100 off true true 1");
+    EXPECT_EQ(Str("return Held()"), "-1 off true true 1");
     EXPECT_TRUE(Bool("return optionItemMap.mainmenu_bgmovie.default"));
+  }
+
+  // Render resolution: a new profile starts on Default (-1), one that holds 100% keeps it.
+  TEST_F(
+    LuaOptionsDeviceClass,
+    DefaultIsForProfilesThatHoldNoRenderResolution
+  )
+  {
+    Run("class = 'medium' olderProfile = 'medium'");
+    EXPECT_EQ(Str("return Held()"), "-1 off true true 1");
+    EXPECT_EQ(Str("return type(profile.options.render_scale)"), "number");
+    Run("profile = { options = { render_scale = 100 }, scfa_device_class = 'medium' }");
+    EXPECT_EQ(Str("return tostring(GetCurrent().render_scale)"), "100");
+  }
+
+  TEST_F(
+    LuaOptionsDeviceClass,
+    DefaultSaysThePictureOfTheWindowAsItIs
+  )
+  {
+    Run("GetOptionsData()");
+    EXPECT_EQ(Str("return optionItemMap.render_scale.custom.states[1].text"), "Default (2880x1620)");
+    Run("picture = ' (1920x1080)' GetOptionsData()");
+    EXPECT_EQ(Str("return optionItemMap.render_scale.custom.states[1].text"), "Default (1920x1080)");
   }
 
   // A phone or tablet without ray tracing hardware was in the Low class before there was a lowest one: the game's own

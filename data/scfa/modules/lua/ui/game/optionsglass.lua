@@ -657,6 +657,9 @@ function Build(panel, dialog, onPlace)
         end
     end
 
+    view.root = panel
+    view.Repaint = view.Paint
+
     OnWheel = function(event)
         local rows = CurrentRows()
         local to = Scroll(rows, Geometry(), event.WheelRotation > 0 and -1 or 1)

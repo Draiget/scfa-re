@@ -1,0 +1,66 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+// The share of the window the 3D picture is drawn at (src/scfa/gal/backends/common/RenderScale.h): the arithmetic only,
+// so it runs on every system; the passes themselves are RenderScaleTests.cpp's.
+
+#include <cstdint>
+
+#include <gtest/gtest.h>
+
+#include "scfa/gal/backends/common/RenderScale.h"
+
+namespace
+{
+  using scfa::gal::DefaultRenderShare;
+  using scfa::gal::RenderScaleExtent;
+  using scfa::gal::RequestedRenderScale;
+
+  // The picture each window gets on Default, as DefaultRenderShare's table says.
+  TEST(
+    RenderShare,
+    DefaultIsThreeQuartersButAtLeastFullHd
+  )
+  {
+    struct Case
+    {
+      int windowWidth;
+      int windowHeight;
+      std::uint32_t pictureWidth;
+      std::uint32_t pictureHeight;
+    };
+    for (const Case& one : {
+           Case{3840, 2160, 2880, 1620},
+           Case{2560, 1440, 1920, 1080},
+           Case{1920, 1080, 1920, 1080},
+           Case{2127, 1200, 1920, 1084}, // rounded up: not one pixel under Full HD
+           Case{1280, 800, 1280, 800},
+           Case{3440, 1440, 2580, 1080},
+           Case{2560, 1664, 1920, 1248},
+           Case{2560, 1080, 2560, 1080}, // three quarters would leave 810 lines
+           Case{1440, 2560, 1080, 1920}, // turned on its side
+           Case{1080, 1920, 1080, 1920},
+           Case{2240, 1260, 1920, 1080}, // three quarters would be less than Full HD
+         }) {
+      const float share = DefaultRenderShare(one.windowWidth, one.windowHeight);
+      EXPECT_EQ(RenderScaleExtent(static_cast<std::uint32_t>(one.windowWidth), share), one.pictureWidth)
+        << one.windowWidth << "x" << one.windowHeight;
+      EXPECT_EQ(RenderScaleExtent(static_cast<std::uint32_t>(one.windowHeight), share), one.pictureHeight)
+        << one.windowWidth << "x" << one.windowHeight;
+    }
+    EXPECT_FLOAT_EQ(DefaultRenderShare(0, 0), 1.0f); // no window yet
+  }
+
+  TEST(
+    RenderShare,
+    WhatThePlayerChoseWins
+  )
+  {
+    const float share = DefaultRenderShare(3840, 2160);
+    EXPECT_FLOAT_EQ(RequestedRenderScale(-1.0f, share, 3840.0f, 2160.0f), 0.75f);
+    EXPECT_FLOAT_EQ(RequestedRenderScale(1.0f, share, 3840.0f, 2160.0f), 1.0f);
+    EXPECT_FLOAT_EQ(RequestedRenderScale(0.5f, share, 3840.0f, 2160.0f), 0.5f);
+    EXPECT_FLOAT_EQ(
+      RequestedRenderScale(0.0f, share, 3840.0f, 2160.0f), scfa::gal::AutomaticRenderScale(3840.0f, 2160.0f)
+    );
+  }
+} // namespace

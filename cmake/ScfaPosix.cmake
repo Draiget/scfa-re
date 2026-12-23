@@ -891,6 +891,10 @@ function(_scfa_linux_portable_test target test)
 endfunction()
 _scfa_linux_portable_test(scfa_shadow_fit_tests shadow_stable_fit tests/render/ShadowStableFitTests.cpp tests/render/ShadowCasterRegionTests.cpp)
 _scfa_linux_portable_test(scfa_adapter_pick_tests adapter_pick tests/gal/AdapterPickTests.cpp)
+# The share of the window the 3D picture is drawn at.
+_scfa_linux_portable_test(scfa_render_share_tests render_share tests/renderscale/RenderShareTests.cpp)
+set_target_properties(scfa_render_share_tests PROPERTIES FOLDER "Tests/Render")
+set_tests_properties(render_share PROPERTIES LABELS "Render")
 _scfa_linux_portable_test(scfa_append_capped_tests append_capped tests/render/AppendCappedTests.cpp)
 # The /NUMA node search with the CPU counts large Linux hosts report (issue #639).
 _scfa_linux_portable_test(scfa_numa_node_search_tests numa_node_search tests/sim/NumaNodeSearchTests.cpp)

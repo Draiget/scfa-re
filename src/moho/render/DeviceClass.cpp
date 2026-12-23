@@ -7,6 +7,8 @@
 #include <cstdio>
 #include <iterator>
 
+#include "platform/PlatformDefines.h"
+
 namespace moho::render
 {
   namespace
@@ -20,9 +22,15 @@ namespace moho::render
     };
 
     constexpr StartingOption kStartingOptions[] = {
-      // A phone's screen has 2.5 to 4.5 million pixels, more than its graphics chip can draw for long: the world is
-      // drawn smaller, the interface stays sharp. 0 is Automatic.
+    // A phone's screen has 2.5 to 4.5 million pixels, more than its graphics chip can draw for long: the world is
+    // drawn smaller, the interface stays sharp. 0 is Automatic. The other classes start on -1, Default
+    // (scfa::gal::DefaultRenderShare): above Full HD the full size costs more than it shows, 8.3 million pixels at
+    // 3840x2160 where Default draws 4.7.
+#if SCFA_PLATFORM_ANDROID // a phone's profile from before the classes holds 100, which moves on to Low's state
       {"render_scale", {"0", "0", "100", "100"}},
+#else
+      {"render_scale", {"0", "0", "-1", "-1"}},
+#endif
       // Phones show 90 or 120 pictures a second, which doubles the work, and with it the heat, for nothing in a game
       // of ten steps a second.
       {"fps_limit", {"fps60", "fps60", "off", "off"}},

@@ -3,6 +3,7 @@
 #include "moho/render/RenderScale.h"
 
 #include <cctype>
+#include <cstdint>
 #include <string>
 
 #include "scfa/core/utils/Logging.h"
@@ -13,6 +14,7 @@
 #include "moho/misc/StartupHelpers.h"
 #include "moho/render/Backdrop.h"
 #include "moho/render/FxaaRenderer.h"
+#include "moho/render/HdrRenderer.h"
 #include "moho/render/PostRenderer.h"
 #include "moho/render/ID3DDepthStencil.h"
 #include "moho/render/ID3DRenderTarget.h"
@@ -80,9 +82,11 @@ namespace moho
         ren_RenderScale = 0.5f;
       } else if (value == "auto") {
         ren_RenderScale = 0.0f;
+      } else if (value == "default") {
+        ren_RenderScale = -1.0f;
       } else {
         scfa::Warnf(
-          "/renderscale %s is not auto, 100, 85, 75, 67 or 50; the render scale stays at %.2f",
+          "/renderscale %s is not default, auto, 100, 85, 75, 67 or 50; the render scale stays at %.2f",
           value.c_str(),
           ren_RenderScale
         );
@@ -105,6 +109,18 @@ namespace moho
     HeadState gHeads[2];
   } // namespace
 
+  namespace
+  {
+    // HDR lighting takes the head's full-size targets and stays off while the world is drawn into smaller ones
+    // (RenderWorldView). A scale the player chose does that; Default, which nobody chose, leaves HDR its full size.
+    // Temporal anti-aliasing scales within the full-size targets, so there both work.
+    [[nodiscard]] bool HdrKeepsDefaultFullSize()
+    {
+      scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+      return ren_Hdr != 0 && !TemporalAA::Get().IsActive() && device != nullptr && HdrRenderer::DeviceCanDraw(*device);
+    }
+  } // namespace
+
   float REN_GetRenderScaleFactor(
     const int windowWidth,
     const int windowHeight
@@ -115,9 +131,31 @@ namespace moho
     if (TemporalAA::Get().IsActive()) {
       return 1.0f;
     }
-    return scfa::gal::RenderScaleFactorFor(
-      REN_RequestedRenderScale(static_cast<float>(windowWidth), static_cast<float>(windowHeight))
-    );
+    if (ren_RenderScale < 0.0f && HdrKeepsDefaultFullSize()) {
+      return scfa::gal::RenderScaleFactorFor(REN_BackdropScaleFor(REN_BackdropActive(), 1.0f, ren_BackdropScale));
+    }
+    return scfa::gal::RenderScaleFactorFor(REN_RequestedRenderScale(
+      static_cast<float>(windowWidth), static_cast<float>(windowHeight), windowWidth, windowHeight
+    ));
+  }
+
+  std::string REN_DefaultPictureText()
+  {
+    CD3DDevice* const device = D3D_GetDevice();
+    if (device == nullptr) {
+      return std::string();
+    }
+    const int width = device->GetHeadWidth(0U);
+    const int height = device->GetHeadHeight(0U);
+    if (width <= 0 || height <= 0) {
+      return std::string();
+    }
+    const float share =
+      scfa::gal::RenderScaleFactorFor(HdrKeepsDefaultFullSize() ? 1.0f : scfa::gal::DefaultRenderShare(width, height));
+    const auto side = [share](const int pixels) {
+      return std::to_string(scfa::gal::RenderScaleExtent(static_cast<std::uint32_t>(pixels), share));
+    };
+    return " (" + side(width) + "x" + side(height) + ")";
   }
 
   namespace
@@ -162,7 +200,11 @@ namespace moho
       pass.PrepareFastScale(*galDevice);
 #endif
     if (!pass.Prepare(
-          *galDevice, static_cast<std::uint32_t>(windowWidth), static_cast<std::uint32_t>(windowHeight), factor
+          *galDevice,
+          static_cast<std::uint32_t>(head),
+          static_cast<std::uint32_t>(windowWidth),
+          static_cast<std::uint32_t>(windowHeight),
+          factor
         )) {
       return false;
     }

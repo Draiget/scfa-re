@@ -47,6 +47,7 @@
 #include "moho/ui/UiRuntimeTypes.h"
 #include "moho/unit/core/UserUnit.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdlib>
 #include <optional>
@@ -1534,12 +1535,28 @@ namespace
   class ScaledWorldScope;
   ScaledWorldScope* sScaledWorldScope = nullptr;
 
+  // A view is skipped when its slot-9 query answers true, when slot 12 does (so
+  // every minimap is left to the cartographic pass and never gets the 3D
+  // world/fog pass), when it belongs to another head, and, under
+  // `ren_HideSecondary`, when it is not the first view.
+  [[nodiscard]] bool DrawsWorldOn(
+    const moho::SWorldViewInfo& worldView,
+    const int head,
+    const moho::SWorldViewInfo* const begin
+  )
+  {
+    return worldView.mView != nullptr && !worldView.mView->Func2() && !worldView.mView->CanShake() &&
+      worldView.mHead == head && !(moho::ren_HideSecondary && &worldView != begin);
+  }
+
   // Scaled drawing of the world loop: begins when the level asks for it, always puts the engine's lanes back, even when
   // the loop throws.
   class ScaledWorldScope
   {
   public:
+    // `hasWorld`: a head without a 3D view needs no smaller targets.
     ScaledWorldScope(
+      const bool hasWorld,
       moho::CD3DDevice& device,
       const int head,
       std::shared_ptr<moho::CD3DRenderTarget>& primary,
@@ -1551,7 +1568,7 @@ namespace
       , mSecondary(secondary)
       , mViewportDepth(viewportDepth)
     {
-      if (moho::REN_BeginScaledWorld(mFrame, device, head, primary, secondary, viewportDepth)) {
+      if (hasWorld && moho::REN_BeginScaledWorld(mFrame, device, head, primary, secondary, viewportDepth)) {
         sActiveScaledWorld = &mFrame;
       }
       sScaledWorldScope = this;
@@ -1707,18 +1724,7 @@ void moho::WRenViewport::RenderWorldView(
   const bool regenerateShoreline
 )
 {
-  if (worldView->mView == nullptr) {
-    return;
-  }
-
-  // A view is skipped when its slot-9 query answers true, when slot 12 does (so
-  // every minimap is left to the cartographic pass and never gets the 3D
-  // world/fog pass), when it belongs to another head, and, under
-  // `ren_HideSecondary`, when it is not the first view.
-  if (
-    worldView->mView->Func2() || worldView->mView->CanShake() || worldView->mHead != head ||
-    (moho::ren_HideSecondary && worldView != begin)
-  ) {
+  if (!DrawsWorldOn(*worldView, head, begin)) {
     return;
   }
 
@@ -1750,7 +1756,13 @@ void moho::WRenViewport::RenderWorldView(
     moho::TemporalAA& taa = moho::TemporalAA::Get();
     worldView == begin && !RenderAdditionsDisabled() && !taa.PreviewRender() && taa.IsActive()
   ) {
-    mCam = taa.Jitter(*mCam, static_cast<bool>(mPrimaryTargetLocks[mHead]));
+    moho::CD3DDevice* const device = moho::D3D_GetDevice();
+    mCam = taa.Jitter(
+      *mCam,
+      static_cast<bool>(mPrimaryTargetLocks[mHead]),
+      device->GetHeadWidth(static_cast<unsigned int>(mHead)),
+      device->GetHeadHeight(static_cast<unsigned int>(mHead))
+    );
   }
   // Added in our engine implementation (ren_GeometryDebug): the camera the ground's mesh is made for.
   const moho::GeomCamera3* const groundMeshCamera = mCam;
@@ -2493,12 +2505,12 @@ void moho::WRenViewport::Render(
   // targets (the head, the viewport's frame-copy and normal targets and the view rectangles are swapped for scaled
   // ones) and each view is upscaled into the back buffer when its world is done; the frames drawn above and everything
   // after the loop (cartographic view, interface, bloom) stay at the window's size.
+  const bool hasWorld = std::any_of(begin, end, [head, begin](const SWorldViewInfo& worldView) {
+    return DrawsWorldOn(worldView, head, begin);
+  });
   ScaledWorldScope scaledWorld(
-    *device, head, mPrimaryTargetLocks[head], mSecondaryTargetLocks[head], mDepthStencilLocks[head]
+    hasWorld, *device, head, mPrimaryTargetLocks[head], mSecondaryTargetLocks[head], mDepthStencilLocks[head]
   );
-  if (begin == end) {
-    scaledWorld.Finish(nullptr);
-  }
 
   gWorldDrawnThisFrame = false;
   for (SWorldViewInfo* worldView = begin; worldView != end; ++worldView) {

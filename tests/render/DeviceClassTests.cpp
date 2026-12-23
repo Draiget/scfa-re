@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include "moho/render/DeviceClass.h"
+#include "platform/PlatformDefines.h"
 
 using moho::render::ClassifyDevice;
 using moho::render::ClassifyGpu;
@@ -212,6 +213,10 @@ namespace
   )
   {
     EXPECT_STREQ(StartingStateKey("render_scale", DeviceClass::Low), "0");
+#if !SCFA_PLATFORM_ANDROID // whose Medium and High keep the 100 % a phone's older profile is compared with
+    EXPECT_STREQ(StartingStateKey("render_scale", DeviceClass::Medium), "-1"); // Default: at least Full HD
+    EXPECT_STREQ(StartingStateKey("render_scale", DeviceClass::High), "-1");
+#endif
     EXPECT_STREQ(StartingStateKey("fps_limit", DeviceClass::Low), "fps60");
     EXPECT_STREQ(StartingStateKey("scfa_menu_battle", DeviceClass::Low), "false");
     EXPECT_STREQ(StartingStateKey("mainmenu_bgmovie", DeviceClass::Low), "false");
