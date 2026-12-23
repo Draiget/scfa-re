@@ -303,7 +303,7 @@ function(scfa_list_checkout)
 
   # tests/launch/CleanRules.cpp fails when a command leaves its files elsewhere. Not the whole of tmp/: others
   # wait for the locks in it, and other tools keep their files there.
-  foreach(folder build-info build-settings coverage linters logs perf python release replays)
+  foreach(folder build-info build-settings coverage ctest-options linters logs perf python release replays)
     set(who "${user}")
     scfa_lock_file(lock "tmp/${folder}") # `check` and `test replays` have theirs while they work
     scfa_glob_pattern(pattern "${lock}")

@@ -21,7 +21,7 @@
 set(SCFA_NEEDS python3)
 
 function(scfa_coverage)
-  scfa_build_tests(coverage failure)
+  scfa_build_tests(coverage coverage failure ${ARGV})
   scfa_build_folder(coverage folder)
   set(results tmp/coverage)
   scfa_own_folder("${results}")

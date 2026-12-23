@@ -410,14 +410,38 @@ TEST(
       EXPECT_FALSE(said.contains("--dry-run")) << words << " hands the word on, and would start the command: " << said;
     }
   }
-  // Further behind it is a word of ctest's or of the game's.
-  EXPECT_TRUE(rules::Prints(script + "test debug -N --dry-run").contains("-N --dry-run"));
+  // Further behind it is a word of the game's.
+  EXPECT_TRUE(rules::Prints(script + "--dry-run play debug /windowed --dry-run").contains("/windowed --dry-run"));
   // As this computer, whose `test release` runs this test: ctest works in the folder at that moment. That stops a
   // build, and no dry run. With -R nothing asks Git for the change.
   const std::string own = rules::Prints(
     "-P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- --dry-run test release -R launch"
   );
   EXPECT_TRUE(own.contains("cmake --build")) << own;
+}
+
+// ctest reads its options after the build, which takes minutes. So the commands that hand options on ask it before.
+TEST(
+  Programs,
+  AnOptionThatCtestDoesNotTakeStopsBeforeTheBuild
+)
+{
+  // As dry runs: without the rule, none starts a build.
+  const std::string script =
+    "-DSCFA_HOST=linux-x64 -P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- --dry-run ";
+  for (const std::string command : {"test dev", "test release", "test races", "test memory", "coverage"}) {
+    for (const std::string wrong : {"--processor x86-sse2", "-R launch --no-such-option", "--repeat nonsense", "-R"}) {
+      const std::string words = command + " " + wrong;
+      const std::string said = rules::Prints(script + words);
+      EXPECT_TRUE(said.contains("nothing was built") && said.contains("Its arguments: ")) << words << ": " << said;
+      EXPECT_FALSE(said.contains("cmake --")) << words << " builds first: " << said;
+    }
+    for (const std::string right : {"-R launch", "--rerun-failed", "-R \"a;b[c]d|e\" -E f"}) {
+      const std::string words = command + " " + right;
+      const std::string said = rules::Prints(script + words);
+      EXPECT_TRUE(said.contains("cmake --build")) << words << ": " << said;
+    }
+  }
 }
 
 // Each system builds each of its programs alone, says where it is, and hands -D on to configure. Only Windows has the

@@ -25,7 +25,7 @@ list(APPEND SCFA_TEST_PARTS memory)
 set(SCFA_TEST_FINDER_memory scfa_changed_code)
 
 function(scfa_test_memory)
-  scfa_build_tests(memory failure)
+  scfa_build_tests("test memory" memory failure ${ARGV})
   scfa_build_folder(memory folder)
   if(EXISTS "${SCFA_ROOT}/${folder}/CMakeCache.txt")
     scfa_cached("${folder}" SCFA_ASAN_NOT_SEEN not_seen) # by cmake/ScfaAddressSanitizer.cmake

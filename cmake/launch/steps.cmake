@@ -116,6 +116,18 @@ function(scfa_command_line out)
   set(${out} "${line}" PARENT_SCOPE)
 endfunction()
 
+# Ends the script when an argument is a word that execute_process would read as its own: `test -R COMMAND cmake` would
+# start a second program.
+function(scfa_refuse_cmake_words)
+  foreach(argument IN LISTS ARGN)
+    if(argument MATCHES "^(COMMAND(_ECHO|_ERROR_IS_FATAL)?|WORKING_DIRECTORY|TIMEOUT|ENCODING|RESULTS?_VARIABLE|\
+(ECHO_)?(OUTPUT|ERROR)_VARIABLE|(INPUT|OUTPUT|ERROR)_FILE|(OUTPUT|ERROR)_(QUIET|STRIP_TRAILING_WHITESPACE))$")
+      message("CMake cannot hand on the word ${argument}. In a regular expression, write (${argument}).")
+      scfa_exit(2)
+    endif()
+  endforeach()
+endfunction()
+
 # Prints a command, runs it in the checkout's root and sets <status_out> to its exit status. All that it writes is
 # shown: it is what the person asked for, or a few lines, or has a short form of its own.
 function(scfa_try status_out)
@@ -153,16 +165,11 @@ function(scfa_try_logged status_out log text_out)
       list(REMOVE_AT command 0)
       list(PREPEND command "${bin}/${program}")
     endif()
+    scfa_refuse_cmake_words(${command})
     # A quoted variable is one argument, whatever is in it. Only the variables' names are read as code.
     set(arguments "")
     set(count 0)
     foreach(argument IN LISTS command)
-      if(argument MATCHES "^(COMMAND(_ECHO|_ERROR_IS_FATAL)?|WORKING_DIRECTORY|TIMEOUT|ENCODING|RESULTS?_VARIABLE|\
-(ECHO_)?(OUTPUT|ERROR)_VARIABLE|(INPUT|OUTPUT|ERROR)_FILE|(OUTPUT|ERROR)_(QUIET|STRIP_TRAILING_WHITESPACE))$")
-        # execute_process would read it as its own word: `test -R COMMAND cmake` would start a second program.
-        message("CMake cannot hand on the word ${argument}. In a regular expression, write (${argument}).")
-        scfa_exit(2)
-      endif()
       scfa_unpack(argument_${count} "${argument}")
       string(APPEND arguments " \"\${argument_${count}}\"")
       math(EXPR count "${count} + 1")
@@ -747,9 +754,40 @@ function(scfa_remove_outdated_tests folder)
   endforeach()
 endfunction()
 
+# Ends the script when ctest refuses one of the other arguments, which are options for it behind `scfa <command>`. ctest
+# itself is asked, in an empty folder, as it reads them only after everything was built. A dry run asks too.
+function(scfa_check_test_options command)
+  if(NOT ARGN)
+    return()
+  endif()
+  scfa_refuse_cmake_words(${ARGN})
+  # --show-only comes first: behind an option without its value, an older ctest would take it for the value.
+  # Not locked: ctest only makes an empty folder of its own there, so that two commands may ask at once.
+  set(folder "${SCFA_ROOT}/tmp/ctest-options")
+  file(MAKE_DIRECTORY "${folder}")
+  get_filename_component(bin "${CMAKE_COMMAND}" DIRECTORY)
+  set(arguments "")
+  set(count 0)
+  foreach(argument IN LISTS ARGN)
+    scfa_unpack(argument_${count} "${argument}")
+    string(APPEND arguments " \"\${argument_${count}}\"")
+    math(EXPR count "${count} + 1")
+  endforeach()
+  cmake_language(EVAL CODE "execute_process(COMMAND \"\${bin}/ctest\" --show-only ${arguments}
+    WORKING_DIRECTORY \"\${folder}\" RESULT_VARIABLE status OUTPUT_QUIET ERROR_VARIABLE text)")
+  if(NOT status EQUAL 0)
+    string(REGEX REPLACE "CMake Error: |Run 'ctest --help' for all supported options\\." "" text "${text}")
+    string(STRIP "${text}" text)
+    scfa_pack(text "${text}")
+    scfa_refuse("${command}" "ctest does not take these options, so nothing was built: ${text}")
+  endif()
+endfunction()
+
 # Builds <profile>, whose build preset names tests and goes on after a failure. Sets <failure> like scfa_try_build; the
-# tests of what did not build have no program then, so that ctest counts them as failed and runs the others.
-function(scfa_build_tests profile failure)
+# tests of what did not build have no program then, so that ctest counts them as failed and runs the others. The other
+# arguments are the options for ctest that `scfa <command>` got, which are looked at first.
+function(scfa_build_tests command profile failure)
+  scfa_check_test_options("${command}" ${ARGN})
   scfa_try_build("${profile}" _failure files)
   if(_failure)
     scfa_build_folder("${profile}" folder)
