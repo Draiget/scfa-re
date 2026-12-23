@@ -1025,6 +1025,12 @@ function TapKind()
     Griff_Answer(kind)
 end
 
+--- A tap on the map while a command mode is armed: Yes where it was for the key action that waits for one, which has run
+--- (griffkeys.lua), No where it is FAF's click.
+function TapForKey()
+    Griff_Answer(import('/scfa/modules/lua/ui/griff/griffkeys.lua').Tapped() and Yes or No)
+end
+
 --- Whether the selection has troops, for FAF's reach for a unit beside a tap.
 function Troops()
     local units = GetSelectedUnits()

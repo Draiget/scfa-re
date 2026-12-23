@@ -66,16 +66,8 @@ namespace
         function popup:Close() self:OnClosed() end
         function GetFrame() return New() end
         function SavePreferences() saves = saves + 1 end
-        function ConExecute(command) ran = command end
         function WARN(text) warned = text end
-        -- A tap on the map ends the mode, and what that forked runs in the next frame.
-        function ForkThread(thread, ...) forked = function() thread(unpack(arg)) end end
-        function TapOnMap()
-          forked = nil
-          modes.EndCommandMode()
-          ranInMode = ran
-          if forked then forked() end
-        end
+        function ConExecute(command) ran, ranInMode = command, modes.mode end
         function GetMouseWorldPos() return 'the last finger' end
         categories = {FACTORY = 'factories'}
         function EntityCategoryFilterOut(category, units) return units end
@@ -161,9 +153,11 @@ namespace
       Run('copy_orders'))");
     EXPECT_TRUE(Bool("return ran == nil and Waiting() == 'copy_orders'"));
     EXPECT_EQ(Str("return said"), "Tap the unit whose orders to copy");
-    Run("TapOnMap()");
+    EXPECT_TRUE(Bool("return Tapped()"));
     EXPECT_TRUE(Bool("return ran == 'copy' and Waiting() == false"));
-    EXPECT_TRUE(Bool("return ranInMode == nil")) << "FAF's splits start a mode they find anew";
+    EXPECT_TRUE(Bool("return ranInMode == false")) << "FAF's splits start a mode they find anew";
+    // The next tap is FAF's again.
+    EXPECT_FALSE(Bool("ran = nil return Tapped()"));
     // Two fingers' tap, the cross or an order armed put it away.
     Run("ran = nil Run('copy_orders') modes.EndCommandMode(true)");
     EXPECT_TRUE(Bool("return ran == nil and Waiting() == false"));
@@ -172,39 +166,35 @@ namespace
     EXPECT_TRUE(Bool("return ran == nil and Waiting() == false"));
     Run("Run('copy_orders') Run('cap')");
     EXPECT_TRUE(Bool("return ran == nil and Waiting() == 'cap'"));
-    Run("TapOnMap()");
+    Run("Tapped()");
     EXPECT_EQ(Str("return ran"), "cap");
     // A failure of FAF's is told in the log, and the next one works.
-    Run("runs = ConExecute ConExecute = function() error('no unit') end Run('cap') TapOnMap() ConExecute = runs");
+    Run("runs = ConExecute ConExecute = function() error('no unit') end Run('cap') Tapped() ConExecute = runs");
     EXPECT_TRUE(Bool("return warned ~= nil and string.find(warned, 'cap') ~= nil"));
-    Run("Run('copy_orders') TapOnMap()");
+    Run("Run('copy_orders') Tapped()");
     EXPECT_EQ(Str("return ran"), "copy");
-    // FAF's own pings, and orders, are none of it.
-    Run("ran = nil modes.StartCommandMode('ping', {pingLocation = true}) waits = Waiting() TapOnMap()");
-    EXPECT_TRUE(Bool("return ran == nil and waits == false"));
+    // FAF's own pings, and orders, are none of it, and their mode stays for the click.
+    Run("ran = nil modes.StartCommandMode('ping', {pingLocation = true}) tapped = Tapped()");
+    EXPECT_TRUE(Bool("return ran == nil and not tapped and Waiting() == false and modes.mode == 'ping'"));
     // An open draft with plans comes first (griff.lua): nothing waits, and nothing asks for a tap.
     Run("said = nil modes.StartCommandMode = function() end Run('copy_orders')");
     EXPECT_TRUE(Bool("return said == nil and Waiting() == false"));
   }
 
-  // A change of the selection ends FAF's command mode as a tap on the map does, not as a cancel: the action is the
-  // tap's alone, so it doesn't run there.
+  // A right click, a mouse's click and a change of the selection end FAF's command mode as a click of a ping does, not
+  // as a cancel: the action is the tap's alone, so none of them runs it.
   TEST_F(
     LuaGriffKeys,
-    AChangeOfTheSelectionPutsAWaitingActionAway
+    AnyOtherEndOfItsModePutsAWaitingActionAway
   )
   {
     Run(R"(
-      function Picked(id) return {GetEntityId = function() return id end} end
       actions.copy_orders = {action = 'copy'}
-      selected = {Picked('7')}
       Run('copy_orders')
-      selected = {Picked('8')}
-      TapOnMap())");
+      modes.EndCommandMode())");
     EXPECT_TRUE(Bool("return ran == nil and Waiting() == false"));
-    // The same units in another order are no change: the tap runs it.
-    Run("selected = {Picked('1'), Picked('2')} Run('copy_orders') selected = {Picked('2'), Picked('1')} TapOnMap()");
-    EXPECT_EQ(Str("return ran"), "copy");
+    EXPECT_FALSE(Bool("return Tapped()"));
+    EXPECT_TRUE(Bool("return ran == nil"));
   }
 
   // The column of those actions is Griff Enhanced's: plain Griff shows none of them in the rail either.

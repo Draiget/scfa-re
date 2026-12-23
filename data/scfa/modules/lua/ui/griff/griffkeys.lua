@@ -140,41 +140,29 @@ local function Guarded(act, name)
     end
 end
 
---- The selection as one key, its units' ids in order: a change of the selection ends FAF's command mode as a tap on the
---- map does (not as a cancel), and the action is for the tap alone.
-local function SelectionKey()
-    local ids = {}
-    for _, unit in GetSelectedUnits() or {} do
-        table.insert(ids, unit:GetEntityId())
+--- A finger's tap on the map with a command mode armed (the engine's TapByPlace), where the mouse is by now: the action
+--- that waits for it runs. Whether one did. Nothing else runs it: FAF's mode ends the same way, not as a cancel, by a
+--- right click and by a change of the selection, so its end says nothing of a tap, and puts the action away.
+function Tapped()
+    local name = Waiting()
+    if not name then
+        return false
     end
-    table.sort(ids)
-    return table.concat(ids, ' ')
+    -- The mode first: what changes the selection ends one again, and FAF's splits start the one they find anew.
+    CommandMode.EndCommandMode(true)
+    Guarded(Act, name)
+    return true
 end
 
---- FAF's command mode went: by a tap on the map, where the mouse still is a moment, or put away (`isCancel`). The action
---- runs once the mode is over: what changes the selection ends a mode again, and FAF's splits start the one they found
---- anew.
-local function ModeEnded(mode, data)
-    local name = mode == 'ping' and data.griffKey
-    if name and not data.isCancel and data.griffSelection == SelectionKey() then
-        ForkThread(Guarded, Act, name)
-    end
-end
-
---- The action of AT_TAP waits for the next tap on the map, or, if it does already, no more. It waits in the command mode
---- of FAF's pings (multifunction.lua), which gives no order and ends with a click on the map: so the camera moves
---- meanwhile, and what puts an armed order away puts it away too.
-local listening = false
+--- The action of AT_TAP waits for the next tap on the map (Tapped), or, if it does already, no more. It waits in the
+--- command mode of FAF's pings (multifunction.lua), which gives no order: so the camera moves meanwhile, and what puts an
+--- armed order away puts it away too.
 local function WaitForTap(name)
     if Waiting() == name then
         CommandMode.EndCommandMode(true)
         return
     end
-    if not listening then
-        listening = true
-        CommandMode.AddEndBehavior(ModeEnded, 'griffkeys')
-    end
-    CommandMode.StartCommandMode('ping', {griffKey = name, griffSelection = SelectionKey()})
+    CommandMode.StartCommandMode('ping', {griffKey = name})
     -- An open draft with plans comes first (griff.lua ModeWhileDrafting).
     if Waiting() then
         import('/scfa/modules/lua/ui/griff/griffhud.lua').Say(WhatToTap(name))
