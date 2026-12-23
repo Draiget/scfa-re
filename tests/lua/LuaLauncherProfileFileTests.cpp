@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // A profile as a file (Options > Profile, Export and Import): preferences as JSON and back
 // (src/moho/app/ProfileFile.h), and what the launcher puts in and takes out (profilefile.lua). And where the UI mods it
 // gives a phone are on the disk (src/moho/app/ModFolder.h).

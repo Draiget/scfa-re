@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (issue #480): TouchInput's gestures (src/platform/touch/TouchInput.h), as what
 // reaches the game. Each test has a fixture of its own.
 
@@ -114,6 +114,14 @@ namespace
     ) override
     {
       events.push_back(Name(button) + (down ? " down " : " up ") + I(x) + " " + I(y));
+    }
+
+    void RestPress(
+      const float x,
+      const float y
+    ) override
+    {
+      events.push_back("rest press " + I(x) + " " + I(y));
     }
 
     void Tap(
@@ -2820,10 +2828,10 @@ TEST_F(
 {
   Down(0, 100, 50, 1000);
   TimerRuns();
-  EXPECT_EVENTS("move 100 50", "right down 100 50", "held");
+  EXPECT_EVENTS("move 100 50", "rest press 100 50", "held");
   MoveFirst(130, 50);
   Up(0, 1500);
-  EXPECT_EVENTS("move 100 50", "right down 100 50", "held", "move 130 50", "right up 130 50");
+  EXPECT_EVENTS("move 100 50", "rest press 100 50", "held", "move 130 50", "right up 130 50");
 }
 
 TEST_F(

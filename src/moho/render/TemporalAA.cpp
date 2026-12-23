@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/render/TemporalAA.h"
 #include "moho/render/camera/EyeRelative.h"
 
@@ -11,6 +11,7 @@
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DeviceContext.hpp"
 #include "scfa/gal/GpuDriven.h"
+#include "scfa/gal/RenderProfiler.h"
 #include "moho/console/CConCommand.h"
 #include "moho/math/VMatrix4.h"
 #include "moho/render/Backdrop.h"
@@ -116,7 +117,6 @@ namespace moho
       mSupported = false;
       mCompute.reset();
       mComposite.reset();
-      mCompositeAlpha.reset();
       mHistory[0].reset();
       mHistory[1].reset();
       mHistoryDistance[0].reset();
@@ -139,16 +139,13 @@ namespace moho
         composite.vertexEntry = "TaaCompositeVS";
         composite.pixelEntry = "TaaCompositePS";
         composite.blend = scfa::gal::GpuBlend::Opaque;
-        composite.colorWriteMask = 0x07U; // alpha is the glow amount and the water mask
+        composite.colorWriteMask = 0x0FU; // alpha is the glow amount
         composite.depthTest = false;
         composite.depthWrite = false;
         composite.cullBackFaces = false;
         mComposite = device->CreateGpuProgram(composite);
-        composite.name = "TemporalAACompositeAlpha";
-        composite.colorWriteMask = 0x0FU; // upscaled: the glow amount and water mask come from the drawn samples
-        mCompositeAlpha = device->CreateGpuProgram(composite);
       }
-      mSupported = mCompute != nullptr && mComposite != nullptr && mCompositeAlpha != nullptr;
+      mSupported = mCompute != nullptr && mComposite != nullptr;
       if (mSupported) {
         scfa::Logf("TAA: on this renderer (ren_Taa)");
       }
@@ -334,10 +331,15 @@ namespace moho
     dispatch.bindings.readBoundDepth = true;
     dispatch.groupsX = (static_cast<std::uint32_t>(width) + 7U) / 8U;
     dispatch.groupsY = (static_cast<std::uint32_t>(height) + 7U) / 8U;
-    mDevice->DispatchGpuProgram(dispatch);
+    {
+      const scfa::gal::RenderProfileScope profile("TaaBlend");
+      mDevice->DispatchGpuProgram(dispatch);
+    }
+
+    const scfa::gal::RenderProfileScope profile("TaaCopy");
 
     scfa::gal::GpuDrawCall draw{};
-    draw.program = upscaled ? mCompositeAlpha.get() : mComposite.get();
+    draw.program = mComposite.get();
     draw.bindings.constants = &constants;
     draw.bindings.constantBytes = sizeof(constants);
     draw.bindings.readBuffers[0] = mHistory[write].get();

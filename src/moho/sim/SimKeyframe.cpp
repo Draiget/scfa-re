@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/sim/SimKeyframe.h"
 
 #include <algorithm>
@@ -220,8 +220,18 @@ namespace moho
       if (!ReadValue(file, count) || count > kMaxListLength) {
         return false;
       }
-      list.resize(count);
-      return list.empty() || std::fread(list.data(), sizeof(T), list.size(), file) == list.size();
+      // In steps: the count is the file's word, and a short file must not cost the memory of a long one.
+      constexpr std::size_t kStep = std::size_t{1} << 20u;
+      list.clear();
+      while (list.size() < count) {
+        const std::size_t at = list.size();
+        const std::size_t step = std::min(kStep, count - at);
+        list.resize(at + step);
+        if (std::fread(list.data() + at, sizeof(T), step, file) != step) {
+          return false;
+        }
+      }
+      return true;
     }
   } // namespace
 
@@ -336,7 +346,12 @@ namespace moho
     header.singleStep = flags[0] != 0u;
     header.gameEnded = flags[1] != 0u;
     header.gameOver = flags[2] != 0u;
-    return header.beat > 0u;
+    // A game has at most 255 command sources; 0xFF is nobody, and -1 as who paused it is nobody too.
+    const auto isSource = [](const std::int64_t source) {
+      return source >= -1 && source <= 0xFF;
+    };
+    return header.beat > 0u && header.beat <= 0x7FFFFFFFu && isSource(header.pausedBy) &&
+      isSource(static_cast<std::int32_t>(header.commandSource));
   }
 
   void SIM_BeginKeyframeRestore(

@@ -298,6 +298,13 @@ set(_scfa_download_msdfgen
     "93cd1ad8918c1a78c5c96e82d4f4c77f0eb86c2e7e8579a0967e54196c4b7167"
     "msdfgen-1.13"
     "msdfgen-1.13.tar.gz")
+# meshoptimizer 1.3 (MIT): makes a model's coarser triangle lists (moho/mesh/MeshAutoLod.cpp). The tag's
+# source archive; cmake/deps/meshoptimizer builds it.
+set(_scfa_download_meshoptimizer
+    "https://github.com/zeux/meshoptimizer/archive/refs/tags/v1.3.tar.gz"
+    "ca4f47d451201593904b9e3067fa54b65db94bc34ab5173864950862b748a145"
+    "meshoptimizer-1.3"
+    "meshoptimizer-1.3.tar.gz")
 # lunasvg 3.5.0 with the plutovg 1.3.1 it carries (both MIT): draws the interface's vector panels
 # (moho/ui/UiArt.cpp, ScfaUi_Svg). The tag's source archive; cmake/deps/lunasvg builds one static library.
 set(_scfa_download_lunasvg
@@ -625,6 +632,7 @@ if(NOT SCFA_MSDFGEN_DIR AND NOT DEFINED ENV{SCFA_MSDFGEN_DIR})
   scfa_dependency_download(msdfgen)
 endif()
 scfa_dependency_download(lunasvg)
+scfa_dependency_download(meshoptimizer)
 scfa_dependency_download(exo2)
 if(NOT SCFA_ZSTD_DIR)
   scfa_dependency_download(zstd)

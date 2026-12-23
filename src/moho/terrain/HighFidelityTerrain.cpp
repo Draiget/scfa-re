@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/terrain/HighFidelityTerrain.h"
+#include "moho/render/GeometryDebug.h"
 #include "moho/render/GrassCover.h"
 #include "moho/render/WRenViewport.h"
 #include "moho/terrain/SplatChunkRenderer.h"
@@ -638,7 +639,8 @@ namespace moho
     // (TerrainHeightsMoved), not every frame.
     bool dirty = terrainRes->IsInEditMode() && TerrainHeightsMoved(this);
     if (!dirty) {
-      dirty = mCamera->tranform.Compare(mTerrainTransform) || mTesselator->ShadowGroundChanged();
+      dirty = mCamera->tranform.Compare(mTerrainTransform) || mTesselator->ShadowGroundChanged() ||
+        mTesselator->DetailChanged();
     }
 
     if (!minimapPass || ren_ForceUpdateMinimapTerrain || dirty) {
@@ -1453,6 +1455,8 @@ namespace moho
    */
   void HighFidelityTerrain::DrawTriangles()
   {
+    SCFA_PROFILE_COUNT("terrain.triangles", static_cast<std::int64_t>(mSkirtStartIndex) / 3);
+    geomdebug::NoteGroundDraw(static_cast<std::uint32_t>(mSkirtStartIndex) / 3U);
     DrawTerrainIndexedRange(
       mTerrainVertexSheet,
       mTerrainIndexSheet,

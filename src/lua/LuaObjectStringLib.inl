@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Part of LuaObject.cpp, included there: the string library (lstrlib).
 
 /**
@@ -1094,7 +1094,6 @@ bool LuaTableInsertFast(
   }
   int currentCount = 0;
   if (recordedObject != nullptr) {
-    scfa_lua51_gc_revive_string(state, reinterpret_cast<GCObject*>(const_cast<TString*>(nKey))); // as interning does
     currentCount = static_cast<int>(recordedObject->value.n);
     // The slots above the top as luaL_getn leaves them: the caller's frame may later mark them.
     LuaSetTableObject(state->top, sizes);
@@ -1126,14 +1125,13 @@ bool LuaTableInsertFast(
     if (globalState->nblocks != blocksBefore || globalState->GCthreshold != thresholdBefore) {
       LuaSetnAfterCheck(state, newCount);
     } else {
-      // luaH_set finds the same slot, clears the flags and sets the barrier, and lua_rawset sets it again.
-      scfa_lua51_gc_revive_string(state, reinterpret_cast<GCObject*>(const_cast<TString*>(nKey)));
+      // luaH_set finds the same slot and clears the flags, and lua_rawset marks the table written.
       sizes->flags = 0;
-      scfa_lua51_gc_barrier_back(state, sizes);
       TObject* const recordedSlot = const_cast<TObject*>(recordedObject);
       recordedSlot->tt = LUA_TNUMBER;
       recordedSlot->value.n = static_cast<lua_Number>(newCount);
-      scfa_lua51_gc_barrier_back(state, sizes);
+      LuaTableWritten(sizes);          // lua_GcCleanLists
+      LuaGcBarrierTable(state, sizes); // Added in our engine implementation
       // The slots above the top as luaL_setn leaves them.
       LuaSetTableObject(state->top, sizes);
       state->top[1] = *state->base;

@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 // Added in our engine implementation (issue #480): fingers as the mouse the game was made for (docs/TOUCH_CONTROLS.md,
@@ -116,6 +116,9 @@ namespace platform::touch
       /// `button`: kButtonLeft and the rest. A press where a building's ghost waits only puts the ghost there, whatever
       /// this class knows of the ghost by then, which may be behind the game.
       virtual void Button(int button, bool down, float x, float y) = 0;
+      /// A finger rested: the right button goes down until it lifts, which Button lets go, unless the finger only reads
+      /// what the game shows for it.
+      virtual void RestPress(float x, float y) = 0;
       /// A tap, a click of the left button, which the game's UI may give to a small control beside it.
       virtual void Tap(float x, float y) = 0;
       /// A tap near a building's ghost: it places the building where the ghost is, unless the game's UI is there or

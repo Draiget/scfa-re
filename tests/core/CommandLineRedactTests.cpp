@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // The command line as crash reports and the desync dump show it (src/scfa/core/diagnostics/CommandLineRedact.cpp):
 // the values of /telemetrytoken, /servertoken and the nonce of /scfahandoff become [redact], the rest stays as given.
 

@@ -172,10 +172,10 @@ Strings = {
     ['3. Keep the game open until the app says Ready.'] =
         '3. Не закрывайте игру, пока приложение не сообщит о готовности.',
     ["If Windows asks whether the game may use the network, allow it on private networks, or the phone can't reach " ..
-        'this computer. Sharing stops after five wrong PINs, and after 15 minutes in which no phone asks for ' ..
+        'this computer. Sharing stops after too many wrong PINs, and after 15 minutes in which no phone asks for ' ..
         'anything.'] =
         'Если Windows спросит, можно ли игре пользоваться сетью, разрешите доступ в частных сетях, иначе телефон не ' ..
-        'достучится до компьютера. Раздача останавливается после пяти неверных PIN-кодов, а также если 15 минут ' ..
+        'достучится до компьютера. Раздача останавливается после слишком многих неверных PIN-кодов, а также если 15 минут ' ..
         'ни один телефон ничего не запрашивает.',
     ['This computer is on no network'] = 'Этот компьютер не подключён к сети',
     ['The code shows here while sharing'] = 'Код появится здесь во время раздачи',

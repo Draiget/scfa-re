@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (issue #480): the touch layer (TouchLayer.h, docs/TOUCH_CONTROLS.md "Fingers as
 // a mouse", "Griff"). It works in the window's pixels; Griff measures its gestures in millimetres of the glass, from
 // the screen's short side the system gives (platform::window::touch::ScreenMillimetres).
@@ -279,6 +279,7 @@ namespace
 
     void Move(float x, float y) override;
     void Button(int button, bool down, float x, float y) override;
+    void RestPress(float x, float y) override;
     void Tap(float x, float y) override;
     void TapNearGhost(float fingerX, float fingerY, float ghostX, float ghostY) override;
     void StartLine(float x, float y) override;
@@ -536,6 +537,7 @@ namespace
       const Millis time
     )
     {
+      mLiftedAt = time;
       FlushMove();
       Finger* const found = Find(sdl);
       if (found == nullptr) {
@@ -565,6 +567,7 @@ namespace
       const Millis time
     )
     {
+      mLiftedAt = time;
       Finger* const found = Find(sdl);
       if (found == nullptr) {
         return;
@@ -641,7 +644,7 @@ namespace
         mPage.Timer();
         break;
       case kLeaveTimer:
-        moho::touch::mouse::PointerLeave();
+        moho::touch::mouse::PointerLeaveAfterLift(mLiftedAt);
         break;
       case kPollTimer:
         FollowGame();
@@ -1468,6 +1471,8 @@ namespace
     int mPictureWidth;
     int mPictureHeight;
     Timers mTimers;
+    /// When a finger last lifted, by its event.
+    Millis mLiftedAt = 0;
     GameMouse mGameMouse;
     PageMouse mPageMouse;
     TouchInput mTouch;
@@ -1532,6 +1537,14 @@ namespace
   )
   {
     moho::touch::mouse::TouchButton(button, down, mLayer.FingerX(x), mLayer.FingerY(y));
+  }
+
+  void GameMouse::RestPress(
+    const float x,
+    const float y
+  )
+  {
+    moho::touch::mouse::RestPress(mLayer.FingerX(x), mLayer.FingerY(y));
   }
 
   void GameMouse::Tap(
@@ -2152,6 +2165,15 @@ namespace
     return 0;
   }
 
+  /// FAF's UI says whether a hover tip shows, and of which control (/scfa/modules/lua/ui/core/touchtips.lua).
+  int TouchTipShown(
+    lua_State* const lua
+  )
+  {
+    moho::touch::mouse::TipShown(lua_toboolean(lua, 1) != 0, lua_toboolean(lua, 2) != 0, Now());
+    return 0;
+  }
+
   /// Whether the schemes apply here, for FAF's options (Touch_Screen).
   int TouchScreen(
     lua_State* const lua
@@ -2169,6 +2191,18 @@ namespace
     "<global>",
     "Touch_Screen() - whether the game takes a touch screen's fingers itself, as on a phone, so that the touch schemes "
     "(Touch_SetScheme) apply. Engine addition (issue #480)."
+  );
+
+  moho::CScrLuaBinder gTouchTipShownBinder(
+    moho::SCR_UserLuaInitSet(),
+    "Touch_TipShown",
+    &TouchTipShown,
+    nullptr,
+    "<global>",
+    "Touch_TipShown(shown, rightClicks) - whether a hover tip shows, FAF's tooltip or the launcher's tip: one that a "
+    "finger held on the screen stays after the lift until the next finger comes, and the rest that read it clicks "
+    "nothing, unless the right click of the tip's control does something of its own (rightClicks). Engine addition "
+    "(issue #480)."
   );
 
   moho::CScrLuaBinder gSetTouchSchemeBinder(

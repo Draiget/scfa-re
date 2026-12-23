@@ -128,7 +128,6 @@ set(SCFA_ENGINE_SOURCES
   lua/LuaDump.cpp
   lua/LuaError.cpp
   lua/LuaObject.cpp
-  lua/LuaIncrementalGc.cpp
   lua/LuaParser.cpp
   lua/LuaObjectTypeInfo.cpp
   lua/LuaRuntimeTypeInfo.cpp
@@ -295,6 +294,8 @@ set(SCFA_ENGINE_SOURCES
   moho/render/lights/LightEffectPatch.cpp
   moho/render/lights/LightBinding.cpp
   moho/render/lights/PropsMaterialPatch.cpp
+  moho/render/lights/WreckGlow.cpp
+  moho/render/lights/WreckGlowPatch.cpp
   moho/render/lighting/ModernLighting.cpp
   moho/render/lighting/MapGroundColour.cpp
   moho/render/lighting/ModernLightingPatch.cpp
@@ -786,7 +787,12 @@ set(SCFA_ENGINE_SOURCES
   moho/debug/RDebugNavWaypointsTypeInfo.cpp
   moho/debug/RDebugNavSteering.cpp
   moho/debug/RDebugNavSteeringTypeInfo.cpp
+  moho/mesh/MeshAutoLod.cpp
   moho/mesh/MeshBatch.cpp
+  moho/render/GeometryDebug.cpp
+  moho/render/GeometryDebugText.cpp
+  moho/mesh/MeshBoneEffectPatch.cpp
+  moho/mesh/MeshBoneTextureSwitch.cpp
   moho/mesh/HardwareMeshBatch.cpp
   moho/mesh/MeshBatchKey.cpp
   moho/mesh/MeshEnvironment.cpp
@@ -997,6 +1003,10 @@ set(SCFA_ENGINE_SOURCES
   moho/render/Atmosphere.cpp
   moho/render/BounceLight.cpp
   moho/render/GrassCover.cpp
+  moho/render/GroundHeights.cpp
+  moho/render/HitMarks.cpp
+  moho/render/WreckGround.cpp
+  moho/render/GroundInterface.cpp
   moho/render/DynamicLights.cpp
   moho/render/TemporalAA.cpp
   moho/render/FrameLimiter.cpp
@@ -1128,6 +1138,8 @@ set(SCFA_ENGINE_SOURCES
   moho/render/SelectionBracketGpuRenderer.cpp
   moho/render/WorldShapeGpuRenderer.cpp
   moho/render/RangeGpuRenderer.cpp
+  moho/render/RangeField.cpp
+  moho/render/RangeFieldRenderer.cpp
   moho/ui/UiWorldShapes.cpp
   moho/render/ProjectileIconRenderer.cpp
   moho/render/GpuPathSettings.cpp

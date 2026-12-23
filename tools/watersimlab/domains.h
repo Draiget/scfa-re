@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // The domain tests of the headless water lab (docs/WATER_SIMULATION.md, "Water bodies"): the simulation per water of a
 // map with water bodies. Included by watersimlab.cpp; `watersimlab --src <WaterSimulation.cpp> --domains` runs them.
 //

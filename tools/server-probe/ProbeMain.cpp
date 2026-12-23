@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Engine addition, dedicated server: a stand-in for a player, to try a game server over a real socket
 // without a game. It joins with a uid and token, says it has loaded, and at the given seconds sends
 // commands and orders, vanishes or leaves. Every view it receives is decoded, as a client would, and checked
@@ -64,11 +64,13 @@
 #include "remote/client/EffectLaneApplier.h"
 #include "remote/client/ServerViewClient.h"
 #include "remote/wire/CommandLane.h"
+#include "remote/wire/BeatState.h"
 #include "remote/wire/EffectLane.h"
 #include "remote/wire/EntityFrame.h"
 #include "remote/wire/LuaSyncLane.h"
 #include "remote/wire/PathLane.h"
 #include "remote/client/GuessRoute.h"
+#include "remote/client/PredictMotion.h"
 #include "remote/client/SyncRebuilder.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "remote/net/RoomSignals.h"
@@ -88,6 +90,7 @@ namespace
   // A renumbered family's id no view is ever given: the serial runs out long before this.
   constexpr std::uint32_t kForgedBlipId = 0x3FFFFFFFu;
   constexpr std::uint32_t kGroundTarget = 0xFFFFFFFFu;
+  constexpr std::uint32_t kNoTarget = 0xFFFFFFFEu; // an order without a target (a Stop)
 
   [[nodiscard]] std::uint64_t SteadyUs() noexcept
   {
@@ -273,6 +276,9 @@ namespace
     // > 0: after the first order, another every this many seconds, each a short move beside the unit (so it stays
     // out of the fight), with the latency figures of all of them summed up at the end.
     double orderEvery = 0.0;
+    // docs/CLIENT_SERVER.md (`--stop-after`, with `--order-every`): a Stop for the ordered units this long after each
+    // order, so the prediction's stops are measured against the server's.
+    double stopAfter = -1.0;
     double attackBlipAt = -1.0;
     double forgeIdAt = -1.0;
     double attackHiddenAt = -1.0;
@@ -303,6 +309,9 @@ namespace
     std::int32_t predictDepth = 2;
     bool predictPaths = true; // issue #795: the server's routes go into the prediction (0: they don't, to compare)
     bool predictGuess = true; // issue #795: the client's guessed route for an order (GuessRoute.h; 0: straight)
+    bool air = false;         // --air 1: the group ordered is the player's aircraft (their flight, for S rows)
+    std::string orderKind;    // --order-kind move|patrol|attack: the order given (to a ground point); empty: move
+    float orderStep = 8.0f;   // --order-step <units>: how far beside the unit a repeated order's point lies
     bool orderDetour = false; // issue #795: the single order goes to a nearby point whose way bends at once
     int orderGroup = 1;       // issue #795: the single order moves up to this many of the player's own land units
     // Issue #795: several predictions of the same game side by side, comma-separated, each a name of letters: p the
@@ -563,6 +572,8 @@ namespace
         out.orderAt = Argument(value);
       } else if (name == "--order-every") {
         out.orderEvery = Argument(value);
+      } else if (name == "--stop-after") {
+        out.stopAfter = Argument(value);
       } else if (name == "--attack-blip-at") {
         out.attackBlipAt = Argument(value);
       } else if (name == "--forge-id-at") {
@@ -591,6 +602,12 @@ namespace
         out.predictPaths = std::atoi(value) != 0;
       } else if (name == "--predict-guess") {
         out.predictGuess = std::atoi(value) != 0;
+      } else if (name == "--air") {
+        out.air = std::atoi(value) != 0;
+      } else if (name == "--order-kind") {
+        out.orderKind = value;
+      } else if (name == "--order-step") {
+        out.orderStep = static_cast<float>(std::atof(value));
       } else if (name == "--order-detour") {
         out.orderDetour = std::atoi(value) != 0;
       } else if (name == "--reorders") {
@@ -803,7 +820,9 @@ namespace
     PutU32(out, 0xFFFFFFFFu);
     out.push_back(static_cast<std::uint8_t>(type));
     PutU32(out, 0xFFFFFFFFu);
-    if (targetId != kGroundTarget) {
+    if (targetId == kNoTarget) {
+      out.push_back(0u); // AITARGET_None
+    } else if (targetId != kGroundTarget) {
       out.push_back(1u); // AITARGET_Entity
       PutU32(out, targetId);
     } else {
@@ -878,7 +897,11 @@ namespace
     std::uint64_t effectOpsByKind[static_cast<std::size_t>(moho::EEffectOp::Count)]{};
     std::uint64_t effectMaxLane = 0;
     std::uint64_t effectFailed = 0;
-    std::uint64_t lanesSkipped = 0; // lanes this probe doesn't read: decals, sounds, beat state, a newer server's
+    std::uint64_t lanesSkipped = 0; // lanes this probe doesn't read: decals, sounds, a newer server's
+    // The newest view's beat had game time (as the game client reads it: nobody paused, and the effects lane isn't
+    // the one of a beat the sim didn't tick), and how many views had none.
+    bool ticked = true;
+    std::uint64_t untickedViews = 0;
     // Issue #795: the views' path lanes (remote/wire/PathLane.h), decoded; the paths wait for the predictor.
     std::uint64_t pathBytes = 0;
     std::uint64_t pathLanes = 0; // with any path
@@ -1109,6 +1132,7 @@ namespace
     std::span<const std::uint8_t> effectLane;
     std::span<const std::uint8_t> commandLane; // plan WP5.14: the eighth
     bool hasCommands = false;
+    scfa::remote::wire::SBeatState beatState; // the eleventh: who paused the game, whether the sim ticked
     for (int lane = 0; ok && !reader.AtEnd(); ++lane) {
       const std::uint64_t size = reader.Varint();
       const std::uint8_t* const bytes = reader.Bytes(size);
@@ -1125,6 +1149,8 @@ namespace
       } else if (lane == 2) {
         commandLane = std::span<const std::uint8_t>(bytes, size);
         hasCommands = true;
+      } else if (lane == 5) {
+        ok = scfa::remote::wire::ReadBeatState(std::span<const std::uint8_t>(bytes, size), beatState);
       } else if (lane == 6) {
         // Issue #795: the twelfth, own units' paths.
         out.pathBytes += size;
@@ -1155,6 +1181,8 @@ namespace
       }
     }
     if (ok) {
+      out.ticked = scfa::remote::wire::BeatTicked(beatState, effectLane);
+      out.untickedViews += out.ticked ? 0u : 1u;
       out.effectBytes += effectLane.size();
       out.effectMaxLane = std::max<std::uint64_t>(out.effectMaxLane, effectLane.size());
       if (out.effects.Read(effectLane, out.effectOps)) {
@@ -1639,7 +1667,8 @@ int main(
       "<s>] [--lua-keys] [--bandwidth-kbps <kbit/s> [--buffer-ms <ms>]] [--rebuild <match.lua> /init <init.lua> "
       "[--host-effects]] [--orders <schedule> [--order-log <csv>] [--beat-log <csv>]] [--predict <csv> "
       "[--predict-depth <beats>] [--predict-paths 0|1] [--predict-guess 0|1] [--order-detour 0|1] [--order-group <n>] "
-      "[--predict-variants <p|g|f|h|n>,...] [--reorders <s>:<dx>:<dz>,...] "
+      "[--predict-variants <p|g|f|h|n>,...] [--reorders <s>:<dx>:<dz>,...] [--stop-after <s>] "
+      "[--order-kind move|patrol|attack] [--order-step <units>] [--air 0|1] "
       "[--spawn <bp>:<n>,... [--spawn-at <s>]]]"
     );
     return 3;
@@ -1781,12 +1810,9 @@ int main(
   double predictTickAt = -1.0;
   std::deque<std::int32_t> predictLeads; // the last answers' beat minus the newest view's at sending
   const auto predictLead = [&predictLeads]() -> std::int32_t {
-    if (predictLeads.empty()) {
-      return 3; // the game driver's first guess (NetworkSimDriver::PredictLead)
-    }
-    std::vector<std::int32_t> leads(predictLeads.begin(), predictLeads.end());
-    std::nth_element(leads.begin(), leads.begin() + static_cast<std::ptrdiff_t>(leads.size() / 2u), leads.end());
-    return std::max<std::int32_t>(1, leads[leads.size() / 2u]);
+    // The game driver's rule (NetworkSimDriver::PredictLead).
+    const std::vector<std::int32_t> leads(predictLeads.begin(), predictLeads.end());
+    return scfa::remote::client::COwnUnitPredictor::LeadFromAnswers(leads);
   };
   if (!options.predictPath.empty()) {
     predictLog = std::fopen(options.predictPath.c_str(), "w");
@@ -1849,6 +1875,7 @@ int main(
   std::vector<double> orderAnswerMs;
   std::vector<double> orderViewMs;
   double nextOrderAt = -1.0;
+  double stopAt = -1.0; // `--stop-after`: when the last order's units are stopped
   std::uint64_t ordersSent = 0;
   std::uint64_t ordersUnseen = 0;
   std::uint32_t attackedBlip = 0u;
@@ -2405,6 +2432,17 @@ int main(
                 predictLog, "A,%.3f,%llu,%u,,,,,,\n", elapsed, static_cast<unsigned long long>(beat), answer
               );
             }
+            if (std::strcmp(what, "stop") == 0 && predictLog != nullptr) {
+              const bool applied = static_cast<ECommandAnswer>(answer) == ECommandAnswer::Applied;
+              for (SPredictVariant& variant : variants) {
+                variant.predictor->OnCommandAnswered(
+                  applied ? std::optional<std::int32_t>(static_cast<std::int32_t>(beat)) : std::nullopt
+                );
+              }
+              std::fprintf(
+                predictLog, "A,%.3f,%llu,%u,,,,,,\n", elapsed, static_cast<unsigned long long>(beat), answer
+              );
+            }
             if (std::strcmp(what, "order") == 0 && predictLog != nullptr) {
               const bool applied = static_cast<ECommandAnswer>(answer) == ECommandAnswer::Applied;
               for (SPredictVariant& variant : variants) {
@@ -2645,7 +2683,10 @@ int main(
         }
         views.pendingPaths.clear();
         for (SPredictVariant& variant : variants) {
-          variant.predictor->EndServerBeat(beat);
+          variant.predictor->EndServerBeat(beat, views.ticked);
+        }
+        if (!views.ticked) {
+          std::fprintf(predictLog, "T,%.3f,%d,,,,,,,\n", elapsed, beat); // a beat without game time
         }
       }
       if (predictNewest >= 0 && elapsed >= predictTickAt) {
@@ -2996,6 +3037,40 @@ int main(
         break;
       }
     }
+    if (stopAt >= 0.0 && elapsed >= stopAt && watch.active && views.haveFrame) {
+      stopAt = -1.0;
+      SendCommand(
+        link,
+        kOpIssueCommand,
+        OrderPayload(
+          watch.group,
+          (views.source << 24u) | nextCommand++,
+          moho::EUnitCommandType::UNITCOMMAND_Stop,
+          kNoTarget,
+          0.0f,
+          0.0f
+        )
+      );
+      if (predictLog != nullptr) {
+        scfa::remote::client::COwnUnitPredictor::SSentCommand stop;
+        stop.stop = true;
+        stop.ids = watch.group;
+        stop.expectedBeat = static_cast<std::int32_t>(views.frame.beat) + predictLead();
+        for (SPredictVariant& variant : variants) {
+          variant.predictor->OnCommandSent(stop);
+        }
+        std::fprintf(predictLog, "X,%.3f,%u,,,,,,,\n", elapsed, views.frame.beat);
+      }
+      asked.push_back("stop");
+      askedAt.push_back(link.ReliableSends());
+      std::println(
+        "probe {}: {:.1f} s: stopped {} unit(s), at view beat {}",
+        options.uid,
+        elapsed,
+        watch.group.size(),
+        views.frame.beat
+      );
+    }
     orderWanted = Due(options.orderAt, elapsed) || orderWanted;
     if (options.orderEvery > 0.0 && nextOrderAt >= 0.0 && elapsed >= nextOrderAt) {
       // The last order is done with: counted when its view came (above), else given up on.
@@ -3039,7 +3114,8 @@ int main(
             const auto* const blueprint = static_cast<const moho::RUnitBlueprint*>(held.blueprint);
             const moho::ERuleBPUnitMovementType motion = blueprint->Physics.MotionType;
             if (
-              motion < moho::RULEUMT_Land || motion > moho::RULEUMT_AmphibiousFloating || motion == moho::RULEUMT_Air
+              motion < moho::RULEUMT_Land || motion > moho::RULEUMT_AmphibiousFloating ||
+              (motion == moho::RULEUMT_Air) != options.air
             ) {
               ++immobile;
               continue;
@@ -3063,9 +3139,9 @@ int main(
         watch.active = true;
         watch.sentAt = elapsed;
         watch.sentBeat = views.frame.beat;
-        // Repeated orders step 8 world units east and west of where the unit stands, in turn.
+        // Repeated orders step 8 world units (--order-step) east and west of where the unit stands, in turn.
         const auto quantizer = scfa::remote::wire::SPositionQuantizer::ForMap(views.mapX, views.mapZ);
-        const float stepX = (ordersSent % 2u) == 0u ? 8.0f : -8.0f;
+        const float stepX = (ordersSent % 2u) == 0u ? options.orderStep : -options.orderStep;
         float targetX = repeat ? quantizer.x.Decode(unit->position[0]) + stepX : views.mapX * 0.5f;
         float targetZ = repeat ? quantizer.z.Decode(unit->position[2]) : views.mapZ * 0.5f;
         if (options.orderDetour && !repeat && rebuild.Map() != nullptr && rebuild.Rebuilder() != nullptr) {
@@ -3109,17 +3185,32 @@ int main(
             bestTurn * 57.29578f
           );
         }
+        // The order's kind (--order-kind): a move, a patrol or an attack on the ground point, told to the predictor
+        // as the game client tells it (`CNetworkSimDriver::IssueCommand`).
+        const moho::EUnitCommandType orderType = options.orderKind == "patrol"
+          ? moho::EUnitCommandType::UNITCOMMAND_Patrol
+          : options.orderKind == "attack" ? moho::EUnitCommandType::UNITCOMMAND_Attack
+                                          : moho::EUnitCommandType::UNITCOMMAND_Move;
         SendCommand(
-          link,
-          kOpIssueCommand,
-          OrderPayload(
-            watch.group, watch.commandId, moho::EUnitCommandType::UNITCOMMAND_Move, kGroundTarget, targetX, targetZ
-          )
+          link, kOpIssueCommand, OrderPayload(watch.group, watch.commandId, orderType, kGroundTarget, targetX, targetZ)
         );
         if (predictLog != nullptr) {
           scfa::remote::client::COwnUnitPredictor::SSentCommand move;
-          move.move = true;
+          move.approach = scfa::remote::client::IsApproachOrder(orderType);
+          move.move = !move.approach;
+          move.guess = orderType == moho::EUnitCommandType::UNITCOMMAND_Patrol;
           move.ids = watch.group;
+          if (move.approach) {
+            for (const std::uint32_t id : watch.group) {
+              scfa::remote::client::CSyncRebuilder::SHeldView held;
+              const bool found = rebuild.Rebuilder() != nullptr && rebuild.Rebuilder()->FindHeld(id, false, held);
+              move.reach.push_back(
+                scfa::remote::client::PredictReachOf(
+                  found ? held.blueprint : nullptr, found && held.isUnit, orderType, 0.0f
+                )
+              );
+            }
+          }
           move.x = targetX;
           move.z = targetZ;
           move.expectedBeat = static_cast<std::int32_t>(views.frame.beat) + predictLead();
@@ -3134,6 +3225,7 @@ int main(
         if (repeat) {
           nextOrderAt = elapsed + options.orderEvery;
         }
+        stopAt = options.stopAfter > 0.0 ? elapsed + options.stopAfter : -1.0;
         std::println(
           "probe {}: {:.1f} s: ordered unit 0x{:08x} to {}, command 0x{:08x}, at view beat {}",
           options.uid,
@@ -3643,13 +3735,14 @@ int main(
     for (const SPredictVariant& variant : variants) {
       const scfa::remote::client::SPredictStats& stats = variant.predictor->Stats();
       std::println(
-        "probe {}{}{}: predict: {} moves of {} commands, {} answers ({} refused, {} unpaired), {} places shown ({} "
-        "ahead, {} "
-        "past the newest view), {} corrections (mean {:.3f}, most {:.3f}), {} snapped, lead {} beats",
+        "probe {}{}{}: predict: {} moves and {} stops of {} commands, {} answers ({} refused, {} unpaired), {} places "
+        "shown ({} ahead, {} past the newest view, {} held while the game stood: {} views without game time), {} "
+        "corrections (mean {:.3f}, most {:.3f}), {} snapped, lead {} beats",
         options.uid,
         variant.name.empty() ? "" : " variant ",
         variant.name,
         static_cast<unsigned long long>(stats.moveCommands),
+        static_cast<unsigned long long>(stats.stopCommands),
         static_cast<unsigned long long>(stats.commands),
         static_cast<unsigned long long>(stats.answered),
         static_cast<unsigned long long>(stats.refused),
@@ -3657,6 +3750,8 @@ int main(
         static_cast<unsigned long long>(stats.displayed),
         static_cast<unsigned long long>(stats.ledDisplayed),
         static_cast<unsigned long long>(stats.predictedDisplayed),
+        static_cast<unsigned long long>(stats.heldUnticked),
+        static_cast<unsigned long long>(views.untickedViews),
         static_cast<unsigned long long>(stats.corrections),
         stats.corrections != 0u ? stats.correctionSum / static_cast<double>(stats.corrections) : 0.0,
         stats.correctionMost,

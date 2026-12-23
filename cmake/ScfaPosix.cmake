@@ -797,12 +797,12 @@ if(SCFA_PLATFORM_LINUX)
   target_link_options(scfa_occupation_manager_tests PRIVATE -Wl,--wrap=_Znwm -Wl,--wrap=_Znam -Wl,--wrap=_ZdlPv -Wl,--wrap=_ZdaPv)
 endif()
 
-# RScmResource::GetSkeleton from eight threads at once (#396); no game data required.
-add_executable(scfa_skeleton_build_thread_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/resource/SkeletonBuildThreadTests.cpp")
-target_link_libraries(scfa_skeleton_build_thread_tests PRIVATE scfa_sim gtest_main)
-set_target_properties(scfa_skeleton_build_thread_tests PROPERTIES FOLDER "Tests/Sim")
-add_test(NAME skeleton_build_threads COMMAND scfa_skeleton_build_thread_tests)
-set_tests_properties(skeleton_build_threads PROPERTIES LABELS "Sim")
+# The skeleton of a model made in memory, asked for by one thread and by eight together; no game data required.
+add_executable(scfa_scm_skeleton_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/resource/ScmSkeletonTests.cpp")
+target_link_libraries(scfa_scm_skeleton_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_scm_skeleton_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME scm_skeleton COMMAND scfa_scm_skeleton_tests)
+set_tests_properties(scm_skeleton PROPERTIES LABELS "Sim")
 
 # The sim job stream's FinishAll with the pool's one worker held by an older job; no game data required.
 add_executable(scfa_jobstream_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/JobStreamTests.cpp")
@@ -871,7 +871,8 @@ add_test(NAME intel_grid_deferred COMMAND scfa_intel_grid_deferred_tests)
 set_tests_properties(intel_grid_deferred PROPERTIES TIMEOUT 60 LABELS "Sim")
 
 # A scenario whose map didn't load is loaded again on the next request.
-add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/WldSessionLoaderTests.cpp")
+add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/WldSessionLoaderTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/MapFileLimitsTests.cpp")
 target_link_libraries(scfa_wld_session_loader_tests PRIVATE scfa_sim gtest_main)
 set_target_properties(scfa_wld_session_loader_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME wld_session_loader COMMAND scfa_wld_session_loader_tests)

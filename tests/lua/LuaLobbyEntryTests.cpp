@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Entering a lobby from the launcher without a live FAF session: only an accepted join loads the room screen ahead
 // (data/scfa/modules/lua/ui/launcher/launcher.lua Join), and a new room paints on entry and again on its first frame
 // while the classic screen waits until ours is shown (data/scfa/modules/lua/ui/room/roomview.lua Create, SetClassic).

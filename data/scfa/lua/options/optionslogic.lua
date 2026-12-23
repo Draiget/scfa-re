@@ -89,13 +89,13 @@ for _, pair in scfaBasicOrder do
     scfaBasicFeatures[pair[1]] = pair[2]
 end
 local scfaVideoGroups = {
-    { name = 'detail', keys = { 'fidelity', 'texture_level', 'texture_anisotropy', 'level_of_detail',
+    { name = 'detail', keys = { 'fidelity', 'texture_level', 'texture_anisotropy', 'ground_relief', 'level_of_detail',
         'splat_budget_tier' } },
     { name = 'lighting', keys = { 'modern_lighting', 'hdr', 'hdr_auto_exposure', 'ambient_occlusion',
         'ray_traced_ao_optin', 'ray_bounce_optin', 'atmosphere' } },
     { name = 'glow', keys = { 'hdr_bloom', 'bloom_render', 'bloom_intensity', 'bloom_wide_level', 'grade_on' } },
     { name = 'effects', keys = { 'dynamic_lights_optin', 'dynlights_quality', 'particle_quality', 'soft_particles',
-        'splat_stack' } },
+        'splat_stack', 'wreck_glow', 'hit_marks' } },
     { name = 'shadows', keys = { 'shadow_quality', 'shadow_resolution', 'shadow_render_distance', 'shadow_filtering',
         'shadow_cascades', 'hill_shadows', 'cloud_shadows' } },
     { name = 'water', keys = { 'water_quality', 'water_reflections', 'ray_water_optin', 'water_detail',
@@ -285,7 +285,7 @@ do
                     video.items = kept
                 end
             end
-            -- Options marked requiresGpuPasses draw with passes only Direct3D 12 and Vulkan have (grass): left out elsewhere.
+            -- Options marked requiresGpuPasses draw with passes only Direct3D 12 and Vulkan have: left out elsewhere.
             if info.api ~= '' and info.api ~= 'd3d12' and info.api ~= 'vulkan' then
                 local video = data and data.video
                 if video and video.items then

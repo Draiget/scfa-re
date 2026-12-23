@@ -21,7 +21,7 @@
 > [!IMPORTANT]
 > **What goes on here.** I keep optimizing the simulation to make it faster than the original retail binary, to see how far this old architecture can go. Every change keeps parity with retail: real recorded games must match retail's checksum at every recorded beat ([how](docs/RETAIL_REPLAY_PARITY.md)), and the rebuilt exe plays in the same multiplayer games as retail's `ForgedAlliance.exe`, side by side, without desyncs ([Same game as retail](#same-game-as-retail)).
 >
-> **Build it for yourself; hand out only the releases.** Anyone may build the engine from source and run their build on their own computer, to play, to test or to prepare a pull request; that includes the macOS client, which has no release yet. Only the signed releases from the [Releases](https://github.com/Draiget/scfa-re/releases) page may be offered to others, unmodified and from that page, as is, without warranty or support ([LICENSE](LICENSE)).
+> **Free software under the GNU AGPL.** The code written for this engine is licensed under the GNU Affero General Public License 3.0 or later, with a permission to link Microsoft's DirectX components ([LEGAL.md](LEGAL.md)). Anyone may build it, change it and share it; that includes the macOS client, which has no release yet. Whoever shares a build, or runs a changed engine for others over a network, offers its source code under the same license. A changed version carries its own name; the official builds are the signed releases on the [Releases](https://github.com/Draiget/scfa-re/releases) page, as is, without warranty or support.
 
 ## About
 
@@ -355,6 +355,7 @@ CMake configure fetches all of them at the exact version below and applies the p
 | FreeType | 2.15.0 (FTL) | [freetype-2.15.0.tar.gz](https://download.savannah.gnu.org/releases/freetype/freetype-2.15.0.tar.gz) | none; built by `cmake/deps/freetype` as a static library, TrueType and CFF only, no bytecode interpreter. Portions of this software are copyright © 2026 The FreeType Project (www.freetype.org). All rights reserved. |
 | msdfgen | 1.13 (MIT) | [v1.13 source archive](https://github.com/Chlumsky/msdfgen/archive/refs/tags/v1.13.tar.gz) | none; built by `cmake/deps/msdfgen` as a static library, for MSDF text |
 | lunasvg | 3.5.0, with the plutovg 1.3.1 it carries (MIT) | [v3.5.0 source archive](https://github.com/sammycage/lunasvg/archive/refs/tags/v3.5.0.tar.gz) | `lunasvg_3_5_0_scfa_blur`; built by `cmake/deps/lunasvg` as one static library, draws the interface's vector pictures (Updated UI visuals) |
+| meshoptimizer | 1.3 (MIT) | [v1.3 source archive](https://github.com/zeux/meshoptimizer/archive/refs/tags/v1.3.tar.gz) | none; built by `cmake/deps/meshoptimizer` as a static library, makes the coarser triangle lists of `ren_MeshAutoLod` |
 | Exo 2 | commit 182060cd (SIL Open Font License 1.1) | [commit archive](https://github.com/NDISCOVER/Exo-2.0/archive/182060cd38adf3cde0d22add3f8009d30bd48cde.tar.gz) | none; the interface's face for labels and titles (Updated UI visuals), packed with its `OFL.txt` into `scfa-ui.nx2` |
 | Zstandard | 1.5.7 (BSD-3-Clause) | [release archive](https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-1.5.7.tar.gz) | none; built by `cmake/deps/zstd`, packs a returning player's save (#275) |
 | libarchive | 3.8.11 (BSD-2-Clause) | [release archive](https://github.com/libarchive/libarchive/releases/download/v3.8.11/libarchive-3.8.11.tar.gz) | none; Android app only, built by `cmake/deps/libarchive` with its zip, RAR, 7z and tar readers, for the first start's import of Forged Alliance's files from an archive |
@@ -363,9 +364,9 @@ CMake configure fetches all of them at the exact version below and applies the p
 | FAudio | 26.10 (zlib) | [tag source archive](https://github.com/FNA-XNA/FAudio/archive/refs/tags/26.10.tar.gz) | none; Linux client only, built static over SDL3 by `cmake/ScfaPosixClient.cmake`, for XACT3 and X3DAudio sound (#258) |
 | GoogleTest | 1.15.2 (BSD-3-Clause) | [tag source archive](https://github.com/google/googletest/archive/refs/tags/v1.15.2.tar.gz) | none; tests only, gtest and gtest_main without gmock |
 | DirectX Shader Compiler | 1.9.2609 (University of Illinois/NCSA and MIT; Microsoft's license for its own parts) | [DXC release](https://github.com/microsoft/DirectXShaderCompiler/releases/tag/v1.9.2609) | none |
-| DirectX SDK | June 2010 (Microsoft's license) | an installed SDK, else extracted from [Microsoft's installer](https://download.microsoft.com/download/A/E/7/AE743F1F-632B-4809-87A9-AA1BB3458E31/DXSDK_Jun10.exe) | none; D3DX9, XACT3 and X3DAudio |
+| DirectX SDK | June 2010 (Microsoft's license) | an installed SDK, else extracted from [Microsoft's installer](https://download.microsoft.com/download/A/E/7/AE743F1F-632B-4809-87A9-AA1BB3458E31/DXSDK_Jun10.exe) | none; D3DX9, XACT3 and X3DAudio, linked under the additional permission in [LEGAL.md](LEGAL.md#additional-permission-for-microsoft-components) |
 
-Lua is part of the engine source: it carries the Lua 5.0 C API headers of LuaPlus build 1081 (`src/lua/luaplus/`, MIT; notices in `src/lua/luaplus/LICENSE`), not the LuaPlus library. The original's BugSplat crash reporter is not used. Graphics: Direct3D 9 and 10 as shipped, plus Direct3D 11, Direct3D 12 and Vulkan added here.
+Lua is part of the engine source: it carries the Lua 5.0 C API headers of LuaPlus build 1081 (`src/lua/luaplus/`, MIT; notices in `src/lua/luaplus/LICENSE`), not the LuaPlus library. The UI's incremental collector (`src/lua/LuaGcIncremental.inl`) is ported from Lua 5.1.5 (MIT; notice at the top of that file). The original's BugSplat crash reporter is not used. Graphics: Direct3D 9 and 10 as shipped, plus Direct3D 11, Direct3D 12 and Vulkan added here.
 
 ## SFD movie playback
 

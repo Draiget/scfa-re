@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // The launcher's shared pieces (data/scfa/modules/lua/ui/launcher/widgets.lua) without the launcher: which picture a
 // mod shows, a list row's thumbnail that is reused for another mod, a dialog moved and resized by the mouse, what the
 // open dialogs cover and which of them Esc closes, and where a page's parts stand in a low window, as a phone's is.

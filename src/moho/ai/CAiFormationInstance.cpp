@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/ai/CAiFormationInstance.h"
 #include "legacy/math/X87Math.h"
 
@@ -529,7 +529,7 @@ namespace
       }
 
       unsigned int count = 0u;
-      archive->ReadUInt(&count);
+      archive->ReadCount(&count);
 
       if (mapObject) {
         mapObject->clear();
@@ -661,7 +661,7 @@ namespace
       }
 
       unsigned int count = 0u;
-      archive->ReadUInt(&count);
+      archive->ReadCount(&count);
 
       if (mapObject) {
         mapObject->clear();
@@ -1270,7 +1270,7 @@ namespace moho
     }
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
     groups->Resize(count, SOffsetInfo());
 
     scfa::RType* const elementType = scfa::RTypeOf<moho::SOffsetInfo>();
@@ -1340,7 +1340,7 @@ namespace moho
     }
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
     slots->Resize(count, SAssignedLocInfo{});
 
     scfa::RType* const elementType = scfa::RTypeOf<moho::SAssignedLocInfo>();

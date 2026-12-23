@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 // Added in our engine implementation.
@@ -8,7 +8,7 @@
 // FXAA and before the interface:
 // - Sharpening: contrast-adaptive sharpening after AMD FidelityFX CAS (MIT licence). Each pixel is pushed away from
 //   its four neighbours, less where the 3x3 block already spans most of the range, so edges FXAA softened and
-//   texture detail come back without halos on hard outlines.
+//   texture detail come back without halos on hard outlines, and hardly at all where the picture is grain.
 // - Grading: vibrance (raises the saturation of dull colours and leaves already strong ones, such as team colours,
 //   nearly alone) and a gentle S-curve on contrast. The film grade (ren_Grade 2) instead takes colour from dull
 //   tones, scales all colour by ren_GradeColour, calms it near black and white and lifts dark tones a little.
@@ -57,9 +57,13 @@ float4 PostPS(float4 position : SV_Position) : SV_Target
         // alone would give.
         float3 low = min(min(min(n, s), min(e, w)), colour);
         float3 high = max(max(max(n, s), max(e, w)), colour);
+        // Grain, a pixel that stands out from all four neighbours, is mostly left as it is: sharpened, a rough ground
+        // texture turns to static. Beside an edge the pixel lies near the middle of its neighbours.
+        const float3 standsOut = abs((n + s + e + w) * 0.25 - colour) / max(high - low, 1.0e-3);
+        const float3 grain = smoothstep(0.1, 0.45, standsOut);
         low += min(low, min(min(nw, ne), min(sw, se)));
         high += max(high, max(max(nw, ne), max(sw, se)));
-        const float3 amount = sqrt(saturate(min(low, 2.0 - high) / max(high, 1.0e-5)));
+        const float3 amount = sqrt(saturate(min(low, 2.0 - high) / max(high, 1.0e-5))) * (1.0 - 0.85 * grain);
         const float peak = -1.0 / lerp(8.0, 5.0, saturate(Params.x));
         const float3 weight = amount * peak;
         colour = saturate(((n + s + e + w) * weight + colour) / (1.0 + 4.0 * weight));

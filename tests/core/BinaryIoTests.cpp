@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // scfa::BinaryWriter and scfa::BinaryReader over in-memory streams: every primitive and string form they offer,
 // written and read back, with the bytes checked against the raw little-endian layout they document, and the
 // short-read behaviour (PrematureEOF) of each read form.

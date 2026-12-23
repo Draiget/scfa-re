@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // The tick with Plus's + of the touch scheme Griff's draft (data/scfa/modules/lua/ui/griff/griff.lua): it shows while
 // the plans it queues after what the builders do get built, which they are not behind an order that never ends, and
 // stays while the builders finish their orders. FAF's controls are stand-ins that take whatever is asked of them; the

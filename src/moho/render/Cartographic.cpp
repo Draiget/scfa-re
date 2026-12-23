@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/render/Cartographic.h"
 
 #include "scfa/gal/HalfFloat.h"
@@ -931,7 +931,10 @@ namespace moho
       reader.Read(&decal.mVertexData[5], 8u);
       reader.Read(&decal.mVertexData[7], 8u);
 
-      AppendCartographicDecalListNodeBeforeSentinel(mDecals, decal);
+      // More than the instance buffer holds are read but not kept.
+      if (mDecals.mDecalCount < static_cast<std::int32_t>(kCartographicMaxDecalInstances)) {
+        AppendCartographicDecalListNodeBeforeSentinel(mDecals, decal);
+      }
     }
   }
 

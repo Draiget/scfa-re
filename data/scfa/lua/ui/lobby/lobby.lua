@@ -1053,6 +1053,15 @@ do
             SetPlayerOptions = function(slot, options) return SetPlayerOptions(slot, options) end,
             SetGameOptions = function(options) return SetGameOptions(options) end,
             AddChatText = function(text) return AddChatText(text) end,
+            -- A yes or no question. Test switch: /restoresavelobbyaccept answers yes, as scenarios can't click.
+            Ask = function(text, onYes, onNo)
+                if HasCommandLineArg('/restoresavelobbyaccept') then
+                    onYes()
+                    return nil
+                end
+                return UIUtil.QuickDialog(GetFrame(0), text, '<LOC _Yes>', onYes, '<LOC _No>', onNo, nil, nil, true,
+                    { worldCover = false, enterButton = 2, escapeButton = 2 })
+            end,
         }
         Restore.Install(L, MessageHandlers)
         -- Test switch: /restoresavelobbylaunch ticks the host's Ready and launches once the lobby matches the save and

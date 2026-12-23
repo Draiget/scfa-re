@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 // Added in our engine implementation.
@@ -47,6 +47,12 @@ namespace moho
     [[nodiscard]] float SnowCover() const noexcept
     {
       return mSnow;
+    }
+
+    // How far lying snow stands over the ground at most, in world units (WeatherSnowDepthAt in WeatherSnow.h).
+    [[nodiscard]] float SnowHeight() const noexcept
+    {
+      return mSnow * 0.155f;
     }
 
     /**

@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // difffuzz - differential fuzzing of pure leaf functions: the retail
 // ForgedAlliance.exe (mapped, never run) against the recovered C++ compiled
 // from src. No replay, no engine startup. See ..\README.md.

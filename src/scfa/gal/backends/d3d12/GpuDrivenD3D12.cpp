@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (see GpuDrivenD3D12.h): DeviceD3D12's
 // GPU-driven members - buffers shaders read and compute shaders write,
 // engine-owned programs that pull their vertices from them, compute dispatches,
@@ -584,14 +584,14 @@ namespace scfa::gal
     D3D12_RENDER_TARGET_BLEND_DESC& target = desc.BlendState.RenderTarget[0];
     target.BlendEnable = (state.blend != GpuBlend::Opaque) ? TRUE : FALSE;
     const bool premultiplied = state.blend == GpuBlend::PremultipliedOver;
-    target.SrcBlend = (state.blend == GpuBlend::Opaque || premultiplied) ? D3D12_BLEND_ONE
-      : (state.blend == GpuBlend::Multiply)                              ? D3D12_BLEND_ZERO
-      : (state.blend == GpuBlend::Brighten)                              ? D3D12_BLEND_DEST_COLOR
-                                                                         : D3D12_BLEND_SRC_ALPHA;
-    target.DestBlend = (state.blend == GpuBlend::AlphaBlend || premultiplied)    ? D3D12_BLEND_INV_SRC_ALPHA
-      : (state.blend == GpuBlend::Additive || state.blend == GpuBlend::Brighten) ? D3D12_BLEND_ONE
-      : (state.blend == GpuBlend::Multiply)                                      ? D3D12_BLEND_SRC_COLOR
-                                                                                 : D3D12_BLEND_ZERO;
+    target.SrcBlend = (state.blend == GpuBlend::Opaque || premultiplied)               ? D3D12_BLEND_ONE
+      : (state.blend == GpuBlend::Multiply)                                            ? D3D12_BLEND_ZERO
+      : (state.blend == GpuBlend::Brighten || state.blend == GpuBlend::MultiplyDouble) ? D3D12_BLEND_DEST_COLOR
+                                                                                       : D3D12_BLEND_SRC_ALPHA;
+    target.DestBlend = (state.blend == GpuBlend::AlphaBlend || premultiplied)          ? D3D12_BLEND_INV_SRC_ALPHA
+      : (state.blend == GpuBlend::Additive || state.blend == GpuBlend::Brighten)       ? D3D12_BLEND_ONE
+      : (state.blend == GpuBlend::Multiply || state.blend == GpuBlend::MultiplyDouble) ? D3D12_BLEND_SRC_COLOR
+                                                                                       : D3D12_BLEND_ZERO;
     target.BlendOp = D3D12_BLEND_OP_ADD;
     target.SrcBlendAlpha = D3D12_BLEND_ONE;
     target.DestBlendAlpha = premultiplied ? D3D12_BLEND_INV_SRC_ALPHA : D3D12_BLEND_ZERO;

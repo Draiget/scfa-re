@@ -40,6 +40,7 @@ dependencies/imgui/
 dependencies/SDL3/
 # The interface's SVG drawing and its typeface (cmake/ScfaDependencies.cmake).
 dependencies/lunasvg/
+dependencies/meshoptimizer/
 dependencies/exo2/
 # The Linux and macOS clients' downloads (cmake/ScfaDependencies.cmake).
 dependencies/DirectX-Headers/

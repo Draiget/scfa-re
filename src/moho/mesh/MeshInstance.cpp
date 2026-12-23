@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/mesh/MeshPrivate.h"
 
 #include <algorithm>
@@ -197,6 +197,7 @@ namespace moho
 
   std::uint8_t MeshInstance::sFrameCounter = 0;
   float MeshInstance::sCurrentInterpolant = 0.0f;
+  std::uint32_t MeshInstance::sFrameSerial = 0;
 
   /**
    * Advances the global mesh frame counter and snapshots the current render
@@ -205,6 +206,7 @@ namespace moho
   void MeshInstance::SetCurrentInterpolant()
   {
     ++sFrameCounter;
+    ++sFrameSerial;
     sCurrentInterpolant = REN_GetSimDeltaSeconds();
   }
 

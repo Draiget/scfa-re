@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "CClientManagerImpl.h"
 #include "CLocalClient.h"
 #include "CMessage.h"
@@ -324,7 +324,7 @@ bool CClientManagerImpl::OrdersAlteredFrom(
     if (client == nullptr || !mStreamCheck->ProvenAltered(client->GetIndex())) {
       continue;
     }
-    // A client may only speak for its own sources (CClientBase::UpdateState).
+    // Checksums go out under a client's own sources (CClientBase::UpdateState); a carried player sends none.
     if (client->mCommandSourceId == source || client->mValidCommandSources.Contains(source)) {
       return true;
     }
@@ -353,7 +353,67 @@ void CMarshaller::SetCommandSource(
   CMessageStream stream{message};
   const auto sourceByte = static_cast<std::uint8_t>(sourceId);
   stream.Write(sourceByte);
+  std::scoped_lock lock(mClientManager->mLock);
+  mClientManager->mLocalStreamSource = sourceId;
   mClientManager->ProcessClients(message);
+}
+
+/**
+ * Added in our engine implementation: see the declaration.
+ */
+void CClientManagerImpl::SetCarriedSources(
+  const BVIntSet& sources
+)
+{
+  std::scoped_lock lock(mLock);
+  mCarriedSources = sources;
+  mCarriedEndedHere = BVIntSet();
+}
+
+namespace
+{
+  void SendSetCommandSource(
+    CClientManagerImpl& manager,
+    const CommandSourceId sourceId
+  )
+  {
+    CMessage message{ECmdStreamOp::CMDST_SetCommandSource};
+    CMessageStream stream{message};
+    stream.Write(static_cast<std::uint8_t>(sourceId));
+    manager.ProcessClients(message);
+  }
+} // namespace
+
+CClientManagerImpl::CarriedOrders::CarriedOrders(
+  CClientManagerImpl& manager,
+  const CommandSourceId source
+)
+  : mManager(manager)
+  , mSource(source)
+{
+  mManager.mLock.lock();
+  mActive = mManager.mCarriedSources.Contains(static_cast<unsigned int>(source)) &&
+    !mManager.mCarriedEndedHere.Contains(static_cast<unsigned int>(source));
+  if (mActive) {
+    SendSetCommandSource(mManager, source);
+  }
+}
+
+CClientManagerImpl::CarriedOrders::~CarriedOrders()
+{
+  if (mActive) {
+    SendSetCommandSource(mManager, mManager.mLocalStreamSource);
+  }
+  mManager.mLock.unlock();
+}
+
+void CClientManagerImpl::CarriedOrders::Terminate()
+{
+  if (mActive) {
+    CMessage message{ECmdStreamOp::CMDST_CommandSourceTerminated};
+    mManager.ProcessClients(message);
+    (void)mManager.mCarriedEndedHere.Add(static_cast<unsigned int>(mSource));
+  }
 }
 
 void CMarshaller::OnCommandSourceTerminated()

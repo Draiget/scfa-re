@@ -1,15 +1,24 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/ui/UiPrivate.h"
 #include "platform/sdl/TestInput.h"
 
 #include "scfa/gal/RenderProfiler.h"
-#include "lua/LuaIncrementalGc.h"
+#include "lua/LuaGcIncremental.h"
+#include "moho/console/TConVarbool.h"
 #include <utility>
 
 namespace moho
 {
-}
+  // Added in our engine implementation: read once, when the front end's Lua state is made (USER_GetLuaState).
+  bool lua_IncrementalGC = true;
+  TConVar<bool> gTConVar_lua_IncrementalGC(
+    "lua_IncrementalGC",
+    "The front end's and the session UI's Lua states collect incrementally: the 5-second collection is spread over "
+    "the frames that follow (1, the default), or each one runs whole, as in the original game (0). Read at startup.",
+    &lua_IncrementalGC
+  );
+} // namespace moho
 
 namespace
 {
@@ -1039,9 +1048,10 @@ LuaPlus::LuaState* moho::USER_GetLuaState()
     return state;
   }
 
-  static LuaPlus::LuaState sLuaState(
-    LuaPlus::LuaState::LIB_BASE, std::to_underlying(moho::lua_incremental::ELuaVmRole::FrontendUi)
-  );
+  // Added in our engine implementation: lua_IncrementalGC is latched here, before the state exists; the session UI's
+  // state follows the same choice (CWldSessionLoaderImpl.cpp).
+  lua::IncrementalGcLatchUiChoice(lua_IncrementalGC);
+  static LuaPlus::LuaState sLuaState(LuaPlus::LuaState::LIB_BASE, lua::IncrementalGcUiChoice());
   static CTaskStage sStage;
 
   sUserStage = &sStage;

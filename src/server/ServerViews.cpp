@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "server/ServerViews.h"
 
 #include <algorithm>
@@ -30,6 +30,7 @@
 #include "remote/net/GameLinks.h"
 #include "remote/SyncRouting.h"
 #include "remote/VisibilityOracle.h"
+#include "remote/wire/BeatState.h"
 #include "remote/wire/BitStream.h"
 #include "remote/wire/LuaSyncLane.h"
 #include "server/EffectOpRecorder.h"
@@ -335,17 +336,14 @@ namespace scfa::server
       }
       // The lanes after the effects: the eighth, the command records of the units its army has (plan WP5.14,
       // remote/wire/CommandLane.h); the ninth and tenth, the decals and the sounds its army may see and hear
-      // (remote/wire/DecalSoundLanes.h); the eleventh, the beat's state: who paused the game (`SSyncData::mPausedBy`,
-      // the command source + 1 as a varint), only while it is paused; the twelfth, #795, the planned paths of its
-      // army's land units (remote/wire/PathLane.h), as changes. A lane absent before one that goes is written empty (no
-      // change), the effects lane too, so the client finds each where it looks.
+      // (remote/wire/DecalSoundLanes.h); the eleventh, the beat's state: who paused the game and whether the sim
+      // ticked (remote/wire/BeatState.h), in any beat that isn't a plain running one; the twelfth, #795, the planned
+      // paths of its army's land units (remote/wire/PathLane.h), as changes. A lane absent before one that goes is
+      // written empty (no change), the effects lane too, so the client finds each where it looks.
       const std::vector<std::uint8_t>* const decals = army < mDecalLanes.size() ? &mDecalLanes[army] : nullptr;
       const std::vector<std::uint8_t>* const sounds = army < mSoundLanes.size() ? &mSoundLanes[army] : nullptr;
       std::vector<std::uint8_t> state;
-      if (mBeatPausedBy >= 0) {
-        remote::net::ByteWriter stateWriter(state);
-        stateWriter.Varint(static_cast<std::uint64_t>(mBeatPausedBy) + 1u);
-      }
+      remote::wire::WriteBeatState(mBeatPausedBy, mBeatTicked, state);
       const auto span = [](const std::vector<std::uint8_t>* const bytes) {
         return bytes != nullptr ? std::span<const std::uint8_t>(*bytes) : std::span<const std::uint8_t>();
       };
@@ -444,6 +442,7 @@ namespace scfa::server
     GatherDecalsAndSounds(sim);                 // interns names and sounds: before the session tables go
     GatherOwnPaths(sim);
     mBeatPausedBy = sim.mPausedByCommandSource; // for the beat's state lane
+    mBeatTicked = sim.mAdvancedThisTick;
     // The builders are done with the beat (they interned what the frames name); its views go out after this.
     if (mSessionTables.HasPending()) {
       remote::wire::BitWriter record;
@@ -662,6 +661,8 @@ namespace scfa::server
         for (const auto& [handle, loop] : mLoops) {
           lane.loopStarts.push_back({loop.id, loop.sound});
         }
+        // By the loops' own numbers: the map's order follows the handles' addresses, which differ from run to run.
+        std::ranges::sort(lane.loopStarts, {}, &remote::wire::SLoopStart::loop);
       } else {
         lane.loopStarts = starts;
         lane.loopStops = stops;

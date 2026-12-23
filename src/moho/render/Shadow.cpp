@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/render/Shadow.h"
 #include "platform/EnvNames.h"
 
@@ -19,6 +19,7 @@
 #include "moho/render/ScreenQuadVertexSheet.h"
 #include "moho/render/ShadowCascadeFit.h"
 #include "moho/render/ShadowStableFit.h"
+#include "moho/render/SkySim.h"
 #include "moho/render/d3d/CD3DDepthStencil.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DRenderTarget.h"
@@ -1213,7 +1214,9 @@ namespace moho
         if (tile > 0 && ren_ShadowTileReuse) {
           meshRenderer->BatchFromSaved(REN_GetGameTick(), REN_GetSimDeltaSeconds(), camera, sWholeTileBatch);
         } else {
-          meshRenderer->Batch(REN_GetGameTick(), REN_GetSimDeltaSeconds(), camera, viewCamera.viewport.r[1]);
+          meshRenderer->Batch(
+            REN_GetGameTick(), REN_GetSimDeltaSeconds(), camera, viewCamera.viewport.r[1], MeshAutoLodPixels(viewCamera)
+          );
           if (tile == 0 && ren_ShadowTileReuse && sCascadeFrame.finer > 0) {
             meshRenderer->SaveBatch(sWholeTileBatch);
           }
@@ -1230,7 +1233,9 @@ namespace moho
         terrain->DrawTerrainDepth(mCamera);
       }
 
-      meshRenderer->Batch(REN_GetGameTick(), REN_GetSimDeltaSeconds(), mCamera, viewCamera.viewport.r[1]);
+      meshRenderer->Batch(
+        REN_GetGameTick(), REN_GetSimDeltaSeconds(), mCamera, viewCamera.viewport.r[1], MeshAutoLodPixels(viewCamera)
+      );
       submitRays();
       meshRenderer->RenderDepth(mCamera, meshRenderer->meshes);
     }
@@ -1399,7 +1404,11 @@ namespace moho
       // follows last frame's.
       PublishNoCascades();
     }
-    shadowfilter::UpdateShaderVars(ShadowTextureSize(*this), cameraValid);
+    shadowfilter::UpdateShaderVars(
+      ShadowTextureSize(*this),
+      cameraValid,
+      cameraValid ? SkySim::Get().CloudsOverShadowMap(mCamera.viewProjection) : std::array<float, 16>{}
+    );
     RenderShadowMap(terrain, viewCamera);
   }
 

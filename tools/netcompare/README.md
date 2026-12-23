@@ -56,6 +56,16 @@ python3 tools/netcompare/charts.py runs docs/images/net-comparison
 
 `--data` is a folder with FAF's game data and `faf/bin/init_replay.lua`, as headless and the server take it. The adapter designs need `--adapter-jar <faf-ice-adapter-*.jar>` (3.3.x needs Java 25 and JavaFX on its class path, both in the image) and the image built from this folder's Dockerfile; `--relay` gives the adapters `--force-relay`. `--juice-log info` (or `debug`) writes libjuice's own log into each lockstep player's output (`SCFA_JUICE_LOG`), to see why ICE gave up on a link. Each process is pinned to its own CPUs inside `--cpus`; a lockstep player gets two, the server two, a test player one.
 
+## Players who don't simulate
+
+A lockstep run can have players whose game doesn't simulate (issue #719). Add a `MatchCarried` table to the match file, each such player's `OwnerID` with the `OwnerID` of the simulating player that carries it:
+
+```lua
+MatchCarried = { [1003] = 1001, [1004] = 1002 }
+```
+
+No process plays a carried player. Start one `headless --live-match` per simulating player; it gives the orders of the players it carries from `--live-carried-orders <schedule>`, in its own lockstep stream under each carried player's army. Two more switches test a simulating player that leaves: `--live-quit-beat <n>` ends that process at once at a beat, as a crash does, and `--live-eject-seconds <s>` makes the others eject a player whose link has been down that long, as a player's vote does in the game. The first simulating player still in the game then gives the orders of the players the one that left was carrying. `--live-carried-leave <uid> <beat>`, given to the player that carries `uid`, makes that carried player leave the game at a beat: its army is reported as abandoned and nobody can give its orders afterwards. Each player's last lines say how many orders it gave for each carried player and how far that player's units moved meanwhile.
+
 ## What each run folder holds
 
 | File | Written by | What |

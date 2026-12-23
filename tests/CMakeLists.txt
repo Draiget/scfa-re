@@ -280,7 +280,7 @@ add_executable(scfa_touch_tests EXCLUDE_FROM_ALL
   touch/GriffLassoTests.cpp
   touch/GriffGroupsTests.cpp touch/GriffPlaceTests.cpp touch/GriffTapTests.cpp touch/GriffCameraTests.cpp
   touch/GriffCrowdTests.cpp touch/GriffSkirtsTests.cpp touch/GriffCameraClearTests.cpp touch/HostQueueTests.cpp
-  touch/ScreenSizeTests.cpp
+  touch/ScreenSizeTests.cpp touch/HeldTipTests.cpp
   ${CMAKE_SOURCE_DIR}/src/platform/touch/TouchInput.cpp ${CMAKE_SOURCE_DIR}/src/platform/touch/Stroke.cpp
   ${CMAKE_SOURCE_DIR}/src/platform/touch/Rail.cpp ${CMAKE_SOURCE_DIR}/src/platform/touch/Draft.cpp
   ${CMAKE_SOURCE_DIR}/src/platform/touch/PageInput.cpp)
@@ -452,14 +452,13 @@ set_target_properties(scfa_prefs_thread_tests PROPERTIES FOLDER "Tests/Existing"
 add_test(NAME prefs_threads COMMAND scfa_prefs_thread_tests)
 set_tests_properties(prefs_threads PROPERTIES LABELS "Existing")
 
-# Added in our engine implementation (#396): RScmResource::GetSkeleton from several
-# threads at once (tests/resource); every thread must get the one skeleton built
-# for the resource.
-add_executable(scfa_skeleton_build_thread_tests EXCLUDE_FROM_ALL resource/SkeletonBuildThreadTests.cpp)
-target_link_libraries(scfa_skeleton_build_thread_tests PRIVATE scfa_engine gtest_main)
-set_target_properties(scfa_skeleton_build_thread_tests PROPERTIES FOLDER "Tests/Existing")
-add_test(NAME skeleton_build_threads COMMAND scfa_skeleton_build_thread_tests)
-set_tests_properties(skeleton_build_threads PROPERTIES LABELS "Existing")
+# Added in our engine implementation: the skeleton a model builds the first time it is asked for, from a model
+# made in memory (tests/resource): its bones, one skeleton for threads that ask together, what it keeps alive.
+add_executable(scfa_scm_skeleton_tests EXCLUDE_FROM_ALL resource/ScmSkeletonTests.cpp)
+target_link_libraries(scfa_scm_skeleton_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_scm_skeleton_tests PROPERTIES FOLDER "Tests/Existing")
+add_test(NAME scm_skeleton COMMAND scfa_scm_skeleton_tests)
+set_tests_properties(scm_skeleton PROPERTIES LABELS "Existing")
 
 # Added in our engine implementation (dedicated-server plan WPL.4, WPR.11): what
 # the static initialisers of scfa_main's objects registered (tests/registry).
@@ -633,7 +632,8 @@ add_test(NAME task_stage COMMAND scfa_task_stage_tests)
 set_tests_properties(task_stage PROPERTIES TIMEOUT 30 LABELS "Sim")
 
 # A scenario whose map didn't load is loaded again on the next request.
-add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL sim/WldSessionLoaderTests.cpp)
+add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL sim/WldSessionLoaderTests.cpp
+  sim/MapFileLimitsTests.cpp)
 target_link_libraries(scfa_wld_session_loader_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_wld_session_loader_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME wld_session_loader COMMAND scfa_wld_session_loader_tests)
@@ -785,6 +785,7 @@ add_executable(scfa_light_tests EXCLUDE_FROM_ALL lights/LightCollectorTests.cpp 
                ${CMAKE_SOURCE_DIR}/src/moho/render/lights/LightCollector.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/render/lights/LightGrid.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/render/lights/LightEffectPatch.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/lights/WreckGlowPatch.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/render/lights/LightTexture.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/render/lights/LightMeshEmission.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/WaterEffectPatch.cpp)
@@ -1189,12 +1190,12 @@ set_tests_properties(ui_art PROPERTIES LABELS "UI")
 
 # The interface's vector shapes (moho/ui/UiShape.h): signed distances, layers and quads the GPU draws them from;
 # its transitions' easing (moho/ui/UiTransition.h); when the busy spinner shows (moho/ui/UiBusy.h); which units show
-# bars (moho/ui/UnitBars.h); and the list of interface images prefetched while a game loads
-# (moho/render/textures/UiTexturePrefetch.h).
+# bars (moho/ui/UnitBars.h); the list of interface images prefetched while a game loads
+# (moho/render/textures/UiTexturePrefetch.h); and the range rings' grid (moho/render/RangeField.h).
 add_executable(
   scfa_ui_shape_tests EXCLUDE_FROM_ALL ui/UiShapeTests.cpp ui/UiShapeLuaTests.cpp ui/UiTransitionTests.cpp
   ui/UiRgbaAtlasTests.cpp ui/UiVecPackTests.cpp ui/UiVecSvgTests.cpp ui/UiRasterCacheTests.cpp ui/UiBusyTests.cpp
-  ui/UiTexturePrefetchTests.cpp ui/UnitBarsTests.cpp
+  ui/UiTexturePrefetchTests.cpp ui/UnitBarsTests.cpp ui/RangeFieldTests.cpp
 )
 target_link_libraries(scfa_ui_shape_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_ui_shape_tests PROPERTIES FOLDER "Tests/UI")
@@ -1274,6 +1275,37 @@ target_link_libraries(scfa_prim_clip_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_prim_clip_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME prim_clip COMMAND scfa_prim_clip_tests)
 set_tests_properties(prim_clip PROPERTIES LABELS "Render")
+
+# Coarser triangle lists generated for models (moho/mesh/MeshAutoLod.h): what they keep (bones, seams) and which one
+# a view picks.
+add_executable(scfa_mesh_auto_lod_tests EXCLUDE_FROM_ALL mesh/MeshAutoLodTests.cpp)
+target_link_libraries(scfa_mesh_auto_lod_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_mesh_auto_lod_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME mesh_auto_lod COMMAND scfa_mesh_auto_lod_tests)
+set_tests_properties(mesh_auto_lod PROPERTIES LABELS "Render")
+
+# Added in our engine implementation: the mesh.fx source patch that moves the bones into the bone palette texture
+# (src/moho/mesh/MeshBoneEffectPatch): pure text, no engine objects. SCFA_STOCK_FX_DIR (a folder with FAF's mesh.fx)
+# switches on the check of the real file.
+add_executable(scfa_mesh_bone_patch_tests EXCLUDE_FROM_ALL mesh/MeshBoneEffectPatchTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/mesh/MeshBoneEffectPatch.cpp)
+target_include_directories(scfa_mesh_bone_patch_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_mesh_bone_patch_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_mesh_bone_patch_tests PRIVATE gtest_main)
+set_target_properties(scfa_mesh_bone_patch_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME mesh_bone_patch COMMAND scfa_mesh_bone_patch_tests)
+set_tests_properties(mesh_bone_patch PROPERTIES LABELS "Render")
+
+# Added in our engine implementation: the text of the geometry debug view's panel (src/moho/render/GeometryDebugText):
+# pure text, no engine objects.
+add_executable(scfa_geometry_debug_tests EXCLUDE_FROM_ALL render/GeometryDebugTextTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/render/GeometryDebugText.cpp)
+target_include_directories(scfa_geometry_debug_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_geometry_debug_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_geometry_debug_tests PRIVATE gtest_main)
+set_target_properties(scfa_geometry_debug_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME geometry_debug_text COMMAND scfa_geometry_debug_tests)
+set_tests_properties(geometry_debug_text PROPERTIES LABELS "Render")
 
 # Every GoogleTest executable above and in the subdirectories. Keep this last: it sees only the
 # targets defined before it, so a test added below it is never built by scfa_tests and ctest

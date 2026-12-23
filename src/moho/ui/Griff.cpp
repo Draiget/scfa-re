@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (issue #480): Griff, the touch scheme (docs/TOUCH_CONTROLS.md "Griff",
 // TouchInput): what its gestures do in the game, and where the handle over the selection goes. FAF's Lua reports each
 // frame where the selection is on the screen (data/scfa/modules/lua/ui/griff/griff.lua); the handle goes beside it
@@ -53,6 +53,7 @@
 
 #include "moho/ui/GriffShown.h"
 #include "moho/ui/TouchClicks.h"
+#include "moho/ui/TouchMouse.h"
 #include "platform/sdl/TouchSdl.h"
 #include "moho/ui/TouchTaskPlaces.h"
 #include "moho/ui/TouchWorldView.h"
@@ -4163,10 +4164,13 @@ namespace
         }
         return;
       }
-      // A right click on a panel may order, as on the minimap: watched.
-      const int watch = playing ? WatchOrders(false) : 0;
-      ClickUi((tap.rail & kRailQueue) != 0, static_cast<float>(tap.x), static_cast<float>(tap.y), host::kButtonRight);
-      EndWatchAfterInput(watch);
+      // A rest that read a control's tip clicks nothing. Else a right click on a panel may order, as on the minimap:
+      // watched.
+      if (!moho::touch::mouse::RestReadsTip()) {
+        const int watch = playing ? WatchOrders(false) : 0;
+        ClickUi((tap.rail & kRailQueue) != 0, static_cast<float>(tap.x), static_cast<float>(tap.y), host::kButtonRight);
+        EndWatchAfterInput(watch);
+      }
       if ((tap.rail & kRailBox) != 0) {
         // Box, which the touch layer left to the answer, was none of this: it stays lit, and Plus goes out.
         AnswerTap(tap, kTapUi);
@@ -4608,9 +4612,12 @@ namespace
         return;
       }
       if (!playing || !OnMap(static_cast<float>(x), static_cast<float>(y))) {
-        const int watch = playing ? WatchOrders(false) : 0;
-        ClickUi(false, static_cast<float>(x), static_cast<float>(y), host::kButtonRight);
-        EndWatchAfterInput(watch);
+        // A rest that read a control's tip clicks nothing, as outside the draft (RestTapTask).
+        if (!moho::touch::mouse::RestReadsTip()) {
+          const int watch = playing ? WatchOrders(false) : 0;
+          ClickUi(false, static_cast<float>(x), static_cast<float>(y), host::kButtonRight);
+          EndWatchAfterInput(watch);
+        }
         return;
       }
       MapView map;

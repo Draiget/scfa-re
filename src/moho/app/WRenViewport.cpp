@@ -1,13 +1,15 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "scfa/gal/PipelineDefer.h"
 #include "platform/EnvNames.h"
 #include "moho/app/NetworkPanel.h"
 #include "moho/app/AppPrivate.h"
 #include "moho/render/AmbientOcclusionRenderer.h"
+#include "moho/render/RangeFieldRenderer.h"
 #include "moho/render/Atmosphere.h"
 #include "moho/render/BounceLight.h"
 #include "moho/render/GrassCover.h"
+#include "moho/render/GroundInterface.h"
 #include "moho/render/DynamicLights.h"
 #include "moho/render/FxaaRenderer.h"
 #include "moho/render/TemporalAA.h"
@@ -25,8 +27,14 @@
 #include "moho/render/lights/LightDebugView.h"
 #include "moho/render/lights/LightFeeds.h"
 #include "moho/render/lights/PropsMaterialPatch.h"
+#include "moho/render/HitMarks.h"
+#include "moho/render/WreckGround.h"
+#include "moho/render/lights/WreckGlowPatch.h"
+#include "moho/mesh/MeshBoneEffectPatch.h"
+#include "moho/render/GeometryDebug.h"
 #include "moho/sim/STIMap.h"
 #include "moho/terrain/TerrainDecalEarlyOut.h"
+#include "moho/terrain/TerrainTessellation.h"
 #include "moho/terrain/water/TerrainWaterLevels.h"
 #include "moho/terrain/water/WaterBodySurfaces.h"
 #include "moho/terrain/water/WaterMeshFeed.h"
@@ -35,9 +43,13 @@
 #include "moho/terrain/water/WaterReflections.h"
 #include "moho/terrain/water/WaterSimulation.h"
 #include "moho/terrain/water/Waterfall.h"
+#include "moho/ui/EMauiKeyCodeTypeInfo.h"
+#include "moho/ui/UiRuntimeTypes.h"
+#include "moho/unit/core/UserUnit.h"
 
 #include <array>
 #include <cstdlib>
+#include <optional>
 
 namespace
 {
@@ -704,11 +716,14 @@ void moho::REN_DebugStuff(
   const int head
 )
 {
+  // Added in our engine implementation (ren_GeometryDebug): the view hides the strategic icons while it is on.
+  moho::geomdebug::SyncIcons();
+
   // Bail (releasing the batcher) when nothing is armed. Added in our engine
   // implementation (issue #322): the network panel is one more overlay.
   if (
     !moho::ren_ShowFrameTimes && !moho::ren_ShowNetworkStats && !moho::ren_ShowBandwidthUsage &&
-    !moho::UI_ShowControlUnderMouse && !moho::net_ShowPanel
+    !moho::UI_ShowControlUnderMouse && !moho::net_ShowPanel && !moho::geomdebug::ren_GeometryDebug
   ) {
     return; // batcher shared_ptr destructs here
   }
@@ -776,6 +791,8 @@ void moho::REN_DebugStuff(
   // Added in our engine implementation (issue #322): the network panel, last so
   // it is on top.
   moho::NETPANEL_Draw(primBatcher, widthF, heightF);
+  // Added in our engine implementation (ren_GeometryDebug): the geometry debug view's panel, under the economy bar.
+  moho::geomdebug::Draw(primBatcher, 12.0f, heightF * 0.30f, std::max(1.0f, heightF / 1080.0f));
 
   // Flush the accumulated debug geometry.
   primBatcher->Flush();
@@ -1262,6 +1279,7 @@ void moho::WRenViewport::D3DWindowOnDeviceExit(
   mDepthStencilLocks[0].reset();
   mDepthStencilLocks[1].reset();
   moho::GrassCover::Get().ReleaseTargets();
+  moho::GroundInterface::Get().ReleaseTargets();
 }
 
 /**
@@ -1292,11 +1310,16 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
   (void)moho::particlelowres::ApplyLive();
   const bool lightsRebuilt = moho::lights::ApplyLiveLevel();
   (void)moho::lights::ApplyPropsGgxLive(); // mesh.fx with or without the props material patch (#512)
+  (void)moho::lights::ApplyWreckGlowLive();
+  (void)moho::meshbones::ApplyLive(); // mesh.fx with or without the bone palette texture (ren_MeshBoneTexture)
   // mesh.fx and terrain.fx with or without the modern lighting (ren_ModernLighting)
   const bool modernRebuilt = moho::lighting::ApplyModernLightingLive();
   // terrain.fx with or without the decal early-out (ren_DecalEarlyOut)
   const bool decalRebuilt = moho::terrain::ApplyDecalEarlyOutLive();
-  const bool terrainEffectRebuilt = moho::water::ApplyTerrainWaterLevelsLive() || modernRebuilt || decalRebuilt;
+  // terrain.fx with its tessellated techniques (ren_TerrainTessellation)
+  const bool reliefRebuilt = moho::TERRAIN_ApplyTessellationLive();
+  const bool terrainEffectRebuilt =
+    moho::water::ApplyTerrainWaterLevelsLive() || modernRebuilt || decalRebuilt || reliefRebuilt;
   const bool simEffectRebuilt = moho::water::ApplySimPatchLive();
   const bool waterEffectRebuilt = moho::water::ApplyOceanLive() || simEffectRebuilt;
   if (terrainEffectRebuilt || waterEffectRebuilt || lightsRebuilt) {
@@ -1729,6 +1752,8 @@ void moho::WRenViewport::RenderWorldView(
   ) {
     mCam = taa.Jitter(*mCam, static_cast<bool>(mPrimaryTargetLocks[mHead]));
   }
+  // Added in our engine implementation (ren_GeometryDebug): the camera the ground's mesh is made for.
+  const moho::GeomCamera3* const groundMeshCamera = mCam;
 
   // Added in our engine implementation (ren_Hdr, #511): the first view's world passes draw into a floating-point
   // frame, mapped into the head just before the post passes (EndView below); the scope puts the head back on any
@@ -1850,16 +1875,35 @@ void moho::WRenViewport::RenderWorldView(
   // the minimap and in cartographic mode but never in the ordinary 3D view.
   // FAF's patch calls its replacement of `RangeRenderer::Render` here; ours
   // already covers all of that, so it is called directly.
-  if (moho::CWldSession* const rangeSession = moho::WLD_GetActiveSession(); rangeSession != nullptr) {
-    moho::CameraImpl* const rangeCamera = worldView->mView->GetCamera();
-    if (rangeCamera != nullptr && moho::ren_Ranges && moho::ren_Ui) {
-      const scfa::gal::RenderProfileScope profileRanges("Ranges");
-      // Added in our engine implementation (ren_Hdr): the rings keep the 8-bit picture's
-      // colours (HdrRenderer).
-      moho::HdrRenderer::Get().BeginInterface();
-      mRangeRenderer.Render(rangeSession, rangeCamera, static_cast<unsigned int>(head), moho::REN_GetSimDeltaSeconds());
-      moho::HdrRenderer::Get().EndInterface();
-    }
+  moho::CWldSession* const rangeSession = moho::WLD_GetActiveSession();
+  moho::CameraImpl* const rangeCamera = worldView->mView->GetCamera();
+  const bool drawRanges = rangeSession != nullptr && rangeCamera != nullptr && moho::ren_Ranges && moho::ren_Ui &&
+    mRangeRenderer.GatherInView(
+      rangeSession, rangeCamera, static_cast<unsigned int>(head), moho::REN_GetSimDeltaSeconds()
+    );
+  moho::Weather& weather = moho::Weather::Get();
+  const bool weatherActive = terrain != nullptr && weather.IsActive();
+  // Added in our engine implementation (ren_GroundInterface): with a pass on that draws over the ground, the rings
+  // wait until all of them are done.
+  moho::GroundInterface& ground = moho::GroundInterface::Get();
+  const bool groundActive = terrain != nullptr && moho::ren_Terrain && mPrimaryTargetLocks[mHead] && ground.IsActive();
+  const bool grassActive = groundActive && moho::GrassCover::Get().IsActive();
+  ground.BeginView(mHead, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y);
+  const std::int32_t worldSize[2] = {mScreenSize.x, mScreenSize.y};
+  const bool rangesLate = groundActive && drawRanges &&
+    (grassActive || weatherActive || moho::AmbientOcclusionRenderer::Get().IsActive() ||
+     moho::BounceLight::Get().IsActive() || moho::SkySim::Get().HasCloudShadows()) &&
+    ground.KeepTerrain();
+  const moho::RangeFieldView rangeView{mCam, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y};
+  if (drawRanges && !rangesLate) {
+    const scfa::gal::RenderProfileScope profileRanges("Ranges");
+    // Added in our engine implementation (ren_Hdr): the rings keep the 8-bit picture's
+    // colours (HdrRenderer).
+    moho::HdrRenderer::Get().BeginInterface();
+    mRangeRenderer.RenderInView(
+      rangeSession, rangeCamera, static_cast<unsigned int>(head), moho::REN_GetSimDeltaSeconds(), rangeView
+    );
+    moho::HdrRenderer::Get().EndInterface();
   }
 
   // Rebuild the global mesh-renderer batch map for this frame/view before the
@@ -1868,7 +1912,13 @@ void moho::WRenViewport::RenderWorldView(
   moho::MeshRenderer* const meshRenderer = moho::MeshRenderer::GetInstance();
   {
     const scfa::gal::RenderProfileScope profileMeshBatch("MeshBatch");
-    meshRenderer->Batch(moho::REN_GetGameTick(), moho::REN_GetSimDeltaSeconds(), *mCam, mCam->viewport.r[1]);
+    meshRenderer->Batch(
+      moho::REN_GetGameTick(),
+      moho::REN_GetSimDeltaSeconds(),
+      *mCam,
+      mCam->viewport.r[1],
+      moho::MeshAutoLodPixels(*mCam)
+    );
   }
   // Dynamic lights: the glowing unit and projectile meshes on screen become lights, and the shadow casters of the next
   // frame are listed.
@@ -1909,10 +1959,12 @@ void moho::WRenViewport::RenderWorldView(
     const scfa::gal::RenderProfileScope profileMeshes("Meshes");
     RenderMeshes(0x14, false);
   }
+  if (rangesLate) {
+    const scfa::gal::RenderProfileScope profileGround("GroundInterface");
+    ground.MarkUnits(*mCam);
+  }
   // Added in our engine implementation (ren_Weather): the snow on the ground, then wet ground, puddles and the snow on
   // units, before ambient occlusion, the lights and the clouds' shadows fall on all of them alike.
-  moho::Weather& weather = moho::Weather::Get();
-  const bool weatherActive = terrain != nullptr && weather.IsActive();
   if (weatherActive) {
     weather.RenderGroundSnow(*mCam, *terrain);
     const bool sunShadow = moho::ren_Shadows && moho::shadow_Fidelity != 0 && mShadowRenderer.mShadowCameraValid;
@@ -1979,9 +2031,57 @@ void moho::WRenViewport::RenderWorldView(
       bounce.Render(*mCam, *frameCopy, waterLevel, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y);
     }
   }
+  // the overlay needs it only for order lines (Shift, or pre-orders) over tufts that draw
+  bool linesOverGrass =
+    grassActive && (moho::MAUI_KeyIsDown(moho::MKEY_SHIFT) || moho::UserUnit::HasAnyTransportPreOrders());
+  if (linesOverGrass) {
+    moho::IWldTerrainRes* const map = moho::REN_GetTerrainRes();
+    moho::CHeightField* const field =
+      (map != nullptr && map->mMap != nullptr) ? map->mMap->mHeightField.get() : nullptr;
+    linesOverGrass = field != nullptr &&
+      moho::GrassCover::TuftsInReach(
+                       *mCam, *field, map->IsWaterEnabled() ? map->GetWaterElevation() : -1.0e9f, mScreenSize.y
+      );
+  }
+  if (rangesLate || linesOverGrass) {
+    const scfa::gal::RenderProfileScope profileGround("GroundInterface");
+    ground.KeepBelowGrass();
+  }
+  // Added in our engine implementation (ren_Clouds): the clouds' shadows on the opaque scene, before effects and water,
+  // and before the grass, whose colour is the shaded ground's and whose stones' own shadows are fainter under a cloud.
+  if (terrain != nullptr) {
+    moho::SkySim::Get().RenderCloudShadows(
+      *mCam,
+      (moho::ren_Shadows && moho::shadow_Fidelity != 0 && mShadowRenderer.mShadowCameraValid) ? &mShadowRenderer
+                                                                                              : nullptr,
+      grassActive || moho::WreckGround::Get().IsActive() || moho::HitMarks::Get().IsActive()
+    );
+  }
+  // Added in our engine implementation (ren_HitMarks): craters and burnt ground where weapons hit, under the wrecks'.
+  if (moho::HitMarks& marks = moho::HitMarks::Get(); moho::ren_Terrain && terrain != nullptr && marks.IsActive()) {
+    moho::IWldTerrainRes* const map = moho::REN_GetTerrainRes();
+    if (map != nullptr && map->mMap != nullptr) {
+      const scfa::gal::RenderProfileScope profileMarks("HitMarks");
+      marks.Render(
+        *mCam, *map->mMap, moho::SkySim::Get().SunOnGround(), mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y
+      );
+    }
+  }
+  // Added in our engine implementation (ren_WreckGround): scorched ground and pieces of metal round wrecks, before the
+  // grass, which takes the ground's colour and so is burnt there too.
+  if (
+    moho::WreckGround& wrecks = moho::WreckGround::Get(); moho::ren_Terrain && terrain != nullptr && wrecks.IsActive()
+  ) {
+    moho::IWldTerrainRes* const map = moho::REN_GetTerrainRes();
+    if (map != nullptr && map->mMap != nullptr) {
+      const scfa::gal::RenderProfileScope profileWrecks("WreckGround");
+      wrecks.Render(
+        *mCam, *map->mMap, moho::SkySim::Get().SunOnGround(), mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y
+      );
+    }
+  }
   // Added in our engine implementation (ren_Grass): tufts of grass on grassy ground near the camera, coloured from the
-  // lit ground under them (a fresh copy of the frame, bounce light, wet ground and snow included), before the clouds'
-  // shadows fall on them too.
+  // lit ground under them (a fresh copy of the frame: bounce light, wet ground, snow and clouds' shadows included).
   if (
     moho::GrassCover& grass = moho::GrassCover::Get();
     moho::ren_Terrain && terrain != nullptr && grass.IsActive() && mPrimaryTargetLocks[mHead]
@@ -2007,6 +2107,7 @@ void moho::WRenViewport::RenderWorldView(
           *grassField,
           &grassMap->GetStratumMaterial(),
           waterLevel,
+          moho::SkySim::Get().SunOnGround(),
           mScreenPos.x,
           mScreenPos.y,
           mScreenSize.x,
@@ -2015,14 +2116,29 @@ void moho::WRenViewport::RenderWorldView(
       }
     }
   }
-  // Added in our engine implementation (ren_Clouds): the clouds' shadows on the opaque scene, before
-  // effects and water.
-  if (terrain != nullptr) {
-    moho::SkySim::Get().RenderCloudShadows(
-      *mCam,
-      (moho::ren_Shadows && moho::shadow_Fidelity != 0 && mShadowRenderer.mShadowCameraValid) ? &mShadowRenderer
-                                                                                              : nullptr
+  // Added in our engine implementation (ren_GroundInterface): the rings over the grass and the light on the ground,
+  // then what stands on the ground back over them.
+  if (rangesLate) {
+    const scfa::gal::RenderProfileScope profileRanges("Ranges");
+    moho::ID3DRenderTarget::SurfaceHandle frameCopy{};
+    {
+      moho::CD3DDevice* const ringDevice = moho::D3D_GetDevice();
+      std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
+      ringDevice->GetWriterLock1(headTarget, mHead);
+      ringDevice->SetViewRect(headTarget.get(), mPrimaryTargetLocks[mHead].get(), nullptr, nullptr);
+      (void)mPrimaryTargetLocks[mHead]->GetSurface(frameCopy);
+      ringDevice->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+      SetViewportToLocalScreen();
+    }
+    const moho::GroundInterface::DepthScope belowGrass;
+    moho::HdrRenderer::Get().BeginInterface();
+    mRangeRenderer.RenderInView(
+      rangeSession, rangeCamera, static_cast<unsigned int>(head), moho::REN_GetSimDeltaSeconds(), rangeView
     );
+    if (frameCopy) {
+      ground.RestoreUnits(*frameCopy); // inside the interface pass, so units aren't taken for interface
+    }
+    moho::HdrRenderer::Get().EndInterface();
   }
   {
     const scfa::gal::RenderProfileScope profileEffects("Effects");
@@ -2135,6 +2251,36 @@ void moho::WRenViewport::RenderWorldView(
     RenderRefractingEffects();
   }
 
+  // Added in our engine implementation (ren_HdrAutoExposure): the map's outline as this view projects it, so the meter
+  // leaves out the dark beyond its edge.
+  {
+    const float* meterArea = nullptr;
+    float corners[12]{};
+    const moho::IWldTerrainRes* const meterMap = moho::REN_GetTerrainRes();
+    moho::CHeightField* const meterField =
+      (meterMap != nullptr && meterMap->mMap != nullptr) ? meterMap->mMap->mHeightField.get() : nullptr;
+    if (meterField != nullptr && meterField->Width() > 1 && meterField->Height() > 1 && mCam != nullptr) {
+      const std::int32_t last[2] = {meterField->Width() - 1, meterField->Height() - 1};
+      const VMatrix4& m = mCam->viewProjection;
+      for (int k = 0; k < 4; ++k) {
+        const std::int32_t cx = (k == 1 || k == 2) ? last[0] : 0;
+        const std::int32_t cz = (k >= 2) ? last[1] : 0;
+        const float x = static_cast<float>(cx);
+        const float y = static_cast<float>(*meterField->GetArrayAt(cx, cz)) * (1.0f / 128.0f);
+        const float z = static_cast<float>(cz);
+        corners[k * 3] = x * m.r[0].x + y * m.r[1].x + z * m.r[2].x + m.r[3].x;
+        corners[k * 3 + 1] = x * m.r[0].y + y * m.r[1].y + z * m.r[2].y + m.r[3].y;
+        corners[k * 3 + 2] = x * m.r[0].w + y * m.r[1].w + z * m.r[2].w + m.r[3].w;
+      }
+      meterArea = corners;
+    }
+    // The strategic view is a map to read, not a scene to adapt to: the exposure settles at none from 250 to 700
+    // units of ground across the view, or from 50 to 80 % of the farthest zoom on a small map.
+    const float zoom = worldView->mView->CameraGetZoom();
+    const float farthest = std::max(worldView->mView->GetMaxZoom(), 1.0f);
+    const float settle = std::max((zoom - 250.0f) / 450.0f, (zoom / farthest - 0.5f) / 0.3f);
+    moho::HdrRenderer::Get().SetMeterArea(meterArea, std::clamp(settle, 0.0f, 1.0f));
+  }
   // The world view's own overlay pass, dispatched through the `IRenderWorldView`
   // this loop seeded. This is the dispatch that
   // draws the overlays for an ordinary perspective view; the one in
@@ -2170,6 +2316,12 @@ void moho::WRenViewport::RenderWorldView(
 
   if (moho::ren_Ui && worldView->mView != nullptr) {
     const scfa::gal::RenderProfileScope profileViewOverlay("ViewOverlay");
+    // Added in our engine implementation (ren_GroundInterface): grass doesn't hide order lines. A world drawn at a
+    // lower resolution (either render scale) left a depth of another size than the overlay's.
+    std::optional<moho::GroundInterface::DepthScope> belowGrass;
+    if (!scaledViewResolved && linesOverGrass && mScreenSize.x == worldSize[0] && mScreenSize.y == worldSize[1]) {
+      belowGrass.emplace();
+    }
     worldView->mView->Render(
       mPrimBatcher.get(),
       static_cast<int>(moho::REN_GetGameTick()),
@@ -2195,6 +2347,8 @@ void moho::WRenViewport::RenderWorldView(
   // OWN debug canvas (`mDebugCanvas`) and runs cleanup this pass does
   // not cover. Left out rather than guessed.
   SetViewportToLocalScreen();
+  // Added in our engine implementation (ren_GeometryDebug): the ground's tint, over this view.
+  moho::geomdebug::DrawGround(mPrimBatcher.get(), groundMeshCamera, *mCam);
   if (moho::CWldSession* const activeSession = moho::WLD_GetActiveSession(); activeSession != nullptr) {
     if (
       std::shared_ptr<moho::CDebugCanvas> tickCanvas = activeSession->GetTickDebugCanvas(); tickCanvas.get() != nullptr
@@ -2473,6 +2627,9 @@ void moho::WRenViewport::RenderSkyDome()
   if (!moho::SkySim::Get().Render(cam, skyDome, skySeconds, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y)) {
     skyDome.RenderAtmosphere(cam);
   } else {
+    if (moho::SkySim::Get().IsHidden()) {
+      return; // the ground covers it all
+    }
     if (moho::ren_SkySimDecals != 0) {
       skyDome.RenderDecals(cam);
     }

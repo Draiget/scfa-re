@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (issue #553): the Visual preset entry of Options > Video, and the water and
 // shadow entries that were Lua blocks of data/scfa/lua/options/options.lua, in the render feature registry
 // (RenderFeatures.h). As registry entries their defaults are the engine's: the starting preset for the graphics
@@ -221,6 +221,63 @@ namespace moho::render
         feature.numericKeys = true;
         feature.states = {{"<LOC _On>", "3", "3"}, {"<LOC _Off>", "0", "0"}};
         feature.defaultLevel = 0;
+        SupportOn(feature, false, false, true, true, "needs Direct3D 12 or Vulkan");
+        RegisterFeature(feature);
+      }
+      {
+        Feature feature;
+        feature.key = "grass_tufts";
+        feature.title = "Grass";
+        feature.tip =
+          "Direct3D 12 and Vulkan: tufts of grass on grassy ground when the camera is close, coloured from "
+          "the ground and stirring in the wind; farther off, the grassy ground is shaded as a meadow of "
+          "lush and dry patches, so grass reads from high up. None on decals, cliffs, water or under units.";
+        feature.console = "ren_Grass";
+        feature.after = "cloud_shadows";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
+        feature.defaultLevel = 1;
+        SupportOn(feature, false, false, true, true, "needs Direct3D 12 or Vulkan");
+        RegisterFeature(feature);
+      }
+      {
+        Feature feature;
+        feature.key = "wreck_glow";
+        feature.title = "Glowing wrecks";
+        feature.tip = "Fresh wrecks have melted metal that cools to dark in a few seconds, with burnt ground and torn "
+                      "pieces of metal round them.";
+        feature.console = "ren_WreckGlow";
+        feature.after = "splat_stack";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
+        feature.defaultLevel = 1;
+        SupportOn(feature, false, true, true, true, "needs Direct3D 11, 12 or Vulkan");
+        RegisterFeature(feature);
+      }
+      {
+        Feature feature;
+        feature.key = "hit_marks";
+        feature.title = "Craters and burnt ground";
+        feature.tip = "Direct3D 12 and Vulkan: weapon hits leave craters and burnt ground that stay for five minutes.";
+        feature.console = "ren_HitMarks";
+        feature.after = "wreck_glow";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
+        feature.defaultLevel = 1;
+        SupportOn(feature, false, false, true, true, "needs Direct3D 12 or Vulkan");
+        RegisterFeature(feature);
+      }
+      {
+        Feature feature;
+        feature.key = "ground_relief";
+        feature.title = "Ground depth";
+        feature.tip = "Direct3D 12 and Vulkan: real depth in sand, rock and dirt near the camera: ripples, cracks and "
+                      "gaps between stones sink into the ground.";
+        feature.console = "ren_TerrainTessellation";
+        feature.after = "texture_anisotropy";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
+        feature.defaultLevel = 1;
         SupportOn(feature, false, false, true, true, "needs Direct3D 12 or Vulkan");
         RegisterFeature(feature);
       }
