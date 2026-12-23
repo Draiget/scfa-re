@@ -391,4 +391,28 @@ namespace
     EXPECT_EQ(Str("return Said()"), "2 opened, windows 0 160 250 365");
     EXPECT_EQ(Str("minimap.hidden = true return Said()"), "1 opened, windows");
   }
+
+  // The hook of FAF's windows: the rail moves beside each but the chat's, by the names FAF gives them.
+  TEST_F(
+    LuaGriffHud,
+    TheChatIsNoWindowTheRailMovesBeside
+  )
+  {
+    const std::string path = std::string(SCFA_HOOK_LUA_DIR) + "/maui/window.lua";
+    std::ifstream in(path, std::ios::binary);
+    ASSERT_TRUE(in.good()) << path;
+    Run("Window = {__init = function() end}");
+    Run(std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()));
+    Run(R"(
+      function import() return {Add = function(_, covers, window) beside = window end} end
+      function Beside(name)
+        beside = nil
+        Window.__init({}, 'parent', 'title', false, true, true, false, false, name)
+        return tostring(beside)
+      end)");
+    EXPECT_EQ(Str("return Beside('mini_ui_minimap')"), "true");
+    EXPECT_EQ(Str("return Beside()"), "true");
+    EXPECT_EQ(Str("return Beside('chat_window_v2')"), "false");
+    EXPECT_EQ(Str("return Beside('chat_window')"), "false");
+  }
 } // namespace
