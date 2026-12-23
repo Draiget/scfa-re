@@ -664,6 +664,9 @@ end
 --- opts: icon, width (units; else it fits its label), height (default 34), size (text), caps (default for primary).
 -- The buttons' colours in each look: Metal's primary is the glass button of the remastered game menu (its frame draws
 -- it, MetalFrame below), Modern's is filled with the accent.
+--- The label of a danger button on the redesign's red glass, as the game menu writes it.
+local kRedGlassText = 'ffffb0a6'
+
 local function ButtonStyles()
     if Look.Modern() then
         return {
@@ -683,7 +686,7 @@ local function ButtonStyles()
         ghost = { fill = Colors.clear, hover = Colors.raised, line = Colors.clear, text = Colors.muted,
             hoverText = Colors.text },
         danger = { fill = Colors.raised, hover = WithAlpha(Colors.bad, 0.16), line = WithAlpha(Colors.bad, 0.6),
-            text = 'ffffb0a6' },
+            text = kRedGlassText },
     }
 end
 
@@ -813,10 +816,14 @@ function Button(parent, label, onClick, kind, opts)
         Paint(over)
     end
     --- Something else draws the button as dark glass now, in place of its own fill (the lobby's buttons, roomview.lua
-    --- GlassButton): a label made for a fill of the accent, Modern's primary, is light there.
+    --- GlassButton): a label made for a fill of the accent, Modern's primary, is light there, and Modern's red one of a
+    --- way out is the light red the red glass has in the game menu.
     button.OnGlass = function(self)
         if style.text == Look.OnAccent then
             style.text = Colors.text
+            Paint(false)
+        elseif kind == 'danger' and style.text == Colors.bad then
+            style.text = kRedGlassText
             Paint(false)
         end
     end

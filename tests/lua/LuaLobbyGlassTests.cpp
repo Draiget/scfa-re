@@ -94,6 +94,17 @@ namespace
           view:GlassButton(button, false, 18, 'Launch Game')
           return button.text
         end
+        -- The lobby's leave button, a way out on the red glass, in the look of `system`.
+        function Leave(system, glass)
+          platform = system
+          modules['/scfa/modules/lua/ui/launcher/look.lua'] = Load(lookSource)
+          theme = Load(themeSource)
+          modules['/scfa/modules/lua/ui/launcher/theme.lua'] = theme
+          local view = setmetatable({ glass = glass }, Load(roomSource).LobbyViewOfTheTest)
+          button = theme.Button(theme.Rect(nil, 'ff000000'), 'Leave', nil, 'danger')
+          view:GlassButton(button, true)
+          return button.text
+        end
       )");
     }
 
@@ -139,5 +150,16 @@ namespace
   {
     // The game menu's yellow, on the same glass.
     EXPECT_EQ(Str("return Launch('windows', 'uef').color"), "fff6f07c");
+  }
+
+  TEST_F(
+    LuaLobbyGlass,
+    LeaveIsTheGameMenusLightRedOnTheRedGlassInBothLooks
+  )
+  {
+    EXPECT_EQ(Str("return Leave('android', 'uef').color"), "ffffb0a6");
+    EXPECT_EQ(Str("return Leave('windows', 'uef').color"), "ffffb0a6");
+    // Without the glass, Modern's own faint red fill keeps its red label.
+    EXPECT_TRUE(Bool("return Leave('android', nil).color == theme.Colors.bad"));
   }
 } // namespace
