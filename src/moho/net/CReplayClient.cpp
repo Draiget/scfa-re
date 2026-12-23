@@ -222,7 +222,13 @@ void CReplayClient::Start()
     }
   }
 
-  if (mReplayStream->mReadHead == mReplayStream->mReadEnd && mReplayStream->VirtAtEnd()) {
+  // Added in our engine implementation: a header claiming under 3 bytes stops `Read` for good, as in
+  // CNetUDPConnection::DispatchFromInput. No more data can help, so the replay ends here.
+  const bool damaged = mReplayMessage.HasInvalidLength();
+  if (damaged) {
+    scfa::Warnf("The replay is damaged after beat %u and ends there.", mQueuedBeat);
+  }
+  if (damaged || (mReplayStream->mReadHead == mReplayStream->mReadEnd && mReplayStream->VirtAtEnd())) {
     delete mReplayStream;
     mReplayStream = nullptr;
 
