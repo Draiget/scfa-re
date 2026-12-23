@@ -31,6 +31,8 @@
 #include "moho/render/SkySimShader.h"
 #include "moho/render/WideBloomShader.h"
 #include "moho/render/GrassCoverShader.h"
+#include "moho/render/GroundPlantsShader.h"
+#include "moho/render/GroundStonesShader.h"
 #include "moho/render/PostShader.h"
 #include "moho/render/SmaaShader.h"
 
@@ -786,16 +788,37 @@ TEST(
   const std::string_view source(moho::kGrassCoverShaderSource);
   for (const std::string_view need :
        {"Strata.x > 0.5 ? GrassMaterial(xz, colour) : GrassLikeness(colour)",
-        "Strata.x > 0.5 ? GrassMaterial(xz, colour, rock) : GrassLikeness(colour)",
+        "Strata.x > 0.5 ? GrassMaterial(xz, colour, stony, sand, snowLayer) : GrassLikeness(colour)",
+        "if (grass > 1.5) {",
         "known * (1.0 - GrassSnowLikeness(colour)) + unknown * GrassLikeness(colour)",
-        "rock += grass < 0.5 ? weight : 0.0;",
-        "rock *= 1.0 - GrassLikeness(colour);",
+        "stony += weight * (stones >= 4.0 ? stones - 4.0 : stones);",
         "left *= 1.0 - masks[i];",
         "saturate(masks[s] * 2.0 - 1.0)",
         "masks[7] = 0.0;",
         "Layers[2].z > 0.5 ? GrassMaskAt(StratumMaskB, uv) : float4(0.0, 0.0, 0.0, 0.0)",
         "Texture2D<float4> StratumMaskB : register(t8);"}) {
     EXPECT_NE(source.find(need), std::string_view::npos) << need;
+  }
+}
+
+// Added in our engine implementation: snow whitens the ground, and a stone must neither move nor change its size with
+// it, so nothing that places one may read the ground's colour or the snow on it (`cover` is only its look).
+TEST(
+  GrassCoverShader,
+  StonesLieWhereTheMapPutsThem
+)
+{
+  const std::string_view source(moho::kGrassCoverShaderSource);
+  const std::size_t chance = source.find("const float stoneChance =");
+  const std::size_t chanceEnd = source.find("const float beside", chance);
+  const std::size_t stone = source.find("const float larger = GrassHash", chanceEnd);
+  const std::size_t stoneEnd = source.find("} else if (pick < grassChance)", stone);
+  ASSERT_NE(stoneEnd, std::string_view::npos);
+  for (const std::string_view part :
+       {source.substr(chance, chanceEnd - chance), source.substr(stone, stoneEnd - stone)}) {
+    for (const std::string_view weather : {"colour", "cover", "lit", "grassy"}) {
+      EXPECT_EQ(part.find(weather), std::string_view::npos) << weather << " in: " << part;
+    }
   }
 }
 
@@ -820,22 +843,27 @@ TEST(
     {"GrassCarpetCS", "cs_5_0"},
     {"GrassCarpetVS", "vs_5_0"},
     {"GrassCarpetPS", "ps_5_0"},
+    {"StoneVS", "vs_5_0"},
+    {"StoneNearVS", "vs_5_0"},
+    {"StonePS", "ps_5_0"},
+    {"StoneShadowVS", "vs_5_0"},
+    {"StoneShadowNearVS", "vs_5_0"},
+    {"StoneShadowPS", "ps_5_0"},
+    {"PlantLeavesVS", "vs_5_0"},
+    {"PlantStalksVS", "vs_5_0"},
+    {"PlantPS", "ps_5_0"},
+    {"PlantLeavesShadowVS", "vs_5_0"},
+    {"PlantStalksShadowVS", "vs_5_0"},
+    {"PlantShadowPS", "ps_5_0"},
   };
+  // the stones' and plants' shaders follow the grass's in one source, as GrassCover builds them
+  const std::string source =
+    std::string(moho::kGrassCoverShaderSource) + moho::kGroundStonesShaderSource + moho::kGroundPlantsShaderSource;
   for (const Entry& entry : entries) {
     ComPtr<ID3DBlob> code;
     ComPtr<ID3DBlob> errors;
     const HRESULT result = D3DCompile(
-      moho::kGrassCoverShaderSource,
-      sizeof(moho::kGrassCoverShaderSource) - 1U,
-      "grass",
-      nullptr,
-      nullptr,
-      entry.name,
-      entry.profile,
-      0U,
-      0U,
-      &code,
-      &errors
+      source.c_str(), source.size(), "grass", nullptr, nullptr, entry.name, entry.profile, 0U, 0U, &code, &errors
     );
     EXPECT_TRUE(SUCCEEDED(result)) << entry.name << ": "
                                    << (errors ? static_cast<const char*>(errors->GetBufferPointer()) : "?");

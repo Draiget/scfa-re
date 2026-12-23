@@ -2057,6 +2057,7 @@ void moho::WRenViewport::RenderWorldView(
           *grassField,
           &grassMap->GetStratumMaterial(),
           waterLevel,
+          moho::SkySim::Get().SunOnGround(),
           mScreenPos.x,
           mScreenPos.y,
           mScreenSize.x,
