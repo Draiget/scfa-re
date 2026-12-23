@@ -3,7 +3,10 @@
 #include "moho/render/lighting/ModernLighting.h"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
+#include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -330,5 +333,40 @@ namespace moho::lighting
         "Modern lighting: the ground's colour from the map preview: %.3f %.3f %.3f", logged[0], logged[1], logged[2]
       );
     }
+  }
+
+  bool ModernGroundShadowFactor(
+    const IWldTerrainRes& terrain,
+    std::array<float, 3>& left
+  )
+  {
+    if (!ModernLightingWanted() || !gTerrain.known || !gTerrain.wanted) {
+      return false;
+    }
+    // As ScfaModernGround and ScfaGroundSky (ModernLightingPatch.cpp) light ground that faces up, with nothing over it.
+    moho::math::Vector3f direction = terrain.GetSunDirection();
+    direction.Normalize();
+    const float height = std::max(direction.Y(), 0.0f);
+    const moho::math::Vector3f sunColour = terrain.GetSunColor();
+    const moho::math::Vector3f ambient = terrain.GetSunAmbience();
+    const moho::math::Vector3f fill = terrain.GetShadowFillColor();
+    const float strength = terrain.GetLightingMultiplier();
+    const SkyCache& groundSky = GroundSky();
+    const float skyShare = groundSky.valid ? std::clamp(ren_ModernGroundSky, 0.0f, 4.0f) : 0.0f;
+    const auto linear = [](const float colour) {
+      return std::pow(std::max(colour, 0.0f), 2.2f);
+    };
+    const float suns[3] = {sunColour.X(), sunColour.Y(), sunColour.Z()};
+    const float ambients[3] = {ambient.X(), ambient.Y(), ambient.Z()};
+    const float fills[3] = {fill.X(), fill.Y(), fill.Z()};
+    for (std::size_t c = 0U; c < 3U; ++c) {
+      const float sun = linear(suns[c]) * strength * std::clamp(ren_ModernSun, 0.0f, 8.0f) * height;
+      const float sky =
+        (linear(fills[c]) * std::clamp(ren_ModernFill, 0.0f, 4.0f) +
+         linear(ambients[c]) * strength * std::clamp(ren_ModernAmbient, 0.0f, 4.0f) + groundSky.rgb[c] * skyShare) *
+        std::clamp(ren_ModernSky, 0.0f, 8.0f);
+      left[c] = FrameFactorInShadow(sun, sky);
+    }
+    return true;
   }
 } // namespace moho::lighting

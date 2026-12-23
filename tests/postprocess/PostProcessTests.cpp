@@ -812,6 +812,22 @@ TEST(
   }
 }
 
+// Added in our engine implementation: a stone's or a plant's shadow is a flat quad over ground that is not flat. Held
+// only centimetres off it, parts of it sink into the ground, and which parts changes as the camera moves: it blinks.
+TEST(
+  GroundStonesShader,
+  HoldsItsShadowOffTheGround
+)
+{
+  const std::string_view stones(moho::kGroundStonesShaderSource);
+  EXPECT_NE(
+    stones.find("normalize(Eye.xyz - ground) * (0.10 + 0.0075 * length(Eye.xyz - ground))"), std::string_view::npos
+  );
+  // the plants lay theirs through the same function
+  const std::string_view plants(moho::kGroundPlantsShaderSource);
+  EXPECT_NE(plants.find("return StoneShadowOf(vertex, plant,"), std::string_view::npos);
+}
+
 // Added in our engine implementation: snow whitens the ground, and a stone must neither move nor change its size with
 // it, so nothing that places one may read the ground's colour or the snow on it (`cover` is only its look).
 TEST(

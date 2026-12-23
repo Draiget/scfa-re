@@ -2,6 +2,15 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <algorithm>
+#include <array>
+#include <cmath>
+
+namespace moho
+{
+  class IWldTerrainRes;
+}
+
 namespace moho::lighting
 {
   /**
@@ -22,4 +31,23 @@ namespace moho::lighting
 
   /** Sets this frame's strengths on both effects (call after the HDR frame is begun, before anything is lit). */
   void BindModernLightingFrame();
+
+  /**
+   * The factor a colour in the frame takes when the sun's part of its light goes, `sun` and `sky` being the two parts
+   * (linear light). The patched effects store light encoded, to the power of 1 / 2.2.
+   */
+  [[nodiscard]] inline float FrameFactorInShadow(
+    const float sun,
+    const float sky
+  )
+  {
+    const float all = std::max(sun, 0.0f) + std::max(sky, 0.0f);
+    return all > 1.0e-6f ? std::clamp(std::pow(std::max(sky, 0.0f) / all, 1.0f / 2.2f), 0.05f, 1.0f) : 1.0f;
+  }
+
+  /**
+   * The sun's shadow on open level ground as the patched terrain.fx lights it: the factor on the frame's colour, per
+   * colour (the map's fill and ambient colours and the sky's light stay). False while the ground is lit FAF's way.
+   */
+  bool ModernGroundShadowFactor(const IWldTerrainRes& terrain, std::array<float, 3>& left);
 } // namespace moho::lighting
