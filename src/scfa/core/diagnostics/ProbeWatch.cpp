@@ -48,6 +48,18 @@ namespace scfa::diag
     constexpr int kMaxLogLines = 512;
     constexpr int kMaxReportsPerWatch = 8;
 
+    /** What one watch covers: the debug register, the rounding of its address and the report go by this width. */
+    using Watched = std::uint32_t;
+    static_assert(sizeof(Watched) <= 4, "DR7 takes the size less one for 1, 2 and 4 bytes, and another value for 8");
+
+    /** The start of what a watch on <address> covers: the debug registers take whole, aligned widths only. */
+    constexpr std::uintptr_t WatchedStart(
+      const std::uintptr_t address
+    )
+    {
+      return address & ~static_cast<std::uintptr_t>(sizeof(Watched) - 1);
+    }
+
     struct Watch
     {
       std::uintptr_t address = 0;     // dword-rounded
@@ -115,9 +127,9 @@ namespace scfa::diag
       std::uintptr_t dr7 = 0;
       for (int i = 0; i < kMaxWatches; ++i) {
         if (watches[i].armed) {
-          dr7 |= (1ull << (2 * i));        // local enable i
-          dr7 |= (0x1ull << (16 + 4 * i)); // RW=01 (write)
-          dr7 |= (0x3ull << (18 + 4 * i)); // LEN=11 (dword)
+          dr7 |= (1ull << (2 * i));                          // local enable i
+          dr7 |= (0x1ull << (16 + 4 * i));                   // RW=01 (write)
+          dr7 |= ((sizeof(Watched) - 1ull) << (18 + 4 * i)); // LEN=11 (dword)
         }
       }
       return dr7;
@@ -415,7 +427,7 @@ namespace scfa::diag
         return false;
       }
 
-      *out = address & ~static_cast<std::uintptr_t>(3); // dword rounding
+      *out = WatchedStart(address);
       return true;
     }
 
@@ -442,9 +454,18 @@ namespace scfa::diag
         (void)::sprintf_s(addressText, sizeof(addressText), "%llX", static_cast<unsigned long long>(watch.address));
       }
 
-      std::uintptr_t writtenValue = 0;
-      if (::IsBadReadPtr(reinterpret_cast<void*>(watch.address), sizeof(void*)) == FALSE) {
-        writtenValue = *reinterpret_cast<std::uintptr_t*>(watch.address);
+      // Any address can be watched, and another thread can free it: the copy fails then, where a read would crash.
+      Watched writtenValue = 0;
+      SIZE_T copied = 0;
+      const BOOL read = ::ReadProcessMemory(
+        ::GetCurrentProcess(),
+        reinterpret_cast<const void*>(watch.address),
+        &writtenValue,
+        sizeof(writtenValue),
+        &copied
+      );
+      if (read == FALSE || copied != sizeof(writtenValue)) {
+        writtenValue = 0;
       }
 
 #if SCFA_ARCH_X86
@@ -626,7 +647,7 @@ namespace scfa::diag
       if (plus != nullptr) {
         address += std::strtoull(plus + 1, nullptr, 16);
       }
-      address &= ~static_cast<std::uintptr_t>(3); // dword rounding
+      address = WatchedStart(address);
 
       s.watches[armedCount].armed = true;
       s.watches[armedCount].address = address;

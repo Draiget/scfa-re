@@ -15,11 +15,19 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <regex>
 #include <string>
 
 namespace
 {
-  volatile std::uint32_t gWatched = 0;
+  /** Two values side by side in memory. */
+  struct Neighbours
+  {
+    std::uint32_t watched; ///< What the watch covers and its report shows.
+    std::uint32_t behind;  ///< Never 0, so that a report which reads on into it shows another value.
+  };
+  /** Aligned to 8 bytes, so that a read which is too wide stays inside it. */
+  alignas(8) volatile Neighbours gPair = {0, 7};
 
   std::string Hex(
     const std::uintptr_t value
@@ -73,13 +81,23 @@ TEST(
 {
   scfa::diag::InstallProbeWatchHandler();
 
-  // The watch, armed the way a FADeepProbe request from Lua arms it; the address is rounded to its dword.
-  const std::uintptr_t watched = reinterpret_cast<std::uintptr_t>(&gWatched) & ~static_cast<std::uintptr_t>(3);
-  ASSERT_TRUE(scfa::diag::ParseFadepProbeRequest(("FADeepProbe watchaddr " + Hex(watched)).c_str()));
-  gWatched = 0x42;
+  // The watch, armed the way a FADeepProbe request from Lua arms it, by an address inside the watched dword.
+  const std::uintptr_t watched = reinterpret_cast<std::uintptr_t>(&gPair.watched);
+  ASSERT_TRUE(scfa::diag::ParseFadepProbeRequest(("FADeepProbe watchaddr " + Hex(watched + 1)).c_str()));
+  gPair.watched = 0x42;
+  reinterpret_cast<volatile std::uint8_t*>(&gPair.watched)[3] = 1; // the last byte it covers
+  gPair.behind = 8;                                                // not covered
 
+  // The values are those of the watched dword alone: https://github.com/Draiget/scfa-re/issues/919
   const std::string section = Section();
-  EXPECT_NE(section.find("watch " + Hex(watched) + ": 1 report(s)"), std::string::npos) << section;
+  EXPECT_NE(section.find("watch " + Hex(watched) + ": 2 report(s)"), std::string::npos) << section;
+  // The log keeps what earlier runs in this process reported: only what follows this arming counts.
+  const std::size_t armed = section.rfind(Hex(watched) + " armed (watch 0)");
+  ASSERT_NE(armed, std::string::npos) << section;
+  const std::string log = section.substr(armed);
+  const std::string line = Hex(watched) + " write by [0-9A-F]+, ";
+  EXPECT_TRUE(std::regex_search(log, std::regex(line + "value 42, report 1\n"))) << section;
+  EXPECT_TRUE(std::regex_search(log, std::regex(line + "value 1000042, report 2\n"))) << section;
 }
 
 // The game's own end-to-end check (/crashtest watch): arms a watch on a local and writes it.
