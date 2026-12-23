@@ -267,7 +267,7 @@ ForkThread(function()
         end
         return
     end
-    if AB_SCENE == 'shelling' then
+    if AB_SCENE == 'shelling' or AB_SCENE == 'hurt' or AB_SCENE == 'shellfog' then
         -- artillery and missile launchers shell the ground, tanks fire at each other across it, some of them die
         WaitUntil(4)
         local function Put(id, brain, dx, dz)
@@ -276,32 +276,50 @@ ForkThread(function()
         end
         local guns = {}
         for i, id in ipairs({ 'uel0103', 'url0103', 'ual0103', 'uel0111', 'uel0304', 'url0304', 'uel0103', 'url0103' }) do
-            local u = Put(id, brainA, -14 + i * 3, 34)
+            -- 'shellfog': the enemy's guns, and none of the player's units near: its army sees none of the hits until a
+            -- tank of its own arrives at 40 s
+            local u = Put(id, AB_SCENE == 'shellfog' and brainB or brainA, -14 + i * 3, 34)
             if u then u:SetCanTakeDamage(false) table.insert(guns, u) end
         end
         local targets = {}
         for i = 1, 5 do table.insert(targets, Put(math.mod(i, 2) == 0 and 'url0202' or 'uel0201', brainB, -12 + i * 4, -4)) end
         Say('SHELLING begins')
         local round = 0
-        while GetGameTimeSeconds() < 75 do
-            for _, u in guns do
+        -- 'hurt': a short shelling, then the standing factory is half destroyed, so its health bar shows
+        while GetGameTimeSeconds() < (AB_SCENE == 'hurt' and 16 or 75) do
+            for gi, u in guns do
                 if not u.Dead then
                     IssueClearCommands({ u })
                     local gx, gz = AB_TX + Random() * 26 - 13, AB_TZ + Random() * 18 - 9
+                    -- 'hurt': half of the guns keep to one spot, so craters are dug into one another there
+                    if AB_SCENE == 'hurt' and math.mod(gi, 2) == 0 then
+                        gx, gz = AB_TX + 9 + Random() * 5, AB_TZ - 9 + Random() * 4
+                    end
                     IssueAttack({ u }, { gx, GetSurfaceHeight(gx, gz), gz })
                 end
             end
             round = round + 1
+            if AB_SCENE == 'shellfog' and round == 13 then
+                local scout = Put('uel0201', brainA, 0, 0)
+                if scout then scout:SetCanTakeDamage(false) end
+                Say('SHELLFOG the player sees the ground from now')
+            end
             WaitSeconds(3)
         end
         for _, u in guns do IssueClearCommands({ u }) end
+        if AB_SCENE == 'shellfog' then return end
         -- larger units leave another kind of scorch when they die; then tanks and a factory stand on the marks
         for i, id in ipairs({ 'ueb0101', 'uel0303' }) do
             local u = Put(id, brainB, -16 + i * 12, 12)
             if u then u:Kill() end
         end
-        for i = 1, 6 do Put('uel0201', brainA, -14 + i * 4, math.mod(i, 2) * 5) end
-        Put('ueb0101', brainA, 4, -8)
+        for i = 1, 6 do
+            -- they stay alive, so the player's army keeps seeing the shelled ground
+            local tank = Put('uel0201', brainA, -14 + i * 4, math.mod(i, 2) * 5)
+            if tank then tank:SetCanTakeDamage(false) end
+        end
+        local stands = Put('ueb0101', brainA, 4, -8)
+        if AB_SCENE == 'hurt' and stands then stands:SetHealth(stands, stands:GetMaxHealth() * 0.47) end
         Say('SHELLING ends after ' .. round .. ' rounds')
         return
     end
@@ -548,6 +566,59 @@ ForkThread(function()
         end
         return
     end
+    if AB_SCENE == 'lights' then
+        -- Dynamic lights on a meadow: a clump of trees planted at the view's middle with engineers of every faction
+        -- reclaiming it (reclaim beams and their glow), and beam and bolt defences firing at tanks that cannot die.
+        local function Put(id, brain, dx, dz)
+            local ux, uz = AB_TX + dx, AB_TZ + dz
+            return CreateUnitHPR(id, brain.Name, ux, GetSurfaceHeight(ux, uz), uz, 0, 0, 0)
+        end
+        -- the map's own kind of tree, from the nearest one
+        local kind, nearest = nil, 1e9
+        for _, r in GetReclaimablesInRect(Rect(AB_TX - 80, AB_TZ - 80, AB_TX + 80, AB_TZ + 80)) or {} do
+            if IsProp(r) then
+                local pos = r:GetPosition()
+                local d = VDist2(pos[1], pos[3], AB_TX, AB_TZ)
+                local id = r:GetBlueprint().BlueprintId
+                local single = string.find(string.lower(id), '/trees/', 1, true) and
+                    not string.find(string.lower(id), 'group', 1, true)
+                if d < nearest and single then nearest, kind = d, id end
+            end
+        end
+        -- a map whose trees stand in groups only: the single pine of its set
+        kind = kind or '/env/evergreen/props/trees/pine06_big_prop.bp'
+        local trees = {}
+        if kind then
+            for i = 1, 420 do
+                local tx, tz = AB_TX - 13 + Random() * 26, AB_TZ + 3 + Random() * 11
+                local tree = CreatePropHPR(kind, tx, GetSurfaceHeight(tx, tz), tz, Random() * 360, 0, 0)
+                if tree then table.insert(trees, tree) end
+            end
+        end
+        local engineers = {}
+        for i, id in ipairs({ 'uel0105', 'url0105', 'ual0105', 'xsl0105', 'uel0105', 'url0105', 'ual0105', 'xsl0105',
+            'uel0105', 'url0105', 'ual0105', 'xsl0105' }) do
+            local u = Put(id, brainA, -13 + i * 2, 1)
+            if u then u:SetCanTakeDamage(false) table.insert(engineers, u) end
+        end
+        -- an engineering station reclaims too: its beams go out to several trees at once
+        local station = Put('xrb0304', brainA, 13, 8)
+        if station then station:SetCanTakeDamage(false) table.insert(engineers, station) end
+        for i, tree in ipairs(trees) do
+            IssueReclaim({ engineers[math.mod(i - 1, table.getn(engineers)) + 1] }, tree)
+        end
+        for i, id in ipairs({ 'urb2101', 'urb2301', 'urb2101' }) do
+            local gun = Put(id, brainA, -12 + i * 6, -4)
+            if gun then gun:SetCanTakeDamage(false) end
+        end
+        for i = 1, 3 do
+            local t = Put('uel0201', brainB, -8 + i * 4, -16)
+            if t then t:SetCanTakeDamage(false) t:SetImmobile(true) end
+        end
+        Say(string.format('lights scene: %d engineers, %d trees planted of kind %s', table.getn(engineers),
+            table.getn(trees), tostring(kind)))
+        return
+    end
     if AB_SCENE == 'beam1' then
         -- one spider bot firing at one immortal tank: a single beam and its impact, nothing else
         local shooter = CreateUnitHPR('url0402', brainA.Name, x0, GetTerrainHeight(x0, z0), z0, 0, math.pi * 0.5, 0)
@@ -791,6 +862,23 @@ ForkThread(function()
             end
         end
         Say('water scene created')
+        return
+    end
+    if AB_SCENE == 'bigblast' then
+        -- The decals of the largest explosions, laid as the game's effects lay them (sizes from their scripts): a strategic
+        -- missile's on the camera's target, a commander's death 45 units east of it, a tank shell's 8 units south for scale.
+        WaitUntil(12)
+        local army = brainA:GetArmyIndex() -- the viewer's own: another army's decals are shown only where it is seen
+        local function Lay(x, z, crater, scorch)
+            local at = Vector(x, GetTerrainHeight(x, z), z)
+            CreateDecal(at, 0.7, 'Crater01_albedo', '', 'Albedo', crater, crater, 1200, 0, army)
+            CreateDecal(at, 0.7, 'Crater01_normals', '', 'Normals', crater, crater, 1200, 0, army)
+            CreateDecal(at, 0.7, 'nuke_scorch_003_albedo', '', 'Albedo', scorch, scorch, 1200, 0, army)
+        end
+        Lay(AB_TX, AB_TZ, 50, 60)
+        Lay(AB_TX + 45, AB_TZ, 20, 20)
+        CreateSplat(Vector(AB_TX, GetTerrainHeight(AB_TX, AB_TZ + 38), AB_TZ + 38), 0, 'scorch_001_albedo', 3, 3, 200, 500, army)
+        Say(string.format('bigblast: decals laid at %.1f %.1f and %.1f %.1f', AB_TX, AB_TZ, AB_TX + 45, AB_TZ))
         return
     end
     if AB_SCENE == 'nuke' then
