@@ -44,6 +44,7 @@ namespace moho
   bool ren_UiShapeInterior = true;
   int ren_UiCacheTrace = 0;
   bool ren_UiRasterCacheRestPlaces = true;
+  bool ren_UiRasterCacheForgetQuiet = true;
   bool ren_UiShapeStripCache = true;
   bool ren_UiRasterCacheGrow = true;
   bool ren_UiShapeMergeMiddles = true;
@@ -73,6 +74,14 @@ namespace moho
     "once to 4096x4096 (1, the default; 64 MB instead of 16); 0 keeps the smaller one and draws what doesn't fit "
     "directly.",
     &ren_UiRasterCacheGrow
+  );
+
+  TConVar<bool> gTConVar_ren_UiRasterCacheForgetQuiet(
+    "ren_UiRasterCacheForgetQuiet",
+    "The interface's raster cache forgets a shape or picture nothing has shown for a while. 1 (the default): that "
+    "ends only what still pointed at the forgotten piece. 0: every kept block, kept layer and replayed control is "
+    "made anew each time a piece is forgotten, as before.",
+    &ren_UiRasterCacheForgetQuiet
   );
 
   TConVar<bool> gTConVar_ren_UiShapeStripCache(
@@ -1859,6 +1868,7 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
     const scfa::gal::RenderProfileScope profileCache("UiCache"); // render profile: the raster cache's pass
     mCache.SetPlaceWhileResting(ren_UiRasterCacheRestPlaces);    // for the next frame's pieces
     mCache.SetGrow(ren_UiRasterCacheGrow);
+    mCache.SetForgetMovesEpoch(!ren_UiRasterCacheForgetQuiet);
     bool startedOver = false;
     const std::vector<UiRasterCache::Queued>& queued = mCache.Place(startedOver);
     if (startedOver) {
@@ -2157,8 +2167,8 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
     // quads read the same images; the raster cache's slots and the vector packs can change under the same quads
     const void* const identities[] = {program, mPage.get(), mBatcher, mCacheSurface.get(), mVecBuffer.get()};
     mix(identities, sizeof(identities));
-    // a piece drawn into a free part of the raster cache changes no slot a layer reads; the cache's epoch moves when
-    // one may (a piece forgotten, the texture started over or cleared)
+    // a piece drawn into a free part of the raster cache changes no slot a layer reads, and a forgotten piece's texels
+    // stay as they are; the cache's epoch moves when a slot may change (the texture started over or cleared)
     const std::uint64_t generations[] = {mCache.Epoch(), mVecGeneration, mLuaGeneration};
     mix(generations, sizeof(generations));
     return hash;
