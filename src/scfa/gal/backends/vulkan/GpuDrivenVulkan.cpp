@@ -904,7 +904,11 @@ namespace scfa::gal
     if (pipeline == VK_NULL_HANDLE) {
       return;
     }
-    BeginRendering();
+    const GpuProgramDesc& state = program->mDesc;
+    BeginRendering(
+      state.inheritDepthStencil ? mCurrent.depthStencil.Writes()
+                                : ((state.depthTest && state.depthWrite) || state.stencil.enable)
+    );
 
     Vk().vkCmdBindPipeline(mCommands, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
     Vk().vkCmdBindDescriptorSets(
