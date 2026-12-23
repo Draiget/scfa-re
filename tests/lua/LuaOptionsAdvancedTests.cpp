@@ -288,6 +288,26 @@ namespace
     }
   }
 
+  // Options > Interface > Show Lifebars Only When Damaged: the same English as its option and a text in every shipped
+  // language.
+  TEST_F(
+    LuaOptionsAdvanced,
+    TheLifebarsOnlyWhenDamagedHelpHasEveryShippedLanguage
+  )
+  {
+    Run("__language = 'us' english = help.Help('gui_lifebar_only_damaged')");
+    EXPECT_EQ(
+      Str("return english"),
+      "Units at full health show no bars under them. Damage, a damaged or recharging shield, work in progress and low "
+      "fuel still show, and so do the names of units."
+    );
+    for (const char* language : {"ru", "de", "fr", "pl", "es", "it", "cz", "cn", "tw", "ko", "kk"}) {
+      Run(std::string("__language = '") + language + "'");
+      EXPECT_TRUE(Bool("local text = help.Help('gui_lifebar_only_damaged') return text ~= '' and text ~= english"))
+        << language;
+    }
+  }
+
   // data/scfa/lua/options/options.lua wraps the game's own setter of the display option, which the options call at the
   // start: an error there leaves every option after it unset.
   TEST_F(

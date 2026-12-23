@@ -537,6 +537,14 @@ set_target_properties(scfa_collector_pool_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME collector_pool COMMAND scfa_collector_pool_tests)
 set_tests_properties(collector_pool PROPERTIES TIMEOUT 60 LABELS "Sim")
 
+# Added in our engine implementation: the checksum warning headless reads back is the one the sim writes (issue #864).
+add_executable(scfa_sim_checksum_message_tests EXCLUDE_FROM_ALL sim/SimChecksumMessageTests.cpp)
+target_link_libraries(scfa_sim_checksum_message_tests PRIVATE gtest_main)
+target_include_directories(scfa_sim_checksum_message_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+set_target_properties(scfa_sim_checksum_message_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME sim_checksum_message COMMAND scfa_sim_checksum_message_tests)
+set_tests_properties(sim_checksum_message PROPERTIES TIMEOUT 60 LABELS "Sim")
+
 # Added in our engine implementation: the load records of headless --load-trace (issue #779).
 add_executable(scfa_sim_load_trace_tests EXCLUDE_FROM_ALL sim/SimLoadTraceTests.cpp)
 target_link_libraries(scfa_sim_load_trace_tests PRIVATE scfa_engine gtest_main)
@@ -1177,12 +1185,13 @@ add_test(NAME ui_art COMMAND scfa_ui_art_tests)
 set_tests_properties(ui_art PROPERTIES LABELS "UI")
 
 # The interface's vector shapes (moho/ui/UiShape.h): signed distances, layers and quads the GPU draws them from;
-# its transitions' easing (moho/ui/UiTransition.h); when the busy spinner shows (moho/ui/UiBusy.h); and the list of
-# interface images prefetched while a game loads (moho/render/textures/UiTexturePrefetch.h).
+# its transitions' easing (moho/ui/UiTransition.h); when the busy spinner shows (moho/ui/UiBusy.h); which units show
+# bars (moho/ui/UnitBars.h); and the list of interface images prefetched while a game loads
+# (moho/render/textures/UiTexturePrefetch.h).
 add_executable(
   scfa_ui_shape_tests EXCLUDE_FROM_ALL ui/UiShapeTests.cpp ui/UiShapeLuaTests.cpp ui/UiTransitionTests.cpp
   ui/UiRgbaAtlasTests.cpp ui/UiVecPackTests.cpp ui/UiVecSvgTests.cpp ui/UiRasterCacheTests.cpp ui/UiBusyTests.cpp
-  ui/UiTexturePrefetchTests.cpp
+  ui/UiTexturePrefetchTests.cpp ui/UnitBarsTests.cpp
 )
 target_link_libraries(scfa_ui_shape_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_ui_shape_tests PROPERTIES FOLDER "Tests/UI")

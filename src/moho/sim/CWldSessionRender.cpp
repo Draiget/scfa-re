@@ -3,6 +3,7 @@
 #include "moho/sim/CWldSessionPrivate.h"
 #include "platform/EnvNames.h"
 #include "moho/sim/PlannedFactoryProxy.h"
+#include "moho/ui/UnitBars.h"
 #include <ranges>
 
 /**
@@ -72,6 +73,8 @@ namespace moho
   std::uint32_t ui_ProgressBarColor = 0xFFFF9900u;
   fa::string ui_CustomNameFont("Arial");
   bool ui_ForceLifbarsOnEnemy = false;
+  // Added in our engine implementation: bars only on units that have something to tell (moho/ui/UnitBars.h).
+  bool ui_LifebarOnlyDamaged = false;
   bool ui_AlwaysRenderStrategicIcons = false;
 
   // FAF FA-Binary-Patches #147 (Scale projectile/deposit/strategic icons): screen-size multipliers
@@ -1006,6 +1009,20 @@ namespace moho
     }
 
     /**
+     * Added in our engine implementation (`ui_LifebarOnlyDamaged`): whether a factory's next order is a unit to build.
+     */
+    [[nodiscard]] bool HasUnitsToBuild(
+      UserEntity& entity
+    )
+    {
+      UserUnit* const unit = entity.IsUserUnit();
+      const UserCommandIssueHelper* const next =
+        unit != nullptr ? ResolveUserUnitFrontCommandIssueHelper(unit->GetCommandQueue()) : nullptr;
+      return next != nullptr &&
+        ResolveCommandIssueHelperCommandType(*next) == EUnitCommandType::UNITCOMMAND_BuildFactory;
+    }
+
+    /**
      * Draws one unit's stacked status bars in the strategic view and reports where a text label under them would start.
      * Row one is always the health bar.
      */
@@ -1103,6 +1120,16 @@ namespace moho
         // -1 is the "this unit has no fuel lane" sentinel, distinct from an
         // empty tank at 0.
         constexpr float kNoFuelLaneSentinel = -1.0f;
+
+        // Added in our engine implementation (`ui_LifebarOnlyDamaged`): the bars are left out here and not where they
+        // are collected, as the unit's names are drawn under them and stay.
+        if (
+          ui_LifebarOnlyDamaged &&
+          !UnitBarsTellSomething(healthFraction, shieldRatio, fuelRatio, workProgress, HasUnitsToBuild(*icon.mUnit))
+        ) {
+          labelCursor = moho::math::Vector2f(barLeft + halfBarWidth, barTop + barHeight);
+          return;
+        }
 
         if (shieldRatio > 0.0f) {
           secondRowColor = ui_ShieldBarColor;

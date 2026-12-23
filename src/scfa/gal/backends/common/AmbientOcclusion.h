@@ -43,7 +43,7 @@ namespace scfa::gal
     case kAmbientOcclusionMedium:
       return {3, 5, true};
     case kAmbientOcclusionHigh:
-      return {3, 6, false};
+      return {3, 6, true}; // half resolution looks the same at 1:1 and saves most of the pass's time
     default:
       return {};
     }

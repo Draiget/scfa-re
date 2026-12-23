@@ -517,7 +517,8 @@ void SurfaceCS(uint3 id : SV_DispatchThreadID)
             float3 light = MapSun.rgb * lit * sunSeen + sky;
             light = MapSun.w * light + ShadowParams.yzw * (1.0 - light);
             const float openLit = saturate((Sun.y + wrap) / (1.0 + wrap));
-            const float3 openSun = MapSun.w * (MapSun.rgb * openLit + sky);
+            float3 openSun = MapSun.rgb * openLit + sky;
+            openSun = MapSun.w * openSun + ShadowParams.yzw * (1.0 - openSun); // the fill too, as the light above
             const float3 relative = min(light / max(openSun, 0.05), 1.15);
             const float3 snowLight = WeatherSnowDisplay(float3(0.9, 0.92, 0.95) * relative, Box.z);
             Layer(add, keep, snowLight, cover);
