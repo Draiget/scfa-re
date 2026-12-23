@@ -1184,9 +1184,8 @@ namespace
     EXPECT_EQ(Str("return item.title"), "Queue Over Dying Structures");
     EXPECT_EQ(
       Str("return item.tip"),
-      "Allow placing a building over a destroyed structure while it is still collapsing, so that an engineer can "
-      "already set out. One that gets there before the structure is gone drops the order. Only in games where every "
-      "player runs this engine."
+      "Allow placing a building over a destroyed structure while it is still collapsing. The engineer goes there and "
+      "builds as soon as the structure is gone. Only in games where every player runs this engine."
     );
     EXPECT_EQ(Num("return item.default"), 0.0);
     EXPECT_EQ(Str("return table.concat(commands, ';')"), "ui_QueueOverDying 1;ui_QueueOverDying 0;ui_QueueOverDying 0");

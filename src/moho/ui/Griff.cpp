@@ -802,7 +802,8 @@ namespace
   /// it began (none for the tap ladder's attack-move, which `joins` the move's record and notes its orders there),
   /// whether it is the draft's tick, which makes no group of its units (GroupOrdered), whether its orders went to units
   /// it knew no queue of (not selected as it began), the units its Guards went to, the upgrades FAF ordered them for
-  /// those Guards (AssistsUpgrade), whether it ordered at all, and the groups its orders took units from
+  /// those Guards (AssistsUpgrade), whether it ordered at all, whether an order of its waits on this client
+  /// (UserUnit::HoldOrder), in no queue the undo knows, so that it gets none, and the groups its orders took units from
   /// (GroupOrdered).
   struct Watch
   {
@@ -814,6 +815,7 @@ namespace
     std::unordered_set<int> guarded;
     int upgrades = 0;
     bool any = false;
+    bool held = false;
     std::vector<moho::griff::groups::Earlier> earlier;
   };
 
@@ -2695,6 +2697,15 @@ namespace
     }
     if (gWatch.number != 0 && moho::griff::undo::Takeable(type, attackMove)) {
       GroupOrdered(units);
+      const bool held = std::ranges::any_of(units, [](const int id) {
+        const moho::UserUnit* const unit = UnitOf(id);
+        return unit != nullptr && unit->HoldsOrders();
+      });
+      if (held) {
+        gWatch.held = true;
+        EndRecord();
+        return 0;
+      }
       std::unordered_map<int, Stored>& stored = gWatch.joins ? gRecord.stored : gWatch.stored;
       for (const int unit : units) {
         if (const auto kept = stored.find(unit); kept != stored.end()) {
@@ -2796,7 +2807,7 @@ namespace
     }
     Watch watch = std::move(gWatch);
     gWatch = Watch{};
-    if (!watch.any) {
+    if (!watch.any || watch.held) {
       return;
     }
     const bool joined = watch.joins && OrdersRecorded();

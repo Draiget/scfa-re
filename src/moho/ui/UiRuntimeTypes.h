@@ -631,6 +631,10 @@ namespace moho
     std::shared_ptr<UICommandGraph> mGraph;
   };
 
+  /// Added in our engine implementation (`ui_QueueOverDying`): the command whose marker the player is dragging now, -1
+  /// for none.
+  [[nodiscard]] CmdId UI_DraggedCommandId();
+
   class CMauiFrame;
 
   /**

@@ -2416,7 +2416,8 @@ namespace moho
 
   TConVar<bool> gTConVar_ui_QueueOverDying(
     "ui_QueueOverDying",
-    "Allow placing a building over a structure that is dying (destroyed, with its death still playing)",
+    "Allow placing a building over a structure that is dying (destroyed, with its body still there); the order waits "
+    "until the body is gone",
     &moho::ui_QueueOverDying
   );
 

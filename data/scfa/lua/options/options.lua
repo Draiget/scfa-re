@@ -365,8 +365,8 @@ do
         end
         if Supported('ui_QueueOverDying') and not HasOptionKey(gameplay.items, 'queue_over_dying') then
             table.insert(entries, Toggle('ui_QueueOverDying', 'queue_over_dying', "Queue Over Dying Structures",
-                "Allow placing a building over a destroyed structure while it is still collapsing, so that an engineer "
-                .. "can already set out. One that gets there before the structure is gone drops the order."
+                "Allow placing a building over a destroyed structure while it is still collapsing. "
+                .. "The engineer goes there and builds as soon as the structure is gone."
                 .. " Only in games where every player runs this engine."))
         end
 
