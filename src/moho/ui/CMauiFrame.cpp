@@ -584,6 +584,7 @@ namespace moho
       scfa::Rect2f frame{};
       std::uint32_t age = 0;
       std::size_t index = static_cast<std::size_t>(-1);
+      bool passLists = false;
     };
 
     CoverMemo& FindCoverMemo(
@@ -658,7 +659,7 @@ void moho::CMauiFrame::RenderChildControls(
   thread_local bool shownCopyInUse = false;
   bool useShown = false;
   if (!transitions && !shownCopyInUse) {
-    if (const std::vector<CMauiControl*>* const shown = UI_ShownList(this); shown != nullptr) {
+    if (const std::vector<CMauiControl*>* const shown = UI_ShownListOfPass(this, drawMask); shown != nullptr) {
       shownCopy.assign(shown->begin(), shown->end());
       useShown = true;
       shownCopyInUse = true;
@@ -699,8 +700,8 @@ void moho::CMauiFrame::RenderChildControls(
     constexpr std::size_t kNone = static_cast<std::size_t>(-1);
     CoverMemo& memo = FindCoverMemo(this, drawMask);
     const std::uint64_t generation = UI_ShownListGeneration(this);
-    bool search = !ui_CoverMemo || memo.generation != generation || ++memo.age >= kCoverRescanFrames ||
-      std::memcmp(&memo.frame, &frame, sizeof(frame)) != 0;
+    bool search = !ui_CoverMemo || memo.generation != generation || memo.passLists != ui_PassLists ||
+      ++memo.age >= kCoverRescanFrames || std::memcmp(&memo.frame, &frame, sizeof(frame)) != 0;
     if (!search && memo.index != kNone) {
       if (memo.index < shownCopy.size() && covers(shownCopy[memo.index])) {
         firstShown = memo.index;
@@ -710,6 +711,7 @@ void moho::CMauiFrame::RenderChildControls(
     }
     if (search) {
       memo.generation = generation;
+      memo.passLists = ui_PassLists; // its index is into the pass's own list
       memo.frame = frame;
       memo.age = 0u;
       memo.index = kNone;
@@ -730,7 +732,7 @@ void moho::CMauiFrame::RenderChildControls(
       kept = &FindKeptPlan(this, drawMask);
       const UiKeptKey key{
         UI_ShownListGeneration(this),
-        MsdfTextGpuRenderer::KeptSwitches() ^ (ui_CoverCull ? 1u : 0u),
+        MsdfTextGpuRenderer::KeptSwitches() ^ (ui_CoverCull ? 1u : 0u) ^ (ui_PassLists ? 2u : 0u),
         firstShown,
         UI_KeptEpoch()
       };

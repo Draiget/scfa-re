@@ -6,7 +6,9 @@
 #include "moho/misc/WeakPtr.h"
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
+#include <iterator>
 #include <unordered_map>
 #include <vector>
 
@@ -1997,6 +1999,7 @@ void moho::CMauiControl::SetRenderPass(
 {
   if (mRenderPass != renderPass) {
     UI_KeptBlocksStale();
+    UI_ShownListStale();
   }
   mRenderPass = renderPass;
 }
@@ -2806,10 +2809,16 @@ namespace moho
 
   namespace
   {
+    struct PassList
+    {
+      std::uint64_t generation = 0;
+      std::vector<CMauiControl*> controls;
+    };
     struct ShownList
     {
       std::uint64_t generation = 0;
       std::vector<CMauiControl*> controls;
+      std::array<PassList, 3> passes; // of the draw passes 1, 4 and 8
     };
     std::uint64_t gShownGeneration = 1;
     std::unordered_map<const CMauiControl*, ShownList> gShownLists;
@@ -2874,6 +2883,36 @@ namespace moho
       SCFA_PROFILE_COUNT("ui.shownlist.rebuilds", 1);
     }
     return &list.controls;
+  }
+
+  bool ui_PassLists = true;
+
+  TConVar<bool> gTConVar_ui_PassLists(
+    "ui_PassLists",
+    "Interface: 1 (default, with ui_ShownList) keeps the shown controls of each draw pass, so a pass visits only its "
+    "own; 0 walks all of them in each of the three passes. The same pixels.",
+    &ui_PassLists
+  );
+
+  const std::vector<CMauiControl*>* UI_ShownListOfPass(
+    CMauiControl* const root,
+    const std::int32_t drawMask
+  )
+  {
+    const std::vector<CMauiControl*>* const shown = UI_ShownList(root);
+    if (shown == nullptr || !ui_PassLists || (drawMask != 1 && drawMask != 4 && drawMask != 8)) {
+      return shown;
+    }
+    ShownList& list = gShownLists[root];
+    PassList& pass = list.passes[drawMask == 1 ? 0u : drawMask == 4 ? 1u : 2u];
+    if (pass.generation != list.generation) {
+      pass.generation = list.generation;
+      pass.controls.clear();
+      std::copy_if(shown->begin(), shown->end(), std::back_inserter(pass.controls), [drawMask](CMauiControl* const c) {
+        return (c->GetRenderPass() & drawMask) != 0;
+      });
+    }
+    return &pass.controls;
   }
 } // namespace moho
 

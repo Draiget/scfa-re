@@ -17,6 +17,9 @@ namespace moho
   /** `ui_ShownList`: 1 (the default) walks the kept list of shown controls, 0 every control. */
   extern int ui_ShownList;
 
+  /** `ui_PassLists`: 1 (the default) keeps each draw pass's shown controls, 0 only the whole list. */
+  extern bool ui_PassLists;
+
   /** `ui_DepthDirty`: 1 (the default) refreshes the depth of only the shown controls whose layout changed. */
   extern bool ui_DepthDirty;
 
@@ -42,4 +45,7 @@ namespace moho
   /** The shown controls of `root`'s draw list in draw order, built again when stale; nullptr when the switch is off
    *  or the list can't stand for the tree now (root invalidated, or no draw list yet). */
   [[nodiscard]] const std::vector<CMauiControl*>* UI_ShownList(CMauiControl* root);
+
+  /** UI_ShownList with only the controls of the draw pass `drawMask` (1, 4 or 8), or all with `ui_PassLists` 0. */
+  [[nodiscard]] const std::vector<CMauiControl*>* UI_ShownListOfPass(CMauiControl* root, std::int32_t drawMask);
 } // namespace moho
