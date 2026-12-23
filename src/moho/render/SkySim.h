@@ -37,6 +37,7 @@ namespace moho
   extern int ren_CloudsHalf;
   extern float ren_CloudShadows;
   extern int ren_SkySimDecals;
+  extern int ren_SkySimHidden;
 
   class SkySim
   {
@@ -45,9 +46,16 @@ namespace moho
 
     /**
      * Draws the computed sky over the bound colour target's view at (`x`, `y`), `width` by `height` (the viewport must
-     * be set to it). `seconds` is game time, which moves the clouds.
+     * be set to it). `seconds` is game time, which moves the clouds. Where the ground hides the whole sky only the
+     * tables and the horizon are kept up to date and nothing is drawn (`IsHidden`).
      */
     bool Render(const GeomCamera3& camera, const SkyDome& dome, float seconds, int x, int y, int width, int height);
+
+    /** Whether the last `Render` found the map's ground in every pixel of its view, so no sky needs drawing. */
+    [[nodiscard]] bool IsHidden() const noexcept
+    {
+      return mHidden;
+    }
 
     /**
      * `ren_Clouds`: the cloud layer over what the bound target holds, with the constants of the last `Render` (call
@@ -87,6 +95,7 @@ namespace moho
     scfa::gal::Device* mDevice = nullptr;
     bool mSupported = false;
     bool mTablesBuilt = false;
+    bool mHidden = false;
     float mSkyViewSun[3]{2.0f, 2.0f, 2.0f}; // the sun the sky-view table was made for; 2: none yet
     std::shared_ptr<scfa::gal::GpuProgram> mTransmittanceProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mMultiScatterProgram;

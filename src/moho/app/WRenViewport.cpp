@@ -2606,6 +2606,9 @@ void moho::WRenViewport::RenderSkyDome()
   if (!moho::SkySim::Get().Render(cam, skyDome, skySeconds, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y)) {
     skyDome.RenderAtmosphere(cam);
   } else {
+    if (moho::SkySim::Get().IsHidden()) {
+      return; // the ground covers it all
+    }
     if (moho::ren_SkySimDecals != 0) {
       skyDome.RenderDecals(cam);
     }

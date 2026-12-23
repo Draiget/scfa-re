@@ -30,12 +30,16 @@
 
 namespace moho
 {
+  extern bool ren_Terrain;
+  extern bool ren_TerrainSurface;
+
   int ren_SkySim = 0;
   float ren_SkySimTint = 0.7f;
   float ren_SkySimBrightness = 1.0f;
   float ren_SkySimSunSize = 1.0f;
   int ren_Clouds = 0;
   int ren_SkySimDecals = 1;
+  int ren_SkySimHidden = 0;
   float ren_CloudsCoverage = 0.45f;
   float ren_CloudsDensity = 12.0f;
   int ren_CloudsSteps = 48;
@@ -79,6 +83,11 @@ namespace moho
       "ren_SkySimDecals",
       "ren_SkySim: 1 (the default) still draws the map's sky decals over the computed sky, 0 leaves them out.",
       &ren_SkySimDecals
+    );
+    TConVar<int> gTConVar_ren_SkySimHidden(
+      "ren_SkySimHidden",
+      "ren_SkySim: 0 (the default) leaves out the sky and its clouds in a view the ground fills, 1 draws them anyway.",
+      &ren_SkySimHidden
     );
     TConVar<int> gTConVar_ren_CloudsHalf(
       "ren_CloudsHalf",
@@ -351,6 +360,48 @@ namespace moho
     return mSupported;
   }
 
+  namespace
+  {
+    /**
+     * Whether the ground covers every pixel: the camera is over the map, and so is each corner's ray until it is
+     * below the lowest ground, so every ray between them meets the ground on its way.
+     */
+    [[nodiscard]] bool GroundFillsView(
+      const GeomCamera3& camera,
+      const VMatrix4& inverseViewProjection,
+      const CHeightField& ground
+    )
+    {
+      constexpr float kMargin = 1.0f;
+      const auto& eye = camera.inverseView.r[3];
+      const float farX = static_cast<float>(ground.Width() - 1) - kMargin;
+      const float farZ = static_cast<float>(ground.Height() - 1) - kMargin;
+      const auto over = [farX, farZ](const float x, const float z) {
+        return x >= kMargin && x <= farX && z >= kMargin && z <= farZ;
+      };
+      if (!over(eye.x, eye.z) || eye.y <= ground.GetElevation(eye.x, eye.z)) {
+        return false;
+      }
+      const auto& m = inverseViewProjection.r;
+      for (const float cornerX : {-1.0f, 1.0f}) {
+        for (const float cornerY : {-1.0f, 1.0f}) {
+          const float w = cornerX * m[0].w + cornerY * m[1].w + 0.5f * m[2].w + m[3].w;
+          const float x = (cornerX * m[0].x + cornerY * m[1].x + 0.5f * m[2].x + m[3].x) / w;
+          const float y = (cornerX * m[0].y + cornerY * m[1].y + 0.5f * m[2].y + m[3].y) / w;
+          const float z = (cornerX * m[0].z + cornerY * m[1].z + 0.5f * m[2].z + m[3].z) / w;
+          if (!(y < 0.0f)) {
+            return false; // not downwards
+          }
+          const float along = -eye.y / y; // to height 0, which no ground is below
+          if (!over(eye.x + x * along, eye.z + z * along)) {
+            return false;
+          }
+        }
+      }
+      return true;
+    }
+  } // namespace
+
   bool SkySim::Render(
     const GeomCamera3& camera,
     const SkyDome& dome,
@@ -491,6 +542,12 @@ namespace moho
       mHorizonValid = true;
     }
 
+    mHidden = ren_SkySimHidden == 0 && ren_Terrain && ren_TerrainSurface && terrain->mMap != nullptr &&
+      terrain->mMap->mHeightField != nullptr &&
+      GroundFillsView(camera, constants.inverseViewProjection, *terrain->mMap->mHeightField);
+    if (mHidden) {
+      return true;
+    }
     scfa::gal::GpuDrawCall draw{};
     draw.program = mSkyProgram.get();
     draw.bindings.constants = &constants;
