@@ -688,6 +688,12 @@ void CClientBase::UpdateState(
         if (op == ECmdStreamOp::CMDST_CommandSourceTerminated) {
           (void)mValidCommandSources.Remove(mCommandSourceId);
           mValidCommandSources.Finalize();
+          // Added in our engine implementation (issue #719): a carried player that left is nobody's to speak for from
+          // here in the merged stream on, which is the same point on every machine.
+          if (mManager->mCarriedSources.Contains(mCommandSourceId)) {
+            (void)mManager->mCarriedSources.Remove(mCommandSourceId);
+            mManager->mCarriedSources.Finalize();
+          }
           hasCommandSource = false;
           mCommandSourceId = kInvalidCommandSource;
         }

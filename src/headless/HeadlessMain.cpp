@@ -308,7 +308,8 @@ namespace
       "                            --live-carried-orders <schedule>: the orders of the players the match's\n"
       "                            MatchCarried table gives this one to carry; --live-quit-beat <n>: end at\n"
       "                            once at this beat, as a crash; --live-eject-seconds <s>: eject a player\n"
-      "                            whose link has been down this long (issue #719)\n"
+      "                            whose link has been down this long; --live-carried-leave <uid> <beat>:\n"
+      "                            that carried player leaves the game at that beat (issue #719)\n"
       "  --checksum-period <n>     sim_ChecksumPeriod for this run (default: "
       "the game's, 50)\n  --lead <n>                beats the sim may run ahead (sim_ReplayLead, default 10)\n  --pace "
       "<ms>               one beat per this many ms, as a live game plays (100 is speed 0); time a late\n              "
@@ -401,6 +402,10 @@ int HEADLESS_Main(
     (void)ReadOption("--record", options.live.recordPath);
     (void)ReadOption("--live-carried-orders", options.live.carriedOrdersPath);
     (void)ReadIntOption("--live-quit-beat", options.live.quitBeat, bad);
+    if (fa::vector<fa::string> leave; moho::CFG_GetArgOption("--live-carried-leave", 2, &leave) && leave.size() == 2) {
+      options.live.carriedLeaveUid = std::atoi(leave[0].c_str());
+      options.live.carriedLeaveBeat = std::atoi(leave[1].c_str());
+    }
     if (std::string seconds; ReadOption("--live-eject-seconds", seconds)) {
       options.live.ejectSeconds = std::atof(seconds.c_str());
     }
