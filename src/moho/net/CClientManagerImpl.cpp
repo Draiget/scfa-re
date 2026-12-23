@@ -324,7 +324,7 @@ bool CClientManagerImpl::OrdersAlteredFrom(
     if (client == nullptr || !mStreamCheck->ProvenAltered(client->GetIndex())) {
       continue;
     }
-    // A client may only speak for its own sources (CClientBase::UpdateState).
+    // Checksums go out under a client's own sources (CClientBase::UpdateState); a carried player sends none.
     if (client->mCommandSourceId == source || client->mValidCommandSources.Contains(source)) {
       return true;
     }
@@ -367,6 +367,7 @@ void CClientManagerImpl::SetCarriedSources(
 {
   std::scoped_lock lock(mLock);
   mCarriedSources = sources;
+  mCarriedEndedHere = BVIntSet();
 }
 
 namespace
@@ -388,9 +389,11 @@ CClientManagerImpl::CarriedOrders::CarriedOrders(
   const CommandSourceId source
 )
   : mManager(manager)
+  , mSource(source)
 {
   mManager.mLock.lock();
-  mActive = mManager.mCarriedSources.Contains(static_cast<unsigned int>(source));
+  mActive = mManager.mCarriedSources.Contains(static_cast<unsigned int>(source)) &&
+    !mManager.mCarriedEndedHere.Contains(static_cast<unsigned int>(source));
   if (mActive) {
     SendSetCommandSource(mManager, source);
   }
@@ -409,6 +412,7 @@ void CClientManagerImpl::CarriedOrders::Terminate()
   if (mActive) {
     CMessage message{ECmdStreamOp::CMDST_CommandSourceTerminated};
     mManager.ProcessClients(message);
+    (void)mManager.mCarriedEndedHere.Add(static_cast<unsigned int>(mSource));
   }
 }
 

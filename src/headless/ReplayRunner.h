@@ -95,7 +95,11 @@ namespace scfa::headless
     float poseCameraZ = 0.0f;       // budget (a top-down square, as scfa_server_probe --camera-at), and the dump's
     float poseCameraHalf = 0.0f;    // on-screen units; 0: none
     bool viewTeams = false;         // with `viewPipelineThreads`: one view per team and each player's own units
-    std::string viewDumpPath; // with `viewBenchPath`: what each client holds, every 2000 beats, to compare two runs
+    int viewDumpEvery = 0;          // with `viewDumpPath`: every this many beats instead of 2000
+    int viewDumpUntil = 0;          // with `viewDumpPath`: no dump after this beat (0: to the end)
+    std::string viewBytesPath;      // with `viewBenchPath`: each lane's size and hash per beat and view (issue #718)
+    int viewLaneTextBeat = -1; // with `viewBytesPath`: the effects and pose lanes as text for 100 beats from this one
+    std::string viewDumpPath;  // with `viewBenchPath`: what each client holds, every 2000 beats, to compare two runs
     bool parallelViews =
       false; // with `viewFramesPath`, `viewBenchPath` or `viewPacketsPath`: views built on the sim's workers
     bool keepClientData = false; // keep what only a client reads (`--keep-client-data`)

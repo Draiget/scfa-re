@@ -116,18 +116,19 @@ function(_scfa_profile_record)
   scfa_remove("${work}/raw" "${work}/all.profdata" "${work}/made")
   _scfa_profile_tool(tool "${folder}")
 
-  # A start that plays nothing writes all but the few values that a game adds. Twice as much is taken for a game here.
+  # A start that plays nothing writes all but the few values that a game adds. Twice as much is taken for a run here.
   set(raw "${work}/raw")
   set(ENV{LLVM_PROFILE_FILE} "${SCFA_ROOT}/${raw}/%p.profraw")
   scfa_try(status "${headless}") # it prints its options, and fails because it got no game
   set(written 0)
   set(size 0)
   list(LENGTH SCFA_PROFILE_GAMES games)
+  math(EXPR runs "2 * ${games}") # each game as a server and as a player
   if(NOT SCFA_DRY_RUN)
     _scfa_profile_add(size "${folder}" "${raw}" "${work}/all.profdata" "${tool}")
     set(written ${size})
     math(EXPR size "2 * ${size}")
-    math(EXPR expected "${written} + ${games} * ${size}")
+    math(EXPR expected "${written} + ${runs} * ${size}")
     if(expected GREATER SCFA_PROFILE_BYTES)
       message("Not started: ${games} games could write ${expected} bytes of counts, and ${SCFA_PROFILE_BYTES} are allowed.
 Fewer games: SCFA_PROFILE_GAMES in cmake/launch/commands/profile.cmake.")
@@ -139,18 +140,21 @@ Fewer games: SCFA_PROFILE_GAMES in cmake/launch/commands/profile.cmake.")
   _scfa_profile_make("${folder}" "${tool}")
 
   foreach(game IN LISTS SCFA_PROFILE_GAMES)
-    math(EXPR expected "${written} + ${size}")
-    if(expected GREATER SCFA_PROFILE_BYTES)
-      message("Stopped before game ${game}: the counts would take more than ${SCFA_PROFILE_BYTES} bytes.")
-      scfa_exit(1)
-    endif()
-    # What a player's screen needs is computed as well, for each player of the game.
-    scfa_play_replays(profile extended "${game}" 1 "${headless}" "--parallel-views --view-bench views.csv" "${forged_alliance}"
-      "${version}" "test replays release")
-    if(NOT SCFA_DRY_RUN)
-      _scfa_profile_add(size "${folder}" "${raw}" "${work}/all.profdata" "${tool}")
-      math(EXPR written "${written} + ${size}")
-    endif()
+    # Once as a server, which computes the view of each player, and once with what only a player's game reads: effects at
+    # full detail, poses, models. Code that neither ran would be compiled as if nobody had measured it.
+    foreach(options IN ITEMS "--parallel-views --view-bench views.csv" --keep-client-data)
+      math(EXPR expected "${written} + ${size}")
+      if(expected GREATER SCFA_PROFILE_BYTES)
+        message("Stopped before game ${game}: the counts would take more than ${SCFA_PROFILE_BYTES} bytes.")
+        scfa_exit(1)
+      endif()
+      scfa_play_replays(profile extended "${game}" 1 "${headless}" "${options}" "${forged_alliance}" "${version}"
+        "test replays release")
+      if(NOT SCFA_DRY_RUN)
+        _scfa_profile_add(size "${folder}" "${raw}" "${work}/all.profdata" "${tool}")
+        math(EXPR written "${written} + ${size}")
+      endif()
+    endforeach()
   endforeach()
   unset(ENV{LLVM_PROFILE_FILE})
 

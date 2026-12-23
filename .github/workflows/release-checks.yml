@@ -1,10 +1,10 @@
 name: Release checks
 
-# Tests of what makes a release, on every change to it: the version a build reports (cmake/ScfaBuildInfo.cmake) and
-# the release scripts (tools/release). scfa-re-setup, the release signing tool and the updater inside the game are the
-# engine's own C++ since issue #648 (tools/setup, tools/release-sign, src/update). The setup job builds and runs
-# scfa_setup_tests on Windows (DPAPI, shortcuts, the registry, files swapped in); the Linux client job runs them on
-# Linux, with scfa_online_tests and scfa_lua_tests.
+# Tests of what makes a release, on every change to it: the version a build reports (cmake/ScfaBuildInfo.cmake), the
+# release scripts (tools/release) and the fit of the stored profile to the build folder (tools/pgo). scfa-re-setup,
+# the release signing tool and the updater inside the game are the engine's own C++ since issue #648 (tools/setup,
+# tools/release-sign, src/update). The setup job builds and runs scfa_setup_tests on Windows (DPAPI, shortcuts, the
+# registry, files swapped in); the Linux client job runs them on Linux, with scfa_online_tests and scfa_lua_tests.
 on:
   push:
     branches: [master]

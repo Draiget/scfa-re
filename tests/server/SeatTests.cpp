@@ -678,6 +678,10 @@ namespace
       moho::CClientManagerImpl::CarriedOrders carried(*game.manager, kCarriedOneSource);
       carried.Terminate();
     }
+    {
+      moho::CClientManagerImpl::CarriedOrders again(*game.manager, kCarriedOneSource);
+      Check(!again.Active(), "its host sends nothing more for it, also before the end is merged");
+    }
     game.marshaller.RequestPause();
     game.Beat();
     Check(
@@ -690,6 +694,27 @@ namespace
       "and its host's own orders still reach the sim"
     );
     Check(game.manager->mLocalClient->NoEjectionPending(), "the host itself stays in the game");
+
+    // From then on the source is nobody's: not a peer's, for an order or for a second end, and not the host's.
+    SCarryGame::Claim(*game.one, kCarriedOneSource);
+    SCarryGame::Send(*game.one, ECmdStreamOp::CMDST_SingleStep);
+    SCarryGame::Send(*game.one, ECmdStreamOp::CMDST_CommandSourceTerminated);
+    game.Beat();
+    Check(game.merged.Count(ECmdStreamOp::CMDST_SingleStep) == 0, "a peer can't speak for a carried player that left");
+    Check(
+      game.merged.Count(ECmdStreamOp::CMDST_CommandSourceTerminated) == 1, "or tell the sim a second time that it left"
+    );
+    {
+      moho::CClientManagerImpl::CarriedOrders carried(*game.manager, kCarriedOneSource);
+      Check(!carried.Active(), "and its host has nothing to send for it");
+    }
+    SCarryGame::Claim(*game.two, kCarriedTwoSource);
+    SCarryGame::Send(*game.two, ECmdStreamOp::CMDST_Resume);
+    game.Beat();
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_Resume) == std::vector<int>{static_cast<int>(kCarriedTwoSource)},
+      "the other carried player is still carried"
+    );
   }
 
   void TheCarryPlanIsChecked()
@@ -2404,14 +2429,14 @@ TEST(
   ItsConnectionsSayWhatIsUnsent
 )
 {
-  SLoopChannel channel;
-  auto* const connector = new CServerRelayConnector(channel);
+  auto channel = std::make_unique<SLoopChannel>();
+  auto* const connector = new CServerRelayConnector(*channel);
   moho::INetConnection* const first = connector->Connect(AddressOf(1001), PortOf(1001));
-  channel.unacked = 1'000'000u;
+  channel->unacked = 1'000'000u;
   EXPECT_EQ(first->UnsentBytes(), 1'000'000u);
   (void)connector->Connect(AddressOf(1002), PortOf(1002));
   EXPECT_EQ(first->UnsentBytes(), 500'000u);
-  connector->ChannelGone();
+  channel.reset();
   EXPECT_EQ(first->UnsentBytes(), 0u);
   connector->Destroy();
 }

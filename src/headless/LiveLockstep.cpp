@@ -142,6 +142,7 @@ namespace scfa::headless
       std::uint64_t ordersSkipped = 0; // due with no unit to order
       int takenOverAtBeat = -1;        // the beat shown when this process became its host; -1: never, or from the start
       double movedCarriedHere = 0.0;   // world units its units moved while this process carried it
+      bool left = false;               // this process ended its source (--live-carried-leave)
     };
 
     struct SLive
@@ -757,6 +758,23 @@ namespace scfa::headless
             ++carried.nextScheduled;
           }
           continue;
+        }
+        if (
+          !carried.left && live.options.carriedLeaveBeat > 0 && carried.uid == live.options.carriedLeaveUid &&
+          live.shownBeat >= live.options.carriedLeaveBeat
+        ) {
+          // The carried player leaves: its host ends its source, as an ejected client's own source is ended.
+          moho::CClientManagerImpl::CarriedOrders scope(
+            *live.manager, static_cast<moho::CommandSourceId>(carried.source)
+          );
+          scope.Terminate();
+          carried.left = true;
+          std::println(
+            "LIVE: carried player {} leaves at beat {}: this player ends its source{}",
+            carried.uid,
+            live.shownBeat,
+            scope.Active() ? "" : " (it had ended already)"
+          );
         }
         while (carried.nextScheduled < live.carriedSchedule.size() &&
                live.carriedSchedule[carried.nextScheduled].at <= now) {

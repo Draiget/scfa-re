@@ -172,6 +172,7 @@ Reports of crashes on vsync changes and presents on NVIDIA and Intel led to a re
 | `/d3d11blt` | Direct3D 11: legacy blt-model swap chain |
 | `SCFA_GAL_MEMORY_LOG=<seconds>` | Direct3D 12: logs the backend's CPU copies, upload pages, upload-pressure submissions, passes carried into the next submission, submissions in flight and the address space left |
 | `SCFA_GAL_UPLOAD_SUBMIT_KB=<n>` | Direct3D 12: submits the recorded commands after every n KB of uploads (default 48 MB on x86, 96 MB on x64), which exercises the mid-frame submission paths |
+| `SCFA_GAL_SHADER_DIR=<folder>` | Direct3D 12: a GPU program whose name has a file `<name>.hlsl` in the folder is compiled from that file instead of its built-in source, so a shader can be tuned without a rebuild. The log names each program taken from a file; one that does not compile is logged and the program is missing for that run |
 | `SCFA_CRASH_NO_DIALOG=1` | The crash report and minidump are written, but no dialog waits for a click (unattended test runs) |
 | `SCFA_GAL_FAIL_SETUP=1`, `=d3d12,vulkan` | Device creation fails (every newer backend, or the listed ones), which exercises the renderer fallback |
 | `SCFA_GAL_SURFACE_LOSS=<seconds>` | Vulkan: each window surface goes after that many seconds, and the window has none for a second after it, the route an Android activity's surface takes when the activity goes to the back and comes again: the game draws nothing until the head has the next surface (`TestCooperativeLevel`) |

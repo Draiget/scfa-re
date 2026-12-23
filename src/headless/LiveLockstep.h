@@ -46,7 +46,10 @@ namespace scfa::headless
     // Issue #719. The match's `MatchCarried = { [uid] = hostUid }` names the players who don't simulate; no process
     // plays them, and their host gives their orders from this schedule under their armies.
     std::string carriedOrdersPath; // --live-carried-orders
-    int quitBeat = 0;              // --live-quit-beat: the process ends at once when this beat is shown, as a crash
+    // --live-carried-leave <uid> <beat>: that carried player leaves the game at that beat (its host ends its source)
+    int carriedLeaveUid = 0;
+    int carriedLeaveBeat = 0;
+    int quitBeat = 0; // --live-quit-beat: the process ends at once when this beat is shown, as a crash
     // --live-eject-seconds: a player whose link has been down this long is ejected, as a player's vote does in the
     // game (0: never, and the game waits for it)
     double ejectSeconds = 0.0;

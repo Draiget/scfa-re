@@ -379,12 +379,17 @@ namespace moho
 
     // Added in our engine implementation (issue #719): the command sources of the players who take no part in lockstep.
     // A simulating player sends their orders in its own stream, so every client may speak for them, and a client that
-    // is ejected doesn't end them. Empty in every other game.
+    // is ejected doesn't end them. A source leaves the set when its own end is merged into the stream. Empty in every
+    // other game.
     BVIntSet mCarriedSources;
 
     // Added in our engine implementation (issue #719): the source the local player's own messages go out under, as the
     // marshaller last announced it. `CarriedOrders` returns the stream to it.
     CommandSourceId mLocalStreamSource{0xFF};
+
+    // Added in our engine implementation (issue #719): the carried sources this player has ended itself. Their end is
+    // merged some beats later, and until then nothing more is sent for them from here.
+    BVIntSet mCarriedEndedHere;
 
     /** Added in our engine implementation (issue #719): sets `mCarriedSources`, before the game starts. Takes `mLock`.
      */
@@ -403,7 +408,10 @@ namespace moho
       CarriedOrders(const CarriedOrders&) = delete;
       CarriedOrders& operator=(const CarriedOrders&) = delete;
 
-      /** False: `source` isn't a carried player's, and what is sent goes out as the local player's own. */
+      /**
+       * False: `source` isn't a carried player's (any more), and what is sent would go out as the local player's own:
+       * send nothing.
+       */
       [[nodiscard]] bool Active() const noexcept
       {
         return mActive;
@@ -414,6 +422,7 @@ namespace moho
 
     private:
       CClientManagerImpl& mManager;
+      CommandSourceId mSource;
       bool mActive{false};
     };
   };
