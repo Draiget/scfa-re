@@ -1389,6 +1389,39 @@ do
     end
 end
 
+-- Life bars only on units that need one (ui_LifebarOnlyDamaged), after FAF's own two life bar options; off, as the
+-- original shows a bar on every unit.
+do
+    local items = options.ui and options.ui.items
+    if items and not HasOptionKey(items, 'gui_lifebar_only_damaged') then
+        local entry = {
+            title = "Show Lifebars Only When Damaged",
+            key = 'gui_lifebar_only_damaged',
+            type = 'toggle',
+            default = 0,
+            tip = "Units at full health show no bars under them. Damage, a damaged or recharging shield, work "
+                .. "in progress and low fuel still show, and so do the names of units.",
+            set = function(key, value, startup)
+                -- A missing or malformed preference takes the default (off).
+                ConExecute("ui_LifebarOnlyDamaged " .. (value == 1 and '1' or '0'))
+            end,
+            custom = {
+                states = {
+                    { text = "<LOC _Off>", key = 0 },
+                    { text = "<LOC _On>", key = 1 },
+                },
+            },
+        }
+        local position = table.getn(items) + 1
+        for index, item in ipairs(items) do
+            if item.key == 'show_attached_unit_lifebars' or item.key == 'gui_render_enemy_lifebars' then
+                position = index + 1
+            end
+        end
+        table.insert(items, position, entry)
+    end
+end
+
 -- Keep these in FAF's per-profile options so Apply, Revert and Defaults work like other controls.
 -- The new launcher groups them with the existing menu settings on its own tab.
 do

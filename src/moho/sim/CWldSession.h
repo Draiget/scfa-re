@@ -1127,6 +1127,7 @@ namespace moho
   extern std::uint32_t ui_ProgressBarColor;
   extern fa::string ui_CustomNameFont;
   extern bool ui_ForceLifbarsOnEnemy;
+  extern bool ui_LifebarOnlyDamaged;
   extern bool ui_AlwaysRenderStrategicIcons;
 
   /**
