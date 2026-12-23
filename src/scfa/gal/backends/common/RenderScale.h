@@ -58,6 +58,43 @@ namespace scfa::gal
   }
 
   /**
+   * @brief The share of each side of a window that draws as many pixels as a picture of the size asked for.
+   *
+   * One share for both sides, so the picture has the window's shape whatever shape was asked for.
+   * @param pictureWidth,pictureHeight The size asked for, in pixels; `0` when none is.
+   * @param windowWidth,windowHeight The window's size in pixels.
+   * @return Above 0, and 1 at most: never more than the window has.
+   */
+  [[nodiscard]] inline float PictureShare(
+    const int pictureWidth,
+    const int pictureHeight,
+    const int windowWidth,
+    const int windowHeight
+  ) noexcept
+  {
+    const float picture = static_cast<float>(pictureWidth) * static_cast<float>(pictureHeight);
+    const float window = static_cast<float>(windowWidth) * static_cast<float>(windowHeight);
+    return pictureWidth > 0 && pictureHeight > 0 && picture < window ? std::sqrt(picture / window) : 1.0f;
+  }
+
+  /**
+   * @brief The render scale a view asks for, before RenderScaleFactorFor's limits.
+   * @param setting `ren_RenderScale`: a share of the view, or 0 (Automatic).
+   * @param pictureShare PictureShare of the window, 1 without a picture size. A share of the player's applies to the
+   * picture size, as it applied to a display switched to that size; Automatic takes the smaller picture of the two.
+   */
+  [[nodiscard]] inline float RequestedRenderScale(
+    const float setting,
+    const float pictureShare,
+    const float viewWidth,
+    const float viewHeight
+  ) noexcept
+  {
+    return setting <= 0.0f ? std::min(AutomaticRenderScale(viewWidth, viewHeight), pictureShare)
+                           : setting * pictureShare;
+  }
+
+  /**
    * Whether ren_RenderScaleFast's one pass may stand in for the upscale, its sharpening, FXAA and Post: switched on,
    * the automatic scale (`requested` 0), no TAA, FXAA or no post-process anti-aliasing (not SMAA), no grading,
    * Sharpening Low (0.25) or off, and not the diagnostic sharpness (< 0).

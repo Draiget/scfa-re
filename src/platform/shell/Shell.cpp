@@ -630,7 +630,7 @@ bool ShellTopLevelWindow::ShowFullScreen(
   (void)style;
   m_fullScreen = show;
   if (GetPlatformWindow() != nullptr) {
-    platform::window::SetFullscreen(GetPlatformWindow(), show);
+    (void)platform::window::SetFullscreen(GetPlatformWindow(), show);
   }
   return true;
 }

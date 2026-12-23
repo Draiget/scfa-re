@@ -11,10 +11,12 @@
 
 #include "moho/lua/CScrLuaInitForm.h"
 #include "platform/EnvNames.h"
+#include "platform/PictureSizes.h"
 #include "platform/Window.h"
 #include "moho/movie/sfd/IndependentSfdBackend.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/app/CScApp.h"
+#include "moho/app/DefaultSize.h"
 #include "legacy/containers/AutoPtr.h"
 #include "legacy/containers/Set.h"
 #include <algorithm>
@@ -167,8 +169,8 @@ namespace
     const scfa::gal::HeadAdapterMode& mode
   )
   {
-    return mode.width >= static_cast<std::uint32_t>(moho::wnd_DefaultCreateWidth) &&
-      mode.height >= static_cast<std::uint32_t>(moho::wnd_DefaultCreateHeight);
+    return mode.width >= static_cast<std::uint32_t>(moho::kSmallestScreen.width) &&
+      mode.height >= static_cast<std::uint32_t>(moho::kSmallestScreen.height);
   }
 
   void AddOptionStateInteger(
@@ -222,7 +224,10 @@ namespace
   )
   {
     std::ostringstream stream;
-    stream << mode.width << 'x' << mode.height << '(' << mode.refreshRate << ')';
+    stream << mode.width << 'x' << mode.height;
+    if (platform::window::ChangesDisplayMode()) { // else a size of the 3D picture, which sets no rate
+      stream << '(' << mode.refreshRate << ')';
+    }
     return fa::string(stream.str().c_str());
   }
   [[nodiscard]] LuaPlus::LuaObject BuildOptionRoot(
@@ -263,7 +268,15 @@ namespace
       if (display == 0 && moho::sMainWindow != nullptr) {
         display = platform::window::DisplayOfWindow(moho::sMainWindow->GetPlatformWindow());
       }
-      for (const platform::window::DisplayMode& mode : platform::window::ListDisplayModes(display)) {
+      std::vector<platform::window::DisplayMode> choices = platform::window::ListDisplayModes(display);
+      if (!platform::window::ChangesDisplayMode()) {
+        moho::ResolutionTriple chosen{};
+        (void)moho::CFG_ParseResolutionTriple(moho::OPTIONS_GetString("primary_adapter").c_str(), &chosen);
+        choices = platform::window::PictureSizes(
+          choices, platform::window::DisplayMode{chosen.width, chosen.height, chosen.framesPerSecond}
+        );
+      }
+      for (const platform::window::DisplayMode& mode : choices) {
         adapterModes.push_back(
           scfa::gal::HeadAdapterMode{
             static_cast<std::uint32_t>(mode.width),
@@ -397,8 +410,10 @@ std::int32_t moho::wnd_MinCmdLineWidth = 1024;
 std::int32_t moho::wnd_MinCmdLineHeight = 720;
 std::int32_t moho::wnd_MinDragWidth = 1024;
 std::int32_t moho::wnd_MinDragHeight = 768;
-std::int32_t moho::wnd_DefaultCreateWidth = 1024;
-std::int32_t moho::wnd_DefaultCreateHeight = 768;
+// Changed in our engine implementation: 1024x768 in the original game, which used the pair as the smallest size of a
+// full screen too (kSmallestScreen).
+std::int32_t moho::wnd_DefaultCreateWidth = moho::kDefaultScreen.width;
+std::int32_t moho::wnd_DefaultCreateHeight = moho::kDefaultScreen.height;
 
 // graphics_Fidelity: moho/misc/StartupHelpers.cpp (CEffectManagerImpl reads it).
 // Device caps and the options apply later.

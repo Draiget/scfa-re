@@ -103,6 +103,12 @@ do
         for _, item in video.items do
             if item.key == 'primary_adapter' then
                 item.default = 'borderless'
+                -- What FAF saves in place of 'overridden', the default while the command line sets the mode: 1024x768.
+                item.ignore = function(value)
+                    if value == 'overridden' then
+                        return 'borderless'
+                    end
+                end
                 local states = item.custom and item.custom.states
                 local listed = false
                 for _, state in states or {} do

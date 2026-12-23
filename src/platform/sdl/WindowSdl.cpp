@@ -360,6 +360,18 @@ namespace
       out.height = source.window.data2;
       system::OnWindowRectChanged(AsWindow(out.window));
       return true;
+    case SDL_EVENT_WINDOW_ENTER_FULLSCREEN:
+    case SDL_EVENT_WINDOW_LEAVE_FULLSCREEN:
+      // A window as large as the display goes in and out of a space without another size. As a resize it reaches what
+      // compares the frame with the game's mode (moho/app/FrameFollow.h).
+      out.window = SDL_GetWindowFromID(source.window.windowID);
+      if (platform::window::ChangesDisplayMode() || out.window == nullptr) {
+        return false;
+      }
+      out.type = EventType::Resized;
+      (void)SDL_GetWindowSizeInPixels(AsWindow(out.window), &out.width, &out.height);
+      system::OnWindowRectChanged(AsWindow(out.window));
+      return true;
     case SDL_EVENT_WINDOW_MINIMIZED:
       out.type = EventType::Minimized;
       out.window = SDL_GetWindowFromID(source.window.windowID);
@@ -1077,14 +1089,34 @@ namespace platform::window
     sdl::OnWindowRectChanged(AsWindow(window));
   }
 
-  void SetFullscreen(
+  FullscreenChange SetFullscreen(
     const Handle window,
     const bool fullscreen
   )
   {
-    if (window != nullptr) {
-      (void)SDL_SetWindowFullscreen(AsWindow(window), fullscreen);
+    if (window == nullptr || !SDL_SetWindowFullscreen(AsWindow(window), fullscreen)) {
+      return FullscreenChange::Refused;
     }
+    const bool settled = FullscreenSettled(window);
+    if (IsFullscreen(window) == fullscreen) {
+      return settled ? FullscreenChange::Done : FullscreenChange::Pending;
+    }
+    // Wayland takes the request first and changes the window later.
+    return settled && !ChangesDisplayMode() ? FullscreenChange::Refused : FullscreenChange::Pending;
+  }
+
+  bool FullscreenSettled(
+    const Handle window
+  )
+  {
+    return ChangesDisplayMode() || window == nullptr || SDL_SyncWindow(AsWindow(window));
+  }
+
+  bool IsFullscreen(
+    const Handle window
+  )
+  {
+    return window != nullptr && (SDL_GetWindowFlags(AsWindow(window)) & SDL_WINDOW_FULLSCREEN) != 0;
   }
 
   bool SetFullscreenMode(
@@ -1094,7 +1126,7 @@ namespace platform::window
     const int refreshHz
   )
   {
-    if (window == nullptr || sdl::IsChild(AsWindow(window))) {
+    if (!ChangesDisplayMode() || window == nullptr || sdl::IsChild(AsWindow(window))) {
       return false;
     }
     SDL_Window* const sdlWindow = AsWindow(window);
@@ -1622,21 +1654,6 @@ namespace platform::window
     return found;
   }
 
-  bool GetPrimaryUsableSize(
-    int* const width,
-    int* const height
-  )
-  {
-    SDL_Rect bounds{};
-    const SDL_DisplayID primary = SDL_GetPrimaryDisplay();
-    if (primary == 0 || !SDL_GetDisplayUsableBounds(primary, &bounds) || bounds.w <= 0 || bounds.h <= 0) {
-      return false;
-    }
-    *width = bounds.w;
-    *height = bounds.h;
-    return true;
-  }
-
   std::vector<DisplayInfo> ListDisplays()
   {
     std::vector<DisplayInfo> result;
@@ -1708,6 +1725,25 @@ namespace platform::window
     }
   } // namespace
 
+  bool GetUsableSize(
+    const int number,
+    int* const width,
+    int* const height,
+    float* const pixelsPerUnit
+  )
+  {
+    SDL_Rect bounds{};
+    const SDL_DisplayID display = DisplayIdOf(number);
+    if (display == 0 || !SDL_GetDisplayUsableBounds(display, &bounds) || bounds.w <= 0 || bounds.h <= 0) {
+      return false;
+    }
+    *width = bounds.w;
+    *height = bounds.h;
+    const SDL_DisplayMode* const desktop = SDL_GetDesktopDisplayMode(display);
+    *pixelsPerUnit = desktop != nullptr && desktop->pixel_density > 0.0f ? desktop->pixel_density : 1.0f;
+    return true;
+  }
+
   int ResolveDisplay(
     const int number
   )
@@ -1726,6 +1762,19 @@ namespace platform::window
     const SDL_Point point{x, y};
     const SDL_DisplayID id = SDL_GetDisplayForPoint(&point);
     return NumberOfDisplay(id != 0 ? id : SDL_GetPrimaryDisplay());
+  }
+
+  float PixelsPerUnitAt(
+    const int x,
+    const int y
+  )
+  {
+    if (!gInitialized) {
+      return 1.0f;
+    }
+    const SDL_Point point{x, y};
+    const SDL_DisplayMode* const desktop = SDL_GetDesktopDisplayMode(SDL_GetDisplayForPoint(&point));
+    return desktop != nullptr && desktop->pixel_density > 0.0f ? desktop->pixel_density : 1.0f;
   }
 
   int DisplayOfWindow(
@@ -1749,8 +1798,14 @@ namespace platform::window
     int count = 0;
     SDL_DisplayMode** const modes = SDL_GetFullscreenDisplayModes(DisplayIdOf(number), &count);
     for (int index = 0; modes != nullptr && index < count; ++index) {
+      const SDL_DisplayMode& mode = *modes[index];
       result.push_back(
-        DisplayMode{modes[index]->w, modes[index]->h, static_cast<int>(std::lround(modes[index]->refresh_rate))}
+        DisplayMode{
+          mode.w,
+          mode.h,
+          static_cast<int>(std::lround(mode.refresh_rate)),
+          mode.pixel_density > 0.0f ? mode.pixel_density : 1.0f
+        }
       );
     }
     SDL_free(modes);
@@ -1778,20 +1833,24 @@ namespace platform::window
     sdl::OnWindowRectChanged(AsWindow(window));
   }
 
-  bool SetDesktopFullscreen(
+  FullscreenChange SetDesktopFullscreen(
     const Handle window
   )
   {
     if (!gInitialized || window == nullptr || sdl::IsChild(AsWindow(window))) {
-      return false;
+      return FullscreenChange::Refused;
     }
     SDL_Window* const sdlWindow = AsWindow(window);
     // A null mode is SDL's borderless full screen at the desktop mode; it also gives back a mode of the game's own.
     if (!SDL_SetWindowFullscreenMode(sdlWindow, nullptr) || !SDL_SetWindowFullscreen(sdlWindow, true)) {
       scfa::Warnf("display: borderless full screen refused (%s)", SDL_GetError());
-      return false;
+      return FullscreenChange::Refused;
     }
-    (void)SDL_SyncWindow(sdlWindow);
+    const bool settled = SDL_SyncWindow(sdlWindow);
+    if (!settled && !ChangesDisplayMode()) {
+      scfa::Logf("display: the full-screen space is still opening");
+      return FullscreenChange::Pending;
+    }
     sdl::OnWindowRectChanged(sdlWindow);
     const bool holds = (SDL_GetWindowFlags(sdlWindow) & SDL_WINDOW_FULLSCREEN) != 0;
     int pixelWidth = 0;
@@ -1804,7 +1863,7 @@ namespace platform::window
       pixelHeight,
       holds ? "" : ", not taken"
     );
-    return holds;
+    return holds ? FullscreenChange::Done : FullscreenChange::Refused;
   }
 
   float DisplayScale(

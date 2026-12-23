@@ -340,6 +340,32 @@ namespace
     EXPECT_EQ(Num("return changed"), 3.0);
   }
 
+  // While the command line sets the mode, Primary Adapter's default is 'overridden', which a new profile stores. FAF's
+  // SetCurrent asks the option what to save in its place: never a resolution the player didn't choose.
+  TEST_F(
+    LuaOptionsAdvanced,
+    TheCommandLinesModeIsSavedAsBorderless
+  )
+  {
+    const std::string hook = ReadFile(std::string(SCFA_HOOK_LUA_DIR) + "/options/options.lua");
+    const std::size_t from = hook.find(
+      "        for _, item in video.items do\n            if item.key == 'primary_adapter' then\n                "
+      "item.default"
+    );
+    ASSERT_NE(from, std::string::npos);
+    const std::size_t to = hook.find("\n        end\n", from);
+    ASSERT_NE(to, std::string::npos);
+    Run(R"(
+      item = { key = 'primary_adapter', default = '1024,768,60', custom = { states = {} } }
+      item.ignore = function(value) if value == 'overridden' then return '1024,768,60' end end
+      video = { items = { item } }
+    )");
+    Run(hook.substr(from, to + 12 - from));
+    EXPECT_EQ(Str("return item.default"), "borderless");
+    EXPECT_EQ(Str("return item.ignore('overridden')"), "borderless");
+    EXPECT_TRUE(Bool("return item.ignore('1920,1080,60') == nil and item.ignore('windowed') == nil"));
+  }
+
   // Interface text (data/scfa/modules/lua/ui/interfacetext.lua): MSDF fonts or Original; the remastered UI look draws
   // every interface text with MSDF fonts whatever the player chose, and the options screens show the row locked while
   // the look's value being edited is On. A profile that saved the old third choice (1, Small text original) gets MSDF

@@ -2,6 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/app/AppPrivate.h"
 
+#include "moho/app/CScApp.h"
+#include "moho/app/FrameFollow.h"
+#include "platform/Window.h"
 #if SCFA_PLATFORM_POSIX
 #include "scfa/core/time/Timer.h"
 #include "moho/app/WinApp.h"
@@ -85,8 +88,7 @@ namespace
       return false;
     }
 
-    d3dDevice->Clear();
-    if (!d3dDevice->InitContext(&context)) {
+    if (!moho::APP_BindDevice(*d3dDevice, context)) {
       return false;
     }
     // A head that draws into its window's images has the size the window's surface tells, which can lag behind.
@@ -132,6 +134,22 @@ namespace
     ::ClipCursor(clipRectPtr);
   }
 
+  /**
+   * @brief Whether the game's mode follows a full screen that the player opens and closes by the system's own ways
+   * (moho/app/FrameFollow.h). Never in the map editor, whose device follows its window's size in full screen too.
+   */
+  [[nodiscard]] bool FullscreenIsSpace()
+  {
+    return !platform::window::ChangesDisplayMode() && !moho::gAppWindowed;
+  }
+
+  /** @brief Whether the system shows the main window full screen, whoever asked for it; false without one. */
+  [[nodiscard]] bool FrameIsFullscreen()
+  {
+    const auto* const frame = static_cast<const ShellTopLevelWindow*>(moho::sMainWindow);
+    return frame != nullptr && platform::window::IsFullscreen(frame->GetPlatformWindow());
+  }
+
   // True while the device's head 0 is a window (not full screen) the frame's size should follow. Head::mWindowed is the
   // full-screen flag (CScApp::CreateAppFrame picks the full-screen frame style when it is set).
   [[nodiscard]] bool DeviceFollowsFrame()
@@ -145,9 +163,25 @@ namespace
     // A tablet's system bars are still up when the device is made.
     return activeContext != nullptr && activeContext->GetHeadCount() > 0;
 #else
-    return activeContext != nullptr && activeContext->GetHeadCount() > 0 && !activeContext->GetHead(0).mWindowed;
+    return activeContext != nullptr && activeContext->GetHeadCount() > 0 && !activeContext->GetHead(0).mWindowed &&
+      !(FullscreenIsSpace() && FrameIsFullscreen());
 #endif
   }
+
+#if SCFA_PLATFORM_POSIX
+  /** @brief FollowFrame for the frame and the device as they are now; Window without a device or with two heads. */
+  [[nodiscard]] moho::FrameFollow FollowNow()
+  {
+    if (!FullscreenIsSpace() || moho::ren_Viewport == nullptr || !scfa::gal::Device::IsReady()) {
+      return moho::FrameFollow::Window;
+    }
+    const scfa::gal::DeviceContext* const context = scfa::gal::Device::GetInstance()->GetDeviceContext();
+    if (context == nullptr || context->GetHeadCount() != 1) {
+      return moho::FrameFollow::Window;
+    }
+    return moho::FollowFrame(FrameIsFullscreen(), context->GetHead(0).mWindowed);
+  }
+#endif
 
   // The device's head 0 size, or -1 when there is no device.
   void DeviceHeadSize(
@@ -270,7 +304,8 @@ void WSupComFrame::OnSize(
 #if SCFA_PLATFORM_POSIX
 void WSupComFrame::ApplyPendingResize()
 {
-  if (!sResizePending) {
+  moho::APP_MoveDisplayIfDue();
+  if (!sResizePending && !moho::APP_ModeWaits()) {
     return;
   }
   const float elapsedMs = sResizeTimer.ElapsedMilliseconds();
@@ -285,11 +320,45 @@ void WSupComFrame::ApplyPendingResize()
     sResizePending = false;
     return;
   }
-  if (frame->FollowClientSize() || ++sResizeFailures > kResizeRetries) {
-    sResizePending = false;
+  const moho::FrameFollow follow = FollowNow();
+  const bool iconized = frame->IsIconized(); // a frame in the Dock left its space for now only
+  const bool modeWaits = moho::APP_ModeWaits();
+  const bool matters =
+    modeWaits || follow == moho::FrameFollow::EnterFullscreen || follow == moho::FrameFollow::LeaveFullscreen;
+  const bool settled = iconized || !matters || platform::window::FullscreenSettled(frame->GetPlatformWindow());
+  bool followed = false;
+  switch (iconized ? moho::FollowStep::FitWindow
+                   : moho::NextFollowStep(settled ? FollowNow() : follow, modeWaits, settled)) {
+  case moho::FollowStep::FitWindow:
+    followed = frame->FollowClientSize();
+    break;
+  case moho::FollowStep::FitFullscreen:
+    followed = moho::APP_FitFullscreenHeadToFrame();
+    break;
+  case moho::FollowStep::TakeUpMode:
+    moho::APP_TakeUpWaitingMode();
+    followed = !moho::APP_ModeWaits() && !moho::APP_DeviceUnbound();
+    break;
+  case moho::FollowStep::FollowFrame:
+    moho::APP_AskForFullscreen(platform::window::IsFullscreen(frame->GetPlatformWindow()));
+    followed = moho::FollowIsDone(follow, FollowNow(), moho::APP_DeviceUnbound());
+    break;
+  case moho::FollowStep::Wait:
+    break;
+  }
+  if (!iconized && moho::APP_ModeWaits()) {
+    sResizePending = true; // frame and game are compared once more afterwards
+    sResizeTimer.Reset();
+    moho::APP_LeaveModeWaiting(kResizeRetries, kResizeSettleMs);
     return;
   }
-  // The device didn't take the size (a lost or busy swap chain): try again after another wait.
+  if (followed || ++sResizeFailures > kResizeRetries) {
+    sResizePending = false;
+    sResizeFailures = 0;
+    return;
+  }
+  // The space still opens or closes by the system's own way, the device didn't take the size (a lost or busy swap
+  // chain), or the interface wasn't there yet to change the mode: try again after another wait.
   sResizeTimer.Reset();
   moho::WIN_SetWakeupTimer(kResizeSettleMs);
 }
@@ -306,7 +375,9 @@ bool WSupComFrame::FollowClientSize()
   DeviceHeadSize(headWidth, headHeight);
   const ShellSize clientSize = GetClientSize();
   const bool maximized = IsMaximized();
-  const bool sizeChanged = clientSize.x != headWidth || clientSize.y != headHeight;
+  // A device that lost its targets at a change of mode has the size already, and nothing to draw into.
+  const bool unbound = FullscreenIsSpace() && moho::APP_DeviceUnbound();
+  const bool sizeChanged = unbound || clientSize.x != headWidth || clientSize.y != headHeight;
   if (!sizeChanged && (maximized ? 1 : 0) == mPersistedMaximizeSync) {
     return true;
   }

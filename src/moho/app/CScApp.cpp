@@ -899,32 +899,6 @@ namespace
       IsPositiveIntegerArg((*outArgs)[0]) && IsPositiveIntegerArg((*outArgs)[1]);
   }
 
-  /**
-   * Added in our engine implementation: the size of the game's window before the player has one saved
-   * (Windows.Main.width/height). A size the player saved, or one on the command line (/windowed), stays as it is.
-   */
-  void FirstWindowSize(
-    int* const width,
-    int* const height
-  )
-  {
-    constexpr int kWidth = 1600;
-    constexpr int kHeight = 900;
-    constexpr int kFrame = 80; // the window's border and title, and some room around it
-    int usableWidth = 0;
-    int usableHeight = 0;
-    if (
-      platform::window::GetPrimaryUsableSize(&usableWidth, &usableHeight) && usableWidth >= kWidth + kFrame &&
-      usableHeight >= kHeight + kFrame
-    ) {
-      *width = kWidth;
-      *height = kHeight;
-      return;
-    }
-    *width = moho::wnd_DefaultCreateWidth;
-    *height = moho::wnd_DefaultCreateHeight;
-  }
-
   [[nodiscard]] bool IsDisabledAdapterToken(
     const fa::string& value
   )
@@ -997,6 +971,51 @@ namespace
       head.framesPerSecond = static_cast<std::uint32_t>(std::max(0, display.refreshHz));
     }
     sStartBorderless = true;
+  }
+
+  /**
+   * @brief The display a new window opens on, from 1, or 0 for the primary one: `/position`, else `/monitor`, else the
+   * saved place, in the order CScApp::CreateDevice takes them.
+   */
+  [[nodiscard]] int DisplayOfNewWindow(
+    moho::IUserPrefs* const preferences
+  )
+  {
+    fa::vector<fa::string> args;
+    if (moho::CFG_GetArgOption("/position", 2, &args) && args.size() >= 2) {
+      return platform::window::DisplayAtPoint(ParseIntegerArg(args[0]), ParseIntegerArg(args[1]));
+    }
+    if (const int display = CommandLineDisplay(); display != 0) {
+      return display;
+    }
+    constexpr int kNoPlace = std::numeric_limits<int>::min();
+    const int x = preferences != nullptr ? preferences->GetInteger(fa::string("Windows.Main.x"), kNoPlace) : kNoPlace;
+    const int y = preferences != nullptr ? preferences->GetInteger(fa::string("Windows.Main.y"), kNoPlace) : kNoPlace;
+    return x != kNoPlace && y != kNoPlace ? platform::window::DisplayAtPoint(x, y) : 0;
+  }
+
+  /**
+   * @brief Full screen at a size the player chose (`primary_adapter`, `/fullscreen`).
+   *
+   * The display switches to it, or keeps its mode and only the 3D picture has that size
+   * (`platform::window::ChangesDisplayMode`).
+   */
+  void SetUpFullscreenHead(
+    scfa::gal::Head& head,
+    const int width,
+    const int height,
+    const int refreshHz
+  )
+  {
+    if (!platform::window::ChangesDisplayMode()) {
+      moho::REN_SetPictureSize(width, height);
+      SetUpBorderlessHead(head);
+      return;
+    }
+    head.mWindowed = true;
+    head.mWidth = static_cast<std::uint32_t>(width);
+    head.mHeight = static_cast<std::uint32_t>(height);
+    head.framesPerSecond = static_cast<std::uint32_t>(refreshHz);
   }
 
   void ApplyPackedAntiAliasing(
@@ -1143,10 +1162,15 @@ namespace moho
       return;
     }
 
+    // The size is in pixels, the monitor and the position in window units.
+    const float pixelsPerUnit = platform::window::PixelsPerUnitAt(inOutPosition->x, inOutPosition->y);
+    const auto inUnits = [pixelsPerUnit](const std::uint32_t pixels) {
+      return static_cast<LONG>(std::lround(static_cast<float>(pixels) / pixelsPerUnit));
+    };
     // A window wider or taller than the monitor cannot fit; the max() then
     // wins and the origin sits on the near edge, which is the best available.
-    const LONG rightBound = monitorInfo.rcMonitor.right - static_cast<LONG>(width);
-    const LONG bottomBound = monitorInfo.rcMonitor.bottom - static_cast<LONG>(height);
+    const LONG rightBound = monitorInfo.rcMonitor.right - inUnits(width);
+    const LONG bottomBound = monitorInfo.rcMonitor.bottom - inUnits(height);
 
     const LONG clampedX =
       (std::max)(monitorInfo.rcMonitor.left, (std::min)(static_cast<LONG>(inOutPosition->x), rightBound));
@@ -1155,6 +1179,34 @@ namespace moho
 
     inOutPosition->x = static_cast<std::int32_t>(clampedX);
     inOutPosition->y = static_cast<std::int32_t>(clampedY);
+  }
+
+  ScreenExtent APP_FirstWindowSize(
+    const int display
+  )
+  {
+    ScreenExtent usable;
+    float pixelsPerUnit = 1.0f;
+    if (!platform::window::GetUsableSize(display, &usable.width, &usable.height, &pixelsPerUnit)) {
+      usable = {};
+    }
+    return DefaultWindowSize({wnd_DefaultCreateWidth, wnd_DefaultCreateHeight}, usable, pixelsPerUnit);
+  }
+
+  ScreenExtent APP_SavedWindowSize(
+    const int display,
+    const ScreenExtent saved
+  )
+  {
+    ScreenExtent usable;
+    float pixelsPerUnit = 1.0f;
+    if (
+      platform::window::ChangesDisplayMode() ||
+      !platform::window::GetUsableSize(display, &usable.width, &usable.height, &pixelsPerUnit)
+    ) {
+      return saved;
+    }
+    return CutToDisplay(saved, usable, pixelsPerUnit);
   }
 } // namespace moho
 
@@ -1949,12 +2001,12 @@ namespace
 
       primaryHead->mWindowed = true;
       secondaryHead.mWindowed = true;
-      primaryHead->mWidth = ClampAtLeast(moho::wnd_DefaultCreateWidth, ParseIntegerArg(options[0]));
-      primaryHead->mHeight = ClampAtLeast(moho::wnd_DefaultCreateHeight, ParseIntegerArg(options[1]));
+      primaryHead->mWidth = ClampAtLeast(moho::kSmallestScreen.width, ParseIntegerArg(options[0]));
+      primaryHead->mHeight = ClampAtLeast(moho::kSmallestScreen.height, ParseIntegerArg(options[1]));
 
       if (options.size() == 4) {
-        secondaryHead.mWidth = ClampAtLeast(moho::wnd_DefaultCreateWidth, ParseIntegerArg(options[2]));
-        secondaryHead.mHeight = ClampAtLeast(moho::wnd_DefaultCreateHeight, ParseIntegerArg(options[3]));
+        secondaryHead.mWidth = ClampAtLeast(moho::kSmallestScreen.width, ParseIntegerArg(options[2]));
+        secondaryHead.mHeight = ClampAtLeast(moho::kSmallestScreen.height, ParseIntegerArg(options[3]));
       } else {
         secondaryHead.mWidth = primaryHead->mWidth;
         secondaryHead.mHeight = primaryHead->mHeight;
@@ -1962,9 +2014,12 @@ namespace
 
       moho::sAdapterNotCLOverridden = 0;
     } else if (TryGetFullscreenOptionArgs(&options)) {
-      primaryHead->mWindowed = true;
-      primaryHead->mWidth = ClampAtLeast(moho::wnd_DefaultCreateWidth, ParseIntegerArg(options[0]));
-      primaryHead->mHeight = ClampAtLeast(moho::wnd_DefaultCreateHeight, ParseIntegerArg(options[1]));
+      SetUpFullscreenHead(
+        *primaryHead,
+        static_cast<int>(ClampAtLeast(moho::kSmallestScreen.width, ParseIntegerArg(options[0]))),
+        static_cast<int>(ClampAtLeast(moho::kSmallestScreen.height, ParseIntegerArg(options[1]))),
+        static_cast<int>(primaryHead->framesPerSecond)
+      );
       moho::sAdapterNotCLOverridden = 0;
     } else if (TryGetWindowedOptionArgs(&options)) {
       primaryHead->mWindowed = false;
@@ -2024,24 +2079,26 @@ namespace
       } else if (!IsWindowedAdapterToken(primaryAdapter)) {
         moho::ResolutionTriple primaryResolution{};
         if (moho::CFG_ParseResolutionTriple(primaryAdapter.c_str(), &primaryResolution)) {
-          primaryHead->mWindowed = true;
-          primaryHead->mWidth = static_cast<std::uint32_t>(primaryResolution.width);
-          primaryHead->mHeight = static_cast<std::uint32_t>(primaryResolution.height);
-          primaryHead->framesPerSecond = static_cast<std::uint32_t>(primaryResolution.framesPerSecond);
+          SetUpFullscreenHead(
+            *primaryHead, primaryResolution.width, primaryResolution.height, primaryResolution.framesPerSecond
+          );
+        } else {
+          // No size to go by, as with the `overridden` a start with /borderless leaves in a new profile: the default.
+          SetUpBorderlessHead(*primaryHead);
         }
       } else {
         primaryHead->mWindowed = false;
         const fa::string widthKey("Windows.Main.width");
         const fa::string heightKey("Windows.Main.height");
-        int firstWidth = 0;
-        int firstHeight = 0;
-        FirstWindowSize(&firstWidth, &firstHeight);
-        primaryHead->mWidth = static_cast<std::uint32_t>(
-          preferences != nullptr ? preferences->GetInteger(widthKey, firstWidth) : firstWidth
-        );
-        primaryHead->mHeight = static_cast<std::uint32_t>(
-          preferences != nullptr ? preferences->GetInteger(heightKey, firstHeight) : firstHeight
-        );
+        const int display = DisplayOfNewWindow(preferences);
+        moho::ScreenExtent size = moho::APP_FirstWindowSize(display);
+        if (preferences != nullptr) {
+          size = moho::APP_SavedWindowSize(
+            display, {preferences->GetInteger(widthKey, size.width), preferences->GetInteger(heightKey, size.height)}
+          );
+        }
+        primaryHead->mWidth = static_cast<std::uint32_t>(size.width);
+        primaryHead->mHeight = static_cast<std::uint32_t>(size.height);
       }
     }
   }
@@ -2082,8 +2139,12 @@ bool CScApp::CreateDevice()
   {
     scfa::gal::Head& defaults = context.GetHead(0);
     defaults.mWindowed = true;
-    defaults.mWidth = static_cast<std::uint32_t>(moho::wnd_DefaultCreateWidth);
-    defaults.mHeight = static_cast<std::uint32_t>(moho::wnd_DefaultCreateHeight);
+    platform::window::DisplayInfo display;
+    const moho::ScreenExtent size = moho::DefaultFullscreenSize(
+      ChosenDisplayInfo(&display) ? moho::ScreenExtent{display.pixelWidth, display.pixelHeight} : moho::ScreenExtent{}
+    );
+    defaults.mWidth = static_cast<std::uint32_t>(size.width);
+    defaults.mHeight = static_cast<std::uint32_t>(size.height);
     defaults.framesPerSecond = 60;
   }
 
@@ -2097,8 +2158,8 @@ bool CScApp::CreateDevice()
   if (moho::gAppWindowed) {
     scfa::gal::Head& editorHead = context.GetHead(0);
     editorHead.mWindowed = false;
-    editorHead.mWidth = static_cast<std::uint32_t>(std::max(moho::wnd_DefaultCreateWidth, 1600));
-    editorHead.mHeight = static_cast<std::uint32_t>(std::max(moho::wnd_DefaultCreateHeight, 1000));
+    editorHead.mWidth = 1600U;
+    editorHead.mHeight = 1000U;
   } else {
     SetUpHeads(context, options, preferences, windowedByCommandLine, secondarySetupMode);
   }
@@ -2141,8 +2202,13 @@ bool CScApp::CreateDevice()
     } else if (CommandLineDisplay() != 0 && ChosenDisplayInfo(&chosenDisplay)) {
       // Added in our engine implementation (issue #566): `/monitor N` without `/position` centres the
       // window on display N.
-      position.x = chosenDisplay.x + (chosenDisplay.width - static_cast<int>(primaryHead.mWidth)) / 2;
-      position.y = chosenDisplay.y + (chosenDisplay.height - static_cast<int>(primaryHead.mHeight)) / 2;
+      const float pixelsPerUnit = platform::window::PixelsPerUnitAt(
+        chosenDisplay.x + chosenDisplay.width / 2, chosenDisplay.y + chosenDisplay.height / 2
+      );
+      position.x =
+        moho::CentredStart(chosenDisplay.x, chosenDisplay.width, static_cast<int>(primaryHead.mWidth), pixelsPerUnit);
+      position.y =
+        moho::CentredStart(chosenDisplay.y, chosenDisplay.height, static_cast<int>(primaryHead.mHeight), pixelsPerUnit);
     } else if (preferences != nullptr) {
       position.x = preferences->GetInteger(fa::string("Windows.Main.x"), position.x);
       position.y = preferences->GetInteger(fa::string("Windows.Main.y"), position.y);
@@ -2211,8 +2277,9 @@ bool CScApp::CreateDevice()
 
     scfa::gal::Head fallbackHead{};
     fallbackHead.mWindowed = true;
-    fallbackHead.mWidth = static_cast<std::uint32_t>(moho::wnd_DefaultCreateWidth);
-    fallbackHead.mHeight = static_cast<std::uint32_t>(moho::wnd_DefaultCreateHeight);
+    // Direct3D 9 and 10 take only a mode their adapter lists; this one every display has.
+    fallbackHead.mWidth = static_cast<std::uint32_t>(moho::kSmallestScreen.width);
+    fallbackHead.mHeight = static_cast<std::uint32_t>(moho::kSmallestScreen.height);
     context.AddHead(fallbackHead);
 
     if (!CreateAppFrame(title, false, position, context)) {
@@ -2268,7 +2335,10 @@ bool CScApp::CreateAppFrame(
 
   try {
     scfa::gal::Head& primaryHead = context.GetHead(0);
-    const std::int32_t frameStyle = primaryHead.mWindowed ? kFullscreenFrameStyle : kWindowedFrameStyle;
+    // Where full screen is a space, the frame stays a window with a border that can be resized: without one the
+    // system refuses its own ways out (Ctrl+Cmd+F).
+    const bool plainFrame = platform::window::ChangesDisplayMode() || context.GetHeadCount() > 1;
+    const std::int32_t frameStyle = primaryHead.mWindowed && plainFrame ? kFullscreenFrameStyle : kWindowedFrameStyle;
 
     const ShellSize primarySize{
       static_cast<std::int32_t>(primaryHead.mWidth),
@@ -2280,6 +2350,16 @@ bool CScApp::CreateAppFrame(
 
     if (primaryHead.mWindowed) {
       supcomFrame->Show(false);
+      if (!plainFrame) {
+        // The space opens from the window once it is shown, so it is a window that fits on the display.
+        const moho::ScreenExtent first =
+          moho::APP_FirstWindowSize(platform::window::DisplayAtPoint(position.x, position.y));
+        supcomFrame->SetClientSize(first.width, first.height);
+      } else if (!platform::window::ChangesDisplayMode()) {
+        supcomFrame->SetClientSize(
+          primarySize.x, primarySize.y
+        ); // the size is in pixels, and it was made in window units
+      }
     } else {
       if (maximized) {
         supcomFrame->Maximize(true);
@@ -2341,6 +2421,9 @@ bool CScApp::CreateAppFrame(
         secondaryPosition = ShellPoint{displayX, displayY};
       }
       frame = new WSupComFrame(title.c_str(), secondaryPosition, secondarySize, frameStyle);
+      if (!platform::window::ChangesDisplayMode()) {
+        frame->SetClientSize(secondarySize.x, secondarySize.y); // as the first head's frame
+      }
       frame->Show(!secondaryHead.mWindowed);
       secondaryHead.mHandle = primaryHead.mHandle;
       secondaryHead.mWindow = reinterpret_cast<void*>(static_cast<std::uintptr_t>(frame->GetHandle()));
@@ -2386,8 +2469,13 @@ bool CScApp::CreateAppFrame(
           static_cast<int>(primaryHead.mHeight),
           static_cast<int>(primaryHead.framesPerSecond)
         );
-      borderless = !ownMode && context.mDeviceType != scfa::gal::DeviceApi::Direct3D9 &&
-        platform::window::SetDesktopFullscreen(supcomFrame->GetPlatformWindow());
+      if (!ownMode && context.mDeviceType != scfa::gal::DeviceApi::Direct3D9) {
+        const auto entered = platform::window::SetDesktopFullscreen(supcomFrame->GetPlatformWindow());
+        borderless = entered == platform::window::FullscreenChange::Done;
+        if (!borderless && !platform::window::ChangesDisplayMode()) {
+          moho::APP_WaitForFullscreenStart(entered == platform::window::FullscreenChange::Refused);
+        }
+      }
     }
 
     moho::ren_Viewport = static_cast<moho::WRenViewport*>(viewport);

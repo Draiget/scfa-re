@@ -555,7 +555,10 @@ function ScfaToggleFullscreen(fullscreen, save)
         end
         target = 'windowed'
     else
-        target = GetPreference('scfa_fullscreen_mode') or 'borderless'
+        -- The profile can hold a full-screen mode while the menus are in a window (windowedmenu.lua): that is the one.
+        local mode = current.primary_adapter
+        local held = type(mode) == 'string' and mode ~= 'windowed' and mode ~= 'overridden'
+        target = held and mode or GetPreference('scfa_fullscreen_mode') or 'borderless'
     end
     ConExecute('SC_PrimaryAdapter ' .. target)
     ConExecute('SC_SecondaryAdapter ' .. tostring(target == 'windowed'))

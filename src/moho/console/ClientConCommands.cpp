@@ -492,8 +492,10 @@ namespace
   constexpr const char* kConsoleStartupWLDDecreaseSimRateDescription = "Decrease the game speed.";
   constexpr const char* kConsoleStartupWLDIncreaseSimRateDescription = "Increase the game speed.";
   constexpr const char* kConsoleStartupWLDResetSimRateDescription = "Increase the game speed.";
-  constexpr const char* kConsoleStartupWndDefaultCreateHeightDescription = "Minimum initial window height";
-  constexpr const char* kConsoleStartupWndDefaultCreateWidthDescription = "Minimum initial window width";
+  constexpr const char* kConsoleStartupWndDefaultCreateHeightDescription =
+    "Height of a new window, where the display has room for it";
+  constexpr const char* kConsoleStartupWndDefaultCreateWidthDescription =
+    "Width of a new window, where the display has room for it";
   constexpr const char* kConsoleStartupWndMinCmdLineHeightDescription = "Minimum command line height";
   constexpr const char* kConsoleStartupWndMinCmdLineWidthDescription = "Minimum command line width";
   constexpr const char* kConsoleStartupWndMinDragHeightDescription = "Minimum drag-resize height";
