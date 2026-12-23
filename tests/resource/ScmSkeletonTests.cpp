@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation: the skeleton a model resource builds the first time it is asked for.
 //
 // A model resource has no skeleton until someone asks; the sim, the renderer and the loader threads can all ask

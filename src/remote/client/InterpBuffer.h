@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 #include <cstddef>
@@ -115,9 +115,10 @@ namespace scfa::remote::client
     [[nodiscard]] SBeatStamp OnView(std::int32_t beat, double serverSeconds, double now);
     /**
      * The session wants a beat and the driver holds none: the stamp of one to make up, or none, and the picture stands
-     * still. Asked again each frame the session waits; counted once a display tick.
+     * still. Asked again each frame the session waits; counted once a display tick. `mayMakeUp` false: none is made up
+     * whatever the settings (the game is about to stand: carried on, its units would be drawn past where it stops).
      */
-    [[nodiscard]] std::optional<SBeatStamp> OnUnderrun(double now);
+    [[nodiscard]] std::optional<SBeatStamp> OnUnderrun(double now, bool mayMakeUp = true);
     /** The session took a packet with this stamp. */
     void OnTaken(const SBeatStamp& stamp, double now) noexcept;
 

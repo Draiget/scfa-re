@@ -298,6 +298,9 @@ public class SetupActivity extends Activity {
             } catch (PcShare.WrongPin e) {
                 PcShare.Unfinished.forget(this);
                 return GameFiles.Result.failed(getString(R.string.wrong_pin));
+            } catch (PcShare.TooManyPins e) {
+                PcShare.Unfinished.forget(this);
+                return GameFiles.Result.failed(getString(R.string.too_many_pins));
             } catch (ConnectException | NoRouteToHostException | SocketTimeoutException e) {
                 return GameFiles.Result.failed(getString(R.string.no_answer, host + ":" + port));
             } catch (IOException e) {

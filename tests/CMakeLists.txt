@@ -632,7 +632,8 @@ add_test(NAME task_stage COMMAND scfa_task_stage_tests)
 set_tests_properties(task_stage PROPERTIES TIMEOUT 30 LABELS "Sim")
 
 # A scenario whose map didn't load is loaded again on the next request.
-add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL sim/WldSessionLoaderTests.cpp)
+add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL sim/WldSessionLoaderTests.cpp
+  sim/MapFileLimitsTests.cpp)
 target_link_libraries(scfa_wld_session_loader_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_wld_session_loader_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME wld_session_loader COMMAND scfa_wld_session_loader_tests)

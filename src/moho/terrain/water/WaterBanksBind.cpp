@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation: the console variables and the shader
 // variable of the banks of water bodies, see WaterBanks.h and WaterBanksBind.h.
 #include "moho/terrain/water/WaterBanksBind.h"

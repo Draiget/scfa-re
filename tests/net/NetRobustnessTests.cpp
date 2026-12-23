@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Robustness tests for the code that parses what other players send: the Lua
 // byte-stream decoder, message framing, the command-stream decoder, client
 // control messages and the lobby. Each test feeds malformed input straight to
@@ -48,6 +48,8 @@
 #include "moho/net/MatchLobby.h"
 #include "moho/net/CMessage.h"
 #include "moho/net/CNetClient.h"
+#include "moho/net/CRejoinFeed.h"
+#include "moho/net/PeerFeatures.h"
 #include "moho/net/EClientMsg.h"
 #include "moho/net/ECmdStreamOp.h"
 #include "moho/net/MatchLobbyMsg.h"
@@ -999,6 +1001,55 @@ namespace
     EXPECT_EQ(connector->linkedAtDestroy, 0);
     EXPECT_TRUE(candidateLink->mLinkages.empty());
     EXPECT_EQ(candidateLink->destroyRequests, 1);
+  }
+
+  // What a client that comes back reads from its peers: a report counts once per peer, whole and with beats a game can
+  // have. The cut is settled, and told to every peer, only when each of them sent such a one.
+  void TestRejoinReportsAreChecked()
+  {
+    // Left alive on purpose, as the client fixture's connection.
+    FakeConnector* const connector = new FakeConnector();
+    CClientManagerImpl* const manager = CLIENT_CreateClientManager(3, connector, 0, true);
+    manager->CreateLocalClient("local", 0, 1, 0);
+    std::vector<CNetClient*> peers{nullptr};
+    std::vector<FakeConnection*> links{nullptr};
+    for (int index = 1; index < 3; ++index) {
+      INetConnection* const link = connector->Connect(0x0A000001u + static_cast<u_long>(index), 7000);
+      links.push_back(connector->Last());
+      manager->CreateNetClient("remote", index, index + 1, static_cast<CommandSourceId>(index), link);
+      peers.push_back(dynamic_cast<CNetClient*>(manager->mClients[static_cast<std::size_t>(index)]));
+      ASSERT_NE(peers.back(), nullptr);
+    }
+    CRejoinFeed feed(
+      *manager, std::make_unique<scfa::MemBufferStream>(scfa::CopyMemBuffer("", 0)), 0x7FFFFFFF, true, 1
+    );
+
+    const auto report = [&](const int peer, const std::vector<std::int32_t>& beats) {
+      CMessage message(EClientMsg::CLIMSG_PeerFeatures);
+      CMessageStream stream(message);
+      stream.Write(std::to_underlying(EPeerMessageKind::RejoinInfo));
+      for (const std::int32_t beat : beats) {
+        stream.Write(beat);
+      }
+      EXPECT_TRUE(feed.TakeIncoming(*peers[static_cast<std::size_t>(peer)], message));
+    };
+    const auto settled = [&] {
+      return links[1]->writes > 0 && links[2]->writes > 0;
+    };
+
+    report(1, {100, 103, 103, 102});
+    report(1, {100, 103, 103, 102}); // one peer's two reports don't stand for two peers
+    EXPECT_FALSE(settled());
+    report(2, {});
+    report(2, {100, 103});
+    report(2, {100, 103, 103}); // one client short
+    EXPECT_FALSE(settled());
+    report(2, {100, 103, -5, 103});
+    report(2, {0x7FFFFFFF, 103, 103, 103});
+    report(2, {100, 103, 103, 103, 100, 100, std::numeric_limits<std::int32_t>::min()});
+    EXPECT_FALSE(settled());
+    report(2, {101, 104, 103, 104});
+    EXPECT_TRUE(settled());
   }
 
   // --- Lobby -------------------------------------------------------------------------------
@@ -2249,6 +2300,13 @@ TEST(
 )
 {
   TestRejoinCandidateGoesWithItsManager();
+}
+TEST(
+  Rejoin,
+  ReportsAreChecked
+)
+{
+  TestRejoinReportsAreChecked();
 }
 TEST(
   Existing_NetRobustness,

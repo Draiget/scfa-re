@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // scfa_math_dump (dedicated-server plan WPR.21): the difffuzz targets' own side
 // only, linked against the engine's objects, on any platform. Every target's
 // generator runs with difffuzz's seed and stream, our function runs on each

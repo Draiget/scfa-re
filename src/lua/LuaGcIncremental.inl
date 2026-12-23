@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Part of LuaObject.cpp, included there: the incremental collector a state can be created with (LuaGcIncremental.h).
 //
 // Ported from Lua 5.1.5's lgc.c (the collector: colours, gray lists, atomic phase, sweep, finalizers, barriers) and

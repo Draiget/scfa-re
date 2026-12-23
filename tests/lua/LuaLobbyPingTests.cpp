@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // The classic lobby's ping column (data/scfa/lua/ui/lobby/lobby.lua): each peer's round trip in milliseconds, from
 // FAF's lobby ping or else the engine link's, written over the slot's ping bar once a second.
 

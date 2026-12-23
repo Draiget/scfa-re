@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (in-game launcher plan, WP1-WP4): platform::http on POSIX
 // (src/platform/Http.h): BSD sockets with Mbed TLS (the build's scfa_mbedtls) for https and wss, HTTP/1.1 written
 // here. Certificates come from the system's CA bundle. No proxy support yet.
@@ -9,6 +9,7 @@
 // gets in while a receive waits, and Close (shutdown) ends a wait.
 
 #include "platform/Http.h"
+#include "platform/HttpRedirect.h"
 #include "platform/PlatformDefines.h"
 
 #include <algorithm>
@@ -624,6 +625,45 @@ namespace platform::http
       return head;
     }
 
+    /**
+     * Points `call` at the redirect `head` names. Another server gets neither the sign-in nor any other header that
+     * was meant for the first one, and no body at all: a request that would have to send one again fails.
+     */
+    std::expected<void, std::string> Follow(
+      Call& call,
+      const Target& from,
+      const ResponseHead& head
+    )
+    {
+      std::string next = head.location;
+      const std::string start = Lower(next.substr(0, 8));
+      if (!start.starts_with("http://") && !start.starts_with("https://")) {
+        // A path on the same server.
+        const std::string host = from.bracketed ? "[" + from.host + "]" : from.host;
+        next = std::string(from.secure ? "https://" : "http://") + host + ":" + from.port +
+          (next.starts_with("/") ? next : "/" + next);
+      }
+      Target to;
+      if (!Crack(next, to)) {
+        return std::unexpected("not a link: " + next);
+      }
+      if (from.secure && !to.secure) {
+        return std::unexpected("refused a redirect from https to plain http: " + next);
+      }
+      if (head.status == 303) {
+        call.method = "GET";
+        call.body.clear();
+      }
+      if (from.secure != to.secure || from.port != to.port || !EqualNoCase(from.host, to.host)) {
+        if (!call.body.empty()) {
+          return std::unexpected("refused to send the request's data on to another server: " + to.host);
+        }
+        call.headers = HeadersForOtherServer(call.headers);
+      }
+      call.url = std::move(next);
+      return {};
+    }
+
     /** Takes the decoded body bytes out of `raw` as chunked encoding allows; true once the last chunk was seen. */
     struct ChunkDecoder
     {
@@ -774,20 +814,8 @@ namespace platform::http
       const bool redirect =
         head->status == 301 || head->status == 302 || head->status == 303 || head->status == 307 || head->status == 308;
       if (redirect && !head->location.empty() && hop < 5) {
-        std::string next = head->location;
-        if (next.rfind("http://", 0) != 0 && next.rfind("https://", 0) != 0) {
-          // A path on the same server.
-          const std::string host = target.bracketed ? "[" + target.host + "]" : target.host;
-          next = std::string(target.secure ? "https://" : "http://") + host + ":" + target.port +
-            (next.starts_with("/") ? next : "/" + next);
-        }
-        if (target.secure && next.rfind("http://", 0) == 0) {
-          return std::unexpected("refused a redirect from https to plain http: " + next);
-        }
-        current.url = next;
-        if (head->status == 303) {
-          current.method = "GET";
-          current.body.clear();
+        if (auto followed = Follow(current, target, *head); !followed) {
+          return std::unexpected(followed.error());
         }
         continue;
       }
@@ -905,21 +933,10 @@ namespace platform::http
       const bool redirect =
         head->status == 301 || head->status == 302 || head->status == 303 || head->status == 307 || head->status == 308;
       if (redirect && !head->location.empty() && hop < 5) {
-        std::string next = head->location;
-        if (next.rfind("http://", 0) != 0 && next.rfind("https://", 0) != 0) {
-          const std::string host = target.bracketed ? "[" + target.host + "]" : target.host;
-          next = std::string(target.secure ? "https://" : "http://") + host + ":" + target.port +
-            (next.starts_with("/") ? next : "/" + next);
-        }
-        if (target.secure && next.rfind("http://", 0) == 0) {
-          return std::unexpected("refused a redirect from https to plain http: " + next);
+        if (auto followed = Follow(current, target, *head); !followed) {
+          return std::unexpected(followed.error());
         }
         connection->Close();
-        current.url = next;
-        if (head->status == 303) {
-          current.method = "GET";
-          current.body.clear();
-        }
         continue;
       }
       std::lock_guard<std::mutex> lock(mState->lock);

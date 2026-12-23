@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 #include <chrono>
@@ -136,6 +136,9 @@ namespace moho
     int32_t mSkippedBeats = 0;
     std::chrono::steady_clock::time_point mReportedAt{};
     std::chrono::steady_clock::time_point mBackAt{};
+    // Added in our engine implementation: the bytes each peer has sent that wait here, against kMaxPeerBytes.
+    std::vector<std::size_t> mPeerBytes;
+    [[nodiscard]] bool TakesMore(const CNetClient& peer, std::size_t bytes);
     // Per reporting peer: its dispatched beat, and the queued beat of every client.
     std::vector<int32_t> mPeerDispatched;
     std::vector<std::vector<int32_t>> mPeerQueued;

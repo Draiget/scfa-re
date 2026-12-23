@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Host test of the geometry debug view's panel text (src/moho/render/GeometryDebugText.cpp): the legend names every
 // level with the colour the models get, and the rows under it say what the frame's counts and the switches mean.
 

@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // A profile follows the device's class (data/scfa/lua/options/optionslogic.lua, issue #666): a new one starts on the
 // class's options, and one filled for another class takes this one's for every option the player left alone. The engine
 // appends the hook to FAF's optionslogic.lua; the tests run it after stand-ins for what it takes from FAF's files.

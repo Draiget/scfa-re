@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The probe curve's text (headless/SimProbe.h, issue #779), which the lobby stores and sends to the other players: it
 // reads back as it was written, a CPU name can't split it, a damaged or other-version text is refused, and a curve is

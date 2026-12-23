@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation: the Options > Video entries of the image-quality features (anti-aliasing,
 // sharpening, colour grading, the wide glow, texture filtering and the render scale) in the render feature registry
 // (RenderFeatures.h), and of the scene effects upstream added as Lua blocks of options.lua: temporal anti-aliasing,

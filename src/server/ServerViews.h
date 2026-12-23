@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 #include <array>
@@ -244,6 +244,7 @@ namespace scfa::server
     std::uint64_t mSplatsAdded = 0;
     std::uint64_t mSplatsMade = 0;   // by the sim, once each
     std::int32_t mBeatPausedBy = -1; // the beat's `Sim::mPausedByCommandSource`, as the decals
+    bool mBeatTicked = true;         // whether the sim ticked in the beat, for its state lane
     // #795, the path lane: the paths are gathered on the sim thread in `OnViewFrames`, as the decals; each player's
     // sender (what its client holds) is its own job's.
     std::array<std::vector<remote::wire::SUnitPath>, remote::wire::CDecalRoutes::kArmies> mOwnPaths;

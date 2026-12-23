@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Reconnecting a native peer from the lobby screen's link column (data/scfa/modules/lua/ui/room/roomview.lua and
 // ScfaNet_ReconnectPeer in src/moho/ui/NetLinksLua.cpp): only the seated player's link, other clicks keep the slot
 // menu.

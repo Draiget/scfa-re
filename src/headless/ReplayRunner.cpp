@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "headless/ReplayRunner.h"
 #include "headless/BotObservation.h"
 #include "headless/SessionLoad.h"
@@ -900,9 +900,25 @@ namespace scfa::headless
           viewBench->SetStatsEveryBeats(static_cast<std::uint32_t>(options.statsEvery));
         }
       }
+      if (!options.viewBytesPath.empty()) {
+        viewBench->EnableLaneDigests(options.viewBytesPath);
+        if (options.viewLaneTextBeat >= 0) {
+          if (options.parallelViews || options.viewPipelineThreads > 0) {
+            // Its lines are written as each view is encoded: on several threads they would come out in any order.
+            result.error = "--view-lane-text reads the views one after another: not with --parallel-views or "
+                           "--view-pipeline";
+            return result;
+          }
+          viewBench->EnableLaneText(options.viewBytesPath + ".lanes.txt", options.viewLaneTextBeat);
+        }
+      }
       if (!options.viewDumpPath.empty()) {
         viewDumpFile = std::fopen(options.viewDumpPath.c_str(), "wb");
         viewBench->SetViewDump(viewDumpFile);
+        viewBench->SetViewDumpBeats(
+          static_cast<std::uint32_t>(std::max(options.viewDumpEvery, 0)),
+          options.viewDumpUntil > 0 ? static_cast<std::uint32_t>(options.viewDumpUntil) : 0xFFFFFFFFu
+        );
       }
       if (options.luaRouting) {
         viewBench->EnableLuaRouting(options.luaRoutingDump);
@@ -1615,6 +1631,9 @@ namespace scfa::headless
       viewBench->StopCommandWaits();
       (void)viewBench->FinishViews();
       result.viewBenchSummary = viewBench->Summary();
+      if (!viewBench->WriteLaneDigests()) {
+        result.viewBenchSummary += "\n  cannot write " + options.viewBytesPath;
+      }
       if (const std::string audit = viewBench->FinishViewAudit(); !audit.empty()) {
         result.viewBenchSummary += "\n  " + audit; // plan WP6.9, `--view-audit`
       }

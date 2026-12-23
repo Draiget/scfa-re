@@ -7,7 +7,7 @@ Thanks for helping. This engine has one job above all others: play every game ex
 - For anything bigger than a small fix, open an issue first (or comment on one) and say what you plan to do. A short plan saves a rewrite.
 - Say when you start, so nobody else does the same work: comment "working on this" on the issue, or open a draft PR early. Check open issues and draft PRs before you begin. If you stop, say so, so someone else can take it over.
 - One topic per pull request. A bug fix, a refactor and a new switch are three PRs.
-- Building, forking on GitHub and contributing are allowed by [LICENSE](LICENSE): a fork is for pull requests and your own builds, and nothing built from it may be handed out. A pull request gives your change under the same license (section 5).
+- The engine is licensed under `AGPL-3.0-or-later` ([LEGAL.md](LEGAL.md)). A pull request gives your change under that license and lets the maintainer license it under another free or open-source license later ([Contributions](LEGAL.md#contributions)). Code from another project says where it comes from and under which license.
 - The checks in `.github/workflows` run only in Draiget/scfa-re: in a fork they are skipped, so a fork's pushes use none of its Actions minutes and need none of this repository's secrets. A pull request here runs them.
 - Build and run it yourself, on x64 and x86: [Build](README.md#build). `.\build.ps1 -Arch both` builds both. A pull request whose description says it was not built, or not run, is closed without review.
 

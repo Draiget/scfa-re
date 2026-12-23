@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "CRejoinFeed.h"
 
 #include <algorithm>
@@ -66,6 +66,10 @@ namespace
     CMessage& message
   )
   {
+    // A message too short for its number says 0, as `CClientBase::Process` drops such a one.
+    if (message.GetMessageSize() < static_cast<int>(sizeof(std::int32_t))) {
+      return 0;
+    }
     CMessageStream stream(message, CMessageStream::Access::kReadOnly);
     scfa::BinaryReader reader(&stream);
     std::int32_t value = 0;
@@ -89,6 +93,20 @@ namespace
 
   // Rejoin's messages travel as `CLIMSG_PeerFeatures`: a kind, then their payload.
   constexpr std::size_t kKindBytes = 1u;
+
+  // The most one peer may have waiting here. A save of a long game with its recording is far below it.
+  constexpr std::size_t kMaxPeerBytes = std::size_t{512} << 20;
+
+  // No game gets near this beat; past it, sums of beats would overflow.
+  constexpr std::int32_t kMaxBeat = 1 << 28;
+
+  /// The fewest bytes of a peer's report for a game of `clients`: the kind, its beat and one queued beat per client.
+  [[nodiscard]] constexpr std::size_t ReportBytes(
+    const std::size_t clients
+  )
+  {
+    return kKindBytes + sizeof(std::int32_t) * (1u + clients);
+  }
 
   [[nodiscard]] bool IsPeerMessage(
     CMessage& message,
@@ -171,6 +189,7 @@ CRejoinFeed::CRejoinFeed(
   mPeerQueued.resize(clientCount);
   mPeerStreamDispatched.resize(clientCount);
   mBacklog.resize(clientCount);
+  mPeerBytes.resize(clientCount, 0u);
   if (mLive) {
     for (auto& fromPeer : mBacklog) {
       for (std::size_t index = 0; index < clientCount; ++index) {
@@ -365,7 +384,10 @@ bool CRejoinFeed::TakeIncoming(
   if (IsPeerMessage(msg, EPeerMessageKind::RejoinBacklog)) {
     const std::uint8_t index = BacklogIndex(msg);
     const auto& fromPeer = mBacklog[static_cast<std::size_t>(client.GetIndex())];
-    if (index < fromPeer.size() && msg.GetMessageSize() > 2) {
+    if (
+      index < fromPeer.size() && msg.GetMessageSize() > 2 &&
+      TakesMore(client, static_cast<std::size_t>(msg.GetMessageSize()))
+    ) {
       fromPeer[index]->VirtWrite(msg.mBuff.start_ + 5, static_cast<std::size_t>(msg.GetMessageSize() - 2));
     }
     return true;
@@ -388,7 +410,27 @@ bool CRejoinFeed::TakeIncoming(
     return true;
   }
 
-  mHeldIncoming[static_cast<std::size_t>(client.GetIndex())].push_back(msg);
+  if (TakesMore(client, static_cast<std::size_t>(msg.mBuff.Size()))) {
+    mHeldIncoming[static_cast<std::size_t>(client.GetIndex())].push_back(msg);
+  }
+  return true;
+}
+
+bool CRejoinFeed::TakesMore(
+  const CNetClient& peer,
+  const std::size_t bytes
+)
+{
+  // A held message costs more than its bytes, so many empty ones count too.
+  constexpr std::size_t kMessageCost = 64u;
+  std::size_t& held = mPeerBytes[static_cast<std::size_t>(peer.GetIndex())];
+  if (held >= kMaxPeerBytes) {
+    return false;
+  }
+  held += bytes + kMessageCost;
+  if (held >= kMaxPeerBytes) {
+    scfa::Warnf("REJOIN: client %d sent too much to be real; the rest is ignored", peer.GetIndex());
+  }
   return true;
 }
 
@@ -398,6 +440,15 @@ void CRejoinFeed::NotePeerReport(
 )
 {
   const auto peerIndex = static_cast<std::size_t>(peer.GetIndex());
+  // One report each: the count below stands for that many different peers, whose reports are then read.
+  if (!mPeerQueued[peerIndex].empty()) {
+    scfa::Warnf("REJOIN: client %d reported twice; only the first counts", peer.GetIndex());
+    return;
+  }
+  if (static_cast<std::size_t>(msg.GetMessageSize()) < ReportBytes(mManager.mClients.size())) {
+    scfa::Warnf("REJOIN: client %d's report is cut short; ignored", peer.GetIndex());
+    return;
+  }
   CMessageStream stream(msg, CMessageStream::Access::kReadOnly);
   scfa::BinaryReader reader(&stream);
   std::uint8_t kind = 0;
@@ -417,6 +468,16 @@ void CRejoinFeed::NotePeerReport(
     for (std::int32_t& beat : streamDispatched) {
       reader.ReadExact(beat);
     }
+  }
+  const auto outside = [](const std::int32_t beat) {
+    return beat < -1 || beat > kMaxBeat;
+  };
+  if (
+    outside(dispatched) || std::any_of(queued.begin(), queued.end(), outside) ||
+    std::any_of(streamDispatched.begin(), streamDispatched.end(), outside)
+  ) {
+    scfa::Warnf("REJOIN: client %d reported a beat no game has; ignored", peer.GetIndex());
+    return;
   }
   mPeerDispatched[peerIndex] = dispatched;
   mPeerQueued[peerIndex] = queued;
@@ -481,6 +542,12 @@ int32_t CRejoinFeed::QueueBacklog(
     }
     const bool endsBeat = message.GetType().raw() == std::to_underlying(ECmdStreamOp::CMDST_Advance);
     const std::int32_t delta = endsBeat ? ReadInt32Payload(message) : 0;
+    if (delta < 0 || delta > kMaxBeat - beat) {
+      scfa::Warnf(
+        "REJOIN: a peer's copy of client %d's stream has a beat no game has; it ends there", client.GetIndex()
+      );
+      break;
+    }
     if (beat >= skipThrough) {
       client.CClientBase::Process(message);
       if (endsBeat) {
@@ -931,6 +998,12 @@ namespace
     ) override
     {
       mHeard = true;
+      constexpr std::size_t kMessageCost = 64u; // a held message costs more than its bytes
+      mTaken += static_cast<std::size_t>(message->mBuff.Size()) + kMessageCost;
+      if (mTaken > kMaxPeerBytes) {
+        mTooMuch = true;
+        return;
+      }
       if (
         IsPeerMessage(*message, EPeerMessageKind::RejoinBacklog) &&
         (BacklogIndex(*message) == kRecordingBacklog || BacklogIndex(*message) == kKeyframeBacklog)
@@ -1009,6 +1082,21 @@ namespace
     {
       return mRefused;
     }
+    /// It sent more than any game holds.
+    [[nodiscard]] bool TooMuch() const
+    {
+      return mTooMuch;
+    }
+    /// Its report, the first one, is whole: the feed waits for one from every peer and takes no second.
+    [[nodiscard]] bool ReportFits(
+      const std::size_t clients
+    )
+    {
+      const auto first = std::find_if(mHeld.begin(), mHeld.end(), [](CMessage& message) {
+        return IsPeerMessage(message, EPeerMessageKind::RejoinInfo);
+      });
+      return first != mHeld.end() && static_cast<std::size_t>(first->GetMessageSize()) >= ReportBytes(clients);
+    }
     [[nodiscard]] ERejoinRefusal Refusal() const
     {
       return mRefusal;
@@ -1031,6 +1119,8 @@ namespace
     std::vector<char> mKeyframe;
     std::vector<CMessage> mHeld;
     std::int32_t mRecordingSize{0};
+    std::size_t mTaken{0};
+    bool mTooMuch{false};
     bool mReported{false};
     bool mRefused{false};
     bool mHeard{false};
@@ -2100,6 +2190,9 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
             "has changed or gone."
       );
     }
+    if (peer->receiver.TooMuch()) {
+      return refuse("A player sent more data than any game holds.");
+    }
     complete = complete && peer->receiver.Reported();
   }
   if (!complete) {
@@ -2151,7 +2244,21 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
   std::uint64_t rawSize = 0;
   if (packed.size() > kPackedHeaderBytes) {
     std::memcpy(&rawSize, packed.data() + 1, sizeof(rawSize));
-    std::vector<unsigned char> raw(static_cast<std::size_t>(rawSize));
+    // The size is the peer's word: a real save packs nowhere near a thousand to one.
+    constexpr std::uint64_t kMostPerPackedByte = 1000u;
+    if (
+      rawSize == 0u || rawSize > (std::uint64_t{4} << 30) ||
+      rawSize > (std::uint64_t{1} << 20) + packed.size() * kMostPerPackedByte
+    ) {
+      scfa::Warnf("REJOIN: the save that came says it unpacks to %llu bytes", static_cast<unsigned long long>(rawSize));
+      return refuse("The save of the game could not be read.");
+    }
+    std::vector<unsigned char> raw;
+    try {
+      raw.resize(static_cast<std::size_t>(rawSize));
+    } catch (const std::exception&) {
+      return refuse("There is not enough memory for the save of the game.");
+    }
     std::shared_ptr<std::FILE> file = OpenScratchFile();
     const char* const body = packed.data() + kPackedHeaderBytes;
     const std::size_t bodySize = packed.size() - kPackedHeaderBytes;
@@ -2192,6 +2299,11 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
   }
   if (!sourcesFit) {
     return refuse("A command source given does not fit the recorded game.");
+  }
+  for (const auto& peer : list) {
+    if (!peer->receiver.ReportFits(sources.size())) {
+      return refuse("A player's report of the game could not be read.");
+    }
   }
 
   // As `CMatchLobby::LaunchGame` sets up this client's session.

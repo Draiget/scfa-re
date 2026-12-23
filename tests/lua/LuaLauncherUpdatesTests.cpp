@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // The launcher's update notice (data/scfa/modules/lua/ui/launcher/updates.lua) without the launcher: which
 // releases a build is offered, and whether it installs them by itself or only shows the download page (issue #525).
 
@@ -1347,6 +1347,104 @@ namespace
     // The host goes back to a new game: nothing to show again.
     Run("handlers.ScfaRestore.Handle({ Type = 'ScfaRestore', SenderID = 1, Id = false })");
     EXPECT_TRUE(Bool("return View(L) == nil"));
+  }
+
+  // The host's copy of a save this player hasn't got is only fetched after the player's own yes.
+  class LuaRestoreConsent : public LuaRestoreView
+  {
+  protected:
+    void SetUp() override
+    {
+      LuaRestoreView::SetUp();
+      Run(R"(
+        fetched = {}
+        armed = {}
+        function ScfaSave_Fetch(host, id) table.insert(fetched, id) return true end
+        function ScfaSave_FetchState() return { phase = 'fetching', id = message.Id, total = 0, received = 0 } end
+        function ScfaSave_Arm(path) table.insert(armed, path) return true end
+        questions = {}
+        L.Ask = function(text, onYes, onNo)
+          local dialog = { text = text, yes = onYes, no = onNo, Destroy = function(self) self.gone = true end }
+          table.insert(questions, dialog)
+          return dialog
+        end
+        message.SenderName = 'Stranger')");
+    }
+  };
+
+  TEST_F(
+    LuaRestoreConsent,
+    NothingIsFetchedBeforeTheYes
+  )
+  {
+    Run("handlers.ScfaRestore.Handle(message) handlers.ScfaRestore.Handle(message) view = View(L)");
+    EXPECT_EQ(Num("return table.getn(fetched)"), 0.0);
+    EXPECT_EQ(Num("return table.getn(armed)"), 0.0);
+    EXPECT_EQ(Num("return table.getn(questions)"), 1.0); // the host repeats itself, the question doesn't
+    EXPECT_TRUE(Bool("return string.find(questions[1].text, 'Stranger', 1, true) ~= nil"));
+    EXPECT_FALSE(Bool("return view.good"));
+    EXPECT_FALSE(Bool("return sent[1].Have"));
+    Run("questions[1].yes()");
+    EXPECT_EQ(Num("return table.getn(fetched)"), 1.0);
+  }
+
+  TEST_F(
+    LuaRestoreConsent,
+    ANoStaysANo
+  )
+  {
+    Run("handlers.ScfaRestore.Handle(message) questions[1].no() handlers.ScfaRestore.Handle(message) view = View(L)");
+    EXPECT_EQ(Num("return table.getn(fetched)"), 0.0);
+    EXPECT_EQ(Num("return table.getn(questions)"), 1.0);
+    EXPECT_FALSE(Bool("return view.good"));
+    Run("questions[1].yes()"); // too late
+    EXPECT_EQ(Num("return table.getn(fetched)"), 0.0);
+  }
+
+  TEST_F(
+    LuaRestoreConsent,
+    AYesToOneSaveIsNotAYesToAnother
+  )
+  {
+    Run(R"(
+      handlers.ScfaRestore.Handle(message)
+      message.Id = 'd628c21a'
+      handlers.ScfaRestore.Handle(message)
+      questions[1].yes())");
+    EXPECT_TRUE(Bool("return questions[1].gone"));
+    EXPECT_EQ(Num("return table.getn(fetched)"), 0.0);
+    // The host stops restoring while the question is open: the yes does nothing.
+    Run("handlers.ScfaRestore.Handle({ SenderID = 1, Id = false }) questions[2].yes()");
+    EXPECT_EQ(Num("return table.getn(fetched)"), 0.0);
+  }
+
+  TEST_F(
+    LuaRestoreConsent,
+    AHostThatKeepsChangingTheSaveStopsBeingAsked
+  )
+  {
+    Run(R"(
+      message.Map = string.rep('m', 5000)
+      for i = 1, 40 do
+        message.Id = 'save' .. i
+        handlers.ScfaRestore.Handle(message)
+      end)");
+    EXPECT_EQ(Num("return table.getn(questions)"), 5.0);
+    EXPECT_LT(Num("return string.len(questions[1].text)"), 400.0);
+    EXPECT_EQ(Num("return table.getn(fetched)"), 0.0);
+    // The next lobby's host starts anew.
+    Run("Install(L, handlers) handlers.ScfaRestore.Handle(message)");
+    EXPECT_EQ(Num("return table.getn(questions)"), 6.0);
+  }
+
+  TEST_F(
+    LuaRestoreConsent,
+    ThePlayersOwnCopyNeedsNoQuestion
+  )
+  {
+    Run("have = true handlers.ScfaRestore.Handle(message)");
+    EXPECT_EQ(Num("return table.getn(questions)"), 0.0);
+    EXPECT_EQ(Num("return table.getn(armed)"), 1.0);
   }
 
 } // namespace

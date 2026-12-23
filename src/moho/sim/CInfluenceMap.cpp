@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "legacy/algorithms/Sort.h"
 #include "CInfluenceMap.h"
 
@@ -267,7 +267,7 @@ namespace
     }
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     mapObject->clear();
     for (unsigned int i = 0; i < count; ++i) {
@@ -321,7 +321,7 @@ namespace
     }
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     mapObject->clear();
     scfa::RType* const valueType = scfa::CachedLookup<moho::InfluenceMapEntry>(moho::InfluenceMapEntry::sType);
@@ -398,7 +398,7 @@ namespace
     }
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     // Instantiates `fa::vector<InfluenceGrid>::reserve`.
     InfluenceGridVector loaded;
@@ -477,7 +477,7 @@ namespace
     }
 
     unsigned int count = 0u;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     SThreatVector loaded{};
     loaded.reserve(static_cast<std::size_t>(count));

@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Engine addition (#262): the software x87 (legacy/math/X87Soft.cpp) against the x87 unit
 // (legacy/math/X87Math64.S), in one process on x86-64. Every input gives the same result bits,
 // or the run fails and lists the first differences.

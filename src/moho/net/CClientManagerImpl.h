@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 #include <memory>
 
@@ -10,6 +10,7 @@
 #include "legacy/containers/Vector.h"
 #include "lua/LuaObject.h"
 #include "moho/command/ICommandSink.h"
+#include "moho/containers/BVIntSet.h"
 #include "moho/net/CommandStreamCheck.h"
 #include "moho/net/PeerFeatures.h"
 #include "moho/net/CRejoinFeed.h"
@@ -375,6 +376,55 @@ namespace moho
      * the stream this client received from it (`CommandStreamCheck::ProvenAltered`).
      */
     [[nodiscard]] bool OrdersAlteredFrom(CommandSourceId source);
+
+    // Added in our engine implementation (issue #719): the command sources of the players who take no part in lockstep.
+    // A simulating player sends their orders in its own stream, so every client may speak for them, and a client that
+    // is ejected doesn't end them. A source leaves the set when its own end is merged into the stream. Empty in every
+    // other game.
+    BVIntSet mCarriedSources;
+
+    // Added in our engine implementation (issue #719): the source the local player's own messages go out under, as the
+    // marshaller last announced it. `CarriedOrders` returns the stream to it.
+    CommandSourceId mLocalStreamSource{0xFF};
+
+    // Added in our engine implementation (issue #719): the carried sources this player has ended itself. Their end is
+    // merged some beats later, and until then nothing more is sent for them from here.
+    BVIntSet mCarriedEndedHere;
+
+    /** Added in our engine implementation (issue #719): sets `mCarriedSources`, before the game starts. Takes `mLock`.
+     */
+    void SetCarriedSources(const BVIntSet& sources);
+
+    /**
+     * Added in our engine implementation (issue #719): while one lives, every message the local player's game sends
+     * (`ProcessClients`) goes out under carried player `source`. Holds `mLock`, so the player's own orders wait: send
+     * through `ProcessClients` or a marshaller of your own, never through the driver, which takes its own lock first.
+     */
+    class CarriedOrders
+    {
+    public:
+      CarriedOrders(CClientManagerImpl& manager, CommandSourceId source);
+      ~CarriedOrders();
+      CarriedOrders(const CarriedOrders&) = delete;
+      CarriedOrders& operator=(const CarriedOrders&) = delete;
+
+      /**
+       * False: `source` isn't a carried player's (any more), and what is sent would go out as the local player's own:
+       * send nothing.
+       */
+      [[nodiscard]] bool Active() const noexcept
+      {
+        return mActive;
+      }
+
+      /** The carried player has left the game: ends its source, as an ejected client's own source is ended. */
+      void Terminate();
+
+    private:
+      CClientManagerImpl& mManager;
+      CommandSourceId mSource;
+      bool mActive{false};
+    };
   };
 
   /**

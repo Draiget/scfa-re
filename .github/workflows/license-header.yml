@@ -1,0 +1,53 @@
+name: License header
+
+# Reads the sources and builds nothing. A pull request's code runs here with a read-only token and no secrets.
+on:
+  push:
+    branches: [master]
+    paths: &paths
+      - "**.c"
+      - "**.cc"
+      - "**.cpp"
+      - "**.cxx"
+      - "**.h"
+      - "**.hh"
+      - "**.hpp"
+      - "**.hxx"
+      - "**.inl"
+      - "**.inc"
+      - "**.m"
+      - "**.mm"
+      - ".github/workflows/license-header.yml"
+      - ".github/scripts/license_header.py"
+      - ".github/scripts/test_license_header.py"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: license-header-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.14"
+
+jobs:
+  # Every C and C++ file of the project's own carries the license line (AGPL-3.0-or-later) among its first lines.
+  # Check locally: python .github/scripts/license_header.py --all
+  license-header:
+    if: github.repository == 'Draiget/scfa-re'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: |
+          python -m unittest discover -s .github/scripts -p "test_license_header.py"
+          python .github/scripts/license_header.py --all

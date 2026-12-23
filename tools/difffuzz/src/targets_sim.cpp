@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Sim targets on engine objects: retail builds the object with its own
 // constructor (its allocator redirected to the harness heap, main.cpp
 // kRetailHeapEntries), runs the function and frees the object; ours does the

@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
 #include <array>
@@ -40,6 +40,7 @@ namespace moho
    * - `SaveVoteAnswer`: u32 vote, u8 1 yes / 0 no.
    * - `SaveCommit`: u32 vote, i32 dispatch beat to save at, 16-byte save id, i64 unix time.
    * - `SaveVoteEnd`: u32 vote, u8 `ESaveVoteEnd`.
+   * A `SaveCommit` is only the asking player's word: each player checks it (`SESSIONSAVE_CheckCommit`) before acting.
    */
 
   /// Why a vote ended without a save. Sent as a byte, so values never change.
@@ -60,6 +61,35 @@ namespace moho
   /// Beats past the last one the asking player has issued: no player can have run them when the commit arrives, and
   /// each player's main frame has this long to hand the save to its driver.
   inline constexpr int kSaveCommitLeadBeats = 30;
+
+  /// The furthest ahead of this game an asking player may set an ordinary save's beat: a minute of game time.
+  inline constexpr std::int32_t kSaveCommitMaxAheadBeats = 600;
+
+  /// What this player's own game knows when the asking player says that everyone agreed. Client indices throughout.
+  struct SSaveCommitView
+  {
+    int local{-1};
+    int initiator{-1};
+    std::vector<int> voters;          ///< as the asking player named them
+    std::vector<std::int8_t> answers; ///< by client index, each from that player's own link: -1 none, 0 no, 1 yes
+    std::vector<int> active;          ///< who this game sees as still playing
+    bool rehost{false};
+    std::vector<int> dropped; ///< who the asking player says dropped out
+    std::vector<int> lost;    ///< who this game sees as dropped out
+  };
+
+  enum class ESaveCommitCheck : std::uint8_t
+  {
+    Wait, ///< not yet: an answer or a lost link this game hasn't seen
+    Go,
+    Refuse, ///< never: the asking player's word contradicts what this game knows
+  };
+
+  /**
+   * Whether this player's game goes along with a save the asking player says everyone agreed to: it has every answer
+   * itself, and a rehost leaves out only players it has lost too.
+   */
+  [[nodiscard]] ESaveCommitCheck SESSIONSAVE_CheckCommit(const SSaveCommitView& view);
 
   /// One player of a multiplayer save, as its file lists them.
   struct SMultiplayerSavePlayer
@@ -278,7 +308,11 @@ namespace moho
   /// Set by the lobby (`CMatchLobbyPeerFeatures`) while one exists.
   inline bool (*gSessionSaveLobbySend)(std::int32_t uid, const char* payload, std::size_t size) = nullptr;
 
-  /// A lobby player's save-transfer message (kinds above). Main thread.
+  /// Bytes the link to lobby player `uid` still holds unsent. Set beside `gSessionSaveLobbySend`.
+  inline std::size_t (*gSessionSaveLobbyUnsent)(std::int32_t uid) = nullptr;
+
+  /// A lobby player's save-transfer message (kinds above). Only the save this game is armed with is given out, and only
+  /// as fast as the player takes it. Main thread.
   void SESSIONSAVE_LobbyReceive(std::int32_t peerUid, const char* payload, std::size_t size);
 
   /// The lobby is gone: drops the file being sent and fails a fetch that is still running.

@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // The reflection type registry (Reflection.cpp, ReflectionTypes.cpp): registration by type_info and by name, the
 // one-time Init of a looked-up type, field tables sorted by name, bases flattened into the field table at their
 // offset, base relations and the offset to a base, and enum types (REnumType).
