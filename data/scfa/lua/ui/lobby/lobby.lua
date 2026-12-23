@@ -164,6 +164,78 @@ do
     end
 end
 
+-- What the host chooses in a player's menu is meant for that player. FAF keeps the seat's number alone, and reads who
+-- has the seat when the choice is made, for a kick only when the reason is written. By then the player can have left
+-- or moved, and somebody else can have the seat (https://github.com/Draiget/scfa-re/issues/976).
+do
+    --- The seat of `player` now, or nil when they have none. For `player` false, a seat that was empty, it is `slot`
+    --- while nobody has it. A computer player has the host's ID, so only its own table tells it; a person's table can
+    --- be made anew when they change seat, so the ID tells them too.
+    local function SeatOf(player, slot)
+        if (gameInfo.PlayerOptions[slot] or false) == player then
+            return slot
+        end
+        if not player then
+            return nil
+        end
+        for seat, seated in gameInfo.PlayerOptions:pairs() do
+            if seated == player then
+                return seat
+            end
+        end
+        return player.Human and FindSlotForID(player.OwnerID) or nil
+    end
+
+    --- FAF's kick, by the ID of `player`, a person, instead of the seat: also when they moved or observe by now. For
+    --- one who has left it says so in the chat, before the dialog or after it, and kicks nobody.
+    local function Kick(player)
+        local function HasLeft()
+            if IsPlayer(player.OwnerID) or IsObserver(player.OwnerID) then
+                return false
+            end
+            AddChatText(player.PlayerName .. ' has left already. Nobody was kicked.')
+            return true
+        end
+        if HasLeft() then
+            return
+        end
+        local title = LOC('<LOC lobui_0428>Kick Player') .. ': ' .. player.PlayerName
+        CreateInputDialog(GUI, title, function(_, reason)
+            if HasLeft() then
+                return
+            end
+            SendSystemMessage('lobui_0756', player.PlayerName)
+            lobbyComm:EjectPeer(player.OwnerID, '\n Kicked by host. \n Reason: ' .. reason)
+            Prefs.SetToCurrentProfile('lastKickMessage', UTF.EscapeString(reason))
+            lastKickMessage = reason
+        end, lastKickMessage)
+    end
+
+    local installed, problem = pcall(function()
+        local fafSlotBehavior = DoSlotBehavior
+        assert(type(fafSlotBehavior) == 'function', 'FAF\'s DoSlotBehavior is not there')
+        --- `meant`: the player whom the menu showed, false for a seat without one, nil from FAF's own menus.
+        DoSlotBehavior = function(slot, key, name, meant)
+            local seat = slot
+            if meant ~= nil then
+                seat = SeatOf(meant, slot)
+            end
+            local player = seat and gameInfo.PlayerOptions[seat] or meant
+            if key == 'remove_to_kik' and player and player.Human then
+                Kick(player) -- also one who went to the observers meanwhile
+            elseif seat then
+                fafSlotBehavior(seat, key, name)
+            else
+                AddChatText((meant and meant.PlayerName .. ' has left' or 'Somebody has taken') .. ' seat ' .. slot ..
+                    ' meanwhile. Nothing was changed.')
+            end
+        end
+    end)
+    if not installed then
+        WARN('scfa-re lobby hook: a choice in a player\'s menu goes by the seat alone: ' .. tostring(problem))
+    end
+end
+
 -- An observer's "become a player" button lists the open seats to pick from. FAF's own button sends no seat, and the
 -- host gives the first free one; a pick goes out as FAF's seat request (DoSlotBehavior 'occupy').
 do
@@ -632,7 +704,8 @@ do
         end
         return GetSlotMenuTables(state, hostKey)
     end
-    api.SlotAction = function(slot, key, text) DoSlotBehavior(slot, key, text) end
+    --- `meant`: the player whom the menu showed, false for a seat without one.
+    api.SlotAction = function(slot, key, text, meant) DoSlotBehavior(slot, key, text, meant) end
 
     --- A new map, as the map dialog's selectBehavior does it for the host (no other option changed).
     api.SetMap = function(scenarioFile)
