@@ -743,13 +743,13 @@ namespace
                   .c_str());
       }
       StartHandoff();
-      const bool replayLaunch = moho::CFG_GetArgOption("/replay", 0, nullptr);
-      if (fixedToken.empty() && !handoff && !moho::CFG_LegacyGpgNetAllowed() && !replayLaunch) {
-        auth.Resume(); // a kept sign-in signs in again; without one, nothing goes out
-      } else if (moho::CFG_LegacyGpgNetAllowed()) {
-        LogLine("legacy /gpgnet launch: skipping automatic FAF sign-in");
-      } else if (replayLaunch) {
-        LogLine("/replay launch: skipping automatic FAF sign-in");
+      if (fixedToken.empty() && !handoff) {
+        if (moho::CFG_FafClientStart()) {
+          // FAF's client keeps its own lobby session on this account, and FAF ends the older of two sessions.
+          LogLine("started by FAF's client: no automatic sign-in");
+        } else {
+          auth.Resume(); // a kept sign-in signs in again; without one, nothing goes out
+        }
       }
     }
 
@@ -1536,8 +1536,15 @@ namespace
     }
     SetField(L, "secondsLeft", static_cast<double>(s.auth.SecondsLeft()));
     SetField(L, "login", s.haveMe ? s.me.login : s.auth.UserName());
-    SetField(L, "lobby", LobbyStateName(s.lobby.GetState()));
-    SetField(L, "lobbyMessage", s.lobby.Message());
+    // A game FAF's client started never opens FAF's lobby (ONLINE_Frame): a sign-in by hand says why, not "connecting".
+    const bool lobbyKeptByFafClient = s.SignedIn() && !s.lobbyStarted && moho::CFG_FafClientStart();
+    SetField(L, "lobby", lobbyKeptByFafClient ? "failed" : LobbyStateName(s.lobby.GetState()));
+    SetField(
+      L,
+      "lobbyMessage",
+      lobbyKeptByFafClient ? std::string("FAF's client started this game and keeps its lobby session")
+                           : s.lobby.Message()
+    );
     SetField(L, "server", CurrentServer().name);
     SetField(L, "serverTitle", CurrentServer().title);
     SetBool(L, "lobbyKicked", s.lobby.Kicked());
@@ -4947,9 +4954,8 @@ void moho::ONLINE_Frame()
     }
   }
   // Signed in: into FAF's lobby and our control services' event streams; signed out: out of them.
-  // Legacy /gpgnet and /replay launches keep the external FAF client's session, so never open a second lobby connection.
-  if (s.SignedIn() && !s.lobbyStarted && !moho::CFG_LegacyGpgNetAllowed() &&
-      !moho::CFG_GetArgOption("/replay", 0, nullptr)) {
+  // Not in a game FAF's client started: its lobby session is on the same account, and a second one would end it.
+  if (s.SignedIn() && !s.lobbyStarted && !moho::CFG_FafClientStart()) {
     s.lobby.Connect(s.Tokens());
     s.lobbyStarted = true;
     for (const std::string& address : ControlServiceAddresses()) {
