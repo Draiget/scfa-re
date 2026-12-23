@@ -150,15 +150,21 @@ function(scfa_play_replays kind set ids slots headless options forged_alliance v
   # Your game's part comes first: prewarm.py makes an empty fa where there is none. The next run takes it again when
   # the game has the same files, which a list beside it tells.
   set(retail "${forged_alliance}")
-  scfa_glob_pattern(pattern "${forged_alliance}")
-  file(GLOB files "${pattern}/gamedata/*.scd" "${pattern}/maps/X1CA_*/*_strings.lua")
-  foreach(file IN LISTS files)
-    file(SHA256 "${file}" digest) # a file can keep its size and its second, and the games would be played on others
-    string(APPEND retail "\n${file} ${digest}")
-  endforeach()
+  if(NOT SCFA_DRY_RUN) # it would read gigabytes for each game, and takes the part that is there as the right one
+    scfa_glob_pattern(pattern "${forged_alliance}")
+    file(GLOB files "${pattern}/gamedata/*.scd" "${pattern}/maps/X1CA_*/*_strings.lua")
+    foreach(file IN LISTS files)
+      file(SHA256 "${file}" digest) # a file can keep its size and its second, and the games would be played on others
+      string(APPEND retail "\n${file} ${digest}")
+    endforeach()
+  endif()
   set(packed "")
   if(EXISTS "${SCFA_ROOT}/${pack}/fa" AND EXISTS "${SCFA_ROOT}/${pack}-fa.txt")
-    file(READ "${SCFA_ROOT}/${pack}-fa.txt" packed)
+    if(SCFA_DRY_RUN)
+      set(packed "${retail}")
+    else()
+      file(READ "${SCFA_ROOT}/${pack}-fa.txt" packed)
+    endif()
   endif()
   if(NOT packed STREQUAL retail)
     # Moved when it is whole, so that a run that was stopped leaves no half of it.
