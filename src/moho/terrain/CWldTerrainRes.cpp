@@ -64,6 +64,7 @@
 #include "moho/render/textures/DXTCodec.h"
 #include "moho/sim/CBackgroundTaskControl.h"
 #include "moho/sim/CWldSession.h"
+#include "moho/sim/MapFileLimits.h"
 #include "moho/sim/STIMap.h"
 #include "moho/sim/UserArmy.h"
 #include "moho/terrain/StratumMaskSize.h"
@@ -945,6 +946,7 @@ namespace
   {
     std::uint32_t payloadSize = 0;
     reader.ReadExact(payloadSize);
+    moho::MAP_RequireBytes(reader, payloadSize);
     std::vector<char> payload(payloadSize);
     if (payloadSize != 0u) {
       reader.Read(payload.data(), payload.size());
@@ -967,6 +969,7 @@ namespace
     for (; skipCount > 0; --skipCount) {
       std::int32_t recordSize = 0;
       reader.ReadExact(recordSize);
+      recordSize = std::max(recordSize, 0); // never back to a record already skipped
       reader.stream()->VirtSeek(scfa::Stream::ModeReceive, scfa::Stream::OriginCurr, recordSize);
     }
   }
@@ -3462,6 +3465,7 @@ namespace moho
     reader.ReadExact(mapWidth);
     reader.ReadExact(mapHeight);
     reader.ReadExact(heightScale);
+    MAP_RequireSize(reader, mapWidth, mapHeight);
     TickLoadingProgress(loadControl);
 
     // Build a fresh STIMap and adopt it, destroying any previous map.

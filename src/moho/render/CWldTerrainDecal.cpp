@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <vector>
 
 #include "scfa/core/streams/BinaryReader.h"
@@ -15,6 +16,7 @@
 #include "moho/animation/CAnimTexture.h"
 #include "moho/resource/IResources.h"
 #include "moho/sim/CWldMap.h"
+#include "moho/sim/MapFileLimits.h"
 #include "moho/sim/STIMap.h"
 
 namespace
@@ -387,6 +389,8 @@ namespace moho
       std::int32_t nameLength = 0;
       reader.Read(&nameLength, sizeof(nameLength));
 
+      nameLength = std::max(nameLength, 0);
+      MAP_RequireBytes(reader, static_cast<std::uint64_t>(nameLength));
       std::vector<char> nameBytes(static_cast<std::size_t>(nameLength));
       if (nameLength > 0) {
         reader.Read(nameBytes.data(), static_cast<std::size_t>(nameLength));
@@ -395,7 +399,9 @@ namespace moho
       fa::string name;
       name.assign(nameBytes.data(), static_cast<std::size_t>(nameLength));
 
-      SetName(name, slot);
+      if (slot < static_cast<std::int32_t>(std::size(mNames))) {
+        SetName(name, slot);
+      }
     }
 
     moho::math::Vector3f scale{};

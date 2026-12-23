@@ -30,9 +30,14 @@
 #include "moho/render/d3d/RD3DTextureResource.h"
 #include "moho/resource/CResourceWatcher.h"
 #include "moho/resource/ResourceManager.h"
+#include "moho/sim/MapFileLimits.h"
+#include "scfa/core/utils/Logging.h"
 
 namespace
 {
+  constexpr std::int32_t kDefaultDomeWidth = 16;
+  constexpr std::int32_t kDefaultDomeHeight = 6;
+
   struct SkyDomeVertex
   {
     float x;
@@ -122,8 +127,8 @@ namespace moho
     mDomeShapeParams.x = domeHeight;
     mDomeShapeParams.y = domeRadius;
     mDomeShapeParams.z = 1.2566371f;
-    mWidth = 16;
-    mHeight = 6;
+    mWidth = kDefaultDomeWidth;
+    mHeight = kDefaultDomeHeight;
   }
 
   /**
@@ -253,6 +258,11 @@ namespace moho
     reader.ReadExact(mDomeShapeParams.z);
     reader.ReadExact(mWidth);
     reader.ReadExact(mHeight);
+    if (!MAP_IsSkyMesh(mWidth, mHeight)) {
+      scfa::Warnf("The map's sky says it has %d by %d parts; the usual ones are used", mWidth, mHeight);
+      mWidth = kDefaultDomeWidth;
+      mHeight = kDefaultDomeHeight;
+    }
     reader.ReadExact(mHorizonSize);
     reader.ReadExact(mHorizonColor);
     reader.ReadExact(mSkyColor);
@@ -273,7 +283,9 @@ namespace moho
     for (std::int32_t record = 0; record < cloudRecordCount; ++record) {
       SkyDomeDecalVertices vertices{};
       reader.Read(vertices.mBytes, sizeof(vertices.mBytes));
-      mDecalUploads.push_back(vertices);
+      if (mDecalUploads.size() < kMaxSkyClouds) {
+        mDecalUploads.push_back(vertices);
+      }
     }
 
     reader.ReadString(&scratch);
@@ -583,7 +595,7 @@ namespace moho
     mDecalVertBuf1->Unlock();
 
     scfa::gal::VertexBufferContext cumulusContext{};
-    cumulusContext.vertexCount_ = 1024u;
+    cumulusContext.vertexCount_ = static_cast<std::uint32_t>(kMaxSkyClouds);
     cumulusContext.stride_ = 40u;
     cumulusContext.type_ = 3u;
     cumulusContext.usage_ = 2u;

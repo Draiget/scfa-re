@@ -931,7 +931,10 @@ namespace moho
       reader.Read(&decal.mVertexData[5], 8u);
       reader.Read(&decal.mVertexData[7], 8u);
 
-      AppendCartographicDecalListNodeBeforeSentinel(mDecals, decal);
+      // More than the instance buffer holds are read but not kept.
+      if (mDecals.mDecalCount < static_cast<std::int32_t>(kCartographicMaxDecalInstances)) {
+        AppendCartographicDecalListNodeBeforeSentinel(mDecals, decal);
+      }
     }
   }
 

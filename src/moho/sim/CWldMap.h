@@ -433,6 +433,10 @@ namespace moho
     bool MapLoad(scfa::StrArg mapName, LuaPlus::LuaState* state, bool previewOnly, CBackgroundTaskControl& loadControl);
 
   private:
+    /** MapLoad's work; throws `BinaryReader::PrematureEOF` for a damaged file. */
+    [[nodiscard]]
+    bool
+    LoadFile(scfa::StrArg mapName, LuaPlus::LuaState* state, bool previewOnly, CBackgroundTaskControl& loadControl);
     /**
      * Releases and clears all owned preview/terrain/props resources.
      */
