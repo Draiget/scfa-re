@@ -663,7 +663,10 @@ target_link_libraries(scfa_lobby_wire_tests PRIVATE scfa_sim gtest_main)
 target_link_options(scfa_lobby_wire_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME lobby_wire COMMAND scfa_lobby_wire_tests)
 # Who simulates and who carries whom in a game where the slower PCs are carried (moho/net/CarryChoice.h, issue #722).
-add_executable(scfa_carry_choice_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/CarryChoiceTests.cpp")
+add_executable(
+  scfa_carry_choice_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/CarryChoiceTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/net/StateVoteTests.cpp"
+)
 target_link_libraries(scfa_carry_choice_tests PRIVATE scfa_sim gtest_main)
 target_link_options(scfa_carry_choice_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME carry_choice COMMAND scfa_carry_choice_tests)

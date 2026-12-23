@@ -278,6 +278,45 @@ namespace scfa::server
     return report + line;
   }
 
+  void CServerViews::SleepArmy(
+    const std::size_t army
+  )
+  {
+    if (army >= 32u || mPlayers.find(army) == mPlayers.end()) {
+      return;
+    }
+    const std::uint32_t bit = std::uint32_t{1} << army;
+    mAsleep |= bit;
+    mViewMask &= ~bit;
+    SetViewArmies(mViewMask);
+  }
+
+  void CServerViews::WakeArmy(
+    const std::size_t army
+  )
+  {
+    const std::uint32_t bit = army < 32u ? std::uint32_t{1} << army : 0u;
+    if ((mAsleep & bit) == 0u) {
+      return;
+    }
+    mAsleep &= ~bit;
+    mViewMask |= bit;
+    SetViewArmies(mViewMask);
+    RequestFresh(army);
+    mLuaResyncs.push_back(army);
+  }
+
+  void CServerViews::OnBeatChanges(
+    moho::Sim& sim,
+    const moho::SSyncData& packet
+  )
+  {
+    if (mBeatHook) {
+      mBeatHook(static_cast<std::uint32_t>(sim.mCurBeat));
+    }
+    CViewLanes::OnBeatChanges(sim, packet);
+  }
+
   void CServerViews::OnBeatStarting()
   {
     CViewLanes::OnBeatStarting();

@@ -21,6 +21,7 @@
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "moho/resource/RResId.h"
 #include "moho/sim/DesyncRecorder.h"
+#include "moho/sim/SimStateVote.h"
 #include "moho/sim/RRuleGameRules.h"
 #include "moho/sim/SOCellPos.h"
 
@@ -147,8 +148,15 @@ namespace moho
   {
     (void)dispatcher;
 
+    // Added in our engine implementation (issue #723): while three or more simulating players vote on the game's
+    // state, a state report is recorded after its decode, and only when the vote doesn't hold it back; held reports
+    // that turn out to be a desync follow later (moho/sim/SimStateVote.h).
+    const bool voting = SIM_StateVoteOn();
+    const bool reportHeld = voting &&
+      static_cast<ECmdStreamOp>(static_cast<std::uint8_t>(message->mBuff[0])) == ECmdStreamOp::CMDST_VerifyChecksum;
+
     // Record the raw message first (`Stream::Write`).
-    if (mStream.get() != nullptr) {
+    if (mStream.get() != nullptr && !reportHeld) {
       mStream->Write(message->mBuff.start_, message->mBuff.Size());
     }
     if (sMessageObserver != nullptr) {
@@ -156,6 +164,19 @@ namespace moho
     }
 
     DecodeMessage(*message);
+
+    if (voting) {
+      std::vector<char> late;
+      const bool recordNow = SIM_StateVoteAfterDecode(*message, late);
+      if (mStream.get() != nullptr) {
+        if (!late.empty()) {
+          mStream->Write(late.data(), late.size());
+        }
+        if (reportHeld && recordNow) {
+          mStream->Write(message->mBuff.start_, message->mBuff.Size());
+        }
+      }
+    }
   }
 
   /**

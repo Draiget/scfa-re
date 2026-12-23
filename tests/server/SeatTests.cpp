@@ -684,6 +684,43 @@ namespace
     );
   }
 
+  void AnEjectedSimulatingPlayerStaysAsACarriedPlayer()
+  {
+    SCarryGame game;
+    game.manager->mEjectedStayCarried = true;
+    Check(game.manager->mBecameCarriedAtBeat[kSeatOneSource].load() == 0, "a simulating player is nobody's to carry");
+    game.one->Eject();
+    game.Beat();
+    game.Beat();
+    Check(
+      game.merged.Count(ECmdStreamOp::CMDST_CommandSourceTerminated) == 0,
+      "an ejected simulating player's source doesn't end when ejected players keep their armies"
+    );
+    Check(game.manager->mBecameCarriedAtBeat[kSeatOneSource].load() > 0, "it is a carried player from a known beat on");
+    Check(game.manager->mCarriedSpeaker[kSeatOneSource].load() == -1, "that nobody serves yet");
+
+    SCarryGame::Claim(*game.two, kSeatOneSource);
+    SCarryGame::Send(*game.two, ECmdStreamOp::CMDST_Resume);
+    game.Beat();
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_Resume) == std::vector<int>{static_cast<int>(kSeatOneSource)},
+      "another simulating player sends its orders from then on"
+    );
+    Check(
+      game.manager->mCarriedSpeaker[kSeatOneSource].load() == game.two->GetIndex(), "and is the one that serves it"
+    );
+    {
+      moho::CClientManagerImpl::CarriedOrders carried(*game.manager, kSeatOneSource);
+      Check(carried.Active(), "any simulating player may speak for it");
+      carried.Terminate();
+    }
+    game.Beat();
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_CommandSourceTerminated) == std::vector<int>{static_cast<int>(kSeatOneSource)},
+      "and it leaves the game as any carried player does"
+    );
+  }
+
   void ACarriedPlayerThatLeavesEndsItsOwnSource()
   {
     SCarryGame game;
@@ -866,6 +903,13 @@ TEST(
 )
 {
   ACarriedPlayerOutlivesItsHost();
+}
+TEST(
+  Carried_Players,
+  AnEjectedSimulatingPlayerStaysAsACarriedPlayer
+)
+{
+  AnEjectedSimulatingPlayerStaysAsACarriedPlayer();
 }
 TEST(
   Carried_Players,

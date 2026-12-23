@@ -64,12 +64,18 @@ namespace scfa::headless
     bool hostBeatClock = false; // --live-host-beat-clock: the views carry the beat's time, not this host's clock
     int hostAlterBeat = 0; // --live-host-alter-beat: from this beat this host's views carry altered values (a test)
     int quitBeat = 0;      // --live-quit-beat: the process ends at once when this beat is shown, as a crash
+    // --live-alter-state-beat: at this beat this player's game takes one random number more, so its state leaves the
+    // others' (a test of the simulating players' vote, issue #723).
+    int alterStateBeat = 0;
     // --live-eject-seconds: a player whose link has been down this long, or who has held the game up this long, is
     // ejected, as a player's vote does in the game (0: never, and the game waits for it)
     double ejectSeconds = 0.0;
     // --live-carried-gone-seconds: the simulating player that serves a carried player ends its command source when it
     // has had no link to it for this long, as a lockstep player that stays away is ejected. 0: never.
     double carriedGoneSeconds = 30.0;
+    // --live-keep-ejected: a simulating player that is ejected keeps its army and becomes a carried player, which may
+    // come back to any simulating player (issue #723). Every simulating player of a game takes it or none does.
+    bool keepEjected = false;
   };
 
   struct SLiveSetup

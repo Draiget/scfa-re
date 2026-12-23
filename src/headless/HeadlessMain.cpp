@@ -328,7 +328,12 @@ namespace
       "                            from that beat this host's views carry altered values (issue #721);\n"
       "                            --live-carried-gone-seconds <s>: a carried player with no link to the\n"
       "                            simulating player that serves it for that long has its command source\n"
-      "                            ended (default 30, 0: never)\n"
+      "                            ended (default 30, 0: never); --live-keep-ejected: a simulating player\n"
+      "                            that is ejected keeps its army and becomes a carried player\n"
+      "                            with three or more simulating players the state most of them hold is the\n"
+      "                            game: the others eject a player whose state differs, and that player\n"
+      "                            leaves (issue #723); --live-alter-state-beat <n>: this player's state is\n"
+      "                            altered at that beat, to test it\n"
       "  --checksum-period <n>     sim_ChecksumPeriod for this run (default: "
       "the game's, 50)\n  --lead <n>                beats the sim may run ahead (sim_ReplayLead, default 10)\n  --pace "
       "<ms>               one beat per this many ms, as a live game plays (100 is speed 0); time a late\n              "
@@ -422,6 +427,7 @@ int HEADLESS_Main(
     (void)ReadOption("--live-carried-orders", options.live.carriedOrdersPath);
     (void)ReadIntOption("--live-quit-beat", options.live.quitBeat, bad);
     (void)ReadIntOption("--live-host-alter-beat", options.live.hostAlterBeat, bad);
+    (void)ReadIntOption("--live-alter-state-beat", options.live.alterStateBeat, bad);
     (void)ReadOption("--live-host-listen", options.live.hostListen);
     (void)ReadOption("--live-host-digests", options.live.hostDigests);
     options.live.hostBeatClock = moho::CFG_GetArgOption("--live-host-beat-clock", 0, nullptr);
@@ -432,6 +438,7 @@ int HEADLESS_Main(
     if (std::string seconds; ReadOption("--live-carried-gone-seconds", seconds)) {
       options.live.carriedGoneSeconds = std::atof(seconds.c_str());
     }
+    options.live.keepEjected = moho::CFG_GetArgOption("--live-keep-ejected", 0, nullptr);
     if (std::string seconds; ReadOption("--live-eject-seconds", seconds)) {
       options.live.ejectSeconds = std::atof(seconds.c_str());
     }

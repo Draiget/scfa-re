@@ -559,6 +559,12 @@ void CClientBase::UpdateState(
         for (unsigned int source = mValidCommandSources.GetNext(std::numeric_limits<unsigned int>::max());
              source < mValidCommandSources.Max();
              source = mValidCommandSources.GetNext(source)) {
+          // Added in our engine implementation (issue #723): the player keeps its army as a carried one.
+          if (mManager->mEjectedStayCarried && source < mManager->mBecameCarriedAtBeat.size()) {
+            (void)mManager->mCarriedSources.Add(source);
+            mManager->mBecameCarriedAtBeat[source].store(std::max(beat, 1), std::memory_order_relaxed);
+            continue;
+          }
           WriteSetCommandSourceMessage(source, outPipe, lastEmittedSource);
           outPipe->Write(terminateSourceMessage.mBuff.start_, terminateSourceMessage.mBuff.Size());
         }

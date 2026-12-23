@@ -390,6 +390,15 @@ namespace moho
     // serves whom, to every player. Read from any thread.
     std::array<std::atomic<std::int8_t>, 256> mCarriedSpeaker;
 
+    // Added in our engine implementation (issue #723): when set, a client that is ejected keeps its armies: its command
+    // sources join `mCarriedSources` at the point of the stream where they would have ended, so the player can come
+    // back as a carried one. Set before the game starts, on every player alike.
+    bool mEjectedStayCarried = false;
+
+    // Added in our engine implementation (issue #723): the beat at whose dispatch a source became carried that way, 0
+    // for none. The same on every player. Read from any thread.
+    std::array<std::atomic<std::int32_t>, 256> mBecameCarriedAtBeat;
+
     // Added in our engine implementation (issue #719): the source the local player's own messages go out under, as the
     // marshaller last announced it. `CarriedOrders` returns the stream to it.
     CommandSourceId mLocalStreamSource{0xFF};
