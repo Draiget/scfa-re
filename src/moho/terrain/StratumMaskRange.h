@@ -60,4 +60,18 @@ namespace moho
       std::isdigit(static_cast<unsigned char>(name[8])) != 0 && std::isdigit(static_cast<unsigned char>(name[9])) != 0;
     return !(numbered && (name[7] == '1' || name[7] == '2'));
   }
+  /**
+   * Added in our engine implementation: whether a terrain shader blends strata 5-8 by the second mask. The two original
+   * shaders draw the lower layer, four strata and the upper layer only; what a map's second mask holds is not drawn.
+   */
+  [[nodiscard]] inline bool TERRAIN_BlendsSecondMask(
+    const std::string_view shader
+  )
+  {
+    std::string name(shader);
+    for (char& c : name) {
+      c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
+    return name != "tterrain" && name != "tterrainglow";
+  }
 } // namespace moho

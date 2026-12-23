@@ -778,10 +778,15 @@ TEST(
   EXPECT_TRUE(moho::TERRAIN_EighthStratumIsLayer("Terrain050"));
   EXPECT_FALSE(moho::TERRAIN_EighthStratumIsLayer("Terrain250B"));
   EXPECT_FALSE(moho::TERRAIN_EighthStratumIsLayer("terrain101"));
+  // the two original shaders draw four strata: the grass must not read what their maps hold in the second mask
+  EXPECT_FALSE(moho::TERRAIN_BlendsSecondMask("TTerrain"));
+  EXPECT_FALSE(moho::TERRAIN_BlendsSecondMask("TTerrainGlow"));
+  EXPECT_TRUE(moho::TERRAIN_BlendsSecondMask("TTerrainXP"));
+  EXPECT_TRUE(moho::TERRAIN_BlendsSecondMask("Terrain301"));
 }
 
-// Grass grows where the map's layers are grass, not where the lit colour looks green: a shadow takes none away. Layers
-// whose names don't tell fall back to the colour, and snow over a grass layer keeps it bare. Rock layers lay pebbles
+// Grass grows where the map's layers are grass, not where the lit colour looks green: a shadow or a light takes none
+// away. Layers without a texture count for nothing, and snow over a grass layer keeps it bare. Rock layers lay pebbles
 // unless the ground looks green.
 TEST(
   GrassCoverShader,
@@ -793,7 +798,10 @@ TEST(
        {"Strata.x > 0.5 ? GrassMaterial(xz, colour) : GrassLikeness(colour)",
         "Strata.x > 0.5 ? GrassMaterial(xz, colour, stony, sand, snowLayer) : GrassLikeness(colour)",
         "if (grass > 1.5) {",
-        "known * (1.0 - GrassSnowLikeness(colour)) + unknown * GrassLikeness(colour)",
+        // white ground counts as snow only where snow can lie: a bright light on a meadow takes no grass away
+        "saturate(known * (1.0 - Layers[2].w * GrassSnowLikeness(colour)))",
+        // a layer without a texture counts for nothing: the lit colour (a light on the ground) never decides
+        "if (grass < 0.0) {",
         "stony += weight * (stones >= 4.0 ? stones - 4.0 : stones);",
         "left *= 1.0 - masks[i];",
         "saturate(masks[s] * 2.0 - 1.0)",

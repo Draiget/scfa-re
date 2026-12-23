@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <limits>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -31,6 +32,7 @@
 #include "moho/render/GroundPlantsShader.h"
 #include "moho/render/GroundStonesShader.h"
 #include "moho/render/WRenViewport.h"
+#include "moho/render/Weather.h"
 #include "moho/render/lights/LightTexture.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DRenderTarget.h"
@@ -339,7 +341,7 @@ namespace moho
         carpet.sourceBytes = sizeof(kGrassCoverShaderSource) - 1U;
         carpet.vertexEntry = "GrassCarpetVS";
         carpet.pixelEntry = "GrassCarpetPS";
-        carpet.blend = scfa::gal::GpuBlend::Multiply;
+        carpet.blend = scfa::gal::GpuBlend::MultiplyDouble;
         carpet.colorWriteMask = 0x07U; // alpha is the glow amount and the water mask
         carpet.depthTest = false;
         carpet.depthWrite = false;
@@ -585,6 +587,39 @@ namespace moho
     }
   } // namespace
 
+  namespace
+  {
+    // The carpet begins at this share of the tufts' reach (the shader's CARPET_FROM): nearer, the tufts are the grass.
+    constexpr float kCarpetFrom = 0.2f;
+
+    /**
+     * Added in our engine implementation: the longest way from the eye to level ground `above` under it through the
+     * view's four corners; infinite when a corner looks over the horizon.
+     */
+    [[nodiscard]] float FarthestGround(
+      const scfa::gal::Matrix& fromClip,
+      const float above
+    )
+    {
+      float farthest = 0.0f;
+      for (int corner = 0; corner < 4; ++corner) {
+        const float nx = (corner & 1) != 0 ? 1.0f : -1.0f;
+        const float ny = (corner & 2) != 0 ? 1.0f : -1.0f;
+        const auto& r = fromClip.r;
+        const float w = nx * r[0].w + ny * r[1].w + 0.5f * r[2].w + r[3].w;
+        const float dx = (nx * r[0].x + ny * r[1].x + 0.5f * r[2].x + r[3].x) / w;
+        const float dy = (nx * r[0].y + ny * r[1].y + 0.5f * r[2].y + r[3].y) / w;
+        const float dz = (nx * r[0].z + ny * r[1].z + 0.5f * r[2].z + r[3].z) / w;
+        const float length = std::hypot(dx, dy, dz);
+        if (!std::isfinite(length) || !(dy < -1.0e-3f * length)) {
+          return std::numeric_limits<float>::infinity();
+        }
+        farthest = std::max(farthest, above * length / -dy);
+      }
+      return farthest;
+    }
+  } // namespace
+
   bool GrassCover::TuftsInReach(
     const GeomCamera3& camera,
     CHeightField& field,
@@ -728,24 +763,35 @@ namespace moho
         &strata->mStratum6AlbedoTexture,
         &strata->mStratum7AlbedoTexture,
       };
+      bool snowLayers = false;
+      bool nameless[9]{}; // the name doesn't tell what the layer is
       for (std::size_t index = 0U; index < 9U; ++index) {
         const float relief = layers[index]->mPath.empty() ? 0.5f : TERRAIN_LayerRelief(layers[index]->mPath);
         constants.layers[index] = IsSnowLayer(layers[index]->mPath) ? 2.0f
           : relief <= 0.0f                                          ? 1.0f
           : relief >= 1.0f                                          ? 0.0f
                                                                     : -1.0f;
+        snowLayers = snowLayers || constants.layers[index] > 1.5f;
+        // A layer whose name doesn't tell is what its own texture looks like, not what the lit frame shows there:
+        // an explosion's or a beam's light on a meadow would take the grass away with the green.
+        nameless[index] = constants.layers[index] < 0.0f;
+        if (nameless[index] && !layers[index]->mPath.empty()) {
+          constants.layers[index] = std::clamp((ColourOfLayer(layers[index]->mPath).green - 0.25f) / 0.35f, 0.0f, 1.0f);
+        }
       }
+      // white ground hides the grass only where there can be snow: a bright light on a meadow is none
+      constants.layers[11] = snowLayers || Weather::Get().SnowCover() > 0.0f ? 1.0f : 0.0f;
       // where stones lie (the shader's Stony): thick on rock, sand and dirt, half that where the name doesn't tell,
       // none on what is green or snow
       float sandColour[3] = {0.0f, 0.0f, 0.0f};
       for (std::size_t index = 0U; index < 9U; ++index) {
-        if (layers[index]->mPath.empty() || constants.layers[index] > 0.5f) {
+        if (layers[index]->mPath.empty() || (!nameless[index] && constants.layers[index] > 0.5f)) {
           continue;
         }
         const LayerColour& colour = ColourOfLayer(layers[index]->mPath);
         // olive sand and brown rock read a little green
         const float green = std::clamp((colour.green - 0.3f) / 0.5f, 0.0f, 1.0f);
-        constants.stony[index] = (constants.layers[index] < 0.0f ? 1.0f : 2.0f) * (1.0f - green);
+        constants.stony[index] = (nameless[index] ? 1.0f : 2.0f) * (1.0f - green);
         if (colour.sand) {
           constants.stony[index] += 4.0f;
           for (std::size_t channel = 0U; channel < 3U; ++channel) {
@@ -763,8 +809,10 @@ namespace moho
       const std::string_view shader(strata->mShaderName.c_str());
       constants.strata[3] = static_cast<float>(TERRAIN_RemappedStrata(shader));
       constants.layers[9] = TERRAIN_EighthStratumIsLayer(shader) ? 1.0f : 0.0f;
-      constants.layers[10] = maskB != nullptr ? 1.0f : 0.0f;
-      // Once per map: how the grass reads the layers (1 grass, 0 bare, 2 snow, -1 the lit colour decides).
+      // the second mask only where the shader draws by it: a map of the original shaders may hold anything there
+      constants.layers[10] = maskB != nullptr && TERRAIN_BlendsSecondMask(shader) ? 1.0f : 0.0f;
+      // Once per map: how the grass reads the layers (1 grass, 0 bare, 2 snow, between 0 and 1 how green the texture
+      // of a layer is whose name doesn't tell, -1 a layer without a texture, which counts for nothing).
       char summary[240]{};
       (void)std::snprintf(
         summary,
@@ -913,9 +961,14 @@ namespace moho
     if (carpetStrength <= 0.0f || mCarpetProgram == nullptr || mCarpetDraw == nullptr) {
       return;
     }
-    // one factor per 2x2 pixels
+    // Nothing of it in a view whose ground is all near enough for the tufts to be read (with room for ground that
+    // lies lower than the eye's own): the pass is left out, as at play height looking down.
+    if (tufts && FarthestGround(constants.inverseViewProjection, above) * 1.15f < kCarpetFrom * reach) {
+      return;
+    }
+    // a tint and a depth per 2x2 pixels
     const std::uint32_t pixels =
-      ((static_cast<std::uint32_t>(width) + 1U) / 2U) * ((static_cast<std::uint32_t>(height) + 1U) / 2U);
+      ((static_cast<std::uint32_t>(width) + 1U) / 2U) * ((static_cast<std::uint32_t>(height) + 1U) / 2U) * 2U;
     if (mCarpet == nullptr || mCarpetCapacity < pixels) {
       scfa::gal::GpuBufferDesc desc{};
       desc.name = "GrassCarpet";
