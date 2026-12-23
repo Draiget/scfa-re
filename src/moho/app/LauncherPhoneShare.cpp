@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation: Share to phone, the launcher's side of src/online/PhoneShare.h, for its Options
 // tab (data/scfa/modules/lua/ui/launcher/phonepage.lua; docs/PHONE_SHARE.md). The share gives Forged Alliance's
 // folder that FAF's fa_path.lua names and FAF's game files from the data folder the game runs on, so the Android app

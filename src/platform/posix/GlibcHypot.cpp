@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation: hypot and hypotf for the Linux client and installer, so they run on glibc 2.34.
 //
 // glibc 2.35 gave the two a new version, and a program linked there asks for it: one std::hypot of two numbers anywhere

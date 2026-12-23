@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // FAF's key actions of the touch scheme Griff (data/scfa/modules/lua/ui/griff/griffkeys.lua): what a tap runs and which
 // stand in the rail. FAF's controls and layout are stand-ins that take whatever is asked of them.
 

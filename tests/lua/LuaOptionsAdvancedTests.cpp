@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Options > Video's layout (data/scfa/lua/options/optionslogic.lua, ScfaGroupAdvanced): the Graphics preset first,
 // then the screen rows under Screen and performance, then every other row under a named group (Detail, Lighting, Glow
 // and colour, Effects, Shadows, Water, Sky/grass/weather, Edges and sharpness, More), FAF's Fidelity presets row left
