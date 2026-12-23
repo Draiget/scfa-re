@@ -256,6 +256,19 @@ namespace moho::render
       }
       {
         Feature feature;
+        feature.key = "hit_marks";
+        feature.title = "Craters and burnt ground";
+        feature.tip = "Direct3D 12 and Vulkan: weapon hits leave craters and burnt ground that stay for five minutes.";
+        feature.console = "ren_HitMarks";
+        feature.after = "wreck_glow";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
+        feature.defaultLevel = 1;
+        SupportOn(feature, false, false, true, true, "needs Direct3D 12 or Vulkan");
+        RegisterFeature(feature);
+      }
+      {
+        Feature feature;
         feature.key = "ground_relief";
         feature.title = "Ground depth";
         feature.tip = "Direct3D 12 and Vulkan: real depth in sand, rock and dirt near the camera: ripples, cracks and "

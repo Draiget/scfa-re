@@ -27,6 +27,7 @@
 #include "moho/render/lights/LightDebugView.h"
 #include "moho/render/lights/LightFeeds.h"
 #include "moho/render/lights/PropsMaterialPatch.h"
+#include "moho/render/HitMarks.h"
 #include "moho/render/WreckGround.h"
 #include "moho/render/lights/WreckGlowPatch.h"
 #include "moho/sim/STIMap.h"
@@ -2034,8 +2035,18 @@ void moho::WRenViewport::RenderWorldView(
       *mCam,
       (moho::ren_Shadows && moho::shadow_Fidelity != 0 && mShadowRenderer.mShadowCameraValid) ? &mShadowRenderer
                                                                                               : nullptr,
-      grassActive || moho::WreckGround::Get().IsActive()
+      grassActive || moho::WreckGround::Get().IsActive() || moho::HitMarks::Get().IsActive()
     );
+  }
+  // Added in our engine implementation (ren_HitMarks): craters and burnt ground where weapons hit, under the wrecks'.
+  if (moho::HitMarks& marks = moho::HitMarks::Get(); moho::ren_Terrain && terrain != nullptr && marks.IsActive()) {
+    moho::IWldTerrainRes* const map = moho::REN_GetTerrainRes();
+    if (map != nullptr && map->mMap != nullptr) {
+      const scfa::gal::RenderProfileScope profileMarks("HitMarks");
+      marks.Render(
+        *mCam, *map->mMap, moho::SkySim::Get().SunOnGround(), mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y
+      );
+    }
   }
   // Added in our engine implementation (ren_WreckGround): scorched ground and pieces of metal round wrecks, before the
   // grass, which takes the ground's colour and so is burnt there too.

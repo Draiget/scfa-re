@@ -49,6 +49,12 @@ namespace moho
       return mSnow;
     }
 
+    // How far lying snow stands over the ground at most, in world units (WeatherSnowDepthAt in WeatherSnow.h).
+    [[nodiscard]] float SnowHeight() const noexcept
+    {
+      return mSnow * 0.155f;
+    }
+
     /**
      * The snow on the ground (WeatherSnow.h), on the terrain mesh. Call it after the opaque meshes and before the
      * passes that light or shade the frame (ambient occlusion, dynamic lights, cloud shadows), so they fall on the

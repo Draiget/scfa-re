@@ -95,7 +95,7 @@ local scfaVideoGroups = {
         'ray_traced_ao_optin', 'ray_bounce_optin', 'atmosphere' } },
     { name = 'glow', keys = { 'hdr_bloom', 'bloom_render', 'bloom_intensity', 'bloom_wide_level', 'grade_on' } },
     { name = 'effects', keys = { 'dynamic_lights_optin', 'dynlights_quality', 'particle_quality', 'soft_particles',
-        'splat_stack', 'wreck_glow' } },
+        'splat_stack', 'wreck_glow', 'hit_marks' } },
     { name = 'shadows', keys = { 'shadow_quality', 'shadow_resolution', 'shadow_render_distance', 'shadow_filtering',
         'shadow_cascades', 'hill_shadows', 'cloud_shadows' } },
     { name = 'water', keys = { 'water_quality', 'water_reflections', 'ray_water_optin', 'water_detail',

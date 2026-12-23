@@ -33,6 +33,8 @@
 #include "moho/render/GrassCoverShader.h"
 #include "moho/render/GroundPlantsShader.h"
 #include "moho/render/GroundStonesShader.h"
+#include "moho/render/GroundPatchShader.h"
+#include "moho/render/HitMarksShader.h"
 #include "moho/render/WreckGroundShader.h"
 #include "moho/render/PostShader.h"
 #include "moho/render/SmaaShader.h"
@@ -823,23 +825,33 @@ TEST(
   }
 }
 
-// Added in our engine implementation: the shaders of the ground round wrecks compile (ren_WreckGround).
+// Added in our engine implementation: the shaders of what is laid on the ground compile (ren_WreckGround,
+// ren_HitMarks).
 TEST(
-  WreckGroundShader,
+  GroundPatchShaders,
   EveryEntryCompiles
 )
 {
-  for (const auto& [name, profile] :
-       {std::pair{"ScorchVS", "vs_5_0"},
-        {"ScorchPS", "ps_5_0"},
-        {"EmberPS", "ps_5_0"},
-        {"PieceVS", "vs_5_0"},
-        {"PiecePS", "ps_5_0"}}) {
+  const std::string wreck = std::string(moho::kGroundPatchShaderSource) + moho::kWreckGroundShaderSource;
+  const std::string marks = std::string(moho::kGroundPatchShaderSource) + moho::kHitMarksShaderSource;
+  struct Entry
+  {
+    const std::string& source;
+    const char* name;
+    const char* profile;
+  };
+  for (const auto& [source, name, profile] :
+       {Entry{wreck, "ScorchVS", "vs_5_0"},
+        Entry{wreck, "ScorchPS", "ps_5_0"},
+        Entry{wreck, "EmberPS", "ps_5_0"},
+        Entry{wreck, "PieceVS", "vs_5_0"},
+        Entry{wreck, "PiecePS", "ps_5_0"},
+        Entry{marks, "MarkVS", "vs_5_0"},
+        Entry{marks, "MarkPS", "ps_5_0"}}) {
     ComPtr<ID3DBlob> code;
     ComPtr<ID3DBlob> errors;
-    const std::string_view source(moho::kWreckGroundShaderSource);
     const HRESULT result =
-      D3DCompile(source.data(), source.size(), "wreck", nullptr, nullptr, name, profile, 0U, 0U, &code, &errors);
+      D3DCompile(source.data(), source.size(), "ground", nullptr, nullptr, name, profile, 0U, 0U, &code, &errors);
     EXPECT_TRUE(SUCCEEDED(result)) << name << ": "
                                    << (errors ? static_cast<const char*>(errors->GetBufferPointer()) : "?");
   }

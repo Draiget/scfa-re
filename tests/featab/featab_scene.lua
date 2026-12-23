@@ -267,6 +267,44 @@ ForkThread(function()
         end
         return
     end
+    if AB_SCENE == 'shelling' then
+        -- artillery and missile launchers shell the ground, tanks fire at each other across it, some of them die
+        WaitUntil(4)
+        local function Put(id, brain, dx, dz)
+            local ux, uz = AB_TX + dx, AB_TZ + dz
+            return CreateUnitHPR(id, brain.Name, ux, GetSurfaceHeight(ux, uz), uz, 0, 0, 0)
+        end
+        local guns = {}
+        for i, id in ipairs({ 'uel0103', 'url0103', 'ual0103', 'uel0111', 'uel0304', 'url0304', 'uel0103', 'url0103' }) do
+            local u = Put(id, brainA, -14 + i * 3, 34)
+            if u then u:SetCanTakeDamage(false) table.insert(guns, u) end
+        end
+        local targets = {}
+        for i = 1, 5 do table.insert(targets, Put(math.mod(i, 2) == 0 and 'url0202' or 'uel0201', brainB, -12 + i * 4, -4)) end
+        Say('SHELLING begins')
+        local round = 0
+        while GetGameTimeSeconds() < 75 do
+            for _, u in guns do
+                if not u.Dead then
+                    IssueClearCommands({ u })
+                    local gx, gz = AB_TX + Random() * 26 - 13, AB_TZ + Random() * 18 - 9
+                    IssueAttack({ u }, { gx, GetSurfaceHeight(gx, gz), gz })
+                end
+            end
+            round = round + 1
+            WaitSeconds(3)
+        end
+        for _, u in guns do IssueClearCommands({ u }) end
+        -- larger units leave another kind of scorch when they die; then tanks and a factory stand on the marks
+        for i, id in ipairs({ 'ueb0101', 'uel0303' }) do
+            local u = Put(id, brainB, -16 + i * 12, 12)
+            if u then u:Kill() end
+        end
+        for i = 1, 6 do Put('uel0201', brainA, -14 + i * 4, math.mod(i, 2) * 5) end
+        Put('ueb0101', brainA, 4, -8)
+        Say('SHELLING ends after ' .. round .. ' rounds')
+        return
+    end
     if AB_SCENE == 'aircrash' then
         -- aircraft shot down over the bay: a fighter, a gunship, a strategic bomber
         WaitUntil(4)
@@ -312,6 +350,7 @@ ForkThread(function()
             return u
         end
         local target = Unit('ueb1101', brainB, 14, -8)
+        Unit('ueb1101', brainA, -6, 4) -- on the gunner's range ring, which has to pass under it
         for i = 1, 3 do
             local u = Unit('uel0201', brainA, -16, -10 + i * 5)
             if u then

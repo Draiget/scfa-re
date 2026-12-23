@@ -6,6 +6,8 @@
 #include <chrono>
 #include <cmath>
 #include <iterator>
+#include <string>
+#include <string_view>
 
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/Device.hpp"
@@ -16,6 +18,7 @@
 #include "moho/mesh/Mesh.h"
 #include "moho/render/BoundDepthSupport.h"
 #include "moho/render/GroundHeights.h"
+#include "moho/render/GroundPatchShader.h"
 #include "moho/render/WRenViewport.h"
 #include "moho/render/Weather.h"
 #include "moho/render/WreckGroundShader.h"
@@ -71,8 +74,9 @@ namespace moho
       float sun[4];
       float sunLight[4];
       float skyLight[4];
+      float ground[4];
     };
-    static_assert(sizeof(WreckGroundConstants) == 160, "WreckGroundConstants matches the shader's cbuffer");
+    static_assert(sizeof(WreckGroundConstants) == 176, "WreckGroundConstants matches the shader's cbuffer");
 
     double Seconds()
     {
@@ -112,9 +116,10 @@ namespace moho
       mPiece.reset();
       constexpr std::uint32_t kNeeded = scfa::gal::kGpuFeatureVertexPulling | scfa::gal::kGpuFeatureCompute;
       if (BackendReadsBoundDepth(*device) && (device->GetGpuDrivenFeatures() & kNeeded) == kNeeded) {
+        const std::string source = std::string(kGroundPatchShaderSource) + kWreckGroundShaderSource;
         scfa::gal::GpuProgramDesc draw{};
-        draw.source = kWreckGroundShaderSource;
-        draw.sourceBytes = sizeof(kWreckGroundShaderSource) - 1U;
+        draw.source = source.c_str();
+        draw.sourceBytes = source.size();
         draw.colorWriteMask = 0x07U; // alpha is the glow amount and the water mask
         draw.depthTest = true;
         draw.depthFunc = scfa::gal::GpuCompare::LessEqual;
@@ -336,6 +341,7 @@ namespace moho
       constants.skyLight[channel] = strength * skies[channel] + fills[channel] * (1.0f - skies[channel]);
     }
     constants.skyLight[3] = static_cast<float>(kMostPieces);
+    constants.ground[0] = Weather::Get().SnowHeight();
 
     scfa::gal::GpuDrawCall draw{};
     draw.bindings.constants = &constants;

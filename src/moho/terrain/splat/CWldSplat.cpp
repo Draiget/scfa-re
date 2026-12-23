@@ -21,6 +21,7 @@
 #include "moho/misc/StartupHelpers.h"
 #include "moho/render/CDecalGroup.h"
 #include "moho/render/CDecalTypes.h"
+#include "moho/render/HitMarks.h"
 #include "moho/render/camera/GeomCamera3.h"
 #include "moho/render/d3d/CD3DTextureBatcher.h"
 #include "moho/render/textures/CD3DBatchTexture.h"
@@ -461,6 +462,7 @@ namespace moho
     const scfa::gal::CpuProfileScope profile("DecalAdd"); // FAF instrumentation (scfa/gal/RenderProfiler.h)
     for (const SDecalInfo* record = decals.begin(); record != decals.end(); ++record) {
       const bool isSplat = record->mIsSplat != 0u;
+      HitMarks::Get().Add(*record); // Added in our engine implementation (ren_HitMarks)
 
       // Both name lanes are resolved up front, so a record dropped by the type
       // lookup below still pays for the expansion.

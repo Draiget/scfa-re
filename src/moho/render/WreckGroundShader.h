@@ -2,8 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// HLSL for WreckGround: the scorched ground under a wreck, its glowing flecks while the wreck is hot, and the torn
-// pieces of metal round it. Everything comes from the wreck's place, size and seed, so it never moves.
+// HLSL for WreckGround, after GroundPatchShader.h's helpers: the scorched ground under a wreck, its glowing flecks
+// while the wreck is hot, and the torn pieces of metal round it. Everything comes from the wreck's place, size and
+// seed, so it never moves.
 
 namespace moho
 {
@@ -17,6 +18,7 @@ cbuffer WreckGroundConstants : register(b0)
     float4 Sun;       // towards the sun; 1 when SunOnGround is there
     float4 SunLight;  // the sun's light on a surface that faces it; cells along a scorch's side
     float4 SkyLight;  // the light in shadow
+    float4 Ground;    // how high lying snow stands over the ground
 };
 
 struct Wreck
@@ -30,56 +32,9 @@ struct Wreck
 };
 
 StructuredBuffer<Wreck> Wrecks : register(t0);
-StructuredBuffer<uint> TerrainHeights : register(t1); // two 16-bit samples per element, row by row
-StructuredBuffer<float4> SunOnGround : register(t3);  // SkySim's: the clouds' darkening, whether the sun gets there
 
 #define SCORCH_REACH 2.1
 #define PIECE_VERTS 60
-
-float Hash(float3 p)
-{
-    p = frac(p * float3(0.1031, 0.1030, 0.0973));
-    p += dot(p, p.yzx + 33.33);
-    return frac((p.x + p.y) * p.z);
-}
-
-float Noise(float2 p, float seed)
-{
-    const float2 i = floor(p);
-    const float2 f = p - i;
-    const float2 u = f * f * (3.0 - 2.0 * f);
-    return lerp(lerp(Hash(float3(i, seed)), Hash(float3(i + float2(1, 0), seed)), u.x),
-                lerp(Hash(float3(i + float2(0, 1), seed)), Hash(float3(i + float2(1, 1), seed)), u.x), u.y);
-}
-
-// Three turned octaves, 0..1: no lattice shows.
-float Cloud(float2 p, float seed)
-{
-    const float2x2 turn = float2x2(1.62, 1.26, -1.26, 1.62);
-    float sum = Noise(p, seed) * 0.53;
-    p = mul(turn, p) + 7.3;
-    sum += Noise(p, seed + 1.7) * 0.30;
-    p = mul(turn, p) + 3.1;
-    return sum + Noise(p, seed + 5.9) * 0.17;
-}
-
-float FieldHeight(int2 cell)
-{
-    cell = clamp(cell, int2(0, 0), int2(Field.xy) - 1);
-    const uint index = (uint)cell.y * (uint)Field.x + (uint)cell.x;
-    const uint pair = TerrainHeights[index >> 1];
-    return (float)(((index & 1) != 0) ? (pair >> 16) : (pair & 0xFFFF)) * 0.0078125;
-}
-
-float FieldHeightAt(float2 world)
-{
-    const float2 xz = world / Field.z;
-    const float2 base = floor(xz);
-    const float2 f = xz - base;
-    const int2 c = int2(base);
-    return lerp(lerp(FieldHeight(c), FieldHeight(c + int2(1, 0)), f.x),
-                lerp(FieldHeight(c + int2(0, 1)), FieldHeight(c + int2(1, 1)), f.x), f.y);
-}
 
 struct ScorchVertex
 {
@@ -107,7 +62,8 @@ ScorchVertex ScorchVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
         return result;
     }
     const float2 xz = cell + float2(kCorner[vertex % 6]) * size;
-    float3 world = float3(xz.x, FieldHeightAt(xz), xz.y);
+    float3 world = float3(xz.x, FieldHeightAt(xz, Field), xz.y);
+    world.y += Ground.x;
     const float3 toEye = Eye.xyz - world;
     const float away = length(toEye);
     world += toEye / max(away, 0.001) * (0.03 + 0.002 * away);
@@ -224,7 +180,7 @@ PieceVertex PieceVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
     sincos(pick.y * 6.2831853 + (float)number * 2.399963, way.y, way.x);
     const float away = wreck.radius * lerp(1.75, 0.75, sqrt(large)) * lerp(0.65, 1.1, pick.z);
     const float2 xz = wreck.at.xz + way * away;
-    const float3 world = float3(xz.x, FieldHeightAt(xz) + size * 0.18, xz.y) + shape * size;
+    const float3 world = float3(xz.x, FieldHeightAt(xz, Field) + size * 0.18, xz.y) + shape * size;
     const float distance = length(world - Eye.xyz);
     if (size * Eye.w / max(distance, 0.001) < 1.2) {
         return result;
@@ -233,17 +189,6 @@ PieceVertex PieceVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
     result.fromEye = world - Eye.xyz;
     result.piece = float2(saturate(wreck.heat * 1.7 - 0.7 - 0.35 * (1.0 - large) * own), own);
     return result;
-}
-
-float SunHere(int2 pixel)
-{
-    if (Sun.w < 0.5) {
-        return 1.0;
-    }
-    const int2 size = int2(ceil(ViewRect.zw * 0.5));
-    const int2 cell = clamp((pixel - int2(ViewRect.xy)) / 2, int2(0, 0), size - 1);
-    const float2 sun = SunOnGround[cell.y * size.x + cell.x].xy;
-    return sun.y * (1.0 - sun.x);
 }
 
 float4 PiecePS(PieceVertex input) : SV_Target
@@ -257,7 +202,7 @@ float4 PiecePS(PieceVertex input) : SV_Target
     // scorched steel, bare and bluish where the paint is gone, some of it rusty
     const float3 albedo = lerp(lerp(float3(0.07, 0.067, 0.065), float3(0.30, 0.31, 0.33), smoothstep(0.38, 0.62, worn)),
                                float3(0.24, 0.12, 0.06), 0.5 * smoothstep(0.6, 0.9, frac(seed * 13.7)));
-    const float sun = SunHere(int2(input.position.xy));
+    const float sun = SunAt(int2(input.position.xy), ViewRect, Sun.w);
     const float3 light = SkyLight.rgb * (0.7 + 0.3 * normal.y) + SunLight.rgb * (sun * saturate(dot(normal, Sun.xyz)));
     const float shine = pow(saturate(dot(normal, normalize(Sun.xyz + toEye))), 40.0) * sun * smoothstep(0.4, 0.8, worn);
     float3 colour = albedo * light + SunLight.rgb * shine * 0.6;

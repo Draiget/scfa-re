@@ -1208,7 +1208,7 @@ namespace
     EXPECT_TRUE(
       Bool("return MigrateSavedDefaults(later) == true and later.wreck_glow == 1 and later.ground_relief == 1")
     );
-    EXPECT_TRUE(Bool("return later.grass_tufts == 0"));
+    EXPECT_TRUE(Bool("return later.grass_tufts == 0 and later.hit_marks == 1"));
     Run("low = { scfa_visual_preset = 'original', wreck_glow = 0 }");
     EXPECT_TRUE(Bool("return MigrateSavedDefaults(low) == true and low.wreck_glow == 0 and low.ground_relief == nil"));
 

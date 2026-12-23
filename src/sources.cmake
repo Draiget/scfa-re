@@ -999,6 +999,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/BounceLight.cpp
   moho/render/GrassCover.cpp
   moho/render/GroundHeights.cpp
+  moho/render/HitMarks.cpp
   moho/render/WreckGround.cpp
   moho/render/GroundInterface.cpp
   moho/render/DynamicLights.cpp
