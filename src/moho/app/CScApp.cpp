@@ -103,6 +103,7 @@
 #include "platform/RefreshRate.h"
 #include "platform/Window.h"
 #include "platform/speed/SpeedKeeper.h"
+#include "platform/speed/WorkHint.h"
 #if SCFA_SERVER_MODE
 #include "remote/client/OracleGolden.h"
 #include "remote/client/ServerConnect.h"
@@ -1806,8 +1807,40 @@ namespace
       moment.playing = underWay.playing;
       moment.here = underWay.here;
       moment.others = underWay.network;
+      moment.frameRate = moho::FrameLimitFps(0.0); // of no display: a rate taken from it would hold it where it is now
     }
     SpeedKeeper().Set(moment);
+  }
+
+  /** Added in our engine implementation (issue #931): of the main thread's frame, ended by CScApp::Destroy. */
+  [[nodiscard]] platform::speed::WorkHint& FrameHint()
+  {
+    [[clang::no_destroy]] static platform::speed::WorkHint hint;
+    return hint;
+  }
+
+  /**
+   * Added in our engine implementation (issue #931): tells the system how much work a frame is and how long it may
+   * take, after AskForSpeed. The work is the main thread's processor time since the frame before: its waits for the
+   * graphics card and the display are not in it, nor are other threads.
+   */
+  void TellFrameWork()
+  {
+    platform::speed::WorkHint& hint = FrameHint();
+    if (!hint.Known()) {
+      return;
+    }
+    if (!SpeedKeeper().WantsSpeed()) {
+      hint.Stop();
+      return;
+    }
+    static const std::vector<int> thread{platform::speed::ThisThreadForHints()};
+    static platform::speed::WorkTime before{};
+    const platform::speed::WorkTime spent = platform::speed::ThisThreadsWork();
+    hint.Report(spent - before);
+    before = spent;
+    const double displayHz = moho::APP_DisplayRate();
+    hint.Follow(thread, platform::speed::FrameTarget(moho::FrameLimitFps(displayHz), displayHz));
   }
 
 #if SCFA_PLATFORM_ANDROID // a phone stops an app the player leaves (platform/Background.h)
@@ -1973,9 +2006,13 @@ void CScApp::Main()
   // system's events read in it.
   const moho::UnderWay underWay = WhatIsUnderWay();
   AskForSpeed(underWay);
+  TellFrameWork();
 #if SCFA_PLATFORM_ANDROID // no frame comes after the player left: the system holds the game's thread
   platform::background::gPlayerLeft = [] {
     AskForSpeed(WhatIsUnderWay());
+    if (!SpeedKeeper().WantsSpeed()) {
+      FrameHint().Stop();
+    }
   };
 #endif
 #if SCFA_PLATFORM_ANDROID // a phone stops an app the player leaves (platform/Background.h)
@@ -2107,6 +2144,7 @@ void CScApp::Destroy()
     scfa::Warnf("could not restore the screensaver");
   }
   SpeedKeeper().Stop(std::chrono::milliseconds(250)); // Added in our engine implementation (issue #931)
+  FrameHint().Stop();
   scfa::diag::StopFreezeWatch();                      // Added in our engine implementation (dbg_FreezeReportSeconds)
 
   // Added in our engine implementation (issue #779): the sim-speed probe's sim uses the loader, the sim's worker pool

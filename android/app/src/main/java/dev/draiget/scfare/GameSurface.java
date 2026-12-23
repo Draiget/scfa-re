@@ -2,6 +2,8 @@ package dev.draiget.scfare;
 
 import android.content.Context;
 import android.view.MotionEvent;
+import android.view.Surface;
+import android.view.SurfaceHolder;
 import android.view.View;
 
 import org.libsdl.app.SDLSurface;
@@ -12,8 +14,29 @@ import org.libsdl.app.SDLSurface;
  * palm the system took back, which SDL gives as a plain lift.
  */
 final class GameSurface extends SDLSurface {
+    private float frameRate;
+
     GameSurface(Context context) {
         super(context);
+    }
+
+    /** Tells Android the frame rate the game keeps to, 0 for none. On the UI thread, as all of the surface's changes. */
+    void wantFrameRate(float framesPerSecond) {
+        frameRate = framesPerSecond;
+        tellFrameRate(getHolder());
+    }
+
+    @Override
+    public void surfaceCreated(SurfaceHolder holder) {
+        super.surfaceCreated(holder);
+        tellFrameRate(holder); // each time the player comes back the surface is a new one, which knows of no rate
+    }
+
+    private void tellFrameRate(SurfaceHolder holder) {
+        Surface surface = holder.getSurface();
+        if (surface != null && surface.isValid()) {
+            surface.setFrameRate(frameRate, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT);
+        }
     }
 
     @Override

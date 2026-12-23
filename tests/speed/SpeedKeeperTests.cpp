@@ -111,6 +111,43 @@ namespace
     std::shared_ptr<std::atomic<bool>> stays = std::make_shared<std::atomic<bool>>(true);
   };
 
+  /** Hears the frame rate as well. */
+  struct RateStandIn final : Request
+  {
+    explicit RateStandIn(
+      const std::shared_ptr<Record>& record
+    )
+      : record(record)
+    {}
+
+    const char* Name() const override
+    {
+      return "rate";
+    }
+
+    bool TakesFrameRate() const override
+    {
+      return true;
+    }
+
+    Answer Ask(
+      const Need& need
+    ) override
+    {
+      record->Add("rate asks " + std::to_string(static_cast<int>(need.frameRate)));
+      return {true, "yes"};
+    }
+
+    void GiveBack() override {}
+
+    Answer Look() override
+    {
+      return {true, "yes"};
+    }
+
+    std::shared_ptr<Record> record;
+  };
+
   /** A service that does not answer until the test lets it. */
   struct Deaf final : Request
   {
@@ -365,4 +402,38 @@ TEST(
     EXPECT_TRUE(record->Has("log: one: held, yes"));
   }
   record->Add("let it go");
+}
+
+TEST(
+  SpeedRule,
+  TheFrameRateCountsWhileThePlayerIsHere
+)
+{
+  EXPECT_EQ(NeedOf({.playing = true, .here = true, .others = true, .frameRate = 60.0f}).frameRate, 60.0f);
+  EXPECT_EQ(NeedOf({.playing = true, .others = true, .frameRate = 60.0f}).frameRate, 0.0f);
+  EXPECT_EQ(NeedOf({.playing = true, .here = true, .saving = true, .frameRate = 60.0f}).frameRate, 0.0f);
+  EXPECT_EQ(NeedOf({.here = true, .frameRate = 60.0f}), Need{}) << "a menu";
+}
+
+TEST(
+  SpeedKeeper,
+  ANewFrameRateIsOnlyForTheRequestThatTakesIt
+)
+{
+  const auto record = std::make_shared<Record>();
+  Keeper keeper(SetupOf(record, std::make_unique<StandIn>("one", record), std::make_unique<RateStandIn>(record)));
+  Moment moment = kPlaying;
+  moment.frameRate = 60.0f;
+  keeper.Set(moment);
+  EXPECT_TRUE(keeper.WantsSpeed());
+  EXPECT_TRUE(record->Has("rate asks 60"));
+  EXPECT_TRUE(record->Has("log: one: held, yes"));
+  moment.frameRate = 30.0f;
+  keeper.Set(moment);
+  EXPECT_TRUE(record->Has("rate asks 30"));
+  keeper.Set({.here = true});
+  EXPECT_FALSE(keeper.WantsSpeed());
+  keeper.Stop(10s);
+  const std::string all = record->All();
+  EXPECT_EQ(all.find("one asks"), all.rfind("one asks")) << all;
 }

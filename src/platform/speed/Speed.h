@@ -18,6 +18,7 @@ namespace platform::speed
     bool here = false;    ///< the player is in the window
     bool others = false;  ///< other computers wait for this one
     bool saving = false;  ///< the player's computer saves power
+    float frameRate = 0.0f; ///< the fixed frame rate that the game keeps to; 0 for none, or one taken from the display
   };
 
   /** What a request is asked for. */
@@ -28,6 +29,7 @@ namespace platform::speed
     bool loading = false; ///< a match loads
     bool others = false;  ///< others wait, so the match can't be stopped
     bool match = false;   ///< a match loads or runs, also when it needs no speed now
+    float frameRate = 0.0f; ///< Moment's, while the player is here; only for a request that takes it
 
     [[nodiscard]] bool operator==(const Need&) const = default;
   };
@@ -44,7 +46,14 @@ namespace platform::speed
     if (!match || !(moment.here || moment.others) || moment.saving) {
       return {.match = match};
     }
-    return {.speed = true, .display = moment.here, .loading = moment.loading, .others = moment.others, .match = true};
+    return {
+      .speed = true,
+      .display = moment.here,
+      .loading = moment.loading,
+      .others = moment.others,
+      .match = true,
+      .frameRate = moment.here ? moment.frameRate : 0.0f
+    };
   }
 
   /**
@@ -66,6 +75,11 @@ namespace platform::speed
     virtual ~Request() = default;
 
     [[nodiscard]] virtual const char* Name() const = 0;
+    /** Whether it takes `Need::frameRate`, which is 0 for all others: a new rate is no reason to ask them again. */
+    [[nodiscard]] virtual bool TakesFrameRate() const
+    {
+      return false;
+    }
     /** `need.speed` is set. Called again when the need changes. */
     [[nodiscard]] virtual Answer Ask(const Need& need) = 0;
     /** After an answer that held something. */

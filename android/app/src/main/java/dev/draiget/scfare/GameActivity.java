@@ -242,6 +242,15 @@ public class GameActivity extends SDLActivity {
         getSystemService(GameManager.class).setGameState(new GameState(loading, mode));
     }
 
+    /** The frame rate that the game keeps to, 0 for none (SpeedAndroid.cpp, from a thread of its own). */
+    public void wantFrameRate(float framesPerSecond) {
+        runOnUiThread(() -> {
+            if (mSurface instanceof GameSurface surface) {
+                surface.wantFrameRate(framesPerSecond);
+            }
+        });
+    }
+
     /** Whether the phone saves power, all of it or in this game (SpeedAndroid.cpp). */
     public boolean savesPower() {
         PowerManager power = getSystemService(PowerManager.class);

@@ -2,9 +2,12 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation: platform/speed/Speed.h on Android: the state of the game
 // (https://developer.android.com/games/optimize/adpf/gamemode/gamestate-api), which a phone may answer with more speed
-// while a match loads and with fewer interruptions while it can't be stopped.
+// while a match loads and with fewer interruptions while it can't be stopped, and
+// the frame rate that the game keeps to (https://developer.android.com/media/optimize/performance/frame-rate).
 
 #include "platform/speed/Speed.h"
+
+#include <format>
 
 #include "platform/posix/AndroidActivity.h"
 
@@ -65,12 +68,71 @@ namespace platform::speed
     private:
       Answer mHeld;
     };
+
+    /** The frame rate that the game keeps to, so that Android can choose a rate of the display that fits it. */
+    class FrameRate final : public Request
+    {
+    public:
+      [[nodiscard]] const char* Name() const override
+      {
+        return "the frame rate";
+      }
+
+      [[nodiscard]] bool TakesFrameRate() const override
+      {
+        return true;
+      }
+
+      [[nodiscard]] Answer Ask(
+        const Need& need
+      ) override
+      {
+        if (need.frameRate <= 0.0f) {
+          if (mHeld.held) {
+            GiveBack(); // the keeper gives back only what is held after this answer
+          }
+          mHeld = {false, "the game keeps to no rate of its own"};
+        } else {
+          mHeld = Want(need.frameRate) ? Answer{true, std::format("the game keeps to {:g} a second", need.frameRate)}
+                                       : Answer{false, "Android did not take it"};
+        }
+        return mHeld;
+      }
+
+      void GiveBack() override
+      {
+        (void)Want(0.0f);
+        mHeld = {};
+      }
+
+      /** Android has no call that says what became of the wish. */
+      [[nodiscard]] Answer Look() override
+      {
+        return mHeld;
+      }
+
+    private:
+      /** False when the app did not take it. */
+      [[nodiscard]] static bool Want(
+        const float framesPerSecond
+      )
+      {
+        return android::CallActivity(
+          "wantFrameRate", "(F)V", [&](JNIEnv* const env, const jobject activity, const jmethodID method) {
+          env->CallVoidMethod(activity, method, static_cast<jfloat>(framesPerSecond));
+        }
+        );
+      }
+
+      Answer mHeld;
+    };
   } // namespace
 
   std::vector<std::unique_ptr<Request>> SystemRequests()
   {
     std::vector<std::unique_ptr<Request>> requests;
     requests.push_back(std::make_unique<GameState>());
+    requests.push_back(std::make_unique<FrameRate>());
     return requests;
   }
 
