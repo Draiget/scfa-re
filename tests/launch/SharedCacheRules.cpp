@@ -432,7 +432,9 @@ namespace
     {R"(cmake/Scfa(Cache|Lock)\.cmake)",
      "message",
      "^(FATAL_ERROR|SEND_ERROR)",
-     R"(cmake/ScfaCache\.cmake scfa_cache_(dir|path))", // mistakes in the call, not in the cache
+     // Mistakes in the call, not in the cache. And a lock that nobody can ever have: scfa_cache_lock asks for that
+     // before.
+     R"(cmake/ScfaCache\.cmake scfa_cache_(dir|path)|cmake/ScfaLock\.cmake scfa_wait_for_lock)",
      "a cache that is full, closed, damaged or gone only costs time: it must never stop a build",
      "Say it with message(NOTICE ...) and go on as without a cache",
      "message(FATAL_ERROR \"The cache is full\")"},

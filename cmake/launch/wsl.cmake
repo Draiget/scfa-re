@@ -183,7 +183,7 @@ only Windows compiles.")
       scfa_exit(1)
     endif()
     if(there MATCHES "^/mnt/")
-      scfa_print("Linux reads this checkout from a disk of Windows, which is slow. A clone inside WSL is faster.")
+      scfa_print("Linux reads this checkout from a disk of Windows, which is slow. A clone inside WSL, used from there, is faster.")
     endif()
     # The locks of the two systems do not see each other. This one keeps `clean` on Windows from the folder.
     scfa_lock("${SCFA_WSL_BUILD}.wsl")

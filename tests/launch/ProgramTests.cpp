@@ -1055,6 +1055,23 @@ TEST(
   ) << "a game would be built without optimization after the second configure on Windows";
 }
 
+// A clone in WSL, used from Windows by its \\wsl.localhost path: CMake asked for the lock without an end, and the
+// command stood there for hours with a processor core at work.
+TEST(
+  Programs,
+  ADiskWithoutLocksIsRefusedAndNotAskedForever
+)
+{
+  const std::string said = Case("locks");
+  EXPECT_TRUE(said.starts_with(
+    "== ON\n  has the lock\n  \"\"\n== OFF\n  \"a disk without locks: Windows has none on that of <folder> (Incorrect "
+    "function.)"
+  )) << said;
+  EXPECT_TRUE(said.contains("  ends: <folder>/build-x is locked by a disk without locks: ")) << said;
+  EXPECT_TRUE(said.contains("== CLOSED\n  \"a folder where no lock can be made, <folder>: ")) << said;
+  EXPECT_FALSE(said.contains("never come back")) << said;
+}
+
 // Windows has no ThreadSanitizer, so `test races` hands itself over to the Linux in WSL. Where that lacks something it
 // starts nothing, says what to do and does not count as passed; a race found there fails it here.
 TEST(
