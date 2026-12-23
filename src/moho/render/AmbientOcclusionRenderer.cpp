@@ -17,6 +17,7 @@
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DeviceContext.hpp"
 #include "scfa/gal/GpuDriven.h"
+#include "scfa/gal/RenderProfiler.h"
 #include "scfa/gal/effects/RayTracedShadows.h"
 #include "scfa/gal/effects/ShadowCascades.h"
 #include "moho/console/CConCommand.h"
@@ -567,7 +568,10 @@ namespace moho
     dispatch.bindings.readBoundDepth = true;
     dispatch.groupsX = (samplesAcross + 7U) / 8U;
     dispatch.groupsY = (samplesDown + 7U) / 8U;
-    mDevice->DispatchGpuProgram(dispatch);
+    {
+      const scfa::gal::RenderProfileScope scope("AoKernel");
+      mDevice->DispatchGpuProgram(dispatch);
+    }
 
     scfa::gal::GpuDrawCall draw{};
     draw.program = mComposite.get();
@@ -577,6 +581,7 @@ namespace moho
     draw.bindings.targets[1] = gtaoResult; // GTAO's result at its own size, for each pixel's own value
     draw.vertexCountPerInstance = 3U;
     draw.instanceCount = 1U;
+    const scfa::gal::RenderProfileScope scope("AoComposite");
     mDevice->DrawGpuProgram(draw);
   }
 } // namespace moho
