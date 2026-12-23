@@ -265,6 +265,11 @@ namespace
     double vanishAt = -1.0;
     double vanishFor = 0.0;  // 0: for good
     double reconnect = 60.0; // issue #529: a lost link connects again for this long, as the game client's; 0: off
+    // Issue #721, a carried player: when its host has been silent this long it goes on with the other host (and back
+    // again if that one is silent too). Both are simulating players of the same game.
+    SEndpoint fallback;
+    bool hasFallback = false;
+    double fallbackAfter = 3.0;
     bool linkThread = false; // issue #529: the link reads and acknowledges on a thread of its own, as the game client's
     bool congestionControl = true; // issue #529: a congestion window on the player's channel, as the game client's
     double leaveAt = -1.0;
@@ -558,6 +563,13 @@ namespace
         out.vanishFor = Argument(value);
       } else if (name == "--reconnect") {
         out.reconnect = Argument(value);
+      } else if (name == "--fallback-server") {
+        if (!ParseEndpoint(value, out.fallback)) {
+          return false;
+        }
+        out.hasFallback = true;
+      } else if (name == "--fallback-after") {
+        out.fallbackAfter = Argument(value);
 
       } else if (name == "--leave-at") {
         out.leaveAt = Argument(value);
@@ -1667,6 +1679,7 @@ int main(
     std::println(
       "usage: scfa_server_probe --server <ip:port> --uid <n> --token <t> [--seconds <s>] [--no-load] [--pause-at <s> "
       "[--pause-every <s>]] [--resume-at <s>] [--forge-at <s>] [--vanish-at <s> [--vanish-for <s>]] [--reconnect <s>] "
+      "[--fallback-server <ip:port> [--fallback-after <s>]] "
       "[--link-thread] [--no-congestion-control] "
       "[--leave-at <s>] [--end-game-at <s>] [--save-ask-at <s>] [--save-answer yes|no] "
       "[--rate-every <s>] [--order-at <s> [--order-every <s>]] [--attack-blip-at <s>] [--forge-id-at <s>] "
@@ -1724,6 +1737,9 @@ int main(
     link.SetReconnectWindow(static_cast<std::uint64_t>(options.reconnect * 1e6));
   }
   std::uint32_t reconnectsSeen = 0;
+  SEndpoint otherHost = options.fallback; // issue #721
+  std::uint64_t hostMovedAtUs = 0;
+  std::uint32_t hostMoves = 0;
   if (auto opened = link.Open(); !opened) {
     std::println("probe {}: {}", options.uid, opened.error());
     return 3;
@@ -1996,6 +2012,24 @@ int main(
     }
     lastPumpUs = nowUs;
     link.Pump(nowUs);
+    // Issue #721: a carried player whose host is silent goes on with the other simulating player.
+    if (
+      const auto silentAfterUs = static_cast<std::uint64_t>(options.fallbackAfter * 1e6); options.hasFallback &&
+      joins > 0u && link.SinceLastReceivedUs(nowUs) > silentAfterUs && nowUs - hostMovedAtUs > silentAfterUs
+    ) {
+      std::println(
+        "probe {}: {:.1f} s: its host {} has been silent for {:.1f} s; going on with {}",
+        options.uid,
+        elapsed,
+        server.Text(),
+        static_cast<double>(link.SinceLastReceivedUs(nowUs)) / 1e6,
+        otherHost.Text()
+      );
+      std::swap(server, otherHost);
+      link.MoveTo(server);
+      hostMovedAtUs = nowUs;
+      ++hostMoves;
+    }
     if (link.Reconnects() != reconnectsSeen) {
       reconnectsSeen = link.Reconnects();
       joined = false;
@@ -3419,6 +3453,9 @@ int main(
     static_cast<unsigned long long>(beatMessages),
     static_cast<unsigned long long>(lastBeat)
   );
+  if (options.hasFallback) {
+    std::println("probe {}: host changes: {}, with {} at the end", options.uid, hostMoves, server.Text());
+  }
   {
     // Plan WP10.13: what came compressed (`--no-view-compression`: nothing was offered).
     const CClientLink::SCompressionStats compression = link.CompressionStats();

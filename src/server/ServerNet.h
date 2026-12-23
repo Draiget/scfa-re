@@ -35,7 +35,7 @@ namespace moho
 
 namespace scfa::remote
 {
-  class CServerClient;
+  class ISeat;
 }
 
 namespace scfa::server
@@ -131,7 +131,7 @@ namespace scfa::server
     CServerNet(const CServerNet&) = delete;
     CServerNet& operator=(const CServerNet&) = delete;
 
-    void AddSeat(std::int32_t uid, const char* name, const std::string& token, remote::CServerClient& seat);
+    void AddSeat(std::int32_t uid, const char* name, const std::string& token, remote::ISeat& seat);
 
     /** Before `Start`: an address the match knows a player by (`CServerLinks::AllowAddress`). */
     void AllowAddress(
@@ -392,7 +392,7 @@ namespace scfa::server
       };
       std::deque<SViewEnd> viewEnds;
       std::uint32_t lastViewBeat = 0;
-      remote::CServerClient* seat = nullptr;
+      remote::ISeat* seat = nullptr;
       bool joinedEver = false;
       bool loaded = false;
       bool lost = false;

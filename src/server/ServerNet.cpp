@@ -174,19 +174,17 @@ namespace scfa::server
     const std::int32_t uid,
     const char* const name,
     const std::string& token,
-    remote::CServerClient& seat
+    remote::ISeat& seat
   )
   {
     SSeat& entry = mSeats[uid];
     entry.name = name;
     entry.token = token;
     entry.seat = &seat;
-    entry.clientIndex = seat.GetIndex();
-    const moho::BVIntSet* const sources = seat.GetValidCommandSources();
-    for (unsigned int value = sources->GetNext(~0u); value != sources->Max(); value = sources->GetNext(value)) {
-      if (entry.sources.size() < remote::wire::SRosterEntry::kMaxSources) {
-        entry.sources.push_back(static_cast<std::uint8_t>(value));
-      }
+    entry.clientIndex = seat.SeatIndex();
+    entry.sources = seat.SeatSources();
+    if (entry.sources.size() > remote::wire::SRosterEntry::kMaxSources) {
+      entry.sources.resize(remote::wire::SRosterEntry::kMaxSources);
     }
     mIntake.AddSeat(uid, seat);
     mLinks.AddPlayer(uid, remote::net::MakeToken(token));
@@ -1031,7 +1029,7 @@ namespace scfa::server
     seat.gone = true;
     seat.lost = false;
     mLobby.RemoveParticipant(uid);
-    seat.seat->Eject();
+    seat.seat->LeaveGame();
     mIntake.Forget(uid);
     mToUnlink.push_back(uid);
     {

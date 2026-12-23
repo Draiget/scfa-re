@@ -7,10 +7,12 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -97,6 +99,15 @@ namespace scfa::server
     ~CServerViews() override;
 
     void Install();
+    /** Added in our engine implementation: a test tool; every view message's beat, army, size and hash go to this
+     * file as CSV, so two hosts of one game can be compared. */
+    [[nodiscard]] bool WriteViewDigests(const std::string& path);
+    /** Added in our engine implementation: a test tool; the frames carry the beat's time instead of this host's
+     * clock, the one field of a view that differs between two hosts of one game. */
+    void UseBeatClock() noexcept
+    {
+      mBeatClock = true;
+    }
     /**
      * Plan WP13.6, before `Install`, with team views: a player whose command source leaves every army (defeated, the
      * whole team out, observers allowed) watches everything from then on.
@@ -235,6 +246,10 @@ namespace scfa::server
       std::uint32_t sound = 0;
     };
     std::unordered_map<const void*, SLoop> mLoops; // the sim's playing loops (`HSound`), by handle
+    void NoteQueued(char kind, std::size_t army, std::uint32_t beat, bool fresh, std::span<const std::uint8_t> bytes);
+    std::FILE* mDigestFile = nullptr; // `WriteViewDigests`
+    bool mBeatClock = false;          // `UseBeatClock`
+    std::mutex mDigestLock;
     std::uint32_t mNextLoop = 1;
     std::uint64_t mGathers = 0;
     std::atomic<std::uint32_t> mWholeDecalsAndSounds{0}; // players whose client got a fresh view: next lanes whole

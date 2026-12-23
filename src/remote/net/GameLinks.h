@@ -427,6 +427,11 @@ namespace scfa::remote::net
     /** Starts a new session with new keys, as after a lost link or a restart. */
     void Reconnect();
     /**
+     * Issue #721: the player's host is `server` from now on (another simulating player took the carried player over):
+     * a new session with it, counted as a reconnect, with the reconnect window from now.
+     */
+    void MoveTo(const SEndpoint& server);
+    /**
      * Issue #529, tests only (`net_DebugServerLinkLoss`): drop this share (0-1) of the server's channel datagrams as
      * they arrive, in runs of `meanRun` on average, as a lossy downlink would. 0: none.
      */

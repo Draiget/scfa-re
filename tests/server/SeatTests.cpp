@@ -34,6 +34,7 @@
 #include "netlink/EngineLinks.h"
 #include "remote/FocusAndCameras.h"
 #include "remote/SpeedLimit.h"
+#include "remote/CarriedSeat.h"
 #include "remote/ContentCheck.h"
 #include "remote/ServerClient.h"
 #include "remote/client/ServerRelayConnector.h"
@@ -717,6 +718,100 @@ namespace
     );
   }
 
+  // Issue #720: a carried player's commands come to its host as a server game's player's come to the server, and
+  // go into the host's own stream under the carried player's source.
+  void AHostTakesACarriedPlayersCommands()
+  {
+    using scfa::remote::net::ECommandAnswer;
+    SCarryGame game;
+    scfa::remote::CCarriedSeat seat(*game.manager, kCarriedOneSource);
+    Check(seat.SeatIndex() < 0, "a carried player has no client in the session");
+    Check(
+      seat.SeatSources() == std::vector<std::uint8_t>{static_cast<std::uint8_t>(kCarriedOneSource)}, "and one source"
+    );
+
+    scfa::server::CSeatIntake intake;
+    constexpr std::int32_t kCarriedUid = 7;
+    intake.AddSeat(kCarriedUid, seat);
+    intake.SetArmy(kCarriedUid, 0);
+    scfa::remote::CViewIdMap map(0);
+    constexpr std::uint32_t kSimBlip = 0x30100123u;
+    const std::uint32_t viewBlip = map.EntityId(kSimBlip);
+    std::vector<std::pair<std::uint64_t, ECommandAnswer>> answers;
+    const auto drain = [&] {
+      intake.Drain(nullptr, [&map](const std::int32_t army) -> const scfa::remote::CViewIdMap* {
+        return army == 0 ? &map : nullptr;
+      }, [](std::int32_t, std::uint32_t) {
+        return false;
+      }, [&answers](const std::int32_t uid, std::vector<std::uint8_t> message) {
+        Check(uid == kCarriedUid, "the answer goes to the carried player");
+        scfa::remote::net::ByteReader reader(message.data(), message.size());
+        (void)reader.Byte();
+        const std::uint64_t beat = reader.Varint();
+        answers.emplace_back(beat, static_cast<ECommandAnswer>(reader.Byte()));
+      });
+    };
+    const auto push = [&intake](const std::vector<std::uint8_t>& command) {
+      return intake.Push(kCarriedUid, command.data(), command.size());
+    };
+
+    game.Beat();
+    const std::vector<std::uint8_t> order = AttackOrder(0x00000001u, 0x03000001u, viewBlip);
+    Check(push(order), "an order is taken");
+    Check(push(Command(ECmdStreamOp::CMDST_RequestPause)), "and a pause");
+    Check(push(Command(ECmdStreamOp::CMDST_CreateUnit)), "and a cheat");
+    Check(
+      push(Command(ECmdStreamOp::CMDST_SetCommandSource, {static_cast<std::uint8_t>(kSeatOneSource)})), "and a claim"
+    );
+    drain();
+    Check(answers.size() == 4u, "every command gets an answer");
+    if (answers.size() == 4u) {
+      Check(answers[0].second == ECommandAnswer::Applied, "the order applied");
+      Check(answers[0].first == game.manager->mLocalClient->mQueuedBeat, "in the beat its host's stream is at");
+      Check(answers[1].second == ECommandAnswer::Applied, "the pause applied");
+      Check(answers[2].second == ECommandAnswer::Refused, "a cheat is refused");
+      Check(answers[3].second == ECommandAnswer::Refused, "and so is another player's source");
+    }
+    Check(seat.Refused(ECmdStreamOp::CMDST_CreateUnit) == 1u, "refusals are counted");
+    game.marshaller.Resume();
+    game.Beat();
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_IssueCommand) == std::vector<int>{static_cast<int>(kCarriedOneSource)},
+      "the order reaches the sim under the carried player's source"
+    );
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_RequestPause) == std::vector<int>{static_cast<int>(kCarriedOneSource)},
+      "and so does its pause"
+    );
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_Resume) == std::vector<int>{static_cast<int>(kServerSource)},
+      "while its host's own order goes under the host's"
+    );
+    Check(game.merged.Count(ECmdStreamOp::CMDST_CreateUnit) == 0, "the cheat never reaches the sim");
+    if (game.merged.mLastOrder.size() == order.size()) {
+      std::uint32_t target = 0u;
+      std::memcpy(&target, game.merged.mLastOrder.data() + kOrderTargetAt, sizeof(target));
+      Check(target == kSimBlip, "with the sim's id for what the carried player's view numbered");
+    } else {
+      Check(false, "the order is the size sent");
+    }
+
+    // The carried player leaves: its host ends its source, and takes nothing more for it.
+    seat.LeaveGame();
+    answers.clear();
+    Check(push(Command(ECmdStreamOp::CMDST_RequestPause)), "a late command still waits its turn");
+    drain();
+    Check(answers.size() == 1u && answers[0].second == ECommandAnswer::Refused, "and is refused");
+    game.Beat();
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_CommandSourceTerminated) ==
+        std::vector<int>{static_cast<int>(kCarriedOneSource)},
+      "the sim is told the carried player left"
+    );
+    Check(game.merged.Count(ECmdStreamOp::CMDST_RequestPause) == 1, "and its late pause never reaches the sim");
+    Check(game.manager->mLocalClient->NoEjectionPending(), "the host itself stays in the game");
+  }
+
   void TheCarryPlanIsChecked()
   {
     const std::vector<std::int32_t> owners{10, 11, 12, 13};
@@ -766,6 +861,13 @@ TEST(
 )
 {
   ACarriedPlayerThatLeavesEndsItsOwnSource();
+}
+TEST(
+  Carried_Players,
+  AHostTakesACarriedPlayersCommands
+)
+{
+  AHostTakesACarriedPlayersCommands();
 }
 TEST(
   Carried_Players,
