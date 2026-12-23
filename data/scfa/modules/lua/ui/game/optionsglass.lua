@@ -54,6 +54,12 @@ function Place()
     return w, h, left, top
 end
 
+--- Whether the window at its smallest fits the screen.
+function Fits()
+    local width, height = Widgets.FrameUnits()
+    return width >= kMin[1] * kUnits and height >= kMin[2] * kUnits
+end
+
 function MinUnits()
     return kMin[1] * kUnits, kMin[2] * kUnits
 end
@@ -137,12 +143,37 @@ local function StateIndex(item, value)
     return 1
 end
 
+--- The options by tab. The launcher's options page keeps those of its menus on a tab of their own; here they close the
+--- Interface tab, where the game's own dialog has them too.
+function Sections(data)
+    local sections = OptionsPage.LauncherSections(data)
+    if not sections.menu or not sections.ui then
+        return sections
+    end
+    local ui = {}
+    for key, value in sections.ui do
+        ui[key] = value
+    end
+    ui.items = {}
+    for _, from in { sections.ui.items, sections.menu.items } do
+        for _, item in from do
+            table.insert(ui.items, item)
+        end
+    end
+    local out = {}
+    for key, value in sections do
+        out[key] = value
+    end
+    out.ui, out.menu = ui, nil
+    return out
+end
+
 --- Opens the window on `panel` (Widgets.Modal's, bare): `dialog` gets Close's helpers, `spot` keeps where it rests.
 function Build(panel, dialog, onPlace)
     local skin = Frame.Faction(UIUtil.GetCurrentSkinName and UIUtil.GetCurrentSkinName() or 'uef')
     local T = Vector.Palette(skin)
     local ok, data = pcall(import('/lua/options/optionsLogic.lua').GetOptionsData)
-    data = OptionsPage.LauncherSections(ok and data or {})
+    data = Sections(ok and data or {})
     local tabs = {}
     for _, key in kTabs do
         if data[key] then

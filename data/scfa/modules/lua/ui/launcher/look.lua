@@ -1,8 +1,9 @@
 -- The launcher's look, which every screen of it takes from theme.lua: Metal, dark machined glass lit by light tubes
 -- along cut corners, the game's title face for headings (the remastered interface's look, on Windows and other
 -- desktops), or Modern, frameless translucent panels with rounded corners over the battle and one accent (the Android
--- app). The player's choice (option scfa_launcher_look) or /launcherlook <metal|modern> overrides the system's. Panels
--- are drawn by the GPU as vector shapes (Bitmap:SetShapes) where the renderer can, flat where it can't.
+-- app, always). Elsewhere the player's choice (option scfa_launcher_look) decides over the system's; /launcherlook
+-- <metal|modern> overrides both for a run. Panels are drawn by the GPU as vector shapes (Bitmap:SetShapes) where the
+-- renderer can, flat where it can't.
 
 local Prefs = import('/lua/user/prefs.lua')
 
@@ -40,11 +41,16 @@ function Default()
     return Platform() == 'android' and 'modern' or 'metal'
 end
 
+--- Whether the player may choose the look: not in the Android app, whose menus, lobby and options are always Modern.
+function Choosable()
+    return Platform() ~= 'android'
+end
+
 --- 'metal' or 'modern'.
 function Name()
     if chosen == nil then
         local flag = Arg('/launcherlook')
-        local wanted = flag and string.lower(tostring(flag)) or Prefs.GetOption('scfa_launcher_look')
+        local wanted = flag and string.lower(tostring(flag)) or (Choosable() and Prefs.GetOption('scfa_launcher_look'))
         chosen = kLooks[wanted] and wanted or Default()
     end
     return chosen
@@ -61,7 +67,7 @@ end
 --- Takes the look chosen in the options (`value` 'auto', 'metal' or 'modern'); true when it changed.
 function OnChosen(value)
     local was = Name()
-    chosen = kLooks[value] and value or Default()
+    chosen = Choosable() and kLooks[value] and value or Default()
     return chosen ~= was
 end
 
@@ -75,6 +81,12 @@ function Choose(value)
             local UiScale = import('/scfa/modules/lua/ui/uiscale.lua')
             if UiScale.CanRebuildMenus() then
                 UiScale.RebuildMenus()
+            end
+            -- a game's options open in the look before open again in the new one
+            local ok, GameMenu = pcall(import, '/scfa/modules/lua/ui/game/gamemenu.lua')
+            local options = ok and GameMenu.CurrentOptions and GameMenu.CurrentOptions()
+            if options then
+                GameMenu.OpenOptions(options.view and options.view.tab == 'keys' and 'keys' or nil)
             end
         end
     end)
@@ -93,6 +105,7 @@ end
 
 -- The light of the remastered look (remaster/vector.lua's UEF palette): the launcher has no faction.
 local kLight = { core = 'f2fdff', glow = '8ed3de', dim = '6a98a2' }
+local lightSkin = 'uef'
 
 local function A(alpha, rgb)
     return string.format('%02x', math.max(0, math.min(255, math.floor(alpha * 255 + 0.5)))) .. rgb
@@ -104,15 +117,19 @@ Light = kLight
 -- lnKit): Metal's dark glass and dimmed light, Modern's white veils on a near-black ground. battleDim darkens the
 -- battle behind the launcher: the mockup's dark layer over the world (Metal's holo glass adds its own; Modern's is
 -- its dark layer and side fade in one).
-local kColors = {
-    metal = {
+local function MetalColors(light)
+    return {
         page = 'ff030608', rail = 'e004080a', bar = '00000000', panel = A(0.64, '04080a'), field = A(0.78, '04080a'),
-        raised = A(0.7, '04080a'), hover = A(0.16, kLight.glow), selected = A(0.2, kLight.glow),
-        line = A(0.55, kLight.dim), lineStrong = A(0.9, kLight.dim), accent = 'ff' .. kLight.glow,
-        accentDeep = A(0.3, kLight.glow), accentHover = A(0.45, kLight.glow), text = 'ffe9f1f3', muted = 'ffb3c2c6',
+        raised = A(0.7, '04080a'), hover = A(0.16, light.glow), selected = A(0.2, light.glow),
+        line = A(0.55, light.dim), lineStrong = A(0.9, light.dim), accent = 'ff' .. light.glow,
+        accentDeep = A(0.3, light.glow), accentHover = A(0.45, light.glow), text = 'ffe9f1f3', muted = 'ffb3c2c6',
         subtle = 'ff8fa0a5', good = 'ff8fe06a', warn = 'ffffc04a', bad = 'ffff5a4a', gold = 'ffe0b55a',
         violet = 'ffa98bf5', clear = '00000000', battleDim = A(0.55, '020507'),
-    },
+    }
+end
+
+local kColors = {
+    metal = MetalColors(kLight),
     modern = {
         page = 'ff03060a', rail = 'd105080b', bar = 'd105080b', panel = A(0.86, '0a1015'), field = A(0.06, 'ffffff'),
         raised = A(0.07, 'ffffff'), hover = A(0.12, 'ffffff'), selected = A(0.14, kLight.glow),
@@ -122,6 +139,19 @@ local kColors = {
         violet = 'ffa98bf5', clear = '00000000', battleDim = A(0.69, '03060a'),
     },
 }
+
+--- Metal's light in the colours of the interface skin `skin` (a faction's key), for its windows over a game, whose
+--- interface has the player's colour; nil gives the launcher's own back. Modern has its one accent everywhere.
+function UseSkin(skin)
+    lightSkin = skin or 'uef'
+    Light = import('/scfa/modules/lua/ui/remaster/vector.lua').Palette(lightSkin)
+    kColors.metal = MetalColors(Light)
+end
+
+--- The skin whose light Metal has now, for the frames drawn in it.
+function Skin()
+    return lightSkin
+end
 
 --- The look's colours, for theme.lua's Colors.
 function Colors()
@@ -152,8 +182,8 @@ function PanelLayers(kind, fill, line, lit)
     end
     local layers = { layer }
     if lit and Metal() then
-        local tube = { l = 0, t = 0, r = 0, b = 0, cut = corner, line = 1, core = 'ff' .. kLight.core,
-            glow = 'ff' .. kLight.glow, intensity = 0.7, wash = 14, washColor = 'ff' .. kLight.glow, washAlpha = 0.3 }
+        local tube = { l = 0, t = 0, r = 0, b = 0, cut = corner, line = 1, core = 'ff' .. Light.core,
+            glow = 'ff' .. Light.glow, intensity = 0.7, wash = 14, washColor = 'ff' .. Light.glow, washAlpha = 0.3 }
         table.insert(layers, tube)
     elseif line and line ~= fill and string.sub(line, 1, 2) ~= '00' then
         layer.line = lit and 1.5 or 1

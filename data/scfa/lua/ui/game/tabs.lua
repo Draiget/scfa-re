@@ -1,7 +1,6 @@
 -- Engine hook (data/scfa, appended to FAF's /lua/ui/game/tabs.lua, so this file's locals are FAF's): the game's
 -- menu tab opens the menu in the launcher's look (/scfa/modules/lua/ui/game/gamemenu.lua) with FAF's own entries
--- and actions; its Options and Key bindings open the game's own dialogs unless the remastered look is on or the game
--- runs on a phone (gamemenu.lua OwnOptions). /fafmenu, or the option
+-- and actions; its Options and Key bindings open ours too (gamemenu.lua OwnOptions). /fafmenu, or the option
 -- Launcher-style menus off (Auto: off in a game FAF's client started), keeps FAF's drop-down.
 do
     local fafBuildContent = BuildContent
@@ -165,8 +164,7 @@ do
         return fafCollapseWindow(callback)
     end
 
-    -- Options and Key bindings: the game's own dialogs unless gamemenu.lua's OwnOptions says ours (the remastered
-    -- look on, or a phone), from either menu.
+    -- Options and Key bindings: ours unless gamemenu.lua's OwnOptions says the game's own dialogs, from either menu.
     local function OwnOptions()
         local ok, own = pcall(function() return import('/scfa/modules/lua/ui/game/gamemenu.lua').OwnOptions() end)
         return ok and own

@@ -1,8 +1,8 @@
 -- Engine hook (data/scfa, registered as a hook directory): appended to /lua/ui/dialogs/keybindings.lua.
 --
 -- Added in our engine implementation: in a game, the key-bindings hotkey opens what the game menu's Key bindings opens
--- (/scfa/lua/ui/game/tabs.lua): the launcher's Key bindings tab while the remastered UI look is on or in the Android
--- app (gamemenu.lua OwnOptions), FAF's own dialog otherwise. Pressed again, it closes that window; over another
+-- (/scfa/lua/ui/game/tabs.lua): our Key bindings window where gamemenu.lua's OwnOptions says so, FAF's own dialog
+-- otherwise. Pressed again, it closes that window; over another
 -- options window it shows Key bindings instead.
 do
     local baseCreateUI = CreateUI

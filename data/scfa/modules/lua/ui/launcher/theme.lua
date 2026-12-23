@@ -36,6 +36,20 @@ function ApplyLook()
 end
 ApplyLook()
 
+--- Takes Metal's light in the colours of `skin` (look.lua UseSkin) for the pieces made from now on.
+function UseSkin(skin)
+    if Look.Skin() ~= (skin or 'uef') then
+        Look.UseSkin(skin)
+        ApplyLook()
+    end
+end
+
+--- The same with the skin the game's interface has, for a window built over a game.
+function UseGameSkin()
+    local skin = UIUtil.GetCurrentSkinName and UIUtil.GetCurrentSkinName() or nil
+    UseSkin(import('/scfa/modules/lua/ui/remaster/frame.lua').Faction(skin))
+end
+
 --- The system the game runs on (look.lua): 'windows', 'android', 'macos' or 'linux'.
 Platform = Look.Platform
 
@@ -698,7 +712,7 @@ local function MetalFrame(button, kind)
     end
     local Frame = import('/scfa/modules/lua/ui/remaster/frame.lua')
     local base = kind == 'danger' and 'hbtn_red' or 'hbtn'
-    local frame = Frame.Attach(button, base, 'uef', 0)
+    local frame = Frame.Attach(button, base, Look.Skin(), 0)
     if frame then
         frame.base = base
     end

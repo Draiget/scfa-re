@@ -1015,6 +1015,40 @@ namespace
     }
   }
 
+  // The Android app's menus are always Modern (look.lua Choosable), so it has no Launcher look option.
+  TEST_F(
+    LuaLauncherFiles,
+    APhoneHasNoLauncherLookOption
+  )
+  {
+    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    ASSERT_TRUE(in.good());
+    const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    Run(R"(
+      function GetDisplayScale() return 1 end
+      function WARN() end
+      function import(path)
+        return { Steps = { 1, 2 }, Default = function() return false end, Choosable = function() return not phone end }
+      end
+      function Has(key)
+        for _, item in options.ui.items do
+          if item.key == key then return true end
+        end
+        return false
+      end
+    )");
+    for (const bool onPhone : {false, true}) {
+      Run(
+        "options = { ui = { items = { { key = 'skin_change_on_start' },"
+        " { key = 'ui_scale', custom = { states = { { key = 2 } } } } } } }"
+      );
+      Run(std::string("phone = ") + (onPhone ? "true" : "false"));
+      Run(source);
+      EXPECT_TRUE(Bool("return Has('scfa_launcher_menus') and Has('scfa_ui_remaster')"));
+      EXPECT_EQ(Bool("return Has('scfa_launcher_look')"), !onPhone);
+    }
+  }
+
   // Options > Gameplay > Queue Over Reclaim: shown only when the engine has ui_QueueOverReclaim, right after Planned
   // Factory Pre-orders, and anything but 1 sets the switch off.
   TEST_F(

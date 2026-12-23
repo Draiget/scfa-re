@@ -1896,9 +1896,12 @@ function LobbyView:Build()
         return true
     end
     -- The redesign's glass (the remastered interface, Options > Interface) in a roomy window: the notched window
-    -- around the screen here, a glass card on each panel (GlassCard). The faction is the player's skin.
+    -- around the screen here, a glass card on each panel (GlassCard). The faction is the player's skin. Not in the
+    -- Modern look (the Android app), whose panels stay plain.
     local skin = UIUtil.GetCurrentSkinName and UIUtil.GetCurrentSkinName() or 'uef'
-    self.glass = not low and Remaster.Enabled() and rawget(_G, 'ScfaUi_Svg') and Frame.Has('holo', skin) and skin or nil
+    local modern = import('/scfa/modules/lua/ui/launcher/look.lua').Modern()
+    self.glass = not low and not modern and Remaster.Enabled() and rawget(_G, 'ScfaUi_Svg') and
+        Frame.Has('holo', skin) and skin or nil
     if self.glass then
         local shell = Group(root)
         shell:DisableHitTest()

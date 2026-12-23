@@ -48,6 +48,7 @@ function Open(preview)
     local bp = __blueprints[preview.unit]
     local plan = bp and Shared.Plan(preview, bp) or {}
 
+    Theme.UseGameSkin()
     panel = Theme.Panel(root, C.panel, C.line, 'pop')
     Theme.Brackets(panel, C.accent)
     panel.Depth:Set(function() return root.Depth() + 500 end)
