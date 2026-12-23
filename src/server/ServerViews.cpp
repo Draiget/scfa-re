@@ -661,6 +661,8 @@ namespace scfa::server
         for (const auto& [handle, loop] : mLoops) {
           lane.loopStarts.push_back({loop.id, loop.sound});
         }
+        // By the loops' own numbers: the map's order follows the handles' addresses, which differ from run to run.
+        std::ranges::sort(lane.loopStarts, {}, &remote::wire::SLoopStart::loop);
       } else {
         lane.loopStarts = starts;
         lane.loopStops = stops;
