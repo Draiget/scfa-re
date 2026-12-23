@@ -522,15 +522,23 @@ do
     end
 end
 
--- The High visual preset (scfa_visual_preset) also puts FAF's own quality rows at their top: units take the shaders
--- modern lighting reaches only at High fidelity. The other presets leave these rows as the player set them.
+-- The Graphics preset (scfa_visual_preset; its keys original, balanced, enhanced, high show as Low, Medium, High,
+-- Ultra) sets FAF's own quality rows too, so one choice sets the whole tab and FAF's Fidelity presets row can go
+-- (optionslogic.lua). Each level takes the rows FAF's preset of the same name set (Low, Medium, High, Ultra); units
+-- take the shaders modern lighting reaches only at High fidelity. Texture detail counts down (0 is the sharpest).
 do
     local video = options and options.video
-    local high = { fidelity = 2, shadow_quality = 3, texture_level = 0, level_of_detail = 2 }
+    local levels = {
+        fidelity = { original = 0, balanced = 1, enhanced = 2, high = 2 },
+        shadow_quality = { original = 0, balanced = 1, enhanced = 2, high = 3 },
+        texture_level = { original = 2, balanced = 1, enhanced = 0, high = 0 },
+        level_of_detail = { original = 0, balanced = 1, enhanced = 2, high = 2 },
+        render_skydome = { original = 0, balanced = 1, enhanced = 1, high = 1 },
+    }
     if video and video.items then
         for _, item in video.items do
-            if high[item.key] ~= nil and not item.presetKeys then
-                item.presetKeys = { high = high[item.key] }
+            if levels[item.key] ~= nil and not item.presetKeys then
+                item.presetKeys = levels[item.key]
             end
         end
     end
@@ -1045,7 +1053,7 @@ do
                     title = "Remastered UI look",
                     key = 'scfa_ui_remaster',
                     type = 'toggle',
-                    default = false,
+                    default = import('/scfa/modules/lua/ui/remaster/remaster.lua').Default(),
                     set = function(key, value, startup)
                         import('/scfa/modules/lua/ui/remaster/remaster.lua').OnChosen(value, startup)
                     end,
@@ -1158,6 +1166,45 @@ do
                             { text = "<LOC _Off>", key = false },
                             { text = "Auto", key = 'auto' },
                             { text = "<LOC _On>", key = true },
+                        },
+                    },
+                })
+                break
+            end
+        end
+    end
+end
+
+-- Launcher look (/scfa/modules/lua/ui/launcher/look.lua): Metal, the remastered interface's glass and light, or Modern,
+-- rounded translucent panels; Auto (the default) is Modern in the Android app and Metal elsewhere. The menus are built
+-- again in the look chosen; after Launcher-style menus.
+do
+    for _, tab in options do
+        local items = type(tab) == 'table' and tab.items
+        if items and not HasOptionKey(items, 'scfa_launcher_look') then
+            local at = nil
+            for index, item in items do
+                if item.key == 'scfa_launcher_menus' then
+                    at = index
+                end
+            end
+            if at then
+                table.insert(items, at + 1, {
+                    title = "Launcher look",
+                    key = 'scfa_launcher_look',
+                    type = 'toggle',
+                    default = 'auto',
+                    set = function(key, value, startup)
+                        if startup then
+                            return
+                        end
+                        import('/scfa/modules/lua/ui/launcher/look.lua').Choose(value)
+                    end,
+                    custom = {
+                        states = {
+                            { text = "Auto", key = 'auto' },
+                            { text = "Metal", key = 'metal' },
+                            { text = "Modern", key = 'modern' },
                         },
                     },
                 })
@@ -1339,6 +1386,39 @@ do
                 end
             end
         end
+    end
+end
+
+-- Life bars only on units that need one (ui_LifebarOnlyDamaged), after FAF's own two life bar options; off, as the
+-- original shows a bar on every unit.
+do
+    local items = options.ui and options.ui.items
+    if items and not HasOptionKey(items, 'gui_lifebar_only_damaged') then
+        local entry = {
+            title = "Show Lifebars Only When Damaged",
+            key = 'gui_lifebar_only_damaged',
+            type = 'toggle',
+            default = 0,
+            tip = "Units at full health show no bars under them. Damage, a damaged or recharging shield, work "
+                .. "in progress and low fuel still show, and so do the names of units.",
+            set = function(key, value, startup)
+                -- A missing or malformed preference takes the default (off).
+                ConExecute("ui_LifebarOnlyDamaged " .. (value == 1 and '1' or '0'))
+            end,
+            custom = {
+                states = {
+                    { text = "<LOC _Off>", key = 0 },
+                    { text = "<LOC _On>", key = 1 },
+                },
+            },
+        }
+        local position = table.getn(items) + 1
+        for index, item in ipairs(items) do
+            if item.key == 'show_attached_unit_lifebars' or item.key == 'gui_render_enemy_lifebars' then
+                position = index + 1
+            end
+        end
+        table.insert(items, position, entry)
     end
 end
 
@@ -1543,10 +1623,10 @@ do
             default = 'griff',
             tip = "How the fingers play. Griff: a drag from the handle beside the selection gives it a route, a tap "
                 .. "selects or orders, and the rail at the top left has Box and Plus. Griff Enhanced: Griff with what "
-                .. "is still being tried out: a building's plan shows above the finger that rests, a rested finger "
-                .. "drags a waypoint, and a tap beside an enemy or a wreck means it. A finger as the mouse: a tap "
-                .. "clicks, a held finger is the right button, two fingers move the camera. Off: the first finger is a "
-                .. "plain mouse.",
+                .. "is still being tried out: a drag from a group's circle gives that group a route, a building's plan "
+                .. "shows above the finger that rests, a rested finger drags a waypoint, and a tap beside an enemy or "
+                .. "a wreck means it. A finger as the mouse: a tap clicks, a held finger is the right button, two "
+                .. "fingers move the camera. Off: the first finger is a plain mouse.",
             set = function(key, value, startup)
                 Touch_SetScheme(value)
             end,

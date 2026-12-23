@@ -116,6 +116,20 @@ local texts = {
         ko = '대기 중인 회수 명령이 가리키는 구조물 위에 건물을 놓을 수 있게 하여, 잘못 지은 공장, 발전기 또는 추출기를 바꿀 수 있습니다. 모든 플레이어가 이 엔진을 사용하는 게임에서만 작동합니다.',
         kk = 'Кезекте тұрған қайта өңдеу бұйрығыңыз көздеген құрылыстың үстіне ғимарат қоюға мүмкіндік береді: қате қойылған зауытты, генераторды не өндіргішті ауыстыру үшін. Барлық ойыншы осы қозғалтқышты қолданатын ойындарда ғана жұмыс істейді.',
     },
+    gui_lifebar_only_damaged = {
+        us = 'Units at full health show no bars under them. Damage, a damaged or recharging shield, work in progress and low fuel still show, and so do the names of units.',
+        ru = 'У юнитов с полным здоровьем полосы под ними не показываются. Повреждения, повреждённый или восстанавливающийся щит, ход работы и низкий запас топлива по-прежнему видны, как и имена юнитов.',
+        de = 'Unbeschädigte Einheiten zeigen keine Balken unter sich. Schäden, ein beschädigter oder sich aufladender Schild, laufende Arbeit und wenig Treibstoff sind weiter zu sehen, ebenso die Namen der Einheiten.',
+        fr = "Les unités en pleine santé n'affichent aucune barre. Les dégâts, un bouclier endommagé ou en recharge, un travail en cours et un carburant bas restent visibles, tout comme le nom des unités.",
+        pl = 'Jednostki z pełnym zdrowiem nie mają pod sobą pasków. Uszkodzenia, uszkodzona lub ładująca się tarcza, trwająca praca i niski poziom paliwa są nadal widoczne, tak samo jak nazwy jednostek.',
+        es = 'Las unidades con la salud completa no muestran barras. Los daños, un escudo dañado o recargándose, el trabajo en curso y el combustible bajo se siguen viendo, igual que los nombres de las unidades.',
+        it = 'Le unità con la salute al massimo non mostrano barre. I danni, uno scudo danneggiato o in ricarica, il lavoro in corso e il carburante scarso restano visibili, così come i nomi delle unità.',
+        cz = 'Jednotky s plným zdravím pod sebou nemají žádné ukazatele. Poškození, poškozený nebo dobíjející se štít, probíhající práce a nízký stav paliva jsou dál vidět, stejně jako jména jednotek.',
+        cn = '生命值全满的单位下方不显示状态条。受损、护盾受损或正在充能、正在进行的工作和燃料不足仍会显示，单位名称也会保留。',
+        tw = '生命值全滿的單位下方不顯示狀態條。受損、護盾受損或正在充能、正在進行的工作和燃料不足仍會顯示，單位名稱也會保留。',
+        ko = '체력이 가득 찬 유닛 아래에는 막대가 표시되지 않습니다. 피해, 손상되었거나 충전 중인 보호막, 진행 중인 작업, 부족한 연료는 계속 표시되며 유닛 이름도 그대로 보입니다.',
+        kk = 'Денсаулығы толық бірліктердің астында жолақтар көрсетілмейді. Зақым, зақымдалған немесе қуатталып жатқан қалқан, орындалып жатқан жұмыс және отынның аздығы бұрынғыдай көрінеді, бірліктердің аттары да қалады.',
+    },
     transport_preorders = {
         us = 'Allow issuing pre-orders and previewing drop ghosts for units inside transports.',
         ru = 'Разрешает отдавать предварительные приказы юнитам в транспорте и показывает силуэты места высадки.',
@@ -823,19 +837,23 @@ local texts = {
         us = 'Opens the in-game menu and the lobby\'s patch notes in the launcher\'s look instead of FAF\'s. Auto (the default) uses them except in games the FAF client starts.',
         ru = 'Открывает игровое меню и список изменений в лобби в оформлении лаунчера вместо оформления FAF. «Авто» (по умолчанию) включает это везде, кроме игр, запущенных клиентом FAF.',
     },
+    scfa_launcher_look = {
+        us = 'How the launcher and its settings look. Metal: dark glass lit by light tubes, as the refreshed in-game interface. Modern: rounded see-through panels with one accent colour. Auto (the default) is Modern on Android and Metal elsewhere.',
+        ru = 'Оформление лаунчера и его настроек. «Металл»: тёмное стекло со световыми трубками, как в обновлённом игровом интерфейсе. «Современный»: скруглённые полупрозрачные панели с одним акцентным цветом. «Авто» (по умолчанию) выбирает «Современный» на Android и «Металл» на остальных системах.',
+    },
     scfa_ui_remaster = {
-        us = 'Draws the in-game interface in a refreshed look: machined metal and light, the same for every faction, with the faction\'s colour in the light. Panels keep their size and place. Takes effect at once, also during a game. In replays shows it only when watching a replay. Off by default.',
-        ru = 'Рисует игровой интерфейс в обновлённом виде: обработанный металл и свет, одинаковые для всех фракций, а цвет фракции остаётся в свете. Панели сохраняют размер и место. Действует сразу, в том числе во время игры. «В повторах» включает его только при просмотре повтора. По умолчанию выключено.',
-        de = 'Zeichnet die Spieloberfläche in neuem Aussehen: bearbeitetes Metall und Licht, für jede Fraktion gleich, mit der Farbe der Fraktion im Licht. Die Leisten behalten Größe und Platz. Wirkt sofort, auch während eines Spiels. „In Wiederholungen“ zeigt es nur beim Ansehen einer Wiederholung. Standardmäßig aus.',
-        fr = "Dessine l'interface de jeu avec un nouvel aspect : métal usiné et lumière, identiques pour chaque faction, la couleur de la faction restant dans la lumière. Les panneaux gardent leur taille et leur place. Prend effet tout de suite, même en partie. « Dans les replays » ne l'affiche qu'en regardant un replay. Désactivé par défaut.",
-        pl = 'Rysuje interfejs gry w odświeżonym wyglądzie: obrabiany metal i światło, takie same dla każdej frakcji, z kolorem frakcji w świetle. Panele zachowują rozmiar i miejsce. Działa od razu, także w trakcie gry. „W powtórkach” pokazuje go tylko podczas oglądania powtórki. Domyślnie wyłączone.',
-        es = 'Dibuja la interfaz de la partida con un aspecto renovado: metal mecanizado y luz, igual para todas las facciones, con el color de la facción en la luz. Los paneles conservan su tamaño y su sitio. Se aplica al momento, también durante una partida. «En repeticiones» lo muestra solo al ver una repetición. Desactivado por defecto.',
-        it = "Disegna l'interfaccia di gioco con un aspetto rinnovato: metallo lavorato e luce, uguali per ogni fazione, con il colore della fazione nella luce. I pannelli mantengono dimensioni e posizione. Ha effetto subito, anche durante una partita. «Nei replay» lo mostra solo guardando un replay. Disattivato per impostazione predefinita.",
-        cz = 'Kreslí herní rozhraní v novém vzhledu: obráběný kov a světlo, stejné pro každou frakci, s barvou frakce ve světle. Panely si ponechají velikost i místo. Platí hned, i během hry. „V záznamech“ ho ukáže jen při sledování záznamu. Ve výchozím stavu vypnuto.',
-        cn = '以全新外观绘制游戏界面：所有阵营相同的金属与光效，阵营颜色体现在光中。各面板大小和位置不变。立即生效，游戏中也可切换。“回放中”仅在观看回放时显示。默认关闭。',
-        tw = '以全新外觀繪製遊戲介面：所有陣營相同的金屬與光效，陣營顏色呈現在光中。各面板大小與位置不變。立即生效，遊戲中也可切換。「重播中」僅在觀看重播時顯示。預設關閉。',
-        ko = '게임 인터페이스를 새로운 모습으로 그립니다. 모든 진영에 같은 가공 금속과 빛을 쓰고, 진영의 색은 빛에 담깁니다. 패널의 크기와 위치는 그대로입니다. 게임 중에도 바로 적용됩니다. ‘리플레이에서’는 리플레이를 볼 때만 보여 줍니다. 기본값은 끔입니다.',
-        kk = 'Ойын интерфейсін жаңартылған түрде салады: барлық фракцияға бірдей өңделген металл мен жарық, фракцияның түсі жарықта қалады. Панельдер өлшемі мен орнын сақтайды. Бірден, ойын кезінде де әсер етеді. «Қайталауларда» тек қайталауды көргенде көрсетеді. Әдепкі бойынша өшірулі.',
+        us = 'Draws the in-game interface in a refreshed look: machined metal and light, the same for every faction, with the faction\'s colour in the light. Panels keep their size and place. Takes effect at once, also during a game. In replays shows it only when watching a replay. Off by default, on in the Android app.',
+        ru = 'Рисует игровой интерфейс в обновлённом виде: обработанный металл и свет, одинаковые для всех фракций, а цвет фракции остаётся в свете. Панели сохраняют размер и место. Действует сразу, в том числе во время игры. «В повторах» включает его только при просмотре повтора. По умолчанию выключено, в приложении для Android включено.',
+        de = 'Zeichnet die Spieloberfläche in neuem Aussehen: bearbeitetes Metall und Licht, für jede Fraktion gleich, mit der Farbe der Fraktion im Licht. Die Leisten behalten Größe und Platz. Wirkt sofort, auch während eines Spiels. „In Wiederholungen“ zeigt es nur beim Ansehen einer Wiederholung. Standardmäßig aus, in der Android-App an.',
+        fr = "Dessine l'interface de jeu avec un nouvel aspect : métal usiné et lumière, identiques pour chaque faction, la couleur de la faction restant dans la lumière. Les panneaux gardent leur taille et leur place. Prend effet tout de suite, même en partie. « Dans les replays » ne l'affiche qu'en regardant un replay. Désactivé par défaut, activé dans l'application Android.",
+        pl = 'Rysuje interfejs gry w odświeżonym wyglądzie: obrabiany metal i światło, takie same dla każdej frakcji, z kolorem frakcji w świetle. Panele zachowują rozmiar i miejsce. Działa od razu, także w trakcie gry. „W powtórkach” pokazuje go tylko podczas oglądania powtórki. Domyślnie wyłączone, w aplikacji na Androida włączone.',
+        es = 'Dibuja la interfaz de la partida con un aspecto renovado: metal mecanizado y luz, igual para todas las facciones, con el color de la facción en la luz. Los paneles conservan su tamaño y su sitio. Se aplica al momento, también durante una partida. «En repeticiones» lo muestra solo al ver una repetición. Desactivado por defecto, activado en la aplicación de Android.',
+        it = "Disegna l'interfaccia di gioco con un aspetto rinnovato: metallo lavorato e luce, uguali per ogni fazione, con il colore della fazione nella luce. I pannelli mantengono dimensioni e posizione. Ha effetto subito, anche durante una partita. «Nei replay» lo mostra solo guardando un replay. Disattivato per impostazione predefinita, attivo nell'app Android.",
+        cz = 'Kreslí herní rozhraní v novém vzhledu: obráběný kov a světlo, stejné pro každou frakci, s barvou frakce ve světle. Panely si ponechají velikost i místo. Platí hned, i během hry. „V záznamech“ ho ukáže jen při sledování záznamu. Ve výchozím stavu vypnuto, v aplikaci pro Android zapnuto.',
+        cn = '以全新外观绘制游戏界面：所有阵营相同的金属与光效，阵营颜色体现在光中。各面板大小和位置不变。立即生效，游戏中也可切换。“回放中”仅在观看回放时显示。默认关闭，Android 应用中默认开启。',
+        tw = '以全新外觀繪製遊戲介面：所有陣營相同的金屬與光效，陣營顏色呈現在光中。各面板大小與位置不變。立即生效，遊戲中也可切換。「重播中」僅在觀看重播時顯示。預設關閉，Android 應用程式中預設開啟。',
+        ko = '게임 인터페이스를 새로운 모습으로 그립니다. 모든 진영에 같은 가공 금속과 빛을 쓰고, 진영의 색은 빛에 담깁니다. 패널의 크기와 위치는 그대로입니다. 게임 중에도 바로 적용됩니다. ‘리플레이에서’는 리플레이를 볼 때만 보여 줍니다. 기본값은 끔이며, Android 앱에서는 켬입니다.',
+        kk = 'Ойын интерфейсін жаңартылған түрде салады: барлық фракцияға бірдей өңделген металл мен жарық, фракцияның түсі жарықта қалады. Панельдер өлшемі мен орнын сақтайды. Бірден, ойын кезінде де әсер етеді. «Қайталауларда» тек қайталауды көргенде көрсетеді. Әдепкі бойынша өшірулі, Android қолданбасында қосулы.',
     },
     -- FAF's own options whose help FAF's language files don't have yet (loc/<lang>/strings_db.lua; Traditional
     -- Chinese has them). The English is FAF's tooltip, shown from there; {i ...} names a key, filled in by LOC.
@@ -1367,21 +1385,73 @@ local texts = {
     },
 }
 
--- The headers the options screens add to FAF's tabs (data/scfa/lua/options/optionslogic.lua), by name.
+-- The Graphics preset's help in the other languages; English is the engine's tip (VisualPresetFeatures.cpp), which
+-- also names the device's class.
+texts.scfa_visual_preset = {
+    us = "One choice for every graphics row below it. Low: the original game's look, lightest on the graphics card. Medium: the same look with smoother edges and sharper textures. High: adds the new lighting, water and effects. Ultra: everything at its best, for a strong graphics card. Custom: you changed a row by hand. At the first start the game picks one for this computer.",
+    ru = 'Один выбор для всех графических настроек ниже. Низкие: вид оригинальной игры, самая лёгкая нагрузка на видеокарту. Средние: тот же вид с более гладкими краями и чёткими текстурами. Высокие: добавляют новое освещение, воду и эффекты. Ультра: всё на максимуме, для мощной видеокарты. Своя: вы изменили настройку вручную. При первом запуске игра выбирает уровень для этого компьютера.',
+    de = 'Eine Wahl für alle Grafikeinstellungen darunter. Niedrig: der Look des Originalspiels, am schonendsten für die Grafikkarte. Mittel: derselbe Look mit glatteren Kanten und schärferen Texturen. Hoch: fügt die neue Beleuchtung, das Wasser und die Effekte hinzu. Ultra: alles in bester Qualität, für eine starke Grafikkarte. Benutzerdefiniert: Sie haben eine Einstellung von Hand geändert. Beim ersten Start wählt das Spiel eine Stufe für diesen Computer.',
+    fr = "Un seul choix pour tous les réglages graphiques ci-dessous. Bas : l'apparence du jeu d'origine, la plus légère pour la carte graphique. Moyen : la même apparence avec des contours plus lisses et des textures plus nettes. Élevé : ajoute le nouvel éclairage, l'eau et les effets. Ultra : tout au mieux, pour une carte graphique puissante. Personnalisé : vous avez changé un réglage à la main. Au premier lancement, le jeu en choisit un pour cet ordinateur.",
+    pl = 'Jeden wybór dla wszystkich ustawień grafiki poniżej. Niskie: wygląd oryginalnej gry, najlżejsze dla karty graficznej. Średnie: ten sam wygląd z gładszymi krawędziami i ostrzejszymi teksturami. Wysokie: dodaje nowe oświetlenie, wodę i efekty. Ultra: wszystko na najwyższym poziomie, dla mocnej karty graficznej. Własne: zmieniono ustawienie ręcznie. Przy pierwszym uruchomieniu gra wybiera poziom dla tego komputera.',
+    es = 'Una sola elección para todos los ajustes gráficos de abajo. Bajo: el aspecto del juego original, el más ligero para la tarjeta gráfica. Medio: el mismo aspecto con bordes más suaves y texturas más nítidas. Alto: añade la nueva iluminación, el agua y los efectos. Ultra: todo al máximo, para una tarjeta gráfica potente. Personalizado: has cambiado un ajuste a mano. En el primer inicio el juego elige uno para este ordenador.',
+    it = "Un'unica scelta per tutte le impostazioni grafiche sottostanti. Bassa: l'aspetto del gioco originale, la più leggera per la scheda grafica. Media: lo stesso aspetto con bordi più morbidi e texture più nitide. Alta: aggiunge la nuova illuminazione, l'acqua e gli effetti. Ultra: tutto al massimo, per una scheda grafica potente. Personalizzata: hai cambiato un'impostazione a mano. Al primo avvio il gioco ne sceglie una per questo computer.",
+    cz = 'Jedna volba pro všechna grafická nastavení níže. Nízké: vzhled původní hry, nejšetrnější ke grafické kartě. Střední: stejný vzhled s hladšími hranami a ostřejšími texturami. Vysoké: přidává nové osvětlení, vodu a efekty. Ultra: vše na maximum, pro výkonnou grafickou kartu. Vlastní: změnili jste nastavení ručně. Při prvním spuštění hra vybere úroveň pro tento počítač.',
+    cn = '一个选项设定下方所有图形设置。低：原版游戏的画面，对显卡负担最小。中：同样的画面，边缘更平滑、纹理更清晰。高：加入新的光照、水面和特效。极致：全部最佳效果，适合高性能显卡。自定义：你手动改过某项设置。首次启动时，游戏会为这台电脑选择一个档位。',
+    tw = '一個選項設定下方所有圖形設定。低：原版遊戲的畫面，對顯示卡負擔最小。中：同樣的畫面，邊緣更平滑、材質更清晰。高：加入新的光照、水面與特效。極致：全部最佳效果，適合高效能顯示卡。自訂：你手動改過某項設定。首次啟動時，遊戲會為這台電腦選擇一個等級。',
+    ko = '아래의 모든 그래픽 설정을 한 번에 정합니다. 낮음: 원작 게임의 모습, 그래픽 카드 부담이 가장 적습니다. 중간: 같은 모습에 가장자리가 더 매끄럽고 텍스처가 더 선명합니다. 높음: 새로운 조명, 물, 효과를 더합니다. 울트라: 모든 것을 최고 품질로, 강력한 그래픽 카드용입니다. 사용자 지정: 설정을 직접 바꿨습니다. 처음 시작할 때 게임이 이 컴퓨터에 맞는 단계를 고릅니다.',
+    kk = 'Төмендегі барлық графика баптауларына бір таңдау. Төмен: түпнұсқа ойынның көрінісі, видеокартаға ең жеңіл. Орташа: сол көрініс, жиектері тегісірек, текстуралары анығырақ. Жоғары: жаңа жарықтандыру, су және эффектілер қосылады. Ультра: бәрі ең жақсы деңгейде, қуатты видеокартаға арналған. Өзіндік: баптауды қолмен өзгерттіңіз. Алғаш іске қосқанда ойын осы компьютерге бір деңгей таңдайды.',
+}
+
+-- The headers the options screens add to FAF's tabs (data/scfa/lua/options/optionslogic.lua ScfaGroupAdvanced): the
+-- groups of Options > Video, by name.
 local headers = {
-    advanced = {
-        us = 'Advanced: added by this engine, some lower the frame rate',
-        ru = 'Дополнительно: добавлено этим движком, некоторые снижают частоту кадров',
-        de = 'Erweitert: von dieser Engine hinzugefügt, manche senken die Bildrate',
-        fr = "Avancé : ajouté par ce moteur, certains réduisent la fréquence d'images",
-        pl = 'Zaawansowane: dodane przez ten silnik, niektóre obniżają liczbę klatek',
-        es = 'Avanzado: añadido por este motor, algunos bajan la tasa de fotogramas',
-        it = 'Avanzate: aggiunte da questo motore, alcune riducono i fotogrammi al secondo',
-        cz = 'Pokročilé: přidané tímto enginem, některé snižují snímkovou frekvenci',
-        cn = '高级：本引擎新增，部分会降低帧率',
-        tw = '進階：本引擎新增，部分會降低影格率',
-        ko = '고급: 이 엔진이 추가한 설정, 일부는 프레임 속도를 낮춤',
-        kk = 'Қосымша: осы қозғалтқыш қосқан, кейбірі кадр жиілігін төмендетеді',
+    screen = {
+        us = 'Screen and performance', ru = 'Экран и производительность', de = 'Bildschirm und Leistung',
+        fr = 'Écran et performances', pl = 'Ekran i wydajność', es = 'Pantalla y rendimiento',
+        it = 'Schermo e prestazioni', cz = 'Obrazovka a výkon', cn = '屏幕与性能', tw = '螢幕與效能',
+        ko = '화면과 성능', kk = 'Экран және өнімділік',
+    },
+    detail = {
+        us = 'Detail', ru = 'Детализация', de = 'Details', fr = 'Détails', pl = 'Szczegółowość', es = 'Detalle',
+        it = 'Dettaglio', cz = 'Detaily', cn = '细节', tw = '細節', ko = '세부 묘사', kk = 'Бөлшектер',
+    },
+    lighting = {
+        us = 'Lighting', ru = 'Освещение', de = 'Beleuchtung', fr = 'Éclairage', pl = 'Oświetlenie',
+        es = 'Iluminación', it = 'Illuminazione', cz = 'Osvětlení', cn = '光照', tw = '光照', ko = '조명',
+        kk = 'Жарықтандыру',
+    },
+    glow = {
+        us = 'Glow and colour', ru = 'Свечение и цвет', de = 'Leuchten und Farbe', fr = 'Lueur et couleur',
+        pl = 'Poświata i kolor', es = 'Resplandor y color', it = 'Bagliore e colore', cz = 'Záře a barvy',
+        cn = '辉光与色彩', tw = '光暈與色彩', ko = '빛 번짐과 색감', kk = 'Жарқырау және түс',
+    },
+    effects = {
+        us = 'Effects', ru = 'Эффекты', de = 'Effekte', fr = 'Effets', pl = 'Efekty', es = 'Efectos', it = 'Effetti',
+        cz = 'Efekty', cn = '特效', tw = '特效', ko = '효과', kk = 'Эффектілер',
+    },
+    shadows = {
+        us = 'Shadows', ru = 'Тени', de = 'Schatten', fr = 'Ombres', pl = 'Cienie', es = 'Sombras', it = 'Ombre',
+        cz = 'Stíny', cn = '阴影', tw = '陰影', ko = '그림자', kk = 'Көлеңкелер',
+    },
+    water = {
+        us = 'Water', ru = 'Вода', de = 'Wasser', fr = 'Eau', pl = 'Woda', es = 'Agua', it = 'Acqua', cz = 'Voda',
+        cn = '水面', tw = '水面', ko = '물', kk = 'Су',
+    },
+    world = {
+        us = 'Sky, grass and weather', ru = 'Небо, трава и погода', de = 'Himmel, Gras und Wetter',
+        fr = 'Ciel, herbe et météo', pl = 'Niebo, trawa i pogoda', es = 'Cielo, hierba y clima',
+        it = 'Cielo, erba e meteo', cz = 'Obloha, tráva a počasí', cn = '天空、草地和天气', tw = '天空、草地與天氣',
+        ko = '하늘, 풀, 날씨', kk = 'Аспан, шөп және ауа райы',
+    },
+    image = {
+        us = 'Edges and sharpness', ru = 'Сглаживание и резкость', de = 'Kantenglättung und Schärfe',
+        fr = 'Contours et netteté', pl = 'Krawędzie i ostrość', es = 'Bordes y nitidez', it = 'Bordi e nitidezza',
+        cz = 'Hrany a ostrost', cn = '边缘与锐度', tw = '邊緣與銳利度', ko = '가장자리와 선명도',
+        kk = 'Жиектер мен анықтық',
+    },
+    more = {
+        us = 'More', ru = 'Ещё', de = 'Weitere', fr = 'Plus', pl = 'Więcej', es = 'Más', it = 'Altro', cz = 'Další',
+        cn = '更多', tw = '更多', ko = '기타', kk = 'Тағы',
     },
 }
 

@@ -19,6 +19,8 @@ namespace moho::shadowfilter
   static float ren_ShadowFilterBias = 0.5f;
   static float ren_ShadowFilterSlope = 1.0f;
   static float ren_ShadowFilterTerrainBias = 1.0f;
+  static float ren_ShadowPenumbraMax = 0.0f;
+  static float ren_ShadowPenumbraTan = 0.0f;
 
   static TConVar<int> gTConVar_ren_ShadowFilter(
     "ren_ShadowFilter",
@@ -50,6 +52,20 @@ namespace moho::shadowfilter
     "ren_ShadowFilterSlope",
     "Scale of the receiver-plane (slope) bias of the filtered shadow lookup; 0 = none, default 1.",
     &ren_ShadowFilterSlope
+  );
+
+  static TConVar<float> gTConVar_ren_ShadowPenumbraMax(
+    "ren_ShadowPenumbraMax",
+    "High and Ultra shadow filtering: the widest soft edge, in shadow map texels (0, the default: the level's own, 6 "
+    "on High and 10 on Ultra). Long shadows under a low sun reach it first.",
+    &ren_ShadowPenumbraMax
+  );
+
+  static TConVar<float> gTConVar_ren_ShadowPenumbraTan(
+    "ren_ShadowPenumbraTan",
+    "High and Ultra shadow filtering: how fast a shadow's edge softens with the distance to what casts it, as the "
+    "sun's apparent size (0, the default: the level's own, 0.04).",
+    &ren_ShadowPenumbraTan
   );
 
   static TConVar<float> gTConVar_ren_ShadowFilterTerrainBias(
@@ -173,6 +189,16 @@ namespace moho::shadowfilter
     }();
   } // namespace
 
+  float MaxRadiusFor(
+    const LevelParams& params
+  )
+  {
+    // Added in our engine implementation: ren_ShadowPenumbraMax widens (or narrows) the soft levels' largest edge.
+    return (params.penumbraTan > 0.0f && ren_ShadowPenumbraMax > 0.0f)
+      ? std::clamp(ren_ShadowPenumbraMax, params.minRadius, 16.0f)
+      : params.maxRadius;
+  }
+
   const LevelParams& ParamsFor(
     const int level
   )
@@ -260,7 +286,7 @@ namespace moho::shadowfilter
 
   float FootprintTexels()
   {
-    return Active() ? ParamsFor(ren_ShadowFilter).maxRadius : 0.0f;
+    return Active() ? MaxRadiusFor(ParamsFor(ren_ShadowFilter)) : 0.0f;
   }
 
   void SetLightVolume(
@@ -298,11 +324,13 @@ namespace moho::shadowfilter
       const LevelParams& p = ParamsFor(ren_ShadowFilter);
       filter[0] = static_cast<float>(p.taps);
       filter[1] = p.minRadius;
-      filter[2] = p.maxRadius;
+      filter[2] = MaxRadiusFor(p);
       // uv per unit of depth difference: a depth unit spans the light volume's depth range in world units, a uv unit
       // its width
-      if (p.penumbraTan > 0.0f && gLightWidth > 0.0f && gLightDepthRange > 0.0f) {
-        filter[3] = p.penumbraTan * gLightDepthRange / gLightWidth;
+      const float penumbraTan =
+        (p.penumbraTan > 0.0f && ren_ShadowPenumbraTan > 0.0f) ? ren_ShadowPenumbraTan : p.penumbraTan;
+      if (penumbraTan > 0.0f && gLightWidth > 0.0f && gLightDepthRange > 0.0f) {
+        filter[3] = penumbraTan * gLightDepthRange / gLightWidth;
       }
     }
     FilterVars& vars = Vars();

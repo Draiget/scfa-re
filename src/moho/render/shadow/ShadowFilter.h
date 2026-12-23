@@ -31,6 +31,9 @@ namespace moho::shadowfilter
   // The parameters of a level (1..4); level 0 returns the Low entry.
   const LevelParams& ParamsFor(int level);
 
+  // The largest radius of a level, after ren_ShadowPenumbraMax (the soft levels only).
+  float MaxRadiusFor(const LevelParams& params);
+
   // The largest tile of a shadow atlas (ren_ShadowCascades) a level asks for: the atlas has four of them (2 x 2), so a
   // 4096 tile would be an 8192 x 8192 target twice.
   inline constexpr int kAtlasTileLimit = 2048;

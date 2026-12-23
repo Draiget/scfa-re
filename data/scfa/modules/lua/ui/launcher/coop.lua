@@ -454,7 +454,7 @@ function Build(launcher, page)
     end
     -- The picture is square (FAF's mission thumbnails are): smaller on a short screen. In a low window the name, the
     -- facts and Host stand beside it, the story and the completions under it.
-    view.picture = Theme.Panel(detail, 'ff08121a', C.line)
+    view.picture = Theme.Panel(detail, C.field, C.line)
     view.picture.Width:Set(low and Scale(82) or function() return math.min(Scale(170), math.floor(detail.Height() * 0.22)) end)
     view.picture.Height:Set(view.picture.Width)
     view.picture.Left:Set(function()

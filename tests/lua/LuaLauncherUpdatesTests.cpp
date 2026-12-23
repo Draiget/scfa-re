@@ -945,7 +945,8 @@ namespace
     EXPECT_TRUE(Bool("return warned ~= nil and string.find(warned, 'saved defaults', 1, true) ~= nil"));
     EXPECT_TRUE(Bool("return options.menu == nil and view.ui ~= options.ui"));
     EXPECT_TRUE(Bool("return view.ui.items[1].key == 'ui_scale' and view.ui.items[2].key == 'ui_scale_auto'"));
-    EXPECT_EQ(Num("return table.getn(view.ui.items)"), 2.0);
+    EXPECT_TRUE(Bool("return view.ui.items[3].key == 'gui_lifebar_only_damaged'"));
+    EXPECT_EQ(Num("return table.getn(view.ui.items)"), 3.0);
     Run(R"(
       function toastsChanged() end
       local items = { { key = 'scfa_menu_toasts', set = toastsChanged }, { key = 'ui_scale' } }
@@ -1066,6 +1067,55 @@ namespace
     );
   }
 
+  // Options > Interface > Show Lifebars Only When Damaged: after FAF's own life bar options, off until the player turns
+  // it on, and anything but 1 sets the switch off.
+  TEST_F(
+    LuaLauncherFiles,
+    LifebarsOnlyWhenDamagedFollowsFafsLifebarOptionsAndIsOffByDefault
+  )
+  {
+    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    ASSERT_TRUE(in.good());
+    const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    Run(R"(
+      function GetDisplayScale() return 1 end
+      function WARN() end
+      function import() return { Steps = { 1, 2 } } end
+      commands = {}
+      function ConExecute(command) table.insert(commands, command) end
+      function Where()
+        local found = {}
+        for index, item in options.ui.items do
+          if item.key == 'gui_lifebar_only_damaged' then table.insert(found, tostring(index)) end
+        end
+        return table.concat(found, ' ')
+      end
+      options = { ui = { items = {
+        { key = 'ui_scale', custom = { states = { { key = 2 } } } },
+        { key = 'show_attached_unit_lifebars' }, { key = 'gui_render_enemy_lifebars' }, { key = 'other' },
+      } } }
+    )");
+    Run(source);
+    Run(R"(
+      local at
+      for index, item in options.ui.items do
+        if item.key == 'gui_render_enemy_lifebars' then at = index end
+      end
+      item = options.ui.items[at + 1]
+    )");
+    EXPECT_EQ(Str("return item.key"), "gui_lifebar_only_damaged");
+    EXPECT_EQ(Num("return item.default"), 0.0);
+    Run("for _, value in { 1, 0, 'broken' } do item.set(item.key, value) end item.set(item.key, nil)");
+    EXPECT_EQ(
+      Str("return table.concat(commands, ';')"),
+      "ui_LifebarOnlyDamaged 1;ui_LifebarOnlyDamaged 0;ui_LifebarOnlyDamaged 0;ui_LifebarOnlyDamaged 0"
+    );
+    // Loading the file again keeps one entry, in its place.
+    const std::string place = Str("return Where()");
+    Run(source);
+    EXPECT_EQ(Str("return Where()"), place);
+  }
+
   // Added in our engine implementation (issue #712): an option left at Auto is off in a run FAF's client started, and
   // a profile's saved old defaults become the new ones once, keeping what the player chose.
   TEST_F(
@@ -1113,6 +1163,19 @@ namespace
     EXPECT_TRUE(Bool("return MigrateSavedDefaults(chosen) == true"));
     EXPECT_TRUE(Bool("return chosen.scfa_target_priority == false and chosen.scfa_ui_remaster == true"));
     EXPECT_TRUE(Bool("return MigrateSavedDefaults(nil) == false"));
+
+    // The Android app turns a saved Remastered UI look Off (the old default) On, once; a later Off is the player's.
+    Run(R"(
+      function import(path)
+        return { GetOption = function(key) return saved[key] end, Platform = function() return 'android' end }
+      end
+      phone = { scfa_defaults_712 = true, scfa_ui_remaster = false }
+    )");
+    EXPECT_TRUE(Bool("return MigrateSavedDefaults(phone) == true and phone.scfa_ui_remaster == true"));
+    Run("phone.scfa_ui_remaster = false");
+    EXPECT_TRUE(Bool("return MigrateSavedDefaults(phone) == false and phone.scfa_ui_remaster == false"));
+    // the desktop's profiles above were marked done for #712 only: nothing more changes for them
+    EXPECT_TRUE(Bool("return profile.scfa_defaults_android_remaster == nil"));
   }
 
   TEST_F(

@@ -1645,6 +1645,52 @@ TEST(
   EXPECT_FALSE(OpeningEndsRecord(false, Kept::kWaypoint));
 }
 
+// A finger's drag of a waypoint is a record of Griff's own where it aimed the order elsewhere, unless the unit the
+// order was on died meanwhile: its undo could aim at nothing, and the record before it stays on the button.
+TEST(
+  GriffUndo,
+  AWaypointsDragIsOfferedWhereItsOrderCanGoBack
+)
+{
+  using moho::griff::undo::Aim;
+  using moho::griff::undo::DragSavesWork;
+  const Aim ground{.x = 10, .z = 20};
+  const Aim unit{.entity = 7};
+  const Aim dead{.gone = true};
+  EXPECT_TRUE(DragSavesWork(ground, Aim{.x = 10, .z = 21}));
+  EXPECT_TRUE(DragSavesWork(ground, Aim{.x = 11, .z = 20}));
+  EXPECT_TRUE(DragSavesWork(ground, unit));
+  EXPECT_TRUE(DragSavesWork(unit, ground));
+  EXPECT_TRUE(DragSavesWork(unit, Aim{.entity = 8}));
+  // Entity ids start at 0, the first army's commander's.
+  EXPECT_TRUE(DragSavesWork(Aim{.entity = 0}, Aim{}));
+  // Let go where it was: nothing changed.
+  EXPECT_FALSE(DragSavesWork(ground, ground));
+  EXPECT_FALSE(DragSavesWork(unit, unit));
+  // The unit it was on died during the drag, wherever that went.
+  EXPECT_FALSE(DragSavesWork(dead, ground));
+  EXPECT_FALSE(DragSavesWork(dead, unit));
+  EXPECT_FALSE(DragSavesWork(dead, dead));
+  // The one it went to died since: back to the first.
+  EXPECT_TRUE(DragSavesWork(unit, dead));
+}
+
+// A mouse's drag of the order whose waypoint a finger dragged before ends that record, whose undo would go back past
+// the mouse's; of another order, or with another record on the button, it ends none.
+TEST(
+  GriffUndo,
+  AnOrderAimedAgainEndsItsWaypointsRecord
+)
+{
+  using moho::griff::undo::AimingEndsRecord;
+  using moho::griff::undo::Kept;
+  EXPECT_TRUE(AimingEndsRecord(Kept::kWaypoint, 31, 31));
+  EXPECT_FALSE(AimingEndsRecord(Kept::kWaypoint, 31, 32));
+  EXPECT_FALSE(AimingEndsRecord(Kept::kOrders, 0, 0));
+  EXPECT_FALSE(AimingEndsRecord(Kept::kDraft, 0, 0));
+  EXPECT_FALSE(AimingEndsRecord(Kept::kGroup, 0, 0));
+}
+
 // A rest that stored a control group over other units is a record of Griff's own, which orders nothing: offered where
 // the store took out a unit that lived, not for a store on an empty slot, of the very units or of them and more, nor
 // for Plus's append.

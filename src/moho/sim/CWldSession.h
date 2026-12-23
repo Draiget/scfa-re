@@ -1127,6 +1127,7 @@ namespace moho
   extern std::uint32_t ui_ProgressBarColor;
   extern fa::string ui_CustomNameFont;
   extern bool ui_ForceLifbarsOnEnemy;
+  extern bool ui_LifebarOnlyDamaged;
   extern bool ui_AlwaysRenderStrategicIcons;
 
   /**
@@ -1134,6 +1135,13 @@ namespace moho
    * sits, for everything that is drawn with the icons. 0 with the switch off.
    */
   [[nodiscard]] float StrategicIconLift(const UserEntity& entity, const REntityBlueprint& blueprint);
+
+  /**
+   * Added in our engine implementation (`ui_StrategicIconsOnBody`): how far above an entity's feet a player sees it in
+   * this camera's view, for the pick under the cursor: as far as its strategic icon where that draws at this zoom, else
+   * 0, as in the original.
+   */
+  [[nodiscard]] float ShownIconLift(const UserEntity& entity, const CameraImpl& camera);
 
   /**
    * Debug toggle gating `UICommandGraph::DrawCommandGraphMesh`'s path-preview

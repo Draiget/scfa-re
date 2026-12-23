@@ -17,6 +17,8 @@ local Group = import('/lua/maui/group.lua').Group
 local Movie = import('/lua/maui/movie.lua').Movie
 local Prefs = import('/lua/user/prefs.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
+local Look = import('/scfa/modules/lua/ui/launcher/look.lua')
+local Frame = import('/scfa/modules/lua/ui/remaster/frame.lua')
 local Lang = import('/scfa/modules/lua/ui/launcher/lang.lua')
 local T = Lang.T
 local N = Lang.N
@@ -250,7 +252,7 @@ local function MakeTile(grid, launcher)
     -- with the host.
     local low = Theme.Low()
     local edge = low and 6 or 10
-    local tile = Theme.Panel(grid, C.panel, C.line)
+    local tile = Theme.Panel(grid, C.panel, C.line, 'card')
     local frame = Theme.Panel(tile, C.field, C.line)
     LayoutHelpers.AtLeftTopIn(frame, tile, edge, edge)
     frame.Bottom:Set(function() return tile.Bottom() - Scale(edge) end)
@@ -1559,7 +1561,7 @@ function ShowServerJoinScreen(parent, bigText, detailText, onLeave)
     cover.HandleEvent = function(self, event)
         return true
     end
-    local panel = Theme.Panel(cover, 'ff0b161e', C.lineStrong)
+    local panel = Theme.Panel(cover, C.panel, C.lineStrong, 'pop')
     LayoutHelpers.SetDimensions(panel, kJoinBoxWidth, kJoinBoxHeight)
     LayoutHelpers.AtCenterIn(panel, parent)
     panel.Depth:Set(function() return cover.Depth() + 1 end)
@@ -3889,6 +3891,9 @@ function Launcher:WatchBattle(on, unit)
         if self.dim then
             self.dim:SetSolidColor('00000000')
         end
+        if self.blur then
+            self.blur:Hide()
+        end
         import('/lua/ui/uimain.lua').SetEscapeHandler(function() self:WatchBattle(false) end)
     else
         if self.watchLayer then
@@ -3899,7 +3904,10 @@ function Launcher:WatchBattle(on, unit)
         end
         import('/scfa/modules/lua/ui/launcher/battle.lua').Release()
         if self.dim then
-            self.dim:SetSolidColor(kBattleDim)
+            self.dim:SetSolidColor(C.battleDim)
+        end
+        if self.blur then
+            self.blur:Show()
         end
         self.unwatchedAt = GetSystemTimeSeconds()
         self:SetHomeEscape()
@@ -4028,16 +4036,14 @@ local function TopTab(launcher, bar, iconName, label, action, pages)
     local icon = Theme.Icon(item, iconName, 18, C.muted)
     LayoutHelpers.AtLeftIn(icon, item, 14)
     LayoutHelpers.AtVerticalCenterIn(icon, item)
-    local text = Theme.Text(item, Theme.Upper(T(label)), 13, C.muted, true)
+    local text = Theme.Text(item, T(label), 14, C.muted, true)
     text.Left:Set(function() return icon.Right() + Scale(8) end)
     LayoutHelpers.AtVerticalCenterIn(text, item)
-    local underline = Theme.Rect(item, C.accent)
+    local underline = Theme.Underline(item)
     -- Under the icon and text (the icon alone when compact), the same overhang each side.
     underline.Left:Set(function() return icon.Left() - Scale(6) end)
     underline.Bottom:Set(item.Bottom)
-    underline.Height:Set(Scale(3))
     underline.Width:Set(function() return underline.Right() - underline.Left() end)
-    underline:DisableHitTest()
     --- Compact: the icon only (its name in a tip on hover), for a bar too narrow for every name.
     item.SetCompact = function(self, compact)
         self.compact = compact and true or false
@@ -4064,7 +4070,7 @@ local function TopTab(launcher, bar, iconName, label, action, pages)
         back:SetSolidColor(chosen and Theme.WithAlpha(C.accent, 0.08) or (over and C.raised or C.clear))
         Theme.SetVisible(underline, chosen)
         Theme.SetVisible(text, not self.compact)
-        local color = chosen and C.accent or (over and C.text or C.muted)
+        local color = chosen and (Look.Metal() and Theme.ChosenText() or C.accent) or (over and C.text or C.muted)
         Theme.SetColor(text, color)
         icon:SetIcon(iconName, color)
     end
@@ -4102,7 +4108,7 @@ end
 
 local function BuildTopBar(launcher, body)
     local low, metrics = Theme.Low(), Metrics()
-    local bar = Theme.Rect(body, C.rail)
+    local bar = Theme.Rect(body, C.bar)
     bar.Left:Set(body.Left)
     bar.Right:Set(body.Right)
     bar.Top:Set(body.Top)
@@ -4653,7 +4659,7 @@ end
 
 --- The line along the bottom: what this game is, and whether FAF and our servers are reached.
 local function BuildStatusBar(launcher, body)
-    local bar = Theme.Rect(body, C.rail)
+    local bar = Theme.Rect(body, C.bar)
     bar.Left:Set(body.Left)
     bar.Right:Set(body.Right)
     bar.Bottom:Set(body.Bottom)
@@ -4800,9 +4806,6 @@ local function BuildStatusBar(launcher, body)
     return status
 end
 
--- Over the battle: the dark layer between the world and the pages (82 %; the panels' glass adds its own).
-kBattleDim = 'd0040a10'
-
 local function Build(launcher)
     local root = launcher.root or UIUtil.CreateScreenGroup(GetFrame(0), 'Launcher ScreenGroup')
     launcher.root = root
@@ -4815,8 +4818,20 @@ local function Build(launcher)
     Theme.SetGlass(launcher.battle)
     if launcher.battle then
         -- The battle shows through, darkened enough for text set straight on a page (lists, captions, the thin
-        -- lines between rows) to read; Watch the battle clears it.
-        launcher.dim = Theme.Fill(root, kBattleDim)
+        -- lines between rows) to read, by the look's dark layer (look.lua battleDim); Watch the battle clears it.
+        -- In Modern the world is blurred under it too, as the mockup's ground is (with the remastered look's glass,
+        -- backdrop.lua); Metal's holo window blurs its own.
+        launcher.blur = nil
+        if Look.Modern() then
+            local blur = Group(root, 'launcher world blur')
+            LayoutHelpers.FillParent(blur, root)
+            blur:DisableHitTest()
+            import('/scfa/modules/lua/ui/remaster/backdrop.lua').Add(blur, function(w, h)
+                return { { 0, 0, w, h, 0 } }
+            end)
+            launcher.blur = blur
+        end
+        launcher.dim = Theme.Fill(root, C.battleDim)
         -- The world under it takes no mouse: no hover marks, no selection boxes behind the pages.
         launcher.dim:EnableHitTest()
         launcher.dim.HandleEvent = function(self, event)
@@ -4848,6 +4863,17 @@ local function Build(launcher)
     LayoutHelpers.FillParent(body, root)
     body.Depth:Set(function() return root.Depth() + 10 end)
     launcher.body = body
+    -- Metal: the launcher is one window of the remastered interface, its glass and light tube a little inside the
+    -- screen's edges (remaster/frame.lua 'holo'), the bars and pages inside it.
+    if Look.Metal() and Frame.Has('holo', 'uef') then
+        local margin = Theme.Low() and 4 or 14
+        body.Left:Set(function() return root.Left() + Scale(margin) end)
+        body.Top:Set(function() return root.Top() + Scale(margin) end)
+        body.Right:Set(function() return root.Right() - Scale(margin) end)
+        body.Bottom:Set(function() return root.Bottom() - Scale(margin) end)
+        Theme.SizeFromEdges(body)
+        launcher.window = Frame.Attach(body, 'holo', 'uef', -1)
+    end
 
     -- Motion (anim.lua): one frame update for every tween.
     Anim.Attach(root)
@@ -5398,6 +5424,50 @@ function CreateUI(buildFafMenu)
             end)
         end
     end
+    -- /launcherlooktour <seconds>: shows every page one after another, each for that long, and logs each (a test
+    -- hook: the look's screenshots are taken from the log).
+    local tour = GetCommandLineArg('/launcherlooktour', 1)
+    if tour and not rawget(_G, 'ScfaLookTourStarted') then
+        rawset(_G, 'ScfaLookTourStarted', true) -- once: the menus built again start no second tour
+        ForkThread(function()
+            local each = tonumber(tour[1]) or 6
+            WaitSeconds(each)
+            for _, page in kPageOrder do
+                if current ~= launcher then
+                    return
+                end
+                local ok = pcall(function() launcher:ShowPage(page) end)
+                LOG('LAUNCHER LOOK TOUR: ' .. page .. ' (' .. Look.Name() .. (ok and '' or ', failed') .. ')')
+                WaitSeconds(each)
+            end
+            local entry = 'missing'
+            for _, item in (import('/lua/options/options.lua').options.ui or {}).items or {} do
+                if item.key == 'scfa_launcher_look' then
+                    entry = 'in Interface, default ' .. tostring(item.default)
+                end
+            end
+            LOG('LAUNCHER LOOK TOUR: option scfa_launcher_look ' .. entry)
+            -- /launcherlookswitch <look>: then the look chosen as in the options (the entry's own set), the menus built
+            -- again in it
+            local switch = GetCommandLineArg('/launcherlookswitch', 1)
+            if switch and switch[1] then
+                for _, item in (import('/lua/options/options.lua').options.ui or {}).items or {} do
+                    if item.key == 'scfa_launcher_look' then
+                        item.set(item.key, switch[1], false)
+                    end
+                end
+                WaitSeconds(each)
+                local now = Current()
+                if now then
+                    pcall(function() now:ShowPage('online') end)
+                end
+                LOG('LAUNCHER LOOK TOUR: switched (' .. Look.Name() .. ', launcher built again ' ..
+                    tostring(now ~= launcher) .. ')')
+                WaitSeconds(each)
+            end
+            LOG('LAUNCHER LOOK TOUR: done')
+        end)
+    end
 end
 
 --- The launcher on screen now, or false.
@@ -5777,7 +5847,7 @@ function TestWalk()
                 options:Set(preset, 'balanced')
                 Step('preset: balanced picked, pending ' .. Pending())
                 -- High: every addition on, FAF's fidelity and shadow quality at their top, the Lua rows (hdr, sky_sim)
-                -- with it; one of those changed by hand shows Custom; Balanced leaves fidelity as it is
+                -- with it; one of those changed by hand shows Custom; each level also sets FAF's quality rows (fidelity, shadows)
                 local fidelity = logic.FindOptionItem('fidelity')
                 options:Set(preset, 'high')
                 Step('preset: high picked, pending ' .. Pending())
