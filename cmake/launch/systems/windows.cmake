@@ -10,6 +10,12 @@ set(SCFA_LAUNCHER cmake -P tools/release/windows/scfa-launch.cmake --)
 set(SCFA_GAME src/main_x64.exe)
 set(SCFA_HEADLESS src/headless_x64.exe)
 
+# What `build` makes alone: the target of CMake, then the program in the build folder.
+set(SCFA_BUILDS_game scfa_main ${SCFA_GAME})
+set(SCFA_BUILDS_server server src/server_x64.exe)
+set(SCFA_BUILDS_headless headless ${SCFA_HEADLESS})
+set(SCFA_BUILDS_editor scfa_editor src/editor/ScfaEditor_x64.exe)
+
 # The variables that name other folders to the launcher.
 set(SCFA_GAME_FOLDERS "SCFA_DATA_DIR. FAF's client names the others in its fa_path.lua")
 

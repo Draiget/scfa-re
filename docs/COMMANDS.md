@@ -14,7 +14,8 @@ The groups follow what you want to do. [COMMAND-REFERENCE.md](COMMAND-REFERENCE.
 
 | `dev` | `release` | `debug` | What it does |
 |---|---|---|---|
-| `scfa build dev` | `scfa build release` | `scfa build debug` | builds the game |
+| `scfa build dev` | `scfa build release` | `scfa build debug` | builds the game and the server |
+| `scfa build dev headless` | `scfa build release headless` | `scfa build debug headless` | builds one program alone: `game`, `server`, `headless` or, on Windows, `editor` |
 | `scfa play dev` | `scfa play release` | `scfa play debug` | builds the game and starts it |
 | `scfa test dev` | `scfa test release` | `scfa test debug` | builds the tests and runs them ¹ |
 | `scfa test replays dev` | `scfa test replays release` | `scfa test replays debug` | plays recorded games and compares the checksums |
@@ -263,6 +264,7 @@ In each of the three stretches the checksums of the simulation for 500 beats fro
 | **An option that no file reads stops `build`, each time** | CMake names it only the first time in a folder, and a misspelt one did nothing from then on | `Programs.AMisspeltOptionIsRefusedEachTime` |
 | **`build` takes the type off an option, and no pattern in its name** | CMake does not see that a declared option was read when it came with a type, and would refuse a right one; with a `*` it would forget every option that fits | `Programs.AnOptionReachesConfigureWithoutItsType`, `Programs.StopAtAWordThatTheyDoNotKnow` |
 | **`--dry-run` counts behind the kind too, and a word in the wrong place is refused** | both went to the game or to `ctest`, which say nothing of a word that they do not know: a look at the steps started a build, and `play debug` with a processor started another game than asked for | `Programs.ADryRunMayStandBehindTheKindOfBuild`, `Programs.AWordInTheWrongPlaceIsRefused`; a new word of a command is read before the rest is handed on |
+| **`build` makes one program alone when you name it, and says where it is** | headless was built only inside `test replays` and `profile`, the map editor by no command, and nothing said that `build` makes the server too | `Programs.BuildTakesOneProgram`; a new program is a line `SCFA_BUILDS_<program>` in `cmake/launch/systems/<system>.cmake` of each system that has it |
 | **A recorded game that differs fails `test replays`** | the sim says it in a line of its log, and the tools find it by its words: when only one of the two changed, every game passed | `Programs.AGameThatDiffersFailsTestReplays`; the words are in [`SimChecksumMessage.h`](../src/moho/sim/SimChecksumMessage.h) and [`replayfile.py`](../tools/replay-parity/replayfile.py) |
 | **Each command stands in one group,** the same in `help` and in the guides | whoever looks for a command knows what he wants to do, not its name | `Group:` at the head of its file; `CommandRules.EachStandsInItsGroup` |
 | **The kind of build is asked for, never assumed,** and means the same behind every command | a game of the wrong kind looks like a slow engine, and tests of the wrong kind like right ones | a new kind is a row for each command in [`kinds.cmake`](../cmake/launch/kinds.cmake), and its build presets for three systems; `CommandRules.EachKindOfBuildIsBehindEachCommandThatAsks`, and for the lines that people copy `GuideRules.EachCommandHasItsKindOfBuild` |

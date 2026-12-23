@@ -355,6 +355,9 @@ TEST(
     "build --dry-run release -DSCFA_*=ON",
     "build --dry-run dev -DSCFA_MODE=PLAIN",
     "build --dry-run dev -DSCFA_MODE:INTERNAL=PLAIN",
+    "build --dry-run dev server headless",
+    "build --dry-run dev launcher",
+    "build --dry-run test server",
     "package --dry-run -DSCFA_COMPILER_CACHE=ON"
   };
   for (const auto& entry : std::filesystem::recursive_directory_iterator(commands)) {
@@ -405,6 +408,43 @@ TEST(
     "-P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- --dry-run test release -R launch"
   );
   EXPECT_TRUE(own.contains("cmake --build")) << own;
+}
+
+// Each system builds each of its programs alone, says where it is, and hands -D on to configure. Only Windows has the
+// map editor.
+TEST(
+  Programs,
+  BuildTakesOneProgram
+)
+{
+  const std::string script = " -P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- ";
+  constexpr std::array<std::array<const char*, 4>, 10> kCases{{
+    {"windows-x64", "game", "scfa_main", "src/main_x64.exe"},
+    {"windows-x64", "server", "server", "src/server_x64.exe"},
+    {"windows-x64", "headless", "headless", "src/headless_x64.exe"},
+    {"windows-x64", "editor", "scfa_editor", "src/editor/ScfaEditor_x64.exe"},
+    {"linux-x64", "game", "scfa_client", "scfa_client"},
+    {"linux-x64", "server", "server", "server"},
+    {"linux-x64", "headless", "headless", "headless"},
+    {"macos-arm64", "game", "scfa_client", "scfa_client"},
+    {"macos-arm64", "server", "server", "server"},
+    {"macos-arm64", "headless", "headless", "headless"},
+  }};
+  for (const auto& [host, program, target, file] : kCases) {
+#if !SCFA_PLATFORM_MACOS
+    if (std::string(host) == "macos-arm64") {
+      continue; // its file asks for Xcode's tools first
+    }
+#endif
+    const std::string words = std::string("build dev ") + program + " -DSCFA_UI_TEXTURES=OFF";
+    const std::string said = rules::Prints("-DSCFA_HOST=" + std::string(host) + script + "--dry-run " + words);
+    const std::string preset = std::string(host) + "-dev";
+    EXPECT_TRUE(said.contains(" --target " + std::string(target) + "\n")) << host << " " << words << ": " << said;
+    EXPECT_TRUE(said.contains("-DSCFA_UI_TEXTURES=OFF")) << host << " " << words << ": " << said;
+    EXPECT_TRUE(said.contains("build/" + preset + "/" + file + "\n")) << host << " " << words << ": " << said;
+  }
+  const std::string editor = rules::Prints("-DSCFA_HOST=linux-x64" + script + "--dry-run build dev editor");
+  EXPECT_TRUE(editor.contains("There is no editor for Linux") && !editor.contains("cmake --build")) << editor;
 }
 
 // Each was taken without a word: the game got the first two and ignored them, and the last ones built every package and

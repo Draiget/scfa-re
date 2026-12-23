@@ -16,7 +16,7 @@ Which command to use, which settings you may change, and which nobody may. It ho
 | make the package that people download | `scfa package` | [each package](#the-game-that-people-download) from its sources, and looks into it |
 | see which lines the tests reach | `scfa coverage` | a build of its own, with counters |
 
-A command builds with a preset of [`CMakePresets.json`](../CMakePresets.json), and an editor that opens the same preset builds the same. x86, the map editor and the copy into FAF's folder are for [`build.ps1`](../README.md#windows-1).
+A command builds with a preset of [`CMakePresets.json`](../CMakePresets.json), and an editor that opens the same preset builds the same. One program alone is `scfa build dev server`, `headless` or, on Windows, `editor`. x86 and the copy into FAF's folder are for [`build.ps1`](../README.md#windows-1).
 
 **Conclusion:** take the command, not a `cmake` line of your own. Then the settings, the cache and the number of jobs are those that were tested.
 

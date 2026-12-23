@@ -623,9 +623,9 @@ function(scfa_build_command out preset)
   set(${out} "${build}" PARENT_SCOPE)
 endfunction()
 
-# Builds only <target> with the settings of <profile>.
+# Builds only <target> with the settings of <profile>; the other arguments go to configure.
 function(scfa_build_target profile target)
-  scfa_configure("${profile}" build)
+  scfa_configure("${profile}" build ${ARGN})
   scfa_run_logged("" "${SCFA_HOST}-${profile}-build" ${build} --target "${target}")
 endfunction()
 

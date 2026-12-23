@@ -179,7 +179,7 @@ Exit:      The game's own status, or that of the step that failed.
 Systems: Linux, macOS, Windows
 
 ```text
-build dev|release|debug [-D...]: builds the game, and starts nothing
+build dev|release|debug [<program>] [-D...]: builds the game, and starts nothing
 
 Group:     Change the engine
 For:       A build without starting it, for example after a change.
@@ -192,6 +192,13 @@ Arguments: dev      the game for daily work: optimized, without
            release  the game, optimized, as players get it. Its build folder is
                     called play
            debug    the game, not optimized: to look for a fault
+           Behind the kind one program, to build only that. Without it these
+           are the game and the server.
+           game       what `play` starts
+           server     the dedicated server, which hosts games
+           headless   the game without a window, which plays a replay and
+                      compares its checksums
+           editor     the map editor, on Windows
            Or what another command builds, a build preset
            <os>-<arch>-<name> of CMakePresets.json:
              test    every test program, for `test release`
@@ -204,12 +211,12 @@ Arguments: dev      the game for daily work: optimized, without
            back with the next command. What the toolchain file reads, like
            another compiler, and SCFA_DEPENDENCIES_DIR count for every profile
            when release has them.
-Example:   scfa build debug
+Example:   scfa build dev headless
 Time:      Long in a new folder, where the shader compiler is built from
            source too; later only what changed.
 Results:   In build/<os>-<arch>-dev, -play for release, or -debug: the
-           game's program, and CMakeFiles/CMakeConfigureLog.yaml with what
-           configure tried.
+           programs, and CMakeFiles/CMakeConfigureLog.yaml with what
+           configure tried. For one program the last line says where it is.
 Exit:      0, or the status of the step that failed.
 ```
 
