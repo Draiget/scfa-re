@@ -22,6 +22,10 @@ bool moho::ui_TransportPreOrders = false;
 /// orders targets doesn't block building placement, so a replacement can be queued behind the reclaim.
 bool moho::ui_QueueOverReclaim = false;
 
+/// Added in our engine implementation (`ui_QueueOverDying`): a dead structure whose body is still there doesn't block
+/// building placement, so its replacement can be queued while it falls.
+bool moho::ui_QueueOverDying = false;
+
 namespace
 {
   // Client-side transport pre-order state, keyed by entity id so `sizeof(UserUnit)` stays 0x3E8.
@@ -2344,29 +2348,29 @@ namespace
   }
 
   /**
-   * Added in our engine implementation (`ui_QueueOverReclaim`): the switch is on and every player still in this
-   * lockstep game announced `EPeerFeature::QueueOverReclaim`. A game alone always has; a player on another engine, or
-   * any server game (its roster carries no announcements), keeps the placement check as everyone else has it.
+   * Added in our engine implementation (`ui_QueueOverReclaim`, `ui_QueueOverDying`): every player still in this
+   * lockstep game announced `feature`. A game alone always has; a player on another engine, or any server game (its
+   * roster carries no announcements), keeps the placement check as everyone else has it.
    */
-  [[nodiscard]] bool QueueOverReclaimActive()
+  [[nodiscard]] bool EveryPlayerHas(
+    const moho::EPeerFeature feature
+  )
   {
-    if (!moho::ui_QueueOverReclaim) {
-      return false;
-    }
     moho::ISTIDriver* const driver = moho::WLD_GetDriver();
     moho::CClientManagerImpl* const manager = driver != nullptr ? driver->GetClientManager() : nullptr;
     if (manager == nullptr || manager->mPeerFeatures == nullptr) {
       return false;
     }
     std::scoped_lock lock(manager->mLock);
-    return manager->mPeerFeatures->EveryPlayerSupports(*manager, moho::EPeerFeature::QueueOverReclaim);
+    return manager->mPeerFeatures->EveryPlayerSupports(*manager, feature);
   }
 } // namespace
 
 /**
  * Runs world-space placement validation, then rejects placements that overlap visible static or still-being-built unit
  * skirts or queued mobile-build command skirts. With `ui_QueueOverReclaim` on in a game whose players all announce
- * `EPeerFeature::QueueOverReclaim`, a unit that one of this client's queued reclaim orders targets doesn't block.
+ * `EPeerFeature::QueueOverReclaim`, a unit that one of this client's queued reclaim orders targets doesn't block; with
+ * `ui_QueueOverDying` and `EPeerFeature::QueueOverDying`, neither does a dead one whose body is still there.
  */
 bool moho::USERUNIT_CanBeBuiltAt(
   CWldSession& session,
@@ -2435,7 +2439,15 @@ bool moho::USERUNIT_CanBeBuiltAt(
       if (nearbyUnit->GetSkirt(&nearbySkirt)->Overlaps(candidateSkirt)) {
         // Added in our engine implementation (`ui_QueueOverReclaim`): a structure being reclaimed on our orders will
         // be gone before the queued build reaches it.
-        if (ui_QueueOverReclaim && HasQueuedReclaimOn(session, nearbyEntity) && QueueOverReclaimActive()) {
+        if (
+          ui_QueueOverReclaim && HasQueuedReclaimOn(session, nearbyEntity) &&
+          EveryPlayerHas(EPeerFeature::QueueOverReclaim)
+        ) {
+          continue;
+        }
+        // Added in our engine implementation (`ui_QueueOverDying`): nothing brings a dead unit back, so its place gets
+        // free once its body is gone.
+        if (ui_QueueOverDying && nearbyUnit->IsDead() && EveryPlayerHas(EPeerFeature::QueueOverDying)) {
           continue;
         }
         return false;

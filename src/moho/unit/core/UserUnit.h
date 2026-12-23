@@ -40,6 +40,7 @@ namespace moho
 {
   extern bool ui_TransportPreOrders;
   extern bool ui_QueueOverReclaim;
+  extern bool ui_QueueOverDying;
   struct SSTIEntityVariableData;
   enum class EUnitCommandType : std::int32_t;
   class UserEntity;

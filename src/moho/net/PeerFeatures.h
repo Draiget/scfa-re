@@ -62,6 +62,9 @@ namespace moho
     /// Issue #725: this client keeps a seat for each carried player and lets one take it mid-game from a save
     /// (announced with `Rejoin`, whose links and save it uses).
     Takeover = 13,
+    /// Every build since Queue Over Dying Structures (`ui_QueueOverDying`): its placement over a destroyed structure
+    /// whose body is still there is allowed only in a lockstep game where every player still in it announces this.
+    QueueOverDying = 14,
   };
 
   /// The feature's name as the lobby script sees it in `CLobby.GetPeers`' `features` table; nullptr for a bit this
@@ -203,7 +206,8 @@ namespace moho
     [[nodiscard]] bool EveryoneSupports(CClientManagerImpl& manager, EPeerFeature feature) const;
 
     /// `EveryoneSupports` in a lockstep game only: false for a manager with no local client of its own, as a server
-    /// game's (its players are a roster with no announcements, so `EveryoneSupports` would find no one to ask).
+    /// game's (its players are a roster with no announcements, so `EveryoneSupports` would find no one to ask). With
+    /// others in the game, only once this client has announced the feature to them too: every player has it, or none.
     [[nodiscard]] bool EveryPlayerSupports(CClientManagerImpl& manager, EPeerFeature feature) const;
 
     /// This client's link to `clientIndex` was lost, and the seat is held.
@@ -270,6 +274,8 @@ namespace moho
     void OfferRejoinToLauncher(CClientManagerImpl& manager);
 
     std::vector<SPeer> mPeers;
+    /// The features `Announce` has told the peers; none with net_PeerFeatures off.
+    std::uint64_t mAnnouncedMask{0};
     bool mRejoinOffered{false};
   };
 } // namespace moho
