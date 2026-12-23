@@ -50,6 +50,7 @@ cbuffer GrassConstants : register(b0)
                        // sand, dirt and the like, -1 a layer its name doesn't tell: the lit colour decides there);
                        // Layers[2].y: 1 when the eighth stratum is a layer (the 1xx and 2xx shaders read it as roughness);
                        // Layers[2].z: 1 when StratumMaskB holds the second mask (strata 5-8 are empty without it)
+    float4 Sun;        // the map's sun direction (towards it), then 1 when stones and ice shards are drawn
 };
 
 struct GrassTuft
@@ -155,6 +156,18 @@ float GrassSnowLikeness(float3 c)
     return max(grey, blue);
 }
 
+// How much the lit ground reads as bare earth or rock, where stones lie: not green, not snow, neither black nor
+// strongly coloured (sand and dirt are dull, rock grey).
+float GrassStoneLikeness(float3 c)
+{
+    const float high = max(c.r, max(c.g, c.b));
+    const float low = min(c.r, min(c.g, c.b));
+    if (high <= 0.04) {
+        return 0.0;
+    }
+    return saturate((0.55 - (high - low) / high) / 0.25) * saturate((high - 0.06) / 0.08);
+}
+
 float4 GrassMaskAt(Texture2D<float4> mask, float2 uv)
 {
     uint width;
@@ -174,7 +187,8 @@ float4 GrassMaskAt(Texture2D<float4> mask, float2 uv)
 // How much the ground at xz is grass, from the map's layers and not the light on them, so a shadow passing over a
 // meadow takes no grass away: each layer covers the ones under it by its mask, as the terrain blends them. A layer
 // whose name doesn't tell (Layers -1) asks the lit colour, as the whole map did before.
-float GrassMaterial(float2 xz, float3 colour)
+// `rock`: the share of layers that are rock (Layers 0), where GrassCullCS lays stones whatever the colour.
+float GrassMaterial(float2 xz, float3 colour, out float rock)
 {
     const float2 uv = saturate(xz / max(Strata.yz, 1.0));
     const float4 a = GrassMaskAt(StratumMaskA, uv);
@@ -191,6 +205,7 @@ float GrassMaterial(float2 xz, float3 colour)
     float left = 1.0;
     float known = 0.0;
     float unknown = 0.0;
+    rock = 0.0;
     [unroll] for (int i = 7; i >= -1; --i) {
         const float weight = (i >= 0 ? masks[max(i, 0)] : 1.0) * left;
         const uint k = (uint)(i + 1);
@@ -199,12 +214,19 @@ float GrassMaterial(float2 xz, float3 colour)
             unknown += weight;
         } else {
             known += weight * grass;
+            rock += grass < 0.5 ? weight : 0.0;
         }
         if (i >= 0) {
             left *= 1.0 - masks[i];
         }
     }
     return saturate(known * (1.0 - GrassSnowLikeness(colour)) + unknown * GrassLikeness(colour));
+}
+
+float GrassMaterial(float2 xz, float3 colour)
+{
+    float rock;
+    return GrassMaterial(xz, colour, rock);
 }
 
 // One mark per 2x2 pixels of the view: how much the decals changed the ground there (the cull looks a few pixels
@@ -332,14 +354,44 @@ void GrassCullCS(uint3 id : SV_DispatchThreadID)
     if (decal > 0.9) {
         return;
     }
-    const float grassy = (Strata.x > 0.5 ? GrassMaterial(xz, colour) : GrassLikeness(colour)) * (1.0 - decal);
+    float rock = 0.0;
+    const float grassy = (Strata.x > 0.5 ? GrassMaterial(xz, colour, rock) : GrassLikeness(colour)) * (1.0 - decal);
     // The meadow grows in clumps a few units across with thin grass and gaps between, turned off the map's grid.
     const float2 turned = float2(dot(xz, float2(0.8, 0.6)), dot(xz, float2(-0.6, 0.8)));
     const float meadow = GrassPatchNoise(turned / 2.6) * 0.7 + GrassPatchNoise(turned / 0.9 + 13.0) * 0.3;
     const float clump = saturate((meadow - 0.3) / 0.35);
     // Fewer (and, in GrassVS, wider) tufts as they shrink on screen: far meadow reads as soft clumps, not specks.
     const float lod = smoothstep(4.0, 14.0, pixels);
+    // A cell the grass leaves empty may hold a stone on bare ground or, on snow, a snow-capped stone or a few ice
+    // shards: far sparser than tufts, in clusters of their own (GrassVS draws them by kind).
+    float kind = 0.0;
     if (pick >= Tuft.y * grassy * fadeIn * fadeOut * lerp(0.12, 1.0, clump) * lerp(0.4, 1.0, lod)) {
+        if (Sun.w < 0.5) {
+            return;
+        }
+        const float snowy = GrassSnowLikeness(colour) * (1.0 - decal);
+        // bare ground by its colour, or a rock layer that doesn't look green (a rough grass texture can read as
+        // rock), where the stones lie twice as thick
+        rock *= 1.0 - GrassLikeness(colour);
+        const float plain = (1.0 - grassy) * GrassStoneLikeness(colour);
+        const float bare = max(plain, rock) * (1.0 - snowy) * (1.0 - decal);
+        const float stones = saturate((GrassPatchNoise(turned / 3.3 + 41.0) - 0.4) / 0.3);
+        // a few in a hundred empty cells (a tenth of a unit each), else sand, dry soil and snowed-over meadows read
+        // as a scree; on snow, a third of them ice shards
+        const float keep = stones * fadeIn * fadeOut * lerp(0.4, 1.0, lod);
+        const float pickStone = GrassHash(cell + 29.7);
+        if (pickStone < 0.04 * (1.0 + rock) * keep * bare) {
+            kind = 1.0;
+        } else if (pickStone < 0.05 * keep * snowy) {
+            kind = GrassHash(cell + 51.3) < 0.35 ? 3.0 : 2.0;
+        } else {
+            return;
+        }
+    }
+    // pebbles on bare ground the smallest, snowed stones a little larger, ice shards the tallest; a stone under the
+    // smallest drawn size on screen (the tuft's own test used a full tuft's height) is left out, not a flickering speck
+    const float stoneSize = (kind > 2.5 ? 1.2 : (kind > 1.5 ? 0.55 : 0.4)) * lerp(0.35, 1.1, seed * seed);
+    if (kind > 0.5 && pixels * stoneSize < Wind.w) {
         return;
     }
 
@@ -351,9 +403,10 @@ void GrassCullCS(uint3 id : SV_DispatchThreadID)
     GrassTuft tuft;
     tuft.foot = foot;
     // tallest in the middle of a clump, short in the thin grass between, lower where the ground is less grassy
-    tuft.height = Tuft.x * grow * lerp(0.55, 1.0, seed) * lerp(0.45, 1.0, clump) * lerp(0.6, 1.0, grassy);
+    tuft.height = kind > 0.5 ? Tuft.x * grow * stoneSize
+                             : Tuft.x * grow * lerp(0.55, 1.0, seed) * lerp(0.45, 1.0, clump) * lerp(0.6, 1.0, grassy);
     tuft.colour = colour;
-    tuft.seed = seed + Look.w; // the ring's number in the whole part
+    tuft.seed = seed + Look.w + kind * 16.0; // the ring's number in the whole part, the kind sixteen rings apart
     GrassOut[slot] = tuft;
 }
 
@@ -362,6 +415,77 @@ struct GrassVertex
     float4 position : SV_Position;
     float3 colour : COLOR0;
 };
+
+// A stone or a cluster of ice shards from the tuft's vertices: each of the six blades is one wedge round the middle
+// (its two sides the wedge's two corners), its four height steps the ground ring, a wider ring low down, a narrower
+// one higher and the top. A stone is a lumpy boulder, shaded on its facets by the map's sun from the ground's own lit
+// colour; a snow-capped one is dark rock under a ragged white cap. Ice shards are three thin tilted spikes (every
+// other wedge), pale blue and brighter toward the tip.
+float4 GrassStonePosition(GrassTuft tuft, float kind, uint blade, uint step, float side, out float3 colour)
+{
+    const float seed = tuft.seed;
+    const bool ice = kind > 2.5;
+    const float corner = (float)blade + (side > 0.0 ? 1.0 : 0.0);
+    float angle = corner / GRASS_BLADES * 6.2831853 + seed * 6.2831853;
+    const float height = tuft.height;
+    float3 local;
+    float3 normal;
+    if (ice) {
+        // shard k uses wedges 2k and 2k + 1; its foot a small triangle, its tip leaning out
+        const float shard = floor((float)blade * 0.5);
+        const float shardSeed = frac(seed * 9.31 + shard * 0.37);
+        const float2 out2 = float2(cos(shard * 2.09 + seed * 6.28), sin(shard * 2.09 + seed * 6.28));
+        const float tall = height * lerp(0.6, 1.4, shardSeed);
+        const float t = (float)step / 3.0;
+        const float width = height * 0.18 * (1.0 - t);
+        float2 around;
+        sincos(angle * 1.7 + shard, around.y, around.x);
+        const float2 base = out2 * height * 0.25 * shardSeed;
+        local = float3(base.x + around.x * width + out2.x * tall * 0.35 * t, tall * t,
+                       base.y + around.y * width + out2.y * tall * 0.35 * t);
+        normal = normalize(float3(around.x, 0.4, around.y));
+    } else {
+        // radius per ring: ground, the wide shoulder, the narrower top ring; a lump per corner from its own hash
+        static const float kRadius[4] = {0.8, 0.9, 0.55, 0.12};
+        static const float kRise[4] = {0.0, 0.5, 0.88, 1.0};
+        const float lump = lerp(0.75, 1.2, GrassHash(float2(corner, seed * 31.0 + (float)step)));
+        const float r = height * 0.75 * kRadius[min(step, 3u)] * lump;
+        const float squash = lerp(0.7, 1.15, frac(seed * 5.7));
+        float2 dir;
+        sincos(angle, dir.y, dir.x);
+        local = float3(dir.x * r, height * squash * kRise[min(step, 3u)], dir.y * r);
+        // One normal per wedge (from its middle), so the stone shows flat facets and not a smooth dome: steep near
+        // the ground, flat on top.
+        float2 middle;
+        sincos(((float)blade + 0.5) / GRASS_BLADES * 6.2831853 + seed * 6.2831853, middle.y, middle.x);
+        const float up = lerp(0.3, 1.0, (float)step / 3.0);
+        normal = normalize(float3(middle.x * (1.0 - up), up, middle.y * (1.0 - up)));
+    }
+    const float3 world = tuft.foot + local;
+    // Lit from the ground's colour (already lit by the sun and in any shadow there): brighter on facets that face the
+    // sun, darker on those turned away and at the foot.
+    const float facingSun = dot(normal, normalize(Sun.xyz));
+    const float shade = lerp(0.45, 1.25, saturate(facingSun * 0.6 + 0.4)) * lerp(0.7, 1.0, saturate((float)step));
+    const float grey = dot(tuft.colour, float3(0.3, 0.59, 0.11));
+    if (ice) {
+        colour = lerp(float3(0.62, 0.78, 0.92), float3(0.92, 0.97, 1.0), (float)step / 3.0) * grey * 1.1 * shade;
+    } else {
+        // pebble: a little greyer and darker than the earth it lies on, so it sits in it; with snow, a capped rock
+        float3 stone = lerp(grey.xxx, tuft.colour, 0.7) * 0.75 * shade;
+        if (kind > 1.5) {
+            // Dark rock out of the snow (snow is about three times as bright as grey rock), white only on the top
+            // ring and, on some wedges, partway down: a cap with a ragged edge.
+            const float rock = lerp(0.24, 0.34, frac(seed * 3.1));
+            const float reach = GrassHash(float2((float)blade, seed * 17.0)) < 0.4 ? 1.0 : 2.0;
+            const float cap = (float)step >= reach ? 1.0 : 0.0;
+            stone = lerp(tuft.colour * rock * shade * float3(0.95, 0.97, 1.0),
+                         tuft.colour * lerp(0.85, 1.05, saturate(facingSun + 0.5)), cap);
+        }
+        colour = stone;
+    }
+    colour = Look.x > 0.5 ? float3(0.0, 1.0, 1.0) : colour;
+    return mul(float4(world, 1.0), ViewProjection);
+}
 
 GrassVertex GrassVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
 {
@@ -372,8 +496,11 @@ GrassVertex GrassVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
         return result; // past the list's capacity: the count can run over it, the tufts can't
     }
     GrassTuft tuft = GrassTufts[instance];
+    // the ring's number and the kind (GrassCullCS): 0 a grass tuft, 1 a stone, 2 a snow-capped stone, 3 ice shards
+    const float whole = floor(tuft.seed);
+    const float kind = floor(whole / 16.0);
     // a tuft spreads over its cell: wider in the rings further out, where the cells are larger
-    const float spread = Rings.x * exp2(floor(tuft.seed));
+    const float spread = Rings.x * exp2(whole - kind * 16.0);
     tuft.seed = frac(tuft.seed);
     const uint blade = vertex / GRASS_BLADE_VERTS;
     const uint corner = vertex % GRASS_BLADE_VERTS;
@@ -384,21 +511,32 @@ GrassVertex GrassVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
     const uint step = kStep[corner];
     const float along = (float)step / 3.0;
 
+    if (kind > 0.5) {
+        result.position = GrassStonePosition(tuft, kind, blade, step, kSide[corner], result.colour);
+        return result;
+    }
+
     const float bladeSeed = frac(tuft.seed * 7.13 + (float)blade * 0.618);
     const float turn = (tuft.seed + (float)blade / GRASS_BLADES) * 6.2831853 + bladeSeed * 1.3;
     float2 facing;
     sincos(turn, facing.y, facing.x);
     const float2 across = float2(-facing.y, facing.x);
-    const float height = tuft.height * lerp(0.65, 1.0, bladeSeed);
+    // Three kinds of tuft: grass; broad-leaf weeds in clusters of their own (a few wide, short leaves lying outward,
+    // darker green); dry stalks, mostly in the dry patches (thin, tall and nearly straight, straw with a seed head).
+    const float2 xz = tuft.foot.xz;
+    const float dry = smoothstep(0.35, 0.8, GrassPatchNoise(xz * 0.25));
+    const float kindPick = frac(tuft.seed * 41.3);
+    const bool weed = kindPick < 0.04 + 0.4 * smoothstep(0.58, 0.72, GrassPatchNoise(xz * 0.7 + 113.0));
+    const bool stalk = !weed && kindPick > 0.94 - 0.3 * dry;
+    const float height = tuft.height * lerp(0.65, 1.0, bladeSeed) * (weed ? 0.55 : (stalk ? 1.35 : 1.0));
     // the blades spread from a root as wide as a third of the tuft's height (or its cell) and lean out, curving more
     // toward the tip: a bush that reads from above, not a needle
-    const float2 root = facing * max(spread * 0.45, height * 0.3) * lerp(0.3, 1.0, bladeSeed);
+    const float2 root = facing * max(spread * 0.45, height * 0.3) * lerp(0.3, 1.0, bladeSeed) * (stalk ? 0.4 : 1.0);
     // leaning well over, so the blades show from the game's steep camera and not only as dots
-    const float lean = lerp(0.3, 0.8, frac(bladeSeed * 3.7)) * height;
+    const float lean = lerp(0.3, 0.8, frac(bladeSeed * 3.7)) * height * (weed ? 1.6 : (stalk ? 0.3 : 1.0));
     float2 offset = root + facing * lean * along * along;
 
     // Wind: a slow gust over the ground plus the blade's own flutter; more toward the tip.
-    const float2 xz = tuft.foot.xz;
     const float gust = sin(Tuft.w * 1.3 + dot(xz, Wind.xy) * 0.9) * 0.5 + 0.5;
     const float flutter = sin(Tuft.w * 4.1 + bladeSeed * 6.28 + xz.x * 2.1);
     offset += Wind.xy * (gust * 0.8 + flutter * 0.2) * Wind.z * height * along * along;
@@ -415,9 +553,12 @@ GrassVertex GrassVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
     // enough on screen that a head is more than a speck; a head's top stays wide instead of tapering to a point.
     const float clump = smoothstep(0.62, 0.7, GrassPatchNoise(xz * 0.45 + 71.0));
     const float flowerSeed = frac(bladeSeed * 13.7 + tuft.seed * 5.3);
-    const bool flower = clump * contrast > 0.3 && flowerSeed < 0.3;
-    const float taper = flower && step >= 2 ? 0.55 : 1.0 - along * 0.85;
-    const float width = max(height * 0.2, pixelSize * 1.2) * lerp(2.5, 1.0, lod) * taper;
+    const bool flower = !weed && !stalk && clump * contrast > 0.3 && flowerSeed < 0.3;
+    // a weed's leaf is widest in its middle and rounded at the tip; a stalk's seed head is its widest part
+    const float leaf = step == 1 ? 1.0 : (step == 2 ? 0.75 : 0.0);
+    const float taper = (flower || stalk) && step >= 2 ? 0.55 : (weed ? leaf : 1.0 - along * 0.85);
+    const float bladeWidth = height * (weed ? 0.55 : (stalk ? 0.08 : 0.2));
+    const float width = max(bladeWidth, pixelSize * 1.2) * lerp(2.5, 1.0, lod) * taper;
     offset += across * width * 0.5 * kSide[corner];
 
     const float3 world = tuft.foot + float3(offset.x, rise, offset.y);
@@ -434,10 +575,19 @@ GrassVertex GrassVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
     const float3 tint = lerp(1.0, lerp(float3(0.95, 1.0, 0.92), float3(1.15, 1.1, 0.7), lift), contrast);
     // Meadow patches a few units across, drier and yellower or lusher and darker than the ground's colour: broad
     // enough to read from the play view as a meadow and not as noise, so they show at any size on screen.
-    const float dry = smoothstep(0.35, 0.8, GrassPatchNoise(xz * 0.25));
     const float lush = GrassPatchNoise(xz * 0.6 + 31.0);
     const float3 patch = lerp(float3(0.82, 0.95, 0.74) * lerp(0.82, 1.05, lush), float3(1.12, 1.05, 0.8), dry);
     float3 colour = vivid * shade * tint * lerp(1.0, patch, lerp(0.7, 1.0, contrast));
+    // a weed's leaves deeper and bluer green, a stalk straw-coloured with a brown seed head (both from the ground's
+    // light, so they sit in its shadow and sun); kept to the ground's colour while the tuft is a speck on screen
+    if (weed) {
+        colour = lerp(colour, colour * float3(0.72, 0.92, 0.78), contrast);
+    } else if (stalk) {
+        // at most about one and a half times the ground's brightness at the tip: brighter reads as frost
+        const float3 hue = step >= 2 ? float3(0.85, 0.62, 0.4) : float3(1.25, 1.05, 0.65);
+        const float3 straw = grey * lerp(0.55, 1.2, lift) * hue;
+        colour = lerp(colour, straw, contrast);
+    }
     // a flower's head is lit as the ground it grows from is
     if (flower && step >= 2) {
         const float light = grey * 1.7;

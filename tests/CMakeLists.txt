@@ -182,6 +182,15 @@ set_target_properties(scfa_shadow_fit_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME shadow_stable_fit COMMAND scfa_shadow_fit_tests)
 set_tests_properties(shadow_stable_fit PROPERTIES LABELS "Render")
 
+# Added in our engine implementation: the interface's bulk copy of retained quads (ui_BulkReplay) flushes where one
+# at a time would. Header only.
+add_executable(scfa_append_capped_tests EXCLUDE_FROM_ALL render/AppendCappedTests.cpp)
+target_include_directories(scfa_append_capped_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_append_capped_tests PRIVATE gtest_main)
+set_target_properties(scfa_append_capped_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME append_capped COMMAND scfa_append_capped_tests)
+set_tests_properties(append_capped PROPERTIES LABELS "Render")
+
 # Added in our engine implementation (issue #553): the Visual preset's decisions (src/moho/render/VisualPreset.cpp):
 # weak graphics cards, the preset table and the preset a profile matches. No device, no Lua.
 add_executable(scfa_visual_preset_tests EXCLUDE_FROM_ALL render/VisualPresetTests.cpp
@@ -268,8 +277,10 @@ add_executable(scfa_touch_tests EXCLUDE_FROM_ALL
   touch/TouchInputTests.cpp touch/TouchStrokeTests.cpp touch/TouchRailTests.cpp touch/TouchDraftTests.cpp
   touch/TouchUndoTests.cpp touch/TouchGriffHandleTests.cpp touch/TouchCoversTests.cpp touch/TouchPageInputTests.cpp
   touch/TapTargetTests.cpp touch/ListDragTests.cpp touch/GriffDraftTests.cpp touch/GriffUndoTests.cpp
+  touch/GriffLassoTests.cpp
   touch/GriffGroupsTests.cpp touch/GriffPlaceTests.cpp touch/GriffTapTests.cpp touch/GriffCameraTests.cpp
-  touch/GriffSkirtsTests.cpp touch/GriffCameraClearTests.cpp touch/HostQueueTests.cpp touch/ScreenSizeTests.cpp
+  touch/GriffCrowdTests.cpp touch/GriffSkirtsTests.cpp touch/GriffCameraClearTests.cpp touch/HostQueueTests.cpp
+  touch/ScreenSizeTests.cpp
   ${CMAKE_SOURCE_DIR}/src/platform/touch/TouchInput.cpp ${CMAKE_SOURCE_DIR}/src/platform/touch/Stroke.cpp
   ${CMAKE_SOURCE_DIR}/src/platform/touch/Rail.cpp ${CMAKE_SOURCE_DIR}/src/platform/touch/Draft.cpp
   ${CMAKE_SOURCE_DIR}/src/platform/touch/PageInput.cpp)
@@ -526,6 +537,14 @@ target_link_libraries(scfa_collector_pool_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_collector_pool_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME collector_pool COMMAND scfa_collector_pool_tests)
 set_tests_properties(collector_pool PROPERTIES TIMEOUT 60 LABELS "Sim")
+
+# Added in our engine implementation: the checksum warning headless reads back is the one the sim writes (issue #864).
+add_executable(scfa_sim_checksum_message_tests EXCLUDE_FROM_ALL sim/SimChecksumMessageTests.cpp)
+target_link_libraries(scfa_sim_checksum_message_tests PRIVATE gtest_main)
+target_include_directories(scfa_sim_checksum_message_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+set_target_properties(scfa_sim_checksum_message_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME sim_checksum_message COMMAND scfa_sim_checksum_message_tests)
+set_tests_properties(sim_checksum_message PROPERTIES TIMEOUT 60 LABELS "Sim")
 
 # Added in our engine implementation: the load records of headless --load-trace (issue #779).
 add_executable(scfa_sim_load_trace_tests EXCLUDE_FROM_ALL sim/SimLoadTraceTests.cpp)
@@ -1133,7 +1152,8 @@ if(SCFA_PLATFORM_WINDOWS)
   # With the launcher's paths as text (issue #522); Linux and macOS: scfa_win32_shim_tests.
   add_executable(scfa_online_tests EXCLUDE_FROM_ALL online/OnlineTests.cpp online/LauncherPathTextTests.cpp
     online/LauncherHandoffTests.cpp online/DiscordPresenceTests.cpp online/HostedGameTests.cpp online/UpdateRulesTests.cpp
-    online/MapGeneratorTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/MapGenerator.cpp
+    online/HostReachTests.cpp online/MapGeneratorTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/MapGenerator.cpp
+    online/FetchedFilesTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/FetchedFiles.cpp
     online/GameFilesUpdateTests.cpp online/ResumableDownloadTests.cpp online/SteamLinkTests.cpp
     online/PhoneShareTests.cpp online/QrCodeTests.cpp
     ${CMAKE_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/SharedMods.cpp
@@ -1168,12 +1188,13 @@ add_test(NAME ui_art COMMAND scfa_ui_art_tests)
 set_tests_properties(ui_art PROPERTIES LABELS "UI")
 
 # The interface's vector shapes (moho/ui/UiShape.h): signed distances, layers and quads the GPU draws them from;
-# its transitions' easing (moho/ui/UiTransition.h); when the busy spinner shows (moho/ui/UiBusy.h); and the list of
-# interface images prefetched while a game loads (moho/render/textures/UiTexturePrefetch.h).
+# its transitions' easing (moho/ui/UiTransition.h); when the busy spinner shows (moho/ui/UiBusy.h); which units show
+# bars (moho/ui/UnitBars.h); and the list of interface images prefetched while a game loads
+# (moho/render/textures/UiTexturePrefetch.h).
 add_executable(
   scfa_ui_shape_tests EXCLUDE_FROM_ALL ui/UiShapeTests.cpp ui/UiShapeLuaTests.cpp ui/UiTransitionTests.cpp
   ui/UiRgbaAtlasTests.cpp ui/UiVecPackTests.cpp ui/UiVecSvgTests.cpp ui/UiRasterCacheTests.cpp ui/UiBusyTests.cpp
-  ui/UiTexturePrefetchTests.cpp
+  ui/UiTexturePrefetchTests.cpp ui/UnitBarsTests.cpp
 )
 target_link_libraries(scfa_ui_shape_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_ui_shape_tests PROPERTIES FOLDER "Tests/UI")

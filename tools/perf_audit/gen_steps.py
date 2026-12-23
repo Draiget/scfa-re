@@ -19,7 +19,7 @@ PRESETS = {
 PRESET = {'lake': 'lake', 'battle': 'wide', 'nuke': 'wide', 'river': 'fall', 'strategic': 'strat'}[scene]
 # every feature of ours at its off value, plus the shared ones at the same value as the baseline build
 OFF = ['sc_FrameTimeClamp 0', 'ren_MaxFps 0', 'ren_FpsLimit 0', 'ren_DynLights 0', 'ren_ShadowFilter 0', 'ren_AmbientOcclusion 0', 'ren_Fxaa 0', 'ren_Sharpen 0',
-       'ren_Grade 0', 'ren_Taa 0', 'ren_RenderScale 1', 'ren_SoftParticles 0', 'ren_ParticleLowRes 0', 'ren_WaterQuality 0', 'ren_WaterSSR 0', 'ren_WaterCaustics 0',
+       'ren_Grade 0', 'ren_Taa 0', 'ren_RenderScale 1', 'ren_SoftParticles 0', 'ren_ParticleLowRes 0', 'ren_ParticleDiscard 0', 'ren_WaterQuality 0', 'ren_WaterSSR 0', 'ren_WaterCaustics 0',
        'ren_WaterAbsorb 0', 'ren_WaterSheen 0', 'ren_WaterUnitShadows 0', 'ren_WaterBanks 0', 'ren_River 0', 'ren_Waterfalls 0', 'ren_TerrainWaterLevels 0',
        'ren_DynLightsWaterLevels 0', 'ren_ShoreTessCoeff 0', 'ren_Atmosphere 0', 'ren_BloomWide 0', 'ren_RayAo 0', 'ren_RayBounce 0',
        'ren_RayWaterReflections 0', 'ren_ShadowCascades 3', 'ren_TextureAnisotropy 8']

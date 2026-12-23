@@ -17,6 +17,8 @@ local Group = import('/lua/maui/group.lua').Group
 local Movie = import('/lua/maui/movie.lua').Movie
 local Prefs = import('/lua/user/prefs.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
+local Look = import('/scfa/modules/lua/ui/launcher/look.lua')
+local Frame = import('/scfa/modules/lua/ui/remaster/frame.lua')
 local Lang = import('/scfa/modules/lua/ui/launcher/lang.lua')
 local T = Lang.T
 local N = Lang.N
@@ -250,7 +252,7 @@ local function MakeTile(grid, launcher)
     -- with the host.
     local low = Theme.Low()
     local edge = low and 6 or 10
-    local tile = Theme.Panel(grid, C.panel, C.line)
+    local tile = Theme.Panel(grid, C.panel, C.line, 'card')
     local frame = Theme.Panel(tile, C.field, C.line)
     LayoutHelpers.AtLeftTopIn(frame, tile, edge, edge)
     frame.Bottom:Set(function() return tile.Bottom() - Scale(edge) end)
@@ -1559,7 +1561,7 @@ function ShowServerJoinScreen(parent, bigText, detailText, onLeave)
     cover.HandleEvent = function(self, event)
         return true
     end
-    local panel = Theme.Panel(cover, 'ff0b161e', C.lineStrong)
+    local panel = Theme.Panel(cover, C.panel, C.lineStrong, 'pop')
     LayoutHelpers.SetDimensions(panel, kJoinBoxWidth, kJoinBoxHeight)
     LayoutHelpers.AtCenterIn(panel, parent)
     panel.Depth:Set(function() return cover.Depth() + 1 end)
@@ -2409,6 +2411,19 @@ local kRequestStates = {
     game = Mark('Your game on our server is running'),
 }
 
+-- Issue #802: what the game found out about reaching a server it hosts (FafOnline_HostedGame().reachCause); the
+-- causes that leave players outside, drawn as a warning.
+local kReachWarns = { carriernat = true, doublenat = true, notforwarded = true, notyet = true }
+local kReachTexts = {
+    direct = Mark('this PC has a public address: players should be able to join on UDP port %d'),
+    forwarded = Mark('the router forwards UDP port %d (%s): players should be able to join'),
+    carriernat = Mark("the router forwards UDP port %d, but your provider shares one outside address between customers: players can't join; host the game on our servers instead"),
+    doublenat = Mark('the router forwards UDP port %d, but another router stands in front of it: forward the port there too, or host the game on our servers'),
+    notforwarded = Mark("the router didn't open UDP port %d by itself: unless you forwarded it to this PC, players can't join"),
+    notyet = Mark("the router hasn't answered yet: unless UDP port %d is forwarded to this PC, players can't join"),
+    off = Mark('opening the port by the game is off (net_PortMapping 0): forward UDP port %d to this PC'),
+}
+
 --- The player's request for a game on our servers, for the footer: { text, color, active, cancelling }, or nil. Joins
 --- its lobby once it has the player's seat (once per request); a finished one is shown for 8 s, then forgotten.
 function Launcher:FollowServerRequest(status)
@@ -2420,6 +2435,13 @@ function Launcher:FollowServerRequest(status)
         -- A game hosted on this PC (FafOnline_HostServerGame): its server loads, then the game joins it by itself.
         local hosted = rawget(_G, 'FafOnline_HostedGame') and FafOnline_HostedGame()
         if hosted and hosted.joining then
+            -- Issue #802: whether other players can reach it (the router's forward, the STUN check), once known.
+            local said = kReachTexts[hosted.reachCause or '']
+            if said then
+                return { text = T('Starting the game server on this PC') .. ': ' ..
+                    T(said, hosted.reachPort or 0, hosted.reachProtocol or ''),
+                    color = kReachWarns[hosted.reachCause] and C.warn or C.muted, active = true }
+            end
             return { text = T('Starting the game server on this PC'), color = C.muted, active = true }
         end
         return nil
@@ -3185,6 +3207,22 @@ function Launcher:ProfileMenu(anchor)
     end, { width = 320 })
 end
 
+--- Those of a replay's sim mods (`uids`) that aren't installed; nil when that can't be said. One in the app's cache isn't:
+--- the game has it only while a replay plays (Launcher:StartReplay).
+local function MissingMods(uids)
+    local ok, installed = pcall(function() return import('/lua/mods.lua').AllMods() end)
+    if not ok or type(installed) ~= 'table' then
+        return nil
+    end
+    local missing = {}
+    for _, uid in uids do
+        if not installed[uid] then
+            table.insert(missing, uid)
+        end
+    end
+    return missing
+end
+
 --- Watches a replay file (a FAF replay is decoded first), as FAF's replay screen launches one. False and why when the
 --- game can't start it.
 function Launcher:WatchReplay(path, onStatus)
@@ -3224,16 +3262,8 @@ function Launcher:WatchReplay(path, onStatus)
     end
     -- Its sim mods, the ones not on this computer, from FAF's mod vault (as FAF's client does).
     self.modsTried = self.modsTried or {}
-    local missing = {}
-    if wanted and wanted.mods and wanted.mods[1] and not self.modsTried[path] and rawget(_G, 'FafLibrary_InstallMod') then
-        local okAll, all = pcall(function() return import('/lua/mods.lua').AllMods() end)
-        for _, uid in wanted.mods do
-            if okAll and type(all) == 'table' and not all[uid] then
-                table.insert(missing, uid)
-            end
-        end
-    end
-    if missing[1] then
+    local missing = wanted and wanted.mods and MissingMods(wanted.mods) or {}
+    if missing[1] and not self.modsTried[path] and rawget(_G, 'FafLibrary_InstallMod') then
         self.modsTried[path] = true
         return self:FetchReplayMods(path, missing, onStatus)
     end
@@ -3253,14 +3283,19 @@ function Launcher:WatchReplay(path, onStatus)
     if not ok then
         return false, playable
     end
-    return self:StartReplay(playable)
+    return self:StartReplay(playable, false, missing)
 end
 
-function Launcher:StartReplay(playable, live)
+--- `missing` (optional): the uids of its sim mods that aren't installed. The game takes those it fetched into the app's
+--- cache for as long as this replay plays.
+function Launcher:StartReplay(playable, live, missing)
     LOG('LAUNCHER: watching ' .. tostring(playable))
     if LaunchReplaySession(playable) ~= true then
         return false, live and T('The live stream is unavailable or requires different game files.') or
             T("the game couldn't start this replay")
+    end
+    if missing and missing[1] and rawget(_G, 'FafLibrary_UseFetchedMods') then
+        FafLibrary_UseFetchedMods(missing)
     end
     -- A live viewer address is single-use and cannot be reopened as a saved replay.
     SetFrontEndData('replay_filename', live and '' or playable)
@@ -3299,6 +3334,7 @@ function Launcher:WatchLiveReplay(uid)
     -- again after those jobs, in case the game has closed in the meantime.
     local compatible, reason = FafOnline_LiveReplay(uid, true)
     if not compatible then return Status(reason, true) end
+    local missing = {}
     local function Connect()
         if not Active() then return end
         local ok, why = FafOnline_LiveReplay(uid)
@@ -3311,7 +3347,7 @@ function Launcher:WatchLiveReplay(uid)
                 if not ready then return Status(result, true) end
                 if result ~= '' then
                     LOG('LAUNCHER: received the first live replay bytes for game ' .. uid)
-                    local started, reason = self:StartReplay(result, true)
+                    local started, reason = self:StartReplay(result, true, missing)
                     if not started then Status(reason, true) end
                     return
                 end
@@ -3321,14 +3357,14 @@ function Launcher:WatchLiveReplay(uid)
     end
     local function GetMods()
         if not Active() then return end
-        local missing = {}
         if item.mods and item.mods[1] then
-            local ok, installed = pcall(function() return import('/lua/mods.lua').AllMods() end)
-            if not ok or type(installed) ~= 'table' then
-                return Status(T('Could not check which sim mods are installed.'), true)
-            end
+            local uids = {}
             for _, mod in item.mods do
-                if not installed[mod.uid] then table.insert(missing, mod.uid) end
+                table.insert(uids, mod.uid)
+            end
+            missing = MissingMods(uids)
+            if not missing then
+                return Status(T('Could not check which sim mods are installed.'), true)
             end
         end
         if missing[1] then
@@ -3440,7 +3476,7 @@ function Launcher:FetchReplayMap(path, folder, onStatus, resumeLive, active)
         local url = version and version.attributes and version.attributes.downloadUrl
         local failure = not url and T("FAF's map vault has no map %s", folder) or nil
         if url then
-            local install, err = FafLibrary_InstallMap({ url = url, name = folder })
+            local install, err = FafLibrary_InstallMap({ url = url, name = folder, forGame = true })
             state = install and Wait(install)
             if not install or not state or state.state ~= 'done' then
                 failure = T("the map %s didn't download: %s", folder, tostring(err or (state and state.message)))
@@ -3466,8 +3502,12 @@ end
 
 --- One version of a mod from FAF's mod vault, by its uid, installed where the game sees it at once: true, else false
 --- and why. For a thread, as it waits for the vault and the download. `active` (optional) says whether it is still
---- wanted, asked before the download.
-function Launcher:FetchMod(uid, active)
+--- wanted, asked before the download. `forGame`: only a replay needs it, so on Android it goes into the app's cache, where
+--- the replay takes it from as it starts (Launcher:StartReplay), and the next one that needs it.
+function Launcher:FetchMod(uid, active, forGame)
+    if forGame and rawget(_G, 'FafLibrary_HasFetchedMod') and FafLibrary_HasFetchedMod(uid) then
+        return true
+    end
     local function Wait(id)
         local state = FafLibrary_Job(id)
         while state and state.state == 'working' do
@@ -3486,7 +3526,7 @@ function Launcher:FetchMod(uid, active)
     if not url then
         return false, why or (state and state.state == 'failed' and state.message) or T("not in FAF's mod vault")
     end
-    local job, err = FafLibrary_InstallMod({ url = url, uid = uid })
+    local job, err = FafLibrary_InstallMod({ url = url, uid = uid, forGame = forGame })
     state = job and Wait(job)
     if not state or state.state ~= 'done' then
         return false, err or (state and state.message)
@@ -3494,8 +3534,8 @@ function Launcher:FetchMod(uid, active)
     return true
 end
 
---- A replay's sim mods from FAF's mod vault (each version by uid), installed where the game sees them at once; then
---- Watch goes on. One the vault doesn't have: it says so, and Watch again plays without it.
+--- A replay's sim mods from FAF's mod vault (each version by uid), for this replay (FetchMod's forGame); then Watch goes
+--- on. One the vault doesn't have: it says so, and Watch again plays without it.
 function Launcher:FetchReplayMods(path, uids, onStatus, resumeLive, active)
     local function Say(text, bad)
         if onStatus then
@@ -3512,7 +3552,7 @@ function Launcher:FetchReplayMods(path, uids, onStatus, resumeLive, active)
         for index, uid in uids do
             if active and not active() then return end
             Say(T("Getting the replay's sim mods from FAF's mod vault (%d of %d)...", index, table.getn(uids)))
-            local fetched, why = self:FetchMod(uid, active)
+            local fetched, why = self:FetchMod(uid, active, true)
             if active and not active() then return end
             if not fetched then
                 table.insert(failures, uid .. ' (' .. tostring(why) .. ')')
@@ -3851,6 +3891,9 @@ function Launcher:WatchBattle(on, unit)
         if self.dim then
             self.dim:SetSolidColor('00000000')
         end
+        if self.blur then
+            self.blur:Hide()
+        end
         import('/lua/ui/uimain.lua').SetEscapeHandler(function() self:WatchBattle(false) end)
     else
         if self.watchLayer then
@@ -3861,7 +3904,10 @@ function Launcher:WatchBattle(on, unit)
         end
         import('/scfa/modules/lua/ui/launcher/battle.lua').Release()
         if self.dim then
-            self.dim:SetSolidColor(kBattleDim)
+            self.dim:SetSolidColor(C.battleDim)
+        end
+        if self.blur then
+            self.blur:Show()
         end
         self.unwatchedAt = GetSystemTimeSeconds()
         self:SetHomeEscape()
@@ -3990,16 +4036,14 @@ local function TopTab(launcher, bar, iconName, label, action, pages)
     local icon = Theme.Icon(item, iconName, 18, C.muted)
     LayoutHelpers.AtLeftIn(icon, item, 14)
     LayoutHelpers.AtVerticalCenterIn(icon, item)
-    local text = Theme.Text(item, Theme.Upper(T(label)), 13, C.muted, true)
+    local text = Theme.Text(item, T(label), 14, C.muted, true)
     text.Left:Set(function() return icon.Right() + Scale(8) end)
     LayoutHelpers.AtVerticalCenterIn(text, item)
-    local underline = Theme.Rect(item, C.accent)
+    local underline = Theme.Underline(item)
     -- Under the icon and text (the icon alone when compact), the same overhang each side.
     underline.Left:Set(function() return icon.Left() - Scale(6) end)
     underline.Bottom:Set(item.Bottom)
-    underline.Height:Set(Scale(3))
     underline.Width:Set(function() return underline.Right() - underline.Left() end)
-    underline:DisableHitTest()
     --- Compact: the icon only (its name in a tip on hover), for a bar too narrow for every name.
     item.SetCompact = function(self, compact)
         self.compact = compact and true or false
@@ -4026,7 +4070,7 @@ local function TopTab(launcher, bar, iconName, label, action, pages)
         back:SetSolidColor(chosen and Theme.WithAlpha(C.accent, 0.08) or (over and C.raised or C.clear))
         Theme.SetVisible(underline, chosen)
         Theme.SetVisible(text, not self.compact)
-        local color = chosen and C.accent or (over and C.text or C.muted)
+        local color = chosen and (Look.Metal() and Theme.ChosenText() or C.accent) or (over and C.text or C.muted)
         Theme.SetColor(text, color)
         icon:SetIcon(iconName, color)
     end
@@ -4064,7 +4108,7 @@ end
 
 local function BuildTopBar(launcher, body)
     local low, metrics = Theme.Low(), Metrics()
-    local bar = Theme.Rect(body, C.rail)
+    local bar = Theme.Rect(body, C.bar)
     bar.Left:Set(body.Left)
     bar.Right:Set(body.Right)
     bar.Top:Set(body.Top)
@@ -4615,7 +4659,7 @@ end
 
 --- The line along the bottom: what this game is, and whether FAF and our servers are reached.
 local function BuildStatusBar(launcher, body)
-    local bar = Theme.Rect(body, C.rail)
+    local bar = Theme.Rect(body, C.bar)
     bar.Left:Set(body.Left)
     bar.Right:Set(body.Right)
     bar.Bottom:Set(body.Bottom)
@@ -4762,9 +4806,6 @@ local function BuildStatusBar(launcher, body)
     return status
 end
 
--- Over the battle: the dark layer between the world and the pages (82 %; the panels' glass adds its own).
-kBattleDim = 'd0040a10'
-
 local function Build(launcher)
     local root = launcher.root or UIUtil.CreateScreenGroup(GetFrame(0), 'Launcher ScreenGroup')
     launcher.root = root
@@ -4777,8 +4818,20 @@ local function Build(launcher)
     Theme.SetGlass(launcher.battle)
     if launcher.battle then
         -- The battle shows through, darkened enough for text set straight on a page (lists, captions, the thin
-        -- lines between rows) to read; Watch the battle clears it.
-        launcher.dim = Theme.Fill(root, kBattleDim)
+        -- lines between rows) to read, by the look's dark layer (look.lua battleDim); Watch the battle clears it.
+        -- In Modern the world is blurred under it too, as the mockup's ground is (with the remastered look's glass,
+        -- backdrop.lua); Metal's holo window blurs its own.
+        launcher.blur = nil
+        if Look.Modern() then
+            local blur = Group(root, 'launcher world blur')
+            LayoutHelpers.FillParent(blur, root)
+            blur:DisableHitTest()
+            import('/scfa/modules/lua/ui/remaster/backdrop.lua').Add(blur, function(w, h)
+                return { { 0, 0, w, h, 0 } }
+            end)
+            launcher.blur = blur
+        end
+        launcher.dim = Theme.Fill(root, C.battleDim)
         -- The world under it takes no mouse: no hover marks, no selection boxes behind the pages.
         launcher.dim:EnableHitTest()
         launcher.dim.HandleEvent = function(self, event)
@@ -4810,6 +4863,17 @@ local function Build(launcher)
     LayoutHelpers.FillParent(body, root)
     body.Depth:Set(function() return root.Depth() + 10 end)
     launcher.body = body
+    -- Metal: the launcher is one window of the remastered interface, its glass and light tube a little inside the
+    -- screen's edges (remaster/frame.lua 'holo'), the bars and pages inside it.
+    if Look.Metal() and Frame.Has('holo', 'uef') then
+        local margin = Theme.Low() and 4 or 14
+        body.Left:Set(function() return root.Left() + Scale(margin) end)
+        body.Top:Set(function() return root.Top() + Scale(margin) end)
+        body.Right:Set(function() return root.Right() - Scale(margin) end)
+        body.Bottom:Set(function() return root.Bottom() - Scale(margin) end)
+        Theme.SizeFromEdges(body)
+        launcher.window = Frame.Attach(body, 'holo', 'uef', -1)
+    end
 
     -- Motion (anim.lua): one frame update for every tween.
     Anim.Attach(root)
@@ -5361,6 +5425,50 @@ function CreateUI(buildFafMenu)
             end)
         end
     end
+    -- /launcherlooktour <seconds>: shows every page one after another, each for that long, and logs each (a test
+    -- hook: the look's screenshots are taken from the log).
+    local tour = GetCommandLineArg('/launcherlooktour', 1)
+    if tour and not rawget(_G, 'ScfaLookTourStarted') then
+        rawset(_G, 'ScfaLookTourStarted', true) -- once: the menus built again start no second tour
+        ForkThread(function()
+            local each = tonumber(tour[1]) or 6
+            WaitSeconds(each)
+            for _, page in kPageOrder do
+                if current ~= launcher then
+                    return
+                end
+                local ok = pcall(function() launcher:ShowPage(page) end)
+                LOG('LAUNCHER LOOK TOUR: ' .. page .. ' (' .. Look.Name() .. (ok and '' or ', failed') .. ')')
+                WaitSeconds(each)
+            end
+            local entry = 'missing'
+            for _, item in (import('/lua/options/options.lua').options.ui or {}).items or {} do
+                if item.key == 'scfa_launcher_look' then
+                    entry = 'in Interface, default ' .. tostring(item.default)
+                end
+            end
+            LOG('LAUNCHER LOOK TOUR: option scfa_launcher_look ' .. entry)
+            -- /launcherlookswitch <look>: then the look chosen as in the options (the entry's own set), the menus built
+            -- again in it
+            local switch = GetCommandLineArg('/launcherlookswitch', 1)
+            if switch and switch[1] then
+                for _, item in (import('/lua/options/options.lua').options.ui or {}).items or {} do
+                    if item.key == 'scfa_launcher_look' then
+                        item.set(item.key, switch[1], false)
+                    end
+                end
+                WaitSeconds(each)
+                local now = Current()
+                if now then
+                    pcall(function() now:ShowPage('online') end)
+                end
+                LOG('LAUNCHER LOOK TOUR: switched (' .. Look.Name() .. ', launcher built again ' ..
+                    tostring(now ~= launcher) .. ')')
+                WaitSeconds(each)
+            end
+            LOG('LAUNCHER LOOK TOUR: done')
+        end)
+    end
 end
 
 --- The launcher on screen now, or false.
@@ -5740,7 +5848,7 @@ function TestWalk()
                 options:Set(preset, 'balanced')
                 Step('preset: balanced picked, pending ' .. Pending())
                 -- High: every addition on, FAF's fidelity and shadow quality at their top, the Lua rows (hdr, sky_sim)
-                -- with it; one of those changed by hand shows Custom; Balanced leaves fidelity as it is
+                -- with it; one of those changed by hand shows Custom; each level also sets FAF's quality rows (fidelity, shadows)
                 local fidelity = logic.FindOptionItem('fidelity')
                 options:Set(preset, 'high')
                 Step('preset: high picked, pending ' .. Pending())

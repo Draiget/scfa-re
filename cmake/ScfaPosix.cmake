@@ -191,12 +191,12 @@ endif()
 # --- Dependencies -----------------------------------------------------------------------
 # Fetched and patched first (cmake/ScfaDependencies.cmake; its Windows-only ones are skipped), as
 # adding one reads its tree (cmake/deps): zlib with its patch; Monocypher for the net channel
-# (src/remote/net); zstd; GoogleTest; Mbed TLS for scfa_online (below). With
+# (src/remote/net); zstd; GoogleTest; Mbed TLS and libplum for scfa_online (below). With
 # SCFA_FETCH_DEPENDENCIES=OFF they must already be in dependencies/. Only Mbed TLS may be missing,
 # and only in a build without the client, which then leaves scfa_online out.
 option(SCFA_FETCH_DEPENDENCIES "Fetch and patch dependencies/ at configure time" ON)
 if(SCFA_FETCH_DEPENDENCIES)
-  set(SCFA_DEPENDENCIES_ONLY zlib-1.2.3 monocypher zstd googletest mbedtls)
+  set(SCFA_DEPENDENCIES_ONLY zlib-1.2.3 monocypher zstd googletest mbedtls libplum)
   include(ScfaDependencies)
 endif()
 # zlib 1.2.3, with the Windows builds' source list.
@@ -387,8 +387,10 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
     "${PROJECT_SOURCE_DIR}/tests/online/LauncherHandoffTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/DiscordPresenceTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/HostedGameTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/HostReachTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/UpdateRulesTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/MapGeneratorTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/MapGenerator.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/FetchedFilesTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/FetchedFiles.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/ResumableDownloadTests.cpp" "${PROJECT_SOURCE_DIR}/tests/online/TlsThreadingTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/SteamLinkTests.cpp" "${PROJECT_SOURCE_DIR}/tests/online/PhoneShareTests.cpp"
     "${PROJECT_SOURCE_DIR}/src/moho/app/SharedMods.cpp" "${PROJECT_SOURCE_DIR}/tests/online/QrCodeTests.cpp")
@@ -832,6 +834,14 @@ set_target_properties(scfa_sim_speed_predict_tests PROPERTIES FOLDER "Tests/Sim"
 add_test(NAME sim_speed_predict COMMAND scfa_sim_speed_predict_tests)
 set_tests_properties(sim_speed_predict PROPERTIES LABELS "Sim")
 
+# The checksum warning headless reads back is the one the sim writes (issue #864); no game data required.
+add_executable(scfa_sim_checksum_message_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/SimChecksumMessageTests.cpp")
+target_link_libraries(scfa_sim_checksum_message_tests PRIVATE gtest_main)
+target_include_directories(scfa_sim_checksum_message_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+set_target_properties(scfa_sim_checksum_message_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME sim_checksum_message COMMAND scfa_sim_checksum_message_tests)
+set_tests_properties(sim_checksum_message PROPERTIES TIMEOUT 60 LABELS "Sim")
+
 # The Lua collections' own worker pool (lua_GcWorkers); no game data required.
 add_executable(scfa_collector_pool_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/CollectorPoolTests.cpp")
 target_link_libraries(scfa_collector_pool_tests PRIVATE scfa_sim gtest_main)
@@ -880,6 +890,7 @@ function(_scfa_linux_portable_test target test)
 endfunction()
 _scfa_linux_portable_test(scfa_shadow_fit_tests shadow_stable_fit tests/render/ShadowStableFitTests.cpp tests/render/ShadowCasterRegionTests.cpp)
 _scfa_linux_portable_test(scfa_adapter_pick_tests adapter_pick tests/gal/AdapterPickTests.cpp)
+_scfa_linux_portable_test(scfa_append_capped_tests append_capped tests/render/AppendCappedTests.cpp)
 # The /NUMA node search with the CPU counts large Linux hosts report (issue #639).
 _scfa_linux_portable_test(scfa_numa_node_search_tests numa_node_search tests/sim/NumaNodeSearchTests.cpp)
 # Which units an order of FAF's orders panel goes to: factories alone get an attack-move as their rally point.

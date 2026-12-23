@@ -222,6 +222,8 @@ function FetchMap(view, mission, after)
             end
         end
         if not failure then
+            -- Among the player's maps, not in the app's cache (no forGame): they picked the mission, and it can be
+            -- played again without a network.
             local install, err = FafLibrary_InstallMap({ url = url, name = mission.folder })
             local state = install and Wait(install, true)
             if not install or not state or state.state ~= 'done' then
@@ -452,7 +454,7 @@ function Build(launcher, page)
     end
     -- The picture is square (FAF's mission thumbnails are): smaller on a short screen. In a low window the name, the
     -- facts and Host stand beside it, the story and the completions under it.
-    view.picture = Theme.Panel(detail, 'ff08121a', C.line)
+    view.picture = Theme.Panel(detail, C.field, C.line)
     view.picture.Width:Set(low and Scale(82) or function() return math.min(Scale(170), math.floor(detail.Height() * 0.22)) end)
     view.picture.Height:Set(view.picture.Width)
     view.picture.Left:Set(function()

@@ -1,6 +1,7 @@
 -- Engine hook (data/scfa, appended to FAF's /lua/ui/game/tabs.lua, so this file's locals are FAF's): the game's
 -- menu tab opens the menu in the launcher's look (/scfa/modules/lua/ui/game/gamemenu.lua) with FAF's own entries
--- and actions, and its Options and Key bindings open the launcher's options page. /fafmenu, or the option
+-- and actions; its Options and Key bindings open the game's own dialogs unless the remastered look is on or the game
+-- runs on a phone (gamemenu.lua OwnOptions). /fafmenu, or the option
 -- Launcher-style menus off (Auto: off in a game FAF's client started), keeps FAF's drop-down.
 do
     local fafBuildContent = BuildContent
@@ -8,8 +9,13 @@ do
     local fafOptions = actions.Options
     local fafKeyBindings = actions.KeyBindings
 
+    -- In the Android app the menu is always the launcher's, as all its screens are.
     local function Wanted()
-        return not HasCommandLineArg('/fafmenu') and import('/scfa/modules/lua/ui/fafstart.lua').On('scfa_launcher_menus')
+        if HasCommandLineArg('/fafmenu') then
+            return false
+        end
+        local FafStart = import('/scfa/modules/lua/ui/fafstart.lua')
+        return FafStart.OnAndroid() or FafStart.On('scfa_launcher_menus')
     end
 
     local function MenuTab()
@@ -159,14 +165,20 @@ do
         return fafCollapseWindow(callback)
     end
 
+    -- Options and Key bindings: the game's own dialogs unless gamemenu.lua's OwnOptions says ours (the remastered
+    -- look on, or a phone), from either menu.
+    local function OwnOptions()
+        local ok, own = pcall(function() return import('/scfa/modules/lua/ui/game/gamemenu.lua').OwnOptions() end)
+        return ok and own
+    end
     actions.Options = function()
-        if Wanted() and import('/scfa/modules/lua/ui/game/gamemenu.lua').OpenOptions() then
+        if OwnOptions() and import('/scfa/modules/lua/ui/game/gamemenu.lua').OpenOptions() then
             return
         end
         fafOptions()
     end
     actions.KeyBindings = function()
-        if Wanted() and import('/scfa/modules/lua/ui/game/gamemenu.lua').OpenOptions('keys') then
+        if OwnOptions() and import('/scfa/modules/lua/ui/game/gamemenu.lua').OpenOptions('keys') then
             return
         end
         fafKeyBindings()

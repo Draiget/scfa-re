@@ -1,12 +1,14 @@
 -- The in-game menu in the launcher's look: FAF's own entries and actions (lua/ui/game/tabs.lua's menus and actions,
 -- handed in by the tabs hook) as a dialog over the game instead of the tab's drop-down of textured buttons. Options
--- and Key bindings open the launcher's options page (optionspage.lua, its Key bindings tab) in a dialog, so a game
--- shows the same settings screen as the launcher. FAF's question dialogs ("Are you sure you'd like to quit?") stay as
--- they are. /fafmenu keeps FAF's own menu.
+-- and Key bindings open the game's own dialogs while the remastered UI look is off; with it on, the look's options
+-- window and the launcher's Key bindings tab. On a phone they always open the launcher's options page (optionspage.lua)
+-- in the launcher's look. FAF's question dialogs ("Are you sure you'd like to quit?") stay as they are. /fafmenu keeps
+-- FAF's own menu.
 
 local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
 local Group = import('/lua/maui/group.lua').Group
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
+local Look = import('/scfa/modules/lua/ui/launcher/look.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
 local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 local C = Theme.Colors
@@ -171,6 +173,7 @@ local function OpenRemastered(entries, actions, onClose, gameOver)
         local action = entry.action
         local button = GlassButton(panel, LOC(entry.label), kDanger[action], function() Run(action) end)
         button.action = action
+        button.onClick = function() Run(action) end -- what a click runs (tests press it)
         LayoutHelpers.AtHorizontalCenterIn(button, panel)
         LayoutHelpers.AtTopIn(button, panel, kGlass.top + (i - 1) * kGlass.pitch)
         button:SetEnabled(not (gameOver and entry.disableOnGameOver))
@@ -229,7 +232,7 @@ function Open(entries, actions, onClose, gameOver)
         current:Close()
         return false
     end
-    if Remaster.Enabled() and Frame.Has('menuwin', UIUtil.GetCurrentSkinName and UIUtil.GetCurrentSkinName()) then
+    if Remaster.Enabled() and Look.Metal() and Frame.Has('menuwin', UIUtil.GetCurrentSkinName and UIUtil.GetCurrentSkinName()) then
         return OpenRemastered(entries, actions, onClose, gameOver)
     end
     local root = Layer()
@@ -370,6 +373,15 @@ local function OpenGlass()
     return dialog
 end
 
+--- Whether the game's Options and Key bindings open ours (OpenOptions) rather than the game's own dialogs: always on a
+--- phone, whose screens are the launcher's; elsewhere only while the remastered UI look is on.
+function OwnOptions()
+    if HasCommandLineArg('/fafmenu') then
+        return false
+    end
+    return Theme.Platform() == 'android' or Remaster.Enabled()
+end
+
 --- The launcher's options page in a dialog over the game; `tab` 'keys' opens its Key bindings tab. The game stays
 --- undimmed and clickable around it, so a graphics change shows behind it; it moves by its header and resizes by its
 --- edges. In a low window it takes the screen and stays there.
@@ -377,7 +389,7 @@ function OpenOptions(tab)
     if currentOptions then
         currentOptions:Close()
     end
-    if tab ~= 'keys' and not Theme.Low() and Remaster.Enabled() and rawget(_G, 'ScfaUi_Svg') then
+    if tab ~= 'keys' and not Theme.Low() and Look.Metal() and Remaster.Enabled() and rawget(_G, 'ScfaUi_Svg') then
         local dialog = OpenGlass()
         if dialog then
             return dialog
@@ -392,7 +404,7 @@ function OpenOptions(tab)
     -- Remastered UI look (Options > Interface): the design's notched glass window with its title, when its pieces are
     -- there (scfa-ui.nx2).
     local skin = UIUtil.GetCurrentSkinName and UIUtil.GetCurrentSkinName() or 'uef'
-    local glass = not low and Remaster.Enabled() and Frame.Has('holo', skin)
+    local glass = not low and Remaster.Enabled() and Look.Metal() and Frame.Has('holo', skin)
     local cover = low and Widgets.Modal(root, w, h) or Widgets.Modal(root, w, h, {
         see = true,
         bare = glass,
@@ -435,8 +447,7 @@ function OpenOptions(tab)
         WARN('GAME MENU: the options page failed: ' .. tostring(why))
         root:Destroy()
         currentOptions = false
-        import('/lua/ui/dialogs/options.lua').CreateDialog(GetFrame(0))
-        return false
+        return false -- the caller opens the game's own dialog (tabs.lua)
     end
     local view = host.optionsView
     dialog.view = view

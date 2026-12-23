@@ -1514,10 +1514,10 @@ technique EditorMeshFill
 
       // Added in our engine implementation (ParticleEffectPatch.h): particle.fx gets the low-resolution twins of its
       // large-particle techniques and the soft-particle pixel shaders on the Direct3D 10 dialect backends, while the
-      // soft particles or the large-particle quality are on (particlelowres::PatchWanted; the live switch builds it
-      // again when that changes). With both off, with a viewport too small for the low-resolution path, with
-      // /noparticlelowres or SCFA_NO_RENDER_ADDITIONS=1 the effect is the file's own; if the patched effect does not
-      // build, the original does (below).
+      // soft particles, the large-particle quality or ren_ParticleDiscard above 0 are on (particlelowres::PatchWanted;
+      // the live switch builds it again when that changes). With all off, with a viewport too small for the
+      // low-resolution path, with /noparticlelowres or SCFA_NO_RENDER_ADDITIONS=1 the effect is the file's own; if the
+      // patched effect does not build, the original does (below).
       bool patchedParticles = false;
       const scfa::MemBuffer<char> unpatchedBuffer = mergedBuffer;
       if (

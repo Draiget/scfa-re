@@ -42,8 +42,10 @@
 
 #include "moho/ui/GriffCameraClear.h"
 #include "moho/ui/GriffCamera.h"
+#include "moho/ui/GriffCrowd.h"
 #include "moho/ui/GriffDraft.h"
 #include "moho/ui/GriffGroups.h"
+#include "moho/ui/GriffLasso.h"
 #include "moho/ui/GriffPlace.h"
 #include "moho/ui/GriffSkirts.h"
 #include "moho/ui/GriffTap.h"
@@ -57,6 +59,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "moho/command/CommandIssueHelper.h"
 #include "moho/command/UserCommandQueue.h"
+#include "moho/command/UserTarget.h"
 #include "moho/console/CConCommand.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/render/camera/CameraImpl.h"
@@ -64,6 +67,7 @@
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "moho/sim/CFormation.h"
 #include "moho/sim/CWldSession.h"
+#include "moho/sim/PlannedFactoryProxy.h"
 #include "moho/sim/UserArmy.h"
 #include "moho/ui/UiPrivate.h"
 #include "moho/unit/core/UserUnit.h"
@@ -100,6 +104,15 @@ namespace
       }
     }
     return units;
+  }
+
+  /// The unit that is the whole selection, by its id; none where nothing or more is selected.
+  [[nodiscard]] std::optional<int> OnlySelected(
+    const moho::CWldSession& session
+  )
+  {
+    const std::vector<moho::UserUnit*> units = SelectedUnits(session);
+    return units.size() == 1 ? std::optional<int>(static_cast<int>(units.front()->mParams.mEntityId)) : std::nullopt;
   }
 
   // TouchInput::kStep: a tap's step on its ladder.
@@ -229,11 +242,14 @@ namespace
   std::atomic<float> gNearReach{0};
   std::atomic<float> gNearReachWithTroops{0};
   /// Griff Enhanced's, nothing in plain Griff (moho::griff::input::Sizes): how far above a resting finger the draft's
-  /// plan stands, how far beside an enemy or a wreck a finger is on it, and whether a drag takes a marked waypoint
-  /// along.
+  /// plan stands, how far beside an enemy or a wreck a finger is on it, whether a drag takes a marked waypoint along,
+  /// whether a drag from a group's circle draws its route, and how far around a further tap finds a unit of another
+  /// kind.
   std::atomic<float> gAimLift{0};
   std::atomic<float> gPull{0};
   std::atomic<bool> gDragsWaypoints{false};
+  std::atomic<bool> gDrawsFromGroups{false};
+  std::atomic<float> gCrowdReach{0};
   /// The speed a second under which the camera's glide stops.
   std::atomic<float> gGlideStop{0};
   /// How far from a finger the draft looks for a free deposit for an extractor.
@@ -551,9 +567,22 @@ namespace
     int count = 0;
   };
 
+  /// The groups' circles a finger's drag can start on, as large as they take it, with their groups' numbers
+  /// (moho::griff::groups::NumberOf), and whether one of them is the whole selection's.
+  struct Circles
+  {
+    std::vector<moho::griff::groups::Icon> places;
+    std::vector<std::uint64_t> numbers;
+    bool selection = false;
+  };
+
   std::mutex gHandleMutex;
   Handle gHandle;
   moho::griff::place::Cross gFree;
+  Circles gCircles;
+  /// The group whose circle a finger took while Griff's own clicks ran, 0 for none: it is the selection once they are
+  /// over (FinishClicks), before any later task of the finger's.
+  std::uint64_t gCircleWaits = 0;
 
   /// The handle for the group whose units take `units` on the screen, about their middle (moho::griff::place::Place).
   [[nodiscard]] Handle Place(
@@ -609,6 +638,20 @@ namespace
   };
 
   Selection gSelection;
+
+  /// Griff Enhanced's taps in a crowd (src/moho/ui/GriffCrowd.h).
+  struct Crowd
+  {
+    moho::griff::crowd::Choice choice;
+    /// The last tap that took a unit of another kind, by its number, and the unit that was selected before it, which
+    /// the ladder's next rung is for.
+    int tap = 0;
+    int before = 0;
+    /// Where the next one comes, which the handle keeps clear of.
+    std::optional<moho::griff::crowd::FurtherTap> further;
+  };
+
+  Crowd gCrowd;
 
   // --- The draft: plans at world places --------------------------------------------------------
 
@@ -775,7 +818,7 @@ namespace
   Watch gWatch;
   int gWatches = 0;
 
-  /// What a record's undo puts back: a gesture's orders, or what a gesture of Griff's own threw away (Offer).
+  /// What a record's undo puts back: a gesture's orders, or what a gesture of Griff's own changed (Offer).
   using moho::griff::undo::Kept;
 
   /// The last gesture that ordered, which the undo's button takes back: its number (0: none), whether the button asked
@@ -784,8 +827,8 @@ namespace
   /// upgrades FAF ordered for them; the watches it holds (the tap ladder's attack-move joins the move's) and the groups
   /// their orders took units from, where an undo that takes all of it back puts them again
   /// (moho::griff::groups::Book::Undone). One level: the next gesture's replaces it, and any other order ends it. A
-  /// record of Griff's own holds what its gesture threw away instead (`kept`): the draft as it was, with its buildings'
-  /// blueprints; a control group's number and the units it held.
+  /// record of Griff's own holds what its gesture changed instead (`kept`): the draft as it was, with its buildings'
+  /// blueprints; a control group's number and the units it held; a dragged waypoint's command and what it was aimed at.
   struct Record
   {
     int number = 0;
@@ -801,6 +844,8 @@ namespace
     std::unordered_map<std::string, moho::RUnitBlueprint*> blueprints;
     int group = 0;
     std::vector<int> held;
+    int command = 0;
+    moho::UserTarget target;
   };
 
   Record gRecord;
@@ -1274,6 +1319,8 @@ namespace
   void DraftCommitTask(Argument plus);
   void ForgetRest();
   void ForgetGroups();
+  [[nodiscard]] bool DrawsFromIcons();
+  [[nodiscard]] Circles CirclesOver(const moho::griff::place::FreeMap& free);
   [[nodiscard]] bool ClicksRun();
   void ReadTaken(std::unordered_map<int, Stored>& stored);
   void DropRecord();
@@ -1424,10 +1471,13 @@ namespace
         (void)FreeMapOver(selection.view, nullptr, &panels);
         MeasureMargins(selection.view, panels);
       }
-      if (!selection.viewKnown || (!drafting && selection.count <= 0)) {
-        if (selection.count <= 0 || drafting) {
+      if (!selection.viewKnown || (!drafting && selection.count <= 0 && !DrawsFromIcons())) {
+        {
           const std::lock_guard<std::mutex> lock(gHandleMutex);
-          gHandle = Handle{};
+          if (selection.count <= 0 || drafting) {
+            gHandle = Handle{};
+          }
+          gCircles = Circles{};
         }
         if (drafting) {
           PublishDraft(moho::griff::place::FreeMap{}, nullptr);
@@ -1437,8 +1487,19 @@ namespace
       moho::CUIWorldView* mainMap = nullptr;
       const moho::griff::place::FreeMap free = FreeMapOver(selection.view, &mainMap);
       const moho::griff::place::Cross cross = moho::griff::place::CrossAt(free, selection.view);
-      const Handle handle = selection.count > 0 && !drafting
-        ? Place(free, selection.count, selection.middleX, selection.middleY, selection.units, selection.view)
+      Circles circles = drafting ? Circles{} : CirclesOver(free);
+      Box units = selection.units;
+      // A crowd point left from Griff Enhanced moves nothing once the scheme has no crowd reach.
+      if (
+        const moho::CWldSession* const session = moho::WLD_GetActiveSession(); session != nullptr &&
+        selection.count == 1 && gCrowdReach.load() > 0 && gCrowd.further.has_value() &&
+        OnlySelected(*session) == gCrowd.further->unit
+      ) {
+        units = gCrowd.further->KeptClear(units, selection.middleX, selection.middleY, gCrowdReach.load());
+      }
+      // Where the selection is one group whose circle takes the drag, the handle would be the same thing twice.
+      const Handle handle = selection.count > 0 && !drafting && !circles.selection
+        ? Place(free, selection.count, selection.middleX, selection.middleY, units, selection.view)
         : Handle{};
       if (drafting) {
         PublishDraft(free, mainMap);
@@ -1446,11 +1507,13 @@ namespace
       const std::lock_guard<std::mutex> lock(gHandleMutex);
       gHandle = handle;
       gFree = cross;
+      gCircles = std::move(circles);
     } catch (const std::exception& exception) {
       scfa::Warnf("Griff: %s", exception.what());
       gEscapes = false;
       const std::lock_guard<std::mutex> lock(gHandleMutex);
       gHandle = Handle{};
+      gCircles = Circles{};
     }
   }
 
@@ -1570,6 +1633,7 @@ namespace
     SetPull(0);
     ForgetDraft();
     gEscapes = false;
+    gCrowd = Crowd{};
     {
       const std::lock_guard<std::mutex> lock(gOpenedMutex);
       gOpened.clear();
@@ -1592,6 +1656,7 @@ namespace
       const std::lock_guard<std::mutex> lock(gHandleMutex);
       gHandle = Handle{};
       gFree = moho::griff::place::Cross{};
+      gCircles = Circles{};
     }
     // Clicks that wait for a frame get none any more: their next step ends them, Shift too.
     if (gClicking) {
@@ -1868,11 +1933,32 @@ namespace
     return entity != nullptr ? entity->IsUserUnit() : nullptr;
   }
 
+  /// A command of this game's by its id, while a unit still has it in its queue.
+  [[nodiscard]] moho::UserCommandIssueHelper* CommandOf(
+    const int id
+  )
+  {
+    moho::CWldSession* const session = moho::WLD_GetActiveSession();
+    return session != nullptr ? moho::FindCommandIssueHelperInSession(session, id) : nullptr;
+  }
+
   [[nodiscard]] int IdOf(
     const moho::UserEntity& entity
   )
   {
     return static_cast<int>(entity.mParams.mEntityId);
+  }
+
+  /// A command's target for the undo's rules.
+  [[nodiscard]] moho::griff::undo::Aim AimOf(
+    const moho::UserTarget& target
+  )
+  {
+    if (target.targetType != moho::UserTargetType::Entity) {
+      return {.x = target.position.x, .z = target.position.z};
+    }
+    const moho::UserEntity* const entity = target.targetEntity.GetObjectPtr();
+    return entity != nullptr ? moho::griff::undo::Aim{.entity = IdOf(*entity)} : moho::griff::undo::Aim{.gone = true};
   }
 
   /// One of a unit's command queues: its own, or a factory's rally route (none for other units).
@@ -2177,23 +2263,64 @@ namespace
   /// another of one kind while its queue does not run empty, one group each (moho::griff::groups::Runs).
   moho::griff::groups::Runs<moho::RUnitBlueprint> gRuns;
 
-  /// The group icons the last frame placed (Griff_Groups), each with its group's origin: a tap goes by them.
+  /// The group icons the last frame placed (Griff_Groups), each with its group's origin: a tap goes by them. And which
+  /// of them is the whole selection's, none but its group's units; -1 for none.
   std::vector<moho::griff::groups::Icon> gIcons;
   std::vector<moho::griff::groups::Origin> gIconOrigins;
+  int gIconOfSelection = -1;
 
   /// The group the ladder's first tap selected by its icon, by that tap's number: its next rung selects it again and
   /// brings the camera, wherever the icon has gone meanwhile.
   int gGroupTap = 0;
   moho::griff::groups::Origin gGroupTapped;
 
+  void ClearIcons()
+  {
+    gIcons.clear();
+    gIconOrigins.clear();
+    gIconOfSelection = -1;
+  }
+
   /// The game is over: its groups go.
   void ForgetGroups()
   {
     gGroups.Clear();
     gRuns.Clear();
-    gIcons.clear();
-    gIconOrigins.clear();
+    ClearIcons();
     gGroupTap = 0;
+  }
+
+  /// Griff Enhanced: there are icons a finger's drag may start on.
+  bool DrawsFromIcons()
+  {
+    return gDrawsFromGroups.load() && !gIcons.empty();
+  }
+
+  /// Griff Enhanced: the circles a finger's drag can start on: the icons with all of their reach on the free map, so
+  /// that a finger on a panel beside one is the panel's. The reach is a tap's while troops are selected, and for the
+  /// whole selection's, in whose place there is no handle, the handle's at least.
+  Circles CirclesOver(
+    const moho::griff::place::FreeMap& free
+  )
+  {
+    Circles circles;
+    if (!DrawsFromIcons()) {
+      return circles;
+    }
+    for (std::size_t at = 0; at < gIcons.size(); ++at) {
+      const bool selection = static_cast<int>(at) == gIconOfSelection;
+      moho::griff::groups::Icon place = gIcons[at];
+      place.radius += gNearReachWithTroops.load();
+      if (selection) {
+        place.radius = std::max(place.radius, gTouchRadius.load());
+      }
+      if (free.DiscFree(place.x, place.y, place.radius)) {
+        circles.places.push_back(place);
+        circles.numbers.push_back(moho::griff::groups::NumberOf(gIconOrigins[at]));
+        circles.selection = circles.selection || selection;
+      }
+    }
+    return circles;
   }
 
   /// The side of a group's icon, in the strategic icons' pixels, which FAF's option strat_icon_scale scales: FAF's
@@ -2301,8 +2428,7 @@ namespace
   )
   {
     KeepGroups();
-    gIcons.clear();
-    gIconOrigins.clear();
+    ClearIcons();
     const auto answer = [lua](const std::size_t count, const float side, const std::string& colour) {
       lua_pushnumber(lua, static_cast<lua_Number>(count));
       lua_pushnumber(lua, side);
@@ -2326,6 +2452,7 @@ namespace
       viewport.r[1].x * focus.x + viewport.r[1].y * focus.y + viewport.r[1].z * focus.z + viewport.r[1].w;
     const float maxZoom = camera->GetMaxZoom();
     const float side = kIconSide * moho::ui_StrategicIconScale;
+    const std::size_t selectedUnits = SelectedUnits(*session).size();
     int at = 1;
     for (const auto& [origin, units] : gGroups.UnitsByOrigin()) {
       if (units.size() < moho::griff::groups::kGroupUnits) {
@@ -2344,7 +2471,8 @@ namespace
         selected = selected && session->mSelection.Find(unit) != session->mSelection.end();
         const moho::math::Vector3f place = unit->GetInterpolatedPosition(session->mTimeSinceLastTick);
         sumX += place.x;
-        sumY += place.y;
+        // Where the unit's own icon is.
+        sumY += place.y + moho::StrategicIconLift(*unit, *unit->mParams.mBlueprint);
         sumZ += place.z;
       }
       const float count = static_cast<float>(units.size());
@@ -2356,6 +2484,9 @@ namespace
       for (const float value : {x, y, count, selected ? 1.0f : 0.0f}) {
         lua_pushnumber(lua, value);
         lua_rawseti(lua, 1, at++);
+      }
+      if (selected && units.size() == selectedUnits) {
+        gIconOfSelection = static_cast<int>(gIcons.size());
       }
       gIcons.push_back(moho::griff::groups::Icon{x, y, side / 2});
       gIconOrigins.push_back(origin);
@@ -2922,6 +3053,144 @@ namespace
     }
   }
 
+  /// A finger begins a route or a rest on a group's circle (moho::griff::input::TakeCircle): the group is the
+  /// selection, and as a selection that changes ends FAF's armed attack-move, one that is the group already stays as it
+  /// is. Where it is no group any more nothing is selected, so that the finger's route orders none of the units
+  /// selected before.
+  void TakeCircleTask(
+    const Argument circle
+  )
+  {
+    try {
+      if (!moho::UI_GamePlaying()) {
+        return;
+      }
+      if (ClicksRun()) {
+        gCircleWaits = circle;
+        return;
+      }
+      const moho::griff::groups::Origin origin = moho::griff::groups::OriginOf(circle);
+      std::vector<int> units = GroupUnits(origin);
+      if (units.empty()) {
+        moho::CON_Execute(kDeselect);
+        return;
+      }
+      std::vector<int> selected = SelectedIds();
+      std::sort(units.begin(), units.end());
+      std::sort(selected.begin(), selected.end());
+      if (units == selected) {
+        return;
+      }
+      SelectGroup(origin, GroupTap::kSelect, false);
+      // The selection as the next frame reports it, for a rest that asks about its middle before that.
+      const auto icon = std::find(gIconOrigins.begin(), gIconOrigins.end(), origin);
+      gIconOfSelection = icon != gIconOrigins.end() ? static_cast<int>(icon - gIconOrigins.begin()) : -1;
+      gSelection.count = 0;
+      if (gIconOfSelection >= 0) {
+        const moho::griff::groups::Icon& place = gIcons[static_cast<std::size_t>(gIconOfSelection)];
+        gSelection.count = static_cast<int>(units.size());
+        gSelection.middleX = place.x;
+        gSelection.middleY = place.y;
+        gSelection.units = Box{place.x, place.y, place.x, place.y};
+      }
+      // Nor is there the handle of the selection before.
+      const std::lock_guard<std::mutex> lock(gHandleMutex);
+      gHandle = Handle{};
+    } catch (const std::exception& exception) {
+      scfa::Warnf("Griff: %s", exception.what());
+    }
+  }
+
+  /// One's own units that a finger on the map may mean, the nearest first as FAF's cursor measures it: those a click
+  /// can select with their bounds within `reach` of it. What is in a transport, a factory or a carrier is not there
+  /// for a click, nor is a planned factory.
+  [[nodiscard]] std::vector<moho::griff::crowd::Unit> OwnUnitsAround(
+    const float x,
+    const float y,
+    const float reach
+  )
+  {
+    MapView map;
+    moho::CWldSession* const session = moho::WLD_GetActiveSession();
+    if (session == nullptr || !MapAt(static_cast<int>(x), static_cast<int>(y), map)) {
+      return {};
+    }
+    const moho::GeomCamera3& camera = map.view->GetCamera()->CameraGetView();
+    moho::CGeomSolid3 around = camera.Unproject(scfa::Rect2f{x - reach, y - reach, x + reach, y + reach});
+    scfa::fastvector<moho::UserEntity*> found;
+    (void)session->GetEntitySpatialDbStorage()->CollectInVolume(found, moho::ENTITYTYPE_Unit, &around);
+
+    std::vector<std::pair<float, moho::griff::crowd::Unit>> byDistance;
+    for (moho::UserEntity* const entity : found) {
+      moho::UserUnit* const unit = entity->IsUserUnit();
+      if (
+        unit == nullptr || !session->CanSelectUnit(unit) || unit->IsBeingBuilt() ||
+        entity->GetAttachmentParent() != nullptr || moho::PlannedFactoryManager::IsPlannedProxyUnit(unit)
+      ) {
+        continue;
+      }
+      // Measured as FAF's click measures (CUIWorldView::UpdateSelection): to the strategic icon where it draws.
+      moho::math::Vector3f seen = entity->GetInterpolatedPosition(0.0f);
+      seen.y += moho::ShownIconLift(*entity, *map.view->GetCamera());
+      const moho::math::Vector2f at = camera.Project(seen);
+      const float dx = at.x - x;
+      const float dy = at.y - y;
+      byDistance.push_back(
+        {dx * dx + dy * dy, {.id = IdOf(*entity), .kind = entity->mParams.mBlueprint, .x = dx, .y = dy}}
+      );
+    }
+    std::stable_sort(byDistance.begin(), byDistance.end(), [](const auto& one, const auto& other) {
+      return one.first < other.first;
+    });
+    std::vector<moho::griff::crowd::Unit> units;
+    for (const auto& [distance, unit] : byDistance) {
+      units.push_back(unit);
+    }
+    return units;
+  }
+
+  /// One of one's own units is the selection, as after a click on it; false where it is no more.
+  bool SelectOne(
+    moho::CWldSession& session,
+    const int id
+  )
+  {
+    moho::UserUnit* const unit = UnitOf(id);
+    if (unit == nullptr) {
+      return false;
+    }
+    fa::vector<moho::UserUnit*> units;
+    units.push_back(unit);
+    session.SetSelectionUnits(units);
+    return true;
+  }
+
+  /// Griff Enhanced: a further tap on the unit selected takes the nearest one of another kind under the finger, where
+  /// there is one; false where the tap is FAF's click.
+  [[nodiscard]] bool SelectNextInCrowd(
+    const Tap& tap
+  )
+  {
+    const float reach = gCrowdReach.load();
+    moho::CWldSession* const session = moho::WLD_GetActiveSession();
+    if (reach <= 0 || session == nullptr) {
+      return false;
+    }
+    const std::vector<moho::griff::crowd::Unit> under =
+      OwnUnitsAround(static_cast<float>(tap.x), static_cast<float>(tap.y), reach);
+    const std::optional<int> selected = OnlySelected(*session);
+    const std::optional<int> next = gCrowd.choice.Next(under, selected);
+    if (!next.has_value() || !SelectOne(*session, *next)) {
+      // FAF's click takes the nearest.
+      gCrowd.further = !under.empty() ? moho::griff::crowd::FurtherTapFor(under, under.front().id) : std::nullopt;
+      return false;
+    }
+    gCrowd.further = moho::griff::crowd::FurtherTapFor(under, *next);
+    gCrowd.tap = tap.number;
+    gCrowd.before = *selected;
+    return true;
+  }
+
   /// A tap where the finger was and the cursor has rested (TouchInput): FAF's click by what it lands on. The UI's
   /// controls take it, with the tap help; a command mode that FAF's orders panel armed takes it (its attack-move too).
   void TapByPlace(
@@ -2971,6 +3240,10 @@ namespace
       return;
     }
     if (own && !(queue && troops)) {
+      if (!queue && SelectNextInCrowd(tap)) {
+        AnswerTap(tap, kTapOwn);
+        return;
+      }
       ClickWith(queue, host::kButtonLeft, x, y);
       AnswerTap(tap, queue ? kTapOther : kTapOwn);
       return;
@@ -2993,6 +3266,12 @@ namespace
   {
     switch (tap.step) {
     case kStepTypeInView:
+      // A double tap means the unit that was selected as it began, not the one its first tap took from the crowd.
+      if (
+        moho::CWldSession* const session = moho::WLD_GetActiveSession(); session != nullptr && tap.number == gCrowd.tap
+      ) {
+        SelectOne(*session, gCrowd.before);
+      }
       moho::CON_Execute(kTypeInView);
       break;
     case kStepAgain:
@@ -3090,6 +3369,23 @@ namespace
     try {
       if (moho::UI_GamePlaying() && !ClicksRun()) {
         moho::CON_Execute(CommandModeArmed() ? kEndCommandMode : kDeselect);
+      }
+    } catch (const std::exception& exception) {
+      scfa::Warnf("Griff: %s", exception.what());
+    }
+  }
+
+  /// Two fingers' second tap (moho::griff::input::ZoomPop, griff.lua), which on a panel or the minimap does nothing
+  /// more than the first. Not between Griff's own clicks, which aim by the camera.
+  void ZoomPopTask(
+    const Argument places
+  )
+  {
+    try {
+      const int x = Coordinate(places, 0);
+      const int y = Coordinate(places, 1);
+      if (OnMap(static_cast<float>(x), static_cast<float>(y)) && !ClicksRun()) {
+        CallGriff("ZoomPop(%d, %d, %d)", x, y, static_cast<int>(CameraViewAt(x, y)));
       }
     } catch (const std::exception& exception) {
       scfa::Warnf("Griff: %s", exception.what());
@@ -3251,6 +3547,51 @@ namespace
     }
   }
 
+  /// The order whose waypoint a finger drags (Drag::kWaypoint), as it was before: the record of Griff's own that the
+  /// drag becomes.
+  Record gDragged;
+
+  /// FAF's drag aimed this order again (moho::griff::undo::gAimed). The finger's own drag says itself what it changed
+  /// (WaypointDraggedTask).
+  void Aimed(
+    const int command
+  )
+  {
+    if (
+      gRecord.number != 0 && gDragged.command != command &&
+      moho::griff::undo::AimingEndsRecord(gRecord.kept, gRecord.command, command)
+    ) {
+      EndRecord();
+    }
+  }
+
+  [[maybe_unused]] const bool gAimedAsked = (moho::griff::undo::gAimed = &Aimed, true);
+
+  /// A waypoint's drag is over: where it aimed the order at something else, the undo's button aims it back, if what it
+  /// was on still lives.
+  void WaypointDraggedTask(
+    const Argument
+  )
+  {
+    try {
+      Record dragged = std::move(gDragged);
+      gDragged = Record{};
+      const moho::UserCommandIssueHelper* const helper = CommandOf(dragged.command);
+      if (!moho::UI_GamePlaying() || helper == nullptr) {
+        return;
+      }
+      const moho::griff::undo::Aim before = AimOf(dragged.target);
+      const moho::griff::undo::Aim now = AimOf(moho::CommandTarget(*helper));
+      if (moho::griff::undo::DragSavesWork(before, now)) {
+        Offer(std::move(dragged));
+      } else if (!(before == now)) {
+        Aimed(dragged.command);
+      }
+    } catch (const std::exception& exception) {
+      scfa::Warnf("Griff: %s", exception.what());
+    }
+  }
+
   /// What the finger's drag pressed goes up here; a pan's camera glides on at the velocity, not while Griff's own
   /// clicks run, which aim by the camera.
   void EndDrag(
@@ -3272,9 +3613,14 @@ namespace
       host::TouchButton(host::kButtonLeft, FALSE, x, y);
       break;
     case Drag::kAddingBox:
+      host::TouchButton(host::kButtonLeft, FALSE, x, y);
+      ReleaseShift();
+      break;
     case Drag::kWaypoint:
       host::TouchButton(host::kButtonLeft, FALSE, x, y);
       ReleaseShift();
+      // After the release, at which FAF's drag aims the order.
+      host::RunOnGameThread(&WaypointDraggedTask, 0);
       break;
     case Drag::kFormation:
     case Drag::kQueuedFormation:
@@ -3298,6 +3644,7 @@ namespace
   )
   {
     try {
+      gDragged = Record{};
       moho::UI_CancelCommandDrag();
     } catch (const std::exception& exception) {
       scfa::Warnf("Griff: %s", exception.what());
@@ -3602,6 +3949,14 @@ namespace
     ) {
       return false;
     }
+    const moho::UserCommandIssueHelper* const helper = CommandOf(gRest.command);
+    if (helper == nullptr) {
+      return false;
+    }
+    gDragged = Record{};
+    gDragged.kept = Kept::kWaypoint;
+    gDragged.command = gRest.command;
+    gDragged.target = moho::CommandTarget(*helper);
     // Shift stays down from the mark (ForgetRest) to the drag's end.
     HoldShift();
     gDrag = Drag::kWaypoint;
@@ -4406,7 +4761,8 @@ namespace
   }
 
   /// The clicks are over, or the game is: Shift as it was (the key down again first where a step lifted it for a frame,
-  /// whatever else holds it), the camera where it was, then the tick's or the undo's own end.
+  /// whatever else holds it), the camera where it was, then the tick's or the undo's own end; and the group whose
+  /// circle a finger took meanwhile is the selection.
   void FinishClicks()
   {
     gClicking = false;
@@ -4425,6 +4781,9 @@ namespace
       gClicks.finish();
     }
     gClicks = Clicks{};
+    if (const std::uint64_t circle = std::exchange(gCircleWaits, 0); circle != 0) {
+      TakeCircleTask(circle);
+    }
   }
 
   /// Whether Griff's own clicks run, for a task that would act between them, which then does nothing. Clicks that have
@@ -5195,8 +5554,24 @@ namespace
     SayUndone(record.number, back ? kUndoneWhole : kNotUndone);
   }
 
+  /// The undo of a waypoint a finger dragged (Kept::kWaypoint): its order is aimed again at what it was, as FAF's drag
+  /// aims it, where the order still waits and the unit it was on, if any, lives.
+  void WaypointBack()
+  {
+    const Record record = std::move(gRecord);
+    gRecord = Record{};
+    moho::UserCommandIssueHelper* const helper = moho::UI_GamePlaying() ? CommandOf(record.command) : nullptr;
+    const moho::griff::undo::Aim before = AimOf(record.target);
+    if (helper != nullptr && !before.gone) {
+      moho::ISSUE_SetCommandTarget(helper, record.target);
+    }
+    // Where the order's rules refuse the target (ISSUE_SetCommandTarget), nothing is undone.
+    const bool back = helper != nullptr && !before.gone && AimOf(moho::CommandTarget(*helper)) == before;
+    SayUndone(record.number, back ? kUndoneWhole : kNotUndone);
+  }
+
   /// The undo's button was tapped for record `number`: a gesture's orders taken back, now or once the tick's or another
-  /// undo's clicks are over; what a gesture of Griff's own threw away put back at once.
+  /// undo's clicks are over; what a gesture of Griff's own changed put back at once.
   void UndoTask(
     const Argument number
   )
@@ -5215,6 +5590,9 @@ namespace
         break;
       case Kept::kGroup:
         GroupBack();
+        break;
+      case Kept::kWaypoint:
+        WaypointBack();
         break;
       }
     } catch (const std::exception& exception) {
@@ -5316,7 +5694,10 @@ void moho::griff::input::SetGriff(
   gDepositReach.store(sizes.depositReach);
   gAimLift.store(sizes.aimLift);
   gPull.store(sizes.pull);
+  moho::griff::lasso::gLeastWidth.store(sizes.lasso);
   gDragsWaypoints.store(sizes.dragsWaypoints);
+  gDrawsFromGroups.store(sizes.drawsFromGroups);
+  gCrowdReach.store(sizes.crowdReach);
   // The next finger's down says what pulls; a scheme without a pull, and Griff's end, have none left over.
   SetPull(0);
   gOn.store(on);
@@ -5367,6 +5748,20 @@ moho::griff::input::Handle moho::griff::input::HandleNow()
   return handle;
 }
 
+std::uint64_t moho::griff::input::CircleAt(
+  const int x,
+  const int y
+)
+{
+  // The circles of the last frame stay until the next one: a switch to plain Griff between the two takes them at once.
+  if (!gOn.load() || !gDrawsFromGroups.load()) {
+    return 0;
+  }
+  const std::lock_guard<std::mutex> lock(gHandleMutex);
+  const int circle = moho::griff::groups::IconAt(gCircles.places, static_cast<float>(x), static_cast<float>(y), 0);
+  return circle >= 0 ? gCircles.numbers[static_cast<std::size_t>(circle)] : 0;
+}
+
 std::vector<std::array<int, 3>> moho::griff::input::TakeSaid()
 {
   const std::lock_guard<std::mutex> lock(gSaidMutex);
@@ -5413,11 +5808,26 @@ void moho::griff::input::Deselect()
   host::RunOnGameThread(&DeselectTask, 0);
 }
 
+void moho::griff::input::ZoomPop(
+  const int x,
+  const int y
+)
+{
+  host::RunOnGameThread(&ZoomPopTask, Places(x, y));
+}
+
 void moho::griff::input::ToGroup(
   const bool fly
 )
 {
   host::RunOnGameThread(&ToGroupTask, fly ? 1 : 0);
+}
+
+void moho::griff::input::TakeCircle(
+  const std::uint64_t circle
+)
+{
+  host::RunOnGameThread(&TakeCircleTask, circle);
 }
 
 void moho::griff::input::HandleRest(

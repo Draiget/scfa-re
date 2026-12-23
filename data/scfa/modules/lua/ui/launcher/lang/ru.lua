@@ -365,6 +365,20 @@ Strings = {
     ['The game is ready on our server'] = 'Игра готова на нашем сервере',
     ['Your game on our server is running'] = 'Ваша игра на нашем сервере идёт',
     ['Starting the game server on this PC'] = 'Запуск игрового сервера на этом ПК',
+    ['this PC has a public address: players should be able to join on UDP port %d'] =
+        'у этого ПК публичный адрес: игроки должны подключиться по UDP-порту %d',
+    ['the router forwards UDP port %d (%s): players should be able to join'] =
+        'роутер пробросил UDP-порт %d (%s): игроки должны подключиться',
+    ["the router forwards UDP port %d, but your provider shares one outside address between customers: players can't join; host the game on our servers instead"] =
+        'роутер пробросил UDP-порт %d, но провайдер делит один внешний адрес между клиентами: игроки не подключатся; создайте игру на наших серверах',
+    ['the router forwards UDP port %d, but another router stands in front of it: forward the port there too, or host the game on our servers'] =
+        'роутер пробросил UDP-порт %d, но перед ним стоит ещё один роутер: пробросьте порт и на нём или создайте игру на наших серверах',
+    ["the router didn't open UDP port %d by itself: unless you forwarded it to this PC, players can't join"] =
+        'роутер сам не открыл UDP-порт %d: если вы не пробросили его на этот ПК, игроки не подключатся',
+    ["the router hasn't answered yet: unless UDP port %d is forwarded to this PC, players can't join"] =
+        'роутер ещё не ответил: если UDP-порт %d не проброшен на этот ПК, игроки не подключатся',
+    ['opening the port by the game is off (net_PortMapping 0): forward UDP port %d to this PC'] =
+        'открытие порта игрой выключено (net_PortMapping 0): пробросьте UDP-порт %d на этот ПК',
     ['Your game on our server has ended.'] = 'Ваша игра на нашем сервере закончилась.',
     ['Request cancelled.'] = 'Запрос отменён.',
     ['Our server: %s'] = 'Наш сервер: %s',
