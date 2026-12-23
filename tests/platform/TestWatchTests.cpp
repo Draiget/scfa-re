@@ -160,12 +160,12 @@ namespace
       if (std::regex_search(line, found, std::regex(R"(stands as (\d+))"))) {
         round.stands = std::stoul(found[1]);
         stands = ByNumber(round.stands);
-        round.early = round.text.contains("has done nothing");
+        round.early = round.text.contains("has done next to nothing");
       }
       over |= line.contains("the work is done");
       // It ends when it was named with its threads, so the watcher ended nothing itself. When it was not named while
       // the other one worked, it ends too: this test has to fail then and not to stand.
-      const bool named = round.text.contains("has done nothing") && !round.early;
+      const bool named = round.text.contains("has done next to nothing") && !round.early;
       if (!ended && (named ? line.contains("is left alone") : over)) {
         End(stands);
         ended = true; // its number may belong to another program from now on
@@ -199,7 +199,7 @@ namespace
     std::smatch worker;
     ASSERT_TRUE(std::regex_search(text, worker, std::regex(R"(works as (\d+))"))) << text;
     EXPECT_FALSE(text.contains(", process " + worker[1].str() + ", ")) << "the one that works was stopped\n" << text;
-    EXPECT_FALSE(text.contains("(process " + worker[1].str() + ") has done nothing")) << text;
+    EXPECT_FALSE(text.contains("(process " + worker[1].str() + ") has done next to nothing")) << text;
     // Linux has names only with a debugger, which not every computer has.
 #if SCFA_PLATFORM_WINDOWS || SCFA_PLATFORM_MACOS // where the stacks have names without a debugger
     EXPECT_TRUE(text.contains("WaitForAThreadThatWaitsForUs")) << text;

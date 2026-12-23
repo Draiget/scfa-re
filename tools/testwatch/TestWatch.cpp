@@ -6,14 +6,14 @@
  *     scfa_test_watch [--look <milliseconds>] <program> [<argument>...]
  *
  * A test whose threads wait for each other never ends, and ctest says nothing about it: the output just stops. This
- * program starts ctest and looks at the tests that run. It names each one that used no processor time at all between
+ * program starts ctest and looks at the tests that run. It names each one that used next to no processor time between
  * two looks, with the stack of each of its threads. When no test has begun or ended since the last look, it lists those
  * that run, the longest first.
  *
  * It ends nothing and changes no result: a test that did nothing may wait for a network or a clock, and go on. So there
  * is no limit of time here; a person decides. Its exit status is that of ctest.
  *
- * Reading a stack stops a program for a moment. That is why only a test that did nothing is asked, and only once.
+ * Reading a stack stops a program for a moment. That is why only a test that stands is asked, and only once.
  */
 
 #include "platform/PlatformDefines.h"
@@ -28,6 +28,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <utility>
 #include <thread>
 #include <vector>
 
@@ -72,8 +73,6 @@ namespace
     std::uint64_t threadsTime = 0;   ///< Linux: that of the threads that live, more exactly
     bool known = false;              ///< whether the system told the processor time
     std::string name;
-
-    bool operator==(const Program&) const = default;
   };
 
   using Programs = std::map<Id, Program>;
@@ -336,10 +335,12 @@ namespace
       : mCtest(ctest)
     {}
 
-    /// Compares the tests that run with those of the last look, and names those that did nothing since.
+    /// Compares the tests that run with those of the last look, and names those that stand.
     void Look()
     {
+      const auto time = std::chrono::steady_clock::now();
       const Programs programs = Running();
+      mBetween = time - std::exchange(mLooked, time);
       std::map<Id, Test> tests;
       bool same = true;
       for (const auto& [id, program] : programs) {
@@ -358,7 +359,7 @@ namespace
           const bool known = std::ranges::all_of(test.parts, [](const auto& part) {
             return part.second.known;
           });
-          if (!test.named && known && test.parts == last->second.parts) {
+          if (!test.named && known && Stand(test.parts, last->second.parts)) {
             test.named = true;
             Name(id, test.parts);
           }
@@ -383,6 +384,28 @@ namespace
       int looks = 0;  ///< how many found it before
       bool named = false;
     };
+
+    /// Whether these are the programs of the last look and each used less than a thousandth of a processor since. Not
+    /// "none": under ThreadSanitizer each program has a thread more, which wakes ten times a second and uses 0.03 %.
+    [[nodiscard]] bool Stand(
+      const Programs& now,
+      const Programs& before
+    ) const
+    {
+      return now.size() == before.size() && std::ranges::all_of(now, [&](const auto& one) {
+        const auto& [id, program] = one;
+        const auto last = before.find(id);
+        if (last == before.end() || last->second.begun != program.begun || last->second.name != program.name) {
+          return false;
+        }
+        // The time of a thread that ended is gone from the more exact number.
+        const std::uint64_t used = std::max(
+          program.processorTime - last->second.processorTime,
+          program.threadsTime > last->second.threadsTime ? program.threadsTime - last->second.threadsTime : 0
+        );
+        return used < static_cast<std::uint64_t>(mBetween.count()) / 1000;
+      });
+    }
 
     static std::string Seconds()
     {
@@ -428,8 +451,8 @@ namespace
     )
     {
       Say(
-        "\n==== " + parts.at(id).name + " (process " + std::to_string(id) + ") has done nothing for " + Seconds() +
-        ". It may wait for something that comes, or stand for ever. Its threads follow.\n"
+        "\n==== " + parts.at(id).name + " (process " + std::to_string(id) + ") has done next to nothing for " +
+        Seconds() + ". It may wait for something that comes, or stand for ever. Its threads follow.\n"
       );
       std::thread([id, parts] {
         std::string text;
@@ -448,6 +471,8 @@ namespace
     Id mCtest;
     std::map<Id, Test> mTests; ///< of the last look
     bool mListed = false;      ///< the same tests as now
+    std::chrono::steady_clock::time_point mLooked = std::chrono::steady_clock::now();
+    std::chrono::nanoseconds mBetween{}; ///< the last two looks: more than was asked for on a busy computer
   };
 
 #if SCFA_PLATFORM_WINDOWS

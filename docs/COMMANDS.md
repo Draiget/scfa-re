@@ -78,7 +78,7 @@ A recorded game that is equal in one kind and differs in the other shows a fault
 
 A test whose threads wait for each other never ends. The commands that run tests look every 20 seconds and say so in the output of `ctest`:
 
-- **Nothing done:** a test that used no processor time since the last look is named by its program, once, with the place where each of its threads waits. On Linux the lines of the code need `lldb` and the system's permission to read another program; without them only the kind of wait is shown, or nothing.
+- **Nothing done:** a test that used next to no processor time since the last look is named by its program, once, with the place where each of its threads waits. On Linux the lines of the code need `lldb` and the system's permission to read another program; without them only the kind of wait is shown, or nothing.
 - **Nothing ended:** when no test has begun or ended since the last look, those that run are listed, the longest first.
 
 Nothing is ended for you, and there is no limit of time: a test may wait for a network or a clock and go on. The output cannot tell the two apart; the places where the threads wait can.
