@@ -6,6 +6,7 @@
 #include "moho/app/AppPrivate.h"
 #include "moho/render/AmbientOcclusionRenderer.h"
 #include "moho/render/RangeFieldRenderer.h"
+#include "moho/render/RayScene.h"
 #include "moho/render/Atmosphere.h"
 #include "moho/render/BounceLight.h"
 #include "moho/render/GrassCover.h"
@@ -1922,6 +1923,8 @@ void moho::WRenViewport::RenderWorldView(
       moho::MeshAutoLodPixels(*mCam)
     );
   }
+  // A frame without a shadow map builds the ray-traced scene from this batch (ren_RayViewBatch).
+  moho::RayScene::Instance().SubmitFromViewBatch(*meshRenderer, meshRenderer->meshes);
   // Dynamic lights: the glowing unit and projectile meshes on screen become lights, and the shadow casters of the next
   // frame are listed.
   {
