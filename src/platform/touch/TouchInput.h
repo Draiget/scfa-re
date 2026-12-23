@@ -65,7 +65,8 @@
 //     selected the group, no more;
 //   - two fingers zoom at their middle and move the camera with it (Mouse::Pinch), and the one left of them moves it
 //     on; a second finger on a pan, once the game has said it is one (Panned), makes two of it, as does one that
-//     came before the word, at the word; a quick tap of two lets the selection go;
+//     came before the word, at the word; a quick tap of two lets the selection go, and a second one right after it
+//     is with Griff Enhanced FAF's zoom-pop (Mouse::TwoAgain);
 //   - the rail's buttons (Mouse::Rail) count for the next action, or while held (Rail says what an action uses); for a
 //     tap or a rest Box as it counted when the finger came down, as FAF's reach for a unit beside the finger was set
 //     for it then (Mouse::GriffDown).
@@ -149,6 +150,10 @@ namespace platform::touch
       virtual void Ring(bool shown, float x, float y) = 0;
       /// Griff: no unit is selected any more.
       virtual void Deselect() = 0;
+      /// Griff: a quick tap of two fingers right after another that let the selection go (kLadderMilliseconds),
+      /// between them here: with Griff Enhanced the selection comes back and the camera pops out or in here; else as
+      /// Deselect.
+      virtual void TwoAgain(float x, float y) = 0;
       /// Griff: whether the handle over the selection is under this place.
       [[nodiscard]] virtual bool OnGriff(float x, float y) = 0;
       /// Griff Enhanced: the number of the group whose circle is under this place, 0 where there is none. Not asked
@@ -281,7 +286,8 @@ namespace platform::touch
     static constexpr Millis kDraftRestMilliseconds = 400;
     /// Griff: how far a finger may wander and still stay, for a tap, a rest and a stroke's tap on the handle.
     static constexpr float kGriffSlopMm = 2.5f;
-    /// Griff: the tap ladder's next tap, this soon after the last one's lift and this near it.
+    /// Griff: the tap ladder's next tap, this soon after the last one's lift and this near it; and two fingers' next
+    /// tap (Mouse::TwoAgain), wherever it is.
     static constexpr Millis kLadderMilliseconds = 350;
     static constexpr float kLadderMm = 6;
     /// Griff: two fingers whose distance, middle and each finger's own place since the two began move less than this
@@ -645,6 +651,10 @@ namespace platform::touch
     Millis mStartTime = 0;
     /// When the gesture's first finger came down.
     Millis mFirstDown = 0;
+    /// Griff: when the last gesture lifted, if it was two fingers' tap that let the selection go, else long ago; and
+    /// the same of the gesture before the one that goes on.
+    Millis mTwoLift = kLongAgo;
+    Millis mTwoBefore = kLongAgo;
     /// Where the second finger came down, and where the first was then.
     float mSecondX = 0;
     float mSecondY = 0;

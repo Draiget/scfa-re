@@ -1137,8 +1137,12 @@ function SelectTypeInView()
     end
 end
 
+--- What two fingers' tap let go, for a second one right after it (ZoomPop).
+local letGo = false
+
 function EndCommandMode()
     CommandMode.EndCommandMode(true)
+    letGo = false
 end
 
 --- Griff's Shift went up: FAF's check of each beat, at once, which ends a command mode that an order with Shift used
@@ -1148,5 +1152,30 @@ function ShiftLetGo()
 end
 
 function Deselect()
+    letGo = GetSelectedUnits()
     SelectUnits(nil)
+end
+
+--- Griff Enhanced: two fingers' second tap, between them at this place (the picture's pixels) of the view `which`:
+--- the selection the first one let go is back, and FAF's own zoom-pop (its key action zoom_pop), out to the whole
+--- map or in on this place, by the distance in the player's options. FAF's function pops at the mouse, which a
+--- finger has none of, so for this call the mouse is here. Not while the game holds the main view's input.
+function ZoomPop(x, y, which)
+    if letGo and not GetSelectedUnits() then
+        SelectUnits(letGo)
+    end
+    letGo = false
+    local view = ViewOf(which)
+    local place = view and UnProject(view, {x, y})
+    if not Valid(place) or not ViewOf(MainView) then
+        return
+    end
+    StopCamera()
+    local popper = import('/lua/ui/game/zoompopper.lua')
+    popper.GetMouseWorldPos = function() return Vector(place[1], place[2], place[3]) end
+    local ok, message = pcall(popper.ToggleZoomPop)
+    popper.GetMouseWorldPos = nil
+    if not ok then
+        WARN('Griff: the camera did not pop: ' .. tostring(message))
+    end
 end

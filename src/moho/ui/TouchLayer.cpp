@@ -290,6 +290,7 @@ namespace
     void SmartTap(float x, float y, int rail, int step, float baseX, float baseY, int tap) override;
     void Ring(bool shown, float x, float y) override;
     void Deselect() override;
+    void TwoAgain(float x, float y) override;
     bool OnGriff(float x, float y) override;
     std::uint64_t OnCircle(float x, float y) override;
     void TakeCircle(std::uint64_t circle) override;
@@ -737,6 +738,11 @@ namespace
     {
       mRail.Used(rail);
       ShowRail();
+    }
+
+    [[nodiscard]] bool Enhanced() const
+    {
+      return mEnhanced;
     }
 
     /// Griff: whether the handle over the selection is under this place, as the last frame placed it. With Box the
@@ -1634,6 +1640,18 @@ namespace
   void GameMouse::Deselect()
   {
     moho::griff::input::Deselect();
+  }
+
+  void GameMouse::TwoAgain(
+    const float x,
+    const float y
+  )
+  {
+    if (mLayer.Enhanced()) {
+      moho::griff::input::ZoomPop(mLayer.FingerX(x), mLayer.FingerY(y));
+    } else {
+      Deselect();
+    }
   }
 
   bool GameMouse::OnGriff(

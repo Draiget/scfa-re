@@ -255,6 +255,14 @@ namespace
       events.push_back("deselect");
     }
 
+    void TwoAgain(
+      const float x,
+      const float y
+    ) override
+    {
+      events.push_back("two again " + I(x) + " " + I(y));
+    }
+
     bool OnGriff(
       const float x,
       const float y
@@ -1789,6 +1797,63 @@ TEST_F(
   for (const std::string& event : mouse.events) {
     EXPECT_TRUE(event.find("right") == std::string::npos);
   }
+}
+
+TEST_F(
+  TouchFixture,
+  TouchGriffASecondTapOfTwoFingersRightAfterTheFirstIsNoDeselect
+)
+{
+  Griff();
+  const auto tapOfTwo = [this](const float x, const Millis time) {
+    Down(0, x, 100, time);
+    Down(1, x + 200, 300, time + 30);
+    Up(1, time + 100);
+    Up(0, time + 120);
+    std::string last = mouse.events.back();
+    mouse.events.clear();
+    return last;
+  };
+  EXPECT_EQ(tapOfTwo(100, 1000), "deselect");
+  // Counted from the first tap's lift (1100) to the next one's first finger, wherever that is.
+  EXPECT_EQ(tapOfTwo(600, 1100 + TouchInput::kLadderMilliseconds), "two again 700 200");
+  // The third is a first one again, and the fourth its second.
+  EXPECT_EQ(tapOfTwo(100, 1700), "deselect");
+  EXPECT_EQ(tapOfTwo(100, 1900), "two again 200 200");
+  // Too late.
+  EXPECT_EQ(tapOfTwo(100, 3000), "deselect");
+  EXPECT_EQ(tapOfTwo(100, 3101 + TouchInput::kLadderMilliseconds), "deselect");
+}
+
+TEST_F(
+  TouchFixture,
+  TouchGriffAnotherGestureBetweenTwoTapsOfTwoFingersMakesTheSecondAFirst
+)
+{
+  Griff();
+  Down(0, 100, 100, 1000);
+  Down(1, 300, 100, 1010);
+  Up(1, 1050);
+  Up(0, 1060);
+  Down(0, 500, 500, 1100);
+  Up(0, 1140);
+  Down(0, 100, 100, 1200);
+  Down(1, 300, 100, 1210);
+  Up(1, 1250);
+  Up(0, 1260);
+  EXPECT_EQ(std::count(mouse.events.begin(), mouse.events.end(), "deselect"), 2);
+  // Nor is the tap that drops a draft a first one.
+  mouse.events.clear();
+  mouse.drafting = true;
+  Down(0, 100, 100, 3000);
+  Down(1, 300, 100, 3010);
+  Up(1, 3050);
+  Up(0, 3060);
+  mouse.drafting = false;
+  Down(0, 100, 100, 3200);
+  Down(1, 300, 100, 3210);
+  Up(1, 3250);
+  EXPECT_TRUE(Has(mouse.events, "deselect"));
 }
 
 TEST_F(

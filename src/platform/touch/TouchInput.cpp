@@ -362,6 +362,8 @@ void platform::touch::TouchInput::StartOneFinger(
 )
 {
   mFirstDown = time;
+  mTwoBefore = mTwoLift;
+  mTwoLift = kLongAgo;
   mOnHandle = false;
   mCircle = 0;
   mRestInDraft = false;
@@ -755,8 +757,11 @@ void platform::touch::TouchInput::Up(
       if (!mNoTapOfTwo && time - (mGriff ? mFirstDown : mStartTime) <= kTwoFingerTapMilliseconds) {
         if (mGriff && !mMouse.Placing() && mMouse.Drafting()) {
           mMouse.DraftDrop();
+        } else if (mGriff && !mMouse.Placing() && mFirstDown - mTwoBefore <= kLadderMilliseconds) {
+          mMouse.TwoAgain(mStartX, mStartY);
         } else if (mGriff && !mMouse.Placing()) {
           mMouse.Deselect();
+          mTwoLift = time;
         } else {
           Click(kButtonRight, mSecondX, mSecondY, time - mStartTime, time);
         }

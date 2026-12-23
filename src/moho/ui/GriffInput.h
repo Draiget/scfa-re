@@ -117,6 +117,9 @@ namespace moho::griff::input
   void Down(int x, int y, bool box);
   void SmartTap(int x, int y, int rail, int step, int baseX, int baseY, int tap);
   void Deselect();
+  /// Griff Enhanced: two fingers tapped a second time right after a Deselect: the selection is back, and FAF's
+  /// zoom-pop, its key action zoom_pop, at this place of the map.
+  void ZoomPop(int x, int y);
   /// The camera goes to the selection, by a flight or at once.
   void ToGroup(bool fly);
   /// The group of this number (CircleAt) is the selection, for the route or the rest a finger begins on its circle.
