@@ -84,12 +84,14 @@ namespace
         api, class, olderProfile = 'vulkan', 'low', 'medium'
         picture = ' (2880x1620)' -- what Default draws in the window as it is
         local starting = {
-          render_scale = { lowest = '0', low = '0', medium = '-1', high = '-1' },
+          render_scale = { lowest = '0', low = '0', medium = '-1', high = '-1',
+            former = { medium = { '100' }, high = { '100' } } },
           fps_limit = { lowest = 'fps60', low = 'fps60', medium = 'off', high = 'off' },
           mainmenu_bgmovie = { lowest = 'false', low = 'false', medium = 'true', high = 'true' },
           scfa_menu_battle = { lowest = 'false', low = 'false', medium = 'true', high = 'true' },
           fidelity = { lowest = '0', low = '1', medium = '1', high = '1' },
         }
+        for _, states in starting do states.former = states.former or {} end
         local function Feature(key, numeric, keys)
           local states = {}
           for index, text in keys do
@@ -253,6 +255,27 @@ namespace
     EXPECT_EQ(Str("return Held()"), "0 fps120 false false 1");
     EXPECT_EQ(Str("return profile.scfa_device_class"), "low");
     EXPECT_TRUE(Bool("return string.find(logged, 'render_scale') ~= nil and string.find(logged, 'fps_limit') == nil"));
+  }
+
+  // As release 2026.12.004 leaves the profile of a player who chose nothing, on a computer of the High class: written
+  // by its own optionslogic.lua here, not taken from today's table.
+  TEST_F(
+    LuaOptionsDeviceClass,
+    AnUntouchedProfileOfAnEarlierVersionMovesToo
+  )
+  {
+    const std::string profile =
+      "profile = { scfa_device_class = 'high', options = { render_scale = 100, fps_limit = 'off', "
+      "mainmenu_bgmovie = true, scfa_menu_battle = true, fidelity = 1 } }";
+    Run(profile + " class = 'low'");
+    EXPECT_EQ(Str("return Held()"), "0 fps60 false false 1");
+    EXPECT_EQ(Str("return type(profile.options.render_scale)"), "number");
+    // On its own computer nothing moves: 100 % looks the same there as a player's choice of it.
+    Run(profile + " class = 'high' api = 'd3d12'");
+    EXPECT_EQ(Str("return Held()"), "100 off true true 1");
+    // Another share was never a start: the player's.
+    Run(profile + " profile.options.render_scale = 75 class = 'low' api = 'vulkan'");
+    EXPECT_EQ(Str("return Held()"), "75 fps60 false false 1");
   }
 
   // The options are first read while the graphics card is still unknown.

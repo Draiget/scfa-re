@@ -233,6 +233,21 @@ local function ScfaClassDefaults()
     end
 end
 
+-- Whether a profile filled for the class holds in `value` what the game put there: the class's start now, or the one of an
+-- earlier version (DeviceClass.cpp, kFormerStarts).
+local function ScfaIsStart(states, class, value)
+    value = tostring(value)
+    if value == states[class] then
+        return true
+    end
+    for _, former in states.former[class] or {} do
+        if value == former then
+            return true
+        end
+    end
+    return false
+end
+
 local function ScfaFollowDeviceClass(current)
     local filledFor = Prefs.GetFromCurrentProfile(scfaDeviceClassField)
     if filledFor == scfaDevice.class then
@@ -242,7 +257,7 @@ local function ScfaFollowDeviceClass(current)
     local changed = ''
     for key, states in scfaDevice.options do
         local state = states[scfaDevice.class]
-        if states[filledFor] ~= state and tostring(current[key]) == states[filledFor] then
+        if states[filledFor] ~= state and ScfaIsStart(states, filledFor, current[key]) then
             current[key] = ScfaStoredKey(state)
             changed = changed .. ' ' .. key
         end
