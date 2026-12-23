@@ -198,6 +198,19 @@ set_target_properties(scfa_shadow_fit_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME shadow_stable_fit COMMAND scfa_shadow_fit_tests)
 set_tests_properties(shadow_stable_fit PROPERTIES LABELS "Render")
 
+# Added in our engine implementation (ren_HiddenUnits): units behind the ground. Which materials count and the pass's
+# constants, and the real HLSL on a software Direct3D 11 device (WARP) over frames whose ground and units are placed
+# by hand (src/moho/render/HiddenUnitsShader.h).
+#
+#   cmake --build --preset clang-x64-release --target scfa_hidden_units_tests
+add_executable(scfa_hidden_units_tests EXCLUDE_FROM_ALL render/HiddenUnitsTests.cpp render/HiddenUnitsShaderTests.cpp)
+target_include_directories(scfa_hidden_units_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_hidden_units_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_hidden_units_tests PRIVATE gtest_main d3d11 d3dcompiler)
+set_target_properties(scfa_hidden_units_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME hidden_units COMMAND scfa_hidden_units_tests)
+set_tests_properties(hidden_units PROPERTIES LABELS "Render")
+
 # Added in our engine implementation: the interface's bulk copy of retained quads (ui_BulkReplay) flushes where one
 # at a time would. Header only.
 add_executable(scfa_append_capped_tests EXCLUDE_FROM_ALL render/AppendCappedTests.cpp)

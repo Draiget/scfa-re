@@ -239,6 +239,10 @@ namespace
     EXPECT_STREQ(PresetStateKey("shield_ripples", VisualPreset::Balanced), "0");
     EXPECT_STREQ(PresetStateKey("ground_relief", VisualPreset::High), "1");
     EXPECT_STREQ(PresetStateKey("ground_relief", VisualPreset::Balanced), "0");
+    // shown wherever the shipped picture was not asked for
+    EXPECT_STREQ(PresetStateKey("hidden_units", VisualPreset::High), "silhouette");
+    EXPECT_STREQ(PresetStateKey("hidden_units", VisualPreset::Balanced), "silhouette");
+    EXPECT_STREQ(PresetStateKey("hidden_units", VisualPreset::Original), "off");
     // TAA does the anti-aliasing in High
     EXPECT_STREQ(PresetStateKey("fxaa_on", VisualPreset::High), "0");
     // every feature the presets set has a High key

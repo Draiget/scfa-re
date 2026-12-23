@@ -1009,6 +1009,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/ShieldRipples.cpp
   moho/render/WreckGround.cpp
   moho/render/GroundInterface.cpp
+  moho/render/HiddenUnits.cpp
   moho/render/DynamicLights.cpp
   moho/render/TemporalAA.cpp
   moho/render/FrameLimiter.cpp

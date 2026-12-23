@@ -11,6 +11,7 @@
 #include "moho/render/BounceLight.h"
 #include "moho/render/GrassCover.h"
 #include "moho/render/GroundInterface.h"
+#include "moho/render/HiddenUnits.h"
 #include "moho/render/DynamicLights.h"
 #include "moho/render/FxaaRenderer.h"
 #include "moho/render/TemporalAA.h"
@@ -1282,6 +1283,7 @@ void moho::WRenViewport::D3DWindowOnDeviceExit(
   mDepthStencilLocks[1].reset();
   moho::GrassCover::Get().ReleaseTargets();
   moho::GroundInterface::Get().ReleaseTargets();
+  moho::HiddenUnits::Get().ReleaseTargets();
 }
 
 /**
@@ -1926,6 +1928,21 @@ void moho::WRenViewport::RenderWorldView(
   }
   // A frame without a shadow map builds the ray-traced scene from this batch (ren_RayViewBatch).
   moho::RayScene::Instance().SubmitFromViewBatch(*meshRenderer, meshRenderer->meshes);
+  // Added in our engine implementation (ren_HiddenUnits): units behind a hill, painted on the ground while the head's
+  // depth holds the ground alone, so every mesh, the water and the effects cover them as they cover the ground. Not in
+  // the map editor, which has no option to turn it off.
+  if (
+    moho::HiddenUnits& hidden = moho::HiddenUnits::Get(); terrain != nullptr && moho::ren_Terrain &&
+    moho::ren_TerrainSurface && !RenderAdditionsDisabled() && moho::ed_Hook == nullptr && hidden.IsActive()
+  ) {
+    moho::IWldTerrainRes* const hiddenMap = moho::REN_GetTerrainRes();
+    moho::CHeightField* const hiddenField =
+      (hiddenMap != nullptr && hiddenMap->mMap != nullptr) ? hiddenMap->mMap->mHeightField.get() : nullptr;
+    if (hiddenField != nullptr) {
+      const scfa::gal::RenderProfileScope profileHidden("HiddenUnits");
+      hidden.Render(*mCam, *hiddenField, mHead, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y);
+    }
+  }
   // Dynamic lights: the glowing unit and projectile meshes on screen become lights, and the shadow casters of the next
   // frame are listed.
   {
