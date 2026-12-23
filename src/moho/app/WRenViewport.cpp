@@ -2020,9 +2020,18 @@ void moho::WRenViewport::RenderWorldView(
     const scfa::gal::RenderProfileScope profileGround("GroundInterface");
     ground.KeepBelowGrass();
   }
+  // Added in our engine implementation (ren_Clouds): the clouds' shadows on the opaque scene, before effects and water,
+  // and before the grass, whose colour is the shaded ground's and whose stones' own shadows are fainter under a cloud.
+  if (terrain != nullptr) {
+    moho::SkySim::Get().RenderCloudShadows(
+      *mCam,
+      (moho::ren_Shadows && moho::shadow_Fidelity != 0 && mShadowRenderer.mShadowCameraValid) ? &mShadowRenderer
+                                                                                              : nullptr,
+      grassActive
+    );
+  }
   // Added in our engine implementation (ren_Grass): tufts of grass on grassy ground near the camera, coloured from the
-  // lit ground under them (a fresh copy of the frame, bounce light, wet ground and snow included), before the clouds'
-  // shadows fall on them too.
+  // lit ground under them (a fresh copy of the frame: bounce light, wet ground, snow and clouds' shadows included).
   if (
     moho::GrassCover& grass = moho::GrassCover::Get();
     moho::ren_Terrain && terrain != nullptr && grass.IsActive() && mPrimaryTargetLocks[mHead]
@@ -2055,15 +2064,6 @@ void moho::WRenViewport::RenderWorldView(
         );
       }
     }
-  }
-  // Added in our engine implementation (ren_Clouds): the clouds' shadows on the opaque scene, before
-  // effects and water.
-  if (terrain != nullptr) {
-    moho::SkySim::Get().RenderCloudShadows(
-      *mCam,
-      (moho::ren_Shadows && moho::shadow_Fidelity != 0 && mShadowRenderer.mShadowCameraValid) ? &mShadowRenderer
-                                                                                              : nullptr
-    );
   }
   // Added in our engine implementation (ren_GroundInterface): the rings over the grass and the light on the ground,
   // then what stands on the ground back over them.

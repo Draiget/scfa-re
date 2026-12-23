@@ -3,6 +3,7 @@
 #include "moho/render/SkySim.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -15,6 +16,7 @@
 #include "scfa/gal/effects/ShadowCascades.h"
 #include "moho/console/CConCommand.h"
 #include "moho/math/VMatrix4.h"
+#include "moho/render/GroundLight.h"
 #include "moho/render/HdrRenderer.h"
 #include "moho/render/ID3DRenderTarget.h"
 #include "moho/render/Shadow.h"
@@ -24,6 +26,7 @@
 #include "moho/render/camera/GeomCamera3.h"
 #include "moho/render/d3d/CD3DRenderTarget.h"
 #include "moho/sim/CWldMap.h"
+#include "moho/sim/STIMap.h"
 
 namespace moho
 {
@@ -85,8 +88,9 @@ namespace moho
     );
     TConVar<float> gTConVar_ren_CloudShadows(
       "ren_CloudShadows",
-      "ren_Clouds: how dark the clouds' shadows on the ground are, 0 (none, the default) to 1; Options > Video > Cloud "
-      "shadows sets 0.25 (Light) or 0.45 (Full).",
+      "ren_Clouds: how dark the clouds' shadows on the ground are, 0 (none, the default) to 1, where the thickest "
+      "cloud "
+      "takes 0.3 of the sun's light; Options > Video > Cloud shadows sets 0.25 (Light) or 0.45 (Full).",
       &ren_CloudShadows
     );
     TConVar<float> gTConVar_ren_CloudsCoverage(
@@ -147,24 +151,107 @@ namespace moho
 
   namespace
   {
-    // The share of open level ground's light that the sun gives (the rest is the sky's), from the map's sun colour,
-    // ambience and sun height: what a cloud in front of the sun takes away.
+    // The most a cloud takes of the sun's light: it spreads the rest over the sky, so ground under it is never dark.
+    constexpr float kDarkestCloud = 0.3f;
+
+    // The share of open level ground's light that the sun gives (the rest is the sky's): what a cloud in front of the
+    // sun takes away.
     float SunShareOnOpenGround()
     {
-      IWldTerrainRes* const terrain = REN_GetTerrainRes();
+      const IWldTerrainRes* const terrain = REN_GetTerrainRes();
       if (terrain == nullptr) {
         return 1.0f;
       }
-      moho::math::Vector3f sun = terrain->GetSunDirection();
-      sun.Normalize();
-      const moho::math::Vector3f sunColor = terrain->GetSunColor();
-      const moho::math::Vector3f ambience = terrain->GetSunAmbience();
-      const auto luma = [](const moho::math::Vector3f& c) {
-        return 0.3f * c.X() + 0.59f * c.Y() + 0.11f * c.Z();
-      };
-      const float direct = std::max(luma(sunColor), 0.0f) * std::clamp((sun.Y() + 0.1f) / 1.1f, 0.0f, 1.0f);
-      const float sky = std::max(luma(ambience), 0.0f);
-      return direct + sky > 1.0e-4f ? direct / (direct + sky) : 0.0f;
+      const std::array<float, 3> left = GroundLightInShadow(*terrain);
+      return 1.0f - (0.3f * left[0] + 0.59f * left[1] + 0.11f * left[2]);
+    }
+
+    // The clouds' noise as SkySimShader.h's LatticeHash, ValueNoise and Fbm make it.
+    float LatticeHash(
+      const std::uint32_t x,
+      const std::uint32_t y,
+      const std::uint32_t z,
+      const std::uint32_t period
+    )
+    {
+      std::uint32_t h = ((x % period) * 73856093U) ^ ((y % period) * 19349663U) ^ ((z % period) * 83492791U);
+      h ^= h >> 13U;
+      h *= 0x5bd1e995U;
+      h ^= h >> 15U;
+      return static_cast<float>(h & 0xFFFFU) / 65535.0f;
+    }
+
+    float Fbm(
+      std::array<float, 3> p,
+      std::uint32_t period,
+      const int octaves
+    )
+    {
+      float sum = 0.0f;
+      float amplitude = 0.5f;
+      float total = 0.0f;
+      for (int octave = 0; octave < octaves; ++octave) {
+        std::array<std::uint32_t, 3> cell{};
+        std::array<float, 3> weight{};
+        for (std::size_t axis = 0U; axis < 3U; ++axis) {
+          const float base = std::floor(p[axis]);
+          const float f = p[axis] - base;
+          cell[axis] = static_cast<std::uint32_t>(base);
+          weight[axis] = f * f * (3.0f - 2.0f * f);
+          p[axis] *= 2.0f;
+        }
+        float value = 0.0f;
+        for (std::uint32_t corner = 0U; corner < 8U; ++corner) {
+          const std::uint32_t dx = corner & 1U;
+          const std::uint32_t dy = (corner >> 1U) & 1U;
+          const std::uint32_t dz = corner >> 2U;
+          value += (dx != 0U ? weight[0] : 1.0f - weight[0]) * (dy != 0U ? weight[1] : 1.0f - weight[1]) *
+            (dz != 0U ? weight[2] : 1.0f - weight[2]) * LatticeHash(cell[0] + dx, cell[1] + dy, cell[2] + dz, period);
+        }
+        sum += value * amplitude;
+        total += amplitude;
+        amplitude *= 0.5f;
+        period *= 2U;
+      }
+      return sum / total;
+    }
+
+    // The cloud between the sun and the ground at `x`, `z` (km), as CloudShadowCS sums it: its optical depth.
+    float CloudAlongSun(
+      const float x,
+      const float z,
+      const SkySimConstants& sky
+    )
+    {
+      constexpr float kEye = 0.5f; // kCameraHeight
+      const float enter = (sky.clouds[2] - kEye) / sky.sun[1];
+      const float step = ((sky.clouds[3] - kEye) / sky.sun[1] - enter) / 4.0f;
+      const float coverage = std::clamp(sky.output[3], 0.0f, 1.0f);
+      float optical = 0.0f;
+      for (int i = 0; i < 4; ++i) {
+        const float t = enter + (static_cast<float>(i) + 0.5f) * step;
+        const float y = kEye + sky.sun[1] * t;
+        const float share =
+          std::clamp((y - sky.clouds[2]) / std::max(sky.clouds[3] - sky.clouds[2], 0.01f), 0.0f, 1.0f);
+        const float profile = std::clamp(share * 5.0f, 0.0f, 1.0f) * std::clamp((1.0f - share) * 2.5f, 0.0f, 1.0f);
+        const float px = x + sky.sun[0] * t + 0.012f * sky.output[2];
+        const float py = y * 2.0f;
+        const float pz = z + sky.sun[2] * t + 0.006f * sky.output[2];
+        const auto wrap = [](const float v) {
+          return v - std::floor(v);
+        };
+        const std::array<float, 3> q{
+          wrap((0.8660f * px + 0.3536f * py - 0.3536f * pz) / 14.0f),
+          wrap((-0.2500f * px + 0.9186f * py + 0.3062f * pz) / 14.0f),
+          wrap((0.4330f * px - 0.1768f * py + 0.8839f * pz) / 14.0f)
+        };
+        const float shape = Fbm({q[0] * 4.0f, q[1] * 4.0f, q[2] * 4.0f}, 4U, 4);
+        const float billow = 1.0f - std::abs(2.0f * Fbm({q[0] * 8.0f, q[1] * 8.0f, q[2] * 8.0f}, 8U, 3) - 1.0f);
+        const float n = shape + (billow - shape) * 0.35f;
+        optical +=
+          std::clamp((n * profile - (1.0f - coverage)) / std::max(coverage, 0.05f), 0.0f, 1.0f) * sky.clouds[1] * step;
+      }
+      return optical;
     }
   } // namespace
 
@@ -233,7 +320,7 @@ namespace moho
         mShadowProgram = device->CreateGpuProgram(compute);
         draw.name = "SkySimCloudShadowBlend";
         draw.pixelEntry = "CloudShadowPS";
-        draw.blend = scfa::gal::GpuBlend::AlphaBlend;
+        draw.blend = scfa::gal::GpuBlend::Multiply;
         draw.colorWriteMask = 0x07U;
         mShadowBlendProgram = device->CreateGpuProgram(draw);
         compute.name = "SkySimCloudsHalf";
@@ -318,7 +405,7 @@ namespace moho
     constants.world[0] = camera.inverseView.r[3].x * kKilometresPerUnit;
     constants.world[1] = camera.inverseView.r[3].z * kKilometresPerUnit;
     constants.world[2] = camera.inverseView.r[3].y;
-    constants.world[3] = std::clamp(ren_CloudShadows, 0.0f, 1.0f);
+    constants.world[3] = kDarkestCloud * (1.0f - std::exp(-3.0f * std::clamp(ren_CloudShadows, 0.0f, 1.0f)));
     const moho::math::Vector3f sunColor = terrain->GetSunColor();
     const float brightest = std::max({sunColor.X(), sunColor.Y(), sunColor.Z(), 1.0e-4f});
     constants.sunTint[0] = std::max(sunColor.X(), 0.0f) / brightest;
@@ -430,12 +517,57 @@ namespace moho
       mShadowBlendProgram != nullptr && mLastConstants.size() == sizeof(SkySimConstants);
   }
 
+  std::array<float, 16> SkySim::CloudsOverShadowMap(
+    const VMatrix4& shadowViewProjection
+  ) const
+  {
+    std::array<float, 16> cover{};
+    const IWldTerrainRes* const terrain = REN_GetTerrainRes();
+    if (
+      !HasCloudShadows() || terrain == nullptr || terrain->mMap == nullptr || terrain->mMap->mHeightField == nullptr
+    ) {
+      return cover;
+    }
+    SkySimConstants last{};
+    std::memcpy(static_cast<void*>(&last), mLastConstants.data(), sizeof(last));
+    const VMatrix4& m = shadowViewProjection;
+    const float det = m.r[0].x * m.r[2].y - m.r[2].x * m.r[0].y;
+    if (last.sun[1] <= 0.05f || std::abs(det) < 1.0e-12f) {
+      return cover;
+    }
+    for (std::size_t i = 0U; i < cover.size(); ++i) {
+      const float clipX = static_cast<float>(i % 4U) * (2.0f / 3.0f) - 1.0f;
+      const float clipY = 1.0f - static_cast<float>(i / 4U) * (2.0f / 3.0f);
+      // where the light's ray at this point meets the ground, in two steps
+      float x = 0.0f;
+      float z = 0.0f;
+      float height = 20.0f;
+      for (int step = 0; step < 2; ++step) {
+        const float a = clipX - m.r[3].x - height * m.r[1].x;
+        const float b = clipY - m.r[3].y - height * m.r[1].y;
+        x = (a * m.r[2].y - b * m.r[2].x) / det;
+        z = (b * m.r[0].x - a * m.r[0].y) / det;
+        height = terrain->mMap->mHeightField->GetElevation(x, z);
+      }
+      const float taken = 1.0f - std::exp(-CloudAlongSun(x * kKilometresPerUnit, z * kKilometresPerUnit, last));
+      cover[i] = 0.7f * std::clamp(taken * last.world[3] / 0.22f, 0.0f, 1.0f);
+    }
+    return cover;
+  }
+
   void SkySim::RenderCloudShadows(
     const GeomCamera3& camera,
-    const Shadow* const shadow
+    const Shadow* const shadow,
+    const bool keepSun
   )
   {
-    if (!HasCloudShadows()) {
+    mSunOnGround = false;
+    const bool shadows = HasCloudShadows();
+    if (
+      !shadows &&
+      (!keepSun || ren_SkySim == 0 || !mSupported || mShadowProgram == nullptr ||
+       mLastConstants.size() != sizeof(SkySimConstants))
+    ) {
       return;
     }
     SkySimConstants constants{};
@@ -446,6 +578,7 @@ namespace moho
     constants.eye[1] = camera.inverseView.r[3].y;
     constants.eye[2] = camera.inverseView.r[3].z;
     constants.shadowParams[1] = SunShareOnOpenGround();
+    constants.world[3] = shadows ? constants.world[3] : 0.0f;
     // The raw shadow map (depth in red, 0 in green on meshes), so ground already in a unit's shadow is left alone.
     ID3DRenderTarget::SurfaceHandle shadowSurface{};
     if (shadow != nullptr && shadow->mShadowCameraValid) {
@@ -494,6 +627,10 @@ namespace moho
     dispatch.groupsY = (halfHeight + 7U) / 8U;
     mDevice->DispatchGpuProgram(dispatch);
 
+    mSunOnGround = true;
+    if (!shadows) {
+      return;
+    }
     scfa::gal::GpuDrawCall draw{};
     draw.program = mShadowBlendProgram.get();
     draw.bindings.constants = &constants;

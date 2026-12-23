@@ -19,6 +19,7 @@
 #include "moho/render/ScreenQuadVertexSheet.h"
 #include "moho/render/ShadowCascadeFit.h"
 #include "moho/render/ShadowStableFit.h"
+#include "moho/render/SkySim.h"
 #include "moho/render/d3d/CD3DDepthStencil.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DRenderTarget.h"
@@ -1399,7 +1400,11 @@ namespace moho
       // follows last frame's.
       PublishNoCascades();
     }
-    shadowfilter::UpdateShaderVars(ShadowTextureSize(*this), cameraValid);
+    shadowfilter::UpdateShaderVars(
+      ShadowTextureSize(*this),
+      cameraValid,
+      cameraValid ? SkySim::Get().CloudsOverShadowMap(mCamera.viewProjection) : std::array<float, 16>{}
+    );
     RenderShadowMap(terrain, viewCamera);
   }
 

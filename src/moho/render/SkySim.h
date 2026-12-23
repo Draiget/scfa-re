@@ -12,9 +12,12 @@
 // once per device, the sky-view table when the sun moves; each frame costs one full-screen pass of two table reads per
 // pixel.
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <vector>
+
+#include "moho/math/VMatrix4.h"
 
 namespace scfa::gal
 {
@@ -56,7 +59,18 @@ namespace moho
      * `ren_CloudShadows`: the clouds' shadows over the bound colour target from the bound depth, with this frame's sky
      * constants. Call it after the opaque meshes, before effects and water, with the view's viewport set.
      */
-    void RenderCloudShadows(const GeomCamera3& camera, const Shadow* shadow);
+    void RenderCloudShadows(const GeomCamera3& camera, const Shadow* shadow, bool keepSun);
+    /** After it (with `keepSun`, or with clouds' shadows): per 2x2 pixels how much they darken the ground and whether
+     * the sun's shadow map leaves it lit; null when it didn't run. */
+    [[nodiscard]] scfa::gal::GpuBuffer* SunOnGround() const noexcept
+    {
+      return mSunOnGround ? mShadowTerms.get() : nullptr;
+    }
+    /**
+     * How much fainter the clouds make the shadows of units, trees and hills (0..1) at 4 by 4 points over the shadow
+     * map `shadowViewProjection` draws, from its first corner along u, then v; all 0 without clouds' shadows.
+     */
+    [[nodiscard]] std::array<float, 16> CloudsOverShadowMap(const VMatrix4& shadowViewProjection) const;
     /** Whether `RenderCloudShadows` draws anything this frame. */
     [[nodiscard]] bool HasCloudShadows() const noexcept;
 
@@ -88,6 +102,7 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mShadowBlendProgram;
     std::shared_ptr<scfa::gal::GpuBuffer> mShadowTerms;
     std::uint32_t mShadowTermsCapacity = 0U;
+    bool mSunOnGround = false;
     std::uint32_t mCloudTermsCapacity = 0U;
     std::vector<std::uint8_t> mLastConstants; // the last Render's constants, for RenderClouds
     std::shared_ptr<scfa::gal::GpuBuffer> mTransmittance;
