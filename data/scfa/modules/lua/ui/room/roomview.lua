@@ -997,6 +997,7 @@ function LobbyView:GlassButton(button, red, size, label)
     end
     button.brackets = nil
     button:SetColors(rest, button.line)
+    button:OnGlass()
     if button.text then
         button.text:SetFont(Glass.TitleFont, size or 18)
         if label then
