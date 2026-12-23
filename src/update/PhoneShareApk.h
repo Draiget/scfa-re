@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation: signed release verification and cache revalidation for the Android APK served by
 // Share to phone (src/moho/app/LauncherPhoneShare.cpp, docs/PHONE_SHARE.md).
 #pragma once
