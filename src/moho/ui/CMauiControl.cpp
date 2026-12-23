@@ -2621,7 +2621,7 @@ bool moho::CMauiControl::WatchLayout()
   return ok;
 }
 
-float moho::CMauiControl::Layout(
+float moho::CMauiControl::LayoutRead(
   const LayoutField field
 )
 {

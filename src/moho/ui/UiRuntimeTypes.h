@@ -53,6 +53,8 @@ namespace scfa
 
 namespace moho
 {
+  extern bool ui_LayoutCache; // CMauiControl.cpp; CMauiControl::Layout reads it
+
   class CScrLuaInitForm;
   class CUIManager;
   class IClient;
@@ -1245,7 +1247,12 @@ namespace moho
     };
     /// Added in our engine implementation: a layout value as its lazy var holds it, from this control's copy while
     /// Lua has dirtied none of the seven since it was read (ui_LayoutCache).
-    [[nodiscard]] float Layout(LayoutField field);
+    [[nodiscard]] float Layout(
+      const LayoutField field
+    )
+    {
+      return ui_LayoutCache && mLayoutValid && !mLayoutObserverFailed ? mLayout[field] : LayoutRead(field);
+    }
     /// Added in our engine implementation: the copy of the seven layout values, the observer that marks it stale
     /// (a lazy var reading all seven, whose OnDirty clears mLayoutValid), and whether the copy can be used.
     float mLayout[kLayoutFields] = {};
@@ -1258,6 +1265,7 @@ namespace moho
     std::uint16_t mLayoutRetryWait = 1;
 
   private:
+    [[nodiscard]] float LayoutRead(LayoutField field); // Layout when the copy can't be used yet
     [[nodiscard]] CScriptLazyVar_float& LayoutVar(LayoutField field);
     [[nodiscard]] bool WatchLayout();
   };
