@@ -536,6 +536,14 @@ set_target_properties(scfa_collector_pool_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME collector_pool COMMAND scfa_collector_pool_tests)
 set_tests_properties(collector_pool PROPERTIES TIMEOUT 60 LABELS "Sim")
 
+# Added in our engine implementation: the checksum warning headless reads back is the one the sim writes (issue #864).
+add_executable(scfa_sim_checksum_message_tests EXCLUDE_FROM_ALL sim/SimChecksumMessageTests.cpp)
+target_link_libraries(scfa_sim_checksum_message_tests PRIVATE gtest_main)
+target_include_directories(scfa_sim_checksum_message_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+set_target_properties(scfa_sim_checksum_message_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME sim_checksum_message COMMAND scfa_sim_checksum_message_tests)
+set_tests_properties(sim_checksum_message PROPERTIES TIMEOUT 60 LABELS "Sim")
+
 # Added in our engine implementation: the load records of headless --load-trace (issue #779).
 add_executable(scfa_sim_load_trace_tests EXCLUDE_FROM_ALL sim/SimLoadTraceTests.cpp)
 target_link_libraries(scfa_sim_load_trace_tests PRIVATE scfa_engine gtest_main)
