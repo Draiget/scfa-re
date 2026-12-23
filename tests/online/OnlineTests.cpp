@@ -14,6 +14,7 @@
 #include <cstring>
 #include <filesystem>
 #include <functional>
+#include <future>
 #include <fstream>
 #include <iterator>
 #include <mutex>
@@ -203,6 +204,13 @@ namespace
     ~EchoServer()
     {
       net::CloseSocket(mListener);
+      {
+        const std::lock_guard<std::mutex> guard(mLock);
+        mEnds = true;
+        if (mClient != net::kInvalidSocket) {
+          ::shutdown(mClient, 2); // both ways, on every system: ends a read that waits for a client that says no more
+        }
+      }
       if (mThread.joinable()) {
         mThread.join();
       }
@@ -214,6 +222,25 @@ namespace
     }
 
     std::string requestHead;
+    /** What the server does with a client's close frame; set it before the client connects. */
+    enum class AtClose
+    {
+      Answers,
+      Ignores, ///< it neither answers nor ends the connection
+      Leaves,  ///< it ends the connection without an answer
+    };
+    std::atomic<AtClose> atClose{AtClose::Answers};
+    std::atomic<bool> gotClose{false};     ///< it has read a client's close frame whole; it may not have answered yet
+    std::string rawBeforeClose;            ///< bytes sent as they are before a client's close is answered
+    std::atomic<std::int64_t> mayRead{-1}; ///< the bytes that it still takes; 0: it stalls, -1: all that comes
+
+    /** The system keeps only little for this server, so that the rest waits at the client. Before a client comes. */
+    void KeepLittle()
+    {
+      mKeepsLittle = true;
+      SetKeepsLittle(mListener); // Linux and Windows hand it on to the connection
+    }
+
     const std::string rawAfterUpgrade; ///< bytes sent as they are right after the 101, before any echo
 
   private:
@@ -224,6 +251,16 @@ namespace
       if (client == net::kInvalidSocket) {
         return;
       }
+      {
+        const std::lock_guard<std::mutex> guard(mLock);
+        mClient = client;
+        if (mKeepsLittle) {
+          SetKeepsLittle(client);
+        }
+        if (mEnds) {
+          ::shutdown(mClient, 2); // the destructor was here before the client: nothing is to be waited for
+        }
+      }
       std::string head;
       char c = 0;
       while (head.find("\r\n\r\n") == std::string::npos && ::recv(client, &c, 1, 0) == 1) {
@@ -233,7 +270,7 @@ namespace
       if (mRefuse) {
         const std::string answer = "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n";
         (void)net::SendAll(client, answer.data(), answer.size());
-        net::CloseSocket(client);
+        CloseClient();
         return;
       }
       std::string key;
@@ -261,28 +298,47 @@ namespace
       }
       for (;;) {
         unsigned char header[2];
-        if (!ReadExactly(client, reinterpret_cast<char*>(header), 2)) {
+        if (!Read(client, reinterpret_cast<char*>(header), 2)) {
           break;
         }
         const int opcode = header[0] & 0x0F;
         std::uint64_t length = header[1] & 0x7F;
         if (length == 126) {
           unsigned char extended[2];
-          if (!ReadExactly(client, reinterpret_cast<char*>(extended), 2)) {
+          if (!Read(client, reinterpret_cast<char*>(extended), 2)) {
             break;
           }
           length = (static_cast<std::uint64_t>(extended[0]) << 8) | extended[1];
+        } else if (length == 127) {
+          unsigned char extended[8];
+          if (!Read(client, reinterpret_cast<char*>(extended), 8)) {
+            break;
+          }
+          length = 0;
+          for (const unsigned char byte : extended) {
+            length = (length << 8) | byte;
+          }
         }
         unsigned char mask[4]{};
-        if ((header[1] & 0x80) != 0 && !ReadExactly(client, reinterpret_cast<char*>(mask), 4)) {
+        if ((header[1] & 0x80) != 0 && !Read(client, reinterpret_cast<char*>(mask), 4)) {
           break;
         }
         std::string payload(static_cast<std::size_t>(length), '\0');
-        if (length > 0 && !ReadExactly(client, payload.data(), static_cast<int>(length))) {
+        if (length > 0 && !Read(client, payload.data(), static_cast<int>(length))) {
           break;
         }
         for (std::size_t i = 0; i < payload.size(); ++i) {
           payload[i] = static_cast<char>(payload[i] ^ mask[i % 4]);
+        }
+        if (opcode == 0x8) {
+          gotClose = true;
+          if (atClose == AtClose::Ignores) {
+            continue;
+          }
+          if (atClose == AtClose::Leaves) {
+            break;
+          }
+          (void)net::SendAll(client, rawBeforeClose.data(), rawBeforeClose.size());
         }
         if (mReply && opcode == 0x2 && mBinaryReplies) {
           {
@@ -315,7 +371,50 @@ namespace
           break;
         }
       }
-      net::CloseSocket(client);
+      CloseClient();
+    }
+
+    static void SetKeepsLittle(
+      const net::SocketHandle socket
+    )
+    {
+      const int bytes = 8192;
+      ::setsockopt(socket, SOL_SOCKET, SO_RCVBUF, reinterpret_cast<const char*>(&bytes), sizeof(bytes));
+    }
+
+    /** ReadExactly as far as `mayRead` lets it. */
+    bool Read(
+      const net::SocketHandle client,
+      char* out,
+      int size
+    )
+    {
+      while (size > 0) {
+        const std::int64_t left = mayRead.load();
+        if (left == 0) {
+          std::this_thread::sleep_for(std::chrono::milliseconds(10));
+          const std::lock_guard<std::mutex> guard(mLock);
+          if (mEnds) {
+            return false;
+          }
+          continue;
+        }
+        const int piece = left < 0 ? size : static_cast<int>(std::min<std::int64_t>(size, left));
+        if (!ReadExactly(client, out, piece)) {
+          return false;
+        }
+        out += piece;
+        size -= piece;
+        for (std::int64_t now = mayRead.load(); now > 0 && !mayRead.compare_exchange_weak(now, now - piece);) {}
+      }
+      return true;
+    }
+
+    void CloseClient()
+    {
+      const std::lock_guard<std::mutex> guard(mLock);
+      net::CloseSocket(mClient);
+      mClient = net::kInvalidSocket;
     }
 
     static void SendFrame(
@@ -359,6 +458,9 @@ namespace
     std::mutex mLock;
     std::vector<std::string> mReceived;
     std::string mReceivedBinary;
+    net::SocketHandle mClient = net::kInvalidSocket; ///< while Serve has it; under mLock
+    std::atomic<bool> mKeepsLittle{false};
+    bool mEnds = false; ///< the destructor has begun; under mLock
     net::SocketHandle mListener = net::kInvalidSocket;
     unsigned short mPort = 0;
     std::thread mThread;
@@ -2268,6 +2370,37 @@ TEST(
   EXPECT_LT(std::chrono::steady_clock::now() - closed, std::chrono::seconds(2));
 }
 
+TEST(
+  OnlineHttpStream,
+  TheIdleLimitIsForEachPauseAndNotForTheDownload
+)
+{
+  // Six pauses of 500 ms: each far below the limit, together longer. A slow download must not break off.
+  const std::vector<std::string> parts(6, std::string(1000, 'x'));
+  PlainHttpServer server(
+    "HTTP/1.1 200 OK\r\nContent-Length: 6000\r\nConnection: close\r\n\r\n",
+    parts,
+    std::chrono::milliseconds(500),
+    std::chrono::milliseconds(0)
+  );
+  platform::http::Stream stream;
+  platform::http::Call call;
+  call.url = server.Url();
+  call.idleTimeoutMs = 2500;
+  const auto status = stream.Open(call);
+  ASSERT_TRUE(status) << status.error();
+  std::string all;
+  for (;;) {
+    const auto part = stream.Read();
+    ASSERT_TRUE(part) << part.error() << " after " << all.size() << " bytes";
+    if (part->empty()) {
+      break;
+    }
+    all += *part;
+  }
+  EXPECT_EQ(all, std::string(6000, 'x'));
+}
+
 // --- WP3: the control-service client ---------------------------------------------------------------------------------
 
 TEST(
@@ -2889,6 +3022,252 @@ TEST(
   EXPECT_EQ(BuildLaunchArgs(launch, &player, local), expected);
 }
 
+TEST(
+  OnlineWebSocket,
+  WhatIsSentBeforeFinishArrives
+)
+{
+  const std::string bytes(100000, 'r');
+  // Also with a message of the server's that nobody has read.
+  for (const std::string& unread : {std::string(), std::string("\x81\x02hi", 4)}) {
+    for (int round = 0; round < 5; ++round) { // without the wait Windows loses bytes in most rounds, not in all
+      EchoServer server(false, [](const std::string&) {
+        return std::vector<std::string>{};
+      }, unread);
+      platform::http::WebSocket socket;
+      ASSERT_TRUE(socket.Open(server.Url()));
+      for (std::size_t at = 0; at < bytes.size(); at += 16384) {
+        ASSERT_TRUE(socket.SendBinary(std::string_view(bytes).substr(at, 16384)));
+      }
+      const auto answered = socket.Finish();
+      ASSERT_TRUE(answered) << answered.error();
+      EXPECT_TRUE(*answered);
+      EXPECT_TRUE(server.ReceivedBinary() == bytes) << server.ReceivedBinary().size(); // at once: Finish waited for it
+      EXPECT_FALSE(socket.IsOpen());
+    }
+  }
+}
+
+TEST(
+  OnlineWebSocket,
+  CloseEndsTheWaitForAServerThatNeverAnswers
+)
+{
+  EchoServer server(false, [](const std::string&) {
+    return std::vector<std::string>{};
+  });
+  server.atClose = EchoServer::AtClose::Ignores;
+  platform::http::WebSocket socket;
+  ASSERT_TRUE(socket.Open(server.Url()));
+  auto finished = std::async(std::launch::async, [&socket] {
+    return socket.Finish();
+  });
+  EXPECT_TRUE(WaitUntil([&] {
+    return server.gotClose.load();
+  }));
+  const auto second = socket.Finish(); // has no connection, and must not take the first one's place
+  ASSERT_TRUE(second);
+  EXPECT_FALSE(*second);
+  socket.Close();
+  const auto answered = finished.get();
+  ASSERT_TRUE(answered) << answered.error(); // an error would say that it waited until its time was over
+  EXPECT_FALSE(*answered);
+}
+
+TEST(
+  OnlineWebSocket,
+  AServerThatLeavesWithoutAnAnswerIsAnError
+)
+{
+  EchoServer server(false, [](const std::string&) {
+    return std::vector<std::string>{};
+  });
+  server.atClose = EchoServer::AtClose::Leaves;
+  platform::http::WebSocket socket;
+  ASSERT_TRUE(socket.Open(server.Url()));
+  ASSERT_TRUE(socket.SendBinary("the end"));
+  const auto answered = socket.Finish();
+  EXPECT_TRUE(server.gotClose); // it left after the goodbye, not before
+  ASSERT_FALSE(answered.has_value());
+  EXPECT_FALSE(answered.error().empty());
+}
+
+TEST(
+  OnlineWebSocket,
+  ASlowServerGetsEverythingHoweverLongItTakes
+)
+{
+  EchoServer server(false, [](const std::string&) {
+    return std::vector<std::string>{};
+  });
+  server.KeepLittle();
+  server.mayRead = 0;
+  platform::http::WebSocket socket;
+  ASSERT_TRUE(socket.Open(server.Url()));
+  const std::string bytes(4000000, 'r');
+  auto sent = std::async(std::launch::async, [&] {
+    return socket.SendBinary(bytes);
+  });
+  while (sent.wait_for(std::chrono::milliseconds(50)) != std::future_status::ready) {
+    server.mayRead += 262144; // until the systems hold the rest
+  }
+  ASSERT_TRUE(sent.get());
+#if SCFA_PLATFORM_WINDOWS
+  const auto quiet = std::chrono::milliseconds(500); // times 20
+#else
+  const auto quiet = std::chrono::milliseconds(2500);
+#endif
+  auto finished = std::async(std::launch::async, [&] {
+    return socket.Finish(quiet);
+  });
+  // Three portions, each well before `quiet` is over, together longer. macOS keeps up to 522 KB for the server,
+  // whatever it asks for, and takes more only when half of that has been read; a portion is larger than this half.
+  for (int portion = 0; portion < 3; ++portion) {
+    std::this_thread::sleep_for(std::chrono::seconds(1));
+    server.mayRead += 327680;
+  }
+  server.mayRead = -1;
+  const auto answered = finished.get();
+  ASSERT_TRUE(answered) << answered.error();
+  EXPECT_TRUE(*answered);
+  EXPECT_TRUE(server.ReceivedBinary() == bytes) << server.ReceivedBinary().size();
+}
+
+TEST(
+  OnlineWebSocket,
+  FinishGivesUpWhenNothingMoves
+)
+{
+  EchoServer server(false, [](const std::string&) {
+    return std::vector<std::string>{};
+  });
+  server.atClose = EchoServer::AtClose::Ignores;
+  platform::http::WebSocket socket;
+  ASSERT_TRUE(socket.Open(server.Url()));
+  ASSERT_TRUE(socket.SendBinary("the end"));
+  auto finished = std::async(std::launch::async, [&socket] {
+    return socket.Finish(std::chrono::milliseconds(100));
+  });
+  EXPECT_EQ(finished.wait_for(std::chrono::seconds(8)), std::future_status::ready); // WinHTTP's own limit is 10 seconds
+  const auto answered = finished.get();
+  EXPECT_TRUE(server.gotClose);
+  ASSERT_FALSE(answered.has_value());
+  EXPECT_TRUE(answered.error().contains("didn't answer")) << answered.error();
+}
+
+TEST(
+  OnlineWebSocket,
+  FinishUsesWhatReceiveHadReadAlready
+)
+{
+  // A whole message and the start of a second in one go; its rest comes only during the goodbye.
+  EchoServer server(false, [](const std::string&) {
+    return std::vector<std::string>{};
+  }, std::string("\x81\x02hi\x81\x05he", 8));
+  server.rawBeforeClose = "llo";
+  platform::http::WebSocket socket;
+  ASSERT_TRUE(socket.Open(server.Url()));
+  std::string message;
+  ASSERT_TRUE(socket.Receive(message));
+  EXPECT_EQ(message, "hi");
+  const auto answered = socket.Finish();
+  ASSERT_TRUE(answered) << answered.error();
+  EXPECT_TRUE(*answered);
+}
+
+/** Waits until `count` is above 0 and has stood for half a second: who counts there is stuck. */
+template <class Count>
+bool WaitUntilItStands(
+  Count count
+)
+{
+  std::uint64_t last = 0;
+  int looks = 0;
+  return WaitUntil([&] {
+    const std::uint64_t now = count();
+    looks = now == last && now > 0 ? looks + 1 : 0;
+    last = now;
+    return looks >= 25; // WaitUntil looks every 20 ms
+  });
+}
+
+/** Close on a thread of its own; whether it came back, and `sender` ended, while the server still reads nothing. */
+bool ClosesWhileTheServerStalls(
+  platform::http::WebSocket& socket,
+  EchoServer& server,
+  std::future<void>& sender
+)
+{
+  std::atomic<bool> closed{false};
+  std::thread closer([&] {
+    socket.Close();
+    closed = true;
+  });
+  const bool atOnce = WaitUntil([&] {
+    return closed.load() && sender.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
+  });
+  server.mayRead = -1; // lets go of a Close that waits after all, so that the test ends
+  closer.join();
+  return atOnce;
+}
+
+TEST(
+  OnlineWebSocket,
+  CloseWaitsForNoServerThatStalls
+)
+{
+  const std::string chunk(16384, 'r');
+  std::atomic<std::uint64_t> fit{0};
+  { // beside a send that is stuck
+    EchoServer server(false, [](const std::string&) {
+      return std::vector<std::string>{};
+    });
+    server.KeepLittle();
+    server.mayRead = 0;
+    platform::http::WebSocket socket;
+    ASSERT_TRUE(socket.Open(server.Url()));
+    auto sender = std::async(std::launch::async, [&] {
+      while (socket.SendBinary(chunk)) {
+        ++fit;
+      }
+    });
+    EXPECT_TRUE(WaitUntilItStands([&] {
+      return fit.load();
+    }));
+    EXPECT_TRUE(ClosesWhileTheServerStalls(socket, server, sender));
+  }
+  { // with no room for a goodbye, and no send under way either when as many fit as before
+    EchoServer server(false, [](const std::string&) {
+      return std::vector<std::string>{};
+    });
+    server.KeepLittle();
+    server.mayRead = 0;
+    platform::http::WebSocket socket;
+    ASSERT_TRUE(socket.Open(server.Url()));
+    std::atomic<std::uint64_t> sent{0};
+    auto sender = std::async(std::launch::async, [&] {
+      while (sent < fit && socket.SendBinary(chunk)) {
+        ++sent;
+      }
+    });
+    EXPECT_TRUE(WaitUntilItStands([&] {
+      return sent.load();
+    }));
+    EXPECT_TRUE(ClosesWhileTheServerStalls(socket, server, sender));
+  }
+}
+
+TEST(
+  OnlineWebSocket,
+  FinishWithoutAConnectionHasNoAnswer
+)
+{
+  platform::http::WebSocket socket;
+  const auto answered = socket.Finish();
+  ASSERT_TRUE(answered);
+  EXPECT_FALSE(*answered);
+}
+
 // --- WP4: the live replay relay
 // ----------------------------------------------------------------------------------------
 
@@ -2929,6 +3308,125 @@ TEST(
     return server.ReceivedBinary().size() >= stream.size();
   }));
   EXPECT_EQ(server.ReceivedBinary(), stream); // the opening kept, every byte in order
+}
+
+TEST(
+  OnlineReplayRelay,
+  AnUploadThatBeginsAfterTheGameArrivesWhole
+)
+{
+  EchoServer server(false, [](const std::string&) {
+    return std::vector<std::string>{};
+  });
+  scfa::online::ReplayRelaySettings settings;
+  settings.webSocketUrl = server.Url();
+  scfa::online::ReplayRelay relay(settings);
+  const auto port = relay.Listen();
+  ASSERT_TRUE(port) << port.error();
+  // The first try finds no sign-in, so everything is sent in one go once the game has ended, and then closed.
+  relay.Start([tries = 0]() mutable -> std::expected<std::string, std::string> {
+    return tries++ == 0 ? std::expected<std::string, std::string>(std::unexpected(std::string("not yet"))) : "ACCESS";
+  });
+  const std::string stream = std::string("P/51/Tester") + '\0' + std::string(100000, 'r');
+  net::SocketHandle game = ConnectLocal(*port);
+  ASSERT_NE(game, net::kInvalidSocket);
+  EXPECT_TRUE(net::SendAll(game, stream.data(), stream.size()));
+  net::CloseSocket(game);
+  ASSERT_TRUE(relay.Finish(std::chrono::seconds(20)));
+  EXPECT_EQ(server.ReceivedBinary(), stream); // at once: sent means arrived
+}
+
+TEST(
+  OnlineReplayRelay,
+  EndsByItselfWhenTheMatchEndsBeforeAGameCame
+)
+{
+  scfa::online::ReplayRelay relay;
+  ASSERT_TRUE(relay.Listen());
+  relay.Start({});
+  std::this_thread::sleep_for(std::chrono::milliseconds(300));
+  EXPECT_FALSE(relay.Ended()); // a game may still come
+  relay.GameEnded();
+  EXPECT_TRUE(WaitUntil([&] {
+    return relay.Ended();
+  }));
+}
+
+TEST(
+  OnlineReplayRelay,
+  StopEndsAnUploadToAServerThatStalls
+)
+{
+  EchoServer server(false, [](const std::string&) {
+    return std::vector<std::string>{};
+  });
+  server.KeepLittle();
+  server.mayRead = 0;
+  scfa::online::ReplayRelaySettings settings;
+  settings.webSocketUrl = server.Url();
+  scfa::online::ReplayRelay relay(settings);
+  const auto port = relay.Listen();
+  ASSERT_TRUE(port) << port.error();
+  relay.Start({});
+  net::SocketHandle game = ConnectLocal(*port);
+  ASSERT_NE(game, net::kInvalidSocket);
+  std::thread player([&] { // the relay takes no more while its upload stands, so the game's side stands too
+    const std::string stream = std::string("P/51/Tester") + '\0' + std::string(16 * 1024 * 1024, 'r');
+    (void)net::SendAll(game, stream.data(), stream.size());
+  });
+  EXPECT_TRUE(WaitUntilItStands([&] {
+    return relay.BytesSent();
+  }));
+  EXPECT_FALSE(relay.Ended()); // all that a frame of the launcher asks
+  std::atomic<bool> stopped{false};
+  std::thread quitting([&] {
+    relay.Stop();
+    stopped = true;
+  });
+  EXPECT_TRUE(WaitUntil([&] { // while the server still reads nothing
+    return stopped.load();
+  }));
+  server.mayRead = -1; // lets go of a Stop that waits after all, so that the test ends
+  quitting.join();
+  EXPECT_TRUE(relay.Ended());
+  player.join();
+  net::CloseSocket(game);
+}
+
+TEST(
+  OnlineReplayRelay,
+  StopDoesNotWaitForAServerThatNeverSaysGoodbye
+)
+{
+  EchoServer server(false, [](const std::string&) {
+    return std::vector<std::string>{};
+  });
+  server.atClose = EchoServer::AtClose::Ignores;
+  scfa::online::ReplayRelaySettings settings;
+  settings.webSocketUrl = server.Url();
+  std::mutex logLock;
+  std::string log;
+  scfa::online::ReplayRelay relay(settings);
+  const auto port = relay.Listen();
+  ASSERT_TRUE(port) << port.error();
+  relay.SetLog([&](const char* const line) {
+    const std::lock_guard<std::mutex> lock(logLock);
+    log += std::string(line) + '\n';
+  });
+  relay.Start({});
+  const std::string stream = std::string("P/51/Tester") + '\0' + "a recording";
+  net::SocketHandle game = ConnectLocal(*port);
+  ASSERT_NE(game, net::kInvalidSocket);
+  EXPECT_TRUE(net::SendAll(game, stream.data(), stream.size()));
+  net::CloseSocket(game);
+  ASSERT_TRUE(WaitUntil([&] {
+    return server.gotClose.load();
+  }));
+  relay.Stop();
+  EXPECT_FALSE(relay.Finish(std::chrono::milliseconds(0))); // nobody knows whether it arrived
+  const std::lock_guard<std::mutex> lock(logLock);
+  // That is said when the wait's time is over.
+  EXPECT_EQ(log.find("may lack its end"), std::string::npos) << log;
 }
 
 namespace
