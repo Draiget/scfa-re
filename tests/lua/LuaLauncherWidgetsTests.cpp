@@ -1513,13 +1513,41 @@ namespace
     EXPECT_EQ(Str("return Fresh().Name()"), "metal");
     EXPECT_EQ(Str("platform = 'android' return Fresh().Name()"), "modern");
     EXPECT_EQ(Str("chosenLook = 'auto' return Fresh().Name()"), "modern");
+    // the Android app has the one look, whatever its profile (or one brought from a PC) holds
+    EXPECT_EQ(Str("chosenLook = 'metal' return Fresh().Name()"), "modern");
+    EXPECT_FALSE(Bool("local look = Fresh() return look.Choosable() or look.OnChosen('metal') or look.Metal()"));
     EXPECT_EQ(Str("platform, chosenLook = 'windows', 'modern' return Fresh().Name()"), "modern");
+    EXPECT_TRUE(Bool("return Fresh().Choosable()"));
     EXPECT_EQ(Str("chosenLook = 'nonsense' return Fresh().Name()"), "metal");
     EXPECT_EQ(Str("args['/launcherlook'] = { 'MODERN' } return Fresh().Name()"), "modern");
     EXPECT_EQ(Str("args = { ['/lookplatform'] = { 'android' } } chosenLook = nil return Fresh().Name()"), "modern");
     // a choice made in the options: true when the look changes, the system's look for Auto
     EXPECT_TRUE(Bool("args = {} local look = Fresh() return look.Name() == 'metal' and look.OnChosen('modern')"));
     EXPECT_FALSE(Bool("local look = Fresh() return look.OnChosen('auto')"));
+    // over a game Metal takes the interface skin's light, and nil gives the launcher's own back; Modern has one accent
+    Run(R"(
+      local palettes = { uef = { core = 'f2fdff', glow = '8ed3de', dim = '6a98a2' },
+        seraphim = { core = 'fff8da', glow = 'eebf3a', dim = 'a88f4a' } }
+      local plainImport = import
+      function import(path)
+        if path == '/scfa/modules/lua/ui/remaster/vector.lua' then
+          return { Palette = function(skin) return palettes[skin] end }
+        end
+        return plainImport(path)
+      end
+      function Accents(platformName)
+        platform, chosenLook, args = platformName, nil, {}
+        local look = Fresh()
+        local before = look.Colors().accent
+        look.UseSkin('seraphim')
+        local over, skin = look.Colors().accent, look.Skin()
+        look.UseSkin(nil)
+        return before .. ' ' .. over .. ' ' .. skin .. ' ' .. look.Colors().accent
+      end
+    )");
+    EXPECT_EQ(Str("return Accents('windows')"), "ff8ed3de ffeebf3a seraphim ff8ed3de");
+    EXPECT_EQ(Str("return Accents('android')"), "ff8ed3de ff8ed3de seraphim ff8ed3de");
+    Run("platform, chosenLook, args = 'windows', nil, {}");
     // without a command line or the files (a host such as these tests), the system's look and Arial
     EXPECT_EQ(
       Str("GetCommandLineArg = nil local look = Fresh() return look.Name() .. ' ' .. look.BodyFont()"), "metal Arial"
@@ -1549,11 +1577,11 @@ namespace
     );
   }
 
-  // gamemenu.lua OwnOptions: the game's own Options and Key bindings unless the remastered look is on or it is a phone;
-  // /fafmenu keeps the game's own.
+  // gamemenu.lua OwnOptions: ours with the remastered look on or off; the game's own Options and Key bindings only
+  // where the game menu is the game's own too (Launcher-style menus) and with /fafmenu.
   TEST_F(
     LuaLauncherWidgets,
-    GameOptionsAreTheGamesOwnUnlessTheRemasteredLookIsOnOrOnAPhone
+    GameOptionsAreOursUnlessTheMenusAreTheGamesOwn
   )
   {
     const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/../game/gamemenu.lua";
@@ -1562,7 +1590,7 @@ namespace
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     Run("menuSource = " + QuotedLua(source));
     Run(R"(
-      platform, remastered, fafmenu = 'windows', false, false
+      platform, remastered, fafmenu, ownMenus = 'windows', false, false, true
       function HasCommandLineArg(name) return name == '/fafmenu' and fafmenu end
       local baseImport = import
       function import(path)
@@ -1572,6 +1600,8 @@ namespace
           return theme
         elseif path == '/scfa/modules/lua/ui/remaster/remaster.lua' then
           return { Enabled = function() return remastered end }
+        elseif path == '/scfa/modules/lua/ui/fafstart.lua' then
+          return { On = function(key) return key == 'scfa_launcher_menus' and ownMenus end }
         end
         return baseImport(path)
       end
@@ -1581,7 +1611,9 @@ namespace
       fn()
       menu = env
     )");
-    EXPECT_FALSE(Bool("return menu.OwnOptions()"));
+    EXPECT_TRUE(Bool("return menu.OwnOptions()"));
+    // a game FAF's client started, or Launcher-style menus off
+    EXPECT_FALSE(Bool("ownMenus = false return menu.OwnOptions()"));
     EXPECT_TRUE(Bool("remastered = true return menu.OwnOptions()"));
     EXPECT_TRUE(Bool("platform, remastered = 'android', false return menu.OwnOptions()"));
     EXPECT_FALSE(Bool("fafmenu = true return menu.OwnOptions()"));

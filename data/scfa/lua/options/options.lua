@@ -1176,8 +1176,8 @@ do
 end
 
 -- Launcher look (/scfa/modules/lua/ui/launcher/look.lua): Metal, the remastered interface's glass and light, or Modern,
--- rounded translucent panels; Auto (the default) is Modern in the Android app and Metal elsewhere. The menus are built
--- again in the look chosen; after Launcher-style menus.
+-- rounded translucent panels; Auto (the default) is Metal. The menus are built again in the look chosen; after
+-- Launcher-style menus. Not in the Android app, whose menus are always Modern.
 do
     for _, tab in options do
         local items = type(tab) == 'table' and tab.items
@@ -1188,7 +1188,7 @@ do
                     at = index
                 end
             end
-            if at then
+            if at and import('/scfa/modules/lua/ui/launcher/look.lua').Choosable() then
                 table.insert(items, at + 1, {
                     title = "Launcher look",
                     key = 'scfa_launcher_look',

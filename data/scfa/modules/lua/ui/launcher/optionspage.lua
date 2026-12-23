@@ -326,6 +326,7 @@ end
 -- The page is built again (a profile switch, a new text size) while open; it comes back on the same tab.
 local lastTab
 
+--- `launcher.only`, a tab's key, makes the page show that tab alone (the game's Key bindings window: only 'keys').
 function Build(launcher, page)
     -- view.launcher: the game's options window has none, and a restart there is never refused.
     local view = { tab = nil, rows = {}, top = 1, entries = {}, lines = {}, launcher = launcher }
@@ -375,7 +376,7 @@ function Build(launcher, page)
     view.data = LauncherSections(ok and data or {})
     local ordered = import('/lua/options/options.lua').optionsOrder or {}
     for _, key in ordered do
-        if view.data[key] then
+        if view.data[key] and not launcher.only then
             table.insert(tabs, { key, Text(view.data[key].title) })
             table.insert(view.sections, key)
             if key == 'ui' and view.data.menu then
@@ -386,15 +387,17 @@ function Build(launcher, page)
     end
     table.insert(tabs, { 'keys', T('Key bindings') })
     local PhonePage = import('/scfa/modules/lua/ui/launcher/phonepage.lua')
-    local sharing = PhonePage.Available()
+    local sharing = not launcher.only and PhonePage.Available()
     if sharing then
         table.insert(tabs, { 'phone', T('Share to phone') })
     end
-    table.insert(tabs, { 'profile', T('Profile') })
+    if not launcher.only then
+        table.insert(tabs, { 'profile', T('Profile') })
+    end
     -- The tab last shown, while it still exists (Menu Settings is there only when its options are).
     local known = lastTab == 'keys' or lastTab == 'profile' or (lastTab == 'phone' and sharing) or
         (lastTab and view.data[lastTab] ~= nil)
-    view.tab = known and lastTab or view.sections[1] or 'profile'
+    view.tab = launcher.only or known and lastTab or view.sections[1] or 'profile'
     view.tabs = Widgets.Tabs(page, tabs, function(key)
         lastTab = key
         view.tab = key
@@ -409,6 +412,11 @@ function Build(launcher, page)
         title:Destroy()
         title = nil
         view.tabs.Left:Set(page.Left)
+    end
+    -- One tab alone needs no strip: the host's title names it.
+    if launcher.only then
+        view.tabs.Height:Set(1)
+        Theme.SetVisible(view.tabs, false)
     end
     -- Keep every tab reachable with a large text scale or a narrow window. Give the
     -- tabs the title's space first, then reduce only their font if still necessary.
@@ -434,7 +442,8 @@ function Build(launcher, page)
         end
     end
 
-    view.search = Theme.TextField(page, low and 200 or 320, T('Search all options'), 'search', 60)
+    view.search = Theme.TextField(page, low and 200 or 320, launcher.only and T('Search') or T('Search all options'),
+        'search', 60)
     LayoutHelpers.AtLeftIn(view.search, page, 0)
     view.search.Top:Set(top)
     view.search:OnChange(function()
