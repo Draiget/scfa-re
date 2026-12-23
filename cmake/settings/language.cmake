@@ -24,6 +24,13 @@ scfa_setting(no-min-max-macros compile "windows.h leaves the names min and max a
   MACOS "-- it has no windows.h"
   ANDROID "-- it has no windows.h")
 
+# getenv, sscanf and fopen are standard C. Microsoft's headers call them deprecated for functions that only Windows has.
+scfa_setting(standard-c-functions compile "standard C functions give no warning on Windows" FOR ours
+  WINDOWS /D_CRT_SECURE_NO_WARNINGS
+  LINUX "-- its headers do not warn of them"
+  MACOS "-- its headers do not warn of them"
+  ANDROID "-- its headers do not warn of them")
+
 scfa_setting(platform-header compile "SCFA_PLATFORM_LINUX and the other names, in every file" FOR own
   WINDOWS /FIplatform/PlatformDefines.h
   LINUX "-include platform/PlatformDefines.h"
