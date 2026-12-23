@@ -196,6 +196,10 @@ namespace
     float griffY = -1000;
     float griffReach = 20;
     int rail = 0;
+    /// Griff Enhanced: a group's circle, with its number (0: there is none).
+    float circleX = 0;
+    float circleY = 0;
+    std::uint64_t circle = 0;
     /// Griff: the first fingers' places, the game's numbers of the taps sent, the ring.
     std::vector<std::string> downs;
     int lastTap = 0;
@@ -257,6 +261,21 @@ namespace
     ) override
     {
       return platform::touch::Hypot(x - griffX, y - griffY) <= griffReach;
+    }
+
+    std::uint64_t OnCircle(
+      const float x,
+      const float y
+    ) override
+    {
+      return platform::touch::Hypot(x - circleX, y - circleY) <= griffReach ? circle : 0;
+    }
+
+    void TakeCircle(
+      const std::uint64_t taken
+    ) override
+    {
+      events.push_back("take circle " + std::to_string(taken));
     }
 
     void GriffTap() override
@@ -1446,6 +1465,141 @@ TEST_F(
   StrokeFirst(100, 50, 400, 50);
   Up(0, 2300);
   EXPECT_EVENTS("route 250 50, 400 50 rail 0");
+}
+
+TEST_F(
+  TouchFixture,
+  TouchGriffAGroupsCircleTakesATapAsBeforeAndADragAsTheHandleOfItsUnits
+)
+{
+  Griff();
+  mouse.circleX = 100;
+  mouse.circleY = 50;
+  mouse.circle = 7;
+  // A quick lift is the tap that selects the group, and the next one the ladder's, which brings the camera.
+  Tap(104, 50, 1000, TouchInput::kTapGroup);
+  Tap(104, 50, 1300, 0);
+  EXPECT_EVENTS(
+    "move 104 50", "smart tap 104 50 rail 0", "move 104 50", "smart tap 104 50 rail 0 group again at 104 50"
+  );
+  // A drag takes the group and draws from where the finger came down, also while the ladder may climb.
+  mouse.events.clear();
+  Down(0, 104, 50, 1500);
+  StrokeFirst(104, 50, 404, 50);
+  EXPECT_EVENTS("move 104 50", "take circle 7");
+  Up(0, 2000);
+  EXPECT_EVENTS("move 104 50", "take circle 7", "route 254 50, 404 50 rail 0");
+  // Beside the circle the map's pan is as it was, and so it is where no circle takes a drag (plain Griff).
+  mouse.events.clear();
+  Down(0, 130, 50, 4000);
+  MoveFirst(230, 50, 4050);
+  Up(0, 4500);
+  mouse.circle = 0;
+  Down(0, 100, 50, 6000);
+  MoveFirst(200, 50, 6050);
+  Up(0, 6500);
+  EXPECT_EVENTS(
+    "move 130 50",
+    "griff drag 130 50 now 230 50 rail 0",
+    "move 230 50",
+    "griff drag end 230 50",
+    "move 100 50",
+    "griff drag 100 50 now 200 50 rail 0",
+    "move 200 50",
+    "griff drag end 200 50"
+  );
+}
+
+TEST_F(
+  TouchFixture,
+  TouchGriffWithBoxADragFromAGroupsCircleIsTheBoxs
+)
+{
+  Griff();
+  mouse.circleX = 100;
+  mouse.circleY = 50;
+  mouse.circle = 7;
+  mouse.rail = TouchInput::kRailBox;
+  Down(0, 100, 50, 1000);
+  MoveFirst(200, 50, 1050);
+  Up(0, 1500);
+  EXPECT_EVENTS(
+    "move 100 50", "griff drag 100 50 now 200 50 rail 1", "move 200 50", "rail used 1", "griff drag end 200 50"
+  );
+  // And a rest there is Box's, not the handle's.
+  Down(0, 100, 50, 4000);
+  TimerRuns();
+  Up(0, 4700);
+  EXPECT_EQ(mouse.handleRests, 0);
+  for (const std::string& event : mouse.events) {
+    EXPECT_TRUE(event.find("circle") == std::string::npos) << event;
+  }
+}
+
+TEST_F(
+  TouchFixture,
+  TouchGriffARestOnAGroupsCircleIsTheHandlesRestOfThatGroup
+)
+{
+  Griff();
+  mouse.circleX = 100;
+  mouse.circleY = 50;
+  mouse.circle = 7;
+  // A slow press that then draws: the route, never FAF's formation at the circle's place.
+  Down(0, 100, 50, 1000);
+  TimerRuns();
+  EXPECT_EQ(mouse.handleRests, 1);
+  StrokeFirst(100, 50, 400, 50);
+  Up(0, 2000);
+  EXPECT_EVENTS("move 100 50", "take circle 7", "route 250 50, 400 50 rail 0");
+  // One that lifts has selected the group, and the camera stays.
+  mouse.events.clear();
+  Down(0, 100, 50, 4000);
+  TimerRuns();
+  EXPECT_FALSE(mouse.ringShown);
+  Up(0, 4700);
+  EXPECT_EVENTS("move 100 50", "take circle 7");
+  // Where the game says so it is FAF's Distribute orders.
+  mouse.events.clear();
+  Down(0, 100, 50, 6000);
+  TimerRuns();
+  input.Distributes(mouse.lastHandleRest);
+  EXPECT_TRUE(mouse.ringShown);
+  Up(0, 6700);
+  EXPECT_EVENTS("move 100 50", "take circle 7", "held", "distribute");
+  // The handle itself is the handle after that: its slow tap brings the camera.
+  mouse.events.clear();
+  mouse.griffX = 300;
+  mouse.griffY = 50;
+  Down(0, 300, 50, 8000);
+  TimerRuns();
+  Up(0, 8700);
+  EXPECT_EVENTS("griff tap");
+}
+
+TEST_F(
+  TouchFixture,
+  TouchGriffASecondFingerBesideOneOnAGroupsCircleMakesTwoAndTakesNoGroup
+)
+{
+  Griff();
+  mouse.circleX = 100;
+  mouse.circleY = 50;
+  mouse.circle = 7;
+  Down(0, 100, 50, 1000);
+  Down(1, 300, 50, 1050);
+  Up(1, 1100);
+  Up(0, 1110);
+  EXPECT_EVENTS("move 100 50", "move 300 50", "deselect");
+  // On a building's ghost, and in the draft, the finger is theirs.
+  mouse.events.clear();
+  mouse.drafting = true;
+  Down(0, 100, 50, 4000);
+  StrokeFirst(100, 50, 400, 50);
+  Up(0, 4500);
+  for (const std::string& event : mouse.events) {
+    EXPECT_TRUE(event.find("circle") == std::string::npos);
+  }
 }
 
 TEST_F(

@@ -1623,10 +1623,10 @@ do
             default = 'griff',
             tip = "How the fingers play. Griff: a drag from the handle beside the selection gives it a route, a tap "
                 .. "selects or orders, and the rail at the top left has Box and Plus. Griff Enhanced: Griff with what "
-                .. "is still being tried out: a building's plan shows above the finger that rests, a rested finger "
-                .. "drags a waypoint, and a tap beside an enemy or a wreck means it. A finger as the mouse: a tap "
-                .. "clicks, a held finger is the right button, two fingers move the camera. Off: the first finger is a "
-                .. "plain mouse.",
+                .. "is still being tried out: a drag from a group's circle gives that group a route, a building's plan "
+                .. "shows above the finger that rests, a rested finger drags a waypoint, and a tap beside an enemy or "
+                .. "a wreck means it. A finger as the mouse: a tap clicks, a held finger is the right button, two "
+                .. "fingers move the camera. Off: the first finger is a plain mouse.",
             set = function(key, value, startup)
                 Touch_SetScheme(value)
             end,

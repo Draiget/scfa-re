@@ -291,6 +291,8 @@ namespace
     void Ring(bool shown, float x, float y) override;
     void Deselect() override;
     bool OnGriff(float x, float y) override;
+    std::uint64_t OnCircle(float x, float y) override;
+    void TakeCircle(std::uint64_t circle) override;
     void GriffTap() override;
     void HandleRest(int rest) override;
     void Distribute() override;
@@ -749,6 +751,25 @@ namespace
         platform::touch::Hypot(x - mHandle.X(), y - mHandle.Y()) <= HandleRadius() + kHandleTouchMm * Millimetre();
     }
 
+    /// Griff Enhanced: the group whose circle is under this place, 0 for none.
+    [[nodiscard]] std::uint64_t CircleAt(
+      const float x,
+      const float y
+    ) const
+    {
+      return mGriffPolling ? moho::griff::input::CircleAt(PictureX(x), PictureY(y)) : 0;
+    }
+
+    /// Griff Enhanced: this group is the selection; the handle of the one before goes now, as a stroke would keep it.
+    void TakeCircle(
+      const std::uint64_t circle
+    )
+    {
+      mHandle.Drop();
+      ShowHandle();
+      moho::griff::input::TakeCircle(circle);
+    }
+
     /// Griff: a stroke is drawn (count > 0) or gone, for FAF's UI to draw.
     void StrokeShown(
       const float* const xs,
@@ -855,6 +876,7 @@ namespace
         sizes.aimLift = static_cast<float>(kAimLiftMm * pixels);
         sizes.pull = static_cast<float>(kPullMm * pixels);
         sizes.dragsWaypoints = true;
+        sizes.drawsFromGroups = true;
       }
       moho::griff::input::SetGriff(true, sizes);
     }
@@ -1620,6 +1642,21 @@ namespace
   )
   {
     return mLayer.OnHandle(x, y);
+  }
+
+  std::uint64_t GameMouse::OnCircle(
+    const float x,
+    const float y
+  )
+  {
+    return mLayer.CircleAt(x, y);
+  }
+
+  void GameMouse::TakeCircle(
+    const std::uint64_t circle
+  )
+  {
+    mLayer.TakeCircle(circle);
   }
 
   void GameMouse::GriffTap()

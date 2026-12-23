@@ -363,6 +363,7 @@ void platform::touch::TouchInput::StartOneFinger(
 {
   mFirstDown = time;
   mOnHandle = false;
+  mCircle = 0;
   mRestInDraft = false;
   const int rail = mGriff ? mMouse.Rail() : 0;
   mFingerBox = rail & kRailBox;
@@ -398,6 +399,8 @@ void platform::touch::TouchInput::StartOneFinger(
     }
   } else {
     mGhostPlaced = false;
+    // Box's drag is a box, also from a circle.
+    mCircle = mGriff && mFingerBox == 0 ? mMouse.OnCircle(x, y) : 0;
     StartPending(id, x, y, time);
   }
 }
@@ -515,6 +518,10 @@ void platform::touch::TouchInput::TakeForHandle()
 {
   const float x = mFirst.x;
   const float y = mFirst.y;
+  if (mCircle != 0) {
+    // Before the stroke's first word to the game, which is about the selection.
+    mMouse.TakeCircle(mCircle);
+  }
   StartStroke(mFirst.id, mStartX, mStartY, mStartTime);
   mFirst.Place(x, y);
 }
@@ -566,9 +573,9 @@ void platform::touch::TouchInput::Moved(
       if (!mGriff) {
         Press(kButtonLeft, mStartX, mStartY);
         mMouse.Move(mFirst.x, mFirst.y);
-      } else if (mOnHandle) {
-        // The handle's finger, which the ladder had only for a quick lift: its stroke from where it came down, with
-        // this move, which the settled lift may count.
+      } else if (mOnHandle || mCircle != 0) {
+        // The handle's finger, which the ladder had only for a quick lift, or a circle's: its stroke from where it came
+        // down, with this move, which the settled lift may count.
         TakeForHandle();
         AddTrail(time);
         StrokeTo(mFirst.x, mFirst.y, time);
@@ -897,9 +904,9 @@ void platform::touch::TouchInput::Timer()
     return;
   }
   if (mState == State::kPending) {
-    if (mGriff && mOnHandle) {
-      // The handle's finger, which the ladder had only for a quick lift, rested: the handle's rest, never the map's,
-      // which would be the right button at the handle's place, a move or a formation there.
+    if (mGriff && (mOnHandle || mCircle != 0)) {
+      // The handle's finger, which the ladder had only for a quick lift, or a circle's rested: the handle's rest, never
+      // the map's, which would be the right button at the handle's place, a move or a formation there.
       TakeForHandle();
       RestOnHandle();
     } else if (mGriff) {
@@ -1431,7 +1438,7 @@ void platform::touch::TouchInput::FinishStroke(
     if (mDistributes) {
       // As the PC's G with the cursor at the group's middle; as the handle's tap, it uses none of the rail.
       mMouse.Distribute();
-    } else {
+    } else if (mCircle == 0) {
       mMouse.GriffTap();
     }
     return;
