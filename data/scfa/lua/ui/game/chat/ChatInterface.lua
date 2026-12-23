@@ -318,20 +318,12 @@ do
             fafMoveSet(self)
         end
         -- The design's place again when it changed (the UI scale, the minimap shown or hidden), drawn for the new size.
+        local ChatPlace = import('/scfa/modules/lua/ui/game/chatplace.lua')
         local function AutoPlace()
-            if not win._scfaWanted then
-                return
-            end
-            local top, bottom = win._scfaWanted()
-            if top ~= win.Top() or bottom ~= win.Bottom() then
-                local resized = bottom - top ~= win.Bottom() - win.Top()
-                win.Top:Set(top)
-                win.Bottom:Set(bottom)
-                -- the parts are pinned to the window's corner: a move needs nothing more, a new height new drawings
-                if resized then
-                    Build()
-                    lines:OnResizeFinished()
-                end
+            -- the parts are pinned to the window's corner: a move needs nothing more, a new height new drawings
+            if ChatPlace.Follow(win) then
+                Build()
+                lines:OnResizeFinished()
             end
         end
         -- asked every frame, also while the window is closed: the lines shown then (the feed) stand in its place, and the
