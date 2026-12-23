@@ -57,6 +57,8 @@ namespace moho
      * constants. Call it after the opaque meshes, before effects and water, with the view's viewport set.
      */
     void RenderCloudShadows(const GeomCamera3& camera, const Shadow* shadow);
+    /** Whether `RenderCloudShadows` draws anything this frame. */
+    [[nodiscard]] bool HasCloudShadows() const noexcept;
 
     /**
      * The sky just over the horizon in 32 directions round the map as the last `Render` drew it (display values, one

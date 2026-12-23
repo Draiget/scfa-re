@@ -109,6 +109,11 @@ namespace moho
     );
 
     /**
+     * Added in our engine implementation: false when `Render` has no ring to draw this frame, by cheap checks only.
+     */
+    [[nodiscard]] bool MayDraw(CWldSession& worldSession) const;
+
+    /**
      * Rebuilds the visible-profile vector from category-name keys using the
      * profile map tree.
      */

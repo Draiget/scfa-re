@@ -2135,6 +2135,38 @@ namespace moho
    * Rebuilds visible range profiles by resolving each category key through the
    * range-profile tree and appending matching profile values in caller order.
    */
+  bool RangeRenderer::MayDraw(
+    CWldSession& worldSession
+  ) const
+  {
+    if (
+      !mVisibleProfiles.empty() || range_RenderSelectedAtCursor || range_RenderReclaimAtCursor ||
+      range_RenderHoveredAttack || (range_RenderHighlighted && worldSession.GetHoveredUserEntity() != nullptr)
+    ) {
+      return true;
+    }
+    if (griff::skirts::Draft draft; griff::skirts::gDraft != nullptr && griff::skirts::gDraft(draft)) {
+      return true;
+    }
+    if (range_RenderSelected) {
+      fa::vector<UserUnit*> selectedUnits;
+      worldSession.GetSelectionUnits(selectedUnits);
+      if (!selectedUnits.empty()) {
+        return true;
+      }
+    }
+    if (range_RenderBuild) {
+      CommandModeData modeData{};
+      (void)worldSession.GetLeftMouseButtonAction(&modeData, &worldSession.GetCursorInfo(), 0);
+      if (modeData.mMode == COMMOD_Build || modeData.mMode == COMMOD_BuildAnchored) {
+        return true;
+      }
+    }
+    RangeExtractionPayloadVector noRush;
+    ExtractFocusArmyNoRushRange(worldSession, noRush);
+    return !noRush.empty();
+  }
+
   void RangeRenderer::MoveCategories(
     const fa::vector<fa::string>& categories
   )

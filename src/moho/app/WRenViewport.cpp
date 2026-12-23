@@ -9,6 +9,7 @@
 #include "moho/render/Atmosphere.h"
 #include "moho/render/BounceLight.h"
 #include "moho/render/GrassCover.h"
+#include "moho/render/GroundInterface.h"
 #include "moho/render/DynamicLights.h"
 #include "moho/render/FxaaRenderer.h"
 #include "moho/render/TemporalAA.h"
@@ -36,9 +37,13 @@
 #include "moho/terrain/water/WaterReflections.h"
 #include "moho/terrain/water/WaterSimulation.h"
 #include "moho/terrain/water/Waterfall.h"
+#include "moho/ui/EMauiKeyCodeTypeInfo.h"
+#include "moho/ui/UiRuntimeTypes.h"
+#include "moho/unit/core/UserUnit.h"
 
 #include <array>
 #include <cstdlib>
+#include <optional>
 
 namespace
 {
@@ -1263,6 +1268,7 @@ void moho::WRenViewport::D3DWindowOnDeviceExit(
   mDepthStencilLocks[0].reset();
   mDepthStencilLocks[1].reset();
   moho::GrassCover::Get().ReleaseTargets();
+  moho::GroundInterface::Get().ReleaseTargets();
 }
 
 /**
@@ -1851,22 +1857,32 @@ void moho::WRenViewport::RenderWorldView(
   // the minimap and in cartographic mode but never in the ordinary 3D view.
   // FAF's patch calls its replacement of `RangeRenderer::Render` here; ours
   // already covers all of that, so it is called directly.
-  if (moho::CWldSession* const rangeSession = moho::WLD_GetActiveSession(); rangeSession != nullptr) {
-    moho::CameraImpl* const rangeCamera = worldView->mView->GetCamera();
-    if (rangeCamera != nullptr && moho::ren_Ranges && moho::ren_Ui) {
-      const scfa::gal::RenderProfileScope profileRanges("Ranges");
-      // Added in our engine implementation (ren_Hdr): the rings keep the 8-bit picture's
-      // colours (HdrRenderer).
-      moho::HdrRenderer::Get().BeginInterface();
-      mRangeRenderer.RenderInView(
-        rangeSession,
-        rangeCamera,
-        static_cast<unsigned int>(head),
-        moho::REN_GetSimDeltaSeconds(),
-        moho::RangeFieldView{mCam, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y}
-      );
-      moho::HdrRenderer::Get().EndInterface();
-    }
+  moho::CWldSession* const rangeSession = moho::WLD_GetActiveSession();
+  moho::CameraImpl* const rangeCamera = worldView->mView->GetCamera();
+  const bool drawRanges = rangeSession != nullptr && rangeCamera != nullptr && moho::ren_Ranges && moho::ren_Ui;
+  moho::Weather& weather = moho::Weather::Get();
+  const bool weatherActive = terrain != nullptr && weather.IsActive();
+  // Added in our engine implementation (ren_GroundInterface): with a pass on that draws over the ground, the rings
+  // wait until all of them are done.
+  moho::GroundInterface& ground = moho::GroundInterface::Get();
+  const bool groundActive = terrain != nullptr && moho::ren_Terrain && mPrimaryTargetLocks[mHead] && ground.IsActive();
+  const bool grassActive = groundActive && moho::GrassCover::Get().IsActive();
+  ground.BeginView(mHead, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y);
+  const std::int32_t worldSize[2] = {mScreenSize.x, mScreenSize.y};
+  const bool rangesLate = groundActive && drawRanges &&
+    (grassActive || weatherActive || moho::AmbientOcclusionRenderer::Get().IsActive() ||
+     moho::BounceLight::Get().IsActive() || moho::SkySim::Get().HasCloudShadows()) &&
+    mRangeRenderer.MayDraw(*rangeSession) && ground.KeepTerrain();
+  const moho::RangeFieldView rangeView{mCam, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y};
+  if (drawRanges && !rangesLate) {
+    const scfa::gal::RenderProfileScope profileRanges("Ranges");
+    // Added in our engine implementation (ren_Hdr): the rings keep the 8-bit picture's
+    // colours (HdrRenderer).
+    moho::HdrRenderer::Get().BeginInterface();
+    mRangeRenderer.RenderInView(
+      rangeSession, rangeCamera, static_cast<unsigned int>(head), moho::REN_GetSimDeltaSeconds(), rangeView
+    );
+    moho::HdrRenderer::Get().EndInterface();
   }
 
   // Rebuild the global mesh-renderer batch map for this frame/view before the
@@ -1916,10 +1932,12 @@ void moho::WRenViewport::RenderWorldView(
     const scfa::gal::RenderProfileScope profileMeshes("Meshes");
     RenderMeshes(0x14, false);
   }
+  if (rangesLate) {
+    const scfa::gal::RenderProfileScope profileGround("GroundInterface");
+    ground.MarkUnits(*mCam);
+  }
   // Added in our engine implementation (ren_Weather): the snow on the ground, then wet ground, puddles and the snow on
   // units, before ambient occlusion, the lights and the clouds' shadows fall on all of them alike.
-  moho::Weather& weather = moho::Weather::Get();
-  const bool weatherActive = terrain != nullptr && weather.IsActive();
   if (weatherActive) {
     weather.RenderGroundSnow(*mCam, *terrain);
     const bool sunShadow = moho::ren_Shadows && moho::shadow_Fidelity != 0 && mShadowRenderer.mShadowCameraValid;
@@ -1986,6 +2004,22 @@ void moho::WRenViewport::RenderWorldView(
       bounce.Render(*mCam, *frameCopy, waterLevel, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y);
     }
   }
+  // the overlay needs it only for order lines (Shift, or pre-orders) over tufts that draw
+  bool linesOverGrass =
+    grassActive && (moho::MAUI_KeyIsDown(moho::MKEY_SHIFT) || moho::UserUnit::HasAnyTransportPreOrders());
+  if (linesOverGrass) {
+    moho::IWldTerrainRes* const map = moho::REN_GetTerrainRes();
+    moho::CHeightField* const field =
+      (map != nullptr && map->mMap != nullptr) ? map->mMap->mHeightField.get() : nullptr;
+    linesOverGrass = field != nullptr &&
+      moho::GrassCover::TuftsInReach(
+                       *mCam, *field, map->IsWaterEnabled() ? map->GetWaterElevation() : -1.0e9f, mScreenSize.y
+      );
+  }
+  if (rangesLate || linesOverGrass) {
+    const scfa::gal::RenderProfileScope profileGround("GroundInterface");
+    ground.KeepBelowGrass();
+  }
   // Added in our engine implementation (ren_Grass): tufts of grass on grassy ground near the camera, coloured from the
   // lit ground under them (a fresh copy of the frame, bounce light, wet ground and snow included), before the clouds'
   // shadows fall on them too.
@@ -2030,6 +2064,30 @@ void moho::WRenViewport::RenderWorldView(
       (moho::ren_Shadows && moho::shadow_Fidelity != 0 && mShadowRenderer.mShadowCameraValid) ? &mShadowRenderer
                                                                                               : nullptr
     );
+  }
+  // Added in our engine implementation (ren_GroundInterface): the rings over the grass and the light on the ground,
+  // then what stands on the ground back over them.
+  if (rangesLate) {
+    const scfa::gal::RenderProfileScope profileRanges("Ranges");
+    moho::ID3DRenderTarget::SurfaceHandle frameCopy{};
+    {
+      moho::CD3DDevice* const ringDevice = moho::D3D_GetDevice();
+      std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
+      ringDevice->GetWriterLock1(headTarget, mHead);
+      ringDevice->SetViewRect(headTarget.get(), mPrimaryTargetLocks[mHead].get(), nullptr, nullptr);
+      (void)mPrimaryTargetLocks[mHead]->GetSurface(frameCopy);
+      ringDevice->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+      SetViewportToLocalScreen();
+    }
+    const moho::GroundInterface::DepthScope belowGrass;
+    moho::HdrRenderer::Get().BeginInterface();
+    mRangeRenderer.RenderInView(
+      rangeSession, rangeCamera, static_cast<unsigned int>(head), moho::REN_GetSimDeltaSeconds(), rangeView
+    );
+    if (frameCopy) {
+      ground.RestoreUnits(*frameCopy); // inside the interface pass, so units aren't taken for interface
+    }
+    moho::HdrRenderer::Get().EndInterface();
   }
   {
     const scfa::gal::RenderProfileScope profileEffects("Effects");
@@ -2142,6 +2200,36 @@ void moho::WRenViewport::RenderWorldView(
     RenderRefractingEffects();
   }
 
+  // Added in our engine implementation (ren_HdrAutoExposure): the map's outline as this view projects it, so the meter
+  // leaves out the dark beyond its edge.
+  {
+    const float* meterArea = nullptr;
+    float corners[12]{};
+    const moho::IWldTerrainRes* const meterMap = moho::REN_GetTerrainRes();
+    moho::CHeightField* const meterField =
+      (meterMap != nullptr && meterMap->mMap != nullptr) ? meterMap->mMap->mHeightField.get() : nullptr;
+    if (meterField != nullptr && meterField->Width() > 1 && meterField->Height() > 1 && mCam != nullptr) {
+      const std::int32_t last[2] = {meterField->Width() - 1, meterField->Height() - 1};
+      const VMatrix4& m = mCam->viewProjection;
+      for (int k = 0; k < 4; ++k) {
+        const std::int32_t cx = (k == 1 || k == 2) ? last[0] : 0;
+        const std::int32_t cz = (k >= 2) ? last[1] : 0;
+        const float x = static_cast<float>(cx);
+        const float y = static_cast<float>(*meterField->GetArrayAt(cx, cz)) * (1.0f / 128.0f);
+        const float z = static_cast<float>(cz);
+        corners[k * 3] = x * m.r[0].x + y * m.r[1].x + z * m.r[2].x + m.r[3].x;
+        corners[k * 3 + 1] = x * m.r[0].y + y * m.r[1].y + z * m.r[2].y + m.r[3].y;
+        corners[k * 3 + 2] = x * m.r[0].w + y * m.r[1].w + z * m.r[2].w + m.r[3].w;
+      }
+      meterArea = corners;
+    }
+    // The strategic view is a map to read, not a scene to adapt to: the exposure settles at none from 250 to 700
+    // units of ground across the view, or from 50 to 80 % of the farthest zoom on a small map.
+    const float zoom = worldView->mView->CameraGetZoom();
+    const float farthest = std::max(worldView->mView->GetMaxZoom(), 1.0f);
+    const float settle = std::max((zoom - 250.0f) / 450.0f, (zoom / farthest - 0.5f) / 0.3f);
+    moho::HdrRenderer::Get().SetMeterArea(meterArea, std::clamp(settle, 0.0f, 1.0f));
+  }
   // The world view's own overlay pass, dispatched through the `IRenderWorldView`
   // this loop seeded. This is the dispatch that
   // draws the overlays for an ordinary perspective view; the one in
@@ -2177,6 +2265,12 @@ void moho::WRenViewport::RenderWorldView(
 
   if (moho::ren_Ui && worldView->mView != nullptr) {
     const scfa::gal::RenderProfileScope profileViewOverlay("ViewOverlay");
+    // Added in our engine implementation (ren_GroundInterface): grass doesn't hide order lines. A world drawn at a
+    // lower resolution (either render scale) left a depth of another size than the overlay's.
+    std::optional<moho::GroundInterface::DepthScope> belowGrass;
+    if (!scaledViewResolved && linesOverGrass && mScreenSize.x == worldSize[0] && mScreenSize.y == worldSize[1]) {
+      belowGrass.emplace();
+    }
     worldView->mView->Render(
       mPrimBatcher.get(),
       static_cast<int>(moho::REN_GetGameTick()),
@@ -2201,36 +2295,6 @@ void moho::WRenViewport::RenderWorldView(
   // or not a session was active) additionally renders and clears the viewport's
   // OWN debug canvas (`mDebugCanvas`) and runs cleanup this pass does
   // not cover. Left out rather than guessed.
-  // Added in our engine implementation (ren_HdrAutoExposure): the map's outline as this view projects it, so the meter
-  // leaves out the dark beyond its edge.
-  {
-    const float* meterArea = nullptr;
-    float corners[12]{};
-    const moho::IWldTerrainRes* const meterMap = moho::REN_GetTerrainRes();
-    moho::CHeightField* const meterField =
-      (meterMap != nullptr && meterMap->mMap != nullptr) ? meterMap->mMap->mHeightField.get() : nullptr;
-    if (meterField != nullptr && meterField->Width() > 1 && meterField->Height() > 1 && mCam != nullptr) {
-      const std::int32_t last[2] = {meterField->Width() - 1, meterField->Height() - 1};
-      const VMatrix4& m = mCam->viewProjection;
-      for (int k = 0; k < 4; ++k) {
-        const std::int32_t cx = (k == 1 || k == 2) ? last[0] : 0;
-        const std::int32_t cz = (k >= 2) ? last[1] : 0;
-        const float x = static_cast<float>(cx);
-        const float y = static_cast<float>(*meterField->GetArrayAt(cx, cz)) * (1.0f / 128.0f);
-        const float z = static_cast<float>(cz);
-        corners[k * 3] = x * m.r[0].x + y * m.r[1].x + z * m.r[2].x + m.r[3].x;
-        corners[k * 3 + 1] = x * m.r[0].y + y * m.r[1].y + z * m.r[2].y + m.r[3].y;
-        corners[k * 3 + 2] = x * m.r[0].w + y * m.r[1].w + z * m.r[2].w + m.r[3].w;
-      }
-      meterArea = corners;
-    }
-    // The strategic view is a map to read, not a scene to adapt to: the exposure settles at none from 250 to 700
-    // units of ground across the view, or from 50 to 80 % of the farthest zoom on a small map.
-    const float zoom = worldView->mView->CameraGetZoom();
-    const float farthest = std::max(worldView->mView->GetMaxZoom(), 1.0f);
-    const float settle = std::max((zoom - 250.0f) / 450.0f, (zoom / farthest - 0.5f) / 0.3f);
-    moho::HdrRenderer::Get().SetMeterArea(meterArea, std::clamp(settle, 0.0f, 1.0f));
-  }
   SetViewportToLocalScreen();
   if (moho::CWldSession* const activeSession = moho::WLD_GetActiveSession(); activeSession != nullptr) {
     if (

@@ -424,15 +424,18 @@ namespace moho
     return valid ? mHorizon.get() : nullptr;
   }
 
+  bool SkySim::HasCloudShadows() const noexcept
+  {
+    return ren_Clouds != 0 && ren_SkySim != 0 && ren_CloudShadows > 0.0f && mSupported && mShadowProgram != nullptr &&
+      mShadowBlendProgram != nullptr && mLastConstants.size() == sizeof(SkySimConstants);
+  }
+
   void SkySim::RenderCloudShadows(
     const GeomCamera3& camera,
     const Shadow* const shadow
   )
   {
-    if (
-      ren_Clouds == 0 || ren_SkySim == 0 || ren_CloudShadows <= 0.0f || !mSupported || mShadowProgram == nullptr ||
-      mShadowBlendProgram == nullptr || mLastConstants.size() != sizeof(SkySimConstants)
-    ) {
+    if (!HasCloudShadows()) {
       return;
     }
     SkySimConstants constants{};
