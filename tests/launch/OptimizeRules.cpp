@@ -549,6 +549,45 @@ namespace
     return breaches;
   }
 
+  /**
+   * A texture that is taken for another class than it has. A map's textures are RD3DTextureResource, those that the
+   * engine draws are CD3DDynamicTextureSheet. Without direct calls the class table still found the right function.
+   */
+  Breaches TexturesTakenForAnotherClass(
+    const Texts& texts
+  )
+  {
+    static const std::regex cast(
+      R"((static|reinterpret)(_pointer)?_cast<[^<>]*\b(CD3DDynamicTextureSheet|RD3DTextureResource)\b[^<>]*>)"
+    );
+    // The first makes that resource itself; the second is for masks, which `Finalize` has replaced by dynamic ones.
+    static const std::map<std::string, std::size_t> right{
+      {"src/moho/render/d3d/CD3DDeviceResources.cpp", 1}, {"src/moho/terrain/CWldTerrainRes.cpp", 1}
+    };
+    Breaches breaches;
+    for (const auto& [file, text] : texts) {
+      if (!text.contains("CD3DDynamicTextureSheet") && !text.contains("RD3DTextureResource")) {
+        continue; // most files: the expression is slow
+      }
+      const auto known = right.find(file);
+      std::size_t left = known == right.end() ? 0 : known->second;
+      for (std::sregex_iterator it(text.begin(), text.end(), cast), end; it != end; ++it) {
+        if (left != 0) {
+          --left;
+          continue;
+        }
+        breaches.push_back(
+          {file,
+           LineAt(text, static_cast<std::size_t>(it->position())),
+           "a texture is cast: " + it->str(),
+           "when it has the other class, a direct call runs that class's function, and the game crashes as a map loads",
+           "Take ID3DTextureSheet, which both are. If the texture always has this class, count the cast here"}
+        );
+      }
+    }
+    return breaches;
+  }
+
   TEST(
     OptimizeRules,
     NothingThatMakesTheGameFastIsLeftOut
@@ -1315,6 +1354,22 @@ namespace
       Planted(texts, sound, "class [[clang::lto_visibility_public]] IXACTCue", "class IXACTCue"),
       sound,
       "IXACTCue"
+    );
+    const Breaches taken = TexturesTakenForAnotherClass(texts);
+    EXPECT_TRUE(taken.empty()) << Tell(taken);
+    for (const std::string cast :
+         {"static_cast<CD3DDynamicTextureSheet*>(mask.get())",
+          "reinterpret_cast<const moho::CD3DDynamicTextureSheet*>(mask)",
+          "static_pointer_cast<moho::RD3DTextureResource>(mask)"}) {
+      texts["src/Planted.cpp"] = "auto sheet = " + cast + ";\n";
+      ExpectFound(TexturesTakenForAnotherClass, texts, "src/Planted.cpp", cast.substr(0, cast.find('(')));
+    }
+    const char* const terrain = "src/moho/terrain/CWldTerrainRes.cpp";
+    ExpectFound(
+      TexturesTakenForAnotherClass,
+      Planted(texts, terrain, "    mask = sheet;", "    mask = std::static_pointer_cast<RD3DTextureResource>(sheet);"),
+      terrain,
+      "RD3DTextureResource"
     );
   }
 } // namespace
