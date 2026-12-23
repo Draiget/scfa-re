@@ -365,7 +365,7 @@ CMake configure fetches all of them at the exact version below and applies the p
 | DirectX Shader Compiler | 1.9.2609 (University of Illinois/NCSA and MIT; Microsoft's license for its own parts) | [DXC release](https://github.com/microsoft/DirectXShaderCompiler/releases/tag/v1.9.2609) | none |
 | DirectX SDK | June 2010 (Microsoft's license) | an installed SDK, else extracted from [Microsoft's installer](https://download.microsoft.com/download/A/E/7/AE743F1F-632B-4809-87A9-AA1BB3458E31/DXSDK_Jun10.exe) | none; D3DX9, XACT3 and X3DAudio |
 
-Lua is part of the engine source: it carries the Lua 5.0 C API headers of LuaPlus build 1081 (`src/lua/luaplus/`, MIT; notices in `src/lua/luaplus/LICENSE`), not the LuaPlus library. The original's BugSplat crash reporter is not used. Graphics: Direct3D 9 and 10 as shipped, plus Direct3D 11, Direct3D 12 and Vulkan added here.
+Lua is part of the engine source: it carries the Lua 5.0 C API headers of LuaPlus build 1081 (`src/lua/luaplus/`, MIT; notices in `src/lua/luaplus/LICENSE`), not the LuaPlus library. The UI's incremental collector (`src/lua/LuaGcIncremental.inl`) is ported from Lua 5.1.5 (MIT; notice at the top of that file). The original's BugSplat crash reporter is not used. Graphics: Direct3D 9 and 10 as shipped, plus Direct3D 11, Direct3D 12 and Vulkan added here.
 
 ## SFD movie playback
 

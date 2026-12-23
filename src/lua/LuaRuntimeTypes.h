@@ -627,7 +627,7 @@ struct global_State
   lu_byte allocationTrackingEnabled;       // Debug allocation-tracking gate.
   lu_byte hookmask;                        // Hook event mask (CALL/RET/LINE/COUNT).
   lu_byte allowhook;                       // Hook enable gate.
-  lu_byte reservedAfterAllowHook;          // Padding to the hook-count block.
+  lu_byte incrementalGc;                   // Added in our engine implementation: LuaGcIncremental.h's state bits.
   int32_t basehookcount;                   // Hook countdown reset value.
   int32_t hookcount;                       // Current hook countdown.
   Hook hook;                               // Active debug hook callback.

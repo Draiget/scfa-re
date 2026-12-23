@@ -670,6 +670,7 @@ void Table::MemberDeserialize(
   LuaTableWritten(
     this
   ); // Added in our engine implementation (lua_GcCleanLists): the exact restore below bypasses luaH_set
+  LuaGcBarrierTable(ownerState, this); // Added in our engine implementation: and the incremental collector's barrier
 
   scfa::RType* const tObjectType = CachedType<TObject>(gLuaTObjectType);
 
@@ -803,6 +804,7 @@ void Udata::MemberDeserialize(
   } lockGuard(ownerState->l_G);
 
   (void)archive->ReadPointer(&metatable, &ownerRef);
+  LuaGcBarrierObject(ownerState, valtogco(this), valtogco(metatable)); // Added in our engine implementation
   scfa::RType* const payloadType = type;
   void* const payload = Payload();
   archive->Read(payloadType, payload, ownerRef);
@@ -846,6 +848,9 @@ namespace
         throw scfa::SerializationError("State check did not pass: u");
       }
       link = &(*link)->gch.next;
+    }
+    if (lua::igc::IsOn(state->l_G)) {
+      lua::igc::BeforeUnlink(state, link, upvalue); // Added in our engine implementation: an incremental sweep's place
     }
     *link = upvalue->gch.next;
     upvalue->gch.next = nullptr;

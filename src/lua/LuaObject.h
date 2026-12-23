@@ -731,7 +731,11 @@ namespace LuaPlus
      */
     explicit LuaState(StandardLibraries initStandardLibrary);
 
-    LuaState(StandardLibraries initStandardLibrary, int collectorRole);
+    /**
+     * Added in our engine implementation: the same, with `incrementalGc` choosing the incremental collector
+     * (LuaGcIncremental.h) for the new state. Only the two UI states ask for it.
+     */
+    LuaState(StandardLibraries initStandardLibrary, bool incrementalGc);
 
     /**
      * Creates a coroutine thread state rooted in `parentState->m_rootState`, captures the new thread object from the

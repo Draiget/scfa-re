@@ -430,14 +430,7 @@ UpVal* luaF_findupval(
     }
 
     if (referenced == level) {
-      if (moho::lua_IncrementalGC && moho::lua_incremental::IsUiState(state->l_G)) {
-        if (
-          auto* const incremental = moho::lua_incremental::Find(state->l_G);
-          incremental != nullptr && incremental->initialized && moho::lua_incremental::IsDead(*incremental, candidate)
-        ) {
-          candidate->gch.marked ^= moho::lua_incremental::kWhiteBits;
-        }
-      }
+      lua::igc::ReviveIfDead(state->l_G, candidate); // Added in our engine implementation: Lua 5.1's resurrection
       return &candidate->uv;
     }
 
@@ -446,13 +439,7 @@ UpVal* luaF_findupval(
 
   auto* const upvalue = luaM_new<UpVal>(state);
   upvalue->tt = LUA_TUPVALUE;
-  if (moho::lua_IncrementalGC && moho::lua_incremental::IsUiState(state->l_G)) {
-    const auto* const incremental = moho::lua_incremental::Find(state->l_G);
-    upvalue->marked = (incremental != nullptr && incremental->initialized) ? moho::lua_incremental::White(*incremental)
-                                                                           : moho::lua_incremental::kWhite0Bit;
-  } else {
-    upvalue->marked = 1;
-  }
+  upvalue->marked = lua::igc::NewObjectMark(state->l_G, 1u); // Added in our engine implementation: or the white
   upvalue->v = level;
   upvalue->next = *link;
   *link = valtogco(upvalue);
@@ -1261,8 +1248,7 @@ retentry: // resuming: the frame is already set up
           break;
         }
         *cl->upvals[upIndex]->v = *ra;
-        scfa_lua51_gc_barrier_value(L, valtogco(cl->upvals[upIndex]),
-                                    ra); // Lua 5.1.5 lvm.c: OP_SETUPVAL
+        LuaGcBarrierValue(L, valtogco(cl->upvals[upIndex]), *ra); // Added in our engine implementation
         break;
       }
 
@@ -1280,11 +1266,8 @@ retentry: // resuming: the frame is already set up
           if (slot != nullptr && slot->tt != LUA_TNIL) {
             h->flags = 0;
             *slot = *rkc();
-            // The store above is luaV_settable's common case, and it carries that
-            // function's write barrier: without it the incremental collector cannot
-            // see the new reference and can free the value while the table still
-            // holds it.
-            scfa_lua51_gc_barrier_back(L, h);
+            LuaTableWritten(h);      // lua_GcCleanLists: a stored-into table is traversed again
+            LuaGcBarrierTable(L, h); // Added in our engine implementation
             break;
           }
         }
@@ -1724,7 +1707,8 @@ retentry: // resuming: the frame is already set up
         const int batchBase = bc & ~static_cast<int>(kLuaFieldsPerFlushM1);
         for (; n > 0; --n) {
           *luaH_setnum(L, table, batchBase + n) = ra[n];
-          scfa_lua51_gc_barrier_back(L, table); // Lua 5.1.5 lvm.c: OP_SETLIST
+          LuaTableWritten(table);      // lua_GcCleanLists
+          LuaGcBarrierTable(L, table); // Added in our engine implementation
         }
         break;
       }
@@ -1749,8 +1733,9 @@ retentry: // resuming: the frame is already set up
           const int index = LuaGetArgB(*pc);
           closure->l.upvals[up] =
             (LuaGetOpcode(*pc) == kOpGetUpval) ? cl->upvals[index] : luaF_findupval(L, base + index);
-          scfa_lua51_gc_barrier_f(L, valtogco(closure),
-                                  valtogco(closure->l.upvals[up])); // Lua 5.1.5 lvm.c: OP_CLOSURE
+          LuaGcBarrierObject(
+            L, valtogco(closure), valtogco(closure->l.upvals[up])
+          ); // Added in our engine implementation
         }
 
         ra->tt = static_cast<int>(closure->l.tt);
@@ -2674,12 +2659,10 @@ void luaC_collectgarbage(
   lua_State* const state
 )
 {
-  if (moho::lua_IncrementalGC && moho::lua_incremental::IsUiState(state->l_G)) {
-    const moho::lua_incremental::SState* const incremental = moho::lua_incremental::Find(state->l_G);
-    if (incremental != nullptr && incremental->frameDriven) {
-      return;
-    }
-    scfa_lua51_gc_step(state); // Lua 5.1.5 lgc.c: luaC_step()
+  // Added in our engine implementation (LuaGcIncremental.h): a state created for the incremental collector takes an
+  // allocation step instead.
+  if (lua::igc::IsOn(state->l_G)) {
+    lua::igc::ThresholdReached(state);
     return;
   }
   RunLuaCallGate(nullptr); // Added in our engine implementation, LuaCallGate.h: finalizers may reach the engine
@@ -2874,7 +2857,8 @@ void lua_rawset(
   const TObject* const table = luaA_index(state, idx);
   TObject* const key = state->top - 2;
   *luaH_set(state, static_cast<Table*>(table->value.p), key) = *(state->top - 1);
-  scfa_lua51_gc_barrier_back(state, static_cast<Table*>(table->value.p)); // Lua 5.1.5 lapi.c: lua_rawset()
+  LuaTableWritten(static_cast<Table*>(table->value.p));          // lua_GcCleanLists
+  LuaGcBarrierTable(state, static_cast<Table*>(table->value.p)); // Added in our engine implementation
   state->top -= 2;
 }
 
@@ -2890,7 +2874,8 @@ void lua_rawseti(
 {
   const TObject* const table = luaA_index(state, idx);
   *luaH_setnum(state, static_cast<Table*>(table->value.p), n) = *(state->top - 1);
-  scfa_lua51_gc_barrier_back(state, static_cast<Table*>(table->value.p)); // Lua 5.1.5 lapi.c: lua_rawseti()
+  LuaTableWritten(static_cast<Table*>(table->value.p));          // lua_GcCleanLists
+  LuaGcBarrierTable(state, static_cast<Table*>(table->value.p)); // Added in our engine implementation
   --state->top;
 }
 
@@ -2910,25 +2895,19 @@ int lua_setmetatable(
     metatable = &state->l_G->_defaultmeta;
   }
 
-  int applied = 1;
-  switch (object->tt) {
-  case LUA_TTABLE: {
-    Table* const target = static_cast<Table*>(object->value.p);
-    target->metatable = static_cast<Table*>(metatable->value.p);
-    scfa_lua51_gc_barrier_back(state, target); // Lua 5.1.5 lapi.c: lua_setmetatable()
-    break;
-  }
-  case LUA_TUSERDATA:
-    static_cast<Udata*>(object->value.p)->metatable = static_cast<Table*>(metatable->value.p);
-    scfa_lua51_gc_barrier_value(
-      state,
-      static_cast<GCObject*>(object->value.p),
-      metatable
-    ); // Lua 5.1.5 lapi.c: lua_setmetatable()
-    break;
-  default:
-    applied = 0;
-    break;
+  Table* const newMetatable = static_cast<Table*>(metatable->value.p);
+  int applied = 0;
+  if (object->tt == LUA_TTABLE) {
+    Table* const table = static_cast<Table*>(object->value.p);
+    table->metatable = newMetatable;
+    LuaTableWritten(table);          // lua_GcCleanLists: the metatable is one of the table's edges
+    LuaGcBarrierTable(state, table); // Added in our engine implementation
+    applied = 1;
+  } else if (object->tt == LUA_TUSERDATA) {
+    static_cast<Udata*>(object->value.p)->metatable = newMetatable;
+    // Added in our engine implementation: Lua 5.1's luaC_objbarrier on the userdata.
+    LuaGcBarrierObject(state, static_cast<GCObject*>(object->value.p), valtogco(newMetatable));
+    applied = 1;
   }
 
   --state->top;
@@ -2945,14 +2924,10 @@ void luaC_link(
   const int typeTag
 )
 {
-  if (moho::lua_IncrementalGC && moho::lua_incremental::IsUiState(state->l_G)) {
-    scfa_lua51_gc_link(state, object, typeTag); // Lua 5.1.5 lgc.c: luaC_link()
-    return;
-  }
   global_State* const globalState = state->l_G;
   object->gch.next = globalState->rootgc;
   globalState->rootgc = object;
-  object->gch.marked = 0;
+  object->gch.marked = lua::igc::NewObjectMark(globalState); // Added in our engine implementation: 0, or the white
   object->gch.tt = static_cast<lu_byte>(typeTag);
   sweep_boundaries::NoteLinked(
     globalState, sweep_boundaries::kListObjects, object
@@ -3151,18 +3126,15 @@ void luaF_close(
   const StkId level
 )
 {
+  // Added in our engine implementation (LuaGcIncremental.h): Lua 5.1's luaF_close keeps the colour a closure gave.
+  if (lua::igc::IsOn(state->l_G)) {
+    lua::igc::CloseUpvalues(state, level);
+    return;
+  }
   for (GCObject* upvalObject = state->openupval; upvalObject != nullptr; upvalObject = state->openupval) {
     UpVal* const upval = &upvalObject->uv;
     if (upval->v < level) {
       return;
-    }
-
-    if (moho::lua_IncrementalGC && moho::lua_incremental::IsUiState(state->l_G)) {
-      upval->value = *upval->v;
-      upval->v = &upval->value;
-      state->openupval = upvalObject->gch.next;
-      scfa_lua51_gc_link_upval(state, upval);
-      continue;
     }
 
     upval->value = *upval->v;
@@ -3229,6 +3201,7 @@ void f_luaopen(
   globalState->allocationTrackingEnabled = 0;
   globalState->hookmask = 0;
   globalState->allowhook = 1;
+  globalState->incrementalGc = 0u; // Added in our engine implementation: the shipped collector until asked otherwise
   globalState->basehookcount = 0;
   globalState->hookcount = 0;
   globalState->hook = nullptr;
@@ -3343,8 +3316,10 @@ void lua_close(
   lua_State* const state
 )
 {
-  scfa_lua51_gc_release(state->l_G); // drop any incremental state before 5.0 teardown
   lua_State* const mainThread = state->l_G->mainthread;
+
+  // Added in our engine implementation: a cycle under way is dropped and the teardown runs as the shipped one.
+  lua::IncrementalGcDisable(mainThread);
 
   luaF_close(mainThread, mainThread->stack);
   (void)luaC_separateudata(mainThread);
@@ -3753,12 +3728,12 @@ LuaObject::~LuaObject()
 LuaState::LuaState(
   const StandardLibraries initStandardLibrary
 )
-  : LuaState(initStandardLibrary, std::to_underlying(moho::lua_incremental::ELuaVmRole::Baseline))
+  : LuaState(initStandardLibrary, false)
 {}
 
 LuaState::LuaState(
   const StandardLibraries initStandardLibrary,
-  const int collectorRole
+  const bool incrementalGc
 )
   : m_state(nullptr)
   , m_luaTask(nullptr)
@@ -3773,15 +3748,14 @@ LuaState::LuaState(
   lua_setusergcfunction(m_state, &LuaPlusGCFunction);
   lua_setstateuserdata(m_state, this);
 
-  if (collectorRole != std::to_underlying(moho::lua_incremental::ELuaVmRole::Baseline)) {
-    scfa_lua51_gc_register_vm(m_state, collectorRole);
-  }
-
   m_headObject.m_next = reinterpret_cast<LuaObject*>(&m_tailObject);
   m_tailObject.m_prev = (&m_headObject.m_next);
   m_headObject.m_prev = nullptr;
   m_tailObject.m_next = nullptr;
   m_luaTask = nullptr;
 
+  if (incrementalGc) {
+    (void)lua::IncrementalGcEnable(m_state); // Added in our engine implementation: before anything runs in it
+  }
   Init(initStandardLibrary);
 }

@@ -6,6 +6,7 @@
 #include <cstddef>
 
 #include <memory>
+#include <mutex>
 #include "scfa/core/containers/String.h"
 #include "legacy/containers/String.h"
 #include "moho/math/AxisAlignedBox3.h"
@@ -84,11 +85,13 @@ namespace moho
   public:
     fa::string mName;
     std::shared_ptr<const SScmFile> mFile;
-    // Added in our engine implementation: atomic so the lazy build below can
-    // claim it for one thread.
+    // Added in our engine implementation: null until `GetSkeleton` first builds
+    // it; read without the lock once it is set.
     std::atomic<CAniSkel*> mSkeleton;
     moho::math::AxisAlignedBox3f mBounds;
     float mSize;
+    // Added in our engine implementation: held while one thread builds `mSkeleton`.
+    std::mutex mSkeletonBuildMutex;
   };
 
   class CResourceWatcher;

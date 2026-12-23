@@ -7,6 +7,9 @@
 #include <Windows.h>
 
 #include <algorithm>
+#include <cctype>
+#include <ranges>
+#include <string_view>
 #include <array>
 #include <cmath>
 #include <cstdlib>
@@ -37,7 +40,6 @@
 #include "moho/console/CConCommand.h"
 #include "moho/audio/IUserSoundManager.h"
 #include "moho/audio/SofdecRuntime.h"
-#include "lua/LuaIncrementalGc.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/misc/ScrDebugHooks.h"
 #include "platform/FpControl.h"
@@ -332,33 +334,6 @@ namespace
     return 1.0f / rate;
   }
 
-  /// Case-insensitive console command name comparison, matching the console's
-  /// own command lookup.
-  [[nodiscard]] bool IsCommandName(
-    const std::string& token,
-    const char* name
-  )
-  {
-    if (name == nullptr) {
-      return false;
-    }
-
-    const std::size_t nameLength = std::strlen(name);
-    if (token.size() != nameLength) {
-      return false;
-    }
-
-    for (std::size_t index = 0; index < nameLength; ++index) {
-      const unsigned char left = static_cast<unsigned char>(token[index]);
-      const unsigned char right = static_cast<unsigned char>(name[index]);
-      if (std::tolower(left) != std::tolower(right)) {
-        return false;
-      }
-    }
-
-    return true;
-  }
-
   [[nodiscard]] fa::string ResolveLoadPath(
     scfa::StrArg requestedPath
   )
@@ -434,47 +409,43 @@ namespace
   }
 
   /**
-   * Added in our engine implementation: applies the startup-only `lua_IncrementalGC` convar from `/con` before the UI
-   * VMs are created.
+   * Added in our engine implementation: runs the `/con` commands for the convars that are read before the
+   * console's usual pass, at device creation or when the terrain effect loads.
    */
-  void ApplyEarlyLuaIncrementalGcCommand()
+  void ApplyEarlyStartupConvars()
   {
+    // ren_VulkanScaledPresent is read when the device makes its head targets, ren_RayTracing -1 when the
+    // device is made, ren_TerrainTessellation when the terrain effect loads: all before the usual pass.
+    // lua_IncrementalGC is read when the front end's Lua state is made, which userInit.lua below needs.
+    static constexpr std::array<std::string_view, 4> kEarlyNames{
+      "ren_VulkanScaledPresent", "ren_TerrainTessellation", "ren_RayTracing", "lua_IncrementalGC"
+    };
+    const auto sameName = [](const std::string_view a, const std::string_view b) {
+      return std::ranges::equal(a, b, [](const unsigned char x, const unsigned char y) {
+        return std::tolower(x) == std::tolower(y);
+      });
+    };
+
     fa::vector<fa::string> args;
-
-    if (moho::CFG_GetArgOption("/con", 1, &args) && !args.empty()) {
-      std::string commands = args[0].c_str();
-      std::replace(commands.begin(), commands.end(), '=', ' ');
-      std::size_t begin = 0;
-      while (begin <= commands.size()) {
-        const std::size_t end = std::min(commands.find(';', begin), commands.size());
-        if (end > begin) {
-          const std::string segment = commands.substr(begin, end - begin);
-
-          std::size_t tokenBegin = 0;
-          while (tokenBegin < segment.size() && (segment[tokenBegin] == ' ' || segment[tokenBegin] == '\t')) {
-            ++tokenBegin;
-          }
-          std::size_t tokenEnd = segment.find_first_of(" \t", tokenBegin);
-          const std::string token = segment.substr(tokenBegin, tokenEnd - tokenBegin);
-
-          // ren_VulkanScaledPresent is read when the device makes its head targets (CreateDevice, after this):
-          // the prologue's pass would be too late for it too. ren_TerrainTessellation is read when the terrain
-          // effect loads, ren_RayTracing -1 when the device is made.
-          if (
-            IsCommandName(token, "lua_IncrementalGC") || IsCommandName(token, "ren_VulkanScaledPresent") ||
-            IsCommandName(token, "ren_TerrainTessellation") || IsCommandName(token, "ren_RayTracing")
-          ) {
-            moho::CON_Execute(segment.c_str());
-          }
-        }
-        begin = end + 1;
-      }
-      args.clear();
+    if (!moho::CFG_GetArgOption("/con", 1, &args) || args.empty()) {
+      return;
     }
-
-    // The convar is bound to the configured value; copy it into the live
-    // runtime flag, which the UI VMs read when they are created.
-    moho::CaptureIncrementalGcStartupSetting();
+    std::string line = args[0].c_str();
+    std::ranges::replace(line, '=', ' ');
+    for (const auto part : std::views::split(line, ';')) {
+      const std::string command(part.begin(), part.end());
+      const std::size_t first = command.find_first_not_of(" \t");
+      if (first == std::string::npos) {
+        continue;
+      }
+      const std::size_t last = command.find_first_of(" \t", first);
+      const std::string_view name = std::string_view(command).substr(first, last - first);
+      if (std::ranges::any_of(kEarlyNames, [&](const std::string_view early) {
+        return sameName(name, early);
+      })) {
+        moho::CON_Execute(command.c_str());
+      }
+    }
   }
 
   bool wld_EarlyCommandLineSession = true;
@@ -1377,12 +1348,7 @@ bool CScApp::Init()
   }
   moho::LIBRARY_MountFetchedMaps(); // Added in our engine implementation
 
-  // Added in our engine implementation: `lua_IncrementalGC` is a startup-only
-  // switch - the collector role of a Lua VM is fixed when the VM is created.
-  // Apply the `/con lua_IncrementalGC=...` value here, before
-  // USER_GetLuaState() builds the front-end UI root, and copy it into the live
-  // runtime flag.
-  ApplyEarlyLuaIncrementalGcCommand();
+  ApplyEarlyStartupConvars(); // Added in our engine implementation
 
   fa::vector<fa::string> preferenceArgs;
   if (moho::CFG_GetArgOption("/prefs", 1, &preferenceArgs) && !preferenceArgs.empty()) {

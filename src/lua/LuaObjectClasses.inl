@@ -1488,17 +1488,14 @@ namespace
     if (object->tt == LUA_TTABLE) {
       static_cast<Table*>(object->value.p)->metatable = &metatableObject->h;
       LuaTableWritten(static_cast<Table*>(object->value.p)); // Added in our engine implementation: lua_GcCleanLists
-      scfa_lua51_gc_barrier_f(
-        state, static_cast<GCObject*>(object->value.p), metatableObject
-      ); // Lua 5.1.5 lapi.c: setmetatable barrier
+      LuaGcBarrierTable(state, static_cast<Table*>(object->value.p)); // Added in our engine implementation
       return;
     }
 
     if (object->tt == LUA_TUSERDATA) {
       static_cast<Udata*>(object->value.p)->metatable = &metatableObject->h;
-      scfa_lua51_gc_barrier_f(
-        state, static_cast<GCObject*>(object->value.p), metatableObject
-      ); // Lua 5.1.5 lapi.c: setmetatable barrier
+      // Added in our engine implementation: Lua 5.1's luaC_objbarrier on the userdata.
+      LuaGcBarrierObject(state, static_cast<GCObject*>(object->value.p), metatableObject);
       return;
     }
 
@@ -2098,11 +2095,6 @@ void LuaObject::Register(
 
   for (int upvalueIndex = tagMethod - 1; upvalueIndex >= 0; --upvalueIndex) {
     closure->c.upvalue[upvalueIndex] = closureState->top[upvalueIndex];
-    scfa_lua51_gc_barrier_value(
-      closureState,
-      valtogco(closure),
-      &closure->c.upvalue[upvalueIndex]
-    ); // Lua 5.1.5 lapi.c: lua_pushcclosure()
     closureState->top[upvalueIndex].tt = 0;
   }
 
@@ -2650,8 +2642,6 @@ namespace LuaPlus
 {
   struct LuaObjectSerializer : scfa::SerSaveLoadHelper<LuaObject>
   {};
-
-#include "LuaIncrementalGcCore.inc"
 } // namespace LuaPlus
 
 namespace
