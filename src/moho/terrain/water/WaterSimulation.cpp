@@ -1146,7 +1146,9 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
         x[side] = ray.pos.x + ray.dir.x * t;
         z[side] = ray.pos.z + ray.dir.z * t;
       }
-      const float across = std::hypot(x[1] - x[0], z[1] - z[0]);
+      const float acrossX = x[1] - x[0];
+      const float acrossZ = z[1] - z[0];
+      const float across = std::sqrt(acrossX * acrossX + acrossZ * acrossZ); // std::hypot of two needs glibc 2.35
       return std::isfinite(across) ? across : 0.0f;
     }
 
