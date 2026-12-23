@@ -141,6 +141,9 @@ TEST_F(
   EXPECT_EQ(Str("return said"), "none");
   // The lobby's and the options' tooltips can be texts of their own.
   EXPECT_EQ(Said("{text = 'overcharge', body = ''}"), "a tip");
+  EXPECT_EQ(Said("{text = '<LOC uiunitmanager_18>Another text', body = ''}"), "a tip");
+  // The Mods Manager's star clears the favourites by a right click, and its text has no key.
+  EXPECT_EQ(Said("{text = '<LOC uiunitmanager_20>Activate Favorite Mods', body = ''}"), "a tip, right clicks");
 }
 
 // Its tooltips are the units' descriptions, which are no keys: what the button holds says it.

@@ -48,11 +48,20 @@ local kConstructionRightClicks = {
     templates = true,  -- the template's options
 }
 
+-- By the string id of a tooltip that is a text of its own, {text, body}.
+local kTextRightClicks = {
+    uiunitmanager_20 = true, -- the Mods Manager's star: the favourites are cleared
+}
+
 --- Whether `control`, whose tooltip in FAF is `key`, does something of its own by a right click.
 function RightClicks(key, control)
     local holds = control and control.Data
     if type(holds) == 'table' and kConstructionRightClicks[holds.type] then
         return true
+    end
+    if type(key) == 'table' and type(key.text) == 'string' then
+        local _, _, id = string.find(key.text, '^<LOC ([%w_]+)>')
+        return id ~= nil and kTextRightClicks[id] == true
     end
     if type(key) ~= 'string' then
         return false

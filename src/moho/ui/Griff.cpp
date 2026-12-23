@@ -4612,9 +4612,12 @@ namespace
         return;
       }
       if (!playing || !OnMap(static_cast<float>(x), static_cast<float>(y))) {
-        const int watch = playing ? WatchOrders(false) : 0;
-        ClickUi(false, static_cast<float>(x), static_cast<float>(y), host::kButtonRight);
-        EndWatchAfterInput(watch);
+        // A rest that read a control's tip clicks nothing, as outside the draft (RestTapTask).
+        if (!moho::touch::mouse::RestReadsTip()) {
+          const int watch = playing ? WatchOrders(false) : 0;
+          ClickUi(false, static_cast<float>(x), static_cast<float>(y), host::kButtonRight);
+          EndWatchAfterInput(watch);
+        }
         return;
       }
       MapView map;
