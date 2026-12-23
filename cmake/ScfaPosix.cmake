@@ -593,6 +593,10 @@ add_test(NAME recon_scroll_packet COMMAND scfa_recon_scroll_packet_tests)
 add_executable(scfa_default_skeleton_archive_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/DefaultSkeletonArchiveTests.cpp")
 target_link_libraries(scfa_default_skeleton_archive_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME default_skeleton_archive COMMAND scfa_default_skeleton_archive_tests)
+# A pose update reuses the pose it retired earlier once the client let go of it (sim_PoseSpare).
+add_executable(scfa_pose_spare_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/PoseSpareTests.cpp")
+target_link_libraries(scfa_pose_spare_tests PRIVATE scfa_sim gtest_main)
+add_test(NAME pose_spare COMMAND scfa_pose_spare_tests)
 # The game's TCP stream (launcher link's link, a live replay's stream) over loopback sockets, as Windows
 # runs it.
 add_executable(scfa_tcp_stream_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/TcpStreamTests.cpp")

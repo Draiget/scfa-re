@@ -2331,6 +2331,30 @@
   },
   {
    "names": [
+    "sim_PoseSpare"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit: when someone else still holds the pose a unit's update retires (a client's sync data, a recon record), so that `sim_RecyclePose` cannot reuse it, the update writes the new pose into the pose retired one update earlier, once that one has no other holder, instead of allocating and copying a new pose; a pose is never written while anyone else holds it. The spare is released when the unit falls asleep (`sim_PoseSleep`) or gets new poses; a unit that stays awake keeps it (peak memory on an 8,000-unit scene with client data kept: 808 MB with the spare, 804 and 813 MB without); not for 11-bone poses; never saved (same results)"
+  },
+  {
+   "names": [
+    "sim_PoseSpareCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit check mode for `sim_PoseSpare` and `sim_RecyclePose`: every pose started in a reused object is compared with a newly made one (bones, flags, world transform, scale), and a difference is logged as `POSESPARE-CHECK`"
+  },
+  {
+   "names": [
     "sim_PoseRestStart"
    ],
    "kind": "console variable",

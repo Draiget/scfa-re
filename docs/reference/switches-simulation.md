@@ -2,7 +2,7 @@
 
 # Switches: simulation
 
-194 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](../SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches.md).
+196 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](../SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches.md).
 
 | Switch | What it does |
 |---|---|
@@ -147,6 +147,8 @@
 | `sim_PoseRestStart` | A unit's new pose starts from the rest pose directly: the bone copy that the rest pose overwrites is left out, and a pose whose bones are still at rest is not written (same results; needs `sim_FastBoneUpdates`)<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `sim_PoseSleep` | 64-bit: a unit whose pose update was skipped as steady (`sim_PoseSteadySkip`) stays asleep: its next updates are skipped without the steady test and without a pose job while its world transform, its watched poses and ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `sim_PoseSleepCheck` | 64-bit check mode for `sim_PoseSleep`: every asleep skip also runs the steady test and logs `POSESLEEP-CHECK` with the reason when it would not have skipped<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
+| `sim_PoseSpare` | 64-bit: when someone else still holds the pose a unit's update retires (a client's sync data, a recon record), so that `sim_RecyclePose` cannot reuse it, the update writes the new pose into the pose retired one update ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
+| `sim_PoseSpareCheck` | 64-bit check mode for `sim_PoseSpare` and `sim_RecyclePose`: every pose started in a reused object is compared with a newly made one (bones, flags, world transform, scale), and a difference is logged as `POSESPARE-CHECK`<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `sim_PoseSteadySkip` | 64-bit: a unit's pose update is skipped when it would give the pose of the last one and the prior pose already holds it: the world transform is unchanged, nothing wrote either pose since, the enabled manipulators are ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `sim_PoseVisibilityToken` | 64-bit: a pose skips copying the previous pose's bone visible flags when both already hold the same ones (a token that every visible-flag write clears; same results)<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `sim_PrepareLuaStateEarly` | The sim's Lua state (core and sim bindings, then the rules' blueprints) is built on a helper thread once the session's own copy is done, alongside `SessionInit.lua` and the map load, and `Sim::Sim` takes it instead of ...<br><sub>Default: 1 · At start: `/con` · Applies: next game</sub> |

@@ -578,6 +578,14 @@ set_target_properties(scfa_default_skeleton_archive_tests PROPERTIES FOLDER "Tes
 add_test(NAME default_skeleton_archive COMMAND scfa_default_skeleton_archive_tests)
 set_tests_properties(default_skeleton_archive PROPERTIES LABELS "Sim")
 
+# Added in our engine implementation: a pose update reuses the pose it retired earlier once the client let go of it
+# (sim_PoseSpare).
+add_executable(scfa_pose_spare_tests EXCLUDE_FROM_ALL sim/PoseSpareTests.cpp)
+target_link_libraries(scfa_pose_spare_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_pose_spare_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME pose_spare COMMAND scfa_pose_spare_tests)
+set_tests_properties(pose_spare PROPERTIES LABELS "Sim")
+
 # Added in our engine implementation: client-side transport cargo drop
 # pre-orders.
 add_executable(scfa_transport_preorder_tests EXCLUDE_FROM_ALL sim/TransportPreOrdersTests.cpp)
