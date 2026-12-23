@@ -22,7 +22,9 @@ namespace scfa::gal::vulkan
     VkDeviceMemory memory = VK_NULL_HANDLE;
     VkDeviceSize offset = 0;
     VkDeviceSize size = 0;
-    std::uint8_t* mapped = nullptr; // host-visible memory only
+    /// Null unless the caller asked for host-visible memory. Where the CPU and the GPU share their memory (phones,
+    /// integrated GPUs) device-local memory is host-visible too, but the GPU may still read what is written there.
+    std::uint8_t* mapped = nullptr;
     std::int32_t block = -1;
     bool linear = false; // buffers and images live in separate blocks (bufferImageGranularity)
   };
