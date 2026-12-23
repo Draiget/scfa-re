@@ -3127,7 +3127,10 @@ namespace
       ) {
         continue;
       }
-      const moho::math::Vector2f at = camera.Project(entity->GetInterpolatedPosition(0.0f));
+      // Measured as FAF's click measures (CUIWorldView::UpdateSelection): to the strategic icon where it draws.
+      moho::math::Vector3f seen = entity->GetInterpolatedPosition(0.0f);
+      seen.y += moho::ShownIconLift(*entity, *map.view->GetCamera());
+      const moho::math::Vector2f at = camera.Project(seen);
       const float dx = at.x - x;
       const float dy = at.y - y;
       byDistance.push_back(
