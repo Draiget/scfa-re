@@ -37,6 +37,7 @@
 #include "moho/entity/SSTIEntityVariableData.h"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/CZipFile.h"
+#include "moho/misc/EventPump.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/misc/StatItem.h"
 #include "moho/misc/Stats.h"
@@ -2221,7 +2222,7 @@ void CSimDriver::DrawNetworkStats(
 }
 
 /**
- * Performs one client-manager beat, pumps wx pending/idle events, then sleeps alertably.
+ * Performs one client-manager beat, runs the client's event pump when the main thread waits, then sleeps alertably.
  */
 DWORD CSimDriver::PerformNextEvent(
   const DWORD sleepMilliseconds
@@ -2232,12 +2233,8 @@ DWORD CSimDriver::PerformNextEvent(
     mClientManager->DoBeat();
   }
 
-  // Added in our engine implementation (dedicated-server plan WPL.4): the window-library
-  // pending/idle pump is the client's (WinApp.h sAppPumpEvents); without a client there is
-  // none.
-  if (sAppPumpEvents != nullptr) {
-    sAppPumpEvents();
-  }
+  // Added in our engine implementation: the pump is the client's, and runs on the main thread only.
+  APP_PumpEvents();
 
   return SleepEx(sleepMilliseconds, TRUE);
 }
