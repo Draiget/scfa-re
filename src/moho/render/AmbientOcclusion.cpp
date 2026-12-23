@@ -66,7 +66,7 @@ namespace moho
     );
     TConVar<int> gTConVar_ren_AOHalfRes(
       "ren_AOHalfRes",
-      "GTAO ambient occlusion: -1 the level's choice (half resolution at Low and Medium, the default), 0 full "
+      "GTAO ambient occlusion: -1 the level's choice (half resolution at every level, the default), 0 full "
       "resolution, 1 half resolution.",
       &ren_AOHalfRes
     );

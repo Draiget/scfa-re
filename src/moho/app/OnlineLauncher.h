@@ -57,8 +57,8 @@ namespace moho
   /** That file, and while the game runs on a replay's own game files also the one it goes back to. */
   [[nodiscard]] std::vector<std::filesystem::path> ONLINE_InitFiles();
 
-  /** Mounts the generated maps that are in the app's cache (Android), which FAF's init file doesn't know. */
-  void LIBRARY_MountGeneratedMaps();
+  /** Mounts the maps that are in the app's cache (Android, FetchedFiles.h), which FAF's init file doesn't know. */
+  void LIBRARY_MountFetchedMaps();
 
   /** Stops the library's downloads and searches (LauncherLibrary.cpp), before the service they sign in with goes. */
   void LIBRARY_Shutdown();

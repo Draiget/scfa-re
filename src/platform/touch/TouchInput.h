@@ -58,9 +58,15 @@
 //     left the slop, before which the two are two fingers. Where the ladder may climb, the handle leaves the finger's
 //     quick lift to it, which is the handle's tap where it does not climb after all; a rest of that finger or a move
 //     past the slop is the handle's, from where it came down;
+//   - with Griff Enhanced a group's circle (Mouse::OnCircle) is a handle of its own units: a quick lift is the tap
+//   above,
+//     which selects the group, and a finger that moves or rests there takes the group first (Mouse::TakeCircle) and is
+//     the handle's from where it came down; one that rested and lifts there without FAF's Distribute orders has
+//     selected the group, no more;
 //   - two fingers zoom at their middle and move the camera with it (Mouse::Pinch), and the one left of them moves it
 //     on; a second finger on a pan, once the game has said it is one (Panned), makes two of it, as does one that
-//     came before the word, at the word; a quick tap of two lets the selection go;
+//     came before the word, at the word; a quick tap of two lets the selection go, and a second one right after it
+//     is with Griff Enhanced FAF's zoom-pop (Mouse::TwoAgain);
 //   - the rail's buttons (Mouse::Rail) count for the next action, or while held (Rail says what an action uses); for a
 //     tap or a rest Box as it counted when the finger came down, as FAF's reach for a unit beside the finger was set
 //     for it then (Mouse::GriffDown).
@@ -82,6 +88,7 @@
 // goes to the game, also once they are over (Mouse::ClickRuns), as it would act on what they did.
 
 #include <array>
+#include <cstdint>
 #include <limits>
 #include <numbers>
 
@@ -146,8 +153,17 @@ namespace platform::touch
       virtual void Ring(bool shown, float x, float y) = 0;
       /// Griff: no unit is selected any more.
       virtual void Deselect() = 0;
+      /// Griff: a quick tap of two fingers right after another that let the selection go (kLadderMilliseconds),
+      /// between them here: with Griff Enhanced the selection comes back and the camera pops out or in here; else as
+      /// Deselect.
+      virtual void TwoAgain(float x, float y) = 0;
       /// Griff: whether the handle over the selection is under this place.
       [[nodiscard]] virtual bool OnGriff(float x, float y) = 0;
+      /// Griff Enhanced: the number of the group whose circle is under this place, 0 where there is none. Not asked
+      /// while Box counts, whose drag is a box.
+      [[nodiscard]] virtual std::uint64_t OnCircle(float x, float y) = 0;
+      /// Griff Enhanced: the stroke that begins is this group's (OnCircle's number): its units are the selection.
+      virtual void TakeCircle(std::uint64_t circle) = 0;
       /// Griff: a tap on the handle, which takes the camera to the selection.
       virtual void GriffTap() = 0;
       /// Griff: the handle's rest number `rest` (kRestMilliseconds on the handle, within the slop): the game says
@@ -273,7 +289,8 @@ namespace platform::touch
     static constexpr Millis kDraftRestMilliseconds = 400;
     /// Griff: how far a finger may wander and still stay, for a tap, a rest and a stroke's tap on the handle.
     static constexpr float kGriffSlopMm = 2.5f;
-    /// Griff: the tap ladder's next tap, this soon after the last one's lift and this near it.
+    /// Griff: the tap ladder's next tap, this soon after the last one's lift and this near it; and two fingers' next
+    /// tap (Mouse::TwoAgain), wherever it is.
     static constexpr Millis kLadderMilliseconds = 350;
     static constexpr float kLadderMm = 6;
     /// Griff: two fingers whose distance, middle and each finger's own place since the two began move less than this
@@ -538,7 +555,8 @@ namespace platform::touch
     /// ring and the label went, so that the screen says the route's meaning now.
     bool LeaveHandleRest();
     /// Griff: the finger the handle left to the ladder (mOnHandle) rests or leaves the slop: only a lift climbs the
-    /// ladder, and the finger is the handle's from where it came down, as one that came after the ladder's time.
+    /// ladder, and the finger is the handle's from where it came down, as one that came after the ladder's time. So is
+    /// a finger on a group's circle (mCircle), for its group.
     void TakeForHandle();
     void StartPlacing(int id, float x, float y, Millis time);
     /// A gesture goes on: a finger is down, and what it does is not over.
@@ -636,6 +654,10 @@ namespace platform::touch
     Millis mStartTime = 0;
     /// When the gesture's first finger came down.
     Millis mFirstDown = 0;
+    /// Griff: when the last gesture lifted, if it was two fingers' tap that let the selection go, else long ago; and
+    /// the same of the gesture before the one that goes on.
+    Millis mTwoLift = kLongAgo;
+    Millis mTwoBefore = kLongAgo;
     /// Where the second finger came down, and where the first was then.
     float mSecondX = 0;
     float mSecondY = 0;
@@ -686,6 +708,9 @@ namespace platform::touch
     /// slop is the handle's gesture, never the map's (TakeForHandle).
     bool mOnHandle = false;
     bool mClickOnHandle = false;
+    /// Griff Enhanced: the group whose circle the first finger came down on (Mouse::OnCircle), 0 for none: its quick
+    /// lift is a tap as any, a rest or a move past the slop the handle's gesture with that group (TakeForHandle).
+    std::uint64_t mCircle = 0;
     /// Griff: what the finger holds is a drag the game pressed (Mouse::GriffDrag), not `mPressed`; it may be a pan.
     bool mPressedGriff = false;
     bool mMayPan = false;

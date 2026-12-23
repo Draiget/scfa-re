@@ -296,6 +296,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/lights/LightBinding.cpp
   moho/render/lights/PropsMaterialPatch.cpp
   moho/render/lighting/ModernLighting.cpp
+  moho/render/lighting/MapGroundColour.cpp
   moho/render/lighting/ModernLightingPatch.cpp
   moho/render/lighting/SkyIrradiance.cpp
   moho/render/lights/LightDebugView.cpp
@@ -1199,6 +1200,7 @@ set(SCFA_ENGINE_SOURCES
   moho/audio/SofdecRuntime.cpp
   moho/movie/sfd/SfdHeaderInfo.cpp
   moho/app/CScApp.cpp
+  moho/app/FetchedFiles.cpp
   moho/app/LauncherLibrary.cpp
   moho/app/LauncherPaths.cpp
   moho/app/LauncherPhoneShare.cpp
