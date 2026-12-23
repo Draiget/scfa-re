@@ -43,6 +43,11 @@ namespace moho
 
     /** `ren_Weather` is on, or wetness or snow from earlier weather is still fading; and the renderer can draw it. */
     [[nodiscard]] bool IsActive();
+    // How much snow lies, 0 to 1 (it builds up and melts over ren_WeatherRampSeconds).
+    [[nodiscard]] float SnowCover() const noexcept
+    {
+      return mSnow;
+    }
 
     /**
      * The snow on the ground (WeatherSnow.h), on the terrain mesh. Call it after the opaque meshes and before the

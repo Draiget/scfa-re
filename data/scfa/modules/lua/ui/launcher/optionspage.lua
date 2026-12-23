@@ -1,6 +1,7 @@
 -- The launcher's Options page: FAF's options (/lua/options/options.lua, with the engine's own merged in by
--- scfa's hook), drawn in the launcher's look. A tab per section and a search over all of them; toggles as
--- dropdowns of their states, sliders with their value. Changes wait for Apply, which goes through FAF's options logic
+-- scfa's hook), drawn in the launcher's look. A tab per section and a search over all of them; toggles as their two
+-- or three states side by side, or a dropdown of more, sliders with their value. Changes wait for Apply, which goes
+-- through FAF's options logic
 -- (optionsLogic.SetCurrent), so an option that needs a restart or a check ("keep these settings?") asks as in FAF's own
 -- screen. A Profile tab switches profiles (each profile has its own options) and takes one to another device as a file
 -- (profilefile.lua).
@@ -9,6 +10,7 @@ local UIUtil = import('/lua/ui/uiutil.lua')
 local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
 local Group = import('/lua/maui/group.lua').Group
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
+local Look = import('/scfa/modules/lua/ui/launcher/look.lua')
 local Lang = import('/scfa/modules/lua/ui/launcher/lang.lua')
 local T, N = Lang.T, Lang.N
 local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
@@ -330,6 +332,42 @@ function Build(launcher, page)
     launcher.optionsView = view
     local low = Theme.Low()
     local size = low and kLow or kRoomy
+
+    -- A toggle's states side by side in its dropdown's place (the cells of Row), when it has two or three and each name
+    -- fits its cell; `shown` is marked, a locked toggle's cells are greyed. Returns whether they show.
+    local function PaintSegments(row, item, shown, lockedWhy)
+        local states = item.custom and item.custom.states or {}
+        local count = table.getn(states)
+        local gap = 4
+        local width = count > 0 and math.floor((size.choice - gap * (count - 1)) / count) or 0
+        local fits = count >= 2 and count <= 3
+        for s = 1, count do
+            local cell = row.segments[s]
+            if not fits or not cell or cell.text:GetStringAdvance(Text(states[s].text)) > Scale(width - 12) then
+                fits = false
+            end
+        end
+        Theme.SetVisible(row.choice, not fits)
+        for s, cell in row.segments do
+            local state = fits and states[s]
+            Theme.SetVisible(cell, state and true or false)
+            if state then
+                -- the closures keep copies: FA's Lua gives them the loop's own variables as nil once it is over
+                local at, this = s, cell
+                cell.key = state.key
+                Theme.SetText(cell.text, Text(state.text))
+                cell.Width:Set(Scale(width))
+                cell.Height:Set(Scale(32))
+                cell.Right:Set(function() return row.RightEdge() - Scale(size.right) - (count - at) * Scale(width + gap) end)
+                cell.Left:Set(function() return this.Right() - this.Width() end)
+                cell.Top:Set(function() return row.TopEdge() + Scale(size.button) + Scale(1) end)
+                cell.selected = SameState(state.key, shown)
+                cell.enabled = not lockedWhy
+                cell:Paint(false)
+            end
+        end
+        return fits
+    end
 
     view.sections = {}
     local tabs = {}
@@ -700,6 +738,20 @@ function Build(launcher, page)
         end, 'secondary', { width = size.choice, icon = 'chevronDown', caps = false })
         row.choice.Right:Set(function() return Right() - Scale(size.right) end)
         row.choice.Top:Set(function() return top() + Scale(size.button) end)
+        -- A toggle of two or three states whose names fit: the states side by side in the dropdown's place, the one
+        -- in use marked (Paint places and names them).
+        row.segments = {}
+        for s = 1, 3 do
+            row.segments[s] = Theme.Choice(area, '', 10, function(cell)
+                local item = row.entry and row.entry.item
+                if item and cell.key ~= nil and not Locked(item, view.pending) then
+                    view:Set(item, cell.key)
+                end
+            end)
+            Theme.SetVisible(row.segments[s], false)
+        end
+        row.RightEdge = Right
+        row.TopEdge = top
         -- A slider: its track (a click sets the value), its fill and its value; the wheel over it steps.
         row.track = Theme.Rect(area, C.line)
         row.track.Right:Set(function() return Right() - Scale(size.trackRight) end)
@@ -846,6 +898,7 @@ function Build(launcher, page)
                 LOG('LAUNCHER: profile ' .. entry.title .. ' in use')
                 view:Load()
                 view:Refresh()
+                Look.FollowProfile()
             elseif entry and entry.kind == 'manage' then
                 launcher:OpenScreen('Profiles', function(host, back)
                     import('/lua/ui/dialogs/profile.lua').CreateDialog(function()
@@ -853,6 +906,7 @@ function Build(launcher, page)
                             back()
                             view:Load()
                             view:Refresh()
+                            Look.FollowProfile()
                         end)
                     end)
                 end)
@@ -925,6 +979,11 @@ function Build(launcher, page)
             local isToggle = kind == 'item' and item.type == 'toggle'
             local isSlider = kind == 'item' and item.type == 'slider'
             Theme.SetVisible(row.choice, isToggle)
+            if not isToggle then
+                for _, cell in row.segments do
+                    Theme.SetVisible(cell, false)
+                end
+            end
             Theme.SetVisible(row.track, isSlider)
             Theme.SetVisible(row.fill, isSlider)
             Theme.SetVisible(row.knob, isSlider)
@@ -953,6 +1012,7 @@ function Build(launcher, page)
                     local shown = lockedWhy and lockedValue or value
                     row.choice:SetLabel(FitLine(row.choice.text, StateText(item, shown), Scale(size.choice - 32)))
                     row.choice:SetEnabled(not lockedWhy)
+                    PaintSegments(row, item, shown, lockedWhy)
                 elseif isSlider then
                     local custom = item.custom or { min = 0, max = 1 }
                     local share = (custom.max > custom.min) and ((value or custom.min) - custom.min) / (custom.max - custom.min) or 0
@@ -990,7 +1050,7 @@ function Build(launcher, page)
             local row = self.rows[i]
             row.entry = nil
             for _, control in { row.back, row.title, row.about, row.heading, row.choice, row.track, row.fill, row.halo, row.knob, row.value,
-                row.sliderArea, row.use } do
+                row.sliderArea, row.use, row.segments[1], row.segments[2], row.segments[3] } do
                 Theme.SetVisible(control, false)
             end
         end

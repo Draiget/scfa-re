@@ -1121,6 +1121,8 @@ namespace
           return { Edit = Control }
         elseif path == '/scfa/modules/lua/ui/launcher/icons.lua' then
           return { Icons = {} }
+        elseif path == '/scfa/modules/lua/ui/launcher/look.lua' and RealLook then
+          return RealLook
         end
         return origImport(path)
       end
@@ -1134,6 +1136,7 @@ namespace
       end
     )");
 
+    Run("RealLook = LoadModule(\"" + readAndEscape("look.lua") + "\")");
     Run("RealTheme = LoadModule(\"" + readAndEscape("theme.lua") + "\")");
     Run("RealAnim = LoadModule(\"" + readAndEscape("anim.lua") + "\")");
     Run(R"(
@@ -1455,5 +1458,132 @@ namespace
       -- What they need in one row, for a caller that places them by whether they fit: the same on any number of rows.
       assert(spawn:RowWidth() == 272 and row:RowWidth() == 272, spawn:RowWidth())
     )");
+  }
+
+  // `source` as a quoted Lua string.
+  std::string QuotedLua(
+    const std::string& source
+  )
+  {
+    std::string out = "\"";
+    for (const char c : source) {
+      if (c == '\\' || c == '"') {
+        out.push_back('\\');
+      } else if (c == '\n') {
+        out += "\\n";
+        continue;
+      } else if (c == '\r') {
+        continue;
+      }
+      out.push_back(c);
+    }
+    return out + "\"";
+  }
+
+  // look.lua: Metal on a desktop, Modern on Android; the player's choice, then /launcherlook, decide over that.
+  TEST_F(
+    LuaLauncherWidgets,
+    TheLauncherLookFollowsThePlatformThenThePlayersChoiceThenTheFlag
+  )
+  {
+    const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/look.lua";
+    std::ifstream in(path, std::ios::binary);
+    ASSERT_TRUE(in.good()) << path;
+    const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    Run("lookSource = " + QuotedLua(source));
+    Run(R"(
+      platform, chosenLook, args = 'windows', nil, {}
+      function ScfaProfile_Platform() return platform end
+      function GetCommandLineArg(name, count) return args[name] end
+      function import(path)
+        if path == '/lua/user/prefs.lua' then
+          return { GetOption = function(key) return key == 'scfa_launcher_look' and chosenLook or nil end }
+        end
+        return {}
+      end
+      -- a module loaded afresh: it keeps the look it found first
+      function Fresh()
+        local env = setmetatable({}, { __index = _G })
+        local fn = assert(loadstring(lookSource))
+        setfenv(fn, env)
+        fn()
+        return env
+      end
+    )");
+    EXPECT_EQ(Str("return Fresh().Name()"), "metal");
+    EXPECT_EQ(Str("platform = 'android' return Fresh().Name()"), "modern");
+    EXPECT_EQ(Str("chosenLook = 'auto' return Fresh().Name()"), "modern");
+    EXPECT_EQ(Str("platform, chosenLook = 'windows', 'modern' return Fresh().Name()"), "modern");
+    EXPECT_EQ(Str("chosenLook = 'nonsense' return Fresh().Name()"), "metal");
+    EXPECT_EQ(Str("args['/launcherlook'] = { 'MODERN' } return Fresh().Name()"), "modern");
+    EXPECT_EQ(Str("args = { ['/lookplatform'] = { 'android' } } chosenLook = nil return Fresh().Name()"), "modern");
+    // a choice made in the options: true when the look changes, the system's look for Auto
+    EXPECT_TRUE(Bool("args = {} local look = Fresh() return look.Name() == 'metal' and look.OnChosen('modern')"));
+    EXPECT_FALSE(Bool("local look = Fresh() return look.OnChosen('auto')"));
+    // without a command line or the files (a host such as these tests), the system's look and Arial
+    EXPECT_EQ(
+      Str("GetCommandLineArg = nil local look = Fresh() return look.Name() .. ' ' .. look.BodyFont()"), "metal Arial"
+    );
+    // a switch to a profile that chose another look: the look follows and the menus are built again, once
+    Run(R"(
+      threads, applied, rebuilt = {}, 0, 0
+      function ForkThread(fn) table.insert(threads, fn) end
+      function WaitSeconds() end
+      local baseImport = import
+      function import(path)
+        if path == '/scfa/modules/lua/ui/launcher/theme.lua' then
+          return { ApplyLook = function() applied = applied + 1 end }
+        end
+        if path == '/scfa/modules/lua/ui/uiscale.lua' then
+          return { CanRebuildMenus = function() return true end, RebuildMenus = function() rebuilt = rebuilt + 1 end }
+        end
+        return baseImport(path)
+      end
+    )");
+    EXPECT_EQ(
+      Str(
+        "chosenLook = 'metal' local look = Fresh() look.Name() chosenLook = 'modern' look.FollowProfile() "
+        "threads[1]() look.FollowProfile() threads[2]() return look.Name() .. ' ' .. applied .. ' ' .. rebuilt"
+      ),
+      "modern 1 1"
+    );
+  }
+
+  // gamemenu.lua OwnOptions: the game's own Options and Key bindings unless the remastered look is on or it is a phone;
+  // /fafmenu keeps the game's own.
+  TEST_F(
+    LuaLauncherWidgets,
+    GameOptionsAreTheGamesOwnUnlessTheRemasteredLookIsOnOrOnAPhone
+  )
+  {
+    const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/../game/gamemenu.lua";
+    std::ifstream in(path, std::ios::binary);
+    ASSERT_TRUE(in.good()) << path;
+    const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    Run("menuSource = " + QuotedLua(source));
+    Run(R"(
+      platform, remastered, fafmenu = 'windows', false, false
+      function HasCommandLineArg(name) return name == '/fafmenu' and fafmenu end
+      local baseImport = import
+      function import(path)
+        if path == '/scfa/modules/lua/ui/launcher/theme.lua' then
+          local theme = baseImport(path)
+          theme.Platform = function() return platform end
+          return theme
+        elseif path == '/scfa/modules/lua/ui/remaster/remaster.lua' then
+          return { Enabled = function() return remastered end }
+        end
+        return baseImport(path)
+      end
+      local env = setmetatable({}, { __index = _G })
+      local fn = assert(loadstring(menuSource))
+      setfenv(fn, env)
+      fn()
+      menu = env
+    )");
+    EXPECT_FALSE(Bool("return menu.OwnOptions()"));
+    EXPECT_TRUE(Bool("remastered = true return menu.OwnOptions()"));
+    EXPECT_TRUE(Bool("platform, remastered = 'android', false return menu.OwnOptions()"));
+    EXPECT_FALSE(Bool("fafmenu = true return menu.OwnOptions()"));
   }
 } // namespace

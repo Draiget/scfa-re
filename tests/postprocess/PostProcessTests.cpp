@@ -752,7 +752,8 @@ TEST(
 }
 
 // Grass grows where the map's layers are grass, not where the lit colour looks green: a shadow takes none away. Layers
-// whose names don't tell fall back to the colour, and snow over a grass layer keeps it bare.
+// whose names don't tell fall back to the colour, and snow over a grass layer keeps it bare. Rock layers lay pebbles
+// unless the ground looks green.
 TEST(
   GrassCoverShader,
   PlacesByTheLayerMasks
@@ -761,7 +762,10 @@ TEST(
   const std::string_view source(moho::kGrassCoverShaderSource);
   for (const std::string_view need :
        {"Strata.x > 0.5 ? GrassMaterial(xz, colour) : GrassLikeness(colour)",
+        "Strata.x > 0.5 ? GrassMaterial(xz, colour, rock) : GrassLikeness(colour)",
         "known * (1.0 - GrassSnowLikeness(colour)) + unknown * GrassLikeness(colour)",
+        "rock += grass < 0.5 ? weight : 0.0;",
+        "rock *= 1.0 - GrassLikeness(colour);",
         "left *= 1.0 - masks[i];",
         "saturate(masks[s] * 2.0 - 1.0)",
         "masks[7] = 0.0;",

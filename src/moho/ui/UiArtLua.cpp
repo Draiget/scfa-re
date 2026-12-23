@@ -5,6 +5,7 @@
 // for Bitmap:SetTexture.
 
 #include <algorithm>
+#include <iterator>
 #include <cctype>
 #include <cmath>
 #include <cstdint>
@@ -36,6 +37,7 @@
 #include "moho/ui/UiVecLuaPictures.h"
 #include "moho/ui/UiVecRaster.h"
 #include "moho/ui/UiVecSvg.h"
+#include "scfa/core/utils/Logging.h"
 #include "scfa/gal/RenderProfiler.h"
 #include "scfa/gal/backends/common/ImageCodec.h"
 
@@ -665,14 +667,44 @@ namespace
     &ui_EdgesMemo
   );
 
+  // Added in our engine implementation (ui_EdgesKeep): 1 keeps the values a list's call last wrote to `out` and
+  // writes only those that differ, instead of reading every one back from `out`.
+  bool ui_EdgesKeep = true;
+  moho::TConVar<bool> gTConVar_ui_EdgesKeep(
+    "ui_EdgesKeep",
+    "Interface: 1 (the default, with ui_EdgesMemo) keeps the values ScfaUi_Edges last wrote for a list and compares "
+    "with those, writing only what differs; 0 reads every value back from the caller's table. Same results.",
+    &ui_EdgesKeep
+  );
+
+  // Added in our engine implementation: the check for ui_EdgesKeep
+  bool ui_EdgesKeepVerify = false;
+  int gEdgesKeepWarnings = 0;
+  moho::TConVar<bool> gTConVar_ui_EdgesKeepVerify(
+    "ui_EdgesKeepVerify",
+    "Interface check: 1 reads back from the caller's table every value ui_EdgesKeep skips and warns (and counts "
+    "ui.edges.missed) when one differs, then writes it; 0 (default) doesn't.",
+    &ui_EdgesKeepVerify
+  );
+
   struct EdgesMemo
   {
     std::vector<const void*> items;
     std::vector<moho::WeakPtr<moho::CMauiControl>> controls;
     std::uint64_t used = 0;
+    // ui_EdgesKeep: the `out` table last written, the call that wrote it and, per shown entry, its item table and six
+    // numbers as written there
+    const void* out = nullptr;
+    std::uint64_t stamp = 0;
+    std::vector<const void*> keptItems;
+    std::vector<lua_Number> keptValues;
   };
   [[clang::no_destroy]] std::unordered_map<const void*, EdgesMemo> gEdgesMemos;
   std::uint64_t gEdgesCalls = 0;
+  // every call's number by the `out` table it wrote, whatever the switches: a list's kept values hold only while no
+  // other call (another list on the same table, or one with the switches off) wrote that table since
+  [[clang::no_destroy]] std::unordered_map<const void*, std::uint64_t> gEdgesOutStamps;
+  std::uint64_t gEdgesStamp = 0;
 
   /**
    * changed, shown, gone = ScfaUi_Edges(controls, out[, ownerKey, owner]): for each control of the list that shows
@@ -721,6 +753,25 @@ namespace
         memo->controls.assign(static_cast<std::size_t>(count), moho::WeakPtr<moho::CMauiControl>{});
       }
     }
+    // ui_EdgesKeep: what `out` holds is known while it is the table this list's last call wrote and left as written
+    // (the caller only clears entries past the shown ones, which the copy drops too)
+    EdgesMemo* const kept = memo != nullptr && ui_EdgesKeep ? memo : nullptr;
+    const void* const outTable = lua_topointer(L, 2);
+    const std::uint64_t stamp = ++gEdgesStamp;
+    if ((stamp & 1023u) == 0) {
+      std::erase_if(gEdgesOutStamps, [stamp](const auto& entry) {
+        return entry.second + 1024u < stamp;
+      });
+    }
+    std::uint64_t& outStamp = gEdgesOutStamps[outTable];
+    bool keptValid = kept != nullptr && kept->out == outTable && kept->stamp == outStamp;
+    if (keptValid && !kept->keptItems.empty()) {
+      // a table made at a freed one's address holds something else
+      lua_rawgeti(L, 2, 1);
+      keptValid = lua_topointer(L, -1) == kept->keptItems.front();
+      lua_pop(L, 1);
+    }
+    outStamp = stamp;
     for (int i = 1; i <= count; ++i) {
       lua_rawgeti(L, 1, i);
       const int item = lua_gettop(L);
@@ -771,6 +822,41 @@ namespace
       if (alpha > static_cast<lua_Number>(0.01)) {
         const int at = shown * 7;
         ++shown;
+        if (kept != nullptr) {
+          const auto slot = static_cast<std::size_t>(shown - 1);
+          const lua_Number values[6] = {edges[0], edges[1], edges[2], edges[3], edges[4], alpha};
+          if (kept->keptItems.size() <= slot) {
+            kept->keptItems.resize(slot + 1u, nullptr);
+            kept->keptValues.resize((slot + 1u) * 6u, 0);
+          }
+          lua_Number* const old = &kept->keptValues[slot * 6u];
+          bool same = keptValid && kept->keptItems[slot] == itemTable && old[0] == values[0] && old[1] == values[1] &&
+            old[2] == values[2] && old[3] == values[3] && old[4] == values[4] && old[5] == values[5];
+          if (same && ui_EdgesKeepVerify) {
+            // the check: the table must hold what the copy says
+            lua_rawgeti(L, 2, at + 1);
+            same = lua_rawequal(L, -1, item) != 0;
+            lua_pop(L, 1);
+            for (int k = 0; k < 6 && same; ++k) {
+              lua_rawgeti(L, 2, at + 2 + k);
+              same = lua_isnumber(L, -1) && lua_tonumber(L, -1) == values[k];
+              lua_pop(L, 1);
+            }
+            if (!same) {
+              SCFA_PROFILE_COUNT("ui.edges.missed", 1);
+              if (gEdgesKeepWarnings < 20) {
+                ++gEdgesKeepWarnings;
+                scfa::Warnf("ui_EdgesKeepVerify: entry %d of a list was kept but the table differs", shown);
+              }
+            }
+          }
+          if (same) {
+            lua_pop(L, 1);
+            continue;
+          }
+          kept->keptItems[slot] = itemTable;
+          std::copy(std::begin(values), std::end(values), old);
+        }
         Put(at + 1, [&] {
           lua_pushvalue(L, item);
         });
@@ -784,6 +870,12 @@ namespace
         });
       }
       lua_pop(L, 1);
+    }
+    if (kept != nullptr) {
+      kept->out = outTable;
+      kept->stamp = stamp;
+      kept->keptItems.resize(static_cast<std::size_t>(shown));
+      kept->keptValues.resize(static_cast<std::size_t>(shown) * 6u);
     }
     lua_pushboolean(L, changed ? 1 : 0);
     lua_pushnumber(L, static_cast<lua_Number>(shown));
