@@ -14,6 +14,7 @@
 #include <wrl/client.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -34,6 +35,7 @@
 #include "moho/render/GroundPlantsShader.h"
 #include "moho/render/GroundStonesShader.h"
 #include "moho/render/GroundPatchShader.h"
+#include "moho/render/HitMarks.h"
 #include "moho/render/HitMarksShader.h"
 #include "moho/render/WreckGroundShader.h"
 #include "moho/render/PostShader.h"
@@ -871,7 +873,8 @@ TEST(
         Entry{wreck, "PieceVS", "vs_5_0"},
         Entry{wreck, "PiecePS", "ps_5_0"},
         Entry{marks, "MarkVS", "vs_5_0"},
-        Entry{marks, "MarkPS", "ps_5_0"}}) {
+        Entry{marks, "MarkPS", "ps_5_0"},
+        Entry{marks, "MarkDepthCS", "cs_5_0"}}) {
     ComPtr<ID3DBlob> code;
     ComPtr<ID3DBlob> errors;
     const HRESULT result =
@@ -927,4 +930,44 @@ TEST(
     EXPECT_TRUE(SUCCEEDED(result)) << entry.name << ": "
                                    << (errors ? static_cast<const char*>(errors->GetBufferPointer()) : "?");
   }
+}
+
+// A crater lies in the middle of the scorch the game laid, which is stored by a corner of its turned square.
+TEST(
+  HitMarks,
+  LieInTheMiddleOfTheScorch
+)
+{
+  const std::array<float, 2> plain = moho::DecalMiddle(10.0f, 20.0f, 4.0f, 6.0f, 0.0f);
+  EXPECT_FLOAT_EQ(plain[0], 12.0f);
+  EXPECT_FLOAT_EQ(plain[1], 23.0f);
+  // a quarter turn carries the square's first side along z and its second against x
+  const std::array<float, 2> turned = moho::DecalMiddle(10.0f, 20.0f, 4.0f, 6.0f, 1.57079633f);
+  EXPECT_NEAR(turned[0], 7.0f, 1.0e-4f);
+  EXPECT_NEAR(turned[1], 22.0f, 1.0e-4f);
+  // a nuke's scorch, sixty across: its corner is some forty-two from where the missile fell
+  const std::array<float, 2> wide = moho::DecalMiddle(0.0f, 0.0f, 60.0f, 60.0f, 0.7f);
+  EXPECT_NEAR(std::hypot(wide[0], wide[1]), 42.4264f, 1.0e-3f);
+}
+
+// A shell digs as wide as it burns; a nuke's scorch, sixty across, leaves a crater no wider than a large bomb's and
+// burnt ground with no crater that keeps inside the scorch the game would have laid.
+TEST(
+  HitMarks,
+  LargeBlastsDigSmallAndBurnWide
+)
+{
+  const moho::HitMarkSize shell = moho::HitMarkSizeOf(3.0f, false);
+  EXPECT_FLOAT_EQ(shell.crater, 0.75f);
+  EXPECT_FLOAT_EQ(shell.burnt, 0.0f);
+  const moho::HitMarkSize nuke = moho::HitMarkSizeOf(60.0f, false);
+  EXPECT_FLOAT_EQ(nuke.crater, 4.5f);
+  EXPECT_GT(nuke.burnt, 15.0f);
+  EXPECT_LE(nuke.burnt * 1.6f, 30.0f + 1.0e-3f); // the soot's reach against half the scorch
+  const moho::HitMarkSize commander = moho::HitMarkSizeOf(20.0f, true);
+  EXPECT_NEAR(commander.crater, 2.78f, 1.0e-3f);
+  EXPECT_FLOAT_EQ(commander.burnt, 6.25f);
+  // the shader tells burnt ground with no crater by its depth, and draws it with soot alone
+  const std::string marks = moho::kHitMarksShaderSource;
+  EXPECT_NE(marks.find("if (pit <= 0.0) {"), std::string::npos);
 }

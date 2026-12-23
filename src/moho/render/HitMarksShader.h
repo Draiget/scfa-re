@@ -4,18 +4,27 @@
 
 // HLSL for HitMarks, after GroundPatchShader.h's helpers: a crater with its thrown-up rim and the soot round it, laid
 // on the ground. Everything comes from the mark's place, size and seed, so it never moves.
+//
+// A mark is put on the ground the frame shows, not on a mesh of its own: the terrain is drawn coarser than the
+// heightfield and its relief sinks it further, so a mesh laid on the heightfield would dip under it in places.
+// `MarkDepthCS` copies the view's depth into a buffer, `MarkVS` draws the far sides of a box round the mark (they
+// cover it once from anywhere, also with the eye inside), and `MarkPS` finds the ground at each pixel from that depth.
 
 namespace moho
 {
+  inline constexpr float kHitMarkReach = 2.0f; // the shader's MARK_REACH: how far a mark goes, in crater radii
+
   inline constexpr char kHitMarksShaderSource[] = R"hlsl(
 cbuffer HitMarksConstants : register(b0)
 {
-    row_major float4x4 ViewProjection; // world to clip
+    row_major float4x4 ViewProjection;        // world to clip
+    row_major float4x4 InverseViewProjection; // without the camera's position: world - eye = p.xyz / p.w
     float4 ViewRect; // origin and size of the view, in target pixels
     float4 Eye;      // camera position, then pixels per world unit at distance 1
-    float4 Field;    // the heightfield copy's samples across and down, world units between them, the first mark drawn
+    float4 Field;    // the heightfield copy's samples across and down, world units between them
     float4 Sun;      // towards the sun; 1 when SunOnGround is there
-    float4 Grid;     // cells along a mark's side, how high lying snow stands over the ground
+    float4 Late;     // 1 when units are drawn already, how high lying snow stands, how deep a bowl looks (0 plain),
+                     // 1 when the ground's colours follow the depths
 };
 
 struct Mark
@@ -26,117 +35,454 @@ struct Mark
     float burn;     // how much and how far the ground is burnt, 0..1
     float strength; // how much of the mark shows
     float seed;     // 0..1
-    float share;    // of the soot at its place: less where other marks blacken the same ground
+    float list;     // where the marks that reach into this one are listed: an entry after the marks (Listed)
+    float low;      // the ground under the mark lies between these heights, with room to spare
+    float high;
+    float listed;   // how many are listed
+    float onBurnt;  // how much of a crater lies on burnt ground that is a mark of its own, 0..1
 };
 
+// MarkPS: MarkDepthCS's copy of the view's depth (a float's bits), row by row, and after those the ground's colour
+// per GROUND_BLOCK pixels each way (GroundBlock)
+StructuredBuffer<uint> Depth : register(t0);
 StructuredBuffer<Mark> Marks : register(t2);
+RWStructuredBuffer<uint> DepthOut : register(u0);
+Texture2D<float4> SceneColour : register(t4); // MarkDepthCS: the frame the marks are drawn into
+#ifdef __spirv__
+[[vk::binding(10, 0)]]
+#endif
+Texture2D<float> SceneDepth : register(t6); // MarkDepthCS: the bound depth target
 
-#define MARK_REACH 2.4
+#define MARK_REACH 2.0
+
+#define GROUND_BLOCK 8
+#define GROUND_MOST 4.0 // the brightest colour a block keeps
+
+[numthreads(8, 8, 1)]
+void MarkDepthCS(uint3 id : SV_DispatchThreadID)
+{
+    const uint2 size = (uint2)ViewRect.zw;
+    if (any(id.xy >= size)) {
+        return;
+    }
+    const int2 first = int2(ViewRect.xy);
+    DepthOut[id.y * size.x + id.x] = asuint(SceneDepth.Load(int3(first + int2(id.xy), 0)));
+    // a block's first thread also takes the ground's colour over the block: 10 bits a channel of its square root
+    if (Late.w > 0.5 && all((id.xy & (GROUND_BLOCK - 1)) == 0)) {
+        float3 sum = 0.0;
+        [unroll]
+        for (int tap = 0; tap < 16; ++tap) {
+            const int2 at = min(int2(id.xy) + 2 * int2(tap & 3, tap >> 2) + 1, int2(size) - 1);
+            sum += SceneColour.Load(int3(first + at, 0)).rgb;
+        }
+        const uint3 kept = uint3(sqrt(saturate(sum / (16.0 * GROUND_MOST))) * 1023.0 + 0.5);
+        const uint2 blocks = (size + GROUND_BLOCK - 1) / GROUND_BLOCK;
+        DepthOut[size.x * size.y + (id.y / GROUND_BLOCK) * blocks.x + id.x / GROUND_BLOCK] =
+            kept.x | (kept.y << 10) | (kept.z << 20);
+    }
+}
+
+float3 GroundBlock(int index)
+{
+    const uint kept = Depth[index];
+    const float3 root = float3(kept & 1023u, (kept >> 10) & 1023u, (kept >> 20) & 1023u) / 1023.0;
+    return root * root * GROUND_MOST;
+}
+
+// The colour the ground had at a pixel of the view before the marks, evened out over a block or two: what a mark
+// multiplies is the frame itself, so the ground's own texture stays in what it makes of this.
+float3 GroundWas(int2 inView)
+{
+    const int2 size = int2(ViewRect.zw);
+    const int2 blocks = (size + GROUND_BLOCK - 1) / GROUND_BLOCK;
+    const float2 at = float2(inView) / GROUND_BLOCK - 0.5;
+    const int2 first = int2(floor(at));
+    const float2 part = at - first;
+    const int2 low = clamp(first, int2(0, 0), blocks - 1);
+    const int2 high = clamp(first + 1, int2(0, 0), blocks - 1);
+    const int base = size.x * size.y;
+    return lerp(
+        lerp(GroundBlock(base + low.y * blocks.x + low.x), GroundBlock(base + low.y * blocks.x + high.x), part.x),
+        lerp(GroundBlock(base + high.y * blocks.x + low.x), GroundBlock(base + high.y * blocks.x + high.x), part.x),
+        part.y);
+}
+
+#define BURNT_MIDDLE 0.2 // ground this bright keeps `kept` of its light when it burns
+
+// What turns ground of the colour `was` into burnt ground of the hue `hue`: bright ground loses more of its light
+// than dark ground does, and none gains any, so that a crater on dark grass is no black hole and one in the shade
+// doesn't glow.
+float3 Burnt(float3 was, float kept, float3 hue)
+{
+    const float light = max(dot(was, float3(0.3, 0.55, 0.15)), 1e-4);
+    const float keep = clamp(kept * sqrt(BURNT_MIDDLE / light), 0.55 * kept, 1.0);
+    return min(light * keep * hue / max(was, 0.05 * light), 2.0);
+}
 
 struct MarkVertex
 {
     float4 position : SV_Position;
-    float2 local : TEXCOORD0;                // from the mark's middle, in its radii
-    nointerpolation float4 mark : TEXCOORD1; // pit, burn, strength, seed
-    nointerpolation float2 size : TEXCOORD2; // radius, share
+    nointerpolation float4 mark : TEXCOORD0;  // pit, burn, strength, seed
+    nointerpolation float4 place : TEXCOORD1; // the middle, radius, where its neighbours are listed
+    nointerpolation float2 listed : TEXCOORD2; // how many of them, and how much of the mark lies on burnt ground
 };
 
-// A grid laid on the heightfield's own samples, so it follows the ground as the terrain does, a hair towards the eye.
+// The six sides of the mark's box, two triangles each; a side that faces the eye is left out.
 MarkVertex MarkVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
 {
-    static const uint2 kCorner[6] = {uint2(0, 0), uint2(1, 0), uint2(0, 1), uint2(0, 1), uint2(1, 0), uint2(1, 1)};
-    const Mark mark = Marks[(uint)Field.w + instance];
-    MarkVertex result;
-    result.position = float4(0.0, 0.0, -2.0, 1.0);
-    result.local = 0.0;
-    result.mark = float4(mark.pit, mark.burn, mark.strength, mark.seed);
-    result.size = float2(mark.radius, mark.share);
-    const uint side = (uint)Grid.x;
-    const uint quad = vertex / 6;
+    static const float2 kCorner[6] = {
+        float2(0, 0), float2(1, 0), float2(0, 1), float2(0, 1), float2(1, 0), float2(1, 1)};
+    const Mark mark = Marks[instance];
     const float reach = mark.radius * MARK_REACH;
-    const float size = max(1.0, ceil((2.0 * reach + 1.0) / (float)side));
-    const float2 cell = floor(mark.at - reach) + float2(quad % side, quad / side) * size;
-    if (any(cell > mark.at + reach)) {
-        return result;
-    }
-    const float2 xz = cell + float2(kCorner[vertex % 6]) * size;
-    float3 world = float3(xz.x, FieldHeightAt(xz, Field) + Grid.y, xz.y);
-    const float3 toEye = Eye.xyz - world;
-    const float away = length(toEye);
-    world += toEye / max(away, 0.001) * (0.025 + 0.002 * away);
-    result.position = mul(float4(world, 1.0), ViewProjection);
-    result.local = (xz - mark.at) / mark.radius;
+    const float3 low = float3(mark.at.x - reach, mark.low, mark.at.y - reach);
+    const float3 high = float3(mark.at.x + reach, mark.high, mark.at.y + reach);
+    MarkVertex result;
+    result.mark = float4(mark.pit, mark.burn, mark.strength, mark.seed);
+    result.place = float4(mark.at, mark.radius, mark.list);
+    result.listed = float2(mark.listed, mark.onBurnt);
+    const uint side = (vertex / 6) % 6;
+    const uint axis = side >> 1;
+    const float back = (float)(side & 1);
+    const float2 corner = kCorner[vertex % 6];
+    const float3 along =
+        axis == 0 ? float3(back, corner) : (axis == 1 ? float3(corner.x, back, corner.y) : float3(corner, back));
+    const float3 world = lerp(low, high, along);
+    const float3 outward = float3(axis == 0, axis == 1, axis == 2) * (back * 2.0 - 1.0);
+    result.position = dot(outward, Eye.xyz - world) > 0.0 ? float4(0.0, 0.0, -2.0, 1.0)
+                                                          : mul(float4(world, 1.0), ViewProjection);
     return result;
 }
 
-// Noise with its slope: value, then the change along x and y.
-float3 NoiseSlope(float2 p, float seed)
+// How much of a pattern whose cells are `size` world units across the view shows: none under three pixels a cell.
+float Shown(float size, float pixels)
+{
+    return saturate((size * pixels - 3.0) / 3.0);
+}
+
+float2 Lean(float2 cell, float seed)
+{
+    const float turn = 6.2832 * Hash(float3(cell, seed));
+    return float2(cos(turn), sin(turn));
+}
+
+// Smooth noise with its slope: a value of about -0.7..0.7, then its change along x and y. No lattice shows.
+float3 Grain(float2 p, float seed)
 {
     const float2 i = floor(p);
     const float2 f = p - i;
-    const float2 u = f * f * (3.0 - 2.0 * f);
-    const float a = Hash(float3(i, seed));
-    const float b = Hash(float3(i + float2(1, 0), seed)) - a;
-    const float c = Hash(float3(i + float2(0, 1), seed)) - a;
-    const float d = Hash(float3(i + float2(1, 1), seed)) - a - b - c;
-    return float3(a + b * u.x + c * u.y + d * u.x * u.y, 6.0 * f * (1.0 - f) * (float2(b, c) + d * u.yx));
+    const float2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    const float2 du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    const float2 ga = Lean(i, seed);
+    const float2 gb = Lean(i + float2(1, 0), seed);
+    const float2 gc = Lean(i + float2(0, 1), seed);
+    const float2 gd = Lean(i + float2(1, 1), seed);
+    const float va = dot(ga, f);
+    const float vb = dot(gb, f - float2(1, 0));
+    const float vc = dot(gc, f - float2(0, 1));
+    const float vd = dot(gd, f - float2(1, 1));
+    const float k = va - vb - vc + vd;
+    return float3(va + u.x * (vb - va) + u.y * (vc - va) + u.x * u.y * k,
+                  ga + u.x * (gb - ga) + u.y * (gc - ga) + u.x * u.y * (ga - gb - gc + gd) +
+                      du * (u.yx * k + float2(vb, vc) - va));
 }
 
-// The crater in its own radii: a bowl, the crest of the rim at 1, earth thrown out past it.
-float3 CraterFactor(float2 local, float away, float2 outwards, float pit, float seed, float sun)
+// Broken earth at every size from `coarse` world units down to a few pixels (`pixels` a world unit covers): about
+// -1..1, its slope, and in w the finest size alone, the grain of the earth itself. The sizes of a few pixels weigh
+// most and lumps of tens of pixels least, so it never reads as a coarse pattern; no size comes or goes at once.
+// `most`: how many sizes at most, 7 for all of them.
+float4 Earth(float2 world, float coarse, float pixels, float seed, int most)
 {
-    const float wobble = 0.86 + 0.28 * Noise(outwards * 1.7 + 9.0, seed * 47.0);
-    const float round = away * wobble;
-    const float down = saturate((1.0 - round) / 0.75);
-    const float crest = round - 1.02;
-    const float steep = 2.4 * down * (1.0 - down) - 5.72 * crest * exp(-crest * crest * 26.0);
-    const float3 coarse = NoiseSlope(local * 3.1 + 21.0, seed * 83.0);
-    const float3 fine =
-        NoiseSlope(float2(local.x * 5.1 + local.y * 4.3, local.y * 5.1 - local.x * 4.3) + 40.0, seed * 31.0);
-    const float2 clodSlope = 1.92 * coarse.yz + 0.38 * (fine.y * float2(5.1, 4.3) + fine.z * float2(-4.3, 5.1));
-    const float2 slope = outwards * steep * wobble + clodSlope * 0.09 * smoothstep(1.9, 0.9, round);
-    const float clods = 0.62 * coarse.x + 0.38 * fine.x;
-
-    // against flat ground, part of whose light comes from the sky
-    const float3 normal = normalize(float3(-1.3 * slope.x, 1.0, -1.3 * slope.y));
-    const float lit = 0.4 + 0.6 * saturate(dot(normal, Sun.xyz)) / max(Sun.y, 0.25);
-    const float shade = lerp(1.0, clamp(lit, 0.4, 1.4), pit * (0.25 + 0.75 * sun));
-    // the bowl is fresh, damp earth and sees less sky; the thrown-out earth is paler than what grows round it
-    const float bowl = smoothstep(1.0, 0.35, away) * pit;
-    const float thrown = smoothstep(0.75, 1.0, away) * smoothstep(1.55, 1.05, away + (clods - 0.5) * 0.7) * pit;
-    return shade * lerp(1.0, float3(0.52, 0.48, 0.44), bowl) * lerp(1.0, float3(1.18, 1.12, 1.02), thrown);
+    const float2x2 turn = float2x2(0.8, 0.6, -0.6, 0.8);
+    float2x2 turned = float2x2(1.0, 0.0, 0.0, 1.0);
+    float3 sum = 0.0;
+    float finest = 0.0;
+    float total = 0.0;
+    float size = coarse;
+    [loop]
+    for (int n = 0; n < most; ++n) {
+        const float shown = saturate(size * pixels / 2.5 - 1.0);
+        if (shown <= 0.0) {
+            break;
+        }
+        const float3 grain = Grain(mul(turned, world) / size + 17.0 * n, seed + 1.3 * n);
+        const float weight = shown * lerp(1.0, 0.3, smoothstep(8.0, 40.0, size * pixels));
+        sum += weight * float3(grain.x, mul(grain.yz, turned));
+        total += weight * weight;
+        finest = lerp(finest, grain.x, shown);
+        size *= 0.47;
+        turned = mul(turn, turned);
+    }
+    return float4(sum / sqrt(max(total, 0.5)), finest);
 }
 
-// Soot: ragged tongues outwards, spots past them; more hits at a spot blacken more of it.
-float3 SootFactor(float2 world, float away, float2 outwards, float burn, float share, float seed)
+// Stones the blast threw out, one at most in a cell of `p`, `thick` of the cells holding one: 1 on a stone, how
+// light it is (-1..1), then the way from its middle in its own radii.
+float4 Stone(float2 p, float seed, float thick)
 {
-    const float tongues =
-        0.6 * Noise(outwards * 2.4 + 5.0, seed * 61.0) + 0.4 * Noise(outwards * 5.3 + 11.0, seed * 19.0);
-    const float reach = 0.11 + 1.35 * burn + 0.6 * tongues;
+    const float2 cell = floor(p);
+    const float pick = Hash(float3(cell, seed));
+    if (pick >= thick) {
+        return 0.0;
+    }
+    const float2 spot = float2(Hash(float3(cell, seed + 1.7)), Hash(float3(cell, seed + 3.1)));
+    const float across = 0.1 + 0.15 * frac(pick * 53.0 / max(thick, 0.01));
+    const float2 from = (p - cell - 0.25 - 0.5 * spot) / across;
+    return dot(from, from) < 1.0 ? float4(1.0, frac(pick * 197.0) * 2.0 - 1.0, from) : 0.0;
+}
+
+// The crater's surface over flat ground, in its radii, `bent` radii from the middle: a bowl `pit` deep, the crest of
+// the rim at 1, and the earth thrown over it thinning outwards.
+float CraterProfile(float bent, float pit)
+{
+    const float deep = 0.42 * pit;
+    const float crest = 0.09 * pit;
+    return bent < 1.0 ? (deep + crest) * pow(saturate(bent), 2.4) - deep : crest * pow(max(bent, 1.0), -3.5);
+}
+
+// How fast CraterProfile rises outwards, the crest rounded.
+float CraterRise(float bent, float pit)
+{
+    const float inner = 1.224 * pit * pow(saturate(bent), 1.4);
+    const float outer = -0.315 * pit * pow(max(bent, 1.0), -4.5);
+    return lerp(inner, outer, smoothstep(0.92, 1.08, bent));
+}
+
+// Soot: ragged tongues outwards, streaked along the blast, frayed and grained by `earth` (Earth's result at the
+// point). How much of the ground it covers, and how black it is there (0 ash, 1 charred). `fray`: how much of a
+// radius the edge frays by, 1 for a crater; wide burnt ground frays by as many world units, a smaller part of it.
+float2 Soot(float2 world, float away, float2 outwards, float burn, float seed, float4 earth, float fray)
+{
+    // a few long tongues and many short spikes between them, as a blast throws its soot
+    const float spikes = Noise(outwards * 13.0 + 3.0, seed * 23.0);
+    const float tongues = 0.45 * Noise(outwards * 2.4 + 5.0, seed * 61.0) +
+        0.3 * Noise(outwards * 5.3 + 11.0, seed * 19.0) + 0.25 * spikes * spikes;
+    const float reach = 0.1 + 0.95 * burn + 0.65 * tongues;
     [branch]
-    if (away > reach + 1.1) {
-        return 1.0;
+    if (away > reach + 0.6) {
+        return 0.0;
     }
     const float ragged = Cloud(world * 1.6 + 13.0, seed * 53.0);
-    const float burnt =
-        smoothstep(reach + 0.35, reach - 0.45, away + (ragged - 0.5) * 1.5) * saturate(0.35 + 1.1 * burn);
-    const float3 soot = float3(0.43, 0.395, 0.37) + 0.16 * smoothstep(0.55, 0.8, Noise(world * 2.4 + 71.0, seed * 43.0));
-    return pow(lerp(1.0, soot, burnt), share);
+    // the edge frays and the black is flecked at every size the view shows
+    const float edge = away + ((ragged - 0.5) * 0.9 + 0.22 * earth.x) * fray;
+    const float burnt = smoothstep(reach + 0.25, reach - 0.25, edge) * saturate(0.35 + 1.1 * burn);
+    // charred black in patches, ash between them; turned octaves, so that no square cells show close up
+    const float patches = 0.8 * Cloud(world * 1.3 + 71.0, seed * 43.0) + 0.2 * earth.x;
+    return float2(burnt, 1.0 - smoothstep(0.28, 0.66, patches));
 }
+
+// The rim is no circle: a few lobes, and round a large crater notches about a unit wide. `heading`: from the middle.
+float Wobble(float2 heading, float radius, float seed, float pixels)
+{
+    const float notches = radius / (2.0 + 1.3 * radius);
+    return 0.86 + 0.28 * Noise(heading * 1.7 + 9.0, seed * 47.0) +
+        0.1 * (Noise(heading * (2.0 + 1.3 * radius) + 3.0, seed * 29.0) - 0.5) * Shown(notches, pixels);
+}
+
+// The `place`th mark an entry of neighbours lists: the entry's twelve numbers are marks' places in Marks.
+uint Listed(Mark entry, uint place)
+{
+    const float places[12] = {entry.at.x, entry.at.y, entry.radius, entry.pit, entry.burn, entry.strength,
+                              entry.seed, entry.list, entry.low, entry.high, entry.listed, entry.onBurnt};
+    return (uint)places[place];
+}
+
+// How deep in a mark a point lies: its distance from the middle in the mark's radii, along its wobbling rim; a mark
+// that is fading gives its ground up to the others.
+float DeepIn(float away, float wobble, float strength)
+{
+    return away * wobble + MARK_REACH * (1.0 - strength);
+}
+
+#define SEAM 0.1 // of a radius: over this much two marks that meet pass the ground from one to the other
 
 // Half of what the lit ground under the mark is multiplied with (GpuBlend::MultiplyDouble).
 float4 MarkPS(MarkVertex input) : SV_Target
 {
-    const float away = length(input.local);
-    clip(MARK_REACH - away);
-    const float2 outwards = input.local / max(away, 0.05);
-    float3 factor = SootFactor(input.local * input.size.x, away, outwards, input.mark.y, input.size.y, input.mark.w);
-    [branch]
-    if (away < 2.0) {
-        const float sun = SunAt(int2(input.position.xy), ViewRect, Sun.w);
-        factor *= CraterFactor(input.local, away, outwards, input.mark.x, input.mark.w, sun);
+    const int2 pixel = int2(input.position.xy);
+    const int2 inView = clamp(pixel - int2(ViewRect.xy), int2(0, 0), int2(ViewRect.zw) - 1);
+    const float depth = asfloat(Depth[inView.y * (int)ViewRect.z + inView.x]);
+    const float2 screen = (float2(pixel) + 0.5 - ViewRect.xy) / ViewRect.zw;
+    const float4 seen = mul(float4(screen.x * 2.0 - 1.0, 1.0 - screen.y * 2.0, depth, 1.0), InverseViewProjection);
+    const float3 fromEye = seen.xyz / seen.w;
+    const float3 ground = fromEye + Eye.xyz;
+    const float radius = input.place.z;
+    const float2 plain = (ground.xz - input.place.xy) / radius;
+    const float reached = length(plain);
+    clip(MARK_REACH - reached);
+    const float far = length(fromEye);
+    // a unit or a building keeps its own look: it stands over the ground the mark lies on
+    if (Late.x > 0.5 && ground.y > FieldHeightAt(ground.xz, Field) + Late.y + 0.35 + 0.012 * far) {
+        discard;
     }
-    const float edge = smoothstep(MARK_REACH, MARK_REACH - 0.5, away);
+    const float pit = input.mark.x;
+    const float seed = input.mark.w;
+    const float pixels = Eye.w / max(far, 0.001);
+    const float2 heading = plain / max(reached, 0.05);
+
+    // Burnt ground with no crater (a nuke's, a commander's: their crater is a mark of its own in its middle): soot
+    // and ash on the ground as it lies, blackest in the middle where the blast stood. It covers much of a close
+    // view, so it takes none of a crater's work.
+    [branch]
+    if (pit <= 0.0) {
+        const float2 lying = plain * radius;
+        const float4 grain = Earth(lying, 1.0, pixels, seed * 83.0, 4);
+        const float2 burnt = Soot(lying, reached, heading, input.mark.y, seed, grain, min(1.0, 2.5 / radius));
+        if (burnt.x <= 0.004) {
+            discard;
+        }
+        // charred patches in the ash, broad lighter and darker stretches, and ash blown outwards in rays
+        const float stretches = Cloud(lying * 0.3 + 31.0, seed * 29.0);
+        const float rays = Noise(heading * 22.0 + 41.0, seed * 37.0) * smoothstep(0.15, 0.6, reached);
+        const float light = lerp(0.66, 0.46, burnt.y) * (1.0 - 0.3 * grain.w) * (0.8 + 0.4 * stretches) *
+            (0.92 + 0.2 * rays) * (1.0 - 0.45 * smoothstep(0.9, 0.0, reached));
+        float3 ash = light * float3(1.22, 1.14, 1.06);
+        if (Late.w > 0.5) {
+            ash = Burnt(GroundWas(inView), light, float3(1.07, 1.0, 0.9));
+        }
+        const float within = smoothstep(MARK_REACH, MARK_REACH - 0.4, reached);
+        return float4(0.5 * lerp(1.0, lerp(1.0, ash, 0.9 * burnt.x), within * input.mark.z), 1.0);
+    }
+
+    const float wobble = Wobble(heading, radius, seed, pixels);
+
+    // Craters dug into one another are one hollow: every point of the ground belongs to the mark it lies deepest in,
+    // and only that one draws it, so two bowls meet in a ridge, no rim runs through a bowl, and nothing is burnt twice.
+    float mine = 1.0;
+    const float deep = DeepIn(reached, wobble, input.mark.z);
+    const uint listed = min((uint)input.listed.x, 12u);
+    [loop]
+    for (uint place = 0u; place < listed; ++place) {
+        const Mark other = Marks[Listed(Marks[(uint)input.place.w], place)];
+        const float2 from = (ground.xz - other.at) / other.radius;
+        const float apart = length(from);
+        // the rim wobbles between 0.81 and 1.19 of the radius
+        if (DeepIn(apart, 0.8, other.strength) > deep + SEAM) {
+            continue;
+        }
+        const float theirs =
+            DeepIn(apart, Wobble(from / max(apart, 0.05), other.radius, other.seed, pixels), other.strength);
+        mine = min(mine, smoothstep(-SEAM, SEAM, theirs - deep));
+    }
+    if (mine < 0.004) {
+        discard;
+    }
+
+    // Depth: the eye's ray is followed from over the rim down into the bowl, so the far wall shows and the near rim
+    // hides the floor behind it. Heights in radii over the ground at the pixel, taken as level.
+    float2 local = plain;
+    const float sunk = Late.z * pit;
+    [branch]
+    if (sunk > 0.0 && reached * wobble < 1.7) {
+        const float2 slide = fromEye.xz / max(-fromEye.y, 0.3 * far); // of the ray along the ground per height lost
+        const float top = 0.09 * sunk;
+        const float bottom = -0.42 * sunk;
+        float above = top;
+        float gap = top - Late.z * CraterProfile(length(plain - slide * top) * wobble, pit);
+        [loop]
+        for (int n = 1; n <= 10; ++n) {
+            const float height = lerp(top, bottom, n * 0.1);
+            const float2 at = plain - slide * height;
+            const float next = height - Late.z * CraterProfile(length(at) * wobble, pit);
+            if (next <= 0.0) {
+                // between the last point over the surface and this one under it
+                const float cut = gap / max(gap - next, 1.0e-5);
+                local = plain - slide * lerp(above, height, cut);
+                break;
+            }
+            above = height;
+            gap = next;
+        }
+    }
+
+    const float away = length(local);
+    const float2 outwards = local / max(away, 0.05);
+    const float2 world = local * radius;
+    const float bent = away * wobble;
+    const float height = CraterProfile(bent, pit);
+    float2 slope = outwards * (wobble * CraterRise(bent, pit));
+
+    // Broken earth in the bowl, on the rim and thrown past it in heaps, not in a ring; it is as rough close up as
+    // from play height, since it reaches down to a few pixels at any distance.
+    const float heaps = smoothstep(0.25, 0.7, Noise(outwards * 2.9 + 33.0, seed * 67.0));
+    const float past = smoothstep(2.0, 1.15, bent) * (0.25 + 0.75 * heaps);
+    const float rough = pit * (bent < 1.0 ? lerp(0.55, 1.0, smoothstep(0.3, 0.9, bent)) : past);
+    const float4 earth = Earth(world, clamp(0.4 * radius, 0.3, 1.0), pixels, seed * 83.0, 7);
+    slope += 0.6 * earth.yz * rough;
+
+    // Stones in two sizes, each gone before it is smaller than a pixel: a dome that takes the sun, and its shadow
+    // on the ground beside it.
+    const float level = max(length(Sun.xz), 0.05);
+    const float strewn = pit * smoothstep(0.55, 0.95, bent) * smoothstep(2.0, 1.2, bent) * (0.2 + 0.8 * heaps);
+    float stoneTint = 1.0;
+    [loop]
+    for (int kind = 0; kind < 2; ++kind) {
+        const float cell = kind == 0 ? 0.3 : 0.11;
+        const float stoneShown = saturate(cell * pixels / 9.0 - 1.0) * strewn;
+        if (stoneShown <= 0.0) {
+            continue;
+        }
+        const float2 at = world / cell + 5.0 + 9.0 * kind;
+        const float4 stone = Stone(at, seed * 13.0 + kind, 0.55);
+        const float4 shading = Stone(at + 0.16 * Sun.xz / level, seed * 13.0 + kind, 0.55);
+        const float dome = sqrt(max(1.0 - dot(stone.zw, stone.zw), 0.06));
+        slope -= stoneShown * stone.x * 0.9 * stone.zw / dome;
+        stoneTint *= lerp(1.0, (1.0 + 0.25 * stone.y) * (0.8 + 0.25 * dome), stoneShown * stone.x) *
+            (1.0 - 0.45 * stoneShown * shading.x * (1.0 - stone.x));
+    }
+
+    // Earth thrown out in rays, some further than others, and fine streaks of it along the blast.
+    const float rays = Noise(outwards * (4.0 + 1.1 * radius) + 17.0, seed * 11.0);
+    const float streakCount = 16.0 + 9.0 * radius;
+    const float streaks = (Noise(outwards * streakCount + 41.0, seed * 37.0) - 0.5) *
+        saturate(6.2832 * away * radius * pixels / streakCount / 3.0 - 1.0) * smoothstep(0.75, 1.05, bent) *
+        smoothstep(2.0, 1.2, bent) * pit;
+    const float thrown =
+        smoothstep(0.8, 1.0, bent) * smoothstep(1.15 + 0.7 * rays * rays, 1.0, bent + 0.12 * earth.x) * pit;
+
+    const float2 soot = Soot(world, away, outwards, input.mark.y, seed, earth, 1.0);
+    const float sun = SunAt(pixel, ViewRect, Sun.w);
+    // The rim's own shadow in the bowl on the sun's side: the way to the rim towards the sun against how far the rim
+    // stands over this point.
+    const float toSun = dot(local * wobble, Sun.xz / level);
+    const float toRim = sqrt(max(toSun * toSun + 1.0 - bent * bent, 0.0)) - toSun;
+    const float shadowed =
+        bent < 1.0 ? smoothstep(0.0, 0.22, 1.5 * (0.09 * pit - height) - toRim * Sun.y / level) : 0.0;
+
+    // against flat ground, part of whose light comes from the sky
+    const float3 normal = normalize(float3(-1.3 * slope.x, 1.0, -1.3 * slope.y));
+    const float lit = 0.5 + 0.5 * saturate(dot(normal, Sun.xyz)) / max(Sun.y, 0.25) * (1.0 - 0.6 * shadowed);
+    // lighter and darker than flat ground without a floor or a ceiling that would flatten the lumps into blots
+    const float relief = 1.0 + (lit - 1.0) / (1.0 + 0.8 * abs(lit - 1.0));
+    const float shade = lerp(1.0, relief, saturate(pit * (0.25 + 0.75 * sun)) * smoothstep(1.95, 1.7, bent));
+    // The bowl is the ground that was there, burnt brown, and the soot lies on it as ash and char: both made from
+    // the ground's own colour where that is known. The thrown-out earth is paler and browner than what grows round it.
+    const float bowl = smoothstep(1.1, 0.4, bent) * (0.35 + 0.65 * pit);
+    const float sootLight = lerp(0.56, 0.36, soot.y) * (1.0 - 0.3 * earth.w);
+    float3 burntGround = float3(0.74, 0.6, 0.5);
+    float3 sooted = sootLight * float3(1.22, 1.14, 1.06);
+    float3 earthen = float3(1.22, 1.06, 0.9);
+    if (Late.w > 0.5) {
+        const float3 was = GroundWas(inView);
+        burntGround = Burnt(was, 0.66, float3(1.26, 0.95, 0.6));
+        sooted = Burnt(was, sootLight, float3(1.07, 1.0, 0.9));
+        // dug-up earth is brown whatever grew on it, and a little lighter than the ground it lies on
+        const float light = max(dot(was, float3(0.3, 0.55, 0.15)), 1e-4);
+        earthen = min(1.18 * light * float3(1.24, 1.0, 0.7) / max(was, 0.05 * light), 2.0);
+    }
+    // soot never hides the bowl or the rim whole: the burnt ground and the thrown earth show through it
+    // and on ground a wider blast burnt already the crater adds little of either: its rim and bowl show by their
+    // shape and by the earth it threw out
+    const float fresh = 1.0 - 0.8 * input.listed.y;
+    const float sootOver = soot.x * (0.9 - 0.3 * pit * smoothstep(1.6, 0.9, bent)) * fresh;
+    const float3 whole = lerp(lerp(1.0, burntGround, bowl * fresh), sooted, sootOver) * shade *
+        lerp(1.0, earthen, thrown * (0.45 + 0.55 * rays) * (1.0 - 0.6 * soot.x)) *
+        // the hollows between lumps are dark, the earth has a grain of its own, and stones lie in it
+        (1.0 - 0.4 * saturate(-earth.x) * rough) * (1.0 + 0.3 * earth.w * saturate(1.5 * rough)) *
+        (1.0 + 0.3 * streaks) * stoneTint;
+    // where two marks meet each does its part of the seam
+    const float3 factor = pow(max(whole, 1e-3), mine);
+
+    const float edge = smoothstep(MARK_REACH, MARK_REACH - 0.4, reached);
     return float4(0.5 * lerp(1.0, factor, edge * input.mark.z), 1.0);
 }
 )hlsl";

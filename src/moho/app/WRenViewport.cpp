@@ -2060,13 +2060,36 @@ void moho::WRenViewport::RenderWorldView(
     );
   }
   // Added in our engine implementation (ren_HitMarks): craters and burnt ground where weapons hit, under the wrecks'.
-  if (moho::HitMarks& marks = moho::HitMarks::Get(); moho::ren_Terrain && terrain != nullptr && marks.IsActive()) {
+  if (
+    moho::HitMarks& marks = moho::HitMarks::Get();
+    moho::ren_Terrain && terrain != nullptr && marks.IsActive() && !marks.ClearsGrass()
+  ) {
     moho::IWldTerrainRes* const map = moho::REN_GetTerrainRes();
     if (map != nullptr && map->mMap != nullptr) {
       const scfa::gal::RenderProfileScope profileMarks("HitMarks");
-      marks.Render(
-        *mCam, *map->mMap, moho::SkySim::Get().SunOnGround(), mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y
-      );
+      // the frame as it is, for the colour of the ground under the marks: the head copied into the view's spare target
+      moho::ID3DRenderTarget::SurfaceHandle frame{};
+      if (mPrimaryTargetLocks[mHead] && marks.Collect(*mCam, *map->mMap, mScreenSize.x, mScreenSize.y)) {
+        moho::CD3DDevice* const marksDevice = moho::D3D_GetDevice();
+        std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
+        marksDevice->GetWriterLock1(headTarget, mHead);
+        marksDevice->SetViewRect(headTarget.get(), mPrimaryTargetLocks[mHead].get(), nullptr, nullptr);
+        (void)mPrimaryTargetLocks[mHead]->GetSurface(frame);
+        marksDevice->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+        SetViewportToLocalScreen();
+      }
+      if (frame) {
+        marks.Render(
+          *mCam,
+          *map->mMap,
+          *frame,
+          moho::SkySim::Get().SunOnGround(),
+          mScreenPos.x,
+          mScreenPos.y,
+          mScreenSize.x,
+          mScreenSize.y
+        );
+      }
     }
   }
   // Added in our engine implementation (ren_WreckGround): scorched ground and pieces of metal round wrecks, before the
@@ -2675,6 +2698,38 @@ void moho::WRenViewport::RenderCompositeTerrain(
   (void)terrain->DrawNormals(
     moho::REN_GetGameTick(), moho::REN_GetSimDeltaSeconds(), mPrimaryTargetLocks[mHead], shadowContext
   );
+  // Added in our engine implementation (ren_HitMarksGrass): the marks of weapon hits count as decals for the grass.
+  if (moho::HitMarks& marks = moho::HitMarks::Get(); moho::ren_Terrain && marks.IsActive() && marks.ClearsGrass()) {
+    moho::IWldTerrainRes* const map = moho::REN_GetTerrainRes();
+    if (map != nullptr && map->mMap != nullptr) {
+      const scfa::gal::RenderProfileScope profileMarks("HitMarks");
+      // the clouds' shadows of the frame before: this frame's come after the meshes
+      // the frame as it is, for the colour of the ground under the marks: the head copied into the view's spare target
+      moho::ID3DRenderTarget::SurfaceHandle frame{};
+      if (mPrimaryTargetLocks[mHead] && marks.Collect(*mCam, *map->mMap, mScreenSize.x, mScreenSize.y)) {
+        moho::CD3DDevice* const marksDevice = moho::D3D_GetDevice();
+        std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
+        marksDevice->GetWriterLock1(headTarget, mHead);
+        marksDevice->SetViewRect(headTarget.get(), mPrimaryTargetLocks[mHead].get(), nullptr, nullptr);
+        (void)mPrimaryTargetLocks[mHead]->GetSurface(frame);
+        marksDevice->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+        marksDevice->SetColorWriteState(true, false);
+        SetViewportToLocalScreen();
+      }
+      if (frame) {
+        marks.Render(
+          *mCam,
+          *map->mMap,
+          *frame,
+          moho::SkySim::Get().SunOnGround(),
+          mScreenPos.x,
+          mScreenPos.y,
+          mScreenSize.x,
+          mScreenSize.y
+        );
+      }
+    }
+  }
   {
     const scfa::gal::RenderProfileScope profileGrass("TerrainGrassCopy2"); // render profile: the grass's second copy
     grass.CaptureAfterDecals();
