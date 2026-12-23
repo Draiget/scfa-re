@@ -1866,6 +1866,11 @@ void moho::CMauiBitmap::DoRender(
   if (ui_CoverCull && texture->mSolid && texture->mSolidColor == 0u) {
     return;
   }
+  // Added in our engine implementation (ui_CoverCull): a bitmap without width or height covers no pixel, as an empty
+  // status bar; drawn, it still took a draw of its own.
+  if (ui_CoverCull && (right == left || bottom == top)) {
+    return;
+  }
   const std::uint32_t vertexColor = mVertexAlpha;
 
   // Added in our engine implementation: a picture drawn from a design SVG file that the vector pack holds is drawn
