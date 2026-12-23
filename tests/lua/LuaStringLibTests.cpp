@@ -38,6 +38,22 @@ namespace
     EXPECT_EQ(Str("return string.len(12345) .. ''"), "5"); // numbers convert to strings for string functions
   }
 
+  // The original's conversion gives 0x80000000 for NaN and for a number outside the int range.
+  TEST_F(
+    LuaStringLib,
+    NumbersOutsideTheIntRange
+  )
+  {
+    EXPECT_EQ(Str("return string.format('%d', 3e9)"), "-2147483648");
+    EXPECT_EQ(Str("return string.format('%d', -3e9)"), "-2147483648");
+    EXPECT_EQ(Str("return string.format('%d', 0/0)"), "-2147483648");
+    EXPECT_EQ(Str("return string.format('%x', 1/0)"), "0");
+    EXPECT_EQ(Str("return string.sub('hello', 3e9)"), "hello");
+    EXPECT_EQ(Str("return string.sub('hello', 1, 3e9)"), "");
+    EXPECT_EQ(Str("return string.rep('x', 3e9)"), "");
+    EXPECT_EQ(Num("return (1/0) | 1"), 1.0);
+  }
+
   TEST_F(
     LuaStringLib,
     ByteAndChar

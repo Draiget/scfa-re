@@ -10,7 +10,7 @@ int luaB_collectgarbage(
 )
 {
   const lua_Number threshold = luaL_optnumber(state, 1, 0.0f);
-  lua_setgcthreshold(state, static_cast<int>(threshold));
+  lua_setgcthreshold(state, fa::TruncateToInt(threshold));
   return 0;
 }
 

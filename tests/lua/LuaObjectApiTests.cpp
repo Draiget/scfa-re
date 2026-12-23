@@ -9,6 +9,7 @@
 // The calls that raise Lua errors are made from inside a C function that Lua calls through pcall,
 // as the engine makes them: the error then has a frame to unwind to.
 
+#include <limits>
 #include <map>
 #include <string>
 #include <gtest/gtest.h>
@@ -163,6 +164,21 @@ namespace
     EXPECT_TRUE(t[1].IsNil());
     t.SetString("name", nullptr); // a null string writes nil
     EXPECT_TRUE(t["name"].IsNil());
+  }
+
+  // The conversion of the original's GetInteger and ToInteger (cvttss2si).
+  TEST_F(
+    LuaObjectApi,
+    IntegersOfNumbersOutsideTheIntRange
+  )
+  {
+    constexpr int kIndefinite = std::numeric_limits<int>::min();
+    LuaObject t = NewTable();
+    for (const float number : {std::numeric_limits<float>::quiet_NaN(), 3.0e9f, -3.0e9f}) {
+      t.SetNumber("number", number);
+      EXPECT_EQ(t["number"].GetInteger(), kIndefinite) << number;
+      EXPECT_EQ(t["number"].ToInteger(), kIndefinite) << number;
+    }
   }
 
   TEST_F(

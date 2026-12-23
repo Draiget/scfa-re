@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/entity/EntityPrivate.h"
+#include "legacy/math/X87Math.h"
 #include "moho/lua/CScrLuaInitForm.h"
 
 namespace
@@ -1153,7 +1154,7 @@ namespace moho
         boneIdentifier.TypeError("integer");
       }
 
-      const int boneIndex = static_cast<int>(lua_tonumber(rawState, 2));
+      const int boneIndex = fa::TruncateToInt(lua_tonumber(rawState, 2));
       const int minBoneIndex = allowNil ? -1 : 0;
       isValid = (boneIndex >= minBoneIndex) && (boneIndex < entity->GetBoneCount());
     } else if (lua_isstring(rawState, 2) != 0) {
@@ -1260,7 +1261,7 @@ namespace moho
       boneIndexArg.TypeError("integer");
     }
 
-    const int boneIndex = static_cast<int>(lua_tonumber(rawState, 2));
+    const int boneIndex = fa::TruncateToInt(lua_tonumber(rawState, 2));
     const char* const boneName =
       (entity != nullptr && boneIndex >= 0) ? entity->GetBoneName(static_cast<std::uint32_t>(boneIndex)) : nullptr;
     if (boneName != nullptr) {

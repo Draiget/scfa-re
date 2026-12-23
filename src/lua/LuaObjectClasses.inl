@@ -2363,7 +2363,7 @@ int32_t LuaObject::ToInteger() const
 {
   TObject numericValue{};
   if (m_object.tt == LUA_TNUMBER || luaV_tonumber(&m_object, &numericValue) != 0) {
-    return static_cast<int32_t>(m_object.value.n);
+    return fa::TruncateToInt(m_object.value.n);
   }
   return 0;
 }
@@ -2420,7 +2420,7 @@ int32_t LuaObject::GetInteger() const
   if (m_object.tt != LUA_TNUMBER) {
     luaG_typeerror(m_state->m_state->l_G->lstate, &m_object, "get as int");
   }
-  return static_cast<int32_t>(m_object.value.n);
+  return fa::TruncateToInt(m_object.value.n);
 }
 
 namespace

@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/lua/ScrLuaUserData.h"
 #include <utility>
+#include "legacy/math/X87Math.h"
 #include "moho/sim/CCommandLuaFunctionRegistrations.h"
 
 #include <algorithm>
@@ -255,7 +256,7 @@ namespace
       LuaPlus::LuaStackObject::TypeError(&countObject, "integer");
     }
 
-    return static_cast<int>(lua_tonumber(rawState, countObject.m_stackIndex));
+    return fa::TruncateToInt(lua_tonumber(rawState, countObject.m_stackIndex));
   }
 
   /**

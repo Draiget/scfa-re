@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/unit/tasks/CUnitCaptureTask.h"
 #include <utility>
+#include "legacy/math/X87Math.h"
 #include "moho/misc/EconomyRequestRelease.h"
 
 #include <algorithm>
@@ -337,7 +338,7 @@ namespace moho
       }
 
       // `cvttss2si((float)mCaptureTime + max(1, t))`.
-      mCaptureTime = static_cast<int>(
+      mCaptureTime = fa::TruncateToInt(
         static_cast<float>(mCaptureTime) + std::max(1.0f, static_cast<float>(captureCostResults[0].ToNumber() * 10.0))
       );
       float energyCost = captureCostResults[1].ToNumber();
@@ -375,7 +376,7 @@ namespace moho
           continue;
         }
 
-        mCaptureTime = static_cast<int>(
+        mCaptureTime = fa::TruncateToInt(
           static_cast<float>(mCaptureTime) +
           std::max(1.0f, static_cast<float>(attachedCaptureCosts[0].ToNumber() * 10.0))
         );

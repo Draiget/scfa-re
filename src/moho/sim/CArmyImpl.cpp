@@ -2338,7 +2338,7 @@ namespace moho
     const float seconds
   )
   {
-    mVarDat.mNoRushTimer = static_cast<std::int32_t>(seconds * 600.0f);
+    mVarDat.mNoRushTimer = fa::TruncateToInt(seconds * 600.0f);
   }
 
   void CArmyImpl::SetNoRushRadius(

@@ -7,6 +7,7 @@
 #include <cstring>
 #include <new>
 
+#include "legacy/math/X87Math.h"
 #include "scfa/core/containers/String.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/console/CConAlias.h"
@@ -339,7 +340,7 @@ namespace moho
       colorIndexArg.TypeError("integer");
     }
 
-    const int colorIndex = static_cast<int>(lua_tonumber(rawState, 2));
+    const int colorIndex = static_cast<int>(fa::TruncateToInt64(lua_tonumber(rawState, 2)));
     const std::uint32_t packedColor = GetPlayerColor(colorIndex);
     army->mVarDat.mPlayerColorBgra = packedColor;
     army->mVarDat.mArmyColorBgra = packedColor;

@@ -5,6 +5,7 @@
 #include <string>
 #include <concepts>
 #include <type_traits>
+#include "legacy/math/X87Math.h"
 #include "lua/LuaRuntimeTypes.h"
 
 /// Added in our engine implementation (replay keyframes), see LuaObject.cpp.
@@ -1513,7 +1514,7 @@ namespace LuaPlus
       PushStack(activeState);
       objectArg.PushStack(activeState);
       lua_call(activeState, 1, 1);
-      const int result = static_cast<int>(lua_tonumber(activeState, -1));
+      const int result = fa::TruncateToInt(lua_tonumber(activeState, -1));
       lua_settop(activeState, savedTop);
       return result;
     }

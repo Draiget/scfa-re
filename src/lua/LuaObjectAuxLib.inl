@@ -42,7 +42,7 @@ int luaB_tonumber(
   constexpr int kMinBase = 2;
   constexpr int kMaxBase = 36;
 
-  const int base = static_cast<int>(luaL_optnumber(state, 2, static_cast<lua_Number>(kDecimalBase)));
+  const int base = fa::TruncateToInt(luaL_optnumber(state, 2, static_cast<lua_Number>(kDecimalBase)));
 
   if (base == kDecimalBase) {
     luaL_checkany(state, 1);

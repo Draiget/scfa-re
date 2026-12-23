@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/ai/CAiBrainLuaPrivate.h"
+#include "legacy/math/X87Math.h"
 #include "moho/sim/SimConVarAccess.h"
 
 #include <bit>
@@ -2080,7 +2081,7 @@ int moho::cfunc_CAiBrainGetThreatAtPositionL(
   if (lua_type(rawState, 3) != LUA_TNUMBER) {
     ringStackObject.TypeError("integer");
   }
-  const int ringRadius = static_cast<int>(lua_tonumber(rawState, 3));
+  const int ringRadius = fa::TruncateToInt(lua_tonumber(rawState, 3));
 
   LuaPlus::LuaStackObject restrictionStackObject(state, 4);
   const bool restrictToOnMap = restrictionStackObject.GetBoolean();
@@ -2104,7 +2105,7 @@ int moho::cfunc_CAiBrainGetThreatAtPositionL(
     if (lua_type(rawState, 6) != LUA_TNUMBER) {
       armyStackObject.TypeError("integer");
     }
-    const int oneBasedArmyIndex = static_cast<int>(lua_tonumber(rawState, 6));
+    const int oneBasedArmyIndex = fa::TruncateToInt(lua_tonumber(rawState, 6));
     armyIndex = oneBasedArmyIndex - 1;
     const int armyCount = static_cast<int>(brain->mSim->mArmiesList.size());
     if (armyIndex < 0 || armyIndex >= armyCount) {
@@ -2200,7 +2201,7 @@ int moho::cfunc_CAiBrainGetThreatBetweenPositionsL(
     if (lua_type(rawState, 6) != LUA_TNUMBER) {
       armyStackObject.TypeError("integer");
     }
-    const int oneBasedArmyIndex = static_cast<int>(lua_tonumber(rawState, 6));
+    const int oneBasedArmyIndex = fa::TruncateToInt(lua_tonumber(rawState, 6));
     armyIndex = oneBasedArmyIndex - 1;
     const int armyCount = static_cast<int>(brain->mSim->mArmiesList.size());
     if (armyIndex < 0 || armyIndex >= armyCount) {
@@ -2282,7 +2283,7 @@ int moho::cfunc_CAiBrainGetThreatsAroundPositionL(
   if (lua_type(rawState, 3) != LUA_TNUMBER) {
     ringStackObject.TypeError("integer");
   }
-  const int ring = static_cast<int>(lua_tonumber(rawState, 3));
+  const int ring = fa::TruncateToInt(lua_tonumber(rawState, 3));
 
   LuaPlus::LuaStackObject restrictionStackObject(state, 4);
   const bool restrictToPlayable = restrictionStackObject.GetBoolean();
@@ -2306,7 +2307,7 @@ int moho::cfunc_CAiBrainGetThreatsAroundPositionL(
     if (lua_type(rawState, 6) != LUA_TNUMBER) {
       armyStackObject.TypeError("integer");
     }
-    const int oneBasedArmyIndex = static_cast<int>(lua_tonumber(rawState, 6));
+    const int oneBasedArmyIndex = fa::TruncateToInt(lua_tonumber(rawState, 6));
     armyIndex = oneBasedArmyIndex - 1;
     const int armyCount = static_cast<int>(brain->mSim->mArmiesList.size());
     if (armyIndex < 0 || armyIndex >= armyCount) {
@@ -2427,7 +2428,7 @@ int moho::cfunc_CAiBrainGetHighestThreatPositionL(
   if (lua_type(rawState, 2) != LUA_TNUMBER) {
     radiusStackObject.TypeError("integer");
   }
-  const int radius = static_cast<int>(lua_tonumber(rawState, 2));
+  const int radius = fa::TruncateToInt(lua_tonumber(rawState, 2));
 
   LuaPlus::LuaStackObject restrictionStackObject(state, 3);
   const bool restrictToOnMap = restrictionStackObject.GetBoolean();
@@ -2451,7 +2452,7 @@ int moho::cfunc_CAiBrainGetHighestThreatPositionL(
     if (lua_type(rawState, 5) != LUA_TNUMBER) {
       armyStackObject.TypeError("integer");
     }
-    const int oneBasedArmyIndex = static_cast<int>(lua_tonumber(rawState, 5));
+    const int oneBasedArmyIndex = fa::TruncateToInt(lua_tonumber(rawState, 5));
     armyIndex = oneBasedArmyIndex - 1;
     const int armyCount = static_cast<int>(brain->mSim->mArmiesList.size());
     if (armyIndex < 0 || armyIndex >= armyCount) {
