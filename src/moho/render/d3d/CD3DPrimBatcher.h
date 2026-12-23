@@ -92,7 +92,7 @@ namespace moho
      */
     struct TextureBinding
     {
-      std::shared_ptr<CD3DDynamicTextureSheet> mSheet;
+      std::shared_ptr<ID3DTextureSheet> mSheet;
       std::shared_ptr<CD3DBatchTexture> mTexture;
       float mP1x;
       float mP1y;
@@ -220,7 +220,7 @@ namespace moho
     fa::vector<Vertex> mVertices{};
     fa::vector<std::int16_t> mPrimitives{};
     std::uint32_t mMode = 0;
-    std::shared_ptr<CD3DDynamicTextureSheet> mDynamicTexSheet{};
+    std::shared_ptr<ID3DTextureSheet> mDynamicTexSheet{};
     std::shared_ptr<CD3DBatchTexture> mTexture{};
     float mP2x = 0.0f;
     float mP2y = 0.0f;
