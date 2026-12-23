@@ -102,6 +102,9 @@ namespace
     CHECK((text.find("tex2Dlod(" + sampler + ", float4(q, 0, 0))") != std::string::npos) == !tileAware);
     CHECK(Count(text, "ShadowFilterTile(") == 2); // the definition and its one use
     CHECK(Count(text, "ShadowUnderClouds(") == 2);
+    // a lookup reads the texture's size once, and no tap works out an angle: each point is turned from the last
+    CHECK(Count(text, "ShadowFilterTexSize()") == 2);
+    CHECK(Count(text, "ShadowFilterNext(") == 3);
     CHECK(
       text.find("@TILE@") == std::string::npos && text.find("@FETCH@") == std::string::npos &&
       text.find("@BIAS@") == std::string::npos && text.find("@CLOUDS@") == std::string::npos
