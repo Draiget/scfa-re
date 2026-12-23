@@ -107,6 +107,7 @@ namespace moho::lighting
     {
       bool known = false;
       bool wanted = false;
+      bool patched = false; // the effect in use lights in linear light: the wish can be refused (a text it can't patch)
     };
 
     Built gMesh;
@@ -277,6 +278,14 @@ namespace moho::lighting
     built.wanted = wanted;
   }
 
+  void SetModernLightingPatched(
+    const char* const effect,
+    const bool patched
+  )
+  {
+    (std::strcmp(effect, "terrain") == 0 ? gTerrain : gMesh).patched = patched;
+  }
+
   bool ApplyModernLightingLive()
   {
     CD3DDevice* const device = D3D_GetDevice();
@@ -340,7 +349,7 @@ namespace moho::lighting
     std::array<float, 3>& left
   )
   {
-    if (!ModernLightingWanted() || !gTerrain.known || !gTerrain.wanted) {
+    if (!ModernLightingWanted() || !gTerrain.patched) {
       return false;
     }
     // As ScfaModernGround and ScfaGroundSky (ModernLightingPatch.cpp) light ground that faces up, with nothing over it.

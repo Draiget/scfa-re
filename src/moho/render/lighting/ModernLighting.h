@@ -26,6 +26,9 @@ namespace moho::lighting
   /** `effect` ("mesh" or "terrain") was built while the switch was `wanted`. */
   void SetModernLightingBuilt(const char* effect, bool wanted);
 
+  /** Whether the effect text just prepared ("mesh" or "terrain") took the patch; the wish alone doesn't tell. */
+  void SetModernLightingPatched(const char* effect, bool patched);
+
   /** Rebuilds mesh.fx and terrain.fx when the switch no longer matches what they were built with; true when it did. */
   bool ApplyModernLightingLive();
 
