@@ -17,6 +17,7 @@
 
 #include "platform/EnvNames.h"
 #include "moho/render/HdrShader.h"
+#include "moho/render/TemporalAAShader.h"
 #include "moho/render/WideBloomShader.h"
 #include "moho/render/WeatherShader.h"
 #include "moho/render/WeatherSnow.h"
@@ -256,7 +257,32 @@ TEST(
   EXPECT_EQ(hdr.find("plain +="), std::string_view::npos);
   const std::string_view wide(moho::kWideBloomShaderSource);
   EXPECT_NE(wide.find("float4 DownHdrPS("), std::string_view::npos);
-  EXPECT_NE(wide.find("pow(max(Glow.SampleLevel(Linear, at, 0).rgb, 0.0), 2.2)"), std::string_view::npos);
+  // In linear light, and capped: an infinite pixel times its own zero weight is no number, which lit a whole block.
+  EXPECT_NE(wide.find("pow(clamp(Glow.SampleLevel(Linear, at, 0).rgb, 0.0, 64.0), 2.2)"), std::string_view::npos);
+}
+
+// The strategic view settles the automatic exposure at none, inside the easing, so zooming doesn't make it jump.
+TEST(
+  HdrExposure,
+  SettlesAtNoneInTheStrategicView
+)
+{
+  const std::string_view hdr(moho::kHdrShaderSource);
+  const std::size_t target = hdr.find("Auto.y, Auto.z), 1.0, Params.y);");
+  ASSERT_NE(target, std::string_view::npos);
+  EXPECT_LT(target, hdr.find("exposure = lerp(last.x, target,"));
+}
+
+// The glow amount in alpha is blended over frames with the colour: taken from this frame alone, thin glowing lines
+// blinked in the bloom with the sub-pixel offset.
+TEST(
+  TemporalAAShader,
+  BlendsTheGlowAmount
+)
+{
+  const std::string_view taa(moho::kTemporalAAShaderSource);
+  EXPECT_NE(taa.find("clamp(history.a, glowRange.x, glowRange.y)"), std::string_view::npos);
+  EXPECT_EQ(taa.find("float4(result, drawn.a)"), std::string_view::npos);
 }
 
 // The snow undoes the HDR pass's two curves: both shaders carry the same constants, and each curve given the snow's

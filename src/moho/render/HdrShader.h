@@ -18,7 +18,8 @@
 // Params.z = 1 is a measuring view: white where any channel of the frame is above 1, black elsewhere.
 //
 // Automatic exposure (Mask.y = 1): `ExposureCS` meters the frame before the tone map, a log average of linear
-// luminance over 4096 points weighted toward the middle of the view (the interface's pixels left out), and keeps one
+// luminance over 4096 points weighted toward the middle of the view (the interface's pixels left out, and with
+// Params.x = 1 the points outside the map's outline in Area: the dark past a map's edge from far out), and keeps one
 // exposure in a one-element buffer across frames: the key divided by that average, within Auto.y..Auto.z, eased
 // toward each frame's value (brightening at Auto.w, darkening at Mask.w per frame). `HdrPS` multiplies the light by
 // it; the interface's pixels keep the exposure without it.
@@ -46,7 +47,19 @@ cbuffer HdrConstants : register(b0)
     float4 View;   // the view's left, top, width, height in pixels
     float4 Auto;   // ExposureCS: key (linear luminance), lowest exposure, highest exposure, brightening blend;
                    // HdrPS: the bloom's strength (0: none), 1 / the head's width, 1 / its height
+    float4 Area[4]; // ExposureCS with Params.x = 1: the map's four corners in order round it, head pixels times w, and w
 };
+
+// Whether pixel p shows a point inside the outline Area holds. The corners are not divided by w, so this holds with
+// some of them behind the camera.
+bool InsideMeterArea(float2 p)
+{
+    bool inside = true;
+    [unroll] for (int k = 0; k < 4; ++k) {
+        inside = inside && dot(cross(Area[k].xyz, Area[(k + 1) & 3].xyz), float3(p, 1.0)) >= 0.0;
+    }
+    return inside;
+}
 
 Texture2D<float4> Scene : register(t4);
 Texture2D<float4> Second : register(t5); // HdrMaskPS: the frame before the interface pass; HdrPS: the mask
@@ -71,7 +84,10 @@ void ExposureCS(uint3 thread : SV_GroupThreadID, uint index : SV_GroupIndex)
             if (Mask.x > 0.5 && Second.Load(at).r > 0.0) {
                 continue;
             }
-            const float3 light = pow(max(Scene.Load(at).rgb, 0.0), 2.2);
+            if (Params.x > 0.5 && !InsideMeterArea(float2(at.xy) + 0.5)) {
+                continue;
+            }
+            const float3 light = pow(clamp(Scene.Load(at).rgb, 0.0, 64.0), 2.2);
             const float luminance = dot(light, float3(0.2126, 0.7152, 0.0722));
             const float2 off = (uv - 0.5) * float2(1.6, 2.0);
             const float weight = lerp(1.0, 0.35, saturate(dot(off, off)));
@@ -88,7 +104,7 @@ void ExposureCS(uint3 thread : SV_GroupThreadID, uint index : SV_GroupIndex)
     }
     if (index == 0) {
         const float average = gMeter[0].y > 0.0 ? exp2(gMeter[0].x / gMeter[0].y) : Auto.x;
-        const float target = clamp(Auto.x / max(average, 1.0e-4), Auto.y, Auto.z);
+        const float target = lerp(clamp(Auto.x / max(average, 1.0e-4), Auto.y, Auto.z), 1.0, Params.y);
         const float4 last = ExposureState[0];
         float exposure = target;
         // a value this buffer did not get from here (a new buffer, or limits changed) restarts at the target

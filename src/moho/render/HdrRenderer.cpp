@@ -149,6 +149,11 @@ namespace moho
     return sRenderer;
   }
 
+  bool HdrRenderer::Runs() const noexcept
+  {
+    return ren_Hdr != 0 && mSupported;
+  }
+
   bool HdrRenderer::IsSupported()
   {
     scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
@@ -447,7 +452,8 @@ namespace moho
   bool HdrRenderer::MeterExposure(
     scfa::gal::RenderTarget* const scene,
     scfa::gal::RenderTarget* const mask,
-    const float view[4]
+    const float view[4],
+    const bool area
   )
   {
     const auto now = std::chrono::steady_clock::now();
@@ -463,9 +469,11 @@ namespace moho
     mExposureRestart[head] = false;
     const float step = restart ? 0.0f : seconds;
     const float lowest = std::clamp(ren_HdrAutoMin, 0.1f, 1.0f);
-    const float constants[16] = {
-      0.0f,
-      0.0f,
+    // Params.x: meter only inside the map's outline (Area, head pixels), so the dark beyond a map's edge seen from
+    // far out does not count as a murky frame. Params.y: how far the exposure settles at 1
+    float constants[32] = {
+      area ? 1.0f : 0.0f,
+      mMeterSettle,
       0.0f,
       0.0f,
       mask != nullptr ? 1.0f : 0.0f,
@@ -481,6 +489,23 @@ namespace moho
       std::max(std::clamp(ren_HdrAutoMax, 1.0f, 8.0f), lowest),
       1.0f - std::exp(-kExposureBrighten * step),
     };
+    if (area) {
+      // head pixels, still times w; ordered so that a point inside, in front of the camera, is on every edge's
+      // positive side
+      float at[4][3];
+      for (int k = 0; k < 4; ++k) {
+        const float w = mMeterArea[k * 3 + 2];
+        at[k][0] = (view[0] + 0.5f * view[2]) * w + 0.5f * view[2] * mMeterArea[k * 3];
+        at[k][1] = (view[1] + 0.5f * view[3]) * w - 0.5f * view[3] * mMeterArea[k * 3 + 1];
+        at[k][2] = w;
+      }
+      const float turn = at[0][0] * (at[1][1] * at[2][2] - at[1][2] * at[2][1]) +
+        at[0][1] * (at[1][2] * at[2][0] - at[1][0] * at[2][2]) + at[0][2] * (at[1][0] * at[2][1] - at[1][1] * at[2][0]);
+      for (int k = 0; k < 4; ++k) {
+        const float* const corner = at[turn >= 0.0f ? k : 3 - k];
+        std::copy(corner, corner + 3, constants + 16 + k * 4);
+      }
+    }
     const scfa::gal::RenderProfileScope profile("HdrExposure"); // FAF instrumentation (scfa/gal/RenderProfiler.h)
     scfa::gal::GpuDispatch dispatch{};
     dispatch.program = mExposureProgram.get();
@@ -615,6 +640,20 @@ namespace moho
     return largest.get();
   }
 
+  void HdrRenderer::SetMeterArea(
+    const float* const corners,
+    const float settle
+  ) noexcept
+  {
+    mMeterSettle = settle;
+    mMeterAreaSet = corners != nullptr;
+    if (corners != nullptr) {
+      for (int k = 0; k < 12; ++k) {
+        mMeterArea[k] = corners[k];
+      }
+    }
+  }
+
   void HdrRenderer::EndView()
   {
     if (!mInView) {
@@ -653,7 +692,9 @@ namespace moho
       static_cast<float>(viewSize.x),
       static_cast<float>(viewSize.y),
     };
-    const bool exposure = MeterExposure(scene.get(), mask.get(), view);
+    const bool exposure = MeterExposure(scene.get(), mask.get(), view, mMeterAreaSet);
+    mMeterAreaSet = false;
+    mMeterSettle = 0.0f;
     scfa::gal::RenderTarget* const bloom = Bloom(scene.get());
     if (bloom != nullptr) {
       // the bloom drew into its own levels: the head again, over the view

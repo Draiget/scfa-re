@@ -2201,6 +2201,36 @@ void moho::WRenViewport::RenderWorldView(
   // or not a session was active) additionally renders and clears the viewport's
   // OWN debug canvas (`mDebugCanvas`) and runs cleanup this pass does
   // not cover. Left out rather than guessed.
+  // Added in our engine implementation (ren_HdrAutoExposure): the map's outline as this view projects it, so the meter
+  // leaves out the dark beyond its edge.
+  {
+    const float* meterArea = nullptr;
+    float corners[12]{};
+    const moho::IWldTerrainRes* const meterMap = moho::REN_GetTerrainRes();
+    moho::CHeightField* const meterField =
+      (meterMap != nullptr && meterMap->mMap != nullptr) ? meterMap->mMap->mHeightField.get() : nullptr;
+    if (meterField != nullptr && meterField->Width() > 1 && meterField->Height() > 1 && mCam != nullptr) {
+      const std::int32_t last[2] = {meterField->Width() - 1, meterField->Height() - 1};
+      const VMatrix4& m = mCam->viewProjection;
+      for (int k = 0; k < 4; ++k) {
+        const std::int32_t cx = (k == 1 || k == 2) ? last[0] : 0;
+        const std::int32_t cz = (k >= 2) ? last[1] : 0;
+        const float x = static_cast<float>(cx);
+        const float y = static_cast<float>(*meterField->GetArrayAt(cx, cz)) * (1.0f / 128.0f);
+        const float z = static_cast<float>(cz);
+        corners[k * 3] = x * m.r[0].x + y * m.r[1].x + z * m.r[2].x + m.r[3].x;
+        corners[k * 3 + 1] = x * m.r[0].y + y * m.r[1].y + z * m.r[2].y + m.r[3].y;
+        corners[k * 3 + 2] = x * m.r[0].w + y * m.r[1].w + z * m.r[2].w + m.r[3].w;
+      }
+      meterArea = corners;
+    }
+    // The strategic view is a map to read, not a scene to adapt to: the exposure settles at none from 250 to 700
+    // units of ground across the view, or from 50 to 80 % of the farthest zoom on a small map.
+    const float zoom = worldView->mView->CameraGetZoom();
+    const float farthest = std::max(worldView->mView->GetMaxZoom(), 1.0f);
+    const float settle = std::max((zoom - 250.0f) / 450.0f, (zoom / farthest - 0.5f) / 0.3f);
+    moho::HdrRenderer::Get().SetMeterArea(meterArea, std::clamp(settle, 0.0f, 1.0f));
+  }
   SetViewportToLocalScreen();
   if (moho::CWldSession* const activeSession = moho::WLD_GetActiveSession(); activeSession != nullptr) {
     if (

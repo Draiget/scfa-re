@@ -68,6 +68,13 @@ namespace moho
      */
     void CutInterface();
 
+    /**
+     * The map's outline for this view's exposure meter: its four corners in clip space (x, y, w each), in order round
+     * the map, also those behind the camera; null meters the whole view. `settle` 0 to 1 brings the exposure to none,
+     * for the strategic view. Called before `EndView`.
+     */
+    void SetMeterArea(const float* corners, float settle) noexcept;
+
     /** Whether the float frame is bound now (between `BeginView` and `EndView`): light above white is kept. */
     [[nodiscard]] bool InView() const noexcept
     {
@@ -83,12 +90,15 @@ namespace moho
       }
     };
 
+    /** Whether `ren_Hdr` is on and the last device it was tried on could draw it. */
+    [[nodiscard]] bool Runs() const noexcept;
+
   private:
     [[nodiscard]] bool IsSupported();
     [[nodiscard]] bool EnsureTargets(int width, int height);
     /** Meters the float frame and eases the automatic exposure; whether `mExposure` holds it for this frame. */
     [[nodiscard]] bool
-    MeterExposure(scfa::gal::RenderTarget* scene, scfa::gal::RenderTarget* mask, const float view[4]);
+    MeterExposure(scfa::gal::RenderTarget* scene, scfa::gal::RenderTarget* mask, const float view[4], bool area);
     /** Spreads the float frame's light above white into the bloom levels; the largest one, or null without bloom. */
     [[nodiscard]] scfa::gal::RenderTarget* Bloom(scfa::gal::RenderTarget* scene);
     [[nodiscard]] bool EnsureBloomLevels();
@@ -99,12 +109,16 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mMaskProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mClampProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mRecutProgram;
-    std::shared_ptr<scfa::gal::GpuProgram> mMaskAddProgram; // a later pass: strength added to red
-    std::shared_ptr<scfa::gal::GpuProgram> mMaskCutProgram; // a later pass: cut factors, red kept
+    std::shared_ptr<scfa::gal::GpuProgram> mMaskAddProgram;  // a later pass: strength added to red
+    std::shared_ptr<scfa::gal::GpuProgram> mMaskCutProgram;  // a later pass: cut factors, red kept
     std::shared_ptr<scfa::gal::GpuProgram> mExposureProgram; // compute: the automatic exposure's meter
     // per head (0, 1), each metering its own view: one element, exposure, average, target, written
     std::shared_ptr<scfa::gal::GpuBuffer> mExposure[2];
     bool mExposureRestart[2] = {true, true};
+    // SetMeterArea: the map's corners in normalized device coordinates, and whether they hold this view's
+    float mMeterArea[12]{};
+    bool mMeterAreaSet = false;
+    float mMeterSettle = 0.0f;
     // ren_HdrBloom: halvings of the float frame, the light above white (WideBloomShader.h)
     static constexpr int kBloomLevels = 5;
     struct BloomLevel

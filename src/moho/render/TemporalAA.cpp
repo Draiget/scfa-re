@@ -116,7 +116,6 @@ namespace moho
       mSupported = false;
       mCompute.reset();
       mComposite.reset();
-      mCompositeAlpha.reset();
       mHistory[0].reset();
       mHistory[1].reset();
       mHistoryDistance[0].reset();
@@ -139,16 +138,13 @@ namespace moho
         composite.vertexEntry = "TaaCompositeVS";
         composite.pixelEntry = "TaaCompositePS";
         composite.blend = scfa::gal::GpuBlend::Opaque;
-        composite.colorWriteMask = 0x07U; // alpha is the glow amount and the water mask
+        composite.colorWriteMask = 0x0FU; // alpha is the glow amount
         composite.depthTest = false;
         composite.depthWrite = false;
         composite.cullBackFaces = false;
         mComposite = device->CreateGpuProgram(composite);
-        composite.name = "TemporalAACompositeAlpha";
-        composite.colorWriteMask = 0x0FU; // upscaled: the glow amount and water mask come from the drawn samples
-        mCompositeAlpha = device->CreateGpuProgram(composite);
       }
-      mSupported = mCompute != nullptr && mComposite != nullptr && mCompositeAlpha != nullptr;
+      mSupported = mCompute != nullptr && mComposite != nullptr;
       if (mSupported) {
         scfa::Logf("TAA: on this renderer (ren_Taa)");
       }
@@ -337,7 +333,7 @@ namespace moho
     mDevice->DispatchGpuProgram(dispatch);
 
     scfa::gal::GpuDrawCall draw{};
-    draw.program = upscaled ? mCompositeAlpha.get() : mComposite.get();
+    draw.program = mComposite.get();
     draw.bindings.constants = &constants;
     draw.bindings.constantBytes = sizeof(constants);
     draw.bindings.readBuffers[0] = mHistory[write].get();
