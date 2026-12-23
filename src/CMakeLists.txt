@@ -103,7 +103,7 @@ endforeach()
 
 # --- Compilation ----------------------------------------------------------------------
 target_compile_definitions(scfa_engine PUBLIC
-  WIN32 _WINDOWS WIN32_LEAN_AND_MEAN NOMINMAX
+  WIN32 _WINDOWS WIN32_LEAN_AND_MEAN
   LUAPLUS_LIB LUA_NUMBER=float
   _CRT_SECURE_NO_WARNINGS
   UNICODE _UNICODE)

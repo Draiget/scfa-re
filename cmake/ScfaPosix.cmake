@@ -231,7 +231,7 @@ if(SCFA_ARCH_X64)
 endif()
 
 # The Windows build's engine definitions without the Win32 ones (WIN32,
-# _WINDOWS, WIN32_LEAN_AND_MEAN, NOMINMAX, UNICODE, _CRT_*).
+# _WINDOWS, WIN32_LEAN_AND_MEAN, UNICODE, _CRT_*).
 target_compile_definitions(scfa_sim_settings INTERFACE
   LUAPLUS_LIB LUA_NUMBER=float
   # The server-mode build, as Windows' scfa_engine with SCFA_SERVER_MODE (src/CMakeLists.txt):

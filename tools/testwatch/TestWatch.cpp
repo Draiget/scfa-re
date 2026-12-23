@@ -399,7 +399,7 @@ namespace
           return false;
         }
         // The time of a thread that ended is gone from the more exact number.
-        const std::uint64_t used = (std::max)( // windows.h has a macro max
+        const std::uint64_t used = std::max(
           program.processorTime - last->second.processorTime,
           program.threadsTime > last->second.threadsTime ? program.threadsTime - last->second.threadsTime : 0
         );

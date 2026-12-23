@@ -16,6 +16,14 @@ scfa_setting(standard-only compile "Microsoft's own readings of C++ are off" FOR
   MACOS "-- it has none of them"
   ANDROID "-- it has none of them")
 
+# windows.h defines macros named min and max, and std::max( does not compile then. No check on another system sees that,
+# so it holds for each program of this project, the tools and tests too.
+scfa_setting(no-min-max-macros compile "windows.h leaves the names min and max alone" FOR ours
+  WINDOWS /DNOMINMAX
+  LINUX "-- it has no windows.h"
+  MACOS "-- it has no windows.h"
+  ANDROID "-- it has no windows.h")
+
 scfa_setting(platform-header compile "SCFA_PLATFORM_LINUX and the other names, in every file" FOR own
   WINDOWS /FIplatform/PlatformDefines.h
   LINUX "-include platform/PlatformDefines.h"
