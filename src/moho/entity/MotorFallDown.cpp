@@ -36,7 +36,7 @@ namespace
   constexpr float kFourOverPi = 1.2732395f;
   constexpr float kQuatUpdateThreshold = 0.0001f;
 
-  std::int32_t gRecoveredCScrLuaMetatableFactoryMotorFallDownIndex = 0;
+  [[maybe_unused]] std::int32_t gRecoveredCScrLuaMetatableFactoryMotorFallDownIndex = 0;
 
   /**
    * Resolves and caches RTTI for one `MotorFallDown` lane.

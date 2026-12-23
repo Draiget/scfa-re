@@ -77,6 +77,8 @@ namespace moho
 
     [[nodiscard]] Registry& GetRegistry()
     {
+      // The program can stand at its end when it waits for this thread:
+      // https://github.com/Draiget/scfa-re/issues/913
       static Registry registry;
       return registry;
     }

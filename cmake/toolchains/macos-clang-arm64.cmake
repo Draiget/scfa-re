@@ -10,10 +10,11 @@
 #   SCFA_MACOS_ALLOW_UNPINNED_TOOLCHAIN  ON: accept an Apple clang other than the pinned release
 #                                       (not a parity build).
 #
-# Code generation (what the simulation's results depend on) is in cmake/ScfaCodegen.cmake, shared
+# Code generation (what the simulation's results depend on) is in cmake/settings/exact.cmake, shared
 # with the other toolchains. Here: the target, the tools and the pinned compiler.
 
 include("${CMAKE_CURRENT_LIST_DIR}/scfa-legacy-names.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../ScfaTools.cmake")
 
 set(CMAKE_SYSTEM_NAME Darwin)
 set(CMAKE_SYSTEM_PROCESSOR arm64)
@@ -24,9 +25,15 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET 14.0 CACHE STRING "Oldest macOS the build runs o
 
 # Apple clang from the active Xcode or Command Line Tools (xcrun), the compiler Apple's SDK and
 # libc++ headers are made for.
-set(SCFA_MACOS_PINNED_CLANG_VERSION "17.0.0")
+scfa_tool_of(SCFA_MACOS_PINNED_CLANG_VERSION MACOS clang RELEASE)
 option(SCFA_MACOS_ALLOW_UNPINNED_TOOLCHAIN "Accept an Apple clang release other than the pinned one" OFF)
 list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES SCFA_MACOS_ALLOW_UNPINNED_TOOLCHAIN)
+
+# A Mac can have several: the one with the pinned compiler is taken, also when another one is active.
+if(NOT SCFA_MACOS_ALLOW_UNPINNED_TOOLCHAIN)
+  include("${CMAKE_CURRENT_LIST_DIR}/../ScfaXcode.cmake")
+  scfa_use_xcode("${SCFA_MACOS_PINNED_CLANG_VERSION}")
+endif()
 
 # SDKROOT is left out of these queries: one left in the environment by another tool can name another Xcode's SDK.
 set(_scfa_xcrun "${CMAKE_COMMAND}" -E env --unset=SDKROOT xcrun)
@@ -42,29 +49,30 @@ set(CMAKE_CXX_COMPILER "${_scfa_clangxx}")
 # fails the link ("tapi error: malformed file ... unknown architecture arm64e"), as after a macOS update brings newer
 # Command Line Tools. The name without a version (MacOSX.sdk) stays valid when that Xcode updates. -D
 # CMAKE_OSX_SYSROOT=<path> names another.
+# FORCE: a build folder from before this line has the name in its cache, and nothing behind it.
 if(NOT CMAKE_OSX_SYSROOT)
   execute_process(COMMAND ${_scfa_xcrun} --show-sdk-path OUTPUT_VARIABLE _scfa_sdk OUTPUT_STRIP_TRAILING_WHITESPACE)
   if(NOT IS_DIRECTORY "${_scfa_sdk}")
     message(FATAL_ERROR "xcrun names no macOS SDK beside ${_scfa_clangxx}: reinstall that Xcode or the Command Line "
                         "Tools, or name one with -DCMAKE_OSX_SYSROOT=<path>")
   endif()
-  set(CMAKE_OSX_SYSROOT "${_scfa_sdk}" CACHE PATH "The macOS SDK, from the compiler's Xcode or Command Line Tools")
+  set(CMAKE_OSX_SYSROOT "${_scfa_sdk}" CACHE PATH "The macOS SDK, from the compiler's Xcode or Command Line Tools" FORCE)
 endif()
 
 execute_process(COMMAND "${_scfa_clangxx}" --version OUTPUT_VARIABLE _scfa_clang_banner OUTPUT_STRIP_TRAILING_WHITESPACE)
 string(REGEX MATCH "Apple clang version ([0-9]+\\.[0-9]+\\.[0-9]+)" _scfa_clang_match "${_scfa_clang_banner}")
 if(NOT CMAKE_MATCH_1 STREQUAL SCFA_MACOS_PINNED_CLANG_VERSION)
   if(SCFA_MACOS_ALLOW_UNPINNED_TOOLCHAIN)
-    message(WARNING "Apple clang ${CMAKE_MATCH_1} (pinned ${SCFA_MACOS_PINNED_CLANG_VERSION}): this is not a parity build.")
+    message(NOTICE "NOTE: Apple clang ${CMAKE_MATCH_1} (pinned ${SCFA_MACOS_PINNED_CLANG_VERSION}): this is not a parity build.")
   else()
-    message(FATAL_ERROR "Apple clang ${CMAKE_MATCH_1} differs from the pinned ${SCFA_MACOS_PINNED_CLANG_VERSION}: "
-                        "install that Xcode or set SCFA_MACOS_ALLOW_UNPINNED_TOOLCHAIN=ON.")
+    set(_scfa_active "${CMAKE_MATCH_1}")
+    scfa_find_xcode(_scfa_xcode _scfa_others "${SCFA_MACOS_PINNED_CLANG_VERSION}")
+    message(FATAL_ERROR "Apple clang ${_scfa_active} differs from the pinned ${SCFA_MACOS_PINNED_CLANG_VERSION}, and no "
+                        "Xcode in /Applications has that one (${_scfa_others}): install one that has it "
+                        "(https://xcodereleases.com) beside yours, or set SCFA_MACOS_ALLOW_UNPINNED_TOOLCHAIN=ON.")
   endif()
 endif()
 
-# Release optimises as the Windows builds' /O2 does (CMake's GNU default is -O3).
-set(CMAKE_C_FLAGS_RELEASE_INIT "-O2 -DNDEBUG")
-set(CMAKE_CXX_FLAGS_RELEASE_INIT "-O2 -DNDEBUG")
 foreach(_kind EXE SHARED MODULE)
   set(CMAKE_${_kind}_LINKER_FLAGS_INIT "-pthread")
 endforeach()

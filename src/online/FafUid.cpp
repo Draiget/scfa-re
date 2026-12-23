@@ -91,7 +91,7 @@ namespace scfa::online
     {
       std::string out = "\"";
       for (std::size_t at = 0; at < text.size(); ++at) {
-        switch (const char c = text[at]) {
+        switch (text[at]) {
         case '"':
           out += "\\\"";
           break;
@@ -139,7 +139,7 @@ namespace scfa::online
     {
       std::string_view name;
       const std::string* text = nullptr;
-      std::vector<Member> members;
+      std::vector<Member> members = {}; // empty for a text
     };
 
     /** jsoncpp 1.9's styled writer (tab indentation): `members` must already be in byte order. */

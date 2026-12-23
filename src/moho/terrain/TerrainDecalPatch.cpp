@@ -28,13 +28,6 @@ bool ScfaDecalQuadClear(float weight)
 
     constexpr const char* kTargets[] = {"DecalsPS", "DecalAlbedoXP"};
 
-    bool IsIdentChar(
-      const char c
-    )
-    {
-      return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_';
-    }
-
     std::string Trim(
       std::string_view text
     )

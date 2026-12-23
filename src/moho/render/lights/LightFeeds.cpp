@@ -101,7 +101,10 @@ namespace moho::lights
           }
         }
       }
-    } gWarmup; // joined at exit
+    };
+    // The program can stand at its end when it waits for these threads:
+    // https://github.com/Draiget/scfa-re/issues/913
+    WarmupThreads gWarmup;
     std::atomic<int> gWarmupPending{0};
     std::atomic<int> gLitEffects{0}; // bit 0: the mesh effect in use has the light pass, bit 1: the terrain effect
     int gWarmupState = 0;            // 0 not started, 1 running, 2 done (the swap may go on)

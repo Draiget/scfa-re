@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-#include <atomic>
+#include <latch>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -107,11 +107,10 @@ namespace
       mounts.push_back(moho::SVFSMountPoint(zip.string().c_str(), "/units"));
       moho::CVFSImpl vfs(mounts, root);
 
-      std::atomic<int> ready{0};
+      std::latch start(2);
       fa::vector<fa::string> listed[2];
       const auto search = [&](const int which) {
-        ready.fetch_add(1);
-        while (ready.load() < 2) {}
+        start.arrive_and_wait();
         vfs.EnumerateFiles("/units/", "*.bp", true, &listed[which]);
       };
       std::thread other(search, 1);

@@ -19,17 +19,16 @@ fun git(vararg args: String): String =
         workingDir = repoRoot
     }.standardOutput.asText.get().trim()
 
-// The NDK the engine is built with (cmake/toolchains/android-pins.cmake): AGP strips the libraries with that NDK's
-// llvm-strip.
-val androidPins: String = repoRoot.resolve("cmake/toolchains/android-pins.cmake").readText()
-fun androidPin(name: String): String =
-    Regex("""set\($name\s+"?([^")\s]+)"?\)""").find(androidPins)?.groupValues?.get(1)
-        ?: throw GradleException("cmake/toolchains/android-pins.cmake sets no $name")
+// The NDK the engine is built with, the row ANDROID ndk of cmake/settings/tools.cmake: AGP strips the libraries with that
+// NDK's llvm-strip.
+val pinnedNdk: String = Regex("""(?m)^scfa_tool\(ANDROID ndk RELEASE ([0-9.]+)$""")
+    .find(repoRoot.resolve("cmake/settings/tools.cmake").readText())?.groupValues?.get(1)
+    ?: throw GradleException("cmake/settings/tools.cmake has no row ANDROID ndk")
 
 android {
     namespace = "dev.draiget.scfare"
     compileSdk = 35
-    ndkVersion = androidPin("SCFA_ANDROID_PINNED_NDK_REVISION")
+    ndkVersion = pinnedNdk
 
     defaultConfig {
         applicationId = "dev.draiget.scfare"
@@ -88,7 +87,7 @@ val prepareMapJava by tasks.registering(Exec::class) {
     val script = rootDir.resolve("map_java.py")
     inputs.file(script)
     inputs.property("abi", scfaAbi)
-    inputs.property("ndk", androidPin("SCFA_ANDROID_PINNED_NDK_REVISION"))
+    inputs.property("ndk", pinnedNdk)
     outputs.dir(mapJava)
     commandLine(if (File.separator == "\\") "python" else "python3", script, scfaAbi, mapJava.get().asFile)
 }

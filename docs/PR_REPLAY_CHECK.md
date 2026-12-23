@@ -73,6 +73,8 @@ Every replay here plays back on master with every recorded checksum matching, so
 
 ## Playing a replay
 
+`scfa test replays release` does steps 1 to 4 for a few of these games on its own: it builds the game without a window, gets the games and the data of their version, plays them and writes a report. Run it after a change to the simulation, a container, the network code or the replay code: it shows early whether the game still computes the same. A pull request's table still needs the x64 and x86 builds.
+
 1. **Build** your branch for both architectures: `.\build.ps1 -Arch both -Name main_test` copies the x64 build to `C:\ProgramData\FAForever\bin_x64\main_test.exe` and the x86 build to `C:\ProgramData\FAForever\bin\main_test_x86.exe`. Play each replay with both.
 2. **Download and convert** the replay. The engine reads `.scfareplay`; the vault serves `.fafreplay`:
 

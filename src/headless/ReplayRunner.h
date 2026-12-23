@@ -6,9 +6,11 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
+#include "headless/KeyframeFile.h"
 #include "headless/LiveLockstep.h"
 #include "moho/sim/SimBeatTimes.h"
 
@@ -112,9 +114,10 @@ namespace scfa::headless
     int keyframeFirst = 0;          // with `keyframeEvery`, when > 0: the beat of the first save
     std::string keyframeDir;        // with `keyframeEvery`: where the keyframe files go
     bool keyframePrepare = false;
-    bool keyframeKeep = false;          // with `keyframeEvery`: keep the files after measuring them
-    std::string resumeFrom;             // when set: a keyframe of this replay; the run continues from it
-    std::function<bool(int)> stopAfter; // when set: asked after each packet's beat; true ends the run there
+    std::optional<SKeyframeLimits> keyframeLimits; // with `keyframeEvery`: packed as it is saved, whole or not at all
+    bool keyframeKeep = false;                     // with `keyframeEvery`: keep the files after measuring them
+    std::string resumeFrom;                        // when set: a keyframe of this replay; the run continues from it
+    std::function<bool(int)> stopAfter;            // when set: asked after each packet's beat; true ends the run there
     std::map<int, std::string>* keyframeIndex =
       nullptr; // with `keyframeEvery`: files by the beat they restore, across runs
     bool tearDown =

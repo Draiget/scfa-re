@@ -40,7 +40,6 @@ concurrency:
 
 env:
   GAME_VERSION: ${{ inputs.game_version || (github.event.schedule == '53 4 * * 4' && '3835') || '3840' }}
-  PYTHON_VERSION: "3.14"
 
 jobs:
   corpus:
@@ -49,8 +48,9 @@ jobs:
     outputs:
       buckets: ${{ steps.buckets.outputs.buckets }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           sparse-checkout: tools/parity-data
       - id: buckets
         run: |
@@ -67,21 +67,21 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - id: have
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: game
           key: game-${{ env.GAME_VERSION }}
           lookup-only: true
       - if: steps.have.outputs.cache-hit != 'true'
-        uses: actions/checkout@v7
-      - if: steps.have.outputs.cache-hit != 'true'
-        uses: actions/setup-python@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: ${{ env.PYTHON_VERSION }}
+          persist-credentials: false
+      - if: steps.have.outputs.cache-hit != 'true'
+        uses: $/.github/actions/python
       - if: steps.have.outputs.cache-hit != 'true'
         run: python tools/parity-data/prewarm.py game --game-version "$GAME_VERSION" --out game
       - if: steps.have.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: game
           key: game-${{ env.GAME_VERSION }}
@@ -98,7 +98,7 @@ jobs:
       deployment: false
     steps:
       - id: have
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: retail.enc
           key: retail-${{ vars.PARITY_RETAIL_ID }}
@@ -130,7 +130,7 @@ jobs:
           fi
           rm retail.tar.xz
       - if: steps.have.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: retail.enc
           key: retail-${{ vars.PARITY_RETAIL_ID }}
@@ -146,12 +146,12 @@ jobs:
       matrix:
         bucket: ${{ fromJSON(needs.corpus.outputs.buckets) }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: ${{ env.PYTHON_VERSION }}
+          persist-credentials: false
+      - uses: $/.github/actions/python
       - id: restore
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: cache/replays
           key: replays-${{ env.GAME_VERSION }}-b${{ matrix.bucket }}-latest
@@ -169,12 +169,12 @@ jobs:
       - if: >
           always() && steps.count.outputs.count != '0' &&
           steps.restore.outputs.cache-matched-key != format('replays-{0}-b{1}-n{2}', env.GAME_VERSION, matrix.bucket, steps.count.outputs.count)
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: cache/replays
           key: replays-${{ env.GAME_VERSION }}-b${{ matrix.bucket }}-n${{ steps.count.outputs.count }}
       - if: always() && steps.count.outputs.count != '0'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: index-b${{ matrix.bucket }}
           path: cache/replays/index.jsonl
@@ -187,17 +187,17 @@ jobs:
     if: github.repository == 'Draiget/scfa-re' && (always() && needs.replays.result != 'cancelled')
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - uses: actions/download-artifact@v8
+          persist-credentials: false
+      - uses: $/.github/actions/python
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: index-*
           path: index
       # A cache entry matches only a restore with the same path lines: these are the save steps'.
       - id: maps
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             cache/maps
@@ -205,7 +205,7 @@ jobs:
           key: maps-${{ env.GAME_VERSION }}-latest
           restore-keys: maps-${{ env.GAME_VERSION }}-
       - id: m28
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             cache/m28
@@ -229,7 +229,7 @@ jobs:
       - if: >
           always() && steps.count.outputs.maps != '0' &&
           steps.maps.outputs.cache-matched-key != format('maps-{0}-s{1}', env.GAME_VERSION, steps.count.outputs.maps)
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             cache/maps
@@ -238,7 +238,7 @@ jobs:
       - if: >
           always() && steps.count.outputs.m28 != '0' &&
           steps.m28.outputs.cache-matched-key != format('m28-{0}-n{1}', env.GAME_VERSION, steps.count.outputs.m28)
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             cache/m28
@@ -246,7 +246,7 @@ jobs:
           key: m28-${{ env.GAME_VERSION }}-n${{ steps.count.outputs.m28 }}
       # Saved every run: a cache key is written once, so the run number keeps it new.
       - if: steps.fetch.outputs.indexed != '0'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: cache/index
           key: index-${{ env.GAME_VERSION }}-r${{ github.run_number }}

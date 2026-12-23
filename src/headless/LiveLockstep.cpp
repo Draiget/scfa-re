@@ -152,6 +152,7 @@ namespace scfa::headless
       double nextLinkLog = 0.0;
     };
 
+    // Stopped before the end by `EndProcess` (HeadlessMain.cpp), after which nothing is destroyed.
     std::unique_ptr<SLive> sLive;
 
     [[nodiscard]] double SecondsSince(

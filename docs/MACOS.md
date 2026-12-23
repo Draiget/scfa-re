@@ -1,13 +1,32 @@
 # Forged Alliance (scfa-re) on a Mac
 
-scfa-re has no macOS download yet, so the Mac app is built on your Mac from the source, once per release. The result is a normal app, **Forged Alliance (scfa-re)**, in Applications with the project's icon in the Dock. FAF's client isn't needed: the app downloads FAF's game files itself the first time it opens. The macOS client is still in progress (#273), so expect rough edges.
+Each [release](https://github.com/Draiget/scfa-re/releases/latest) has the Mac app, `scfa-engine-<version>-macos-arm64.zip`: **Forged Alliance (scfa-re)**, one app for every Apple processor. You can also build it yourself from the source. FAF's client isn't needed: the app downloads FAF's game files itself the first time it opens. The macOS client is still in progress (#273), so expect rough edges.
 
 > Build it for yourself; hand out only the releases. The app you build is for your own Mac: the [licence](../LICENSE) lets you build and run the engine, but only the project's own signed releases may be passed on to others.
 
+## Install a release
+
+1. Download `scfa-engine-<version>-macos-arm64.zip` from the [latest release](https://github.com/Draiget/scfa-re/releases/latest). `shasum -a 256 <file>` gives the number that `SHA256SUMS.txt` has for it.
+2. Double-click it, which unpacks it, and move **Forged Alliance (scfa-re)** into Applications.
+3. Open it. The first start is described under [Play](#play).
+
+The app does not update itself: install the next release over it in the same way. Your settings and FAF's files stay.
+
+### Opening it the first time
+
+The release's notes say whether Apple has checked the app. When it has not, macOS says that it cannot check who made it, and does not open it. If you trust this project, Apple's own way is:
+
+1. Try to open the app once, and close the message.
+2. Open **System Settings** and click **Privacy & Security**.
+3. Scroll down and click **Open Anyway**. The button is there for about an hour after you tried.
+4. Confirm it. From then on the app opens like any other.
+
+[Safely open apps on your Mac](https://support.apple.com/en-us/102445) is Apple's page on this, with the risks. Do it only for a file from this project's [Releases](https://github.com/Draiget/scfa-re/releases) page whose SHA-256 is right, and leave the protection of your Mac on for everything else.
+
 ## You need
 
-- An Apple silicon Mac (M1 or later) with macOS 14 or newer, and room for the build: it compiles DXC and FFmpeg as well as the engine.
-- Apple clang 17.0.0, the compiler the project pins so that games play out bit for bit as on other players' computers: Xcode 16.4 to 26.3 or their Command Line Tools. On a macOS that none of those run on, see [Another compiler](#another-compiler).
+- An Apple silicon Mac (M1 or later) with macOS 14 or newer.
+- To build the app: room for DXC and FFmpeg, which it compiles as well as the engine, and the Apple clang of the row `MACOS clang` in [`cmake/settings/tools.cmake`](../cmake/settings/tools.cmake), or [the Xcode that has it](https://xcodereleases.com/). The project pins it so that games play out bit for bit as on other players' computers. With another one, see [Another compiler](#another-compiler).
 - **Supreme Commander: Forged Alliance** from Steam or GOG, with its files on this Mac ([Getting the game files](#getting-the-game-files)).
 - A free [FAF account](https://www.faforever.com).
 
@@ -21,14 +40,15 @@ cd scfa-re
 tools/release/macos/build.sh --open
 ```
 
-[tools/release/macos/build.sh](../tools/release/macos/build.sh) gets what the build needs (Apple's Command Line Tools: macOS opens their installer, then run it again; CMake and Ninja from Homebrew, or a private copy when Homebrew isn't there), builds the app in `build/macos-client` and copies it into Applications (`~/Applications` when `/Applications` isn't writable). `--open` starts it afterwards; `--help` lists the other options.
+[tools/release/macos/build.sh](../tools/release/macos/build.sh) gets what the build needs (Apple's Command Line Tools: macOS opens their installer, then run it again; CMake and Ninja from Homebrew, or a private copy when Homebrew isn't there), makes the app with `scfa package` and copies it into Applications (`~/Applications` when `/Applications` isn't writable). `--open` starts it afterwards; `--help` lists the other options.
 
-The same app from CMake alone, without the installing:
+The same app without the installing:
 
 ```sh
-cmake --preset macos-clang-arm64-release -B build/macos-client -DSCFA_POSIX_CLIENT=ON
-cmake --build build/macos-client --target scfa_macos_app
+scfa package
 ```
+
+It is then in `tmp/release/macos-arm64`, with the settings that every download has: [The game that people download](BUILDING.md#the-game-that-people-download).
 
 ### Playing with others
 
@@ -89,13 +109,13 @@ The engine needs Forged Alliance's data: its `gamedata`, `fonts`, `sounds`, `mov
 
 - **The app quits at once, or shows a dialog about a missing file:** read `~/Library/Logs/scfa-re/launcher.log` and `game.log`. After a crash, a `scfa_crash_<date>.txt` sits in the same folder: attach it and `game.log` to an [issue](https://github.com/Draiget/scfa-re/issues) and say it is the macOS build.
 - **FAF's sign-in code expired, or the download stopped:** open the app again. Files that already finished are kept.
-- **"Apple clang X differs from the pinned 17.0.0":** see [Another compiler](#another-compiler).
+- **"Apple clang X differs from the pinned Y":** see [Another compiler](#another-compiler).
 - **`ld: tapi error: malformed file ... unknown architecture arm64e`:** the compiler and the macOS SDK came from different Xcodes, for example after a macOS update brought newer Command Line Tools. The build takes the SDK from the compiler's own Xcode, so this means `-DCMAKE_OSX_SYSROOT` names another one: leave it out.
-- **macOS says the app is from an unidentified developer:** it is signed for your Mac only; right-click it, choose **Open**, and confirm.
+- **macOS does not open the app:** Apple has not checked it. [Opening it the first time](#opening-it-the-first-time) has the steps.
 
 ### Another compiler
 
-`tools/release/macos/build.sh --unpinned` builds with whatever Apple clang the active Xcode has. The app works, but the simulation may then differ from other players' in replays and multiplayer. To get the pinned compiler, install Xcode 16.4 (or 26.0 to 26.3) and select it: `sudo xcode-select -s /Applications/Xcode_16.4.app`. Apple supports none of those on macOS 27; #827 tracks a compiler for it.
+`tools/release/macos/build.sh --unpinned` builds with whatever Apple clang the active Xcode has. The app works, but the simulation may then differ from other players' in replays and multiplayer. To get the pinned compiler, put an Xcode that [has it](https://xcodereleases.com/) into `/Applications`, beside yours and under a name of its own, such as `Xcode_<version>.app`. Every build finds it there and says so; which one is active on your Mac stays as it is.
 
 ## What the app holds
 
@@ -108,9 +128,9 @@ The build makes it with `cmake/ScfaMacosApp.cmake`:
 | `MacOS/server` | the server the game starts to host a game On my PC |
 | `MacOS/scfa-re-setup` | downloads FAF's game files after a FAF sign-in (`scfa-re-setup --help`) |
 | `MacOS/libMoltenVK.dylib`, `libdxcompiler.dylib` | Vulkan on Metal, and the shader compiler |
-| `MacOS/scfa`, `scfa-lua.nx2` | the engine's own Lua and FAF interface fixes |
+| `Resources/scfa`, `scfa-lua.nx2`, `scfa-ui.nx2` | the engine's own data, FAF interface fixes and pictures, with links in `MacOS`, where the engine looks for them |
 | `Resources/AppIcon.icns`, `Info.plist` | the icon (`docs/images/logo.png`) and the version |
 
-CMake options: `SCFA_MACOS_APP_NAME` (the app's name), `SCFA_MACOS_APP_SERVER=OFF` (no server), `SCFA_MACOS_SIGN_IDENTITY` (`-` signs for this Mac only; a Developer ID identity also turns on the hardened runtime that notarization asks for, not tried yet: #272).
+CMake options, which `release` takes as `-D<name>=<value>`: `SCFA_MACOS_APP_NAME` (the app's name), `SCFA_MACOS_APP_SERVER=OFF` (no server), `SCFA_MACOS_SIGN_IDENTITY` (`-` signs it for no one in particular; a Developer ID also turns on the hardened runtime that notarization asks for). [The Mac app](../tools/release/README.md#the-mac-app) says how a release is signed.
 
 The build scripts started from ones Warren wrote for his own Mac.

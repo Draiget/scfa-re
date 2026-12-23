@@ -46,6 +46,7 @@ namespace moho
 
     SteamService& Service()
     {
+      // Stopped before the end by `STEAM_Stop`.
       static SteamService service;
       return service;
     }

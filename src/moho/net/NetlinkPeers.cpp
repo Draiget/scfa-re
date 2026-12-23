@@ -588,6 +588,7 @@ namespace moho
     EngineLinks& Links()
     {
       gNetLinkTrafficLog = LogLinkTraffic;
+      // Stopped before the end by `NETLINK_Shutdown`.
       static EngineLinks links;
       return links;
     }

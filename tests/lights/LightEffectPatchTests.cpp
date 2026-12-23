@@ -72,7 +72,7 @@ namespace
 
   void TestRefusesUnknownText()
   {
-    for (const std::string original :
+    for (const std::string& original :
          {std::string(),
           std::string("float4 main() : COLOR { return 0; }\n"),
           std::string("technique Foo < int a = 1; > { pass P0 { } }\n")}) {

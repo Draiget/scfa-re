@@ -14,7 +14,7 @@
 #                                     the pinned release (not a parity build).
 #
 # Code generation (what the simulation's results depend on) is in
-# cmake/ScfaCodegen.cmake, shared with the Windows toolchains. Here: the tools,
+# cmake/settings/exact.cmake, shared with the Windows toolchains. Here: the tools,
 # the C++ library (libc++, linked statically: plan D9) and the linker.
 
 include("${CMAKE_CURRENT_LIST_DIR}/scfa-legacy-names.cmake")
@@ -33,7 +33,8 @@ set(SCFA_LINUX_LLVM_ROOT "${SCFA_LINUX_LLVM_ROOT}" CACHE PATH "LLVM install root
 option(SCFA_LINUX_ALLOW_UNPINNED_TOOLCHAIN "Accept a clang or glibc release other than the pinned one" OFF)
 
 if(NOT EXISTS "${SCFA_LINUX_LLVM_ROOT}/bin/clang++")
-  message(FATAL_ERROR "clang++ not found under SCFA_LINUX_LLVM_ROOT=${SCFA_LINUX_LLVM_ROOT}")
+  message(FATAL_ERROR "clang++ not found under SCFA_LINUX_LLVM_ROOT=${SCFA_LINUX_LLVM_ROOT}. On Ubuntu 22.04 this "
+                      "installs the pinned one:\n  bash tools/linux/toolchain.sh --client")
 endif()
 
 # --- Pins ---------------------------------------------------------------------------------
@@ -54,10 +55,11 @@ if(NOT _scfa_glibc_version STREQUAL SCFA_LINUX_PINNED_GLIBC_VERSION)
 endif()
 if(_scfa_pin_problems)
   if(SCFA_LINUX_ALLOW_UNPINNED_TOOLCHAIN)
-    message(WARNING "Unpinned Linux toolchain:${_scfa_pin_problems} this is not a parity build.")
+    message(NOTICE "NOTE: Unpinned Linux toolchain:${_scfa_pin_problems} this is not a parity build.")
   else()
-    message(FATAL_ERROR "Linux toolchain differs from cmake/toolchains/linux-clang-pins.cmake:${_scfa_pin_problems} "
-                        "install the pinned release or set SCFA_LINUX_ALLOW_UNPINNED_TOOLCHAIN=ON.")
+    message(FATAL_ERROR "Linux toolchain differs from cmake/settings/tools.cmake:${_scfa_pin_problems} "
+                        "install the pinned release, on Ubuntu 22.04 with\n  bash tools/linux/toolchain.sh --client\n"
+                        "or set SCFA_LINUX_ALLOW_UNPINNED_TOOLCHAIN=ON.")
   endif()
 endif()
 
@@ -76,7 +78,3 @@ set(CMAKE_CXX_STANDARD_LIBRARIES_INIT "-Wl,--start-group -l:libc++.a -l:libc++ab
 foreach(_kind EXE SHARED MODULE)
   set(CMAKE_${_kind}_LINKER_FLAGS_INIT "-fuse-ld=lld -stdlib=libc++ -static-libstdc++ -pthread")
 endforeach()
-
-# Release optimises as the Windows builds' /O2 does (CMake's GNU default is -O3).
-set(CMAKE_C_FLAGS_RELEASE_INIT "-O2 -DNDEBUG")
-set(CMAKE_CXX_FLAGS_RELEASE_INIT "-O2 -DNDEBUG")

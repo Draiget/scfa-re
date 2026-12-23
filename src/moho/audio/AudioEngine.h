@@ -68,7 +68,7 @@ namespace moho
     "XACT runtime renderer offset mismatch"
   );
 
-  class IXACTSoundBank
+  class [[clang::lto_visibility_public]] IXACTSoundBank
   {
   public:
     /**
@@ -99,7 +99,7 @@ namespace moho
     virtual void __stdcall Destroy() = 0;
   };
 
-  class IXACTCue
+  class [[clang::lto_visibility_public]] IXACTCue
   {
   public:
     /**
@@ -147,14 +147,14 @@ namespace moho
     virtual std::int32_t __stdcall SetVariable(std::uint16_t variableIndex, float value) = 0;
   };
 
-  class IXACTWaveBank
+  class [[clang::lto_visibility_public]] IXACTWaveBank
   {
   public:
     /** VTable slot 0. */
     virtual void __stdcall Destroy() = 0;
   };
 
-  class IXACTEngine
+  class [[clang::lto_visibility_public]] IXACTEngine
   {
   public:
     /**

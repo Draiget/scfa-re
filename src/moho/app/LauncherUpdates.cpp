@@ -223,8 +223,11 @@ namespace
     }
   };
 
+  // Stopped before the end by `UPDATES_Shutdown`.
   Task gUpdate;
+  // Stopped before the end by `UPDATES_Shutdown`.
   Task gFiles;
+  // Stopped before the end by `UPDATES_Shutdown`.
   Task gLatest; ///< FAF's latest game files staged for the next start (FafGameFiles_Update)
 
   /** Starts `work` on its own thread unless `task` is busy; its answer is the task's result, or why it failed. */

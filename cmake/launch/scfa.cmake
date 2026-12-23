@@ -1,0 +1,228 @@
+# scfa <command> [--dry-run] [arguments]
+#
+# One command each to check this machine, build, test, debug and start the
+# engine, from any folder. Without a shell:
+#   cmake -P cmake/launch/scfa.cmake -- <command> [--dry-run] [arguments]
+#
+#   help <command>   everything about one command: its arguments, where its
+#                    results and logs are, its exit status. <command> --help and
+#                    <command> -h are the same
+#   --dry-run        right after the command, or after its kind of build: prints
+#                    the programs it would run and runs none. Further behind it
+#                    is a word for the game or for ctest
+#   --quiet          right after the command: one line when a step starts and one when it ends;
+#                    after a failure what failed, and which log has the rest. So
+#                    it is by itself when the output goes to no terminal, but to
+#                    a script or an agent
+#   --verbose        shows everything there as well
+#
+# Each command prints the programs it runs, ready to copy. None asks a question,
+# except that `clean` waits for Return after a double click before it deletes.
+# None sets a time limit, though some of the engine's tests have one of their
+# own. A second command in the same build folder waits for the first. When a step
+# fails, the last lines name it and the exit status is that step's. Paths in the
+# arguments are read from the checkout's folder, whatever the current one is.
+
+# Engine addition: https://github.com/Draiget/scfa-re/issues/610
+#
+# The comment above is what `help` prints; this file reads the command line and starts the command.
+#
+# A command is:
+# - cmake/launch/commands/<command>.cmake: a comment that documents it, which `help <command>` prints, and the function
+#   scfa_<command>, made of the steps in cmake/launch/steps.cmake. Nothing in it names a system.
+# - its row in README.md, and its file to double-click in each launch/<system>/ unless it is of use only in a terminal
+# A part of a command that needs a documentation of its own, like `test races`, is a command with two words: the file
+# cmake/launch/commands/test/races.cmake, the function scfa_test_races, test-races.command.
+# `test` finds its parts by these files, and `check` what the workflows run by the files in cmake/launch/checks.
+#
+# A system is:
+# - cmake/launch/systems/<os>.cmake: what the commands need to know about it
+# - its build presets in CMakePresets.json, <os>-<arch>-<profile>, which hold every build setting
+# - launch/<os>/, with a file to double-click for each command
+#
+# GUARDED(behaviour): these parts, for each command and each system.
+#   Why: a command that one system lacks without a word, or that no guide names, is found by whoever needs it.
+#   Guard: tests/launch/CommandRules.cpp fails when a part is missing. Nothing else lists the commands or the systems.
+#   To change it: docs/rules/one-command-does-each-task.md
+
+cmake_minimum_required(VERSION 3.25)
+
+get_filename_component(SCFA_ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+include("${CMAKE_CURRENT_LIST_DIR}/../ScfaGlob.cmake")
+include("${SCFA_ROOT}/cmake/ScfaGitVariables.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/steps.cmake")
+
+# What a person types to start a command, for the hints: scfa, which was started so, tells it.
+set(SCFA_COMMAND ${SCFA_COMMAND_NAME})
+if(NOT "$ENV{SCFA_COMMAND}" STREQUAL "")
+  cmake_path(SET SCFA_COMMAND NORMALIZE "$ENV{SCFA_COMMAND}")
+  if("$ENV{SCFA_COMMAND}" MATCHES "^\\.[/\\]") # without it no shell but cmd finds the file
+    string(PREPEND SCFA_COMMAND "./")
+  endif()
+  if(CMAKE_HOST_WIN32) # as cmd takes it
+    file(TO_NATIVE_PATH "${SCFA_COMMAND}" SCFA_COMMAND)
+    set(SCFA_CMD_QUOTES ON)
+  endif()
+  scfa_command_line(SCFA_COMMAND "${SCFA_COMMAND}")
+endif()
+
+# ---- Help ----
+
+include("${CMAKE_CURRENT_LIST_DIR}/help.cmake")
+
+# Sets <out> to one line for each command: the first of its documentation, "<command> <arguments>: <what it does>".
+function(scfa_command_list out)
+  scfa_glob_pattern(pattern "${SCFA_ROOT}")
+  file(GLOB_RECURSE files "${pattern}/cmake/launch/commands/*.cmake")
+  set(lines "")
+  foreach(file IN LISTS files)
+    scfa_documentation("${file}" text)
+    string(REGEX MATCH "^[^\n]+" line "${text}")
+    list(APPEND lines "${line}")
+    string(REGEX MATCH "\nGroup: +([^\n]+)" _ "${text}")
+    set("group_${line}" "${CMAKE_MATCH_1}")
+  endforeach()
+  set(column 0)
+  foreach(line IN LISTS lines)
+    string(FIND "${line}" ": " colon)
+    if(colon GREATER column)
+      set(column ${colon})
+    endif()
+  endforeach()
+  set(text "")
+  foreach(group IN LISTS SCFA_GROUPS)
+    string(APPEND text "\n${group}:")
+    foreach(line IN LISTS lines)
+      if(NOT group_${line} STREQUAL group)
+        continue()
+      endif()
+      string(FIND "${line}" ": " colon)
+      math(EXPR gap "${column} - ${colon} + 2")
+      string(REPEAT " " ${gap} gap)
+      string(REGEX REPLACE "^([^:]*): " "\\1${gap}" line "${line}")
+      string(APPEND text "\n  ${line}")
+    endforeach()
+  endforeach()
+  string(STRIP "${text}" text)
+  set(${out} "${text}" PARENT_SCOPE)
+endfunction()
+
+# Prints the documentation of <command>, or with "" this file's and the commands.
+function(scfa_help command)
+  if(command STREQUAL "")
+    scfa_documentation("${CMAKE_CURRENT_FUNCTION_LIST_FILE}" text)
+    scfa_command_list(commands)
+    scfa_path_hint(hint)
+    if(hint)
+      string(REPLACE "from any folder. Without a shell:" "from any folder.\n${hint}.\nWithout a shell:" text "${text}")
+    endif()
+    scfa_print("${text}\n\n${commands}")
+  else()
+    scfa_command_file("${command}" file)
+    scfa_documentation("${file}" text)
+    scfa_print("${text}")
+  endif()
+endfunction()
+
+# Sets <out> to the file of <command>; ends the script when there is none.
+function(scfa_command_file command out)
+  string(REPLACE " " "/" file "${command}")
+  set(file "${SCFA_ROOT}/cmake/launch/commands/${file}.cmake")
+  if(NOT command MATCHES "^[a-z0-9]+( [a-z0-9]+)?$" OR NOT EXISTS "${file}")
+    scfa_command_list(commands)
+    scfa_unpack(command "${command}")
+    message("Unknown command: ${command}\n\n${commands}")
+    scfa_exit(2)
+  endif()
+  set(${out} "${file}" PARENT_SCOPE)
+endfunction()
+
+# ---- Arguments ----
+
+set(SCFA_DRY_RUN OFF)
+# From scfa, which knows whether a person reads this in a terminal, or from the command that started this one.
+set(output "$ENV{SCFA_OUTPUT}")
+set(command "")
+set(arguments "")
+set(after OFF)
+math(EXPR last "${CMAKE_ARGC} - 1")
+foreach(index RANGE ${last})
+  set(argument "${CMAKE_ARGV${index}}")
+  if(NOT after)
+    if(argument STREQUAL "--")
+      set(after ON)
+    endif()
+  elseif(argument STREQUAL "--dry-run" AND (arguments STREQUAL "" OR arguments IN_LIST SCFA_KINDS))
+    set(SCFA_DRY_RUN ON) # before the command, right after it or after its kind; later it is the game's or ctest's
+  elseif(argument MATCHES "^--(quiet|verbose)$" AND arguments STREQUAL "")
+    set(output "${CMAKE_MATCH_1}")
+  elseif(command STREQUAL "")
+    set(command "${argument}")
+  elseif(arguments STREQUAL "" AND argument MATCHES "^[a-z0-9]+$"
+      AND EXISTS "${SCFA_ROOT}/cmake/launch/commands/${command}/${argument}.cmake")
+    string(APPEND command " ${argument}")
+  elseif(argument MATCHES "^(-h|--help)$" AND arguments STREQUAL "")
+    set(arguments "${command}") # `<command> --help` is `help <command>`
+    set(command help)
+  else()
+    scfa_pack(argument "${argument}")
+    list(APPEND arguments "${argument}")
+  endif()
+endforeach()
+
+if(command STREQUAL "" OR command MATCHES "^(help|-h|--help)$")
+  string(REPLACE ";" " " arguments "${arguments}")
+  scfa_help("${arguments}")
+  return()
+endif()
+scfa_command_file("${command}" command_file)
+string(REPLACE " " ";" words "${command}")
+scfa_command_line(SCFA_COMMAND_LINE ${words} ${arguments})
+set(SCFA_COMMAND_LINE "${SCFA_COMMAND} ${SCFA_COMMAND_LINE}") # as this command was typed
+
+string(COMPARE EQUAL "${output}" quiet SCFA_SHORT)
+set(ENV{SCFA_OUTPUT} "${output}") # for the commands that this one starts
+
+# ---- This machine ----
+
+# -DSCFA_HOST=<os>-<arch> shows another machine's commands; it runs nothing.
+if(DEFINED SCFA_HOST)
+  set(SCFA_DRY_RUN ON)
+else()
+  cmake_host_system_information(RESULT arch QUERY OS_PLATFORM)
+  string(TOLOWER "${CMAKE_HOST_SYSTEM_NAME}-${arch}" SCFA_HOST)
+  string(REPLACE "darwin-" "macos-" SCFA_HOST "${SCFA_HOST}")
+  string(REGEX REPLACE "-(x86_64|amd64)$" "-x64" SCFA_HOST "${SCFA_HOST}")
+  string(REGEX REPLACE "-aarch64$" "-arm64" SCFA_HOST "${SCFA_HOST}")
+endif()
+string(REGEX REPLACE "-.*" "" os "${SCFA_HOST}")
+if(NOT EXISTS "${SCFA_ROOT}/cmake/launch/systems/${os}.cmake")
+  message("${SCFA_COMMAND} does not cover ${SCFA_HOST} yet. README.md, \"Build\", has the commands for it.")
+  scfa_exit(1)
+endif()
+
+include("${SCFA_ROOT}/cmake/launch/systems/${os}.cmake")
+include("${command_file}")
+string(REPLACE " " "_" name "${command}")
+if(DEFINED SCFA_NOT_HERE_${name}) # by the system's file, with the reason
+  message("${SCFA_COMMAND} ${command} does not run on this system: ${SCFA_NOT_HERE_${name}}.")
+  scfa_exit(1)
+endif()
+if(COMMAND scfa_system_programs) # looks for what the system's commands cannot do without
+  scfa_system_programs()
+endif()
+
+# Who has no `path` yet reads behind the work how to do without ./, in a terminal only and once. No question: it would
+# stand in the way of the first command, and its answer would have to be kept somewhere.
+set(ask_nothing OFF)
+if(SCFA_SHORT OR DEFINED ENV{SCFA_INSIDE} OR DEFINED ENV{SCFA_DOUBLE_CLICK} OR command MATCHES "^(health|path|update)$")
+  set(ask_nothing ON) # these three say it themselves
+endif()
+set(ENV{SCFA_INSIDE} 1) # a command that this one starts is no command of the person's
+cmake_language(CALL "scfa_${name}" ${arguments})
+if(NOT ask_nothing)
+  scfa_path_hint(hint)
+  if(hint)
+    message("\nNext time without a path: ${hint}.")
+  endif()
+endif()

@@ -26,15 +26,61 @@ function(_scfa_collect_gtest_targets directory out)
   set(${out} "${found}" PARENT_SCOPE)
 endfunction()
 
+# Windows has no d3dx9_43.dll of its own: it comes with the DirectX runtime of June 2010, which a player installs. A test
+# with the engine in it starts without it, as the game does (src/CMakeLists.txt). A build for coverage keeps the functions
+# that no test calls (cmake/settings/diagnose.cmake), so there each test asks for it, and none started: the program ended
+# with 0xC0000135 and no word.
+function(_scfa_load_direct3d_9_late)
+  foreach(target IN LISTS ARGN)
+    get_target_property(libraries ${target} LINK_LIBRARIES)
+    if("scfa_engine" IN_LIST libraries)
+      target_link_options(${target} PRIVATE /DELAYLOAD:d3dx9_43.dll)
+      target_link_libraries(${target} PRIVATE delayimp)
+    endif()
+  endforeach()
+endfunction()
+
+# What the commands start ctest with: it names the tests that stand and where (tools/testwatch/TestWatch.cpp).
+# cmake/launch/steps.cmake knows its place in the build folder.
+function(_scfa_add_test_watch)
+  add_executable(scfa_test_watch EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tools/testwatch/TestWatch.cpp")
+  target_include_directories(scfa_test_watch PRIVATE "${PROJECT_SOURCE_DIR}/src") # platform/PlatformDefines.h
+  target_link_libraries(scfa_test_watch PRIVATE scfa_codegen) # the settings of every program in src and tools
+  scfa_ours(scfa_test_watch)
+  set(programs scfa_test_watch)
+  if(WIN32) # macOS and Linux have a program that reads the stacks of another one
+    add_executable(scfa_stackdump EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/scripts/stackdump.cpp")
+    target_include_directories(scfa_stackdump PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_link_libraries(scfa_stackdump PRIVATE scfa_codegen dbghelp)
+    scfa_ours(scfa_stackdump)
+    list(APPEND programs scfa_stackdump)
+  endif()
+  set_target_properties(${programs} PROPERTIES FOLDER "Tests" RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/testwatch")
+  # It names a test that stands, and leaves one that works alone.
+  add_executable(scfa_test_watch_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/platform/TestWatchTests.cpp")
+  target_compile_definitions(scfa_test_watch_tests PRIVATE "SCFA_TEST_WATCH=\"$<TARGET_FILE:scfa_test_watch>\"")
+  target_include_directories(scfa_test_watch_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+  target_link_libraries(scfa_test_watch_tests PRIVATE gtest_main)
+  set_target_properties(scfa_test_watch_tests PROPERTIES FOLDER "Tests/Platform")
+  add_dependencies(scfa_test_watch_tests ${programs})
+  add_test(NAME test_watch COMMAND scfa_test_watch_tests)
+  set_tests_properties(test_watch PROPERTIES LABELS "Platform")
+endfunction()
+
 function(scfa_add_tests_target directory)
+  _scfa_add_test_watch()
   _scfa_collect_gtest_targets("${directory}" targets)
-  # Tests ctest runs that aren't GoogleTest programs: the difffuzz golden check (tools/difffuzz/dump.cmake).
-  foreach(extra scfa_math_dump)
+  # Tests ctest runs that aren't GoogleTest programs: the difffuzz golden check (tools/difffuzz/dump.cmake), and the
+  # programs that count their checks themselves.
+  foreach(extra scfa_math_dump scfa_light_tests scfa_shadow_tests scfa_ao_tests)
     if(TARGET ${extra})
       list(APPEND targets ${extra})
     endif()
   endforeach()
   list(REMOVE_DUPLICATES targets)
+  if(WIN32)
+    _scfa_load_direct3d_9_late(${targets})
+  endif()
   # Target dependencies, not DEPENDS: the same build order, and the list stays readable as the target's
   # MANUALLY_ADDED_DEPENDENCIES (cmake/ScfaLegacyTargets.cmake links the old program names from it).
   add_custom_target(scfa_tests)

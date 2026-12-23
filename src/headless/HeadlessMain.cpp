@@ -20,10 +20,12 @@
 
 #include <algorithm>
 #include <cfloat>
+#include <charconv>
 #include <cstdio>
 #include <cstdlib>
 #include <print>
 #include <string>
+#include <system_error>
 
 #include "scfa/core/utils/Global.h"
 #include "moho/app/IWinApp.h"
@@ -211,7 +213,12 @@ namespace
       "--keyframe-dir <dir>      where the keyframe files go (default: keyframes)\n  --keyframe-keep           keep "
       "the keyframe files after measuring them\n  --keyframe-prepare        for the replay viewer: files get their "
       "names when complete, nothing is measured\n  --keyframe-quiet          with --keyframe-prepare: compressed as "
-      "they are saved, named by their tick; the init file can't raise the priority\n  --resume-from <file>      "
+      "they are saved, named by their tick; the init file can't raise the priority\n  --keyframe-limits "
+      "<bytes>:<bytes>\n"
+      "                            with --keyframe-every: each keyframe is packed as it is saved and kept, as "
+      "<name>.bin.zst,\n                            when it is whole and has at most so many bytes unpacked and "
+      "packed; "
+      "else nothing\n                            is left of it, and the game goes on\n  --resume-from <file>      "
       "continue the replay from one of its keyframes instead of its start\n  --seek <beat,beat,...>    with "
       "--keyframe-every: move to each beat in turn inside this process, by ending\n                            the "
       "session and restoring the newest keyframe before it, then play to the end;\n                            "
@@ -443,6 +450,18 @@ int HEADLESS_Main(
   }
   options.keyframeKeep = moho::CFG_GetArgOption("--keyframe-keep", 0, nullptr);
   options.keyframePrepare = moho::CFG_GetArgOption("--keyframe-prepare", 0, nullptr);
+  if (options.keyframePrepare && moho::CFG_GetArgOption("--keyframe-quiet", 0, nullptr)) {
+    options.keyframeLimits.emplace(); // packed, however large
+  }
+  if (std::string text; ReadOption("--keyframe-limits", text)) {
+    scfa::headless::SKeyframeLimits& limits = options.keyframeLimits.emplace();
+    const char* const end = text.data() + text.size();
+    const auto [colon, first] = std::from_chars(text.data(), end, limits.raw);
+    const bool pair = first == std::errc{} && colon != end && *colon == ':';
+    const auto [rest, second] =
+      pair ? std::from_chars(colon + 1, end, limits.packed) : std::from_chars_result{colon, std::errc{}};
+    bad = bad || !pair || second != std::errc{} || rest != end || options.keyframeEvery <= 0;
+  }
 #if !SCFA_PLATFORM_WINDOWS
   // The replay viewer's preparer (moho/sim/ReplayTimeline.cpp) ends with the game that started it;
   // on Windows the game's job object does that.
@@ -460,7 +479,9 @@ int HEADLESS_Main(
         seekPlan.push_back(std::atoi(seekText.substr(begin, end - begin).c_str()));
         begin = end + 1;
       }
-      bad = bad || seekPlan.empty() || options.keyframeEvery <= 0 || !options.resumeFrom.empty();
+      // A session starts from an unpacked keyframe.
+      bad = bad || seekPlan.empty() || options.keyframeEvery <= 0 || !options.resumeFrom.empty() ||
+        options.keyframeLimits.has_value();
     }
   }
   options.loopback = moho::CFG_GetArgOption("--loopback", 0, nullptr);

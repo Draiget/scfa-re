@@ -308,7 +308,7 @@ namespace moho
   } // namespace
 
   bool gVcrScanReplayLength = false;
-  std::int32_t gVcrReplayBeats = 0;
+  [[maybe_unused]] std::int32_t gVcrReplayBeats = 0;
 
   std::int32_t VCR_ScanReplayBeats(
     scfa::Stream& stream

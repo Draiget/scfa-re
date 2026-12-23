@@ -20,7 +20,7 @@
 namespace
 {
   moho::MotorSinkAwaySerializer gMotorSinkAwaySerializer;
-  std::int32_t gRecoveredCScrLuaMetatableFactoryMotorSinkAwayIndex = 0;
+  [[maybe_unused]] std::int32_t gRecoveredCScrLuaMetatableFactoryMotorSinkAwayIndex = 0;
 
   /**
    * Resolves and caches RTTI for one `MotorSinkAway` lane.

@@ -21,6 +21,7 @@
 # /winsdkversion and derive the per-architecture include and library paths
 # from them.
 
+include("${CMAKE_CURRENT_LIST_DIR}/../ScfaGlob.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/scfa-legacy-names.cmake")
 
 if(NOT DEFINED SCFA_TARGET_ARCH)
@@ -90,7 +91,8 @@ if(NOT SCFA_WINSDK_VERSION)
   if(DEFINED ENV{WindowsSDKVersion})
     string(REGEX REPLACE "[/\\\\]$" "" SCFA_WINSDK_VERSION "$ENV{WindowsSDKVersion}")
   else()
-    file(GLOB _scfa_sdk_versions RELATIVE "${SCFA_WINSDK_DIR}/Include" "${SCFA_WINSDK_DIR}/Include/10.*")
+    scfa_glob_pattern(pattern "${SCFA_WINSDK_DIR}")
+    file(GLOB _scfa_sdk_versions RELATIVE "${SCFA_WINSDK_DIR}/Include" "${pattern}/Include/10.*")
     set(SCFA_WINSDK_VERSION "")
     foreach(_v IN LISTS _scfa_sdk_versions)
       if(EXISTS "${SCFA_WINSDK_DIR}/Include/${_v}/um/windows.h" AND _v VERSION_GREATER SCFA_WINSDK_VERSION)

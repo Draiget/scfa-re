@@ -80,7 +80,7 @@ namespace
   std::filesystem::path gDataPathScriptFile;
   std::vector<std::wstring> gAllowedProtocols;
   moho::SAppIdentity gAppIdentity{};
-  std::uint8_t gAqtimeInstrumentationMode = 1;
+  [[maybe_unused]] std::uint8_t gAqtimeInstrumentationMode = 1; // only written, as in the retail game
   std::once_flag gAppIdentityInitOnce;
   // The one `CMovieManager` is the client's
   // (moho/app/StartupClientHelpers.cpp); MOV_GetDuration asks

@@ -14,7 +14,7 @@
 //
 // Usage: scfa-argorder-scan <source> -- <compiler arguments...>
 //
-// Built against the system's libclang-18 (only the shared library is installed, no headers,
+// Built against the system's libclang (only the shared library is installed, no headers,
 // so the stable C API's few declarations are spelled out below).
 
 #include <cstdio>

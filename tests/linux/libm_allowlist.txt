@@ -30,8 +30,6 @@ cosf moho::cfunc_CreateDecalL(LuaPlus::LuaState*)
 sinf moho::cfunc_CreateDecalL(LuaPlus::LuaState*)
 cosf moho::cfunc_CreateSplatL(LuaPlus::LuaState*)
 sinf moho::cfunc_CreateSplatL(LuaPlus::LuaState*)
-cosf moho::CDecalBuffer::IsDecalVisibleForArmy(moho::CArmyImpl const*, moho::SDecalInfo const&, moho::CArmyImpl*) const
-sinf moho::CDecalBuffer::IsDecalVisibleForArmy(moho::CArmyImpl const*, moho::SDecalInfo const&, moho::CArmyImpl*) const
 cosf moho::CDecalBuffer::ProjectDecalToBoundsXZ(moho::SDecalInfo const&, moho::math::Vector2<float>&, moho::math::Vector2<float>&)
 sinf moho::CDecalBuffer::ProjectDecalToBoundsXZ(moho::SDecalInfo const&, moho::math::Vector2<float>&, moho::math::Vector2<float>&)
 atan2f moho::CEfxEmitter::Tick(int)

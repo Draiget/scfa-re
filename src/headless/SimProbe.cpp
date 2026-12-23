@@ -88,6 +88,7 @@ namespace
     }
   };
 
+  // Stopped before the end by `gStopBackgroundSim`, which is PROBE_StopAndWait.
   SProbeThread gProbe;
 
   /** The engine's Lua serialization of a replay header value (VCR reads it back). */

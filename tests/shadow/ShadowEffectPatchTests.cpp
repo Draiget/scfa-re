@@ -78,7 +78,7 @@ namespace
 
   void TestRefusesUnknownText()
   {
-    for (const std::string original : {std::string(), std::string("float4 main() : COLOR { return 0; }\n")}) {
+    for (const std::string& original : {std::string(), std::string("float4 main() : COLOR { return 0; }\n")}) {
       std::string text = original;
       CHECK(!PatchMeshEffect(text, false).patched);
       CHECK(text == original);

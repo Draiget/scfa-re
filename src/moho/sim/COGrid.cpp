@@ -991,7 +991,7 @@ namespace moho
     scfa::core::FastVectorInline<CollisionShapeBase*>& outSpans,
     const CollisionDBRect& rect,
     const EEntityType flags,
-    const std::uint64_t skipArmies = 0u
+    [[maybe_unused]] const std::uint64_t skipArmies = 0u
   )
   {
     outSpans.ResetStorageToInline();

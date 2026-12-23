@@ -51,8 +51,8 @@ extern "C" int sysctlbyname(
 namespace
 {
   // Places the main thread before any pool starts a worker, as the client does, so the workers only read the
-  // placement mode it settles. Joins both pools' workers once the tests are done: a worker still starting
-  // would read the engine's statics while exit destroys them, and those first used mid-run go first.
+  // placement mode it settles. Joins both pools' workers once the tests are done, so
+  // that none runs while exit destroys the statics that the tests used first.
   class PoolWorkersEnvironment final : public testing::Environment
   {
   public:
