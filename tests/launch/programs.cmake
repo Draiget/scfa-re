@@ -1291,6 +1291,7 @@ elseif(CASE STREQUAL "wsl") # what `test races` on Windows makes of the answers 
   set(SCFA_WSL_SYSTEM Ubuntu-22.04)
   set(SCFA_WSL_ASKS cmake/launch/systems/linux-programs.sh)
   set(SCFA_WSL_TOOLCHAIN "tools/linux/toolchain.sh --client")
+  set(ENV{SCFA_OUTPUT} "") # `scfa test` sets it for what it starts, and the commands below show it
   include("${SCFA_ROOT}/cmake/launch/wsl.cmake")
   function(scfa_print text)
     message("  ${text}")
