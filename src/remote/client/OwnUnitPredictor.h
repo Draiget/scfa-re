@@ -81,6 +81,8 @@ namespace scfa::remote::client
     std::uint64_t commands = 0;           // commands sent
     std::uint64_t moveCommands = 0;       // of them, moves the client predicted
     std::uint64_t stopCommands = 0;       // of them, stops the client predicted
+    std::uint64_t approachCommands = 0;   // of them, orders towards a target the client predicted the start of
+    std::uint64_t otherCommands = 0;      // of them, other orders that took their units off what was predicted
     std::uint64_t heldUnticked = 0;       // unit transforms held because their beat had no game time (a pause)
     std::uint64_t answered = 0;           // answers taken
     std::uint64_t refused = 0;            // of them, refused or dropped
@@ -162,14 +164,27 @@ namespace scfa::remote::client
     void ForgetPaths();
 
     /**
-     * A command frame sent to the server, in the order sent (every command, so answers pair up). `move`: a move to a
-     * ground point that replaces the units' queue, with its units and target. `stop`: a Stop, with its units.
+     * A command frame sent to the server, in the order sent (every command, so answers pair up), with the units it is
+     * the next thing to do for (all of them when it replaces their orders; of an order added to the queue, those with
+     * nothing queued). `move`: to the ground point (x, y, z). `stop`: a Stop. `approach`: an order that brings each
+     * unit near the point (an attack, a build, a reclaim). `other`: any other order that replaces the units' orders.
      */
     struct SSentCommand
     {
       bool move = false;
       bool stop = false;
+      bool approach = false;
+      bool other = false;
+      // A move whose units don't rest at the point (a patrol's first leg): once the data shows a unit on its way the
+      // data's motion leads, as for a group's units.
+      bool guess = false;
+      // Added to the units' queues (shift): the next thing to do only for a unit that holds no order of this client's
+      // (the views show a unit's queue about a second late, so a quick second click still finds it empty).
+      bool queued = false;
       std::vector<std::uint32_t> ids;
+      // An approach: per unit of `ids`, how near to the point it surely has to come (its weapon's range, its build
+      // distance), world units; negative: the client doesn't predict it for that unit.
+      std::vector<float> reach;
       float x = 0.0f;
       float y = 0.0f;
       float z = 0.0f;
@@ -188,6 +203,11 @@ namespace scfa::remote::client
     [[nodiscard]] bool Display(std::uint32_t id, SSynthTransform& last, SSynthTransform& cur);
     /** Every unit `Display` has a transform for. */
     void ForEachUnit(const std::function<void(std::uint32_t)>& visit) const;
+    /**
+     * The lead from the last answers' leads: their lower median, answers a stalled link held back (over 2 seconds)
+     * left out. With fewer than three the first guess counts as one more.
+     */
+    [[nodiscard]] static std::int32_t LeadFromAnswers(std::span<const std::int32_t> leads);
     /** Whether the predictor knows `id` (it gets display transforms). */
     [[nodiscard]] bool Knows(
       std::uint32_t id
@@ -260,8 +280,9 @@ namespace scfa::remote::client
   private:
     enum class EGoal : std::uint8_t
     {
-      Move, // to a ground point
-      Stop, // brakes where it is
+      Move,  // to a ground point
+      Stop,  // brakes where it is
+      Other, // an order the client doesn't predict: the unit goes by the data's motion
     };
     struct SSample
     {
@@ -287,6 +308,9 @@ namespace scfa::remote::client
       // One unit of a group moved together: the point is a guess at its place in the formation the sim lays out
       // around the target, so once the data shows the unit acting on the order, the data's motion leads, not the point.
       bool guessed = false;
+      // The start of an order that brings the unit near a target, when it has to move at all: the point is where it
+      // comes into reach, and the data is waited for only as long as an order takes to show.
+      bool approach = false;
       // Issue #795: the route the client guessed for it round what stands in the way (corners, world x, z); empty:
       // straight there.
       std::vector<std::array<float, 2>> route;

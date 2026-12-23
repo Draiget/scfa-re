@@ -19,6 +19,7 @@
 #include <gtest/gtest.h>
 
 #include "remote/client/OwnUnitPredictor.h"
+#include "remote/client/PredictMotion.h"
 
 namespace
 {
@@ -2264,6 +2265,102 @@ TEST(
   EXPECT_EQ(rig.predictor.Stats().snaps, 0u);
 }
 
+namespace
+{
+  /**
+   * As `BrakesFrom`, for a unit with another in its way when the Stop comes: the server brakes it twice as hard, one
+   * step a beat from the first on. Places rounded as the wire rounds them.
+   */
+  [[nodiscard]] std::function<SSynthTransform(std::int32_t)> BrakesHardFrom(
+    const std::int32_t stopBeat,
+    const float speed,
+    const float brake
+  )
+  {
+    return [=](const std::int32_t beat) {
+      float x = 0.0f;
+      float now = speed;
+      for (std::int32_t b = 1; b <= beat; ++b) {
+        if (b > stopBeat) {
+          now = std::max(now - 2.0f * brake * 0.1f, 0.0f);
+        }
+        x += now * 0.1f;
+      }
+      x = std::round(x * 64.0f) / 64.0f;
+      SSynthTransform t = At(x, 0.0f);
+      const float yaw = 3.14159265f * 0.5f; // facing +x
+      t.qw = std::cos(yaw * 0.5f);
+      t.qy = std::sin(yaw * 0.5f);
+      return t;
+    };
+  }
+} // namespace
+
+// A unit of a group with another in its way is braked twice as hard by the server and rests in half the way. The client
+// can't know before the first view after the Stop; from that view on it brakes the unit as hard, so the unit is drawn
+// at its rest within a few ticks instead of half its braking way past it and sliding back. A unit braked the usual way
+// at the same pace is still drawn to its own rest without a step back.
+TEST(
+  OwnUnitPredictor,
+  AStopTheServerBrakesHardIsFollowedFromItsFirstView
+)
+{
+  constexpr float kPace = 3.4f;
+  constexpr float kBrake = 3.5f; // the usual stop: about ten beats from full speed
+  struct SResult
+  {
+    STravel travel;
+    float rest = 0.0f;
+    float settled = 0.0f; // the furthest from the rest from five ticks after the first view of the stop on
+  };
+  const auto run = [&](const bool hard) {
+    const auto server =
+      hard ? BrakesHardFrom(kStopApplied, kPace, kBrake) : BrakesFrom(kStopApplied, kPace, kBrake, true);
+    SResult result;
+    result.rest = server(kStopApplied + 60).px;
+    SRig rig;
+    rig.motion.maxSpeed = kPace;
+    rig.motion.acceleration = kPace;
+    rig.motion.brake = kBrake;
+    rig.place = server;
+    (void)Travel(rig, 3, kStopClick);
+    COwnUnitPredictor::SSentCommand command;
+    command.stop = true;
+    command.ids = {kTank};
+    command.expectedBeat = kStopApplied;
+    rig.predictor.OnCommandSent(command);
+    // The view of the first beat after the Stop comes at wall beat kStopApplied + 1 + the rig's latency (2).
+    constexpr std::int32_t kFirstView = kStopApplied + 3;
+    result.travel = Travel(rig, kStopClick, kStopClick + 60, [&](const std::int32_t now) {
+      if (now == kStopClick + 4) {
+        rig.predictor.OnCommandAnswered(kStopApplied);
+      }
+    });
+    for (std::size_t tick = rig.shown.size() - 60u + (kFirstView - kStopClick) + 5u; tick < rig.shown.size(); ++tick) {
+      result.settled = std::max(result.settled, std::abs(rig.shown[tick].px - result.rest));
+    }
+    EXPECT_EQ(rig.predictor.Stats().snaps, 0u);
+    return result;
+  };
+  const SResult hard = run(true);
+  const SResult usual = run(false);
+  RecordProperty("hardMost", std::to_string(hard.travel.most - hard.rest));
+  RecordProperty("hardBack", std::to_string(hard.travel.back));
+  RecordProperty("hardSettled", std::to_string(hard.settled));
+  RecordProperty("usualMost", std::to_string(usual.travel.most - usual.rest));
+  RecordProperty("usualBack", std::to_string(usual.travel.back));
+  // The two rests are most of a unit's length apart.
+  EXPECT_GT(usual.rest - hard.rest, 0.7f);
+  // Braked hard: drawn on only as far as the usual braking took it before the first view, then at its rest.
+  EXPECT_NEAR(hard.travel.last, hard.rest, 0.02f);
+  EXPECT_LE(hard.travel.most - hard.rest, 0.55f);
+  EXPECT_LE(hard.settled, 0.1f);
+  // Braked the usual way: as before.
+  EXPECT_NEAR(usual.travel.last, usual.rest, 0.02f);
+  EXPECT_LE(usual.travel.most, usual.rest + 0.05f);
+  EXPECT_LE(usual.travel.back, 0.05f);
+}
+
 // A move and, four beats later, a stop, before the server's view of either: the unit sets off and then brakes, and ends
 // where the server rests it. The stop is the newer order from its beat on, answered or not.
 TEST(
@@ -2394,10 +2491,12 @@ namespace
 
   /**
    * A unit going along +x from beat 22 that the server turns to +z at beat 52, for an order the client doesn't
-   * predict. With `withGoal` the client's own move along +x is still the unit's order as far as it knows.
+   * predict. With `withGoal` the client's own move along +x is still the unit's order as far as it knows; with
+   * `replaced` the client is told of the order that turns it (one that replaces the unit's orders).
    */
   [[nodiscard]] SOffGoal TurnedOffItsGoal(
-    const bool withGoal
+    const bool withGoal,
+    const bool replaced = false
   )
   {
     constexpr std::int32_t kClick = 20;
@@ -2429,6 +2528,16 @@ namespace
     for (std::int32_t now = kClick; now < kTurned + 34; ++now) {
       if (withGoal && now == kClick + 2) {
         rig.predictor.OnCommandAnswered(kApplied);
+      }
+      if (replaced && now == kTurned - 4) {
+        COwnUnitPredictor::SSentCommand command;
+        command.other = true;
+        command.ids = {kTank};
+        command.expectedBeat = kTurned - 2;
+        rig.predictor.OnCommandSent(command);
+      }
+      if (replaced && now == kTurned - 2) {
+        rig.predictor.OnCommandAnswered(kTurned - 2);
       }
       rig.Tick(now);
       if (now >= kTurned) {
@@ -2548,4 +2657,347 @@ TEST(
   EXPECT_LE(travel.most, held + 1e-4f);
   EXPECT_NEAR(travel.last, rest, 0.05f);
   EXPECT_EQ(rig.predictor.Stats().snaps, 0u);
+}
+
+// The lead own units are shown with is the lower median of the last answers' leads. A single answer a stalled link
+// held back (65 beats) set the lead by itself, as the first answer of a game, and as one of the first two.
+TEST(
+  OwnUnitPredictor,
+  OneLateAnswerDoesNotSetTheLead
+)
+{
+  const auto lead = [](const std::vector<std::int32_t>& leads) {
+    return COwnUnitPredictor::LeadFromAnswers(leads);
+  };
+  EXPECT_EQ(lead({}), 3); // the first guess
+  EXPECT_EQ(lead({65}), 3);
+  EXPECT_EQ(lead({65, 65, 65}), 3); // every order given into the stall comes back so
+  EXPECT_EQ(lead({2, 65}), 2);
+  EXPECT_EQ(lead({65, 2}), 2);
+  EXPECT_EQ(lead({2, 65, 65}), 2);
+  EXPECT_EQ(lead({2, 2, 65, 65, 65}), 2);
+  EXPECT_EQ(lead({2, 2}), 2);
+  EXPECT_EQ(lead({6}), 3);
+  EXPECT_EQ(lead({6, 6}), 6); // a slow link shows from its second answer
+  EXPECT_EQ(lead({2, 65, 2}), 2);
+  EXPECT_EQ(lead({2, 2, 65, 65}), 2);
+  EXPECT_EQ(lead({6, 4, 6, 4}), 4); // the lower of the middle two
+  EXPECT_EQ(lead({5, 4, 6, 5, 5}), 5);
+  EXPECT_EQ(lead({20, 20, 20}), 20); // two seconds is still a link
+  EXPECT_EQ(lead({0, 0, 0}), 1);     // never less than a beat
+}
+
+// An order added to the queue (shift) right after a move: the views still show the unit's queue empty, but the unit
+// has the move to do first, so the queued order changes nothing on screen. Given to a unit with no order of this
+// client's, it starts at the click as a move does.
+TEST(
+  OwnUnitPredictor,
+  AQueuedOrderWaitsBehindAnOrderJustGiven
+)
+{
+  constexpr std::int32_t kClick = 20;
+  constexpr std::int32_t kApplied = 22;
+  constexpr std::int32_t kStart = kApplied + 2;
+  const auto run = [&](const bool afterMove) {
+    SRig rig;
+    rig.place = [=](const std::int32_t beat) {
+      // The server's unit walks to the move's point (+x) when there is one, else to the queued order's (-x).
+      const float gone = kSpeed * 0.1f * static_cast<float>(std::clamp(beat - kStart, 0, 40));
+      return At(afterMove ? gone : -gone, 0.0f);
+    };
+    (void)Travel(rig, 3, kClick);
+    COwnUnitPredictor::SSentCommand command;
+    command.move = true;
+    command.ids = {kTank};
+    command.expectedBeat = kApplied;
+    if (afterMove) {
+      command.x = 12.0f;
+      rig.predictor.OnCommandSent(command);
+    }
+    command.x = -12.0f;
+    command.queued = true;
+    rig.predictor.OnCommandSent(command);
+    float least = 0.0f;
+    float most = 0.0f;
+    for (std::int32_t now = kClick; now < kStart + 20; ++now) {
+      if (now == kClick + 2) {
+        rig.predictor.OnCommandAnswered(kApplied);
+        if (afterMove) {
+          rig.predictor.OnCommandAnswered(kApplied);
+        }
+      }
+      rig.Tick(now);
+      least = std::min(least, rig.shown.back().px);
+      most = std::max(most, rig.shown.back().px);
+    }
+    EXPECT_EQ(rig.predictor.Stats().answerOrderLost, 0u);
+    EXPECT_EQ(rig.predictor.Stats().snaps, 0u);
+    return std::pair{least, most};
+  };
+  const auto [backBehind, onBehind] = run(true);
+  RecordProperty("backBehind", std::to_string(backBehind));
+  EXPECT_GE(backBehind, -0.01f); // never towards the queued order's point
+  EXPECT_GT(onBehind, 3.0f);     // on its way to the move's
+  const auto [onAlone, backAlone] = run(false);
+  EXPECT_LT(onAlone, -3.0f);
+  EXPECT_LE(backAlone, 0.01f);
+}
+
+// A unit's multipliers scale its blueprint's motion as the sim's steering does: the speed, the acceleration with the
+// brake, the turn rate. One the view never gave (0) leaves the blueprint's value.
+TEST(
+  OwnUnitPredictor,
+  AUnitsMultipliersScaleItsMotion
+)
+{
+  SPredictMotion motion = Tank();
+  motion.acceleration = 4.0f;
+  motion.brake = 6.0f;
+  motion.turnRateDegrees = 90.0f;
+  const SPredictMotion scaled = scfa::remote::client::ScaleMotion(motion, {1.5f, 0.5f, 2.0f});
+  EXPECT_FLOAT_EQ(scaled.maxSpeed, kSpeed * 1.5f);
+  EXPECT_FLOAT_EQ(scaled.acceleration, 2.0f);
+  EXPECT_FLOAT_EQ(scaled.brake, 3.0f);
+  EXPECT_FLOAT_EQ(scaled.turnRateDegrees, 180.0f);
+  EXPECT_TRUE(scaled.leads);
+  EXPECT_EQ(scfa::remote::client::ScaleMotion(motion, {0.0f, 0.0f, 0.0f}), motion);
+  EXPECT_EQ(scfa::remote::client::ScaleMotion(motion, {}), motion);
+}
+
+// A unit slowed to half its blueprint's speed (a buff): led by the blueprint's speed, it was shown running ahead of
+// where the server has it after a click and drawn back. With its multiplier the prediction goes at the server's pace.
+TEST(
+  OwnUnitPredictor,
+  ASlowedUnitIsLedAtItsOwnSpeed
+)
+{
+  constexpr std::int32_t kClick = 20;
+  constexpr std::int32_t kApplied = 22;
+  const auto run = [&](const bool scaled) {
+    SRig rig;
+    rig.motion = scaled ? scfa::remote::client::ScaleMotion(Tank(), {0.5f, 1.0f, 1.0f}) : Tank();
+    rig.place = MovesFrom(kApplied + 2, kSpeed * 0.5f); // the sim's reaction: two beats
+    (void)Travel(rig, 3, kClick);
+    COwnUnitPredictor::SSentCommand command;
+    command.move = true;
+    command.ids = {kTank};
+    command.x = 200.0f;
+    command.expectedBeat = kApplied;
+    rig.predictor.OnCommandSent(command);
+    return Travel(rig, kClick, kClick + 40, [&](const std::int32_t now) {
+      if (now == kClick + 2) {
+        rig.predictor.OnCommandAnswered(kApplied);
+      }
+    });
+  };
+  const STravel plain = run(false);
+  const STravel scaled = run(true);
+  RecordProperty("backPlain", std::to_string(plain.back));
+  RecordProperty("backScaled", std::to_string(scaled.back));
+  EXPECT_GT(plain.back, 0.05f); // drawn back: it got going at twice the unit's pace
+  EXPECT_LE(scaled.back, 0.01f);
+  EXPECT_LE(scaled.largestStep, kSpeed * 0.5f * 0.1f * 1.6f);
+}
+
+namespace
+{
+  /**
+   * A unit at rest at (0, 0) given an order at wall beat 20 that goes in at beat 22; the server starts it along +x two
+   * beats later (when `moves`) and rests it at `restX`.
+   */
+  struct SApproach
+  {
+    float early = 0.0f; // how far it was shown gone five ticks after the click (the data shows nothing before nine)
+    float most = 0.0f;
+    float last = 0.0f;
+    float back = 0.0f;
+    std::uint32_t snaps = 0;
+    std::uint64_t approaches = 0;
+  };
+
+  [[nodiscard]] SApproach Approach(
+    const float targetX,
+    const float reach,
+    const bool moves,
+    const float restX
+  )
+  {
+    constexpr std::int32_t kClick = 20;
+    constexpr std::int32_t kApplied = 22;
+    SRig rig;
+    rig.motion.acceleration = 3.0f;
+    rig.motion.brake = 3.0f;
+    rig.place = [=](const std::int32_t beat) {
+      if (!moves) {
+        return At(0.0f, 0.0f);
+      }
+      // Gets going at 3 a second each second, rests at `restX` braking the same way.
+      float x = 0.0f;
+      float speed = 0.0f;
+      for (std::int32_t b = kApplied + 3; b <= beat; ++b) {
+        const float left = restX - x;
+        const float wanted = std::min(kSpeed, std::sqrt(std::max(2.0f * 3.0f * left, 0.0f)));
+        speed = std::clamp(wanted, speed - 0.3f, speed + 0.3f);
+        x = std::min(x + speed * 0.1f, restX);
+      }
+      SSynthTransform t = At(x, 0.0f);
+      const float yaw = 3.14159265f * 0.5f;
+      t.qw = std::cos(yaw * 0.5f);
+      t.qy = std::sin(yaw * 0.5f);
+      return x > 0.0f ? t : At(0.0f, 0.0f);
+    };
+    (void)Travel(rig, 3, kClick);
+    COwnUnitPredictor::SSentCommand command;
+    command.approach = true;
+    command.ids = {kTank};
+    command.reach = {reach};
+    command.x = targetX;
+    command.expectedBeat = kApplied;
+    rig.predictor.OnCommandSent(command);
+    SApproach out;
+    const STravel travel = Travel(rig, kClick, kClick + 160, [&](const std::int32_t now) {
+      if (now == kClick + 2) {
+        rig.predictor.OnCommandAnswered(kApplied);
+      }
+      if (now == kClick + 6) {
+        out.early = rig.shown.back().px;
+      }
+    });
+    out.most = travel.most;
+    out.last = travel.last;
+    out.back = travel.back;
+    out.snaps = static_cast<std::uint32_t>(rig.predictor.Stats().snaps);
+    out.approaches = rig.predictor.Stats().approachCommands;
+    return out;
+  }
+} // namespace
+
+// An attack on something 30 units away with a weapon that reaches 10: the unit is shown getting going towards it right
+// after the click, as for a move, and rests where the server rests it (18, its own place in range). Where that is
+// the client learns from the data alone, so it is shown up to two steps past it while the server's unit brakes.
+TEST(
+  OwnUnitPredictor,
+  AnOrderTowardsATargetStartsAtTheClick
+)
+{
+  const SApproach attack = Approach(30.0f, 10.0f, true, 18.0f);
+  RecordProperty("early", std::to_string(attack.early));
+  RecordProperty("most", std::to_string(attack.most));
+  EXPECT_EQ(attack.approaches, 1u);
+  EXPECT_GT(attack.early, 0.05f); // on its way before the data shows anything
+  EXPECT_NEAR(attack.last, 18.0f, 0.02f);
+  EXPECT_LE(attack.most, 18.0f + 0.6f);
+  EXPECT_LE(attack.back, 0.6f);
+  EXPECT_EQ(attack.snaps, 0u);
+}
+
+// The same order with the target in reach already (8 away, a reach of 10): the unit has no need to move, and none is
+// predicted.
+TEST(
+  OwnUnitPredictor,
+  AnOrderTowardsATargetInReachMovesNothing
+)
+{
+  const SApproach inReach = Approach(8.0f, 10.0f, false, 0.0f);
+  EXPECT_EQ(inReach.approaches, 1u);
+  EXPECT_FLOAT_EQ(inReach.most, 0.0f);
+  EXPECT_FLOAT_EQ(inReach.last, 0.0f);
+  EXPECT_EQ(inReach.snaps, 0u);
+}
+
+// An order towards a target that the server's unit never acts on (it can't get there, another weapon reaches): the
+// start shown is taken back once an order's usual time to show has passed, well before a move's grace of a second,
+// and the unit ends where the server has it.
+TEST(
+  OwnUnitPredictor,
+  AnOrderTowardsATargetTheServerDoesNotActOnIsTakenBack
+)
+{
+  const SApproach stays = Approach(30.0f, 10.0f, false, 0.0f);
+  RecordProperty("most", std::to_string(stays.most));
+  EXPECT_GT(stays.most, 0.05f);
+  // Getting going at 3 a second each second for the answer's two beats, the reaction's two, the grace's three and
+  // the lead's six: under 2.6 units; a move's grace would show it 4.5 units gone.
+  EXPECT_LE(stays.most, 2.6f);
+  EXPECT_NEAR(stays.last, 0.0f, 0.01f);
+  EXPECT_EQ(stays.snaps, 0u);
+}
+
+// A move, and three seconds on an order that replaces it and that the client doesn't predict (a transport's load, an
+// upgrade), which turns the unit off its way. Told of the order, the client doesn't steer the unit at the old point
+// any more from the beat the new order acts: it goes no further off the server's place than a unit with no order.
+TEST(
+  OwnUnitPredictor,
+  AnOrderThatReplacesAMoveTakesTheUnitOffItsPoint
+)
+{
+  const SOffGoal replaced = TurnedOffItsGoal(true, true);
+  const SOffGoal carried = TurnedOffItsGoal(false);
+  RecordProperty("largestGap", std::to_string(replaced.largestGap));
+  RecordProperty("largestGapCarried", std::to_string(carried.largestGap));
+  EXPECT_LE(replaced.largestGap, carried.largestGap + 0.01f);
+  EXPECT_LE(replaced.laterGap, 0.1f);
+  EXPECT_LE(replaced.lastGap, 0.01f);
+  EXPECT_EQ(replaced.snaps, carried.snaps);
+}
+
+// A patrol's first leg: the unit goes to the point and turns back there without resting. It starts at the click as a
+// move does, and at the point it follows the server's unit round instead of braking to a stand there.
+TEST(
+  OwnUnitPredictor,
+  APatrolsFirstLegStartsAtTheClickAndTurnsWithTheServer
+)
+{
+  constexpr std::int32_t kClick = 20;
+  constexpr std::int32_t kApplied = 22;
+  constexpr std::int32_t kStart = kApplied + 2;
+  constexpr std::int32_t kLegBeats = 40; // 12 units at 0.3 a beat
+  const auto run = [&](const bool guess) {
+    SRig rig;
+    rig.motion.brake = 1.5f; // brakes over two seconds: a unit resting at the point slows from 3 units out
+    rig.place = [=](const std::int32_t beat) {
+      const std::int32_t gone = std::max(beat - kStart, 0);
+      const float out = kSpeed * 0.1f * static_cast<float>(std::min(gone, kLegBeats));
+      const float home = kSpeed * 0.1f * static_cast<float>(std::max(gone - kLegBeats, 0));
+      SSynthTransform t = At(out - home, 0.0f);
+      const float yaw = gone > kLegBeats ? -3.14159265f * 0.5f : 3.14159265f * 0.5f;
+      t.qw = std::cos(yaw * 0.5f);
+      t.qy = std::sin(yaw * 0.5f);
+      return gone > 0 ? t : At(0.0f, 0.0f);
+    };
+    (void)Travel(rig, 3, kClick);
+    COwnUnitPredictor::SSentCommand command;
+    command.move = true;
+    command.guess = guess;
+    command.ids = {kTank};
+    command.x = 12.0f;
+    command.expectedBeat = kApplied;
+    rig.predictor.OnCommandSent(command);
+    float early = 0.0f;
+    float slowest = 1.0e9f; // the shortest step shown on the way out, once at full speed
+    for (std::int32_t now = kClick; now < kStart + kLegBeats + 30; ++now) {
+      if (now == kClick + 2) {
+        rig.predictor.OnCommandAnswered(kApplied);
+      }
+      rig.Tick(now);
+      const std::size_t n = rig.shown.size();
+      if (now == kClick + 6) {
+        early = rig.shown.back().px;
+      }
+      // The ticks that show the unit's last 3 units before the point.
+      const std::int32_t led = now - rig.latency - rig.depth + rig.lead;
+      if (led > kStart + kLegBeats - 10 && led <= kStart + kLegBeats) {
+        slowest = std::min(slowest, rig.shown[n - 1u].px - rig.shown[n - 2u].px);
+      }
+    }
+    return std::array<float, 3>{early, slowest, static_cast<float>(rig.predictor.Stats().snaps)};
+  };
+  const std::array<float, 3> patrol = run(true);
+  const std::array<float, 3> move = run(false);
+  RecordProperty("slowestPatrol", std::to_string(patrol[1]));
+  RecordProperty("slowestMove", std::to_string(move[1]));
+  EXPECT_GT(patrol[0], 0.05f);
+  EXPECT_GE(patrol[1], kSpeed * 0.1f * 0.95f); // at the server's pace up to the point
+  EXPECT_LT(move[1], kSpeed * 0.1f * 0.85f);   // a move brakes for it
+  EXPECT_EQ(patrol[2], 0.0f);
 }

@@ -19,6 +19,14 @@ namespace scfa::remote::client
      */
     constexpr std::int32_t kStartGraceBeats = 10;
     /**
+     * The same for an approach, past the time orders take to show (ReactionBeats): its unit may not have to move at
+     * all (a target in reach of another weapon, one it can't get to), and steered on for the whole grace it walked a
+     * second's way before the data took it back.
+     */
+    constexpr std::int32_t kApproachGraceBeats = 3;
+    /** An approach is predicted for a unit at least this far out of its reach (world units). */
+    constexpr float kApproachMargin = 1.0f;
+    /**
      * A Stop needs no path search: the sim's tick after the beat it goes in runs it, and that tick's view shows the
      * unit two braking steps on. From then it brakes one step a beat. Drawn so, a unit lurched on by nearly two steps
      * on the tick of the click; the prediction makes one braking step a beat from the same beat on, which shows the
@@ -307,6 +315,30 @@ namespace scfa::remote::client
     }
   } // namespace
 
+  std::int32_t COwnUnitPredictor::LeadFromAnswers(
+    const std::span<const std::int32_t> leads
+  )
+  {
+    // Until answers come: a round trip of about a beat and the beat the server takes (the median of a quiet link).
+    constexpr std::int32_t kFirstLead = 3;
+    // An answer this late (2 seconds) waited out a stalled link: it says how long the stall was, not how long an order
+    // takes now. Several orders given into one stall all come back so.
+    constexpr std::int32_t kStalledLead = 20;
+    std::vector<std::int32_t> sorted;
+    sorted.reserve(leads.size() + 1u);
+    for (const std::int32_t lead : leads) {
+      if (lead <= kStalledLead) {
+        sorted.push_back(lead);
+      }
+    }
+    if (sorted.size() < 3u) {
+      sorted.push_back(kFirstLead);
+    }
+    const auto middle = sorted.begin() + static_cast<std::ptrdiff_t>((sorted.size() - 1u) / 2u);
+    std::nth_element(sorted.begin(), middle, sorted.end());
+    return std::max<std::int32_t>(1, *middle);
+  }
+
   std::int32_t COwnUnitPredictor::Stood(
     const std::int32_t real
   ) const noexcept
@@ -465,6 +497,10 @@ namespace scfa::remote::client
             : 0;
           return goal.movedOn || mNewest - goal.beat >= std::max(kStartGraceBeats, std::min(braking, kGoalLifeBeats));
         }
+        if (goal.kind == EGoal::Other) {
+          // Held while the data may still show the old order's motion; then the unit has no order of the client's.
+          return mNewest - goal.beat >= kStartGraceBeats;
+        }
         if (mNewest - goal.beat > kGoalLifeBeats) {
           return true;
         }
@@ -541,6 +577,9 @@ namespace scfa::remote::client
         if (found == mUnits.end() || !found->second.motion.leads || !AuthAt(found->second, mNewest, at)) {
           continue;
         }
+        if (command.queued && !found->second.goals.empty()) {
+          continue; // it has an order of ours the views may not show yet: this one waits behind it
+        }
         group.push_back({id, &found->second, at});
         cx += at.px;
         cz += at.pz;
@@ -565,7 +604,7 @@ namespace scfa::remote::client
         goal.z = command.z + oz;
         goal.real = command.expectedBeat;
         goal.beat = OrderTick(goal.real);
-        goal.guessed = group.size() > 1u;
+        goal.guessed = group.size() > 1u || command.guess;
         if (mPlanner) {
           mPlanner(id, at.px, at.pz, goal.x, goal.z, goal.route);
           goal.routeFrom = {at.px, at.pz};
@@ -575,6 +614,50 @@ namespace scfa::remote::client
           mStats.routesGuessed += goal.route.empty() ? 0u : 1u;
         }
         unit->goals.push_back(std::move(goal));
+      }
+    } else if ((command.approach || command.other) && mConfig.enabled) {
+      // An order towards a target (an attack, a build, a reclaim) starts as a move does: the unit turns to the target
+      // and gets going. Where it ends is the sim's to say (in range, at its place around a building), so the point is
+      // only steered at until the data shows the unit on its way. A unit in reach already, and any other order that
+      // replaces a unit's orders, takes the unit off what it was shown doing: it goes by the data's motion.
+      mStats.approachCommands += command.approach ? 1u : 0u;
+      mStats.otherCommands += command.other ? 1u : 0u;
+      for (std::size_t member = 0; member < command.ids.size(); ++member) {
+        const std::uint32_t id = command.ids[member];
+        const auto found = mUnits.find(id);
+        SSynthTransform at;
+        if (found == mUnits.end() || !found->second.motion.leads || !AuthAt(found->second, mNewest, at)) {
+          continue;
+        }
+        if (command.queued && !found->second.goals.empty()) {
+          continue;
+        }
+        SGoal goal;
+        goal.kind = EGoal::Other;
+        goal.command = sequence;
+        goal.real = command.expectedBeat;
+        goal.beat = OrderTick(goal.real);
+        const float reach = command.approach && member < command.reach.size() ? command.reach[member] : -1.0f;
+        const float dx = command.x - at.px;
+        const float dz = command.z - at.pz;
+        const float distance = PlaneLength(dx, dz);
+        if (reach >= 0.0f && distance > reach + kApproachMargin) {
+          goal.kind = EGoal::Move;
+          goal.x = command.x - dx / distance * reach;
+          goal.y = command.y;
+          goal.z = command.z - dz / distance * reach;
+          goal.guessed = true;
+          goal.approach = true;
+          if (mPlanner) {
+            mPlanner(id, at.px, at.pz, goal.x, goal.z, goal.route);
+            goal.routeFrom = {at.px, at.pz};
+            if (goal.route.size() > kMostRouteCorners) {
+              goal.route.resize(kMostRouteCorners);
+            }
+            mStats.routesGuessed += goal.route.empty() ? 0u : 1u;
+          }
+        }
+        found->second.goals.push_back(std::move(goal));
       }
     } else if (command.stop && mConfig.enabled) {
       // A stop brakes the unit where it goes: carried on instead, it ran past where the server rests it for a round
@@ -593,7 +676,9 @@ namespace scfa::remote::client
         found->second.goals.push_back(std::move(goal));
       }
     }
-    mPending.push_back({sequence, command.move || command.stop, std::move(command.ids)});
+    mPending.push_back(
+      {sequence, command.move || command.stop || command.approach || command.other, std::move(command.ids)}
+    );
   }
 
   void COwnUnitPredictor::OnCommandAnswered(
@@ -1103,8 +1188,10 @@ namespace scfa::remote::client
       (destination->guessed ? destination->reactionSeen : ReactedSince(unit, destination->beat));
     // Whether the data's last order has a point the unit goes to.
     const bool toPoint = destination != nullptr && destination->kind == EGoal::Move;
-    const bool sinceOrder =
-      toPoint && unit.motion.maxSpeed > 0.0f && mNewest - destination->beat < kStartGraceBeats && !reacted;
+    const std::int32_t grace = toPoint && destination->approach
+      ? std::min(kStartGraceBeats, mReactionBeats + kApproachGraceBeats)
+      : kStartGraceBeats;
+    const bool sinceOrder = toPoint && unit.motion.maxSpeed > 0.0f && mNewest - destination->beat < grace && !reacted;
     if (sinceOrder) {
       from = destination->beat - 1;
     }
@@ -1170,6 +1257,7 @@ namespace scfa::remote::client
     float carryX = vx;
     float carryZ = vz;
     bool stopShown = false; // the data shows the unit braking on a Stop
+    float stopBrake = brake; // what a Stop brakes the unit at
     {
       // A unit with a Stop brakes from its pace before it, which one step off the wire gives only roughly (SteadyStep).
       const SGoal* stop = nullptr;
@@ -1184,9 +1272,37 @@ namespace scfa::remote::client
         // has it, and is shown a beat behind (kStopReactionBeats). A unit the data rests has stopped, whatever
         // stopped it.
         stopShown = true;
-        const float before = SteadyStep(unit, StopShownFrom(*stop) - 1) / dt;
-        const float steps = static_cast<float>(mNewest - StopShownFrom(*stop) + kStopFirstBrakeSteps);
-        speed = stepLength > 1e-3f && brake > 0.0f ? std::max(before - brake * dt * steps, 0.0f) : 0.0f;
+        const std::int32_t shownFrom = StopShownFrom(*stop);
+        const float before = SteadyStep(unit, shownFrom - 1) / dt;
+        float steps = static_cast<float>(mNewest - shownFrom + kStopFirstBrakeSteps);
+        // A unit with another in its way when the Stop comes (a group's, mostly) is braked twice as hard by the sim,
+        // and comes to rest in half the way. The first view after the Stop tells the two apart: it holds one step of
+        // the hard braking, shorter than the pace before, where the usual stop's holds two steps.
+        SSynthTransform first;
+        SSynthTransform start;
+        // (Only from the two views themselves: with one of them missing, the step between the places held is not the
+        // stop's first.)
+        const auto heldAt = [&unit](const std::int32_t at) {
+          for (auto it = unit.history.rbegin(); it != unit.history.rend() && it->beat >= at; ++it) {
+            if (it->beat == at) {
+              return true;
+            }
+          }
+          return false;
+        };
+        if (
+          brake > 0.0f && heldAt(shownFrom) && heldAt(shownFrom - 1) && AuthAt(unit, shownFrom, first) &&
+          AuthAt(unit, shownFrom - 1, start)
+        ) {
+          const float pace = before * dt;
+          const float slowed = brake * dt * dt;
+          const float hard = std::max(pace - 2.0f * slowed, 0.0f);
+          if (PlaneLength(first.px - start.px, first.pz - start.pz) < hard + 0.5f * std::max(pace - slowed, 0.0f)) {
+            stopBrake = 2.0f * brake;
+            steps = static_cast<float>(mNewest - shownFrom + 1);
+          }
+        }
+        speed = stepLength > 1e-3f && brake > 0.0f ? std::max(before - stopBrake * dt * steps, 0.0f) : 0.0f;
         carryX = std::sin(heading) * speed * dt;
         carryZ = std::cos(heading) * speed * dt;
       } else if (stop != nullptr && stepLength > 1e-3f) {
@@ -1221,15 +1337,18 @@ namespace scfa::remote::client
     // short ends at the order's point.
     std::array<std::array<float, 2>, kMostRouteCorners + 1u> routeAt{};
     std::size_t routeSize = 0;
-    if (
-      motion.maxSpeed > 0.0f && !unit.path.empty() &&
-      (destination == nullptr ? unit.goals.empty() : toPoint && unit.pathBeat >= destination->beat)
-    ) {
+    // An order the client doesn't predict has the route the server sent after it, with no point of the client's.
+    const bool routeForOrder =
+      destination != nullptr && (toPoint || destination->kind == EGoal::Other) && unit.pathBeat >= destination->beat;
+    if (motion.maxSpeed > 0.0f && !unit.path.empty() && (destination == nullptr ? unit.goals.empty() : routeForOrder)) {
       for (const std::array<float, 2>& point : unit.path) {
         routeAt[routeSize++] = point; // `OnServerPath` keeps at most kMostRouteCorners
       }
       const std::array<float, 2>& end = routeAt[routeSize - 1u];
-      if (toPoint && GroundDistance(end[0], end[1], destination->x, destination->z) > kArrived) {
+      // (A guessed point isn't where the unit ends: the server's route is.)
+      if (
+        toPoint && !destination->guessed && GroundDistance(end[0], end[1], destination->x, destination->z) > kArrived
+      ) {
         routeAt[routeSize++] = {destination->x, destination->z};
       }
     }
@@ -1301,7 +1420,7 @@ namespace scfa::remote::client
           heading = length > 1e-6f ? std::atan2(carryX, carryZ) : heading;
           carried = false;
         }
-        speed = std::max(speed - (brake > 0.0f ? brake * dt : speed), 0.0f);
+        speed = std::max(speed - (stopBrake > 0.0f ? stopBrake * dt : speed), 0.0f);
         carryX = std::sin(heading) * speed * dt;
         carryZ = std::cos(heading) * speed * dt;
         stepTurn = 0.0f;
