@@ -404,22 +404,23 @@ namespace
       return Operands<double>{next(-0.5, 0.5)};
     });
     table.Row("reduction", "Reduce", wideAngles, [](const Doubles& in) {
-      const fast::ReducedAngle r = fast::Reduce(in[0]);
-      return Word(r.hi) ^ Word(r.lo) ^ Word(r.quadrant);
+      const fast::ReducedAngle r = fast::Reduce(in[0], fast::Loaded(&fast::kTrig));
+      return Word(r.angle) ^ r.quadrant;
     });
-    table.Row("evaluation", "SinReduced", reduced, [](const Doubles& in) {
-      return fast::SinReduced(in[0], in[1], in[0] * in[0]);
+    table.Row("evaluation", "EvaluateTrig, a sine", reduced, [](const Doubles& in) {
+      return fast::EvaluateTrig(in[0], fast::Loaded(&fast::kTrig)->row[0]);
     });
-    table.Row("evaluation", "CosReduced", reduced, [](const Doubles& in) {
-      return fast::CosReduced(in[0], in[1], in[0] * in[0]);
+    table.Row("evaluation", "EvaluateTrig, both", reduced, [](const Doubles& in) {
+      const fast::Double2 v = fast::EvaluateTrig(fast::Double2(in[0]), fast::Loaded(&fast::kTrig2)->row[0]);
+      return Word(v[0]) ^ Word(v[1]);
     });
     table.Row("evaluation", "SinOrCos, with Reduce", wideAngles, [](const Doubles& in) {
       double out = 0.0;
       return fast::SinOrCos(in[0], fast::Trig::Sine, out) ? out : 0.0;
     });
-    table.Row("evaluation", "Tan, with Reduce", wideAngles, [](const Doubles& in) {
-      double out = 0.0;
-      return fast::Tan(in[0], out) ? out : 0.0;
+    table.Row("evaluation", "SinCos, with Reduce", wideAngles, [](const Doubles& in) {
+      fast::Double2 out{};
+      return fast::SinCos(in[0], out) ? Word(out[0]) ^ Word(out[1]) : 0;
     });
     table.Row("evaluation", "Atan2", planes, [](const Operands<float>& in) {
       double out = 0.0;

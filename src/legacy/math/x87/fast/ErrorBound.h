@@ -45,11 +45,11 @@ namespace fa::x87::fast
 
   // Reduction adds nothing: Reduce() and the model take the same exact remainder by the 66-bit pi. Where they
   // choose neighbouring quadrants the angle shifts by pi66/2 - pi/2, 2^-68.7: part of `evaluation`.
+  constexpr KernelError kSineError{47.0, 8.0};
+  constexpr KernelError kCosineError{690.0, 4.0};
   constexpr KernelError kArctangentError{3074.0, 58.0}; ///< Atan2() for a store.
   constexpr KernelError kArctangentSumError{2.7, 58.0}; ///< Atan2() for a sum.
   constexpr KernelError kUnitAngleError{924.0, 65.0};   ///< UnitAngle(), with the second order of its scaling.
-  constexpr KernelError kSineError{262.3, 7.2};
-  constexpr KernelError kCosineError{13.0, 3.1};
   constexpr KernelError kLog2Error{4.6, 4.2};
   constexpr KernelError kExp2Error{0.4, 1.9};
 
@@ -61,21 +61,22 @@ namespace fa::x87::fast
   constexpr double kInstructionError = 0x1p-9;
 
   /// A sine or a cosine.
-  constexpr u64 kSineMargin = 300;
+  constexpr u64 kSineMargin = 1024;
   static_assert(kSineError.Sum() + kInstructionError <= kSineMargin);
   static_assert(kCosineError.Sum() + kInstructionError <= kSineMargin);
 
   /// A sine over a cosine.
-  constexpr u64 kTangentMargin = 330;
+  constexpr u64 kTangentMargin = 1024;
   static_assert(kSineError.Sum() + kCosineError.Sum() + kRoundingError + kInstructionError <= kTangentMargin);
 
   /// The product of two sines or cosines.
-  constexpr u64 kSineProductMargin = 640;
-  static_assert(2 * (kSineError.Sum() + kInstructionError) + kRoundingError <= kSineProductMargin);
+  constexpr u64 kSineProductMargin = 2048;
+  static_assert(2 * (kCosineError.Sum() + kInstructionError) + kRoundingError <= kSineProductMargin);
 
   /// A sine or cosine, times or under an exact operand.
-  constexpr u64 kSineTimesMargin = 320;
+  constexpr u64 kSineTimesMargin = 1024;
   static_assert(kSineError.Sum() + kInstructionError + kRoundingError <= kSineTimesMargin);
+  static_assert(kCosineError.Sum() + kInstructionError + kRoundingError <= kSineTimesMargin);
 
   /// Atan2() for a store.
   constexpr u64 kArctangentMargin = 8192;

@@ -199,9 +199,9 @@ namespace x87check
 
   /// Every routine with a fast path.
   inline constexpr Routine kRoutines[] = {
-    SCFA_X87_ROUTINE(Sinf, 2, kAngle),
-    SCFA_X87_ROUTINE(Cosf, 1, kAngle),
-    SCFA_X87_ROUTINE(Tanf, 0, kSmallAngle),
+    SCFA_X87_ROUTINE(Sinf, 5, kAngle),
+    SCFA_X87_ROUTINE(Cosf, 5, kAngle),
+    SCFA_X87_ROUTINE(Tanf, 1, kSmallAngle),
     SCFA_X87_ROUTINE(IntrinsicExp, 0, Range{-20.0, 20.0}),
     SCFA_X87_ROUTINE(IntrinsicLn, 0, kPositive),
     SCFA_X87_ROUTINE(IntrinsicLog10, 0, kPositive),
@@ -210,12 +210,12 @@ namespace x87check
     SCFA_X87_ROUTINE(Acosf, 9, kUnit),
     SCFA_X87_ROUTINE(Asinf, 6, kUnit),
     SCFA_X87_ROUTINE(Atan2f, 33, kPosition, kPosition),
+    SCFA_X87_ROUTINE(SinTimesCos, 7, kAngle, kSmallAngle),
+    SCFA_X87_ROUTINE(CosTimesCos, 11, kAngle, kSmallAngle),
+    SCFA_X87_ROUTINE(SinOfProductTimes, 5, kSmallAngle, kAngle, kPosition),
     SCFA_X87_ROUTINE(Pow, 24, Range{0.001, 100.0}, Range{-4.0, 4.0}),
     SCFA_X87_ROUTINE(IntrinsicLnQuotient, 1, kPositive, Range{1.5, 20.0}),
     SCFA_X87_ROUTINE(ScaledLnQuotient, 0, kPositive, kPositive, kAngle),
-    SCFA_X87_ROUTINE(SinTimesCos, 2, kAngle, kSmallAngle),
-    SCFA_X87_ROUTINE(CosTimesCos, 3, kAngle, kSmallAngle),
-    SCFA_X87_ROUTINE(SinOfProductTimes, 0, kSmallAngle, kAngle, kPosition),
     SCFA_X87_ROUTINE(Atan2Plus, 1, kPosition, kPosition, kAngle),
     SCFA_X87_ROUTINE(Atan2Difference, 0, kPosition, kPosition, kPosition, kPosition),
     Routine{
@@ -228,7 +228,7 @@ namespace x87check
       .engine = &SlerpEngine,
       .exact = &SlerpExact,
       .game = {kUnit, kUnit, kUnit, kUnit, kUnit, kUnit, kUnit, kUnit, kSmallAngle, kFraction, kFraction},
-      .undecidedPerMillion = 4
+      .undecidedPerMillion = 13
     },
   };
 

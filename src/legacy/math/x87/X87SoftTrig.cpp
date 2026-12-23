@@ -65,6 +65,60 @@ namespace fa::x87
       }
       return exact::SinOfProductTimes(a, b, factor);
     }
+
+    [[gnu::cold, gnu::noinline]] float SinfRare(
+      const float x
+    ) noexcept
+    {
+      if constexpr (detail::kHardwareFma) {
+        float out;
+        if (fast::Sinf(x, out)) {
+          return out;
+        }
+      }
+      return exact::Sinf(x);
+    }
+
+    [[gnu::cold, gnu::noinline]] float CosfRare(
+      const float x
+    ) noexcept
+    {
+      if constexpr (detail::kHardwareFma) {
+        float out;
+        if (fast::Cosf(x, out)) {
+          return out;
+        }
+      }
+      return exact::Cosf(x);
+    }
+
+    [[gnu::cold, gnu::noinline]] float SinTimesCosRare(
+      const float sinArg,
+      const float cosArg
+    ) noexcept
+    {
+      if constexpr (detail::kHardwareFma) {
+        float out;
+        if (fast::SinTimesCos(sinArg, cosArg, out)) {
+          return out;
+        }
+      }
+      return exact::SinTimesCos(sinArg, cosArg);
+    }
+
+    [[gnu::cold, gnu::noinline]] float CosTimesCosRare(
+      const float firstArg,
+      const float secondArg
+    ) noexcept
+    {
+      if constexpr (detail::kHardwareFma) {
+        float out;
+        if (fast::CosTimesCos(firstArg, secondArg, out)) {
+          return out;
+        }
+      }
+      return exact::CosTimesCos(firstArg, secondArg);
+    }
   } // namespace
 
   float Sinf(
@@ -73,11 +127,11 @@ namespace fa::x87
   {
     if constexpr (detail::kHardwareFma) {
       float out;
-      if (fast::Sinf(x, out)) [[likely]] {
+      if (fast::Sinf<1, fast::Angles::Small>(x, out)) [[likely]] {
         return out;
       }
     }
-    return exact::Sinf(x);
+    return SinfRare(x);
   }
 
   float Cosf(
@@ -86,11 +140,11 @@ namespace fa::x87
   {
     if constexpr (detail::kHardwareFma) {
       float out;
-      if (fast::Cosf(x, out)) [[likely]] {
+      if (fast::Cosf<1, fast::Angles::Small>(x, out)) [[likely]] {
         return out;
       }
     }
-    return exact::Cosf(x);
+    return CosfRare(x);
   }
 
   SineCosine SinCosf(
@@ -126,11 +180,11 @@ namespace fa::x87
   {
     if constexpr (detail::kHardwareFma) {
       float out;
-      if (fast::SinTimesCos(sinArg, cosArg, out)) [[likely]] {
+      if (fast::SinTimesCos<1, fast::Angles::Small>(sinArg, cosArg, out)) [[likely]] {
         return out;
       }
     }
-    return exact::SinTimesCos(sinArg, cosArg);
+    return SinTimesCosRare(sinArg, cosArg);
   }
 
   float SinOfProductTimes(
@@ -172,11 +226,11 @@ namespace fa::x87
   {
     if constexpr (detail::kHardwareFma) {
       float out;
-      if (fast::CosTimesCos(firstArg, secondArg, out)) [[likely]] {
+      if (fast::CosTimesCos<1, fast::Angles::Small>(firstArg, secondArg, out)) [[likely]] {
         return out;
       }
     }
-    return exact::CosTimesCos(firstArg, secondArg);
+    return CosTimesCosRare(firstArg, secondArg);
   }
 } // namespace fa::x87
 

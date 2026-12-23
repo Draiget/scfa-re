@@ -6,6 +6,7 @@
 
 #include "legacy/math/X87Soft.h"
 #include "legacy/math/x87/common/LaneOrder.h"
+#include "legacy/math/x87/fast/ArithmeticAttempt.h"
 #include "legacy/math/x87/fast/Decide.h"
 #include "legacy/math/x87/fast/ErrorBound.h"
 #include "legacy/math/x87/fast/TrigKernel.h"
@@ -14,24 +15,24 @@
 
 namespace fa::x87::fast
 {
-  template <int kMarginScale = 1>
+  template <int kMarginScale = 1, Angles kAngles = Angles::Any>
   [[nodiscard, gnu::always_inline]] inline bool Sinf(
     const float x,
     float& out
   ) noexcept
   {
     double v;
-    return SinOrCos(x, Trig::Sine, v) && DecideFloat(v, kSineMargin * kMarginScale, out);
+    return SinOrCos<kAngles>(x, Trig::Sine, v) && DecideFloatInRange(v, kSineMargin * kMarginScale, out);
   }
 
-  template <int kMarginScale = 1>
+  template <int kMarginScale = 1, Angles kAngles = Angles::Any>
   [[nodiscard, gnu::always_inline]] inline bool Cosf(
     const float x,
     float& out
   ) noexcept
   {
     double v;
-    return SinOrCos(x, Trig::Cosine, v) && DecideFloat(v, kSineMargin * kMarginScale, out);
+    return SinOrCos<kAngles>(x, Trig::Cosine, v) && DecideFloatInRange(v, kSineMargin * kMarginScale, out);
   }
 
   /// Sinf() and Cosf() of one operand from one reduction. False when either is undecided.
@@ -41,9 +42,9 @@ namespace fa::x87::fast
     SineCosine& out
   ) noexcept
   {
-    SineCosine64 v;
-    return SinCos<kAngles>(x, v) && DecideFloat(v.sine, kSineMargin * kMarginScale, out.sine) &&
-      DecideFloat(v.cosine, kSineMargin * kMarginScale, out.cosine);
+    Double2 v;
+    return SinCos<kAngles>(x, v) && DecideFloatInRange(v[0], kSineMargin * kMarginScale, out.sine) &&
+      DecideFloatInRange(v[1], kSineMargin * kMarginScale, out.cosine);
   }
 
   template <int kMarginScale = 1, Angles kAngles = Angles::Any>
@@ -52,8 +53,8 @@ namespace fa::x87::fast
     float& out
   ) noexcept
   {
-    double v;
-    return Tan<kAngles>(x, v) && DecideFloat(v, kTangentMargin * kMarginScale, out);
+    Double2 v;
+    return SinCos<kAngles>(x, v) && DecideFloatInRange(v[0] / v[1], kTangentMargin * kMarginScale, out);
   }
 
   /**
@@ -63,34 +64,46 @@ namespace fa::x87::fast
    * cosine keeps the bound relative to itself, so its approximation has the right one.
    */
   /// @{
-  template <int kMarginScale = 1>
+  template <int kMarginScale = 1, Angles kAngles = Angles::Any>
   [[nodiscard, gnu::always_inline]] inline bool SinTimesCos(
     const float sinArg,
     const float cosArg,
     float& out
   ) noexcept
   {
-    Double2 v;
-    if (!SinCos2(Double2{sinArg, cosArg}, Trig::Sine, Trig::Cosine, v)) [[unlikely]] {
+    double sine;
+    double cosine;
+    if (!SinOrCos<kAngles>(sinArg, Trig::Sine, sine) || !SinOrCos<kAngles>(cosArg, Trig::Cosine, cosine)) [[unlikely]] {
       return false;
     }
-    if (DecideFloat(v[1] * v[0], kSineProductMargin * kMarginScale, out)) [[likely]] {
+    if (DecideFloat(cosine * sine, kSineProductMargin * kMarginScale, out)) [[likely]] {
       return true;
     }
-    out = static_cast<float>(v[1]) * sinArg;
+    out = static_cast<float>(cosine) * sinArg;
     return sinArg == 0.0f;
   }
 
-  template <int kMarginScale = 1>
+  template <int kMarginScale = 1, Angles kAngles = Angles::Any>
   [[nodiscard, gnu::always_inline]] inline bool CosTimesCos(
     const float firstArg,
     const float secondArg,
     float& out
   ) noexcept
   {
-    Double2 v;
-    return SinCos2(Double2{firstArg, secondArg}, Trig::Cosine, Trig::Cosine, v) &&
-      DecideFloat(v[1] * v[0], kSineProductMargin * kMarginScale, out);
+    double first;
+    double second;
+    return SinOrCos<kAngles>(firstArg, Trig::Cosine, first) && SinOrCos<kAngles>(secondArg, Trig::Cosine, second) &&
+      DecideFloatInRange(second * first, kSineProductMargin * kMarginScale, out);
+  }
+
+  /// The product of two floats to 24 bits in a register. A float holds every one the kernel reduces, which costs two
+  /// conversions; the others are rounded as integers.
+  [[nodiscard, gnu::always_inline]] inline double Round24Angle(
+    const double product
+  ) noexcept
+  {
+    const double angle = Round24AsFloat(product);
+    return IsReducible(angle) ? angle : Round24Even(product);
   }
 
   template <int kMarginScale = 1, Angles kAngles = Angles::Any>
@@ -101,7 +114,7 @@ namespace fa::x87::fast
     float& out
   ) noexcept
   {
-    const double product = Round24Even(static_cast<double>(a) * static_cast<double>(b));
+    const double product = Round24Angle(static_cast<double>(a) * static_cast<double>(b));
     double sine;
     if (!SinOrCos<kAngles>(product, Trig::Sine, sine)) [[unlikely]] {
       return false;
@@ -120,18 +133,23 @@ namespace fa::x87::fast
     const double angle,
     const double sine,
     const double inverse,
-    double& weight
+    float& weight
   ) noexcept
   {
-    if (Decide24(sine * inverse, kSineTimesMargin * kMarginScale, weight)) [[likely]] {
+    if (DecideFloat(sine * inverse, kSineTimesMargin * kMarginScale, weight)) [[likely]] {
       return true;
     }
-    weight = angle * inverse;
+    weight = static_cast<float>(angle * inverse);
     return angle == 0.0;
   }
 
-  /// Writes `outLanes` only when it returns true, so the exact model can redo an aliased call.
-  template <int kMarginScale = 1>
+  /**
+   * @brief Writes `outLanes` only when it returns true, so the exact model can redo an aliased call.
+   *
+   * The weights are rounded to 24 bits before they meet the lanes, so the blend itself is float arithmetic, as in
+   * ArithmeticAttempt.h.
+   */
+  template <int kMarginScale = 1, Angles kAngles = Angles::Any>
   [[nodiscard, gnu::always_inline]] inline bool SlerpSphericalBlend(
     float* const outLanes,
     const float* const q1Lanes,
@@ -144,32 +162,38 @@ namespace fa::x87::fast
     const double a = angle;
     const double firstAngle = a * static_cast<double>(oneMinusT); // exact, as every product of two floats
     const double secondAngle = a * static_cast<double>(t);
-    double lanes = 0.0;
-    for (int lane = 0; lane < 4; ++lane) {
-      lanes += Abs(static_cast<double>(q1Lanes[lane])) + Abs(static_cast<double>(rhsLanes[lane]));
-    }
     double whole;
-    Double2 parts;
-    double inverse;
-    double w1;
-    double w2;
-    // `lanes` bounds the operands read before the first store, not one that a store has replaced.
-    if (detail::StoresAheadOfReads<4>(outLanes, q1Lanes) || detail::StoresAheadOfReads<4>(outLanes, rhsLanes))
-      [[unlikely]] {
+    double first;
+    double second;
+    float inverse;
+    float w1;
+    float w2;
+    if (
+      !(SinOrCos<kAngles>(a, Trig::Sine, whole) && SinOrCos<kAngles>(Round24Angle(firstAngle), Trig::Sine, first) &&
+        SinOrCos<kAngles>(Round24Angle(secondAngle), Trig::Sine, second) &&
+        DecideFloat(1.0 / whole, kSineTimesMargin * kMarginScale, inverse) &&
+        SlerpWeight<kMarginScale>(firstAngle, first, inverse, w1) &&
+        SlerpWeight<kMarginScale>(secondAngle, second, inverse, w2)) ||
+      detail::StoresAheadOfReads<4>(outLanes, q1Lanes) || detail::StoresAheadOfReads<4>(outLanes, rhsLanes)
+    ) [[unlikely]] {
       return false;
     }
-    if (!(lanes < 0x1p200 && SinOrCos(a, Trig::Sine, whole) &&
-          SinCos2(Double2{Round24Even(firstAngle), Round24Even(secondAngle)}, Trig::Sine, Trig::Sine, parts) &&
-          Decide24(1.0 / whole, kSineTimesMargin * kMarginScale, inverse) &&
-          SlerpWeight<kMarginScale>(firstAngle, parts[0], inverse, w1) &&
-          SlerpWeight<kMarginScale>(secondAngle, parts[1], inverse, w2))) {
-      return false;
+    const Lanes q1{q1Lanes[0], q1Lanes[1], q1Lanes[2], q1Lanes[3]};
+    const Lanes rhs{rhsLanes[0], rhsLanes[1], rhsLanes[2], rhsLanes[3]};
+    const Lanes firstPart = q1 * w1;
+    const Lanes secondPart = rhs * w2;
+    const Lanes sum = firstPart + secondPart;
+    const Lanes size = __builtin_elementwise_abs(sum);
+    if (!__builtin_reduce_and((size >= kAbsorbs) & (size < kInfinity))) [[unlikely]] {
+      const Mask lost = Lost(firstPart, q1, Lanes(w1)) | Lost(secondPart, rhs, Lanes(w2));
+      if (!__builtin_reduce_and((size < kInfinity) & ((size >= kAbsorbs) | ~lost))) {
+        return false;
+      }
     }
-    for (int lane = 0; lane < 4; ++lane) {
-      const double q = Round24Even(static_cast<double>(q1Lanes[lane]) * w1);
-      const double r = Round24Even(static_cast<double>(rhsLanes[lane]) * w2);
-      outLanes[lane] = static_cast<float>(Round24Even(q + r));
-    }
+    outLanes[0] = sum[0];
+    outLanes[1] = sum[1];
+    outLanes[2] = sum[2];
+    outLanes[3] = sum[3];
     return true;
   }
 } // namespace fa::x87::fast

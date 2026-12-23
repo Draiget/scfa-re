@@ -1,9 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Engine addition (#262): the sine, cosine and tangent in a few double operations.
-// Computed at 300 bits; every entry is the real value rounded to the nearest double, and a pair's
-// second member the remainder rounded to the nearest double. A changed digit changes the bound the
-// rounding decision relies on: run tools/x87-oracle/X87FastProof.cpp over every routine.
+// A changed digit of a constant changes the bound the rounding decision relies on: run
+// tools/x87-oracle/X87FastProof.cpp over every routine.
 #pragma once
 
 #include "legacy/math/x87/common/IntelConstants.h"
@@ -17,74 +16,170 @@
 
 namespace fa::x87::fast
 {
-  // Taylor coefficients, lowest order first: (r - sin r) / r^3 and (cos r - 1) / r^2.
-  constexpr Constants kSinS = {
-    0x1.5555555555555p-3,
-    -0x1.1111111111111p-7,
-    0x1.a01a01a01a01ap-13,
-    -0x1.71de3a556c734p-19,
-    0x1.ae64567f544e4p-26,
-    -0x1.6124613a86d09p-33
-  };
-  constexpr Constants kCosC = {
-    -0x1.0000000000000p-1,
-    0x1.5555555555555p-5,
-    -0x1.6c16c16c16c17p-10,
-    0x1.a01a01a01a01ap-16,
-    -0x1.27e4fb7789f5cp-22,
-    0x1.1eed8eff8d898p-29,
-    -0x1.93974a8c07c9dp-37
+  /**
+   * @brief What a sine or cosine takes from its quadrant: v = b + b z P(z), b = one + slope h, z = h^2.
+   *
+   * An even quadrant gives +-sin h (b = +-h) and an odd one +-cos h (b = +-1), so neither a selection nor a
+   * change of sign follows the polynomial.
+   *
+   * P is the polynomial of degree 4 with the least largest error, relative to the result, for |h| <= 0.7861
+   * ([Remez exchange](https://en.wikipedia.org/wiki/Remez_algorithm) at 60 digits, each coefficient rounded to a
+   * double before the next ones were fitted): 2^-47.4 for the sine, 2^-43.6 for the cosine.
+   */
+  struct TrigRow
+  {
+    double one;
+    double slope;
+    double p[5]; ///< Lowest order first.
+    double unused;
   };
 
-  static_assert(
-    sizeof(kSinS) == kTableAlignment && sizeof(kCosC) == kTableAlignment,
-    "Each kernel's constants must fill cache lines of their own (docs/X87_MATH.md, Compiler settings)"
+  [[nodiscard]] consteval TrigRow SineRow(
+    const double sign
+  ) noexcept
+  {
+    return {
+      0.0,
+      sign,
+      {-0x1.55555555521c3p-3,
+       0x1.1111110c7ed35p-7,
+       -0x1.a019f92dcf017p-13,
+       0x1.71d766d762d4bp-19,
+       -0x1.a95f5663e672ap-26},
+      0.0
+    };
+  }
+
+  [[nodiscard]] consteval TrigRow CosineRow(
+    const double sign
+  ) noexcept
+  {
+    return {
+      sign,
+      0.0,
+      {-0x1.ffffffffe9562p-2,
+       0x1.55555545a7ef4p-5,
+       -0x1.6c16b334f56dbp-10,
+       0x1.a00eaf34f2404p-16,
+       -0x1.23c7985e6a970p-22},
+      0.0
+    };
+  }
+
+  /// Two rows at once: the sine's in the first lane, the cosine's in the second.
+  struct TrigRow2
+  {
+    Double2 one;
+    Double2 slope;
+    Double2 p[5];
+    Double2 unused;
+  };
+
+  [[nodiscard]] consteval TrigRow2 BothRows(
+    const TrigRow& sine,
+    const TrigRow& cosine
+  ) noexcept
+  {
+    TrigRow2 rows{{sine.one, cosine.one}, {sine.slope, cosine.slope}, {}, {}};
+    for (int i = 0; i < 5; ++i) {
+      rows.p[i] = {sine.p[i], cosine.p[i]};
+    }
+    return rows;
+  }
+
+  /// The constants of Reduce() and the rows by quadrant.
+  template <class Row>
+  struct alignas(
+    kTableAlignment
+  ) TrigTable
+  {
+    double quadrants; ///< 2 / pi
+    double integer;   ///< 1.5 * 2^52: a sum with it has the nearest integer in its lowest bits.
+    double piHigh;    ///< Intel's 66-bit pi / 2 is the exact sum of its top 53 bits
+    double piLow;     ///< and the last 13.
+    double unused[4];
+    alignas(sizeof(Row)) Row row[4];
+  };
+
+  template <class Row>
+  [[nodiscard]] consteval TrigTable<Row> MakeTrigTable(
+    const Row& first,
+    const Row& second,
+    const Row& third,
+    const Row& fourth
+  ) noexcept
+  {
+    return {
+      0x1.45f306dc9c883p-1,
+      0x1.8p52,
+      static_cast<double>(static_cast<u64>(detail::kPi66 >> 13)) * 0x1p-52,
+      static_cast<double>(static_cast<u64>(detail::kPi66 & 0x1FFF)) * 0x1p-65,
+      {},
+      {first, second, third, fourth}
+    };
+  }
+
+  inline constexpr TrigTable<TrigRow> kTrig =
+    MakeTrigTable(SineRow(1.0), CosineRow(1.0), SineRow(-1.0), CosineRow(-1.0));
+
+  /// cos x = sin(x + pi/2): the second lane is one quadrant on.
+  inline constexpr TrigTable<TrigRow2> kTrig2 = MakeTrigTable(
+    BothRows(SineRow(1.0), CosineRow(1.0)),
+    BothRows(CosineRow(1.0), SineRow(-1.0)),
+    BothRows(SineRow(-1.0), CosineRow(-1.0)),
+    BothRows(CosineRow(-1.0), SineRow(1.0))
   );
 
-  /// 2 / pi, then Intel's 66-bit pi / 2 as the exact sum of two: its top 53 bits and the last 13.
-  constexpr Constants kReduce = {
-    0x1.45f306dc9c883p-1,
-    static_cast<double>(static_cast<u64>(detail::kPi66 >> 13)) * 0x1p-52,
-    static_cast<double>(static_cast<u64>(detail::kPi66 & 0x1FFF)) * 0x1p-65
-  };
+  static_assert(
+    sizeof(TrigRow) == 64 && sizeof(TrigRow2) == kTableAlignment,
+    "A row must fill cache lines of its own (docs/X87_MATH.md, Compiler settings)"
+  );
 
-  /// The largest operand Reduce() is exact for; beyond it k * kReduce[2] needs more than 53 bits.
+  /// The angles Reduce() takes. Beyond the upper end k * piLow needs more than 53 bits; below the lower one the sine
+  /// of x is x and the cosine 1, to more bits than a register has.
   constexpr double kReduceLimit = 0x1p30;
+  constexpr double kReduceLeast = 0x1p-60;
 
-  /// x = quadrant * (pi66 / 2) + hi + lo.
-  template <class T>
+  /// kReduceLeast <= |x| < kReduceLimit, by the exponent.
+  [[nodiscard, gnu::always_inline]] inline bool IsReducible(
+    const double x
+  ) noexcept
+  {
+    return ((Bits(x) >> 52) & 0x7FF) - (1023 - 60) < 90;
+  }
+
+  /// x = quadrant * (pi66 / 2) + angle, the angle rounded once.
   struct ReducedAngle
   {
-    T hi;
-    T lo;
-    T quadrant; ///< The bits of the double end in the quadrant, modulo 4.
+    double angle;
+    u64 quadrant; ///< Its two lowest bits are the quadrant.
   };
 
   /**
-   * @brief Reduces x by Intel's 66-bit pi, exactly.
-   * @pre |x| < kReduceLimit, with at most 24 significant bits.
-   * @return |hi| <= 0.786. Near a tie the quadrant may be the farther one; the sum stays exact.
+   * @brief Reduces x by Intel's 66-bit pi.
+   * @pre IsReducible(x), with at most 24 significant bits.
+   * @return |angle| <= 0.7855, and at least 2^-27.9 where a multiple of pi / 2 was taken off, the least over all such
+   * x. So sines and tangents lie between 2^-60 and 2^28 in size and cosines are at least 2^-27.9. Near a tie the
+   *   quadrant may be the farther one.
    */
-  template <class T>
-  [[nodiscard, gnu::always_inline]] inline ReducedAngle<T> Reduce(
-    const T x
+  template <class Row>
+  [[nodiscard, gnu::always_inline]] inline ReducedAngle Reduce(
+    const double x,
+    const TrigTable<Row>* const table
   ) noexcept
   {
-    const T quadrant = x * T(kReduce[0]) + 0x1.8p52; // an integer in the lowest bits
-    const T k = quadrant - 0x1.8p52;
-    const T r = Fma(-k, T(kReduce[1]), x); // exact: a multiple of 2^-52 below 1
-    const T p = k * T(kReduce[2]);         // exact: 30 by 13 bits
-    const T hi = r - p;
-    const T back = hi - r;
-    return {hi, (r - (hi - back)) + (-p - back), quadrant};
+    const double quadrant = Fma(x, table->quadrants, table->integer);
+    const double k = quadrant - table->integer;
+    const double rest = Fma(-k, table->piHigh, x);        // exact: a multiple of 2^-52 below 1, or x itself
+    return {Fma(-k, table->piLow, rest), Bits(quadrant)}; // k * piLow is exact: 30 by 13 bits
   }
 
   /**
    * @brief Reduce() from kReduceLimit up, in integers.
    * @pre kReduceLimit <= |x| < 2^63, with at most 24 significant bits.
-   * @return |hi| <= pi/4, hi + lo exact.
+   * @return |angle| <= pi/4.
    */
-  [[nodiscard, gnu::cold, gnu::noinline]] inline ReducedAngle<double> ReduceLarge(
+  [[nodiscard, gnu::cold, gnu::noinline]] inline ReducedAngle ReduceLarge(
     const double x
   ) noexcept
   {
@@ -103,15 +198,7 @@ namespace fa::x87::fast
     if (x < 0) {
       quadrant = 0 - quadrant;
     }
-    // hi back as an integer from its bits: a conversion to 128 bits would call the compiler's runtime.
-    const auto hi = static_cast<double>(rest);
-    const u64 hiBits = Bits(hi);
-    const auto shift = static_cast<int>(hiBits >> 52) - 1023 - 52;
-    const detail::u128 whole = static_cast<detail::u128>((hiBits & 0xFFFFFFFFFFFFF) | 0x10000000000000)
-      << (shift > 0 ? shift : 0);
-    const auto lo = shift > 0 ? static_cast<double>(static_cast<i64>(rest - whole)) : 0.0;
-    const double unit = negative ? -0x1p-65 : 0x1p-65;
-    return {hi * unit, lo * unit, FromBits(quadrant)};
+    return {static_cast<double>(rest) * (negative ? -0x1p-65 : 0x1p-65), quadrant};
   }
 
   /// The angles a kernel answers; it returns false for the others.
@@ -121,80 +208,28 @@ namespace fa::x87::fast
     Small ///< Below kReduceLimit, so that the kernel calls nothing and its caller keeps nothing across a call.
   };
 
-  /// Reduce() or ReduceLarge(), whichever covers x; false for an angle outside kAngles.
-  template <Angles kAngles = Angles::Any>
-  [[nodiscard, gnu::always_inline]] inline bool ReduceAny(
-    const double x,
-    ReducedAngle<double>& out
-  ) noexcept
-  {
-    if (Abs(x) < kReduceLimit) [[likely]] {
-      out = Reduce(x);
-      return true;
-    }
-    if constexpr (kAngles == Angles::Any) {
-      if (Abs(x) < 0x1p63) {
-        out = ReduceLarge(x);
-        return true;
-      }
-    }
-    return false;
-  }
-
-  /// sin(hi + lo), z = hi^2: Taylor to the 13th power, truncated below 2^-44.95.
-  template <class T>
-  [[nodiscard, gnu::always_inline]] inline T SinReduced(
-    const T hi,
-    const T lo,
-    const T z
-  ) noexcept
-  {
-    const T z2 = z * z;
-    const T high = Fma(z2, Fma(T(kSinS[5]), z, T(kSinS[4])), Fma(T(kSinS[3]), z, T(kSinS[2])));
-    const T s = Fma(z2, high, Fma(T(kSinS[1]), z, T(kSinS[0])));
-    return hi - Fma(hi * z, s, -lo);
-  }
-
-  /// cos(hi + lo), z = hi^2: Taylor to the 14th power, truncated below 2^-49.3.
-  template <class T>
-  [[nodiscard, gnu::always_inline]] inline T CosReduced(
-    const T hi,
-    const T lo,
-    const T z
-  ) noexcept
-  {
-    const T z2 = z * z;
-    const T high = Fma(z2, T(kCosC[6]), Fma(T(kCosC[5]), z, T(kCosC[4])));
-    const T c = Fma(z2, Fma(z2, high, Fma(T(kCosC[3]), z, T(kCosC[2]))), Fma(T(kCosC[1]), z, T(kCosC[0])));
-    return 1.0 + Fma(z, c, -(hi * lo));
-  }
-
-  enum class Trig : std::int64_t
+  enum class Trig : u64
   {
     Sine = 0,
     Cosine = 1, ///< cos x = sin(x + pi/2): one quadrant on.
   };
 
-  /// The coefficients of SinReduced() and CosReduced(), by the quadrant's lowest bit.
-  alignas(kTableAlignment) inline constexpr double kSinCosS[2][8] = {
-    {kSinS.values[0], kSinS.values[1], kSinS.values[2], kSinS.values[3], kSinS.values[4], kSinS.values[5], 0.0, 0.0},
-    {kCosC.values[0],
-     kCosC.values[1],
-     kCosC.values[2],
-     kCosC.values[3],
-     kCosC.values[4],
-     kCosC.values[5],
-     kCosC.values[6],
-     0.0},
-  };
+  /// The result from the reduced angle and the quadrant's row or rows.
+  template <class T, class Row>
+  [[nodiscard, gnu::always_inline]] inline T EvaluateTrig(
+    const T angle,
+    const Row& row
+  ) noexcept
+  {
+    const T z = angle * angle;
+    const T z2 = z * z;
+    const T high = Fma(z2, row.p[4], Fma(row.p[3], z, row.p[2]));
+    const T p = Fma(z2, high, Fma(row.p[1], z, row.p[0]));
+    const T b = Fma(row.slope, angle, row.one); // exact: one of the two is zero
+    return Fma(b * z, p, b);
+  }
 
-  /**
-   * @brief fsin or fcos of a value with at most 24 bits; false outside ReduceAny()'s range.
-   *
-   * Evaluates one polynomial with the coefficients that the quadrant selects: less work than both
-   * polynomials, and no branch that turning angles would make unpredictable. The operations, and so
-   * the result and its bound, are those of SinReduced() and CosReduced().
-   */
+  /// fsin or fcos of a value with at most 24 bits; false outside kAngles.
   template <Angles kAngles = Angles::Any>
   [[nodiscard, gnu::always_inline]] inline bool SinOrCos(
     const double x,
@@ -202,88 +237,42 @@ namespace fa::x87::fast
     double& out
   ) noexcept
   {
-    ReducedAngle<double> r;
-    if (!ReduceAny<kAngles>(x, r)) [[unlikely]] {
+    const TrigTable<TrigRow>* const table = Loaded(&kTrig);
+    ReducedAngle r;
+    if (IsReducible(x)) [[likely]] {
+      r = Reduce(x, table);
+    } else if (Abs(x) < kReduceLeast) {
+      out = which == Trig::Sine ? x : 1.0;
+      return true;
+    } else if (kAngles == Angles::Any && Abs(x) < 0x1p63) {
+      r = ReduceLarge(x);
+    } else {
       return false;
     }
-    const u64 quadrant = Bits(r.quadrant) + static_cast<u64>(which);
-    const bool odd = (quadrant & 1) != 0;
-    const double* const c = kSinCosS[odd];
-    const double z = r.hi * r.hi;
-    const double z2 = z * z;
-    const double high = Fma(z2, Fma(z2, c[6], Fma(c[5], z, c[4])), Fma(c[3], z, c[2]));
-    const double p = Fma(z2, high, Fma(c[1], z, c[0]));
-    const double value = (odd ? 1.0 : r.hi) + Fma(odd ? z : -(r.hi * z), p, odd ? -(r.hi * r.lo) : r.lo);
-    out = FromBits(Bits(value) ^ ((quadrant & 2) << 62));
+    out = EvaluateTrig(r.angle, table->row[(r.quadrant + static_cast<u64>(which)) & 3]);
     return true;
   }
 
-  struct SineCosine64
-  {
-    double sine;
-    double cosine;
-  };
-
-  /// fsin and fcos of a value with at most 24 bits; false outside ReduceAny()'s range.
+  /// fsin and fcos of a value with at most 24 bits, in this order; false outside kAngles.
   template <Angles kAngles = Angles::Any>
   [[nodiscard, gnu::always_inline]] inline bool SinCos(
     const double x,
-    SineCosine64& out
-  ) noexcept
-  {
-    ReducedAngle<double> r;
-    if (!ReduceAny<kAngles>(x, r)) [[unlikely]] {
-      return false;
-    }
-    const u64 quadrant = Bits(r.quadrant);
-    const double z = r.hi * r.hi;
-    const double sine = SinReduced(r.hi, r.lo, z);
-    const double cosine = CosReduced(r.hi, r.lo, z);
-    const bool odd = (quadrant & 1) != 0;
-    const double s = odd ? cosine : sine;
-    const double c = odd ? sine : cosine;
-    out.sine = (quadrant & 2) != 0 ? -s : s;
-    out.cosine = ((quadrant + 1) & 2) != 0 ? -c : c; // cos x = sin(x + pi/2): one quadrant on
-    return true;
-  }
-
-  /// fsin or fcos of each of two values with at most 24 bits; false when one is outside Reduce()'s range.
-  [[nodiscard, gnu::always_inline]] inline bool SinCos2(
-    const Double2 x,
-    const Trig first,
-    const Trig second,
     Double2& out
   ) noexcept
   {
-    if (!__builtin_reduce_and(__builtin_elementwise_abs(x) < kReduceLimit)) {
+    const TrigTable<TrigRow2>* const table = Loaded(&kTrig2);
+    ReducedAngle r;
+    if (IsReducible(x)) [[likely]] {
+      r = Reduce(x, table);
+    } else if (Abs(x) < kReduceLeast) {
+      out = {x, 1.0};
+      return true;
+    } else if (kAngles == Angles::Any && Abs(x) < 0x1p63) {
+      r = ReduceLarge(x);
+    } else {
       return false;
     }
-    const ReducedAngle<Double2> r = Reduce(x);
-    const Word2 quadrant = std::bit_cast<Word2>(r.quadrant) + Word2{static_cast<i64>(first), static_cast<i64>(second)};
-    const Double2 z = r.hi * r.hi;
-    const Double2 sine = SinReduced(r.hi, r.lo, z);
-    const Double2 cosine = CosReduced(r.hi, r.lo, z);
-    const Double2 value = (quadrant & 1) != 0 ? cosine : sine;
-    out = std::bit_cast<Double2>(std::bit_cast<Word2>(value) ^ ((quadrant & 2) << 62));
-    return true;
-  }
-
-  /// fptan of a value with at most 24 bits; false outside ReduceAny()'s range.
-  template <Angles kAngles = Angles::Any>
-  [[nodiscard, gnu::always_inline]] inline bool Tan(
-    const double x,
-    double& out
-  ) noexcept
-  {
-    ReducedAngle<double> r;
-    if (!ReduceAny<kAngles>(x, r)) [[unlikely]] {
-      return false;
-    }
-    const u64 quadrant = Bits(r.quadrant);
-    const double z = r.hi * r.hi;
-    const double sine = SinReduced(r.hi, r.lo, z);
-    const double cosine = CosReduced(r.hi, r.lo, z);
-    out = (quadrant & 1) != 0 ? -(cosine / sine) : sine / cosine;
+    out = EvaluateTrig(Double2(r.angle), table->row[r.quadrant & 3]);
     return true;
   }
 } // namespace fa::x87::fast
