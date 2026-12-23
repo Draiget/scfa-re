@@ -187,6 +187,26 @@ namespace
     EXPECT_TRUE(Bool("return said == nil and Waiting() == false"));
   }
 
+  // A change of the selection ends FAF's command mode as a tap on the map does, not as a cancel: the action is the
+  // tap's alone, so it doesn't run there.
+  TEST_F(
+    LuaGriffKeys,
+    AChangeOfTheSelectionPutsAWaitingActionAway
+  )
+  {
+    Run(R"(
+      function Picked(id) return {GetEntityId = function() return id end} end
+      actions.copy_orders = {action = 'copy'}
+      selected = {Picked('7')}
+      Run('copy_orders')
+      selected = {Picked('8')}
+      TapOnMap())");
+    EXPECT_TRUE(Bool("return ran == nil and Waiting() == false"));
+    // The same units in another order are no change: the tap runs it.
+    Run("selected = {Picked('1'), Picked('2')} Run('copy_orders') selected = {Picked('2'), Picked('1')} TapOnMap()");
+    EXPECT_EQ(Str("return ran"), "copy");
+  }
+
   // The column of those actions is Griff Enhanced's: plain Griff shows none of them in the rail either.
   TEST_F(
     LuaGriffKeys,

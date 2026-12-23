@@ -140,12 +140,23 @@ local function Guarded(act, name)
     end
 end
 
+--- The selection as one key, its units' ids in order: a change of the selection ends FAF's command mode as a tap on the
+--- map does (not as a cancel), and the action is for the tap alone.
+local function SelectionKey()
+    local ids = {}
+    for _, unit in GetSelectedUnits() or {} do
+        table.insert(ids, unit:GetEntityId())
+    end
+    table.sort(ids)
+    return table.concat(ids, ' ')
+end
+
 --- FAF's command mode went: by a tap on the map, where the mouse still is a moment, or put away (`isCancel`). The action
 --- runs once the mode is over: what changes the selection ends a mode again, and FAF's splits start the one they found
 --- anew.
 local function ModeEnded(mode, data)
     local name = mode == 'ping' and data.griffKey
-    if name and not data.isCancel then
+    if name and not data.isCancel and data.griffSelection == SelectionKey() then
         ForkThread(Guarded, Act, name)
     end
 end
@@ -163,7 +174,7 @@ local function WaitForTap(name)
         listening = true
         CommandMode.AddEndBehavior(ModeEnded, 'griffkeys')
     end
-    CommandMode.StartCommandMode('ping', {griffKey = name})
+    CommandMode.StartCommandMode('ping', {griffKey = name, griffSelection = SelectionKey()})
     -- An open draft with plans comes first (griff.lua ModeWhileDrafting).
     if Waiting() then
         import('/scfa/modules/lua/ui/griff/griffhud.lua').Say(WhatToTap(name))
