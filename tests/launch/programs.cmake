@@ -59,14 +59,20 @@ if(CASE STREQUAL "parts") # every name comes once and in its place, and real pro
 elseif(CASE STREQUAL "places") # where a checkout was; the disk "on" is connected, and "off" left its empty folder
   function(_scfa_cache_list out folder)
     set(${out} "" PARENT_SCOPE)
-    if(folder MATCHES "/on/$")
+    if(folder MATCHES "/on/$|^[Yy]:/$")
       set(${out} other PARENT_SCOPE)
     endif()
   endfunction()
+  set(CMAKE_HOST_WIN32 OFF)
   foreach(folder /Volumes/on/repo /Volumes/off/repo /media/off/repo /run/media/me/off/repo /mnt/on/repo /mnt/off/a/repo
       //server/off/repo /gone/repo)
     _scfa_cache_is_gone(gone "${folder}")
     message("${folder}: ${gone}")
+  endforeach()
+  set(CMAKE_HOST_WIN32 ON) # where Y: is connected and Z: is not
+  foreach(folder Y:/gone/repo y:/repo Z:/gone/repo //server/on/repo //server/off/repo)
+    _scfa_cache_is_gone(gone "${folder}")
+    message("Windows, ${folder}: ${gone}")
   endforeach()
 
 elseif(CASE STREQUAL "folders") # what may be a cache; <others> is what is in the folder

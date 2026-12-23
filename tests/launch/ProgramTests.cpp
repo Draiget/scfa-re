@@ -113,6 +113,8 @@ TEST(
     Case("places"),
     "/Volumes/on/repo: TRUE\n/Volumes/off/repo: FALSE\n/media/off/repo: FALSE\n/run/media/me/off/repo: FALSE\n"
     "/mnt/on/repo: TRUE\n/mnt/off/a/repo: FALSE\n//server/off/repo: FALSE\n/gone/repo: TRUE\n"
+    "Windows, Y:/gone/repo: TRUE\nWindows, y:/repo: TRUE\nWindows, Z:/gone/repo: FALSE\n"
+    "Windows, //server/on/repo: TRUE\nWindows, //server/off/repo: FALSE\n"
   );
 }
 

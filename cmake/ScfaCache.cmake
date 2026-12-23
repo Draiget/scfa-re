@@ -440,8 +440,12 @@ function(_scfa_cache_is_gone out folder)
     return()
   endif()
   # Where the systems put a disk that comes and goes. One that is not connected can leave its empty folder.
-  if(folder MATCHES "^(/Volumes/[^/]+|(/run)?/media/[^/]+(/[^/]+)?|/mnt/[^/]+|//[^/]+/[^/]+)/" OR
-    (CMAKE_HOST_WIN32 AND folder MATCHES "^([A-Za-z]:)/"))
+  set(disks "/Volumes/[^/]+|(/run)?/media/[^/]+(/[^/]+)?|/mnt/[^/]+|//[^/]+/[^/]+")
+  if(CMAKE_HOST_WIN32)
+    string(APPEND disks "|[A-Za-z]:")
+  endif()
+  # One MATCHES: with two, the one that fails can come last, and it empties CMAKE_MATCH_1.
+  if(folder MATCHES "^(${disks})/")
     _scfa_cache_list(there "${CMAKE_MATCH_1}/")
     if(NOT there)
       return()
