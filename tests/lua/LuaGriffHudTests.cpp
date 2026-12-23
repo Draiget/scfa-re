@@ -236,4 +236,61 @@ namespace
     Run("for i = 1, 2 do Frame({}, 0.1, anchors, false, false, false) end");
     EXPECT_EQ(Num("return glow.alpha"), 0.0);
   }
+
+  // The rail is 212 by 150 at (10, 145), on a picture of 1280 by 768 whose lowest 120 are FAF's panels'.
+  TEST_F(
+    LuaGriffHud,
+    TheRailStandsBesideAWindowOnItsPlace
+  )
+  {
+    Run(R"(
+      function Rail(windows, right, bottom)
+        local left, top = Stand(10, 145, 212, 150, 2, windows, right or 1280, bottom or 648)
+        return left .. ' ' .. top
+      end)");
+    EXPECT_EQ(Str("return Rail({})"), "10 145");
+    // The minimap where FAF opens it: the rail goes under it.
+    EXPECT_EQ(Str("return Rail({0, 160, 250, 365})"), "10 367");
+    // On a phone's low picture there is no room under it: right of it.
+    EXPECT_EQ(Str("return Rail({0, 160, 250, 365}, 1280, 480)"), "252 145");
+    // One that the player dragged away leaves it alone, also where it only touches it.
+    EXPECT_EQ(Str("return Rail({800, 160, 1050, 365})"), "10 145");
+    EXPECT_EQ(Str("return Rail({222, 160, 472, 365})"), "10 145");
+    // Under the minimap lies the chat: right of the minimap, and with a third there under the chat.
+    EXPECT_EQ(Str("return Rail({0, 160, 250, 365, 0, 370, 400, 600})"), "252 145");
+    EXPECT_EQ(Str("return Rail({0, 160, 250, 300, 0, 310, 400, 480, 260, 100, 700, 290})"), "10 482");
+    // A window over all of it: it stays, and its pieces step aside.
+    EXPECT_EQ(Str("return Rail({0, 0, 1280, 768})"), "10 145");
+  }
+
+  // opened.lua: the minimap is a window the player may keep open, a popup is not.
+  TEST_F(
+    LuaGriffHud,
+    WhatThePlayerOpenedTellsItsWindowsApart
+  )
+  {
+    const std::string path = std::string(SCFA_GRIFF_LUA_DIR) + "/opened.lua";
+    std::ifstream in(path, std::ios::binary);
+    ASSERT_TRUE(in.good()) << path;
+    Run(std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()));
+    Run(R"(
+      function IsDestroyed() return false end
+      function import() return {ModalBoxes = function() return {} end} end
+      function Opened(left, top, right, bottom)
+        local function Edge(at) return function() return at end end
+        return {hidden = false, IsHidden = function(self) return self.hidden end, GetParent = function() end,
+          Left = Edge(left), Top = Edge(top), Right = Edge(right), Bottom = Edge(bottom)}
+      end
+      minimap, popup = Opened(0, 160, 250, 365), Opened(400, 200, 800, 500)
+      Add(minimap, false, true)
+      Add(popup)
+      function Said()
+        local boxes, windows = Boxes()
+        local text = table.getn(boxes) / 4 .. ' opened, windows'
+        for _, value in windows do text = text .. ' ' .. value end
+        return text
+      end)");
+    EXPECT_EQ(Str("return Said()"), "2 opened, windows 0 160 250 365");
+    EXPECT_EQ(Str("minimap.hidden = true return Said()"), "1 opened, windows");
+  }
 } // namespace

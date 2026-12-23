@@ -733,11 +733,14 @@ end
 
 --- What the player opened of FAF's that shows (opened.lua), as the engine last heard it.
 local openedSaid = {}
+--- The windows among them, which Griff's rail moves beside.
+local openedWindows = {}
 
 --- The engine hears what the player opened of FAF's that shows, where it changed: Griff's pieces step aside from it, as
 --- do Griff's in FAF's UI (griffhud.lua).
 local function ReportOpened()
-    local boxes = Opened.Boxes()
+    local boxes, windows = Opened.Boxes()
+    openedWindows = windows
     local same = table.getn(boxes) == table.getn(openedSaid)
     for index, value in boxes do
         same = same and value == openedSaid[index]
@@ -836,12 +839,12 @@ function Start(parent)
             if not ok then
                 WARN('Griff: opened: ' .. tostring(problem))
                 Griff_Opened()
-                openedSaid = {}
+                openedSaid, openedWindows = {}, {}
                 opening = false
             end
         end
         if showing then
-            local ok, problem = pcall(Hud.Frame, openedSaid, delta, anchors, hidden, colour, queues)
+            local ok, problem = pcall(Hud.Frame, openedSaid, delta, anchors, hidden, colour, queues, openedWindows)
             if not ok then
                 WARN('Griff: hud: ' .. tostring(problem))
                 showing = false

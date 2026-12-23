@@ -7,8 +7,9 @@
 -- finger marked for deletion under FAF's own Cancel icon (mousetooltips.lua). The touch layer keeps the fingers: one on
 -- Box, Plus, the undo's button, the tick or the cross is its own, as a thumb may hold Plus while another finger taps (it
 -- lays a view of its own where this reports each, Griff_HudPlaces), and it says how they look (Griff_Hud). Groups, Time,
--- Keys and the actions are FAF's clicks'. Each piece steps aside while something the player opened of FAF's lies over it
--- (opened.lua), and all of them while the player hides FAF's UI (gamemain.lua HideGameUI). What Griff shows on the map
+-- Keys and the actions are FAF's clicks'. The rail moves beside a window the player keeps open on its place, such as the
+-- minimap (Stand). Each piece steps aside while something else the player opened of FAF's lies over it (opened.lua), or
+-- a window the rail has no room beside, and all of them while the player hides FAF's UI (gamemain.lua HideGameUI). What Griff shows on the map
 -- is griffmap.lua's. griff.lua makes the pieces with the game's UI and runs Frame each frame.
 
 local Bitmap = import('/lua/maui/bitmap.lua').Bitmap
@@ -25,6 +26,8 @@ local Keys = import('/scfa/modules/lua/ui/griff/griffkeys.lua')
 --- button after the rail. The draft's tick and cross that gap above the construction panel and left of the column at
 --- the right (FAF's avatars), and as far apart.
 local TOP, LEFT, GAP, UNDO_GAP = 145, 10, 2, 12
+--- How high FAF's orders and construction panels stand at the screen's bottom, in FAF's pixels: the rail keeps above it.
+local PANELS = 120
 --- How many buttons Keys' rows have side by side: as wide as the multifunction panel above them.
 local KEYS_ACROSS = 4
 --- A selected order's edge, cut from FAF's art of one (orders/move_btn_up_sel: its frame and its edge, this far in from
@@ -441,14 +444,12 @@ function Create(parent)
     mark.Top:Set(0)
     mark:Hide()
 
-    pieces = {row = row, box = box, plus = plus, groups = groups, timeline = timeline, undo = undo, keys = keys,
+    pieces = {parent = parent, row = row, box = box, plus = plus, groups = groups, timeline = timeline, undo = undo, keys = keys,
         tick = tick, cross = cross, tickplus = tickPlus, mark = mark, said = {}, looks = 0, colour = false}
 end
 
---- Whether a piece's box and one of the boxes the player opened (left, top, right and bottom of each) share more than
---- an edge.
-local function Under(piece, opened)
-    local left, top, right, bottom = piece.Left(), piece.Top(), piece.Right(), piece.Bottom()
+--- Whether a box and one of the boxes the player opened (left, top, right and bottom of each) share more than an edge.
+local function Covered(left, top, right, bottom, opened)
     for at = 1, table.getn(opened), 4 do
         if left < opened[at + 2] and opened[at] < right and top < opened[at + 3] and opened[at + 1] < bottom then
             return true
@@ -457,9 +458,53 @@ local function Under(piece, opened)
     return false
 end
 
+--- Where the rail stands, `width` by `height`, whose place is `left`, `top`: there, or while a window (`windows`: left,
+--- top, right and bottom of each) lies over it, a gap under that window, else a gap right of it, where it is clear of
+--- all of them and ends before `right` and `bottom`. Where there is no room it stays, and its pieces step aside.
+function Stand(left, top, width, height, gap, windows, right, bottom)
+    if not Covered(left, top, left + width, top + height, windows) then
+        return left, top
+    end
+    local places = {}
+    for at = 1, table.getn(windows), 4 do
+        table.insert(places, {left, windows[at + 3] + gap})
+    end
+    for at = 1, table.getn(windows), 4 do
+        table.insert(places, {windows[at + 2] + gap, top})
+    end
+    for _, place in places do
+        local x, y = place[1], place[2]
+        if x >= left and y >= top and x + width <= right and y + height <= bottom
+                and not Covered(x, y, x + width, y + height, windows) then
+            return x, y
+        end
+    end
+    return left, top
+end
+
+--- The rail beside the windows that lie on its place (Stand), and back once none does.
+local function PlaceRail(windows)
+    if not windows[1] and not pieces.moved then
+        return
+    end
+    local parent, row, keys = pieces.parent, pieces.row, pieces.keys
+    local left, top = parent.Left() + LayoutHelpers.ScaleNumber(LEFT), parent.Top() + LayoutHelpers.ScaleNumber(TOP)
+    local width, height = row.Width(), row.Height()
+    if keys then
+        width, height = math.max(width, keys.Width()), keys.Bottom() - row.Top()
+    end
+    local x, y = Stand(left, top, width, height, LayoutHelpers.ScaleNumber(GAP), windows, parent.Right(),
+        parent.Bottom() - LayoutHelpers.ScaleNumber(PANELS))
+    pieces.moved = x ~= left or y ~= top
+    if x ~= row.Left() or y ~= row.Top() then
+        row.Left:Set(x)
+        row.Top:Set(y)
+    end
+end
+
 --- A piece shows where it is wanted and nothing the player opened lies over it; whether it steps aside.
 local function Show(piece, wanted, opened)
-    local aside = wanted and Under(piece, opened)
+    local aside = wanted and Covered(piece.Left(), piece.Top(), piece.Right(), piece.Bottom(), opened)
     if wanted and not aside then
         piece:Show()
     else
@@ -507,14 +552,15 @@ end
 --- its time, the draft's tick while the draft is open and the cross while Griff's Esc has something to put away
 --- (`anchors`: where the construction panel and the column at the right begin, griff.lua DraftAnchors) and the tick
 --- with Plus's + while the plans it queues after the builders' orders get built (`queues`, griff.lua PlansCanFollow),
---- each stepping aside from what the player opened (`opened`, opened.lua's boxes) and all of them while FAF's UI is
---- hidden (`hidden`); Groups' icon in one's own icons' colour (`colour`, griffgroups.lua's); where Box, Plus, the
+--- each stepping aside from what the player opened (`opened`, opened.lua's boxes; the rail moves beside the windows among
+--- them, `windows`) and all of them while FAF's UI is hidden (`hidden`); Groups' icon in one's own icons' colour (`colour`, griffgroups.lua's); where Box, Plus, the
 --- undo's button, the tick, the cross and the tick with Plus's + are, for the touch layer's fingers, where that
 --- changed; the marked waypoint. `delta`: the frame's seconds, for the glow's pulse.
-function Frame(opened, delta, anchors, hidden, colour, queues)
+function Frame(opened, delta, anchors, hidden, colour, queues, windows)
     if not pieces then
         return
     end
+    PlaceRail(windows or {})
     local looks, undoShown, undoLeft = Griff_Hud()
     local boxLook, plusLook = math.mod(looks, 4), math.mod(math.floor(looks / 4), 4)
     local function Bit(value)
