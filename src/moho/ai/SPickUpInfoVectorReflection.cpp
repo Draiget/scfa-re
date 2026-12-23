@@ -86,7 +86,7 @@ void scfa::RVectorType_SPickUpInfo::SerLoad(
   auto& storage = *static_cast<fa::vector<moho::SPickUpInfo>*>(objectPtr);
 
   unsigned int count = 0u;
-  archive->ReadUInt(&count);
+  archive->ReadCount(&count);
 
   fa::vector<moho::SPickUpInfo> loaded;
   loaded.reserve(count);

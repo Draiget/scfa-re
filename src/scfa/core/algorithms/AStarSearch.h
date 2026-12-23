@@ -160,6 +160,37 @@ namespace scfa
       mFreeHandle = handle;
     }
 
+    /** Added in our engine implementation: whether `handle` leads to an entry. */
+    [[nodiscard]] bool IsLiveHandle(
+      const std::int32_t handle
+    ) const noexcept
+    {
+      return handle >= 0 && static_cast<std::size_t>(handle) < mIndexByHandle.size() &&
+        mIndexByHandle[static_cast<std::size_t>(handle)] >= 0 &&
+        static_cast<std::size_t>(mIndexByHandle[static_cast<std::size_t>(handle)]) < mEntries.size();
+    }
+
+    /** Added in our engine implementation: whether a heap put back from a file can be used without leaving its lists.
+     */
+    [[nodiscard]] bool HasSoundHandles() const
+    {
+      const auto handles = static_cast<std::int64_t>(mIndexByHandle.size());
+      for (const Entry& entry : mEntries) {
+        if (!IsLiveHandle(entry.mHandle)) {
+          return false;
+        }
+      }
+      // The free handles are a chain through the index list that ends with -1.
+      std::int32_t handle = mFreeHandle;
+      for (std::int64_t steps = 0; handle != -1; ++steps) {
+        if (handle < 0 || handle >= handles || steps >= handles) {
+          return false;
+        }
+        handle = mIndexByHandle[static_cast<std::size_t>(handle)];
+      }
+      return true;
+    }
+
     /**
      * Drops every open entry and every live handle, returning the heap to
      * its freshly-constructed state.

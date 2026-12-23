@@ -112,7 +112,7 @@ void scfa::RVectorType<moho::EntitySetTemplate<moho::Unit>>::SerLoad(
 {
   auto* const storage = static_cast<EntitySetVector*>(objectPtr);
   unsigned int count = 0;
-  archive->ReadUInt(&count);
+  archive->ReadCount(&count);
 
   EntitySetVector loaded;
   loaded.reserve(count);

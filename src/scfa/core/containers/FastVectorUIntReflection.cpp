@@ -242,7 +242,7 @@ namespace
     }
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     const unsigned int fill = 0;
     scfa::FastVectorUIntResize(&fill, count, storage);
@@ -358,7 +358,7 @@ namespace
     }
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     const float fill = 0.0f;
     (void)FastVectorFloatResize(&fill, count, storage);
@@ -431,7 +431,7 @@ namespace
     }
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     const fa::string fill{};
     FastVectorStringResize(&fill, count, storage);
@@ -545,7 +545,7 @@ namespace
     }
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     const moho::math::Vector3f fill{};
     FastVectorVector3fResize(&fill, count, storage);
@@ -577,7 +577,7 @@ namespace
     }
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     moho::SSTIEntityAttachInfo fill{};
     fill.mAttachedEntityId = kInvalidAttachedEntityId;
@@ -668,7 +668,7 @@ namespace
     }
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     {
       moho::UnitWeaponInfo fill;

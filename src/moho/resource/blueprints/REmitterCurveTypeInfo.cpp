@@ -110,7 +110,7 @@ namespace
 
     auto* const destination = static_cast<CurveKeyVector*>(objectPtr);
     unsigned int count = 0u;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     CurveKeyVector loaded;
     loaded.reserve(count);

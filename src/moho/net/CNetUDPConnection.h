@@ -97,6 +97,8 @@ namespace moho
 
     bool ProcessAck(const SNetPacket* packet);
 
+    [[nodiscard]] size_t UnsentBytes() override;
+
     bool ProcessKeepAlive(const SNetPacket* packet);
 
     bool ProcessGoodbye(const SNetPacket* packet);

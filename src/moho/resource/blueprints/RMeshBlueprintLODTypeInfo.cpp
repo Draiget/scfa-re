@@ -143,7 +143,7 @@ namespace
     }
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     LODVector loaded{};
     (void)EnsureMeshBlueprintLodVectorCapacity(loaded, count);

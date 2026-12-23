@@ -59,6 +59,9 @@ namespace moho
      */
     void Write(NetDataSpan* data) override;
 
+    /** Added in our engine implementation: what `Write` took and the socket hasn't. */
+    [[nodiscard]] size_t UnsentBytes() override;
+
     /**
      * Closes outbound direction for this connection.
      */

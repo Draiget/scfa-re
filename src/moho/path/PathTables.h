@@ -145,6 +145,9 @@ namespace moho
      */
     [[nodiscard]] std::int32_t FootprintOfClusterMap(const scfa::HaStar::ClusterMap* map) const;
 
+    /** Added in our engine implementation: how many footprints `ClusterMapForFootprint` knows. */
+    [[nodiscard]] std::int32_t FootprintCount() const;
+
     /**
      * Added in our engine implementation (replay keyframes): every cluster map exactly, see
      * `ClusterMap::SaveExact`.

@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/ai/CAiPathNavigator.h"
+#include "scfa/core/reflection/SerializationError.h"
 #include "moho/sim/SimPrivate.h"
 
 #include <string_view>
@@ -156,7 +157,7 @@ void Sim::SerMapData(
   (void)mMapData->SetPlayableMapRect(playableRect);
 
   std::uint32_t rectCount = 0;
-  archive->ReadUInt(&rectCount);
+  archive->ReadCount(&rectCount);
 
   mLoadedMapRects.resize(rectCount, scfa::Rect2i{});
   for (scfa::Rect2i& loadedRect : mLoadedMapRects) {
@@ -202,7 +203,7 @@ void Sim::SerArmies(
   }
 
   unsigned int armyCount = 0u;
-  archive->ReadUInt(&armyCount);
+  archive->ReadCount(&armyCount);
 
   mArmiesList.resize(static_cast<std::size_t>(armyCount));
 
@@ -210,6 +211,9 @@ void Sim::SerArmies(
   for (std::size_t i = 0; i < static_cast<std::size_t>(armyCount); ++i) {
     SimArmy* loadedArmy = nullptr;
     archive->ReadPointerOwned(&loadedArmy, &nullOwner);
+    if (loadedArmy == nullptr) {
+      throw scfa::SerializationError("State check did not pass: every saved army is there");
+    }
     mArmiesList[i] = static_cast<CArmyImpl*>(loadedArmy);
   }
 }
@@ -450,9 +454,8 @@ void Sim::SerVars(
     fa::string varValue;
     archive->ReadString(&varValue);
 
-    // `simcons` map value is a CSimConVarBase (only convar entries are saved by
-    // SerVars(WriteArchive*)), so a static_cast is 1:1.
-    CSimConVarBase* const conVar = static_cast<CSimConVarBase*>(FindRegisteredSimConCommand(varName.c_str()));
+    // Only convars are saved, but the name comes from the file, which may name a command.
+    CSimConVarBase* const conVar = dynamic_cast<CSimConVarBase*>(FindRegisteredSimConCommand(varName.c_str()));
     if (!conVar) {
       Logf("Mentioned an unknown console variable: %s", varName.c_str());
     } else {

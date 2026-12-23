@@ -78,6 +78,27 @@ namespace
     }
   };
 
+  // A saved script task brings its own count of arguments.
+  TEST_F(
+    Existing_Coroutine,
+    ResumeTakesOnlyArgumentsThatAreThere
+  )
+  {
+    constexpr char kSource[] = "coroutine.yield(1) return 2";
+    lua_State* const L = state.GetCState();
+    lua_State* const thread = lua_newthread(L);
+    ASSERT_NE(thread, nullptr);
+    ASSERT_EQ(luaL_loadbuffer(thread, kSource, sizeof(kSource) - 1u, "=test"), 0);
+    EXPECT_NE(lua_resume(thread, -1), 0);
+
+    lua_State* const yielding = lua_newthread(L);
+    ASSERT_NE(yielding, nullptr);
+    ASSERT_EQ(luaL_loadbuffer(yielding, kSource, sizeof(kSource) - 1u, "=test"), 0);
+    ASSERT_EQ(lua_resume(yielding, 0), 0);
+    EXPECT_NE(lua_resume(yielding, 100000), 0);
+    lua_pop(L, 2);
+  }
+
   TEST_F(
     Existing_Coroutine,
     ArgumentValidation

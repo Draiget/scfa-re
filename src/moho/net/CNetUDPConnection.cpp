@@ -148,6 +148,11 @@ float CNetUDPConnection::GetTime()
   return static_cast<float>(now - mLastRecv) * 0.001f;
 }
 
+size_t CNetUDPConnection::UnsentBytes()
+{
+  return mPendingOutputData.GetLength();
+}
+
 /**
  * Queues bytes from NetDataSpan [start, end) into the pending output stream/filter,
  * schedules send deadline, updates queued-byte MD5/counters, and signals socket event.

@@ -120,6 +120,11 @@ void CNetTCPConnection::Write(
   mOutputStream.Write(begin, size);
 }
 
+size_t CNetTCPConnection::UnsentBytes()
+{
+  return mOutputStream.GetLength();
+}
+
 /**
  * Closes outbound direction for this connection.
  */

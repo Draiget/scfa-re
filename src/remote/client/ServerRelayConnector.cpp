@@ -71,6 +71,12 @@ namespace scfa::remote
       }
     }
 
+    /** One link carries what goes to everyone, so this is each participant's share of what it still holds. */
+    std::size_t UnsentBytes() override
+    {
+      return mConnector.UnsentShare();
+    }
+
     void Close() override
     {
       mClosed = true;
@@ -417,6 +423,12 @@ namespace scfa::remote
   {
     (void)since;
     return {0u, 0u}; // as CNetNullConnector: no send stamps
+  }
+
+  std::size_t CServerRelayConnector::UnsentShare() const
+  {
+    const std::uint64_t unacked = mChannel != nullptr ? mChannel->UnackedBytes() : 0u;
+    return static_cast<std::size_t>(unacked / std::max<std::size_t>(1u, mConnections.size()));
   }
 
   void CServerRelayConnector::Send(

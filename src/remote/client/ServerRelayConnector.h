@@ -42,6 +42,11 @@ namespace scfa::remote
     virtual ~IRelayChannel();
     /** Sends one whole `Lobby` frame (kind, varint uid it is for, message), reliably and in order. */
     virtual void SendLobbyFrame(std::span<const std::uint8_t> frame) = 0;
+    /** Bytes sent that the server hasn't acknowledged, to all participants together; 0 when unknown. */
+    [[nodiscard]] virtual std::uint64_t UnackedBytes() const
+    {
+      return 0u;
+    }
     /** The next `Lobby` frame from the server (kind, varint uid it is from, message), if any. */
     [[nodiscard]] virtual bool TakeLobbyFrame(std::vector<std::uint8_t>& frame) = 0;
     /** False once the channel is gone for good. */
@@ -121,6 +126,7 @@ namespace scfa::remote
     friend class CRelayConnection;
 
     void Send(std::int32_t uid, const std::uint8_t* data, std::size_t size);
+    [[nodiscard]] std::size_t UnsentShare() const;
     void PullPass();
 
     IRelayChannel* mChannel; // null once the channel is gone

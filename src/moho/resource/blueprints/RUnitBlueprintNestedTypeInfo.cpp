@@ -145,7 +145,7 @@ namespace
 
       auto* const storage = static_cast<VectorFloatType*>(objectPtr);
       unsigned int count = 0u;
-      archive->ReadUInt(&count);
+      archive->ReadCount(&count);
 
       storage->clear();
       EnsureVectorFloatLoadCapacity(*storage, static_cast<std::size_t>(count));

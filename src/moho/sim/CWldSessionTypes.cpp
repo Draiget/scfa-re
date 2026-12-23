@@ -231,7 +231,7 @@ namespace
 
     auto* const destination = static_cast<EntIdStringMultiMap*>(objectPtr);
     unsigned int count = 0u;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     destination->clear();
     scfa::RType* const entIdType = ResolveEntIdArchiveType();

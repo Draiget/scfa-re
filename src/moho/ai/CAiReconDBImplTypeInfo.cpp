@@ -349,7 +349,7 @@ namespace
     auto* const storage = static_cast<fa::vector<ReconBlip*>*>(objectPtr);
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
 
@@ -400,7 +400,7 @@ namespace
     auto* const storage = static_cast<ReconBlipMap*>(objectPtr);
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
     storage->clear();
 
     scfa::RType* const keyType = CachedSReconKeyType();

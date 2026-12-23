@@ -14,6 +14,13 @@
 #include <string>
 #include <string_view>
 
+#include "platform/PlatformDefines.h"
+#if SCFA_PLATFORM_WINDOWS
+#include <io.h>
+#else
+#include <sys/stat.h>
+#endif
+
 #include "scfa/core/containers/String.h"
 
 #include <memory>
@@ -226,6 +233,7 @@ namespace
     {
       unsigned int byteCount = 0;
       ReadInt2(&byteCount);
+      CheckCount(byteCount);
 
       const size_t currentSize = out->size();
       if (byteCount > currentSize) {
@@ -391,6 +399,24 @@ namespace
           STR_Printf("Error while reading archive: wrong marker token 0x%02x", static_cast<int>(marker))
         );
       }
+    }
+
+    std::uint64_t BytesLeft() override
+    {
+#if SCFA_PLATFORM_WINDOWS
+      const std::int64_t at = _ftelli64(mCachedFile);
+      const std::int64_t size = _filelengthi64(_fileno(mCachedFile));
+#else
+      struct stat status{};
+      const std::int64_t at = ftello(mCachedFile);
+      const std::int64_t size = fstat(fileno(mCachedFile), &status) == 0 && S_ISREG(status.st_mode)
+        ? static_cast<std::int64_t>(status.st_size)
+        : -1;
+#endif
+      if (at < 0 || size < 0) {
+        return ReadArchive::BytesLeft();
+      }
+      return size > at ? static_cast<std::uint64_t>(size - at) : 0u;
     }
 
   private:
@@ -870,6 +896,30 @@ ReadArchive::ReadArchive()
  */
 ReadArchive::~ReadArchive() = default;
 
+std::uint64_t ReadArchive::BytesLeft()
+{
+  return std::numeric_limits<std::uint64_t>::max();
+}
+
+void ReadArchive::CheckCount(
+  const std::int64_t count
+)
+{
+  // Every item takes a byte at least. Asking the file costs a system call, so short lists are left to the reads.
+  constexpr std::int64_t kShortList = 4096;
+  if (count < 0 || (count > kShortList && static_cast<std::uint64_t>(count) > BytesLeft())) {
+    ThrowSerializationError("State check did not pass: a list is longer than the archive");
+  }
+}
+
+void ReadArchive::ReadCount(
+  unsigned int* const outCount
+)
+{
+  ReadUInt(outCount);
+  CheckCount(*outCount);
+}
+
 /**
  * Reads or resolves reflected type/version handle from archive token stream.
  */
@@ -1140,12 +1190,16 @@ ReadArchive& ReadArchive::TrackPointer(
  * shared-pointer lanes.
  */
 void ReadArchive::EndSection(
-  const bool
+  const bool aborted
 )
 {
-  for (TrackedPointerInfo& tracked : mTrackedPtrs) {
-    if (tracked.state == TrackedPointerState::Unowned) {
-      RRef{tracked.object, tracked.type}.Delete();
+  // Objects of a load that broke off have fields nothing was read into, and their destructors use those: they are
+  // left alone, as the half-loaded sim is.
+  if (!aborted) {
+    for (TrackedPointerInfo& tracked : mTrackedPtrs) {
+      if (tracked.state == TrackedPointerState::Unowned) {
+        RRef{tracked.object, tracked.type}.Delete();
+      }
     }
   }
 

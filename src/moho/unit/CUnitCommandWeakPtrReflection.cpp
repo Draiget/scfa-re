@@ -137,7 +137,7 @@ namespace
     }
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     // `clear()`: each weak node's destructor unlinks it from its owner chain.
     storage->clear();

@@ -44,7 +44,7 @@ namespace
     }
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     constexpr moho::SOCellPos fill{-32768, -32768};
     scfa::FastVectorSOCellPosResize(&fill, count, storage);

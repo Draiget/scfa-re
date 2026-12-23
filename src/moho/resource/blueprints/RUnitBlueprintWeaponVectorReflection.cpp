@@ -200,7 +200,7 @@ void scfa::RVectorType_RUnitBlueprintWeapon::SerLoad(
 
   auto* const storage = static_cast<WeaponVector*>(objectPtr);
   unsigned int count = 0u;
-  archive->ReadUInt(&count);
+  archive->ReadCount(&count);
 
   WeaponVector loaded{};
   EnsureWeaponVectorCapacity(loaded, static_cast<std::size_t>(count));

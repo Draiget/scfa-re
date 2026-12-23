@@ -413,6 +413,37 @@ namespace
     EXPECT_EQ(Write(&WritePrimitives, WriterKind::FastSink), ExpectedPrimitives());
   }
 
+  // A list's length is the file's word: more items than it has bytes left are refused before memory is taken for them.
+  TEST_F(
+    ScfaBinaryArchive,
+    AListLongerThanTheFileIsRefused
+  )
+  {
+    Bytes lying;
+    lying.I32(1'000'000).Str("hey");
+    Read(lying.str(), [](scfa::ReadArchive& archive) {
+      unsigned int count = 0;
+      EXPECT_THROW(archive.ReadCount(&count), scfa::SerializationError);
+      EXPECT_EQ(archive.BytesLeft(), 7u); // "hey" with its length
+      EXPECT_THROW(archive.CheckCount(-1), scfa::SerializationError);
+      EXPECT_NO_THROW(archive.CheckCount(7));
+    });
+    Bytes longText;
+    longText.I32(0x7FFFFFFF);
+    Read(longText.str(), [](scfa::ReadArchive& archive) {
+      fa::string text;
+      EXPECT_THROW(archive.ReadString(&text), scfa::SerializationError);
+    });
+    Bytes honest;
+    honest.I32(5000);
+    Read(honest.str() + std::string(5000, 'x'), [](scfa::ReadArchive& archive) {
+      unsigned int count = 0;
+      EXPECT_NO_THROW(archive.ReadCount(&count));
+      EXPECT_EQ(count, 5000u);
+      EXPECT_EQ(archive.BytesLeft(), 5000u);
+    });
+  }
+
   TEST_F(
     ScfaBinaryArchive,
     PrimitivesReadBack

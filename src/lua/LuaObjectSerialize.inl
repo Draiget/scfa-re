@@ -489,6 +489,13 @@ void Proto::MemberDeserialize(
   archive->ReadUByte(&numparams);
   archive->ReadUByte(&is_vararg);
   archive->ReadUByte(&maxstacksize);
+  for (const int size : {sizek, sizecode, sizelineinfo, sizep, sizelocvars}) {
+    archive->CheckCount(size);
+  }
+  // The names are allocated for `nups` below; a function without debug names has a size of 0.
+  if (sizeupvalues != 0 && sizeupvalues != nups) {
+    throw scfa::SerializationError("State check did not pass: a function names the upvalues it has");
+  }
 
   const scfa::RRef& owner = ownerRef;
   scfa::RType* const tObjectType = CachedType<TObject>(gLuaTObjectType);
@@ -689,11 +696,18 @@ void Table::MemberDeserialize(
       }
 
       const int hashNodeCount = 1 << lsizenode;
+      if (firstFreeIndex < 0 || firstFreeIndex >= hashNodeCount) {
+        throw scfa::SerializationError("State check did not pass: 0 <= firstfree && firstfree < node count");
+      }
       for (int hashIndex = 0; hashIndex < hashNodeCount; ++hashIndex) {
         lu_byte slotState = 0u;
         archive->ReadUByte(&slotState);
         if (slotState == 0u) {
           continue;
+        }
+        if (lsizenode == 0u) {
+          // The one slot of a table without a hash part is shared by all of them.
+          throw scfa::SerializationError("State check did not pass: a table without a hash part has no keys");
         }
 
         Node& slot = node[hashIndex];
@@ -709,6 +723,9 @@ void Table::MemberDeserialize(
 
         int nextIndex = -1;
         archive->ReadInt(&nextIndex);
+        if (nextIndex >= hashNodeCount) {
+          throw scfa::SerializationError("State check did not pass: next < node count");
+        }
         slot.SetNext(nextIndex >= 0 ? &node[nextIndex] : nullptr);
       }
       firstfree = &node[firstFreeIndex];
@@ -823,11 +840,17 @@ void LClosure::MemberDeserialize(
   Ensure(archive != nullptr, "archive");
 
   archive->ReadPointer(&p, &ownerRef);
+  if (p == nullptr || p->nups != nupvalues) {
+    throw scfa::SerializationError("State check did not pass: a closure has the upvalues its function uses");
+  }
   archive->Read(CachedType<TObject>(gLuaTObjectType), &g, ownerRef);
 
   UpVal** upvalueLane = upvals;
   for (std::uint8_t upvalueIndex = 0; upvalueIndex < nupvalues; ++upvalueIndex, ++upvalueLane) {
     archive->ReadPointer(upvalueLane, &ownerRef);
+    if (*upvalueLane == nullptr) {
+      throw scfa::SerializationError("State check did not pass: a closure's upvalue is there");
+    }
   }
 }
 
@@ -880,6 +903,10 @@ void lua_State::MemberDeserialize(
   if (baseIndex < 0 || baseIndex > topIndex || topIndex > stackSize) {
     throw scfa::SerializationError("State check did not pass: 0 <= ibase && ibase <= itop && itop <= stacksize");
   }
+  constexpr int kMaxStackSlots = 1 << 24;
+  if (stackSize > kMaxStackSlots) {
+    throw scfa::SerializationError("State check did not pass: stacksize is a stack's");
+  }
 
   luaD_reallocstack(this, stackSize);
 
@@ -922,6 +949,13 @@ void lua_State::MemberDeserialize(
       throw scfa::SerializationError("State check did not pass: citop <= (int)(value.stacksize*sizeof(TObject))");
     }
 
+    if (
+      ciBaseByteOffset % static_cast<int>(sizeof(TObject)) != 0 ||
+      ciTopByteOffset % static_cast<int>(sizeof(TObject)) != 0
+    ) {
+      throw scfa::SerializationError("State check did not pass: cibase and citop are stack slots");
+    }
+
     auto* const stackBytes = reinterpret_cast<std::uint8_t*>(stack);
     callInfo->base = reinterpret_cast<TObject*>(stackBytes + ciBaseByteOffset);
     callInfo->top = reinterpret_cast<TObject*>(stackBytes + ciTopByteOffset);
@@ -933,8 +967,17 @@ void lua_State::MemberDeserialize(
       int savedProgramCounterIndex = 0;
       archive->ReadInt(&savedProgramCounterIndex);
 
+      if (ciBaseByteOffset == 0) {
+        throw scfa::SerializationError("State check did not pass: a call's function is below its base");
+      }
       const TObject* const functionSlot = callInfo->base - 1;
       const auto* const closure = static_cast<const Closure*>(functionSlot->value.p);
+      if (
+        functionSlot->tt != LUA_TFUNCTION || closure == nullptr || closure->l.p == nullptr ||
+        savedProgramCounterIndex < 0 || savedProgramCounterIndex > closure->l.p->sizecode
+      ) {
+        throw scfa::SerializationError("State check did not pass: a call goes on inside its function");
+      }
       const Instruction* const codeBase = closure->l.p->code;
       callInfo->savedpc = codeBase + savedProgramCounterIndex;
     } else {

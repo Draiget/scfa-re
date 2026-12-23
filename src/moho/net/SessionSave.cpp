@@ -410,6 +410,10 @@ namespace moho
         player.army = r.Get<std::int32_t>();
         player.sourceIndex = r.Get<std::int32_t>();
         player.connected = r.Get<std::uint8_t>() != 0u;
+        // Both are indices into this game's lists, or -1 for none; no game has more than 255 of either.
+        if (player.army < -1 || player.army >= 255 || player.sourceIndex < -1 || player.sourceIndex >= 255) {
+          return false;
+        }
       }
       return r.Ok();
     }
@@ -451,13 +455,22 @@ namespace moho
         map = map.substr(0, dot);
       }
       map = safe(map);
-      std::time_t when = static_cast<std::time_t>(info.unixTime);
+      // The time can come from another player. One the calendar can't hold leaves `tm` fields that strftime ends the
+      // process over.
+      constexpr std::int64_t kYear3000 = 32503680000;
+      const std::time_t when =
+        info.unixTime >= 0 && info.unixTime < kYear3000 ? static_cast<std::time_t>(info.unixTime) : std::time_t{0};
       std::tm local{};
 #if SCFA_PLATFORM_WINDOWS
-      localtime_s(&local, &when);
+      const bool converted = localtime_s(&local, &when) == 0;
 #else
-      localtime_r(&when, &local);
+      const bool converted = localtime_r(&when, &local) != nullptr;
 #endif
+      if (!converted) {
+        local = std::tm{};
+        local.tm_year = 70;
+        local.tm_mday = 1;
+      }
       char stamp[32]{};
       std::strftime(stamp, sizeof(stamp), "%Y-%m-%d_%H-%M", &local);
       return std::string("MP_") + stamp + "_" + map + "_" + HexId(info.saveId).substr(0, 8) + "_" +
@@ -1708,7 +1721,14 @@ namespace moho
       const std::uint64_t rawSize
     )
     {
-      if (rawSize == 0u || rawSize > (std::uint64_t{4} << 30)) {
+      // Checked before the memory is taken: the size is the file's word. The packed frame says it too, and a real
+      // save packs nowhere near this well.
+      constexpr std::uint64_t kMostPerPackedByte = 1000u;
+      if (
+        rawSize == 0u || rawSize > (std::uint64_t{4} << 30) ||
+        rawSize > (std::uint64_t{1} << 20) + packed.size() * kMostPerPackedByte ||
+        ZSTD_getFrameContentSize(packed.data(), packed.size()) != rawSize
+      ) {
         return {};
       }
       std::vector<char> raw(static_cast<std::size_t>(rawSize));
@@ -1740,8 +1760,15 @@ namespace moho
         return false;
       }
       std::shared_ptr<std::FILE> file(raw, SFileStarCloser{});
+      std::error_code sizeError;
+      const std::uint64_t fileBytes = std::filesystem::file_size(PathFromUtf8(path), sizeError);
+      std::uint64_t left = sizeError ? 0u : fileBytes;
       auto read = [&](void* const to, const std::size_t n) {
-        return n == 0u || std::fread(to, n, 1u, raw) == 1u;
+        if (n > left || (n != 0u && std::fread(to, n, 1u, raw) != 1u)) {
+          return false;
+        }
+        left -= n;
+        return true;
       };
       char magic[8]{};
       std::uint32_t version = 0;
@@ -1767,7 +1794,8 @@ namespace moho
       std::uint64_t headerRaw = 0;
       std::uint64_t headerPacked = 0;
       if (
-        !read(&headerRaw, sizeof(headerRaw)) || !read(&headerPacked, sizeof(headerPacked)) || headerPacked > (1u << 28)
+        !read(&headerRaw, sizeof(headerRaw)) || !read(&headerPacked, sizeof(headerPacked)) ||
+        headerPacked > (1u << 28) || headerPacked > left
       ) {
         why = "The save is cut short.";
         return false;
@@ -1789,7 +1817,7 @@ namespace moho
       std::uint64_t gamePacked = 0;
       if (
         !read(&gameRaw, sizeof(gameRaw)) || !read(&gamePacked, sizeof(gamePacked)) ||
-        gamePacked > (std::uint64_t{2} << 30)
+        gamePacked > (std::uint64_t{2} << 30) || gamePacked > left
       ) {
         why = "The save is cut short.";
         return false;
@@ -1828,7 +1856,7 @@ namespace moho
       }
       if (
         !read(&replayPacked, sizeof(replayPacked)) || !read(&replayBeats, sizeof(replayBeats)) ||
-        replayPacked > (std::uint64_t{1} << 30) || replayRaw > (std::uint64_t{1} << 31)
+        replayPacked > (std::uint64_t{1} << 30) || replayRaw > (std::uint64_t{1} << 31) || replayPacked > left
       ) {
         why = "The save's replay is cut short.";
         return false;
@@ -1862,7 +1890,13 @@ namespace moho
       }
       std::unique_ptr<scfa::ReadArchive> archive(scfa::CreateBinaryReadArchive(file));
       const scfa::RRef owner{nullptr, nullptr};
-      archive->Read(SSavedGameHeader::StaticGetClass(), &header, owner);
+      try {
+        archive->Read(SSavedGameHeader::StaticGetClass(), &header, owner);
+      } catch (const std::exception& error) {
+        scfa::Warnf("SAVE: the save's launch settings can't be read: %s", error.what());
+        archive->EndSection(true);
+        return false;
+      }
       archive->EndSection(false);
       return true;
     }
@@ -2105,7 +2139,10 @@ namespace moho
         sessionInfo.mSourceId = toSaved[sessionInfo.mSourceId];
         // The focus army is the local player's saved army, wherever their slot is now.
         for (const SMultiplayerSavePlayer& player : players) {
-          if (static_cast<std::uint32_t>(player.sourceIndex) == sessionInfo.mSourceId && player.army >= 0) {
+          if (
+            static_cast<std::uint32_t>(player.sourceIndex) == sessionInfo.mSourceId && player.army >= 0 &&
+            static_cast<std::size_t>(player.army) < launchInfo.mArmyLaunchInfo.size()
+          ) {
             launchInfo.mCommandSources.mOriginalSource = player.army;
           }
         }
@@ -2241,6 +2278,11 @@ namespace moho
     constexpr std::size_t kWindowChunks = 8u;
     constexpr std::uint64_t kMaxTransferBytes = 512ull << 20;
     constexpr std::size_t kIdBytes = 16u;
+    // A player who asks for more while this much is still unsent isn't taking what they asked for: a player who waits
+    // for each window, as ours do, has none of it unsent.
+    constexpr std::size_t kMaxUnsentBytes = 2u * kChunkBytes * kWindowChunks;
+    // Nothing came for this long: the ask is repeated.
+    constexpr int kAskAgainSeconds = 15;
 
     struct SServedSave
     {
@@ -2265,6 +2307,7 @@ namespace moho
       std::vector<char> bytes;
       std::uint64_t total{0};
       std::uint64_t windowEnd{0};
+      Clock::time_point heard{};
       std::string path;
       std::string text;
     };
@@ -2301,19 +2344,6 @@ namespace moho
       return true;
     }
 
-    [[nodiscard]] std::string FindSavePath(
-      const std::array<std::uint8_t, 16>& id
-    )
-    {
-      for (const std::string& path : SaveFiles()) {
-        SMultiplayerSaveInfo info;
-        if (SESSIONSAVE_ReadInfo(path, info) && info.saveId == id) {
-          return path;
-        }
-      }
-      return {};
-    }
-
     void SendLobby(
       const std::int32_t uid,
       const CByteWriter& message
@@ -2329,6 +2359,7 @@ namespace moho
     )
     {
       sFetch.windowEnd = offset + kChunkBytes * kWindowChunks;
+      sFetch.heard = Clock::now();
       CByteWriter want;
       want.U8(kLobbySaveWant);
       want.Raw(sFetch.id.data(), kIdBytes);
@@ -2441,9 +2472,20 @@ namespace moho
       if (!reader.Ok()) {
         return;
       }
+      if (gSessionSaveLobbyUnsent != nullptr && gSessionSaveLobbyUnsent(peerUid) > kMaxUnsentBytes) {
+        return;
+      }
+      if (!sArmed.armed || sArmed.saveId != id) {
+        // Only the save this lobby restores; the others in the folder are nobody else's business.
+        CByteWriter none;
+        none.U8(kLobbySaveNone);
+        none.Raw(id.data(), kIdBytes);
+        SendLobby(peerUid, none);
+        return;
+      }
       if (sServed.id != id || sServed.bytes.empty()) {
         sServed = SServedSave{};
-        const std::string path = FindSavePath(id);
+        const std::string& path = sArmed.path;
         std::FILE* raw = nullptr;
         if (!path.empty()) {
 #if SCFA_PLATFORM_WINDOWS
@@ -2454,9 +2496,13 @@ namespace moho
           raw = std::fopen(path.c_str(), "rb");
 #endif
         }
+        std::error_code sizeError;
+        const std::uint64_t fileBytes = std::filesystem::file_size(PathFromUtf8(path), sizeError);
         if (raw != nullptr) {
           std::shared_ptr<std::FILE> file(raw, SFileStarCloser{});
-          sServed.bytes = ReadWholeFile(raw);
+          if (!sizeError && fileBytes <= kMaxTransferBytes) {
+            sServed.bytes = ReadWholeFile(raw);
+          }
           sServed.id = id;
         }
         if (sServed.bytes.empty() || sServed.bytes.size() > kMaxTransferBytes) {
@@ -2505,11 +2551,15 @@ namespace moho
       FailFetch("the host sent a file of another size");
       return;
     }
-    if (offset != sFetch.bytes.size() || offset + n > total) {
+    if (offset < sFetch.bytes.size()) {
+      return; // an ask that was repeated got its answer twice
+    }
+    if (offset != sFetch.bytes.size() || n > total - offset) {
       FailFetch("a piece of the file came out of order");
       return;
     }
     sFetch.total = total;
+    sFetch.heard = Clock::now();
     sFetch.bytes.insert(sFetch.bytes.end(), payload + header, payload + size);
     const std::uint64_t got = sFetch.bytes.size();
     if (got == total) {
@@ -2548,6 +2598,9 @@ namespace moho
 
   SSaveFetchState SESSIONSAVE_FetchState()
   {
+    if (sFetch.phase == EFetch::Fetching && Clock::now() - sFetch.heard > std::chrono::seconds(kAskAgainSeconds)) {
+      AskWindow(sFetch.bytes.size());
+    }
     SSaveFetchState out;
     static constexpr const char* kPhases[] = {"idle", "fetching", "done", "failed"};
     out.phase = kPhases[static_cast<int>(sFetch.phase)];
@@ -3126,6 +3179,7 @@ namespace
       scfa::Logf("SAVE: the next game starts fresh");
     }
     sArmed = SArmedRestore{};
+    sServed = SServedSave{};
     return 0;
   }
 

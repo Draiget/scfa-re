@@ -410,7 +410,7 @@ namespace scfa
     auto* const outVector = static_cast<fa::vector<moho::SPerArmyReconInfo>*>(objectPtr);
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     fa::vector<moho::SPerArmyReconInfo> loaded;
     loaded.reserve(count);

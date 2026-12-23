@@ -223,7 +223,7 @@ namespace
       }
 
       unsigned int count = 0u;
-      archive->ReadUInt(&count);
+      archive->ReadCount(&count);
       mapObject->clear();
 
       scfa::RType* const keyType = ResolveBuildReserveKeyType();

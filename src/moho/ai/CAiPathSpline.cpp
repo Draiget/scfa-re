@@ -468,7 +468,7 @@ namespace
 
     auto& vec = *static_cast<scfa::core::FastVectorInline<moho::CPathPoint>*>(objectPtr);
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     moho::CPathPoint fill{};
     fill.mState = moho::EPathPointState::PPS_7;
@@ -1323,6 +1323,7 @@ void CAiPathSpline::MemberDeserialize(
 
   archive->ReadUInt(&mCurrentNodeIndex);
   archive->ReadUInt(&mNodeCount);
+  mNodeCount = std::min(mNodeCount, static_cast<std::uint32_t>(nodeCount)); // TryGetNode checks against it alone
 
   scfa::RType* const pathTypeType = scfa::RTypeOf<moho::EPathType>();
   archive->Read(pathTypeType, &mPathType, ownerRef);

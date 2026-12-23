@@ -308,7 +308,7 @@ namespace
     }
 
     unsigned int bitCount = 0;
-    archive->ReadUInt(&bitCount);
+    archive->ReadCount(&bitCount);
 
     VectorBoolStorage loaded{};
     if (bitCount != 0u) {

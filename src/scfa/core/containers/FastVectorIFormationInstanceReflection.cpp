@@ -33,7 +33,7 @@ namespace
     auto& vec = *static_cast<scfa::core::FastVectorInline<moho::IFormationInstance*>*>(objectPtr);
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     vec.resize(count);
 

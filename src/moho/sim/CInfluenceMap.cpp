@@ -267,7 +267,7 @@ namespace
     }
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     mapObject->clear();
     for (unsigned int i = 0; i < count; ++i) {
@@ -321,7 +321,7 @@ namespace
     }
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     mapObject->clear();
     scfa::RType* const valueType = scfa::CachedLookup<moho::InfluenceMapEntry>(moho::InfluenceMapEntry::sType);
@@ -398,7 +398,7 @@ namespace
     }
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     // Instantiates `fa::vector<InfluenceGrid>::reserve`.
     InfluenceGridVector loaded;
@@ -477,7 +477,7 @@ namespace
     }
 
     unsigned int count = 0u;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     SThreatVector loaded{};
     loaded.reserve(static_cast<std::size_t>(count));

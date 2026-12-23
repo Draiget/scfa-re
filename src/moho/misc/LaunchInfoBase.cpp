@@ -337,7 +337,7 @@ namespace
     }
 
     unsigned int itemCount = 0;
-    archive->ReadUInt(&itemCount);
+    archive->ReadCount(&itemCount);
 
     ArmyLaunchInfoVector loaded;
     const std::size_t targetCount = static_cast<std::size_t>(itemCount);

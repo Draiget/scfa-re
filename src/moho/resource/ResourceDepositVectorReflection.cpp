@@ -92,7 +92,7 @@ void scfa::RVectorType_ResourceDeposit::SerLoad(
 
   auto* const storage = static_cast<ResourceDepositVector*>(objectPtr);
   unsigned int count = 0u;
-  archive->ReadUInt(&count);
+  archive->ReadCount(&count);
 
   ResourceDepositVector loaded{};
   loaded.reserve(static_cast<std::size_t>(count));

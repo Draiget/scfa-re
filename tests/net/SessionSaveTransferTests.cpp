@@ -5,9 +5,13 @@
 // pieces, the host sends them, and the player keeps only a file that unpacks as a multiplayer save.
 
 #include "moho/net/SessionSave.h"
+#include "scfa/core/diagnostics/BuildInfo.h"
 
 #include <gtest/gtest.h>
 
+#include <array>
+#include <algorithm>
+#include <limits>
 #include <cstdint>
 #include <cstdio>
 #include <deque>
@@ -60,6 +64,68 @@ namespace
     return sFolder;
   }
 
+  std::size_t sUnsent = 0;
+
+  std::size_t Unsent(
+    std::int32_t
+  )
+  {
+    return sUnsent;
+  }
+
+  /// A multiplayer save's header for kId, of this build, then bytes that aren't a game.
+  std::vector<char> SaveFile(
+    const std::int64_t unixTime,
+    const std::int32_t army = 0,
+    const std::int32_t source = 0
+  )
+  {
+    std::vector<char> info;
+    std::vector<char>* to = &info;
+    auto raw = [&](const void* p, const std::size_t n) {
+      const char* c = static_cast<const char*>(p);
+      to->insert(to->end(), c, c + n);
+    };
+    auto u32 = [&](const std::uint32_t v) {
+      raw(&v, sizeof(v));
+    };
+    auto str = [&](const std::string& s) {
+      u32(static_cast<std::uint32_t>(s.size()));
+      raw(s.data(), s.size());
+    };
+    const std::uint8_t id[16] = {
+      0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff
+    };
+    raw(id, sizeof(id));
+    u32(30);  // dispatch beat
+    u32(30);  // sim beat
+    u32(300); // tick
+    const std::uint8_t checksum[16] = {};
+    raw(checksum, sizeof(checksum));
+    u32(0); // checksum beat
+    str(std::string(scfa::diag::BuildCommitShort()) + "/" + std::to_string(sizeof(void*) * 8u));
+    raw(&unixTime, sizeof(unixTime));
+    str("SCMP_009");
+    str("SCMP_009");
+    str("Host");
+    u32(1); // players
+    str("Host");
+    u32(1); // owner
+    raw(&army, sizeof(army));
+    raw(&source, sizeof(source));
+    const std::uint8_t connected = 1;
+    raw(&connected, sizeof(connected));
+
+    std::vector<char> file;
+    to = &file;
+    raw("SCFAMPS1", 8);
+    u32(1);
+    u32(static_cast<std::uint32_t>(info.size()));
+    raw(info.data(), info.size());
+    file.resize(file.size() + 1300000u, 'x');
+    return file;
+  }
+
   /// Delivers queued messages until none is left; each side sees its own save folder.
   void Pump(
     const std::string& hostFolder,
@@ -93,6 +159,8 @@ namespace
       sMostInFlight = 0;
       gSessionSaveLobbySend = &QueueSend;
       gSessionSaveFolder = &Folder;
+      gSessionSaveLobbyUnsent = &Unsent;
+      sUnsent = 0;
       SESSIONSAVE_LobbyClosed();
     }
 
@@ -101,8 +169,37 @@ namespace
       SESSIONSAVE_LobbyClosed();
       gSessionSaveLobbySend = nullptr;
       gSessionSaveFolder = nullptr;
+      gSessionSaveLobbyUnsent = nullptr;
       std::error_code ignored;
       std::filesystem::remove_all(mRoot, ignored);
+    }
+
+    [[nodiscard]] std::string HostPath() const
+    {
+      return (std::filesystem::path(mHost) / "MP_test.scfamp").string();
+    }
+
+    void WriteHost(
+      const std::vector<char>& file
+    ) const
+    {
+      std::ofstream out(HostPath(), std::ios::binary);
+      out.write(file.data(), static_cast<std::streamsize>(file.size()));
+    }
+
+    /// What lobby player `uid` asks the host for: a window of the save from `offset`.
+    static void Want(
+      const std::int32_t uid,
+      const std::uint64_t offset
+    )
+    {
+      std::vector<char> want{static_cast<char>(kLobbySaveWant)};
+      for (int i = 0; i < 16; ++i) {
+        want.push_back(static_cast<char>(i * 0x11));
+      }
+      const char* const at = reinterpret_cast<const char*>(&offset);
+      want.insert(want.end(), at, at + sizeof(offset));
+      SESSIONSAVE_LobbyReceive(uid, want.data(), want.size());
     }
 
     std::filesystem::path mRoot;
@@ -155,58 +252,16 @@ TEST_F(
 )
 {
   // The host's file: a multiplayer save header that names the save, then bytes that don't unpack. SESSIONSAVE_ReadInfo
-  // reads only the header, so the host finds and sends it; the player has to refuse it after the last piece.
-  std::vector<char> file;
-  auto raw = [&](const void* p, const std::size_t n) {
-    const char* c = static_cast<const char*>(p);
-    file.insert(file.end(), c, c + n);
-  };
-  auto u32 = [&](const std::uint32_t v) {
-    raw(&v, sizeof(v));
-  };
-  auto str = [&](const std::string& s) {
-    u32(static_cast<std::uint32_t>(s.size()));
-    raw(s.data(), s.size());
-  };
-  std::vector<char> info;
-  {
-    std::vector<char> keep;
-    keep.swap(file);
-    const std::uint8_t id[16] = {
-      0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff
-    };
-    raw(id, sizeof(id));
-    u32(30);  // dispatch beat
-    u32(30);  // sim beat
-    u32(300); // tick
-    const std::uint8_t checksum[16] = {};
-    raw(checksum, sizeof(checksum));
-    u32(0); // checksum beat
-    str("test/64");
-    const std::int64_t when = 1;
-    raw(&when, sizeof(when));
-    str("SCMP_009");
-    str("SCMP_009");
-    str("Host");
-    u32(0); // players
-    info.swap(file);
-    file.swap(keep);
-  }
-  raw("SCFAMPS1", 8);
-  u32(1);
-  u32(static_cast<std::uint32_t>(info.size()));
-  raw(info.data(), info.size());
-  // Far more than one window of pieces, so the player has to ask again.
-  file.resize(file.size() + 1300000u, 'x');
-  {
-    std::ofstream out(std::filesystem::path(mHost) / "MP_test.scfamp", std::ios::binary);
-    out.write(file.data(), static_cast<std::streamsize>(file.size()));
-  }
+  // reads only the header, so the host sends it; the player has to refuse it after the last piece. Far more than one
+  // window of pieces, so the player has to ask again.
+  const std::vector<char> file = SaveFile(1);
+  WriteHost(file);
   SMultiplayerSaveInfo read;
   ASSERT_TRUE(SESSIONSAVE_ReadInfo((std::filesystem::path(mHost) / "MP_test.scfamp").string(), read));
 
-  sFolder = mPlayer;
   std::string why;
+  ASSERT_TRUE(SESSIONSAVE_Arm(HostPath(), {}, why)) << why;
+  sFolder = mPlayer;
   ASSERT_TRUE(SESSIONSAVE_StartFetch(kHost, kId, why)) << why;
   Pump(mHost, mPlayer);
 
@@ -225,6 +280,85 @@ TEST_F(
     ++kept;
   }
   EXPECT_EQ(kept, 0u);
+}
+
+TEST_F(
+  SessionSaveTransfer,
+  OnlyTheSaveBeingRestoredIsGivenOut
+)
+{
+  WriteHost(SaveFile(1));
+  std::string why;
+  ASSERT_TRUE(SESSIONSAVE_Arm(HostPath(), {}, why)) << why;
+  sFolder = mHost;
+  const std::array<std::uint8_t, 16> other{0x42};
+  std::vector<char> want{static_cast<char>(kLobbySaveWant)};
+  want.insert(want.end(), other.begin(), other.end());
+  want.resize(want.size() + sizeof(std::uint64_t), 0);
+  SESSIONSAVE_LobbyReceive(kPlayer, want.data(), want.size());
+  EXPECT_EQ(sChunks, 0u);
+  ASSERT_EQ(sQueue.size(), 1u);
+  EXPECT_EQ(static_cast<std::uint8_t>(sQueue.front().bytes[0]), kLobbySaveNone);
+}
+
+TEST_F(
+  SessionSaveTransfer,
+  APlayerWhoTakesNothingGetsNoMore
+)
+{
+  WriteHost(SaveFile(1));
+  std::string why;
+  ASSERT_TRUE(SESSIONSAVE_Arm(HostPath(), {}, why)) << why;
+  sFolder = mHost;
+  Want(kPlayer, 0u);
+  EXPECT_EQ(sChunks, 8u);
+  // Their link still holds more than two windows: whatever they ask, nothing is added.
+  sUnsent = 2'000'000u;
+  for (int i = 0; i < 1000; ++i) {
+    Want(kPlayer, 0u);
+  }
+  EXPECT_EQ(sChunks, 8u);
+  sUnsent = 0u;
+  Want(kPlayer, 480000u);
+  EXPECT_EQ(sChunks, 16u);
+}
+
+TEST_F(
+  SessionSaveTransfer,
+  ADateNoCalendarHasDoesNotEndTheGame
+)
+{
+  for (const std::int64_t when :
+       {std::int64_t{-1},
+        std::numeric_limits<std::int64_t>::min(),
+        std::numeric_limits<std::int64_t>::max(),
+        std::int64_t{32535244800},
+        std::int64_t{1} << 40}) {
+    WriteHost(SaveFile(when));
+    std::string why;
+    ASSERT_TRUE(SESSIONSAVE_Arm(HostPath(), {}, why)) << why;
+    SESSIONSAVE_LobbyClosed(); // the host's copy of the file is another one now
+    sFolder = mPlayer;
+    ASSERT_TRUE(SESSIONSAVE_StartFetch(kHost, kId, why)) << why;
+    Pump(mHost, mPlayer);
+    EXPECT_NE(SESSIONSAVE_FetchState().text.find("damaged"), std::string::npos) << when;
+  }
+}
+
+TEST_F(
+  SessionSaveTransfer,
+  AnArmyOrSourceOutOfRangeIsNoSave
+)
+{
+  SMultiplayerSaveInfo info;
+  WriteHost(SaveFile(1, -1, -1));
+  EXPECT_TRUE(SESSIONSAVE_ReadInfo(HostPath(), info));
+  for (const std::int32_t bad : {-2, 255, 1000000, std::numeric_limits<std::int32_t>::min()}) {
+    WriteHost(SaveFile(1, bad, 0));
+    EXPECT_FALSE(SESSIONSAVE_ReadInfo(HostPath(), info)) << bad;
+    WriteHost(SaveFile(1, 0, bad));
+    EXPECT_FALSE(SESSIONSAVE_ReadInfo(HostPath(), info)) << bad;
+  }
 }
 
 // What a player's own game makes of the asking player's "everyone agreed" (SESSIONSAVE_CheckCommit). Players 0 to 3;

@@ -731,6 +731,7 @@ namespace moho
 
         int count = 0;
         archive->ReadInt(&count);
+        archive->CheckCount(count);
         EnsureSize(count);
         EntityCollisionCellNode** link = &buckets[bucket];
         for (int index = 0; index < count; ++index) {

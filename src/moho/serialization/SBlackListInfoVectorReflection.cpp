@@ -31,7 +31,7 @@ namespace
     auto& storage = *static_cast<fa::vector<moho::SBlackListInfo>*>(objectPtr);
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     fa::vector<moho::SBlackListInfo> loaded;
     loaded.reserve(count);

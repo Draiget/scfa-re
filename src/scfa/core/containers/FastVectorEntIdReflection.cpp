@@ -43,7 +43,7 @@ namespace
     }
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     constexpr unsigned int kInvalidEntIdFill = 0xF0000000u;
     scfa::FastVectorUIntResize(&kInvalidEntIdFill, count, storage);

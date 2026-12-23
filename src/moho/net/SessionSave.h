@@ -308,7 +308,11 @@ namespace moho
   /// Set by the lobby (`CMatchLobbyPeerFeatures`) while one exists.
   inline bool (*gSessionSaveLobbySend)(std::int32_t uid, const char* payload, std::size_t size) = nullptr;
 
-  /// A lobby player's save-transfer message (kinds above). Main thread.
+  /// Bytes the link to lobby player `uid` still holds unsent. Set beside `gSessionSaveLobbySend`.
+  inline std::size_t (*gSessionSaveLobbyUnsent)(std::int32_t uid) = nullptr;
+
+  /// A lobby player's save-transfer message (kinds above). Only the save this game is armed with is given out, and only
+  /// as fast as the player takes it. Main thread.
   void SESSIONSAVE_LobbyReceive(std::int32_t peerUid, const char* payload, std::size_t size);
 
   /// The lobby is gone: drops the file being sent and fails a fetch that is still running.

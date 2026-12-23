@@ -35,7 +35,7 @@ namespace
     }
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     fa::vector<moho::PrefetchHandleBase> loaded{};
     loaded.resize(static_cast<std::size_t>(count));

@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/reflection/SerializationError.h"
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"
 #include "legacy/math/X87Math.h"
@@ -272,6 +273,10 @@ namespace moho
 
     unsigned int gridSize = 0u;
     archive.ReadUInt(&gridSize);
+    constexpr unsigned int kMaxGridSize = 1u << 16u;
+    if (map == nullptr || map->mHeightField == nullptr || gridSize == 0u || gridSize > kMaxGridSize) {
+      throw scfa::SerializationError("State check did not pass: an intel grid has a map and a cell size");
+    }
 
     scfa::RRef gridRef{};
     (void)FillCIntelGridRef(new CIntelGrid(map, gridSize), &gridRef);

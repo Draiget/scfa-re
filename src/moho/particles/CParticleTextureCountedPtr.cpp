@@ -145,7 +145,7 @@ namespace
     auto& vec = *static_cast<scfa::core::FastVectorInline<moho::CountedPtr_CParticleTexture>*>(objectPtr);
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     // `fastvector<CountedPtr<CParticleTexture>>::resize`: released on shrink,
     // retained on grow, through CountedPtr's own destructor and copy

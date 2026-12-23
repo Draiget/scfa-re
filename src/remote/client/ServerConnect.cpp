@@ -214,6 +214,12 @@ namespace scfa::remote
         (void)mLink.SendReliable(frame.data(), frame.size());
       }
 
+      std::uint64_t UnackedBytes() const override
+      {
+        const std::scoped_lock lock(mLock);
+        return mLink.ReliableUnacked();
+      }
+
       bool TakeLobbyFrame(
         std::vector<std::uint8_t>& frame
       ) override

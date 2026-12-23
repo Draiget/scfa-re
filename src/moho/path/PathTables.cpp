@@ -22,6 +22,7 @@
 #include <vector>
 
 #include "scfa/core/algorithms/AStarSearch.h"
+#include "scfa/core/reflection/SerializationError.h"
 #include "legacy/containers/Vector.h"
 #include "scfa/core/containers/DList.h"
 #include "scfa/core/containers/ReadArchive.h"
@@ -1185,6 +1186,9 @@ namespace moho
   {
     std::int32_t footprint = -1;
     archive->ReadInt(&footprint);
+    if (footprint >= owner.FootprintCount()) {
+      throw scfa::SerializationError("Keyframe: a path search names a footprint that isn't there");
+    }
     mClusterMap = footprint >= 0 ? owner.ClusterMapForFootprint(footprint) : nullptr;
     archive->ReadShort(&mClosestCell.x);
     archive->ReadShort(&mClosestCell.z);
@@ -1207,7 +1211,7 @@ namespace moho
     std::vector<SParentLink> parents;
 
     std::uint32_t nodeCount = 0;
-    archive->ReadUInt(&nodeCount);
+    archive->ReadCount(&nodeCount);
     for (std::uint32_t index = 0; index < nodeCount; ++index) {
       SOCellPos cell{};
       archive->ReadShort(&cell.x);
@@ -1235,7 +1239,7 @@ namespace moho
     }
 
     std::uint32_t entryCount = 0;
-    archive->ReadUInt(&entryCount);
+    archive->ReadCount(&entryCount);
     for (std::uint32_t index = 0; index < entryCount; ++index) {
       heap_type::Entry entry{};
       archive->ReadFloat(&entry.mPriority);
@@ -1248,7 +1252,7 @@ namespace moho
     }
 
     std::uint32_t indexCount = 0;
-    archive->ReadUInt(&indexCount);
+    archive->ReadCount(&indexCount);
     for (std::uint32_t index = 0; index < indexCount; ++index) {
       std::int32_t value = 0;
       archive->ReadInt(&value);
@@ -1257,6 +1261,13 @@ namespace moho
     std::int32_t freeHandle = -1;
     archive->ReadInt(&freeHandle);
     mOpen.SetFreeHandle(freeHandle);
+    bool sound = mOpen.HasSoundHandles();
+    mNodes.ForEach([this, &sound](const node_type& node) {
+      sound = sound && (node.mState != scfa::AStarNodeState::Open || mOpen.IsLiveHandle(node.mHandle));
+    });
+    if (!sound) {
+      throw scfa::SerializationError("Keyframe: a path search's open cells don't match its queue");
+    }
   }
 
   /**
@@ -1613,6 +1624,11 @@ namespace moho
   ) const
   {
     return mImpl->mMaps[footprintIndex];
+  }
+
+  std::int32_t PathTables::FootprintCount() const
+  {
+    return static_cast<std::int32_t>(mImpl->mMaps.size());
   }
 
   std::int32_t PathTables::FootprintOfClusterMap(

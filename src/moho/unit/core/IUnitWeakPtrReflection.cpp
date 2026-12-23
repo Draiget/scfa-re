@@ -188,7 +188,7 @@ namespace
     auto& weakUnits = *static_cast<scfa::core::FastVectorInline<moho::WeakPtr<moho::IUnit>>*>(objectPtr);
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
     weakUnits.resize(count, moho::WeakPtr<moho::IUnit>{});
     for (unsigned int i = 0; i < count; ++i) {
       archive->Read(CachedWeakPtrIUnitType(), &weakUnits[i], *ownerRef);

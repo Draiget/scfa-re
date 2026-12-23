@@ -843,7 +843,7 @@ namespace scfa
     auto* const outVector = static_cast<fa::vector<moho::SimArmy*>*>(vectorPtr);
 
     unsigned int count = 0;
-    archive->ReadUInt(&count);
+    archive->ReadCount(&count);
 
     fa::vector<moho::SimArmy*> loaded;
     loaded.reserve(count);

@@ -22,6 +22,7 @@
 #include "moho/sim/CRandomStream.h"
 #include "moho/sim/RRuleGameRules.h"
 #include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/SerializationError.h"
 #include "scfa/core/reflection/StaticInitPhase.h"
 #include "scfa/core/containers/ArchiveSerialization.h"
 #include "scfa/core/containers/ReadArchive.h"
@@ -867,6 +868,9 @@ namespace moho
     archive.ReadPointer(&owner, &ownerRef);
     std::uint32_t index = 0;
     archive.ReadUInt(&index);
+    if (owner == nullptr || index >= owner->Weapons.WeaponBlueprints.size()) {
+      throw scfa::SerializationError("State check did not pass: a unit blueprint has the weapon the save names");
+    }
     result.SetOwned(scfa::MakeRRef(&owner->Weapons.WeaponBlueprints[index]), 1u);
   }
 

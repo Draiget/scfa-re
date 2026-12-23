@@ -73,7 +73,7 @@ namespace scfa
       list_type& list = *static_cast<list_type*>(objectPtr);
 
       unsigned int count = 0;
-      archive->ReadUInt(&count);
+      archive->ReadCount(&count);
       list.clear();
       for (unsigned int i = 0; i < count; ++i) {
         T value;

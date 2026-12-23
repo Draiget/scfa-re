@@ -355,6 +355,11 @@ void Table::MemberConstruct(
   archive.ReadInt(&arraySize);
   lu_byte hashSizeLog2 = 0u;
   archive.ReadUByte(&hashSizeLog2);
+  constexpr lu_byte kMaxHashSizeLog2 = 26u; // 2^26 slots are over 1 GB
+  if (arraySize < 0 || hashSizeLog2 > kMaxHashSizeLog2) {
+    throw scfa::SerializationError("State check did not pass: a table's sizes are out of range");
+  }
+  archive.CheckCount(arraySize);
   result.SetOwned(scfa::MakeRRef(luaH_new(state, arraySize, hashSizeLog2)), 0u);
 }
 

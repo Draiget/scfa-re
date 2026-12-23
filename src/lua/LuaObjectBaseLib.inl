@@ -472,6 +472,11 @@ extern "C" int lua_resume(
 {
   CallInfo* const ci = state->ci;
 
+  // Added in our engine implementation: a task's count of arguments can come from a save.
+  if (nargs < 0 || nargs > state->top - state->base) {
+    return resume_error(state, "cannot resume with arguments that aren't there");
+  }
+
   if (ci == state->base_ci) {
     if (nargs >= state->top - state->base) {
       return resume_error(state, "cannot resume dead coroutine");
