@@ -72,6 +72,22 @@ namespace moho
       "least 64 KB of a heap (0). Needs d3d_PlacedResources. Read at each creation.",
       &scfa::gal::gSharedBuffers
     );
+
+    /** Added in our engine implementation: `d3d_DrawThread` (see scfa/gal/PlacedResources.h). */
+    TConVar<int> gTConVar_d3d_DrawThread(
+      "d3d_DrawThread",
+      "Direct3D 12: 1 replays the frame's draw commands into the command list on a second thread while the frame "
+      "thread prepares the next ones, 0 (default) records them on the frame thread. Taken up between frames.",
+      &scfa::gal::gD3D12DrawThread
+    );
+
+    /** Added in our engine implementation: `d3d_StateFilter` (see scfa/gal/PlacedResources.h). */
+    TConVar<int> gTConVar_d3d_StateFilter(
+      "d3d_StateFilter",
+      "Direct3D 12: 1 (default) leaves out a state call that repeats what the command list already holds, 0 sends "
+      "every call as the device makes it. Taken up between frames.",
+      &scfa::gal::gD3D12StateFilter
+    );
 #endif
 
     /** Added in our engine implementation: `ren_AsyncPipelines` (see scfa/gal/PipelineDefer.h). */

@@ -92,6 +92,7 @@ set(SCFA_ENGINE_SOURCES
   scfa/gal/backends/common/LockShadow.cpp
   scfa/gal/backends/common/RuntimeInfo.cpp
   scfa/gal/backends/common/WindowsCursor.cpp
+  scfa/gal/backends/d3d12/CommandRecorderD3D12.cpp
   scfa/gal/backends/d3d12/D3D12Core.cpp
   scfa/gal/backends/d3d12/ResourcesD3D12.cpp
   scfa/gal/backends/d3d12/DeviceD3D12.cpp

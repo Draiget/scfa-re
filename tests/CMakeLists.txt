@@ -173,6 +173,15 @@ set_target_properties(scfa_adapter_pick_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME adapter_pick COMMAND scfa_adapter_pick_tests)
 set_tests_properties(adapter_pick PROPERTIES LABELS "Render")
 
+# Added in our engine implementation (d3d_StateFilter): which state calls a recording command list already holds
+# (src/scfa/gal/backends/common/RepeatedState.h), header-only, no device.
+add_executable(scfa_repeated_state_tests EXCLUDE_FROM_ALL gal/RepeatedStateTests.cpp)
+target_include_directories(scfa_repeated_state_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_repeated_state_tests PRIVATE gtest_main)
+set_target_properties(scfa_repeated_state_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME repeated_state COMMAND scfa_repeated_state_tests)
+set_tests_properties(repeated_state PROPERTIES LABELS "Render")
+
 # Added in our engine implementation: the stable shadow box (ren_ShadowStable) and the ground outside the view
 # that shades it (ren_ShadowGround), pure maths with no device.
 add_executable(scfa_shadow_fit_tests EXCLUDE_FROM_ALL render/ShadowStableFitTests.cpp render/ShadowCasterRegionTests.cpp)
