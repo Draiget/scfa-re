@@ -28,6 +28,7 @@
 #include "moho/sim/CWldSession.h"
 #include "moho/resource/blueprints/RUnitBlueprintCapabilityEnums.h"
 #include "moho/script/CScriptObject.h"
+#include "moho/ui/UiKeptBlocks.h"
 #include "moho/ui/UiStateTypes.h"
 #include "moho/math/Quaternion.h"
 
@@ -1264,6 +1265,20 @@ namespace moho
     std::uint16_t mLayoutRetryIn = 0;
     std::uint16_t mLayoutRetryWait = 1;
 
+    /// Added in our engine implementation (ui_KeptBlocks, UiKeptBlocks.h): what this control draws changes. Called by
+    /// everything that sets a member DoRender reads, and when its layout changes; its block is drawn anew.
+    void LookChanged() noexcept
+    {
+      mLookFrame = gUiKeptFrame;
+      if (mKeptBlock != 0u) {
+        UI_KeptBlockStale(mKeptBlock);
+        mKeptBlock = 0u;
+      }
+    }
+    /// The frame it last changed, and the block it is kept in (0: none).
+    std::uint32_t mLookFrame = 0;
+    std::uint32_t mKeptBlock = 0;
+
   private:
     [[nodiscard]] float LayoutRead(LayoutField field); // Layout when the copy can't be used yet
     [[nodiscard]] CScriptLazyVar_float& LayoutVar(LayoutField field);
@@ -1754,6 +1769,12 @@ namespace moho
     std::shared_ptr<MsdfRetained> mRetained;
     std::uint32_t mRetainedInputs[12] = {};
     std::uint32_t mShapeSerial = 0u;
+    /// Added in our engine implementation: the shapes or plots changed, so what was drawn of them can't be reused.
+    void ShapesChanged() noexcept
+    {
+      ++mShapeSerial;
+      LookChanged();
+    }
   };
 
   class CMauiGroup : public CMauiControl

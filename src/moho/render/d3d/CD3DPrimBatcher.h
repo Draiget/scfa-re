@@ -19,6 +19,9 @@
 
 namespace moho
 {
+  /// `ren_UiRgbaAtlas`: small uncompressed pictures share one atlas (mRgbaAtlas).
+  extern bool ren_UiRgbaAtlas;
+
   class CHeightField;
   class CUIManager;
   struct GeomCamera3;

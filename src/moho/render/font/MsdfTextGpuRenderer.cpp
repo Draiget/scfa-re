@@ -8,6 +8,7 @@
 #include "scfa/gal/RenderProfiler.h"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstring>
 #include <span>
@@ -25,6 +26,7 @@
 #include "moho/render/ID3DRenderTarget.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DEffectTechnique.h"
+#include "moho/render/d3d/CD3DFont.h"
 #include "moho/render/d3d/CD3DTextureBatcher.h"
 #include "moho/render/textures/CD3DDynamicTextureSheet.h"
 #include "moho/ui/UiVecLuaPictures.h"
@@ -520,6 +522,10 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
   {
     if (mRetaining != nullptr) {
       mRetaining->valid = drawn && mRetainCached;
+      if (mPiece.active) {
+        mPiece.kept = mPiece.kept && mRetaining->valid;
+        mPiece.tickets.insert(mPiece.tickets.end(), mRetaining->tickets.begin(), mRetaining->tickets.end());
+      }
     }
     mRetaining = nullptr;
   }
@@ -543,6 +549,9 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
         retained.valid = false;
         return false;
       }
+    }
+    if (mPiece.active) {
+      mPiece.tickets.insert(mPiece.tickets.end(), retained.tickets.begin(), retained.tickets.end());
     }
     if (retained.quads.empty()) {
       return true; // clipped or culled away when recorded, and the clip is the same
@@ -581,8 +590,166 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
       return false;
     }
     PushRange(retained.quads);
+    PieceReads(page);
     SCFA_PROFILE_COUNT("ui.retained.glyphs", static_cast<double>(retained.quads.size()));
     return true;
+  }
+
+  void MsdfTextGpuRenderer::BeginPiece()
+  {
+    mPiece.active = true;
+    mPiece.kept = true;
+    mPiece.any = false;
+    mPiece.first = 0u;
+    mPiece.tickets.clear();
+    mPiece.page.reset();
+  }
+
+  void MsdfTextGpuRenderer::EndPiece()
+  {
+    mPiece.active = false;
+  }
+
+  bool MsdfTextGpuRenderer::PieceKept() const
+  {
+    // a draw made since its first quad took the quads along
+    return mPiece.kept && (!mPiece.any || mPiece.draw == mDrawNumber);
+  }
+
+  bool MsdfTextGpuRenderer::AppendPiece(
+    MsdfKeptQuads& into
+  ) const
+  {
+    if (mPiece.any && !into.quads.empty() && into.draw != mPiece.draw) {
+      return false;
+    }
+    if (mPiece.page) {
+      if (into.page && into.page != mPiece.page) {
+        return false;
+      }
+      if (!into.page) {
+        CD3DDynamicTextureSheet::TextureHandle texture;
+        (void)mPiece.page->GetTexture(texture);
+        into.page = mPiece.page;
+        into.pageTexture = texture.get();
+      }
+    }
+    if (mPiece.any) {
+      into.draw = mPiece.draw;
+      into.quads.insert(into.quads.end(), mPending.begin() + static_cast<std::ptrdiff_t>(mPiece.first), mPending.end());
+    }
+    into.tickets.insert(into.tickets.end(), mPiece.tickets.begin(), mPiece.tickets.end());
+    return true;
+  }
+
+  bool MsdfTextGpuRenderer::PieceMatches(
+    const MsdfKeptQuads& kept,
+    std::size_t& at
+  ) const
+  {
+    const std::size_t count = mPiece.any ? mPending.size() - mPiece.first : 0u;
+    if (at + count > kept.quads.size()) {
+      return false;
+    }
+    if (count != 0u && std::memcmp(&kept.quads[at], &mPending[mPiece.first], count * sizeof(MsdfUiQuad)) != 0) {
+      return false;
+    }
+    at += count;
+    return true;
+  }
+
+  void MsdfTextGpuRenderer::PieceNotKept()
+  {
+    mPiece.kept = false;
+  }
+
+  void MsdfTextGpuRenderer::PieceReads(
+    const std::shared_ptr<CD3DDynamicTextureSheet>& page
+  )
+  {
+    if (!mPiece.active || !page) {
+      return;
+    }
+    mPiece.kept = mPiece.kept && (!mPiece.page || mPiece.page == page);
+    mPiece.page = page;
+  }
+
+  bool MsdfTextGpuRenderer::KeptUsable(
+    CD3DPrimBatcher& batcher,
+    const MsdfKeptQuads& kept
+  )
+  {
+    // TechniqueAllowsQuads: the interface's technique, the one the text's own check asks for too
+    if (!IsActive() || !TechniqueAllowsQuads() || !ren_UiRasterCache || mCacheFailed || !CacheableView(batcher)) {
+      return false;
+    }
+    if (kept.page) {
+      CD3DDynamicTextureSheet::TextureHandle texture;
+      (void)kept.page->GetTexture(texture);
+      if (texture.get() == nullptr || texture.get() != kept.pageTexture) {
+        return false; // a new device made the page anew
+      }
+    }
+    for (const UiRasterCache::Ticket& ticket : kept.tickets) {
+      if (!mCache.Touch(ticket)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  void MsdfTextGpuRenderer::QueueKept(
+    CD3DPrimBatcher& batcher,
+    const MsdfKeptQuads& kept
+  )
+  {
+    if (kept.quads.empty()) {
+      return;
+    }
+    if (!batcher.mVertices.empty()) {
+      batcher.Flush(); // it holds what was drawn before
+    }
+    if (kept.page && mPage.get() != kept.pageTexture) {
+      SCFA_PROFILE_COUNT("msdf.flush.switch", 1);
+      Flush();
+      CD3DDynamicTextureSheet::TextureHandle texture;
+      (void)kept.page->GetTexture(texture);
+      mPage = texture;
+    }
+    if (mPending.size() + kept.quads.size() > kMaxPendingQuads) {
+      SCFA_PROFILE_COUNT("msdf.flush.cap", 1);
+      Flush();
+    }
+    PrepareFor(batcher);
+    PushRange(kept.quads);
+  }
+
+  std::uint64_t MsdfTextGpuRenderer::KeptSwitches()
+  {
+    std::uint64_t hash = 1469598103934665603ULL;
+    const auto mix = [&hash](const std::uint64_t value) {
+      hash = (hash ^ value) * 1099511628211ULL;
+    };
+    for (const bool value : {
+           ren_UiShapeRowCache,
+           ren_UiShapeMergeMiddles,
+           ren_UiShapeStripCache,
+           ren_UiShapeInterior,
+           ren_UiSvgPictures,
+           ren_GpuUiQuads,
+           ren_GpuUiRgbaQuads,
+           ren_UiShapeStacks,
+           ren_UiRasterCache,
+           ren_UiRgbaAtlas,
+           ui_RetainedDraw,
+         }) {
+      mix(value ? 1u : 0u);
+    }
+    mix(static_cast<std::uint32_t>(ren_GpuText));
+    mix(CD3DFont::DrawSwitches());
+    mix(UI_VecPackGeneration());
+    mix(std::bit_cast<std::uint32_t>(UiShapeGlobalScale()));
+    return hash;
   }
 
   namespace
@@ -732,6 +899,11 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
       SCFA_PROFILE_COUNT("msdf.flush.cap", 1);
       Flush();
     }
+    if (mPiece.active && !mPiece.any) {
+      mPiece.any = true;
+      mPiece.first = mPending.size();
+      mPiece.draw = mDrawNumber;
+    }
     mPending.push_back(quad);
     if (mRetaining != nullptr) {
       mRetaining->quads.push_back(quad);
@@ -753,6 +925,11 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
     }
     if (quads.empty()) {
       return;
+    }
+    if (mPiece.active && !mPiece.any) {
+      mPiece.any = true;
+      mPiece.first = mPending.size();
+      mPiece.draw = mDrawNumber;
     }
     AppendCapped(mPending, std::span<const MsdfUiQuad>(quads), kMaxPendingQuads, [this] {
       SCFA_PROFILE_COUNT("msdf.flush.cap", 1);
@@ -1482,6 +1659,7 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
     if (mPending.empty()) {
       return;
     }
+    ++mDrawNumber;
     // the slim shader when nothing pending works a shape or picture out, the one without pictures when only shapes are
     // (a failed build of either: the full one)
     scfa::gal::GpuProgram* program = mProgram.get();
@@ -2169,6 +2347,7 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
   void MsdfTextGpuRenderer::FramePresented()
   {
     ++mLayerFrame;
+    ++gUiKeptFrame;
     gUiDrawIndex = 0;
     mFrameSlot = (mFrameSlot + 1) % kStreamFrames;
     mFrameQuads[mFrameSlot] = 0u;

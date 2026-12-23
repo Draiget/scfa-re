@@ -1190,11 +1190,13 @@ set_tests_properties(ui_art PROPERTIES LABELS "UI")
 # The interface's vector shapes (moho/ui/UiShape.h): signed distances, layers and quads the GPU draws them from;
 # its transitions' easing (moho/ui/UiTransition.h); when the busy spinner shows (moho/ui/UiBusy.h); which units show
 # bars (moho/ui/UnitBars.h); the list of interface images prefetched while a game loads
-# (moho/render/textures/UiTexturePrefetch.h); and the range rings' grid (moho/render/RangeField.h).
+# (moho/render/textures/UiTexturePrefetch.h); the range rings' grid (moho/render/RangeField.h); and
+# the draw passes' kept blocks (moho/ui/UiKeptBlocks.h).
 add_executable(
   scfa_ui_shape_tests EXCLUDE_FROM_ALL ui/UiShapeTests.cpp ui/UiShapeLuaTests.cpp ui/UiTransitionTests.cpp
   ui/UiRgbaAtlasTests.cpp ui/UiVecPackTests.cpp ui/UiVecSvgTests.cpp ui/UiRasterCacheTests.cpp ui/UiBusyTests.cpp
   ui/UiTexturePrefetchTests.cpp ui/UnitBarsTests.cpp ui/RangeFieldTests.cpp
+  ui/UiKeptBlocksTests.cpp
 )
 target_link_libraries(scfa_ui_shape_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_ui_shape_tests PROPERTIES FOLDER "Tests/UI")

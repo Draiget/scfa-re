@@ -1587,8 +1587,12 @@ int moho::cfunc_CMauiControlSetAlphaL(
   const float scaledAlpha = 255.0f * alpha;
   const std::uint32_t alphaByte = scaledAlpha >= 255.0f ? 0xFFu : static_cast<std::uint32_t>(scaledAlpha);
   const auto applyAlpha = [alpha, alphaByte](CMauiControl& target) {
+    const std::uint32_t vertexAlpha = (target.mVertexAlpha & 0x00FFFFFFu) | (alphaByte << 24);
+    if (target.mAlpha != alpha || target.mVertexAlpha != vertexAlpha) {
+      target.LookChanged();
+    }
     target.mAlpha = alpha;
-    target.mVertexAlpha = (target.mVertexAlpha & 0x00FFFFFFu) | (alphaByte << 24);
+    target.mVertexAlpha = vertexAlpha;
   };
 
   if (lua_toboolean(state->m_state, 3) != 0) {
@@ -1991,6 +1995,9 @@ void moho::CMauiControl::SetRenderPass(
   const std::int32_t renderPass
 )
 {
+  if (mRenderPass != renderPass) {
+    UI_KeptBlocksStale();
+  }
   mRenderPass = renderPass;
 }
 
@@ -2016,6 +2023,9 @@ void moho::CMauiControl::SetCustomRender(
   const bool enabled
 )
 {
+  if (GetCustomRender() != enabled) {
+    UI_KeptBlocksStale();
+  }
   if (enabled) {
     CustomRenderEnabledMap()[this] = true;
   } else {
@@ -2441,6 +2451,7 @@ void moho::CMauiControl::SetClip(
   if (mClipChildren == clipChildren) {
     return;
   }
+  UI_KeptBlocksStale(); // kept quads are cut to it
   const bool wasClipActive = mClipChildren && !mIsHidden;
   mClipChildren = clipChildren;
   if (clipChildren) {
@@ -2502,6 +2513,10 @@ namespace
         }
       }
       control->mLayoutValid = false;
+      control->LookChanged();
+      if (control->GetClip()) {
+        moho::UI_KeptBlocksStale(); // its children's kept quads are cut to it
+      }
     }
     return 0;
   }

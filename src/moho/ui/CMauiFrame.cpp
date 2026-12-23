@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/ui/UiPrivate.h"
+#include "moho/ui/UiKeptBlocks.h"
 #include "moho/ui/UiTransition.h"
 #include "moho/ui/UiShownList.h"
 
@@ -8,11 +9,14 @@
 #include <array>
 #include <cstdint>
 #include <cstring>
+#include <memory>
+#include <optional>
 #include <unordered_map>
 #include <vector>
 
 #include "lua/LuaMemAccounting.h"
 #include "moho/render/d3d/CD3DPrimBatcher.h"
+#include "moho/render/font/MsdfTextGpuRenderer.h"
 #include "scfa/gal/RenderProfiler.h"
 
 namespace
@@ -423,8 +427,151 @@ namespace moho
     &ui_CoverMemo
   );
 
+  bool ui_KeptBlocks = true;
+
+  TConVar<bool> gTConVar_ui_KeptBlocks(
+    "ui_KeptBlocks",
+    "Interface: 1 (default) keeps the drawing of neighbouring controls that have not changed for a while as one block "
+    "and draws it again without visiting them; 0 visits every shown control each frame. The same pixels.",
+    &ui_KeptBlocks
+  );
+
+  bool ui_KeptBlocksVerify = false;
+
+  TConVar<bool> gTConVar_ui_KeptBlocksVerify(
+    "ui_KeptBlocksVerify",
+    "Interface check, slower: 1 visits the controls of every kept block and compares what they draw with the block, "
+    "and logs each block that differs; 0 (default) off.",
+    &ui_KeptBlocksVerify
+  );
+
   namespace
   {
+    /** Records and draws a pass's kept blocks (UiKeptBlocks.h) with the instanced interface renderer. */
+    class KeptBlockClient final : public UiKeptClient
+    {
+    public:
+      explicit KeptBlockClient(
+        CD3DPrimBatcher& batcher
+      )
+        : mRenderer(MsdfTextGpuRenderer::Get())
+        , mBatcher(batcher)
+      {}
+
+      std::unique_ptr<UiKeptContent> Make() override
+      {
+        return std::make_unique<MsdfKeptQuads>();
+      }
+      bool Append(
+        UiKeptContent& content
+      ) override
+      {
+        return mRenderer.AppendPiece(static_cast<MsdfKeptQuads&>(content));
+      }
+      bool Usable(
+        const UiKeptContent& content
+      ) override
+      {
+        return mRenderer.KeptUsable(mBatcher, static_cast<const MsdfKeptQuads&>(content));
+      }
+      void Draw(
+        const UiKeptContent& content
+      ) override
+      {
+        mRenderer.QueueKept(mBatcher, static_cast<const MsdfKeptQuads&>(content));
+      }
+      bool Matches(
+        const UiKeptContent& content,
+        std::size_t& at
+      ) override
+      {
+        return mRenderer.PieceMatches(static_cast<const MsdfKeptQuads&>(content), at);
+      }
+      bool Complete(
+        const UiKeptContent& content,
+        const std::size_t at
+      ) override
+      {
+        return at == static_cast<const MsdfKeptQuads&>(content).quads.size();
+      }
+
+    private:
+      MsdfTextGpuRenderer& mRenderer;
+      CD3DPrimBatcher& mBatcher;
+    };
+
+    /** Its layout is read here, also when it drew nothing, so a later change is reported (LookChanged). */
+    [[nodiscard]] bool LayoutWatched(
+      CMauiControl& control
+    )
+    {
+      (void)control.Layout(CMauiControl::kLayoutLeft);
+      return control.mLayoutValid && !control.mLayoutObserverFailed;
+    }
+
+    /** The control's class draws from its members and layout alone, so it draws the same until one changes. */
+    [[nodiscard]] bool DrawsFromItsState(
+      CMauiControl& control
+    )
+    {
+      const scfa::RType* const type = control.GetClass();
+      if (type == CMauiText::sType) {
+        const CD3DFont* const font = static_cast<const CMauiText&>(control).mFont;
+        if (font != nullptr && !font->GlyphsSettled()) {
+          return false;
+        }
+      } else if (type != CMauiBitmap::sType) {
+        return false;
+      }
+      // in one pass only, as a control is in one block
+      const std::int32_t passes = control.mRenderPass & (1 | 4 | 8);
+      if ((passes & (passes - 1)) != 0 || control.GetCustomRender()) {
+        return false;
+      }
+      // what it draws is cut to its clipping parents too
+      for (CMauiControl* parent = control.GetParent(); CMauiControl::HasAnyClippedControl() && parent != nullptr;
+           parent = parent->GetParent()) {
+        if (parent->GetClip() && !LayoutWatched(*parent)) {
+          return false;
+        }
+      }
+      return LayoutWatched(control);
+    }
+
+    /** A plain group: it draws nothing, so nothing it is told changes a block it lies in. */
+    [[nodiscard]] bool DrawsNothing(
+      const CMauiControl& control
+    )
+    {
+      return control.GetClass() == CMauiGroup::sType && !control.GetCustomRender();
+    }
+
+    UiKeptPlan& FindKeptPlan(
+      const void* const root,
+      const std::int32_t drawMask
+    )
+    {
+      struct RootPlan
+      {
+        const void* root = nullptr;
+        std::int32_t drawMask = 0;
+        UiKeptPlan plan;
+      };
+      static std::array<RootPlan, 8> plans;
+      static std::size_t next = 0uz;
+      for (RootPlan& entry : plans) {
+        if (entry.root == root && entry.drawMask == drawMask) {
+          return entry.plan;
+        }
+      }
+      RootPlan& entry = plans[next];
+      next = (next + 1uz) % plans.size();
+      entry.root = root;
+      entry.drawMask = drawMask;
+      entry.plan.Clear();
+      return entry.plan;
+    }
+
     constexpr std::uint32_t kCoverRescanFrames = 30u;
 
     // The last cover search of a pass: the shown list's generation and the frame it ran on, how many frames since,
@@ -576,7 +723,35 @@ void moho::CMauiFrame::RenderChildControls(
     }
   }
 
+  // Added in our engine implementation (ui_KeptBlocks): what has not changed for a while is drawn as blocks.
+  UiKeptPlan* kept = nullptr;
+  if (primBatcher != nullptr && useShown) {
+    if (ui_KeptBlocks && ui_RetainedDraw && ui_LayoutCache && MsdfTextGpuRenderer::Get().IsActive()) {
+      kept = &FindKeptPlan(this, drawMask);
+      const UiKeptKey key{
+        UI_ShownListGeneration(this),
+        MsdfTextGpuRenderer::KeptSwitches() ^ (ui_CoverCull ? 1u : 0u),
+        firstShown,
+        UI_KeptEpoch()
+      };
+      kept->Begin(key, gUiKeptFrame, ui_KeptBlocksVerify);
+    } else if (!ui_KeptBlocks) {
+      FindKeptPlan(this, drawMask).Clear();
+    }
+  }
+  std::optional<KeptBlockClient> keptClient;
+  if (kept != nullptr) {
+    keptClient.emplace(*primBatcher);
+  }
+  std::uint32_t keptMismatches = kept != nullptr ? kept->Mismatches() : 0u;
+
   for (std::uint32_t childIndex = 0;; ++childIndex) {
+    if (kept != nullptr) {
+      for (std::size_t past = kept->Next(childIndex, *keptClient); past != childIndex;
+           past = kept->Next(childIndex, *keptClient)) {
+        childIndex = static_cast<std::uint32_t>(past);
+      }
+    }
     CMauiControl* const* const renderedBegin = useShown ? shownCopy.data() : mRenderedChildren.begin();
     if (renderedBegin == nullptr) {
       break;
@@ -660,7 +835,42 @@ void moho::CMauiFrame::RenderChildControls(
     }
 
     SCFA_PROFILE_COUNT("ui.rendered", 1);
+    if (kept == nullptr) {
+      childControl->DoRender(primBatcher, drawMask);
+      continue;
+    }
+    MsdfTextGpuRenderer& renderer = MsdfTextGpuRenderer::Get();
+    const bool records = kept->Records(childIndex);
+    if (records) {
+      renderer.BeginPiece();
+    }
     childControl->DoRender(primBatcher, drawMask);
+    const bool empty = records && DrawsNothing(*childControl);
+    const bool keepable = empty || (records && DrawsFromItsState(*childControl) && renderer.PieceKept());
+    renderer.EndPiece();
+    std::uint32_t noBlock = 0u;
+    kept->Visited(
+      childIndex,
+      empty ? noBlock : childControl->mKeptBlock,
+      empty ? 0u : childControl->mLookFrame,
+      keepable,
+      *keptClient
+    );
+    if (kept->Mismatches() != keptMismatches) {
+      const fa::string name = childControl->GetDebugName();
+      scfa::Warnf("ui_KeptBlocksVerify: %s draws other than its block (pass %d)", name.c_str(), drawMask);
+      keptMismatches = kept->Mismatches();
+    }
+  }
+  if (kept != nullptr) {
+    kept->End(*keptClient);
+    if (kept->Mismatches() != keptMismatches) {
+      scfa::Warnf("ui_KeptBlocksVerify: a block at the end of the list holds more than its controls draw");
+    }
+    SCFA_PROFILE_COUNT("ui.kept.blocks", static_cast<double>(kept->BlockCount()));
+    if (ui_KeptBlocksVerify) {
+      SCFA_PROFILE_COUNT("ui.kept.compared", static_cast<double>(kept->Compared()));
+    }
   }
 }
 
