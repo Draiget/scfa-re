@@ -96,7 +96,8 @@ namespace fa::x87::detail
         const bool rem = scaled - m * d != 0;
         if (m >= 3) {
           const u64 mi = static_cast<u64>(m);
-          k = std::min(32, static_cast<int>((mi & 1) == 0 ? mi / 2 : (rem ? (mi + 1) / 2 : (mi - 1) / 2)));
+          const int nearest = static_cast<int>((mi & 1) == 0 ? mi / 2 : (rem ? (mi + 1) / 2 : (mi - 1) / 2));
+          k = nearest < 32 ? nearest : 32;
         }
       }
       // r = (t - k/32) / (1 + t k/32), each side exact, then truncated.
@@ -173,7 +174,7 @@ namespace fa::x87::detail
     if (y.cls == Class::NaN || x.cls == Class::NaN) {
       return PropagateNaN(y, x);
     }
-    const auto withSign = [](Ext value, const bool negative) {
+    const auto withSign = [](Ext value, const bool negative) noexcept {
       value.negative = negative;
       return value;
     };
