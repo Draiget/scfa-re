@@ -510,14 +510,15 @@ void moho::CUIManager::UpdateFrameRate(
 
     mGCTime += deltaSeconds;
 
-    // Added in our engine implementation (lua_IncrementalGC): a state on the incremental collector is asked for a cycle
-    // every 5 seconds (dropped while one runs), and every frame does a bounded share of it, in the idle window too.
+    // Added in our engine implementation (lua_IncrementalGC): a state on the incremental collector is asked every
+    // 5 seconds, a cycle starts once its heap has grown a quarter or a minute has passed (never while one runs), and
+    // every frame does a bounded share of it, in the idle window too.
     lua_State* const incremental = lua::IncrementalGcUsed(mLuaState->m_state) ? mLuaState->m_state : nullptr;
     if (mGCTime > 5.0f) {
       mGCTime -= 5.0f;
       if (incremental != nullptr) {
         const scfa::gal::CpuProfileScope profileGc("UiGc"); // FAF instrumentation
-        lua::IncrementalGcRequestCycle(incremental);
+        lua::IncrementalGcPeriodicRequest(incremental);
       } else if (ui_IdleGC) {
         sPendingUiGc = true;
       } else if (mLuaState->m_state != nullptr) {

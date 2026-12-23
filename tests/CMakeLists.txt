@@ -452,14 +452,13 @@ set_target_properties(scfa_prefs_thread_tests PROPERTIES FOLDER "Tests/Existing"
 add_test(NAME prefs_threads COMMAND scfa_prefs_thread_tests)
 set_tests_properties(prefs_threads PROPERTIES LABELS "Existing")
 
-# Added in our engine implementation (#396): RScmResource::GetSkeleton from several
-# threads at once (tests/resource); every thread must get the one skeleton built
-# for the resource.
-add_executable(scfa_skeleton_build_thread_tests EXCLUDE_FROM_ALL resource/SkeletonBuildThreadTests.cpp)
-target_link_libraries(scfa_skeleton_build_thread_tests PRIVATE scfa_engine gtest_main)
-set_target_properties(scfa_skeleton_build_thread_tests PROPERTIES FOLDER "Tests/Existing")
-add_test(NAME skeleton_build_threads COMMAND scfa_skeleton_build_thread_tests)
-set_tests_properties(skeleton_build_threads PROPERTIES LABELS "Existing")
+# Added in our engine implementation: the skeleton a model builds the first time it is asked for, from a model
+# made in memory (tests/resource): its bones, one skeleton for threads that ask together, what it keeps alive.
+add_executable(scfa_scm_skeleton_tests EXCLUDE_FROM_ALL resource/ScmSkeletonTests.cpp)
+target_link_libraries(scfa_scm_skeleton_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_scm_skeleton_tests PROPERTIES FOLDER "Tests/Existing")
+add_test(NAME scm_skeleton COMMAND scfa_scm_skeleton_tests)
+set_tests_properties(scm_skeleton PROPERTIES LABELS "Existing")
 
 # Added in our engine implementation (dedicated-server plan WPL.4, WPR.11): what
 # the static initialisers of scfa_main's objects registered (tests/registry).
@@ -1274,6 +1273,37 @@ target_link_libraries(scfa_prim_clip_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_prim_clip_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME prim_clip COMMAND scfa_prim_clip_tests)
 set_tests_properties(prim_clip PROPERTIES LABELS "Render")
+
+# Coarser triangle lists generated for models (moho/mesh/MeshAutoLod.h): what they keep (bones, seams) and which one
+# a view picks.
+add_executable(scfa_mesh_auto_lod_tests EXCLUDE_FROM_ALL mesh/MeshAutoLodTests.cpp)
+target_link_libraries(scfa_mesh_auto_lod_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_mesh_auto_lod_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME mesh_auto_lod COMMAND scfa_mesh_auto_lod_tests)
+set_tests_properties(mesh_auto_lod PROPERTIES LABELS "Render")
+
+# Added in our engine implementation: the mesh.fx source patch that moves the bones into the bone palette texture
+# (src/moho/mesh/MeshBoneEffectPatch): pure text, no engine objects. SCFA_STOCK_FX_DIR (a folder with FAF's mesh.fx)
+# switches on the check of the real file.
+add_executable(scfa_mesh_bone_patch_tests EXCLUDE_FROM_ALL mesh/MeshBoneEffectPatchTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/mesh/MeshBoneEffectPatch.cpp)
+target_include_directories(scfa_mesh_bone_patch_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_mesh_bone_patch_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_mesh_bone_patch_tests PRIVATE gtest_main)
+set_target_properties(scfa_mesh_bone_patch_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME mesh_bone_patch COMMAND scfa_mesh_bone_patch_tests)
+set_tests_properties(mesh_bone_patch PROPERTIES LABELS "Render")
+
+# Added in our engine implementation: the text of the geometry debug view's panel (src/moho/render/GeometryDebugText):
+# pure text, no engine objects.
+add_executable(scfa_geometry_debug_tests EXCLUDE_FROM_ALL render/GeometryDebugTextTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/render/GeometryDebugText.cpp)
+target_include_directories(scfa_geometry_debug_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_geometry_debug_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_geometry_debug_tests PRIVATE gtest_main)
+set_target_properties(scfa_geometry_debug_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME geometry_debug_text COMMAND scfa_geometry_debug_tests)
+set_tests_properties(geometry_debug_text PROPERTIES LABELS "Render")
 
 # Every GoogleTest executable above and in the subdirectories. Keep this last: it sees only the
 # targets defined before it, so a test added below it is never built by scfa_tests and ctest

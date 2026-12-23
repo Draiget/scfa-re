@@ -89,7 +89,7 @@ message(STATUS "scfa_client: ${_scfa_client_count} client translation units")
 # Also its submodules: FFmpeg, whose configure script must be there before the movie build below is
 # added, and the Vulkan headers the renderer compiles against.
 if(SCFA_FETCH_DEPENDENCIES)
-  set(SCFA_DEPENDENCIES_ONLY DirectX-Headers SDL3 FAudio dxc-linux DirectXTex DirectXMath stb freetype msdfgen lunasvg
+  set(SCFA_DEPENDENCIES_ONLY DirectX-Headers SDL3 FAudio dxc-linux DirectXTex DirectXMath stb freetype msdfgen lunasvg meshoptimizer
     libjuice libdatachannel usrsctp plog mbedtls imgui vulkan ffmpeg)
   if(SCFA_PLATFORM_MACOS) # MoltenVK (Vulkan over Metal) and DXC from source: no macOS builds of either ship
     list(APPEND SCFA_DEPENDENCIES_ONLY MoltenVK dxc-source dxc-spirv-headers dxc-spirv-tools dxc-directx-headers)
@@ -159,6 +159,8 @@ add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/freetype" "${CMAKE_BINARY_DIR
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/msdfgen" "${CMAKE_BINARY_DIR}/deps/msdfgen")
 # The interface's vector panels (moho/ui/UiArt.cpp): lunasvg with its plutovg.
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/lunasvg" "${CMAKE_BINARY_DIR}/deps/lunasvg")
+# Coarser triangle lists for models (moho/mesh/MeshAutoLod.cpp).
+add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/meshoptimizer" "${CMAKE_BINARY_DIR}/deps/meshoptimizer")
 # Its tests (pictures, the glass behind panels), built from the two sources they cover; the Linux client job runs them
 # through scfa_tests and ctest, the only CI job that does.
 add_executable(scfa_ui_art_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ui/UiArtTests.cpp"
@@ -167,6 +169,27 @@ target_include_directories(scfa_ui_art_tests PRIVATE "${PROJECT_SOURCE_DIR}/src"
 target_compile_options(scfa_ui_art_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
 target_link_libraries(scfa_ui_art_tests PRIVATE scfa_lunasvg zlib123 gtest_main)
 add_test(NAME ui_art COMMAND scfa_ui_art_tests)
+# The coarser triangle lists (moho/mesh/MeshAutoLod.h), from the one source they cover.
+add_executable(scfa_mesh_auto_lod_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/mesh/MeshAutoLodTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/mesh/MeshAutoLod.cpp")
+target_include_directories(scfa_mesh_auto_lod_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_options(scfa_mesh_auto_lod_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
+target_link_libraries(scfa_mesh_auto_lod_tests PRIVATE scfa_meshoptimizer gtest_main)
+add_test(NAME mesh_auto_lod COMMAND scfa_mesh_auto_lod_tests)
+# The mesh.fx patch for the bone palette texture (moho/mesh/MeshBoneEffectPatch.h): pure text.
+add_executable(scfa_mesh_bone_patch_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/mesh/MeshBoneEffectPatchTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/mesh/MeshBoneEffectPatch.cpp")
+target_include_directories(scfa_mesh_bone_patch_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_options(scfa_mesh_bone_patch_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
+target_link_libraries(scfa_mesh_bone_patch_tests PRIVATE gtest_main)
+add_test(NAME mesh_bone_patch COMMAND scfa_mesh_bone_patch_tests)
+# The geometry debug view's panel text (moho/render/GeometryDebug.h): pure text.
+add_executable(scfa_geometry_debug_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/render/GeometryDebugTextTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/GeometryDebugText.cpp")
+target_include_directories(scfa_geometry_debug_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_options(scfa_geometry_debug_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
+target_link_libraries(scfa_geometry_debug_tests PRIVATE gtest_main)
+add_test(NAME geometry_debug_text COMMAND scfa_geometry_debug_tests)
 # The interface's vector shapes (moho/ui/UiShape.h): their arithmetic alone, as the GPU repeats it; when the busy
 # spinner shows (moho/ui/UiBusy.h); which units show bars (moho/ui/UnitBars.h); and the list of interface images
 # prefetched while a game loads (moho/render/textures/UiTexturePrefetch.h); the range rings' grid
@@ -303,8 +326,7 @@ elseif(SCFA_PLATFORM_ANDROID)
   endif()
 else()
   set(_scfa_ffmpeg_env "")
-  # hypot bound to the version glibc 2.34 has (see the header).
-  set(_scfa_ffmpeg_cflags "-w -include ${PROJECT_SOURCE_DIR}/cmake/deps/ffmpeg-linux-glibc.h")
+  set(_scfa_ffmpeg_cflags "-w")
   set(_scfa_ffmpeg_ldflags "")
   set(_scfa_ffmpeg_cross "")
 endif()
@@ -372,7 +394,7 @@ add_dependencies(scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_ffmpe
 target_link_libraries(scfa_client_objs PUBLIC scfa_online scfa_update)
 target_link_libraries(scfa_client_objs PUBLIC scfa_sim_settings zlib123 scfa_monocypher scfa_zstd
   FAudio-static SDL3::SDL3-static scfa_imgui_sdl  # FAudio names its static target FAudio-static, with no alias
-  scfa_freetype scfa_msdfgen scfa_lunasvg scfa_ffmpeg scfa_netlink)
+  scfa_freetype scfa_msdfgen scfa_lunasvg scfa_meshoptimizer scfa_ffmpeg scfa_netlink)
 target_include_directories(scfa_client_objs PRIVATE
   "${SCFA_DEPENDENCIES_DIR}/vulkan/include"
   "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
@@ -396,6 +418,15 @@ target_include_directories(scfa_vulkan_limits_tests PRIVATE
   "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/vulkan/include")
 target_link_libraries(scfa_vulkan_limits_tests PRIVATE gtest_main)
 add_test(NAME vulkan_limits COMMAND scfa_vulkan_limits_tests)
+
+# How the Vulkan backend's passes begin (VulkanPassClear.h, VulkanAttachmentBarrier.h), as Windows runs it (tests/vulkan):
+# header-only, on the Vulkan headers alone.
+add_executable(scfa_vulkan_attachment_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/vulkan/AttachmentBarrierTests.cpp" "${PROJECT_SOURCE_DIR}/tests/vulkan/PassClearTests.cpp")
+target_include_directories(scfa_vulkan_attachment_tests PRIVATE
+  "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/vulkan/include")
+target_link_libraries(scfa_vulkan_attachment_tests PRIVATE gtest_main)
+add_test(NAME vulkan_attachment_barriers COMMAND scfa_vulkan_attachment_tests)
 
 # The Linux client executable (issue #256): its entry point (src/platform/posix/ClientMainPosix.cpp,
 # WinMain's place), the client objects and the simulation. Not built by default until it links;
@@ -423,6 +454,15 @@ target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/headless/GameEntry
 # headless links scfa_sim alone.
 target_link_libraries(scfa_client PRIVATE scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux)
 target_link_options(scfa_client PRIVATE ${SCFA_LINK_ALL_ERRORS})
+# hypot and hypotf as glibc 2.34 has them, for every object and library of the client: a new library needs nothing.
+target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/GlibcHypot.cpp")
+if(SCFA_PLATFORM_LINUX) # glibc's symbol versions
+  add_executable(scfa_glibc_hypot_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/linux/GlibcHypotTests.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/posix/GlibcHypot.cpp")
+  target_include_directories(scfa_glibc_hypot_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+  target_link_libraries(scfa_glibc_hypot_tests PRIVATE gtest_main)
+  add_test(NAME glibc_hypot COMMAND scfa_glibc_hypot_tests)
+endif()
 
 # The interface's 32-bit picture atlas (moho/render/d3d/CD3DTextureBatcher.cpp, ren_UiRgbaAtlas), linked as the client is,
 # with no device: its pixels and UV rectangles on the CPU.

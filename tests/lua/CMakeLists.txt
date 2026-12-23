@@ -63,6 +63,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaGriffDraftTests.cpp
   LuaGriffKeysTests.cpp
   LuaTouchTipsTests.cpp
+  LuaChatPlaceTests.cpp
   LuaReplayEventsTests.cpp
   LuaLobbyPingTests.cpp
   LuaLobbyEscTests.cpp

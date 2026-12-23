@@ -165,6 +165,9 @@ namespace moho
     try {
       mEffectVariable = baseEffect->GetVariable(mVariableName.c_str());
     } catch (const scfa::gal::Error&) {
+      // Added in our engine implementation: a rebuilt effect may lack the variable its predecessor had, and the
+      // handle kept from that one must not answer for it.
+      mEffectVariable.reset();
       return false;
     }
     return mEffectVariable.get() != nullptr;

@@ -55,12 +55,12 @@ namespace moho
   private:
     struct Record
     {
-      const UserEntity* entity; // null once the wreck is gone and its scorch fades
-      std::int32_t madeAt;
-      bool placed;
-      float at[3];
-      float radius;
-      double goneAt; // seconds
+      const UserEntity* entity = nullptr; // null once the wreck is gone and its scorch fades
+      std::int32_t madeAt = 0;
+      bool placed = false;
+      float at[3]{};
+      float radius = 0.0f;
+      double goneAt = 0.0; // seconds
     };
 
     scfa::gal::Device* mDevice = nullptr;

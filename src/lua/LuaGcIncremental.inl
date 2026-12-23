@@ -43,12 +43,19 @@ namespace lua::igc
     constexpr lu_mem kFinalizeCost = 100u; // GCFINALIZECOST
     constexpr int kStringBuckets = 16;     // string-table buckets one sweep step visits (Lua 5.1: 1)
 
+    // Added in our engine implementation: the periodic request (the UI manager's, every 5 seconds) starts a cycle only
+    // once the heap is kRequestGrowth % over what the last cycle left alive, or after kRequestSkips requests in a row
+    // were passed over (a minute). A cycle marks the whole live heap whatever it frees, so a UI that makes little
+    // garbage is marked less often; the minute still frees what dead userdata hold on the C++ side.
+    constexpr lu_mem kRequestGrowth = 25u;
+    constexpr unsigned kRequestSkips = 11u;
+
     // Added in our engine implementation: the frame pacing. A cycle owes its cycleWork (Lua 5.1's GCSTEPMUL share,
     // twice the heap; a cycle does about half of it) evenly over kFrameCycleSeconds of frames, so it ends in about 8 s
-    // at any frame rate: the 5-second request that comes while it runs is dropped, and cycles start 10 s apart. A
-    // frame step does what is owed by then less what every step of the cycle has done, at most kMaxFrameWork and
-    // kFrameTimeShare of the smoothed frame time (within the step limits); a long frame's debt goes to the frames
-    // after it. Past kFrameCycleSeconds the time limit grows by kMaxStepSeconds a second, up to kLateStepSeconds.
+    // at any frame rate, and a request that comes while it runs is dropped. A frame step does what is owed by then
+    // less what every step of the cycle has done, at most kMaxFrameWork and kFrameTimeShare of the smoothed frame time
+    // (within the step limits); a long frame's debt goes to the frames after it. Past kFrameCycleSeconds the time
+    // limit grows by kMaxStepSeconds a second, up to kLateStepSeconds.
     constexpr double kFrameCycleSeconds = 16.0;
     constexpr lu_mem kMinFrameWork = 4u * 1024u; // less than this owed waits for the next frame
     constexpr lu_mem kMaxFrameWork = 1024u * 1024u;
@@ -155,6 +162,7 @@ namespace lua::igc
       lu_mem cycleDone = 0;      // work every step of this cycle has done
       double cycleSeconds = 0.0; // frame time since the cycle began
       double smoothedFrame = 1.0 / 60.0;
+      unsigned requestsSkipped = 0; // periodic requests passed over since the last cycle began
       bool busy = false;
       IncrementalGcStats stats{};
     };
@@ -1189,6 +1197,7 @@ namespace lua::igc
       global_State* const g = c.g;
       ResetMarking(c);
       c.queueMarks = moho::lua_GcPrefetch;
+      c.requestsSkipped = 0;
       c.cycleDone = 0u;
       c.cycleSeconds = 0.0;
       MarkObject(c, valtogco(g->mainthread));
@@ -1817,6 +1826,24 @@ void lua::IncrementalGcRequestCycle(
   MarkRoot(*c, L);
   ++c->stats.requestedCycles;
   ArmThreshold(*c);
+}
+
+void lua::IncrementalGcPeriodicRequest(
+  lua_State* const L
+)
+{
+  using namespace lua::igc;
+  Collector* const c = L != nullptr ? Find(L->l_G) : nullptr;
+  if (c == nullptr || c->busy || c->g->gcTraversalLockDepth != 0 || c->phase != IncrementalGcPhase::Pause) {
+    return;
+  }
+  const std::uint64_t grown = std::uint64_t{c->estimate} + std::uint64_t{c->estimate} / 100u * kRequestGrowth;
+  if (c->requestsSkipped < kRequestSkips && std::uint64_t{c->g->nblocks} < grown) {
+    ++c->requestsSkipped;
+    ++c->stats.skippedRequests;
+    return;
+  }
+  IncrementalGcRequestCycle(L);
 }
 
 bool lua::IncrementalGcStep(
