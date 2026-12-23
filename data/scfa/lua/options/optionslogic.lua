@@ -89,7 +89,7 @@ for _, pair in scfaBasicOrder do
     scfaBasicFeatures[pair[1]] = pair[2]
 end
 local scfaVideoGroups = {
-    { name = 'detail', keys = { 'fidelity', 'texture_level', 'texture_anisotropy', 'level_of_detail',
+    { name = 'detail', keys = { 'fidelity', 'texture_level', 'texture_anisotropy', 'ground_relief', 'level_of_detail',
         'splat_budget_tier' } },
     { name = 'lighting', keys = { 'modern_lighting', 'hdr', 'hdr_auto_exposure', 'ambient_occlusion',
         'ray_traced_ao_optin', 'ray_bounce_optin', 'atmosphere' } },

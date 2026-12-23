@@ -56,6 +56,7 @@ namespace moho::render
       {"splat_stack", "0", "0", "3"},
       {"grass_tufts", "0", "0", "1"},
       {"wreck_glow", "0", "0", "1"},
+      {"ground_relief", "0", "0", "1"},
     };
 
     const PresetChoice* FindChoice(

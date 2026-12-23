@@ -254,6 +254,20 @@ namespace moho::render
         SupportOn(feature, false, true, true, true, "needs Direct3D 11, 12 or Vulkan");
         RegisterFeature(feature);
       }
+      {
+        Feature feature;
+        feature.key = "ground_relief";
+        feature.title = "Ground depth";
+        feature.tip = "Direct3D 12 and Vulkan: real depth in sand, rock and dirt near the camera: ripples, cracks and "
+                      "gaps between stones sink into the ground.";
+        feature.console = "ren_TerrainTessellation";
+        feature.after = "texture_anisotropy";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
+        feature.defaultLevel = 1;
+        SupportOn(feature, false, false, true, true, "needs Direct3D 12 or Vulkan");
+        RegisterFeature(feature);
+      }
       return true;
     }();
   } // namespace

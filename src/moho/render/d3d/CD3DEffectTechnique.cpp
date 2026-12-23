@@ -52,6 +52,7 @@
 #include "moho/terrain/water/WaterBanks.h"
 #include "moho/terrain/water/WaterBanksBind.h"
 #include "moho/terrain/TerrainDecalEarlyOut.h"
+#include "moho/terrain/TerrainTessellation.h"
 #include "moho/terrain/TerrainDecalPatch.h"
 #include "moho/terrain/water/TerrainWaterLevelPatch.h"
 #include "moho/terrain/water/TerrainWaterLevels.h"
@@ -72,8 +73,8 @@ namespace moho
     "ren_TerrainTessellation",
     "Direct3D 12 and Vulkan: split the terrain into fine triangles near the camera and sink them where the ground "
     "texture is darker than its surroundings, so cracks and gaps between rocks get real depth "
-    "(scfa/effects/terrain_tess.fx). Read when the terrain effect loads: set it at startup "
-    "(/con) or restart for a change to apply. Off by default.",
+    "(scfa/effects/terrain_tess.fx). Rebuilds the terrain effect the first time it is turned on. "
+    "Off by default.",
     &ren_TerrainTessellation
   );
 
@@ -1343,6 +1344,7 @@ technique EditorMeshFill
       // text; the patches after it find their anchors as before. Direct3D 12 and Vulkan (shader model 6 derivatives).
       if (std::strcmp(effectBaseName.c_str(), "terrain") == 0) {
         terrain::SetDecalEarlyOutBuilt(terrain::DecalEarlyOutWanted());
+        TERRAIN_SetTessellationBuilt(ren_TerrainTessellation);
         if (
           deviceContext != nullptr &&
           (deviceContext->mDeviceType == scfa::gal::DeviceApi::Direct3D12 ||

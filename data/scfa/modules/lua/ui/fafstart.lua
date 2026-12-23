@@ -26,6 +26,7 @@ end
 local UltraRows = {
     { 'scfa_grass_in_ultra', 'grass_tufts', 1 },
     { 'scfa_wrecks_in_ultra', 'wreck_glow', 1 },
+    { 'scfa_relief_in_ultra', 'ground_relief', 1 },
 }
 
 --- FAF's GetCurrent saves every option's default into the profile, so most profiles hold the old defaults of these

@@ -31,6 +31,7 @@
 #include "moho/render/lights/WreckGlowPatch.h"
 #include "moho/sim/STIMap.h"
 #include "moho/terrain/TerrainDecalEarlyOut.h"
+#include "moho/terrain/TerrainTessellation.h"
 #include "moho/terrain/water/TerrainWaterLevels.h"
 #include "moho/terrain/water/WaterBodySurfaces.h"
 #include "moho/terrain/water/WaterMeshFeed.h"
@@ -1306,7 +1307,10 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
   const bool modernRebuilt = moho::lighting::ApplyModernLightingLive();
   // terrain.fx with or without the decal early-out (ren_DecalEarlyOut)
   const bool decalRebuilt = moho::terrain::ApplyDecalEarlyOutLive();
-  const bool terrainEffectRebuilt = moho::water::ApplyTerrainWaterLevelsLive() || modernRebuilt || decalRebuilt;
+  // terrain.fx with its tessellated techniques (ren_TerrainTessellation)
+  const bool reliefRebuilt = moho::TERRAIN_ApplyTessellationLive();
+  const bool terrainEffectRebuilt =
+    moho::water::ApplyTerrainWaterLevelsLive() || modernRebuilt || decalRebuilt || reliefRebuilt;
   const bool simEffectRebuilt = moho::water::ApplySimPatchLive();
   const bool waterEffectRebuilt = moho::water::ApplyOceanLive() || simEffectRebuilt;
   if (terrainEffectRebuilt || waterEffectRebuilt || lightsRebuilt) {

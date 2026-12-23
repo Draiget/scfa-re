@@ -22,4 +22,10 @@ namespace moho
 
   /** Added in our engine implementation (ren_TerrainTessellation). */
   void TERRAIN_SetTessellationLayers(const StratumMaterial& strata);
+
+  /** Added in our engine implementation: the effect loader says what it built terrain.fx for. */
+  void TERRAIN_SetTessellationBuilt(bool built);
+
+  /** Added in our engine implementation: rebuilds terrain.fx once the switch is on and it was built without. */
+  bool TERRAIN_ApplyTessellationLive();
 } // namespace moho
