@@ -69,6 +69,8 @@ namespace moho::griff::input
     float depositReach = 0;
     float aimLift = 0;
     float pull = 0;
+    /// How wide a line is at least that selects what it goes around (moho::griff::lasso); 0: none does.
+    float lasso = 0;
     bool dragsWaypoints = false;
     bool drawsFromGroups = false;
     float crowdReach = 0;

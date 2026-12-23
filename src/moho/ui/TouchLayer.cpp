@@ -89,6 +89,8 @@ namespace
   constexpr double kAimLiftMm = 12;
   constexpr double kPullMm = 3.5;
   constexpr double kCrowdMm = kNearMm;
+  /// Griff Enhanced: how wide a lasso is at least; a narrower loop of the finger is a box's drag.
+  constexpr double kLassoMm = 6;
 
   /// Whether the scheme is Griff, with or without what is being tried out in it.
   [[nodiscard]] constexpr bool IsGriff(
@@ -883,6 +885,7 @@ namespace
       if (mEnhanced) {
         sizes.aimLift = static_cast<float>(kAimLiftMm * pixels);
         sizes.pull = static_cast<float>(kPullMm * pixels);
+        sizes.lasso = static_cast<float>(kLassoMm * pixels);
         sizes.dragsWaypoints = true;
         sizes.drawsFromGroups = true;
         sizes.crowdReach = static_cast<float>(kCrowdMm * pixels);
