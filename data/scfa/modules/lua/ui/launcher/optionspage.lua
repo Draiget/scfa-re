@@ -546,8 +546,8 @@ function Build(launcher, page)
     view.help.Left:Set(page.Left)
     view.help.Right:Set(page.Right)
     view.help.Top:Set(function() return panel.Bottom() + Scale(12) end)
-    local tip = low and Theme.Tip(page, 380) or nil
     local taps = low and Theme.Touch()
+    local tip = low and Theme.Tip(page, 380, taps) or nil
     --- The whole help of the option in `row`; nil: none any more (under the rows the last one stays to be read).
     local function ShowHelp(row)
         local item = row and row.entry and row.entry.item

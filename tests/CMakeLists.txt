@@ -280,7 +280,7 @@ add_executable(scfa_touch_tests EXCLUDE_FROM_ALL
   touch/GriffLassoTests.cpp
   touch/GriffGroupsTests.cpp touch/GriffPlaceTests.cpp touch/GriffTapTests.cpp touch/GriffCameraTests.cpp
   touch/GriffCrowdTests.cpp touch/GriffSkirtsTests.cpp touch/GriffCameraClearTests.cpp touch/HostQueueTests.cpp
-  touch/ScreenSizeTests.cpp
+  touch/ScreenSizeTests.cpp touch/HeldTipTests.cpp
   ${CMAKE_SOURCE_DIR}/src/platform/touch/TouchInput.cpp ${CMAKE_SOURCE_DIR}/src/platform/touch/Stroke.cpp
   ${CMAKE_SOURCE_DIR}/src/platform/touch/Rail.cpp ${CMAKE_SOURCE_DIR}/src/platform/touch/Draft.cpp
   ${CMAKE_SOURCE_DIR}/src/platform/touch/PageInput.cpp)

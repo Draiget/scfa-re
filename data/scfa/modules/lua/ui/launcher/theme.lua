@@ -986,8 +986,9 @@ function Paragraph(parent, size, color)
 end
 
 --- A hint over everything else under `parent` (a dialog's panel): :Say(text, color, anchor) shows it wrapped to
---- `width` units under the anchor (above it when there is no room below), :Hide() hides it.
-function Tip(parent, width)
+--- `width` units under the anchor (above it when there is no room below), :Quiet() hides it. `byTap`: taps show and
+--- hide it, not the pointer's hover.
+function Tip(parent, width, byTap)
     local tip = Panel(parent, Look.Modern() and 'fa0c1318' or 'f604080a', Colors.lineStrong, 'pop')
     tip.Depth:Set(function() return parent.Depth() + 400 end)
     LayoutHelpers.SetWidth(tip, width)
@@ -1018,13 +1019,24 @@ function Tip(parent, width)
         end
     end
     local say = tip.Say
+    -- A touch screen keeps a hover tip that a finger held on the screen until the next finger (core/touchtips.lua).
+    local touchTips = not byTap and import('/scfa/modules/lua/ui/core/touchtips.lua')
+    if touchTips then
+        touchTips.Watch(tip)
+    end
     tip.Say = function(self, words, color, anchor)
         self.saying = true
         say(self, words, color, anchor)
+        if touchTips then
+            touchTips.Shows(self)
+        end
     end
     tip.Quiet = function(self)
         self.saying = false
         SetVisible(self, false)
+        if touchTips then
+            touchTips.Goes(self)
+        end
     end
     Paintable(tip)
     SetVisible(tip, false)

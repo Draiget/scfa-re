@@ -116,6 +116,14 @@ namespace
       events.push_back(Name(button) + (down ? " down " : " up ") + I(x) + " " + I(y));
     }
 
+    void RestPress(
+      const float x,
+      const float y
+    ) override
+    {
+      events.push_back("rest press " + I(x) + " " + I(y));
+    }
+
     void Tap(
       const float x,
       const float y
@@ -2820,10 +2828,10 @@ TEST_F(
 {
   Down(0, 100, 50, 1000);
   TimerRuns();
-  EXPECT_EVENTS("move 100 50", "right down 100 50", "held");
+  EXPECT_EVENTS("move 100 50", "rest press 100 50", "held");
   MoveFirst(130, 50);
   Up(0, 1500);
-  EXPECT_EVENTS("move 100 50", "right down 100 50", "held", "move 130 50", "right up 130 50");
+  EXPECT_EVENTS("move 100 50", "rest press 100 50", "held", "move 130 50", "right up 130 50");
 }
 
 TEST_F(
