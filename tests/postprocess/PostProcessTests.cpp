@@ -527,6 +527,30 @@ TEST_F(
 
 TEST_F(
   PostProcessShaders,
+  SharpeningHardlyDeepensGrain
+)
+{
+  const Image grain = Filled([](int x, int y) {
+    std::uint32_t h = (static_cast<std::uint32_t>(x) * 73856093U) ^ (static_cast<std::uint32_t>(y) * 19349663U);
+    h ^= h >> 13U;
+    h *= 0x5bd1e995U;
+    h ^= h >> 15U;
+    return 0.25f + 0.2f * static_cast<float>(h & 0xFFU) / 255.0f;
+  });
+  const Image sharp = runner.Sharpen(grain, 1.0f);
+  const auto roughness = [](const Image& image) {
+    double sum = 0.0;
+    for (std::size_t i = 1U; i < image.size(); ++i) {
+      sum += std::abs(image[i] - image[i - 1U]);
+    }
+    return sum;
+  };
+  std::printf("sharpened grain: %.2f times as rough\n", roughness(sharp) / roughness(grain));
+  Check(roughness(sharp) < roughness(grain) * 1.4, "grain grows by less than 40 % at full strength");
+}
+
+TEST_F(
+  PostProcessShaders,
   SharpeningAddsContrastToSoftEdgesMoreWithMoreStrength
 )
 {
