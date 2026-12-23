@@ -9,6 +9,7 @@
 
 #include "legacy/math/X87Routines.h"
 #include "legacy/math/x87/fast/ArithmeticAttempt.h"
+#include "legacy/math/x87/fast/Round24.h"
 #include "legacy/math/x87/model/Arithmetic.h"
 
 #include <cstdint>
@@ -57,6 +58,43 @@ namespace fa::x87
       }
     }
   } // namespace
+
+  bool SmallRemainder(
+    const double x,
+    const double y,
+    double& remainder
+  ) noexcept
+  {
+    if constexpr (detail::kHardwareFma) {
+      const double dividend = Abs(x);
+      const double divisor = Abs(y);
+      // It may round up to the next whole number, which leaves the remainder one divisor too small.
+      const double whole = __builtin_elementwise_trunc(dividend / divisor);
+      // No [[likely]]: Apple's compiler then takes the shared return for the rare path, and the whole function for
+      // cold.
+      if (whole < 0x1p53 && x != 0.0) {
+        // A whole of zero must not multiply an infinite divisor, which leaves the dividend.
+        const double rest = whole == 0.0 ? dividend : Fma(-whole, divisor, dividend);
+        remainder = __builtin_copysign(rest < 0.0 ? rest + divisor : rest, x);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  float Multiply(
+    const float a,
+    const float b
+  ) noexcept
+  {
+    const double product = static_cast<double>(a) * static_cast<double>(b); // exact
+    const auto stored = static_cast<float>(product);
+    if (__builtin_fabsf(stored) > 0x1p-126f) [[likely]] {
+      return stored;
+    }
+    // A zero needs no more. Below the normal floats the store rounds a second time, and the register has its own NaNs.
+    return product == 0.0 ? stored : exact::Multiply(a, b);
+  }
 
   unsigned int ControlWord() noexcept
   {

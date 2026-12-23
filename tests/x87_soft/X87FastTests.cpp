@@ -12,6 +12,7 @@
 #include "legacy/math/x87/fast/ArithmeticAttempt.h"
 #include "legacy/math/x87/fast/ExpKernel.h"
 #include "legacy/math/x87/fast/LogKernel.h"
+#include "legacy/math/x87/model/Arithmetic.h"
 
 #include <gtest/gtest.h>
 
@@ -269,6 +270,105 @@ TEST(
     EXPECT_NEAR(angle, want, std::abs(want) * 0x1p-40);
     ASSERT_TRUE(fast::Atan2<fast::AngleFor::Sum>(largest, x, angle));
     EXPECT_NEAR(angle, want, std::abs(want) * 0x1p-47);
+  }
+}
+
+// fmod is exact by the C standard. Its quotient may round up to the next whole number, just below a multiple of y, and
+// an infinite y must leave x.
+TEST(
+  X87Fast,
+  SmallRemaindersAreExact
+)
+{
+  const auto expectSame = [](const double x, const double y) {
+    double remainder = 0.0;
+    if (fa::x87::SmallRemainder(x, y, remainder)) {
+      EXPECT_EQ(std::bit_cast<Word>(remainder), std::bit_cast<Word>(std::fmod(x, y)))
+        << std::hexfloat << x << ", " << y;
+      return true;
+    }
+    return false;
+  };
+  if constexpr (!fa::x87::detail::kHardwareFma) {
+    EXPECT_FALSE(expectSame(1.5, 1.0)) << "without a fused operation every call belongs to the CRT's loop";
+    return;
+  }
+  constexpr double kInfinity = std::numeric_limits<double>::infinity();
+  constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
+  for (const double x : {1.5, -1.5, 0x1p-1074, -0x1.fffffffffffffp1023}) {
+    EXPECT_TRUE(expectSame(x, kInfinity));
+    EXPECT_TRUE(expectSame(x, -kInfinity));
+    EXPECT_TRUE(expectSame(x, x)); // no remainder, with x's sign
+    EXPECT_FALSE(expectSame(x, 0.0));
+    EXPECT_FALSE(expectSame(x, kNaN));
+    EXPECT_FALSE(expectSame(kNaN, x));
+    EXPECT_FALSE(expectSame(kInfinity, x));
+    EXPECT_FALSE(expectSame(0.0, x));
+  }
+  EXPECT_TRUE(expectSame(1.5, 0.1));                         // 15 by the rounded quotient, 14 and a remainder in truth
+  EXPECT_TRUE(expectSame(0x1p-1022 + 0x1p-1074, 0x1p-1022)); // a denormal remainder
+  EXPECT_TRUE(expectSame(0x1p53 - 1.0, 1.0));
+  EXPECT_FALSE(expectSame(0x1p53, 1.0));
+  Word roundedUp = 0;
+  for (Word i = 0; i < 2'000'000 && !HasFailure(); ++i) {
+    const Word random = Mix(i + 1);
+    const Word other = Mix(random);
+    const double y =
+      std::ldexp(1.0 + std::ldexp(static_cast<double>(random >> 12), -52), static_cast<int>(random % 2044) - 1022);
+    const double multiple = y * static_cast<double>(1 + (other >> (12 + other % 52)));
+    const double below = std::nextafter(multiple, 0.0);
+    if (std::isfinite(multiple)) {
+      roundedUp += std::trunc(below / y) * y > below;
+      expectSame(below, y);
+      expectSame(-below, y);
+      expectSame(multiple, -y);
+    }
+    expectSame(std::bit_cast<double>(random), std::bit_cast<double>(other));
+    expectSame(
+      static_cast<double>(std::bit_cast<float>(static_cast<std::uint32_t>(random))),
+      std::bit_cast<float>(static_cast<std::uint32_t>(other))
+    );
+  }
+  EXPECT_GT(roundedUp, 1000u) << "the quotients that round up are not reached";
+}
+
+// The register's own NaNs and denormals, which a product in the host's arithmetic doesn't give.
+TEST(
+  X87Fast,
+  ProductsKeepTheExactBits
+)
+{
+  const float kEdges[] = {
+    0.0f,
+    1.0f,
+    std::bit_cast<float>(0x00000001u),
+    std::bit_cast<float>(0x007FFFFFu),
+    std::numeric_limits<float>::min(),
+    std::numeric_limits<float>::max(),
+    std::numeric_limits<float>::infinity(),
+    std::bit_cast<float>(0x7F800001u), // signaling
+    std::bit_cast<float>(0x7FC00000u),
+    std::bit_cast<float>(0x7FE12345u)
+  };
+  const auto expectSame = [](const float a, const float b) {
+    EXPECT_EQ(FloatBits(fa::x87::Multiply(a, b)), FloatBits(fa::x87::exact::Multiply(a, b)))
+      << std::hex << FloatBits(a) << " * " << FloatBits(b);
+  };
+  // Rounded once, below the least normal float; by the register and then the store, that float.
+  expectSame(std::bit_cast<float>(0x3F800801u), std::bit_cast<float>(0x007FF7FFu));
+  for (const float a : kEdges) {
+    for (const float b : kEdges) {
+      expectSame(a, b);
+      expectSame(-a, b);
+      expectSame(a, -b);
+    }
+  }
+  for (Word i = 0; i < 2'000'000 && !HasFailure(); ++i) {
+    const Word random = Mix(i + 1);
+    expectSame(
+      std::bit_cast<float>(static_cast<std::uint32_t>(random)),
+      std::bit_cast<float>(static_cast<std::uint32_t>(random >> 32))
+    );
   }
 }
 

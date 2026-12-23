@@ -363,7 +363,11 @@ namespace fa
   }
 #endif
 
+#if SCFA_SOFT_X87 // X87MathSoft.h asks the software for most of them first
+  double FmodOfCrt(
+#else
   double fmod(
+#endif
     const double x,
     const double y
   ) noexcept
@@ -408,6 +412,7 @@ namespace fa
     return std::frexp(x, exponent);
   }
 
+#if !SCFA_SOFT_X87 // X87MathSoft.h has the software one, visible to its callers
   float MultiplyX87(
     const float a,
     const float b
@@ -415,6 +420,7 @@ namespace fa
   {
     return RoundProductX87(static_cast<double>(a), static_cast<double>(b));
   }
+#endif
 
   float MultiplyIntegerX87(
     const std::int32_t integer,

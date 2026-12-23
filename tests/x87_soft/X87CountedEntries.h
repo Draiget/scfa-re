@@ -103,6 +103,9 @@ namespace fa::counted
       ScaledLnQuotient
     )
     SCFA_X87_TALLIED(
+      Multiply
+    )
+    SCFA_X87_TALLIED(
       TwisterWordInRange
     )
     SCFA_X87_TALLIED(

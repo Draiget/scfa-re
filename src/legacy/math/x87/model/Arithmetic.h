@@ -54,6 +54,14 @@ namespace fa::x87::exact
 
   // ---- The routines ----
 
+  [[nodiscard, gnu::cold, gnu::noinline]] inline float Multiply(
+    const float a,
+    const float b
+  ) noexcept
+  {
+    return StoreFloat(Mul24(Load(a), Operand(b)));
+  }
+
   [[nodiscard]] inline Ext BilinearBody(
     const float h00,
     const float h01,

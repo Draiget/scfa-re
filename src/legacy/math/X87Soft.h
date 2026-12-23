@@ -40,6 +40,17 @@ namespace fa::x87
   //   To change it: update this block, its doc entry and its guards together.
 #pragma clang attribute push(__attribute__((hot)), apply_to = function)
 
+  /**
+   * @brief fmod(x, y) for a quotient below 2^53 and an x that is not zero; false for the rest.
+   *
+   * The remainder of such a quotient is one fused operation, and as its value is a double, nothing rounds. The CRT's
+   * loop takes the time of forty operations for any quotient.
+   */
+  [[nodiscard]] bool SmallRemainder(double x, double y, double& remainder) noexcept;
+
+  /// fld a; fmul b; fstp dword at _PC_24.
+  [[nodiscard]] float Multiply(float a, float b) noexcept;
+
   [[nodiscard]] float Sinf(float x) noexcept;
   [[nodiscard]] float Cosf(float x) noexcept;
   struct SineCosine

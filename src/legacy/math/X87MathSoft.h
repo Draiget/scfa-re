@@ -26,6 +26,26 @@ namespace fa
   }
 #endif
 
+  /// fmod() of the operands the software leaves: a zero, an infinity, a NaN or a quotient from 2^53 up.
+  [[nodiscard]] double FmodOfCrt(double x, double y) noexcept;
+
+  inline double fmod(
+    const double x,
+    const double y
+  ) noexcept
+  {
+    double remainder;
+    return x87::SmallRemainder(x, y, remainder) ? remainder : FmodOfCrt(x, y);
+  }
+
+  inline float MultiplyX87(
+    const float a,
+    const float b
+  ) noexcept
+  {
+    return x87::Multiply(a, b);
+  }
+
   inline void ScaleVectorByMaxLengthX87(
     float& x,
     float& y,
