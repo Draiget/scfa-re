@@ -441,7 +441,7 @@ TEST(
     {"macos-arm64", "headless", "headless", "headless"},
   }};
   for (const auto& [host, program, target, file] : kCases) {
-#if !SCFA_PLATFORM_MACOS
+#if !SCFA_PLATFORM_MACOS // xcode-select, which names Xcode's tools
     if (std::string(host) == "macos-arm64") {
       continue; // its file asks for Xcode's tools first
     }
