@@ -37,6 +37,7 @@
 #include "moho/render/lighting/ModernLighting.h"
 #include "moho/render/lighting/ModernLightingPatch.h"
 #include "moho/render/lights/PropsMaterialPatch.h"
+#include "moho/render/lights/WreckGlowPatch.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/particles/ParticleEffectPatch.h"
@@ -1300,14 +1301,33 @@ technique EditorMeshFill
       // (props, trees) takes the sun's GGX lobe. Also the first patch of its chain (the light patch continues from its
       // text); a tag of its own.
       if (std::strcmp(effectBaseName.c_str(), "mesh") == 0) {
-        const bool propsWanted = deviceContext != nullptr &&
-          scfa::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType) && effectByteCount > 0U &&
-          lights::PropsGgxWanted();
+        const bool patchable = deviceContext != nullptr &&
+          scfa::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType) && effectByteCount > 0U;
+        const bool propsWanted = patchable && lights::PropsGgxWanted();
+        const bool glowWanted = patchable && lights::ren_WreckGlow != 0; // WreckGlowPatch.h
         lights::SetPropsGgxBuilt(lights::PropsGgxWanted());
-        if (propsWanted) {
+        lights::SetWreckGlowBuilt(lights::ren_WreckGlow != 0);
+        if (propsWanted || glowWanted) {
           std::string text(effectSourceBuffer.GetPtr(0U, 0U), effectByteCount);
-          const lights::PropsPatchResult patch = lights::PatchPropsMaterial(text);
-          if (patch.patched) {
+          if (propsWanted) {
+            const lights::PropsPatchResult patch = lights::PatchPropsMaterial(text);
+            if (patch.patched) {
+              terrainLevelVariant = ".propsggx1";
+              scfa::Logf("Props material: %s patched, NormalMappedPS takes the GGX lobe", effectBaseName.c_str());
+            } else {
+              scfa::Warnf("Props material: %s not patched: %s", effectBaseName.c_str(), patch.error.c_str());
+            }
+          }
+          if (glowWanted) {
+            std::string error;
+            if (lights::PatchWreckGlow(text, error)) {
+              terrainLevelVariant += ".wreckglow2";
+              scfa::Logf("Wreck glow: %s patched", effectBaseName.c_str());
+            } else {
+              scfa::Warnf("Wreck glow: %s not patched: %s", effectBaseName.c_str(), error.c_str());
+            }
+          }
+          if (!terrainLevelVariant.empty()) {
             effectSourceBuffer = scfa::CopyMemBuffer(text.data(), text.size());
             effectByteCount = text.size();
             mergedBuffer = scfa::AllocMemBuffer(compatByteCount + effectByteCount);
@@ -1315,10 +1335,6 @@ technique EditorMeshFill
               std::copy_n(compatStateBuffer.GetPtr(0U, 0U), compatByteCount, mergedBuffer.GetPtr(0U, 0U));
             }
             std::copy_n(text.data(), text.size(), mergedBuffer.GetPtr(compatByteCount, 0U));
-            terrainLevelVariant = ".propsggx1";
-            scfa::Logf("Props material: %s patched, NormalMappedPS takes the GGX lobe", effectBaseName.c_str());
-          } else {
-            scfa::Warnf("Props material: %s not patched: %s", effectBaseName.c_str(), patch.error.c_str());
           }
         }
       }

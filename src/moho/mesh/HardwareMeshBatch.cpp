@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <cstring>
 #include <new>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -49,6 +50,7 @@
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DEffectTechnique.h"
 #include "moho/render/d3d/ShaderVar.h"
+#include "moho/render/lights/WreckGlowPatch.h"
 #include "moho/resource/RScmResource.h"
 #include "moho/resource/SScmFile.h"
 
@@ -662,6 +664,7 @@ namespace moho
     // Base initialization seeds mUseBoneRemap / mCurrentResource / counters
     // (vertex/index/triangle/bone counts) from the mesh resource.
     MeshBatch::Initialize(lod, remapToReferenceResource, referenceResource, currentResource);
+    mIsWreckage = std::string_view(lod->mat.mShaderAnnotation.c_str()).starts_with("Wreckage");
 
     scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
     const scfa::gal::DeviceContext* const deviceContext = device->GetDeviceContext();
@@ -1037,6 +1040,7 @@ namespace moho
       (boneTexture && mUseBoneRemap != 0) ? bonePalette.FindBucket(end) : nullptr;
 
     scfa::gal::MeshVertex staging{};
+    const auto frameTick = static_cast<std::int32_t>(MeshRenderer::GetInstance()->instanceListSize);
 
     const std::uint32_t instanceStride = formatter->GetVertexStride(1, 0);
 
@@ -1065,6 +1069,14 @@ namespace moho
           // `fmod(float, float)`.
           staging.shaderTime =
             static_cast<float>(fa::fmod(static_cast<float>(meshInstance->gameTick), kMeshShaderTimeWrapSeconds));
+          // Added in our engine implementation (ren_WreckGlow): the shader's clock starts over after an hour, when an
+          // old wreck would look new again; it counts as made with the map then.
+          if (
+            mIsWreckage && lights::ren_WreckGlow != 0 &&
+            frameTick - meshInstance->gameTick > static_cast<std::int32_t>(kMeshShaderTimeWrapSeconds) - 100
+          ) {
+            staging.shaderTime = 0.0f;
+          }
           staging.useSecondaryData = mUseSecondaryData;
           staging.parameter = (&meshInstance->parameters)[mParameterAnnotation];
           staging.scroll[0] = meshInstance->scroll1.x +

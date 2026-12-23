@@ -295,6 +295,8 @@ set(SCFA_ENGINE_SOURCES
   moho/render/lights/LightEffectPatch.cpp
   moho/render/lights/LightBinding.cpp
   moho/render/lights/PropsMaterialPatch.cpp
+  moho/render/lights/WreckGlow.cpp
+  moho/render/lights/WreckGlowPatch.cpp
   moho/render/lighting/ModernLighting.cpp
   moho/render/lighting/MapGroundColour.cpp
   moho/render/lighting/ModernLightingPatch.cpp
@@ -998,6 +1000,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/BounceLight.cpp
   moho/render/GrassCover.cpp
   moho/render/GroundHeights.cpp
+  moho/render/WreckGround.cpp
   moho/render/GroundInterface.cpp
   moho/render/DynamicLights.cpp
   moho/render/TemporalAA.cpp

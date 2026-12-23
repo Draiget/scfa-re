@@ -188,6 +188,8 @@ namespace moho
     std::shared_ptr<scfa::gal::VertexBuffer> mDynamicVertexBuffer;
     // CPU scratch buffer for per-instance vertex staging.
     void* mScratchVertexData = nullptr;
+    // Added in our engine implementation (ren_WreckGlow): the mesh is a wreck's, by its shader.
+    bool mIsWreckage = false;
   };
 
   class MeshInstance;

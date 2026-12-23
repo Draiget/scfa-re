@@ -250,6 +250,23 @@ ForkThread(function()
         end
         return
     end
+    if AB_SCENE == 'wrecks' or AB_SCENE == 'wrecksfog' then
+        -- tanks, a heavy bot and a factory of each kind blown up together; their wrecks cool down in view
+        -- (wrecksfog: the enemy's, where the player's army has never looked, so nothing may show)
+        local owner = AB_SCENE == 'wrecksfog' and brainB or brainA
+        WaitUntil(4)
+        local victims = {}
+        for i, id in ipairs({ 'uel0201', 'url0202', 'ual0202', 'uel0303', 'url0303', 'ueb1103', 'uab2101', 'ueb0101' }) do
+            local ux, uz = AB_TX + (math.mod(i - 1, 4) - 1.5) * 5, AB_TZ + (i > 4 and 6 or -3) + (i == 8 and 4 or 0)
+            table.insert(victims, CreateUnitHPR(id, owner.Name, ux, GetSurfaceHeight(ux, uz), uz, 0, i, 0))
+        end
+        WaitUntil(16)
+        Say('WRECKS now')
+        for _, u in victims do
+            if u and not u.Dead then u:Kill() end
+        end
+        return
+    end
     if AB_SCENE == 'aircrash' then
         -- aircraft shot down over the bay: a fighter, a gunship, a strategic bomber
         WaitUntil(4)

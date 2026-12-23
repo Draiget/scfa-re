@@ -240,6 +240,20 @@ namespace moho::render
         SupportOn(feature, false, false, true, true, "needs Direct3D 12 or Vulkan");
         RegisterFeature(feature);
       }
+      {
+        Feature feature;
+        feature.key = "wreck_glow";
+        feature.title = "Glowing wrecks";
+        feature.tip = "Fresh wrecks have melted metal that cools to dark in a few seconds, with burnt ground and torn "
+                      "pieces of metal round them.";
+        feature.console = "ren_WreckGlow";
+        feature.after = "splat_stack";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
+        feature.defaultLevel = 1;
+        SupportOn(feature, false, true, true, true, "needs Direct3D 11, 12 or Vulkan");
+        RegisterFeature(feature);
+      }
       return true;
     }();
   } // namespace

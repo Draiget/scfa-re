@@ -27,6 +27,8 @@
 #include "moho/render/lights/LightDebugView.h"
 #include "moho/render/lights/LightFeeds.h"
 #include "moho/render/lights/PropsMaterialPatch.h"
+#include "moho/render/WreckGround.h"
+#include "moho/render/lights/WreckGlowPatch.h"
 #include "moho/sim/STIMap.h"
 #include "moho/terrain/TerrainDecalEarlyOut.h"
 #include "moho/terrain/water/TerrainWaterLevels.h"
@@ -1299,6 +1301,7 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
   (void)moho::particlelowres::ApplyLive();
   const bool lightsRebuilt = moho::lights::ApplyLiveLevel();
   (void)moho::lights::ApplyPropsGgxLive(); // mesh.fx with or without the props material patch (#512)
+  (void)moho::lights::ApplyWreckGlowLive();
   // mesh.fx and terrain.fx with or without the modern lighting (ren_ModernLighting)
   const bool modernRebuilt = moho::lighting::ApplyModernLightingLive();
   // terrain.fx with or without the decal early-out (ren_DecalEarlyOut)
@@ -2027,8 +2030,21 @@ void moho::WRenViewport::RenderWorldView(
       *mCam,
       (moho::ren_Shadows && moho::shadow_Fidelity != 0 && mShadowRenderer.mShadowCameraValid) ? &mShadowRenderer
                                                                                               : nullptr,
-      grassActive
+      grassActive || moho::WreckGround::Get().IsActive()
     );
+  }
+  // Added in our engine implementation (ren_WreckGround): scorched ground and pieces of metal round wrecks, before the
+  // grass, which takes the ground's colour and so is burnt there too.
+  if (
+    moho::WreckGround& wrecks = moho::WreckGround::Get(); moho::ren_Terrain && terrain != nullptr && wrecks.IsActive()
+  ) {
+    moho::IWldTerrainRes* const map = moho::REN_GetTerrainRes();
+    if (map != nullptr && map->mMap != nullptr) {
+      const scfa::gal::RenderProfileScope profileWrecks("WreckGround");
+      wrecks.Render(
+        *mCam, *map->mMap, moho::SkySim::Get().SunOnGround(), mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y
+      );
+    }
   }
   // Added in our engine implementation (ren_Grass): tufts of grass on grassy ground near the camera, coloured from the
   // lit ground under them (a fresh copy of the frame: bounce light, wet ground, snow and clouds' shadows included).

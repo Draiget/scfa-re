@@ -15,6 +15,7 @@
 
 #include "moho/render/WeatherSnow.h"
 #include "moho/render/lights/LightEffectPatch.h"
+#include "moho/render/lights/WreckGlowPatch.h"
 #include "moho/terrain/water/WaterEffectPatch.h"
 
 namespace
@@ -131,6 +132,16 @@ namespace
     broken.replace(broken.find("0.01 * vertex.depth.y"), 21, "0.02 * vertex.depth.y");
     const std::string brokenBefore = broken;
     PCHECK(!PatchMeshEffect(broken).patched && broken == brokenBefore);
+
+    // the wreck glow goes in once, before the light patch, which still finds its places after it
+    std::string glowing = original;
+    std::string error;
+    PCHECK(PatchWreckGlow(glowing, error));
+    PCHECK(Count(glowing, "ScfaWreckGlow(") == 2);
+    PCHECK(Braces(glowing) == Braces(original));
+    const std::string glowingOnce = glowing;
+    PCHECK(!PatchWreckGlow(glowing, error) && !error.empty() && glowing == glowingOnce);
+    PCHECK(PatchMeshEffect(glowing).techniques == r.techniques);
   }
 
   void TestStockTerrain(

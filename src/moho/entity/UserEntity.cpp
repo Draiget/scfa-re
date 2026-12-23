@@ -19,6 +19,8 @@
 #include "moho/math/MathReflection.h"
 #include "moho/math/QuaternionMath.h"
 #include "moho/mesh/Mesh.h"
+#include "moho/render/WreckGround.h"
+#include "moho/render/lights/WreckGlowPatch.h"
 #include "moho/render/textures/CD3DBatchTexture.h"
 #include "moho/resource/RScmResource.h"
 #include "moho/sim/CWldSession.h"
@@ -577,8 +579,11 @@ namespace moho
     const bool forUnitPose
   )
   {
+    // Added in our engine implementation (ren_WreckGlow): a wreck counts its age from the tick it was made on, so one
+    // first seen later doesn't look new.
+    const bool sinceMade = lights::ren_WreckGlow != 0 && IsUserUnit() == nullptr && WreckGround::IsWreck(*this);
     mMeshInstance = MeshRenderer::GetInstance()->CreateMeshInstance(
-      mSession->mGameTick,
+      sinceMade ? static_cast<std::int32_t>(mParams.mTickCreated) : mSession->mGameTick,
       -1,
       static_cast<const RMeshBlueprint*>(mVariableData.mMeshBlueprint),
       mVariableData.mScale,
@@ -588,6 +593,9 @@ namespace moho
 
     if (mMeshInstance) {
       mMeshInstance->isReflected = 0;
+      if (IsUserUnit() == nullptr) {
+        WreckGround::Get().Add(*this, static_cast<std::int32_t>(mParams.mTickCreated)); // ren_WreckGround
+      }
     }
 
     if (!forUnitPose) {
@@ -607,6 +615,9 @@ namespace moho
 
   void UserEntity::DestroyMeshInstance()
   {
+    if (mMeshInstance != nullptr) {
+      WreckGround::Get().Remove(*this);
+    }
     delete mMeshInstance;
 
     mMeshInstance = nullptr;

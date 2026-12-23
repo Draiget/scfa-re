@@ -785,6 +785,7 @@ add_executable(scfa_light_tests EXCLUDE_FROM_ALL lights/LightCollectorTests.cpp 
                ${CMAKE_SOURCE_DIR}/src/moho/render/lights/LightCollector.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/render/lights/LightGrid.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/render/lights/LightEffectPatch.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/lights/WreckGlowPatch.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/render/lights/LightTexture.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/render/lights/LightMeshEmission.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/WaterEffectPatch.cpp)
