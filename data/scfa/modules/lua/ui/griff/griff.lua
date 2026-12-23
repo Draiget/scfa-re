@@ -85,6 +85,23 @@ local function ReportView()
     Griff_Box(0, 0, 0, 0, 0, 0, 0, view.Left(), view.Top(), view.Right(), view.Bottom())
 end
 
+--- What a unit takes on the view, in its pixels, where one of the world's lengths takes `scale` of them: the place it
+--- stands at, how far it reaches about that, and how high up its body goes. A tall one, such as an experimental on
+--- legs, stands far above its feet.
+function Extent(view, unit, scale)
+    local position = unit:GetPosition()
+    local place = view:Project(position)
+    local blueprint = unit:GetBlueprint()
+    local tall = blueprint.SizeY or 1
+    local half = 0.5 * math.max(blueprint.SizeX or 1, tall, blueprint.SizeZ or 1)
+    local top = place[2] - half * scale
+    local height = (blueprint.CollisionOffsetY or 0) + tall
+    if height > half then
+        top = math.min(top, view:Project(Vector(position[1], position[2] + height, position[3]))[2])
+    end
+    return place[1], place[2], half * scale, top
+end
+
 --- The selection's units on the screen, in the picture's pixels: their middle and the box they take, with their sizes
 --- (a factory is large on the screen), and the map's view again; with nothing selected the view's own report stands.
 local function Report()
@@ -100,14 +117,11 @@ local function Report()
     local sumX, sumY, sampled = 0, 0, 0
     local minX, minY, maxX, maxY = 1e9, 1e9, -1e9, -1e9
     for at = 1, count, math.ceil(count / SampledUnits) do
-        local unit = units[at]
-        local place = view:Project(unit:GetPosition())
-        local x, y = place[1] + left, place[2] + top
-        local blueprint = unit:GetBlueprint()
-        local half = 0.5 * scale * math.max(blueprint.SizeX or 1, blueprint.SizeY or 1, blueprint.SizeZ or 1)
+        local x, y, half, head = Extent(view, units[at], scale)
+        x, y = x + left, y + top
         sumX, sumY, sampled = sumX + x, sumY + y, sampled + 1
         minX, maxX = math.min(minX, x - half), math.max(maxX, x + half)
-        minY, maxY = math.min(minY, y - half), math.max(maxY, y + half)
+        minY, maxY = math.min(minY, head + top), math.max(maxY, y + half)
     end
     Griff_Box(count, sumX / sampled, sumY / sampled, minX, minY, maxX, maxY, left, top, right, bottom)
 end

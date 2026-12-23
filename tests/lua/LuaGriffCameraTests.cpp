@@ -161,4 +161,33 @@ namespace
     Run("view.locked = false ToGroup(0)");
     EXPECT_TRUE(Bool("return camera.moves == 1 and camera.focus[1] == 30 and camera.focus[3] == 40"));
   }
+
+  // The selection's box on the screen, which the handle stands beside, holds a tall unit's body, not the ground about
+  // its feet alone. Here the camera leans: ten pixels a length across, and eight up for one of height.
+  TEST_F(
+    LuaGriffCamera,
+    ATallUnitsPlaceReachesItsHead
+  )
+  {
+    Run(R"(
+      asked = 0
+      leaning = {Project = function(_, place)
+        asked = asked + 1
+        return {place[1] * 10, place[3] * 10 - place[2] * 8}
+      end}
+      function Unit(blueprint)
+        return {GetPosition = function() return {10, 0, 20} end, GetBlueprint = function() return blueprint end}
+      end
+      function Seen(blueprint)
+        asked = 0
+        return string.format('%.1f %.1f %.1f %.1f', Extent(leaning, Unit(blueprint), 10)) .. ' asked ' .. asked
+      end)");
+    // A Galactic Colossus: 7.3 lengths up to its head, which is 58.4 pixels above its feet.
+    EXPECT_EQ(
+      Str("return Seen({SizeX = 3, SizeY = 7, SizeZ = 1.9, CollisionOffsetY = 0.3})"), "100.0 200.0 35.0 141.6 asked 2"
+    );
+    // A tank is flat: the ground about it holds it, and its head isn't asked for.
+    EXPECT_EQ(Str("return Seen({SizeX = 0.7, SizeY = 0.5, SizeZ = 1.1})"), "100.0 200.0 5.5 194.5 asked 1");
+    EXPECT_EQ(Str("return Seen({SizeX = 5, SizeY = 2.4, SizeZ = 5})"), "100.0 200.0 25.0 175.0 asked 1");
+  }
 } // namespace
