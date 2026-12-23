@@ -6,6 +6,8 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdint>
+#include <cstring>
 #include <unordered_map>
 #include <vector>
 
@@ -410,6 +412,53 @@ namespace moho
     "colour, as none of it can show; 0 draws every shown control.",
     &ui_CoverCull
   );
+
+  bool ui_CoverMemo = true;
+
+  TConVar<bool> gTConVar_ui_CoverMemo(
+    "ui_CoverMemo",
+    "Interface: 1 (default) has ui_CoverCull look for a covering bitmap through every shown control only when the "
+    "shown list or the frame changed, or every 30 frames, and else check again the one it found; 0 looks every frame. "
+    "Covers found later only draw controls nothing shows; no pixel changes.",
+    &ui_CoverMemo
+  );
+
+  namespace
+  {
+    constexpr std::uint32_t kCoverRescanFrames = 30u;
+
+    // The last cover search of a pass: the shown list's generation and the frame it ran on, how many frames since,
+    // and the index of the cover it found (none: npos). Only the index is kept, so a destroyed control is never read.
+    struct CoverMemo
+    {
+      const void* root = nullptr;
+      std::int32_t drawMask = 0;
+      std::uint64_t generation = 0;
+      scfa::Rect2f frame{};
+      std::uint32_t age = 0;
+      std::size_t index = static_cast<std::size_t>(-1);
+    };
+
+    CoverMemo& FindCoverMemo(
+      const void* const root,
+      const std::int32_t drawMask
+    )
+    {
+      thread_local std::array<CoverMemo, 8> memos{};
+      thread_local std::size_t next = 0uz;
+      for (CoverMemo& memo : memos) {
+        if (memo.root == root && memo.drawMask == drawMask) {
+          return memo;
+        }
+      }
+      CoverMemo& memo = memos[next];
+      next = (next + 1uz) % memos.size();
+      memo = CoverMemo{};
+      memo.root = root;
+      memo.drawMask = drawMask;
+      return memo;
+    }
+  } // namespace
 } // namespace moho
 
 /**
@@ -484,22 +533,45 @@ void moho::CMauiFrame::RenderChildControls(
   std::size_t firstShown = 0uz;
   if (ui_CoverCull && useShown) {
     const scfa::Rect2f frame = GetBoundsRect();
-    for (std::size_t i = shownCopy.size(); i-- > 0uz;) {
-      CMauiControl* const control = shownCopy[i];
+    const auto covers = [&](CMauiControl* const control) {
       if (control == nullptr || control->IsHidden() || (drawMask & control->mRenderPass) == 0) {
-        continue;
+        return false;
       }
       if (const scfa::RType* const type = control->GetClass(); type != CMauiBitmap::sType) {
-        continue;
+        return false;
       }
       bool clipped = false;
       for (const CMauiControl* parent = control->GetParent(); anyClipped && parent != nullptr && !clipped;
            parent = parent->mParent) {
         clipped = parent->mClipChildren;
       }
-      if (!clipped && static_cast<CMauiBitmap*>(control)->CoversOpaquely(frame.x0, frame.z0, frame.x1, frame.z1)) {
-        firstShown = i;
-        break;
+      return !clipped && static_cast<CMauiBitmap*>(control)->CoversOpaquely(frame.x0, frame.z0, frame.x1, frame.z1);
+    };
+    // Added in our engine implementation (ui_CoverMemo): the search again only when what it read may have changed;
+    // a cover it found is checked every frame, as drawing less than shows would be wrong.
+    constexpr std::size_t kNone = static_cast<std::size_t>(-1);
+    CoverMemo& memo = FindCoverMemo(this, drawMask);
+    const std::uint64_t generation = UI_ShownListGeneration(this);
+    bool search = !ui_CoverMemo || memo.generation != generation || ++memo.age >= kCoverRescanFrames ||
+      std::memcmp(&memo.frame, &frame, sizeof(frame)) != 0;
+    if (!search && memo.index != kNone) {
+      if (memo.index < shownCopy.size() && covers(shownCopy[memo.index])) {
+        firstShown = memo.index;
+      } else {
+        search = true;
+      }
+    }
+    if (search) {
+      memo.generation = generation;
+      memo.frame = frame;
+      memo.age = 0u;
+      memo.index = kNone;
+      for (std::size_t i = shownCopy.size(); i-- > 0uz;) {
+        if (covers(shownCopy[i])) {
+          firstShown = i;
+          memo.index = i;
+          break;
+        }
       }
     }
   }
