@@ -28,6 +28,9 @@ namespace moho::lights
   // Binds (or, when `frame` is not valid, switches off) the irradiance field the shaders sample: docs/LIGHTING_V2.md.
   void BindField(const FieldFrame& frame);
 
+  // How much brighter than its lit colour a light may make the ground (ren_DynLightsRelative), 0.1 to 4.
+  [[nodiscard]] float RelativeLimit() noexcept;
+
   // How the lights sit on the ground of the view about to draw (ren_DynLightsGround, ren_DynLightsRoom); `hdrCurve`:
   // the HDR pass maps this view's frame with its own curve, so bright ground may go past 1 before it turns white.
   void BindGround(bool hdrCurve);

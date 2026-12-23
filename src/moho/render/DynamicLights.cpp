@@ -27,6 +27,7 @@
 #include "moho/render/BoundDepthSupport.h"
 #include "moho/render/DynamicLightsShader.h"
 #include "moho/render/camera/GeomCamera3.h"
+#include "moho/render/lights/LightBinding.h"
 #include "moho/render/lights/LightFeeds.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/resource/CParticleTexture.h"
@@ -84,10 +85,11 @@ namespace moho
       float bufferSize[4];
       float eye[4];
       float params[4];
+      float limits[4];
       float lights[kDynamicLightSlots * 2][4];
     };
     static_assert(
-      sizeof(LightConstants) == 64 + 4 * 16 + kDynamicLightSlots * 2 * 16,
+      sizeof(LightConstants) == 64 + 5 * 16 + kDynamicLightSlots * 2 * 16,
       "LightConstants matches the shader's cbuffer"
     );
     static_assert(
@@ -515,6 +517,7 @@ namespace moho
     constants.params[2] = std::clamp(ren_DynamicLightRoom, 0.0f, 1.0f);
     constants.params[3] =
       HdrRenderer::Get().InView() && ren_HdrCurve != 0 ? 1.6f : 1.0f; // white: above 1 under the HDR curve
+    constants.limits[0] = lights::RelativeLimit();
     for (std::size_t index = 0U; index < lit.size(); ++index) {
       float* const position = constants.lights[index * 2U];
       float* const color = constants.lights[index * 2U + 1U];
