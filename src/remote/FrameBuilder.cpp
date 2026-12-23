@@ -1135,10 +1135,10 @@ namespace scfa::remote
       }
       STree& state = *unit.state;
       state.changed = false;
-      // A tree's share: its address, mixed, spreads the trees evenly over the beats.
-      const auto phase = static_cast<std::uint32_t>(
-        (static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(unit.tree)) * 0x9E3779B97F4A7C15ull) >> 40u
-      );
+      // A unit's share: its id, mixed, spreads the units evenly over the beats. Not its tree's address: two machines
+      // running the same game must read the same units on the same beat (issue #718).
+      const auto phase =
+        static_cast<std::uint32_t>((static_cast<std::uint64_t>(unit.id) * 0x9E3779B97F4A7C15ull) >> 40u);
       if (state.fresh || mReadEvery <= 1u || (phase + beat) % mReadEvery == 0u) {
         state.fresh = false;
         mWork.push_back(&state);

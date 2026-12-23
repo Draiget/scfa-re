@@ -64,11 +64,13 @@
 #include "remote/client/EffectLaneApplier.h"
 #include "remote/client/ServerViewClient.h"
 #include "remote/wire/CommandLane.h"
+#include "remote/wire/BeatState.h"
 #include "remote/wire/EffectLane.h"
 #include "remote/wire/EntityFrame.h"
 #include "remote/wire/LuaSyncLane.h"
 #include "remote/wire/PathLane.h"
 #include "remote/client/GuessRoute.h"
+#include "remote/client/PredictMotion.h"
 #include "remote/client/SyncRebuilder.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "remote/net/RoomSignals.h"
@@ -290,7 +292,7 @@ namespace
     std::vector<double> scalesAt; // times (s, comma-separated) to list the scale of each non-unit entity in the view
     bool scalesUnits = false;     // `--scales-units`: units too
     double selfDestructAt = -1.0; // FAF's SelfDestruct of every own unit but the commander, to leave wrecks
-    std::int32_t breakWith = -1; // the army index to stop being allied with, as FAF's diplomacy screen asks
+    std::int32_t breakWith = -1;  // the army index to stop being allied with, as FAF's diplomacy screen asks
 
     double beatMs = 0.0;            // the game's beat, to tell how late views come; 0: no telling
     bool noDecode = false;          // the channel's limit alone, as decoding takes a while
@@ -307,7 +309,11 @@ namespace
     std::int32_t predictDepth = 2;
     bool predictPaths = true; // issue #795: the server's routes go into the prediction (0: they don't, to compare)
     bool predictGuess = true; // issue #795: the client's guessed route for an order (GuessRoute.h; 0: straight)
+    bool air = false;         // --air 1: the group ordered is the player's aircraft (their flight, for S rows)
+    std::string orderKind;    // --order-kind move|patrol|attack: the order given (to a ground point); empty: move
+    float orderStep = 8.0f;   // --order-step <units>: how far beside the unit a repeated order's point lies
     bool orderDetour = false; // issue #795: the single order goes to a nearby point whose way bends at once
+    int orderForm = 0;        // --order-form: 1 the group's order carries a formation, 2 and is a formation move
     int orderGroup = 1;       // issue #795: the single order moves up to this many of the player's own land units
     // Issue #795: several predictions of the same game side by side, comma-separated, each a name of letters: p the
     // server's routes, g the guessed route, f routes only while followed (SPredictConfig::routeWhileFollowed), h steps
@@ -597,12 +603,20 @@ namespace
         out.predictPaths = std::atoi(value) != 0;
       } else if (name == "--predict-guess") {
         out.predictGuess = std::atoi(value) != 0;
+      } else if (name == "--air") {
+        out.air = std::atoi(value) != 0;
+      } else if (name == "--order-kind") {
+        out.orderKind = value;
+      } else if (name == "--order-step") {
+        out.orderStep = static_cast<float>(std::atof(value));
       } else if (name == "--order-detour") {
         out.orderDetour = std::atoi(value) != 0;
       } else if (name == "--reorders") {
         out.reorders = value;
       } else if (name == "--predict-variants") {
         out.predictVariants = value;
+      } else if (name == "--order-form") {
+        out.orderForm = std::atoi(value);
       } else if (name == "--order-group") {
         out.orderGroup = std::max(1, std::atoi(value));
       } else if (name == "--order-log") {
@@ -797,7 +811,9 @@ namespace
     const moho::EUnitCommandType type,
     const std::uint32_t targetId,
     const float x,
-    const float z
+    const float z,
+    const bool formation = false,
+    const float heading = 0.0f
   )
   {
     std::vector<std::uint8_t> out;
@@ -821,7 +837,18 @@ namespace
       PutFloat(out, z);
     }
     out.push_back(0u); // AITARGET_None
-    PutU32(out, 0xFFFFFFFFu);
+    if (formation) {
+      // --order-form: the first formation script, facing the way the group goes, at its usual scale: what the game's
+      // own click on a group carries.
+      PutU32(out, 0u);
+      PutFloat(out, std::cos(heading * 0.5f));
+      PutFloat(out, 0.0f);
+      PutFloat(out, std::sin(heading * 0.5f));
+      PutFloat(out, 0.0f);
+      PutFloat(out, 1.0f);
+    } else {
+      PutU32(out, 0xFFFFFFFFu);
+    }
     out.push_back(0u); // no blueprint
     PutU32(out, 0u);   // no cells
     PutU32(out, 1u);
@@ -1121,7 +1148,7 @@ namespace
     std::span<const std::uint8_t> effectLane;
     std::span<const std::uint8_t> commandLane; // plan WP5.14: the eighth
     bool hasCommands = false;
-    bool paused = false; // the eleventh, the beat's state: someone paused the game
+    scfa::remote::wire::SBeatState beatState; // the eleventh: who paused the game, whether the sim ticked
     for (int lane = 0; ok && !reader.AtEnd(); ++lane) {
       const std::uint64_t size = reader.Varint();
       const std::uint8_t* const bytes = reader.Bytes(size);
@@ -1139,7 +1166,7 @@ namespace
         commandLane = std::span<const std::uint8_t>(bytes, size);
         hasCommands = true;
       } else if (lane == 5) {
-        paused = size != 0u;
+        ok = scfa::remote::wire::ReadBeatState(std::span<const std::uint8_t>(bytes, size), beatState);
       } else if (lane == 6) {
         // Issue #795: the twelfth, own units' paths.
         out.pathBytes += size;
@@ -1170,7 +1197,7 @@ namespace
       }
     }
     if (ok) {
-      out.ticked = !paused && !scfa::remote::wire::IsUntickedEffectLane(effectLane);
+      out.ticked = scfa::remote::wire::BeatTicked(beatState, effectLane);
       out.untickedViews += out.ticked ? 0u : 1u;
       out.effectBytes += effectLane.size();
       out.effectMaxLane = std::max<std::uint64_t>(out.effectMaxLane, effectLane.size());
@@ -1657,6 +1684,7 @@ int main(
       "[--host-effects]] [--orders <schedule> [--order-log <csv>] [--beat-log <csv>]] [--predict <csv> "
       "[--predict-depth <beats>] [--predict-paths 0|1] [--predict-guess 0|1] [--order-detour 0|1] [--order-group <n>] "
       "[--predict-variants <p|g|f|h|n>,...] [--reorders <s>:<dx>:<dz>,...] [--stop-after <s>] "
+      "[--order-kind move|patrol|attack] [--order-step <units>] [--air 0|1] "
       "[--spawn <bp>:<n>,... [--spawn-at <s>]]]"
     );
     return 3;
@@ -1798,12 +1826,9 @@ int main(
   double predictTickAt = -1.0;
   std::deque<std::int32_t> predictLeads; // the last answers' beat minus the newest view's at sending
   const auto predictLead = [&predictLeads]() -> std::int32_t {
-    if (predictLeads.empty()) {
-      return 3; // the game driver's first guess (NetworkSimDriver::PredictLead)
-    }
-    std::vector<std::int32_t> leads(predictLeads.begin(), predictLeads.end());
-    std::nth_element(leads.begin(), leads.begin() + static_cast<std::ptrdiff_t>(leads.size() / 2u), leads.end());
-    return std::max<std::int32_t>(1, leads[leads.size() / 2u]);
+    // The game driver's rule (NetworkSimDriver::PredictLead).
+    const std::vector<std::int32_t> leads(predictLeads.begin(), predictLeads.end());
+    return scfa::remote::client::COwnUnitPredictor::LeadFromAnswers(leads);
   };
   if (!options.predictPath.empty()) {
     predictLog = std::fopen(options.predictPath.c_str(), "w");
@@ -2711,7 +2736,7 @@ int main(
               };
               std::fprintf(
                 predictLog,
-                "D,%.3f,%d,%d,%d,%.4f,%.4f,%.4f,%.4f,%d,%u,%s,%.4f,%.4f\n",
+                "D,%.3f,%d,%d,%d,%.4f,%.4f,%.4f,%.4f,%d,%u,%s,%.4f,%.4f,%.3f\n",
                 elapsed,
                 predictShown,
                 lead,
@@ -2724,7 +2749,8 @@ int main(
                 id,
                 variant.name.c_str(),
                 led ? yawOf(shown) : yawOf(data),
-                yawOf(data)
+                yawOf(data),
+                led ? predictor.ShownLeadOf(id) : 0.0f
               );
             }
           }
@@ -3105,7 +3131,8 @@ int main(
             const auto* const blueprint = static_cast<const moho::RUnitBlueprint*>(held.blueprint);
             const moho::ERuleBPUnitMovementType motion = blueprint->Physics.MotionType;
             if (
-              motion < moho::RULEUMT_Land || motion > moho::RULEUMT_AmphibiousFloating || motion == moho::RULEUMT_Air
+              motion < moho::RULEUMT_Land || motion > moho::RULEUMT_AmphibiousFloating ||
+              (motion == moho::RULEUMT_Air) != options.air
             ) {
               ++immobile;
               continue;
@@ -3129,9 +3156,9 @@ int main(
         watch.active = true;
         watch.sentAt = elapsed;
         watch.sentBeat = views.frame.beat;
-        // Repeated orders step 8 world units east and west of where the unit stands, in turn.
+        // Repeated orders step 8 world units (--order-step) east and west of where the unit stands, in turn.
         const auto quantizer = scfa::remote::wire::SPositionQuantizer::ForMap(views.mapX, views.mapZ);
-        const float stepX = (ordersSent % 2u) == 0u ? 8.0f : -8.0f;
+        const float stepX = (ordersSent % 2u) == 0u ? options.orderStep : -options.orderStep;
         float targetX = repeat ? quantizer.x.Decode(unit->position[0]) + stepX : views.mapX * 0.5f;
         float targetZ = repeat ? quantizer.z.Decode(unit->position[2]) : views.mapZ * 0.5f;
         if (options.orderDetour && !repeat && rebuild.Map() != nullptr && rebuild.Rebuilder() != nullptr) {
@@ -3175,17 +3202,42 @@ int main(
             bestTurn * 57.29578f
           );
         }
+        // The order's kind (--order-kind): a move, a patrol or an attack on the ground point, told to the predictor
+        // as the game client tells it (`CNetworkSimDriver::IssueCommand`).
+        // --order-form: a group's move as the game sends it: with a formation (1), and as a formation move (2).
+        const bool inFormation = options.orderForm > 0 && watch.group.size() > 1;
+        const moho::EUnitCommandType orderType = options.orderKind == "patrol"
+          ? moho::EUnitCommandType::UNITCOMMAND_Patrol
+          : options.orderKind == "attack"         ? moho::EUnitCommandType::UNITCOMMAND_Attack
+          : inFormation && options.orderForm >= 2 ? moho::EUnitCommandType::UNITCOMMAND_FormMove
+                                                  : moho::EUnitCommandType::UNITCOMMAND_Move;
+        const float formHeading =
+          std::atan2(targetX - quantizer.x.Decode(unit->position[0]), targetZ - quantizer.z.Decode(unit->position[2]));
         SendCommand(
           link,
           kOpIssueCommand,
           OrderPayload(
-            watch.group, watch.commandId, moho::EUnitCommandType::UNITCOMMAND_Move, kGroundTarget, targetX, targetZ
+            watch.group, watch.commandId, orderType, kGroundTarget, targetX, targetZ, inFormation, formHeading
           )
         );
         if (predictLog != nullptr) {
           scfa::remote::client::COwnUnitPredictor::SSentCommand move;
-          move.move = true;
+          move.approach = scfa::remote::client::IsApproachOrder(orderType);
+          move.move = !move.approach;
+          move.guess = orderType == moho::EUnitCommandType::UNITCOMMAND_Patrol;
+          move.inFormation = orderType == moho::EUnitCommandType::UNITCOMMAND_FormMove;
           move.ids = watch.group;
+          if (move.approach) {
+            for (const std::uint32_t id : watch.group) {
+              scfa::remote::client::CSyncRebuilder::SHeldView held;
+              const bool found = rebuild.Rebuilder() != nullptr && rebuild.Rebuilder()->FindHeld(id, false, held);
+              move.reach.push_back(
+                scfa::remote::client::PredictReachOf(
+                  found ? held.blueprint : nullptr, found && held.isUnit, orderType, 0.0f
+                )
+              );
+            }
+          }
           move.x = targetX;
           move.z = targetZ;
           move.expectedBeat = static_cast<std::int32_t>(views.frame.beat) + predictLead();

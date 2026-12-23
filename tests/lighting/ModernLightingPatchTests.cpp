@@ -17,6 +17,7 @@
 
 #include "platform/EnvNames.h"
 #include "moho/render/HdrShader.h"
+#include "moho/render/lighting/ModernLighting.h"
 #include "moho/render/TemporalAAShader.h"
 #include "moho/render/WideBloomShader.h"
 #include "moho/render/WeatherShader.h"
@@ -70,6 +71,21 @@ namespace
     return depth;
   }
 } // namespace
+
+// A shadow that takes the sun's three quarters of the light leaves a quarter, and the frame stores that encoded: about
+// half, not a quarter. Stones and cloud shadows multiply the frame by it, so a quarter would draw them near black.
+TEST(
+  ModernLighting,
+  ShadowFactorIsTheEncodedShareOfTheSkyLight
+)
+{
+  EXPECT_NEAR(moho::lighting::FrameFactorInShadow(3.0f, 1.0f), std::pow(0.25f, 1.0f / 2.2f), 1.0e-5f);
+  EXPECT_GT(moho::lighting::FrameFactorInShadow(3.0f, 1.0f), 0.5f);
+  // no sun: the shadow changes nothing; no sky: it never draws quite black; no light at all: nothing to take
+  EXPECT_FLOAT_EQ(moho::lighting::FrameFactorInShadow(0.0f, 1.0f), 1.0f);
+  EXPECT_FLOAT_EQ(moho::lighting::FrameFactorInShadow(1.0f, 0.0f), 0.05f);
+  EXPECT_FLOAT_EQ(moho::lighting::FrameFactorInShadow(0.0f, 0.0f), 1.0f);
+}
 
 TEST(
   ModernLightingPatch,

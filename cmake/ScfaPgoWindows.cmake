@@ -30,10 +30,13 @@ elseif(SCFA_PGO_PROFILE)
   # object as it was. Its hash in a definition makes a changed profile rebuild everything; CMake configures again when
   # the file changes.
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${SCFA_PGO_PROFILE}")
-  file(MD5 "${SCFA_PGO_PROFILE}" _scfa_pgo_profile_md5)
+  # The build compiles with a copy of the profile that names this checkout's paths (cmake/ScfaPgoRemap.cmake).
+  include("${CMAKE_CURRENT_LIST_DIR}/ScfaPgoRemap.cmake")
+  scfa_pgo_local_profile(_scfa_pgo_use "${SCFA_LLVM_ROOT}/bin")
+  file(MD5 "${_scfa_pgo_use}" _scfa_pgo_profile_md5)
   add_compile_definitions(SCFA_PGO_PROFILE_ID=${_scfa_pgo_profile_md5})
   add_compile_options(
-    "$<$<COMPILE_LANGUAGE:C,CXX>:-fprofile-use=${SCFA_PGO_PROFILE};-Wno-profile-instr-unprofiled;-Wno-profile-instr-out-of-date;-Wno-backend-plugin>")
+    "$<$<COMPILE_LANGUAGE:C,CXX>:-fprofile-use=${_scfa_pgo_use};-Wno-profile-instr-unprofiled;-Wno-profile-instr-out-of-date;-Wno-backend-plugin>")
   if(SCFA_THINLTO_WINDOWS)
     add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX>:-flto=thin>")
   endif()

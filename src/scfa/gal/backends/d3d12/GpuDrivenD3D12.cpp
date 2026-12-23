@@ -10,10 +10,15 @@
 #include "scfa/core/utils/Unreachable.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <string>
 
 #include "DeviceD3D12.h"
+#include "platform/EnvNames.h"
 #include "ResourcesD3D12.h"
 
 #include "scfa/core/utils/Logging.h"
@@ -95,6 +100,24 @@ namespace scfa::gal
       };
     }
 
+    // Added in our engine implementation. Diagnostics: with SCFA_GAL_SHADER_DIR set, `<program name>.hlsl` in that
+    // folder replaces the program's built-in source, so a shader is tuned without a rebuild.
+    [[nodiscard]] std::string ReplacementSource(
+      const GpuProgramDesc& desc
+    )
+    {
+      static const char* const directory = std::getenv(SCFA_ENV("GAL_SHADER_DIR"));
+      if (directory == nullptr || directory[0] == 0 || desc.name == nullptr) {
+        return {};
+      }
+      std::ifstream file(std::filesystem::path(directory) / (std::string(desc.name) + ".hlsl"), std::ios::binary);
+      if (!file) {
+        return {};
+      }
+      scfa::Logf("D3D12: GPU program %s takes its source from %s", desc.name, directory);
+      return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+    }
+
     [[nodiscard]] std::vector<std::uint8_t> CompileStage(
       const GpuProgramDesc& desc,
       const char* const entry,
@@ -103,7 +126,9 @@ namespace scfa::gal
     {
       // HLSL 2018 and no row-major default: the sources are written for FXC (the D3D11 backend compiles them with
       // d3dcompiler).
-      const std::string_view source(desc.source, desc.sourceBytes);
+      const std::string replaced = ReplacementSource(desc);
+      const std::string_view source =
+        replaced.empty() ? std::string_view(desc.source, desc.sourceBytes) : std::string_view(replaced);
       std::wstring rayProfile = profile;
       if (source.contains("RayQuery<")) {
         rayProfile.back() = L'5';

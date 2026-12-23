@@ -190,6 +190,8 @@ namespace
 
 namespace moho
 {
+  std::uint32_t gPrimBatcherFlushes = 0u;
+
   /**
    * Initializes one prim-batcher runtime lane, allocates three dynamic vertex sheets and one dynamic index sheet from
    * device resources, and seeds identity view/projection/composite matrices.
@@ -870,6 +872,7 @@ namespace moho
     // SCFA_GPU_PROFILE: this flush's time and what it uploads; flushes by reason are counted where they are requested.
     // The prim batcher draws the world's overlays as well as the interface, so these aren't UI-only. Vertices, not
     // quads: a line batch has 2 indices per primitive, a quad batch 6.
+    ++gPrimBatcherFlushes;
     scfa::gal::CpuProfileScope profileFlush("PrimFlush");
     const scfa::gal::RenderProfileScope profileFlushGpu("PrimDraws");
     SCFA_PROFILE_COUNT("prim.vertices", runtime->mVertices.size());

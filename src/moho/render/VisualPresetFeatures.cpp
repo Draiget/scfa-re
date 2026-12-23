@@ -183,6 +183,29 @@ namespace moho::render
         RegisterFeature(feature);
       }
       {
+        // The player's own taste, like a monitor's brightness: no preset sets it.
+        Feature feature;
+        feature.key = "hdr_exposure_level";
+        feature.title = "Exposure";
+        feature.tip = "Direct3D 11, 12 and Vulkan, with HDR lighting on: how bright the whole picture is. Each step "
+                      "is about a third brighter or darker than the one beside it. It works with Automatic exposure "
+                      "on or off: with that off, raise this on maps that look dark.";
+        feature.console = "ren_HdrExposure";
+        feature.after = "hdr_auto_exposure";
+        feature.numericKeys = true;
+        feature.states = {
+          {"Brightest", "6", "2.4"},
+          {"Brighter", "5", "1.8"},
+          {"Bright", "4", "1.35"},
+          {"Normal", "3", "1"},
+          {"Dark", "2", "0.75"},
+          {"Darker", "1", "0.55"}
+        };
+        feature.defaultLevel = 3;
+        SupportOn(feature, false, true, true, true, "needs Direct3D 11, 12 or Vulkan");
+        RegisterFeature(feature);
+      }
+      {
         Feature feature;
         feature.key = "hdr_bloom";
         feature.title = "HDR bloom";

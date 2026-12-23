@@ -1406,7 +1406,10 @@ technique EditorMeshFill
       // Added in our engine implementation (ren_ModernLighting, docs/MODERN_LIGHTING.md): mesh.fx and terrain.fx light
       // in linear light. After the props and water level patches, before the shadow filter and the light patch, which
       // find all their anchors in its text; a tag of its own.
+      bool lightingEffect = false; // mesh.fx or terrain.fx, and whether its text took the lighting patch
+      bool lightingPatched = false;
       if (std::strcmp(effectBaseName.c_str(), "mesh") == 0 || std::strcmp(effectBaseName.c_str(), "terrain") == 0) {
+        lightingEffect = true;
         const bool terrainEffect = std::strcmp(effectBaseName.c_str(), "terrain") == 0;
         const bool modernWanted = deviceContext != nullptr &&
           scfa::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType) && effectByteCount > 0U &&
@@ -1425,6 +1428,7 @@ technique EditorMeshFill
             }
             std::copy_n(text.data(), text.size(), mergedBuffer.GetPtr(compatByteCount, 0U));
             terrainLevelVariant += ".modern2";
+            lightingPatched = true;
             scfa::Logf(
               "Modern lighting: %s patched, %d functions light in linear light", effectBaseName.c_str(), patch.sites
             );
@@ -2375,6 +2379,10 @@ technique EditorMeshFill
 
       for (TechniqueSet::iterator it = mTechniques.begin(); it != mTechniques.end(); ++it) {
         MutableTechnique(it).FinalizeMissingImplementations();
+      }
+      if (lightingEffect) {
+        // only now: a text the backend refuses leaves the effect in use, and how it lights, as they were
+        lighting::SetModernLightingPatched(effectBaseName.c_str(), lightingPatched);
       }
       return true;
     } catch (const std::exception& exception) {

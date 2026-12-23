@@ -50,7 +50,10 @@ elseif(SCFA_PGO_PROFILE)
   # object as it was. Its hash in a definition makes a changed profile rebuild everything; CMake configures again when
   # the file changes.
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${SCFA_PGO_PROFILE}")
-  file(MD5 "${SCFA_PGO_PROFILE}" _scfa_pgo_profile_md5)
+  # The build compiles with a copy of the profile that names this checkout's paths (cmake/ScfaPgoRemap.cmake).
+  include("${CMAKE_CURRENT_LIST_DIR}/ScfaPgoRemap.cmake")
+  scfa_pgo_local_profile(_scfa_pgo_use "${SCFA_LINUX_LLVM_ROOT}/bin")
+  file(MD5 "${_scfa_pgo_use}" _scfa_pgo_profile_md5)
   add_compile_definitions(SCFA_PGO_PROFILE_ID=${_scfa_pgo_profile_md5})
   find_program(SCFA_LLVM_AR NAMES llvm-ar HINTS "${SCFA_LINUX_LLVM_ROOT}/bin")
   find_program(SCFA_LLVM_RANLIB NAMES llvm-ranlib HINTS "${SCFA_LINUX_LLVM_ROOT}/bin")
@@ -60,8 +63,8 @@ elseif(SCFA_PGO_PROFILE)
   set(CMAKE_AR "${SCFA_LLVM_AR}")
   set(CMAKE_RANLIB "${SCFA_LLVM_RANLIB}")
   # A profile from older source still applies to the functions that did not change.
-  add_compile_options("-fprofile-use=${SCFA_PGO_PROFILE}" -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date -Wno-backend-plugin)
-  add_link_options("-fprofile-use=${SCFA_PGO_PROFILE}")
+  add_compile_options("-fprofile-use=${_scfa_pgo_use}" -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date -Wno-backend-plugin)
+  add_link_options("-fprofile-use=${_scfa_pgo_use}")
   if(SCFA_THINLTO)
     add_compile_options(-flto=thin)
     add_link_options(-flto=thin)
@@ -637,6 +640,8 @@ add_test(NAME remote_wire COMMAND scfa_remote_tests)
 find_program(SCFA_PYTHON3 NAMES python3 python)
 if(SCFA_PYTHON3)
   add_test(NAME sync_policy_gen COMMAND "${SCFA_PYTHON3}" "${PROJECT_SOURCE_DIR}/tools/sync-routing/test_policy_gen.py")
+  # The fit of the stored profile to this checkout's folder (tools/pgo/remap_profile.py, cmake/ScfaPgoRemap.cmake).
+  add_test(NAME pgo_remap COMMAND "${SCFA_PYTHON3}" "${PROJECT_SOURCE_DIR}/tools/pgo/test_remap_profile.py")
 endif()
 
 # One argument in a command line as CommandLineToArgvW reads it back (src/platform/CommandLineQuote.h), and the
@@ -891,6 +896,8 @@ function(_scfa_linux_portable_test target test)
 endfunction()
 _scfa_linux_portable_test(scfa_shadow_fit_tests shadow_stable_fit tests/render/ShadowStableFitTests.cpp tests/render/ShadowCasterRegionTests.cpp)
 _scfa_linux_portable_test(scfa_adapter_pick_tests adapter_pick tests/gal/AdapterPickTests.cpp)
+# Which state calls a recording command list already holds (d3d_StateFilter).
+_scfa_linux_portable_test(scfa_repeated_state_tests repeated_state tests/gal/RepeatedStateTests.cpp)
 _scfa_linux_portable_test(scfa_append_capped_tests append_capped tests/render/AppendCappedTests.cpp)
 # The /NUMA node search with the CPU counts large Linux hosts report (issue #639).
 _scfa_linux_portable_test(scfa_numa_node_search_tests numa_node_search tests/sim/NumaNodeSearchTests.cpp)
