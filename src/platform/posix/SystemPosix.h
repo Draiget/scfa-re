@@ -115,6 +115,18 @@ namespace platform::posix
   void SetExecutablePath(std::string path);
 #endif
 
+#if SCFA_PLATFORM_MACOS // NSFileManager's trashItem
+  /**
+   * @brief Moves the file or folder at `path` to the user's Trash, which Finder lists.
+   *
+   * @return where it is now (`path` when the system moved it and does not say where), or "" when the system refused, as
+   *   on a disk without a Trash.
+   * @see
+   * [trashItem(at:resultingItemURL:)](https://developer.apple.com/documentation/foundation/filemanager/trashitem(at:resultingitemurl:))
+   */
+  [[nodiscard]] std::string MoveToSystemTrash(const std::string& path);
+#endif
+
   /// The file system mount points, bind mounts included (Linux); empty when the system won't say.
   [[nodiscard]] std::vector<std::string> MountPoints();
 
