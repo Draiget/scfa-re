@@ -18,6 +18,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -33,6 +34,7 @@
 #include "moho/render/textures/BatchTextureStats.h"
 #include "moho/ui/UiPrivate.h"
 #include "moho/ui/UiShape.h"
+#include "moho/ui/UiShownList.h"
 #include "moho/ui/UiArt.h"
 #include "moho/ui/UiVecLuaPictures.h"
 #include "moho/ui/UiVecRaster.h"
@@ -677,13 +679,28 @@ namespace
     &ui_EdgesKeep
   );
 
+  // ui_EdgesCopy hands Lua a control's float layout copy where it read the lazy var's number: the two must be one type
+  static_assert(std::is_same_v<lua_Number, float>, "ui_EdgesCopy needs Lua numbers to be floats");
+
+  // Added in our engine implementation (ui_EdgesCopy): 1 reads a control's edges and depth from its own copy of its
+  // layout while that copy is current, instead of from the five lazy vars' tables.
+  bool ui_EdgesCopy = true;
+  moho::TConVar<bool> gTConVar_ui_EdgesCopy(
+    "ui_EdgesCopy",
+    "Interface: 1 (the default, with ui_LayoutCache) has ScfaUi_Edges read a control's edges and depth from the "
+    "control's own copy of its layout while Lua has changed none of them; 0 reads each from its lazy var. Same "
+    "results.",
+    &ui_EdgesCopy
+  );
+
   // Added in our engine implementation: the check for ui_EdgesKeep
   bool ui_EdgesKeepVerify = false;
   int gEdgesKeepWarnings = 0;
   moho::TConVar<bool> gTConVar_ui_EdgesKeepVerify(
     "ui_EdgesKeepVerify",
     "Interface check: 1 reads back from the caller's table every value ui_EdgesKeep skips and warns (and counts "
-    "ui.edges.missed) when one differs, then writes it; 0 (default) doesn't.",
+    "ui.edges.missed) when one differs, then writes it, and compares each layout value ui_EdgesCopy takes from a "
+    "control's copy with its lazy var; 0 (default) doesn't.",
     &ui_EdgesKeepVerify
   );
 
@@ -815,9 +832,33 @@ namespace
         }
       }
       lua_Number edges[5] = {};
-      const bool laid = !hidden && ReadLayoutValue(state, control->mLeftLV, edges[0]) &&
-        ReadLayoutValue(state, control->mTopLV, edges[1]) && ReadLayoutValue(state, control->mRightLV, edges[2]) &&
-        ReadLayoutValue(state, control->mBottomLV, edges[3]) && ReadLayoutValue(state, control->mDepthLV, edges[4]);
+      bool laid = false;
+      if (!hidden && ui_EdgesCopy && moho::ui_LayoutCache && control->mLayoutValid && !control->mLayoutObserverFailed) {
+        // the copy holds what the lazy vars hold until Lua changes one, which clears mLayoutValid
+        edges[0] = control->mLayout[moho::CMauiControl::kLayoutLeft];
+        edges[1] = control->mLayout[moho::CMauiControl::kLayoutTop];
+        edges[2] = control->mLayout[moho::CMauiControl::kLayoutRight];
+        edges[3] = control->mLayout[moho::CMauiControl::kLayoutBottom];
+        edges[4] = control->mLayout[moho::CMauiControl::kLayoutDepth];
+        laid = true;
+        if (ui_EdgesKeepVerify) {
+          lua_Number read[5] = {};
+          const bool readOk = ReadLayoutValue(state, control->mLeftLV, read[0]) &&
+            ReadLayoutValue(state, control->mTopLV, read[1]) && ReadLayoutValue(state, control->mRightLV, read[2]) &&
+            ReadLayoutValue(state, control->mBottomLV, read[3]) && ReadLayoutValue(state, control->mDepthLV, read[4]);
+          if (!readOk || !std::equal(std::begin(read), std::end(read), std::begin(edges))) {
+            SCFA_PROFILE_COUNT("ui.edges.missed", 1);
+            if (gEdgesKeepWarnings < 20) {
+              ++gEdgesKeepWarnings;
+              scfa::Warnf("ui_EdgesKeepVerify: a control's layout copy differs from its lazy vars");
+            }
+          }
+        }
+      } else {
+        laid = !hidden && ReadLayoutValue(state, control->mLeftLV, edges[0]) &&
+          ReadLayoutValue(state, control->mTopLV, edges[1]) && ReadLayoutValue(state, control->mRightLV, edges[2]) &&
+          ReadLayoutValue(state, control->mBottomLV, edges[3]) && ReadLayoutValue(state, control->mDepthLV, edges[4]);
+      }
       const lua_Number alpha = laid ? static_cast<lua_Number>(control->GetAlpha()) : 0;
       if (alpha > static_cast<lua_Number>(0.01)) {
         const int at = shown * 7;
