@@ -14,6 +14,7 @@
 #include "moho/render/d3d/CD3DPrimBatcher.h"
 #include "moho/render/font/MsdfTextGpuRenderer.h"
 #include "moho/ui/UiRuntimeTypes.h"
+#include "moho/ui/UiShownList.h"
 
 namespace moho
 {
@@ -85,9 +86,18 @@ namespace moho
     )
     {
       // marking happens before the hide reaches the subtree's flags, so a control hidden on its own stays out
-      root->mLeaving = leaving && !root->mIsHidden;
+      bool changed = false;
+      const auto mark = [&changed, leaving](CMauiControl* const control) {
+        const bool value = leaving && !control->mIsHidden;
+        changed = changed || control->mLeaving != value;
+        control->mLeaving = value;
+      };
+      mark(root);
       for (CMauiControl* c = root->DepthFirstSuccessor(root); c != nullptr; c = c->DepthFirstSuccessor(root)) {
-        c->mLeaving = leaving && !c->mIsHidden;
+        mark(c);
+      }
+      if (changed) {
+        UI_ShownListStale(); // the list of shown controls holds the leaving ones while they are drawn
       }
     }
 

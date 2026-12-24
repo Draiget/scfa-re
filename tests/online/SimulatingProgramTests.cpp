@@ -100,6 +100,18 @@ TEST(
 
 TEST(
   SimulatingProgram,
+  ItsLinksGoThroughTheGameWhenTheGameCarriesThem
+)
+{
+  SimulatingProgramSpec spec = Spec();
+  const std::vector<std::string> own = scfa::online::SimulatingProgramArgs(spec);
+  EXPECT_EQ(std::ranges::find(own, std::string("--live-tunnel")), own.end());
+  spec.tunnel = "127.0.0.1:50123";
+  EXPECT_EQ(After(scfa::online::SimulatingProgramArgs(spec), "--live-tunnel"), "127.0.0.1:50123");
+}
+
+TEST(
+  SimulatingProgram,
   ItServesOnceItSaysSo
 )
 {
