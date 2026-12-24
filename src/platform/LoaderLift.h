@@ -50,7 +50,10 @@ namespace platform
 #if SCFA_PLATFORM_POSIX
   private:
     std::shared_ptr<SLoader> mLoader;
-    void* mLift = nullptr; // macOS: the override
+#if SCFA_PLATFORM_MACOS // quality-of-service overrides
+    /// The override.
+    void* mLift = nullptr;
+#endif
 #endif
   };
 
