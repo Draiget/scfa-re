@@ -56,7 +56,8 @@
                "^ruff\\.toml$", "^\\.vscode/", "^docker/", "^mcp/"]}
   ],
   "prose": ["^(?!docs/changelog/).*\\.md$", "^LICENSE$"],
-  "planner": ["^tools/plan/", "^tests/plan/", "^cmake/launch/(plan|change|workflows)\\.cmake$",
+  "planner": ["^tools/plan/", "^tests/plan/", "^src/online/Json\\.(cpp|h)$",
+              "^cmake/launch/(plan|change|workflows)\\.cmake$",
               "^cmake/launch/commands/check\\.cmake$", "^cmake/launch/checks/", "^cmake/settings/parts\\.cmake$",
               "^\\.github/scripts/pr-(sim-impact|labels|guards)\\.js$", "^\\.github/workflows/change-plan\\.yml$"],
   "ties": [
