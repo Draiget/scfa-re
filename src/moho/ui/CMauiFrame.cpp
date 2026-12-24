@@ -656,9 +656,17 @@ namespace moho
   TConVar<bool> gTConVar_ui_TransitionFast(
     "ui_TransitionFast",
     "Interface: 1 (default) keeps the list of shown controls and the kept blocks while a transition runs, and asks "
-    "only the controls under one for its effect; 0 walks every control and asks each. A hide transition walks every "
-    "control either way. The same pixels.",
+    "only the controls under one for its effect; 0 walks every control and asks each. The same pixels.",
     &ui_TransitionFast
+  );
+
+  bool ui_TransitionFastHide = true;
+
+  TConVar<bool> gTConVar_ui_TransitionFastHide(
+    "ui_TransitionFastHide",
+    "Interface: 1 (default, with ui_TransitionFast) keeps the fast path also while a control fades out before it is "
+    "hidden; 0 walks every control for as long as one does. The same pixels.",
+    &ui_TransitionFastHide
   );
 
   bool ui_TransitionFastVerify = false;
@@ -867,9 +875,11 @@ void moho::CMauiFrame::RenderChildControls(
   // ancestors' effect, and a subtree whose hide transition runs is drawn though hidden (UiTransition.h).
   const bool transitions = UI_TransitionsRunning();
   // Added in our engine implementation (ui_TransitionFast): only the controls under one with a transition are asked
-  // for their effect, and they alone leave the kept blocks, so the rest of the interface is drawn as at rest. A hide
-  // transition draws controls that are on no list of shown ones, and keeps the walk through every control.
-  const bool fastTransitions = transitions && ui_TransitionFast && !UI_TransitionsDrawHidden();
+  // for their effect, and they alone leave the kept blocks, so the rest of the interface is drawn as at rest. The
+  // controls a hide transition still draws stand on the list of shown ones (ui_TransitionFastHide); with that off
+  // such a transition keeps the walk through every control.
+  const bool fastTransitions =
+    transitions && ui_TransitionFast && (ui_TransitionFastHide || !UI_TransitionsDrawHidden());
   const std::uint32_t effectMark = fastTransitions ? UI_MarkTransitionSubtrees() : 0u;
   UiEffectBatch effects(primBatcher);
 
@@ -900,7 +910,7 @@ void moho::CMauiFrame::RenderChildControls(
   scfa::Rect2f lastParentClip{};
 
   // Added in our engine implementation: the shown controls kept between frames (UiShownList.h) in place of the whole
-  // list, unless a hide transition draws a hidden subtree. Copied into a reused buffer, as drawing may hide a control.
+  // list; it holds the controls a hide transition still draws. Copied into a reused buffer, as drawing may hide one.
   thread_local std::vector<CMauiControl*> shownCopy;
   thread_local bool shownCopyInUse = false;
   bool useShown = false;
