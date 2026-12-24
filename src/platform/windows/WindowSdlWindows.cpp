@@ -298,6 +298,20 @@ namespace platform::window::sdl
     (void)screenY;
   }
 
+  SDL_Keymod HeldModifiers()
+  {
+    SDL_Keymod held = SDL_KMOD_NONE;
+    const auto add = [&held](const int virtualKey, const SDL_Keymod modifier) {
+      if ((::GetAsyncKeyState(virtualKey) & 0x8000) != 0) {
+        held |= modifier;
+      }
+    };
+    add(VK_SHIFT, SDL_KMOD_LSHIFT);
+    add(VK_CONTROL, SDL_KMOD_LCTRL);
+    add(VK_MENU, SDL_KMOD_LALT);
+    return held;
+  }
+
   void* NativeHandleOf(
     SDL_Window* const window
   )

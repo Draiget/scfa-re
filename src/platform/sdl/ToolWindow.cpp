@@ -100,8 +100,15 @@ namespace platform::tools
       }
       ImGuiContext* const previous = ImGui::GetCurrentContext();
       ImGui::SetCurrentContext(tool->mContext);
-      (void)ImGui_ImplSDL3_ProcessEvent(&event);
+      const bool isKey = event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP;
+      const bool closed = isKey && tool->FollowClosingKey(event.key);
+      if (!closed) {
+        (void)ImGui_ImplSDL3_ProcessEvent(&event);
+      }
       ImGui::SetCurrentContext(previous);
+      if (closed) {
+        return true;
+      }
       // Input, a resize or an expose: draw at the input rate for a while.
       tool->mInputUntilTicks = SDL_GetTicks() + kInputSettleMs;
       return true;
@@ -211,6 +218,36 @@ namespace platform::tools
     if (mWindow != nullptr) {
       (void)SDL_RaiseWindow(mWindow);
     }
+  }
+
+  // The window closes as the key comes up, not as it goes down. The keyboard then goes to the game, and SDL forgets the
+  // keys that are held when it does: a key still down would repeat there as one just pressed, open the window again,
+  // and so on for as long as it is held. For the same reason a key that repeats here, held since it opened the window,
+  // does not close it.
+  bool ToolWindow::FollowClosingKey(
+    const SDL_KeyboardEvent& key
+  )
+  {
+    if (key.down) {
+      std::uint32_t modifiers = 0;
+      const int virtualKey = platform::window::sdl::EngineKeyOf(key, modifiers);
+      mClosingKey = !key.repeat && virtualKey != 0 && ClosesWithKey(virtualKey, modifiers) ? key.scancode : 0;
+      return false;
+    }
+    if (mClosingKey == 0 || key.scancode != mClosingKey) {
+      return false;
+    }
+    mClosingKey = 0;
+    // The owner first: a program gives its own windows the keyboard only while one of them has it. It is minimized
+    // where it went for this window (MinimizesOnFocusLoss).
+    if (SDL_Window* const owner = SDL_GetWindowFromID(mOwnerId); owner != nullptr) {
+      if ((SDL_GetWindowFlags(owner) & SDL_WINDOW_MINIMIZED) != 0) {
+        (void)SDL_RestoreWindow(owner);
+      }
+      (void)SDL_RaiseWindow(owner);
+    }
+    OnCloseRequested();
+    return true;
   }
 
   void ToolWindow::SetOwner(

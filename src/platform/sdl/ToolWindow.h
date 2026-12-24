@@ -15,6 +15,7 @@
 #include <string>
 
 struct ImGuiContext;
+struct SDL_KeyboardEvent;
 struct SDL_Renderer;
 struct SDL_Window;
 
@@ -88,8 +89,22 @@ namespace platform::tools
     {
       Show(false);
     }
+    // Whether this key closes the window too, by its Windows virtual-key code and the modifiers held
+    // (platform::window::kModifierShift and the rest). Asked as it goes down, before ImGui gets it and with this
+    // window's ImGui context.
+    [[nodiscard]] virtual bool ClosesWithKey(
+      const int virtualKey,
+      const std::uint32_t modifiers
+    )
+    {
+      (void)virtualKey;
+      (void)modifiers;
+      return false;
+    }
 
   private:
+    // A key event of this window: true when it closed the window.
+    bool FollowClosingKey(const SDL_KeyboardEvent& key);
     // Gives the window the owner it has now, shown or not (OwnerNow).
     void SyncOwner(bool shown);
 
@@ -104,6 +119,8 @@ namespace platform::tools
     SDL_Renderer* mRenderer = nullptr;
     ImGuiContext* mContext = nullptr;
     bool mShown = false;
+    // The scan code of the key that went down and closes the window as it comes up; 0 for none.
+    int mClosingKey = 0;
     unsigned long long mLastFrameTicks = 0;
     // Until then the window draws at the input rate: ImGui's hover, press and tooltip states
     // settle over the frames after an event.
