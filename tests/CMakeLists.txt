@@ -631,6 +631,13 @@ set_target_properties(scfa_sim_probe_curve_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME sim_probe_curve COMMAND scfa_sim_probe_curve_tests)
 set_tests_properties(sim_probe_curve PROPERTIES LABELS "Sim")
 
+# Added in our engine implementation: headless plays a replay only with the mod versions it was recorded with.
+add_executable(scfa_replay_mod_check_tests EXCLUDE_FROM_ALL sim/ReplayModCheckTests.cpp ${CMAKE_SOURCE_DIR}/src/headless/ReplayModCheck.cpp)
+target_link_libraries(scfa_replay_mod_check_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_replay_mod_check_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME replay_mod_check COMMAND scfa_replay_mod_check_tests)
+set_tests_properties(replay_mod_check PROPERTIES LABELS "Sim")
+
 # Added in our engine implementation: a packed keyframe is there only when it is whole and within its limits.
 add_executable(scfa_keyframe_file_tests EXCLUDE_FROM_ALL sim/KeyframeFileTests.cpp
   "${PROJECT_SOURCE_DIR}/src/headless/KeyframeFile.cpp" "${PROJECT_SOURCE_DIR}/src/moho/sim/SimKeyframeHeader.cpp")

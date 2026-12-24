@@ -4,6 +4,7 @@
 #include "headless/BotObservation.h"
 #include "headless/SessionLoad.h"
 #include "headless/ReplayLuaState.h"
+#include "headless/ReplayModCheck.h"
 #include "headless/ReplaySyncWriters.h"
 #include "headless/StateDigest.h"
 
@@ -21,9 +22,12 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <exception>
+#include <format>
 #include <iterator>
 #include <map>
 #include <print>
+#include <string>
 #include <string_view>
 #include <type_traits>
 #include <memory>
@@ -39,7 +43,10 @@
 #include "moho/serialization/SSavedGameHeader.h"
 #include "moho/entity/REntityBlueprint.h"
 #include "moho/sim/SimChecksumMessage.h"
+#include "moho/lua/SCR_String.h"
 #include "moho/misc/CSaveGameRequestImpl.h"
+#include "moho/misc/CVirtualFileSystem.h"
+#include "moho/misc/FileWaitHandleSet.h"
 #include "moho/misc/LaunchInfoBase.h"
 #include "moho/misc/SessionStartup.h"
 #include "moho/render/CDecalTypes.h"
@@ -127,6 +134,64 @@ namespace scfa::headless
 #else
       (void)fine;
 #endif
+    }
+
+    [[nodiscard]] bool GameFilesMounted()
+    {
+      const moho::FWaitHandleSet* const files = moho::FILE_GetWaitHandleSet();
+      return files != nullptr && files->mHandle != nullptr;
+    }
+
+    /** `<location>/mod_info.lua` from the game's file tree, for `MODCHECK_Differences`. */
+    [[nodiscard]] bool ReadModInfo(
+      const std::string& location,
+      std::string& text
+    )
+    {
+      fa::string resolved;
+      (void)moho::FILE_GetWaitHandleSet()->mHandle->FindFile(&resolved, (location + "/mod_info.lua").c_str(), nullptr);
+      if (resolved.empty()) {
+        return false;
+      }
+      try {
+        const scfa::MemBuffer<char> bytes = moho::DISK_ReadFile(resolved.c_str());
+        text = bytes.mBegin != nullptr ? std::string(bytes.mBegin, bytes.mEnd) : std::string{};
+      } catch (const std::exception&) {
+        return false;
+      }
+      return true;
+    }
+
+    /** The sim mods a launch names, from its serialised mod table. */
+    [[nodiscard]] std::vector<SReplayMod> RecordedMods(
+      const fa::string& gameMods
+    )
+    {
+      std::vector<SReplayMod> mods;
+      if (gameMods.empty()) {
+        return mods;
+      }
+      LuaPlus::LuaObject table;
+      (void)moho::SCR_FromString(&table, gameMods, ReplayLuaState());
+      if (!table.IsTable()) {
+        return mods;
+      }
+      const auto text = [](const LuaPlus::LuaObject& value) -> std::string {
+        if (value.IsString()) {
+          const char* const chars = value.GetString();
+          return chars != nullptr ? chars : "";
+        }
+        return value.IsNumber() ? std::format("{:g}", value.GetNumber()) : std::string{};
+      };
+      LuaPlus::LuaTableIterator it(&table, 1);
+      while (!it.m_isDone) {
+        LuaPlus::LuaObject mod = it.GetValue();
+        if (mod.IsTable() && !mod["ui_only"].GetBoolean()) {
+          mods.push_back({text(mod["name"]), text(mod["uid"]), text(mod["version"]), text(mod["location"])});
+        }
+        it.Next();
+      }
+      return mods;
     }
 
     /** This process's private bytes (Linux: resident), in MB. */
@@ -530,6 +595,21 @@ namespace scfa::headless
     if (options.focusArmy < -1 || options.focusArmy >= armyCount) {
       result.error = "focus army out of range (the replay has " + std::to_string(armyCount) + " armies)";
       return result;
+    }
+
+    // A replay's mods load from the folders its header names, whatever those hold. Another version of a mod plays out
+    // of sync from the first beats, which reads as a desync of this build, so it is refused with both versions named.
+    if (!liveLockstep && !liveRejoin && !options.anyModVersion && GameFilesMounted()) {
+      std::string differences = MODCHECK_Differences(RecordedMods(launchInfo->mGameMods), ReadModInfo);
+      if (!differences.empty()) {
+        // One line, the mods first: the replay tools keep the start of an ERROR line as the run's note.
+        differences.pop_back();
+        for (std::size_t at = 0; (at = differences.find('\n', at)) != std::string::npos; at += 3) {
+          differences.replace(at, 1, " | ");
+        }
+        result.error = differences + " (--any-mod-version plays the replay anyway)";
+        return result;
+      }
     }
 
     // Issue #275: this client's view of a live game, as `CMatchLobby::LaunchGame` sets it up.

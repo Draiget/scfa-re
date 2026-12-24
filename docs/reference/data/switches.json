@@ -10016,6 +10016,18 @@
   },
   {
    "names": [
+    "--any-mod-version"
+   ],
+   "kind": "start-up flag",
+   "area": "Headless program",
+   "section": "headless",
+   "default": "off",
+   "startup": "",
+   "applies": "",
+   "text": "A replay's header names each sim mod by uid and by folder, and the game loads whatever that folder holds. Before loading, headless reads `mod_info.lua` in each of those folders and refuses the replay (`ERROR` naming the mod, the recorded version and uid and what the folder holds; exit code 4) when one is missing or has another uid: another version of a mod plays out of sync from the first beats, which would read as a desync of the build. This plays it anyway, to test a changed mod against an old replay"
+  },
+  {
+   "names": [
     "--label text"
    ],
    "kind": "start-up flag",
