@@ -17,3 +17,11 @@ The functions the engine gives to the game's Lua: mods, FAF's game code and the 
 - Data: [data/lua-api.json](data/lua-api.json) holds every function with its state, class, help text, origin (`game` or `scfa-re`), the release it is in since, and the source file that registers it. [data/lua-original.json](data/lua-original.json) is the list of functions the game had before this engine; a function that is not on it counts as added.
 - Tool: `python tools/docs/lua_api.py render` reads the registrations in `src/` and writes the data file and the pages. `python tools/docs/lua_api.py release <tag>` does the same when a release is made and marks every function no release had yet as new in `<tag>`. A release's [changelog](../changelog/README.md) lists its new functions from the same data.
 - The help beside a function is the engine's own help line, the text the console command `LUADOC` prints.
+
+## Switches
+
+The engine's settings that have no row in the Options window, or that an option sets for you: console variables, start-up flags, environment variables and build options.
+
+- [Switches by area](switches.md): the rows of [SWITCHES.md](../SWITCHES.md) grouped by area (graphics by feature: water, shadows, light, sky, terrain and so on), one sentence each, with the default and how to set it. SWITCHES.md stays the place where a switch is written down and explained in full.
+- Data: [data/switches.json](data/switches.json) holds every row whole.
+- Tool: `python tools/docs/switches.py render` after changing SWITCHES.md; `python tools/docs/switches.py check` compares the rows with the console variables the source declares.
