@@ -79,6 +79,10 @@ end
 
 function Canvas(panel, skin, opts)
     opts = opts or {}
+    local origin = opts.origin or { 0, 0 }
+    local ox0, oy0 = origin[1] or 0, origin[2] or 0
+    local depthBase = opts.depthBase or panel
+    local hiddenBase = opts.hiddenBase or panel
     local canvas = { panel = panel, skin = skin, T = Vector.Palette(skin) }
     local OnWheel = function(event)
         return opts.wheel and opts.wheel(event) or false
@@ -96,19 +100,20 @@ function Canvas(panel, skin, opts)
     end
 
     local function Depth(control, d)
-        control.Depth:Set(function() return panel.Depth() + d end)
+        control.Depth:Set(function() return depthBase.Depth() + d end)
     end
 
     local function Pin(control, x, y, w, h)
         local px = Px()
-        local ox, oy = math.floor(x * px), math.floor(y * px)
+        local lx, ly = x - ox0, y - oy0
+        local ox, oy = math.floor(lx * px), math.floor(ly * px)
         control.Left:Set(function() return panel.Left() + ox end)
         control.Top:Set(function() return panel.Top() + oy end)
         if w then
-            control.Width:Set(math.max(1, math.floor((x + w) * px) - ox))
+            control.Width:Set(math.max(1, math.floor((lx + w) * px) - ox))
         end
         if h then
-            control.Height:Set(math.max(1, math.floor((y + h) * px) - oy))
+            control.Height:Set(math.max(1, math.floor((ly + h) * px) - oy))
         end
     end
 
@@ -120,9 +125,11 @@ function Canvas(panel, skin, opts)
         b:DisableHitTest()
         Pin(b, x, y, w, h)
         Depth(b, d)
-        local ox, oy = math.floor(x * px), math.floor(y * px)
-        local pw, ph = math.max(1, math.floor((x + w) * px) - ox), math.max(1, math.floor((y + h) * px) - oy)
-        local path = Vector.Paint(skin, pw, ph, px, '<g transform="translate(' .. N(-ox / px) .. ' ' .. N(-oy / px) ..
+        local lx, ly = x - ox0, y - oy0
+        local ox, oy = math.floor(lx * px), math.floor(ly * px)
+        local pw, ph = math.max(1, math.floor((lx + w) * px) - ox), math.max(1, math.floor((ly + h) * px) - oy)
+        local tx, ty = -(ox0 + ox / px), -(oy0 + oy / px)
+        local path = Vector.Paint(skin, pw, ph, px, '<g transform="translate(' .. N(tx) .. ' ' .. N(ty) ..
             ')">' .. body() .. '</g>')
         if path then
             b:SetTexture(path)
@@ -157,10 +164,10 @@ function Canvas(panel, skin, opts)
         t:DisableHitTest()
         Depth(t, d or 12)
         local px = Px()
-        local ox = math.floor(x * px)
+        local ox = math.floor((x - ox0) * px)
         -- the text control draws its baseline its font's ascent below its top: the top goes that far above the
         -- design's baseline (a fixed share of the size put texts of some faces a few pixels high)
-        local baseline = math.floor(y * px + 0.5)
+        local baseline = math.floor((y - oy0) * px + 0.5)
         local rise = size * (face == 'title' and kTitleRise or kRise) * px
         t.Top:Set(function()
             local ascent = t.FontAscent and t.FontAscent() or 0
@@ -270,7 +277,7 @@ function Canvas(panel, skin, opts)
             local t = Text(list, 0, y + 28, label, 19, on and 'ffffffff' or Argb(T.soft), 'title')
             local px = Px()
             local lw = t.Width() / px + 28
-            local ox = math.floor((cx - lw / 2 + 28) * px)
+            local ox = math.floor((cx - ox0 - lw / 2 + 28) * px)
             t.Left:Set(function() return panel.Left() + ox end)
             if icons and icons[i] then
                 Picture(list, cx - lw / 2 - 2, y + 9, 24, 24, 11, 'tabicon' .. i .. (on and 'on' or ''), function()
@@ -286,7 +293,7 @@ function Canvas(panel, skin, opts)
             lit:Hide()
             Area(list, cx - tabw / 2, y - 3, tabw, 48, 20, function(event)
                 if event.Type == 'MouseEnter' then
-                    if not on and not panel:IsHidden() then lit:Show() end
+                    if not on and not hiddenBase:IsHidden() then lit:Show() end
                 elseif event.Type == 'MouseExit' then
                     lit:Hide()
                 elseif event.Type == 'ButtonPress' then
@@ -317,11 +324,11 @@ function Canvas(panel, skin, opts)
         local text = Text(list, x + w / 2, y + h / 2 + size * 0.35, label, size, color, 'title', 'middle')
         local hit = Area(list, x, y, w, h, 20, function(event)
             -- a look shown while the panel is hidden would stay on screen (a control's hidden flag is its own)
-            if event.Type == 'MouseEnter' and not panel:IsHidden() then
+            if event.Type == 'MouseEnter' and not hiddenBase:IsHidden() then
                 looks[1]:Hide() looks[2]:Show() text:SetColor('ffffffff')
             elseif event.Type == 'MouseExit' then
                 looks[2]:Hide()
-                if not panel:IsHidden() then looks[1]:Show() end
+                if not hiddenBase:IsHidden() then looks[1]:Show() end
                 text:SetColor(color)
             elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
                 onClick()
@@ -354,8 +361,267 @@ function Canvas(panel, skin, opts)
         hit._scfaLabel = label
     end
 
+    -- A clipped region with smooth pixel scrolling (`Anim.SmoothScroll` + `SetClip`) and a glass scrollbar.
+    -- `ScrollArea(list, x, y, w, h, d, scrollOpts)` returns a handle whose `.canvas` accepts outer design-pixel
+    -- coordinates and translates them seamlessly into the moving inner container.
+    local function ScrollArea(list, x, y, w, h, d, scrollOpts)
+        scrollOpts = scrollOpts or {}
+        local Group = import('/lua/maui/group.lua').Group
+        local LazyVar = import('/lua/lazyvar.lua')
+        local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
+        local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
+        local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+
+        local viewport = Group(panel)
+        viewport:DisableHitTest()
+        Pin(viewport, x, y, w, h)
+        Depth(viewport, d)
+        if viewport.SetClip then
+            viewport:SetClip(true)
+        end
+        table.insert(list, viewport)
+
+        local content = Widgets.ScrollContent(viewport)
+        local barOpts = scrollOpts.bar or {}
+        local bx = barOpts.bx or (x + w - 10)
+        local b0 = barOpts.b0 or (y + 8)
+        local bh = barOpts.bh or math.max(1, h - 16)
+        local minThumb = barOpts.minThumb or 36
+        local barDepth = barOpts.depth or (d + 16)
+        local barList = {}
+        local thumb = nil
+        local thumbShiftVar = (LazyVar and LazyVar.Create) and LazyVar.Create(0) or nil
+        local thumbH = bh
+        local totalH = h
+        local maxScroll = 0
+        local currentPos = 0
+        local wheelStep = scrollOpts.wheelStep or 110
+        local getFrame = rawget(_G, 'GetFrame')
+        local animRoot = scrollOpts.animRoot or (getFrame and getFrame(0)) or depthBase
+
+        local scroller
+
+        local function UpdateThumb(pos)
+            if not thumb or maxScroll <= 0 then
+                return
+            end
+            local px = Px()
+            local travel = math.max(0, bh - thumbH)
+            local shiftPx = math.floor(travel * (pos / maxScroll) * px + 0.5)
+            if thumbShiftVar then
+                thumbShiftVar:Set(shiftPx)
+            else
+                local baseOy = math.floor((b0 - 6 - oy0) * px)
+                thumb.Top:Set(function() return panel.Top() + baseOy + shiftPx end)
+            end
+        end
+
+        local function ApplyPos(pos)
+            currentPos = pos or 0
+            local px = Px()
+            content:SetShift(currentPos * px)
+            UpdateThumb(currentPos)
+            if scrollOpts.onScroll then
+                scrollOpts.onScroll(currentPos)
+            end
+        end
+
+        scroller = Anim.SmoothScroll(viewport, ApplyPos, {
+            speed = scrollOpts.speed,
+            epsilon = scrollOpts.epsilon or 0.1,
+        })
+        content:StopOnDestroy(scroller)
+
+        local function ClearBar()
+            local isDestroyed = rawget(_G, 'IsDestroyed')
+            for i = table.getn(barList), 1, -1 do
+                local c = barList[i]
+                table.remove(barList, i)
+                if c and (not isDestroyed or not isDestroyed(c)) then
+                    Detach(c)
+                    c:Destroy()
+                end
+            end
+            thumb = nil
+        end
+
+        local prevViewportDestroy = viewport.OnDestroy
+        viewport.OnDestroy = function(self)
+            scroller:Stop()
+            ClearBar()
+            if prevViewportDestroy then
+                prevViewportDestroy(self)
+            end
+        end
+
+        local function HandleWheel(event)
+            Anim.Ensure(animRoot)
+            local notches = Theme.WheelNotches(event)
+            if notches ~= 0 and maxScroll > 0 then
+                scroller:SetMax(maxScroll, true)
+                scroller:ScrollBy(notches * wheelStep)
+            end
+            return maxScroll > 0 or scrollOpts.consumeWheel == true
+        end
+
+        -- Background wheel area inside the viewport so empty space scrolls too.
+        local wheelArea = Area(list, x, y, w, h, scrollOpts.wheelDepth or d, function(event)
+            if event.Type == 'WheelRotation' then
+                return HandleWheel(event)
+            end
+            return false
+        end)
+
+        local inner = Canvas(content, skin, {
+            wheel = HandleWheel,
+            origin = { x, y },
+            depthBase = depthBase,
+            hiddenBase = hiddenBase,
+        })
+
+        local function RebuildBar()
+            ClearBar()
+            if maxScroll <= 0 or totalH <= 0 then
+                return
+            end
+            local px = Px()
+            thumbH = math.min(bh, math.max(minThumb, bh * (h / totalH)))
+            local T = canvas.T
+            local P = Vector.Parts
+            Solid(barList, bx - 1, b0, 2, bh, barDepth - 1, Argb(T.dim, 0.5))
+            thumb = Picture(barList, bx - 8, b0 - 6, 16, thumbH + 12, barDepth + 1, 'sthumb', function()
+                return P.Tube(T, 'M' .. N(bx) .. ' ' .. N(b0 + 2) .. 'V' .. N(b0 + thumbH - 2), 3, 0.9)
+            end)
+            if thumbShiftVar then
+                local baseOy = math.floor((b0 - 6 - oy0) * px)
+                thumb.Top:Set(function() return panel.Top() + baseOy + thumbShiftVar() end)
+            end
+            UpdateThumb(currentPos)
+
+            local grab = false
+            local hitArea = Area(barList, bx - 9, b0, 18, bh, barDepth + 2, function(event, self)
+                if event.Type == 'WheelRotation' then
+                    return HandleWheel(event)
+                elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
+                    local travel = math.max(1, (bh - thumbH) * px)
+                    local barTopPx = panel.Top() + math.floor((b0 - oy0) * px)
+                    local thumbTopPx = barTopPx + math.floor((bh - thumbH) * (currentPos / maxScroll) * px + 0.5)
+                    local thumbBotPx = thumbTopPx + math.floor(thumbH * px + 0.5)
+                    local offset
+                    if event.MouseY >= thumbTopPx and event.MouseY <= thumbBotPx then
+                        offset = event.MouseY - thumbTopPx
+                    else
+                        offset = math.floor(thumbH * px / 2)
+                        local pos = math.max(0, math.min(maxScroll, (event.MouseY - barTopPx - offset) / travel * maxScroll))
+                        Anim.Ensure(animRoot)
+                        scroller:ScrollTo(pos)
+                    end
+                    grab = { offset = offset, top = barTopPx, travel = travel }
+                    Anim.Boost(scroller, true)
+                    AddInputCapture(self)
+                    return true
+                elseif event.Type == 'MouseMotion' and grab then
+                    local pos = math.max(0, math.min(maxScroll, (event.MouseY - grab.top - grab.offset) / grab.travel * maxScroll))
+                    scroller:Jump(pos)
+                    return true
+                elseif event.Type == 'ButtonRelease' and grab then
+                    grab = false
+                    Anim.Boost(scroller, false)
+                    RemoveInputCapture(self)
+                    return true
+                end
+                return false
+            end)
+            local prevDestroy = hitArea.OnDestroy
+            hitArea.OnDestroy = function(self)
+                if grab then
+                    grab = false
+                    Anim.Boost(scroller, false)
+                    RemoveInputCapture(self)
+                end
+                if prevDestroy then
+                    prevDestroy(self)
+                end
+            end
+        end
+
+        local region = {
+            viewport = viewport,
+            content = content,
+            canvas = inner,
+            scroller = scroller,
+            wheelArea = wheelArea,
+            barList = barList,
+            origin = { x, y },
+        }
+
+        function region:SetContentHeight(newTotalH, reset)
+            totalH = math.max(0, newTotalH or 0)
+            maxScroll = math.max(0, totalH - h)
+            scroller:SetMax(maxScroll, true)
+            if reset then
+                scroller:Jump(0)
+            else
+                local clamped = math.max(0, math.min(maxScroll, currentPos))
+                scroller:Jump(clamped)
+            end
+            RebuildBar()
+        end
+
+        function region:ScrollPos()
+            return currentPos
+        end
+
+        function region:TargetPos()
+            return scroller:Target()
+        end
+
+        function region:MaxScroll()
+            return maxScroll
+        end
+
+        function region:Jump(pos)
+            scroller:SetMax(maxScroll, true)
+            scroller:Jump(pos)
+        end
+
+        function region:ScrollTo(pos)
+            Anim.Ensure(animRoot)
+            scroller:SetMax(maxScroll, true)
+            scroller:ScrollTo(pos)
+        end
+
+        function region:ScrollBy(delta)
+            Anim.Ensure(animRoot)
+            scroller:SetMax(maxScroll, true)
+            scroller:ScrollBy(delta)
+        end
+
+        function region:EnsureVisible(topY, itemH)
+            local bottomY = topY + (itemH or 0)
+            if topY < currentPos then
+                scroller:Jump(topY)
+            elseif bottomY > currentPos + h then
+                scroller:Jump(bottomY - h)
+            end
+        end
+
+        function region:OnWheel(event)
+            return HandleWheel(event)
+        end
+
+        function region:Destroy()
+            scroller:Stop()
+            ClearBar()
+        end
+
+        return region
+    end
+
     canvas.Depth, canvas.Pin, canvas.Picture, canvas.Solid = Depth, Pin, Picture, Solid
     canvas.Tabs, canvas.Button, canvas.Chip = Tabs, Button, Chip
     canvas.Text, canvas.Area, canvas.Clear, canvas.Sign = Text, Area, Clear, SignAt
+    canvas.ScrollArea = ScrollArea
+    canvas.origin = { ox0, oy0 }
     return canvas
 end

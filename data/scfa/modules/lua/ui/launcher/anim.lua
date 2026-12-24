@@ -178,6 +178,15 @@ function Attach(root)
     end
 end
 
+--- Attaches a motion driver to `root` only when no live driver exists.
+function Ensure(root)
+    if DriverAlive() or not root then
+        return false
+    end
+    Attach(root)
+    return true
+end
+
 -- Until this time (GetSystemTimeSeconds) tweens land at once unless opts.always: a launcher built again for the
 -- battle's load shows what was already on screen, so its pages and rows must not come in a second time.
 local quietUntil = 0
@@ -255,7 +264,7 @@ end
 --- Critically-damped spring smooth scroll position in `[0, max]` driving `onApply(current)`.
 function SmoothScroll(key, onApply, opts)
     opts = opts or {}
-    local omega = opts.speed or 15
+    local omega = opts.speed or 12
     local epsilon = opts.epsilon or 0.004
     local current = 0
     local target = 0
