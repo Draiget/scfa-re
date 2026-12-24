@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "f3bd765fb9c6f0f3a84efc4a64d074fb5518f621",
+  "commit": "b3aeb3ec849b4a612e4e514fd916656ada699e06",
   "areas": [
     {
       "name": "Speed",
@@ -535,6 +535,13 @@
           ],
           "pulls": [
             1022
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The minimap takes less processor time at high frame rates: it is redrawn 60 times a second at most (console: ren_MinimapFps, 0 for every frame).",
+          "commits": [
+            "b3aeb3ec8"
           ]
         }
       ]

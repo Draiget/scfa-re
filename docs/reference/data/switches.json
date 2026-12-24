@@ -6434,6 +6434,19 @@
   },
   {
    "names": [
+    "ren_MinimapFps"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "60",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "How many times a second the minimap is drawn anew; on the frames between, the picture kept from its last draw is shown again. The main camera's outline on it stays on every frame, and a change of the minimap's own camera or place draws it at once. A game slower than the number draws it every frame. In a battle on a GTX 1060 at 112-123 frames a second the frame thread spends 0.32-0.34 ms a frame in the minimap pass with 60, 0.21 ms with 30, and 0.52 ms with 0, which draws every frame as before",
+   "group": "Interface drawing"
+  },
+  {
+   "names": [
     "ren_MinimapRanges"
    ],
    "kind": "console variable",
