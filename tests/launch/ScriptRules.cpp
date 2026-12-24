@@ -949,6 +949,7 @@ namespace
     R"(|cmake/launch/disk\.cmake scfa_ask_git_there ARGN)"                           // one command of git
     R"(|cmake/launch/with\.cmake (_scfa_with_merge who|scfa_start_with line))" // six variables; what somebody typed
     R"(|cmake/launch/lint\.cmake _scfa_lint_apply parts)"                // the lines of one file, and its last one
+    R"(|cmake/launch/plan\.cmake _scfa_plan_ask ARGN)" // the planner and its files: a snapshot for each configuration
     R"(|cmake/launch/commands/package\.cmake scfa_release_package ARGN)" // the settings that somebody typed
     R"(|cmake/launch/commands/update\.cmake scfa_print_versions master)"
     R"(|cmake/launch/disk\.cmake scfa_clean_listed (files|ccache))"    // a folder for each preset, and five of tmp/

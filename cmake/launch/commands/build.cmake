@@ -8,8 +8,8 @@
 # Arguments: How and which part: `scfa help` has the words. Without a part it
 #            builds the game and the server; `all` is every part that is built
 #            on this system; `changed` alone is the programs that the change
-#            against upstream's master reaches, by `check --plan`, and all of
-#            them where the plan does not bound the change.
+#            against upstream's master reaches, by the plan that `check` can
+#            print, and all of them where the plan does not bound the change.
 #            `build profile headless` is the game that `profile` records with.
 #            What only tests need is built by `test <how> -N`, which then lists
 #            the tests and runs none.

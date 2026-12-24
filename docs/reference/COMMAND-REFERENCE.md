@@ -201,8 +201,8 @@ Runs:      `cmake --preset`, which configures the build folder, then
 Arguments: How and which part: `scfa help` has the words. Without a part it
            builds the game and the server; `all` is every part that is built
            on this system; `changed` alone is the programs that the change
-           against upstream's master reaches, by `check --plan`, and all of
-           them where the plan does not bound the change.
+           against upstream's master reaches, by the plan that `check` can
+           print, and all of them where the plan does not bound the change.
            `build profile headless` is the game that `profile` records with.
            What only tests need is built by `test <how> -N`, which then lists
            the tests and runs none.
@@ -253,6 +253,22 @@ Arguments: The names of parts, to run only those, whatever changed. The
                                            it left upstream's master
                           --head <commit>  and ends there, not at the files as
                                            they are now
+                          --graph <configuration>=<build folder>
+                                           plans nothing and writes what that
+                                           folder knows into build/plan/graphs,
+                                           for the commit that the checkout
+                                           holds: a workflow keeps it for the
+                                           plans of later changes
+                          --same <build folder>=<build folder>
+                                           plans nothing and compares what the
+                                           programs that play recorded games
+                                           are made of in two build folders of
+                                           one commit: the objects they link
+                                           and their order, each command, what
+                                           the simulation registers, what the
+                                           program without a window imports.
+                                           For a build option that must change
+                                           none of it (SCFA_SIM_ALONE)
            --quick        while you work: the short parts, and the tests that
                           the plan names, in the dev build. No proof for a
                           merge: its last lines name what it left out

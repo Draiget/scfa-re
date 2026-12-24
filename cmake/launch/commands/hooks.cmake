@@ -28,7 +28,7 @@
 
 include("${SCFA_ROOT}/cmake/launch/plan.cmake")
 
-set(SCFA_HOOK_MARK "# scfa-re pre-push hook, written by `scfa hooks install`; `scfa hooks uninstall` deletes it.")
+set(SCFA_HOOK_MARK "# Made by `scfa hooks install` for git's pre-push, and deleted by `scfa hooks uninstall`.")
 
 # Sets <out> to the hook's text. It hands each branch that git names to the command, which decides; in a commit before
 # the command, or in another repository that shares the folder of hooks, it does nothing.
@@ -100,7 +100,13 @@ function(scfa_hooks_uninstall)
   else()
     scfa_print("> delete ${file}")
     if(NOT SCFA_DRY_RUN)
-      file(REMOVE "${file}")
+      # The helper deletes only a file whose first lines say that a command of ours made it.
+      get_filename_component(folder "${file}" DIRECTORY)
+      scfa_delete(kept "${folder}" "${file}")
+      if(kept)
+        message("${kept}")
+        scfa_exit(1)
+      endif()
     endif()
   endif()
 endfunction()
