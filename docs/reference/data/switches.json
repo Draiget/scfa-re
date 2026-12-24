@@ -5152,7 +5152,7 @@
    "default": "1",
    "startup": "`/con`, and Options > Video > Fast scaling",
    "applies": "live",
-   "text": "Android only. With `ren_RenderScale` on Automatic (0), one bilinear pass brings the scaled world to the screen, clamped to the view's texels, in place of the upscale, its sharpening, FXAA and the `ren_Sharpen`/`ren_Grade` pass and their copies of the whole view; `ren_Sharpen` (at most Low, 0.25) eases the phase between texel centres instead. Only while `ren_Fxaa` is 0 or 1, `ren_Sharpen` is 0 to 0.25, `ren_Taa` and `ren_Grade` are off and `ren_RenderScaleSharpness` is not negative (`CanUseFastScale`); any other setting, or a device that can't make the program, keeps the usual passes. The log names the passes at each change (`Render scale: one pass (Fast scaling), world WxH, screen WxH`). 0: the usual passes",
+   "text": "Android only. With a world drawn smaller than the view (`ren_RenderScale` 0, Automatic, or below 1), one bilinear pass brings the scaled world to the screen, clamped to the view's texels, in place of the upscale, its sharpening, FXAA and the `ren_Sharpen`/`ren_Grade` pass and their copies of the whole view; `ren_Sharpen` (at most Low, 0.25) eases the phase between texel centres instead. Only while `ren_Fxaa` is 0 or 1, `ren_Sharpen` is 0 to 0.25, `ren_Taa` and `ren_Grade` are off and `ren_RenderScaleSharpness` is not negative (`CanUseFastScale`); any other setting, or a device that can't make the program, keeps the usual passes. The log names the passes at each change (`Render scale: one pass (Fast scaling), world WxH, screen WxH`). 0: the usual passes",
    "group": "Sharpness and frame rate"
   },
   {

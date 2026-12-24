@@ -22666,6 +22666,22 @@
   {
    "state": "user",
    "class": null,
+   "name": "Touch_ReadsRightButton",
+   "help": "Touch_ReadsRightButton(handler) - whether a control's handler of a click reads the right button (event.Modifiers.Right), so that a finger's rest on the control is a right click also while its tip shows. False for what is no script function. Engine addition (issue #480).",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "handler"
+    }
+   ],
+   "returns": [],
+   "signature": "help",
+   "file": "src/moho/ui/TouchLayer.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "Touch_Screen",
    "help": "Touch_Screen() - whether the game takes a touch screen's fingers itself, as on a phone, so that the touch schemes (Touch_SetScheme) apply. Engine addition (issue #480).",
    "origin": "scfa-re",

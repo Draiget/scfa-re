@@ -2,7 +2,21 @@
 
 # Lua: `Touch_` functions
 
-5 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+6 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+
+## Touch_ReadsRightButton
+
+```lua
+Touch_ReadsRightButton( handler )
+```
+
+*Interface · since next release · [source](../../../src/moho/ui/TouchLayer.cpp)*
+
+Whether a control's handler of a click reads the right button (event.Modifiers.Right), so that a finger's rest on the control is a right click also while its tip shows. False for what is no script function. Engine addition (issue #480).
+
+**Arguments**
+
+1. **handler**
 
 ## Touch_Screen
 
