@@ -36,6 +36,7 @@
 #else
 #include <linux/filter.h>
 #include <linux/seccomp.h>
+#include <poll.h>
 #include <sched.h>
 #include <sys/ioctl.h>
 #include <sys/prctl.h>
@@ -641,6 +642,14 @@ TEST(
   if (listener < 0) {
     viewer.join();
     FAIL() << "the system gives no listener for a filter";
+  }
+  pollfd asks{.fd = listener, .events = POLLIN, .revents = 0};
+  while (::poll(&asks, 1, 100) == 0 && child >= 0) { // until it stands at its start, or could not be made at all
+  }
+  if (child < 0) {
+    viewer.join();
+    (void)::close(listener);
+    FAIL() << "the system makes no child";
   }
   seccomp_notif held{};
   ASSERT_EQ(::ioctl(listener, SECCOMP_IOCTL_NOTIF_RECV, &held), 0) << std::strerror(errno);
