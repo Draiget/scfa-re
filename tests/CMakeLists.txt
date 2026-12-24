@@ -46,6 +46,13 @@ set_target_properties(scfa_lobby_wire_tests PROPERTIES FOLDER "Tests/Net")
 add_test(NAME lobby_wire COMMAND scfa_lobby_wire_tests)
 set_tests_properties(lobby_wire PROPERTIES LABELS "Net")
 
+# Who simulates and who carries whom in a game where the slower PCs are carried (moho/net/CarryChoice.h, issue #722).
+add_executable(scfa_carry_choice_tests EXCLUDE_FROM_ALL net/CarryChoiceTests.cpp)
+target_link_libraries(scfa_carry_choice_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_carry_choice_tests PROPERTIES FOLDER "Tests/Net")
+add_test(NAME carry_choice COMMAND scfa_carry_choice_tests)
+set_tests_properties(carry_choice PROPERTIES LABELS "Net")
+
 # A multiplayer save passed over the lobby link to a player who hasn't got it (moho/net/SessionSave.cpp, issue #576):
 # host and player in one process.
 add_executable(scfa_session_save_transfer_tests EXCLUDE_FROM_ALL net/SessionSaveTransferTests.cpp)
@@ -182,6 +189,15 @@ set_target_properties(scfa_repeated_state_tests PROPERTIES FOLDER "Tests/Render"
 add_test(NAME repeated_state COMMAND scfa_repeated_state_tests)
 set_tests_properties(repeated_state PROPERTIES LABELS "Render")
 
+# Added in our engine implementation (ren_RenderScaleFps): the share of the view the world is drawn at follows the
+# frame rate (src/scfa/gal/backends/common/DynamicResolution.h), header-only, no device.
+add_executable(scfa_dynamic_resolution_tests EXCLUDE_FROM_ALL gal/DynamicResolutionTests.cpp)
+target_include_directories(scfa_dynamic_resolution_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_dynamic_resolution_tests PRIVATE gtest_main)
+set_target_properties(scfa_dynamic_resolution_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME dynamic_resolution COMMAND scfa_dynamic_resolution_tests)
+set_tests_properties(dynamic_resolution PROPERTIES LABELS "Render")
+
 # Added in our engine implementation: the stable shadow box (ren_ShadowStable) and the ground outside the view
 # that shades it (ren_ShadowGround), pure maths with no device.
 add_executable(scfa_shadow_fit_tests EXCLUDE_FROM_ALL render/ShadowStableFitTests.cpp render/ShadowCasterRegionTests.cpp)
@@ -191,6 +207,19 @@ set_target_properties(scfa_shadow_fit_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME shadow_stable_fit COMMAND scfa_shadow_fit_tests)
 set_tests_properties(shadow_stable_fit PROPERTIES LABELS "Render")
 
+# Added in our engine implementation (ren_HiddenUnits): units behind the ground. Which materials count and the pass's
+# constants, and the real HLSL on a software Direct3D 11 device (WARP) over frames whose ground and units are placed
+# by hand (src/moho/render/HiddenUnitsShader.h).
+#
+#   cmake --build --preset clang-x64-release --target scfa_hidden_units_tests
+add_executable(scfa_hidden_units_tests EXCLUDE_FROM_ALL render/HiddenUnitsTests.cpp render/HiddenUnitsShaderTests.cpp)
+target_include_directories(scfa_hidden_units_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_hidden_units_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_hidden_units_tests PRIVATE gtest_main d3d11 d3dcompiler)
+set_target_properties(scfa_hidden_units_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME hidden_units COMMAND scfa_hidden_units_tests)
+set_tests_properties(hidden_units PROPERTIES LABELS "Render")
+
 # Added in our engine implementation: the interface's bulk copy of retained quads (ui_BulkReplay) flushes where one
 # at a time would. Header only.
 add_executable(scfa_append_capped_tests EXCLUDE_FROM_ALL render/AppendCappedTests.cpp)
@@ -199,6 +228,15 @@ target_link_libraries(scfa_append_capped_tests PRIVATE gtest_main)
 set_target_properties(scfa_append_capped_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME append_capped COMMAND scfa_append_capped_tests)
 set_tests_properties(append_capped PROPERTIES LABELS "Render")
+
+# Added in our engine implementation (ren_ShieldRipples): where a wave on a shield dome enters a dome overlapping it.
+# Header only.
+add_executable(scfa_shield_ripple_tests EXCLUDE_FROM_ALL render/ShieldRippleMathTests.cpp)
+target_include_directories(scfa_shield_ripple_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_shield_ripple_tests PRIVATE gtest_main)
+set_target_properties(scfa_shield_ripple_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME shield_ripple_math COMMAND scfa_shield_ripple_tests)
+set_tests_properties(shield_ripple_math PROPERTIES LABELS "Render")
 
 # Added in our engine implementation (issue #553): the Visual preset's decisions (src/moho/render/VisualPreset.cpp):
 # weak graphics cards, the preset table and the preset a profile matches. No device, no Lua.

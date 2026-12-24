@@ -118,9 +118,52 @@ namespace scfa::server
   CServerViews::~CServerViews()
   {
     Uninstall();
+    if (mDigestFile != nullptr) {
+      std::fclose(mDigestFile);
+    }
     if (mEffects) {
       moho::gEffectOpHook = nullptr; // enabled but never installed
     }
+  }
+
+  bool CServerViews::WriteViewDigests(
+    const std::string& path
+  )
+  {
+    mDigestFile = std::fopen(path.c_str(), "wb");
+    if (mDigestFile == nullptr) {
+      return false;
+    }
+    std::fputs("beat,army,kind,fresh,bytes,hash\n", mDigestFile);
+    return true;
+  }
+
+  void CServerViews::NoteQueued(
+    const char kind,
+    const std::size_t army,
+    const std::uint32_t beat,
+    const bool fresh,
+    const std::span<const std::uint8_t> bytes
+  )
+  {
+    if (mDigestFile == nullptr) {
+      return;
+    }
+    std::uint64_t hash = 0xcbf29ce484222325ull;
+    for (const std::uint8_t byte : bytes) {
+      hash = (hash ^ byte) * 0x100000001b3ull;
+    }
+    const std::scoped_lock lock(mDigestLock); // views are encoded on several threads
+    std::fprintf(
+      mDigestFile,
+      "%u,%zu,%c,%d,%zu,%016llx\n",
+      beat,
+      army,
+      kind,
+      fresh ? 1 : 0,
+      bytes.size(),
+      static_cast<unsigned long long>(hash)
+    );
   }
 
   void CServerViews::Install()
@@ -373,6 +416,21 @@ namespace scfa::server
         mCommandBytes.fetch_add(lanes.commands->size(), std::memory_order_relaxed);
         mCommandLanes.fetch_add(lanes.commands->empty() ? 0u : 1u, std::memory_order_relaxed);
       }
+      if (mDigestFile != nullptr) {
+        // The lanes one by one, so a difference between two hosts names its lane.
+        const std::uint32_t beat = ViewBeat();
+        NoteQueued('F', army, beat, lanes.fresh, lanes.frame.Bytes());
+        NoteQueued('A', army, beat, lanes.fresh, lanes.armies.Bytes());
+        NoteQueued('G', army, beat, lanes.fresh, lanes.grids.Bytes());
+        NoteQueued('P', army, beat, lanes.fresh, lanes.poses->Bytes());
+        if (const auto receiver = mEffectReceivers.find(army); effectsWritten && receiver != mEffectReceivers.end()) {
+          NoteQueued('E', army, beat, lanes.fresh, receiver->second.lane);
+        }
+        NoteQueued('K', army, beat, lanes.fresh, later[0]);
+        NoteQueued('D', army, beat, lanes.fresh, later[1]);
+        NoteQueued('S', army, beat, lanes.fresh, later[2]);
+        NoteQueued('H', army, beat, lanes.fresh, later[4]);
+      }
       mDecalBytes.fetch_add(later[1].size(), std::memory_order_relaxed);
       mSoundBytes.fetch_add(later[2].size(), std::memory_order_relaxed);
       if (lanes.fresh && army < mDecalLanes.size()) {
@@ -380,6 +438,7 @@ namespace scfa::server
         mWholeDecalsAndSounds.fetch_or(std::uint32_t{1} << army, std::memory_order_relaxed);
       }
     }
+    NoteQueued('v', army, ViewBeat(), lanes.fresh, message);
     mNet.QueueView(player->second, std::move(message), lanes.fresh);
     if (lanes.check) {
       std::vector<std::uint8_t> check;
@@ -390,6 +449,7 @@ namespace scfa::server
       std::memcpy(hashes, &lanes.frameHash, sizeof(std::uint64_t));
       std::memcpy(hashes + sizeof(std::uint64_t), &lanes.teamHash, sizeof(std::uint64_t));
       checkWriter.Bytes(hashes, sizeof(hashes));
+      NoteQueued('c', army, ViewBeat(), lanes.fresh, check);
       mNet.QueueView(player->second, std::move(check));
     }
   }
@@ -401,9 +461,11 @@ namespace scfa::server
     // #178: the frames' headers carry the game speed and the server's clock for the clients' beat clocks.
     SetFrameClock(
       mFrameSimRate.load(std::memory_order_relaxed),
-      static_cast<std::uint32_t>(
-        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - mStart).count()
-      )
+      mBeatClock
+        ? static_cast<std::uint32_t>(sim.mCurBeat) * 100u
+        : static_cast<std::uint32_t>(
+            std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - mStart).count()
+          )
     );
     // Plan WP9.1 step 3: the beat's effect ops, for its views' effects lanes. Ops the sim makes from here on (the next
     // beat's, while these views are built) go into the next beat's.
@@ -439,7 +501,7 @@ namespace scfa::server
         });
       }
     }
-    GatherDecalsAndSounds(sim);                 // interns names and sounds: before the session tables go
+    GatherDecalsAndSounds(sim); // interns names and sounds: before the session tables go
     GatherOwnPaths(sim);
     mBeatPausedBy = sim.mPausedByCommandSource; // for the beat's state lane
     mBeatTicked = sim.mAdvancedThisTick;
@@ -456,6 +518,7 @@ namespace scfa::server
       writer.Bytes(record.Bytes().data(), record.Bytes().size());
       mTableBytes.fetch_add(message.size(), std::memory_order_relaxed);
       mTableRecords.fetch_add(1u, std::memory_order_relaxed);
+      NoteQueued('t', 99u, ViewBeat(), false, message);
       for (const auto& [army, uid] : mPlayers) {
         mNet.QueueView(uid, message);
       }
@@ -799,6 +862,7 @@ namespace scfa::server
         writer.Varint(beat);
         writer.Varint(lane.Bytes().size());
         writer.Bytes(lane.Bytes().data(), lane.Bytes().size());
+        NoteQueued('l', army, static_cast<std::uint32_t>(beat), false, message);
         mNet.QueueView(uid, std::move(message));
       }
     });

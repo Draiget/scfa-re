@@ -26,10 +26,10 @@ namespace scfa::gal
   class RenderProfiler
   {
   public:
-    // Room for every pass and scope in src/ (about 84 region and 31 counter names in 2026-12) with headroom; a name
-    // past the limit is added to the last slot.
-    static constexpr std::uint32_t kMaxRegions = 128U;
-    static constexpr std::uint32_t kMaxCounters = 64U;
+    // Room for every pass and scope a game opens (more than 128 region and 64 counter names by 2026-12-24) with
+    // headroom; a name past the limit is added to the last slot, which makes that slot's numbers wrong.
+    static constexpr std::uint32_t kMaxRegions = 256U;
+    static constexpr std::uint32_t kMaxCounters = 128U;
     static constexpr std::uint32_t kMaxReportHooks = 4U;
 
     /** True when SCFA_GPU_PROFILE is set (read once). */

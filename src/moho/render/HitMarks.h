@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <future>
 #include <memory>
 #include <unordered_map>
 #include <vector>
@@ -121,6 +122,16 @@ namespace moho
       std::int32_t goneAt;
       float low = 0.0f; // the heights of the ground it lies on, once looked up (high under low until then)
       float high = -1.0f;
+      std::uint32_t born = 0U; // which mark this is: its place in mRecords is taken again once it is gone
+      bool live = false;
+    };
+
+    /** Which marks' ground overlaps (HitMarkOverlaps), by place in mRecords, and which mark each place held then. */
+    struct Lists
+    {
+      std::vector<std::uint32_t> born;
+      std::vector<std::uint32_t> starts;
+      std::vector<std::uint32_t> listed;
     };
 
     /** Drops the marks whose time is over, those of another game, and those a rewound replay hasn't made yet. */
@@ -138,7 +149,13 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuBuffer> mMarks;
     std::shared_ptr<scfa::gal::GpuBuffer> mDepth; // the view's depth, a value per pixel, then the ground's colours
     std::uint32_t mDepthCapacity = 0U;
-    std::vector<Record> mRecords;
+    std::vector<Record> mRecords; // a mark keeps its place while it lives; places of marks gone are in mFree
+    std::vector<std::uint32_t> mFree;
+    std::size_t mLive = 0U;
+    std::uint32_t mBorn = 0U;
+    Lists mLists;                    // the last search that finished
+    std::future<Lists> mListsComing; // a search running on another thread, from a copy of the marks
+    bool mListsStale = true;         // a mark was added, widened or taken out since the last search started
     std::unordered_map<std::uint64_t, std::int32_t> mSeen; // where a scorch was laid, until the tick it is gone
     std::int32_t mTidiedAt = -1;
     const void* mSession = nullptr;
