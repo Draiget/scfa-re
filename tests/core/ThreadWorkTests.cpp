@@ -564,10 +564,12 @@ namespace
   {
     siginfo_t info{};
     EXPECT_EQ(::waitid(P_PID, static_cast<id_t>(child), &info, WEXITED | WNOWAIT), 0);
-    const std::optional<std::string> end = platform::posix::EndOf(child);
+    const std::optional<platform::posix::End> end = platform::posix::EndOf(child);
     EXPECT_TRUE(end.has_value());
     EXPECT_EQ(::waitpid(child, nullptr, WNOHANG), -1) << "it is still there";
-    return end.value_or("");
+    EXPECT_EQ(platform::posix::EndOf(child).value_or(platform::posix::End{.what = "it runs"}).what, "");
+    EXPECT_EQ(end && !end->began, end && end->what.starts_with("it did not start"));
+    return end ? end->what : "it runs";
   }
 } // namespace
 

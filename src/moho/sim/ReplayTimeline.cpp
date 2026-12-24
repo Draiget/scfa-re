@@ -12,7 +12,6 @@
 #include <vector>
 
 #include <sys/resource.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
 #include "platform/posix/SystemPosix.h"
@@ -32,6 +31,7 @@
 #include <stdexcept>
 #include <system_error>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <Windows.h>
@@ -611,6 +611,9 @@ namespace moho
 #if !SCFA_PLATFORM_WINDOWS
     // The Linux client (issue #255): the hidden process's id; PR_SET_PDEATHSIG ends it with the game.
     pid_t sPreparePid = 0;
+    // Killed, and its end not yet heard of: a slow disk can hold up even that, so nobody waits for it. Later beats ask
+    // for its end, and the next one starts after it. When the game ends first, the system takes it over.
+    bool sPrepareStopped = false;
 #else
     HANDLE sPrepareJob = nullptr;
     HANDLE sPrepareProcess = nullptr;
@@ -623,6 +626,29 @@ namespace moho
       return KeyframeDirectory() / "prepared";
     }
 
+#if !SCFA_PLATFORM_WINDOWS
+    /**
+     * Whether the hidden process runs and may go on; never waits for it. One that has ended is forgotten: its id is
+     * free for a process started later, which must get no signal. Windows' handle holds the id until it is closed.
+     */
+    bool PreparationRuns()
+    {
+      if (sPreparePid <= 0) {
+        return false;
+      }
+      const std::optional<platform::posix::End> end = platform::posix::EndOf(sPreparePid);
+      if (!end) {
+        return !sPrepareStopped;
+      }
+      sPreparePid = 0;
+      const bool stopped = std::exchange(sPrepareStopped, false);
+      if (!end->what.empty() && (!stopped || !end->began)) {
+        scfa::Warnf("Replay timeline: no more keyframes are prepared ahead: %s", end->what.c_str());
+      }
+      return false;
+    }
+#endif
+
     void StopKeyframePreparation()
     {
       sPrepareStartDue = false;
@@ -632,10 +658,9 @@ namespace moho
         sPrepareScanning = false;
       }
 #if !SCFA_PLATFORM_WINDOWS
-      if (sPreparePid > 0) {
+      if (PreparationRuns()) {
         (void)::kill(sPreparePid, SIGKILL);
-        (void)::waitpid(sPreparePid, nullptr, 0);
-        sPreparePid = 0;
+        sPrepareStopped = true;
       }
 #else
       if (sPrepareProcess != nullptr) {
@@ -651,30 +676,13 @@ namespace moho
 #endif
     }
 
-#if !SCFA_PLATFORM_WINDOWS
-    /**
-     * Whether the hidden process runs. One that has ended is forgotten: its id is free for a process started later,
-     * which StopKeyframePreparation's kill would hit. Windows' handle holds the id until it is closed.
-     */
-    bool PreparationRuns()
-    {
-      if (sPreparePid <= 0) {
-        return false;
-      }
-      const std::optional<std::string> end = platform::posix::EndOf(sPreparePid);
-      if (!end) {
-        return true;
-      }
-      sPreparePid = 0;
-      if (!end->empty()) {
-        scfa::Warnf("Replay timeline: no more keyframes are prepared ahead: %s", end->c_str());
-      }
-      return false;
-    }
-#endif
-
     void StartKeyframePreparation()
     {
+#if !SCFA_PLATFORM_WINDOWS
+      if (PreparationRuns() || sPreparePid > 0) {
+        return; // the one of the last replay is not gone: still due at the next beat
+      }
+#endif
       sPrepareStartDue = false;
       if (!replay_PrepareKeyframes || replay_KeyframeEvery <= 0) {
         return;
@@ -692,6 +700,7 @@ namespace moho
       const std::filesystem::path self(exePath);
       std::error_code ignored;
       const std::filesystem::path directory = PrepareDirectory();
+      std::filesystem::remove_all(directory, ignored); // what a killed one still wrote after the last replay's end
       std::filesystem::create_directories(directory, ignored);
 
       char every[32];
@@ -1248,12 +1257,9 @@ namespace moho
     if (sPrepareStartDue) {
       StartKeyframePreparation();
     }
-#if !SCFA_PLATFORM_WINDOWS
-    (void)PreparationRuns(); // one that did not start is heard of here
-#endif
     // Turned off while it runs: the CPU it uses comes back at once, and what it has written stays.
 #if !SCFA_PLATFORM_WINDOWS
-    if (!replay_PrepareKeyframes && sPreparePid > 0) {
+    if (PreparationRuns() && !replay_PrepareKeyframes) { // asked at each beat: one that did not start is heard of here
 #else
     if (!replay_PrepareKeyframes && sPrepareProcess != nullptr) {
 #endif

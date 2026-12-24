@@ -938,7 +938,7 @@ namespace platform::posix
     constexpr int kNoProgram = 127;
   } // namespace
 
-  std::optional<std::string> EndOf(
+  std::optional<End> EndOf(
     const pid_t child
   )
   {
@@ -947,21 +947,21 @@ namespace platform::posix
     if (ended == 0) {
       return std::nullopt;
     }
-    if (ended < 0 || status == 0) {
-      return "";
+    if (ended < 0 || status == 0) { // below 0: the system took it away without a word, as when SIGCHLD is ignored
+      return End{};
     }
     if (WIFSIGNALED(status)) {
-      return "it was ended by signal " + std::to_string(WTERMSIG(status));
+      return End{.what = "it was ended by signal " + std::to_string(WTERMSIG(status))};
     }
     switch (WEXITSTATUS(status)) {
     case kNotLowered:
-      return "it did not start: the system refused it a lower priority";
+      return End{.began = false, .what = "it did not start: the system refused it a lower priority"};
     case kNoFolder:
-      return "it did not start: its folder could not be opened";
+      return End{.began = false, .what = "it did not start: its folder could not be opened"};
     case kNoProgram:
-      return "it did not start: the program could not be run";
+      return End{.began = false, .what = "it did not start: the program could not be run"};
     default:
-      return "it ended with status " + std::to_string(WEXITSTATUS(status));
+      return End{.what = "it ended with status " + std::to_string(WEXITSTATUS(status))};
     }
   }
 

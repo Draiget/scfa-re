@@ -136,12 +136,18 @@ namespace platform::posix
   [[nodiscard]] std::expected<pid_t, std::string>
   StartBehind(const std::string& program, const std::vector<std::string>& arguments, const std::string& folder);
 
+  struct End
+  {
+    bool began = true;
+    std::string what{}; ///< empty after a good end
+  };
+
   /**
-   * @brief How a program of StartBehind has ended: nothing while it runs, an empty text after a good end.
+   * @brief How a program of StartBehind has ended: nothing while it runs.
    *
    * It never waits. After an answer the id is free for another program: ask no more, and send it no signal.
    */
-  [[nodiscard]] std::optional<std::string> EndOf(pid_t child);
+  [[nodiscard]] std::optional<End> EndOf(pid_t child);
 
   /** @brief The calling thread's name and the priority the system gives it, for the log. */
   [[nodiscard]] std::string ThreadWorkText();

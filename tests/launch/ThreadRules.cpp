@@ -1132,6 +1132,30 @@ namespace
     }
     return {};
   }
+  /** The game asks how another program has ended and never waits for it: a slow disk would hold up the frame. */
+  Breaches GameWaitsForNoProgram(
+    const Texts& texts
+  )
+  {
+    Breaches breaches;
+    for (const auto& [file, text] : texts) {
+      if (!file.starts_with("src/moho/"))
+        continue;
+      for (const Token& token : Tokens(text)) {
+        if (token.text == "waitpid" || token.text == "waitid") {
+          breaches.push_back(
+            {file,
+             token.line,
+             "the game calls " + token.text,
+             "it can wait for another program without an end, and the frame with it",
+             "Ask platform::posix::EndOf at each beat or frame"}
+          );
+        }
+      }
+    }
+    return breaches;
+  }
+
   const Texts& Engine()
   {
     static const Texts texts = [] {
@@ -1501,6 +1525,33 @@ private:
       ),
       "src/platform/posix/SystemPosix.h",
       "is not below it"
+    );
+  }
+
+  TEST(
+    ThreadRules,
+    TheGameWaitsForNoOtherProgram
+  )
+  {
+    const Breaches breaches = GameWaitsForNoProgram(Engine());
+    EXPECT_TRUE(breaches.empty()) << Tell(breaches);
+  }
+
+  TEST(
+    ThreadRules,
+    TheGameWaitsForNoOtherProgram_FindsEachMistake
+  )
+  {
+    ExpectFound(
+      GameWaitsForNoProgram,
+      Planted(
+        Engine(),
+        "src/moho/sim/ReplayTimeline.cpp",
+        "        sPrepareStopped = true;",
+        "        (void)::waitpid(sPreparePid, nullptr, 0);"
+      ),
+      "src/moho/sim/ReplayTimeline.cpp",
+      "the game calls waitpid"
     );
   }
 } // namespace
