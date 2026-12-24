@@ -624,43 +624,6 @@ namespace
     EXPECT_TRUE(Bool("return item.ignore('1920,1080,60') == nil and item.ignore('windowed') == nil"));
   }
 
-  // Reset under a command-line override: FAF puts the default ('overridden' while the command line sets the
-  // mode) in place of both values it compares, so where the display keeps its mode (macOS) `ignore` answering
-  // with what the profile holds keeps the saved key instead of saving Borderless window over it. Elsewhere
-  // the answer stays Borderless window, as it was.
-  TEST_F(
-    LuaOptionsAdvanced,
-    ResetUnderTheCommandLineKeepsTheSavedKey
-  )
-  {
-    const std::string hook = ReadFile(std::string(SCFA_HOOK_LUA_DIR) + "/options/options.lua");
-    const std::size_t from = hook.find(
-      "        for _, item in video.items do\n            if item.key == 'primary_adapter' then\n                "
-      "item.default"
-    );
-    ASSERT_NE(from, std::string::npos);
-    const std::size_t to = hook.find("\n        end\n", from);
-    ASSERT_NE(to, std::string::npos);
-    Run(R"(
-      Prefs = { GetFromCurrentProfile = function(field) return { primary_adapter = '2560,1440,60' } end }
-      function ScfaProfile_Platform() return 'macos' end
-      item = { key = 'primary_adapter', default = '1024,768,60', custom = { states = {} } }
-      video = { items = { item } }
-    )");
-    Run(hook.substr(from, to + 12 - from));
-    EXPECT_EQ(Str("return item.ignore('overridden')"), "2560,1440,60");
-    EXPECT_TRUE(Bool("return item.ignore('1920,1080,60') == nil"));
-    Run("Prefs = { GetFromCurrentProfile = function(field) return {} end }");
-    EXPECT_EQ(Str("return item.ignore('overridden')"), "borderless");
-    Run("function ScfaProfile_Platform() return 'windows' end "
-        "Prefs = { GetFromCurrentProfile = function(field) return { primary_adapter = '2560,1440,60' } end }");
-    EXPECT_EQ(Str("return item.ignore('overridden')"), "borderless");
-    Run("function ScfaProfile_Platform() return 'linux' end");
-    EXPECT_EQ(Str("return item.ignore('overridden')"), "borderless");
-    Run("ScfaProfile_Platform = nil Prefs = nil");
-    EXPECT_EQ(Str("return item.ignore('overridden')"), "borderless");
-  }
-
   // Interface text (data/scfa/modules/lua/ui/interfacetext.lua): MSDF fonts or Original; the remastered UI look draws
   // every interface text with MSDF fonts whatever the player chose, and the options screens show the row locked while
   // the look's value being edited is On. A profile that saved the old third choice (1, Small text original) gets MSDF

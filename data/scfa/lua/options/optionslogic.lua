@@ -58,11 +58,6 @@ end
 local scfaMsaaKey = 'antialiasing'
 local scfaMsaaDropped = false
 
--- The Primary Adapter size chosen on the open options screen but not applied yet (set through SetValue below).
--- A rebuilt list (a display changed under the dialog, `SetupPrimaryAdapterSettings`) may no longer offer it:
--- it stays listed until Apply saves it or the dialog is cancelled, never saved by the rebuild itself.
-local scfaPendingPrimaryAdapter = nil
-
 local function ScfaMsaaEntry(video)
     local getModes = rawget(_G, 'GetAntiAliasingOptions')
     local modes = getModes and getModes() or {}
@@ -519,9 +514,6 @@ do
 
     local baseSetValue = SetValue
     function SetValue(optionKey, value, skipUpdate)
-        if optionKey == 'primary_adapter' and type(value) == 'string' then
-            scfaPendingPrimaryAdapter = value
-        end
         if optionKey == scfaMsaaKey then
             GetOptionsData()
             if scfaMsaaDropped then
@@ -547,27 +539,7 @@ do
         if states then
             newDefault = ScfaStoredKey(states[scfaDevice.class])
         end
-        if optionKey == 'primary_adapter' and scfaPendingPrimaryAdapter ~= nil
-            and type(newCustomData) == 'table' and type(newCustomData.states) == 'table' then
-            local listed = false
-            for _, state in newCustomData.states do
-                listed = listed or state.key == scfaPendingPrimaryAdapter
-            end
-            if not listed then
-                local width, height = string.match(scfaPendingPrimaryAdapter, '^(%d+),(%d+),')
-                table.insert(newCustomData.states, {
-                    text = width and (width .. 'x' .. height) or scfaPendingPrimaryAdapter,
-                    key = scfaPendingPrimaryAdapter,
-                })
-            end
-        end
         return baseSetCustomData(optionKey, newCustomData, newDefault)
-    end
-
-    --- Drops the chosen-but-not-applied Primary Adapter size: the options dialog calls this when it opens, so
-    --- a cancelled dialog leaves nothing behind for the next rebuild to list again.
-    function ScfaClearPendingPrimaryAdapter()
-        scfaPendingPrimaryAdapter = nil
     end
 end
 
@@ -636,9 +608,7 @@ do
             and PutBack() then
             SetFrontEndData(resetField, true)
         end
-        local result = baseApply(startup)
-        scfaPendingPrimaryAdapter = nil -- applied: the profile holds the choice now, no row is owed to it
-        return result
+        return baseApply(startup)
     end
 
     --- In a game that runs, for the engine (CScApp.cpp), when the player comes back from the Android icon's menu.
