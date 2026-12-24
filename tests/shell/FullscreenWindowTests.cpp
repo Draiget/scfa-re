@@ -308,20 +308,34 @@ namespace
       Dispatch();
     }
 
-    // What Windows sends a window for a key, the first time and as the key repeats.
+    // What Windows puts in a window's queue for a key.
+    static void PostKey(
+      HWND const window,
+      const UINT message,
+      const int virtualKey,
+      const LPARAM state
+    )
+    {
+      const auto scanCode = static_cast<LPARAM>(::MapVirtualKeyW(static_cast<UINT>(virtualKey), MAPVK_VK_TO_VSC)) << 16;
+      ASSERT_NE(::PostMessageW(window, message, static_cast<WPARAM>(virtualKey), scanCode | state), FALSE);
+    }
+
     static void Key(
       HWND const window,
       const int virtualKey,
       const bool down
     )
     {
-      const auto scanCode = static_cast<LPARAM>(::MapVirtualKeyW(static_cast<UINT>(virtualKey), MAPVK_VK_TO_VSC)) << 16;
-      (void)::SendMessageW(
-        window,
-        down ? WM_KEYDOWN : WM_KEYUP,
-        static_cast<WPARAM>(virtualKey),
-        scanCode | (down ? 1 : static_cast<LPARAM>(0xC0000001))
-      );
+      PostKey(window, down ? WM_KEYDOWN : WM_KEYUP, virtualKey, down ? 1 : static_cast<LPARAM>(0xC0000001));
+    }
+
+    // A key that is held: Windows says with each repeat that it was down before, whichever window had the keyboard.
+    static void Repeat(
+      HWND const window,
+      const int virtualKey
+    )
+    {
+      PostKey(window, WM_KEYDOWN, virtualKey, 0x40000001);
     }
 
     // The keyboard goes from the game to the log window, or back.
@@ -440,16 +454,22 @@ TEST_F(
   const HWND game = Handle(*mFrame);
 
   // The player opens it with the key and holds that for a moment: it repeats, now in the log window.
-  Key(game, VK_F9, true);
-  Dispatch();
-  log.Show(true);
-  MoveKeyboard(game, log.Handle());
-  for (int turn = 0; turn < 3; ++turn) {
-    Key(log.Handle(), VK_F9, true);
+  for (int repeats = 0; repeats < 4; ++repeats) {
+    Key(game, VK_F9, true);
+    Dispatch();
+    log.Show(true);
+    MoveKeyboard(game, log.Handle());
+    for (int turn = 0; turn < repeats; ++turn) {
+      Repeat(log.Handle(), VK_F9);
+    }
+    Key(log.Handle(), VK_F9, false);
+    Dispatch();
+    EXPECT_TRUE(log.IsShown()) << "held since it opened the window, for " << repeats << " repeats";
+    if (repeats < 3) {
+      log.Show(false);
+      MoveKeyboard(log.Handle(), game);
+    }
   }
-  Key(log.Handle(), VK_F9, false);
-  Dispatch();
-  EXPECT_TRUE(log.IsShown()) << "held since it opened the window";
 
   Key(log.Handle(), VK_F9, true);
   Dispatch();
@@ -468,6 +488,16 @@ TEST_F(
   Key(log.Handle(), 'A', false);
   Dispatch();
   EXPECT_TRUE(log.IsShown());
+
+  // The player goes to another program with the key down.
+  Key(log.Handle(), VK_F9, true);
+  Dispatch();
+  const HWND other = ::GetDesktopWindow();
+  gDisplay.foreground = other;
+  (void)::SendMessageW(log.Handle(), WM_ACTIVATE, WA_INACTIVE, 0);
+  Dispatch();
+  EXPECT_TRUE(log.IsShown());
+  EXPECT_EQ(gDisplay.foreground, other) << "the game came to the front";
 }
 
 TEST_F(

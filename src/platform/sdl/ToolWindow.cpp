@@ -100,11 +100,10 @@ namespace platform::tools
       }
       ImGuiContext* const previous = ImGui::GetCurrentContext();
       ImGui::SetCurrentContext(tool->mContext);
+      // The release of the key that closes the window too: until ImGui hears of it, the key is held for it.
+      (void)ImGui_ImplSDL3_ProcessEvent(&event);
       const bool isKey = event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP;
       const bool closed = isKey && tool->FollowClosingKey(event.key);
-      if (!closed) {
-        (void)ImGui_ImplSDL3_ProcessEvent(&event);
-      }
       ImGui::SetCurrentContext(previous);
       if (closed) {
         return true;
@@ -223,7 +222,8 @@ namespace platform::tools
   // The window closes as the key comes up, not as it goes down. The keyboard then goes to the game, and SDL forgets the
   // keys that are held when it does: a key still down would repeat there as one just pressed, open the window again,
   // and so on for as long as it is held. For the same reason a key that repeats here, held since it opened the window,
-  // does not close it.
+  // does not close it. Only Windows tells SDL's first event of such a key from a press (WindowSdlWindows.cpp);
+  // elsewhere one held for just one repeat does close it.
   bool ToolWindow::FollowClosingKey(
     const SDL_KeyboardEvent& key
   )
@@ -232,12 +232,16 @@ namespace platform::tools
       std::uint32_t modifiers = 0;
       const int virtualKey = platform::window::sdl::EngineKeyOf(key, modifiers);
       mClosingKey = !key.repeat && virtualKey != 0 && ClosesWithKey(virtualKey, modifiers) ? key.scancode : 0;
+      mKeyboardAtClosingKey = SDL_GetKeyboardFocus();
       return false;
     }
     if (mClosingKey == 0 || key.scancode != mClosingKey) {
       return false;
     }
     mClosingKey = 0;
+    if (SDL_GetKeyboardFocus() != mKeyboardAtClosingKey) {
+      return false; // SDL let go of the key as this window lost the keyboard: the player is in another one by now
+    }
     // The owner first: a program gives its own windows the keyboard only while one of them has it. It is minimized
     // where it went for this window (MinimizesOnFocusLoss).
     if (SDL_Window* const owner = SDL_GetWindowFromID(mOwnerId); owner != nullptr) {

@@ -90,8 +90,8 @@ namespace platform::tools
       Show(false);
     }
     // Whether this key closes the window too, by its Windows virtual-key code and the modifiers held
-    // (platform::window::kModifierShift and the rest). Asked as it goes down, before ImGui gets it and with this
-    // window's ImGui context.
+    // (platform::window::kModifierShift and the rest). Asked as it goes down, with this window's ImGui
+    // context, whose state is that of the last frame.
     [[nodiscard]] virtual bool ClosesWithKey(
       const int virtualKey,
       const std::uint32_t modifiers
@@ -119,8 +119,10 @@ namespace platform::tools
     SDL_Renderer* mRenderer = nullptr;
     ImGuiContext* mContext = nullptr;
     bool mShown = false;
-    // The scan code of the key that went down and closes the window as it comes up; 0 for none.
+    // The scan code of the key that went down and closes the window as it comes up, 0 for none; and the window that had
+    // the keyboard then, this one but for a script's keys (TestInput.cpp).
     int mClosingKey = 0;
+    SDL_Window* mKeyboardAtClosingKey = nullptr;
     unsigned long long mLastFrameTicks = 0;
     // Until then the window draws at the input rate: ImGui's hover, press and tooltip states
     // settle over the frames after an event.
