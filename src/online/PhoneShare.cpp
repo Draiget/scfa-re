@@ -13,6 +13,7 @@
 #include <mutex>
 #include <random>
 #include <set>
+#include <sstream>
 #include <system_error>
 #include <thread>
 #include <utility>
@@ -340,6 +341,48 @@ std::expected<std::vector<PhoneShareFile>, std::string> scfa::online::PhoneShare
     return a.name < b.name;
   });
   return files;
+}
+
+scfa::online::PhoneShareModFiles scfa::online::PhoneShareMods(
+  const std::vector<std::filesystem::path>& folders,
+  std::string list
+)
+{
+  PhoneShareModFiles mods;
+  for (const std::filesystem::path& folder : folders) {
+    const std::string name = Utf8(folder.filename());
+    std::error_code error;
+    if (!std::filesystem::is_directory(folder, error)) {
+      mods.leftOut.push_back(name + ": " + (error ? error.message() : "it is no folder"));
+      continue;
+    }
+    const std::string root = "mods/" + name + "/";
+    std::vector<PhoneShareFile> files;
+    std::filesystem::recursive_directory_iterator below(folder, error);
+    for (; !error && below != std::filesystem::recursive_directory_iterator(); below.increment(error)) {
+      if (Utf8(below->path().filename()).starts_with('.')) {
+        below.disable_recursion_pending();
+        continue;
+      }
+      if (!below->is_regular_file()) {
+        continue;
+      }
+      const std::uint64_t size = below->file_size(error);
+      if (error) {
+        break;
+      }
+      files.push_back({root + Utf8(below->path().lexically_relative(folder)), below->path(), size});
+    }
+    if (error) {
+      mods.leftOut.push_back(name + ": " + error.message());
+    } else {
+      std::ranges::move(files, std::back_inserter(mods.files));
+    }
+  }
+  std::ranges::sort(mods.files, {}, &PhoneShareFile::name);
+  const std::uint64_t size = list.size();
+  mods.files.push_back({"mods/list.json", {}, size, std::move(list)});
+  return mods;
 }
 
 std::vector<std::string> scfa::online::PhoneShareAddresses()
@@ -931,7 +974,14 @@ struct scfa::online::PhoneShare::Impl
     }
     const std::size_t index = std::stoul(digits);
     const PhoneShareFile& file = settings.files[index];
-    std::ifstream in(file.path, std::ios::binary);
+    std::ifstream onDisk;
+    std::istringstream held;
+    if (file.text) {
+      held.str(*file.text);
+    } else {
+      onDisk.open(file.path, std::ios::binary);
+    }
+    std::istream& in = file.text ? static_cast<std::istream&>(held) : onDisk;
     if (!in) {
       Respond(socket, 500, "Internal Server Error", "text/plain", "can't read " + file.name + "\n");
       return true;

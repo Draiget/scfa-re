@@ -396,7 +396,7 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
     "${PROJECT_SOURCE_DIR}/tests/online/FetchedFilesTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/FetchedFiles.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/ResumableDownloadTests.cpp" "${PROJECT_SOURCE_DIR}/tests/online/TlsThreadingTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/SteamLinkTests.cpp" "${PROJECT_SOURCE_DIR}/tests/online/PhoneShareTests.cpp"
-    "${PROJECT_SOURCE_DIR}/tests/online/QrCodeTests.cpp")
+    "${PROJECT_SOURCE_DIR}/src/moho/app/SharedMods.cpp" "${PROJECT_SOURCE_DIR}/tests/online/QrCodeTests.cpp")
   target_include_directories(scfa_online_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
   target_link_libraries(scfa_online_tests PRIVATE scfa_online scfa_update scfa_mbedtls gtest_main zlib123 scfa_zstd)
   # The Steam client's library and overlay, as stand-ins the Steam status loads (issue #560, SteamLinkTests.cpp).
@@ -662,6 +662,14 @@ add_executable(scfa_lobby_wire_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tes
 target_link_libraries(scfa_lobby_wire_tests PRIVATE scfa_sim gtest_main)
 target_link_options(scfa_lobby_wire_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME lobby_wire COMMAND scfa_lobby_wire_tests)
+# Who simulates and who carries whom in a game where the slower PCs are carried (moho/net/CarryChoice.h, issue #722).
+add_executable(
+  scfa_carry_choice_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/CarryChoiceTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/net/StateVoteTests.cpp"
+)
+target_link_libraries(scfa_carry_choice_tests PRIVATE scfa_sim gtest_main)
+target_link_options(scfa_carry_choice_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
+add_test(NAME carry_choice COMMAND scfa_carry_choice_tests)
 # A multiplayer save passed over the lobby link (moho/net/SessionSave.cpp, issue #576).
 add_executable(scfa_session_save_transfer_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/SessionSaveTransferTests.cpp")
 target_link_libraries(scfa_session_save_transfer_tests PRIVATE scfa_sim gtest_main)
@@ -898,7 +906,11 @@ _scfa_linux_portable_test(scfa_shadow_fit_tests shadow_stable_fit tests/render/S
 _scfa_linux_portable_test(scfa_adapter_pick_tests adapter_pick tests/gal/AdapterPickTests.cpp)
 # Which state calls a recording command list already holds (d3d_StateFilter).
 _scfa_linux_portable_test(scfa_repeated_state_tests repeated_state tests/gal/RepeatedStateTests.cpp)
+_scfa_linux_portable_test(scfa_dynamic_resolution_tests dynamic_resolution tests/gal/DynamicResolutionTests.cpp)
 _scfa_linux_portable_test(scfa_append_capped_tests append_capped tests/render/AppendCappedTests.cpp)
+_scfa_linux_portable_test(scfa_shield_ripple_tests shield_ripple_math tests/render/ShieldRippleMathTests.cpp)
+# Units behind the ground (ren_HiddenUnits): which materials count and the pass's constants; its shader runs on Windows.
+_scfa_linux_portable_test(scfa_hidden_units_tests hidden_units tests/render/HiddenUnitsTests.cpp)
 # The /NUMA node search with the CPU counts large Linux hosts report (issue #639).
 _scfa_linux_portable_test(scfa_numa_node_search_tests numa_node_search tests/sim/NumaNodeSearchTests.cpp)
 # Which units an order of FAF's orders panel goes to: factories alone get an attack-move as their rally point.
@@ -1026,9 +1038,11 @@ add_test(NAME replay_pacing COMMAND scfa_replay_pacing_tests)
 # The Lua VM, parser, libraries and LuaObject API (tests/lua/Lua*.cpp; the folder's two other
 # files are executables of their own).
 file(GLOB _scfa_lua_test_sources "${PROJECT_SOURCE_DIR}/tests/lua/Lua*.cpp")
-# A profile as a file is the client's (moho/app); its text's two sources need nothing else of it.
+# A profile as a file and the folder of a mod are the client's (moho/app); their sources need nothing else of it.
 add_executable(scfa_lua_tests EXCLUDE_FROM_ALL ${_scfa_lua_test_sources}
-  "${PROJECT_SOURCE_DIR}/src/moho/app/ProfileFile.cpp" "${PROJECT_SOURCE_DIR}/src/online/Json.cpp")
+  "${PROJECT_SOURCE_DIR}/src/moho/app/ProfileFile.cpp" "${PROJECT_SOURCE_DIR}/src/online/Json.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/app/ModFolder.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp"
+  "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp")
 target_link_libraries(scfa_lua_tests PRIVATE scfa_sim gtest_main)
 target_compile_definitions(scfa_lua_tests PRIVATE
   "SCFA_LAUNCHER_UPDATES_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher/updates.lua\""

@@ -469,6 +469,7 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/SimStartupRegistrations.cpp
   moho/sim/UserStartupRegistrations.cpp
   moho/sim/Sim.cpp
+  moho/sim/SimStateVote.cpp
   moho/sim/SimTick.cpp
   moho/sim/SimWaterEvents.cpp
   moho/sim/SimLuaGetters.cpp
@@ -1006,12 +1007,15 @@ set(SCFA_ENGINE_SOURCES
   moho/render/GrassCover.cpp
   moho/render/GroundHeights.cpp
   moho/render/HitMarks.cpp
+  moho/render/ShieldRipples.cpp
   moho/render/WreckGround.cpp
   moho/render/GroundInterface.cpp
+  moho/render/HiddenUnits.cpp
   moho/render/DynamicLights.cpp
   moho/render/TemporalAA.cpp
   moho/render/FrameLimiter.cpp
   moho/render/Backdrop.cpp
+  moho/render/DynamicResolution.cpp
   moho/render/RenderFeatures.cpp
   moho/render/ImageQualityFeatures.cpp
   moho/render/DeviceClass.cpp
@@ -1076,6 +1080,7 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/UiKeyMapping.cpp
   moho/ui/CMauiEventMapper.cpp
   moho/ui/CScriptLazyVar.cpp
+  moho/ui/UiLazyVar.cpp
   moho/ui/UiFactoryQueue.cpp
   moho/unit/core/IUnit.cpp
   moho/ui/CMauiControlTypeInfo.cpp
@@ -1110,6 +1115,8 @@ set(SCFA_ENGINE_SOURCES
   moho/net/CWldUiInterface.cpp
   moho/net/CHostManager.cpp
   moho/net/MatchLobby.cpp
+  moho/net/CarryChoice.cpp
+  moho/net/StateVote.cpp
   moho/net/LaunchInfoBuilder.cpp
   moho/net/CDiscoveryServiceTypeInfo.cpp
   moho/net/SPeer.cpp
@@ -1222,8 +1229,10 @@ set(SCFA_ENGINE_SOURCES
   moho/app/LauncherProfile.cpp
   moho/app/LauncherUpdates.cpp
   moho/app/MapGenerator.cpp
+  moho/app/ModFolder.cpp
   moho/app/OnlineLauncher.cpp
   moho/app/ProfileFile.cpp
+  moho/app/SharedMods.cpp
   moho/app/SteamStatus.cpp
   moho/app/OutsideLaunch.cpp
   moho/app/ServerRoomUi.cpp

@@ -80,6 +80,11 @@ namespace moho
     /** After control `index` was drawn. `block` is the control's block id, `changed` the frame it last changed. */
     void Visited(std::size_t index, std::uint32_t& block, std::uint32_t changed, bool keepable, UiKeptClient& client);
     void End(UiKeptClient& client);
+    /** The frame Begin was given. */
+    [[nodiscard]] std::uint32_t Frame() const noexcept
+    {
+      return mFrame;
+    }
     void Clear();
 
     [[nodiscard]] std::size_t BlockCount() const noexcept

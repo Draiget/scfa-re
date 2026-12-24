@@ -2,7 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Share to phone, the computer's side (src/online/PhoneShare.h): which files it gives, how it reads a request, and a
 // share on 127.0.0.1 asked as the app asks it: the PIN, LocalSend's prepare-download and download, Range, the page the
-// QR code opens, and the share stopping by itself.
+// QR code opens, and the share stopping by itself. Then the UI mods the app took, on their way to the player's mods
+// (src/moho/app/SharedMods.h).
 
 #include <gtest/gtest.h>
 
@@ -11,15 +12,18 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <string>
 #include <thread>
 #include <vector>
 
+#include "moho/app/SharedMods.h"
 #include "online/Json.h"
 #include "online/PhoneShare.h"
 #include "online/link/LinkSocket.h"
+#include "platform/PlatformDefines.h"
 #include "update/FafGameFiles.h"
 #include "update/PhoneShareApk.h"
 #include "update/ReleaseSigning.h"
@@ -49,6 +53,14 @@ namespace
   {
     fs::create_directories(file.parent_path());
     std::ofstream(file, std::ios::binary) << text;
+  }
+
+  std::string Read(
+    const fs::path& file
+  )
+  {
+    std::ifstream in(file, std::ios::binary);
+    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
   }
 
   std::string TestBytes(
@@ -360,6 +372,169 @@ TEST(
 }
 
 TEST(
+  PhoneShareMods,
+  TakesEachModsFolderAndTheList
+)
+{
+  const fs::path root = FreshFolder("mods");
+  Write(root / "Hud" / "mod_info.lua", "info");
+  Write(root / "Hud" / "modules" / "hud.lua", "hud");
+  Write(root / "Hud" / ".git" / "HEAD", "not the mod's");
+  Write(root / "Hud" / ".gitignore", "not the mod's");
+  Write(root / "Keys" / "mod_info.lua", "keys");
+  Write(root / "packed.scd", "a mod in an archive");
+
+  const auto mods =
+    scfa::online::PhoneShareMods({root / "Keys", root / "packed.scd", root / "Hud", root / "Gone"}, "the list");
+  EXPECT_EQ(
+    Names(mods.files),
+    (std::vector<std::string>{
+      "mods/Hud/mod_info.lua", "mods/Hud/modules/hud.lua", "mods/Keys/mod_info.lua", "mods/list.json"
+    })
+  );
+  EXPECT_EQ(mods.files[1].size, 3u);
+  EXPECT_EQ(mods.files.back().size, 8u);
+  EXPECT_EQ(mods.files.back().text, "the list");
+  ASSERT_EQ(mods.leftOut.size(), 2u);
+  EXPECT_EQ(mods.leftOut[0], "packed.scd: it is no folder");
+  EXPECT_TRUE(mods.leftOut[1].starts_with("Gone: ")) << mods.leftOut[1];
+
+  const auto none = scfa::online::PhoneShareMods({}, "{}");
+  EXPECT_EQ(Names(none.files), std::vector<std::string>{"mods/list.json"});
+  EXPECT_TRUE(none.leftOut.empty());
+  std::error_code ignored;
+  fs::remove_all(root, ignored);
+}
+
+TEST(
+  SharedMods,
+  MoveIntoThePlayersModsOnce
+)
+{
+  const fs::path root = FreshFolder("shared");
+  const fs::path from = root / "shared-mods";
+  const fs::path into = root / "vault" / "mods";
+  Write(from / moho::shared_mods::kListName, "the list");
+  Write(from / "Hud" / "modules" / "hud.lua", "new");
+  Write(into / "Hud" / "old.lua", "an older version's");
+  Write(into / "Other" / "mod_info.lua", "stays");
+
+  const auto taken = moho::shared_mods::Take(from, into);
+  EXPECT_EQ(taken.list, "the list");
+  EXPECT_EQ(taken.folders, std::vector<fs::path>{into / "Hud"});
+  EXPECT_TRUE(taken.problems.empty());
+  EXPECT_EQ(Read(into / "Hud" / "modules" / "hud.lua"), "new");
+  EXPECT_FALSE(fs::exists(into / "Hud" / "old.lua"));
+  EXPECT_TRUE(fs::exists(into / "Other" / "mod_info.lua"));
+  EXPECT_FALSE(fs::exists(from));
+
+  // Nothing waits: nothing is touched.
+  const auto again = moho::shared_mods::Take(from, into);
+  EXPECT_TRUE(again.list.empty() && again.folders.empty() && again.problems.empty());
+  EXPECT_TRUE(fs::exists(into / "Hud" / "modules" / "hud.lua"));
+  std::error_code ignored;
+  fs::remove_all(root, ignored);
+}
+
+#if SCFA_PLATFORM_WINDOWS // a folder with an open file in it can't be renamed there: a move that fails, for the test
+TEST(
+  SharedMods,
+  AModThatCantBeMovedLeavesThePlayersOwn
+)
+{
+  const fs::path root = FreshFolder("shared-fails");
+  const fs::path from = root / "shared-mods";
+  const fs::path into = root / "vault" / "mods";
+  Write(from / moho::shared_mods::kListName, "the list");
+  Write(from / "Hud" / "hud.lua", "new");
+  Write(from / "Keys" / "keys.lua", "new");
+  Write(into / "Hud" / "hud.lua", "the player's");
+  Write(into / "Keys" / "keys.lua", "the player's");
+  {
+    const std::ifstream open(from / "Hud" / "hud.lua", std::ios::binary);
+    ASSERT_TRUE(open.is_open());
+    const auto taken = moho::shared_mods::Take(from, into);
+    EXPECT_EQ(taken.folders, std::vector<fs::path>{into / "Keys"});
+    ASSERT_EQ(taken.problems.size(), 1u);
+    EXPECT_TRUE(taken.problems[0].starts_with("Hud: ")) << taken.problems[0];
+  }
+  EXPECT_EQ(Read(into / "Hud" / "hud.lua"), "the player's");
+  EXPECT_EQ(Read(into / "Keys" / "keys.lua"), "new");
+
+  // The player's own can't be moved aside either.
+  fs::create_directories(from);
+  Write(from / moho::shared_mods::kListName, "the list");
+  Write(from / "Hud" / "hud.lua", "new");
+  {
+    const std::ifstream open(into / "Hud" / "hud.lua", std::ios::binary);
+    ASSERT_TRUE(open.is_open());
+    EXPECT_EQ(moho::shared_mods::Take(from, into).problems.size(), 1u);
+  }
+  EXPECT_EQ(Read(into / "Hud" / "hud.lua"), "the player's");
+  EXPECT_FALSE(fs::exists(from)) << "the next start would fail on it again";
+  std::error_code ignored;
+  fs::remove_all(root, ignored);
+}
+#endif // SCFA_PLATFORM_WINDOWS
+
+TEST(
+  SharedMods,
+  AStartThatWasCutOffHalfwayLosesNothing
+)
+{
+  // The player's folder was aside already, and the new one not in yet.
+  const fs::path root = FreshFolder("shared-cut");
+  const fs::path from = root / "shared-mods";
+  const fs::path into = root / "vault" / "mods";
+  Write(from / moho::shared_mods::kListName, "the list");
+  Write(from / "Hud" / "hud.lua", "new");
+  Write(root / "shared-mods.replaced" / "Hud" / "hud.lua", "the player's");
+  const auto taken = moho::shared_mods::Take(from, into);
+  EXPECT_EQ(taken.folders, std::vector<fs::path>{into / "Hud"});
+  EXPECT_TRUE(taken.problems.empty());
+  EXPECT_EQ(Read(into / "Hud" / "hud.lua"), "new");
+  EXPECT_TRUE(taken.back.empty()) << "the new one has taken its place since";
+  EXPECT_FALSE(fs::exists(from));
+  EXPECT_FALSE(fs::exists(root / "shared-mods.replaced"));
+  std::error_code ignored;
+  fs::remove_all(root, ignored);
+}
+
+TEST(
+  SharedMods,
+  APlayersFolderLeftAsideComesBackAlsoAfterAnotherTransfer
+)
+{
+  const fs::path root = FreshFolder("shared-aside");
+  const fs::path from = root / "shared-mods";
+  const fs::path aside = root / "shared-mods.replaced";
+  const fs::path into = root / "vault" / "mods";
+  // The last start left two aside: Hud's new one never got in, Keys' did. The transfer since then has neither.
+  Write(aside / "Hud" / "hud.lua", "the player's");
+  Write(aside / "Keys" / "keys.lua", "the player's");
+  Write(into / "Keys" / "keys.lua", "new");
+  Write(from / moho::shared_mods::kListName, "the list");
+  Write(from / "Map" / "map.lua", "new");
+  const auto taken = moho::shared_mods::Take(from, into);
+  EXPECT_EQ(taken.folders, std::vector<fs::path>{into / "Map"});
+  EXPECT_EQ(taken.back, std::vector<fs::path>{into / "Hud"}) << "the game has yet to mount it";
+  EXPECT_EQ(Read(into / "Hud" / "hud.lua"), "the player's");
+  EXPECT_EQ(Read(into / "Keys" / "keys.lua"), "new");
+  EXPECT_FALSE(fs::exists(aside));
+
+  // Also when no transfer waits.
+  fs::create_directories(aside);
+  fs::rename(into / "Hud", aside / "Hud");
+  const auto none = moho::shared_mods::Take(from, into);
+  EXPECT_TRUE(none.list.empty() && none.folders.empty());
+  EXPECT_EQ(none.back, std::vector<fs::path>{into / "Hud"});
+  EXPECT_EQ(Read(into / "Hud" / "hud.lua"), "the player's");
+  EXPECT_FALSE(fs::exists(aside));
+  std::error_code ignored;
+  fs::remove_all(root, ignored);
+}
+
+TEST(
   PhoneShareRequest,
   ReadsTheTargetTheQueryTheHostAndTheRange
 )
@@ -551,6 +726,19 @@ TEST_F(
   const auto state = share.State();
   EXPECT_EQ(state.sent, 500000u);
   EXPECT_EQ(state.filesSent, 2);
+}
+
+TEST_F(
+  Share,
+  SendsTheModsListThatIsNoFileHere
+)
+{
+  const auto mods = scfa::online::PhoneShareMods({}, R"({"uiMods":[]})");
+  settings.files.push_back(mods.files.front());
+  Start();
+  const std::string list = "/api/localsend/v2/download?sessionId=" + Session() + "&fileId=2";
+  EXPECT_EQ(Get(port, list).body, R"({"uiMods":[]})");
+  EXPECT_EQ(Get(port, list, "Range: bytes=10-\r\n").body, "[]}");
 }
 
 TEST_F(

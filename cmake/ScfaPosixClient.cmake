@@ -210,11 +210,12 @@ target_include_directories(scfa_ui_shape_tests PRIVATE "${PROJECT_SOURCE_DIR}/sr
 target_compile_options(scfa_ui_shape_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
 target_link_libraries(scfa_ui_shape_tests PRIVATE gtest_main)
 add_test(NAME ui_shape COMMAND scfa_ui_shape_tests)
-# The tables Lua passes to Bitmap:SetShapes and Control:Transition, and the transitions' easing curves, read with the
-# Lua VM from scfa_sim.
+# The tables Lua passes to Bitmap:SetShapes and Control:Transition, the transitions' easing curves, and when a set of
+# a layout value changes nothing (moho/ui/UiLazyVar.h), read with the Lua VM from scfa_sim.
 add_executable(scfa_ui_lua_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ui/UiTransitionTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/ui/UiShapeLuaTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/ui/UiTransitionSpec.cpp"
-  "${PROJECT_SOURCE_DIR}/src/moho/ui/UiShapeLua.cpp")
+  "${PROJECT_SOURCE_DIR}/src/moho/ui/UiShapeLua.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/UiLazyVarTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/ui/UiLazyVar.cpp")
 target_link_libraries(scfa_ui_lua_tests PRIVATE scfa_sim gtest_main)
 target_link_options(scfa_ui_lua_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME ui_lua COMMAND scfa_ui_lua_tests)
@@ -675,6 +676,17 @@ target_include_directories(scfa_vulkan_11_tests PRIVATE
   "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
 target_link_libraries(scfa_vulkan_11_tests PRIVATE gtest_main)
 add_test(NAME vulkan_11 COMMAND scfa_vulkan_11_tests)
+
+# Vulkan's memory allocator (VulkanMemoryAllocator.cpp), as Windows runs it (tests/vulkan): over functions of the test's
+# own, no driver.
+add_executable(scfa_vulkan_allocator_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/vulkan/MemoryAllocatorTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/scfa/gal/backends/vulkan/VulkanMemoryAllocator.cpp")
+target_include_directories(scfa_vulkan_allocator_tests PRIVATE
+  "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/vulkan/include"
+  "${PROJECT_SOURCE_DIR}/src/platform/posix/win32" "${CMAKE_BINARY_DIR}/win32-alias"
+  "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
+target_link_libraries(scfa_vulkan_allocator_tests PRIVATE gtest_main)
+add_test(NAME vulkan_allocator COMMAND scfa_vulkan_allocator_tests)
 
 # A developer window takes its owner only when shown (src/platform/sdl/ToolWindow.cpp, issue #593); it makes real
 # windows, so it skips where the window system can't start.

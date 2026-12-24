@@ -3,8 +3,8 @@
 #pragma once
 
 // Added in our engine implementation: Share to phone, the computer's side (docs/PHONE_SHARE.md). While the launcher's
-// Options > Share to phone is on, the computer gives Forged Alliance's files and FAF's game files to the Android app on
-// the same network, so the phone needs neither a cable nor a download of FAF's files:
+// Options > Share to phone is on, the computer gives Forged Alliance's files, FAF's game files and the UI mods that are
+// on to the Android app on the same network, so the phone needs neither a cable nor a download of FAF's files:
 //
 // - an HTTP server with LocalSend's download API (protocol v2): POST /api/localsend/v2/prepare-download?pin= answers
 //   the files and a session once the PIN is right, GET /api/localsend/v2/download?sessionId=&fileId= sends one, from a
@@ -43,10 +43,15 @@ namespace scfa::online
   /** A file the computer gives: its name for the app and where it is. */
   struct PhoneShareFile
   {
-    /** "fa/<game folder>/..." or "faf/bin/init_faf.lua", "faf/gamedata/<package>.nx2", with forward slashes. */
+    /**
+     * "fa/<game folder>/...", "faf/bin/init_faf.lua", "faf/gamedata/<package>.nx2", "mods/<mod's folder>/..." or
+     * "mods/list.json", with forward slashes.
+     */
     std::string name;
     std::filesystem::path path;
     std::uint64_t size = 0;
+    /** What it holds, for one that is no file on this computer. */
+    std::optional<std::string> text{};
   };
 
   /**
@@ -57,6 +62,20 @@ namespace scfa::online
    */
   [[nodiscard]] std::expected<std::vector<PhoneShareFile>, std::string>
   PhoneShareFiles(const std::filesystem::path& game, const std::filesystem::path& faf);
+
+  /** The mods' files, and the mods that are left out: "<folder's name>: <why>". */
+  struct PhoneShareModFiles
+  {
+    std::vector<PhoneShareFile> files;
+    std::vector<std::string> leftOut;
+  };
+
+  /**
+   * The mods in `folders`, each as "mods/<its folder's name>/...", and "mods/list.json", which holds `list`. What
+   * starts with a dot is no part of a mod (.git). A mod goes whole or not at all: one that can't be read is left out,
+   * and one whose path is no folder, as it is in an archive.
+   */
+  [[nodiscard]] PhoneShareModFiles PhoneShareMods(const std::vector<std::filesystem::path>& folders, std::string list);
 
   /** This computer's IPv4 addresses on a network, the one of its default route first; no loopback or link-local one. */
   [[nodiscard]] std::vector<std::string> PhoneShareAddresses();

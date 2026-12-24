@@ -265,6 +265,13 @@ namespace
     double vanishAt = -1.0;
     double vanishFor = 0.0;  // 0: for good
     double reconnect = 60.0; // issue #529: a lost link connects again for this long, as the game client's; 0: off
+    // Issue #721, a carried player: when its host has been silent this long it goes on with the other host (and back
+    // again if that one is silent too). Both are simulating players of the same game.
+    SEndpoint fallback;
+    bool hasFallback = false;
+    double fallbackAfter = 3.0;
+    bool resumeViews = false; // issue #721: after a host change, go on from the views held (`ResumeViews`)
+    bool watchOther = false;  // issue #721: a second link to the fallback host for its `ViewCheck`s
     bool linkThread = false; // issue #529: the link reads and acknowledges on a thread of its own, as the game client's
     bool congestionControl = true; // issue #529: a congestion window on the player's channel, as the game client's
     double leaveAt = -1.0;
@@ -433,6 +440,14 @@ namespace
         out.noLoad = true;
         continue;
       }
+      if (name == "--resume-views") {
+        out.resumeViews = true;
+        continue;
+      }
+      if (name == "--watch-other-host") {
+        out.watchOther = true;
+        continue;
+      }
       if (name == "--no-decode") {
         out.noDecode = true;
         continue;
@@ -558,6 +573,13 @@ namespace
         out.vanishFor = Argument(value);
       } else if (name == "--reconnect") {
         out.reconnect = Argument(value);
+      } else if (name == "--fallback-server") {
+        if (!ParseEndpoint(value, out.fallback)) {
+          return false;
+        }
+        out.hasFallback = true;
+      } else if (name == "--fallback-after") {
+        out.fallbackAfter = Argument(value);
 
       } else if (name == "--leave-at") {
         out.leaveAt = Argument(value);
@@ -1667,6 +1689,7 @@ int main(
     std::println(
       "usage: scfa_server_probe --server <ip:port> --uid <n> --token <t> [--seconds <s>] [--no-load] [--pause-at <s> "
       "[--pause-every <s>]] [--resume-at <s>] [--forge-at <s>] [--vanish-at <s> [--vanish-for <s>]] [--reconnect <s>] "
+      "[--fallback-server <ip:port> [--fallback-after <s>] [--resume-views] [--watch-other-host]] "
       "[--link-thread] [--no-congestion-control] "
       "[--leave-at <s>] [--end-game-at <s>] [--save-ask-at <s>] [--save-answer yes|no] "
       "[--rate-every <s>] [--order-at <s> [--order-every <s>]] [--attack-blip-at <s>] [--forge-id-at <s>] "
@@ -1724,6 +1747,28 @@ int main(
     link.SetReconnectWindow(static_cast<std::uint64_t>(options.reconnect * 1e6));
   }
   std::uint32_t reconnectsSeen = 0;
+  SEndpoint otherHost = options.fallback; // issue #721
+  std::uint64_t hostMovedAtUs = 0;
+  std::uint32_t hostMoves = 0;
+  // Issue #721: what this player holds by message kind, for `ResumeViews`; and the other host's checks against the
+  // frames held after the same beat from this player's own host.
+  std::uint64_t heldTablesBeat = 0;
+  std::uint64_t heldLuaBeat = 0;
+  bool resumeOwed = false;
+  std::uint64_t resumesAsked = 0;
+  std::unique_ptr<CClientLink> otherLink;
+  bool watchJoined = false;
+  std::map<std::uint64_t, std::array<std::uint64_t, 2>> ownChecks;
+  std::map<std::uint64_t, std::array<std::uint64_t, 2>> otherChecks;
+  std::uint64_t otherCompared = 0;
+  std::uint64_t otherDiffer = 0;
+  if (options.watchOther && options.hasFallback) {
+    otherLink = std::make_unique<CClientLink>(options.uid, MakeToken(options.token), otherHost, channelConfig);
+    if (auto opened = otherLink->Open(); !opened) {
+      std::println("probe {}: the link to the other host: {}", options.uid, opened.error());
+      otherLink.reset();
+    }
+  }
   if (auto opened = link.Open(); !opened) {
     std::println("probe {}: {}", options.uid, opened.error());
     return 3;
@@ -1739,6 +1784,7 @@ int main(
   }
   bool joined = false;
   bool refused = false;
+  bool speedLimitSent = false; // sent once: a new host gets it again
   bool vanished = false;
   double returnAt = -1.0;
   std::uint64_t beatMessages = 0;
@@ -1996,6 +2042,80 @@ int main(
     }
     lastPumpUs = nowUs;
     link.Pump(nowUs);
+    // Issue #721: a carried player whose host is silent goes on with the other simulating player.
+    if (
+      const auto silentAfterUs = static_cast<std::uint64_t>(options.fallbackAfter * 1e6); options.hasFallback &&
+      joins > 0u && link.SinceLastReceivedUs(nowUs) > silentAfterUs && nowUs - hostMovedAtUs > silentAfterUs
+    ) {
+      std::println(
+        "probe {}: {:.1f} s: its host {} has been silent for {:.1f} s; going on with {}",
+        options.uid,
+        elapsed,
+        server.Text(),
+        static_cast<double>(link.SinceLastReceivedUs(nowUs)) / 1e6,
+        otherHost.Text()
+      );
+      std::swap(server, otherHost);
+      otherLink.reset(); // its seat there is this link's from now on
+      link.MoveTo(server, nowUs);
+      hostMovedAtUs = nowUs;
+      ++hostMoves;
+      // What it holds goes on only while the other host agreed with it: views that differ from the other host's
+      // can't be continued by that host's changes, so the view comes whole.
+      resumeOwed = options.resumeViews && otherDiffer == 0u;
+      if (options.resumeViews && !resumeOwed) {
+        std::println(
+          "probe {}: {:.1f} s: the views held differ from the other host's; its view comes whole", options.uid, elapsed
+        );
+      }
+    }
+    if (otherLink) {
+      otherLink->Pump(nowUs);
+      if (otherLink->State() == CClientLink::EState::Connected && !watchJoined) {
+        watchJoined = true;
+        const auto kind = static_cast<std::uint8_t>(ESeatMessage::WatchViews);
+        (void)otherLink->SendReliable(&kind, 1u);
+        std::println(
+          "probe {}: {:.1f} s: takes the checks of the other host {}", options.uid, elapsed, otherHost.Text()
+        );
+      }
+      std::vector<std::uint8_t> checked;
+      while (otherLink->TakeReliable(checked)) {
+        if (checked.empty() || checked[0] != static_cast<std::uint8_t>(ESeatMessage::ViewCheck)) {
+          continue;
+        }
+        ByteReader reader(checked.data() + 1, checked.size() - 1u);
+        const std::uint64_t beat = reader.Varint();
+        const std::uint8_t* const hashes = reader.Bytes(2u * sizeof(std::uint64_t));
+        if (reader.Ok()) {
+          std::memcpy(otherChecks[beat].data(), hashes, 2u * sizeof(std::uint64_t));
+        }
+      }
+      // A beat both have: what this player holds after its own host's view against what the other host says a
+      // player of this army holds.
+      for (auto own = ownChecks.begin(); own != ownChecks.end();) {
+        const auto other = otherChecks.find(own->first);
+        if (other == otherChecks.end()) {
+          ++own;
+          continue;
+        }
+        ++otherCompared;
+        if (own->second != other->second) {
+          if (otherDiffer++ < 5u) {
+            std::println(
+              "probe {}: {:.1f} s: the view from its host {} differs at beat {} from what the other host {} holds",
+              options.uid,
+              elapsed,
+              server.Text(),
+              static_cast<unsigned long long>(own->first),
+              otherHost.Text()
+            );
+          }
+        }
+        otherChecks.erase(other);
+        own = ownChecks.erase(own);
+      }
+    }
     if (link.Reconnects() != reconnectsSeen) {
       reconnectsSeen = link.Reconnects();
       joined = false;
@@ -2037,7 +2157,31 @@ int main(
     if (link.State() == CClientLink::EState::Connected && !joined) {
       joined = true;
       ++joins;
+      if (speedLimitSent && joins > 1u) {
+        // A host knows only what it was told on this link: the limit goes again, as a game says it to a new host.
+        const std::vector<std::uint8_t> limit = scfa::remote::EncodeSpeedLimit(options.speedLimit);
+        (void)link.SendReliable(limit.data(), limit.size());
+        std::println("probe {}: {:.1f} s: speed limit {:+} sent again", options.uid, elapsed, options.speedLimit);
+      }
       std::println("probe {}: {:.1f} s: connected", options.uid, elapsed);
+      if (std::exchange(resumeOwed, false) && joins > 1u) {
+        std::vector<std::uint8_t> resume;
+        scfa::remote::net::ByteWriter writer(resume);
+        writer.Byte(static_cast<std::uint8_t>(ESeatMessage::ResumeViews));
+        writer.Varint(views.lastBeat);
+        writer.Varint(heldTablesBeat);
+        writer.Varint(heldLuaBeat);
+        (void)link.SendReliable(resume.data(), resume.size());
+        ++resumesAsked;
+        std::println(
+          "probe {}: {:.1f} s: asked the new host to go on after beat {} (tables {}, Lua {})",
+          options.uid,
+          elapsed,
+          static_cast<unsigned long long>(views.lastBeat),
+          static_cast<unsigned long long>(heldTablesBeat),
+          static_cast<unsigned long long>(heldLuaBeat)
+        );
+      }
       if (!options.contentReport.empty() && joins == 1u) {
         scfa::remote::SContentReport report{0x1234u, 0x5678u};
         const bool fromRules = options.contentReport == "rules";
@@ -2305,6 +2449,7 @@ int main(
       // Plan WP10.7: as a server-mode game reports what it keeps up with.
       const std::vector<std::uint8_t> limit = scfa::remote::EncodeSpeedLimit(options.speedLimit);
       (void)link.SendReliable(limit.data(), limit.size());
+      speedLimitSent = true;
       std::println("probe {}: {:.1f} s: speed limit {:+} sent", options.uid, elapsed, options.speedLimit);
     }
     if (options.chatAt >= 0.0 && !rosterSeen.chatted && elapsed >= options.chatAt && rosterSeen.connected > 1u) {
@@ -2332,6 +2477,17 @@ int main(
       luaKeysSeen.clear();
     }
     while (link.TakeReliable(message)) {
+      if (
+        message.size() > 2u &&
+        (message[0] == static_cast<std::uint8_t>(ESeatMessage::SessionTables) ||
+         message[0] == static_cast<std::uint8_t>(ESeatMessage::LuaSync))
+      ) {
+        ByteReader reader(message.data() + 1, message.size() - 1u);
+        const std::uint64_t beat = reader.Varint();
+        std::uint64_t& held =
+          message[0] == static_cast<std::uint8_t>(ESeatMessage::LuaSync) ? heldLuaBeat : heldTablesBeat;
+        held = reader.Ok() ? std::max(held, beat) : held;
+      }
       if (!message.empty() && message[0] == static_cast<std::uint8_t>(ESeatMessage::Lobby)) {
         TakeLobby(options.uid, elapsed, message, lobby);
         continue;
@@ -2502,6 +2658,9 @@ int main(
             held[1] += scfa::remote::wire::HashRecord(record);
           }
           ++views.checks;
+          if (otherLink) {
+            ownChecks[beat] = {held[0], held[1]};
+          }
           if (held[0] != expected[0] || held[1] != expected[1]) {
             ++views.mismatches;
             if (!views.askedWhole) {
@@ -3419,6 +3578,24 @@ int main(
     static_cast<unsigned long long>(beatMessages),
     static_cast<unsigned long long>(lastBeat)
   );
+  if (options.hasFallback) {
+    std::println("probe {}: host changes: {}, with {} at the end", options.uid, hostMoves, server.Text());
+  }
+  if (options.resumeViews) {
+    std::println(
+      "probe {}: asked a new host {} time(s) to go on from the views held",
+      options.uid,
+      static_cast<unsigned long long>(resumesAsked)
+    );
+  }
+  if (options.watchOther) {
+    std::println(
+      "probe {}: the other host's checks: {} compared with the frames held, {} differ",
+      options.uid,
+      static_cast<unsigned long long>(otherCompared),
+      static_cast<unsigned long long>(otherDiffer)
+    );
+  }
   {
     // Plan WP10.13: what came compressed (`--no-view-compression`: nothing was offered).
     const CClientLink::SCompressionStats compression = link.CompressionStats();

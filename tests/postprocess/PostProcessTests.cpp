@@ -37,6 +37,7 @@
 #include "moho/render/GroundPatchShader.h"
 #include "moho/render/HitMarks.h"
 #include "moho/render/HitMarksShader.h"
+#include "moho/render/ShieldRipplesShader.h"
 #include "moho/render/WreckGroundShader.h"
 #include "moho/render/PostShader.h"
 #include "moho/render/SmaaShader.h"
@@ -879,6 +880,23 @@ TEST(
     ComPtr<ID3DBlob> errors;
     const HRESULT result =
       D3DCompile(source.data(), source.size(), "ground", nullptr, nullptr, name, profile, 0U, 0U, &code, &errors);
+    EXPECT_TRUE(SUCCEEDED(result)) << name << ": "
+                                   << (errors ? static_cast<const char*>(errors->GetBufferPointer()) : "?");
+  }
+}
+
+// Added in our engine implementation: the shaders of the waves on shield domes compile (ren_ShieldRipples).
+TEST(
+  ShieldRippleShaders,
+  EveryEntryCompiles
+)
+{
+  const std::string_view source = moho::kShieldRipplesShaderSource;
+  for (const auto& [name, profile] : {std::pair{"RippleVS", "vs_5_0"}, std::pair{"RipplePS", "ps_5_0"}}) {
+    ComPtr<ID3DBlob> code;
+    ComPtr<ID3DBlob> errors;
+    const HRESULT result =
+      D3DCompile(source.data(), source.size(), "shield", nullptr, nullptr, name, profile, 0U, 0U, &code, &errors);
     EXPECT_TRUE(SUCCEEDED(result)) << name << ": "
                                    << (errors ? static_cast<const char*>(errors->GetBufferPointer()) : "?");
   }

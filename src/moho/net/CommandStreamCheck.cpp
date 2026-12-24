@@ -39,6 +39,15 @@ namespace moho
     , mStopOnDivergence(stopOnDivergence)
   {}
 
+  void CommandStreamCheck::ResetStream(
+    const int sender
+  )
+  {
+    if (sender >= 0 && static_cast<std::size_t>(sender) < mStreams.size()) {
+      mStreams[static_cast<std::size_t>(sender)] = Stream{};
+    }
+  }
+
   void CommandStreamCheck::Append(
     const int sender,
     const CMessage& message

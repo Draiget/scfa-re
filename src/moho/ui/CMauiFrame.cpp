@@ -598,6 +598,17 @@ namespace moho
     &ui_BatcherWho
   );
 
+  // Added in our engine implementation: says which controls a draw pass still visits one by one, and why.
+  int ui_KeptWho = 0;
+
+  TConVar<int> gTConVar_ui_KeptWho(
+    "ui_KeptWho",
+    "Interface check: logs the next N controls a draw pass looks at one by one, outside its kept blocks or while it "
+    "makes them (ui_KeptBlocks): the block of each, whether the visit was recorded for a block, whether it draws "
+    "from its state alone, whether its piece was kept, and the frames since it last changed. 0 (default) off.",
+    &ui_KeptWho
+  );
+
   bool ui_RenderSites = false;
 
   TConVar<bool> gTConVar_ui_RenderSites(
@@ -1103,7 +1114,9 @@ void moho::CMauiFrame::RenderChildControls(
     renderChild();
     batcherWho();
     const bool empty = records && DrawsNothing(*childControl);
-    const bool keepable = empty || (records && DrawsFromItsState(*childControl) && renderer.PieceKept());
+    const bool fromState = records && !empty && DrawsFromItsState(*childControl);
+    const bool pieceKept = fromState && renderer.PieceKept();
+    const bool keepable = empty || pieceKept;
     renderer.EndPiece();
     std::uint32_t noBlock = 0u;
     kept->Visited(
@@ -1117,6 +1130,22 @@ void moho::CMauiFrame::RenderChildControls(
       const fa::string name = childControl->GetDebugName();
       scfa::Warnf("ui_KeptBlocksVerify: %s draws other than its block (pass %d)", name.c_str(), drawMask);
       keptMismatches = kept->Mismatches();
+    }
+    if (ui_KeptWho > 0 && !(records ? empty : DrawsNothing(*childControl))) {
+      --ui_KeptWho;
+      const fa::string name = childControl->GetDebugName();
+      scfa::Logf(
+        "ui_KeptWho: frame %u pass %d index %u %s block %u recorded %d state %d piece %d unchanged for %u frames",
+        kept->Frame(),
+        drawMask,
+        childIndex,
+        name.c_str(),
+        childControl->mKeptBlock,
+        records ? 1 : 0,
+        (records ? fromState : DrawsFromItsState(*childControl)) ? 1 : 0,
+        pieceKept ? 1 : 0,
+        kept->Frame() - childControl->mLookFrame
+      );
     }
   }
   if (kept != nullptr) {
