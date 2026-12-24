@@ -30,6 +30,16 @@ set_target_properties(scfa_command_line_quote_tests PROPERTIES FOLDER "Tests/Pla
 add_test(NAME command_line_quote COMMAND scfa_command_line_quote_tests)
 set_tests_properties(command_line_quote PROPERTIES LABELS "Platform")
 
+# The bits of a NaN are a PC's on every machine (src/platform/NanSign.h, issue #978), and nothing in the engine goes
+# round that; Linux, macOS and Android run the same file (cmake/ScfaPosix.cmake).
+add_executable(scfa_nan_sign_tests EXCLUDE_FROM_ALL platform/NanSignTests.cpp)
+target_include_directories(scfa_nan_sign_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_nan_sign_tests PRIVATE gtest_main)
+target_compile_definitions(scfa_nan_sign_tests PRIVATE "SCFA_NAN_SIGN_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")
+set_target_properties(scfa_nan_sign_tests PROPERTIES FOLDER "Tests/Platform")
+add_test(NAME nan_sign COMMAND scfa_nan_sign_tests)
+set_tests_properties(nan_sign PROPERTIES LABELS "Platform")
+
 # platform::net (issue #259): loopback sockets and the socket events the lockstep transport
 # waits on; Linux runs the same file on NetPosix.cpp (cmake/ScfaPosix.cmake).
 add_executable(scfa_platform_net_tests EXCLUDE_FROM_ALL net/PlatformNetTests.cpp)
@@ -221,6 +231,17 @@ target_link_libraries(scfa_hidden_units_tests PRIVATE gtest_main d3d11 d3dcompil
 set_target_properties(scfa_hidden_units_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME hidden_units COMMAND scfa_hidden_units_tests)
 set_tests_properties(hidden_units PROPERTIES LABELS "Render")
+
+# Added in our engine implementation (ren_RayPoints): how many points the ray-traced passes trace over a view, and the
+# real HLSL that brings them to its pixels, on a software Direct3D 11 device (WARP) over boxes and hills placed by hand
+# (src/moho/render/RayPoints.h, RayPointsShader.h).
+add_executable(scfa_ray_points_tests EXCLUDE_FROM_ALL render/RayPointsGridTests.cpp render/RayPointsTests.cpp)
+target_include_directories(scfa_ray_points_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_ray_points_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_ray_points_tests PRIVATE gtest_main d3d11 d3dcompiler)
+set_target_properties(scfa_ray_points_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME ray_points COMMAND scfa_ray_points_tests)
+set_tests_properties(ray_points PROPERTIES LABELS "Render")
 
 # Added in our engine implementation: the circles of vision the fog of war leaves out (ren_FogCover). Header only.
 add_executable(scfa_vision_cover_tests EXCLUDE_FROM_ALL render/VisionCoverTests.cpp)
@@ -1327,6 +1348,8 @@ if(SCFA_PLATFORM_WINDOWS)
 endif()
 # The rules of the launch commands and of the caches.
 add_subdirectory(launch)
+# The planner of `scfa check --plan`.
+add_subdirectory(plan)
 
 # The UI's own pictures (moho/ui/UiArt.cpp, the in-game launcher): icons from SVG elements, rounded boxes, the PNG
 # bytes and the table the texture loader reads them from.

@@ -5,16 +5,20 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <iterator>
+#include <string>
 
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DeviceContext.hpp"
 #include "scfa/gal/GpuDriven.h"
+#include "scfa/gal/RenderProfiler.h"
 #include "scfa/gal/effects/RayTracedShadows.h"
 #include "moho/console/CConCommand.h"
 #include "moho/math/VMatrix4.h"
 #include "moho/render/BounceLightShader.h"
 #include "moho/render/BoundDepthSupport.h"
+#include "moho/render/RayPointsShader.h"
 #include "moho/render/camera/GeomCamera3.h"
 
 namespace moho
@@ -66,8 +70,9 @@ namespace moho
       float eye[4];
       float params[4];
       float params2[4];
+      float rayGrid[4]; // ren_RayPoints: only the programs of the coarser grid declare it
     };
-    static_assert(sizeof(BounceConstants) == 208, "BounceConstants matches the shader's cbuffer");
+    static_assert(sizeof(BounceConstants) == 224, "BounceConstants matches the shader's cbuffer");
 
   } // namespace
 
@@ -106,7 +111,7 @@ namespace moho
         composite.vertexEntry = "BounceCompositeVS";
         composite.pixelEntry = "BounceCompositePS";
         composite.blend = scfa::gal::GpuBlend::Brighten; // colour * (1 + light): lit ground keeps its hue
-        composite.colorWriteMask = 0x07U;               // alpha is the glow amount and the water mask
+        composite.colorWriteMask = 0x07U;                // alpha is the glow amount and the water mask
         composite.depthTest = false;
         composite.depthWrite = false;
         composite.cullBackFaces = false;
@@ -119,6 +124,35 @@ namespace moho
     }
     // The ray-traced scene must be this frame's (RayScene published it).
     return mSupported && scfa::gal::effects::gRayShadows.vectors[4][0] > 0.0f;
+  }
+
+  bool BounceLight::PreparePointPrograms()
+  {
+    if (!mPointProgramsTried) {
+      mPointProgramsTried = true;
+      const std::string source =
+        std::string("#define SCFA_RAY_POINTS 1\n") + kRayPointsShaderHelpers + kBounceLightShaderSource;
+      scfa::gal::GpuProgramDesc compute{};
+      compute.name = "BounceLightPoints";
+      compute.source = source.c_str();
+      compute.sourceBytes = source.size();
+      compute.computeEntry = "BounceCS";
+      mPointCompute = mDevice->CreateGpuProgram(compute);
+
+      scfa::gal::GpuProgramDesc composite{};
+      composite.name = "BounceLightPointsComposite";
+      composite.source = source.c_str();
+      composite.sourceBytes = source.size();
+      composite.vertexEntry = "BounceCompositeVS";
+      composite.pixelEntry = "BounceCompositePS";
+      composite.blend = scfa::gal::GpuBlend::Brighten; // colour * (1 + light): lit ground keeps its hue
+      composite.colorWriteMask = 0x07U;                // alpha is the glow amount and the water mask
+      composite.depthTest = false;
+      composite.depthWrite = false;
+      composite.cullBackFaces = false;
+      mPointComposite = mDevice->CreateGpuProgram(composite);
+    }
+    return mPointCompute != nullptr && mPointComposite != nullptr;
   }
 
   void BounceLight::Render(
@@ -134,20 +168,27 @@ namespace moho
     if (!mSupported || width < 8 || height < 8 || ren_RayBounceRadius <= 0.0f || ren_RayBounceStrength <= 0.0f) {
       return;
     }
-    const auto samplesAcross = static_cast<std::uint32_t>(width + 1) / 2U;
-    const auto samplesDown = static_cast<std::uint32_t>(height + 1) / 2U;
+    // Added in our engine implementation (ren_RayPoints): over a large view the points take a coarser grid.
+    RayPointGrid grid = REN_RayPointGrid(camera, x, y, width, height, mPointFrame++);
+    if (grid.Coarse() && !PreparePointPrograms()) {
+      grid = RayPointGrid::EverySecond(width, height);
+    }
+    mPointLog.Note("bounce light", grid, width, height);
+    const bool coarse = grid.Coarse();
+    const std::uint32_t samplesAcross = grid.across;
+    const std::uint32_t samplesDown = grid.down;
     const std::uint32_t needed = samplesAcross * samplesDown;
-    if (mTerms == nullptr || needed > mTermCapacity) {
-      scfa::gal::GpuBufferDesc desc{};
-      desc.name = "BounceLightTerms";
-      desc.stride = 4U * sizeof(float);
-      desc.capacity = needed;
-      desc.shaderWrite = true;
-      mTerms = mDevice->CreateGpuBuffer(desc);
-      mTermCapacity = (mTerms != nullptr) ? needed : 0U;
-      if (mTerms == nullptr) {
-        return;
-      }
+    scfa::gal::GpuBuffer* terms = nullptr;
+    if (coarse) {
+      terms =
+        mPointTerms.Use(*mDevice, "BounceLightPoints", 4U * sizeof(std::uint32_t), RayPointElements(needed, grid.step));
+      mTerms.Rest();
+    } else {
+      terms = mTerms.Use(*mDevice, "BounceLightTerms", 4U * sizeof(float), needed);
+      mPointTerms.Rest();
+    }
+    if (terms == nullptr) {
+      return;
     }
 
     BounceConstants constants{};
@@ -171,25 +212,32 @@ namespace moho
     constants.params[3] = std::max(ren_RayAoLift, 0.0f);
     constants.params2[0] = scfa::gal::effects::gRayShadows.vectors[7][1];
     constants.params2[1] = waterLevel;
+    if (coarse) {
+      std::copy(std::begin(grid.shader), std::end(grid.shader), constants.rayGrid);
+    }
 
     scfa::gal::GpuDispatch dispatch{};
-    dispatch.program = mCompute.get();
+    dispatch.program = coarse ? mPointCompute.get() : mCompute.get();
     dispatch.bindings.constants = &constants;
     dispatch.bindings.constantBytes = sizeof(constants);
-    dispatch.bindings.writeBuffers[0] = mTerms.get();
+    dispatch.bindings.writeBuffers[0] = terms;
     dispatch.bindings.targets[0] = &frame;
     dispatch.bindings.readBoundDepth = true;
     dispatch.groupsX = (samplesAcross + 7U) / 8U;
     dispatch.groupsY = (samplesDown + 7U) / 8U;
-    mDevice->DispatchGpuProgram(dispatch);
+    {
+      const scfa::gal::RenderProfileScope scope("BounceKernel");
+      mDevice->DispatchGpuProgram(dispatch);
+    }
 
     scfa::gal::GpuDrawCall draw{};
-    draw.program = mComposite.get();
+    draw.program = coarse ? mPointComposite.get() : mComposite.get();
     draw.bindings.constants = &constants;
     draw.bindings.constantBytes = sizeof(constants);
-    draw.bindings.readBuffers[0] = mTerms.get();
+    draw.bindings.readBuffers[0] = terms;
     draw.vertexCountPerInstance = 3U;
     draw.instanceCount = 1U;
+    const scfa::gal::RenderProfileScope scope("BounceComposite");
     mDevice->DrawGpuProgram(draw);
   }
 } // namespace moho

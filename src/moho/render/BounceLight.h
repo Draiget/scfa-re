@@ -12,10 +12,11 @@
 
 #include <memory>
 
+#include "moho/render/RayPoints.h"
+
 namespace scfa::gal
 {
   class Device;
-  class GpuBuffer;
   class GpuProgram;
   class RenderTarget;
 } // namespace scfa::gal
@@ -52,11 +53,19 @@ namespace moho
     );
 
   private:
+    /** The programs that trace on a coarser grid (ren_RayPoints), made when a view first needs them. */
+    [[nodiscard]] bool PreparePointPrograms();
+
     scfa::gal::Device* mDevice = nullptr;
     bool mSupported = false;
     std::shared_ptr<scfa::gal::GpuProgram> mCompute;
     std::shared_ptr<scfa::gal::GpuProgram> mComposite;
-    std::shared_ptr<scfa::gal::GpuBuffer> mTerms;
-    std::uint32_t mTermCapacity = 0U;
+    RayPointBuffer mTerms;
+    std::shared_ptr<scfa::gal::GpuProgram> mPointCompute;
+    std::shared_ptr<scfa::gal::GpuProgram> mPointComposite;
+    bool mPointProgramsTried = false;
+    RayPointBuffer mPointTerms;
+    RayPointLog mPointLog;
+    std::uint32_t mPointFrame = 0U;
   };
 } // namespace moho

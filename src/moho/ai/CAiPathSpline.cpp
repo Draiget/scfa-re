@@ -30,6 +30,7 @@
 #include "moho/sim/Sim.h"
 #include "moho/sim/STIMap.h"
 #include "scfa/core/reflection/Reflection.h"
+#include "platform/NanSign.h"
 
 using namespace moho;
 
@@ -79,7 +80,7 @@ SteeringParams::SteeringParams(
   , mTurnFacingRate(0.0f)
   , mDeltaX(destinationPosition.x - sourcePosition.x)
   , mDeltaZ(-(destinationPosition.z - sourcePosition.z))
-  , mForwardXZ{forwardVector.x, -forwardVector.z}
+  , mForwardXZ{forwardVector.x, platform::Minus(forwardVector.z)}
   , mDistance(0.0f)
   , mDistanceSq(0.0f)
   , mRotateOnSpot(0u)
@@ -201,7 +202,7 @@ float ComputeSteeringSpeedCapFromParams(
   const float turnScale = (crossLane == 0.0f) ? 0.0f : (params->mDistanceSq * kHalfScale) / crossLane;
 
   const float radiusLimit = params->mInvTurnRadius;
-  const float absTurnScale = std::fabs(turnScale);
+  const float absTurnScale = platform::Abs(turnScale);
   // `comiss abs, limit` / `jb` -- an unordered compare also takes the turn-rate
   // branch.
   if (!(absTurnScale >= radiusLimit)) {
@@ -261,11 +262,11 @@ namespace moho
     // `comiss cross, 0` / `jb` -> an unordered cross also takes the negated
     // (`-0.0f - poly`) sine.
     if (!(cross >= 0.0f)) {
-      turnSin = -turnSin;
+      turnSin = platform::Minus(turnSin);
     }
 
     moho::math::Vector2f turnVector{maxTurnCos, turnSin};
-    if (std::fabs((turnSin * turnSin + maxTurnCos * maxTurnCos) - 1.0f) > kTurnVectorUnitTolerance) {
+    if (platform::Abs((turnSin * turnSin + maxTurnCos * maxTurnCos) - 1.0f) > kTurnVectorUnitTolerance) {
       (void)turnVector.Normalize();
     }
 
@@ -876,7 +877,7 @@ namespace
   ) noexcept
   {
     moho::math::Vector3f forward = moho::QuatForwardAxis(orient);
-    if (std::fabs(forward.y) > 0.99000001f) {
+    if (platform::Abs(forward.y) > 0.99000001f) {
       forward = moho::math::Vector3f{0.0f, 0.0f, 1.0f};
     }
     return forward;

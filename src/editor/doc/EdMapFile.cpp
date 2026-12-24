@@ -21,6 +21,7 @@
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/sim/CBackgroundTaskControl.h"
 #include "moho/sim/CWldMap.h"
+#include "platform/NanSign.h"
 
 namespace scfa::editor
 {
@@ -190,6 +191,9 @@ namespace scfa::editor
       }
       at += record.path.size() + 1;
       std::memcpy(record.values, tail.data() + at, sizeof(record.values));
+      for (float& value : record.values) {
+        value = platform::NanFromPc(value); // the writer turns it back
+      }
       at += sizeof(record.values);
       record.loaded = entries[i].mTransform;
     }

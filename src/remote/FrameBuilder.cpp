@@ -28,6 +28,7 @@
 #include "remote/BeatChangeSet.h"
 #include "moho/unit/core/Unit.h"
 #include "legacy/thread/Mutex.h"
+#include "remote/wire/WireFloat.h"
 
 // Added in our engine implementation, server mode: see FrameBuilder.h. Reads
 // the packet only.
@@ -550,6 +551,9 @@ namespace scfa::remote
         stat.text = session.Name(value.c_str());
       } else {
         stat.bits = static_cast<std::uint32_t>(stat.realtime ? item.mRealtimeValueBits : item.mPrimaryValueBits);
+        if (stat.type == wire::SUnitStat::kFloat) {
+          stat.bits = wire::FloatToWire(std::bit_cast<float>(stat.bits));
+        }
       }
       if (out.size() < wire::SUnitFields::kMaxStats) {
         out.push_back(stat);
@@ -1085,6 +1089,9 @@ namespace scfa::remote
         stat.text = session.Name(value.c_str());
       } else {
         stat.bits = static_cast<std::uint32_t>(stat.realtime ? item.mRealtimeValueBits : item.mPrimaryValueBits);
+        if (stat.type == wire::SUnitStat::kFloat) {
+          stat.bits = wire::FloatToWire(std::bit_cast<float>(stat.bits));
+        }
       }
       stats.push_back(stat);
     }

@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "cdcb482552d674d74f001e842e303e7e50933f36",
+  "commit": "4f520caee386545a560331f8fd29e290e711a8e1",
   "areas": [
     {
       "name": "Speed",
@@ -550,6 +550,23 @@
           "commits": [
             "671bb4a95"
           ]
+        },
+        {
+          "type": "faster",
+          "text": "Ray-traced ambient light and bounce light cost about half as much at 4K.",
+          "commits": [
+            "2cc1de675"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Jumping around in a replay works further ahead at high speed: the game prepares the points to jump to about a fifth faster.",
+          "commits": [
+            "ba02d5ad8"
+          ],
+          "pulls": [
+            1046
+          ]
         }
       ]
     },
@@ -635,6 +652,26 @@
           ],
           "pulls": [
             953
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Rejoining a game or loading a multiplayer save no longer risks a desync from game scripts running in another order.",
+          "commits": [
+            "94327add4"
+          ],
+          "pulls": [
+            969
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Apple silicon and ARM64 phones a game no longer reports a desync over a number without a value.",
+          "commits": [
+            "2b6603364"
+          ],
+          "pulls": [
+            1050
           ]
         }
       ]
@@ -1583,6 +1620,16 @@
           "pulls": [
             1001
           ]
+        },
+        {
+          "type": "new",
+          "text": "The options, the end screen, diplomacy, connectivity and the launcher's maps, news and units scroll smoothly.",
+          "commits": [
+            "4f520caee"
+          ],
+          "pulls": [
+            1056
+          ]
         }
       ]
     },
@@ -1994,6 +2041,33 @@
           "commits": [
             "b46eb24ae"
           ]
+        },
+        {
+          "type": "new",
+          "text": "A lobby host can turn on Carried Players in the game options: the fastest PCs simulate the game and slower PCs are carried, and the lobby shows who does what.",
+          "commits": [
+            "05546d95f"
+          ],
+          "pulls": [
+            722
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A game with carried players no longer stops with an error report at launch when one player's game leaves the lobby a moment before the others.",
+          "commits": [
+            "74fef6f2b"
+          ],
+          "pulls": [
+            722
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game lobby now fits small windows: every seat, the map and all buttons stay in place, and it rearranges itself when you resize the window.",
+          "commits": [
+            "2e80b56e4"
+          ]
         }
       ]
     },
@@ -2043,6 +2117,16 @@
           ],
           "pulls": [
             971
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Units, weapons and explosions are heard again after you jump to another time in a replay.",
+          "commits": [
+            "a25e3c8d0"
+          ],
+          "pulls": [
+            1041
           ]
         }
       ]
@@ -2631,6 +2715,16 @@
           "commits": [
             "2d47eb209"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Running out of memory while a shader is prepared no longer ends the game or freezes the picture: only what that shader draws is missing",
+          "commits": [
+            "51066219b"
+          ],
+          "pulls": [
+            1045
+          ]
         }
       ]
     },
@@ -2872,6 +2966,16 @@
           "pulls": [
             720
           ]
+        },
+        {
+          "type": "new",
+          "text": "A game in which only the fastest PCs simulate needs no second program beside the game any more: the game starts itself a second time, without a window, to simulate.",
+          "commits": [
+            "d52854a32"
+          ],
+          "pulls": [
+            720
+          ]
         }
       ]
     },
@@ -3040,8 +3144,15 @@
       "entries": [
         {
           "type": "new",
-          "text": "**56 new Lua functions** for mods and interface scripts: `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning`, `CMauiControl:SetClip`, `CMauiControl:SetHideTransition` and 48 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**58 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 50 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
+        },
+        {
+          "type": "faster",
+          "text": "New console variables `ren_RayPoints` and `ren_RayPointsMax` set how many points ray-traced ambient light and bounce light trace on large views.",
+          "commits": [
+            "2cc1de675"
+          ]
         }
       ]
     },

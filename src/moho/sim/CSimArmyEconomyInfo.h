@@ -6,6 +6,7 @@
 #include <cstdint>
 
 #include "moho/containers/TDatList.h"
+#include "platform/NanSign.h"
 
 namespace scfa
 {
@@ -64,3 +65,7 @@ namespace moho
   // `CArmyImpl` allocates one and `GetEconomy()` returns it. This header used to
   // carry a second, field-for-field copy of it named `CSimArmyEconomyInfo`.
 } // namespace moho
+
+// What a sum, a file or a message takes of it is turned word by word (platform/NanSign.h).
+template <>
+inline constexpr bool platform::kFloatsAlone<moho::SEconPair> = true;

@@ -42,7 +42,7 @@ namespace
     float& value
   )
   {
-    reader.Read(&value, sizeof(value));
+    reader.ReadExact(value);
   }
 } // namespace
 

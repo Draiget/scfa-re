@@ -7,6 +7,7 @@
 
 #include "legacy/math/X87Float.h"
 #include "legacy/math/x87/fast/Decide.h"
+#include "platform/NanSign.h"
 
 #include <gtest/gtest.h>
 
@@ -564,10 +565,17 @@ TEST(
     EXPECT_EQ(Held(X87Float::FromInt(value)), std::bit_cast<u64>(static_cast<double>(value))) << value;
   }
   const float values[] = {-infinity, -1.0f, -0x1p-149f, -0.0f, 0.0f, 0x1p-149f, 1.0f, 0x1.000002p0f, infinity, nan};
+  // On ARM64 the engine holds a NaN with the other sign: these compare what a PC sees (platform/NanSign.h).
+  const auto heldOnPc = [](const X87Float value) {
+    return std::bit_cast<u64>(platform::NanToPc(std::bit_cast<double>(Held(value))));
+  };
   for (const float a : values) {
+    const float onPc = platform::NanToPc(a);
     EXPECT_EQ(Held(-X87Float(a)), std::bit_cast<u64>(static_cast<double>(a)) ^ kSign) << a;
-    EXPECT_EQ(Held(Abs(X87Float(a))), std::bit_cast<u64>(static_cast<double>(a)) & ~kSign) << a;
-    EXPECT_EQ(std::bit_cast<std::uint32_t>(fa::FAbsX87(a)), std::bit_cast<std::uint32_t>(a) & 0x7FFFFFFF) << a;
+    EXPECT_EQ(heldOnPc(Abs(X87Float(a))), std::bit_cast<u64>(static_cast<double>(onPc)) & ~kSign) << a;
+    EXPECT_EQ(
+      std::bit_cast<std::uint32_t>(platform::NanToPc(fa::FAbsX87(a))), std::bit_cast<std::uint32_t>(onPc) & 0x7FFFFFFF
+    ) << a;
     EXPECT_EQ(std::bit_cast<std::uint32_t>(static_cast<float>(X87Float(a))), std::bit_cast<std::uint32_t>(a)) << a;
     for (const float b : values) {
       EXPECT_EQ(X87Float(a) < X87Float(b), a < b) << a << ' ' << b;

@@ -6,11 +6,13 @@
 
 #include <filesystem>
 #include <fstream>
+#include <new>
 #include <string>
 #include <vector>
 
 #include "scfa/gal/PipelineBuildWatch.h"
 
+using scfa::gal::PipelineBuildScope;
 using scfa::gal::PipelineBuildWatch;
 using scfa::gal::PipelineBuildWay;
 
@@ -217,4 +219,25 @@ TEST_F(
   run.Blame(kTree);
   EXPECT_EQ(run.WayFor(kTree), PipelineBuildWay::Unoptimized);
   EXPECT_FALSE(std::filesystem::exists(mPath));
+}
+
+TEST_F(
+  PipelineBuildWatchTest,
+  ABuildThatThrowsIsNotOneTheRunEndedIn
+)
+{
+  {
+    PipelineBuildWatch run;
+    run.Open(mPath, "driver 1");
+    EXPECT_THROW(
+      {
+        const PipelineBuildScope watched(run, kTree, 0U);
+        throw std::bad_alloc();
+      },
+      std::bad_alloc
+    );
+  }
+  PipelineBuildWatch next;
+  EXPECT_TRUE(next.Open(mPath, "driver 1").empty());
+  EXPECT_EQ(next.WayFor(kTree), PipelineBuildWay::Normal);
 }

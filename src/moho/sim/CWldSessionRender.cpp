@@ -4,6 +4,7 @@
 #include "platform/EnvNames.h"
 #include "moho/sim/PlannedFactoryProxy.h"
 #include "moho/ui/UnitBars.h"
+#include "platform/NanSign.h"
 #include <ranges>
 
 /**
@@ -944,9 +945,7 @@ namespace moho
      */
     [[nodiscard]] const moho::math::Vector2f& InvalidScreenPoint()
     {
-      static const moho::math::Vector2f sentinel{
-        std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()
-      };
+      static const moho::math::Vector2f sentinel{platform::kPositiveNaN, platform::kPositiveNaN};
       return sentinel;
     }
 

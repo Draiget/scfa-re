@@ -3,6 +3,7 @@
 #include "moho/sim/CWldSessionPrivate.h"
 #include "moho/sim/PlannedFactoryProxy.h"
 #include "moho/sim/ScriptOrderRoute.h"
+#include "platform/NanSign.h"
 
 #include <utility>
 
@@ -1058,7 +1059,7 @@ namespace moho
     // No-rush / playability gate - identical shape to ISSUE_Command's own gate
     // (Sim.cpp) and moho::ISSUE_SetCommandTarget's (Sim.cpp).
     if (commandIssueData.mTarget.mType != EAiTargetType::AITARGET_None) {
-      constexpr float kInvalidLane = std::numeric_limits<float>::quiet_NaN();
+      constexpr float kInvalidLane = platform::kPositiveNaN;
       moho::math::Vector3f targetPoint{kInvalidLane, kInvalidLane, kInvalidLane};
 
       if (commandIssueData.mTarget.mType == EAiTargetType::AITARGET_Entity) {

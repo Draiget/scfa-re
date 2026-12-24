@@ -5715,7 +5715,7 @@
     {
      "name": "environment",
      "type": "table",
-     "text": "an environment table; every section and field is optional: `time = { cycle, hour, dayMinutes, dayShare, nightLight, nightColor, duskColor }`, `weather = { kind, amount, ramp, programme, loopMinutes }`, `fog = { density, height, color, dawn, haze }`, `exposure = { bias, key }`. The fields are described in [Map environment](../../MAP_ENVIRONMENT.md)"
+     "text": "an environment table; every section and field is optional: `time = { cycle, hour, dayMinutes, dayShare, nightLight, nightColor, duskColor }`, `weather = { kind, amount, ramp, programme, loopMinutes }`, `fog = { density, height, color, dawn, haze }`, `exposure = { bias, key }`. The fields are described in [Map environment](../../modding/MAP_ENVIRONMENT.md)"
     }
    ],
    "returns": [],
@@ -23132,7 +23132,7 @@
     {
      "name": "environment",
      "type": "table",
-     "text": "an environment table; every section and field is optional: `time = { cycle, hour, dayMinutes, dayShare, nightLight, nightColor, duskColor }`, `weather = { kind, amount, ramp, programme, loopMinutes }`, `fog = { density, height, color, dawn, haze }`, `exposure = { bias, key }`. The fields are described in [Map environment](../../MAP_ENVIRONMENT.md)"
+     "text": "an environment table; every section and field is optional: `time = { cycle, hour, dayMinutes, dayShare, nightLight, nightColor, duskColor }`, `weather = { kind, amount, ramp, programme, loopMinutes }`, `fog = { density, height, color, dawn, haze }`, `exposure = { bias, key }`. The fields are described in [Map environment](../../modding/MAP_ENVIRONMENT.md)"
     }
    ],
    "returns": [],
@@ -24109,6 +24109,25 @@
   {
    "state": "user",
    "class": "CLobby",
+   "name": "GetCarryPlan",
+   "help": "table CLobby.GetCarryPlan(self) - who simulates and who is carried in the game this lobby would launch.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "table",
+     "text": "`on` (the host turned the mode on), `active` (some players are carried), `text` (the line the lobby's chat got), `reason` (why the plan is what it is), `overLinks` (the game travels over the lobby's links) and `players`, by player id as a string: `{ simulates = true, carries = { ids } }` for a simulating player, `{ carriedBy = id }` for a carried one. `players` is empty while every PC simulates"
+    }
+   ],
+   "signature": "notes",
+   "text": "The lobby host's last plan for a game with carried players ([CARRIED_PLAYERS_LOBBY.md](../../network/CARRIED_PLAYERS_LOBBY.md)). The engine calls the lobby object's `CarryPlanChanged(self)`, when it has one, each time the plan changes.",
+   "example": "local plan = lobbyComm:GetCarryPlan()\nlocal mine = plan.players[lobbyComm:GetLocalPlayerID()]\nif mine and mine.carriedBy then\n    LOG('carried by player ' .. mine.carriedBy)\nend",
+   "file": "src/moho/net/MatchLobbyCarry.cpp"
+  },
+  {
+   "state": "user",
+   "class": "CLobby",
    "name": "GetLocalPlayerID",
    "help": "int CLobby.GetLocalPlayerID(self)",
    "origin": "game",
@@ -24317,6 +24336,25 @@
    "returns": [],
    "signature": "faf",
    "file": "src/moho/net/MatchLobby.cpp"
+  },
+  {
+   "state": "user",
+   "class": "CLobby",
+   "name": "SetCarriedPlayers",
+   "help": "CLobby.SetCarriedPlayers(self, on) - the lobby host's choice of a game in which only the fastest PCs simulate.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "on",
+     "type": "boolean",
+     "text": "true: the fastest PCs simulate when a player's PC would slow the game down"
+    }
+   ],
+   "returns": [],
+   "signature": "notes",
+   "text": "Turns the mode on or off for this lobby, as the game option Carried Players does. Only the host's game makes the plan: in another player's game the call changes nothing. `net_CarriedPlayers 1` on the host turns the mode on whatever this says.",
+   "file": "src/moho/net/MatchLobbyCarry.cpp"
   },
   {
    "state": "user",

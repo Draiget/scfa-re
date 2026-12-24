@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/ui/UiLazyVar.h"
+#include "platform/NanSign.h"
 
 #include <cstring>
 
@@ -75,7 +76,7 @@ bool moho::UiLazyVarHoldsPlain(
   if (slot->tt != LUA_TNUMBER) {
     return false;
   }
-  const float held = static_cast<float>(slot->value.n);
+  const float held = platform::NanFromPc(static_cast<float>(slot->value.n));
   if (std::memcmp(&held, &next, sizeof(float)) != 0 || luaH_getnum(table, 4)->tt != LUA_TNIL) {
     return false;
   }
