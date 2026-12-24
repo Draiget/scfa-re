@@ -189,6 +189,26 @@ namespace scfa::remote
     CClientBase::Process(ready);
   }
 
+  void CServerClient::LeaveGame()
+  {
+    Eject();
+  }
+
+  std::int32_t CServerClient::SeatIndex() const
+  {
+    return mIndex;
+  }
+
+  std::vector<std::uint8_t> CServerClient::SeatSources() const
+  {
+    std::vector<std::uint8_t> out;
+    for (unsigned int value = mValidCommandSources.GetNext(~0u); value != mValidCommandSources.Max();
+         value = mValidCommandSources.GetNext(value)) {
+      out.push_back(static_cast<std::uint8_t>(value));
+    }
+    return out;
+  }
+
   void CServerClient::SetBeatHook(
     BeatHook hook
   )

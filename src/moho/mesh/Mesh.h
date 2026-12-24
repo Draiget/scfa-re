@@ -870,7 +870,14 @@ namespace moho
       MeshBatchBucketTree& meshMap
     );
 
-    void RenderDepth(const GeomCamera3& camera, MeshBatchBucketTree& meshMap);
+    /** `unitsOnly` (added in our engine implementation, ren_HiddenUnits): only the materials that draw a unit. */
+    void RenderDepth(const GeomCamera3& camera, MeshBatchBucketTree& meshMap, bool unitsOnly = false);
+
+    /** Added in our engine implementation (ren_HiddenUnits): whether the batch holds a unit material that has depth. */
+    [[nodiscard]] bool HasUnitDepth();
+
+    /** Added in our engine implementation (ren_HiddenUnits): the depth pass of the batch's unit materials alone. */
+    void RenderUnitDepth(const GeomCamera3& camera);
 
     /**
      * Draws the silhouette overlay: an `Occlude` pass over the batch tree

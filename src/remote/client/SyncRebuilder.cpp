@@ -1450,6 +1450,12 @@ namespace scfa::remote::client
       out.blueprint = record->blueprint < mBlueprints.size() ? mBlueprints[record->blueprint] : nullptr;
       out.pose = it->second.pose;
       out.isUnit = record->isUnit;
+      if (record->isUnit) {
+        const std::array<float, 12>& scalars = record->unit.detail->attributes.scalars;
+        out.speedMult = scalars[1];
+        out.accelerationMult = scalars[2];
+        out.turnMult = scalars[3];
+      }
       out.poseTracks = static_cast<std::uint32_t>(it->second.poseTracks.size());
       out.poseClockStill = !it->second.poseTracks.empty() &&
         std::all_of(it->second.poseTracks.begin(), it->second.poseTracks.end(), [](const SHeldEntity::STrack& t) {
