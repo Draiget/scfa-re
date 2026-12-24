@@ -206,7 +206,7 @@ target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/Win32S
 # The system services the shim and the diagnostics read, per system (/proc on Linux, Mach on macOS).
 target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/SystemPosix.cpp")
 if(SCFA_PLATFORM_MACOS) # the Trash
-  target_link_libraries(scfa_sim PUBLIC "-framework Foundation" "-framework CoreFoundation" objc)
+  target_link_libraries(scfa_sim PUBLIC "$<LINK_LIBRARY:FRAMEWORK,Foundation,CoreFoundation>" objc)
 endif()
 # platform::net (src/platform/Net.h) on BSD sockets, for moho/net's lockstep transport (issue #259).
 target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/NetPosix.cpp")
