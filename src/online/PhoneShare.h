@@ -83,6 +83,8 @@ namespace scfa::online
   struct PhoneShareSettings
   {
     std::vector<PhoneShareFile> files;
+    /** Optional Android APK served at GET /apk?pin=<PIN> and linked from the fallback page. */
+    std::filesystem::path apkPath;
     /** The computer's name in the app's list and on the page. */
     std::string alias;
     /** Six digits; empty draws one. */
@@ -114,6 +116,11 @@ namespace scfa::online
     /** All files' bytes. */
     std::uint64_t total = 0;
     int files = 0;
+    /** Optional APK served at /apk?pin=<PIN>: bytes sent so far and whether a full copy finished. */
+    bool hasApk = false;
+    std::uint64_t apkSize = 0;
+    std::uint64_t apkSent = 0;
+    bool apkDownloaded = false;
     /** Whether the last announcement went out on some network: without one the app lists no computer. */
     bool announcing = false;
   };

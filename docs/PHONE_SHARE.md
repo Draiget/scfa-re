@@ -6,8 +6,13 @@ have to be downloaded a second time. The UI mods that are on on the computer com
 
 ## Using it
 
-1. On the computer, open **Options > Share to phone** in the game's launcher and press **Start sharing**. The tab
-   shows a QR code, the computer's address and a six-digit PIN.
+1. On the computer, open **Options > Share to phone** in the game's launcher and choose **Android**. The tab asks
+   whether the app is on the phone already:
+   - **No, download APK** gets the newest Android app from GitHub and shows a QR code. Scan it with the phone's camera to
+     download the app, install it, then press **Transfer game files** on the computer.
+   - **Yes, installed** goes straight to the game files.
+
+   Then press **Start sharing**. The tab shows a QR code, the computer's address and a six-digit PIN.
 2. On the phone, do one of these:
    - Scan the QR code with the camera and open the link. The app opens and takes the game files the phone lacks at
      once. Without the app, the page that opens says to install it, and its **Open in the app** works afterwards.
@@ -81,27 +86,34 @@ is written in Dart and Rust, while the game and the app are C++ and Java. The sh
 - **`GET /api/localsend/v2/download?sessionId=<id>&fileId=<id>`** sends the file with `200`. With `Range: bytes=N-`,
   it sends the rest from byte N with `206` and `Content-Range`. A range at or past the end gets `416`, an unknown
   session `403`, an unknown file `404`. A file sent whole leaves the connection open for the next request, for up to
-  ten seconds and unless the request says `Connection: close`; every other answer ends it. The app takes four files at
+  ten seconds and unless the request says `Connection: close`; every other answer ends it. The app takes eight files at
   a time. Most of the game's files are small, and over Wi-Fi a new connection for each takes longer than its bytes.
 - **`GET /?pin=<PIN>`** is what the QR code (`http://<address>:53318/?pin=<PIN>`) opens. With the right PIN and a
   `Host` header it leads into the app by
   `intent://share?host=&port=&pin=&name=#Intent;scheme=scfare;package=dev.draiget.scfare;S.browser_fallback_url=...;end`:
   for a browser whose `User-Agent` names Android as a `302` redirect, which the browser follows into the app as the
   camera opened the address, else as a page with the link. The fallback is this address with `&page`, the page; the
-  browser opens it when the app isn't installed.
+  browser opens it when the app isn't installed. When an APK is available on the computer, the fallback page also
+  includes a **Download APK** link to `/apk?pin=<PIN>`.
+- **`GET /apk?pin=<PIN>`** serves the Android APK (local file, cached copy, or downloaded from the latest GitHub
+  release) behind the same PIN (`401` for a wrong or missing one, `429` after too many), with `Range: bytes=N-` support
+  (`206` / `416`). The launcher tab starts with the **Android** button, then asks whether the APK is already installed;
+  choosing **No** prepares the APK, shows its QR code (`http://<address>:53318/apk?pin=<PIN>`), and highlights
+  **Transfer game files** once the full download finishes.
 
 ## Security
 
 - Sharing is off until the player starts it on the computer. It stops after **15 minutes** in which no phone asks for
   anything or downloads a file. Only a connection that has shown the PIN or a session counts for that.
 - After **five wrong PINs** from one address, that address gets `429` until sharing is started again, also with the
-  right PIN. **Fifty wrong PINs** from all addresses together stop the share.
-- One address may hold 6 connections at a time, or 16 once it has shown the PIN, and the share holds 32. When all are
+  right PIN. **Fifty wrong PINs** from all addresses together stop the share. The same wrong PIN again from one address
+  counts once: a browser may still ask with the PIN of a share that has ended.
+- One address may hold 6 connections at a time, or 24 once it has shown the PIN, and the share holds 32. When all are
   taken, the oldest one without the PIN is closed for the new one, so strangers' connections don't keep a phone out. A
   request's head has ten seconds to arrive whole.
 - Everything goes over plain HTTP on the local network, behind the PIN. The app therefore allows cleartext HTTP
   (`usesCleartextTraffic`). FAF's and GitHub's servers stay HTTPS.
-- The share gives only the files listed above, by number. A request can't name a path.
+- The share gives only the files listed above, by number, and the one APK at `/apk`. A request can't name a path.
 - The app takes a link only while game files are missing, and leaves the computer's UI mods out when the phone has mods
   of its own, so a link can't replace what the phone has. It takes
   it only for an address on a local network: in the subnet of one of the phone's own networks, or in `10/8`,
@@ -114,7 +126,7 @@ is written in Dart and Rust, while the game and the app are C++ and Java. The sh
 |---|---|
 | Server, file list, announcements | `src/online/PhoneShare.h`, `.cpp` |
 | QR code (byte mode, level M, versions 1 to 9) | `src/online/QrCode.h`, `.cpp` |
-| Launcher bindings `ScfaPhoneShare_Start`, `_Stop`, `_State`, `_Qr` | `src/moho/app/LauncherPhoneShare.cpp` |
+| Launcher bindings `ScfaPhoneShare_Start`, `_Stop`, `_State`, `_Qr`, `_PrepareApk`, `_CancelApk`, `_ApkState` | `src/moho/app/LauncherPhoneShare.cpp` |
 | Options tab | `data/scfa/modules/lua/ui/launcher/phonepage.lua` |
 | Which UI mods go, and turning them on on the phone | `ForShare`, `TakeShared` in `data/scfa/modules/lua/ui/launcher/profilefile.lua` |
 | Where a mounted mod is on the computer | `src/moho/app/ModFolder.h`, `.cpp` |
