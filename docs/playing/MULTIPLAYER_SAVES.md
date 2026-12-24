@@ -2,7 +2,15 @@
 
 Players in a multiplayer game can save it together and continue it later. Issues #579 (overview), #575 (vote and save), #576 (restore from a lobby), #577 (server games), #578 (co-op operations), #580 (save and rehost after a player drops), #608 (the replay of a saved and restored game).
 
-This page describes all of it: the vote and the save in lockstep games, restoring a save in a lobby (FAF's custom games included, with FAF's lobby server unchanged), save and rehost after a player drops, server games, co-op operations, and the replay of a restored game. It is a peer feature ([PEER_FEATURES.md](../modding/PEER_FEATURES.md)): offered only when every player's game announces it, so a game with the shipped game in it never sees the vote.
+This page describes all of it:
+
+- the vote and the save in lockstep games;
+- restoring a save in a lobby, FAF's custom games included, with FAF's lobby server unchanged;
+- save and rehost after a player drops;
+- server games and co-op operations;
+- the replay of a restored game.
+
+Saving is a peer feature ([PEER_FEATURES.md](../modding/PEER_FEATURES.md)). It is offered only when every player's game announces it, so a game with the shipped game in it never sees the vote.
 
 ## Who votes
 
@@ -21,7 +29,14 @@ The game menu shows "Save game (every player agrees)" in a multiplayer game when
 
 ## The messages
 
-The vote travels as peer feature traffic, `CLIMSG_PeerFeatures` (type 58) with kinds 9 to 12, on the ordered game link. Nothing enters the command stream, so the sim and the replay are the same as without the vote. The asking player's `SaveCommit` is only their word, so every game checks it for itself before it saves or ejects anyone (`SESSIONSAVE_CheckCommit`): its own player said yes if they are still playing, it has a yes from every voter over that voter's own link, every player it sees as still playing was among the voters, and, for save and rehost, every player named as dropped is one it has lost too. What can still arrive is waited for until the vote's time is up; anything else ends the vote in that game with no save and nobody ejected. All integers little-endian:
+The vote travels as peer feature traffic, `CLIMSG_PeerFeatures` (type 58) with kinds 9 to 12, on the ordered game link. Nothing enters the command stream, so the sim and the replay are the same as without the vote. The asking player's `SaveCommit` is only their word, so every game checks it for itself before it saves or ejects anyone (`SESSIONSAVE_CheckCommit`):
+
+- its own player said yes, if they are still playing;
+- it has a yes from every voter over that voter's own link;
+- every player it sees as still playing was among the voters;
+- for save and rehost, every player named as dropped is one it has lost too.
+
+What can still arrive is waited for until the vote's time is up. Anything else ends the vote in that game with no save and nobody ejected. All integers are little-endian:
 
 | Kind | Name | Payload after the kind | Sent by |
 |---|---|---|---|
@@ -50,7 +65,7 @@ The save marks each player as connected or not when it was taken. In the restore
 
 The seat can also stay empty: at the launch the host's lobby puts a stand-in AI in it (`FillOpenSeats` in `restore.lua`), so every army keeps its slot, and the stand-in controls nothing because the restored sim's armies all come from the save.
 
-A lobby numbers command sources by slot, so an empty seat would give every later player another number than the saved game has; each player's game therefore puts the launch's command sources back in the saved numbering before the game starts (`RenumberSourcesAsSaved` in `SessionSave.cpp`): each saved player is found by name (or the name now in their open seat), the empty seat keeps its saved number with no client behind it, and the clients' source sets, the local source, each army's sources and the focus army follow.
+A lobby numbers command sources by slot, so an empty seat would give every later player another number than the saved game has. Each player's game therefore puts the launch's command sources back in the saved numbering before the game starts (`RenumberSourcesAsSaved` in `SessionSave.cpp`). Each saved player is found by name, or by the name now in their open seat. The empty seat keeps its saved number with no client behind it. The clients' source sets, the local source, each army's sources and the focus army follow.
 
 That army gets no orders and plays on idle. A player who was connected at the save must be there. The host then opens a new lobby, picks the save with Load save and everyone joins it as an ordinary game.
 
@@ -62,7 +77,7 @@ The server's sync routing wraps some of the sim's Lua functions in C closures (`
 
 The players vote in a server game too: the game menu's Save asks the server (`ESeatMessage::SaveVote`, `remote/SaveVoteMessages.h`), which runs the vote (`server/ServerSaveVote.h`). The voters are the humans whose seat is connected and whose army is still in the game; every one of them has to agree within 30 seconds, and one no, a voter losing the connection or the time running out ends it. Then the server saves a few beats ahead, as the control API's `save` does, and tells every player how it went, with the save's file name. Each player's game shows the server's vote in the same panel a lockstep game's vote uses: `ScfaSave_State` reports what the server last sent. A server that doesn't answer an ask within 10 seconds doesn't run votes (an older one), and the panel says so. "Save and rehost" stays a lockstep game's: a server keeps the seats of players who dropped out.
 
-A game hosted on a player's PC ("On my PC") restores from the host's lobby, as an ordinary lobby does: the host picks Load save. The server runs beside the host's game and holds the only sim, so the server restores the save, not the players' games: restore.lua puts the save's id in the game options (`ScfaRestoreSave`) instead of choosing it on each player's game, and the game starts the server with `--restore-folder <the host's save folder>`. At the launch the server finds the save there and starts from it, each saved seat going to whoever the host's lobby put in it (the lobby checked who may take which seat, as in any restore). The other players need no copy of the save.
+A game hosted on a player's PC ("On my PC") restores from the host's lobby, as an ordinary lobby does: the host picks Load save. The server runs beside the host's game and holds the only sim, so the server restores the save, not the players' games. restore.lua puts the save's id in the game options (`ScfaRestoreSave`) instead of choosing it on each player's game. The game starts the server with `--restore-folder <the host's save folder>`. At the launch the server finds the save there and starts from it, each saved seat going to whoever the host's lobby put in it (the lobby checked who may take which seat, as in any restore). The other players need no copy of the save.
 
 ## The file
 
@@ -91,7 +106,7 @@ A player who hasn't got the save (a new machine, a deleted file) is asked first 
 
 After a yes the copy comes over the lobby link: kinds 3 to 5 of the lobby's `LOBMSG_PeerFeatures` ([PEER_FEATURES.md](../modding/PEER_FEATURES.md)).
 
-The player asks for a window of 8 pieces of 60,000 bytes from an offset (SaveWant: save id, offset); the host answers with the pieces (SaveChunk: save id, offset, file size, bytes), or SaveNone when it hasn't got the save or isn't restoring it; an ask is ignored while more than two windows are still unsent to that player; the player asks for the next window once the last piece of this one is in, so a link never holds more than one window.
+The player asks for a window of 8 pieces of 60,000 bytes from an offset (SaveWant: save id, offset). The host answers with the pieces (SaveChunk: save id, offset, file size, bytes), or with SaveNone when it hasn't got the save or isn't restoring it. An ask is ignored while more than two windows are still unsent to that player. The player asks for the next window once the last piece of this one is in, so a link never holds more than one window.
 
 The received file is unpacked as a test before it goes into the save folder, under the host's file name, and the player then answers that it has the save. The lobby chat shows the progress by quarters.
 
@@ -119,7 +134,7 @@ FAF's co-op games run through the same lobby (`lobby.lua` with the co-op mod's h
 A server game whose server process stops in the middle of the game (a crash, or the process killed) goes on in a new server process (issue #196). Two switches make it:
 
 - `server --autosave-beats <n>` saves the game every `n` beats into `<--out>/autosave/`, keeping the newest two. A save is written on a background thread and doesn't hold up the sim: in a two-player test game a save took 1.1-6.5 s to write and was 6.6 MB.
-- `server --recover <the old --out folder> --out <a new folder>` starts from the newest of those saves that opens. It then plays the old game's replay from the save's beat to the last whole beat it recorded, into the players' seats and as fast as the sim runs, and the players come back to it as to a server they lost. While it catches up, orders from the players are refused, and the players see the game paused for the time it takes: in the test, 302 beats were played in about a second, and both players were back within about 10 s of the old server being killed.
+- `server --recover <the old --out folder> --out <a new folder>` starts from the newest of those saves that opens. It then plays the old game's replay from the save's beat to the last whole beat it recorded, into the players' seats and as fast as the sim runs, and the players come back to it as to a server they lost. While it catches up, orders from the players are refused, and the players see the game paused for the time it takes. In the test, 302 beats were played in about a second, and both players were back within about 10 s of the old server being killed.
 
 The new server's replay is the whole game: the old replay up to the save, then the beats played again and the rest of the game. The old replay's header has to be the one this match file and build write, or the new server refuses with the reason. For a game that went through a lobby, the new server takes the game options the host set there from the old replay, and checks the rest. Pause allowances start again from the match file's.
 
@@ -131,13 +146,13 @@ What is played again:
 
 While it catches up, the new server takes no pause from its operator and pauses for nobody who is away. A game whose replay records its end isn't recovered: its server stopped after the game was over. A player who had left before the save gets the reconnect window like everyone else, and when it runs out the server ends their seat again; their army is already out of their hands, so this changes nothing in the game.
 
-server-host does this by itself (`--autosave-beats`, default 3000 beats, which is 5 minutes of game time; 0 turns it off). When a lobby's server exits after its game began, other than by ending the game itself (exit 0, 2, 4 or 5) or by being stopped, and the game has an autosave and hasn't ended (no `result.json`), server-host starts a new server once on the same port and CPUs, with `--recover <lobby>/out --out <lobby>/out-r1`. Its log is `server-r1.log`, the lobby's `recoveries` counts it, and a `recovered` warning names the beat. A second stop ends the lobby as `failed`: a crash that the game itself causes happens again on the same beat when the replay is played again.
+server-host does this by itself (`--autosave-beats`, default 3000 beats, which is 5 minutes of game time; 0 turns it off). It acts when a lobby's server exits after its game began, other than by ending the game itself (exit 0, 2, 4 or 5) or by being stopped. If the game has an autosave and hasn't ended (no `result.json`), server-host starts a new server once on the same port and CPUs, with `--recover <lobby>/out --out <lobby>/out-r1`. Its log is `server-r1.log`, the lobby's `recoveries` counts it, and a `recovered` warning names the beat. A second stop ends the lobby as `failed`: a crash that the game itself causes happens again on the same beat when the replay is played again.
 
 ## Replays of a restored game
 
 A restored game's replay plays from the start of the game to its end, as one game, however many times the game was saved and restored (issue #608).
 
-A game that can be saved keeps a copy of its own replay in memory, header and every command it dispatched: the copy rejoin uses (`REJOIN_WrapRecording`), because a FAF game sends its replay to the FAF client (`/savereplay gpgnet://...`) and has no file it could read back. The sim's decoder writes each beat's commands to the replay as it dispatches them, on the sim thread, and a save is taken there between two beats, so at that moment the copy holds exactly the beats before the saved one; the sim counts from 1, so a save at beat S holds `S - 1` beats. The save keeps it as the file's last part.
+A game that can be saved keeps a copy of its own replay in memory, header and every command it dispatched. It is the copy rejoin uses (`REJOIN_WrapRecording`). The game needs it because a FAF game sends its replay to the FAF client (`/savereplay gpgnet://...`) and has no file it could read back. The sim's decoder writes each beat's commands to the replay as it dispatches them, on the sim thread. A save is taken there between two beats, so at that moment the copy holds exactly the beats before the saved one. The sim counts from 1, so a save at beat S holds `S - 1` beats. The save keeps it as the file's last part.
 
 A game that starts from such a save writes that replay first, the original game's header and its commands up to the saved beat, and then what it dispatches itself (`SESSIONSAVE_BeginRecording`, used by the game client, a game server and headless `--record`). The restore goes on from the saved beat with the same sim, its checksum checks carry the sim's own beat, and its command sources are in the saved numbering, so a viewer plays the joined replay as one game, with every checksum check matching. A save of a restored game keeps the whole replay from the start, so any number of saves and restores chain. FAF's replay server gets an ordinary replay: the original game's (up to the save) and the restored game's (from the start to the end) are both in the vault.
 
