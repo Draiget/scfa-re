@@ -104,6 +104,67 @@ Nothing is ended for you, and there is no limit of time: a test may wait for a n
 | **No time limit, no fixed number of jobs** | a slow computer is not a broken one; the machine's threads and memory decide (`scfa_jobs`). A server that sends nothing for five minutes is no slow work: that silence, not the duration, ends a download ([cmake/ScfaNetwork.cmake](../cmake/ScfaNetwork.cmake)) | `ScriptRules` finds both, also in the workflow files |
 | **Short output without a terminal,** all of it in `tmp/logs/` | a script or an agent reads what failed, and nothing is lost | `SCFA_SHORT` is read in [`steps.cmake`](../cmake/launch/steps.cmake) alone; `FailuresTests.cpp` has the logs with what must be shown. `Failures.ATestThatDidNotRunSaysWhy`: after a failed build only the tests of what did not build go unnamed |
 
+## Pull requests that are not merged yet
+
+Several fixes wait for their review, and you want one game with all of them:
+
+```sh
+scfa play release with 947 949 965
+```
+
+That takes the newest `master`, puts the pull requests on top in this order, builds and starts the game. It works in a folder of its own beside your checkout, `<your checkout>-with`. Your branch, your commits and your changes stay as they are.
+
+| What you want | What you type |
+|---|---|
+| to try one | `scfa play release with 947` |
+| only to know whether they merge and compile | `scfa build dev game with 947 949` |
+| all tests on them | `scfa test dev with 947 949` |
+| the tests that these pull requests reach | `scfa test dev changed with 947 949` |
+| one part of the tests | `scfa test dev server with 947 949` |
+| recorded games, by their checksums | `scfa test release replays with 947 949` |
+| one recorded game | `scfa test release replays 28016454 with 947` |
+| a crash of one, in the debugger | `scfa debug debug with 947` |
+| to see first who wrote what, and whether it merges | `scfa play release with 947 949 --dry-run` |
+
+`with` may stand anywhere in the line, but not between an option of the game and its value, and all else means the same as without it. An option of the game whose own value is the word `with` goes behind a lone `--`. A pull request is its number, `#947` or the address of its page. The same line again fetches again: when nothing moved it starts at once, else only what changed is compiled. Another set takes the same folder.
+
+**The first time you run somebody's code** the line ends before anything is built. It shows each pull request with its author, title and commit, and the line to type if you trust the author. That names the author, once:
+
+```sh
+scfa play release with 947 949 --trust=alice
+```
+
+A pull request is code that nobody has reviewed. Building it runs it already, with all your rights: it can read and change your files. So look at it first, as you would at a program from a stranger. Whoever opened the pull request answers for all its commits. When the branch belongs to somebody else, both have to be named. The name is kept for this repository with all its worktrees (`git config --get-all scfa.trust`) and is not asked for again, also not for later commits and pull requests of the same author. For several authors: `--trust=alice,bob`. Who can write to `master` anyway is not asked for.
+
+`--dry-run` asks GitHub and lets git merge in its own store. It writes no file of the folder and starts nothing of the pull requests.
+
+**When it stops,** nothing was changed, and the last lines say what to do:
+
+| It says | Why | What to do |
+|---|---|---|
+| `#949 does not merge with #947, in <files>` | both change the same lines | leave one out, or wait until one is merged |
+| `#949 does not merge with master` | `master` moved on | its author has to bring it up to date |
+| closed without a merge; there is no such number | | leave it out. One that is merged already is left out by itself |
+| there are changes, or commits, in the folder | you worked there, and nothing of yours is thrown away | put them on a branch, or drop them |
+| somebody works in the folder | a game or a build of it still runs | end it first |
+| it asks for `ghost` | GitHub shows everybody whose account is gone under this one name | name it as the others. It is asked for each time |
+| GitHub does not say who wrote it | without an account it answers 60 questions an hour, one for each number | try again later. A commit that it told of before needs no answer |
+
+**Playing with others:** the lobby compares the builds, so all have to type the same numbers in the same order, while `master` and the pull requests stand still. The log and a crash report name them: `with 947 949 on 1a19e247b`.
+
+**Which commands take it:** `build`, `test`, `play`, `debug`, `perf`, `package`, `check` and `profile`. `update`, `path`, `format`, `clean` and `health` say why not. On Windows `test races` cannot run in this folder, because git in WSL does not read it, and says so. `perf` measures the game with the pull requests; compare it with a run of `scfa perf` on `master`. What `package` makes is for a trial and no release.
+
+**To remove it:** `scfa clean` deletes the folder together with your own builds, and keeps it when a change, a commit or a new file of yours is in it. What you put into `build/`, `tmp/` or `dependencies/` there goes too; the list names the dependencies that changed.
+
+| Decision | Reason | To change it |
+|---|---|---|
+| **A folder of its own,** never the checkout | your branch and changes are not at risk, and both builds stay usable | `with_pull_requests`, a test on small repositories, asks for every line of this section |
+| **All or nothing:** git merges before a file is written | a folder with half of a set would be built without a word. It needs git 2.38 | the same test |
+| **A line that was ended in the middle is finished by the next one:** while the folder is made or deleted, a reference of git in your checkout says so | the computer may go off at any moment, and what is missing then is no change of yours | the same test ends it at each step |
+| **The same set is the same commit** on every computer: its author, dates and git's settings are fixed | the lobby lets only equal builds play together | the same test |
+| **The folder's own `scfa` runs the command** | the commands, presets and settings of that code belong to it | `LineRules.EachCommandTakesPullRequestsOrSaysWhyNot`: one place reads `with`, and no command has code for it. `AHintNamesNoCommandThatRefusesPullRequests`: a line to type next is one that runs |
+| **A name in the line, no question** | scripts and agents use `scfa` as well, and none of its commands asks | the same test |
+
 ## On each system
 
 Each command and each cache, for each system and processor that the engine is built for. The pairs come from [`support.cmake`](../cmake/settings/support.cmake). Where one does without, the reason stands here.
@@ -411,6 +472,7 @@ Each rule prints what breaks without it. `ScriptRules.TheGuidesNameEachRule` fai
 | `CompileProgram.KeepsWhatTheScriptKeeps`, `EveryWordAndEveryByteCounts`, `AnOptionThatOnlyTheCompilerGetsCounts`, `KeepsNothingWhenAFileChangedForAMoment`, `KeepsNothingThatDependsOnAFileThatNobodyReads` | the same on Windows, where the program [`ScfaCompile.h`](../cmake/ScfaCompile.h) stands before ccache: it never gives an object of other sources or options |
 | `CompileProgram.TakesAnObjectFromTheCache`, `AnotherCheckoutFindsTheObject`, `TakesALongCommandFromAFile`, `CompilesWithoutTheCacheInTheSameWay`, `AMistakeIsTheCompilersToTell` | the program finds what was compiled, also for another checkout, and without the cache it compiles the same |
 | `compiler_cache` ([`compiler-cache.cmake`](../tests/launch/compiler-cache.cmake)), on each system | the real ccache and the real compiler, on one small source: a second checkout finds the object, equal byte for byte, and another header, macro or option is compiled |
+| `with_pull_requests` ([`with.cmake`](../tests/launch/with.cmake)), on each system | the real git, on small repositories that it makes: each example of [the guide](#pull-requests-that-are-not-merged-yet), conflicts, foreign code, and that nothing of a person goes |
 | `CompilerCacheRules.NoSettingUndoesAnother`, `NothingGoesAroundTheGuard`, `IsOnBeforeTheFirstTarget`, `IsOnInThePresetsOfTheLaunchCommandsOnly` | its settings hold for each object of the builds that ask for it, and for no other build |
 | `LinkerCacheRules.IsBoundedAndKnownToTheCommands`, `Programs.LinkAlsoWhenTheCacheIsDamaged` | the [linker cache](SWITCHES.md#linker-cache) stays small, `clean` finds it, and a damaged one costs time and never the link |
 | `Programs.TellOnWindowsWhetherAFolderIsInUse`, `ShowTheClientOnWindowsInAJavaOfItsOwn`, `OfGitTellOnWindowsWhetherAFolderCanBeWritten`, `FindOnWindowsTheFoldersThatTheClientWrote` | the decisions of [On Windows](#on-windows), on each system with made-up answers |
