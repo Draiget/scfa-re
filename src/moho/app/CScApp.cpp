@@ -85,6 +85,7 @@
 #include "remote/client/ServerConnect.h"
 #include "moho/app/ServerRoomUi.h"
 #endif
+#include "moho/app/SimulateStart.h"
 
 namespace scfa
 {
@@ -694,6 +695,20 @@ namespace
     // Added in our engine implementation, server mode: `/oraclegolden <file>`, the visibility
     // oracle's golden test (remote/client/OracleGolden.h), for whatever session starts below.
     (void)scfa::remote::client::InstallOracleGoldenFromCommandLine();
+
+    // Added in our engine implementation (issue #720): `/simulate` makes this PC a simulating one of a game with
+    // carried players: its program starts here, and the game joins it from the frames that follow.
+    switch (moho::SIMULATE_StartFromCommandLine()) {
+    case moho::ESimulateStart::NotRequested:
+      break;
+    case moho::ESimulateStart::Started:
+      return;
+    case moho::ESimulateStart::Failed:
+      if (gShellApp != nullptr) {
+        gShellApp->ExitMainLoop();
+      }
+      return;
+    }
 
     // Added in our engine implementation, server mode: `/connectserver` takes over startup. Without it,
     // every path below runs as before. The server's lobby signals make the lobby, as launcher link's
@@ -1586,7 +1601,11 @@ void CScApp::Main()
   }
   moho::DISK_UpdateWatcher();
   moho::ONLINE_Frame(); // Added in our engine implementation (in-game launcher): nothing until its Lua is used
-  moho::STEAM_Frame();  // Added in our engine implementation (issue #560)
+  // Added in our engine implementation (issue #720): a game with carried players joins its simulating PC.
+  if (moho::SIMULATE_Frame() == moho::ESimulateStart::Failed && gShellApp != nullptr) {
+    gShellApp->ExitMainLoop();
+  }
+  moho::STEAM_Frame(); // Added in our engine implementation (issue #560)
 
   float smoothedFrameSeconds = fixedFrameSeconds > 0.0f ? fixedFrameSeconds : framerates.Median();
   if (realTimeClock) {
@@ -1659,7 +1678,12 @@ void CScApp::Main()
   }
 
   if (minimizedNow) {
-    if (activeSession != nullptr) {
+    if (scfa::remote::ServerSessionStarted()) {
+      // Added in our engine implementation: a game that draws from a server's views takes them in this loop, so a
+      // minimised one that waited for a window message took none: its server counted the player as gone after half
+      // a minute, and a simulating program left the game. It keeps running, with nothing drawn.
+      moho::WIN_SetWakeupTimer(10.0f);
+    } else if (activeSession != nullptr) {
       const float delayToNextBeatSeconds = activeSession->GetDelayToNextBeat();
       if (delayToNextBeatSeconds > 0.0f) {
         moho::WIN_SetWakeupTimer(delayToNextBeatSeconds * 1000.0f);
@@ -1728,6 +1752,7 @@ void CScApp::Destroy()
   moho::SCR_FlushUiScriptChunkCache(true); // Added in our engine implementation (res_UiScriptChunkCache)
   moho::WLD_Teardown();
   moho::ONLINE_Shutdown(); // Added in our engine implementation (in-game launcher), before launcher link goes
+  moho::SIMULATE_Stop();   // Added in our engine implementation (issue #720): this PC's simulating program ends too
   moho::LAUNCHLINK_Shutdown();
   moho::STEAM_Stop();                  // Added in our engine implementation (issue #560)
   moho::ui_texture_prefetch::OnExit(); // Added in our engine implementation (ui_TexturePrefetch)

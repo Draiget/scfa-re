@@ -89,6 +89,8 @@ const char* moho::PeerFeatureName(
     return "QueueOverReclaim";
   case EPeerFeature::Takeover:
     return "Takeover";
+  case EPeerFeature::CarriedPlayers:
+    return "CarriedPlayers";
   case EPeerFeature::QueueOverDying:
     return "QueueOverDying";
   }

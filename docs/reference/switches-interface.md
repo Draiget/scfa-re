@@ -2,7 +2,7 @@
 
 # Switches: interface
 
-52 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](../SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches.md).
+53 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](../SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches.md).
 
 | Switch | What it does |
 |---|---|
@@ -21,8 +21,9 @@
 | `ui_FastHitTest` | Finding the control under the mouse reads the screen's controls from the top of the draw order down and stops at the first one that takes the mouse, instead of visiting every control: the same order the draw uses, and ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ui_FrameList` | Each frame the interface looked at every control (some 1,250 in a battle with every panel open) to find the dozen that asked for a per-frame call<br><sub>Default: 1 · At start: `/con` · Applies: next frame</sub> |
 | `ui_FrameListVerify` | Check, slower: 1 looks at every control as well and logs a kept list (`ui_FrameList`) that differs<br><sub>Default: 0 · At start: `/con` · Applies: next frame</sub> |
-| `ui_GlassBlur` | The world behind the glass panels of Remastered UI look is blurred: scaled to a quarter, two blur passes, copied back into the panels' areas each frame<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
+| `ui_GlassBlur` | The world behind the glass panels of Remastered UI look is blurred: scaled to a quarter, blurred across and down, copied back into the panels' areas each frame<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ui_GlassDirect` | Remastered UI look: the glass panels read the quarter-size blur directly, filtered up as it is read, instead of stretching it to a full-size copy of the screen every frame first<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
+| `ui_GlassJoined` | Remastered UI look, Direct3D 11, 12 and Vulkan: the glass's blur takes three passes, the screen to a quarter in one and the blur's two passes across and down joined to one each (18 filtered reads for each of the ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ui_GlassOneDraw` | Remastered UI look: the blur is drawn into every glass rectangle of the frame in one draw call<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ui_GraphBars` | The net graph's bars (frames, beats and their caps and marks, the server lanes) are drawn as one list of GPU rectangles per depth (`Bitmap:SetBars`), sent to the engine only when a bar changed, where the renderer draws ...<br><sub>Default: 1 · At start: `/con` · Applies: when the net graph is next built (open it again)</sub> |
 | `ui_IconRecords` | Strategic icons classified from per-unit records refreshed only after a sync beat or a view-list rebuild<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |

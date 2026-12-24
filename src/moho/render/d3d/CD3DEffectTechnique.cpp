@@ -1663,6 +1663,7 @@ technique EditorMeshFill
             if (withTerrainTess && WeatherSnowTessFits(std::string_view(source.data(), source.Size()))) {
               source = AppendSource(source, kWeatherSnowTessSource, sizeof(kWeatherSnowTessSource) - 1u);
               snowTessAppended = true;
+              scfa::Logf("Weather: %s gets the snow pass for tessellated ground too", effectFilePath);
             }
           } else {
             snowAppend = false; // a patch took a name the pass reads; the compute pass snows the ground

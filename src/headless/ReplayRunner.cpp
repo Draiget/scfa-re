@@ -107,6 +107,28 @@ namespace scfa::headless
       return std::chrono::duration<double>(Clock::now() - start).count();
     }
 
+    /**
+     * Added in our engine implementation: the system timer at one millisecond while a paced game runs. The call is
+     * looked up when it is needed: headless links no multimedia library (cmake/HeadlessImports.cmake).
+     */
+    void SetFineTimer(
+      const bool fine
+    )
+    {
+#if SCFA_PLATFORM_WINDOWS
+      using TimePeriod = UINT(WINAPI*)(UINT);
+      if (HMODULE const winmm = ::LoadLibraryA("winmm.dll"); winmm != nullptr) {
+        const auto call =
+          reinterpret_cast<TimePeriod>(::GetProcAddress(winmm, fine ? "timeBeginPeriod" : "timeEndPeriod"));
+        if (call != nullptr) {
+          (void)call(1u);
+        }
+      }
+#else
+      (void)fine;
+#endif
+    }
+
     /** This process's private bytes (Linux: resident), in MB. */
     [[nodiscard]] double ProcessMegabytes()
     {
@@ -1235,12 +1257,18 @@ namespace scfa::headless
     const double timeLimit = 60.0 * options.timeoutMinutes;
     double lastReport = 0.0;
     bool ready = false;
+    bool saysReady = false; // the first beat is applied; this client has yet to say that it is ready
     const HANDLE syncAvailable = driver->GetSyncDataAvailableEvent();
     const double pacePeriod = options.paceMs / 1000.0;
     double nextPacedBeat = 0.0; // seconds of play: when the next beat may leave the queue
     int lateBeats = 0;
     double lateSeconds = 0.0;
 
+    // Added in our engine implementation: a paced game waits a few milliseconds at a time, which the system's default
+    // timer rounds up to its own step (15.6 ms on Windows).
+    if (pacePeriod > 0.0) {
+      SetFineTimer(true);
+    }
     bool stopped = false;
     while (!result.gameOver && !stopped) {
       const double elapsed = SecondsSince(playStart);
@@ -1265,6 +1293,13 @@ namespace scfa::headless
       if (liveLockstep) {
         LIVE_OnFrame(*driver);
         moho::SESSIONSAVE_MainFrame(*driver); // issue #575
+      }
+      // A live player that serves players says so only once they have loaded (`--live-wait-players`).
+      if (saysReady && (!liveLockstep || LIVE_PlayersLoaded())) {
+        saysReady = false;
+        if (moho::CClientManagerImpl* const manager = driver->GetClientManager(); manager != nullptr) {
+          manager->Cleanup();
+        }
       }
       driver->Dispatch();
       // `--pace`: the issue thread tops up only past the last beat taken from the queue, so holding
@@ -1475,9 +1510,7 @@ namespace scfa::headless
           // `WLD_DoInitializing`: the first beat is applied, then this client declares itself
           // ready.
           result.started = true;
-          if (moho::CClientManagerImpl* const manager = driver->GetClientManager(); manager != nullptr) {
-            manager->Cleanup();
-          }
+          saysReady = true;
         }
 
         // The sim's thread keeps running beats after the game-over packet. Packets it queued
@@ -1492,14 +1525,18 @@ namespace scfa::headless
         }
 
         if (pacePeriod > 0.0 && ready) {
-          // A game that lost time doesn't get it back: the next beat is one period from here.
+          // A beat that leaves late by less than a period (the wait's own overshoot, a long beat now and then) takes
+          // that from the next wait, so the game holds its pace: with each wait's few milliseconds lost for good a
+          // game ran at nine beats a second. A game that lost more doesn't get it back: the next beat is one period
+          // from here.
           const double now = SecondsSince(playStart);
           const double late = now - nextPacedBeat;
+          const bool lost = late > pacePeriod;
           if (late > 0.002 && nextPacedBeat > 0.0) {
             ++lateBeats;
-            lateSeconds += late;
+            lateSeconds += lost ? late : 0.0;
           }
-          nextPacedBeat = (late > 0.002 ? now : nextPacedBeat) + pacePeriod;
+          nextPacedBeat = (lost ? now : nextPacedBeat) + pacePeriod;
           break;
         }
       }
@@ -1580,6 +1617,7 @@ namespace scfa::headless
     }
 #endif
     if (pacePeriod > 0.0) {
+      SetFineTimer(false);
       std::println(
         "[{}] pace {} ms: {} of {} beats late, {:.1f} s lost",
         label,

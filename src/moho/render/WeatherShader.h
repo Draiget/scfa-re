@@ -546,7 +546,9 @@ void SurfaceCS(uint3 id : SV_DispatchThreadID)
             }
             const float edge = lerp(lerp(1.12, 0.5, snow), lerp(1.0, 0.5, snow), onUnit) + (drift - 0.5) * 0.18;
             const float melt = 1.0 - snow;
-            const float patches = saturate((drift * 0.85 + 0.3 - melt * 1.15 - 0.12 * melt * onUnit) / 0.2);
+            // the ground's bare bank just above the water (Box.x), as the ground pass leaves it; units keep theirs
+            const float shore = saturate(1.0 - (p.y - Box.x - 0.05) / 1.2) * (1.0 - onUnit);
+            const float patches = saturate((drift * 0.85 + 0.3 - melt * 1.15 - 0.12 * melt * onUnit - shore * 1.3) / 0.2);
             // Trees: needles give no clean upward faces, so on foliage the snow follows the upward share of the
             // surface and clumps along the branches (a world-space noise), more of them as the snow deepens; the sides
             // and undersides stay dark green.

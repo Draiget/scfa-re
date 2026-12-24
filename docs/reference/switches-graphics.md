@@ -2,7 +2,7 @@
 
 # Switches: graphics
 
-276 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](../SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches.md).
+277 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](../SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches.md).
 
 ## Water (27)
 
@@ -158,7 +158,7 @@
 | `ren_WeatherRampSeconds` | `ren_Weather`: seconds of wall-clock time for the ground to become fully wet or snowed over<br><sub>Default: 60 · At start: `/con` · Applies: live</sub> |
 | `ren_WeatherSnowDebug` | `ren_Weather` snow: 1 shows the ground's normal the snow pass reads, as colour<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 
-## Terrain and props (23)
+## Terrain and props (24)
 
 | Switch | What it does |
 |---|---|
@@ -173,6 +173,7 @@
 | `ren_NormalMapOnLoader` | The map loader encodes the terrain normal map, on up to 4 threads, and the first frame after the load only copies it<br><sub>Default: 1 · At start: `/nonormalmaponloader` turns it off at startup; `/con` · Applies: when a map loads</sub> |
 | `ren_SplatAtlasFix` | terrain splats (tread and scorch marks) use a 2048x2048 texture atlas that is cleared and refilled when a frame's splats don't fit, and a splat without a place isn't drawn<br><sub>Default: 1 · At start: `/con` · Applies: size at each map load, the rest each frame</sub> |
 | `ren_SplatBudgetTier` | Ground splats (including tread marks) per view: 0 keeps the original effective limits of 2499 at High/Medium fidelity and 249 at Low<br><sub>Default: 0 · At start: `/con` · Applies: next view collection</sub> |
+| `ren_SplatCornersKept` | a ground splat (tread or scorch mark) keeps its four corners and their heights until it or the map's heights change<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_SplatStack` | Most temporary ground splats (scorch and tread marks) drawn one over another at a spot: a new one whose middle already lies in the inner half of that many live ones of at least half its area, with the same texture ...<br><sub>Default: 0 · At start: `/con`, and Options > Video > Fewer piled-up scorch marks (On sets 3; the Ultra preset turns it on) · Applies: splats laid from then on</sub> |
 | `ren_StratumMaskMax` | The largest stratum mask side in texels<br><sub>Default: 8192 (4096 in the 32-bit game) · At start: `/con` · Applies: when a map's terrain finishes loading</sub> |
 | `ren_TerrainDecalRefresh` | High fidelity terrain: a frame in which only the terrain decals changed (scorch marks come and go every beat in a battle), not the view or the heights, keeps the terrain mesh and adds the decals to it again<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
@@ -197,7 +198,7 @@
 | `ren_HitMarksReplace` | `ren_HitMarks`: the crater is drawn in place of the game's own scorch splat or decal at the hit, which is not laid (where a crater isn't drawn, as under water, the scorch stays)<br><sub>Default: 1 · At start: `/con` · Applies: scorches laid from then on</sub> |
 | `ren_HitMarksSeconds` | `ren_HitMarks`: how long a mark stays after the last hit there, in seconds of game time (10 to 7200)<br><sub>Default: 300 · At start: `/con` · Applies: marks laid from then on</sub> |
 | `ren_LowPowerGpu` | Whether the engine treats the graphics card as a weak one: -1 decides from the device (an integrated GPU, by Direct3D 12's UMA architecture, Direct3D 11.3's unified memory or Vulkan's device type, or less than 2.5 GiB ...<br><sub>Default: -1 · At start: `/lowpowergpu 0\|1` (`/con` comes too late: the card is classed before the first frame) · Applies: once, when the render features are first asked for after the device starts</sub> |
-| `ren_ParticleBatch` | Each particle bucket drawn as one instanced draw<br><sub>Default: −1 (auto) · At start: `/con` · Applies: live</sub> |
+| `ren_ParticleBatch` | Each particle bucket (one texture and blend) drawn as one instanced draw instead of one per pooled 200-particle buffer<br><sub>Default: −1 (auto: on with Direct3D 12 and Vulkan on a discrete card) · At start: `/con` · Applies: live</sub> |
 | `ren_ParticleDiscard` | Direct3D 11, 12 and Vulkan: ADD, ALPHABLEND and PREMODALPHA particle texels fainter than this (alpha, or the brightest channel for PREMODALPHA; 0 to 1) are discarded instead of blended, which saves the fill of the empty ...<br><sub>Default: -1 (auto) · At start: `/con` · Applies: live</sub> |
 | `ren_ParticleKeyShortcut` | Particles reuse the cached render bucket when their key would match, without building the key<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_ParticleLinearUpload` | Positive values (the default) enable linear consumption of pending particles<br><sub>Default: 1 · At start: `/con` · Applies: next upload call</sub> |

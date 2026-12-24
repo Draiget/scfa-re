@@ -121,6 +121,16 @@ namespace moho
   // Issue #721: a game carried by a simulating player (`/fallbackserver`) goes on with its second host once its own
   // has been silent for this many seconds; 0 stays with its host. Read while the game runs.
   int32_t net_ServerFallbackSeconds = 3;
+  // Issue #722: the lobby host's switch for a game in which only the fastest PCs simulate and carry the others
+  // (docs/CARRIED_PLAYERS_LOBBY.md). Read by the host's lobby whenever a player comes, goes or tells its speed.
+  int32_t net_CarriedPlayers = 0;
+  // What this PC tells the lobby about itself for that choice: the game time it simulates per real time late in a
+  // game (1000 = real time; 0: not measured, taken as fast enough), its upload in kbit/s, and the port its simulating
+  // program serves at. Read when a lobby link comes up.
+  int32_t net_CarrySimSpeed = 0;
+  std::uint32_t (*net_CarryMeasuredSpeed)() = nullptr;
+  int32_t net_CarryUploadKbps = 10000;
+  int32_t net_CarryPort = 27350;
   // Issue #529: in a server game, 1 reads the link to the server and acknowledges on a thread of its own, so
   // acknowledgements don't wait for the game's frame or a view's decoding (they made the server's resends slower as
   // the game grew); 0 moves the link from the game's thread only. Read when the session connects.
@@ -372,6 +382,35 @@ namespace moho
       "A game carried by a simulating player goes on with its second host (/fallbackserver) once its own has been "
       "silent for this many seconds (default 3); 0: it stays with its host.",
       &net_ServerFallbackSeconds
+    );
+
+    TConVar<int32_t> gTConVar_net_CarriedPlayers(
+      "net_CarriedPlayers",
+      "1: as a lobby's host, let only the fastest PCs simulate when a player's PC is too slow for the game; the other "
+      "players are carried by them (every player must run this engine). 0 (default): every PC simulates. Read while "
+      "the lobby is open.",
+      &net_CarriedPlayers
+    );
+
+    TConVar<int32_t> gTConVar_net_CarrySimSpeed(
+      "net_CarrySimSpeed",
+      "What this PC tells a lobby with carried players about its speed: the game time it simulates per real time "
+      "late in a game, 1000 = real time. 0 (default): what the speed probe measured at its heaviest step, or, on a "
+      "PC it never ran on, not measured and taken as fast enough. Next lobby link.",
+      &net_CarrySimSpeed
+    );
+
+    TConVar<int32_t> gTConVar_net_CarryUploadKbps(
+      "net_CarryUploadKbps",
+      "What this PC tells a lobby with carried players about its upload, in kbit/s (default 10000); a simulating PC "
+      "is given as many players to carry as 70 % of it takes. Next lobby link.",
+      &net_CarryUploadKbps
+    );
+
+    TConVar<int32_t> gTConVar_net_CarryPort(
+      "net_CarryPort",
+      "The UDP port this PC's simulating program serves the players it carries at (default 27350). Next lobby link.",
+      &net_CarryPort
     );
 
     TConVar<int32_t> gTConVar_net_ServerLinkThread(

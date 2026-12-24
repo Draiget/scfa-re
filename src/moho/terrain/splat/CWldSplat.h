@@ -114,6 +114,20 @@ namespace moho
   public:
     SplatVertex mSplatVertices[4];
     std::shared_ptr<CD3DBatchTexture> mTex;
+
+  private:
+    /** Added in our engine implementation: what the corners in mSplatVertices were made from, bit for bit. */
+    struct CornerSource
+    {
+      std::uint32_t place[2]{};
+      std::uint32_t size[2]{};
+      std::uint32_t turn = 0U;
+      const void* field = nullptr;
+      std::uint64_t heights = ~0ULL;
+
+      [[nodiscard]] bool operator==(const CornerSource&) const = default;
+    };
+    CornerSource mCornerSource;
   };
 
   /**

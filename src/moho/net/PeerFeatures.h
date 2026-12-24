@@ -62,9 +62,12 @@ namespace moho
     /// Issue #725: this client keeps a seat for each carried player and lets one take it mid-game from a save
     /// (announced with `Rejoin`, whose links and save it uses).
     Takeover = 13,
+    /// Issue #722: this client can play a lobby game in which only some PCs simulate: it tells the lobby its speed
+    /// and plays as a simulating or a carried player, as the host's game chooses (MatchLobbyCarry.h).
+    CarriedPlayers = 14,
     /// Every build since Queue Over Dying Structures (`ui_QueueOverDying`): its placement over a destroyed structure
     /// whose body is still there is allowed only in a lockstep game where every player still in it announces this.
-    QueueOverDying = 14,
+    QueueOverDying = 15,
   };
 
   /// The feature's name as the lobby script sees it in `CLobby.GetPeers`' `features` table; nullptr for a bit this
