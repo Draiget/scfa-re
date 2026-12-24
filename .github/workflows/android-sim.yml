@@ -62,7 +62,7 @@ jobs:
       # scfa-sim-link and the toolchain check.
       - run: cmake --build --preset android-${{ matrix.abi }}-release
       # Fails when the profile, which was recorded on macOS, fits too few functions here: docs/reference/SWITCHES.md, "Your own
-      # profile". Until one is stored it only says so.
+      # profile".
       - name: The stored profile fits
         if: matrix.abi == 'arm64'
         run: cmake -DBUILD=build/android-arm64-release -P cmake/ScfaPgoShare.cmake
