@@ -3113,7 +3113,19 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "next draw",
-   "text": "While any control's transition ran, or one had ended away from rest (a control left half faded or moved), each draw pass walked every control of the interface and asked each for its effect, and the list of shown controls, the cover search and the kept blocks were off. 1: only the controls under one with a transition are asked for their effect and drawn one by one; the rest are drawn as at rest (shown list, cover search, kept blocks). The draws are split at the same controls as with 0, so the pixels are the same. 0: the walk through every control. A hide transition, whose controls are drawn though hidden, walks every control either way. The same pixels"
+   "text": "While any control's transition ran, or one had ended away from rest (a control left half faded or moved), each draw pass walked every control of the interface and asked each for its effect, and the list of shown controls, the cover search and the kept blocks were off. 1: only the controls under one with a transition are asked for their effect and drawn one by one; the rest are drawn as at rest (shown list, cover search, kept blocks). The draws are split at the same controls as with 0, so the pixels are the same. 0: the walk through every control. A hide transition, whose controls are drawn though hidden, keeps the walk through every control only with `ui_TransitionFastHide` 0. The same pixels"
+  },
+  {
+   "names": [
+    "ui_TransitionFastHide"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "next draw",
+   "text": "A control with a hide transition is drawn after it was hidden, until the transition ends. Such controls stood on no list of shown ones, so for as long as one faded out each draw pass walked every control of the interface, as with `ui_TransitionFast` 0. 1: they stay on the list of shown controls until their transition ends, and the pass keeps its shortcuts (shown list, cover search, kept blocks). 0: the walk through every control while a hide transition runs. GTX 1060, Direct3D 12, 1920x1080, new look, every panel open and one small picture hidden and shown every 0.28 s with 0.3 s transitions, 8 paired rounds: the interface's draw pass 0.540 ms of processor time against 0.707 ms (lower in 8 of 8), 154 controls visited a frame against 364, the same graphics-card time (0.262 against 0.257 ms). Hide transitions are used by the launcher's closing dialogs and the replay bar fading out. The same pixels"
   },
   {
    "names": [
@@ -3245,7 +3257,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "The interface keeps the list of shown controls in draw order between frames, rebuilt only when one is hidden or shown or the order changes, so the depth check and the three draw passes each frame visit what is on screen rather than every control, hidden ones included. Not used while a hide transition draws a hidden control, nor with `ui_TransitionFast` 0 while any transition runs. Launcher mouse sweep (about 10,000 controls): interface draw walk 6.6 % -> 1.3 % of the main thread; legacy controls on Direct3D 12 0 differing pixels against 0, launcher pages differ only where two runs with it on differ too. 0 visits every control each time"
+   "text": "The interface keeps the list of shown controls in draw order between frames, rebuilt only when one is hidden or shown or the order changes, so the depth check and the three draw passes each frame visit what is on screen rather than every control, hidden ones included. A control drawn while its hide transition runs stays on the list until the transition ends. Not used with `ui_TransitionFast` 0 while any transition runs, nor with `ui_TransitionFastHide` 0 while a hide transition does. Launcher mouse sweep (about 10,000 controls): interface draw walk 6.6 % -> 1.3 % of the main thread; legacy controls on Direct3D 12 0 differing pixels against 0, launcher pages differ only where two runs with it on differ too. 0 visits every control each time"
   },
   {
    "names": [
@@ -3610,7 +3622,7 @@
    "default": "8",
    "startup": "`/con`, option Texture filtering (Trilinear 0, 4x, 8x, 16x)",
    "applies": "at each effect's next draw",
-   "text": "Direct3D 11, 12 and Vulkan: anisotropic filtering (2-16) for every sampler the effects declare trilinear and wrapping in both directions - terrain layers, unit albedo, normal and specular maps - so ground and hulls seen at a slant keep their detail instead of blurring into small mips. The rule is decided on the sampler description alone (`effects::TakesTextureAnisotropy`); Direct3D 11 swaps the sampler states of its Effects 11 samplers (`SetSampler`) for anisotropic copies and back. Screen targets, shadow maps, clamped textures, point or mip-less lookups and textures named `*lookup*` keep the effects' own filtering. 0 or 1 leaves every sampler as written",
+   "text": "Direct3D 11, 12 and Vulkan: anisotropic filtering (2-16) for every sampler the effects declare trilinear and wrapping in both directions, which are the terrain layers and the unit albedo, normal and specular maps, so ground and hulls seen at a slant keep their detail instead of blurring into small mips. The rule is decided on the sampler description alone (`effects::TakesTextureAnisotropy`); Direct3D 11 swaps the sampler states of its Effects 11 samplers (`SetSampler`) for anisotropic copies and back. Screen targets, shadow maps, clamped textures, point or mip-less lookups and textures named `*lookup*` keep the effects' own filtering. 0 or 1 leaves every sampler as written",
    "group": "Renderer and graphics card"
   },
   {
@@ -3636,7 +3648,7 @@
    "default": "0.5",
    "startup": "`/con`",
    "applies": "live",
-   "text": "How far each finer shadow tile reaches: tile k of n (0 the finest) covers this to the power n - k of the shadowed depth range, so 3 tiles at 0.5 reach 1/8, 1/4 and 1/2 of it. Clamped to 0.05-0.95",
+   "text": "How far each finer shadow tile reaches: tile k of n (0 the finest) covers this to the power `n - k` of the shadowed depth range, so 3 tiles at 0.5 reach 1/8, 1/4 and 1/2 of it. Clamped to 0.05-0.95",
    "group": "Shadows"
   },
   {
@@ -4883,7 +4895,7 @@
    "default": "0.25",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Saturation `ren_Grade` adds, scaled by how dull a colour is (1 - (max - min) of its channels), so strong colours such as team colours change little. -1 to 1",
+   "text": "Saturation `ren_Grade` adds, scaled by how dull a colour is (`1 - (max - min)` of its channels), so strong colours such as team colours change little. -1 to 1",
    "group": "Light, HDR and colour"
   },
   {
@@ -6074,7 +6086,7 @@
    "default": "−1 (auto: on with Direct3D 12 and Vulkan on a discrete card)",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Each particle bucket (one texture and blend) drawn as one instanced draw instead of one per pooled 200-particle buffer. The particles are kept in memory as written, gathered in draw order into one buffer on the card, and gathered again only when the particles the bucket draws change (new ones, or expired ones leaving the front of a pooled buffer), so both ways always draw the same particles; a frame's gathers go up in one upload before its particle draws. Buckets the two-resolution path (`ren_ParticleLowRes`) may take, and a call whose buckets hold more than 262144 particles, are drawn per buffer as before. In a 160 against 160 battle at 1080p on a TITAN RTX with Direct3D 12 the particle pass takes 1.4–1.6 ms of the frame's thread instead of 2.2–2.3 ms (about 140 draws instead of 340), with the frame's GPU time unchanged; with Vulkan 2.0–2.4 ms instead of 2.6–2.7 ms. On a GTX 1060, where the card sets the frame rate in that battle, the processor time is the same and the frame's GPU time is 32.7–33.0 ms with it and 32.3–32.9 ms without. With the two-resolution path active (a 4K view) most buckets stay on the per-buffer draws, so little is gained there. When the copy's buffer fills twice in a row (a game played many times faster than real time gives every bucket new particles each frame), what does not fit is drawn per buffer for a while. 1 turns it on with any backend (Direct3D 11 draws the same picture in the paused comparison, 0.93–0.97 ms instead of 1.17–1.34 ms on the TITAN RTX; Direct3D 9 is not compared), 0 off. 2 is a check for developers: as 1, and each gathered run is compared at its draw with what the per-buffer draws would send (`particle batch:` lines in the log)",
+   "text": "Each particle bucket (one texture and blend) drawn as one instanced draw instead of one per pooled 200-particle buffer. The particles are kept in memory as written, gathered in draw order into one buffer on the card, and gathered again only when the particles the bucket draws change (new ones, or expired ones leaving the front of a pooled buffer), so both ways always draw the same particles; a frame's gathers go up in one upload before its particle draws. Buckets the two-resolution path (`ren_ParticleLowRes`) may take, and a call whose buckets hold more than 262144 particles, are drawn per buffer as before. In a 160 against 160 battle at 1080p on a TITAN RTX with Direct3D 12 the particle pass takes 1.4 to 1.6 ms of the frame's thread instead of 2.2 to 2.3 ms (about 140 draws instead of 340), with the frame's GPU time unchanged; with Vulkan 2.0 to 2.4 ms instead of 2.6 to 2.7 ms. On a GTX 1060, where the card sets the frame rate in that battle, the processor time is the same and the frame's GPU time is 32.7 to 33.0 ms with it and 32.3 to 32.9 ms without. With the two-resolution path active (a 4K view) most buckets stay on the per-buffer draws, so little is gained there. When the copy's buffer fills twice in a row (a game played many times faster than real time gives every bucket new particles each frame), what does not fit is drawn per buffer for a while. 1 turns it on with any backend (Direct3D 11 draws the same picture in the paused comparison, 0.93 to 0.97 ms instead of 1.17 to 1.34 ms on the TITAN RTX; Direct3D 9 is not compared), 0 off. 2 is a check for developers: as 1, and each gathered run is compared at its draw with what the per-buffer draws would send (`particle batch:` lines in the log)",
    "group": "Particles and effects"
   },
   {
@@ -6481,7 +6493,7 @@
    "default": "1",
    "startup": "`/nopipelinecache` turns it off before the device is created",
    "applies": "live",
-   "text": "Direct3D 12 and Vulkan pipeline states kept on disk (`pipelines-d3d12.bin`, `pipelines-vulkan.bin` in the shader cache directory; a Vulkan file from another device or driver is dropped by its header), so a later session loads them instead of compiling each one in the frame that first draws it (10–40 ms per mesh pipeline, several at once when new units come into view); 0 creates every one in that frame",
+   "text": "Direct3D 12 and Vulkan pipeline states kept on disk (`pipelines-d3d12.bin`, `pipelines-vulkan.bin` in the shader cache directory; a Vulkan file from another device or driver is dropped by its header), so a later session loads them instead of compiling each one in the frame that first draws it (10 to 40 ms per mesh pipeline, several at once when new units come into view); 0 creates every one in that frame",
    "group": "Renderer and graphics card"
   },
   {
@@ -7117,7 +7129,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Direct3D 12 and Vulkan read DXT1/3/5 DDS textures (2D and cube, with a full mip chain) straight from the file instead of decoding every texture through D3DX11 on a software device (25–45 ms per 1024×1024 unit texture, behind one lock); same format, shape and bytes, except the levels under 4×4, where D3DX11's round trip changes a few bytes and the direct load keeps the file's (`SCFA_IMAGECODEC_VERIFY=1` decodes both ways and logs any other difference)",
+   "text": "Direct3D 12 and Vulkan read DXT1/3/5 DDS textures (2D and cube, with a full mip chain) straight from the file instead of decoding every texture through D3DX11 on a software device (25 to 45 ms per 1024×1024 unit texture, behind one lock); same format, shape and bytes, except the levels under 4×4, where D3DX11's round trip changes a few bytes and the direct load keeps the file's (`SCFA_IMAGECODEC_VERIFY=1` decodes both ways and logs any other difference)",
    "group": "Renderer and graphics card"
   },
   {
@@ -7130,7 +7142,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Direct3D 12 and Vulkan keep each texture that took D3DX11 more than 8 ms to decode (mostly the original game's textures without mip levels, whose chain D3DX11 builds and BC-compresses again on the CPU, 30–40 ms each) in `textures\\` under the shader cache directory, keyed by a hash of the file's bytes, and read it back in later sessions; the texels are D3DX11's own output",
+   "text": "Direct3D 12 and Vulkan keep each texture that took D3DX11 more than 8 ms to decode (mostly the original game's textures without mip levels, whose chain D3DX11 builds and BC-compresses again on the CPU, 30 to 40 ms each) in `textures\\` under the shader cache directory, keyed by a hash of the file's bytes, and read it back in later sessions; the texels are D3DX11's own output",
    "group": "Renderer and graphics card"
   },
   {
@@ -7257,7 +7269,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "when an effect is created",
-   "text": "Direct3D 12 and Vulkan prepare every shader of an effect on low-priority background threads (a quarter of the cores, on Android half of them, 1 to 4) when the effect is created: the cached ones are read first, then those the listed pipelines wait for (`ren_PipelineList`) are compiled and added to the cache, then the rest. Without it a draw opened the cache file (several ms each; half of a 330 ms zoom frame) or ran the compiler (15–300 ms each; a 383 ms zoom frame with an empty cache, as after every update that changes the shaders) in the frame that first used the shader; a draw that needs a shader a worker is still preparing waits for it",
+   "text": "Direct3D 12 and Vulkan prepare every shader of an effect on low-priority background threads (a quarter of the cores, on Android half of them, 1 to 4) when the effect is created: the cached ones are read first, then those the listed pipelines wait for (`ren_PipelineList`) are compiled and added to the cache, then the rest. Without it a draw opened the cache file (several ms each; half of a 330 ms zoom frame) or ran the compiler (15 to 300 ms each; a 383 ms zoom frame with an empty cache, as after every update that changes the shaders) in the frame that first used the shader; a draw that needs a shader a worker is still preparing waits for it",
    "group": "Interface drawing"
   },
   {
@@ -8597,6 +8609,18 @@
   },
   {
    "names": [
+    "net_CarryTunnel"
+   ],
+   "kind": "console variable",
+   "area": "Network",
+   "section": "Network transport",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "next plan",
+   "text": "As a lobby's host, for a game with carried players in a lobby whose links run through a relay (a launcher's ICE adapter, the engine's own links): 1 sends what the PCs' simulating programs and games send each other over the lobby's links, so the game plays wherever the lobby did; 0 plays a plain P2P game instead; 2 sends it over the lobby's links in every lobby, for tests. See [CARRIED_PLAYERS_LOBBY.md](../network/CARRIED_PLAYERS_LOBBY.md)"
+  },
+  {
+   "names": [
     "net_ServerLinkThread"
    ],
    "kind": "console variable",
@@ -8870,7 +8894,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Server-mode games: the view buffer (`src/remote/client/InterpBuffer.h`). The display runs a few beats behind the newest view from the server, so a view that comes late doesn't stop the picture: the session's clock is steered towards that depth (3 % faster or slower per beat off it, at most `wld_SkewRateAdjustMax`), and the first beat waits on the loading screen until the buffer holds it. When the display reaches a tick no view has come for, a beat is made up (`net_ClientExtrapolateBeats`). 0: each view is shown as it comes, nothing is held or made up. The driver's log line `view buffer` (every minute of game and at the end) and the network panel give the depth, the views' lateness and what late views cost"
+   "text": "Server-mode games: the view buffer (`src/remote/client/InterpBuffer.h`). The display runs a few beats behind the newest view from the server, so a view that comes late doesn't stop the picture: the session's clock runs at the server's measured pace (its beats over its own clock, the last 30 views; from half to 1.25 times the game speed) and is steered towards that depth (3 % faster or slower per beat off it, at most `wld_SkewRateAdjustMax`), and the first beat waits on the loading screen until the buffer holds it. When the display reaches a tick no view has come for, a beat is made up (`net_ClientExtrapolateBeats`). 0: each view is shown as it comes, nothing is held or made up. The driver's log line `view buffer` (every minute of game and at the end) and the network panel give the depth, the views' lateness and what late views cost"
   },
   {
    "names": [
