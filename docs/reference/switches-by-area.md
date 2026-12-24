@@ -2,7 +2,7 @@
 
 # Switches by area
 
-A switch is a setting of the engine that has no row in the Options window, or that an option sets for you: a console variable (typed in the game's console as `name value`, or given at start as `/con name=value`), a start-up flag (`/name` on the command line), an environment variable or a build option. [SWITCHES.md](SWITCHES.md) explains them in full; these pages list the same 882 rows by area, one sentence each.
+A switch is a setting of the engine that has no row in the Options window, or that an option sets for you: a console variable (typed in the game's console as `name value`, or given at start as `/con name=value`), a start-up flag (`/name` on the command line), an environment variable or a build option. [SWITCHES.md](SWITCHES.md) explains them in full; these pages list the same 883 rows by area, one sentence each.
 
 | Area | Switches | What is in it |
 |---|---:|---|
