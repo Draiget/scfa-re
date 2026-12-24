@@ -1076,8 +1076,8 @@ function(scfa_start_game profile launcher debugger)
   endif()
   set(command ${launcher} --program "${game}" -- ${options})
 
-  # The newest crash report stays beside the program: it is this game's only if it changed. On a Mac the engine does not
-  # find that folder and writes to the one it runs in: https://github.com/Draiget/scfa-re/issues/822
+  # The newest crash report stays beside the program: it is this game's only if it changed. A program inside a Mac app
+  # writes to the folder it runs in (ReportFolderOf in src/scfa/core/diagnostics/CrashReport.h).
   get_filename_component(beside "${game}" DIRECTORY)
   set(reports "${beside}/scfa_crash_latest.txt" scfa_crash_latest.txt)
   set(before "")

@@ -88,12 +88,13 @@ namespace
       function LobbyView:BuildRows() end
       function LobbyView:BuildMap() self.mapCard = GetFrame() end
       function LobbyView:Refresh() paints = paints + 1 end
+      local seats = { pairs = pairs }
       local api = { GUI = GetFrame, IsHost = function() return false end,
-        IsSinglePlayer = function() return false end }
+        IsSinglePlayer = function() return false end, GameInfo = function() return { PlayerOptions = seats } end }
       -- Our screen: one paint on entry and one on the first frame, which shows what a host's lobby set up after the
       -- screen was built; the next a full refresh interval later.
       paints, classic = 0, false
-      Create(api)
+      local shown = Create(api)
       assert(paints == 1, 'entry paints ' .. paints)
       ticker:OnFrame(0.016)
       assert(paints == 2, 'first frame paints ' .. paints)
@@ -101,6 +102,14 @@ namespace
       assert(paints == 2)
       ticker:OnFrame(0.25)
       assert(paints == 3)
+      -- A seat that changed hands: the next frame paints, and the one after it does not again.
+      seats[1] = {}
+      shown.rows = { { slot = 1 } }
+      ticker:OnFrame(0.016)
+      assert(paints == 4)
+      shown.rows[1].player = seats[1]
+      ticker:OnFrame(0.016)
+      assert(paints == 4)
       -- The classic screen: nothing painted until ours is shown.
       paints, classic = 0, true
       local room = Create(api)
