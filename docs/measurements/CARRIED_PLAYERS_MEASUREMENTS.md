@@ -64,6 +64,22 @@ Checked on one Windows PC, x64, with both simulating programs bound to its LAN a
 
 Not built yet: the game starting this program by itself, and a lobby that picks who simulates. The programs were started by hand from a match file, as the lab does.
 
+## Over the lobby's links
+
+A lobby game that travels over the lobby's links ([CARRIED_PLAYERS_LOBBY.md](../network/CARRIED_PLAYERS_LOBBY.md#over-the-lobbys-links)), in three game windows on one PC: two simulating PCs, each with its program, and one carried PC. Each run is two minutes of early game, about 1,200 beats. A late view is a beat the window had to make up because its view had not come; a stall is the window waiting.
+
+| The lobby's links | Late views in a window | Stalls in a window |
+|---|---|---|
+| direct, on the PC itself | 1 to 3 | none |
+| every game behind FAF's Java ICE adapter 3.3.16 | 0 | none |
+| a UDP relay, 40 ms latency and 5 ms jitter each way | 2 to 121 | none |
+| the same relay with 0.2 % loss | 2 to 90 | up to 0.17 s in all |
+| the same relay with 2 % loss | 163 to 281 | up to 0.95 s in all, the longest 0.08 s |
+
+With the same relay and 2 % loss on the lobby's links but the game on direct links, no window had a late view. In the relay's rows the simulating PCs' own windows have late views too, so the uneven beats of the programs' lockstep over those links are part of the count; how much the link's own order adds (a lost or overtaken packet holds back the ones behind it) has not been told apart. Both simulating PCs' replays of the first two rows play back without a mismatch.
+
+Not measured: a late game, more than one carried player on a PC, PCs in different places, and a lobby on the engine's own links.
+
 ## Running it
 
 ```bash

@@ -71,6 +71,10 @@ namespace scfa::online
       args.push_back("--live-bind");
       args.push_back(spec.bindAddress);
     }
+    if (!spec.tunnel.empty()) {
+      args.push_back("--live-tunnel");
+      args.push_back(spec.tunnel);
+    }
     args.insert(args.end(), spec.engineArgs.begin(), spec.engineArgs.end());
     args.push_back("/nobugreport");
     args.push_back("/nosound");
