@@ -1875,6 +1875,30 @@
   },
   {
    "names": [
+    "sim_PathSkipReached"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "A unit's path search leaves out, before it looks the target up, a cluster edge that cannot change it: to a node the search has closed, or offered before at no higher cost. The search remembers, for the nodes of each cluster it walked in this pass, the cost each was last offered at, and tests four edges at a time against their straight distance, which no edge undercuts; the memory is emptied when a pass starts and ends. Same expansions, costs and paths; 0 looks every edge up. Does nothing while `sim_PathFastSearch` is 0, and the path preview's search doesn't use it"
+  },
+  {
+   "names": [
+    "sim_PathSkipReachedCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Check mode for `sim_PathSkipReached`: every edge left out is looked up in the search, and one the search would have used is logged as `PATHSKIP mismatch`; `PATHSKIP edges` lines give the counts"
+  },
+  {
+   "names": [
     "sim_PathReplay"
    ],
    "kind": "console variable",
