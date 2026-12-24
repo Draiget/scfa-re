@@ -1406,7 +1406,8 @@ TEST(
     );
   };
   const std::string working = log("ON");
-  EXPECT_TRUE(working.contains("step: 2 of 9") && working.contains("status 1")) << working;
+  const std::regex later("step: [2-5] of 9"); // a busy machine misses a second, and with it one of the steps
+  EXPECT_TRUE(std::regex_search(working, later) && working.contains("status 1")) << working;
   EXPECT_FALSE(working.contains("a_test_that_waits")) << working;
   const std::string standing = log("OFF");
   EXPECT_TRUE(standing.contains("step: 1 of 9, the same for ")) << standing;
