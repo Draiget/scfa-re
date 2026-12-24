@@ -2,7 +2,7 @@
 
 # Switches: interface
 
-50 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](../SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches.md).
+52 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](../SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches.md).
 
 | Switch | What it does |
 |---|---|
@@ -54,5 +54,7 @@
 | `ui_StrategicIconScale`<br>`ui_DepositIconScale`<br>`ui_ProjectileIconScale` | Size multipliers of unit strategic icons (with their paused, stunned and underlay overlays), deposit icons and projectile icons (FAF FA-Binary-Patches #147; 1.0 is the original size)<br><sub>Default: 1.0 · At start: `/con` · Applies: live</sub> |
 | `ui_StrategicIconsOnBody` | A unit's strategic icon sits on the middle of its body (its collision box), so it stays on the body across the view<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ui_TexturePrefetch` | The images the battle interface loaded in its first 30 s are kept in `ui-textures.txt` in the shader cache folder, in the order it asked for them, and each for 4 games after its last use<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
+| `ui_TransitionFast` | While any control's transition ran, or one had ended away from rest (a control left half faded or moved), each draw pass walked every control of the interface and asked each for its effect, and the list of shown ...<br><sub>Default: 1 · At start: `/con` · Applies: next draw</sub> |
+| `ui_TransitionFastVerify` | Check, slower: 1 asks every drawn control for its transition effect and logs one that has an effect though `ui_TransitionFast` took it for a control without<br><sub>Default: 0 · At start: `/con` · Applies: next draw</sub> |
 | `ui_TransportPreOrders` | 1: units inside a transport can be selected at its unload waypoint (drop holograms) and given orders, which are sent as ordinary orders when they land<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `user_Workers` | User-side worker threads<br><sub>Default: −1 (auto: min(CPUs − 2, 6)) · At start: `/con` · Applies: live</sub> |
