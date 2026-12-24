@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "094a4a3acc29415e727b75fa282d3c23e46c4f95",
+  "commit": "4f520caee386545a560331f8fd29e290e711a8e1",
   "areas": [
     {
       "name": "Speed",
@@ -1619,6 +1619,16 @@
           ],
           "pulls": [
             1001
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The options, the end screen, diplomacy, connectivity and the launcher's maps, news and units scroll smoothly.",
+          "commits": [
+            "4f520caee"
+          ],
+          "pulls": [
+            1056
           ]
         }
       ]
