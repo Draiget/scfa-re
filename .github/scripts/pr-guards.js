@@ -27,9 +27,10 @@ const GUARDS = [
   [/(^|\/)(\.clang-tidy|[._]clang-format|\.shellcheckrc|\.editorconfig|\.gitattributes|\.?ruff\.toml|pyproject\.toml)$/, 'the settings of a linter'],
 ];
 
+const NEVER_SILENT = 'docs/rules/every-program-fails-early-loudly-and-never-stalls.md';
 const SILENCERS = [
-  [/continue-on-error:\s*true/, 'goes on after a failure'],
-  [/\|\|\s*(true|:)(\s|$)/, 'hides a failure'],
+  [/continue-on-error:\s*true/, `goes on after a failure, against ${NEVER_SILENT}`],
+  [/\|\|\s*(true|:)(\s|$)/, `hides a failure, against ${NEVER_SILENT}`],
   [/(shellcheck disable=|NOLINT|noqa|zizmor: *ignore|clang-format off|diagnostic ignored|SuppressMessage)/, 'switches a linter off'],
   [/(^|[\s"'=;(])-Wno-[a-z]|(^|\s)\/wd\d+/, 'switches a warning off'],
   [/(^|[\s"'=;(])\/W0\b/, 'switches all warnings off'],

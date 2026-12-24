@@ -1034,7 +1034,7 @@ Compiled code is shared too, by ccache in a folder of its own: [Compiler cache](
 | Where names show | What you see |
 |---|---|
 | assertions, exceptions and the log (`__FILE__`) | `src/…` in place of the whole path |
-| debugger | `scfa debug` shows all sources, as `lldb -S <build folder>/lldbinit -- <program>` does. Without that file a debugger finds them when it is started in the checkout's root, or gets a breakpoint with a file's whole path, as editors set them |
+| debugger | `scfa debug debug` shows all sources, as `lldb -S <build folder>/lldbinit -- <program>` does. Without that file a debugger finds them when it is started in the checkout's root, or gets a breakpoint with a file's whole path, as editors set them |
 | coverage | `tools/coverage/report.sh` tells llvm-cov which checkout it is (`-compilation-dir`) |
 | AddressSanitizer | The one difference between a build with the cache and one without: it names the source of a global variable as the command does, `../../src/…` with the cache and the whole path without. Both are the same file, and a report shows the line from the debug information |
 
@@ -1084,7 +1084,7 @@ The line ends of a header count only when they are those of the source: with oth
 - Guard: [`CompilerCacheRules.cpp`](../tests/launch/CompilerCacheRules.cpp). `TheCompilerGetsTheTextThatNamesTheObject` fails when the files are compiled again. `TheObjectOfTheTextIsTheOneOfTheFiles` compiles a few sources both ways, with the options of the build and with each kind above, wherever the tests run on macOS and Linux.
 - [`compiler-cache.cmake`](../tests/launch/compiler-cache.cmake), the test `compiler_cache`, takes a small source through the real ccache and compiler on each system.
 - [`CompileProgramTests.cpp`](../tests/launch/CompileProgramTests.cpp) asks the program for Windows the [same cases](../tests/launch/compile-cases.txt) as the script, and changes files between its steps, all in memory.
-- To change it, all these tests have to pass. A kind of build whose objects differ goes without the cache, as the one for coverage.
+- To change it, all these tests have to pass. A way to build whose objects differ goes without the cache, as the one for coverage.
 
 ### ccache and clang-cl
 
@@ -1097,7 +1097,7 @@ The configure compiles this program once, from [`ScfaCompile.cpp`](../cmake/Scfa
 | Without the cache | Why |
 |---|---|
 | the build that records a profile (`scfa profile`) | the stored profile is made from whole paths |
-| the build for coverage (`scfa coverage`) | none of its objects would come from the cache, as on the other systems |
+| the build for coverage (`scfa test coverage`) | none of its objects would come from the cache, as on the other systems |
 | a build folder that is not in the checkout's folder or beside it | no path leads from it to the sources that is the same in every checkout |
 | a terminal with the variable `CL` or `_CL_` | they add options that no command shows |
 

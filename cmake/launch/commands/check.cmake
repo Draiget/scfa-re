@@ -16,8 +16,9 @@
 #                           change has and script-lint looks at, for GitHub
 # Example:   scfa check
 # Time:      The first parts take seconds; then as long as `test`, the builds
-#            for the other systems that this one can make, and `test replays`.
-# Results:   On the screen, in tmp/logs, and where `test` and `test replays`
+#            for the other systems that this one can make, and the recorded
+#            games.
+# Results:   On the screen, in tmp/logs, and where `test` and the recorded games
 #            leave theirs. A part that builds uses build/check-<part>, which
 #            `clean` deletes.
 # Exit:      0 when everything that ran passed, else 1.
@@ -220,9 +221,9 @@ function(scfa_check_games)
   scfa_changed_for_extended_replays(file)
   if(file)
     scfa_print("The extended set, because ${file} changed.")
-    scfa_check_command(test replays release extended)
+    scfa_check_command(test release replays extended)
   else()
-    scfa_check_command(test replays release)
+    scfa_check_command(test release replays)
   endif()
 endfunction()
 
@@ -244,7 +245,7 @@ function(scfa_check_part part)
   set(SCFA_CHECK_LACKS OFF)
   set_property(GLOBAL PROPERTY SCFA_CHECK_RUNS 0) # names the logs of the part, the same ones each time
   if(part STREQUAL "test")
-    scfa_check_command(test release)
+    scfa_check_command(test release changed)
   else()
     include("${SCFA_CHECKS}/${part}.cmake")
   endif()
@@ -309,7 +310,7 @@ or is complete.")
   endif()
   foreach(part IN LISTS linting)
     if(part IN_LIST all)
-      set(ENV{SCFA_SCRIPTS_FOLLOW} ON) # `test` leaves its part `scripts` to it
+      set(ENV{SCFA_PARTS_FOLLOW} scripts) # `test` leaves this part to it
     endif()
   endforeach()
   foreach(part IN LISTS all)

@@ -28,6 +28,8 @@ One file in [`docs/rules`](docs/rules) for each, and **its name is the rule**, s
 - **[Every fact has one source of truth](docs/rules/every-fact-has-one-source-of-truth.md)**: the main rule. Many of the others apply it.
 - [A change to a check needs a maintainer](docs/rules/a-change-to-a-check-needs-a-maintainer.md)
 - [A command deletes for good](docs/rules/a-command-deletes-for-good.md)
+- [A command says what it does and guesses nothing](docs/rules/a-command-says-what-it-does-and-guesses-nothing.md)
+- [A program prints only what one acts on](docs/rules/a-program-prints-only-what-one-acts-on.md)
 - [A rule file is named by its rule](docs/rules/a-rule-file-is-named-by-its-rule.md)
 - [A rule is short, structured and linked](docs/rules/a-rule-is-short-structured-and-linked.md)
 - [A test is seen failing before it counts](docs/rules/a-test-is-seen-failing-before-it-counts.md)
@@ -36,6 +38,7 @@ One file in [`docs/rules`](docs/rules) for each, and **its name is the rule**, s
 - [Every command serves every system or says why](docs/rules/every-command-serves-every-system-or-says-why.md)
 - [Every gain stays and the cause is cured](docs/rules/every-gain-stays-and-the-cause-is-cured.md)
 - [Every possible optimization is on by default](docs/rules/every-possible-optimization-is-on-by-default.md)
+- [Every program fails early, loudly and never stalls](docs/rules/every-program-fails-early-loudly-and-never-stalls.md)
 - [Every script passes its linter](docs/rules/every-script-passes-its-linter.md)
 - [Every tool version stands in one file](docs/rules/every-tool-version-stands-in-one-file.md)
 - [No compiler option may change simulation results](docs/rules/no-compiler-option-may-change-simulation-results.md)
@@ -152,7 +155,7 @@ Use **GoogleTest (GTest)** for all unit and integration tests. Do not roll custo
   .\build\windows-x64-test\tests\scfa_net_tests.exe --gtest_filter=Existing_NetRobustness.LuaValidValues
   ```
 - **Client fixes come with a test**: when a fix has logic that can run without a window or a GPU (coordinate conversion, a resize queue, a path or prefs rule), move that logic into a function or small class that a test can call without the window. The `Linux client` check builds the Linux client and every test program, and runs ctest, on each pull request that changes code or build files.
-- **Coverage**: `scfa coverage` builds with llvm-cov counters ([cmake/settings/diagnose.cmake](cmake/settings/diagnose.cmake)), runs every test and writes a per-file and per-folder line coverage report of `src/` to `tmp/coverage/`.
+- **Coverage**: `scfa test coverage` builds with llvm-cov counters ([cmake/settings/diagnose.cmake](cmake/settings/diagnose.cmake)), runs every test and writes a per-file and per-folder line coverage report of `src/` to `tmp/coverage/`.
 
 ### How to connect a check
 

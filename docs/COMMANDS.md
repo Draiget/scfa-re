@@ -6,19 +6,29 @@
 
 The groups follow what you want to do. [COMMAND-REFERENCE.md](COMMAND-REFERENCE.md) has every command with all its arguments, its exit status and its systems, in the words of `scfa help <command>`.
 
-**The kind of build stands behind the command**, and none is assumed: without it the command lists the kinds and builds nothing.
+**One formula:** `scfa <do> <how> <what> [--target <system>] [options]`
 
-**To look first,** put `--dry-run` behind the command or its kind: `scfa play release --dry-run` prints what it would run and runs nothing. Further behind, the word belongs to the game or to `ctest`.
+| Place | Words | Left out |
+|---|---|---|
+| `<do>` | `build`, `test`, `play`, `debug`; `perf` and `package` have one way only and take no `<how>` | |
+| `<how>` | `dev`, `release`, `debug`; for tests also `memory`, `races`, `coverage`; for a build also `profile` | the command names those that it has, and starts nothing |
+| `<what>` | parts, one or more: `game`, `server`, `headless`, `editor`, `tools`, ..., or `all` | what `scfa help` names for the verb: `game server` for a build, all for the tests |
+| `--target` | another system than this computer's | this computer |
 
-**What you type**
+| What you want | What you type |
+|---|---|
+| the game and the server | `scfa build dev` |
+| one program alone | `scfa build dev headless` |
+| all that this computer can build | `scfa build dev all` |
+| to play | `scfa play release` |
+| all tests | `scfa test dev` |
+| the tests of one part | `scfa test dev server` |
+| only what a change reaches | `scfa test dev changed` |
+| recorded games, by their checksums | `scfa test release replays` |
 
-| `dev` | `release` | `debug` | What it does |
-|---|---|---|---|
-| `scfa build dev` | `scfa build release` | `scfa build debug` | builds the game and the server |
-| `scfa build dev headless` | `scfa build release headless` | `scfa build debug headless` | builds one program alone: `game`, `server`, `headless` or, on Windows, `editor` |
-| `scfa play dev` | `scfa play release` | `scfa play debug` | builds the game and starts it |
-| `scfa test dev` | `scfa test release` | `scfa test debug` | builds the tests and runs them ¹ |
-| `scfa test replays dev` | `scfa test replays release` | `scfa test replays debug` | plays recorded games and compares the checksums |
+Which combination exists stands in [one table](../cmake/settings/parts.cmake). One that does not is refused before anything starts, with the reason and a line that runs.
+
+**To look first,** `scfa --dry-run play release` prints what it would run and runs nothing. The word may also stand behind the parts, before the first option.
 
 **What you get**
 
@@ -32,11 +42,9 @@ The groups follow what you want to do. [COMMAND-REFERENCE.md](COMMAND-REFERENCE.
 | A crash leads to | function, file, line | function | function, file, line, variables |
 | A compiler warning stops the build | no | yes | yes |
 
-¹ `scfa test release` leaves out ThinLTO. After a change to code it also starts `test memory` and `test races`, the latter on Windows only where [WSL](#test-races-on-windows) can; `scfa test dev` and `scfa test debug` run the tests alone. ² Where one is stored: Windows x64 and Linux.
+¹ The tests of `release` leave out ThinLTO. ² Where one is stored: Windows x64 and Linux.
 
 A recorded game that is equal in one kind and differs in the other shows a fault that depends on how the engine is compiled.
-
-`debug`, `test memory`, `test races`, `coverage`, `perf`, `profile` and `package` take no kind: what each is for decides its build. `build` also takes `test`, `coverage`, `profile`, `races` and `memory`, the programs of these commands. `clean` takes the names of build folders: `play` is the folder of `release`, and `dev` its own. [`kinds.cmake`](../cmake/launch/kinds.cmake) holds the kinds for all commands.
 
 | Command | What it does | When you need it | What it leaves | Usual example | Then |
 |---|---|---|---|---|---|
@@ -48,17 +56,17 @@ A recorded game that is equal in one kind and differs in the other shows a fault
 | **Play** | | | | | |
 | `scfa play release` | builds the game and starts it on FAF's files | you want to play, or, with `dev`, to see your change in the game | the game in `build/<system>-play`, with a log of each game | `scfa play release /windowed 1920 1080` | `debug` when it fails, `perf` when it is slow |
 | **Change the engine** | | | | | |
-| `scfa build release` | builds the game, and starts nothing | only to know whether it compiles: `scfa build dev`; `play` builds by itself | the same folder as `play` | `scfa build release` | `test` |
-| `scfa test release` | builds the tests and runs all, or those you name | after each change, with `dev`; before a push `check` runs `release` | `build/<system>-test`, or `-dev`, with the log of the tests | `scfa test release -R sim_math` | `format` |
+| `scfa build release` | builds, and starts nothing | only to know whether it compiles: `scfa build dev`; `play` builds by itself | the same folder as `play` | `scfa build release` | `test` |
+| `scfa test release` | builds the tests and runs them | after each change, with `dev`; before a push `check` runs `release` | `build/<system>-test`, or `-dev`, with the log of the tests | `scfa test release -R sim_math` | `format` |
 | `scfa format` | formats what you changed, as GitHub wants | before each commit | your changed files, laid out; no commit | `scfa format` | `git commit`, then `check` |
 | `scfa check` | runs GitHub's checks here, before you push | before each push | `build/check-<part>` and logs in `tmp/logs` | `scfa check` | `git push` |
 | **Look for faults** | | | | | |
-| `scfa debug` | starts the debug build of the game in a debugger | a crash, or a wrong value | `build/<system>-debug` | `scfa debug /windowed 1920 1080` | a test that shows the fault |
-| `scfa test memory` | finds memory errors in what the tests run | the code allocates, indexes or keeps pointers. `test` runs it by itself after a change to code | `build/<system>-memory` | `scfa test memory -R lua` | `check` |
-| `scfa test races` | finds data races between threads in the tests | threads share something. `test` runs it by itself after a change to code | `build/<system>-races` | `scfa test races -R jobstream` | `check` |
-| `scfa test replays release` | plays recorded games, comparing each beat's checksum | the simulation, a container, the network code or the replay code changed; [a stretch](#a-stretch-of-a-recorded-game) of a game to look for a fault | a report in `tmp/replays/release` and the downloaded games beside it | `scfa test replays release core` | `check` |
-| `scfa test scripts` | looks for faults in scripts and workflows | a script or a workflow changed. `test` and `check` run it by themselves | nothing | `scfa test scripts` | `format` |
-| `scfa coverage` | shows which lines the tests reach | you want to know which of your lines no test reaches | pages in `tmp/coverage` | `scfa coverage -R sim_math` | a test for these lines |
+| `scfa debug debug` | starts the game in a debugger | a crash, or a wrong value | `build/<system>-debug` | `scfa debug debug /windowed 1920 1080` | a test that shows the fault |
+| `scfa test memory` | finds memory errors in what the tests run | the code allocates, indexes or keeps pointers. `test dev changed` runs it after a change to code | `build/<system>-memory` | `scfa test memory -R lua` | `check` |
+| `scfa test races` | finds data races between threads in the tests | threads share something. `test dev changed` runs it after a change to code | `build/<system>-races` | `scfa test races -R jobstream` | `check` |
+| `scfa test release replays` | plays recorded games, comparing each beat's checksum | the simulation, a container, the network code or the replay code changed; [a stretch](#a-stretch-of-a-recorded-game) of a game to look for a fault | a report in `tmp/replays/release` and the downloaded games beside it | `scfa test release replays core` | `check` |
+| `scfa test release scripts` | looks for faults in scripts and workflows | a script or a workflow changed. `test` and `check` run it by themselves | nothing | `scfa test release scripts` | `format` |
+| `scfa test coverage` | shows which lines the tests reach | you want to know which of your lines no test reaches | pages in `tmp/coverage` | `scfa test coverage -R sim_math` | a test for these lines |
 | **Make it faster** | | | | | |
 | `scfa perf` | starts the game and shows where its time goes | the game is slow or stutters; before and after you make code faster | a list in `tmp/perf` | `scfa perf /windowed 1920 1080` | the change, then `perf` again |
 | `scfa profile` | records what the game runs on this computer, and optimizes for it | once for each computer, for a faster game on it; it takes hours | the profile, in the shared cache | `scfa profile` | `play`; it takes the profile by itself |
@@ -102,12 +110,12 @@ Each command and each cache, for each system and processor that the engine is bu
 
 | | Windows x64 | Linux x64 | macOS ARM64 | Windows x86 (legacy) | Android ARM64 | Android x64 |
 |---|---|---|---|---|---|---|
-| `build`, `check`, `clean`, `clean all`, `clean cache`, `clean unused`, `coverage`, `debug`, `format`, `health`, `path`, `perf`, `play`, `profile`, `test`, `test replays`, `test scripts`, `update` | yes | yes | yes | - | - | - |
+| `build`, `check`, `clean`, `clean all`, `clean cache`, `clean unused`, `test coverage`, `debug`, `format`, `health`, `path`, `perf`, `play`, `profile`, `test`, `test pictures`, `test replays`, `test scripts`, `test services`, `test tools`, `test web`, `update` | yes | yes | yes | - | - | - |
 | `package` | yes | yes | yes | yes | yes | - |
 | `test memory` | yes | yes | yes | - | - | - |
 | `test races` | yes | yes | yes | - | - | - |
 | compiler cache | yes | yes | yes | - | - | - |
-| compiler cache of `coverage` | no: the build leaves it out, as on the other systems ([where](../cmake/ScfaCompilerCacheWindows.cmake)) | no: clang would count the lines of the text that the cache gives it, not those of the source ([Compiler cache](SWITCHES.md#compiler-cache)) | no: as Linux x64 | - | - | - |
+| compiler cache of `test coverage` | no: the build leaves it out, as on the other systems ([where](../cmake/ScfaCompilerCacheWindows.cmake)) | no: clang would count the lines of the text that the cache gives it, not those of the source ([Compiler cache](SWITCHES.md#compiler-cache)) | no: as Linux x64 | - | - | - |
 | compiler cache of `profile` | no: a recorded profile names each source by its whole path there ([why](../cmake/ScfaPgoNames.cmake)) | yes | yes | - | - | - |
 | linker cache | yes | yes | yes | - | - | - |
 | downloads | yes | yes | yes | yes | yes | yes |
@@ -134,12 +142,12 @@ Each command and each cache, for each system and processor that the engine is bu
 | macOS x86 | no macOS since 10.15 runs a 32-bit program |
 | Android x86 | the 32-bit libraries of the NDK are not tried |
 
-- Guard: `CommandRules.EachSystemHasItOrAReason` takes the pairs from `support.cmake`, and what each has from the files of the commands and systems, the presets of every kind of build and the build itself, and compares them with these tables. A `no` needs a link that shows its reason, and what somebody adds to the shared cache needs a row. `CommandRules.NoCommandAsksForTheSystem` keeps the commands from leaving out a system where the table cannot see it.
+- Guard: `CommandRules.EachSystemHasItOrAReason` takes the pairs from `support.cmake`, and what each has from the files of the commands and systems, the presets of every way to build and the build itself, and compares them with these tables. A `no` needs a link that shows its reason, and what somebody adds to the shared cache needs a row. `CommandRules.NoCommandAsksForTheSystem` keeps the commands from leaving out a system where the table cannot see it.
 - To change it: give the system what it lacks, or `SCFA_NOT_HERE_<command>` in `cmake/launch/systems/<system>.cmake` with the reason, and then the cell here. A new pair starts with its row in `support.cmake`.
 
 ### `test races` on Windows
 
-clang for Windows has no ThreadSanitizer: LLVM builds its runtime [for other systems only](https://github.com/llvm/llvm-project/blob/llvmorg-22.1.7/compiler-rt/cmake/config-ix.cmake#L866-L874). So the command hands itself over to `./scfa test races` in WSL, in the same checkout and with the same words. [WSL](https://learn.microsoft.com/windows/wsl/about) is Microsoft's way to run a Linux inside Windows, beside the other programs. The output and the exit status are those of Linux. `scfa build races` goes the same way.
+clang for Windows has no ThreadSanitizer: LLVM builds its runtime [for other systems only](https://github.com/llvm/llvm-project/blob/llvmorg-22.1.7/compiler-rt/cmake/config-ix.cmake#L866-L874). So the command hands itself over to `./scfa test races` in WSL, in the same checkout and with the same words. [WSL](https://learn.microsoft.com/windows/wsl/about) is Microsoft's way to run a Linux inside Windows, beside the other programs. The output and the exit status are those of Linux. `scfa test races -N` goes the same way.
 
 - **What it finds:** races in the code that the systems share, with the build of Linux. What only Windows compiles is not looked at.
 - **What it needs:** WSL 2 with Ubuntu 22.04, the system of our [Linux toolchain](TOOLCHAINS.md), as its default Linux (`wsl --install -d Ubuntu-22.04`; without the name you get a newer Ubuntu, for which our tools are not made), and in it what a build needs: `wsl sudo bash tools/linux/toolchain.sh --client`, typed in the folder of the checkout. `scfa health` says what is missing. No command of ours installs or changes any of it. Do not choose another default Linux (`wsl --set-default`) while a command runs: each step asks the one that is the default at that moment.
@@ -162,13 +170,13 @@ clang for Windows has no ThreadSanitizer: LLVM builds its runtime [for other sys
 
 | Form | Plays | Example |
 |---|---|---|
-| `--from <point> --to <point>` | from the first point to the second | `scfa test replays release 28013263 --from 1325 --to 1345` |
-| `--from <point> --for <length>` | from the point, so much further | `scfa test replays release 28013263 --from 2:12.5 --for 2s` |
-| `--to <point> --for <length>` | so much before the point, to the point | `scfa test replays release 28013263 --to 1345 --for 200` |
-| `--from <point>` | from the point to the end of the game | `scfa test replays release 28013263 --from 1325` |
-| `--to <point>` | from the start of the game to the point | `scfa test replays release 28013263 --to 1345` |
-| `--around <point>` | 100 beats before the point to 100 after it | `scfa test replays release 28013263 --around 1336` |
-| `--around <point> --for <length>` | half of the length on each side of the point | `scfa test replays release 28013263 --around 1336 --for 400` |
+| `--from <point> --to <point>` | from the first point to the second | `scfa test release replays 28013263 --from 1325 --to 1345` |
+| `--from <point> --for <length>` | from the point, so much further | `scfa test release replays 28013263 --from 2:12.5 --for 2s` |
+| `--to <point> --for <length>` | so much before the point, to the point | `scfa test release replays 28013263 --to 1345 --for 200` |
+| `--from <point>` | from the point to the end of the game | `scfa test release replays 28013263 --from 1325` |
+| `--to <point>` | from the start of the game to the point | `scfa test release replays 28013263 --to 1345` |
+| `--around <point>` | 100 beats before the point to 100 after it | `scfa test release replays 28013263 --around 1336` |
+| `--around <point> --for <length>` | half of the length on each side of the point | `scfa test release replays 28013263 --around 1336 --for 400` |
 
 **Why `--around` takes 100 beats on each side:** a recording has a checksum of the players every 50 beats as a rule, so this shows the last one that is right and the first one that is wrong. Where they are is read from the recording, not counted. A stretch that ends between two of them is played on to the next one, and the line of each game names the checksums that were compared.
 
@@ -265,14 +273,14 @@ In each of the three stretches the checksums of the simulation for 500 beats fro
 | **Each program with the simulation that players or servers run is looked at,** the server too: its math functions, and the order of its static initializers, for which a release needs Ninja | `server` ran the same simulation, and neither look reached it | `EffectRules.EachGameIsLookedAt`, `Programs.NoReleaseGoesWithoutTheLookAtTheOrder`, `Programs.TheOrderIsReadInTheMapOfEachLinker` |
 | **An option that no file reads stops `build`, each time** | CMake names it only the first time in a folder, and a misspelt one did nothing from then on | `Programs.AMisspeltOptionIsRefusedEachTime` |
 | **`build` takes the type off an option, and no pattern in its name** | CMake does not see that a declared option was read when it came with a type, and would refuse a right one; with a `*` it would forget every option that fits | `Programs.AnOptionReachesConfigureWithoutItsType`, `Programs.StopAtAWordThatTheyDoNotKnow` |
-| **`--dry-run` counts behind the kind too, and a word in the wrong place is refused** | both went to the game or to `ctest`, which say nothing of a word that they do not know: a look at the steps started a build, and `play debug` with a processor started another game than asked for | `Programs.ADryRunMayStandBehindTheKindOfBuild`, `Programs.AWordInTheWrongPlaceIsRefused`; a new word of a command is read before the rest is handed on |
+| **`--dry-run` counts behind the parts too, and a word in the wrong place is refused** | both went to the game or to `ctest`, which say nothing of a word that they do not know: a look at the steps started a build, and `play debug` with a processor started another game than asked for | `Programs.ADryRunMayStandBehindTheKindOfBuild`, `Programs.AWordInTheWrongPlaceIsRefused`; a new word of a command is read before the rest is handed on |
 | **`build` makes one program alone when you name it, and says where it is** | headless was built only inside `test replays` and `profile`, the map editor by no command, and nothing said that `build` makes the server too | `Programs.BuildTakesOneProgram`; a new program is a line `SCFA_BUILDS_<program>` in `cmake/launch/systems/<system>.cmake` of each system that has it |
 | **A recorded game that differs fails `test replays`** | the sim says it in a line of its log, and the tools find it by its words: when only one of the two changed, every game passed | `Programs.AGameThatDiffersFailsTestReplays`; the words are in [`SimChecksumMessage.h`](../src/moho/sim/SimChecksumMessage.h) and [`replayfile.py`](../tools/replay-parity/replayfile.py) |
 | **Each command stands in one group,** the same in `help` and in the guides | whoever looks for a command knows what he wants to do, not its name | `Group:` at the head of its file; `CommandRules.EachStandsInItsGroup` |
-| **The kind of build is asked for, never assumed,** and means the same behind every command | a game of the wrong kind looks like a slow engine, and tests of the wrong kind like right ones | a new kind is a row for each command in [`kinds.cmake`](../cmake/launch/kinds.cmake), and its build presets for three systems; `CommandRules.EachKindOfBuildIsBehindEachCommandThatAsks`, and for the lines that people copy `GuideRules.EachCommandHasItsKindOfBuild` |
+| **How a command builds is asked for, never assumed,** and means the same behind every command | a game of the wrong kind looks like a slow engine, and tests of the wrong kind like right ones | a new word is a row in [`parts.cmake`](../cmake/settings/parts.cmake), and its build presets for three systems: `PartRules.EachCombinationRunsOrSaysWhy`; for the lines that people copy, `PartRules.EachWrittenCommandRuns` |
 | **A guide names only what is there** | whoever starts from nothing can only copy the line | `GuideRules.EachCommandInAGuideExists` |
 | **A block to paste runs as it stands:** it has no comment, and nothing behind a line with `sudo` | a Mac's shell takes `#` for a word when it is typed, and an apostrophe after it leaves the shell waiting for the second one; `cmd` on Windows has no `#`. `sudo` hands its own program what was pasted behind it, so [the next lines never run](https://github.com/SergiusDu/scfa-re/actions/runs/51269971867) in a shell that does not take a paste as one piece | `GuideRules.ABlockToPasteRunsAsItStands` finds both in the `sh` and `bat` blocks of the guides; `bash` marks a script |
-| **Guides name the command** | two ways in the guides lead to two kinds of builds | `check-files.cmake` finds a build by hand that a command does |
+| **Guides name the command** | two commands in the guides lead to two different builds | `check-files.cmake` finds a build by hand that a command does |
 | **Git holds each script that is started by its path as a program** | macOS and Linux refuse another one, and nothing tells on Windows ([#846](https://github.com/Draiget/scfa-re/issues/846)) | `check-files.cmake` finds one in a guide, a workflow or `launch`; `git update-index --chmod=+x <file>` corrects it |
 
 ## The game that people download
@@ -339,7 +347,7 @@ What stays as it is: PowerShell hands the arguments of a `.cmd` file to `cmd`, w
 |---|---|---|
 | **A long list goes to a program in parts or in a file** | Linux refuses an argument over 128 KiB and Windows a command over 32,767 characters: the program did not start, and that looked like "nothing found" | `ScriptRules.NoListOutgrowsACommandLine`, `Programs.GetALongListInPartsThatStart` |
 | **A command stops at a word that it does not know,** before it starts anything, and names its help | `build play -DNAME` went on and ended in an error of CMake | `Programs.StopAtAWordThatTheyDoNotKnow` |
-| **ctest looks at its options before the build,** once, in an empty folder: `test`, `coverage`, `test races` and `test memory` hand them on | ctest reads them only after everything was built; on Windows a mistyped one cost 20 minutes and tested nothing. A list of our own would grow old | `Programs.AnOptionThatCtestDoesNotTakeStopsBeforeTheBuild`; call `scfa_build_tests` with the options |
+| **ctest looks at its options before the build,** once, in an empty folder: `test`, `test coverage`, `test races` and `test memory` hand them on | ctest reads them only after everything was built; on Windows a mistyped one cost 20 minutes and tested nothing. A list of our own would grow old | `Programs.AnOptionThatCtestDoesNotTakeStopsBeforeTheBuild`; call `scfa_build_tests` with the options |
 | **A list of files knows its folder through `scfa_glob_pattern`** | in a checkout named `a [1]` CMake read the name as a pattern, found nothing, and `check` passed without its parts | `ScriptRules.EachGlobKnowsItsFolder` |
 | **Names of files come from git without its quotes, letter for letter** | a changed file with `ä` or a quote in its name did not count, so its check did not run | `Programs.ReadTheNameOfEachChangedFile` |
 | **A finding of a linter names its file as git does,** with `/` on Windows too | the files on `not-clean.txt` were blamed on Windows, and `format` struck all of them off it | `Programs.OfWindowsNameAFileAsGitDoes` |
@@ -418,6 +426,8 @@ Each rule prints what breaks without it. `ScriptRules.TheGuidesNameEachRule` fai
 | `OptimizeRules.EachPresetStopsAtAWarningOfCMake`, `ScriptRules.NoWarningOfOursStopsNothing` | CMake prints its warnings among hundreds of lines, and nobody reads them there |
 | `OptimizeRules.AGainLeftOutForAFaultHasItsIssue` | [every gain stays and the cause is cured](rules/every-gain-stays-and-the-cause-is-cured.md): a game that goes without an option because of a fault names the issue |
 | `ScriptRules.ACommandDeletesForGood` | [a command deletes for good](rules/a-command-deletes-for-good.md): no script or build file moves something to the system's trash |
+| `PartRules.EachCombinationRunsOrSaysWhy`, `PartRules.EachWrittenCommandRuns`, `PartRules.EachPartStartsOnlyItsOwnTests`, `PartRules.AnOldSpellingIsAnsweredWithTheNewOne`, `PartRules.OnlyWhatFailedAndWasAskedForRunsAgain`, `PartRules.ATestWhoseProgramDidNotBuildIsNamed` | [a command says what it does and guesses nothing](rules/a-command-says-what-it-does-and-guesses-nothing.md) |
+| `PartRules.OutputIsShort`, `Programs.AWorkflowTellsAStepThatStandsFromOneThatWorks` | [a program prints only what one acts on](rules/a-program-prints-only-what-one-acts-on.md) |
 | `ScriptRules.NothingIsLeftForNowWithoutItsIssue` | [the best design comes before a trade](rules/the-best-design-comes-before-a-trade.md): what a comment calls a workaround, a hack or "for now" has an issue |
 | `OptimizeRules.NothingThatMakesTheGameFastIsLeftOut`, `NoDirectCallReachesTheWrongClass` | a [released game](SWITCHES.md#headless) is as fast as the compiler makes it, and still calls the right function |
 | `Programs.FitAProfileToEachCheckout` | the stored profile fits [every checkout](SWITCHES.md#headless). A configure stops when the compiler names functions in another way, or when less than 80 % of the files that the profile names are here |

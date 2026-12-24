@@ -16,17 +16,18 @@ engine, from any folder. Without a shell:
   help <command>   everything about one command: its arguments, where its
                    results and logs are, its exit status. <command> --help and
                    <command> -h are the same
-  --dry-run        right after the command, or after its kind of build: prints
-                   the programs it would run and runs none. Further behind it
-                   is a word for the game or for ctest
-  --quiet          right after the command: one line when a step starts and one when it ends;
-                   after a failure what failed, and which log has the rest. So
+  --dry-run        before the command, or behind its words: prints the
+                   programs it would run and runs none. Behind the first
+                   option it is a word for the game or for ctest
+  --quiet          the command in full when it starts, one line when it has
+                   ended well, and else one for each failure, with its log. So
                    it is by itself when the output goes to no terminal, but to
                    a script or an agent
   --verbose        shows everything there as well
 
-Each command prints the programs it runs, ready to copy. None asks a question,
-except that `clean` waits for Return after a double click before it deletes.
+In a terminal, and with --dry-run, a command prints the programs it runs,
+ready to copy. A combination that does not exist is refused before anything
+starts, with a line that runs. No command asks a question, except that `clean` waits for Return after a double click before it deletes.
 None sets a time limit, though some of the engine's tests have one of their
 own. A second command in the same build folder waits for the first. When a step
 fails, the last lines name it and the exit status is that step's. Paths in the
@@ -54,7 +55,7 @@ Example:   scfa health
 Time:      Seconds.
 Results:   One line for each part: ok, note for a convenience, warning for what
            a build can do without, or ERROR for what every build needs, with
-           what to do about it.
+           what to do about it. A script or an agent gets the last two.
 Exit:      0 when this machine can build, 1 when it cannot.
 ```
 
@@ -136,13 +137,13 @@ Exit:      0 when all that was asked for is up to date, 1 when something was
 Systems: Linux, macOS, Windows
 
 ```text
-play dev|release|debug [--processor <row>] [game options]: builds the game and starts it on FAF's files
+play dev|release|debug [game] [--processor <row>] [game options]: builds the game and starts it on FAF's files
 
 Group:     Play
 For:       Playing this checkout's engine, or trying a change in the game.
 Runs:      The search for the game's files (Forged Alliance, FAF's data folder
-           and the vault), the build of that kind, which includes the server
-           for games on your own computer, and the game.
+           and the vault), the build of the game and of the server that it
+           starts for games on your own computer, and the game.
 Arguments: dev      for daily work, to try a change: optimized, without
                     optimization across files and without the recorded
                     profile. Not to judge the speed
@@ -179,33 +180,19 @@ Exit:      The game's own status, or that of the step that failed.
 Systems: Linux, macOS, Windows
 
 ```text
-build dev|release|debug [<program>] [-D...]: builds the game, and starts nothing
+build dev|release|debug [<part>...] [-D...]: builds, and starts nothing
 
 Group:     Change the engine
 For:       A build without starting it, for example after a change.
 Runs:      `cmake --preset`, which configures the build folder, then
-           `cmake --build --preset`. Both run every time, so a preset that
-           changed reaches a folder made before the change.
-Arguments: dev      the game for daily work: optimized, without
-                    optimization across files and without the recorded
-                    profile
-           release  the game, optimized, as players get it. Its build folder is
-                    called play
-           debug    the game, not optimized: to look for a fault
-           Behind the kind one program, to build only that. Without it these
-           are the game and the server.
-           game       what `play` starts
-           server     the dedicated server, which hosts games
-           headless   the game without a window, which plays a replay and
-                      compares its checksums
-           editor     the map editor, on Windows
-           Or what another command builds, a build preset
-           <os>-<arch>-<name> of CMakePresets.json:
-             test    every test program, for `test release`
-             races, memory   the same for `test races`, on Windows inside WSL,
-                     and `test memory`
-             coverage   the same for `coverage`
-             profile    the game that `profile` records with
+           `cmake --build --preset` with the parts. Both run every time, so a
+           preset that changed reaches a folder made before the change.
+Arguments: How and which part: `scfa help` has the words. Without a part it
+           builds the game and the server; `all` is every part that is built
+           on this system.
+           `build profile headless` is the game that `profile` records with.
+           What only tests need is built by `test <how> -N`, which then lists
+           the tests and runs none.
            -D<NAME>=<VALUE>, an option of the build that its folder keeps. An
            option that the preset sets itself, like SCFA_COMPILER_CACHE, comes
            back with the next command. What the toolchain file reads, like
@@ -215,8 +202,8 @@ Example:   scfa build dev headless
 Time:      Long in a new folder, where the shader compiler is built from
            source too; later only what changed.
 Results:   In build/<os>-<arch>-dev, -play for release, or -debug: the
-           programs, and CMakeFiles/CMakeConfigureLog.yaml with what
-           configure tried. For one program the last line says where it is.
+           programs, which the last line names, and
+           CMakeFiles/CMakeConfigureLog.yaml with what configure tried.
 Exit:      0, or the status of the step that failed.
 ```
 
@@ -243,8 +230,9 @@ Arguments: The names of parts, to run only those, whatever changed. The
                           change has and script-lint looks at, for GitHub
 Example:   scfa check
 Time:      The first parts take seconds; then as long as `test`, the builds
-           for the other systems that this one can make, and `test replays`.
-Results:   On the screen, in tmp/logs, and where `test` and `test replays`
+           for the other systems that this one can make, and the recorded
+           games.
+Results:   On the screen, in tmp/logs, and where `test` and the recorded games
            leave theirs. A part that builds uses build/check-<part>, which
            `clean` deletes.
 Exit:      0 when everything that ran passed, else 1.
@@ -280,51 +268,81 @@ Exit:      0 when the lines are formatted, by this run or before; with --check
 Systems: Linux, macOS, Windows
 
 ```text
-test dev|release|debug [options]: builds the tests and runs all, or those you name
+test dev|release|debug [<part>...] [ctest options]: builds the tests and runs them
 
 Group:     Change the engine
 For:       Every change, before its commit.
-Runs:      1. Every test, one for each hardware thread at a time, or fewer
-              when the memory holds fewer. When something does not build, the
-              build goes on with the rest; the tests that need it count as
-              failed, the others run, and 2 is left out, as a line then says.
-           2. With release, also after failed tests, the parts that the change asks for,
-              each a command of its own: `test races` and `test memory`, the
-              tests again, for data races and for memory errors, when code or
-              its build differs from upstream's master. `help` lists all
-              parts, and the help of each says when it runs here.
-           One line says why each part runs, or why it does not. The recorded
-           games of `test replays` are not among them, because they need a
-           network and the game's files: when the simulation, a container,
-           the network code or the replay code differs, a line says so.
+Runs:      The tests of each part that `scfa help` names, all of them without a
+           part. The C++ tests of the parts are one build and one run of ctest,
+           as many at a time as this computer has threads and memory for; the
+           scripts and the recorded games follow, each also after one that
+           failed. When something does not build, the build goes on with
+           the rest, and the tests that need it count as failed.
 Arguments: dev      optimized, in the build folder of the game that `play dev`
                     starts: while you work
            release  optimized: what a change has to pass
            debug    not optimized, so slow: to look for a fault, or for one
                     that only one of the two builds has
-           Behind it ctest's options, which choose from the tests of 1, and only
-           those run then: -R <regex> the ones whose name matches,
-           --rerun-failed the ones that failed last time.
-Example:   scfa test release -R sim_math
+           memory, races and coverage have a help of their own:
+                    scfa help test memory
+           Behind it the parts, or `changed` alone: the C++ tests, of the rest
+           what the change against upstream's master reaches, and after a
+           change to code the C++ tests again for memory errors and races.
+           Behind them ctest's options, which choose from the C++ tests, and
+           then only those run: -R <regex> the ones whose name matches,
+           --rerun-failed the ones that failed last time, -N lists them and
+           runs none. ctest looks at them before anything is built.
+           --no-cpp  leaves out the C++ tests, for a computer without a
+                     compiler
+Example:   scfa test dev server
 Time:      Long in a new folder, where everything is built first; later only
-           what changed is built, and the tests take minutes. The help of each
-           part has its time.
+           what changed is built, and the tests take minutes.
 Results:   In Testing/Temporary of build/<os>-<arch>-test, -dev or -debug:
            LastTest.log with the output of every test,
            LastTestsFailed.log with the names of the tests that failed. The
            parts have their own places.
 Exit:      0 when everything was built and passed; else not 0, and the last
-           lines name what failed and how to repeat only that.
+           lines name what failed and how to repeat only that. A part that
+           another system does is named and is no failure; a program that this
+           computer lacks is one.
 ```
 
 ## Look for faults
 
-### coverage
+### debug
 
 Systems: Linux, macOS, Windows
 
 ```text
-coverage [ctest options]: shows which lines the tests reach
+debug debug|release [game] [game options]: starts the game in a debugger
+
+Group:     Look for faults
+For:       A crash, a failed check or a wrong value.
+Runs:      The search for the game's files, the build of `play <how>`, and
+           the debugger with the game in it. The game starts with the
+           debugger's own command (`run`), and Ctrl+C stops it there.
+Arguments: debug    every variable and every step, but slow
+           release  the game as players get it, for a fault that only the
+                    optimized game has. Variables can be missing in the
+                    debugger, and lines out of order
+           dev      between the two
+           Behind it the game's, as for play.
+Example:   scfa debug debug /windowed 1920 1080
+Time:      Long in a new folder, where everything is built first; later only
+           what changed. Ends with the debugger (`quit`), or at once when there
+           is no terminal.
+Results:   In the build folder of `play <how>`: the game's program with its
+           symbols, and the same files as for play. A crash report is written
+           only when the game goes on after the debugger stopped at the crash.
+Exit:      The debugger's status, or that of the step that failed.
+```
+
+### test coverage
+
+Systems: Linux, macOS, Windows
+
+```text
+test coverage [<part>...] [ctest options]: shows which lines the tests reach
 
 Group:     Look for faults
 For:       Finding code that no test runs, for example the lines you changed.
@@ -334,7 +352,7 @@ Runs:      The build of the profile coverage, which counts how often each line
            stop neither the rest nor the report.
 Arguments: ctest's, as for test. -R <regex> counts only those tests;
            --rerun-failed adds to the counts of the run before.
-Example:   scfa coverage -R sim_math
+Example:   scfa test coverage -R sim_math
 Time:      Long in a new folder, where everything is built first, apart from
            the game's own build; later as long as the tests, which run slower
            than in `test`.
@@ -345,35 +363,12 @@ Exit:      0 when everything was built and passed; else not 0, and the last
            lines name what failed and how to repeat only that.
 ```
 
-### debug
-
-Systems: Linux, macOS, Windows
-
-```text
-debug [game options]: starts the debug build of the game in a debugger
-
-Group:     Look for faults
-For:       A crash, a failed check or a wrong value.
-Runs:      The search for the game's files, the build of `play debug`, and
-           the debugger with the game in it. The game starts with the
-           debugger's own command (`run`), and Ctrl+C stops it there.
-Arguments: The game's, as for play.
-Example:   scfa debug /windowed 1920 1080
-Time:      Long in a new folder, where everything is built first; later only
-           what changed. Ends with the debugger (`quit`), or at once when there
-           is no terminal.
-Results:   In build/<os>-<arch>-debug: the game's program with its
-           symbols, and the same files as for play. A crash report is written
-           only when the game goes on after the debugger stopped at the crash.
-Exit:      The debugger's status, or that of the step that failed.
-```
-
 ### test memory
 
 Systems: Linux, macOS, Windows
 
 ```text
-test memory [options]: finds memory errors in what the tests run
+test memory [<part>...] [ctest options]: finds memory errors in what the tests run
 
 Group:     Look for faults
 For:       A change to code that allocates, indexes or keeps pointers. A read
@@ -401,7 +396,7 @@ Exit:      0 when no test failed and no error was found, else not 0.
 Systems: Linux, macOS, Windows (in WSL, with the build of Linux)
 
 ```text
-test races [options]: finds data races between threads in the tests
+test races [<part>...] [ctest options]: finds data races between threads in the tests
 
 Group:     Look for faults
 For:       A change to threads or to what they share. Two threads that use the
@@ -435,7 +430,7 @@ Exit:      0 when no test failed and no race was found, else not 0.
 Systems: Linux, macOS, Windows
 
 ```text
-test replays dev|release|debug [set|id... [stretch]]: plays recorded games, comparing each beat's checksum
+test dev|release|debug replays [set|id... [stretch]]: plays recorded games, comparing each beat's checksum
 
 Group:     Look for faults
 For:       A change to the simulation, a container, the network code or the
@@ -484,8 +479,8 @@ Arguments: dev         the player of the games is optimized, without
            both: cmake/settings/points.cmake. The last lines say what a run
            took, or why it saved none. `clean unused` and `clean cache`
            delete points.
-Example:   scfa test replays release core
-           scfa test replays debug 28013263 --around 2:12
+Example:   scfa test release replays core
+           scfa test debug replays 28013263 --around 2:12
 Time:      The build, then at least as long as the longest game. A line every
            half a minute shows how far each game is. The first run also downloads.
 Results:   In tmp/replays/dev, release or debug: report/report.md, results/results.jsonl, and the log
@@ -502,7 +497,7 @@ Exit:      0 when every replay was compared and none failed that is not known
 Systems: Linux, macOS, Windows
 
 ```text
-test scripts [--all]: looks for faults in scripts and workflows
+test <how> scripts: looks for faults in scripts and workflows
 
 Group:     Look for faults
 For:       A change to a script, a workflow or Python. A fault there shows
@@ -513,7 +508,7 @@ Runs:      The linters and formatters that cmake/launch/linters names for the
            kinds of the changed files, and only those. The first run fetches
            them into the shared cache.
 Arguments: --all   every file, not only the changed ones
-Example:   scfa test scripts
+Example:   scfa test release scripts
 Time:      Seconds; with --all up to a minute.
 Results:   Each finding, with its file and line. `format` corrects the layout.
 Exit:      0 when nothing was found and every program ran, else 1.
@@ -526,7 +521,7 @@ Exit:      0 when nothing was found and every program ran, else 1.
 Systems: Linux, macOS, Windows
 
 ```text
-perf [game options]: starts the game and shows where its time goes
+perf [game] [game options]: starts the game and shows where its time goes
 
 Group:     Make it faster
 For:       A game that is slow or stutters, before you change code to speed it
@@ -584,7 +579,7 @@ Exit:      0 when every game was compared and the profile is stored, else the
 Systems: Linux, macOS, Windows
 
 ```text
-package [<package>...]: makes the package that people download
+package [game|app] [--target <system>]: makes the package that people download
 
 Group:     Publish
 For:       A release. The packages of a release on GitHub are made by this
@@ -596,8 +591,9 @@ Runs:      The build of the preset release-<package> of CMakePresets.json,
            missing. Then it puts the package together and looks into it:
            whether all its files are there, and whether it starts on the
            oldest system that it is for. It publishes nothing.
-Arguments: The packages: windows-x64, windows-x86, linux-x64, macos-arm64,
-           android-arm64. Without a name, those of this system.
+Arguments: game, for this computer or for the system that --target names:
+           windows-x64, windows-x86, linux-x64, macos-arm64; app is the
+           same as game --target android-arm64. Without a part it is the game.
            --processor <row>  only the package for these processors, a row of
                               cmake/settings/processors.cmake. Without it,
                               one for each row that is released
@@ -605,8 +601,7 @@ Arguments: The packages: windows-x64, windows-x86, linux-x64, macos-arm64,
                               git knows as a tag of this commit
            --fa-lua <folder>  newer files of FAF for scfa-lua.nx2
            -D<name>=<value>   a setting of this build, as for `build`
-           --list             only names the packages, as JSON, without a
-                              name those of every system
+           --list             only names the packages of every system, as JSON
 Example:   scfa package --version 2026.12.004
 Time:      As long as a first `build`: a package is made from its sources,
            without the compiled code of other builds.
@@ -628,8 +623,8 @@ For:       Disk space, or a build whose state is in doubt. A change needs no
            clean: every build looks at what changed.
 Runs:      First it shows what goes and how much space that frees, then it
            deletes it: the build folders of these commands, with the logs of
-           the tests and of the games you played with them, and what
-           `coverage`, `perf`, `check`, `test replays` and the short output
+           the tests and of the games you played with them, and what `test
+           coverage`, `perf`, `check`, the recorded games and the short output
            (--quiet) left in tmp/. After a double click it waits for Return in
            between. The rest stays: the sources, dependencies/, every other
            folder of build/ and tmp/, the game and its settings. So does a

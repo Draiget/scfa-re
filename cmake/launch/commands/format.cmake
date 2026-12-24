@@ -74,7 +74,11 @@ function(scfa_format)
   scfa_change_base(base)
   set(command "${git_clang_format}" --binary "${clang_format}" --style file --extensions "${extensions}")
   if(ARGC EQUAL 1)
-    scfa_try(status ${command} --diff "${base}" -- ${folders})
+    set(show --diff)
+    if(SCFA_SHORT)
+      set(show --diffstat) # which files: `scfa format` writes the lines
+    endif()
+    scfa_try(status ${command} ${show} "${base}" -- ${folders})
   else()
     # --force: files with changes that are not staged too. It ends with 1 when it formatted something.
     scfa_try(status ${command} --force "${base}" -- ${folders})

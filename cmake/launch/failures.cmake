@@ -7,7 +7,8 @@
 # - a configure: each error of CMake
 # - anything else: the last lines
 #
-# The first SCFA_FAILURES_SHOWN stand there whole, a long one with its first and last lines; the others are counted.
+# With SCFA_FAILURES_BRIEF set to a number, as in the short output, each failure is one line, and so many at most.
+# Else the first SCFA_FAILURES_SHOWN stand there whole, a long one with its first and last lines; the others are counted.
 # Files that stop at the same line of a header count as one failure.
 #
 # tests/launch/FailuresTests.cpp compares what it prints for the logs in tests/launch/logs.
@@ -20,6 +21,58 @@ set(SCFA_FAILURES_SHOWN 3)
 set(SCFA_FAILURE_FIRST_LINES 35)
 set(SCFA_FAILURE_LAST_LINES 15) # where a program that is no googletest says why it failed
 math(EXPR SCFA_FAILURE_LINES "${SCFA_FAILURE_FIRST_LINES} + ${SCFA_FAILURE_LAST_LINES}")
+
+# Sets <out> to the one line of a failure that says most: the failed tests of a googletest program and where, else the
+# first line with an error in it, else the last one. The arguments are its lines, as scfa_failures keeps them.
+function(_scfa_telling_line out)
+  string(ASCII 5 backslash)
+  set(names "")
+  set(place "")
+  set(error "")
+  set(last "")
+  foreach(line IN LISTS ARGN)
+    string(STRIP "${line}" line)
+    if(line STREQUAL "")
+      continue()
+    endif()
+    set(last "${line}")
+    if(line MATCHES "FAILED  . ([^ ]+\\.[^ ,]+)( \\(.*)?$")
+      list(APPEND names "${CMAKE_MATCH_1}")
+    elseif(line MATCHES "^(.*[A-Za-z]+[:(][0-9]+[):0-9]*):? (Failure|error: (Value of|Expected|Failure)).*$" AND NOT place)
+      string(REGEX REPLACE "^.*[/\\\\${backslash}]|:$" "" place "${CMAKE_MATCH_1}")
+    elseif(line MATCHES "^SUMMARY: |[Uu]ndefined symbol|duplicate symbol|unresolved external") # says more than the first
+      set(error "${line}")
+    elseif(error MATCHES ":$") # the names stand below it
+      string(APPEND error " ${line}")
+    elseif(NOT error AND line MATCHES "error|Error|ERROR|FAIL|WARNING: ThreadSanitizer|fatal|exception|not found|No such")
+      set(error "${line}")
+    elseif(line MATCHES " RUN +. ([^ ]+)$") # the last one is where the program ended
+      set(last "in ${CMAKE_MATCH_1}")
+    endif()
+  endforeach()
+  list(REMOVE_DUPLICATES names)
+  list(LENGTH names count)
+  if(count GREATER 3)
+    list(SUBLIST names 0 3 names)
+    list(APPEND names "${count} in all")
+  endif()
+  list(JOIN names ", " text)
+  if(place AND text)
+    string(APPEND text " (${place})")
+  endif()
+  if(NOT text)
+    set(text "${error}")
+  endif()
+  if(NOT text)
+    set(text "${last}")
+  endif()
+  string(LENGTH "${text}" length)
+  if(length GREATER 160)
+    string(SUBSTRING "${text}" 0 157 text)
+    string(APPEND text "...")
+  endif()
+  set(${out} "${text}" PARENT_SCOPE)
+endfunction()
 
 # Ends the failure that scfa_failures reads. A macro: it works on the variables there.
 macro(_scfa_end_failure)
@@ -40,6 +93,19 @@ macro(_scfa_end_failure)
     endif()
     if(place AND place IN_LIST places)
       math(EXPR same "${same} + 1")
+    elseif(SCFA_FAILURES_BRIEF AND title MATCHES "\\(Not Run\\)$" AND SCFA_FAILURES_OF_BUILD)
+      # Its program did not build, which is said already.
+    elseif(SCFA_FAILURES_BRIEF AND shown LESS SCFA_FAILURES_BRIEF)
+      math(EXPR shown "${shown} + 1")
+      list(APPEND places "${place}")
+      _scfa_telling_line(_telling ${lines})
+      string(REGEX REPLACE "^FAILED: (test )?" "" title "${title}")
+      if(_telling)
+        string(APPEND title ": ${_telling}")
+      endif()
+      string(APPEND text "${title}\n")
+    elseif(SCFA_FAILURES_BRIEF)
+      list(APPEND others "${title}")
     elseif(shown LESS SCFA_FAILURES_SHOWN)
       math(EXPR shown "${shown} + 1")
       list(APPEND places "${place}")
@@ -157,7 +223,10 @@ function(scfa_failures out file)
   if(same GREATER 0)
     string(APPEND text "${same} more failed at an error that stands above.\n")
   endif()
-  if(others)
+  if(others AND SCFA_FAILURES_BRIEF)
+    list(LENGTH others count)
+    string(APPEND text "and ${count} more\n")
+  elseif(others)
     list(LENGTH others count)
     list(TRANSFORM others REPLACE "^FAILED: " "  ")
     set(rest "")

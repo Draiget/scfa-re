@@ -227,10 +227,10 @@ namespace
     {kSteps, "", "scfa_jobs", {"build"}, "the build would get another number of jobs than the memory allows"},
     {kSteps, "", "scfa_jobs", {"test"}, "the tests would run one after the other"},
     {kSteps, "", "set", {"tests", "ctest", "--parallel", "${jobs}"}, "the tests would run one after the other"},
-    {"cmake/launch/commands/coverage.cmake",
+    {"cmake/launch/commands/test/coverage.cmake",
      "",
-     "set",
-     {"tests", "ctest", "--parallel", "${jobs}"},
+     "scfa_test_command",
+     {"tests", "coverage"},
      "the tests would run one after the other"},
   };
 

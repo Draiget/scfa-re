@@ -172,10 +172,10 @@ namespace
   )
   {
     // English does not mark its verbs, so they are named: a new one joins them with the first rule that needs it.
-    static const std::set<std::string> verbs{"is",     "are",   "has",    "have",    "may",   "must",   "stands",
-                                             "stand",  "stops", "take",   "takes",   "needs", "need",   "passes",
-                                             "serves", "says",  "counts", "comes",   "stays", "goes",   "runs",
-                                             "names",  "ends",  "waits",  "changes", "does",  "deletes"};
+    static const std::set<std::string> verbs{"is",     "are",   "has",    "have",    "may",   "must",    "stands",
+                                             "stand",  "stops", "take",   "takes",   "needs", "need",    "passes",
+                                             "serves", "says",  "counts", "comes",   "stays", "goes",    "runs",
+                                             "names",  "ends",  "waits",  "changes", "does",  "deletes", "prints"};
     std::istringstream words(name);
     for (std::string word; std::getline(words, word, '-');) {
       if (verbs.contains(word)) {
@@ -343,41 +343,6 @@ namespace
     return breaches;
   }
 
-  /** A line to copy that starts `play`, `build`, `test` or `test replays` without the kind of build that it asks for.
-   */
-  Breaches CommandsWithoutTheirKind(
-    const Texts& texts
-  )
-  {
-    static const std::regex line(
-      R"re((?:`scfa|\$\{SCFA_COMMAND\}) (play|build|test(?: replays)?)(?: --dry-run)?(?:`| +([^\s`,.;:]+)))re"
-    );
-    static const std::regex other(R"((dev|release|debug|\$.*|<.*)|[a-z].*)");
-    Breaches breaches;
-    for (const auto& [file, text] : texts) {
-      if (!file.ends_with(".md") && !file.ends_with(".cmake")) {
-        continue;
-      }
-      for (std::sregex_iterator it(text.begin(), text.end(), line), end; it != end; ++it) {
-        const std::string command = (*it)[1].str();
-        const std::string word = (*it)[2].str();
-        std::smatch match;
-        const bool right = std::regex_match(word, match, other) &&
-          (match[1].matched || (command != "play" && command != "test replays")); // the others have parts too
-        if (!right) {
-          breaches.push_back(
-            {file,
-             LineAt(text, static_cast<std::size_t>(it->position())),
-             "names `" + command + (word.empty() ? "" : " " + word) + "` without the kind of build",
-             "the command lists the kinds and builds nothing, so the line cannot be copied",
-             "Write `scfa " + command + " release`, or debug"}
-          );
-        }
-      }
-    }
-    return breaches;
-  }
-
   /**
    * What the guides start and is not there: a command, a part of `test`, `clean` or `check`, a build, a test. Somebody
    * who has never built the project can only copy the line.
@@ -391,10 +356,6 @@ namespace
     );
     static const std::regex test(R"re(NAME +"?([A-Za-z0-9_]+))re");
     static const std::set<std::string> folders{"play", "dev", "debug", "test", "races", "memory"}; // that `clean` takes
-    static const std::set<std::string> builds{
-      "dev", "release", "debug", "test", "races", "memory", "coverage", "profile"
-    };
-    static const std::set<std::string> kinds{"dev", "release", "debug"};
     std::string tests;
     for (const auto& [file, text] : texts) {
       if (file.ends_with("CMakeLists.txt") || file.ends_with(".cmake")) {
@@ -420,14 +381,9 @@ namespace
           gone = "";
         } else if (command == "check" && part != "test" && !texts.contains("cmake/launch/checks/" + part + ".cmake")) {
           gone = "check " + part;
-        } else if (command == "build" && !builds.contains(part)) {
-          gone = "build " + part;
-        } else if (
-          (command == "test" || command == "clean") && !texts.contains(folder + "/" + part + ".cmake") &&
-          !(command == "test" ? kinds : folders).contains(part)
-        ) {
+        } else if (command == "clean" && !texts.contains(folder + "/" + part + ".cmake") && !folders.contains(part)) {
           gone = command + " " + part;
-        }
+        } // the words of build, test and the other verbs: PartRules.EachWrittenCommandRuns
         if (gone.empty() && !name.empty() && !tests.contains(name)) {
           gone = "test -R " + name;
         }
@@ -464,51 +420,11 @@ namespace
     for (const auto& [from, to] : std::map<std::string, std::string>{
            {"scfa format", "scfa beautify"},
            {"scfa check check-files", "scfa check all-files"},
-           {"scfa test scripts", "scfa test script"},
            {"scfa clean unused", "scfa clean old"},
            {"scfa test dev -R lua", "scfa test dev -R moon"},
          }) {
       ExpectFound(CommandsThatAreNotThere, Planted(Guides(), file, from, to), file, "is not there");
     }
-    Texts more = Guides();
-    more[file] += "`scfa build fast`\n";
-    ExpectFound(CommandsThatAreNotThere, more, file, "build fast");
-  }
-
-  TEST(
-    GuideRules,
-    EachCommandHasItsKindOfBuild
-  )
-  {
-    ExpectKept(CommandsWithoutTheirKind);
-    ExpectKept([](const Texts&) {
-      return CommandsWithoutTheirKind(Guides());
-    });
-  }
-
-  TEST(
-    GuideRules,
-    EachCommandHasItsKindOfBuild_FindsEachThatHasNone
-  )
-  {
-    const std::string file = "docs/DEVELOPING.md";
-    for (const char* const line :
-         {"`scfa build`",
-          "`scfa test -R lua`",
-          "`scfa play /windowed`",
-          "`scfa test replays 28013263`",
-          "`scfa build -DA=1`"}) {
-      Texts more = Guides();
-      more[file] += std::string(line) + "\n";
-      ExpectFound(CommandsWithoutTheirKind, more, file, "without the kind of build");
-    }
-    const std::string health = "cmake/launch/commands/health.cmake";
-    ExpectFound(
-      CommandsWithoutTheirKind,
-      Planted(Checkout(), health, "} play release --processor", "} play --processor"),
-      health,
-      "without the kind of build"
-    );
   }
 
   /**

@@ -1,10 +1,10 @@
-# play dev|release|debug [--processor <row>] [game options]: builds the game and starts it on FAF's files
+# play dev|release|debug [game] [--processor <row>] [game options]: builds the game and starts it on FAF's files
 #
 # Group:     Play
 # For:       Playing this checkout's engine, or trying a change in the game.
 # Runs:      The search for the game's files (Forged Alliance, FAF's data folder
-#            and the vault), the build of that kind, which includes the server
-#            for games on your own computer, and the game.
+#            and the vault), the build of the game and of the server that it
+#            starts for games on your own computer, and the game.
 # Arguments: dev      for daily work, to try a change: optimized, without
 #                     optimization across files and without the recorded
 #                     profile. Not to judge the speed
@@ -34,13 +34,15 @@
 # Exit:      The game's own status, or that of the step that failed.
 
 function(scfa_play)
-  scfa_read_kind(play kind profile options ${ARGV})
+  scfa_read_words(it play ${ARGV})
+  scfa_build_of(profile play "${it_HOW}")
+  set(options ${it_OPTIONS})
   set(two ${options} "" "")
   list(GET two 0 first)
   list(GET two 1 row)
   if(first STREQUAL "--processor")
-    if(NOT kind STREQUAL "release")
-      scfa_refuse(play "--processor is for `play release` only.")
+    if(NOT it_HOW STREQUAL "release")
+      scfa_refuse_words("--processor is for `play release` only." play release "${it_SYSTEM}" game)
     endif()
     scfa_profile_place(system arch _)
     scfa_processors(rows "${system}" "${arch}")
@@ -54,7 +56,7 @@ function(scfa_play)
     list(REMOVE_AT options 0 1)
   endif()
   if("--processor" IN_LIST options) # the game would get it, and play another build than asked for
-    scfa_refuse(play "--processor stands right behind the kind: play release --processor <row>.")
+    scfa_refuse(play "--processor stands before the options of the game: play release game --processor <row>.")
   endif()
   scfa_start_game("${profile}" "${SCFA_LAUNCHER}" "" ${options})
 endfunction()

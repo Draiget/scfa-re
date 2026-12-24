@@ -1,4 +1,4 @@
-# test races [options]: finds data races between threads in the tests
+# test races [<part>...] [ctest options]: finds data races between threads in the tests
 #
 # Group:     Look for faults
 # For:       A change to threads or to what they share. Two threads that use the
@@ -59,7 +59,7 @@ endfunction()
 
 function(scfa_test_races)
   if(DEFINED SCFA_IN_WSL_test_races)
-    scfa_in_wsl(test races ${ARGV})
+    scfa_in_wsl(test races ${SCFA_CPP_PARTS_ASKED} ${ARGV})
     return()
   endif()
   set(options ${ARGV})
@@ -70,7 +70,7 @@ function(scfa_test_races)
     if(without)
       list(LENGTH without count)
       list(JOIN without "|" names)
-      scfa_print("${count} tests have nothing between threads to look at and are left out; `test races -R <regex>` runs those too")
+      scfa_note("${count} tests have nothing between threads to look at and are left out; `test races -R <regex>` runs those too")
       set(options --exclude-regex "^(${names})$")
     endif()
   endif()

@@ -298,7 +298,7 @@ namespace
       addShape();
     }
 
-    const auto checkBits = [&] {
+    const auto checkBits = [&manager] {
 #if SCFA_ARCH_64BIT
       moho::EntityCollisionCellNode* const* const families[] = {
         manager.mUnitBuckets, manager.mPropBuckets, manager.mEntityBuckets
@@ -312,7 +312,7 @@ namespace
 #endif
     };
 
-    const auto checkRebuild = [&] {
+    const auto checkRebuild = [&manager, &checkBits] {
 #if SCFA_ARCH_64BIT
       for (std::vector<std::uint64_t>& bits : manager.mOccupiedBits) {
         std::fill(bits.begin(), bits.end(), 0xA5A5A5A5A5A5A5A5ull); // stale bits, as before a keyframe load

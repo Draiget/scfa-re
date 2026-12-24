@@ -7,17 +7,18 @@
 #   help <command>   everything about one command: its arguments, where its
 #                    results and logs are, its exit status. <command> --help and
 #                    <command> -h are the same
-#   --dry-run        right after the command, or after its kind of build: prints
-#                    the programs it would run and runs none. Further behind it
-#                    is a word for the game or for ctest
-#   --quiet          right after the command: one line when a step starts and one when it ends;
-#                    after a failure what failed, and which log has the rest. So
+#   --dry-run        before the command, or behind its words: prints the
+#                    programs it would run and runs none. Behind the first
+#                    option it is a word for the game or for ctest
+#   --quiet          the command in full when it starts, one line when it has
+#                    ended well, and else one for each failure, with its log. So
 #                    it is by itself when the output goes to no terminal, but to
 #                    a script or an agent
 #   --verbose        shows everything there as well
 #
-# Each command prints the programs it runs, ready to copy. None asks a question,
-# except that `clean` waits for Return after a double click before it deletes.
+# In a terminal, and with --dry-run, a command prints the programs it runs,
+# ready to copy. A combination that does not exist is refused before anything
+# starts, with a line that runs. No command asks a question, except that `clean` waits for Return after a double click before it deletes.
 # None sets a time limit, though some of the engine's tests have one of their
 # own. A second command in the same build folder waits for the first. When a step
 # fails, the last lines name it and the exit status is that step's. Paths in the
@@ -33,7 +34,8 @@
 # - its row in README.md, and its file to double-click in each launch/<system>/ unless it is of use only in a terminal
 # A part of a command that needs a documentation of its own, like `test races`, is a command with two words: the file
 # cmake/launch/commands/test/races.cmake, the function scfa_test_races, test-races.command.
-# `test` finds its parts by these files, and `check` what the workflows run by the files in cmake/launch/checks.
+# What `build`, `test`, `play`, `debug`, `perf` and `package` can do, and on which system, is the table in
+# cmake/settings/parts.cmake. `check` finds what the workflows run by the files in cmake/launch/checks.
 #
 # A system is:
 # - cmake/launch/systems/<os>.cmake: what the commands need to know about it
@@ -110,13 +112,11 @@ endfunction()
 # Prints the documentation of <command>, or with "" this file's and the commands.
 function(scfa_help command)
   if(command STREQUAL "")
-    scfa_documentation("${CMAKE_CURRENT_FUNCTION_LIST_FILE}" text)
-    scfa_command_list(commands)
-    scfa_path_hint(hint)
-    if(hint)
-      string(REPLACE "from any folder. Without a shell:" "from any folder.\n${hint}.\nWithout a shell:" text "${text}")
-    endif()
-    scfa_print("${text}\n\n${commands}")
+    scfa_words_text(text)
+    scfa_print("${text}")
+  elseif(command STREQUAL "--json")
+    scfa_words_json(text)
+    scfa_print("${text}")
   else()
     scfa_command_file("${command}" file)
     scfa_documentation("${file}" text)
@@ -129,9 +129,20 @@ function(scfa_command_file command out)
   string(REPLACE " " "/" file "${command}")
   set(file "${SCFA_ROOT}/cmake/launch/commands/${file}.cmake")
   if(NOT command MATCHES "^[a-z0-9]+( [a-z0-9]+)?$" OR NOT EXISTS "${file}")
-    scfa_command_list(commands)
     scfa_unpack(command "${command}")
-    message("Unknown command: ${command}\n\n${commands}")
+    if(command IN_LIST SCFA_HOWS) # a way to build where the verb belongs
+      message("How comes behind what to do.\nWrite: ${SCFA_COMMAND} test ${command}")
+      scfa_exit(2)
+    endif()
+    scfa_glob_pattern(pattern "${SCFA_ROOT}")
+    file(GLOB known "${pattern}/cmake/launch/commands/*.cmake")
+    list(TRANSFORM known REPLACE "^.*/([^/]+)\\.cmake$" "\\1")
+    scfa_nearest_word(near "${command}" ${known})
+    if(near STREQUAL "")
+      set(near help)
+    endif()
+    list(JOIN known " " known)
+    message("There is no command \"${command}\", but ${known}.\nWrite: ${SCFA_COMMAND} ${near}")
     scfa_exit(2)
   endif()
   set(${out} "${file}" PARENT_SCOPE)
@@ -152,13 +163,13 @@ foreach(index RANGE ${last})
     if(argument STREQUAL "--")
       set(after ON)
     endif()
-  elseif(argument STREQUAL "--dry-run" AND (arguments STREQUAL "" OR arguments IN_LIST SCFA_KINDS))
-    set(SCFA_DRY_RUN ON) # before the command, right after it or after its kind; later it is the game's or ctest's
+  elseif(argument STREQUAL "--dry-run" AND NOT "${arguments}" MATCHES "(^|;)[-/]")
+    set(SCFA_DRY_RUN ON) # before the first option; behind one it is the game's or ctest's
   elseif(argument MATCHES "^--(quiet|verbose)$" AND arguments STREQUAL "")
     set(output "${CMAKE_MATCH_1}")
   elseif(command STREQUAL "")
     set(command "${argument}")
-  elseif(arguments STREQUAL "" AND argument MATCHES "^[a-z0-9]+$"
+  elseif(command STREQUAL "clean" AND arguments STREQUAL "" AND argument MATCHES "^[a-z0-9]+$"
       AND EXISTS "${SCFA_ROOT}/cmake/launch/commands/${command}/${argument}.cmake")
     string(APPEND command " ${argument}")
   elseif(argument MATCHES "^(-h|--help)$" AND arguments STREQUAL "")
@@ -169,16 +180,6 @@ foreach(index RANGE ${last})
     list(APPEND arguments "${argument}")
   endif()
 endforeach()
-
-if(command STREQUAL "" OR command MATCHES "^(help|-h|--help)$")
-  string(REPLACE ";" " " arguments "${arguments}")
-  scfa_help("${arguments}")
-  return()
-endif()
-scfa_command_file("${command}" command_file)
-string(REPLACE " " ";" words "${command}")
-scfa_command_line(SCFA_COMMAND_LINE ${words} ${arguments})
-set(SCFA_COMMAND_LINE "${SCFA_COMMAND} ${SCFA_COMMAND_LINE}") # as this command was typed
 
 string(COMPARE EQUAL "${output}" quiet SCFA_SHORT)
 set(ENV{SCFA_OUTPUT} "${output}") # for the commands that this one starts
@@ -195,6 +196,15 @@ else()
   string(REGEX REPLACE "-(x86_64|amd64)$" "-x64" SCFA_HOST "${SCFA_HOST}")
   string(REGEX REPLACE "-aarch64$" "-arm64" SCFA_HOST "${SCFA_HOST}")
 endif()
+if(command STREQUAL "" OR command MATCHES "^(help|-h|--help)$")
+  string(REPLACE ";" " " arguments "${arguments}")
+  scfa_help("${arguments}")
+  return()
+endif()
+scfa_command_file("${command}" command_file)
+string(REPLACE " " ";" words "${command}")
+scfa_command_line(SCFA_COMMAND_LINE ${words} ${arguments})
+set(SCFA_COMMAND_LINE "${SCFA_COMMAND} ${SCFA_COMMAND_LINE}") # as this command was typed
 string(REGEX REPLACE "-.*" "" os "${SCFA_HOST}")
 if(NOT EXISTS "${SCFA_ROOT}/cmake/launch/systems/${os}.cmake")
   message("${SCFA_COMMAND} does not cover ${SCFA_HOST} yet. README.md, \"Build\", has the commands for it.")
@@ -220,6 +230,11 @@ if(SCFA_SHORT OR DEFINED ENV{SCFA_INSIDE} OR DEFINED ENV{SCFA_DOUBLE_CLICK} OR c
 endif()
 set(ENV{SCFA_INSIDE} 1) # a command that this one starts is no command of the person's
 cmake_language(CALL "scfa_${name}" ${arguments})
+get_property(done GLOBAL PROPERTY SCFA_DONE)
+if(SCFA_SHORT AND done AND NOT DEFINED ENV{SCFA_PART_OF})
+  list(JOIN done ", " done)
+  message("ok: ${done}")
+endif()
 if(NOT ask_nothing)
   scfa_path_hint(hint)
   if(hint)

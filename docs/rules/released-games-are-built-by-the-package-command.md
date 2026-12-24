@@ -19,7 +19,7 @@ Each system's release named its own preset, and nothing compared them: one of fi
 - run: tar -cJf game.tar.xz build
 
 # right: the same package as on your computer
-- run: sh scfa package linux-x64
+- run: sh scfa package game --target linux-x64
 ```
 
 ## Guard

@@ -10,11 +10,11 @@ set(SCFA_LAUNCHER cmake -P tools/release/windows/scfa-launch.cmake --)
 set(SCFA_GAME src/main_x64.exe)
 set(SCFA_HEADLESS src/headless_x64.exe)
 
-# What `build` makes alone: the target of CMake, then the program in the build folder.
-set(SCFA_BUILDS_game scfa_main ${SCFA_GAME})
-set(SCFA_BUILDS_server server src/server_x64.exe)
-set(SCFA_BUILDS_headless headless ${SCFA_HEADLESS})
-set(SCFA_BUILDS_editor scfa_editor src/editor/ScfaEditor_x64.exe)
+# The program of each part in the build folder. cmake/settings/parts.cmake has their targets.
+set(SCFA_FILE_OF_game ${SCFA_GAME})
+set(SCFA_FILE_OF_server src/server_x64.exe)
+set(SCFA_FILE_OF_headless ${SCFA_HEADLESS})
+set(SCFA_FILE_OF_editor src/editor/ScfaEditor_x64.exe)
 
 # The variables that name other folders to the launcher.
 set(SCFA_GAME_FOLDERS "SCFA_DATA_DIR. FAF's client names the others in its fa_path.lua")
@@ -49,6 +49,9 @@ set(SCFA_FILE_BLOCK 1024)
 
 # The programs no build can do without.
 set(SCFA_BUILD_NEEDS ninja git)
+set(SCFA_MORE_NEEDS bash du)
+set(SCFA_NEEDED_FOR_bash "needed by `test coverage`")
+set(SCFA_NEEDED_FOR_du "needed by `clean`, which shows no sizes without it")
 
 # ---- Programs ----
 
@@ -213,14 +216,12 @@ function(scfa_system_health)
   if(largest STREQUAL "2147483647")
     scfa_report(warning "python is a 32-bit one: `perf` needs one of 64 bits" "winget install --exact --id Python.Python.3.14")
   endif()
-  scfa_report_program(bash warning "needed by `coverage`")
   scfa_wsl_lacks(lacks _)
   if(lacks)
     scfa_report(note "no `test races` here: ${lacks}")
   else()
     scfa_report(ok "`test races` runs in WSL")
   endif()
-  scfa_report_program(du warning "needed by `clean`, which shows no sizes without it")
   # It loads the Python that this LLVM was built with, and says nothing at all when that is missing.
   find_program(lldb lldb NO_CACHE)
   execute_process(COMMAND lldb --version RESULT_VARIABLE status OUTPUT_QUIET ERROR_QUIET)

@@ -5,8 +5,8 @@
 #            clean: every build looks at what changed.
 # Runs:      First it shows what goes and how much space that frees, then it
 #            deletes it: the build folders of these commands, with the logs of
-#            the tests and of the games you played with them, and what
-#            `coverage`, `perf`, `check`, `test replays` and the short output
+#            the tests and of the games you played with them, and what `test
+#            coverage`, `perf`, `check`, the recorded games and the short output
 #            (--quiet) left in tmp/. After a double click it waits for Return in
 #            between. The rest stays: the sources, dependencies/, every other
 #            folder of build/ and tmp/, the game and its settings. So does a

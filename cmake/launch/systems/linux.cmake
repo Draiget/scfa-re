@@ -8,10 +8,10 @@ set(SCFA_LAUNCHER sh tools/release/linux/scfa-launch)
 set(SCFA_GAME scfa_client)
 set(SCFA_HEADLESS headless)
 
-# What `build` makes alone: the target of CMake, then the program in the build folder. The map editor is for Windows.
-set(SCFA_BUILDS_game scfa_client ${SCFA_GAME})
-set(SCFA_BUILDS_server server server)
-set(SCFA_BUILDS_headless headless ${SCFA_HEADLESS})
+# The program of each part in the build folder. cmake/settings/parts.cmake has their targets.
+set(SCFA_FILE_OF_game ${SCFA_GAME})
+set(SCFA_FILE_OF_server server)
+set(SCFA_FILE_OF_headless ${SCFA_HEADLESS})
 
 # The variables that name other folders to the launcher.
 set(SCFA_GAME_FOLDERS "SCFA_FA_PATH, SCFA_DATA_DIR and SCFA_VAULT_PATH")
@@ -39,6 +39,8 @@ include("${SCFA_ROOT}/cmake/launch/posix-path.cmake")
 # The programs no build can do without; make is for FFmpeg, python3 for the check of the simulation's math library, and
 # pkg-config finds the window system's headers for SDL3.
 set(SCFA_BUILD_NEEDS ninja git make python3 pkg-config)
+set(SCFA_MORE_NEEDS perf)
+set(SCFA_NEEDED_FOR_perf "needed by `perf`")
 
 # Sets <out> to the command that installs <program> on Ubuntu 22.04, the system of the pinned toolchain.
 function(scfa_install_command program out)
@@ -183,7 +185,6 @@ function(scfa_system_health)
   if(NOT SCFA_HOST STREQUAL "linux-x64")
     scfa_report(ERROR "the Linux build is for x86-64 processors, and this machine is ${SCFA_HOST}")
   endif()
-  scfa_report_program(perf warning "needed by `perf`")
   # Above 2 only root and a perf with the capability CAP_PERFMON may sample even their own programs; Ubuntu sets 4.
   set(file /proc/sys/kernel/perf_event_paranoid)
   if(EXISTS "${file}")

@@ -1,4 +1,4 @@
-# test replays dev|release|debug [set|id... [stretch]]: plays recorded games, comparing each beat's checksum
+# test dev|release|debug replays [set|id... [stretch]]: plays recorded games, comparing each beat's checksum
 #
 # Group:     Look for faults
 # For:       A change to the simulation, a container, the network code or the
@@ -47,8 +47,8 @@
 #            both: cmake/settings/points.cmake. The last lines say what a run
 #            took, or why it saved none. `clean unused` and `clean cache`
 #            delete points.
-# Example:   scfa test replays release core
-#            scfa test replays debug 28013263 --around 2:12
+# Example:   scfa test release replays core
+#            scfa test debug replays 28013263 --around 2:12
 # Time:      The build, then at least as long as the longest game. A line every
 #            half a minute shows how far each game is. The first run also downloads.
 # Results:   In tmp/replays/dev, release or debug: report/report.md, results/results.jsonl, and the log
@@ -63,8 +63,9 @@ set(SCFA_NEEDS python3)
 
 include("${SCFA_ROOT}/cmake/launch/replays.cmake")
 
-function(scfa_test_replays)
-  scfa_read_kind("test replays" kind profile words ${ARGV})
+function(scfa_test_replays kind)
+  scfa_build_of(profile play "${kind}")
+  set(words ${ARGN})
   scfa_read_stretch("test replays" first last games ${words})
   set(set core)
   set(ids "")
@@ -82,7 +83,7 @@ function(scfa_test_replays)
   endif()
   if(NOT first STREQUAL "")
     scfa_stretch_text(text "${first}" "${last}")
-    scfa_print("Looking at ${text}")
+    scfa_note("Looking at ${text}")
   endif()
   scfa_read_points_settings("test replays")
   scfa_replays_need(forged_alliance version)
@@ -93,5 +94,5 @@ function(scfa_test_replays)
   scfa_build_folder("${profile}" folder)
   scfa_jobs(replays slots)
   scfa_play_replays("${kind}" "${set}" "${ids}" ${slots} "${folder}/${SCFA_HEADLESS}" "" "${forged_alliance}" "${version}"
-    "test replays ${kind}" ${first} ${last})
+    "test ${kind} replays" ${first} ${last})
 endfunction()

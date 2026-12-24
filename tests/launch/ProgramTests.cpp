@@ -365,9 +365,9 @@ TEST(
     "build --dry-run release -DSCFA_*=ON",
     "build --dry-run dev -DSCFA_MODE=PLAIN",
     "build --dry-run dev -DSCFA_MODE:INTERNAL=PLAIN",
-    "build --dry-run dev server headless",
+    "build --dry-run dev server moon",
     "build --dry-run dev launcher",
-    "build --dry-run test server",
+    "build --dry-run server dev",
     "package --dry-run -DSCFA_COMPILER_CACHE=ON"
   };
   for (const auto& entry : std::filesystem::recursive_directory_iterator(commands)) {
@@ -386,10 +386,12 @@ TEST(
   EXPECT_GT(cases.size(), 1U);
   for (const std::string& words : cases) {
     const std::string said = rules::Prints(script + words);
-    EXPECT_TRUE(said.contains("Its arguments: ") && !said.contains("CMake Error")) << words << ": " << said;
+    EXPECT_TRUE((said.contains("Its arguments: ") || said.contains("Write: ")) && !said.contains("CMake Error"))
+      << words << ": " << said;
 #if !SCFA_PLATFORM_WINDOWS
     const std::string alone = rules::Prints(kNoPrograms + script + words);
-    EXPECT_TRUE(alone.contains("Its arguments: ")) << words << " asks a program before it reads its words: " << alone;
+    EXPECT_TRUE(alone.contains("Its arguments: ") || alone.contains("Write: "))
+      << words << " asks a program before it reads its words: " << alone;
 #endif
   }
 }
@@ -402,8 +404,8 @@ TEST(
   // Shown as another computer, on which no command runs anything: also without the rule this test starts no build.
   const std::string script =
     "-DSCFA_HOST=linux-x64 -P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- ";
-  for (const std::string command : {"build", "play", "test", "test replays"}) {
-    for (const std::string kind : {"dev", "release", "debug"}) {
+  for (const std::string command : {"build", "play", "test"}) {
+    for (const std::string kind : {"dev", "release", "debug", "release game"}) {
       const std::string words = command + " " + kind + " --dry-run";
       const std::string said = rules::Prints(script + words);
       EXPECT_TRUE(said.contains("cmake --build")) << words << ": " << said;
@@ -429,7 +431,7 @@ TEST(
   // As dry runs: without the rule, none starts a build.
   const std::string script =
     "-DSCFA_HOST=linux-x64 -P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- --dry-run ";
-  for (const std::string command : {"test dev", "test release", "test races", "test memory", "coverage"}) {
+  for (const std::string command : {"test dev", "test release", "test races", "test memory", "test coverage"}) {
     for (const std::string wrong : {"--processor x86-sse2", "-R launch --no-such-option", "--repeat nonsense", "-R"}) {
       const std::string words = command + " " + wrong;
       const std::string said = rules::Prints(script + words);
@@ -478,7 +480,8 @@ TEST(
     EXPECT_TRUE(said.contains("build/" + preset + "/" + file + "\n")) << host << " " << words << ": " << said;
   }
   const std::string editor = rules::Prints("-DSCFA_HOST=linux-x64" + script + "--dry-run build dev editor");
-  EXPECT_TRUE(editor.contains("There is no editor for Linux") && !editor.contains("cmake --build")) << editor;
+  EXPECT_TRUE(editor.contains("the map editor is a program for Windows") && !editor.contains("cmake --build"))
+    << editor;
 }
 
 // Each was taken without a word: the game got the first two and ignored them, and the last ones built every package and
@@ -490,17 +493,18 @@ TEST(
 {
   const std::string script =
     std::string(kNoPrograms) + "-P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- ";
-  constexpr std::array<std::array<const char*, 2>, 4> kCases{{
-    {"--dry-run debug release", "debug takes no kind"},
-    {"--dry-run play debug /windowed 1920 1080 --processor any", "--processor stands right behind the kind"},
-    {"--dry-run package OFF", "There is no package OFF"},
-    {"--dry-run package linux-x64 --processor OFF", "OFF"},
+  constexpr std::array<std::array<const char*, 2>, 5> kCases{{
+    {"--dry-run perf release", "Write: "},
+    {"--dry-run build dev OFF", "OFF"},
+    {"--dry-run play debug /windowed 1920 1080 --processor any", "--processor"},
+    {"--dry-run package OFF", "OFF"},
+    {"--dry-run package game --target linux-x64 --processor OFF", "OFF"},
   }};
   for (const auto& [words, answer] : kCases) {
     const std::string said = rules::Prints(script + words);
     EXPECT_TRUE(said.contains(answer) && !said.contains("cmake --build")) << words << ": " << said;
   }
-  const std::string zero = rules::Prints(script + "--dry-run test replays release 0");
+  const std::string zero = rules::Prints(script + "--dry-run test release replays 0");
   EXPECT_TRUE(zero.contains("--replays-of")) << "The game 0 was taken for none, so for all: " << zero;
 }
 

@@ -1,4 +1,4 @@
-# test scripts [--all]: looks for faults in scripts and workflows
+# test <how> scripts: looks for faults in scripts and workflows
 #
 # Group:     Look for faults
 # For:       A change to a script, a workflow or Python. A fault there shows
@@ -9,7 +9,7 @@
 #            kinds of the changed files, and only those. The first run fetches
 #            them into the shared cache.
 # Arguments: --all   every file, not only the changed ones
-# Example:   scfa test scripts
+# Example:   scfa test release scripts
 # Time:      Seconds; with --all up to a minute.
 # Results:   Each finding, with its file and line. `format` corrects the layout.
 # Exit:      0 when nothing was found and every program ran, else 1.

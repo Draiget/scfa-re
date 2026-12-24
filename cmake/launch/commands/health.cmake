@@ -12,15 +12,19 @@
 # Time:      Seconds.
 # Results:   One line for each part: ok, note for a convenience, warning for what
 #            a build can do without, or ERROR for what every build needs, with
-#            what to do about it.
+#            what to do about it. A script or an agent gets the last two.
 # Exit:      0 when this machine can build, 1 when it cannot.
 
 include("${SCFA_ROOT}/cmake/launch/disk.cmake")
 include("${SCFA_ROOT}/cmake/launch/lint.cmake")
+include("${SCFA_ROOT}/cmake/launch/needs.cmake")
 include("${SCFA_ROOT}/cmake/ScfaFindCcache.cmake")
 
 # Prints one line of the report. <state> is ok, note, warning or ERROR; the arguments after <text> say what to do.
 function(scfa_report state text)
+  if(SCFA_SHORT AND state MATCHES "^(ok|note)$") # nothing that has to be done
+    return()
+  endif()
   scfa_print("  ${state}: ${text}")
   foreach(advice IN LISTS ARGN)
     scfa_print("      ${advice}")
@@ -40,35 +44,6 @@ function(scfa_report_program program state reason)
     scfa_install_command("${program}" install)
     scfa_report("${state}" "${program} is not on PATH: ${reason}" "${install}")
   endif()
-endfunction()
-
-# Reports each program that commands need besides those of every build: a command's file names them in SCFA_NEEDS.
-function(scfa_report_commands)
-  set(folder "${SCFA_ROOT}/cmake/launch/commands")
-  scfa_glob_pattern(pattern "${folder}")
-  file(GLOB_RECURSE files RELATIVE "${folder}" "${pattern}/*.cmake")
-  set(programs "")
-  foreach(file IN LISTS files)
-    set(SCFA_NEEDS "")
-    include("${folder}/${file}")
-    # A part of a command is in a folder of the command's name: test/races.cmake is `test races`.
-    string(REGEX REPLACE "\\.cmake$" "" command "${file}")
-    string(REPLACE "/" " " command "${command}")
-    foreach(program IN LISTS SCFA_NEEDS)
-      list(APPEND programs "${program}")
-      list(APPEND commands_${program} "`${command}`")
-    endforeach()
-  endforeach()
-  list(REMOVE_DUPLICATES programs)
-  list(REMOVE_ITEM programs ${SCFA_BUILD_NEEDS})
-  foreach(program IN LISTS programs)
-    list(JOIN commands_${program} ", " commands)
-    scfa_report_program("${program}" warning "needed by ${commands}")
-  endforeach()
-  scfa_lint_needed(programs kinds)
-  foreach(program kind IN ZIP_LISTS programs kinds)
-    scfa_report_program("${program}" warning "`test` and `check` need it for changed files of the kind ${kind}")
-  endforeach()
 endfunction()
 
 # Reports what this machine has, and how many jobs the commands therefore run at once.
@@ -314,11 +289,11 @@ function(scfa_health)
   elseif(SCFA_DRY_RUN)
     scfa_refuse(health "health has no --dry-run: it changes nothing, and it looks at this machine only.")
   endif()
-  scfa_print("Building, testing and playing on ${SCFA_HOST} with CMake ${CMAKE_VERSION}:")
-  foreach(program IN LISTS SCFA_BUILD_NEEDS)
-    scfa_report_program("${program}" ERROR "every build needs it")
+  scfa_note("Building, testing and playing on ${SCFA_HOST} with CMake ${CMAKE_VERSION}:")
+  scfa_needed_programs(programs states reasons)
+  foreach(program state reason IN ZIP_LISTS programs states reasons)
+    scfa_report_program("${program}" "${state}" "${reason}")
   endforeach()
-  scfa_report_commands()
   scfa_report_machine()
   scfa_report_shared_cache()
   scfa_report_compiled()

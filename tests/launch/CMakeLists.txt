@@ -17,6 +17,7 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/LintRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/LinuxRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/OptimizeRules.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/PartRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ProgramTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ReleaseRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ScriptRules.cpp"

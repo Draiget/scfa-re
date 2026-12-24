@@ -47,9 +47,9 @@ The first build also makes libraries from source. The times are those of `releas
 | an effect, `*.fx` in `data/scfa` | `scfa test dev -R water_detail_patch` for `water_hd.fx`; then `scfa play dev`, as only the game shows the picture | no C++ to compile |
 | a test | `scfa test dev -R <name>` | compiles that test, links it |
 | a build setting, a command, a rule | `scfa check check-files`, then `scfa test dev -R launch` | 3 s, then all rules of the settings and the commands |
-| a script or a workflow | `scfa format`, then `scfa test scripts` | 1 s each; half a minute after a change of a linter's own settings, which looks at all files |
+| a script or a workflow | `scfa format`, then `scfa test dev scripts` | 1 s each; half a minute after a change of a linter's own settings, which looks at all files |
 | a document | `scfa check check-files`, then `scfa test dev -R launch` | seconds, on Linux as long as the rules take to compile; then the rules of the guides, among all the others |
-| what the simulation computes | all of the above, and `scfa test replays release` | [see there](../CONTRIBUTING.md#sim-parity-the-rule-that-decides-most-reviews) |
+| what the simulation computes | all of the above, and `scfa test release replays` | [see there](../CONTRIBUTING.md#sim-parity-the-rule-that-decides-most-reviews) |
 
 - **Names of tests:** `scfa test dev -N` lists them. Only what failed last time: `scfa test dev --rerun-failed`.
 - **`dev` in every line:** the game and the tests share its build folder, and it leaves out the optimization across files (ThinLTO) and the recorded profile, which only the speed of the finished game needs. [What the kinds differ in](COMMANDS.md#which-command-and-when).

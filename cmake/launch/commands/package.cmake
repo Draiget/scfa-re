@@ -1,4 +1,4 @@
-# package [<package>...]: makes the package that people download
+# package [game|app] [--target <system>]: makes the package that people download
 #
 # Group:     Publish
 # For:       A release. The packages of a release on GitHub are made by this
@@ -10,8 +10,9 @@
 #            missing. Then it puts the package together and looks into it:
 #            whether all its files are there, and whether it starts on the
 #            oldest system that it is for. It publishes nothing.
-# Arguments: The packages: windows-x64, windows-x86, linux-x64, macos-arm64,
-#            android-arm64. Without a name, those of this system.
+# Arguments: game, for this computer or for the system that --target names:
+#            windows-x64, windows-x86, linux-x64, macos-arm64; app is the
+#            same as game --target android-arm64. Without a part it is the game.
 #            --processor <row>  only the package for these processors, a row of
 #                               cmake/settings/processors.cmake. Without it,
 #                               one for each row that is released
@@ -19,8 +20,7 @@
 #                               git knows as a tag of this commit
 #            --fa-lua <folder>  newer files of FAF for scfa-lua.nx2
 #            -D<name>=<value>   a setting of this build, as for `build`
-#            --list             only names the packages, as JSON, without a
-#                               name those of every system
+#            --list             only names the packages of every system, as JSON
 # Example:   scfa package --version 2026.12.004
 # Time:      As long as a first `build`: a package is made from its sources,
 #            without the compiled code of other builds.
@@ -218,7 +218,20 @@ function(scfa_package)
   set(tag "")
   set(processor "")
   set(only_list OFF)
-  set(arguments ${ARGV})
+  set(arguments "")
+  if("--list" IN_LIST ARGV) # it only names packages, for the release on GitHub
+    set(arguments ${ARGV})
+  else()
+    scfa_read_words(it package ${ARGV})
+    set(arguments ${it_OPTIONS})
+    if("game" IN_LIST it_PARTS)
+      list(APPEND packages "${it_TARGET}")
+    endif()
+    if("app" IN_LIST it_PARTS)
+      list(APPEND packages "${SCFA_TARGET_ANDROID}")
+      list(REMOVE_DUPLICATES packages)
+    endif()
+  endif()
   while(NOT "${arguments}" STREQUAL "") # `while(arguments)` ends at a word like OFF
     list(POP_FRONT arguments word)
     if(word MATCHES "^--(version|fa-lua|processor)$")
@@ -249,23 +262,14 @@ function(scfa_package)
       scfa_refuse(package "In a game that people download, a warning always stops the build.")
     elseif(word MATCHES "^-D[A-Za-z0-9_]+=")
       list(APPEND settings "${word}")
-    elseif(word IN_LIST all)
-      list(APPEND packages "${word}")
     else()
-      string(JOIN ", " all ${all})
-      scfa_refuse(package "There is no package ${word}. The packages: ${all}.")
+      scfa_refuse(package "package does not know ${word}.")
     endif()
   endwhile()
 
   string(REGEX MATCH "^[a-z]+" here "${SCFA_HOST}")
-  if(NOT packages)
-    set(packages ${all})
-    if(NOT only_list)
-      list(FILTER packages INCLUDE REGEX "^${here}-")
-    endif()
-  endif()
   if(only_list)
-    scfa_release_list("${packages}" "${processor}")
+    scfa_release_list("${all}" "${processor}")
     return()
   endif()
   foreach(package IN LISTS packages)

@@ -149,7 +149,7 @@ Fewer games: SCFA_PROFILE_GAMES in cmake/launch/commands/profile.cmake.")
         scfa_exit(1)
       endif()
       scfa_play_replays(profile extended "${game}" 1 "${headless}" "${options}" "${forged_alliance}" "${version}"
-        "test replays release")
+        "test release replays")
       if(NOT SCFA_DRY_RUN)
         _scfa_profile_add(size "${folder}" "${raw}" "${work}/all.profdata" "${tool}")
         math(EXPR written "${written} + ${size}")
@@ -166,7 +166,7 @@ Fewer games: SCFA_PROFILE_GAMES in cmake/launch/commands/profile.cmake.")
   scfa_keep_profile("${SCFA_ROOT}/${work}/made" "${compiler}")
   scfa_remove("${work}/all.profdata")
   scfa_print("Recorded. The next build of the game takes the profile by itself; it wrote ${written} bytes of counts.
-To compare that build with the recorded games: ${SCFA_COMMAND} test replays release
+To compare that build with the recorded games: ${SCFA_COMMAND} test release replays
 To put the profile into a pull request:        ${SCFA_COMMAND} profile --store")
 endfunction()
 

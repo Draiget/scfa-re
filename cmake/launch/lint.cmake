@@ -595,7 +595,7 @@ nothing.cmake with the reason; docs/rules/every-script-passes-its-linter.md says
     endif()
     list(JOIN checks ", " tools)
     list(JOIN formats ", " formatters)
-    scfa_print("${kind}, ${count} files: ${tools} ${formatters}")
+    scfa_note("${kind}, ${count} files: ${tools} ${formatters}")
     if(SCFA_DRY_RUN)
       continue()
     endif()

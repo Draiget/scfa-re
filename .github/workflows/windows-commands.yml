@@ -63,7 +63,7 @@ jobs:
       - run: cmake --build --preset windows-x64-test --target scfa_launch_tests scfa_keyframe_file_tests scfa_test_watch_tests
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^launch$"
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^keyframe_file$"
-      # `scfa test` starts ctest through this program, which has code of its own for each system.
+      # The command `test` starts ctest through this program, which has code of its own for each system.
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^test_watch$"
       # Its link fails when an SSE register lives on over an x87 calculation (cmake/ScfaX87Registers.cmake).
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^compiler_cache$"

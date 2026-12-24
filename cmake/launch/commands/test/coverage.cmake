@@ -1,4 +1,4 @@
-# coverage [ctest options]: shows which lines the tests reach
+# test coverage [<part>...] [ctest options]: shows which lines the tests reach
 #
 # Group:     Look for faults
 # For:       Finding code that no test runs, for example the lines you changed.
@@ -8,7 +8,7 @@
 #            stop neither the rest nor the report.
 # Arguments: ctest's, as for test. -R <regex> counts only those tests;
 #            --rerun-failed adds to the counts of the run before.
-# Example:   scfa coverage -R sim_math
+# Example:   scfa test coverage -R sim_math
 # Time:      Long in a new folder, where everything is built first, apart from
 #            the game's own build; later as long as the tests, which run slower
 #            than in `test`.
@@ -20,8 +20,8 @@
 
 set(SCFA_NEEDS python3)
 
-function(scfa_coverage)
-  scfa_build_tests(coverage coverage failure ${ARGV})
+function(scfa_test_coverage)
+  scfa_build_tests("test coverage" coverage failure ${ARGV})
   scfa_build_folder(coverage folder)
   set(results tmp/coverage)
   scfa_own_folder("${results}")
@@ -30,9 +30,7 @@ function(scfa_coverage)
     scfa_remove("${results}/raw")
     scfa_run("" cmake -E make_directory "${results}/raw")
   endif()
-  scfa_jobs(test jobs)
-  # The test preset names the files of the counts.
-  set(tests ctest --preset "${SCFA_HOST}-coverage" --parallel ${jobs} ${ARGV})
+  scfa_test_command(tests coverage ${ARGV}) # its test preset names the files of the counts
   scfa_try_logged(status "${SCFA_HOST}-coverage-test" "" ${tests})
   # Its last lines sum the report up and name the folder.
   scfa_program(bash bash)
@@ -50,7 +48,7 @@ function(scfa_coverage)
     set(failed "${report_status}")
   endif()
   if(NOT status EQUAL 0)
-    scfa_failure(text "${status}" "Only the failed tests again: ${SCFA_COMMAND} coverage --rerun-failed" ${tests})
+    scfa_failure(text "${status}" "Only the failed tests again: ${SCFA_COMMAND} test coverage --rerun-failed" ${tests})
     message("${text}")
     set(failed "${status}")
   endif()

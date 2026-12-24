@@ -57,7 +57,7 @@ scfa test release -L Existing
 
 ### Recorded games
 
-`scfa test replays release` gets a few recorded games and the data they need, plays them all at once, and compares every beat's checksum with the players'.
+`scfa test release replays` gets a few recorded games and the data they need, plays them all at once, and compares every beat's checksum with the players'.
 
 `replay_playback` (`tests/replay/ReplayPlaybackTests.cpp`) plays recorded games through headless and fails on any checksum mismatch, crash, or a playback that stops before the game-over beat. It needs the game data and is skipped without it:
 
@@ -73,11 +73,11 @@ A replay that needs its own init file (the M28AI ones) is written `id:init`, for
 
 Line coverage of `src/` by these tests, from an instrumented build (`cmake/settings/diagnose.cmake`):
 ```sh
-scfa coverage
+scfa test coverage
 ```
 `tmp/coverage/folders.txt` lists covered lines per `src/` folder, `summary.txt` per file, and `html/` line by line. `llvm-cov` comes from the folder of the build's compiler, else from `PATH`; `LLVM_ROOT` names another LLVM.
 
-The renderers, UI and sound run only in the game client, so they count only when the instrumented client plays a game. No command builds that one: `cmake --build --preset windows-x64-coverage --target scfa_main`, after `scfa coverage`. Run it with `LLVM_PROFILE_FILE=<folder>/%p-%m.profraw` and `/replay <file> /exitattick <tick>` (it quits cleanly there, which writes the counters), then add its counters to the report without running ctest again:
+The renderers, UI and sound run only in the game client, so they count only when the instrumented client plays a game. No command builds that one: `cmake --build --preset windows-x64-coverage --target scfa_main`, after `scfa test coverage`. Run it with `LLVM_PROFILE_FILE=<folder>/%p-%m.profraw` and `/replay <file> /exitattick <tick>` (it quits cleanly there, which writes the counters), then add its counters to the report without running ctest again:
 ```bash
 SCFA_COVERAGE_EXTRA_RAW=<folder> SCFA_COVERAGE_SKIP_CTEST=1 tools/coverage/report.sh build/windows-x64-coverage tmp/coverage
 ```

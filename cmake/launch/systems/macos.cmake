@@ -32,10 +32,10 @@ set(SCFA_LAUNCHER sh tools/release/linux/scfa-launch)
 set(SCFA_GAME scfa_client)
 set(SCFA_HEADLESS headless)
 
-# What `build` makes alone: the target of CMake, then the program in the build folder. The map editor is for Windows.
-set(SCFA_BUILDS_game scfa_client ${SCFA_GAME})
-set(SCFA_BUILDS_server server server)
-set(SCFA_BUILDS_headless headless ${SCFA_HEADLESS})
+# The program of each part in the build folder. cmake/settings/parts.cmake has their targets.
+set(SCFA_FILE_OF_game ${SCFA_GAME})
+set(SCFA_FILE_OF_server server)
+set(SCFA_FILE_OF_headless ${SCFA_HEADLESS})
 
 # The variables that name other folders to the launcher.
 set(SCFA_GAME_FOLDERS "SCFA_FA_PATH, SCFA_DATA_DIR and SCFA_VAULT_PATH")

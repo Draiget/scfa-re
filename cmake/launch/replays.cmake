@@ -86,6 +86,19 @@ endfunction()
 
 # Stops when something is missing that a run needs beside the game. Sets <forged_alliance> to the folder of Forged Alliance
 # and <version> to the game version of the replays, the one that the pull request check plays. To call before a build.
+# Sets <out> to why no recorded game can be played on this computer, or to "".
+function(scfa_replays_lack out)
+  set(${out} "" PARENT_SCOPE)
+  if(SCFA_DRY_RUN OR IS_DIRECTORY "$ENV{SCFA_FA_PATH}/gamedata")
+    return()
+  endif()
+  execute_process(COMMAND ${SCFA_LAUNCHER} --show WORKING_DIRECTORY "${SCFA_ROOT}"
+    RESULT_VARIABLE status OUTPUT_VARIABLE found ERROR_QUIET)
+  if(NOT status EQUAL 0 OR NOT found MATCHES "Forged Alliance: *[^\n]")
+    set(${out} "Forged Alliance is not found, SCFA_FA_PATH can name its folder" PARENT_SCOPE)
+  endif()
+endfunction()
+
 function(scfa_replays_need forged_alliance_out version_out)
   if(NOT SCFA_DRY_RUN)
     _scfa_replays_python()

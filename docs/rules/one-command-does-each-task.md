@@ -4,7 +4,7 @@
 
 ## Why
 
-A second way has other settings, and players with two kinds of builds leave each other's game. Nobody keeps two ways the same.
+A second way has other settings, and players with two different builds leave each other's game. Nobody keeps two ways the same.
 
 ## How
 

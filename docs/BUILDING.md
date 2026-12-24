@@ -10,11 +10,11 @@ Which command to use, which settings you may change, and which nobody may. It ho
 | have it optimized for this computer | `scfa profile`, once | headless with counters, which plays recorded games for hours. Later builds take the result by themselves |
 | work on the code | `scfa play dev`, and `scfa test dev -R <name>` for the tests of your part | the game and the tests in one build folder, optimized, without optimization across files and without the recorded profile: [the daily loop](DEVELOPING.md#the-daily-loop) |
 | test everything before a push | `scfa test release` | every test. After a change to code it also builds with ThreadSanitizer and AddressSanitizer |
-| find a fault | `scfa debug` | without optimization, with all debug information: slow, for a debugger |
+| find a fault | `scfa debug debug` | without optimization, with all debug information: slow, for a debugger |
 | know whether a pull request will pass | `scfa check` | what its workflows build, as far as this system can |
 | find what takes the time | `scfa perf` | the build of `play`. Never measure the debug or a sanitizer's build |
 | make the package that people download | `scfa package` | [each package](#the-game-that-people-download) from its sources, and looks into it |
-| see which lines the tests reach | `scfa coverage` | a build of its own, with counters |
+| see which lines the tests reach | `scfa test coverage` | a build of its own, with counters |
 
 A command builds with a preset of [`CMakePresets.json`](../CMakePresets.json), and an editor that opens the same preset builds the same. One program alone is `scfa build dev server`, `headless` or, on Windows, `editor`. x86 and the copy into FAF's folder are for [`build.ps1`](../README.md#windows-1).
 

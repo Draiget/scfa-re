@@ -1,6 +1,6 @@
 # Every command serves every system or says why
 
-> A command of `scfa` works on macOS, Linux and Windows. Where it cannot, [the table](../COMMANDS.md#on-each-system) says `no: <reason>`, with a link that shows it. The same holds for each kind of build and for each thing that the shared cache keeps.
+> A command of `scfa` works on macOS, Linux and Windows. Where it cannot, [the table](../COMMANDS.md#on-each-system) says `no: <reason>`, with a link that shows it. The same holds for each way to build and for each thing that the shared cache keeps.
 
 ## Why
 

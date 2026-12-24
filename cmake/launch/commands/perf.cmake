@@ -1,4 +1,4 @@
-# perf [game options]: starts the game and shows where its time goes
+# perf [game] [game options]: starts the game and shows where its time goes
 #
 # Group:     Make it faster
 # For:       A game that is slow or stutters, before you change code to speed it
@@ -22,9 +22,11 @@
 set(SCFA_NEEDS ${SCFA_PROFILER_NEEDS})
 
 function(scfa_perf)
+  scfa_read_words(it perf ${ARGV})
+  scfa_build_of(profile perf "${it_HOW}")
   string(TIMESTAMP start "%Y-%m-%d_%H-%M-%S")
   string(RANDOM LENGTH 4 letters) # for two that start in the same second
   scfa_own_folder(tmp/perf)
   string(JOIN " " profiler ${SCFA_PROFILER} "tmp/perf/${start}-${letters}.txt")
-  scfa_start_game(play "${SCFA_LAUNCHER}" "${profiler}" ${ARGV})
+  scfa_start_game("${profile}" "${SCFA_LAUNCHER}" "${profiler}" ${it_OPTIONS})
 endfunction()

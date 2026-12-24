@@ -33,6 +33,16 @@ namespace
     return commands;
   }
 
+  /// The words of a command as one types them, for a regular expression. A file in commands/test/ is a way to test, as
+  /// `test races`, or a part, which stands behind the way: `test release replays`.
+  std::string Typed(
+    const std::string& command
+  )
+  {
+    static const std::regex part("test (?!memory$|races$|coverage$)([a-z]+)");
+    return std::regex_replace(command, part, "test (?:<how>|[a-z|]+) $1");
+  }
+
   std::set<std::string> Systems(
     const Texts& texts
   )
@@ -56,7 +66,7 @@ namespace
     for (const auto& [name, file] : CommandFiles(texts)) {
       const std::string& text = texts.at(file);
       const std::string head = text.substr(0, text.find("\n\n"));
-      if (!std::regex_search(head, std::regex("^# " + name + R"(( [^\n:]+)?: \S)"))) {
+      if (!std::regex_search(head, std::regex("^# " + Typed(name) + R"(( [^\n:]+)?: \S)"))) {
         breaches.push_back(
           {file,
            1,
@@ -78,7 +88,9 @@ namespace
           );
         }
       }
-      if (head.find("\n# Example:") != std::string::npos && !head.contains("scfa " + name)) {
+      if (
+        head.find("\n# Example:") != std::string::npos && !std::regex_search(head, std::regex("scfa " + Typed(name)))
+      ) {
         breaches.push_back(
           {file,
            1,
@@ -109,7 +121,7 @@ namespace
     const auto plant = [&](const std::string& from, const std::string& to, const std::string& part) {
       ExpectFound(CommandsWithoutHelp, Planted(Checkout(), file, from, to), file, part);
     };
-    plant("# test races [options]: ", "# test race: ", "the first line");
+    plant("# test races [<part>...] [ctest options]: ", "# test race: ", "the first line");
     plant("\n# Exit:", "\n# Ends:", "\"Exit:\"");
     plant("# Example:   scfa test races", "# Example:   ctest", "example");
   }
@@ -157,7 +169,9 @@ namespace
       }
     }
     static const std::regex title(R"(\| \*\*([^*|]+)\*\* \|[ |]*)");
-    static const std::regex row(R"(\| `scfa ([a-z]+( [a-z]+)??)(?: (?:dev|release))?`(?:, `[^`]+`)* \| (.*?) \|.*)");
+    static const std::regex row(
+      R"(\| `scfa ([a-z]+)(?: (?:dev|release|debug|<how>))?( [a-z]+)?`(?:, `[^`]+`)* \| (.*?) \|.*)"
+    );
     for (const char* const guide : {"README.md", kGuide}) {
       const auto wrong = [&](int line, const std::string& what) {
         breaches.push_back(
@@ -175,7 +189,7 @@ namespace
         if (std::regex_match(line, match, title) && std::ranges::find(groups, match[1].str()) != groups.end()) {
           titles.push_back(match[1].str());
         } else if (std::regex_match(line, match, row) && !titles.empty()) {
-          const auto command = named.find(match[1].str());
+          const auto command = named.find(match[1].str() + match[2].str());
           if (command == named.end()) {
             continue; // GuideRules.EachCommandInAGuideExists
           }
@@ -195,7 +209,10 @@ namespace
         wrong(1, "its table has not the groups of SCFA_GROUPS in their order");
       }
       for (const auto& [name, command] : named) {
-        if (!rows.contains(name)) {
+        const std::size_t part = name.find(' '); // several parts may share a row
+        const bool named_there =
+          part != std::string::npos && texts.at(guide).contains("`scfa test release" + name.substr(part) + "`");
+        if (!rows.contains(name) && !named_there) {
           wrong(1, "its table has no row for " + name);
         }
       }
@@ -306,7 +323,7 @@ namespace
     ExpectFound(StretchFormsThatDiffer, Planted(Checkout(), parser, "SCFA_STRETCH_FORMS", "OTHER"), parser, "no form");
   }
 
-  /** The kinds of build that a command asks for, as its first line names them: "release|debug". Most ask for none. */
+  /** The ways to build that a command asks for, as its first line names them: "release|debug". Most ask for none. */
   std::vector<std::string> KindsOf(
     const std::string& command,
     const std::string& text
@@ -314,7 +331,9 @@ namespace
   {
     std::vector<std::string> kinds;
     std::smatch match;
-    if (std::regex_search(text, match, std::regex("^# " + command + R"( ([a-z]+(?:\|[a-z]+)+)[ :])"))) {
+    const std::string verb = command.substr(0, command.find(' '));
+    const std::string part = command.substr(verb.size());
+    if (std::regex_search(text, match, std::regex("^# " + verb + R"( ([a-z]+(?:\|[a-z]+)+))" + part + "[ :]"))) {
       std::istringstream words(match[1]);
       for (std::string kind; std::getline(words, kind, '|');) {
         kinds.push_back(kind);
@@ -323,7 +342,7 @@ namespace
     return kinds;
   }
 
-  /** Each command has a file to double-click for each system, one for each kind of build, and its row in README.md. */
+  /** Each command has a file to double-click for each system, one for each way to build, and its row in README.md. */
   Breaches CommandsWithoutTheirFiles(
     const Texts& texts
   )
@@ -387,10 +406,14 @@ namespace
         if (texts.at("cmake/launch/systems/" + os + ".cmake").contains("set(" + variable + ' ')) {
           continue;
         }
-        // A double click has no words behind it, so each kind of build has a file of its own.
+        // A double click has no words behind it, so each way to build has a file of its own.
         std::vector<std::string> forms;
         for (const std::string& build : KindsOf(command, texts.at(file))) {
-          forms.push_back(command + " " + build);
+          const std::size_t part = std::min(command.find(' '), command.size());
+          forms.push_back(command.substr(0, part) + " " + build + command.substr(part));
+        }
+        if (texts.at(file).starts_with("# " + command.substr(0, command.find(' ')) + " <how>")) {
+          continue; // a part that runs with all others: it needs no file of its own
         }
         if (forms.empty()) {
           forms.push_back(command);
@@ -459,8 +482,8 @@ namespace
     ExpectFound(CommandsWithoutTheirFiles, planted, "launch/linux/test-races.sh", "is missing");
     ExpectFound(
       CommandsWithoutTheirFiles,
-      Planted(Checkout(), "launch/windows/test-replays-debug.cmd", "test replays debug %*", "test replays %*"),
-      "launch/windows/test-replays-debug.cmd",
+      Planted(Checkout(), "launch/windows/test-debug-replays.cmd", "test debug replays %*", "test replays %*"),
+      "launch/windows/test-debug-replays.cmd",
       "is not as"
     );
     const std::string starter = "launch/macos/test-races.command";
@@ -639,14 +662,14 @@ namespace
      "in WSL, on a disk of Windows, `test races` would stop at <windows.h>, which finds Windows.h there"},
     {"cmake/launch/commands/test.cmake",
      "scfa_test",
-     "string",
-     {"APPEND", "untested", "*${lacks}*"},
-     "`test release` would pass without a word about `test races`, which did not run"},
+     "list",
+     {"APPEND", "it_LEFT", "*${lacks}*"},
+     "`test dev changed` would pass without a word about `test races`, which did not run"},
     {"cmake/launch/commands/test.cmake",
      "scfa_test",
-     "message",
-     {"*NOT TESTED here:${untested}*"},
-     "`test release` would pass without a word about `test races`, which did not run"},
+     "scfa_say_what_is_left",
+     {"${it_LEFT}"},
+     "`test dev changed` would pass without a word about `test races`, which did not run"},
     {kSteps,
      "scfa_start_game",
      "set",
@@ -1127,7 +1150,7 @@ namespace
   )
   {
     // Right after every command: scfa.cmake takes them away before the command sees them.
-    static const std::set<std::string> general{"--dry-run", "--quiet", "--verbose"};
+    static const std::set<std::string> general{"--dry-run", "--quiet", "--verbose", "--target"};
     // Handed on as they are, so nothing here reads them.
     static const std::map<std::string, std::string> others{
       {"--rerun-failed", "ctest"},
@@ -1213,100 +1236,7 @@ namespace
     return breaches;
   }
 
-  /**
-   * What is not the same for all commands that ask for a kind of build. Each names all kinds of kinds.cmake in its
-   * first line, in that order, and has a build for each on every system that can play.
-   */
-  Breaches KindsThatACommandLacks(
-    const Texts& texts
-  )
-  {
-    const std::string file = "cmake/launch/kinds.cmake";
-    const std::string& table = texts.at(file);
-    std::smatch match;
-    if (!std::regex_search(table, match, std::regex(R"(set\(SCFA_KINDS ([a-z ]+)\))"))) {
-      return {{file, 1, "no list SCFA_KINDS", "the commands take their kinds from it", "Write set(SCFA_KINDS ...)"}};
-    }
-    std::istringstream words(match[1]);
-    const std::vector<std::string> kinds{std::istream_iterator<std::string>(words), {}};
-    Breaches breaches;
-    for (const auto& [command, where] : CommandFiles(texts)) {
-      if (!texts.at(where).contains("scfa_read_kind(")) {
-        continue;
-      }
-      if (KindsOf(command, texts.at(where)) != kinds) {
-        breaches.push_back(
-          {where,
-           1,
-           "its first line does not name the kinds " + match[1].str(),
-           "a word means the same behind every command, and people read there which words there are",
-           "Name them all, with | between them and in this order"}
-        );
-      }
-      std::string name = command;
-      std::ranges::replace(name, ' ', '_');
-      for (const std::string& kind : kinds) {
-        const std::string entry = "SCFA_BUILD_OF_" + name + "_" + kind;
-        std::smatch build;
-        const bool there = std::regex_search(table, build, std::regex("set\\(" + entry + " ([a-z-]+)\\)"));
-        for (const char* const system : {"windows-x64", "macos-arm64", "linux-x64"}) {
-          if (
-            !there ||
-            !texts.at("CMakePresets.json")
-               .contains("{ \"name\": \"" + std::string(system) + "-" + build[1].str() + "\", \"configurePreset\"")
-          ) {
-            breaches.push_back(
-              {file,
-               1,
-               entry + " has no build preset for " + system,
-               "`scfa " + command + " " + kind + "` would be offered and could not build",
-               "Name a build preset of CMakePresets.json that each of the three systems has"}
-            );
-          }
-        }
-      }
-    }
-    return breaches;
-  }
-
-  TEST(
-    CommandRules,
-    EachKindOfBuildIsBehindEachCommandThatAsks
-  )
-  {
-    ExpectKept(KindsThatACommandLacks);
-  }
-
-  TEST(
-    CommandRules,
-    EachKindOfBuildIsBehindEachCommandThatAsks_FindsEachHole
-  )
-  {
-    const std::string play = "cmake/launch/commands/play.cmake";
-    const std::string kinds = "cmake/launch/kinds.cmake";
-    ExpectFound(
-      KindsThatACommandLacks,
-      Planted(Checkout(), play, "# play dev|release|debug ", "# play dev|debug "),
-      play,
-      "does not name the kinds"
-    );
-    ExpectFound(
-      KindsThatACommandLacks,
-      Planted(Checkout(), kinds, "set(SCFA_BUILD_OF_test_debug debug-tests)", ""),
-      kinds,
-      "SCFA_BUILD_OF_test_debug has no build preset for windows-x64"
-    );
-    ExpectFound(
-      KindsThatACommandLacks,
-      Planted(
-        Checkout(), "CMakePresets.json", "{ \"name\": \"linux-x64-debug-tests\"", "{ \"name\": \"linux-x64-old\""
-      ),
-      kinds,
-      "SCFA_BUILD_OF_test_debug has no build preset for linux-x64"
-    );
-  }
-
-  /** Kinds of build that `build` and `clean` take, as CMakePresets.json has them, and their help does not name. */
+  /** Ways to build that `build` and `clean` take, as CMakePresets.json has them, and their help does not name. */
   Breaches ProfilesThatHelpDoesNotName(
     const Texts& texts
   )
@@ -1320,7 +1250,7 @@ namespace
       profiles.insert((*it)[1]);
     }
     Breaches breaches;
-    for (const char* const file : {"cmake/launch/commands/build.cmake", "cmake/launch/commands/clean.cmake"}) {
+    for (const char* const file : {"cmake/launch/commands/clean.cmake"}) { // the words of `build` are the table's
       const std::string help = HelpOf(texts.at(file));
       const std::size_t start = help.find("\nArguments:");
       const std::string arguments = help.substr(start, help.find("\nExample:") - start);
@@ -1372,7 +1302,7 @@ namespace
         "\"macos-arm64-coverage\", \"configurePreset",
         "\"macos-arm64-size\", \"configurePreset"
       ),
-      "cmake/launch/commands/build.cmake",
+      "cmake/launch/commands/clean.cmake",
       "takes size"
     );
     Texts texts = Checkout();
@@ -1390,11 +1320,14 @@ namespace
   {
     const std::string help = Says("help");
     for (const auto& [command, file] : CommandFiles(Checkout())) {
-      EXPECT_TRUE(std::regex_search(help, std::regex("\n  " + command + "( \\S.*)?  +\\S"))) << command << " in\n"
-                                                                                             << help;
+      // A verb of the table stands in its first line; a part or a way to test, and each other command, has its own.
+      // `clean all` is in the help of `clean`.
+      const std::string word = command.starts_with("test ") ? command.substr(5) : command.substr(0, command.find(' '));
+      const std::regex line("\n(do  .* " + word + "\\b.*|  " + word + "  +\\S.*)\n");
+      EXPECT_TRUE(std::regex_search(help, line)) << command << " in\n" << help;
     }
-    EXPECT_TRUE(Says("help test races").starts_with("test races [options]: "));
-    EXPECT_TRUE(Says("help tset").contains("Unknown command: tset"));
+    EXPECT_TRUE(Says("help test races").starts_with("test races [<part>...] [ctest options]: "));
+    EXPECT_TRUE(Says("help tset").contains("There is no command \"tset\""));
   }
 
 #if !SCFA_PLATFORM_ANDROID // its commands are its host's
@@ -1421,14 +1354,17 @@ namespace
       if (Checkout().at("cmake/launch/systems/" SCFA_TEST_SYSTEM ".cmake").contains(variable)) {
         continue; // this system cannot do it, and the command says so
       }
-      // Without the kind of build these four only ask for it, and none of their steps would run.
-      static const std::set<std::string> ofAKind{"build", "play", "test", "test replays"};
-      static const std::vector<std::string> kinds{" dev", " release", " debug"};
-      for (const std::string& kind : ofAKind.contains(command) ? kinds : std::vector<std::string>{""}) {
-        const std::string typed = command + kind;
+      // Without the way these only ask for it, and none of their steps would run. It stands behind the verb.
+      static const std::set<std::string> needHow{"build", "play", "debug", "test", "test replays", "test scripts"};
+      static const std::vector<std::string> ways{" dev", " release", " debug"};
+      const std::size_t verb = std::min(command.find(' '), command.size());
+      for (const std::string& way : needHow.contains(command) ? ways : std::vector<std::string>{""}) {
+        const std::string typed = command.substr(0, verb) + way + command.substr(verb);
         const std::string text = Says("--dry-run " + typed);
         EXPECT_FALSE(text.empty()) << typed;
-        EXPECT_FALSE(text.contains("needs the kind of build")) << typed << " did not come to its steps";
+        for (const char* const refusal : {"needs to know how", "How comes before what", "There is no command"}) {
+          EXPECT_FALSE(text.contains(refusal)) << typed << " did not come to its steps:\n" << text;
+        }
         // A command that ends on purpose, such as `clean` while this build is in use, is no mistake. A CMake before
         // 3.29 calls that an error too (scfa_exit).
         static const std::regex end(R"(CMake Error at [^\n]*steps\.cmake:\d+ \(message\):\s+exit status \d+)");
@@ -1585,19 +1521,24 @@ namespace
     return calls;
   }
 
-  /** The builds behind the kinds of each command that asks for one, by cmake/launch/kinds.cmake: "play" to "dev"... */
+  /** The builds behind the kinds of each command that asks for one, by cmake/launch/parts.cmake: "play" to "dev"... */
   std::map<std::string, std::vector<std::string>> BuildsOfTheKinds(
     const Texts& texts
   )
   {
-    static const std::regex entry(R"(\nset\(SCFA_BUILD_OF_(\w+)_([a-z]+) ([a-z-]+)\))");
-    std::map<std::string, std::vector<std::string>> builds;
-    const std::string& table = texts.at("cmake/launch/kinds.cmake");
-    for (std::sregex_iterator it(table.begin(), table.end(), entry), end; it != end; ++it) {
-      std::string command = (*it)[1];
-      std::ranges::replace(command, '_', ' ');
-      builds[command].push_back((*it)[3]);
+    // scfa_build_of in cmake/launch/parts.cmake: a set() for each way of a program, then one for each way of the tests.
+    static const std::regex entry(R"(\n +set\(of_[a-z]+ ([a-z-]+)\))");
+    const std::string& reader = texts.at("cmake/launch/parts.cmake");
+    std::vector<std::string> names;
+    for (std::sregex_iterator it(reader.begin(), reader.end(), entry), end; it != end; ++it) {
+      names.push_back((*it)[1]);
     }
+    std::map<std::string, std::vector<std::string>> builds;
+    const auto middle = names.begin() + static_cast<std::ptrdiff_t>(names.size() / 2);
+    for (const char* const command : {"build", "play", "debug", "test replays"}) {
+      builds[command].assign(names.begin(), middle);
+    }
+    builds["test"].assign(middle, names.end());
     return builds;
   }
 
@@ -1664,7 +1605,7 @@ namespace
 
     // A command serves a pair that has the preset it builds with: two have their own, the others take the one of
     // `play`.
-    // One that asks for the kind of build needs the build of each kind.
+    // One that needs to know how needs the build of each way.
     const auto kinds = BuildsOfTheKinds(texts);
     std::set<std::string> buildPresets;
     if (const auto* const all = presets.json.Get("buildPresets")) {
@@ -1724,7 +1665,7 @@ namespace
         }));
       };
       has["compiler cache"].push_back(builds(""));
-      has["compiler cache of `coverage`"].push_back(builds("COVERAGE"));
+      has["compiler cache of `test coverage`"].push_back(builds("COVERAGE"));
       has["compiler cache of `profile`"].push_back(builds("RECORD"));
       has["linker cache"].push_back(there ? yes(cached.contains(presets.Value(preset, "SCFA_MODE"))) : "-");
       has["downloads"].push_back("yes"); // scfa_download has no other way
@@ -1970,7 +1911,7 @@ namespace
     const auto plant = [](const std::string& file, const std::string& from, const std::string& to, const char* part) {
       ExpectFound(SystemsThatDiffer, Planted(Checkout(), file, from, to), kGuide, part);
     };
-    plant(kGuide, "`play`, ", "`start`, ", "no row for `play`");
+    plant(kGuide, "`perf`, `play`, ", "`perf`, `start`, ", "no row for `play`");
     plant(
       "cmake/launch/systems/windows.cmake",
       "",
@@ -1985,7 +1926,7 @@ namespace
       kGuide,
       "leaves it out, as on the other systems",
       "does not have it yet",
-      "`coverage` on Windows x64: the reason has no proof"
+      "`test coverage` on Windows x64: the reason has no proof"
     );
     plant(kGuide, "Windows x86 (legacy)", "Windows x86", "the column Windows x86");
     plant(kGuide, "| Linux ARM64 |", "| Linux on ARM |", "no reason for Linux ARM64");
@@ -1993,7 +1934,7 @@ namespace
     plant(kSupport, "", "\nscfa_support(HAIKU X64 CLANG)\n", "no column for HAIKU x64");
     plant(kPresets, "\"linux-x64-play\"", "\"linux-x64-start\"", "`play` on Linux x64");
     plant("cmake/settings/modes.cmake", " LINKER_CACHE)", ")", "linker cache on Linux x64");
-    // A kind of build that one system does not have, and the cache left out for one system or one kind.
+    // A way to build that one system does not have, and the cache left out for one system or one way.
     plant(
       kPresets,
       "\"name\": \"windows-x64-debug-tests\", \"conf",

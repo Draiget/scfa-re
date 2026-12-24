@@ -1,4 +1,4 @@
-# test memory [options]: finds memory errors in what the tests run
+# test memory [<part>...] [ctest options]: finds memory errors in what the tests run
 #
 # Group:     Look for faults
 # For:       A change to code that allocates, indexes or keeps pointers. A read

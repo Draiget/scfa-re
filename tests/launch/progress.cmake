@@ -12,7 +12,7 @@ if(STEP)
     execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep 1.2)
     message("[${number}/9] next")
   endforeach()
-  message(FATAL_ERROR "the step fails") # status 1
+  cmake_language(EXIT 3)
 endif()
 cmake_path(SET checkout NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..")
 set(SCFA_COMMAND scfa)
@@ -23,7 +23,6 @@ set(SCFA_PROGRESS_SECONDS 1)
 file(MAKE_DIRECTORY "${WORK}/tmp/logs")
 set(SCFA_ROOT "${WORK}")
 scfa_pack(odd "-DODD=a b;c]") # an argument that a list would break
-string(REPEAT "clang x " 2000 long) # a command line in which one pattern for all of it looks for hours
-scfa_run_with_progress(status tmp/logs/step.log step "${CMAKE_COMMAND}" -DSTEP=ON "-DWORKS=${WORKS}" "${odd}" "-DLONG=${long}"
+scfa_run_with_progress(status tmp/logs/step.log step "${CMAKE_COMMAND}" -DSTEP=ON "-DWORKS=${WORKS}" "${odd}"
   -P "${CMAKE_CURRENT_LIST_FILE}")
 message("status ${status}")

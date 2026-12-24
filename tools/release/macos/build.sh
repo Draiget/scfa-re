@@ -75,7 +75,7 @@ cmake --version | head -n 1
 echo "ninja $(ninja --version)"
 
 echo "== Building the app =="
-if ! sh "$repo/scfa" package macos-arm64 ${settings[@]+"${settings[@]}"}; then
+if ! sh "$repo/scfa" package game --target macos-arm64 ${settings[@]+"${settings[@]}"}; then
   echo "The app was not made: the lines above say why. When it is only the server that does not build here," >&2
   echo "--no-server makes the app without it: everything works but hosting a game On my PC." >&2
   exit 1

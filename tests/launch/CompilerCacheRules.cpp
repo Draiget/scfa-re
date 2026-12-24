@@ -840,7 +840,7 @@ namespace
     return "";
   }
 
-  // Whoever changes how the cache compiles sees here, on each system and in each kind of build, whether an object of
+  // Whoever changes how the cache compiles sees here, on each system and in each way to build, whether an object of
   // the text is still the one of the files.
   TEST(
     CompilerCacheRules,
@@ -887,7 +887,7 @@ namespace
       EXPECT_EQ(one.got.get(), "the same object\n")
         << one.source << " " << one.options
         << "\nccache would hand out an object that the compiler does not make of the "
-        << "files (docs/SWITCHES.md, \"A file that is saved during a compile\"). A kind of build for which that cannot "
+        << "files (docs/SWITCHES.md, \"A file that is saved during a compile\"). A way to build for which that cannot "
         << "be helped goes without the cache, as the one for coverage does in cmake/ScfaCompile.sh.";
     }
   }

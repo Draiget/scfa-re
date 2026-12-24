@@ -444,23 +444,6 @@ namespace
 
   // ---- Calls ----
 
-  /** What <expression> gets of the text of <file>, cut at each <between>. */
-  std::set<std::string> WordsOf(
-    const Texts& texts,
-    const std::string& file,
-    const std::regex& expression,
-    const std::regex& between
-  )
-  {
-    const auto text = texts.find(file);
-    std::smatch found;
-    if (text == texts.end() || !std::regex_search(text->second, found, expression)) {
-      return {};
-    }
-    const std::string words = found[1];
-    return {std::sregex_token_iterator(words.begin(), words.end(), between, -1), std::sregex_token_iterator()};
-  }
-
   /** Scripts, workflows and guides that call the command by its path with a word that it does not know. */
   Breaches CallsOfNoCommand(
     const Texts& texts
@@ -470,13 +453,21 @@ namespace
     static const std::regex call(
       R"re((?:\.[/\\]|\$\w+[/\\]|\}[/\\])scfa(?:\.cmd)?["']?(?: +--[a-z-]+)* +([a-z][a-z-]*)\b(?: +([^\s"'`|;&)]+))?(?: +([^\s"'`|;&)]+))?)re"
     );
-    static const std::regex space(" +");
-    static const std::regex bar(R"(\|)");
     const std::string commands = "cmake/launch/commands/";
-    const std::set<std::string> kinds =
-      WordsOf(texts, "cmake/launch/kinds.cmake", std::regex(R"(set\(SCFA_KINDS ([a-z ]+)\))"), space);
-    const std::set<std::string> builds =
-      WordsOf(texts, commands + "build.cmake", std::regex(R"re(MATCHES "\^\(([a-z|]+)\)\$")re"), bar);
+    // The words of the table that the commands read.
+    const auto listed = [&](const std::string& row) {
+      const std::string& table = texts.at("cmake/settings/parts.cmake");
+      const std::regex entry("\n" + row + "\\(([a-z]+) ");
+      std::set<std::string> words;
+      for (std::sregex_iterator it(table.begin(), table.end(), entry), end; it != end; ++it) {
+        words.insert((*it)[1]);
+      }
+      return words;
+    };
+    const std::set<std::string> hows = listed("scfa_how");
+    const std::set<std::string> parts = listed("scfa_part");
+    const std::set<std::string> one_way = listed("scfa_only");
+    static const std::set<std::string> verbs{"build", "test", "play", "debug", "perf", "package"};
     // A variable, a place to fill in or `...` stands for a word that this rule cannot know.
     const auto open = [](const std::string& word) {
       return !word.empty() && std::string_view("$%<{[.\\").contains(word.front());
@@ -496,13 +487,16 @@ namespace
         std::string wrong;
         if (!texts.contains(commands + command + ".cmake")) {
           wrong = "there is no command " + command;
-        } else if (command == "play" || command == "build" || command == "test") {
-          const bool part = command == "test" && texts.contains(commands + "test/" + second + ".cmake");
-          const bool known = kinds.contains(second) || part || (command == "build" && builds.contains(second));
-          if (!known && !open(second)) {
-            wrong = command + " needs its kind";
-          } else if (part && second == "replays" && !kinds.contains(third) && !open(third)) {
-            wrong = "test replays needs its kind";
+        } else if (verbs.contains(command)) {
+          const bool one = one_way.contains(command);
+          const std::string& part = one ? second : third;
+          if (!one && !hows.contains(second) && !open(second)) {
+            wrong = command + " needs to know how";
+          } else if (
+            !part.empty() && !open(part) && !std::string_view("-/#").contains(part.front()) && !parts.contains(part) &&
+            part != "all" && part != "changed"
+          ) {
+            wrong = "there is no part " + part;
           }
         }
         if (!wrong.empty()) {
@@ -534,9 +528,9 @@ namespace
     EachCallNamesACommand_FindsEachThatDoesNot
   )
   {
-    Texts there; // what says which commands, kinds and builds there are
+    Texts there; // what says which commands and words there are
     for (const auto& [file, text] : Everything()) {
-      if (file.starts_with("cmake/launch/commands/") || file == "cmake/launch/kinds.cmake") {
+      if (file.starts_with("cmake/launch/commands/") || file == "cmake/settings/parts.cmake") {
         there[file] = text;
       }
     }
@@ -547,15 +541,18 @@ namespace
           "./scfa --quiet play\n",
           "./scfa test -R lua\n",
           "./scfa build $(true)\n./scfa build -DX=1\n",
-          "./scfa test replays 28013263\n"}) {
+          "./scfa test replays release\n",
+          "./scfa test dev moon\n",
+          "./scfa perf release\n",
+          "./scfa package macos-arm64\n"}) {
       Texts texts = there;
       texts["tools/x.sh"] = wrong;
       ExpectFound(CallsOfNoCommand, texts, "tools/x.sh", "it calls ");
     }
     Texts texts = there;
     texts["tools/x.sh"] =
-      "sh \"$repo/scfa\" package macos-arm64\n./scfa --quiet test release -R lua\n./scfa test memory\n"
-      "./scfa build test\n./scfa test replays debug 28013263\n./scfa play $KIND\n./scfa <command>\n";
+      "sh \"$repo/scfa\" package game --target macos-arm64\n./scfa --quiet test release -R lua\n./scfa test memory\n"
+      "./scfa test release -N\n./scfa test debug replays 28013263\n./scfa play $KIND\n./scfa <command>\n";
     EXPECT_TRUE(CallsOfNoCommand(texts).empty());
   }
 

@@ -1,131 +1,230 @@
-# test dev|release|debug [options]: builds the tests and runs all, or those you name
+# test dev|release|debug [<part>...] [ctest options]: builds the tests and runs them
 #
 # Group:     Change the engine
 # For:       Every change, before its commit.
-# Runs:      1. Every test, one for each hardware thread at a time, or fewer
-#               when the memory holds fewer. When something does not build, the
-#               build goes on with the rest; the tests that need it count as
-#               failed, the others run, and 2 is left out, as a line then says.
-#            2. With release, also after failed tests, the parts that the change asks for,
-#               each a command of its own: `test races` and `test memory`, the
-#               tests again, for data races and for memory errors, when code or
-#               its build differs from upstream's master. `help` lists all
-#               parts, and the help of each says when it runs here.
-#            One line says why each part runs, or why it does not. The recorded
-#            games of `test replays` are not among them, because they need a
-#            network and the game's files: when the simulation, a container,
-#            the network code or the replay code differs, a line says so.
+# Runs:      The tests of each part that `scfa help` names, all of them without a
+#            part. The C++ tests of the parts are one build and one run of ctest,
+#            as many at a time as this computer has threads and memory for; the
+#            scripts and the recorded games follow, each also after one that
+#            failed. When something does not build, the build goes on with
+#            the rest, and the tests that need it count as failed.
 # Arguments: dev      optimized, in the build folder of the game that `play dev`
 #                     starts: while you work
 #            release  optimized: what a change has to pass
 #            debug    not optimized, so slow: to look for a fault, or for one
 #                     that only one of the two builds has
-#            Behind it ctest's options, which choose from the tests of 1, and only
-#            those run then: -R <regex> the ones whose name matches,
-#            --rerun-failed the ones that failed last time.
-# Example:   scfa test release -R sim_math
+#            memory, races and coverage have a help of their own:
+#                     scfa help test memory
+#            Behind it the parts, or `changed` alone: the C++ tests, of the rest
+#            what the change against upstream's master reaches, and after a
+#            change to code the C++ tests again for memory errors and races.
+#            Behind them ctest's options, which choose from the C++ tests, and
+#            then only those run: -R <regex> the ones whose name matches,
+#            --rerun-failed the ones that failed last time, -N lists them and
+#            runs none. ctest looks at them before anything is built.
+#            --no-cpp  leaves out the C++ tests, for a computer without a
+#                      compiler
+# Example:   scfa test dev server
 # Time:      Long in a new folder, where everything is built first; later only
-#            what changed is built, and the tests take minutes. The help of each
-#            part has its time.
+#            what changed is built, and the tests take minutes.
 # Results:   In Testing/Temporary of build/<os>-<arch>-test, -dev or -debug:
 #            LastTest.log with the output of every test,
 #            LastTestsFailed.log with the names of the tests that failed. The
 #            parts have their own places.
 # Exit:      0 when everything was built and passed; else not 0, and the last
-#            lines name what failed and how to repeat only that.
+#            lines name what failed and how to repeat only that. A part that
+#            another system does is named and is no failure; a program that this
+#            computer lacks is one.
 
 include("${SCFA_ROOT}/cmake/launch/change.cmake")
 
-# Each file in test/ is a part with a command of its own. One that a change can ask for adds itself to SCFA_TEST_PARTS,
-# in the order they run, and names in SCFA_TEST_FINDER_<part> the function that finds the changed file (scfa_reason).
+# Each file in test/ is a part or a way to test, with a function scfa_test_<name>. A part that a change can ask for names
+# in SCFA_TEST_FINDER_<part> the function that finds the changed file (scfa_reason); one without it runs with `changed`
+# every time. SCFA_TEST_NEEDS_<part> are the programs that a part needs: its SCFA_NEEDS.
 set(SCFA_TEST_PARTS "")
 scfa_glob_pattern(_scfa_pattern "${CMAKE_CURRENT_LIST_DIR}")
 file(GLOB _files "${_scfa_pattern}/test/*.cmake")
 foreach(_file IN LISTS _files)
   include("${_file}")
 endforeach()
-set(SCFA_NEEDS "") # what `test replays` needs, `test` does not
+set(SCFA_NEEDS "") # what one part needs, the others do not
+
+# Sets SCFA_TEST_PARTS_ASKED and SCFA_BUILD_TARGETS for the C++ parts <...>, or neither for all of them.
+macro(scfa_choose_cpp)
+  set(SCFA_TEST_PARTS_ASKED ${ARGN})
+  set(SCFA_BUILD_TARGETS ${ARGN})
+  list(TRANSFORM SCFA_BUILD_TARGETS PREPEND "scfa_tests_")
+endmacro()
+
+# Runs `scfa test <how> <part>` in a process of its own, as a part may end its script, and without the C++ tests, which
+# run once for all parts. Sets <out> to the status.
+function(scfa_test_apart out how part)
+  if(SCFA_DRY_RUN)
+    if(part STREQUAL "replays")
+      scfa_test_replays("${how}")
+    else()
+      cmake_language(CALL "scfa_test_${part}")
+    endif()
+    scfa_unlock()
+    set(${out} 0 PARENT_SCOPE)
+    return()
+  endif()
+  scfa_try(status cmake -P cmake/launch/scfa.cmake -- test "${how}" "${part}" --no-cpp)
+  set(${out} "${status}" PARENT_SCOPE)
+endfunction()
 
 function(scfa_test)
-  if("${ARGV0}" MATCHES "^[A-Za-z0-9]" AND NOT ARGV0 IN_LIST SCFA_KINDS)
-    set(folder "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/test")
-    scfa_glob_pattern(pattern "${folder}")
-    file(GLOB parts RELATIVE "${folder}" "${pattern}/*.cmake")
-    string(REPLACE ".cmake" "" parts "${parts}")
-    string(JOIN ", " parts ${parts})
-    list(JOIN SCFA_KINDS ", " kinds)
-    scfa_refuse(test "test takes a kind of build (${kinds}) or a part (${parts}), not ${ARGV0}.")
-  endif()
-  scfa_read_kind(test kind profile options ${ARGV})
-  scfa_build_tests(test "${profile}" failure ${options})
-  scfa_try_tests(status "${profile}" "test ${kind}" "${failure}" ${options})
-  scfa_unlock()
-  set(failed "")
-  if(NOT status EQUAL 0)
-    if(options OR NOT kind STREQUAL "release")
-      scfa_exit("${status}")
-    endif()
-    if(failure)
-      # The other parts are builds of the same code: what does not build here does not build there.
-      foreach(part IN LISTS SCFA_TEST_PARTS)
-        scfa_reason(because "${SCFA_TEST_FINDER_${part}}")
-        if(because AND NOT DEFINED SCFA_NOT_HERE_test_${part})
-          scfa_print("${part}: not run, as not everything was built. ${because}: \
-run ${SCFA_COMMAND} test ${part}, which tests the rest")
-        endif()
-      endforeach()
-      scfa_exit("${status}")
-    endif()
-    set(failed "\n  test (${status}); only the failed tests again: ${SCFA_COMMAND} test ${kind} --rerun-failed")
-  endif()
-  if(options OR NOT kind STREQUAL "release") # the parts have builds of their own, and `test release` starts them
+  scfa_read_words(it test ${ARGV})
+  set(options ${it_OPTIONS})
+  if(it_PARTS STREQUAL "replays")
+    list(REMOVE_ITEM options --no-cpp)
+    scfa_test_replays("${it_HOW}" ${options})
     return()
   endif()
 
-  # A failed test says nothing about what the other parts look for.
-  set(untested "")
-  foreach(part IN LISTS SCFA_TEST_PARTS)
-    if(DEFINED SCFA_NOT_HERE_test_${part})
-      scfa_print("${part}: not run here, ${SCFA_NOT_HERE_test_${part}}")
+  set(cpp "")
+  set(every "") # the C++ parts of this system
+  set(others "")
+  foreach(part IN LISTS SCFA_PARTS)
+    if(part IN_LIST SCFA_CPP_PARTS)
+      scfa_can(runs test "${it_HOW}" "${part}" "${it_SYSTEM}")
+      if(runs)
+        list(APPEND every "${part}")
+      endif()
+      if(part IN_LIST it_PARTS)
+        list(APPEND cpp "${part}")
+      endif()
+    endif()
+    if(part IN_LIST it_PARTS AND COMMAND "scfa_test_${part}")
+      list(APPEND others "${part}")
+    endif()
+  endforeach()
+  set(chosen ${cpp})
+  if(cpp STREQUAL every)
+    set(chosen "")
+  endif()
+  if("--no-cpp" IN_LIST options)
+    list(REMOVE_ITEM options --no-cpp)
+    set(cpp "")
+  endif()
+
+  if(NOT it_HOW MATCHES "^(dev|release|debug)$") # memory, races, coverage: builds of their own of the C++ tests
+    list(REMOVE_ITEM others ${SCFA_CPP_PARTS}) # of `tools` its C++ tests, not those in other languages
+    if(options)
+      set(others "") # ctest's options choose from the C++ tests
+    endif()
+    if(NOT cpp AND others MATCHES "^[a-z]+$")
+      cmake_language(CALL "scfa_test_${others}")
+      return()
+    endif()
+    set(status 0)
+    foreach(part IN LISTS others) # first, as the C++ tests end the script when they fail
+      scfa_test_apart(part_status "${it_HOW}" "${part}")
+      if(NOT part_status EQUAL 0)
+        message("again: ${SCFA_COMMAND} test ${it_HOW} ${part}")
+        set(status "${part_status}")
+      endif()
+    endforeach()
+    if(cpp)
+      set(SCFA_CPP_PARTS_ASKED ${cpp}) # by name, for WSL, which has other parts
+      scfa_choose_cpp(${chosen})
+      cmake_language(CALL "scfa_test_${it_HOW}" ${options})
+    endif()
+    if(NOT status EQUAL 0)
+      scfa_exit("${status}")
+    endif()
+    return()
+  endif()
+  if(options) # ctest's, which choose from the C++ tests, so the other parts do not run beside them
+    if(NOT cpp)
+      scfa_refuse_words("${it_PARTS} takes no options, not ${options}." test "${it_HOW}" "${it_SYSTEM}" ${it_PARTS})
+    endif()
+    set(others "")
+    set(it_LEFT "")
+  endif()
+  if(NOT cpp AND others MATCHES "^[a-z]+$") # one part alone
+    cmake_language(CALL "scfa_test_${others}")
+    return()
+  endif()
+
+  set(status 0)
+  set(failed "")
+  if(cpp)
+    scfa_choose_cpp(${chosen})
+    scfa_build_of(profile test "${it_HOW}")
+    scfa_build_tests(test "${profile}" failure ${options})
+    scfa_try_tests(status "${profile}" "test ${it_HOW}" "${failure}" ${options})
+    scfa_unlock()
+    if(NOT status EQUAL 0)
+      list(JOIN chosen " " words)
+      string(STRIP "test ${it_HOW} ${words}" words)
+      scfa_build_folder("${profile}" folder)
+      scfa_failed_last_time(names "${folder}")
+      if(names)
+        string(APPEND words " --rerun-failed")
+      endif()
+      list(APPEND failed "${SCFA_COMMAND} ${words}")
+    endif()
+  endif()
+
+  # A failed part says nothing about the others, so each runs.
+  set(follow $ENV{SCFA_PARTS_FOLLOW}) # `check` runs these itself
+  foreach(part IN LISTS others)
+    if(part IN_LIST follow OR (it_CHANGED AND part STREQUAL "replays"))
       continue()
     endif()
-    if(part STREQUAL "scripts" AND "$ENV{SCFA_SCRIPTS_FOLLOW}")
-      scfa_print("scripts: another part of this `check` looks at them")
-      continue()
-    endif()
-    scfa_asks_for("${part}" asks "${SCFA_TEST_FINDER_${part}}")
-    if(asks AND DEFINED SCFA_IN_WSL_test_${part} AND NOT SCFA_DRY_RUN)
-      scfa_wsl_lacks(lacks _)
-      if(lacks) # WSL is no part of Windows, so without it `test` has not failed
-        string(APPEND untested "\n  test ${part}: ${lacks}")
+    if(it_CHANGED AND DEFINED SCFA_TEST_FINDER_${part})
+      scfa_asks_for("${part}" asks "${SCFA_TEST_FINDER_${part}}")
+      if(NOT asks)
         continue()
       endif()
     endif()
-    if(asks AND SCFA_DRY_RUN)
-      cmake_language(CALL "scfa_test_${part}")
-      scfa_unlock()
-    elseif(asks)
-      # In a process of its own: it may end its script.
-      scfa_try(part_status cmake -P cmake/launch/scfa.cmake -- test "${part}")
-      if(NOT part_status EQUAL 0)
-        string(APPEND failed "\n  test ${part} (${part_status}); its last lines above say what failed")
-        if(status EQUAL 0)
-          set(status "${part_status}")
-        endif()
+    if(part STREQUAL "replays")
+      scfa_replays_lack(lacks)
+      if(lacks) # nobody can install the game for this
+        list(APPEND it_LEFT "replays (${lacks})")
+        continue()
       endif()
+    endif()
+    scfa_test_apart(part_status "${it_HOW}" "${part}")
+    if(NOT part_status EQUAL 0)
+      list(APPEND failed "${SCFA_COMMAND} test ${it_HOW} ${part}")
+      set(status "${part_status}")
     endif()
   endforeach()
 
-  scfa_reason(because scfa_changed_for_replays)
-  if(because)
-    scfa_print("replays: not played, they need a network and the game's files. ${because}: \
-run ${SCFA_COMMAND} test replays release, or ${SCFA_COMMAND} check, which plays them too")
+  # The same C++ tests once more, for memory errors and for data races, when code or its build changed.
+  if(it_CHANGED)
+    foreach(how IN ITEMS memory races)
+      scfa_asks_for("${how}" asks "${SCFA_TEST_FINDER_${how}}")
+      if(asks AND DEFINED SCFA_IN_WSL_test_${how} AND NOT SCFA_DRY_RUN)
+        scfa_wsl_lacks(lacks _)
+        if(lacks) # WSL is no part of Windows, so without it the change has not failed
+          list(APPEND it_LEFT "${how} (${lacks})")
+          continue()
+        endif()
+      endif()
+      if(asks AND SCFA_DRY_RUN)
+        cmake_language(CALL "scfa_test_${how}")
+        scfa_unlock()
+      elseif(asks)
+        scfa_try(part_status cmake -P cmake/launch/scfa.cmake -- test ${how})
+        if(NOT part_status EQUAL 0)
+          list(APPEND failed "${SCFA_COMMAND} test ${how} --rerun-failed")
+          set(status "${part_status}")
+        endif()
+      endif()
+    endforeach()
+    scfa_reason(because scfa_changed_for_replays)
+    if(because)
+      list(APPEND it_LEFT "replays (${because}: ${SCFA_COMMAND} test ${it_HOW} replays)")
+    endif()
   endif()
-  if(untested) # last, so that nobody takes the result for that of all parts
-    message("\nNOT TESTED here:${untested}")
-  endif()
+
+  scfa_say_what_is_left(${it_LEFT})
   if(failed)
-    message("\nFailed:${failed}")
+    list(JOIN failed "\nagain: " failed)
+    message("again: ${failed}")
     scfa_exit("${status}")
   endif()
 endfunction()

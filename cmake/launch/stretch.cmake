@@ -429,7 +429,7 @@ endfunction()
 function(scfa_end_stretch kind results first last again_command)
   scfa_stretch_text(text "${first}" "${last}")
   set(search "Looked only at ${text}. This is a search, not a proof:
-that a build computes the same shows only a whole game, played from its start (${SCFA_COMMAND} test replays ${kind}).")
+that a build computes the same shows only a whole game, played from its start (${SCFA_COMMAND} test ${kind} replays).")
   if(SCFA_DRY_RUN)
     message("${search}")
     return()
