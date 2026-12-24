@@ -4,6 +4,7 @@
 #include "legacy/math/Libm.h"
 #include "legacy/math/X87Block.h"
 #include "legacy/math/X87Routines.h"
+#include "platform/NanSign.h"
 
 #include <bit>
 #include <cmath>
@@ -39,7 +40,7 @@ namespace fa
     /** Added in our engine implementation (dedicated-server plan WPL.11): the NaN a domain error gives. */
     [[nodiscard]] double DomainErrorNaN() noexcept
     {
-      return std::bit_cast<double>(0xFFF8000000000000ull);
+      return platform::kInvalidResult;
     }
 
     /**
@@ -78,7 +79,7 @@ namespace fa
     ) noexcept
     {
       const double product = a * b;
-      if (product != 0.0 && std::fabs(product) < 0x1p-126) {
+      if (product != 0.0 && platform::Abs(product) < 0x1p-126) {
         // Scaling by 2^172 (exact) moves every such product (>= 2^-298) into
         // float's normal range, where float rounding is the 24-bit rounding.
         const float mantissa = RoundExactProductToFloat(a * 0x1p172, b);
@@ -352,10 +353,10 @@ namespace fa
 #if !SCFA_ARCH_X86
     if (!std::isnan(x) && !std::isnan(y)) {
       if (std::isinf(x)) {
-        return std::bit_cast<double>(std::signbit(x) ? 0xFFF8000000000000ull : 0x7FF8000000000000ull);
+        return platform::NanFromPc(std::bit_cast<double>(x < 0.0 ? 0xFFF8000000000000ull : 0x7FF8000000000000ull));
       }
       if (y == 0.0) {
-        return std::bit_cast<double>(0x7FF8000000000000ull);
+        return platform::NanFromPc(std::bit_cast<double>(0x7FF8000000000000ull));
       }
     }
 #endif
@@ -369,7 +370,7 @@ namespace fa
   {
     if (!std::isfinite(x)) {
       *exponent = -1;
-      return std::isnan(x) ? x : std::bit_cast<double>(0xFFF8000000000000ull);
+      return std::isnan(x) ? x : platform::kInvalidResult;
     }
     if (x == 0.0) {
       *exponent = 0;
@@ -406,7 +407,7 @@ namespace fa
     // 2^-149 that fits 24 bits, so it is already exact; anything larger rounds
     // like a float once scaled into range (|sum| <= 2 * FLT_MAX).
     const double half = (static_cast<double>(a) + static_cast<double>(b)) * 0.5;
-    if (std::fabs(half) < 0x1p-126) {
+    if (platform::Abs(half) < 0x1p-126) {
       return half;
     }
     return static_cast<double>(static_cast<float>(half));
@@ -417,7 +418,7 @@ namespace fa
     const float subtrahend
   ) noexcept
   {
-    return static_cast<float>(std::fabs(static_cast<double>(minuend) - static_cast<double>(subtrahend)) * 0.5);
+    return static_cast<float>(platform::Abs(static_cast<double>(minuend) - static_cast<double>(subtrahend)) * 0.5);
   }
 
 #if !SCFA_SOFT_X87 // X87MathSoft.h has the software ones, visible to their callers
@@ -567,7 +568,8 @@ namespace fa
     constexpr std::uint64_t kDroppedBits = (std::uint64_t{1} << 29) - 1;
     const double product = static_cast<double>(factor) * wordValue;
     if (
-      (std::bit_cast<std::uint64_t>(product) & kDroppedBits) != std::uint64_t{1} << 28 && std::fabs(product) >= 0x1p-126
+      (std::bit_cast<std::uint64_t>(product) & kDroppedBits) != std::uint64_t{1} << 28 &&
+      platform::Abs(product) >= 0x1p-126
     ) [[likely]] {
       return static_cast<float>(product);
     }

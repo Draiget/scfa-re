@@ -22,6 +22,7 @@ extern "C" {
 
 #include "legacy/containers/String.h"
 #include "lua/LuaArena.h"
+#include "platform/NanSign.h"
 
 #ifndef LUA_MULTRET
 #define LUA_MULTRET (-1)
@@ -342,7 +343,7 @@ namespace LuaPlus
     )
       : tt{LUA_TNUMBER}
     {
-      value.n = number;
+      value.n = platform::NanToPc(number);
     }
     TObject(
       bool boolean

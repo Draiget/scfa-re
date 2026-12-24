@@ -8,10 +8,10 @@
    "kind": "console variable",
    "area": "Simulation",
    "section": "Switches",
-   "default": "the game: 4 and the server: 2, or CPUs − 2 when that is fewer; headless: 0",
+   "default": "the game: 4, its hidden keyframe process and the server: 2, or CPUs − 2 when that is fewer; headless: 0",
    "startup": "`/simworkers N` or `/con sim_Workers=N`",
    "applies": "live (next dispatch)",
-   "text": "Sim worker threads; 0 runs every phase serially. The game's hidden keyframe process stays at 0. The server has them because they share the sim's full Lua collection every 70th tick (`lua_ParallelMark`, `lua_ParallelSweep`), which holds that beat's views until it ends: in a 4-player game on 4 CPUs the view left a median 95 ms late with none and 64 ms with two, and a player's gaps over 200 ms between views fell from 56-68 to 11-25 in 15 minutes; a server on 2 CPUs gets none"
+   "text": "Sim worker threads; 0 runs every phase serially. The game's hidden keyframe process has 2, and none when the game has none: over a game of 27 minutes it played 13 % more ticks a second with them and 15 % with 4, while each keeps a quarter of a CPU busy. The server has them because they share the sim's full Lua collection every 70th tick (`lua_ParallelMark`, `lua_ParallelSweep`), which holds that beat's views until it ends: in a 4-player game on 4 CPUs the view left a median 95 ms late with none and 64 ms with two, and a player's gaps over 200 ms between views fell from 56-68 to 11-25 in 15 minutes; a server on 2 CPUs gets none"
   },
   {
    "names": [
@@ -2531,7 +2531,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live; the hidden process takes it when a replay opens",
-   "text": "The replay viewer's keyframes on a weak PC or a slow disk: the hidden process stays below normal priority, which the game's init file would otherwise raise to high, and compresses each keyframe as it saves it, so the viewer doesn't spend CPU on that and no 100 MB plain file exists to reach the disk; ones the viewer saves itself are marked temporary, so they stay in the system's file cache until compressed; finding, moving and deleting them runs on a background thread instead of the main thread; and the viewer's sim doesn't stop to save while the hidden process runs"
+   "text": "The replay viewer's keyframes on a weak PC or a slow disk: the hidden process stays below normal priority, which the game's init file would otherwise raise to high, and compresses each keyframe as it saves it, on a thread beside its sim's, so the viewer doesn't spend CPU on that and no 100 MB plain file exists to reach the disk; ones the viewer saves itself are marked temporary, so they stay in the system's file cache until compressed; finding, moving and deleting them runs on a background thread instead of the main thread; and the viewer's sim doesn't stop to save while the hidden process runs"
   },
   {
    "names": [

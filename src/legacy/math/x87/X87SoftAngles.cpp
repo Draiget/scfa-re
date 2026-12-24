@@ -8,6 +8,7 @@
 #include "legacy/math/X87Soft.h"
 
 #include "legacy/math/X87Routines.h"
+#include "legacy/math/x87/common/EngineNaN.h"
 #include "legacy/math/x87/fast/AnglesAttempt.h"
 #include "legacy/math/x87/model/Angles.h"
 
@@ -31,7 +32,7 @@ namespace fa::x87
           return out;
         }
       }
-      return exact::Atan2Difference(firstY, firstX, secondY, secondX);
+      return Exact<exact::Atan2Difference>(firstY, firstX, secondY, secondX);
     }
   } // namespace
 
@@ -46,7 +47,7 @@ namespace fa::x87
         return out;
       }
     }
-    return exact::Atan2f(y, x);
+    return Exact<exact::Atan2f>(y, x);
   }
 
   double Acos(
@@ -59,7 +60,7 @@ namespace fa::x87
         return out;
       }
     }
-    return exact::Acos(x);
+    return Exact<exact::Acos>(x);
   }
 
   double Asin(
@@ -72,7 +73,7 @@ namespace fa::x87
         return out;
       }
     }
-    return exact::Asin(x);
+    return Exact<exact::Asin>(x);
   }
 
   float Acosf(
@@ -85,7 +86,7 @@ namespace fa::x87
         return out;
       }
     }
-    return exact::Acosf(x);
+    return Exact<exact::Acosf>(x);
   }
 
   float Asinf(
@@ -98,7 +99,7 @@ namespace fa::x87
         return out;
       }
     }
-    return exact::Asinf(x);
+    return Exact<exact::Asinf>(x);
   }
 
   float Atan2Difference(
@@ -129,7 +130,7 @@ namespace fa::x87
         return out;
       }
     }
-    return exact::Atan2Plus(y, x, addend);
+    return Exact<exact::Atan2Plus>(y, x, addend);
   }
 } // namespace fa::x87
 

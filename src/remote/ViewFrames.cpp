@@ -24,6 +24,7 @@
 #include "moho/sim/STIMap.h"
 #include "moho/unit/core/Unit.h"
 #include "remote/VisibilityOracle.h"
+#include "remote/wire/WireFloat.h"
 
 // Added in our engine implementation, server mode: see ViewFrames.h.
 
@@ -923,9 +924,9 @@ namespace scfa::remote
               record.appearance.intel[0],
               record.appearance.intel[2],
               record.flags,
-              std::bit_cast<std::uint32_t>(record.health),
-              std::bit_cast<std::uint32_t>(record.maxHealth),
-              std::bit_cast<std::uint32_t>(record.fractionComplete),
+              wire::FloatToWire(record.health),
+              wire::FloatToWire(record.maxHealth),
+              wire::FloatToWire(record.fractionComplete),
               record.position[0],
               record.position[2]
             );

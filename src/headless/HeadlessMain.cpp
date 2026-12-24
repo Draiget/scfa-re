@@ -41,6 +41,7 @@
 #include "moho/misc/StartupHelpers.h"
 #include "moho/resource/RScmResource.h"
 #include "moho/sim/CWldSessionLoaderImpl.h"
+#include "moho/sim/SimWorkerPool.h"
 #include "platform/FpControl.h"
 #include "platform/X87Precision.h"
 #include "headless/ReplayLaunchCheck.h"
@@ -552,6 +553,11 @@ int HEADLESS_Main(
   }
   options.keyframeKeep = moho::CFG_GetArgOption("--keyframe-keep", 0, nullptr);
   options.keyframePrepare = moho::CFG_GetArgOption("--keyframe-prepare", 0, nullptr);
+  if (options.keyframePrepare) {
+    // The replay viewer's hidden copy has to stay ahead of the viewer. Two workers take about a tenth off the time of
+    // its sim, and four hardly more: they wait for the next job without sleeping, so each costs a quarter of a CPU.
+    moho::gSimDefaultWorkers = 2;
+  }
   if (options.keyframePrepare && moho::CFG_GetArgOption("--keyframe-quiet", 0, nullptr)) {
     options.keyframeLimits.emplace(); // packed, however large
   }

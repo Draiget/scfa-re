@@ -8,6 +8,7 @@
 #include "legacy/math/X87Soft.h"
 
 #include "legacy/math/X87Routines.h"
+#include "legacy/math/x87/common/EngineNaN.h"
 #include "legacy/math/x87/fast/LogExpAttempt.h"
 #include "legacy/math/x87/model/LogExp.h"
 
@@ -29,7 +30,7 @@ namespace fa::x87
           return out;
         }
       }
-      return exact::Pow(x, y);
+      return Exact<exact::Pow>(x, y);
     }
   } // namespace
 
@@ -57,7 +58,7 @@ namespace fa::x87
         return out;
       }
     }
-    return exact::IntrinsicExp(x);
+    return Exact<exact::IntrinsicExp>(x);
   }
 
   float IntrinsicLn(
@@ -70,7 +71,7 @@ namespace fa::x87
         return out;
       }
     }
-    return exact::IntrinsicLn(x);
+    return Exact<exact::IntrinsicLn>(x);
   }
 
   float IntrinsicLog10(
@@ -83,7 +84,7 @@ namespace fa::x87
         return out;
       }
     }
-    return exact::IntrinsicLog10(x);
+    return Exact<exact::IntrinsicLog10>(x);
   }
 
   float IntrinsicLnQuotient(
@@ -97,7 +98,7 @@ namespace fa::x87
         return out;
       }
     }
-    return exact::IntrinsicLnQuotient(x, base);
+    return Exact<exact::IntrinsicLnQuotient>(x, base);
   }
 
   float ScaledLnQuotient(
@@ -112,7 +113,7 @@ namespace fa::x87
         return out;
       }
     }
-    return exact::ScaledLnQuotient(numerator, denominator, scale);
+    return Exact<exact::ScaledLnQuotient>(numerator, denominator, scale);
   }
 } // namespace fa::x87
 

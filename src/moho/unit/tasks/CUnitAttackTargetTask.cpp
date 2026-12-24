@@ -1155,10 +1155,10 @@ namespace moho
         moho::math::Vector3f toTarget{};
         (void)NormalizeVectorInto(&toTarget, mTarget.GetTargetPosGun(false) - unit->GetPosition());
 
-        float rollRadians = blueprint->AI.AttackAngle * 0.017453292f;
-        if (!(((toTarget.z * forwardX) - (forwardZ * toTarget.x)) > 0.0f)) {
-          rollRadians = -rollRadians;
-        }
+        // Degrees to radians, to the side of the target. The sign belongs to the factor: a minus after the product
+        // would turn a NaN too (platform::Minus).
+        const bool rollsForward = ((toTarget.z * forwardX) - (forwardZ * toTarget.x)) > 0.0f;
+        const float rollRadians = blueprint->AI.AttackAngle * (rollsForward ? 0.017453292f : -0.017453292f);
 
         const moho::math::Vector3f rollAxis{0.0f, 1.0f, 0.0f};
         moho::math::Quaternionf rollRotation{};

@@ -40,6 +40,7 @@
 #include "server/EffectOpRecorder.h"
 #include "server/RoomScriptData.h"
 #include "server/ServerNet.h"
+#include "platform/NanSign.h"
 
 namespace scfa::server
 {
@@ -68,7 +69,7 @@ namespace scfa::server
     std::vector<std::uint8_t> message(1u + 2u * sizeof(float) + sizeof(army) + sizeof(source) + 1u);
     message[0] = static_cast<std::uint8_t>(remote::net::ESeatMessage::GameInfo);
     std::uint8_t* out = message.data() + 1;
-    const float sizes[2] = {mapSizeX, mapSizeZ};
+    const float sizes[2] = {platform::NanToPc(mapSizeX), platform::NanToPc(mapSizeZ)};
     std::memcpy(out, sizes, sizeof(sizes));
     out += sizeof(sizes);
     std::memcpy(out, &army, sizeof(army));

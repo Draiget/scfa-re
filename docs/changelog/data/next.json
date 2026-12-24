@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "2cc1de675ec8ba255c562fabbc487b39f9998a88",
+  "commit": "094a4a3acc29415e727b75fa282d3c23e46c4f95",
   "areas": [
     {
       "name": "Speed",
@@ -557,6 +557,16 @@
           "commits": [
             "2cc1de675"
           ]
+        },
+        {
+          "type": "faster",
+          "text": "Jumping around in a replay works further ahead at high speed: the game prepares the points to jump to about a fifth faster.",
+          "commits": [
+            "ba02d5ad8"
+          ],
+          "pulls": [
+            1046
+          ]
         }
       ]
     },
@@ -642,6 +652,26 @@
           ],
           "pulls": [
             953
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Rejoining a game or loading a multiplayer save no longer risks a desync from game scripts running in another order.",
+          "commits": [
+            "94327add4"
+          ],
+          "pulls": [
+            969
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Apple silicon and ARM64 phones a game no longer reports a desync over a number without a value.",
+          "commits": [
+            "2b6603364"
+          ],
+          "pulls": [
+            1050
           ]
         }
       ]
@@ -2021,6 +2051,13 @@
           "pulls": [
             722
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game lobby now fits small windows: every seat, the map and all buttons stay in place, and it rearranges itself when you resize the window.",
+          "commits": [
+            "2e80b56e4"
+          ]
         }
       ]
     },
@@ -2070,6 +2107,16 @@
           ],
           "pulls": [
             971
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Units, weapons and explosions are heard again after you jump to another time in a replay.",
+          "commits": [
+            "a25e3c8d0"
+          ],
+          "pulls": [
+            1041
           ]
         }
       ]
@@ -2657,6 +2704,16 @@
           "text": "Video options gain Day and night, changing weather and Contrast; maps can set time of day, weather and fog.",
           "commits": [
             "2d47eb209"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Running out of memory while a shader is prepared no longer ends the game or freezes the picture: only what that shader draws is missing",
+          "commits": [
+            "51066219b"
+          ],
+          "pulls": [
+            1045
           ]
         }
       ]

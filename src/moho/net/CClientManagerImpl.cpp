@@ -36,10 +36,23 @@
 #include "moho/containers/BVIntSet.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "moho/sim/SOCellPos.h"
+#include "platform/NanSign.h"
 
 using namespace moho;
 namespace
 {
+  // Added in our engine implementation (https://github.com/Draiget/scfa-re/issues/978): the commands hold floats as a
+  // PC does, whatever the processor of the player who gives them. CDecoder reads them so.
+  template <typename Floats>
+  void WriteFloats(
+    CMessageStream& stream,
+    const Floats& value
+  )
+  {
+    const Floats onPc = platform::NansToPc(value);
+    stream.Write(&onPc, sizeof(onPc));
+  }
+
   float GetBottleneckUiTimestampMs(
     const CClientManagerImpl& manager
   )
@@ -794,8 +807,8 @@ void CMarshaller::CreateUnit(
   const auto armyByte = static_cast<std::uint8_t>(armyIndex);
   stream.Write(armyByte);
   stream.Write(blueprintId.name);
-  stream.Write(&pos, sizeof(pos));
-  stream.Write(heading);
+  WriteFloats(stream, pos);
+  WriteFloats(stream, heading);
   mClientManager->ProcessClients(message);
 }
 
@@ -807,7 +820,7 @@ void CMarshaller::CreateProp(
   CMessage message{ECmdStreamOp::CMDST_CreateProp};
   CMessageStream stream{message};
   stream.Write(blueprintPath);
-  stream.Write(&pos, sizeof(pos));
+  WriteFloats(stream, pos);
   mClientManager->ProcessClients(message);
 }
 
@@ -835,7 +848,7 @@ void CMarshaller::WarpEntity(
   CMessage message{ECmdStreamOp::CMDST_WarpEntity};
   CMessageStream stream{message};
   stream.Write(entityId);
-  stream.Write(&transform, sizeof(transform));
+  WriteFloats(stream, transform);
   mClientManager->ProcessClients(message);
 }
 
@@ -980,7 +993,7 @@ void CMarshaller::SetCommandCells(
   CMessageStream stream{message};
   stream.Write(cmdId);
   WriteCells(stream, cells);
-  stream.Write(&pos, sizeof(pos));
+  WriteFloats(stream, pos);
   mClientManager->ProcessClients(message);
 }
 
@@ -1013,7 +1026,7 @@ void CMarshaller::ExecuteDebugCommand(
   CMessage message{ECmdStreamOp::CMDST_DebugCommand};
   CMessageStream stream{message};
   stream.Write(commandText);
-  stream.Write(&worldPos, sizeof(worldPos));
+  WriteFloats(stream, worldPos);
   const auto armyByte = static_cast<std::uint8_t>(armyIndex);
   stream.Write(armyByte);
   WriteEntIdSet(stream, sent);
@@ -1158,8 +1171,8 @@ void CMarshaller::WriteCommandData(
 
   stream.Write(commandData.unk38);
   if (commandData.unk38 != -1) {
-    stream.Write(&commandData.mOri, sizeof(commandData.mOri));
-    stream.Write(commandData.unk4C);
+    WriteFloats(stream, commandData.mOri);
+    WriteFloats(stream, commandData.unk4C);
   }
 
   if (commandData.mBlueprint != nullptr) {
@@ -1186,7 +1199,7 @@ void CMarshaller::WriteTarget(
   if (targetTypeWord == std::to_underlying(EAiTargetType::AITARGET_Entity)) {
     stream.Write(target.mEntityId);
   } else if (targetTypeWord == std::to_underlying(EAiTargetType::AITARGET_Ground)) {
-    stream.Write(&target.mPos, sizeof(target.mPos));
+    WriteFloats(stream, target.mPos);
   }
 }
 
