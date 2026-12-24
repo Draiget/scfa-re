@@ -68,6 +68,9 @@ namespace moho
     /** The view's points for the lamps, their surfaces written first when ambient light didn't; null without memory. */
     [[nodiscard]] scfa::gal::GpuBuffer* TakeLamps(const GeomCamera3& camera, int x, int y, int width, int height);
 
+    /** The view's three calls are over: draws light that waited for a call that didn't come. */
+    void EndView(const GeomCamera3& camera, int x, int y, int width, int height);
+
     /** Nothing of the view is left to draw. */
     void Release() noexcept
     {

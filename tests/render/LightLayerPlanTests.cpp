@@ -40,10 +40,9 @@ namespace
   )
   {
     Drawn drawn;
-    const bool bounceFollows = on.bounce && pass.CountsOnBounce();
     if (on.ambient) { // LightLayer::TakeAmbient
-      (void)pass.StartAmbient();
-      const LightLayerOwner owner = LightLayerOwnerOf({true, on.lamps, on.bounce && pass.CountsOnBounce()});
+      pass.Finish();
+      const LightLayerOwner owner = LightLayerOwnerOf({true, on.lamps, on.bounce});
       if (owner == LightLayerOwner::None) {
         ++drawn.ambient;
         ++drawn.passes;
@@ -53,10 +52,9 @@ namespace
     }
     bool lampsWait = false;
     if (on.lamps) { // LightLayer::LampsWait
-      (void)pass.StartLamps();
       if (pass.HoldsAmbient()) {
         lampsWait = pass.Owner() == LightLayerOwner::Bounce;
-      } else if (bounceFollows && pass.CountsOnBounce()) {
+      } else if (on.bounce) {
         pass.HoldLamps();
         lampsWait = true;
       }
@@ -76,7 +74,7 @@ namespace
     if (on.bounce && on.bounceComes) {                                        // BounceLight::Render
       const bool copied = pass.BounceNeedsFrameCopy(on.lamps && on.lampsLit); // LightLayer::NeedsFrameCopy
       drawn.frameCopies += copied ? 1 : 0;
-      if (pass.BounceCame() && (on.lampsLit || pass.HoldsAmbient())) {
+      if (pass.Owner() == LightLayerOwner::Bounce && (on.lampsLit || pass.HoldsAmbient())) {
         drawn.ambient += pass.HoldsAmbient() ? 1 : 0;
         EXPECT_EQ(copied, on.lamps && on.lampsLit); // lamps are put over a copy only
         drawn.lamps += (on.lamps && on.lampsLit) ? 1 : 0;
@@ -84,6 +82,16 @@ namespace
       ++drawn.bounce;
       ++drawn.passes;
       pass.Finish();
+    }
+    const LightLayerOwner owner = pass.Owner(); // LightLayer::EndView
+    if (pass.HoldsAmbient()) {
+      ++drawn.ambient;
+      ++drawn.passes;
+    }
+    pass.Finish();
+    if (owner == LightLayerOwner::Bounce && on.lamps && on.lampsLit) {
+      ++drawn.lamps;
+      ++drawn.passes;
     }
     return drawn;
   }
@@ -116,17 +124,14 @@ TEST(
     }
     const Effects on{(set & 1) != 0, lamps, (set & 4) != 0, (set & 8) != 0};
     LightLayerPass pass;
-    // The first view learns that the bounce call comes; the light is whole in it too.
     for (int view = 0; view < 3; ++view) {
       const Drawn drawn = DrawView(pass, on);
       EXPECT_EQ(drawn.ambient, on.ambient ? 1 : 0) << set << " view " << view;
       EXPECT_EQ(drawn.lamps, on.lampsLit ? 1 : 0) << set << " view " << view;
       EXPECT_EQ(drawn.bounce, on.bounce ? 1 : 0) << set << " view " << view;
       EXPECT_EQ(pass.Owner(), LightLayerOwner::None) << set << " view " << view;
-      if (view > 0) {
-        EXPECT_LE(drawn.passes, 1) << set;
-        EXPECT_LE(drawn.frameCopies, 1) << set;
-      }
+      EXPECT_LE(drawn.passes, 1) << set << " view " << view;
+      EXPECT_LE(drawn.frameCopies, 1) << set << " view " << view;
       if (!on.lampsLit) {
         EXPECT_EQ(drawn.frameCopies, 0) << set << " view " << view; // nothing is put over the frame
       }
@@ -156,24 +161,20 @@ TEST(
 
 TEST(
   LightLayerPlan,
-  BounceCallThatStaysOutIsNotCountedOnAgain
+  LightOfABounceCallThatStaysOutIsDrawnInTheSameView
 )
 {
-  for (const bool ambient : {true, false}) {
+  for (int set = 0; set < 8; ++set) {
+    const bool lamps = (set & 2) != 0;
     LightLayerPass pass;
-    Effects on{ambient, true, true, true};
-    (void)DrawView(pass, on);
-    EXPECT_TRUE(pass.CountsOnBounce());
-    on.bounceComes = false;
-    EXPECT_EQ(DrawView(pass, on).lamps, 0); // this one view lacks the light that waited
-    for (int view = 0; view < 3; ++view) {
+    Effects on{(set & 1) != 0, lamps, lamps && (set & 4) != 0, true};
+    for (const bool comes : {true, false, false, true, false}) {
+      on.bounceComes = comes;
       const Drawn drawn = DrawView(pass, on);
-      EXPECT_EQ(drawn.ambient, ambient ? 1 : 0);
-      EXPECT_EQ(drawn.lamps, 1);
-      EXPECT_FALSE(pass.CountsOnBounce());
+      EXPECT_EQ(drawn.ambient, on.ambient ? 1 : 0) << set;
+      EXPECT_EQ(drawn.lamps, on.lampsLit ? 1 : 0) << set;
+      EXPECT_EQ(drawn.bounce, comes ? 1 : 0) << set;
+      EXPECT_EQ(pass.Owner(), LightLayerOwner::None) << set;
     }
-    on.bounceComes = true; // back, but it stayed out once
-    (void)DrawView(pass, on);
-    EXPECT_FALSE(pass.CountsOnBounce());
   }
 }

@@ -2064,6 +2064,8 @@ void moho::WRenViewport::RenderWorldView(
       bounce.Render(*mCam, *frame, frameIsCopy, waterLevel, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y);
     }
   }
+  // Added in our engine implementation (ren_LightLayer): light that waited for a call above that didn't come.
+  moho::LightLayer::Get().EndView(*mCam, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y);
   // the overlay needs it only for order lines (Shift, or pre-orders) over tufts that draw
   bool linesOverGrass =
     grassActive && (moho::MAUI_KeyIsDown(moho::MKEY_SHIFT) || moho::UserUnit::HasAnyTransportPreOrders());

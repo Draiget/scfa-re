@@ -84,15 +84,6 @@ namespace moho
       DynamicLights::OverLimits(constants.lamps);
       return constants;
     }
-
-    /** One line when the bounce call the layer counted on stayed out. */
-    void LogMissed()
-    {
-      scfa::Logf(
-        "Light layer: a view ended without its bounce light, so the other light no longer waits for it (set "
-        "ren_LightLayer 0 and back to 1 to try again)"
-      );
-    }
   } // namespace
 
   LightLayer& LightLayer::Get()
@@ -104,7 +95,7 @@ namespace moho
   bool LightLayer::Wanted()
   {
     if (ren_LightLayer <= 0) {
-      mPass = {}; // switched on again, it counts on the bounce call anew
+      mPass.Finish();
       mBuffer.Rest();
       return false;
     }
@@ -157,7 +148,7 @@ namespace moho
 
   bool LightLayer::BounceFollows()
   {
-    return mPass.CountsOnBounce() && ren_Terrain && graphics_Fidelity >= 2 && BounceLight::Get().JoinsLayer();
+    return ren_Terrain && graphics_Fidelity >= 2 && BounceLight::Get().JoinsLayer();
   }
 
   bool LightLayer::Start(
@@ -189,9 +180,7 @@ namespace moho
     const int height
   )
   {
-    if (!mPass.StartAmbient()) {
-      LogMissed();
-    }
+    mPass.Finish();
     const LightLayerOwner owner = LightLayerOwnerOf({true, DynamicLights::Get().JoinsLayer(), BounceFollows()});
     if (owner == LightLayerOwner::None) {
       mBuffer.Rest();
@@ -208,9 +197,6 @@ namespace moho
   {
     if (!Wanted() || !DynamicLights::Get().JoinsLayer()) {
       return false;
-    }
-    if (!mPass.StartLamps()) {
-      LogMissed();
     }
     if (mPass.HoldsAmbient()) {
       return mPass.Owner() == LightLayerOwner::Bounce;
@@ -238,11 +224,29 @@ namespace moho
     if (!Wanted()) {
       return false;
     }
-    const bool lightWaits = mPass.BounceCame();
+    const bool lightWaits = mPass.Owner() == LightLayerOwner::Bounce;
     if (!lightWaits) {
       mBuffer.Rest(); // bounce light draws itself
     }
     return lightWaits;
+  }
+
+  void LightLayer::EndView(
+    const GeomCamera3& camera,
+    const int x,
+    const int y,
+    const int width,
+    const int height
+  )
+  {
+    const LightLayerOwner owner = mPass.Owner();
+    if (mPass.HoldsAmbient()) {
+      Draw(camera, x, y, width, height, nullptr);
+    }
+    mPass.Finish();
+    if (owner == LightLayerOwner::Bounce && DynamicLights::Get().JoinsLayer()) {
+      DynamicLights::Get().Render(camera, x, y, width, height); // no copy of the frame here: blended onto it
+    }
   }
 
   scfa::gal::GpuBuffer* LightLayer::TakeLamps(

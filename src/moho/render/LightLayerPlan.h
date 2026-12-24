@@ -38,26 +38,12 @@ namespace moho
   }
 
   /**
-   * What waits for a later call of the view. The bounce call has conditions of its own the layer can't ask, so light
-   * waits for it only once it has come, and never again after a call that was counted on stayed out.
+   * What waits for a later call of the view. The bounce call has conditions of its own the layer can't ask; light that
+   * still waits when the view ends is drawn then (LightLayer::EndView).
    */
   class LightLayerPass
   {
   public:
-    /** Ambient light starts a view. False when the last view's light still waits: its call stayed out. */
-    bool StartAmbient() noexcept
-    {
-      return Restart();
-    }
-
-    /** The lamps are asked for a view, after its ambient light when that is on. False as StartAmbient. */
-    bool StartLamps() noexcept
-    {
-      const bool kept = !mLampsAsked || Restart();
-      mLampsAsked = true;
-      return kept;
-    }
-
     /** Ambient light waits for `owner`'s call. */
     void HoldAmbient(
       const LightLayerOwner owner
@@ -73,13 +59,6 @@ namespace moho
       mOwner = LightLayerOwner::Bounce;
     }
 
-    /** The bounce call came. True when light waits for it. */
-    bool BounceCame() noexcept
-    {
-      mBounceSeen = true;
-      return mOwner == LightLayerOwner::Bounce;
-    }
-
     /** The bounce call comes next. True when it puts lamps over a copy of the frame; else it only blends onto it. */
     [[nodiscard]] bool BounceNeedsFrameCopy(
       const bool lampsInView
@@ -93,7 +72,6 @@ namespace moho
     {
       mOwner = LightLayerOwner::None;
       mAmbient = false;
-      mLampsAsked = false;
     }
 
     [[nodiscard]] LightLayerOwner Owner() const noexcept
@@ -106,24 +84,8 @@ namespace moho
       return mAmbient;
     }
 
-    [[nodiscard]] bool CountsOnBounce() const noexcept
-    {
-      return mBounceSeen && !mBounceMissed;
-    }
-
   private:
-    bool Restart() noexcept
-    {
-      const bool missed = mOwner == LightLayerOwner::Bounce;
-      mBounceMissed = mBounceMissed || missed;
-      Finish();
-      return !missed;
-    }
-
     LightLayerOwner mOwner = LightLayerOwner::None;
     bool mAmbient = false;
-    bool mLampsAsked = false;
-    bool mBounceSeen = false;
-    bool mBounceMissed = false;
   };
 } // namespace moho
