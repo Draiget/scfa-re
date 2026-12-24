@@ -323,7 +323,6 @@ technique TWeatherSnow
     "TERRAIN_TESS_POINT TerrainTessVS(",
     "float4 TerrainTessFactors(",
     "float4 TerrainTessSurface(",
-    "float3 TerrainTessWorld(",
     "float TerrainTessFade(",
     "nearScales",
     "farScales",
@@ -363,13 +362,14 @@ technique TWeatherSnow
 static const float WeatherSnowTessThin = 0.04;
 static const float WeatherSnowTessDrift = 0.1;
 
-// How deep the snow lies at `world` on ground facing `n` (the heightfield triangle's own normal: no screen normals in a
-// domain shader); the sunlit share is taken as half.
-float WeatherSnowDepthAt(float3 world, float3 n)
+// How deep the snow lies at `world`, from the place alone: two triangles that share an edge must raise it alike, or a
+// hairline of bare ground opens between them. Level ground stands in for the slope (the pixel shader takes the snow
+// off slopes), and the sunlit share is taken as half.
+float WeatherSnowDepthAt(float3 world)
 {
     float drift;
     float fringe;
-    float cover = WeatherSnowCover(world, n, 0.5, WeatherGround.y, 0.1, drift, fringe);
+    float cover = WeatherSnowCover(world, float3(0, 1, 0), 0.5, WeatherGround.y, 0.1, drift, fringe);
     float distanceToEye = distance(world, CameraPosition.xyz);
     float near = saturate(1.0 - distanceToEye / 140.0);
     float lumps;
@@ -381,13 +381,8 @@ float WeatherSnowDepthAt(float3 world, float3 n)
 VS_OUTPUT WeatherSnowTessDS(float3 weights, TERRAIN_TESS_POINT a, TERRAIN_TESS_POINT b, TERRAIN_TESS_POINT c)
 {
     float4 surface = TerrainTessSurface(weights, a, b, c);
-    float3 pa = TerrainTessWorld(a.mPosition);
-    float3 pb = TerrainTessWorld(b.mPosition);
-    float3 pc = TerrainTessWorld(c.mPosition);
-    float3 facing = normalize(cross(pb - pa, pc - pa));
-    facing *= sign(facing.y);
     float4 position = surface;
-    position.y += WeatherSnowDepthAt(surface.xyz, facing);
+    position.y += WeatherSnowDepthAt(surface.xyz);
 
     VS_OUTPUT result;
     result.nearScales = float4(Stratum0AlbedoTile.x, Stratum1AlbedoTile.x, Stratum2AlbedoTile.x, Stratum3AlbedoTile.x);

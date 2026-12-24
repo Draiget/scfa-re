@@ -519,7 +519,6 @@ TEST(
        {"TerrainTessVS",
         "TerrainTessFactors",
         "TerrainTessSurface",
-        "TerrainTessWorld",
         "TerrainTessFade",
         "calculateHomogenousCoordinate",
         "ShadowMatrix",
