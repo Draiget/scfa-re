@@ -27,15 +27,24 @@
       "entries": [
         {
           "type": "new",
-          "text": "The launcher's status bar shows whether our servers are reached and how many of their game hosts are up; a click lists them."
+          "text": "The launcher's status bar shows whether our servers are reached and how many of their game hosts are up; a click lists them.",
+          "commits": [
+            "f5bf9f794"
+          ]
         },
         {
           "type": "new",
-          "text": "The launcher can list games on our own servers from any network."
+          "text": "The launcher can list games on our own servers from any network.",
+          "commits": [
+            "01d0f2bb2"
+          ]
         },
         {
           "type": "new",
-          "text": "A found match plays a sound, also when the game is minimized."
+          "text": "A found match plays a sound, also when the game is minimized.",
+          "commits": [
+            "0c8265bf8"
+          ]
         }
       ]
     },
@@ -44,15 +53,24 @@
       "entries": [
         {
           "type": "fixed",
-          "text": "Build mode's upgrade key (B, then U) now works on the Aeon and Seraphim T2 shield generators and the UEF and Cybran engineering stations."
+          "text": "Build mode's upgrade key (B, then U) now works on the Aeon and Seraphim T2 shield generators and the UEF and Cybran engineering stations.",
+          "commits": [
+            "1f27d4af9"
+          ]
         },
         {
           "type": "fixed",
-          "text": "Build mode (B, then a letter) now works with the UEF commander's or support commander's engineering drone selected."
+          "text": "Build mode (B, then a letter) now works with the UEF commander's or support commander's engineering drone selected.",
+          "commits": [
+            "9fc485d56"
+          ]
         },
         {
           "type": "fixed",
-          "text": "The two anti-aliasing options are named apart, and multisampling appears only on Direct3D 9, with the correct sample counts."
+          "text": "The two anti-aliasing options are named apart, and multisampling appears only on Direct3D 9, with the correct sample counts.",
+          "commits": [
+            "d097f18c8"
+          ]
         }
       ]
     },
@@ -61,15 +79,24 @@
       "entries": [
         {
           "type": "fixed",
-          "text": "The battle behind the menu no longer scrolls away when the mouse reaches the edge of the screen."
+          "text": "The battle behind the menu no longer scrolls away when the mouse reaches the edge of the screen.",
+          "commits": [
+            "f7731cde5"
+          ]
         },
         {
           "type": "changed",
-          "text": "Watching the background battle shows only the battle, and Esc returns to the menu."
+          "text": "Watching the background battle shows only the battle, and Esc returns to the menu.",
+          "commits": [
+            "8bfe40303"
+          ]
         },
         {
           "type": "fixed",
-          "text": "A stray orange \"Observer\" label no longer appears over the background battle."
+          "text": "A stray orange \"Observer\" label no longer appears over the background battle.",
+          "commits": [
+            "d5939a90e"
+          ]
         }
       ]
     }
