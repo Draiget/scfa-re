@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-24 · up to [`f243b71`](https://github.com/Draiget/scfa-re/commit/f243b718214140907711d853494dbc17a459f559) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
+On master, in no release yet. Last change 2026-12-25 · up to [`07b0821`](https://github.com/Draiget/scfa-re/commit/07b08212c0cd46521b0961a8f45f2b52c333d2da) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 145 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 81 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 201
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 145 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 83 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 201
 
 ## Speed
 
@@ -87,6 +87,7 @@ On master, in no release yet. Last change 2026-12-24 · up to [`f243b71`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> On phones and tablets the game runs a little faster with the Remastered UI look, as its glass panels cost less. [#1062](https://github.com/Draiget/scfa-re/pull/1062) <a href="https://github.com/Draiget/scfa-re/commit/4ce91e4e6" title="Commit 4ce91e4"><img src="badges/commit.svg" alt="commit 4ce91e4" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> On phones and tablets the dust and smoke of a large army slow the game down much less. [#1049](https://github.com/Draiget/scfa-re/pull/1049) <a href="https://github.com/Draiget/scfa-re/commit/500fc0329" title="Commit 500fc03"><img src="badges/commit.svg" alt="commit 500fc03" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> On phones and tablets the unit icons slow the game down less. [#1063](https://github.com/Draiget/scfa-re/pull/1063) <a href="https://github.com/Draiget/scfa-re/commit/1a24614a1" title="Commit 1a24614"><img src="badges/commit.svg" alt="commit 1a24614" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> At 4K, ray-traced ambient light, bounce light and the light of explosions together take up to a third less of the graphics card's time. <a href="https://github.com/Draiget/scfa-re/commit/07b08212c" title="Commit 07b0821"><img src="badges/commit.svg" alt="commit 07b0821" height="14" align="absmiddle"></a>
 
 ## Gameplay
 
@@ -441,6 +442,7 @@ On master, in no release yet. Last change 2026-12-24 · up to [`f243b71`](https:
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Added console variable ui_AssistConstructionOrders (default 0). [#1072](https://github.com/Draiget/scfa-re/pull/1072) <a href="https://github.com/Draiget/scfa-re/commit/f243b7182" title="Commit f243b71"><img src="badges/commit.svg" alt="commit f243b71" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> New console variables `ren_RayPoints` and `ren_RayPointsMax` set how many points ray-traced ambient light and bounce light trace on large views. <a href="https://github.com/Draiget/scfa-re/commit/2cc1de675" title="Commit 2cc1de6"><img src="badges/commit.svg" alt="commit 2cc1de6" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> New console variable `ren_TerrainStrataSkip` lets the ground read only the texture layers that show at a pixel. <a href="https://github.com/Draiget/scfa-re/commit/6d84e8435" title="Commit 6d84e84"><img src="badges/commit.svg" alt="commit 6d84e84" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> New console variable `ren_LightLayer`: 1 draws ray-traced ambient light, lamps and bounce light in one pass, 0 in a pass each. <a href="https://github.com/Draiget/scfa-re/commit/07b08212c" title="Commit 07b0821"><img src="badges/commit.svg" alt="commit 07b0821" height="14" align="absmiddle"></a>
 
 ## Other changes
 

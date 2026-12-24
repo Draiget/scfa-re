@@ -1,8 +1,8 @@
 {
   "version": "next",
-  "date": "2026-12-24",
+  "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "f243b718214140907711d853494dbc17a459f559",
+  "commit": "07b08212c0cd46521b0961a8f45f2b52c333d2da",
   "areas": [
     {
       "name": "Speed",
@@ -603,6 +603,13 @@
           ],
           "pulls": [
             1063
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "At 4K, ray-traced ambient light, bounce light and the light of explosions together take up to a third less of the graphics card's time.",
+          "commits": [
+            "07b08212c"
           ]
         }
       ]
@@ -3346,6 +3353,13 @@
           ],
           "pulls": [
             1072
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_LightLayer`: 1 draws ray-traced ambient light, lamps and bounce light in one pass, 0 in a pass each.",
+          "commits": [
+            "07b08212c"
           ]
         }
       ]
