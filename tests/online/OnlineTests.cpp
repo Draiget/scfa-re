@@ -13,14 +13,15 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <functional>
 #include <future>
-#include <fstream>
 #include <iterator>
 #include <mutex>
 #include <optional>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <cctype>
@@ -1666,6 +1667,8 @@ TEST(
   settings.testUniqueId = "test-uid";
   settings.version = "1.2.3";
   scfa::online::FafServerSession lobby(settings);
+  const auto first = lobby.Watch("101");
+  const auto never = lobby.Watch("999");
   lobby.Connect([] {
     return std::expected<std::string, std::string>("ACCESS");
   });
@@ -1680,6 +1683,8 @@ TEST(
     return ponged.load() && lobby.Games().size() == 5u;
   }));
   EXPECT_TRUE(lobby.GameListReady());
+  const auto second = lobby.Watch("105");
+  const auto open = lobby.Watch("104");
   const auto openRevision = lobby.OpenGamesRevision();
   const auto openGames = lobby.Games(true);
   ASSERT_EQ(openGames.size(), 3u); // 104, 106 and 107; 101 closed, 102 and 105 are playing
@@ -1727,6 +1732,17 @@ TEST(
   }));
   EXPECT_EQ(messages.front().String("command"), "welcome");
   EXPECT_EQ(messages.back().Get("uid")->text, "103");
+  // Two matches' own games: known after they closed, whether they were listed after Watch (101) or before (105).
+  ASSERT_TRUE(first->Get());
+  EXPECT_EQ(first->Get()->title, "One");
+  ASSERT_TRUE(second->Get());
+  EXPECT_EQ(second->Get()->title, "Four");
+  ASSERT_TRUE(second->Get()->playingSeconds);
+  EXPECT_LT(*second->Get()->playingSeconds, 10.0); // by the lobby's clock, as Games() has it
+  ASSERT_TRUE(open->Get());
+  EXPECT_EQ(open->Get()->state, "playing"); // the lobby's last word, not its first
+  EXPECT_FALSE(never->Get());
+  EXPECT_EQ(lobby.Watch("101"), first); // who watches the same game shares it
   EXPECT_GT(lobby.OpenGamesRevision(), openRevision);
   const auto remaining = lobby.Games(true);
   ASSERT_EQ(remaining.size(), 2u);
@@ -3445,6 +3461,186 @@ TEST(
   const std::lock_guard<std::mutex> lock(logLock);
   // That is said when the wait's time is over.
   EXPECT_EQ(log.find("may lack its end"), std::string::npos) << log;
+}
+
+namespace
+{
+  /** A game that sends `stream` to the relay at `port` and ends. */
+  void PlayGame(
+    const std::uint16_t port,
+    const std::string& stream
+  )
+  {
+    net::SocketHandle game = ConnectLocal(port);
+    ASSERT_NE(game, net::kInvalidSocket);
+    (void)net::SendAll(game, stream.data(), stream.size());
+    net::CloseSocket(game);
+  }
+} // namespace
+
+TEST(
+  OnlineReplayRelay,
+  KeepsTheRecordingWithoutHoldingTheUpload
+)
+{
+  EchoServer server(false, [](const std::string&) {
+    return std::vector<std::string>{};
+  });
+  scfa::online::ReplayRelaySettings settings;
+  settings.webSocketUrl = server.Url();
+  std::string kept;
+  bool keptWhole = false;
+  std::promise<void> disk;
+  scfa::online::ReplayRelay relay(settings);
+  relay.SetKeep([&, written = disk.get_future().share()](const std::string_view recording, const bool whole) {
+    kept = recording;
+    keptWhole = whole;
+    (void)written.wait_for(std::chrono::seconds(20)); // a disk that takes its time
+  });
+  const auto port = relay.Listen();
+  ASSERT_TRUE(port) << port.error();
+  // The first try finds no sign-in, so that the whole upload is still to do when the game's stream has ended.
+  relay.Start([tries = 0]() mutable -> std::expected<std::string, std::string> {
+    return tries++ == 0 ? std::expected<std::string, std::string>(std::unexpected(std::string("not yet"))) : "ACCESS";
+  });
+  const std::string opening = std::string("P/51/Tester") + '\0';
+  const std::string recording = std::string("Supreme Commander") + '\0' + std::string(100000, 'r');
+  PlayGame(*port, opening + recording);
+  EXPECT_TRUE(WaitUntil([&] {
+    return server.ReceivedBinary().size() >= opening.size() + recording.size();
+  }));
+  EXPECT_FALSE(relay.Ended());
+  disk.set_value();
+  ASSERT_TRUE(relay.Finish(std::chrono::seconds(20)));
+  EXPECT_TRUE(relay.Ended());
+  EXPECT_EQ(kept, recording); // what the game would write to a file: no opening
+  EXPECT_TRUE(keptWhole);
+}
+
+TEST(
+  OnlineReplayRelay,
+  KeepsTheRecordingThatFafDoesNotTake
+)
+{
+  scfa::online::ReplayRelaySettings settings;
+  settings.webSocketUrl = "ws://127.0.0.1:1"; // nobody listens
+  std::promise<std::string> kept;
+  scfa::online::ReplayRelay relay(settings);
+  relay.SetKeep([&kept](const std::string_view recording, bool) {
+    kept.set_value(std::string(recording));
+  });
+  const auto port = relay.Listen();
+  ASSERT_TRUE(port) << port.error();
+  relay.Start({});
+  PlayGame(*port, std::string("P/51/Tester") + '\0' + "a recording");
+  auto recording = kept.get_future();
+  ASSERT_EQ(recording.wait_for(std::chrono::seconds(20)), std::future_status::ready);
+  EXPECT_EQ(recording.get(), "a recording");
+  EXPECT_FALSE(relay.Ended()); // it goes on trying to send
+  relay.Stop();
+  EXPECT_TRUE(relay.Ended());
+  EXPECT_FALSE(relay.Finish(std::chrono::milliseconds(0)));
+}
+
+TEST(
+  OnlineReplayRelay,
+  KeepsNothingOfAGameThatNeverBegan
+)
+{
+  scfa::online::ReplayRelaySettings settings;
+  settings.webSocketUrl = "ws://127.0.0.1:1";
+  std::atomic<bool> kept{false};
+  scfa::online::ReplayRelay relay(settings);
+  relay.SetKeep([&kept](std::string_view, bool) {
+    kept = true;
+  });
+  const auto port = relay.Listen();
+  ASSERT_TRUE(port) << port.error();
+  relay.Start({});
+  PlayGame(*port, std::string("P/51/Tester") + '\0');
+  EXPECT_TRUE(WaitUntil([&] {
+    return relay.BytesFromGame() == 12u;
+  }));
+  relay.Stop();
+  EXPECT_FALSE(kept.load());
+}
+
+TEST(
+  OnlineReplayRelay,
+  KeepsWhatTheGameSentWhileTheUploadStood
+)
+{
+  scfa::online::ReplayRelaySettings settings;
+  settings.webSocketUrl = "ws://127.0.0.1:1";
+  std::string kept;
+  bool keptWhole = false;
+  std::promise<void> asked;
+  std::promise<void> answer;
+  scfa::online::ReplayRelay relay(settings);
+  relay.SetKeep([&](const std::string_view recording, const bool whole) {
+    kept = recording;
+    keptWhole = whole;
+  });
+  const auto port = relay.Listen();
+  ASSERT_TRUE(port) << port.error();
+  // The upload stands at its first step, as with a service that doesn't answer.
+  relay.Start(
+    [&asked,
+     released = answer.get_future().share(),
+     first = true]() mutable -> std::expected<std::string, std::string> {
+    if (std::exchange(first, false)) {
+      asked.set_value();
+      (void)released.wait_for(std::chrono::seconds(20));
+    }
+    return std::unexpected(std::string("no answer"));
+  }
+  );
+  const std::string opening = std::string("P/51/Tester") + '\0';
+  net::SocketHandle game = ConnectLocal(*port);
+  ASSERT_NE(game, net::kInvalidSocket);
+  ASSERT_TRUE(net::SendAll(game, opening.data(), opening.size()));
+  ASSERT_EQ(asked.get_future().wait_for(std::chrono::seconds(20)), std::future_status::ready);
+  const std::string recording(20000, 'r'); // the rest of the game, which nobody reads yet
+  ASSERT_TRUE(net::SendAll(game, recording.data(), recording.size()));
+  net::CloseSocket(game);
+  auto signedOut = std::async(std::launch::async, [&relay] {
+    relay.Stop();
+  });
+  std::this_thread::sleep_for(std::chrono::milliseconds(200)); // it has begun and waits for the upload's step
+  answer.set_value();
+  signedOut.get();
+  EXPECT_EQ(kept, recording);
+  EXPECT_TRUE(keptWhole);
+}
+
+TEST(
+  OnlineReplayRelay,
+  SaysWhenTheRecordingWasCut
+)
+{
+  scfa::online::ReplayRelaySettings settings;
+  settings.webSocketUrl = "ws://127.0.0.1:1";
+  std::string kept;
+  bool keptWhole = true;
+  scfa::online::ReplayRelay relay(settings);
+  relay.SetKeep([&](const std::string_view recording, const bool whole) {
+    kept = recording;
+    keptWhole = whole;
+  });
+  const auto port = relay.Listen();
+  ASSERT_TRUE(port) << port.error();
+  relay.Start({});
+  const std::string stream = std::string("P/51/Tester") + '\0' + "a part";
+  net::SocketHandle game = ConnectLocal(*port);
+  ASSERT_NE(game, net::kInvalidSocket);
+  (void)net::SendAll(game, stream.data(), stream.size());
+  EXPECT_TRUE(WaitUntil([&] {
+    return relay.BytesFromGame() == stream.size();
+  }));
+  relay.Stop(); // the player quits in the middle of the game
+  net::CloseSocket(game);
+  EXPECT_EQ(kept, "a part");
+  EXPECT_FALSE(keptWhole);
 }
 
 namespace
