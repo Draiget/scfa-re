@@ -160,6 +160,9 @@ namespace moho
     fa::string mLocalName;
     std::vector<SLaunchClient> mRemotes;
   };
+  /** The armies players and AIs can have on a map, one for each start spot: its scenario's "FFA" team. */
+  [[nodiscard]] fa::vector<fa::string> ScenarioArmies(const LuaPlus::LuaObject& scenarioInfo);
+
   /** The game speed a launch asks for, as `CMatchLobby::LaunchGame` reads `GameOptions.GameSpeed`. */
   struct SLaunchSpeed
   {

@@ -2252,7 +2252,10 @@ TEST(
         SRoomSignal{ERoomSignal::ConnectToPeer, 0, 0x7FFFFFFF, "Cy", ""},
         SRoomSignal{ERoomSignal::DisconnectFromPeer, 0, 1003, "", ""},
         SRoomSignal{ERoomSignal::LaunchRefused, 0, 0, "", "the map"},
-        SRoomSignal{ERoomSignal::Launching, 0, 0, "", ""}}) {
+        SRoomSignal{ERoomSignal::Launching, 0, 0, "", ""},
+        SRoomSignal{ERoomSignal::MapTaken, 0, 0, "", "/maps/y/y_scenario.lua"},
+        SRoomSignal{ERoomSignal::MapRefused, 0, 0, "", "y isn't a skirmish map"},
+        SRoomSignal{ERoomSignal::Notice, 0, 0, "", "a line"}}) {
     const SRoomSignal back = Decoded(scfa::remote::net::EncodeRoomSignal(signal));
     EXPECT_EQ(back.kind, signal.kind);
     EXPECT_EQ(back.flags, signal.flags);
@@ -2269,10 +2272,63 @@ TEST(
   bytes.pop_back();
   EXPECT_FALSE(scfa::remote::net::DecodeRoomSignal(bytes, out)); // cut short
   bytes = scfa::remote::net::EncodeRoomSignal(SRoomSignal{ERoomSignal::Join, 0, 1001, "Bo", "Ann"});
-  bytes[0] = 9u;
+  bytes[0] = std::to_underlying(ERoomSignal::Notice) + 1u;
   EXPECT_FALSE(scfa::remote::net::DecodeRoomSignal(bytes, out));         // no such kind
   const std::vector<std::uint8_t> longName = {2u, 0u, 1u, 0x81u, 0x02u}; // a 257-byte name
   EXPECT_FALSE(scfa::remote::net::DecodeRoomSignal(longName, out));
+}
+
+// The map a player-hosted lobby's host picks, to the server.
+TEST(
+  RoomSignals,
+  AMapPickIsItsKindThenTheScenario
+)
+{
+  const std::string scenario = "/maps/open_palms/open_palms_scenario.lua";
+  const std::vector<std::uint8_t> message = scfa::remote::net::EncodeMapPick(scenario);
+  EXPECT_EQ(message.front(), scfa::remote::net::kLobbyMapPick);
+  std::string back;
+  ASSERT_TRUE(scfa::remote::net::IsMapPick(message, back));
+  EXPECT_EQ(back, scenario);
+  std::span<const std::uint8_t> configuration;
+  EXPECT_FALSE(scfa::remote::net::IsLaunchRequest(message, configuration));
+  EXPECT_FALSE(scfa::remote::net::IsMapPick(scfa::remote::net::EncodeMapPick(""), back));
+  EXPECT_FALSE(
+    scfa::remote::net::IsMapPick(
+      scfa::remote::net::EncodeMapPick(std::string(scfa::remote::net::kLobbySignalMaxText + 1u, 'x')), back
+    )
+  );
+  EXPECT_FALSE(scfa::remote::net::IsMapPick(scfa::remote::net::EncodeLaunchRequest(message), back));
+}
+
+// The server runs the scenario file a host names, so only a map's own is one.
+TEST(
+  RoomSignals,
+  AMapsFolderComesFromItsScenarioOnly
+)
+{
+  using scfa::remote::net::MapFolderOf;
+  EXPECT_EQ(MapFolderOf("/maps/scmp_009/scmp_009_scenario.lua"), "scmp_009");
+  EXPECT_EQ(MapFolderOf("/Maps/SCMP_009/SCMP_009_Scenario.lua"), "SCMP_009");
+  EXPECT_EQ(MapFolderOf("/maps/my map.v0003/my map_scenario.lua"), "my map.v0003");
+  for (const std::string path :
+       {"",
+        "/maps/",
+        "/maps/scmp_009",
+        "/maps/scmp_009/",
+        "/maps/scmp_009_scenario.lua",
+        "/maps/scmp_009/scmp_009_script.lua",
+        "/maps/scmp_009/_scenario.lua",
+        "/maps//x_scenario.lua",
+        "/maps/../x_scenario.lua",
+        "/maps/a/../x_scenario.lua",
+        "/maps/a/b/x_scenario.lua",
+        "/maps/a\\..\\b/x_scenario.lua",
+        "/maps/c:/x_scenario.lua",
+        "/lua/a/x_scenario.lua",
+        "maps/a/x_scenario.lua"}) {
+    EXPECT_EQ(MapFolderOf(path), "") << path;
+  }
 }
 
 TEST(
@@ -2333,6 +2389,24 @@ TEST(
   EXPECT_TRUE(signaller.HostLeft());
   EXPECT_EQ(signaller.Host(), 0);
   EXPECT_TRUE(out.empty());
+}
+
+// The host picked another map (--host-maps), then went: who hosts next starts the lobby on that map.
+TEST(
+  RoomSignaller,
+  TheNextHostStartsOnTheMapPicked
+)
+{
+  CRoomSignaller signaller("/maps/m/m_scenario.lua");
+  signaller.AddParticipant(1001, "Ann");
+  signaller.AddParticipant(1002, "Bo");
+  std::vector<CRoomSignaller::SOutgoing> out;
+  signaller.OnJoined(1001, out);
+  signaller.OnJoined(1002, out);
+  signaller.SetScenario("/maps/n/n_scenario.lua");
+  out.clear();
+  signaller.OnLeft(1001, out);
+  EXPECT_EQ(SignalsTo(out, 1002), (std::vector<std::string>{"1 0 Bo /maps/n/n_scenario.lua"}));
 }
 
 // Plan WPR.50: logical-host succession.
@@ -2969,6 +3043,73 @@ TEST(
   withMods.allowSimMods = true;
   EXPECT_EQ(CheckLaunch(SLaunchFacts{match.scenario, {1001, 1002}, 1}, withMods), "");
   EXPECT_NE(CheckLaunch(SLaunchFacts{match.scenario, {1001, 1003}, 1}, withMods).find("slots"), std::string::npos);
+}
+
+// Where the host may pick the map (--host-maps), another than the match's launches when the server can play it.
+TEST(
+  LaunchCheck,
+  AnotherMapWhereTheHostMayPick
+)
+{
+  using scfa::server::CheckLaunch;
+  using scfa::server::CheckMap;
+  using scfa::server::SLaunchFacts;
+  using scfa::server::SMapFacts;
+  SLaunchFacts match{"/maps/SCMP_009/SCMP_009_scenario.lua", {1001, 1002, 1003}, 0};
+  match.minHumans = 2;
+  SLaunchFacts asked{"/maps/duel/duel_scenario.lua", {1001, 1002}, 0};
+  asked.lastSlot = 2;
+
+  // No facts of the map: the host may not pick one (an organiser's match, tools/cmd/server-host).
+  EXPECT_NE(CheckLaunch(asked, match).find("stays on the map it was opened on"), std::string::npos);
+
+  asked.map = SMapFacts{"Duel", true, "skirmish", 2};
+  EXPECT_EQ(CheckLaunch(asked, match), "");
+  // The other rules hold on it as on the match's own.
+  SLaunchFacts alone = asked;
+  alone.humans = {1001};
+  EXPECT_NE(CheckLaunch(alone, match).find("enough"), std::string::npos);
+  SLaunchFacts stranger = asked;
+  stranger.humans = {1001, 4242};
+  EXPECT_NE(CheckLaunch(stranger, match).find("uid 4242"), std::string::npos);
+  SLaunchFacts mods = asked;
+  mods.gameMods = 1;
+  EXPECT_NE(CheckLaunch(mods, match).find("sim mods"), std::string::npos);
+
+  // A map that isn't here, one that is no skirmish map, one with too few start spots; each named, at the pick (no
+  // slots yet) as at the launch.
+  SLaunchFacts pick;
+  pick.scenario = asked.scenario;
+  pick.map = SMapFacts{"duel", false, "", 0};
+  EXPECT_EQ(CheckMap(pick, match), "the server doesn't have the map duel, or can't read it");
+  pick.map = SMapFacts{"Black Day", true, "campaign", 4};
+  EXPECT_EQ(CheckMap(pick, match), "Black Day isn't a skirmish map");
+  pick.map = SMapFacts{"Alone", true, "skirmish", 1};
+  EXPECT_EQ(CheckMap(pick, match), "Alone has 1 start spot, and the game needs at least 2 players");
+  pick.map = SMapFacts{"Duel", true, "skirmish", 2};
+  EXPECT_EQ(CheckMap(pick, match), "");
+  asked.lastSlot = 3; // an AI in slot 3
+  EXPECT_EQ(CheckLaunch(asked, match), "Duel has 2 start spots, and somebody is in slot 3");
+
+  // The match's own map needs no facts, case aside.
+  pick.scenario = "/maps/scmp_009/scmp_009_scenario.lua";
+  pick.map.reset();
+  EXPECT_EQ(CheckMap(pick, match), "");
+}
+
+// FAF's lobby makes observers of the players past the new map's slots, and a server's game has none.
+TEST(
+  LaunchCheck,
+  TheHostHearsWhenNotEverybodyCanPlay
+)
+{
+  const scfa::server::SMapFacts duel{"Duel", true, "skirmish", 2};
+  EXPECT_EQ(scfa::server::SpotsNotice(duel, 1), "");
+  EXPECT_EQ(scfa::server::SpotsNotice(duel, 2), "");
+  EXPECT_EQ(
+    scfa::server::SpotsNotice(duel, 3),
+    "Duel has 2 start spots for the 3 players in the lobby; whoever has no slot at the launch is out of the game"
+  );
 }
 
 // A launch may leave the match's seats empty (the map's slots decide), down to MatchRules.MinPlayers.

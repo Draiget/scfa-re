@@ -18,6 +18,7 @@
 #include "scfa/core/containers/String.h"
 #include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
+#include "moho/app/OnlineLauncher.h"
 #include "moho/app/WinApp.h"
 #include "moho/console/CConCommand.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
@@ -495,6 +496,20 @@ namespace
           return;
         }
       }
+      LuaPlus::LuaFunction<void> addChatText(LobbyMethod("AddChatText"));
+      addChatText(text.c_str());
+      return;
+    }
+    case ERoomSignal::MapTaken: {
+      scfa::Logf("SERVER LOBBY: the game is on the map \"%s\" now.", signal.text.c_str());
+      moho::ONLINE_HostedMapChanged(signal.text); // the listing, when this game started the server
+      return;
+    }
+    case ERoomSignal::MapRefused:
+    case ERoomSignal::Notice: {
+      const std::string text =
+        (signal.kind == ERoomSignal::MapRefused ? "The game server can't play this map: " : "") + signal.text + ".";
+      scfa::Logf("SERVER LOBBY: %s", text.c_str());
       LuaPlus::LuaFunction<void> addChatText(LobbyMethod("AddChatText"));
       addChatText(text.c_str());
       return;

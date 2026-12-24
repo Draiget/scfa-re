@@ -28,6 +28,15 @@ In the launcher's Create game window, "On my PC" (shown when a master server ans
 
 Other players see the game in the launcher's games list and join it there: their game claims a seat from the master (with the code, if the game has one) and connects with the join line it gets. The listing is renewed every 5 seconds while the lobby waits and every heartbeat once the game runs, and is taken off when the server ends.
 
+The host can change the map while the lobby is open, as in any lobby (the server runs with `--host-maps`, [SWITCHES.md](../reference/SWITCHES.md)). The host's game tells the server each map its lobby changes to:
+
+- When the server can play it, the game is on that map. The list shows it from the next renewal on, and a host that takes over starts its lobby with it. A map the host downloaded or generated after the server had started is mounted when it is picked.
+- When it can't (it doesn't have the map, it is no skirmish map, it has too few start spots), the host's lobby says so and why at once. A launch with it is refused with the same reason.
+
+The seats stay as the game was opened with. A game opened for two players takes two on a larger map too, and one opened for eight goes on offering all its seats in the list on a map for two. FAF's lobby makes observers of the players past the new map's slots, and a server's game has no observers from the lobby: whoever has no slot at the launch is out of the game. The host's lobby says so when more players are in it than the map has start spots.
+
+When the lobby's time runs out without a launch, the players who are in start on the picked map, or on the one the game was opened on when they are too many for it. A game that goes on from a save is played on the save's map.
+
 The host's router has to let UDP port 27300 through to the host's PC. The game asks it to (`net_PortMapping`); a router with UPnP or NAT-PMP turned off needs a port forward made by hand. While the game server starts, the launcher's footer says what the check found (`FafOnline_HostedGame().reach`, `reachCause` and `reachPort`, worded in the player's language), and the log has an `ONLINE: hosted game:` line for each answer:
 
 | `reach` | What it means |

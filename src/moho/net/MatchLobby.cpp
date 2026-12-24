@@ -2883,6 +2883,19 @@ void CMatchLobby::BroadcastScriptData(
     throw std::runtime_error("CLobby::BroadcastScriptData(): could not encode the message.");
   }
   BroadcastMessage(msg);
+#if SCFA_SERVER_MODE
+  // Added in our engine implementation, server mode: the map the host's lobby changes to (lobby.lua's SetGameOptions
+  // tells the players here) goes to the server too, which says at once when it can't play it, not at the launch.
+  if (scfa::remote::ServerSessionUid() != 0 && peerConnection == nullptr) {
+    const LuaPlus::LuaObject type = dat["Type"];
+    const LuaPlus::LuaObject options = dat["Options"];
+    if (type.IsString() && std::strcmp(type.GetString(), "GameOptions") == 0 && options.IsTable()) {
+      if (const LuaPlus::LuaObject scenario = options["ScenarioFile"]; scenario.IsString()) {
+        (void)scfa::remote::SendServerMapPick(scenario.GetString());
+      }
+    }
+  }
+#endif
 }
 
 /**

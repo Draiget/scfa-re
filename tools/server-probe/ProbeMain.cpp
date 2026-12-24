@@ -351,6 +351,8 @@ namespace
     // configuration (the host's `CMatchLobby::LaunchGame` sends what FAF's lobby built).
     std::string lobbyLaunch;
     double lobbyLaunchAt = -1.0;
+    // As the host's game says which map its lobby changes to (`kLobbyMapPick`): when, and the scenario file.
+    std::vector<std::pair<double, std::string>> lobbyMaps;
     // Plan WPR.49: as a logical host would: change game options (`key=value,...`, FAF lobby.lua's
     // `{Type = 'GameOptions', Options = {...}}` broadcast) and eject a participant (`LOBMSG_Rejected`, as
     // `CMatchLobby::KickPeer` sends), each to `--lobby-say-to` at a time.
@@ -524,6 +526,14 @@ namespace
         out.lobbyLaunch = value;
       } else if (name == "--lobby-launch-at") {
         out.lobbyLaunchAt = Argument(value);
+      } else if (name == "--lobby-map") {
+        const std::string pick = value;
+        const std::size_t colon = pick.find(':');
+        if (colon == std::string::npos) {
+          std::println(stderr, "--lobby-map takes <s>:<scenario>, not {}", pick);
+          return false;
+        }
+        out.lobbyMaps.emplace_back(Argument(pick.substr(0, colon).c_str()), pick.substr(colon + 1));
       } else if (name == "--lobby-options") {
         out.lobbyOptions = value;
       } else if (name == "--lobby-player-options") {
@@ -1542,6 +1552,15 @@ namespace
       case ERoomSignal::Launching:
         std::println("probe {}: {:.1f} s: lobby: the server is starting the match", uid, elapsed);
         break;
+      case ERoomSignal::MapTaken:
+        std::println("probe {}: {:.1f} s: lobby: the map is {} now", uid, elapsed, signal.text);
+        break;
+      case ERoomSignal::MapRefused:
+        std::println("probe {}: {:.1f} s: lobby: map refused: {}", uid, elapsed, signal.text);
+        break;
+      case ERoomSignal::Notice:
+        std::println("probe {}: {:.1f} s: lobby: told: {}", uid, elapsed, signal.text);
+        break;
       }
       return;
     }
@@ -1696,7 +1715,8 @@ int main(
       "[--attack-hidden-at <s> --hidden-id <id>] [--fuzz-at <s> [--fuzz-count <n>]] [--flood-at <s>] "
       "[--break-alliance-at <s> --break-with <army>] [--save-views <file>] [--no-view-compression] [--damage-at <s>] "
       "[--lobby-name <name> [--lobby-say-to <uid> --lobby-say-at <s>] [--lobby-launch <match.lua> --lobby-launch-at "
-      "<s>] [--lobby-options <key=value,...> --lobby-options-at <s>] [--lobby-player-options <key=value,...> "
+      "<s>] [--lobby-map <s>:<scenario>]... "
+      "[--lobby-options <key=value,...> --lobby-options-at <s>] [--lobby-player-options <key=value,...> "
       "--lobby-player-options-at <s> [--lobby-player-options-then <key=value,...> --lobby-player-options-then-at <s>]] "
       "[--lobby-request <Type> --lobby-request-at <s>] [--lobby-assign-slot <n> "
       "--lobby-assign-at <s>] [--lobby-eject-at <s>] [--lobby-established-at <s>]] [--speed-limit <step> "
@@ -2219,6 +2239,18 @@ int main(
       if (!options.noLoad && joins == 1u) {
         const auto kind = static_cast<std::uint8_t>(ESeatMessage::Loaded);
         (void)link.SendReliable(&kind, 1u);
+      }
+    }
+    for (auto& [at, scenario] : options.lobbyMaps) {
+      if (Due(at, elapsed)) {
+        const std::vector<std::uint8_t> message = scfa::remote::net::EncodeMapPick(scenario);
+        std::vector<std::uint8_t> frame;
+        scfa::remote::net::ByteWriter writer(frame);
+        writer.Byte(static_cast<std::uint8_t>(ESeatMessage::Lobby));
+        writer.Varint(0u);
+        writer.Bytes(message.data(), message.size());
+        (void)link.SendReliable(frame.data(), frame.size());
+        std::println("probe {}: {:.1f} s: lobby: picked the map {}", options.uid, elapsed, scenario);
       }
     }
     if (Due(options.lobbyLaunchAt, elapsed) && !options.lobbyLaunch.empty()) {
