@@ -237,7 +237,7 @@ namespace
     AllowUndoMovesToFindersTrash
   )
   {
-    const std::string own = MakeFile("Documents/savegames/Player/scfa-re test " + std::to_string(::getpid()), "save");
+    const std::string own = MakeFile("Documents/savegames/Player/scfa-re file " + std::to_string(::getpid()), "save");
     const std::string there = platform::posix::MoveToSystemTrash(own);
     EXPECT_FALSE(fs::exists(own));
     EXPECT_NE(there.find("/.Trash"), std::string::npos) << there; // ~/.Trash, or /Volumes/<disk>/.Trashes
@@ -245,7 +245,7 @@ namespace
     fs::remove(there, refused);
     EXPECT_EQ(platform::posix::MoveToSystemTrash(own), ""); // it is gone
 
-    const std::string save = MakeFile("Documents/savegames/Player/scfa-re test " + std::to_string(::getpid()), "save");
+    const std::string save = MakeFile("Documents/savegames/Player/scfa-re file " + std::to_string(::getpid()), "save");
     EXPECT_EQ(DeleteW({Wide(save)}, kQuiet | FOF_ALLOWUNDO), 0);
     EXPECT_FALSE(fs::exists(save));
     EXPECT_FALSE(fs::exists(Trash()));
