@@ -28,6 +28,7 @@
 #include "moho/render/d3d/CD3DEffectTechnique.h"
 #include "moho/render/d3d/CD3DVertexFormat.h"
 #include "moho/render/d3d/RD3DTextureResource.h"
+#include "moho/render/environment/Environment.h"
 #include "moho/resource/CResourceWatcher.h"
 #include "moho/resource/ResourceManager.h"
 #include "moho/sim/MapFileLimits.h"
@@ -252,7 +253,7 @@ namespace moho
   {
     Reset();
 
-    reader.ReadExact(mDomeOrigin);
+    mDomeOrigin = reader.ReadFloats<moho::math::Vector3f>();
     reader.ReadExact(mDomeShapeParams.x);
     reader.ReadExact(mDomeShapeParams.y);
     reader.ReadExact(mDomeShapeParams.z);
@@ -264,8 +265,8 @@ namespace moho
       mHeight = kDefaultDomeHeight;
     }
     reader.ReadExact(mHorizonSize);
-    reader.ReadExact(mHorizonColor);
-    reader.ReadExact(mSkyColor);
+    mHorizonColor = reader.ReadFloats<moho::math::Vector3f>();
+    mSkyColor = reader.ReadFloats<moho::math::Vector3f>();
     reader.ReadExact(mHorizonBlend);
 
     fa::string scratch;
@@ -322,15 +323,15 @@ namespace moho
     scfa::BinaryWriter& writer
   )
   {
-    writer.Write(&mDomeOrigin, sizeof(mDomeOrigin));
+    writer.WriteFloats(mDomeOrigin);
     writer.Write(mDomeShapeParams.x);
     writer.Write(mDomeShapeParams.y);
     writer.Write(mDomeShapeParams.z);
     writer.Write(mWidth);
     writer.Write(mHeight);
     writer.Write(mHorizonSize);
-    writer.Write(&mHorizonColor, sizeof(mHorizonColor));
-    writer.Write(&mSkyColor, sizeof(mSkyColor));
+    writer.WriteFloats(mHorizonColor);
+    writer.WriteFloats(mSkyColor);
     writer.Write(mHorizonBlend);
 
     writer.WriteString(mAtmosphereTexPath);
@@ -712,8 +713,12 @@ namespace moho
     effect->GetVariable("viewProjMatrix")->SetMatrix4x4(&cam.viewProjection);
     effect->GetVariable("horizonBegin")->SetFloat(mDomeShapeParams.x);
     effect->GetVariable("horizonEnd")->SetFloat(mHorizonSize + mDomeShapeParams.x);
-    effect->GetVariable("horizonColor")->SetValue(&mHorizonColor, sizeof(mHorizonColor));
-    effect->GetVariable("skyColor")->SetValue(&mSkyColor, sizeof(mSkyColor));
+    // Added in our engine implementation (docs/modding/MAP_ENVIRONMENT.md): the sky takes the hour's light too.
+    const float* const hour = Environment::Get().DisplayTint();
+    const float horizonColor[3] = {mHorizonColor.x * hour[0], mHorizonColor.y * hour[1], mHorizonColor.z * hour[2]};
+    const float skyColor[3] = {mSkyColor.x * hour[0], mSkyColor.y * hour[1], mSkyColor.z * hour[2]};
+    effect->GetVariable("horizonColor")->SetValue(horizonColor, sizeof(horizonColor));
+    effect->GetVariable("skyColor")->SetValue(skyColor, sizeof(skyColor));
     effect->GetVariable("horizonLookup")->SetTexture(mHorizonLookupTex);
 
     RenderDomeUsing(technique);
@@ -740,7 +745,9 @@ namespace moho
     effect->GetVariable("viewPosition")->SetValue(viewPosition, sizeof(viewPosition));
     effect->GetVariable("viewProjMatrix")->SetMatrix4x4(&cam.viewProjection);
     effect->GetVariable("cirrusMultiplier")->SetFloat(mCirrusMultiplier);
-    effect->GetVariable("cirrusColor")->SetValue(&mCirrusColor_R, 3 * sizeof(float));
+    const float* const hour = Environment::Get().DisplayTint();
+    const float cirrusColor[3] = {mCirrusColor_R * hour[0], mCirrusColor_G * hour[1], mCirrusColor_B * hour[2]};
+    effect->GetVariable("cirrusColor")->SetValue(cirrusColor, sizeof(cirrusColor));
     effect->GetVariable("cirrusTexture")->SetTexture(mCirrusTex);
     effect->GetVariable("aCirrus")->SetValue(mCirrusData, sizeof(mCirrusData));
 

@@ -5347,6 +5347,20 @@
   {
    "state": "sim",
    "class": null,
+   "name": "ResetEnvironment",
+   "help": "ResetEnvironment() - takes back everything SetEnvironment asked on this side.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [],
+   "signature": "help",
+   "text": "Takes back everything the sim's scripts asked with `SetEnvironment`: the map's environment file and the defaults show again.",
+   "warning": "Visual only, and not stored in a saved game: a script that needs it after loading asks again. In a game hosted on a dedicated server the sim's scripts run on the server and the call does not reach the players; the map's environment file does.",
+   "file": "src/moho/render/environment/EnvironmentLua.cpp"
+  },
+  {
+   "state": "sim",
+   "class": null,
    "name": "SelectedUnit",
    "help": "unit = SelectedUnit() -- Returns the currently selected unit. For use at the lua console, so you can call Lua methods on a unit.",
    "origin": "game",
@@ -5689,6 +5703,27 @@
    "returns": [],
    "signature": "faf",
    "file": "src/moho/sim/SimLuaSetters.cpp"
+  },
+  {
+   "state": "sim",
+   "class": null,
+   "name": "SetEnvironment",
+   "help": "SetEnvironment(table) - asks for a time of day, weather, fog and exposure, laid over what was asked before: { time = { cycle, hour, dayMinutes, dayShare, nightLight, nightColor, duskColor }, weather = { kind, amount, ramp, programme, loopMinutes }, fog = { density, height, color, dawn, haze }, exposure = { bias, key } }. Visual only; the player's options decide what of it shows.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "environment",
+     "type": "table",
+     "text": "an environment table; every section and field is optional: `time = { cycle, hour, dayMinutes, dayShare, nightLight, nightColor, duskColor }`, `weather = { kind, amount, ramp, programme, loopMinutes }`, `fog = { density, height, color, dawn, haze }`, `exposure = { bias, key }`. The fields are described in [Map environment](../../modding/MAP_ENVIRONMENT.md)"
+    }
+   ],
+   "returns": [],
+   "signature": "notes",
+   "text": "Asks for a time of day, weather, fog and exposure for every player, laid over what the map's environment file says and over what the sim's scripts asked before, so a call can change one thing and leave the rest. The player's options decide what of it shows. A value the engine cannot use is named in the log and the rest of the table is used.",
+   "example": "-- Night falls when the mission's second part begins.\nSetEnvironment({ time = { cycle = false, hour = 23 }, weather = { kind = 'storm' } })",
+   "warning": "Visual only, and not stored in a saved game: a script that needs it after loading asks again. In a game hosted on a dedicated server the sim's scripts run on the server and the call does not reach the players; the map's environment file does.",
+   "file": "src/moho/render/environment/EnvironmentLua.cpp"
   },
   {
    "state": "sim",
@@ -16473,14 +16508,14 @@
    "state": "user",
    "class": null,
    "name": "FafLibrary_InstallMap",
-   "help": "number FafLibrary_InstallMap{url=, name=, forGame=} - downloads a map from FAF's vault into the maps folder, mounted at once.",
+   "help": "number FafLibrary_InstallMap{url=, name=, forGame=} - downloads a map from FAF's vault into the maps folder, mounted at once; without a url, the map in the folder `name`.",
    "origin": "scfa-re",
    "since": "2026.11.016",
    "arguments": [
     {
      "name": "options",
      "type": "table",
-     "text": "`url` (on FAF's content server), `name` and `forGame`"
+     "text": "`url` (on FAF's content server; without it, the map in the folder `name`), `name` and `forGame`"
     }
    ],
    "returns": [
@@ -16933,6 +16968,24 @@
      "text": "the job's number for `FafLibrary_Job`"
     }
    ],
+   "signature": "notes",
+   "file": "src/moho/app/LauncherLibrary.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "FafLibrary_StopJob",
+   "help": "FafLibrary_StopJob(id: number) - ends a download or a generated map's making that nobody wants any more.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "id",
+     "type": "number",
+     "text": "a job's number; it soon ends as `'failed'` with the message `stopped`, which `FafLibrary_Job` says as for any other. What came of a download is kept, and the next one of the same file goes on from it"
+    }
+   ],
+   "returns": [],
    "signature": "notes",
    "file": "src/moho/app/LauncherLibrary.cpp"
   },
@@ -18595,6 +18648,26 @@
    "example": "local info = rawget(_G, 'GetEngineInfo') and GetEngineInfo()\nif info then\n    LOG('running on ' .. info.Name .. ' ' .. info.Version)\nend",
    "example_text": "The function does not exist on the original executable, so a mod that runs on both looks it up first.",
    "file": "src/moho/sim/UserLuaSession.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "GetEnvironment",
+   "help": "table GetEnvironment() - the hour, daylight, weather, fog and exposure being drawn now, whether the map has an environment file, and what the map and the scripts ask (asked).",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "name": "environment",
+     "type": "table",
+     "text": "`hour` (the hour of the day, 12 while no day runs), `timeRuns`, `daylight` (1 in full day, 0 in full night), `night`, `weather` (`'clear'`, `'rain'`, `'snow'` or `'storm'`, after the player's option), `weatherAmount`, `fogDensity`, `haze`, `exposureGain`, `exposureKey`, `mapFile` (the map has an environment file) and `asked` (what the map and the scripts ask together, as an environment table)"
+    }
+   ],
+   "signature": "notes",
+   "text": "Describes what is drawn now: the hour, the light, the weather, and the factors on the player's fog, haze and exposure.",
+   "example": "local now = GetEnvironment()\nif now.night and now.weather == 'storm' then\n    LOG('a stormy night, hour ' .. now.hour)\nend",
+   "file": "src/moho/render/environment/EnvironmentUserLua.cpp"
   },
   {
    "state": "user",
@@ -21361,6 +21434,19 @@
   {
    "state": "user",
    "class": null,
+   "name": "ResetEnvironment",
+   "help": "ResetEnvironment() - takes back everything SetEnvironment asked on this side.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [],
+   "signature": "help",
+   "text": "Takes back everything the interface's scripts asked with `SetEnvironment`.",
+   "file": "src/moho/render/environment/EnvironmentUserLua.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "RestartSession",
    "help": "RestartSession() - Restart the current mission/skirmish/etc",
    "origin": "game",
@@ -23056,6 +23142,26 @@
   {
    "state": "user",
    "class": null,
+   "name": "SetEnvironment",
+   "help": "SetEnvironment(table) - asks for a time of day, weather, fog and exposure, laid over what was asked before: { time = { cycle, hour, dayMinutes, dayShare, nightLight, nightColor, duskColor }, weather = { kind, amount, ramp, programme, loopMinutes }, fog = { density, height, color, dawn, haze }, exposure = { bias, key } }. Visual only; the player's options decide what of it shows.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "environment",
+     "type": "table",
+     "text": "an environment table; every section and field is optional: `time = { cycle, hour, dayMinutes, dayShare, nightLight, nightColor, duskColor }`, `weather = { kind, amount, ramp, programme, loopMinutes }`, `fog = { density, height, color, dawn, haze }`, `exposure = { bias, key }`. The fields are described in [Map environment](../../modding/MAP_ENVIRONMENT.md)"
+    }
+   ],
+   "returns": [],
+   "signature": "notes",
+   "text": "Asks for a time of day, weather, fog and exposure for this player only, laid over the map's environment file, the sim's calls and what the interface's scripts asked before.",
+   "example": "-- A photo mode: hold the light at sunset and clear the sky.\nSetEnvironment({ time = { cycle = false, hour = 19 }, weather = { kind = 'clear' } })",
+   "file": "src/moho/render/environment/EnvironmentUserLua.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "SetFireState",
    "help": "Set the specific fire state for the units passed in",
    "origin": "game",
@@ -24021,6 +24127,25 @@
   {
    "state": "user",
    "class": "CLobby",
+   "name": "GetCarryPlan",
+   "help": "table CLobby.GetCarryPlan(self) - who simulates and who is carried in the game this lobby would launch.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "table",
+     "text": "`on` (the host turned the mode on), `active` (some players are carried), `text` (the line the lobby's chat got), `reason` (why the plan is what it is), `overLinks` (the game travels over the lobby's links) and `players`, by player id as a string: `{ simulates = true, carries = { ids } }` for a simulating player, `{ carriedBy = id }` for a carried one. `players` is empty while every PC simulates"
+    }
+   ],
+   "signature": "notes",
+   "text": "The lobby host's last plan for a game with carried players ([CARRIED_PLAYERS_LOBBY.md](../../network/CARRIED_PLAYERS_LOBBY.md)). The engine calls the lobby object's `CarryPlanChanged(self)`, when it has one, each time the plan changes.",
+   "example": "local plan = lobbyComm:GetCarryPlan()\nlocal mine = plan.players[lobbyComm:GetLocalPlayerID()]\nif mine and mine.carriedBy then\n    LOG('carried by player ' .. mine.carriedBy)\nend",
+   "file": "src/moho/net/MatchLobbyCarry.cpp"
+  },
+  {
+   "state": "user",
+   "class": "CLobby",
    "name": "GetLocalPlayerID",
    "help": "int CLobby.GetLocalPlayerID(self)",
    "origin": "game",
@@ -24229,6 +24354,25 @@
    "returns": [],
    "signature": "faf",
    "file": "src/moho/net/MatchLobby.cpp"
+  },
+  {
+   "state": "user",
+   "class": "CLobby",
+   "name": "SetCarriedPlayers",
+   "help": "CLobby.SetCarriedPlayers(self, on) - the lobby host's choice of a game in which only the fastest PCs simulate.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "on",
+     "type": "boolean",
+     "text": "true: the fastest PCs simulate when a player's PC would slow the game down"
+    }
+   ],
+   "returns": [],
+   "signature": "notes",
+   "text": "Turns the mode on or off for this lobby, as the game option Carried Players does. Only the host's game makes the plan: in another player's game the call changes nothing. `net_CarriedPlayers 1` on the host turns the mode on whatever this says.",
+   "file": "src/moho/net/MatchLobbyCarry.cpp"
   },
   {
    "state": "user",

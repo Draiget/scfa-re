@@ -133,6 +133,12 @@ include(ScfaCodegen)
 # and every other game is the same lockstep game. Off, the build contains none of it.
 option(SCFA_SERVER_MODE "Build the client side of server-authoritative sessions (games on our servers)" ON)
 
+# headless and the server link the simulation's objects out of scfa_engine (src/CMakeLists.txt, scfa_sim). Off, a build
+# of them compiles all of scfa_engine first, the client's sources too. On, it compiles only the objects they link: the
+# same objects, in the same order, by the same commands; such a build folder does not build the game. `scfa check
+# --plan --same <off>=<on>` compares two build folders in exactly that, and nothing turns this on by itself.
+option(SCFA_SIM_ALONE "A build folder for headless and the server alone: they wait for the objects they link only" OFF)
+
 # The game starts only from inside itself: `/gpgnet` on the real command line is refused, so no outside program can
 # start it and drive its lobby (moho/misc/StartupHelpers.cpp). Test builds for the multiplayer test rigs turn it on
 # (build.ps1 -Name). Only that one file sees the define, so switching it rebuilds one object.

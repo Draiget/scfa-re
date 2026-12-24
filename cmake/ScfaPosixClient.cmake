@@ -416,6 +416,9 @@ else()
     BUILD_BYPRODUCTS ${_scfa_ffmpeg_archives})
   scfa_submodule_state(_scfa_ffmpeg_state scfa_ffmpeg_build "${_scfa_ffmpeg}" "${_scfa_ffmpeg_prefix}")
   ExternalProject_Add_StepDependencies(scfa_ffmpeg_build configure ${_scfa_ffmpeg_state})
+  scfa_lost_files(_scfa_ffmpeg_lost scfa_ffmpeg_build "${_scfa_ffmpeg_prefix}" include lib)
+  ExternalProject_Add_StepDependencies(scfa_ffmpeg_build install "${_scfa_ffmpeg_lost}")
+  ExternalProject_Add_Step(scfa_ffmpeg_build list DEPENDEES install COMMAND ${_scfa_ffmpeg_lost_list})
 endif()
 file(MAKE_DIRECTORY "${_scfa_ffmpeg_prefix}/include")
 add_library(scfa_ffmpeg INTERFACE)
@@ -521,6 +524,7 @@ target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/headless/GameEntry
 # headless links scfa_sim alone. Each optimized link looks whether they do run in that order:
 # https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaStartOrder.cmake
 target_link_libraries(scfa_client PRIVATE scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux)
+scfa_check_nan_sign(scfa_client SHARED_WITH_DRAWING)
 # hypot and hypotf as glibc 2.34 has them, for every object and library of the client: a new library needs nothing.
 target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/GlibcHypot.cpp")
 if(SCFA_PLATFORM_LINUX AND NOT SCFA_PLATFORM_ANDROID) # glibc's symbol versions

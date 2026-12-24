@@ -12,6 +12,7 @@ permissions: {}
 concurrency:
   group: pr-guards-${{ github.event.pull_request.number }}
 
+cache-mode: none
 jobs:
   guards:
     if: github.repository == 'Draiget/scfa-re'

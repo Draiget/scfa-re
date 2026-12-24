@@ -59,7 +59,8 @@ A recorded game that is equal in one kind and differs in the other shows a fault
 | `scfa build release` | builds, and starts nothing | only to know whether it compiles: `scfa build dev`; `play` builds by itself | the same folder as `play` | `scfa build release` | `test` |
 | `scfa test release` | builds the tests and runs them | after each change, with `dev`; before a push `check` runs `release` | `build/<system>-test`, or `-dev`, with the log of the tests | `scfa test release -R sim_math` | `format` |
 | `scfa format` | formats what you changed, as GitHub wants | before each commit | your changed files, laid out; no commit | `scfa format` | `git commit`, then `check` |
-| `scfa check` | runs GitHub's checks here, before you push | before each push | `build/check-<part>` and logs in `tmp/logs` | `scfa check` | `git push` |
+| `scfa check` | runs GitHub's checks here, before you push | before each push; `check --plan` to see what a change reaches, `check --quick` while you work | `build/check-<part>` and logs in `tmp/logs`; the plan in `build/plan` | `scfa check` | `git push` |
+| `scfa hooks` | has git check a change before it pushes, when you ask for that | you want `check --quick` to run at each `git push` | with `install` one file, pre-push, where git reads hooks; `uninstall` deletes it | `scfa hooks install` | `git push` |
 | **Look for faults** | | | | | |
 | `scfa debug debug` | starts the game in a debugger | a crash, or a wrong value | `build/<system>-debug` | `scfa debug debug /windowed 1920 1080` | a test that shows the fault |
 | `scfa test memory` | finds memory errors in what the tests run | the code allocates, indexes or keeps pointers. `test dev changed` runs it after a change to code | `build/<system>-memory` | `scfa test memory -R lua` | `check` |
@@ -171,7 +172,7 @@ Each command and each cache, for each system and processor that the engine is bu
 
 | | Windows x64 | Linux x64 | macOS ARM64 | Windows x86 (legacy) | Android ARM64 | Android x64 |
 |---|---|---|---|---|---|---|
-| `build`, `check`, `clean`, `clean all`, `clean cache`, `clean unused`, `test coverage`, `debug`, `format`, `health`, `path`, `perf`, `play`, `profile`, `test`, `test replays`, `test scripts`, `update` | yes | yes | yes | - | - | - |
+| `build`, `check`, `clean`, `clean all`, `clean cache`, `clean unused`, `test coverage`, `debug`, `format`, `health`, `hooks`, `path`, `perf`, `play`, `profile`, `test`, `test replays`, `test scripts`, `update` | yes | yes | yes | - | - | - |
 | `package` | yes | yes | yes | yes | yes | - |
 | `test memory` | yes | yes | yes | - | - | - |
 | `test races` | yes | yes | yes | - | - | - |
@@ -294,7 +295,7 @@ In each of the three stretches the checksums of the simulation for 500 beats fro
 | **Compiled code through `ccache`, with its direct mode off** | the direct mode returns the old object when a new header hides an older one, which in the simulation is a desync | read [Compiler cache](../reference/SWITCHES.md#compiler-cache) first; the comment marked GUARDED in [`ScfaCompilerCache.cmake`](../../cmake/ScfaCompilerCache.cmake) says what to measure |
 | **The compiler gets the text whose digest names the object,** and can open no other file | a file that is saved, or changed and changed back, between two readings would leave an object of other code under that name, for every checkout: in the simulation a desync | [A file that is saved during a compile](../reference/SWITCHES.md#a-file-that-is-saved-during-a-compile) has the proofs to repeat; `CompilerCacheRules.TheCompilerGetsTheTextThatNamesTheObject` fails when the files are compiled again |
 | **No precompiled header, and nothing for coverage, with the cache on** | the compiler takes one whole text, and coverage counts the lines of that text | [Compiler cache](../reference/SWITCHES.md#compiler-cache) |
-| **Only a folder of this user is a cache** | the build runs what is in it | `Programs.ACacheIsOurFolderAndNobodyElseWritesToIt` |
+| **Only a folder that no other account can change is a cache,** also not through a group or a folder above it | the build runs what is in it, and on macOS all accounts are in the group `staff` | `Programs.ACacheIsOurFolderAndNobodyElseWritesToIt`, `ACacheThatAnotherAccountCanChangeIsNotUsed` with real folders |
 | **An object is kept only of files that did not change while it was compiled** | ccache names it by one reading and the compiler reads again: in the simulation an object of other code is a desync | `CompileProgram.*` for Windows and `CompilerCacheRules.TheCompilerGetsTheTextThatNamesTheObject` for macOS and Linux, with the same [cases](../../tests/launch/compile-cases.txt) |
 | **The text of a source goes to `ccache` through a pipe** | it is compared once and never read again, so no drive has to take it | [`ScfaPreprocess.sh`](../../cmake/ScfaPreprocess.sh) |
 | **Off in every preset that is not a command's** | a build for other people is made from its sources | `CompilerCacheRules.IsOffByDefault`, `NoReleaseOrWorkflowUsesIt` |
@@ -307,7 +308,9 @@ It has 10 GB for the whole repository, and what was not read for longest goes fi
 | Decision | Reason | To change it |
 |---|---|---|
 | **One action saves,** [`save-cache`](../../.github/actions/save-cache/action.yml), for the default branch alone | an entry of another branch is read by that branch only, and takes the place of one that all read | `ActionsCacheRules.OneActionSavesAndOneKeyIsForOneContent` |
+| **A job may write only when it saves.** Each workflow says `cache-mode: read`, or `none` when it uses no cache, and the saving job alone `write`. In a pull request it would reach only that pull request's own entries, and `save-cache` does not save there | a new step could fill the cache, or save under a name that all read | `ActionsCacheRules.CacheModeOfEachWorkflow`. What each mode allows: [GitHub's page](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching) |
 | **One content has one key** | it is saved twice, and each job finds only one of them | the same rule compares the formulas |
+| **An entry goes when a newer one of its kind is there,** in the last job of `cache-downloads.yml` | three replaced ones of LLVM's installer took 3.4 GB, and the maps of the replay checks were gone | the same rule compares the keys that the job keeps with those that are saved |
 | **No program that a build made is stored** | the replay check played with the `headless` of before a change, as its key left out a file that the sources are made from | the same rule; a check builds what it tests |
 | **What a build reads is in its path filter,** also outside the folders of the sources | a change is checked by nobody | `ActionsCacheRules.WhatABuildReadsIsInItsFilter` reads the files' names from `cmake/` |
 

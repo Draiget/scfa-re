@@ -2,7 +2,7 @@
 
 # Lua: Global functions (interface)
 
-14 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+17 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
 
 ## GetDisplayScale
 
@@ -40,6 +40,31 @@ The function does not exist on the original executable, so a mod that runs on bo
 local info = rawget(_G, 'GetEngineInfo') and GetEngineInfo()
 if info then
     LOG('running on ' .. info.Name .. ' ' .. info.Version)
+end
+```
+
+## GetEnvironment
+
+```lua
+table GetEnvironment()
+```
+
+*Interface · since next release · [source](../../../src/moho/render/environment/EnvironmentUserLua.cpp)*
+
+The hour, daylight, weather, fog and exposure being drawn now, whether the map has an environment file, and what the map and the scripts ask (asked).
+
+Describes what is drawn now: the hour, the light, the weather, and the factors on the player's fog, haze and exposure.
+
+**Returns**
+
+1. `table` **environment**: `hour` (the hour of the day, 12 while no day runs), `timeRuns`, `daylight` (1 in full day, 0 in full night), `night`, `weather` (`'clear'`, `'rain'`, `'snow'` or `'storm'`, after the player's option), `weatherAmount`, `fogDensity`, `haze`, `exposureGain`, `exposureKey`, `mapFile` (the map has an environment file) and `asked` (what the map and the scripts ask together, as an environment table)
+
+**Example**
+
+```lua
+local now = GetEnvironment()
+if now.night and now.weather == 'storm' then
+    LOG('a stormy night, hour ' .. now.hour)
 end
 ```
 
@@ -225,6 +250,18 @@ targetTick, currentTick, progress, restarting; nil when not seeking.
 
 1. `table`: `targetTick`, `currentTick`, `progress` and `restarting`; nil when the replay is not seeking
 
+## ResetEnvironment
+
+```lua
+ResetEnvironment()
+```
+
+*Interface · since next release · [source](../../../src/moho/render/environment/EnvironmentUserLua.cpp)*
+
+Takes back everything SetEnvironment asked on this side.
+
+Takes back everything the interface's scripts asked with `SetEnvironment`.
+
 ## SelectCargoUnits
 
 ```lua
@@ -237,3 +274,26 @@ SelectCargoUnits( table unitList, [boolean addToCurSel] )
 
 1. `table` **unitList**: the units to select, such as a transport's cargo; only living units of the player's own army are taken
 2. `boolean` **addToCurSel** (optional): true to add to the selection in place of replacing it
+
+## SetEnvironment
+
+```lua
+SetEnvironment( table environment )
+```
+
+*Interface · since next release · [source](../../../src/moho/render/environment/EnvironmentUserLua.cpp)*
+
+Asks for a time of day, weather, fog and exposure, laid over what was asked before: { time = { cycle, hour, dayMinutes, dayShare, nightLight, nightColor, duskColor }, weather = { kind, amount, ramp, programme, loopMinutes }, fog = { density, height, color, dawn, haze }, exposure = { bias, key } }. Visual only; the player's options decide what of it shows.
+
+Asks for a time of day, weather, fog and exposure for this player only, laid over the map's environment file, the sim's calls and what the interface's scripts asked before.
+
+**Arguments**
+
+1. `table` **environment**: an environment table; every section and field is optional: `time = { cycle, hour, dayMinutes, dayShare, nightLight, nightColor, duskColor }`, `weather = { kind, amount, ramp, programme, loopMinutes }`, `fog = { density, height, color, dawn, haze }`, `exposure = { bias, key }`. The fields are described in [Map environment](../../modding/MAP_ENVIRONMENT.md)
+
+**Example**
+
+```lua
+-- A photo mode: hold the light at sunset and clear the sky.
+SetEnvironment({ time = { cycle = false, hour = 19 }, weather = { kind = 'clear' } })
+```

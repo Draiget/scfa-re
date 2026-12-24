@@ -2,7 +2,7 @@
 
 # Switches: simulation
 
-196 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
+Each switch with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
 
 | Switch | What it does |
 |---|---|
@@ -197,7 +197,7 @@
 | `sim_WaterRatioMemo` | `CAiBrain:GetMapWaterRatio` (which samples the whole map) keeps its last answer while the map, its height field, the height-field revision (every height writer moves it) and the water level are the same<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `sim_WaterRatioMemoCheck` | With `sim_WaterRatioMemo`: every kept answer is worked out again and compared (`WATERRATIO mismatch` lines)<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `sim_WorkerJobDelayUs` | Debug only: microseconds each sim worker waits before every chunk it takes<br><sub>Default: 0 · At start: `/con` · Applies: live (next dispatch)</sub> |
-| `sim_Workers` | Sim worker threads; 0 runs every phase serially<br><sub>Default: the game: 4 and the server: 2, or CPUs − 2 when that is fewer; headless: 0 · At start: `/simworkers N` or `/con sim_Workers=N` · Applies: live (next dispatch)</sub> |
+| `sim_Workers` | Sim worker threads; 0 runs every phase serially<br><sub>Default: the game: 4, its hidden keyframe process and the server: 2, or CPUs − 2 when that is fewer; headless: 0 · At start: `/simworkers N` or `/con sim_Workers=N` · Applies: live (next dispatch)</sub> |
 | `sim_WorkerSpinBackoff` | An idle sim stream worker waits up to this many pause instructions between two looks at the job counters, doubling from one while it finds nothing (1 = a look after every pause, as before)<br><sub>Default: 32 · At start: `/con` · Applies: live (next stream open)</sub> |
 | `task_WalkAhead` | 64-bit: a task stage's walk loads the threads and tasks a few places ahead, noted in the last walk (same order)<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `task_WalkAheadWide` | 64-bit, with `task_WalkAhead`: the walk also loads the three lines after each task's first one<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |

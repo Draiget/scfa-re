@@ -2,7 +2,7 @@
 
 # Switches: network
 
-100 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
+Each switch with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
 
 | Switch | What it does |
 |---|---|
@@ -27,7 +27,7 @@
 | `/threadplacement` | [ThreadPlacement.cpp](https://github.com/Draiget/scfa-re/blob/a8f1233139e8218eb55f6308c875a6295675b193/src/moho/core/ThreadPlacement.cpp#L219) |
 | `/windowed`<br>`/borderless` | [CScApp.cpp](https://github.com/Draiget/scfa-re/blob/a8f1233139e8218eb55f6308c875a6295675b193/src/moho/app/CScApp.cpp#L916), ... |
 | `net_AdaptiveLagMax` | Only with `net_LagAuto` 0<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
-| `net_CarriedPlayers` | As a lobby's host: 1 lets only the fastest PCs simulate when a player's PC is too slow for the game, and the other players are carried by them (#722, [CARRIED_PLAYERS_LOBBY.md](../network/CARRIED_PLAYERS_LOBBY.md))<br><sub>Default: 0 · At start: `/con` · Applies: while the lobby is open</sub> |
+| `net_CarriedPlayers` | As a lobby's host: 1 lets only the fastest PCs simulate when a player's PC is too slow for the game, and the other players are carried by them (#722, [CARRIED_PLAYERS_LOBBY.md](../network/CARRIED_PLAYERS_LOBBY.md)), in ...<br><sub>Default: 0 · At start: `/con` · Applies: while the lobby is open</sub> |
 | `net_CarryPort` | The UDP port this PC's simulating program serves the players it carries at<br><sub>Default: 27350 · At start: `/con` · Applies: next lobby link</sub> |
 | `net_CarrySimSpeed` | What this PC tells a lobby with carried players about its speed: the game time it simulates per real time late in a game, 1000 = real time<br><sub>Default: 0 · At start: `/con` · Applies: next lobby link</sub> |
 | `net_CarryTunnel` | As a lobby's host, for a game with carried players in a lobby whose links run through a relay (a launcher's ICE adapter, the engine's own links): 1 sends what the PCs' simulating programs and games send each other over ...<br><sub>Default: 1 · At start: `/con` · Applies: next plan</sub> |

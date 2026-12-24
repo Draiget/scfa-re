@@ -2,6 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "platform/NanSign.h"
+
 #include <bit>
 #include <cassert>
 #include <cmath>
@@ -126,7 +128,7 @@ namespace fa
       const X87Float value
     ) noexcept
     {
-      return Raw(std::fabs(value.mValue));
+      return Raw(platform::Abs(value.mValue));
     }
 
     /// `fild dword`: exact.
@@ -192,7 +194,7 @@ namespace fa
       if (value != value) {
         return InvalidResult(lhs, rhs);
       }
-      if (std::fabs(value) == HUGE_VAL) {
+      if (platform::Abs(value) == HUGE_VAL) {
         return Raw(value);
       }
       // A double denormal (below 2^-1022): scale up, round, scale back. Both
@@ -201,7 +203,8 @@ namespace fa
     }
 
     /// The x87's NaN, which the host's own arithmetic picks otherwise: of two NaN operands the one with the
-    /// larger significand, the positive one if they are equal, and the negative default NaN without any.
+    /// larger significand, the positive one if they are equal, and the negative default NaN without any. As the engine
+    /// holds them: on ARM64 with the opposite sign (platform/NanSign.h).
     [[nodiscard]] static X87Float InvalidResult(
       const X87Float lhs,
       const X87Float rhs
@@ -215,12 +218,12 @@ namespace fa
         const auto rhsBits = std::bit_cast<std::uint64_t>(rhs.mValue);
         const std::uint64_t lhsSize = lhsBits & ~kSign;
         const std::uint64_t rhsSize = rhsBits & ~kSign;
-        return lhsSize > rhsSize || (lhsSize == rhsSize && lhsBits < rhsBits) ? lhs : rhs;
+        return lhsSize > rhsSize || (lhsSize == rhsSize && !platform::SignBit(lhs.mValue)) ? lhs : rhs;
       }
       if (lhsNaN || rhsNaN) {
         return lhsNaN ? lhs : rhs;
       }
-      return Raw(std::bit_cast<double>(0xFFF8000000000000u));
+      return Raw(platform::kInvalidResult);
     }
 
     double mValue = 0.0;
@@ -230,8 +233,7 @@ namespace fa
    * @brief `lhs + rhs` on the x87 stack, stored at once (`fadd`, `fstp dword`).
    *
    * One float operation gives a finite result the same bits: it rounds the same, and a sum below the normal range is
-   * exact. Any other result takes the x87's rules, as the sign and payload of a NaN differ between processors: ARM64
-   * makes `inf - inf` 0x7FC00000, the x87 0xFFC00000.
+   * exact. Any other result takes the x87's rules, as the payload of a NaN that goes on differs between processors.
    */
   [[nodiscard]] inline float AddStored(
     const float lhs,

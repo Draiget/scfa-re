@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "69cd3c698257869e32fdd3418f28c71f0adfb4b9",
+  "commit": "500fc03291159ecb2ad608b6e9861361203ca507",
   "areas": [
     {
       "name": "Speed",
@@ -543,6 +543,57 @@
           "commits": [
             "b3aeb3ec8"
           ]
+        },
+        {
+          "type": "faster",
+          "text": "With explosion and weapon lights on, the game draws a little faster where few lights are on screen.",
+          "commits": [
+            "671bb4a95"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Ray-traced ambient light and bounce light cost about half as much at 4K.",
+          "commits": [
+            "2cc1de675"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Jumping around in a replay works further ahead at high speed: the game prepares the points to jump to about a fifth faster.",
+          "commits": [
+            "ba02d5ad8"
+          ],
+          "pulls": [
+            1046
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The ground takes less of the graphics card's time, most of all at 4K.",
+          "commits": [
+            "6d84e8435"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On phones and tablets the game runs a little faster with the Remastered UI look, as its glass panels cost less.",
+          "commits": [
+            "4ce91e4e6"
+          ],
+          "pulls": [
+            1062
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On phones and tablets the dust and smoke of a large army slow the game down much less.",
+          "commits": [
+            "500fc0329"
+          ],
+          "pulls": [
+            1049
+          ]
         }
       ]
     },
@@ -628,6 +679,26 @@
           ],
           "pulls": [
             953
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Rejoining a game or loading a multiplayer save no longer risks a desync from game scripts running in another order.",
+          "commits": [
+            "94327add4"
+          ],
+          "pulls": [
+            969
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Apple silicon and ARM64 phones a game no longer reports a desync over a number without a value.",
+          "commits": [
+            "2b6603364"
+          ],
+          "pulls": [
+            1050
           ]
         }
       ]
@@ -1576,6 +1647,30 @@
           "pulls": [
             1001
           ]
+        },
+        {
+          "type": "new",
+          "text": "The options, the end screen, diplomacy, connectivity and the launcher's maps, news and units scroll smoothly.",
+          "commits": [
+            "4f520caee"
+          ],
+          "pulls": [
+            1056
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The save and load windows have the updated look when \"Updated UI visuals\" is on.",
+          "commits": [
+            "2ce0a199d"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The chat settings window has the updated look when \"Updated UI visuals\" is on.",
+          "commits": [
+            "cef039da7"
+          ]
         }
       ]
     },
@@ -1980,6 +2075,64 @@
           "pulls": [
             1004
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "In the game room, the map's description and the list of mods no longer overlap the buttons under them.",
+          "commits": [
+            "b46eb24ae"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "A lobby host can turn on Carried Players in the game options: the fastest PCs simulate the game and slower PCs are carried, and the lobby shows who does what.",
+          "commits": [
+            "05546d95f"
+          ],
+          "pulls": [
+            722
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A game with carried players no longer stops with an error report at launch when one player's game leaves the lobby a moment before the others.",
+          "commits": [
+            "74fef6f2b"
+          ],
+          "pulls": [
+            722
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game lobby now fits small windows: every seat, the map and all buttons stay in place, and it rearranges itself when you resize the window.",
+          "commits": [
+            "2e80b56e4"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "After leaving a lobby that never connected, the next game you join starts for you too, instead of leaving you in the lobby while the others wait.",
+          "commits": [
+            "8a3842a82"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The unit restrictions window has the updated look when \"Updated UI visuals\" is on: ready sets, search, filters, and what each preset bans.",
+          "commits": [
+            "43fcaf22f"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "When the host changes the map in the lobby and you don't have it, the game now gets it from FAF by itself and shows how far it is. Joining a game with sim mods you lack asks whether to get them first.",
+          "commits": [
+            "a9fd0b66f"
+          ],
+          "pulls": [
+            1057
+          ]
         }
       ]
     },
@@ -2029,6 +2182,16 @@
           ],
           "pulls": [
             971
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Units, weapons and explosions are heard again after you jump to another time in a replay.",
+          "commits": [
+            "a25e3c8d0"
+          ],
+          "pulls": [
+            1041
           ]
         }
       ]
@@ -2610,6 +2773,23 @@
           "commits": [
             "69cd3c698"
           ]
+        },
+        {
+          "type": "new",
+          "text": "Video options gain Day and night, changing weather and Contrast; maps can set time of day, weather and fog.",
+          "commits": [
+            "2d47eb209"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Running out of memory while a shader is prepared no longer ends the game or freezes the picture: only what that shader draws is missing",
+          "commits": [
+            "51066219b"
+          ],
+          "pulls": [
+            1045
+          ]
         }
       ]
     },
@@ -2851,6 +3031,26 @@
           "pulls": [
             720
           ]
+        },
+        {
+          "type": "new",
+          "text": "A game in which only the fastest PCs simulate needs no second program beside the game any more: the game starts itself a second time, without a window, to simulate.",
+          "commits": [
+            "d52854a32"
+          ],
+          "pulls": [
+            720
+          ]
+        },
+        {
+          "type": "new",
+          "text": "When you host a game on your own PC, you can now change the map while the lobby is open, also to a map you downloaded or generated after you opened it.",
+          "commits": [
+            "435311f7b"
+          ],
+          "pulls": [
+            1052
+          ]
         }
       ]
     },
@@ -3019,8 +3219,32 @@
       "entries": [
         {
           "type": "new",
-          "text": "**51 new Lua functions** for mods and interface scripts: `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning`, `CMauiControl:SetClip`, `CMauiControl:SetHideTransition` and 43 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**59 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 51 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
+        },
+        {
+          "type": "faster",
+          "text": "New console variables `ren_RayPoints` and `ren_RayPointsMax` set how many points ray-traced ambient light and bounce light trace on large views.",
+          "commits": [
+            "2cc1de675"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_TerrainStrataSkip` lets the ground read only the texture layers that show at a pixel.",
+          "commits": [
+            "6d84e8435"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "`FafLibrary_StopJob` ends a download or a generated map's making that nobody wants any more. `FafLibrary_InstallMap` without `url` gets the map in the folder `name` from FAF's content server.",
+          "commits": [
+            "a9fd0b66f"
+          ],
+          "pulls": [
+            1057
+          ]
         }
       ]
     },

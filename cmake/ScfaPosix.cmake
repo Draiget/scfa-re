@@ -179,6 +179,34 @@ foreach(_src IN LISTS SCFA_REMOTE_SOURCES SCFA_REMOTE_CLIENT_SOURCES)
   list(APPEND _scfa_sim_files "${PROJECT_SOURCE_DIR}/src/${_src}")
 endforeach()
 
+# On ARM64 one instruction joins a product and a minus, and turns the sign of a NaN that a PC leaves alone. No program has
+# one in the simulation: cmake/ScfaCheckNanSign.cmake looks at the linked machine code, in seconds. With SHARED_WITH_DRAWING
+# only at the functions that the simulation's own objects define. Only an optimized build says it.
+function(scfa_check_nan_sign _target)
+  if(NOT SCFA_ARCH_ARM64)
+    return()
+  endif()
+  # On a Windows host Git brings it, beside the programs in PATH.
+  find_program(SCFA_GREP grep HINTS "$ENV{ProgramFiles}/Git/usr/bin")
+  mark_as_advanced(SCFA_GREP)
+  if(NOT SCFA_GREP OR NOT CMAKE_OBJDUMP OR NOT CMAKE_NM)
+    message(FATAL_ERROR "An ARM64 build looks at its machine code (cmake/ScfaCheckNanSign.cmake) with grep "
+      "('${SCFA_GREP}'), llvm-objdump ('${CMAKE_OBJDUMP}') and llvm-nm ('${CMAKE_NM}'). Install what is missing, or name "
+      "it: -DSCFA_GREP=<path>, -DCMAKE_OBJDUMP=<path>, -DCMAKE_NM=<path>. On Windows Git has grep in usr/bin.")
+  endif()
+  set(_options "-DOBJDUMP=${CMAKE_OBJDUMP}" "-DGREP=${SCFA_GREP}" "-DPROGRAM=$<TARGET_FILE:${_target}>")
+  if("${ARGN}" STREQUAL "SHARED_WITH_DRAWING")
+    set(_objects "${CMAKE_CURRENT_BINARY_DIR}/nan-sign-objects-$<CONFIG>.txt")
+    file(GENERATE OUTPUT "${_objects}" CONTENT "\"$<JOIN:$<FILTER:$<TARGET_OBJECTS:scfa_sim>,EXCLUDE,[.]pch$>,\"\n\">\"\n")
+    list(APPEND _options "-DNM=${CMAKE_NM}" "-DSIMULATION=${_objects}")
+  endif()
+  add_custom_command(TARGET ${_target} POST_BUILD
+    COMMAND "$<IF:$<CONFIG:Debug>,${CMAKE_COMMAND};-E;true,${CMAKE_COMMAND};${_options};-P;${PROJECT_SOURCE_DIR}/cmake/ScfaCheckNanSign.cmake>"
+    COMMAND_EXPAND_LISTS
+    COMMENT "Checking the machine code of ${_target} for a joined product and minus"
+    VERBATIM)
+endfunction()
+
 add_library(scfa_sim OBJECT ${_scfa_sim_files})
 # Its compile and link settings, which targets built from a few sim sources
 # (tests/sim_math) share without depending on every scfa_sim object.
@@ -407,6 +435,7 @@ target_link_libraries(headless PRIVATE scfa_sim)
 scfa_check_start_order(headless)
 scfa_check_memory_functions(headless)
 target_compile_definitions(headless PRIVATE SCFA_SERVER_MODE=1)
+scfa_check_nan_sign(headless)
 # Issue #529: headless as one player of a live lockstep game (`--live-match`, src/headless/LiveLockstep.cpp) links
 # the other players over the game's native links (src/netlink on libjuice and libdatachannel), as the client does.
 # Off by default: it needs those downloads, and only the network comparison (tools/netcompare) uses it.
@@ -453,6 +482,7 @@ add_executable(server
   "${PROJECT_SOURCE_DIR}/src/server/RoomRelay.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/RoomScriptData.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/RoomSignaller.cpp"
+  "${PROJECT_SOURCE_DIR}/src/server/HostedLaunch.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ServerNet.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ServerViews.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/EffectOpEncoder.cpp"
@@ -465,6 +495,7 @@ add_executable(server
   "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp"
 )
 target_link_libraries(server PRIVATE scfa_sim scfa_netchannel scfa_monocypher)
+scfa_check_nan_sign(server)
 scfa_check_start_order(server)
 scfa_check_memory_functions(server)
 target_compile_definitions(server PRIVATE SCFA_SERVER_MODE=1)
@@ -482,6 +513,7 @@ add_executable(scfa_seat_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ser
   "${PROJECT_SOURCE_DIR}/tests/server/ListenerLimitTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/SaveVoteTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/RecoveryTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/server/HostedLaunchTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/RecoveryFeed.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ArmyBoard.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ObserverListener.cpp"
@@ -492,7 +524,9 @@ add_executable(scfa_seat_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ser
   "${PROJECT_SOURCE_DIR}/src/server/LiveReplaySender.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/RoomRelay.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/RoomScriptData.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/RoomSignaller.cpp")
+  "${PROJECT_SOURCE_DIR}/src/server/RoomSignaller.cpp"
+  "${PROJECT_SOURCE_DIR}/src/server/HostedLaunch.cpp"
+  "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp")
 target_link_libraries(scfa_seat_tests PRIVATE scfa_sim scfa_netchannel scfa_monocypher gtest_main)
 target_compile_definitions(scfa_seat_tests PRIVATE SCFA_SERVER_MODE=1)
 add_test(NAME server_seat COMMAND scfa_seat_tests)
@@ -555,6 +589,12 @@ endif()
 add_executable(scfa_command_line_quote_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/platform/CommandLineQuoteTests.cpp")
 target_link_libraries(scfa_command_line_quote_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME command_line_quote COMMAND scfa_command_line_quote_tests "two words" "a\"b")
+# The bits of a NaN are a PC's on every machine (src/platform/NanSign.h, issue #978).
+add_executable(scfa_nan_sign_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/platform/NanSignTests.cpp")
+target_include_directories(scfa_nan_sign_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_nan_sign_tests PRIVATE gtest_main)
+target_compile_definitions(scfa_nan_sign_tests PRIVATE "SCFA_NAN_SIGN_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")
+add_test(NAME nan_sign COMMAND scfa_nan_sign_tests)
 # platform::net on BSD sockets (issue #259): loopback sockets and the socket events moho/net's
 # lockstep transport waits on.
 add_executable(scfa_platform_net_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/PlatformNetTests.cpp")
@@ -645,6 +685,8 @@ endif()
 # The rules of the launch commands and of the caches.
 if(NOT SCFA_PLATFORM_ANDROID)
   add_subdirectory("${PROJECT_SOURCE_DIR}/tests/launch" "${CMAKE_BINARY_DIR}/launch-tests")
+  # The planner of `scfa check --plan`.
+  add_subdirectory("${PROJECT_SOURCE_DIR}/tests/plan" "${CMAKE_BINARY_DIR}/plan-tests")
 endif()
 # Two CNetUDPConnectors in one process over loopback sockets and through peer transports, as
 # Windows runs them (tests/CMakeLists.txt).
@@ -883,6 +925,15 @@ _scfa_linux_portable_test(scfa_append_capped_tests append_capped tests/render/Ap
 _scfa_linux_portable_test(scfa_shield_ripple_tests shield_ripple_math tests/render/ShieldRippleMathTests.cpp)
 # Units behind the ground (ren_HiddenUnits): which materials count and the pass's constants; its shader runs on Windows.
 _scfa_linux_portable_test(scfa_hidden_units_tests hidden_units tests/render/HiddenUnitsTests.cpp)
+# How many points the ray-traced passes trace over a view (ren_RayPoints); its filter's shader runs on Windows.
+_scfa_linux_portable_test(scfa_ray_points_tests ray_points tests/render/RayPointsGridTests.cpp)
+# The ground's shaders read only the layers that show (ren_TerrainStrataSkip): the patch of terrain.fx, text in, text out.
+_scfa_linux_portable_test(scfa_terrain_strata_tests terrain_strata_patch
+  tests/terrain/TerrainStrataPatchTests.cpp src/moho/terrain/TerrainStrataPatch.cpp
+  src/moho/terrain/TerrainDecalPatch.cpp src/moho/render/lighting/ModernLightingPatch.cpp
+  src/moho/render/lights/LightTexture.cpp src/moho/render/shadow/ShadowEffectPatch.cpp
+  src/moho/render/lights/LightEffectPatch.cpp src/moho/terrain/water/TerrainWaterLevelPatch.cpp
+  src/moho/terrain/water/WaterEffectPatch.cpp)
 # The circles of vision the fog of war leaves out (ren_FogCover).
 _scfa_linux_portable_test(scfa_vision_cover_tests vision_cover tests/render/VisionCoverTests.cpp)
 # The /NUMA node search with the CPU counts large Linux hosts report (issue #639).

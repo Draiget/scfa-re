@@ -19,6 +19,7 @@ concurrency:
   group: netmodel-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+cache-mode: none
 jobs:
   test:
     if: github.repository == 'Draiget/scfa-re'

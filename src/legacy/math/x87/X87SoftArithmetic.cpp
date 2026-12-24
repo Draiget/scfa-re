@@ -8,6 +8,7 @@
 #include "legacy/math/X87Soft.h"
 
 #include "legacy/math/X87Routines.h"
+#include "legacy/math/x87/common/EngineNaN.h"
 #include "legacy/math/x87/fast/ArithmeticAttempt.h"
 #include "legacy/math/x87/fast/Round24.h"
 #include "legacy/math/x87/model/Arithmetic.h"
@@ -30,7 +31,7 @@ namespace fa::x87
     ) noexcept
     {
       if (!fast::ScaleVectorMaxZeroLength(x, y, z, maxLength, lengthSq)) {
-        exact::ScaleVectorMaxLength(x, y, z, maxLength, lengthSq);
+        exact::ScaleVectorMaxLength<platform::kNanSignDiffers>(x, y, z, maxLength, lengthSq);
       }
     }
 
@@ -42,7 +43,7 @@ namespace fa::x87
     ) noexcept
     {
       if (!fast::ScaleVectorToZeroLength(destLanes, sourceLanes, lengthSq, length)) {
-        exact::ScaleVectorToLength(destLanes, sourceLanes, lengthSq, length);
+        exact::ScaleVectorToLength<platform::kNanSignDiffers>(destLanes, sourceLanes, lengthSq, length);
       }
     }
 
@@ -54,7 +55,7 @@ namespace fa::x87
     ) noexcept
     {
       if (!fast::ScaleVectorToZeroLengthOf(destLanes, sourceLanes, targetLanes, sourceLengthSq)) {
-        exact::ScaleVectorToLengthOf(destLanes, sourceLanes, targetLanes, sourceLengthSq);
+        exact::ScaleVectorToLengthOf<platform::kNanSignDiffers>(destLanes, sourceLanes, targetLanes, sourceLengthSq);
       }
     }
   } // namespace
@@ -93,7 +94,7 @@ namespace fa::x87
       return stored;
     }
     // A zero needs no more. Below the normal floats the store rounds a second time, and the register has its own NaNs.
-    return product == 0.0 ? stored : exact::Multiply(a, b);
+    return product == 0.0 ? stored : Exact<exact::Multiply>(a, b);
   }
 
   float TwisterWordInRange(
@@ -106,7 +107,7 @@ namespace fa::x87
     if (fast::TwisterWordInRange(lower, upper, word, out)) [[likely]] {
       return out;
     }
-    return exact::TwisterWordInRange(lower, upper, word);
+    return Exact<exact::TwisterWordInRange>(lower, upper, word);
   }
 
   float BilinearHeight(
@@ -122,7 +123,7 @@ namespace fa::x87
     if (fast::BilinearHeight(h00, h01, h10, h11, fracX, fracZ, out)) [[likely]] {
       return out;
     }
-    return exact::BilinearHeight(h00, h01, h10, h11, fracX, fracZ);
+    return Exact<exact::BilinearHeight>(h00, h01, h10, h11, fracX, fracZ);
   }
 
   float SubtractBilinearHeight(
@@ -139,7 +140,7 @@ namespace fa::x87
     if (fast::SubtractBilinearHeight(top, h00, h01, h10, h11, fracX, fracZ, out)) [[likely]] {
       return out;
     }
-    return exact::SubtractBilinearHeight(top, h00, h01, h10, h11, fracX, fracZ);
+    return Exact<exact::SubtractBilinearHeight>(top, h00, h01, h10, h11, fracX, fracZ);
   }
 
   void ScaleVectorMaxLength(
@@ -174,7 +175,7 @@ namespace fa::x87
   ) noexcept
   {
     if (!fast::ScaleVector(destLanes, sourceLanes, scale)) [[unlikely]] {
-      exact::ScaleVector(destLanes, sourceLanes, scale);
+      exact::ScaleVector<platform::kNanSignDiffers>(destLanes, sourceLanes, scale);
     }
   }
 
@@ -200,7 +201,7 @@ namespace fa::x87
       for (int lane = 0; lane < 4; ++lane) {
         if (decided[lane] == 0) {
           const float axis[3] = {axesX[lane], axesY[lane], axesZ[lane]};
-          radii[lane] = exact::BoxRadiusOnAxis(boxLanes, axis);
+          radii[lane] = Exact<exact::BoxRadiusOnAxis>(EngineLanes<15>{boxLanes}, EngineLanes<3>{axis});
         }
       }
       return radii;
@@ -242,7 +243,7 @@ namespace fa::x87
     if (fast::VectorLengthZYX(lanes, out)) [[likely]] {
       return out;
     }
-    return exact::VectorLengthZYX(lanes);
+    return Exact<exact::VectorLengthZYX>(EngineLanes<3>{lanes});
   }
 } // namespace fa::x87
 

@@ -46,7 +46,7 @@ The schemas describe the JSON form, `{"command", "target", "args"}`, which is wh
 
 `x-gpgnet-tag` is an annotation on each argument type in the schema (JSON Schema allows extra keywords); it says which tag the argument has on the socket.
 
-How `GpgNetSend` turns Lua values into arguments ([CGpgNetInterface.cpp:681-717](../../src/moho/net/LauncherLink.cpp#L681-L717)):
+How `GpgNetSend` turns Lua values into arguments ([`moho::cfunc_LauncherLinkSendL`](../../src/moho/net/LauncherLink.cpp)):
 
 - **number** → int. The value is truncated to `int32`: retail calls `lua_tonumber` then the CRT `_ftol` (`0x007BA001`, `0x007BA009`). `1.9` arrives as `1`, `-0.5` as `0`.
 - **boolean** → int `1` or `0`.
@@ -174,7 +174,7 @@ Argument types:
 
 `GameState(state: "Idle" | "Lobby" | "Launching")`
 
-The engine sends `Idle` once the GPGNet connection is up ([CGpgNetInterface.cpp:1569](../../src/moho/net/LauncherLink.cpp#L1569)) and `Lobby` after `CreateLobby` ([:1677](../../src/moho/net/LauncherLink.cpp#L1677)). The lobby sends `Launching` (`lua/ui/lobby/lobby.lua:5787`; the automatch lobby drops every other value). The lobby server also accepts `Ended`, which the game never sends.
+The engine sends `Idle` once the GPGNet connection is up ([`CLauncherLink::Connected`](../../src/moho/net/LauncherLink.cpp)) and `Lobby` after `CreateLobby` ([`CLauncherLink::CreateLobby`](../../src/moho/net/LauncherLink.cpp)). The lobby sends `Launching` (`lua/ui/lobby/lobby.lua:5787`; the automatch lobby drops every other value). The lobby server also accepts `Ended`, which the game never sends.
 
 <!-- schema: FromGame.GameState -->
 ```json
@@ -256,7 +256,7 @@ The server (`server/games/game.py`, `GameOptions._set_option`) converts `Victory
 
 `PlayerOption(ownerId: uid text, key: string, value: string | int)`
 
-`ownerId` is the player's FAF user id as decimal text: the lobby's `OwnerID` comes from the engine's peer uid formatted as a string ([CLobby.cpp:1119](../../src/moho/net/MatchLobby.cpp#L1119), [:2359](../../src/moho/net/MatchLobby.cpp#L2359)). The server does `int(ownerId)`.
+`ownerId` is the player's FAF user id as decimal text: the lobby's `OwnerID` comes from the engine's peer uid formatted as a string ([`CMatchLobby::OnWelcome`](../../src/moho/net/MatchLobby.cpp)), and the Lua-facing conversion is [`moho::cfunc_CMatchLobbyGetLocalPlayerIDL`](../../src/moho/net/MatchLobby.cpp). The server does `int(ownerId)`.
 
 Sent by the host only, for slots whose `Human` is true (`lua/ui/lobby/lobby.lua`):
 
@@ -747,7 +747,7 @@ Shared argument list:
 
 ### Bottleneck
 
-`Bottleneck(kind, beat, ids, ms)`. Sent by the engine ([CGpgNetInterface.cpp:404-460](../../src/moho/net/LauncherLink.cpp#L404-L460)). All four are strings, formatted with `%u`, `%u` (comma-joined) and `%.1f`.
+`Bottleneck(kind, beat, ids, ms)`. Sent by the engine ([`moho::LAUNCHLINK_ReportBottleneck`](../../src/moho/net/LauncherLink.cpp)). All four are strings, formatted with `%u`, `%u` (comma-joined) and `%.1f`.
 
 <!-- schema: FromGame.Bottleneck -->
 ```json
@@ -803,7 +803,7 @@ Shared argument list:
 
 ### Desync
 
-`Desync(beat: int, army: int, hash: string, hash: string)`. Sent by the engine ([CGpgNetInterface.cpp:486-503](../../src/moho/net/LauncherLink.cpp#L486-L503)). The hashes are MD5 digests as 32 lowercase hex characters.
+`Desync(beat: int, army: int, hash: string, hash: string)`. Sent by the engine ([`moho::LAUNCHLINK_ReportDesync`](../../src/moho/net/LauncherLink.cpp)). The hashes are MD5 digests as 32 lowercase hex characters.
 
 <!-- schema: FromGame.Desync -->
 ```json
@@ -837,7 +837,7 @@ Shared argument list:
 
 ### Stats
 
-`Stats(xml: string)`. Sent by the engine ([CGpgNetInterface.cpp:512-523](../../src/moho/net/LauncherLink.cpp#L512-L523)). It is retail's statistics as XML, built when sim Lua calls `SubmitXMLArmyStats()`. FAF's Lua never calls it.
+`Stats(xml: string)`. Sent by the engine ([`moho::LAUNCHLINK_SubmitArmyStats`](../../src/moho/net/LauncherLink.cpp)). It is retail's statistics as XML, built when sim Lua calls `SubmitXMLArmyStats()`. FAF's Lua never calls it.
 
 <!-- schema: FromGame.Stats -->
 ```json
@@ -865,7 +865,7 @@ Shared argument list:
 
 ### ProcessNatPacket
 
-`ProcessNatPacket(from: "ip:port", packet: data)`. Sent by the engine ([CGpgNetInterface.cpp:906-924](../../src/moho/net/LauncherLink.cpp#L906-L924)).
+`ProcessNatPacket(from: "ip:port", packet: data)`. Sent by the engine ([`CLauncherLink::ReceivePacket`](../../src/moho/net/LauncherLink.cpp)).
 
 <!-- schema: FromGame.ProcessNatPacket -->
 ```json
@@ -1077,11 +1077,11 @@ What the server reads (`server/stats/game_stats_service.py`): per entry `type`, 
 
 ## 5. Messages to the game
 
-The engine dispatches these in `CGpgNetInterface::PullTask` ([CGpgNetInterface.cpp:1449-1502](../../src/moho/net/LauncherLink.cpp#L1449-L1502)). A wrong argument count or type throws, and the message is dropped with `GPGNET: command processing failed` in the log. Int arguments must arrive as ints: a numeric string is refused (`ExpectIntArg`, line 97).
+The engine dispatches these in [`CLauncherLink::PullTask`](../../src/moho/net/LauncherLink.cpp). A wrong argument count or type throws, and the message is dropped with `GPGNET: command processing failed` in the log. Int arguments must arrive as ints: a numeric string is refused (`ExpectIntArg`, line 97).
 
 ### Connected
 
-`Connected()` ([:1551](../../src/moho/net/LauncherLink.cpp#L1551)). The engine queues this command to itself when the GPGNet socket connects ([:2042](../../src/moho/net/LauncherLink.cpp#L2042)); handling it is what sends `GameState Idle`. The ICE adapter never sends it.
+`Connected()` ([`CLauncherLink::Connected`](../../src/moho/net/LauncherLink.cpp)). The engine queues this command to itself when the GPGNet socket connects ([`CLauncherLink::SocketThread`](../../src/moho/net/LauncherLink.cpp)); handling it is what sends `GameState Idle`. The ICE adapter never sends it.
 
 <!-- schema: ToGame.Connected -->
 ```json
@@ -1096,7 +1096,7 @@ The engine dispatches these in `CGpgNetInterface::PullTask` ([CGpgNetInterface.c
 
 ### CreateLobby
 
-`CreateLobby(mode, port, name, uid, nat)` ([:1621](../../src/moho/net/LauncherLink.cpp#L1621)). The ICE adapter sends it when the game reports `Idle` (`GPGNetServer.processGpgnetMessage`), with mode from its `LobbyInitMode` (0 `normal`, 1 `auto`). The game loads `lua/ui/lobby/lobby.lua` or `autolobby.lua` (`lua/multiplayer/onlineprovider.lua`, `CreateLobby(autolaunch, ...)`) and answers `GameState Lobby`.
+`CreateLobby(mode, port, name, uid, nat)` ([`CLauncherLink::CreateLobby`](../../src/moho/net/LauncherLink.cpp)). The ICE adapter sends it when the game reports `Idle` (`GPGNetServer.processGpgnetMessage`), with mode from its `LobbyInitMode` (0 `normal`, 1 `auto`). The game loads `lua/ui/lobby/lobby.lua` or `autolobby.lua` (`lua/multiplayer/onlineprovider.lua`, `CreateLobby(autolaunch, ...)`) and answers `GameState Lobby`.
 
 <!-- schema: ToGame.CreateLobby -->
 ```json
@@ -1129,7 +1129,7 @@ The engine dispatches these in `CGpgNetInterface::PullTask` ([CGpgNetInterface.c
 
 ### HostGame
 
-`HostGame(map?: string)` ([:1687](../../src/moho/net/LauncherLink.cpp#L1687)). The lobby server sends the map's folder name (`server/protocol/gpgnet.py`).
+`HostGame(map?: string)` ([`CLauncherLink::HostGame`](../../src/moho/net/LauncherLink.cpp)). The lobby server sends the map's folder name (`server/protocol/gpgnet.py`).
 
 <!-- schema: ToGame.HostGame -->
 ```json
@@ -1152,7 +1152,7 @@ The engine dispatches these in `CGpgNetInterface::PullTask` ([CGpgNetInterface.c
 
 ### JoinGame
 
-`JoinGame(endpoint, hostName, hostUid)` ([:1717](../../src/moho/net/LauncherLink.cpp#L1717)). The lobby server sends `[hostName, hostUid]`; the ICE adapter puts its local endpoint for that peer in front (`IceAdapter.java`).
+`JoinGame(endpoint, hostName, hostUid)` ([`CLauncherLink::JoinGame`](../../src/moho/net/LauncherLink.cpp)). The lobby server sends `[hostName, hostUid]`; the ICE adapter puts its local endpoint for that peer in front (`IceAdapter.java`).
 
 <!-- schema: ToGame.JoinGame -->
 ```json
@@ -1179,7 +1179,7 @@ The engine dispatches these in `CGpgNetInterface::PullTask` ([CGpgNetInterface.c
 
 ### ConnectToPeer
 
-`ConnectToPeer(endpoint, name, uid)` ([:1744](../../src/moho/net/LauncherLink.cpp#L1744)). The lobby server sends `[name, uid, offer]`; the adapter keeps `offer` and sends the game `[endpoint, name, uid]`.
+`ConnectToPeer(endpoint, name, uid)` ([`CLauncherLink::ConnectToPeer`](../../src/moho/net/LauncherLink.cpp)). The lobby server sends `[name, uid, offer]`; the adapter keeps `offer` and sends the game `[endpoint, name, uid]`.
 
 <!-- schema: ToGame.ConnectToPeer -->
 ```json
@@ -1206,7 +1206,7 @@ The engine dispatches these in `CGpgNetInterface::PullTask` ([CGpgNetInterface.c
 
 ### DisconnectFromPeer
 
-`DisconnectFromPeer(uid: int)` ([:1771](../../src/moho/net/LauncherLink.cpp#L1771)).
+`DisconnectFromPeer(uid: int)` ([`CLauncherLink::DisconnectFromPeer`](../../src/moho/net/LauncherLink.cpp)).
 
 <!-- schema: ToGame.DisconnectFromPeer -->
 ```json
@@ -1229,7 +1229,7 @@ The engine dispatches these in `CGpgNetInterface::PullTask` ([CGpgNetInterface.c
 
 ### HasSupcom
 
-`HasSupcom(value: int)` ([:1795](../../src/moho/net/LauncherLink.cpp#L1795)).
+`HasSupcom(value: int)` ([`CLauncherLink::HasSupCom`](../../src/moho/net/LauncherLink.cpp)).
 
 <!-- schema: ToGame.HasSupcom -->
 ```json
@@ -1247,7 +1247,7 @@ The engine dispatches these in `CGpgNetInterface::PullTask` ([CGpgNetInterface.c
 
 ### HasForgedAlliance
 
-`HasForgedAlliance(value: int)` ([:1816](../../src/moho/net/LauncherLink.cpp#L1816)).
+`HasForgedAlliance(value: int)` ([`CLauncherLink::HasForgedAlliance`](../../src/moho/net/LauncherLink.cpp)).
 
 <!-- schema: ToGame.HasForgedAlliance -->
 ```json
@@ -1265,7 +1265,7 @@ The engine dispatches these in `CGpgNetInterface::PullTask` ([CGpgNetInterface.c
 
 ### SendNatPacket
 
-`SendNatPacket(to: "ip:port", packet: data)` ([:1838](../../src/moho/net/LauncherLink.cpp#L1838)). The packet must have wire tag 2.
+`SendNatPacket(to: "ip:port", packet: data)` ([`CLauncherLink::SendNatPacket`](../../src/moho/net/LauncherLink.cpp)). The packet must have wire tag 2.
 
 <!-- schema: ToGame.SendNatPacket -->
 ```json
@@ -1290,7 +1290,7 @@ The engine dispatches these in `CGpgNetInterface::PullTask` ([CGpgNetInterface.c
 
 ### EjectPlayer
 
-`EjectPlayer(uid: int)` ([:1877](../../src/moho/net/LauncherLink.cpp#L1877)). Needs a running game.
+`EjectPlayer(uid: int)` ([`CLauncherLink::EjectPlayer`](../../src/moho/net/LauncherLink.cpp)). Needs a running game.
 
 <!-- schema: ToGame.EjectPlayer -->
 ```json
@@ -1309,7 +1309,7 @@ The engine dispatches these in `CGpgNetInterface::PullTask` ([CGpgNetInterface.c
 
 ### Test
 
-`Test(...)` ([:1510](../../src/moho/net/LauncherLink.cpp#L1510)). Any arguments; each is logged with its type.
+`Test(...)` ([`CLauncherLink::Test`](../../src/moho/net/LauncherLink.cpp)). Any arguments; each is logged with its type.
 
 <!-- schema: ToGame.Test -->
 ```json

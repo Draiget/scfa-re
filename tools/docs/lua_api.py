@@ -118,6 +118,8 @@ def commit_sources(ref):
         for member in tar:
             if member.isfile() and member.name.endswith(SOURCE_ENDS):
                 yield member.name, tar.extractfile(member).read().decode("utf-8", errors="replace")
+        # tarfile stops at the end marker; git may still be writing the padding after it
+        archive.stdout.read()
     archive.wait()
 
 

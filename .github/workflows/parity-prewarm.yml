@@ -41,6 +41,7 @@ concurrency:
 env:
   GAME_VERSION: ${{ inputs.game_version || (github.event.schedule == '53 4 * * 4' && '3835') || '3840' }}
 
+cache-mode: read
 jobs:
   corpus:
     if: github.repository == 'Draiget/scfa-re'
@@ -63,6 +64,7 @@ jobs:
 
   # FAF's packages and init file for the version, stripped. Built once per version.
   game:
+    cache-mode: write
     if: github.repository == 'Draiget/scfa-re'
     runs-on: ubuntu-24.04
     steps:
@@ -89,6 +91,7 @@ jobs:
   # The retail archives (make_pack.py retail, encrypted), kept in the cache as downloaded: a
   # fork's workflow can read master's caches, and gets nothing it can open.
   retail:
+    cache-mode: write
     if: github.repository == 'Draiget/scfa-re'
     runs-on: ubuntu-24.04
     # PARITY_RETAIL_URL and PARITY_RETAIL_KEY are this environment's secrets, given to master only.
@@ -137,6 +140,7 @@ jobs:
 
   # One bucket of 10,000 replay ids per job, `parallel` jobs at a time, each one request a second.
   replays:
+    cache-mode: write
     if: github.repository == 'Draiget/scfa-re'
     needs: corpus
     runs-on: ubuntu-24.04
@@ -183,6 +187,7 @@ jobs:
   # The top and retail maps (stripped), the M28AI versions the ready replays need, and every
   # bucket's index in one file for plan.py.
   assets:
+    cache-mode: write
     needs: replays
     if: github.repository == 'Draiget/scfa-re' && (always() && needs.replays.result != 'cancelled')
     runs-on: ubuntu-24.04
@@ -195,7 +200,9 @@ jobs:
         with:
           pattern: index-*
           path: index
-      # A cache entry matches only a restore with the same path lines: these are the save steps'.
+      # A cache entry matches only a restore with the same path lines: these are the save steps'. Those with a ! leave
+      # nothing out, as the action packs cache/maps whole. They stay because without them the entries of now would be
+      # found by nobody; `count` deletes what they name.
       - id: maps
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -224,6 +231,7 @@ jobs:
       - id: count
         if: always()
         run: |
+          rm -rf cache/maps/.partial-* cache/m28/.partial-* # half of a map or a mod, from a fetch that was stopped
           echo "maps=$(find cache/maps -mindepth 2 -maxdepth 2 -iname '*_scenario.lua' -printf '%h\n' 2>/dev/null | grep -v '/\.partial-' | sort -u | wc -l)" >> "$GITHUB_OUTPUT"
           echo "m28=$(ls cache/m28 2>/dev/null | wc -l)" >> "$GITHUB_OUTPUT"
       - if: >

@@ -21,6 +21,7 @@
 #include "moho/render/SmaaRenderer.h"
 #include "moho/render/SkySim.h"
 #include "moho/render/Weather.h"
+#include "moho/render/environment/Environment.h"
 #include "moho/render/UiBackdrop.h"
 #include "moho/render/WideBloomRenderer.h"
 #include "moho/particles/ParticleLowRes.h"
@@ -49,6 +50,7 @@
 #include "moho/ui/EMauiKeyCodeTypeInfo.h"
 #include "moho/ui/UiRuntimeTypes.h"
 #include "moho/unit/core/UserUnit.h"
+#include "platform/NanSign.h"
 
 #include <array>
 #include <cstdlib>
@@ -940,9 +942,7 @@ namespace
   ) noexcept
   {
     static const moho::math::Vector3f kInvalidVec{
-      std::numeric_limits<float>::quiet_NaN(),
-      std::numeric_limits<float>::quiet_NaN(),
-      std::numeric_limits<float>::quiet_NaN()
+      platform::kPositiveNaN, platform::kPositiveNaN, platform::kPositiveNaN
     };
 
     if (ray.dir.y == 0.0f) {
@@ -1345,6 +1345,8 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
   // is byte-identical.
   moho::MeshInstance::SetCurrentInterpolant();
   moho::water::BeginWaterFrame(); // FAF: the water's feeds and step run once a frame (WaterSimulation.h)
+  // Added in our engine implementation: this frame's hour, light, weather, fog and exposure (Environment.h).
+  moho::Environment::Get().BeginFrame();
 
   // Added in our engine implementation (moho::gViewportOnlyView): only that view drawn, the others kept
   // registered (the map editor's own view in front of a play's session).

@@ -18,6 +18,7 @@
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DeviceContext.hpp"
 #include "scfa/gal/GpuDriven.h"
+#include "scfa/gal/RenderProfiler.h"
 #include "scfa/gal/backends/common/ImageCodec.h"
 #include "moho/console/CConCommand.h"
 #include "moho/console/CVarAccess.h"
@@ -45,6 +46,7 @@ namespace moho
   float ren_DynamicLightRadius = 1.0f;
   float ren_DynamicLightTest = 0.0f;
   float ren_DynamicLightRoom = 0.7f;
+  int ren_DynamicLightTiles = 1;
 
   namespace
   {
@@ -71,6 +73,13 @@ namespace moho
       "default). Below 1 bright ground never turns white under a light, so the effect stays visible over it.",
       &ren_DynamicLightRoom
     );
+    TConVar<int> gTConVar_ren_DynamicLightTiles(
+      "ren_DynamicLightTiles",
+      "ren_DynamicLights: only the parts of the screen a light can reach are computed and blended, with the same "
+      "picture. 1 on (default), 0 the whole view every frame, 2 a check picture: the whole view is computed and a "
+      "skipped pixel that has light turns magenta, 3 that picture with every pixel skipped (where the lights are).",
+      &ren_DynamicLightTiles
+    );
     TConVar<float> gTConVar_ren_DynamicLightRadius(
       "ren_DynamicLightRadius",
       "ren_DynamicLights: how far the lights reach, times their size (1 the default).",
@@ -87,9 +96,11 @@ namespace moho
       float params[4];
       float limits[4];
       float lights[kDynamicLightSlots * 2][4];
+      std::uint32_t drawTiles[kDynamicLightTileWords];    // one bit per screen tile a light can change
+      std::uint32_t computeTiles[kDynamicLightTileWords]; // those and the tiles around them
     };
     static_assert(
-      sizeof(LightConstants) == 64 + 5 * 16 + kDynamicLightSlots * 2 * 16,
+      sizeof(LightConstants) == 64 + 5 * 16 + kDynamicLightSlots * 2 * 16 + 2 * kDynamicLightTileWords * 4,
       "LightConstants matches the shader's cbuffer"
     );
     static_assert(
@@ -101,6 +112,132 @@ namespace moho
     constexpr float kCellSize = 3.0f;
     // A light lasts no longer than this many ticks, whatever its source's life (smoke that glows for seconds).
     constexpr float kMaxLifetime = 12.0f;
+
+    /** Side of a screen tile in pixels, even, so that the view fits the tile grid of the constants. */
+    [[nodiscard]] int LightTileSize(
+      const int width,
+      const int height
+    )
+    {
+      const int size = std::max(
+        {16,
+         (width + kDynamicLightTileColumns - 1) / kDynamicLightTileColumns,
+         (height + kDynamicLightTileRows - 1) / kDynamicLightTileRows}
+      );
+      return (size + 1) & ~1;
+    }
+
+    enum class LightReach
+    {
+      None,  // behind the camera
+      Box,   // inside the pixel box returned
+      Whole, // partly behind the camera: anywhere in the view
+    };
+
+    /**
+     * The view's pixels a light's sphere can cover, from the corners of the box round it: a point lit by the light
+     * lies inside the sphere, so its pixel lies inside the box's outline on screen.
+     */
+    [[nodiscard]] LightReach LightPixelBox(
+      const scfa::gal::Matrix& viewProjection,
+      const DynamicLights::LitLight& light,
+      const int width,
+      const int height,
+      double box[4]
+    )
+    {
+      double low[2] = {1.0e30, 1.0e30};
+      double high[2] = {-1.0e30, -1.0e30};
+      int behind = 0;
+      for (int corner = 0; corner < 8; ++corner) {
+        const double radius = light.radius;
+        const double x = light.position[0] + ((corner & 1) != 0 ? radius : -radius);
+        const double y = light.position[1] + ((corner & 2) != 0 ? radius : -radius);
+        const double z = light.position[2] + ((corner & 4) != 0 ? radius : -radius);
+        const auto& r = viewProjection.r;
+        const double clipX = x * r[0].x + y * r[1].x + z * r[2].x + r[3].x;
+        const double clipY = x * r[0].y + y * r[1].y + z * r[2].y + r[3].y;
+        const double clipW = x * r[0].w + y * r[1].w + z * r[2].w + r[3].w;
+        if (clipW <= 1.0e-4) {
+          ++behind;
+          continue;
+        }
+        const double pixelX = (clipX / clipW * 0.5 + 0.5) * width;
+        const double pixelY = (0.5 - clipY / clipW * 0.5) * height;
+        low[0] = std::min(low[0], pixelX);
+        low[1] = std::min(low[1], pixelY);
+        high[0] = std::max(high[0], pixelX);
+        high[1] = std::max(high[1], pixelY);
+      }
+      if (behind == 8) {
+        return LightReach::None;
+      }
+      if (behind != 0) {
+        return LightReach::Whole;
+      }
+      box[0] = low[0];
+      box[1] = low[1];
+      box[2] = high[0];
+      box[3] = high[1];
+      return LightReach::Box;
+    }
+
+    /**
+     * Marks the tiles `light` can change in `drawTiles` and those plus their neighbours in `computeTiles` (a pixel's
+     * blur reads samples up to 4 pixels away, less than a tile). False when the light reaches no pixel of the view.
+     */
+    [[nodiscard]] bool MarkLightTiles(
+      const scfa::gal::Matrix& viewProjection,
+      const DynamicLights::LitLight& light,
+      const int width,
+      const int height,
+      const int tileSize,
+      std::uint32_t* const drawTiles,
+      std::uint32_t* const computeTiles
+    )
+    {
+      const int columns = (width + tileSize - 1) / tileSize;
+      const int rows = (height + tileSize - 1) / tileSize;
+      int first[2] = {0, 0};
+      int last[2] = {columns - 1, rows - 1};
+      double box[4]{};
+      switch (LightPixelBox(viewProjection, light, width, height, box)) {
+      case LightReach::None:
+        return false;
+      case LightReach::Whole:
+        break;
+      case LightReach::Box: {
+        // the blur's reach, a pixel for the rounding of the sample's place and one for the jitter of the view
+        constexpr double kMargin = 8.0;
+        if (
+          box[2] + kMargin < 0.0 || box[3] + kMargin < 0.0 || box[0] - kMargin >= width || box[1] - kMargin >= height
+        ) {
+          return false;
+        }
+        first[0] = std::clamp(static_cast<int>(std::floor((box[0] - kMargin) / tileSize)), 0, columns - 1);
+        first[1] = std::clamp(static_cast<int>(std::floor((box[1] - kMargin) / tileSize)), 0, rows - 1);
+        last[0] = std::clamp(static_cast<int>(std::floor((box[2] + kMargin) / tileSize)), 0, columns - 1);
+        last[1] = std::clamp(static_cast<int>(std::floor((box[3] + kMargin) / tileSize)), 0, rows - 1);
+        break;
+      }
+      }
+      // A row of tiles is 64 bits in two words: the light's columns as one mask, put on each of its rows.
+      const auto columnsMask = [](const int from, const int to) {
+        const std::uint64_t upTo = to >= 63 ? ~0ULL : (1ULL << (to + 1)) - 1ULL;
+        return upTo & ~((1ULL << from) - 1ULL);
+      };
+      const std::uint64_t drawMask = columnsMask(first[0], last[0]);
+      const std::uint64_t computeMask = columnsMask(std::max(first[0] - 1, 0), std::min(last[0] + 1, columns - 1));
+      for (int row = std::max(first[1] - 1, 0); row <= std::min(last[1] + 1, rows - 1); ++row) {
+        computeTiles[row * 2] |= static_cast<std::uint32_t>(computeMask);
+        computeTiles[row * 2 + 1] |= static_cast<std::uint32_t>(computeMask >> 32);
+        if (row >= first[1] && row <= last[1]) {
+          drawTiles[row * 2] |= static_cast<std::uint32_t>(drawMask);
+          drawTiles[row * 2 + 1] |= static_cast<std::uint32_t>(drawMask >> 32);
+        }
+      }
+      return true;
+    }
 
   } // namespace
 
@@ -518,9 +655,21 @@ namespace moho
     constants.params[3] =
       HdrRenderer::Get().InView() && ren_HdrCurve != 0 ? 1.6f : 1.0f; // white: above 1 under the HDR curve
     constants.limits[0] = lights::RelativeLimit();
+    // Added in our engine implementation (ren_DynamicLightTiles): the tiles of the view a light can reach; the rest
+    // is neither computed nor blended, and a light that reaches no pixel is left out. The test light is anywhere.
+    const bool tiles = ren_DynamicLightTiles > 0 && ren_DynamicLightTest <= 0.0f;
+    const int tileSize = LightTileSize(width, height);
+    std::size_t sent = 0U;
     for (std::size_t index = 0U; index < lit.size(); ++index) {
-      float* const position = constants.lights[index * 2U];
-      float* const color = constants.lights[index * 2U + 1U];
+      const bool reaches = !tiles ||
+        MarkLightTiles(
+          camera.viewProjection, lit[index], width, height, tileSize, constants.drawTiles, constants.computeTiles
+        );
+      if (!reaches && ren_DynamicLightTiles < 2) {
+        continue; // the check pictures keep it, to show that it lights nothing
+      }
+      float* const position = constants.lights[sent * 2U];
+      float* const color = constants.lights[sent * 2U + 1U];
       position[0] = lit[index].position[0];
       position[1] = lit[index].position[1];
       position[2] = lit[index].position[2];
@@ -528,6 +677,21 @@ namespace moho
       color[0] = lit[index].color[0];
       color[1] = lit[index].color[1];
       color[2] = lit[index].color[2];
+      ++sent;
+    }
+    if (tiles) {
+      if (sent == 0U) {
+        return; // every light is outside the view
+      }
+      if (ren_DynamicLightTiles > 2) {
+        std::memset(constants.drawTiles, 0, sizeof(constants.drawTiles));
+      }
+      constants.eye[3] = static_cast<float>(sent);
+      constants.limits[1] = static_cast<float>(tileSize);
+      if (ren_DynamicLightTiles > 1) {
+        constants.limits[2] = 1.0f;
+        std::memset(constants.computeTiles, 0xFF, sizeof(constants.computeTiles));
+      }
     }
 
     scfa::gal::GpuDispatch dispatch{};
@@ -538,7 +702,10 @@ namespace moho
     dispatch.bindings.readBoundDepth = true;
     dispatch.groupsX = (samplesAcross + 7U) / 8U;
     dispatch.groupsY = (samplesDown + 7U) / 8U;
-    mDevice->DispatchGpuProgram(dispatch);
+    {
+      const scfa::gal::RenderProfileScope profileSamples("LightsSamples"); // render profile: the light per sample
+      mDevice->DispatchGpuProgram(dispatch);
+    }
 
     scfa::gal::GpuDrawCall draw{};
     draw.program = over ? mOver.get() : mComposite.get();
@@ -548,6 +715,7 @@ namespace moho
     draw.bindings.targets[0] = over ? frameCopy : nullptr;
     draw.vertexCountPerInstance = 3U;
     draw.instanceCount = 1U;
+    const scfa::gal::RenderProfileScope profileBlend("LightsBlend"); // render profile: the light put on the frame
     mDevice->DrawGpuProgram(draw);
   }
 } // namespace moho

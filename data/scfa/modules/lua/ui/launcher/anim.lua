@@ -152,6 +152,11 @@ local function Step(delta)
     StopDriverIfIdle()
 end
 
+--- The screen the driver is on now, or nil.
+function Attached()
+    return DriverAlive() and driver.scfaRoot or nil
+end
+
 --- Makes the driver on `root` (once; the launcher's root).
 function Attach(root)
     local isDestroyed = rawget(_G, 'IsDestroyed')
@@ -162,6 +167,7 @@ function Attach(root)
         old:Destroy()
     end
     local nextDriver = Group(root, 'launcher motion')
+    nextDriver.scfaRoot = root
     driver = nextDriver
     nextDriver:DisableHitTest()
     LayoutHelpers.AtLeftTopIn(nextDriver, root)
@@ -176,6 +182,15 @@ function Attach(root)
             ResetState()
         end
     end
+end
+
+--- Attaches a motion driver to `root` only when no live driver exists.
+function Ensure(root)
+    if DriverAlive() or not root then
+        return false
+    end
+    Attach(root)
+    return true
 end
 
 -- Until this time (GetSystemTimeSeconds) tweens land at once unless opts.always: a launcher built again for the
@@ -255,7 +270,7 @@ end
 --- Critically-damped spring smooth scroll position in `[0, max]` driving `onApply(current)`.
 function SmoothScroll(key, onApply, opts)
     opts = opts or {}
-    local omega = opts.speed or 15
+    local omega = opts.speed or 12
     local epsilon = opts.epsilon or 0.004
     local current = 0
     local target = 0

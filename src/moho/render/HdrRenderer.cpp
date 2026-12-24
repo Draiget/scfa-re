@@ -15,6 +15,7 @@
 #include "moho/console/CConCommand.h"
 #include "moho/render/HdrShader.h"
 #include "moho/render/WideBloomRenderer.h"
+#include "moho/render/environment/Environment.h"
 #include "moho/render/WideBloomShader.h"
 #include "moho/render/ID3DRenderTarget.h"
 #include "moho/render/d3d/CD3DDevice.h"
@@ -100,6 +101,42 @@ namespace moho
     "ren_HdrAutoMax",
     "ren_HdrAutoExposure: the highest exposure it sets (4 the default), 1 to 8.",
     &ren_HdrAutoMax
+  );
+
+  float ren_HdrAutoSkipDark = 0.1f;
+
+  TConVar<float> gTConVar_ren_HdrAutoSkipDark(
+    "ren_HdrAutoSkipDark",
+    "ren_HdrAutoExposure: the darkest share of the metered frame it leaves out (0.1 the default: a tenth), so a "
+    "strip of deep shade or unseen ground does not brighten the rest; 0 meters everything, up to 0.45.",
+    &ren_HdrAutoSkipDark
+  );
+
+  float ren_HdrAutoSkipBright = 0.05f;
+
+  TConVar<float> gTConVar_ren_HdrAutoSkipBright(
+    "ren_HdrAutoSkipBright",
+    "ren_HdrAutoExposure: the brightest share of the metered frame it leaves out (0.05 the default), so a blast or "
+    "a beam does not darken the rest; 0 meters everything, up to 0.45.",
+    &ren_HdrAutoSkipBright
+  );
+
+  float ren_HdrContrast = 1.0f;
+
+  TConVar<float> gTConVar_ren_HdrContrast(
+    "ren_HdrContrast",
+    "With ren_Hdr: the contrast of the world's picture about middle grey, after the tone curve; 1 (the default) "
+    "leaves it as it is, 0.6 to 1.6. The interface is not changed.",
+    &ren_HdrContrast
+  );
+
+  float ren_HdrSaturation = 1.0f;
+
+  TConVar<float> gTConVar_ren_HdrSaturation(
+    "ren_HdrSaturation",
+    "With ren_Hdr: how strong the colours of the world's picture are, after the tone curve; 1 (the default) "
+    "leaves them as they are, 0 is grey, up to 1.6. The interface is not changed.",
+    &ren_HdrSaturation
   );
 
   float ren_HdrBloom = 0.0f;
@@ -470,12 +507,13 @@ namespace moho
     const float step = restart ? 0.0f : seconds;
     const float lowest = std::clamp(ren_HdrAutoMin, 0.1f, 1.0f);
     // Params.x: meter only inside the map's outline (Area, head pixels), so the dark beyond a map's edge seen from
-    // far out does not count as a murky frame. Params.y: how far the exposure settles at 1
+    // far out does not count as a murky frame. Params.y: how far the exposure settles at 1. Params.z and w: the
+    // darkest and the brightest share of what is metered that the average leaves out
     float constants[32] = {
       area ? 1.0f : 0.0f,
       mMeterSettle,
-      0.0f,
-      0.0f,
+      std::clamp(ren_HdrAutoSkipDark, 0.0f, 0.45f),
+      std::clamp(ren_HdrAutoSkipBright, 0.0f, 0.45f),
       mask != nullptr ? 1.0f : 0.0f,
       1.0f,
       restart ? 1.0f : 0.0f,
@@ -484,7 +522,8 @@ namespace moho
       view[1],
       view[2],
       view[3],
-      std::clamp(ren_HdrAutoKey, 0.01f, 0.5f),
+      // the map environment lowers the aim at night, so automatic exposure does not turn the night into day
+      std::clamp(std::clamp(ren_HdrAutoKey, 0.01f, 0.5f) * Environment::Get().ExposureKey(), 0.002f, 0.5f),
       lowest,
       std::max(std::clamp(ren_HdrAutoMax, 1.0f, 8.0f), lowest),
       1.0f - std::exp(-kExposureBrighten * step),
@@ -702,14 +741,14 @@ namespace moho
       device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
     }
     const float constants[16] = {
-      std::clamp(ren_HdrExposure, 0.05f, 8.0f),
+      std::clamp(ren_HdrExposure * Environment::Get().ExposureGain(), 0.05f, 8.0f),
       static_cast<float>(std::clamp(ren_HdrCurve, 0, 2)),
       ren_HdrDebug != 0 ? 1.0f : 0.0f,
       std::clamp(ren_HdrKnee, 0.1f, 0.95f),
       mask ? 1.0f : 0.0f,
       exposure ? 1.0f : 0.0f,
-      0.0f,
-      0.0f,
+      std::clamp(ren_HdrContrast, 0.6f, 1.6f) - 1.0f,
+      std::clamp(ren_HdrSaturation, 0.0f, 1.6f) - 1.0f,
       view[0],
       view[1],
       view[2],

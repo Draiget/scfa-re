@@ -367,6 +367,8 @@ set(SCFA_ENGINE_SOURCES
   moho/terrain/TerrainDynamicTextureHelpers.cpp
   moho/terrain/TerrainFactory.cpp
   moho/terrain/TerrainShaderVars.cpp
+  moho/terrain/TerrainStrataPatch.cpp
+  moho/terrain/TerrainStrataSkip.cpp
   moho/terrain/TerrainTessellation.cpp
   moho/terrain/water/CWaterShaderProperties.cpp
   moho/terrain/water/HighFidelityWater.cpp
@@ -1032,6 +1034,11 @@ set(SCFA_ENGINE_SOURCES
   moho/render/SkySim.cpp
   moho/render/EnvPrefilter.cpp
   moho/render/Weather.cpp
+  moho/render/environment/Environment.cpp
+  moho/render/environment/EnvironmentLua.cpp
+  moho/render/environment/EnvironmentModel.cpp
+  moho/render/environment/EnvironmentSpec.cpp
+  moho/render/environment/EnvironmentUserLua.cpp
   moho/render/WideBloomRenderer.cpp
   moho/render/UiBackdrop.cpp
   moho/render/BoxRenderer.cpp
@@ -1159,6 +1166,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/ProjectileIconRenderer.cpp
   moho/render/GpuPathSettings.cpp
   moho/render/RenderInfo.cpp
+  moho/render/RayPoints.cpp
   moho/render/RayScene.cpp
   moho/render/Shadow.cpp
   moho/render/shadow/ShadowEffectPatch.cpp
