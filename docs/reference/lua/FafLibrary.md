@@ -7,7 +7,7 @@
 ## FafLibrary_Api
 
 ```lua
-number FafLibrary_Api( path, query )
+number FafLibrary_Api( string path, [table query] )
 ```
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/LauncherLibrary.cpp)*
@@ -16,12 +16,23 @@ Reads FAF's API (/data/... or /me); FafLibrary_Job(id).data has it.
 
 **Arguments**
 
-1. **path**
-2. **query**
+1. `string` **path**: the API's path: `/data/...` or `/me`
+2. `table` **query** (optional): the request's parameters, name to value
 
 **Returns**
 
-1. `number`
+1. `number` **id**: the job's number for `FafLibrary_Job`
+
+**Example**
+
+```lua
+local id = FafLibrary_Api('/data/clan', { ['page[size]'] = '10' })
+-- later, from the frame function:
+local job = FafLibrary_Job(id)
+if job and job.state == 'done' then
+    Show(job.data)
+end
+```
 
 ## FafLibrary_DeleteReview
 
@@ -45,7 +56,7 @@ Takes the player's review off FAF.
 ## FafLibrary_DownloadReplay
 
 ```lua
-number FafLibrary_DownloadReplay( gameId, name )
+number FafLibrary_DownloadReplay( string gameId, string name )
 ```
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/LauncherLibrary.cpp)*
@@ -54,12 +65,12 @@ Downloads that game's replay; FafLibrary_Job(id) follows it.
 
 **Arguments**
 
-1. **gameId**
-2. **name**
+1. `string` **gameId**: the game's id
+2. `string` **name**: the file name to save it under
 
 **Returns**
 
-1. `number`
+1. `number` **id**: the job's number for `FafLibrary_Job`
 
 ## FafLibrary_Downloads
 
@@ -111,7 +122,7 @@ Makes a generated map (FAF's map generator) in the maps folder; FafLibrary_Job(i
 ## FafLibrary_HasFetchedMod
 
 ```lua
-bool FafLibrary_HasFetchedMod( uid )
+boolean FafLibrary_HasFetchedMod( string uid )
 ```
 
 *Interface · since next release · [source](../../../src/moho/app/LauncherLibrary.cpp)*
@@ -120,11 +131,11 @@ Whether an earlier replay left that mod in the app's cache.
 
 **Arguments**
 
-1. **uid**
+1. `string` **uid**: the mod's uid
 
 **Returns**
 
-1. `bool`
+1. `boolean`: true when the mod is in the app's cache
 
 ## FafLibrary_InstallMap
 
@@ -165,7 +176,7 @@ Downloads a mod from FAF's vault and makes it usable at once.
 ## FafLibrary_Job
 
 ```lua
-table FafLibrary_Job( id )
+table FafLibrary_Job( number id )
 ```
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/LauncherLibrary.cpp)*
@@ -174,11 +185,11 @@ A search's or download's state, and its answer once done (then forgotten).
 
 **Arguments**
 
-1. **id**
+1. `number` **id**: a job's number, as the function that started it returned
 
 **Returns**
 
-1. `table`
+1. `table`: `kind`, `state` (`'working'`, `'done'` or `'failed'`), `step`, `message`, `path` and, once done, the answer; a finished job is forgotten after it was read
 
 ## FafLibrary_LocalReplays
 
@@ -197,7 +208,7 @@ The replays on this computer: {path, file, source, size, time}.
 ## FafLibrary_LocalTime
 
 ```lua
-string FafLibrary_LocalTime( when )
+string FafLibrary_LocalTime( number | string when )
 ```
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/LauncherLibrary.cpp)*
@@ -206,16 +217,16 @@ Seconds since 1970 or an ISO time, as this computer's local time.
 
 **Arguments**
 
-1. **when**
+1. `number | string` **when**: seconds since 1970, or an ISO time such as `'2026-10-28T19:30:00Z'`
 
 **Returns**
 
-1. `string`
+1. `string`: the time on this computer's clock
 
 ## FafLibrary_MapPreview
 
 ```lua
-string, number FafLibrary_MapPreview( folder )
+string, number FafLibrary_MapPreview( string folder )
 ```
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/LauncherLibrary.cpp)*
@@ -224,12 +235,12 @@ A map's small preview from the content server, as Thumbnail.
 
 **Arguments**
 
-1. **folder**
+1. `string` **folder**: the map's folder name
 
 **Returns**
 
-1. `string`
-2. `number`
+1. `string` **path**: the picture's game path once it is there; nil until then
+2. `number` **id**: the download's job while it is fetched
 
 ## FafLibrary_ModsFolder
 
@@ -280,7 +291,7 @@ FAF's news posts or categories; FafLibrary_Job(id).data.
 ## FafLibrary_PrepareReplay
 
 ```lua
-bool, string FafLibrary_PrepareReplay( path )
+boolean, string FafLibrary_PrepareReplay( string path )
 ```
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/LauncherLibrary.cpp)*
@@ -289,12 +300,12 @@ A file LaunchReplaySession plays (a FAF replay decoded).
 
 **Arguments**
 
-1. **path**
+1. `string` **path**: a replay's file
 
 **Returns**
 
-1. `bool`
-2. `string`
+1. `boolean` **ok**: true when a file to play was made
+2. `string` **result**: the file for `LaunchReplaySession`, or the reason when `ok` is false
 
 ## FafLibrary_Releases
 
@@ -313,7 +324,7 @@ This engine's releases on GitHub, newest first, as the job's data.
 ## FafLibrary_RemoveMap
 
 ```lua
-bool, string FafLibrary_RemoveMap( folder )
+boolean, string FafLibrary_RemoveMap( string folder )
 ```
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/LauncherLibrary.cpp)*
@@ -322,17 +333,17 @@ Takes a vault map out of the game and off the disk.
 
 **Arguments**
 
-1. **folder**
+1. `string` **folder**: the map's folder name
 
 **Returns**
 
-1. `bool`
-2. `string`
+1. `boolean` **ok**: true when it worked
+2. `string` **why**: the reason when it did not
 
 ## FafLibrary_RemoveMod
 
 ```lua
-bool, string FafLibrary_RemoveMod( folder )
+boolean, string FafLibrary_RemoveMod( string folder )
 ```
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/LauncherLibrary.cpp)*
@@ -341,17 +352,17 @@ Takes a mod out of the game and off the disk.
 
 **Arguments**
 
-1. **folder**
+1. `string` **folder**: the mod's folder name
 
 **Returns**
 
-1. `bool`
-2. `string`
+1. `boolean` **ok**: true when it worked
+2. `string` **why**: the reason when it did not
 
 ## FafLibrary_ReplayInfo
 
 ```lua
-table, string FafLibrary_ReplayInfo( path )
+table, string FafLibrary_ReplayInfo( string path )
 ```
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/LauncherLibrary.cpp)*
@@ -360,17 +371,17 @@ What a replay's head says (title, map, players, mods...).
 
 **Arguments**
 
-1. **path**
+1. `string` **path**: a replay's file
 
 **Returns**
 
-1. `table`
-2. `string`
+1. `table` **info**: what the replay's head says: `kind`, `name`, `host`, `map`, `players`, `mods` and more; nil when it can't be read
+2. `string` **why**: the reason when `info` is nil
 
 ## FafLibrary_ReplayLength
 
 ```lua
-number, string FafLibrary_ReplayLength( path )
+number, string FafLibrary_ReplayLength( string path )
 ```
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/LauncherLibrary.cpp)*
@@ -379,12 +390,12 @@ The game's length in a replay, in game seconds.
 
 **Arguments**
 
-1. **path**
+1. `string` **path**: a replay's file
 
 **Returns**
 
-1. `number`
-2. `string`
+1. `number` **seconds**: the game's length in game seconds; nil when the replay can't be read
+2. `string` **why**: the reason when `seconds` is nil
 
 ## FafLibrary_Report
 
@@ -427,7 +438,7 @@ Writes the player's review of a map, mod or game to FAF.
 ## FafLibrary_SearchMods
 
 ```lua
-number FafLibrary_SearchMods( query )
+number FafLibrary_SearchMods( table query )
 ```
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/LauncherLibrary.cpp)*
@@ -436,16 +447,16 @@ Searches FAF's mod vault; FafLibrary_Job(id) has the answer.
 
 **Arguments**
 
-1. **query**
+1. `table` **query**: what to search for
 
 **Returns**
 
-1. `number`
+1. `number` **id**: the job's number for `FafLibrary_Job`
 
 ## FafLibrary_SearchReplays
 
 ```lua
-number FafLibrary_SearchReplays( query )
+number FafLibrary_SearchReplays( table query )
 ```
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/LauncherLibrary.cpp)*
@@ -454,11 +465,11 @@ Searches FAF's replay vault; FafLibrary_Job(id) has the answer.
 
 **Arguments**
 
-1. **query**
+1. `table` **query**: what to search for; `exact = false` also finds names that only hold the text
 
 **Returns**
 
-1. `number`
+1. `number` **id**: the job's number for `FafLibrary_Job`
 
 ## FafLibrary_TakeSharedMods
 
@@ -477,7 +488,7 @@ The UI mods the app took from a computer into the mods folder; their list, nil w
 ## FafLibrary_Thumbnail
 
 ```lua
-string, number FafLibrary_Thumbnail( url )
+string, number FafLibrary_Thumbnail( string url )
 ```
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/LauncherLibrary.cpp)*
@@ -486,12 +497,12 @@ A picture of FAF's content server: its game path, or a download.
 
 **Arguments**
 
-1. **url**
+1. `string` **url**: the picture's address on FAF's content server
 
 **Returns**
 
-1. `string`
-2. `number`
+1. `string` **path**: the picture's game path once it is there
+2. `number` **id**: the download's job otherwise
 
 ## FafLibrary_Upload
 
@@ -515,7 +526,7 @@ Uploads a vault map or mod folder to FAF.
 ## FafLibrary_UseFetchedMods
 
 ```lua
-FafLibrary_UseFetchedMods( uids )
+FafLibrary_UseFetchedMods( table uids )
 ```
 
 *Interface · since next release · [source](../../../src/moho/app/LauncherLibrary.cpp)*
@@ -524,12 +535,12 @@ The mods in the app's cache that the replay just launched needs, until it ends.
 
 **Arguments**
 
-1. **uids**
+1. `table` **uids**: a list of mod uids
 
 ## FafLibrary_UtcDate
 
 ```lua
-string FafLibrary_UtcDate( daysAgo )
+string FafLibrary_UtcDate( number daysAgo )
 ```
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/LauncherLibrary.cpp)*
@@ -538,11 +549,11 @@ The UTC date that many days back, as 2026-10-28T00:00:00Z.
 
 **Arguments**
 
-1. **daysAgo**
+1. `number` **daysAgo**: how many days back
 
 **Returns**
 
-1. `string`
+1. `string`: the date, as `2026-10-28T00:00:00Z`
 
 ## FafLibrary_UtcNow
 

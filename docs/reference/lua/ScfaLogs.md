@@ -7,7 +7,7 @@
 ## ScfaLogs_Share
 
 ```lua
-bool, string ScfaLogs_Share()
+boolean, string ScfaLogs_Share()
 ```
 
 *Interface · since 2026.12.004 · [source](../../../src/moho/app/NetworkTray.cpp)*
@@ -16,5 +16,5 @@ The game's logs to the system's share sheet (Android), for a bug report.
 
 **Returns**
 
-1. `bool`
-2. `string`
+1. `boolean` **ok**: true when the share sheet opened
+2. `string` **why**: the reason when it did not; nil otherwise

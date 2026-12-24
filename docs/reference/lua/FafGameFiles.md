@@ -22,7 +22,7 @@ Puts the staged FAF game files into place and mounts them, no restart (no game r
 ## FafGameFiles_Prepare
 
 ```lua
-bool FafGameFiles_Prepare( mod, version, modVersion )
+boolean FafGameFiles_Prepare( string mod, number version, number modVersion )
 ```
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/LauncherUpdates.cpp)*
@@ -31,18 +31,18 @@ Readies FAF's game files of that version (FafGameFiles_State).
 
 **Arguments**
 
-1. **mod**
-2. **version**
-3. **modVersion**
+1. `string` **mod**: the featured mod's name, such as `'faf'`
+2. `number` **version**: the game version
+3. `number` **modVersion**: the featured mod's own version
 
 **Returns**
 
-1. `bool`
+1. `boolean`: true when the work started; `FafGameFiles_State` follows it
 
 ## FafGameFiles_ReplayVersion
 
 ```lua
-table, string FafGameFiles_ReplayVersion( path )
+table, string FafGameFiles_ReplayVersion( string path )
 ```
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/LauncherUpdates.cpp)*
@@ -51,12 +51,12 @@ A replay's featured mod and game version.
 
 **Arguments**
 
-1. **path**
+1. `string` **path**: a replay's file
 
 **Returns**
 
-1. `table`
-2. `string`
+1. `table` **info**: `mod`, `loadedMod`, `engine`, `map` and `mapPath`; nil when the replay can't be read
+2. `string` **why**: the reason when `info` is nil
 
 ## FafGameFiles_State
 

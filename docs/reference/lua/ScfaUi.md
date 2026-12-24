@@ -7,7 +7,7 @@
 ## ScfaUi_Backdrop
 
 ```lua
-ScfaUi_Backdrop( areas )
+boolean ScfaUi_Backdrop( table areas )
 ```
 
 *Interface · since next release · [source](../../../src/moho/ui/UiArtLua.cpp)*
@@ -16,35 +16,55 @@ The glass panels whose world is drawn blurred, each { left, top, right, bottom, 
 
 **Arguments**
 
-1. **areas**
+1. `table` **areas**: a list of `{ left, top, right, bottom, cutTopLeft, cutTopRight, cutBottomRight, cutBottomLeft }` in screen pixels, one for each glass panel
+
+**Returns**
+
+1. `boolean`: whether the last frame drew a world behind the interface
 
 ## ScfaUi_Box
 
 ```lua
-string ScfaUi_Box( widthPixels, heightPixels, radiusPixels, fill, [border], [borderWidth] )
+string ScfaUi_Box(
+    number widthPixels,
+    number heightPixels,
+    number radiusPixels,
+    string fill,
+    [string border],
+    [number borderWidth]
+)
 ```
 
 *Interface · since 2026.12.001 · [source](../../../src/moho/ui/UiArtLua.cpp)*
 
 A rounded box, as a texture path.
 
+The picture is drawn once and kept: the same arguments give the same path again.
+
 **Arguments**
 
-1. **widthPixels**
-2. **heightPixels**
-3. **radiusPixels**
-4. **fill**
-5. **border** (optional)
-6. **borderWidth** (optional)
+1. `number` **widthPixels**: the box's width in screen pixels, 1 to 4096
+2. `number` **heightPixels**: its height, 1 to 4096
+3. `number` **radiusPixels**: the corners' radius
+4. `string` **fill**: the inside's colour: 6 or 8 hex digits, such as `'e0101820'`
+5. `string` **border** (optional): the border's colour
+6. `number` **borderWidth** (optional): the border's width in pixels
 
 **Returns**
 
-1. `string`
+1. `string`: the path of a texture the engine drew, for `Bitmap:SetTexture`; nil and a message when the arguments are wrong
+
+**Example**
+
+```lua
+local panel = Bitmap(parent)
+panel:SetTexture(ScfaUi_Box(320, 120, 8, 'e0101820', 'ff2a3a4a', 1))
+```
 
 ## ScfaUi_BusyBox
 
 ```lua
-ScfaUi_BusyBox( control, text, remastered, lightArgb )
+ScfaUi_BusyBox( Control | nil control, string text, boolean remastered, number lightArgb )
 ```
 
 *Interface · since next release · [source](../../../src/moho/ui/UiBusyDraw.cpp)*
@@ -53,15 +73,21 @@ Where the box the engine shows while the window stalls hangs (under control; the
 
 **Arguments**
 
-1. **control**
-2. **text**
-3. **remastered**
-4. **lightArgb**
+1. `Control | nil` **control**: the control the box hangs under; nil for the top middle of the screen
+2. `string` **text**: the box's words
+3. `boolean` **remastered**: true for the look of the updated interface
+4. `number` **lightArgb**: the colour of the box's light, as one number
 
 ## ScfaUi_Corner
 
 ```lua
-string ScfaUi_Corner( corner, radiusPixels, fill, [border], [borderWidth] )
+string ScfaUi_Corner(
+    number corner,
+    number radiusPixels,
+    string fill,
+    [string border],
+    [number borderWidth]
+)
 ```
 
 *Interface · since 2026.12.001 · [source](../../../src/moho/ui/UiArtLua.cpp)*
@@ -70,20 +96,20 @@ One rounded corner (0 top left, clockwise), as a texture path.
 
 **Arguments**
 
-1. **corner**
-2. **radiusPixels**
-3. **fill**
-4. **border** (optional)
-5. **borderWidth** (optional)
+1. `number` **corner**: which corner: 0 top left, then clockwise to 3 bottom left
+2. `number` **radiusPixels**: the corner's radius, at least 1
+3. `string` **fill**: the inside's colour: 6 or 8 hex digits, such as `'e0101820'`
+4. `string` **border** (optional): the border's colour
+5. `number` **borderWidth** (optional): the border's width in pixels
 
 **Returns**
 
-1. `string`
+1. `string`: the path of a texture the engine drew, for `Bitmap:SetTexture`; nil and a message when the arguments are wrong
 
 ## ScfaUi_Edges
 
 ```lua
-changed, shown, gone ScfaUi_Edges( controls, out, [ownerKey], [owner] )
+boolean, number, number ScfaUi_Edges( table controls, table out, [string ownerKey], [any owner] )
 ```
 
 *Interface · since next release · [source](../../../src/moho/ui/UiArtLua.cpp)*
@@ -92,21 +118,21 @@ For each shown control whose layout reads, seven entries in out (control, left, 
 
 **Arguments**
 
-1. **controls**
-2. **out**
-3. **ownerKey** (optional)
-4. **owner** (optional)
+1. `table` **controls**: the list of controls to read
+2. `table` **out**: the list that takes seven entries for each shown control: control, left, top, right, bottom, depth, alpha
+3. `string` **ownerKey** (optional): a field of each control to compare with `owner`
+4. `any` **owner** (optional): what that field must still be for a control to count
 
 **Returns**
 
-1. **changed**
-2. **shown**
-3. **gone**
+1. `boolean` **changed**: true when `out` held other values before
+2. `number` **shown**: how many controls were written to `out`
+3. `number` **gone**: how many controls were destroyed, or no longer belong to `owner`
 
 ## ScfaUi_FrameOnChange
 
 ```lua
-ScfaUi_FrameOnChange( control, most )
+ScfaUi_FrameOnChange( Control control, number most )
 ```
 
 *Interface · since next release · [source](../../../src/moho/ui/UiArtLua.cpp)*
@@ -115,8 +141,8 @@ Calls control's OnFrame only when a control ScfaUi_Edges read changed or was sho
 
 **Arguments**
 
-1. **control**
-2. **most**
+1. `Control` **control**: a control with an `OnFrame` function
+2. `number` **most**: the most frames in a row that may pass without a call, 0 to 1000; 0 calls it every frame again
 
 ## ScfaUi_GraphBars
 
@@ -135,7 +161,13 @@ Whether ui_GraphBars is on: the net graph draws its bars as one GPU shape list p
 ## ScfaUi_Icon
 
 ```lua
-string ScfaUi_Icon( svgElements, sizePixels, color, [strokeWidth], [viewBox] )
+string ScfaUi_Icon(
+    string svgElements,
+    number sizePixels,
+    string color,
+    [number strokeWidth],
+    [number viewBox]
+)
 ```
 
 *Interface · since 2026.12.001 · [source](../../../src/moho/ui/UiArtLua.cpp)*
@@ -144,15 +176,22 @@ An icon drawn from SVG elements, as a texture path.
 
 **Arguments**
 
-1. **svgElements**
-2. **sizePixels**
-3. **color**
-4. **strokeWidth** (optional)
-5. **viewBox** (optional)
+1. `string` **svgElements**: the icon's SVG elements, such as `<path d="..."/>`, without the `<svg>` around them
+2. `number` **sizePixels**: the picture's width and height in screen pixels
+3. `string` **color**: the colour the strokes are drawn in: 6 or 8 hex digits
+4. `number` **strokeWidth** (optional): the strokes' width in the icon's own units; 2 without it
+5. `number` **viewBox** (optional): the size of the square the elements are drawn in; 24 without it
 
 **Returns**
 
-1. `string`
+1. `string`: the path of a texture the engine drew, for `Bitmap:SetTexture`; nil and a message when the arguments are wrong
+
+**Example**
+
+```lua
+local check = '<path d="M5 12l5 5L20 7"/>'
+icon:SetTexture(ScfaUi_Icon(check, 24, 'ff8fd3ff', 1.8))
+```
 
 ## ScfaUi_NativeLayout
 
@@ -171,7 +210,7 @@ Whether ui.lua solves the layout of its builds in the engine (ui_NativeLayout).
 ## ScfaUi_QuietFrames
 
 ```lua
-bool ScfaUi_QuietFrames( [wake] )
+boolean ScfaUi_QuietFrames( [boolean wake] )
 ```
 
 *Interface · since next release · [source](../../../src/moho/ui/UiArtLua.cpp)*
@@ -180,11 +219,11 @@ Whether ui_QuietFrames leaves out calls now; wake = true counts a change only Lu
 
 **Arguments**
 
-1. **wake** (optional)
+1. `boolean` **wake** (optional): true to say that something changed which only Lua knows of
 
 **Returns**
 
-1. `bool`
+1. `boolean`: whether `ui_QuietFrames` is on
 
 ## ScfaUi_ShapesActive
 
@@ -203,7 +242,7 @@ Whether Bitmap:SetShapes layers are drawn on this renderer; without it a bitmap 
 ## ScfaUi_ShapeScale
 
 ```lua
-number ScfaUi_ShapeScale( [scale] )
+number ScfaUi_ShapeScale( [number scale] )
 ```
 
 *Interface · since next release · [source](../../../src/moho/ui/UiArtLua.cpp)*
@@ -212,16 +251,16 @@ Screen pixels per design unit for every Bitmap:SetShapes layer (the interface's 
 
 **Arguments**
 
-1. **scale** (optional)
+1. `number` **scale** (optional): the new scale
 
 **Returns**
 
-1. `number`
+1. `number`: the scale in use
 
 ## ScfaUi_SolveLayout
 
 ```lua
-bool ScfaUi_SolveLayout( rules, inputs, scale, out )
+boolean ScfaUi_SolveLayout( table rules, table inputs, number scale, table out )
 ```
 
 *Interface · since next release · [source](../../../src/moho/ui/UiLayoutLua.cpp)*
@@ -230,19 +269,19 @@ The edges of a ui.lua build solved in one call: 19 rule numbers per node, the ro
 
 **Arguments**
 
-1. **rules**
-2. **inputs**
-3. **scale**
-4. **out**
+1. `table` **rules**: 19 numbers for each node
+2. `table` **inputs**: 6 numbers for the root, then 4 for each node
+3. `number` **scale**: the interface's scale
+4. `table` **out**: takes 6 numbers for each node
 
 **Returns**
 
-1. `bool`
+1. `boolean`: true when the layout was solved
 
 ## ScfaUi_Svg
 
 ```lua
-string ScfaUi_Svg( widthPixels, heightPixels, layers )
+string ScfaUi_Svg( number widthPixels, number heightPixels, table layers )
 ```
 
 *Interface · since next release · [source](../../../src/moho/ui/UiArtLua.cpp)*
@@ -251,10 +290,10 @@ SVG documents drawn at that size, each blurred and faded on its own and laid ove
 
 **Arguments**
 
-1. **widthPixels**
-2. **heightPixels**
-3. **layers**
+1. `number` **widthPixels**: the picture's width in screen pixels
+2. `number` **heightPixels**: its height
+3. `table` **layers**: a list of layers, drawn first to last: each an SVG document as a string, or a table with `svg` (the document) or `file`, and its own `blur`, `opacity` and `inset`
 
 **Returns**
 
-1. `string`
+1. `string`: the path of a texture the engine drew, for `Bitmap:SetTexture`; nil and a message when the arguments are wrong

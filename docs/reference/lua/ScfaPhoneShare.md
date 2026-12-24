@@ -7,7 +7,7 @@
 ## ScfaPhoneShare_Qr
 
 ```lua
-table ScfaPhoneShare_Qr( text )
+table, string ScfaPhoneShare_Qr( string text )
 ```
 
 *Interface · since 2026.12.004 · [source](../../../src/moho/app/LauncherPhoneShare.cpp)*
@@ -16,16 +16,30 @@ A QR code of the text: {size, rows}, each row a string of # (dark) and . (light)
 
 **Arguments**
 
-1. **text**
+1. `string` **text**: what the code says
 
 **Returns**
 
-1. `table`
+1. `table` **code**: `size` and `rows`, each row a string of `#` (dark) and `.` (light); nil when the text is too long
+2. `string` **why**: the reason when `code` is nil
+
+**Example**
+
+```lua
+local code = ScfaPhoneShare_Qr('http://192.0.2.10:8080/#1234')
+if code then
+    for y, row in code.rows do
+        for x = 1, code.size do
+            if string.sub(row, x, x) == '#' then DarkSquare(x, y) end
+        end
+    end
+end
+```
 
 ## ScfaPhoneShare_Start
 
 ```lua
-bool, table|string ScfaPhoneShare_Start( uiMods, folders )
+boolean, table | string ScfaPhoneShare_Start( table uiMods, table folders )
 ```
 
 *Interface · since 2026.12.004 · [source](../../../src/moho/app/LauncherPhoneShare.cpp)*
@@ -34,13 +48,13 @@ Shares Forged Alliance's and FAF's game files with the Android app on this netwo
 
 **Arguments**
 
-1. **uiMods**
-2. **folders**
+1. `table` **uiMods**: the mods to share with their list
+2. `table` **folders**: the mounted folders the mods are in
 
 **Returns**
 
-1. `bool`
-2. `table|string`
+1. `boolean` **ok**: true when the share started
+2. `table | string` **result**: the mods it leaves out, each with why, when it started; the reason when it did not
 
 ## ScfaPhoneShare_State
 

@@ -19,7 +19,7 @@ number CMauiText:GetTextScale()
 ## CMauiText:SetEllipsis
 
 ```lua
-CMauiText:SetEllipsis( bool )
+CMauiText:SetEllipsis( boolean on )
 ```
 
 *Interface · since next release · [source](../../../src/moho/ui/CMauiText.cpp)*
@@ -28,12 +28,12 @@ With SetClipToWidth, a text wider than the control ends in '...' at the last who
 
 **Arguments**
 
-1. `bool`
+1. `boolean` **on**: true to end a text that does not fit in '...'
 
 ## CMauiText:SetTextScale
 
 ```lua
-CMauiText:SetTextScale( scale, [pivotX], [pivotY] )
+CMauiText:SetTextScale( number scale, [number pivotX], [number pivotY] )
 ```
 
 *Interface · since 2026.11.014 · [source](../../../src/moho/ui/CMauiText.cpp)*
@@ -42,6 +42,6 @@ Draw the text larger or smaller without moving the layout. The pivots say which 
 
 **Arguments**
 
-1. **scale**
-2. **pivotX** (optional)
-3. **pivotY** (optional)
+1. `number` **scale**: 1 draws the text at its own size
+2. `number` **pivotX** (optional): the point that stays in place, 0 (left) to 1 (right); given together with pivotY
+3. `number` **pivotY** (optional): 0 (top) to 1 (bottom)

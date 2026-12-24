@@ -7,7 +7,7 @@
 ## ScfaUpdate_Install
 
 ```lua
-bool, string ScfaUpdate_Install( restart )
+boolean, string ScfaUpdate_Install( boolean restart )
 ```
 
 *Interface · since 2026.12.001 · [source](../../../src/moho/app/LauncherUpdates.cpp)*
@@ -16,12 +16,12 @@ Installs the staged release once the game ends; restart: start the game again af
 
 **Arguments**
 
-1. **restart**
+1. `boolean` **restart**: true to quit this game and start it again after the install
 
 **Returns**
 
-1. `bool`
-2. `string`
+1. `boolean` **ok**: true when the install is set to run
+2. `string` **why**: the reason when it is not
 
 ## ScfaUpdate_LastResult
 
@@ -40,7 +40,7 @@ The last install by setup ({tag, ok, message}) once, or nil.
 ## ScfaUpdate_Start
 
 ```lua
-bool ScfaUpdate_Start( release )
+boolean ScfaUpdate_Start( table release )
 ```
 
 *Interface · since 2026.12.001 · [source](../../../src/moho/app/LauncherUpdates.cpp)*
@@ -49,11 +49,11 @@ Downloads and checks a GitHub release for install (ScfaUpdate_State).
 
 **Arguments**
 
-1. **release**
+1. `table` **release**: a GitHub release with its `assets`
 
 **Returns**
 
-1. `bool`
+1. `boolean`: true when the download started
 
 ## ScfaUpdate_State
 

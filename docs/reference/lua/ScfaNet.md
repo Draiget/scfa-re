@@ -35,7 +35,7 @@ How this game's players are linked: the session's mode, who runs the links, and 
 ## ScfaNet_PeerStyle
 
 ```lua
-string ScfaNet_PeerStyle( id )
+string ScfaNet_PeerStyle( string id )
 ```
 
 *Interface · since 2026.12.001 · [source](../../../src/moho/ui/NetLinksLua.cpp)*
@@ -44,16 +44,16 @@ A lobby player's own name colour (rrggbb), or nil.
 
 **Arguments**
 
-1. **id**
+1. `string` **id**: a lobby player's id
 
 **Returns**
 
-1. `string`
+1. `string`: the colour as `rrggbb`; nil when the player set none
 
 ## ScfaNet_ReconnectPeer
 
 ```lua
-bool ScfaNet_ReconnectPeer( id )
+boolean ScfaNet_ReconnectPeer( string id )
 ```
 
 *Interface · since next release · [source](../../../src/moho/ui/NetLinksLua.cpp)*
@@ -62,8 +62,8 @@ Request a reconnect for one native link using its text ID from ScfaNet_Links.
 
 **Arguments**
 
-1. **id**
+1. `string` **id**: a link's id, as `ScfaNet_Links` gives it
 
 **Returns**
 
-1. `bool`
+1. `boolean`: true when the reconnect was asked for

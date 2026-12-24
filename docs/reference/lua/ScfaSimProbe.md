@@ -7,7 +7,7 @@
 ## ScfaSimProbe_Parse
 
 ```lua
-table ScfaSimProbe_Parse( text )
+table ScfaSimProbe_Parse( string text )
 ```
 
 *Interface · since next release · [source](../../../src/headless/SimProbeLua.cpp)*
@@ -16,11 +16,11 @@ A probe curve's text as a table (build, cpu, cpus, time, seconds, gcBase, gcPerB
 
 **Arguments**
 
-1. **text**
+1. `string` **text**: a probe curve as text
 
 **Returns**
 
-1. `table`
+1. `table`: `build`, `cpu`, `cpus`, `time`, `seconds`, `gcBase`, `gcPerByte` and `steps`; nil when the text is no curve
 
 ## ScfaSimProbe_Start
 

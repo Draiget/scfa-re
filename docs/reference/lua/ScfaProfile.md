@@ -16,12 +16,23 @@ What became of the last file dialog, once: {chosen=, why=, data=}; nil until the
 
 **Returns**
 
-1. `table`
+1. `table`: `chosen`, `why` and `data` (an imported profile's table); nil until the dialog closed, and after it was read once
+
+**Example**
+
+```lua
+ScfaProfile_Import()
+-- later, from the frame function:
+local answer = ScfaProfile_Answer()
+if answer and answer.data then
+    ApplyProfile(answer.data)
+end
+```
 
 ## ScfaProfile_Export
 
 ```lua
-bool, string ScfaProfile_Export( name, table )
+boolean, string ScfaProfile_Export( string name, table table )
 ```
 
 *Interface · since next release · [source](../../../src/moho/app/LauncherProfile.cpp)*
@@ -30,18 +41,18 @@ Asks where to save a profile; ScfaProfile_Answer() says when it is.
 
 **Arguments**
 
-1. **name**
-2. `table`
+1. `string` **name**: the file name the dialog proposes
+2. `table` **table**: the profile to save
 
 **Returns**
 
-1. `bool`
-2. `string`
+1. `boolean` **ok**: true when the dialog opened
+2. `string` **why**: the reason when it did not
 
 ## ScfaProfile_Import
 
 ```lua
-bool, string ScfaProfile_Import()
+boolean, string ScfaProfile_Import()
 ```
 
 *Interface · since next release · [source](../../../src/moho/app/LauncherProfile.cpp)*
@@ -50,8 +61,8 @@ Asks for a saved profile; ScfaProfile_Answer() has it then.
 
 **Returns**
 
-1. `bool`
-2. `string`
+1. `boolean` **ok**: true when the dialog opened
+2. `string` **why**: the reason when it did not
 
 ## ScfaProfile_Platform
 
