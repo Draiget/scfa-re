@@ -208,17 +208,19 @@ namespace rules
         end = open == std::string::npos ? open : text.find(")" + text.substr(at + 2, open - at - 2) + "\"", open);
         end += end == std::string::npos ? 0 : open - at;
       } else if (sign == '"' || (sign == '\'' && (at == 0 || !word(text[at - 1])))) { // not the ' in 1'000
-        while (end < text.size() && text[end] != sign && text[end] != '\n') end += text[end] == '\\' ? 2 : 1;
+        while (end < text.size() && text[end] != sign && text[end] != '\n')
+          end += text[end] == '\\' ? 2 : 1;
         ++end;
       } else {
-        while (word(sign) && end < text.size() && word(text[end])) ++end;
+        while (word(sign) && end < text.size() && word(text[end]))
+          ++end;
         tokens.push_back({text.substr(at, end - at), line});
       }
       first = false;
       end = std::min(end, text.size());
-      line += static_cast<int>(
-        std::count(text.begin() + static_cast<std::ptrdiff_t>(at), text.begin() + static_cast<std::ptrdiff_t>(end), '\n')
-      );
+      line += static_cast<int>(std::count(
+        text.begin() + static_cast<std::ptrdiff_t>(at), text.begin() + static_cast<std::ptrdiff_t>(end), '\n'
+      ));
       at = end;
     }
     return tokens;
@@ -250,8 +252,10 @@ namespace rules
   {
     int depth = 0;
     for (std::size_t at = open; at < tokens.size(); ++at) {
-      if (tokens[at].text == opens) ++depth;
-      else if (tokens[at].text == closes && --depth == 0) return at;
+      if (tokens[at].text == opens)
+        ++depth;
+      else if (tokens[at].text == closes && --depth == 0)
+        return at;
     }
     return tokens.size();
   }
@@ -264,19 +268,21 @@ namespace rules
   )
   {
     std::string text;
-    const auto tightBefore = [](const std::string& token, const std::string& prev, const std::string& prev2,
-                                 const std::string& next) {
+    const auto tightBefore =
+      [](const std::string& token, const std::string& prev, const std::string& prev2, const std::string& next) {
       const bool punct = token == ":" || token == "." || token == "(" || token == "," || token == ";" || token == "<" ||
         token == ")" || token == "[" || token == "]" || token == ">";
       const bool afterOpen = prev == ":" || prev == "." || prev == "(" || prev == "<" || prev == "[";
-      const bool arrow = (token == "-" && next == ">") || (prev == "-" && token == ">") || (prev == ">" && prev2 == "-");
+      const bool arrow =
+        (token == "-" && next == ">") || (prev == "-" && token == ">") || (prev == ">" && prev2 == "-");
       return (punct || afterOpen || arrow) && !(token == ":" && prev == "=");
     };
     for (std::size_t at = begin; at < end && at < tokens.size(); ++at) {
       const std::string prev = at > begin ? tokens[at - 1].text : "";
       const std::string prev2 = at > begin + 1 ? tokens[at - 2].text : "";
       const std::string next = at + 1 < tokens.size() ? tokens[at + 1].text : "";
-      if (at != begin && !tightBefore(tokens[at].text, prev, prev2, next)) text += ' ';
+      if (at != begin && !tightBefore(tokens[at].text, prev, prev2, next))
+        text += ' ';
       text += tokens[at].text;
     }
     return text;
@@ -292,19 +298,26 @@ namespace rules
     std::vector<std::string> order{preferred};
     for (const auto& [file, tokens] : all) {
       (void)tokens;
-      if (file != preferred) order.push_back(file);
+      if (file != preferred)
+        order.push_back(file);
     }
     for (const std::string& file : order) {
       const auto& tokens = all.at(file);
       for (std::size_t at = 0; at + 1 < tokens.size(); ++at) {
-        if (tokens[at].text != name || tokens[at + 1].text != "(") continue;
+        if (tokens[at].text != name || tokens[at + 1].text != "(")
+          continue;
         const std::string prev = at == 0 ? "" : tokens[at - 1].text;
         const bool arrow = prev == ">" && at >= 2 && tokens[at - 2].text == "-";
-        if (prev == "." || prev == "=" || prev == "(" || prev == "," || prev == "return" || prev == "!" || prev == "?" ||
-            arrow || (prev == ":" && !(at >= 2 && tokens[at - 2].text == ":"))) continue;
+        if (
+          prev == "." || prev == "=" || prev == "(" || prev == "," || prev == "return" || prev == "!" || prev == "?" ||
+          arrow || (prev == ":" && !(at >= 2 && tokens[at - 2].text == ":"))
+        )
+          continue;
         std::size_t body = MatchPair(tokens, at + 1, "(", ")") + 1;
-        while (body < tokens.size() && tokens[body].text != "{" && tokens[body].text != ";" && tokens[body].text != "=") ++body;
-        if (body < tokens.size() && tokens[body].text == "{") return {file, body, MatchPair(tokens, body, "{", "}"), true};
+        while (body < tokens.size() && tokens[body].text != "{" && tokens[body].text != ";" && tokens[body].text != "=")
+          ++body;
+        if (body < tokens.size() && tokens[body].text == "{")
+          return {file, body, MatchPair(tokens, body, "{", "}"), true};
       }
     }
     return {};
@@ -319,9 +332,12 @@ namespace rules
   {
     const auto& tokens = all.at(file);
     std::size_t cursor = MatchPair(tokens, at, "[", "]") + 1;
-    if (cursor < tokens.size() && tokens[cursor].text == "(") cursor = MatchPair(tokens, cursor, "(", ")") + 1;
-    while (cursor < tokens.size() && tokens[cursor].text != "{" && tokens[cursor].text != ";") ++cursor;
-    if (cursor >= tokens.size() || tokens[cursor].text != "{") return {};
+    if (cursor < tokens.size() && tokens[cursor].text == "(")
+      cursor = MatchPair(tokens, cursor, "(", ")") + 1;
+    while (cursor < tokens.size() && tokens[cursor].text != "{" && tokens[cursor].text != ";")
+      ++cursor;
+    if (cursor >= tokens.size() || tokens[cursor].text != "{")
+      return {};
     return {file, cursor, MatchPair(tokens, cursor, "{", "}"), true};
   }
 
@@ -331,12 +347,15 @@ namespace rules
     std::size_t at
   )
   {
-    if (at < tokens.size() && tokens[at].text == "&") ++at;
-    while (at + 2 < tokens.size() && tokens[at + 1].text == ":" && tokens[at + 2].text == ":") at += 2;
+    if (at < tokens.size() && tokens[at].text == "&")
+      ++at;
+    while (at + 2 < tokens.size() && tokens[at + 1].text == ":" && tokens[at + 2].text == ":")
+      at += 2;
     return {at < tokens.size() ? tokens[at].text : "", at};
   }
 
-  /** The body of the callable at `arg`: a lambda, a named function, one held in a variable, or one a factory returns. */
+  /** The body of the callable at `arg`: a lambda, a named function, one held in a variable, or one a factory returns.
+   */
   inline BodyRange ResolveCallable(
     const FileTokens& all,
     const std::string& file,
@@ -344,27 +363,36 @@ namespace rules
   )
   {
     const auto& tokens = all.at(file);
-    if (arg >= tokens.size()) return {};
-    if (tokens[arg].text == "[") return LambdaBody(all, file, arg);
+    if (arg >= tokens.size())
+      return {};
+    if (tokens[arg].text == "[")
+      return LambdaBody(all, file, arg);
     const auto [name, nameAt] = QualifiedName(tokens, arg);
-    if (!IsWord(name)) return {};
+    if (!IsWord(name))
+      return {};
     if (nameAt + 1 < tokens.size() && tokens[nameAt + 1].text == "(") {
       const BodyRange made = FindDefinition(all, name, file);
-      if (!made.found) return {};
+      if (!made.found)
+        return {};
       const auto& madeTokens = all.at(made.file);
       for (std::size_t at = made.begin; at + 1 < made.end && at + 1 < madeTokens.size(); ++at) {
-        if (madeTokens[at].text == "return" && madeTokens[at + 1].text == "[") return LambdaBody(all, made.file, at + 1);
+        if (madeTokens[at].text == "return" && madeTokens[at + 1].text == "[")
+          return LambdaBody(all, made.file, at + 1);
       }
       return {};
     }
-    if (const BodyRange named = FindDefinition(all, name, file); named.found) return named;
+    if (const BodyRange named = FindDefinition(all, name, file); named.found)
+      return named;
     for (std::size_t at = 0; at + 2 < tokens.size(); ++at) {
-      if (tokens[at].text != name || tokens[at + 1].text != "=") continue;
-      if (tokens[at + 2].text == "[") return LambdaBody(all, file, at + 2);
+      if (tokens[at].text != name || tokens[at + 1].text != "=")
+        continue;
+      if (tokens[at + 2].text == "[")
+        return LambdaBody(all, file, at + 2);
       const auto [alias, aliasAt] = QualifiedName(tokens, at + 2);
       (void)aliasAt;
       if (IsWord(alias)) {
-        if (const BodyRange named = FindDefinition(all, alias, file); named.found) return named;
+        if (const BodyRange named = FindDefinition(all, alias, file); named.found)
+          return named;
       }
     }
     return {};
@@ -379,12 +407,14 @@ namespace rules
     for (const auto& [file, tokens] : all) {
       (void)file;
       for (std::size_t at = 0; at + 6 < tokens.size(); ++at) {
-        const bool container = (tokens[at].text == "vector" || tokens[at].text == "array") && tokens[at + 1].text == "<" &&
-          tokens[at + 2].text == "std" && tokens[at + 3].text == ":" && tokens[at + 4].text == ":" &&
-          (tokens[at + 5].text == "thread" || tokens[at + 5].text == "jthread");
-        if (!container) continue;
+        const bool container = (tokens[at].text == "vector" || tokens[at].text == "array") &&
+          tokens[at + 1].text == "<" && tokens[at + 2].text == "std" && tokens[at + 3].text == ":" &&
+          tokens[at + 4].text == ":" && (tokens[at + 5].text == "thread" || tokens[at + 5].text == "jthread");
+        if (!container)
+          continue;
         std::size_t name = at + 6;
-        while (name < tokens.size() && tokens[name].text != ">") ++name;
+        while (name < tokens.size() && tokens[name].text != ">")
+          ++name;
         for (++name; name < tokens.size() && tokens[name].text != ";" && tokens[name].text != "="; ++name) {
           if (IsWord(tokens[name].text) && tokens[name].text != "const" && tokens[name].text != "static") {
             containers.insert(tokens[name].text);
@@ -406,10 +436,17 @@ namespace rules
     int depth = 1;
     std::size_t begin = openParen + 1;
     for (std::size_t at = openParen + 1; at < tokens.size(); ++at) {
-      if (tokens[at].text == "(") ++depth;
+      if (tokens[at].text == "(")
+        ++depth;
       else if (tokens[at].text == ")") {
-        if (--depth == 0) { ranges.emplace_back(begin, at); break; }
-      } else if (depth == 1 && tokens[at].text == ",") { ranges.emplace_back(begin, at); begin = at + 1; }
+        if (--depth == 0) {
+          ranges.emplace_back(begin, at);
+          break;
+        }
+      } else if (depth == 1 && tokens[at].text == ",") {
+        ranges.emplace_back(begin, at);
+        begin = at + 1;
+      }
     }
     return ranges;
   }
@@ -422,13 +459,18 @@ namespace rules
     std::vector<std::string> needle;
     for (std::size_t at = 0; at < text.size();) {
       const unsigned char letter = static_cast<unsigned char>(text[at]);
-      if (std::isspace(letter) != 0) { ++at; continue; }
+      if (std::isspace(letter) != 0) {
+        ++at;
+        continue;
+      }
       if (std::isalnum(letter) != 0 || text[at] == '_') {
         std::size_t end = at + 1;
-        while (end < text.size() && (std::isalnum(static_cast<unsigned char>(text[end])) != 0 || text[end] == '_')) ++end;
+        while (end < text.size() && (std::isalnum(static_cast<unsigned char>(text[end])) != 0 || text[end] == '_'))
+          ++end;
         needle.push_back(text.substr(at, end - at));
         at = end;
-      } else needle.push_back(text.substr(at++, 1));
+      } else
+        needle.push_back(text.substr(at++, 1));
     }
     return needle;
   }
@@ -447,7 +489,11 @@ namespace rules
    * not judged, so a start inside `if (false)` is counted like any other and a placement call there
    * counts as asked for. A declaration of a function that returns a thread starts nothing.
    */
-  inline std::vector<StartSite> StartsIn(const FileTokens& all, const std::string& file, const std::set<std::string>& containers)
+  inline std::vector<StartSite> StartsIn(
+    const FileTokens& all,
+    const std::string& file,
+    const std::set<std::string>& containers
+  )
   {
     const auto& tokens = all.at(file);
     const auto textAt = [&](const std::size_t at) -> const std::string& {
@@ -478,39 +524,67 @@ namespace rules
         textAt(at + 5) == "std" && textAt(at + 6) == ":" && textAt(at + 7) == ":" && textAt(at + 8) == "thread" &&
         textAt(at + 9) == ">" && textAt(at + 10) == "("; // `std::make_unique<std::thread>(fn)` starts one too
       if (made) {
-        openParen = at + 10; arg = at + 11; isStart = true;
+        openParen = at + 10;
+        arg = at + 11;
+        isStart = true;
       } else if (scoped) {
         if (textAt(at + 4) == "(") {
-          openParen = at + 4; arg = at + 5; isStart = true;
+          openParen = at + 4;
+          arg = at + 5;
+          isStart = true;
           if (textAt(at + 3) == "async") { // the callable is the `[...]` argument, behind the launch policy
             int depth = 1;
             for (std::size_t atArg = arg; atArg < tokens.size(); ++atArg) {
-              if (tokens[atArg].text == "(") ++depth;
-              else if (tokens[atArg].text == ")") { if (--depth == 0) break; }
-              else if (depth == 1 && tokens[atArg].text == "[") { arg = atArg; break; }
+              if (tokens[atArg].text == "(")
+                ++depth;
+              else if (tokens[atArg].text == ")") {
+                if (--depth == 0)
+                  break;
+              } else if (depth == 1 && tokens[atArg].text == "[") {
+                arg = atArg;
+                break;
+              }
             }
           }
         } else if (textAt(at + 4) == "{") { // `std::thread{fn}`
-          openParen = at + 4; arg = at + 5; isStart = true;
+          openParen = at + 4;
+          arg = at + 5;
+          isStart = true;
         } else if (
-          textAt(at + 3) != "async" && IsWord(textAt(at + 4)) &&
-          (textAt(at + 5) == "(" || textAt(at + 5) == "{") && textAt(at + 6) != ")"
+          textAt(at + 3) != "async" && IsWord(textAt(at + 4)) && (textAt(at + 5) == "(" || textAt(at + 5) == "{") &&
+          textAt(at + 6) != ")"
         ) { // `std::thread name(fn)` or `std::thread name{fn}` (and `fa::thread` likewise);
           // `std::thread MakeWorker();` is a declaration: empty parens start nothing
-          openParen = at + 5; arg = at + 6; isStart = true;
+          openParen = at + 5;
+          arg = at + 6;
+          isStart = true;
         }
-      } else if ((here == "pthread_create" || here == "__real_pthread_create") && textAt(at + 1) == "(" &&
-                 (at == 0 || tokens[at - 1].text != "int")) {
-        openParen = at + 1; routine = 2; isStart = true;
+      } else if (
+        (here == "pthread_create" || here == "__real_pthread_create") && textAt(at + 1) == "(" &&
+        (at == 0 || tokens[at - 1].text != "int")
+      ) {
+        openParen = at + 1;
+        routine = 2;
+        isStart = true;
       } else if ((here == "CreateThread" || here == "_beginthreadex") && textAt(at + 1) == "(") {
-        openParen = at + 1; routine = 2; isStart = true;
+        openParen = at + 1;
+        routine = 2;
+        isStart = true;
       } else if (here == "SDL_CreateThread" && textAt(at + 1) == "(") {
-        openParen = at + 1; routine = 1; isStart = true;
+        openParen = at + 1;
+        routine = 1;
+        isStart = true;
       } else if (aliases.contains(here)) {
         if (textAt(at + 1) == "(" || textAt(at + 1) == "{") {
-          openParen = at + 1; arg = at + 2; isStart = true;
-        } else if (IsWord(textAt(at + 1)) && (textAt(at + 2) == "(" || textAt(at + 2) == "{") && textAt(at + 3) != ")") {
-          openParen = at + 2; arg = at + 3; isStart = true;
+          openParen = at + 1;
+          arg = at + 2;
+          isStart = true;
+        } else if (
+          IsWord(textAt(at + 1)) && (textAt(at + 2) == "(" || textAt(at + 2) == "{") && textAt(at + 3) != ")"
+        ) {
+          openParen = at + 2;
+          arg = at + 3;
+          isStart = true;
         }
       } else if (here == "emplace_back" && at > 0 && tokens[at - 1].text == "." && textAt(at + 1) == "(") {
         // The receiver's last word, over a chain: `threads.`, `threads[0].`, `(*threads).`, `a.threads.`.
@@ -527,15 +601,23 @@ namespace rules
             int depth = 0;
             std::size_t openAt = back;
             for (;;) {
-              if (tokens[back].text == closing) ++depth;
-              else if (tokens[back].text == opening && --depth == 0) { openAt = back; break; }
-              if (back == 0) break;
+              if (tokens[back].text == closing)
+                ++depth;
+              else if (tokens[back].text == opening && --depth == 0) {
+                openAt = back;
+                break;
+              }
+              if (back == 0)
+                break;
               --back;
             }
-            if (closing == ")" && openAt + 1 < closedAt &&
-                (tokens[openAt + 1].text == "*" || tokens[openAt + 1].text == "&")) {
+            if (
+              closing == ")" && openAt + 1 < closedAt &&
+              (tokens[openAt + 1].text == "*" || tokens[openAt + 1].text == "&")
+            ) {
               for (std::size_t inside = openAt + 1; inside < closedAt; ++inside) {
-                if (IsWord(tokens[inside].text)) receiver = tokens[inside].text;
+                if (IsWord(tokens[inside].text))
+                  receiver = tokens[inside].text;
               }
               found = !receiver.empty();
             }
@@ -549,59 +631,101 @@ namespace rules
             break;
           }
         }
-        if (containers.contains(receiver)) { openParen = at + 1; arg = at + 2; isStart = true; }
+        if (containers.contains(receiver)) {
+          openParen = at + 1;
+          arg = at + 2;
+          isStart = true;
+        }
       }
-      if (!isStart) continue;
+      if (!isStart)
+        continue;
       StartSite start;
       start.line = tokens[at].line;
       start.token = at;
       start.openParen = openParen;
       std::size_t lineBegin = at;
-      while (lineBegin > 0 && tokens[lineBegin - 1].line == start.line) --lineBegin;
+      while (lineBegin > 0 && tokens[lineBegin - 1].line == start.line)
+        --lineBegin;
       start.snippet = SpanText(tokens, lineBegin, openParen + 1);
       if (routine >= 0) {
         const auto ranges = ArgRanges(tokens, openParen);
         if (static_cast<std::size_t>(routine) < ranges.size()) {
           const auto [begin, end] = ranges[static_cast<std::size_t>(routine)];
-          if (begin < end && tokens[begin].text == "[") start.body = LambdaBody(all, file, begin);
+          if (begin < end && tokens[begin].text == "[")
+            start.body = LambdaBody(all, file, begin);
           else {
             std::string name;
-            for (std::size_t inArg = begin; inArg < end; ++inArg) if (IsWord(tokens[inArg].text)) name = tokens[inArg].text;
-            if (!name.empty()) start.body = FindDefinition(all, name, file);
+            for (std::size_t inArg = begin; inArg < end; ++inArg)
+              if (IsWord(tokens[inArg].text))
+                name = tokens[inArg].text;
+            if (!name.empty())
+              start.body = FindDefinition(all, name, file);
           }
         }
-      } else start.body = ResolveCallable(all, file, arg);
+      } else
+        start.body = ResolveCallable(all, file, arg);
       starts.push_back(std::move(start));
     }
     return starts;
   }
 
-  /** Whether the token sequence of `needle` stands in `body` at its start: in its first 200 tokens, before its first loop. */
-  inline bool AskedInBody(const FileTokens& all, const BodyRange& body, const std::vector<std::string>& needle)
+  /** Whether the token sequence of `needle` stands in `body` at its start: in its first 200 tokens, before its first
+   * loop. */
+  inline bool AskedInBody(
+    const FileTokens& all,
+    const BodyRange& body,
+    const std::vector<std::string>& needle
+  )
   {
-    if (!body.found || needle.empty()) return false;
+    if (!body.found || needle.empty())
+      return false;
     const auto& tokens = all.at(body.file);
     std::size_t loop = body.end;
     for (std::size_t at = body.begin; at < body.end && at < body.begin + 400; ++at) {
-      if (tokens[at].text == "for" || tokens[at].text == "while") { loop = at; break; }
+      if (tokens[at].text == "for" || tokens[at].text == "while") {
+        loop = at;
+        break;
+      }
     }
     for (std::size_t at = body.begin; at + needle.size() <= body.end && at + needle.size() <= tokens.size(); ++at) {
-      if (at - body.begin > 200 || at >= loop) break;
+      if (at - body.begin > 200 || at >= loop)
+        break;
       bool matches = true;
-      for (std::size_t part = 0; part < needle.size(); ++part) matches &= tokens[at + part].text == needle[part];
-      if (matches) return true;
+      for (std::size_t part = 0; part < needle.size(); ++part)
+        matches &= tokens[at + part].text == needle[part];
+      if (matches)
+        return true;
     }
     return false;
   }
 
   /** Whether `needle` is asked for at the start of `body`, following one call the body begins with. */
-  inline bool AskedAtStart(const FileTokens& all, const BodyRange& body, const std::string& needleText)
+  inline bool AskedAtStart(
+    const FileTokens& all,
+    const BodyRange& body,
+    const std::string& needleText
+  )
   {
     const std::vector<std::string> needle = NeedleTokens(needleText);
-    if (AskedInBody(all, body, needle)) return true;
-    if (!body.found) return false;
-    static const std::set<std::string> keywords = {"for", "while", "if", "switch", "return", "catch", "sizeof",
-      "static_cast", "reinterpret_cast", "const_cast", "new", "delete", "throw"};
+    if (AskedInBody(all, body, needle))
+      return true;
+    if (!body.found)
+      return false;
+    static const std::set<std::string> keywords = {
+      "for",
+      "while",
+      "if",
+      "switch",
+      "return",
+      "catch",
+      "sizeof",
+      "static_cast",
+      "reinterpret_cast",
+      "const_cast",
+      "new",
+      "delete",
+      "throw"
+    };
     const auto& tokens = all.at(body.file);
     for (std::size_t at = body.begin + 1; at < body.end && at < body.begin + 40 && at + 1 < tokens.size(); ++at) {
       if (IsWord(tokens[at].text) && !keywords.contains(tokens[at].text) && tokens[at + 1].text == "(") {
@@ -612,10 +736,11 @@ namespace rules
     return false;
   }
 
-
-
   /** How many arguments the call whose `(` stands at `openParen` has, at its top level. */
-  inline std::size_t ArgCount(const std::vector<Token>& tokens, const std::size_t openParen)
+  inline std::size_t ArgCount(
+    const std::vector<Token>& tokens,
+    const std::size_t openParen
+  )
   {
     const std::size_t close = MatchPair(tokens, openParen, "(", ")");
     int round = 0, brace = 0, bracket = 0;
@@ -623,17 +748,23 @@ namespace rules
     bool any = false;
     for (std::size_t at = openParen + 1; at < close && at < tokens.size(); ++at) {
       any = true;
-      if (tokens[at].text == "(") ++round;
-      else if (tokens[at].text == ")") --round;
-      else if (tokens[at].text == "{") ++brace;
-      else if (tokens[at].text == "}") --brace;
-      else if (tokens[at].text == "[") ++bracket;
-      else if (tokens[at].text == "]") --bracket;
-      else if (tokens[at].text == "," && round == 0 && brace == 0 && bracket == 0) ++commas;
+      if (tokens[at].text == "(")
+        ++round;
+      else if (tokens[at].text == ")")
+        --round;
+      else if (tokens[at].text == "{")
+        ++brace;
+      else if (tokens[at].text == "}")
+        --brace;
+      else if (tokens[at].text == "[")
+        ++bracket;
+      else if (tokens[at].text == "]")
+        --bracket;
+      else if (tokens[at].text == "," && round == 0 && brace == 0 && bracket == 0)
+        ++commas;
     }
     return any ? commas + 1 : 0;
   }
-
 
   // ---- Commands ----
 

@@ -300,12 +300,9 @@ TEST(
   EXPECT_GT(sim.alone, loader.alone);
   EXPECT_EQ(loader.waitedFor, frame.alone);
   // A simulation thread waiting for a loader lifts it to the simulation's own class (LoaderLift.cpp:84).
-  const SPriorities loaderForSim = PrioritiesOf(
-    [work = Loader] {
-      EXPECT_TRUE(platform::posix::SetThreadWork(work));
-    },
-    Sim
-  );
+  const SPriorities loaderForSim = PrioritiesOf([work = Loader] {
+    EXPECT_TRUE(platform::posix::SetThreadWork(work));
+  }, Sim);
   EXPECT_EQ(loaderForSim.waitedFor, sim.alone);
   EXPECT_EQ(loaderForSim.after, loaderForSim.alone);
   EXPECT_EQ(loader.after, loader.alone);
@@ -352,21 +349,18 @@ TEST(
   // The network asks for the frame's class, as the simulation's: equal to both, above a loader's.
   EXPECT_EQ(
     UrgencyAfter([] {
-      ASSERT_TRUE(platform::posix::SetThreadWork(platform::posix::ThreadWork::Loader));
-      moho::PlaceNetworkThread();
-    }),
+    ASSERT_TRUE(platform::posix::SetThreadWork(platform::posix::ThreadWork::Loader));
+    moho::PlaceNetworkThread();
+  }),
     UrgencyOfRole(moho::EThreadRole::Main)
   );
   EXPECT_EQ(
     UrgencyAfter([] {
-      moho::PlaceNetworkThread();
-    }),
+    moho::PlaceNetworkThread();
+  }),
     UrgencyOfRole(moho::EThreadRole::Sim)
   );
-  EXPECT_GT(
-    UrgencyOfRole(moho::EThreadRole::Sim),
-    UrgencyOfPriority(THREAD_PRIORITY_BELOW_NORMAL)
-  );
+  EXPECT_GT(UrgencyOfRole(moho::EThreadRole::Sim), UrgencyOfPriority(THREAD_PRIORITY_BELOW_NORMAL));
 }
 
 #endif

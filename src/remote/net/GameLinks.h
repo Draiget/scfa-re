@@ -462,8 +462,11 @@ namespace scfa::remote::net
      * silently start the thread unplaced: scfa_netchannel has no engine dependency, so the engine hands
      * in its placer, as it hands one to netlink; a caller with no engine hands an empty one in so the
      * choice stands in the call. */
-    void StartPumpThread(std::function<std::uint64_t()> now, std::uint64_t ownerSilenceUs,
-      std::function<void()> placeThisThread);
+    void StartPumpThread(
+      std::function<std::uint64_t()> now,
+      std::uint64_t ownerSilenceUs,
+      std::function<void()> placeThisThread
+    );
     void StopPumpThread();
 
     void Wait(

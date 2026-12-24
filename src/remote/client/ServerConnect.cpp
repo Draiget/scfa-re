@@ -360,11 +360,9 @@ namespace scfa::remote
       {
         const std::scoped_lock lock(mLock);
         mLinkThread = true;
-        mLink.StartPumpThread(
-          [] {
-            return NowUs();
-          },
-          kStallCoverUs, moho::PlaceNetworkThread);
+        mLink.StartPumpThread([] {
+          return NowUs();
+        }, kStallCoverUs, moho::PlaceNetworkThread);
       }
 
       [[nodiscard]] std::uint32_t Reconnects() const

@@ -42,9 +42,9 @@ namespace scfa::gal::effects
   struct CompiledEntry
   {
     bool attempted = false;
-    bool preparing = false; // a thread is reading or compiling it (EffectProgram::Prepare)
+    bool preparing = false;      // a thread is reading or compiling it (EffectProgram::Prepare)
     platform::LoaderId preparer; // that thread
-    bool awaited = false;   // EffectProgram::PrepareSoon has asked for it
+    bool awaited = false;        // EffectProgram::PrepareSoon has asked for it
     bool succeeded = false;
     std::vector<std::uint8_t> code;
     std::vector<ShaderInput> inputs; // vertex shaders, DXIL only

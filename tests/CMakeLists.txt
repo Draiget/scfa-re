@@ -115,6 +115,12 @@ set_source_files_properties(netlink/RelayPairingProbe.c PROPERTIES
 target_link_libraries(scfa_netlink_tests PRIVATE scfa_netlink scfa_codegen gtest)
 set_target_properties(scfa_netlink_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME netlink COMMAND scfa_netlink_tests)
+# The program's one thread for delayed copies is placed by the first test that uses it, so each of these has a process of
+# its own; in the run of all they skip.
+foreach(_scfa_alone DelayedCopyCloseFromAnotherThreadWaitsForThePlacer DelayedCopyPlacerClosingItsOwnLinkSkipsTheSend)
+  add_test(NAME netlink_${_scfa_alone} COMMAND scfa_netlink_tests --gtest_filter=*.${_scfa_alone})
+  set_tests_properties(netlink_${_scfa_alone} PROPERTIES FAIL_REGULAR_EXPRESSION "SKIPPED;Running 0 tests")
+endforeach()
 set_tests_properties(netlink PROPERTIES LABELS "Existing")
 
 # libdatachannel (issue #238): two local peers open an unordered, unreliable

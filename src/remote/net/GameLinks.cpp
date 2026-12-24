@@ -516,7 +516,8 @@ namespace scfa::remote::net
       return;
     }
     mStopPump.store(false);
-    mPumpThread = std::thread([this, now = std::move(now), ownerSilenceUs, placeThisThread = std::move(placeThisThread)] {
+    mPumpThread =
+      std::thread([this, now = std::move(now), ownerSilenceUs, placeThisThread = std::move(placeThisThread)] {
       if (placeThisThread) {
         placeThisThread();
       }

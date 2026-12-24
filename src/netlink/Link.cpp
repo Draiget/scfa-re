@@ -571,7 +571,8 @@ namespace scfa::netlink
         mCallbacks.onData(data, size);
       }
     };
-    mRtc = std::make_shared<WebRtcChannel>(std::move(o), std::move(onData), std::move(onLog), mCallbacks.placeThisThread);
+    mRtc =
+      std::make_shared<WebRtcChannel>(std::move(o), std::move(onData), std::move(onLog), mCallbacks.placeThisThread);
     Log(out, std::string("starting WebRTC as ") + (mOptions.offerer ? "offerer" : "answerer"));
     {
       std::lock_guard lock(mLaneRtcMutex);
@@ -1544,8 +1545,7 @@ namespace scfa::netlink
         DelayedSender::Get().Schedule(
           this, Clock::now() + delay, std::string(framed, size), [this](const std::string& b) {
           SendFramedNow(b.data(), b.size());
-        },
-          mCallbacks.placeThisThread
+        }, mCallbacks.placeThisThread
         );
         return true;
       }
@@ -1585,8 +1585,7 @@ namespace scfa::netlink
       DelayedSender::Get().Schedule(
         this, Clock::now() + delay, std::string(static_cast<const char*>(data), size), [rtc](const std::string& b) {
         rtc->Send(b.data(), b.size());
-      },
-        mCallbacks.placeThisThread
+      }, mCallbacks.placeThisThread
       );
       return true;
     }
@@ -1714,8 +1713,7 @@ namespace scfa::netlink
           DelayedSender::Get().Schedule(
             self, Clock::now() + delay, std::string(data, size), [self](const std::string& b) {
             self->SendFramedNow(b.data(), b.size());
-          },
-            self->mCallbacks.placeThisThread
+          }, self->mCallbacks.placeThisThread
           );
         } else {
           juice_send(agent, data, size);

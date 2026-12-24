@@ -365,6 +365,7 @@ namespace scfa::headless
       using namespace scfa::remote::net;
       std::array<std::uint8_t, kCarryTunnelHead + kCarryTunnelMost> in;
       SEndpoint from;
+      moho::PlaceNetworkThread();
       while (!live->tickerStop.load()) {
         live->tunnelSocket.Wait(50);
         for (;;) {

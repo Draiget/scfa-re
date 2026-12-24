@@ -221,15 +221,19 @@ TEST(
     });
     a.link->Start();
     b.link->Start();
-    ASSERT_TRUE(WaitFor([&] {
+    ASSERT_TRUE(
+      WaitFor([&] {
       return a.link->IsConnected() && b.link->IsConnected();
-    })) << "the placer-less links did not connect";
+    })
+    ) << "the placer-less links did not connect";
     const std::uint8_t buf[32] = {};
     ASSERT_TRUE(a.link->Send(buf, sizeof(buf)));
-    ASSERT_TRUE(WaitFor([&] {
+    ASSERT_TRUE(
+      WaitFor([&] {
       std::lock_guard lock(seenFree->mutex);
       return seenFree->thread != std::thread::id{};
-    })) << "no data arrived";
+    })
+    ) << "no data arrived";
     ticker.Stop();
     a.link->Close();
     b.link->Close();
@@ -268,26 +272,32 @@ TEST(
   });
   a.link->Start();
   b.link->Start();
-  ASSERT_TRUE(WaitFor([&] {
+  ASSERT_TRUE(
+    WaitFor([&] {
     return a.link->IsConnected() && b.link->IsConnected();
-  })) << "the two links did not connect";
+  })
+  ) << "the two links did not connect";
   const std::uint8_t buf[32] = {};
   seen->placer->markAfterSend = true; // from here, a placement can only be the delayed sender's
   ASSERT_TRUE(a.link->Send(buf, sizeof(buf)));
-  ASSERT_TRUE(WaitFor([&] {
+  ASSERT_TRUE(
+    WaitFor([&] {
     std::lock_guard lock(seen->mutex);
     return seen->thread != std::thread::id{};
-  })) << "no data arrived";
+  })
+  ) << "no data arrived";
   {
     std::lock_guard lock(seen->mutex);
     EXPECT_TRUE(seen->placedHere) << "onData ran on a thread the placer never ran on";
   }
   // The thread that sends the delayed copy is placed when that copy comes due, after the mark
   // above: it is placed then, and it is neither this thread nor the thread onData ran on.
-  ASSERT_TRUE(WaitFor([&] {
+  ASSERT_TRUE(
+    WaitFor([&] {
     std::lock_guard lock(seen->placer->mutex);
     return !seen->placer->threadsAfterMark.empty();
-  })) << "the delayed sender was never placed";
+  })
+  ) << "the delayed sender was never placed";
   {
     std::lock_guard lockSeen(seen->mutex);
     std::lock_guard lockPlacer(seen->placer->mutex);
@@ -365,24 +375,31 @@ TEST(
   });
   a.link->Start();
   b.link->Start();
-  ASSERT_TRUE(WaitFor([&] {
+  ASSERT_TRUE(
+    WaitFor([&] {
     return a.link->IsConnected() && b.link->IsConnected();
-  })) << "the two links did not connect";
+  })
+  ) << "the two links did not connect";
   const std::uint8_t buf[32] = {};
   ticker.Stop(); // no echoes from here on: only this send and its delayed copy move the wire totals
   const WireTotals beforeSend = GetWireTotals();
   gate->armed.store(true); // before the send: its delayed copy is due 1 ms later and must find the placer armed
   ASSERT_TRUE(a.link->Send(buf, sizeof(buf)));
-  ASSERT_TRUE(WaitFor([&] {
+  ASSERT_TRUE(
+    WaitFor([&] {
     return received.load() >= 1;
-  })) << "no data arrived";
-  ASSERT_TRUE(WaitFor([&] {
+  })
+  ) << "no data arrived";
+  ASSERT_TRUE(
+    WaitFor([&] {
     return gate->entered.load() || received.load() >= 2;
-  })) << "the delayed copy neither entered the placer nor arrived";
+  })
+  ) << "the delayed copy neither entered the placer nor arrived";
   if (received.load() >= 2 && !gate->entered.load()) {
     a.link->Close();
     b.link->Close();
-    GTEST_SKIP() << "the delayed sender thread was already placed by an earlier test in this process; run this test alone";
+    GTEST_SKIP()
+      << "the delayed sender thread was already placed by an earlier test in this process; run this test alone";
   }
   std::thread closer([&, gate] {
     gate->closeBegan.store(true);
@@ -400,8 +417,7 @@ TEST(
     )
       : gate(gateIn)
       , thread(threadIn)
-    {
-    }
+    {}
 
     ~CloserGuard()
     {
@@ -412,9 +428,11 @@ TEST(
     }
   };
   [[maybe_unused]] CloserGuard guard(*gate, closer);
-  ASSERT_TRUE(WaitFor([&] {
+  ASSERT_TRUE(
+    WaitFor([&] {
     return gate->closeBegan.load();
-  })) << "the closing thread never began Close";
+  })
+  ) << "the closing thread never began Close";
   for (int i = 0; i < 15 && !gate->closeDone.load(); ++i) {
     std::this_thread::sleep_for(std::chrono::milliseconds(20));
   }
@@ -479,30 +497,38 @@ TEST(
   });
   a.link->Start();
   b.link->Start();
-  ASSERT_TRUE(WaitFor([&] {
+  ASSERT_TRUE(
+    WaitFor([&] {
     return a.link->IsConnected() && b.link->IsConnected();
-  })) << "the two links did not connect";
+  })
+  ) << "the two links did not connect";
   const std::uint8_t buf[32] = {};
   ticker.Stop();
   const WireTotals beforeSend = GetWireTotals();
   gate->armed.store(true); // before the send: its delayed copy is due 1 ms later and must find the placer armed
   ASSERT_TRUE(a.link->Send(buf, sizeof(buf)));
-  ASSERT_TRUE(WaitFor([&] {
+  ASSERT_TRUE(
+    WaitFor([&] {
     return received.load() >= 1;
-  })) << "no data arrived";
-  ASSERT_TRUE(WaitFor([&] {
+  })
+  ) << "no data arrived";
+  ASSERT_TRUE(
+    WaitFor([&] {
     return gate->placerReturned.load() || received.load() >= 2;
-  })) << "the placer neither closed the link nor did the delayed copy arrive";
+  })
+  ) << "the placer neither closed the link nor did the delayed copy arrive";
   if (received.load() >= 2 && !gate->entered.load()) {
     a.link->Close();
     b.link->Close();
-    GTEST_SKIP() << "the delayed sender thread was already placed by an earlier test in this process; run this test alone";
+    GTEST_SKIP()
+      << "the delayed sender thread was already placed by an earlier test in this process; run this test alone";
   }
   EXPECT_TRUE(gate->entered.load()) << "the delayed copy's placer never ran";
   EXPECT_TRUE(gate->placerReturned.load()) << "Close from the placer never returned";
   std::this_thread::sleep_for(std::chrono::milliseconds(300));
   EXPECT_EQ(received.load(), 1) << "the delayed copy arrived after its placer closed the link";
-  EXPECT_EQ(GetWireTotals().packets, beforeSend.packets + 1) << "the delayed copy was sent after its placer closed the link";
+  EXPECT_EQ(GetWireTotals().packets, beforeSend.packets + 1)
+    << "the delayed copy was sent after its placer closed the link";
   b.link->Close();
 }
 
@@ -525,7 +551,8 @@ TEST(
   WebRtcChannel b(ob, onData, nullptr, seen->placer->Fn(seen->placer));
   a.Start();
   b.Start();
-  ASSERT_TRUE(WaitFor([&] {
+  ASSERT_TRUE(
+    WaitFor([&] {
     for (const std::string& s : a.TakeSignals()) {
       b.OnSignal(s);
     }
@@ -533,13 +560,16 @@ TEST(
       a.OnSignal(s);
     }
     return a.IsOpen() && b.IsOpen();
-  })) << "the data channels did not open";
+  })
+  ) << "the data channels did not open";
   const std::uint8_t buf[8] = {};
   ASSERT_TRUE(a.Send(buf, sizeof(buf)));
-  ASSERT_TRUE(WaitFor([&] {
+  ASSERT_TRUE(
+    WaitFor([&] {
     std::lock_guard lock(seen->mutex);
     return seen->thread != std::thread::id{};
-  })) << "no data arrived";
+  })
+  ) << "no data arrived";
   {
     std::lock_guard lock(seen->mutex);
     EXPECT_TRUE(seen->placedHere) << "onData ran on a thread the placer never ran on";

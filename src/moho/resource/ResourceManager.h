@@ -72,7 +72,7 @@ namespace moho
     const scfa::RType* mType;
     bool mLoading;
     platform::LoaderId mLoader; // the thread that loads it, while mLoading
-    bool mReloadPending; // the file changed while it was loading
+    bool mReloadPending;        // the file changed while it was loading
     std::weak_ptr<void> mResource;
     bool mLoadFailed;
     std::weak_ptr<PrefetchData> mPrefetch;

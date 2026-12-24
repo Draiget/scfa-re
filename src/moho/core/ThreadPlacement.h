@@ -14,12 +14,12 @@ namespace moho
    */
   enum class EThreadRole
   {
-    Main,       // WinMain: rendering, UI, sync apply
-    Sim,        // CSimDriver::ThreadCreateSim
-    Issue,      // CSimDriver::ThreadRun
-    SimWorker,  // CSimWorkerPool
+    Main,         // WinMain: rendering, UI, sync apply
+    Sim,          // CSimDriver::ThreadCreateSim
+    Issue,        // CSimDriver::ThreadRun
+    SimWorker,    // CSimWorkerPool
     SimCollector, // CSimWorkerPool's collectors; can outnumber the plan's CPUs, so the OS places them
-    UserWorker, // CUserWorkerPool
+    UserWorker,   // CUserWorkerPool
   };
 
   /**

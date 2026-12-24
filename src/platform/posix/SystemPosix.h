@@ -81,7 +81,7 @@ namespace platform::posix
   {
     Frame,  ///< the picture, the input and the network: someone waits for each millisecond
     Sim,    ///< the simulation and its helpers; the same class as Frame on every system, kept as its own name
-          ///< because PlaceCurrentThread and SetThreadPriority(NORMAL) say which work a thread does
+            ///< because PlaceCurrentThread and SetThreadPriority(NORMAL) say which work a thread does
     Loader, ///< files, shaders and glyphs ahead of their need; a frame may wait for the one it needs now
   };
 

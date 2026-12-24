@@ -441,6 +441,12 @@ if(SCFA_HEADLESS_LIVE)
     INCLUDE_DIRECTORIES "${SCFA_DEPENDENCIES_DIR}/libjuice/src;${SCFA_DEPENDENCIES_DIR}/libjuice/include/juice")
   target_link_libraries(scfa_netlink_tests PRIVATE scfa_netlink scfa_codegen gtest)
   add_test(NAME netlink COMMAND scfa_netlink_tests)
+  # The program's one thread for delayed copies is placed by the first test that uses it, so each of these has a process
+  # of its own; in the run of all they skip.
+  foreach(_scfa_alone DelayedCopyCloseFromAnotherThreadWaitsForThePlacer DelayedCopyPlacerClosingItsOwnLinkSkipsTheSend)
+    add_test(NAME netlink_${_scfa_alone} COMMAND scfa_netlink_tests --gtest_filter=*.${_scfa_alone})
+    set_tests_properties(netlink_${_scfa_alone} PROPERTIES FAIL_REGULAR_EXPRESSION "SKIPPED;Running 0 tests")
+  endforeach()
   target_compile_definitions(headless PRIVATE SCFA_HEADLESS_LIVE=1)
   # The game looks for the simulating program beside itself under this name (moho/app/SimulateStart.cpp).
   add_custom_command(TARGET headless POST_BUILD

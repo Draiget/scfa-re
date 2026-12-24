@@ -404,7 +404,8 @@ namespace moho
       }
 
       ResourceFactoryBase* const factory = FindFactory(record->mType);
-      const platform::LoaderId loader = platform::LoaderId::Current(); // before the flag: its cleanup below covers all after
+      const platform::LoaderId loader =
+        platform::LoaderId::Current(); // before the flag: its cleanup below covers all after
       record->mLoading = true;
       record->mLoader = loader;
       lock.unlock();
@@ -471,7 +472,8 @@ namespace moho
       return;
     }
     ResourceFactoryBase* const factory = FindFactory(record->mType);
-    const platform::LoaderId loader = platform::LoaderId::Current(); // before the flag: its cleanup below covers all after
+    const platform::LoaderId loader =
+      platform::LoaderId::Current(); // before the flag: its cleanup below covers all after
     record->mLoading = true;
     record->mLoader = loader;
     lock.unlock();

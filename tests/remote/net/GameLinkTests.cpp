@@ -1349,7 +1349,9 @@ namespace
     Check(one.Reconnects() == 1u && !one.LastReconnectForAddress(), "a lost channel starts a new session by itself");
     Check(one.State() == CClientLink::EState::Connecting, "and is connecting, not lost");
     Check(one.ReconnectingSinceUs() != 0u, "since the loss");
-    Check(one.SinceLastReceivedUs(nowUs) >= 200'000u, "the server stays quiet meanwhile (issue #190 counts across channels)");
+    Check(
+      one.SinceLastReceivedUs(nowUs) >= 200'000u, "the server stays quiet meanwhile (issue #190 counts across channels)"
+    );
     const std::uint8_t held[] = {0x42u, 7u};
     Check(one.SendReliable(held, sizeof(held)), "what is sent meanwhile is taken");
     Check(one.ReliableSendsAtLoss() == 1u && one.ReliableSends() == 2u, "the sends are counted: one before the loss");
