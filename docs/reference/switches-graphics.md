@@ -2,7 +2,7 @@
 
 # Switches: graphics
 
-278 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
+279 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
 
 ## Water (27)
 
@@ -208,7 +208,7 @@
 | `ren_ParticleLowResMinViewport` | Millions of pixels the viewport needs before the low-resolution path runs at all (1600x900 is 1.44, 2560x1440 3.7, 3840x2160 8.3): below that the full-resolution fill of even a nuke costs less than the passes (RX 7900 ...<br><sub>Default: 5 · At start: `/con` · Applies: live</sub> |
 | `ren_ParticleLowResSize` | Side in pixels, at full resolution, of a square particle quad that counts as large<br><sub>Default: 320 · At start: `/con` · Applies: live</sub> |
 | `ren_ParticlesPerFrame` | At most this many new particles of a game tick are added per frame<br><sub>Default: 6000 · At start: `/con` · Applies: live</sub> |
-| `ren_ShieldRipples` | On Direct3D 11, 12 and Vulkan: a hit on a shield dome sends a wave over it, a short train of rings that runs along the surface from the hit, round the dome in about 1.5 to 3 seconds by its size, and gathers again on the ...<br><sub>Default: 0 · At start: `/con`, and Options > Video > Shield waves (on in the Ultra preset) · Applies: live</sub> |
+| `ren_ShieldRipples` | On Direct3D 11, 12 and Vulkan: a hit on a shield dome sends a wave over it: one ring that runs along the surface from the hit, round the dome in about 1.5 to 3 seconds by its size, and gathers again on the far side<br><sub>Default: 0 · At start: `/con`, and Options > Video > Shield waves (on in the Ultra preset) · Applies: live</sub> |
 | `ren_ShieldRipplesStrength`<br>`ren_ShieldRipplesDebug` | `ren_ShieldRipples`: how bright the waves are (0 to 8), and 1 to write each hit, and the first dome its wave carries on into, to the log<br><sub>Default: 1, 0 · At start: `/con` · Applies: live</sub> |
 
 ## Sharpness and frame rate (12)
@@ -228,7 +228,7 @@
 | `ren_TaaPack` | With `ren_Taa`: 1 the last frames are kept at 16 bits a channel in two words a pixel, half the graphics memory (66 MB less a buffer at 3840x2160) and half of what the resolve reads and writes a pixel<br><sub>Default: 1 · At start: `/con` · Applies: live (the history starts over)</sub> |
 | `ren_TaaReject` | With `ren_Taa`: drops the history where it shows a point at a distance from the camera that none of the pixel's 3x3 neighbourhood has this frame (more than 3 % outside their range, fading out by 6 %), so a moving unit ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 
-## Interface drawing (27)
+## Interface drawing (28)
 
 | Switch | What it does |
 |---|---|
@@ -238,6 +238,7 @@
 | `ren_GlyphBitmapRead` | A new character's glyph is read from the font's scratch bitmap in one call instead of one `GetPixel` per pixel as the original did (tens of ms when a frame meets many new characters)<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_GlyphCache` | A character's glyph (DXT5 blocks and metrics), once rasterized through GDI, is kept in `glyph-cache.bin`, keyed by the font (the face GDI selected, its text metrics and its `head` table), the character, the Windows ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_MinimapDebugOverlays` | 1 draws the debug overlays (`ren_ShowFrameTimes`, `ren_ShowNetworkStats`, `ren_ShowBandwidthUsage`, `UI_ShowControlUnderMouse`) into the minimap again, as before FAF FA-Binary-Patches #158<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
+| `ren_MinimapFps` | How many times a second the minimap is drawn anew<br><sub>Default: 60 · At start: `/con` · Applies: live</sub> |
 | `ren_MinimapRanges` | Range rings on the minimap<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_MovieUploadOnce` | A movie's picture is copied into its texture once, when the movie shows a new one or the texture is made again after a reset or a resize, instead of on every frame drawn (7.1 MiB a frame for the main menu's 1824x1024 ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_MsdfAdvances` | Text `ren_MsdfText` draws is spaced by its outline's own advances, unrounded (GDI's measured at 8 times the size), as the atlas draws the unhinted outline<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
