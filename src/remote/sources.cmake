@@ -26,6 +26,7 @@ set(SCFA_REMOTE_SOURCES
   remote/ViewJobs.cpp
   remote/InboundIds.cpp
   remote/ServerClient.cpp
+  remote/CarriedSeat.cpp
   remote/FrameWindow.cpp
   remote/ArmyRecords.cpp
   remote/CommandRecords.cpp

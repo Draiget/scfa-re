@@ -592,6 +592,11 @@ void CClientBase::UpdateState(
         uint8_t claimedSource = 0;
         reader.ReadExact(claimedSource);
 
+        // Added in our engine implementation (issue #720): who speaks for a carried player serves it.
+        if (mManager->mCarriedSources.Contains(claimedSource)) {
+          mManager->mCarriedSpeaker[claimedSource].store(static_cast<std::int8_t>(mIndex), std::memory_order_relaxed);
+        }
+
         // Added in our engine implementation (issue #719): any client may speak for a carried player.
         if (!mValidCommandSources.Contains(claimedSource) && !mManager->mCarriedSources.Contains(claimedSource)) {
           scfa::Logf(
