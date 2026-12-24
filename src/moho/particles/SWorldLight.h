@@ -8,9 +8,9 @@ namespace moho
 {
   /**
    * Added in our engine implementation: one Lua-driven dynamic light, as the sim sends it to the renderer every tick
-   * it is alive (docs/DYNAMIC_LIGHTS.md). Visual only: nothing in the simulation reads it. The user side tracks the
-   * light by `id`, so a record that keeps coming moves and recolours one light and a record that stops coming lets it
-   * fade out.
+   * it is alive (docs/graphics/DYNAMIC_LIGHTS.md). Visual only: nothing in the simulation reads it. The user side
+   * tracks the light by `id`, so a record that keeps coming moves and recolours one light and a record that stops
+   * coming lets it fade out.
    */
   struct SWorldLight
   {

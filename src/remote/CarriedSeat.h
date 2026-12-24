@@ -3,6 +3,7 @@
 #pragma once
 
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -61,5 +62,47 @@ namespace scfa::remote
     moho::CClientManagerImpl& mManager;
     std::uint32_t mSource;
     std::array<std::uint64_t, kOpCount> mRefused{};
+  };
+
+  // Added in our engine implementation (issue #720): the seat of a simulating player's own player, whose game is a
+  // window beside the program that simulates for it. Its commands go into that program's stream as its own.
+  class COwnSeat final : public ISeat
+  {
+  public:
+    /** `manager`: the simulating program's own, which outlives the seat. `source`: its player's command source. */
+    COwnSeat(moho::CClientManagerImpl& manager, std::uint32_t source);
+
+    /** What a server game's player may send (`SeatMaySend`). */
+    [[nodiscard]] bool ReceiveCommand(moho::CMessage& message, std::int32_t* beat = nullptr) override;
+
+    /** Nothing: the program plays the lockstep, and it has loaded. */
+    void MarkLoaded() override {}
+
+    /** The player is out of the game; the program reads `Left` and leaves the lockstep. */
+    void LeaveGame() override
+    {
+      mLeft.store(true, std::memory_order_relaxed);
+    }
+
+    /** Not listed apart: the program is this player's client in the session. */
+    [[nodiscard]] std::int32_t SeatIndex() const override
+    {
+      return -1;
+    }
+
+    [[nodiscard]] std::vector<std::uint8_t> SeatSources() const override
+    {
+      return {static_cast<std::uint8_t>(mSource)};
+    }
+
+    [[nodiscard]] bool Left() const noexcept
+    {
+      return mLeft.load(std::memory_order_relaxed);
+    }
+
+  private:
+    moho::CClientManagerImpl& mManager;
+    std::uint32_t mSource;
+    std::atomic<bool> mLeft{false};
   };
 } // namespace scfa::remote

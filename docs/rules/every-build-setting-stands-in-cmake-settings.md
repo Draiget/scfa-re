@@ -8,7 +8,7 @@ Each system had its own options in its own files. One that was lost on one syste
 
 ## How
 
-1. Pick the file by [purpose](../BUILDING.md#settings).
+1. Pick the file by [purpose](../development/BUILDING.md#settings).
 2. Add a row. A system that does without gets `"-- <reason>"`.
 3. A preset names a mode, never an option.
 

@@ -286,8 +286,8 @@ namespace moho
   void DISK_InvalidateFileInfoCache(scfa::StrArg sourcePath);
 
   /**
-   * Added in our engine implementation (headless `--disk-trace`, docs/SWITCHES.md): from now on every file the engine
-   * finds, reads or maps and every directory listing is written to `file`, one line each.
+   * Added in our engine implementation (headless `--disk-trace`, docs/reference/SWITCHES.md): from now on every file
+   * the engine finds, reads or maps and every directory listing is written to `file`, one line each.
    */
   void DISK_SetAccessTrace(std::FILE* file);
 

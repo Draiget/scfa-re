@@ -49,7 +49,7 @@ import java.util.regex.Pattern;
 
 /**
  * The game's files from a computer on the same network that shares them (the game's Options > Share to phone,
- * src/online/PhoneShare.h, docs/PHONE_SHARE.md). The computer announces itself as LocalSend does, to LocalSend's
+ * src/online/PhoneShare.h, docs/playing/PHONE_SHARE.md). The computer announces itself as LocalSend does, to LocalSend's
  * multicast group on a port of its own, and gives its files through LocalSend's download API once the PIN on its
  * screen is right: Forged Alliance's as fa/<folder>/..., FAF's as faf/bin/init_faf.lua and faf/gamedata/<package>.nx2.
  */
@@ -63,7 +63,7 @@ final class PcShare {
     /** A transfer gives up once nothing has come in for this long: a phone that lost its Wi-Fi finds back sooner. */
     private static final long PATIENCE_MS = 120_000;
     /** Files taken at once: most of the game's are small, so the network would idle while the next one is asked for. */
-    private static final int AT_ONCE = 4;
+    private static final int AT_ONCE = 8;
     private static final Pattern IPV4 = Pattern.compile("(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})");
 
     private PcShare() {}

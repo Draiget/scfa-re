@@ -739,8 +739,9 @@ namespace
       input.Moved(clock);
     }
 
-    // --- Griff (docs/TOUCH_CONTROLS.md, "Griff") ---------------------------------------------------------------------
-    // A mm is 10 pixels here: Griff's slop 25, the ladder's reach 60, two fingers' stillness 15.
+    // --- Griff (docs/playing/TOUCH_CONTROLS.md, "Griff")
+    // --------------------------------------------------------------------- A mm is 10 pixels here: Griff's slop 25,
+    // the ladder's reach 60, two fingers' stillness 15.
 
     void Griff()
     {
@@ -3509,7 +3510,8 @@ TEST_F(
   EXPECT_EVENTS("move 560 180");
 }
 
-// --- Griff's draft (docs/TOUCH_CONTROLS.md, "The draft") -------------------------------------------------------------
+// --- Griff's draft (docs/playing/TOUCH_CONTROLS.md, "The draft")
+// -------------------------------------------------------------
 
 TEST_F(
   TouchFixture,
