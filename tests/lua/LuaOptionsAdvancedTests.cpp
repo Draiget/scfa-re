@@ -15,7 +15,8 @@
 
 namespace
 {
-  /** The file's text with `\n` at each line's end: a checkout on Windows has `\r\n`, and the tests search over lines. */
+  /** The file's text with `\n` at each line's end: a checkout on Windows has `\r\n`, and the tests search over lines.
+   */
   std::string ReadFile(
     const std::string& path
   )
