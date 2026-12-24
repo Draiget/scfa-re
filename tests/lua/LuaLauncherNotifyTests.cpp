@@ -260,4 +260,21 @@ namespace
     EXPECT_EQ(Str("return desktop[1]"), "scfa-re - Match found");
     EXPECT_EQ(Num("return table.getn(notifier.notices)"), 3.0);
   }
+
+  TEST_F(
+    LuaLauncherNotify,
+    ALobbyNoticeUnderTheMainMenuAlsoGoesToTheDesktop
+  )
+  {
+    Run(R"(
+      desktop = {}
+      function FafOnline_DesktopNotice(title, body)
+        table.insert(desktop, title .. ': ' .. body)
+      end
+      notifier:Add('room', 'Ada joined', '2 of 8 players in the lobby')
+    )");
+    EXPECT_EQ(Num("return table.getn(desktop)"), 1.0);
+    EXPECT_EQ(Str("return desktop[1]"), "scfa-re - Ada joined: 2 of 8 players in the lobby");
+    EXPECT_EQ(Str("return notifier.notices[1].kind"), "room");
+  }
 } // namespace

@@ -6,8 +6,8 @@
 
 #include "moho/render/lights/LightTexture.h"
 
-// The colour of effect and unit textures read from the game's files, cached by path (docs/DYNAMIC_LIGHTS.md, "Colour").
-// Render thread only (the worker that reads the files is private to the cache).
+// The colour of effect and unit textures read from the game's files, cached by path (docs/graphics/DYNAMIC_LIGHTS.md,
+// "Colour"). Render thread only (the worker that reads the files is private to the cache).
 namespace moho::lights
 {
   struct TexEntry

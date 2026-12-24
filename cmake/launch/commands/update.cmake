@@ -45,7 +45,6 @@ set(SCFA_UPDATE_PARTS engine mods)
 # In the folder of a mod: its files as `update` brought them, see scfa_mod_files.
 set(SCFA_MOD_FILES .scfa-re-files)
 
-set(SCFA_UPSTREAM https://github.com/Draiget/scfa-re.git)
 set(SCFA_RELEASE "20[0-9][0-9]\\.[0-9][0-9]\\.[0-9][0-9][0-9]") # its tag; a nightly's goes on with another word
 set(SCFA_MODS https://content.faforever.com/mods)
 
@@ -67,14 +66,6 @@ function(scfa_print_notes kind title)
 endfunction()
 
 # ---- The engine ----
-
-# Runs git; sets <status> and <text>, all that it said.
-function(scfa_ask_git status text)
-  execute_process(COMMAND git ${SCFA_GIT_SILENCE} ${ARGN} WORKING_DIRECTORY "${SCFA_ROOT}" RESULT_VARIABLE result
-    OUTPUT_VARIABLE said ERROR_VARIABLE said OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_STRIP_TRAILING_WHITESPACE)
-  set(${status} "${result}" PARENT_SCOPE)
-  set(${text} "${said}" PARENT_SCOPE)
-endfunction()
 
 # Sets <out> to what here belongs to the person and would be lost or left behind, "" when nothing does. <master> is the
 # commit of upstream's, <tags> what upstream answered about its tags.

@@ -128,14 +128,14 @@ namespace
 
   /**
    * The groups of the commands: the line `Group:` of each command decides, and the tables of the guides follow. In
-   * docs/COMMANDS.md the text beside a command is that of `help`.
+   * docs/development/COMMANDS.md the text beside a command is that of `help`.
    */
   Breaches CommandsInAnotherGroup(
     const Texts& texts
   )
   {
     constexpr const char* kStart = "cmake/launch/help.cmake";
-    constexpr const char* kGuide = "docs/COMMANDS.md";
+    constexpr const char* kGuide = "docs/development/COMMANDS.md";
     Breaches breaches;
     std::vector<std::string> groups;
     for (const Command& command : ReadCMake(kStart, texts.at(kStart))) {
@@ -247,8 +247,13 @@ namespace
       "update stands under another group"
     );
     finds("README.md", "| **Play** | | |\n", "", "not the groups");
-    finds("docs/COMMANDS.md", "| `scfa play release` | builds", "| `scfa play release` | makes", "something else");
-    finds("docs/COMMANDS.md", "| `scfa path` |", "| `path` |", "no row for path");
+    finds(
+      "docs/development/COMMANDS.md",
+      "| `scfa play release` | builds",
+      "| `scfa play release` | makes",
+      "something else"
+    );
+    finds("docs/development/COMMANDS.md", "| `scfa path` |", "| `path` |", "no row for path");
   }
 
   /**
@@ -277,7 +282,8 @@ namespace
     static const std::regex help(R"(\n# +(--(from|to|around) <\w+>( --\w+ <\w+>)?) )");
     static const std::regex guide(R"(\n\| `(--(from|to|around) <\w+>( --\w+ <\w+>)?)` \|)");
     for (const auto& [file, form] :
-         {std::pair{"cmake/launch/commands/test/replays.cmake", &help}, std::pair{"docs/COMMANDS.md", &guide}}) {
+         {std::pair{"cmake/launch/commands/test/replays.cmake", &help},
+          std::pair{"docs/development/COMMANDS.md", &guide}}) {
       const std::string& text = texts.at(file);
       std::multiset<std::string> listed;
       for (std::sregex_iterator it(text.begin(), text.end(), *form), end; it != end; ++it) {
@@ -311,7 +317,7 @@ namespace
   {
     const std::string parser = "cmake/launch/stretch.cmake";
     const std::string help = "cmake/launch/commands/test/replays.cmake";
-    const std::string guide = "docs/COMMANDS.md";
+    const std::string guide = "docs/development/COMMANDS.md";
     const auto finds =
       [](const std::string& file, const std::string& from, const std::string& to, const std::string& at) {
       ExpectFound(StretchFormsThatDiffer, Planted(Checkout(), file, from, to), at, "forms of a stretch");
@@ -570,7 +576,8 @@ namespace
      "(^| )/(?!log( |$))[a-z]+( |$)",
      "",
      "of an option given twice the game reads the first, so one that is added here replaces the player's",
-     "Leave it to the player. An option that every game needs must be marked \"safe alone\" in docs/SWITCHES.md, "
+     "Leave it to the player. An option that every game needs must be marked \"safe alone\" in "
+     "docs/reference/SWITCHES.md, "
      "\"Options "
      "in a network game\"",
      "list(PREPEND options /nosound)"},
@@ -1039,7 +1046,7 @@ namespace
     return Prints("-P \"" + (kSource / kEntry).generic_string() + "\" -- " + arguments);
   }
 
-  constexpr const char* kReference = "docs/COMMAND-REFERENCE.md";
+  constexpr const char* kReference = "docs/reference/COMMAND-REFERENCE.md";
 
   /** The comment at the head of a command's file, as `help` prints it. */
   std::string HelpOf(
@@ -1054,7 +1061,7 @@ namespace
     return help;
   }
 
-  /** Commands that docs/COMMAND-REFERENCE.md lacks or says otherwise than `help`, and those that are gone. */
+  /** Commands that docs/reference/COMMAND-REFERENCE.md lacks or says otherwise than `help`, and those that are gone. */
   Breaches ReferenceThatIsNotTheHelp(
     const Texts& texts
   )
@@ -1374,7 +1381,7 @@ namespace
   }
 #endif
 
-  constexpr const char* kGuide = "docs/COMMANDS.md";
+  constexpr const char* kGuide = "docs/development/COMMANDS.md";
   constexpr const char* kSupport = "cmake/settings/support.cmake";
 
   /** A system and a processor's architecture, as cmake/settings/support.cmake has them. */
@@ -1931,9 +1938,9 @@ namespace
       "\nset(SCFA_NOT_HERE_test_races \"nothing\")\n",
       "`test races` on Windows x64"
     );
-    plant(kGuide, "([why](../cmake/ScfaPgoNames.cmake))", "", "`profile` on Windows x64: the reason has no proof");
+    plant(kGuide, "([why](../../cmake/ScfaPgoNames.cmake))", "", "`profile` on Windows x64: the reason has no proof");
     plant(
-      kGuide, "([why](../cmake/ScfaKnownChecks.cmake))", "", "configure checks on Linux x64: the reason has no proof"
+      kGuide, "([why](../../cmake/ScfaKnownChecks.cmake))", "", "configure checks on Linux x64: the reason has no proof"
     );
     plant(
       kGuide,

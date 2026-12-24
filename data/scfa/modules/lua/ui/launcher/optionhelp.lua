@@ -268,6 +268,7 @@ local texts = {
         cn = '受到攻击的单位每被击中一次，地面上就会留下一处焦痕，堆积成单位下方的黑斑。开启：同一位置最多绘制三处重叠焦痕。',
         tw = '受到攻擊的單位每被擊中一次，地面上就會留下一處焦痕，堆積成單位下方的黑斑。開啟：同一位置最多繪製三處重疊焦痕。',
         ko = '공격받는 유닛은 피격될 때마다 땅에 그을린 자국이 생겨 아래에 검은 얼룩으로 쌓입니다. 켜기: 한 곳에 최대 세 개까지만 겹쳐 그립니다.',
+        kk = 'Оқ астындағы бөлімше әр тиген соққыдан жерде күйік ізін қалдырады, олар оның астында қара даққа жиналады. Қосулы: бір жерде бір-бірінің үстіне ең көбі үшеуі салынады.',
     },
     wreck_glow = {
         us = 'Fresh wrecks have melted metal that cools to dark in a few seconds, with burnt ground and torn pieces of metal round them.',
@@ -800,6 +801,20 @@ local texts = {
         tw = '配對找到對局時播放提示音，即使啟動器已最小化。',
         ko = '매치메이킹이 게임을 찾으면 런처가 최소화되어 있어도 알림음을 재생합니다.',
         kk = 'Ойыншы іздеу ойын тапқанда, лаунчер кішірейтілген болса да, дыбыс ойнатады.',
+    },
+    scfa_menu_room_alerts = {
+        us = 'Play a sound and notify me when a player joins or leaves my lobby, and when it is full.',
+        ru = 'Звук и уведомление, когда игрок входит в моё лобби или выходит из него и когда лобби заполнено.',
+        de = 'Spielt einen Ton und benachrichtigt mich, wenn ein Spieler meine Lobby betritt oder verlässt und wenn sie voll ist.',
+        fr = "Joue un son et me prévient quand un joueur rejoint ou quitte mon salon, et quand il est complet.",
+        pl = 'Odtwarza dźwięk i powiadamia mnie, gdy gracz dołącza do mojego lobby lub je opuszcza oraz gdy jest pełne.',
+        es = 'Reproduce un sonido y me avisa cuando un jugador entra o sale de mi sala, y cuando está llena.',
+        it = 'Riproduce un suono e mi avvisa quando un giocatore entra o esce dalla mia lobby e quando è piena.',
+        cz = 'Přehraje zvuk a upozorní mě, když hráč vstoupí do mé místnosti nebo ji opustí a když je plná.',
+        cn = '有玩家加入或离开我的房间以及房间已满时，播放提示音并通知我。',
+        tw = '有玩家加入或離開我的房間以及房間已滿時，播放提示音並通知我。',
+        ko = '플레이어가 내 로비에 들어오거나 나갈 때, 그리고 로비가 가득 찼을 때 소리를 재생하고 알려 줍니다.',
+        kk = 'Ойыншы менің лоббиіме кіргенде немесе одан шыққанда және лобби толғанда дыбыс ойнатып, хабарлайды.',
     },
     scfa_menu_message_notices = {
         us = 'Notify me about direct messages and chat mentions outside the conversation I am reading.',
@@ -1472,6 +1487,261 @@ texts.scfa_visual_preset = {
     kk = 'Төмендегі барлық графика баптауларына бір таңдау. Төмен: түпнұсқа ойынның көрінісі, видеокартаға ең жеңіл. Орташа: сол көрініс, жиектері тегісірек, текстуралары анығырақ. Жоғары: жаңа жарықтандыру, су және эффектілер қосылады. Ультра: бәрі ең жақсы деңгейде, қуатты видеокартаға арналған. Өзіндік: баптауды қолмен өзгерттіңіз. Алғаш іске қосқанда ойын осы компьютерге бір деңгей таңдайды.',
 }
 
+-- The Video rows that had help in English only (the row's own tip): the short form in every language. A state
+-- is named as the row shows it.
+texts.render_scale_fps = {
+    us = 'Holds this frame rate: while the graphics card is too slow for it, the world is drawn at a lower resolution, and at full resolution again when there is time to spare. The interface stays sharp. Needs temporal anti-aliasing (Direct3D 12 or Vulkan); with it off this does nothing.',
+    ru = 'Удерживает эту частоту кадров: пока видеокарта не успевает, мир рисуется в меньшем разрешении, а когда появляется запас времени — снова в полном. Интерфейс остаётся чётким. Требует временного сглаживания (Direct3D 12 или Vulkan); без него настройка ничего не делает.',
+    de = 'Hält diese Bildrate: Solange die Grafikkarte dafür zu langsam ist, wird die Welt in geringerer Auflösung gezeichnet, und wieder in voller Auflösung, sobald Zeit übrig ist. Die Oberfläche bleibt scharf. Benötigt temporales Anti-Aliasing (Direct3D 12 oder Vulkan); ohne es bewirkt die Option nichts.',
+    fr = "Maintient cette fréquence d'images : tant que la carte graphique est trop lente, le monde est dessiné dans une résolution plus basse, puis de nouveau en pleine résolution dès qu'il reste du temps. L'interface reste nette. Nécessite l'anticrénelage temporel (Direct3D 12 ou Vulkan) ; sans lui, l'option ne fait rien.",
+    pl = 'Utrzymuje tę liczbę klatek: gdy karta graficzna nie nadąża, świat jest rysowany w niższej rozdzielczości, a gdy ma zapas czasu, znów w pełnej. Interfejs pozostaje ostry. Wymaga wygładzania czasowego (Direct3D 12 lub Vulkan); bez niego opcja nic nie robi.',
+    es = 'Mantiene esta tasa de fotogramas: mientras la tarjeta gráfica no llega, el mundo se dibuja a menor resolución, y de nuevo a resolución completa cuando sobra tiempo. La interfaz sigue nítida. Necesita el antialiasing temporal (Direct3D 12 o Vulkan); sin él no hace nada.',
+    it = "Mantiene questa frequenza di fotogrammi: finché la scheda video è troppo lenta, il mondo viene disegnato a risoluzione più bassa, e di nuovo a piena risoluzione quando avanza tempo. L'interfaccia resta nitida. Richiede l'anti-aliasing temporale (Direct3D 12 o Vulkan); senza di esso non fa nulla.",
+    cz = 'Udržuje tuto snímkovou frekvenci: dokud grafická karta nestíhá, svět se kreslí v nižším rozlišení, a když má čas nazbyt, opět v plném. Rozhraní zůstává ostré. Vyžaduje časové vyhlazování (Direct3D 12 nebo Vulkan); bez něj volba nic nedělá.',
+    cn = '保持此帧率：显卡跟不上时，以较低分辨率绘制世界；有余力时恢复全分辨率。界面保持清晰。需要开启时间性抗锯齿（Direct3D 12 或 Vulkan）；关闭时此选项不起作用。',
+    tw = '維持此幀率：顯示卡跟不上時，以較低解析度繪製世界；有餘力時恢復完整解析度。介面保持清晰。需要開啟時間性反鋸齒（Direct3D 12 或 Vulkan）；關閉時此選項沒有作用。',
+    ko = '이 프레임 속도를 유지합니다. 그래픽 카드가 따라가지 못하는 동안에는 월드를 낮은 해상도로 그리고, 여유가 생기면 다시 전체 해상도로 그립니다. 인터페이스는 선명하게 유지됩니다. 시간적 안티앨리어싱(Direct3D 12 또는 Vulkan)이 필요하며, 꺼져 있으면 아무 효과가 없습니다.',
+    kk = 'Осы кадр жиілігін ұстайды: бейнекарта үлгермей жатқанда әлем төменірек ажыратымдылықта салынады, ал уақыт қоры пайда болғанда қайтадан толық ажыратымдылықта салынады. Интерфейс анық күйінде қалады. Уақыттық тегістеуді қажет етеді (Direct3D 12 немесе Vulkan); онсыз баптау ештеңе істемейді.',
+}
+texts.hdr = {
+    us = 'Lights the world with brightness above white, so explosions, the sun and bright lights keep their detail instead of burning out. "Soft" changes only the brightest parts; "Film" shapes the whole picture like a film camera. Needs Direct3D 12 or Vulkan.',
+    ru = 'Мир освещается с запасом яркости выше белого, поэтому взрывы, солнце и яркие огни сохраняют детали, а не выгорают в белое. «Soft» меняет только самые яркие участки; «Film» обрабатывает всю картинку, как киноплёнка. Требует Direct3D 12 или Vulkan.',
+    de = 'Beleuchtet die Welt mit Helligkeit oberhalb von Weiß, sodass Explosionen, die Sonne und helle Lichter ihre Details behalten, statt auszubrennen. „Soft“ verändert nur die hellsten Stellen; „Film“ formt das ganze Bild wie eine Filmkamera. Benötigt Direct3D 12 oder Vulkan.',
+    fr = "Éclaire le monde avec une luminosité au-delà du blanc : les explosions, le soleil et les lumières vives gardent leurs détails au lieu d'être brûlés. « Soft » ne modifie que les parties les plus lumineuses ; « Film » façonne toute l'image comme une caméra de cinéma. Nécessite Direct3D 12 ou Vulkan.",
+    pl = 'Oświetla świat z jasnością powyżej bieli, dzięki czemu wybuchy, słońce i jasne światła zachowują szczegóły zamiast się przepalać. „Soft” zmienia tylko najjaśniejsze miejsca; „Film” kształtuje cały obraz jak kamera filmowa. Wymaga Direct3D 12 lub Vulkan.',
+    es = 'Ilumina el mundo con brillo por encima del blanco, de modo que las explosiones, el sol y las luces intensas conservan su detalle en lugar de quemarse. «Soft» solo cambia las partes más brillantes; «Film» da forma a toda la imagen como una cámara de cine. Necesita Direct3D 12 o Vulkan.',
+    it = "Illumina il mondo con luminosità oltre il bianco, così esplosioni, sole e luci intense mantengono i dettagli invece di bruciarsi. «Soft» cambia solo le parti più luminose; «Film» modella l'intera immagine come una cinepresa. Richiede Direct3D 12 o Vulkan.",
+    cz = 'Osvětluje svět s jasem nad úrovní bílé, takže výbuchy, slunce a jasná světla si zachovají detaily a nepřepálí se. „Soft“ mění jen nejjasnější místa; „Film“ upraví celý obraz jako filmová kamera. Vyžaduje Direct3D 12 nebo Vulkan.',
+    cn = '以高于白色的亮度照亮世界，使爆炸、太阳和强光保留细节而不会过曝。“Soft”只改变最亮的部分；“Film”像电影摄影机一样处理整个画面。需要 Direct3D 12 或 Vulkan。',
+    tw = '以高於白色的亮度照亮世界，使爆炸、太陽和強光保留細節而不會過曝。「Soft」只改變最亮的部分；「Film」像電影攝影機一樣處理整個畫面。需要 Direct3D 12 或 Vulkan。',
+    ko = '흰색보다 밝은 범위까지 사용해 월드를 비추므로 폭발, 태양, 밝은 조명이 하얗게 날아가지 않고 디테일을 유지합니다. “Soft”는 가장 밝은 부분만 바꾸고, “Film”은 영화 카메라처럼 화면 전체를 다듬습니다. Direct3D 12 또는 Vulkan이 필요합니다.',
+    kk = 'Әлем ақ түстен жоғары жарықтық қорымен жарықтандырылады, сондықтан жарылыстар, күн және жарық шамдар аппақ болып кетпей, бөлшектерін сақтайды. «Soft» тек ең жарық жерлерді өзгертеді; «Film» бүкіл суретті кинокамера сияқты өңдейді. Direct3D 12 немесе Vulkan қажет.',
+}
+texts.hdr_auto_exposure = {
+    us = "With HDR lighting on: the picture brightens over about a second when the view is dark (under cloud, on a dark map), as an eye adapts. Bright views keep the map's own brightness.",
+    ru = 'При включённом HDR-освещении: когда в кадре темно (под облаками, на тёмной карте), картинка примерно за секунду становится светлее, как привыкает глаз. Светлые виды сохраняют яркость самой карты.',
+    de = 'Mit HDR-Beleuchtung: Das Bild hellt sich in etwa einer Sekunde auf, wenn die Ansicht dunkel ist (unter Wolken, auf einer dunklen Karte), so wie sich ein Auge anpasst. Helle Ansichten behalten die Helligkeit der Karte.',
+    fr = "Avec l'éclairage HDR : l'image s'éclaircit en une seconde environ quand la vue est sombre (sous les nuages, sur une carte sombre), comme un œil qui s'adapte. Les vues lumineuses gardent la luminosité de la carte.",
+    pl = 'Przy oświetleniu HDR: gdy widok jest ciemny (pod chmurami, na ciemnej mapie), obraz rozjaśnia się w około sekundę, tak jak przyzwyczaja się oko. Jasne widoki zachowują jasność samej mapy.',
+    es = 'Con la iluminación HDR: la imagen se aclara en aproximadamente un segundo cuando la vista es oscura (bajo nubes, en un mapa oscuro), como se adapta un ojo. Las vistas luminosas conservan el brillo propio del mapa.',
+    it = "Con l'illuminazione HDR: l'immagine si schiarisce in circa un secondo quando la vista è scura (sotto le nuvole, su una mappa scura), come si adatta un occhio. Le viste luminose mantengono la luminosità della mappa.",
+    cz = 'S HDR osvětlením: když je pohled tmavý (pod mraky, na tmavé mapě), obraz se asi za sekundu zesvětlí, jako když si zvyká oko. Světlé pohledy si zachovají jas samotné mapy.',
+    cn = '开启 HDR 光照时：画面较暗时（云层下、昏暗的地图上），画面会在约一秒内变亮，就像眼睛适应一样。明亮的画面保持地图本身的亮度。',
+    tw = '開啟 HDR 光照時：畫面較暗時（雲層下、昏暗的地圖上），畫面會在約一秒內變亮，就像眼睛適應一樣。明亮的畫面保持地圖本身的亮度。',
+    ko = 'HDR 조명을 켠 경우: 화면이 어두울 때(구름 아래, 어두운 맵) 눈이 적응하듯 약 1초에 걸쳐 화면이 밝아집니다. 밝은 장면은 맵 본래의 밝기를 유지합니다.',
+    kk = 'HDR жарықтандыру қосулы болса: көрініс қараңғы болғанда (бұлт астында, қараңғы картада) сурет көз үйренгендей шамамен бір секундта ашығырақ болады. Жарық көріністер картаның өз жарықтығын сақтайды.',
+}
+texts.hdr_exposure_level = {
+    us = 'With HDR lighting on: how bright the whole picture is. Each step is about a third brighter or darker than the one beside it. Raise it on maps that look dark.',
+    ru = 'При включённом HDR-освещении: общая яркость картинки. Каждый шаг примерно на треть светлее или темнее соседнего. Повысьте на картах, которые выглядят тёмными.',
+    de = 'Mit HDR-Beleuchtung: wie hell das ganze Bild ist. Jede Stufe ist etwa ein Drittel heller oder dunkler als die benachbarte. Auf Karten, die dunkel wirken, höher stellen.',
+    fr = "Avec l'éclairage HDR : la luminosité de toute l'image. Chaque cran est environ un tiers plus clair ou plus sombre que le voisin. À augmenter sur les cartes qui paraissent sombres.",
+    pl = 'Przy oświetleniu HDR: jasność całego obrazu. Każdy stopień jest o około jedną trzecią jaśniejszy lub ciemniejszy od sąsiedniego. Zwiększ na mapach, które wyglądają ciemno.',
+    es = 'Con la iluminación HDR: el brillo de toda la imagen. Cada paso es aproximadamente un tercio más claro o más oscuro que el de al lado. Súbelo en los mapas que se vean oscuros.',
+    it = "Con l'illuminazione HDR: la luminosità dell'intera immagine. Ogni passo è circa un terzo più chiaro o più scuro di quello accanto. Aumentala sulle mappe che appaiono scure.",
+    cz = 'S HDR osvětlením: jak jasný je celý obraz. Každý krok je asi o třetinu světlejší nebo tmavší než sousední. Zvyšte na mapách, které působí tmavě.',
+    cn = '开启 HDR 光照时：整个画面的亮度。每一级比相邻一级亮或暗约三分之一。在看起来偏暗的地图上调高。',
+    tw = '開啟 HDR 光照時：整個畫面的亮度。每一級比相鄰一級亮或暗約三分之一。在看起來偏暗的地圖上調高。',
+    ko = 'HDR 조명을 켠 경우: 화면 전체의 밝기입니다. 한 단계는 옆 단계보다 약 3분의 1 더 밝거나 어둡습니다. 어둡게 보이는 맵에서는 높이세요.',
+    kk = 'HDR жарықтандыру қосулы болса: бүкіл суреттің жарықтығы. Әр қадам көршісінен шамамен үштен бірге ашығырақ немесе күңгірттеу. Қараңғы көрінетін карталарда көтеріңіз.',
+}
+texts.hdr_bloom = {
+    us = 'With HDR lighting and Wide glow on: explosions, beams and other light brighter than white glow softly around their brightest parts. Needs Direct3D 12 or Vulkan.',
+    ru = 'При включённых HDR-освещении и широком свечении: взрывы, лучи и другой свет ярче белого мягко светятся вокруг самых ярких участков. Требует Direct3D 12 или Vulkan.',
+    de = 'Mit HDR-Beleuchtung und weitem Leuchten: Explosionen, Strahlen und anderes Licht heller als Weiß leuchten weich um ihre hellsten Stellen. Benötigt Direct3D 12 oder Vulkan.',
+    fr = "Avec l'éclairage HDR et le halo large : les explosions, les rayons et toute lumière plus vive que le blanc diffusent une lueur douce autour de leurs parties les plus lumineuses. Nécessite Direct3D 12 ou Vulkan.",
+    pl = 'Przy oświetleniu HDR i szerokiej poświacie: wybuchy, promienie i inne światło jaśniejsze od bieli łagodnie świecą wokół najjaśniejszych miejsc. Wymaga Direct3D 12 lub Vulkan.',
+    es = 'Con la iluminación HDR y el resplandor amplio: las explosiones, los rayos y otras luces más brillantes que el blanco resplandecen suavemente alrededor de sus partes más brillantes. Necesita Direct3D 12 o Vulkan.',
+    it = "Con l'illuminazione HDR e il bagliore ampio: esplosioni, raggi e altre luci più intense del bianco brillano dolcemente attorno alle parti più luminose. Richiede Direct3D 12 o Vulkan.",
+    cz = 'S HDR osvětlením a širokou září: výbuchy, paprsky a další světlo jasnější než bílá jemně září kolem svých nejjasnějších míst. Vyžaduje Direct3D 12 nebo Vulkan.',
+    cn = '开启 HDR 光照和大范围辉光时：爆炸、光束等比白色更亮的光在最亮处周围柔和地发光。需要 Direct3D 12 或 Vulkan。',
+    tw = '開啟 HDR 光照和大範圍光暈時：爆炸、光束等比白色更亮的光在最亮處周圍柔和地發光。需要 Direct3D 12 或 Vulkan。',
+    ko = 'HDR 조명과 넓은 빛 번짐을 켠 경우: 폭발, 광선 등 흰색보다 밝은 빛이 가장 밝은 부분 주위로 부드럽게 번집니다. Direct3D 12 또는 Vulkan이 필요합니다.',
+    kk = 'HDR жарықтандыру мен кең жарқырау қосулы болса: жарылыстар, сәулелер және ақтан жарық басқа жарық ең жарық жерлерінің айналасында жұмсақ жарқырайды. Direct3D 12 немесе Vulkan қажет.',
+}
+texts.grass_tufts = {
+    us = 'Tufts of grass on grassy ground when the camera is close, moving in the wind; from farther away the ground is shaded as a meadow. None on cliffs, water or under units. Needs Direct3D 12 or Vulkan.',
+    ru = 'Пучки травы на травянистой земле, когда камера близко, колышутся на ветру; издали земля затеняется как луг. Нет на скалах, воде и под юнитами. Требует Direct3D 12 или Vulkan.',
+    de = 'Grasbüschel auf grasigem Boden, wenn die Kamera nah ist, im Wind bewegt; aus der Ferne wird der Boden wie eine Wiese schattiert. Nicht auf Klippen, Wasser oder unter Einheiten. Benötigt Direct3D 12 oder Vulkan.',
+    fr = "Des touffes d'herbe sur les sols herbeux quand la caméra est proche, agitées par le vent ; de plus loin, le sol est ombré comme une prairie. Aucune sur les falaises, l'eau ou sous les unités. Nécessite Direct3D 12 ou Vulkan.",
+    pl = 'Kępy trawy na trawiastym podłożu, gdy kamera jest blisko, poruszane wiatrem; z daleka podłoże jest cieniowane jak łąka. Brak na klifach, wodzie i pod jednostkami. Wymaga Direct3D 12 lub Vulkan.',
+    es = 'Matas de hierba en suelo herboso cuando la cámara está cerca, movidas por el viento; desde más lejos el suelo se sombrea como un prado. No aparecen en acantilados, agua ni bajo las unidades. Necesita Direct3D 12 o Vulkan.',
+    it = "Ciuffi d'erba sul terreno erboso quando la telecamera è vicina, mossi dal vento; da più lontano il terreno è ombreggiato come un prato. Assenti su scogliere, acqua e sotto le unità. Richiede Direct3D 12 o Vulkan.",
+    cz = 'Trsy trávy na travnatém povrchu, když je kamera blízko, pohybují se ve větru; z větší dálky je povrch stínován jako louka. Nejsou na útesech, vodě ani pod jednotkami. Vyžaduje Direct3D 12 nebo Vulkan.',
+    cn = '镜头靠近时，草地上出现随风摆动的草丛；从远处看，地面呈现草甸的明暗。悬崖、水面和单位下方没有草。需要 Direct3D 12 或 Vulkan。',
+    tw = '鏡頭靠近時，草地上出現隨風擺動的草叢；從遠處看，地面呈現草原的明暗。懸崖、水面和單位下方沒有草。需要 Direct3D 12 或 Vulkan。',
+    ko = '카메라가 가까우면 풀밭에 바람에 흔들리는 풀 포기가 보이고, 멀리서는 땅이 초원처럼 음영 처리됩니다. 절벽, 물, 유닛 아래에는 없습니다. Direct3D 12 또는 Vulkan이 필요합니다.',
+    kk = 'Камера жақын болғанда шөпті жерде желмен тербелетін шөп шоқтары көрінеді; алыстан жер шалғын сияқты көлеңкеленеді. Жартастарда, суда және бөлімшелер астында жоқ. Direct3D 12 немесе Vulkan қажет.',
+}
+texts.ray_traced_ao_optin = {
+    us = 'Shades corners, the ground around buildings and units under each other by tracing rays, which is more exact than reading it from the screen. Needs a graphics card that traces rays, Direct3D 12 or Vulkan, and Ambient Occlusion on. Costs frame rate.',
+    ru = 'Затеняет углы, землю вокруг зданий и юниты друг под другом трассировкой лучей — точнее, чем по изображению на экране. Требует видеокарту с трассировкой лучей, Direct3D 12 или Vulkan и включённое затенение углов (AO). Снижает частоту кадров.',
+    de = 'Schattiert Ecken, den Boden um Gebäude und Einheiten untereinander per Raytracing, genauer als aus dem Bildschirminhalt. Benötigt eine Grafikkarte mit Raytracing, Direct3D 12 oder Vulkan und eingeschaltete Umgebungsverdeckung. Kostet Bildrate.',
+    fr = "Ombre les recoins, le sol autour des bâtiments et les unités les unes sous les autres par lancer de rayons, plus exact que la lecture de l'écran. Nécessite une carte graphique capable de lancer de rayons, Direct3D 12 ou Vulkan, et l'occlusion ambiante activée. Réduit la fréquence d'images.",
+    pl = 'Cieniuje zakamarki, ziemię wokół budynków i jednostki pod sobą metodą śledzenia promieni, dokładniej niż z obrazu ekranu. Wymaga karty graficznej ze śledzeniem promieni, Direct3D 12 lub Vulkan oraz włączonej okluzji otoczenia. Obniża liczbę klatek.',
+    es = 'Sombrea rincones, el suelo alrededor de los edificios y las unidades unas bajo otras mediante trazado de rayos, más exacto que leerlo de la pantalla. Necesita una tarjeta gráfica con trazado de rayos, Direct3D 12 o Vulkan, y la oclusión ambiental activada. Reduce los fotogramas.',
+    it = "Ombreggia gli angoli, il terreno attorno agli edifici e le unità una sotto l'altra con il ray tracing, più preciso della lettura dallo schermo. Richiede una scheda video con ray tracing, Direct3D 12 o Vulkan e l'occlusione ambientale attiva. Riduce i fotogrammi.",
+    cz = 'Stínuje kouty, zem kolem budov a jednotky pod sebou sledováním paprsků, přesněji než čtením z obrazovky. Vyžaduje grafickou kartu se sledováním paprsků, Direct3D 12 nebo Vulkan a zapnutou ambientní okluzi. Snižuje snímkovou frekvenci.',
+    cn = '用光线追踪为角落、建筑周围的地面和相互遮挡的单位添加阴影，比从屏幕读取更准确。需要支持光线追踪的显卡、Direct3D 12 或 Vulkan，并开启环境光遮蔽。会降低帧率。',
+    tw = '用光線追蹤為角落、建築周圍的地面和相互遮擋的單位添加陰影，比從螢幕讀取更準確。需要支援光線追蹤的顯示卡、Direct3D 12 或 Vulkan，並開啟環境光遮蔽。會降低幀率。',
+    ko = '구석, 건물 주변의 땅, 서로 겹친 유닛의 음영을 레이 트레이싱으로 계산해 화면에서 읽는 방식보다 정확합니다. 레이 트레이싱을 지원하는 그래픽 카드, Direct3D 12 또는 Vulkan, 그리고 앰비언트 오클루전이 켜져 있어야 합니다. 프레임 속도가 낮아집니다.',
+    kk = 'Бұрыштарды, ғимараттар айналасындағы жерді және бір-бірінің астындағы бөлімшелерді сәулелік трассировкамен көлеңкелейді — экраннан оқығаннан дәлірек. Сәулелік трассировкасы бар бейнекарта, Direct3D 12 немесе Vulkan және қосулы бұрыштарды көлеңкелеу (AO) қажет. Кадр жиілігін төмендетеді.',
+}
+texts.render_scale_fast = {
+    us = 'With Render resolution on "Automatic": one pass brings the world to the screen instead of the upscale, its sharpening and FXAA. Much faster on a large screen with a weak graphics card, such as a tablet; the picture is a little softer. The interface stays sharp.',
+    ru = 'При разрешении рендеринга «Automatic»: мир выводится на экран одним проходом вместо масштабирования, повышения резкости и FXAA. Намного быстрее на большом экране со слабой видеокартой, например на планшете; картинка чуть мягче. Интерфейс остаётся чётким.',
+    de = 'Mit Renderauflösung auf „Automatic“: Ein einziger Durchgang bringt die Welt auf den Bildschirm, statt Hochskalierung, Schärfen und FXAA. Viel schneller auf einem großen Bildschirm mit schwacher Grafikkarte, etwa einem Tablet; das Bild ist etwas weicher. Die Oberfläche bleibt scharf.',
+    fr = "Avec la résolution de rendu sur « Automatic » : une seule passe amène le monde à l'écran au lieu de la mise à l'échelle, de sa netteté et du FXAA. Bien plus rapide sur un grand écran avec une carte graphique faible, comme une tablette ; l'image est un peu plus douce. L'interface reste nette.",
+    pl = 'Przy rozdzielczości renderowania „Automatic”: jeden przebieg przenosi świat na ekran zamiast skalowania, wyostrzania i FXAA. Znacznie szybciej na dużym ekranie ze słabą kartą graficzną, np. na tablecie; obraz jest nieco bardziej miękki. Interfejs pozostaje ostry.',
+    es = 'Con la resolución de renderizado en «Automatic»: una sola pasada lleva el mundo a la pantalla en lugar del escalado, su nitidez y FXAA. Mucho más rápido en una pantalla grande con una tarjeta gráfica débil, como una tableta; la imagen queda algo más suave. La interfaz sigue nítida.',
+    it = "Con la risoluzione di rendering su «Automatic»: un solo passaggio porta il mondo sullo schermo al posto della scalatura, della nitidezza e dell'FXAA. Molto più veloce su uno schermo grande con una scheda video debole, come un tablet; l'immagine è un po' più morbida. L'interfaccia resta nitida.",
+    cz = 'S rozlišením vykreslování na „Automatic“: svět se na obrazovku dostane jedním průchodem místo škálování, doostření a FXAA. Mnohem rychlejší na velké obrazovce se slabou grafickou kartou, například na tabletu; obraz je o něco měkčí. Rozhraní zůstává ostré.',
+    cn = '渲染分辨率为“Automatic”时：用一次处理把世界送上屏幕，代替放大、锐化和 FXAA。在显卡较弱的大屏幕（如平板）上快得多；画面略软。界面保持清晰。',
+    tw = '繪製解析度為「Automatic」時：用一次處理把世界送上螢幕，取代放大、銳利化和 FXAA。在顯示卡較弱的大螢幕（如平板）上快得多；畫面略軟。介面保持清晰。',
+    ko = '렌더링 해상도가 “Automatic”일 때: 업스케일, 선명화, FXAA 대신 한 번의 패스로 월드를 화면에 그립니다. 태블릿처럼 그래픽 카드가 약한 큰 화면에서 훨씬 빠르며 화면이 약간 부드러워집니다. 인터페이스는 선명하게 유지됩니다.',
+    kk = 'Рендеринг ажыратымдылығы «Automatic» болғанда: әлем экранға масштабтау, айқындау және FXAA орнына бір өтумен шығарылады. Планшет сияқты бейнекартасы әлсіз үлкен экранда әлдеқайда жылдам; сурет сәл жұмсағырақ. Интерфейс анық күйінде қалады.',
+}
+texts.sky_sim = {
+    us = 'A sky lit by the map\'s sun in the map\'s own colours, with or without clouds. Clouds show only above the horizon, never over the battlefield. "Classic" keeps the original sky. Needs Direct3D 12 or Vulkan.',
+    ru = 'Небо, освещённое солнцем карты, в её собственных цветах, с облаками или без. Облака видны только над горизонтом, не над полем боя. «Classic» оставляет оригинальное небо. Требует Direct3D 12 или Vulkan.',
+    de = 'Ein von der Sonne der Karte beleuchteter Himmel in den Farben der Karte, mit oder ohne Wolken. Wolken erscheinen nur über dem Horizont, nie über dem Schlachtfeld. „Classic“ behält den ursprünglichen Himmel. Benötigt Direct3D 12 oder Vulkan.',
+    fr = "Un ciel éclairé par le soleil de la carte, aux couleurs de la carte, avec ou sans nuages. Les nuages n'apparaissent qu'au-dessus de l'horizon, jamais au-dessus du champ de bataille. « Classic » garde le ciel d'origine. Nécessite Direct3D 12 ou Vulkan.",
+    pl = 'Niebo oświetlone słońcem mapy, w jej własnych kolorach, z chmurami lub bez. Chmury widać tylko nad horyzontem, nigdy nad polem bitwy. „Classic” zachowuje oryginalne niebo. Wymaga Direct3D 12 lub Vulkan.',
+    es = 'Un cielo iluminado por el sol del mapa, con los colores propios del mapa, con o sin nubes. Las nubes solo se ven sobre el horizonte, nunca sobre el campo de batalla. «Classic» mantiene el cielo original. Necesita Direct3D 12 o Vulkan.',
+    it = "Un cielo illuminato dal sole della mappa, nei colori della mappa, con o senza nuvole. Le nuvole si vedono solo sopra l'orizzonte, mai sopra il campo di battaglia. «Classic» mantiene il cielo originale. Richiede Direct3D 12 o Vulkan.",
+    cz = 'Obloha osvětlená sluncem mapy v barvách mapy, s mraky nebo bez nich. Mraky jsou vidět jen nad obzorem, nikdy nad bojištěm. „Classic“ ponechá původní oblohu. Vyžaduje Direct3D 12 nebo Vulkan.',
+    cn = '由地图的太阳照亮、采用地图自身色彩的天空，可带云或无云。云只出现在地平线上方，不会遮住战场。“Classic”保留原版天空。需要 Direct3D 12 或 Vulkan。',
+    tw = '由地圖的太陽照亮、採用地圖自身色彩的天空，可帶雲或無雲。雲只出現在地平線上方，不會遮住戰場。「Classic」保留原版天空。需要 Direct3D 12 或 Vulkan。',
+    ko = '맵의 태양이 비추는, 맵 고유의 색을 띤 하늘이며 구름을 넣거나 뺄 수 있습니다. 구름은 지평선 위에만 보이고 전장 위에는 나타나지 않습니다. “Classic”은 원래 하늘을 유지합니다. Direct3D 12 또는 Vulkan이 필요합니다.',
+    kk = 'Картаның күнімен жарықтандырылған, картаның өз түстеріндегі аспан, бұлтпен немесе бұлтсыз. Бұлттар тек көкжиектен жоғары көрінеді, ұрыс алаңының үстінде болмайды. «Classic» бастапқы аспанды қалдырады. Direct3D 12 немесе Vulkan қажет.',
+}
+texts.cloud_shadows = {
+    us = 'With Sky on "With clouds": the clouds\' shadows drift over the ground and the units. "Light" makes them fainter. Needs Direct3D 12 or Vulkan.',
+    ru = 'Когда небо в режиме «With clouds»: тени облаков плывут по земле и юнитам. «Light» делает их слабее. Требует Direct3D 12 или Vulkan.',
+    de = 'Mit Himmel auf „With clouds“: Die Schatten der Wolken ziehen über Boden und Einheiten. „Light“ macht sie schwächer. Benötigt Direct3D 12 oder Vulkan.',
+    fr = 'Avec le ciel sur « With clouds » : les ombres des nuages glissent sur le sol et les unités. « Light » les atténue. Nécessite Direct3D 12 ou Vulkan.',
+    pl = 'Gdy niebo jest ustawione na „With clouds”: cienie chmur przesuwają się po ziemi i jednostkach. „Light” je osłabia. Wymaga Direct3D 12 lub Vulkan.',
+    es = 'Con el cielo en «With clouds»: las sombras de las nubes se desplazan sobre el suelo y las unidades. «Light» las hace más tenues. Necesita Direct3D 12 o Vulkan.',
+    it = 'Con il cielo su «With clouds»: le ombre delle nuvole scorrono sul terreno e sulle unità. «Light» le rende più tenui. Richiede Direct3D 12 o Vulkan.',
+    cz = 'S oblohou na „With clouds“: stíny mraků plují po zemi a jednotkách. „Light“ je zeslabí. Vyžaduje Direct3D 12 nebo Vulkan.',
+    cn = '天空设为“With clouds”时：云的影子在地面和单位上飘移。“Light”使影子更淡。需要 Direct3D 12 或 Vulkan。',
+    tw = '天空設為「With clouds」時：雲的影子在地面和單位上飄移。「Light」使影子更淡。需要 Direct3D 12 或 Vulkan。',
+    ko = '하늘이 “With clouds”일 때: 구름 그림자가 땅과 유닛 위를 흘러갑니다. “Light”는 그림자를 더 옅게 합니다. Direct3D 12 또는 Vulkan이 필요합니다.',
+    kk = 'Аспан «With clouds» күйінде болғанда: бұлт көлеңкелері жер мен бөлімшелер үстімен жылжиды. «Light» оларды әлсіретеді. Direct3D 12 немесе Vulkan қажет.',
+}
+texts.weather = {
+    us = 'Rain, snow or a storm on any map, seen only by you; it never affects the game. Wet ground and snow build up over a minute. Fades out when zoomed far out so units stay easy to see.',
+    ru = 'Дождь, снег или гроза на любой карте; видны только вам и не влияют на игру. Мокрая земля и снег накапливаются за минуту. При сильном отдалении пропадает, чтобы юниты было хорошо видно.',
+    de = 'Regen, Schnee oder Sturm auf jeder Karte, nur für dich sichtbar; das Spiel wird nie beeinflusst. Nasser Boden und Schnee bauen sich über eine Minute auf. Wird beim weiten Herauszoomen ausgeblendet, damit Einheiten gut sichtbar bleiben.',
+    fr = "Pluie, neige ou orage sur n'importe quelle carte, visibles par vous seul ; sans aucun effet sur la partie. Le sol mouillé et la neige s'accumulent en une minute. S'estompe avec un zoom arrière important pour que les unités restent bien visibles.",
+    pl = 'Deszcz, śnieg lub burza na dowolnej mapie, widoczne tylko dla ciebie; nie wpływają na grę. Mokra ziemia i śnieg narastają przez minutę. Zanika przy dużym oddaleniu, aby jednostki były dobrze widoczne.',
+    es = 'Lluvia, nieve o tormenta en cualquier mapa, visibles solo para ti; nunca afectan a la partida. El suelo mojado y la nieve se acumulan durante un minuto. Se desvanece al alejar mucho la cámara para que las unidades se vean bien.',
+    it = 'Pioggia, neve o tempesta su qualsiasi mappa, visibili solo a te; non influiscono mai sulla partita. Il terreno bagnato e la neve si accumulano in un minuto. Svanisce con lo zoom molto lontano, così le unità restano ben visibili.',
+    cz = 'Déšť, sníh nebo bouře na jakékoli mapě, viditelné jen pro vás; hru nikdy neovlivní. Mokrá zem a sníh přibývají během minuty. Při velkém oddálení mizí, aby jednotky zůstaly dobře vidět.',
+    cn = '在任何地图上显示雨、雪或风暴，只有你能看到，绝不影响对局。湿地面和积雪会在一分钟内逐渐形成。镜头拉远时淡出，以便看清单位。',
+    tw = '在任何地圖上顯示雨、雪或風暴，只有你能看到，絕不影響對局。濕地面和積雪會在一分鐘內逐漸形成。鏡頭拉遠時淡出，以便看清單位。',
+    ko = '어느 맵에서든 비, 눈 또는 폭풍이 내리며 본인에게만 보이고 게임에는 영향을 주지 않습니다. 젖은 땅과 쌓인 눈은 1분에 걸쳐 나타납니다. 멀리 축소하면 유닛이 잘 보이도록 사라집니다.',
+    kk = 'Кез келген картада жаңбыр, қар немесе дауыл; тек сізге көрінеді және ойынға ешқашан әсер етпейді. Дымқыл жер мен қар бір минут ішінде жиналады. Бөлімшелер жақсы көрінуі үшін алыстатқанда жоғалады.',
+}
+texts.dynlights_quality = {
+    us = 'Explosions, fire, beams, trails and glowing buildings light the ground, the water and the units around them, with shadows. Higher levels light from more sources. While it is on, the simpler Explosion and weapon lights option does nothing.',
+    ru = 'Взрывы, огонь, лучи, следы и светящиеся здания освещают землю, воду и юниты вокруг, с тенями. Чем выше уровень, тем больше источников света. Пока включено, более простая настройка «Свет от взрывов и оружия» ничего не делает.',
+    de = 'Explosionen, Feuer, Strahlen, Spuren und leuchtende Gebäude beleuchten Boden, Wasser und Einheiten in ihrer Nähe, mit Schatten. Höhere Stufen nutzen mehr Lichtquellen. Solange dies an ist, bewirkt die einfachere Option „Licht von Explosionen und Waffen“ nichts.',
+    fr = "Les explosions, le feu, les rayons, les traînées et les bâtiments lumineux éclairent le sol, l'eau et les unités alentour, avec des ombres. Les niveaux élevés utilisent plus de sources. Tant que c'est activé, l'option plus simple « Lumières d'explosions et d'armes » ne fait rien.",
+    pl = 'Wybuchy, ogień, promienie, smugi i świecące budynki oświetlają ziemię, wodę i jednostki wokół, z cieniami. Wyższe poziomy używają większej liczby źródeł. Gdy opcja jest włączona, prostsza opcja „Światła wybuchów i broni” nic nie robi.',
+    es = 'Las explosiones, el fuego, los rayos, las estelas y los edificios luminosos iluminan el suelo, el agua y las unidades cercanas, con sombras. Los niveles altos usan más fuentes de luz. Mientras está activo, la opción más simple «Luces de explosiones y armas» no hace nada.',
+    it = "Esplosioni, fuoco, raggi, scie ed edifici luminosi illuminano il terreno, l'acqua e le unità vicine, con ombre. I livelli più alti usano più sorgenti. Finché è attivo, l'opzione più semplice «Luci di esplosioni e armi» non fa nulla.",
+    cz = 'Výbuchy, oheň, paprsky, stopy a svítící budovy osvětlují zem, vodu a jednotky kolem sebe, se stíny. Vyšší úrovně používají více zdrojů světla. Dokud je zapnuto, jednodušší volba „Světla výbuchů a zbraní“ nic nedělá.',
+    cn = '爆炸、火焰、光束、尾迹和发光建筑会照亮周围的地面、水面和单位，并产生阴影。级别越高，参与照明的光源越多。开启时，较简单的“爆炸与武器光照”选项不起作用。',
+    tw = '爆炸、火焰、光束、尾跡和發光建築會照亮周圍的地面、水面和單位，並產生陰影。等級越高，參與照明的光源越多。開啟時，較簡單的「爆炸與武器光照」選項沒有作用。',
+    ko = '폭발, 불, 광선, 궤적, 빛나는 건물이 주변의 땅, 물, 유닛을 그림자와 함께 비춥니다. 단계가 높을수록 더 많은 광원을 사용합니다. 켜져 있는 동안에는 더 단순한 “폭발과 무기 조명” 옵션이 아무 효과가 없습니다.',
+    kk = 'Жарылыстар, от, сәулелер, іздер және жарқыраған ғимараттар айналасындағы жерді, суды және бөлімшелерді көлеңкелерімен бірге жарықтандырады. Деңгей жоғары болған сайын жарық көздері көбірек. Қосулы кезде қарапайымырақ «Жарылыс пен қару жарығы» баптауы ештеңе істемейді.',
+}
+texts.display_monitor = {
+    us = 'The display the game goes full screen on. "Automatic" keeps the display the window is on.',
+    ru = 'Дисплей, на котором игра переходит в полноэкранный режим. «Automatic» оставляет тот дисплей, на котором находится окно.',
+    de = 'Der Bildschirm, auf dem das Spiel in den Vollbildmodus wechselt. „Automatic“ behält den Bildschirm, auf dem sich das Fenster befindet.',
+    fr = "L'écran sur lequel le jeu passe en plein écran. « Automatic » garde l'écran où se trouve la fenêtre.",
+    pl = 'Ekran, na którym gra przechodzi w tryb pełnoekranowy. „Automatic” pozostawia ekran, na którym jest okno.',
+    es = 'La pantalla en la que el juego pasa a pantalla completa. «Automatic» mantiene la pantalla en la que está la ventana.',
+    it = 'Lo schermo su cui il gioco va a schermo intero. «Automatic» mantiene lo schermo su cui si trova la finestra.',
+    cz = 'Obrazovka, na které hra přejde na celou obrazovku. „Automatic“ ponechá obrazovku, na které je okno.',
+    cn = '游戏进入全屏时使用的显示器。“Automatic”保持窗口所在的显示器。',
+    tw = '遊戲進入全螢幕時使用的顯示器。「Automatic」維持視窗所在的顯示器。',
+    ko = '게임이 전체 화면으로 전환되는 디스플레이입니다. “Automatic”은 창이 있는 디스플레이를 유지합니다.',
+    kk = 'Ойын толық экранға өтетін дисплей. «Automatic» терезе тұрған дисплейді қалдырады.',
+}
+texts.shadow_filtering = {
+    us = 'Softer shadows with smooth edges. From "Low" on, hills shade the ground behind them and a unit\'s shadow stops at the hill; from "High" on, shadows soften with distance from what casts them. "Off" keeps the original shadows.',
+    ru = 'Более мягкие тени с гладкими краями. Начиная с «Low» холмы затеняют землю за собой, а тень юнита обрывается у холма; начиная с «High» тени размываются с удалением от того, что их отбрасывает. «Off» оставляет оригинальные тени.',
+    de = 'Weichere Schatten mit glatten Kanten. Ab „Low“ beschatten Hügel den Boden hinter sich und der Schatten einer Einheit endet am Hügel; ab „High“ werden Schatten mit dem Abstand zum Schattenwerfer weicher. „Off“ behält die ursprünglichen Schatten.',
+    fr = "Des ombres plus douces aux bords lisses. À partir de « Low », les collines ombrent le sol derrière elles et l'ombre d'une unité s'arrête à la colline ; à partir de « High », les ombres s'adoucissent avec la distance à ce qui les projette. « Off » garde les ombres d'origine.",
+    pl = 'Bardziej miękkie cienie o gładkich krawędziach. Od „Low” wzgórza zacieniają ziemię za sobą, a cień jednostki kończy się na wzgórzu; od „High” cienie miękną wraz z odległością od tego, co je rzuca. „Off” zachowuje oryginalne cienie.',
+    es = 'Sombras más suaves con bordes lisos. A partir de «Low», las colinas dan sombra al suelo tras ellas y la sombra de una unidad se detiene en la colina; a partir de «High», las sombras se suavizan con la distancia a lo que las proyecta. «Off» mantiene las sombras originales.',
+    it = "Ombre più morbide con bordi lisci. Da «Low» in su, le colline ombreggiano il terreno dietro di loro e l'ombra di un'unità si ferma alla collina; da «High» in su, le ombre si ammorbidiscono con la distanza da ciò che le proietta. «Off» mantiene le ombre originali.",
+    cz = 'Měkčí stíny s hladkými okraji. Od „Low“ výše kopce stíní zem za sebou a stín jednotky končí u kopce; od „High“ výše stíny měknou se vzdáleností od toho, co je vrhá. „Off“ ponechá původní stíny.',
+    cn = '边缘平滑的柔和阴影。从“Low”起，山丘会遮住其后的地面，单位的阴影止于山丘；从“High”起，阴影离投射物越远越柔和。“Off”保留原版阴影。',
+    tw = '邊緣平滑的柔和陰影。從「Low」起，山丘會遮住其後的地面，單位的陰影止於山丘；從「High」起，陰影離投射物越遠越柔和。「Off」保留原版陰影。',
+    ko = '가장자리가 매끄러운 부드러운 그림자입니다. “Low”부터는 언덕이 뒤쪽 땅에 그림자를 드리우고 유닛의 그림자가 언덕에서 멈추며, “High”부터는 그림자를 만드는 물체에서 멀어질수록 그림자가 부드러워집니다. “Off”는 원래 그림자를 유지합니다.',
+    kk = 'Жиектері тегіс, жұмсағырақ көлеңкелер. «Low» деңгейінен бастап төбелер артындағы жерді көлеңкелейді, ал бөлімшенің көлеңкесі төбеде тоқтайды; «High» деңгейінен бастап көлеңкелер оларды түсіретін нәрседен алыстаған сайын жұмсарады. «Off» бастапқы көлеңкелерді қалдырады.',
+}
+texts.water_sim = {
+    us = 'Wind and shore waves, with splashes from shells and wrecks. Runs on the graphics card every frame. Off also turns off simulated foam and ship wakes. Fully applies at the next map load.',
+    ru = 'Ветровые и прибрежные волны, всплески от снарядов и обломков. Считается на видеокарте каждый кадр. Выключение отключает также пену на волнах и волны от кораблей. Полностью применяется при следующей загрузке карты.',
+    de = 'Wind- und Uferwellen, mit Spritzern von Geschossen und Wracks. Läuft in jedem Bild auf der Grafikkarte. Aus schaltet auch simulierten Schaum und Kielwasser ab. Gilt vollständig ab dem nächsten Laden einer Karte.',
+    fr = "Vagues de vent et de rivage, avec les éclaboussures des obus et des épaves. Calculé par la carte graphique à chaque image. Désactivé, l'écume simulée et les sillages des navires le sont aussi. S'applique pleinement au prochain chargement de carte.",
+    pl = 'Fale wiatrowe i przybrzeżne oraz rozbryzgi od pocisków i wraków. Liczone na karcie graficznej w każdej klatce. Wyłączenie wyłącza też symulowaną pianę i kilwatery statków. W pełni działa od następnego wczytania mapy.',
+    es = 'Olas de viento y de orilla, con salpicaduras de proyectiles y restos. Se calcula en la tarjeta gráfica cada fotograma. Al desactivarlo también se desactivan la espuma simulada y las estelas de barcos. Se aplica por completo al cargar el siguiente mapa.',
+    it = 'Onde di vento e di riva, con schizzi da proiettili e relitti. Calcolato dalla scheda video a ogni fotogramma. Disattivandolo si disattivano anche la schiuma simulata e le scie delle navi. Si applica del tutto al prossimo caricamento della mappa.',
+    cz = 'Větrné a příbřežní vlny se šplíchanci od střel a vraků. Počítá se na grafické kartě každý snímek. Vypnutí vypne i simulovanou pěnu a brázdy za loděmi. Plně se projeví při příštím načtení mapy.',
+    cn = '风浪和岸边波浪，以及炮弹和残骸溅起的水花。每帧在显卡上计算。关闭时模拟泡沫和舰船尾迹也会关闭。在下次加载地图时完全生效。',
+    tw = '風浪和岸邊波浪，以及砲彈和殘骸濺起的水花。每幀在顯示卡上計算。關閉時模擬泡沫和艦船尾跡也會關閉。在下次載入地圖時完全生效。',
+    ko = '바람과 해안의 파도, 포탄과 잔해가 일으키는 물보라입니다. 매 프레임 그래픽 카드에서 계산됩니다. 끄면 시뮬레이션 거품과 함선 항적도 꺼집니다. 다음 맵을 불러올 때 완전히 적용됩니다.',
+    kk = 'Жел мен жағалау толқындары, снарядтар мен сынықтардан шашырандылар. Әр кадрда бейнекартада есептеледі. Өшірілсе, толқын көбігі мен кеме толқындары да өшеді. Келесі карта жүктелгенде толық қолданылады.',
+}
+texts.water_sim_foam = {
+    us = 'Whitecaps and foam on breaking waves, wakes and splashes. Requires Water Simulation.',
+    ru = 'Барашки и пена на ломающихся волнах, следах кораблей и всплесках. Требует симуляции воды.',
+    de = 'Schaumkronen und Schaum auf brechenden Wellen, Kielwasser und Spritzern. Benötigt die Wassersimulation.',
+    fr = "Moutons et écume sur les vagues qui déferlent, les sillages et les éclaboussures. Nécessite la simulation de l'eau.",
+    pl = 'Grzywy i piana na załamujących się falach, kilwaterach i rozbryzgach. Wymaga symulacji wody.',
+    es = 'Crestas y espuma en las olas que rompen, las estelas y las salpicaduras. Requiere la simulación del agua.',
+    it = "Creste e schiuma sulle onde che si infrangono, sulle scie e sugli schizzi. Richiede la simulazione dell'acqua.",
+    cz = 'Bílé hřebeny a pěna na lámajících se vlnách, brázdách a šplíchancích. Vyžaduje simulaci vody.',
+    cn = '破碎的波浪、尾迹和水花上的白浪与泡沫。需要开启水面模拟。',
+    tw = '破碎的波浪、尾跡和水花上的白浪與泡沫。需要開啟水面模擬。',
+    ko = '부서지는 파도, 항적, 물보라 위의 흰 물결과 거품입니다. 물 시뮬레이션이 필요합니다.',
+    kk = 'Сынып жатқан толқындардағы, кеме іздеріндегі және шашырандылардағы ақ жал мен көбік. Су симуляциясын қажет етеді.',
+}
+texts.water_sim_wakes = {
+    us = 'Waves at the bow and behind units moving through water. Off keeps the original unit effects. Requires Water Simulation.',
+    ru = 'Волны у носа и за юнитами, идущими по воде. При выключении остаются оригинальные эффекты юнитов. Требует симуляции воды.',
+    de = 'Wellen am Bug und hinter Einheiten, die sich durchs Wasser bewegen. Aus behält die ursprünglichen Einheiteneffekte. Benötigt die Wassersimulation.',
+    fr = "Vagues à la proue et derrière les unités qui se déplacent dans l'eau. Désactivé, les effets d'origine des unités restent. Nécessite la simulation de l'eau.",
+    pl = 'Fale przy dziobie i za jednostkami płynącymi przez wodę. Po wyłączeniu zostają oryginalne efekty jednostek. Wymaga symulacji wody.',
+    es = 'Olas en la proa y tras las unidades que se mueven por el agua. Desactivado, se mantienen los efectos originales de las unidades. Requiere la simulación del agua.',
+    it = "Onde a prua e dietro le unità che si muovono nell'acqua. Disattivato, restano gli effetti originali delle unità. Richiede la simulazione dell'acqua.",
+    cz = 'Vlny u přídě a za jednotkami pohybujícími se vodou. Při vypnutí zůstanou původní efekty jednotek. Vyžaduje simulaci vody.',
+    cn = '在水中移动的单位船首和身后的波浪。关闭时保留原版单位特效。需要开启水面模拟。',
+    tw = '在水中移動的單位船首和身後的波浪。關閉時保留原版單位特效。需要開啟水面模擬。',
+    ko = '물 위를 이동하는 유닛의 뱃머리와 뒤쪽에 생기는 물결입니다. 끄면 원래의 유닛 효과가 유지됩니다. 물 시뮬레이션이 필요합니다.',
+    kk = 'Суда қозғалатын бөлімшелердің тұмсығындағы және артындағы толқындар. Өшірілсе, бөлімшелердің бастапқы эффектілері қалады. Су симуляциясын қажет етеді.',
+}
+texts.windowed_menu = {
+    us = 'Switches to a window in the menu and the lobby by itself, and back to your Primary Adapter display mode when a match starts.',
+    ru = 'Автоматически переключает игру в окно в меню и лобби и возвращает режим основного адаптера при начале матча.',
+    de = 'Wechselt im Menü und in der Lobby von selbst in den Fenstermodus und beim Start eines Spiels zurück zum Anzeigemodus des primären Adapters.',
+    fr = "Passe automatiquement en fenêtre dans le menu et le salon, puis revient au mode d'affichage de l'adaptateur principal au début d'une partie.",
+    pl = 'Automatycznie przełącza na okno w menu i lobby, a po rozpoczęciu meczu wraca do trybu wyświetlania głównego adaptera.',
+    es = 'Cambia automáticamente a ventana en el menú y la sala, y vuelve al modo de pantalla del adaptador principal al empezar una partida.',
+    it = "Passa automaticamente alla finestra nel menu e nella lobby, e torna alla modalità di visualizzazione dell'adattatore primario all'inizio di una partita.",
+    cz = 'V menu a lobby se sama přepne do okna a při začátku zápasu se vrátí k režimu zobrazení hlavního adaptéru.',
+    cn = '在菜单和大厅中自动切换为窗口模式，对局开始时恢复主适配器的显示模式。',
+    tw = '在選單和大廳中自動切換為視窗模式，對局開始時恢復主要介面卡的顯示模式。',
+    ko = '메뉴와 로비에서는 자동으로 창 모드로 전환하고, 경기가 시작되면 기본 어댑터의 디스플레이 모드로 돌아갑니다.',
+    kk = 'Мәзір мен лоббиде ойынды автоматты түрде терезеге ауыстырады, ал матч басталғанда негізгі адаптердің дисплей режимін қайтарады.',
+}
+
 -- The headers the options screens add to FAF's tabs (data/scfa/lua/options/optionslogic.lua ScfaGroupAdvanced): the
 -- groups of Options > Video, by name.
 local headers = {
@@ -1525,6 +1795,295 @@ local headers = {
     },
 }
 
+-- The titles of the Video rows the engine adds, and of FAF's rows the game has no translated title for, by
+-- option key (data/scfa/lua/options/optionslogic.lua ScfaTranslateRows names the rows with them); English is the
+-- row's own title.
+local titles = {
+    graphics_api = {
+        ru = 'Графический API', de = 'Grafikschnittstelle', fr = 'API graphique', pl = 'Interfejs graficzny',
+        es = 'API gráfica', it = 'API grafica', cz = 'Grafické rozhraní', cn = '图形 API', tw = '圖形 API',
+        ko = '그래픽 API', kk = 'Графикалық API',
+    },
+    display_monitor = {
+        ru = 'Дисплей', de = 'Bildschirm', fr = 'Écran', pl = 'Ekran', es = 'Pantalla', it = 'Schermo',
+        cz = 'Obrazovka', cn = '显示器', tw = '顯示器', ko = '디스플레이', kk = 'Дисплей',
+    },
+    graphics_adapter = {
+        ru = 'Видеокарта', de = 'Grafikkarte', fr = 'Carte graphique', pl = 'Karta graficzna', es = 'Tarjeta gráfica',
+        it = 'Scheda grafica', cz = 'Grafická karta', cn = '显卡', tw = '顯示卡', ko = '그래픽 카드', kk = 'Бейнекарта',
+    },
+    fps_limit = {
+        ru = 'Ограничение частоты кадров', de = 'Bildratenbegrenzung', fr = "Limite d'images par seconde",
+        pl = 'Limit klatek na sekundę', es = 'Límite de fotogramas', it = 'Limite di fotogrammi',
+        cz = 'Omezení snímků za sekundu', cn = '帧率上限', tw = '幀率上限', ko = '프레임 속도 제한', kk = 'Кадр жиілігінің шегі',
+    },
+    render_scale = {
+        ru = 'Разрешение рендеринга', de = 'Renderauflösung', fr = 'Résolution de rendu',
+        pl = 'Rozdzielczość renderowania', es = 'Resolución de renderizado', it = 'Risoluzione di rendering',
+        cz = 'Rozlišení vykreslování', cn = '渲染分辨率', tw = '繪製解析度', ko = '렌더링 해상도', kk = 'Рендеринг ажыратымдылығы',
+    },
+    render_scale_fps = {
+        ru = 'Удерживать частоту кадров', de = 'Bildrate halten', fr = "Fréquence d'images à tenir",
+        pl = 'Utrzymuj liczbę klatek', es = 'Mantener los fotogramas', it = 'Mantieni i fotogrammi',
+        cz = 'Udržovat snímkovou frekvenci', cn = '保持帧率', tw = '維持幀率', ko = '유지할 프레임 속도', kk = 'Кадр жиілігін ұстау',
+    },
+    render_scale_fast = {
+        ru = 'Быстрое масштабирование', de = 'Schnelle Skalierung', fr = "Mise à l'échelle rapide",
+        pl = 'Szybkie skalowanie', es = 'Escalado rápido', it = 'Scalatura rapida', cz = 'Rychlé škálování',
+        cn = '快速缩放', tw = '快速縮放', ko = '빠른 스케일링', kk = 'Жылдам масштабтау',
+    },
+    scfa_visual_preset = {
+        ru = 'Набор настроек графики', de = 'Grafikvoreinstellung', fr = 'Préréglage graphique',
+        pl = 'Ustawienia wstępne grafiki', es = 'Ajuste gráfico', it = 'Preset grafico', cz = 'Předvolba grafiky',
+        cn = '画质预设', tw = '畫質預設', ko = '그래픽 프리셋', kk = 'Графика жиынтығы',
+    },
+    texture_anisotropy = {
+        ru = 'Фильтрация текстур', de = 'Texturfilterung', fr = 'Filtrage des textures', pl = 'Filtrowanie tekstur',
+        es = 'Filtrado de texturas', it = 'Filtro delle texture', cz = 'Filtrování textur', cn = '纹理过滤', tw = '材質過濾',
+        ko = '텍스처 필터링', kk = 'Текстураны сүзу',
+    },
+    ground_relief = {
+        ru = 'Глубина рельефа', de = 'Bodentiefe', fr = 'Relief du sol', pl = 'Głębia podłoża',
+        es = 'Relieve del suelo', it = 'Rilievo del terreno', cz = 'Hloubka terénu', cn = '地面立体感', tw = '地面立體感',
+        ko = '지면 입체감', kk = 'Жер бедерінің тереңдігі',
+    },
+    splat_budget_tier = {
+        ru = 'Лимит следов на земле', de = 'Limit für Bodenspuren', fr = 'Limite de marques au sol',
+        pl = 'Limit śladów na ziemi', es = 'Límite de marcas en el suelo', it = 'Limite di segni sul terreno',
+        cz = 'Limit stop na zemi', cn = '地面痕迹上限', tw = '地面痕跡上限', ko = '지면 자국 한도', kk = 'Жердегі іздер шегі',
+    },
+    modern_lighting = {
+        ru = 'Современное освещение', de = 'Moderne Beleuchtung', fr = 'Éclairage moderne',
+        pl = 'Nowoczesne oświetlenie', es = 'Iluminación moderna', it = 'Illuminazione moderna',
+        cz = 'Moderní osvětlení', cn = '现代光照', tw = '現代光照', ko = '현대식 조명', kk = 'Заманауи жарықтандыру',
+    },
+    hdr = {
+        ru = 'HDR-освещение', de = 'HDR-Beleuchtung', fr = 'Éclairage HDR', pl = 'Oświetlenie HDR',
+        es = 'Iluminación HDR', it = 'Illuminazione HDR', cz = 'HDR osvětlení', cn = 'HDR 光照', tw = 'HDR 光照',
+        ko = 'HDR 조명', kk = 'HDR жарықтандыру',
+    },
+    hdr_auto_exposure = {
+        ru = 'Автоматическая экспозиция', de = 'Automatische Belichtung', fr = 'Exposition automatique',
+        pl = 'Automatyczna ekspozycja', es = 'Exposición automática', it = 'Esposizione automatica',
+        cz = 'Automatická expozice', cn = '自动曝光', tw = '自動曝光', ko = '자동 노출', kk = 'Автоматты экспозиция',
+    },
+    hdr_exposure_level = {
+        ru = 'Экспозиция', de = 'Belichtung', fr = 'Exposition', pl = 'Ekspozycja', es = 'Exposición',
+        it = 'Esposizione', cz = 'Expozice', cn = '曝光', tw = '曝光', ko = '노출', kk = 'Экспозиция',
+    },
+    ambient_occlusion = {
+        ru = 'Затенение углов (AO)', de = 'Umgebungsverdeckung (AO)', fr = 'Occlusion ambiante',
+        pl = 'Okluzja otoczenia', es = 'Oclusión ambiental', it = 'Occlusione ambientale', cz = 'Ambientní okluze',
+        cn = '环境光遮蔽', tw = '環境光遮蔽', ko = '앰비언트 오클루전', kk = 'Бұрыштарды көлеңкелеу (AO)',
+    },
+    ray_traced_ao_optin = {
+        ru = 'Трассировка: рассеянный свет', de = 'Raytracing: Umgebungslicht', fr = 'Lumière ambiante (ray tracing)',
+        pl = 'Światło otoczenia (ray tracing)', es = 'Luz ambiental (ray tracing)',
+        it = 'Luce ambientale in ray tracing', cz = 'Okolní světlo (ray tracing)', cn = '光线追踪环境光', tw = '光線追蹤環境光',
+        ko = '레이 트레이싱 주변광', kk = 'Трассировка: шашыраңқы жарық',
+    },
+    ray_bounce_optin = {
+        ru = 'Трассировка: отражённый свет', de = 'Raytracing: indirektes Licht',
+        fr = 'Lumière indirecte (ray tracing)', pl = 'Światło odbite (ray tracing)',
+        es = 'Luz rebotada (ray tracing)', it = 'Luce riflessa in ray tracing', cz = 'Odražené světlo (ray tracing)',
+        cn = '光线追踪反弹光', tw = '光線追蹤反彈光', ko = '레이 트레이싱 반사광', kk = 'Трассировка: шағылған жарық',
+    },
+    atmosphere = {
+        ru = 'Лучи солнца и низинный туман', de = 'Sonnenstrahlen und Bodennebel',
+        fr = 'Rayons du soleil et brume basse', pl = 'Promienie słońca i mgła', es = 'Rayos de sol y niebla baja',
+        it = 'Raggi di sole e nebbia bassa', cz = 'Sluneční paprsky a přízemní mlha', cn = '阳光光束与低处雾气',
+        tw = '陽光光束與低處霧氣', ko = '햇살과 낮은 안개', kk = 'Күн сәулелері мен төменгі тұман',
+    },
+    hdr_bloom = {
+        ru = 'HDR-свечение', de = 'HDR-Bloom', fr = 'Bloom HDR', pl = 'Bloom HDR', es = 'Bloom HDR', it = 'Bloom HDR',
+        cz = 'HDR bloom', cn = 'HDR 泛光', tw = 'HDR 泛光', ko = 'HDR 블룸', kk = 'HDR жарқырау',
+    },
+    bloom_wide_level = {
+        ru = 'Широкое свечение', de = 'Weites Leuchten', fr = 'Halo large', pl = 'Szeroka poświata',
+        es = 'Resplandor amplio', it = 'Bagliore ampio', cz = 'Široká záře', cn = '大范围辉光', tw = '大範圍光暈',
+        ko = '넓은 빛 번짐', kk = 'Кең жарқырау',
+    },
+    grade_on = {
+        ru = 'Цветокоррекция', de = 'Farbkorrektur', fr = 'Étalonnage des couleurs', pl = 'Korekcja kolorów',
+        es = 'Corrección de color', it = 'Correzione del colore', cz = 'Barevné ladění', cn = '调色', tw = '調色',
+        ko = '색 보정', kk = 'Түс түзету',
+    },
+    dynamic_lights_optin = {
+        ru = 'Свет от взрывов и оружия', de = 'Licht von Explosionen und Waffen',
+        fr = "Lumières d'explosions et d'armes", pl = 'Światła wybuchów i broni', es = 'Luces de explosiones y armas',
+        it = 'Luci di esplosioni e armi', cz = 'Světla výbuchů a zbraní', cn = '爆炸与武器光照', tw = '爆炸與武器光照',
+        ko = '폭발과 무기 조명', kk = 'Жарылыс пен қару жарығы',
+    },
+    dynlights_quality = {
+        ru = 'Динамическое освещение', de = 'Dynamische Lichter', fr = 'Lumières dynamiques',
+        pl = 'Dynamiczne światła', es = 'Luces dinámicas', it = 'Luci dinamiche', cz = 'Dynamická světla',
+        cn = '动态光源', tw = '動態光源', ko = '동적 조명', kk = 'Динамикалық жарық',
+    },
+    particle_quality = {
+        ru = 'Качество крупных частиц', de = 'Qualität großer Partikel', fr = 'Qualité des grandes particules',
+        pl = 'Jakość dużych cząsteczek', es = 'Calidad de partículas grandes', it = 'Qualità delle particelle grandi',
+        cz = 'Kvalita velkých částic', cn = '大型粒子质量', tw = '大型粒子品質', ko = '대형 파티클 품질', kk = 'Ірі бөлшектер сапасы',
+    },
+    soft_particles = {
+        ru = 'Мягкие частицы', de = 'Weiche Partikel', fr = 'Particules douces', pl = 'Miękkie cząsteczki',
+        es = 'Partículas suaves', it = 'Particelle morbide', cz = 'Měkké částice', cn = '柔和粒子', tw = '柔和粒子',
+        ko = '부드러운 파티클', kk = 'Жұмсақ бөлшектер',
+    },
+    splat_stack = {
+        ru = 'Меньше наслоений гари', de = 'Weniger gestapelte Brandspuren', fr = 'Moins de brûlures empilées',
+        pl = 'Mniej nakładających się śladów', es = 'Menos quemaduras apiladas', it = 'Meno bruciature sovrapposte',
+        cz = 'Méně navrstvených spálenin', cn = '减少焦痕堆叠', tw = '減少焦痕堆疊', ko = '그을음 겹침 줄이기',
+        kk = 'Күйік іздерін азырақ қабаттау',
+    },
+    wreck_glow = {
+        ru = 'Тлеющие обломки', de = 'Glühende Wracks', fr = 'Épaves incandescentes', pl = 'Żarzące się wraki',
+        es = 'Restos incandescentes', it = 'Relitti incandescenti', cz = 'Žhnoucí vraky', cn = '发光残骸', tw = '發光殘骸',
+        ko = '달아오른 잔해', kk = 'Қызарған сынықтар',
+    },
+    hit_marks = {
+        ru = 'Воронки и выжженная земля', de = 'Krater und verbrannter Boden', fr = 'Cratères et sol brûlé',
+        pl = 'Kratery i spalona ziemia', es = 'Cráteres y suelo quemado', it = 'Crateri e terreno bruciato',
+        cz = 'Krátery a spálená země', cn = '弹坑与焦土', tw = '彈坑與焦土', ko = '구덩이와 그을린 땅', kk = 'Шұңқырлар мен күйген жер',
+    },
+    shield_ripples = {
+        ru = 'Волны на щитах', de = 'Schildwellen', fr = 'Ondes de bouclier', pl = 'Fale na tarczach',
+        es = 'Ondas en los escudos', it = 'Onde sugli scudi', cz = 'Vlny na štítech', cn = '护盾波纹', tw = '護盾波紋',
+        ko = '보호막 물결', kk = 'Қалқан толқындары',
+    },
+    hidden_units = {
+        ru = 'Юниты за рельефом', de = 'Einheiten hinter Gelände', fr = 'Unités derrière le relief',
+        pl = 'Jednostki za terenem', es = 'Unidades tras el terreno', it = 'Unità dietro il terreno',
+        cz = 'Jednotky za terénem', cn = '地形后的单位', tw = '地形後的單位', ko = '지형 뒤의 유닛',
+        kk = 'Жер бедері артындағы бөлімшелер',
+    },
+    shadow_filtering = {
+        ru = 'Фильтрация теней', de = 'Schattenfilterung', fr = 'Filtrage des ombres', pl = 'Filtrowanie cieni',
+        es = 'Filtrado de sombras', it = 'Filtro delle ombre', cz = 'Filtrování stínů', cn = '阴影过滤', tw = '陰影過濾',
+        ko = '그림자 필터링', kk = 'Көлеңкелерді сүзу',
+    },
+    shadow_cascades = {
+        ru = 'Чёткие тени вблизи', de = 'Schärfere Schatten in der Nähe', fr = 'Ombres proches plus nettes',
+        pl = 'Ostrzejsze cienie z bliska', es = 'Sombras cercanas más nítidas', it = 'Ombre vicine più nitide',
+        cz = 'Ostřejší stíny zblízka', cn = '近处阴影更清晰', tw = '近處陰影更清晰', ko = '가까운 그림자 선명하게',
+        kk = 'Жақындағы көлеңкелер анығырақ',
+    },
+    cloud_shadows = {
+        ru = 'Тени облаков', de = 'Wolkenschatten', fr = 'Ombres des nuages', pl = 'Cienie chmur',
+        es = 'Sombras de nubes', it = 'Ombre delle nuvole', cz = 'Stíny mraků', cn = '云影', tw = '雲影', ko = '구름 그림자',
+        kk = 'Бұлт көлеңкелері',
+    },
+    water_quality = {
+        ru = 'Качество воды', de = 'Wasserqualität', fr = "Qualité de l'eau", pl = 'Jakość wody',
+        es = 'Calidad del agua', it = "Qualità dell'acqua", cz = 'Kvalita vody', cn = '水面质量', tw = '水面品質',
+        ko = '물 품질', kk = 'Су сапасы',
+    },
+    water_reflections = {
+        ru = 'Отражения в воде', de = 'Wasserspiegelungen', fr = "Reflets de l'eau", pl = 'Odbicia w wodzie',
+        es = 'Reflejos del agua', it = "Riflessi dell'acqua", cz = 'Odrazy na vodě', cn = '水面倒影', tw = '水面倒影',
+        ko = '물 반사', kk = 'Судағы шағылыстар',
+    },
+    ray_water_optin = {
+        ru = 'Трассировка: отражения в воде', de = 'Raytracing: Wasserspiegelungen',
+        fr = "Reflets de l'eau (ray tracing)", pl = 'Odbicia w wodzie (ray tracing)',
+        es = 'Reflejos del agua (ray tracing)', it = "Riflessi dell'acqua in ray tracing",
+        cz = 'Odrazy na vodě (ray tracing)', cn = '光线追踪水面倒影', tw = '光線追蹤水面倒影', ko = '레이 트레이싱 물 반사',
+        kk = 'Трассировка: судағы шағылыстар',
+    },
+    water_detail = {
+        ru = 'Детальная вода', de = 'Detailliertes Wasser', fr = 'Eau détaillée', pl = 'Szczegółowa woda',
+        es = 'Agua detallada', it = 'Acqua dettagliata', cz = 'Detailní voda', cn = '精细水面', tw = '精細水面', ko = '세밀한 물',
+        kk = 'Егжей-тегжейлі су',
+    },
+    water_caustics = {
+        ru = 'Каустика воды', de = 'Wasserkaustiken', fr = "Caustiques de l'eau", pl = 'Kaustyka wody',
+        es = 'Cáusticas del agua', it = "Caustiche dell'acqua", cz = 'Kaustiky vody', cn = '水面焦散', tw = '水面焦散',
+        ko = '물 커스틱', kk = 'Су каустикасы',
+    },
+    sky_sim = {
+        ru = 'Небо', de = 'Himmel', fr = 'Ciel', pl = 'Niebo', es = 'Cielo', it = 'Cielo', cz = 'Obloha', cn = '天空',
+        tw = '天空', ko = '하늘', kk = 'Аспан',
+    },
+    grass_tufts = {
+        ru = 'Трава', de = 'Gras', fr = 'Herbe', pl = 'Trawa', es = 'Hierba', it = 'Erba', cz = 'Tráva', cn = '草地',
+        tw = '草地', ko = '풀', kk = 'Шөп',
+    },
+    weather = {
+        ru = 'Погода', de = 'Wetter', fr = 'Météo', pl = 'Pogoda', es = 'Clima', it = 'Meteo', cz = 'Počasí',
+        cn = '天气', tw = '天氣', ko = '날씨', kk = 'Ауа райы',
+    },
+    fxaa_on = {
+        ru = 'Сглаживание постобработкой', de = 'Nachbearbeitungs-Kantenglättung',
+        fr = 'Anticrénelage en post-traitement', pl = 'Wygładzanie krawędzi (postproces)',
+        es = 'Antialiasing de posprocesado', it = 'Anti-aliasing in post-processing',
+        cz = 'Vyhlazování hran (postproces)', cn = '后处理抗锯齿', tw = '後處理反鋸齒', ko = '후처리 안티앨리어싱',
+        kk = 'Кейінгі өңдеумен тегістеу',
+    },
+    taa = {
+        ru = 'Временное сглаживание', de = 'Temporales Anti-Aliasing', fr = 'Anticrénelage temporel',
+        pl = 'Wygładzanie czasowe', es = 'Antialiasing temporal', it = 'Anti-aliasing temporale',
+        cz = 'Časové vyhlazování', cn = '时间性抗锯齿', tw = '時間性反鋸齒', ko = '시간적 안티앨리어싱', kk = 'Уақыттық тегістеу',
+    },
+    sharpen_level = {
+        ru = 'Резкость', de = 'Schärfen', fr = 'Netteté', pl = 'Wyostrzanie', es = 'Nitidez', it = 'Nitidezza',
+        cz = 'Doostření', cn = '锐化', tw = '銳利化', ko = '선명하게', kk = 'Айқындау',
+    },
+    hill_shadows = {
+        ru = 'Тени от холмов', de = 'Hügelschatten', fr = 'Ombres des collines', pl = 'Cienie wzgórz',
+        es = 'Sombras de colinas', it = 'Ombre delle colline', cz = 'Stíny kopců', cn = '山丘阴影', tw = '山丘陰影',
+        ko = '언덕 그림자', kk = 'Төбе көлеңкелері',
+    },
+    water_sim = {
+        ru = 'Симуляция воды', de = 'Wassersimulation', fr = "Simulation de l'eau", pl = 'Symulacja wody',
+        es = 'Simulación del agua', it = "Simulazione dell'acqua", cz = 'Simulace vody', cn = '水面模拟', tw = '水面模擬',
+        ko = '물 시뮬레이션', kk = 'Су симуляциясы',
+    },
+    water_sim_foam = {
+        ru = 'Пена на волнах', de = 'Simulierter Schaum', fr = 'Écume simulée', pl = 'Symulowana piana',
+        es = 'Espuma simulada', it = 'Schiuma simulata', cz = 'Simulovaná pěna', cn = '模拟泡沫', tw = '模擬泡沫',
+        ko = '시뮬레이션 거품', kk = 'Толқын көбігі',
+    },
+    water_sim_wakes = {
+        ru = 'Волны от кораблей', de = 'Kielwasser', fr = 'Sillages des navires', pl = 'Kilwatery statków',
+        es = 'Estelas de barcos', it = 'Scie delle navi', cz = 'Brázdy za loděmi', cn = '舰船尾迹', tw = '艦船尾跡',
+        ko = '함선 항적', kk = 'Кеме толқындары',
+    },
+    windowed_menu = {
+        ru = 'Меню и лобби в окне', de = 'Menü und Lobby im Fenster', fr = 'Menu et salon en fenêtre',
+        pl = 'Menu i lobby w oknie', es = 'Menú y sala en ventana', it = 'Menu e lobby in finestra',
+        cz = 'Menu a lobby v okně', cn = '窗口化菜单和大厅', tw = '視窗化選單與大廳', ko = '창 모드 메뉴와 로비',
+        kk = 'Мәзір мен лобби терезеде',
+    },
+    frametime = {
+        ru = 'Время кадра', de = 'Bildzeit', fr = "Durée d'image", pl = 'Czas klatki', es = 'Tiempo de fotograma',
+        it = 'Tempo di fotogramma', cz = 'Čas snímku', cn = '帧时间', tw = '幀時間', ko = '프레임 시간', kk = 'Кадр уақыты',
+    },
+    bloom_intensity = {
+        ru = 'Сила свечения', de = 'Bloom-Stärke', fr = 'Intensité du bloom', pl = 'Siła poświaty',
+        es = 'Intensidad del bloom', it = 'Intensità del bloom', cz = 'Síla záře', cn = '泛光强度', tw = '泛光強度',
+        ko = '블룸 강도', kk = 'Жарқырау күші',
+    },
+    shadow_resolution = {
+        ru = 'Разрешение теней', de = 'Schattenauflösung', fr = 'Résolution des ombres', pl = 'Rozdzielczość cieni',
+        es = 'Resolución de sombras', it = 'Risoluzione delle ombre', cz = 'Rozlišení stínů', cn = '阴影分辨率',
+        tw = '陰影解析度', ko = '그림자 해상도', kk = 'Көлеңке ажыратымдылығы',
+    },
+    shadow_render_distance = {
+        ru = 'Дальность теней', de = 'Schattenreichweite', fr = 'Distance des ombres', pl = 'Zasięg cieni',
+        es = 'Distancia de sombras', it = 'Distanza delle ombre', cz = 'Dosah stínů', cn = '阴影渲染距离', tw = '陰影繪製距離',
+        ko = '그림자 표시 거리', kk = 'Көлеңке қашықтығы',
+    },
+    world_border = {
+        ru = 'Граница мира', de = 'Weltgrenze anzeigen', fr = 'Afficher la bordure du monde', pl = 'Granica świata',
+        es = 'Borde del mundo', it = 'Bordo del mondo', cz = 'Hranice světa', cn = '显示世界边界', tw = '顯示世界邊界',
+        ko = '월드 경계 표시', kk = 'Әлем шекарасы',
+    },
+    scfa_menu_room_alerts = {
+        ru = 'Оповещения лобби', de = 'Lobby-Hinweise', fr = 'Alertes du salon', pl = 'Powiadomienia lobby',
+        es = 'Alertas de la sala', it = 'Avvisi della lobby', cz = 'Upozornění místnosti', cn = '房间提醒',
+        tw = '房間提醒', ko = '로비 알림', kk = 'Лобби ескертулері',
+    },
+}
+
 --- The game's language code, lower case ('us' when it has none).
 function Language()
     return string.lower(tostring(rawget(_G, '__language') or 'us'))
@@ -1554,6 +2113,23 @@ end
 function Header(name)
     local entry = headers[name]
     return entry and (entry[Language()] or entry.us) or nil
+end
+
+--- The title of the Video row `key` in the player's language; nil in English and for a row without one here, which
+--- keeps its own title.
+function Title(key)
+    local entry = titles[key]
+    return entry and entry[Language()] or nil
+end
+
+--- Every row key with a translated title here (for the test walk).
+function TitleKeys()
+    local keys = {}
+    for key in titles do
+        table.insert(keys, key)
+    end
+    table.sort(keys)
+    return keys
 end
 
 --- Every key with help here (for the test walk).

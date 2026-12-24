@@ -76,8 +76,9 @@ namespace moho::render
   [[nodiscard]] DeviceClass
   ClassOfOlderProfile(const DeviceFacts& device, const GpuFacts& gpu, const GpuVerdict& gpuVerdict);
 
-  // Whether a device of the class sets ray tracing up (docs/RAY_TRACING.md says why Low doesn't). Asked before the
-  // device exists, when only a phone, a tablet or /deviceclass is Low; integrated graphics make a computer Low later.
+  // Whether a device of the class sets ray tracing up (docs/graphics/RAY_TRACING.md says why Low doesn't). Asked before
+  // the device exists, when only a phone, a tablet or /deviceclass is Low; integrated graphics make a computer Low
+  // later.
   [[nodiscard]] bool SetsUpRayTracing(DeviceClass deviceClass) noexcept;
 
   // The Visual preset a new profile starts on.

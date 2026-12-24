@@ -8,7 +8,8 @@
 #include "scfa/gal/DeviceContext.hpp"
 #include "moho/render/VisualPreset.h"
 
-// Added in our engine implementation: the registry of renderer features (docs/RENDERER_BACKENDS.md, "Render features").
+// Added in our engine implementation: the registry of renderer features (docs/graphics/RENDERER_BACKENDS.md, "Render
+// features").
 //
 // Every visual feature the engine adds on top of the shipped renderer (dynamic lights, post-process anti-aliasing,
 // ambient occlusion, large-particle quality, ...) is registered here once, with what each render API can do with it.

@@ -101,6 +101,29 @@ namespace
     );
   }
 
+  // A changelog entry's type is a badge picture on the release page (tools/docs/changelog.py).
+  TEST_F(
+    LuaLauncherUpdates,
+    ABadgeBeforeAnEntryShowsAsItsWord
+  )
+  {
+    Run(R"(
+      function Shown(body)
+        local out = ''
+        for _, block in Blocks(body) do
+          out = out .. block.style .. ':' .. block.text .. '|'
+        end
+        return out
+      end)");
+    EXPECT_EQ(
+      Str(
+        "return Shown('### Interface\\n\\n- ![New](https://img.shields.io/badge/New-1a7f37) **A sky.** See [the "
+        "page](https://x/y).')"
+      ),
+      "h3:Interface|bullet:[New] A sky. See the page.|"
+    );
+  }
+
   // 2026.11.016's players are told about 017 although their build can't install it.
   TEST_F(
     LuaLauncherUpdates,
@@ -110,6 +133,28 @@ namespace
     EXPECT_EQ(Str("return NewerTags('2026.11.016-51b37d2-dirty', {'2026.11.016', '2026.11.017'})"), "2026.11.017 ");
     EXPECT_EQ(Str("return NewerTags('51b37d2-dirty', {'2026.11.017'})"), "");
     EXPECT_EQ(Str("return NewerTags('', {'2026.11.017'})"), "");
+  }
+
+  // The notice that was clicked repaints itself after its click, on the launcher's screen.
+  TEST_F(
+    LuaLauncherUpdates,
+    RestartNowLeavesTheScreenUntilItsNoticeIsDone
+  )
+  {
+    Run(R"(
+      threads, quits = {}, 0
+      function ForkThread(run) table.insert(threads, run) end
+      function ExitApplication() quits = quits + 1 end
+      root = { Destroy = function(self) self.gone = true end }
+      updates = Create({ root = root })
+      updates.armed, updates.staging = 'exit', '2026.12.002'
+      updates:RestartNow()
+    )");
+    EXPECT_TRUE(Bool("return installs[1] == true and root.gone == nil"));
+    EXPECT_EQ(Num("return quits"), 0.0);
+    Run("for _, run in threads do run() end");
+    EXPECT_TRUE(Bool("return root.gone == true"));
+    EXPECT_EQ(Num("return quits"), 1.0);
   }
 
   TEST_F(

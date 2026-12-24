@@ -651,6 +651,33 @@ namespace moho
     return sFrameListChanges;
   }
 
+  bool ui_TransitionFast = true;
+
+  TConVar<bool> gTConVar_ui_TransitionFast(
+    "ui_TransitionFast",
+    "Interface: 1 (default) keeps the list of shown controls and the kept blocks while a transition runs, and asks "
+    "only the controls under one for its effect; 0 walks every control and asks each. The same pixels.",
+    &ui_TransitionFast
+  );
+
+  bool ui_TransitionFastHide = true;
+
+  TConVar<bool> gTConVar_ui_TransitionFastHide(
+    "ui_TransitionFastHide",
+    "Interface: 1 (default, with ui_TransitionFast) keeps the fast path also while a control fades out before it is "
+    "hidden; 0 walks every control for as long as one does. The same pixels.",
+    &ui_TransitionFastHide
+  );
+
+  bool ui_TransitionFastVerify = false;
+
+  TConVar<bool> gTConVar_ui_TransitionFastVerify(
+    "ui_TransitionFastVerify",
+    "Interface check, slower: 1 asks every drawn control for its transition effect and logs one that has an effect "
+    "though ui_TransitionFast took it for a control without; 0 (default) off.",
+    &ui_TransitionFastVerify
+  );
+
   bool ui_KeptBlocksVerify = false;
 
   TConVar<bool> gTConVar_ui_KeptBlocksVerify(
@@ -666,11 +693,13 @@ namespace moho
     class KeptBlockClient final : public UiKeptClient
     {
     public:
-      explicit KeptBlockClient(
-        CD3DPrimBatcher& batcher
+      KeptBlockClient(
+        CD3DPrimBatcher& batcher,
+        UiEffectBatch& effects
       )
         : mRenderer(MsdfTextGpuRenderer::Get())
         , mBatcher(batcher)
+        , mEffects(effects)
       {}
 
       std::unique_ptr<UiKeptContent> Make() override
@@ -687,12 +716,16 @@ namespace moho
         const UiKeptContent& content
       ) override
       {
+        // a block holds only controls without a transition effect; the control before it may have had one, and a
+        // block is judged by the view it would be drawn with
+        mEffects.Use(UiDrawEffect{});
         return mRenderer.KeptUsable(mBatcher, static_cast<const MsdfKeptQuads&>(content));
       }
       void Draw(
         const UiKeptContent& content
       ) override
       {
+        mEffects.Use(UiDrawEffect{});
         mRenderer.QueueKept(mBatcher, static_cast<const MsdfKeptQuads&>(content));
       }
       bool Matches(
@@ -713,6 +746,7 @@ namespace moho
     private:
       MsdfTextGpuRenderer& mRenderer;
       CD3DPrimBatcher& mBatcher;
+      UiEffectBatch& mEffects;
     };
 
     /** Its layout is read here, also when it drew nothing, so a later change is reported (LookChanged). */
@@ -840,6 +874,13 @@ void moho::CMauiFrame::RenderChildControls(
   // Added in our engine implementation: with transitions running, each control is drawn with its own and its
   // ancestors' effect, and a subtree whose hide transition runs is drawn though hidden (UiTransition.h).
   const bool transitions = UI_TransitionsRunning();
+  // Added in our engine implementation (ui_TransitionFast): only the controls under one with a transition are asked
+  // for their effect, and they alone leave the kept blocks, so the rest of the interface is drawn as at rest. The
+  // controls a hide transition still draws stand on the list of shown ones (ui_TransitionFastHide); with that off
+  // such a transition keeps the walk through every control.
+  const bool fastTransitions =
+    transitions && ui_TransitionFast && (ui_TransitionFastHide || !UI_TransitionsDrawHidden());
+  const std::uint32_t effectMark = fastTransitions ? UI_MarkTransitionSubtrees() : 0u;
   UiEffectBatch effects(primBatcher);
 
   struct ClipResetGuard
@@ -869,11 +910,11 @@ void moho::CMauiFrame::RenderChildControls(
   scfa::Rect2f lastParentClip{};
 
   // Added in our engine implementation: the shown controls kept between frames (UiShownList.h) in place of the whole
-  // list, unless a hide transition draws a hidden subtree. Copied into a reused buffer, as drawing may hide a control.
+  // list; it holds the controls a hide transition still draws. Copied into a reused buffer, as drawing may hide one.
   thread_local std::vector<CMauiControl*> shownCopy;
   thread_local bool shownCopyInUse = false;
   bool useShown = false;
-  if (!transitions && !shownCopyInUse) {
+  if ((!transitions || fastTransitions) && !shownCopyInUse) {
     if (const std::vector<CMauiControl*>* const shown = UI_ShownListOfPass(this, drawMask); shown != nullptr) {
       shownCopy.assign(shown->begin(), shown->end());
       useShown = true;
@@ -899,6 +940,9 @@ void moho::CMauiFrame::RenderChildControls(
     const auto covers = [&](CMauiControl* const control) {
       if (control == nullptr || control->IsHidden() || (drawMask & control->mRenderPass) == 0) {
         return false;
+      }
+      if (fastTransitions && control->mEffectMark == effectMark) {
+        return false; // faded or moved, it may show what lies under it
       }
       if (const scfa::RType* const type = control->GetClass(); type != CMauiBitmap::sType) {
         return false;
@@ -947,7 +991,8 @@ void moho::CMauiFrame::RenderChildControls(
       kept = &FindKeptPlan(this, drawMask);
       const UiKeptKey key{
         UI_ShownListGeneration(this),
-        MsdfTextGpuRenderer::KeptSwitches() ^ (ui_CoverCull ? 1u : 0u) ^ (ui_PassLists ? 2u : 0u),
+        MsdfTextGpuRenderer::KeptSwitches() ^ (ui_CoverCull ? 1u : 0u) ^ (ui_PassLists ? 2u : 0u) ^
+          (anyClipped ? 4u : 0u), // a running transition makes hidden clipping controls count
         firstShown,
         UI_KeptEpoch()
       };
@@ -958,7 +1003,7 @@ void moho::CMauiFrame::RenderChildControls(
   }
   std::optional<KeptBlockClient> keptClient;
   if (kept != nullptr) {
-    keptClient.emplace(*primBatcher);
+    keptClient.emplace(*primBatcher, effects);
   }
   std::uint32_t keptMismatches = kept != nullptr ? kept->Mismatches() : 0u;
 
@@ -1003,8 +1048,30 @@ void moho::CMauiFrame::RenderChildControls(
       continue;
     }
 
-    if (transitions && !effects.Use(UI_TransitionEffect(childControl))) {
-      continue; // faded out or scaled to nothing
+    // a group that draws nothing takes its effect too: the draws are then cut where the walk through every control
+    // cuts them. Which controls share a draw decides whether it is kept as a layer (ui_DrawLayers), and a layer's
+    // two blends round a translucent picture one level apart from a direct draw's one
+    const bool underTransition = transitions && (!fastTransitions || childControl->mEffectMark == effectMark);
+    if (transitions) {
+      if (ui_TransitionFastVerify && !underTransition && !UI_TransitionEffect(childControl).IsIdentity()) {
+        static int sWarnings = 0;
+        if (sWarnings < 20) {
+          ++sWarnings;
+          const fa::string name = childControl->GetDebugName();
+          scfa::Warnf(
+            "ui_TransitionFastVerify: %s has a transition effect and was taken for one without", name.c_str()
+          );
+        }
+      }
+      if (!effects.Use(underTransition ? UI_TransitionEffect(childControl) : UiDrawEffect{})) {
+        // faded out or scaled to nothing; it still ends a kept block, or one would reach over it and be drawn in
+        // its place when it comes back
+        if (kept != nullptr) {
+          std::uint32_t noBlock = 0u;
+          kept->Visited(childIndex, noBlock, kept->Frame(), false, *keptClient);
+        }
+        continue;
+      }
     }
 
     if (anyClipped) {
@@ -1116,12 +1183,13 @@ void moho::CMauiFrame::RenderChildControls(
     const bool empty = records && DrawsNothing(*childControl);
     const bool fromState = records && !empty && DrawsFromItsState(*childControl);
     const bool pieceKept = fromState && renderer.PieceKept();
-    const bool keepable = empty || pieceKept;
+    const bool keepable = (empty || pieceKept) && !underTransition;
     renderer.EndPiece();
-    std::uint32_t noBlock = 0u;
     kept->Visited(
       childIndex,
-      empty ? noBlock : childControl->mKeptBlock,
+      // a control that draws nothing has no drawing a block could hold, yet a transition starting on it must end the
+      // block it lies in (UI_MarkTransitionSubtrees), so it remembers that block apart
+      empty ? childControl->mSpanBlock : childControl->mKeptBlock,
       empty ? 0u : childControl->mLookFrame,
       keepable,
       *keptClient

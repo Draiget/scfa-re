@@ -33,7 +33,7 @@ namespace moho
    * together. A player asks, every active player (connected, with an army still in the game) has to agree, and every
    * player then saves the same beat into their own save folder. The vote travels as peer feature traffic
    * (`EPeerFeature::SessionSave`, kinds 9 to 12 of `CLIMSG_PeerFeatures`), never in the command stream, so the sim and
-   * the replay don't change. docs/MULTIPLAYER_SAVES.md.
+   * the replay don't change. docs/playing/MULTIPLAYER_SAVES.md.
    *
    * Payloads, after the kind byte (little-endian):
    * - `SaveVoteAsk`: u32 vote, u8 initiator client, u8 voter count, that many u8 client indices.

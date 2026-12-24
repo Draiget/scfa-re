@@ -39,7 +39,7 @@ namespace moho
     bool ren_RenderScaleFast = true;
     TConVar<bool> gTConVar_ren_RenderScaleFast(
       "ren_RenderScaleFast",
-      "Render scale on Automatic: one bilinear pass brings the world to the screen in place of the upscale, its "
+      "Render scale below 1: one bilinear pass brings the world to the screen in place of the upscale, its "
       "sharpening, FXAA and Post, while anti-aliasing is FXAA or off, Sharpening Low or off, and TAA and colour "
       "grading are off. 0: the usual passes.",
       &ren_RenderScaleFast
@@ -193,10 +193,9 @@ namespace moho
 
     scfa::gal::RenderScalePass& pass = scfa::gal::RenderScalePass::Instance();
 #if SCFA_PLATFORM_ANDROID // ren_RenderScaleFast, over light post settings only (CanUseFastScale)
-    frame.fast =
-      scfa::gal::CanUseFastScale(
-        ren_RenderScaleFast, ren_RenderScale, ren_Taa, ren_Fxaa, ren_Grade, ren_Sharpen, ren_RenderScaleSharpness
-      ) &&
+    frame.fast = scfa::gal::CanUseFastScale(
+                   ren_RenderScaleFast, ren_Taa, ren_Fxaa, ren_Grade, ren_Sharpen, ren_RenderScaleSharpness
+                 ) &&
       pass.PrepareFastScale(*galDevice);
 #endif
     if (!pass.Prepare(

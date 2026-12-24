@@ -1,6 +1,6 @@
 # Which systems the game is built for on which processors, with which compilers. Each pair is here, those without a build
 # with the reason. LEGACY means: it is built, tested and released with everything that the others have, and gets no
-# processor rows of its own. The build, the commands, the packages and the table in docs/COMMANDS.md read it from here.
+# processor rows of its own. The build, the commands, the packages and the table in docs/development/COMMANDS.md read it from here.
 
 scfa_support(WINDOWS X86 CLANG_CL LEGACY)
 scfa_support(WINDOWS X64 CLANG_CL)

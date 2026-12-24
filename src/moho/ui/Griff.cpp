@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// Added in our engine implementation (issue #480): Griff, the touch scheme (docs/TOUCH_CONTROLS.md "Griff",
+// Added in our engine implementation (issue #480): Griff, the touch scheme (docs/playing/TOUCH_CONTROLS.md "Griff",
 // TouchInput): what its gestures do in the game, and where the handle over the selection goes. FAF's Lua reports each
 // frame where the selection is on the screen (data/scfa/modules/lua/ui/griff/griff.lua); the handle goes beside it
 // where the map is free, and the touch layer reads it to draw it and to know a finger on it (GriffInput.h,
@@ -44,6 +44,7 @@
 #include "moho/ui/GriffCamera.h"
 #include "moho/ui/GriffCrowd.h"
 #include "moho/ui/GriffDraft.h"
+#include "moho/ui/GriffEdge.h"
 #include "moho/ui/GriffGroups.h"
 #include "moho/ui/GriffLasso.h"
 #include "moho/ui/GriffPlace.h"
@@ -252,6 +253,8 @@ namespace
   std::atomic<bool> gDragsWaypoints{false};
   std::atomic<bool> gDrawsFromGroups{false};
   std::atomic<float> gCrowdReach{0};
+  /// How near the view's edge a finger's box or waypoint moves the map on (moho::griff::edge). 0: nowhere.
+  std::atomic<float> gEdgeZone{0};
   /// The speed a second under which the camera's glide stops.
   std::atomic<float> gGlideStop{0};
   /// How far from a finger the draft looks for a free deposit for an extractor.
@@ -1345,6 +1348,7 @@ namespace
 
   Distributing gDistributing;
   void DistributeAfterFrame();
+  void ScrollAtEdge();
 
   /// No Distribute orders waits for its frame any more: the pointer's leave that waited for it comes now.
   void StopDistributing()
@@ -1549,6 +1553,7 @@ namespace
     if (gClicksWait && gFrame != gClicksAfterFrame) {
       gClicksWaitSince = 0;
     }
+    ScrollAtEdge();
     // The frame's Lua runs before its paint, in which the game draws it (CScApp::Main asks for the paint).
     host::RunWhenIdle(&PlaceTask, 0);
     return 0;
@@ -3541,6 +3546,37 @@ namespace
   };
 
   Drag gDrag = Drag::kNone;
+  /// Griff Enhanced: what moves the map on while a finger's box or waypoint is at the view's edge; none in any other
+  /// drag. A formation's drag only turns it, about a place that has to stay in view.
+  std::optional<moho::griff::edge::Scroll> gEdgeScroll;
+
+  /// The drag that has just begun moves the map at the view's edges.
+  void StartEdgeScroll()
+  {
+    if (const float zone = gEdgeZone.load(); zone > 0) {
+      gEdgeScroll.emplace(zone);
+    }
+  }
+
+  /// A frame of the drag: as FAF's own scroll by a mouse at the window's edge, with its option, but by the time that
+  /// passed and slower where the finger only comes near the edge.
+  void ScrollAtEdge()
+  {
+    MapView map;
+    if (!gEdgeScroll.has_value() || !moho::ui_ScreenEdgeScrollView || !MainMap(map)) {
+      return;
+    }
+    int x = 0;
+    int y = 0;
+    host::CursorPos(x, y);
+    const moho::griff::edge::Pan pan = gEdgeScroll->Step(map.box, static_cast<float>(x), static_cast<float>(y), Now());
+    if (pan.x == 0 && pan.y == 0) {
+      return;
+    }
+    map.view->GetCamera()->CameraPan(moho::math::Vector2f(pan.x, pan.y));
+    // The finger rests on the glass while the map moves under it: FAF's drag hears of its new place as of a move.
+    host::MouseMove(x, y);
+  }
   /// The watch over a formation's order, which its lift gives.
   int gFormationWatch = 0;
   /// The views whose cameras a pan and a pinch move, and their glides.
@@ -3619,6 +3655,7 @@ namespace
     const int velocityY
   )
   {
+    gEdgeScroll.reset();
     switch (gDrag) {
     case Drag::kPan:
       host::TouchButton(host::kButtonMiddle, FALSE, x, y);
@@ -3709,6 +3746,7 @@ namespace
   )
   {
     if (gDrag == Drag::kWaypoint) {
+      gEdgeScroll.reset();
       // After the drag's moves, which come first.
       host::RunOnGameThread(&GiveUpWaypointTask, Places(x, y));
       gDrag = Drag::kNone;
@@ -3978,6 +4016,7 @@ namespace
     // Shift stays down from the mark (ForgetRest) to the drag's end.
     HoldShift();
     gDrag = Drag::kWaypoint;
+    StartEdgeScroll();
     host::TouchButton(host::kButtonLeft, TRUE, gRest.aimX, gRest.aimY);
     host::MouseMove(drag.nowX, drag.nowY);
     // As a formation, it is given up where its fingers go without a lift.
@@ -4056,6 +4095,7 @@ namespace
         HoldShift();
       }
       gDrag = adding ? Drag::kAddingBox : Drag::kBox;
+      StartEdgeScroll();
       host::TouchButton(host::kButtonLeft, TRUE, drag.x, drag.y);
     } else {
       gDrag = Drag::kPan;
@@ -5722,6 +5762,7 @@ void moho::griff::input::SetGriff(
   gDragsWaypoints.store(sizes.dragsWaypoints);
   gDrawsFromGroups.store(sizes.drawsFromGroups);
   gCrowdReach.store(sizes.crowdReach);
+  gEdgeZone.store(sizes.edge);
   // The next finger's down says what pulls; a scheme without a pull, and Griff's end, have none left over.
   SetPull(0);
   gOn.store(on);

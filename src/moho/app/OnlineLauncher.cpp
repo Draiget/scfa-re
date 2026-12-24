@@ -120,15 +120,15 @@ namespace
   }
 
   /**
-   * Our master server (docs/CLIENT_SERVER.md), the one this build lists when control-services.txt doesn't exist: its
-   * public name, reachable from anywhere (builds before it followed c2s-scfa.draiget.dev, which stays). Until it
-   * answers once it stays out of sight (ControlServiceClient::SetQuietUntilLive).
+   * Our master server (docs/servers/CLIENT_SERVER.md), the one this build lists when control-services.txt doesn't
+   * exist: its public name, reachable from anywhere (builds before it followed c2s-scfa.draiget.dev, which stays).
+   * Until it answers once it stays out of sight (ControlServiceClient::SetQuietUntilLive).
    */
   constexpr const char* kBuiltInControlService = "https://scfare-master.draiget.dev";
 
   /**
-   * Our control services (docs/CONTROL_SERVICE.md) whose lobbies the launcher lists beside FAF's games: one address per
-   * line in control-services.txt in DataFolder() ('#' starts a comment), else kBuiltInControlService.
+   * Our control services (docs/servers/CONTROL_SERVICE.md) whose lobbies the launcher lists beside FAF's games: one
+   * address per line in control-services.txt in DataFolder() ('#' starts a comment), else kBuiltInControlService.
    */
   std::vector<std::string> ControlServiceAddresses()
   {
@@ -410,9 +410,9 @@ namespace
   std::shared_ptr<ServerRequestJob> gServerRequest;
 
   /**
-   * Added in our engine implementation (docs/CLIENT_SERVER.md "The master server"): the server game this player's
-   * game hosts (FafOnline_HostServerGame), its server a child of this process; and whether the host still waits to
-   * join it (the server loads the game's files first).
+   * Added in our engine implementation (docs/servers/CLIENT_SERVER.md "The master server"): the server game this
+   * player's game hosts (FafOnline_HostServerGame), its server a child of this process; and whether the host still
+   * waits to join it (the server loads the game's files first).
    */
 #if SCFA_SERVER_MODE
   // Stopped before the end by `ONLINE_Shutdown`.
@@ -1158,7 +1158,7 @@ namespace
       std::string body;
       if (const auto sent = platform::http::Request(call, status, body); sent && status == 200) {
         if (const auto session = ParseJson(body)) {
-          s.iceJson = body; // the game takes the session object as it is (docs/LAUNCHER_NATIVE_NETWORK.md)
+          s.iceJson = body; // the game takes the session object as it is (docs/network/LAUNCHER_NATIVE_NETWORK.md)
           s.forceRelay = session->Bool("forceRelay");
         }
       } else {
@@ -1700,9 +1700,31 @@ namespace
   /** ok = FafOnline_RetryLobby(): connects to FAF's lobby again now, when it failed. */
   void PushResult(lua_State* L, const std::expected<void, std::string>& result);
 
+  /** url, tip = FafOnline_Avatar(login): the picture FAF gave that player and what it is for; nothing without one. */
+  int AvatarBody(
+    lua_State* const L
+  )
+  {
+    Service& s = TheService();
+    const std::string login = lua_isstring(L, 1) ? lua_tostring(L, 1) : "";
+    const LaunchPlayer* found = nullptr;
+    if (const auto it = s.players.find(login); it != s.players.end()) {
+      found = &it->second;
+    } else if (s.haveMe && s.me.login == login) {
+      found = &s.me;
+    }
+    if (found == nullptr || found->avatarUrl.empty()) {
+      return 0;
+    }
+    lua_pushstring(L, found->avatarUrl.c_str());
+    lua_pushstring(L, found->avatarTip.c_str());
+    return 2;
+  }
+
   /**
    * table|nil FafOnline_Player(login): what FAF's lobby told us about that player (its player_info, or the signed-in
-   * player's welcome): id, login, country (ISO code, lower case), clan (tag), ratings = {[type] = {mean, deviation.
+   * player's welcome): id, login, country (ISO code, lower case), clan (tag), avatar and avatarTip (FafOnline_Avatar),
+   * ratings = {[type] = {mean, deviation.
    */
   int PlayerBody(
     lua_State* const L
@@ -1725,6 +1747,10 @@ namespace
     SetField(L, "login", found->login);
     SetField(L, "country", Lower(found->country));
     SetField(L, "clan", found->clan);
+    if (!found->avatarUrl.empty()) {
+      SetField(L, "avatar", found->avatarUrl);
+      SetField(L, "avatarTip", found->avatarTip);
+    }
     lua_pushstring(L, "ratings");
     lua_newtable(L);
     for (const auto& [type, rating] : found->ratings) {
@@ -3433,7 +3459,8 @@ namespace
         lua_rawseti(L, -2, index++);
       }
 #if SCFA_SERVER_MODE
-      // Player-hosted games the master server lists (docs/CLIENT_SERVER.md): their seats are claimed when joined.
+      // Player-hosted games the master server lists (docs/servers/CLIENT_SERVER.md): their seats are claimed when
+      // joined.
       const Service& s = TheService();
       const std::string myUid = s.haveMe ? s.me.id : std::string();
       for (const PlayerGame& game : control->PlayerGames()) {
@@ -4222,7 +4249,17 @@ namespace
       &Binding<&PlayerBody>,
       nullptr,
       "<global>",
-      "table FafOnline_Player(login) - what FAF's lobby said about a player: id, country, clan, ratings; or nil."
+      "table FafOnline_Player(login) - what FAF's lobby said about a player: id, country, clan, avatar, ratings; or "
+      "nil."
+    );
+    static CScrLuaBinder avatar(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_Avatar",
+      &Binding<&AvatarBody>,
+      nullptr,
+      "<global>",
+      "string, string FafOnline_Avatar(login) - the address of the picture FAF gave a player and its tip; nothing "
+      "without."
     );
     static CScrLuaBinder players(
       moho::SCR_UserLuaInitSet(),

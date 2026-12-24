@@ -703,9 +703,12 @@ def main():
     parser.add_argument("--minutes", type=float, default=300, help="time to play in; nothing starts that would not end by then")
     parser.add_argument("--slots", type=int, default=os.cpu_count() or 1)
     parser.add_argument("--simworkers", type=int, default=1)
-    parser.add_argument("--engine-args", default="",
-                        help="more engine switches for every replay, e.g. \"/con sim_ParallelPose=0\" (docs/SWITCHES.md); "
-                             "{id} becomes the replay's id, e.g. \"--focus 0 --bot-obs /out/{id}_0.jsonl\"")
+    parser.add_argument(
+        "--engine-args",
+        default="",
+        help="more engine switches for every replay, e.g. \"/con sim_ParallelPose=0\" (docs/reference/SWITCHES.md); "
+        "{id} becomes the replay's id, e.g. \"--focus 0 --bot-obs /out/{id}_0.jsonl\"",
+    )
     parser.add_argument("--game-version", type=int, default=3840)
     parser.add_argument("--oracle-check", action="store_true",
                         help="play unfocused with headless --oracle-check; a difference is the verdict oracle")

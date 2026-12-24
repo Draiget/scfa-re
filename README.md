@@ -14,12 +14,12 @@
 [![Line coverage](https://img.shields.io/badge/line%20coverage-73.2%25-yellowgreen)](tests/README.md#coverage)
 [![Discord](https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white)](https://discord.gg/fFfH6ybKn)
 
-[About](#about) · [Features](#features) · [Install](#install-a-release) · [Build](#build) · [Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Discord](https://discord.gg/fFfH6ybKn)
+[About](#about) · [Features](#features) · [Install](#install-a-release) · [Build](#build) · [Docs](docs/README.md) · [Changelog](docs/changelog/README.md) · [Architecture](docs/development/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Discord](https://discord.gg/fFfH6ybKn)
 
 </div>
 
 > [!IMPORTANT]
-> **What goes on here.** I keep optimizing the simulation to make it faster than the original retail binary, to see how far this old architecture can go. Every change keeps parity with retail: real recorded games must match retail's checksum at every recorded beat ([how](docs/RETAIL_REPLAY_PARITY.md)), and the rebuilt exe plays in the same multiplayer games as retail's `ForgedAlliance.exe`, side by side, without desyncs ([Same game as retail](#same-game-as-retail)).
+> **What goes on here.** I keep optimizing the simulation to make it faster than the original retail binary, to see how far this old architecture can go. Every change keeps parity with retail: real recorded games must match retail's checksum at every recorded beat ([how](docs/development/RETAIL_REPLAY_PARITY.md)), and the rebuilt exe plays in the same multiplayer games as retail's `ForgedAlliance.exe`, side by side, without desyncs ([Same game as retail](#same-game-as-retail)).
 >
 > **Free software under the GNU AGPL.** The code written for this engine is licensed under the GNU Affero General Public License 3.0 or later, with a permission to link Microsoft's DirectX components ([LEGAL.md](LEGAL.md)). Anyone may build it, change it and share it. Whoever shares a build, or runs a changed engine for others over a network, offers its source code under the same license. A changed version carries its own name; the official builds are the signed releases on the [Releases](https://github.com/Draiget/scfa-re/releases) page, as is, without warranty or support.
 
@@ -54,7 +54,7 @@ The Moho engine behind *Supreme Commander: Forged Alliance* (2007), as readable 
   <img alt="Headless, 68 vault replays on GitHub's Linux runners, one sim thread: master's speed as a multiple of the 10/12 build's per replay, median 1.12x; and the 10/12 build's p99 beat time divided by master's, median 1.63x." src="docs/images/gh-speed-vs-baseline-light.svg">
 </picture>
 
-Measured with FAF's game files, retail included; numbers taken with other game files can't be set against these. Every speed-up has a switch that restores the original code ([docs/SWITCHES.md](docs/SWITCHES.md)). Tables and method: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+Measured with FAF's game files, retail included; numbers taken with other game files can't be set against these. Every speed-up has a switch that restores the original code ([docs/reference/SWITCHES.md](docs/reference/SWITCHES.md)). Tables and method: [docs/measurements/PERFORMANCE.md](docs/measurements/PERFORMANCE.md).
 
 ### Client-server games
 
@@ -63,18 +63,18 @@ A dedicated server (Linux) runs the game, and every player connects to it. The s
 - **Orders show sooner:** 166 ms after the click with no ping and 225-323 ms at 50-150 ms ping, against about 545 ms at any ping for the classic way.
 - **One bad connection spoils the game only for that player.** With one terrible connection in a game, the other players' games didn't change.
 - **About 4 games per CPU core** at normal game speed. 8 cores keep the heaviest game known, an 8v8, at about game speed +1.
-- **Run it yourself:** `server-host` starts a server per lobby, a web dashboard makes tournament and custom lobbies, and the control service signs users in and spreads lobbies over several hosts ([docs/SERVER_DASHBOARD.md](docs/SERVER_DASHBOARD.md), [docs/CONTROL_SERVICE.md](docs/CONTROL_SERVICE.md)).
+- **Run it yourself:** `server-host` starts a server per lobby, a web dashboard makes tournament and custom lobbies, and the control service signs users in and spreads lobbies over several hosts ([docs/servers/SERVER_DASHBOARD.md](docs/servers/SERVER_DASHBOARD.md), [docs/servers/CONTROL_SERVICE.md](docs/servers/CONTROL_SERVICE.md)).
 
-Not done yet: a player whose internet drops for 10 seconds or whose IP address changes can't reconnect to the game. Measurements: [docs/NETWORK_COMPARISON.md](docs/NETWORK_COMPARISON.md), [docs/SERVER_NETWORK_MEASUREMENTS.md](docs/SERVER_NETWORK_MEASUREMENTS.md).
+Not done yet: a player whose internet drops for 10 seconds or whose IP address changes can't reconnect to the game. Measurements: [docs/measurements/NETWORK_COMPARISON.md](docs/measurements/NETWORK_COMPARISON.md), [docs/measurements/SERVER_NETWORK_MEASUREMENTS.md](docs/measurements/SERVER_NETWORK_MEASUREMENTS.md).
 
 ### Native ICE networking
 
 The game makes its own peer-to-peer links, with no ICE adapter running beside it. ICE finds a working path between two players, through home routers and over TURN relays when needed:
 
-- **With players on this engine:** native ICE links (libjuice, or WebRTC) carry the game over the engine's own reliable, encrypted channel ([docs/NET_CHANNEL.md](docs/NET_CHANNEL.md)). In lab games with 5 % packet loss these games didn't freeze at all, where the shipped game through FAF's ICE adapter froze 12.7 s every minute.
+- **With players on this engine:** native ICE links (libjuice, or WebRTC) carry the game over the engine's own reliable, encrypted channel ([docs/network/NET_CHANNEL.md](docs/network/NET_CHANNEL.md)). In lab games with 5 % packet loss these games didn't freeze at all, where the shipped game through FAF's ICE adapter froze 12.7 s every minute.
 - **With players on any other build:** the link is one that FAF's Java ICE adapter on their side accepts as its own. Through FAF's adapter this engine also freezes far less than the shipped game: 14 ms a minute against 604 ms at 1 % loss, measured in lab games where every player ran this engine through the adapter (mixed games weren't measured).
 
-How it works: [docs/LAUNCHER_NATIVE_NETWORK.md](docs/LAUNCHER_NATIVE_NETWORK.md); measurements: [docs/NETWORK_COMPARISON.md](docs/NETWORK_COMPARISON.md).
+How it works: [docs/network/LAUNCHER_NATIVE_NETWORK.md](docs/network/LAUNCHER_NATIVE_NETWORK.md); measurements: [docs/measurements/NETWORK_COMPARISON.md](docs/measurements/NETWORK_COMPARISON.md).
 
 ### Same game as retail
 
@@ -92,17 +92,17 @@ Real games from the FAF replay vault (stock and community maps, 1–12 human pla
 - **Open:** the crashes in 27990940 (both runs) and 28044601 (nightly).
 - **Left out:** replays with sim mods or for another game version (287 in the sample, 1,368 in the nightly), and replays whose job ran out of time (10 and 1,057).
 
-Method, per-replay results, earlier runs and the causes of past divergences: [docs/RETAIL_REPLAY_PARITY.md](docs/RETAIL_REPLAY_PARITY.md).
+Method, per-replay results, earlier runs and the causes of past divergences: [docs/development/RETAIL_REPLAY_PARITY.md](docs/development/RETAIL_REPLAY_PARITY.md).
 
 ### Renderers and graphics
 
-Direct3D 9 and 10 as the original shipped, plus Direct3D 11, Direct3D 12 and Vulkan; by default the game takes the newest one that starts ([docs/RENDERER_BACKENDS.md](docs/RENDERER_BACKENDS.md)). The display, borderless or exclusive full screen (Alt+Enter switches) and the graphics card are options and command-line switches ([docs/DISPLAY.md](docs/DISPLAY.md)). On top of the original look, each with its own setting:
+Direct3D 9 and 10 as the original shipped, plus Direct3D 11, Direct3D 12 and Vulkan; by default the game takes the newest one that starts ([docs/graphics/RENDERER_BACKENDS.md](docs/graphics/RENDERER_BACKENDS.md)). The display, borderless or exclusive full screen (Alt+Enter switches) and the graphics card are options and command-line switches ([docs/playing/DISPLAY.md](docs/playing/DISPLAY.md)). On top of the original look, each with its own setting:
 
-- **Shadow filtering:** softer, filtered shadows, a larger shadow map and optional contact hardening ([docs/SHADOW_FILTERING.md](docs/SHADOW_FILTERING.md)).
-- **Ambient occlusion:** darkens the feet of buildings, the gaps between units and the creases of their parts ([docs/AMBIENT_OCCLUSION.md](docs/AMBIENT_OCCLUSION.md)).
-- **Dynamic lights:** explosions, muzzle flashes, beams and fire light the ground, units and water, with shadows; off by default ([docs/DYNAMIC_LIGHTS.md](docs/DYNAMIC_LIGHTS.md)).
-- **Water:** waves, wakes and splashes from ships and shells, and terrain, buildings and trees in the reflection ([docs/WATER_SIMULATION.md](docs/WATER_SIMULATION.md), [docs/WATER_REFLECTIONS.md](docs/WATER_REFLECTIONS.md)).
-- **Ray tracing** on Direct3D 12 and Vulkan GPUs that support it: shadows, ambient light, bounce light and water reflections; off by default ([docs/RAY_TRACING.md](docs/RAY_TRACING.md)).
+- **Shadow filtering:** softer, filtered shadows, a larger shadow map and optional contact hardening ([docs/graphics/SHADOW_FILTERING.md](docs/graphics/SHADOW_FILTERING.md)).
+- **Ambient occlusion:** darkens the feet of buildings, the gaps between units and the creases of their parts ([docs/graphics/AMBIENT_OCCLUSION.md](docs/graphics/AMBIENT_OCCLUSION.md)).
+- **Dynamic lights:** explosions, muzzle flashes, beams and fire light the ground, units and water, with shadows; off by default ([docs/graphics/DYNAMIC_LIGHTS.md](docs/graphics/DYNAMIC_LIGHTS.md)).
+- **Water:** waves, wakes and splashes from ships and shells, and terrain, buildings and trees in the reflection ([docs/graphics/WATER_SIMULATION.md](docs/graphics/WATER_SIMULATION.md), [docs/graphics/WATER_REFLECTIONS.md](docs/graphics/WATER_REFLECTIONS.md)).
+- **Ray tracing** on Direct3D 12 and Vulkan GPUs that support it: shadows, ambient light, bounce light and water reflections; off by default ([docs/graphics/RAY_TRACING.md](docs/graphics/RAY_TRACING.md)).
 
 All of it is drawing only: the simulation, replays and desync checks are unaffected.
 
@@ -110,7 +110,7 @@ All of it is drawing only: the simulation, replays and desync checks are unaffec
 
 ### In-game launcher
 
-The game starts into its own launcher. It signs in to FAF, lists FAF's games next to the dedicated servers' games and joins either, and keeps the engine and FAF's game files up to date ([Install a release](#install-a-release), [docs/LAUNCHER_HANDOFF.md](docs/LAUNCHER_HANDOFF.md)).
+The game starts into its own launcher. It signs in to FAF, lists FAF's games next to the dedicated servers' games and joins either, and keeps the engine and FAF's game files up to date ([Install a release](#install-a-release), [docs/network/LAUNCHER_HANDOFF.md](docs/network/LAUNCHER_HANDOFF.md)).
 
 #### Sizing the menus and the game interface
 
@@ -138,7 +138,7 @@ For example, set the menu to **125%**, text to **150%** and the in-game UI to **
 
 ![Four more workspaces: the terrain generator, objects with the pathing overlay, environment looks and lighting, the material editor](docs/images/editor-tour.jpg)
 
-Top row: the terrain generator, and objects with the pathing overlay. Bottom row: environment looks and lighting, and the material editor. [docs/MAP_EDITOR.md](docs/MAP_EDITOR.md) describes every tool and how to build and run it. Much of the terrain, texturing, generator, mission and unit tooling is Marlo's work from his FAF Studio editor ([credits](docs/MAP_EDITOR.md#credits)).
+Top row: the terrain generator, and objects with the pathing overlay. Bottom row: environment looks and lighting, and the material editor. [docs/playing/MAP_EDITOR.md](docs/playing/MAP_EDITOR.md) describes every tool and how to build and run it. Much of the terrain, texturing, generator, mission and unit tooling is Marlo's work from his FAF Studio editor ([credits](docs/playing/MAP_EDITOR.md#credits)).
 
 ### Desync diagnostics
 
@@ -148,11 +148,11 @@ When a multiplayer game desyncs, three aids show why.
 - **Dump compare** (`tools/cmd/desync-diff`): two players' dumps in, the first value that differs out: beat, entity, field.
 - **Telemetry** (on by default in live multiplayer games, `/notelemetry` turns it off): one small OpenTelemetry log record per desync and per game end, without player names, user ids or paths, and the desync dump as `.tar.gz`, sent to the scfa-re desync server (`scfa-metrics.draiget.dev`). Unlike the records, a dump holds player names and the game's sync log. `/telemetryendpoint URL` and `/telemetrydumpendpoint URL` send to a server of your own instead; `tools/desync-server` is one, ready for Docker Compose or Kubernetes.
 
-Setting up the collector and the receiver, and what they receive: [docs/DESYNC_DIAGNOSTICS.md](docs/DESYNC_DIAGNOSTICS.md). Every switch and field: [docs/SWITCHES.md](docs/SWITCHES.md#desync-telemetry).
+Setting up the collector and the receiver, and what they receive: [docs/network/DESYNC_DIAGNOSTICS.md](docs/network/DESYNC_DIAGNOSTICS.md). Every switch and field: [docs/reference/SWITCHES.md](docs/reference/SWITCHES.md#desync-telemetry).
 
 ### Replay viewer
 
-A timeline bar at the bottom of the screen jumps to any point of a replay, using full saves of the game every 30 seconds of game time ([docs/REPLAY_VIEWER.md](docs/REPLAY_VIEWER.md)).
+A timeline bar at the bottom of the screen jumps to any point of a replay, using full saves of the game every 30 seconds of game time ([docs/playing/REPLAY_VIEWER.md](docs/playing/REPLAY_VIEWER.md)).
 
 ## Install a release
 
@@ -180,8 +180,8 @@ Every Mac with an Apple processor (M1 or later), macOS 14 or newer.
 
 1. **Download** `scfa-engine-<version>-macos-arm64.zip` from the [latest release](https://github.com/Draiget/scfa-re/releases/latest). Its SHA-256 is in the release's `SHA256SUMS.txt`.
 2. **Unpack and move it.** Double-click the file, then move **Forged Alliance (scfa-re)** into Applications.
-3. **Open it.** When the release's notes say that Apple has not checked the app, macOS asks for your word once: [Opening it the first time](docs/MACOS.md#opening-it-the-first-time).
-4. **Sign in to FAF** when it asks, as on Windows. The app finds Forged Alliance's files or asks for their folder: [Getting the game files](docs/MACOS.md#getting-the-game-files).
+3. **Open it.** When the release's notes say that Apple has not checked the app, macOS asks for your word once: [Opening it the first time](docs/playing/MACOS.md#opening-it-the-first-time).
+4. **Sign in to FAF** when it asks, as on Windows. The app finds Forged Alliance's files or asks for their folder: [Getting the game files](docs/playing/MACOS.md#getting-the-game-files).
 
 ### Staying up to date
 
@@ -218,7 +218,7 @@ On Windows, while the game runs its own player-to-player links, it also has an i
 
 **Click a player's row** in the panel for **Reconnect**, **Relay only** and **No relay** on that player. If one player's link stays down, try Reconnect or Relay only. Tell us whether that brought the link up: it narrows the cause down a lot.
 
-Copy the diagnostics before you quit: the network log lines in them are kept only while the game runs. The full log is in the file the game writes with `/log`. Setup's Windows shortcut writes it to `logs\main_x64.log` in FAF's data folder, usually `C:\ProgramData\FAForever` (`main.log` for x86), and the panel's Log folder button opens it. On Linux, Copy diagnostics, Log folder and the tray icon aren't there yet: attach the log file instead. A game started from FAF's own client links through FAF's ICE adapter, and the panel can only show that the adapter holds the links. More on the panel and the tray: [docs/LAUNCHER_NATIVE_NETWORK.md](docs/LAUNCHER_NATIVE_NETWORK.md).
+Copy the diagnostics before you quit: the network log lines in them are kept only while the game runs. The full log is in the file the game writes with `/log`. Setup's Windows shortcut writes it to `logs\main_x64.log` in FAF's data folder, usually `C:\ProgramData\FAForever` (`main.log` for x86), and the panel's Log folder button opens it. On Linux, Copy diagnostics, Log folder and the tray icon aren't there yet: attach the log file instead. A game started from FAF's own client links through FAF's ICE adapter, and the panel can only show that the adapter holds the links. More on the panel and the tray: [docs/network/LAUNCHER_NATIVE_NETWORK.md](docs/network/LAUNCHER_NATIVE_NETWORK.md).
 
 ## Build
 
@@ -251,6 +251,7 @@ Run the command in a terminal, from the checkout; on Windows write `scfa`. Or do
 | `scfa update` | gets the newest release and the newest versions of your mods; `update --latest` takes the newest commit, `update 2026.12.004` that release. It builds and starts nothing | [macOS](launch/macos/update.command), [Linux](launch/linux/update.sh), [Windows](launch/windows/update.cmd) |
 | **Play** | | |
 | `scfa play dev`, `scfa play release`, `scfa play debug` | builds the game from the sources that you have and starts it. `dev` is for daily work, `release` is the game as players get it, `debug` is not optimized, so slow: to look for a fault. A newer version comes only with `update` | dev: [macOS](launch/macos/play-dev.command), [Linux](launch/linux/play-dev.sh), [Windows](launch/windows/play-dev.cmd); release: [macOS](launch/macos/play-release.command), [Linux](launch/linux/play-release.sh), [Windows](launch/windows/play-release.cmd); debug: [macOS](launch/macos/play-debug.command), [Linux](launch/linux/play-debug.sh), [Windows](launch/windows/play-debug.cmd) |
+| `scfa play release with 947 949` | plays the newest `master` with these open pull requests on top, in a folder of its own; `build`, `test`, `debug` and others take `with` too ([more](docs/development/COMMANDS.md#pull-requests-that-are-not-merged-yet)) | only in a terminal |
 | **Change the engine** | | |
 | `scfa build dev`, `scfa build release`, `scfa build debug` | builds the game and the server, and starts nothing. Behind it stand the parts: `scfa build dev headless`, or `all` | dev: [macOS](launch/macos/build-dev.command), [Linux](launch/linux/build-dev.sh), [Windows](launch/windows/build-dev.cmd); release: [macOS](launch/macos/build-release.command), [Linux](launch/linux/build-release.sh), [Windows](launch/windows/build-release.cmd); debug: [macOS](launch/macos/build-debug.command), [Linux](launch/linux/build-debug.sh), [Windows](launch/windows/build-debug.cmd) |
 | `scfa test dev`, `scfa test release`, `scfa test debug` | runs every test in C++, the checks of the scripts and the recorded games. Behind it stand the parts: `scfa test dev server`; `changed` for what your change reaches; `-R <regex>` for the C++ tests whose name matches | dev: [macOS](launch/macos/test-dev.command), [Linux](launch/linux/test-dev.sh), [Windows](launch/windows/test-dev.cmd); release: [macOS](launch/macos/test-release.command), [Linux](launch/linux/test-release.sh), [Windows](launch/windows/test-release.cmd); debug: [macOS](launch/macos/test-debug.command), [Linux](launch/linux/test-debug.sh), [Windows](launch/windows/test-debug.cmd) |
@@ -267,20 +268,20 @@ Run the command in a terminal, from the checkout; on Windows write `scfa`. Or do
 | `scfa perf` | starts the game as `play` does and lists the functions it spent its time in | [macOS](launch/macos/perf.command), [Linux](launch/linux/perf.sh), [Windows](launch/windows/perf.cmd) |
 | `scfa profile` | records what the game runs on this computer, from a few recorded games, and optimizes every later build of the game for it. Takes hours, once; needs a network and the game's files | [macOS](launch/macos/profile.command), [Linux](launch/linux/profile.sh), [Windows](launch/windows/profile.cmd) |
 | **Publish** | | |
-| `scfa package` | makes the package that people download, for this system, and looks into it; `package --target android-arm64` makes that one. It publishes nothing: [docs/BUILDING.md](docs/BUILDING.md#the-game-that-people-download) | [macOS](launch/macos/package.command), [Linux](launch/linux/package.sh), [Windows](launch/windows/package.cmd) |
+| `scfa package` | makes the package that people download, for this system, and looks into it; `package --target android-arm64` makes that one. It publishes nothing: [docs/development/BUILDING.md](docs/development/BUILDING.md#the-game-that-people-download) | [macOS](launch/macos/package.command), [Linux](launch/linux/package.sh), [Windows](launch/windows/package.cmd) |
 | **Free space** | | |
 | `scfa clean` | deletes the builds, logs and temporary files of this checkout; `clean play` deletes one build | [macOS](launch/macos/clean.command), [Linux](launch/linux/clean.sh), [Windows](launch/windows/clean.cmd) |
 | `scfa clean unused` | deletes from the shared cache what no checkout uses any more | [macOS](launch/macos/clean-unused.command), [Linux](launch/linux/clean-unused.sh), [Windows](launch/windows/clean-unused.cmd) |
 | `scfa clean cache` | empties the shared cache; the next build fills it again | [macOS](launch/macos/clean-cache.command), [Linux](launch/linux/clean-cache.sh), [Windows](launch/windows/clean-cache.cmd) |
 | `scfa clean all` | does all of this | [macOS](launch/macos/clean-all.command), [Linux](launch/linux/clean-all.sh), [Windows](launch/windows/clean-all.cmd) |
 
-- **The game's options** may follow `play`: `scfa play release /windowed 2048 1280`. [Options in a network game](docs/SWITCHES.md#options-in-a-network-game) says which are safe with other players.
-- `scfa help` lists the commands. With the name of one, as in `scfa help test`, it says everything about it: its options, how long it takes, and where its results and logs are. [docs/COMMAND-REFERENCE.md](docs/COMMAND-REFERENCE.md) has the same for all commands.
-- **You want to change the engine?** [docs/DEVELOPING.md](docs/DEVELOPING.md) goes from nothing to your first pull request, with the shortest command for each kind of change.
-- [docs/BUILDING.md](docs/BUILDING.md) says which command to use for what, which settings of a build you may change, and which nobody may.
-- [docs/COMMANDS.md](docs/COMMANDS.md) says why the commands and their cache are as they are, and what a change of them needs.
+- **The game's options** may follow `play`: `scfa play release /windowed 2048 1280`. [Options in a network game](docs/reference/SWITCHES.md#options-in-a-network-game) says which are safe with other players.
+- `scfa help` lists the commands. With the name of one, as in `scfa help test`, it says everything about it: its options, how long it takes, and where its results and logs are. [docs/reference/COMMAND-REFERENCE.md](docs/reference/COMMAND-REFERENCE.md) has the same for all commands.
+- **You want to change the engine?** [docs/development/DEVELOPING.md](docs/development/DEVELOPING.md) goes from nothing to your first pull request, with the shortest command for each kind of change.
+- [docs/development/BUILDING.md](docs/development/BUILDING.md) says which command to use for what, which settings of a build you may change, and which nobody may.
+- [docs/development/COMMANDS.md](docs/development/COMMANDS.md) says why the commands and their cache are as they are, and what a change of them needs.
 - **For scripts and AI agents** the output is short: when it does not go to a terminal, a long step prints one line at its start and one at its end, and after a failure the errors and the failed tests. The whole output is in `tmp/logs/`. `--quiet` and `--verbose`, right after the command, choose the form.
-- **All your checkouts on one computer share one cache**, worktrees too: downloads, compiled code, what the linker compiled, on macOS and Linux also the pictures, and on macOS FFmpeg and the shader compiler. The first build fills it; another checkout then needs no network, and it compiles only what the cache lacks. `health` shows where it is and what it takes; [Shared cache](docs/SWITCHES.md#shared-cache) says how to move it or to switch it off.
+- **All your checkouts on one computer share one cache**, worktrees too: downloads, compiled code, what the linker compiled, on macOS and Linux also the pictures, and on macOS FFmpeg and the shader compiler. The first build fills it; another checkout then needs no network, and it compiles only what the cache lacks. `health` shows where it is and what it takes; [Shared cache](docs/reference/SWITCHES.md#shared-cache) says how to move it or to switch it off.
 - **A further worktree,** for a second branch beside the first, needs no download and no submodule step by hand:
 
   ```
@@ -336,7 +337,7 @@ scfa health
 scfa play release
 ```
 
-`health` says what is missing and how to install it. `play` starts the x64 game from its build folder on the files of [FAF's client](https://faforever.com), which has to have started a game or a replay once. `test races` runs in [WSL](docs/COMMANDS.md#test-races-on-windows), with the build of Linux, and `debug` opens LLDB in a window of its own.
+`health` says what is missing and how to install it. `play` starts the x64 game from its build folder on the files of [FAF's client](https://faforever.com), which has to have started a game or a replay once. `test races` runs in [WSL](docs/development/COMMANDS.md#test-races-on-windows), with the build of Linux, and `debug` opens LLDB in a window of its own.
 
 | From PowerShell | Works? |
 |---|---|
@@ -347,7 +348,7 @@ scfa play release
 
 ### Dependencies
 
-Configuring brings `dependencies/` up to date: it clones missing submodules, fetches missing downloads pinned by commit or SHA256, and applies the FAF patches in `dependencies/patches/`. What it downloaded is kept once for all your checkouts, in the [shared cache](docs/SWITCHES.md#shared-cache), so a new worktree or clone needs no network for it. A submodule cloned this way holds only its pinned commit; `git -C dependencies/<name> fetch --unshallow` gets the others. A submodule that isn't on its pinned commit, or whose patches changed, is reset first; anything changed or added in it goes into that submodule's own stash before the reset (`git -C dependencies/<name> stash list`), and configure says so. The full list is in [Libraries the engine uses](#libraries-the-engine-uses). `cmake -P cmake/ScfaDependencies.cmake` does the same without configuring.
+Configuring brings `dependencies/` up to date: it clones missing submodules, fetches missing downloads pinned by commit or SHA256, and applies the FAF patches in `dependencies/patches/`. What it downloaded is kept once for all your checkouts, in the [shared cache](docs/reference/SWITCHES.md#shared-cache), so a new worktree or clone needs no network for it. A submodule cloned this way holds only its pinned commit; `git -C dependencies/<name> fetch --unshallow` gets the others. A submodule that isn't on its pinned commit, or whose patches changed, is reset first; anything changed or added in it goes into that submodule's own stash before the reset (`git -C dependencies/<name> stash list`), and configure says so. The full list is in [Libraries the engine uses](#libraries-the-engine-uses). `cmake -P cmake/ScfaDependencies.cmake` does the same without configuring.
 
 ### Linux
 
@@ -394,7 +395,7 @@ cmake --build --preset linux-clang-x64-release --target headless server
 
 ### macOS (Apple silicon)
 
-To play, [install a release](#macos). `bash tools/release/macos/build.sh` makes the same app from your checkout: [docs/MACOS.md](docs/MACOS.md) is the guide for players.
+To play, [install a release](#macos). `bash tools/release/macos/build.sh` makes the same app from your checkout: [docs/playing/MACOS.md](docs/playing/MACOS.md) is the guide for players.
 
 For work on the engine, each task is [one command](#one-command-for-each-task). `scfa play release` builds the game client ([in progress](https://github.com/Draiget/scfa-re/issues/273)) as a native arm64 program and starts it. It runs on macOS 14 or later.
 
@@ -430,8 +431,8 @@ scfa health
 scfa play release
 ```
 
-- **The compiler** is Apple's clang, `FLOOR` of `MACOS clang` in [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake) or newer. [You need](docs/MACOS.md#you-need) says which Xcode has it, and its Command Line Tools are enough ([Apple's downloads](https://developer.apple.com/download/all/)). `health` says whether yours is new enough, and whether it is another one than the releases are built with. That is no fault.
-- **The game's files:** `play` looks for them as the [Linux release](#linux) does. It needs the folder of *Forged Alliance* ([how to get it](docs/MACOS.md#getting-the-game-files)) and FAF's data folder, which the Mac app fills after a sign-in, and FAF's client when it starts a game or a replay. For folders in other places, set `SCFA_FA_PATH`, `SCFA_DATA_DIR` and `SCFA_VAULT_PATH` (maps and mods).
+- **The compiler** is Apple's clang, `FLOOR` of `MACOS clang` in [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake) or newer. [You need](docs/playing/MACOS.md#you-need) says which Xcode has it, and its Command Line Tools are enough ([Apple's downloads](https://developer.apple.com/download/all/)). `health` says whether yours is new enough, and whether it is another one than the releases are built with. That is no fault.
+- **The game's files:** `play` looks for them as the [Linux release](#linux) does. It needs the folder of *Forged Alliance* ([how to get it](docs/playing/MACOS.md#getting-the-game-files)) and FAF's data folder, which the Mac app fills after a sign-in, and FAF's client when it starts a game or a replay. For folders in other places, set `SCFA_FA_PATH`, `SCFA_DATA_DIR` and `SCFA_VAULT_PATH` (maps and mods).
 - **Window sizes** are in pixels, as on Windows: on a Retina display, 2048×1280 is a window of 1024×640.
 
 Apple silicon has no x87 unit, so the simulation's x87 routines run in software there (`src/legacy/math/X87Soft.cpp`), checked against the x87 unit on x86-64 by `tools/x87-oracle`. A NaN made by an invalid operation has a positive sign on ARM and a negative one on x86; `tests/sim_math/known_macos-arm64.txt` lists the golden cases where that is the only difference.
@@ -457,7 +458,7 @@ The app unpacks the runtime into its private code cache only when a replay or ma
 listed in `AndroidGeneratorSha256` in `src/moho/app/MapGenerator.cpp` and verifies the JAR before running it.
 Already installed maps also work without a listed generator. Choose Watch again to retry an interrupted generation.
 
-The app's first start asks for Forged Alliance's folder, which it copies onto the phone, and downloads FAF's game files from FAF's update server (about 700 MB); every start after that goes straight to the game's menu. The fingers play by the touch scheme Griff, which gives the selection a route from a handle beside it, or as the mouse (Options → Gameplay → Touch controls; see [docs/TOUCH_CONTROLS.md](docs/TOUCH_CONTROLS.md)). Back is Escape. A player who leaves the app finds a game played alone, a replay or the campaign as they left it, for two hours; loading and downloads go on until they are done, and a lobby or a game with others for half an hour (`KeepRunning.java`, `src/moho/app/BackgroundRule.h`). Share log, in the game menu, on the launcher's bar and on the app icon's menu, hands the game's logs to the system's share sheet for a bug report. The launcher says when a newer release is out and opens its APK in the phone's browser; opening the download installs it over the app, whose files and settings stay. At the sign-in to FAF's lobby the app makes the unique_id from what Android tells an app about the phone: its id for this app, the maker, model, board and processor, and Android's version.
+The app's first start asks for Forged Alliance's folder, which it copies onto the phone, and downloads FAF's game files from FAF's update server (about 700 MB); every start after that goes straight to the game's menu. The fingers play by the touch scheme Griff, which gives the selection a route from a handle beside it, or as the mouse (Options → Gameplay → Touch controls; see [docs/playing/TOUCH_CONTROLS.md](docs/playing/TOUCH_CONTROLS.md)). Back is Escape. A player who leaves the app finds a game played alone, a replay or the campaign as they left it, for two hours; loading and downloads go on until they are done, and a lobby or a game with others for half an hour (`KeepRunning.java`, `src/moho/app/BackgroundRule.h`). Share log, in the game menu, on the launcher's bar and on the app icon's menu, hands the game's logs to the system's share sheet for a bug report. The launcher says when a newer release is out and opens its APK in the phone's browser; opening the download installs it over the app, whose files and settings stay. At the sign-in to FAF's lobby the app makes the unique_id from what Android tells an app about the phone: its id for this app, the maker, model, board and processor, and Android's version.
 
 To import the files again, for example when a copy lacks a language's voices, hold the app's icon and choose Game files: the same page opens. An import replaces the files it brings once all of them are in, and settings, saved games and replays stay.
 
@@ -495,7 +496,7 @@ CMake configure fetches all of them at the exact version below and applies the p
 | SDL | 3.4.18 (zlib) | [release archive](https://github.com/libsdl-org/SDL/releases/download/release-3.4.18/SDL3-3.4.18.tar.gz) | `sdl3_3_4_18_scfa_clipboard_window`, `sdl3_3_4_18_scfa_android_background`; built static by `cmake/deps/sdl3` (Windows) and `cmake/ScfaPosixClient.cmake`: the client's windows, input, clipboard, message boxes, pickers and the developer windows' renderer |
 | Dear ImGui | 1.92.4, docking branch (MIT) | [v1.92.4-docking source archive](https://github.com/ocornut/imgui/archive/refs/tags/v1.92.4-docking.tar.gz) | none; the map editor's panels and the developer windows (log window, Lua debugger, emitter and reference editors) |
 | zlib | 1.2.3 (zlib) | [madler/zlib](https://github.com/madler/zlib/tree/v1.2.3) (submodule) | `zlib_1_2_3_scfa_required` |
-| FFmpeg | 7.1.3 (LGPL) | [Draiget/ffmpeg-mirror](https://github.com/Draiget/ffmpeg-mirror) (submodule) | none; linked statically, for SFD movies in place of CRI Sofdec/ADX. Configuration and licence: [SFD compatibility](docs/SCFA_SFD_COMPATIBILITY.md#ffmpeg-dependency-and-build) |
+| FFmpeg | 7.1.3 (LGPL) | [Draiget/ffmpeg-mirror](https://github.com/Draiget/ffmpeg-mirror) (submodule) | none; linked statically, for SFD movies in place of CRI Sofdec/ADX. Configuration and licence: [SFD compatibility](docs/graphics/SCFA_SFD_COMPATIBILITY.md#ffmpeg-dependency-and-build) |
 | FX11 | bec3b8fc (MIT) | [microsoft/FX11](https://github.com/microsoft/FX11) (submodule) | none |
 | Vulkan headers | 1.4.304 (Apache-2.0 or MIT) | [KhronosGroup/Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers) (submodule) | none |
 | libplum | 0.6.0 (MPL-2.0) | [v0.6.0 source archive](https://github.com/paullouisageneau/libplum/archive/refs/tags/v0.6.0.tar.gz) | one patch (`dependencies/patches/libplum_0_6_0_scfa_permanent_lease.patch`); its own functions renamed (`cmake/deps/libplum/scfa_plum_names.h`); built by `cmake/deps/libplum` to forward the port of a game hosted on the player's PC (UPnP-IGD, NAT-PMP, PCP) |
@@ -504,7 +505,7 @@ CMake configure fetches all of them at the exact version below and applies the p
 | usrsctp | commit fec583d5, the one libdatachannel 0.24.6 pins (BSD-3-Clause) | [commit archive](https://github.com/sctplab/usrsctp/archive/fec583d54493f879d2ae44a743423bf8a04371ab.tar.gz) | none; SCTP for libdatachannel, without IPv4/IPv6 sockets |
 | plog | commit 94899e0b, the one libdatachannel 0.24.6 pins (MIT) | [commit archive](https://github.com/SergiusTheBest/plog/archive/94899e0b926ac1b0f4750bfbd495167b4a6ae9ef.tar.gz) | none; headers only, libdatachannel's log |
 | Mbed TLS | 3.6.7 LTS (Apache-2.0 or GPL-2.0-or-later; used under Apache-2.0) | [release archive](https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.7/mbedtls-3.6.7.tar.bz2) | none; DTLS for libdatachannel, `MBEDTLS_SSL_DTLS_SRTP` turned on through `cmake/deps/libdatachannel/scfa_mbedtls_config.h` |
-| Monocypher | 4.0.2 (BSD-2-Clause or CC0, at the user's choice) | [4.0.2 source archive](https://github.com/LoupVaillant/Monocypher/archive/refs/tags/4.0.2.tar.gz) | none; encrypts and authenticates the [net channel](docs/NET_CHANNEL.md)'s datagrams |
+| Monocypher | 4.0.2 (BSD-2-Clause or CC0, at the user's choice) | [4.0.2 source archive](https://github.com/LoupVaillant/Monocypher/archive/refs/tags/4.0.2.tar.gz) | none; encrypts and authenticates the [net channel](docs/network/NET_CHANNEL.md)'s datagrams |
 | FreeType | 2.15.0 (FTL) | [freetype-2.15.0.tar.gz](https://download.savannah.gnu.org/releases/freetype/freetype-2.15.0.tar.gz) | none; built by `cmake/deps/freetype` as a static library, TrueType and CFF only, no bytecode interpreter. Portions of this software are copyright © 2026 The FreeType Project (www.freetype.org). All rights reserved. |
 | msdfgen | 1.13 (MIT) | [v1.13 source archive](https://github.com/Chlumsky/msdfgen/archive/refs/tags/v1.13.tar.gz) | none; built by `cmake/deps/msdfgen` as a static library, for MSDF text |
 | lunasvg | 3.5.0, with the plutovg 1.3.1 it carries (MIT) | [v3.5.0 source archive](https://github.com/sammycage/lunasvg/archive/refs/tags/v3.5.0.tar.gz) | `lunasvg_3_5_0_scfa_blur`; built by `cmake/deps/lunasvg` as one static library, draws the interface's vector pictures (Updated UI visuals) |
@@ -523,7 +524,7 @@ Lua is part of the engine source: it carries the Lua 5.0 C API headers of LuaPlu
 
 ## SFD movie playback
 
-The engine does not use or distribute the CRI Sofdec/ADX runtime. `.sfd` support is an independent implementation with FFmpeg and a bounded FAF metadata parser. The legacy `mwPly*`/`ADXM_*` names remain only as a compatibility facade for the recovered call sites. Embedded audio and optional external XACT sound/voice cues stay separate. Profile, dependency setup, validation and unsupported composition modes: [docs/SCFA_SFD_COMPATIBILITY.md](docs/SCFA_SFD_COMPATIBILITY.md).
+The engine does not use or distribute the CRI Sofdec/ADX runtime. `.sfd` support is an independent implementation with FFmpeg and a bounded FAF metadata parser. The legacy `mwPly*`/`ADXM_*` names remain only as a compatibility facade for the recovered call sites. Embedded audio and optional external XACT sound/voice cues stay separate. Profile, dependency setup, validation and unsupported composition modes: [docs/graphics/SCFA_SFD_COMPATIBILITY.md](docs/graphics/SCFA_SFD_COMPATIBILITY.md).
 
 ## Donations
 
@@ -533,7 +534,7 @@ This rebuild took a lot of time and paid AI compute. If it is useful to you, don
 
 Built on years of engine study by [Hdt80bro](https://github.com/Hdt80bro), [4z0t](https://github.com/4z0t) and others.
 
-The map editor's terrain, texturing, generator, mission and unit tools are largely [Marlo](https://github.com/UnsilentMarLo)'s work from his FAF Studio editor; [docs/MAP_EDITOR.md](docs/MAP_EDITOR.md#credits) lists what came from it.
+The map editor's terrain, texturing, generator, mission and unit tools are largely [Marlo](https://github.com/UnsilentMarLo)'s work from his FAF Studio editor; [docs/playing/MAP_EDITOR.md](docs/playing/MAP_EDITOR.md#credits) lists what came from it.
 
 ### Contributors
 

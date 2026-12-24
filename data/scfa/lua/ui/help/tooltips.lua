@@ -25,6 +25,10 @@ do
             title = "<LOC OPTIONS_REPLAY_KEYFRAME_PREPARE_TITLE>Replay background preparation",
             description = "<LOC OPTIONS_REPLAY_KEYFRAME_PREPARE_DESCRIPTION>A hidden low-priority copy of the game saves positions ahead of a replay you watch, so a first jump forward can load one. Off saves CPU, and jumps forward play through the game instead.",
         },
+        options_windowed_menu = {
+            title = "Windowed Menu & Lobby",
+            description = "Automatically switches to windowed mode in the menu and lobby, restoring your Primary Adapter display mode when a match starts.",
+        },
         options_splat_budget_tier = {
             title = 'Ground splat limit',
             description = 'Maximum ground splats drawn in each view, including tread marks. '
@@ -35,9 +39,31 @@ do
                 .. 'or available memory is exceeded. This does not change splat lifetime or every type of decal.',
         },
     }
+    -- Added in our engine implementation: an entry added here shows the option's title and help from
+    -- launcher/optionhelp.lua in the player's language where that has them, read when the tooltip is shown; its own
+    -- text otherwise.
+    local function Translatable(optionKey, entry)
+        return setmetatable({}, {
+            __index = function(_, field)
+                if field ~= 'title' and field ~= 'description' then
+                    return entry[field]
+                end
+                local ok, help = pcall(import, '/scfa/modules/lua/ui/launcher/optionhelp.lua')
+                local own = nil
+                if ok and type(help) == 'table' then
+                    if field == 'description' then
+                        own = help.Translated and help.Translated(optionKey)
+                    else
+                        own = help.Title and help.Title(optionKey)
+                    end
+                end
+                return own or entry[field]
+            end,
+        })
+    end
     for key, entry in entries do
         if not Tooltips[key] then
-            Tooltips[key] = entry
+            Tooltips[key] = Translatable(string.sub(key, 9), entry) -- the key without 'options_'
         end
     end
 end
@@ -88,12 +114,6 @@ do
         Tooltips.options_ui_scale_auto = {
             title = "Match in-game UI to display scale",
             description = "The in-game interface follows the display scale when you move between monitors.",
-        }
-    end
-    if not Tooltips.options_windowed_menu then
-        Tooltips.options_windowed_menu = {
-            title = "Windowed Menu & Lobby",
-            description = "Automatically switches to windowed mode in the menu and lobby, restoring your Primary Adapter display mode when a match starts.",
         }
     end
 end

@@ -4,8 +4,8 @@
 
 #include <algorithm>
 
-// Added in our engine implementation: how big the dynamic sheet of a stratum mask is (docs/RENDERER_BACKENDS.md,
-// "Stratum mask resolution"), one axis.
+// Added in our engine implementation: how big the dynamic sheet of a stratum mask is
+// (docs/graphics/RENDERER_BACKENDS.md, "Stratum mask resolution"), one axis.
 //
 // `saved` is the size the map file stores the mask at, `half` half the map's size in cells and `cells` the map's size
 // in cells. The mask keeps what it was saved with, but
