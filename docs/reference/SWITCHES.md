@@ -1043,7 +1043,7 @@ The last line it prints is `VERDICT ended=<True|False> mismatches=<n> crash=<Tru
 | `--timeout minutes` | 180 | Gives up after this long |
 | `--label text` | `headless` | Prefix of every printed line |
 
-Engine switches work as in the game: `/init`, `/log`, `/synclog`, `/simworkers`, `/con`, `/prefs`, `/sse2`, `/noversioncheck`. Exit code: 0 every recorded checksum matched and the replay reached its end; 1 a mismatch; 2 the end was not reached in time; 3 a crash or fatal error; 4 bad arguments or a replay that could not be loaded.
+Engine switches work as in the game: `/init`, `/log`, `/synclog`, `/simworkers`, `/con`, `/prefs`, `/noversioncheck`. Exit code: 0 every recorded checksum matched and the replay reached its end; 1 a mismatch; 2 the end was not reached in time; 3 a crash or fatal error; 4 bad arguments or a replay that could not be loaded.
 
 ## Shared cache
 
@@ -1334,7 +1334,7 @@ Issues #218 and #219. Off unless the player agreed (#337): `/telemetry` on the c
 
 Every request carries the process: `service.name` `faf-engine`, `service.version` the commit (#215), `faf.engine.version` (`git describe`), `faf.engine.dirty`, `host.arch`, `faf.arch`, `os.type`, `os.description`, `faf.cpu.logical_count`.
 
-Both records carry `faf.game.id` (from `/savereplay gpgnet://host:port/<id>/...`), `faf.game.version`, `faf.sim_fixes`, `faf.map` (the map's folder name), `faf.game.mods_md5` (MD5 of the game's mod list, as the dump header's `game_mods_md5`), `faf.checksum_period`, `faf.players`, `faf.army.local`, `faf.sim.workers`, `faf.sse2`, `faf.switches.hash` (MD5 of every `sim_*` and `lua_Parallel*` switch value) and `faf.switches` (every reported number or on/off switch with its value, `name=value;...`), `faf.switches.changed` (each reported number or on/off switch whose value differs from what it was before the command line's flags and `/con` ran, `;`-separated; `sim_Workers` is left out, `faf.sim.workers` carries it).
+Both records carry `faf.game.id` (from `/savereplay gpgnet://host:port/<id>/...`), `faf.game.version`, `faf.sim_fixes`, `faf.map` (the map's folder name), `faf.game.mods_md5` (MD5 of the game's mod list, as the dump header's `game_mods_md5`), `faf.checksum_period`, `faf.players`, `faf.army.local`, `faf.sim.workers`, `faf.switches.hash` (MD5 of every `sim_*` and `lua_Parallel*` switch value) and `faf.switches` (every reported number or on/off switch with its value, `name=value;...`), `faf.switches.changed` (each reported number or on/off switch whose value differs from what it was before the command line's flags and `/con` ran, `;`-separated; `sim_Workers` is left out, `faf.sim.workers` carries it).
 
 Reported switches are every `sim_*` and `lua_*` one and every switch this file's tables list, whatever its area: the build reads the names from this file (`cmake/ScfaBuildInfo.cmake`), so a new switch documented here is reported too. The dump header's `settings.switches` lists every reported switch, text ones too; `telemetry_*` is never listed.
 

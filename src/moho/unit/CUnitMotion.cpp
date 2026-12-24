@@ -4432,7 +4432,7 @@ namespace moho
     const float terrainElevation = heightField->GetElevation(snapped.pos_.x, snapped.pos_.z);
 
     Unit* const raisedPlatformUnit = mRaisedPlatformUnit.GetObjectPtr();
-    const float occupiedRectElevation = heightField->GetElevation(snapped.pos_.x, snapped.pos_.z);
+    const float occupiedRectElevation = terrainElevation;
     float footprintElevation = occupiedRectElevation;
     if (raisedPlatformUnit != nullptr) {
       footprintElevation += raisedPlatformUnit->DistanceToOccupiedRect(&snapped.pos_);
