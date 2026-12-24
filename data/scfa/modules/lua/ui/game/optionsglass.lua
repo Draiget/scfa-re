@@ -594,7 +594,12 @@ function Build(panel, dialog, onPlace)
         for _, entry in placed do
             Row(scroll.canvas, rowsLayer, rows, entry[1], entry[2], entry[3], g)
         end
+        -- Layout made the list anew when the window's size changed: it goes on where it was
+        local kept = view.scroll
         scroll:SetContentHeight(totalH, resetScroll)
+        if not resetScroll and kept ~= scroll:ScrollPos() then
+            scroll:Jump(kept)
+        end
     end
 
     -- The rows are made again after the event that changed them is handled (it may be one of theirs).
