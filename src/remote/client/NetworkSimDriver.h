@@ -183,8 +183,9 @@ namespace scfa::remote::client
     /** Plan WP10.9: a made-up beat at `stamp`'s display tick, from what the client holds (BeatSynthesis.h). */
     void QueueSynthesized(const SBeatStamp& stamp);
     /**
-     * docs/CLIENT_SERVER.md "Own units on the client": a real view's own units into the predictor (OwnUnitPredictor.h);
-     * units gone from the view are forgotten; issue #795: the view's path lane (wire/PathLane.h), their routes.
+     * docs/servers/CLIENT_SERVER.md "Own units on the client": a real view's own units into the predictor
+     * (OwnUnitPredictor.h); units gone from the view are forgotten; issue #795: the view's path lane (wire/PathLane.h),
+     * their routes.
      */
     void FeedPredictor(const moho::SSyncData& packet, std::span<const std::uint8_t> paths, bool ticked);
     /**
@@ -220,13 +221,13 @@ namespace scfa::remote::client
     );
     struct SWalkClip;
     /**
-     * docs/CLIENT_SERVER.md "Own units on the client": own shots new while units are led start at the lead of the
-     * led unit nearest to them (`offsets`), fading over net_ClientPredictShotsMs.
+     * docs/servers/CLIENT_SERVER.md "Own units on the client": own shots new while units are led start at the lead of
+     * the led unit nearest to them (`offsets`), fading over net_ClientPredictShotsMs.
      */
     void LeadOwnShots(moho::SSyncData& packet, const std::vector<SLedOffset>& offsets, bool advanced);
     /**
-     * docs/CLIENT_SERVER.md "Own units on the client": a led walking unit's walk clip on `pose` (a copy of the bones of
-     * the view at `dataBeat`, -1 when unknown, where the unit stood at `dataPos`).
+     * docs/servers/CLIENT_SERVER.md "Own units on the client": a led walking unit's walk clip on `pose` (a copy of the
+     * bones of the view at `dataBeat`, -1 when unknown, where the unit stood at `dataPos`).
      */
     void LeadWalk(
       std::uint32_t id,
@@ -293,9 +294,9 @@ namespace scfa::remote::client
     // beats show (BeatSynthesis.h), and the fields of the last real packet a made-up one repeats.
     CInterpBuffer mInterp;
     CBeatSynthesizer mSynth;
-    // docs/CLIENT_SERVER.md "Own units on the client": the player's own units shown ahead (OwnUnitPredictor.h), the
-    // move the next command frame carries (set while `IssueCommand` marshals it), the army whose units it leads, and
-    // each led unit's data as the session last got it (a unit a packet doesn't update still gets its led place).
+    // docs/servers/CLIENT_SERVER.md "Own units on the client": the player's own units shown ahead (OwnUnitPredictor.h),
+    // the move the next command frame carries (set while `IssueCommand` marshals it), the army whose units it leads,
+    // and each led unit's data as the session last got it (a unit a packet doesn't update still gets its led place).
     COwnUnitPredictor mPredict;
     std::optional<COwnUnitPredictor::SSentCommand> mNextCommand;
     std::int32_t mPredictArmy = -1;

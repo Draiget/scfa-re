@@ -21,7 +21,7 @@ namespace moho
 // evaluates the pool once per rendered frame. Render only; nothing here reads or writes sim state, so replay parity is
 // unaffected.
 //
-// Stage 1 (docs/DYNAMIC_LIGHTS.md): the "TLight" particles of CreateLightParticle.
+// Stage 1 (docs/graphics/DYNAMIC_LIGHTS.md): the "TLight" particles of CreateLightParticle.
 // Stage 2: BeginFrame also builds the light textures' CPU image (LightGrid) for the active map and uploads and binds it
 // (LightBinding). Nothing draws the lights yet (the shaders do not declare the parameters); see ren_DynLightsView for a
 // debug view of the grid.
@@ -82,7 +82,7 @@ namespace moho::lights
   extern int ren_DynLightsTest;
 
   // Console variable ren_DynLightsShadows (default 1): the shadow casters of the view shade the dynamic lights
-  // (docs/DYNAMIC_LIGHTS.md, "Shadows").
+  // (docs/graphics/DYNAMIC_LIGHTS.md, "Shadows").
   extern int ren_DynLightsShadows;
 
   // The shadow casters of the last FeedMeshes (the previous frame's batch: the terrain is lit before this frame's

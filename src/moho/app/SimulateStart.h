@@ -7,8 +7,8 @@
 #include <utility>
 #include <vector>
 
-// Added in our engine implementation (issues #720 and #722, docs/CARRIED_PLAYERS_LOBBY.md): this PC's part of a game in
-// which only some PCs simulate. A simulating PC's game starts the simulating program beside itself
+// Added in our engine implementation (issues #720 and #722, docs/network/CARRIED_PLAYERS_LOBBY.md): this PC's part of a
+// game in which only some PCs simulate. A simulating PC's game starts the simulating program beside itself
 // (online/SimulatingProgram.h) with the game's match and joins it as the program's own player; a carried PC's game
 // joins the simulating PC that carries it. Either goes on with a second simulating PC when its own ends.
 //

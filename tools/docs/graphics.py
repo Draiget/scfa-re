@@ -29,6 +29,7 @@ ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 REFERENCE = os.path.join(ROOT, "docs", "reference")
 DATA = os.path.join(REFERENCE, "data", "graphics.json")
 PAGE = os.path.join(REFERENCE, "graphics.md")
+DOCUMENTS = "graphics"
 OPTIONS = "data/scfa/lua/options/options.lua"
 LOGIC = "data/scfa/lua/options/optionslogic.lua"
 HELP = "data/scfa/modules/lua/ui/launcher/optionhelp.lua"
@@ -289,12 +290,12 @@ def preset_choices(text):
 
 
 def documents():
-    """{name: text} of the documents a row can point to for more: every document of docs/ but the switch list."""
-    folder = os.path.join(ROOT, "docs")
+    """{path from docs/: text} of the documents a row can point to for more: the pages of the graphics folder."""
+    folder = os.path.join(ROOT, "docs", DOCUMENTS)
     return {
-        name: read("docs/" + name)
+        "%s/%s" % (DOCUMENTS, name): read("docs/%s/%s" % (DOCUMENTS, name))
         for name in sorted(os.listdir(folder))
-        if name.endswith(".md") and name != "SWITCHES.md"
+        if name.endswith(".md")
     }
 
 
@@ -403,7 +404,7 @@ def facts(row):
     if row.get("restart"):
         parts.append("Needs a restart")
     if row.get("more"):
-        parts.append("More: [%s](../%s)" % (row["more"].split("#")[0], row["more"]))
+        parts.append("More: [%s](../%s)" % (row["more"].split("#")[0].split("/")[-1], row["more"]))
     return " · ".join(parts)
 
 

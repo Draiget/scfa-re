@@ -850,7 +850,8 @@ namespace
          LineAt(text, static_cast<std::size_t>(found.position())),
          "a file in the root that starts a build or the game: " + found.str(),
          "it is a second way beside `scfa`, whose settings nobody keeps the same",
-         "Make it a command in cmake/launch/commands, or an option of build.ps1: docs/COMMANDS.md says which may stay"}
+         "Make it a command in cmake/launch/commands, or an option of build.ps1: docs/development/COMMANDS.md says "
+         "which may stay"}
       );
     }
     return breaches;
@@ -1124,7 +1125,11 @@ namespace
     static const Texts texts = [] {
       Texts all;
       for (const char* const part :
-           {"docs/COMMANDS.md", "docs/BUILDING.md", "docs/SWITCHES.md", "docs/TOOLCHAINS.md", "CONTRIBUTING.md"}) {
+           {"docs/development/COMMANDS.md",
+            "docs/development/BUILDING.md",
+            "docs/reference/SWITCHES.md",
+            "docs/development/TOOLCHAINS.md",
+            "CONTRIBUTING.md"}) {
         Read(all, part, std::regex(R"(.*\.md)"));
       }
       Read(all, "docs/rules", std::regex(R"(.*\.md)"));
@@ -1178,7 +1183,8 @@ namespace
            place.second,
            "a rule that no guide names: " + rule,
            "whoever meets it, or wants to change what it guards, does not learn why it is there",
-           "Add its row to docs/COMMANDS.md, or a rule of the tools to docs/TOOLCHAINS.md: what is decided, why, and "
+           "Add its row to docs/development/COMMANDS.md, or a rule of the tools to docs/development/TOOLCHAINS.md: "
+           "what is decided, why, and "
            "what a change needs"}
         );
       }
@@ -1200,7 +1206,7 @@ namespace
     TheGuidesNameEachRule_FindsBoth
   )
   {
-    const char* const guide = "docs/COMMANDS.md";
+    const char* const guide = "docs/development/COMMANDS.md";
     const char* const tests = "tests/launch/ScriptRules.cpp";
     ExpectFound(
       RulesWithoutAGuide,

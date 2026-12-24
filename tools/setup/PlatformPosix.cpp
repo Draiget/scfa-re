@@ -267,7 +267,7 @@ namespace scfa::setup
       return std::unexpected(
         std::string(
           "releases carry no macOS package: on a Mac setup brings FAF's game files only, and the app is built "
-          "from the source (docs/MACOS.md)"
+          "from the source (docs/playing/MACOS.md)"
         )
       );
     }

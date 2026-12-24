@@ -1,4 +1,4 @@
-# Strict: what stops a build, and which warnings do not. The form of a row is explained in docs/BUILDING.md, "Settings".
+# Strict: what stops a build, and which warnings do not. The form of a row is explained in docs/development/BUILDING.md, "Settings".
 
 scfa_setting(warnings compile "the compiler looks for mistakes" FOR ours
   WINDOWS /W3 -Wextra # /Wall is every warning for clang-cl

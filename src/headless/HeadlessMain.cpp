@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// Added in our engine implementation, server mode (docs/SWITCHES.md, "headless"): the entry
+// Added in our engine implementation, server mode (docs/reference/SWITCHES.md, "headless"): the entry
 // point of `headless`, a console program that plays one replay with no window, render device or
 // audio engine and reports whether every checksum the players recorded matches.
 //
@@ -206,7 +206,8 @@ namespace
       "<b:a>      at beat b, the sim's focus moves to army a, as a lockstep client's does\n  --state-digests <file>    "
       "write \"beat digest\" of what the sim published, every beat\n  --bot-obs <file>          with --focus: that "
       "army's view (fog of war as its UI shows it) and its player's\n                            commands, one JSON "
-      "line per sample (bot training data; docs/SWITCHES.md lists the\n                            switches it can't "
+      "line per sample (bot training data; docs/reference/SWITCHES.md lists the\n                            switches "
+      "it can't "
       "be combined with)\n  --bot-obs-every <beats>   with --bot-obs: one sample every <beats> (default 10, one second "
       "of game time)\n  --fpu-report              at beat 1, every thread's floating-point control state (sampled): "
       "x87 control word and MXCSR, FPCR on arm64\n  "

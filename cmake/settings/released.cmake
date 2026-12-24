@@ -3,7 +3,7 @@
 #
 # GUARDED(speed): each `yes`.
 #   Why: nobody sees that a package is slower than it could be. Until 2026 only Windows x64 had a profile and ThinLTO.
-#   Evidence: docs/SWITCHES.md, "What a released game is built with"
+#   Evidence: docs/reference/SWITCHES.md, "What a released game is built with"
 #   Guard: cmake/ScfaCheckSettings.cmake stops the build, and OptimizeRules looks at the presets.
 #   To change it: a measurement that shows no gain, in the pull request. With a fault both stay, the switch and the
 #     right result: docs/rules/every-gain-stays-and-the-cause-is-cured.md
@@ -11,7 +11,7 @@
 scfa_released(OPTIMIZED "the optimized configuration"
   WINDOWS yes LINUX yes MACOS yes ANDROID yes ANDROID+X64 "-- only emulators run it")
 # That a warning stops the build is not demanded here: it changes nothing in the game, and who has a newer compiler can
-# switch it off (docs/BUILDING.md, "Settings"). `scfa package` demands it (release-base in CMakePresets.json).
+# switch it off (docs/development/BUILDING.md, "Settings"). `scfa package` demands it (release-base in CMakePresets.json).
 scfa_released(PROFILE "optimized for what recorded games ran"
   WINDOWS yes
   WINDOWS+X86 "-- none is recorded, and the 64-bit one does not fit (cmake/settings/fast.cmake)"

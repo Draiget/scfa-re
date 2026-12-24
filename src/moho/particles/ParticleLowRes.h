@@ -2,8 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-// Large particles in a lower-resolution target (docs/RENDERER_BACKENDS.md, "Large particles in a lower-resolution
-// target").
+// Large particles in a lower-resolution target (docs/graphics/RENDERER_BACKENDS.md, "Large particles in a
+// lower-resolution target").
 //
 // The explosions of the game are a few hundred quads of 100,000 pixels and more, drawn over each other with blending:
 // 100 and more screens of overdraw, which costs blend/ROP bandwidth and nothing else. This path draws the quads at or
@@ -22,13 +22,12 @@
 //   - one instanced draw per bucket is issued twice from the same data; the vertex shader collapses the quads of the
 //     other size class (the size is a function of the instance data and the camera only, so both draws agree on which
 //     quad is which).
-// The soft particles (docs/RENDERER_BACKENDS.md, "Soft particles") share this file's runtime because they need the
-// same thing: a sampled copy of the scene depth, taken once per RenderEffects call before the particle pass, and the
-// patched particle effect. They work with the low-resolution path off or on (the low-resolution passes read the same
-// copy at full resolution).
-// ADD and the "over" blends (ALPHABLEND, PREMODALPHA) accumulate as ParticleEffectPatch.h says, which is exact up to
-// the 8 bit rounding of the accumulation (a half float target while the scene is one, ren_Hdr). MODULATE*, REFRACT and
-// TLight buckets are not touched.
+// The soft particles (docs/graphics/RENDERER_BACKENDS.md, "Soft particles") share this file's runtime because they need
+// the same thing: a sampled copy of the scene depth, taken once per RenderEffects call before the particle pass, and
+// the patched particle effect. They work with the low-resolution path off or on (the low-resolution passes read the
+// same copy at full resolution). ADD and the "over" blends (ALPHABLEND, PREMODALPHA) accumulate as
+// ParticleEffectPatch.h says, which is exact up to the 8 bit rounding of the accumulation (a half float target while
+// the scene is one, ren_Hdr). MODULATE*, REFRACT and TLight buckets are not touched.
 namespace moho
 {
   struct GeomCamera3;

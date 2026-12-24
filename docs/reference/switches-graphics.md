@@ -1,14 +1,14 @@
-<!-- Made by tools/docs/switches.py from docs/SWITCHES.md: run its `render`, don't edit. -->
+<!-- Made by tools/docs/switches.py from docs/reference/SWITCHES.md: run its `render`, don't edit. -->
 
 # Switches: graphics
 
-277 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](../SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches.md).
+277 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
 
 ## Water (27)
 
 | Switch | What it does |
 |---|---|
-| `ren_River` | Maps with rivers (`sim_FixRivers`, [RIVERS.md](../projects/RIVERS.md)): the surface of a river is sloped (its mesh has the river's level at every cell corner), its water flows (the water normals scroll along the current in ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
+| `ren_River` | Maps with rivers (`sim_FixRivers`, [RIVERS.md](../modding/RIVERS.md)): the surface of a river is sloped (its mesh has the river's level at every cell corner), its water flows (the water normals scroll along the current ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_RiverDebug` | A view of the flow instead of the river's colour: 1 turbulence, 2 speed, 3 the weight of the river, 4 direction, 5 the white water drawn, 6 to 8 the flow texture's alpha, blue and colour, 9 the third normal layer, 10 a ...<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `ren_RiverFlow`<br>`ren_RiverFoam` | How fast a river flows and how white its rapids are, in percent of what the slope and depth give (0 still water / no white water)<br><sub>Default: 100 / 100 · At start: `/con` · Applies: live</sub> |
 | `ren_ShorelineCutoff` | Shoreline cut-out cells further than this are skipped<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
@@ -26,7 +26,7 @@
 | `ren_WaterfallFoam` | How much foam the falls and rapids throw into the wave simulation, in percent (0 none, up to 400): discs of foam along the foot of every fall and at every rapid, taken by the next simulation step (`SimAddSource`, ...<br><sub>Default: 100 · At start: `/con` · Applies: live</sub> |
 | `ren_WaterfallFray` | The strips differ (throw, length, speed, up to 18 percent) and the sheet undulates sideways with the game time (it stands while the game is paused), so it is not a rigid plane<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_WaterfallLog` | Diagnostic: every N rendered frames one log line `Waterfalls: <served> served of <emitters>, +<particles> particles (<alive> alive, <total> in all), <foam sources>, <beams> in all, clock dt <s> (paused)`<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
-| `ren_Waterfalls` | Maps with rivers (`sim_FixWaterBodies` and `sim_FixRivers`, water bodies with a `River` key; docs/projects/RIVERS.md): the waterfalls and rapids are drawn<br><sub>Default: 2 · At start: `/con` · Applies: live</sub> |
+| `ren_Waterfalls` | Maps with rivers (`sim_FixWaterBodies` and `sim_FixRivers`, water bodies with a `River` key; docs/modding/RIVERS.md): the waterfalls and rapids are drawn<br><sub>Default: 2 · At start: `/con` · Applies: live</sub> |
 | `ren_WaterHiRes` | Texels a map cell of a second water map the terrain and water renderers use (1 to 4, at most 4096 a side): each texel reads the ground's bilinear height, so a lake's shore follows the ground instead of 2-unit steps<br><sub>Default: 0 (the map editor: 2) · At start: `/con`; the editor's `/nowaterhires` · Applies: when a renderer next asks for the water map</sub> |
 | `ren_WaterOcean` | Direct3D 12 and Vulkan, with `ren_WaterSim` and `ren_WaterGrid`: an ocean whose waves come from a wind-sea spectrum (JONSWAP) transformed by an FFT in compute each frame, three cascades of 256 x 256: the projected grid ...<br><sub>Default: 0 · At start: `/con` · Applies: live (the water effect is built again)</sub> |
 | `ren_WaterQuality` | Water reflection and refraction quality, 0 to 3: the reflection target at 0.5, 1 or 1.5 times the screen size and 4 or 8 filtered taps for the reflection and refraction lookups, with a soft shoreline from level 2<br><sub>Default: -1 (the API's default: 1 on Direct3D 11, 12 and Vulkan, else 0) · At start: `/con` · Applies: live</sub> |
@@ -310,7 +310,7 @@
 | `ren_ModernGroundBounce` | Modern lighting: the light the ground throws up onto the undersides of units, from the colour of the map's preview (white while snow lies)<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_ModernLighting` | Direct3D 11, 12 and Vulkan: units and ground lit in linear light (GGX sun, sky from the environment cube, exposure and a filmic curve)<br><sub>Default: 0 · At start: `/con`, Options > Video > Modern lighting (`modern_lighting`; on in the Graphics preset's Ultra level) · Applies: live (rebuilds mesh.fx and terrain.fx)</sub> |
 | `ren_ModernSun`<br>`ren_ModernSky`<br>`ren_ModernExposure`<br>`ren_ModernReflection` | Modern lighting: the sun's strength, the sky's strength, the exposure before the curve, the share of the highlight and reflection kept<br><sub>Default: 1.4 / 1.1 / 0.75 / 0.7 · At start: `/con` · Applies: live</sub> |
-| `ren_ModFonts` | 1 lets mods load their own fonts ([docs/MOD_FONTS.md](../MOD_FONTS.md))<br><sub>Default: 1 · At start: `/con` · Applies: next `LoadFont`</sub> |
+| `ren_ModFonts` | 1 lets mods load their own fonts ([docs/modding/MOD_FONTS.md](../modding/MOD_FONTS.md))<br><sub>Default: 1 · At start: `/con` · Applies: next `LoadFont`</sub> |
 | `ren_ParallelCull` | Mesh and decal view queries and fog-of-war circles collected on user workers<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_ParallelCullMinItems` | A view query with fewer entries than this under the spatial shards it reaches runs on the calling thread instead of the user workers, whose wake-up costs more than a small query's work<br><sub>Default: 1000 · At start: `/con` · Applies: each query</sub> |
 | `ren_PipelineList` | Vulkan and Direct3D 12: the pipelines a match draws with are built on worker threads from the first frame on, while the player is still in the menus, 2 to 8 at once by the number of processors, on Android one after the ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
