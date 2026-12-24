@@ -371,6 +371,7 @@ namespace
     }
   };
 
+  // Stopped before the end by `SIMULATE_Stop`.
   std::unique_ptr<SState> sState;
 
   [[nodiscard]] double SecondsSince(
