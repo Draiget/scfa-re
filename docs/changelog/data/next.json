@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "b77ede341c142bd4bec61f78eb162c58d7ff03b7",
+  "commit": "7edc02a831a6e2bd5faeddadb3b019beecd88f74",
   "areas": [
     {
       "name": "Speed",
@@ -498,6 +498,13 @@
           "text": "Large battles run smoother: each kind of particle effect is drawn in one go.",
           "commits": [
             "70662a7aa"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Closing a window in the launcher and the replay bar fading out no longer slow the interface's drawing.",
+          "commits": [
+            "7edc02a83"
           ]
         }
       ]
