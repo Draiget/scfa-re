@@ -99,7 +99,6 @@ namespace moho
         StringAnnotationTree mStringAnnotations;
       };
 
-
       /**
        * Initializes one technique with name text and three implementation lanes.
        */
@@ -170,6 +169,9 @@ namespace moho
      * tree sentinel when no exact match exists.
      */
     [[nodiscard]] TechniqueSet::iterator GetFidelityDefinitions(const Technique& technique);
+
+    /** Added in our engine implementation: whether `SetTechnique` finds a technique of this name. */
+    [[nodiscard]] bool HasTechnique(const char* techniqueName);
 
     /**
      * Selects one technique on the backing gal effect, using the current

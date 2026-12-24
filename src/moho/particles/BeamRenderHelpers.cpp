@@ -22,6 +22,7 @@
 #include "moho/render/camera/GeomCamera3.h"
 #include "moho/render/ID3DTextureSheet.h"
 #include "moho/render/d3d/CD3DDevice.h"
+#include "moho/render/d3d/CD3DEffectTechnique.h"
 #include "moho/render/d3d/RD3DTextureResource.h"
 #include "moho/render/d3d/ShaderVar.h"
 #include "moho/render/d3d/CD3DVertexFormat.h"
@@ -348,7 +349,7 @@ namespace moho
    * As above for a particle bucket, plus the drag flag as a canonical 4-byte shader integer (0 or 1), and the extra
    * `_REFRACT` suffix.
    */
-  void SParticleRenderBucket::SelectTechnique(
+  bool SParticleRenderBucket::SelectTechnique(
     const ParticleTechnique version
   ) const
   {
@@ -370,9 +371,17 @@ namespace moho
     }
 
     CD3DDevice* const device = D3D_GetDevice();
-    if (device != nullptr) {
-      device->SelectTechnique(techniqueName.c_str());
+    if (device == nullptr) {
+      return false;
     }
+    if (version == ParticleTechnique::Fours) {
+      CD3DEffect* const effect = device->GetCurEffect();
+      if (effect == nullptr || !effect->HasTechnique(techniqueName.c_str())) {
+        return false;
+      }
+    }
+    device->SelectTechnique(techniqueName.c_str());
+    return true;
   }
 
   /**

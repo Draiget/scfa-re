@@ -52,7 +52,8 @@ namespace moho
   // Four particles to an instance (`ren_ParticleFours`): for every technique with WorldVS or WorldVSAlign, a
   // `<name>_X4` twin whose vertex shader reads four particles at once (vertex format 25) and draws the one its corner
   // names. The low-resolution twins get none: their passes draw buffer by buffer. Goes on top of the patch above or on
-  // the original text; returns the number of twins, 0 with the text untouched when it lacks either shader.
+  // the original text; returns the number of twins, 0 with the text untouched when it lacks either shader or they take
+  // other parameters than FAF's. A technique with several passes or another vertex shader gets none.
   int AddParticleFours(std::string& source);
 
   // The lifetime of what fills a run up to a multiple of four: `WorldVSFour` draws nothing for it.

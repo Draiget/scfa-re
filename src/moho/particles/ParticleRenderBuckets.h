@@ -60,9 +60,9 @@ namespace moho
   {
     /**
      * Publishes this bucket's drag flag and two textures to their shader variables, then selects `tag` + the blend-mode
-     * suffix as the active technique.
+     * suffix as the active technique. False when that has no `Fours` version, as a mod's effect may lack some.
      */
-    void SelectTechnique(ParticleTechnique version) const;
+    bool SelectTechnique(ParticleTechnique version) const;
 
     bool dragEnabled = false; // SWorldParticle::mDragEnabled
     CParticleTexture::TextureResourceHandle texture0;

@@ -47,7 +47,11 @@ float4x4 WorldToProjection;
 struct WORLD_OUTPUT {
    float4 mPos  : POSITION;
 };
-WORLD_OUTPUT WorldVS(float2 Corner : POSITION0, float2 Size: TEXCOORD0, uniform bool inAnimTexture, uniform bool inFlat)
+WORLD_OUTPUT WorldVS(float2 Corner : POSITION0, float4 Pos: POSITION1, float2 Size: TEXCOORD0,
+	float4 Velocity: TEXCOORD1, float3 Acceleration: TEXCOORD2,
+    float4 inTime : TEXCOORD3, float3 inTexOffset : TEXCOORD4, float3 dragCoeff : TEXCOORD5, uniform bool inAnimTexture,
+    uniform bool inFlat
+)
 {
     WORLD_OUTPUT Out = (WORLD_OUTPUT)0;
     float t = 0;
@@ -56,7 +60,11 @@ WORLD_OUTPUT WorldVS(float2 Corner : POSITION0, float2 Size: TEXCOORD0, uniform 
 		pos += float3(Corner, 0) * (Size.x + (Size.y * t));
     return Out;
 }
-WORLD_OUTPUT WorldVSAlign(float2 Corner : POSITION0, float2 Size: TEXCOORD0, uniform bool inAnimTexture, uniform bool nomovement)
+WORLD_OUTPUT WorldVSAlign(float2 Corner : POSITION0, float4 Pos: POSITION1, float2 Size: TEXCOORD0,
+	float4 Velocity: TEXCOORD1, float3 Acceleration: TEXCOORD2,
+    float4 inTime : TEXCOORD3, float3 inTexOffset : TEXCOORD4, float3 dragCoeff : TEXCOORD5, uniform bool inAnimTexture,
+    uniform bool nomovement
+)
 {
     WORLD_OUTPUT Out = (WORLD_OUTPUT)0;
     float t = 0;
@@ -276,6 +284,45 @@ TEST(
   const std::string untouched = other;
   EXPECT_EQ(moho::AddParticleFours(other), 0);
   EXPECT_EQ(other, untouched);
+}
+
+// A mod's own particle.fx: what the twins couldn't draw right gets none and is drawn one particle to an instance.
+TEST(
+  ParticleEffectPatch,
+  FoursLeaveOutWhatTheyCannotDraw
+)
+{
+  const auto with = [](const std::string& from, const std::string& to) {
+    std::string text = kMinimal;
+    const std::size_t at = text.find(from);
+    EXPECT_NE(at, std::string::npos) << from;
+    return at != std::string::npos ? text.replace(at, from.size(), to) : text;
+  };
+  const int all = static_cast<int>(Count(kMinimal, "\ntechnique "));
+
+  // Other parameters, one more or of another type: no twins at all, and the text as it was.
+  for (std::string text :
+       {with("uniform bool inFlat\n", "uniform bool inFlat,\n    uniform float scale\n"),
+        with("float2 Size: TEXCOORD0", "float3 Size: TEXCOORD0"),
+        with("float3 dragCoeff : TEXCOORD5", "float3 dragCoeff : TEXCOORD6")}) {
+    const std::string untouched = text;
+    EXPECT_EQ(moho::AddParticleFours(text), 0);
+    EXPECT_EQ(text, untouched);
+  }
+
+  // Another vertex shader, also one whose name only ends like ours: the others have their twins.
+  std::string other = with("compile vs_1_1 WorldVS(false,false)", "compile vs_1_1 MyWorldVS(false,false)");
+  EXPECT_EQ(moho::AddParticleFours(other), all - 1);
+  EXPECT_EQ(Count(other, "technique TRamp_ADD_X4"), 0U);
+  EXPECT_EQ(Count(other, "MyWorldVSFour"), 0U);
+
+  // A second pass, which would go on reading one particle to an instance.
+  std::string passes = with(
+    "technique TRamp_ADD\n{\n",
+    "technique TRamp_ADD\n{\n\tpass P1 { VertexShader = compile vs_1_1 WorldVS(false,false); }\n"
+  );
+  EXPECT_EQ(moho::AddParticleFours(passes), all - 1);
+  EXPECT_EQ(Count(passes, "technique TRamp_ADD_X4"), 0U);
 }
 
 TEST(

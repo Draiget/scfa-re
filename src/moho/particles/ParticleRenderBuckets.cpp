@@ -1093,12 +1093,12 @@ namespace moho
         CheckGatheredRun(*store, found->second, bucket);
       }
       if (store->inFours) {
-        bucket.SelectTechnique(ParticleTechnique::Fours);
-        return store->fours.Render(store->buffer, found->second.first, found->second.count);
+        return bucket.SelectTechnique(ParticleTechnique::Fours) &&
+          store->fours.Render(store->buffer, found->second.first, found->second.count);
       }
       for (const SParticleRenderWorkItem* const workItem : bucket.activeWorkItems) {
         if (workItem != nullptr && workItem->mParticleBuffer != nullptr) {
-          bucket.SelectTechnique(ParticleTechnique::Plain);
+          (void)bucket.SelectTechnique(ParticleTechnique::Plain);
           static_cast<ParticleBuffer*>(workItem->mParticleBuffer)
             ->RenderInstances(
               store->buffer, static_cast<int>(found->second.count), static_cast<int>(found->second.first)
@@ -1310,7 +1310,7 @@ namespace moho
     if (pass == ParticleDrawPass::Normal && ParticleBatchActive() && DrawParticleBucketGathered(bucket)) {
       return;
     }
-    bucket.SelectTechnique(
+    (void)bucket.SelectTechnique(
       pass == ParticleDrawPass::LowResolution ? ParticleTechnique::LowResolution : ParticleTechnique::Plain
     );
     if (pass == ParticleDrawPass::SmallOnly) {

@@ -535,6 +535,56 @@ technique LRComposite
       return softened;
     }
 
+    /** The types and semantics of the parameters of `shader`, without their names: `float2 :POSITION0;...`. */
+    std::string ParameterKinds(
+      const std::string_view source,
+      const std::string_view shader
+    )
+    {
+      const std::string opening = "WORLD_OUTPUT " + std::string(shader) + "(";
+      const std::size_t begin = source.find(opening);
+      const std::size_t end = begin != std::string_view::npos ? source.find(')', begin) : begin;
+      if (end == std::string_view::npos) {
+        return {};
+      }
+      std::string kinds;
+      std::string word;
+      std::string held; // a declaration's last word so far: its name when nothing follows it
+      bool semantic = false;
+      for (const char c : std::string(source.substr(begin + opening.size(), end - begin - opening.size())) + ",") {
+        if (c != ' ' && c != '\t' && c != '\r' && c != '\n' && c != ':' && c != ',') {
+          word += c;
+          continue;
+        }
+        if (!word.empty() && semantic) {
+          kinds += word;
+        } else if (!word.empty()) {
+          kinds += held.empty() ? "" : held + " ";
+          held = word;
+        }
+        word.clear();
+        if (c == ':') {
+          semantic = true;
+          kinds += ":";
+        } else if (c == ',') {
+          semantic = false;
+          held.clear();
+          kinds += ";";
+        }
+      }
+      return kinds;
+    }
+
+    /** Where `body` compiles `shader`, as a whole word; npos when it doesn't. */
+    std::size_t FindShaderCall(
+      const std::string_view body,
+      const std::string_view shader
+    )
+    {
+      const std::size_t at = body.find(" " + std::string(shader) + "(");
+      return at != std::string_view::npos ? at + 1U : at;
+    }
+
     /** `WorldVS` and `WorldVSAlign` for four particles to an instance; `flag` is the second uniform's name there. */
     std::string FourShader(
       const std::string_view shader,
@@ -605,16 +655,23 @@ technique LRComposite
     std::string& source
   )
   {
-    if (!source.contains("WORLD_OUTPUT WorldVS(") || !source.contains("WORLD_OUTPUT WorldVSAlign(")) {
+    // What the twins hand on. A mod's file whose shaders take something else is left alone: not every backend would
+    // notice at its build that they don't compile.
+    constexpr std::string_view kParameters =
+      "float2 :POSITION0;float4 :POSITION1;float2 :TEXCOORD0;float4 :TEXCOORD1;float3 :TEXCOORD2;float4 :TEXCOORD3;"
+      "float3 :TEXCOORD4;float3 :TEXCOORD5;uniform bool ;uniform bool ;";
+    if (ParameterKinds(source, "WorldVS") != kParameters || ParameterKinds(source, "WorldVSAlign") != kParameters) {
       return 0;
     }
     std::string twins;
     int count = 0;
     for (const Technique& technique : FindTechniques(source)) {
       std::string body = source.substr(technique.open, technique.close - technique.open + 1U);
-      const std::string_view shader = body.contains("WorldVSAlign(") ? "WorldVSAlign" : "WorldVS";
-      const std::size_t call = body.find(std::string(shader) + "(");
-      if (call == std::string::npos || technique.name.ends_with("_LR")) {
+      const std::string_view shader =
+        FindShaderCall(body, "WorldVSAlign") != std::string::npos ? "WorldVSAlign" : "WorldVS";
+      const std::size_t call = FindShaderCall(body, shader);
+      const bool onePass = body.find("VertexShader") == body.rfind("VertexShader");
+      if (call == std::string::npos || !onePass || technique.name.ends_with("_LR")) {
         continue;
       }
       body.insert(call + shader.size(), "Four");

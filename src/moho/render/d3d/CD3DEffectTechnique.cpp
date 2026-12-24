@@ -2436,6 +2436,14 @@ technique EditorMeshFill
     return mTechniques.find(technique);
   }
 
+  bool CD3DEffect::HasTechnique(
+    const char* const techniqueName
+  )
+  {
+    const fa::string name(techniqueName, std::char_traits<char>::length(techniqueName));
+    return GetFidelityDefinitions(Technique(name)) != mTechniques.end();
+  }
+
   /**
    * Queries the current effect for valid techniques and appends their names.
    */
