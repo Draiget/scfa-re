@@ -170,6 +170,7 @@ namespace moho
       std::vector<Emitter>& needed
     )
     {
+      mBoxMargin = 0.0f;
       if (!Lay(emitters)) {
         needed = emitters;
         return;
@@ -187,6 +188,22 @@ namespace moho
       for (const auto& [key, index] : mChosen) {
         needed.push_back(emitters[index]);
       }
+      if (needed.size() < emitters.size()) {
+        for (const Emitter& emitter : emitters) {
+          mBoxMargin = std::max({mBoxMargin, 2.0f * emitter.mPrevious.Radius, 2.0f * emitter.mCurrent.Radius});
+        }
+      }
+    }
+
+    /**
+     * How much further the camera's box has to reach on each side after `Reduce`. The pass draws only circles that meet
+     * the box, which holds the ground in view: a tall unit's top or the water at the screen's edge is outside it. A
+     * circle left out may have met the box where the one that covers such a place doesn't. The place is at most the
+     * circle's width away from the box.
+     */
+    [[nodiscard]] float BoxMargin() const
+    {
+      return mBoxMargin;
     }
 
   private:
@@ -333,5 +350,6 @@ namespace moho
     float mTop = 0.0f;
     float mPerUnit = 1.0f;
     int mUsedRows = 0;
+    float mBoxMargin = 0.0f;
   };
 } // namespace moho

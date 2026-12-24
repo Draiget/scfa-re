@@ -113,6 +113,30 @@ namespace
     }
   }
 
+  /// The part of the map the camera's box holds, and whether the emitter's circle meets it, as the shader asks.
+  struct Box
+  {
+    Place center;
+    Place extent;
+  };
+
+  [[nodiscard]] bool Meets(
+    const Emitter& emitter,
+    const float moment,
+    const Box& box,
+    const float margin
+  )
+  {
+    const auto between = [&](const float from, const float to) {
+      return from + (to - from) * moment;
+    };
+    const float x = std::abs(between(emitter.mPrevious.Center.x, emitter.mCurrent.Center.x) - box.center.x);
+    const float z = std::abs(between(emitter.mPrevious.Center.y, emitter.mCurrent.Center.y) - box.center.y);
+    const float outX = std::fmax(x - box.extent.x - margin, 0.0f);
+    const float outZ = std::fmax(z - box.extent.y - margin, 0.0f);
+    return std::sqrt(outX * outX + outZ * outZ) <= between(emitter.mPrevious.Radius, emitter.mCurrent.Radius);
+  }
+
   TEST(
     VisionCover,
     AnArmyThatStandsTogetherNeedsFewCircles
@@ -158,6 +182,63 @@ namespace
         return;
       }
     }
+  }
+
+  // A tall unit's top at the screen's edge is outside the box of the ground in view. What a circle that meets the box
+  // showed there, one of those left has to show, and it has to meet the box that `BoxMargin` widens.
+  TEST(
+    VisionCover,
+    WhatIsLeftIsDrawnAtTheEdgeOfTheView
+  )
+  {
+    std::mt19937 random(11U);
+    std::uniform_real_distribution<float> share(0.0f, 1.0f);
+    int withoutMargin = 0;
+    for (int round = 0; round < 40; ++round) {
+      std::vector<Emitter> emitters;
+      for (int unit = 0; unit < 300; ++unit) {
+        const Circle from{{200.0f * share(random), 200.0f * share(random)}, 15.0f + 25.0f * share(random)};
+        Emitter emitter{from, from};
+        emitter.mCurrent.Center.x += 4.0f * (share(random) - 0.5f);
+        emitters.push_back(emitter);
+      }
+      moho::VisionCover cover;
+      std::vector<Emitter> needed;
+      cover.Reduce(emitters, needed);
+      ASSERT_LT(needed.size(), emitters.size());
+      const Box box{{100.0f, 100.0f}, {20.0f + 30.0f * share(random), 20.0f + 30.0f * share(random)}};
+      for (int sample = 0; sample < 2000; ++sample) {
+        const float moment = share(random);
+        const Place place{200.0f * share(random), 200.0f * share(random)};
+        const auto shown = [&](const std::vector<Emitter>& circles, const float margin, const float grow) {
+          for (const Emitter& emitter : circles) {
+            if (Meets(emitter, moment, box, margin) && Sees(emitter, moment, place, grow)) {
+              return true;
+            }
+          }
+          return false;
+        };
+        if (!shown(emitters, 0.0f, 0.0f)) {
+          continue;
+        }
+        ASSERT_TRUE(shown(needed, cover.BoxMargin(), 0.002f)) << place.x << ", " << place.y << " at " << moment;
+        withoutMargin += shown(needed, 0.0f, 0.002f) ? 0 : 1;
+      }
+    }
+    EXPECT_GT(withoutMargin, 0) << "the places don't try the margin";
+  }
+
+  // Nothing is left out, so nothing more is drawn.
+  TEST(
+    VisionCover,
+    TheViewStaysAsItIsWhereAllCirclesAreKept
+  )
+  {
+    moho::VisionCover cover;
+    std::vector<Emitter> needed;
+    cover.Reduce(std::vector<Emitter>{Still(0.0f, 0.0f, 20.0f), Still(100.0f, 0.0f, 20.0f)}, needed);
+    EXPECT_EQ(needed.size(), 2U);
+    EXPECT_EQ(cover.BoxMargin(), 0.0f);
   }
 
   TEST(

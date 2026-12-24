@@ -396,8 +396,9 @@ namespace
     constants.projection = camera.projection;
     constants.boxCenter[0] = box.Center.x;
     constants.boxCenter[1] = box.Center.y;
-    constants.boxExtent[0] = box.Extent[0];
-    constants.boxExtent[1] = box.Extent[1];
+    const float margin = mReduced ? mCover.BoxMargin() : 0.0f;
+    constants.boxExtent[0] = box.Extent[0] + margin;
+    constants.boxExtent[1] = box.Extent[1] + margin;
     constants.interpolant = interpolant;
 
     scfa::gal::GpuDrawCall call{};
