@@ -609,6 +609,8 @@ namespace moho
     void ExitAtTickIfAsked();
     void TickBeatUnits(const SSyncData& beat);
     void UpdateOrphansAndVisibility();
+    /** Added in our engine implementation: every entity, those the sim is done with included, and every order. */
+    void DeleteEntitiesAndOrders();
 
   public:
     Broadcaster<SSelectionEvent> mSelectionBroadcaster;
