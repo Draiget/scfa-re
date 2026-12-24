@@ -7,6 +7,7 @@ local Dragger = import('/lua/maui/dragger.lua').Dragger
 local Group = import('/lua/maui/group.lua').Group
 local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
 local UIUtil = import('/lua/ui/uiutil.lua')
+local WrapText = import('/lua/maui/text.lua').WrapText
 local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 local Frame = import('/scfa/modules/lua/ui/remaster/frame.lua')
 local Glass = import('/scfa/modules/lua/ui/remaster/glass.lua')
@@ -75,6 +76,11 @@ local function Build(parent, W, H, title, win, o)
     canvas.Picture(win.fixed, (W - wide) / 2 - 4, 29, wide + 8, 18, 5, 'wtitle' .. title, function()
         return P.HoloTitle(T, W / 2, 47 - kTitle * 0.34, wide, half)
     end)
+    if o.stay then
+        cover.Close = function() end
+        UIUtil.MakeInputModal(root, function() win.Enter() end, function() end)
+        return root
+    end
     -- the cross at the top right
     local looks = {}
     for i, color in { T.arrow, 'ffffff' } do
@@ -212,15 +218,70 @@ local function Parts(win)
         end)
         return { area = area, At = At, Set = Set }
     end
+
+    --- `text` in lines at most `wide` design pixels long, in the font of the text control `sample`.
+    function win.Wrap(text, wide, sample)
+        return WrapText(text or '', wide * px, function(line) return sample:GetStringAdvance(line) end)
+    end
+
+    --- `text` over several lines `step` apart in the list `parts`, the first one's baseline at y; what doesn't fit into
+    --- `most` lines ends in dots. Returns the baseline after the last.
+    function win.Words(parts, x, y, wide, text, size, color, step, most, face)
+        local first = canvas.Text(parts, x, y, '', size, color, face)
+        local lines = win.Wrap(text, wide, first)
+        local count = table.getn(lines)
+        for i = 1, math.min(count, most) do
+            local control = i == 1 and first or canvas.Text(parts, x, y + (i - 1) * step, '', size, color, face)
+            control:SetText(lines[i])
+            if i == most and count > most then
+                win.Fit(control, lines[i] .. ' ' .. lines[i + 1], wide)
+            end
+        end
+        return y + math.max(1, math.min(count, most)) * step
+    end
+
+    --- A list in the box x, y, w, h of the list `parts` that scrolls (glass.lua ScrollArea). Every item is a table with
+    --- its height `h`; `paint(canvas, shown, item, y)` adds its parts to `shown` with its top at y, on the canvas that
+    --- moves with the list. Returns Set(items, keep), which starts at the top unless `keep`, and Bring(item).
+    function win.List(parts, x, y, w, h, paint)
+        local list = { items = {} }
+        local shown = {}
+        canvas.Picture(parts, x - 2, y - 2, w + 4, h + 4, 2, 'wlist', function()
+            return '<path d="' .. P.Box(x, y, w, h, 8) .. '" fill="#04080a" fill-opacity=".62" stroke="#' .. T.dim ..
+                '" stroke-opacity=".4"/>'
+        end)
+        list.scroll = canvas.ScrollArea(parts, x + 2, y + 3, w - 4, h - 6, 3, {
+            wheelStep = 96, consumeWheel = true, bar = { bx = x + w - 9, b0 = y + 10, bh = h - 20 },
+        })
+        function list.Set(items, keep)
+            win.Later(function()
+                list.items = items
+                canvas.Clear(shown)
+                local at = 4
+                for _, item in items do
+                    item.at = at
+                    paint(list.scroll.canvas, shown, item, y + 3 + at)
+                    at = at + item.h
+                end
+                list.scroll:SetContentHeight(at + 4, not keep)
+            end)
+        end
+        --- Scrolls so that `item` is in view.
+        function list.Bring(item)
+            list.scroll:EnsureVisible(item.at - 4, item.h + 8)
+        end
+        return list
+    end
 end
 
 --- Opens a window of `W` x `H` design pixels over `parent` with `title`. `o.onEnter()` runs on Enter, `o.onCancel()` once
---- when the player leaves it (Esc, the cross, win.Cancel()), `o.dim` is the cover's colour, `o.name` the root's name.
+--- when the player leaves it (Esc, the cross, win.Cancel()), `o.dim` is the cover's colour, `o.name` the root's name;
+--- `o.stay` leaves the cross out and Esc does nothing.
 --- Returns the window: `root`, `panel`, `canvas`, `fixed` (a list for parts that stay), and
 ---   Cancel()        leaves it as Esc does
 ---   Close(done)     fades it out, then destroys it and calls `done`; a second call does nothing
 ---   Later(paint)    runs `paint`, which adds parts after the window was opened (they keep its scale)
----   Head, Switch, Slider  parts most windows have (above)
+---   Head, Switch, Slider, Words, List  parts most windows have (above)
 ---   OnWheel(event)  set by the caller: a wheel turn no part of the window used
 function Open(parent, W, H, title, o)
     o = o or {}

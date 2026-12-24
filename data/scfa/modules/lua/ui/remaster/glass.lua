@@ -48,6 +48,15 @@ function Argb(rgb, alpha)
     return string.format('%02x', math.floor(math.max(0, math.min(1, alpha or 1)) * 255 + 0.5)) .. rgb
 end
 
+-- The updated look's own face while the look is on, else nil. A look switch lays the panels out before the skin's fonts
+-- change, so UIUtil's would still be the original look's there.
+local function LookFont(bold)
+    if import('/scfa/modules/lua/ui/remaster/remaster.lua').Enabled() and DiskGetFileInfo('/scfa/fonts/Exo2-SemiBold.ttf') then
+        return bold and 'Exo 2 Bold' or 'Exo 2 SemiBold'
+    end
+    return nil
+end
+
 --- Unhooks a text made in the skin's font (UIUtil.bodyFont and the others are lazy values) before it is destroyed:
 --- its font stops listening, so the next skin change doesn't reach a destroyed text (and stop there).
 function Detach(control)
@@ -153,7 +162,7 @@ function Canvas(panel, skin, opts)
     -- A text whose baseline is at x, y; `align` 'middle' or 'end' puts its middle or end there. `face` true: bold;
     -- 'title': the game's own title face, which the design gives the title, the tabs and the buttons.
     local function Text(list, x, y, text, size, color, face, align, d)
-        local font = face == 'title' and TitleFont or (face and UIUtil.titleFont or UIUtil.bodyFont)
+        local font = face == 'title' and TitleFont or LookFont(face) or (face and UIUtil.titleFont or UIUtil.bodyFont)
         -- the font's value, not the skin's lazy font: the canvas is drawn again on a look switch, and a linked text
         -- that is gone would stop the next skin change half way
         if type(font) ~= 'string' then
