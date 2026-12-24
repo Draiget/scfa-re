@@ -337,9 +337,6 @@ Runs:      Without a word it says whether the hook is there and what it does.
 Arguments: install    writes the hook
            uninstall  deletes it
            SCFA_HOOKS=off in the environment lets one push pass without it.
-           SCFA_HOOK_MINUTES=<n> there stops `check --quick` after n minutes,
-           20 without it: the push then goes on, and a line says that
-           nothing is known about the change.
 Example:   scfa hooks install
 Time:      Seconds; then, at each push, as long as `check --quick`.
 Results:   The name of the file it wrote or deleted.

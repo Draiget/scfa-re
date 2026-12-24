@@ -33,6 +33,7 @@ Write the command that you want to run, such as `play release with 947`")
 set(SCFA_WITHOUT_path "it is about the terminal, not about the code. Leave them out")
 set(SCFA_WITHOUT_setup "it is about this computer, not about the code. Leave them out")
 set(SCFA_WITHOUT_health "it is about this computer, not about the code. Leave them out")
+set(SCFA_WITHOUT_hooks "it is about what you push from this checkout, not about their code. Leave them out")
 set(SCFA_WITHOUT_format "it changes your own files. To look at those of pull requests: `check with 947`")
 set(SCFA_WITHOUT_clean "by itself it removes the folder of the pull requests too. For one build of it, use the `scfa` in \
 that folder")

@@ -20,9 +20,6 @@
 # Arguments: install    writes the hook
 #            uninstall  deletes it
 #            SCFA_HOOKS=off in the environment lets one push pass without it.
-#            SCFA_HOOK_MINUTES=<n> there stops `check --quick` after n minutes,
-#            20 without it: the push then goes on, and a line says that
-#            nothing is known about the change.
 # Example:   scfa hooks install
 # Time:      Seconds; then, at each push, as long as `check --quick`.
 # Results:   The name of the file it wrote or deleted.
@@ -92,7 +89,7 @@ function(scfa_hooks_install)
     file(CHMOD "${file}" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ
       WORLD_EXECUTE)
     scfa_print("git runs it before each push: `${SCFA_COMMAND} check --quick` for the commit that this folder holds. \
-It is no proof for a merge. `${SCFA_COMMAND} hooks uninstall` deletes it; SCFA_HOOKS=off lets one push pass.")
+It is no proof for a merge. `${SCFA_COMMAND_ALONE} hooks uninstall` deletes it; SCFA_HOOKS=off lets one push pass.")
   endif()
 endfunction()
 
@@ -164,20 +161,10 @@ function(scfa_hooks_pre_push)
       list(LENGTH untracked count)
       scfa_print("Files here that are not in git: ${count}. The check has them, and the push has not.")
     endif()
-    # A check that does not end would hold the push. After the limit it is stopped and the push goes on, with a
-    # line that says that nothing is known. SCFA_HOOK_MINUTES sets another limit.
-    set(minutes 20)
-    if("$ENV{SCFA_HOOK_MINUTES}" MATCHES "^[1-9][0-9]*$")
-      set(minutes "$ENV{SCFA_HOOK_MINUTES}")
-    endif()
-    math(EXPR seconds "${minutes} * 60")
-    scfa_print("> ${SCFA_COMMAND} check --quick")
-    execute_process(COMMAND "${CMAKE_COMMAND}" -P cmake/launch/scfa.cmake -- check --quick
-      WORKING_DIRECTORY "${SCFA_ROOT}" RESULT_VARIABLE status TIMEOUT ${seconds})
-    if(status MATCHES "timeout")
-      message("\nIncomplete: check --quick did not end in ${minutes} minutes and was stopped, so nothing says whether \
-this change passes. The push goes on. ${SCFA_COMMAND} check --quick runs it without a limit.")
-    elseif(NOT status EQUAL 0)
+    # No limit on its time, as for every command: Ctrl+C ends the check and the push with it, and SCFA_HOOKS=off
+    # pushes without one.
+    scfa_try(status cmake -P cmake/launch/scfa.cmake -- check --quick)
+    if(NOT status EQUAL 0)
       message("\nThe push stops here. Once without the hook: SCFA_HOOKS=off git push")
       scfa_exit(1)
     endif()
@@ -190,12 +177,12 @@ function(scfa_hooks)
     scfa_hook_state(state "${file}")
     if(state STREQUAL "ours")
       scfa_print("Installed: ${file}. Before each push it runs `${SCFA_COMMAND} check --quick` for the commit that \
-this folder holds, and prints the plan of any other. To delete it: ${SCFA_COMMAND} hooks uninstall")
+this folder holds, and prints the plan of any other. To delete it: ${SCFA_COMMAND_ALONE} hooks uninstall")
     elseif(state STREQUAL "other")
-      scfa_print("Not installed. ${file} is a hook of yours; `${SCFA_COMMAND} hooks install` says how it can run \
+      scfa_print("Not installed. ${file} is a hook of yours; `${SCFA_COMMAND_ALONE} hooks install` says how it can run \
 this one too.")
     else()
-      scfa_print("Not installed. `${SCFA_COMMAND} hooks install` has git run `${SCFA_COMMAND} check --quick` before \
+      scfa_print("Not installed. `${SCFA_COMMAND_ALONE} hooks install` has git run `${SCFA_COMMAND} check --quick` before \
 each push; it is local help and no proof for a merge.")
     endif()
   elseif(ARGC EQUAL 1 AND ARGV0 STREQUAL "install")
