@@ -28,7 +28,7 @@ The game sets no resolution and no refresh rate on macOS. A mode there belongs t
 - **Render resolution** applies to that picture: 75 % of a 2560x1440 picture. On Automatic the smaller of the two is drawn.
 - The interface is drawn at the display's size, sharp, and so smaller than on a display switched to a low resolution. UI Scale, or matching the display's scale, sets its size.
 - The list has each size once, without a refresh rate: frames follow the display's present one.
-- The size the display has now is always in the list, also when macOS lists no such mode, as with one that BetterDisplay or a virtual display makes. The list is made anew when a display or its mode changes while the game runs, and, with Display on Automatic, when the main window moves to another display. A size chosen on the open options screen but not applied yet stays listed through such a rebuild until it is applied or the dialog is cancelled; nothing is saved by a rebuild. The resolution the profile holds stays in it, on every system, the old default key among them: on macOS with one head it is listed as `Borderless window (old default)`, beside the real 1024x768 (above).
+- The size the display has now is always in the list, also when macOS lists no such mode, as with one that BetterDisplay or a virtual display makes. The list is made anew when a display or its mode changes while the game runs, and, with Display on Automatic, when the main window moves to another display. The resolution the profile holds stays in it, on every system, the old default key among them: on macOS with one head it is listed as `Borderless window (old default)`, beside the real 1024x768 (above).
 
 `tests/platform/DisplayModeRuleTests.cpp` fails when other code gives a display a mode, or when `SetFullscreenMode` could on macOS. On Windows and Linux a resolution below the display's still switches it ([#879](https://github.com/Draiget/scfa-re/issues/879)); the mode comes back when the window leaves full screen.
 
@@ -43,7 +43,7 @@ The game sets no resolution and no refresh rate on macOS. A mode there belongs t
 | `/position <x> <y>` | a window's frame position in screen coordinates; for full screen, the display that holds the point (when `/monitor` is not given) |
 | `/adapter <n>` | the graphics card by its index in the renderer's own list; overrides the Graphics card option |
 
-A switch that sets the mode (`/windowed`, `/fullscreen`, `/borderless`) shows as "Command line override" in Primary Adapter; Alt+Enter still switches, for that session only. Reset under an override keeps the profile's saved mode on macOS.
+A switch that sets the mode (`/windowed`, `/fullscreen`, `/borderless`) shows as "Command line override" in Primary Adapter; Alt+Enter still switches, for that session only.
 
 Console: `SC_Display <n>` does what the Display option does; `SC_PrimaryAdapter borderless|windowed|<w>,<h>,<hz>` what Primary Adapter does. On macOS with one head the key `1024,768,60` is Borderless window at the console as everywhere (above), so that size cannot be asked for by that key there; `SC_PrimaryAdapter 1024,768,0` still asks for the 1024x768 picture, and `/fullscreen 1024 768` at startup still gives it.
 

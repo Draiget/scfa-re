@@ -325,13 +325,14 @@ namespace
     EXPECT_EQ(unheld[1].width, 1024);
     EXPECT_EQ(unheld[1].refreshHz, 0); // no old-key row where the profile does not hold it
 
-    // A held key of the size under another rate keeps its row; the old key stands beside it.
+    // A profile holding the size under another rate (`1024,768,75`) is no fault: production passes that held
+    // size as the chosen one and no old key beside it (the old key's row is only for the exact `1024,768,60`
+    // text, `StartupClientHelpers.cpp`), so its row stands under its own rate.
     const std::vector<DisplayMode> otherRate = platform::window::WithSizeRowRate(
-      platform::window::PictureSizes(modes, {1024, 768, 75}), 1024, 768, 0, {1024, 768, 60}
+      platform::window::PictureSizes(modes, {1024, 768, 75}), 1024, 768, 0, {}
     );
-    ASSERT_EQ(otherRate.size(), 3U);
+    ASSERT_EQ(otherRate.size(), 2U);
     EXPECT_EQ(otherRate[1].refreshHz, 75);
-    EXPECT_EQ(otherRate[2].refreshHz, 60);
 
     // A size the display does not offer is not listed for its own sake, and a held key puts both rows in.
     const std::vector<DisplayMode> absent = platform::window::WithSizeRowRate(

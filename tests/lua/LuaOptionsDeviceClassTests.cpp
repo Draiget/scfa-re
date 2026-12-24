@@ -79,7 +79,7 @@ namespace
           return current
         end
         function SetValue() end
-        function SetCustomData(key, custom, default) optionItemMap[key].default = default capturedCustom = custom end
+        function SetCustomData(key, custom, default) optionItemMap[key].default = default end
         -- The engine (RenderFeatures.cpp): two registered entries and the options that start by the class.
         api, class, olderProfile = 'vulkan', 'low', 'medium'
         local starting = {
@@ -170,30 +170,6 @@ namespace
     Run("class = 'lowest' SetCustomData('fidelity', {}, 1)");
     EXPECT_EQ(Num("return optionItemMap.fidelity.default"), 0.0);
     EXPECT_EQ(Str("return Held()"), "0 fps60 false false 0");
-  }
-
-  // A size chosen on the open options screen but not applied yet stays listed when the list is made anew
-  // (a display changed under the dialog), until Apply or a fresh opening: the rebuild itself saves nothing.
-  TEST_F(
-    LuaOptionsDeviceClass,
-    ARebuiltListKeepsTheChosenButUnappliedSize
-  )
-  {
-    Run("SetValue('primary_adapter', '2560,1440,60')");
-    Run(
-      "SetCustomData('primary_adapter', { states = { { text = '1920x1080', key = '1920,1080,60' }, "
-      "{ text = 'Borderless', key = 'borderless' } } }, 'borderless')"
-    );
-    EXPECT_EQ(Str("return capturedCustom.states[3].key"), "2560,1440,60");
-    EXPECT_EQ(Str("return capturedCustom.states[3].text"), "2560x1440");
-    Run("SetCustomData('primary_adapter', capturedCustom, 'borderless')");
-    EXPECT_EQ(Num("return #capturedCustom.states"), 3.0);
-    Run("Apply()");
-    Run("SetCustomData('primary_adapter', { states = {} }, 'borderless')");
-    EXPECT_EQ(Num("return #capturedCustom.states"), 0.0);
-    Run("SetValue('primary_adapter', '1280,800,60') ScfaClearPendingPrimaryAdapter()");
-    Run("SetCustomData('primary_adapter', { states = {} }, 'borderless')");
-    EXPECT_EQ(Num("return #capturedCustom.states"), 0.0);
   }
 
   // "Reset to defaults" reads the items' defaults.
