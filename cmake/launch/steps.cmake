@@ -1016,7 +1016,7 @@ endfunction()
 # game's files are looked for first, so that missing ones do not wait for the build.
 # Of an option given twice the game reads the first, so one added here would silently replace the player's: the log's
 # place is added only when the player named none. Any other option that a command adds must be marked "safe alone" in
-# https://github.com/Draiget/scfa-re/blob/master/docs/SWITCHES.md#options-in-a-network-game
+# https://github.com/Draiget/scfa-re/blob/master/docs/reference/SWITCHES.md#options-in-a-network-game
 # tests/launch/CommandRules.cpp fails otherwise.
 function(scfa_start_game profile launcher debugger)
   scfa_build_folder("${profile}" folder)

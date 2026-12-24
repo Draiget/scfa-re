@@ -11,11 +11,11 @@
 
 #include "platform/Process.h"
 
-// Added in our engine implementation (issue #720, docs/CARRIED_PLAYERS_MEASUREMENTS.md "A player's Windows PC as a
-// simulating one"): the simulating program a player's game runs beside itself. In a game where only some PCs simulate,
-// such a PC's game starts this program with the game's match; the program simulates in lockstep with the other
-// simulating PCs' programs and serves the players it carries, its own player's game window among them, which joins it
-// like any carried player. The program ends with the game.
+// Added in our engine implementation (issue #720, docs/measurements/CARRIED_PLAYERS_MEASUREMENTS.md "A player's Windows
+// PC as a simulating one"): the simulating program a player's game runs beside itself. In a game where only some PCs
+// simulate, such a PC's game starts this program with the game's match; the program simulates in lockstep with the
+// other simulating PCs' programs and serves the players it carries, its own player's game window among them, which
+// joins it like any carried player. The program ends with the game.
 
 namespace scfa::online
 {

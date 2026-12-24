@@ -9,7 +9,7 @@
 #   when it has no change or commit of a person.
 #   Why: it stands beside the person's own folders, and git would write over what is in it.
 #   Guard: https://github.com/Draiget/scfa-re/blob/master/tests/launch/with.cmake runs each case on small repositories.
-#   To change it: docs/COMMANDS.md, "Pull requests that are not merged yet"
+#   To change it: docs/development/COMMANDS.md, "Pull requests that are not merged yet"
 # GUARDED(behaviour): nothing of an author runs before the person named that author with --trust, once.
 #   Why: a pull request is code of a stranger, and a build alone runs it, with all rights of the person.
 #   Guard and how to change it: as above.

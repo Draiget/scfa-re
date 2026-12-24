@@ -1,5 +1,5 @@
 {
- "about": "The rows of docs/SWITCHES.md's tables.",
+ "about": "The rows of docs/reference/SWITCHES.md's tables.",
  "switches": [
   {
    "names": [
@@ -2159,7 +2159,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "A unit's bone pose update (its manipulators) runs on sim workers when every enabled manipulator is Rotate, Slide, Slave, Animation or Storage, none has a Lua waiter and the pose does not have exactly 11 bones (those allocate in the sim's order, see Reused addresses in [Retail replay parity](RETAIL_REPLAY_PARITY.md)); the inputs those read from the unit and its army (orientation, velocity, being built, storage) are copied when the job is queued. A reader of the pose waits for that unit's job; any engine call from Lua waits for all of them, a Lua collection and the end of task stage A close the batch. Other units update on the sim thread in their usual place (needs `sim_Workers` > 0)"
+   "text": "A unit's bone pose update (its manipulators) runs on sim workers when every enabled manipulator is Rotate, Slide, Slave, Animation or Storage, none has a Lua waiter and the pose does not have exactly 11 bones (those allocate in the sim's order, see Reused addresses in [Retail replay parity](../development/RETAIL_REPLAY_PARITY.md)); the inputs those read from the unit and its army (orientation, velocity, being built, storage) are copied when the job is queued. A reader of the pose waits for that unit's job; any engine call from Lua waits for all of them, a Lua collection and the end of task stage A close the batch. Other units update on the sim thread in their usual place (needs `sim_Workers` > 0)"
   },
   {
    "names": [
@@ -2327,7 +2327,31 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Reuses `CAniPose` double-buffer in-place when unique and not of exactly 11 bones, instead of allocating a new pose for the tick; how often that applies in a game has not been measured ([Simulation bottlenecks](RESEARCH_PERF_BOTTLENECKS.md)); bit-for-bit checksum identical to retail"
+   "text": "Reuses `CAniPose` double-buffer in-place when unique and not of exactly 11 bones, instead of allocating a new pose for the tick; how often that applies in a game has not been measured ([Simulation bottlenecks](../measurements/RESEARCH_PERF_BOTTLENECKS.md)); bit-for-bit checksum identical to retail"
+  },
+  {
+   "names": [
+    "sim_PoseSpare"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit: when someone else still holds the pose a unit's update retires (a client's sync data, a recon record), so that `sim_RecyclePose` cannot reuse it, the update writes the new pose into the pose retired one update earlier, once that one has no other holder, instead of allocating and copying a new pose; a pose is never written while anyone else holds it. The spare is released when the unit falls asleep (`sim_PoseSleep`) or gets new poses; a unit that stays awake keeps it (peak memory on an 8,000-unit scene with client data kept: 808 MB with the spare, 804 and 813 MB without); not for 11-bone poses; never saved (same results)"
+  },
+  {
+   "names": [
+    "sim_PoseSpareCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit check mode for `sim_PoseSpare` and `sim_RecyclePose`: every pose started in a reused object is compared with a newly made one (bones, flags, world transform, scale), and a difference is logged as `POSESPARE-CHECK`"
   },
   {
    "names": [
@@ -2483,7 +2507,7 @@
    "default": "300",
    "startup": "`/con`, and Options > Gameplay > Replay keyframe spacing",
    "applies": "live; the hidden copy (`replay_PrepareKeyframes`) takes it when a replay opens",
-   "text": "The replay viewer: ticks between the keyframes it keeps to move back to (300 is 30 seconds of game time), more when saves get slow, so that saving takes at most 5% of normal playback. On Android, where the viewer saves every keyframe itself, the next one also waits in real time, so the 5% hold at any speed, though never more than 3000 ticks apart ([REPLAY_VIEWER.md](REPLAY_VIEWER.md#where-keyframes-come-from)). 0: none, and moving back starts from the replay's beginning"
+   "text": "The replay viewer: ticks between the keyframes it keeps to move back to (300 is 30 seconds of game time), more when saves get slow, so that saving takes at most 5% of normal playback. On Android, where the viewer saves every keyframe itself, the next one also waits in real time, so the 5% hold at any speed, though never more than 3000 ticks apart ([REPLAY_VIEWER.md](../playing/REPLAY_VIEWER.md#where-keyframes-come-from)). 0: none, and moving back starts from the replay's beginning"
   },
   {
    "names": [
@@ -3305,7 +3329,7 @@
    "default": "0",
    "startup": "`/con`, game options (Queue Over Reclaim)",
    "applies": "live",
-   "text": "1: a building can be placed over a visible structure (finished or still being built) that one of your queued reclaim orders targets, so a misplaced factory, a power generator or an extractor can be queued to be replaced behind its reclaim. 0 (default) keeps every overlapping structure blocking placement, as retail. Works only in a lockstep game whose every player announces the `QueueOverReclaim` peer feature ([PEER_FEATURES.md](PEER_FEATURES.md)): alone, or with players all on builds that have it and `net_PeerFeatures` on; never in a server game. Client-only: it only changes the client's placement check, and the build is sent as an ordinary order, so replays and games with retail players stay in sync"
+   "text": "1: a building can be placed over a visible structure (finished or still being built) that one of your queued reclaim orders targets, so a misplaced factory, a power generator or an extractor can be queued to be replaced behind its reclaim. 0 (default) keeps every overlapping structure blocking placement, as retail. Works only in a lockstep game whose every player announces the `QueueOverReclaim` peer feature ([PEER_FEATURES.md](../modding/PEER_FEATURES.md)): alone, or with players all on builds that have it and `net_PeerFeatures` on; never in a server game. Client-only: it only changes the client's placement check, and the build is sent as an ordinary order, so replays and games with retail players stay in sync"
   },
   {
    "names": [
@@ -3425,7 +3449,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "next game",
-   "text": "Network sessions, when every player announces it (`net_PeerFeatures 1`, see [Peer features](PEER_FEATURES.md)): feeds `GetSimSpeed` the current beat's lag behind real time, and the display clock runs proportionally faster to catch up (or slower when ahead): 3% per beat of lag (`wld_SkewRateAdjustBase`), compounding, capped at 15% (`wld_SkewRateAdjustMax`), for at most `wld_SkewMaxLag` of lag. The log says whether it runs (`SkewClock: tick N correction ...`) (retail: always 0)"
+   "text": "Network sessions, when every player announces it (`net_PeerFeatures 1`, see [Peer features](../modding/PEER_FEATURES.md)): feeds `GetSimSpeed` the current beat's lag behind real time, and the display clock runs proportionally faster to catch up (or slower when ahead): 3% per beat of lag (`wld_SkewRateAdjustBase`), compounding, capped at 15% (`wld_SkewRateAdjustMax`), for at most `wld_SkewMaxLag` of lag. The log says whether it runs (`SkewClock: tick N correction ...`) (retail: always 0)"
   },
   {
    "names": [
@@ -3473,7 +3497,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "next game",
-   "text": "In network sessions the divergence is counted from the true game start, which is calculated the moment a peer's ready message arrives minus the one-way trip (half of the round trip minus the acknowledgement delay that peer announced: `FastAck` in [Peer features](PEER_FEATURES.md)). It requires `wld_SkewCorrection` to fix the difference, or just `wld_SkewLog` to measure it; 0 counts from this client's own first tick on screen, so whatever a screen started behind the others stays for the game"
+   "text": "In network sessions the divergence is counted from the true game start, which is calculated the moment a peer's ready message arrives minus the one-way trip (half of the round trip minus the acknowledgement delay that peer announced: `FastAck` in [Peer features](../modding/PEER_FEATURES.md)). It requires `wld_SkewCorrection` to fix the difference, or just `wld_SkewLog` to measure it; 0 counts from this client's own first tick on screen, so whatever a screen started behind the others stays for the game"
   },
   {
    "names": [
@@ -3625,7 +3649,7 @@
    "default": "0 (a phone or tablet, `ren_DeviceClass`: -1)",
    "startup": "`/con`",
    "applies": "at device creation",
-   "text": "Direct3D 12 and Vulkan on GPUs with inline ray queries (DXR 1.1 / `VK_KHR_ray_query`): whether the device sets ray tracing up. -1 it doesn't (a phone or tablet starts so: Samsung's Xclipse 920 driver took 12 to 84 s per shader with ray code), 0 decides from the device's class, 1 sets it up where the device can. The features that trace (`ren_RayWaterReflections`, `ren_RayAo`, `ren_RayBounce`) have their own switches; the ray-traced scene is built only while one of them is on (`RayScene::Active`). Sun shadows always come from the shadow map: ray-traced sun shadows were removed (they cost 1 to 5 ms hard and 5 to 21 ms soft on a Radeon RX 7900 XTX and were not clearly better than the cascades, [RAY_TRACING.md](RAY_TRACING.md)). Direct3D 9 and 11 and the x86 build never trace",
+   "text": "Direct3D 12 and Vulkan on GPUs with inline ray queries (DXR 1.1 / `VK_KHR_ray_query`): whether the device sets ray tracing up. -1 it doesn't (a phone or tablet starts so: Samsung's Xclipse 920 driver took 12 to 84 s per shader with ray code), 0 decides from the device's class, 1 sets it up where the device can. The features that trace (`ren_RayWaterReflections`, `ren_RayAo`, `ren_RayBounce`) have their own switches; the ray-traced scene is built only while one of them is on (`RayScene::Active`). Sun shadows always come from the shadow map: ray-traced sun shadows were removed (they cost 1 to 5 ms hard and 5 to 21 ms soft on a Radeon RX 7900 XTX and were not clearly better than the cascades, [RAY_TRACING.md](../graphics/RAY_TRACING.md)). Direct3D 9 and 11 and the x86 build never trace",
    "group": "Shadows"
   },
   {
@@ -3678,7 +3702,7 @@
    "default": "0",
    "startup": "`/con`, and Options > Video > Explosion and weapon lights (off until the player turns it on)",
    "applies": "live",
-   "text": "Direct3D 12 and Vulkan: explosions, muzzle flashes, engines, projectiles and beams light the ground and the units around them. Forged Alliance's effects carry no light data, so the lights come from each beat's particles: additive ones (and the scripts' `TLight` particles) and the newest end of additive trails, in the colour of their ramp texture (read once per texture: its alpha-weighted colour over the first 60 % of life, so UEF build effects light blue, Cybran red, fire orange), and additive beams in their own colour at full brightness, where they hit and, smaller, where they start; sources within 3 units merge into one light, which moves and fades with its source's life (at most 1.2 s). A half-resolution compute pass after ambient occlusion sums up to 96 lights per pixel from the depth of terrain and opaque meshes (falloff to each light's radius, softened by the angle to the surface), and the composite reads a copy of the frame and adds colour x light, filling at most `ren_DynamicLightRoom` (0.7) of the room between the pixel and white along a smooth curve (white is 1, or 1.6 under the HDR pass's curve), so lit ground keeps its hue and bright ground (sand, snow) never turns white under a flash; without a frame copy it brightens by colour x light (`GpuBlend::Brighten`), at most twice as bright. Costs about 0.55 ms GPU (0.4 ms of it before the frame copy) and 0.08 ms CPU per frame while lights are in view, nothing without (TITAN RTX, 1920x1080, Direct3D 12, a 40-against-40 battle). It does nothing while Options > Video > Dynamic Lights (`ren_DynLights`) is not Off and the lit effects are loaded: those lights replace it ([DYNAMIC_LIGHTS.md](DYNAMIC_LIGHTS.md)). 0 off. `ren_DynamicLightIntensity` / `ren_DynamicLightRadius` (1 / 1) scale brightness and reach; `ren_DynamicLightTest` (0) puts a white diagnostic light that many units wide on the view's centre; `ren_DynamicLightRoom` (0.7, live) the share of the room up to white a light may fill",
+   "text": "Direct3D 12 and Vulkan: explosions, muzzle flashes, engines, projectiles and beams light the ground and the units around them. Forged Alliance's effects carry no light data, so the lights come from each beat's particles: additive ones (and the scripts' `TLight` particles) and the newest end of additive trails, in the colour of their ramp texture (read once per texture: its alpha-weighted colour over the first 60 % of life, so UEF build effects light blue, Cybran red, fire orange), and additive beams in their own colour at full brightness, where they hit and, smaller, where they start; sources within 3 units merge into one light, which moves and fades with its source's life (at most 1.2 s). A half-resolution compute pass after ambient occlusion sums up to 96 lights per pixel from the depth of terrain and opaque meshes (falloff to each light's radius, softened by the angle to the surface), and the composite reads a copy of the frame and adds colour x light, filling at most `ren_DynamicLightRoom` (0.7) of the room between the pixel and white along a smooth curve (white is 1, or 1.6 under the HDR pass's curve), so lit ground keeps its hue and bright ground (sand, snow) never turns white under a flash; without a frame copy it brightens by colour x light (`GpuBlend::Brighten`), at most twice as bright. Costs about 0.55 ms GPU (0.4 ms of it before the frame copy) and 0.08 ms CPU per frame while lights are in view, nothing without (TITAN RTX, 1920x1080, Direct3D 12, a 40-against-40 battle). It does nothing while Options > Video > Dynamic Lights (`ren_DynLights`) is not Off and the lit effects are loaded: those lights replace it ([DYNAMIC_LIGHTS.md](../graphics/DYNAMIC_LIGHTS.md)). 0 off. `ren_DynamicLightIntensity` / `ren_DynamicLightRadius` (1 / 1) scale brightness and reach; `ren_DynamicLightTest` (0) puts a white diagnostic light that many units wide on the view's centre; `ren_DynamicLightRoom` (0.7, live) the share of the room up to white a light may fill",
    "group": "Light, HDR and colour"
   },
   {
@@ -3886,7 +3910,7 @@
    "default": "0",
    "startup": "`/con`, and Options > Video > Ray-traced water reflections (off until the player turns it on)",
    "applies": "live",
-   "text": "On Direct3D 12 and Vulkan with ray queries: FAF's water2.fx reflects the sky cubemap and a mirrored copy of the units; the effect layer rewrites its `float4 <name> = texCUBE(SkySampler, R);` so each water pixel first traces the reflected ray (from `ViewPosition - inV.mViewVec`, up to `ren_RayWaterReach` 400 units) into the ray-traced scene (ground and meshes, trees as solid). Where it meets something on the screen, the colour of the frame drawn before the water (the refraction copy) at that point is mixed over the sky, fading out towards the screen's edges; elsewhere the sky stays. Hills, ground and units around lakes and the sea then show in the water. The hit's colour is taken only where the scene depth at that pixel is the hit's own (`ren_RayWaterDepthTest`), so something nearer the camera is not mirrored in its place; off-screen and rejected hits keep the sky. Measured against SSR ([RAY_TRACING.md](RAY_TRACING.md)): about half the cost in the water pass, 2 to 4 levels of difference; it costs the ray scene's build too. 0 off",
+   "text": "On Direct3D 12 and Vulkan with ray queries: FAF's water2.fx reflects the sky cubemap and a mirrored copy of the units; the effect layer rewrites its `float4 <name> = texCUBE(SkySampler, R);` so each water pixel first traces the reflected ray (from `ViewPosition - inV.mViewVec`, up to `ren_RayWaterReach` 400 units) into the ray-traced scene (ground and meshes, trees as solid). Where it meets something on the screen, the colour of the frame drawn before the water (the refraction copy) at that point is mixed over the sky, fading out towards the screen's edges; elsewhere the sky stays. Hills, ground and units around lakes and the sea then show in the water. The hit's colour is taken only where the scene depth at that pixel is the hit's own (`ren_RayWaterDepthTest`), so something nearer the camera is not mirrored in its place; off-screen and rejected hits keep the sky. Measured against SSR ([RAY_TRACING.md](../graphics/RAY_TRACING.md)): about half the cost in the water pass, 2 to 4 levels of difference; it costs the ray scene's build too. 0 off",
    "group": "Shadows"
   },
   {
@@ -3951,7 +3975,7 @@
    "default": "0",
    "startup": "`/con`, Options > Video > Dynamic Lights (Off / Low / Medium / High / Ultra = 0..4), `/dynlights` builds the effects lit",
    "applies": "live; Off to a level rebuilds the mesh, terrain and water effects once",
-   "text": "Direct3D 11, 12 and Vulkan: explosions, fire, beams, trails, projectiles and glowing units light the ground, the decals, the meshes and the water, with shadows (units, buildings, ridges, the sun's shadow of the terrain), from a GPU irradiance field the material shaders sample; the effect files are patched as they load. Render only. About 0.2 s to switch on on Direct3D 12 and Vulkan, a background compile of about 20 to 30 s on Direct3D 11. [DYNAMIC_LIGHTS.md](DYNAMIC_LIGHTS.md), [LIGHTING_V2.md](LIGHTING_V2.md)",
+   "text": "Direct3D 11, 12 and Vulkan: explosions, fire, beams, trails, projectiles and glowing units light the ground, the decals, the meshes and the water, with shadows (units, buildings, ridges, the sun's shadow of the terrain), from a GPU irradiance field the material shaders sample; the effect files are patched as they load. Render only. About 0.2 s to switch on on Direct3D 12 and Vulkan, a background compile of about 20 to 30 s on Direct3D 11. [DYNAMIC_LIGHTS.md](../graphics/DYNAMIC_LIGHTS.md), [LIGHTING_V2.md](../graphics/LIGHTING_V2.md)",
    "group": "Light, HDR and colour"
   },
   {
@@ -4151,7 +4175,7 @@
    "default": "-1 (auto)",
    "startup": "`/con`",
    "applies": "live",
-   "text": "The compute kernel of ambient occlusion with the contact and terrain shadows (half-resolution compute pass, then a depth-aware blur multiplied into the colour; alpha untouched): creases, the ground under units and where they meet it darken, from the depth of terrain and opaque meshes. Direct3D 12 and Vulkan: their head depth target is created readable. It is the kernel of the Standard level of `ren_AmbientOcclusion`, and with a GTAO level it only adds the contact and terrain shadows (`ren_AoContact`, `ren_TerrainShadows`); -1 and 1 on, 0 turns all of that off (the option is Options > Video > Ambient Occlusion, see [Ambient occlusion](AMBIENT_OCCLUSION.md))",
+   "text": "The compute kernel of ambient occlusion with the contact and terrain shadows (half-resolution compute pass, then a depth-aware blur multiplied into the colour; alpha untouched): creases, the ground under units and where they meet it darken, from the depth of terrain and opaque meshes. Direct3D 12 and Vulkan: their head depth target is created readable. It is the kernel of the Standard level of `ren_AmbientOcclusion`, and with a GTAO level it only adds the contact and terrain shadows (`ren_AoContact`, `ren_TerrainShadows`); -1 and 1 on, 0 turns all of that off (the option is Options > Video > Ambient Occlusion, see [Ambient occlusion](../graphics/AMBIENT_OCCLUSION.md))",
    "group": "Ambient occlusion"
   },
   {
@@ -4336,7 +4360,7 @@
    "default": "1 (Low, from the option's default)",
    "startup": "`/con`, Options > Video > Shadow Filtering",
    "applies": "live (the first switch on rebuilds mesh and terrain effects)",
-   "text": "Filtered shadows: 0 the shipped lookup (a mesh's shadow shows through a hill onto the ground behind it), 1 Low .. 4 Ultra (map size, taps, contact hardening). Direct3D 11, 12 and Vulkan; on a cascade atlas the taps are in the texels of the tile that holds the lookup. See [Shadow filtering](SHADOW_FILTERING.md)",
+   "text": "Filtered shadows: 0 the shipped lookup (a mesh's shadow shows through a hill onto the ground behind it), 1 Low .. 4 Ultra (map size, taps, contact hardening). Direct3D 11, 12 and Vulkan; on a cascade atlas the taps are in the texels of the tile that holds the lookup. See [Shadow filtering](../graphics/SHADOW_FILTERING.md)",
    "group": "Shadows"
   },
   {
@@ -4414,7 +4438,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live; the shader patch at the next map load",
-   "text": "Direct3D 11, 12 and Vulkan: water that moves when things move in it. A GPU wave simulation (units under way leave wakes, shells and sinking hulls throw splashes, wind waves, shore waves, foam) bends the water normals and lifts a projected grid (one per water on maps with water bodies). Render only. 0 the shipped water. The other `ren_Water*` variables (`ren_WaterGrid`, `ren_WaterSimWake`, `ren_WaterSimBody`, `ren_WaterSimImpact`, `ren_WaterSwell`, ...) are listed in [WATER_SIMULATION.md](WATER_SIMULATION.md)",
+   "text": "Direct3D 11, 12 and Vulkan: water that moves when things move in it. A GPU wave simulation (units under way leave wakes, shells and sinking hulls throw splashes, wind waves, shore waves, foam) bends the water normals and lifts a projected grid (one per water on maps with water bodies). Render only. 0 the shipped water. The other `ren_Water*` variables (`ren_WaterGrid`, `ren_WaterSimWake`, `ren_WaterSimBody`, `ren_WaterSimImpact`, `ren_WaterSwell`, ...) are listed in [WATER_SIMULATION.md](../graphics/WATER_SIMULATION.md)",
    "group": "Water"
   },
   {
@@ -4427,7 +4451,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "live (the water effect is built again)",
-   "text": "Direct3D 12 and Vulkan, with `ren_WaterSim` and `ren_WaterGrid`: an ocean whose waves come from a wind-sea spectrum (JONSWAP) transformed by an FFT in compute each frame, three cascades of 256 x 256: the projected grid is lifted and its crests pulled sharp, the normals bent, whitecaps where the surface folds. Lakes, lee shores and shallow water are calmed by the shore field; the water at the 16 hulls nearest the view stays at the sea's level. 0 the simulation's own swell. Its other variables are in [WATER_SIMULATION.md](WATER_SIMULATION.md), \"The ocean\"",
+   "text": "Direct3D 12 and Vulkan, with `ren_WaterSim` and `ren_WaterGrid`: an ocean whose waves come from a wind-sea spectrum (JONSWAP) transformed by an FFT in compute each frame, three cascades of 256 x 256: the projected grid is lifted and its crests pulled sharp, the normals bent, whitecaps where the surface folds. Lakes, lee shores and shallow water are calmed by the shore field; the water at the 16 hulls nearest the view stays at the sea's level. 0 the simulation's own swell. Its other variables are in [WATER_SIMULATION.md](../graphics/WATER_SIMULATION.md), \"The ocean\"",
    "group": "Water"
   },
   {
@@ -4440,7 +4464,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Maps with water bodies (`sim_FixWaterBodies`): the wave simulation runs per water (the sea and every lake in its own domain, at its own level, with its own shore fields, so a lake has its own calm waves and nothing crosses from one level into another) and each water is drawn with its own projected grid. 0 the earlier behaviour: one level of simulation and the water bodies as flat meshes. Maps without bodies are not affected. See [WATER_SIMULATION.md](WATER_SIMULATION.md)",
+   "text": "Maps with water bodies (`sim_FixWaterBodies`): the wave simulation runs per water (the sea and every lake in its own domain, at its own level, with its own shore fields, so a lake has its own calm waves and nothing crosses from one level into another) and each water is drawn with its own projected grid. 0 the earlier behaviour: one level of simulation and the water bodies as flat meshes. Maps without bodies are not affected. See [WATER_SIMULATION.md](../graphics/WATER_SIMULATION.md)",
    "group": "Water"
   },
   {
@@ -4453,7 +4477,7 @@
    "default": "2",
    "startup": "`/con`",
    "applies": "0 and 1 live, 2 read when a map's bodies are first drawn",
-   "text": "Maps with water bodies: the edge of a river or a lake where it meets the ground. 0 the earlier edge (the outline of the water map's 2 x 2 blocks, shore polygons: a staircase); 1 the shoreline cut-out mask of a body is laid by the depth test alone, so the edge is where the surface meets the terrain, per pixel; 2 and the mesh of a river or a lake reaches the ground below its level beside the water (the sim's wet outline stops at a river's half width and a lake's outline or bounds). The sea and maps without bodies are not affected; `SCFA_NO_RENDER_ADDITIONS=1` turns both off. Needs the patched `water2.fx` (the patch is chosen when the effects load, at the start: switched on from 0 in a game, the edge comes at the next start). [WATER_SIMULATION.md](WATER_SIMULATION.md), \"Banks\"",
+   "text": "Maps with water bodies: the edge of a river or a lake where it meets the ground. 0 the earlier edge (the outline of the water map's 2 x 2 blocks, shore polygons: a staircase); 1 the shoreline cut-out mask of a body is laid by the depth test alone, so the edge is where the surface meets the terrain, per pixel; 2 and the mesh of a river or a lake reaches the ground below its level beside the water (the sim's wet outline stops at a river's half width and a lake's outline or bounds). The sea and maps without bodies are not affected; `SCFA_NO_RENDER_ADDITIONS=1` turns both off. Needs the patched `water2.fx` (the patch is chosen when the effects load, at the start: switched on from 0 in a game, the edge comes at the next start). [WATER_SIMULATION.md](../graphics/WATER_SIMULATION.md), \"Banks\"",
    "group": "Water"
   },
   {
@@ -4479,7 +4503,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Maps with rivers (`sim_FixRivers`, [RIVERS.md](projects/RIVERS.md)): the surface of a river is sloped (its mesh has the river's level at every cell corner), its water flows (the water normals scroll along the current in two phases, at the speed the slope and the depth give) and steep reaches and fords are white. 0 the water of a river is still (its surface slopes all the same). Render only, Direct3D 11, 12 and Vulkan, FAF's water and the detailed water; a map without rivers is not affected",
+   "text": "Maps with rivers (`sim_FixRivers`, [RIVERS.md](../modding/RIVERS.md)): the surface of a river is sloped (its mesh has the river's level at every cell corner), its water flows (the water normals scroll along the current in two phases, at the speed the slope and the depth give) and steep reaches and fords are white. 0 the water of a river is still (its surface slopes all the same). Render only, Direct3D 11, 12 and Vulkan, FAF's water and the detailed water; a map without rivers is not affected",
    "group": "Water"
   },
   {
@@ -4519,7 +4543,7 @@
    "default": "2",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Maps with rivers (`sim_FixWaterBodies` and `sim_FixRivers`, water bodies with a `River` key; docs/projects/RIVERS.md): the waterfalls and rapids are drawn. A curtain of beam ribbons (a streak texture that runs down at the speed of the falling water) from the lip to the foot of every fall, each ribbon a chain of 5, 8 or 10 beams (by level) along the arc the water takes (`ren_WaterfallArc`, `ren_WaterfallBulge`, `ren_WaterfallFray`), splash and mist particles at its foot, spray on reaches steeper than 5 percent, and foam for the wave simulation. 0 off, 1 low (range 150 units, half the particles, no rapid spray), 2 normal (range 250), 3 high (range 400, 1.6 times the particles). Only the falls and rapids near the camera and in view are served, within caps on strips and live particles per level. Render only: the particles come from the renderer's own random numbers and the game clock of the water, so nothing is made while the game is paused; no effect or entity is created. A map without rivers, or `sim_FixRivers` off (where no river exists), makes nothing. `SCFA_NO_RENDER_ADDITIONS=1` turns it off",
+   "text": "Maps with rivers (`sim_FixWaterBodies` and `sim_FixRivers`, water bodies with a `River` key; docs/modding/RIVERS.md): the waterfalls and rapids are drawn. A curtain of beam ribbons (a streak texture that runs down at the speed of the falling water) from the lip to the foot of every fall, each ribbon a chain of 5, 8 or 10 beams (by level) along the arc the water takes (`ren_WaterfallArc`, `ren_WaterfallBulge`, `ren_WaterfallFray`), splash and mist particles at its foot, spray on reaches steeper than 5 percent, and foam for the wave simulation. 0 off, 1 low (range 150 units, half the particles, no rapid spray), 2 normal (range 250), 3 high (range 400, 1.6 times the particles). Only the falls and rapids near the camera and in view are served, within caps on strips and live particles per level. Render only: the particles come from the renderer's own random numbers and the game clock of the water, so nothing is made while the game is paused; no effect or entity is created. A map without rivers, or `sim_FixRivers` off (where no river exists), makes nothing. `SCFA_NO_RENDER_ADDITIONS=1` turns it off",
    "group": "Water"
   },
   {
@@ -4610,7 +4634,7 @@
    "default": "-1 (the API's default: 1 on Direct3D 11, 12 and Vulkan, else 0)",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Water reflection and refraction quality, 0 to 3: the reflection target at 0.5, 1 or 1.5 times the screen size and 4 or 8 filtered taps for the reflection and refraction lookups, with a soft shoreline from level 2. 0 the shipped renderer. See [WATER_SIMULATION.md](WATER_SIMULATION.md)",
+   "text": "Water reflection and refraction quality, 0 to 3: the reflection target at 0.5, 1 or 1.5 times the screen size and 4 or 8 filtered taps for the reflection and refraction lookups, with a soft shoreline from level 2. 0 the shipped renderer. See [WATER_SIMULATION.md](../graphics/WATER_SIMULATION.md)",
    "group": "Water"
   },
   {
@@ -4623,7 +4647,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Direct3D 11, 12 and Vulkan: screen-space reflections in the water. The reflected view ray (bent by the wave simulation) is marched in 32 steps through a copy of the scene depth; where it goes behind what the scene drew, that pixel of the scene colour is the reflection, so terrain, buildings, trees and units show in the water and the sky and the mirrored units stay the fallback where the ray leaves the screen. It fades in from 30 degrees of view over the water down to 17; the march runs only there. 0 the shipped reflection. `ren_WaterSSRStrength` (100) is the percent of the reflection the hits replace, `ren_WaterSSRDistance` (800) the longest ray in world units. `ren_WaterSSRTilt` (20) is the percent of the wave normal's tilt the ray keeps (100 makes a forest on a far hill reflect as speckle). See [WATER_REFLECTIONS.md](WATER_REFLECTIONS.md)",
+   "text": "Direct3D 11, 12 and Vulkan: screen-space reflections in the water. The reflected view ray (bent by the wave simulation) is marched in 32 steps through a copy of the scene depth; where it goes behind what the scene drew, that pixel of the scene colour is the reflection, so terrain, buildings, trees and units show in the water and the sky and the mirrored units stay the fallback where the ray leaves the screen. It fades in from 30 degrees of view over the water down to 17; the march runs only there. 0 the shipped reflection. `ren_WaterSSRStrength` (100) is the percent of the reflection the hits replace, `ren_WaterSSRDistance` (800) the longest ray in world units. `ren_WaterSSRTilt` (20) is the percent of the wave normal's tilt the ray keeps (100 makes a forest on a far hill reflect as speckle). See [WATER_REFLECTIONS.md](../graphics/WATER_REFLECTIONS.md)",
    "group": "Water"
   },
   {
@@ -4911,7 +4935,7 @@
    "default": "0",
    "startup": "`/con`, Options > Video > Modern lighting (`modern_lighting`; on in the Graphics preset's Ultra level)",
    "applies": "live (rebuilds mesh.fx and terrain.fx)",
-   "text": "Direct3D 11, 12 and Vulkan: units and ground lit in linear light (GGX sun, sky from the environment cube, exposure and a filmic curve). See [Modern lighting](MODERN_LIGHTING.md)",
+   "text": "Direct3D 11, 12 and Vulkan: units and ground lit in linear light (GGX sun, sky from the environment cube, exposure and a filmic curve). See [Modern lighting](../graphics/MODERN_LIGHTING.md)",
    "group": "Renderer and graphics card"
   },
   {
@@ -6063,7 +6087,7 @@
    "default": "1 (Half)",
    "startup": "`/con`, Options > Video > Large Particle Quality",
    "applies": "live",
-   "text": "Direct3D 11, 12 and Vulkan: particle quads of `ren_ParticleLowResSize` pixels and more (explosions, smoke, fire) are drawn into a half (1) or quarter (2) resolution target with the hardware depth test and composited onto the scene with a depth-aware upsample; smaller quads draw at full resolution. 0 draws everything at full resolution. `particle.fx` is patched while this or Soft Particles is on, or `ren_ParticleDiscard` is above 0, and for this one only while a viewport of `ren_ParticleLowResMinViewport` Mpix can exist (the window's size at the start, then the viewports the particle passes have drawn into); with all three off, or on a smaller view with the other two off, the effect is the file's own and costs what upstream's does; it is built again in the running game when that changes (about 10 ms on Direct3D 12 and Vulkan, 1.3 s the first time on Direct3D 11). `/noparticlelowres` leaves it alone. See [Large particles](RENDERER_BACKENDS.md#large-particles-in-a-lower-resolution-target)",
+   "text": "Direct3D 11, 12 and Vulkan: particle quads of `ren_ParticleLowResSize` pixels and more (explosions, smoke, fire) are drawn into a half (1) or quarter (2) resolution target with the hardware depth test and composited onto the scene with a depth-aware upsample; smaller quads draw at full resolution. 0 draws everything at full resolution. `particle.fx` is patched while this or Soft Particles is on, or `ren_ParticleDiscard` is above 0, and for this one only while a viewport of `ren_ParticleLowResMinViewport` Mpix can exist (the window's size at the start, then the viewports the particle passes have drawn into); with all three off, or on a smaller view with the other two off, the effect is the file's own and costs what upstream's does; it is built again in the running game when that changes (about 10 ms on Direct3D 12 and Vulkan, 1.3 s the first time on Direct3D 11). `/noparticlelowres` leaves it alone. See [Large particles](../graphics/RENDERER_BACKENDS.md#large-particles-in-a-lower-resolution-target)",
    "group": "Particles and effects"
   },
   {
@@ -6141,7 +6165,7 @@
    "default": "1 (Low)",
    "startup": "`/con`, Options > Video > Soft Particles",
    "applies": "live",
-   "text": "Direct3D 11, 12 and Vulkan: ADD, ALPHABLEND and PREMODALPHA particles fade out where they meet terrain, units or water, by the distance between the particle and the scene depth behind it, instead of showing a hard line. 0 off, 1 low (a quarter of the particle's half size, at most 1 world unit), 2 high (a half, at most 3). With 0, `ren_ParticleDiscard` not above 0 and Large Particle Quality unable to run (or off) `particle.fx` is not patched at all, see `ren_ParticleLowRes`. See [Soft particles](RENDERER_BACKENDS.md#soft-particles)",
+   "text": "Direct3D 11, 12 and Vulkan: ADD, ALPHABLEND and PREMODALPHA particles fade out where they meet terrain, units or water, by the distance between the particle and the scene depth behind it, instead of showing a hard line. 0 off, 1 low (a quarter of the particle's half size, at most 1 world unit), 2 high (a half, at most 3). With 0, `ren_ParticleDiscard` not above 0 and Large Particle Quality unable to run (or off) `particle.fx` is not patched at all, see `ren_ParticleLowRes`. See [Soft particles](../graphics/RENDERER_BACKENDS.md#soft-particles)",
    "group": "Shadows"
   },
   {
@@ -6167,7 +6191,7 @@
    "default": "2 (Silhouette; the Original preset sets 0)",
    "startup": "`/con`, Options > Video > Units Behind Terrain (under Effects)",
    "applies": "live",
-   "text": "Direct3D 11, 12 and Vulkan: units standing behind a hill or a cliff show through the ground. 0 off, 1 an outline, 2 an outline over a darkened shape. Only units the view already draws, so nothing the strategic icons don't show. See [Units behind terrain](RENDERER_BACKENDS.md#units-behind-terrain)",
+   "text": "Direct3D 11, 12 and Vulkan: units standing behind a hill or a cliff show through the ground. 0 off, 1 an outline, 2 an outline over a darkened shape. Only units the view already draws, so nothing the strategic icons don't show. See [Units behind terrain](../graphics/RENDERER_BACKENDS.md#units-behind-terrain)",
    "group": "Renderer and graphics card"
   },
   {
@@ -6229,7 +6253,7 @@
    "default": "off",
    "startup": "command line",
    "applies": "startup",
-   "text": "Full screen at the display's own resolution, without a mode change (Primary Adapter: Borderless window). New profiles start that way; see [DISPLAY.md](DISPLAY.md)"
+   "text": "Full screen at the display's own resolution, without a mode change (Primary Adapter: Borderless window). New profiles start that way; see [DISPLAY.md](../playing/DISPLAY.md)"
   },
   {
    "names": [
@@ -6522,7 +6546,7 @@
    "default": "0 (off)",
    "startup": "`/con`, Options > Video > Frame Rate Limit",
    "applies": "live",
-   "text": "The level of the frame rate limit: 1 = 30, 2 = 60, 3 = 90, 4 = 120, 5 = 144, 6 = 165, 7 = 200, 8 = 240 frames per second. Sets the main loop's shortest frame to 1000 / fps instead of `sc_FrameTimeClamp` (which is what 0 leaves: 250 FPS), so the limit holds on average through `sc_FrameTimeCarry` and the message pump keeps running while the loop waits. See [Frame rate limit](RENDERER_BACKENDS.md#frame-rate-limit)",
+   "text": "The level of the frame rate limit: 1 = 30, 2 = 60, 3 = 90, 4 = 120, 5 = 144, 6 = 165, 7 = 200, 8 = 240 frames per second. Sets the main loop's shortest frame to 1000 / fps instead of `sc_FrameTimeClamp` (which is what 0 leaves: 250 FPS), so the limit holds on average through `sc_FrameTimeCarry` and the message pump keeps running while the loop waits. See [Frame rate limit](../graphics/RENDERER_BACKENDS.md#frame-rate-limit)",
    "group": "Sharpness and frame rate"
   },
   {
@@ -6601,7 +6625,7 @@
    "default": "8192 (4096 in the 32-bit game)",
    "startup": "`/con`",
    "applies": "when a map's terrain finishes loading",
-   "text": "The largest stratum mask side in texels. A mask a mapper saved at more than half the map's size keeps its resolution up to `max(2048, 2 x map cells)` and this ceiling (both masks of a map get the larger size): 2048 on any map, 4096 from a 40 km map, 8192 only on an 81 km map (an 8192 mask is 256 MB, two of them 512 MB). 0 resamples every mask to half the map's size, as the shipped game does. `SCFA_STRATUM_MASK_TEST=1` writes a one-texel test pattern into the loaded masks. See [Stratum mask resolution](RENDERER_BACKENDS.md#stratum-mask-resolution)",
+   "text": "The largest stratum mask side in texels. A mask a mapper saved at more than half the map's size keeps its resolution up to `max(2048, 2 x map cells)` and this ceiling (both masks of a map get the larger size): 2048 on any map, 4096 from a 40 km map, 8192 only on an 81 km map (an 8192 mask is 256 MB, two of them 512 MB). 0 resamples every mask to half the map's size, as the shipped game does. `SCFA_STRATUM_MASK_TEST=1` writes a one-texel test pattern into the loaded masks. See [Stratum mask resolution](../graphics/RENDERER_BACKENDS.md#stratum-mask-resolution)",
    "group": "Terrain and props"
   },
   {
@@ -6756,7 +6780,7 @@
    "default": "1 (On, from the option's default)",
    "startup": "`/con`, Options > Video > Hill Shadows",
    "applies": "live",
-   "text": "With filtered shadows (`ren_ShadowFilter` 1 and up) or Dynamic Lights: 1 hills shade the ground, units and water behind them; 0 only units, buildings and props cast, and their shadows also go through a hill: the ground isn't drawn into the shadow map, the light field doesn't march the sun over the height field, the fog of `ren_Atmosphere` has no hill's shadow in it, and `ren_TerrainShadows` is off ([SHADOW_FILTERING.md](SHADOW_FILTERING.md))",
+   "text": "With filtered shadows (`ren_ShadowFilter` 1 and up) or Dynamic Lights: 1 hills shade the ground, units and water behind them; 0 only units, buildings and props cast, and their shadows also go through a hill: the ground isn't drawn into the shadow map, the light field doesn't march the sun over the height field, the fog of `ren_Atmosphere` has no hill's shadow in it, and `ren_TerrainShadows` is off ([SHADOW_FILTERING.md](../graphics/SHADOW_FILTERING.md))",
    "group": "Shadows"
   },
   {
@@ -6834,7 +6858,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "each frame; a model's levels are made at its first draw with the switch on",
-   "text": "Models are drawn with fewer triangles where they are small on screen: for each model file up to four coarser triangle lists are made from its own vertices at its first draw with the switch on (meshoptimizer, keeping both texture coordinate sets, normals, hard edges, texture seams and the vertices where two bones meet; same vertex buffer, no new file), and a model draws the coarsest list whose error stays under `ren_MeshAutoLodPixels` on screen, in the main view and in the shadow maps. The blueprint's own LOD files are chosen as before, each with levels of its own. Render only. Off by default: in the 8,000-unit test it cut triangles drawn by up to 90 % without a shorter frame, see [VIRTUAL_GEOMETRY.md](VIRTUAL_GEOMETRY.md)",
+   "text": "Models are drawn with fewer triangles where they are small on screen: for each model file up to four coarser triangle lists are made from its own vertices at its first draw with the switch on (meshoptimizer, keeping both texture coordinate sets, normals, hard edges, texture seams and the vertices where two bones meet; same vertex buffer, no new file), and a model draws the coarsest list whose error stays under `ren_MeshAutoLodPixels` on screen, in the main view and in the shadow maps. The blueprint's own LOD files are chosen as before, each with levels of its own. Render only. Off by default: in the 8,000-unit test it cut triangles drawn by up to 90 % without a shorter frame, see [VIRTUAL_GEOMETRY.md](../measurements/VIRTUAL_GEOMETRY.md)",
    "group": "Renderer and graphics card"
   },
   {
@@ -6860,7 +6884,7 @@
    "default": "1 on Windows, 0 elsewhere",
    "startup": "`/con`",
    "applies": "live (mesh.fx is built again)",
-   "text": "Direct3D 11, 12 and Vulkan: a model's bones are computed once a frame and written into a texture the mesh shaders read, every later pass and shadow tile of the frame reuses them and the model's vertex record, and a draw carries as many skinned models as fit its vertex stream. 0 computes and sends the bones with every draw of every pass as shader constants, 80 bones to a draw, as the original does. mesh.fx is patched in memory when it is built (`Mesh bones:` log lines; a mesh.fx the patch does not know stays as it is). On by default where it was measured (Windows); the other platforms have not drawn with it yet. Render only; measurements in [VIRTUAL_GEOMETRY.md](VIRTUAL_GEOMETRY.md)",
+   "text": "Direct3D 11, 12 and Vulkan: a model's bones are computed once a frame and written into a texture the mesh shaders read, every later pass and shadow tile of the frame reuses them and the model's vertex record, and a draw carries as many skinned models as fit its vertex stream. 0 computes and sends the bones with every draw of every pass as shader constants, 80 bones to a draw, as the original does. mesh.fx is patched in memory when it is built (`Mesh bones:` log lines; a mesh.fx the patch does not know stays as it is). On by default where it was measured (Windows); the other platforms have not drawn with it yet. Render only; measurements in [VIRTUAL_GEOMETRY.md](../measurements/VIRTUAL_GEOMETRY.md)",
    "group": "Renderer and graphics card"
   },
   {
@@ -7752,7 +7776,7 @@
    "default": "−1",
    "startup": "`/con`",
    "applies": "next game",
-   "text": "Water bodies (in no FAF release yet, so −1 means off): a map's `ScenarioInfo.WaterBodies` (lakes at their own levels, dry areas below the sea) are filled, played and drawn; off, such a map has only its sea. See [WATER_BODIES.md](WATER_BODIES.md)"
+   "text": "Water bodies (in no FAF release yet, so −1 means off): a map's `ScenarioInfo.WaterBodies` (lakes at their own levels, dry areas below the sea) are filled, played and drawn; off, such a map has only its sea. See [WATER_BODIES.md](../modding/WATER_BODIES.md)"
   },
   {
    "names": [
@@ -7776,7 +7800,7 @@
    "default": "−1",
    "startup": "`/con`",
    "applies": "next game",
-   "text": "Instant assist for tests: −1 as the game's launch says (the lobby option **Instant Assist**, `Options.FafInstantAssist`), 0 off, 1 on. On, an engineer told to assist (guard) a unit that doesn't move and that it already stands in build range of works from where it stands: it skips the walk to a spot by a factory, and doesn't walk up while there is nothing to assist. A replay played with another value than it was recorded with desyncs. The host starts a game with the option on only when every player's engine announces it ([PEER_FEATURES.md](PEER_FEATURES.md))"
+   "text": "Instant assist for tests: −1 as the game's launch says (the lobby option **Instant Assist**, `Options.FafInstantAssist`), 0 off, 1 on. On, an engineer told to assist (guard) a unit that doesn't move and that it already stands in build range of works from where it stands: it skips the walk to a spot by a factory, and doesn't walk up while there is nothing to assist. A replay played with another value than it was recorded with desyncs. The host starts a game with the option on only when every player's engine announces it ([PEER_FEATURES.md](../modding/PEER_FEATURES.md))"
   },
   {
    "names": [
@@ -7788,7 +7812,7 @@
    "default": "−1",
    "startup": "`/con`",
    "applies": "next game",
-   "text": "Rivers (in no FAF release yet, so −1 means off; needs `sim_FixWaterBodies`; every player of a game needs the same setting; a replay plays with it when its game recorded its sim fixes, and an older replay needs the same setting): a water body with a `River` key in `ScenarioInfo.WaterBodies` gets a sloped surface along its centreline (`GetSurfaceHeight`, `GetTerrainHeight`-relative depth, build placement and shots read the level of the place) and falls that nothing crosses: naval, hover, submarine, amphibious and land units and structures have no occupancy on a fall cell, air is free, and a fall cell reports a blocking terrain type to `GetTerrainType`. Off, such a body is a flat lake at its `Elevation` if it has one and is skipped otherwise. See [WATER_BODIES.md](WATER_BODIES.md), [projects/RIVERS.md](projects/RIVERS.md)"
+   "text": "Rivers (in no FAF release yet, so −1 means off; needs `sim_FixWaterBodies`; every player of a game needs the same setting; a replay plays with it when its game recorded its sim fixes, and an older replay needs the same setting): a water body with a `River` key in `ScenarioInfo.WaterBodies` gets a sloped surface along its centreline (`GetSurfaceHeight`, `GetTerrainHeight`-relative depth, build placement and shots read the level of the place) and falls that nothing crosses: naval, hover, submarine, amphibious and land units and structures have no occupancy on a fall cell, air is free, and a fall cell reports a blocking terrain type to `GetTerrainType`. Off, such a body is a flat lake at its `Elevation` if it has one and is skipped otherwise. See [WATER_BODIES.md](../modding/WATER_BODIES.md), [projects/RIVERS.md](../modding/RIVERS.md)"
   },
   {
    "names": [
@@ -7812,7 +7836,7 @@
    "default": "0",
    "startup": "`/con path_FlowField=1`",
    "applies": "next lobby or single-player game",
-   "text": "Play with flow-field pathing. The lobby announces it to the other players (`FlowFieldPathing` in [PEER_FEATURES.md](PEER_FEATURES.md)); with it on, the host removes players without it, and no player's game starts while a player has the other value. Players who don't announce (the FAF exe, older builds) count as without it"
+   "text": "Play with flow-field pathing. The lobby announces it to the other players (`FlowFieldPathing` in [PEER_FEATURES.md](../modding/PEER_FEATURES.md)); with it on, the host removes players without it, and no player's game starts while a player has the other value. Players who don't announce (the FAF exe, older builds) count as without it"
   },
   {
    "names": [
@@ -7908,7 +7932,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "next `LoadFont`",
-   "text": "1 lets mods load their own fonts ([docs/MOD_FONTS.md](MOD_FONTS.md)). Each file has to pass a structure check, then cooks on the game's font thread with FreeType's hinting programs off and limits on its work, FreeType's memory and time; a font that closed the game while cooking on two starts is refused for good (issue #305). 0 refuses mod fonts, and their text draws in the default font",
+   "text": "1 lets mods load their own fonts ([docs/modding/MOD_FONTS.md](../modding/MOD_FONTS.md)). Each file has to pass a structure check, then cooks on the game's font thread with FreeType's hinting programs off and limits on its work, FreeType's memory and time; a font that closed the game while cooking on two starts is refused for good (issue #305). 0 refuses mod fonts, and their text draws in the default font",
    "group": "Renderer and graphics card"
   },
   {
@@ -8029,7 +8053,7 @@
    "default": "0",
    "startup": "`/nativenet` or `/con`",
    "applies": "next game",
-   "text": "1: no ICE adapter; the launcher talks to the game directly and the game links every peer itself (issue #274, [LAUNCHER_NATIVE_NETWORK.md](LAUNCHER_NATIVE_NETWORK.md)). `/nativenetrelay` allows only relayed candidates; `/nativenetbind <address>` sets the address host candidates use. 0 talks to an adapter, as the shipped game does. Read when the game reports `Idle`"
+   "text": "1: no ICE adapter; the launcher talks to the game directly and the game links every peer itself (issue #274, [LAUNCHER_NATIVE_NETWORK.md](../network/LAUNCHER_NATIVE_NETWORK.md)). `/nativenetrelay` allows only relayed candidates; `/nativenetbind <address>` sets the address host candidates use. 0 talks to an adapter, as the shipped game does. Read when the game reports `Idle`"
   },
   {
    "names": [
@@ -8041,7 +8065,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "next game",
-   "text": "1 tells every other player what this engine supports as the game finishes loading, in one small message; a retail client ignores it. See [Peer features](PEER_FEATURES.md)"
+   "text": "1 tells every other player what this engine supports as the game finishes loading, in one small message; a retail client ignores it. See [Peer features](../modding/PEER_FEATURES.md)"
   },
   {
    "names": [
@@ -8053,7 +8077,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "next lobby link",
-   "text": "1 tells every other player in the lobby what this engine supports, in one small message; a retail client ignores it. 0 sends nothing and ignores theirs. See [Peer features](PEER_FEATURES.md)"
+   "text": "1 tells every other player in the lobby what this engine supports, in one small message; a retail client ignores it. 0 sends nothing and ignores theirs. See [Peer features](../modding/PEER_FEATURES.md)"
   },
   {
    "names": [
@@ -8065,7 +8089,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "next game",
-   "text": "1: a player whose link is lost keeps their seat until ejected, and may take it back by restarting with `/rejoin`, once every client announced support ([Peer features](PEER_FEATURES.md)); 0 behaves as the shipped game"
+   "text": "1: a player whose link is lost keeps their seat until ejected, and may take it back by restarting with `/rejoin`, once every client announced support ([Peer features](../modding/PEER_FEATURES.md)); 0 behaves as the shipped game"
   },
   {
    "names": [
@@ -8077,7 +8101,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "next game",
-   "text": "1: this player takes part in multiplayer saves: the game menu offers \"Save game (every player agrees)\" and, after a player drops out, \"Save and rehost\", once every player announces it (needs `net_PeerFeatures 1` on everyone). 0: no saves offered or answered. See [Multiplayer saves](MULTIPLAYER_SAVES.md)"
+   "text": "1: this player takes part in multiplayer saves: the game menu offers \"Save game (every player agrees)\" and, after a player drops out, \"Save and rehost\", once every player announces it (needs `net_PeerFeatures 1` on everyone). 0: no saves offered or answered. See [Multiplayer saves](../playing/MULTIPLAYER_SAVES.md)"
   },
   {
    "names": [
@@ -8209,7 +8233,7 @@
    "default": "off",
    "startup": "startup flag",
    "applies": "next game",
-   "text": "The next multiplayer game starts from this multiplayer save in the save folder (the newest, or the one with that id) instead of a new game, for lobbies without the Load save screen (FAF's automatic lobby, tests). Every player has to pass it. See [Multiplayer saves](MULTIPLAYER_SAVES.md)"
+   "text": "The next multiplayer game starts from this multiplayer save in the save folder (the newest, or the one with that id) instead of a new game, for lobbies without the Load save screen (FAF's automatic lobby, tests). Every player has to pass it. See [Multiplayer saves](../playing/MULTIPLAYER_SAVES.md)"
   },
   {
    "names": [
@@ -8281,7 +8305,7 @@
    "default": "off",
    "startup": "startup flag",
    "applies": "startup only",
-   "text": "A launcher passes this to hear GPGNet `PeerFeatures <mask> <build>` right after the game connects, before its first `GameState`: this build's peer announcement ([PEER_FEATURES.md](PEER_FEATURES.md#to-the-launcher)). A server-mode build sets bit 5 (`ServerSession`): it takes GPGNet `JoinServer <host:port> <token> <uid>` in place of `CreateLobby` and joins that game server as `/connectserver` would, answering `ServerSession connected` or `failed`/`refused` with the reason. Any build of ours answers; without the switch nothing is sent"
+   "text": "A launcher passes this to hear GPGNet `PeerFeatures <mask> <build>` right after the game connects, before its first `GameState`: this build's peer announcement ([PEER_FEATURES.md](../modding/PEER_FEATURES.md#to-the-launcher)). A server-mode build sets bit 5 (`ServerSession`): it takes GPGNet `JoinServer <host:port> <token> <uid>` in place of `CreateLobby` and joins that game server as `/connectserver` would, answering `ServerSession connected` or `failed`/`refused` with the reason. Any build of ours answers; without the switch nothing is sent"
   },
   {
    "names": [
@@ -8305,7 +8329,7 @@
    "default": "2",
    "startup": "`/con`",
    "applies": "next link",
-   "text": "In native mode, with peers running our build, game datagrams go on the redundant lane: each is repeated in up to this many later datagrams until acked, so one lost datagram costs no resend wait (#240, [LAUNCHER_NATIVE_NETWORK.md](LAUNCHER_NATIVE_NETWORK.md)). 0 sends them plainly"
+   "text": "In native mode, with peers running our build, game datagrams go on the redundant lane: each is repeated in up to this many later datagrams until acked, so one lost datagram costs no resend wait (#240, [LAUNCHER_NATIVE_NETWORK.md](../network/LAUNCHER_NATIVE_NETWORK.md)). 0 sends them plainly"
   },
   {
    "names": [
@@ -8317,7 +8341,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "next link",
-   "text": "In native mode, 1 encrypts the redundant lane with peers running our build that offer it too, with keys agreed per connection from public keys in the ICE ufrag (#289, [LAUNCHER_NATIVE_NETWORK.md](LAUNCHER_NATIVE_NETWORK.md)); 0 leaves it plain. No effect without the lane"
+   "text": "In native mode, 1 encrypts the redundant lane with peers running our build that offer it too, with keys agreed per connection from public keys in the ICE ufrag (#289, [LAUNCHER_NATIVE_NETWORK.md](../network/LAUNCHER_NATIVE_NETWORK.md)); 0 leaves it plain. No effect without the lane"
   },
   {
    "names": [
@@ -8353,7 +8377,7 @@
    "default": "0",
    "startup": "`/con`, Ctrl+Shift+F11",
    "applies": "live",
-   "text": "1 shows the network panel, which takes mouse clicks: per peer the link state, direct or relayed, round trip, loss, game resends, the lane and the picked path, with reconnect and a path choice (auto, relay only, a TURN server, no relay); the network log; the ICE servers; diagnostics and the log folder. Drawn by the engine, so in the lobby, in a game and over every renderer (#322, [LAUNCHER_NATIVE_NETWORK.md](LAUNCHER_NATIVE_NETWORK.md#network-panel))"
+   "text": "1 shows the network panel, which takes mouse clicks: per peer the link state, direct or relayed, round trip, loss, game resends, the lane and the picked path, with reconnect and a path choice (auto, relay only, a TURN server, no relay); the network log; the ICE servers; diagnostics and the log folder. Drawn by the engine, so in the lobby, in a game and over every renderer (#322, [LAUNCHER_NATIVE_NETWORK.md](../network/LAUNCHER_NATIVE_NETWORK.md#network-panel))"
   },
   {
    "names": [
@@ -8365,7 +8389,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "next hosted game",
-   "text": "1: a server game hosted on this PC (\"On my PC\") asks the router to forward its UDP port (PCP, NAT-PMP or UPnP-IGD, libplum) and removes the forward when it ends; 0: the forward is made by hand (#802, [CLIENT_SERVER.md](CLIENT_SERVER.md#hosting-on-your-own-pc))"
+   "text": "1: a server game hosted on this PC (\"On my PC\") asks the router to forward its UDP port (PCP, NAT-PMP or UPnP-IGD, libplum) and removes the forward when it ends; 0: the forward is made by hand (#802, [CLIENT_SERVER.md](../servers/CLIENT_SERVER.md#hosting-on-your-own-pc))"
   },
   {
    "names": [
@@ -8389,7 +8413,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "1 shows a tray icon while the game runs its own peer links (native mode): links up, relayed and lost; its menu shows the network panel, reconnects a peer, opens the log folder and copies diagnostics (#321, [LAUNCHER_NATIVE_NETWORK.md](LAUNCHER_NATIVE_NETWORK.md#tray-icon)); 0 hides it"
+   "text": "1 shows a tray icon while the game runs its own peer links (native mode): links up, relayed and lost; its menu shows the network panel, reconnects a peer, opens the log folder and copies diagnostics (#321, [LAUNCHER_NATIVE_NETWORK.md](../network/LAUNCHER_NATIVE_NETWORK.md#tray-icon)); 0 hides it"
   },
   {
    "names": [
@@ -8525,6 +8549,54 @@
   },
   {
    "names": [
+    "net_CarriedPlayers"
+   ],
+   "kind": "console variable",
+   "area": "Network",
+   "section": "Network transport",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "while the lobby is open",
+   "text": "As a lobby's host: 1 lets only the fastest PCs simulate when a player's PC is too slow for the game, and the other players are carried by them (#722, [CARRIED_PLAYERS_LOBBY.md](../network/CARRIED_PLAYERS_LOBBY.md)). Every player must run this engine; otherwise, and with 0, every PC simulates as in any P2P game"
+  },
+  {
+   "names": [
+    "net_CarrySimSpeed"
+   ],
+   "kind": "console variable",
+   "area": "Network",
+   "section": "Network transport",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "next lobby link",
+   "text": "What this PC tells a lobby with carried players about its speed: the game time it simulates per real time late in a game, 1000 = real time. 0: what the speed probe measured at its heaviest step; not measured and taken as fast enough on a PC the probe never ran on"
+  },
+  {
+   "names": [
+    "net_CarryUploadKbps"
+   ],
+   "kind": "console variable",
+   "area": "Network",
+   "section": "Network transport",
+   "default": "10000",
+   "startup": "`/con`",
+   "applies": "next lobby link",
+   "text": "What this PC tells a lobby with carried players about its upload, in kbit/s. A simulating PC is given as many players to carry as 70 % of it takes, at 1700 kbit/s a player"
+  },
+  {
+   "names": [
+    "net_CarryPort"
+   ],
+   "kind": "console variable",
+   "area": "Network",
+   "section": "Network transport",
+   "default": "27350",
+   "startup": "`/con`",
+   "applies": "next lobby link",
+   "text": "The UDP port this PC's simulating program serves the players it carries at"
+  },
+  {
+   "names": [
     "net_ServerLinkThread"
    ],
    "kind": "console variable",
@@ -8569,7 +8641,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "1: a beat leaves for the other players as soon as the issue thread has written it (`CMarshaller::AdvanceBeat` flushes the connections); 0: it waits `net_SendDelay` (25 ms) like any other data, as shipped. The same bytes in the same order, about 24 ms sooner ([measurements](NETWORK_MEASUREMENTS.md))"
+   "text": "1: a beat leaves for the other players as soon as the issue thread has written it (`CMarshaller::AdvanceBeat` flushes the connections); 0: it waits `net_SendDelay` (25 ms) like any other data, as shipped. The same bytes in the same order, about 24 ms sooner ([measurements](../measurements/NETWORK_MEASUREMENTS.md))"
   },
   {
    "names": [
@@ -8581,7 +8653,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "live",
-   "text": "1: the order delay (`net_Lag`, 500 ms as shipped) follows the round trip to the slowest peer: half its 99th percentile over the last 30 s plus 100 ms, between `net_LagMin` and `net_LagMax`; it rises at once and comes down 25 ms every 2 s. The log says `NET: order delay N ms (...)`. Off by default: a player's delay must cover how late its beats reach the others, which only the others see, and the two inputs a player sees alone that were tried (the others' beats timed against its own sending, and pauses) pulled two clients' delays apart in test games ([measurements](NETWORK_MEASUREMENTS.md#not-done-and-why)). 0: `net_Lag` as set, with `net_AdaptiveLagMax`. The dedicated server switches it off for itself (`ServerMain.cpp`), since its `net_Lag` is its pacing (`src/moho/net/LagControl.h`)"
+   "text": "1: the order delay (`net_Lag`, 500 ms as shipped) follows the round trip to the slowest peer: half its 99th percentile over the last 30 s plus 100 ms, between `net_LagMin` and `net_LagMax`; it rises at once and comes down 25 ms every 2 s. The log says `NET: order delay N ms (...)`. Off by default: a player's delay must cover how late its beats reach the others, which only the others see, and the two inputs a player sees alone that were tried (the others' beats timed against its own sending, and pauses) pulled two clients' delays apart in test games ([measurements](../measurements/NETWORK_MEASUREMENTS.md#not-done-and-why)). 0: `net_Lag` as set, with `net_AdaptiveLagMax`. The dedicated server switches it off for itself (`ServerMain.cpp`), since its `net_Lag` is its pacing (`src/moho/net/LagControl.h`)"
   },
   {
    "names": [
@@ -8653,7 +8725,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "next connection",
-   "text": "Game channel: above 0, repeats only for this many ms after the connection starts and after each datagram counted lost. Measured at 10000: at most 11 % fewer bytes (none on a LAN, where the ack comes before the first repeat), but on a link losing 0.5 % more than twice the order delay needed, since each loss then comes while repeats are off ([measurements](NETWORK_MEASUREMENTS.md)). 0: always"
+   "text": "Game channel: above 0, repeats only for this many ms after the connection starts and after each datagram counted lost. Measured at 10000: at most 11 % fewer bytes (none on a LAN, where the ack comes before the first repeat), but on a link losing 0.5 % more than twice the order delay needed, since each loss then comes while repeats are off ([measurements](../measurements/NETWORK_MEASUREMENTS.md)). 0: always"
   },
   {
    "names": [
@@ -8714,7 +8786,7 @@
    "default": "—",
    "startup": "command line",
    "applies": "startup only",
-   "text": "A FAF client hands the game the player's sign-in and the game to play (join, host or the matchmaker) over a one-time connection to that port, and the game does the rest itself ([LAUNCHER_HANDOFF.md](LAUNCHER_HANDOFF.md)). Taken only by an official signed release, or a test build (`SCFA_EXTERNAL_LAUNCH_LINK`). Refused together with `/gpgnet`"
+   "text": "A FAF client hands the game the player's sign-in and the game to play (join, host or the matchmaker) over a one-time connection to that port, and the game does the rest itself ([LAUNCHER_HANDOFF.md](../network/LAUNCHER_HANDOFF.md)). Taken only by an official signed release, or a test build (`SCFA_EXTERNAL_LAUNCH_LINK`). Refused together with `/gpgnet`"
   },
   {
    "names": [
@@ -8726,7 +8798,7 @@
    "default": "—",
    "startup": "command line",
    "applies": "startup only",
-   "text": "The legacy launch: FAF's Java client and its ICE adapter run the lobby over GPGNet, as for the original game ([LEGACY_GPGNET.md](LEGACY_GPGNET.md)). Taken for any featured mod from any build, never with `/scfahandoff`, `/nativenet`, `/rejoin` or `/connectserver`"
+   "text": "The legacy launch: FAF's Java client and its ICE adapter run the lobby over GPGNet, as for the original game ([LEGACY_GPGNET.md](../network/LEGACY_GPGNET.md)). Taken for any featured mod from any build, never with `/scfahandoff`, `/nativenet`, `/rejoin` or `/connectserver`"
   },
   {
    "names": [
@@ -8751,6 +8823,18 @@
    "startup": "command line",
    "applies": "startup only",
    "text": "With `/connectserver`, for a game carried by a simulating player (#721): the second simulating player that serves this one, as `a.b.c.d:port` or `[ipv6]:port` (an address only: no host name is looked up). The game goes on with it when its host has been silent for `net_ServerFallbackSeconds`, with the same token and uid, and gets a whole view from it. When neither answers within `net_ServerReconnect` seconds of the first loss, the link is lost as with one server. Orders given between a host's last message and the change are not sent again"
+  },
+  {
+   "names": [
+    "/simulate matchfile"
+   ],
+   "kind": "start-up flag",
+   "area": "Server",
+   "section": "Server mode",
+   "default": "—",
+   "startup": "command line",
+   "applies": "startup only",
+   "text": "Makes this PC a simulating one of a game with carried players without a lobby, for tests (#720): the game starts the simulating program beside itself with that match and joins it as the program's own player. With it: `/serveruid` and `/servertoken` (this PC's player in the match and its token), `/simulatelisten address:port` (where the program serves), `/simulatesignal folder` (where the simulating programs leave each other their link offers); optional `/simulatebind address`, `/simulateout folder`, `/simulateprogram file` and `/fallbackserver address:port`. Not with `/connectserver` or a lockstep start"
   },
   {
    "names": [
@@ -8894,7 +8978,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Server-mode games: your own units are shown where the server will have them when an order given now goes in (`src/remote/client/OwnUnitPredictor.h`, [CLIENT_SERVER.md](CLIENT_SERVER.md) \"Own units on the client\"), so a move answers the click at once instead of after the round trip and the view buffer. Up to the newest view they show the server's data; past it, a move the data doesn't hold yet is steered with the unit's blueprint speed, acceleration, brake and turn rate, else the last beat's motion goes on. Corrections fade (`net_ClientPredictSmoothMs`). Aircraft that hover (gunships) are led while under way on a plain move or a Stop, by the sim's rule for them. Winged aircraft, transports, aircraft at rest or moved in a formation, structures, loaded and unfinished units are never led. 0: own units are shown on the display's beat with everything else. The log line `own units` every 600 views gives the moves predicted, the lead and the corrections"
+   "text": "Server-mode games: your own units are shown where the server will have them when an order given now goes in (`src/remote/client/OwnUnitPredictor.h`, [CLIENT_SERVER.md](../servers/CLIENT_SERVER.md) \"Own units on the client\"), so a move answers the click at once instead of after the round trip and the view buffer. Up to the newest view they show the server's data; past it, a move the data doesn't hold yet is steered with the unit's blueprint speed, acceleration, brake and turn rate, else the last beat's motion goes on. Corrections fade (`net_ClientPredictSmoothMs`). Aircraft that hover (gunships) are led while under way on a plain move or a Stop, by the sim's rule for them. Winged aircraft, transports, aircraft at rest or moved in a formation, structures, loaded and unfinished units are never led. 0: own units are shown on the display's beat with everything else. The log line `own units` every 600 views gives the moves predicted, the lead and the corrections"
   },
   {
    "names": [
@@ -8930,7 +9014,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "With `net_ClientPredict`: your own aircraft that hover (gunships) are shown ahead too while they are under way on a plain move or a Stop of yours (not in a formation move, an attack-move or a patrol), flown by the sim's rule for them ([CLIENT_SERVER.md](CLIENT_SERVER.md) \"The model\"). 0 shows every aircraft on the display's beat, as before the aircraft were led"
+   "text": "With `net_ClientPredict`: your own aircraft that hover (gunships) are shown ahead too while they are under way on a plain move or a Stop of yours (not in a formation move, an attack-move or a patrol), flown by the sim's rule for them ([CLIENT_SERVER.md](../servers/CLIENT_SERVER.md) \"The model\"). 0 shows every aircraft on the display's beat, as before the aircraft were led"
   },
   {
    "names": [

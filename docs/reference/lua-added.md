@@ -2,7 +2,7 @@
 
 # Lua functions this engine adds
 
-212 of the engine's 1456 Lua functions are not in the original game or in FAF's patches to it: mods and FAF's Lua can call them only on scfa-re. A script that must also run on FAF's game checks first, for example `if rawget(_G, 'GetRenderFeatures') then ... end`, or for a method `if unit.SetSelectionBracketPositionOverride then ... end`.
+215 of the engine's 1459 Lua functions are not in the original game or in FAF's patches to it: mods and FAF's Lua can call them only on scfa-re. A script that must also run on FAF's game checks first, for example `if rawget(_G, 'GetRenderFeatures') then ... end`, or for a method `if unit.SetSelectionBracketPositionOverride then ... end`.
 
 *Since* is the first release that has the function; *next release* means it is on master and not in a release yet. The full lists, with the game's own functions: [simulation](lua-sim.md), [interface](lua-interface.md), [both](lua-both.md), [start-up](lua-startup.md).
 
@@ -31,7 +31,7 @@ The game's rules: units, armies, AI. Mods that change gameplay call these.
 |---|---|---|
 | [`UnitWeapon:SetWeaponBusy`](lua/UnitWeapon.md#unitweaponsetweaponbusy) | Arguments: `busy: boolean` | next release |
 
-## Interface (203)
+## Interface (206)
 
 The player's side: the screen, the launcher, the lobby, replays. UI mods call these.
 
@@ -253,9 +253,12 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 
 | Function | What it does | Since |
 |---|---|---|
+| [`ScfaPhoneShare_ApkState`](lua/ScfaPhoneShare.md#scfaphoneshare_apkstate) | {state, path, name, source, error, received, total}.<br><sub>Returns: `table`</sub> | next release |
+| [`ScfaPhoneShare_CancelApk`](lua/ScfaPhoneShare.md#scfaphoneshare_cancelapk) | Stops an active APK download, keeping the .part file for resume. | next release |
+| [`ScfaPhoneShare_PrepareApk`](lua/ScfaPhoneShare.md#scfaphoneshare_prepareapk) | Finds a local/cached APK or downloads the latest release APK from GitHub.<br><sub>Returns: `boolean`</sub> | next release |
 | [`ScfaPhoneShare_Qr`](lua/ScfaPhoneShare.md#scfaphoneshare_qr) | A QR code of the text: {size, rows}, each row a string of # (dark) and . (light); nil and why when it's too long.<br><sub>Arguments: `text: string` · Returns: `code: table`, `why: string`</sub> | 2026.12.004 |
-| [`ScfaPhoneShare_Start`](lua/ScfaPhoneShare.md#scfaphoneshare_start) | Shares Forged Alliance's and FAF's game files with the Android app on this network (ScfaPhoneShare_State), and the mods in the mounted folders with their list; true and the mods it leaves out with why, or false and why not.<br><sub>Arguments: `uiMods: table`, `folders: table` · Returns: `ok: boolean`, `result: table \| string`</sub> | 2026.12.004 |
-| [`ScfaPhoneShare_State`](lua/ScfaPhoneShare.md#scfaphoneshare_state) | {running, stopped, port, pin, phone, sent, filesSent, total, files, announcing, addresses}.<br><sub>Returns: `table`</sub> | 2026.12.004 |
+| [`ScfaPhoneShare_Start`](lua/ScfaPhoneShare.md#scfaphoneshare_start) | Shares Forged Alliance's and FAF's game files with the Android app on this network (ScfaPhoneShare_State), and the mods in the mounted folders with their list; ScfaPhoneShare_Start('apk') shares only the ready APK. True and the mods it leaves out with why, or false and why not.<br><sub>Arguments: `uiMods: table \| string`, `folders: table` · Returns: `ok: boolean`, `result: table \| string`</sub> | 2026.12.004 |
+| [`ScfaPhoneShare_State`](lua/ScfaPhoneShare.md#scfaphoneshare_state) | {running, apkOnly, stopped, port, pin, phone, sent, filesSent, total, files, hasApk, apkSize, apkSent, apkDownloaded, announcing, addresses}.<br><sub>Returns: `table`</sub> | 2026.12.004 |
 | [`ScfaPhoneShare_Stop`](lua/ScfaPhoneShare.md#scfaphoneshare_stop) | Stops the share; a transfer under way ends. | 2026.12.004 |
 
 ### `ScfaProfile_` functions

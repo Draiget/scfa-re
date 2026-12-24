@@ -38,7 +38,7 @@ namespace moho
   /// that would have been taken is compared with it (`PATHAHEAD mismatch` lines, counts every 500 armies phases).
   extern bool sim_ParallelPathCheck;
 
-  /// `sim_ParallelPathNoWait`, `sim_ParallelPathWarm`, `sim_ParallelPathCancel` (docs/SWITCHES.md).
+  /// `sim_ParallelPathNoWait`, `sim_ParallelPathWarm`, `sim_ParallelPathCancel` (docs/reference/SWITCHES.md).
   extern bool sim_ParallelPathNoWait;
   extern bool sim_ParallelPathWarm;
   extern bool sim_ParallelPathCancel;

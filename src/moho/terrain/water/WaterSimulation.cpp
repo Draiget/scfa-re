@@ -83,7 +83,7 @@ namespace moho::water
     "ren_WaterSim",
     "Water that moves when units move in it and things hit it (a GPU wave simulation bends the water normals): 1 (the "
     "default) on, 0 the shipped water. "
-    "Takes effect at the next map load for the shader patch; docs/WATER_SIMULATION.md.",
+    "Takes effect at the next map load for the shader patch; docs/graphics/WATER_SIMULATION.md.",
     &ren_WaterSim
   );
   static TConVar<int> gTConVar_ren_WaterSimShowFoam(
@@ -1704,7 +1704,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
           }
           );
           // a river's level is not one number (its surface slopes): its domain is compared with the level of each
-          // sample's own block, the table's (docs/projects/RIVERS.md); a flat water is computed as ever
+          // sample's own block, the table's (docs/modding/RIVERS.md); a flat water is computed as ever
           std::vector<std::uint8_t> sloped;
           if (map->mWaterBodies->HasRivers()) {
             sloped.assign(256U, 0U);
@@ -2445,7 +2445,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
   namespace
   {
     constexpr const char* kDeclarations = R"HLSL(
-// ---- FAF water simulation (WaterSimulation.cpp, docs/LIGHTING_V2.md): ripples of the GPU wave simulation ----
+// ---- FAF water simulation (WaterSimulation.cpp, docs/graphics/LIGHTING_V2.md): ripples of the GPU wave simulation ----
 texture waterSim;
 sampler2D waterSimSampler = sampler_state
 {

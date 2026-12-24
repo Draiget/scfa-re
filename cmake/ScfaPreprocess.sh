@@ -6,7 +6,7 @@
 # GUARDED(speed): the text of a source goes through a pipe, never into a file.
 #   Why: ccache writes what this prints into its cache, reads it and deletes it, also when it then finds the object. The
 #     text of an average source has 15 MB, and most of it reaches the drive: an estimated 21 to 29 GB in a build.
-#   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/SWITCHES.md#compiler-cache
+#   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/reference/SWITCHES.md#compiler-cache
 #   Guard: https://github.com/Draiget/scfa-re/blob/master/tests/launch/CompilerCacheRules.cpp
 #   To change it: measure what one source writes, with an empty cache and from a full one.
 

@@ -14,9 +14,9 @@ namespace moho
 namespace moho::lighting
 {
   /**
-   * Added in our engine implementation (`ren_ModernLighting`, docs/MODERN_LIGHTING.md): 1 builds mesh.fx and terrain.fx
-   * with the modern lighting patch (ModernLightingPatch.h), 0 (the default) keeps FAF's lighting. Direct3D 11, 12 and
-   * Vulkan; switching rebuilds both effects.
+   * Added in our engine implementation (`ren_ModernLighting`, docs/graphics/MODERN_LIGHTING.md): 1 builds mesh.fx and
+   * terrain.fx with the modern lighting patch (ModernLightingPatch.h), 0 (the default) keeps FAF's lighting. Direct3D
+   * 11, 12 and Vulkan; switching rebuilds both effects.
    */
   extern int ren_ModernLighting;
 

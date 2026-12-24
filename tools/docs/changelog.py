@@ -49,6 +49,10 @@ NO_NOTE = changelog_draft.NO_NOTE
 NOTE_LINE_RE = re.compile(r"^\s*(?P<kind>Player-Note|Api-Note):[ \t]*(?P<text>.*)$", re.IGNORECASE)
 HIGHLIGHT_RE = re.compile(r"^\*\*(.+?)\*\*")
 TAG_RE = re.compile(r"^\d{4}\.\d{2}\.\d{3,}(?:-nightly)?$")
+NEXT = "next"  # the data of what master has that no release has yet: data/next.json, next.md
+NUMBER_RE = re.compile(r"(?<![\w/#&])#(\d+)\b")
+PULL_RE = re.compile(r"\(#(\d+)\)\s*$")  # a squash merge ends its title with the pull request's number
+KEPT_RE = re.compile(r"(`[^`]*`|\[[^\]]*\]\([^)]*\)|<[^>]*>)")
 
 
 def entries_from_messages(commits):
@@ -62,6 +66,7 @@ def entries_from_messages(commits):
         subject = changelog_draft.SUBJECT_RE.match(lines[0])
         default = COMMIT_TYPES.get(subject.group("type"), "changed") if subject else "changed"
         heading = changelog_draft.heading_for(lines[0])
+        pull = PULL_RE.search(lines[0])
         for line in lines:
             match = NOTE_LINE_RE.match(line)
             note = match.group("text").strip() if match else ""
@@ -70,7 +75,10 @@ def entries_from_messages(commits):
             seen.add(note)
             kind, text = changelog_draft.split_type(note, default)
             area = API_AREA if match.group("kind").lower() == "api-note" else heading
-            areas.setdefault(area, []).append({"type": kind, "text": text, "commits": [short]})
+            entry = {"type": kind, "text": text, "commits": [short]}
+            if pull:
+                entry["pulls"] = [int(pull.group(1))]
+            areas.setdefault(area, []).append(entry)
     order = [title for title, _ in changelog_draft.HEADINGS] + [API_AREA, changelog_draft.OTHER]
     return [{"name": name, "entries": areas[name]} for name in order if name in areas]
 
@@ -91,6 +99,110 @@ def from_commits(tag, sha, previous):
     }
 
 
+def linked(text):
+    """An entry's text with each `#123` as a link to that pull request or issue. GitHub sends the address of an
+    issue on to the pull request when the number is one. Code, links and tags stay as they are."""
+    parts = KEPT_RE.split(text)
+    made = [
+        part if at % 2 else NUMBER_RE.sub(lambda m: "[#%s](%s/issues/%s)" % (m.group(1), REPO, m.group(1)), part)
+        for at, part in enumerate(parts)
+    ]
+    return "".join(made)
+
+
+def pull_links(entry):
+    """Links to the pull requests an entry's commits came from, for the end of its line; none for a number the
+    text already names."""
+    named = {int(number) for number in NUMBER_RE.findall(entry.get("text", ""))}
+    pulls = [number for number in entry.get("pulls", []) if number not in named]
+    return "".join(" [#%d](%s/pull/%d)" % (number, REPO, number) for number in pulls)
+
+
+def merged(areas, more):
+    """`areas` with the entries of `more` added, each in its area and after the ones the area has; an entry whose
+    text is already there is left out. Areas keep the order of the headings."""
+    made = {area["name"]: dict(area, entries=list(area.get("entries", []))) for area in areas}
+    for area in more:
+        mine = made.setdefault(area["name"], {"name": area["name"], "entries": []})
+        texts = {entry["text"] for entry in mine["entries"]}
+        mine["entries"] += [entry for entry in area.get("entries", []) if entry["text"] not in texts]
+    order = [title for title, _ in changelog_draft.HEADINGS] + [API_AREA, changelog_draft.OTHER]
+    names = [name for name in order if name in made] + [name for name in made if name not in order]
+    return [made[name] for name in names if made[name]["entries"] or made[name].get("intro")]
+
+
+def without_lua_list(areas):
+    """`areas` without the entry that lists the new Lua functions, which is written again from the source."""
+    made = [dict(area, entries=[e for e in area.get("entries", []) if e.get("made") != "lua"]) for area in areas]
+    return [area for area in made if area["entries"] or area.get("intro")]
+
+
+def next_data(sha):
+    """What `sha` has that its newest release doesn't. The entries data/next.json already holds are kept as they
+    are written there, so an entry can be reworded by hand; each note of a commit that came after the file was
+    written is added. When the file's commit is no longer part of the history (the branch was rebased), the list is
+    made from the release again and the entries of commits that are still there keep their words. When a release
+    was made since, the list starts again from the release."""
+    sha = changelog_draft.git("rev-parse", sha).strip()
+    previous = changelog_draft.previous_release(sha)
+    path = os.path.join(DATA_DIR, NEXT + ".json")
+    kept = load(path) if os.path.isfile(path) else None
+    if (
+        kept
+        and kept.get("previous") == previous
+        and changelog_draft.git_ok("merge-base", "--is-ancestor", kept["commit"], sha)
+    ):
+        data = from_commits(NEXT, sha, kept["commit"])
+        data["previous"] = previous
+        data["areas"] = merged(without_lua_list(kept["areas"]), data["areas"])
+    elif kept and kept.get("previous") == previous:
+        data = from_commits(NEXT, sha, previous)
+        data["areas"] = carried(without_lua_list(kept["areas"]), data["areas"])
+    else:
+        data = from_commits(NEXT, sha, previous)
+    new_functions = lua_entry(lua_api.unreleased(lua_api.commit_sources(sha)))
+    if new_functions:
+        add_entry(data, API_AREA, new_functions)
+    return data
+
+
+def same_commit(one, other):
+    """Whether two short hashes name one commit: git shortens them to different lengths as a repository grows."""
+    return one.startswith(other) or other.startswith(one)
+
+
+def carried(kept, fresh):
+    """`fresh`, the areas made from every commit since the release, with the words `kept` has for the same commits.
+    An entry of `kept` stays when one of its commits is among the fresh ones, or when it names none (written by
+    hand); an entry of a commit that is gone is dropped. A fresh entry is added when `kept` has none of its commit."""
+    there = [commit for area in fresh for entry in area["entries"] for commit in entry.get("commits", [])]
+    stays = [
+        dict(
+            area,
+            entries=[
+                entry
+                for entry in area.get("entries", [])
+                if not entry.get("commits")
+                or any(same_commit(commit, other) for commit in entry["commits"] for other in there)
+            ],
+        )
+        for area in kept
+    ]
+    known = [commit for area in stays for entry in area["entries"] for commit in entry.get("commits", [])]
+    added = [
+        dict(
+            area,
+            entries=[
+                entry
+                for entry in area["entries"]
+                if not any(same_commit(commit, other) for commit in entry.get("commits", []) for other in known)
+            ],
+        )
+        for area in fresh
+    ]
+    return merged([area for area in stays if area["entries"]], [area for area in added if area["entries"]])
+
+
 def lua_entry(functions):
     """The entry that lists a release's new Lua functions (tools/docs/lua_api.py), or None when there are none."""
     if not functions:
@@ -101,6 +213,7 @@ def lua_entry(functions):
         "type": "new",
         "text": "**%d new Lua function%s** for mods and interface scripts: %s. [What each one does](%s/blob/master/"
         "docs/reference/%s)." % (len(names), "" if len(names) == 1 else "s", shown, REPO, lua_api.ADDED_PAGE),
+        "made": "lua",
     }
 
 
@@ -121,7 +234,7 @@ def problems(data):
     found = ["no '%s'" % key for key in ("version", "date", "commit", "areas") if key not in data]
     if found:
         return found
-    if not TAG_RE.match(data["version"]):
+    if data["version"] != NEXT and not TAG_RE.match(data["version"]):
         found.append("version '%s' is not YYYY.MM.NNN" % data["version"])
     for area in data["areas"]:
         if not area.get("name"):
@@ -137,6 +250,11 @@ def problems(data):
                 "commit '%s' in %s is not a hash" % (commit, area.get("name"))
                 for commit in entry.get("commits", [])
                 if not HASH_RE.match(str(commit))
+            )
+            found.extend(
+                "pull request '%s' in %s is not a number" % (pull, area.get("name"))
+                for pull in entry.get("pulls", [])
+                if not isinstance(pull, int) or isinstance(pull, bool) or pull < 1
             )
     return found
 
@@ -218,7 +336,7 @@ def area_lines(data, badge, with_commits):
         for entry in sorted(area.get("entries", []), key=lambda e: order.index(e["type"])):
             text = entry["text"]
             if with_commits:
-                text += commit_links(entry.get("commits", []))
+                text = linked(text) + pull_links(entry) + commit_links(entry.get("commits", []))
             lines.append("- %s" % text if entry["type"] == NOTE else "- %s %s" % (badge(entry["type"]), text))
         lines.append("")
     if not data["areas"]:
@@ -233,20 +351,23 @@ def summary_line(data, badge):
 def render_page(data):
     """docs/changelog/<tag>.md."""
     tag, previous = data["version"], data.get("previous")
+    coming = tag == NEXT
     facts = [
-        "Released %s" % data["date"],
-        "built from [`%s`](%s/commit/%s)" % (data["commit"][:7], REPO, data["commit"]),
+        ("On master, in no release yet. Last change %s" if coming else "Released %s") % data["date"],
+        ("up to [`%s`](%s/commit/%s)" if coming else "built from [`%s`](%s/commit/%s)")
+        % (data["commit"][:7], REPO, data["commit"]),
     ]
     if previous:
         known = os.path.isfile(os.path.join(DATA_DIR, previous + ".json"))
         facts.append("changes since " + ("[%s](%s.md)" % (previous, previous) if known else previous))
-        facts.append("[every commit](%s/compare/%s...%s)" % (REPO, previous, tag))
-    facts.append("[downloads](%s/releases/tag/%s)" % (REPO, tag))
+        facts.append("[every commit](%s/compare/%s...%s)" % (REPO, previous, "master" if coming else tag))
+    if not coming:
+        facts.append("[downloads](%s/releases/tag/%s)" % (REPO, tag))
     lines = [
         "<!-- Made by tools/docs/changelog.py from data/%s.json: change that file, then run `changelog.py render`. -->"
         % tag,
         "",
-        "# scfa-re %s" % tag,
+        "# scfa-re: not released yet" if coming else "# scfa-re %s" % tag,
         "",
         " · ".join(facts),
         "",
@@ -268,7 +389,11 @@ def render_index(all_versions):
         "",
         "# Changelog",
         "",
-        "What changed in each release, newest first. Every entry has a type:",
+        (
+            "What changed in each release, newest first. The first row is what master has that no release has yet: "
+            "`python tools/docs/changelog.py next` adds the notes of the commits that came since. Every entry has a "
+            "type:"
+        ),
         "",
         "| | |",
         "|---|---|",
@@ -293,9 +418,9 @@ def render_index(all_versions):
     for data in all_versions:
         found = counts(data)
         cells = " | ".join(str(found[kind]) if kind in found else "" for kind in TYPES)
+        name = "Not released yet" if data["version"] == NEXT else data["version"]
         lines.append(
-            "| [**%s**](%s.md) | %s | %s | %s |"
-            % (data["version"], data["version"], data["date"], cells, highlights(data))
+            "| [**%s**](%s.md) | %s | %s | %s |" % (name, data["version"], data["date"], cells, highlights(data))
         )
     lines.append("")
     return "\n".join(lines)
@@ -377,6 +502,9 @@ def main(argv=None):
         )
         command.add_argument("--previous", help="the release to list changes since (default: the newest one --sha has)")
     draft.add_argument("--force", action="store_true", help="replace an existing data file")
+    commands.add_parser(
+        "next", help="add the notes of the commits since data/next.json was written; write the pages"
+    ).add_argument("--sha", default="HEAD", help="the commit to list changes up to (default HEAD)")
     commands.add_parser("render", help="write the pages from the data files").add_argument(
         "--check", action="store_true", help="write nothing; fail when a page is out of step"
     )
@@ -384,6 +512,15 @@ def main(argv=None):
 
     if args.command == "render":
         return render(args.check)
+    if args.command == NEXT:
+        data = next_data(args.sha)
+        path = os.path.join(DATA_DIR, NEXT + ".json")
+        kept = load(path) if os.path.isfile(path) else None
+        if kept and kept.get("previous") == data["previous"] and kept["areas"] == data["areas"]:
+            data = kept  # no new entry: the file keeps its commit and date, so commits without a note change nothing
+        write(path, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+        print("docs/changelog/data/next.json: %d entries since %s" % (sum(counts(data).values()), data["previous"]))
+        return render(check=False)
     if args.command == "body":
         # As UTF-8 whatever the console's code page is: a note may hold any letter.
         sys.stdout.buffer.write(render_body(data_for(args.tag, args.sha, args.previous)).encode())
@@ -393,10 +530,18 @@ def main(argv=None):
     if os.path.exists(path) and not args.force:
         sys.exit("changelog: %s exists; edit it, or pass --force to draft it again" % os.path.relpath(path, ROOT))
     sha = changelog_draft.git("rev-parse", args.sha).strip()
-    data = from_commits(tag, sha, args.previous or changelog_draft.previous_release(sha))
-    new_functions = lua_entry(lua_api.unreleased(lua_api.commit_sources(sha)))
-    if new_functions:
-        add_entry(data, API_AREA, new_functions)
+    if args.previous:
+        data = from_commits(tag, sha, args.previous)
+        new_functions = lua_entry(lua_api.unreleased(lua_api.commit_sources(sha)))
+        if new_functions:
+            add_entry(data, API_AREA, new_functions)
+    else:
+        # What data/next.json collected, with the wording it was given there, and the commits that came after it.
+        data = dict(next_data(sha), version=tag)
+        write(
+            os.path.join(DATA_DIR, NEXT + ".json"),
+            json.dumps(dict(data, version=NEXT, previous=tag, areas=[]), indent=2, ensure_ascii=False) + "\n",
+        )
     write(path, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
     print(
         "%s: %d entries since %s"

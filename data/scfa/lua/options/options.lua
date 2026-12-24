@@ -1604,7 +1604,7 @@ do
     end
 end
 
--- Touch screens (issue #480, docs/TOUCH_CONTROLS.md): how the fingers play where the game takes a touch screen's fingers
+-- Touch screens (issue #480, docs/playing/TOUCH_CONTROLS.md): how the fingers play where the game takes a touch screen's fingers
 -- itself (Touch_Screen), first on the Gameplay tab: the touch scheme Griff, Griff with what is being tried out in it, a
 -- finger as the mouse, or SDL's own mouse of the first finger. A change holds at once; Griff's pieces in FAF's UI come
 -- with the next game.
