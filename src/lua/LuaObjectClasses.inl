@@ -921,7 +921,7 @@ void LuaObject::AssignNumber(
 )
 {
   RebindToState(*this, state);
-  m_object.value.n = static_cast<float>(number);
+  m_object.value.n = platform::NanToPc(static_cast<float>(number));
   m_object.tt = LUA_TNUMBER;
 }
 
@@ -1240,7 +1240,7 @@ void LuaObject::SetNumber(
 
   TObject object;
   object.tt = LUA_TNUMBER;
-  object.value.n = value;
+  object.value.n = platform::NanToPc(value);
   SetTableHelper(key, &object);
 }
 
@@ -1259,7 +1259,7 @@ void LuaObject::SetNumber(
 
   TObject val{};
   val.tt = LUA_TNUMBER;
-  val.value.n = value;
+  val.value.n = platform::NanToPc(value);
 
   TObject key{};
   key.tt = LUA_TNUMBER;
@@ -1281,7 +1281,7 @@ void LuaObject::SetNumber(
 
   TObject val{};
   val.tt = LUA_TNUMBER;
-  val.value.n = value;
+  val.value.n = platform::NanToPc(value);
 
   SetTableHelperRaw(key, &val);
 }
@@ -2376,7 +2376,7 @@ double LuaObject::ToNumber() const
 {
   TObject numericValue{};
   if (m_object.tt == LUA_TNUMBER || luaV_tonumber(&m_object, &numericValue) != 0) {
-    return static_cast<double>(m_object.value.n);
+    return static_cast<double>(platform::NanFromPc(m_object.value.n));
   }
   return 0.0;
 }
@@ -2408,7 +2408,7 @@ double LuaObject::GetNumber() const
   if (m_object.tt != LUA_TNUMBER) {
     luaG_typeerror(m_state->m_state->l_G->lstate, &m_object, "get as number");
   }
-  return static_cast<double>(m_object.value.n);
+  return static_cast<double>(platform::NanFromPc(m_object.value.n));
 }
 
 /**
@@ -2527,7 +2527,7 @@ namespace
     if (value.IsNumber()) {
       typeTag = 0;
       stream.Write(typeTag);
-      const float number = static_cast<float>(value.GetNumber());
+      const float number = platform::NanToPc(static_cast<float>(value.GetNumber()));
       stream.Write(number);
       return true;
     }

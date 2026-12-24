@@ -930,15 +930,7 @@ namespace moho
     for (std::int32_t remaining = decalCount; remaining > 0; --remaining) {
       CartographicDecal decal{};
 
-      reader.Read(&decal.mVertexData[0], 8u);
-
-      float lane2 = 0.0f;
-      reader.Read(&lane2, 4u);
-      decal.mVertexData[2] = lane2;
-
-      reader.Read(&decal.mVertexData[3], 8u);
-      reader.Read(&decal.mVertexData[5], 8u);
-      reader.Read(&decal.mVertexData[7], 8u);
+      reader.ReadExactArray(&decal.mVertexData[0], std::size(decal.mVertexData));
 
       // More than the instance buffer holds are read but not kept.
       if (mDecals.mDecalCount < static_cast<std::int32_t>(kCartographicMaxDecalInstances)) {

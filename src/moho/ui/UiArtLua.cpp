@@ -42,6 +42,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/RenderProfiler.h"
 #include "scfa/gal/backends/common/ImageCodec.h"
+#include "platform/NanSign.h"
 
 extern "C" const LuaPlus::TObject* luaH_getnum(Table* t, int key);
 
@@ -644,7 +645,7 @@ namespace
     if (object.m_object.tt == LUA_TTABLE) {
       const LuaPlus::TObject* const slot = luaH_getnum(static_cast<Table*>(object.m_object.value.p), 1);
       if (slot->tt == LUA_TNUMBER) {
-        out = slot->value.n;
+        out = platform::NanFromPc(slot->value.n);
         return true;
       }
     }

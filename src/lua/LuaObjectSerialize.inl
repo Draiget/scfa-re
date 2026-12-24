@@ -339,7 +339,7 @@ void TObject::MemberDeserialize(
     float numberValue = 0.0f;
     archive->ReadFloat(&numberValue);
     tt = LUA_TNUMBER;
-    value.n = numberValue;
+    value.n = platform::NanToPc(numberValue); // the archive gave it as the engine holds one
     return;
   }
 

@@ -5,6 +5,7 @@
 // check what needs none: the double fast path equals the exact model wherever it is taken, the
 // x87's special values, and results the x87 is known to give.
 
+#include "X87Engine.h"
 #include "legacy/math/X87Soft.h"
 
 #include <gtest/gtest.h>
@@ -76,27 +77,32 @@ TEST(
   for (int i = 0; i < 2'000'000; ++i) {
     const float h[6] = {in.Next(), in.Next(), in.Next(), in.Next(), in.Next(), in.Next()};
     ASSERT_EQ(
-      Bits(fa::x87::BilinearHeight(h[0], h[1], h[2], h[3], h[4], h[5])),
+      Bits(x87_tests::AsUnit<&fa::x87::BilinearHeight>(h[0], h[1], h[2], h[3], h[4], h[5])),
       Bits(fa::x87::testing::BilinearHeightExact(h[0], h[1], h[2], h[3], h[4], h[5]))
     ) << std::hex
       << Bits(h[0]) << " " << Bits(h[1]) << " " << Bits(h[2]) << " " << Bits(h[3]) << " " << Bits(h[4]) << " "
       << Bits(h[5]);
 
     const float lanes[3] = {h[0], h[1], h[2]};
-    ASSERT_EQ(Bits(fa::x87::VectorLengthZYX(lanes)), Bits(fa::x87::testing::VectorLengthZYXExact(lanes)))
-      << std::hex << Bits(h[0]) << " " << Bits(h[1]) << " " << Bits(h[2]);
+    ASSERT_EQ(
+      Bits(x87_tests::AsUnit<&fa::x87::VectorLengthZYX>(lanes)), Bits(fa::x87::testing::VectorLengthZYXExact(lanes))
+    ) << std::hex
+      << Bits(h[0]) << " " << Bits(h[1]) << " " << Bits(h[2]);
 
     float box[15];
     for (float& lane : box) {
       lane = in.Next();
     }
-    ASSERT_EQ(Bits(fa::x87::BoxRadiusOnAxis(box, lanes)), Bits(fa::x87::testing::BoxRadiusOnAxisExact(box, lanes)));
+    ASSERT_EQ(
+      Bits(x87_tests::AsUnit<&fa::x87::BoxRadiusOnAxis>(box, lanes)),
+      Bits(fa::x87::testing::BoxRadiusOnAxisExact(box, lanes))
+    );
 
     const float target[3] = {h[3], h[4], h[5]};
     float fast[3];
     float exact[3];
     const float lengthSq = in.Next();
-    fa::x87::ScaleVectorToLengthOf(fast, lanes, target, lengthSq);
+    x87_tests::AsUnitInto<&fa::x87::ScaleVectorToLengthOf>(fast, lanes, target, lengthSq);
     fa::x87::testing::ScaleVectorToLengthOfExact(exact, lanes, target, lengthSq);
     for (int lane = 0; lane < 3; ++lane) {
       ASSERT_EQ(Bits(fast[lane]), Bits(exact[lane]));
@@ -104,7 +110,7 @@ TEST(
 
     const auto word = static_cast<std::uint32_t>(Bits(h[3]) * 2654435761u);
     ASSERT_EQ(
-      Bits(fa::x87::TwisterWordInRange(h[0], h[1], word)),
+      Bits(x87_tests::AsUnit<&fa::x87::TwisterWordInRange>(h[0], h[1], word)),
       Bits(fa::x87::testing::TwisterWordInRangeExact(h[0], h[1], word))
     );
   }
@@ -119,8 +125,8 @@ TEST(
   Inputs in;
   for (int i = 0; i < 4'000'000; ++i) {
     const float x = in.Next();
-    ASSERT_EQ(Bits(fa::x87::Sinf(x)), Bits(fa::x87::testing::SinfExact(x))) << std::hex << Bits(x);
-    ASSERT_EQ(Bits(fa::x87::Cosf(x)), Bits(fa::x87::testing::CosfExact(x))) << std::hex << Bits(x);
+    ASSERT_EQ(Bits(x87_tests::AsUnit<&fa::x87::Sinf>(x)), Bits(fa::x87::testing::SinfExact(x))) << std::hex << Bits(x);
+    ASSERT_EQ(Bits(x87_tests::AsUnit<&fa::x87::Cosf>(x)), Bits(fa::x87::testing::CosfExact(x))) << std::hex << Bits(x);
   }
 }
 
@@ -145,17 +151,17 @@ TEST(
   TrigonometrySpecialValues
 )
 {
-  EXPECT_EQ(Bits(fa::x87::Sinf(0.0f)), 0u);
-  EXPECT_EQ(Bits(fa::x87::Sinf(-0.0f)), 0x80000000u);
-  EXPECT_EQ(fa::x87::Cosf(0.0f), 1.0f);
-  EXPECT_EQ(Bits(fa::x87::Sinf(std::numeric_limits<float>::infinity())), kIndefinite);
+  EXPECT_EQ(Bits(x87_tests::AsUnit<&fa::x87::Sinf>(0.0f)), 0u);
+  EXPECT_EQ(Bits(x87_tests::AsUnit<&fa::x87::Sinf>(-0.0f)), 0x80000000u);
+  EXPECT_EQ(x87_tests::AsUnit<&fa::x87::Cosf>(0.0f), 1.0f);
+  EXPECT_EQ(Bits(x87_tests::AsUnit<&fa::x87::Sinf>(std::numeric_limits<float>::infinity())), kIndefinite);
   // |x| >= 2^63: out of range, the operand comes back unchanged (fsin), the indefinite (fptan).
-  EXPECT_EQ(fa::x87::Sinf(0x1p63f), 0x1p63f);
-  EXPECT_EQ(fa::x87::Cosf(-0x1p70f), -0x1p70f);
-  EXPECT_EQ(Bits(fa::x87::Tanf(0x1p63f)), kIndefinite);
+  EXPECT_EQ(x87_tests::AsUnit<&fa::x87::Sinf>(0x1p63f), 0x1p63f);
+  EXPECT_EQ(x87_tests::AsUnit<&fa::x87::Cosf>(-0x1p70f), -0x1p70f);
+  EXPECT_EQ(Bits(x87_tests::AsUnit<&fa::x87::Tanf>(0x1p63f)), kIndefinite);
   // Exact in float.
-  EXPECT_EQ(fa::x87::Sinf(0x1p-30f), 0x1p-30f);
-  EXPECT_EQ(fa::x87::Cosf(0x1p-30f), 1.0f);
+  EXPECT_EQ(x87_tests::AsUnit<&fa::x87::Sinf>(0x1p-30f), 0x1p-30f);
+  EXPECT_EQ(x87_tests::AsUnit<&fa::x87::Cosf>(0x1p-30f), 1.0f);
 }
 
 // fpatan's table (no invalid case) and its ordinary values.
@@ -165,14 +171,14 @@ TEST(
 )
 {
   constexpr float kInf = std::numeric_limits<float>::infinity();
-  EXPECT_EQ(Bits(fa::x87::Atan2f(0.0f, 1.0f)), 0u);
-  EXPECT_EQ(Bits(fa::x87::Atan2f(-0.0f, 1.0f)), 0x80000000u);
-  EXPECT_EQ(fa::x87::Atan2f(0.0f, -0.0f), static_cast<float>(M_PI));
-  EXPECT_EQ(fa::x87::Atan2f(1.0f, 0.0f), static_cast<float>(M_PI_2));
-  EXPECT_EQ(fa::x87::Atan2f(kInf, kInf), static_cast<float>(M_PI_4));
-  EXPECT_EQ(fa::x87::Atan2f(-kInf, -kInf), static_cast<float>(-3.0 * M_PI_4));
-  EXPECT_EQ(fa::x87::Atan2f(1.0f, 1.0f), static_cast<float>(M_PI_4));
-  EXPECT_EQ(fa::x87::Atan2f(1.0f, -1.0f), static_cast<float>(3.0 * M_PI_4));
+  EXPECT_EQ(Bits(x87_tests::AsUnit<&fa::x87::Atan2f>(0.0f, 1.0f)), 0u);
+  EXPECT_EQ(Bits(x87_tests::AsUnit<&fa::x87::Atan2f>(-0.0f, 1.0f)), 0x80000000u);
+  EXPECT_EQ(x87_tests::AsUnit<&fa::x87::Atan2f>(0.0f, -0.0f), static_cast<float>(M_PI));
+  EXPECT_EQ(x87_tests::AsUnit<&fa::x87::Atan2f>(1.0f, 0.0f), static_cast<float>(M_PI_2));
+  EXPECT_EQ(x87_tests::AsUnit<&fa::x87::Atan2f>(kInf, kInf), static_cast<float>(M_PI_4));
+  EXPECT_EQ(x87_tests::AsUnit<&fa::x87::Atan2f>(-kInf, -kInf), static_cast<float>(-3.0 * M_PI_4));
+  EXPECT_EQ(x87_tests::AsUnit<&fa::x87::Atan2f>(1.0f, 1.0f), static_cast<float>(M_PI_4));
+  EXPECT_EQ(x87_tests::AsUnit<&fa::x87::Atan2f>(1.0f, -1.0f), static_cast<float>(3.0 * M_PI_4));
 }
 
 // The logarithm and exponential lanes on exact cases.
@@ -181,14 +187,14 @@ TEST(
   LogExpExactCases
 )
 {
-  EXPECT_EQ(Bits(fa::x87::IntrinsicLn(1.0f)), 0u);
-  EXPECT_EQ(fa::x87::IntrinsicLog10(1.0f), 0.0f);
-  EXPECT_EQ(fa::x87::IntrinsicExp(0.0f), 1.0f);
-  EXPECT_EQ(Bits(fa::x87::IntrinsicLn(-1.0f)), kIndefinite);
-  EXPECT_EQ(fa::x87::IntrinsicLn(0.0f), -std::numeric_limits<float>::infinity());
-  EXPECT_EQ(fa::x87::Pow(2.0, 10.0), 1024.0);
-  EXPECT_EQ(fa::x87::Pow(3.0, 2.0), 9.0);
-  EXPECT_EQ(fa::x87::IntrinsicLog10(100.0f), 2.0f);
+  EXPECT_EQ(Bits(x87_tests::AsUnit<&fa::x87::IntrinsicLn>(1.0f)), 0u);
+  EXPECT_EQ(x87_tests::AsUnit<&fa::x87::IntrinsicLog10>(1.0f), 0.0f);
+  EXPECT_EQ(x87_tests::AsUnit<&fa::x87::IntrinsicExp>(0.0f), 1.0f);
+  EXPECT_EQ(Bits(x87_tests::AsUnit<&fa::x87::IntrinsicLn>(-1.0f)), kIndefinite);
+  EXPECT_EQ(x87_tests::AsUnit<&fa::x87::IntrinsicLn>(0.0f), -std::numeric_limits<float>::infinity());
+  EXPECT_EQ(x87_tests::AsUnit<&fa::x87::Pow>(2.0, 10.0), 1024.0);
+  EXPECT_EQ(x87_tests::AsUnit<&fa::x87::Pow>(3.0, 2.0), 9.0);
+  EXPECT_EQ(x87_tests::AsUnit<&fa::x87::IntrinsicLog10>(100.0f), 2.0f);
 }
 
 TEST(
@@ -197,10 +203,14 @@ TEST(
 )
 {
   // math.asin(0x3F052EAA) through _CIasin's x87 body at _PC_24.
-  EXPECT_EQ(Bits(static_cast<float>(fa::x87::Asin(static_cast<double>(FromBits(0x3F052EAAu))))), 0x3F0C1118u);
+  EXPECT_EQ(
+    Bits(static_cast<float>(x87_tests::AsUnit<&fa::x87::Asin>(static_cast<double>(FromBits(0x3F052EAAu))))), 0x3F0C1118u
+  );
   // VectorLengthZYX of a tiny vector keeps the extended exponent until the store.
   const float tiny[3] = {1e-25f, 1e-25f, 1e-25f};
-  EXPECT_EQ(Bits(fa::x87::VectorLengthZYX(tiny)), Bits(fa::x87::testing::VectorLengthZYXExact(tiny)));
+  EXPECT_EQ(
+    Bits(x87_tests::AsUnit<&fa::x87::VectorLengthZYX>(tiny)), Bits(fa::x87::testing::VectorLengthZYXExact(tiny))
+  );
 }
 
 // Results of an Intel Core i7-8700B's x87 unit that the correctly rounded arctangent misses: fpatan's
@@ -221,7 +231,7 @@ TEST(
     {0x3FE36EF660000000ull, 0x3FED6170F41499AEull},
   };
   for (const auto& [x, result] : kAcos) {
-    EXPECT_EQ(Bits(fa::x87::Acos(std::bit_cast<double>(x))), result) << std::hex << x;
+    EXPECT_EQ(Bits(x87_tests::AsUnit<&fa::x87::Acos>(std::bit_cast<double>(x))), result) << std::hex << x;
   }
   constexpr Case kAsin[] = {
     {0x3E61236FE0000000ull, 0x3E61236FF1236FEFull},
@@ -230,7 +240,7 @@ TEST(
     {0x3FA7D85A20000000ull, 0x3FA7DA8F8705F4AAull},
   };
   for (const auto& [x, result] : kAsin) {
-    EXPECT_EQ(Bits(fa::x87::Asin(std::bit_cast<double>(x))), result) << std::hex << x;
+    EXPECT_EQ(Bits(x87_tests::AsUnit<&fa::x87::Asin>(std::bit_cast<double>(x))), result) << std::hex << x;
   }
 }
 
@@ -449,14 +459,14 @@ TEST(
 )
 {
   constexpr double kInf = std::numeric_limits<double>::infinity();
-  EXPECT_EQ(fa::x87::Pow(3.0, 1.7e308), kInf);
-  EXPECT_EQ(fa::x87::Pow(3.0, -1.7e308), 0.0);
-  EXPECT_EQ(fa::x87::Pow(0.3, 1.7e308), 0.0);
-  EXPECT_EQ(fa::x87::Pow(0x1.8p1000, 1.5e306), kInf);
-  EXPECT_EQ(fa::x87::Pow(3.0, 0x1p-1074), 1.0);
+  EXPECT_EQ(x87_tests::AsUnit<&fa::x87::Pow>(3.0, 1.7e308), kInf);
+  EXPECT_EQ(x87_tests::AsUnit<&fa::x87::Pow>(3.0, -1.7e308), 0.0);
+  EXPECT_EQ(x87_tests::AsUnit<&fa::x87::Pow>(0.3, 1.7e308), 0.0);
+  EXPECT_EQ(x87_tests::AsUnit<&fa::x87::Pow>(0x1.8p1000, 1.5e306), kInf);
+  EXPECT_EQ(x87_tests::AsUnit<&fa::x87::Pow>(3.0, 0x1p-1074), 1.0);
   // Powers of two are exact, so only the store rounds: denormals to the last one, then 2^-1075, a tie that gives 0.
   for (int y = -1080; y <= 1030; ++y) {
-    EXPECT_EQ(fa::x87::Pow(2.0, y), std::ldexp(1.0, y)) << y;
+    EXPECT_EQ(x87_tests::AsUnit<&fa::x87::Pow>(2.0, y), std::ldexp(1.0, y)) << y;
   }
 }
 
@@ -466,7 +476,7 @@ TEST(
   ArctangentSeriesReachesSmallRatios
 )
 {
-  EXPECT_EQ(fa::x87::Atan2Plus(0x1.fffffep-32f, 1.0f, -0x1.fffffep-32f), -0x1p-95f);
+  EXPECT_EQ(x87_tests::AsUnit<&fa::x87::Atan2Plus>(0x1.fffffep-32f, 1.0f, -0x1.fffffep-32f), -0x1p-95f);
 }
 
 // Every result matches across a sweep of ordinary angles to well within a float's ulp, a check
@@ -478,15 +488,15 @@ TEST(
 {
   for (int i = -4000; i <= 4000; ++i) {
     const float x = static_cast<float>(i) * 0.00731f;
-    EXPECT_NEAR(fa::x87::Sinf(x), std::sin(static_cast<double>(x)), 1e-6) << x;
-    EXPECT_NEAR(fa::x87::Cosf(x), std::cos(static_cast<double>(x)), 1e-6) << x;
-    EXPECT_NEAR(fa::x87::Atan2f(x, 1.5f), std::atan2(static_cast<double>(x), 1.5), 1e-6) << x;
+    EXPECT_NEAR(x87_tests::AsUnit<&fa::x87::Sinf>(x), std::sin(static_cast<double>(x)), 1e-6) << x;
+    EXPECT_NEAR(x87_tests::AsUnit<&fa::x87::Cosf>(x), std::cos(static_cast<double>(x)), 1e-6) << x;
+    EXPECT_NEAR(x87_tests::AsUnit<&fa::x87::Atan2f>(x, 1.5f), std::atan2(static_cast<double>(x), 1.5), 1e-6) << x;
     if (x > 0.0f) {
-      EXPECT_NEAR(fa::x87::IntrinsicLn(x), std::log(static_cast<double>(x)), 1e-6) << x;
+      EXPECT_NEAR(x87_tests::AsUnit<&fa::x87::IntrinsicLn>(x), std::log(static_cast<double>(x)), 1e-6) << x;
     }
     if (std::fabs(x) < 20.0f) {
       const double e = std::exp(static_cast<double>(x));
-      EXPECT_NEAR(fa::x87::IntrinsicExp(x), e, e * 1e-6) << x;
+      EXPECT_NEAR(x87_tests::AsUnit<&fa::x87::IntrinsicExp>(x), e, e * 1e-6) << x;
     }
   }
 }

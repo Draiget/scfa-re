@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/ui/SelectionDragger.h"
+#include "platform/NanSign.h"
 
 #include <algorithm>
 #include <cmath>
@@ -134,7 +135,7 @@ namespace
     static float invalidCoord = 0.0f;
     if (!initialized) {
       initialized = true;
-      invalidCoord = std::numeric_limits<float>::quiet_NaN();
+      invalidCoord = platform::kPositiveNaN;
     }
     return invalidCoord;
   }

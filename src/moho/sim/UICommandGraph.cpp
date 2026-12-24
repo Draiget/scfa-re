@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/sim/CWldSessionPrivate.h"
+#include "platform/NanSign.h"
 #include <utility>
 #include "moho/console/CConCommand.h"
 #include "moho/render/HdrRenderer.h"
@@ -1622,7 +1623,7 @@ namespace moho
     // Color/scale use this file's other text-draw defaults (opaque white,
     // unscaled) pending a dedicated re-verification.
     mDebugFont.tex->Render2D(
-      scfa::StrArg(label.c_str()), &batcher, screenPos, 0xFFFFFFFFu, 1.0f, std::numeric_limits<float>::quiet_NaN()
+      scfa::StrArg(label.c_str()), &batcher, screenPos, 0xFFFFFFFFu, 1.0f, platform::kPositiveNaN
     );
   }
 
