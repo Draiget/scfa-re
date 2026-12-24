@@ -20,6 +20,7 @@
 #include "CMessage.h"
 #include "CMessageStream.h"
 #include "MatchLobbyMsg.h"
+#include "platform/ProgramFolder.h"
 #include "scfa/core/utils/Logging.h"
 #include "INetConnection.h"
 #include "lua/LuaObject.h"
@@ -104,7 +105,13 @@ namespace
     if (length == 0U || length >= modulePath.size()) {
       return {};
     }
-    return std::filesystem::path(modulePath.data()).parent_path() / L"peer_style.key";
+    const std::filesystem::path program(modulePath.data());
+#if SCFA_PLATFORM_POSIX // the client in a Mac app bundle has it beside the bundle
+    if (const std::string folder(platform::ProgramFolder(program.string())); !folder.empty()) {
+      return std::filesystem::path(folder) / "peer_style.key";
+    }
+#endif
+    return program.parent_path() / L"peer_style.key";
   }
 
   // The lobby the wrapped SetSlotInfo below asks. One exists at a time; a rehost
