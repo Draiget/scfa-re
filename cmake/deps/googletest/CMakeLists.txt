@@ -1,6 +1,6 @@
-# GoogleTest 1.15.2 (BSD-3-Clause, LICENSE in the tree): the framework of the engine's tests
-# (tests/README.md). dependencies/googletest is the tag's source archive, pinned by SHA256 in
-# cmake/ScfaDependencies.cmake. gtest and gtest_main as static libraries on the project's static
+# GoogleTest (BSD-3-Clause, LICENSE in the tree): the framework of the engine's tests
+# (tests/README.md). dependencies/googletest is the tag's source archive,
+# its row in cmake/settings/tools.cmake. gtest and gtest_main as static libraries on the project's static
 # runtime (/MT), without gmock. SCFA_GTEST_DIR, as a variable or in the environment, is for a tree
 # that can't write to its dependencies folder.
 #

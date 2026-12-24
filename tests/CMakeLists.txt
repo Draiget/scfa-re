@@ -1258,7 +1258,7 @@ target_compile_definitions(scfa_editor_brush_tests PRIVATE SCFA_UNITWIZ_DATA="${
   SCFA_THEMES_DATA="${CMAKE_SOURCE_DIR}/src/editor/tools/data/envlib_themes.lua")
 # The terrain library (Water erode, Rain and Deposit) turns running out of memory into an op error.
 target_compile_options(scfa_editor_brush_tests PRIVATE /EHsc)
-# The zlib the engine links: 1.2.3 on both architectures (src/CMakeLists.txt).
+# The zlib that the engine links, the same on both architectures (src/CMakeLists.txt).
 target_link_libraries(scfa_editor_brush_tests PRIVATE gtest_main scfa_online ole32 windowscodecs zlib123 winhttp crypt32 shell32)
 set_target_properties(scfa_editor_brush_tests PROPERTIES FOLDER "Tests/Editor")
 add_test(NAME editor_height_brush COMMAND scfa_editor_brush_tests)

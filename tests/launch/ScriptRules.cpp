@@ -836,23 +836,30 @@ namespace
       std::regex::icase
     );
     const std::regex root(R"([^/]+\.(bat|cmd|command|ps1|sh))");
+    // What is said and not done, and the one script that only fetches a program that is no part of the project.
+    const std::regex harmless(
+      R"(^ *(rem|echo) .*|where cmake\b|\bcmake -P "%~dp0cmake\\ScfaTracyProfiler\.cmake")", std::regex::icase
+    );
     Breaches breaches;
     for (const auto& [file, text] : texts) {
-      std::smatch found;
-      if (
-        file == "build.ps1" || file == "scfa.cmd" || !std::regex_match(file, root) ||
-        !std::regex_search(text, found, starts)
-      ) {
+      if (file == "build.ps1" || file == "scfa.cmd" || !std::regex_match(file, root)) {
         continue;
       }
-      breaches.push_back(
-        {file,
-         LineAt(text, static_cast<std::size_t>(found.position())),
-         "a file in the root that starts a build or the game: " + found.str(),
-         "it is a second way beside `scfa`, whose settings nobody keeps the same",
-         "Make it a command in cmake/launch/commands, or an option of build.ps1: docs/development/COMMANDS.md says "
-         "which may stay"}
-      );
+      for (const auto& [number, line] : Lines(text)) {
+        std::smatch found;
+        const std::string code = std::regex_replace(line, harmless, "");
+        if (!std::regex_search(code, found, starts)) {
+          continue;
+        }
+        breaches.push_back(
+          {file,
+           number,
+           "a file in the root that starts a build or the game: " + found.str(),
+           "it is a second way beside `scfa`, whose settings nobody keeps the same",
+           "Make it a command in cmake/launch/commands, or an option of build.ps1: docs/development/COMMANDS.md says "
+           "which may stay"}
+        );
+      }
     }
     return breaches;
   }

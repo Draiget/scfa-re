@@ -1,6 +1,6 @@
-# SDL 3.4.18 patch: the game in an Android phone's background
+# SDL patch: the game in an Android phone's background
 
-Baseline: the SDL 3.4.18 release archive (`dependencies/SDL3`, pinned by SHA256 in `cmake/ScfaDependencies.cmake`). `cmake/ScfaDependencies.cmake` applies the patch at configure time, after `sdl3_3_4_18_scfa_clipboard_window.patch`.
+Baseline: the release archive of SDL (`dependencies/SDL3`, its row in `cmake/settings/tools.cmake`). `cmake/ScfaDependencies.cmake` applies the patch at configure time, after `sdl3_scfa_clipboard_window.patch`.
 
 ## Patch scope
 

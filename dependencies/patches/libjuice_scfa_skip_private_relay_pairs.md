@@ -1,6 +1,6 @@
-# libjuice 1.7.6 patch: no relay pairs from a public relay to a private address
+# libjuice patch: no relay pairs from a public relay to a private address
 
-Baseline: the libjuice 1.7.6 release archive with `libjuice_1_7_6_scfa_turn_release.patch` and `libjuice_1_7_6_scfa_consent_requests.patch` applied. `cmake/ScfaDependencies.cmake` applies the three at configure time, in that order.
+Baseline: the release archive of libjuice with `libjuice_scfa_turn_release.patch` and `libjuice_scfa_consent_requests.patch` applied. `cmake/ScfaDependencies.cmake` applies the three at configure time, in that order.
 
 ## Patch scope
 

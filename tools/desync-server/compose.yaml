@@ -9,7 +9,7 @@ name: faf-desync
 
 services:
   collector:
-    image: otel/opentelemetry-collector-contrib:0.164.0
+    image: otel/opentelemetry-collector-contrib:0.164.0@sha256:340c9ca6a36617084c6661bdc4f0fe92b7cda5a805d61673ec8db375fddc522b
     command: ["--config=/etc/faf/collector.yaml"]
     environment:
       FAF_UPLOAD_TOKEN: ${FAF_UPLOAD_TOKEN:?set it in .env}
@@ -26,7 +26,7 @@ services:
   dumps:
     # `desync-diff serve` (tools/cmd/desync-diff), Go with the standard library only: built from the mounted
     # sources at start (the build cache in data/gocache makes later starts quick), then run.
-    image: golang:1.25.5-alpine
+    image: golang:1.25.5-alpine@sha256:ac09a5f469f307e5da71e766b0bd59c9c49ea460a528cc3e6686513d64a6f1fb
     command: ["sh", "-c", "rm -rf /tmp/b && mkdir /tmp/b && cp /src/*.go /tmp/b/ && cd /tmp/b && go mod init desync-diff
               && go build -trimpath -o /tmp/desync-diff . && exec /tmp/desync-diff serve --host 0.0.0.0 --port 4319
               --prefix /dumps --out /data/dumps --max-mb 64"]

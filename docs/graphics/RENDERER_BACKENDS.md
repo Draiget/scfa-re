@@ -141,9 +141,9 @@ Two `gal::Device` queries decide it (`src/moho/render/GpuPathSettings.cpp`):
 
 Configuring the CMake build fetches all three into `dependencies/` (`cmake/ScfaDependencies.cmake`):
 
-- **FX11 (Direct3D 11):** git submodule `dependencies/FX11`, `microsoft/FX11` at `bec3b8fc`. The engine compiles FX11's sources directly (C++17, two-phase lookup off).
-- **DXC (Direct3D 12, Vulkan):** the [DirectXShaderCompiler release](https://github.com/microsoft/DirectXShaderCompiler/releases) v1.9.2609 (`dxc_2026_09_29.zip`, SHA256-pinned), unpacked to `dependencies/dxc`. At run time the game loads `dxcompiler.dll` and `dxil.dll` (the DXIL signer) from its own directory, from `SCFA_DXC_DIR`, or else from the copy the executable carries (issue #315). The build packs both DLLs into the exe (10.4 MB compressed on x64), and the first start of Direct3D 12 or Vulkan unpacks them into `%LOCALAPPDATA%\scfa-re\dxc-<hash>\`. DLLs next to the executable win, so a different DXC can be tried without a rebuild.
-- **Vulkan headers (Vulkan):** git submodule `dependencies/vulkan`, `KhronosGroup/Vulkan-Headers` at `v1.4.304`. The game loads `vulkan-1.dll` (installed with the GPU driver) at run time and links no import library, so x86 and x64 both build from the headers alone.
+- **FX11 (Direct3D 11):** git submodule `dependencies/FX11`, of `microsoft/FX11`. The engine compiles FX11's sources directly (C++17, two-phase lookup off).
+- **DXC (Direct3D 12, Vulkan):** the [DirectXShaderCompiler release](https://github.com/microsoft/DirectXShaderCompiler/releases) (`LIBRARY dxc` of [`tools.cmake`](../../cmake/settings/tools.cmake)), unpacked to `dependencies/dxc`. At run time the game loads `dxcompiler.dll` and `dxil.dll` (the DXIL signer) from its own directory, from `SCFA_DXC_DIR`, or else from the copy the executable carries (issue #315). The build packs both DLLs into the exe (10.4 MB compressed on x64), and the first start of Direct3D 12 or Vulkan unpacks them into `%LOCALAPPDATA%\scfa-re\dxc-<hash>\`. DLLs next to the executable win, so a different DXC can be tried without a rebuild.
+- **Vulkan headers (Vulkan):** git submodule `dependencies/vulkan`, of `KhronosGroup/Vulkan-Headers`. The game loads `vulkan-1.dll` (installed with the GPU driver) at run time and links no import library, so x86 and x64 both build from the headers alone.
 
 ### Runtime requirements
 

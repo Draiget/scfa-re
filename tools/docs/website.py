@@ -119,6 +119,13 @@ def read(path):
         return f.read()
 
 
+def mermaid_address():
+    """Where a page gets the library that draws its diagrams, by the row of cmake/settings/tools.cmake."""
+    row = r"^scfa_library\(mermaid RELEASE (\S+)\n(?:  .*\n)*?  URL (\S+)$"
+    release, url = re.search(row, read(os.path.join(ROOT, "cmake", "settings", "tools.cmake")), re.MULTILINE).groups()
+    return url.replace("<release>", release)
+
+
 def tracked():
     """The files of the repository as git lists them, with the folders they are in: the same on every system, and
     without what is only on this disk. None without git."""
@@ -867,7 +874,8 @@ class Site:
         self.graphics_page()
         self.data("search.js", "SCFA_SEARCH", self.search)
         for name in sorted(os.listdir(PARTS)):
-            shutil.copyfile(os.path.join(PARTS, name), self.place("assets/" + name))
+            with open(self.place("assets/" + name), "w", encoding="utf-8", newline="\n") as f:
+                f.write(read(os.path.join(PARTS, name)).replace("<mermaid>", mermaid_address()))
         for name in sorted(self.copied):
             shutil.copyfile(os.path.join(DOCS, name), self.place(name))
         open(os.path.join(self.out, ".nojekyll"), "w", encoding="utf-8").close()

@@ -49,7 +49,6 @@ actionlint .github/workflows/replay-parity.yml
 ruff .github/scripts/faf_game_version.py
 ruff .github/scripts/platform_macros.py
 ruff .github/scripts/shared_fields.py
-ruff android/map_java.py
 ruff docs/network/launcherlink/sync_doc.py
 ruff scripts/effects/dds_format_census.py
 ruff scripts/effects/fx_compat_check.py

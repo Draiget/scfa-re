@@ -39,7 +39,7 @@ spec:
         fsGroup: 10001
       containers:
         - name: collector
-          image: otel/opentelemetry-collector-contrib:0.164.0
+          image: otel/opentelemetry-collector-contrib:0.164.0@sha256:340c9ca6a36617084c6661bdc4f0fe92b7cda5a805d61673ec8db375fddc522b
           args: ["--config=/etc/faf/collector.yaml"]
           envFrom:
             - secretRef: {name: faf-desync-tokens}
@@ -79,7 +79,7 @@ spec:
       # ConfigMap's sources into a shared folder, so no image has to be built or pushed.
       initContainers:
         - name: build
-          image: golang:1.25.5-alpine
+          image: golang:1.25.5-alpine@sha256:ac09a5f469f307e5da71e766b0bd59c9c49ea460a528cc3e6686513d64a6f1fb
           command: ["sh", "-c", "mkdir -p /tmp/src && cp /opt/src/*.go /tmp/src/ && cd /tmp/src && go mod init desync-diff
                     && go build -trimpath -ldflags=-s -o /opt/bin/desync-diff ."]
           env:
@@ -95,7 +95,7 @@ spec:
             - {name: bin, mountPath: /opt/bin}
       containers:
         - name: dumps
-          image: alpine:3.22.2
+          image: alpine:3.22.2@sha256:4b7ce07002c69e8f3d704a9c5d6fd3053be500b7f1c69fc0d80990c2ad8dd412
           command: ["/opt/bin/desync-diff", "serve", "--host", "0.0.0.0", "--port", "4319", "--prefix", "/dumps",
                     "--out", "/data/dumps", "--max-mb", "64"]
           envFrom:

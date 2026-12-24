@@ -1,6 +1,6 @@
-# FAF SDL 3.4.18 patch
+# FAF SDL patch
 
-Baseline: the SDL 3.4.18 release archive (`dependencies/SDL3`, pinned by SHA256 in `cmake/FafDependencies.cmake`). `cmake/FafDependencies.cmake` applies the patch at configure time.
+Baseline: the release archive of SDL (`dependencies/SDL3`, its row in `cmake/settings/tools.cmake`). `cmake/ScfaDependencies.cmake` applies the patch at configure time.
 
 ## Patch scope
 

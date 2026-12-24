@@ -350,7 +350,7 @@
     var script = document.createElement("script");
     script.type = "module";
     script.textContent =
-      'import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";' +
+      'import mermaid from "<mermaid>";' + // website.py writes the address there
       'var dark = getComputedStyle(document.documentElement).colorScheme === "dark";' +
       'mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "default" });' +
       'mermaid.run({ querySelector: "pre.mermaid" });';
