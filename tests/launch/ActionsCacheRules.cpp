@@ -283,10 +283,11 @@ namespace
       if (!file.starts_with(".github/workflows/")) {
         continue;
       }
-      static const std::regex configures(R"(\bcmake --preset )");
-      // It starts only on what changes the software x87: tests/x87_soft/X87WorkflowTests.cpp holds its filter against
-      // the files those programs are built from.
-      if (!std::regex_search(text, configures) || file == ".github/workflows/x87-reference.yml") {
+      // By itself, or by the command, whose lint and whose check of files configure nothing.
+      static const std::regex configures(
+        R"(\bcmake --preset |\bscfa (build|test|check (?!script-lint|check-files|--)))"
+      );
+      if (!std::regex_search(text, configures)) {
         continue;
       }
       // Two libraries with their tests: it names their patches and what brings them, and nothing of the others.

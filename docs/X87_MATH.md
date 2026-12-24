@@ -292,7 +292,7 @@ Measured on an Apple M4 with `scfa_x87_stage_bench`, whose rows named `model` ca
 
 The settings below exist for speed. None changes a stored bit, and none needs an instruction that a supported processor lacks. Those with the effect "none" stay on for compilers, processors and callers not measured here.
 
-[`cmake/ScfaX87Codegen.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaX87Codegen.cmake) is the only place that sets the options, as properties of the entry files. They follow the options of the target and the directory, so they win over them, and every target that compiles them gets the same ones.
+The rows `FOR x87` in [`cmake/settings`](https://github.com/Draiget/scfa-re/blob/master/cmake/settings/fast.cmake) are the only place of the options that these files have for themselves. [`cmake/ScfaX87Codegen.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaX87Codegen.cmake) gives them to the entry files, as properties. They follow the options of the target and the directory, so they win over them, and every target that compiles them gets the same ones.
 
 **Nothing to pass.** The build sets these options itself, in every configuration and with every preset. It stops when one is missing or cancelled, also by `CMAKE_CXX_FLAGS` of your own.
 

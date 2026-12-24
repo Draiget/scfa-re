@@ -17,49 +17,11 @@ set(SCFA_X87_SOFT_SOURCES
   "${PROJECT_SOURCE_DIR}/src/legacy/math/x87/X87SoftTrig.cpp")
 set(SCFA_X87_TESTING_SOURCES "${PROJECT_SOURCE_DIR}/tests/x87_soft/X87SoftTesting.cpp")
 
-# GUARDED(speed): every option below, and that they are the source file's own.
-#   Why: a source file's options follow the target's and the directory's, so they win whatever the build sets, and
-#     each target that compiles the files gets the same: the game, its tests and the comparison with an Intel CPU.
-#   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/X87_MATH.md#compiler-settings
-#   Guard: x87_compile_commands names each option in its own list and reads the final command of every target:
-#     https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaCheckX87Commands.cmake
-#   To change it: compare the bits (scfa_x87_soft_digest, scfa_x87_fast_proof) and the time of every routine, then
-#     update this file, the doc entry and the guard together.
-# No -mcpu, -mtune or -march here: link-time optimization inlines a function only into one with the same processor
-# options, so an own one would keep every routine a call. They belong to all files (cmake/ScfaCodegen.cmake).
+# The options are the rows FOR x87 of cmake/settings/fast.cmake.
 function(scfa_x87_codegen_options)
-  set(_options
-    # The highest level that keeps IEEE arithmetic. On its own no faster than -O2 on an Apple M4.
-    $<$<NOT:$<CONFIG:Debug>>:-O3>
-    # A profiler can tell the kernels inlined into a routine apart. The code is the same byte for byte.
-    $<$<CONFIG:Release>:-gline-tables-only>
-    # No routine reads errno, so a square root needs no call beside its instruction. Other files keep errno.
-    -fno-math-errno
-    # A routine and a loop start on a boundary the processor fetches whole. No difference measured on an Apple M4.
-    -falign-functions=64
-    -falign-loops=32
-    # No difference measured: the fast paths have no loops. For the exact model's, on compilers that unroll less.
-    -funroll-loops
-    # Calls between the routines stay direct. No difference in the code of an executable.
-    -fvisibility=hidden
-    # Security options of a distribution's or the NDK's defaults, which cost a store and a compare per call. The files
-    # handle numbers only: they have no buffer that input could overrun.
-    -fno-stack-protector
-    -ftrivial-auto-var-init=uninitialized
-    # The exact model in few functions, in the cold section. A smaller value is slower, a larger one no faster.
-    -mllvm -inline-threshold=5000)
-  if(SCFA_ARCH_ARM64)
-    # Shared instruction sequences would become calls inside the fast paths. No difference at -O3 today.
-    list(APPEND _options -mno-outline)
-  endif()
-  if(NOT APPLE AND NOT WIN32)
-    # ELF: a function of the files is never replaced by another library's of that name, so it can be inlined.
-    list(APPEND _options -fno-semantic-interposition)
-    if(NOT SCFA_ARCH_ARM64)
-      # x86-64: the compiler runtime is called through its address, without a jump in between.
-      list(APPEND _options -fno-plt)
-    endif()
-  endif()
+  scfa_options_for(_options compile x87 FOR_ANOTHER_BUILD) # one word each: a source file's options know no SHELL:
+  list(JOIN _options " " _options)
+  separate_arguments(_options NATIVE_COMMAND "${_options}")
   # For cmake/ScfaCheckX87Commands.cmake, which allows these files no other option than those above and
   # cmake/ScfaCodegen.cmake's. Not for a multi-configuration generator: the file would differ between configurations.
   get_property(_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
@@ -144,14 +106,15 @@ function(scfa_x87_codegen_guards)
   set(_targets scfa_x87_visible_tests)
   # The same through the linker, where it can.
   include(CheckCXXSourceCompiles)
-  set(CMAKE_REQUIRED_FLAGS "-flto=thin")
-  set(CMAKE_REQUIRED_LINK_OPTIONS "-flto=thin")
+  scfa_setting_options(_thin thinlto "${SCFA_SETTINGS_PLACE}") # the row's own, whether this build is one across files
+  set(CMAKE_REQUIRED_FLAGS "${_thin}")
+  set(CMAKE_REQUIRED_LINK_OPTIONS "${_thin}")
   check_cxx_source_compiles("int main() { return 0; }" SCFA_X87_LINKS_THINLTO)
   if(SCFA_X87_LINKS_THINLTO)
     add_executable(scfa_x87_thinlto_tests EXCLUDE_FROM_ALL "${_visible}"
       ${SCFA_X87_SOFT_SOURCES} ${SCFA_X87_TESTING_SOURCES})
-    target_compile_options(scfa_x87_thinlto_tests PRIVATE -flto=thin)
-    target_link_options(scfa_x87_thinlto_tests PRIVATE -flto=thin)
+    target_compile_options(scfa_x87_thinlto_tests PRIVATE ${_thin})
+    target_link_options(scfa_x87_thinlto_tests PRIVATE ${_thin})
     list(APPEND _targets scfa_x87_thinlto_tests)
     if(_shape)
       # The bitcode of the routines keeps the shape in the machine code the linker makes of it.

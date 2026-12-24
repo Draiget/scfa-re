@@ -103,7 +103,8 @@ target_link_libraries(scfa_x87_soft_digest PRIVATE scfa_x87_cases)
 # Without symbols, debug lines and a build id, equal code gives an equal program. The workflow compares the program with
 # the base's, to skip the full check after a comment or a rename.
 if(SCFA_PLATFORM_ANDROID)
-  target_link_options(scfa_x87_soft_digest PRIVATE -Wl,--strip-all -Wl,--build-id=none)
+  scfa_options_for(_options link x87-digest)
+  target_link_options(scfa_x87_soft_digest PRIVATE ${_options})
 endif()
 
 # Chooses the inputs of the hard cases.
@@ -144,7 +145,23 @@ list(APPEND _scfa_x87_inputs
   "${PROJECT_SOURCE_DIR}/cmake/ScfaCodegen.cmake"
   "${PROJECT_SOURCE_DIR}/cmake/ScfaCompilerCache.cmake"
   ${_scfa_x87_settings}
-  "${PROJECT_SOURCE_DIR}/.github/workflows/x87-reference.yml")
+  "${PROJECT_SOURCE_DIR}/.github/workflows/x87-reference.yml"
+  # What the workflow builds, and with which NDK, and which row of cmake/settings a build gets. The rest of the command
+  # (cmake/launch) can stop the workflow and not change its programs.
+  "${PROJECT_SOURCE_DIR}/cmake/launch/checks/x87-reference.cmake"
+  "${PROJECT_SOURCE_DIR}/cmake/launch/commands/check.cmake"
+  "${PROJECT_SOURCE_DIR}/.github/actions/android-build/**"
+  "${PROJECT_SOURCE_DIR}/cmake/ScfaSettings.cmake"
+  "${PROJECT_SOURCE_DIR}/cmake/ScfaApplySettings.cmake"
+  # What every configured build reads (tests/launch/ActionsCacheRules.cpp, WhatABuildReadsIsInItsFilter). After such a
+  # change the comparison with the base's program says whether the sets run.
+  "${PROJECT_SOURCE_DIR}/.gitmodules"
+  "${PROJECT_SOURCE_DIR}/CMakeLists.txt"
+  "${PROJECT_SOURCE_DIR}/CMakePresets.json"
+  "${PROJECT_SOURCE_DIR}/dependencies/ffmpeg"
+  "${PROJECT_SOURCE_DIR}/dependencies/patches/**"
+  "${PROJECT_SOURCE_DIR}/dependencies/zlib-1.2.3"
+  "${PROJECT_SOURCE_DIR}/docs/SWITCHES.md")
 list(JOIN _scfa_x87_inputs "\n" _scfa_x87_inputs)
 file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/x87-inputs.txt" CONTENT "${_scfa_x87_inputs}\n" @ONLY)
 target_compile_definitions(scfa_x87_workflow_tests PRIVATE

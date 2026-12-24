@@ -154,9 +154,14 @@ function(scfa_check_step)
 endfunction()
 
 # Configures the preset <preset> with the other arguments, as `cmake --preset` does, but in a build folder of the part:
-# SCFA_CHECK_BUILD. In the preset's own folder the settings of another part, or yours, would count too.
+# SCFA_CHECK_BUILD. In the preset's own folder the settings of another part, or yours, would count too. A second preset of
+# the part gets a folder of its own beside it, named after the preset: a folder keeps the system that it was made for.
 macro(scfa_check_configure preset)
-  set(SCFA_CHECK_BUILD "build/check-${SCFA_CHECK_PART}")
+  if(SCFA_CHECK_BUILD)
+    set(SCFA_CHECK_BUILD "build/check-${SCFA_CHECK_PART}-${preset}")
+  else()
+    set(SCFA_CHECK_BUILD "build/check-${SCFA_CHECK_PART}")
+  endif()
   scfa_lock("${SCFA_CHECK_BUILD}")
   scfa_check_step(cmake --preset "${preset}" -B "${SCFA_CHECK_BUILD}" ${ARGN})
 endmacro()
@@ -243,6 +248,7 @@ endfunction()
 function(scfa_check_part part)
   set(SCFA_CHECK_PART "${part}")
   set(SCFA_CHECK_LACKS OFF)
+  set(SCFA_CHECK_BUILD "")
   set_property(GLOBAL PROPERTY SCFA_CHECK_RUNS 0) # names the logs of the part, the same ones each time
   if(part STREQUAL "test")
     scfa_check_command(test release changed)

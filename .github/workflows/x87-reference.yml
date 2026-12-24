@@ -26,10 +26,20 @@ on:
   push:
     branches: [master]
     paths: &paths
+      - .github/actions/android-build/**
       - .github/workflows/x87-reference.yml
+      - .gitmodules
+      - CMakeLists.txt
+      - CMakePresets.json
+      - cmake/ScfaApplySettings.cmake
       - cmake/ScfaCheckX87Commands.cmake
       - cmake/ScfaCodegen.cmake
       - cmake/ScfaCompilerCache.cmake
+      - cmake/ScfaSettings.cmake
+      - cmake/ScfaX87.cmake
+      - cmake/ScfaX87Codegen.cmake
+      - cmake/launch/checks/x87-reference.cmake
+      - cmake/launch/commands/check.cmake
       - cmake/settings/compatible.cmake
       - cmake/settings/diagnose.cmake
       - cmake/settings/dimensions.cmake
@@ -46,13 +56,15 @@ on:
       - cmake/settings/strict.cmake
       - cmake/settings/support.cmake
       - cmake/settings/tools.cmake
-      - cmake/ScfaX87.cmake
-      - cmake/ScfaX87Codegen.cmake
       - cmake/toolchains/android-arm64.cmake
       - cmake/toolchains/android-common.cmake
       - cmake/toolchains/android-x64.cmake
       - cmake/toolchains/ndk.cmake
       - cmake/toolchains/scfa-legacy-names.cmake
+      - dependencies/ffmpeg
+      - dependencies/patches/**
+      - dependencies/zlib-1.2.3
+      - docs/SWITCHES.md
       - src/legacy/math/X87Routines.h
       - src/legacy/math/X87Soft.h
       - src/legacy/math/x87/X87SoftAngles.cpp
@@ -119,34 +131,36 @@ jobs:
   build:
     if: github.repository == 'Draiget/scfa-re'
     runs-on: ubuntu-24.04
+    env:
+      X64: build/check-x87-reference
+      ARM64: build/check-x87-reference-android-arm64-release
     outputs:
       parts: ${{ steps.parts.outputs.parts }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 2 # a pull request's merge commit and its parents
+          fetch-depth: 0 # the merge commit's parents, and master, from which `scfa check` sees the change
+          filter: blob:none
       - uses: $/.github/actions/android-build
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
-      - run: cmake --preset android-arm64-release -DSCFA_ANDROID_STATIC_EXECUTABLES=ON
-      - run: cmake --build --preset android-arm64-release --target scfa_x87_soft_tests scfa_x87_soft_digest
-      # The same NDK builds the guard for this x86-64 runner. It reads the ARM64 build's compile commands: the simulation
-      # must run the very object the checks compare.
-      - run: cmake --preset android-x64-release -DSCFA_ANDROID_STATIC_EXECUTABLES=ON
-      - run: cmake --build --preset android-x64-release --target scfa_x87_workflow_tests scfa_x87_soft_digest
+      # The programs that compare, for ARM64, and the guard of this file, for this x86-64 runner, by the same NDK
+      # (cmake/launch/checks/x87-reference.cmake). The guard reads the ARM64 build's compile commands: the simulation must
+      # run the very object the checks compare.
+      - run: ./scfa check x87-reference
       - run: |
-          ninja -C build/android-arm64-release -t deps > build/android-arm64-release/x87-deps.txt
-          ninja -C build/android-x64-release -t deps > build/android-x64-release/x87-deps.txt
-          SCFA_X87_CHECKED_BUILD=build/android-arm64-release build/android-x64-release/scfa_x87_workflow_tests
+          (cd "$ARM64" && ninja -t deps > x87-deps.txt)
+          (cd "$X64" && ninja -t deps > x87-deps.txt)
+          SCFA_X87_CHECKED_BUILD="$ARM64" "$X64/scfa_x87_workflow_tests"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: x87-checks
           path: |
-            build/android-arm64-release/scfa_x87_soft_tests
-            build/android-arm64-release/scfa_x87_soft_digest
+            build/check-x87-reference-android-arm64-release/scfa_x87_soft_tests
+            build/check-x87-reference-android-arm64-release/scfa_x87_soft_digest
           if-no-files-found: error
           retention-days: 7
       # As many machines as the cases need (tools/x87-oracle/X87Parts.h), or none when the base has the same program and
@@ -156,7 +170,7 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          parts=$(build/android-x64-release/scfa_x87_soft_digest --parts)
+          parts=$("$X64/scfa_x87_soft_digest" --parts)
           base=
           case "$GITHUB_EVENT_NAME" in
             pull_request) git rev-parse --verify HEAD^2 && base=$(git rev-parse --verify HEAD^1) || base= ;;
@@ -164,11 +178,10 @@ jobs:
           esac
           if [ -n "$base" ] &&
             git show "$base:tests/x87_reference/digests.txt" | cmp - tests/x87_reference/digests.txt &&
-            mv build/android-arm64-release build/head &&
+            mv "$ARM64" build/head &&
             git checkout --force --detach "$base" &&
-            cmake --preset android-arm64-release -DSCFA_ANDROID_STATIC_EXECUTABLES=ON &&
-            cmake --build --preset android-arm64-release --target scfa_x87_soft_digest &&
-            cmp build/android-arm64-release/scfa_x87_soft_digest build/head/scfa_x87_soft_digest
+            ./scfa check x87-reference &&
+            cmp "$ARM64/scfa_x87_soft_digest" build/head/scfa_x87_soft_digest
           then
             parts='[]'
           fi

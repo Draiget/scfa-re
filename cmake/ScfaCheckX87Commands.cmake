@@ -1,10 +1,10 @@
 # scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 # Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-# Fails when the software x87 (legacy/math/x87) is not compiled as cmake/ScfaCodegen.cmake and
-# cmake/ScfaX87Codegen.cmake set it. Every build that compiles it runs this first (cmake/ScfaX87Codegen.cmake), as an
+# Fails when the software x87 (legacy/math/x87) is not compiled as cmake/settings says, by cmake/ScfaCodegen.cmake and
+# cmake/ScfaX87Codegen.cmake. Every build that compiles it runs this first (cmake/ScfaX87Codegen.cmake), as an
 # option for one platform or preset is in no other build's command. Its rules:
 # - Its files have each option of the list below, and no later option cancels one. The list repeats
-#   cmake/ScfaX87Codegen.cmake on purpose: an option removed there is missed here.
+#   rows FOR x87 of cmake/settings on purpose: an option removed there is missed here.
 # - They have no other option, and the options are in their order.
 # - They have the processor options of every other file, so that link-time optimization can inline them.
 # - Each option is set in a file whose change starts the comparison with Intel.
@@ -129,7 +129,7 @@ if(NOT MULTI_CONFIG)
   numeric_options(_set ${_shared} ${_own})
   list(FILTER _own INCLUDE REGEX "^-m(arch|cpu|tune)=")
   if(_own)
-    add_error("cmake/ScfaX87Codegen.cmake: '${_own}' is for the software alone. Link-time optimization inlines a "
+    add_error("cmake/settings, FOR x87: '${_own}' is for the software alone. Link-time optimization inlines a "
       "function only into one with the same processor options, so every routine would stay a call. Set it for all "
       "files (cmake/ScfaCodegen.cmake)")
   endif()
@@ -212,8 +212,8 @@ foreach(_line IN LISTS _lines)
       foreach(_options IN ITEMS _more _less _used)
         list(JOIN ${_options} " " ${_options})
       endforeach()
-      add_error("${_output}: not the options of cmake/ScfaCodegen.cmake and cmake/ScfaX87Codegen.cmake in their "
-        "order. Added: '${_more}'. Missing: '${_less}'. In the command: '${_used}'. Set an option in one of the two: "
+      add_error("${_output}: not the options that cmake/settings has for every file and for x87, in their "
+        "order. Added: '${_more}'. Missing: '${_less}'. In the command: '${_used}'. Set an option in a row there: "
         "a change there starts the comparison with Intel (.github/workflows/x87-reference.yml)")
     endif()
   elseif(NOT _output MATCHES "/scfa_x87_thinlto_tests\\.dir/") # a test of link-time optimization, with its own objects
@@ -248,7 +248,7 @@ if(NOT MULTI_CONFIG)
   if(_set)
     list(JOIN _set " " _set)
     add_error("'${_set}' comes from a file that does not start the comparison with Intel "
-      "(.github/workflows/x87-reference.yml): set it in cmake/ScfaCodegen.cmake or cmake/ScfaX87Codegen.cmake")
+      "(.github/workflows/x87-reference.yml): set it in a row of cmake/settings")
   endif()
 endif()
 

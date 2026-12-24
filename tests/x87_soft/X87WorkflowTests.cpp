@@ -7,7 +7,7 @@
 // one the simulation links. The object's compile options: cmake/ScfaCheckX87Commands.cmake.
 //
 // The workflow runs them too, with SCFA_X87_CHECKED_BUILD naming the build whose checks it compares with Intel. The
-// test of the whole path filter runs only there, and needs `ninja -C <build> -t deps > <build>/x87-deps.txt` of that
+// test of the whole path filter runs only there, and needs `ninja -t deps > x87-deps.txt` in that
 // build and of the one these tests are from. The others run with every build's tests.
 
 #include "X87Cases.h"
@@ -439,7 +439,11 @@ namespace
     EXPECT_EQ(Workflow().Keys(), (Keys{"name", "on", "permissions", "concurrency", "jobs"}));
     const Node& jobs = Workflow()["jobs"];
     EXPECT_EQ(jobs.Keys(), (Keys{"build", "compare"}));
-    EXPECT_EQ(jobs["build"].Keys(), (Keys{"if", "runs-on", "outputs", "steps"}));
+    EXPECT_EQ(jobs["build"].Keys(), (Keys{"if", "runs-on", "env", "outputs", "steps"}));
+    // The folders that `scfa check x87-reference` builds in, and nothing else that every step would see.
+    EXPECT_EQ(jobs["build"]["env"].Keys(), (Keys{"X64", "ARM64"}));
+    EXPECT_EQ(jobs["build"]["env"]["X64"].value, "build/check-x87-reference");
+    EXPECT_EQ(jobs["build"]["env"]["ARM64"].value, "build/check-x87-reference-android-arm64-release");
     EXPECT_EQ(jobs["compare"].Keys(), (Keys{"if", "needs", "runs-on", "strategy", "steps"}));
     EXPECT_EQ(jobs["compare"]["strategy"].Keys(), (Keys{"fail-fast", "matrix"}));
     EXPECT_EQ(jobs["compare"]["strategy"]["matrix"].Keys(), Keys{"part"});
@@ -494,7 +498,7 @@ namespace
     EXPECT_EQ(steps.back()["id"].value, "parts")
       << "it replaces the sources and the build, so it must be the last step";
     EXPECT_EQ(steps.back()["env"]["BEFORE"].value, "${{ github.event.before }}");
-    EXPECT_EQ(steps.back()["run"].value, R"(parts=$(build/android-x64-release/scfa_x87_soft_digest --parts)
+    EXPECT_EQ(steps.back()["run"].value, R"(parts=$("$X64/scfa_x87_soft_digest" --parts)
 base=
 case "$GITHUB_EVENT_NAME" in
 pull_request) git rev-parse --verify HEAD^2 && base=$(git rev-parse --verify HEAD^1) || base= ;;
@@ -502,11 +506,10 @@ push) git fetch --depth=1 origin "$BEFORE" && base=$BEFORE || base= ;;
 esac
 if [ -n "$base" ] &&
 git show "$base:tests/x87_reference/digests.txt" | cmp - tests/x87_reference/digests.txt &&
-mv build/android-arm64-release build/head &&
+mv "$ARM64" build/head &&
 git checkout --force --detach "$base" &&
-cmake --preset android-arm64-release -DSCFA_ANDROID_STATIC_EXECUTABLES=ON &&
-cmake --build --preset android-arm64-release --target scfa_x87_soft_digest &&
-cmp build/android-arm64-release/scfa_x87_soft_digest build/head/scfa_x87_soft_digest
+./scfa check x87-reference &&
+cmp "$ARM64/scfa_x87_soft_digest" build/head/scfa_x87_soft_digest
 then
 parts='[]'
 fi
@@ -536,13 +539,10 @@ echo "parts=$parts" | tee -a "$GITHUB_OUTPUT")");
   {
     const std::vector<std::string> commands = Commands("build");
     for (const std::string_view command :
-         {"cmake --preset android-arm64-release -DSCFA_ANDROID_STATIC_EXECUTABLES=ON",
-          "cmake --build --preset android-arm64-release --target scfa_x87_soft_tests scfa_x87_soft_digest",
-          "cmake --preset android-x64-release -DSCFA_ANDROID_STATIC_EXECUTABLES=ON",
-          "cmake --build --preset android-x64-release --target scfa_x87_workflow_tests scfa_x87_soft_digest",
-          "ninja -C build/android-arm64-release -t deps > build/android-arm64-release/x87-deps.txt\n"
-          "ninja -C build/android-x64-release -t deps > build/android-x64-release/x87-deps.txt\n"
-          "SCFA_X87_CHECKED_BUILD=build/android-arm64-release build/android-x64-release/scfa_x87_workflow_tests"}) {
+         {"./scfa check x87-reference",
+          "(cd \"$ARM64\" && ninja -t deps > x87-deps.txt)\n"
+          "(cd \"$X64\" && ninja -t deps > x87-deps.txt)\n"
+          "SCFA_X87_CHECKED_BUILD=\"$ARM64\" \"$X64/scfa_x87_workflow_tests\""}) {
       EXPECT_EQ(std::ranges::count(commands, command), 1) << command;
     }
   }
