@@ -19,7 +19,7 @@ namespace moho
   class RRuleGameRules;
 } // namespace moho
 
-// Added in our engine implementation, server mode (docs/SWITCHES.md, "Server mode"): the
+// Added in our engine implementation, server mode (docs/reference/SWITCHES.md, "Server mode"): the
 // client's entry into a server-authoritative session. Built only with SCFA_SERVER_MODE;
 // without `/connectserver` on the command line, the client takes every lockstep startup path
 // exactly as before.

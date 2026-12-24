@@ -199,7 +199,7 @@ function(scfa_release_package package processor version)
   scfa_lock("${build}")
   scfa_lock(dependencies) # configure fills it
   # Anew, so that no setting of an earlier call, and no compiler that has been replaced since, stays in a release.
-  scfa_run_logged("What this machine lacks: ${SCFA_COMMAND} health" "${preset}-configure"
+  scfa_run_logged("What this machine lacks: ${SCFA_COMMAND_ALONE} health" "${preset}-configure"
     cmake --fresh --preset "${preset}" ${refuse} ${ARGN})
   scfa_unlock(dependencies)
   scfa_profile_of_release("${build}")

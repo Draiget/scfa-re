@@ -33,7 +33,8 @@ namespace scfa::remote::client
     const std::span<const SViewArrival> arrivals,
     const EDisplayPolicy policy,
     const SInterpConfig& config,
-    const double frameSeconds
+    const double frameSeconds,
+    const bool followPace
   )
   {
     SDisplayRun run;
@@ -120,8 +121,9 @@ namespace scfa::remote::client
       }
 
       // `CWldSession::SessionFrame` and `WLD_GetSimRate`.
-      const double speed =
-        policy == EDisplayPolicy::Master ? (clock.HasFrames() ? clock.Skew() : 0.0) : buffer.Skew(now);
+      const double speed = policy == EDisplayPolicy::Master
+        ? (clock.HasFrames() ? clock.Skew() : 0.0)
+        : buffer.Skew(now) + (followPace ? clock.PaceSkew(kSkewBase) : 0.0);
       const double rate = std::clamp(std::pow(kSkewBase, -speed), 1.0 / kSkewMax, kSkewMax);
       if (!lastBeatWasTick) {
         timeSinceLastTick = 1.0;

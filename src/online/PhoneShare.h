@@ -2,9 +2,10 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-// Added in our engine implementation: Share to phone, the computer's side (docs/PHONE_SHARE.md). While the launcher's
-// Options > Share to phone is on, the computer gives Forged Alliance's files, FAF's game files and the UI mods that are
-// on to the Android app on the same network, so the phone needs neither a cable nor a download of FAF's files:
+// Added in our engine implementation: Share to phone, the computer's side (docs/playing/PHONE_SHARE.md). While the
+// launcher's Options > Share to phone is on, the computer gives Forged Alliance's files, FAF's game files and the UI
+// mods that are on to the Android app on the same network, so the phone needs neither a cable nor a download of FAF's
+// files:
 //
 // - an HTTP server with LocalSend's download API (protocol v2): POST /api/localsend/v2/prepare-download?pin= answers
 //   the files and a session once the PIN is right, GET /api/localsend/v2/download?sessionId=&fileId= sends one, from a
@@ -83,6 +84,8 @@ namespace scfa::online
   struct PhoneShareSettings
   {
     std::vector<PhoneShareFile> files;
+    /** Optional Android APK served at GET /apk?pin=<PIN> and linked from the fallback page. */
+    std::filesystem::path apkPath;
     /** The computer's name in the app's list and on the page. */
     std::string alias;
     /** Six digits; empty draws one. */
@@ -114,6 +117,11 @@ namespace scfa::online
     /** All files' bytes. */
     std::uint64_t total = 0;
     int files = 0;
+    /** Optional APK served at /apk?pin=<PIN>: bytes sent so far and whether a full copy finished. */
+    bool hasApk = false;
+    std::uint64_t apkSize = 0;
+    std::uint64_t apkSent = 0;
+    bool apkDownloaded = false;
     /** Whether the last announcement went out on some network: without one the app lists no computer. */
     bool announcing = false;
   };

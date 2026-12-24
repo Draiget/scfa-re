@@ -1,6 +1,6 @@
 name: Replay check
 
-# The short replay check for a pull request: the core set of docs/PR_REPLAY_CHECK.md, one replay
+# The short replay check for a pull request: the core set of docs/development/PR_REPLAY_CHECK.md, one replay
 # per job, on Linux x64, Windows x64 and Windows x86, once for each engine flag set, every recorded
 # checksum checked. The long runs (extended, sample, all) stay with the Replay parity workflow;
 # this one reads the caches its prewarm fills and saves none. tools/parity-data/README.md.
@@ -58,7 +58,7 @@ jobs:
       # The tools of the commit to build. One from before cmake/settings/tools.cmake gets this workflow's.
       windows-llvm: ${{ steps.tools.outputs.windows-llvm }}
       windows-llvm-sha256: ${{ steps.tools.outputs.windows-llvm-sha256 }}
-      # The game version the core set is played on: the one FAF plays (docs/PR_REPLAY_CHECK.md).
+      # The game version the core set is played on: the one FAF plays (docs/development/PR_REPLAY_CHECK.md).
       faf-game: ${{ steps.own.outputs.faf-game }}
       # tests/replay_sets' stored call hashes were recorded on this version's core replays: the replay-sets job plans and
       # stages those, apart from the core set's.

@@ -1703,7 +1703,7 @@ function DialogHeight(most)
     return math.min(most, height - (Theme.Low() and 16 or 60))
 end
 
---- Lets a finger dragged over `area` take `list` along, row by row (docs/TOUCH_CONTROLS.md, "Menus"): area says what
+--- Lets a finger dragged over `area` take `list` along, row by row (docs/playing/TOUCH_CONTROLS.md, "Menus"): area says what
 --- FAF's own lists say of themselves. list:Scrolled() -> first, shown, total; ScrollTo(first) shows it from that row on.
 function FollowFinger(area, list, ScrollTo)
     area.IsScrollable = function(self, axis)

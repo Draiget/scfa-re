@@ -12,7 +12,7 @@
  *   Why: in the simulation an object of other code is a desync. A second digest alone is not enough: a file that was
  *     changed for a moment (`git stash`, `git stash pop`) has its old text again when it is read the second time. So
  * the state of each file is compared too, and the compiler may have opened no other one. Evidence:
- * https://github.com/Draiget/scfa-re/blob/master/docs/SWITCHES.md#a-file-that-is-saved-during-a-compile Guard:
+ * https://github.com/Draiget/scfa-re/blob/master/docs/reference/SWITCHES.md#a-file-that-is-saved-during-a-compile Guard:
  * https://github.com/Draiget/scfa-re/blob/master/tests/launch/CompileProgramTests.cpp To change it: every case of
  * tests/launch/compile-cases.txt must end as it says, here and in ScfaCompile.sh.
  *

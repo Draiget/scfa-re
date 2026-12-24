@@ -8,7 +8,7 @@
 // ModernHlsl generates to DXIL (Direct3D 12) or SPIR-V (Vulkan).
 // dxcompiler.dll and dxil.dll (the DXIL signer) are loaded at run time from
 // the executable's directory, or from the directory in SCFA_DXC_DIR; see
-// docs/RENDERER_BACKENDS.md.
+// docs/graphics/RENDERER_BACKENDS.md.
 
 #include <cstdint>
 #include <string>

@@ -340,7 +340,7 @@ namespace moho
     std::unique_ptr<CommandStreamCheck> mStreamCheck;
 
     // Added in our engine implementation (issue #285): what this client and the
-    // others support. Ask this, and add features to it (docs/PEER_FEATURES.md).
+    // others support. Ask this, and add features to it (docs/modding/PEER_FEATURES.md).
     std::unique_ptr<CPeerFeatures> mPeerFeatures;
 
     // Added in our engine implementation (issue #275): set when this session

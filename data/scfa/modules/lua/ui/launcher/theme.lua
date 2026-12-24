@@ -68,7 +68,7 @@ function Low()
     return GetFrame(0).Height() < Scale(kLowWindow)
 end
 
---- Whether fingers use the launcher (docs/TOUCH_CONTROLS.md): a list's rows, a dropdown's and a checkbox's mark are
+--- Whether fingers use the launcher (docs/playing/TOUCH_CONTROLS.md): a list's rows, a dropdown's and a checkbox's mark are
 --- larger then, as a finger needs about 6 mm, and the texts say tap.
 function Touch()
     local touch = rawget(_G, 'Touch_Screen')
