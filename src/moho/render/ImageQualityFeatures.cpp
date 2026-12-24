@@ -123,6 +123,9 @@ namespace moho::render
           "last frames; otherwise it is upscaled by a sharp filter. A cheap way to gain frame rate on a weak graphics "
           "card or at 4K. Automatic takes the size that leaves about 1.5 million pixels, and the whole window where it "
           "has fewer. Render only, never affects the game. Takes effect at once.";
+#if SCFA_PLATFORM_ANDROID // ren_RenderScaleFps is -1 there
+        feature.tip += " Automatic goes lower, down to 50%, while the frame rate limit doesn't hold otherwise.";
+#endif
         feature.console = "ren_RenderScale";
         feature.numericKeys = true;
         feature.after = "texture_anisotropy";
