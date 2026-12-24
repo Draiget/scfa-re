@@ -41,7 +41,9 @@
 #undef near
 #undef far
 #include "remote/wire/ArmyLane.h"
+#include "remote/wire/BeatState.h"
 #include "remote/wire/BitStream.h"
+#include "remote/wire/EffectLane.h"
 #include "remote/wire/EntityFrame.h"
 #include "remote/wire/IntelGridDelta.h"
 #include "remote/wire/LuaSyncLane.h"
@@ -3786,4 +3788,104 @@ TEST(
   EXPECT_FALSE(ReadViewMessage(make(3u, true), view)); // the command-records lane cut short
   EXPECT_FALSE(ReadViewMessage(make(5u, true), view)); // the sounds lane cut short
   EXPECT_FALSE(ReadViewMessage(make(7u, true), view)); // a later lane cut short
+}
+
+TEST(
+  ViewMessage,
+  TheBeatStateSaysWhoPausedAndWhetherTheSimTicked
+)
+{
+  using scfa::remote::wire::BeatTicked;
+  using scfa::remote::wire::ReadBeatState;
+  using scfa::remote::wire::SBeatState;
+  using scfa::remote::wire::WriteBeatState;
+  const std::vector<std::uint8_t> noEffects;
+  const std::vector<std::uint8_t> unticked(
+    scfa::remote::wire::kEffectLaneUnticked.begin(), scfa::remote::wire::kEffectLaneUnticked.end()
+  );
+  const std::vector<std::uint8_t> withOps = {1u, 2u, 3u};
+  const auto roundTrip = [](const std::int32_t pausedBy, const bool ticked) {
+    std::vector<std::uint8_t> bytes;
+    WriteBeatState(pausedBy, ticked, bytes);
+    SBeatState state;
+    EXPECT_TRUE(ReadBeatState(bytes, state));
+    return std::pair{state, bytes.size()};
+  };
+
+  // A running beat that ticked sends nothing, and reads as ticked whatever its effects lane holds.
+  const auto [running, runningBytes] = roundTrip(-1, true);
+  EXPECT_EQ(runningBytes, 0u);
+  EXPECT_EQ(running, (SBeatState{-1, -1}));
+  EXPECT_TRUE(BeatTicked(running, noEffects));
+  EXPECT_TRUE(BeatTicked(running, withOps));
+
+  // A paused beat: who paused, and no tick.
+  const auto [paused, pausedBytes] = roundTrip(3, false);
+  EXPECT_EQ(pausedBytes, 2u);
+  EXPECT_EQ(paused, (SBeatState{3, 0}));
+  EXPECT_FALSE(BeatTicked(paused, unticked));
+  EXPECT_FALSE(BeatTicked(paused, withOps)); // a paused beat that re-sends ops still didn't tick
+
+  // A beat stepped by hand while the game is paused ticked.
+  const auto [stepped, steppedBytes] = roundTrip(3, true);
+  EXPECT_EQ(stepped, (SBeatState{3, 1}));
+  EXPECT_TRUE(BeatTicked(stepped, withOps));
+
+  // After the game is over nobody paused, and nothing ticks, also in a beat that re-sends ops.
+  const auto [over, overBytes] = roundTrip(-1, false);
+  EXPECT_EQ(over, (SBeatState{-1, 0}));
+  EXPECT_FALSE(BeatTicked(over, withOps));
+
+  // A server that doesn't say: the first varint alone while paused, and the effects lane's mark for the rest.
+  SBeatState old;
+  const std::vector<std::uint8_t> oldPaused = {4u};
+  ASSERT_TRUE(ReadBeatState(oldPaused, old));
+  EXPECT_EQ(old, (SBeatState{3, -1}));
+  EXPECT_FALSE(BeatTicked(old, withOps));
+  EXPECT_FALSE(BeatTicked(SBeatState{}, unticked));
+  EXPECT_TRUE(BeatTicked(SBeatState{}, withOps));
+
+  // Bytes that don't decode.
+  const std::vector<std::uint8_t> cut = {0x80u};
+  EXPECT_FALSE(ReadBeatState(cut, old));
+  const std::vector<std::uint8_t> cutBits = {4u, 0x80u};
+  EXPECT_FALSE(ReadBeatState(cutBits, old));
+}
+
+TEST(
+  ViewMessage,
+  ReadsTheBeatsTickFromItsStateLane
+)
+{
+  using scfa::remote::client::ReadViewMessage;
+  using scfa::remote::client::SViewMessage;
+  const auto make = [](const std::int32_t pausedBy, const bool ticked) {
+    std::vector<std::uint8_t> state;
+    scfa::remote::wire::WriteBeatState(pausedBy, ticked, state);
+    std::vector<std::uint8_t> message;
+    scfa::remote::net::ByteWriter writer(message);
+    writer.Byte(static_cast<std::uint8_t>(scfa::remote::net::ESeatMessage::View));
+    writer.Varint(77u); // beat
+    writer.Varint(0u);  // own entities
+    writer.Varint(0u);  // team entities
+    for (std::size_t lane = 0; lane < 10u; ++lane) {
+      writer.Varint(0u);
+    }
+    writer.Varint(state.size());
+    writer.Bytes(state.data(), state.size());
+    return message;
+  };
+  SViewMessage view;
+  const std::vector<std::uint8_t> running = make(-1, true);
+  ASSERT_TRUE(ReadViewMessage(running, view));
+  EXPECT_EQ(view.pausedBy, -1);
+  EXPECT_EQ(view.ticked, -1);
+  const std::vector<std::uint8_t> stepped = make(2, true);
+  ASSERT_TRUE(ReadViewMessage(stepped, view));
+  EXPECT_EQ(view.pausedBy, 2);
+  EXPECT_EQ(view.ticked, 1);
+  const std::vector<std::uint8_t> over = make(-1, false);
+  ASSERT_TRUE(ReadViewMessage(over, view));
+  EXPECT_EQ(view.pausedBy, -1);
+  EXPECT_EQ(view.ticked, 0);
 }

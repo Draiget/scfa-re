@@ -34,7 +34,7 @@ A cancelled run is resumed with `after_run` set to it, `resume` ticked, `set=all
 |---|---|
 | `plan` | The commit (the pull request's head, or `ref`), the core set one replay a shard (`plan.py --slots 1`), and the matrix of builds, flag sets and shards |
 | `data` | Restores the caches and gathers the core set's replays, maps and M28AI versions with the game files and the encrypted retail file into one artifact (`stage.py`): a cache saved on a Linux runner does not restore on a Windows one |
-| `build-linux`, `build-windows` | Build `headless` from the commit: Linux with the pinned clang 18, Windows with clang-cl from LLVM 22.1.7 (the version maintainers build with). They only restore caches; `windows-downloads`, which runs the workflow's own commit, saves the Windows dependency downloads and the LLVM installer |
+| `build-linux`, `build-windows` | Build `headless` from the commit: Linux and Windows with the clang of [`cmake/settings/tools.cmake`](../../cmake/settings/tools.cmake). They only restore caches; `windows-downloads`, which runs the workflow's own commit, saves the Windows dependency downloads and the LLVM installer |
 | `play` | One job per build, flag set and replay: decrypts the retail file and plays with `shard.py` (`--simworkers`, `--engine-args`) |
 | `report` | One per build and flag set, failing on any new desync, crash, early stop or error |
 

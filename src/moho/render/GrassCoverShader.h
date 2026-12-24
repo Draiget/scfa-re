@@ -24,8 +24,8 @@
 //
 // Past the tufts (too small on screen to read, or the camera above their reach) `GrassCarpetCS` shades the grassy
 // ground itself as the meadow the tufts make near by: the same lush and dry patches, and a grain of clumps that fades
-// where it would be smaller than a few pixels. It writes a colour factor per 2x2 pixels (0..1, packed), and
-// `GrassCarpetVS`/`GrassCarpetPS` multiply the frame by it.
+// where it would be smaller than a few pixels. It writes a tint, its amount and the depth per 2x2 pixels, and
+// `GrassCarpetVS`/`GrassCarpetPS` add short blades per pixel (GrassBladeField) and multiply the frame by the result.
 
 namespace moho
 {
@@ -47,8 +47,8 @@ cbuffer GrassConstants : register(b0)
     float4 Strata;     // 1 when StratumMaskA/B hold the map's layer masks, the map's width and depth in world units,
                        // the strata the shader reads through saturate(2m - 1) (bit k: stratum k + 1)
     float4 Layers[3];  // how much each layer is grass: the lower layer, then strata 1-8 (1 a plant layer, 0 rock,
-                       // sand, dirt and the like, 2 snow and ice, -1 a layer its name doesn't tell: the lit colour
-                       // decides there);
+                       // sand, dirt and the like, 2 snow and ice, between 0 and 1 how green the texture of a layer is
+                       // whose name doesn't tell, -1 a layer without a texture, which counts for nothing);
                        // Layers[2].y: 1 when the eighth stratum is a layer (the 1xx and 2xx shaders read it as roughness);
                        // Layers[2].z: 1 when StratumMaskB holds the second mask (strata 5-8 are empty without it)
     float4 Sun;        // the map's sun direction (towards it), then what else is drawn: 1 stones and blocks of ice,
@@ -75,8 +75,9 @@ StructuredBuffer<uint> TerrainHeights : register(t1); // two 16-bit samples per 
 StructuredBuffer<float> DecalMask : register(t2);     // GrassDecalMaskCS's marks, half resolution, row by row
 StructuredBuffer<float4> SunOnGround : register(t3);   // per 2x2 pixels: how much the clouds' shadows darkened the
                                                       // ground (0..1), whether the sun's shadow map leaves it lit
-RWStructuredBuffer<uint> CarpetOut : register(u0);    // GrassCarpetCS: a colour factor per pixel, RGBA8 packed
-StructuredBuffer<uint> Carpet : register(t0);         // GrassCarpetPS: the same factors
+RWStructuredBuffer<uint> CarpetOut : register(u0);    // GrassCarpetCS: per block its tint and how much of it
+                                                      // (RGBA8 packed), then the depth at its middle
+StructuredBuffer<uint> Carpet : register(t0);         // GrassCarpetPS: the same pairs
 Texture2D<float4> SceneColour : register(t4);
 Texture2D<float4> AfterDecals : register(t5);
 Texture2D<float4> StratumMaskA : register(t5); // GrassCullCS: strata 1-4 in red, green, blue, alpha
@@ -224,7 +225,8 @@ float4 GrassMaskAt(Texture2D<float4> mask, float2 uv)
 
 // How much the ground at xz is grass, from the map's layers and not the light on them, so a shadow passing over a
 // meadow takes no grass away: each layer covers the ones under it by its mask, as the terrain blends them. A layer
-// whose name doesn't tell (Layers -1) asks the lit colour, as the whole map did before.
+// whose name doesn't tell counts by how green its texture is; one without a texture (Layers -1) counts for nothing,
+// as the map draws nothing there: a light's colour on the ground never takes the grass away.
 // `snow`: the share of layers that are snow or ice (Layers 2). `stony`, `sand`: how thick stones lie there and how much
 // of it is sand, from the map's layers alone (Stony).
 float GrassMaterial(float2 xz, float3 colour, out float stony, out float sand, out float snow)
@@ -243,7 +245,6 @@ float GrassMaterial(float2 xz, float3 colour, out float stony, out float sand, o
     }
     float left = 1.0;
     float known = 0.0;
-    float unknown = 0.0;
     stony = 0.0;
     sand = 0.0;
     snow = 0.0;
@@ -251,10 +252,11 @@ float GrassMaterial(float2 xz, float3 colour, out float stony, out float sand, o
         const float weight = (i >= 0 ? masks[max(i, 0)] : 1.0) * left;
         const uint k = (uint)(i + 1);
         const float grass = Layers[k >> 2][k & 3];
+        if (grass < 0.0) {
+            continue; // no texture: the map draws nothing there, whatever its mask holds
+        }
         if (grass > 1.5) {
             snow += weight;
-        } else if (grass < 0.0) {
-            unknown += weight;
         } else {
             known += weight * grass;
         }
@@ -265,7 +267,8 @@ float GrassMaterial(float2 xz, float3 colour, out float stony, out float sand, o
             left *= 1.0 - masks[i];
         }
     }
-    return saturate(known * (1.0 - GrassSnowLikeness(colour)) + unknown * GrassLikeness(colour));
+    // Layers[2].w: whether snow can lie (a snowy map, or the weather's snow)
+    return saturate(known * (1.0 - Layers[2].w * GrassSnowLikeness(colour)));
 }
 
 float GrassMaterial(float2 xz, float3 colour)
@@ -814,14 +817,83 @@ float3 GrassCarpetPatch(float2 xz)
     return min(patch / 1.05, 1.0);
 }
 
-uint GrassPackFactor(float3 f)
+uint GrassPackFactor(float3 f, float amount)
 {
-    const uint3 q = (uint3)round(saturate(f) * 255.0);
-    return q.r | (q.g << 8) | (q.b << 16) | (255u << 24);
+    const uint4 q = (uint4)round(saturate(float4(f, amount)) * 255.0);
+    return q.r | (q.g << 8) | (q.b << 16) | (q.a << 24);
 }
 
-// Half resolution: one factor per 2x2 block of pixels, from the block's middle (the patches and the clumps are
-// broad; the grain under a few pixels fades out anyway), read back per block by GrassCarpetPS.
+#define TUFT_PIXELS 7.0
+// the carpet begins and is full at these shares of the tufts' reach (GrassCover.cpp's kCarpetFrom is the first)
+#define CARPET_FROM 0.2
+#define CARPET_FULL 0.3
+
+// Four numbers of a cell's own, each 0..1
+float4 GrassHash4(float2 p)
+{
+    float4 q = frac(p.xyxy * float4(0.1031, 0.1030, 0.0973, 0.1099));
+    q += dot(q, q.wzxy + 33.33);
+    return frac((q.xxyz + q.yzzw) * q.zywx);
+}
+
+// One blade seen from above: how light it is `from` its middle, lying along `way` and `reach` long each side, its
+// width between the squared distances `thin` and `thick`.
+float GrassBlade(float2 from, float2 way, float reach, float thin, float thick, float lightness)
+{
+    const float2 off = from - way * clamp(dot(from, way), -reach, reach);
+    return (1.0 - smoothstep(thin, thick, dot(off, off))) * (0.5 + 0.5 * lightness);
+}
+
+// One layer of blades at p (in cells, a pixel being `pixel` cells wide): x is the lightness of the blade over p (0
+// between blades), y how yellow it is. A cell holds two short blades, each with its own place, direction, length
+// and colour, and both keep inside it, so only p's own cell is looked at.
+float2 GrassBladeCells(float2 p, float pixel)
+{
+    const float2 cell = floor(p);
+    const float2 middle = p - cell - 0.5;
+    // a blade is about a pixel wide whatever the height (squared distances)
+    const float thin = 0.12 * pixel * pixel;
+    const float thick = pixel * pixel;
+    const float4 own = GrassHash4(cell);
+    const float4 more = frac(own.wzyx * 7.31 + 0.37);
+    const float first = GrassBlade(middle - 0.36 * (own.xy - 0.5), normalize(own.zw - 0.5 + 1e-4),
+                                   0.14 + 0.14 * more.x, thin, thick, more.y);
+    const float second = GrassBlade(middle - 0.36 * (more.zw - 0.5), normalize(float2(more.y, own.x) - 0.5 + 1e-4),
+                                    0.14 + 0.14 * own.z, thin, thick, more.x);
+    return first > second ? float2(first, own.w) : float2(second, more.z);
+}
+
+// The meadow seen from above at xz, where a pixel covers `pixelSize` world units: a dense field of short light
+// blades in every direction over darker gaps, in two layers of cells that never line up. A blade is never under a
+// few pixels long (TUFT_PIXELS a cell), so the meadow keeps its texture from any height; the tint averages about 1.
+float3 GrassBladeField(float2 xz, float pixelSize)
+{
+    const float level = log2(max(TUFT_PIXELS * pixelSize / 0.12, 1.0));
+    const float whole = floor(level);
+    // one size of blades most of the way; the next takes over in the middle of the step
+    const float part = smoothstep(0.3, 0.7, level - whole);
+    // turned off the map's grid, so no rows show
+    const float2 turned = float2(dot(xz, float2(0.82, -0.57)), dot(xz, float2(0.57, 0.82)));
+    const float2 other = float2(dot(xz, float2(0.39, 0.92)), dot(xz, float2(-0.92, 0.39)));
+    float2 blades = 0.0;
+    for (int n = 0; n < 2; ++n) {
+        const float weight = n == 0 ? 1.0 - part : part;
+        if (weight > 0.0) {
+            const float cellSize = 0.12 * exp2(whole + n);
+            const float2 one = GrassBladeCells(turned / cellSize + 11.0 * (whole + n), pixelSize / cellSize);
+            const float2 two =
+                GrassBladeCells(other / (cellSize * 1.31) + 23.0 * (whole + n), pixelSize / (cellSize * 1.31));
+            blades += (one.x > two.x ? one : two) * weight;
+        }
+    }
+    const float3 blade = lerp(float3(1.12, 1.34, 0.92), float3(1.5, 1.42, 0.9), blades.y);
+    const float3 lit = lerp(float3(0.84, 0.88, 0.84), blade, blades.x);
+    // from the highest views a pixel holds whole tufts: there the meadow is plain again
+    return lerp(1.0, lit, saturate(2.0 - pixelSize / 0.6));
+}
+
+// Half resolution: a tint and its amount per 2x2 block of pixels, from the block's middle (the patches and the
+// clumps are broad), and the depth there; GrassCarpetPS adds the blades per pixel.
 uint2 GrassCarpetSize()
 {
     return (uint2(ViewRect.zw) + 1) / 2;
@@ -834,10 +906,11 @@ void GrassCarpetCS(uint3 id : SV_DispatchThreadID)
     if (id.x >= size.x || id.y >= size.y) {
         return;
     }
-    const uint index = id.y * size.x + id.x;
-    CarpetOut[index] = GrassPackFactor(float3(1.0, 1.0, 1.0));
+    const uint index = (id.y * size.x + id.x) * 2;
+    CarpetOut[index] = GrassPackFactor(float3(1.0, 1.0, 1.0), 0.0);
     const int2 pixel = int2(ViewRect.xy) + int2(min(id.xy * 2 + 1, uint2(ViewRect.zw) - 1));
     const float depth = SceneDepth.Load(int3(pixel, 0));
+    CarpetOut[index + 1] = asuint(depth);
     if (depth >= 1.0) {
         return; // the sky
     }
@@ -846,8 +919,14 @@ void GrassCarpetCS(uint3 id : SV_DispatchThreadID)
     if (xz.x < 1.0 || xz.y < 1.0 || xz.x > (Field.x - 2.0) * Rings.w || xz.y > (Field.y - 2.0) * Rings.w) {
         return;
     }
-    const float h = GrassFieldHeightAt(xz);
+    // Where the tufts are tall enough to read they are the grass, and the carpet leaves the ground to them: it
+    // comes in over the far part of their reach (Tuft.z, where a tuft is down to its smallest size).
     const float distance = length(seen - Eye.xyz);
+    const float past = smoothstep(CARPET_FROM, CARPET_FULL, distance / max(Tuft.z, 1.0));
+    if (past <= 0.0) {
+        return;
+    }
+    const float h = GrassFieldHeightAt(xz);
     // the ground itself above the water, not a unit, building or tuft standing on it (the drawn mesh is coarser than
     // the field far off)
     if (h <= Field.z + 0.02 || abs(seen.y - h) > 0.25 + distance * 0.004) {
@@ -865,10 +944,8 @@ void GrassCarpetCS(uint3 id : SV_DispatchThreadID)
     if (grassy <= 0.01) {
         return;
     }
-    // where the tufts are big enough to read (GrassVS's contrast) the carpet gives way to them, down to a third
     const float pixelSize = distance / max(Eye.w, 1.0);
-    const float tuftPixels = Tuft.x / max(pixelSize, 1e-5);
-    const float amount = grassy * Look.y * lerp(1.0, 0.35, smoothstep(4.0, 12.0, tuftPixels));
+    const float amount = grassy * Look.y * past;
     // clumps of the cull's meadow (2.6 and 0.9 units, turned off the map's grid): each fades out where it falls under
     // about six pixels (three samples of this half-resolution grid)
     const float2 turned = float2(dot(xz, float2(0.8, 0.6)), dot(xz, float2(-0.6, 0.8)));
@@ -878,11 +955,11 @@ void GrassCarpetCS(uint3 id : SV_DispatchThreadID)
     if (w1 > 0.0) {
         grain += (GrassPatchNoise(turned / 0.9 + 13.0) - 0.5) * 0.5 * w1;
     }
-    float3 tint = GrassCarpetPatch(xz) * (0.92 + 0.16 * grain);
+    float3 tint = GrassCarpetPatch(xz) * (0.9 + 0.22 * grain);
     if (Look.x > 0.5) {
         tint = float3(1.0, 0.0, 1.0); // ren_GrassDebug: where the carpet lies
     }
-    CarpetOut[index] = GrassPackFactor(lerp(float3(1.0, 1.0, 1.0), min(tint, 1.0), saturate(amount)));
+    CarpetOut[index] = GrassPackFactor(min(tint, 1.0), amount);
 }
 
 float4 GrassCarpetVS(uint vertex : SV_VertexID) : SV_Position
@@ -891,10 +968,9 @@ float4 GrassCarpetVS(uint vertex : SV_VertexID) : SV_Position
     return float4(corner * float2(2.0, -2.0) + float2(-1.0, 1.0), 0.0, 1.0);
 }
 
-float3 GrassCarpetFactor(int2 cell, uint2 size)
+uint GrassCarpetBlock(int2 cell, uint2 size)
 {
-    const uint packed = Carpet[(uint)clamp(cell.y, 0, (int)size.y - 1) * size.x + (uint)clamp(cell.x, 0, (int)size.x - 1)];
-    return float3(packed & 255u, (packed >> 8) & 255u, (packed >> 16) & 255u) / 255.0;
+    return ((uint)clamp(cell.y, 0, (int)size.y - 1) * size.x + (uint)clamp(cell.x, 0, (int)size.x - 1)) * 2;
 }
 
 float4 GrassCarpetPS(float4 position : SV_Position) : SV_Target
@@ -903,13 +979,37 @@ float4 GrassCarpetPS(float4 position : SV_Position) : SV_Target
     if (any(local < 0.0) || any(local >= ViewRect.zw)) {
         discard;
     }
-    // the half-resolution factor of this pixel's block (the factors are smooth: one read, no blend between blocks)
+    // The four blocks round the pixel (a block's values are those of its middle). Only where all four are meadow:
+    // the edge of a unit or a tree keeps a thin gap of plain ground instead of a speckled rim.
     const uint2 size = GrassCarpetSize();
-    const float3 factor = GrassCarpetFactor(int2(local * 0.5), size);
-    if (all(factor >= 0.999)) {
+    const float2 at = (local - 1.5) * 0.5;
+    const int2 first = int2(floor(at));
+    const float2 part = at - first;
+    const int2 nearest = first + int2(part.x < 0.5 ? 0 : 1, part.y < 0.5 ? 0 : 1);
+    const uint own = Carpet[GrassCarpetBlock(nearest, size)];
+    // nothing of the carpet here (the common case near the eye, where the tufts stand): one read and out
+    if ((own >> 24) == 0u) {
         discard;
     }
-    return float4(factor, 1.0);
+    const uint4 block = uint4(GrassCarpetBlock(first, size), GrassCarpetBlock(first + int2(1, 0), size),
+                              GrassCarpetBlock(first + int2(0, 1), size), GrassCarpetBlock(first + int2(1, 1), size));
+    const uint4 amounts = uint4(Carpet[block.x], Carpet[block.y], Carpet[block.z], Carpet[block.w]) >> 24;
+    const float amount = min(min(amounts.x, amounts.y), min(amounts.z, amounts.w)) / 255.0;
+    if (amount <= 0.004) {
+        discard;
+    }
+    // the ground is a plane between the blocks, and depth runs straight over a plane on screen
+    const float depth =
+        lerp(lerp(asfloat(Carpet[block.x + 1]), asfloat(Carpet[block.y + 1]), part.x),
+             lerp(asfloat(Carpet[block.z + 1]), asfloat(Carpet[block.w + 1]), part.x), part.y);
+    const float2 screen = local / ViewRect.zw;
+    const float4 world = mul(float4(screen.x * 2.0 - 1.0, 1.0 - screen.y * 2.0, depth, 1.0), InverseViewProjection);
+    const float3 fromEye = world.xyz / world.w;
+    const float3 tint = float3(own & 255u, (own >> 8) & 255u, (own >> 16) & 255u) / 255.0;
+    const float3 blades = GrassBladeField(fromEye.xz + Eye.xz, length(fromEye) / max(Eye.w, 1.0));
+    // half of the factor (GpuBlend::MultiplyDouble): a blade in the sun is lighter than the ground under it, and the
+    // patches (1 at most) are lifted and evened out so that the meadow is as bright with the carpet as without
+    return float4(0.5 * lerp(1.0, (0.27 + 0.95 * tint) * blades, amount), 1.0);
 }
 )hlsl";
 } // namespace moho

@@ -448,7 +448,7 @@ namespace scfa::setup
     {
       std::filesystem::path dst;
       bool replaced = false;
-      std::filesystem::path saved;
+      std::filesystem::path saved{};
     };
     std::vector<Moved> done;
     std::error_code ignored;

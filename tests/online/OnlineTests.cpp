@@ -3513,7 +3513,8 @@ TEST(
     return std::expected<std::string, std::string>("token");
   });
 
-  // A game writes its replay many times a second: 30 writes, well inside the relay's 2 s pause.
+  // A game writes its replay many times a second: 30 writes, inside the relay's 2 s pause but on a very busy computer.
+  const auto began = std::chrono::steady_clock::now();
   net::SocketHandle game = ConnectLocal(*port);
   ASSERT_NE(game, net::kInvalidSocket);
   const std::string piece(1000, 'r');
@@ -3524,15 +3525,19 @@ TEST(
   EXPECT_TRUE(WaitUntil([&] {
     return relay.BytesFromGame() == 30u * piece.size();
   }));
-  // The first write asked and was refused; the rest came within the 2 s pause and didn't ask.
-  EXPECT_EQ(userService.Requests(), 1);
+  // The first write asked and was refused; the others asked at most once after each pause of 2 s.
+  const int requests = userService.Requests(); // before the time: another one may come between the two
+  const auto pauses = (std::chrono::steady_clock::now() - began) / std::chrono::seconds(2);
+  EXPECT_GE(requests, 1);
+  EXPECT_LE(requests, 1 + pauses);
   net::CloseSocket(game);
   relay.Stop();
   std::lock_guard<std::mutex> guard(lock);
   const auto refused = std::count_if(lines.begin(), lines.end(), [](const std::string& line) {
     return line.find("answered 401") != std::string::npos;
   });
-  EXPECT_EQ(refused, 1);
+  EXPECT_GE(refused, 1);
+  EXPECT_LE(refused, 1 + (std::chrono::steady_clock::now() - began) / std::chrono::seconds(2));
 }
 
 TEST(

@@ -1,15 +1,24 @@
 name: Release checks
 
-# Tests of what makes a release, on every change to it: the version a build reports (cmake/ScfaBuildInfo.cmake) and
-# the release scripts (tools/release). scfa-re-setup, the release signing tool and the updater inside the game are the
-# engine's own C++ since issue #648 (tools/setup, tools/release-sign, src/update). The setup job builds and runs
-# scfa_setup_tests on Windows (DPAPI, shortcuts, the registry, files swapped in); the Linux client job runs them on
-# Linux, with scfa_online_tests and scfa_lua_tests.
+# Tests of what makes a release, on every change to it: the version a build reports (cmake/ScfaBuildInfo.cmake), the
+# release scripts (tools/release) and the fit of the stored profile to the build folder (tools/pgo). scfa-re-setup,
+# the release signing tool and the updater inside the game are the engine's own C++ since issue #648 (tools/setup,
+# tools/release-sign, src/update). The setup job builds and runs scfa_setup_tests on Windows (DPAPI, shortcuts, the
+# registry, files swapped in); the Linux client job runs them on Linux, with scfa_online_tests and scfa_lua_tests.
 on:
   push:
     branches: [master]
     paths: &paths
+      - ".github/actions/**"
+      - "CMakeLists.txt"
+      - "CMakePresets.json"
+      - "dependencies/**"
+      - ".gitmodules"
+      - "cmake/ScfaTools.cmake"
+      - "cmake/settings/tools.cmake"
       - "cmake/ScfaBuildInfo.cmake"
+      - "docs/SWITCHES.md"
+      - "tests/CMakeLists.txt"
       - "cmake/ScfaLuaArchive.cmake"
       - "cmake/ScfaDataArchive.cmake"
       - "tests/release/**"
@@ -18,6 +27,7 @@ on:
       - "tools/setup/**"
       - "tools/release-sign/**"
       - "tools/fa-lua/**"
+      - "tools/ui-textures/**"
       - "tools/ui-vec/**"
       - "data/fa-lua/**"
       - "src/update/**"
@@ -46,12 +56,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.14"
+      - uses: $/.github/actions/python
       - name: The version a build reports
         run: cmake "-DSCFA_ROOT=${{ github.workspace }}" "-DWORK=${{ runner.temp }}/build-info" -P tests/release/BuildInfoTests.cmake
       - name: The release scripts
@@ -60,6 +68,8 @@ jobs:
         run: python -m unittest discover -s tools/fa-lua -p "test_*.py"
       - name: The interface's vector picture pack (scfa-vec.bin)
         run: python -m unittest discover -s tools/ui-vec -p "test_*.py"
+      - name: How the interface's textures are drawn (scfa-ui.nx2)
+        run: python -m unittest discover -s tools/ui-textures -p "test_*.py"
 
   # scfa-re-setup's tests on Windows, built as the nightly builds setup (clang-cl, the same pin as the Network links
   # and Replay check workflows). They don't link the engine, so a runner without the game's DLLs runs them.
@@ -67,43 +77,21 @@ jobs:
     if: github.repository == 'Draiget/scfa-re'
     runs-on: windows-2022
     timeout-minutes: 90
-    env:
-      PYTHON_VERSION: "3.14"
-      LLVM_VERSION: "22.1.7"
     defaults:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/cache/restore@v6
-        with:
-          path: |
-            dependencies/.downloads
-            llvm-installer
-          key: windows-downloads-${{ env.LLVM_VERSION }}-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
-          restore-keys: windows-downloads-${{ env.LLVM_VERSION }}-
-      # Puts its Scripts folder on PATH, for the ninja pip install.
-      - uses: actions/setup-python@v7
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - run: |
-          $exe = "llvm-installer/LLVM-$env:LLVM_VERSION-win64.exe"
-          if (-not (Test-Path $exe)) {
-            New-Item -ItemType Directory -Force llvm-installer | Out-Null
-            Invoke-WebRequest "https://github.com/llvm/llvm-project/releases/download/llvmorg-$env:LLVM_VERSION/LLVM-$env:LLVM_VERSION-win64.exe" -OutFile $exe
-          }
-          Start-Process -FilePath $exe -ArgumentList "/S", "/D=C:\llvm-$env:LLVM_VERSION" -Wait
-          "LLVM_ROOT=C:\llvm-$env:LLVM_VERSION" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
-          python -m pip install --disable-pip-version-check ninja
+      - uses: $/.github/actions/windows-build
       - run: |
           cmake --preset clang-x64-release
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build --preset clang-x64-release --target scfa_setup_tests scfa_re_setup scfa_release_sign
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: setup tests
-        run: |
+        run: |-
           & "build/clang-x64-release/tests/setup/scfa_setup_tests.exe"
           Write-Host "scfa_setup_tests: exit $LASTEXITCODE"
           exit $LASTEXITCODE

@@ -1208,9 +1208,14 @@ namespace
     EXPECT_TRUE(
       Bool("return MigrateSavedDefaults(later) == true and later.wreck_glow == 1 and later.ground_relief == 1")
     );
-    EXPECT_TRUE(Bool("return later.grass_tufts == 0 and later.hit_marks == 1"));
+    EXPECT_TRUE(Bool("return later.grass_tufts == 0 and later.hit_marks == 1 and later.shield_ripples == 1"));
     Run("low = { scfa_visual_preset = 'original', wreck_glow = 0 }");
     EXPECT_TRUE(Bool("return MigrateSavedDefaults(low) == true and low.wreck_glow == 0 and low.ground_relief == nil"));
+    // Units Behind Terrain is on by default and off in Original: a profile on Original gets it off once, a profile on
+    // any other preset keeps the default, and a later choice stays.
+    EXPECT_TRUE(Bool("return low.hidden_units == 'off' and later.hidden_units == nil and ultra.hidden_units == nil"));
+    Run("low.hidden_units = 'silhouette'");
+    EXPECT_TRUE(Bool("return MigrateSavedDefaults(low) == false and low.hidden_units == 'silhouette'"));
 
     // The Android app turns a saved Remastered UI look Off (the old default) On, once; a later Off is the player's.
     Run(R"(

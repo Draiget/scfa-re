@@ -72,7 +72,7 @@ namespace moho
       const std::shared_ptr<ID3DTextureSheet>& texture
     )
     {
-      shaderVar.GetTexture(std::static_pointer_cast<CD3DDynamicTextureSheet>(texture));
+      shaderVar.GetTexture(texture);
     }
   } // namespace
 

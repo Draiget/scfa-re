@@ -252,7 +252,11 @@ Build `server`, `headless` and `scfa_server_probe` on Linux (preset `linux-clang
 ```sh
 server --match match4v4ai.lua --out <dir> --data <data> --listen <the server's public address>:27250 \
   --join-seconds 90 --timeout 38 --stop-beat 18000 --status-minutes 0.25 /simworkers 1 /nobugreport /nosound
-# on each player's machine, one per uid:
+```
+
+On each player's machine, one per uid:
+
+```sh
 scfa_server_probe --server <address>:27250 --uid 1001 --token <its token> --seconds 1900 \
   --beat-ms 100 --rate-every 1 --order-at 25 --order-every 3
 ```
