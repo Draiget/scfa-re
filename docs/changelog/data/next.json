@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "b3aeb3ec849b4a612e4e514fd916656ada699e06",
+  "commit": "69cd3c698257869e32fdd3418f28c71f0adfb4b9",
   "areas": [
     {
       "name": "Speed",
@@ -2602,6 +2602,13 @@
           "text": "Snow on steep hilltops no longer shows the terrain's triangles as flat facets.",
           "commits": [
             "022c8d8b6"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Shield waves: each hit now sends a single ring over the dome, and heavier hits make wider, brighter rings.",
+          "commits": [
+            "69cd3c698"
           ]
         }
       ]
