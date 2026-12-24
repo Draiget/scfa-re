@@ -28,6 +28,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/backends/common/BackendErrors.h"
 #include "scfa/gal/backends/common/CopyRegion.h"
+#include "scfa/gal/backends/common/DynamicResolution.h"
 #include "scfa/gal/backends/common/ImageCodec.h"
 #include "scfa/gal/backends/common/RuntimeInfo.h"
 #include "scfa/gal/backends/d3d11/D3D11VertexLayouts.h"
@@ -3339,7 +3340,11 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     ++mFrameCount;
     {
       const CpuProfileScope profileWait("GpuFrameWait"); // render profile: waiting for the GPU to free a frame slot
+      // The time the frame thread stands still for the card (ren_RenderScaleFps reads it); a wait for the display in
+      // Present is not part of it.
+      const std::chrono::steady_clock::time_point waitStart = std::chrono::steady_clock::now();
       WaitForSerial(mFrames[mFrameIndex].serial);
+      NoteFramePresented(waitStart);
     }
     CollectCompleted();
     CheckHresult("DeviceD3D12.cpp", __LINE__, mFrames[mFrameIndex].allocator->Reset());

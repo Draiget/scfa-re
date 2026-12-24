@@ -189,6 +189,15 @@ set_target_properties(scfa_repeated_state_tests PROPERTIES FOLDER "Tests/Render"
 add_test(NAME repeated_state COMMAND scfa_repeated_state_tests)
 set_tests_properties(repeated_state PROPERTIES LABELS "Render")
 
+# Added in our engine implementation (ren_RenderScaleFps): the share of the view the world is drawn at follows the
+# frame rate (src/scfa/gal/backends/common/DynamicResolution.h), header-only, no device.
+add_executable(scfa_dynamic_resolution_tests EXCLUDE_FROM_ALL gal/DynamicResolutionTests.cpp)
+target_include_directories(scfa_dynamic_resolution_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_dynamic_resolution_tests PRIVATE gtest_main)
+set_target_properties(scfa_dynamic_resolution_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME dynamic_resolution COMMAND scfa_dynamic_resolution_tests)
+set_tests_properties(dynamic_resolution PROPERTIES LABELS "Render")
+
 # Added in our engine implementation: the stable shadow box (ren_ShadowStable) and the ground outside the view
 # that shades it (ren_ShadowGround), pure maths with no device.
 add_executable(scfa_shadow_fit_tests EXCLUDE_FROM_ALL render/ShadowStableFitTests.cpp render/ShadowCasterRegionTests.cpp)
