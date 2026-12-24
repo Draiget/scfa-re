@@ -280,3 +280,22 @@ TEST(
   // The in-game launcher's own restart onto another game version.
   EXPECT_FALSE(moho::FafClientMayBeSignedIn(false, Args{"/replay", "x.scfareplay", "/scfa_return_init", "init.lua"}));
 }
+
+TEST(
+  UpdateRules,
+  ARestartRemembersTheFafClientBesideIt
+)
+{
+  using Args = std::vector<std::string>;
+  // FAF's client started a replay, and the game restarted itself after an update, or onto a replay's own files.
+  EXPECT_TRUE(
+    moho::FafClientMayBeSignedIn(false, Args{"/init", "init.lua", "/nobugreport", moho::kBesideFafClientArg})
+  );
+  EXPECT_TRUE(
+    moho::FafClientMayBeSignedIn(
+      false, Args{"/nobugreport", moho::kBesideFafClientArg, "/init", "x.lua", "/scfa_resume", "/scfa_return_init", "y"}
+    )
+  );
+  // The interface's default is another question, which the restarts answer as before.
+  EXPECT_FALSE(moho::StartedByFafClient(false, Args{moho::kBesideFafClientArg, "/scfa_resume"}));
+}

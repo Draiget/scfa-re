@@ -203,6 +203,11 @@ namespace moho
     const std::vector<std::string>& args
   )
   {
+    if (std::ranges::any_of(args, [](const std::string& arg) {
+      return Lower(arg) == kBesideFafClientArg;
+    })) {
+      return true;
+    }
     if (!StartedByFafClient(legacyLaunchAllowed, args)) {
       return false;
     }

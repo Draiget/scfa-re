@@ -65,6 +65,7 @@
 #include "platform/Process.h"
 #include "platform/SecretStore.h"
 #include "update/FafServers.h"
+#include "update/UpdateRules.h"
 
 namespace
 {
@@ -2757,6 +2758,7 @@ namespace
   /**
    * Starts this program again with the same switches on another init file (`init`), with `extra` after them. Dropped
    * from the current ones: /init, /replay, /replayid and the switches a restart adds (/scfa_resume, /scfa_return_init).
+   * A FAF client that can be signed in beside this game still is beside the next one (kBesideFafClientArg).
    */
   std::expected<void, std::string> RestartOnInit(
     const std::string& init,
@@ -2786,9 +2788,12 @@ namespace
         log.replace_filename(moho::PathFromUtf8(stem + "." + tag + moho::PathToUtf8(log.extension())));
         args.push_back(current[i - 1]);
         args.push_back(moho::PathToUtf8(log));
-      } else if (name != kResumeArg) {
+      } else if (name != kResumeArg && name != moho::kBesideFafClientArg) {
         args.push_back(current[i]);
       }
+    }
+    if (moho::CFG_FafClientMayBeSignedIn()) {
+      args.push_back(moho::kBesideFafClientArg);
     }
     args.push_back("/init");
     args.push_back(init);
