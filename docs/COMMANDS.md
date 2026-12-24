@@ -390,7 +390,7 @@ Each rule prints what breaks without it. `ScriptRules.TheGuidesNameEachRule` fai
 | `Failures.OfABuildAreWhatTheCompilerSaid`, `Failures.OfTestsAreTheOutputOfThoseThatFailed`, `Failures.NameEveryWayInWhichAProgramEnds` | the short output holds what failed: each program that failed, crashed or ran too long, however ctest writes it |
 | `LintRules.NothingIsLeftOutWithoutAWord`, `TheWorkflowHasNoListOfItsOwn`, `EachProgramHasItsDigest` | each file that git tracks has somebody who looks at it, with programs that nobody can exchange; one that is missing or crashes never counts as passed |
 | `LintRules.NoCheckIsSwitchedOffForAllFiles`, `EachCheckThatIsOffHasItsReason` | no setting hides what the [linters](rules/every-script-passes-its-linter.md) are there to find |
-| `Programs.AFormatterChangesOnlyTheLinesThatCount` | in a file with old findings `format` changes your lines and no other, each at its place |
+| `Programs.FormattingAPartKeepsTheRest` | in a file with old findings `format` changes your lines and no other, each at its place |
 | `LinkerCacheRules.IsBoundedAndKnownToTheCommands` | the linker's cache cannot fill the disk, and `clean` knows it |
 | `SharedCacheRules.EveryEntryHasADigestInItsName`, `EveryDownloadHasItsDigest`, `NothingThatKeepsItRightIsLeftOut`, `ItsStepsAreInTheOrderThatKeepsItRight`, `OnlyItsOwnFunctionsChangeIt` | an entry of the [shared cache](SWITCHES.md#shared-cache) is what its name says, or is made again |
 | `SharedCacheRules.WhatACheckoutTakesItNotes`, `GitLeavesThePatchesAsTheyAre`, `EachFileThatDrawsThePicturesCounts` | `clean unused` keeps what a checkout uses, and a changed source gets an entry of its own |

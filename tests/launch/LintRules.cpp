@@ -67,6 +67,11 @@ namespace
      "list",
      {"REMOVE_ITEM", "now", "${before}"},
      "a file with new findings could be put on the list of those that are not clean"},
+    {kLint,
+     "scfa_lint",
+     "_scfa_lint_wrong",
+     {"*first take this line out of*"},
+     "nobody would know how to format a file that cannot be formatted in part"},
   };
 
   TEST(

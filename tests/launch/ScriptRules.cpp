@@ -944,6 +944,7 @@ namespace
     R"(|cmake/ScfaDependencies\.cmake (_scfa_git ARGN|_scfa_dependencies_at_once commands))" // one program for each
     R"(|cmake/ScfaFindCcache\.cmake _scfa_ask_ccache ARGN)"
     R"(|cmake/launch/change\.cmake scfa_(git|new_files|changed_files) ARGN)" // folders and patterns that a check names
+    R"(|cmake/launch/lint\.cmake _scfa_lint_apply parts)"                    // the lines of one file, and its last one
     R"(|cmake/launch/commands/package\.cmake scfa_release_package ARGN)"     // the settings that somebody typed
     R"(|cmake/launch/commands/update\.cmake (scfa_ask_git ARGN|scfa_print_versions master))"
     R"(|cmake/launch/disk\.cmake scfa_clean_listed (files|ccache))"    // a folder for each preset, and five of tmp/

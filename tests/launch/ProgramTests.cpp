@@ -300,17 +300,123 @@ TEST(
   EXPECT_EQ(Case("answers"), "0: found\n0: \n22: none\n28: \n1.5\n");
 }
 
-// The pieces that do not count are left out, and each other one says where it belongs without them.
+namespace
+{
+  /** A file of not-clean.txt, of which only the lines `changed` are formatted, and what has to come out. */
+  struct Part
+  {
+    const char* name;
+    const char* mode;    // of tests/launch/formatter.cmake; with a path the formatter opens the file itself
+    const char* changed; // "<first> <last>;..."
+    std::string before;
+    std::string after;              // the same as before: it stays as it is
+    const char* says = "formatted"; // else why it stays
+    std::string text = {};          // what a faulty part would make of it; empty: the part that `scfa format` finds
+  };
+
+  constexpr const char* kMore = "a part of it alone would change more than the layout";
+  constexpr const char* kPath = "layout -DOPENS=ON";
+
+  const std::string kTwo =
+    "f {\n  if a {\n    g 'a,  b'; # c\n  }\n\n  if b {\n    h '\"' '['\n  }\n}\n\nk {\n  one\n}\n";
+  const std::string kTwoOpen = kTwo.substr(0, kTwo.size() - 1); // its last line does not end
+
+  /** `text` as a file of Windows. */
+  std::string Crlf(
+    const std::string& text
+  )
+  {
+    return std::regex_replace(text, std::regex("\n"), "\r\n");
+  }
+
+  /** `text` with `now` in the place of `was`. */
+  std::string With(
+    std::string text,
+    const std::string& was,
+    const std::string& now
+  )
+  {
+    return text.replace(text.find(was), was.size(), now);
+  }
+
+  const std::string kFirst = "f {\n  if a {\n    g 'a,  b'; # c\n  }\n";
+  const std::string kFirstNow = "f {\n    if a {\n        g 'a,  b'; # c\n    }\n";
+  const std::string kSecond = "  if b {\n    h '\"' '['\n  }\n}\n";
+  const std::string kSecondNow = "    if b {\n        h '\"' '['\n    }\n}\n";
+  const std::string kSorted = "#include b\n#include c\n#include d\n#include a\n";
+  const std::string kAlike = "m {\n  \"x\"\n  p \"ab\"\n  f(ab)\n  h {\n\n    p \"ab\"\n\n\n    \"x\"\n}\n}\n";
+
+  const std::vector<Part> kParts{
+    // git takes the inner x for the outer one of the new text. The first piece alone, all that was changed, deletes two
+    // lines.
+    {"two spaces to four",
+     "layout",
+     "2 2",
+     "if a {\n  x\n  if b {\n    x\n  }\n}\n\nc {\n  y\n}\n",
+     "if a {\n    x\n    if b {\n        x\n    }\n}\n\nc {\n  y\n}\n"},
+    {"lines that look alike",
+     kPath,
+     "4 4",
+     kAlike,
+     "m {\n    \"x\"\n    p \"ab\"\n    f(ab)\n    h {\n\n        p \"ab\"\n\n\n        \"x\"\n    }\n}\n"},
+    {"one of two places", kPath, "7 7", kTwo, With(kTwo, kSecond, kSecondNow)},
+    {"two changes close together", "layout", "3 3;7 7", kTwo, With(With(kTwo, kFirst, kFirstNow), kSecond, kSecondNow)},
+    {"a brace moved", "braces", "2 2", "a\n{\n  x\n}\n\nb\n{\n}\n", "a {\n    x\n}\n\nb\n{\n}\n"},
+    {"the last line", "layout", "12 13", kTwo, With(kTwo, "  one\n", "    one\n")},
+    {"a deletion at the end of the file", "layout", "3 5", "  a\n\nb\n\n\n", "  a\n\nb\n"},
+    {"carriage returns", kPath, "3 3", Crlf(kTwo), Crlf(With(kTwo, kFirst, kFirstNow))},
+    {"carriage returns, the last line", "layout", "12 13", Crlf(kTwo), Crlf(With(kTwo, "  one\n", "    one\n"))},
+    {"some carriage returns",
+     "layout",
+     "1 1",
+     "  a\r\n\n  b\n",
+     "  a\r\n\n  b\n",
+     "some of its lines end with a carriage return and some do not"},
+    {"no last line end, elsewhere", "layout", "3 3", kTwoOpen, With(kTwoOpen, kFirst, kFirstNow)},
+    {"no last line end, in the part", "layout", "12 13", kTwoOpen, With(kTwo, "  one\n", "    one\n")},
+    {"nothing to do", "layout", "3 3", "k {\n  one\n}\n", "k {\n  one\n}\n", "nothing to do"},
+    {"what CMake reads as its own",
+     "layout",
+     "1 1",
+     "  a@at@;[1 ${x} \\\n\n  #cmakedefine y\n",
+     "a@at@;[1 ${x} \\\n\n  #cmakedefine y\n"},
+    // A sorted line is deleted in one place and written in another.
+    {"sorted", "sorted", "4 4", kSorted + "\n  x\n", "#include a\n#include b\n#include c\n#include d\n\n  x\n"},
+    // A formatter may change a string. A part of its change does so only in the lines that were changed.
+    {"the inside of a string", "strings", "3 3", "'1  2'\n\n'3  4'\n\n'5  6'\n", "'1  2'\n\n'3 4'\n\n'5  6'\n"},
+    {"a part that changes a string", "layout", "1 1", "  '1  2'\n", "  '1  2'\n", kMore, "'1 2'\n"},
+    {"a part that loses a line", "layout", "1 1", "  a\nb\n", "  a\nb\n", kMore, "a\n"},
+    {"a part that loses a line, opened by its path", kPath, "1 1", "  a\nb\n", "  a\nb\n", kMore, "a\n"},
+    {"a part that writes a line twice", "layout", "1 1", "  a\nb\n", "  a\nb\n", kMore, "a\nb\nb\n"},
+  };
+} // namespace
+
+// `scfa format` once deleted lines: a part of a formatter's change is not always a change that can stand alone.
 TEST(
   Programs,
-  AFormatterChangesOnlyTheLinesThatCount
+  FormattingAPartKeepsTheRest
 )
 {
-  EXPECT_EQ(
-    Case("pieces"),
-    "10 10;20 21;25 25\n--- a/a.py\n+++ b/a.py\n@@ -10,0 +11,1 @@ def a[1]:\n+\n@@ -20,2 +20,0 @@\n-\n-\n"
-    "@@ -25,1 +24,1 @@\n-a;\n+b;\n\n"
-  );
+  const std::filesystem::path work = std::filesystem::path(testing::TempDir()) / "scfa-format";
+  std::filesystem::create_directories(work);
+  const auto write = [&](const char* name, const std::string& text) {
+    std::ofstream(work / name, std::ios::binary) << text;
+  };
+  for (const Part& part : kParts) {
+    write("x.txt", part.before);
+    std::string script =
+      std::format("\"-DWORK={}\" \"-DCHANGED={}\" -DMODE={}", work.generic_string(), part.changed, part.mode);
+    if (!part.text.empty()) {
+      write("text", part.text);
+      script += std::format(" \"-DTEXT={}\"", (work / "text").generic_string());
+    }
+    const std::string said =
+      rules::Prints(script + " -P \"" + (rules::kSource / "tests/launch/format.cmake").generic_string() + "\"");
+    std::ifstream file(work / "x.txt", std::ios::binary);
+    const std::string after{std::istreambuf_iterator<char>(file), {}};
+    EXPECT_EQ(after, part.after) << part.name;
+    EXPECT_EQ(said, std::string(part.says) + "\n") << part.name;
+  }
 }
 
 TEST(

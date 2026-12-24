@@ -745,30 +745,6 @@ elseif(CASE STREQUAL "answers") # of FAF's server, or of a proxy before it
   scfa_mod_value("version = 1.5" version version)
   message("${version}")
 
-elseif(CASE STREQUAL "pieces") # of a formatter's change, of which only those on lines 10 to 30 count
-  include("${SCFA_ROOT}/cmake/launch/steps.cmake")
-  include("${SCFA_ROOT}/cmake/launch/lint.cmake")
-  function(_scfa_lint_changed_lines out file)
-    set(${out} "10 30" PARENT_SCOPE)
-  endfunction()
-  _scfa_lint_pieces_of(pieces patch a.py ON "--- a/a.py
-+++ b/a.py
-@@ -2,0 +3 @@
-+
-@@ -4 +6,2 @@
--x
-+y
-+z
-@@ -10,0 +14 @@ def a[1]:
-+
-@@ -20,2 +24,0 @@
--
--
-@@ -25 +28 @@
--a;
-+b;
-")
-  message("${pieces}\n${patch}")
 elseif(CASE STREQUAL "finding") # of a check, as Windows' programs write the name of the file, and what is no finding
   include("${SCFA_ROOT}/cmake/launch/steps.cmake")
   include("${SCFA_ROOT}/cmake/launch/lint.cmake")
