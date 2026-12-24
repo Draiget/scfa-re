@@ -194,7 +194,7 @@ class Site:
         self.missing = []
         self.search = []
         self.written = 0
-        self.files = set()  # what this build put into `out`, which may hold an older site
+        self.made = set()  # what this build put into `out`, which may hold an older site
         self.index = json.loads(read(os.path.join(DOCS, "index.json")))
         self.versions = changelog.versions()
         self.lua = json.loads(read(lua_api.API))
@@ -801,7 +801,7 @@ class Site:
         """Where the site's file `name` is written, in a folder that is there."""
         path = os.path.join(self.out, name)
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        self.files.add(name)
+        self.made.add(name)
         return path
 
     def data(self, name, variable, value):
@@ -861,7 +861,7 @@ def main(argv=None):
     os.makedirs(out, exist_ok=True)
     site = Site(out)
     written = site.build()
-    found = broken(out, site.files)
+    found = broken(out, site.made)
     for page, target in found:
         print("%s: no page or heading for %s" % (page, target))
     missing = sorted(set(site.missing))

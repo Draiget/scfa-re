@@ -97,6 +97,14 @@ class Links(unittest.TestCase):
         self.assertEqual(self.site.missing, [("SWITCHES.md", "../src/no/such/File.cpp")])
 
 
+class Repository(unittest.TestCase):
+    def test_a_site_of_this_repository_links_a_file_of_docs_beside_its_pages(self):
+        made = website.Site("")
+        link = made.linker("SWITCHES.md", "SWITCHES.html")
+        self.assertEqual(link("reference/data/lua-api.json"), "reference/data/lua-api.json")
+        self.assertEqual(made.copied, {"reference/data/lua-api.json"})
+
+
 class Function(unittest.TestCase):
     def test_the_call_marks_types_names_and_optional_arguments(self):
         made = website.signature_html(ENTRY)
