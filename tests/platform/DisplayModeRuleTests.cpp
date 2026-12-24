@@ -191,6 +191,7 @@ namespace
     ASSERT_FALSE(heads.empty()) << "SetUpHeads was not found in moho/app/CScApp.cpp";
     EXPECT_NE(heads.find("OneHeadAtStartup("), std::string::npos);
     EXPECT_NE(heads.find("EffectivePrimaryAdapter("), std::string::npos);
+    EXPECT_NE(heads.find("effectivePrimaryAdapter.assign_owned(moho::kBorderlessModeKey);"), std::string::npos);
   }
 
   TEST(
@@ -203,6 +204,7 @@ namespace
     ASSERT_FALSE(command.empty()) << "SC_PrimaryAdapter was not found in moho/app/ResolutionCommands.cpp";
     EXPECT_NE(command.find("singleHead=OneHeadMade(deviceContext.GetHeadCount());"), std::string::npos);
     EXPECT_NE(command.find("EffectivePrimaryAdapter("), std::string::npos);
+    EXPECT_NE(command.find("valueToken=&borderlessToken;"), std::string::npos);
   }
 
   TEST(
@@ -218,6 +220,7 @@ namespace
     ASSERT_FALSE(settings.empty()) << "SetupPrimaryAdapterSettings was not found in moho/app/StartupClientHelpers.cpp";
     EXPECT_NE(settings.find("OneHeadMadeNow()"), std::string::npos);
     EXPECT_NE(settings.find("LegacyPictureDefaultLabel("), std::string::npos);
+    EXPECT_NE(settings.find("label.assign_owned(oldDefaultLabel);"), std::string::npos);
   }
 
   // The size's own row and the held old key are split in `CollectAdapterModes`, on the same one-head count.
