@@ -198,7 +198,8 @@ namespace
     TheConsoleReadsTheOldDefaultThroughTheLiveHeadCount
   )
   {
-    const std::string command = RegionOf("moho/app/ResolutionCommands.cpp", "voidSC_PrimaryAdapter(", "voidSC_SecondaryAdapter(");
+    const std::string command =
+      RegionOf("moho/app/ResolutionCommands.cpp", "voidSC_PrimaryAdapter(", "voidSC_SecondaryAdapter(");
     ASSERT_FALSE(command.empty()) << "SC_PrimaryAdapter was not found in moho/app/ResolutionCommands.cpp";
     EXPECT_NE(command.find("OneHeadMade(deviceContext.GetHeadCount())"), std::string::npos);
     EXPECT_NE(command.find("EffectivePrimaryAdapter("), std::string::npos);
@@ -209,8 +210,9 @@ namespace
     TheOptionsListLabelsTheOldDefaultThroughTheLiveHeadCount
   )
   {
-    const std::string settings =
-      RegionOf("moho/app/StartupClientHelpers.cpp", "voidmoho::SetupPrimaryAdapterSettings()", "voidmoho::SetupDisplayAndCardSettings()");
+    const std::string settings = RegionOf(
+      "moho/app/StartupClientHelpers.cpp", "voidmoho::SetupPrimaryAdapterSettings()", "voidmoho::SetupDisplayAndCardSettings()"
+    );
     ASSERT_FALSE(settings.empty()) << "SetupPrimaryAdapterSettings was not found in moho/app/StartupClientHelpers.cpp";
     EXPECT_NE(settings.find("OneHeadMadeNow()"), std::string::npos);
     EXPECT_NE(settings.find("LegacyPictureDefaultLabel("), std::string::npos);

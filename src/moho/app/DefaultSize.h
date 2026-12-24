@@ -180,7 +180,7 @@ namespace moho
     return HeadsMadeAtStartup(kind, secondAdapterKept, secondDisplayThere) == 1;
   }
 
-  /** @brief Whether the heads this start made are one head: the live count `SC_PrimaryAdapter` and the options list read. */
+  /** @brief Whether the heads this start made are one head: the live count `SC_PrimaryAdapter` and the list read. */
   [[nodiscard]] constexpr bool OneHeadMade(
     const int headsMade
   ) noexcept
