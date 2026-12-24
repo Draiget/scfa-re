@@ -25,6 +25,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, "tools", "release"))
 
 import changelog_draft  # noqa: E402
+import lua_api  # noqa: E402
 
 REPO = "https://github.com/Draiget/scfa-re"
 HASH_RE = re.compile(r"^[0-9a-f]{7,40}$")
@@ -88,6 +89,31 @@ def from_commits(tag, sha, previous):
         "commit": git("rev-parse", sha).strip(),
         "areas": entries_from_messages(commits),
     }
+
+
+def lua_entry(functions):
+    """The entry that lists a release's new Lua functions (tools/docs/lua_api.py), or None when there are none."""
+    if not functions:
+        return None
+    names = sorted((lua_api.call(entry) for entry in functions), key=str.lower)
+    shown = ", ".join(names[:8]) + (" and %d more" % (len(names) - 8) if len(names) > 8 else "")
+    return {
+        "type": "new",
+        "text": "**%d new Lua function%s** for mods and interface scripts: %s. [What each one does](%s/blob/master/"
+        "docs/reference/%s)." % (len(names), "" if len(names) == 1 else "s", shown, REPO, lua_api.ADDED_PAGE),
+    }
+
+
+def add_entry(data, area_name, entry):
+    """Puts `entry` first in the area `area_name`, making the area (before "Other changes") when the data has none."""
+    for area in data["areas"]:
+        if area["name"] == area_name:
+            area["entries"].insert(0, entry)
+            return
+    last = len(data["areas"])
+    if last and data["areas"][-1]["name"] == changelog_draft.OTHER:
+        last -= 1
+    data["areas"].insert(last, {"name": area_name, "entries": [entry]})
 
 
 def problems(data):
@@ -368,6 +394,9 @@ def main(argv=None):
         sys.exit("changelog: %s exists; edit it, or pass --force to draft it again" % os.path.relpath(path, ROOT))
     sha = changelog_draft.git("rev-parse", args.sha).strip()
     data = from_commits(tag, sha, args.previous or changelog_draft.previous_release(sha))
+    new_functions = lua_entry(lua_api.unreleased(lua_api.commit_sources(sha)))
+    if new_functions:
+        add_entry(data, API_AREA, new_functions)
     write(path, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
     print(
         "%s: %d entries since %s"

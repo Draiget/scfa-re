@@ -1,0 +1,19 @@
+# Reference
+
+Lists made from the engine's source, so they say what the code has today. Each list has a data file under [data/](data/) for programs and agents, and pages for people made from that file. Don't edit the pages: change the source, then run the tool named below.
+
+## Lua functions
+
+The functions the engine gives to the game's Lua: mods, FAF's game code and the interface call them.
+
+| Page | What it lists |
+|---|---|
+| [Functions this engine adds](lua-added.md) | the functions the original game and FAF's patches don't have, with the release each first shipped in |
+| [Simulation](lua-sim.md) | every function of the simulation state: units, armies, AI |
+| [Interface](lua-interface.md) | every function of the interface state: screen, launcher, lobby, replays |
+| [Both](lua-both.md) | the functions both states have |
+| [Start-up](lua-startup.md) | the functions of the script that mounts the game's files |
+
+- Data: [data/lua-api.json](data/lua-api.json) holds every function with its state, class, help text, origin (`game` or `scfa-re`), the release it is in since, and the source file that registers it. [data/lua-original.json](data/lua-original.json) is the list of functions the game had before this engine; a function that is not on it counts as added.
+- Tool: `python tools/docs/lua_api.py render` reads the registrations in `src/` and writes the data file and the pages. `python tools/docs/lua_api.py release <tag>` does the same when a release is made and marks every function no release had yet as new in `<tag>`. A release's [changelog](../changelog/README.md) lists its new functions from the same data.
+- The help beside a function is the engine's own help line, the text the console command `LUADOC` prints.
