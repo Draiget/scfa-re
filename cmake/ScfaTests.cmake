@@ -112,8 +112,21 @@ function(_scfa_add_tests_by_part)
   file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/tests-by-part.txt" CONTENT "${lines}" @ONLY)
 endfunction()
 
+# A test program that has no case, or whose --gtest_filter names none, fails: else a case that got another name, or whose
+# file is no longer linked, passes without having run. ctest reads the file before it starts the tests, so it holds for
+# each of them, and not for a program that somebody starts by hand.
+# https://google.github.io/googletest/advanced.html#enforcing-having-at-least-one-test-case
+# Guard: PartRules.ATestProgramThatRunsNothingFails in tests/launch/PartRules.cpp
+function(_scfa_tests_fail_when_empty)
+  set(file "${CMAKE_BINARY_DIR}/tests-fail-when-empty.cmake")
+  file(CONFIGURE OUTPUT "${file}" @ONLY CONTENT
+    "set(ENV{GTEST_FAIL_IF_NO_TEST_LINKED} 1)\nset(ENV{GTEST_FAIL_IF_NO_TEST_SELECTED} 1)\n")
+  set_property(DIRECTORY "${CMAKE_SOURCE_DIR}" APPEND PROPERTY TEST_INCLUDE_FILES "${file}")
+endfunction()
+
 function(scfa_add_tests_target directory)
   _scfa_add_test_watch()
+  _scfa_tests_fail_when_empty()
   _scfa_collect_gtest_targets("${directory}" targets)
   # Tests ctest runs that aren't GoogleTest programs: the difffuzz golden check (tools/difffuzz/dump.cmake), and the
   # programs that count their checks themselves.

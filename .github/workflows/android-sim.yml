@@ -119,4 +119,4 @@ jobs:
           # The job stream's atomics on a weakly ordered CPU: every job runs once, many rounds over.
           bin/scfa_jobstream_tests --gtest_repeat=20
           bin/scfa_nan_sign_tests
-          bin/scfa_lua_tests --gtest_filter='*LuaNanSign*' # the others read the game's Lua files, which are not here
+          bin/scfa_lua_tests --gtest_fail_if_no_test_selected --gtest_filter='*LuaNanSign*' # the others read the game's Lua files, which are not here

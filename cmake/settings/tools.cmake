@@ -501,14 +501,14 @@ scfa_library(dxsdk RELEASE jun10
   URL https://download.microsoft.com/download/A/E/7/AE743F1F-632B-4809-87A9-AA1BB3458E31/DXSDK_Jun10.exe
   SHA256 any 705271dc83bfee54d9b94e028426e288d5f070784b7446d164f48ecfbb2a02cb
   SHA256 contents f89eaea8edc4572e4caf3285f82ebc7f7fbe352d640eea0cb20ff9a9adb30e96)
-scfa_library(googletest RELEASE 1.15.2
+scfa_library(googletest RELEASE 1.18.0
   NEWEST github:google/googletest
   LICENSE "BSD-3-Clause"
   FOR "the tests, without gmock"
   URL https://github.com/google/googletest/archive/refs/tags/v<release>.tar.gz
   FOLDER googletest-<release>
   FILE googletest-<release>.tar.gz
-  SHA256 any 7b42b4d6ed48810c5362c265a17faebe90dc2373c885e5216439d37927f02926)
+  SHA256 any 6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5)
 # Both parts speak the protocol of one release, so they go up together.
 scfa_library(tracy RELEASE 0.14.1
   NEWEST github:wolfpld/tracy

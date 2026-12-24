@@ -387,3 +387,32 @@ TEST(
   EXPECT_LE(help.size(), 2560U) << help;
   EXPECT_LE(rules::Prints(scfa + "help --json").size(), 16384U);
 }
+
+namespace
+{
+  /** What makes ctest fail a program of GoogleTest that ran nothing. */
+  const std::vector<rules::Need> kEmptyFails{
+    {"cmake/ScfaTests.cmake",
+     "_scfa_tests_fail_when_empty",
+     "file",
+     {"CONFIGURE", "*GTEST_FAIL_IF_NO_TEST_LINKED} 1*", "*GTEST_FAIL_IF_NO_TEST_SELECTED} 1*"},
+     "a test whose file is no longer linked, or that a filter no longer finds by its name, passes without having run"},
+    {"cmake/ScfaTests.cmake",
+     "_scfa_tests_fail_when_empty",
+     "set_property",
+     {"DIRECTORY", "${CMAKE_SOURCE_DIR}", "TEST_INCLUDE_FILES", "${file}"},
+     "ctest never reads the file"},
+    {"cmake/ScfaTests.cmake", "scfa_add_tests_target", "_scfa_tests_fail_when_empty", {}, "nobody writes the file"},
+  };
+} // namespace
+
+TEST(
+  PartRules,
+  ATestProgramThatRunsNothingFails
+)
+{
+  rules::ExpectKept([](const rules::Texts& texts) {
+    return rules::Missing(texts, kEmptyFails);
+  });
+  rules::ExpectEveryWordCounts(kEmptyFails);
+}
