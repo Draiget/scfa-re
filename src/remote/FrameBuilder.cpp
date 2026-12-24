@@ -34,6 +34,8 @@
 
 namespace scfa::remote
 {
+  std::atomic<bool> gTestAlterViews{false};
+
   std::uint32_t SessionSoundId(
     const moho::CSndParams* const params,
     wire::CSessionTableWriters* const session
@@ -234,7 +236,7 @@ namespace scfa::remote
       const std::array<float, 4> quaternion{orient.x, orient.y, orient.z, orient.w};
       record.yawOnly = wire::IsYawOnly(quaternion);
       record.orientation = record.yawOnly ? wire::QuantizeYaw(quaternion) : wire::PackQuaternion(quaternion);
-      record.health = data.mHealth;
+      record.health = gTestAlterViews.load(std::memory_order_relaxed) ? data.mHealth * 0.5f : data.mHealth;
       record.maxHealth = data.mMaxHealth;
       record.fractionComplete = data.mFractionComplete;
       record.flags = static_cast<std::uint16_t>(PackEntityFlags(data) | (record.flags & kEntityFlagOrphaned));

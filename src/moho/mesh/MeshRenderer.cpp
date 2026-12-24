@@ -7,6 +7,7 @@
 #include "scfa/gal/PipelineDefer.h"
 #include "scfa/gal/RenderProfiler.h"
 #include "moho/console/CConCommand.h"
+#include "moho/render/HiddenUnitsShader.h"
 #include "moho/render/lights/LightBinding.h"
 
 namespace moho
@@ -1025,9 +1026,69 @@ namespace moho
     return technique == "DepthClip" || technique == "UndulatingDepthClip";
   }
 
+  namespace
+  {
+    // mesh.fx's depth technique of an ordinary mesh: the clip-space z as a colour, no alpha test
+    constexpr const char* kPlainDepthTechnique = "Depth";
+
+    /**
+     * Added in our engine implementation (ren_HiddenUnits): the technique that draws a unit material's depth, null for
+     * any other material. A unit technique that casts no shadow (low fidelity, an Aeon build) gets the plain one.
+     */
+    [[nodiscard]] const char* UnitDepthTechnique(
+      CD3DEffect* const meshEffect,
+      MeshMaterial& material
+    )
+    {
+      if (!material.mCartographicTechniqueResolved) {
+        material.mCartographicTechniqueResolved = true;
+        const fa::string cartographicTechnique = meshEffect->GetStringAnnotation(
+          material.mShaderAnnotation, fa::string("cartographicTechnique"), fa::string("")
+        );
+        material.mCartographicTechnique.assign_owned(cartographicTechnique.view());
+      }
+      if (!IsUnitCartographicTechnique(material.mCartographicTechnique.c_str())) {
+        return nullptr;
+      }
+      if (!material.mDepthTechniqueResolved) {
+        material.mDepthTechniqueResolved = true;
+        const fa::string depthTechnique =
+          meshEffect->GetStringAnnotation(material.mShaderAnnotation, fa::string("depthTechnique"), fa::string(""));
+        material.mDepthTechnique.assign_owned(depthTechnique.view());
+      }
+      return material.mDepthTechnique.size() != 0 ? material.mDepthTechnique.c_str() : kPlainDepthTechnique;
+    }
+  } // namespace
+
+  bool MeshRenderer::HasUnitDepth()
+  {
+    CD3DDevice* const device = D3D_GetDevice();
+    CD3DEffect* const meshEffect = (device != nullptr) ? device->GetResources()->FindEffect("mesh") : nullptr;
+    if (meshEffect == nullptr) {
+      return false;
+    }
+    for (const MeshBatchBucket& bucket : meshes) {
+      // See RecycleBatchBuckets: an empty bucket's LOD may be released.
+      if (!bucket.second.empty() && UnitDepthTechnique(meshEffect, MeshBatchEntryLod(bucket)->mat) != nullptr) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  void MeshRenderer::RenderUnitDepth(
+    const GeomCamera3& camera
+  )
+  {
+    // A pipeline the driver has not built yet is built on a worker; that unit's shape comes a frame or two later.
+    const scfa::gal::PipelineDeferScope deferPipelines;
+    RenderDepth(camera, meshes, true);
+  }
+
   void MeshRenderer::RenderDepth(
     const GeomCamera3& camera,
-    MeshBatchBucketTree& meshMap
+    MeshBatchBucketTree& meshMap,
+    const bool unitsOnly
   )
   {
     // Nothing to draw when the batch tree is empty.
@@ -1086,27 +1147,34 @@ namespace moho
       MeshLOD* const lod = MeshBatchEntryLod(bucket);
       MeshMaterial& material = lod->mat;
 
-      // Resolve + cache the material render stage on first use.
-      const std::int32_t renderStage = ResolveMaterialRenderStage(meshEffect, material);
+      const char* technique = nullptr;
+      if (unitsOnly) {
+        // Every unit material, also one the shadow pass leaves out.
+        technique = UnitDepthTechnique(meshEffect, material);
+      } else {
+        // Resolve + cache the material render stage on first use.
+        const std::int32_t renderStage = ResolveMaterialRenderStage(meshEffect, material);
 
-      // Depth gate: only draw materials whose render stage participates in the
-      // depth pass.
-      if ((renderStage & 1) == 0) {
-        continue;
-      }
+        // Depth gate: only draw materials whose render stage participates in the
+        // depth pass.
+        if ((renderStage & 1) == 0) {
+          continue;
+        }
 
-      // Lazily resolve + cache this material's depth technique the first time
-      // the depth pass reaches it.
-      if (!material.mDepthTechniqueResolved) {
-        material.mDepthTechniqueResolved = true;
-        const fa::string depthTechnique =
-          meshEffect->GetStringAnnotation(material.mShaderAnnotation, fa::string("depthTechnique"), fa::string(""));
-        material.mDepthTechnique.assign_owned(depthTechnique.view());
+        // Lazily resolve + cache this material's depth technique the first time
+        // the depth pass reaches it.
+        if (!material.mDepthTechniqueResolved) {
+          material.mDepthTechniqueResolved = true;
+          const fa::string depthTechnique =
+            meshEffect->GetStringAnnotation(material.mShaderAnnotation, fa::string("depthTechnique"), fa::string(""));
+          material.mDepthTechnique.assign_owned(depthTechnique.view());
+        }
+        technique = material.mDepthTechnique.size() != 0 ? material.mDepthTechnique.c_str() : nullptr;
       }
 
       // Only draw when a depth technique is defined for the material.
-      if (material.mDepthTechnique.size() != 0) {
-        device->SelectTechnique(material.mDepthTechnique.c_str());
+      if (technique != nullptr) {
+        device->SelectTechnique(technique);
 
         // Depth pass binds only the albedo sampler.
         tv.albedoTexture.GetTexture(material.mAlbedoSheet);

@@ -17,6 +17,7 @@
 #include "moho/math/VMatrix4.h"
 #include "moho/render/Backdrop.h"
 #include "moho/render/BoundDepthSupport.h"
+#include "moho/render/DynamicResolution.h"
 #include "moho/render/TemporalAAShader.h"
 
 namespace moho
@@ -194,9 +195,10 @@ namespace moho
     }
     // ren_RenderScale: the world is drawn into the top-left share of the view; the resolve rebuilds the rest (only
     // with the history for the full view, so a resolve that couldn't run never leaves the world in a corner).
-    mScale = scfa::gal::RenderScaleFactorFor(
-      REN_RequestedRenderScale(fullWidth, fullHeight, windowWidth, windowHeight)
-    ); // or ren_BackdropScale
+    // or ren_BackdropScale; with ren_RenderScaleFps, the share that holds that frame rate, up to this one
+    mScale = REN_DynamicRenderScale(
+      scfa::gal::RenderScaleFactorFor(REN_RequestedRenderScale(fullWidth, fullHeight, windowWidth, windowHeight))
+    );
     // Default promises a size (REN_DefaultPictureText), so it is rounded up as there; the other shares round down.
     const auto side = [this](const float full) {
       return ren_RenderScale < 0.0f
