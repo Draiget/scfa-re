@@ -4,6 +4,7 @@
 #include <array>
 #include <atomic>
 #include <memory>
+#include <vector>
 
 #include "legacy/thread/Mutex.h"
 #include "scfa/core/streams/PipeStream.h"
@@ -235,7 +236,7 @@ namespace moho
      * Added in our engine implementation (issue #725): the seat kept for a carried player. It has no link and no
      * command source and counts as a player who left, until that player is admitted as a simulating one.
      */
-    IClient* CreateAbsentClient(const char* name, int32_t index, int32_t ownerId);
+    IClient* CreateAbsentClient(const char* name, int32_t index, int32_t ownerId, int32_t keptForSource = -1);
 
     virtual INetConnector* GetConnector();
 
@@ -416,6 +417,57 @@ namespace moho
     /** Added in our engine implementation (issue #719): sets `mCarriedSources`, before the game starts. Takes `mLock`.
      */
     void SetCarriedSources(const BVIntSet& sources);
+
+    // Added in our engine implementation (issue #725): a carried player that is being admitted as a simulating one.
+    // Its kept seat is live again with no command source, and from `beat` on the seat's own stream carries `source`,
+    // which then stops being a carried one. One at a time; seat -1 for none.
+    struct SSeatAdmission
+    {
+      std::int32_t seat = -1;
+      CommandSourceId source = 0xFF;
+      std::int32_t beat = 0;
+    };
+    SSeatAdmission mAdmission;
+
+    // Added in our engine implementation (issue #725): the beat from which a source that was carried has been its own
+    // seat's, 0 for none. The same on every player. Read from any thread.
+    std::array<std::atomic<std::int32_t>, 256> mBecameSimulatingAtBeat;
+
+    /**
+     * Added in our engine implementation (issue #725), with `mLock` held, on every simulating player alike when the
+     * admission is announced: the kept seat of carried player `source` counts as a client again, with everything of
+     * it through `beat - 1` taken as received and empty. False when the seat can't be admitted.
+     */
+    [[nodiscard]] bool AdmitSeat(std::int32_t seat, CommandSourceId source, std::int32_t beat);
+
+    // Added in our engine implementation (issue #725): per seat, the carried command source it is kept for; -1 for a
+    // simulating player's seat.
+    std::vector<std::int16_t> mSeatSource;
+
+    /// Issue #725, with `mLock` held: `seat` is kept for a player who is still carried, and may be asked for.
+    [[nodiscard]] bool TakeoverSeatOpen(std::int32_t seat) const;
+
+    /// Issue #725. Takes `mLock`: carried player `source` is being admitted to its seat, so nobody ends it as gone.
+    [[nodiscard]] bool TakeoverPending(CommandSourceId source);
+
+    /**
+     * Issue #725, with `mLock` held, on the player that sends the save: what the save doesn't hold of who plays, for
+     * the player that takes the admitted seat. `ApplyTakeoverRoster` reads it there; false when it doesn't fit.
+     */
+    [[nodiscard]] std::vector<char> WriteTakeoverRoster() const;
+
+    /**
+     * Issue #725, with `mLock` held, once the game waits at the admitted seat's beat: false when a player that is
+     * leaving still has beats to play from there on, which the seat's player has no copy of.
+     */
+    [[nodiscard]] bool TakeoverFitsLeavingPlayers() const;
+    [[nodiscard]] bool ApplyTakeoverRoster(const char* data, std::size_t size);
+
+    /**
+     * Added in our engine implementation (issue #725), with `mLock` held: `seat` plays under `source` from `beat`,
+     * and `source` is no carried one any more.
+     */
+    void GiveSeatItsSource(std::int32_t seat, CommandSourceId source, std::int32_t beat);
 
     /**
      * Added in our engine implementation (issue #719): while one lives, every message the local player's game sends

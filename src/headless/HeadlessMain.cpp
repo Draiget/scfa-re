@@ -22,6 +22,7 @@
 #include <cfloat>
 #include <cstdio>
 #include <cstdlib>
+#include <format>
 #include <print>
 #include <string>
 
@@ -43,6 +44,7 @@
 #include "headless/ReplayLaunchCheck.h"
 #include "headless/HeadlessMain.h"
 #include "headless/ReplayRunner.h"
+#include "moho/net/RejoinKey.h"
 #include "moho/path/FlowField.h"
 #include "moho/animation/CAniActor.h"
 #if SCFA_SERVER_MODE
@@ -335,7 +337,17 @@ namespace
       "                            with three or more simulating players the state most of them hold is the\n"
       "                            game: the others eject a player whose state differs, and that player\n"
       "                            leaves (issue #723); --live-alter-state-beat <n>: this player's state is\n"
-      "                            altered at that beat, to test it\n"
+      "                            altered at that beat, to test it; --live-takeover-port <port>: this\n"
+      "                            simulating player's game port, where a carried player whose key the\n"
+      "                            match's MatchSeatKeys gives may ask for the seat kept for it;\n"
+      "                            --live-takeover-from <uid@ip:port,...>: this player is a carried player\n"
+      "                            and becomes a simulating one: it asks those simulating players for its\n"
+      "                            seat (the first sends a save) with the key in /rejoinkeyfile (issue #725);\n"
+      "                            --live-takeover-seconds <s>: a carried player that was given its seat and\n"
+      "                            holds the game up that long is ejected from it and stays carried (default\n"
+      "                            120, 0: never)\n"
+      "  --make-seat-key           no game: makes a seat key in the file /rejoinkeyfile names and prints its\n"
+      "                            public half, for a match file's MatchSeatKeys (issue #725)\n"
       "  --checksum-period <n>     sim_ChecksumPeriod for this run (default: "
       "the game's, 50)\n  --lead <n>                beats the sim may run ahead (sim_ReplayLead, default 10)\n  --pace "
       "<ms>               one beat per this many ms, as a live game plays (100 is speed 0); time a late\n              "
@@ -389,6 +401,19 @@ int HEADLESS_Main(
 #endif
   scfa::SetDieHandler(&ReplayDieHandler);
 
+  // Issue #725: a key for the seat a match keeps for a carried player; its public half goes into the match file.
+  if (moho::CFG_GetArgOption("--make-seat-key", 0, nullptr)) {
+    if (!moho::REJOIN_CreateKey()) {
+      return kExitBadInput;
+    }
+    std::string hex;
+    for (const std::uint8_t byte : moho::REJOIN_PublicKey()) {
+      hex += std::format("{:02x}", byte);
+    }
+    std::println("seat key: {}", hex);
+    return 0;
+  }
+
   scfa::headless::SReplayOptions options{};
   bool bad = false;
   (void)ReadOption("--label", gLabel);
@@ -432,6 +457,11 @@ int HEADLESS_Main(
     (void)ReadIntOption("--live-host-alter-beat", options.live.hostAlterBeat, bad);
     (void)ReadIntOption("--live-alter-state-beat", options.live.alterStateBeat, bad);
     (void)ReadOption("--live-host-listen", options.live.hostListen);
+    (void)ReadIntOption("--live-takeover-port", options.live.takeoverPort, bad);
+    (void)ReadOption("--live-takeover-from", options.live.takeoverFrom);
+    if (std::string seconds; ReadOption("--live-takeover-seconds", seconds)) {
+      options.live.takeoverSeconds = std::atof(seconds.c_str());
+    }
     (void)ReadOption("--live-host-digests", options.live.hostDigests);
     options.live.hostBeatClock = moho::CFG_GetArgOption("--live-host-beat-clock", 0, nullptr);
     if (fa::vector<fa::string> leave; moho::CFG_GetArgOption("--live-carried-leave", 2, &leave) && leave.size() == 2) {

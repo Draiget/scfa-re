@@ -79,6 +79,16 @@ namespace scfa::headless
     // --live-keep-ejected: a simulating player that is ejected keeps its army and becomes a carried player, which may
     // come back to any simulating player (issue #723). Every simulating player of a game takes it or none does.
     bool keepEjected = false;
+    // Issue #725. --live-takeover-port <port>: this simulating player's game port, where a carried player of the match
+    // may ask for the seat kept for it (0: any port, which the player's output names). The match's
+    // `MatchSeatKeys = { [uid] = "<64 hex digits>" }` gives each carried player's public key (`--make-seat-key`).
+    int takeoverPort = 0;
+    // --live-takeover-from <uid@ip:port,...>: this player is a carried player of the match and becomes a simulating
+    // one: it asks those simulating players (all that are still in the game; the first sends the save) for its seat,
+    // loads the save and plays from the beat they name. Its key is the file `/rejoinkeyfile` names.
+    std::string takeoverFrom;
+    // A carried player that was given its seat and holds the game up this long is ejected from it again (0: never).
+    double takeoverSeconds = 120.0;
   };
 
   struct SLiveSetup
