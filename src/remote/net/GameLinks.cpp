@@ -543,6 +543,20 @@ namespace scfa::remote::net
     ReconnectLocked();
   }
 
+  void CClientLink::MoveTo(
+    const SEndpoint& server
+  )
+  {
+    const std::scoped_lock lock(mLock);
+    mServer = server;
+    mGaveUp = false;
+    mReconnectSinceUs = 0;
+    ++mReconnects;
+    mLastReconnectForAddress = false;
+    mReliableSendsAtLoss = mReliableSends;
+    ReconnectLocked();
+  }
+
   void CClientLink::ReconnectLocked()
   {
     mHandshake = std::make_unique<CClientHandshake>(mUid, mToken);
