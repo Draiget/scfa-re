@@ -28,6 +28,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `/windowed`<br>`/borderless` | [CScApp.cpp](https://github.com/Draiget/scfa-re/blob/a8f1233139e8218eb55f6308c875a6295675b193/src/moho/app/CScApp.cpp#L916), ... |
 | `net_AdaptiveLagMax` | Only with `net_LagAuto` 0<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `net_CarriedPlayers` | As a lobby's host: 1 lets only the fastest PCs simulate when a player's PC is too slow for the game, and the other players are carried by them (#722, [CARRIED_PLAYERS_LOBBY.md](../network/CARRIED_PLAYERS_LOBBY.md)), in ...<br><sub>Default: 0 · At start: `/con` · Applies: while the lobby is open</sub> |
+| `net_CarryInProcess` | On a simulating PC of a game with carried players (#720): 1 runs the simulation on threads of the game's own process<br><sub>Default: 0 · At start: `/con` · Applies: next game</sub> |
 | `net_CarryPort` | The UDP port this PC's simulating program serves the players it carries at<br><sub>Default: 27350 · At start: `/con` · Applies: next lobby link</sub> |
 | `net_CarrySimSpeed` | What this PC tells a lobby with carried players about its speed: the game time it simulates per real time late in a game, 1000 = real time<br><sub>Default: 0 · At start: `/con` · Applies: next lobby link</sub> |
 | `net_CarrySimulateOwnExe` | What this PC tells a lobby with carried players (#720): 1: this game's own exe can simulate for others<br><sub>Default: 1 in the 64-bit Windows game, 0 elsewhere · At start: `/con` · Applies: next lobby</sub> |

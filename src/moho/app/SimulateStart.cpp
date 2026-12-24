@@ -59,6 +59,8 @@ namespace
 {
   // The game's entry sets it before main (headless/GameEntry.cpp), so it is constant-initialised.
   constinit bool sOwnExeSimulates = false;
+  // Issue #720: set the same way, by headless/SimulateInGame.cpp.
+  constinit moho::SimulateInProcessStart sInProcessStart = nullptr;
 } // namespace
 
 void moho::SIMULATE_SetOwnExeSimulates(
@@ -66,6 +68,13 @@ void moho::SIMULATE_SetOwnExeSimulates(
 ) noexcept
 {
   sOwnExeSimulates = simulates;
+}
+
+void moho::SIMULATE_SetInProcessStart(
+  const SimulateInProcessStart start
+) noexcept
+{
+  sInProcessStart = start;
 }
 
 namespace
@@ -359,7 +368,7 @@ namespace
 
   enum class EStage
   {
-    ProgramLoads, // this PC's simulating program hasn't said that it serves
+    ProgramLoads, // this PC's simulating part hasn't said that it serves
     Joining,      // the game asks its host for its seat, again while the host isn't there yet
     Joined,
   };
@@ -367,7 +376,7 @@ namespace
   struct SState
   {
     // The relay goes before the program: its links end first.
-    std::unique_ptr<scfa::online::SimulatingProgram> program;
+    std::unique_ptr<scfa::online::ISimulatingPart> program;
     std::unique_ptr<CSignalRelay> relay;
     scfa::remote::SServerConnectRequest request;
     EStage stage = EStage::Joining;
@@ -500,6 +509,48 @@ namespace
     return root / std::to_string(uid);
   }
 
+  /**
+   * Added in our engine implementation (issue #720): starts this PC's simulating part, on threads of this process with
+   * net_CarryInProcess 1 or `/simulateinprocess`, else as a program.
+   */
+  [[nodiscard]] std::expected<std::unique_ptr<scfa::online::ISimulatingPart>, std::string> StartSimulatingPart(
+    const scfa::online::SimulatingProgramSpec& spec
+  )
+  {
+    if (moho::net_CarryInProcess != 0 || moho::CFG_GetArgOption("/simulateinprocess", 0, nullptr)) {
+      std::string why = "this build has no simulating part inside";
+      if (!SCFA_PLATFORM_WINDOWS) {
+        why = "only the Windows game does so yet"; // two games in one process were played there alone
+      } else if (!SCFA_ARCH_64BIT) {
+        why = "the 32-bit game doesn't"; // its simulation would share the window's block free list
+      } else if (sInProcessStart != nullptr) {
+        // The process holds one at a time: the last game's ends first.
+        if (sState && sState->program) {
+          sState->program->Stop();
+        }
+        auto part = sInProcessStart(spec);
+        if (part) {
+          scfa::Logf(
+            "SIMULATE: simulating on threads of this game for player %d; it serves at %s.",
+            spec.uid,
+            spec.listen.c_str()
+          );
+          return part;
+        }
+        why = part.error();
+      }
+      scfa::Warnf("SIMULATE: can't simulate on threads of this game (%s); starting a program for it.", why.c_str());
+    }
+    auto program = scfa::online::SimulatingProgram::Start(spec);
+    if (!program) {
+      return std::unexpected(program.error());
+    }
+    scfa::Logf(
+      "SIMULATE: started %s for player %d; it serves at %s.", spec.program.c_str(), spec.uid, spec.listen.c_str()
+    );
+    return std::unique_ptr<scfa::online::ISimulatingPart>(std::move(*program));
+  }
+
   /** Where this game's replay goes, as a game that simulates itself writes it; empty when that has no place. */
   [[nodiscard]] std::string ReplayTarget()
   {
@@ -628,11 +679,10 @@ moho::ESimulateStart moho::SIMULATE_StartFromCommandLine()
     return refuse("/simulatelisten: " + made.error());
   }
   (void)ReadArg("/fallbackserver", state->request.fallback);
-  auto program = scfa::online::SimulatingProgram::Start(spec);
+  auto program = StartSimulatingPart(spec);
   if (!program) {
     return refuse("The simulating program didn't start: " + program.error());
   }
-  scfa::Logf("SIMULATE: started %s for player %d; it serves at %s.", spec.program.c_str(), spec.uid, listen.c_str());
   state->program = std::move(*program);
   state->stage = EStage::ProgramLoads;
   sState = std::move(state);
@@ -709,17 +759,14 @@ bool moho::SIMULATE_StartFromLobby(
         state->relay->Take(from, offer.data(), offer.size());
       }
     }
-    auto program = scfa::online::SimulatingProgram::Start(spec);
+    auto program = StartSimulatingPart(spec);
     if (!program) {
       error = "the simulating program didn't start: " + program.error();
       return false;
     }
     scfa::Logf(
-      "SIMULATE: this PC simulates: started %s for player %d; it serves at %s and records to %s.",
-      spec.program.c_str(),
-      spec.uid,
-      spec.listen.c_str(),
-      spec.recording.empty() ? "its folder" : spec.recording.c_str()
+      "SIMULATE: this PC simulates and records to %s.",
+      spec.recording.empty() ? "its program's folder" : spec.recording.c_str()
     );
     state->program = std::move(*program);
     state->stage = EStage::ProgramLoads;

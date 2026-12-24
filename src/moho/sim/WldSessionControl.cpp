@@ -19,6 +19,7 @@
 #include "moho/render/SkyDome.h"
 #include "moho/resource/ResourceManager.h"
 #include "moho/sim/CWldSessionLoaderImpl.h"
+#include "moho/sim/EmbeddedSim.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/misc/StartupHelpers.h"
@@ -479,7 +480,8 @@ namespace moho
       // Added in our engine implementation: fix the FAF game version - and with
       // it the engine patches the sim applies - before the replay sink records
       // it and before the driver creates the sim.
-      if (!simStartedEarly) {
+      // Issue #720: an embedded player already set it for this game, and its sim reads it.
+      if (!simStartedEarly && !SIM_EmbeddedRuns()) {
         SCFA_BeginSession(sessionInfo->mIsReplay, moho::SCFA_SessionScenarioText(*sessionInfo));
       }
 
@@ -1337,6 +1339,12 @@ namespace moho
     if (gStopBackgroundSim != nullptr) {
       gStopBackgroundSim();
     }
+#if SCFA_SERVER_MODE
+    // Issue #720: only the game's own window, which joins it as a server, plays beside an embedded player.
+    if (gStopEmbeddedSim != nullptr && !scfa::remote::client::HasServerLaunch()) {
+      gStopEmbeddedSim();
+    }
+#endif
     gPendingWldSessionInfo = sessionInfo;
     gWldFrameAction = EWldFrameAction::Preload;
   }

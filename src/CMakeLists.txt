@@ -458,7 +458,9 @@ add_executable(headless ${_scfa_headless_sources})
 # The game has the replay player too: `/replaykeyframes` (moho/sim/ReplayTimeline.cpp).
 set(_scfa_main_replay_player ${_scfa_headless_sources})
 list(REMOVE_ITEM _scfa_main_replay_player headless/HeadlessEntry.cpp)
-target_sources(scfa_main PRIVATE ${_scfa_main_replay_player} headless/GameEntry.cpp)
+# SimulateInGame.cpp: a simulating PC's part on threads of the game (net_CarryInProcess), empty without
+# SCFA_HEADLESS_LIVE.
+target_sources(scfa_main PRIVATE ${_scfa_main_replay_player} headless/GameEntry.cpp headless/SimulateInGame.cpp)
 if(SCFA_TARGET_ARCH STREQUAL "x64")
   set_target_properties(headless PROPERTIES OUTPUT_NAME headless_x64)
 endif()

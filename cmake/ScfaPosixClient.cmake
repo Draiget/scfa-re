@@ -616,7 +616,8 @@ foreach(_src IN LISTS SCFA_HEADLESS_SOURCES)
     target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/${_src}")
   endif()
 endforeach()
-target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/headless/GameEntry.cpp")
+target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/headless/GameEntry.cpp"
+  "${PROJECT_SOURCE_DIR}/src/headless/SimulateInGame.cpp")
 # The live lockstep player and the players' network, as the Windows game has them: the game simulates a game with
 # carried players by starting itself again without a window (`--live-match`, src/platform/posix/ClientMainPosix.cpp;
 # issue #720). The links they use (scfa_netlink) come with scfa_client_objs. Not on Android: an app starts no programs,
@@ -722,6 +723,19 @@ target_link_libraries(scfa_build_placement_tests PRIVATE
 set_target_properties(scfa_build_placement_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME build_placement COMMAND scfa_build_placement_tests)
 set_tests_properties(build_placement PROPERTIES LABELS "Sim")
+# How a simulating PC's part starts on threads of the game (tests/startup, as Windows runs it): the client's own objects, so
+# CI's Linux job runs it. Not on Android, whose client has no live player.
+if(NOT SCFA_PLATFORM_ANDROID)
+  add_executable(scfa_simulate_in_game_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/startup/SimulateInGameTests.cpp"
+    "${PROJECT_SOURCE_DIR}/src/headless/LiveOptions.cpp")
+  target_compile_definitions(scfa_simulate_in_game_tests PRIVATE SCFA_HEADLESS_LIVE=1)
+  target_include_directories(scfa_simulate_in_game_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+  target_link_libraries(scfa_simulate_in_game_tests PRIVATE
+    scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
+  set_target_properties(scfa_simulate_in_game_tests PROPERTIES FOLDER "Tests/Startup")
+  add_test(NAME simulate_in_game COMMAND scfa_simulate_in_game_tests)
+  set_tests_properties(simulate_in_game PROPERTIES LABELS "Startup")
+endif()
 # Allied intel range-ring profile classification and unit-mode filtering (moho/render/RangeRenderer.h).
 add_executable(scfa_allied_range_filter_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/render/AlliedRangeFilterTests.cpp")
 target_include_directories(scfa_allied_range_filter_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")

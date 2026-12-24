@@ -9568,6 +9568,18 @@
   },
   {
    "names": [
+    "net_CarryInProcess"
+   ],
+   "kind": "console variable",
+   "area": "Network",
+   "section": "Network transport",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "next game",
+   "text": "On a simulating PC of a game with carried players (#720): 1 runs the simulation on threads of the game's own process; 0 starts the game's exe a second time for it. A crash in the simulation then ends the game too. When it can't run there (another simulation in the process, options that don't read, a Linux, macOS or 32-bit Windows game), the log says why and the second program is started. 64-bit Windows only so far. See [CARRIED_PLAYERS_LOBBY.md](../network/CARRIED_PLAYERS_LOBBY.md#in-the-games-own-process)"
+  },
+  {
+   "names": [
     "net_ServerLinkThread"
    ],
    "kind": "console variable",
@@ -9806,6 +9818,18 @@
    "startup": "command line",
    "applies": "startup only",
    "text": "Makes this PC a simulating one of a game with carried players without a lobby, for tests (#720): the game starts its own exe again without a window as the simulating program (`--live-match`), with that match, and joins it as the program's own player. On Windows, Linux and macOS; an Android app starts no programs. With it: `/serveruid` and `/servertoken` (this PC's player in the match and its token), `/simulatelisten address:port` (where the program serves), `/simulatesignal folder` (where the simulating programs leave each other their link offers); optional `/simulatebind address`, `/simulateout folder`, `/simulateprogram file` (another program in the exe's place) and `/fallbackserver address:port`. Not with `/connectserver` or a lockstep start"
+  },
+  {
+   "names": [
+    "/simulateinprocess"
+   ],
+   "kind": "start-up flag",
+   "area": "Server",
+   "section": "Server mode",
+   "default": "—",
+   "startup": "command line",
+   "applies": "startup only",
+   "text": "As `net_CarryInProcess 1`, for every game with carried players until the game closes, on 64-bit Windows only; also one started with `/simulate` (then `/simulateprogram` is used only when the simulation can't run in the process)"
   },
   {
    "names": [

@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/net/CClientManagerImpl.h"
+#include "moho/sim/EmbeddedSim.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/sim/SimKeyframe.h"
 #include "moho/sim/SimSpeedTrace.h"
@@ -193,13 +194,15 @@ namespace moho
 
     // Added in our engine implementation (issues #216, #218): the desync dump's header names the
     // map, the game mods and the session kind; telemetry is sent for live multiplayer games
-    // only.
-    CDesyncRecorder::SetSessionInfo(
-      mMapName.c_str(),
-      sessionLaunchInfo != nullptr ? sessionLaunchInfo->mGameMods.c_str() : "",
-      IsReplay,
-      IsMultiplayer
-    );
+    // only. Issue #720: beside an embedded player the recorder is that player's, which has the sim.
+    if (!SIM_EmbeddedRuns()) {
+      CDesyncRecorder::SetSessionInfo(
+        mMapName.c_str(),
+        sessionLaunchInfo != nullptr ? sessionLaunchInfo->mGameMods.c_str() : "",
+        IsReplay,
+        IsMultiplayer
+      );
+    }
 
     if (const LaunchInfoBase* const launchInfo = sessionLaunchInfo.get(); launchInfo != nullptr) {
       // One null army slot per launch-info army: the run has to exist before

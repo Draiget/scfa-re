@@ -96,15 +96,11 @@ namespace scfa::online
     return output.find("LIVE: hosting ") != std::string::npos;
   }
 
-  std::expected<std::unique_ptr<SimulatingProgram>, std::string> SimulatingProgram::Start(
+  std::expected<void, std::string> PrepareSimulatingPart(
     const SimulatingProgramSpec& spec
   )
   {
-    const std::filesystem::path program = moho::PathFromUtf8(spec.program);
     std::error_code error;
-    if (spec.program.empty() || !std::filesystem::exists(program, error)) {
-      return std::unexpected("no simulating program at " + spec.program);
-    }
     if (spec.matchFile.empty() || !std::filesystem::exists(moho::PathFromUtf8(spec.matchFile), error)) {
       return std::unexpected("no match file at " + spec.matchFile);
     }
@@ -118,6 +114,21 @@ namespace scfa::online
       if (error) {
         return std::unexpected("can't make " + *folder + ": " + error.message());
       }
+    }
+    return {};
+  }
+
+  std::expected<std::unique_ptr<SimulatingProgram>, std::string> SimulatingProgram::Start(
+    const SimulatingProgramSpec& spec
+  )
+  {
+    const std::filesystem::path program = moho::PathFromUtf8(spec.program);
+    std::error_code error;
+    if (spec.program.empty() || !std::filesystem::exists(program, error)) {
+      return std::unexpected("no simulating program at " + spec.program);
+    }
+    if (auto prepared = PrepareSimulatingPart(spec); !prepared) {
+      return std::unexpected(prepared.error());
     }
     std::unique_ptr<SimulatingProgram> out(new SimulatingProgram());
     out->mSpec = spec;
