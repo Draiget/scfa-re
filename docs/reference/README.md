@@ -18,6 +18,12 @@ The functions the engine gives to the game's Lua: mods, FAF's game code and the 
 - Tool: `python tools/docs/lua_api.py render` reads the registrations in `src/` and writes the data file and the pages. `python tools/docs/lua_api.py release <tag>` does the same when a release is made and marks every function no release had yet as new in `<tag>`. A release's [changelog](../changelog/README.md) lists its new functions from the same data.
 - The text beside a function is the engine's own help line, the one the console command `LUADOC` prints. Under it are the function's arguments and what it returns, with types where they are known. For the game's functions these come from FAF's annotated engine Lua, kept in [data/lua-signatures.json](data/lua-signatures.json) (`python tools/docs/lua_api.py signatures --engine <checkout of FAForever/fa>` refreshes it). For the functions this engine adds they come from the call the help line starts with: write a new function's help as `bool, string Name(id: number, [text: string]) - what it does` and the page shows the names, types and optional arguments.
 
+## Graphics features
+
+- [Graphics features](graphics.md): every row this engine adds to Options > Video, by the group the options screen lists it in: what it does, its choices and default, the console variable behind it, the renderers that have it, and what each Graphics preset sets it to.
+- Data: [data/graphics.json](data/graphics.json).
+- Tool: `python tools/docs/graphics.py render` reads the render feature registry in `src/`, the option blocks and groups in `data/scfa/lua/options/`, the rows' help and the presets' table, and writes the data file and the page. `python tools/docs/graphics.py check` lists rows it could not describe.
+
 ## Switches
 
 The engine's settings that have no row in the Options window, or that an option sets for you: console variables, start-up flags, environment variables and build options.

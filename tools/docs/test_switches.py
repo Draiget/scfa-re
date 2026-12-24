@@ -76,8 +76,8 @@ class Pages(unittest.TestCase):
 
     def test_a_link_to_a_document_that_is_gone_keeps_its_words(self):
         self.assertEqual(
-            switches.relink("see [the old page](NO_SUCH_PAGE.md#part) and [this](SWITCHES.md#x)"),
-            "see the old page and [this](../SWITCHES.md#x)",
+            switches.relink("see [the old page](NO_SUCH_PAGE.md#part), [this](SWITCHES.md#x) and [below](#y)"),
+            "see the old page, [this](../SWITCHES.md#x) and [below](../SWITCHES.md#y)",
         )
 
     def test_a_row_without_facts_has_no_small_line(self):

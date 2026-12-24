@@ -148,8 +148,9 @@ def area_of(name, section):
 
 
 def relink(text):
-    """A row's text for a page one folder below docs/: its links to other documents start one folder up, and a link
-    to a document that is gone keeps only its words."""
+    """A row's text for a page one folder below docs/: its links to other documents start one folder up, a link to
+    a part of the switch document itself goes to that document, and a link to a document that is gone keeps only its
+    words."""
 
     def moved(match):
         words, target = match.group(1), match.group(2)
@@ -157,7 +158,7 @@ def relink(text):
             return words
         return "[%s](../%s)" % (words, target)
 
-    return LINK_RE.sub(moved, text)
+    return LINK_RE.sub(moved, text).replace("](#", "](../SWITCHES.md#")
 
 
 def group_of(name):
