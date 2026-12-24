@@ -8,6 +8,7 @@
 #include "moho/console/CConCommand.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DDeviceResources.h"
+#include "platform/PlatformDefines.h"
 
 namespace moho::terrain
 {
