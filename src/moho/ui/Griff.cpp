@@ -6078,6 +6078,9 @@ bool moho::griff::input::StrokeOnMap(
     const moho::GeomCamera3& view = map.view->GetCamera()->CameraGetView();
     if (drawn.stroke != stroke || drawn.places.empty()) {
       drawn = StrokePlaces{};
+      if (WorldViewAt(xs[0], ys[0]) != map.view) {
+        return false; // on the second view of a split screen, whose camera is another one: a route ends at its edge
+      }
       drawn.stroke = stroke;
       drawn.view = view;
       drawn.scroll.emplace(zone);
@@ -6086,20 +6089,28 @@ bool moho::griff::input::StrokeOnMap(
     const auto known = (std::min)(drawn.places.size(), static_cast<std::size_t>(count));
     drawn.places.resize(known > 0 ? known - 1 : 0);
     for (std::size_t at = drawn.places.size(); at < static_cast<std::size_t>(count); ++at) {
-      const moho::math::Vector3f place = SurfaceThrough(drawn.view, xs[at], ys[at]);
+      moho::math::Vector3f place = SurfaceThrough(drawn.view, xs[at], ys[at]);
       if (!moho::math::Vector3f::IsntNaN(place)) {
-        drawn.places.clear();
-        return false;
+        // The sky, over a camera near the ground: the stroke waits on its last ground, and keeps the places before.
+        if (drawn.places.empty()) {
+          return false;
+        }
+        place = drawn.places.back();
       }
       drawn.places.push_back(place);
     }
     // The map goes on as long as the camera sees all of the stroke: its points are places on the glass to the touch
-    // layer. Not on the minimap, where a route may end.
-    const float distance = moho::griff::lasso::DistanceFromPlane(view.viewProjection, drawn.places.back());
+    // layer. Not on the minimap or the second view, where a route may end.
+    const moho::math::Vector3f last = drawn.places.back();
+    const float distance = moho::griff::lasso::DistanceFromPlane(view.viewProjection, last);
+    if (!(distance > 0)) {
+      drawn.places.clear(); // the camera jumped past the finger's own place
+      return false;
+    }
     const bool seen = std::all_of(drawn.places.begin(), drawn.places.end(), [&](const moho::math::Vector3f& place) {
       return moho::griff::lasso::InSight(distance, moho::griff::lasso::DistanceFromPlane(view.viewProjection, place));
     });
-    if (moho::CUIWorldView* const under = WorldViewAt(x, y); seen && (under == nullptr || !under->IsMiniMap())) {
+    if (moho::CUIWorldView* const under = WorldViewAt(x, y); seen && (under == nullptr || under == map.view)) {
       (void)PanAtEdge(*drawn.scroll, map, x, y);
     }
     if (std::memcmp(&view.viewProjection, &drawn.view.viewProjection, sizeof(view.viewProjection)) == 0) {
@@ -6108,7 +6119,12 @@ bool moho::griff::input::StrokeOnMap(
     drawn.view = view;
     drawn.moved = true;
     for (std::size_t at = 0; at < drawn.places.size(); ++at) {
-      const moho::math::Vector2f glass = view.Project(drawn.places[at]);
+      // One that another move of the camera, such as its zoom, brought beside or behind it ends the line towards it
+      // before the camera's plane.
+      const moho::math::Vector3f& place = drawn.places[at];
+      const float part =
+        moho::griff::lasso::SeenPart(distance, moho::griff::lasso::DistanceFromPlane(view.viewProjection, place));
+      const moho::math::Vector2f glass = view.Project(last + ((place - last) * part));
       xs[at] = glass.x;
       ys[at] = glass.y;
     }
