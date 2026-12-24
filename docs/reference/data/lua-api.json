@@ -16508,14 +16508,14 @@
    "state": "user",
    "class": null,
    "name": "FafLibrary_InstallMap",
-   "help": "number FafLibrary_InstallMap{url=, name=, forGame=} - downloads a map from FAF's vault into the maps folder, mounted at once.",
+   "help": "number FafLibrary_InstallMap{url=, name=, forGame=} - downloads a map from FAF's vault into the maps folder, mounted at once; without a url, the map in the folder `name`.",
    "origin": "scfa-re",
    "since": "2026.11.016",
    "arguments": [
     {
      "name": "options",
      "type": "table",
-     "text": "`url` (on FAF's content server), `name` and `forGame`"
+     "text": "`url` (on FAF's content server; without it, the map in the folder `name`), `name` and `forGame`"
     }
    ],
    "returns": [
@@ -16968,6 +16968,24 @@
      "text": "the job's number for `FafLibrary_Job`"
     }
    ],
+   "signature": "notes",
+   "file": "src/moho/app/LauncherLibrary.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "FafLibrary_StopJob",
+   "help": "FafLibrary_StopJob(id: number) - ends a download or a generated map's making that nobody wants any more.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "id",
+     "type": "number",
+     "text": "a job's number; it soon ends as `'failed'` with the message `stopped`, which `FafLibrary_Job` says as for any other. What came of a download is kept, and the next one of the same file goes on from it"
+    }
+   ],
+   "returns": [],
    "signature": "notes",
    "file": "src/moho/app/LauncherLibrary.cpp"
   },

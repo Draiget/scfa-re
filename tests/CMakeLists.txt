@@ -9,6 +9,9 @@
 
 add_executable(scfa_net_tests EXCLUDE_FROM_ALL net/NetRobustnessTests.cpp)
 target_link_libraries(scfa_net_tests PRIVATE scfa_engine gtest_main)
+if(SCFA_SERVER_MODE)
+  target_compile_definitions(scfa_net_tests PRIVATE SCFA_SERVER_MODE=1) # the lobby's host on a game server
+endif()
 set_target_properties(scfa_net_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME net_robustness COMMAND scfa_net_tests)
 set_tests_properties(net_robustness PROPERTIES LABELS "Existing")
@@ -495,12 +498,14 @@ set_tests_properties(replay_playback PROPERTIES LABELS "Replay" TIMEOUT 7200)
 if(SCFA_SERVER_MODE)
   add_executable(scfa_seat_tests EXCLUDE_FROM_ALL server/SeatTests.cpp server/ControlChannelTests.cpp
     server/ReplayLogTests.cpp server/ArmyBoardTests.cpp server/ListenerLimitTests.cpp server/SaveVoteTests.cpp server/RecoveryTests.cpp
+    server/HostedLaunchTests.cpp
     ${CMAKE_SOURCE_DIR}/src/server/SeatIntake.cpp ${CMAKE_SOURCE_DIR}/src/server/ArmyBoard.cpp
     ${CMAKE_SOURCE_DIR}/src/server/ObserverListener.cpp ${CMAKE_SOURCE_DIR}/src/server/ControlChannel.cpp
     ${CMAKE_SOURCE_DIR}/src/server/ControlListener.cpp ${CMAKE_SOURCE_DIR}/src/server/RestListener.cpp
     ${CMAKE_SOURCE_DIR}/src/server/ReplayLog.cpp ${CMAKE_SOURCE_DIR}/src/server/LiveReplaySender.cpp
     ${CMAKE_SOURCE_DIR}/src/server/RoomRelay.cpp ${CMAKE_SOURCE_DIR}/src/server/RoomScriptData.cpp
     ${CMAKE_SOURCE_DIR}/src/server/RoomSignaller.cpp ${CMAKE_SOURCE_DIR}/src/server/RecoveryFeed.cpp
+    ${CMAKE_SOURCE_DIR}/src/server/HostedLaunch.cpp ${CMAKE_SOURCE_DIR}/src/update/Utf8Path.cpp
     # The lobby relay's client side (on Windows the game's own source, not scfa_sim's).
     ${CMAKE_SOURCE_DIR}/src/remote/client/ServerRelayConnector.cpp)
   target_include_directories(scfa_seat_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
@@ -591,6 +596,20 @@ target_link_libraries(scfa_recon_scroll_packet_tests PRIVATE scfa_engine gtest_m
 set_target_properties(scfa_recon_scroll_packet_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME recon_scroll_packet COMMAND scfa_recon_scroll_packet_tests)
 set_tests_properties(recon_scroll_packet PROPERTIES TIMEOUT 120 LABELS "Existing")
+
+# Allied range-ring sync overrides (Sim -> SSyncData).
+add_executable(scfa_allied_range_rings_tests EXCLUDE_FROM_ALL sim/AlliedRangeRingsTests.cpp)
+target_link_libraries(scfa_allied_range_rings_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_allied_range_rings_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME allied_range_rings COMMAND scfa_allied_range_rings_tests)
+set_tests_properties(allied_range_rings PROPERTIES TIMEOUT 120 LABELS "Sim")
+
+# Allied intel range-ring profile classification and unit-mode filtering.
+add_executable(scfa_allied_range_filter_tests EXCLUDE_FROM_ALL render/AlliedRangeFilterTests.cpp)
+target_link_libraries(scfa_allied_range_filter_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_allied_range_filter_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME allied_range_filter COMMAND scfa_allied_range_filter_tests)
+set_tests_properties(allied_range_filter PROPERTIES TIMEOUT 120 LABELS "Render")
 
 # The /NUMA node search with the processor counts the POSIX shim reports on large hosts (issue #639).
 add_executable(scfa_numa_node_search_tests EXCLUDE_FROM_ALL sim/NumaNodeSearchTests.cpp)

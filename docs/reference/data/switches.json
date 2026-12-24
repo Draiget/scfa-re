@@ -2925,6 +2925,18 @@
   },
   {
    "names": [
+    "ui_GlassFromWorld"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Remastered UI look on Android, while Fast scaling (`ren_RenderScaleFast`) brings a smaller world to the screen in one view: the glass's blur is made from the world's own picture before that is scaled up. Made from the screen, the blur comes in the middle of the screen's drawing, and a tile-based GPU writes the whole screen out and reads it back for it. On a Mali-G77 with a 2560x1536 screen a frame over a small base takes 16.9 ms instead of 17.7, and the glass differs by at most 1 level of 255. What is drawn over the finished world (unit icons, range rings, life bars, order lines, the minimap) no longer shows through a panel's glass as a blurred spot. 0 makes the blur from the screen, as everywhere else"
+  },
+  {
+   "names": [
     "ui_GlassOneDraw"
    ],
    "kind": "console variable",
@@ -6272,6 +6284,19 @@
   },
   {
    "names": [
+    "ren_ParticleFours"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "−1 (auto: on with Vulkan on Android)",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The gathered particles (`ren_ParticleBatch`) drawn with four of them to an instance instead of one: the same particles in the same order, 0 pixels different. A tile-based GPU shades vertices in groups of sixteen and starts a new group with each instance, so one quad to an instance leaves twelve of the sixteen idle. On a Mali-G77 with 600 units on the move and their dust a frame takes 28.2 ms instead of 35.2; the effects alone cost 7.4 ms instead of 13.6. With 160 units firing it is 21.4 ms instead of 24.0. A desktop card gains nothing: 93,000 particles take a Radeon RX 9070 XT 0.20 ms either way. particle.fx gets a second technique for each of its 53 that draw particles, built with it where the switch is on; turning it on in a game builds the effect anew. A mod's particle.fx whose vertex shaders take other parameters than FAF's gets none, and its particles are drawn one to an instance. The automatic setting leaves it off on a card that reads fewer than 25 vertex inputs, as Vulkan promises only 16. 1 turns it on with Direct3D 11, 12 and Vulkan anywhere, without that check, 0 off",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
     "ren_ParticleLowRes"
    ],
    "kind": "console variable",
@@ -6650,6 +6675,18 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "While no ring's line crosses the ground in view, the passes around the rings (frame copies, marking of units, interface mask) are left out. Range-ring volumes that cannot change the image are not drawn: those outside the part of the view between the lowest terrain in view and the map's highest height, and, with `range_StencilFlush` and the far plane below the map, the fills and outlines that only reach parts of the view (a 24×24 grid at most) some single fill already holds. Zoomed in on 500 selected artillery, 1500 volumes become 2 and the pass drops from 6.5 ms to under 0.1 ms of GPU time (D3D12, `tools/scenarios/1p-ringgpu-main.yaml`); same image. 0 draws every volume"
+  },
+  {
+   "names": [
+    "range_RenderAlliedIntel"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Merge allied Radar, Sonar, Omni and Counter-Intel rings into active range overlays: 0 off, 1 allied buildings only (default), 2 all allied units"
   },
   {
    "names": [
@@ -10623,6 +10660,18 @@
   },
   {
    "names": [
+    "--host-maps <dir>"
+   ],
+   "kind": "start-up flag",
+   "area": "Server program",
+   "section": "server",
+   "default": "off",
+   "startup": "",
+   "applies": "",
+   "text": "With `--lobby-seconds`, in a player-hosted lobby (`MatchLobbyControl = \"player\"`): the lobby's host may change the map, and the game starts on the one it launches with. The server has to have the map: one its `/init` file mounted, or one that came into `<dir>`, the folder of the host's maps, since the server started (downloaded or generated), which it mounts then. It has to be a skirmish map with a start spot for each slot somebody is in and for `MatchRules.MinPlayers` players. The host's lobby is told at once when it picks a map that can't be played, and a launch with it is refused with the same reason. It is told too when more players are in the lobby than the map has start spots: only those in a slot at the launch play. A start without the host's launch (`--start-when-ready`, a force start, the lobby's time running out) gives the players who are in the picked map's first start spots. When they are more than it has, the game goes back to the match file's map. \"On my PC\" in the launcher starts its server with this switch. Without it, with `--restore` or in an organiser's lobby the match file's map stays"
+  },
+  {
+   "names": [
     "--start-when-ready <seconds>"
    ],
    "kind": "start-up flag",
@@ -10631,7 +10680,7 @@
    "default": "0 (off)",
    "startup": "",
    "applies": "",
-   "text": "With `--lobby-seconds`: once every human player of the match other than the lobby's host is in the lobby and ready (FAF's lobby gives its host no Ready: the host launches), a countdown of this many seconds starts, and at its end the match starts as the operator's force start does (the match file's launch); a player standing down or leaving before then stops it. The control API's `status` carries `start_when_ready_seconds` and, while counting, `countdown_seconds`; its events are `countdown` (`seconds`), `countdown_cancelled` (`reason`) and `launched` with `by` `ready`. The match file's `MatchRules.StartWhenReadySeconds` sets it too; the flag wins. The players' own lobby screens don't show the countdown yet"
+   "text": "With `--lobby-seconds`: once every human player of the match other than the lobby's host is in the lobby and ready (FAF's lobby gives its host no Ready: the host launches), a countdown of this many seconds starts, and at its end the match starts as the operator's force start does (on the match file's options, and on the map the host picked where `--host-maps` lets it); a player standing down or leaving before then stops it. The control API's `status` carries `start_when_ready_seconds` and, while counting, `countdown_seconds`; its events are `countdown` (`seconds`), `countdown_cancelled` (`reason`) and `launched` with `by` `ready`. The match file's `MatchRules.StartWhenReadySeconds` sets it too; the flag wins. The players' own lobby screens don't show the countdown yet"
   },
   {
    "names": [

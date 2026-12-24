@@ -84,10 +84,10 @@ class Pages(unittest.TestCase):
         row = {"names": ["/x"], "default": "-", "startup": "", "applies": "", "text": "Does a thing."}
         self.assertEqual(switches.table([row])[2], "| `/x` | Does a thing |")
 
-    def test_the_index_counts_each_area(self):
+    def test_the_index_names_each_area_without_a_count(self):
         text = switches.render_index(switches.parse(TEXT))
-        self.assertIn("| [Graphics](switches-graphics.md) | 1 | water |", text)
-        self.assertIn("| [Server](switches-server.md) | 2 |", text)
+        self.assertIn("| [Graphics](switches-graphics.md) | water |", text)
+        self.assertIn("| [Server](switches-server.md) | `/connectserver host:port`", text)
 
 
 if __name__ == "__main__":

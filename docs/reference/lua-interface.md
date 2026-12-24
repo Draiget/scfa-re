@@ -2,7 +2,7 @@
 
 # Lua functions: interface
 
-Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 686 functions, 211 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
+Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 687 functions, 212 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
 
 ## Global functions
 
@@ -606,7 +606,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | [`FafLibrary_Events`](lua/FafLibrary.md#faflibrary_events) | FAF's community events catalogue, as the job's data.<br><sub>Returns: `id: number`</sub> | 2026.11.016 |
 | [`FafLibrary_GenerateMap`](lua/FafLibrary.md#faflibrary_generatemap) | Makes a generated map (FAF's map generator) in the maps folder; FafLibrary_Job(id) follows it.<br><sub>Arguments: `options: table` · Returns: `id: number`, `why: string`</sub> | 2026.12.004 |
 | [`FafLibrary_HasFetchedMod`](lua/FafLibrary.md#faflibrary_hasfetchedmod) | Whether an earlier replay left that mod in the app's cache.<br><sub>Arguments: `uid: string` · Returns: `boolean`</sub> | next release |
-| [`FafLibrary_InstallMap`](lua/FafLibrary.md#faflibrary_installmap) | Downloads a map from FAF's vault into the maps folder, mounted at once.<br><sub>Arguments: `options: table` · Returns: `id: number`</sub> | 2026.11.016 |
+| [`FafLibrary_InstallMap`](lua/FafLibrary.md#faflibrary_installmap) | Downloads a map from FAF's vault into the maps folder, mounted at once; without a url, the map in the folder `name`.<br><sub>Arguments: `options: table` · Returns: `id: number`</sub> | 2026.11.016 |
 | [`FafLibrary_InstallMod`](lua/FafLibrary.md#faflibrary_installmod) | Downloads a mod from FAF's vault and makes it usable at once.<br><sub>Arguments: `options: table` · Returns: `id: number`</sub> | 2026.11.016 |
 | [`FafLibrary_Job`](lua/FafLibrary.md#faflibrary_job) | A search's or download's state, and its answer once done (then forgotten).<br><sub>Arguments: `id: number` · Returns: `table`</sub> | 2026.11.016 |
 | [`FafLibrary_LocalReplays`](lua/FafLibrary.md#faflibrary_localreplays) | The replays on this computer: {path, file, source, size, time}.<br><sub>Returns: `table`</sub> | 2026.11.016 |
@@ -625,6 +625,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | [`FafLibrary_SaveReview`](lua/FafLibrary.md#faflibrary_savereview) | Writes the player's review of a map, mod or game to FAF.<br><sub>Arguments: `options: table` · Returns: `id: number`, `why: string`</sub> | 2026.11.016 |
 | [`FafLibrary_SearchMods`](lua/FafLibrary.md#faflibrary_searchmods) | Searches FAF's mod vault; FafLibrary_Job(id) has the answer.<br><sub>Arguments: `query: table` · Returns: `id: number`</sub> | 2026.11.016 |
 | [`FafLibrary_SearchReplays`](lua/FafLibrary.md#faflibrary_searchreplays) | Searches FAF's replay vault; FafLibrary_Job(id) has the answer.<br><sub>Arguments: `query: table` · Returns: `id: number`</sub> | 2026.11.016 |
+| [`FafLibrary_StopJob`](lua/FafLibrary.md#faflibrary_stopjob) | Ends a download or a generated map's making that nobody wants any more.<br><sub>Arguments: `id: number`</sub> | next release |
 | [`FafLibrary_TakeSharedMods`](lua/FafLibrary.md#faflibrary_takesharedmods) | The UI mods the app took from a computer into the mods folder; their list, nil without any.<br><sub>Returns: `table`</sub> | next release |
 | [`FafLibrary_Thumbnail`](lua/FafLibrary.md#faflibrary_thumbnail) | A picture of FAF's content server: its game path, or a download.<br><sub>Arguments: `url: string` · Returns: `path: string`, `id: number`</sub> | 2026.11.016 |
 | [`FafLibrary_Upload`](lua/FafLibrary.md#faflibrary_upload) | Uploads a vault map or mod folder to FAF.<br><sub>Arguments: `options: table` · Returns: `id: number`, `why: string`</sub> | 2026.11.016 |

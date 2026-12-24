@@ -116,8 +116,15 @@ function(_scfa_cache_who_writes why dir)
   endif()
 
   # Whoever can write into a folder above it can put another one in its place. The system's own folders end the search.
-  file(REAL_PATH "${dir}" folder)
+  set(there "${dir}") # or the first folder above it that is there: a new CMake stops at a path that leads to nothing
+  while(there AND NOT IS_DIRECTORY "${there}")
+    cmake_path(GET there PARENT_PATH there)
+  endwhile()
+  file(REAL_PATH "${there}" folder)
   set(folders "")
+  if(NOT there STREQUAL dir)
+    list(APPEND folders "${folder}")
+  endif()
   while(TRUE)
     cmake_path(GET folder PARENT_PATH parent)
     if(parent STREQUAL folder)

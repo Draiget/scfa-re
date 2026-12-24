@@ -41,6 +41,7 @@ function(try what cache built above)
   endif()
 endfunction()
 
+file(MAKE_DIRECTORY "${WORK}")
 file(REAL_PATH "${WORK}" WORK)
 get_filename_component(SYSTEM "${WORK}" DIRECTORY)
 set(GROUP "staff")

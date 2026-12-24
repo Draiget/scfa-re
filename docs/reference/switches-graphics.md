@@ -2,9 +2,9 @@
 
 # Switches: graphics
 
-292 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
+Each switch with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
 
-## Water (27)
+## Water
 
 | Switch | What it does |
 |---|---|
@@ -36,7 +36,7 @@
 | `ren_WaterSSRDebug` | Debug views of the water: 1 hits of the march (red) and misses (blue), 2 the unit shadow, 3 the sun glint, 4 the Fresnel weighted reflection, 5 the Fresnel weight, 6 the caustic factor, 7 to 9 the wave simulation's ...<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `ren_WaterUnitShadows` | How much the sun shadow map (units, buildings, trees) darkens the water it falls on, in percent (0 off)<br><sub>Default: 45 · At start: `/con` · Applies: live</sub> |
 
-## Shadows (29)
+## Shadows
 
 | Switch | What it does |
 |---|---|
@@ -70,7 +70,7 @@
 | `ren_SoftParticles` | Direct3D 11, 12 and Vulkan: ADD, ALPHABLEND and PREMODALPHA particles fade out where they meet terrain, units or water, by the distance between the particle and the scene depth behind it, instead of showing a hard line<br><sub>Default: 1 (Low) · At start: `/con`, Options > Video > Soft Particles · Applies: live</sub> |
 | `ren_SoftParticleScale` | Multiplies the soft-edge distance of the level<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 
-## Light, HDR and colour (37)
+## Light, HDR and colour
 
 | Switch | What it does |
 |---|---|
@@ -112,7 +112,7 @@
 | `ren_HdrUiExact` | With `ren_Hdr` and curve 1 or 2: the range-ring pass and the boundary and selection-bracket pass each copy the float frame first and then mark the pixels they changed<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_SunTestElevation`<br>`ren_SunTestAzimuth` | Test aid: the sun's height in degrees above the horizon and its compass heading, in place of the map's sun (0 elevation: the map's own)<br><sub>Default: 0 / 0 · At start: `/con` · Applies: live</sub> |
 
-## Ambient occlusion (16)
+## Ambient occlusion
 
 | Switch | What it does |
 |---|---|
@@ -133,7 +133,7 @@
 | `ren_AOTapInterp` | GTAO: 1 reads the depth at each search tap's own screen position, interpolated between the four texels (exact on a plane)<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_AOThin` | GTAO: how much sooner a neighbour far in front of or behind the point (in depth) stops counting, as for thin geometry like needles and leaves<br><sub>Default: 2 · At start: `/con` · Applies: live</sub> |
 
-## Sky, fog and weather (27)
+## Sky, fog and weather
 
 | Switch | What it does |
 |---|---|
@@ -165,7 +165,7 @@
 | `ren_WeatherRampSeconds` | `ren_Weather`: seconds of wall-clock time for the ground to become fully wet or snowed over<br><sub>Default: 60 · At start: `/con` · Applies: live</sub> |
 | `ren_WeatherSnowDebug` | `ren_Weather` snow: 1 shows the ground's normal the snow pass reads, as colour<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 
-## Terrain and props (25)
+## Terrain and props
 
 | Switch | What it does |
 |---|---|
@@ -195,7 +195,7 @@
 | `ren_WreckGlow` | Pools of melted metal run down a fresh wreck's hull and cool from orange to dark in about nine seconds of game time<br><sub>Default: 0 · At start: `/con`, and Options > Video > Glowing wrecks (on in the Ultra preset) · Applies: live</sub> |
 | `ren_WreckGround` | With `ren_WreckGlow`, on Direct3D 12 and Vulkan: scorched ground under each wreck, melted flecks in it while the wreck is hot, and up to 32 torn pieces of metal round it, each at most 0.2 units long either way<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 
-## Particles and effects (19)
+## Particles and effects
 
 | Switch | What it does |
 |---|---|
@@ -208,6 +208,7 @@
 | `ren_LowPowerGpu` | Whether the engine treats the graphics card as a weak one: -1 decides from the device (an integrated GPU, by Direct3D 12's UMA architecture, Direct3D 11.3's unified memory or Vulkan's device type, or less than 2.5 GiB ...<br><sub>Default: -1 · At start: `/lowpowergpu 0\|1` (`/con` comes too late: the card is classed before the first frame) · Applies: once, when the render features are first asked for after the device starts</sub> |
 | `ren_ParticleBatch` | Each particle bucket (one texture and blend) drawn as one instanced draw instead of one per pooled 200-particle buffer<br><sub>Default: −1 (auto: on with Direct3D 12 and Vulkan on a discrete card, and on Android) · At start: `/con` · Applies: live</sub> |
 | `ren_ParticleDiscard` | Direct3D 11, 12 and Vulkan: ADD, ALPHABLEND and PREMODALPHA particle texels fainter than this (alpha, or the brightest channel for PREMODALPHA; 0 to 1) are discarded instead of blended, which saves the fill of the empty ...<br><sub>Default: -1 (auto) · At start: `/con` · Applies: live</sub> |
+| `ren_ParticleFours` | The gathered particles (`ren_ParticleBatch`) drawn with four of them to an instance instead of one: the same particles in the same order, 0 pixels different<br><sub>Default: −1 (auto: on with Vulkan on Android) · At start: `/con` · Applies: live</sub> |
 | `ren_ParticleKeyShortcut` | Particles reuse the cached render bucket when their key would match, without building the key<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_ParticleLinearUpload` | Positive values (the default) enable linear consumption of pending particles<br><sub>Default: 1 · At start: `/con` · Applies: next upload call</sub> |
 | `ren_ParticleLowRes` | Direct3D 11, 12 and Vulkan: particle quads of `ren_ParticleLowResSize` pixels and more (explosions, smoke, fire) are drawn into a half (1) or quarter (2) resolution target with the hardware depth test and composited ...<br><sub>Default: 1 (Half) · At start: `/con`, Options > Video > Large Particle Quality · Applies: live</sub> |
@@ -219,7 +220,7 @@
 | `ren_ShieldRipples` | On Direct3D 11, 12 and Vulkan: a hit on a shield dome sends a wave over it: one ring that runs along the surface from the hit, round the dome in about 1.5 to 3 seconds by its size, and gathers again on the far side<br><sub>Default: 0 · At start: `/con`, and Options > Video > Shield waves (on in the Ultra preset) · Applies: live</sub> |
 | `ren_ShieldRipplesStrength`<br>`ren_ShieldRipplesDebug` | `ren_ShieldRipples`: how bright the waves are (0 to 8), and 1 to write each hit, and the first dome its wave carries on into, to the log<br><sub>Default: 1, 0 · At start: `/con` · Applies: live</sub> |
 
-## Sharpness and frame rate (12)
+## Sharpness and frame rate
 
 | Switch | What it does |
 |---|---|
@@ -236,7 +237,7 @@
 | `ren_TaaPack` | With `ren_Taa`: 1 the last frames are kept at 16 bits a channel in two words a pixel, half the graphics memory (66 MB less a buffer at 3840x2160) and half of what the resolve reads and writes a pixel<br><sub>Default: 1 · At start: `/con` · Applies: live (the history starts over)</sub> |
 | `ren_TaaReject` | With `ren_Taa`: drops the history where it shows a point at a distance from the camera that none of the pixel's 3x3 neighbourhood has this frame (more than 3 % outside their range, fading out by 6 %), so a moving unit ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 
-## Interface drawing (28)
+## Interface drawing
 
 | Switch | What it does |
 |---|---|
@@ -269,7 +270,7 @@
 | `ren_UiStreamBuffers` | Direct3D 12, Vulkan and Direct3D 11.1: the interface's quads and shapes live in memory the CPU writes and the GPU reads in place, each draw's written into a ring the GPU has finished with, so no copy and barrier come ...<br><sub>Default: 1 · At start: `/con`, then a renderer restart · Applies: when the renderer starts</sub> |
 | `ren_UiSvgPictures` | A bitmap showing a picture the interface drew from one of the design's SVG files (`ScfaUi_Svg` with one file layer) draws that file from the vector pack (`/scfa/vec/scfa-vec.bin`) on the GPU, at any size and scale, ...<br><sub>Default: 1 · At start: `/con` · Applies: next UI pass</sub> |
 
-## Renderer and graphics card (70)
+## Renderer and graphics card
 
 | Switch | What it does |
 |---|---|
@@ -344,7 +345,7 @@
 | `ren_VulkanPreciseBarriers` | Vulkan: an image changing between being drawn into, sampled and copied waits only for the stages that used it and holds only the stages that use it next<br><sub>Default: 1 · At start: `/con` · Applies: at each layout change</sub> |
 | `ren_VulkanScaledPresent` | Vulkan: each head draws into an image of its own, copied (scaled with linear filtering when the sizes differ) into the window's swap-chain image at present, and the swap chain is made again at the window's size when it ...<br><sub>Default: 1 · At start: `/con` · Applies: when the device makes its head targets</sub> |
 
-## Other (2)
+## Other
 
 | Switch | What it does |
 |---|---|

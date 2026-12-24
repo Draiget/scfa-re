@@ -506,6 +506,7 @@ if(SCFA_SERVER_MODE)
     server/RoomRelay.cpp
     server/RoomScriptData.cpp
     server/RoomSignaller.cpp
+    server/HostedLaunch.cpp
     server/ServerNet.cpp
     server/ServerViews.cpp
     server/EffectOpEncoder.cpp

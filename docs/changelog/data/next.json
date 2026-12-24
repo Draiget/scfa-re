@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "6d84e8435255244f614f5e3f7b1dfeb6a46aa024",
+  "commit": "500fc03291159ecb2ad608b6e9861361203ca507",
   "areas": [
     {
       "name": "Speed",
@@ -573,6 +573,26 @@
           "text": "The ground takes less of the graphics card's time, most of all at 4K.",
           "commits": [
             "6d84e8435"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On phones and tablets the game runs a little faster with the Remastered UI look, as its glass panels cost less.",
+          "commits": [
+            "4ce91e4e6"
+          ],
+          "pulls": [
+            1062
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On phones and tablets the dust and smoke of a large army slow the game down much less.",
+          "commits": [
+            "500fc0329"
+          ],
+          "pulls": [
+            1049
           ]
         }
       ]
@@ -1644,6 +1664,13 @@
           "commits": [
             "2ce0a199d"
           ]
+        },
+        {
+          "type": "new",
+          "text": "The chat settings window has the updated look when \"Updated UI visuals\" is on.",
+          "commits": [
+            "cef039da7"
+          ]
         }
       ]
     },
@@ -2088,6 +2115,23 @@
           "text": "After leaving a lobby that never connected, the next game you join starts for you too, instead of leaving you in the lobby while the others wait.",
           "commits": [
             "8a3842a82"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The unit restrictions window has the updated look when \"Updated UI visuals\" is on: ready sets, search, filters, and what each preset bans.",
+          "commits": [
+            "43fcaf22f"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "When the host changes the map in the lobby and you don't have it, the game now gets it from FAF by itself and shows how far it is. Joining a game with sim mods you lack asks whether to get them first.",
+          "commits": [
+            "a9fd0b66f"
+          ],
+          "pulls": [
+            1057
           ]
         }
       ]
@@ -2997,6 +3041,16 @@
           "pulls": [
             720
           ]
+        },
+        {
+          "type": "new",
+          "text": "When you host a game on your own PC, you can now change the map while the lobby is open, also to a map you downloaded or generated after you opened it.",
+          "commits": [
+            "435311f7b"
+          ],
+          "pulls": [
+            1052
+          ]
         }
       ]
     },
@@ -3165,7 +3219,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**58 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 50 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**59 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 51 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {
@@ -3180,6 +3234,16 @@
           "text": "New console variable `ren_TerrainStrataSkip` lets the ground read only the texture layers that show at a pixel.",
           "commits": [
             "6d84e8435"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "`FafLibrary_StopJob` ends a download or a generated map's making that nobody wants any more. `FafLibrary_InstallMap` without `url` gets the map in the folder `name` from FAF's content server.",
+          "commits": [
+            "a9fd0b66f"
+          ],
+          "pulls": [
+            1057
           ]
         }
       ]
