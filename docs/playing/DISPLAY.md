@@ -32,7 +32,7 @@ The game sets no resolution and no refresh rate on macOS. A mode there belongs t
 - **HDR lighting** is off while the picture is smaller than the display, unless Temporal AA is on, as with a Render resolution below 100 %.
 - The interface is drawn at the display's size, sharp, and so smaller than on a display switched to a low resolution. UI Scale, or matching the display's scale, sets its size.
 - The list has each size once, without a refresh rate: frames follow the display's present one.
-- The size the display has now is always in the list, also when macOS lists no such mode, as with one that BetterDisplay or a virtual display makes. The list is made anew when a display or its mode changes while the game runs. The resolution the profile holds stays in it, on every system.
+- The size the display has now is always in the list, also when macOS lists no such mode, as with one that BetterDisplay or a virtual display makes. The list is made anew when a display or its mode changes while the game runs. The resolution the profile holds stays in it on every system, except on Direct3D 9 and 10. No list has a size below 1024x768.
 
 `tests/platform/DisplayModeRuleTests.cpp` fails when other code gives a display a mode, or when `SetFullscreenMode` could on macOS. On Windows and Linux a resolution below the display's still switches it ([#879](https://github.com/Draiget/scfa-re/issues/879)). The mode comes back when the window leaves full screen.
 
