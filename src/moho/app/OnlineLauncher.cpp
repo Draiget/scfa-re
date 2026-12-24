@@ -622,8 +622,7 @@ namespace
     std::future<void> viewerTokenRead;
     std::chrono::steady_clock::time_point liveDeadline;
     bool liveSessionSeen = false;
-    std::unique_ptr<ReplayRelay> finishingRelay; ///< the last match's, sending its last bytes
-    std::chrono::steady_clock::time_point finishingSince;
+    std::vector<std::unique_ptr<ReplayRelay>> finishingRelays; ///< earlier matches', sending their last bytes
     bool endedFromLobby = false;
     /// The match is a game on one of our servers (FafOnline_JoinServer), not a FAF one: no launcher link, nothing to
     /// FAF.
@@ -822,6 +821,9 @@ namespace
 
     ~Service()
     {
+      // First, as their threads ask Tokens(), which needs members that are gone before these.
+      relay.reset();
+      finishingRelays.clear();
       CancelLiveViewer();
       if (viewerTokenRead.valid()) {
         viewerTokenRead.wait(); // only Tokens() needs this service, not the subsequent network handshake
@@ -1298,8 +1300,8 @@ namespace
       s.link.reset();
     }
     if (s.relay) {
-      s.finishingRelay = std::move(s.relay); // its last bytes go out while the launcher runs
-      s.finishingSince = std::chrono::steady_clock::now();
+      s.relay->GameEnded();
+      s.finishingRelays.push_back(std::move(s.relay)); // its last bytes go out while the launcher runs
     }
     s.match = MatchState::Idle;
     s.matchMessage.clear();
@@ -5399,14 +5401,10 @@ void moho::ONLINE_Frame()
     }
   }
   UpdateDiscord(s);
-  if (
-    s.finishingRelay &&
-    (s.finishingRelay->Finish(std::chrono::milliseconds(0)) ||
-     std::chrono::steady_clock::now() - s.finishingSince > std::chrono::seconds(70))
-  ) {
-    s.finishingRelay->Stop();
-    s.finishingRelay.reset();
-  }
+  // Never waited for here, in a frame, nor told to hurry: a relay ends by itself when nothing moves any more.
+  std::erase_if(s.finishingRelays, [](const std::unique_ptr<ReplayRelay>& relay) {
+    return relay->Ended();
+  });
 }
 
 bool moho::ONLINE_ReturnToLauncherInsteadOfQuitting()

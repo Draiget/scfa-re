@@ -54,6 +54,16 @@ namespace scfa::online
     void Start(TokenSource tokens);
     /** Waits until the stream ended and its last bytes were sent (or `limit` passed); true when they were. */
     bool Finish(std::chrono::milliseconds limit);
+    /** The match is over: a relay that no game has connected to until now ends, as none will come any more. */
+    void GameEnded() noexcept
+    {
+      mGameEnded = true;
+    }
+    /**
+     * Whether it is done, with or without the last bytes sent; Stop then waits for nothing. It comes to that by itself:
+     * an upload may take as long as it moves.
+     */
+    [[nodiscard]] bool Ended();
     void Stop();
 
     [[nodiscard]] std::uint64_t BytesFromGame() const noexcept
@@ -82,6 +92,7 @@ namespace scfa::online
     platform::http::WebSocket mSocket;
     std::thread mThread;
     std::atomic<bool> mStop{false};
+    std::atomic<bool> mGameEnded{false};
     std::atomic<std::uint64_t> mFromGame{0};
     std::atomic<std::uint64_t> mSent{0};
     std::string mStream;       ///< the reader thread's own: every byte the game sent
