@@ -2,6 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "scfa/core/utils/BackgroundLogFile.h"
 
+#include <Windows.h>
+
 #include <chrono>
 #include <condition_variable>
 #include <cstdio>
@@ -29,6 +31,7 @@ namespace scfa
         : mFile(file)
       {
         mWriter = std::thread([this] {
+          (void)::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
           WriterLoop();
         });
       }

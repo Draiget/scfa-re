@@ -147,7 +147,7 @@ flowchart LR
 
 The sim thread runs at 24-bit x87 precision, as retail did; `/threadplacement` can pin the main, sim and issue threads to cores of their own (`src/moho/core/ThreadPlacement.h`). [PERFORMANCE.md](PERFORMANCE.md) and [SWITCHES.md](SWITCHES.md) cover the parallel phases and the switch that turns each one off.
 
-Every place in `src` that starts a thread, the work it does and the place it asks for are listed in the one table `kThreadStarts` in `tests/launch/ThreadRules.cpp`, which the architecture tests hold to the sources.
+Every place in `src` that starts a thread, the work it does and the place it asks for are listed in the one table `kThreadStarts` in `tests/launch/ThreadRules.cpp`, which the architecture tests hold to the sources. Only threads that nobody waits for give way below the frame and the simulation; one that a frame or the loading of a map waits for does not. On macOS, a process that never takes an application role (a dedicated server, or a headless run started from a terminal) has its top quality-of-service classes treated as the default one, so there the classes above do not separate the frame, the simulation and the loaders. On Windows, three threads keep a higher priority than the frame and the simulation, as they did before: the issue thread at `THREAD_PRIORITY_HIGHEST`, the UDP connector at priority 2 and the frame sampler at `THREAD_PRIORITY_TIME_CRITICAL`.
 
 ## 4. One beat, from click to screen
 

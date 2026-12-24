@@ -2,6 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/render/textures/UiTexturePrefetch.h"
 
+#include <Windows.h>
+
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -206,6 +208,7 @@ namespace moho
             WriteList(path, recorded);
           } else {
             std::thread([path = std::move(path), recorded = std::move(recorded)] {
+              (void)::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
               WriteList(path, recorded);
             }).detach();
           }

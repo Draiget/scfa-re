@@ -76,7 +76,7 @@ namespace platform::posix
    */
   [[nodiscard]] std::uint64_t SetThreadCpuMask(std::uint64_t mask) noexcept;
 
-  /** What a thread works for: the frame and the simulation first, loaders below both. */
+  /** What a thread works for: the frame and the simulation first, and below both only a thread nobody waits for. */
   enum class ThreadWork
   {
     Frame,  ///< the picture, the input and the network: someone waits for each millisecond
@@ -96,7 +96,8 @@ namespace platform::posix
   );
 
   /**
-   * @brief Tells the system what the calling thread works for, so that loaders give way when the processor is busy.
+   * @brief Tells the system what the calling thread works for, so that threads nobody waits for give way when the
+   * processor is busy.
    *
    * It says which work goes first and leaves the choice of the core to the system. Results never depend on it. False
    * when the system refused.
@@ -108,7 +109,7 @@ namespace platform::posix
    * | Loader | default | SCHED_BATCH |
    *
    * Frame and Sim take the same class, as Windows, Linux and Android hold them equal: neither a late frame nor a
-   * late beat may hold the other up, and loaders stay below both.
+   * late beat may hold the other up, and only a thread nobody waits for stays below both.
    *
    * platform::LoaderLift raises a loader while a frame waits for it. A normal Linux user could not take a lowered nice
    * value back for that. So a loader keeps its full share of the processor there and only never takes it from a running

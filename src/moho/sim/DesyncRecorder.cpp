@@ -2,6 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/sim/DesyncRecorder.h"
 
+#include <Windows.h>
+
 #include <algorithm>
 #include <atomic>
 #include <bit>
@@ -1283,6 +1285,7 @@ namespace moho
     mImpl->mStartFpu = mImpl->mBeatFpu;
     mImpl->mCommandSourceCount = sim.mCommandSources.size();
     mImpl->mThread = std::thread([impl = mImpl.get()] {
+      (void)::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
       impl->Run();
     });
   }

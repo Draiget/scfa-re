@@ -190,10 +190,12 @@ namespace scfa::netlink
       {
         std::lock_guard lock(mMutex);
         mQueue.emplace(due, Item{owner, std::move(bytes), std::move(send)});
+        if (placer && !mPlacer) {
+          // Kept for the loop below, so a placer that arrives after our thread started is not lost.
+          mPlacer = std::move(placer);
+        }
         if (!mThread.joinable()) {
-          // Our own thread: placed once, as it starts, at the class its sends are due at.
-          mThread = std::thread([this, placer = std::move(placer)] {
-            PlaceThisThreadOnce(placer);
+          mThread = std::thread([this] {
             Loop();
           });
         }
@@ -237,6 +239,10 @@ namespace scfa::netlink
       {
         std::unique_lock lock(mMutex);
         while (!mStop) {
+          if (mPlacer) { // our own thread, placed once at the class its sends are due at
+            PlaceThisThreadOnce(mPlacer);
+            mPlacer = {};
+          }
           if (mQueue.empty()) {
             mWake.wait(lock);
             continue;
@@ -263,6 +269,7 @@ namespace scfa::netlink
       std::multimap<Link::Clock::time_point, Item> mQueue;
       const void* mBusy = nullptr;
       bool mStop = false;
+      ThreadPlacer mPlacer;
       std::thread mThread;
     };
 

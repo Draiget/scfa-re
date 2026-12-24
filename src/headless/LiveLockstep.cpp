@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "headless/LiveLockstep.h"
 #include "platform/EnvNames.h"
+#include "moho/core/ThreadPlacement.h"
 
 // The setup holds a unique_ptr to it, destroyed in both builds (with and without SCFA_HEADLESS_LIVE).
 #include "moho/sim/WldSessionInfo.h"
@@ -327,6 +328,7 @@ namespace scfa::headless
       SLive* const live
     )
     {
+      moho::PlaceNetworkThread();
       while (!live->tickerStop.load()) {
         for (const auto& peer : live->peers) {
           peer->link->Tick();
@@ -764,6 +766,9 @@ namespace scfa::headless
           moho::NET_DeliverFromPeerTransport(nullptr, address.addrHost, address.portHost, data, size);
         };
         const std::string prefix = "NETLINK: peer " + human.name + "(" + std::to_string(human.uid) + "): ";
+        callbacks.placeThisThread = [] {
+          moho::PlaceNetworkThread();
+        };
         callbacks.onLog = [prefix](const std::string& line) {
           scfa::Logf("%s%s", prefix.c_str(), line.c_str());
         };

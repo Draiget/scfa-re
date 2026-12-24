@@ -219,6 +219,7 @@ namespace scfa::gal::vulkan
         const std::uint64_t snapshot = ++gNextSnapshot;
         if (inBackground) {
           std::thread([path = mPath, bytes, snapshot] {
+            (void)::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
             WriteFileBytes(path, *bytes, snapshot);
           }).detach();
         } else {

@@ -897,6 +897,10 @@ namespace platform::posix
     return ::pthread_set_qos_class_self_np(asked, 0) == 0;
 #else
     // Only what was set here is taken back: a program may be started as a batch job on purpose (`chrt --batch`).
+    // Invariant: a thread that LoaderLift raises must not call this while it is lifted. The lift restores SCHED_BATCH
+    // behind this flag's back, so a Frame ask made while lifted would leave the flag saying SCHED_OTHER while the
+    // thread is put back to SCHED_BATCH. No current thread does both: recorded loaders (LoaderId::Current) set
+    // their priority once at their entry, and frame and simulation threads ask once at theirs.
     thread_local bool batch = false;
     if (urgency != 0 && !batch) {
       return true;

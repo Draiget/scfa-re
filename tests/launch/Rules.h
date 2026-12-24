@@ -381,7 +381,7 @@ namespace rules
       for (std::size_t at = 0; at + 6 < tokens.size(); ++at) {
         const bool container = (tokens[at].text == "vector" || tokens[at].text == "array") && tokens[at + 1].text == "<" &&
           tokens[at + 2].text == "std" && tokens[at + 3].text == ":" && tokens[at + 4].text == ":" &&
-          tokens[at + 5].text == "thread";
+          (tokens[at + 5].text == "thread" || tokens[at + 5].text == "jthread");
         if (!container) continue;
         std::size_t name = at + 6;
         while (name < tokens.size() && tokens[name].text != ">") ++name;
@@ -450,6 +450,16 @@ namespace rules
       static const std::string empty;
       return at < tokens.size() ? tokens[at].text : empty;
     };
+    std::set<std::string> aliases; // `using T = std::thread;`, whose starts read `T(fn)` or `T name(fn)`
+    for (std::size_t at = 0; at + 6 < tokens.size(); ++at) {
+      if (
+        tokens[at].text == "using" && IsWord(tokens[at + 1].text) && tokens[at + 2].text == "=" &&
+        tokens[at + 3].text == "std" && tokens[at + 4].text == ":" && tokens[at + 5].text == ":" &&
+        (tokens[at + 6].text == "thread" || tokens[at + 6].text == "jthread")
+      ) {
+        aliases.insert(tokens[at + 1].text);
+      }
+    }
     std::vector<StartSite> starts;
     for (std::size_t at = 0; at < tokens.size(); ++at) {
       const std::string& here = textAt(at);
@@ -470,7 +480,12 @@ namespace rules
               else if (depth == 1 && tokens[atArg].text == "[") { arg = atArg; break; }
             }
           }
-        } else if (here == "std" && textAt(at + 3) != "async" && IsWord(textAt(at + 4)) && textAt(at + 5) == "(") {
+        } else if (textAt(at + 4) == "{") { // `std::thread{fn}`
+          openParen = at + 4; arg = at + 5; isStart = true;
+        } else if (
+          textAt(at + 3) != "async" && IsWord(textAt(at + 4)) &&
+          (textAt(at + 5) == "(" || textAt(at + 5) == "{")
+        ) { // `std::thread name(fn)` or `std::thread name{fn}` (and `fa::thread` likewise)
           openParen = at + 5; arg = at + 6; isStart = true;
         }
       } else if ((here == "pthread_create" || here == "__real_pthread_create") && textAt(at + 1) == "(" &&
@@ -480,13 +495,48 @@ namespace rules
         openParen = at + 1; routine = 2; isStart = true;
       } else if (here == "SDL_CreateThread" && textAt(at + 1) == "(") {
         openParen = at + 1; routine = 1; isStart = true;
+      } else if (aliases.contains(here)) {
+        if (textAt(at + 1) == "(" || textAt(at + 1) == "{") {
+          openParen = at + 1; arg = at + 2; isStart = true;
+        } else if (IsWord(textAt(at + 1)) && (textAt(at + 2) == "(" || textAt(at + 2) == "{")) {
+          openParen = at + 2; arg = at + 3; isStart = true;
+        }
       } else if (here == "emplace_back" && at > 0 && tokens[at - 1].text == "." && textAt(at + 1) == "(") {
+        // The receiver's last word, over a chain: `threads.`, `threads[0].`, `(*threads).`, `a.threads.`.
         std::string receiver;
-        for (std::size_t back = at - 1; back > 0; --back) {
-          const std::string& before = tokens[back - 1].text;
-          if (before == "." || before == ":") continue;
-          if (!IsWord(before)) break;
-          if (receiver.empty()) receiver = before;
+        std::size_t back = at - 1;
+        bool found = false;
+        while (back > 0 && !found) {
+          --back;
+          const std::string& before = tokens[back].text;
+          if (before == "]" || before == ")") {
+            const std::string& closing = before;
+            const char* opening = closing == "]" ? "[" : "(";
+            const std::size_t closedAt = back;
+            int depth = 0;
+            std::size_t openAt = back;
+            for (;;) {
+              if (tokens[back].text == closing) ++depth;
+              else if (tokens[back].text == opening && --depth == 0) { openAt = back; break; }
+              if (back == 0) break;
+              --back;
+            }
+            if (closing == ")" && openAt + 1 < closedAt &&
+                (tokens[openAt + 1].text == "*" || tokens[openAt + 1].text == "&")) {
+              for (std::size_t inside = openAt + 1; inside < closedAt; ++inside) {
+                if (IsWord(tokens[inside].text)) receiver = tokens[inside].text;
+              }
+              found = !receiver.empty();
+            }
+            back = openAt;
+          } else if (before == "." || before == ":") {
+            continue;
+          } else if (IsWord(before)) {
+            receiver = before;
+            found = true;
+          } else {
+            break;
+          }
         }
         if (containers.contains(receiver)) { openParen = at + 1; arg = at + 2; isStart = true; }
       }

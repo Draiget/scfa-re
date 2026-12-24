@@ -3,6 +3,8 @@
 #include "moho/render/lights/LightTextureCache.h"
 #include "platform/EnvNames.h"
 
+#include <Windows.h>
+
 #include <chrono>
 #include <condition_variable>
 #include <cstdlib>
@@ -200,6 +202,7 @@ namespace moho::lights
         gWorker.queue.push_back(path);
         if (!gWorker.thread.joinable()) {
           gWorker.thread = std::thread([] {
+            (void)::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
             gWorker.Run();
           });
         }

@@ -112,6 +112,59 @@ TEST(
 {
   const auto seen = std::make_shared<SeenData>();
   const auto onData = OnDataOf(seen);
+  { // a placer-less pair first, whose delayed copy starts the delayed sender with no placer
+    const auto seenFree = std::make_shared<SeenData>();
+    const auto onDataFree = OnDataOf(seenFree);
+    struct FreeSide
+    {
+      std::unique_ptr<Link> link;
+    };
+    FreeSide a;
+    FreeSide b;
+    const auto callbacksFree = [&onDataFree](FreeSide& other) {
+      LinkCallbacks cb;
+      cb.onSignal = [&other](const CandidatesMessage& m) {
+        other.link->OnSignal(*CandidatesMessageFromJson(ToJson(m)));
+      };
+      cb.onData = onDataFree;
+      return cb;
+    };
+    LinkOptions oa;
+    oa.localId = 1;
+    oa.remoteId = 2;
+    oa.offerer = true;
+    oa.duplicateGapMs = 1;
+    LinkOptions ob = oa;
+    ob.localId = 2;
+    ob.remoteId = 1;
+    ob.offerer = false;
+    ob.duplicateGapMs = -1;
+    a.link = std::make_unique<Link>(oa, callbacksFree(b));
+    b.link = std::make_unique<Link>(ob, callbacksFree(a));
+    std::atomic<bool> stop{false};
+    std::thread ticker([&] {
+      while (!stop) {
+        a.link->Tick();
+        b.link->Tick();
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+      }
+    });
+    a.link->Start();
+    b.link->Start();
+    ASSERT_TRUE(WaitFor([&] {
+      return a.link->IsConnected() && b.link->IsConnected();
+    })) << "the placer-less links did not connect";
+    const std::uint8_t buf[32] = {};
+    ASSERT_TRUE(a.link->Send(buf, sizeof(buf)));
+    ASSERT_TRUE(WaitFor([&] {
+      std::lock_guard lock(seenFree->mutex);
+      return seenFree->thread != std::thread::id{};
+    })) << "no data arrived";
+    stop = true;
+    ticker.join();
+    a.link->Close();
+    b.link->Close();
+  }
   struct Side
   {
     std::unique_ptr<Link> link;
