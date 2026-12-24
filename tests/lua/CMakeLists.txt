@@ -28,6 +28,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLauncherIconsTests.cpp
   LuaLauncherLangTests.cpp
   ScrDebugHooksTests.cpp
+  ScrMauiItemListTests.cpp
   LuaCrashDumpTests.cpp
   LuaLauncherUpdatesTests.cpp
   LuaLauncherWidgetsTests.cpp
