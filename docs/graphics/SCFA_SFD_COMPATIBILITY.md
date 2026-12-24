@@ -2,7 +2,7 @@
 
 The engine plays Forged Alliance's SFD movies with its own independent player built on FFmpeg. All four full-engine configurations build, the backend test suites pass, and real movies decode and play; special-composition (alpha) movies, subtitles and a full interactive visual check are not done yet.
 
-*Snapshot: 24/10/2026. Validation ran on 07–08/10/2026.*
+*Snapshot: 24/10/2026. Validation ran on 07 to 08/10/2026.*
 
 - **Independent**: the player is not CRI Sofdec, contains no CRI SDK code and does not reproduce the middleware's internal architecture. This is not a formal clean-room claim.
 - **Legacy names**: the `mwPly*`/`ADXM_*` names kept elsewhere in the engine are compatibility entry points only, not the original CRI implementation.
@@ -16,7 +16,9 @@ The engine plays Forged Alliance's SFD movies with its own independent player bu
 ## Implementation
 
 - **Decoding**: FFmpeg libavformat demuxes MPEG-PS; libavcodec decodes MPEG-1/2 and ADX/MP1/MP2/MP3; libswscale produces BGRA (opaque alpha); libswresample converts audio to interleaved S16 stereo at 48 kHz. FFmpeg objects and ownership never cross the decoder implementation boundary.
-- **Threading and clock**: a player worker fills bounded queues independently of rendering, about half a second ahead. Pictures stop sooner once they hold half of the 128 MiB at which the player fails a movie ("Excessive SFD stream interleave"), about 9 of the main menu's 1824x1024 pictures, which leaves the other half for what one decode adds, and due pictures go before each decode, so that the limit no longer counts those queued and due when the worker's pass began. Sound keeps its half second, which the device plays on while the worker stalls. Decoding for it queues the pictures in between too, so a movie with sound holds about half a second of pictures at any size, which stays under the limit up to about 1824x1024 at 30 frames a second; the game's one movie with sound, e3_demo_cut.sfd, is 1280x720. The audio device's playback position is the master clock while embedded audio plays; otherwise a steady clock is used. Pausing freezes both; reopening rebuilds decoder, queues, sink and PTS origin.
+- **Threading and clock**: a player worker fills bounded queues independently of rendering, about half a second ahead. Pictures stop sooner once they hold half of the 128 MiB at which the player fails a movie ("Excessive SFD stream interleave"), about 9 of the main menu's 1824x1024 pictures, which leaves the other half for what one decode adds, and due pictures go before each decode, so that the limit no longer counts those queued and due when the worker's pass began.
+
+  Sound keeps its half second, which the device plays on while the worker stalls. Decoding for it queues the pictures in between too, so a movie with sound holds about half a second of pictures at any size, which stays under the limit up to about 1824x1024 at 30 frames a second; the game's one movie with sound, e3_demo_cut.sfd, is 1280x720. The audio device's playback position is the master clock while embedded audio plays; otherwise a steady clock is used. Pausing freezes both; reopening rebuilds decoder, queues, sink and PTS origin.
 - **End of file**: EOF drains both codecs and the resampler, then waits for the final displayed frame's duration and the submitted audio before reporting ended.
 - **Audio output**: `CMovieManager` owns the DirectSound device. Each audio movie has its own secondary buffer with wrap tracking and volume control. Manager volume updates reach active sinks. `/nosound` skips audio decode and uses the steady clock.
 - **Unchanged**: XACT movie sound/voice cues and Lua movie semantics are independent of the player and unchanged.

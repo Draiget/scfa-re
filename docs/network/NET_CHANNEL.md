@@ -18,10 +18,10 @@ At most 1,200 bytes: a 16-byte header, then chunks, then (once encrypted) a 16-b
 |---|---|
 | 0 | `0xFC`; anything else is not a channel datagram |
 | 1 | flags: bit 0 encrypted, bit 1 ack-only (the receiver does not ack it back); other bits refuse the datagram |
-| 2–5 | sequence: 1, 2, 3, … per direction; 0 is never sent. A channel that reaches 2³²−1 fails instead of wrapping |
-| 6–9 | ack: the newest sequence received from the peer (0 before the first) |
-| 10–13 | ack bits: bit i set when sequence ack − 1 − i was received |
-| 14–15 | ack delay: time from receiving `ack` to sending this datagram, in 100 µs units |
+| 2 to 5 | sequence: 1, 2, 3, … per direction; 0 is never sent. A channel that reaches 2³²−1 fails instead of wrapping |
+| 6 to 9 | ack: the newest sequence received from the peer (0 before the first) |
+| 10 to 13 | ack bits: bit i set when sequence ack − 1 − i was received |
+| 14 to 15 | ack delay: time from receiving `ack` to sending this datagram, in 100 µs units |
 
 Chunks:
 
@@ -29,7 +29,7 @@ Chunks:
 |---|---|---|
 | 1 reliable | varint stream offset, varint length (≥ 1), bytes | a piece of the reliable stream |
 | 2 unreliable | varint length, bytes | one unreliable message |
-| 3 acks | varint block count (1–16), then per block: varint (header ack − block top), 4 bytes of bits (bit i: sequence top − i received) | acks for a burst larger than the header's 33 sequences |
+| 3 acks | varint block count (1 to 16), then per block: varint (header ack − block top), 4 bytes of bits (bit i: sequence top − i received) | acks for a burst larger than the header's 33 sequences |
 
 The plan's header (§7.1) also lists the acknowledged frame id and, every N ticks, an 8-byte frame hash. Both belong to the snapshot lane (WP10.4, WPR.30) and will travel in its own chunk type, so datagrams without a snapshot (commands, acks, keepalives) don't carry them. The reliable stream's state is the offsets in its chunks.
 
@@ -51,7 +51,7 @@ Unreliable messages fit one datagram each (`MaxUnreliableSize()`, 1,181 bytes wi
 
 - An ack goes out within `ackDelayUs` (10 ms) of an arrival when nothing else is sent, and at once after a gap, a late arrival, or 4 unanswered datagrams. Ack-only datagrams are not acked back.
 - A datagram counts as lost when one sent `lossThreshold` (3) later is acked, when it is older than 9/8 RTT and a later one is acked, or when it is older than the retransmission timeout. A late ack takes the loss back (`spuriousLosses`) and widens the reordering allowance: the count to the distance seen (up to 64), the time by 1/8 RTT (up to 2 RTT). Paths that reorder then stop causing resends.
-- RTT comes from the newest acked datagram, less the delay the peer reports (up to `maxAckDelayUs`, 25 ms), smoothed as RFC 6298 does. The retransmission timeout is SRTT + max(4 × RTTVAR, 1 ms) + `maxAckDelayUs`, kept within 50 ms–2 s, and doubles for each timeout in a row (up to 64×) until something is acked, so a dead link is not flooded.
+- RTT comes from the newest acked datagram, less the delay the peer reports (up to `maxAckDelayUs`, 25 ms), smoothed as RFC 6298 does. The retransmission timeout is SRTT + max(4 × RTTVAR, 1 ms) + `maxAckDelayUs`, kept within 50 ms to 2 s, and doubles for each timeout in a row (up to 64×) until something is acked, so a dead link is not flooded.
 - A keepalive goes out when no ack-eliciting datagram was sent for `keepaliveIntervalUs` (250 ms), so an idle link keeps measuring RTT and both ends keep hearing each other.
 - The channel times out when nothing arrives for `timeoutUs` (10 s). `State()` turns `TimedOut`, sending and receiving stop, and the server's disconnect handling (WP3.5) reads that. `SinceLastReceivedUs()` gives the silence so far.
 
@@ -59,7 +59,9 @@ Unreliable messages fit one datagram each (`MaxUnreliableSize()`, 1,181 bytes wi
 
 ## Encryption (WP10.6, #145)
 
-After the handshake (WP10.5) gives the channel one key per direction, `SetKeys` turns on XChaCha20-Poly1305 for every datagram both ways. It works once per channel and refuses a second call. Each end calls it when it has the keys. Datagrams the other end sends unsealed in between are dropped, and the losses are made good like any others. The header stays readable and is the associated data, so the tag covers it as well. The payload is encrypted in place and the tag follows it. The nonce is the sequence number, which never repeats under one key, because each direction has its own key, a channel never reuses a sequence, and the handshake makes new keys per channel. A reconnect is a new channel, starting again at sequence 1, so it must have new keys. The channel can't detect a reused key, so that rule falls on WP10.5. With keys set, a datagram that is not sealed, or whose tag does not match, is dropped before anything else reads it. Replays pass the tag but are dropped by the receive window. Keys are wiped when the channel is destroyed.
+After the handshake (WP10.5) gives the channel one key per direction, `SetKeys` turns on XChaCha20-Poly1305 for every datagram both ways. It works once per channel and refuses a second call. Each end calls it when it has the keys. Datagrams the other end sends unsealed in between are dropped, and the losses are made good like any others. The header stays readable and is the associated data, so the tag covers it as well. The payload is encrypted in place and the tag follows it.
+
+The nonce is the sequence number, which never repeats under one key, because each direction has its own key, a channel never reuses a sequence, and the handshake makes new keys per channel. A reconnect is a new channel, starting again at sequence 1, so it must have new keys. The channel can't detect a reused key, so that rule falls on WP10.5. With keys set, a datagram that is not sealed, or whose tag does not match, is dropped before anything else reads it. Replays pass the tag but are dropped by the receive window. Keys are wiped when the channel is destroyed.
 
 Without keys the channel trusts its path. Anyone who can put a datagram on it can ack data that never arrived, or inject stream bytes. A channel between players has keys before game data flows over it.
 
