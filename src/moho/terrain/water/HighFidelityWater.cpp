@@ -386,7 +386,7 @@ namespace moho
     std::int32_t primitiveType = kTriangleListPrimitiveToken;
     // Added in our engine implementation (water bodies): the mask is laid at each water's own level. FAF (banks):
     // the mask of a lake or a river is the depth test alone, so its edge is where the surface meets the ground
-    // (docs/WATER_SIMULATION.md, "Banks"); the sea's is the shipped one.
+    // (docs/graphics/WATER_SIMULATION.md, "Banks"); the sea's is the shipped one.
     if (const auto* const levels = WaterBodySurfaces::For(terrainRes); levels != nullptr) {
       bool drawn = true;
       for (const WaterBodySurfaces::Level& level : *levels) {
@@ -445,7 +445,7 @@ namespace moho
     GetWater2RefractionMapShaderVar().SetRenderTargetTexture(refractionTexture);
     GetWater2ReflectionMapShaderVar().SetRenderTargetTexture(reflectionTexture);
     GetWater2TimeShaderVar().SetFloat(static_cast<float>(tick) + tickLerp);
-    water::BindShaderParams(); // FAF: the filter tap counts of the patched effect (docs/WATER_SIMULATION.md)
+    water::BindShaderParams(); // FAF: the filter tap counts of the patched effect (docs/graphics/WATER_SIMULATION.md)
 
     const WaterShaderNumericState& shaderState = shaderProperties->mNumericState;
     if (
@@ -515,7 +515,7 @@ namespace moho
     // vertices). The call also switches the grid off for the draws below when there is none (it keeps the last value
     // otherwise); a map with water bodies draws one water at a time (below): the projected grid of the water where it
     // is near enough, else the meshes of WaterBodySurfaces, and the ripples bend the normals of both
-    // (docs/WATER_SIMULATION.md, "Water bodies").
+    // (docs/graphics/WATER_SIMULATION.md, "Water bodies").
     const WaterExtents2D gridExtents = GetWaterMapExtents(*mTerrainRes);
     const bool projectedGrid = water::BindWaterGrid(*camera, gridExtents.x, gridExtents.z) && EnsureWaterGrid();
     // Added in our engine implementation (water bodies): each water at its own level. Only the sea
@@ -531,7 +531,7 @@ namespace moho
         std::static_pointer_cast<ID3DTextureSheet>(WaterBodySurfaces::OwnerTexture(mTerrainRes));
       const bool gridSheet = owner != nullptr && EnsureWaterGrid();
       // FAF (rivers): the flow of the map's rivers; a river is drawn as its own mesh (the sloped surface, the vertices
-      // keep their heights), never as a grid, and never mirrors at a plane (docs/projects/RIVERS.md)
+      // keep their heights), never as a grid, and never mirrors at a plane (docs/modding/RIVERS.md)
       for (const WaterBodySurfaces::Level& level : *levels) {
         GetWater2WaterElevationShaderVar().SetFloat(level.elevation);
         // FAF (banks): the detailed water takes the edge of a lake or a river from the mask, not the baked depth

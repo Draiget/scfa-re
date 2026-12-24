@@ -114,7 +114,7 @@ namespace moho
 
     /**
      * Added in our engine implementation: the peer announcement while in the
-     * lobby, and its feature traffic (docs/PEER_FEATURES.md, LobbyPeerFeatures.h).
+     * lobby, and its feature traffic (docs/modding/PEER_FEATURES.md, LobbyPeerFeatures.h).
      *
      * Data payload: kind byte, then as that kind says.
      */

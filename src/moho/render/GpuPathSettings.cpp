@@ -331,7 +331,7 @@ namespace moho
        &ren_GpuSelectBrackets,
        scfa::gal::kGpuPathSelectBrackets,
        scfa::gal::kGpuFeatureVertexPulling},
-      {"ren_ParticleBatch", &ren_ParticleBatch, scfa::gal::kGpuPathParticleBatch, scfa::gal::kGpuFeatureBufferCopy},
+      {"ren_ParticleBatch", &ren_ParticleBatch, scfa::gal::kGpuPathParticleBatch, 0U},
       {"ren_GpuProjectileIcons",
        &ren_GpuProjectileIcons,
        scfa::gal::kGpuPathProjectileIcons,

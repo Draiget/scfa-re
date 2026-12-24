@@ -1,6 +1,6 @@
 # Processors: the levels that a game can be built for with -DSCFA_PROCESSOR=<row>. The first row of an architecture is its
 # floor: the oldest processor that the game supports, the default of each build, and the game that everybody can take.
-# docs/BUILDING.md, "Processors", explains how to add one.
+# docs/development/BUILDING.md, "Processors", explains how to add one.
 #
 # scfa_processor(<name> ARCH <X86|X64|ARM64> WHAT "<who has it>"
 #   INCLUDES <row>                        the level below it
@@ -18,7 +18,7 @@
 #   Evidence: https://github.com/Draiget/scfa-re/blob/master/CONTRIBUTING.md#sim-parity-the-rule-that-decides-most-reviews
 #   Guard: cmake/ScfaCheckSettings.cmake lets no other -march, -mcpu or /arch into a build, and refuses to release a row
 #     that is not proved.
-#   To change it: play the recorded games of docs/PR_REPLAY_CHECK.md with the row, and name the run in the pull request.
+#   To change it: play the recorded games of docs/development/PR_REPLAY_CHECK.md with the row, and name the run in the pull request.
 #
 # x86-64-v4 (AVX-512) has no row: some processors lower their clock for it, and half of the players' processors lack it.
 

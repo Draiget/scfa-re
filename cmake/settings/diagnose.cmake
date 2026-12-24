@@ -1,5 +1,5 @@
 # Diagnose: builds that look for faults, and what a report needs. None of it is in a released game but the first row. The
-# form of a row is explained in docs/BUILDING.md, "Settings".
+# form of a row is explained in docs/development/BUILDING.md, "Settings".
 
 scfa_setting(crash-names link "a crash report can name functions" FOR everything WHEN OPTIMIZED
   WINDOWS /DEBUG # writes the .pdb beside the program

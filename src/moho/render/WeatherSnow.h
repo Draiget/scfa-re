@@ -190,9 +190,14 @@ float WeatherSnowSurface(float2 xz, float near, float grainScale, out float lump
     return WeatherSnowSurfaceD(xz, near, grainScale, lumps, unusedSlope);
 }
 
+// How far above the water the bank stays bare at most, world units.
+static const float WeatherSnowShoreBand = 1.2;
+
 // How much of the ground at p (x, height, z) with normal n lies under snow, for a snow amount (0..1); `ramp` is how
 // wide the edge on a slope is, `drift` the slow drift there (0..1). Slopes lose it first; on level ground it thins in
-// patches from the first moment it melts (and gathers in them as it falls), sunlit ground before shade.
+// patches from the first moment it melts (and gathers in them as it falls), sunlit ground before shade. The bank
+// just above the water is wet and stays bare, breaking up in the same patches, so the snow does not end at the
+// waterline as a white wall.
 float WeatherSnowCover(float3 p, float3 n, float sunlit, float amount, float ramp, out float drift, out float fringe)
 {
     // Gradient noise, each octave turned against the map's grid, so melting leaves round patches and not cells.
@@ -202,7 +207,8 @@ float WeatherSnowCover(float3 p, float3 n, float sunlit, float amount, float ram
     float melt = 1.0 - amount;
     float edge = lerp(1.12, 0.5, amount) + (drift - 0.5) * 0.18;
     float slopeRaw = (n.y - edge) / ramp;
-    float patchRaw = (drift * 0.85 + 0.3 - melt * 1.15 - sunlit * 0.12 * melt) / 0.2;
+    float shore = saturate(1.0 - (p.y - WaterElevation - 0.05) / WeatherSnowShoreBand);
+    float patchRaw = (drift * 0.85 + 0.3 - melt * 1.15 - sunlit * 0.12 * melt - shore * 1.3) / 0.2;
     float above = step(WaterElevation + 0.05, p.y);
     float cover = saturate(slopeRaw) * saturate(patchRaw) * above;
     // Bare ground just outside the edge: 1 at the edge, 0 a short way out.
@@ -215,11 +221,15 @@ float4 WeatherSnowPS(VS_OUTPUT input) : COLOR
     float3 p = input.mTexWT.xzy;
     float3 facet = normalize(cross(ddy(p), ddx(p)));
     facet *= sign(facet.y);
-    // The ground's normal map where the terrain renderer drew one this frame (a unit normal facing up); otherwise the
-    // mesh's facet, flattened towards up and with a wider edge, so its triangles do not show.
+    // The ground's normal map where the terrain renderer drew one this frame; otherwise (nothing there, or no normal)
+    // the mesh's facet, flattened towards up and with a wider edge, so its triangles do not show. A face the map calls
+    // sheer, or leaning over once the layers' own ripples are added, keeps the map's normal levelled to the horizon,
+    // and one the layers' maps average short (a texture stretched down a steep face) leans to up as it shortens: the
+    // facet in their place drew the mesh's triangles on steep hilltops.
     float3 mapped = SampleScreen(NormalSampler, input.mTexSS).xyz * 2 - 1;
     float mappedLength = dot(mapped, mapped);
-    bool hasMap = mappedLength > 0.6 && mappedLength < 1.4 && mapped.y > 0.1;
+    bool hasMap = mappedLength > 0.02 && mappedLength < 1.5;
+    float3 mappedUp = normalize(float3(mapped.x, max(mapped.y, 0.02) + 2.0 * saturate(0.3 - mappedLength), mapped.z));
     // One return only: Direct3D 9's effect compiler refuses a shader that returns early from an if.
     bool debugView = WeatherSnowParams.x > 0.5;
     float distanceToEye = distance(p, CameraPosition);
@@ -227,7 +237,8 @@ float4 WeatherSnowPS(VS_OUTPUT input) : COLOR
     // Snow lies over the ground's relief and softens it near the camera; from far away the hills keep their light and
     // shade, which is what shows the land's shape under the snow.
     float soften = lerp(0.15, 0.45, near);
-    float3 ground = hasMap ? normalize(lerp(normalize(mapped), float3(0, 1, 0), soften)) : normalize(lerp(facet, float3(0, 1, 0), soften + 0.1));
+    float3 ground = hasMap ? normalize(lerp(mappedUp, float3(0, 1, 0), soften))
+                           : normalize(lerp(facet, float3(0, 1, 0), soften + 0.1));
     float shadow = (1 == ShadowsEnabled) ? ComputeShadow(input.mShadow) : 1;
     float drift;
     float fringe;
@@ -323,8 +334,9 @@ technique TWeatherSnow
     "TERRAIN_TESS_POINT TerrainTessVS(",
     "float4 TerrainTessFactors(",
     "float4 TerrainTessSurface(",
-    "float3 TerrainTessWorld(",
     "float TerrainTessFade(",
+    "float3 TerrainTessWorld(",
+    "TerrainTessFadeEnd",
     "nearScales",
     "farScales",
     "calculateHomogenousCoordinate",
@@ -362,14 +374,18 @@ technique TWeatherSnow
 // Snow depth, world units: the least over covered ground, the most in a full drift, and the lumps' share near the camera.
 static const float WeatherSnowTessThin = 0.04;
 static const float WeatherSnowTessDrift = 0.1;
+// How far a patch within the tessellation's reach is pulled towards the camera, in clip depth a unit of w: a few steps
+// of the depth buffer. More would put far snow in front of the stones and unit feet standing on it.
+static const float WeatherSnowTessHair = 0.0000005;
 
-// How deep the snow lies at `world` on ground facing `n` (the heightfield triangle's own normal: no screen normals in a
-// domain shader); the sunlit share is taken as half.
-float WeatherSnowDepthAt(float3 world, float3 n)
+// How deep the snow lies at `world`, from the place alone: two triangles that share an edge must raise it alike, or a
+// hairline of bare ground opens between them. Level ground stands in for the slope (the pixel shader takes the snow
+// off slopes), and the sunlit share is taken as half.
+float WeatherSnowDepthAt(float3 world)
 {
     float drift;
     float fringe;
-    float cover = WeatherSnowCover(world, n, 0.5, WeatherGround.y, 0.1, drift, fringe);
+    float cover = WeatherSnowCover(world, float3(0, 1, 0), 0.5, WeatherGround.y, 0.1, drift, fringe);
     float distanceToEye = distance(world, CameraPosition.xyz);
     float near = saturate(1.0 - distanceToEye / 140.0);
     float lumps;
@@ -378,16 +394,25 @@ float WeatherSnowDepthAt(float3 world, float3 n)
     return max(depth, 0.0) * TerrainTessFade(distanceToEye);
 }
 
+// 1 when some point of the patch a, b, c may lie within the tessellation's reach: no point of a triangle is farther
+// from its nearest corner than the longest side. Such a patch's snow rises by less than the depth buffer can tell
+// from the ground where the reach ends, so the whole patch gets the hair; the others equal the ground bit for bit.
+float WeatherSnowTessInReach(TERRAIN_TESS_POINT a, TERRAIN_TESS_POINT b, TERRAIN_TESS_POINT c)
+{
+    float3 worldA = TerrainTessWorld(a.mPosition);
+    float3 worldB = TerrainTessWorld(b.mPosition);
+    float3 worldC = TerrainTessWorld(c.mPosition);
+    float nearest = min(distance(worldA, CameraPosition.xyz),
+                        min(distance(worldB, CameraPosition.xyz), distance(worldC, CameraPosition.xyz)));
+    float longest = max(distance(worldA, worldB), max(distance(worldB, worldC), distance(worldC, worldA)));
+    return (nearest - longest < TerrainTessFadeEnd) ? 1.0 : 0.0;
+}
+
 VS_OUTPUT WeatherSnowTessDS(float3 weights, TERRAIN_TESS_POINT a, TERRAIN_TESS_POINT b, TERRAIN_TESS_POINT c)
 {
     float4 surface = TerrainTessSurface(weights, a, b, c);
-    float3 pa = TerrainTessWorld(a.mPosition);
-    float3 pb = TerrainTessWorld(b.mPosition);
-    float3 pc = TerrainTessWorld(c.mPosition);
-    float3 facing = normalize(cross(pb - pa, pc - pa));
-    facing *= sign(facing.y);
     float4 position = surface;
-    position.y += WeatherSnowDepthAt(surface.xyz, facing);
+    position.y += WeatherSnowDepthAt(surface.xyz);
 
     VS_OUTPUT result;
     result.nearScales = float4(Stratum0AlbedoTile.x, Stratum1AlbedoTile.x, Stratum2AlbedoTile.x, Stratum3AlbedoTile.x);
@@ -406,6 +431,8 @@ VS_OUTPUT WeatherSnowTessDS(float3 weights, TERRAIN_TESS_POINT a, TERRAIN_TESS_P
     } else {
         result.mShadow = float4(0, 0, 0, 1);
     }
+    // A hair towards the camera where the reach ends: rounding alone would drop triangles of snow there.
+    result.mPos.z -= WeatherSnowTessHair * WeatherSnowTessInReach(a, b, c) * result.mPos.w;
     return result;
 }
 
