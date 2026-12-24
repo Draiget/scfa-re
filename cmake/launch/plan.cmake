@@ -217,11 +217,12 @@ function(scfa_plan_existing file)
 endfunction()
 
 # Makes the plan of the change and sets <out> to its file, and <usable> to OFF when its reader must do everything
-# instead: the planner then said why. BASE <commit> and HEAD <commit> name another change than this checkout's against
-# upstream's master; without HEAD the change ends at the files as they are now. The change starts where its end left
-# the line of BASE.
+# instead: the planner then said why. SCFA_PLAN_BASE and SCFA_PLAN_HEAD, when set, name another change than this
+# checkout's against upstream's master; without SCFA_PLAN_HEAD the change ends at the files as they are now. The change
+# starts where its end left the line of the base.
 function(scfa_plan_make out usable)
-  cmake_parse_arguments(PARSE_ARGV 2 given "" "BASE;HEAD" "")
+  set(given_BASE "${SCFA_PLAN_BASE}")
+  set(given_HEAD "${SCFA_PLAN_HEAD}")
   set(folder "${SCFA_ROOT}/${SCFA_PLAN_FOLDER}")
   set(${out} "${folder}/plan.json" PARENT_SCOPE)
   set(${usable} OFF PARENT_SCOPE)
@@ -530,11 +531,11 @@ ${SCFA_PLAN_FOLDER}/same/first-registrations.txt and second-registrations.txt")
   scfa_print("\nNothing that was compared differs between ${first} and ${second}.")
 endfunction()
 
-# Prints the plan of the change: for a person, or with JSON the plan itself and nothing else. The other arguments are
-# those of scfa_plan_make. The command ends with 1 when the plan may not be used.
+# Prints the plan of the change: for a person, or with JSON the plan itself and nothing else. The command ends with 1
+# when the plan may not be used.
 function(scfa_plan_show json)
   set(SCFA_PLAN_JSON "${json}")
-  scfa_plan_make(file usable ${ARGN})
+  scfa_plan_make(file usable)
   if(SCFA_DRY_RUN)
     return()
   endif()
