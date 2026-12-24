@@ -14,6 +14,7 @@ on:
   pull_request:
     paths: &paths
       - ".github/actions/**"
+      - "docs/SWITCHES.md" # the switch names every build generates a header from
       - "cmake/ScfaTools.cmake"
       - "cmake/settings/tools.cmake"
       - CMakeLists.txt
@@ -21,7 +22,8 @@ on:
       - cmake/**
       - src/**
       - tests/**
-      - dependencies/patches/**
+      - dependencies/**
+      - .gitmodules
       - .github/workflows/android-sim.yml
   push:
     branches: [master]
@@ -53,6 +55,7 @@ jobs:
         with:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
+          restore-keys: deps-
       - run: cmake --preset android-${{ matrix.abi }}-release -DSCFA_ANDROID_STATIC_EXECUTABLES=ON
       # The preset's targets: headless, scfa_sim_math_tests, scfa_x87_soft_tests, scfa_jobstream_tests,
       # scfa-sim-link and the toolchain check.

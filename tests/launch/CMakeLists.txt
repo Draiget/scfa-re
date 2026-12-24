@@ -4,6 +4,7 @@
 # cmake/ScfaPosix.cmake (Linux and macOS).
 
 add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
+  "${CMAKE_CURRENT_LIST_DIR}/ActionsCacheRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/CheckRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/CleanRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/CommandRules.cpp"
@@ -56,7 +57,36 @@ if(SCFA_PLATFORM_WINDOWS)
   target_compile_definitions(scfa_launch_tests PRIVATE _CRT_SECURE_NO_WARNINGS)
 endif()
 set_target_properties(scfa_launch_tests PROPERTIES FOLDER "Tests/Toolchain")
-add_test(NAME launch COMMAND scfa_launch_tests)
+# In a build that looks for wrong memory only these, which run code of this program: the compiler's launcher
+# (cmake/ScfaCompile.h), the reader of x87 registers and that of JSON. The others start CMake's scripts, which a sanitizer
+# does not see: 970 s there. OptimizeRules.TheNativeCasesHaveTheirNames compares the names with the sources.
+set(_scfa_native
+  CompileProgram.KeepsWhatTheScriptKeeps
+  CompileProgram.TakesAnObjectFromTheCache
+  CompileProgram.EveryWordAndEveryByteCounts
+  CompileProgram.AnOptionThatOnlyTheCompilerGetsCounts
+  CompileProgram.KeepsNothingWhenAFileChangedForAMoment
+  CompileProgram.AnotherCheckoutFindsTheObject
+  CompileProgram.CompilesWithoutTheCacheInTheSameWay
+  CompileProgram.KeepsNothingThatDependsOnAFileThatNobodyReads
+  CompileProgram.AMistakeIsTheCompilersToTell
+  CompileProgram.TakesALongCommandFromAFile
+  X87Registers.OfTheWrongShotAreFound
+  X87Registers.AreFoundInEachKindOfRead
+  X87Registers.AreFoundAfterEachCalculation
+  X87Registers.AreNotAskedForAfterOtherInstructions
+  X87Registers.AreRightOnceWritten
+  X87Registers.AreFoundInThePartThatWasNotWritten
+  X87Registers.AreNotFollowedOverAJump
+  X87Registers.OfATextThatIsNoDisassemblyAreNotRead
+  OptimizeRules.EachPresetStopsAtAWarningOfCMake
+)
+set(_scfa_only "")
+if(SCFA_ASAN)
+  list(JOIN _scfa_native ":" _scfa_only)
+  set(_scfa_only "--gtest_filter=${_scfa_only}")
+endif()
+add_test(NAME launch COMMAND scfa_launch_tests ${_scfa_only})
 set_tests_properties(launch PROPERTIES LABELS "Launch")
 
 # The compiler cache with the real ccache and compiler. It writes a few MB, into its own folder.

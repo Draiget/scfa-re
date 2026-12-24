@@ -29,7 +29,7 @@ runs:
       uses: $/.github/actions/tools
       with:
         commit: ${{ inputs.commit }}
-    # Replay check fills this cache (windows-downloads there).
+    # .github/workflows/cache-downloads.yml fills it.
     - if: inputs.downloads == 'true'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:

@@ -941,6 +941,7 @@ namespace
     R"(|cmake/ScfaApplySettings\.cmake _scfa_try_processor options)" // a processor's, and three rows of exact.cmake
     R"(|cmake/ScfaTrySettings\.cmake _scfa_try_run commands)"        // four small files with the options of the rows
     R"(|cmake/ScfaSubmoduleState\.cmake  what)"                      // one command of git
+    R"(|cmake/ScfaCheckPresets\.cmake  programs)"                    // one for each processor, with four words
     R"(|cmake/ScfaDependencies\.cmake (_scfa_git ARGN|_scfa_dependencies_at_once commands))" // one program for each
     R"(|cmake/ScfaFindCcache\.cmake _scfa_ask_ccache ARGN)"
     R"(|cmake/launch/change\.cmake scfa_(git|new_files|changed_files) ARGN)" // folders and patterns that a check names

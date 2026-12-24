@@ -239,6 +239,17 @@ In each of the three stretches the checksums of the simulation for 500 beats fro
 | **Off in every preset that is not a command's** | a build for other people is made from its sources | `CompilerCacheRules.IsOffByDefault`, `NoReleaseOrWorkflowUsesIt` |
 | **A damaged, full or missing cache stops no build** | it saves time and is not needed for a result | keep the build that makes everything itself; `SharedCacheRules.NeverStopsABuildAndNothingIsFetchedPastIt` |
 
+## GitHub's cache
+
+It has 10 GB for the whole repository, and what was not read for longest goes first. [`cache-downloads.yml`](../.github/workflows/cache-downloads.yml) fills it with what the builds download.
+
+| Decision | Reason | To change it |
+|---|---|---|
+| **One action saves,** [`save-cache`](../.github/actions/save-cache/action.yml), for the default branch alone | an entry of another branch is read by that branch only, and takes the place of one that all read | `ActionsCacheRules.OneActionSavesAndOneKeyIsForOneContent` |
+| **One content has one key** | it is saved twice, and each job finds only one of them | the same rule compares the formulas |
+| **No program that a build made is stored** | the replay check played with the `headless` of before a change, as its key left out a file that the sources are made from | the same rule; a check builds what it tests |
+| **What a build reads is in its path filter,** also outside the folders of the sources | a change is checked by nobody | `ActionsCacheRules.WhatABuildReadsIsInItsFilter` reads the files' names from `cmake/` |
+
 ## Cleaning
 
 | Decision | Reason | To change it |
@@ -353,6 +364,7 @@ What stays as it is: PowerShell hands the arguments of a `.cmd` file to `cmd`, w
 | **A finding of a linter names its file as git does,** with `/` on Windows too | the files on `not-clean.txt` were blamed on Windows, and `format` struck all of them off it | `Programs.OfWindowsNameAFileAsGitDoes` |
 | **A run without a single test is a failure** (`--no-tests=error`) | a wrong filter passed | `ScriptRules.NoTestIsNoSuccess` |
 | **No line hides the status of a check** (`\|\| true`) | the workflow is green and nothing was checked | `CheckRules.NothingGoesPastTheCheckOfTheWorkflows` |
+| **ctest itself reads each test command of the workflows,** and each test that one selects by its name is registered | a lost space started no test, and showed only when the job ran | `CheckRules.EachTestCommandOfAWorkflowStarts` |
 | **The rules run for each pull request,** without a list of paths | a change of a workflow, a guide or the mode of a script alone started none of the rules that read it | `CheckRules.NothingGoesPastTheCheckOfTheWorkflows`, and `check-files.cmake` the other way round |
 | **A silent server ends a download, a slow one does not** | a connection that was dead held a build for ever | `ScriptRules.NoCallWaitsForASilentServer`, `Programs.EndACallToASilentServer` |
 | **Each script keeps its line ends in every checkout** ([`.gitattributes`](../.gitattributes)) | a shell cannot run a script with Windows line ends, and `cmd` loses its labels with the others | `ScriptRules.EachProgramHasItsLineEndsInEveryCheckout` |
@@ -423,6 +435,8 @@ Each rule prints what breaks without it. `ScriptRules.TheGuidesNameEachRule` fai
 | `OptimizeRules.NoSourceChangesHowNumbersAreRounded` | a pragma such as `STDC FP_CONTRACT ON` overrules [the options](rules/no-compiler-option-may-change-simulation-results.md) in its file, and players on ARM64 leave the others' game |
 | `OptimizeRules.EachX87BlockNamesTheRegisters` | an x87 block of the 32-bit engine is written with `SCFA_X87` ([`X87Block.h`](../src/legacy/math/X87Block.h)): without it a player on a Mac with Apple silicon [can compute another value](RETAIL_REPLAY_PARITY.md) than the others |
 | `X87Registers.OfTheWrongShotAreFound`, `AreFoundInEachKindOfRead`, `AreFoundInThePartThatWasNotWritten`, `AreFoundAfterEachCalculation`, `AreRightOnceWritten`, `AreNotAskedForAfterOtherInstructions`, `AreNotFollowedOverAJump`, `OfATextThatIsNoDisassemblyAreNotRead` | each link of the 32-bit game and of headless [looks at the finished program](../cmake/ScfaX87Registers.cmake) for the same fault, as only the linker decides what is inlined where. These keep [its reader](../tools/x87-registers/X87Registers.h) from passing a program that has the fault |
+| `CheckRules.TheCheckOfThePresetsDeletesItsOwnFolderAlone` | the check of the presets deletes folders in a place where others may lie, and its logs are all that tells why it failed |
+| `OptimizeRules.TheNativeCasesHaveTheirNames` | in the memory job only the launch tests that run code of their own program are started, by name: a renamed one would no longer run there, and the job would stay green |
 | `OptimizeRules.EachPresetStopsAtAWarningOfCMake`, `ScriptRules.NoWarningOfOursStopsNothing` | CMake prints its warnings among hundreds of lines, and nobody reads them there |
 | `OptimizeRules.AGainLeftOutForAFaultHasItsIssue` | [every gain stays and the cause is cured](rules/every-gain-stays-and-the-cause-is-cured.md): a game that goes without an option because of a fault names the issue |
 | `ScriptRules.ACommandDeletesForGood` | [a command deletes for good](rules/a-command-deletes-for-good.md): no script or build file moves something to the system's trash |

@@ -17,8 +17,10 @@ on:
       - "tools/ui-textures/**" # scfa-ui.nx2, which the app packages (cmake/ScfaUiTextures.cmake)
       - "tools/ui-vec/**"
       - "docs/images/logo.png"
+      - "docs/SWITCHES.md" # the switch names every build generates a header from
       - "android/**"
-      - "dependencies/patches/**"
+      - "dependencies/**"
+      - ".gitmodules"
       - "CMakeLists.txt"
       - "CMakePresets.json"
       - ".github/workflows/android-client.yml"
@@ -53,6 +55,7 @@ jobs:
         with:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
+          restore-keys: deps-
       # The app's interface (the remastered look, the Modern launcher's faces) is in scfa-ui.nx2: without its tools the
       # configure stops instead of making an APK without it.
       - run: cmake --preset android-arm64-release -DSCFA_POSIX_CLIENT=ON -DSCFA_UI_TEXTURES=ON
@@ -96,8 +99,8 @@ jobs:
           done
           "$tools/llvm-nm" -D --defined-only build/apk/lib/arm64-v8a/libscfa_client.so | grep ' SDL_main$' > /dev/null \
             || { echo "::error::libscfa_client.so does not export SDL_main"; exit 1; }
-      - if: github.event_name != 'pull_request' && steps.gradle-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - if: steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: $/.github/actions/save-cache
         with:
           path: |
             ~/.gradle/caches

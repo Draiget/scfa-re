@@ -81,7 +81,7 @@ jobs:
       - if: steps.have.outputs.cache-hit != 'true'
         run: python tools/parity-data/prewarm.py game --game-version "$GAME_VERSION" --out game
       - if: steps.have.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: $/.github/actions/save-cache
         with:
           path: game
           key: game-${{ env.GAME_VERSION }}
@@ -130,7 +130,7 @@ jobs:
           fi
           rm retail.tar.xz
       - if: steps.have.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: $/.github/actions/save-cache
         with:
           path: retail.enc
           key: retail-${{ vars.PARITY_RETAIL_ID }}
@@ -169,7 +169,7 @@ jobs:
       - if: >
           always() && steps.count.outputs.count != '0' &&
           steps.restore.outputs.cache-matched-key != format('replays-{0}-b{1}-n{2}', env.GAME_VERSION, matrix.bucket, steps.count.outputs.count)
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: $/.github/actions/save-cache
         with:
           path: cache/replays
           key: replays-${{ env.GAME_VERSION }}-b${{ matrix.bucket }}-n${{ steps.count.outputs.count }}
@@ -229,7 +229,7 @@ jobs:
       - if: >
           always() && steps.count.outputs.maps != '0' &&
           steps.maps.outputs.cache-matched-key != format('maps-{0}-s{1}', env.GAME_VERSION, steps.count.outputs.maps)
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: $/.github/actions/save-cache
         with:
           path: |
             cache/maps
@@ -238,7 +238,7 @@ jobs:
       - if: >
           always() && steps.count.outputs.m28 != '0' &&
           steps.m28.outputs.cache-matched-key != format('m28-{0}-n{1}', env.GAME_VERSION, steps.count.outputs.m28)
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: $/.github/actions/save-cache
         with:
           path: |
             cache/m28
@@ -246,7 +246,7 @@ jobs:
           key: m28-${{ env.GAME_VERSION }}-n${{ steps.count.outputs.m28 }}
       # Saved every run: a cache key is written once, so the run number keeps it new.
       - if: steps.fetch.outputs.indexed != '0'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: $/.github/actions/save-cache
         with:
           path: cache/index
           key: index-${{ env.GAME_VERSION }}-r${{ github.run_number }}

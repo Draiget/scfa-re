@@ -408,26 +408,15 @@ namespace
   }
 
   /**
-   * Containers that a workflow names itself, though it builds a commit that somebody chooses, and programs that it
-   * keeps without the container they were built in.
+   * Containers that a workflow names itself, though it builds a commit that somebody chooses.
    */
   Breaches ContainersOfAnotherCommit(
     const Texts& texts
   )
   {
     static const std::regex container(R"(\bcontainer: +["']?[a-z]+:)");
-    static const std::regex kept(R"(\bkey=headless-)");
     Breaches breaches;
     ForEachLineOfWorkflows(texts, [&](const std::string& file, const int number, const std::string& line) {
-      if (std::regex_search(line, kept) && !line.contains("${image")) {
-        breaches.push_back(
-          {file,
-           number,
-           "the key of a kept program does not name the container",
-           "after a change of the image, a commit from before tools.cmake gets the program of the old one",
-           std::string("Put the digest of the image into the key") + kTheirSource}
-        );
-      }
       if (
         texts.at(file).contains("inputs.ref") && std::regex_search(line, container) && !IsAllowed(texts, file, line)
       ) {
@@ -818,7 +807,6 @@ namespace
         file,
         "container"
       );
-      ExpectFound(ContainersOfAnotherCommit, Planted(Checkout(), file, "-${image:0:12}", ""), file, "key");
     }
   }
 } // namespace

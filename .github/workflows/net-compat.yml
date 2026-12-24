@@ -8,6 +8,9 @@ on:
     branches: [master]
     paths: &paths
       - ".github/actions/**"
+      - "CMakeLists.txt"
+      - "CMakePresets.json"
+      - "tests/CMakeLists.txt"
       - "cmake/ScfaTools.cmake"
       - "cmake/settings/tools.cmake"
       - "src/netlink/**"

@@ -27,6 +27,8 @@
 # SCFA_DEPENDENCIES_ONLY, a list of names (dxsdk for the DirectX SDK), limits a run to those;
 # the Linux build (cmake/ScfaPosix.cmake) names its own list. For example:
 #   cmake -DSCFA_DEPENDENCIES_ONLY="zlib-1.2.3;monocypher" -P cmake/ScfaDependencies.cmake
+# A run without it takes what Windows needs, and with SCFA_DEPENDENCIES_OF_ALL=ON also what only Linux, macOS and Android
+# do. SCFA_DEPENDENCIES_BUT, such a list too, leaves those out.
 #
 # FFmpeg (dependencies/ffmpeg, Draiget/ffmpeg-mirror) is the unmodified 7.1.3 source
 # with a faf/ CMake build; src/CMakeLists.txt compiles it into static libraries
@@ -165,7 +167,7 @@ endfunction()
 
 # Applies the patches of one tree, see the header.
 function(scfa_dependency_patches name kind)
-  if(SCFA_DEPENDENCIES_ONLY AND NOT name IN_LIST SCFA_DEPENDENCIES_ONLY)
+  if((SCFA_DEPENDENCIES_ONLY AND NOT name IN_LIST SCFA_DEPENDENCIES_ONLY) OR name IN_LIST SCFA_DEPENDENCIES_BUT)
     return()
   endif()
   set(_dir "${SCFA_DEPENDENCIES_DIR}/${name}")
@@ -230,7 +232,7 @@ endfunction()
 
 # --- Submodules -----------------------------------------------------------------------
 function(scfa_dependency_submodule name)
-  if(SCFA_DEPENDENCIES_ONLY AND NOT name IN_LIST SCFA_DEPENDENCIES_ONLY)
+  if((SCFA_DEPENDENCIES_ONLY AND NOT name IN_LIST SCFA_DEPENDENCIES_ONLY) OR name IN_LIST SCFA_DEPENDENCIES_BUT)
     return()
   endif()
   set(_dir "${SCFA_DEPENDENCIES_DIR}/${name}")
@@ -657,7 +659,7 @@ function(_scfa_download_tree name)
 endfunction()
 
 function(scfa_dependency_download name)
-  if(SCFA_DEPENDENCIES_ONLY AND NOT name IN_LIST SCFA_DEPENDENCIES_ONLY)
+  if((SCFA_DEPENDENCIES_ONLY AND NOT name IN_LIST SCFA_DEPENDENCIES_ONLY) OR name IN_LIST SCFA_DEPENDENCIES_BUT)
     return()
   endif()
   _scfa_archive_name(_file ${name})
@@ -711,7 +713,7 @@ function(_scfa_dxsdk_is_june2010 dir out)
 endfunction()
 
 function(scfa_dependency_dxsdk)
-  if(SCFA_DEPENDENCIES_ONLY AND NOT "dxsdk" IN_LIST SCFA_DEPENDENCIES_ONLY)
+  if((SCFA_DEPENDENCIES_ONLY AND NOT "dxsdk" IN_LIST SCFA_DEPENDENCIES_ONLY) OR "dxsdk" IN_LIST SCFA_DEPENDENCIES_BUT)
     return()
   endif()
   set(_candidates "")
@@ -777,7 +779,7 @@ function(_scfa_dependencies)
   scfa_dependency_download(DirectXTex)
   scfa_dependency_download(imgui)
   scfa_dependency_download(SDL3)
-  if(SCFA_DEPENDENCIES_ONLY)
+  if(SCFA_DEPENDENCIES_ONLY OR SCFA_DEPENDENCIES_OF_ALL)
     # Not for Windows, dxc-linux for Linux alone (see their entries above): a run that doesn't name them skips them.
     scfa_dependency_download(DirectX-Headers)
     scfa_dependency_download(FAudio)
@@ -830,7 +832,7 @@ function(_scfa_dependencies)
     scfa_dependency_patches(freetype download
       freetype_2_15_0_scfa_oom.patch)
   endif()
-  if(SCFA_DEPENDENCIES_ONLY)
+  if(SCFA_DEPENDENCIES_ONLY OR SCFA_DEPENDENCIES_OF_ALL)
     # Not for Windows, as its download above.
     scfa_dependency_patches(FAudio download
       faudio_26_10_scfa_instance_count.patch)

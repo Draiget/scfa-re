@@ -22,7 +22,8 @@ on:
       - "docs/SWITCHES.md" # the switch names every build generates a header from
       - "docs/images/logo.png" # the launcher's logo, packed with the interface textures
       - "cmake/**"
-      - "dependencies/patches/**"
+      - "dependencies/**"
+      - ".gitmodules"
       - ".gitignore" # names what a build makes, which the last step looks at
       - "data/scfa/lua/**" # scfa_lua_tests loads the engine's Lua hooks from this folder (SCFA_HOOK_LUA_DIR)
       - "data/scfa/modules/lua/**" # and its Lua modules (launcher, room view, Griff, game interface)
@@ -66,6 +67,7 @@ jobs:
         with:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
+          restore-keys: deps-
       - run: cmake --preset linux-clang-x64-release-plain -DSCFA_LINUX_CLIENT=ON
       - run: cmake --build --preset linux-clang-x64-release-plain --target scfa_tests
       - run: ctest --test-dir build/linux-clang-x64-release-plain --output-on-failure --no-tests=error -j 4 --timeout 600

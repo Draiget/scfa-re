@@ -8,11 +8,11 @@ on:
     branches: [master]
     paths: &paths
       - ".github/actions/**"
-      - "CMakeLists.txt"
+      - "dependencies/**" # libraries of others, and the patches that the configure applies
+      - ".gitmodules"
       - "CMakePresets.json"
       - "cmake/**"
-      - "src/CMakeLists.txt"
-      - "tests/CMakeLists.txt"
+      - "**/CMakeLists.txt"
       - "tools/linux/toolchain.sh"
       - ".github/workflows/build-settings.yml"
   pull_request:
@@ -58,6 +58,7 @@ jobs:
         with:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
+          restore-keys: deps-
       - run: cmake -DWORK=tmp/build-settings -P cmake/ScfaCheckPresets.cmake
 
   macos:
@@ -75,6 +76,7 @@ jobs:
         with:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
+          restore-keys: deps-
       - run: cmake -DWORK=tmp/build-settings -P cmake/ScfaCheckPresets.cmake
 
   android:
@@ -91,4 +93,5 @@ jobs:
         with:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
+          restore-keys: deps-
       - run: cmake -DWORK=tmp/build-settings -DANDROID=ON -P cmake/ScfaCheckPresets.cmake

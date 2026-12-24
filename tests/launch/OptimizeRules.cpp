@@ -1502,4 +1502,85 @@ namespace
       "RD3DTextureResource"
     );
   }
+
+  /** The sources of these tests and the list of those that also run in a build that looks for wrong memory. */
+  const Texts& LaunchTests()
+  {
+    static const Texts texts = [] {
+      Texts all;
+      Read(all, "tests/launch", std::regex(R"(.*(\.cpp|CMakeLists\.txt))"));
+      return all;
+    }();
+    return texts;
+  }
+
+  /** ctest counts the program as one test, so a case that lost its name there would be missed by nobody. */
+  Breaches NativeCasesWithoutTheirNames(
+    const Texts& tests
+  )
+  {
+    constexpr const char* kList = "tests/launch/CMakeLists.txt";
+    constexpr const char* kUnseen = "the memory job no longer runs it, and stays green";
+    static const std::regex native(R"(/(CompileProgramTests|X87RegistersTests)\.cpp$)");
+    static const std::regex test(R"(\bTEST\(\s*(\w+),\s*(\w+)\s*\))");
+    static const std::regex name(R"(\n  (\w+\.\w+)(?=\n))");
+    Breaches breaches;
+    std::set<std::string> wanted{"OptimizeRules.EachPresetStopsAtAWarningOfCMake"}; // it reads CMakePresets.json
+    std::set<std::string> all;
+    std::set<std::string> listed;
+    for (const auto& [file, text] : tests) {
+      for (std::sregex_iterator it(text.begin(), text.end(), test), end; it != end; ++it) {
+        const std::string one = (*it)[1].str() + "." + (*it)[2].str();
+        all.insert(one);
+        if (std::regex_search(file, native)) {
+          wanted.insert(one);
+        }
+      }
+    }
+    if (const auto list = tests.find(kList); list != tests.end()) {
+      const std::size_t from = list->second.find("set(_scfa_native\n");
+      const std::string names =
+        from == std::string::npos ? "" : list->second.substr(from, list->second.find(")", from) - from);
+      for (std::sregex_iterator it(names.begin(), names.end(), name), end; it != end; ++it) {
+        listed.insert((*it)[1]);
+      }
+    }
+    for (const std::string& one : wanted) {
+      if (!listed.contains(one)) {
+        breaches.push_back({kList, 0, "_scfa_native leaves out " + one, kUnseen, "Add it there."});
+      }
+    }
+    for (const std::string& one : listed) {
+      if (!all.contains(one)) {
+        breaches.push_back(
+          {kList, 0, "_scfa_native names " + one + ", which is no test", kUnseen, "Write its new name."}
+        );
+      }
+    }
+    if (wanted.size() < 10) {
+      breaches.push_back({kList, 0, "this rule no longer sees the native cases", kUnseen, "Mend this rule."});
+    }
+    return breaches;
+  }
+
+  TEST(
+    OptimizeRules,
+    TheNativeCasesHaveTheirNames
+  )
+  {
+    const Breaches now = NativeCasesWithoutTheirNames(LaunchTests());
+    EXPECT_TRUE(now.empty()) << Tell(now);
+    constexpr const char* kList = "tests/launch/CMakeLists.txt";
+    const auto expect = [&](const char* file, const std::string& from, const std::string& to, const std::string& part) {
+      ExpectFound(NativeCasesWithoutTheirNames, Planted(LaunchTests(), file, from, to), kList, part);
+    };
+    expect(kList, "  X87Registers.AreRightOnceWritten\n", "", "leaves out X87Registers.AreRightOnceWritten");
+    expect(
+      "tests/launch/CompileProgramTests.cpp",
+      "AnotherCheckoutFindsTheObject",
+      "AnotherOne",
+      "leaves out CompileProgram.An"
+    );
+    expect(kList, "  OptimizeRules.EachPresetStopsAtAWarningOfCMake\n", "", "leaves out OptimizeRules.EachPreset");
+  }
 } // namespace

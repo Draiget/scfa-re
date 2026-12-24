@@ -82,8 +82,6 @@ env:
   # Jobs play for this long; plan.py packs shards to it, shard.py starts nothing that would not
   # end by then. A job may run 360 minutes in all.
   PLAY_MINUTES: ${{ inputs.job_minutes || '150' }}
-  # Part of the headless build's cache key: a new value rebuilds everything once.
-  BUILD_CACHE: "v2"
 
 jobs:
   build:
@@ -99,47 +97,16 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ needs.plan.outputs.sha }}
-      # The headless binary is cached by what it is built from: the git trees of the paths the
-      # build reads (the pinned toolchain makes the same sources the same binary). Commits that
-      # change only tools/, docs/ or .github/ reuse it. Bump BUILD_CACHE when the build steps change.
-      # The image is in the key too: a commit from before cmake/settings/tools.cmake is built in this workflow's own.
-      - id: sources
-        env:
-          IMAGE: ${{ needs.plan.outputs.linux-image }}
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          tree=$(git ls-tree HEAD CMakeLists.txt CMakePresets.json cmake data dependencies src tests tools/linux | sha256sum | cut -c1-20)
-          image=${IMAGE##*:} # the digest behind @sha256:
-          echo "key=headless-$BUILD_CACHE-${image:0:12}-$tree" >> "$GITHUB_OUTPUT"
-      - id: built
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: build/linux-clang-x64-release/headless
-          key: ${{ steps.sources.outputs.key }}
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       # The pinned toolchain (cmake/settings/tools.cmake): configure refuses another.
-      - if: steps.built.outputs.cache-hit != 'true'
-        run: bash tools/linux/toolchain.sh
-      - if: steps.built.outputs.cache-hit != 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - run: bash tools/linux/toolchain.sh
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
-      - if: steps.built.outputs.cache-hit != 'true'
-        run: cmake --preset linux-clang-x64-release
-      - if: steps.built.outputs.cache-hit != 'true'
-        run: cmake --build --preset linux-clang-x64-release --target headless
-      - if: steps.built.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: build/linux-clang-x64-release/headless
-          key: ${{ steps.sources.outputs.key }}
-      - env:
-          SHA: ${{ needs.plan.outputs.sha }}
-          REUSED: ${{ steps.built.outputs.cache-hit }}
-          KEY: ${{ steps.sources.outputs.key }}
-        run: |
-          what=$([ "$REUSED" = true ] && echo "Reused the build" || echo "Built")
-          echo "$what $KEY for $SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+          restore-keys: deps-
+      - run: cmake --preset linux-clang-x64-release
+      - run: cmake --build --preset linux-clang-x64-release --target headless
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: headless
