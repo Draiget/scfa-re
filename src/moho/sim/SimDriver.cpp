@@ -1107,8 +1107,12 @@ void CSimDriver::ExecuteDispatchStepLocked(
   // the display clock.
   gLeadSimSpeedEstimate.store(simRateEstimate, std::memory_order_relaxed);
   const int updatedSimRate = RATE_GameRateToSpeed(simRateEstimate);
-  if (updatedSimRate != mCurrentSimRate) {
-    mCurrentSimRate = updatedSimRate;
+  mCurrentSimRate = updatedSimRate;
+  // Added in our engine implementation (issue #720): the carried players this player hosts can't show the game faster
+  // than their own limit, so the speed reported for this player is the lower of the two.
+  const int reportedSimRate = std::min(updatedSimRate, mCarriedSpeedLimit.load(std::memory_order_relaxed));
+  if (reportedSimRate != mReportedSimRate) {
+    mReportedSimRate = reportedSimRate;
 
     // This is a measurement of how fast this client *can* run -- the debug
     // readout below calls it "max speed", and `SessionStartup` reports the same
@@ -1126,7 +1130,7 @@ void CSimDriver::ExecuteDispatchStepLocked(
     // min(runaway mGameSpeed, mSimRate's default 50) = 50, giving
     // `simRateScale` 100000 and 0.0010 ms per beat, which is why the sim ran
     // about eleven times real time.
-    mClientManager->BroadcastIntParam(updatedSimRate);
+    mClientManager->BroadcastIntParam(reportedSimRate);
   }
 }
 

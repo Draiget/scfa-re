@@ -282,7 +282,7 @@ jobs:
       - id: sources
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          tree=$(git ls-tree HEAD CMakeLists.txt CMakePresets.json cmake data dependencies src tests tools/linux | sha256sum | cut -c1-20)
+          tree=$(git ls-tree HEAD CMakeLists.txt CMakePresets.json cmake data dependencies src tests tools/linux tools/pgo | sha256sum | cut -c1-20)
           echo "key=headless-$BUILD_CACHE-$tree" >> "$GITHUB_OUTPUT"
       - id: built
         uses: actions/cache/restore@v6

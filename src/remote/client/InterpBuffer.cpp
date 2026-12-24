@@ -144,7 +144,8 @@ namespace scfa::remote::client
   }
 
   std::optional<SBeatStamp> CInterpBuffer::OnUnderrun(
-    const double now
+    const double now,
+    const bool mayMakeUp
   )
   {
     if (mLastRealBeat < 0) {
@@ -157,7 +158,7 @@ namespace scfa::remote::client
       ++mStats.underruns;
     }
     const std::int32_t ahead = wanted - mLastRealBeat;
-    if (mConfig.enabled && ahead >= 1 && ahead <= mConfig.synthBeats) {
+    if (mConfig.enabled && mayMakeUp && ahead >= 1 && ahead <= mConfig.synthBeats) {
       SBeatStamp stamp;
       stamp.kind = EBeatKind::Synthesized;
       stamp.beat = mLastRealBeat;

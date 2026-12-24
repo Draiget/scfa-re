@@ -5,16 +5,20 @@
 #include <algorithm>
 #include <array>
 
+#include "moho/render/lighting/ModernLighting.h"
 #include "moho/sim/CWldMap.h"
 
 namespace moho
 {
-  // Added in our engine implementation: what the sun's shadow leaves of open level ground's light (0..1 per colour), as
-  // the terrain shaders light it: the map's ambience and shadow fill against those with its sun.
+  // Added in our engine implementation: the factor the sun's shadow puts on the frame's colour of open level ground
+  // (0..1 per colour), as the terrain shaders light it: FAF's way, or the modern lighting's while that is on.
   [[nodiscard]] inline std::array<float, 3> GroundLightInShadow(
     const IWldTerrainRes& terrain
   )
   {
+    if (std::array<float, 3> modern{}; lighting::ModernGroundShadowFactor(terrain, modern)) {
+      return modern;
+    }
     moho::math::Vector3f direction = terrain.GetSunDirection();
     direction.Normalize();
     const float height = std::max(direction.Y(), 0.0f);

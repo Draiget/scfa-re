@@ -1,6 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
+#include <array>
+#include <atomic>
 #include <memory>
 
 #include "legacy/thread/Mutex.h"
@@ -382,6 +384,11 @@ namespace moho
     // is ejected doesn't end them. A source leaves the set when its own end is merged into the stream. Empty in every
     // other game.
     BVIntSet mCarriedSources;
+
+    // Added in our engine implementation (issue #720): the client that last spoke for each carried source in the merged
+    // stream, -1 before anyone did. The simulating player that serves a carried player speaks for it, so this says who
+    // serves whom, to every player. Read from any thread.
+    std::array<std::atomic<std::int8_t>, 256> mCarriedSpeaker;
 
     // Added in our engine implementation (issue #719): the source the local player's own messages go out under, as the
     // marshaller last announced it. `CarriedOrders` returns the stream to it.
