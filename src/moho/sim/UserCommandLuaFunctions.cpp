@@ -419,7 +419,7 @@ namespace
         if (unit->mUnitVarDat.mIsBusy) {
           continue;
         }
-        if (moho::GetUserUnitManagerQueueSize(unit->mManager) != 0) {
+        if (moho::GetUserUnitManagerQueueSize(unit->mManager) != 0 || unit->HoldsOrders()) {
           continue;
         }
       }

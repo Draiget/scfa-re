@@ -99,6 +99,11 @@ TEST(
   EXPECT_EQ(SeenPart(100, 10), 1);
   EXPECT_NEAR(SeenPart(100, 0), 0.9f, 1e-6f);
   EXPECT_NEAR(SeenPart(100, -100), 0.45f, 1e-6f);
+  using moho::griff::lasso::InSight;
+  EXPECT_TRUE(InSight(100, 100));
+  EXPECT_TRUE(InSight(100, 25));
+  EXPECT_FALSE(InSight(100, 11)) << "a scroll stops before the line to the place is cut";
+  EXPECT_FALSE(InSight(100, -50));
 }
 
 // What a finger does that draws a box: straight, around a corner, and back to make it smaller.

@@ -33,16 +33,26 @@ namespace
   constexpr std::chrono::seconds kRejoinSilenceSeconds{60};
   // The other stages report every second.
   constexpr std::chrono::seconds kRejoinReportingSilenceSeconds{20};
+
+  /// Another player who is still in the game.
+  [[nodiscard]] bool IsOtherPlayer(
+    const CClientManagerImpl& manager,
+    const CClientBase* const client
+  )
+  {
+    return client != nullptr && client != manager.mLocalClient && !client->mEjected && !client->mEjectPending;
+  }
 } // namespace
 
 std::uint64_t moho::PeerBuildMask() noexcept
 {
 #if SCFA_SERVER_MODE
   return PeerFeatureBit(EPeerFeature::ServerSession) | PeerFeatureBit(EPeerFeature::InstantAssist) |
-    PeerFeatureBit(EPeerFeature::SimFixRecord) | PeerFeatureBit(EPeerFeature::QueueOverReclaim);
+    PeerFeatureBit(EPeerFeature::SimFixRecord) | PeerFeatureBit(EPeerFeature::QueueOverReclaim) |
+    PeerFeatureBit(EPeerFeature::QueueOverDying);
 #else
   return PeerFeatureBit(EPeerFeature::InstantAssist) | PeerFeatureBit(EPeerFeature::SimFixRecord) |
-    PeerFeatureBit(EPeerFeature::QueueOverReclaim);
+    PeerFeatureBit(EPeerFeature::QueueOverReclaim) | PeerFeatureBit(EPeerFeature::QueueOverDying);
 #endif
 }
 
@@ -81,6 +91,8 @@ const char* moho::PeerFeatureName(
     return "Takeover";
   case EPeerFeature::CarriedPlayers:
     return "CarriedPlayers";
+  case EPeerFeature::QueueOverDying:
+    return "QueueOverDying";
   }
   return nullptr;
 }
@@ -190,10 +202,13 @@ void CPeerFeatures::Announce(
       }
     }
   }
+  const std::uint64_t mask = LocalMask(manager);
+  {
+    std::scoped_lock lock(manager.mLock);
+    mAnnouncedMask = mask;
+  }
   scfa::Logf(
-    "PEERS: announced features %016llx, build %s",
-    static_cast<unsigned long long>(LocalMask(manager)),
-    scfa::diag::BuildCommitShort()
+    "PEERS: announced features %016llx, build %s", static_cast<unsigned long long>(mask), scfa::diag::BuildCommitShort()
   );
 }
 
@@ -569,7 +584,14 @@ bool CPeerFeatures::EveryPlayerSupports(
   const EPeerFeature feature
 ) const
 {
-  return manager.mLocalClient != nullptr && EveryoneSupports(manager, feature);
+  if (manager.mLocalClient == nullptr || !EveryoneSupports(manager, feature)) {
+    return false;
+  }
+  // The others have it only once they know it of this client; one that kept silent would be the only one with it.
+  const bool announced = (mAnnouncedMask & PeerFeatureBit(feature)) != 0;
+  return announced || std::ranges::none_of(manager.mClients, [&manager](const CClientBase* const client) {
+    return IsOtherPlayer(manager, client);
+  });
 }
 
 bool CPeerFeatures::EveryoneSupports(
@@ -581,7 +603,7 @@ bool CPeerFeatures::EveryoneSupports(
     return false;
   }
   for (const CClientBase* const client : manager.mClients) {
-    if (client == nullptr || client == manager.mLocalClient || client->mEjected || client->mEjectPending) {
+    if (!IsOtherPlayer(manager, client)) {
       continue;
     }
     // Issue #725: a seat being admitted has said nothing yet; its player announces before its first beat.

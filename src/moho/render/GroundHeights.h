@@ -25,6 +25,9 @@ namespace moho
   public:
     [[nodiscard]] static GroundHeights& Get();
 
+    /** The world units between the samples a copy of this field has: 1, more for a field too large to pack whole. */
+    [[nodiscard]] static std::int32_t StrideFor(const CHeightField& field) noexcept;
+
     /** Uploads the field when it is another one or its ground moved (at most twice a second); false without one. */
     bool Upload(scfa::gal::Device& device, CHeightField& field);
 
