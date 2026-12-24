@@ -16144,10 +16144,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "table"
+     "type": "table",
+     "text": "`state`, `message`, `nick` and `channels` (a list of names)"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -16160,13 +16161,17 @@
    "arguments": [],
    "returns": [
     {
-     "type": "bool"
+     "name": "ok",
+     "type": "boolean",
+     "text": "true when it worked"
     },
     {
-     "type": "string"
+     "name": "why",
+     "type": "string",
+     "text": "the reason when it did not"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/LauncherUpdates.cpp"
   },
   {
@@ -16241,10 +16246,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "table"
+     "type": "table",
+     "text": "`state`, `step`, `message`, `key` and `result` (the init file to start on)"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/LauncherUpdates.cpp"
   },
   {
@@ -16257,13 +16263,17 @@
    "arguments": [],
    "returns": [
     {
-     "type": "bool"
+     "name": "ok",
+     "type": "boolean",
+     "text": "true when it worked"
     },
     {
-     "type": "string"
+     "name": "why",
+     "type": "string",
+     "text": "the reason when it did not"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/LauncherUpdates.cpp"
   },
   {
@@ -16276,10 +16286,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "table"
+     "type": "table",
+     "text": "`state`, `step`, `message`, `result` (`'current <version>'` or `'staged <version>'`), and what this start applied: `applied`, `applyRefused`"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/LauncherUpdates.cpp"
   },
   {
@@ -16324,21 +16335,22 @@
     {
      "name": "options",
      "type": "table",
-     "fields": [
-      "kind",
-      "review"
-     ]
+     "text": "`kind` and `review` (the review's id)"
     }
    ],
    "returns": [
     {
-     "type": "number"
+     "name": "id",
+     "type": "number",
+     "text": "the job's number for `FafLibrary_Job`; nil when the request can't be made"
     },
     {
-     "type": "string"
+     "name": "why",
+     "type": "string",
+     "text": "the reason when `id` is nil"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/LauncherLibrary.cpp"
   },
   {
@@ -16380,10 +16392,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "table"
+     "type": "table",
+     "text": "a list of `{ kind, name, received, total, waiting, retryIn }`"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/LauncherLibrary.cpp"
   },
   {
@@ -16396,10 +16409,12 @@
    "arguments": [],
    "returns": [
     {
-     "type": "number"
+     "name": "id",
+     "type": "number",
+     "text": "the job's number; `FafLibrary_Job(id).data` has the answer once it is done"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/LauncherLibrary.cpp"
   },
   {
@@ -16413,20 +16428,22 @@
     {
      "name": "options",
      "type": "table",
-     "fields": [
-      "name"
-     ]
+     "text": "`name`: a generated map's name, which holds its settings"
     }
    ],
    "returns": [
     {
-     "type": "number|nil"
+     "name": "id",
+     "type": "number",
+     "text": "the job's number for `FafLibrary_Job`; nil when the request can't be made"
     },
     {
-     "type": "string"
+     "name": "why",
+     "type": "string",
+     "text": "the reason when `id` is nil"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/LauncherLibrary.cpp"
   },
   {
@@ -16463,19 +16480,17 @@
     {
      "name": "options",
      "type": "table",
-     "fields": [
-      "url",
-      "name",
-      "forGame"
-     ]
+     "text": "`url` (on FAF's content server), `name` and `forGame`"
     }
    ],
    "returns": [
     {
-     "type": "number"
+     "name": "id",
+     "type": "number",
+     "text": "the job's number for `FafLibrary_Job`; nil with a reason when the address is not FAF's"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/LauncherLibrary.cpp"
   },
   {
@@ -16489,20 +16504,17 @@
     {
      "name": "options",
      "type": "table",
-     "fields": [
-      "url",
-      "uid",
-      "name",
-      "forGame"
-     ]
+     "text": "`url` (on FAF's content server), `uid`, `name` and `forGame`"
     }
    ],
    "returns": [
     {
-     "type": "number"
+     "name": "id",
+     "type": "number",
+     "text": "the job's number for `FafLibrary_Job`; nil with a reason when the address is not FAF's"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/LauncherLibrary.cpp"
   },
   {
@@ -16538,10 +16550,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "table"
+     "type": "table",
+     "text": "a list of `{ path, file, source, size, time }`"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/LauncherLibrary.cpp"
   },
   {
@@ -16606,10 +16619,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "string"
+     "type": "string",
+     "text": "the folder's path on disk"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/LauncherLibrary.cpp"
   },
   {
@@ -16622,10 +16636,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "bool"
+     "type": "boolean",
+     "text": "true when there were new pictures to make readable"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/LauncherLibrary.cpp"
   },
   {
@@ -16639,19 +16654,17 @@
     {
      "name": "options",
      "type": "table",
-     "fields": [
-      "page",
-      "categories",
-      "list"
-     ]
+     "text": "`page`, `categories` and `list`"
     }
    ],
    "returns": [
     {
-     "type": "number"
+     "name": "id",
+     "type": "number",
+     "text": "the job's number; `FafLibrary_Job(id).data` has the answer once it is done"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/LauncherLibrary.cpp"
   },
   {
@@ -16693,10 +16706,12 @@
    "arguments": [],
    "returns": [
     {
-     "type": "number"
+     "name": "id",
+     "type": "number",
+     "text": "the job's number; `FafLibrary_Job(id).data` has the answer once it is done"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/LauncherLibrary.cpp"
   },
   {
@@ -16826,24 +16841,22 @@
     {
      "name": "options",
      "type": "table",
-     "fields": [
-      "reporter",
-      "player",
-      "text",
-      "game",
-      "time"
-     ]
+     "text": "`reporter`, `player`, `text`, `game` and `time`"
     }
    ],
    "returns": [
     {
-     "type": "number"
+     "name": "id",
+     "type": "number",
+     "text": "the job's number for `FafLibrary_Job`; nil when the request can't be made"
     },
     {
-     "type": "string"
+     "name": "why",
+     "type": "string",
+     "text": "the reason when `id` is nil"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/LauncherLibrary.cpp"
   },
   {
@@ -16857,25 +16870,22 @@
     {
      "name": "options",
      "type": "table",
-     "fields": [
-      "kind",
-      "subject",
-      "review",
-      "player",
-      "score",
-      "text"
-     ]
+     "text": "`kind`, `subject`, `review` (an existing review's id), `player`, `score` and `text`"
     }
    ],
    "returns": [
     {
-     "type": "number"
+     "name": "id",
+     "type": "number",
+     "text": "the job's number for `FafLibrary_Job`; nil when the request can't be made"
     },
     {
-     "type": "string"
+     "name": "why",
+     "type": "string",
+     "text": "the reason when `id` is nil"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/LauncherLibrary.cpp"
   },
   {
@@ -16936,10 +16946,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "table"
+     "type": "table",
+     "text": "the list of mods, given once; nil without any"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/LauncherLibrary.cpp"
   },
   {
@@ -16982,22 +16993,22 @@
     {
      "name": "options",
      "type": "table",
-     "fields": [
-      "kind",
-      "folder",
-      "ranked"
-     ]
+     "text": "`kind` (`'map'` or `'mod'`), `folder` and `ranked`"
     }
    ],
    "returns": [
     {
-     "type": "number"
+     "name": "id",
+     "type": "number",
+     "text": "the job's number for `FafLibrary_Job`; nil when the request can't be made"
     },
     {
-     "type": "string"
+     "name": "why",
+     "type": "string",
+     "text": "the reason when `id` is nil"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/LauncherLibrary.cpp"
   },
   {
@@ -17051,10 +17062,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "number"
+     "type": "number",
+     "text": "seconds since 1970, UTC"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/LauncherLibrary.cpp"
   },
   {
@@ -17096,13 +17108,17 @@
    "arguments": [],
    "returns": [
     {
-     "type": "bool"
+     "name": "ok",
+     "type": "boolean",
+     "text": "true when it worked"
     },
     {
-     "type": "string"
+     "name": "why",
+     "type": "string",
+     "text": "the reason when it did not"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -17127,10 +17143,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "table"
+     "type": "table",
+     "text": "the friends and foes; online ones with `login`, `country`, `clan` and rating, the others by id"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -17207,10 +17224,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "bool"
+     "type": "boolean",
+     "text": "true once the first list has come"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -17223,10 +17241,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "table"
+     "type": "table",
+     "text": "the games, each with its `mods`, `teams` and `players`"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -17240,27 +17259,23 @@
     {
      "name": "options",
      "type": "table",
-     "fields": [
-      "title",
-      "map",
-      "mod",
-      "password",
-      "visibility",
-      "ratingMin",
-      "ratingMax",
-      "enforceRating"
-     ]
+     "text": "`title`, `map`, `mod`, `password`, `visibility`, `ratingMin`, `ratingMax` and `enforceRating`"
     }
    ],
    "returns": [
     {
-     "type": "bool"
+     "name": "ok",
+     "type": "boolean",
+     "text": "true when it worked"
     },
     {
-     "type": "string"
+     "name": "why",
+     "type": "string",
+     "text": "the reason when it did not"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
+   "example": "local ok, why = FafOnline_Host({ title = 'Seton 4v4', map = 'scmp_009', mod = 'faf', visibility = 'public' })\nif not ok then\n    ShowNotice(why)\nend",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -17274,25 +17289,22 @@
     {
      "name": "options",
      "type": "table",
-     "fields": [
-      "name",
-      "map",
-      "scenario",
-      "seats",
-      "code",
-      "port"
-     ]
+     "text": "`name`, `map`, `scenario`, `seats`, `code` and `port`"
     }
    ],
    "returns": [
     {
-     "type": "bool"
+     "name": "ok",
+     "type": "boolean",
+     "text": "true when it worked"
     },
     {
-     "type": "string"
+     "name": "why",
+     "type": "string",
+     "text": "the reason when it did not"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -17305,10 +17317,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "table"
+     "type": "table",
+     "text": "`running`, `status`, `listed` and `joining`; nil when the player hosts none"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -17458,10 +17471,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "table"
+     "type": "table",
+     "text": "`owner`, `members` and `invites`"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -17590,13 +17604,17 @@
    "arguments": [],
    "returns": [
     {
-     "type": "bool"
+     "name": "ok",
+     "type": "boolean",
+     "text": "true when it worked"
     },
     {
-     "type": "string"
+     "name": "why",
+     "type": "string",
+     "text": "the reason when it did not"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -17702,10 +17720,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "table"
+     "type": "table",
+     "text": "the queues, and which of them this player searches in"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -17718,10 +17737,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "bool"
+     "type": "boolean",
+     "text": "true when the game should go back to its own files"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -17733,18 +17753,24 @@
    "since": "2026.11.016",
    "arguments": [
     {
-     "type": "table"
+     "name": "options",
+     "type": "table",
+     "text": "what game to ask for"
     }
    ],
    "returns": [
     {
-     "type": "bool"
+     "name": "ok",
+     "type": "boolean",
+     "text": "true when it worked"
     },
     {
-     "type": "string"
+     "name": "why",
+     "type": "string",
+     "text": "the reason when it did not"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -17821,10 +17847,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "bool"
+     "type": "boolean",
+     "text": "true when a new connection was started"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -17837,13 +17864,17 @@
    "arguments": [],
    "returns": [
     {
-     "type": "bool"
+     "name": "ok",
+     "type": "boolean",
+     "text": "true when it worked"
     },
     {
-     "type": "string"
+     "name": "why",
+     "type": "string",
+     "text": "the reason when it did not"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -17856,10 +17887,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "string"
+     "type": "string",
+     "text": "the init file's path; nil on the game's own files"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -17906,10 +17938,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "table"
+     "type": "table",
+     "text": "`name`, `title` and the list of servers, each with the account its kept sign-in is for"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -17922,10 +17955,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "table"
+     "type": "table",
+     "text": "a list of games"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -17938,10 +17972,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "table"
+     "type": "table",
+     "text": "the request and its state; nil without one"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -18122,10 +18157,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "table"
+     "type": "table",
+     "text": "`friends` and `foes`, each a table with the player ids as keys"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -18138,10 +18174,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "table"
+     "type": "table",
+     "text": "`signIn`, `login`, `lobby`, `server`, `match`, `matchGame`, `matchMessage`, `notice`, `loadedMod` and more"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -18166,10 +18203,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "string|nil"
+     "type": "string | nil",
+     "text": "the game's uid, given once; nil without a click"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -18182,10 +18220,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "table"
+     "type": "table",
+     "text": "the action `FafOnline_RestartOn` was given, once; nil without one"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -19464,45 +19503,52 @@
     {
      "name": "middleX",
      "type": "number",
-     "text": "the selection's middle on the screen"
+     "text": "the selection's middle on the screen, x"
     },
     {
      "name": "middleY",
-     "type": "number"
+     "type": "number",
+     "text": "the selection's middle, y"
     },
     {
      "name": "left",
      "type": "number",
-     "text": "the edges of the selection's units on the screen"
+     "text": "the left edge of the selection's units on the screen"
     },
     {
      "name": "top",
-     "type": "number"
+     "type": "number",
+     "text": "their top edge"
     },
     {
      "name": "right",
-     "type": "number"
+     "type": "number",
+     "text": "their right edge"
     },
     {
      "name": "bottom",
-     "type": "number"
+     "type": "number",
+     "text": "their bottom edge"
     },
     {
      "name": "viewLeft",
      "type": "number",
-     "text": "the edges of the map's view"
+     "text": "the left edge of the map's view"
     },
     {
      "name": "viewTop",
-     "type": "number"
+     "type": "number",
+     "text": "its top edge"
     },
     {
      "name": "viewRight",
-     "type": "number"
+     "type": "number",
+     "text": "its right edge"
     },
     {
      "name": "viewBottom",
-     "type": "number"
+     "type": "number",
+     "text": "its bottom edge"
     }
    ],
    "returns": [],
@@ -19700,15 +19746,18 @@
    "returns": [
     {
      "name": "looks",
-     "type": "number"
+     "type": "number",
+     "text": "how the rail's two buttons look (idle, held or lit) and which other buttons a finger is on, as bits"
     },
     {
      "name": "undo",
-     "type": "number"
+     "type": "number",
+     "text": "the undo button's state: none, offered, or waiting for its undo"
     },
     {
      "name": "undoLeft",
-     "type": "number"
+     "type": "number",
+     "text": "the part of the undo's time that is left"
     }
    ],
    "signature": "notes",
@@ -19725,23 +19774,27 @@
     {
      "name": "left",
      "type": "number",
-     "text": "the edges of each piece griffhud.lua drew, in turn"
+     "text": "the left edge of a piece `griffhud.lua` drew"
     },
     {
      "name": "top",
-     "type": "number"
+     "type": "number",
+     "text": "its top edge"
     },
     {
      "name": "right",
-     "type": "number"
+     "type": "number",
+     "text": "its right edge"
     },
     {
      "name": "bottom",
-     "type": "number"
+     "type": "number",
+     "text": "its bottom edge"
     },
     {
      "name": "aside",
-     "type": "number"
+     "type": "number",
+     "text": "whether the piece stepped aside because something the player opened lies over it"
     },
     {
      "name": "...",
@@ -19765,15 +19818,17 @@
     {
      "name": "x",
      "type": "number",
-     "text": "where FAF draws the waypoint"
+     "text": "where FAF draws the waypoint, x"
     },
     {
      "name": "y",
-     "type": "number"
+     "type": "number",
+     "text": "its height"
     },
     {
      "name": "z",
-     "type": "number"
+     "type": "number",
+     "text": "its z"
     },
     {
      "name": "hovered",
@@ -19795,23 +19850,27 @@
     {
      "name": "left",
      "type": "number",
-     "text": "the edges of what the player opened, four numbers for each"
+     "text": "the left edge of something the player opened"
     },
     {
      "name": "top",
-     "type": "number"
+     "type": "number",
+     "text": "its top edge"
     },
     {
      "name": "right",
-     "type": "number"
+     "type": "number",
+     "text": "its right edge"
     },
     {
      "name": "bottom",
-     "type": "number"
+     "type": "number",
+     "text": "its bottom edge"
     },
     {
      "name": "...",
-     "type": "number"
+     "type": "number",
+     "text": "the same four numbers for each further one"
     }
    ],
    "returns": [],
@@ -19940,15 +19999,17 @@
     {
      "name": "x",
      "type": "number",
-     "text": "the order's place on the map"
+     "text": "the order's place on the map, x"
     },
     {
      "name": "y",
-     "type": "number"
+     "type": "number",
+     "text": "its height"
     },
     {
      "name": "z",
-     "type": "number"
+     "type": "number",
+     "text": "its z"
     },
     {
      "name": "units",
@@ -21394,10 +21455,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "table"
+     "type": "table",
+     "text": "`net_Graph`'s level and the numbers of the game's kind: beats and waits in a lockstep game, view buffer, lanes and prediction in a server game"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/NetDetailsLua.cpp"
   },
   {
@@ -21410,10 +21472,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "table"
+     "type": "table",
+     "text": "the session's mode, who runs the links, and each link with its numbers"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/NetDetailsLua.cpp"
   },
   {
@@ -21536,10 +21599,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "table"
+     "type": "table",
+     "text": "`running`, `stopped`, `port`, `pin`, `phone`, `sent`, `filesSent`, `total`, `files`, `announcing` and `addresses`"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/LauncherPhoneShare.cpp"
   },
   {
@@ -21639,10 +21703,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "string"
+     "type": "string",
+     "text": "`'windows'`, `'linux'`, `'macos'` or `'android'`"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/LauncherProfile.cpp"
   },
   {
@@ -21962,10 +22027,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "bool"
+     "type": "boolean",
+     "text": "true when the measurement started"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/headless/SimProbeLua.cpp"
   },
   {
@@ -21978,10 +22044,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "table"
+     "type": "table",
+     "text": "`running`, `step`, `steps`, `elapsed`, `finished`, `outcome`, `curve` and `stale`"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/headless/SimProbeLua.cpp"
   },
   {
@@ -21994,10 +22061,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "bool"
+     "type": "boolean",
+     "text": "true while a prediction is being made"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/headless/SimProbeLua.cpp"
   },
   {
@@ -22278,10 +22346,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "bool"
+     "type": "boolean",
+     "text": "true when `ui_GraphBars` is on"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/ui/UiArtLua.cpp"
   },
   {
@@ -22340,10 +22409,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "bool"
+     "type": "boolean",
+     "text": "true when `ui_NativeLayout` is on"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/ui/UiLayoutLua.cpp"
   },
   {
@@ -22404,10 +22474,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "bool"
+     "type": "boolean",
+     "text": "true when shape layers are drawn"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/ui/UiArtLua.cpp"
   },
   {
@@ -22520,10 +22591,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "table"
+     "type": "table",
+     "text": "`tag`, `ok` and `message`, given once; nil without an install"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/LauncherUpdates.cpp"
   },
   {
@@ -22559,10 +22631,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "table"
+     "type": "table",
+     "text": "`state`, `step`, `message`, `key` (the release's tag), `received` and `total`"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/LauncherUpdates.cpp"
   },
   {
@@ -22575,10 +22648,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "table"
+     "type": "table",
+     "text": "this build's package, its folder, `canInstall` and why not"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/app/LauncherUpdates.cpp"
   },
   {
@@ -24712,10 +24786,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "bool"
+     "type": "boolean",
+     "text": "true when child controls are clipped to this control's bounds"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/ui/CMauiControl.cpp"
   },
   {
@@ -24862,10 +24937,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "bool"
+     "type": "boolean",
+     "text": "true while a transition of this control runs"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/ui/UiTransitionLua.cpp"
   },
   {
@@ -26311,10 +26387,11 @@
    "arguments": [],
    "returns": [
     {
-     "type": "number"
+     "type": "number",
+     "text": "the text's scale"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
    "file": "src/moho/ui/CMauiText.cpp"
   },
   {

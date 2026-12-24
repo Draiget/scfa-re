@@ -520,16 +520,16 @@
   "user||Griff_Box": {
    "arguments": [
     {"name": "count", "type": "number", "text": "how many units are selected; 0 when none"},
-    {"name": "middleX", "type": "number", "text": "the selection's middle on the screen"},
-    {"name": "middleY", "type": "number"},
-    {"name": "left", "type": "number", "text": "the edges of the selection's units on the screen"},
-    {"name": "top", "type": "number"},
-    {"name": "right", "type": "number"},
-    {"name": "bottom", "type": "number"},
-    {"name": "viewLeft", "type": "number", "text": "the edges of the map's view"},
-    {"name": "viewTop", "type": "number"},
-    {"name": "viewRight", "type": "number"},
-    {"name": "viewBottom", "type": "number"}
+    {"name": "middleX", "type": "number", "text": "the selection's middle on the screen, x"},
+    {"name": "middleY", "type": "number", "text": "the selection's middle, y"},
+    {"name": "left", "type": "number", "text": "the left edge of the selection's units on the screen"},
+    {"name": "top", "type": "number", "text": "their top edge"},
+    {"name": "right", "type": "number", "text": "their right edge"},
+    {"name": "bottom", "type": "number", "text": "their bottom edge"},
+    {"name": "viewLeft", "type": "number", "text": "the left edge of the map's view"},
+    {"name": "viewTop", "type": "number", "text": "its top edge"},
+    {"name": "viewRight", "type": "number", "text": "its right edge"},
+    {"name": "viewBottom", "type": "number", "text": "its bottom edge"}
    ]
   },
   "user||Griff_Draft": {
@@ -571,36 +571,36 @@
   },
   "user||Griff_Hud": {
    "returns": [
-    {"name": "looks", "type": "number"},
-    {"name": "undo", "type": "number"},
-    {"name": "undoLeft", "type": "number"}
+    {"name": "looks", "type": "number", "text": "how the rail's two buttons look (idle, held or lit) and which other buttons a finger is on, as bits"},
+    {"name": "undo", "type": "number", "text": "the undo button's state: none, offered, or waiting for its undo"},
+    {"name": "undoLeft", "type": "number", "text": "the part of the undo's time that is left"}
    ]
   },
   "user||Griff_HudPlaces": {
    "arguments": [
-    {"name": "left", "type": "number", "text": "the edges of each piece griffhud.lua drew, in turn"},
-    {"name": "top", "type": "number"},
-    {"name": "right", "type": "number"},
-    {"name": "bottom", "type": "number"},
-    {"name": "aside", "type": "number"},
+    {"name": "left", "type": "number", "text": "the left edge of a piece `griffhud.lua` drew"},
+    {"name": "top", "type": "number", "text": "its top edge"},
+    {"name": "right", "type": "number", "text": "its right edge"},
+    {"name": "bottom", "type": "number", "text": "its bottom edge"},
+    {"name": "aside", "type": "number", "text": "whether the piece stepped aside because something the player opened lies over it"},
     {"name": "...", "type": "number", "text": "the same five numbers for each further piece"}
    ]
   },
   "user||Griff_Marked": {
    "returns": [
-    {"name": "x", "type": "number", "text": "where FAF draws the waypoint"},
-    {"name": "y", "type": "number"},
-    {"name": "z", "type": "number"},
+    {"name": "x", "type": "number", "text": "where FAF draws the waypoint, x"},
+    {"name": "y", "type": "number", "text": "its height"},
+    {"name": "z", "type": "number", "text": "its z"},
     {"name": "hovered", "type": "boolean", "text": "whether FAF's cursor hovers it"}
    ]
   },
   "user||Griff_Opened": {
    "arguments": [
-    {"name": "left", "type": "number", "text": "the edges of what the player opened, four numbers for each"},
-    {"name": "top", "type": "number"},
-    {"name": "right", "type": "number"},
-    {"name": "bottom", "type": "number"},
-    {"name": "...", "type": "number"}
+    {"name": "left", "type": "number", "text": "the left edge of something the player opened"},
+    {"name": "top", "type": "number", "text": "its top edge"},
+    {"name": "right", "type": "number", "text": "its right edge"},
+    {"name": "bottom", "type": "number", "text": "its bottom edge"},
+    {"name": "...", "type": "number", "text": "the same four numbers for each further one"}
    ]
   },
   "user||Griff_Ordered": {
@@ -637,9 +637,9 @@
   },
   "user||Griff_Waypoint": {
    "arguments": [
-    {"name": "x", "type": "number", "text": "the order's place on the map"},
-    {"name": "y", "type": "number"},
-    {"name": "z", "type": "number"},
+    {"name": "x", "type": "number", "text": "the order's place on the map, x"},
+    {"name": "y", "type": "number", "text": "its height"},
+    {"name": "z", "type": "number", "text": "its z"},
     {"name": "units", "type": "number", "text": "how many units have the order"}
    ],
    "returns": [
@@ -1168,6 +1168,348 @@
    "returns": [
     {"name": "ok", "type": "boolean", "text": "true when it worked"},
     {"name": "why", "type": "string", "text": "the reason when it did not"}
+   ]
+  },
+  "user||FafChat_Status": {
+   "returns": [
+    {"type": "table", "text": "`state`, `message`, `nick` and `channels` (a list of names)"}
+   ]
+  },
+  "user||FafGameFiles_ApplyNow": {
+   "returns": [
+    {"name": "ok", "type": "boolean", "text": "true when it worked"},
+    {"name": "why", "type": "string", "text": "the reason when it did not"}
+   ]
+  },
+  "user||FafGameFiles_State": {
+   "returns": [
+    {"type": "table", "text": "`state`, `step`, `message`, `key` and `result` (the init file to start on)"}
+   ]
+  },
+  "user||FafGameFiles_Update": {
+   "returns": [
+    {"name": "ok", "type": "boolean", "text": "true when it worked"},
+    {"name": "why", "type": "string", "text": "the reason when it did not"}
+   ]
+  },
+  "user||FafGameFiles_UpdateState": {
+   "returns": [
+    {"type": "table", "text": "`state`, `step`, `message`, `result` (`'current <version>'` or `'staged <version>'`), and what this start applied: `applied`, `applyRefused`"}
+   ]
+  },
+  "user||FafLibrary_DeleteReview": {
+   "arguments": [
+    {"name": "options", "type": "table", "text": "`kind` and `review` (the review's id)"}
+   ],
+   "returns": [
+    {"name": "id", "type": "number", "text": "the job's number for `FafLibrary_Job`; nil when the request can't be made"},
+    {"name": "why", "type": "string", "text": "the reason when `id` is nil"}
+   ]
+  },
+  "user||FafLibrary_Downloads": {
+   "returns": [
+    {"type": "table", "text": "a list of `{ kind, name, received, total, waiting, retryIn }`"}
+   ]
+  },
+  "user||FafLibrary_Events": {
+   "returns": [
+    {"name": "id", "type": "number", "text": "the job's number; `FafLibrary_Job(id).data` has the answer once it is done"}
+   ]
+  },
+  "user||FafLibrary_GenerateMap": {
+   "arguments": [
+    {"name": "options", "type": "table", "text": "`name`: a generated map's name, which holds its settings"}
+   ],
+   "returns": [
+    {"name": "id", "type": "number", "text": "the job's number for `FafLibrary_Job`; nil when the request can't be made"},
+    {"name": "why", "type": "string", "text": "the reason when `id` is nil"}
+   ]
+  },
+  "user||FafLibrary_InstallMap": {
+   "arguments": [
+    {"name": "options", "type": "table", "text": "`url` (on FAF's content server), `name` and `forGame`"}
+   ],
+   "returns": [
+    {"name": "id", "type": "number", "text": "the job's number for `FafLibrary_Job`; nil with a reason when the address is not FAF's"}
+   ]
+  },
+  "user||FafLibrary_InstallMod": {
+   "arguments": [
+    {"name": "options", "type": "table", "text": "`url` (on FAF's content server), `uid`, `name` and `forGame`"}
+   ],
+   "returns": [
+    {"name": "id", "type": "number", "text": "the job's number for `FafLibrary_Job`; nil with a reason when the address is not FAF's"}
+   ]
+  },
+  "user||FafLibrary_LocalReplays": {
+   "returns": [
+    {"type": "table", "text": "a list of `{ path, file, source, size, time }`"}
+   ]
+  },
+  "user||FafLibrary_ModsFolder": {
+   "returns": [
+    {"type": "string", "text": "the folder's path on disk"}
+   ]
+  },
+  "user||FafLibrary_MountThumbnails": {
+   "returns": [
+    {"type": "boolean", "text": "true when there were new pictures to make readable"}
+   ]
+  },
+  "user||FafLibrary_News": {
+   "arguments": [
+    {"name": "options", "type": "table", "text": "`page`, `categories` and `list`"}
+   ],
+   "returns": [
+    {"name": "id", "type": "number", "text": "the job's number; `FafLibrary_Job(id).data` has the answer once it is done"}
+   ]
+  },
+  "user||FafLibrary_Releases": {
+   "returns": [
+    {"name": "id", "type": "number", "text": "the job's number; `FafLibrary_Job(id).data` has the answer once it is done"}
+   ]
+  },
+  "user||FafLibrary_Report": {
+   "arguments": [
+    {"name": "options", "type": "table", "text": "`reporter`, `player`, `text`, `game` and `time`"}
+   ],
+   "returns": [
+    {"name": "id", "type": "number", "text": "the job's number for `FafLibrary_Job`; nil when the request can't be made"},
+    {"name": "why", "type": "string", "text": "the reason when `id` is nil"}
+   ]
+  },
+  "user||FafLibrary_SaveReview": {
+   "arguments": [
+    {"name": "options", "type": "table", "text": "`kind`, `subject`, `review` (an existing review's id), `player`, `score` and `text`"}
+   ],
+   "returns": [
+    {"name": "id", "type": "number", "text": "the job's number for `FafLibrary_Job`; nil when the request can't be made"},
+    {"name": "why", "type": "string", "text": "the reason when `id` is nil"}
+   ]
+  },
+  "user||FafLibrary_TakeSharedMods": {
+   "returns": [
+    {"type": "table", "text": "the list of mods, given once; nil without any"}
+   ]
+  },
+  "user||FafLibrary_Upload": {
+   "arguments": [
+    {"name": "options", "type": "table", "text": "`kind` (`'map'` or `'mod'`), `folder` and `ranked`"}
+   ],
+   "returns": [
+    {"name": "id", "type": "number", "text": "the job's number for `FafLibrary_Job`; nil when the request can't be made"},
+    {"name": "why", "type": "string", "text": "the reason when `id` is nil"}
+   ]
+  },
+  "user||FafLibrary_UtcNow": {
+   "returns": [
+    {"type": "number", "text": "seconds since 1970, UTC"}
+   ]
+  },
+  "user||FafOnline_CancelServerRequest": {
+   "returns": [
+    {"name": "ok", "type": "boolean", "text": "true when it worked"},
+    {"name": "why", "type": "string", "text": "the reason when it did not"}
+   ]
+  },
+  "user||FafOnline_Contacts": {
+   "returns": [
+    {"type": "table", "text": "the friends and foes; online ones with `login`, `country`, `clan` and rating, the others by id"}
+   ]
+  },
+  "user||FafOnline_GameListReady": {
+   "returns": [
+    {"type": "boolean", "text": "true once the first list has come"}
+   ]
+  },
+  "user||FafOnline_Games": {
+   "returns": [
+    {"type": "table", "text": "the games, each with its `mods`, `teams` and `players`"}
+   ]
+  },
+  "user||FafOnline_Host": {
+   "arguments": [
+    {"name": "options", "type": "table", "text": "`title`, `map`, `mod`, `password`, `visibility`, `ratingMin`, `ratingMax` and `enforceRating`"}
+   ],
+   "returns": [
+    {"name": "ok", "type": "boolean", "text": "true when it worked"},
+    {"name": "why", "type": "string", "text": "the reason when it did not"}
+   ],
+   "example": "local ok, why = FafOnline_Host({ title = 'Seton 4v4', map = 'scmp_009', mod = 'faf', visibility = 'public' })\nif not ok then\n    ShowNotice(why)\nend"
+  },
+  "user||FafOnline_HostServerGame": {
+   "arguments": [
+    {"name": "options", "type": "table", "text": "`name`, `map`, `scenario`, `seats`, `code` and `port`"}
+   ],
+   "returns": [
+    {"name": "ok", "type": "boolean", "text": "true when it worked"},
+    {"name": "why", "type": "string", "text": "the reason when it did not"}
+   ]
+  },
+  "user||FafOnline_HostedGame": {
+   "returns": [
+    {"type": "table", "text": "`running`, `status`, `listed` and `joining`; nil when the player hosts none"}
+   ]
+  },
+  "user||FafOnline_Party": {
+   "returns": [
+    {"type": "table", "text": "`owner`, `members` and `invites`"}
+   ]
+  },
+  "user||FafOnline_PartyLeave": {
+   "returns": [
+    {"name": "ok", "type": "boolean", "text": "true when it worked"},
+    {"name": "why", "type": "string", "text": "the reason when it did not"}
+   ]
+  },
+  "user||FafOnline_Queues": {
+   "returns": [
+    {"type": "table", "text": "the queues, and which of them this player searches in"}
+   ]
+  },
+  "user||FafOnline_ReplayFilesDone": {
+   "returns": [
+    {"type": "boolean", "text": "true when the game should go back to its own files"}
+   ]
+  },
+  "user||FafOnline_RequestServerGame": {
+   "arguments": [
+    {"name": "options", "type": "table", "text": "what game to ask for"}
+   ],
+   "returns": [
+    {"name": "ok", "type": "boolean", "text": "true when it worked"},
+    {"name": "why", "type": "string", "text": "the reason when it did not"}
+   ]
+  },
+  "user||FafOnline_RetryLobby": {
+   "returns": [
+    {"type": "boolean", "text": "true when a new connection was started"}
+   ]
+  },
+  "user||FafOnline_ReturnFromReplayFiles": {
+   "returns": [
+    {"name": "ok", "type": "boolean", "text": "true when it worked"},
+    {"name": "why", "type": "string", "text": "the reason when it did not"}
+   ]
+  },
+  "user||FafOnline_ReturnInit": {
+   "returns": [
+    {"type": "string", "text": "the init file's path; nil on the game's own files"}
+   ]
+  },
+  "user||FafOnline_Server": {
+   "returns": [
+    {"type": "table", "text": "`name`, `title` and the list of servers, each with the account its kept sign-in is for"}
+   ]
+  },
+  "user||FafOnline_ServerGames": {
+   "returns": [
+    {"type": "table", "text": "a list of games"}
+   ]
+  },
+  "user||FafOnline_ServerRequest": {
+   "returns": [
+    {"type": "table", "text": "the request and its state; nil without one"}
+   ]
+  },
+  "user||FafOnline_Social": {
+   "returns": [
+    {"type": "table", "text": "`friends` and `foes`, each a table with the player ids as keys"}
+   ]
+  },
+  "user||FafOnline_Status": {
+   "returns": [
+    {"type": "table", "text": "`signIn`, `login`, `lobby`, `server`, `match`, `matchGame`, `matchMessage`, `notice`, `loadedMod` and more"}
+   ]
+  },
+  "user||FafOnline_TakeDiscordJoin": {
+   "returns": [
+    {"type": "string | nil", "text": "the game's uid, given once; nil without a click"}
+   ]
+  },
+  "user||FafOnline_TakeResume": {
+   "returns": [
+    {"type": "table", "text": "the action `FafOnline_RestartOn` was given, once; nil without one"}
+   ]
+  },
+  "user||ScfaNet_Graph": {
+   "returns": [
+    {"type": "table", "text": "`net_Graph`'s level and the numbers of the game's kind: beats and waits in a lockstep game, view buffer, lanes and prediction in a server game"}
+   ]
+  },
+  "user||ScfaNet_Links": {
+   "returns": [
+    {"type": "table", "text": "the session's mode, who runs the links, and each link with its numbers"}
+   ]
+  },
+  "user||ScfaPhoneShare_State": {
+   "returns": [
+    {"type": "table", "text": "`running`, `stopped`, `port`, `pin`, `phone`, `sent`, `filesSent`, `total`, `files`, `announcing` and `addresses`"}
+   ]
+  },
+  "user||ScfaProfile_Platform": {
+   "returns": [
+    {"type": "string", "text": "`'windows'`, `'linux'`, `'macos'` or `'android'`"}
+   ]
+  },
+  "user||ScfaSimProbe_Start": {
+   "returns": [
+    {"type": "boolean", "text": "true when the measurement started"}
+   ]
+  },
+  "user||ScfaSimProbe_State": {
+   "returns": [
+    {"type": "table", "text": "`running`, `step`, `steps`, `elapsed`, `finished`, `outcome`, `curve` and `stale`"}
+   ]
+  },
+  "user||ScfaSimSpeed_Busy": {
+   "returns": [
+    {"type": "boolean", "text": "true while a prediction is being made"}
+   ]
+  },
+  "user||ScfaUi_GraphBars": {
+   "returns": [
+    {"type": "boolean", "text": "true when `ui_GraphBars` is on"}
+   ]
+  },
+  "user||ScfaUi_NativeLayout": {
+   "returns": [
+    {"type": "boolean", "text": "true when `ui_NativeLayout` is on"}
+   ]
+  },
+  "user||ScfaUi_ShapesActive": {
+   "returns": [
+    {"type": "boolean", "text": "true when shape layers are drawn"}
+   ]
+  },
+  "user||ScfaUpdate_LastResult": {
+   "returns": [
+    {"type": "table", "text": "`tag`, `ok` and `message`, given once; nil without an install"}
+   ]
+  },
+  "user||ScfaUpdate_State": {
+   "returns": [
+    {"type": "table", "text": "`state`, `step`, `message`, `key` (the release's tag), `received` and `total`"}
+   ]
+  },
+  "user||ScfaUpdate_System": {
+   "returns": [
+    {"type": "table", "text": "this build's package, its folder, `canInstall` and why not"}
+   ]
+  },
+  "user|CMauiControl|GetClip": {
+   "returns": [
+    {"type": "boolean", "text": "true when child controls are clipped to this control's bounds"}
+   ]
+  },
+  "user|CMauiControl|IsTransitioning": {
+   "returns": [
+    {"type": "boolean", "text": "true while a transition of this control runs"}
+   ]
+  },
+  "user|CMauiText|GetTextScale": {
+   "returns": [
+    {"type": "number", "text": "the text's scale"}
    ]
   }
  }

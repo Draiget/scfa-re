@@ -76,4 +76,4 @@ string ScfaProfile_Platform()
 
 **Returns**
 
-1. `string`
+1. `string`: `'windows'`, `'linux'`, `'macos'` or `'android'`

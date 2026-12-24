@@ -43,16 +43,16 @@ The selection's units on the screen, for Griff's handle, and the map's view; cou
 **Arguments**
 
 1. `number` **count**: how many units are selected; 0 when none
-2. `number` **middleX**: the selection's middle on the screen
-3. `number` **middleY**
-4. `number` **left**: the edges of the selection's units on the screen
-5. `number` **top**
-6. `number` **right**
-7. `number` **bottom**
-8. `number` **viewLeft**: the edges of the map's view
-9. `number` **viewTop**
-10. `number` **viewRight**
-11. `number` **viewBottom**
+2. `number` **middleX**: the selection's middle on the screen, x
+3. `number` **middleY**: the selection's middle, y
+4. `number` **left**: the left edge of the selection's units on the screen
+5. `number` **top**: their top edge
+6. `number` **right**: their right edge
+7. `number` **bottom**: their bottom edge
+8. `number` **viewLeft**: the left edge of the map's view
+9. `number` **viewTop**: its top edge
+10. `number` **viewRight**: its right edge
+11. `number` **viewBottom**: its bottom edge
 
 ## Griff_Draft
 
@@ -188,9 +188,9 @@ How the touch layer has Griff's rail, undo button and draft's tick and cross: lo
 
 **Returns**
 
-1. `number` **looks**
-2. `number` **undo**
-3. `number` **undoLeft**
+1. `number` **looks**: how the rail's two buttons look (idle, held or lit) and which other buttons a finger is on, as bits
+2. `number` **undo**: the undo button's state: none, offered, or waiting for its undo
+3. `number` **undoLeft**: the part of the undo's time that is left
 
 ## Griff_HudPlaces
 
@@ -204,11 +204,11 @@ Where griffhud.lua drew Box, Plus, the undo's button, the draft's tick and cross
 
 **Arguments**
 
-1. `number` **left**: the edges of each piece griffhud.lua drew, in turn
-2. `number` **top**
-3. `number` **right**
-4. `number` **bottom**
-5. `number` **aside**
+1. `number` **left**: the left edge of a piece `griffhud.lua` drew
+2. `number` **top**: its top edge
+3. `number` **right**: its right edge
+4. `number` **bottom**: its bottom edge
+5. `number` **aside**: whether the piece stepped aside because something the player opened lies over it
 6. `number` **...**: the same five numbers for each further piece
 
 ## Griff_Marked
@@ -223,9 +223,9 @@ The waypoint a resting finger marked for deletion: x, y, z where FAF draws it, a
 
 **Returns**
 
-1. `number` **x**: where FAF draws the waypoint
-2. `number` **y**
-3. `number` **z**
+1. `number` **x**: where FAF draws the waypoint, x
+2. `number` **y**: its height
+3. `number` **z**: its z
 4. `boolean` **hovered**: whether FAF's cursor hovers it
 
 ## Griff_Opened
@@ -240,11 +240,11 @@ What the player opened of FAF's that shows, which Griff's pieces step aside from
 
 **Arguments**
 
-1. `number` **left**: the edges of what the player opened, four numbers for each
-2. `number` **top**
-3. `number` **right**
-4. `number` **bottom**
-5. `number` **...**
+1. `number` **left**: the left edge of something the player opened
+2. `number` **top**: its top edge
+3. `number` **right**: its right edge
+4. `number` **bottom**: its bottom edge
+5. `number` **...**: the same four numbers for each further one
 
 ## Griff_Ordered
 
@@ -334,9 +334,9 @@ As FAF's command graph draws an order of so many units at this world place on th
 
 **Arguments**
 
-1. `number` **x**: the order's place on the map
-2. `number` **y**
-3. `number` **z**
+1. `number` **x**: the order's place on the map, x
+2. `number` **y**: its height
+3. `number` **z**: its z
 4. `number` **units**: how many units have the order
 
 **Returns**

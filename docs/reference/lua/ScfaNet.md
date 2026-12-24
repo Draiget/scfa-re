@@ -16,7 +16,7 @@ The net graph's numbers now: net_Graph's level, and the lockstep driver's beats 
 
 **Returns**
 
-1. `table`
+1. `table`: `net_Graph`'s level and the numbers of the game's kind: beats and waits in a lockstep game, view buffer, lanes and prediction in a server game
 
 ## ScfaNet_Links
 
@@ -30,7 +30,7 @@ How this game's players are linked: the session's mode, who runs the links, and 
 
 **Returns**
 
-1. `table`
+1. `table`: the session's mode, who runs the links, and each link with its numbers
 
 ## ScfaNet_PeerStyle
 

@@ -7,7 +7,7 @@
 ## CMauiControl:GetClip
 
 ```lua
-bool CMauiControl:GetClip()
+boolean CMauiControl:GetClip()
 ```
 
 *Interface · since next release · [source](../../../src/moho/ui/CMauiControl.cpp)*
@@ -16,12 +16,12 @@ Return whether child controls are clipped to this control's bounds
 
 **Returns**
 
-1. `bool`
+1. `boolean`: true when child controls are clipped to this control's bounds
 
 ## CMauiControl:IsTransitioning
 
 ```lua
-bool CMauiControl:IsTransitioning()
+boolean CMauiControl:IsTransitioning()
 ```
 
 *Interface · since next release · [source](../../../src/moho/ui/UiTransitionLua.cpp)*
@@ -30,7 +30,7 @@ Whether a transition of this control runs
 
 **Returns**
 
-1. `bool`
+1. `boolean`: true while a transition of this control runs
 
 ## CMauiControl:SetClip
 

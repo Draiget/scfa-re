@@ -155,4 +155,4 @@ The chat's state, nick and channels.
 
 **Returns**
 
-1. `table`
+1. `table`: `state`, `message`, `nick` and `channels` (a list of names)

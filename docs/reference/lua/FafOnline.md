@@ -26,7 +26,7 @@ The address of the picture FAF gave a player and its tip; nothing without.
 ## FafOnline_CancelServerRequest
 
 ```lua
-bool, string FafOnline_CancelServerRequest()
+boolean, string FafOnline_CancelServerRequest()
 ```
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/OnlineLauncher.cpp)*
@@ -35,8 +35,8 @@ Cancels the player's request for a game on our servers.
 
 **Returns**
 
-1. `bool`
-2. `string`
+1. `boolean` **ok**: true when it worked
+2. `string` **why**: the reason when it did not
 
 ## FafOnline_CancelSignIn
 
@@ -60,7 +60,7 @@ Friends and foes: online ones with login, country, clan and rating, others by id
 
 **Returns**
 
-1. `table`
+1. `table`: the friends and foes; online ones with `login`, `country`, `clan` and rating, the others by id
 
 ## FafOnline_DesktopNotice
 
@@ -109,7 +109,7 @@ Drops a finished request once shown.
 ## FafOnline_GameListReady
 
 ```lua
-bool FafOnline_GameListReady()
+boolean FafOnline_GameListReady()
 ```
 
 *Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
@@ -118,7 +118,7 @@ Whether FAF's lobby has supplied the first game list, even an empty one.
 
 **Returns**
 
-1. `bool`
+1. `boolean`: true once the first list has come
 
 ## FafOnline_Games
 
@@ -132,14 +132,12 @@ Open and running games. With open and a revision, returns changed open games or 
 
 **Returns**
 
-1. `table`
+1. `table`: the games, each with its `mods`, `teams` and `players`
 
 ## FafOnline_Host
 
 ```lua
-bool, string FafOnline_Host(
-    {title=, map=, mod=, password=, visibility=, ratingMin=, ratingMax=, enforceRating=}
-)
+boolean, string FafOnline_Host( table options )
 ```
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/OnlineLauncher.cpp)*
@@ -148,12 +146,21 @@ Hosts a P2P game on FAF.
 
 **Arguments**
 
-1. `table` **options** with the fields `title`, `map`, `mod`, `password`, `visibility`, `ratingMin`, `ratingMax`, `enforceRating`
+1. `table` **options**: `title`, `map`, `mod`, `password`, `visibility`, `ratingMin`, `ratingMax` and `enforceRating`
 
 **Returns**
 
-1. `bool`
-2. `string`
+1. `boolean` **ok**: true when it worked
+2. `string` **why**: the reason when it did not
+
+**Example**
+
+```lua
+local ok, why = FafOnline_Host({ title = 'Seton 4v4', map = 'scmp_009', mod = 'faf', visibility = 'public' })
+if not ok then
+    ShowNotice(why)
+end
+```
 
 ## FafOnline_HostedGame
 
@@ -167,12 +174,12 @@ The game this player hosts (running, status, listed, joining), or nil.
 
 **Returns**
 
-1. `table`
+1. `table`: `running`, `status`, `listed` and `joining`; nil when the player hosts none
 
 ## FafOnline_HostServerGame
 
 ```lua
-bool, string FafOnline_HostServerGame( {name=, map=, scenario=, seats=, code=, port=} )
+boolean, string FafOnline_HostServerGame( table options )
 ```
 
 *Interface · since 2026.12.004 · [source](../../../src/moho/app/OnlineLauncher.cpp)*
@@ -181,12 +188,12 @@ Hosts a game on a server this game starts, listed on the master server.
 
 **Arguments**
 
-1. `table` **options** with the fields `name`, `map`, `scenario`, `seats`, `code`, `port`
+1. `table` **options**: `name`, `map`, `scenario`, `seats`, `code` and `port`
 
 **Returns**
 
-1. `bool`
-2. `string`
+1. `boolean` **ok**: true when it worked
+2. `string` **why**: the reason when it did not
 
 ## FafOnline_Join
 
@@ -293,7 +300,7 @@ This player's matchmaker party: owner, members, invites.
 
 **Returns**
 
-1. `table`
+1. `table`: `owner`, `members` and `invites`
 
 ## FafOnline_PartyAccept
 
@@ -374,7 +381,7 @@ The party's owner removes a member.
 ## FafOnline_PartyLeave
 
 ```lua
-bool, string FafOnline_PartyLeave()
+boolean, string FafOnline_PartyLeave()
 ```
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/OnlineLauncher.cpp)*
@@ -383,8 +390,8 @@ Leaves the matchmaker party.
 
 **Returns**
 
-1. `bool`
-2. `string`
+1. `boolean` **ok**: true when it worked
+2. `string` **why**: the reason when it did not
 
 ## FafOnline_Player
 
@@ -463,12 +470,12 @@ FAF's matchmaker queues and this player's search.
 
 **Returns**
 
-1. `table`
+1. `table`: the queues, and which of them this player searches in
 
 ## FafOnline_ReplayFilesDone
 
 ```lua
-bool FafOnline_ReplayFilesDone()
+boolean FafOnline_ReplayFilesDone()
 ```
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/OnlineLauncher.cpp)*
@@ -477,12 +484,12 @@ On a replay's own game files: the replay is over (or there is none), so the game
 
 **Returns**
 
-1. `bool`
+1. `boolean`: true when the game should go back to its own files
 
 ## FafOnline_RequestServerGame
 
 ```lua
-bool, string FafOnline_RequestServerGame( table )
+boolean, string FafOnline_RequestServerGame( table options )
 ```
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/OnlineLauncher.cpp)*
@@ -491,12 +498,12 @@ Asks our control service for a game the player hosts.
 
 **Arguments**
 
-1. `table`
+1. `table` **options**: what game to ask for
 
 **Returns**
 
-1. `bool`
-2. `string`
+1. `boolean` **ok**: true when it worked
+2. `string` **why**: the reason when it did not
 
 ## FafOnline_RestartGame
 
@@ -540,7 +547,7 @@ Starts the game again on that featured mod's files, with the action for the new 
 ## FafOnline_RetryLobby
 
 ```lua
-bool FafOnline_RetryLobby()
+boolean FafOnline_RetryLobby()
 ```
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/OnlineLauncher.cpp)*
@@ -549,12 +556,12 @@ Connects to FAF's lobby again now, when the connection failed.
 
 **Returns**
 
-1. `bool`
+1. `boolean`: true when a new connection was started
 
 ## FafOnline_ReturnFromReplayFiles
 
 ```lua
-bool, string FafOnline_ReturnFromReplayFiles()
+boolean, string FafOnline_ReturnFromReplayFiles()
 ```
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/OnlineLauncher.cpp)*
@@ -563,8 +570,8 @@ On a replay's own game files: starts the game again on the files it was first st
 
 **Returns**
 
-1. `bool`
-2. `string`
+1. `boolean` **ok**: true when it worked
+2. `string` **why**: the reason when it did not
 
 ## FafOnline_ReturnInit
 
@@ -578,7 +585,7 @@ On a replay's own game files, the init file the game goes back to; else nil.
 
 **Returns**
 
-1. `string`
+1. `string`: the init file's path; nil on the game's own files
 
 ## FafOnline_Search
 
@@ -612,7 +619,7 @@ The FAF server played on (name, title) and the servers there are, each with the 
 
 **Returns**
 
-1. `table`
+1. `table`: `name`, `title` and the list of servers, each with the account its kept sign-in is for
 
 ## FafOnline_ServerGames
 
@@ -626,7 +633,7 @@ The games on our servers, from the control services in control-services.txt.
 
 **Returns**
 
-1. `table`
+1. `table`: a list of games
 
 ## FafOnline_ServerRequest
 
@@ -640,7 +647,7 @@ The player's request for a game on our servers, or nil.
 
 **Returns**
 
-1. `table`
+1. `table`: the request and its state; nil without one
 
 ## FafOnline_SetFactions
 
@@ -761,7 +768,7 @@ The player's FAF friends and foes: {friends = {[id] = true}, foes = {...}}.
 
 **Returns**
 
-1. `table`
+1. `table`: `friends` and `foes`, each a table with the player ids as keys
 
 ## FafOnline_Status
 
@@ -775,7 +782,7 @@ The in-game launcher's FAF sign-in, lobby and match state. Absent on the origina
 
 **Returns**
 
-1. `table`
+1. `table`: `signIn`, `login`, `lobby`, `server`, `match`, `matchGame`, `matchMessage`, `notice`, `loadedMod` and more
 
 ## FafOnline_StopHostedGame
 
@@ -790,7 +797,7 @@ Takes the hosted game off the list and ends its server.
 ## FafOnline_TakeDiscordJoin
 
 ```lua
-string|nil FafOnline_TakeDiscordJoin()
+string | nil FafOnline_TakeDiscordJoin()
 ```
 
 *Interface · since 2026.12.004 · [source](../../../src/moho/app/OnlineLauncher.cpp)*
@@ -799,7 +806,7 @@ The FAF game (uid) a friend's Join click in Discord asked for, once.
 
 **Returns**
 
-1. `string|nil`
+1. `string | nil`: the game's uid, given once; nil without a click
 
 ## FafOnline_TakeResume
 
@@ -813,4 +820,4 @@ What to do after a restart on another featured mod (once), or nil.
 
 **Returns**
 
-1. `table`
+1. `table`: the action `FafOnline_RestartOn` was given, once; nil without one

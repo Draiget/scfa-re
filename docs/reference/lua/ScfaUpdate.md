@@ -35,7 +35,7 @@ The last install by setup ({tag, ok, message}) once, or nil.
 
 **Returns**
 
-1. `table`
+1. `table`: `tag`, `ok` and `message`, given once; nil without an install
 
 ## ScfaUpdate_Start
 
@@ -67,7 +67,7 @@ The update download: state, step, message, key (tag), received, total.
 
 **Returns**
 
-1. `table`
+1. `table`: `state`, `step`, `message`, `key` (the release's tag), `received` and `total`
 
 ## ScfaUpdate_System
 
@@ -81,4 +81,4 @@ This build's package, its folder, canInstall and why not.
 
 **Returns**
 
-1. `table`
+1. `table`: this build's package, its folder, `canInstall` and why not

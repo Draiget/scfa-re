@@ -7,7 +7,7 @@
 ## FafGameFiles_ApplyNow
 
 ```lua
-bool, string FafGameFiles_ApplyNow()
+boolean, string FafGameFiles_ApplyNow()
 ```
 
 *Interface · since 2026.12.001 · [source](../../../src/moho/app/LauncherUpdates.cpp)*
@@ -16,8 +16,8 @@ Puts the staged FAF game files into place and mounts them, no restart (no game r
 
 **Returns**
 
-1. `bool`
-2. `string`
+1. `boolean` **ok**: true when it worked
+2. `string` **why**: the reason when it did not
 
 ## FafGameFiles_Prepare
 
@@ -70,12 +70,12 @@ The game files download: state, step, message, key, result (init file).
 
 **Returns**
 
-1. `table`
+1. `table`: `state`, `step`, `message`, `key` and `result` (the init file to start on)
 
 ## FafGameFiles_Update
 
 ```lua
-bool, string FafGameFiles_Update()
+boolean, string FafGameFiles_Update()
 ```
 
 *Interface · since 2026.12.001 · [source](../../../src/moho/app/LauncherUpdates.cpp)*
@@ -84,8 +84,8 @@ Stages FAF's latest game files for the next start (FafGameFiles_UpdateState).
 
 **Returns**
 
-1. `bool`
-2. `string`
+1. `boolean` **ok**: true when it worked
+2. `string` **why**: the reason when it did not
 
 ## FafGameFiles_UpdateState
 
@@ -99,4 +99,4 @@ The latest game files check: state, step, message, result ('current <version>' o
 
 **Returns**
 
-1. `table`
+1. `table`: `state`, `step`, `message`, `result` (`'current <version>'` or `'staged <version>'`), and what this start applied: `applied`, `applyRefused`

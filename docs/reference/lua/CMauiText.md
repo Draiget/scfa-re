@@ -14,7 +14,7 @@ number CMauiText:GetTextScale()
 
 **Returns**
 
-1. `number`
+1. `number`: the text's scale
 
 ## CMauiText:SetEllipsis
 

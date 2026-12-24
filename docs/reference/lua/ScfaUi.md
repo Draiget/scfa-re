@@ -147,7 +147,7 @@ Calls control's OnFrame only when a control ScfaUi_Edges read changed or was sho
 ## ScfaUi_GraphBars
 
 ```lua
-bool ScfaUi_GraphBars()
+boolean ScfaUi_GraphBars()
 ```
 
 *Interface · since next release · [source](../../../src/moho/ui/UiArtLua.cpp)*
@@ -156,7 +156,7 @@ Whether ui_GraphBars is on: the net graph draws its bars as one GPU shape list p
 
 **Returns**
 
-1. `bool`
+1. `boolean`: true when `ui_GraphBars` is on
 
 ## ScfaUi_Icon
 
@@ -196,7 +196,7 @@ icon:SetTexture(ScfaUi_Icon(check, 24, 'ff8fd3ff', 1.8))
 ## ScfaUi_NativeLayout
 
 ```lua
-bool ScfaUi_NativeLayout()
+boolean ScfaUi_NativeLayout()
 ```
 
 *Interface · since next release · [source](../../../src/moho/ui/UiLayoutLua.cpp)*
@@ -205,7 +205,7 @@ Whether ui.lua solves the layout of its builds in the engine (ui_NativeLayout).
 
 **Returns**
 
-1. `bool`
+1. `boolean`: true when `ui_NativeLayout` is on
 
 ## ScfaUi_QuietFrames
 
@@ -228,7 +228,7 @@ Whether ui_QuietFrames leaves out calls now; wake = true counts a change only Lu
 ## ScfaUi_ShapesActive
 
 ```lua
-bool ScfaUi_ShapesActive()
+boolean ScfaUi_ShapesActive()
 ```
 
 *Interface · since next release · [source](../../../src/moho/ui/UiArtLua.cpp)*
@@ -237,7 +237,7 @@ Whether Bitmap:SetShapes layers are drawn on this renderer; without it a bitmap 
 
 **Returns**
 
-1. `bool`
+1. `boolean`: true when shape layers are drawn
 
 ## ScfaUi_ShapeScale
 

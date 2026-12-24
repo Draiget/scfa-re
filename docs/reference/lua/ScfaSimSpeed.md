@@ -7,7 +7,7 @@
 ## ScfaSimSpeed_Busy
 
 ```lua
-bool ScfaSimSpeed_Busy()
+boolean ScfaSimSpeed_Busy()
 ```
 
 *Interface · since next release · [source](../../../src/headless/SimProbeLua.cpp)*
@@ -16,7 +16,7 @@ A sim-speed prediction is being made; ask ScfaSimSpeed_Predict again when it is 
 
 **Returns**
 
-1. `bool`
+1. `boolean`: true while a prediction is being made
 
 ## ScfaSimSpeed_NoteGame
 

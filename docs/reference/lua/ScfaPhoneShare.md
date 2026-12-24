@@ -68,7 +68,7 @@ table ScfaPhoneShare_State()
 
 **Returns**
 
-1. `table`
+1. `table`: `running`, `stopped`, `port`, `pin`, `phone`, `sent`, `filesSent`, `total`, `files`, `announcing` and `addresses`
 
 ## ScfaPhoneShare_Stop
 
