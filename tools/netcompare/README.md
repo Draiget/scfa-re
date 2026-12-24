@@ -37,7 +37,8 @@ A condition (`profiles.py`) is set on the home connection, both ways (netem for 
 ## Building and running
 
 ```bash
-# Linux build with the live lockstep player (headless links src/netlink only with this switch):
+# Linux build with the live lockstep player (headless links src/netlink only with this switch).
+# By hand: no command builds these programs without the game.
 cmake --preset linux-clang-x64-release -DSCFA_HEADLESS_LIVE=ON
 cmake --build --preset linux-clang-x64-release --target server headless scfa_server_probe
 docker build -t scfa-netlab:22.04 tools/netcompare          # FROM scfa-linux:22.04 (tools/linux/Dockerfile)

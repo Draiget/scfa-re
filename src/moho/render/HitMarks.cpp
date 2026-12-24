@@ -164,7 +164,9 @@ namespace moho
 
   HitMarks& HitMarks::Get()
   {
-    static HitMarks sMarks;
+    // Never destroyed: at the program's end that would wait for the thread that lists the craters' neighbours, which on
+    // Windows cannot end any more once exit() runs.
+    [[clang::no_destroy]] static HitMarks sMarks;
     return sMarks;
   }
 

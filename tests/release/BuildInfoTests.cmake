@@ -22,7 +22,7 @@ endfunction()
 # Runs the build step; `rc` is 0 when it went through.
 function(build_info expect rc)
   execute_process(COMMAND "${CMAKE_COMMAND}" "-DSCFA_SOURCE_DIR=${_repo}" "-DSCFA_OUT=${_out}" -DSCFA_ARCH=x64
-      -DSCFA_CONFIG=Release "-DSCFA_EXPECT_VERSION=${expect}" -P "${SCFA_ROOT}/cmake/ScfaBuildInfo.cmake"
+      -DSCFA_CONFIG=Release "-DSCFA_EXPECT_VERSION=${expect}" ${development} -P "${SCFA_ROOT}/cmake/ScfaBuildInfo.cmake"
     RESULT_VARIABLE _rc OUTPUT_QUIET ERROR_VARIABLE _error)
   set(${rc} "${_rc}" PARENT_SCOPE)
   set(build_error "${_error}" PARENT_SCOPE)
@@ -71,6 +71,11 @@ build_info("2026.11.017" _rc)
 if(_rc EQUAL 0)
   message(SEND_ERROR "a build that reports another release went through")
 endif()
+
+# `scfa build dev` on the commit of a release: the game would take it for one, and on Windows its own data for the folder's.
+set(development -DSCFA_DEVELOPMENT=ON)
+check("a build for development, on a release's commit" "2026\\.11\\.016-[0-9a-f]+" "0,0,0,0" 0)
+unset(development)
 
 # The release job's refreshed files lie here, outside the tracked ones.
 file(WRITE "${_repo}/build/fa-lua-refreshed/manifest.txt" "two\n")
