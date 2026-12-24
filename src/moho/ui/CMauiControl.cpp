@@ -2208,6 +2208,9 @@ void moho::CMauiControl::Render()
       if (ui_DepthDirtyVerify) {
         // the check: every shown control read as the full walk reads it; none may differ from the refresh above
         for (CMauiControl* const control : *shown) {
+          if (control->IsHidden()) {
+            continue;
+          }
           if (const float depth = control->Layout(kLayoutDepth); depth != control->mDepth) {
             SCFA_PROFILE_COUNT("ui.depth.missed", 1);
             if (gDepthMissedWarnings < 20) {
@@ -2224,6 +2227,9 @@ void moho::CMauiControl::Render()
         clean->uncached.clear();
       }
       for (CMauiControl* const control : *shown) {
+        if (control->IsHidden()) {
+          continue; // drawn while its hide transition runs: its depth stays, as the walk leaves a hidden control's
+        }
         const std::uint64_t uncachedBefore = gLayoutUncachedReads;
         if (RefreshDepthLaneForControl(control)) {
           depthChanged = true;
@@ -2895,7 +2901,8 @@ namespace moho
       list.generation = gShownGeneration;
       list.controls.clear();
       for (CMauiControl* const* cursor = begin; cursor != end; ++cursor) {
-        if (*cursor != nullptr && !(*cursor)->IsHidden()) {
+        // a control drawn while its hide transition runs is hidden already, and still on screen
+        if (*cursor != nullptr && (!(*cursor)->IsHidden() || (*cursor)->mLeaving)) {
           list.controls.push_back(*cursor);
         }
       }

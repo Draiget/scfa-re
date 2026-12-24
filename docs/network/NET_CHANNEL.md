@@ -1,6 +1,6 @@
 # Net channel
 
-`src/remote/net` is the transport the dedicated server will speak to its clients, and that links between two of our engines will use (issue #240). It is the plan's D1 design (`.plans/dedicated-server/PLAN.md` §7.1): UDP datagrams carrying a reliable ordered stream and unreliable messages, with acks, resends, keepalives, statistics and authenticated encryption. No third-party networking library; the only external piece is Monocypher for the encryption.
+`src/remote/net` is the transport the dedicated server will speak to its clients, and that links between two of our engines will use (issue #240). It is built on UDP datagrams carrying a reliable ordered stream and unreliable messages, with acks, resends, keepalives, statistics and authenticated encryption. No third-party networking library; the only external piece is Monocypher for the encryption.
 
 The library does no I/O and reads no clock. Its owner passes each arriving datagram to `NetChannel::Receive` with the time, calls `NetChannel::Poll` with the time to collect the datagrams to send, and moves them over any carrier (a UDP socket on the server, the game's own link between peers). Times are microseconds on one monotonic clock of the owner's choice. That keeps the channel deterministic: the tests drive two channels over a simulated link and get the same result on every platform.
 
@@ -10,7 +10,7 @@ It is a static library, `scfa_netchannel`, with no engine dependency, built in e
 scfa test release -R remote_netchannel
 ```
 
-## Datagram (WP10.2, #141)
+## Datagram (#141)
 
 At most 1,200 bytes: a 16-byte header, then chunks, then (once encrypted) a 16-byte tag. All integers are little-endian; varints are LEB128.
 
@@ -31,13 +31,13 @@ Chunks:
 | 2 unreliable | varint length, bytes | one unreliable message |
 | 3 acks | varint block count (1 to 16), then per block: varint (header ack − block top), 4 bytes of bits (bit i: sequence top − i received) | acks for a burst larger than the header's 33 sequences |
 
-The plan's header (§7.1) also lists the acknowledged frame id and, every N ticks, an 8-byte frame hash. Both belong to the snapshot lane (WP10.4, WPR.30) and will travel in its own chunk type, so datagrams without a snapshot (commands, acks, keepalives) don't carry them. The reliable stream's state is the offsets in its chunks.
+The acknowledged frame id and, every N ticks, an 8-byte frame hash are not in this header. Both belong to the snapshot lane and will travel in its own chunk type, so datagrams without a snapshot (commands, acks, keepalives) don't carry them. The reliable stream's state is the offsets in its chunks.
 
-Per datagram the overhead is 32 bytes of channel (header and tag) plus 28 of IP and UDP, 60 in all with encryption. The plan's traffic model (§7.2) counts 44, without the tag.
+Per datagram the overhead is 32 bytes of channel (header and tag) plus 28 of IP and UDP, 60 in all with encryption. Without the tag it is 44.
 
 The receiver keeps the last 1,024 sequences: a sequence seen before is dropped as a duplicate or replay, one older than the window as too old. A datagram is authenticated and fully parsed before anything is recorded, so a broken or forged datagram changes no state. A datagram that acks a sequence the channel never sent is malformed.
 
-## Reliable stream (WP10.3, #142)
+## Reliable stream (#142)
 
 Messages are laid end to end in one byte stream per direction, each a varint length and its bytes, so a message of any size (up to `maxMessageSize`, 16 MiB by default) spans as many datagrams as it needs. The sender keeps every byte until a datagram carrying it is acked. When a datagram is counted lost, its ranges go back on the queue minus whatever another datagram already delivered, and a resend may cut the stream differently from the first send. Lost ranges go out before new bytes, and new bytes only while the bytes past the peer's acked prefix stay within `maxReliableInFlight` (256 KiB).
 
@@ -47,21 +47,30 @@ Redundant messages (`SendRedundant`, chunk type 4: varint lane sequence, varint 
 
 Unreliable messages fit one datagram each (`MaxUnreliableSize()`, 1,181 bytes without encryption), go out before reliable bytes, are never resent, and arrive at most once.
 
-## Acks, loss and RTT (WP10.8, #147)
+## Acks, loss and RTT (#147)
 
 - An ack goes out within `ackDelayUs` (10 ms) of an arrival when nothing else is sent, and at once after a gap, a late arrival, or 4 unanswered datagrams. Ack-only datagrams are not acked back.
 - A datagram counts as lost when one sent `lossThreshold` (3) later is acked, when it is older than 9/8 RTT and a later one is acked, or when it is older than the retransmission timeout. A late ack takes the loss back (`spuriousLosses`) and widens the reordering allowance: the count to the distance seen (up to 64), the time by 1/8 RTT (up to 2 RTT). Paths that reorder then stop causing resends.
 - RTT comes from the newest acked datagram, less the delay the peer reports (up to `maxAckDelayUs`, 25 ms), smoothed as RFC 6298 does. The retransmission timeout is SRTT + max(4 × RTTVAR, 1 ms) + `maxAckDelayUs`, kept within 50 ms to 2 s, and doubles for each timeout in a row (up to 64×) until something is acked, so a dead link is not flooded.
 - A keepalive goes out when no ack-eliciting datagram was sent for `keepaliveIntervalUs` (250 ms), so an idle link keeps measuring RTT and both ends keep hearing each other.
-- The channel times out when nothing arrives for `timeoutUs` (10 s). `State()` turns `TimedOut`, sending and receiving stop, and the server's disconnect handling (WP3.5) reads that. `SinceLastReceivedUs()` gives the silence so far.
+- The channel times out when nothing arrives for `timeoutUs` (10 s). `State()` turns `TimedOut`, sending and receiving stop, and the server's disconnect handling reads that. `SinceLastReceivedUs()` gives the silence so far.
 
-`Stats()` reports datagrams and bytes each way; ack-only datagrams and keepalives sent; duplicates, too-old, malformed and unauthenticated datagrams dropped; datagrams acked, lost and spuriously lost; reliable bytes resent; the lost share of the last 256 datagrams; the peer's sequences missing and reordered; and RTT latest, smoothed, variation, minimum, samples and the current timeout.
+`Stats()` reports:
 
-## Encryption (WP10.6, #145)
+- datagrams and bytes each way;
+- ack-only datagrams and keepalives sent;
+- duplicates, too-old, malformed and unauthenticated datagrams dropped;
+- datagrams acked, lost and spuriously lost;
+- reliable bytes resent;
+- the lost share of the last 256 datagrams;
+- the peer's sequences missing and reordered;
+- RTT latest, smoothed, variation, minimum, samples and the current timeout.
 
-After the handshake (WP10.5) gives the channel one key per direction, `SetKeys` turns on XChaCha20-Poly1305 for every datagram both ways. It works once per channel and refuses a second call. Each end calls it when it has the keys. Datagrams the other end sends unsealed in between are dropped, and the losses are made good like any others. The header stays readable and is the associated data, so the tag covers it as well. The payload is encrypted in place and the tag follows it.
+## Encryption (#145)
 
-The nonce is the sequence number, which never repeats under one key, because each direction has its own key, a channel never reuses a sequence, and the handshake makes new keys per channel. A reconnect is a new channel, starting again at sequence 1, so it must have new keys. The channel can't detect a reused key, so that rule falls on WP10.5. With keys set, a datagram that is not sealed, or whose tag does not match, is dropped before anything else reads it. Replays pass the tag but are dropped by the receive window. Keys are wiped when the channel is destroyed.
+After the handshake gives the channel one key per direction, `SetKeys` turns on XChaCha20-Poly1305 for every datagram both ways. It works once per channel and refuses a second call. Each end calls it when it has the keys. Datagrams the other end sends unsealed in between are dropped, and the losses are made good like any others. The header stays readable and is the associated data, so the tag covers it as well. The payload is encrypted in place and the tag follows it.
+
+The nonce is the sequence number, which never repeats under one key, because each direction has its own key, a channel never reuses a sequence, and the handshake makes new keys per channel. A reconnect is a new channel, starting again at sequence 1, so it must have new keys. The channel can't detect a reused key, so that rule falls on the handshake. With keys set, a datagram that is not sealed, or whose tag does not match, is dropped before anything else reads it. Replays pass the tag but are dropped by the receive window. Keys are wiped when the channel is destroyed.
 
 Without keys the channel trusts its path. Anyone who can put a datagram on it can ack data that never arrived, or inject stream bytes. A channel between players has keys before game data flows over it.
 
@@ -83,7 +92,7 @@ The primitive is Monocypher 4.0.2 ([monocypher.org](https://monocypher.org)), du
 - the encrypted channel against tampering, replay, plaintext and keys on one side only;
 - keepalives and RTT on an idle link;
 - loss statistics at 10 % loss;
-- timeout after a 12 s partition and none after a 2 s one (the server's use of the timeout, WP3.5, is not written yet);
+- timeout after a 12 s partition and none after a 2 s one (the server's use of the timeout is not written yet);
 - backoff during a partition;
 - 200,000 fuzzed datagrams with and without keys.
 
@@ -91,4 +100,4 @@ Windows x64, Windows x86 and Linux give byte-identical output.
 
 Between two players' links the keys come from the X25519 public keys in their ICE ufrags instead of a handshake (#289, [LAUNCHER_NATIVE_NETWORK.md](LAUNCHER_NATIVE_NETWORK.md)); `tests/netlink/NetlinkTests.cpp` covers that.
 
-Not covered yet: sockets (WP10.1, #140), the handshake that makes the keys (WP10.5), rate control (WP10.7) and the `tools/relay` matrix over real sockets (WP10.11).
+Not covered yet: sockets (#140), the handshake that makes the keys, rate control and the `tools/relay` matrix over real sockets.

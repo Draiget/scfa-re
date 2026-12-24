@@ -121,10 +121,10 @@ namespace scfa::remote::client
       }
 
       // `CWldSession::SessionFrame` and `WLD_GetSimRate`.
-      const double speed = policy == EDisplayPolicy::Master
-        ? (clock.HasFrames() ? clock.Skew() : 0.0)
-        : buffer.Skew(now) + (followPace ? clock.PaceSkew(kSkewBase) : 0.0);
-      const double rate = std::clamp(std::pow(kSkewBase, -speed), 1.0 / kSkewMax, kSkewMax);
+      const double speed =
+        policy == EDisplayPolicy::Master ? (clock.HasFrames() ? clock.Skew() : 0.0) : buffer.Skew(now);
+      const double pace = policy == EDisplayPolicy::Master || !followPace ? 1.0 : buffer.ServerPace();
+      const double rate = std::clamp(std::pow(kSkewBase, -speed), 1.0 / kSkewMax, kSkewMax) * pace;
       if (!lastBeatWasTick) {
         timeSinceLastTick = 1.0;
       } else {

@@ -99,6 +99,8 @@ namespace platform::tools
     SDL_Window* mWindow = nullptr;
     // The owner SetOwner named, by SDL window id (0 for none): the window takes it when shown.
     std::uint32_t mOwnerId = 0;
+    // The owner went without this window for its display mode (OwnerNow), as of the last SyncOwner.
+    bool mStandsAlone = false;
     SDL_Renderer* mRenderer = nullptr;
     ImGuiContext* mContext = nullptr;
     bool mShown = false;

@@ -57,19 +57,4 @@ namespace scfa::remote::client
     const std::int64_t off = mTargetBacklog - std::max<std::int64_t>(Backlog(), 0);
     return static_cast<double>(std::clamp<std::int64_t>(off, -4, 4)) * 0.5;
   }
-
-  double CBeatClock::PaceSkew(
-    const double base
-  ) const noexcept
-  {
-    // A server that makes its beats slower than its rate asks for (a loaded PC) is followed at its real pace: a display
-    // run at the rate's own gets ahead of the views, and from there every beat it shows is one it made up.
-    constexpr double kLeastPace = 0.5;
-    constexpr double kMostPace = 1.25;
-    const double expected = ExpectedBeatsPerSecond();
-    if (mServerRate <= 0.0 || expected <= 0.0 || base <= 1.0) {
-      return 0.0;
-    }
-    return -std::log(std::clamp(mServerRate / expected, kLeastPace, kMostPace)) / std::log(base);
-  }
 } // namespace scfa::remote::client

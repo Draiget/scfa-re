@@ -294,11 +294,13 @@ namespace
         miss("it filters in a form that this rule cannot read", "List what starts it under `paths:`, one in a line.");
       }
       static const std::regex configures(
-        R"(\bcmake +--preset |ScfaCheckPresets\.cmake|\bscfa (build|test) |(?:\./scfa|\bscfa\.cmd|\bscfa) (build|test)(?:\n|$))"
+        R"(\bcmake +--preset |ScfaCheckPresets\.cmake|\bscfa(\.cmd)? ((build|test)\b|check (?!script-lint|check-files|--)))"
       );
       const bool builds = std::regex_search(text, configures);
       std::set<std::string> folders;
-      if (builds) {
+      // x87-reference.yml names each file that its three programs are made of, and scfa_x87_workflow_tests, which it
+      // runs first, compares that list with the build's own (cmake/ScfaX87.cmake).
+      if (builds && file != ".github/workflows/x87-reference.yml") {
         folders.insert("cmake/");
       }
       if (std::regex_search(text, std::regex(R"re(uses: *["']?\$/.github/actions/)re"))) {

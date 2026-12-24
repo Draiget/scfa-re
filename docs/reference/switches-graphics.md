@@ -2,7 +2,7 @@
 
 # Switches: graphics
 
-277 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
+279 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
 
 ## Water (27)
 
@@ -198,7 +198,7 @@
 | `ren_HitMarksReplace` | `ren_HitMarks`: the crater is drawn in place of the game's own scorch splat or decal at the hit, which is not laid (where a crater isn't drawn, as under water, the scorch stays)<br><sub>Default: 1 · At start: `/con` · Applies: scorches laid from then on</sub> |
 | `ren_HitMarksSeconds` | `ren_HitMarks`: how long a mark stays after the last hit there, in seconds of game time (10 to 7200)<br><sub>Default: 300 · At start: `/con` · Applies: marks laid from then on</sub> |
 | `ren_LowPowerGpu` | Whether the engine treats the graphics card as a weak one: -1 decides from the device (an integrated GPU, by Direct3D 12's UMA architecture, Direct3D 11.3's unified memory or Vulkan's device type, or less than 2.5 GiB ...<br><sub>Default: -1 · At start: `/lowpowergpu 0\|1` (`/con` comes too late: the card is classed before the first frame) · Applies: once, when the render features are first asked for after the device starts</sub> |
-| `ren_ParticleBatch` | Each particle bucket (one texture and blend) drawn as one instanced draw instead of one per pooled 200-particle buffer<br><sub>Default: −1 (auto: on with Direct3D 12 and Vulkan on a discrete card) · At start: `/con` · Applies: live</sub> |
+| `ren_ParticleBatch` | Each particle bucket (one texture and blend) drawn as one instanced draw instead of one per pooled 200-particle buffer<br><sub>Default: −1 (auto: on with Direct3D 12 and Vulkan on a discrete card, and on Android) · At start: `/con` · Applies: live</sub> |
 | `ren_ParticleDiscard` | Direct3D 11, 12 and Vulkan: ADD, ALPHABLEND and PREMODALPHA particle texels fainter than this (alpha, or the brightest channel for PREMODALPHA; 0 to 1) are discarded instead of blended, which saves the fill of the empty ...<br><sub>Default: -1 (auto) · At start: `/con` · Applies: live</sub> |
 | `ren_ParticleKeyShortcut` | Particles reuse the cached render bucket when their key would match, without building the key<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_ParticleLinearUpload` | Positive values (the default) enable linear consumption of pending particles<br><sub>Default: 1 · At start: `/con` · Applies: next upload call</sub> |
@@ -208,7 +208,7 @@
 | `ren_ParticleLowResMinViewport` | Millions of pixels the viewport needs before the low-resolution path runs at all (1600x900 is 1.44, 2560x1440 3.7, 3840x2160 8.3): below that the full-resolution fill of even a nuke costs less than the passes (RX 7900 ...<br><sub>Default: 5 · At start: `/con` · Applies: live</sub> |
 | `ren_ParticleLowResSize` | Side in pixels, at full resolution, of a square particle quad that counts as large<br><sub>Default: 320 · At start: `/con` · Applies: live</sub> |
 | `ren_ParticlesPerFrame` | At most this many new particles of a game tick are added per frame<br><sub>Default: 6000 · At start: `/con` · Applies: live</sub> |
-| `ren_ShieldRipples` | On Direct3D 11, 12 and Vulkan: a hit on a shield dome sends a wave over it, a short train of rings that runs along the surface from the hit, round the dome in about 1.5 to 3 seconds by its size, and gathers again on the ...<br><sub>Default: 0 · At start: `/con`, and Options > Video > Shield waves (on in the Ultra preset) · Applies: live</sub> |
+| `ren_ShieldRipples` | On Direct3D 11, 12 and Vulkan: a hit on a shield dome sends a wave over it: one ring that runs along the surface from the hit, round the dome in about 1.5 to 3 seconds by its size, and gathers again on the far side<br><sub>Default: 0 · At start: `/con`, and Options > Video > Shield waves (on in the Ultra preset) · Applies: live</sub> |
 | `ren_ShieldRipplesStrength`<br>`ren_ShieldRipplesDebug` | `ren_ShieldRipples`: how bright the waves are (0 to 8), and 1 to write each hit, and the first dome its wave carries on into, to the log<br><sub>Default: 1, 0 · At start: `/con` · Applies: live</sub> |
 
 ## Sharpness and frame rate (12)
@@ -220,7 +220,7 @@
 | `ren_MaxFps`<br>`/maxfps N` | An exact limit in frames per second, any value (above 0 it wins over `ren_FpsLimit`; above 250 it lets the loop run faster than `sc_FrameTimeClamp` does)<br><sub>Default: 0 · At start: `/con`, command line · Applies: live</sub> |
 | `ren_RenderScale` | The share of the view's width and height the world is drawn at (0.5 to 1; 1, the default, draws at full size; 0, Automatic, takes the share that leaves about 1.5 million pixels, and the full size on a view with fewer), ...<br><sub>Default: 1 (a Lowest or Low class device, `ren_DeviceClass`: 0 or 1) · At start: `/con`, `/renderscale auto\|100\|85\|75\|67\|50`, and Options > Video > Render resolution · Applies: live</sub> |
 | `ren_RenderScaleFast` | Android only. With a world drawn smaller than the view (`ren_RenderScale` 0, Automatic, or below 1), one bilinear pass brings the scaled world to the screen, clamped to the view's texels, in place of the upscale, its ...<br><sub>Default: 1 · At start: `/con`, and Options > Video > Fast scaling · Applies: live</sub> |
-| `ren_RenderScaleFps` | With `ren_Taa` (Direct3D 12 and Vulkan): the frame rate the render resolution is chosen to hold<br><sub>Default: 0 (off) · At start: `/con`, `/renderscalefps N`, and Options > Video > Hold frame rate (Off, 60, 90, 120 or 144; Direct3D 12 and Vulkan) · Applies: live</sub> |
+| `ren_RenderScaleFps` | Direct3D 12 and Vulkan, with `ren_Taa` or while `ren_RenderScale` is below 1: the frame rate the render resolution is chosen to hold<br><sub>Default: 0 (off); on Android -1 · At start: `/con`, `/renderscalefps N`, and Options > Video > Hold frame rate (Off, 60, 90, 120 or 144, on Android also Automatic, -1; Direct3D 12 and Vulkan) · Applies: live</sub> |
 | `ren_RenderScaleFpsFloor` | `ren_RenderScaleFps`: the smallest share of the view it may choose, 0.5 to 1<br><sub>Default: 0.5 · At start: `/con` · Applies: live</sub> |
 | `ren_RenderScaleSharpness` | Strength (0 to 1) of the sharpening pass after the render scale's upscale<br><sub>Default: 0.6 · At start: `/con` · Applies: live</sub> |
 | `ren_Sharpen` | Contrast-adaptive sharpening (after AMD FidelityFX CAS) over the world views on Direct3D 11, 12 and Vulkan, after the anti-aliasing and before the view's overlays, the cartographic views and the interface, in one pass ...<br><sub>Default: 0.5 · At start: `/con`, and Options > Video > Sharpening (Off 0, Low 0.25, Medium 0.5, High 1) · Applies: live</sub> |
@@ -228,7 +228,7 @@
 | `ren_TaaPack` | With `ren_Taa`: 1 the last frames are kept at 16 bits a channel in two words a pixel, half the graphics memory (66 MB less a buffer at 3840x2160) and half of what the resolve reads and writes a pixel<br><sub>Default: 1 · At start: `/con` · Applies: live (the history starts over)</sub> |
 | `ren_TaaReject` | With `ren_Taa`: drops the history where it shows a point at a distance from the camera that none of the pixel's 3x3 neighbourhood has this frame (more than 3 % outside their range, fading out by 6 %), so a moving unit ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 
-## Interface drawing (27)
+## Interface drawing (28)
 
 | Switch | What it does |
 |---|---|
@@ -238,6 +238,7 @@
 | `ren_GlyphBitmapRead` | A new character's glyph is read from the font's scratch bitmap in one call instead of one `GetPixel` per pixel as the original did (tens of ms when a frame meets many new characters)<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_GlyphCache` | A character's glyph (DXT5 blocks and metrics), once rasterized through GDI, is kept in `glyph-cache.bin`, keyed by the font (the face GDI selected, its text metrics and its `head` table), the character, the Windows ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_MinimapDebugOverlays` | 1 draws the debug overlays (`ren_ShowFrameTimes`, `ren_ShowNetworkStats`, `ren_ShowBandwidthUsage`, `UI_ShowControlUnderMouse`) into the minimap again, as before FAF FA-Binary-Patches #158<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
+| `ren_MinimapFps` | How many times a second the minimap is drawn anew<br><sub>Default: 60 · At start: `/con` · Applies: live</sub> |
 | `ren_MinimapRanges` | Range rings on the minimap<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_MovieUploadOnce` | A movie's picture is copied into its texture once, when the movie shows a new one or the texture is made again after a reset or a resize, instead of on every frame drawn (7.1 MiB a frame for the main menu's 1824x1024 ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_MsdfAdvances` | Text `ren_MsdfText` draws is spaced by its outline's own advances, unrounded (GDI's measured at 8 times the size), as the atlas draws the unhinted outline<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
@@ -260,7 +261,7 @@
 | `ren_UiStreamBuffers` | Direct3D 12, Vulkan and Direct3D 11.1: the interface's quads and shapes live in memory the CPU writes and the GPU reads in place, each draw's written into a ring the GPU has finished with, so no copy and barrier come ...<br><sub>Default: 1 · At start: `/con`, then a renderer restart · Applies: when the renderer starts</sub> |
 | `ren_UiSvgPictures` | A bitmap showing a picture the interface drew from one of the design's SVG files (`ScfaUi_Svg` with one file layer) draws that file from the vector pack (`/scfa/vec/scfa-vec.bin`) on the GPU, at any size and scale, ...<br><sub>Default: 1 · At start: `/con` · Applies: next UI pass</sub> |
 
-## Renderer and graphics card (64)
+## Renderer and graphics card (65)
 
 | Switch | What it does |
 |---|---|
@@ -278,6 +279,7 @@
 | `ren_DdsDirectLoad` | Direct3D 12 and Vulkan read DXT1/3/5 DDS textures (2D and cube, with a full mip chain) straight from the file instead of decoding every texture through D3DX11 on a software device (25 to 45 ms per 1024×1024 unit ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_DeviceClass` | The class of the device, which decides what a profile's options start on (src/moho/render/DeviceClass.cpp, issue #666): -1 decides from the device, 0 to 3 force Lowest, Low, Medium or High<br><sub>Default: -1 · At start: `/deviceclass lowest\|low\|medium\|high` (`/con` comes too late, as for `ren_LowPowerGpu`) · Applies: once, with `ren_LowPowerGpu`</sub> |
 | `ren_DirectPaint` | the main loop draws each frame directly<br><sub>Default: 1 · At start: `/con` · Applies: each frame</sub> |
+| `ren_FogCover` | With `ren_GpuFog`: the fog of war leaves out each circle of vision that others cover wholly, so an army that stands together draws few<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_FrustumCacheLodInterval` | That refresh interval, in seconds<br><sub>Default: 2.0 · At start: `/con` · Applies: live</sub> |
 | `ren_FrustumCacheLodUnits` | From this many entities in view, a camera's unit lists refresh every `ren_FrustumCacheLodInterval` s<br><sub>Default: 20000 · At start: `/con` · Applies: live</sub> |
 | `ren_GeometryDebug` | The geometry debug view: each model's team colour shows the triangle list it is drawn with (white: all its own triangles; green, yellow, orange, red: `ren_MeshAutoLod`'s first to fourth coarser list), the ground is ...<br><sub>Default: 0 · At start: `/con`, or Ctrl+Shift+F10 in the game window · Applies: live</sub> |

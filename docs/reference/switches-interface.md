@@ -2,7 +2,7 @@
 
 # Switches: interface
 
-53 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
+55 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
 
 | Switch | What it does |
 |---|---|
@@ -44,6 +44,7 @@
 | `ui_ParallelMark` | Mark UI Lua objects across CUserWorkerPool worker threads<br><sub>Default: 1 · At start: `/con` · Applies: live (next collection)</sub> |
 | `ui_ParallelSweep` | Sweep UI Lua objects across CUserWorkerPool worker threads<br><sub>Default: 1 · At start: `/con` · Applies: live (next collection)</sub> |
 | `ui_PassLists` | The interface is drawn in three passes a frame, and each walked every shown control (some 800 in a battle with every panel open) to find its own<br><sub>Default: 1 · At start: `/con` · Applies: next draw</sub> |
+| `ui_QueueOverDying` | 1: a building can be placed over a visible structure (finished or still being built) that is destroyed but whose body is still there, instead of only once it is gone<br><sub>Default: 0 · At start: `/con`, game options (Queue Over Dying Structures) · Applies: live</sub> |
 | `ui_QueueOverReclaim` | 1: a building can be placed over a visible structure (finished or still being built) that one of your queued reclaim orders targets, so a misplaced factory, a power generator or an extractor can be queued to be replaced ...<br><sub>Default: 0 · At start: `/con`, game options (Queue Over Reclaim) · Applies: live</sub> |
 | `ui_QueueReorder` | Queue editing from the game view: Shift+Alt+right-click on a queued order makes the selected units do it first, and Alt held when a dragged order is dropped on another order node moves it to that place in the queue<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `ui_QueueTakeFirstKeepsRest` | For Shift+Alt+right-click: 1 moves the order to the front and keeps the orders before it<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
@@ -56,6 +57,7 @@
 | `ui_StrategicIconsOnBody` | A unit's strategic icon sits on the middle of its body (its collision box), so it stays on the body across the view<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ui_TexturePrefetch` | The images the battle interface loaded in its first 30 s are kept in `ui-textures.txt` in the shader cache folder, in the order it asked for them, and each for 4 games after its last use<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ui_TransitionFast` | While any control's transition ran, or one had ended away from rest (a control left half faded or moved), each draw pass walked every control of the interface and asked each for its effect, and the list of shown ...<br><sub>Default: 1 · At start: `/con` · Applies: next draw</sub> |
+| `ui_TransitionFastHide` | A control with a hide transition is drawn after it was hidden, until the transition ends<br><sub>Default: 1 · At start: `/con` · Applies: next draw</sub> |
 | `ui_TransitionFastVerify` | Check, slower: 1 asks every drawn control for its transition effect and logs one that has an effect though `ui_TransitionFast` took it for a control without<br><sub>Default: 0 · At start: `/con` · Applies: next draw</sub> |
 | `ui_TransportPreOrders` | 1: units inside a transport can be selected at its unload waypoint (drop holograms) and given orders, which are sent as ordinary orders when they land<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `user_Workers` | User-side worker threads<br><sub>Default: −1 (auto: min(CPUs − 2, 6)) · At start: `/con` · Applies: live</sub> |

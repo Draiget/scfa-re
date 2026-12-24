@@ -1958,6 +1958,9 @@ namespace
   /// Set by the startup check (moho/app/OutsideLaunch.cpp): FAF's client started this run (issue #712).
   std::atomic<bool> gFafClientStart{false};
 
+  /// Set by the startup check (moho/app/OutsideLaunch.cpp): FAF's client can be signed in to FAF beside this run.
+  std::atomic<bool> gFafClientMayBeSignedIn{false};
+
   /**
    * FAF's GPGNet switch: from the in-game launcher's match switches, as FAF's lobby script's marker
    * (online/LaunchArgs.cpp), or from the real command line when the startup check allowed the legacy launch.
@@ -2060,6 +2063,18 @@ void moho::CFG_SetFafClientStart(
 bool moho::CFG_FafClientStart()
 {
   return gFafClientStart.load(std::memory_order_relaxed);
+}
+
+void moho::CFG_SetFafClientMayBeSignedIn(
+  const bool signedIn
+)
+{
+  gFafClientMayBeSignedIn.store(signedIn, std::memory_order_relaxed);
+}
+
+bool moho::CFG_FafClientMayBeSignedIn()
+{
+  return gFafClientMayBeSignedIn.load(std::memory_order_relaxed);
 }
 
 bool moho::CFG_GetArgOption(

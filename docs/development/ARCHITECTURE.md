@@ -377,6 +377,7 @@ flowchart LR
     hydra["FAF sign-in"]
     lobby["FAF lobby server"]
     replay["FAF replay service"]
+    own["Replay folder, FAF/<br/>the player's own copy"]
     ctl["control-service"]
     rel["GitHub releases"]
 
@@ -384,6 +385,7 @@ flowchart LR
     launcher --> fss --> lobby
     fss <--> glink <--> engine
     engine --> rr --> replay
+    rr -- "the recording, once the game ends or the player quits" --> own
     launcher --> cs --> ctl
     launcher --> upd --> rel
     fafclient -- "token + what to play" --> handoff --> fss

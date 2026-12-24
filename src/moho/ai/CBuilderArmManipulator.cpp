@@ -563,7 +563,7 @@ namespace moho
     if (ResolveWatchBone(const_cast<CBuilderArmManipulator*>(this), 0u) != nullptr) {
       float headingSlew = mHeadingMaxSlew;
       headingSlew *= kQuarterScale;
-      const float desiredAngle = fa::atan2(0.0f, 1.0f);
+      const float desiredAngle = 0.0f; // atan2(+0, 1)
       const float step = ComputeTrackingStep(desiredAngle, mHeading, mHeadingCenter, mHeadingHalfArc, headingSlew);
       isTracking = std::fabs(step) > kHeadingMotionEpsilon;
     }

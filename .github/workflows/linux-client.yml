@@ -19,6 +19,7 @@ on:
       - "tools/fa-lua/**" # the archive packer the client's scfa-lua.nx2 is made with
       - "tools/sync-routing/**" # the sync policy scfa_remote_tests reads, and its generator's test
       - "tools/ui-textures/**" # the interface textures the client packs (cmake/ScfaUiTextures.cmake)
+      - "tools/x87-oracle/**" # scfa_x87_files_tests
       - "tools/ui-vec/**"
       - "docs/reference/SWITCHES.md" # the switch names every build generates a header from
       - "docs/images/logo.png" # the launcher's logo, packed with the interface textures
@@ -35,6 +36,7 @@ on:
       - "**/*.cmake"
       - ".github/workflows/linux-client.yml"
       - ".github/workflows/check-files.yml" # runs the rules for each pull request; without it only this job has them
+      - ".github/workflows/x87-reference.yml" # scfa_x87_workflow_tests reads it
   pull_request:
     paths: *paths
   workflow_dispatch:

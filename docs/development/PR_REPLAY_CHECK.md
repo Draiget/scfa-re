@@ -83,7 +83,7 @@ Every replay here plays back on master with every recorded checksum matching, so
    python scripts/perf/convert_replay.py 26902315.fafreplay 26902315.scfareplay
    ```
 
-3. **Game data.** The installed game data must be the game version the replay was recorded on (`lua/version.lua` in `gamedata/lua.nx2`): 3840 for the sets above, 3835 for the 3835 sets; the engine refuses a replay recorded on another version. Custom maps must be in your vault's `maps` folder, and an M28AI replay needs exactly the M28AI version in the table in `mods/M28AI`: any other version desyncs within minutes and looks like an engine bug.
+3. **Game data.** The installed game data must be the game version the replay was recorded on (`lua/version.lua` in `gamedata/lua.nx2`): 3840 for the sets above, 3835 for the 3835 sets; the engine refuses a replay recorded on another version. Custom maps must be in your vault's `maps` folder, and an M28AI replay needs exactly the M28AI version in the table in `mods/M28AI`: any other version desyncs within minutes in the game window and looks like an engine bug. Headless refuses such a replay before it loads the game: an `ERROR` line names the mod, the recorded version and what the folder holds, and the exit code is 4 (`--any-mod-version` plays it anyway).
 4. **Run** it from the build's own folder:
 
    ```
