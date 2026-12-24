@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "47c87c9f32dfce47d9726a8440127cbbcec18d02",
+  "commit": "7edc02a831a6e2bd5faeddadb3b019beecd88f74",
   "areas": [
     {
       "name": "Speed",
@@ -498,6 +498,13 @@
           "text": "Large battles run smoother: each kind of particle effect is drawn in one go.",
           "commits": [
             "70662a7aa"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Closing a window in the launcher and the replay bar fading out no longer slow the interface's drawing.",
+          "commits": [
+            "7edc02a83"
           ]
         }
       ]
@@ -2712,6 +2719,13 @@
           "text": "Build beams and the lines between adjacent buildings no longer blink in server games on an uneven connection.",
           "commits": [
             "a03c03d1b"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Server games stay smooth when the server falls well behind the game speed, as it can in very large battles.",
+          "commits": [
+            "b77ede341"
           ]
         }
       ]
