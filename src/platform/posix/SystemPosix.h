@@ -78,6 +78,16 @@ namespace platform::posix
     Loader, ///< files, shaders and glyphs ahead of their need; a frame may wait for the one it needs now
   };
 
+  /** The urgency each work asks for, by ThreadWork: the frame and the simulation equal, loaders lower. */
+  inline constexpr int kThreadWorkUrgency[] = {1, 1, 0};
+
+  static_assert(
+    kThreadWorkUrgency[static_cast<int>(ThreadWork::Frame)] == kThreadWorkUrgency[static_cast<int>(ThreadWork::Sim)]
+  );
+  static_assert(
+    kThreadWorkUrgency[static_cast<int>(ThreadWork::Loader)] < kThreadWorkUrgency[static_cast<int>(ThreadWork::Sim)]
+  );
+
   /**
    * @brief Tells the system what the calling thread works for, so that loaders give way when the processor is busy.
    *

@@ -384,6 +384,17 @@ TEST(
     }),
     FrameUrgency()
   );
+  // The network asks for the simulation's class, as the frame's: equal to both, above a loader's.
+  EXPECT_EQ(
+    UrgencyAfter([] {
+      moho::PlaceNetworkThread();
+    }),
+    UrgencyOfRole(moho::EThreadRole::Sim)
+  );
+  EXPECT_GT(
+    UrgencyOfRole(moho::EThreadRole::Sim),
+    UrgencyOfPriority(THREAD_PRIORITY_BELOW_NORMAL)
+  );
   // Placed once per thread: the placer is not asked again on a thread that already asked.
   const auto seen = std::make_shared<SPlacedThreads>();
   const scfa::netlink::ThreadPlacer placer = RecordingPlacer(seen);

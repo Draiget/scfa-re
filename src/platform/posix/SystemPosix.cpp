@@ -724,20 +724,21 @@ namespace platform::posix
     const ThreadWork work
   ) noexcept
   {
+    const int urgency = kThreadWorkUrgency[static_cast<int>(work)];
 #if SCFA_PLATFORM_MACOS // quality-of-service classes
-    const qos_class_t asked = work == ThreadWork::Loader ? QOS_CLASS_DEFAULT : QOS_CLASS_USER_INTERACTIVE;
+    const qos_class_t asked = urgency == 0 ? QOS_CLASS_DEFAULT : QOS_CLASS_USER_INTERACTIVE;
     return ::pthread_set_qos_class_self_np(asked, 0) == 0;
 #else
     // Only what was set here is taken back: a program may be started as a batch job on purpose (`chrt --batch`).
     thread_local bool batch = false;
-    if (work != ThreadWork::Loader && !batch) {
+    if (urgency != 0 && !batch) {
       return true;
     }
     const sched_param none{};
-    if (::sched_setscheduler(0, work == ThreadWork::Loader ? SCHED_BATCH : SCHED_OTHER, &none) != 0) {
+    if (::sched_setscheduler(0, urgency == 0 ? SCHED_BATCH : SCHED_OTHER, &none) != 0) {
       return false;
     }
-    batch = work == ThreadWork::Loader;
+    batch = urgency == 0;
     return true;
 #endif
   }
