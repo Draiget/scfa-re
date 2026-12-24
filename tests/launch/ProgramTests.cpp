@@ -145,6 +145,34 @@ TEST(
   );
 }
 
+#if !SCFA_PLATFORM_WINDOWS
+// On macOS the usual group of every account is the same one. Who may write into the cache or above it changes what this
+// user builds (https://github.com/Draiget/scfa-re/issues/1032).
+TEST(
+  Programs,
+  ACacheThatAnotherAccountCanChangeIsNotUsed
+)
+{
+  const std::string work = (std::filesystem::path(testing::TempDir()) / "scfa-cache-rights").generic_string();
+  const std::string group =
+    "  it can be written by each user of its group, which `chmod -R go-w <work>/above/cache` ends\n";
+  const std::string above =
+    "  it is in <work>/above, which belongs to another user or is open to others (`chmod go-w` ends that)\n";
+  EXPECT_EQ(
+    rules::Output(
+      "umask 002; \"" SCFA_TEST_CMAKE "\" \"-DWORK=" + work + "\" -P \"" +
+      (rules::kSource / "tests/launch/cache-rights.cmake").generic_string() + "\""
+    ),
+    "closed: free\nopen to staff: taken\n" + group + "built/ open to staff: taken\n" + group +
+      "in a folder that is open to staff: taken\n" + above +
+      "not there yet, in a folder that is open to staff: taken\n" + above +
+      "open to all: taken\n  it belongs to another user, or every user can write to it\n" +
+      "open to the user's own group: free\nin a folder that is open to all: taken\n" + above +
+      "<work>/cache/built/one-1/files/inner/one\nopen: \n"
+  );
+}
+#endif
+
 TEST(
   Programs,
   ARecipeGetsItsWordsAsTheyAreWritten

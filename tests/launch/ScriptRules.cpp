@@ -943,6 +943,7 @@ namespace
     R"(|cmake/ScfaTrySettings\.cmake _scfa_try_run commands)"        // four small files with the options of the rows
     R"(|cmake/ScfaSubmoduleState\.cmake  what)"                      // one command of git
     R"(|cmake/ScfaCheckPresets\.cmake  programs)"                    // one for each processor, with four words
+    R"(|cmake/ScfaCache\.cmake _scfa_cache_who_writes folders)"      // five of the cache, or those above it
     R"(|cmake/ScfaDependencies\.cmake (_scfa_git ARGN|_scfa_dependencies_at_once commands))" // one program for each
     R"(|cmake/ScfaFindCcache\.cmake _scfa_ask_ccache ARGN)"
     R"(|cmake/launch/change\.cmake scfa_(git|ask_git|new_files|changed_files) ARGN)" // folders that a check names

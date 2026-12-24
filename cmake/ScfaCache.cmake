@@ -81,15 +81,78 @@ function(_scfa_cache_list out folder)
   set(${out} "${names}" PARENT_SCOPE)
 endfunction()
 
-# Sets <why> to the reason when somebody else than this user can put files into <dir>: the build runs what is in there.
-# A user's group is let through: on many systems it has nobody else in it, and new folders are open to it.
+# Sets <why> to the reason when somebody else than this user can put files into <dir>, also as another folder in its
+# place: the build runs what is in there. <dir> may not be there yet.
 function(_scfa_cache_who_writes why dir)
   set(${why} "" PARENT_SCOPE)
-  execute_process(COMMAND id -u OUTPUT_VARIABLE user OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
-  execute_process(COMMAND find -H "${dir}" -prune "(" ! -user "${user}" -o -perm -0002 ")" OUTPUT_VARIABLE open
-    RESULT_VARIABLE failed ERROR_QUIET)
-  if(open OR failed)
-    set(${why} "it belongs to another user, or every user can write to it" PARENT_SCOPE)
+  foreach(question -u -un -g -gn)
+    execute_process(COMMAND id ${question} OUTPUT_VARIABLE id${question} OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+  endforeach()
+  # Many systems give each user a group of the same name with nobody else in it, and open new folders to it. Others have
+  # one for all, as "staff" on macOS.
+  set(group -perm -0020)
+  if("${id-un}" STREQUAL "${id-gn}")
+    list(APPEND group ! -group "${id-g}")
+  endif()
+
+  set(folders "")
+  foreach(folder "${dir}" "${dir}/downloads" "${dir}/built" "${dir}/locks" "${dir}/used-by")
+    if(IS_DIRECTORY "${folder}")
+      list(APPEND folders "${folder}")
+    endif()
+  endforeach()
+  if(folders)
+    execute_process(COMMAND find -H ${folders} -prune "(" ! -user "${id-u}" -o -perm -0002 ")" OUTPUT_VARIABLE open
+      RESULT_VARIABLE failed ERROR_QUIET)
+    if(open OR failed)
+      set(${why} "it belongs to another user, or every user can write to it" PARENT_SCOPE)
+      return()
+    endif()
+    execute_process(COMMAND find -H ${folders} -prune ${group} OUTPUT_VARIABLE open RESULT_VARIABLE failed ERROR_QUIET)
+    if(open OR failed)
+      set(${why} "it can be written by each user of its group, which `chmod -R go-w ${dir}` ends" PARENT_SCOPE)
+      return()
+    endif()
+  endif()
+
+  # Whoever can write into a folder above it can put another one in its place. The system's own folders end the search.
+  file(REAL_PATH "${dir}" folder)
+  set(folders "")
+  while(TRUE)
+    cmake_path(GET folder PARENT_PATH parent)
+    if(parent STREQUAL folder)
+      break()
+    endif()
+    set(folder "${parent}")
+    if(IS_DIRECTORY "${folder}")
+      list(APPEND folders "${folder}")
+    endif()
+  endwhile()
+  execute_process(COMMAND find -H ${folders} -prune -user 0 OUTPUT_VARIABLE system ERROR_QUIET)
+  string(REPLACE "\n" ";" system "${system}")
+  set(owner "")
+  if(NOT "${id-u}" STREQUAL "0") # in a container root's home folder can be one from outside, with the owner that it has there
+    set(owner ! -user "${id-u}" -o)
+  endif()
+  foreach(folder IN LISTS folders)
+    if(folder IN_LIST system)
+      return()
+    endif()
+    execute_process(COMMAND find -H "${folder}" -prune "(" ${owner} -perm -0002 -o ${group} ")" OUTPUT_VARIABLE open
+      RESULT_VARIABLE failed ERROR_QUIET)
+    if(open OR failed)
+      set(${why} "it is in ${folder}, which belongs to another user or is open to others (`chmod go-w` ends that)"
+        PARENT_SCOPE)
+      return()
+    endif()
+  endforeach()
+endfunction()
+
+# Takes the right to write into <path>, and into all that is in it, from everybody but this user. What a system gives to
+# new folders can hold it.
+function(_scfa_cache_close path)
+  if(NOT CMAKE_HOST_WIN32)
+    execute_process(COMMAND chmod -R go-w "${path}" OUTPUT_QUIET ERROR_QUIET)
   endif()
 endfunction()
 
@@ -134,7 +197,7 @@ function(scfa_cache_state out dir)
   if(tag MATCHES "${SCFA_CACHE_MARK}")
     set(state cache)
   endif()
-  if(NOT CMAKE_HOST_WIN32 AND IS_DIRECTORY "${dir}")
+  if(NOT CMAKE_HOST_WIN32)
     _scfa_cache_who_writes(why "${dir}")
     if(why)
       set(state taken)
@@ -177,6 +240,7 @@ function(scfa_cache_open out)
   # the process when the file is closed to this user, or when somebody deletes it in this moment.
   execute_process(COMMAND "${CMAKE_COMMAND}" -E make_directory "${dir}" RESULT_VARIABLE failed OUTPUT_QUIET ERROR_QUIET)
   if(NOT failed AND state STREQUAL "free")
+    _scfa_cache_close("${dir}")
     # The first line keeps the folder out of backups: https://bford.info/cachedir/
     scfa_write_file(failed "${dir}/CACHEDIR.TAG" "Signature: 8a477f597d28d172789f06886806bc55
 # What the checkouts of https://github.com/Draiget/scfa-re share. To empty it: scfa clean cache
@@ -193,6 +257,9 @@ function(scfa_cache_open out)
   execute_process(COMMAND "${CMAKE_COMMAND}" -E make_directory ${folders} RESULT_VARIABLE failed OUTPUT_QUIET
     ERROR_QUIET)
   if(NOT failed)
+    if(state STREQUAL "free")
+      _scfa_cache_close("${dir}")
+    endif()
     execute_process(COMMAND "${CMAKE_COMMAND}" -E touch ${files} RESULT_VARIABLE failed OUTPUT_QUIET ERROR_QUIET)
     foreach(file IN LISTS files)
       scfa_delete(kept "${dir}" "${file}")
@@ -322,6 +389,7 @@ function(scfa_cache_finish failed entry)
     scfa_cache_dir(dir)
     scfa_delete(why "${dir}" "${path}")
     if(NOT why)
+      _scfa_cache_close("${made}")
       scfa_move(why "${made}" "${path}")
     endif()
     if(why)
