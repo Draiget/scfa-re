@@ -198,6 +198,22 @@ namespace
     );
   }
 
+  // Units Behind Terrain is an Effects row, after the craters, wherever the registry lists it.
+  TEST_F(
+    LuaOptionsAdvanced,
+    UnitsBehindTerrainSitsUnderEffects
+  )
+  {
+    Run(
+      "video = { items = {"
+      " Item('hidden_units', { renderFeature = true }), Item('vsync'), Item('fps_limit', { renderFeature = true }),"
+      " Item('hit_marks', { renderFeature = true }), Item('soft_particles', { renderFeature = true }) } }"
+      " ScfaGroupAdvanced(video)"
+    );
+    EXPECT_EQ(Str("return Keys(video)"), "vsync fps_limit # soft_particles hit_marks hidden_units ");
+    EXPECT_EQ(Str("return Header(video).title"), "Effects");
+  }
+
   TEST_F(
     LuaOptionsAdvanced,
     TheHeadersAreInThePlayersLanguage

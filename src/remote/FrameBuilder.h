@@ -54,6 +54,12 @@ namespace moho
 
 namespace scfa::remote
 {
+  /**
+   * Added in our engine implementation (issue #721): a test switch. While set, the views this process builds carry
+   * half of each entity's health, as a host that alters its views would send them.
+   */
+  extern std::atomic<bool> gTestAlterViews;
+
   /** Flag bit of an erased entity's record while the frame keeps it (see above). */
   inline constexpr std::uint16_t kEntityFlagOrphaned = 1u << 12;
 
@@ -220,7 +226,7 @@ namespace scfa::remote
     scfa::core::ChunkedVector<wire::SEntityRecord> mRecords;
     scfa::core::ChunkedVector<SBlipRecord> mBlipRecords;
     std::vector<std::uint32_t> mFree;
-    std::vector<std::uint32_t> mReplaced;          // this beat's old records, free from the next beat on
+    std::vector<std::uint32_t> mReplaced;           // this beat's old records, free from the next beat on
     scfa::core::FlatGenerationMap<SEntry> mEntries; // by entity id
     std::unique_ptr<SSharedUpdate[]> mUpdates;
     std::size_t mUpdateCapacity = 0;
@@ -710,7 +716,7 @@ namespace scfa::remote
     scfa::core::ChunkedVector<const wire::SEntityRecord*> mWorldSlots; // a shared record or a local one
     std::vector<std::uint32_t> mFreeSlots;
     scfa::core::ChunkedVector<wire::SEntityRecord> mLocalRecords; // this view's own records
-    std::vector<std::uint32_t> mLocalSlots;                      // per slot: index into them, or `kNoLocal`
+    std::vector<std::uint32_t> mLocalSlots;                       // per slot: index into them, or `kNoLocal`
     std::vector<std::uint32_t> mFreeLocal;
     bool mTrackChanges = false;
     std::vector<std::uint32_t> mTouchedIds;
