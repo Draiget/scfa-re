@@ -9896,7 +9896,7 @@
    "default": "off",
    "startup": "",
    "applies": "",
-   "text": "With `--view-bench`: allies share one team view, as a server with `--team-views`"
+   "text": "With `--view-bench` and `--view-pipeline <n>` (an error without it): allies share one team view, as a server with `--team-views`"
   },
   {
    "names": [
@@ -9956,7 +9956,7 @@
    "default": "—",
    "startup": "",
    "applies": "",
-   "text": "With `--view-bench --view-poses --keep-client-data --focus <army>` (serial views, no `--view-pipeline`): one replay, two runtimes of what that army's player sees of its units' bodies (`src/headless/ReplayPoseDump.h`). Lockstep: the sim's own packets for the army, kept as the session keeps them (each unit's two poses from its last unit update, its two transforms from its last entity update). Client: the army's view as a server builds it (with `--pose-budget-kbps`, budgeted), applied as the server-mode client applies it, its packet kept the same way, on the runner's thread. For every unit both hold, every beat: the transforms, and every bone as the mesh draws it (the two poses blended at the beat's start, middle and end, each bone's composite transform), the error split into the poses' world transforms and the bones under them. Writes `<prefix>.beats.csv`, `<prefix>.worst.csv` (the 200 largest) and `<prefix>.summary.txt`; the summary also gives each view's pose lane in KB/s"
+   "text": "With `--view-bench --view-poses --keep-client-data --focus <army>` (no `--parallel-views`; with `--view-pipeline` and `--view-teams` from its team's view): one replay, two runtimes of what that army's player sees of its units' bodies (`src/headless/ReplayPoseDump.h`). Lockstep: the sim's own packets for the army, kept as the session keeps them (each unit's two poses from its last unit update, its two transforms from its last entity update). Client: the army's view as a server builds it (with `--pose-budget-kbps`, budgeted), applied as the server-mode client applies it, its packet kept the same way, on the runner's thread. For every unit both hold, every beat: the transforms, and every bone as the mesh draws it (the two poses blended at the beat's start, middle and end, each bone's composite transform), the error split into the poses' world transforms and the bones under them. The other armies' units, which it holds as blips: the bones and visible flags of the pose a beat ends with, for those in its sight and for the structures it saw before, and whether a mobile unit out of sight stays in the pose the client saw last. Writes `<prefix>.beats.csv`, `<prefix>.worst.csv` (the 200 largest) and `<prefix>.summary.txt`; the summary also gives each view's pose lane in KB/s"
   },
   {
    "names": [
