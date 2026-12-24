@@ -147,6 +147,15 @@ namespace
     return replaced;
   }
 
+  // False for a service or a program started over SSH: its windows are kept, but none counts as visible.
+  [[nodiscard]] bool SessionHasScreen()
+  {
+    USEROBJECTFLAGS flags{};
+    const BOOL known =
+      ::GetUserObjectInformationW(::GetProcessWindowStation(), UOI_FLAGS, &flags, sizeof(flags), nullptr);
+    return known != FALSE && (flags.dwFlags & WSF_VISIBLE) != 0U;
+  }
+
   // Once for the program: the windows go on a desktop nobody sees. False where the system gives none.
   [[nodiscard]] bool TakeUnseenDesktop()
   {
@@ -314,6 +323,10 @@ TEST_F(
   TheLogWindowStaysWhenTheGameIsMinimizedForIt
 )
 {
+  if (!SessionHasScreen()) {
+    GTEST_SKIP() << "a session without a screen shows no window";
+  }
+
   EmptyToolWindow log;
   ASSERT_TRUE(log.IsValid());
   log.SetOwner(mFrame->GetPlatformWindow());
