@@ -1,6 +1,7 @@
 -- Remastered UI look (Options > Interface): FAF's save and load dialogs as the design draws them (windows.js saveWin()):
 -- the saved games with their owner and time, sorted by a click on a heading, the name to write or load, Delete, Cancel
--- and Save or Load. What a choice does stays FAF's (/lua/ui/dialogs/saveload.lua): it gets the same file record.
+-- and Save or Load. What a choice does stays FAF's (/lua/ui/dialogs/saveload.lua): it gets the same file record. Its
+-- dialog for replays (/lua/ui/dialogs/replay.lua) is this window with the files of type 'Replay'.
 
 local Dragger = import('/lua/maui/dragger.lua').Dragger
 local Edit = import('/lua/maui/edit.lua').Edit
@@ -85,7 +86,12 @@ function Open(over, isLoad, callback, exitBehavior, fileType)
     local view = { mine = true, sort = 'stamp', ascending = false, top = 0, list = {}, picked = false }
     local Choose, Delete, Update
 
-    local win = GlassWin.Open(over, kWidth, kHeight, isLoad and '<LOC _Load_Game>Load Game' or '<LOC _Save_Game>Save Game', {
+    local replay = fileType == 'Replay'
+    local title = isLoad and '<LOC _Load_Game>Load Game' or '<LOC _Save_Game>Save Game'
+    if replay then
+        title = isLoad and '<LOC uireplay_0001>Replay' or '<LOC uireplay_0003>Save Replay'
+    end
+    local win = GlassWin.Open(over, kWidth, kHeight, title, {
         name = 'glass save dialog',
         onEnter = function() Choose() end,
         onCancel = function()
@@ -214,7 +220,8 @@ function Open(over, isLoad, callback, exitBehavior, fileType)
             rows[i] = row
         end
         win.rows = rows
-        local empty = canvas.Text(fixed, (L + R) / 2, kListTop + listH / 2, LOC('<LOC scfa_save_0001>No saved games'), 16,
+        local empty = canvas.Text(fixed, (L + R) / 2, kListTop + listH / 2, LOC(replay and '<LOC scfa_save_0002>No replays' or
+            '<LOC scfa_save_0001>No saved games'), 16,
             Argb(T.soft), false, 'middle')
 
         -- The scroll bar: a line as long as the share of the list in view.
