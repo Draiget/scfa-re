@@ -21,6 +21,7 @@ local UI = import('/scfa/modules/lua/ui/core/ui.lua')
 local Remaster = import('/scfa/modules/lua/ui/remaster/remaster.lua')
 local Frame = import('/scfa/modules/lua/ui/remaster/frame.lua')
 local Glass = import('/scfa/modules/lua/ui/remaster/glass.lua')
+local Alerts = import('/scfa/modules/lua/ui/room/roomalerts.lua')
 local C = Theme.Colors
 
 -- The network panel's key and what it holds (#587), in the tip over the lobby's network line.
@@ -566,7 +567,7 @@ function LobbyView:LinkOf(player)
         for _, link in links.peers do
             if link.id == tostring(player.OwnerID) or (link.login ~= '' and link.login == player.PlayerName) then
                 if link.connected then
-                    if link.path == 'relayed' or link.localType == 'relay' or link.remoteType == 'relay' then
+                    if link.path == 'relayed' then
                         return 'relay', C.warn, link
                     end
                     return 'direct', C.good, link
@@ -584,6 +585,15 @@ function LobbyView:LinkOf(player)
         return 'linked', C.muted, nil
     end
     return 'linking', C.muted, nil
+end
+
+--- A player's round trip in ms: FAF's lobby ping, or the game's own link's where FAF has none yet.
+function LobbyView:PingOf(player, link)
+    local ping = self.api.Ping(player.OwnerID)
+    if (not ping or ping <= 0) and link and link.rtt and link.rtt >= 0 then
+        return math.floor(link.rtt + 0.5)
+    end
+    return ping
 end
 
 --- The rating, the ping and the tag under a name (the phone's layout), those that show one after the other; a name
@@ -749,10 +759,7 @@ function LobbyView:PaintSlot(row)
                     Theme.SetText(p.link, text)
                     Theme.SetColor(p.link, color)
                 end
-                local ping = api.Ping(player.OwnerID)
-                if (not ping or ping <= 0) and link and link.rttMs and link.rttMs >= 0 then
-                    ping = math.floor(link.rttMs + 0.5)
-                end
+                local ping = self:PingOf(player, link)
                 Theme.SetText(p.ping, ping and (ping .. ' ms') or '...')
                 Theme.SetColor(p.ping, ping and PingColor(ping) or C.subtle)
             end
@@ -838,9 +845,8 @@ local function NativePeer(view, player)
         or not links or not rawget(_G, 'ScfaNet_ReconnectPeer') then
         return nil
     end
-    -- NetDetailsLua reports the session in mode and the transport in links. NetLinksLua puts the transport
-    -- directly in mode. Neither a server session nor the external adapter has a native player link to restart.
-    if links.mode ~= 'native' and not (links.mode == 'peer' and links.links == 'native') then return nil end
+    -- Neither a server session nor the external adapter has a native player link to restart.
+    if links.mode ~= 'peer' or links.links ~= 'native' then return nil end
     local _, _, peer = view:LinkOf(player)
     return peer
 end
@@ -2016,10 +2022,11 @@ function LobbyView:Build()
         LayoutHelpers.AtTopIn(self.fillAI, root, at.buttons)
         firstButton = self.fillAI
     end
-    -- Both sides of a FAF lobby have the live game list. Presets and AI controls stay host-only.
+    -- Both sides of a FAF lobby, and of a lobby on our server, have the live game list. Presets and AI controls
+    -- stay host-only.
     local status = not api.IsSinglePlayer() and rawget(_G, 'FafOnline_Status') and FafOnline_Status()
-    if status and status.match == 'running' and status.matchGame and status.matchGame ~= ''
-        and not status.serverGame and rawget(_G, 'FafOnline_Games') then
+    if status and status.match == 'running' and rawget(_G, 'FafOnline_Games')
+        and (status.serverGame or (status.matchGame and status.matchGame ~= '')) then
         local nextButton = firstButton
         local browse = Theme.Button(root, 'Main menu', function()
             import('/scfa/modules/lua/ui/room/hostbrowser.lua').Open(view)
@@ -2876,6 +2883,14 @@ function LobbyView:RefreshNetwork(info)
 end
 
 function LobbyView:Refresh()
+    -- Who joined and left since the last look (roomalerts.lua): also under FAF's own screen and under the main menu.
+    if Alerts.Poll then
+        local alerted, alertError = pcall(Alerts.Poll, self)
+        if not alerted and not self.alertErrorLogged then
+            self.alertErrorLogged = true
+            WARN('scfa-re lobby: alerts: ' .. tostring(alertError))
+        end
+    end
     if self.classic then
         -- FAF's own screen shows; a join from the launcher's Observe still moves to the observers (issue #753).
         local api = self.api

@@ -818,7 +818,8 @@ namespace scfa::gal
         // BeginRendering moves it back to COLOR_ATTACHMENT_OPTIMAL when it is drawn into again.
         RenderTargetVulkan::Buffer& buffer = target->Current();
         Transition(buffer.image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-        info.imageView = buffer.view;
+        // A back buffer whose head has no image (RenderTargetVulkan::Current) reads as nothing bound.
+        info.imageView = buffer.view != VK_NULL_HANDLE ? buffer.view : mNullViews[0];
       } else {
         info.imageView = mNullViews[0];
       }
@@ -855,7 +856,7 @@ namespace scfa::gal
       // BeginRendering moves it back to COLOR_ATTACHMENT_OPTIMAL when it is drawn into again.
       RenderTargetVulkan::Buffer& buffer = target->Current();
       Transition(buffer.image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-      extraInfo.imageView = buffer.view;
+      extraInfo.imageView = buffer.view != VK_NULL_HANDLE ? buffer.view : mNullViews[0];
     }
     writes[kExtraBinding].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
     writes[kExtraBinding].pImageInfo = &extraInfo;

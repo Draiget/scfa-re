@@ -1,0 +1,69 @@
+<!-- Made by tools/docs/lua_api.py from the source and data/lua-api.json: run its `render`, don't edit. -->
+
+# Lua: `ScfaNet_` functions
+
+4 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+
+## ScfaNet_Graph
+
+```lua
+table ScfaNet_Graph()
+```
+
+*Interface · since next release · [source](../../../src/moho/app/NetDetailsLua.cpp)*
+
+The net graph's numbers now: net_Graph's level, and the lockstep driver's beats and waits or a server game's view buffer, lanes and prediction.
+
+**Returns**
+
+1. `table`
+
+## ScfaNet_Links
+
+```lua
+table ScfaNet_Links()
+```
+
+*Interface · since 2026.12.001 · [source](../../../src/moho/app/NetDetailsLua.cpp)*
+
+How this game's players are linked: the session's mode, who runs the links, and each link's numbers.
+
+**Returns**
+
+1. `table`
+
+## ScfaNet_PeerStyle
+
+```lua
+string ScfaNet_PeerStyle( id )
+```
+
+*Interface · since 2026.12.001 · [source](../../../src/moho/ui/NetLinksLua.cpp)*
+
+A lobby player's own name colour (rrggbb), or nil.
+
+**Arguments**
+
+1. **id**
+
+**Returns**
+
+1. `string`
+
+## ScfaNet_ReconnectPeer
+
+```lua
+bool ScfaNet_ReconnectPeer( id )
+```
+
+*Interface · since next release · [source](../../../src/moho/ui/NetLinksLua.cpp)*
+
+Request a reconnect for one native link using its text ID from ScfaNet_Links.
+
+**Arguments**
+
+1. **id**
+
+**Returns**
+
+1. `bool`
