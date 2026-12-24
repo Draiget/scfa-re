@@ -1482,8 +1482,8 @@ namespace moho
         if (sim) {
           // Reuses the just-pushed record: Update(&threat, 4) then
           // Update(&{x,y,z}, 12).
-          sim->mContext.Update(&sample.threat, sizeof(float));
-          sim->mContext.Update(&sample.x, 3 * sizeof(float));
+          sim->mContext.UpdateFloats(sample.threat);
+          sim->mContext.UpdateFloats(std::array{sample.x, sample.y, sample.z});
         }
       }
     }
@@ -1549,7 +1549,7 @@ namespace moho
           RemoveBlipCell(entry.entityId);
           it = cell->entries.erase(it);
           if (sim) {
-            sim->mContext.Update(&threatStrengthChecksum, sizeof(threatStrengthChecksum));
+            sim->mContext.UpdateFloats(threatStrengthChecksum);
           }
           continue;
         }
@@ -1558,7 +1558,7 @@ namespace moho
         // contribution; only the checksum below runs.
         if (IsAlliedOrSameArmy(mArmy, entry.sourceArmy)) {
           if (sim) {
-            sim->mContext.Update(&entry.threatStrength, sizeof(entry.threatStrength));
+            sim->mContext.UpdateFloats(entry.threatStrength);
           }
           ++it;
           continue;
@@ -1652,7 +1652,7 @@ namespace moho
         }
 
         if (sim) {
-          sim->mContext.Update(&entry.threatStrength, sizeof(entry.threatStrength));
+          sim->mContext.UpdateFloats(entry.threatStrength);
         }
         ++it;
       }

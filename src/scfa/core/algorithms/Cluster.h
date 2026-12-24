@@ -14,6 +14,7 @@
 #include <memory>
 #include "scfa/core/containers/BitArray2D.h"
 #include "scfa/core/containers/Rect2.h"
+#include "platform/NanSign.h"
 
 namespace scfa
 {
@@ -628,8 +629,8 @@ namespace scfa::HaStar
     const std::uint32_t rhs
   )
   {
-    const float deltaX = std::fabs(static_cast<float>(data.mNodes[rhs].x) - static_cast<float>(data.mNodes[lhs].x));
-    const float deltaZ = std::fabs(static_cast<float>(data.mNodes[rhs].z) - static_cast<float>(data.mNodes[lhs].z));
+    const float deltaX = platform::Abs(static_cast<float>(data.mNodes[rhs].x) - static_cast<float>(data.mNodes[lhs].x));
+    const float deltaZ = platform::Abs(static_cast<float>(data.mNodes[rhs].z) - static_cast<float>(data.mNodes[lhs].z));
 
     return (deltaZ <= deltaX) ? (deltaZ * 0.41421354f) + deltaX : (deltaX * 0.41421354f) + deltaZ;
   }

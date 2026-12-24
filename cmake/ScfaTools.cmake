@@ -101,6 +101,19 @@ function(scfa_too_old out system name found what install)
   endif()
 endfunction()
 
+# The same for <python>, the program that is to run a script of the project; also when it does not start.
+function(scfa_python_lacks out python install)
+  get_property(known GLOBAL PROPERTY "SCFA_VERSION_OF_${python}" SET)
+  if(NOT known) # a command can ask for each script that it starts
+    execute_process(COMMAND "${python}" -c "import platform; print(platform.python_version())"
+      OUTPUT_VARIABLE found ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
+    set_property(GLOBAL PROPERTY "SCFA_VERSION_OF_${python}" "${found}")
+  endif()
+  get_property(found GLOBAL PROPERTY "SCFA_VERSION_OF_${python}")
+  scfa_too_old(wrong ALL python "${found}" "Python" "${install}")
+  set(${out} "${wrong}" PARENT_SCOPE)
+endfunction()
+
 # Stops the build for a tool that is too old, and a package with the version of a release (`scfa package` with
 # --version, which sets SCFA_EXPECT_VERSION, or of a release's commit, which sets SCFA_TOOLS_OF_RELEASE) for each other
 # one than RELEASE: all its players get what was played before. For another one

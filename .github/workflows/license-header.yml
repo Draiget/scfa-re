@@ -20,8 +20,9 @@ on:
       - ".github/workflows/license-header.yml"
       - ".github/scripts/license_header.py"
       - ".github/scripts/test_license_header.py"
-      - ".github/actions/python/**"
-      - "cmake/settings/tools.cmake"
+      - ".github/actions/**"
+      - "cmake/ScfaTools.cmake"
+      - "cmake/settings/tools.cmake" # the Python of our action comes from it, through cmake/ScfaTools.cmake
   pull_request:
     paths: *paths
   workflow_dispatch:
@@ -33,6 +34,7 @@ concurrency:
   group: license-header-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+cache-mode: none
 jobs:
   # Every C and C++ file of the project's own carries the license line (AGPL-3.0-or-later) among its first lines.
   # Check locally: python .github/scripts/license_header.py --all

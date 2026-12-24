@@ -13,6 +13,7 @@
 #include "moho/render/GroundInterface.h"
 #include "moho/render/HiddenUnits.h"
 #include "moho/render/DynamicLights.h"
+#include "moho/render/LightLayer.h"
 #include "moho/render/FxaaRenderer.h"
 #include "moho/render/TemporalAA.h"
 #include "moho/render/PostRenderer.h"
@@ -21,6 +22,7 @@
 #include "moho/render/SmaaRenderer.h"
 #include "moho/render/SkySim.h"
 #include "moho/render/Weather.h"
+#include "moho/render/environment/Environment.h"
 #include "moho/render/UiBackdrop.h"
 #include "moho/render/WideBloomRenderer.h"
 #include "moho/particles/ParticleLowRes.h"
@@ -49,6 +51,7 @@
 #include "moho/ui/EMauiKeyCodeTypeInfo.h"
 #include "moho/ui/UiRuntimeTypes.h"
 #include "moho/unit/core/UserUnit.h"
+#include "platform/NanSign.h"
 
 #include <array>
 #include <cstdlib>
@@ -940,9 +943,7 @@ namespace
   ) noexcept
   {
     static const moho::math::Vector3f kInvalidVec{
-      std::numeric_limits<float>::quiet_NaN(),
-      std::numeric_limits<float>::quiet_NaN(),
-      std::numeric_limits<float>::quiet_NaN()
+      platform::kPositiveNaN, platform::kPositiveNaN, platform::kPositiveNaN
     };
 
     if (ray.dir.y == 0.0f) {
@@ -1345,6 +1346,8 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
   // is byte-identical.
   moho::MeshInstance::SetCurrentInterpolant();
   moho::water::BeginWaterFrame(); // FAF: the water's feeds and step run once a frame (WaterSimulation.h)
+  // Added in our engine implementation: this frame's hour, light, weather, fog and exposure (Environment.h).
+  moho::Environment::Get().BeginFrame();
 
   // Added in our engine implementation (moho::gViewportOnlyView): only that view drawn, the others kept
   // registered (the map editor's own view in front of a play's session).
@@ -2016,9 +2019,11 @@ void moho::WRenViewport::RenderWorldView(
   // ground and the opaque meshes, from the same depth, before effects and water draw over it.
   if (moho::DynamicLights& lights = moho::DynamicLights::Get(); lights.IsActive()) {
     const scfa::gal::RenderProfileScope profileLights("DynamicLights");
-    // the frame so far, so the light fills only the room left up to white above each pixel
+    // the frame so far, so the light fills only the room left up to white above each pixel; not without a lamp in view
     moho::ID3DRenderTarget::SurfaceHandle frameCopy{};
-    if (mPrimaryTargetLocks[mHead]) {
+    if (
+      mPrimaryTargetLocks[mHead] && (moho::ren_LightCopySkip < 2 || lights.InView(*mCam, mScreenSize.x, mScreenSize.y))
+    ) {
       moho::CD3DDevice* const lightsDevice = moho::D3D_GetDevice();
       std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
       lightsDevice->GetWriterLock1(headTarget, mHead);
@@ -2030,9 +2035,10 @@ void moho::WRenViewport::RenderWorldView(
     lights.Render(*mCam, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y, frameCopy ? &*frameCopy : nullptr);
   }
   // Added in our engine implementation (ren_RayBounce): one bounce of diffuse light by ray, from the lit frame so
-  // far (copied into the refraction copy, which the water copies again later), before effects and water draw over
-  // it. Only with the ground drawn (ren_Terrain; the terrain pass publishes this frame's ray scene through the shadow
-  // renderer) and at high fidelity (where the water copies the frame into the refraction copy again before it draws).
+  // far, before effects and water draw over it; with lamps to put over the frame, from a copy of it in the refraction
+  // copy, which the water copies again later (ren_LightCopySkip). Only with the ground drawn (ren_Terrain; the terrain
+  // pass publishes this frame's ray scene through the shadow renderer) and at high fidelity (where the water copies the
+  // frame into the refraction copy again before it draws).
   if (
     moho::BounceLight& bounce = moho::BounceLight::Get(); moho::ren_Terrain && terrain != nullptr &&
     moho::graphics_Fidelity >= 2 && bounce.IsActive() && mPrimaryTargetLocks[mHead]
@@ -2041,18 +2047,25 @@ void moho::WRenViewport::RenderWorldView(
     moho::CD3DDevice* const bounceDevice = moho::D3D_GetDevice();
     std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
     bounceDevice->GetWriterLock1(headTarget, mHead);
-    bounceDevice->SetViewRect(headTarget.get(), mPrimaryTargetLocks[mHead].get(), nullptr, nullptr);
-    moho::ID3DRenderTarget::SurfaceHandle frameCopy{};
-    (void)mPrimaryTargetLocks[mHead]->GetSurface(frameCopy);
-    bounceDevice->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
-    SetViewportToLocalScreen();
-    if (frameCopy) {
+    moho::ID3DRenderTarget::SurfaceHandle frame{};
+    const bool frameIsCopy = moho::LightLayer::Get().NeedsFrameCopy(*mCam, mScreenSize.x, mScreenSize.y);
+    if (frameIsCopy) {
+      bounceDevice->SetViewRect(headTarget.get(), mPrimaryTargetLocks[mHead].get(), nullptr, nullptr);
+      (void)mPrimaryTargetLocks[mHead]->GetSurface(frame);
+      bounceDevice->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+      SetViewportToLocalScreen();
+    } else {
+      (void)headTarget->GetSurface(frame);
+    }
+    if (frame) {
       const moho::IWldTerrainRes* const bounceMap = moho::REN_GetTerrainRes();
       const float waterLevel =
         (bounceMap != nullptr && bounceMap->IsWaterEnabled()) ? bounceMap->GetWaterElevation() : -1.0e9f;
-      bounce.Render(*mCam, *frameCopy, waterLevel, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y);
+      bounce.Render(*mCam, *frame, frameIsCopy, waterLevel, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y);
     }
   }
+  // Added in our engine implementation (ren_LightLayer): light that waited for a call above that didn't come.
+  moho::LightLayer::Get().EndView(*mCam, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y);
   // the overlay needs it only for order lines (Shift, or pre-orders) over tufts that draw
   bool linesOverGrass =
     grassActive && (moho::MAUI_KeyIsDown(moho::MKEY_SHIFT) || moho::UserUnit::HasAnyTransportPreOrders());

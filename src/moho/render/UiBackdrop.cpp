@@ -3,6 +3,7 @@
 #include "moho/render/UiBackdrop.h"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <memory>
 #include <mutex>
@@ -63,6 +64,15 @@ namespace moho
     &ui_GlassJoined
   );
 
+  static bool ui_GlassFromWorld = true;
+  static TConVar<bool> gTConVar_ui_GlassFromWorld(
+    "ui_GlassFromWorld",
+    "Remastered UI look on Android with Fast scaling: 1 (default) makes the glass's blur from the world's own picture, "
+    "before that is scaled up to the screen, so the screen is drawn in one go. 0 makes it from the screen, with the "
+    "unit icons and rings behind the glass.",
+    &ui_GlassFromWorld
+  );
+
   namespace
   {
     // The frame passes' pretransformed vertex: position, 1/w and two texture coordinates.
@@ -108,6 +118,7 @@ namespace moho
       // Every glass rectangle's two triangles, refilled each frame.
       ID3DVertexSheet* rectSheet = nullptr;
       int rectSheetVertices = 0;
+      bool blurredAhead = false; // `quarter[0]` holds this frame's blur already (REN_BlurUiBackdropAhead)
     };
 
     std::mutex gAreasLock;
@@ -201,11 +212,12 @@ namespace moho
       return true;
     }
 
-    // The screen's blurred quarter into `quarter[0]` in three passes (GlassBlur.h); false, with nothing drawn, where
-    // the device or the programs can't.
+    // The blurred quarter of `part` of `screen` into `quarter[0]` in three passes (GlassBlur.h); false, with nothing
+    // drawn, where the device or the programs can't.
     bool BlurJoined(
       Backdrop& state,
-      ID3DRenderTarget& screen
+      ID3DRenderTarget& screen,
+      const glass::PicturePart& part
     )
     {
       scfa::gal::Device& device = *state.device;
@@ -253,20 +265,24 @@ namespace moho
       constexpr glass::Reads kReads = glass::BlurReads();
       const int width = std::max(state.width / 4, 1);
       const int height = std::max(state.height / 4, 1);
+      constexpr std::array<float, 4> kBlurOffsets{
+        static_cast<float>(kReads.offset[0]),
+        static_cast<float>(kReads.offset[1]),
+        static_cast<float>(kReads.offset[2]),
+        0.0f
+      };
       const auto draw = [&](
                           scfa::gal::GpuProgram& program,
                           const ID3DRenderTarget::SurfaceHandle& from,
                           const ID3DRenderTarget::SurfaceHandle& to,
                           const float texelX,
-                          const float texelY
+                          const float texelY,
+                          const std::array<float, 4>& offsets
                         ) {
         const Constants constants{
           {1.0f / static_cast<float>(width), 1.0f / static_cast<float>(height), 0, 0},
           {texelX, texelY, 0, 0},
-          {static_cast<float>(kReads.offset[0]),
-           static_cast<float>(kReads.offset[1]),
-           static_cast<float>(kReads.offset[2]),
-           0},
+          {offsets[0], offsets[1], offsets[2], offsets[3]},
           {static_cast<float>(kReads.weight[0]),
            static_cast<float>(kReads.weight[1]),
            static_cast<float>(kReads.weight[2]),
@@ -293,13 +309,14 @@ namespace moho
           *state.quarterProgram,
           source,
           quarter[0],
-          1.0f / static_cast<float>(state.width),
-          1.0f / static_cast<float>(state.height)
+          part.share[0] / static_cast<float>(state.width),
+          part.share[1] / static_cast<float>(state.height),
+          {part.share[0], part.share[1], part.last[0], part.last[1]}
         );
       }
       const scfa::gal::RenderProfileScope profileBlur("GlassBlur");
-      draw(*state.blurProgram, quarter[0], quarter[1], 1.0f / static_cast<float>(width), 0);
-      draw(*state.blurProgram, quarter[1], quarter[0], 0, 1.0f / static_cast<float>(height));
+      draw(*state.blurProgram, quarter[0], quarter[1], 1.0f / static_cast<float>(width), 0, kBlurOffsets);
+      draw(*state.blurProgram, quarter[1], quarter[0], 0, 1.0f / static_cast<float>(height), kBlurOffsets);
       return true;
     }
 
@@ -439,11 +456,54 @@ namespace moho
     gFramesSinceSet = 0;
   }
 
+  void REN_BlurUiBackdropAhead(
+    const int head,
+    ID3DRenderTarget& world,
+    const int width,
+    const int height,
+    const int targetWidth,
+    const int targetHeight
+  )
+  {
+    if (head != 0 || ui_GlassBlur == 0 || !ui_GlassFromWorld || width <= 0 || height <= 0) {
+      return;
+    }
+    {
+      const std::lock_guard<std::mutex> lock(gAreasLock);
+      if (gAreas.empty()) {
+        return;
+      }
+    }
+    CD3DDevice* const device = D3D_GetDevice();
+    const int headWidth = device->GetHeadWidth(static_cast<unsigned int>(head));
+    const int headHeight = device->GetHeadHeight(static_cast<unsigned int>(head));
+    Backdrop& state = State();
+    if (headWidth < 8 || headHeight < 8 || !Ensure(state, headWidth, headHeight)) {
+      return;
+    }
+    // The caller's targets and viewport stay: the upscale draws into what is bound.
+    scfa::gal::OutputContext bound;
+    state.device->GetContext(&bound);
+    D3DVIEWPORT9 viewport{};
+    state.device->GetViewport(&viewport);
+    state.blurredAhead = BlurJoined(state, world, glass::TopLeftPart(width, height, targetWidth, targetHeight));
+    if (ID3DRenderTarget::SurfaceHandle blurred{}; state.blurredAhead) {
+      state.quarter[0]->GetSurface(blurred);
+      state.device->PrepareToRead(*blurred);
+    }
+    state.device->ClearTarget(&bound);
+    state.device->SetViewport(&viewport);
+  }
+
   void REN_RenderUiBackdrop(
     const int head
   )
   {
-    if (head != 0 || ui_GlassBlur == 0) {
+    if (head != 0) {
+      return;
+    }
+    const bool blurredAhead = std::exchange(State().blurredAhead, false);
+    if (ui_GlassBlur == 0) {
       return;
     }
     std::vector<UiBackdropRect> rects;
@@ -478,7 +538,7 @@ namespace moho
     }
     // Text still waiting to be drawn belongs to the screen, and under the blur: it goes on before the targets change.
     MSDF_FlushPendingText();
-    if (!BlurJoined(state, *backBuffer)) {
+    if (!blurredAhead && !BlurJoined(state, *backBuffer, {})) {
       BlurByFrameEffect(state, *device, *backBuffer);
     }
     moho::math::Vector2i origin{0, 0};

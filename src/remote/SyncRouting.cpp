@@ -25,6 +25,7 @@
 #include "moho/sim/SimDriver.h"
 #include "remote/VisibilityOracle.h"
 #include "moho/sim/Sim.h"
+#include "platform/NanSign.h"
 
 // Added in our engine implementation, server mode: see SyncRouting.h.
 
@@ -204,8 +205,9 @@ namespace scfa::remote
     )
     {
       out.push_back(kTagNumber);
-      const auto* const bytes = reinterpret_cast<const std::uint8_t*>(&value);
-      out.insert(out.end(), bytes, bytes + sizeof(value));
+      const float onPc = platform::NanToPc(value); // as LuaObject::ToByteStream writes the whole form
+      const auto* const bytes = reinterpret_cast<const std::uint8_t*>(&onPc);
+      out.insert(out.end(), bytes, bytes + sizeof(onPc));
     }
 
     /** An id key of a table written by sim Lua: a string of digits or a number. */

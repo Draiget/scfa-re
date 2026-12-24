@@ -8,6 +8,7 @@
 #include "moho/entity/EntityMemoryManager.h"
 #include "moho/entity/EntityPool.h"
 #include "moho/sim/SimConVarAccess.h"
+#include "platform/NanSign.h"
 #include <utility>
 
 namespace moho
@@ -3287,7 +3288,7 @@ namespace moho
     orientation.w = cosHeading * cosPitch;
     orientation.x = sinPitch * cosHeading;
     orientation.y = sinHeading * cosPitch;
-    orientation.z = -(sinHeading * sinPitch);
+    orientation.z = platform::Minus(sinHeading * sinPitch);
     return orientation;
   }
 
@@ -3304,7 +3305,7 @@ namespace moho
       return moho::math::Quaternionf::Identity();
     }
 
-    moho::math::Vector3f right{forward.z, 0.0f, -forward.x};
+    moho::math::Vector3f right{forward.z, 0.0f, platform::Minus(forward.x)};
     if (moho::math::Vector3f::Normalize(&right) == 0.0f) {
       // Straight up / straight down: a quarter turn about X, whose sign follows
       // the vertical direction. Memory lanes are {kHalfSqrtTwo, +-kHalfSqrtTwo,

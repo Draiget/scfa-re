@@ -42,6 +42,7 @@
 #include "moho/sim/CDebugCanvas.h"
 #include "moho/sim/STIMap.h"
 #include "moho/ui/SDebugLine.h"
+#include "platform/NanSign.h"
 
 namespace moho
 {
@@ -358,7 +359,7 @@ namespace moho
         continue;
       }
 
-      if (std::fabs(curve.mKeys.begin()->z) < std::fabs(0.001f)) {
+      if (platform::Abs(curve.mKeys.begin()->z) < platform::Abs(0.001f)) {
         mZCurveMask |= (1u << bitIndex);
       }
     }

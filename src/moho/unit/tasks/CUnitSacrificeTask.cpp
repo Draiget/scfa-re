@@ -355,7 +355,12 @@ namespace moho
         const float massFraction = CostFraction(massValue, targetEconomy.BuildCostMass);
         const float energyFraction = CostFraction(energyValue, targetEconomy.BuildCostEnergy);
 
+        const bool* const destroyed = mDestroyFlag;
         (void)target->Materialize(std::min(massFraction, energyFraction));
+        // Added in our engine implementation: the finished unit killed this one, and this task is deleted.
+        if (destroyed != nullptr && *destroyed) {
+          return -1;
+        }
       }
 
       owner.RunScriptWeakUnit(kOnStopSacrificeScript, mTargetUnit);

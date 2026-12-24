@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "remote/wire/WireVersion.h"
+#include "remote/wire/WireFloat.h"
 
 // Added in our engine implementation, server mode: see EntityFrame.h.
 //
@@ -38,7 +39,7 @@ namespace scfa::remote::wire
       const float value
     ) noexcept
     {
-      return std::bit_cast<std::uint32_t>(value);
+      return FloatToWire(value);
     }
 
     [[nodiscard]] std::uint32_t ZigZag(

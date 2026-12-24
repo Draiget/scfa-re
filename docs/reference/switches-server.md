@@ -2,7 +2,7 @@
 
 # Switches: server
 
-18 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
+Each switch with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
 
 | Switch | What it does |
 |---|---|
@@ -19,7 +19,7 @@
 | `/servertoken token` | The admission token the launcher was given for this match (1 to 1024 printable characters, no spaces)<br><sub>At start: command line · Applies: startup only</sub> |
 | `/serveruid n` | The player's FAF id, which the token was made for<br><sub>At start: command line · Applies: startup only</sub> |
 | `/sessionsummary` | Logs `session summary beat N:` once a minute of game time and at game over: the session's entities, units per army, orphaned entities and the units' summed health, to compare a `/loopback` run with a normal one<br><sub>Default: off · At start: command line · Applies: each session</sub> |
-| `/simulate matchfile` | Makes this PC a simulating one of a game with carried players without a lobby, for tests (#720): the game starts the simulating program beside itself with that match and joins it as the program's own player<br><sub>At start: command line · Applies: startup only</sub> |
+| `/simulate matchfile` | Makes this PC a simulating one of a game with carried players without a lobby, for tests (#720): the game starts its own exe again without a window as the simulating program (`--live-match`), with that match, and joins ...<br><sub>At start: command line · Applies: startup only</sub> |
 | `srv_PoseStillFirst` | Server mode, a game server, under `--pose-budget-kbps`: 1 sends a unit whose animations move its limbs while its client's playback moves none (it plays none of them: new to its view, started walking, or left out since; ...<br><sub>Default: 1 · At start: `--pose-still-first <0\|1>` (`server`, `headless`) · Applies: each beat</sub> |
 | `srv_PoseTracks` | Server mode, a game server: 1 names each unit's animations in its pose lane (the clip, looping, overwrite mode, its time and its step a beat) and the clients play them themselves, so a bone their playback gives within ...<br><sub>Default: 1 · At start: `--pose-tracks <0\|1>` (`server`, `headless`) · Applies: when the views start</sub> |
 | `srv_ViewAudit` | Server mode, a game server or headless's `--view-bench`: 1 checks what each player's view is sent against the rules for that view (`src/remote/ViewAudit.h`) and logs each break as a `view audit:` warning: a Lua `Sync` ...<br><sub>Default: 0 · At start: `--view-audit` (`server`, headless), or `/con srv_ViewAudit=1` (headless) · Applies: next game</sub> |

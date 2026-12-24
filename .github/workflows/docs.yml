@@ -11,8 +11,13 @@ on:
     branches: [master]
     paths: &paths
       - "docs/**"
+      - "README.md" # their links are checked with those of docs/
+      - "CONTRIBUTING.md"
       - "tools/docs/**"
+      - "tools/release/changelog_draft.py"
       - ".github/actions/**"
+      - "cmake/ScfaTools.cmake" # the Python of our action comes from it, through cmake/settings/tools.cmake
+      - "cmake/settings/tools.cmake"
       - ".github/workflows/docs.yml"
   pull_request:
     paths: *paths
@@ -33,6 +38,7 @@ concurrency:
   group: docs-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+cache-mode: none
 jobs:
   pages:
     name: Pages and website

@@ -4,11 +4,12 @@
 // pipeline layouts and GPU programs. Vulkan promises only its minimum limits (VkPhysicalDeviceLimits), which
 // desktop GPUs exceed many times over and a phone's GPU need not: per shader stage 16 sampled images, 16
 // samplers, 4 storage buffers and 12 uniform buffers, 128 threads in a compute work group, 64 fragment input
-// components. Header-only and free of Vulkan calls, so that tests/vulkan/LimitsTests.cpp checks it with limits
-// of its own.
+// components, 16 vertex inputs. Header-only and free of Vulkan calls, so that tests/vulkan/LimitsTests.cpp checks it
+// with limits of its own.
 #pragma once
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <initializer_list>
 #include <string>
@@ -148,6 +149,15 @@ namespace scfa::gal::vulkan
   ) noexcept
   {
     return std::max(limits.maxFragmentInputComponents / 4U, 1U) - 1U;
+  }
+
+  /** Whether a pipeline on the device may read `inputs` vertex inputs, the elements of its vertex format. */
+  inline bool VertexInputsFit(
+    const VkPhysicalDeviceLimits& limits,
+    const std::size_t inputs
+  ) noexcept
+  {
+    return inputs <= limits.maxVertexInputAttributes;
   }
 
   /**

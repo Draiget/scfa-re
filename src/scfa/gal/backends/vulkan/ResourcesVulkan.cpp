@@ -433,6 +433,7 @@ namespace scfa::gal
   )
   {
     if (!mDynamic) {
+      mBuffer.order.WorkInOrder(device.RecordingSerial());
       outBuffer = mBuffer.buffer;
       outOffset = 0U;
       return;

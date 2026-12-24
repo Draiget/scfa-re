@@ -524,7 +524,13 @@ namespace moho
         }
       }
 
-      if (!mBuildHelper.UpdateWorkProgress()) {
+      const bool* const destroyed = mDestroyFlag;
+      if (!mBuildHelper.UpdateWorkProgress(destroyed)) {
+        // Added in our engine implementation: the finished unit killed this builder, and this task is deleted.
+        if (destroyed != nullptr && *destroyed) {
+          return 1;
+        }
+
         // Not finished: keep working. The one exception is an inherited
         // enhancement whose subject has stopped enhancing.
         if (!mInheritingWork) {

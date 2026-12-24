@@ -38,6 +38,7 @@ namespace
     limits.maxComputeWorkGroupSize[1] = 128U;
     limits.maxComputeWorkGroupSize[2] = 64U;
     limits.maxFragmentInputComponents = 64U;
+    limits.maxVertexInputAttributes = 16U;
     return limits;
   }
 
@@ -58,6 +59,7 @@ namespace
     limits.maxComputeWorkGroupSize[1] = 1024U;
     limits.maxComputeWorkGroupSize[2] = 1024U;
     limits.maxFragmentInputComponents = 128U;
+    limits.maxVertexInputAttributes = 32U;
     return limits;
   }
 
@@ -263,6 +265,19 @@ TEST(
   EXPECT_EQ(scfa::gal::vulkan::LastFragmentInputLocation(limits), 0U) << "less than a location: location 0";
   limits.maxFragmentInputComponents = 0U;
   EXPECT_EQ(scfa::gal::vulkan::LastFragmentInputLocation(limits), 0U);
+}
+
+// `ren_ParticleFours`: four particles to an instance are 25 inputs, more than a device has to read.
+TEST(
+  VulkanLimits,
+  VertexInputsFitTheDevice
+)
+{
+  using scfa::gal::vulkan::VertexInputsFit;
+  EXPECT_TRUE(VertexInputsFit(MinimumLimits(), 16U));
+  EXPECT_FALSE(VertexInputsFit(MinimumLimits(), 17U));
+  EXPECT_FALSE(VertexInputsFit(MinimumLimits(), 25U));
+  EXPECT_TRUE(VertexInputsFit(DesktopLimits(), 25U));
 }
 
 TEST(

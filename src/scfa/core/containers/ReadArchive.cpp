@@ -14,6 +14,7 @@
 #include <string>
 #include <string_view>
 
+#include "platform/NanSign.h"
 #include "platform/PlatformDefines.h"
 #if SCFA_PLATFORM_WINDOWS
 #include <io.h>
@@ -254,6 +255,7 @@ namespace
     ) override
     {
       ReadFloat2(value);
+      *value = platform::NanFromPc(*value);
     }
 
     /**
@@ -735,9 +737,14 @@ namespace
       std::istream& stream = *mCachedStream;
       std::string token;
       stream >> token;
+      if (token.empty()) {
+        return; // the archive ended: the old value stays
+      }
       if (token != "1.#INF") {
         std::istringstream parser(token);
-        parser >> *value;
+        float onPc = 0.0f; // which a text that is no number gives
+        parser >> onPc;
+        *value = platform::NanFromPc(onPc);
       } else {
         *value = std::numeric_limits<float>::infinity();
       }

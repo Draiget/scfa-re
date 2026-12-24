@@ -5,6 +5,7 @@
 #include <cmath>
 
 #include "legacy/math/X87Float.h"
+#include "platform/NanSign.h"
 
 namespace
 {
@@ -92,7 +93,7 @@ namespace
     const float value
   ) noexcept
   {
-    return std::fabs(value);
+    return platform::Abs(value);
   }
 
   /// Math<float>::Sqrt: `_CIsqrt` runs `fsqrt` under 24-bit precision control,

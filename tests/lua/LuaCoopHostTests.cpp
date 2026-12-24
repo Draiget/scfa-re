@@ -215,10 +215,11 @@ namespace
           host.Left(), host.Right(), host.Top())
       end
     )");
-    // 84 and 154 wide with their icons, 34 to share: 17 more each.
-    EXPECT_EQ(Str("return Place(60, 130)"), "alone 1020-1121 at 700, host 1129-1300 at 700");
-    // One unit short of 8 beside each label: over each other, 8 apart.
-    EXPECT_EQ(Str("return Place(60, 132)"), "alone 1020-1120 at 700, host 1128-1300 at 700");
-    EXPECT_EQ(Str("return Place(60, 133)"), "alone 1020-1300 at 652, host 1020-1300 at 700");
+    // 64 and 114 wide with their icons, 94 to share: 47 more each.
+    EXPECT_EQ(Str("return Place(40, 90)"), "alone 1020-1131 at 700, host 1139-1300 at 700");
+    // 52 to share: Host keeps 18 beside its label for its inner frame, Play alone 8.
+    EXPECT_EQ(Str("return Place(60, 112)"), "alone 1020-1120 at 700, host 1128-1300 at 700");
+    // One unit short of that: over each other, 8 apart.
+    EXPECT_EQ(Str("return Place(60, 113)"), "alone 1020-1300 at 652, host 1020-1300 at 700");
   }
 } // namespace

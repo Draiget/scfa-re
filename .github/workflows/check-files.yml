@@ -19,6 +19,7 @@ concurrency:
   group: check-files-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
+cache-mode: read
 jobs:
   files:
     if: github.repository == 'Draiget/scfa-re'

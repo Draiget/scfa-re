@@ -575,7 +575,7 @@ int Sim::DamageUnit(
 
   CDamage damage(sim);
   damage.mMethod = CDamage_SINGLE_TARGET;
-  damage.mAmount = static_cast<float>(std::atof(commandArgs->at(1).c_str()));
+  damage.mAmount = platform::NanFromPc(static_cast<float>(std::atof(commandArgs->at(1).c_str())));
 
   // The instigator the CDamage constructor installed is unlinked again, so
   // debug damage is attributed to nobody.

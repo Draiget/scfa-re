@@ -105,6 +105,35 @@ TEST(
   }
 }
 
+// ui_GlassFromWorld: the world's own picture lies in the top left of its target, and what is beside it is no part of
+// it.
+TEST(
+  GlassBlur,
+  APartIsReadLikeAPictureOfItsOwn
+)
+{
+  constexpr int kPart = 41;
+  constexpr int kFull = 64;
+  constexpr int kHead = 100;
+  constexpr int kQuarter = kHead / 4;
+  const Row own = Noise(kPart);
+  Row target = own;
+  target.resize(kFull, 1.0e6);
+  // GlassQuarterPS along a row.
+  const auto quarter = [](const Row& row, const moho::glass::PicturePart& part, const int pixel) {
+    const double at = (pixel + 0.5) / kQuarter * part.share[0];
+    const double beside = part.share[0] / kHead;
+    const auto read = [&](const double place) {
+      return Read(row, (std::min(place, static_cast<double>(part.last[0])) * static_cast<double>(row.size())) - 0.5);
+    };
+    return (read(at - beside) + read(at + beside)) / 2;
+  };
+  constexpr moho::glass::PicturePart kTopLeft = moho::glass::TopLeftPart(kPart, 1, kFull, 1);
+  for (int pixel = 0; pixel < kQuarter; ++pixel) {
+    EXPECT_NEAR(quarter(target, kTopLeft, pixel), quarter(own, {}, pixel), 1e-4) << pixel;
+  }
+}
+
 #if SCFA_PLATFORM_WINDOWS
 TEST(
   GlassBlur,

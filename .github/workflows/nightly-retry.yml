@@ -12,6 +12,7 @@ on:
 
 permissions: {}
 
+cache-mode: none
 jobs:
   retry:
     if: github.repository == 'Draiget/scfa-re'

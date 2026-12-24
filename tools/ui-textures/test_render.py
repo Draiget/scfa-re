@@ -12,6 +12,7 @@ import os
 import pathlib
 import runpy
 import sys
+import tempfile
 import threading
 import types
 import unittest
@@ -433,6 +434,39 @@ class Command(unittest.TestCase):
             with mock.patch.dict(os.environ, CHROME='.'), self.assertRaisesRegex(SystemExit, 'CHROME is no program'):
                 render.chrome()
             self.assertEqual(render.chrome(), sys.executable)
+
+    def with_policy(self, folder, shell, **environment):
+        """The program that draws where Google Chrome is installed and a policy names `folder`."""
+        google = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
+        with (
+            mock.patch.object(render, 'CHROME_CANDIDATES', [environment.get('CHROME', ''), google]),
+            mock.patch.object(render, 'policy_folder', lambda: folder),
+            mock.patch.object(render, 'headless_shell', lambda: shell),
+            mock.patch.object(os.path, 'isfile', lambda _: True),
+            mock.patch.object(os, 'access', lambda *_: True),
+            mock.patch.dict(os.environ, environment),
+        ):
+            if not environment:
+                os.environ.pop('CHROME', None)
+            return render.chrome()
+
+    def test_a_chrome_that_a_policy_gives_the_users_profile_does_not_draw(self):
+        self.assertIn('Google', self.with_policy(None, 'shell'))
+        self.assertEqual(self.with_policy('profile', 'shell'), 'shell')
+        self.assertEqual(self.with_policy('profile', 'shell', CHROME='mine'), 'mine')
+        with self.assertRaisesRegex(SystemExit, 'UserDataDir.* use profile,.*playwright install'):
+            self.with_policy('profile', None)
+
+    def test_the_newest_headless_shell_is_taken(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for age, name in enumerate(('new', 'old')):
+                path = os.path.join(folder, name)
+                pathlib.Path(path).touch()
+                os.utime(path, (1000 - age, 1000 - age))
+            with mock.patch.object(render, 'HEADLESS_SHELLS', [os.path.join(folder, '*')]):
+                self.assertEqual(os.path.basename(render.headless_shell()), 'new')
+            with mock.patch.object(render, 'HEADLESS_SHELLS', [os.path.join(folder, 'none*')]):
+                self.assertIsNone(render.headless_shell())
 
 
 class Versions(unittest.TestCase):

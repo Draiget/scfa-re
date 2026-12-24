@@ -5,6 +5,7 @@
 // They define the results; the fast paths call them for what they leave undecided, so they are cold and out of line.
 #pragma once
 
+#include "legacy/math/x87/common/EngineNaN.h"
 #include "legacy/math/x87/intel/Arithmetic.h"
 #include "legacy/math/x87/intel/Convert.h"
 #include "legacy/math/x87/intel/Trig.h"
@@ -62,6 +63,7 @@ namespace fa::x87::exact
     return StoreFloat(Mul(Fsin(product), Operand(factor), P24)); // fmul m32
   }
 
+  template <bool kOfEngine = false>
   [[gnu::cold, gnu::noinline]] inline void SlerpSphericalBlend(
     float* const outLanes,
     const float* const q1Lanes,
@@ -71,18 +73,18 @@ namespace fa::x87::exact
     const float t
   ) noexcept
   {
-    const Ext a = Load(angle);
-    const Ext inverseSine = Div(kFld1, Fsin(a), P24);                            // fld1; fdivrp
-    const Ext w1 = Mul(Fsin(Mul(a, Operand(oneMinusT), P24)), inverseSine, P24); // sin(A(1-t)) * inv
-    const Ext w2 = Mul(inverseSine, Fsin(Mul(a, Load(t), P24)), P24);            // inv * sin(At)
+    const Ext a = Load(ToUnit<kOfEngine>(angle));
+    const Ext inverseSine = Div(kFld1, Fsin(a), P24);                                               // fld1; fdivrp
+    const Ext w1 = Mul(Fsin(Mul(a, Operand(ToUnit<kOfEngine>(oneMinusT)), P24)), inverseSine, P24); // sin(A(1-t)) * inv
+    const Ext w2 = Mul(inverseSine, Fsin(Mul(a, Load(ToUnit<kOfEngine>(t)), P24)), P24);            // inv * sin(At)
     for (int lane = 0; lane < 3; ++lane) {
-      const Ext q = Mul(Load(q1Lanes[lane]), w1, P24);
-      const Ext r = Mul(Load(rhsLanes[lane]), w2, P24);
-      outLanes[lane] = StoreFloat(Add(q, r, P24));
+      const Ext q = Mul(Load(ToUnit<kOfEngine>(q1Lanes[lane])), w1, P24);
+      const Ext r = Mul(Load(ToUnit<kOfEngine>(rhsLanes[lane])), w2, P24);
+      outLanes[lane] = FromUnit<kOfEngine>(StoreFloat(Add(q, r, P24)));
     }
-    const Ext q = Mul(w1, Load(q1Lanes[3]), P24);     // fmulp st2, st0
-    const Ext r = Mul(w2, Operand(rhsLanes[3]), P24); // fmul m32
-    outLanes[3] = StoreFloat(Add(q, r, P24));
+    const Ext q = Mul(w1, Load(ToUnit<kOfEngine>(q1Lanes[3])), P24);     // fmulp st2, st0
+    const Ext r = Mul(w2, Operand(ToUnit<kOfEngine>(rhsLanes[3])), P24); // fmul m32
+    outLanes[3] = FromUnit<kOfEngine>(StoreFloat(Add(q, r, P24)));
   }
 
   [[nodiscard, gnu::cold, gnu::noinline]] inline float CosTimesCos(

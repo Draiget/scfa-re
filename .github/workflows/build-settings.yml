@@ -8,12 +8,12 @@ on:
     branches: [master]
     paths: &paths
       - ".github/actions/**"
-      - "dependencies/**" # libraries of others, and the patches that the configure applies
-      - ".gitmodules"
+      - "**/CMakeLists.txt" # `**/` takes the root too
       - "CMakePresets.json"
       - "cmake/**"
-      - "**/CMakeLists.txt"
-      - "tools/linux/toolchain.sh"
+      - "dependencies/**"
+      - ".gitmodules"
+      - "tools/linux/**"
       - ".github/workflows/build-settings.yml"
   pull_request:
     paths: *paths
@@ -26,6 +26,7 @@ concurrency:
   group: build-settings-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+cache-mode: read
 jobs:
   windows:
     if: github.repository == 'Draiget/scfa-re'
