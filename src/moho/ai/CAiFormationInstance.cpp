@@ -51,6 +51,7 @@
 #include "moho/sim/SimKeyframe.h"
 #include "moho/console/CConCommand.h"
 #include "scfa/core/utils/Logging.h"
+#include "platform/NanSign.h"
 
 namespace moho
 {
@@ -2903,7 +2904,7 @@ namespace moho
 
     if (mOrientation != kZeroQuaternion) {
       const float delta = WrapAngle(HeadingDifference(mOrientation, meanForwardX, meanForwardZ));
-      if (std::fabs(delta) < 1.8849558f) {
+      if (platform::Abs(delta) < 1.8849558f) {
         mOrientationChange = YawQuaternion(delta);
       }
     }
@@ -3698,7 +3699,6 @@ namespace moho
           if (unit->IsUnit()->AiNavigator->IsIgnoringFormation()) {
             SCoordsVec2 formationPos{};
             GetFormationPosition(&formationPos, unit, &group);
-            (void)mapData->mHeightField->GetElevation(formationPos.x, formationPos.z);
             target = formationPos;
           } else {
             const float distToLeader = FlatDistance(unit->GetPosition(), leader->GetPosition());
@@ -3835,7 +3835,6 @@ namespace moho
           (void)unit->GetBlueprint();
           SCoordsVec2 formationPos{};
           GetFormationPosition(&formationPos, unit, &group);
-          (void)mapData->mHeightField->GetElevation(formationPos.x, formationPos.z);
           const moho::math::Vector3f& unitPos = unit->GetPosition();
           const float distance = std::sqrt(
             (unitPos.z - formationPos.z) * (unitPos.z - formationPos.z) +
@@ -4003,10 +4002,10 @@ namespace moho
         continue;
       }
 
-      const float dx = std::fabs(position.x - slot.mPos.x);
+      const float dx = platform::Abs(position.x - slot.mPos.x);
       const std::int32_t spacing = slot.mSize < size ? size : slot.mSize;
       if (static_cast<float>(spacing) > dx) {
-        const float dz = std::fabs(position.z - slot.mPos.z);
+        const float dz = platform::Abs(position.z - slot.mPos.z);
         if (static_cast<float>(spacing) > dz) {
           return false;
         }

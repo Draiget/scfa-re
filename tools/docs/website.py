@@ -39,6 +39,17 @@ RAW = REPO.replace("github.com", "raw.githubusercontent.com") + "/" + BRANCH
 NAME = "scfa-re docs"
 IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp")
 SCHEME_RE = re.compile(r"^(?:[A-Za-z][A-Za-z0-9+.-]*:|//|#)")
+ROOT_PAGES = ("README.md", "CONTRIBUTING.md")
+FENCE_RE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
+CODE_RE = re.compile(r"`+[^`]*`+")
+# A link to lines of a file: in Markdown, in HTML, or as a bare address of this repository.
+LINE_LINK_RE = re.compile(
+    r"""(?:\]\(\s*<?|\]:\s*<?|\b(?:href|src)\s*=\s*["']|(?=https://github\.com/Draiget/scfa-re/))"""
+    r"""([^\s()<>"']+\#L\d[^\s()<>"']*)""",
+    re.IGNORECASE,
+)
+# An address that stays right: behind a commit, or in another place than this repository.
+FIXED_RE = re.compile(r"(?:https?:)?//(?!github\.com/Draiget/scfa-re/blob/(?![0-9a-f]{40}/))", re.IGNORECASE)
 HOME = "README.md"
 CHANGELOG = "changelog/README.md"
 SWITCHES = "reference/switches-by-area.md"
@@ -187,6 +198,22 @@ def badge(kind):
     return '<span class="badge %s">%s</span>' % (kind, changelog.TYPES[kind][0])
 
 
+def line_links(text):
+    """The links of a Markdown text to lines of a file that moves on: [(line of the text, link)]."""
+    found, fence = [], ""
+    for number, row in enumerate(text.split("\n"), 1):
+        mark = FENCE_RE.match(row)
+        if fence:
+            if mark and mark[1].startswith(fence):  # the same sign, at least as often
+                fence = ""
+        elif mark:
+            fence = mark[1]
+        else:
+            links = LINE_LINK_RE.findall(CODE_RE.sub("", row))
+            found.extend((number, link) for link in dict.fromkeys(links) if not FIXED_RE.match(link))
+    return found
+
+
 class Site:
     def __init__(self, out):
         self.out = out
@@ -199,6 +226,7 @@ class Site:
         self.missing = []
         self.search = []
         self.written = 0
+        self.made = set()  # what this build put into `out`, which may hold an older site
         self.index = json.loads(read(os.path.join(DOCS, "index.json")))
         self.versions = changelog.versions()
         self.lua = json.loads(read(lua_api.API))
@@ -334,9 +362,7 @@ class Site:
             "foot": foot,
             "contents": contents,
         }
-        path = os.path.join(self.out, page)
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8", newline="\n") as f:
+        with open(self.place(page), "w", encoding="utf-8", newline="\n") as f:
             f.write(made)
         self.written += 1
 
@@ -815,11 +841,16 @@ class Site:
 
     # --- files -------------------------------------------------------------------------------------------------
 
+    def place(self, name):
+        """Where the site's file `name` is written, in a folder that is there."""
+        path = os.path.join(self.out, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        self.made.add(name)
+        return path
+
     def data(self, name, variable, value):
         """A script file that gives a page its data, so the page needs no request the browser may refuse."""
-        path = os.path.join(self.out, "assets", name)
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8", newline="\n") as f:
+        with open(self.place("assets/" + name), "w", encoding="utf-8", newline="\n") as f:
             f.write("window.%s = %s;\n" % (variable, json.dumps(value, ensure_ascii=False, separators=(",", ":"))))
 
     def build(self):
@@ -836,28 +867,33 @@ class Site:
         self.graphics_page()
         self.data("search.js", "SCFA_SEARCH", self.search)
         for name in sorted(os.listdir(PARTS)):
-            shutil.copyfile(os.path.join(PARTS, name), os.path.join(self.out, "assets", name))
+            shutil.copyfile(os.path.join(PARTS, name), self.place("assets/" + name))
         for name in sorted(self.copied):
-            target = os.path.join(self.out, name)
-            os.makedirs(os.path.dirname(target), exist_ok=True)
-            shutil.copyfile(os.path.join(DOCS, name), target)
+            shutil.copyfile(os.path.join(DOCS, name), self.place(name))
         open(os.path.join(self.out, ".nojekyll"), "w", encoding="utf-8").close()
         return self.written
 
 
-def broken(out):
-    """Links between the site's own pages that lead nowhere: [(page, link)]. A name is compared letter for letter,
-    capitals too: Windows and macOS open reference/switches.html when the file is SWITCHES.html, the web server
-    does not."""
-    anchors, links, files = {}, {}, set()
-    for folder, _, names in os.walk(out):
-        for name in names:
-            files.add(os.path.relpath(os.path.join(folder, name), out).replace(os.sep, "/"))
-            if name.endswith(".html"):
-                page = os.path.relpath(os.path.join(folder, name), out).replace(os.sep, "/")
-                text = read(os.path.join(folder, name))
-                anchors[page] = set(re.findall(r'\bid="([^"]+)"', text))
-                links[page] = re.findall(r'\b(?:href|src)="([^"]+)"', text)
+def moving(files):
+    """The links to lines in the pages `files` of docs/ and in the two root pages: [(page, line of the page, link)]."""
+    pages = ["docs/" + name for name in files if name.endswith(".md")]
+    return [
+        (page, number, link)
+        for page in [*pages, *ROOT_PAGES]
+        for number, link in line_links(read(os.path.join(ROOT, page)))
+    ]
+
+
+def broken(out, files):
+    """Links between `files`, the site's own in the folder `out`, that lead nowhere: [(page, link)]. A name is
+    compared letter for letter, capitals too: Windows and macOS open reference/switches.html when the file is
+    SWITCHES.html, the web server does not."""
+    anchors, links = {}, {}
+    for page in files:
+        if page.endswith(".html"):
+            text = read(os.path.join(out, page))
+            anchors[page] = set(re.findall(r'\bid="([^"]+)"', text))
+            links[page] = re.findall(r'\b(?:href|src)="([^"]+)"', text)
     found = []
     for page, targets in sorted(links.items()):
         for target in map(html.unescape, targets):
@@ -881,14 +917,21 @@ def main(argv=None):
     os.makedirs(out, exist_ok=True)
     site = Site(out)
     written = site.build()
-    found = broken(out)
+    found = broken(out, site.made)
     for page, target in found:
         print("%s: no page or heading for %s" % (page, target))
+    lines = moving(site.files)
+    for page, number, link in lines:
+        print(
+            "%s:%d: %s names lines, which move. Name the function and link the file, or link a commit"
+            % (page, number, link)
+        )
     missing = sorted(set(site.missing))
     for source, target in missing:
         print("docs/%s: the repository has no file for %s" % (source, target))
-    print("%d pages written to %s, %d links lead nowhere" % (written, out, len(found) + len(missing)))
-    return 1 if found or missing else 0
+    nowhere = len(found) + len(missing)
+    print("%d pages written to %s, %d links lead nowhere, %d name lines" % (written, out, nowhere, len(lines)))
+    return 1 if found or missing or lines else 0
 
 
 if __name__ == "__main__":

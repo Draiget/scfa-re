@@ -12,11 +12,13 @@
 #include "moho/console/CConCommand.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/render/Backdrop.h"
+#include "moho/render/DynamicResolution.h"
 #include "moho/render/FxaaRenderer.h"
 #include "moho/render/PostRenderer.h"
 #include "moho/render/ID3DDepthStencil.h"
 #include "moho/render/ID3DRenderTarget.h"
 #include "moho/render/TemporalAA.h"
+#include "moho/render/UiBackdrop.h"
 #include "moho/render/d3d/CD3DDepthStencil.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DDeviceResources.h"
@@ -148,8 +150,8 @@ namespace moho
     }
     const int windowWidth = device.GetHeadWidth(static_cast<unsigned int>(head));
     const int windowHeight = device.GetHeadHeight(static_cast<unsigned int>(head));
-    const float factor = REN_GetRenderScaleFactor(windowWidth, windowHeight);
-    if (factor >= 0.999f || windowWidth < 16 || windowHeight < 16) {
+    const float ceiling = REN_GetRenderScaleFactor(windowWidth, windowHeight);
+    if (ceiling >= 0.999f || windowWidth < 16 || windowHeight < 16) {
       return false;
     }
 
@@ -161,10 +163,13 @@ namespace moho
       pass.PrepareFastScale(*galDevice);
 #endif
     if (!pass.Prepare(
-          *galDevice, static_cast<std::uint32_t>(windowWidth), static_cast<std::uint32_t>(windowHeight), factor
+          *galDevice, static_cast<std::uint32_t>(windowWidth), static_cast<std::uint32_t>(windowHeight), ceiling
         )) {
       return false;
     }
+    // While a frame rate is held (ren_RenderScaleFps) the world may be drawn smaller than that: into the top-left part
+    // of the same targets, as each view of a split screen has its part, so a changed share makes no new targets.
+    const float factor = REN_DynamicRenderScale(ceiling);
     HeadState& state = gHeads[head];
     const int width = static_cast<int>(pass.Width());
     const int height = static_cast<int>(pass.Height());
@@ -315,6 +320,20 @@ namespace moho
   {
     if (!frame.active) {
       return;
+    }
+    // The blur behind the interface's glass, while the world's own picture is all that is needed for it: once the
+    // screen is begun, it is drawn to its end. Only where nothing else works on the whole screen in between (Fast
+    // scaling), and for one view over all of it.
+    if (frame.fast && frame.views.size() == 1U) {
+      const ScaledWorldFrame::View& view = frame.views.front();
+      const HeadState& state = gHeads[frame.head];
+      const bool wholeHead = view.dest.x == 0 && view.dest.y == 0 && view.dest.width == frame.windowWidth &&
+        view.dest.height == frame.windowHeight;
+      if (wholeHead && view.source.x == 0 && view.source.y == 0 && state.colorLock) {
+        REN_BlurUiBackdropAhead(
+          frame.head, *state.colorLock, view.source.width, view.source.height, frame.width, frame.height
+        );
+      }
     }
     scfa::gal::RenderScalePass& pass = scfa::gal::RenderScalePass::Instance();
     for (const ScaledWorldFrame::View& view : frame.views) {

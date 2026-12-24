@@ -43,6 +43,7 @@
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/misc/StartupHelpers.h"
+#include "moho/ui/UiMapPreviewCache.h"
 #include "moho/render/font/MsdfFontGpuCook.h"
 #include "moho/render/font/MsdfFontRegistry.h"
 #include "moho/render/font/MsdfTextGpuRenderer.h"
@@ -160,6 +161,7 @@ namespace
     const bool destroyEffects
   )
   {
+    moho::UI_ClearMapPreviewCache();
     for (moho::CD3DEffect* const effect : resources.mEffects) {
       if (effect != nullptr && effect->mEffect) {
         effect->mEffect->OnLost();
@@ -1697,6 +1699,7 @@ namespace moho
    */
   void D3D_Exit()
   {
+    UI_ClearMapPreviewCache();
     RES_DropKept(); // Added in our engine implementation (res_KeepSeconds): kept textures go before the device
     sIndexSheet.reset();
     DestroyWorldParticlesSingleton();

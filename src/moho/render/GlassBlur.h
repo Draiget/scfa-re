@@ -50,13 +50,40 @@ namespace moho::glass
     return reads;
   }
 
+  /// The part of a picture that `GlassQuarterPS` reads: its share of the picture's width and height, and the last place
+  /// in it, the middle of its last pixels. The whole picture ends with the sampler's own clamp.
+  struct PicturePart
+  {
+    std::array<float, 2> share{1.0f, 1.0f};
+    std::array<float, 2> last{1.0f, 1.0f};
+  };
+
+  /// The top left `width` x `height` pixels of a picture of `fullWidth` x `fullHeight`.
+  [[nodiscard]] constexpr PicturePart TopLeftPart(
+    const int width,
+    const int height,
+    const int fullWidth,
+    const int fullHeight
+  )
+  {
+    const auto of = [](const float pixels, const int full) {
+      return pixels / static_cast<float>(full);
+    };
+    const auto right = static_cast<float>(width);
+    const auto bottom = static_cast<float>(height);
+    return {
+      {of(right, fullWidth), of(bottom, fullHeight)}, {of(right - 0.5f, fullWidth), of(bottom - 0.5f, fullHeight)}
+    };
+  }
+
   /// Entry points: `GlassVS` (one full-screen triangle), `GlassQuarterPS` and `GlassBlurPS`.
   inline constexpr char kGlassSource[] = R"hlsl(
 cbuffer GlassConstants : register(b0)
 {
     float4 uSize;    // 1 / the drawn target's width and height
     float4 uTexel;   // one texel of the picture that is read: for GlassBlurPS along the pass alone
-    float4 uOffsets; // GlassBlurPS's reads beside the middle, in texels
+    float4 uOffsets; // GlassBlurPS's reads beside the middle, in texels; for GlassQuarterPS the part of the picture that is
+                     // read: xy its share of the width and height, zw the last place inside it
     float4 uWeights; // their weights, and the middle's
 };
 Texture2D<float4> scfa_picture : register(t4);
@@ -73,11 +100,14 @@ GlassVertex GlassVS(uint id : SV_VertexID)
 
 float4 Read(float2 uv) { return scfa_picture.SampleLevel(LinearSampler, uv, 0); }
 
+float4 ReadPart(float2 uv) { return Read(min(uv, uOffsets.zw)); }
+
 float4 GlassQuarterPS(GlassVertex v) : SV_Target0
 {
-    float2 uv = (floor(v.position.xy) + 0.5) * uSize.xy;
+    float2 uv = (floor(v.position.xy) + 0.5) * uSize.xy * uOffsets.xy;
     float2 o = uTexel.xy;
-    return 0.25 * (Read(uv - o) + Read(uv + o) + Read(uv + float2(o.x, -o.y)) + Read(uv + float2(-o.x, o.y)));
+    return 0.25 *
+        (ReadPart(uv - o) + ReadPart(uv + o) + ReadPart(uv + float2(o.x, -o.y)) + ReadPart(uv + float2(-o.x, o.y)));
 }
 
 float4 GlassBlurPS(GlassVertex v) : SV_Target0

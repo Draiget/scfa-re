@@ -512,7 +512,11 @@ namespace scfa::gal::imaging
 #if SCFA_PLATFORM_WINDOWS
         if (gTextureCacheWarm && !mKeys.empty()) {
           std::thread([directory, keys = std::vector<std::uint64_t>(mKeys.begin(), mKeys.end())] {
-            WarmFiles(directory, keys);
+            try {
+              WarmFiles(directory, keys);
+            } catch (...) {
+              // Out of memory: the rest is opened when it is needed. Nothing else catches on this thread.
+            }
           }).detach();
         }
 #endif
@@ -1016,7 +1020,11 @@ namespace scfa::gal::imaging
       // Written on a background thread from a copy, so the frame does not wait for the disk.
       auto copy = std::make_shared<Image>(outImage);
       std::thread([path, key, copy] {
-        WriteDecodeCache(path, key, *copy);
+        try {
+          WriteDecodeCache(path, key, *copy);
+        } catch (...) {
+          // Out of memory: decoded again in a later session. Nothing else catches on this thread.
+        }
       }).detach();
     }
     return result;

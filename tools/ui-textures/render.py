@@ -6,6 +6,7 @@ layer (no text, no pictures, no buttons) for a look.
 import base64
 import concurrent.futures
 import contextlib
+import glob
 import html
 import json
 import os
@@ -35,13 +36,55 @@ CHROME_CANDIDATES = [
 ]
 
 
+# Chrome without its windows, a program of its own, where Playwright and Puppeteer put it for one user.
+HEADLESS_SHELLS = [
+    r'%LOCALAPPDATA%\ms-playwright\chromium_headless_shell-*\*\*headless*shell.exe',
+    r'%USERPROFILE%\.cache\puppeteer\chrome-headless-shell\*\*\chrome-headless-shell.exe',
+]
+
+
+def policy_folder():
+    """The folder that a policy of Windows makes Google Chrome keep its files in, or None. It wins over
+    --user-data-dir, so each Chrome started here would take the user's own profile, and end with status 21 while
+    another Chrome has it: https://chromeenterprise.google/policies/#UserDataDir"""
+    if os.name != 'nt':
+        return None
+    import winreg
+
+    for root in (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER):
+        with contextlib.suppress(OSError), winreg.OpenKey(root, r'SOFTWARE\Policies\Google\Chrome') as key:
+            folder = winreg.QueryValueEx(key, 'UserDataDir')[0]
+            if folder:
+                return folder
+    return None
+
+
+def headless_shell():
+    """The newest of the HEADLESS_SHELLS, or None."""
+    found = [path for pattern in HEADLESS_SHELLS for path in glob.glob(os.path.expandvars(pattern))]
+    return max(found, key=os.path.getmtime, default=None)
+
+
 def chrome():
+    named = os.environ.get('CHROME')
+    folder = None if named else policy_folder()
     for c in CHROME_CANDIDATES:
+        if folder and '\\google\\chrome\\' in c.lower():
+            continue
         if c and os.path.isfile(c) and os.access(c, os.X_OK):
             return c
-        if c and c == os.environ.get('CHROME'):
+        if c and c == named:
             raise SystemExit('CHROME is no program: ' + c)
-    found = shutil.which('chrome') or shutil.which('google-chrome') or shutil.which('chromium')
+    if folder:
+        found = headless_shell()
+        if not found:
+            raise SystemExit(
+                'A policy of Windows (UserDataDir) makes every Chrome use %s, so none can draw beside the one that is '
+                'open. "npx playwright install chromium-headless-shell" installs one that can, or set CHROME to '
+                'its path' % folder
+            )
+        return found
+    found = shutil.which('chrome') or shutil.which('google-chrome') or shutil.which('chromium') or headless_shell()
     if not found:
         raise SystemExit('Chrome not found; set CHROME to its path')
     return found
@@ -49,9 +92,9 @@ def chrome():
 
 def version(program):
     """The version of the Chrome `program`. Another one can draw the pictures otherwise."""
-    if os.name != 'nt':
+    if os.name != 'nt' or 'headless' in os.path.basename(program):
         return watched([program, '--version'])[0].decode().strip()
-    # There Chrome opens a window in place of an answer, but its file says it.
+    # On Windows Chrome opens a window in place of an answer, but its file says it.
     import ctypes
 
     library = ctypes.WinDLL('version')

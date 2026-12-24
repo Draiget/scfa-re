@@ -53,6 +53,28 @@ namespace moho::griff::lasso
     return otherDistance >= nearest ? 1 : (distance - nearest) / (distance - otherDistance);
   }
 
+  /// Whether a place is so far before the camera's plane that a scroll may still go on with it (`distance`s as above):
+  /// well before the line to it is cut, as the camera follows its pan for a while.
+  [[nodiscard]] inline bool InSight(
+    const float distance,
+    const float otherDistance
+  )
+  {
+    constexpr float kNearest = 0.25f;
+    return otherDistance >= kNearest * distance;
+  }
+
+  /// How far a place on the map is before the camera's plane, through the camera's view and projection.
+  template <class Matrix, class Place>
+  [[nodiscard]] float DistanceFromPlane(
+    const Matrix& viewProjection,
+    const Place& place
+  )
+  {
+    return (viewProjection.r[0].w * place.x) + (viewProjection.r[1].w * place.y) + (viewProjection.r[2].w * place.z) +
+      viewProjection.r[3].w;
+  }
+
   /// The line a drag has gone so far.
   class Line
   {

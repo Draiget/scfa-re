@@ -11,6 +11,7 @@
 // Run:   build\clang-x64-release\tests\scfa_net_tests.exe   (exit code = failures)
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -23,6 +24,7 @@
 #include <memory>
 #include <new>
 #include <random>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -59,12 +61,18 @@
 #include "moho/net/CommandStreamCheck.h"
 #include "moho/net/IClientMgrUIInterface.h"
 #include "moho/net/NetConVars.h"
+#include "moho/net/PeerFeatures.h"
 #include "moho/net/INetConnection.h"
 #include "moho/net/INetConnector.h"
 #include "moho/net/SPeer.h"
 #include "moho/render/camera/VTransform.h"
 #include "moho/sim/SOCellPos.h"
 #include "moho/sim/WldSessionInfo.h"
+#if SCFA_SERVER_MODE
+#include "remote/client/ServerConnect.h"
+#include "remote/net/GameLinks.h"
+#include "remote/net/RoomSignals.h"
+#endif
 
 using namespace moho;
 
@@ -1298,6 +1306,107 @@ namespace
     EXPECT_TRUE(ended);
   }
 
+#if SCFA_SERVER_MODE
+  // The lobby's host on a game server: each map its lobby changes to goes to the server, which says at once whether it
+  // can play it. Nothing else the lobby broadcasts does.
+  void TestLobbyHostTellsTheServerItsMap()
+  {
+    namespace net = scfa::remote::net;
+    class Received final : public net::CServerLinks::IEvents
+    {
+    public:
+      std::vector<std::vector<std::uint8_t>> messages;
+      void OnJoined(
+        std::int32_t,
+        const net::SEndpoint&,
+        bool
+      ) override
+      {}
+      void OnMessage(
+        std::int32_t,
+        const std::vector<std::uint8_t>& message
+      ) override
+      {
+        messages.push_back(message);
+      }
+      void OnLost(
+        std::int32_t
+      ) override
+      {}
+    } received;
+    ASSERT_EQ(::_putenv_s("SCFA_SERVER_LOCAL_ADDRESS", "127.0.0.1"), 0);
+    net::CServerLinks server;
+    ASSERT_TRUE(server.Open(net::SEndpoint{0x7F000001u, 0u}).has_value());
+    server.AddPlayer(kLocalUid, net::MakeToken("seat"));
+    const auto started = std::chrono::steady_clock::now();
+    const auto pump = [&](const auto& done) {
+      const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+      while (!done() && std::chrono::steady_clock::now() < until) {
+        const auto now = std::chrono::steady_clock::now() - started;
+        server.Pump(
+          1u + static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(now).count()), received
+        );
+        scfa::remote::KeepServerSessionAlive();
+        server.Wait(1);
+      }
+      return done();
+    };
+    scfa::remote::SServerConnectRequest request;
+    ASSERT_TRUE(
+      scfa::remote::MakeServerConnectRequest(
+        "127.0.0.1:" + std::to_string(server.Local().port), "seat", kLocalUid, request
+      )
+    );
+    std::string error;
+    ASSERT_TRUE(scfa::remote::BeginServerSession(request, error)) << error;
+    auto session = scfa::remote::EServerSessionStart::NotRequested;
+    ASSERT_TRUE(pump([&] {
+      if (session == scfa::remote::EServerSessionStart::NotRequested) {
+        session = scfa::remote::PollServerSession(+[] {
+          return true;
+        }, error);
+      }
+      return session != scfa::remote::EServerSessionStart::NotRequested;
+    }));
+    ASSERT_EQ(session, scfa::remote::EServerSessionStart::Started) << error;
+
+    LuaPlus::LuaState& state = TestLuaState();
+    LuaPlus::LuaObject lobbyClass;
+    lobbyClass.AssignNewTable(&state, 0, 0);
+    FakeConnector connector;
+    auto* const lobby = new CMatchLobby(lobbyClass, &connector, 16, false, "local", kLocalUid);
+    lobby->HostGame();
+    const auto broadcast = [&](const char* const type, const char* const option, const char* const value) {
+      LuaPlus::LuaObject options;
+      options.AssignNewTable(&state, 0, 0);
+      options.SetString(option, value);
+      LuaPlus::LuaObject message;
+      message.AssignNewTable(&state, 0, 0);
+      message.SetString("Type", type);
+      message.SetObject("Options", options);
+      lobby->BroadcastScriptData(message);
+    };
+    broadcast("GameOptions", "Victory", "domination");
+    broadcast("PlayerOptions", "ScenarioFile", "/maps/no/no_scenario.lua");
+    broadcast("GameOptions", "ScenarioFile", "/maps/duel/duel_scenario.lua");
+    EXPECT_TRUE(pump([&] {
+      return !received.messages.empty();
+    }));
+    ASSERT_EQ(received.messages.size(), 1u);
+    const std::vector<std::uint8_t>& frame = received.messages.front();
+    ASSERT_GT(frame.size(), 2u);
+    EXPECT_EQ(frame[0], std::to_underlying(net::ESeatMessage::Lobby));
+    EXPECT_EQ(frame[1], 0u); // to the server itself
+    std::string picked;
+    ASSERT_TRUE(net::IsMapPick(std::span<const std::uint8_t>(frame).subspan(2), picked));
+    EXPECT_EQ(picked, "/maps/duel/duel_scenario.lua");
+
+    delete lobby;
+    scfa::remote::EndServerSession(0);
+    ASSERT_EQ(::_putenv_s("SCFA_SERVER_LOCAL_ADDRESS", ""), 0);
+  }
+#endif
+
   // --- Order stream check ------------------------------------------------------------------
 
   std::string HexOf(
@@ -1530,6 +1639,47 @@ namespace
       return false;
     }
   };
+
+  // What Queue Over Reclaim and Queue Over Dying Structures ask: with a player who doesn't announce the feature
+  // (net_PeerFeatures off, though the engine has it) no player has it, that one included; once all did, all have it.
+  void TestEveryPlayerHasAFeatureOrNone()
+  {
+    // Left alive on purpose, as in the client tests.
+    ThreePlayerGame* const game = new ThreePlayerGame();
+    const auto announceAs = [game](const int player, const std::int32_t switchValue) {
+      const std::int32_t before = std::exchange(net_PeerFeatures, switchValue);
+      game->managers[player]->mPeerFeatures->Announce(*game->managers[player]);
+      net_PeerFeatures = before;
+      game->Pump();
+    };
+    const auto havingIt = [game] {
+      std::string players;
+      for (int m = 0; m < ThreePlayerGame::kPlayers; ++m) {
+        CClientManagerImpl& manager = *game->managers[m];
+        if (manager.mPeerFeatures->EveryPlayerSupports(manager, EPeerFeature::QueueOverDying)) {
+          players += static_cast<char>('0' + m);
+        }
+      }
+      return players;
+    };
+
+    EXPECT_EQ(havingIt(), "");
+    announceAs(0, 1);
+    announceAs(1, 1);
+    announceAs(2, 0);
+    EXPECT_EQ(havingIt(), "");
+    announceAs(2, 1);
+    EXPECT_EQ(havingIt(), "012");
+
+    // A silent player has it again once the others are gone, as in a game alone.
+    ThreePlayerGame* const silent = new ThreePlayerGame();
+    CClientManagerImpl& last = *silent->managers[0];
+    EXPECT_FALSE(last.mPeerFeatures->EveryPlayerSupports(last, EPeerFeature::QueueOverDying));
+    last.mClients[1]->mEjected = true;
+    EXPECT_FALSE(last.mPeerFeatures->EveryPlayerSupports(last, EPeerFeature::QueueOverDying));
+    last.mClients[2]->mEjected = true;
+    EXPECT_TRUE(last.mPeerFeatures->EveryPlayerSupports(last, EPeerFeature::QueueOverDying));
+  }
 
   void TestStreamCheckLagAndReordering()
   {
@@ -2399,6 +2549,15 @@ TEST(
 {
   TestLobbyCanEndInItsOwnPull();
 }
+#if SCFA_SERVER_MODE
+TEST(
+  Lobby,
+  TheHostTellsTheServerItsMap
+)
+{
+  TestLobbyHostTellsTheServerItsMap();
+}
+#endif
 TEST(
   Existing_NetRobustness,
   ReplayDamagedHeaderRefused
@@ -2440,6 +2599,13 @@ TEST(
 )
 {
   TestStreamCheckLagAndReordering();
+}
+TEST(
+  Existing_NetRobustness,
+  EveryPlayerHasAFeatureOrNone
+)
+{
+  TestEveryPlayerHasAFeatureOrNone();
 }
 TEST(
   Existing_NetRobustness,

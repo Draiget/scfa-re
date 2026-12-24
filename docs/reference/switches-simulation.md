@@ -2,7 +2,7 @@
 
 # Switches: simulation
 
-196 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
+Each switch with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
 
 | Switch | What it does |
 |---|---|
@@ -14,6 +14,7 @@
 | `path_LogLongSearches` | For measuring: log every search that takes more expansions than this (`LONGPATH`: unit, goal, expansions, whether it reached the goal)<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `path_ShadowAStar` | [FlowField.cpp](https://github.com/Draiget/scfa-re/blob/a8f1233139e8218eb55f6308c875a6295675b193/src/moho/path/FlowField.cpp#L76) |
 | `path_ShadowAStar` | For measuring only: every finished request is answered again by the original search in a scratch search nobody reads, half of them before the queue's own search and half after, timed apart<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
+| `range_RenderAlliedIntel` | Merge allied Radar, Sonar, Omni and Counter-Intel rings into active range overlays: 0 off, 1 allied buildings only (default), 2 all allied units<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `range_StencilFlush` | Range rings drawn 127 at a time with a stencil flush after each batch, so 128 or more overlapping rings (a big engineer cluster with the build-range overlay) merge into one shape (FAF FA-Binary-Patches #149), and their ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `range_ViewCull` | While no ring's line crosses the ground in view, the passes around the rings (frame copies, marking of units, interface mask) are left out<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `rule_ReleaseScriptBlueprints` | Frees the game rules' Lua copy of the blueprints once the session and the sim have their own<br><sub>Default: 1 on x64, 0 on x86 · At start: `/con` · Applies: next sim</sub> |
@@ -197,7 +198,7 @@
 | `sim_WaterRatioMemo` | `CAiBrain:GetMapWaterRatio` (which samples the whole map) keeps its last answer while the map, its height field, the height-field revision (every height writer moves it) and the water level are the same<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `sim_WaterRatioMemoCheck` | With `sim_WaterRatioMemo`: every kept answer is worked out again and compared (`WATERRATIO mismatch` lines)<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `sim_WorkerJobDelayUs` | Debug only: microseconds each sim worker waits before every chunk it takes<br><sub>Default: 0 · At start: `/con` · Applies: live (next dispatch)</sub> |
-| `sim_Workers` | Sim worker threads; 0 runs every phase serially<br><sub>Default: the game: 4 and the server: 2, or CPUs − 2 when that is fewer; headless: 0 · At start: `/simworkers N` or `/con sim_Workers=N` · Applies: live (next dispatch)</sub> |
+| `sim_Workers` | Sim worker threads; 0 runs every phase serially<br><sub>Default: the game: 4, its hidden keyframe process and the server: 2, or CPUs − 2 when that is fewer; headless: 0 · At start: `/simworkers N` or `/con sim_Workers=N` · Applies: live (next dispatch)</sub> |
 | `sim_WorkerSpinBackoff` | An idle sim stream worker waits up to this many pause instructions between two looks at the job counters, doubling from one while it finds nothing (1 = a look after every pause, as before)<br><sub>Default: 32 · At start: `/con` · Applies: live (next stream open)</sub> |
 | `task_WalkAhead` | 64-bit: a task stage's walk loads the threads and tasks a few places ahead, noted in the last walk (same order)<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `task_WalkAheadWide` | 64-bit, with `task_WalkAhead`: the walk also loads the three lines after each task's first one<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |

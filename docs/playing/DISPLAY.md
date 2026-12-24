@@ -43,6 +43,8 @@ The options are in `Game.prefs`: on Windows `%LOCALAPPDATA%\Gas Powered Games\Su
 
 - Displays and their modes come from SDL3 (`platform::window::ListDisplays`, `ListDisplayModes`, `src/platform/sdl/WindowSdl.cpp`).
 - Full screen without a mode of its own (Borderless window, or a resolution equal to the display's) is the window system's borderless full screen (`SDL_SetWindowFullscreen` with no mode). It covers the display on Wayland as well, where a program can't place its windows. Direct3D 9 keeps its exclusive full screen, and two heads (Secondary Adapter) keep their borderless frames placed on each display.
+- Where the display's mode is switched, SDL has to remember the desktop's: `dependencies/patches/sdl3_3_4_18_scfa_leave_own_mode.md`.
+- A window size in the profile larger than all displays together is not taken; the window opens as on a first start.
 - A full-screen head does not follow the frame's size by itself, so after the window system sizes the frame the head and the viewport are given its client size (`moho::APP_FitFullscreenHeadToFrame`).
 - `scfa::gal::AdapterChoice` tells the renderers whether `/adapter` chose the card (`DeviceContext::mAdapter` is 0 when it did not) or which card the option names.
 

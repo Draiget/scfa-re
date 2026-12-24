@@ -2,10 +2,11 @@
 
 # Switches: interface
 
-54 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
+Each switch with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
 
 | Switch | What it does |
 |---|---|
+| `ui_AssistConstructionOrders` | 1: engineers and ACUs can assist queued or unbuilt building blueprints (including planned factories from `ui_FactoryPreOrders`) by right-clicking them directly (including over trees or wrecks) or by issuing an explicit ...<br><sub>Default: 0 · At start: `/con`, game options (Assist Construction Orders) · Applies: live</sub> |
 | `ui_BatcherWho` | Diagnostic: logs this many of the next controls that draw through the batcher instead of the interface's instanced draw, or that make it flush (each splits the instanced draw): pass, place in the pass, the control's ...<br><sub>Default: 0 · At start: `/con` · Applies: next draw</sub> |
 | `ui_BulkReplay` | A text or picture the interface draws the same way as last frame (`ui_RetainedDraw`) adds its kept quads to the frame's list in one copy, with the list's size limit checked once, instead of one quad at a time with the ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ui_BusyIndicator` | Off by default (the controls show their own work: a busy button's dots, a list's loader)<br><sub>Default: 0 · At start: `/con` · Applies: next frame</sub> |
@@ -23,6 +24,7 @@
 | `ui_FrameListVerify` | Check, slower: 1 looks at every control as well and logs a kept list (`ui_FrameList`) that differs<br><sub>Default: 0 · At start: `/con` · Applies: next frame</sub> |
 | `ui_GlassBlur` | The world behind the glass panels of Remastered UI look is blurred: scaled to a quarter, blurred across and down, copied back into the panels' areas each frame<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ui_GlassDirect` | Remastered UI look: the glass panels read the quarter-size blur directly, filtered up as it is read, instead of stretching it to a full-size copy of the screen every frame first<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
+| `ui_GlassFromWorld` | Remastered UI look on Android, while Fast scaling (`ren_RenderScaleFast`) brings a smaller world to the screen in one view: the glass's blur is made from the world's own picture before that is scaled up<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ui_GlassJoined` | Remastered UI look, Direct3D 11, 12 and Vulkan: the glass's blur takes three passes, the screen to a quarter in one and the blur's two passes across and down joined to one each (18 filtered reads for each of the ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ui_GlassOneDraw` | Remastered UI look: the blur is drawn into every glass rectangle of the frame in one draw call<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ui_GraphBars` | The net graph's bars (frames, beats and their caps and marks, the server lanes) are drawn as one list of GPU rectangles per depth (`Bitmap:SetBars`), sent to the engine only when a bar changed, where the renderer draws ...<br><sub>Default: 1 · At start: `/con` · Applies: when the net graph is next built (open it again)</sub> |
@@ -44,11 +46,13 @@
 | `ui_ParallelMark` | Mark UI Lua objects across CUserWorkerPool worker threads<br><sub>Default: 1 · At start: `/con` · Applies: live (next collection)</sub> |
 | `ui_ParallelSweep` | Sweep UI Lua objects across CUserWorkerPool worker threads<br><sub>Default: 1 · At start: `/con` · Applies: live (next collection)</sub> |
 | `ui_PassLists` | The interface is drawn in three passes a frame, and each walked every shown control (some 800 in a battle with every panel open) to find its own<br><sub>Default: 1 · At start: `/con` · Applies: next draw</sub> |
+| `ui_QueueOverDying` | 1: a building can be placed over a visible structure (finished or still being built) that is destroyed but whose body is still there, instead of only once it is gone<br><sub>Default: 0 · At start: `/con`, game options (Queue Over Dying Structures) · Applies: live</sub> |
 | `ui_QueueOverReclaim` | 1: a building can be placed over a visible structure (finished or still being built) that one of your queued reclaim orders targets, so a misplaced factory, a power generator or an extractor can be queued to be replaced ...<br><sub>Default: 0 · At start: `/con`, game options (Queue Over Reclaim) · Applies: live</sub> |
 | `ui_QueueReorder` | Queue editing from the game view: Shift+Alt+right-click on a queued order makes the selected units do it first, and Alt held when a dragged order is dropped on another order node moves it to that place in the queue<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `ui_QueueTakeFirstKeepsRest` | For Shift+Alt+right-click: 1 moves the order to the front and keeps the orders before it<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ui_QuietFrames` | The remastered look's panel frames and the glass behind them follow their panels from a per-frame Lua function each, which found nothing changed in nearly every frame<br><sub>Default: 1 · At start: `/con` · Applies: next frame</sub> |
 | `ui_QuietFramesVerify` | Check, slower: 1 makes the calls `ui_QuietFrames` leaves out as well and logs each that finds a panel changed<br><sub>Default: 0 · At start: `/con` · Applies: next frame</sub> |
+| `ui_ReclaimPropZoom` | Camera zoom threshold below which props (trees, rocks, wrecks) can be picked for reclaim<br><sub>Default: 150 · At start: `/con`, game options (Reclaim Prop Selection Zoom) · Applies: live</sub> |
 | `ui_RenderSites` | Diagnostic: 1 times the interface's draw passes by control class, and their kept blocks, and logs them with each profile block (`render <class>` lines under `SCFA_GPU_PROFILE`)<br><sub>Default: 0 · At start: `/con` · Applies: next frame</sub> |
 | `ui_RetainedDraw` | A bitmap whose vector shapes, plot or picture all came from the interface's raster cache keeps the quads it queued and the cache entries they read<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ui_ShownList` | The interface keeps the list of shown controls in draw order between frames, rebuilt only when one is hidden or shown or the order changes, so the depth check and the three draw passes each frame visit what is on screen ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |

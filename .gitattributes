@@ -13,6 +13,10 @@ launch/macos/*.command text eol=lf
 /scfa text eol=lf
 tools/release/linux/scfa-launch text eol=lf
 
+# Its content is in the names of entries of GitHub's cache. The job that deletes replaced ones runs on Linux, and makes
+# the same name as Windows only from the same bytes.
+cmake/ScfaDependencies.cmake text eol=lf
+
 # The Linux build's stored profile.
 cmake/pgo/*.profdata binary
 

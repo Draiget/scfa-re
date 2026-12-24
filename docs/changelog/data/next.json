@@ -1,8 +1,8 @@
 {
   "version": "next",
-  "date": "2026-12-24",
+  "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "7edc02a831a6e2bd5faeddadb3b019beecd88f74",
+  "commit": "a053b26c20f73f3acb8b70b722ab33aa26e4c6bd",
   "areas": [
     {
       "name": "Speed",
@@ -506,6 +506,125 @@
           "commits": [
             "7edc02a83"
           ]
+        },
+        {
+          "type": "faster",
+          "text": "Units Behind Terrain costs nothing any more while no unit is behind a hill, which is most noticeable on phones and tablets",
+          "commits": [
+            "055970cdf"
+          ],
+          "pulls": [
+            991
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On phones and tablets a large army on the move runs smoother: the dust behind it is drawn in one go",
+          "commits": [
+            "672f22231"
+          ],
+          "pulls": [
+            1029
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The fog of war no longer slows the picture down where many units stand together, which helps most on phones, tablets and integrated graphics",
+          "commits": [
+            "f3bd765fb"
+          ],
+          "pulls": [
+            1022
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The minimap takes less processor time at high frame rates: it is redrawn 60 times a second at most (console: ren_MinimapFps, 0 for every frame).",
+          "commits": [
+            "b3aeb3ec8"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "With explosion and weapon lights on, the game draws a little faster where few lights are on screen.",
+          "commits": [
+            "671bb4a95"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Ray-traced ambient light and bounce light cost about half as much at 4K.",
+          "commits": [
+            "2cc1de675"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Jumping around in a replay works further ahead at high speed: the game prepares the points to jump to about a fifth faster.",
+          "commits": [
+            "ba02d5ad8"
+          ],
+          "pulls": [
+            1046
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The ground takes less of the graphics card's time, most of all at 4K.",
+          "commits": [
+            "6d84e8435"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On phones and tablets the game runs a little faster with the Remastered UI look, as its glass panels cost less.",
+          "commits": [
+            "4ce91e4e6"
+          ],
+          "pulls": [
+            1062
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On phones and tablets the dust and smoke of a large army slow the game down much less.",
+          "commits": [
+            "500fc0329"
+          ],
+          "pulls": [
+            1049
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On phones and tablets the unit icons slow the game down less.",
+          "commits": [
+            "1a24614a1"
+          ],
+          "pulls": [
+            1063
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "At 4K, ray-traced ambient light, bounce light and the light of explosions together take up to a third less of the graphics card's time.",
+          "commits": [
+            "07b08212c"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "At 4K, ray-traced bounce light takes a little less of the graphics card's time.",
+          "commits": [
+            "c3c314f4f"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "At 4K, the light of explosions and weapons costs nothing on the graphics card while none is in view.",
+          "commits": [
+            "ff37df672"
+          ]
         }
       ]
     },
@@ -591,6 +710,33 @@
           ],
           "pulls": [
             953
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Rejoining a game or loading a multiplayer save no longer risks a desync from game scripts running in another order.",
+          "commits": [
+            "94327add4"
+          ],
+          "pulls": [
+            969
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Apple silicon and ARM64 phones a game no longer reports a desync over a number without a value.",
+          "commits": [
+            "2b6603364"
+          ],
+          "pulls": [
+            1050
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game no longer crashes when a unit explodes as soon as it is finished and kills the unit that was building it.",
+          "commits": [
+            "43d206fda"
           ]
         }
       ]
@@ -1509,6 +1655,115 @@
           "commits": [
             "0943af67d"
           ]
+        },
+        {
+          "type": "new",
+          "text": "Options > Gameplay > Queue Over Dying Structures lets you place a building over a structure that is still collapsing: the engineer goes there, waits until it is gone and then builds.",
+          "commits": [
+            "267aac97f"
+          ],
+          "pulls": [
+            936
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Hold the mouse on a country flag in the lobby, on a player's profile or in the launcher's lists to see the country's name.",
+          "commits": [
+            "ac201a580"
+          ],
+          "pulls": [
+            997
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Griff Enhanced: routes and lines of planned buildings can be drawn on past the screen's edge",
+          "commits": [
+            "c70fc1519"
+          ],
+          "pulls": [
+            1001
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The options, the end screen, diplomacy, connectivity and the launcher's maps, news and units scroll smoothly.",
+          "commits": [
+            "4f520caee"
+          ],
+          "pulls": [
+            1056
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The save and load windows have the updated look when \"Updated UI visuals\" is on.",
+          "commits": [
+            "2ce0a199d"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The chat settings window has the updated look when \"Updated UI visuals\" is on.",
+          "commits": [
+            "cef039da7"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "When you browse the launcher from a lobby, the lobby stays in the bar at the top with its name and players, and one click takes you back to it.",
+          "commits": [
+            "23db56d16"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Mission objectives and the mission log have the updated look when \"Updated UI visuals\" is on; the objectives show their names and progress.",
+          "commits": [
+            "360619b49"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The Notify window has the updated look when \"Updated UI visuals\" is on.",
+          "commits": [
+            "a29706db6"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The replay save and load windows and the faction choice in missions have the updated look when \"Updated UI visuals\" is on.",
+          "commits": [
+            "58d197517"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Windows in a battle now fade out when closed, and their buttons light up softly under the mouse.",
+          "commits": [
+            "3c3754e7d"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "A new option sets how far you can zoom out and still pick trees, rocks and wrecks for reclaim.",
+          "commits": [
+            "84e81de40"
+          ],
+          "pulls": [
+            1071
+          ]
+        },
+        {
+          "type": "new",
+          "text": "A new option lets engineers help with a queued building when you right-click its blueprint.",
+          "commits": [
+            "f243b7182"
+          ],
+          "pulls": [
+            1072
+          ]
         }
       ]
     },
@@ -1873,6 +2128,111 @@
           "pulls": [
             984
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Windows the replay of your FAF game no longer loses its end while it is uploaded.",
+          "commits": [
+            "5758e2adc"
+          ],
+          "pulls": [
+            951
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Each FAF game you play now also leaves its replay in the FAF folder of your replay folder, and the launcher's Replays page lists it, even when FAF's vault does not have it.",
+          "commits": [
+            "1c384df1e"
+          ],
+          "pulls": [
+            952
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The players' list in the lobby is in the order of the seats.",
+          "commits": [
+            "4bede280e"
+          ],
+          "pulls": [
+            985
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game signs in to FAF by itself again when its shortcut has /nobugreport, and joins FAF's lobby.",
+          "commits": [
+            "f676a9c52"
+          ],
+          "pulls": [
+            1004
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In the game room, the map's description and the list of mods no longer overlap the buttons under them.",
+          "commits": [
+            "b46eb24ae"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "A lobby host can turn on Carried Players in the game options: the fastest PCs simulate the game and slower PCs are carried, and the lobby shows who does what.",
+          "commits": [
+            "05546d95f"
+          ],
+          "pulls": [
+            722
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A game with carried players no longer stops with an error report at launch when one player's game leaves the lobby a moment before the others.",
+          "commits": [
+            "74fef6f2b"
+          ],
+          "pulls": [
+            722
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game lobby now fits small windows: every seat, the map and all buttons stay in place, and it rearranges itself when you resize the window.",
+          "commits": [
+            "2e80b56e4"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "After leaving a lobby that never connected, the next game you join starts for you too, instead of leaving you in the lobby while the others wait.",
+          "commits": [
+            "8a3842a82"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The unit restrictions window has the updated look when \"Updated UI visuals\" is on: ready sets, search, filters, and what each preset bans.",
+          "commits": [
+            "43fcaf22f"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "When the host changes the map in the lobby and you don't have it, the game now gets it from FAF by itself and shows how far it is. Joining a game with sim mods you lack asks whether to get them first.",
+          "commits": [
+            "a9fd0b66f"
+          ],
+          "pulls": [
+            1057
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The launcher's Campaign page now holds all solo and co-op missions in one searchable list, and mission briefings have a new screen with the film, its text, the difficulty and your faction.",
+          "commits": [
+            "c833e0590"
+          ]
         }
       ]
     },
@@ -1922,6 +2282,16 @@
           ],
           "pulls": [
             971
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Units, weapons and explosions are heard again after you jump to another time in a replay.",
+          "commits": [
+            "a25e3c8d0"
+          ],
+          "pulls": [
+            1041
           ]
         }
       ]
@@ -2496,6 +2866,30 @@
           "commits": [
             "022c8d8b6"
           ]
+        },
+        {
+          "type": "new",
+          "text": "Shield waves: each hit now sends a single ring over the dome, and heavier hits make wider, brighter rings.",
+          "commits": [
+            "69cd3c698"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Video options gain Day and night, changing weather and Contrast; maps can set time of day, weather and fog.",
+          "commits": [
+            "2d47eb209"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Running out of memory while a shader is prepared no longer ends the game or freezes the picture: only what that shader draws is missing",
+          "commits": [
+            "51066219b"
+          ],
+          "pulls": [
+            1045
+          ]
         }
       ]
     },
@@ -2727,6 +3121,36 @@
           "commits": [
             "b77ede341"
           ]
+        },
+        {
+          "type": "new",
+          "text": "With carried players turned on, a lobby whose connections run through a relay (the FAF client's connection helper) is set up to play that mode over the lobby's own connections instead of falling back to a normal game.",
+          "commits": [
+            "22d4ed82c"
+          ],
+          "pulls": [
+            720
+          ]
+        },
+        {
+          "type": "new",
+          "text": "A game in which only the fastest PCs simulate needs no second program beside the game any more: the game starts itself a second time, without a window, to simulate.",
+          "commits": [
+            "d52854a32"
+          ],
+          "pulls": [
+            720
+          ]
+        },
+        {
+          "type": "new",
+          "text": "When you host a game on your own PC, you can now change the map while the lobby is open, also to a map you downloaded or generated after you opened it.",
+          "commits": [
+            "435311f7b"
+          ],
+          "pulls": [
+            1052
+          ]
         }
       ]
     },
@@ -2877,6 +3301,16 @@
           "pulls": [
             937
           ]
+        },
+        {
+          "type": "new",
+          "text": "On phones and tablets the Automatic render resolution goes a little lower while the frame rate limit doesn't hold, so large battles stay smoother",
+          "commits": [
+            "66a240975"
+          ],
+          "pulls": [
+            990
+          ]
         }
       ]
     },
@@ -2885,8 +3319,69 @@
       "entries": [
         {
           "type": "new",
-          "text": "**51 new Lua functions** for mods and interface scripts: `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning`, `CMauiControl:SetClip`, `CMauiControl:SetHideTransition` and 43 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**60 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 52 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
+        },
+        {
+          "type": "faster",
+          "text": "New console variables `ren_RayPoints` and `ren_RayPointsMax` set how many points ray-traced ambient light and bounce light trace on large views.",
+          "commits": [
+            "2cc1de675"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_TerrainStrataSkip` lets the ground read only the texture layers that show at a pixel.",
+          "commits": [
+            "6d84e8435"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "`FafLibrary_StopJob` ends a download or a generated map's making that nobody wants any more. `FafLibrary_InstallMap` without `url` gets the map in the folder `name` from FAF's content server.",
+          "commits": [
+            "a9fd0b66f"
+          ],
+          "pulls": [
+            1057
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Added client ConVar range_RenderAlliedIntel (0/1/2); allied recon blips now include creator intel attributes, scriptbits and toggleCapsMask in UI sync data.",
+          "commits": [
+            "1bae9b60e"
+          ],
+          "pulls": [
+            1048
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Added console variable ui_ReclaimPropZoom (default 150) and user Lua function GetReclaimZoomThreshold().",
+          "commits": [
+            "84e81de40"
+          ],
+          "pulls": [
+            1071
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Added console variable ui_AssistConstructionOrders (default 0).",
+          "commits": [
+            "f243b7182"
+          ],
+          "pulls": [
+            1072
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_LightLayer`: 1 draws ray-traced ambient light, lamps and bounce light in one pass, 0 in a pass each.",
+          "commits": [
+            "07b08212c"
+          ]
         }
       ]
     },
@@ -3050,6 +3545,56 @@
           ],
           "pulls": [
             999
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "After a game on a server, the next game no longer shows leftover units and wrecks of the old one, or wrecks in place of trees.",
+          "commits": [
+            "1cd36c56f"
+          ],
+          "pulls": [
+            1002
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The map editor's save check over all maps (/openall /roundtrip) no longer crashes.",
+          "commits": [
+            "4003f9166"
+          ],
+          "pulls": [
+            1003
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Macs with Apple silicon and on Android the simulation's math gives exactly the results of a PC, and takes much less time.",
+          "commits": [
+            "e508aaecf"
+          ],
+          "pulls": [
+            928
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "With a full-screen resolution below the monitor's, the first Alt+Tab gives the desktop its own resolution back, and the log window no longer goes away together with the game.",
+          "commits": [
+            "559bab4c1"
+          ],
+          "pulls": [
+            1007
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Allied radar, sonar, omni and counter-intel rings now appear in range overlays.",
+          "commits": [
+            "1bae9b60e"
+          ],
+          "pulls": [
+            1048
           ]
         }
       ]

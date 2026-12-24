@@ -2,6 +2,16 @@
 
 How the timeline bar moves through a replay, and why a click sometimes loads a saved position and sometimes plays through the game. The code is in `src/moho/sim/ReplayTimeline.cpp` and `data/scfa/modules/lua/ui/game/replay_timeline.lua`.
 
+## Your own copy of a FAF game
+
+Each game on FAF's main server that you play from the launcher leaves a replay on your own disk, also when FAF's vault has none. It is in `FAF` inside the replay folder, named `<game id>-<your login>.fafreplay`, and the launcher's Replays page lists it. A second recording of the same game, as after a rejoin, gets ` (2)` at the end of its name. A page that was open before shows it after Rescan.
+
+- A game that you quit before its recording ended leaves a replay too, marked as not complete.
+- A game that crashes leaves none, because the recording is in memory until the game ends.
+- The launcher deletes none of these files. Three games of two players, 43 to 52 minutes long, took 62 to 80 KB each.
+
+The code is in `src/moho/app/KeptReplays.cpp` and `src/online/ReplayRelay.cpp`.
+
 ## The bar
 
 The bar sits at the bottom of the screen and appears when the mouse reaches that edge. `Ctrl-T` keeps it shown. Click or drag to choose a time. A move keeps the session, the camera and the UI.
@@ -52,6 +62,8 @@ The limit also moves with each measurement: a slow run after a load lowers it, a
 A hidden copy of the game's exe (no window, below normal priority) writes a replay's keyframes ahead of the viewer, so a first move forward can load one. They are compressed with zstd and kept in `replay_keyframes\<process id>` next to the exe, on macOS next to `scfa_client.app` (in the temporary folder's `scfa_replay_keyframes` when that folder can't be written, and for the installed Mac app), and removed when the replay ends or the next one starts. A keyframe only loads in the exe that wrote it.
 
 While the hidden process hasn't reached a time yet, there is no keyframe to load there, and a forward click plays through. New lines appear on the bar as keyframes get written.
+
+The hidden process has to be faster than the viewer to stay ahead. At normal speed it is, by far. At +10 the viewer plays 100 ticks a second, and other programs that keep the processors busy, or a very large battle, can make the hidden process slower than that, as it runs below normal priority. The viewer then overtakes it. It saves no keyframes of its own even so, as each save would stop its sim for half a second: the hidden process goes on behind it, and a move back to a time it hasn't reached yet loads its last keyframe and plays from there.
 
 Android has no hidden process: the viewer saves every keyframe itself, and the game stands still while it does, about half a second on a phone late in a game. So that this takes at most 5% of the time at any speed, the next keyframe also waits twenty times as long as the last save took, in real time. At +10 they come about every 1,000 ticks instead of every 300, never more than 3,000 apart, so a move back can take longer there.
 

@@ -237,6 +237,11 @@ namespace moho
    */
   extern float ui_SelectTolerance;
   /**
+   * Camera zoom threshold below which props (trees, rocks, wrecks) can be
+   * picked for reclaim. Default is 150.0.
+   */
+  extern float ui_ReclaimPropZoom;
+  /**
    * World-view extractor snap tolerance (world units); seeded to 20.0,
    * overridden from WorldViewParams by CUIWorldView's ctor.
    */
@@ -630,6 +635,10 @@ namespace moho
     /// The strong reference this drag holds on the session's command graph.
     std::shared_ptr<UICommandGraph> mGraph;
   };
+
+  /// Added in our engine implementation (`ui_QueueOverDying`): the command whose marker the player is dragging now, -1
+  /// for none.
+  [[nodiscard]] CmdId UI_DraggedCommandId();
 
   class CMauiFrame;
 

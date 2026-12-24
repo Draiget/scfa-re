@@ -178,6 +178,7 @@ namespace scfa::gal
     void ReleaseBufferCopy(VertexBuffer& buffer) override;
     void ReleaseBufferCopy(IndexBuffer& buffer) override;
     void CopyWrittenOnly(VertexBuffer& buffer) override;
+    void PrepareToRead(RenderTarget& target) override;
     void CopyLockedRangeOnly(VertexBuffer& buffer) override;
     void CopyLockedRangeOnly(IndexBuffer& buffer) override;
     bool CopyDepthStencil(DepthStencilTarget& destination, DepthStencilTarget& source) override;
@@ -400,6 +401,13 @@ namespace scfa::gal
     /** Logs what the driver says the GPU faulted on, when a lost device has VK_EXT_device_fault. */
     void ReportDeviceFault() noexcept;
     void BeginCommandBuffer();
+    /** A command buffer of the frame's pool, begun. */
+    [[nodiscard]] VkCommandBuffer NextCommandBuffer();
+    /**
+     * The commands that run before the frame's own (ren_VulkanWorkAhead), for work on buffers that all say
+     * `MayGoAhead`. They start after everything submitted before; `wait` puts the next one after those already there.
+     */
+    [[nodiscard]] VkCommandBuffer WorkAhead(bool wait);
     void Submit(bool wait, bool present);
     void WaitForSerial(std::uint64_t serial);
     void CollectCompleted();
@@ -436,7 +444,11 @@ namespace scfa::gal
     /** To TRANSFER_DST for a copy into `image`, or a barrier after the transfer write that left it there. */
     void TransitionForTransferWrite(vulkan::TrackedImage& image);
     void TransitionSampled(const std::vector<effects::TextureBinding>& bindings);
-    void TransferBarrier();
+    void TransferBarrier(VkCommandBuffer commands);
+    void TransferBarrier()
+    {
+      TransferBarrier(mCommands);
+    }
     /** Makes the transfer writes recorded so far visible to the host, for a readback the next submission waits for. */
     void HostReadBarrier();
 
@@ -488,8 +500,14 @@ namespace scfa::gal
     // ---- GPU-driven programs (GpuDrivenVulkan.cpp) ------------------------------
     void CreateGpuDrivenObjects();
     void ReleaseGpuDrivenObjects() noexcept;
-    /** Writes one descriptor set (b0 uploaded, t0..t5, u0..u1, s0) for a GPU-driven call. */
-    [[nodiscard]] VkDescriptorSet PrepareGpuBindings(const GpuBindings& bindings, GpuSampler sampler, bool compute);
+    /**
+     * Writes one descriptor set (b0 uploaded, t0..t5, u0..u1, s0) for a GPU-driven call, and notes its buffers as
+     * worked with, `ahead` of the frame or in its order.
+     */
+    [[nodiscard]] VkDescriptorSet
+    PrepareGpuBindings(const GpuBindings& bindings, GpuSampler sampler, bool compute, bool ahead);
+    /** Whether a dispatch with these bindings can run before the frame's own commands (ren_VulkanWorkAhead). */
+    [[nodiscard]] bool DispatchMayGoAhead(const GpuBindings& bindings);
     [[nodiscard]] VkPipeline GpuPipelineFor(GpuProgramVulkan& program);
     /** A full memory barrier: what the GPU-driven call wrote is visible to everything after it. */
     void GpuWriteBarrier();
@@ -537,6 +555,7 @@ namespace scfa::gal
     std::uint32_t mFrameIndex = 0;
     std::uint64_t mFrameCount = 0;
     VkCommandBuffer mCommands = VK_NULL_HANDLE;
+    VkCommandBuffer mAhead = VK_NULL_HANDLE; ///< submitted before mCommands; null without work for it (WorkAhead)
     std::vector<Garbage> mGarbage;
 
     VkDescriptorSetLayout mTextureLayout = VK_NULL_HANDLE;

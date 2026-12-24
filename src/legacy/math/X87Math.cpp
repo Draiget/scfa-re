@@ -4,78 +4,43 @@
 #include "legacy/math/Libm.h"
 #include "legacy/math/X87Block.h"
 #include "legacy/math/X87Routines.h"
-#include "platform/FpControl.h"
+#include "platform/NanSign.h"
 
 #include <bit>
 #include <cmath>
 #include <limits>
 
-// Moved here unchanged from moho/math/MathReflection.cpp (dedicated-server plan
-// WPL.23): the lane state belongs with the helpers that read it, and the
-// simulation's math tests link this file without the reflection code.
-extern "C" int global_mode_sse2 = 1;
-extern "C" int global_compat_flag = 1;
-
-/**
- * Enables/disables the SSE2 runtime lane by masking with the startup
- * compatibility flag, then publishes and returns the resulting mode value.
- */
-extern "C" int __cdecl SetSse2Mode(
-  const int enableSse2
-)
-{
-  const int mode = (enableSse2 != 0) ? global_compat_flag : 0;
-  global_mode_sse2 = mode;
-  return mode;
-}
+#if SCFA_ARCH_X86 || SCFA_ARCH_X64
+#include <xmmintrin.h>
+#endif
 
 // The 64-bit targets' msvc8_x87_* routines: legacy/math/X87Routines.h.
+
+#if SCFA_ARCH_64BIT
+static_assert(
+  noexcept(msvc8_x87_acos(0.0)) && noexcept(msvc8_x87_asin(0.0)) && noexcept(msvc8_x87_pow(0.0, 0.0)),
+  "X87Routines.h: without noexcept each noexcept caller pays a stack frame and a landing pad "
+  "(docs/development/X87_MATH.md, Compiler settings)"
+);
+#endif
 
 namespace fa
 {
   namespace
   {
+#if SCFA_ARCH_X86
     [[nodiscard]] unsigned int CurrentControlWord() noexcept
     {
-#if SCFA_ARCH_X86
       unsigned short hardwareControlWord;
       SCFA_X87("fnstcw %[hardwareControlWord]\n", ([hardwareControlWord] "=m"(hardwareControlWord)));
       return hardwareControlWord;
-#else
-      return msvc8_x87_control_word();
+    }
 #endif
-    }
-
-    /**
-     * The `_CI*` entries' shared prologue: the SSE2 body runs only with
-     * `global_mode_sse2` set, MXCSR masks at their default and the x87 control
-     * word's low byte at 0x7F. The game clears `global_mode_sse2` through
-     * _set_SSE2_enable(0), so in game every entry takes its x87 body.
-     */
-    /**
-     * The `_CI*` prologue's MXCSR test, every SSE exception masked (bits 7-12). ARM64 runs with
-     * every FPCR trap disabled (platform/FpControl.h), its counterpart.
-     */
-    [[nodiscard]] bool SimdExceptionsMasked() noexcept
-    {
-#if SCFA_ARCH_X86 || SCFA_ARCH_X64
-      return (platform::ReadMxcsr() & 0x1F80u) == 0x1F80u;
-#else
-      return (platform::ReadFpcr() & 0x9F00u) == 0;
-#endif
-    }
-
-    [[nodiscard]] bool TakesSse2Lane(
-      const unsigned int controlWord
-    ) noexcept
-    {
-      return global_mode_sse2 != 0 && SimdExceptionsMasked() && (controlWord & 0x7Fu) == 0x7Fu;
-    }
 
     /** Added in our engine implementation (dedicated-server plan WPL.11): the NaN a domain error gives. */
     [[nodiscard]] double DomainErrorNaN() noexcept
     {
-      return std::bit_cast<double>(0xFFF8000000000000ull);
+      return platform::kInvalidResult;
     }
 
     /**
@@ -114,7 +79,7 @@ namespace fa
     ) noexcept
     {
       const double product = a * b;
-      if (product != 0.0 && std::fabs(product) < 0x1p-126) {
+      if (product != 0.0 && platform::Abs(product) < 0x1p-126) {
         // Scaling by 2^172 (exact) moves every such product (>= 2^-298) into
         // float's normal range, where float rounding is the 24-bit rounding.
         const float mantissa = RoundExactProductToFloat(a * 0x1p172, b);
@@ -126,6 +91,7 @@ namespace fa
 
   bool gSseIntRounding = true;
 
+#if !SCFA_SOFT_X87 || SCFA_ARCH_X86 || SCFA_ARCH_X64
   std::int32_t RoundToInt(
     const float value
   ) noexcept
@@ -146,11 +112,15 @@ namespace fa
       [value] "m"(value)
     );
     return result;
+#elif SCFA_SOFT_X87
+    return x87::RoundToInt(value);
 #else
     return msvc8_x87_round_to_int(value);
 #endif
   }
+#endif
 
+#if !SCFA_ARCH_ARM64 // X87Math.h holds the ARM64 ones
   std::int32_t FloorToIntX87(
     const float value
   ) noexcept
@@ -195,7 +165,9 @@ namespace fa
     const std::uint32_t carry = value > nearest ? 1u : 0u;
     return static_cast<std::int32_t>(whole + carry);
   }
+#endif
 
+#if !SCFA_SOFT_X87 // X87MathSoft.h has the software ones, visible to their callers
   void ScaleVectorByMaxLengthX87(
     float& x,
     float& y,
@@ -356,8 +328,13 @@ namespace fa
     return msvc8_x87_box_radius_on_axis(boxLanes, axisLanes);
 #endif
   }
+#endif
 
+#if SCFA_SOFT_X87 // X87MathSoft.h asks the software for most of them first
+  double FmodOfCrt(
+#else
   double fmod(
+#endif
     const double x,
     const double y
   ) noexcept
@@ -376,10 +353,10 @@ namespace fa
 #if !SCFA_ARCH_X86
     if (!std::isnan(x) && !std::isnan(y)) {
       if (std::isinf(x)) {
-        return std::bit_cast<double>(std::signbit(x) ? 0xFFF8000000000000ull : 0x7FF8000000000000ull);
+        return platform::NanFromPc(std::bit_cast<double>(x < 0.0 ? 0xFFF8000000000000ull : 0x7FF8000000000000ull));
       }
       if (y == 0.0) {
-        return std::bit_cast<double>(0x7FF8000000000000ull);
+        return platform::NanFromPc(std::bit_cast<double>(0x7FF8000000000000ull));
       }
     }
 #endif
@@ -393,7 +370,7 @@ namespace fa
   {
     if (!std::isfinite(x)) {
       *exponent = -1;
-      return std::isnan(x) ? x : std::bit_cast<double>(0xFFF8000000000000ull);
+      return std::isnan(x) ? x : platform::kInvalidResult;
     }
     if (x == 0.0) {
       *exponent = 0;
@@ -402,6 +379,7 @@ namespace fa
     return std::frexp(x, exponent);
   }
 
+#if !SCFA_SOFT_X87 // X87MathSoft.h has the software one, visible to its callers
   float MultiplyX87(
     const float a,
     const float b
@@ -409,6 +387,7 @@ namespace fa
   {
     return RoundProductX87(static_cast<double>(a), static_cast<double>(b));
   }
+#endif
 
   float MultiplyIntegerX87(
     const std::int32_t integer,
@@ -428,7 +407,7 @@ namespace fa
     // 2^-149 that fits 24 bits, so it is already exact; anything larger rounds
     // like a float once scaled into range (|sum| <= 2 * FLT_MAX).
     const double half = (static_cast<double>(a) + static_cast<double>(b)) * 0.5;
-    if (std::fabs(half) < 0x1p-126) {
+    if (platform::Abs(half) < 0x1p-126) {
       return half;
     }
     return static_cast<double>(static_cast<float>(half));
@@ -439,9 +418,10 @@ namespace fa
     const float subtrahend
   ) noexcept
   {
-    return static_cast<float>(std::fabs(static_cast<double>(minuend) - static_cast<double>(subtrahend)) * 0.5);
+    return static_cast<float>(platform::Abs(static_cast<double>(minuend) - static_cast<double>(subtrahend)) * 0.5);
   }
 
+#if !SCFA_SOFT_X87 // X87MathSoft.h has the software ones, visible to their callers
   void ScaleVectorToLengthOfX87(
     float* const destLanes,
     const float* const sourceLanes,
@@ -574,6 +554,7 @@ namespace fa
     return msvc8_x87_subtract_bilinear_height(top, h00, h01, h10, h11, fracX, fracZ);
 #endif
   }
+#endif
 
   float MulTwisterWord(
     const float factor,
@@ -582,9 +563,20 @@ namespace fa
   {
     const double wordValue =
       word < 0x80000000u ? static_cast<double>(word) : static_cast<double>(static_cast<float>(word));
+    // The product rounded to double and then to float is rounded once unless the double lies on the midpoint
+    // of two floats, or the float is denormal and has its midpoints elsewhere.
+    constexpr std::uint64_t kDroppedBits = (std::uint64_t{1} << 29) - 1;
+    const double product = static_cast<double>(factor) * wordValue;
+    if (
+      (std::bit_cast<std::uint64_t>(product) & kDroppedBits) != std::uint64_t{1} << 28 &&
+      platform::Abs(product) >= 0x1p-126
+    ) [[likely]] {
+      return static_cast<float>(product);
+    }
     return RoundExactProductToFloat(static_cast<double>(factor), wordValue);
   }
 
+#if !SCFA_SOFT_X87 // X87MathSoft.h has the software ones, visible to their callers
   float TwisterWordInRange(
     const float lower,
     const float upper,
@@ -662,6 +654,13 @@ namespace fa
 #else
     return msvc8_x87_cosf(x);
 #endif
+  }
+
+  SineCosine SinCosX87(
+    const float x
+  ) noexcept
+  {
+    return {sinf(x), cosf(x)};
   }
 
   float tanf(
@@ -1028,6 +1027,7 @@ namespace fa
     return msvc8_x87_cos_times_cos(firstArg, secondArg);
 #endif
   }
+#endif
 
   float asinf(
     const float x
@@ -1045,7 +1045,24 @@ namespace fa
     const float x
   ) noexcept
   {
+#if SCFA_SOFT_X87
+    if (x >= -1.0f && x <= 1.0f) {
+      return msvc8_x87_acosf(x);
+    }
+#endif
     return static_cast<float>(acos(static_cast<double>(x)));
+  }
+
+  float AsinfX87(
+    const float x
+  ) noexcept
+  {
+#if SCFA_SOFT_X87
+    if (x >= -1.0f && x <= 1.0f) {
+      return msvc8_x87_asinf(x);
+    }
+#endif
+    return static_cast<float>(asin(static_cast<double>(x)));
   }
 
   double acos(
@@ -1060,9 +1077,6 @@ namespace fa
     }
     if (!(x >= -1.0 && x <= 1.0)) {
       return DomainErrorNaN();
-    }
-    if (TakesSse2Lane(CurrentControlWord())) {
-      return std::acos(x);
     }
 
 #if SCFA_ARCH_X86
@@ -1089,23 +1103,24 @@ namespace fa
 #endif
   }
 
-  double asin(
+  // Never inlined: the host's function, which passes a NaN through, is called from one place, whatever a compiler
+  // inlines into the float form. tests/linux/libm_allowlist.txt names that place.
+  [[gnu::noinline]] double asin(
     const double x
   ) noexcept
   {
-    const unsigned int controlWord = CurrentControlWord();
-    // NaN, infinities and |x| > 1 take the CRT's errno lane. Added in our engine
-    // implementation (plan WPL.11): the domain errors' NaN is spelled out (DomainErrorNaN);
-    // a NaN passes through the CRT.
-    if (!std::isnan(x) && !(x >= -1.0 && x <= 1.0)) {
-      return DomainErrorNaN();
-    }
-    if (TakesSse2Lane(controlWord) || !(x >= -1.0 && x <= 1.0)) {
+    // Added in our engine implementation (plan WPL.11): beyond |x| = 1, infinities too, the
+    // C runtime's domain error, spelled out (DomainErrorNaN). A NaN passes through the CRT.
+    if (std::isnan(x)) {
       return std::asin(x);
+    }
+    if (!(x >= -1.0 && x <= 1.0)) {
+      return DomainErrorNaN();
     }
 
 #if SCFA_ARCH_X86
     double result;
+    const unsigned int controlWord = CurrentControlWord();
     // The body runs with (caller CW & precision) | 0x7F.
     const unsigned short bodyControlWord = static_cast<unsigned short>((controlWord & 0x300u) | 0x7Fu);
     const unsigned short savedControlWord = static_cast<unsigned short>(controlWord);
@@ -1135,19 +1150,15 @@ namespace fa
 #endif
   }
 
-  static double PowPositiveBase(unsigned int controlWord, double x, double y) noexcept;
+  static double PowPositiveBase(double x, double y) noexcept;
 
   double pow(
     const double x,
     const double y
   ) noexcept
   {
-    const unsigned int controlWord = CurrentControlWord();
-    if (TakesSse2Lane(controlWord)) {
-      return std::pow(x, y);
-    }
-    // Zero, infinite and NaN operands, and a negative base with a fractional
-    // exponent (the domain-error lane), are left to the host CRT.
+    // Zero, infinite and NaN operands are left to the host CRT. A negative base with a
+    // fractional exponent is the CRT's domain error, spelled out (DomainErrorNaN).
     if (!std::isfinite(x) || !std::isfinite(y) || x == 0.0) {
       return std::pow(x, y);
     }
@@ -1158,20 +1169,20 @@ namespace fa
         return DomainErrorNaN(); // Added in our engine implementation (plan WPL.11), the CRT's domain error
       }
       const bool oddExponent = (y * 0.5) != std::floor(y * 0.5);
-      const double magnitude = PowPositiveBase(controlWord, -x, y);
+      const double magnitude = PowPositiveBase(-x, y);
       return oddExponent ? -magnitude : magnitude;
     }
-    return PowPositiveBase(controlWord, x, y);
+    return PowPositiveBase(x, y);
   }
 
   static double PowPositiveBase(
-    [[maybe_unused]] const unsigned int controlWord,
     const double x,
     const double y
   ) noexcept
   {
 #if SCFA_ARCH_X86
     double result;
+    const unsigned int controlWord = CurrentControlWord();
     // The body runs with (caller CW & precision) | 0x7F.
     const unsigned short bodyControlWord = static_cast<unsigned short>((controlWord & 0x300u) | 0x7Fu);
     const unsigned short savedControlWord = static_cast<unsigned short>(controlWord);
@@ -1228,6 +1239,7 @@ namespace fa
     return static_cast<float>(std::pow(static_cast<double>(x), static_cast<double>(y)));
   }
 
+#if !SCFA_SOFT_X87 // X87MathSoft.h has the software ones, visible to their callers
   float VectorLengthZYXX87(
     const float* const lanes
   ) noexcept
@@ -1255,4 +1267,5 @@ namespace fa
     return msvc8_x87_vector_length_zyx(lanes);
 #endif
   }
+#endif
 } // namespace fa

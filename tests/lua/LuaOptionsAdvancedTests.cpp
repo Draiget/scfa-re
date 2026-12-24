@@ -432,6 +432,7 @@ namespace
       "hdr",
       "hdr_auto_exposure",
       "hdr_exposure_level",
+      "hdr_contrast",
       "ambient_occlusion",
       "ray_traced_ao_optin",
       "ray_bounce_optin",
@@ -459,6 +460,7 @@ namespace
       "sky_sim",
       "grass_tufts",
       "weather",
+      "day_night",
       "fxaa_on",
       "taa",
       "sharpen_level",
@@ -543,6 +545,24 @@ namespace
       Run(std::string("__language = '") + language + "'");
       EXPECT_TRUE(Bool("local text = help.Help('queue_over_reclaim') return text ~= '' and text ~= english"))
         << language;
+    }
+  }
+
+  // Options > Gameplay > Queue Over Dying Structures: the same.
+  TEST_F(
+    LuaOptionsAdvanced,
+    TheQueueOverDyingHelpHasEveryShippedLanguage
+  )
+  {
+    Run("__language = 'us' english = help.Help('queue_over_dying')");
+    EXPECT_EQ(
+      Str("return english"),
+      "Allow placing a building over a destroyed structure while it is still collapsing. The engineer goes there and "
+      "builds as soon as the structure is gone. Only in games where every player runs this engine."
+    );
+    for (const char* language : {"ru", "de", "fr", "pl", "es", "it", "cz", "cn", "tw", "ko", "kk"}) {
+      Run(std::string("__language = '") + language + "'");
+      EXPECT_TRUE(Bool("local text = help.Help('queue_over_dying') return text ~= '' and text ~= english")) << language;
     }
   }
 

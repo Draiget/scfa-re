@@ -202,7 +202,7 @@
      "key": "render_scale_fps",
      "from": "registry",
      "title": "Hold frame rate",
-     "tip": "Holds this frame rate by drawing the 3D world at a lower resolution while the graphics card is too slow for it, and at the Render resolution chosen above again when it has time to spare. It never goes below half the window's width and height, and the interface and text stay sharp. Works with Temporal anti-aliasing on, which rebuilds the full picture; with it off this does nothing. Render only, never affects the game. Takes effect at once.",
+     "tip": "Holds this frame rate by drawing the 3D world at a lower resolution while the graphics card is too slow for it, and at the Render resolution chosen above again when it has time to spare. It never goes below half the window's width and height, and the interface and text stay sharp. Works with Temporal anti-aliasing on, or with a Render resolution below 100%. Render only, never affects the game. Takes effect at once.",
      "console": "ren_RenderScaleFps",
      "states": [
       {
@@ -468,6 +468,38 @@
       }
      ],
      "default": "3",
+     "renderers": [
+      "D3D11",
+      "D3D12",
+      "Vulkan"
+     ],
+     "file": "src/moho/render/VisualPresetFeatures.cpp"
+    },
+    {
+     "key": "hdr_contrast",
+     "from": "registry",
+     "title": "Contrast",
+     "tip": "Direct3D 11, 12 and Vulkan, with HDR lighting on: how far apart the light and the dark parts of the world's picture are. The interface is not changed.",
+     "console": "ren_HdrContrast",
+     "states": [
+      {
+       "text": "Strongest",
+       "key": "4"
+      },
+      {
+       "text": "Strong",
+       "key": "3"
+      },
+      {
+       "text": "Normal",
+       "key": "2"
+      },
+      {
+       "text": "Soft",
+       "key": "1"
+      }
+     ],
+     "default": "2",
      "renderers": [
       "D3D11",
       "D3D12",
@@ -1487,7 +1519,7 @@
      "key": "weather",
      "title": "Weather",
      "from": "lua",
-     "tip": "Direct3D 9, 12 and Vulkan: rain, snow or a storm on any map, seen only by you. Wet ground and snow build up over a minute. Fades out when zoomed far out so units stay easy to see.",
+     "tip": "Direct3D 9, 12 and Vulkan: rain, snow or a storm on any map, seen only by you. Wet ground and snow build up over a minute. Fades out when zoomed far out so units stay easy to see. \"From the map\" shows the weather set by the author of the map; \"Changing\" lets rain come and go by itself.",
      "states": [
       {
        "text": "Rain",
@@ -1502,6 +1534,14 @@
        "key": "3"
       },
       {
+       "text": "From the map",
+       "key": "4"
+      },
+      {
+       "text": "Changing",
+       "key": "5"
+      },
+      {
        "text": "Off",
        "key": "0"
       }
@@ -1512,6 +1552,35 @@
       "ren_Weather"
      ],
      "file": "data/scfa/lua/options/options.lua"
+    },
+    {
+     "key": "day_night",
+     "from": "registry",
+     "title": "Day and night",
+     "tip": "The sun rises, sets and leaves a moonlit night during the game. From the map: only on maps whose author set a day. Always: on every map. Seen only by you; it never affects the game, and every player and replay sees the same hour.",
+     "console": "ren_DayNight",
+     "states": [
+      {
+       "text": "Always",
+       "key": "2"
+      },
+      {
+       "text": "From the map",
+       "key": "1"
+      },
+      {
+       "text": "Off",
+       "key": "0"
+      }
+     ],
+     "default": "0",
+     "renderers": [
+      "D3D9",
+      "D3D11",
+      "D3D12",
+      "Vulkan"
+     ],
+     "file": "src/moho/render/VisualPresetFeatures.cpp"
     }
    ]
   },

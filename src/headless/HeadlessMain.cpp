@@ -41,6 +41,7 @@
 #include "moho/misc/StartupHelpers.h"
 #include "moho/resource/RScmResource.h"
 #include "moho/sim/CWldSessionLoaderImpl.h"
+#include "moho/sim/SimWorkerPool.h"
 #include "platform/FpControl.h"
 #include "platform/X87Precision.h"
 #include "headless/ReplayLaunchCheck.h"
@@ -265,7 +266,9 @@ namespace
       "timed (CSV: build, send and beat ms, entities,\n                            bytes; server-mode build; not with "
       "the checks above)\n  --keep-client-data        keep what only a client reads: model vertices and indices, the "
       "session's and the rules' blueprint tables, files read from archives, what effects draw, the pose handles kept "
-      "for a client\n  --view-bench-check        with --view-bench: every view's kept frame is compared with one built "
+      "for a client\n  --any-mod-version         play a replay whose mod folders hold another version than it was "
+      "recorded with (it is refused otherwise)\n  --view-bench-check        with --view-bench: every view's kept frame "
+      "is compared with one built "
       "whole\n  --lua-routing             with --view-bench: the Lua lane too: each player's Sync routed "
       "(remote/SyncRouting.h)\n  --view-pipeline <n>       with --view-bench: n threads finish the views while the sim "
       "goes on (default 0: it waits)\n  --view-teams              with --view-pipeline: one view per team and each "
@@ -366,7 +369,7 @@ namespace
       "<ms>               one beat per this many ms, as a live game plays (100 is speed 0); time a late\n              "
       "              beat loses is not made up, and the run prints how much was lost\n  --timeout <minutes>       give "
       "up after this long (default 180)\n  --label <text>            prefix for every printed line\n  engine flags as "
-      "in the game: /log <file>, /synclog <dir>, /simworkers <n>,\n  /con <name=value;...>, /prefs <file>, /sse2, "
+      "in the game: /log <file>, /synclog <dir>, /simworkers <n>,\n  /con <name=value;...>, /prefs <file>, "
       "/noversioncheck"
     );
   }
@@ -550,6 +553,11 @@ int HEADLESS_Main(
   }
   options.keyframeKeep = moho::CFG_GetArgOption("--keyframe-keep", 0, nullptr);
   options.keyframePrepare = moho::CFG_GetArgOption("--keyframe-prepare", 0, nullptr);
+  if (options.keyframePrepare) {
+    // The replay viewer's hidden copy has to stay ahead of the viewer. Two workers take about a tenth off the time of
+    // its sim, and four hardly more: they wait for the next job without sleeping, so each costs a quarter of a CPU.
+    moho::gSimDefaultWorkers = 2;
+  }
   if (options.keyframePrepare && moho::CFG_GetArgOption("--keyframe-quiet", 0, nullptr)) {
     options.keyframeLimits.emplace(); // packed, however large
   }
@@ -681,6 +689,7 @@ int HEADLESS_Main(
   }
   options.viewBenchCheck = moho::CFG_GetArgOption("--view-bench-check", 0, nullptr);
   options.keepClientData = moho::CFG_GetArgOption("--keep-client-data", 0, nullptr);
+  options.anyModVersion = moho::CFG_GetArgOption("--any-mod-version", 0, nullptr);
   options.spy = moho::CFG_GetArgOption("--spy", 0, nullptr);
   options.inboundCheck = moho::CFG_GetArgOption("--inbound-check", 0, nullptr);
   // --bot-obs: one army's view from the game's first beat, with the decoder's one message observer to itself.
@@ -813,7 +822,6 @@ int HEADLESS_Main(
   moho::PLAT_Init();
 
   // `CScApp::Init`, without the splash, fonts, UI manager and device.
-  (void)SetSse2Mode(moho::CFG_GetArgOption("/sse2", 0, nullptr) ? 1 : 0);
   platform::UseBaselineCrtMath(); // the same C runtime math results on every processor
   ReplayApp app;
   if (!app.Init()) {
@@ -922,7 +930,11 @@ int HEADLESS_Main(
   // digests different spans of hashed data, so those comparisons say nothing.
   const bool recordedChecksumsComparable =
     options.checksumPeriod <= 0 || options.checksumPeriod == kRecordedChecksumPeriod;
-  if (recordedChecksumsComparable) {
+  if (!result.started && !result.crashed && !result.error.empty() && result.beats == 0) {
+    // Refused before its first beat, with the ERROR line above saying why: no checksum was compared, so the line
+    // carries no count that a reader could take for a game played in sync.
+    std::println("[{}] VERDICT ended=False not-played crash=False", label);
+  } else if (recordedChecksumsComparable) {
     std::println(
       "[{}] VERDICT ended={} mismatches={} crash={}{}",
       label,

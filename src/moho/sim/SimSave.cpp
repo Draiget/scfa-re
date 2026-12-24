@@ -1,6 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/ai/CAiPathNavigator.h"
+#include "moho/ai/NavRangeStop.h"
+#include "moho/path/FlowField.h"
 #include "scfa/core/reflection/SerializationError.h"
 #include "moho/sim/SimPrivate.h"
 
@@ -371,6 +373,11 @@ void Sim::SerializeLoadBody(
   ISoundManager* sound = nullptr;
   archive->ReadPointerOwned(&sound, &ownerRef);
   delete std::exchange(mSoundManager, static_cast<CSimSoundManager*>(sound));
+  // Fixed in our engine implementation: the program that saved may have been without sound, as the replay viewer's
+  // hidden copy is (`/nosound`). This game's view gets its sounds all the same.
+  if (mSoundManager == nullptr && SimHasSounds()) {
+    mSoundManager = new CSimSoundManager(this);
+  }
 
   archive->Read(scfa::RTypeOf<CTaskStage>(), &mTaskStageA, ownerRef);
   archive->Read(scfa::RTypeOf<CTaskStage>(), &mDiskWatcherTaskStage, ownerRef);
@@ -404,6 +411,12 @@ void Sim::SerializeLoadBody(
     // FAF's sim scripts set this at the start and after a load (SetupPathfinding, simInit.lua), and an exact load
     // runs no post-load Lua: without it a restored game's units take path nodes no farther than 50 cells ahead.
     archive->ReadFloat(&gNavigatorPersonalPosMaxDistance);
+    if (SCFA_IsSimFixActive(EScfaSimFix::FlowFieldPathing)) {
+      for (CArmyImpl* const army : mArmiesList) {
+        FLOW_CacheFor(army->PathFinder).LoadExact(archive, *mPathTables);
+      }
+      NAV_LoadExact(archive);
+    }
   }
 }
 
@@ -537,6 +550,12 @@ void Sim::SerializeSaveBody(
       archive->WriteBytes(bits->ptr, static_cast<std::size_t>(bits->size) * sizeof(std::int32_t));
     }
     archive->WriteFloat(gNavigatorPersonalPosMaxDistance);
+    if (SCFA_IsSimFixActive(EScfaSimFix::FlowFieldPathing)) {
+      for (CArmyImpl* const army : mArmiesList) {
+        FLOW_CacheFor(army->PathFinder).SaveExact(archive);
+      }
+      NAV_SaveExact(archive);
+    }
   }
 }
 

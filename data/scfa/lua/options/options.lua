@@ -311,9 +311,84 @@ do
     end
 end
 
--- Queue over reclaim (ui_QueueOverReclaim): client-only placement check, off unless the player turns it on.
+-- Queue over reclaim and over dying structures (ui_QueueOverReclaim, ui_QueueOverDying): client-only placement checks,
+-- off unless the player turns them on.
 do
-    local command = 'ui_QueueOverReclaim'
+    local function Supported(command)
+        local kind = type(ConTextMatches)
+        if kind ~= 'function' and kind ~= 'cfunction' then
+            return false
+        end
+        local ok, matches = pcall(ConTextMatches, command)
+        if not ok or type(matches) ~= 'table' then
+            return false
+        end
+        for _, name in ipairs(matches) do
+            if name == command then
+                return true
+            end
+        end
+        return false
+    end
+
+    local function Toggle(command, key, title, tip)
+        return {
+            title = title,
+            key = key,
+            type = 'toggle',
+            default = 0,
+            tip = tip,
+            set = function(key, value, startup)
+                -- A missing or malformed preference takes the default (off).
+                if value ~= 1 then
+                    value = 0
+                end
+                ConExecute(command .. " " .. tostring(value))
+            end,
+            custom = {
+                states = {
+                    { text = "<LOC _On>", key = 1 },
+                    { text = "<LOC _Off>", key = 0 },
+                },
+            },
+        }
+    end
+
+    local gameplay = options and options.gameplay
+    if gameplay and gameplay.items then
+        local entries = {}
+        if Supported('ui_QueueOverReclaim') and not HasOptionKey(gameplay.items, 'queue_over_reclaim') then
+            table.insert(entries, Toggle('ui_QueueOverReclaim', 'queue_over_reclaim', "Queue Over Reclaim",
+                "Allow placing a building over a structure that one of your queued reclaim orders targets, "
+                .. "to replace a misplaced factory, a power generator or an extractor."
+                .. " Only in games where every player runs this engine."))
+        end
+        if Supported('ui_QueueOverDying') and not HasOptionKey(gameplay.items, 'queue_over_dying') then
+            table.insert(entries, Toggle('ui_QueueOverDying', 'queue_over_dying', "Queue Over Dying Structures",
+                "Allow placing a building over a destroyed structure while it is still collapsing. "
+                .. "The engineer goes there and builds as soon as the structure is gone."
+                .. " Only in games where every player runs this engine."))
+        end
+
+        local position = table.getn(gameplay.items) + 1
+        for index, item in ipairs(gameplay.items) do
+            if item.key == 'factory_preorders' or item.key == 'transport_preorders'
+                or item.key == 'assist_to_upgrade' then
+                position = index + 1
+                if item.key == 'factory_preorders' then
+                    break
+                end
+            end
+        end
+        for offset, entry in ipairs(entries) do
+            table.insert(gameplay.items, position + offset - 1, entry)
+        end
+    end
+end
+
+-- Allied intel range rings (range_RenderAlliedIntel): merge allied Radar, Sonar, Omni, and CounterIntel into overlays.
+do
+    local command = 'range_RenderAlliedIntel'
     local function Supported()
         local kind = type(ConTextMatches)
         if kind ~= 'function' and kind ~= 'cfunction' then
@@ -332,38 +407,33 @@ do
     end
 
     local gameplay = options and options.gameplay
-    if Supported() and gameplay and gameplay.items and not HasOptionKey(gameplay.items, 'queue_over_reclaim') then
+    if Supported() and gameplay and gameplay.items and not HasOptionKey(gameplay.items, 'allied_intel_ranges') then
         local entry = {
-            title = "Queue Over Reclaim",
-            key = 'queue_over_reclaim',
+            title = "Allied Intel Range Rings",
+            key = 'allied_intel_ranges',
             type = 'toggle',
-            default = 0,
-            tip = "Allow placing a building over a structure that one of your queued reclaim orders targets, "
-                .. "to replace a misplaced factory, a power generator or an extractor."
-                .. " Only in games where every player runs this engine.",
+            default = 1,
+            tip = "Include allied Radar, Sonar, Omni, and Counter-Intel rings in range overlays (buildings only or all units).",
             set = function(key, value, startup)
-                -- A missing or malformed preference takes the default (off).
-                if value ~= 1 then
-                    value = 0
+                if value ~= 0 and value ~= 1 and value ~= 2 then
+                    value = 1
                 end
-                ConExecute("ui_QueueOverReclaim " .. tostring(value))
+                ConExecute("range_RenderAlliedIntel " .. tostring(value))
             end,
             custom = {
                 states = {
-                    { text = "<LOC _On>", key = 1 },
                     { text = "<LOC _Off>", key = 0 },
+                    { text = "Buildings only", key = 1 },
+                    { text = "All units", key = 2 },
                 },
             },
         }
 
         local position = table.getn(gameplay.items) + 1
         for index, item in ipairs(gameplay.items) do
-            if item.key == 'factory_preorders' or item.key == 'transport_preorders'
-                or item.key == 'assist_to_upgrade' then
+            if item.key == 'queue_over_reclaim' then
                 position = index + 1
-                if item.key == 'factory_preorders' then
-                    break
-                end
+                break
             end
         end
         table.insert(gameplay.items, position, entry)
@@ -417,6 +487,12 @@ do
     local gameplay = options and options.gameplay
     if gameplay and gameplay.items then
         local entries = {}
+        if Supported('ui_AssistConstructionOrders') and not HasOptionKey(gameplay.items, 'assist_construction_orders') then
+            table.insert(entries, Toggle('ui_AssistConstructionOrders', 'assist_construction_orders',
+                "Assist Construction Orders",
+                "Allow engineers to assist queued or unbuilt building blueprints by right-clicking them directly, " ..
+                "or by issuing an explicit Repair order on the blueprint.", 0))
+        end
         if Supported('ui_QueueReorder') and not HasOptionKey(gameplay.items, 'queue_reorder') then
             table.insert(entries, Toggle('ui_QueueReorder', 'queue_reorder', "Queue Editing",
                 "Hold Shift and Alt and right-click a queued order to make the selected units do it first. " ..
@@ -428,6 +504,27 @@ do
                 "Queue Editing: Keep Earlier Orders",
                 "On: an order done first goes to the front and the units keep the orders that were before it. " ..
                 "Off: those units drop the orders that were before it.", 1))
+        end
+        if Supported('ui_ReclaimPropZoom') and not HasOptionKey(gameplay.items, 'reclaim_prop_zoom') then
+            table.insert(entries, {
+                title = "Reclaim Prop Selection Zoom",
+                key = 'reclaim_prop_zoom',
+                type = 'slider',
+                default = 150,
+                tip = "Camera zoom threshold below which props (trees, rocks, wrecks) can be picked for reclaim. Default: 150.",
+                set = function(key, value, startup)
+                    value = tonumber(value) or 150
+                    if value < 10 or value > 1000 then
+                        value = 150
+                    end
+                    ConExecute("ui_ReclaimPropZoom " .. tostring(value))
+                end,
+                custom = {
+                    min = 10,
+                    max = 1000,
+                    inc = 10,
+                },
+            })
         end
 
         local position = table.getn(gameplay.items) + 1
@@ -819,7 +916,9 @@ do
                 type = 'toggle',
                 default = 0,
                 tip = 'Direct3D 9, 12 and Vulkan: rain, snow or a storm on any map, seen only by you. Wet ground and '
-                    .. 'snow build up over a minute. Fades out when zoomed far out so units stay easy to see.',
+                    .. 'snow build up over a minute. Fades out when zoomed far out so units stay easy to see. '
+                    .. '"From the map" shows the weather set by the author of the map; "Changing" lets rain come '
+                    .. 'and go by itself.',
                 set = function(key, value, startup)
                     ConExecute('ren_Weather ' .. tostring(tonumber(value) or 0))
                 end,
@@ -828,6 +927,8 @@ do
                         { text = 'Rain', key = 1 },
                         { text = 'Snow', key = 2 },
                         { text = 'Storm', key = 3 },
+                        { text = 'From the map', key = 4 },
+                        { text = 'Changing', key = 5 },
                         { text = '<LOC _Off>', key = 0 },
                     },
                 },

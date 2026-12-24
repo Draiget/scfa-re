@@ -448,7 +448,7 @@ op_Add:
     const TObject* const b = SCFA_LEAN_RKB();
     const TObject* const c = SCFA_LEAN_RKC();
     if (b->tt == LUA_TNUMBER && c->tt == LUA_TNUMBER) {
-      ra->value.n = c->value.n + b->value.n;
+      ra->value.n = platform::ScriptResult(c->value.n + b->value.n, c->value.n, b->value.n);
       ra->tt = LUA_TNUMBER;
     } else {
       SCFA_LEAN_SAVEPC();
@@ -463,7 +463,7 @@ op_Sub:
     const TObject* const b = SCFA_LEAN_RKB();
     const TObject* const c = SCFA_LEAN_RKC();
     if (b->tt == LUA_TNUMBER && c->tt == LUA_TNUMBER) {
-      ra->value.n = b->value.n - c->value.n;
+      ra->value.n = platform::ScriptResult(b->value.n - c->value.n, b->value.n, c->value.n);
       ra->tt = LUA_TNUMBER;
     } else {
       SCFA_LEAN_SAVEPC();
@@ -478,7 +478,7 @@ op_Mul:
     const TObject* const b = SCFA_LEAN_RKB();
     const TObject* const c = SCFA_LEAN_RKC();
     if (b->tt == LUA_TNUMBER && c->tt == LUA_TNUMBER) {
-      ra->value.n = c->value.n * b->value.n;
+      ra->value.n = platform::ScriptResult(c->value.n * b->value.n, c->value.n, b->value.n);
       ra->tt = LUA_TNUMBER;
     } else {
       SCFA_LEAN_SAVEPC();
@@ -493,7 +493,7 @@ op_Div:
     const TObject* const b = SCFA_LEAN_RKB();
     const TObject* const c = SCFA_LEAN_RKC();
     if (b->tt == LUA_TNUMBER && c->tt == LUA_TNUMBER) {
-      ra->value.n = b->value.n / c->value.n;
+      ra->value.n = platform::ScriptResult(b->value.n / c->value.n, b->value.n, c->value.n);
       ra->tt = LUA_TNUMBER;
     } else {
       SCFA_LEAN_SAVEPC();
@@ -563,7 +563,7 @@ op_Unm:
         SCFA_LEAN_NEXT();
       }
     }
-    ra->value.n = -0.0f - operand->value.n;
+    ra->value.n = platform::Minus(operand->value.n); // a NaN keeps its sign
     ra->tt = LUA_TNUMBER;
   }
   SCFA_LEAN_NEXT();

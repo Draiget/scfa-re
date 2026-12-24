@@ -1249,6 +1249,64 @@ function FlagPath(country)
     return nil
 end
 
+--- A country's name as FAF's lobby says it, the code itself where FAF has no name for it, or nil for none (or FAF's
+--- "world").
+function CountryName(country)
+    local code = string.lower(country or '')
+    if code == '' or code == 'world' then
+        return nil
+    end
+    local name = import('/lua/ui/help/tooltips-country.lua').tooltip[code]
+    return name and LOC(name) or string.upper(code)
+end
+
+--- The tip that `flag`'s screen says its countries in, made the first time the mouse is on a flag there.
+local function CountryTip(flag)
+    local screen, frame = flag:GetParent(), flag:GetRootFrame()
+    while screen:GetParent() ~= frame do
+        screen = screen:GetParent()
+    end
+    local tip = screen.countryTip
+    if not tip then
+        tip = Theme.Tip(screen)
+        screen.countryTip = tip
+        -- The mouse sends nothing when it stays and what is under it goes: the flag's row gets another player or
+        -- scrolls, its page or its dialog closes. A hidden tip gets no frames.
+        tip:SetNeedsFrameUpdate(true)
+        tip.OnFrame = function(self)
+            local on = self.flag
+            if IsDestroyed(on) or on:IsHidden() or on.country ~= self.country or on.Left() ~= self.flagLeft or
+                on.Top() ~= self.flagTop then
+                self:Quiet()
+            end
+        end
+    end
+    return tip
+end
+
+--- Lets a flag's picture say its country, the code in flag.country, while the mouse is on it. The mouse still does what
+--- it did there: every event goes on to `under`, the Theme.HitArea that took the mouse at the flag's place (a tag's, a
+--- lobby row's; nil for none), and then up the flag's parents.
+function FlagTip(flag, under)
+    if under then
+        flag.Depth:Set(function() return under.Depth() + 1 end)
+    end
+    flag.HandleEvent = function(self, event)
+        local tip = CountryTip(self)
+        if event.Type == 'MouseMotion' then
+            local name = not tip.saying and CountryName(self.country)
+            if name then
+                tip.flag, tip.country, tip.flagLeft, tip.flagTop = self, self.country, self.Left(), self.Top()
+                tip.Depth:Set(self.Depth() + 400) -- over the flag's dialog too, which is over the screen
+                tip:Say(name, C.text, self)
+            end
+        else
+            tip:Quiet() -- the mouse comes or left, or its click opens something, or its wheel scrolls
+        end
+        return under and under:HandleEvent(event) or false
+    end
+end
+
 --- What FAF's lobby told us about a player (FafOnline_Player: country, clan, ratings), or an empty table.
 function PlayerFacts(login)
     if login and login ~= '' and rawget(_G, 'FafOnline_Player') then
@@ -1266,7 +1324,6 @@ function PlayerTag(parent, size, onClick)
     local tag = Group(parent)
     tag:DisableHitTest()
     tag.flag = Bitmap(tag)
-    tag.flag:DisableHitTest()
     LayoutHelpers.SetDimensions(tag.flag, 20, 14)
     LayoutHelpers.AtLeftIn(tag.flag, tag, 0)
     LayoutHelpers.AtVerticalCenterIn(tag.flag, tag)
@@ -1343,6 +1400,7 @@ function PlayerTag(parent, size, onClick)
             Place()
         end
         flagCountry = country
+        self.flag.country = country
         Theme.SetVisible(self.flag, flag ~= nil)
         local avatar = player and player.avatar
         if player and avatar == nil then
@@ -1359,8 +1417,9 @@ function PlayerTag(parent, size, onClick)
         Theme.SetColor(self.name, self.color)
         ShowAvatar(self) -- after the texts: it asks whether it fits beside them
     end
+    local area = nil
     if onClick then
-        local area = Theme.HitArea(tag, function(self, event)
+        area = Theme.HitArea(tag, function(self, event)
             if not tag.login or tag.login == '' then
                 return false
             end
@@ -1377,6 +1436,7 @@ function PlayerTag(parent, size, onClick)
         end)
         area.Width:Set(tag.Width)
     end
+    FlagTip(tag.flag, area)
     return tag
 end
 
@@ -1387,7 +1447,8 @@ local covers = {}
 --- Those still there: one that went with its screen drops out here.
 local function OpenCovers()
     for i = table.getn(covers), 1, -1 do
-        if IsDestroyed(covers[i]) then
+        local cover = covers[i]
+        if IsDestroyed(cover) or (cover.root and cover.root.scfaLeaving) then -- gone, or fading out
             table.remove(covers, i)
         end
     end
@@ -1403,6 +1464,16 @@ function OpenModals()
         end
     end
     return count
+end
+
+--- Whether a dialog on `root` or a list (Dropdown) is open: a screen that is built again takes both along.
+function OpenOver(root)
+    for _, cover in OpenCovers() do
+        if not cover.panel or cover.root == root then
+            return true
+        end
+    end
+    return false
 end
 
 --- Closes the newest open dialog or list, through its cover's Close where it has one, and says whether there was one:
@@ -1469,6 +1540,7 @@ function Modal(root, width, height, opts)
         Theme.Brackets(panel, C.accent, true)
     end
     cover.panel = panel
+    cover.root = root
     cover.see = opts.see
     table.insert(covers, cover)
     import('/scfa/modules/lua/ui/launcher/anim.lua').DialogIn(cover, panel, root, opts.place)
@@ -2410,7 +2482,8 @@ end
 
 --- Cards in rows over `area`, scrolled by `view.top` rows (0 at the first) with view:Paint(): the wheel, a finger that
 --- takes the rows along, and in a low window a scroll bar, beside which the cards grow to fill the area.
-function CardList(area, view)
+function CardList(area, view, opts)
+    opts = opts or {}
     local low = Theme.Low()
     area:SetClip(true)
     local offsetAnchor = ScrollContent(area)
@@ -2429,7 +2502,7 @@ function CardList(area, view)
         elseif mark then
             mark:Update()
         end
-    end, { epsilon = 0.004 })
+    end, { speed = opts.speed, epsilon = opts.epsilon or 0.001 })
     offsetAnchor:StopOnDestroy(scroller)
     function cards:Scrolled()
         return self.scrollOffset + 1, self.exactShown or self.shown, self.total
@@ -2461,7 +2534,11 @@ function CardList(area, view)
             return
         end
         scroller:SetMax(math.max(0, self.total - (self.exactShown or self.shown)), true)
-        scroller:ScrollBy(notches * 0.65)
+        local step = opts.wheelStep
+        if not step and opts.wheelUnits then
+            step = math.max(0.25, math.min(0.9, Scale(opts.wheelUnits) / math.max(1, self.rowPitchPx)))
+        end
+        scroller:ScrollBy(notches * (step or 0.65))
     end
     cards.ScrollWheel = cards.Wheel
     Theme.WheelArea(area, function(_, _, event)

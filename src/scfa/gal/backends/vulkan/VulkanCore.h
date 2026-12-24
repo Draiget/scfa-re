@@ -20,6 +20,7 @@
 #include "VulkanLoader.h"
 #include "VulkanMemoryAllocator.h"
 #include "VulkanPassClear.h"
+#include "VulkanWorkOrder.h"
 
 namespace scfa::gal::vulkan
 {
@@ -132,5 +133,6 @@ namespace scfa::gal::vulkan
     Allocation memory;
     VkDeviceSize size = 0;
     bool written = false; // a transfer wrote it since the last draw-side barrier
+    BufferOrder order;    // by DeviceVulkan::RecordingSerial: may work on it go before the recording?
   };
 } // namespace scfa::gal::vulkan

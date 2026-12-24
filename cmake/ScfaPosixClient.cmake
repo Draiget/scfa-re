@@ -416,6 +416,9 @@ else()
     BUILD_BYPRODUCTS ${_scfa_ffmpeg_archives})
   scfa_submodule_state(_scfa_ffmpeg_state scfa_ffmpeg_build "${_scfa_ffmpeg}" "${_scfa_ffmpeg_prefix}")
   ExternalProject_Add_StepDependencies(scfa_ffmpeg_build configure ${_scfa_ffmpeg_state})
+  scfa_lost_files(_scfa_ffmpeg_lost scfa_ffmpeg_build "${_scfa_ffmpeg_prefix}" include lib)
+  ExternalProject_Add_StepDependencies(scfa_ffmpeg_build install "${_scfa_ffmpeg_lost}")
+  ExternalProject_Add_Step(scfa_ffmpeg_build list DEPENDEES install COMMAND ${_scfa_ffmpeg_lost_list})
 endif()
 file(MAKE_DIRECTORY "${_scfa_ffmpeg_prefix}/include")
 add_library(scfa_ffmpeg INTERFACE)
@@ -461,6 +464,14 @@ if(SCFA_PLATFORM_ANDROID) # the activity's surface, an ANativeWindow (scfa/gal/b
   target_link_libraries(scfa_client_objs PUBLIC android)
 endif()
 
+# Which window sizes a profile may hold (src/moho/app/WindowSize.h), as Windows runs it (tests/app): header-only.
+add_executable(scfa_display_rule_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/app/WindowSizeTests.cpp")
+target_include_directories(scfa_display_rule_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_display_rule_tests PRIVATE gtest_main)
+set_target_properties(scfa_display_rule_tests PROPERTIES FOLDER "Tests/Shell")
+add_test(NAME display_rules COMMAND scfa_display_rule_tests)
+set_tests_properties(display_rules PROPERTIES LABELS "Shell")
+
 # The mouse buttons each queued SDL event carries (src/platform/sdl/MouseButtonState.h), as Windows runs it
 # (tests/shell): header-only, no window.
 add_executable(scfa_mouse_button_state_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/MouseButtonStateTests.cpp")
@@ -481,7 +492,8 @@ add_test(NAME vulkan_limits COMMAND scfa_vulkan_limits_tests)
 # How the Vulkan backend's passes begin (VulkanPassClear.h, VulkanAttachmentBarrier.h), as Windows runs it (tests/vulkan):
 # header-only, on the Vulkan headers alone.
 add_executable(scfa_vulkan_attachment_tests EXCLUDE_FROM_ALL
-  "${PROJECT_SOURCE_DIR}/tests/vulkan/AttachmentBarrierTests.cpp" "${PROJECT_SOURCE_DIR}/tests/vulkan/PassClearTests.cpp")
+  "${PROJECT_SOURCE_DIR}/tests/vulkan/AttachmentBarrierTests.cpp" "${PROJECT_SOURCE_DIR}/tests/vulkan/PassClearTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/vulkan/WorkOrderTests.cpp")
 target_include_directories(scfa_vulkan_attachment_tests PRIVATE
   "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/vulkan/include")
 target_link_libraries(scfa_vulkan_attachment_tests PRIVATE gtest_main)
@@ -513,6 +525,7 @@ target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/headless/GameEntry
 # headless links scfa_sim alone. Each optimized link looks whether they do run in that order:
 # https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaStartOrder.cmake
 target_link_libraries(scfa_client PRIVATE scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux)
+scfa_check_nan_sign(scfa_client SHARED_WITH_DRAWING)
 # hypot and hypotf as glibc 2.34 has them, for every object and library of the client: a new library needs nothing.
 target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/GlibcHypot.cpp")
 if(SCFA_PLATFORM_LINUX AND NOT SCFA_PLATFORM_ANDROID) # glibc's symbol versions
@@ -576,6 +589,22 @@ target_include_directories(scfa_user_command_queue_tests PRIVATE "${PROJECT_SOUR
 target_link_libraries(scfa_user_command_queue_tests PRIVATE
   scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
 add_test(NAME user_command_queue COMMAND scfa_user_command_queue_tests)
+# Where a building may be placed over another unit (tests/sim, as Windows runs it): the client's own objects, so CI's
+# Linux job runs it.
+add_executable(scfa_build_placement_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/BuildPlacementTests.cpp")
+target_include_directories(scfa_build_placement_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_build_placement_tests PRIVATE
+  scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
+set_target_properties(scfa_build_placement_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME build_placement COMMAND scfa_build_placement_tests)
+set_tests_properties(build_placement PROPERTIES LABELS "Sim")
+# Allied intel range-ring profile classification and unit-mode filtering (moho/render/RangeRenderer.h).
+add_executable(scfa_allied_range_filter_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/render/AlliedRangeFilterTests.cpp")
+target_include_directories(scfa_allied_range_filter_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_allied_range_filter_tests PRIVATE
+  scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
+target_link_options(scfa_allied_range_filter_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
+add_test(NAME allied_range_filter COMMAND scfa_allied_range_filter_tests)
 # Script sound handles whose cue has finished (tests/audio, as Windows runs it in scfa_audio_tests): the
 # client's sound manager, so CI's Linux job runs it.
 add_executable(scfa_script_sound_reap_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/audio/ScriptSoundReapTests.cpp")

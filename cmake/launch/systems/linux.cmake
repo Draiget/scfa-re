@@ -13,6 +13,12 @@ set(SCFA_FILE_OF_game ${SCFA_GAME})
 set(SCFA_FILE_OF_server server)
 set(SCFA_FILE_OF_headless ${SCFA_HEADLESS})
 
+# For `check --plan --same`: the program that prints what the simulation registers (tests/registry), in the build
+# folder, and the compiler's program with its options that lists what a program imports, "" where that list is not
+# compared: only the build for Windows keeps its program without a window free of some libraries by that list.
+set(SCFA_REGISTRATION_DUMP scfa_registration_dump_sim)
+set(SCFA_IMPORTS_READER "")
+
 # The variables that name other folders to the launcher.
 set(SCFA_GAME_FOLDERS "SCFA_FA_PATH, SCFA_DATA_DIR and SCFA_VAULT_PATH")
 

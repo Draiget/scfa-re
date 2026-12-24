@@ -59,6 +59,7 @@
 #include "moho/app/OnlineLauncher.h"
 #include "moho/app/SteamStatus.h"
 #include "moho/app/WinApp.h"
+#include "moho/app/WindowSize.h"
 #include "moho/core/PaceLog.h"
 #include "moho/core/ThreadPlacement.h"
 #include "moho/math/MathReflection.h"
@@ -69,6 +70,7 @@
 #include "moho/sim/CWldSessionLoaderImpl.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/render/Backdrop.h"
+#include "moho/render/DynamicResolution.h"
 #include "moho/render/FrameLimiter.h"
 #include "moho/render/RenderFeatures.h"
 #include "moho/render/lighting/ModernLighting.h"
@@ -450,6 +452,16 @@ namespace
   }
 
   bool wld_EarlyCommandLineSession = true;
+
+  // A game on one of our servers was started in this process; never in a build without server mode.
+  [[nodiscard]] bool ServerSessionStarted()
+  {
+#if SCFA_SERVER_MODE
+    return scfa::remote::ServerSessionStarted();
+#else
+    return false;
+#endif
+  }
   moho::TConVar<bool> gTConVar_wld_EarlyCommandLineSession(
     "wld_EarlyCommandLineSession",
     "Begin a /map (or /scenario) or /replay session, and its load, right after userInit.lua while the window, the "
@@ -1346,9 +1358,6 @@ bool CScApp::Init()
   initialized = 0;
   isMinimized = 0;
 
-  // Note the sense: the argument is the *presence* of "/sse2", so a default
-  // launch passes false and the SSE2 lane starts disabled.
-  (void)SetSse2Mode(moho::CFG_GetArgOption("/sse2", 0, nullptr) ? 1 : 0);
   // Added in our engine implementation: the same C runtime math results on every processor
   // (platform/FpControl.h).
   platform::UseBaselineCrtMath();
@@ -1554,7 +1563,8 @@ void CScApp::Main()
   }
 
   // Added in our engine implementation: a minute's frame and sim times in the log, for stutter reports.
-  if (const std::string pace = moho::PACE_Frame(moho::WLD_GetActiveSession() != nullptr, frameSeconds); !pace.empty()) {
+  if (std::string pace = moho::PACE_Frame(moho::WLD_GetActiveSession() != nullptr, frameSeconds); !pace.empty()) {
+    pace += moho::REN_DynamicRenderScaleReport();
 #if SCFA_PLATFORM_ANDROID // Android reports thermal throttling
     const int status = platform::power::ThermalStatus();
     if (status >= 0) {
@@ -1582,7 +1592,7 @@ void CScApp::Main()
   // median, a late game whose beat frames are long ran its display slower than the server sends, and fell behind.
   const bool realTimeClock = fixedFrameSeconds <= 0.0f && wld_FrameClock != 0 &&
     (moho::SIM_GetSessionPacing() != moho::ESimSessionPacing::Network || wld_FrameClockNetwork != 0 ||
-     scfa::remote::ServerSessionStarted());
+     ServerSessionStarted());
   if (moho::WLD_TakeFrameClockReset() && realTimeClock && wld_FrameClockOpening != 0) {
     framerates.Reset();
   }
@@ -1678,7 +1688,7 @@ void CScApp::Main()
   }
 
   if (minimizedNow) {
-    if (scfa::remote::ServerSessionStarted()) {
+    if (ServerSessionStarted()) {
       // Added in our engine implementation: a game that draws from a server's views takes them in this loop, so a
       // minimised one that waited for a window message took none: its server counted the player as gone after half
       // a minute, and a simulating program left the game. It keeps running, with nothing drawn.
@@ -2061,16 +2071,42 @@ namespace
         int firstWidth = 0;
         int firstHeight = 0;
         FirstWindowSize(&firstWidth, &firstHeight);
-        primaryHead->mWidth = static_cast<std::uint32_t>(
-          preferences != nullptr ? preferences->GetInteger(widthKey, firstWidth) : firstWidth
-        );
-        primaryHead->mHeight = static_cast<std::uint32_t>(
-          preferences != nullptr ? preferences->GetInteger(heightKey, firstHeight) : firstHeight
-        );
+        int width = preferences != nullptr ? preferences->GetInteger(widthKey, firstWidth) : firstWidth;
+        int height = preferences != nullptr ? preferences->GetInteger(heightKey, firstHeight) : firstHeight;
+        moho::APP_CheckProfileWindowSize(&width, &height);
+        primaryHead->mWidth = static_cast<std::uint32_t>(width);
+        primaryHead->mHeight = static_cast<std::uint32_t>(height);
       }
     }
   }
 } // namespace
+
+void moho::APP_CheckProfileWindowSize(
+  int* const width,
+  int* const height
+)
+{
+  int desktopWidth = 0;
+  int desktopHeight = 0;
+  if (
+    !platform::window::GetDesktopSize(&desktopWidth, &desktopHeight) ||
+    moho::IsWindowSizeOnDesktop(*width, *height, desktopWidth, desktopHeight)
+  ) {
+    return;
+  }
+  const int profileWidth = *width;
+  const int profileHeight = *height;
+  FirstWindowSize(width, height);
+  scfa::Warnf(
+    "display: the profile's window of %dx%d is no size for a desktop of %dx%d; the window starts at %dx%d",
+    profileWidth,
+    profileHeight,
+    desktopWidth,
+    desktopHeight,
+    *width,
+    *height
+  );
+}
 
 /**
  * Builds gal::DeviceContext heads from command-line/preferences and

@@ -53,6 +53,7 @@
 #include "moho/sim/SimArchiveMode.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/sim/SimKeyframe.h"
+#include "moho/sim/SimWorkerPool.h"
 #include "moho/sim/STIMap.h"
 #include "moho/sim/RRuleGameRules.h"
 #include "moho/sim/WldSessionInfo.h"
@@ -671,6 +672,8 @@ namespace moho
       std::snprintf(every, sizeof(every), "%d", replay_KeyframeEvery);
       char first[16];
       std::snprintf(first, sizeof(first), "%d", kFirstKeyframeTick);
+      // The hidden process takes two sim workers of its own (HeadlessMain.cpp); none where the player's game has none.
+      const bool noWorkers = !CSimWorkerPool::ParallelEnabled();
 #if SCFA_PLATFORM_WINDOWS
       // Wide, each part read as its own text: the replay's path may be the code page's while the others are UTF-8.
       const auto ascii = [](const char* const text) {
@@ -681,7 +684,8 @@ namespace moho
         scfa::STR_PathTextToWide(sReplayPath.c_str()) + L"\" /init \"" + init.wstring() +
         L"\" /nobugreport /nosound /log \"" + (directory / "prepare.log").wstring() + L"\" --keyframe-every " +
         ascii(every) + L" --keyframe-first " + ascii(first) + L" --keyframe-dir \"" + directory.wstring() +
-        L"\" --keyframe-prepare" + (replay_KeyframeQuietDisk ? L" --keyframe-quiet" : L"");
+        L"\" --keyframe-prepare --any-mod-version" + (replay_KeyframeQuietDisk ? L" --keyframe-quiet" : L"") +
+        (noWorkers ? L" /simworkers 0" : L"");
 #endif
 
 #if !SCFA_PLATFORM_WINDOWS
@@ -715,10 +719,16 @@ namespace moho
         first,
         "--keyframe-dir",
         directoryText,
-        "--keyframe-prepare"
+        "--keyframe-prepare",
+        // The viewer shows the replay with the mods it has, so its hidden process plays the same ones.
+        "--any-mod-version"
       };
       if (replay_KeyframeQuietDisk) {
         arguments.emplace_back("--keyframe-quiet");
+      }
+      if (noWorkers) {
+        arguments.emplace_back("/simworkers");
+        arguments.emplace_back("0");
       }
       // The preparer ends when the game does (platform::posix::ExitWithParent, which the Windows
       // build's job object does there).

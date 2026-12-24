@@ -21,6 +21,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/StartupHelpers.h"
+#include "platform/NanSign.h"
 
 namespace
 {
@@ -252,6 +253,12 @@ namespace
   }
 } // namespace
 
+// They hold whole numbers alone (platform/NanSign.h).
+template <>
+inline constexpr bool platform::kNoFloats<SZipCentralDirectoryFileHeader> = true;
+template <>
+inline constexpr bool platform::kNoFloats<SZipEndOfCentralDirectoryRecord> = true;
+
 namespace moho
 {
   /**
@@ -299,7 +306,7 @@ namespace moho
 
     scfa::BinaryReader reader(zipStream.get());
     SZipEndOfCentralDirectoryRecord endOfCentralDirectory{};
-    reader.ReadExact(endOfCentralDirectory);
+    reader.ReadWithoutFloats(endOfCentralDirectory);
     if (endOfCentralDirectory.mSignature != kZipEndOfCentralDirectoryMagic) {
       scfa::Warnf("Unable to locate zip directory of '%s'", archivePath);
       return;
@@ -341,7 +348,7 @@ namespace moho
         std::memcpy(&directoryHeader, directoryBytes.data() + directoryCursor, sizeof(directoryHeader));
         directoryCursor += sizeof(directoryHeader);
       } else {
-        reader.ReadExact(directoryHeader);
+        reader.ReadWithoutFloats(directoryHeader);
       }
       if (directoryHeader.mSignature != kZipCentralDirectoryFileHeaderMagic) {
         scfa::Warnf("Fault reading zip directory entry for '%s'", archivePath);

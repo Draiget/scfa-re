@@ -503,7 +503,7 @@ void LuaDebugAppendNumber(
 {
   TObject* const slot = luaH_setnum(state, outputTable, ++nextIndex);
   slot->tt = LUA_TNUMBER;
-  slot->value.n = number;
+  slot->value.n = platform::NanToPc(number);
 }
 
 /**

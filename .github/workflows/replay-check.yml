@@ -49,6 +49,7 @@ env:
   SPY_PLATFORM: linux-x64
   SPY_SIMWORKERS: "1"
 
+cache-mode: read
 jobs:
   # The commit to test, and the matrix: every core replay times every build and flag set.
   plan:

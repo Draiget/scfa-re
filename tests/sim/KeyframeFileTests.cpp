@@ -163,6 +163,46 @@ namespace
     EXPECT_TRUE(NothingIsThere());
   }
 
+  // The viewer's hidden copy packs beside its sim. More bytes than the thread may be behind with, so that the writer
+  // has to wait for it too.
+  TEST_F(
+    KeyframeFile,
+    PacksTheSameOnAThreadOfItsOwn
+  )
+  {
+    const std::string noise = Noise(1'000'000);
+    CKeyframeFile file(mPath, {}, 1);
+    ASSERT_TRUE(file.Error().empty()) << file.Error();
+    constexpr int kTimes = 80;
+    for (int i = 0; i < kTimes; ++i) {
+      ASSERT_TRUE(file.Write(noise.data(), noise.size()));
+    }
+    EXPECT_FALSE(fs::exists(mPath));
+    ASSERT_TRUE(file.Commit(mPath));
+    EXPECT_EQ(file.RawBytes(), kTimes * noise.size());
+    EXPECT_EQ(file.PackedBytes(), fs::file_size(mPath));
+
+    const std::string packed = Read(mPath);
+    std::string raw(kTimes * noise.size() + 1, '\0');
+    ASSERT_EQ(ZSTD_decompress(raw.data(), raw.size(), packed.data(), packed.size()), kTimes * noise.size());
+    for (int i = 0; i < kTimes; ++i) {
+      ASSERT_EQ(raw.compare(i * noise.size(), noise.size(), noise), 0) << i;
+    }
+  }
+
+  TEST_F(
+    KeyframeFile,
+    IsNotThereWhenItsThreadGoesOverTheLimit
+  )
+  {
+    const std::string bytes = Noise(100'000);
+    CKeyframeFile file(mPath, {.packed = 50'000}, 1);
+    (void)file.Write(bytes.data(), bytes.size());
+    EXPECT_FALSE(file.Commit(mPath));
+    EXPECT_EQ(file.Error(), "packed it is larger than 50000 bytes");
+    EXPECT_TRUE(NothingIsThere());
+  }
+
   /** A header as a long game has it: what it holds of the sim's memory is most of its size. */
   moho::SSimKeyframeHeader Header()
   {
@@ -183,6 +223,9 @@ namespace
     return header;
   }
 
+  // SimKeyframeHeader.cpp's. A change of what follows the header takes the next one.
+  constexpr std::uint32_t kVersion = 8;
+
   /** Its bytes in the order that saved games have, spelled out here, so that no change of the writer goes unseen. */
   std::string Bytes(
     const moho::SSimKeyframeHeader& header
@@ -196,7 +239,7 @@ namespace
       add(static_cast<std::uint32_t>(values.size()));
       bytes.append(reinterpret_cast<const char*>(values.data()), values.size() * sizeof(values[0]));
     };
-    add(std::uint32_t{0x4B465246}, std::uint32_t{6}, header.beat, header.tick, header.pausedBy, header.commandSource);
+    add(std::uint32_t{0x4B465246}, kVersion, header.beat, header.tick, header.pausedBy, header.commandSource);
     add(header.singleStep, header.gameEnded, header.gameOver, header.context, header.hashes);
     list(header.timeouts);
     list(header.flattens);
@@ -256,16 +299,16 @@ namespace
       std::FILE* file = nullptr;
       if (fopen_s(&file, path.string().c_str(), "rb") != 0) {
         ADD_FAILURE() << "cannot open " << path;
-        return version != 6; // neither answer that is asked for
+        return version != kVersion; // neither answer that is asked for
       }
       moho::SSimKeyframeHeader header{};
       const bool read = moho::SIM_ReadKeyframeHeader(file, header);
       std::fclose(file);
       return read;
     };
-    EXPECT_TRUE(isRead(6));
-    EXPECT_FALSE(isRead(5)) << "a point from before the lock of each weapon was in it";
-    EXPECT_FALSE(isRead(7));
+    EXPECT_TRUE(isRead(kVersion));
+    EXPECT_FALSE(isRead(kVersion - 1)) << "a point from an older build, without what the body holds now";
+    EXPECT_FALSE(isRead(kVersion + 1));
   }
 
   TEST_F(

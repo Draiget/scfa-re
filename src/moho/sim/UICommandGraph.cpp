@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/sim/CWldSessionPrivate.h"
+#include "platform/NanSign.h"
 #include <utility>
 #include "moho/console/CConCommand.h"
 #include "moho/render/HdrRenderer.h"
@@ -1381,7 +1382,7 @@ namespace moho
     const moho::math::Vector2f& cursorScreenPos
   ) const
   {
-    if (mMapAB0.empty() && (!ui_TransportPreOrders || !UserUnit::HasAnyTransportPreOrders())) {
+    if (mMapAB0.empty() && !UserUnit::HasAnyTransportPreOrders()) {
       return -1;
     }
 
@@ -1622,7 +1623,7 @@ namespace moho
     // Color/scale use this file's other text-draw defaults (opaque white,
     // unscaled) pending a dedicated re-verification.
     mDebugFont.tex->Render2D(
-      scfa::StrArg(label.c_str()), &batcher, screenPos, 0xFFFFFFFFu, 1.0f, std::numeric_limits<float>::quiet_NaN()
+      scfa::StrArg(label.c_str()), &batcher, screenPos, 0xFFFFFFFFu, 1.0f, platform::kPositiveNaN
     );
   }
 
@@ -2678,6 +2679,12 @@ namespace moho
           }
         }
       }
+      // Added in our engine implementation (`ui_QueueOverDying`): a held order comes after those the simulation has.
+      if (unit.HoldsOrders()) {
+        if (const UserCommandIssueHelper* const last = GetLastQueuedUserCommandAnchor(&unit); last != nullptr) {
+          return ResolveCommandGraphAnchorWorldPosition(const_cast<UserCommandIssueHelper&>(*last));
+        }
+      }
       return entity.mVariableData.mCurTransform.pos_;
     }
 
@@ -2720,7 +2727,7 @@ namespace moho
     const bool isGlow
   )
   {
-    if (!ui_TransportPreOrders || !UserUnit::HasAnyTransportPreOrders()) {
+    if (!UserUnit::HasAnyTransportPreOrders()) {
       return;
     }
 
@@ -2857,7 +2864,7 @@ namespace moho
     CD3DPrimBatcher& batcher
   ) const
   {
-    if (!ui_TransportPreOrders || !UserUnit::HasAnyTransportPreOrders()) {
+    if (!UserUnit::HasAnyTransportPreOrders()) {
       return;
     }
 
@@ -2957,7 +2964,7 @@ namespace moho
 
   void UICommandGraph::UpdatePreOrderBuildMeshes()
   {
-    if (!ui_TransportPreOrders || !UserUnit::HasAnyTransportPreOrders()) {
+    if (!UserUnit::HasAnyTransportPreOrders()) {
       sPreOrderGhostMeshes.clear();
       return;
     }
@@ -3086,7 +3093,7 @@ namespace moho
   {
     UpdatePreOrderBuildMeshes();
 
-    if (!ui_TransportPreOrders || !UserUnit::HasAnyTransportPreOrders()) {
+    if (!UserUnit::HasAnyTransportPreOrders()) {
       return;
     }
 

@@ -35,6 +35,7 @@ namespace
       function FafOnline_Status() return { loadedMod = 'faf' } end
       function FafOnline_Join() sent = true return accepted, 'refused' end
       function FafOnline_JoinServer() return true end
+      function FafOnline_Games() return {} end
       loads = 0
       function import(path)
         if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
@@ -45,7 +46,7 @@ namespace
         if path == '/scfa/modules/lua/ui/room/roomview.lua' then
           loads = loads + 1
         end
-        return { Leave = function() return false end }
+        return { Leave = function() return false end, SimMods = function() return {} end }
       end
     )LUA");
     Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua") + R"LUA(
@@ -89,7 +90,7 @@ namespace
       function LobbyView:BuildMap() self.mapCard = GetFrame() end
       function LobbyView:Refresh() paints = paints + 1 end
       local seats = { pairs = pairs }
-      local api = { GUI = GetFrame, IsHost = function() return false end,
+      local api = { GUI = GetFrame, NumSlots = function() return 8 end, IsHost = function() return false end,
         IsSinglePlayer = function() return false end, GameInfo = function() return { PlayerOptions = seats } end }
       -- Our screen: one paint on entry and one on the first frame, which shows what a host's lobby set up after the
       -- screen was built; the next a full refresh interval later.

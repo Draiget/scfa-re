@@ -462,7 +462,7 @@ int math_abs(
 )
 {
   const lua_Number value = luaL_checknumber(state, 1);
-  lua_pushnumber(state, static_cast<lua_Number>(std::fabs(static_cast<double>(value))));
+  lua_pushnumber(state, static_cast<lua_Number>(platform::Abs(static_cast<double>(value))));
   return 1;
 }
 
@@ -514,7 +514,7 @@ int math_acos(
 )
 {
   const lua_Number value = luaL_checknumber(state, 1);
-  lua_pushnumber(state, static_cast<lua_Number>(fa::acos(static_cast<double>(value)))); // _CIacos lane dispatch
+  lua_pushnumber(state, fa::acosf(value));
   return 1;
 }
 
@@ -776,7 +776,7 @@ int math_asin(
 {
   const lua_Number value = luaL_checknumber(state, 1);
   // `_CIasin` with the float on the x87 stack.
-  lua_pushnumber(state, static_cast<lua_Number>(fa::asin(static_cast<double>(value))));
+  lua_pushnumber(state, fa::AsinfX87(value));
   return 1;
 }
 

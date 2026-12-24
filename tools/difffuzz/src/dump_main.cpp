@@ -566,10 +566,9 @@ int main(
 
   // The simulation thread's floating-point environment, as scfa_sim_math_tests
   // sets it: x87 precision at 24 bits on x86 (SimFpEnv, per call; the x64
-  // helpers set it themselves) and the CRT's SSE2 math lane off. difffuzz
-  // compares under the same environment (CW 0x007F, global_mode_sse2 = 0),
-  // with the C runtime's math on its baseline path as the game runs it.
-  (void)SetSse2Mode(0);
+  // helpers set it themselves), and the C runtime's math on its baseline path
+  // as the game runs it. difffuzz compares under the same environment (CW
+  // 0x007F, global_mode_sse2 = 0 in the original, the value the game gives it).
   platform::UseBaselineCrtMath();
   StartWatchdog();
 

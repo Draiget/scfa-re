@@ -1,8 +1,13 @@
 """Tests for website.py: where pages go, how links are rewritten, the card of a Lua function, the dead-link check."""
 
+import contextlib
+import importlib
+import io
 import os
+import re
 import tempfile
 import unittest
+import unittest.mock
 
 import website
 
@@ -97,6 +102,69 @@ class Links(unittest.TestCase):
         self.assertEqual(self.site.missing, [("SWITCHES.md", "../src/no/such/File.cpp")])
 
 
+class Repository(unittest.TestCase):
+    def test_a_site_of_this_repository_links_a_file_of_docs_beside_its_pages(self):
+        made = website.Site("")
+        link = made.linker("SWITCHES.md", "SWITCHES.html")
+        self.assertEqual(link("reference/data/lua-api.json"), "reference/data/lua-api.json")
+        self.assertEqual(made.copied, {"reference/data/lua-api.json"})
+
+
+class Written(unittest.TestCase):
+    def test_a_file_the_site_writes_is_remembered_under_its_name(self):
+        with tempfile.TemporaryDirectory() as folder:
+            made = site()
+            made.out, made.made = folder, set()
+            made.data("search.js", "SCFA_SEARCH", [])
+            path = made.place("reference/data/a.json")
+            self.assertTrue(os.path.isdir(os.path.dirname(path)))
+            self.assertTrue(os.path.isfile(os.path.join(folder, "assets", "search.js")))
+            self.assertEqual(made.made, {"assets/search.js", "reference/data/a.json"})
+
+
+HERE = "https://github.com/Draiget/scfa-re/blob/"
+
+
+class LineLinks(unittest.TestCase):
+    """A file moves on, so a link names lines of it only behind a commit."""
+
+    def test_each_way_to_name_lines_is_found_with_its_own_line(self):
+        for link in (
+            "[f](../src/a.cpp#L10)",
+            "[f](<a.cpp#L1-L2>)",
+            "[f]: a.cpp#L7",
+            '<a href="a.cpp#L3C1">f</a>',
+            "[f](%smaster/a.cpp?plain=1#L3)" % HERE,
+            "see %smaster/a.cpp#L3" % HERE.replace("github", "GitHub").replace("github", "GitHub"),
+        ):
+            self.assertEqual([number for number, _ in website.line_links("text\n" + link)], [2], link)
+
+    def test_a_commit_another_repository_a_heading_and_code_are_no_faults(self):
+        for text in (
+            "[f](%s%s/a.cpp#L10)" % (HERE, "a8f1" * 10),
+            "[f](https://github.com/llvm/x/blob/main/a.cpp#L1)",
+            "[f](../README.md#Linux) [g](#L)",
+            "`[f](a.cpp#L1)`",
+            "```\n[f](a.cpp#L1)\n```",
+            "~~~~\n~~~\n[f](a.cpp#L1)\n~~~~",
+        ):
+            self.assertEqual(website.line_links(text), [], text)
+
+    def test_the_build_fails_for_one_in_a_page_and_one_in_a_root_page(self):
+        read, printed = website.read, io.StringIO()
+        planted = {name: "\n[f](%s#L10)\n" % name for name in ("SWITCHES.md", *website.ROOT_PAGES)}
+        with (
+            tempfile.TemporaryDirectory() as out,
+            contextlib.redirect_stdout(printed),
+            unittest.mock.patch.object(
+                website, "read", lambda path: read(path) + planted.get(os.path.basename(path), "")
+            ),
+        ):
+            self.assertEqual(importlib.import_module("build").main(["site", "--out", out]), 1)
+        for page in ("docs/reference/SWITCHES.md", *website.ROOT_PAGES):
+            self.assertRegex(printed.getvalue(), r"(?m)^%s:\d+: \S+#L10 names lines" % re.escape(page))
+
+
 class Function(unittest.TestCase):
     def test_the_call_marks_types_names_and_optional_arguments(self):
         made = website.signature_html(ENTRY)
@@ -145,19 +213,27 @@ class Broken(unittest.TestCase):
                 folder,
                 "index.html",
                 '<a href="a/b.html#here">1</a><a href="a/b.html#gone">2</a><a href="none.html">3</a>'
-                '<a href="https://example.org/x">4</a><a href="#top">5</a><a href="a/b.html?q=sim_">6</a>',
+                '<a href="https://example.org/x">4</a><a href="#top">5</a><a href="a/b.html?q=sim_">6</a>'
+                '<a href="older.html">7</a>',
             )
+            self.write(folder, "older.html", "")  # of an earlier build into the same folder
             self.write(folder, "a/b.html", '<h2 id="here">x</h2><a href="../index.html">up</a>')
             self.assertEqual(
-                website.broken(folder),
-                [("index.html", "a/b.html#gone"), ("index.html", "none.html"), ("index.html", "#top")],
+                website.broken(folder, {"index.html", "a/b.html"}),
+                [
+                    ("index.html", "a/b.html#gone"),
+                    ("index.html", "none.html"),
+                    ("index.html", "#top"),
+                    ("index.html", "older.html"),
+                ],
             )
 
     def test_a_link_that_differs_only_in_capitals_leads_nowhere(self):
         with tempfile.TemporaryDirectory() as folder:
             self.write(folder, "index.html", '<a href="a/switches.html">1</a><a href="a/SWITCHES.html#x">2</a>')
             self.write(folder, "a/SWITCHES.html", '<h2 id="x">x</h2>')
-            self.assertEqual(website.broken(folder), [("index.html", "a/switches.html")])
+            found = website.broken(folder, {"index.html", "a/SWITCHES.html"})
+            self.assertEqual(found, [("index.html", "a/switches.html")])
 
 
 if __name__ == "__main__":
