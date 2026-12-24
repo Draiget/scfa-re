@@ -4353,9 +4353,21 @@ namespace
     /// The camera has moved since the stroke began: its points may be beyond the picture, or under what lies over the
     /// map there now.
     bool moved = false;
+    /// The stroke came to the second view of a split screen, or the camera jumped away from it: from here on it is one
+    /// on the glass alone, which ends at the view's edge.
+    bool onGlass = false;
   };
 
   StrokePlaces gStrokePlaces;
+
+  /// Whether this is the other view of a split screen, which has a camera of its own.
+  [[nodiscard]] bool OnSecondView(
+    const moho::CUIWorldView* const view,
+    const MapView& main
+  )
+  {
+    return view != nullptr && view != main.view && !view->IsMiniMap();
+  }
 
   /// Where a place on the glass is on the map, through this view of it.
   [[nodiscard]] moho::math::Vector3f SurfaceThrough(
@@ -4429,14 +4441,17 @@ namespace
         return;
       }
       const POINT end = given.points.back().glass;
-      if (WorldViewAt(static_cast<float>(end.x), static_cast<float>(end.y)) == nullptr) {
+      moho::CUIWorldView* const under = WorldViewAt(static_cast<float>(end.x), static_cast<float>(end.y));
+      if (under == nullptr) {
         Hint(kHintCancelled);
         return;
       }
       gRoute.rail = given.rail;
       gRoute.patrol = given.patrol && Ask(kOffersPatrol) == kYes;
       gRoute.attackMove = !gRoute.patrol && AttackMoveArmed();
-      const bool moved = given.stroke == gStrokePlaces.stroke && gStrokePlaces.moved;
+      MapView main;
+      const bool moved =
+        given.stroke == gStrokePlaces.stroke && gStrokePlaces.moved && !(MainMap(main) && OnSecondView(under, main));
       for (std::size_t at = 0; at + 1 < given.points.size(); ++at) {
         RoutePoint point = given.points[at];
         const float x = static_cast<float>(point.glass.x);
@@ -6076,14 +6091,18 @@ bool moho::griff::input::StrokeOnMap(
   try {
     StrokePlaces& drawn = gStrokePlaces;
     const moho::GeomCamera3& view = map.view->GetCamera()->CameraGetView();
-    if (drawn.stroke != stroke || drawn.places.empty()) {
+    if (drawn.stroke != stroke || (drawn.places.empty() && !drawn.onGlass)) {
       drawn = StrokePlaces{};
-      if (WorldViewAt(xs[0], ys[0]) != map.view) {
-        return false; // on the second view of a split screen, whose camera is another one: a route ends at its edge
-      }
       drawn.stroke = stroke;
       drawn.view = view;
       drawn.scroll.emplace(zone);
+      drawn.onGlass = OnSecondView(WorldViewAt(xs[0], ys[0]), map);
+    }
+    moho::CUIWorldView* const under = WorldViewAt(x, y);
+    if (drawn.onGlass || OnSecondView(under, map)) {
+      drawn.onGlass = true;
+      drawn.moved = false;
+      return false;
     }
     // The points that came since the last frame, and the last one before them, which may have followed the finger.
     const auto known = (std::min)(drawn.places.size(), static_cast<std::size_t>(count));
@@ -6100,17 +6119,18 @@ bool moho::griff::input::StrokeOnMap(
       drawn.places.push_back(place);
     }
     // The map goes on as long as the camera sees all of the stroke: its points are places on the glass to the touch
-    // layer. Not on the minimap or the second view, where a route may end.
+    // layer. Not on the minimap, where a route may end.
     const moho::math::Vector3f last = drawn.places.back();
     const float distance = moho::griff::lasso::DistanceFromPlane(view.viewProjection, last);
     if (!(distance > 0)) {
-      drawn.places.clear(); // the camera jumped past the finger's own place
+      drawn.onGlass = true;
+      drawn.moved = false;
       return false;
     }
     const bool seen = std::all_of(drawn.places.begin(), drawn.places.end(), [&](const moho::math::Vector3f& place) {
       return moho::griff::lasso::InSight(distance, moho::griff::lasso::DistanceFromPlane(view.viewProjection, place));
     });
-    if (moho::CUIWorldView* const under = WorldViewAt(x, y); seen && (under == nullptr || under == map.view)) {
+    if (seen && (under == nullptr || !under->IsMiniMap())) {
       (void)PanAtEdge(*drawn.scroll, map, x, y);
     }
     if (std::memcmp(&view.viewProjection, &drawn.view.viewProjection, sizeof(view.viewProjection)) == 0) {
