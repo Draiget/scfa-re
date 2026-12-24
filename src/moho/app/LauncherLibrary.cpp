@@ -224,6 +224,7 @@ namespace
     std::string kind; ///< "replays", "replay", "mods", "mod", "map", "api", "thumbnail"
     std::thread thread;
     std::atomic<bool> done{false};
+    std::atomic<bool> stop{false}; ///< nobody wants it any more (FafLibrary_StopJob), or the game is closing
     std::atomic<std::uint64_t> received{0};
     std::atomic<std::uint64_t> total{0};
     std::mutex lock;
@@ -254,7 +255,6 @@ namespace
   // Stopped before the end by `LIBRARY_Shutdown`.
   std::map<int, std::shared_ptr<Job>> gJobs;
   int gNextJob = 1;
-  std::atomic<bool> gJobsStop{false}; ///< the game is closing: a download waiting for the network ends
   std::set<std::string> gPartsInUse;  ///< the part files jobs download into now (under gJobsLock)
   std::mutex gInstallLock;            ///< a map or mod being unpacked: two jobs for one never unpack at once
   std::once_flag gPartsPruned;        ///< parts left more than a week ago go, once a session
@@ -366,7 +366,7 @@ namespace
     moho::DownloadWatch watch;
     watch.received = &job.received;
     watch.total = &job.total;
-    watch.stop = &gJobsStop;
+    watch.stop = &job.stop;
     watch.waiting = [&job](const std::string& why, const std::chrono::steady_clock::time_point next) {
       {
         std::lock_guard<std::mutex> guard(job.lock);
@@ -383,7 +383,7 @@ namespace
       if (own || got.error().starts_with("the server answered HTTP")) {
         moho::DOWNLOAD_DropPart(part); // a refusal (no such file), or a part no later job would go on from
       }
-      return std::unexpected(got.error() == "stopped" ? std::string("the game is closing") : got.error());
+      return got;
     }
     std::ifstream in(part, std::ios::binary);
     body.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
@@ -1761,23 +1761,42 @@ namespace
     }, name.empty() ? LinkFileName(url) : name);
   }
 
+  /** A map's file on the chosen server's content server (MapContentUrl); empty for a generated map or no name. */
+  std::string ContentMapUrl(
+    const std::string& folder,
+    const char* const subfolder,
+    const char* const extension
+  )
+  {
+    const char* const test = std::getenv(SCFA_ENV("ONLINE_CONTENT")); // a test hook, unset for players
+    return MapContentUrl(
+      (test != nullptr && test[0] != '\0') ? std::string(test) : moho::ONLINE_ContentBase(),
+      folder,
+      subfolder,
+      extension
+    );
+  }
+
   /**
-   * id = FafLibrary_InstallMap{url=, forGame=}: a map from FAF's content server into the vault's maps folder, usable at
-   * once; one that only a replay or a match needs (forGame) into the app's cache on Android.
+   * id = FafLibrary_InstallMap{url=, name=, forGame=}: a map from FAF's content server into the vault's maps folder,
+   * usable at once; one that only a replay or a match needs (forGame) into the app's cache on Android. Without a url,
+   * the map in the folder `name`, from where a match's map comes (LIBRARY_FetchMap): no sign-in is needed for it.
    */
   int InstallMapBody(
     lua_State* const L
   )
   {
-    const std::string url = lua_istable(L, 1) ? TableString(L, 1, "url") : "";
+    const std::string name = lua_istable(L, 1) ? TableString(L, 1, "name") : "";
+    std::string url = lua_istable(L, 1) ? TableString(L, 1, "url") : "";
+    if (url.empty()) {
+      url = ContentMapUrl(name, "", ".zip");
+    }
     if (!AllowedModUrl(url)) {
       lua_pushnil(L);
       lua_pushstring(L, "maps download only from FAF's content server");
       return 2;
     }
-    lua_pushnumber(
-      L, static_cast<lua_Number>(StartMapInstall(url, TableString(L, 1, "name"), TableBool(L, 1, "forGame")))
-    );
+    lua_pushnumber(L, static_cast<lua_Number>(StartMapInstall(url, name, TableBool(L, 1, "forGame"))));
     return 1;
   }
 
@@ -1813,9 +1832,10 @@ namespace
     return moho::ONLINE_DataFolder() / "java";
   }
 
-  /** The version of the Java program `java` (`java -version`), 0 when it doesn't start or say. */
+  /** The version of the Java program `java` (`java -version`), 0 when it doesn't start or say, or `stop` is set. */
   int ProbeJava(
-    const std::filesystem::path& java
+    const std::filesystem::path& java,
+    const std::atomic<bool>& stop
   )
   {
     std::error_code error;
@@ -1829,7 +1849,7 @@ namespace
     }
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
     while ((*child)->Running()) {
-      if (gJobsStop || std::chrono::steady_clock::now() > deadline) {
+      if (stop || std::chrono::steady_clock::now() > deadline) {
         (*child)->Stop(std::chrono::seconds(2));
         return 0;
       }
@@ -1868,7 +1888,8 @@ namespace
    * ours, JAVA_HOME's or one on PATH, each asked for its version.
    */
   std::expected<std::filesystem::path, std::string> FindJava(
-    const int required
+    const int required,
+    const std::atomic<bool>& stop
   )
   {
     moho::mapgen::JavaPlaces places;
@@ -1892,7 +1913,7 @@ namespace
       if (!std::filesystem::is_regular_file(candidate, error)) {
         continue;
       }
-      const int found = ProbeJava(candidate);
+      const int found = ProbeJava(candidate, stop);
       if (required == 0 || found >= required) {
         return candidate;
       }
@@ -2017,7 +2038,7 @@ namespace
     }
     LogLine("Java " + package->release + " is in " + moho::PathToUtf8(folder));
     const std::filesystem::path java = folder / "bin" / "java.exe";
-    if (const int version = ProbeJava(java); version == 0 || version < required) {
+    if (const int version = ProbeJava(java, job.stop); version == 0 || version < required) {
       return std::unexpected(
         "the Java downloaded into " + moho::PathToUtf8(folder) + " doesn't run here" +
         (version == 0 ? std::string() : " (it is Java " + std::to_string(version) + ")")
@@ -2059,8 +2080,13 @@ namespace
       // A "map" job: once done, FafLibrary_Job mounts its folder at /maps/<folder> as for a vault download.
       // One generation at a time: a second Watch, or a launcher started again meanwhile, waits here for the first and
       // then finds the map made (each job keeps its own answer for its own caller).
-      static std::mutex sGenerating;
-      std::lock_guard<std::mutex> one(sGenerating);
+      static std::timed_mutex sGenerating;
+      std::unique_lock<std::timed_mutex> one(sGenerating, std::defer_lock);
+      while (!job.stop && !one.try_lock_for(std::chrono::milliseconds(100))) {}
+      if (job.stop) {
+        job.Fail("stopped");
+        return;
+      }
       const std::filesystem::path folder = maps / moho::PathFromUtf8(name);
       std::error_code error;
       if (moho::mapgen::HasGeneratedMap(maps, name)) {
@@ -2133,7 +2159,7 @@ namespace
       }
 #if !SCFA_PLATFORM_ANDROID // the app carries its own headless OpenJDK
       const int required = GeneratorNeedsJava(generator);
-      auto java = FindJava(required);
+      auto java = FindJava(required, job.stop);
       if (!java) {
         java = DownloadJava(job, required);
       }
@@ -2142,8 +2168,8 @@ namespace
         return;
       }
 #endif
-      if (gJobsStop) {
-        job.Fail("the game is closing");
+      if (job.stop) {
+        job.Fail("stopped");
         return;
       }
       {
@@ -2156,9 +2182,8 @@ namespace
       LogLine("generating the map " + name + " with the app's Java runtime");
       const auto installed = moho::mapgen::InstallGeneratedMap(
         maps, name, [&](const std::filesystem::path& work) -> std::expected<void, std::string> {
-        const auto result = platform::process::gGenerateMapHook(
-          moho::PathToUtf8(generator), name, moho::PathToUtf8(work), log, gJobsStop
-        );
+        const auto result =
+          platform::process::gGenerateMapHook(moho::PathToUtf8(generator), name, moho::PathToUtf8(work), log, job.stop);
         if (!result) {
           return std::unexpected(result.error());
         }
@@ -2189,11 +2214,12 @@ namespace
       // FAF's client gives it three minutes too.
       const auto deadline = std::chrono::steady_clock::now() + std::chrono::minutes(3);
       while ((*child)->Running()) {
-        if (gJobsStop || std::chrono::steady_clock::now() > deadline) {
+        if (job.stop || std::chrono::steady_clock::now() > deadline) {
           (*child)->Stop(std::chrono::seconds(2));
+          std::filesystem::remove_all(folder, error); // a file it was still writing would pass for a whole one
           job.Fail(
-            gJobsStop ? std::string("the game is closing")
-                      : "FAF's map generator took longer than 3 minutes (its output: " + log + ")"
+            job.stop ? std::string("stopped")
+                     : "FAF's map generator took longer than 3 minutes (its output: " + log + ")"
           );
           return;
         }
@@ -2590,22 +2616,6 @@ namespace
     return PushThumbnail(L, lua_isstring(L, 1) ? lua_tostring(L, 1) : "");
   }
 
-  /** A map's file on the chosen server's content server (MapContentUrl); empty for a generated map or no name. */
-  std::string ContentMapUrl(
-    const std::string& folder,
-    const char* const subfolder,
-    const char* const extension
-  )
-  {
-    const char* const test = std::getenv(SCFA_ENV("ONLINE_CONTENT")); // a test hook, unset for players
-    return MapContentUrl(
-      (test != nullptr && test[0] != '\0') ? std::string(test) : moho::ONLINE_ContentBase(),
-      folder,
-      subfolder,
-      extension
-    );
-  }
-
   /**
    * The content server's small preview of a map by its folder name, the address FAF's own client shows for a game's
    * map (<content>/maps/previews/small/<folder, lower case>.png). Empty for a generated map, which has none there.
@@ -2935,6 +2945,22 @@ namespace
     return 1;
   }
 
+  /**
+   * FafLibrary_StopJob(id): a download or a generated map's making nobody wants any more ends soon, "failed" with
+   * "stopped" (FafLibrary_Job, which is still to be asked). What came of a download is kept: the next one of the same
+   * file goes on from it.
+   */
+  int StopJobBody(
+    lua_State* const L
+  )
+  {
+    std::lock_guard<std::mutex> guard(gJobsLock);
+    if (const auto found = gJobs.find(static_cast<int>(lua_tonumber(L, 1))); found != gJobs.end()) {
+      found->second->stop = true;
+    }
+    return 0;
+  }
+
   /** A map's, mod's or replay's download, until it is unpacked; the searches are none. */
   [[nodiscard]] bool IsDownloadUnderWay(
     const Job& job
@@ -3161,7 +3187,7 @@ namespace
       nullptr,
       "<global>",
       "number FafLibrary_InstallMap{url=, name=, forGame=} - downloads a map from FAF's vault into the maps folder, "
-      "mounted at once."
+      "mounted at once; without a url, the map in the folder `name`."
     );
     static moho::CScrLuaBinder hasMap(
       moho::SCR_UserLuaInitSet(),
@@ -3255,6 +3281,14 @@ namespace
       "<global>",
       "table FafLibrary_Job(id) - a search's or download's state, and its answer once done (then forgotten)."
     );
+    static moho::CScrLuaBinder stopJob(
+      moho::SCR_UserLuaInitSet(),
+      "FafLibrary_StopJob",
+      &Binding<&StopJobBody>,
+      nullptr,
+      "<global>",
+      "FafLibrary_StopJob(id: number) - ends a download or a generated map's making that nobody wants any more."
+    );
     static moho::CScrLuaBinder downloads(
       moho::SCR_UserLuaInitSet(),
       "FafLibrary_Downloads",
@@ -3279,20 +3313,22 @@ namespace
 
 void moho::LIBRARY_Shutdown()
 {
-  gJobsStop = true; // a download waiting for the network ends; its part stays for the next start
   std::map<int, std::shared_ptr<Job>> jobs;
   {
     std::lock_guard<std::mutex> guard(gJobsLock);
     jobs.swap(gJobs);
   }
-  // A search ends with its answer; a download at its next piece (gJobsStop). Both are waited for.
+  // A search ends with its answer, a download at its next piece or its wait for the network: its part stays for the
+  // next start. All of them stop at once, then each is waited for. Those started afterwards (a switch to another server
+  // shuts the library down too) go on as usual.
+  for (auto& [id, job] : jobs) {
+    job->stop = true;
+  }
   for (auto& [id, job] : jobs) {
     if (job->thread.joinable()) {
       job->thread.join();
     }
   }
-  // A switch to another server shuts the library down too, and its downloads after it go on as usual.
-  gJobsStop = false;
 }
 
 bool moho::LIBRARY_Downloading()

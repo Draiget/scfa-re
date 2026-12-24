@@ -47,6 +47,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLauncherOptionsLogTests.cpp
   LuaLauncherGameSortTests.cpp
   LuaLauncherObserveTests.cpp
+  LuaUiKitTests.cpp
   LuaUiScaleTests.cpp
   ScrMauiBitmapTests.cpp
   LuaServerFocusNoticeTests.cpp
@@ -84,6 +85,8 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLobbyInstantAssistTests.cpp
   LuaLobbyCarriedPlayersTests.cpp
   LuaLobbyServerModsTests.cpp
+  LuaLobbyMapTests.cpp
+  LuaLauncherJoinModsTests.cpp
   LuaEscQuitTests.cpp
   LuaCampaignBriefingTests.cpp
   LuaCoopHostTests.cpp
