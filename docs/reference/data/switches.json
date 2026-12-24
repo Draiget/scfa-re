@@ -3333,6 +3333,18 @@
   },
   {
    "names": [
+    "ui_ReclaimPropZoom"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "150",
+   "startup": "`/con`, game options (Reclaim Prop Selection Zoom)",
+   "applies": "live",
+   "text": "Camera zoom threshold below which props (trees, rocks, wrecks) can be picked for reclaim. Client-only: does not affect simulation or replays"
+  },
+  {
+   "names": [
     "ui_FactoryPreOrders"
    ],
    "kind": "console variable",

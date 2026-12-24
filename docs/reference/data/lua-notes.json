@@ -512,6 +512,11 @@
     {"type": "number", "text": "1.0 at 100 %, 1.5 at 150 %"}
    ]
   },
+  "user||GetReclaimZoomThreshold": {
+   "returns": [
+    {"type": "number", "text": "camera zoom threshold below which props can be picked for reclaim (default 150)"}
+   ]
+  },
   "user||GetEngineInfo": {
    "returns": [
     {"type": "table", "text": "`Name`, `Version`, `Commit`, `TestedGameVersions`, `OldestGameVersion`, `LatestGameVersion` and `FafClientStart`"}

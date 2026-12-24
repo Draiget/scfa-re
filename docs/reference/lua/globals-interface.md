@@ -2,7 +2,7 @@
 
 # Lua: Global functions (interface)
 
-17 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+18 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
 
 ## GetDisplayScale
 
@@ -67,6 +67,20 @@ if now.night and now.weather == 'storm' then
     LOG('a stormy night, hour ' .. now.hour)
 end
 ```
+
+## GetReclaimZoomThreshold
+
+```lua
+number GetReclaimZoomThreshold()
+```
+
+*Interface · since next release · [source](../../../src/moho/sim/UserLuaSession.cpp)*
+
+Camera zoom threshold below which props (trees, rocks, wrecks) can be picked for reclaim. Absent on the original executable.
+
+**Returns**
+
+1. `number`: camera zoom threshold below which props can be picked for reclaim (default 150)
 
 ## GetRenderFeatures
 
