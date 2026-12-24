@@ -2204,6 +2204,7 @@ namespace moho
   extern bool ui_QueueOverReclaim;
   extern bool ui_QueueOverDying;
 
+  extern bool ui_AssistConstructionOrders;
   extern bool ui_QueueReorder;
   extern bool ui_QueueTakeFirstKeepsRest;
 
@@ -2420,6 +2421,12 @@ namespace moho
     "Allow placing a building over a structure that is dying (destroyed, with its body still there); the order waits "
     "until the body is gone",
     &moho::ui_QueueOverDying
+  );
+
+  TConVar<bool> gTConVar_ui_AssistConstructionOrders(
+    "ui_AssistConstructionOrders",
+    "Allow engineers to assist queued construction blueprints by right-clicking or issuing Repair on them",
+    &moho::ui_AssistConstructionOrders
   );
 
   TConVar<bool> gTConVar_ui_QueueReorder(

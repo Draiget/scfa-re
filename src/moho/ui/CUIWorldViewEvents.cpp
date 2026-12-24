@@ -3062,7 +3062,7 @@ void moho::UI_OrderAt(
   WeakSet<UserUnit> formationUnits;
   session->GetSelectionUnits(formationUnits);
   session->mCurFormation->ProcessMouse(&formationUnits, true, cursor.mMouseWorldPos, append);
-  command.HandleEvent(*session, false);
+  command.HandleEvent(*session, false, mode.mMode != "order");
   ClearPendingDragFormation(*session);
 }
 
@@ -3445,7 +3445,7 @@ bool moho::CUIWorldView::HandleEvent(
       }
     } else {
       if (mCommandData.mMode != COMMOD_None && sMouseIsScrubbing == 0u) {
-        mCommandData.HandleEvent(*mWldSession, mLastRightButtonEvent == MET_ButtonDClick);
+        mCommandData.HandleEvent(*mWldSession, mLastRightButtonEvent == MET_ButtonDClick, true);
       }
     }
 

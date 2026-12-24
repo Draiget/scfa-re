@@ -487,6 +487,12 @@ do
     local gameplay = options and options.gameplay
     if gameplay and gameplay.items then
         local entries = {}
+        if Supported('ui_AssistConstructionOrders') and not HasOptionKey(gameplay.items, 'assist_construction_orders') then
+            table.insert(entries, Toggle('ui_AssistConstructionOrders', 'assist_construction_orders',
+                "Assist Construction Orders",
+                "Allow engineers to assist queued or unbuilt building blueprints by right-clicking them directly, " ..
+                "or by issuing an explicit Repair order on the blueprint.", 0))
+        end
         if Supported('ui_QueueReorder') and not HasOptionKey(gameplay.items, 'queue_reorder') then
             table.insert(entries, Toggle('ui_QueueReorder', 'queue_reorder', "Queue Editing",
                 "Hold Shift and Alt and right-click a queued order to make the selected units do it first. " ..

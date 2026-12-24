@@ -38,6 +38,11 @@ do
                 .. 'Higher limits use more memory and rendering time. Marks can still disappear when the selected limit '
                 .. 'or available memory is exceeded. This does not change splat lifetime or every type of decal.',
         },
+        options_assist_construction_orders = {
+            title = "Assist Construction Orders",
+            description = "Allow engineers to assist queued or unbuilt building blueprints by right-clicking them directly, "
+                .. "or by issuing an explicit Repair order on the blueprint.",
+        },
         options_allied_intel_ranges = {
             title = "Allied Intel Range Rings",
             description = "Controls whether allied Radar, Sonar, Omni, and Counter-Intel rings are merged into range overlays (Off, Buildings only, or All units).",
