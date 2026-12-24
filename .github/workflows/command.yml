@@ -41,3 +41,5 @@ jobs:
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y fish zsh
       - run: cmake -P tests/launch/on-each-system.cmake
+      # `scfa ... with <pull requests>` moves and deletes folders with the system's own git: on small repositories, about 2 MB.
+      - run: cmake -DWORK=build/with-test -P tests/launch/with.cmake

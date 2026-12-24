@@ -1,4 +1,4 @@
--- Griff, the touch scheme (docs/TOUCH_CONTROLS.md): where the selection is on the screen, for the handle that the
+-- Griff, the touch scheme (docs/playing/TOUCH_CONTROLS.md): where the selection is on the screen, for the handle that the
 -- engine places beside it; the camera's moves that its gestures make, as the UI moves the camera (a glide after a pan,
 -- a flight to the group, a pinch), not the simulation; the few things its gestures ask of FAF's UI; the draft's part
 -- that only FAF's UI knows: the build icon that opens it, its builders, the tick's build mode and selection; and what a

@@ -26,7 +26,7 @@ add_compile_definitions(
   GPG_UNREACHABLE=SCFA_ASSERT_UNREACHABLE
 )
 
-# Experimental flow-field pathing (docs/PEER_FEATURES.md, `FlowFieldPathing`): one shared search per move goal instead
+# Experimental flow-field pathing (docs/modding/PEER_FEATURES.md, `FlowFieldPathing`): one shared search per move goal instead
 # of one per unit. Compiled in by default and off at run time (`path_FlowField`); a game with it on plays only with
 # players who have it on too. Off, the build has none of it and never announces it.
 # Set before the Linux and macOS block below, which returns early.
@@ -124,7 +124,7 @@ include(ScfaCompilerCache) # before them: it decides how a source is named, and 
 include(ScfaApplySettings)
 include(ScfaCodegen)
 
-# Server-authoritative sessions (docs/SWITCHES.md, "Server mode"): the client's side of games
+# Server-authoritative sessions (docs/reference/SWITCHES.md, "Server mode"): the client's side of games
 # on our servers (the launcher's, `/connectserver`). On by default: it runs only in such a game,
 # and every other game is the same lockstep game. Off, the build contains none of it.
 option(SCFA_SERVER_MODE "Build the client side of server-authoritative sessions (games on our servers)" ON)

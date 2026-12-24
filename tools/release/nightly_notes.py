@@ -111,7 +111,7 @@ def macos_lines(tag, sums, notarized):
     text = (
         "- **macOS 14 or newer (every Mac with an Apple processor):** open `%s` in Finder, which unpacks it, and move "
         "**Forged Alliance (scfa-re)** into Applications. Its first start asks for Forged Alliance's folder and "
-        "downloads FAF's game files. [The guide](%s/blob/%s/docs/MACOS.md) has each step."
+        "downloads FAF's game files. [The guide](%s/blob/%s/docs/playing/MACOS.md) has each step."
     )
     lines = [text % (macos_app(tag), REPO, tag)]
     if not notarized:

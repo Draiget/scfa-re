@@ -14,7 +14,7 @@
 
 // Added in our engine implementation (issue #577): the multiplayer save vote of a game on a server. The server holds
 // the only sim, so it runs the vote and saves; a player's game asks, answers and shows the server's state of the vote
-// in the same panel a lockstep game's vote uses (docs/MULTIPLAYER_SAVES.md).
+// in the same panel a lockstep game's vote uses (docs/playing/MULTIPLAYER_SAVES.md).
 
 namespace scfa::remote
 {

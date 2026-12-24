@@ -3,7 +3,7 @@
 #pragma once
 
 // Added in our engine implementation: where a mod the game mounts is on this computer, for Share to phone
-// (docs/PHONE_SHARE.md).
+// (docs/playing/PHONE_SHARE.md).
 
 #include <expected>
 #include <filesystem>

@@ -195,7 +195,7 @@ function(_scfa_profile_store)
     scfa_run("" cmake -E copy "${copy}/headless.${end}" "cmake/pgo/${name}.${end}")
   endforeach()
   scfa_print("Stored as cmake/pgo/${name}.profdata, with what matched then beside it.
-A table in cmake/settings names the profile of each processor: docs/BUILDING.md.")
+A table in cmake/settings names the profile of each processor: docs/development/BUILDING.md.")
 endfunction()
 
 function(scfa_profile)

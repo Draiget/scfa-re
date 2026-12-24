@@ -1,14 +1,14 @@
-<!-- Made by tools/docs/switches.py from docs/SWITCHES.md: run its `render`, don't edit. -->
+<!-- Made by tools/docs/switches.py from docs/reference/SWITCHES.md: run its `render`, don't edit. -->
 
 # Switches: graphics
 
-276 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](../SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches.md).
+277 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
 
 ## Water (27)
 
 | Switch | What it does |
 |---|---|
-| `ren_River` | Maps with rivers (`sim_FixRivers`, [RIVERS.md](../projects/RIVERS.md)): the surface of a river is sloped (its mesh has the river's level at every cell corner), its water flows (the water normals scroll along the current in ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
+| `ren_River` | Maps with rivers (`sim_FixRivers`, [RIVERS.md](../modding/RIVERS.md)): the surface of a river is sloped (its mesh has the river's level at every cell corner), its water flows (the water normals scroll along the current ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_RiverDebug` | A view of the flow instead of the river's colour: 1 turbulence, 2 speed, 3 the weight of the river, 4 direction, 5 the white water drawn, 6 to 8 the flow texture's alpha, blue and colour, 9 the third normal layer, 10 a ...<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `ren_RiverFlow`<br>`ren_RiverFoam` | How fast a river flows and how white its rapids are, in percent of what the slope and depth give (0 still water / no white water)<br><sub>Default: 100 / 100 · At start: `/con` · Applies: live</sub> |
 | `ren_ShorelineCutoff` | Shoreline cut-out cells further than this are skipped<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
@@ -26,7 +26,7 @@
 | `ren_WaterfallFoam` | How much foam the falls and rapids throw into the wave simulation, in percent (0 none, up to 400): discs of foam along the foot of every fall and at every rapid, taken by the next simulation step (`SimAddSource`, ...<br><sub>Default: 100 · At start: `/con` · Applies: live</sub> |
 | `ren_WaterfallFray` | The strips differ (throw, length, speed, up to 18 percent) and the sheet undulates sideways with the game time (it stands while the game is paused), so it is not a rigid plane<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_WaterfallLog` | Diagnostic: every N rendered frames one log line `Waterfalls: <served> served of <emitters>, +<particles> particles (<alive> alive, <total> in all), <foam sources>, <beams> in all, clock dt <s> (paused)`<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
-| `ren_Waterfalls` | Maps with rivers (`sim_FixWaterBodies` and `sim_FixRivers`, water bodies with a `River` key; docs/projects/RIVERS.md): the waterfalls and rapids are drawn<br><sub>Default: 2 · At start: `/con` · Applies: live</sub> |
+| `ren_Waterfalls` | Maps with rivers (`sim_FixWaterBodies` and `sim_FixRivers`, water bodies with a `River` key; docs/modding/RIVERS.md): the waterfalls and rapids are drawn<br><sub>Default: 2 · At start: `/con` · Applies: live</sub> |
 | `ren_WaterHiRes` | Texels a map cell of a second water map the terrain and water renderers use (1 to 4, at most 4096 a side): each texel reads the ground's bilinear height, so a lake's shore follows the ground instead of 2-unit steps<br><sub>Default: 0 (the map editor: 2) · At start: `/con`; the editor's `/nowaterhires` · Applies: when a renderer next asks for the water map</sub> |
 | `ren_WaterOcean` | Direct3D 12 and Vulkan, with `ren_WaterSim` and `ren_WaterGrid`: an ocean whose waves come from a wind-sea spectrum (JONSWAP) transformed by an FFT in compute each frame, three cascades of 256 x 256: the projected grid ...<br><sub>Default: 0 · At start: `/con` · Applies: live (the water effect is built again)</sub> |
 | `ren_WaterQuality` | Water reflection and refraction quality, 0 to 3: the reflection target at 0.5, 1 or 1.5 times the screen size and 4 or 8 filtered taps for the reflection and refraction lookups, with a soft shoreline from level 2<br><sub>Default: -1 (the API's default: 1 on Direct3D 11, 12 and Vulkan, else 0) · At start: `/con` · Applies: live</sub> |
@@ -158,7 +158,7 @@
 | `ren_WeatherRampSeconds` | `ren_Weather`: seconds of wall-clock time for the ground to become fully wet or snowed over<br><sub>Default: 60 · At start: `/con` · Applies: live</sub> |
 | `ren_WeatherSnowDebug` | `ren_Weather` snow: 1 shows the ground's normal the snow pass reads, as colour<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 
-## Terrain and props (23)
+## Terrain and props (24)
 
 | Switch | What it does |
 |---|---|
@@ -173,6 +173,7 @@
 | `ren_NormalMapOnLoader` | The map loader encodes the terrain normal map, on up to 4 threads, and the first frame after the load only copies it<br><sub>Default: 1 · At start: `/nonormalmaponloader` turns it off at startup; `/con` · Applies: when a map loads</sub> |
 | `ren_SplatAtlasFix` | terrain splats (tread and scorch marks) use a 2048x2048 texture atlas that is cleared and refilled when a frame's splats don't fit, and a splat without a place isn't drawn<br><sub>Default: 1 · At start: `/con` · Applies: size at each map load, the rest each frame</sub> |
 | `ren_SplatBudgetTier` | Ground splats (including tread marks) per view: 0 keeps the original effective limits of 2499 at High/Medium fidelity and 249 at Low<br><sub>Default: 0 · At start: `/con` · Applies: next view collection</sub> |
+| `ren_SplatCornersKept` | a ground splat (tread or scorch mark) keeps its four corners and their heights until it or the map's heights change<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_SplatStack` | Most temporary ground splats (scorch and tread marks) drawn one over another at a spot: a new one whose middle already lies in the inner half of that many live ones of at least half its area, with the same texture ...<br><sub>Default: 0 · At start: `/con`, and Options > Video > Fewer piled-up scorch marks (On sets 3; the Ultra preset turns it on) · Applies: splats laid from then on</sub> |
 | `ren_StratumMaskMax` | The largest stratum mask side in texels<br><sub>Default: 8192 (4096 in the 32-bit game) · At start: `/con` · Applies: when a map's terrain finishes loading</sub> |
 | `ren_TerrainDecalRefresh` | High fidelity terrain: a frame in which only the terrain decals changed (scorch marks come and go every beat in a battle), not the view or the heights, keeps the terrain mesh and adds the decals to it again<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
@@ -197,7 +198,7 @@
 | `ren_HitMarksReplace` | `ren_HitMarks`: the crater is drawn in place of the game's own scorch splat or decal at the hit, which is not laid (where a crater isn't drawn, as under water, the scorch stays)<br><sub>Default: 1 · At start: `/con` · Applies: scorches laid from then on</sub> |
 | `ren_HitMarksSeconds` | `ren_HitMarks`: how long a mark stays after the last hit there, in seconds of game time (10 to 7200)<br><sub>Default: 300 · At start: `/con` · Applies: marks laid from then on</sub> |
 | `ren_LowPowerGpu` | Whether the engine treats the graphics card as a weak one: -1 decides from the device (an integrated GPU, by Direct3D 12's UMA architecture, Direct3D 11.3's unified memory or Vulkan's device type, or less than 2.5 GiB ...<br><sub>Default: -1 · At start: `/lowpowergpu 0\|1` (`/con` comes too late: the card is classed before the first frame) · Applies: once, when the render features are first asked for after the device starts</sub> |
-| `ren_ParticleBatch` | Each particle bucket drawn as one instanced draw<br><sub>Default: −1 (auto) · At start: `/con` · Applies: live</sub> |
+| `ren_ParticleBatch` | Each particle bucket (one texture and blend) drawn as one instanced draw instead of one per pooled 200-particle buffer<br><sub>Default: −1 (auto: on with Direct3D 12 and Vulkan on a discrete card) · At start: `/con` · Applies: live</sub> |
 | `ren_ParticleDiscard` | Direct3D 11, 12 and Vulkan: ADD, ALPHABLEND and PREMODALPHA particle texels fainter than this (alpha, or the brightest channel for PREMODALPHA; 0 to 1) are discarded instead of blended, which saves the fill of the empty ...<br><sub>Default: -1 (auto) · At start: `/con` · Applies: live</sub> |
 | `ren_ParticleKeyShortcut` | Particles reuse the cached render bucket when their key would match, without building the key<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_ParticleLinearUpload` | Positive values (the default) enable linear consumption of pending particles<br><sub>Default: 1 · At start: `/con` · Applies: next upload call</sub> |
@@ -308,7 +309,7 @@
 | `ren_ModernGroundBounce` | Modern lighting: the light the ground throws up onto the undersides of units, from the colour of the map's preview (white while snow lies)<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_ModernLighting` | Direct3D 11, 12 and Vulkan: units and ground lit in linear light (GGX sun, sky from the environment cube, exposure and a filmic curve)<br><sub>Default: 0 · At start: `/con`, Options > Video > Modern lighting (`modern_lighting`; on in the Graphics preset's Ultra level) · Applies: live (rebuilds mesh.fx and terrain.fx)</sub> |
 | `ren_ModernSun`<br>`ren_ModernSky`<br>`ren_ModernExposure`<br>`ren_ModernReflection` | Modern lighting: the sun's strength, the sky's strength, the exposure before the curve, the share of the highlight and reflection kept<br><sub>Default: 1.4 / 1.1 / 0.75 / 0.7 · At start: `/con` · Applies: live</sub> |
-| `ren_ModFonts` | 1 lets mods load their own fonts ([docs/MOD_FONTS.md](../MOD_FONTS.md))<br><sub>Default: 1 · At start: `/con` · Applies: next `LoadFont`</sub> |
+| `ren_ModFonts` | 1 lets mods load their own fonts ([docs/modding/MOD_FONTS.md](../modding/MOD_FONTS.md))<br><sub>Default: 1 · At start: `/con` · Applies: next `LoadFont`</sub> |
 | `ren_ParallelCull` | Mesh and decal view queries and fog-of-war circles collected on user workers<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_ParallelCullMinItems` | A view query with fewer entries than this under the spatial shards it reaches runs on the calling thread instead of the user workers, whose wake-up costs more than a small query's work<br><sub>Default: 1000 · At start: `/con` · Applies: each query</sub> |
 | `ren_PipelineList` | Vulkan and Direct3D 12: the pipelines a match draws with are built on worker threads from the first frame on, while the player is still in the menus, 2 to 8 at once by the number of processors, on Android one after the ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |

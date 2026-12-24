@@ -1,4 +1,4 @@
-# Server mode (SCFA_SERVER_MODE, see docs/SWITCHES.md). Paths are relative to src/.
+# Server mode (SCFA_SERVER_MODE, see docs/reference/SWITCHES.md). Paths are relative to src/.
 #
 # Both lists are compiled into scfa_engine after every SCFA_ENGINE_SOURCES object, so the
 # engine's static-init order (see sources.cmake) is unchanged.

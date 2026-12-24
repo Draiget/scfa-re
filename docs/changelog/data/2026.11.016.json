@@ -260,7 +260,7 @@
         },
         {
           "type": "new",
-          "text": "New switches, each on by default and listed in `docs/SWITCHES.md`: `sim_GatherOccupiedCells`, `ren_GlyphAdvanceOnly`, and the Lua and sim switches `sim_BlueprintLookupCache`, `sim_DepositIndex`, `lua_FastBindings` and `lua_GcPrefetch`. Off by default: `ren_Hdr`, `ren_SkySim`, `ren_Clouds`, `ren_AtmosphereVolume`, `ren_Weather` and `ren_EnvPrefilter` (#512), and `ui_FactoryPreOrders` (the Planned Factory Pre-orders option)."
+          "text": "New switches, each on by default and listed in `docs/reference/SWITCHES.md`: `sim_GatherOccupiedCells`, `ren_GlyphAdvanceOnly`, and the Lua and sim switches `sim_BlueprintLookupCache`, `sim_DepositIndex`, `lua_FastBindings` and `lua_GcPrefetch`. Off by default: `ren_Hdr`, `ren_SkySim`, `ren_Clouds`, `ren_AtmosphereVolume`, `ren_Weather` and `ren_EnvPrefilter` (#512), and `ui_FactoryPreOrders` (the Planned Factory Pre-orders option)."
         },
         {
           "type": "fixed",

@@ -1628,7 +1628,7 @@ namespace
     return 2;
   }
 
-#if SCFA_PLATFORM_ANDROID // the app takes them from a computer's share (docs/PHONE_SHARE.md)
+#if SCFA_PLATFORM_ANDROID // the app takes them from a computer's share (docs/playing/PHONE_SHARE.md)
   /**
    * list|nil FafLibrary_TakeSharedMods(): the mods the app took from a computer (moho/app/SharedMods.h) into the mods
    * folder, usable at once; their list as a profile file's table, or nil when none waited.
@@ -3196,7 +3196,7 @@ namespace
       "<global>",
       "FileInfo|false ScfaDisk_FileInfo(path) - the engine's DiskGetFileInfo, never cached."
     );
-#if SCFA_PLATFORM_ANDROID // the app takes them from a computer's share (docs/PHONE_SHARE.md)
+#if SCFA_PLATFORM_ANDROID // the app takes them from a computer's share (docs/playing/PHONE_SHARE.md)
     static moho::CScrLuaBinder takeSharedMods(
       moho::SCR_UserLuaInitSet(),
       "FafLibrary_TakeSharedMods",

@@ -97,7 +97,7 @@ namespace moho
   /**
    * Added in our engine implementation: switch for `OnSimHasBlueprints`. Off on x86, where Lua frees
    * reach the allocator classes formations and projectiles reuse addresses from
-   * (docs/RETAIL_REPLAY_PARITY.md).
+   * (docs/development/RETAIL_REPLAY_PARITY.md).
    */
   bool rule_ReleaseScriptBlueprints = INTPTR_MAX != INT32_MAX;
   TConVar<bool> gTConVar_rule_ReleaseScriptBlueprints(
