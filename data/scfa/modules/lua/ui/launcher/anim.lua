@@ -152,6 +152,11 @@ local function Step(delta)
     StopDriverIfIdle()
 end
 
+--- The screen the driver is on now, or nil.
+function Attached()
+    return DriverAlive() and driver.scfaRoot or nil
+end
+
 --- Makes the driver on `root` (once; the launcher's root).
 function Attach(root)
     local isDestroyed = rawget(_G, 'IsDestroyed')
@@ -162,6 +167,7 @@ function Attach(root)
         old:Destroy()
     end
     local nextDriver = Group(root, 'launcher motion')
+    nextDriver.scfaRoot = root
     driver = nextDriver
     nextDriver:DisableHitTest()
     LayoutHelpers.AtLeftTopIn(nextDriver, root)
