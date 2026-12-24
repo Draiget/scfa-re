@@ -5126,6 +5126,58 @@
   },
   {
    "names": [
+    "ren_HdrAutoSkipDark"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0.1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_HdrAutoExposure`: the darkest share of the metered frame the average leaves out (a tenth), so a strip of deep shade or unseen ground does not brighten the rest. The metering pass counts the frame by quarter stops of brightness and averages what lies between the two shares; 0 (with `ren_HdrAutoSkipBright 0`) meters every pixel as before, up to 0.45",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_HdrAutoSkipBright"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0.05",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_HdrAutoExposure`: the brightest share of the metered frame the average leaves out, so a blast or a beam does not darken the rest; 0 to 0.45",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_HdrContrast"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`, and Options > Video > Contrast (Soft 0.85, Normal 1, Strong 1.15, Strongest 1.3)",
+   "applies": "live",
+   "text": "With `ren_Hdr`: the contrast of the world's picture about middle grey, applied after the tone curve; black and middle grey stay where they are. 0.6 to 1.6. The interface is not changed. No preset sets it",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_HdrSaturation"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_Hdr`: how strong the colours of the world's picture are, applied after the tone curve: 0 grey, 1 as they are, up to 1.6. The interface is not changed",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
     "ren_HdrBloom"
    ],
    "kind": "console variable",
@@ -5582,7 +5634,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "live",
-   "text": "On Direct3D 9 the terrain mesh carries the wet ground, snow (the same ground pass) and flashes. The primitive batcher draws the drops, flakes and rings on the sea. No depth readback or compute pass is needed. Direct3D 12 and Vulkan (#515): weather drawn by this client on any map: 1 rain, 2 snow, 3 storm (heavier rain, lightning). Drops or flakes are instanced quads in a box round the camera sized by its distance to its focus (30,000 drops or 16,000 flakes at `ren_WeatherAmount 1`), depth-tested against the scene and faded out between 450 and 800 units of zoom. A compute pass over the depth darkens wet ground, fills puddles on flat ground with the sky's colour, lays snow on units, on the upward side of tree branches and on the land outside the map, dims the light in rain, flashes for lightning and, while it snows, puts a cold haze in front of far land. Snow on the ground itself is a pass of the terrain mesh on every renderer (`TWeatherSnow`, appended to terrain.fx, after the ground, its decals and the opaque meshes, before ambient occlusion, the dynamic lights and the clouds' shadows, which fall on it): lit by the map's sun, ambience, shadow fill and shadow map with the ground's normal map, with a slow swell, wind ridges, a soft rough-snow highlight (GGX) and glittering ice grains near the camera that fade where a grain would be smaller than a pixel, it covers upward-facing ground at every zoom and, when it stops, melts off slopes first and thins in patches, sunlit ground before shade. An effect that does not compile with it is built without it, and the compute pass then snows the ground as before. The pass costs about 0.5-0.7 ms GPU with the map snowed over and 0.01 ms CPU (TITAN RTX, 1920x1080, D3D12), less while it melts. Nothing reads or changes the sim; the randomness is the particle index and the wall clock",
+   "text": "On Direct3D 9 the terrain mesh carries the wet ground, snow (the same ground pass) and flashes. The primitive batcher draws the drops, flakes and rings on the sea. No depth readback or compute pass is needed. Direct3D 12 and Vulkan (#515): weather drawn by this client on any map: 1 rain, 2 snow, 3 storm (heavier rain, lightning). 4 shows the weather the map's environment file or its scripts give (none when they give none), 5 the map's, or on a map that gives none, weather that changes by itself, the same for every player of that map ([docs/modding/MAP_ENVIRONMENT.md](../modding/MAP_ENVIRONMENT.md)); Options > Video > Weather has them as \"From the map\" and \"Changing\". While rain falls, water runs down the sides of units and buildings in thin streams and drops burst into small rings on the ground, both near the camera only, and the fog and haze of `ren_Atmosphere` thicken. Drops or flakes are instanced quads in a box round the camera sized by its distance to its focus (30,000 drops or 16,000 flakes at `ren_WeatherAmount 1`), depth-tested against the scene and faded out between 450 and 800 units of zoom. A compute pass over the depth darkens wet ground, fills puddles on flat ground with the sky's colour, lays snow on units, on the upward side of tree branches and on the land outside the map, dims the light in rain, flashes for lightning and, while it snows, puts a cold haze in front of far land. Snow on the ground itself is a pass of the terrain mesh on every renderer (`TWeatherSnow`, appended to terrain.fx, after the ground, its decals and the opaque meshes, before ambient occlusion, the dynamic lights and the clouds' shadows, which fall on it): lit by the map's sun, ambience, shadow fill and shadow map with the ground's normal map, with a slow swell, wind ridges, a soft rough-snow highlight (GGX) and glittering ice grains near the camera that fade where a grain would be smaller than a pixel, it covers upward-facing ground at every zoom and, when it stops, melts off slopes first and thins in patches, sunlit ground before shade. An effect that does not compile with it is built without it, and the compute pass then snows the ground as before. The pass costs about 0.5-0.7 ms GPU with the map snowed over and 0.01 ms CPU (TITAN RTX, 1920x1080, D3D12), less while it melts. Nothing reads or changes the sim; the randomness is the particle index and the wall clock",
    "group": "Sky, fog and weather"
   },
   {
@@ -5597,6 +5649,71 @@
    "applies": "live",
    "text": "`ren_Weather`: seconds of wall-clock time for the ground to become fully wet or snowed over; it dries or thaws over twice that; 0 at once",
    "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
+    "ren_DayNight"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, and Options > Video > Day and night (Off 0, From the map 1, Always 2)",
+   "applies": "live",
+   "text": "Day and night, drawn by this client and never part of the simulation ([docs/modding/MAP_ENVIRONMENT.md](../modding/MAP_ENVIRONMENT.md)): 0 the map's own sun all game; 1 the hours the map's environment file or its scripts give, and the map's own sun where they give none; 2 every map gets a day, the map's when it has one. The hour follows game time, so every player and replay sees the same. The sun moves on a circle through the map's own sun, which it reaches at noon, so noon is the map as its author lit it; the light warms and fades towards the horizon, and a dimmer, bluer moon lights the night. No preset sets it",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_DayNightHour"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "-1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Holds the hour of the day at this value, 0 to 24 (12 is noon), whatever `ren_DayNight` says; -1 lets it run. For screenshots and for trying a map's light",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_DayNightMinutes"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Minutes of game time a whole day and night take, 2 to 1440; 0 takes the map's, or 30",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_DayNightStep"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0.25",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The sun's direction moves in steps of this many degrees (0.02 to 5), since the fog's shafts and the hills' shadows are worked out again for each new direction; its colour changes every frame",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_MapEnvironment"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "1 takes the fog and the exposure a map's environment file or its scripts ask for, where `ren_Atmosphere` and `ren_Hdr` are on; 0 keeps the player's own. The map's hours and weather are taken only with `ren_DayNight` and `ren_Weather 4` or `5`",
+   "group": "Renderer and graphics card"
   },
   {
    "names": [
