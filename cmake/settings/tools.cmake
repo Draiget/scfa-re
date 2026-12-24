@@ -571,19 +571,20 @@ scfa_library(netlab-javafx RELEASE 25
 # with the row (tests/launch/VersionRules.cpp).
 
 # The `go` line of tools/go.mod is a copy too. A Go that is older fetches this one by itself.
-scfa_image(go RELEASE golang:1.25.5-alpine@sha256:ac09a5f469f307e5da71e766b0bd59c9c49ea460a528cc3e6686513d64a6f1fb
+scfa_image(go RELEASE golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa
   NEWEST go
   FOR "builds the programs of tools/cmd")
-scfa_image(distroless RELEASE gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
+scfa_image(distroless RELEASE gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
   NEWEST debian
   FOR "mpemu-server (tools/deploy): nothing but the program")
 scfa_image(server RELEASE ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852
   NEWEST ubuntu-lts
+  HELD "the server plays the simulation with the C library of this image: raised alone, with recorded games in it"
   FOR "the dedicated server (tools/server-image)")
-scfa_image(alpine RELEASE alpine:3.22.2@sha256:4b7ce07002c69e8f3d704a9c5d6fd3053be500b7f1c69fc0d80990c2ad8dd412
+scfa_image(alpine RELEASE alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
   NEWEST docker:library/alpine
   FOR "desync-diff in Kubernetes (tools/desync-server)")
-scfa_image(otel-collector RELEASE otel/opentelemetry-collector-contrib:0.164.0@sha256:340c9ca6a36617084c6661bdc4f0fe92b7cda5a805d61673ec8db375fddc522b
+scfa_image(otel-collector RELEASE otel/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0
   NEWEST github:open-telemetry/opentelemetry-collector-releases
   FOR "receives the records of a desync (tools/desync-server)")
 # Without a number behind 25 its tag follows the cures of that Java, which tool-updates.yml sees by the digest.
