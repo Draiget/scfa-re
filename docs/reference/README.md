@@ -16,7 +16,7 @@ The functions the engine gives to the game's Lua: mods, FAF's game code and the 
 
 - Data: [data/lua-api.json](data/lua-api.json) holds every function with its state, class, help text, origin (`game` or `scfa-re`), the release it is in since, and the source file that registers it. [data/lua-original.json](data/lua-original.json) is the list of functions the game had before this engine; a function that is not on it counts as added.
 - Tool: `python tools/docs/lua_api.py render` reads the registrations in `src/` and writes the data file and the pages. `python tools/docs/lua_api.py release <tag>` does the same when a release is made and marks every function no release had yet as new in `<tag>`. A release's [changelog](../changelog/README.md) lists its new functions from the same data.
-- The help beside a function is the engine's own help line, the text the console command `LUADOC` prints.
+- The text beside a function is the engine's own help line, the one the console command `LUADOC` prints. Under it are the function's arguments and what it returns, with types where they are known. For the game's functions these come from FAF's annotated engine Lua, kept in [data/lua-signatures.json](data/lua-signatures.json) (`python tools/docs/lua_api.py signatures --engine <checkout of FAForever/fa>` refreshes it). For the functions this engine adds they come from the call the help line starts with: write a new function's help as `bool, string Name(id: number, [text: string]) - what it does` and the page shows the names, types and optional arguments.
 
 ## Switches
 

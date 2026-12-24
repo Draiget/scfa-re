@@ -5,10 +5,15 @@ it lives in, its class, its help text and whether the original game has it or th
     lua_api.py extract [--root <checkout> | --ref <tag>] [--out <file>]   the functions as JSON
     lua_api.py render [--check]                docs/reference/data/lua-api.json and the pages made from it
     lua_api.py release <tag>                   the same, and <tag> becomes the "since" of each unreleased function
+    lua_api.py signatures --engine <fa checkout>   docs/reference/data/lua-signatures.json from FAF's annotations
 
 The engine registers a function with one `CScrLuaBinder name(set, "Name", &function, class, "group", "help")`. This
 reads those six values, following a named constant to its text. Which functions the original game has is the list
 docs/reference/data/lua-original.json: a function that is not on it was added by this engine.
+
+A function's arguments and return values come from docs/reference/data/lua-signatures.json (FAF's annotated engine
+Lua, which has the names and types of the game's functions) and otherwise from the call form its help line starts
+with, such as `bool, why ScfaSave_Arm(path [, replacements]) - text`.
 """
 
 from __future__ import annotations
@@ -26,6 +31,7 @@ ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 DATA = os.path.join(ROOT, "docs", "reference", "data")
 ORIGINAL = os.path.join(DATA, "lua-original.json")
 API = os.path.join(DATA, "lua-api.json")
+SIGNATURES = os.path.join(DATA, "lua-signatures.json")
 
 BINDER_RE = re.compile(r"\bCScrLuaBinder\s+\w+\s*[({]")
 STRING_RE = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
@@ -165,6 +171,223 @@ def key(entry):
     return "%s|%s|%s" % (entry["state"], entry["class"] or "", entry["name"])
 
 
+# Words a help line uses for a type; any other word before a function's name is the name of what it returns.
+TYPE_WORDS = frozenset(
+    (
+        "bool", "boolean", "number", "int", "integer", "float", "string", "str", "table", "nil", "function",
+        "thread", "userdata", "any", "vector", "vector2", "vector3", "quaternion", "rect", "unit", "entity", "blip",
+    )
+)  # fmt: skip
+# A lone word of these in a help line's brackets is the argument's type; any other lone word is its name.
+PLAIN_TYPES = frozenset(("bool", "boolean", "number", "int", "string", "table", "function"))
+FENCES = {"(": ")", "{": "}", "[": "]", "<": ">"}
+ANNOTATED_RE = re.compile(r"^function\s+([A-Za-z_]\w*)(?:[.:]([A-Za-z_]\w*))?\s*\(([^)]*)\)")
+PARAM_RE = re.compile(r"^---@param\s+([\w.]+)(\?)?\s+(.*)$")
+RETURN_RE = re.compile(r"^---@returns?\s+(.*)$")
+# FAF's annotation files by the state their functions belong to.
+ANNOTATED = (
+    ("Sim.lua", "sim"),
+    ("User.lua", "user"),
+    ("Core.lua", "core"),
+    ("Unsafe.lua", "init"),
+    ("Sim", "sim"),
+    ("User", "user"),
+    ("Core", "core"),
+)
+
+
+def close_of(text, at):
+    """The index of the bracket that closes the one at `at`, or -1."""
+    stack = []
+    for index in range(at, len(text)):
+        char = text[index]
+        if char in FENCES:
+            stack.append(FENCES[char])
+        elif stack and char == stack[-1]:
+            stack.pop()
+            if not stack:
+                return index
+    return -1
+
+
+def split_top(text, separator=","):
+    """`text` cut at each separator that is outside brackets."""
+    parts, current, depth = [], [], 0
+    for char in text:
+        if char in "({<":
+            depth += 1
+        elif char in ")}>":
+            depth -= 1
+        if char == separator and depth <= 0:
+            parts.append("".join(current))
+            current = []
+        else:
+            current.append(char)
+    parts.append("".join(current))
+    return parts
+
+
+def is_type(word):
+    return all(part.strip("?[]").lower() in TYPE_WORDS for part in word.split("|"))
+
+
+def help_arguments(text):
+    """The arguments a help line names between its brackets: [{name, type?, optional?}]. An argument is `name`,
+    `type name` or `name: type`; square brackets or a `?` mark it optional, `|nil` one that may be nil."""
+    found, depth = [], 0
+    for part in split_top(text.replace("[", " [ ").replace("]", " ] ")):
+        words, optional = [], depth > 0
+        for word in part.split():
+            if word == "[":
+                depth += 1
+                optional = optional or not words
+            elif word == "]":
+                depth -= 1
+            else:
+                words.append(word)
+        if not words or words == ["self"]:
+            continue
+        made = {"name": " ".join(words)}
+        if len(words) >= 2 and words[0].endswith(":"):
+            made = {"name": words[0][:-1], "type": " ".join(words[1:])}
+        elif len(words) == 1 and ":" in words[0]:
+            made = dict(zip(("name", "type"), words[0].split(":", 1)))
+        elif len(words) == 2 and is_type(words[0]):
+            made = {"name": words[1], "type": words[0]}
+        elif len(words) == 1 and words[0].lower() in PLAIN_TYPES:
+            made = {"type": words[0]}
+        if made.get("name", "").endswith("|nil"):
+            made["name"], made["or_nil"] = made["name"][:-4], True
+        for part_name in ("name", "type"):
+            if made.get(part_name, "").endswith(("?", "=")):
+                optional = optional or made[part_name].endswith("?")
+                made[part_name] = made[part_name][:-1]
+        if optional:
+            made["optional"] = True
+        found.append(made)
+    return found
+
+
+def help_returns(text):
+    """What a help line names before the function: [{type} or {name}], or None when that text is not such a list."""
+    found = []
+    for part in split_top(text.strip().rstrip("=")):
+        words = part.split()
+        if not words:
+            continue
+        if len(words) > 2 or not all(re.fullmatch(r"[\w|.?\[\]<>]+", word) for word in words):
+            return None
+        if is_type(words[0]):
+            found.append({"type": words[0], **({"name": words[1]} if len(words) == 2 else {})})
+        elif len(words) == 1:
+            found.append({"name": words[0]})
+        else:
+            return None
+    return found
+
+
+def help_signature(entry):
+    """What a function's help line says about its call, when it starts with one: {arguments, returns, text}.
+    `text` is the help without the call."""
+    text = entry["help"]
+    match = re.match(r"^([^(){}]*?)(?:\b[A-Za-z_]\w*[:.])?\b%s\s*([({])" % re.escape(entry["name"]), text)
+    if not match or len(match.group(1)) > 60:
+        return None
+    returns = help_returns(match.group(1))
+    close = close_of(text, match.end() - 1)
+    if returns is None or close < 0:
+        return None
+    rest = re.sub(r"^\s*(?:--?|:|\u2013|\u2014)\s*", "", text[close + 1 :]).strip()
+    arguments = help_arguments(text[match.end() : close])
+    if match.group(2) == "{":  # Name{field=, field=}: one table with these fields
+        arguments = [{"name": "options", "type": "table", "fields": [each.get("name", "") for each in arguments]}]
+    return {"arguments": arguments, "returns": returns, "text": rest}
+
+
+def read_type(text):
+    """(type, rest) of an annotation's text: the type runs to the first space outside brackets that no `|` or `:`
+    carries on."""
+    text, depth, at = text.strip(), 0, 0
+    while at < len(text):
+        char = text[at]
+        if char in "({<[":
+            depth += 1
+        elif char in ")}>]":
+            depth -= 1
+        elif char == " " and depth <= 0:
+            before, after = text[:at].rstrip(), text[at:].lstrip()
+            if not (before.endswith(("|", ":", ",")) or after.startswith(("|", ":"))):
+                break
+        at += 1
+    return re.sub(r"\s*\|\s*", " | ", text[:at].strip()), text[at:].strip()
+
+
+def annotated(text, state, owner=None):
+    """{key: {arguments, returns}} of the functions one of FAF's annotation files declares."""
+    found, block = {}, []
+    for raw in text.splitlines():
+        line = raw.rstrip()
+        if line.startswith("---"):
+            block.append(line)
+            continue
+        match = ANNOTATED_RE.match(line)
+        if match:
+            head, method, listed = match.groups()
+            types, returns = {}, []
+            for item in block:
+                param, result = PARAM_RE.match(item), RETURN_RE.match(item)
+                if param:
+                    types[param.group(1)] = (read_type(param.group(3))[0], bool(param.group(2)))
+                elif result:
+                    kind, rest = read_type(result.group(1))
+                    name = re.match(r"[A-Za-z_]\w*", rest)
+                    returns.append({"type": kind, **({"name": name.group(0)} if name else {})})
+            arguments = []
+            for name in [part.strip() for part in listed.split(",") if part.strip()]:
+                made = {"name": name}
+                kind, optional = types.get(name, ("", False))
+                if kind.endswith("?"):
+                    kind, optional = kind[:-1], True
+                if kind:
+                    made["type"] = kind
+                if optional:
+                    made["optional"] = True
+                if name != "self":
+                    arguments.append(made)
+            entry = {"state": state, "class": owner if method else None, "name": method or head}
+            found.setdefault(key(entry), {"arguments": arguments, "returns": returns})
+        block = []
+    return found
+
+
+def read_annotations(engine):
+    """Every signature FAF's annotated engine Lua has, from the folder that holds its Sim.lua, User.lua and so on."""
+    found = {}
+    for name, state in ANNOTATED:
+        path = os.path.join(engine, name)
+        files = [path] if name.endswith(".lua") else [os.path.join(path, each) for each in sorted(os.listdir(path))]
+        for file in files:
+            if file.endswith(".lua") and os.path.isfile(file):
+                with open(file, encoding="utf-8", errors="replace") as handle:
+                    owner = None if name.endswith(".lua") else os.path.basename(file)[:-4]
+                    for each, value in annotated(handle.read(), state, owner).items():
+                        found.setdefault(each, value)
+    return found
+
+
+def signature_of(entry, signatures):
+    """A function's arguments and return values with where they come from, or None: FAF's annotation of the function
+    in its own state, else in the state both share, else the call its help line starts with."""
+    for state in (entry["state"], "core"):
+        found = signatures.get(key({**entry, "state": state}))
+        if found:
+            return {**found, "from": "faf"}
+    found = help_signature(entry)
+    if found:
+        return {"arguments": found["arguments"], "returns": found["returns"], "from": "help"}
+    return None
+
+
 STATE_TITLES = {
     "sim": ("Simulation", "the game's rules: units, armies, AI. Mods that change gameplay call these."),
     "user": ("Interface", "the player's side: the screen, the launcher, the lobby, replays. UI mods call these."),
@@ -175,6 +398,12 @@ UNRELEASED = "next release"
 PAGES = {"sim": "lua-sim.md", "user": "lua-interface.md", "core": "lua-both.md", "init": "lua-startup.md"}
 ADDED_PAGE = "lua-added.md"
 REFERENCE = os.path.dirname(DATA)
+LEGEND = (
+    "The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without "
+    "the call it starts with. The small line under it has the arguments and what the function returns, with types "
+    "where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help "
+    "line's call. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument."
+)
 MADE = "<!-- Made by tools/docs/lua_api.py from the source and data/lua-api.json: run its `render`, don't edit. -->"
 
 
@@ -185,10 +414,10 @@ def load(path, default):
         return json.load(handle)
 
 
-def build(functions, original, known, release=None):
+def build(functions, original, known, release=None, signatures=None):
     """The reference data: each function with where it comes from. `original` is the set of keys the game had before
     this engine, `known` the {key: since} of the data written last time; a function new since then is unreleased,
-    and `release` names the version that ships everything unreleased."""
+    and `release` names the version that ships everything unreleased. `signatures` is FAF's {key: signature}."""
     listed = []
     for entry in functions:
         made = {"state": entry["state"], "class": entry["class"], "name": entry["name"], "help": entry["help"]}
@@ -198,11 +427,20 @@ def build(functions, original, known, release=None):
             made["origin"] = "scfa-re"
             since = known.get(key(entry)) or UNRELEASED
             made["since"] = release if release and since == UNRELEASED else since
+        signature = signature_of(entry, signatures or {})
+        if signature:
+            made["arguments"], made["returns"], made["signature"] = (
+                signature["arguments"],
+                signature["returns"],
+                signature["from"],
+            )
         made["file"] = entry["file"]
         listed.append(made)
     return {
         "about": "Every Lua function the engine registers. origin: 'game' = the 2007 game or FAF's patches to it, "
-        "'scfa-re' = added by this engine, with the release it first shipped in. Made by tools/docs/lua_api.py.",
+        "'scfa-re' = added by this engine, with the release it first shipped in. arguments and returns: names and "
+        "types where known; signature says where from, 'faf' = FAF's annotated engine Lua (lua-signatures.json), "
+        "'help' = the call the help line starts with. Made by tools/docs/lua_api.py.",
         "functions": listed,
     }
 
@@ -240,6 +478,54 @@ def call(entry):
     return "`%s%s`" % (entry["class"] + ":" if entry["class"] else "", entry["name"])
 
 
+def code(text):
+    """Text as a code span inside a table cell."""
+    return "`%s`" % text.replace("`", "'").replace("|", "\\|")
+
+
+# What follows an argument's name on a page, by (optional, may be nil).
+NOTES = {(False, False): "", (True, False): " (optional)", (False, True): " (or nil)", (True, True): " (optional)"}
+
+
+def named(item):
+    """One argument or return value the way a page shows it."""
+    if "fields" in item:
+        return "a table with " + ", ".join(code(field) for field in item["fields"])
+    if "name" in item and "type" in item:
+        return code("%s: %s" % (item["name"], item["type"]))
+    return code(item.get("name") or item["type"])
+
+
+def facts(entry):
+    """The arguments and return values of a function as one line, empty when nothing is known about either."""
+    if "signature" not in entry:
+        return ""
+    parts = []
+    if entry["arguments"]:
+        parts.append(
+            "Arguments: "
+            + ", ".join(
+                named(item) + NOTES[bool(item.get("optional")), bool(item.get("or_nil"))] for item in entry["arguments"]
+            )
+        )
+    if entry["returns"]:
+        parts.append("Returns: " + ", ".join(named(item) for item in entry["returns"]))
+    return " · ".join(parts)
+
+
+def what(entry):
+    """The cell that says what a function does: its help without the call form, then the arguments and return
+    values on a small line."""
+    found = help_signature(entry)
+    text = cell(found["text"] if found else entry["help"])
+    if re.match(r"[a-z]+(?![\w(.])", text):
+        text = text[0].upper() + text[1:]
+    line = facts(entry)
+    if text and line:
+        return "%s<br><sub>%s</sub>" % (text, line)
+    return text or line or ("Takes no arguments" if found else "")
+
+
 def grouped(entries):
     """[(family, entries)], global functions first, then families by name."""
     groups = {}
@@ -267,6 +553,8 @@ def render_added(data):
             ", ".join("[%s](%s)" % (STATE_TITLES[state][0].lower(), PAGES[state]) for state in PAGES),
         ),
         "",
+        LEGEND,
+        "",
     ]
     for state in PAGES:
         mine = [entry for entry in added if entry["state"] == state]
@@ -281,7 +569,7 @@ def render_added(data):
         for name, entries in grouped(mine):
             lines += ["### " + family_title(name), "", "| Function | What it does | Since |", "|---|---|---|"]
             lines += [
-                "| %s | %s | %s |" % (call(entry), cell(entry["help"]), entry["since"])
+                "| %s | %s | %s |" % (call(entry), what(entry), entry["since"])
                 for entry in sorted(entries, key=lambda e: e["name"].lower())
             ]
             lines.append("")
@@ -297,15 +585,14 @@ def render_state(data, state):
         "",
         "# Lua functions: %s" % title.lower(),
         "",
-        "%s: %s %d functions, %d of them added by this engine ([only those](%s)). The text beside each is the "
-        "engine's own help line, as the console command `LUADOC` prints it."
-        % (title, about, len(mine), added, ADDED_PAGE),
+        "%s: %s %d functions, %d of them added by this engine ([only those](%s)). %s"
+        % (title, about, len(mine), added, ADDED_PAGE, LEGEND),
         "",
     ]
     for name, entries in grouped(mine):
         lines += ["## " + family_title(name), "", "| Function | Help | Added |", "|---|---|---|"]
         lines += [
-            "| %s | %s | %s |" % (call(entry), cell(entry["help"]), entry.get("since", ""))
+            "| %s | %s | %s |" % (call(entry), what(entry), entry.get("since", ""))
             for entry in sorted(entries, key=lambda e: e["name"].lower())
         ]
         lines.append("")
@@ -329,8 +616,9 @@ def render(check, release=None, files=None):
         return 1
     original = set(load(ORIGINAL, {"functions": []})["functions"])
     known = {key(entry): entry["since"] for entry in load(API, {"functions": []})["functions"] if "since" in entry}
+    signatures = load(SIGNATURES, {"signatures": {}})["signatures"]
     stale = []
-    for path, text in pages(build(functions, original, known, release)).items():
+    for path, text in pages(build(functions, original, known, release, signatures)).items():
         current = None
         if os.path.isfile(path):
             with open(path, encoding="utf-8") as handle:  # as text: a Windows checkout may hold its own line ends
@@ -349,6 +637,31 @@ def render(check, release=None, files=None):
     return 0
 
 
+def write_signatures(folder):
+    """Writes lua-signatures.json: FAF's annotation of every function the engine registers."""
+    engine = folder if os.path.isfile(os.path.join(folder, "Sim.lua")) else os.path.join(folder, "engine")
+    found = read_annotations(engine)
+    functions, _ = extract(checkout_sources(ROOT))
+    wanted = set()
+    for entry in functions:
+        wanted.update(key({**entry, "state": state}) for state in (entry["state"], "core"))
+    commit = subprocess.run(
+        ["git", "-C", engine, "rev-parse", "HEAD"], capture_output=True, text=True, check=False
+    ).stdout.strip()
+    data = {
+        "about": "Arguments and return values of the game's Lua functions, from the annotated engine Lua of "
+        "FAForever/fa (engine/Sim.lua, User.lua, Core.lua, Unsafe.lua and the class files beside them)%s. Only "
+        "functions this engine registers are kept. Made by `tools/docs/lua_api.py signatures`."
+        % (" at commit " + commit if commit else ""),
+        "signatures": {each: found[each] for each in sorted(found) if each in wanted},
+    }
+    with open(SIGNATURES, "w", encoding="utf-8", newline="\n") as handle:
+        json.dump(data, handle, indent=1, ensure_ascii=False)
+        handle.write("\n")
+    print("%d signatures of %d annotated functions kept" % (len(data["signatures"]), len(found)))
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -360,7 +673,11 @@ def main(argv=None):
     rendering.add_argument("--check", action="store_true")
     releasing = commands.add_parser("release")
     releasing.add_argument("tag")
+    signing = commands.add_parser("signatures")
+    signing.add_argument("--engine", required=True, help="a checkout of FAForever/fa, or its engine folder")
     options = parser.parse_args(argv)
+    if options.command == "signatures":
+        return write_signatures(options.engine)
     if options.command == "render":
         return render(options.check)
     if options.command == "release":
