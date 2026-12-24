@@ -102,6 +102,9 @@ namespace moho
      */
     [[nodiscard]] bool RenderBucket(SParticleRenderBucket& bucket, float frameValue, float frameAlpha);
 
+    /** Whether `RenderBucket` may draw the bucket in its two-resolution passes in the call `Begin` started. */
+    [[nodiscard]] bool MayTakeBucket(const SParticleRenderBucket& bucket) noexcept;
+
     /** Which quads the next full-resolution draws take: only the small ones (the rest of a bucket whose large quads are
      * composited) or all. */
     void SelectQuads(bool onlySmall);
