@@ -155,6 +155,8 @@ namespace
     }
   };
 
+  // The program can stand at its end when it waits for this thread:
+  // https://github.com/Draiget/scfa-re/issues/913
   ApkTask gApk;
 
   std::uint64_t FileSizeOrZero(

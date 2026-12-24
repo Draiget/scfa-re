@@ -6,8 +6,13 @@ have to be downloaded a second time. The UI mods that are on on the computer com
 
 ## Using it
 
-1. On the computer, open **Options > Share to phone** in the game's launcher and press **Start sharing**. The tab
-   shows a QR code, the computer's address and a six-digit PIN.
+1. On the computer, open **Options > Share to phone** in the game's launcher and choose **Android**. The tab asks
+   whether the app is on the phone already:
+   - **No, download APK** gets the newest Android app from GitHub and shows a QR code. Scan it with the phone's camera to
+     download the app, install it, then press **Transfer game files** on the computer.
+   - **Yes, installed** goes straight to the game files.
+
+   Then press **Start sharing**. The tab shows a QR code, the computer's address and a six-digit PIN.
 2. On the phone, do one of these:
    - Scan the QR code with the camera and open the link. The app opens and takes the game files the phone lacks at
      once. Without the app, the page that opens says to install it, and its **Open in the app** works afterwards.
