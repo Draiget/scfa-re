@@ -246,6 +246,17 @@ set_target_properties(scfa_ray_points_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME ray_points COMMAND scfa_ray_points_tests)
 set_tests_properties(ray_points PROPERTIES LABELS "Render")
 
+# Added in our engine implementation (ren_LightLayer): which call of a view draws the light layer, and the real HLSL that
+# packs its points and puts them on the frame, on a software Direct3D 11 device (WARP) against the separate passes
+# (src/moho/render/LightLayerPlan.h, LightLayerShader.h).
+add_executable(scfa_light_layer_tests EXCLUDE_FROM_ALL render/LightLayerPlanTests.cpp render/LightLayerTests.cpp)
+target_include_directories(scfa_light_layer_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_light_layer_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_light_layer_tests PRIVATE gtest_main d3d11 d3dcompiler)
+set_target_properties(scfa_light_layer_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME light_layer COMMAND scfa_light_layer_tests)
+set_tests_properties(light_layer PROPERTIES LABELS "Render")
+
 # Added in our engine implementation: the circles of vision the fog of war leaves out (ren_FogCover). Header only.
 add_executable(scfa_vision_cover_tests EXCLUDE_FROM_ALL render/VisionCoverTests.cpp)
 target_include_directories(scfa_vision_cover_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
@@ -596,6 +607,20 @@ target_link_libraries(scfa_recon_scroll_packet_tests PRIVATE scfa_engine gtest_m
 set_target_properties(scfa_recon_scroll_packet_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME recon_scroll_packet COMMAND scfa_recon_scroll_packet_tests)
 set_tests_properties(recon_scroll_packet PROPERTIES TIMEOUT 120 LABELS "Existing")
+
+# Allied range-ring sync overrides (Sim -> SSyncData).
+add_executable(scfa_allied_range_rings_tests EXCLUDE_FROM_ALL sim/AlliedRangeRingsTests.cpp)
+target_link_libraries(scfa_allied_range_rings_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_allied_range_rings_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME allied_range_rings COMMAND scfa_allied_range_rings_tests)
+set_tests_properties(allied_range_rings PROPERTIES TIMEOUT 120 LABELS "Sim")
+
+# Allied intel range-ring profile classification and unit-mode filtering.
+add_executable(scfa_allied_range_filter_tests EXCLUDE_FROM_ALL render/AlliedRangeFilterTests.cpp)
+target_link_libraries(scfa_allied_range_filter_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_allied_range_filter_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME allied_range_filter COMMAND scfa_allied_range_filter_tests)
+set_tests_properties(allied_range_filter PROPERTIES TIMEOUT 120 LABELS "Render")
 
 # The /NUMA node search with the processor counts the POSIX shim reports on large hosts (issue #639).
 add_executable(scfa_numa_node_search_tests EXCLUDE_FROM_ALL sim/NumaNodeSearchTests.cpp)

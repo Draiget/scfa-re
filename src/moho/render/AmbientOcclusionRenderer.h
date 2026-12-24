@@ -58,6 +58,9 @@ namespace moho
     /** The programs that trace on a coarser grid (ren_RayPoints), made when a view first needs them. */
     [[nodiscard]] bool PreparePointPrograms();
 
+    /** The program that traces into the light layer (ren_LightLayer), made when a view first needs it. */
+    [[nodiscard]] bool PrepareLayerProgram();
+
     scfa::gal::Device* mDevice = nullptr;
     bool mSupported = false;
     bool mGtaoPossible = false; // the GPU programs GTAO draws with exist (Direct3D 11, 12, Vulkan)
@@ -80,6 +83,8 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mPointCompute;
     std::shared_ptr<scfa::gal::GpuProgram> mPointComposite;
     bool mPointProgramsTried = false;
+    std::shared_ptr<scfa::gal::GpuProgram> mLayerCompute;
+    bool mLayerProgramTried = false;
     RayPointBuffer mPointTerms;
     RayPointLog mPointLog;
     std::uint32_t mPointFrame = 0U;

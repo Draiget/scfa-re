@@ -621,6 +621,11 @@ add_test(NAME session_save_transfer COMMAND scfa_session_save_transfer_tests)
 add_executable(scfa_recon_scroll_packet_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/ReconScrollPacketTests.cpp")
 target_link_libraries(scfa_recon_scroll_packet_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME recon_scroll_packet COMMAND scfa_recon_scroll_packet_tests)
+# Allied intel range-ring sync overrides (moho/sim/UnitUpdateFill.h).
+add_executable(scfa_allied_range_rings_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/AlliedRangeRingsTests.cpp")
+target_link_libraries(scfa_allied_range_rings_tests PRIVATE scfa_sim gtest_main)
+target_link_options(scfa_allied_range_rings_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
+add_test(NAME allied_range_rings COMMAND scfa_allied_range_rings_tests)
 # The default animation skeleton saved through a pose's shared_ptr (issue #578).
 add_executable(scfa_default_skeleton_archive_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/DefaultSkeletonArchiveTests.cpp")
 target_link_libraries(scfa_default_skeleton_archive_tests PRIVATE scfa_sim gtest_main)
@@ -934,6 +939,8 @@ _scfa_linux_portable_test(scfa_terrain_strata_tests terrain_strata_patch
   src/moho/render/lights/LightTexture.cpp src/moho/render/shadow/ShadowEffectPatch.cpp
   src/moho/render/lights/LightEffectPatch.cpp src/moho/terrain/water/TerrainWaterLevelPatch.cpp
   src/moho/terrain/water/WaterEffectPatch.cpp)
+# Which call of a view draws the light layer (ren_LightLayer); its shaders run on Windows.
+_scfa_linux_portable_test(scfa_light_layer_tests light_layer tests/render/LightLayerPlanTests.cpp)
 # The circles of vision the fog of war leaves out (ren_FogCover).
 _scfa_linux_portable_test(scfa_vision_cover_tests vision_cover tests/render/VisionCoverTests.cpp)
 # The /NUMA node search with the CPU counts large Linux hosts report (issue #639).

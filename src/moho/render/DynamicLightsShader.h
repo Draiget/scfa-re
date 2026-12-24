@@ -10,6 +10,9 @@
 // to the surface) and writes {light, camera distance}. `LightsOverPS` blurs those samples with a depth-aware 4x4 filter
 // and puts the light over a copy of the frame within the room left up to white; without a copy `LightsCompositePS`
 // outputs the light, which the composite's blend (GpuBlend::Brighten) turns into colour * (1 + light).
+//
+// With `SCFA_LIGHT_LAYER` defined, and the helpers of RayPointsShader.h and LightLayerShader.h in front, `LightsCS`
+// adds the light to the points of the light layer (`ren_LightLayer`) instead, which draws it.
 
 namespace moho
 {
@@ -31,6 +34,9 @@ cbuffer LightConstants : register(b0)
     float4 Lights[192]; // per light: position and radius; colour times intensity, unused
     uint4 DrawTiles[20];    // one bit per tile of the view (64 across, a row in two words): a light can change its pixels
     uint4 ComputeTiles[20]; // those tiles and the ones around them: their samples are computed
+#ifdef SCFA_LIGHT_LAYER
+    float4 RayGrid;         // the layer's points (RayPointsShader.h)
+#endif
 };
 
 uint TileWord(uint2 tile)
@@ -50,7 +56,11 @@ bool ComputeTile(uint2 tile)
     return ((ComputeTiles[word >> 2][word & 3u] >> (min(tile.x, 63u) & 31u)) & 1u) != 0u;
 }
 
+#ifdef SCFA_LIGHT_LAYER
+RWStructuredBuffer<uint4> LightTerms : register(u0);
+#else
 RWStructuredBuffer<float4> LightTerms : register(u0);
+#endif
 StructuredBuffer<float4> LightInput : register(t0);
 Texture2D<float4> Frame : register(t4); // LightsOverPS: a copy of the frame so far
 #ifdef __spirv__
@@ -97,23 +107,34 @@ void LightsCS(uint3 id : SV_DispatchThreadID)
     if (id.x >= (uint)BufferSize.x || id.y >= (uint)BufferSize.y) {
         return;
     }
-    // No light reaches this tile or the ones around it: nothing reads its samples.
-    if (Limits.y > 0.0 && !ComputeTile((id.xy * 2u) / (uint)Limits.y)) {
+#ifdef SCFA_LIGHT_LAYER
+    const uint2 local = uint2(RayPointPixel(int2(id.xy), RayGrid, int2(ViewRect.zw)));
+#else
+    const uint2 local = id.xy * 2u;
+#endif
+    // No light reaches this tile or the ones around it: nothing reads its samples, and the layer's points hold none.
+    if (Limits.y > 0.0 && !ComputeTile(local / (uint)Limits.y)) {
         return;
     }
     const uint index = id.y * (uint)BufferSize.x + id.x;
-    const int2 pixel = int2(ViewRect.xy) + int2(id.xy) * 2;
+    const int2 pixel = int2(ViewRect.xy) + int2(local);
     const float depth = SceneDepth.Load(int3(pixel, 0));
     if (depth <= 0.0 || depth >= 1.0) {
+#ifndef SCFA_LIGHT_LAYER
         LightTerms[index] = float4(0.0, 0.0, 0.0, 1.0e9);
+#endif
         return;
     }
     const float3 center = WorldPosition(pixel, depth);
+#ifdef SCFA_LIGHT_LAYER
+    const float3 normal = LayerNormal(LightTerms[index].x);
+#else
     const float3 across = cross(Tangent(center, pixel, int2(2, 0)), Tangent(center, pixel, int2(0, 2)));
     float3 normal = (dot(across, across) > 1.0e-20) ? normalize(across) : float3(0.0, 1.0, 0.0);
     if (dot(normal, Eye.xyz - center) < 0.0) {
         normal = -normal;
     }
+#endif
     float3 sum = 0.0;
     if (Params.y > 0.0) {
         // ren_DynamicLightTest: a white light on whatever the view's centre shows.
@@ -142,7 +163,11 @@ void LightsCS(uint3 id : SV_DispatchThreadID)
         const float facing = saturate(dot(normal, toLight / max(d, 0.001))) * 0.75 + 0.25;
         sum += Lights[i * 2 + 1].rgb * falloff * facing;
     }
+#ifdef SCFA_LIGHT_LAYER
+    LightTerms[index].w = LayerColor(sum);
+#else
     LightTerms[index] = float4(sum, length(center - Eye.xyz));
+#endif
 }
 
 float4 LightsCompositeVS(uint vertexId : SV_VertexID) : SV_Position

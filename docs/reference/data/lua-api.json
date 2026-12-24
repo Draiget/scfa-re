@@ -19037,6 +19037,23 @@
   {
    "state": "user",
    "class": null,
+   "name": "GetReclaimZoomThreshold",
+   "help": "number GetReclaimZoomThreshold() - Camera zoom threshold below which props (trees, rocks, wrecks) can be picked for reclaim. Absent on the original executable.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "number",
+     "text": "camera zoom threshold below which props can be picked for reclaim (default 150)"
+    }
+   ],
+   "signature": "notes",
+   "file": "src/moho/sim/UserLuaSession.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "GetRenderFeatures",
    "help": "GetRenderFeatures() - the renderer features of the active graphics API, for the Options screen",
    "origin": "scfa-re",

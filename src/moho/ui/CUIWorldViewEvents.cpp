@@ -2636,8 +2636,9 @@ void moho::CUIWorldView::UpdateSelection(
       UserEntity* nearest = nullptr;
       scfa::fastvector<UserEntity*> collected;
       auto* const spatialDb = mWldSession->GetEntitySpatialDbStorage();
-      const EEntityType volumeEntityMask =
-        (cameraZoom <= 150.0f) ? static_cast<EEntityType>(ENTITYTYPE_Unit | ENTITYTYPE_Prop) : ENTITYTYPE_Unit;
+      const EEntityType volumeEntityMask = (cameraZoom <= moho::ui_ReclaimPropZoom)
+        ? static_cast<EEntityType>(ENTITYTYPE_Unit | ENTITYTYPE_Prop)
+        : ENTITYTYPE_Unit;
       (void)spatialDb->CollectInVolume(collected, volumeEntityMask, &selectionSolid);
 
       float bestDistSq = std::numeric_limits<float>::max();
@@ -3061,7 +3062,7 @@ void moho::UI_OrderAt(
   WeakSet<UserUnit> formationUnits;
   session->GetSelectionUnits(formationUnits);
   session->mCurFormation->ProcessMouse(&formationUnits, true, cursor.mMouseWorldPos, append);
-  command.HandleEvent(*session, false);
+  command.HandleEvent(*session, false, mode.mMode != "order");
   ClearPendingDragFormation(*session);
 }
 
@@ -3444,7 +3445,7 @@ bool moho::CUIWorldView::HandleEvent(
       }
     } else {
       if (mCommandData.mMode != COMMOD_None && sMouseIsScrubbing == 0u) {
-        mCommandData.HandleEvent(*mWldSession, mLastRightButtonEvent == MET_ButtonDClick);
+        mCommandData.HandleEvent(*mWldSession, mLastRightButtonEvent == MET_ButtonDClick, true);
       }
     }
 

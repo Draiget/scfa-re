@@ -123,7 +123,7 @@ That takes the newest `master`, puts the pull requests on top in this order, bui
 | the tests that these pull requests reach | `scfa test dev changed with 947 949` |
 | one part of the tests | `scfa test dev server with 947 949` |
 | recorded games, by their checksums | `scfa test release replays with 947 949` |
-| one recorded game | `scfa test release replays 28016454 with 947` |
+| one recorded game | `scfa test release replays 28134984 with 947` |
 | a crash of one, in the debugger | `scfa debug debug with 947` |
 | to see first who wrote what, and whether it merges | `scfa play release with 947 949 --dry-run` |
 
@@ -232,13 +232,13 @@ clang for Windows has no ThreadSanitizer: LLVM builds its runtime [for other sys
 
 | Form | Plays | Example |
 |---|---|---|
-| `--from <point> --to <point>` | from the first point to the second | `scfa test release replays 28013263 --from 1325 --to 1345` |
-| `--from <point> --for <length>` | from the point, so much further | `scfa test release replays 28013263 --from 2:12.5 --for 2s` |
-| `--to <point> --for <length>` | so much before the point, to the point | `scfa test release replays 28013263 --to 1345 --for 200` |
-| `--from <point>` | from the point to the end of the game | `scfa test release replays 28013263 --from 1325` |
-| `--to <point>` | from the start of the game to the point | `scfa test release replays 28013263 --to 1345` |
-| `--around <point>` | 100 beats before the point to 100 after it | `scfa test release replays 28013263 --around 1336` |
-| `--around <point> --for <length>` | half of the length on each side of the point | `scfa test release replays 28013263 --around 1336 --for 400` |
+| `--from <point> --to <point>` | from the first point to the second | `scfa test release replays 28257003 --from 1325 --to 1345` |
+| `--from <point> --for <length>` | from the point, so much further | `scfa test release replays 28257003 --from 2:12.5 --for 2s` |
+| `--to <point> --for <length>` | so much before the point, to the point | `scfa test release replays 28257003 --to 1345 --for 200` |
+| `--from <point>` | from the point to the end of the game | `scfa test release replays 28257003 --from 1325` |
+| `--to <point>` | from the start of the game to the point | `scfa test release replays 28257003 --to 1345` |
+| `--around <point>` | 100 beats before the point to 100 after it | `scfa test release replays 28257003 --around 1336` |
+| `--around <point> --for <length>` | half of the length on each side of the point | `scfa test release replays 28257003 --around 1336 --for 400` |
 
 **Why `--around` takes 100 beats on each side:** a recording has a checksum of the players every 50 beats as a rule, so this shows the last one that is right and the first one that is wrong. Where they are is read from the recording, not counted. A stretch that ends between two of them is played on to the next one, and the line of each game names the checksums that were compared.
 
@@ -310,7 +310,7 @@ It has 10 GB for the whole repository, and what was not read for longest goes fi
 | **One action saves,** [`save-cache`](../../.github/actions/save-cache/action.yml), for the default branch alone | an entry of another branch is read by that branch only, and takes the place of one that all read | `ActionsCacheRules.OneActionSavesAndOneKeyIsForOneContent` |
 | **A job may write only when it saves.** Each workflow says `cache-mode: read`, or `none` when it uses no cache, and the saving job alone `write`. In a pull request it would reach only that pull request's own entries, and `save-cache` does not save there | a new step could fill the cache, or save under a name that all read | `ActionsCacheRules.CacheModeOfEachWorkflow`. What each mode allows: [GitHub's page](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching) |
 | **One content has one key** | it is saved twice, and each job finds only one of them | the same rule compares the formulas |
-| **An entry goes when a newer one of its kind is there,** in the last job of `cache-downloads.yml` | three replaced ones of LLVM's installer took 3.4 GB, and the maps of the replay checks were gone | the same rule compares the keys that the job keeps with those that are saved |
+| **An entry goes when a newer one of its kind is there,** in the last job of `cache-downloads.yml` | three replaced ones of LLVM's installer took 3.4 GB, and the maps of the replay checks were gone | the same rule compares the keys that the job keeps with those that are saved, and asks for the same line ends on Linux and Windows |
 | **No program that a build made is stored** | the replay check played with the `headless` of before a change, as its key left out a file that the sources are made from | the same rule; a check builds what it tests |
 | **What a build reads is in its path filter,** also outside the folders of the sources | a change is checked by nobody | `ActionsCacheRules.WhatABuildReadsIsInItsFilter` reads the files' names from `cmake/` |
 

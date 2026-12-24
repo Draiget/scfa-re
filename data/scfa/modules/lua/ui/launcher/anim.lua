@@ -499,7 +499,19 @@ end
 --- A dialog leaving: `root` stops taking input at once and fades out as drawn, then `done()` runs (it destroys
 --- `root`). Without the engine's transitions, or with motion off, `done()` runs at once.
 function DialogOut(root, done)
-    if root.SetHideTransition and not ReduceMotion() then
+    root.scfaLeaving = true -- closed already for whoever counts open dialogs (Widgets.OpenModals) or sends Esc
+    -- a field in it gives the keyboard back now, not after the fade
+    local typing = root.GetCurrentFocusControl and root:GetCurrentFocusControl()
+    local at = typing
+    while at and at ~= root do
+        at = at:GetParent()
+    end
+    if at and typing.AbandonFocus then
+        typing.OnLoseKeyboardFocus = nil
+        typing:AbandonFocus()
+    end
+    -- one hidden already (with the panel it stands in) has nothing to fade, and the engine would never say it is done
+    if root.SetHideTransition and not ReduceMotion() and not root:IsHidden() then
         root:SetHideTransition({ alpha = 0, seconds = 0.14, ease = 'in', notify = true })
         root.OnTransitionDone = function(self, leaving)
             if leaving then
@@ -507,9 +519,27 @@ function DialogOut(root, done)
             end
         end
         root:Hide()
+        -- shown again by the panel it stands in, it would stay: it goes on leaving
+        root.OnHide = function(self, hidden) return not hidden end
         return
     end
     done()
+end
+
+--- `root` leaves as a dialog does and is destroyed once it is gone.
+function Leave(root)
+    DialogOut(root, function()
+        if not IsDestroyed(root) then
+            root:Destroy()
+        end
+    end)
+end
+
+--- A panel without a cover opening (a vote, an offer): it fades in and drops `drop` units (8) into its place.
+function PanelIn(panel, drop)
+    if panel.Transition and not ReduceMotion() and GetSystemTimeSeconds() >= quietUntil then
+        panel:Transition({ alpha = { 0, 1 }, y = { -LayoutHelpers.ScaleNumber(drop or 8), 0 }, seconds = 0.2 })
+    end
 end
 
 --- Rows filling a list: each fades in a little after the one above it (at most `limit` rows staggered).

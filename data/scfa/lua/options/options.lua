@@ -392,6 +392,60 @@ do
     end
 end
 
+-- Allied intel range rings (range_RenderAlliedIntel): merge allied Radar, Sonar, Omni, and CounterIntel into overlays.
+do
+    local command = 'range_RenderAlliedIntel'
+    local function Supported()
+        local kind = type(ConTextMatches)
+        if kind ~= 'function' and kind ~= 'cfunction' then
+            return false
+        end
+        local ok, matches = pcall(ConTextMatches, command)
+        if not ok or type(matches) ~= 'table' then
+            return false
+        end
+        for _, name in ipairs(matches) do
+            if name == command then
+                return true
+            end
+        end
+        return false
+    end
+
+    local gameplay = options and options.gameplay
+    if Supported() and gameplay and gameplay.items and not HasOptionKey(gameplay.items, 'allied_intel_ranges') then
+        local entry = {
+            title = "Allied Intel Range Rings",
+            key = 'allied_intel_ranges',
+            type = 'toggle',
+            default = 1,
+            tip = "Include allied Radar, Sonar, Omni, and Counter-Intel rings in range overlays (buildings only or all units).",
+            set = function(key, value, startup)
+                if value ~= 0 and value ~= 1 and value ~= 2 then
+                    value = 1
+                end
+                ConExecute("range_RenderAlliedIntel " .. tostring(value))
+            end,
+            custom = {
+                states = {
+                    { text = "<LOC _Off>", key = 0 },
+                    { text = "Buildings only", key = 1 },
+                    { text = "All units", key = 2 },
+                },
+            },
+        }
+
+        local position = table.getn(gameplay.items) + 1
+        for index, item in ipairs(gameplay.items) do
+            if item.key == 'queue_over_reclaim' then
+                position = index + 1
+                break
+            end
+        end
+        table.insert(gameplay.items, position, entry)
+    end
+end
+
 -- Queue editing from the game view (ui_QueueReorder, ui_QueueTakeFirstKeepsRest): client-only,
 -- sent as ordinary orders. Older executables have neither command, so neither option is shown.
 -- Queue editing is off unless the player turns it on, so the game plays like the original by default.
@@ -439,6 +493,12 @@ do
     local gameplay = options and options.gameplay
     if gameplay and gameplay.items then
         local entries = {}
+        if Supported('ui_AssistConstructionOrders') and not HasOptionKey(gameplay.items, 'assist_construction_orders') then
+            table.insert(entries, Toggle('ui_AssistConstructionOrders', 'assist_construction_orders',
+                "Assist Construction Orders",
+                "Allow engineers to assist queued or unbuilt building blueprints by right-clicking them directly, " ..
+                "or by issuing an explicit Repair order on the blueprint.", 0))
+        end
         if Supported('ui_QueueReorder') and not HasOptionKey(gameplay.items, 'queue_reorder') then
             table.insert(entries, Toggle('ui_QueueReorder', 'queue_reorder', "Queue Editing",
                 "Hold Shift and Alt and right-click a queued order to make the selected units do it first. " ..
@@ -450,6 +510,27 @@ do
                 "Queue Editing: Keep Earlier Orders",
                 "On: an order done first goes to the front and the units keep the orders that were before it. " ..
                 "Off: those units drop the orders that were before it.", 1))
+        end
+        if Supported('ui_ReclaimPropZoom') and not HasOptionKey(gameplay.items, 'reclaim_prop_zoom') then
+            table.insert(entries, {
+                title = "Reclaim Prop Selection Zoom",
+                key = 'reclaim_prop_zoom',
+                type = 'slider',
+                default = 150,
+                tip = "Camera zoom threshold below which props (trees, rocks, wrecks) can be picked for reclaim. Default: 150.",
+                set = function(key, value, startup)
+                    value = tonumber(value) or 150
+                    if value < 10 or value > 1000 then
+                        value = 150
+                    end
+                    ConExecute("ui_ReclaimPropZoom " .. tostring(value))
+                end,
+                custom = {
+                    min = 10,
+                    max = 1000,
+                    inc = 10,
+                },
+            })
         end
 
         local position = table.getn(gameplay.items) + 1

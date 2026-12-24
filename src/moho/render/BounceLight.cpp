@@ -18,6 +18,9 @@
 #include "moho/math/VMatrix4.h"
 #include "moho/render/BounceLightShader.h"
 #include "moho/render/BoundDepthSupport.h"
+#include "moho/render/DynamicLights.h"
+#include "moho/render/LightLayer.h"
+#include "moho/render/LightLayerShader.h"
 #include "moho/render/RayPointsShader.h"
 #include "moho/render/camera/GeomCamera3.h"
 
@@ -71,8 +74,44 @@ namespace moho
       float params[4];
       float params2[4];
       float rayGrid[4]; // ren_RayPoints: only the programs of the coarser grid declare it
+      float lamps[4];   // ren_LightLayer: only the layer's program declares it
     };
-    static_assert(sizeof(BounceConstants) == 224, "BounceConstants matches the shader's cbuffer");
+    static_assert(sizeof(BounceConstants) == 240, "BounceConstants matches the shader's cbuffer");
+
+    [[nodiscard]] BounceConstants ConstantsFor(
+      const GeomCamera3& camera,
+      const RayPointGrid& grid,
+      const float waterLevel,
+      const int x,
+      const int y,
+      const int width,
+      const int height
+    )
+    {
+      BounceConstants constants{};
+      constants.inverseViewProjection = EyeRelativeInverseViewProjection(camera);
+      constants.viewProjection = camera.viewProjection;
+      constants.viewRect[0] = static_cast<float>(x);
+      constants.viewRect[1] = static_cast<float>(y);
+      constants.viewRect[2] = static_cast<float>(width);
+      constants.viewRect[3] = static_cast<float>(height);
+      constants.bufferSize[0] = static_cast<float>(grid.across);
+      constants.bufferSize[1] = static_cast<float>(grid.down);
+      constants.bufferSize[2] = 1.0f / static_cast<float>(grid.across);
+      constants.bufferSize[3] = 1.0f / static_cast<float>(grid.down);
+      constants.eye[0] = camera.inverseView.r[3].x;
+      constants.eye[1] = camera.inverseView.r[3].y;
+      constants.eye[2] = camera.inverseView.r[3].z;
+      constants.eye[3] = std::max(ren_RayBounceReach, 1.0f);
+      constants.params[0] = ren_RayBounceRadius;
+      constants.params[1] = ren_RayBounceStrength;
+      constants.params[2] = static_cast<float>(std::clamp(ren_RayBounceRays, 1, 16));
+      constants.params[3] = std::max(ren_RayAoLift, 0.0f);
+      constants.params2[0] = scfa::gal::effects::gRayShadows.vectors[7][1];
+      constants.params2[1] = waterLevel;
+      std::copy(std::begin(grid.shader), std::end(grid.shader), constants.rayGrid);
+      return constants;
+    }
 
   } // namespace
 
@@ -155,9 +194,29 @@ namespace moho
     return mPointCompute != nullptr && mPointComposite != nullptr;
   }
 
-  void BounceLight::Render(
+  bool BounceLight::JoinsLayer()
+  {
+    if (!IsActive() || ren_RayBounceRadius <= 0.0f || ren_RayBounceStrength <= 0.0f) {
+      return false;
+    }
+    if (!mLayerProgramTried) {
+      mLayerProgramTried = true;
+      const std::string source = std::string("#define SCFA_RAY_POINTS 1\n#define SCFA_LIGHT_LAYER 1\n") +
+        kRayPointsShaderHelpers + kLightLayerShaderHelpers + kBounceLightShaderSource;
+      scfa::gal::GpuProgramDesc compute{};
+      compute.name = "BounceLightLayer";
+      compute.source = source.c_str();
+      compute.sourceBytes = source.size();
+      compute.computeEntry = "BounceCS";
+      mLayerCompute = mDevice->CreateGpuProgram(compute);
+    }
+    return mLayerCompute != nullptr;
+  }
+
+  bool BounceLight::RenderInLayer(
     const GeomCamera3& camera,
     scfa::gal::RenderTarget& frame,
+    const bool frameIsCopy,
     const float waterLevel,
     const int x,
     const int y,
@@ -165,6 +224,51 @@ namespace moho
     const int height
   )
   {
+    LightLayer& layer = LightLayer::Get();
+    if (!layer.BounceCame()) {
+      return false;
+    }
+    const bool lampsLit = frameIsCopy && DynamicLights::Get().RenderInLayer(camera, x, y, width, height);
+    if (!lampsLit && !layer.HoldsAmbient()) {
+      layer.Release();
+      return false;
+    }
+    mTerms.Rest();
+    mPointTerms.Rest();
+    BounceConstants constants = ConstantsFor(camera, layer.Grid(), waterLevel, x, y, width, height);
+    DynamicLights::OverLimits(constants.lamps);
+    scfa::gal::GpuDispatch dispatch{};
+    dispatch.program = mLayerCompute.get();
+    dispatch.bindings.constants = &constants;
+    dispatch.bindings.constantBytes = sizeof(constants);
+    dispatch.bindings.writeBuffers[0] = layer.Points();
+    dispatch.bindings.targets[0] = &frame;
+    dispatch.bindings.readBoundDepth = true;
+    dispatch.groupsX = (layer.Grid().across + 7U) / 8U;
+    dispatch.groupsY = (layer.Grid().down + 7U) / 8U;
+    {
+      const scfa::gal::RenderProfileScope scope("BounceKernel");
+      mDevice->DispatchGpuProgram(dispatch);
+    }
+    layer.Draw(camera, x, y, width, height, lampsLit ? &frame : nullptr);
+    return true;
+  }
+
+  void BounceLight::Render(
+    const GeomCamera3& camera,
+    scfa::gal::RenderTarget& frame,
+    const bool frameIsCopy,
+    const float waterLevel,
+    const int x,
+    const int y,
+    const int width,
+    const int height
+  )
+  {
+    // Added in our engine implementation (ren_LightLayer): with the light of the calls before it, one pass draws all.
+    if (mSupported && RenderInLayer(camera, frame, frameIsCopy, waterLevel, x, y, width, height)) {
+      return;
+    }
     if (!mSupported || width < 8 || height < 8 || ren_RayBounceRadius <= 0.0f || ren_RayBounceStrength <= 0.0f) {
       return;
     }
@@ -191,30 +295,7 @@ namespace moho
       return;
     }
 
-    BounceConstants constants{};
-    constants.inverseViewProjection = EyeRelativeInverseViewProjection(camera);
-    constants.viewProjection = camera.viewProjection;
-    constants.viewRect[0] = static_cast<float>(x);
-    constants.viewRect[1] = static_cast<float>(y);
-    constants.viewRect[2] = static_cast<float>(width);
-    constants.viewRect[3] = static_cast<float>(height);
-    constants.bufferSize[0] = static_cast<float>(samplesAcross);
-    constants.bufferSize[1] = static_cast<float>(samplesDown);
-    constants.bufferSize[2] = 1.0f / static_cast<float>(samplesAcross);
-    constants.bufferSize[3] = 1.0f / static_cast<float>(samplesDown);
-    constants.eye[0] = camera.inverseView.r[3].x;
-    constants.eye[1] = camera.inverseView.r[3].y;
-    constants.eye[2] = camera.inverseView.r[3].z;
-    constants.eye[3] = std::max(ren_RayBounceReach, 1.0f);
-    constants.params[0] = ren_RayBounceRadius;
-    constants.params[1] = ren_RayBounceStrength;
-    constants.params[2] = static_cast<float>(std::clamp(ren_RayBounceRays, 1, 16));
-    constants.params[3] = std::max(ren_RayAoLift, 0.0f);
-    constants.params2[0] = scfa::gal::effects::gRayShadows.vectors[7][1];
-    constants.params2[1] = waterLevel;
-    if (coarse) {
-      std::copy(std::begin(grid.shader), std::end(grid.shader), constants.rayGrid);
-    }
+    const BounceConstants constants = ConstantsFor(camera, grid, waterLevel, x, y, width, height);
 
     scfa::gal::GpuDispatch dispatch{};
     dispatch.program = coarse ? mPointCompute.get() : mCompute.get();

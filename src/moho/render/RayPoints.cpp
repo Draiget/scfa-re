@@ -59,8 +59,12 @@ namespace moho
     }
     grid.across = RayPointsAlong(across, grid.step);
     grid.down = RayPointsAlong(down, grid.step);
+    grid.shader[0] = static_cast<float>(grid.step);
+    // Half the view's height spans one unit of the projection's y scale.
+    grid.shader[3] =
+      static_cast<float>(grid.step) * 2.0f / std::max(camera.projection.r[1].y * static_cast<float>(height), 1.0f);
     if (!grid.Coarse()) {
-      return grid;
+      return grid; // each block's first pixel
     }
     // The middle of the block. A moving grid takes its four quarters instead, corner to corner first: at every 4th
     // pixel they are the points every 2nd pixel has.
@@ -75,12 +79,8 @@ namespace moho
       place[0] = (turn == 1U || turn == 2U) ? half : 0U;
       place[1] = (turn == 1U || turn == 3U) ? half : 0U;
     }
-    grid.shader[0] = static_cast<float>(grid.step);
     grid.shader[1] = static_cast<float>(place[0]);
     grid.shader[2] = static_cast<float>(place[1]);
-    // Half the view's height spans one unit of the projection's y scale.
-    grid.shader[3] =
-      static_cast<float>(grid.step) * 2.0f / std::max(camera.projection.r[1].y * static_cast<float>(height), 1.0f);
     return grid;
   }
 

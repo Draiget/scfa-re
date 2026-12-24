@@ -591,6 +591,10 @@ namespace
     EXPECT_EQ(Str("return closed"), "its own way: second first ");
     EXPECT_FALSE(Bool("return CloseNewest()"));
     EXPECT_EQ(Num("return OpenModals()"), 0.0);
+    // one that fades out is closed already
+    Run("root = Control() Open('leaving') root.scfaLeaving = true");
+    EXPECT_EQ(Num("return OpenModals()"), 0.0);
+    EXPECT_FALSE(Bool("return CloseNewest()"));
   }
 
   TEST_F(

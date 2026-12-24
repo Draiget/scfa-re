@@ -492,7 +492,8 @@ add_test(NAME vulkan_limits COMMAND scfa_vulkan_limits_tests)
 # How the Vulkan backend's passes begin (VulkanPassClear.h, VulkanAttachmentBarrier.h), as Windows runs it (tests/vulkan):
 # header-only, on the Vulkan headers alone.
 add_executable(scfa_vulkan_attachment_tests EXCLUDE_FROM_ALL
-  "${PROJECT_SOURCE_DIR}/tests/vulkan/AttachmentBarrierTests.cpp" "${PROJECT_SOURCE_DIR}/tests/vulkan/PassClearTests.cpp")
+  "${PROJECT_SOURCE_DIR}/tests/vulkan/AttachmentBarrierTests.cpp" "${PROJECT_SOURCE_DIR}/tests/vulkan/PassClearTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/vulkan/WorkOrderTests.cpp")
 target_include_directories(scfa_vulkan_attachment_tests PRIVATE
   "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/vulkan/include")
 target_link_libraries(scfa_vulkan_attachment_tests PRIVATE gtest_main)
@@ -597,6 +598,13 @@ target_link_libraries(scfa_build_placement_tests PRIVATE
 set_target_properties(scfa_build_placement_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME build_placement COMMAND scfa_build_placement_tests)
 set_tests_properties(build_placement PROPERTIES LABELS "Sim")
+# Allied intel range-ring profile classification and unit-mode filtering (moho/render/RangeRenderer.h).
+add_executable(scfa_allied_range_filter_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/render/AlliedRangeFilterTests.cpp")
+target_include_directories(scfa_allied_range_filter_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_allied_range_filter_tests PRIVATE
+  scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
+target_link_options(scfa_allied_range_filter_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
+add_test(NAME allied_range_filter COMMAND scfa_allied_range_filter_tests)
 # Script sound handles whose cue has finished (tests/audio, as Windows runs it in scfa_audio_tests): the
 # client's sound manager, so CI's Linux job runs it.
 add_executable(scfa_script_sound_reap_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/audio/ScriptSoundReapTests.cpp")
