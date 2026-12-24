@@ -2,7 +2,7 @@
 
 # Switches: graphics
 
-279 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
+280 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
 
 ## Water (27)
 
@@ -187,7 +187,7 @@
 | `ren_WreckGlow` | Pools of melted metal run down a fresh wreck's hull and cool from orange to dark in about nine seconds of game time<br><sub>Default: 0 · At start: `/con`, and Options > Video > Glowing wrecks (on in the Ultra preset) · Applies: live</sub> |
 | `ren_WreckGround` | With `ren_WreckGlow`, on Direct3D 12 and Vulkan: scorched ground under each wreck, melted flecks in it while the wreck is hot, and up to 32 torn pieces of metal round it, each at most 0.2 units long either way<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 
-## Particles and effects (19)
+## Particles and effects (20)
 
 | Switch | What it does |
 |---|---|
@@ -200,6 +200,7 @@
 | `ren_LowPowerGpu` | Whether the engine treats the graphics card as a weak one: -1 decides from the device (an integrated GPU, by Direct3D 12's UMA architecture, Direct3D 11.3's unified memory or Vulkan's device type, or less than 2.5 GiB ...<br><sub>Default: -1 · At start: `/lowpowergpu 0\|1` (`/con` comes too late: the card is classed before the first frame) · Applies: once, when the render features are first asked for after the device starts</sub> |
 | `ren_ParticleBatch` | Each particle bucket (one texture and blend) drawn as one instanced draw instead of one per pooled 200-particle buffer<br><sub>Default: −1 (auto: on with Direct3D 12 and Vulkan on a discrete card, and on Android) · At start: `/con` · Applies: live</sub> |
 | `ren_ParticleDiscard` | Direct3D 11, 12 and Vulkan: ADD, ALPHABLEND and PREMODALPHA particle texels fainter than this (alpha, or the brightest channel for PREMODALPHA; 0 to 1) are discarded instead of blended, which saves the fill of the empty ...<br><sub>Default: -1 (auto) · At start: `/con` · Applies: live</sub> |
+| `ren_ParticleFours` | The gathered particles (`ren_ParticleBatch`) drawn with four of them to an instance instead of one: the same particles in the same order, 0 pixels different<br><sub>Default: −1 (auto: on with Vulkan on Android) · At start: `/con` · Applies: live</sub> |
 | `ren_ParticleKeyShortcut` | Particles reuse the cached render bucket when their key would match, without building the key<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_ParticleLinearUpload` | Positive values (the default) enable linear consumption of pending particles<br><sub>Default: 1 · At start: `/con` · Applies: next upload call</sub> |
 | `ren_ParticleLowRes` | Direct3D 11, 12 and Vulkan: particle quads of `ren_ParticleLowResSize` pixels and more (explosions, smoke, fire) are drawn into a half (1) or quarter (2) resolution target with the hardware depth test and composited ...<br><sub>Default: 1 (Half) · At start: `/con`, Options > Video > Large Particle Quality · Applies: live</sub> |

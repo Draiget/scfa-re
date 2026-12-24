@@ -349,7 +349,7 @@ namespace moho
    * `_REFRACT` suffix.
    */
   void SParticleRenderBucket::SelectTechnique(
-    const bool lowResolution
+    const ParticleTechnique version
   ) const
   {
     const std::int32_t drag = dragEnabled ? 1 : 0;
@@ -363,8 +363,10 @@ namespace moho
 
     std::string techniqueName(tag.data(), tag.size());
     techniqueName += ResolveParticleTechniqueSuffix(blendMode, true, kParticleSelectTechniqueWithDragAssertLine);
-    if (lowResolution) {
+    if (version == ParticleTechnique::LowResolution) {
       techniqueName += "_LR";
+    } else if (version == ParticleTechnique::Fours) {
+      techniqueName += "_X4";
     }
 
     CD3DDevice* const device = D3D_GetDevice();

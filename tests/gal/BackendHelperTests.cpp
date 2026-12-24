@@ -4,8 +4,8 @@
 // diagnostic switches (backends/common/BackendErrors.h), the guarded lock copy
 // (backends/common/LockShadow.h), the recent-pipeline table (backends/common/PipelineMemo.h), the
 // driver version text (backends/common/RuntimeInfo.h), the float16 conversion (HalfFloat.h, IEEE
-// 754 binary16 with the D3DX rounding its header states), the gal string helpers (StringUtils.h)
-// and the D3D9 state cache (StateCache.h).
+// 754 binary16 with the D3DX rounding its header states), the gal string helpers (StringUtils.h),
+// the D3D9 state cache (StateCache.h) and the vertex layout of four particles (backends/d3d11/D3D11VertexLayouts.h).
 
 #include <gtest/gtest.h>
 #include "platform/EnvNames.h"
@@ -19,6 +19,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <limits>
+#include <span>
 #include <string>
 
 #include "scfa/gal/Device.hpp"
@@ -30,7 +31,9 @@
 #include "scfa/gal/backends/common/LockShadow.h"
 #include "scfa/gal/backends/common/PipelineMemo.h"
 #include "scfa/gal/backends/common/RuntimeInfo.h"
+#include "scfa/gal/backends/d3d11/D3D11VertexLayouts.h"
 #include "legacy/containers/String.h"
+#include "moho/render/SParticleBuffer.h"
 
 namespace backend = scfa::gal::backend;
 
@@ -395,4 +398,27 @@ TEST(
   scfa::gal::StateCache<_D3DSAMPLERSTATETYPE, unsigned int> sampler;
   EXPECT_TRUE(sampler.Update(D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP));
   EXPECT_FALSE(sampler.Update(D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP));
+}
+
+TEST(
+  GalVertexLayouts,
+  FourParticlesAreFourRecordsInARow
+)
+{
+  constexpr std::uint32_t kRecord = sizeof(moho::ParticleBuffer::Instanced);
+  constexpr std::uint32_t kParts[6] = {0U, 16U, 32U, 48U, 64U, kRecord - 16U}; // as WorldVSFour takes them apart
+  const std::span<const D3D11_INPUT_ELEMENT_DESC> four =
+    scfa::gal::d3d11::VertexLayoutElements(moho::kFourParticlesVertexFormat);
+  ASSERT_EQ(four.size(), 25U);
+  EXPECT_EQ(four[0].InputSlot, 0U);
+  EXPECT_EQ(four[0].Format, DXGI_FORMAT_R32G32B32_FLOAT);
+  for (std::uint32_t input = 0U; input < 24U; ++input) {
+    const D3D11_INPUT_ELEMENT_DESC& element = four[input + 1U];
+    EXPECT_STREQ(element.SemanticName, "TEXCOORD");
+    EXPECT_EQ(element.SemanticIndex, input);
+    EXPECT_EQ(element.Format, DXGI_FORMAT_R32G32B32A32_FLOAT);
+    EXPECT_EQ(element.InputSlot, 1U);
+    EXPECT_EQ(element.InputSlotClass, D3D11_INPUT_PER_INSTANCE_DATA);
+    EXPECT_EQ(element.AlignedByteOffset, input / 6U * kRecord + kParts[input % 6U]);
+  }
 }

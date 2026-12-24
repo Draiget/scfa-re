@@ -42,6 +42,16 @@ namespace moho
   using TrailSegmentPool = fa::set<STrailSegmentBuffer*>;
 
   /**
+   * Added in our engine implementation: which of a particle technique's versions draws the bucket.
+   */
+  enum class ParticleTechnique : std::uint8_t
+  {
+    Plain,
+    LowResolution, // `_LR`: into the low-resolution target
+    Fours,         // `_X4`: four particles to an instance
+  };
+
+  /**
    * One world-particle render bucket: everything that decides how a particle is
    * drawn (drag, both textures, technique tag, blend and z modes), the particles
    * waiting to be uploaded, and the work items currently drawing them.
@@ -52,7 +62,7 @@ namespace moho
      * Publishes this bucket's drag flag and two textures to their shader variables, then selects `tag` + the blend-mode
      * suffix as the active technique.
      */
-    void SelectTechnique(bool lowResolution = false) const;
+    void SelectTechnique(ParticleTechnique version) const;
 
     bool dragEnabled = false; // SWorldParticle::mDragEnabled
     CParticleTexture::TextureResourceHandle texture0;
@@ -161,6 +171,12 @@ namespace moho
    * Added in our engine implementation: whether buckets are drawn gathered (`ren_ParticleBatch`).
    */
   [[nodiscard]] bool ParticleBatchActive();
+
+  /**
+   * Added in our engine implementation: whether gathered buckets are drawn with four particles to an instance
+   * (`ren_ParticleFours`), as far as the effect has the techniques for it (`ParticleFoursReady`).
+   */
+  [[nodiscard]] bool ParticleFoursWanted();
 
   /**
    * Added in our engine implementation (`ren_ParticleBatch`): `PrepareParticleBucket`, for a bucket about to be drawn;

@@ -76,6 +76,9 @@ namespace moho
      * discard set above 0, or the low-resolution path on a viewport that can take it. */
     [[nodiscard]] bool PatchWanted();
 
+    /** Whether particle.fx should be built with the techniques of `ren_ParticleFours`. */
+    [[nodiscard]] bool FoursWanted();
+
     /** Each frame. */
     bool ApplyLive();
 

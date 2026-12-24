@@ -399,7 +399,9 @@ namespace moho
     // second, smaller view does not drop the patch and a resize to a big window takes it again.
     bool sViewportMeasured = false;
     std::uint64_t sBigViewportUntil = 0U;
-    bool sBuiltWanted = false; // what the particle effect in use was built for (the last answer of PatchWanted)
+    // What the particle effect in use was built for: the last answers of PatchWanted and FoursWanted.
+    bool sBuiltWanted = false;
+    bool sBuiltFours = false;
 
     [[nodiscard]] bool ViewportCanTakeLowRes()
     {
@@ -784,10 +786,17 @@ namespace moho
       return wanted;
     }
 
+    bool FoursWanted()
+    {
+      sBuiltFours = ParticleFoursWanted();
+      return sBuiltFours;
+    }
+
     bool ApplyLive()
     {
       const bool wanted = PatchWantedNow();
-      if (wanted == sBuiltWanted) {
+      const bool fours = ParticleFoursWanted(); // turned off, their techniques may stay: nothing selects them
+      if (wanted == sBuiltWanted && (!fours || sBuiltFours)) {
         return false;
       }
       scfa::gal::Device* const galDevice = scfa::gal::Device::GetInstance();
@@ -798,6 +807,7 @@ namespace moho
         return false;
       }
       sBuiltWanted = wanted; // set first: a failed rebuild must not repeat every frame
+      sBuiltFours = fours;
       const auto started = std::chrono::steady_clock::now();
       const bool rebuilt = static_cast<CD3DDeviceResources*>(resources)->ReloadEffectNamed("particle");
       scfa::Logf(

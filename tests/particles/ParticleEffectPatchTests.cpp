@@ -238,6 +238,46 @@ TEST(
   EXPECT_EQ(again, text);
 }
 
+// `ren_ParticleFours`: a twin that draws four particles to an instance for every technique of the two vertex shaders.
+TEST(
+  ParticleEffectPatch,
+  FoursTwinEveryWorldTechnique
+)
+{
+  const std::string original = kMinimal;
+  const std::size_t techniques = Count(original, "\ntechnique ");
+  std::string text = original;
+  EXPECT_EQ(moho::AddParticleFours(text), static_cast<int>(techniques));
+  EXPECT_TRUE(text.starts_with(original)); // what was there stays as it was
+  EXPECT_EQ(Braces(text), Braces(original));
+  EXPECT_EQ(Count(text, "_X4\n{"), techniques);
+  EXPECT_EQ(Count(text, "compile vs_1_1 WorldVSFour(") + Count(text, "compile vs_1_1 WorldVSAlignFour("), techniques);
+  // A twin differs from its technique in the vertex shader's name only.
+  const std::string body = original.substr(original.find("technique TRamp_PREMODALPHA\n"));
+  std::string twin = body.substr(0U, body.find("\n}\n") + 3U);
+  twin.replace(twin.find("TRamp_PREMODALPHA"), 17U, "TRamp_PREMODALPHA_X4");
+  twin.replace(twin.find("WorldVS("), 8U, "WorldVSFour(");
+  EXPECT_TRUE(text.contains(twin));
+  // Every one of the 24 inputs is declared once and read once in each of the two shaders.
+  for (const char particle : {'A', 'B', 'C', 'D'}) {
+    for (int part = 0; part < 6; ++part) {
+      EXPECT_EQ(Count(text, std::string("in") + particle + std::to_string(part)), 4U);
+    }
+  }
+
+  // With the low-resolution patch the twins take its pixel shaders; its own twins get none.
+  std::string both = original;
+  ASSERT_TRUE(moho::PatchParticleEffect(both).patched);
+  EXPECT_EQ(moho::AddParticleFours(both), static_cast<int>(techniques));
+  EXPECT_EQ(Count(both, "_LR_X4"), 0U);
+  EXPECT_EQ(Count(both.substr(both.find("WorldVSFour(")), "WorldPSSoft()"), Count(both, "WorldPSSoft();") / 2U);
+
+  std::string other = "technique T\n{\n\tpass P0 { VertexShader = compile vs_1_1 OtherVS(); }\n}\n";
+  const std::string untouched = other;
+  EXPECT_EQ(moho::AddParticleFours(other), 0);
+  EXPECT_EQ(other, untouched);
+}
+
 TEST(
   ParticleEffectPatch,
   StockParticleFx
@@ -268,4 +308,7 @@ TEST(
   EXPECT_TRUE(Count(text, "WorldPSFaintPremod()") == 4U);
   EXPECT_TRUE(Braces(text) == Braces(original));
   EXPECT_TRUE(Count(text, "_LR\n") + Count(text, "_LR\r\n") == 24U);
+  // The 8 tags above in all six blends, and TLight in five.
+  EXPECT_EQ(moho::AddParticleFours(text), 53);
+  EXPECT_EQ(Braces(text), Braces(original));
 }
