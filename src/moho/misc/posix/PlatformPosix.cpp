@@ -30,7 +30,6 @@
 // Declared in WinApp.h; the client's TUs set them (none on Linux).
 moho::OkBoxPresenterHook moho::sOkBoxPresenter = nullptr;
 moho::AppExitMainLoopHook moho::sAppExitMainLoop = nullptr;
-moho::AppPumpEventsHook moho::sAppPumpEvents = nullptr;
 moho::AppPumpStepHook moho::sAppPumpStep = nullptr;
 
 namespace

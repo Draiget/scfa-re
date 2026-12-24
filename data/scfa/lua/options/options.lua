@@ -625,8 +625,8 @@ do
     end
 end
 
--- Fast scaling (ren_RenderScaleFast), on Android: with Render resolution on Automatic, one pass brings the world to the
--- screen in place of the upscale, sharpening, FXAA and Post passes. On until the player turns it off.
+-- Fast scaling (ren_RenderScaleFast), on Android: with Render resolution on Automatic or below 100 %, one pass brings the
+-- world to the screen in place of the upscale, sharpening, FXAA and Post passes. On until the player turns it off.
 do
     local function Supported(command)
         -- The engine's Lua reports C functions as 'cfunction'.
@@ -654,10 +654,10 @@ do
             follows = 'render_scale',
             type = 'toggle',
             default = 1,
-            tip = 'With Render resolution on Automatic: one pass brings the world to the screen in place of the '
-                .. 'upscale, its sharpening and FXAA, much faster on a large screen such as a tablet\'s. The picture '
-                .. 'is a little softer and FXAA is left out; the interface stays sharp. SMAA, temporal anti-aliasing, '
-                .. 'colour grading or Sharpening above Low keep the usual passes.',
+            tip = 'With Render resolution on Automatic or below 100 %: one pass brings the world to the screen in '
+                .. 'place of the upscale, its sharpening and FXAA, much faster on a large screen such as a tablet\'s. '
+                .. 'The picture is a little softer and FXAA is left out; the interface stays sharp. SMAA, temporal '
+                .. 'anti-aliasing, colour grading or Sharpening above Low keep the usual passes.',
             set = function(key, value, startup)
                 ConExecute('ren_RenderScaleFast ' .. (tonumber(value) == 1 and '1' or '0'))
             end,

@@ -523,7 +523,7 @@ function Build(launcher, page)
                 Theme.SetText(tile.name, unit.name)
                 local chosen = self.chosen == unit
                 Theme.SetColor(tile.name, chosen and C.accent or (tile.over and C.text or C.muted))
-                tile:SetColors(chosen and C.selected or (tile.over and C.raised or C.raised),
+                tile:SetColors(chosen and C.selected or (tile.over and Theme.HoverOn(C.raised) or C.raised),
                     chosen and C.accent or (tile.over and C.lineStrong or C.line))
             end
         end

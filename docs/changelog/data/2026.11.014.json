@@ -22,7 +22,10 @@
         },
         {
           "type": "fixed",
-          "text": "**Live game viewing and the FAF client link are steadier.** Watching a game live no longer goes out of step after a long script message, and the game no longer loses its link to the FAF client when the client sends it a long message (#479, by M3RT1N99)."
+          "text": "**Live game viewing and the FAF client link are steadier.** Watching a game live no longer goes out of step after a long script message, and the game no longer loses its link to the FAF client when the client sends it a long message (#479, by M3RT1N99).",
+          "commits": [
+            "fb99f9f02"
+          ]
         },
         {
           "type": "note",
@@ -35,7 +38,10 @@
       "entries": [
         {
           "type": "new",
-          "text": "**Detailed water on Direct3D 12 and Vulkan** at high graphics quality: rolling waves along the map's wind, a glittering sun path, sparkles near the camera, moving light patterns in clear shallow water, and a soft shoreline with a thin line of foam. Each map keeps its own water colours. It costs about 10 % more GPU time than FAF's water (measured on Seton's Clutch) and can be turned off in Options > Video > Detailed water."
+          "text": "**Detailed water on Direct3D 12 and Vulkan** at high graphics quality: rolling waves along the map's wind, a glittering sun path, sparkles near the camera, moving light patterns in clear shallow water, and a soft shoreline with a thin line of foam. Each map keeps its own water colours. It costs about 10 % more GPU time than FAF's water (measured on Seton's Clutch) and can be turned off in Options > Video > Detailed water.",
+          "commits": [
+            "edfd01f80"
+          ]
         }
       ]
     },
@@ -44,19 +50,31 @@
       "entries": [
         {
           "type": "fixed",
-          "text": "Zooming with the mouse wheel no longer makes the cursor flicker to the Windows arrow."
+          "text": "Zooming with the mouse wheel no longer makes the cursor flicker to the Windows arrow.",
+          "commits": [
+            "6c237877e"
+          ]
         },
         {
           "type": "fixed",
-          "text": "An open log window no longer uses a whole CPU core. At the main menu with a large log window the game used 117 % of a core before and about 28 % now (24 % with no log window)."
+          "text": "An open log window no longer uses a whole CPU core. At the main menu with a large log window the game used 117 % of a core before and about 28 % now (24 % with no log window).",
+          "commits": [
+            "32c6dce70"
+          ]
         },
         {
           "type": "fixed",
-          "text": "Clicking two neighbouring map names quickly now shows the second map instead of picking it: a double click now has to land within a few pixels, as in Windows, not 32 pixels apart (#478)."
+          "text": "Clicking two neighbouring map names quickly now shows the second map instead of picking it: a double click now has to land within a few pixels, as in Windows, not 32 pixels apart (#478).",
+          "commits": [
+            "1e22fcff5"
+          ]
         },
         {
           "type": "fixed",
-          "text": "After a desync pauses a replay, the pause button now shows the replay as paused and resumes it on the first click (#477)."
+          "text": "After a desync pauses a replay, the pause button now shows the replay as paused and resumes it on the first click (#477).",
+          "commits": [
+            "f8edc45f6"
+          ]
         }
       ]
     },
