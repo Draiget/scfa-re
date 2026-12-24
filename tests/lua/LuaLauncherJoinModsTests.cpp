@@ -29,7 +29,7 @@ namespace
           ['/lua/mods.lua'] = mods,
           ['/scfa/modules/lua/ui/launcher/joinobserve.lua'] = {
             Uid = function() return wish end, Pending = function() return wish ~= nil end,
-            Clear = function() wish = nil end },
+            Request = function(uid) wish = uid end, Clear = function() wish = nil end },
           ['/scfa/modules/lua/ui/core/ui.lua'] = {
             -- A dialog's buttons by their labels, its text and its list as they stand.
             Dialog = function(root, spec)
@@ -82,6 +82,7 @@ namespace
           return 2
         end
         function FafLibrary_Job() return job end
+        function FafLibrary_StopJob(id) stopped = id end
         function ForkThread(work) thread = coroutine.create(work) assert(coroutine.resume(thread)) end
         function WaitSeconds() coroutine.yield() end
       )LUA");
@@ -180,7 +181,7 @@ namespace
 
   TEST_F(
     LuaLauncherJoinMods,
-    LeavingWhileAModComesJoinsNothingAndStartsNoOther
+    LeavingWhileAModComesStopsItAndJoinsNothing
   )
   {
     Run(R"(
@@ -196,9 +197,44 @@ namespace
     )");
     EXPECT_EQ(Str("return dialog.nodes.text.text"), "Getting the sim mods from FAF (1 of 2)...");
     EXPECT_EQ(Str("return Rows()"), "Mod a: 40 %, Mod b: not installed");
-    Run("buttons.Cancel() assert(coroutine.resume(thread)) working = nil assert(coroutine.resume(thread))");
+    EXPECT_TRUE(Bool("return stopped == nil"));
+    Run("buttons.Cancel() assert(coroutine.resume(thread))");
+    EXPECT_EQ(Num("return stopped"), 2) << "a mod is code: one the player no longer wants isn't installed";
+    Run("working = nil assert(coroutine.resume(thread))");
     EXPECT_EQ(Str("return got .. joined"), "a ");
     EXPECT_EQ(Str("return asked"), "a ");
     EXPECT_EQ(Str("return coroutine.status(thread)"), "dead");
+  }
+
+  TEST_F(
+    LuaLauncherJoinMods,
+    AnObserverStaysOneHoweverLongTheModsTake
+  )
+  {
+    // The wish to observe runs out after a while (joinobserve.lua): the join after the mods asks for it again.
+    Run("wish = '1' launcher:Join(Game('a')) wish = nil buttons['Get them and join']()");
+    EXPECT_EQ(Str("return joined"), "1/nil ");
+    EXPECT_EQ(Str("return tostring(wish)"), "1");
+    Run("wish = nil launcher:Join(Game('b')) buttons['Get them and join']()");
+    EXPECT_TRUE(Bool("return wish == nil")) << "a player stays a player";
+  }
+
+  TEST_F(
+    LuaLauncherJoinMods,
+    AJoinAfterARestartWaitsForFafsListOfGames
+  )
+  {
+    Run(R"(
+      function GetSystemTimeSeconds() return 0 end
+      ready = false
+      function FafOnline_GameListReady() return ready end
+      launcher.resume, launcher.resumeSince = { kind = 'join', uid = '7', mod = 'faf' }, 0
+      status = { signIn = 'signedin', lobby = 'signedin' }
+      launcher:Resume(status)
+    )");
+    EXPECT_TRUE(Bool("return launcher.resume and joined == '' and dialogs == nil"));
+    Run("ready = true launcher:Resume(status)");
+    EXPECT_EQ(Str("return Rows()"), "Lost Mod: not installed") << "asked, as the game's mods are known now";
+    EXPECT_FALSE(Bool("return launcher.resume"));
   }
 } // namespace

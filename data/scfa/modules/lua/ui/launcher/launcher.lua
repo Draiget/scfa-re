@@ -2658,6 +2658,10 @@ function Launcher:Resume(status)
     if status.lobby ~= 'signedin' or status.match == 'preparing' or status.match == 'running' then
         return
     end
+    -- The game's sim mods are in FAF's list (AskForMods), which comes some frames after the sign-in.
+    if resume.kind == 'join' and PendingGameList(status) then
+        return
+    end
     self.resume = false
     if resume.kind == 'host' then
         resume.kind = nil
@@ -3428,7 +3432,7 @@ end
 
 --- One version of a mod from FAF's mod vault, by its uid, installed where the game sees it at once: true, else false
 --- and why. For a thread, as it waits for the vault and the download. `active` (optional) says whether it is still
---- wanted, asked before the download. `forGame`: only a replay needs it, so on Android it goes into the app's cache, where
+--- wanted: the download of one that isn't is stopped. `forGame`: only a replay needs it, so on Android it goes into the app's cache, where
 --- the replay takes it from as it starts (Launcher:StartReplay), and the next one that needs it. `each` (optional) gets
 --- the download's states.
 function Launcher:FetchMod(uid, active, forGame, each)
@@ -3446,7 +3450,13 @@ function Launcher:FetchMod(uid, active, forGame, each)
         return false, why or (state and state.state == 'failed' and state.message) or T("not in FAF's mod vault")
     end
     local job, err = FafLibrary_InstallMod({ url = url, uid = uid, forGame = forGame })
-    state = job and MapFetch.Wait(job, each)
+    state = job and MapFetch.Wait(job, function(now)
+        if active and not active() then
+            FafLibrary_StopJob(job)
+        elseif each then
+            each(now)
+        end
+    end)
     if not state or state.state ~= 'done' then
         return false, err or (state and state.message)
     end
@@ -3474,11 +3484,15 @@ function Launcher:AskForMods(game, password)
     end
     LOG('LAUNCHER: game ' .. tostring(game.uid) .. ' runs sim mods not on this computer: ' .. table.concat(names, ', '))
     local cover, dialog
+    local observe = JoinObserve.Uid() == game.uid
     local function Open()
         return current == self and not IsDestroyed(cover)
     end
     local function Join()
         dialog:Close()
+        if observe then
+            JoinObserve.Request(game.uid) -- the wish may have run out while the mods came
+        end
         self:Join(game, password, true)
     end
     local function Cancel()
