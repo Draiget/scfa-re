@@ -2,7 +2,45 @@
 
 # Lua: `ScfaPhoneShare_` functions
 
-4 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+7 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+
+## ScfaPhoneShare_ApkState
+
+```lua
+table ScfaPhoneShare_ApkState()
+```
+
+*Interface · since next release · [source](../../../src/moho/app/LauncherPhoneShare.cpp)*
+
+{state, path, name, source, error, received, total}.
+
+**Returns**
+
+1. `table`: `state` (`'idle'`, `'checking'`, `'downloading'`, `'ready'`, `'cancelled'` or `'error'`), the file's `path` and `name`, its `source` (`'local'`, `'cache'` or `'github'`), the `error` text, and the bytes `received` of `total` while it downloads
+
+## ScfaPhoneShare_CancelApk
+
+```lua
+ScfaPhoneShare_CancelApk()
+```
+
+*Interface · since next release · [source](../../../src/moho/app/LauncherPhoneShare.cpp)*
+
+Stops an active APK download, keeping the .part file for resume.
+
+## ScfaPhoneShare_PrepareApk
+
+```lua
+boolean ScfaPhoneShare_PrepareApk()
+```
+
+*Interface · since next release · [source](../../../src/moho/app/LauncherPhoneShare.cpp)*
+
+Finds a local/cached APK or downloads the latest release APK from GitHub.
+
+**Returns**
+
+1. `boolean`: true: the search for the Android app file runs in the background (a file beside the game, a checked earlier download, or the newest release on GitHub); `ScfaPhoneShare_ApkState` tells how far it is
 
 ## ScfaPhoneShare_Qr
 
@@ -39,16 +77,16 @@ end
 ## ScfaPhoneShare_Start
 
 ```lua
-boolean, table | string ScfaPhoneShare_Start( table uiMods, table folders )
+boolean, table | string ScfaPhoneShare_Start( table | string uiMods, table folders )
 ```
 
 *Interface · since 2026.12.004 · [source](../../../src/moho/app/LauncherPhoneShare.cpp)*
 
-Shares Forged Alliance's and FAF's game files with the Android app on this network (ScfaPhoneShare_State), and the mods in the mounted folders with their list; true and the mods it leaves out with why, or false and why not.
+Shares Forged Alliance's and FAF's game files with the Android app on this network (ScfaPhoneShare_State), and the mods in the mounted folders with their list; ScfaPhoneShare_Start('apk') shares only the ready APK. True and the mods it leaves out with why, or false and why not.
 
 **Arguments**
 
-1. `table` **uiMods**: the mods to share with their list
+1. `table | string` **uiMods**: the mods to share with their list; or the string `'apk'`, which shares only the ready Android app file
 2. `table` **folders**: the mounted folders the mods are in
 
 **Returns**
@@ -64,7 +102,7 @@ table ScfaPhoneShare_State()
 
 *Interface · since 2026.12.004 · [source](../../../src/moho/app/LauncherPhoneShare.cpp)*
 
-{running, stopped, port, pin, phone, sent, filesSent, total, files, announcing, addresses}.
+{running, apkOnly, stopped, port, pin, phone, sent, filesSent, total, files, hasApk, apkSize, apkSent, apkDownloaded, announcing, addresses}.
 
 **Returns**
 

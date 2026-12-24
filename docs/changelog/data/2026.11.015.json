@@ -107,7 +107,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "`snd_RetailSpatial` (on) and `/nosndretailspatial`, in `docs/SWITCHES.md`. The game log now says how many channels the sound output has and what the Windows speaker setting gives (`SND: output has N channels ..., the speaker setting M`), which tells which case a sound report is."
+          "text": "`snd_RetailSpatial` (on) and `/nosndretailspatial`, in `docs/reference/SWITCHES.md`. The game log now says how many channels the sound output has and what the Windows speaker setting gives (`SND: output has N channels ..., the speaker setting M`), which tells which case a sound report is."
         },
         {
           "type": "fixed",

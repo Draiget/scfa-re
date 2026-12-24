@@ -6,8 +6,8 @@
 
 #include "moho/render/lights/LightTexture.h"
 
-// A census of what the light feeds saw (docs/DYNAMIC_LIGHTS.md, "Census"): every distinct glowing-or-not thing that
-// reached a feed, how often, and whether it became a light or why it did not. Switched on by the console variable
+// A census of what the light feeds saw (docs/graphics/DYNAMIC_LIGHTS.md, "Census"): every distinct glowing-or-not thing
+// that reached a feed, how often, and whether it became a light or why it did not. Switched on by the console variable
 // ren_DynLightsCensus N (dump the table every N rendered frames); off it costs one integer test per call. The point is
 // to find what glows on screen but gets no light.
 namespace moho::lights

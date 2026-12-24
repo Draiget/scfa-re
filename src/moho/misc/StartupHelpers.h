@@ -495,7 +495,7 @@ namespace moho
 
   /**
    * Added in our engine implementation: whether CFG_GetArgOption answers `/gpgnet` from the real command line, the
-   * legacy launch through the FAF client's ICE adapter (docs/LEGACY_GPGNET.md). Set once by the startup check
+   * legacy launch through the FAF client's ICE adapter (docs/network/LEGACY_GPGNET.md). Set once by the startup check
    * (moho/app/OutsideLaunch.h); false until then.
    */
   void CFG_SetLegacyGpgNetAllowed(bool allowed);

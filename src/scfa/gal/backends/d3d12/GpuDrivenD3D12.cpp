@@ -365,6 +365,10 @@ namespace scfa::gal
     mGpuFeatures = kGpuFeatureVertexPulling | kGpuFeatureCompute | kGpuFeatureIndirectDraw | kGpuFeatureBufferCopy;
     // Hull and domain shaders are part of every feature level this device is created at (11_0 and up).
     mGpuFeatures |= kGpuFeatureTessellation;
+    D3D12_FEATURE_DATA_ARCHITECTURE architecture{};
+    mIntegratedGpu =
+      SUCCEEDED(mDevice->CheckFeatureSupport(D3D12_FEATURE_ARCHITECTURE, &architecture, sizeof(architecture))) &&
+      architecture.UMA != FALSE;
 
     // Timestamps: two per region (and two for the frame) in each of kProfileFrames frames.
     UINT64 frequency = 0U;
@@ -424,17 +428,20 @@ namespace scfa::gal
 
   std::uint32_t DeviceD3D12::GetGpuDrivenVerified() const
   {
-    // Each passed its parity checks on Direct3D 12 (docs/RENDERER_BACKENDS.md, GPU-driven paths):
+    // Each passed its parity checks on Direct3D 12 (docs/graphics/RENDERER_BACKENDS.md, GPU-driven paths):
     // SCFA_ICON_GPU_CHECK readback with selection changes (30k overview and view, 0 differ), a paused
     // same-process A/B against the path off (world, brackets, icons and minimap pixel-identical) and
     // the hovered-unit states against Direct3D 11; projectile icons by a paused A/B of the 2k air
-    // fight at zooms 160 and 400 (only the pause button and chat line differ). Not
-    // kGpuPathParticleBatch: the paused A/B still shows extra particle specks with it on, as on
-    // Direct3D 11.
+    // fight at zooms 160 and 400 (only the pause button and chat line differ).
+    // Gathered particle buckets (ren_ParticleBatch): a paused same-process A/B of a 160 against 160 battle at two
+    // heights (tests/featab/steps_pbpause.lua), no pixel differing outside two lines of interface text. On discrete
+    // cards only: where the card limits the frame they cost about 1 % of its time (GTX 1060), and an integrated
+    // GPU's frames are of that kind.
     // World shapes (ren_GpuShapes): a paused same-process A/B of FAF's shapes plus a 2,000-segment
     // UI_DrawLine stroke against the path off, pixel-identical outside two animated unit glows.
+    const std::uint32_t particleBatch = mIntegratedGpu ? 0U : kGpuPathParticleBatch;
     return kGpuPathStrategicIcons | kGpuPathIconClassify | kGpuPathFogOfWar | kGpuPathSelectBrackets |
-      kGpuPathProjectileIcons |
+      kGpuPathProjectileIcons | particleBatch |
       // MSDF text and the interface's quads: 0 pixels differ in a same-process A/B of a panel of text.
       kGpuPathWorldShapes | kGpuPathMsdfText | MsdfCookVerified();
   }

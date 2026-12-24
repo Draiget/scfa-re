@@ -84,6 +84,11 @@ namespace scfa::remote::client
     /** A shorter target waits this long before the depth goes down a beat. */
     static constexpr double kShrinkSeconds = 10.0;
     /**
+     * With two beats or more to give back, each goes after this long: the whole window of views says the depth is
+     * too long (a slow start of the game left it at its most for the first minute and a half).
+     */
+    static constexpr double kShrinkFastSeconds = 2.5;
+    /**
      * Beats of slack the depth keeps over the views' lateness: the display takes a beat on the frame after its tick
      * comes, and the clock's steering is never exact.
      */

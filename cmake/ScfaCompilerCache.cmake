@@ -3,7 +3,7 @@
 # Include this before the first target.
 #
 # What is saved, how it was measured and what guards it:
-# https://github.com/Draiget/scfa-re/blob/master/docs/SWITCHES.md#compiler-cache
+# https://github.com/Draiget/scfa-re/blob/master/docs/reference/SWITCHES.md#compiler-cache
 option(SCFA_COMPILER_CACHE "Take objects that were compiled before from ccache, when it is installed" OFF)
 
 # An object names its sources from the checkout on, what the build itself makes from the build folder on, and no time.
@@ -111,7 +111,7 @@ list(JOIN _scfa_compared_files ":" _scfa_compared_files)
 #     ScfaPreprocess.sh  another text: ccache compares the digest that this prints
 #     -fpch-preprocess (below)  another definition on the command line
 #     -frewrite-includes (below)  code that has moved, with its old columns in the debug information
-#   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/SWITCHES.md#compiler-cache
+#   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/reference/SWITCHES.md#compiler-cache
 #   Guard: https://github.com/Draiget/scfa-re/blob/master/tests/launch/CompilerCacheRules.cpp
 #   To change it: repeat the comparison of the objects that the page describes, then change the guard with it.
 set(_scfa_hash_dir "")
@@ -154,7 +154,7 @@ message(STATUS "Compiler cache: ${SCFA_CCACHE}")
 
 # No precompiled header: the digest is of the whole text of a source (ScfaCompile.sh, ScfaCompile.h), and with one the
 # compiler would read that in the place of the headers. The objects are the same.
-# https://github.com/Draiget/scfa-re/blob/master/docs/SWITCHES.md#a-file-that-is-saved-during-a-compile
+# https://github.com/Draiget/scfa-re/blob/master/docs/reference/SWITCHES.md#a-file-that-is-saved-during-a-compile
 set(CMAKE_DISABLE_PRECOMPILE_HEADERS ON)
 
 if(MSVC)

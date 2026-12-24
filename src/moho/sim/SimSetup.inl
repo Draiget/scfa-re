@@ -225,7 +225,7 @@ Sim::~Sim()
   // it describes exists.
   CDesyncRecorder::Detach(*this);
 
-  lights::SimLightsOnSimDestroyed(this); // Lua dynamic lights (visual only, docs/DYNAMIC_LIGHTS.md)
+  lights::SimLightsOnSimDestroyed(this); // Lua dynamic lights (visual only, docs/graphics/DYNAMIC_LIGHTS.md)
 
   // Stop the three task stages (disk-watcher + two sim task stages).
   mDiskWatcherTaskStage.Teardown();

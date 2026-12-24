@@ -34,7 +34,7 @@ cos scfa::remote::wire::YawToQuaternion(unsigned int)
 cos scfa::remote::wire::ApplyOrientationReckoning(scfa::remote::wire::SEntityRecord&, scfa::remote::wire::SEntityRecord const&, std::__1::span<unsigned int const, 18446744073709551615ul>, unsigned int, scfa::remote::wire::SReckoningScheme const&, scfa::remote::wire::SFrameCodec const&)
 # remote/client: the client rebuilding sync packets from the wire (runs on the client, not the sim).
 acos scfa::remote::client::CSyncRebuilder::ApplyFrame(scfa::remote::wire::SViewFrame, unsigned long, moho::SSyncData&, std::__1::chrono::time_point<std::__1::chrono::steady_clock, std::__1::chrono::duration<long long, std::__1::ratio<1l, 1000000000l> > >)
-# The client's prediction of its own units (OwnUnitPredictor.h, docs/CLIENT_SERVER.md): where the screen shows the
+# The client's prediction of its own units (OwnUnitPredictor.h, docs/servers/CLIENT_SERVER.md): where the screen shows the
 # player's units ahead of the server's data; runs on the client only and moves nothing but the picture.
 atan2f scfa::remote::client::COwnUnitPredictor::Raw(scfa::remote::client::COwnUnitPredictor::SUnit const&, int, scfa::remote::client::SSynthTransform&) const
 cosf scfa::remote::client::COwnUnitPredictor::Raw(scfa::remote::client::COwnUnitPredictor::SUnit const&, int, scfa::remote::client::SSynthTransform&) const
@@ -55,8 +55,11 @@ atan2f scfa::remote::client::(anonymous namespace)::YawOf(scfa::remote::client::
 atan2f scfa::remote::client::CNetworkSimDriver::PredictOwnUnits(moho::SSyncData&, scfa::remote::client::SBeatStamp const&)
 # The client's beat clock: the beat rate the server's sim rate implies, for pacing and skew stats.
 pow scfa::remote::client::CBeatClock::ExpectedBeatsPerSecond() const
+# The same clock's share of the display's skew that follows the server's measured beat rate (display clock only).
+log scfa::remote::client::CBeatClock::PaceSkew(double) const
+pow scfa::remote::client::CBeatClock::PaceSkew(double) const
 # The client's display model (DisplayModel.h): `WLD_GetSimRate`'s skew factor, for tests and the probe's report.
-pow scfa::remote::client::RunDisplayModel(std::__1::span<scfa::remote::client::SViewArrival const, 18446744073709551615ul>, scfa::remote::client::EDisplayPolicy, scfa::remote::client::SInterpConfig const&, double)
+pow scfa::remote::client::RunDisplayModel(std::__1::span<scfa::remote::client::SViewArrival const, 18446744073709551615ul>, scfa::remote::client::EDisplayPolicy, scfa::remote::client::SInterpConfig const&, double, bool)
 
 # Render matrices (scfa::gal::Math without D3DX) and the weapon debug overlay: drawing only.
 cosf scfa::gal::Math::rotationAxis(moho::VMatrix4*, moho::math::Vector3<float> const*, float)

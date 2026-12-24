@@ -9,7 +9,7 @@ include("${SCFA_ROOT}/cmake/settings/points.cmake")
 # ---- Beats and game time ----
 
 # Sets <out> to the beats that <text>, a point of a game or a length, stands for, and <why> to "". When it is neither,
-# <why> tells what is wrong with it. A beat is a tenth of a second of game time (docs/COMMANDS.md, "A stretch of a
+# <why> tells what is wrong with it. A beat is a tenth of a second of game time (docs/development/COMMANDS.md, "A stretch of a
 # recorded game").
 function(scfa_read_beats out why text)
   set(${out} "" PARENT_SCOPE)
@@ -103,7 +103,7 @@ endfunction()
 # last one that is right and the first one that is wrong.
 set(SCFA_STRETCH_AROUND 200)
 
-# The forms that work, for a refusal. The help of `test replays` and docs/COMMANDS.md have the same ones
+# The forms that work, for a refusal. The help of `test replays` and docs/development/COMMANDS.md have the same ones
 # (CommandRules.HelpAndGuideListEachFormOfAStretch).
 set(SCFA_STRETCH_FORMS
   "--from <point> --to <point>"

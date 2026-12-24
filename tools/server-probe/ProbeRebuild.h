@@ -16,7 +16,7 @@
 
 namespace moho
 {
-  struct STIMap;
+  class STIMap;
 }
 
 namespace scfa::remote::client
@@ -86,8 +86,8 @@ namespace scfa::probe
     [[nodiscard]] bool Content(remote::SContentReport& out) const;
 
     /**
-     * docs/CLIENT_SERVER.md (`--predict`): each of `army`'s units as rebuilt from the last view, with its transform and
-     * how it moves (remote/client/PredictMotion.h).
+     * docs/servers/CLIENT_SERVER.md (`--predict`): each of `army`'s units as rebuilt from the last view, with its
+     * transform and how it moves (remote/client/PredictMotion.h).
      */
     void ForEachUnitOf(
       std::int32_t army,

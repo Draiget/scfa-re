@@ -1662,7 +1662,7 @@ local function OpenHostDialog(launcher)
     local whereChoices = {}
     local ApplyWhere -- below
     local canServer = rawget(_G, 'FafOnline_RequestServerGame') ~= nil and (status.serverCount or 0) > 0
-    -- 'own': a server this game starts on the player's own computer, listed on our master server (docs/CLIENT_SERVER.md).
+    -- 'own': a server this game starts on the player's own computer, listed on our master server (docs/servers/CLIENT_SERVER.md).
     local places = { { 'faf', T('On FAF P2P') }, { 'server', T('Client-Server') } }
     if canServer and rawget(_G, 'FafOnline_HostServerGame') then
         table.insert(places, { 'own', T('On my PC') })
@@ -6019,7 +6019,7 @@ function TestWalk()
         end
         -- /launcherphonesharetest <seconds>: Options > Share to phone (phonepage.lua) on the real page: sharing started
         -- with its button, its state and QR code logged, then every 10 s while it shares for <seconds> (a phone may
-        -- take the files meanwhile, docs/PHONE_SHARE.md), stopped with its button. Then the game quits.
+        -- take the files meanwhile, docs/playing/PHONE_SHARE.md), stopped with its button. Then the game quits.
         local phoneShareTest = GetCommandLineArg('/launcherphonesharetest', 1)
         if phoneShareTest and phoneShareTest[1] and current and current:PageView('options') then
             -- FAF's lobby sign-in rebuilds the launcher's pages: the page is taken once it is in.
