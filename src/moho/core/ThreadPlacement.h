@@ -63,6 +63,15 @@ namespace moho
   void PlaceCurrentThread(EThreadRole role, unsigned int index = 0);
 
   /**
+   * Tells the system the calling thread works for the frame and the simulation
+   * (the same class on every system), without placing it on a core: for the
+   * threads other players' packets arrive and are sent on, which no role owns
+   * (the ticker and the launcher link call this at their entry, and the engine
+   * hands it to netlink for libjuice's and libdatachannel's threads).
+   */
+  void PlaceNetworkThread();
+
+  /**
    * Added in our engine implementation: `--cpus <list>` for a server sharing a machine, for example "8-15" or
    * "0,2,4,6".
    */

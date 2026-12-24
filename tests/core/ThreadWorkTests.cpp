@@ -8,7 +8,9 @@
 #if SCFA_PLATFORM_POSIX
 
 #include <atomic>
+#include <chrono>
 #include <fstream>
+#include <map>
 #include <functional>
 #include <memory>
 #include <string>
@@ -30,6 +32,8 @@
 #endif
 
 #include "moho/core/ThreadPlacement.h"
+#include "netlink/Link.h"
+#include "netlink/WebRtc.h"
 #include "platform/LoaderLift.h"
 #include "platform/posix/SystemPosix.h"
 
@@ -314,6 +318,223 @@ TEST(
 #if SCFA_PLATFORM_MACOS // posix_spawn says so itself; after a fork only the exit code 127 does
   EXPECT_FALSE(platform::posix::StartBehind("/no such program", {"named"}, "").has_value());
 #endif
+}
+
+// The threads the packet paths run on ask for the frame's class through the one placer (PlaceNetworkThread):
+// the ticker and the launcher link call it at their entry, and netlink hands it to the links (LinkCallbacks::
+// placeThisThread, WebRtcChannel's placer), which call it once on each libjuice/libdatachannel thread at its first
+// callback there. A fresh thread set to Loader first, so the placement has something to undo: on Linux that is
+// SCHED_BATCH, on macOS the default class libjuice's threads are created with.
+namespace
+{
+  /** The frame's urgency, read back from the system the same way EachWorkHasItsUrgency reads it. */
+  int FrameUrgency()
+  {
+#if SCFA_PLATFORM_MACOS
+    return QOS_CLASS_USER_INTERACTIVE;
+#else
+    return 1;
+#endif
+  }
+
+  struct SPlacedThreads
+  {
+    std::mutex mutex;
+    std::map<std::thread::id, int> placed; // thread -> urgency read back right after placing it
+    std::thread::id dataThread;
+    int dataUrgency = -1; // urgency read back inside onData, on the thread that delivered there
+  };
+
+  /** The placer a test hands to a link: places this thread, then records what the system gave it. */
+  std::function<void()> RecordingPlacer(
+    const std::shared_ptr<SPlacedThreads>& seen
+  )
+  {
+    return [seen] {
+      moho::PlaceNetworkThread();
+      std::lock_guard lock(seen->mutex);
+      seen->placed[std::this_thread::get_id()] = Urgency();
+    };
+  }
+
+  /** Polls `ready` 20 ms at a time; the bound only ends a broken test, generous beside the links' own timeouts. */
+  bool WaitFor(
+    const std::function<bool()>& ready,
+    const int tries = 1000
+  )
+  {
+    for (int i = 0; i < tries && !ready(); ++i) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+    return ready();
+  }
+} // namespace
+
+TEST(
+  ThreadWork,
+  ANetworkThreadStartsAsALoaderAndIsPlaced
+)
+{
+  // The ticker (NetlinkPeers::TickLoop) and the launcher link's socket thread call PlaceNetworkThread at entry.
+  EXPECT_EQ(FrameUrgency(), UrgencyOfRole(moho::EThreadRole::Main));
+  EXPECT_EQ(
+    UrgencyAfter([] {
+      ASSERT_TRUE(platform::posix::SetThreadWork(platform::posix::ThreadWork::Loader));
+      moho::PlaceNetworkThread();
+    }),
+    FrameUrgency()
+  );
+  // Placed once per thread: the placer is not asked again on a thread that already asked.
+  const auto seen = std::make_shared<SPlacedThreads>();
+  const scfa::netlink::ThreadPlacer placer = RecordingPlacer(seen);
+  std::thread([placer] {
+    scfa::netlink::PlaceThisThreadOnce(placer);
+    scfa::netlink::PlaceThisThreadOnce(placer);
+  }).join();
+  EXPECT_EQ(seen->placed.size(), 1u);
+}
+
+TEST(
+  ThreadWork,
+  TheJuiceThreadAndTheDelayedSenderArePlaced
+)
+{
+  using namespace scfa::netlink;
+  const auto seen = std::make_shared<SPlacedThreads>();
+  const auto onData = [seen](const std::uint8_t*, std::size_t) {
+    std::lock_guard lock(seen->mutex);
+    seen->dataThread = std::this_thread::get_id();
+    seen->dataUrgency = Urgency();
+  };
+  struct Side
+  {
+    std::unique_ptr<Link> link;
+  };
+  Side a;
+  Side b;
+  const auto callbacksFor = [&seen, &onData](Side& self, Side& other) {
+    LinkCallbacks cb;
+    cb.onSignal = [&other](const CandidatesMessage& m) {
+      // Through JSON, as the lobby server relays it.
+      other.link->OnSignal(*CandidatesMessageFromJson(ToJson(m)));
+    };
+    cb.placeThisThread = RecordingPlacer(seen);
+    cb.onData = onData;
+    (void)self;
+    return cb;
+  };
+  LinkOptions oa;
+  oa.localId = 1;
+  oa.remoteId = 2;
+  oa.offerer = true;
+  oa.duplicateGapMs = 1; // the sender's copies go through DelayedSender
+  LinkOptions ob = oa;
+  ob.localId = 2;
+  ob.remoteId = 1;
+  ob.offerer = false;
+  ob.duplicateGapMs = -1;
+  a.link = std::make_unique<Link>(oa, callbacksFor(a, b));
+  b.link = std::make_unique<Link>(ob, callbacksFor(b, a));
+  // The threads libjuice starts inherit their creator's class, so start the links from a loader.
+  ASSERT_TRUE(platform::posix::SetThreadWork(platform::posix::ThreadWork::Loader));
+  std::atomic<bool> stop{false};
+  std::thread ticker([&] {
+    (void)platform::posix::SetThreadWork(platform::posix::ThreadWork::Loader);
+    while (!stop) {
+      a.link->Tick();
+      b.link->Tick();
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+  });
+  a.link->Start();
+  b.link->Start();
+  (void)platform::posix::SetThreadWork(platform::posix::ThreadWork::Frame);
+  ASSERT_TRUE(WaitFor([&] {
+    return a.link->IsConnected() && b.link->IsConnected();
+  })) << "the two links did not connect";
+  const std::uint8_t buf[32] = {};
+  ASSERT_TRUE(a.link->Send(buf, sizeof(buf)));
+  ASSERT_TRUE(WaitFor([&] {
+    std::lock_guard lock(seen->mutex);
+    return seen->dataUrgency >= 0;
+  }));
+  {
+    std::lock_guard lock(seen->mutex);
+    EXPECT_EQ(seen->dataUrgency, FrameUrgency());
+    EXPECT_EQ(seen->placed[seen->dataThread], FrameUrgency());
+  }
+  // DelayedSender: its own thread, placed when its loop starts. Nothing else is placed from here on.
+  {
+    std::lock_guard lock(seen->mutex);
+    seen->placed.clear();
+  }
+  ASSERT_TRUE(a.link->Send(buf, sizeof(buf)));
+  ASSERT_TRUE(WaitFor([&] {
+    std::lock_guard lock(seen->mutex);
+    return !seen->placed.empty();
+  })) << "the delayed sender was never placed";
+  {
+    std::lock_guard lock(seen->mutex);
+    for (const auto& [thread, urgency] : seen->placed) {
+      EXPECT_EQ(urgency, FrameUrgency());
+      EXPECT_NE(thread, seen->dataThread);
+    }
+  }
+  stop = true;
+  ticker.join();
+  a.link->Close();
+  b.link->Close();
+}
+
+TEST(
+  ThreadWork,
+  TheDataChannelThreadIsPlacedAtItsFirstCallback
+)
+{
+  using namespace scfa::netlink;
+  const auto seen = std::make_shared<SPlacedThreads>();
+  const auto onData = [seen](const std::uint8_t*, std::size_t) {
+    std::lock_guard lock(seen->mutex);
+    seen->dataThread = std::this_thread::get_id();
+    seen->dataUrgency = Urgency();
+  };
+  WebRtcOptions oa;
+  oa.localId = 1;
+  oa.remoteId = 2;
+  oa.offerer = true;
+  WebRtcOptions ob = oa;
+  ob.localId = 2;
+  ob.remoteId = 1;
+  ob.offerer = false;
+  // libdatachannel's poll thread is process-wide and starts with the first channel, inheriting its creator.
+  ASSERT_TRUE(platform::posix::SetThreadWork(platform::posix::ThreadWork::Loader));
+  WebRtcChannel a(oa, onData, nullptr, RecordingPlacer(seen));
+  WebRtcChannel b(ob, onData, nullptr, RecordingPlacer(seen));
+  a.Start();
+  b.Start();
+  (void)platform::posix::SetThreadWork(platform::posix::ThreadWork::Frame);
+  ASSERT_TRUE(WaitFor([&] {
+    for (const std::string& s : a.TakeSignals()) {
+      b.OnSignal(s);
+    }
+    for (const std::string& s : b.TakeSignals()) {
+      a.OnSignal(s);
+    }
+    return a.IsOpen() && b.IsOpen();
+  })) << "the data channels did not open";
+  const std::uint8_t buf[8] = {};
+  ASSERT_TRUE(a.Send(buf, sizeof(buf)));
+  ASSERT_TRUE(WaitFor([&] {
+    std::lock_guard lock(seen->mutex);
+    return seen->dataUrgency >= 0;
+  }));
+  {
+    std::lock_guard lock(seen->mutex);
+    EXPECT_EQ(seen->dataUrgency, FrameUrgency());
+    EXPECT_EQ(seen->placed[seen->dataThread], FrameUrgency());
+  }
+  a.Close();
+  b.Close();
 }
 
 #endif

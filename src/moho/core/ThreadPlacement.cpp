@@ -518,4 +518,13 @@ namespace moho
   {
     PlaceCurrentThread(PlacementFor(role, index));
   }
+
+  void PlaceNetworkThread()
+  {
+#if SCFA_PLATFORM_POSIX // the one function every system is asked through
+    (void)platform::posix::SetThreadWork(platform::posix::ThreadWork::Frame);
+#else // Windows holds the frame and the simulation equal at normal priority
+    (void)::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+#endif
+  }
 } // namespace moho
