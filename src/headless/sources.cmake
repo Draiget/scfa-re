@@ -18,6 +18,7 @@ set(SCFA_HEADLESS_SOURCES
   headless/ReplayKeyframes.cpp
   headless/ReplayLaunchCheck.cpp
   headless/ReplayLuaState.cpp
+  headless/ReplayModCheck.cpp
   headless/ReplayMoments.cpp
   headless/ReplayOracleCheck.cpp
   headless/ReplaySeats.cpp

@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-24 · up to [`e508aae`](https://github.com/Draiget/scfa-re/commit/e508aaecffdd6f6ea90ab81c5047354c3bd29259) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
+On master, in no release yet. Last change 2026-12-24 · up to [`672f222`](https://github.com/Draiget/scfa-re/commit/672f22231bee53cba4dc4a02c4b58f3ca2c0d820) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 122 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 69 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 192
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 122 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 70 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 193
 
 ## Speed
 
@@ -77,6 +77,7 @@ On master, in no release yet. Last change 2026-12-24 · up to [`e508aae`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Large battles run smoother: each kind of particle effect is drawn in one go. <a href="https://github.com/Draiget/scfa-re/commit/70662a7aa" title="Commit 70662a7"><img src="badges/commit.svg" alt="commit 70662a7" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Closing a window in the launcher and the replay bar fading out no longer slow the interface's drawing. <a href="https://github.com/Draiget/scfa-re/commit/7edc02a83" title="Commit 7edc02a"><img src="badges/commit.svg" alt="commit 7edc02a" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Units Behind Terrain costs nothing any more while no unit is behind a hill, which is most noticeable on phones and tablets [#991](https://github.com/Draiget/scfa-re/pull/991) <a href="https://github.com/Draiget/scfa-re/commit/055970cdf" title="Commit 055970c"><img src="badges/commit.svg" alt="commit 055970c" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> On phones and tablets a large army on the move runs smoother: the dust behind it is drawn in one go [#1029](https://github.com/Draiget/scfa-re/pull/1029) <a href="https://github.com/Draiget/scfa-re/commit/672f22231" title="Commit 672f222"><img src="badges/commit.svg" alt="commit 672f222" height="14" align="absmiddle"></a>
 
 ## Gameplay
 
@@ -423,5 +424,6 @@ On master, in no release yet. Last change 2026-12-24 · up to [`e508aae`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> After a game on a server, the next game no longer shows leftover units and wrecks of the old one, or wrecks in place of trees. [#1002](https://github.com/Draiget/scfa-re/pull/1002) <a href="https://github.com/Draiget/scfa-re/commit/1cd36c56f" title="Commit 1cd36c5"><img src="badges/commit.svg" alt="commit 1cd36c5" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The map editor's save check over all maps (/openall /roundtrip) no longer crashes. [#1003](https://github.com/Draiget/scfa-re/pull/1003) <a href="https://github.com/Draiget/scfa-re/commit/4003f9166" title="Commit 4003f91"><img src="badges/commit.svg" alt="commit 4003f91" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Macs with Apple silicon and on Android the simulation's math gives exactly the results of a PC, and takes much less time. [#928](https://github.com/Draiget/scfa-re/pull/928) <a href="https://github.com/Draiget/scfa-re/commit/e508aaecf" title="Commit e508aae"><img src="badges/commit.svg" alt="commit e508aae" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> With a full-screen resolution below the monitor's, the first Alt+Tab gives the desktop its own resolution back, and the log window no longer goes away together with the game. [#1007](https://github.com/Draiget/scfa-re/pull/1007) <a href="https://github.com/Draiget/scfa-re/commit/559bab4c1" title="Commit 559bab4"><img src="badges/commit.svg" alt="commit 559bab4" height="14" align="absmiddle"></a>
 
 [All versions](README.md)

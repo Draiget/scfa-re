@@ -590,6 +590,7 @@ namespace
     options.replayPath = replay.string();
     options.label = "simprobe";
     options.timeoutMinutes = 10;
+    options.anyModVersion = true; // the probe's replay is written above and names no mod
     options.tearDown = true;
     options.loader = &loader;
     options.stop = &gStop;

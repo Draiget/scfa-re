@@ -786,6 +786,14 @@ set_target_properties(scfa_sim_load_trace_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME sim_load_trace COMMAND scfa_sim_load_trace_tests)
 set_tests_properties(sim_load_trace PROPERTIES LABELS "Sim")
 
+# Headless plays a replay only with the mod versions it was recorded with; no game data required.
+add_executable(scfa_replay_mod_check_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/ReplayModCheckTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/headless/ReplayModCheck.cpp")
+target_link_libraries(scfa_replay_mod_check_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_replay_mod_check_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME replay_mod_check COMMAND scfa_replay_mod_check_tests)
+set_tests_properties(replay_mod_check PROPERTIES LABELS "Sim")
+
 # The sim-speed probe's curve text and when it is measured again (issue #779); no game data required.
 add_executable(scfa_sim_probe_curve_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/SimProbeCurveTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/SimProbePumpTests.cpp"

@@ -265,7 +265,9 @@ namespace
       "timed (CSV: build, send and beat ms, entities,\n                            bytes; server-mode build; not with "
       "the checks above)\n  --keep-client-data        keep what only a client reads: model vertices and indices, the "
       "session's and the rules' blueprint tables, files read from archives, what effects draw, the pose handles kept "
-      "for a client\n  --view-bench-check        with --view-bench: every view's kept frame is compared with one built "
+      "for a client\n  --any-mod-version         play a replay whose mod folders hold another version than it was "
+      "recorded with (it is refused otherwise)\n  --view-bench-check        with --view-bench: every view's kept frame "
+      "is compared with one built "
       "whole\n  --lua-routing             with --view-bench: the Lua lane too: each player's Sync routed "
       "(remote/SyncRouting.h)\n  --view-pipeline <n>       with --view-bench: n threads finish the views while the sim "
       "goes on (default 0: it waits)\n  --view-teams              with --view-pipeline: one view per team and each "
@@ -681,6 +683,7 @@ int HEADLESS_Main(
   }
   options.viewBenchCheck = moho::CFG_GetArgOption("--view-bench-check", 0, nullptr);
   options.keepClientData = moho::CFG_GetArgOption("--keep-client-data", 0, nullptr);
+  options.anyModVersion = moho::CFG_GetArgOption("--any-mod-version", 0, nullptr);
   options.spy = moho::CFG_GetArgOption("--spy", 0, nullptr);
   options.inboundCheck = moho::CFG_GetArgOption("--inbound-check", 0, nullptr);
   // --bot-obs: one army's view from the game's first beat, with the decoder's one message observer to itself.
@@ -921,7 +924,11 @@ int HEADLESS_Main(
   // digests different spans of hashed data, so those comparisons say nothing.
   const bool recordedChecksumsComparable =
     options.checksumPeriod <= 0 || options.checksumPeriod == kRecordedChecksumPeriod;
-  if (recordedChecksumsComparable) {
+  if (!result.started && !result.crashed && !result.error.empty() && result.beats == 0) {
+    // Refused before its first beat, with the ERROR line above saying why: no checksum was compared, so the line
+    // carries no count that a reader could take for a game played in sync.
+    std::println("[{}] VERDICT ended=False not-played crash=False", label);
+  } else if (recordedChecksumsComparable) {
     std::println(
       "[{}] VERDICT ended={} mismatches={} crash={}{}",
       label,
