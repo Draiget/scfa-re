@@ -15,13 +15,16 @@
 
 namespace
 {
+  /** The file's text with `\n` at each line's end: a checkout on Windows has `\r\n`, and the tests search over lines. */
   std::string ReadFile(
     const std::string& path
   )
   {
     std::ifstream in(path, std::ios::binary);
     EXPECT_TRUE(in.good()) << path;
-    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    std::string text{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    std::erase(text, '\r');
+    return text;
   }
 
   /** `text` as a Lua string literal (Lua 5.0 has no long brackets with levels). */
