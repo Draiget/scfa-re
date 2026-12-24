@@ -4,7 +4,7 @@ How the timeline bar moves through a replay, and why a click sometimes loads a s
 
 ## Your own copy of a FAF game
 
-Each game on FAF's main server that you play from the launcher leaves a replay on your own disk, also when FAF's vault has none. It is in `FAF` inside the replay folder, named `<game id>-<your login>.fafreplay`, and the launcher's Replays page lists it. A page that was open before shows it after Rescan.
+Each game on FAF's main server that you play from the launcher leaves a replay on your own disk, also when FAF's vault has none. It is in `FAF` inside the replay folder, named `<game id>-<your login>.fafreplay`, and the launcher's Replays page lists it. A second recording of the same game, as after a rejoin, gets ` (2)` at the end of its name. A page that was open before shows it after Rescan.
 
 - A game that you quit before its recording ended leaves a replay too, marked as not complete.
 - A game that crashes leaves none, because the recording is in memory until the game ends.
