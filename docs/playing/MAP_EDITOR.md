@@ -295,7 +295,7 @@ View > Panels while playing (on by default) hides the panels during play when tu
 
 The renderer draws one map at a time (`sWldMap`): the editor's while its view is in front, the session's again after. An engine addition, `moho::gViewportOnlyView`, has the viewport draw only the editor's world view while the session's stay registered, `ren_Ui` leaves the game's interface undrawn. Mouse and keys the editor's view doesn't take are kept from the game (a click must not order its units). The session keeps its own map for everything it does (`CWldSession::mWldMap`), so nothing of the play changes.
 
-The game's own units show in the editor's view, and so do the map's props and placed units (WPE.51). Between plays the view draws them with the rules the editor keeps (`RULE_PeekKept`), and in front of a play with the same rules lent to it (`RULE_PeekLent`, an engine addition), which become the kept ones again when it ends. So what the view drew stays good past the play's end. Before the next play takes the rules the view lets go of them, as between plays.
+The game's own units show in the editor's view, and so do the map's props and placed units. Between plays the view draws them with the rules the editor keeps (`RULE_PeekKept`), and in front of a play with the same rules lent to it (`RULE_PeekLent`, an engine addition), which become the kept ones again when it ends. So what the view drew stays good past the play's end. Before the next play takes the rules the view lets go of them, as between plays.
 
 The map's placed units are the map's (what its `_save.lua` places): the play's copies of them are game units, shown as well, at the same places until they move. On SCMP_009 two plays in a row, each ended behind the editor's view (`/playseconds 12 /playcycles 2 /playeditorview 4,0`), drew 5182 props and 43 units in front of each, with nothing missing and no error. A play that ends behind the editor's view leaves the editor on its map.
 
@@ -315,7 +315,7 @@ The state is read through the game's UI Lua (`GetUnitById`, its blueprint, `GetS
 
 `/playlivetest` (with `/playeditorview`) for test runs: SCMP_009's Cybran commander, 10000/10000 at 672.5,346.5 with none of its 10 enhancements, became 5023/10000 at 692.5,346.5 with Teleporter.
 
-**Editing while it plays** (investigated for WPE.39; the editor's own solo playback, never multiplayer). A play is the game's own session, loaded from the map's files into a world map of its own (`EdPlay::StartSession`, `EditorStartPlay`), and its sim holds a copy of the heights (`STIMap::STIMap(STIMap*)`, 0x00577890, copies the samples).
+**Editing while it plays** (the editor's own solo playback, never multiplayer). A play is the game's own session, loaded from the map's files into a world map of its own (`EdPlay::StartSession`, `EditorStartPlay`), and its sim holds a copy of the heights (`STIMap::STIMap(STIMap*)`, 0x00577890, copies the samples).
 
 The sim is the heights' source: each beat hands its height field to the user side (`SSyncData::mTerrainUpdate`), and `CWldTerrainRes::SyncTerrain` copies the changed rectangles into the rendered terrain, but only those the camera sees, zoomed in past `ren_SyncTerrainLOD`, and visible to the focus army.
 
@@ -329,7 +329,7 @@ So live edits can go in:
 
 The path data isn't rebuilt by a height change (`FlattenMapRect` doesn't either).
 
-**Heights made in the editor's view reach the play** (WPE.40, `view/EdLiveTerrain.cpp`). Each rectangle a height tool, undo or redo changes is copied into the session's rendered terrain at once (`SetElevationRectRaw`, then `NotifyMapChanges` one sample wider for the normals), whatever its camera sees, and queued for the sim, which takes it at the start of its next beat on its own thread through an engine addition, `moho::gSimBeforeBeat` (`moho/sim/SimEditorHook.h`, called first in `Sim::AdvanceBeat` and empty in every exe but the editor's; a `std::atomic` read once per beat, since the editor sets and clears it from its own thread, and the two switches it reads, no reseat and no path redo, are atomics too).
+**Heights made in the editor's view reach the play** (`view/EdLiveTerrain.cpp`). Each rectangle a height tool, undo or redo changes is copied into the session's rendered terrain at once (`SetElevationRectRaw`, then `NotifyMapChanges` one sample wider for the normals), whatever its camera sees, and queued for the sim, which takes it at the start of its next beat on its own thread through an engine addition, `moho::gSimBeforeBeat` (`moho/sim/SimEditorHook.h`, called first in `Sim::AdvanceBeat` and empty in every exe but the editor's; a `std::atomic` read once per beat, since the editor sets and clears it from its own thread, and the two switches it reads, no reseat and no path redo, are atomics too).
 
 The queue and the hook go when the play stops. A play of another size than the map's is left alone. `/playheighttest` (with `/playeditorview`) for test runs:
 
@@ -338,17 +338,17 @@ The queue and the hook go when the play stops. A play of another size than the m
 - its sim 18.82 -> 48.82 at the next beat (its own log);
 - the sim's Lua `GetTerrainHeight` 48.82 (that run's version of the test).
 
-After the heights, the sim's path clusters over the changed area (4 cells wider) are marked dirty (`PathTables::DirtyClusters`, so they are worked out again from the new slopes). The land and seabed units standing on it are put back on the ground as `Sim::FlattenMapRect` (0x0074B120) does: a moving unit through its motion's next surface pass, a structure by a warp in place (WPE.47).
+After the heights, the sim's path clusters over the changed area (4 cells wider) are marked dirty (`PathTables::DirtyClusters`, so they are worked out again from the new slopes). The land and seabed units standing on it are put back on the ground as `Sim::FlattenMapRect` (0x0074B120) does: a moving unit through its motion's next surface pass, a structure by a warp in place.
 
 The test now raises under SCMP_009's first commander: it stood at 48.68 on ground raised from 18.68 to 48.68; with `/playnoreseat` (the re-seat off) it stayed at 18.68, under the ground.
 
 `/playridgetest` (with `/playeditorview`) raises a steep ridge 35 units east of the first commander, 64 units long, orders the commander 70 units east and logs where it is every 2 s. On SCMP_009 it went round the ridge's south end (40 units off the line at 30 s) where with `/playridgeoff` (no ridge) it walked straight east (1 unit off the line, 48 units on). With `/playnopathdirty` (the clusters not marked) it took the same way round, step for step. So the sim's path search sees the new ground by itself and the marking is a harmless extra.
 
-**Lighting, water, masks and layers reach the play too** (WPE.41). While the editor's view is in front of a play, the document holds the play's map (`EdDocument::SetLiveMap`). Each lighting and water edit (and its undo) is written into it as into the editor's (sun, ambience, shadow fill, specular, bloom, fog; the water's levels, shader numbers and textures, and its water map).
+**Lighting, water, masks and layers reach the play too**. While the editor's view is in front of a play, the document holds the play's map (`EdDocument::SetLiveMap`). Each lighting and water edit (and its undo) is written into it as into the editor's (sun, ambience, shadow fill, specular, bloom, fog; the water's levels, shader numbers and textures, and its water map).
 
 The water's levels also go into the sim at its next beat through the same hook as the heights, so what floats and what is under water follows them. Mask strokes send the same rows to the play's terrain (`UpdateStratumMask`) when its masks are the map's size, and a layer's texture change goes into the play's strata.
 
-Decal edits go in too (WPE.49). Each placement, path, deletion and move, and their undo, is the change between two snapshots of the decals. `MirrorDecals` (`tools/EdDecals.cpp`) makes that change in the play's decal manager, matching decals by their saved fields rather than by index (`DecalKey`). So a decal the play loaded from the map's file is found by what it is.
+Decal edits go in too. Each placement, path, deletion and move, and their undo, is the change between two snapshots of the decals. `MirrorDecals` (`tools/EdDecals.cpp`) makes that change in the play's decal manager, matching decals by their saved fields rather than by index (`DecalKey`). So a decal the play loaded from the map's file is found by what it is.
 
 `/playdecaltest` (with `/playeditorview`) for test runs:
 
@@ -602,8 +602,6 @@ The game's unit blueprints as its build menu shows them: the search box (every w
 
 ### Selection by fill, lists that fill their panel
 
-Where: design §8.
-
 What is picked is filled in the accent, everywhere, with no bar or line beside it:
 
 - the tool in use in the strip;
@@ -840,7 +838,7 @@ A searchable list of every prop blueprint the game's rules have (`GetPropBluepri
 
 **Select tool**: a click picks the nearest prop (Ctrl adds), a drag moves the selection over the ground, Q and E turn it by 15 degrees, Delete or Edit > Delete selection removes it. Selected props are outlined in yellow with the hover outline's shaders (the one under the cursor in amber over that; past 256 selected props the rest get a yellow ring instead, so a box-selected forest doesn't add thousands of meshes; `/hoverprop <prop> /selectprops <n>` selects that prop and its nearest others for test runs).
 
-The prop a click would pick is **outlined** in amber (WPE.54, WPE.57): two more instances of its mesh with techniques the editor appends to FAF's `mesh.fx` (`ren_EditorMeshOutline`, set by the editor only; `CD3DEffectTechnique.cpp`, compiled into a cache of its own named by the appended text's hash, checked when the effect loads and left out if it doesn't compile).
+The prop a click would pick is **outlined** in amber: two more instances of its mesh with techniques the editor appends to FAF's `mesh.fx` (`ren_EditorMeshOutline`, set by the editor only; `CD3DEffectTechnique.cpp`, compiled into a cache of its own named by the appended text's hash, checked when the effect loads and left out if it doesn't compile).
 
 `EditorOutline` pushes the model's front faces out along their normals by 0.2% of their distance to the camera. So the rim is about the same width on the screen at any zoom, and draws them in the instance's colour after the water with no depth test. `EditorPropOver` (FAF's `NormalMappedAlpha` passes) then draws the prop again over the shell's middle, so only the rim stays. Both draw over what stands in front of the prop, as an editor's highlight does.
 
@@ -850,7 +848,7 @@ Swaying props (`UndulatingNormalMappedAlpha`, FAF's trees) get a shell and a red
 
 On SCMP_009 the hovered fieldstone02 had an amber rim round its exact shape (802 rim samples in the capture, none before). `/hoverprop <index or part of a blueprint path>` keeps the cursor on a prop for test runs.
 
-The Properties panel's Prop section opens a **prop browser** ("Change to another prop...", WPE.55): a search box and the game's props as picture tiles (only the tiles in view ask for their picture), the prop's own framed in amber. A click makes every selected prop that one where it stands, as one undo step, its model remade at once.
+The Properties panel's Prop section opens a **prop browser** ("Change to another prop..."): a search box and the game's props as picture tiles (only the tiles in view ask for their picture), the prop's own framed in amber. A click makes every selected prop that one where it stands, as one undo step, its model remade at once.
 
 `/propswap <part>` (with `/hoverprop`) selects the hovered prop and clicks the browser's first tile for that search, `/propswapundo` undoes it a second later; on SCMP_009 rock05 (prop 29) became pine06_big_groupa and undo made it rock05 again. Every prop edit is one undo step (the whole prop list before and after; the newest 200 are kept).
 
