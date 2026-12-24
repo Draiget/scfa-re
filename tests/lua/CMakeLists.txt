@@ -77,6 +77,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaEscQuitTests.cpp
   LuaCampaignBriefingTests.cpp
   LuaCoopHostTests.cpp
+  LuaAiTargetTests.cpp
   LuaLanguageOptionTests.cpp
   ScrImportTests.cpp
   ScrMauiMovieTests.cpp
