@@ -18,6 +18,7 @@
 #include <iterator>
 #include <memory>
 
+#include "moho/app/CScApp.h"
 #include "platform/Window.h"
 #include "platform/sdl/ToolWindow.h"
 #include "platform/shell/Shell.h"
@@ -284,6 +285,29 @@ namespace
   bool FullscreenWindow::sUnseen = false;
   const char* FullscreenWindow::sRefusal = nullptr;
 } // namespace
+
+TEST_F(
+  FullscreenWindow,
+  TheDesktopIsAsLargeAsItsDisplays
+)
+{
+  int width = 0;
+  int height = 0;
+  ASSERT_TRUE(platform::window::GetDesktopSize(&width, &height));
+  EXPECT_EQ(width, kDesktopWidth);
+  EXPECT_EQ(height, kDesktopHeight);
+
+  int windowWidth = 4000;
+  int windowHeight = 5000;
+  moho::APP_CheckProfileWindowSize(&windowWidth, &windowHeight);
+  EXPECT_EQ(windowWidth, 1600);
+  EXPECT_EQ(windowHeight, 900);
+  windowWidth = 1280;
+  windowHeight = 1024;
+  moho::APP_CheckProfileWindowSize(&windowWidth, &windowHeight);
+  EXPECT_EQ(windowWidth, 1280);
+  EXPECT_EQ(windowHeight, 1024);
+}
 
 TEST_F(
   FullscreenWindow,
