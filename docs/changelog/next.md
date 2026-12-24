@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-24 · up to [`7edc02a`](https://github.com/Draiget/scfa-re/commit/7edc02a831a6e2bd5faeddadb3b019beecd88f74) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
+On master, in no release yet. Last change 2026-12-24 · up to [`2cfdb0a`](https://github.com/Draiget/scfa-re/commit/2cfdb0a46319e2da1192673f6e722a3536403a82) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 116 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 68 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 186
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 117 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 68 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 186
 
 ## Speed
 
@@ -337,6 +337,7 @@ On master, in no release yet. Last change 2026-12-24 · up to [`7edc02a`](https:
 
 ## Network
 
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> With carried players turned on, a lobby whose connections run through a relay (the FAF client's connection helper) is set up to play that mode over the lobby's own connections instead of falling back to a normal game. [#720](https://github.com/Draiget/scfa-re/pull/720) <a href="https://github.com/Draiget/scfa-re/commit/22d4ed82c" title="Commit 22d4ed8"><img src="badges/commit.svg" alt="commit 22d4ed8" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A game on our servers starts when fewer players join than it has seats, as long as the minimum is met. <a href="https://github.com/Draiget/scfa-re/commit/a35d5c5cd" title="Commit a35d5c5"><img src="badges/commit.svg" alt="commit a35d5c5" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> In games on our servers you play under your own name, only the players who joined get armies, a kicked player can rejoin, and End Game and Exit to Windows work. <a href="https://github.com/Draiget/scfa-re/commit/ac8afe97f" title="Commit ac8afe9"><img src="badges/commit.svg" alt="commit ac8afe9" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The game no longer crashes after the connection to a game server is lost while you wait in its lobby. <a href="https://github.com/Draiget/scfa-re/commit/db3814243" title="Commit db38142"><img src="badges/commit.svg" alt="commit db38142" height="14" align="absmiddle"></a>

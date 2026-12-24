@@ -312,6 +312,12 @@ void moho::UICommandDragger::OnCurrentDraggerReplaced()
   delete this;
 }
 
+moho::CmdId moho::UI_DraggedCommandId()
+{
+  const auto* const dragger = dynamic_cast<const UICommandDragger*>(func_GetCurrentDragger());
+  return dragger != nullptr ? dragger->mCommandId : -1;
+}
+
 /**
  * Returns the keycode lane associated with the current dragger.
  */

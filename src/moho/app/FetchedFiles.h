@@ -5,6 +5,7 @@
 #include <expected>
 #include <filesystem>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "online/Zip.h"
@@ -69,4 +70,10 @@ namespace moho::fetched
 
   /** "unwritable: <path> (<why>)", so a blocked folder (access denied) reads differently from a full disk. */
   [[nodiscard]] std::string Unwritable(const std::filesystem::path& path, const std::string& why);
+
+  /**
+   * Writes `bytes` beside `path` and renames it there, so a half-written file is never seen under its name. Makes the
+   * folder when it isn't there; after a failure nothing of the new file is left, and `path` is as it was.
+   */
+  [[nodiscard]] std::expected<void, std::string> WriteWhole(const std::filesystem::path& path, std::string_view bytes);
 } // namespace moho::fetched
