@@ -528,7 +528,10 @@ namespace moho
 #endif
     static std::atomic<bool> sTold = false; // the reason is the system's rule for this process, so once says it all
     if (!placed && !sTold.exchange(true)) {
-      scfa::Warnf("The system refused a network thread the class of the frame: packets may wait behind other work");
+      try {
+        scfa::Warnf("The system refused a network thread the class of the frame: packets may wait behind other work");
+      } catch (...) { // without memory the line is left out: a library's C code called this
+      }
     }
   }
 } // namespace moho

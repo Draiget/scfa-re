@@ -195,7 +195,8 @@ namespace scfa::netlink
       )
       {
         std::lock_guard lock(mMutex);
-        // The placer travels with its item: Cancel takes both, so a closed link's placer never runs.
+        // The placer travels with its item: Cancel takes both, and waits for the one at work, so neither the placer nor
+        // the send outlives its link. An item that was already taken out may still be sent while Close waits.
         mQueue.emplace(due, Item{owner, std::move(bytes), std::move(send), std::move(placer)});
         if (!mThread.joinable()) {
           mThread = std::thread([this] {
