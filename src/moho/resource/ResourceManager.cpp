@@ -3,6 +3,7 @@
 #include "moho/resource/ResourceManager.h"
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <exception>
 #include <thread>
@@ -521,7 +522,7 @@ namespace moho
     if (name.empty()) {
       return PrefetchHandleBase();
     }
-    ResourceRecord& record = Record(mRecords.insert(ResourceRecord(name.c_str(), type)).first);
+    ResourceRecord& record = RecordFor(name, type);
     std::shared_ptr<PrefetchData> prefetch = record.mPrefetch.lock();
     if (!prefetch) {
       prefetch = std::shared_ptr<PrefetchData>(new PrefetchData(&record));
@@ -566,7 +567,7 @@ namespace moho
       return PrefetchHandleBase();
     }
 
-    ResourceRecord& record = Record(mRecords.insert(ResourceRecord(name.c_str(), type)).first);
+    ResourceRecord& record = RecordFor(name, type);
 
     std::shared_ptr<PrefetchData> prefetch = record.mPrefetch.lock();
     if (!prefetch) {
@@ -614,7 +615,7 @@ namespace moho
       return std::shared_ptr<void>();
     }
 
-    ResourceRecord& record = Record(mRecords.insert(ResourceRecord(name.c_str(), type)).first);
+    ResourceRecord& record = RecordFor(name, type);
 
     if (watcher != nullptr) {
       bool watching = false;
@@ -632,6 +633,26 @@ namespace moho
     }
 
     return LoadRecord(record, lock);
+  }
+
+  ResourceRecord& ResourceManager::RecordFor(
+    const fa::string& name,
+    const scfa::RType* const type
+  )
+  {
+    // the key: the name as the set's order sees it (letters' case apart), then the type
+    std::string& key = mRecordKey;
+    key.assign(name.c_str(), name.size());
+    for (char& letter : key) {
+      letter = static_cast<char>(std::tolower(static_cast<unsigned char>(letter)));
+    }
+    key.append(reinterpret_cast<const char*>(&type), sizeof(type));
+    if (const auto known = mRecordIndex.find(key); known != mRecordIndex.end()) {
+      return *known->second;
+    }
+    ResourceRecord& record = Record(mRecords.insert(ResourceRecord(name.c_str(), type)).first);
+    mRecordIndex.emplace(key, &record);
+    return record;
   }
 
   std::shared_ptr<void> ResourceManager::LoadRecord(

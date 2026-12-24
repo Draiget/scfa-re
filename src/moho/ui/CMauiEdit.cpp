@@ -1905,7 +1905,7 @@ moho::CMauiEdit::CMauiEdit(
   moho::CountedPtr<CD3DFont> defaultFont = CD3DFont::Create(DefaultEditFontPoints(), "Courier New");
   ApplyEditFontAndRefreshClip(this, defaultFont);
 
-  mNeedsFrameUpdate = true;
+  SetNeedsFrameUpdate(true);
 }
 
 /**

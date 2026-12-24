@@ -2,6 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <cstdint>
+
 #include "platform/PlatformDefines.h"
 
 namespace moho
@@ -33,11 +35,31 @@ namespace moho
   extern int sys_ThreadPlacement;
 
   /**
-   * Added in our engine implementation: tells the system what the calling thread works for
-   * (platform::posix::SetThreadWork; Windows keeps every thread at its normal priority) and places it according to
-   * `sys_ThreadPlacement`. The plan is made
-   * once from `GetLogicalProcessorInformationEx`: the main.
+   * Added in our engine implementation: what one thread works for, and where it runs by the value of
+   * `sys_ThreadPlacement` it was made for.
    */
+  struct SThreadPlacement
+  {
+    EThreadRole mRole = EThreadRole::Main;
+    int mMode = 0; // 0: the OS decides
+    std::uint16_t mGroup = 0;
+    std::uint8_t mNumber = 0;
+  };
+
+  /**
+   * Added in our engine implementation: the placement of a thread according to `sys_ThreadPlacement`, whose value
+   * counts at this call. The first thread that asks in mode 1 or 2 makes the plan, once, from
+   * `GetLogicalProcessorInformationEx`.
+   */
+  [[nodiscard]] SThreadPlacement PlacementFor(EThreadRole role, unsigned int index = 0);
+
+  /**
+   * Tells the system what the calling thread works for (platform::posix::SetThreadWork; Windows keeps every thread at
+   * its normal priority) and places it. Reads neither the setting nor the plan.
+   */
+  void PlaceCurrentThread(const SThreadPlacement& placement);
+
+  /// Places the calling thread by its role.
   void PlaceCurrentThread(EThreadRole role, unsigned int index = 0);
 
   /**

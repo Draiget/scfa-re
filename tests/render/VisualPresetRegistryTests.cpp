@@ -169,6 +169,28 @@ namespace
     EXPECT_EQ(occlusion->after, hills->key);
   }
 
+  // The exposure row is the player's own: it starts at the map's brightness, and no preset moves it.
+  TEST(
+    VisualPresetRegistry,
+    TheExposureRowStartsAtNormalAndNoPresetSetsIt
+  )
+  {
+    const moho::render::Feature* const exposure = FindFeature("hdr_exposure_level");
+    ASSERT_NE(exposure, nullptr);
+    EXPECT_EQ(exposure->console, "ren_HdrExposure");
+    ASSERT_LT(static_cast<std::size_t>(exposure->defaultLevel), exposure->states.size());
+    EXPECT_EQ(exposure->states[static_cast<std::size_t>(exposure->defaultLevel)].value, "1");
+    for (std::size_t level = 1; level < exposure->states.size(); ++level) {
+      EXPECT_LT(std::stof(exposure->states[level].value), std::stof(exposure->states[level - 1].value));
+    }
+    for (const auto preset :
+         {VisualPreset::Original, VisualPreset::Balanced, VisualPreset::Enhanced, VisualPreset::High}) {
+      EXPECT_EQ(PresetStateKey("hdr_exposure_level", preset), nullptr);
+    }
+    EXPECT_FALSE(Supported(*exposure, Api::D3D9));
+    EXPECT_TRUE(Supported(*exposure, Api::D3D12));
+  }
+
   TEST(
     VisualPresetRegistry,
     ThePresetEntryAndTheWaterSimulationAreListed

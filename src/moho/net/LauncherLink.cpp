@@ -67,6 +67,7 @@ namespace
   constexpr const char* kLauncherLinkActiveHelpText = "bool GpgNetActive()";
   constexpr const char* kLauncherLinkSendHelpText = "GpgNetSend(cmd,args...)";
 
+  // Stopped before the end by `LAUNCHLINK_Shutdown`.
   std::shared_ptr<CLauncherLink> sLauncherLink;
 
   /**

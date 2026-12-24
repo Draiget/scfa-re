@@ -215,7 +215,7 @@ namespace moho
       );
     }
 
-    /// Every worker asks as it starts: the first thread to fill the setting in stores, the others take its value.
+    /// Several threads may ask at once: the first one to fill the setting in stores, the others take its value.
     [[nodiscard]] int ResolvePlacementMode()
     {
       std::atomic_ref<int> setting(sys_ThreadPlacement);
@@ -436,31 +436,21 @@ namespace moho
   }
 #endif
 
-  void PlaceCurrentThread(
+  SThreadPlacement PlacementFor(
     const EThreadRole role,
     const unsigned int index
   )
   {
-#if SCFA_PLATFORM_ANDROID // KeepToFastCores sets their cores
-    if (role != EThreadRole::SimCollector) {
-      MarkGameThread();
+    if (role == EThreadRole::SimCollector) {
+      return {.mRole = role};
     }
-#endif
-#if SCFA_PLATFORM_POSIX
-    const bool simulates =
-      role == EThreadRole::Sim || role == EThreadRole::SimWorker || role == EThreadRole::SimCollector;
-    (void)platform::posix::SetThreadWork(
-      simulates ? platform::posix::ThreadWork::Sim : platform::posix::ThreadWork::Frame
-    );
-    scfa::Logf("Thread %s", platform::posix::ThreadWorkText().c_str());
-#endif
     const int mode = ResolvePlacementMode();
-    if ((mode != 1 && mode != 2) || role == EThreadRole::SimCollector) {
-      return;
+    if (mode != 1 && mode != 2) {
+      return {.mRole = role};
     }
     std::call_once(sPlanOnce, BuildPlan);
     if (!sPlan.mValid) {
-      return;
+      return {.mRole = role};
     }
 
     SLogicalCpu cpu;
@@ -481,23 +471,51 @@ namespace moho
       cpu = WorkerCpu(false, index);
       break;
     case EThreadRole::SimCollector:
-      return;
+      break; // returned above
     }
+    return {.mRole = role, .mMode = mode, .mGroup = cpu.mGroup, .mNumber = cpu.mNumber};
+  }
 
-    if (mode == 2) {
+  void PlaceCurrentThread(
+    const SThreadPlacement& placement
+  )
+  {
+    [[maybe_unused]] const EThreadRole role = placement.mRole;
+#if SCFA_PLATFORM_ANDROID // KeepToFastCores sets their cores
+    if (role != EThreadRole::SimCollector) {
+      MarkGameThread();
+    }
+#endif
+#if SCFA_PLATFORM_POSIX
+    const bool simulates =
+      role == EThreadRole::Sim || role == EThreadRole::SimWorker || role == EThreadRole::SimCollector;
+    (void)platform::posix::SetThreadWork(
+      simulates ? platform::posix::ThreadWork::Sim : platform::posix::ThreadWork::Frame
+    );
+    scfa::Logf("Thread %s", platform::posix::ThreadWorkText().c_str());
+#endif
+    if (placement.mMode == 2) {
       GROUP_AFFINITY affinity{};
-      affinity.Group = cpu.mGroup;
-      affinity.Mask = KAFFINITY{1} << cpu.mNumber;
+      affinity.Group = placement.mGroup;
+      affinity.Mask = KAFFINITY{1} << placement.mNumber;
       if (!::SetThreadGroupAffinity(::GetCurrentThread(), &affinity, nullptr)) {
         scfa::Warnf("ThreadPlacement: SetThreadGroupAffinity failed (%lu)", ::GetLastError());
       }
-    } else {
+    } else if (placement.mMode == 1) {
       PROCESSOR_NUMBER ideal{};
-      ideal.Group = cpu.mGroup;
-      ideal.Number = cpu.mNumber;
+      ideal.Group = placement.mGroup;
+      ideal.Number = placement.mNumber;
       if (!::SetThreadIdealProcessorEx(::GetCurrentThread(), &ideal, nullptr)) {
         scfa::Warnf("ThreadPlacement: SetThreadIdealProcessorEx failed (%lu)", ::GetLastError());
       }
     }
+  }
+
+  void PlaceCurrentThread(
+    const EThreadRole role,
+    const unsigned int index
+  )
+  {
+    PlaceCurrentThread(PlacementFor(role, index));
   }
 } // namespace moho

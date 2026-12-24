@@ -33,6 +33,7 @@
 #include "scfa/gal/backends/common/BackendErrors.h"
 #include "scfa/gal/backends/common/BlockCompression.h"
 #include "scfa/gal/backends/common/CopyRegion.h"
+#include "scfa/gal/backends/common/DynamicResolution.h"
 #include "scfa/gal/backends/common/ImageCodec.h"
 #include "scfa/gal/backends/common/ImageCodecDirectXTex.h"
 #include "scfa/gal/backends/common/RuntimeInfo.h"
@@ -3871,7 +3872,13 @@ namespace scfa::gal
     mFrameIndex = (mFrameIndex + 1U) % vulkan::kFramesInFlight;
     ++mFrameCount;
     Frame& frame = mFrames[mFrameIndex];
-    WaitForSerial(frame.serial);
+    {
+      // The time the frame thread stands still for the card (ren_RenderScaleFps reads it); a wait for the display
+      // when the next image is acquired is not part of it.
+      const std::chrono::steady_clock::time_point waitStart = std::chrono::steady_clock::now();
+      WaitForSerial(frame.serial);
+      NoteFramePresented(waitStart);
+    }
     CollectCompleted();
     CheckFrame(__LINE__, Vk().vkResetCommandPool(mDevice, frame.pool, 0U), "resetting a command pool");
     frame.used = 0U;

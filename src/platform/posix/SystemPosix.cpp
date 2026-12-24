@@ -37,6 +37,7 @@
 extern "C" char __executable_start; // the GNU linkers' symbol for the image's first byte
 #elif SCFA_PLATFORM_MACOS           // Mach, the dyld and malloc zone APIs, getmntinfo, kqueue
 #include <crt_externs.h>
+#include <dlfcn.h>
 #include <sys/event.h>
 #include <mach-o/dyld.h>
 #include <mach-o/ldsyms.h>
@@ -608,6 +609,31 @@ namespace platform::posix
       return path.c_str();
     }
     return resolved;
+  }
+
+  const std::string& VulkanLibrary()
+  {
+    static const std::string chosen = []() -> std::string {
+      std::string beside = ExecutablePath();
+      beside.resize(beside.rfind('/') + 1);
+      beside += "libMoltenVK.dylib";
+      const char* const loader = "libvulkan.1.dylib";
+      for (const char* const name : {beside.c_str(), loader}) {
+        void* const library = ::dlopen(name, RTLD_NOW | RTLD_LOCAL);
+        if (library == nullptr) {
+          continue;
+        }
+        // Its file is asked for, because dlopen may have taken one of the same name from DYLD_LIBRARY_PATH, and SDL
+        // refuses a path where there is no file.
+        Dl_info file{};
+        if (::dladdr(::dlsym(library, "vkGetInstanceProcAddr"), &file) != 0) {
+          return file.dli_fname; // it stays open, as those who ask load it next
+        }
+        ::dlclose(library);
+      }
+      return loader;
+    }();
+    return chosen;
   }
 
   std::vector<std::string> MountPoints()

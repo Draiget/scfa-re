@@ -1452,8 +1452,8 @@ namespace moho
    * Copies one source texture sheet surface region into destination texture sheet.
    */
   void CD3DDevice::UpdateSurface(
-    CD3DDynamicTextureSheet* const sourceSheet,
-    CD3DDynamicTextureSheet* const destinationSheet,
+    ID3DTextureSheet* const sourceSheet,
+    ID3DTextureSheet* const destinationSheet,
     const RECT* const sourceRect,
     const RECT* const destinationRect
   )

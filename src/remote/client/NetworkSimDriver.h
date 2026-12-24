@@ -252,6 +252,8 @@ namespace scfa::remote::client
     CRemoteClientManager mClientManager;
     moho::CMarshaller mMarshaller;
     std::int32_t mPausedByLogged = -1; // the last pause state logged
+    double mPauseAskedAt = -1.0;       // when this client asked for a pause no view shows yet (-1: not waiting)
+    std::uint64_t mBeatsNotMadeUp = 0; // frames the picture waited instead of making a beat up, a pause on its way
     std::unique_ptr<CServerViewClient> mViews;
     std::optional<wire::SContentTables> mServerContent; // `ContentNames` before `GameInfo`: taken when the views start
 
