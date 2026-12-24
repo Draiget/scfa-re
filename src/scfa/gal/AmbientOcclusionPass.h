@@ -16,7 +16,8 @@ namespace scfa::gal
 
   /**
    * Added in our engine implementation: the screen-space ambient occlusion pass on any backend that has the GPU-driven
-   * programs (`kGpuFeatureVertexPulling`: Direct3D 11, 12 and Vulkan; docs/RENDERER_BACKENDS.md, "Ambient occlusion").
+   * programs (`kGpuFeatureVertexPulling`: Direct3D 11, 12 and Vulkan; docs/graphics/RENDERER_BACKENDS.md, "Ambient
+   * occlusion").
    *
    * It is written against the public `Device` calls only (render targets, `SetViewport`, `ClearTarget`,
    * `CreateGpuProgram`, `DrawGpuProgram`), so one implementation serves all three; the backends contribute the sampled

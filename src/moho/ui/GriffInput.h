@@ -54,7 +54,8 @@ namespace moho::griff::input
   /// the camera's glide stops; how far from a finger the draft finds a deposit. Then Griff Enhanced's, nothing in plain
   /// Griff: how far above a resting finger the draft's plan stands, how far beside an enemy or a wreck a finger is on
   /// it, whether a drag takes the waypoint along that its rest marked, whether a group's circle takes a drag as the
-  /// handle does, and how far around a further tap finds a unit of another kind.
+  /// handle does, how far around a further tap finds a unit of another kind, and how near the view's edge a finger's
+  /// box or waypoint moves the map on.
   struct Sizes
   {
     float radius = 0;
@@ -74,6 +75,7 @@ namespace moho::griff::input
     bool dragsWaypoints = false;
     bool drawsFromGroups = false;
     float crowdReach = 0;
+    float edge = 0;
   };
 
   /// The scheme is on or off, with its sizes.

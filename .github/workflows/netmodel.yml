@@ -1,6 +1,6 @@
 name: Network model
 
-# The network model's own tests (tools/netmodel, the formulas of docs/NETWORK_MEASUREMENTS.md). They need no bench data and
+# The network model's own tests (tools/netmodel, the formulas of docs/measurements/NETWORK_MEASUREMENTS.md). They need no bench data and
 # no engine build, so a hosted runner's Rust toolchain is enough. Cargo.lock is committed and `--locked` holds the run to it.
 on:
   push:

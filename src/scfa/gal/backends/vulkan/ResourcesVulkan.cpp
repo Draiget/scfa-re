@@ -224,6 +224,9 @@ namespace scfa::gal
     mContext.width_ = mBuffers.front().image.width;
     mContext.height_ = mBuffers.front().image.height;
     mContext.format_ = dxgi::DxgiToRenderTargetFormat(dxgiFormat);
+    for (Buffer& buffer : mBuffers) {
+      buffer.image.wholeView = buffer.view; // one mip, one layer (DeviceVulkan::CreateTarget and SwapChainBuffers)
+    }
   }
 
   RenderTargetVulkan::~RenderTargetVulkan()
@@ -270,7 +273,9 @@ namespace scfa::gal
     , mImage(image)
     , mView(view)
     , mSampledView(sampledView)
-  {}
+  {
+    mImage.wholeView = view; // one mip, one layer
+  }
 
   DepthStencilTargetVulkan::~DepthStencilTargetVulkan()
   {

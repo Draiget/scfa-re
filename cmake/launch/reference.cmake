@@ -1,4 +1,4 @@
-# Writes docs/COMMAND-REFERENCE.md, each command with all its arguments, from the comments that `help` prints:
+# Writes docs/reference/COMMAND-REFERENCE.md, each command with all its arguments, from the comments that `help` prints:
 #
 #   cmake -P cmake/launch/reference.cmake
 #
@@ -19,11 +19,11 @@ include("${CMAKE_CURRENT_LIST_DIR}/help.cmake")
 
 set(page "# Each command, with all its arguments
 
-This is what `scfa help <command>` prints, for all commands, and on which systems each runs. [COMMANDS.md](COMMANDS.md) \
+This is what `scfa help <command>` prints, for all commands, and on which systems each runs. [COMMANDS.md](../development/COMMANDS.md) \
 says which one to use when.
 
 The page is written by a program. To change it, change the comment at the head of the command's file in \
-[`cmake/launch/commands`](../cmake/launch/commands), then run `cmake -P cmake/launch/reference.cmake`.
+[`cmake/launch/commands`](../../cmake/launch/commands), then run `cmake -P cmake/launch/reference.cmake`.
 
 ## For every command
 
@@ -67,5 +67,5 @@ foreach(group IN LISTS SCFA_GROUPS)
     string(APPEND page "\n### ${command}\n\nSystems: ${where}\n\n```text\n${text}\n```\n")
   endforeach()
 endforeach()
-file(CONFIGURE OUTPUT "${SCFA_ROOT}/docs/COMMAND-REFERENCE.md" CONTENT "@page@" @ONLY NEWLINE_STYLE LF)
-message("docs/COMMAND-REFERENCE.md is written.")
+file(CONFIGURE OUTPUT "${SCFA_ROOT}/docs/reference/COMMAND-REFERENCE.md" CONTENT "@page@" @ONLY NEWLINE_STYLE LF)
+message("docs/reference/COMMAND-REFERENCE.md is written.")

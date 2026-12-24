@@ -32,7 +32,7 @@
 #
 # FFmpeg (dependencies/ffmpeg, Draiget/ffmpeg-mirror) is the unmodified 7.1.3 source
 # with a faf/ CMake build; src/CMakeLists.txt compiles it into static libraries
-# (see docs/SCFA_SFD_COMPATIBILITY.md).
+# (see docs/graphics/SCFA_SFD_COMPATIBILITY.md).
 
 if(CMAKE_SCRIPT_MODE_FILE)
   cmake_minimum_required(VERSION 3.25)  # standalone (cmake -P): no project policies yet

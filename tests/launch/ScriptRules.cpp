@@ -850,7 +850,8 @@ namespace
          LineAt(text, static_cast<std::size_t>(found.position())),
          "a file in the root that starts a build or the game: " + found.str(),
          "it is a second way beside `scfa`, whose settings nobody keeps the same",
-         "Make it a command in cmake/launch/commands, or an option of build.ps1: docs/COMMANDS.md says which may stay"}
+         "Make it a command in cmake/launch/commands, or an option of build.ps1: docs/development/COMMANDS.md says "
+         "which may stay"}
       );
     }
     return breaches;
@@ -944,10 +945,12 @@ namespace
     R"(|cmake/ScfaCheckPresets\.cmake  programs)"                    // one for each processor, with four words
     R"(|cmake/ScfaDependencies\.cmake (_scfa_git ARGN|_scfa_dependencies_at_once commands))" // one program for each
     R"(|cmake/ScfaFindCcache\.cmake _scfa_ask_ccache ARGN)"
-    R"(|cmake/launch/change\.cmake scfa_(git|new_files|changed_files) ARGN)" // folders and patterns that a check names
-    R"(|cmake/launch/lint\.cmake _scfa_lint_apply parts)"                    // the lines of one file, and its last one
-    R"(|cmake/launch/commands/package\.cmake scfa_release_package ARGN)"     // the settings that somebody typed
-    R"(|cmake/launch/commands/update\.cmake (scfa_ask_git ARGN|scfa_print_versions master))"
+    R"(|cmake/launch/change\.cmake scfa_(git|ask_git|new_files|changed_files) ARGN)" // folders that a check names
+    R"(|cmake/launch/disk\.cmake scfa_ask_git_there ARGN)"                           // one command of git
+    R"(|cmake/launch/with\.cmake (_scfa_with_merge who|scfa_start_with line))" // six variables; what somebody typed
+    R"(|cmake/launch/lint\.cmake _scfa_lint_apply parts)"                // the lines of one file, and its last one
+    R"(|cmake/launch/commands/package\.cmake scfa_release_package ARGN)" // the settings that somebody typed
+    R"(|cmake/launch/commands/update\.cmake scfa_print_versions master)"
     R"(|cmake/launch/disk\.cmake scfa_clean_listed (files|ccache))"    // a folder for each preset, and five of tmp/
     R"(|cmake/ScfaPgoShare\.cmake scfa_pgo_matches batch)"             // each of its programs has a line of its own
     R"(|cmake/launch/commands/profile\.cmake _scfa_profile_add files)" // one for each process of one game
@@ -1074,11 +1077,11 @@ namespace
      "set",
      {"SCFA_SILENCE", "300"},
      "a server may need minutes before the first byte; less would end downloads that work"},
-    {"cmake/launch/commands/update.cmake",
+    {"cmake/launch/change.cmake",
      "scfa_ask_git",
      "execute_process",
      {"${SCFA_GIT_SILENCE}"},
-     "`update` would wait for good for a server that says nothing"},
+     "`update` and `with` would wait for good for a server that says nothing"},
   };
 
   TEST(
@@ -1122,7 +1125,11 @@ namespace
     static const Texts texts = [] {
       Texts all;
       for (const char* const part :
-           {"docs/COMMANDS.md", "docs/BUILDING.md", "docs/SWITCHES.md", "docs/TOOLCHAINS.md", "CONTRIBUTING.md"}) {
+           {"docs/development/COMMANDS.md",
+            "docs/development/BUILDING.md",
+            "docs/reference/SWITCHES.md",
+            "docs/development/TOOLCHAINS.md",
+            "CONTRIBUTING.md"}) {
         Read(all, part, std::regex(R"(.*\.md)"));
       }
       Read(all, "docs/rules", std::regex(R"(.*\.md)"));
@@ -1176,7 +1183,8 @@ namespace
            place.second,
            "a rule that no guide names: " + rule,
            "whoever meets it, or wants to change what it guards, does not learn why it is there",
-           "Add its row to docs/COMMANDS.md, or a rule of the tools to docs/TOOLCHAINS.md: what is decided, why, and "
+           "Add its row to docs/development/COMMANDS.md, or a rule of the tools to docs/development/TOOLCHAINS.md: "
+           "what is decided, why, and "
            "what a change needs"}
         );
       }
@@ -1198,7 +1206,7 @@ namespace
     TheGuidesNameEachRule_FindsBoth
   )
   {
-    const char* const guide = "docs/COMMANDS.md";
+    const char* const guide = "docs/development/COMMANDS.md";
     const char* const tests = "tests/launch/ScriptRules.cpp";
     ExpectFound(
       RulesWithoutAGuide,

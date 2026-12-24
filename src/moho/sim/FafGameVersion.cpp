@@ -60,8 +60,8 @@ namespace moho
     /**
      * Added in our engine implementation (experimental flow-field pathing): the player's choice for the next game
      * they set up. Read when a lobby or a single-player game starts; the lobby announces it
-     * (docs/PEER_FEATURES.md) and refuses to start a game with players who chose otherwise. Local, never read by
-     * the sim: the launch carries the choice.
+     * (docs/modding/PEER_FEATURES.md) and refuses to start a game with players who chose otherwise. Local, never read
+     * by the sim: the launch carries the choice.
      */
     int path_FlowField = 0;
 

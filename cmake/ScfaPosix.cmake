@@ -123,6 +123,13 @@ add_executable(scfa_console_trail_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/
 target_include_directories(scfa_console_trail_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_console_trail_tests PRIVATE scfa_monocypher gtest_main)
 add_test(NAME console_trail_seal COMMAND scfa_console_trail_tests)
+# The blur behind the interface's glass (moho/render/GlassBlur.h): only the standard library. Its shaders are
+# compiled by the Windows build's scfa_renderscale_tests, which holds the same file.
+add_executable(scfa_glass_blur_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/renderscale/GlassBlurTests.cpp")
+target_include_directories(scfa_glass_blur_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_features(scfa_glass_blur_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_glass_blur_tests PRIVATE gtest_main)
+add_test(NAME glass_blur COMMAND scfa_glass_blur_tests)
 
 # --- scfa_sim ----------------------------------------------------------------------------
 # The simulation's translation units (src/sim_sources.cmake), in the engine's
@@ -205,6 +212,9 @@ target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/scfa/gal/MatrixPortab
 target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/Win32Shim.cpp")
 # The system services the shim and the diagnostics read, per system (/proc on Linux, Mach on macOS).
 target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/SystemPosix.cpp")
+if(SCFA_PLATFORM_MACOS) # the Trash
+  target_link_libraries(scfa_sim PUBLIC "$<LINK_LIBRARY:FRAMEWORK,Foundation,CoreFoundation>" objc)
+endif()
 # platform::net (src/platform/Net.h) on BSD sockets, for moho/net's lockstep transport (issue #259).
 target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/NetPosix.cpp")
 # Android's stack walks for the diagnostics below: bionic declares backtrace(3) from API level 33
@@ -225,8 +235,10 @@ target_sources(scfa_sim PRIVATE
 # at x87 precision 64). On ARM64 a new thread starts at FPCR 0, the simulation's value: macOS's
 # default, and on Linux (Android) its creator's, which is 0 for the engine's threads; every
 # simulation thread loads it again (platform/X87Precision.h).
+# The wrapper also starts a thread with the process's CPUs rather than its creator's, on every
+# architecture of Linux and Android: https://github.com/Draiget/scfa-re/issues/633
 target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/FpEnvPosix.cpp")
-if(SCFA_ARCH_X64)
+if(NOT SCFA_PLATFORM_MACOS)
   target_link_options(scfa_sim_settings INTERFACE "-Wl,--wrap=pthread_create")
 endif()
 
@@ -289,6 +301,7 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
     "${PROJECT_SOURCE_DIR}/tests/online/LauncherHandoffTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/DiscordPresenceTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/HostedGameTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/SimulatingProgramTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/HostReachTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/UpdateRulesTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/MapGeneratorTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/MapGenerator.cpp"
@@ -427,6 +440,10 @@ if(SCFA_HEADLESS_LIVE)
   target_link_libraries(scfa_netlink_tests PRIVATE scfa_netlink scfa_codegen gtest)
   add_test(NAME netlink COMMAND scfa_netlink_tests)
   target_compile_definitions(headless PRIVATE SCFA_HEADLESS_LIVE=1)
+  # The game looks for the simulating program beside itself under this name (moho/app/SimulateStart.cpp).
+  add_custom_command(TARGET headless POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E copy "$<TARGET_FILE:headless>" "$<TARGET_FILE_DIR:headless>/headless_live"
+    VERBATIM)
 endif()
 
 # --- server (plan WP1.1) --------------------------------------------------------------------
@@ -559,6 +576,7 @@ add_test(NAME lobby_wire COMMAND scfa_lobby_wire_tests)
 # Who simulates and who carries whom in a game where the slower PCs are carried (moho/net/CarryChoice.h, issue #722).
 add_executable(
   scfa_carry_choice_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/CarryChoiceTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/net/CarryPlanTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/net/StateVoteTests.cpp"
 )
 target_link_libraries(scfa_carry_choice_tests PRIVATE scfa_sim gtest_main)
@@ -575,6 +593,10 @@ add_test(NAME recon_scroll_packet COMMAND scfa_recon_scroll_packet_tests)
 add_executable(scfa_default_skeleton_archive_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/DefaultSkeletonArchiveTests.cpp")
 target_link_libraries(scfa_default_skeleton_archive_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME default_skeleton_archive COMMAND scfa_default_skeleton_archive_tests)
+# A pose update reuses the pose it retired earlier once the client let go of it (sim_PoseSpare).
+add_executable(scfa_pose_spare_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/PoseSpareTests.cpp")
+target_link_libraries(scfa_pose_spare_tests PRIVATE scfa_sim gtest_main)
+add_test(NAME pose_spare COMMAND scfa_pose_spare_tests)
 # The game's TCP stream (launcher link's link, a live replay's stream) over loopback sockets, as Windows
 # runs it.
 add_executable(scfa_tcp_stream_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/TcpStreamTests.cpp")
@@ -742,6 +764,7 @@ set_tests_properties(sim_load_trace PROPERTIES LABELS "Sim")
 
 # The sim-speed probe's curve text and when it is measured again (issue #779); no game data required.
 add_executable(scfa_sim_probe_curve_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/SimProbeCurveTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/SimProbePumpTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/headless/SimProbeCurve.cpp")
 target_link_libraries(scfa_sim_probe_curve_tests PRIVATE scfa_sim gtest_main)
 set_target_properties(scfa_sim_probe_curve_tests PROPERTIES FOLDER "Tests/Sim")
@@ -929,6 +952,7 @@ file(GLOB _scfa_reflection_test_sources "${_scfa_root_pattern}/tests/reflection/
 add_executable(scfa_reflection_tests EXCLUDE_FROM_ALL ${_scfa_reflection_test_sources})
 target_link_libraries(scfa_reflection_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME reflection COMMAND scfa_reflection_tests)
+include("${PROJECT_SOURCE_DIR}/tests/reflection/AloneTests.cmake")
 
 # Recorded games played back by headless (tests/replay/ReplayPlaybackTests.cpp); skipped without SCFA_REPLAY_DATA.
 add_executable(scfa_replay_playback_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/replay/ReplayPlaybackTests.cpp")
@@ -951,11 +975,12 @@ add_test(NAME replay_pacing COMMAND scfa_replay_pacing_tests)
 # The Lua VM, parser, libraries and LuaObject API (tests/lua/Lua*.cpp; the folder's two other
 # files are executables of their own).
 file(GLOB _scfa_lua_test_sources "${_scfa_root_pattern}/tests/lua/Lua*.cpp")
-# A profile as a file and the folder of a mod are the client's (moho/app); their sources need nothing else of it.
+# A profile as a file, the folder of a mod (moho/app) and the reader of a control's handler for the touch controls
+# (moho/ui) are the client's; their sources need nothing else of it.
 add_executable(scfa_lua_tests EXCLUDE_FROM_ALL ${_scfa_lua_test_sources}
   "${PROJECT_SOURCE_DIR}/src/moho/app/ProfileFile.cpp" "${PROJECT_SOURCE_DIR}/src/online/Json.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/app/ModFolder.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp"
-  "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp")
+  "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp" "${PROJECT_SOURCE_DIR}/src/moho/ui/TouchHandlers.cpp")
 target_link_libraries(scfa_lua_tests PRIVATE scfa_sim gtest_main)
 target_compile_definitions(scfa_lua_tests PRIVATE
   "SCFA_LAUNCHER_UPDATES_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher/updates.lua\""

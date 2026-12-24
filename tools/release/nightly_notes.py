@@ -1,5 +1,6 @@
-"""Writes a nightly's or a release's notes: a release's changelog (tools/release/changelog/<tag>.md), the parity run
-it passed, every commit since the previous nightly (or release), how to install it, and the zips' checksums.
+"""Writes a nightly's or a release's notes: what changed, entry by entry with its type (tools/docs/changelog.py:
+docs/changelog/data/<tag>.json when it is committed, the commits' notes otherwise), the parity run it passed, every
+commit since the previous nightly (or release), how to install it, and the zips' checksums.
 
 usage: TAG=... SHA=... PREVIOUS=... [RELEASE=true PARITY_RUN=... PARITY_URL=... NOTE=...] nightly_notes.py --out notes.md
            [--player-notes player-notes.md]
@@ -15,10 +16,21 @@ import json
 import os
 import re
 import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools", "docs"))
+
+import changelog  # noqa: E402
+import changelog_draft  # noqa: E402
 
 REPO = "https://github.com/Draiget/scfa-re"
-# GitHub refuses a release body over 125,000 characters.
-MAX_CHANGES = 100_000
+# GitHub refuses a release body over 125,000 characters. The changelog comes first and may take half; the list of
+# commits takes what the changelog and the rest (checks, install, checksums: under 10,000) leave.
+MAX_BODY = 120_000
+MAX_CHANGELOG = 60_000
+OTHER_PARTS = 10_000
 # `Player-Note:` values that say the change has no note
 NO_NOTE = {"none", "-", "no", "n/a"}
 PLAYER_NOTE_RE = re.compile(r"^\s*Player-Note:[ \t]*(.*)$", re.IGNORECASE)
@@ -42,7 +54,7 @@ def player_notes(previous, sha):
         for line in message.splitlines():
             m = PLAYER_NOTE_RE.match(line)
             if m and m.group(1).strip() and m.group(1).strip().lower().rstrip(".") not in NO_NOTE:
-                notes.append(m.group(1).strip())
+                notes.append(changelog_draft.strip_type(m.group(1).strip()))
     return ["- " + note for note in notes]
 
 
@@ -99,7 +111,7 @@ def macos_lines(tag, sums, notarized):
     text = (
         "- **macOS 14 or newer (every Mac with an Apple processor):** open `%s` in Finder, which unpacks it, and move "
         "**Forged Alliance (scfa-re)** into Applications. Its first start asks for Forged Alliance's folder and "
-        "downloads FAF's game files. [The guide](%s/blob/%s/docs/MACOS.md) has each step."
+        "downloads FAF's game files. [The guide](%s/blob/%s/docs/playing/MACOS.md) has each step."
     )
     lines = [text % (macos_app(tag), REPO, tag)]
     if not notarized:
@@ -143,31 +155,28 @@ def main():
     if args.player_notes:
         write_player_notes(args.player_notes, tag, previous, sha)
 
+    # A release lists what changed since the release before it, a nightly since the nightly or release before it.
+    release = os.environ.get("RELEASE") == "true"
+    since = (changelog_draft.previous_release(sha) or previous) if release else previous
+    changed = changelog.render_body(changelog.data_for(tag, sha, since), MAX_CHANGELOG).strip()
+
     commits = changes(previous, sha)
     shown, size = [], 0
     for line in commits:
         size += len(line) + 1
-        if size > MAX_CHANGES:
+        if size > MAX_BODY - OTHER_PARTS - len(changed):
             break
         shown.append(line)
     with open("zips/SHA256SUMS.txt", encoding="utf-8") as f:
         sums = f.read().strip()
 
-    if os.environ.get("RELEASE") == "true":
-        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "changelog", tag + ".md")
-        if os.path.isfile(path):
-            with open(path, encoding="utf-8") as f:
-                changelog = f.read().strip()
-        else:
-            # Started with auto_changelog and no changelog committed: the draft from the Player-Note lines.
-            import changelog_draft
-            changelog = changelog_draft.draft(sha, changelog_draft.previous_release(sha)).strip()
+    if release:
         lines = ["Release %s, built from master at [`%s`](%s/commit/%s)." % (tag, sha[:7], REPO, sha), "",
-                 changelog, "", "## Checks", "", parity_line(), ""]
+                 changed, "", "## Checks", "", parity_line(), ""]
     else:
         lines = ["A nightly build of master at [`%s`](%s/commit/%s). It has had no testing beyond the checks below."
                  % (sha[:7], REPO, sha), "",
-                 parity_line(), ""]
+                 changed, "", "## Checks", "", parity_line(), ""]
     if tested_line():
         lines += [tested_line(), ""]
     lines += ([os.environ["NOTE"], ""] if os.environ.get("NOTE") else []) + [

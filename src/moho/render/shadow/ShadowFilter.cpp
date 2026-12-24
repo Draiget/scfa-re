@@ -24,7 +24,8 @@ namespace moho::shadowfilter
 
   static TConVar<int> gTConVar_ren_ShadowFilter(
     "ren_ShadowFilter",
-    "Shadow filtering (docs/SHADOW_FILTERING.md): 0 Off (the shipped map, 5-tap lookup and blurred caster mask), 1 "
+    "Shadow filtering (docs/graphics/SHADOW_FILTERING.md): 0 Off (the shipped map, 5-tap lookup and blurred caster "
+    "mask), 1 "
     "Low, 2 Medium, 3 High, 4 Ultra. "
     "A level sets the smallest shadow map size, the number of taps of the rotated-disk lookup, and (High, Ultra) "
     "contact-hardening soft shadows. "

@@ -47,7 +47,8 @@ add_test(NAME lobby_wire COMMAND scfa_lobby_wire_tests)
 set_tests_properties(lobby_wire PROPERTIES LABELS "Net")
 
 # Who simulates and who carries whom in a game where the slower PCs are carried (moho/net/CarryChoice.h, issue #722).
-add_executable(scfa_carry_choice_tests EXCLUDE_FROM_ALL net/CarryChoiceTests.cpp net/StateVoteTests.cpp)
+add_executable(scfa_carry_choice_tests EXCLUDE_FROM_ALL net/CarryChoiceTests.cpp net/CarryPlanTests.cpp
+  net/StateVoteTests.cpp)
 target_link_libraries(scfa_carry_choice_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_carry_choice_tests PROPERTIES FOLDER "Tests/Net")
 add_test(NAME carry_choice COMMAND scfa_carry_choice_tests)
@@ -83,7 +84,7 @@ set_target_properties(scfa_game_channel_tests PROPERTIES FOLDER "Tests/Net")
 add_test(NAME net_game_channel COMMAND scfa_game_channel_tests)
 set_tests_properties(net_game_channel PROPERTIES LABELS "Net")
 
-# Network measurements (docs/NETWORK_MEASUREMENTS.md): beat delivery between N players over an impaired in-process
+# Network measurements (docs/measurements/NETWORK_MEASUREMENTS.md): beat delivery between N players over an impaired in-process
 # network, per carrier and console variables; one JSON object per run for tools/netbench. Not a test.
 add_executable(scfa_netbench EXCLUDE_FROM_ALL net/NetBench.cpp)
 target_link_libraries(scfa_netbench PRIVATE scfa_engine)
@@ -151,7 +152,8 @@ set_tests_properties(post_process_shaders PROPERTIES LABELS "Render")
 # Direct3D 11 device (WARP).
 #
 #   cmake --build --preset clang-x64-release --target scfa_renderscale_tests
-add_executable(scfa_renderscale_tests EXCLUDE_FROM_ALL renderscale/RenderScaleTests.cpp)
+# The blur behind the interface's glass (src/moho/render/GlassBlur.h) as well: the same picture as frame.fx's passes make.
+add_executable(scfa_renderscale_tests EXCLUDE_FROM_ALL renderscale/RenderScaleTests.cpp renderscale/GlassBlurTests.cpp)
 target_include_directories(scfa_renderscale_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_renderscale_tests PRIVATE cxx_std_20)
 target_link_libraries(scfa_renderscale_tests PRIVATE gtest_main)
@@ -305,7 +307,7 @@ set_target_properties(scfa_interp_buffer_tests PROPERTIES FOLDER "Tests/Headless
 add_test(NAME interp_buffer COMMAND scfa_interp_buffer_tests)
 set_tests_properties(interp_buffer PROPERTIES LABELS "Headless")
 
-# Added in our engine implementation (docs/CLIENT_SERVER.md "Own units on the client"): the server-mode client's
+# Added in our engine implementation (docs/servers/CLIENT_SERVER.md "Own units on the client"): the server-mode client's
 # prediction of its own units against a scripted server; no engine needed.
 add_executable(scfa_own_unit_predictor_tests EXCLUDE_FROM_ALL remote/OwnUnitPredictorTests.cpp remote/WalkPhaseTests.cpp
   remote/PredictRouteTests.cpp ${CMAKE_SOURCE_DIR}/src/remote/client/OwnUnitPredictor.cpp
@@ -316,7 +318,7 @@ set_target_properties(scfa_own_unit_predictor_tests PROPERTIES FOLDER "Tests/Hea
 add_test(NAME own_unit_predictor COMMAND scfa_own_unit_predictor_tests)
 set_tests_properties(own_unit_predictor PROPERTIES LABELS "Headless")
 
-# Added in our engine implementation (issue #480, docs/TOUCH_CONTROLS.md): the touch controls' gestures
+# Added in our engine implementation (issue #480, docs/playing/TOUCH_CONTROLS.md): the touch controls' gestures
 # (src/platform/touch) and the rules of the touch scheme Griff (src/moho/ui/Griff*.h), on scripted fingers; no engine,
 # SDL or system needed. scfa_codegen holds the floating point to the engine's rules: the gestures' numbers are compared
 # exactly.
@@ -324,7 +326,7 @@ add_executable(scfa_touch_tests EXCLUDE_FROM_ALL
   touch/TouchInputTests.cpp touch/TouchStrokeTests.cpp touch/TouchRailTests.cpp touch/TouchDraftTests.cpp
   touch/TouchUndoTests.cpp touch/TouchGriffHandleTests.cpp touch/TouchCoversTests.cpp touch/TouchPageInputTests.cpp
   touch/TapTargetTests.cpp touch/ListDragTests.cpp touch/GriffDraftTests.cpp touch/GriffUndoTests.cpp
-  touch/GriffLassoTests.cpp
+  touch/GriffLassoTests.cpp touch/GriffEdgeTests.cpp
   touch/GriffGroupsTests.cpp touch/GriffPlaceTests.cpp touch/GriffTapTests.cpp touch/GriffCameraTests.cpp
   touch/GriffCrowdTests.cpp touch/GriffSkirtsTests.cpp touch/GriffCameraClearTests.cpp touch/HostQueueTests.cpp
   touch/ScreenSizeTests.cpp touch/HeldTipTests.cpp
@@ -458,7 +460,7 @@ set_target_properties(scfa_replay_playback_tests PROPERTIES FOLDER "Tests/Replay
 add_test(NAME replay_playback COMMAND scfa_replay_playback_tests)
 set_tests_properties(replay_playback PROPERTIES LABELS "Replay" TIMEOUT 7200)
 
-# docs/CLIENT_SERVER.md: the server program runs on Windows too (a player's game hosts it), so its seats, control
+# docs/servers/CLIENT_SERVER.md: the server program runs on Windows too (a player's game hosts it), so its seats, control
 # channel, replay log, army board and TCP listeners are tested here as on Linux (cmake/ScfaPosix.cmake).
 if(SCFA_SERVER_MODE)
   add_executable(scfa_seat_tests EXCLUDE_FROM_ALL server/SeatTests.cpp server/ControlChannelTests.cpp
@@ -576,6 +578,14 @@ set_target_properties(scfa_default_skeleton_archive_tests PROPERTIES FOLDER "Tes
 add_test(NAME default_skeleton_archive COMMAND scfa_default_skeleton_archive_tests)
 set_tests_properties(default_skeleton_archive PROPERTIES LABELS "Sim")
 
+# Added in our engine implementation: a pose update reuses the pose it retired earlier once the client let go of it
+# (sim_PoseSpare).
+add_executable(scfa_pose_spare_tests EXCLUDE_FROM_ALL sim/PoseSpareTests.cpp)
+target_link_libraries(scfa_pose_spare_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_pose_spare_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME pose_spare COMMAND scfa_pose_spare_tests)
+set_tests_properties(pose_spare PROPERTIES LABELS "Sim")
+
 # Added in our engine implementation: client-side transport cargo drop
 # pre-orders.
 add_executable(scfa_transport_preorder_tests EXCLUDE_FROM_ALL sim/TransportPreOrdersTests.cpp)
@@ -615,7 +625,7 @@ add_test(NAME sim_load_trace COMMAND scfa_sim_load_trace_tests)
 set_tests_properties(sim_load_trace PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: the sim-speed probe's curve text and when it is measured again (issue #779).
-add_executable(scfa_sim_probe_curve_tests EXCLUDE_FROM_ALL sim/SimProbeCurveTests.cpp ${CMAKE_SOURCE_DIR}/src/headless/SimProbeCurve.cpp)
+add_executable(scfa_sim_probe_curve_tests EXCLUDE_FROM_ALL sim/SimProbeCurveTests.cpp sim/SimProbePumpTests.cpp ${CMAKE_SOURCE_DIR}/src/headless/SimProbeCurve.cpp)
 target_link_libraries(scfa_sim_probe_curve_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_sim_probe_curve_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME sim_probe_curve COMMAND scfa_sim_probe_curve_tests)
@@ -667,7 +677,7 @@ add_test(NAME water_bodies COMMAND scfa_water_bodies_tests)
 set_tests_properties(water_bodies PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: the derivation of a river's level field, flow and falls
-# (docs/projects/RIVERS.md).
+# (docs/modding/RIVERS.md).
 add_executable(scfa_water_rivers_tests EXCLUDE_FROM_ALL sim/WaterRiversTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/sim/WaterBodies.cpp ${CMAKE_SOURCE_DIR}/src/moho/sim/WaterRivers.cpp)
 target_include_directories(scfa_water_rivers_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(scfa_water_rivers_tests PRIVATE gtest_main)
@@ -809,7 +819,7 @@ target_link_libraries(scfa_water_tests PRIVATE gtest_main)
 
 add_test(NAME water_effect_patch COMMAND scfa_water_tests)
 
-# Rivers, render side (src/moho/terrain/water/RiverFlow.h, RiverFlowPatch.cpp; docs/projects/RIVERS.md): the speed, the white water, the flow texture's texels, the two
+# Rivers, render side (src/moho/terrain/water/RiverFlow.h, RiverFlowPatch.cpp; docs/modding/RIVERS.md): the speed, the white water, the flow texture's texels, the two
 # phases of the scrolled normals and the water2.fx patch. Pure C++. SCFA_STOCK_FX_DIR (the folder with FAF's stock water2.fx) switches on the checks against the real shader.
 #
 #   cmake --build --preset clang-x64-release --target scfa_river_flow_tests
@@ -823,7 +833,7 @@ set_target_properties(scfa_river_flow_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME river_flow COMMAND scfa_river_flow_tests)
 set_tests_properties(river_flow PROPERTIES LABELS "Render")
 
-# Banks of the water bodies (src/moho/terrain/water/WaterBanks.h, WaterBankGrowth.cpp, WaterBankPatch.cpp; docs/WATER_SIMULATION.md, "Banks"): the growth of a river's water over the
+# Banks of the water bodies (src/moho/terrain/water/WaterBanks.h, WaterBankGrowth.cpp, WaterBankPatch.cpp; docs/graphics/WATER_SIMULATION.md, "Banks"): the growth of a river's water over the
 # pits beside it and the water2.fx patch of the cut-out mask. Pure C++. SCFA_STOCK_FX_DIR (the folder with FAF's stock water2.fx) switches on the checks against the real shader.
 #
 #   cmake --build --preset clang-x64-release --target scfa_water_bank_tests
@@ -969,7 +979,7 @@ target_link_libraries(scfa_water_domain_tests PRIVATE gtest_main)
 
 add_test(NAME water_domains COMMAND scfa_water_domain_tests)
 # Added in our engine implementation: the waterfalls and rapids of a river (src/moho/terrain/water/WaterfallPlan,
-# docs/projects/RIVERS.md): the emitters a river gives, the curtain strips, rates, budget, frustum test, game clock.
+# docs/modding/RIVERS.md): the emitters a river gives, the curtain strips, rates, budget, frustum test, game clock.
 # Pure C++, no engine objects.
 #
 #   cmake --build --preset clang-x64-release --target scfa_waterfall_tests
@@ -1234,6 +1244,7 @@ if(SCFA_PLATFORM_WINDOWS)
   # With the launcher's paths as text (issue #522); Linux and macOS: scfa_win32_shim_tests.
   add_executable(scfa_online_tests EXCLUDE_FROM_ALL online/OnlineTests.cpp online/LauncherPathTextTests.cpp
     online/LauncherHandoffTests.cpp online/DiscordPresenceTests.cpp online/HostedGameTests.cpp online/UpdateRulesTests.cpp
+    online/SimulatingProgramTests.cpp
     online/HostReachTests.cpp online/MapGeneratorTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/MapGenerator.cpp
     online/FetchedFilesTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/FetchedFiles.cpp
     online/GameFilesUpdateTests.cpp online/ResumableDownloadTests.cpp online/SteamLinkTests.cpp

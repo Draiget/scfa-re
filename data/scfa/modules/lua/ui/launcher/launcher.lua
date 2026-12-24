@@ -320,7 +320,7 @@ local function MakeTile(grid, launcher)
     tile.brackets = Theme.Brackets(tile, C.accent, false, 10)
 
     tile.SetHover = function(self, selected, hover)
-        self:SetColors(selected and C.selected or (hover and C.raised or C.panel),
+        self:SetColors(selected and C.selected or (hover and Theme.HoverOn(C.panel) or C.panel),
             selected and C.accent or (hover and C.lineStrong or C.line))
     end
     tile.Bind = function(self, item, selected, hover)
@@ -354,7 +354,7 @@ local function MakeTile(grid, launcher)
             Theme.SetText(self.host, item.source == 'server' and T('Server: %s', item.host or '') or
                 T('Host: %s', item.host or ''))
         end
-        self:SetColors(selected and C.selected or (hover and C.raised or C.panel),
+        self:SetColors(selected and C.selected or (hover and Theme.HoverOn(C.panel) or C.panel),
             selected and C.accent or (hover and C.lineStrong or C.line))
         for _, bracket in self.brackets do
             Theme.SetVisible(bracket, selected)
@@ -437,7 +437,7 @@ local function MakeRow(grid, launcher)
     row.info = Column(6, 11, C.muted)
     row.host = Column(7, 12, C.muted)
     row.SetHover = function(self, selected, hover)
-        self:SetColors(selected and C.selected or (hover and C.raised or C.panel),
+        self:SetColors(selected and C.selected or (hover and Theme.HoverOn(C.panel) or C.panel),
             selected and C.accent or (hover and C.lineStrong or C.line))
     end
     row.Bind = function(self, item, selected, hover)
@@ -457,7 +457,7 @@ local function MakeRow(grid, launcher)
         Theme.SetText(self.rating, average and tostring(average) or '-')
         Theme.SetText(self.info, RatingText(item) or (item.source == 'server' and '' or ModShort(item.featuredMod)))
         Theme.SetText(self.host, item.host or '')
-        self:SetColors(selected and C.selected or (hover and C.raised or C.panel),
+        self:SetColors(selected and C.selected or (hover and Theme.HoverOn(C.panel) or C.panel),
             selected and C.accent or (hover and C.lineStrong or C.line))
     end
     return row
@@ -1662,7 +1662,7 @@ local function OpenHostDialog(launcher)
     local whereChoices = {}
     local ApplyWhere -- below
     local canServer = rawget(_G, 'FafOnline_RequestServerGame') ~= nil and (status.serverCount or 0) > 0
-    -- 'own': a server this game starts on the player's own computer, listed on our master server (docs/CLIENT_SERVER.md).
+    -- 'own': a server this game starts on the player's own computer, listed on our master server (docs/servers/CLIENT_SERVER.md).
     local places = { { 'faf', T('On FAF P2P') }, { 'server', T('Client-Server') } }
     if canServer and rawget(_G, 'FafOnline_HostServerGame') then
         table.insert(places, { 'own', T('On my PC') })
@@ -2593,9 +2593,12 @@ function Launcher:RestartOn(mod, action)
     if rawget(_G, 'SavePreferences') then
         SavePreferences()
     end
-    self:StopSounds()
-    self.root:Destroy()
-    ExitApplication()
+    -- In the next frame: the dialog or page that asked still goes on and repaints its controls.
+    ForkThread(function()
+        self:StopSounds()
+        self.root:Destroy()
+        ExitApplication()
+    end)
     return true
 end
 
@@ -4031,29 +4034,34 @@ local function TopTab(launcher, bar, iconName, label, action, pages)
     local item = Group(bar)
     LayoutHelpers.SetHeight(item, Metrics().bar)
     item.Top:Set(bar.Top)
-    local back = Theme.Fill(item, C.clear)
-    back.Depth:Set(function() return item.Depth() end)
+    -- What the mouse and the choice light: no block behind the tab, a light of the look (Theme.TabLight), the
+    -- chosen tab's the stronger one. Both fade in and out.
+    local hoverLight = Theme.TabLight(item, false)
+    local chosenLight = Theme.TabLight(item, true)
     local icon = Theme.Icon(item, iconName, 18, C.muted)
     LayoutHelpers.AtLeftIn(icon, item, 14)
     LayoutHelpers.AtVerticalCenterIn(icon, item)
     local text = Theme.Text(item, T(label), 14, C.muted, true)
     text.Left:Set(function() return icon.Right() + Scale(8) end)
     LayoutHelpers.AtVerticalCenterIn(text, item)
-    local underline = Theme.Underline(item)
-    -- Under the icon and text (the icon alone when compact), the same overhang each side.
-    underline.Left:Set(function() return icon.Left() - Scale(6) end)
-    underline.Bottom:Set(item.Bottom)
-    underline.Width:Set(function() return underline.Right() - underline.Left() end)
+    -- Where the bar's light tube lies under this tab (BuildTopBar's bar.Mark): under the icon and text (the icon alone
+    -- when compact), the same overhang each side.
+    item.MarkLeft = function() return icon.Left() - Scale(6) end
+    item.MarkRight = function() return (item.compact and icon.Right() or text.Right()) + Scale(6) end
+    -- The quiet line the mouse lights there on a tab not chosen.
+    local hoverLine = Theme.Lightable(Theme.Underline(item, true))
+    hoverLine.Left:Set(item.MarkLeft)
+    hoverLine.Right:Set(item.MarkRight)
+    hoverLine.Bottom:Set(item.Bottom)
+    hoverLine.Width:Set(function() return hoverLine.Right() - hoverLine.Left() end)
     --- Compact: the icon only (its name in a tip on hover), for a bar too narrow for every name.
     item.SetCompact = function(self, compact)
         self.compact = compact and true or false
         LayoutHelpers.AtLeftIn(icon, self, self.compact and 10 or 14)
         if self.compact then
             self.Width:Set(function() return Scale(kTabWidth) end) -- margins and the icon: placed from either edge
-            underline.Right:Set(function() return icon.Right() + Scale(6) end)
         else
             self.Width:Set(function() return self:FullWidth() end)
-            underline.Right:Set(function() return text.Right() + Scale(6) end)
         end
         self:Paint(false)
     end
@@ -4065,19 +4073,26 @@ local function TopTab(launcher, bar, iconName, label, action, pages)
     item.Chosen = function(self)
         return pages and pages[launcher.page or ''] or false
     end
-    item.Paint = function(self, over)
-        local chosen = self:Chosen()
-        back:SetSolidColor(chosen and Theme.WithAlpha(C.accent, 0.08) or (over and C.raised or C.clear))
-        Theme.SetVisible(underline, chosen)
+    --- `ease`: the mouse came or went, so the lights fade; a tab chosen fades its light in too, once it was painted.
+    item.Paint = function(self, over, ease)
+        local chosen = self:Chosen() and true or false
+        over = over and not chosen
+        chosenLight:Light(chosen, self.wasChosen == nil)
+        self.wasChosen = chosen
+        hoverLight:Light(over, not ease)
+        hoverLine:Light(over, not ease)
         Theme.SetVisible(text, not self.compact)
         local color = chosen and (Look.Metal() and Theme.ChosenText() or C.accent) or (over and C.text or C.muted)
         Theme.SetColor(text, color)
         icon:SetIcon(iconName, color)
+        if bar.Mark then
+            bar:Mark()
+        end
     end
     Theme.HitArea(item, function(self, event)
         if event.Type == 'MouseEnter' then
             Theme.HoverSound()
-            item:Paint(true)
+            item:Paint(true, true)
             if not launcher.preloadDone and not item:Chosen() then
                 for _, key in kPreloadOrder do
                     if pages[key] and launcher.pendingPages[key] then
@@ -4090,7 +4105,7 @@ local function TopTab(launcher, bar, iconName, label, action, pages)
                 launcher.topTip:Say(T(label), C.text, item)
             end
         elseif event.Type == 'MouseExit' then
-            item:Paint(false)
+            item:Paint(false, true)
             if launcher.topTip then
                 launcher.topTip:Quiet()
             end
@@ -4211,6 +4226,46 @@ local function BuildTopBar(launcher, body)
         end
     end
 
+    -- One light tube for the bar: under the chosen tab, sliding there from the tab chosen before.
+    local mark = Theme.Underline(bar)
+    mark.Bottom:Set(bar.Bottom)
+    mark.Left:Set(bar.Left)
+    mark.Right:Set(bar.Left)
+    mark.Width:Set(function() return mark.Right() - mark.Left() end)
+    bar.Mark = function(self)
+        local to = nil
+        for _, list in { launcher.navItems, launcher.utilityItems } do
+            for _, item in list do
+                if item:Chosen() then
+                    to = item
+                end
+            end
+        end
+        Theme.SetVisible(mark, to ~= nil)
+        if to == self.markOn then
+            return
+        end
+        local from = self.markOn
+        self.markOn = to
+        if not to then
+            return
+        end
+        local function Rest()
+            mark.Left:Set(to.MarkLeft)
+            mark.Right:Set(to.MarkRight)
+        end
+        if from then
+            local fromLeft, fromRight = mark.Left(), mark.Right()
+            Anim.Run(mark, 0.24, function(t)
+                mark.Left:Set(math.floor(fromLeft + (to.MarkLeft() - fromLeft) * t))
+                mark.Right:Set(math.floor(fromRight + (to.MarkRight() - fromRight) * t))
+            end, Rest, { ease = Anim.Ease.inOut })
+        else
+            Rest()
+        end
+    end
+    bar:Mark()
+
     -- The account at the right: avatar, name and where the FAF connection stands; a click opens the account menu.
     -- Exit has the power icon: with log-out's door it was taken for signing out (#596), which is in the account menu.
     local exit = Theme.Button(bar, '', function() launcher:Exit() end, 'ghost',
@@ -4290,8 +4345,16 @@ local function BuildTopBar(launcher, body)
         end
         return utilities[1] and utilities[1].Left() or account.Left()
     end
+    -- It opens a menu, so it answers the mouse as a button does.
+    local accountLight = Theme.Wash(account, nil, nil, 'button')
     Theme.HitArea(account, function(self, event)
-        if event.Type == 'ButtonPress' and event.Modifiers.Left then
+        if event.Type == 'MouseEnter' then
+            accountLight:Light(true)
+            menuMark:SetIcon('chevronDown', C.text)
+        elseif event.Type == 'MouseExit' then
+            accountLight:Light(false)
+            menuMark:SetIcon('chevronDown', C.muted)
+        elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
             Theme.ClickSound()
             launcher:ProfileMenu(avatar)
             return true
@@ -4466,7 +4529,7 @@ local function NavItem(launcher, rail, iconName, label, action, page)
     LayoutHelpers.AtVerticalCenterIn(text, item)
     item.Paint = function(self, over)
         local chosen = page ~= nil and launcher.page == page
-        back:SetSolidColor(chosen and Theme.WithAlpha(C.accent, 0.12) or (over and C.raised or C.clear))
+        back:SetSolidColor(chosen and Theme.WithAlpha(C.accent, 0.12) or (over and C.hover or C.clear))
         Theme.SetVisible(bar, chosen)
         local color = chosen and C.accent or (over and C.text or C.muted)
         Theme.SetColor(text, color)
@@ -4980,8 +5043,9 @@ function OpenHostedMenu(root, back, switch)
         self:ShowProfile(self.lastStatus.login)
     end
     function menu:JoinGame(game, asObserver)
-        if game.source ~= 'server' and game.uid == self.lastStatus.matchGame then
-            back()
+        if (game.source ~= 'server' and game.uid == self.lastStatus.matchGame) or
+            (game.source == 'server' and game.seated and self.lastStatus.serverGame) then
+            back() -- the room's own game in the list
         elseif not WhyNotJoinable(game, self.lastStatus, asObserver) then
             -- The join itself comes after this room is left (TakePendingJoin); the wish waits for it (issue #753).
             if asObserver or GameCards.JoinAsObserver(game) then
@@ -5955,7 +6019,7 @@ function TestWalk()
         end
         -- /launcherphonesharetest <seconds>: Options > Share to phone (phonepage.lua) on the real page: sharing started
         -- with its button, its state and QR code logged, then every 10 s while it shares for <seconds> (a phone may
-        -- take the files meanwhile, docs/PHONE_SHARE.md), stopped with its button. Then the game quits.
+        -- take the files meanwhile, docs/playing/PHONE_SHARE.md), stopped with its button. Then the game quits.
         local phoneShareTest = GetCommandLineArg('/launcherphonesharetest', 1)
         if phoneShareTest and phoneShareTest[1] and current and current:PageView('options') then
             -- FAF's lobby sign-in rebuilds the launcher's pages: the page is taken once it is in.
