@@ -178,6 +178,11 @@ def since_text(since):
     return "Added in %s" % since if since[:1].isdigit() else "Added in the %s" % since
 
 
+def version_name(version):
+    """A version as a page names it: the data of what no release has yet has words in place of a number."""
+    return "Not released yet" if version == changelog.NEXT else version
+
+
 def badge(kind):
     return '<span class="badge %s">%s</span>' % (kind, changelog.TYPES[kind][0])
 
@@ -390,7 +395,7 @@ class Site:
             ),
         ]
         if self.versions:
-            latest = self.versions[0]
+            latest = next((data for data in self.versions if data["version"] != changelog.NEXT), self.versions[0])
             body.append(
                 '<section class="latest"><h2 id="latest">Latest release</h2>%s</section>'
                 % self.version_card(latest, page)
@@ -429,7 +434,7 @@ class Site:
             '<span class="counts">%s</span><p>%s</p></a>'
             % (
                 esc(to),
-                esc(data["version"]),
+                esc(version_name(data["version"])),
                 esc(data.get("date", "")),
                 self.counts_html(data),
                 esc(markdown.plain(changelog.highlights(data))),
@@ -456,14 +461,20 @@ class Site:
             newer = self.versions[at - 1]["version"] if at else None
             older = self.versions[at + 1]["version"] if at + 1 < len(self.versions) else None
             steps = "".join(
-                '<a href="%s.html">%s %s</a>' % (esc(version), word, esc(version))
+                '<a href="%s.html">%s %s</a>' % (esc(version), word, esc(version_name(version)))
                 for word, version in (("&larr; Older:", older), ("Newer: ", newer))
                 if version
             )
+            coming = data["version"] == changelog.NEXT
+            where = (
+                '<a href="%s/compare/%s...master">every commit since %s</a>'
+                % (REPO, esc(data.get("previous") or ""), esc(data.get("previous") or "the start"))
+                if coming
+                else '<a href="%s/releases/tag/%s">release page</a>' % (REPO, esc(data["version"]))
+            )
             body = [
-                "<h1>%s</h1>" % esc(data["version"]),
-                '<p class="released">%s · <a href="%s/releases/tag/%s">release page</a> · %s</p>'
-                % (esc(data.get("date", "")), REPO, esc(data["version"]), self.counts_html(data)),
+                "<h1>%s</h1>" % esc(version_name(data["version"])),
+                '<p class="released">%s · %s · %s</p>' % (esc(data.get("date", "")), where, self.counts_html(data)),
             ]
             if data.get("summary"):
                 body.append('<p class="summary">%s</p>' % self.inline(data["summary"], name, page))
@@ -483,14 +494,20 @@ class Site:
                     mark = "" if entry["type"] == changelog.NOTE else badge(entry["type"])
                     rows.append(
                         '<li class="%s">%s<div>%s%s</div></li>'
-                        % (esc(entry["type"]), mark, self.inline(entry["text"], name, page), commits)
+                        % (
+                            esc(entry["type"]),
+                            mark,
+                            self.inline(changelog.linked(entry["text"]) + changelog.pull_links(entry), name, page),
+                            commits,
+                        )
                     )
                 body.append('<ul class="entries">%s</ul>' % "\n".join(rows))
             if not data["areas"]:
                 body.append("<p>No player-facing changes.</p>")
             body.append('<p class="steps">%s</p>' % steps)
-            self.write(page, data["version"], "\n".join(body), headings, source=name, kind="changelog")
-            self.find(data["version"], page, "Release", changelog.highlights(data))
+            title = version_name(data["version"])
+            self.write(page, title, "\n".join(body), headings, source=name, kind="changelog")
+            self.find(title, page, "Release", changelog.highlights(data))
 
     # --- Lua ---------------------------------------------------------------------------------------------------
 
