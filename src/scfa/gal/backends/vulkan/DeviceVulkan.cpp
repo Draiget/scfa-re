@@ -2411,7 +2411,11 @@ namespace scfa::gal
     // Already TRANSFER_DST - an upload or copy wrote it earlier and nothing
     // read it since: Transition records no barrier then, so order the two
     // transfer writes here (write-after-write).
-    if (image.image != VK_NULL_HANDLE && image.layout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL) {
+    if (
+      image.image != VK_NULL_HANDLE && image.layout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL &&
+      !image.contents.OnlyNoted()
+    ) {
+      image.contents.Overwritten();
       EndRendering();
       TransferBarrier();
       return;
@@ -2424,8 +2428,16 @@ namespace scfa::gal
     const VkImageLayout layout
   )
   {
+    const bool forPass =
+      layout == VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL || layout == VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+    if (image.image != VK_NULL_HANDLE && image.contents.OnlyNoted() && !forPass) {
+      StoreClear(image);
+    }
     if (image.image == VK_NULL_HANDLE || image.layout == layout) {
       return;
+    }
+    if (layout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL || layout == VK_IMAGE_LAYOUT_GENERAL) {
+      image.contents.Overwritten(); // what comes next writes it
     }
     EndRendering();
     VkImageMemoryBarrier2 barrier{};
@@ -2688,60 +2700,147 @@ namespace scfa::gal
     return mRendering && targets.color == mRenderingColor && targets.depth == mRenderingDepth;
   }
 
+  void DeviceVulkan::PrepareAttachment(
+    vulkan::TrackedImage* const image,
+    const VkImageLayout layout
+  )
+  {
+    if (image == nullptr || image->image == VK_NULL_HANDLE) {
+      return;
+    }
+    if (image->layout != layout) {
+      Transition(*image, layout);
+      return;
+    }
+    // A new dynamic-rendering instance has no implicit dependency on the previous instance. A layout change supplies
+    // one through Transition; an attachment kept in the same layout still needs its stores made visible to this
+    // instance's load, depth tests and blending.
+    const VkImageMemoryBarrier2 barrier = vulkan::AttachmentWriteBarrier(image->image, layout, AspectOf(image->format));
+    VkDependencyInfo dependency{};
+    dependency.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
+    dependency.imageMemoryBarrierCount = 1U;
+    dependency.pImageMemoryBarriers = &barrier;
+    Vk().vkCmdPipelineBarrier2(mCommands, &dependency);
+  }
+
+  bool DeviceVulkan::NoteClear(
+    vulkan::TrackedImage& image,
+    const PassTargets& targets,
+    const vulkan::PassClear& clear
+  )
+  {
+    if (image.wholeView == VK_NULL_HANDLE || image.width != targets.width || image.height != targets.height) {
+      return false;
+    }
+    const VkImageAspectFlags aspects = AspectOf(image.format);
+    if ((aspects & VK_IMAGE_ASPECT_COLOR_BIT) != 0U) {
+      VkClearValue value{};
+      value.color = clear.color;
+      image.contents.Clear(value);
+      return true;
+    }
+    // The depth without its stencil, or the other way round: the rest has to be known too.
+    if ((aspects & ~clear.aspects) != 0U && !image.contents.Cleared()) {
+      return false;
+    }
+    VkClearValue value = image.contents.Cleared().value_or(VkClearValue{});
+    if ((clear.aspects & VK_IMAGE_ASPECT_DEPTH_BIT) != 0U) {
+      value.depthStencil.depth = clear.depthStencil.depth;
+    }
+    if ((clear.aspects & VK_IMAGE_ASPECT_STENCIL_BIT) != 0U) {
+      value.depthStencil.stencil = clear.depthStencil.stencil;
+    }
+    image.contents.Clear(value);
+    return true;
+  }
+
+  void DeviceVulkan::StoreClear(
+    vulkan::TrackedImage& image
+  )
+  {
+    EndRendering();
+    const bool color = AspectOf(image.format) == VK_IMAGE_ASPECT_COLOR_BIT;
+    PrepareAttachment(
+      &image, color ? VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
+    );
+    VkRenderingAttachmentInfo attachment{};
+    attachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+    attachment.imageView = image.wholeView;
+    attachment.imageLayout = image.layout;
+    attachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+    attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    attachment.clearValue = *image.contents.Cleared();
+    VkRenderingInfo info{};
+    info.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
+    info.renderArea = {{0, 0}, {image.width, image.height}};
+    info.layerCount = 1U;
+    info.colorAttachmentCount = color ? 1U : 0U;
+    info.pColorAttachments = color ? &attachment : nullptr;
+    info.pDepthAttachment = color ? nullptr : &attachment;
+    info.pStencilAttachment = (!color && vulkan::HasStencil(image.format)) ? &attachment : nullptr;
+    Vk().vkCmdBeginRendering(mCommands, &info);
+    Vk().vkCmdEndRendering(mCommands);
+    image.contents.Stored();
+  }
+
   void DeviceVulkan::BeginRendering(
+    const bool writesDepth,
     const vulkan::PassClear* const clear
   )
   {
     const PassTargets targets = BoundTargets();
-    if (RendersTo(targets)) {
+    if (RendersTo(targets) && !(writesDepth && mPassDropsDepth)) {
       return;
     }
     const auto& [color, depth, colorImage, depthImage, width, height] = targets;
     EndRendering();
-    // A new dynamic-rendering instance has no implicit dependency on the
-    // previous instance. A layout change supplies one through Transition;
-    // an attachment kept in the same layout still needs its stores made
-    // visible to this instance's load, depth tests and blending.
-    VkImageMemoryBarrier2 attachmentBarriers[2]{};
-    std::uint32_t attachmentBarrierCount = 0U;
-    const auto prepareAttachment = [&](vulkan::TrackedImage* image, const VkImageLayout layout) {
-      if (image == nullptr || image->image == VK_NULL_HANDLE) {
-        return;
+    // What the pass does with each image's memory. A pass over a part of an image, or one that begins with a clear that
+    // couldn't be noted, works on the memory: what was only noted goes there first.
+    const auto opsFor = [&](vulkan::TrackedImage* const image, const bool written, const bool cleared) {
+      if (image == nullptr) {
+        return vulkan::PassOps{};
       }
-      if (image->layout != layout) {
-        Transition(*image, layout);
-        return;
+      if (!cleared && image->width == width && image->height == height) {
+        return image->contents.BeginPass(written);
       }
-      attachmentBarriers[attachmentBarrierCount++] =
-        vulkan::AttachmentWriteBarrier(image->image, layout, AspectOf(image->format));
+      if (image->contents.OnlyNoted()) {
+        StoreClear(*image);
+      }
+      if (written) {
+        image->contents.Overwritten();
+      }
+      return vulkan::PassOps{};
     };
-    prepareAttachment(colorImage, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
-    prepareAttachment(depthImage, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL);
-    if (attachmentBarrierCount != 0U) {
-      VkDependencyInfo dependency{};
-      dependency.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
-      dependency.imageMemoryBarrierCount = attachmentBarrierCount;
-      dependency.pImageMemoryBarriers = attachmentBarriers;
-      Vk().vkCmdPipelineBarrier2(mCommands, &dependency);
-    }
+    const VkImageAspectFlags clears = (clear != nullptr) ? clear->aspects : 0U;
+    const vulkan::PassOps colorOps = opsFor(colorImage, true, (clears & VK_IMAGE_ASPECT_COLOR_BIT) != 0U);
+    const vulkan::PassOps depthOps =
+      opsFor(depthImage, writesDepth, (clears & ~VkImageAspectFlags{VK_IMAGE_ASPECT_COLOR_BIT}) != 0U);
+    PrepareAttachment(colorImage, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+    PrepareAttachment(depthImage, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL);
     VkRenderingAttachmentInfo colorAttachment{};
     colorAttachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
     colorAttachment.imageView = color;
     colorAttachment.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-    colorAttachment.loadOp = vulkan::LoadOpFor(clear, VK_IMAGE_ASPECT_COLOR_BIT);
-    colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE; // Vulkan11.cpp's render passes store too
+    colorAttachment.loadOp = colorOps.load;
+    colorAttachment.storeOp = colorOps.store;
+    colorAttachment.clearValue = colorOps.cleared;
     VkRenderingAttachmentInfo depthAttachment{};
     depthAttachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
     depthAttachment.imageView = depth;
     depthAttachment.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-    depthAttachment.loadOp = vulkan::LoadOpFor(clear, VK_IMAGE_ASPECT_DEPTH_BIT);
-    depthAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-    if (clear != nullptr) {
-      colorAttachment.clearValue.color = clear->color;
-      depthAttachment.clearValue.depthStencil = clear->depthStencil;
-    }
+    depthAttachment.loadOp = depthOps.load;
+    depthAttachment.storeOp = depthOps.store;
+    depthAttachment.clearValue = depthOps.cleared;
     VkRenderingAttachmentInfo stencilAttachment = depthAttachment;
-    stencilAttachment.loadOp = vulkan::LoadOpFor(clear, VK_IMAGE_ASPECT_STENCIL_BIT);
+    if ((clears & VK_IMAGE_ASPECT_COLOR_BIT) != 0U) {
+      colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+      colorAttachment.clearValue.color = clear->color;
+    }
+    if ((clears & ~VkImageAspectFlags{VK_IMAGE_ASPECT_COLOR_BIT}) != 0U) {
+      depthAttachment.loadOp = vulkan::LoadOpFor(clear, VK_IMAGE_ASPECT_DEPTH_BIT);
+      stencilAttachment.loadOp = vulkan::LoadOpFor(clear, VK_IMAGE_ASPECT_STENCIL_BIT);
+      depthAttachment.clearValue.depthStencil = stencilAttachment.clearValue.depthStencil = clear->depthStencil;
+    }
     VkRenderingInfo info{};
     info.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
     info.renderArea = {{0, 0}, {width, height}};
@@ -2754,6 +2853,7 @@ namespace scfa::gal
                                                                                                    : nullptr;
     Vk().vkCmdBeginRendering(mCommands, &info);
     mRendering = true;
+    mPassDropsDepth = depth != VK_NULL_HANDLE && depthOps.store == VK_ATTACHMENT_STORE_OP_DONT_CARE;
     mRenderingColor = color;
     mRenderingDepth = depth;
     mRenderingWidth = width;
@@ -4018,11 +4118,24 @@ namespace scfa::gal
     rect.rect = {{left, top}, {static_cast<std::uint32_t>(right - left), static_cast<std::uint32_t>(bottom - top)}};
     rect.baseArrayLayer = 0U;
     rect.layerCount = 1U;
+    const VkImageAspectFlags depthAspects = clear.aspects & ~VkImageAspectFlags{VK_IMAGE_ASPECT_COLOR_BIT};
     if (!RendersTo(targets) && vulkan::CoversPass(rect.rect, targets.width, targets.height)) {
-      BeginRendering(&clear);
+      // The draws of a pass that goes on in one of the two came before this clear.
+      if (mRendering && (targets.color == mRenderingColor || targets.depth == mRenderingDepth)) {
+        EndRendering();
+      }
+      if ((clear.aspects & VK_IMAGE_ASPECT_COLOR_BIT) != 0U && NoteClear(*targets.colorImage, targets, clear)) {
+        clear.aspects &= ~VkImageAspectFlags{VK_IMAGE_ASPECT_COLOR_BIT};
+      }
+      if (depthAspects != 0U && NoteClear(*targets.depthImage, targets, clear)) {
+        clear.aspects &= ~depthAspects;
+      }
+      if (clear.aspects != 0U) {
+        BeginRendering(depthAspects != 0U, &clear);
+      }
       return;
     }
-    BeginRendering();
+    BeginRendering(depthAspects != 0U);
     VkClearAttachment attachments[2]{};
     std::uint32_t count = 0U;
     if ((clear.aspects & VK_IMAGE_ASPECT_COLOR_BIT) != 0U) {
@@ -4030,11 +4143,8 @@ namespace scfa::gal
       attachments[count].colorAttachment = 0U;
       attachments[count++].clearValue.color = clear.color;
     }
-    if (
-      const VkImageAspectFlags depthStencil = clear.aspects & ~VkImageAspectFlags{VK_IMAGE_ASPECT_COLOR_BIT};
-      depthStencil != 0U
-    ) {
-      attachments[count].aspectMask = depthStencil;
+    if (depthAspects != 0U) {
+      attachments[count].aspectMask = depthAspects;
       attachments[count++].clearValue.depthStencil = clear.depthStencil;
     }
     Vk().vkCmdClearAttachments(mCommands, count, attachments, 1U, &rect);
@@ -5342,7 +5452,7 @@ namespace scfa::gal
       }
       return false;
     }
-    BeginRendering();
+    BeginRendering(mCurrent.depthStencil.Writes());
 
     Vk().vkCmdBindPipeline(mCommands, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
     Vk().vkCmdBindDescriptorSets(

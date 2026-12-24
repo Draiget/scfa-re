@@ -7,7 +7,7 @@
 ## ScfaSimProbe_Parse
 
 ```lua
-table ScfaSimProbe_Parse( text )
+table ScfaSimProbe_Parse( string text )
 ```
 
 *Interface · since next release · [source](../../../src/headless/SimProbeLua.cpp)*
@@ -16,16 +16,16 @@ A probe curve's text as a table (build, cpu, cpus, time, seconds, gcBase, gcPerB
 
 **Arguments**
 
-1. **text**
+1. `string` **text**: a probe curve as text
 
 **Returns**
 
-1. `table`
+1. `table`: `build`, `cpu`, `cpus`, `time`, `seconds`, `gcBase`, `gcPerByte` and `steps`; nil when the text is no curve
 
 ## ScfaSimProbe_Start
 
 ```lua
-bool ScfaSimProbe_Start()
+boolean ScfaSimProbe_Start()
 ```
 
 *Interface · since next release · [source](../../../src/headless/SimProbeLua.cpp)*
@@ -34,7 +34,7 @@ Measures this PC's sim speed in the background.
 
 **Returns**
 
-1. `bool`
+1. `boolean`: true when the measurement started
 
 ## ScfaSimProbe_State
 
@@ -48,4 +48,4 @@ The sim-speed probe: running, step, steps, elapsed, finished, outcome, curve, st
 
 **Returns**
 
-1. `table`
+1. `table`: `running`, `step`, `steps`, `elapsed`, `finished`, `outcome`, `curve` and `stale`

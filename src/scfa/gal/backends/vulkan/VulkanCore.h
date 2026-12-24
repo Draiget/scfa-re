@@ -19,6 +19,7 @@
 
 #include "VulkanLoader.h"
 #include "VulkanMemoryAllocator.h"
+#include "VulkanPassClear.h"
 
 namespace scfa::gal::vulkan
 {
@@ -120,6 +121,9 @@ namespace scfa::gal::vulkan
     std::uint32_t mipLevels = 1;
     std::uint32_t layers = 1;
     bool owned = true; // swap-chain images belong to the swap chain
+    /// The view a pass draws in the image through, when that view is all of the image; null: its clears aren't noted.
+    VkImageView wholeView = VK_NULL_HANDLE;
+    ImageContents contents;
   };
 
   struct TrackedBuffer

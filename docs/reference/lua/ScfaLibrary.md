@@ -7,7 +7,7 @@
 ## ScfaLibrary_HasMap
 
 ```lua
-bool ScfaLibrary_HasMap( folder )
+boolean ScfaLibrary_HasMap( string folder )
 ```
 
 *Interface · since next release · [source](../../../src/moho/app/LauncherLibrary.cpp)*
@@ -16,8 +16,8 @@ Whether the game can see the map's files.
 
 **Arguments**
 
-1. **folder**
+1. `string` **folder**: the map's folder name
 
 **Returns**
 
-1. `bool`
+1. `boolean`: true when the game can see the map's files

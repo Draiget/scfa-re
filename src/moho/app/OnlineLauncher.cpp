@@ -1702,9 +1702,31 @@ namespace
   /** ok = FafOnline_RetryLobby(): connects to FAF's lobby again now, when it failed. */
   void PushResult(lua_State* L, const std::expected<void, std::string>& result);
 
+  /** url, tip = FafOnline_Avatar(login): the picture FAF gave that player and what it is for; nothing without one. */
+  int AvatarBody(
+    lua_State* const L
+  )
+  {
+    Service& s = TheService();
+    const std::string login = lua_isstring(L, 1) ? lua_tostring(L, 1) : "";
+    const LaunchPlayer* found = nullptr;
+    if (const auto it = s.players.find(login); it != s.players.end()) {
+      found = &it->second;
+    } else if (s.haveMe && s.me.login == login) {
+      found = &s.me;
+    }
+    if (found == nullptr || found->avatarUrl.empty()) {
+      return 0;
+    }
+    lua_pushstring(L, found->avatarUrl.c_str());
+    lua_pushstring(L, found->avatarTip.c_str());
+    return 2;
+  }
+
   /**
    * table|nil FafOnline_Player(login): what FAF's lobby told us about that player (its player_info, or the signed-in
-   * player's welcome): id, login, country (ISO code, lower case), clan (tag), ratings = {[type] = {mean, deviation.
+   * player's welcome): id, login, country (ISO code, lower case), clan (tag), avatar and avatarTip (FafOnline_Avatar),
+   * ratings = {[type] = {mean, deviation.
    */
   int PlayerBody(
     lua_State* const L
@@ -1727,6 +1749,10 @@ namespace
     SetField(L, "login", found->login);
     SetField(L, "country", Lower(found->country));
     SetField(L, "clan", found->clan);
+    if (!found->avatarUrl.empty()) {
+      SetField(L, "avatar", found->avatarUrl);
+      SetField(L, "avatarTip", found->avatarTip);
+    }
     lua_pushstring(L, "ratings");
     lua_newtable(L);
     for (const auto& [type, rating] : found->ratings) {
@@ -4224,7 +4250,17 @@ namespace
       &Binding<&PlayerBody>,
       nullptr,
       "<global>",
-      "table FafOnline_Player(login) - what FAF's lobby said about a player: id, country, clan, ratings; or nil."
+      "table FafOnline_Player(login) - what FAF's lobby said about a player: id, country, clan, avatar, ratings; or "
+      "nil."
+    );
+    static CScrLuaBinder avatar(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_Avatar",
+      &Binding<&AvatarBody>,
+      nullptr,
+      "<global>",
+      "string, string FafOnline_Avatar(login) - the address of the picture FAF gave a player and its tip; nothing "
+      "without."
     );
     static CScrLuaBinder players(
       moho::SCR_UserLuaInitSet(),

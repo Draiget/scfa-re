@@ -1202,6 +1202,20 @@ elseif(CASE STREQUAL "xcodes") # which compiler a build takes on a Mac with seve
   mac("only Apple's tools" "${tools}" "${tools}")
   mac("only Apple's tools, another version" "${tools}" "")
 
+elseif(CASE STREQUAL "scripts") # what `test dev scripts` says for changed files of KINDS, none when it is empty
+  set(SCFA_COMMAND scfa)
+  set(it_HOW dev)
+  include("${SCFA_ROOT}/cmake/launch/commands/test/scripts.cmake")
+  function(scfa_lint_kinds out)
+    set(${out} "${KINDS}" PARENT_SCOPE)
+  endfunction()
+  function(scfa_lint right left_out)
+    message("looks at files:${ARGN}")
+    set(${right} ON PARENT_SCOPE)
+    set(${left_out} "" PARENT_SCOPE)
+  endfunction()
+  scfa_test_scripts()
+  scfa_test_scripts(--all)
 elseif(CASE STREQUAL "options") # what configure gets for the game, for the tests and for a release
   include("${SCFA_ROOT}/cmake/launch/steps.cmake")
   set(SCFA_HOST macos-arm64)
