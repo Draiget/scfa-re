@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-24 · up to [`50a37c1`](https://github.com/Draiget/scfa-re/commit/50a37c15bd3898fddaeb2070afbf0da778606c44) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
+On master, in no release yet. Last change 2026-12-24 · up to [`2cc1de6`](https://github.com/Draiget/scfa-re/commit/2cc1de675ec8ba255c562fabbc487b39f9998a88) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 126 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 73 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 195
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 126 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 75 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 195
 
 ## Speed
 
@@ -81,6 +81,7 @@ On master, in no release yet. Last change 2026-12-24 · up to [`50a37c1`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> The fog of war no longer slows the picture down where many units stand together, which helps most on phones, tablets and integrated graphics [#1022](https://github.com/Draiget/scfa-re/pull/1022) <a href="https://github.com/Draiget/scfa-re/commit/f3bd765fb" title="Commit f3bd765"><img src="badges/commit.svg" alt="commit f3bd765" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> The minimap takes less processor time at high frame rates: it is redrawn 60 times a second at most (console: ren_MinimapFps, 0 for every frame). <a href="https://github.com/Draiget/scfa-re/commit/b3aeb3ec8" title="Commit b3aeb3e"><img src="badges/commit.svg" alt="commit b3aeb3e" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> With explosion and weapon lights on, the game draws a little faster where few lights are on screen. <a href="https://github.com/Draiget/scfa-re/commit/671bb4a95" title="Commit 671bb4a"><img src="badges/commit.svg" alt="commit 671bb4a" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Ray-traced ambient light and bounce light cost about half as much at 4K. <a href="https://github.com/Draiget/scfa-re/commit/2cc1de675" title="Commit 2cc1de6"><img src="badges/commit.svg" alt="commit 2cc1de6" height="14" align="absmiddle"></a>
 
 ## Gameplay
 
@@ -409,6 +410,7 @@ On master, in no release yet. Last change 2026-12-24 · up to [`50a37c1`](https:
 ## Lua API and mods
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> **58 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 50 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> New console variables `ren_RayPoints` and `ren_RayPointsMax` set how many points ray-traced ambient light and bounce light trace on large views. <a href="https://github.com/Draiget/scfa-re/commit/2cc1de675" title="Commit 2cc1de6"><img src="badges/commit.svg" alt="commit 2cc1de6" height="14" align="absmiddle"></a>
 
 ## Other changes
 

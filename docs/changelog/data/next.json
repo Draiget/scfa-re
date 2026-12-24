@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "50a37c15bd3898fddaeb2070afbf0da778606c44",
+  "commit": "2cc1de675ec8ba255c562fabbc487b39f9998a88",
   "areas": [
     {
       "name": "Speed",
@@ -549,6 +549,13 @@
           "text": "With explosion and weapon lights on, the game draws a little faster where few lights are on screen.",
           "commits": [
             "671bb4a95"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Ray-traced ambient light and bounce light cost about half as much at 4K.",
+          "commits": [
+            "2cc1de675"
           ]
         }
       ]
@@ -3072,6 +3079,13 @@
           "type": "new",
           "text": "**58 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 50 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
+        },
+        {
+          "type": "faster",
+          "text": "New console variables `ren_RayPoints` and `ren_RayPointsMax` set how many points ray-traced ambient light and bounce light trace on large views.",
+          "commits": [
+            "2cc1de675"
+          ]
         }
       ]
     },
