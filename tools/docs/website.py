@@ -848,7 +848,9 @@ class Site:
 
 
 def broken(out, files):
-    """Links between `files`, the site's own in the folder `out`, that lead nowhere: [(page, link)]."""
+    """Links between `files`, the site's own in the folder `out`, that lead nowhere: [(page, link)]. A name is
+    compared letter for letter, capitals too: Windows and macOS open reference/switches.html when the file is
+    SWITCHES.html, the web server does not."""
     anchors, links = {}, {}
     for page in files:
         if page.endswith(".html"):
