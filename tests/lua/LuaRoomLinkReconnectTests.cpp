@@ -28,7 +28,7 @@ namespace
         local function control()
             return setmetatable({DisableHitTest = function() end}, {__index = function() return prop end})
         end
-        local widgets = setmetatable({
+        widgets = setmetatable({
             Colors = {}, Scale = function(n) return n * 2 end,
             HitArea = function(c, handler) c.hit = handler; return control() end,
             Dropdown = function(anchor, items, pick) menu = {items = items, pick = pick} end,
@@ -85,6 +85,69 @@ TEST_F(
     assert(ScfaNet_ReconnectPeer('42x') == false)
     assert(ScfaNet_ReconnectPeer('-1') == false)
     assert(ScfaNet_ReconnectPeer(42) == false)
+  )");
+}
+
+// The seat can change hands while the menu is open, so the choice names the player too:
+// https://github.com/Draiget/scfa-re/issues/976
+TEST_F(
+  LuaRoomLinkReconnect,
+  AChoiceInTheSlotMenuNamesThePlayerWhomTheMenuShowed
+)
+{
+  Run(R"(
+    function LOC(text) return text end
+    view.OpenSlotMenu = nil -- the room's own
+    view.api.SlotMenu = function() return {'remove_to_kik'}, {'Kick Player'} end
+    view.api.SlotAction = function(slot, key, text, meant) chosen = {slot = slot, key = key, meant = meant} end
+    local guest = players[2]
+    view:OpenSlotMenu(2, {})
+    players[2] = nil
+    menu.pick(menu.items[1])
+    assert(chosen.slot == 2 and chosen.key == 'remove_to_kik' and chosen.meant == guest)
+    view:OpenSlotMenu(2, {}) -- an open seat
+    menu.pick(menu.items[1])
+    assert(chosen.meant == false)
+  )");
+}
+
+TEST_F(
+  LuaRoomLinkReconnect,
+  APickCountsOnlyWhileThePlayerItWasOpenedForHasTheSeat
+)
+{
+  Run(R"(
+    local picked = {}
+    local function control(name)
+        return {SetItem = function() end, OnClick = function(_, key) table.insert(picked, name .. key) end}
+    end
+    local slots = {[2] = {color = control('color'), faction = control('faction'), team = control('team')}}
+    view.api.GUI = function() return {slots = slots} end
+    view.api.IsColorFree = function() return true end
+    widgets.GameColors = {PlayerColors = {}}
+    for _, kind in {'color', 'faction', 'team'} do
+        players[2], chat = {Human = true, OwnerID = 42}, nil
+        view:OpenPicker(kind, 2, {})
+        players[2] = {Human = true, OwnerID = 42} -- the same person, told anew by the host
+        menu.pick({key = 3})
+        assert(table.remove(picked) == kind .. '3' and not chat)
+        players[2] = {Human = true, OwnerID = 77}
+        menu.pick({key = 3})
+        players[2] = nil
+        menu.pick({key = 3})
+        view:OpenPicker(kind, 2, {}) -- opened as the seat had just been left
+        menu.pick({key = 3})
+        assert(not picked[1] and chat)
+
+        local computer = {Human = false, OwnerID = 1}
+        players[2] = computer
+        view:OpenPicker(kind, 2, {})
+        menu.pick({key = 3})
+        assert(table.remove(picked) == kind .. '3')
+        players[2] = {Human = true, OwnerID = 1} -- the host, whose ID a computer player has
+        menu.pick({key = 3})
+        assert(not picked[1])
+    end
   )");
 }
 

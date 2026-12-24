@@ -921,15 +921,29 @@ function LobbyView:OpenSlotMenu(slot, anchor)
             view:Refresh()
             return
         end
-        api.SlotAction(slot, item.key, item[1])
+        api.SlotAction(slot, item.key, item[1], player or false)
     end, { width = 260, maxRows = 16 })
 end
 
---- Colour, faction or team for a slot, through FAF's own control for it.
+--- Colour, faction or team for a slot, through FAF's own control for it. FAF's controls know the seat alone, so a pick
+--- counts only while the player whom the list was opened for has it.
 function LobbyView:OpenPicker(kind, slot, anchor)
     local api = self.api
     local fafSlot = api.GUI().slots[slot]
     local items = {}
+    local player = api.GameInfo().PlayerOptions[slot]
+    local function Pick(control)
+        return function(item)
+            local now = api.GameInfo().PlayerOptions[slot]
+            local person = now and player and now.Human and player.Human
+            if not now or now ~= player and not (person and now.OwnerID == player.OwnerID) then
+                self:AddChat(nil, 'Seat ' .. slot .. ' changed hands meanwhile. Nothing was changed.')
+                return
+            end
+            control:SetItem(item.key)
+            control.OnClick(control, item.key, '')
+        end
+    end
     if kind == 'color' then
         local colors = import('/lua/gamecolors.lua').GameColors.PlayerColors
         for index, color in colors do
@@ -937,27 +951,18 @@ function LobbyView:OpenPicker(kind, slot, anchor)
             table.insert(items, { free and ('Colour ' .. index) or ('Colour ' .. index .. ' (taken)'), key = index,
                 swatch = color, color = free and C.text or C.subtle })
         end
-        self.slotMenu = Widgets.Dropdown(anchor, items, function(item)
-            fafSlot.color:SetItem(item.key)
-            fafSlot.color.OnClick(fafSlot.color, item.key)
-        end, { width = 200, maxRows = 12 })
+        self.slotMenu = Widgets.Dropdown(anchor, items, Pick(fafSlot.color), { width = 200, maxRows = 12 })
     elseif kind == 'faction' then
         for index, key in fafSlot.AvailableFactions or {} do
             table.insert(items, { FactionName(key), key = index, icon = FactionIcon(key) })
         end
-        self.slotMenu = Widgets.Dropdown(anchor, items, function(item)
-            fafSlot.faction:SetItem(item.key)
-            fafSlot.faction.OnClick(fafSlot.faction, item.key)
-        end, { width = 200 })
+        self.slotMenu = Widgets.Dropdown(anchor, items, Pick(fafSlot.faction), { width = 200 })
     elseif kind == 'team' then
         table.insert(items, { 'No team', key = 1 })
         for team = 1, 8 do
             table.insert(items, { 'Team ' .. team, key = team + 1 })
         end
-        self.slotMenu = Widgets.Dropdown(anchor, items, function(item)
-            fafSlot.team:SetItem(item.key)
-            fafSlot.team.OnClick(fafSlot.team, item.key, '')
-        end, { width = 160 })
+        self.slotMenu = Widgets.Dropdown(anchor, items, Pick(fafSlot.team), { width = 160 })
     end
 end
 
