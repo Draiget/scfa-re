@@ -3610,7 +3610,7 @@
    "default": "8",
    "startup": "`/con`, option Texture filtering (Trilinear 0, 4x, 8x, 16x)",
    "applies": "at each effect's next draw",
-   "text": "Direct3D 11, 12 and Vulkan: anisotropic filtering (2-16) for every sampler the effects declare trilinear and wrapping in both directions - terrain layers, unit albedo, normal and specular maps - so ground and hulls seen at a slant keep their detail instead of blurring into small mips. The rule is decided on the sampler description alone (`effects::TakesTextureAnisotropy`); Direct3D 11 swaps the sampler states of its Effects 11 samplers (`SetSampler`) for anisotropic copies and back. Screen targets, shadow maps, clamped textures, point or mip-less lookups and textures named `*lookup*` keep the effects' own filtering. 0 or 1 leaves every sampler as written",
+   "text": "Direct3D 11, 12 and Vulkan: anisotropic filtering (2-16) for every sampler the effects declare trilinear and wrapping in both directions, which are the terrain layers and the unit albedo, normal and specular maps, so ground and hulls seen at a slant keep their detail instead of blurring into small mips. The rule is decided on the sampler description alone (`effects::TakesTextureAnisotropy`); Direct3D 11 swaps the sampler states of its Effects 11 samplers (`SetSampler`) for anisotropic copies and back. Screen targets, shadow maps, clamped textures, point or mip-less lookups and textures named `*lookup*` keep the effects' own filtering. 0 or 1 leaves every sampler as written",
    "group": "Renderer and graphics card"
   },
   {
@@ -3636,7 +3636,7 @@
    "default": "0.5",
    "startup": "`/con`",
    "applies": "live",
-   "text": "How far each finer shadow tile reaches: tile k of n (0 the finest) covers this to the power n - k of the shadowed depth range, so 3 tiles at 0.5 reach 1/8, 1/4 and 1/2 of it. Clamped to 0.05-0.95",
+   "text": "How far each finer shadow tile reaches: tile k of n (0 the finest) covers this to the power `n - k` of the shadowed depth range, so 3 tiles at 0.5 reach 1/8, 1/4 and 1/2 of it. Clamped to 0.05-0.95",
    "group": "Shadows"
   },
   {
@@ -4883,7 +4883,7 @@
    "default": "0.25",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Saturation `ren_Grade` adds, scaled by how dull a colour is (1 - (max - min) of its channels), so strong colours such as team colours change little. -1 to 1",
+   "text": "Saturation `ren_Grade` adds, scaled by how dull a colour is (`1 - (max - min)` of its channels), so strong colours such as team colours change little. -1 to 1",
    "group": "Light, HDR and colour"
   },
   {
@@ -6074,7 +6074,7 @@
    "default": "−1 (auto: on with Direct3D 12 and Vulkan on a discrete card)",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Each particle bucket (one texture and blend) drawn as one instanced draw instead of one per pooled 200-particle buffer. The particles are kept in memory as written, gathered in draw order into one buffer on the card, and gathered again only when the particles the bucket draws change (new ones, or expired ones leaving the front of a pooled buffer), so both ways always draw the same particles; a frame's gathers go up in one upload before its particle draws. Buckets the two-resolution path (`ren_ParticleLowRes`) may take, and a call whose buckets hold more than 262144 particles, are drawn per buffer as before. In a 160 against 160 battle at 1080p on a TITAN RTX with Direct3D 12 the particle pass takes 1.4–1.6 ms of the frame's thread instead of 2.2–2.3 ms (about 140 draws instead of 340), with the frame's GPU time unchanged; with Vulkan 2.0–2.4 ms instead of 2.6–2.7 ms. On a GTX 1060, where the card sets the frame rate in that battle, the processor time is the same and the frame's GPU time is 32.7–33.0 ms with it and 32.3–32.9 ms without. With the two-resolution path active (a 4K view) most buckets stay on the per-buffer draws, so little is gained there. When the copy's buffer fills twice in a row (a game played many times faster than real time gives every bucket new particles each frame), what does not fit is drawn per buffer for a while. 1 turns it on with any backend (Direct3D 11 draws the same picture in the paused comparison, 0.93–0.97 ms instead of 1.17–1.34 ms on the TITAN RTX; Direct3D 9 is not compared), 0 off. 2 is a check for developers: as 1, and each gathered run is compared at its draw with what the per-buffer draws would send (`particle batch:` lines in the log)",
+   "text": "Each particle bucket (one texture and blend) drawn as one instanced draw instead of one per pooled 200-particle buffer. The particles are kept in memory as written, gathered in draw order into one buffer on the card, and gathered again only when the particles the bucket draws change (new ones, or expired ones leaving the front of a pooled buffer), so both ways always draw the same particles; a frame's gathers go up in one upload before its particle draws. Buckets the two-resolution path (`ren_ParticleLowRes`) may take, and a call whose buckets hold more than 262144 particles, are drawn per buffer as before. In a 160 against 160 battle at 1080p on a TITAN RTX with Direct3D 12 the particle pass takes 1.4 to 1.6 ms of the frame's thread instead of 2.2 to 2.3 ms (about 140 draws instead of 340), with the frame's GPU time unchanged; with Vulkan 2.0 to 2.4 ms instead of 2.6 to 2.7 ms. On a GTX 1060, where the card sets the frame rate in that battle, the processor time is the same and the frame's GPU time is 32.7 to 33.0 ms with it and 32.3 to 32.9 ms without. With the two-resolution path active (a 4K view) most buckets stay on the per-buffer draws, so little is gained there. When the copy's buffer fills twice in a row (a game played many times faster than real time gives every bucket new particles each frame), what does not fit is drawn per buffer for a while. 1 turns it on with any backend (Direct3D 11 draws the same picture in the paused comparison, 0.93 to 0.97 ms instead of 1.17 to 1.34 ms on the TITAN RTX; Direct3D 9 is not compared), 0 off. 2 is a check for developers: as 1, and each gathered run is compared at its draw with what the per-buffer draws would send (`particle batch:` lines in the log)",
    "group": "Particles and effects"
   },
   {
@@ -6481,7 +6481,7 @@
    "default": "1",
    "startup": "`/nopipelinecache` turns it off before the device is created",
    "applies": "live",
-   "text": "Direct3D 12 and Vulkan pipeline states kept on disk (`pipelines-d3d12.bin`, `pipelines-vulkan.bin` in the shader cache directory; a Vulkan file from another device or driver is dropped by its header), so a later session loads them instead of compiling each one in the frame that first draws it (10–40 ms per mesh pipeline, several at once when new units come into view); 0 creates every one in that frame",
+   "text": "Direct3D 12 and Vulkan pipeline states kept on disk (`pipelines-d3d12.bin`, `pipelines-vulkan.bin` in the shader cache directory; a Vulkan file from another device or driver is dropped by its header), so a later session loads them instead of compiling each one in the frame that first draws it (10 to 40 ms per mesh pipeline, several at once when new units come into view); 0 creates every one in that frame",
    "group": "Renderer and graphics card"
   },
   {
@@ -7117,7 +7117,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Direct3D 12 and Vulkan read DXT1/3/5 DDS textures (2D and cube, with a full mip chain) straight from the file instead of decoding every texture through D3DX11 on a software device (25–45 ms per 1024×1024 unit texture, behind one lock); same format, shape and bytes, except the levels under 4×4, where D3DX11's round trip changes a few bytes and the direct load keeps the file's (`SCFA_IMAGECODEC_VERIFY=1` decodes both ways and logs any other difference)",
+   "text": "Direct3D 12 and Vulkan read DXT1/3/5 DDS textures (2D and cube, with a full mip chain) straight from the file instead of decoding every texture through D3DX11 on a software device (25 to 45 ms per 1024×1024 unit texture, behind one lock); same format, shape and bytes, except the levels under 4×4, where D3DX11's round trip changes a few bytes and the direct load keeps the file's (`SCFA_IMAGECODEC_VERIFY=1` decodes both ways and logs any other difference)",
    "group": "Renderer and graphics card"
   },
   {
@@ -7130,7 +7130,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Direct3D 12 and Vulkan keep each texture that took D3DX11 more than 8 ms to decode (mostly the original game's textures without mip levels, whose chain D3DX11 builds and BC-compresses again on the CPU, 30–40 ms each) in `textures\\` under the shader cache directory, keyed by a hash of the file's bytes, and read it back in later sessions; the texels are D3DX11's own output",
+   "text": "Direct3D 12 and Vulkan keep each texture that took D3DX11 more than 8 ms to decode (mostly the original game's textures without mip levels, whose chain D3DX11 builds and BC-compresses again on the CPU, 30 to 40 ms each) in `textures\\` under the shader cache directory, keyed by a hash of the file's bytes, and read it back in later sessions; the texels are D3DX11's own output",
    "group": "Renderer and graphics card"
   },
   {
@@ -7257,7 +7257,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "when an effect is created",
-   "text": "Direct3D 12 and Vulkan prepare every shader of an effect on low-priority background threads (a quarter of the cores, on Android half of them, 1 to 4) when the effect is created: the cached ones are read first, then those the listed pipelines wait for (`ren_PipelineList`) are compiled and added to the cache, then the rest. Without it a draw opened the cache file (several ms each; half of a 330 ms zoom frame) or ran the compiler (15–300 ms each; a 383 ms zoom frame with an empty cache, as after every update that changes the shaders) in the frame that first used the shader; a draw that needs a shader a worker is still preparing waits for it",
+   "text": "Direct3D 12 and Vulkan prepare every shader of an effect on low-priority background threads (a quarter of the cores, on Android half of them, 1 to 4) when the effect is created: the cached ones are read first, then those the listed pipelines wait for (`ren_PipelineList`) are compiled and added to the cache, then the rest. Without it a draw opened the cache file (several ms each; half of a 330 ms zoom frame) or ran the compiler (15 to 300 ms each; a 383 ms zoom frame with an empty cache, as after every update that changes the shaders) in the frame that first used the shader; a draw that needs a shader a worker is still preparing waits for it",
    "group": "Interface drawing"
   },
   {

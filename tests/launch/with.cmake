@@ -271,7 +271,7 @@ scfa(build dev game with 9)
 expect("who can write to upstream is shown and not asked for" 0 "carol" "INNER" "!--trust")
 
 # Each line of the guide's section runs, so that none grows old.
-file(READ "${SOURCE}/docs/COMMANDS.md" guide)
+file(READ "${SOURCE}/docs/development/COMMANDS.md" guide)
 string(REGEX REPLACE "^.*\n## Pull requests that are not merged yet\n" "" guide "${guide}")
 string(REGEX REPLACE "\n## .*$" "" guide "${guide}")
 string(REPLACE ";" "," guide "${guide}")

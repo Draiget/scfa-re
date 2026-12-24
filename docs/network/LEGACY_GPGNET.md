@@ -18,7 +18,11 @@ Before each game FAF's client copies the featured mod's files into its `bin` fol
 2. In FAF's client, Settings, Forged Alliance, set **Executable decorator** to `"<release folder>\scfa-faf-wrap.exe" %s`. The client replaces `%s` with the quoted path of its own `ForgedAlliance.exe` and adds the game's arguments.
 3. Start or join a FAF Develop game as usual.
 
-The wrapper reads the command line's `/init`. For a FAF Develop game it starts the `main_x64.exe` beside it with the same arguments, the init file given by its full path. The client starts replays through the decorator too, so FAF Develop replays (vault files and live streams) also play in the engine. For any other game, when there is no engine beside the wrapper, or when that engine's version resource doesn't list `fafdevelop` in `ScfaLegacyGpgNet` (a release from before the legacy launch), it starts FAF's exe with the arguments unchanged. Either game keeps the working folder the client gave the wrapper. It waits for the game and exits with its code; the game runs in a job object that closes with the wrapper, so the client stopping the wrapper stops the game. Each start is one line in `scfa-faf-wrap.log` beside the wrapper, without the player's country, clan or replay name. `SCFA_FAF_WRAP_ENGINE` names another engine exe, for testing.
+The wrapper reads the command line's `/init`. For a FAF Develop game it starts the `main_x64.exe` beside it with the same arguments, the init file given by its full path. The client starts replays through the decorator too, so FAF Develop replays (vault files and live streams) also play in the engine.
+
+For any other game, when there is no engine beside the wrapper, or when that engine's version resource doesn't list `fafdevelop` in `ScfaLegacyGpgNet` (a release from before the legacy launch), it starts FAF's exe with the arguments unchanged. Either game keeps the working folder the client gave the wrapper. It waits for the game and exits with its code; the game runs in a job object that closes with the wrapper, so the client stopping the wrapper stops the game.
+
+Each start is one line in `scfa-faf-wrap.log` beside the wrapper, without the player's country, clan or replay name. `SCFA_FAF_WRAP_ENGINE` names another engine exe, for testing.
 
 Clearing the decorator setting puts everything back as it was.
 

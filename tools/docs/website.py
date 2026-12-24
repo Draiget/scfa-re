@@ -49,7 +49,7 @@ MENU = (
     ("Docs", "index.html"),
     ("Changelog", "changelog/index.html"),
     ("Lua API", LUA_ALL),
-    ("Switches", "reference/switches.html"),
+    ("Switches", "reference/switches-by-area.html"),
     ("Graphics", "reference/graphics.html"),
 )
 STATE_PAGES = {"sim": "lua-sim.html", "user": "lua-interface.html", "core": "lua-both.html", "init": "lua-startup.html"}
@@ -379,7 +379,7 @@ class Site:
         tiles = [
             (len(added), "Lua functions the engine adds", LUA_ALL + "?from=added"),
             (len(self.lua["functions"]), "Lua functions in all", LUA_ALL),
-            (len(self.switches["switches"]), "switches", "reference/switches.html"),
+            (len(self.switches["switches"]), "switches", "reference/switches-by-area.html"),
             (rows, "graphics options added", "reference/graphics.html"),
         ]
         body = [
@@ -846,10 +846,13 @@ class Site:
 
 
 def broken(out):
-    """Links between the site's own pages that lead nowhere: [(page, link)]."""
-    anchors, links = {}, {}
+    """Links between the site's own pages that lead nowhere: [(page, link)]. A name is compared letter for letter,
+    capitals too: Windows and macOS open reference/switches.html when the file is SWITCHES.html, the web server
+    does not."""
+    anchors, links, files = {}, {}, set()
     for folder, _, names in os.walk(out):
         for name in names:
+            files.add(os.path.relpath(os.path.join(folder, name), out).replace(os.sep, "/"))
             if name.endswith(".html"):
                 page = os.path.relpath(os.path.join(folder, name), out).replace(os.sep, "/")
                 text = read(os.path.join(folder, name))
@@ -863,9 +866,7 @@ def broken(out):
             path, _, anchor = target.partition("#")
             path = urllib.parse.unquote(path.partition("?")[0])
             to = posixpath.normpath(posixpath.join(posixpath.dirname(page), path)) if path else page
-            if not os.path.isfile(os.path.join(out, to)) or (
-                anchor and to in anchors and urllib.parse.unquote(anchor) not in anchors[to]
-            ):
+            if to not in files or (anchor and to in anchors and urllib.parse.unquote(anchor) not in anchors[to]):
                 found.append((page, target))
     return found
 

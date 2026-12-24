@@ -168,15 +168,15 @@ Five FAF vault replays, played one at a time, retail and ours back to back in th
 | Average | 35 % | 1.55× |
 | All five together (5122 s → 3027 s) | 41 % | 1.69× |
 
-The bigger the battle, the bigger the gain. In the heaviest stretch of the three large games (ticks 20,000–22,000) we take 39–50 % less time.
+The bigger the battle, the bigger the gain. In the heaviest stretch of the three large games (ticks 20,000 to 22,000) we take 39 to 50 % less time.
 
-The first run of this benchmark, on 23/10/2026 (master f2e650e8), saved 4–33 % per replay and 24 % over all five. Our own times have come down since (868 s against 1032 s on 26935800). Retail also took 5–25 % longer in this session than on 23/10 on the same replays, for a reason not looked into, which is why both are always measured in one session.
+The first run of this benchmark, on 23/10/2026 (master f2e650e8), saved 4 to 33 % per replay and 24 % over all five. Our own times have come down since (868 s against 1032 s on 26935800). Retail also took 5 to 25 % longer in this session than on 23/10 on the same replays, for a reason not looked into, which is why both are always measured in one session.
 
 A few more details:
 
 - **Without sim workers** our x64 was about 9 % faster than retail (26935800, D3D9; 23/10/2026 run).
 - **D3D9 is faster than D3D12 in a replay at full speed**: 924 s against 1032 s on 26935800 (23/10/2026 run).
-- **Memory**: we use 0.8–1.2 GB more than retail at peak (1.3–2.3 GB against 0.6–1.1 GB private), because of 64-bit pointers and the D3D12 backend.
+- **Memory**: we use 0.8 to 1.2 GB more than retail at peak (1.3 to 2.3 GB against 0.6 to 1.1 GB private), because of 64-bit pointers and the D3D12 backend.
 - **Scale**: x86 runs out of address space at about 60,000 units. x64 was still running at 90,000.
 - **Multiplayer**: retail and our x64 played 30 minutes in one lobby without a desync, with and without sim workers.
 
@@ -277,7 +277,7 @@ The sim checksum covers every bit of game state, so a speed-up is only kept if i
 ## What did not help
 
 - **Lua interpreter**: about 140 CPU cycles per instruction, spent waiting on memory for table lookups. Two faster dispatch paths changed nothing, so they were dropped.
-- **Running Lua callbacks in parallel**: only 2–7 % of them are independent. The rest allocate, use the random stream or call into the engine.
+- **Running Lua callbacks in parallel**: only 2 to 7 % of them are independent. The rest allocate, use the random stream or call into the engine.
 - **Reusing a unit's old pose object, or keeping unchanged blip lists**: in earlier trials the conditions almost never held in real games. The pose reuse later shipped as `sim_RecyclePose`, and how often it applies in a game has not been measured since. See [Simulation bottlenecks](RESEARCH_PERF_BOTTLENECKS.md).
 - **Army ticks on sim workers**: a trial desynced at beat 500. Allies write into each other's resources during a tick, and platoon cleanup and AI brains run Lua. See [Simulation bottlenecks](RESEARCH_PERF_BOTTLENECKS.md).
 - **Packing the spatial grid and SIMD overlap tests**: under 0.1 % change in match time, because `Sim::AdvanceCoords` is only about 3 % of a tick. See [Simulation bottlenecks](RESEARCH_PERF_BOTTLENECKS.md).
