@@ -78,11 +78,13 @@ namespace scfa::remote::client
   SBeatStamp CInterpBuffer::OnView(
     const std::int32_t beat,
     const double serverSeconds,
-    const double now,
-    const bool stamped
+    const double arrived,
+    const bool stamped,
+    const double readGap
   )
   {
     ++mStats.views;
+    const double now = mStats.views > 1u ? std::max(arrived, mLastViewAt) : arrived;
     if (beat <= mWantedTick) {
       ++mStats.lateViews; // the display asked for this tick before it came
     }
@@ -107,10 +109,13 @@ namespace scfa::remote::client
     // An outage (no view at all for longer than `kOutageSeconds`: a cut, the server's own pause in sending) isn't
     // jitter: no depth would have covered it, so neither its first view nor those that come in the burst behind it size
     // it. The burst lasts while views come faster than half a beat apart (the held-back views, as fast as the link
-    // delivers them); the first view after a normal gap is a sample again.
+    // delivers them); the first view after a normal gap is a sample again. A gap in reading the link is the same: the
+    // views found after it came at some time within it.
     const double gap = now - mLastViewAt;
     if (mStats.views > 1u && gap > kOutageSeconds) {
       ++mStats.outages;
+      mInOutageBurst = true;
+    } else if (readGap > kReadGapBeats * mBeatSeconds) {
       mInOutageBurst = true;
     } else if (mInOutageBurst && gap >= kBurstGapBeats * mBeatSeconds) {
       mInOutageBurst = false;
@@ -142,7 +147,9 @@ namespace scfa::remote::client
     mPaceBeat = stamped ? beat : -1;
     mPaceServerSeconds = stamped ? serverSeconds : 0.0;
     mStats.serverPace = ServerPace();
-    if (!mInOutageBurst) {
+    // Nor do the views held before the display took its first beat: they came while the game loaded on both sides, and
+    // the display starts from what is held then.
+    if (!mInOutageBurst && mShownTick >= 0) {
       mTransits.push_back(now - serverSeconds);
       while (mTransits.size() > kWindow) {
         mTransits.pop_front();

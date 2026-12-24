@@ -32,6 +32,7 @@
 #include "remote/client/HostChecks.h"
 #include "remote/client/OwnUnitPredictor.h"
 #include "remote/client/RemoteClientManager.h"
+#include "remote/client/ServerConnect.h"
 #include "remote/client/ServerLaneMeter.h"
 #include "remote/client/ServerViewClient.h"
 #include "remote/client/ShotLead.h"
@@ -164,14 +165,17 @@ namespace scfa::remote::client
     }
 
   private:
-    /** One message from the server for the session. */
-    void Take(const std::vector<std::uint8_t>& message);
+    /** One message from the server for the session, read from the link at `arrival`. */
+    void Take(const std::vector<std::uint8_t>& message, const SMessageArrival& arrival);
     /** Issue #190: the server's silence as the other players' quiet time, and the UI told once past 3 s. */
     void NoteServerQuiet();
     /** The packet for one view: its entity lanes rebuilt, the beat's fields and its Lua `Sync` table (`lua`). */
-    void QueueView(const SViewMessage& view, std::span<const std::uint8_t> lua);
-    /** Views whose beat's `LuaSync` has come, or that the next beat's view proves won't come, become packets. */
-    void ReleaseViews();
+    void QueueView(const SViewMessage& view, std::span<const std::uint8_t> lua, const SMessageArrival& arrival);
+    /**
+     * Views whose beat's `LuaSync` has come, or that the next beat's view proves won't come, become packets. `arrival`:
+     * of the message that completes them, so a beat's time is when all of it was here.
+     */
+    void ReleaseViews(const SMessageArrival& arrival);
     /**
      * Added in our engine implementation (issue #721): the server's check of the beat just applied against the frames
      * held; frames that differ are asked for whole.
@@ -196,7 +200,7 @@ namespace scfa::remote::client
      * Plan WP10.9: a view's packet as the buffer stamps it: a catch-up beat gets no display time, and the first beat
      * with display time after made-up ones starts each entity from where the screen showed it.
      */
-    void StampView(const SViewMessage& view, moho::SSyncData& packet);
+    void StampView(const SViewMessage& view, moho::SSyncData& packet, const SMessageArrival& arrival);
     /** Added in our engine implementation: keeps a view's beams for the beats made up after it. */
     void KeepBeams(moho::SSyncData& packet);
     /** Plan WP10.9: a made-up beat at `stamp`'s display tick, from what the client holds (BeatSynthesis.h). */
@@ -363,6 +367,7 @@ namespace scfa::remote::client
       bool haveLua = false;
       std::vector<std::uint8_t> lua;
       std::optional<SViewCheck> check; // issue #721: the server's of this beat, which comes ahead of its `LuaSync`
+      double readGap = 0.0;            // `SMessageArrival::readGap` of the view itself
     };
     std::deque<SPendingView> mPendingViews;
     std::optional<std::uint32_t> mNewestView; // the beat of the last view taken

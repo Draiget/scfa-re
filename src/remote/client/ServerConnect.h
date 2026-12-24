@@ -142,10 +142,20 @@ namespace scfa::remote
    */
   bool SendServerMapPick(std::string_view scenario);
   /**
-   * Plan WP11: the next message from the server for the game's session (`LaunchInfo`, `GameInfo`, `View`, `Beat`,
-   * `CommandAnswer`, `ViewCheck`; not a lobby frame), in arrival order.
+   * Added in our engine implementation (issue #717): when the link read a message from the server, in seconds of this
+   * PC's steady clock, and how long the link had gone unread before that (the message may have waited that long).
    */
-  [[nodiscard]] bool TakeServerGameMessage(std::vector<std::uint8_t>& message);
+  struct SMessageArrival
+  {
+    double seconds = 0.0;
+    double readGap = 0.0;
+  };
+
+  /**
+   * Plan WP11: the next message from the server for the game's session (`LaunchInfo`, `GameInfo`, `View`, `Beat`,
+   * `CommandAnswer`, `ViewCheck`; not a lobby frame), in arrival order, and when the link read it.
+   */
+  [[nodiscard]] bool TakeServerGameMessage(std::vector<std::uint8_t>& message, SMessageArrival* arrival = nullptr);
   /**
    * The link to the server moves without taking anything from it (keepalives, acknowledgements): every frame while
    * the map loads, when neither the lobby nor the session's driver reads the channel. Its 10 s timeout would end it.

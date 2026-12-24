@@ -567,6 +567,15 @@ namespace scfa::remote::net
       const std::scoped_lock lock(mLock);
       return mLastReadyUs;
     }
+    /**
+     * Added in our engine implementation (issue #717): how long the socket had gone unread before the pass that found
+     * that message: it may have waited there for up to this long, so `ReadyAtUs` is its arrival within it.
+     */
+    [[nodiscard]] std::uint64_t ReadyGapUs() const
+    {
+      const std::scoped_lock lock(mLock);
+      return mLastReadyGapUs;
+    }
 
     /**
      * Plan WP10.13: offer the server compression on each new channel (StreamCompression.h); on by default. Off, the
@@ -706,8 +715,9 @@ namespace scfa::remote::net
     std::uint64_t mNextProbeUs = 0;  // the next cookie request while silent; 0: not asking
     std::uint64_t mAnsweredAtUs = 0; // when the server answered one, 0: not yet
     std::uint64_t mLastPumpUs = 0;
-    double mTestLoss = 0.0;    // issue #529, tests only: the share of arriving channel datagrams dropped
-    double mTestLossRun = 1.0; // and the mean run of them
+    std::uint64_t mPumpGapUs = 0; // from the pass before it to that one
+    double mTestLoss = 0.0;       // issue #529, tests only: the share of arriving channel datagrams dropped
+    double mTestLossRun = 1.0;    // and the mean run of them
     bool mTestLossInRun = false;
     std::uint64_t mTestLossRng = 0x9e3779b97f4a7c15ull;
     std::uint64_t mTestDelayUs = 0; // issue #529, tests only: the held datagrams' delay and its jitter
@@ -715,8 +725,16 @@ namespace scfa::remote::net
     std::multimap<std::uint64_t, std::vector<std::uint8_t>> mTestHeld; // by when they are let in
     std::vector<std::vector<std::uint8_t>> mHeld;                      // sent while a new session starts
     std::uint64_t mReliableSends = 0;
-    std::deque<std::pair<std::vector<std::uint8_t>, std::uint64_t>> mReady; // whole and decoded, with when
+    /** A message whole and decoded: when, and how long the socket had gone unread before that pass. */
+    struct SReady
+    {
+      std::vector<std::uint8_t> message;
+      std::uint64_t atUs = 0;
+      std::uint64_t gapUs = 0;
+    };
+    std::deque<SReady> mReady;
     std::uint64_t mLastReadyUs = 0;
+    std::uint64_t mLastReadyGapUs = 0;
     std::uint64_t mLastHeardUs = 0; // the last datagram a channel took from the server, 0: none yet
     std::uint64_t mReliableSendsAtLoss = 0;
     // Issue #529: every member above is the lock's; the pump thread takes it for each pass.

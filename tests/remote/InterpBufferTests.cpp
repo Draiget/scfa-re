@@ -32,6 +32,7 @@ namespace
   using scfa::remote::client::RunDisplayModel;
   using scfa::remote::client::SDisplayRun;
   using scfa::remote::client::SInterpConfig;
+  using scfa::remote::client::SLongFrame;
   using scfa::remote::client::SSynthTransform;
   using scfa::remote::client::SSynthUpdate;
   using scfa::remote::client::SViewArrival;
@@ -360,9 +361,11 @@ namespace
     cappedConfig.maxBeats = 3;
     capped.Configure(cappedConfig);
     for (const SViewArrival& arrival : arrivals) {
-      (void)off.OnView(arrival.beat, arrival.serverSeconds, arrival.localSeconds);
-      (void)fixed.OnView(arrival.beat, arrival.serverSeconds, arrival.localSeconds);
-      (void)capped.OnView(arrival.beat, arrival.serverSeconds, arrival.localSeconds);
+      for (CInterpBuffer* const buffer : {&off, &fixed, &capped}) {
+        buffer->OnTaken(
+          buffer->OnView(arrival.beat, arrival.serverSeconds, arrival.localSeconds), arrival.localSeconds
+        );
+      }
       EXPECT_EQ(off.TargetDepth(), 0);
       EXPECT_EQ(fixed.TargetDepth(), 2);
       EXPECT_LE(capped.TargetDepth(), 3);
@@ -795,7 +798,7 @@ namespace
     std::vector<double> lowered; // when each step down happened
     std::int32_t previous = 1;
     for (const SViewArrival& arrival : arrivals) {
-      (void)buffer.OnView(arrival.beat, arrival.serverSeconds, arrival.localSeconds);
+      buffer.OnTaken(buffer.OnView(arrival.beat, arrival.serverSeconds, arrival.localSeconds), arrival.localSeconds);
       most = std::max(most, buffer.TargetDepth());
       if (buffer.TargetDepth() < previous) {
         lowered.push_back(arrival.localSeconds);
@@ -827,7 +830,7 @@ namespace
     double atMost = 0.0;
     double atTwo = -1.0;
     for (const SViewArrival& arrival : arrivals) {
-      (void)buffer.OnView(arrival.beat, arrival.serverSeconds, arrival.localSeconds);
+      buffer.OnTaken(buffer.OnView(arrival.beat, arrival.serverSeconds, arrival.localSeconds), arrival.localSeconds);
       if (buffer.TargetDepth() > most) {
         most = buffer.TargetDepth();
         atMost = arrival.localSeconds;
@@ -856,8 +859,9 @@ namespace
     std::int32_t most = 0;
     std::int32_t mostLoaded = 0;
     for (const SViewArrival& arrival : arrivals) {
-      (void)buffer.OnView(arrival.beat, arrival.serverSeconds, arrival.localSeconds);
+      const auto stamp = buffer.OnView(arrival.beat, arrival.serverSeconds, arrival.localSeconds);
       if (arrival.beat < 30) {
+        buffer.OnTaken(stamp, arrival.localSeconds); // views a display takes size its depth, those it holds don't
         most = std::max(most, buffer.TargetDepth());
       } else {
         mostLoaded = std::max(mostLoaded, buffer.TargetDepth());
@@ -898,6 +902,114 @@ namespace
     EXPECT_LT(paced.synthesized, static_cast<std::uint64_t>(kBeats / 50));
     EXPECT_LT(paced.stallSeconds, 1.0);
     EXPECT_LT(paced.meanDelayMs, 250.0);
+  }
+
+  // ---- a busy game thread, and the game's start (issue #717) -------------------------------------------------------
+
+  /** Every 5 s a frame of `seconds`: a game thread that gets to several beats' views at once. */
+  std::vector<SLongFrame> FrameEvery(
+    const double seconds,
+    const int count
+  )
+  {
+    std::vector<SLongFrame> out;
+    for (int i = 1; i <= count; ++i) {
+      out.push_back(SLongFrame{100.0 + 5.0 * i, seconds});
+    }
+    return out;
+  }
+
+  SDisplayRun PlayBusy(
+    const std::vector<SViewArrival>& arrivals,
+    const std::vector<SLongFrame>& longFrames,
+    const bool linkThread,
+    const char* label
+  )
+  {
+    const SDisplayRun run =
+      RunDisplayModel(arrivals, EDisplayPolicy::Buffered, Adaptive(), 1.0 / 60.0, true, longFrames, linkThread);
+    std::println("MODEL {}", DescribeDisplayRun(label, run));
+    return run;
+  }
+
+  TEST(
+    InterpBuffer,
+    LongFramesAreNoLateViews
+  )
+  {
+    // Every view comes within 10 ms of its time; every 5 s the game thread takes 450 ms over a frame and then gets
+    // to four or five views at once. The link is as good as with short frames, so one beat is held.
+    CNoise noise(11u);
+    const auto arrivals = Schedule(900, [&noise](int) {
+      return noise.Next() * 0.01;
+    });
+    const std::vector<SLongFrame> longFrames = FrameEvery(0.45, 17);
+    const SDisplayRun thread = PlayBusy(arrivals, longFrames, true, "long frames, the link read on its thread");
+    EXPECT_EQ(thread.mostTarget, 1);
+    EXPECT_EQ(thread.buffer.raised, 0u);
+    EXPECT_LT(thread.buffer.lateness95Ms, 15.0);
+    // Read by the game thread alone, those views have no arrival time: they size nothing, the others do.
+    const SDisplayRun frames = PlayBusy(arrivals, longFrames, false, "long frames, the link read by them");
+    EXPECT_EQ(frames.mostTarget, 1);
+    EXPECT_EQ(frames.buffer.raised, 0u);
+    EXPECT_GT(frames.buffer.lateness95Ms, 0.0);
+  }
+
+  TEST(
+    InterpBuffer,
+    LateViewsRaiseTheDepthByTheirOwnLatenessAlone
+  )
+  {
+    // Views up to 150 ms late need two or three beats, and get them with long frames as without; the frames add none.
+    CNoise noise(12u);
+    const auto arrivals = Schedule(900, [&noise](int) {
+      return noise.Next() * 0.15;
+    });
+    const std::vector<SLongFrame> longFrames = FrameEvery(0.45, 17);
+    const SDisplayRun calm = PlayBusy(arrivals, {}, true, "late views, short frames");
+    EXPECT_GE(calm.mostTarget, 2);
+    EXPECT_GE(calm.buffer.raised, 1u);
+    const SDisplayRun thread = PlayBusy(arrivals, longFrames, true, "late views, long frames, the link's thread");
+    EXPECT_EQ(thread.mostTarget, calm.mostTarget);
+    EXPECT_NEAR(thread.buffer.lateness95Ms, calm.buffer.lateness95Ms, 1.0);
+    const SDisplayRun frames = PlayBusy(arrivals, longFrames, false, "late views, long frames, no thread");
+    EXPECT_GE(frames.mostTarget, 2);
+    EXPECT_LE(frames.mostTarget, calm.mostTarget + 1);
+  }
+
+  TEST(
+    InterpBuffer,
+    TheStartsBurstSizesNothing
+  )
+  {
+    // While this side loads, 30 views come, each less late than the one before (the simulating side is still loading
+    // too); the display then takes its first beat and every view is on time.
+    CInterpBuffer buffer;
+    buffer.Configure(Adaptive());
+    std::vector<scfa::remote::client::SBeatStamp> held;
+    double now = 100.0;
+    for (int beat = 0; beat < 30; ++beat) {
+      now = 100.0 + beat * kBeat + 0.05 * (30 - beat);
+      held.push_back(buffer.OnView(beat, beat * kBeat, now));
+      EXPECT_EQ(buffer.TargetDepth(), 1) << "beat " << beat;
+    }
+    EXPECT_FALSE(buffer.HoldStart());
+    for (const auto& stamp : held) {
+      buffer.OnTaken(stamp, now);
+    }
+    for (int beat = 30; beat < 330; ++beat) {
+      now = 100.0 + beat * kBeat;
+      buffer.OnTaken(buffer.OnView(beat, beat * kBeat, now), now);
+      EXPECT_EQ(buffer.TargetDepth(), 1) << "beat " << beat;
+    }
+    EXPECT_EQ(buffer.Stats().raised, 0u);
+    // From then on the views size the depth again.
+    CNoise noise(13u);
+    for (int beat = 330; beat < 400; ++beat) {
+      now = std::max(now, 100.0 + beat * kBeat + 0.3 * noise.Next());
+      buffer.OnTaken(buffer.OnView(beat, beat * kBeat, now), now);
+    }
+    EXPECT_GE(buffer.TargetDepth(), 3);
   }
 
   // ---- loss: made-up beats -----------------------------------------------------------

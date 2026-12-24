@@ -1698,7 +1698,80 @@ namespace
     );
     one.StopPumpThread();
   }
+
+  // Issue #717: a view's lateness is measured where the link reads it, so each message keeps when that was and how long
+  // the socket had gone unread before it.
+  void MessagesKeepWhenTheLinkReadThem()
+  {
+    CServerLinks server;
+    Check(server.Open(kLoopbackAnyPort).has_value(), "the server binds");
+    server.AddPlayer(1, MakeToken("one"));
+    CEvents events;
+    std::uint64_t nowUs = 1000u;
+    CClientLink one(1, MakeToken("one"), server.Local());
+    Check(one.Open().has_value(), "a client opens");
+    Check(
+      RunUntil(
+        server,
+        events,
+        {&one},
+        nowUs,
+        2'000'000u,
+        [&] {
+      return one.State() == CClientLink::EState::Connected;
+    }
+      ),
+      "connects"
+    );
+    // Two messages come while the client doesn't read its link for 300 ms: both are read at its next pass, after that
+    // gap.
+    const std::uint8_t first[] = {9u, 1u};
+    const std::uint8_t second[] = {9u, 2u};
+    Check(server.SendReliable(1, first, sizeof(first)), "the server sends");
+    Check(server.SendReliable(1, second, sizeof(second)), "and again");
+    (void)RunUntil(server, events, {}, nowUs, 300'000u, [] {
+      return false;
+    });
+    one.Pump(nowUs);
+    const std::uint64_t readAtUs = nowUs;
+    // The caller takes them later still, with the link read in the meantime.
+    (void)RunUntil(server, events, {&one}, nowUs, 100'000u, [] {
+      return false;
+    });
+    std::vector<std::uint8_t> got;
+    for (int i = 0; i < 2; ++i) {
+      Check(one.TakeReliable(got), "a message is there");
+      EXPECT_EQ(one.ReadyAtUs(), readAtUs);
+      EXPECT_GE(one.ReadyGapUs(), 300'000u);
+    }
+    // Read every 2 ms, a message has no gap before it worth the name.
+    const std::uint8_t third[] = {9u, 3u};
+    Check(server.SendReliable(1, third, sizeof(third)), "a third");
+    Check(
+      RunUntil(
+        server,
+        events,
+        {&one},
+        nowUs,
+        2'000'000u,
+        [&] {
+      return one.TakeReliable(got);
+    }
+      ),
+      "comes"
+    );
+    EXPECT_EQ(one.ReadyAtUs(), nowUs);
+    EXPECT_LE(one.ReadyGapUs(), 2'000u);
+  }
 } // namespace
+
+TEST(
+  GameLink,
+  MessagesKeepWhenTheLinkReadThem
+)
+{
+  MessagesKeepWhenTheLinkReadThem();
+}
 
 TEST(
   GameLinkReconnect,

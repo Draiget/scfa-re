@@ -1529,7 +1529,8 @@ namespace scfa::remote::client
 
   void CNetworkSimDriver::StampView(
     const SViewMessage& view,
-    moho::SSyncData& packet
+    moho::SSyncData& packet,
+    const SMessageArrival& arrival
   )
   {
     const double now = NowSeconds();
@@ -1539,7 +1540,9 @@ namespace scfa::remote::client
     // The server's clock when it built the beat; without a frame, where the beat would be at speed 0.
     const double serverSeconds =
       shown != nullptr ? static_cast<double>(shown->serverMs) / 1000.0 : static_cast<double>(view.beat) * 0.1;
-    const SBeatStamp stamp = mInterp.OnView(static_cast<std::int32_t>(view.beat), serverSeconds, now, shown != nullptr);
+    const SBeatStamp stamp = mInterp.OnView(
+      static_cast<std::int32_t>(view.beat), serverSeconds, arrival.seconds, shown != nullptr, arrival.readGap
+    );
     SetSessionDisplayPace(mInterp.ServerPace()); // the session's display runs at the server's pace
     mFirstViewAt = mFirstViewAt < 0.0 ? now : mFirstViewAt;
     const CGameTick::SStamp game = mGameTick.Stamp(stamp.tick, stamp.advanced);
@@ -1778,7 +1781,8 @@ namespace scfa::remote::client
   }
 
   void CNetworkSimDriver::Take(
-    const std::vector<std::uint8_t>& message
+    const std::vector<std::uint8_t>& message,
+    const SMessageArrival& arrival
   )
   {
     if (message.empty()) {
@@ -1879,13 +1883,14 @@ namespace scfa::remote::client
       SPendingView pending;
       pending.message = message;
       pending.beat = view.beat;
+      pending.readGap = arrival.readGap;
       if (const auto early = mEarlyLua.find(view.beat); early != mEarlyLua.end()) {
         pending.lua = std::move(early->second);
         pending.haveLua = true;
         mEarlyLua.erase(early);
       }
       mPendingViews.push_back(std::move(pending));
-      ReleaseViews();
+      ReleaseViews(arrival);
       return;
     }
     case net::ESeatMessage::LuaSync: {
@@ -1908,7 +1913,7 @@ namespace scfa::remote::client
       if (pending != mPendingViews.end()) {
         pending->lua = std::move(lane);
         pending->haveLua = true;
-        ReleaseViews();
+        ReleaseViews(arrival);
       } else if (mEarlyLua.size() < 64u) {
         mEarlyLua[beat] = std::move(lane);
       }
@@ -2068,7 +2073,9 @@ namespace scfa::remote::client
     );
   }
 
-  void CNetworkSimDriver::ReleaseViews()
+  void CNetworkSimDriver::ReleaseViews(
+    const SMessageArrival& arrival
+  )
   {
     // In order: a view waits for its beat's `LuaSync`, unless the next beat's view is here (none is coming then).
     while (!mPendingViews.empty() && (mPendingViews.front().haveLua || mPendingViews.size() > 1u)) {
@@ -2082,7 +2089,11 @@ namespace scfa::remote::client
       if (!pending.haveLua) {
         ++mLuaMissing;
       }
-      QueueView(view, pending.haveLua ? std::span<const std::uint8_t>(pending.lua) : view.lua);
+      QueueView(
+        view,
+        pending.haveLua ? std::span<const std::uint8_t>(pending.lua) : view.lua,
+        SMessageArrival{arrival.seconds, std::max(arrival.readGap, pending.readGap)}
+      );
       if (wire::PeekFrameBaseline(view.own) == wire::kNoBaseline) {
         mHeldCheck.TookWhole();
       }
@@ -2135,7 +2146,8 @@ namespace scfa::remote::client
 
   void CNetworkSimDriver::QueueView(
     const SViewMessage& view,
-    const std::span<const std::uint8_t> lua
+    const std::span<const std::uint8_t> lua,
+    const SMessageArrival& arrival
   )
   {
     ++mViewsTaken;
@@ -2261,7 +2273,7 @@ namespace scfa::remote::client
     auto* const stream = new scfa::MemBufferStream(static_cast<unsigned int>(sync.size() + 16u));
     stream->Write(sync.data(), sync.size());
     packet->mStream = stream;
-    StampView(view, *packet); // plan WP10.9: its display tick, with its stamp queued beside it
+    StampView(view, *packet, arrival); // plan WP10.9: its display tick, with its stamp queued beside it
     KeepBeams(*packet);
     mLastBeat = packet->mCurBeat;
     mPackets.push_back(std::move(packet));
@@ -2342,8 +2354,9 @@ namespace scfa::remote::client
         mCookies.Answered(std::nullopt);
       }
     }
-    while (TakeServerGameMessage(message)) {
-      Take(message);
+    SMessageArrival arrival;
+    while (TakeServerGameMessage(message, &arrival)) {
+      Take(message, arrival);
     }
     NoteServerQuiet();
     NoteHostsDiffer();

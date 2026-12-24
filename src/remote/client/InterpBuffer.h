@@ -12,7 +12,8 @@
 // takes one packet per tick of `WLD_GetSimRate`'s clock), so a view that comes late either stalls the picture (the
 // session finds no packet and holds its last tick) or, once it and the next ones come, makes the clock run ahead to
 // catch up. The buffer keeps the display a few beats behind the newest view: how many is its target depth, sized from
-// how late the views have been coming. The driver's `GetSimSpeed` steers the session's clock towards that depth
+// how late the views have been coming to this PC (a long frame that gets to them late is no lateness, nor are the
+// views held before the display starts). The driver's `GetSimSpeed` steers the session's clock towards that depth
 // (`Skew`), slowly, so the picture never jumps for it.
 //
 // When the display wants a beat and none has come, the buffer lets the driver make one up from what the client holds,
@@ -135,6 +136,11 @@ namespace scfa::remote::client
     static constexpr double kOutageSeconds = 0.6;
     /** After an outage, views that come less than this many beats after the one before are its burst. */
     static constexpr double kBurstGapBeats = 0.5;
+    /**
+     * A view found after the link had gone unread for more than this many beats (a busy game thread, with no thread
+     * reading the link) has no arrival time to measure: it and the views that come with it don't size the depth.
+     */
+    static constexpr double kReadGapBeats = 0.5;
     /** `Skew` per beat of depth off the target (`wld_SkewRateAdjustBase` 1.03: 3 % faster or slower per beat). */
     static constexpr double kSkewPerBeat = 1.0;
     /** The most `Skew` either way: past `wld_SkewRateAdjustMax`'s 15 % the session clamps it anyway. */
@@ -159,10 +165,12 @@ namespace scfa::remote::client
 
     /**
      * A view's packet, made in beat order: its stamp. `serverSeconds`: the server's clock when it built the beat (the
-     * frame's stamp); `now`: this client's clock when the view came. Both in seconds, from any start. `stamped` false:
-     * the view had no stamp and `serverSeconds` is a guess, which the server's pace isn't measured from.
+     * frame's stamp); `arrived`: this client's clock when the link read the view, not when a busy game thread got to
+     * it. Both in seconds, from any start. `stamped` false: the view had no stamp and `serverSeconds` is a guess, which
+     * the server's pace isn't measured from. `readGap`: how long the link had gone unread before that, seconds.
      */
-    [[nodiscard]] SBeatStamp OnView(std::int32_t beat, double serverSeconds, double now, bool stamped = true);
+    [[nodiscard]] SBeatStamp
+    OnView(std::int32_t beat, double serverSeconds, double arrived, bool stamped = true, double readGap = 0.0);
     /**
      * The session wants a beat and the driver holds none: the stamp of one to make up, or none, and the picture stands
      * still. Asked again each frame the session waits; counted once a display tick. `mayMakeUp` false: none is made up
@@ -241,7 +249,7 @@ namespace scfa::remote::client
     bool mStalled = false;         // the picture stands still since `mStallStart`
     double mStallStart = 0.0;
     double mShorterSince = -1.0;  // since when a shorter target would do (-1: not)
-    bool mInOutageBurst = false;  // the views coming now are an outage's burst
+    bool mInOutageBurst = false;  // the views coming now are an outage's burst, or a gap's in reading the link
     std::deque<double> mTransits; // the window's views: arrival minus the server's stamp, seconds
     /** One gap between two views: the beats it holds and the seconds of the server's clock it took. */
     struct SPaceGap

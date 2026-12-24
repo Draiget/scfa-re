@@ -35,15 +35,17 @@ namespace scfa::remote::client
       : mBuffer(buffer)
     {}
 
+    /** A view: `arrived` and `readGap` as `CInterpBuffer::OnView` takes them. */
     void OnView(
       const std::int32_t beat,
       const double serverSeconds,
-      const double now,
-      const bool ticked
+      const double arrived,
+      const bool ticked,
+      const double readGap = 0.0
     )
     {
       mGameTick.OnView(beat, ticked, -1);
-      Queue(mBuffer.OnView(beat, serverSeconds, now), serverSeconds, ticked);
+      Queue(mBuffer.OnView(beat, serverSeconds, arrived, true, readGap), serverSeconds, ticked);
     }
 
     /** The first beat, as soon as there is one; with `hold`, once the buffer has its depth. Whether it was taken. */

@@ -763,6 +763,7 @@ namespace scfa::remote::net
     // With the pump thread, a caller's time may be from before the thread's last pass (read before a long decode):
     // the channel's clock never goes back, or a silence would look as long as the clock is big.
     const std::uint64_t nowUs = std::max(askedUs, mLastPumpUs);
+    mPumpGapUs = nowUs - mLastPumpUs;
     mLastPumpUs = nowUs;
     // Issue #529, tests only: the held channel datagrams whose delay is over (SetTestDelay).
     while (!mTestHeld.empty() && mTestHeld.begin()->first <= nowUs) {
@@ -972,7 +973,7 @@ namespace scfa::remote::net
         mCompression.decompressorBytes = mDecompressor->MemoryBytes();
         out.swap(mPacked);
       }
-      mReady.emplace_back(std::move(out), nowUs);
+      mReady.push_back(SReady{std::move(out), nowUs, mPumpGapUs});
       out = {};
     }
   }
@@ -1015,8 +1016,9 @@ namespace scfa::remote::net
     if (mReady.empty()) {
       return false;
     }
-    out = std::move(mReady.front().first);
-    mLastReadyUs = mReady.front().second;
+    out = std::move(mReady.front().message);
+    mLastReadyUs = mReady.front().atUs;
+    mLastReadyGapUs = mReady.front().gapUs;
     mReady.pop_front();
     return true;
   }

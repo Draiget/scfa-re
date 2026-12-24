@@ -345,7 +345,8 @@ namespace scfa::remote
 
       /** The next message for the game's session (not a lobby frame), in arrival order. */
       [[nodiscard]] bool TakeGameMessage(
-        std::vector<std::uint8_t>& message
+        std::vector<std::uint8_t>& message,
+        SMessageArrival* const arrival
       )
       {
         const std::scoped_lock lock(mLock);
@@ -355,7 +356,11 @@ namespace scfa::remote
           mForGameNext = 0;
           return false;
         }
-        message = std::move(mForGame[mForGameNext++]);
+        SForGame& next = mForGame[mForGameNext++];
+        message = std::move(next.message);
+        if (arrival != nullptr) {
+          *arrival = next.arrival;
+        }
         return true;
       }
 
@@ -756,7 +761,11 @@ namespace scfa::remote
             mLink.SetReconnectWindow(0u);
           } else {
             NoteHeld(mMessage);
-            mForGame.push_back(std::move(mMessage)); // the game's session takes these (plan WP11)
+            // The game's session takes these (plan WP11).
+            const SMessageArrival arrival{
+              static_cast<double>(mLink.ReadyAtUs()) / 1e6, static_cast<double>(mLink.ReadyGapUs()) / 1e6
+            };
+            mForGame.push_back(SForGame{std::move(mMessage), arrival});
           }
           mMessage.clear();
         }
@@ -769,7 +778,12 @@ namespace scfa::remote
       CMatchLobbyInbox mInbox;
       std::vector<std::uint8_t> mMessage;
       std::vector<std::int32_t> mGone;
-      std::vector<std::vector<std::uint8_t>> mForGame;
+      struct SForGame
+      {
+        std::vector<std::uint8_t> message;
+        SMessageArrival arrival;
+      };
+      std::vector<SForGame> mForGame;
       std::size_t mForGameNext = 0;
       bool mConnectorLive = false;
       std::uint32_t mReconnectsSaid = 0;
@@ -1114,10 +1128,11 @@ namespace scfa::remote
   }
 
   bool TakeServerGameMessage(
-    std::vector<std::uint8_t>& message
+    std::vector<std::uint8_t>& message,
+    SMessageArrival* const arrival
   )
   {
-    return sSession != nullptr && sSession->channel.TakeGameMessage(message);
+    return sSession != nullptr && sSession->channel.TakeGameMessage(message, arrival);
   }
 
   void KeepServerSessionAlive()
