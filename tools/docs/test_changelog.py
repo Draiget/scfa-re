@@ -98,11 +98,15 @@ class Pages(unittest.TestCase):
         self.assertIn("On Direct3D 12 and Vulkan.", graphics)
         self.assertLess(graphics.index("**A sky.**"), graphics.index("Shadows stay sharp."))
         self.assertLess(graphics.index("Shadows stay sharp."), graphics.index("- Drawing only."))
-        self.assertIn("- ![Fixed](badges/fixed.svg) Shadows stay sharp. ([`abc1234`](", graphics)
+        fixed = '<img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle">'
+        self.assertIn("- %s Shadows stay sharp. ([`abc1234`](" % fixed, graphics)
 
     def test_the_page_counts_each_type(self):
         self.assertEqual(changelog.counts(DATA), {"new": 1, "faster": 1, "fixed": 1})
-        self.assertIn("![New](badges/new.svg) 1 &nbsp; ![Faster](badges/faster.svg) 1", changelog.render_page(DATA))
+        self.assertIn(
+            'alt="New" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg"',
+            changelog.render_page(DATA),
+        )
 
     def test_the_list_of_versions_has_the_summary_or_the_bold_sentences(self):
         self.assertIn("| A sky. |", changelog.render_index([DATA]))

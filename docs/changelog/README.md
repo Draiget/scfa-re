@@ -6,11 +6,11 @@ What changed in each release, newest first. Every entry has a type:
 
 | | |
 |---|---|
-| ![New](badges/new.svg) | something the game didn't have before |
-| ![Changed](badges/changed.svg) | something that works differently now |
-| ![Faster](badges/faster.svg) | the same result in less time |
-| ![Fixed](badges/fixed.svg) | something that was broken and works now |
-| ![Removed](badges/removed.svg) | something the game no longer has |
+| <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> | something the game didn't have before |
+| <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> | something that works differently now |
+| <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> | the same result in less time |
+| <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> | something that was broken and works now |
+| <img src="badges/removed.svg" alt="Removed" height="18" align="absmiddle"> | something the game no longer has |
 
 The data behind each page is in [data/](data/), one JSON file per version: programs and agents read those.
 

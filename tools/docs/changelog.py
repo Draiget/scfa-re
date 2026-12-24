@@ -147,11 +147,14 @@ def highlights(data):
 
 
 def local_badge(kind):
-    return "![%s](badges/%s.svg)" % (TYPES[kind][0], kind)
+    """A badge in a page of the repository. An HTML image, because a Markdown one sits on the text's baseline,
+    above the middle of its line: align="absmiddle" centres it on the line, on GitHub and in an editor's preview."""
+    return '<img src="badges/%s.svg" alt="%s" height="18" align="absmiddle">' % (kind, TYPES[kind][0])
 
 
 def web_badge(kind):
-    """A badge that shows on a release page, which has no files of the repository beside it."""
+    """A badge that shows on a release page, which has no files of the repository beside it. Markdown, not HTML:
+    the launcher's What's new reads this text, and launchers already installed would show an HTML tag as it is."""
     label, colour = TYPES[kind]
     return "![%s](https://img.shields.io/badge/%s-%s)" % (label, label, colour)
 
