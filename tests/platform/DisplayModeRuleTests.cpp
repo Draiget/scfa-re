@@ -201,7 +201,7 @@ namespace
     const std::string command =
       RegionOf("moho/app/ResolutionCommands.cpp", "voidSC_PrimaryAdapter(", "voidSC_SecondaryAdapter(");
     ASSERT_FALSE(command.empty()) << "SC_PrimaryAdapter was not found in moho/app/ResolutionCommands.cpp";
-    EXPECT_NE(command.find("OneHeadMade(deviceContext.GetHeadCount())"), std::string::npos);
+    EXPECT_NE(command.find("singleHead=OneHeadMade(deviceContext.GetHeadCount());"), std::string::npos);
     EXPECT_NE(command.find("EffectivePrimaryAdapter("), std::string::npos);
   }
 
@@ -243,6 +243,7 @@ namespace
     const std::string follow =
       RegionOf("moho/app/ResolutionCommands.cpp", "voidAPP_FollowDisplays()", "voidAPP_WaitForFullscreenStart(");
     ASSERT_FALSE(follow.empty()) << "APP_FollowDisplays was not found in moho/app/ResolutionCommands.cpp";
+    EXPECT_NE(follow.find("sDue.Take(platform::window::DisplaysVersion(),followed,state)"), std::string::npos);
     EXPECT_NE(follow.find("DisplayOfWindow("), std::string::npos);
     EXPECT_NE(follow.find("APP_ChosenDisplay()==0"), std::string::npos);
     EXPECT_NE(follow.find("SetupPrimaryAdapterSettings();"), std::string::npos);

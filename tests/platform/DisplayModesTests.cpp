@@ -107,17 +107,40 @@ namespace
     const int menu = 0;
     const int match = 0;
     platform::window::DisplayListsDue due;
-    EXPECT_FALSE(due.Take(0u, &menu)); // the lists of the start
-    EXPECT_FALSE(due.Take(0u, &match));
-    EXPECT_FALSE(due.Take(0u, &menu)); // no change yet: nobody has missed one
+    EXPECT_FALSE(due.Take(0u, 1, &menu)); // the lists of the start
+    EXPECT_FALSE(due.Take(0u, 1, &match));
+    EXPECT_FALSE(due.Take(0u, 1, &menu)); // no change yet: nobody has missed one
 
-    EXPECT_FALSE(due.Take(0u, &match));
-    EXPECT_TRUE(due.Take(1u, &match)); // a monitor is plugged in during the match
-    EXPECT_FALSE(due.Take(1u, &match));
-    EXPECT_TRUE(due.Take(1u, &menu)); // the menu comes back and has not seen it
-    EXPECT_FALSE(due.Take(1u, &menu));
+    EXPECT_FALSE(due.Take(0u, 1, &match));
+    EXPECT_TRUE(due.Take(1u, 1, &match)); // a monitor is plugged in during the match
+    EXPECT_FALSE(due.Take(1u, 1, &match));
+    EXPECT_TRUE(due.Take(1u, 1, &menu)); // the menu comes back and has not seen it
+    EXPECT_FALSE(due.Take(1u, 1, &menu));
 
     platform::window::DisplayListsDue early;
-    EXPECT_TRUE(early.Take(2u, &menu)); // changes between the start's lists and the first frame
+    EXPECT_TRUE(early.Take(2u, 1, &menu)); // changes between the start's lists and the first frame
+  }
+
+  // With Display on Automatic the list is that of the display the window is on, and no display event tells of a move.
+  TEST(
+    DisplayModes,
+    TheListsAreMadeAnewWhenTheWindowMovesToAnotherDisplay
+  )
+  {
+    const int menu = 0;
+    const int match = 0;
+    platform::window::DisplayListsDue due;
+    EXPECT_FALSE(due.Take(0u, 1, &menu));
+    EXPECT_TRUE(due.Take(0u, 2, &menu));
+    EXPECT_FALSE(due.Take(0u, 2, &menu));
+    EXPECT_FALSE(due.Take(0u, 0, &menu)); // a display chosen by name, or an unknown one, is no move
+    EXPECT_FALSE(due.Take(0u, 2, &menu));
+
+    platform::window::DisplayListsDue inMatch;
+    EXPECT_FALSE(inMatch.Take(0u, 1, &menu));
+    EXPECT_FALSE(inMatch.Take(0u, 1, &match));
+    EXPECT_TRUE(inMatch.Take(0u, 2, &match)); // the window moves during the match
+    EXPECT_TRUE(inMatch.Take(0u, 2, &menu));  // the menu comes back and has not seen it
+    EXPECT_FALSE(inMatch.Take(0u, 2, &menu));
   }
 } // namespace

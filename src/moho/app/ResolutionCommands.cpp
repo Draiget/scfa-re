@@ -744,28 +744,15 @@ namespace moho
   void APP_FollowDisplays()
   {
     static platform::window::DisplayListsDue sDue;
-    static int sWindowDisplay = 0;
     const void* const state = g_UIManager != nullptr ? g_UIManager->mLuaState : nullptr;
     if (state == nullptr) {
       return;
     }
-    bool due = sDue.Take(platform::window::DisplaysVersion(), state);
-    // With Display on Automatic the list is the display the window is on: a move to another display makes it
-    // anew though no display or mode changed (moving within one does not, and the chosen display's list is
-    // unaffected either way).
-    if (sMainWindow != nullptr) {
-      const int display =
-        platform::window::DisplayOfWindow(static_cast<ShellTopLevelWindow*>(sMainWindow)->GetPlatformWindow());
-      if (
-        display >= 1 && sWindowDisplay >= 1 && display != sWindowDisplay && APP_ChosenDisplay() == 0
-      ) {
-        due = true;
-      }
-      if (display >= 1) {
-        sWindowDisplay = display;
-      }
-    }
-    if (!due) {
+    // With Display on Automatic the list is that of the display the window is on, so a move to another one counts too.
+    const int followed = sMainWindow != nullptr && APP_ChosenDisplay() == 0
+      ? platform::window::DisplayOfWindow(static_cast<ShellTopLevelWindow*>(sMainWindow)->GetPlatformWindow())
+      : 0;
+    if (!sDue.Take(platform::window::DisplaysVersion(), followed, state)) {
       return;
     }
     scfa::Logf("display: the displays or their modes changed");

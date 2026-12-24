@@ -16,7 +16,7 @@ Where the game window goes, how it fills the screen, and which graphics card dra
   - It holds wherever the key comes from: the profile, the options screen, Alt+Enter, Windowed Menu & Lobby, or the console command `SC_PrimaryAdapter`.
   - The heads are those that this start made. A second one is made only for a full-screen size with a second adapter in the profile, so a windowed or borderless start has one head. Nothing done later changes the count. With two heads the key stands for its size, as before.
   - The profile keeps the key, and Apply keeps it too. The Primary Adapter list then shows it as `Borderless window (old default)`.
-  - The real 1024x768 has its own row, with the key `1024,768,0`.
+  - Where the display offers 1024x768, that size has its own row, with the key `1024,768,0`.
 - **A new window** has a client area of 1920x1080 (`src/moho/app/DefaultSize.h`), or what fits on the display with its border and title, but never less than 1024x768. On a Retina display these are points, so the window is as large to the eye as on another display. A full screen is the display's own size, and 1920x1080 only where no display is known. `/fullscreen` still takes sizes down to 1024x768.
 - **The resolution list** on Direct3D 11, 12 and Vulkan is the chosen display's (or that of the display the window is on), as the window system reports it. Direct3D 9 and 10 keep their adapter's own list, because their exclusive full screen takes only a mode the adapter lists. Earlier builds listed only Windowed on Vulkan, so a player who chose Windowed could not go back to full screen.
 - **Graphics card, Automatic** takes the faster card of a laptop with two GPUs:

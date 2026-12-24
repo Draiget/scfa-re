@@ -68,23 +68,31 @@ namespace platform::window
   public:
     /**
      * @param version DisplaysVersion now. The lists of the program's start stand for 0.
+     * @param followed The display the window is on while the list of modes goes by it (Display on Automatic); 0 while
+     * a display is chosen by name, or where the window's is not known.
      * @param state The Lua state that is in use; any address that tells one from another.
      * @return True once for each change, and once for a state that comes into use after one.
      */
     [[nodiscard]] bool Take(
       const unsigned version,
+      const int followed,
       const void* const state
     ) noexcept
     {
-      const bool changed = version != mVersion;
-      const bool otherState = state != mState && mState != nullptr && version != 0u;
+      const bool moved = followed > 0 && mFollowed > 0 && followed != mFollowed;
+      const bool changed = version != mVersion || moved;
+      mAnyChange = mAnyChange || changed;
+      const bool otherState = state != mState && mState != nullptr && mAnyChange;
       mVersion = version;
+      mFollowed = followed > 0 ? followed : mFollowed;
       mState = state;
       return changed || otherState;
     }
 
   private:
     unsigned mVersion = 0u;
+    int mFollowed = 0;
+    bool mAnyChange = false;
     const void* mState = nullptr;
   };
 } // namespace platform::window
