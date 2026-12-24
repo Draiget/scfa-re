@@ -3333,18 +3333,6 @@
   },
   {
    "names": [
-    "ui_AssistConstructionOrders"
-   ],
-   "kind": "console variable",
-   "area": "Interface",
-   "section": "Switches",
-   "default": "0",
-   "startup": "`/con`, game options (Assist Construction Orders)",
-   "applies": "live",
-   "text": "1: engineers and ACUs can assist queued or unbuilt building blueprints (including planned factories from `ui_FactoryPreOrders`) by right-clicking them directly (including over trees or wrecks) or by issuing an explicit Repair order on the blueprint; explicit Move and explicit Reclaim keep their normal behavior. 0 (default) keeps retail behavior. Client-only: sent as an ordinary `UNITCOMMAND_BuildMobile` order, so replays and multiplayer stay in sync"
-  },
-  {
-   "names": [
     "ui_FactoryPreOrders"
    ],
    "kind": "console variable",
@@ -3366,6 +3354,18 @@
    "startup": "`/con`, game options (Queue Over Reclaim)",
    "applies": "live",
    "text": "1: a building can be placed over a visible structure (finished or still being built) that one of your queued reclaim orders targets, so a misplaced factory, a power generator or an extractor can be queued to be replaced behind its reclaim. 0 (default) keeps every overlapping structure blocking placement, as retail. Works only in a lockstep game whose every player announces the `QueueOverReclaim` peer feature ([PEER_FEATURES.md](../modding/PEER_FEATURES.md)): alone, or with players all on builds that have it and `net_PeerFeatures` on; never in a server game. Client-only: it only changes the client's placement check, and the build is sent as an ordinary order, so replays and games with retail players stay in sync"
+  },
+  {
+   "names": [
+    "ui_AssistConstructionOrders"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, game options (Assist Construction Orders)",
+   "applies": "live",
+   "text": "1: engineers and ACUs can assist queued or unbuilt building blueprints (including planned factories from `ui_FactoryPreOrders`) by right-clicking them directly (including over trees or wrecks) or by issuing an explicit Repair order on the blueprint; explicit Move and explicit Reclaim keep their normal behavior. 0 (default) keeps retail behavior. Client-only: sent as an ordinary `UNITCOMMAND_BuildMobile` order, so replays and multiplayer stay in sync"
   },
   {
    "names": [

@@ -1158,6 +1158,8 @@ namespace moho
    */
   extern bool ui_DrawPathPreview;
 
+  extern bool ui_AssistConstructionOrders;
+
   /**
    * Switches `DrawPathPreview` between its two source paths: the RDP-simplified
    * world path sampled from the previewed army's runtime cell-position scratch
@@ -1166,8 +1168,6 @@ namespace moho
    * same zero-filled `.data` tail, same ships-off default.
    */
   extern bool ui_PathPreview;
-
-  extern bool ui_AssistConstructionOrders;
 
   /**
    * Command-waypoint drawing parameters, imported from
