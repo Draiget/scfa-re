@@ -290,19 +290,16 @@ namespace
         // Where the old default key means borderless (one head, `OneHeadMadeNow`), the real 1024x768 stays
         // selectable under `1024,768,0`; the old key gets its own row only where the profile holds it.
         if (OneHeadMadeNow()) {
-          const bool legacyHeld =
-            moho::OPTIONS_GetString("primary_adapter").view() == moho::kLegacyPictureDefaultKey;
+          const bool legacyHeld = moho::OPTIONS_GetString("primary_adapter").view() == moho::kLegacyPictureDefaultKey;
           choices = platform::window::WithSizeRowRate(
             std::move(choices),
             moho::kSmallestScreen.width,
             moho::kSmallestScreen.height,
             0,
-            legacyHeld ? platform::window::DisplayMode{
-                           moho::kSmallestScreen.width,
-                           moho::kSmallestScreen.height,
-                           platform::window::kPictureSizeRate
-                         }
-                     : platform::window::DisplayMode{}
+            legacyHeld
+              ? platform::window::
+                  DisplayMode{moho::kSmallestScreen.width, moho::kSmallestScreen.height, platform::window::kPictureSizeRate}
+              : platform::window::DisplayMode{}
           );
         }
       }

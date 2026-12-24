@@ -323,9 +323,8 @@ namespace
     EXPECT_EQ(held[2].width, 1024);
     EXPECT_EQ(held[2].refreshHz, 60); // the held old key beside it
 
-    const std::vector<DisplayMode> unheld = platform::window::WithSizeRowRate(
-      platform::window::PictureSizes(modes, {3840, 2160, 60}), 1024, 768, 0, {}
-    );
+    const std::vector<DisplayMode> unheld =
+      platform::window::WithSizeRowRate(platform::window::PictureSizes(modes, {3840, 2160, 60}), 1024, 768, 0, {});
     ASSERT_EQ(unheld.size(), 2U);
     EXPECT_EQ(unheld[1].width, 1024);
     EXPECT_EQ(unheld[1].refreshHz, 0); // no old-key row where the profile does not hold it
@@ -333,16 +332,14 @@ namespace
     // A profile holding the size under another rate (`1024,768,75`) is no fault: production passes that held
     // size as the chosen one and no old key beside it (the old key's row is only for the exact `1024,768,60`
     // text, `StartupClientHelpers.cpp`), so its row stands under its own rate.
-    const std::vector<DisplayMode> otherRate = platform::window::WithSizeRowRate(
-      platform::window::PictureSizes(modes, {1024, 768, 75}), 1024, 768, 0, {}
-    );
+    const std::vector<DisplayMode> otherRate =
+      platform::window::WithSizeRowRate(platform::window::PictureSizes(modes, {1024, 768, 75}), 1024, 768, 0, {});
     ASSERT_EQ(otherRate.size(), 2U);
     EXPECT_EQ(otherRate[1].refreshHz, 75);
 
     // A size the display does not offer is not listed for its own sake, and a held key puts both rows in.
-    const std::vector<DisplayMode> absent = platform::window::WithSizeRowRate(
-      platform::window::PictureSizes({{3840, 2160, 60}}, {}), 1024, 768, 0, {}
-    );
+    const std::vector<DisplayMode> absent =
+      platform::window::WithSizeRowRate(platform::window::PictureSizes({{3840, 2160, 60}}, {}), 1024, 768, 0, {});
     ASSERT_EQ(absent.size(), 1U);
     const std::vector<DisplayMode> inserted = platform::window::WithSizeRowRate(
       platform::window::PictureSizes({{3840, 2160, 60}}, {}), 1024, 768, 0, {1024, 768, 60}
@@ -462,36 +459,26 @@ namespace
     // The old default key through the startup reading, per row: a size with two heads, borderless with one,
     // whatever the second display does.
     EXPECT_EQ(
-      moho::EffectivePrimaryAdapter(
-        "1024,768,60", OneHeadAtStartup(PrimaryAdapterKind::Other, true, false), true
-      ),
+      moho::EffectivePrimaryAdapter("1024,768,60", OneHeadAtStartup(PrimaryAdapterKind::Other, true, false), true),
       "1024,768,60"
     );
     EXPECT_EQ(
-      moho::EffectivePrimaryAdapter(
-        "1024,768,60", OneHeadAtStartup(PrimaryAdapterKind::Other, true, true), true
-      ),
+      moho::EffectivePrimaryAdapter("1024,768,60", OneHeadAtStartup(PrimaryAdapterKind::Other, true, true), true),
       "1024,768,60"
     );
     EXPECT_EQ(
-      moho::EffectivePrimaryAdapter(
-        "1024,768,60", OneHeadAtStartup(PrimaryAdapterKind::Other, false, false), true
-      ),
+      moho::EffectivePrimaryAdapter("1024,768,60", OneHeadAtStartup(PrimaryAdapterKind::Other, false, false), true),
       "borderless"
     );
     EXPECT_EQ(
-      moho::EffectivePrimaryAdapter(
-        "1024,768,60", OneHeadAtStartup(PrimaryAdapterKind::Other, false, true), true
-      ),
+      moho::EffectivePrimaryAdapter("1024,768,60", OneHeadAtStartup(PrimaryAdapterKind::Other, false, true), true),
       "borderless"
     );
     // A windowed start with a second adapter kept runs on one head, so the list and Apply read the key as
     // borderless there too — the same live count the table's Windowed rows make.
     EXPECT_EQ(
       moho::EffectivePrimaryAdapter(
-        moho::kLegacyPictureDefaultKey,
-        OneHeadAtStartup(PrimaryAdapterKind::Windowed, true, true),
-        true
+        moho::kLegacyPictureDefaultKey, OneHeadAtStartup(PrimaryAdapterKind::Windowed, true, true), true
       ),
       "borderless"
     );

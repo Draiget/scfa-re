@@ -2106,11 +2106,10 @@ namespace
       }
       // Added in our engine implementation: Windowed Menu & Lobby starts in a window. Not with a second monitor's
       // head, which SC_PrimaryAdapter can't add back when the match starts.
-      const bool secondHead = moho::HeadsMadeAtStartup(
-                                moho::ClassifyPrimaryAdapter(effectivePrimaryAdapter.view()),
-                                secondAdapterKept,
-                                secondDisplayThere
-                              ) > 1;
+      const bool secondHead =
+        moho::HeadsMadeAtStartup(
+          moho::ClassifyPrimaryAdapter(effectivePrimaryAdapter.view()), secondAdapterKept, secondDisplayThere
+        ) > 1;
       const bool startWindowedForMenu = effectivePrimaryAdapter != "overridden" &&
         !IsWindowedAdapterToken(effectivePrimaryAdapter) && !secondHead &&
         !moho::CFG_GetArgOption("/load", 0, nullptr) && !moho::CFG_GetArgOption("/replay", 0, nullptr) &&
