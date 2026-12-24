@@ -60,9 +60,10 @@ namespace
     static const std::vector<Form> forms{
       {"an image",
        std::regex(R"((.*/)?([^/]*Dockerfile[^/]*|[^/]*\.(ya?ml|tmpl)))"),
-       {"FROM ", "image:", "container:"},
+       {"FROM ", "image:", "container:", "--from="},
        std::regex(
-         R"re(^\s*(?:- +)?(?:FROM|image:|container:) +(?:--platform=\S+ +)?["']?([a-z0-9][\w./-]*(?::[\w.-]+)?(?:@sha256:[0-9a-f]+)?)["']?(?: |$))re"
+         R"re((?:^\s*(?:- +)?(?:FROM +(?:--\S+ +)*|image: +|container: +)|[{,] *image: *|^\s*COPY .*--from=(?=\S*[:/])))re"
+         R"re(["']?([a-z0-9][\w.-]*(?::\d+(?=/))?[\w./-]*(?::[\w.-]+)?(?:@sha256:[0-9a-f]+)?)["']?(?:[ ,}]|$))re"
        ),
        kImageRow,
        "tools/deploy/Dockerfile",
@@ -126,6 +127,7 @@ namespace
   constexpr const char* kText = "a version in a text";
   constexpr const char* kManifest = "a list of versions of a new kind";
   constexpr const char* kFetch = "a new place that downloads";
+  constexpr const char* kAdded = "an ADD of Docker without the digest of its address";
 
   // ---- What stands elsewhere ----
 
@@ -137,6 +139,7 @@ namespace
     std::set<std::string> forms;
     std::string reason;
     std::string ecosystem; ///< that of Dependabot which raises them, or ""
+    std::string text = ""; ///< the only one that it is for, or "" for each of these forms
   };
 
   const std::vector<Elsewhere>& Homes()
@@ -164,6 +167,13 @@ namespace
       {R"(android/README\.md|android/app/.*\.java)", {kDigest}, "the certificate that the app is signed with", ""},
       {R"(tests/launch/ProgramTests\.cpp)", {kText}, "the tools of a computer that the test makes up", ""},
       {R"(dependencies/patches/.*\.md)", {kText}, "measured with that release, which is a fact about it", ""},
+      {R"(tools/difffuzz/README\.md)", {kText}, "the results of a day, with what they were made with", ""},
+      {R"(src/moho/sim/SimKeyframe\.h)",
+       {kText},
+       "a comment, which goes with the next change of the simulation: https://github.com/Draiget/scfa-re/issues/1090",
+       "",
+       "zlib "
+       "1.2.3"},
       {R"(docs/rules/.*\.md)", {kAddress}, "the example of what is wrong", ""},
     };
     return homes;
@@ -255,6 +265,7 @@ namespace
     std::string version;
     std::string floor;
     std::string folder;
+    bool ofSystem = false; ///< a row of one system, whose name has other versions too: SystemsIn looks for these
   };
 
   std::vector<Name> NamesOf(
@@ -274,6 +285,26 @@ namespace
       {"IMAGE otel-collector", "opentelemetry-collector-contrib"},
       {"IMAGE otel-collector", "otelcol"},
     };
+    // The rows of one system, by the words of a guide. The number of oldest-android is not the one that people say.
+    static const std::multimap<std::string, std::string> systems{
+      {"WINDOWS llvm", "llvm"},
+      {"WINDOWS llvm", "clang"},
+      {"WINDOWS llvm", "clang-cl"},
+      {"WINDOWS runner", "windows"},
+      {"LINUX llvm", "llvm"},
+      {"LINUX llvm", "clang"},
+      {"LINUX image", "ubuntu"},
+      {"LINUX runner", "ubuntu"},
+      {"LINUX glibc", "glibc"},
+      {"LINUX oldest-glibc", "glibc"},
+      {"ANDROID ndk", "ndk"},
+      {"ANDROID sdk", "android sdk"},
+      {"WINDOWS msvc", "msvc"},
+      {"MACOS clang", "clang"},
+      {"MACOS oldest-macos", "macos"},
+      {"MACOS runner", "macos"},
+      {"IMAGE go", "go"},
+    };
     // Words that mean something else too: the interface Vulkan, any server and any Java.
     static const std::set<std::string> plain{"vulkan", "server", "map-java", "netlab-java", "dxsdk", "go"};
     static const std::regex project(R"((?:github|tags|commit):[\w.-]+/([\w.-]+).*)");
@@ -282,6 +313,18 @@ namespace
       const std::size_t space = row.find(' ');
       const std::string kind = row.substr(0, space);
       const std::string own = Low(row.substr(space + 1));
+      for (auto [at, end] = systems.equal_range(row); at != end; ++at) {
+        const std::string release = Low(ValueOf(tools, row));
+        const bool named = release.starts_with(at->second + "-"); // windows-2022
+        names.push_back(
+          {at->second,
+           row,
+           named ? release.substr(at->second.size() + 1) : VersionIn(release),
+           ValueOf(tools, row, "FLOOR"),
+           "",
+           true}
+        );
+      }
       if (kind != "LIBRARY" && kind != "IMAGE" && kind != "ALL") {
         continue;
       }
@@ -344,7 +387,7 @@ namespace
     const Name* best = nullptr;
     for (const Name& name : names) {
       if (
-        rest.ends_with(name.name) &&
+        !name.ofSystem && rest.ends_with(name.name) &&
         (rest.size() == name.name.size() ||
          std::isalnum(static_cast<unsigned char>(rest[rest.size() - name.name.size() - 1])) == 0) &&
         (best == nullptr || name.name.size() > best->name.size())
@@ -363,6 +406,75 @@ namespace
   {
     return version == name.version || version == name.floor ||
       (name.version.size() == 40 && version.size() >= 8 && name.version.starts_with(version));
+  }
+
+  /** The rows of one system whose version a line of a guide says, whole or its first numbers: LLVM 18 of 18.1.8. */
+  std::vector<std::pair<std::string, const Name*>> SystemsIn(
+    const std::string_view line,
+    const std::vector<Name>& names
+  )
+  {
+    std::vector<std::pair<std::string, const Name*>> all;
+    const std::string low = Low(std::string(line));
+    const auto isWord = [&](std::size_t at) {
+      return std::isalnum(static_cast<unsigned char>(low[at])) != 0;
+    };
+    for (const Name& name : names) {
+      for (std::size_t at = name.ofSystem ? low.find(name.name) : std::string::npos; at != std::string::npos;
+           at = low.find(name.name, at + 1)) {
+        std::size_t begin = at + name.name.size();
+        if ((at > 0 && isWord(at - 1)) || begin >= low.size() || !std::string_view(" -:").contains(low[begin])) {
+          continue;
+        }
+        const std::size_t end = std::min(low.find_first_not_of("0123456789.", ++begin), low.size());
+        std::string version = low.substr(begin, end - begin);
+        while (version.ends_with('.')) {
+          version.pop_back();
+        }
+        const bool isWhole = end == low.size() || !isWord(end);
+        const auto isPartOf = [&](const std::string& whole) {
+          return whole == version || whole.starts_with(version + ".");
+        };
+        if (!version.empty() && isWhole && (isPartOf(name.version) || isPartOf(name.floor))) {
+          all.emplace_back(version, &name);
+        }
+      }
+    }
+    return all;
+  }
+
+  /** What a Dockerfile fetches with ADD, each as its digest and address, and the names of its stages. An instruction
+   * may go over several lines. */
+  void AddedByDocker(
+    const std::string& text,
+    Declarations& all,
+    std::set<std::string>& stages
+  )
+  {
+    static const std::regex stage(R"re(^\s*FROM\s.*\sAS\s+(\S+)\s*$)re", std::regex::icase);
+    static const std::regex added(R"re(^\s*ADD\s)re", std::regex::icase);
+    static const std::regex checked(R"re(\s--checksum=sha256:([0-9a-f]{64})\s)re");
+    static const std::regex address(R"re(\s["\[]*((?:https?|git|ssh)://[^\s"',\]]+|git@[^\s"',\]]+))re");
+    std::string whole;
+    int first = 0;
+    for (const auto& [number, line] : Lines(text)) {
+      first = whole.empty() ? number : first;
+      whole += line;
+      if (whole.ends_with('\\')) {
+        whole.back() = ' ';
+        continue;
+      }
+      std::smatch found;
+      if (std::regex_match(whole, found, stage)) {
+        stages.insert(found[1]);
+      } else if (std::regex_search(whole, added)) {
+        const std::string digest = std::regex_search(whole, found, checked) ? found.str(1) : "";
+        for (std::sregex_iterator at(whole.begin(), whole.end(), address), end; at != end; ++at) {
+          all.push_back({first, kAdded, digest + " " + at->str(1), ""});
+        }
+      }
+      whole.clear();
+    }
   }
 
   /** Each declaration in a file. The names are those of the rows. */
@@ -424,6 +536,10 @@ namespace
     if (std::regex_match(file, strangers)) {
       all.push_back({1, kManifest, file, ""});
     }
+    std::set<std::string> stages; // of a Dockerfile, which a later FROM may name
+    if (static const std::regex docker(R"((.*/)?[^/]*Dockerfile[^/]*)"); std::regex_match(file, docker)) {
+      AddedByDocker(text, all, stages);
+    }
     int number = 0;
     for (std::size_t at = 0; at < text.size();) {
       const std::size_t end = std::min(text.find('\n', at), text.size());
@@ -442,11 +558,23 @@ namespace
       if (line.size() > 20000) { // a picture in letters, or a table that a program wrote
         continue;
       }
+      if (!tells) {
+        std::set<std::string> said;
+        for (const auto& [version, name] : SystemsIn(line, names)) {
+          // A comment may tell a fact about LLVM 18, but the whole release is the one of the row.
+          if (
+            (isDocument || (version == name->version && std::ranges::count(version, '.') >= 2)) &&
+            said.insert(name->name + " " + version).second
+          ) {
+            all.push_back({number, kText, name->name + " " + version, name->row});
+          }
+        }
+      }
       std::string whole;
       for (const Form* const form : forms) {
         if (hasOneOf(line, form->words)) {
           whole = line;
-          if (std::smatch found; std::regex_search(whole, found, form->pattern)) {
+          if (std::smatch found; std::regex_search(whole, found, form->pattern) && !stages.contains(found[1])) {
             all.push_back({number, form->name, found[1], ""});
           }
         }
@@ -495,7 +623,7 @@ namespace
         const bool distinct = std::ranges::count(version.value, '.') >= 2 || version.value.size() >= 7;
         if (name == nullptr && distinct) {
           for (const Name& one : names) {
-            if (IsVersionOf(version.value, one)) {
+            if (!one.ofSystem && IsVersionOf(version.value, one)) {
               low = low.empty() ? Low(whole) : low;
               if (low.contains(one.name)) {
                 name = &one;
@@ -570,12 +698,24 @@ namespace
   )
   {
     static const std::set<std::string> decide{
-      kTools, "tests/launch/VersionRules.cpp", "tests/launch/Versions.h", ".github/dependabot.yml"
+      kTools,
+      "tests/launch/VersionRules.cpp",
+      "tests/launch/Versions.h",
+      "tests/launch/Rules.h",
+      "tests/launch/changed.cmake",
+      "cmake/launch/change.cmake",
+      "cmake/launch/steps.cmake",
+      ".github/dependabot.yml"
     };
-    if (!changed || std::ranges::any_of(*changed, [&](const std::string& file) {
+    if (!changed) {
+      return tracked;
+    }
+    if (std::ranges::any_of(*changed, [&](const std::string& file) {
       return decide.contains(file);
     })) {
-      return tracked;
+      std::set<std::string> all(tracked.begin(), tracked.end()); // and what is new and not yet added to Git
+      all.insert(changed->begin(), changed->end());
+      return {all.begin(), all.end()};
     }
     return *changed;
   }
@@ -623,6 +763,37 @@ namespace
     return all;
   }
 
+  /** Whether a row gives this digest to this very address. */
+  bool IsDigestOf(
+    const Tools& tools,
+    const std::string& digest,
+    const std::string& address
+  )
+  {
+    return std::ranges::any_of(tools, [&](const auto& tool) {
+      const auto urls = tool.second.find("URL");
+      const auto digests = tool.second.find("SHA256");
+      if (urls == tool.second.end() || digests == tool.second.end()) {
+        return false;
+      }
+      std::string name = "any"; // the word before the address, when the row has several
+      for (const std::string& word : urls->second) {
+        if (!word.contains("://")) {
+          name = word;
+          continue;
+        }
+        const auto at = std::ranges::find(digests->second, name);
+        if (
+          std::regex_replace(word, std::regex("<release>"), ValueOf(tools, tool.first)) == address &&
+          at != digests->second.end() && std::next(at) != digests->second.end() && *std::next(at) == digest
+        ) {
+          return true;
+        }
+      }
+      return false;
+    });
+  }
+
   /** What Docker or Go cannot read from the rows: a copy, which has to be equal. */
   bool IsCopy(
     const Tools& tools,
@@ -636,6 +807,10 @@ namespace
         std::ranges::any_of(tools, [&](const auto& tool) {
         return ValueOf(tools, tool.first) == one.what && one.what.contains("@sha256:");
       });
+    }
+    if (one.form == kAdded) {
+      const std::size_t space = one.what.find(' ');
+      return IsDigestOf(tools, one.what.substr(0, space), one.what.substr(space + 1));
     }
     if (file.ends_with("go.mod")) {
       return one.what == "go " + VersionIn(ValueOf(tools, "IMAGE go"));
@@ -683,7 +858,8 @@ namespace
       }
       for (const Declaration& one : declarations) {
         const bool elsewhere = std::ranges::any_of(Homes(), [&](const Elsewhere& home) {
-          return home.forms.contains(one.form) && std::regex_match(file, std::regex(home.files));
+          return home.forms.contains(one.form) && (home.text.empty() || home.text == one.what) &&
+            std::regex_match(file, std::regex(home.files));
         });
         const bool fetcher = one.form == kFetch && std::ranges::any_of(Fetchers(), [&](const Fetcher& known) {
           return std::regex_match(file, std::regex(known.files));
@@ -700,6 +876,9 @@ namespace
           why = "what comes this way can come in any version, without a digest";
           todo = "Fetch it with scfa_download and a row (cmake/ScfaDownloads.cmake), or name the file in Fetchers with "
                  "the reason (tests/launch/VersionRules.cpp)";
+        } else if (one.form == kAdded) {
+          why = "Docker takes whatever bytes the server gives that day";
+          todo = "Write `ADD --checksum=sha256:<digest> <address>`, both equal to those of a row";
         } else if (one.form == kManifest) {
           why = "no rule knows yet who raises the versions in it";
           todo = "Take the versions from the rows, or let Dependabot read it and add its kind to Manifests "
@@ -741,7 +920,7 @@ namespace
     for (const Elsewhere& home : Homes()) {
       for (const std::string& form : home.forms) {
         if (!has(home.files, [&](const Declaration& one) {
-          return one.form == form;
+          return one.form == form && (home.text.empty() || home.text == one.what);
         })) {
           needless(home.files + " for " + form, "Homes");
         }
@@ -781,15 +960,32 @@ namespace
     std::set<std::string> patches;
     for (const Command& row : CommandsOf(texts, R"(cmake/settings/tools\.cmake)")) {
       const bool library = row.name == "scfa_library";
-      if (!library && row.name != "scfa_image") {
+      const bool ofTool = row.name == "scfa_tool";
+      if (!library && !ofTool && row.name != "scfa_image") {
         continue;
       }
-      const std::string name = (library ? "LIBRARY " : "IMAGE ") + row.At(0);
+      const std::string name = ofTool ? row.At(0) + " " + row.At(1) : (library ? "LIBRARY " : "IMAGE ") + row.At(0);
       const auto& tool = tools.at(name);
       const auto wrong = [&](const std::string& what, const std::string& why, const std::string& todo) {
         breaches.push_back({kTools, row.line, name + " " + what, why, todo + kOneFile});
       };
       const std::string release = ValueOf(tools, name);
+      const auto digests = tool.find("SHA256");
+      const bool unchecked = ValueOf(tools, name, "UNCHECKED").size() >= 5;
+      if (ofTool) {
+        static const std::regex digest("[0-9a-f]{64}");
+        const bool has = digests != tool.end() && std::ranges::any_of(digests->second, [](const std::string& word) {
+          return std::regex_match(word, digest);
+        });
+        if (!has && !unchecked && !tool.contains("SIGNED") && !release.contains("@sha256:")) {
+          wrong(
+            "has no digest and does not say why",
+            "whoever can change the file at its address changes what we build with",
+            "Add SHA256 <system> <digest>, or UNCHECKED with the reason"
+          );
+        }
+        continue;
+      }
       if (!tool.contains("NEWEST") && !tool.contains("HELD")) {
         wrong(
           "has neither NEWEST nor HELD",
@@ -829,6 +1025,18 @@ namespace
           "nobody knows where it comes from",
           "Add URL <address> and SHA256 any <digest>"
         );
+      }
+      std::string part = "any"; // the word before an address, when the row has several
+      for (const std::string& word : tool.contains("URL") && !unchecked ? tool.at("URL") : std::vector<std::string>{}) {
+        if (!word.contains("://")) {
+          part = word;
+        } else if (digests == tool.end() || !std::ranges::contains(digests->second, part)) {
+          wrong(
+            "has no digest for " + word,
+            "whoever can change the file at that address changes what we build with",
+            "Add SHA256 " + part + " <digest>, or UNCHECKED with the reason"
+          );
+        }
       }
       for (const std::string key : {"URL", "MIRROR", "FOLDER", "FILE"}) {
         for (const std::string& value : tool.contains(key) ? tool.at(key) : std::vector<std::string>{}) {
@@ -959,9 +1167,12 @@ namespace
   )
   {
     const std::vector<Name> names = NamesOf(tools);
+    // Some parts for each thread, as files differ in length, and no thread for a handful of them.
+    const std::size_t threads = std::max(1U, std::thread::hardware_concurrency());
+    const std::size_t size = std::max<std::size_t>(16, files.size() / (4 * threads) + 1);
     std::vector<std::vector<std::string>> parts;
     for (const std::string& file : files) {
-      if (parts.empty() || parts.back().size() == 200) {
+      if (parts.empty() || parts.back().size() == size) {
         parts.emplace_back();
       }
       parts.back().push_back(file);
@@ -1048,6 +1259,14 @@ namespace
       std::string line;
       std::string part;
     };
+    const std::string llvm = ValueOf(tools, "LINUX llvm");
+    const std::string jar = std::regex_replace(
+      tools.at("LIBRARY netlab-javafx").at("URL").at(1),
+      std::regex("<release>"),
+      ValueOf(tools, "LIBRARY netlab-javafx")
+    );
+    const std::string image = ValueOf(tools, "LINUX image");
+    const std::string ubuntu = image.substr(0, image.find('@'));
     for (const Plant& plant : std::vector<Plant>{
            // addresses
            {"tools/new/get.sh", "x=https://github.com/a/b/releases/download/v1.2.3/b.zip", kAddress},
@@ -1071,6 +1290,9 @@ namespace
            {"src/new/New.h", "// SDL " + sdl + " draws it", "sdl " + sdl},
            {"src/new/New.h", "// draws with " + sdl + " of SDL3", sdl},
            {"scripts/new.bat", "rem Mbed TLS 1.2.3", "mbed tls 1.2.3"},
+           {"docs/new.md", "Type `llvm-" + llvm.substr(0, llvm.find('.')) + "`.", "a version in a text: llvm "},
+           {"docs/new.md", "Install LLVM " + llvm + ".", "llvm " + llvm},
+           {"docs/new.md", "In the `" + ubuntu + "` container.", "a version in a text: ubuntu "},
            // forms that nobody knows
            {"tools/new/vcpkg.json", "{}", kManifest},
            {"tools/new/pyproject.toml", "[project]", kManifest},
@@ -1079,6 +1301,15 @@ namespace
            {"tools/new/get.py", "    urllib.request.urlretrieve(address, name)", kFetch},
            {"cmake/New.cmake", "  file(DOWNLOAD \"${address}\" b.zip)", kFetch},
            {"tools/new/Dockerfile", "ADD https://a.org/b.jar /b", kFetch},
+           {"tools/netcompare/Dockerfile", "ADD --chmod=644 \\\n  " + jar + " /b", kAdded},
+           {"tools/netcompare/Dockerfile", "ADD --checksum=sha256:" + sum + " " + jar + " /b", kAdded},
+           {"tools/new/Dockerfile", "FROM a AS b\nFROM alpine:3.99 AS c", "an image: alpine:3.99"},
+           {"tools/new/Dockerfile", "FROM --platform=$A --x=y localhost:5000/img:1", "an image: localhost:5000/img:1"},
+           {"tools/new/Dockerfile", "COPY --from=alpine:3.99 /a /b", "an image: alpine:3.99"},
+           {".github/workflows/new.yml", "    container: {image: alpine:3.99}", "an image: alpine:3.99"},
+           {".github/workflows/new.yml", "    container: {options: -t, image: alpine:3.99}", "an image: alpine:3.99"},
+           {"docs/new.md", "Built with Go " + VersionIn(ValueOf(tools, "IMAGE go")) + ".", "a version in a text: go "},
+           {"cmake/New.cmake", "# as clang " + llvm + " does", "clang " + llvm},
            {"tools/new/get.ps1", "  Invoke-WebRequest $address -OutFile b", kFetch},
          }) {
       ExpectFoundIn(Of(plant.file, plant.line + "\n"), plant.part);
@@ -1087,6 +1318,12 @@ namespace
     for (const Plant& plant : std::vector<Plant>{
            {"tools/new/Dockerfile", "FROM " + ValueOf(tools, "IMAGE go") + " AS build", ""},
            {"tools/go.mod", "go " + VersionIn(ValueOf(tools, "IMAGE go")), ""},
+           {"tools/new/Dockerfile", "FROM " + ValueOf(tools, "IMAGE go") + " AS build\nFROM build AS verify", ""},
+           {"tools/netcompare/Dockerfile",
+            "ADD --checksum=sha256:" + tools.at("LIBRARY netlab-javafx").at("SHA256").at(1) + " \\\n  " + jar + " /b",
+            ""},
+           {"cmake/New.cmake", "# clang " + llvm.substr(0, llvm.find('.')) + " has a fault here", ""},
+           {"docs/new.md", "Windows 11, clang-tidy, myllvm " + llvm + ", LLVM " + llvm + "9 and LLVM's 2 parts.", ""},
            {"docs/new.md", "See https://github.com/libsdl-org/SDL/blob/release-2.0.1/x.c.", ""},
            {"docs/changelog/x.md", "SDL is " + sdl + " now.", ""},
            {"docs/new.md", "[SDL](https://libsdl.org) takes 2.5 ms of 16.6.", ""},
@@ -1113,8 +1350,13 @@ namespace
     using Files = std::vector<std::string>;
     EXPECT_EQ(ToLookAt(tracked, Files{"b.md"}), Files{"b.md"});
     EXPECT_EQ(ToLookAt(tracked, std::nullopt), tracked);
-    for (const char* const file : {kTools, "tests/launch/VersionRules.cpp", ".github/dependabot.yml"}) {
-      EXPECT_EQ(ToLookAt(tracked, Files{"b.md", file}), tracked)
+    // What is new is looked at beside all the others, also before Git knows it.
+    const std::vector<std::string> beside = ToLookAt(tracked, Files{kTools, "new/Dockerfile"});
+    EXPECT_TRUE(std::ranges::contains(beside, "new/Dockerfile"));
+    EXPECT_EQ(beside.size(), tracked.size() + 1);
+    for (const char* const file :
+         {kTools, "tests/launch/VersionRules.cpp", "cmake/launch/change.cmake", ".github/dependabot.yml"}) {
+      EXPECT_TRUE(std::ranges::contains(ToLookAt(tracked, Files{"b.md", file}), "a.cpp"))
         << file << " changes what the others are compared with";
     }
     const std::size_t before = looked;
@@ -1163,6 +1405,10 @@ namespace
     );
     plant("  PATCH sdl3_scfa_clipboard_window\n", "  PATCH nothing\n", "names the patch nothing");
     plant(go, go.substr(0, go.find('@')), "IMAGE go has no digest");
+    const Tools tools = ToolsOf(Checkout());
+    const std::string jar = ValueOf(tools, "LIBRARY netlab-javafx", "SHA256");
+    plant("  SHA256 " + jar + " ", "  SHA256 other ", "LIBRARY netlab-javafx has no digest for https://");
+    plant("  SHA256 linux-x64 " + tools.at("ALL cmake").at("SHA256").back(), "", "ALL cmake has no digest");
     plant(
       "  NEWEST pin:dxc:external/DirectX-Headers\n", "  HELD \"x\"\n", "is a second row of microsoft/DirectX-Headers"
     );

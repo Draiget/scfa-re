@@ -218,7 +218,7 @@ feat(lua): GetDepositsAroundPoint in the UI state
 docs(switches): sim_Workers takes effect on the next dispatch
 ```
 
-The body says why, and for a fix to match the original game, what shows the difference: a replay and the beat, a log, a side-by-side comparison. Check your titles before pushing (Node 18 or later):
+The body says why, and for a fix to match the original game, what shows the difference: a replay and the beat, a log, a side-by-side comparison. Check your titles before pushing (with Node.js):
 
 ```powershell
 node .github/scripts/commit-lint.js --range origin/master..HEAD

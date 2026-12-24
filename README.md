@@ -167,7 +167,7 @@ You need your own copy of Forged Alliance (Steam or GOG) and a FAF account. FAF'
 
 ### Linux
 
-x64: Ubuntu 22.04, Debian 12, Mint 21, RHEL 9 and later. Another one needs a glibc at least as new as the row `LINUX oldest-glibc` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake).
+x64, any distribution whose glibc (`ldd --version`) is at least as new as the row `LINUX oldest-glibc` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake).
 
 1. **Download** `scfa-re-setup-linux` from the [latest release](https://github.com/Draiget/scfa-re/releases/latest). Its SHA-256 is in the release's `SHA256SUMS.txt`.
 2. **Run it:** `chmod +x scfa-re-setup-linux && ./scfa-re-setup-linux`. It finds Forged Alliance (FAF's `fa_path.lua`, Steam, including the Flatpak one, GOG, or `--fa-dir <folder>`).
@@ -176,7 +176,7 @@ x64: Ubuntu 22.04, Debian 12, Mint 21, RHEL 9 and later. Another one needs a gli
 
 ### macOS
 
-Every Mac with an Apple processor (M1 or later), macOS 14 or newer.
+Every Mac with an Apple processor (M1 or later), with macOS from the row `MACOS oldest-macos` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake) on.
 
 1. **Download** `scfa-engine-<version>-macos-arm64.zip` from the [latest release](https://github.com/Draiget/scfa-re/releases/latest). Its SHA-256 is in the release's `SHA256SUMS.txt`.
 2. **Unpack and move it.** Double-click the file, then move **Forged Alliance (scfa-re)** into Applications.
@@ -301,11 +301,11 @@ CMake and clang-cl build the game for x64 and x86. The C/C++ runtime is linked s
 #### Requirements
 
 - **[LLVM](https://github.com/llvm/llvm-project/releases)** in `C:\Program Files\LLVM`, or set `LLVM_ROOT`. The releases are built with `WINDOWS llvm` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake).
-- **Visual Studio 2022 or Visual Studio 2026** with the C++ workload; Visual Studio Build Tools work too. The build uses its MSVC headers and static libraries and the Windows SDK, not the IDE. With Visual Studio 2026, also install Visual Studio 2022's toolset (below).
+- **Visual Studio** with the C++ workload; Visual Studio Build Tools work too. The build uses its MSVC headers and static libraries and the Windows SDK, not the IDE. A Visual Studio whose own toolset is a newer one also needs the toolset of the releases (below).
 - **CMake and Ninja**, from their `FLOOR` in [`tools.cmake`](cmake/settings/tools.cmake) on, on `PATH` or from Visual Studio's "C++ CMake tools for Windows" component.
 - **Git**.
 
-CI and the releases build with MSVC 14.44, Visual Studio 2022's toolset. Visual Studio 2026 installs it as the component "MSVC v143 - VS 2022 C++ x64/x86 build tools"; its own default toolset, 14.50 or later, is not the one the releases are built with. The build takes the toolset of the developer prompt it runs in, else the default toolset of the newest Visual Studio installed. So with Visual Studio 2026, build from a prompt set up for 14.44 (`"<Visual Studio>\VC\Auxiliary\Build\vcvars64.bat" -vcvars_ver=14.44`), or configure with `-DSCFA_MSVC_TOOLS_DIR=<Visual Studio>\VC\Tools\MSVC\14.44.<build>`. A build folder keeps the toolset it was first configured with; `.\build.ps1 -Rebuild` configures it again.
+CI and the releases build with the MSVC toolset of the row `WINDOWS msvc` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake). A newer Visual Studio installs it as one of the components "MSVC ... C++ x64/x86 build tools"; its own default toolset is not the one the releases are built with. The build takes the toolset of the developer prompt it runs in, else the default toolset of the newest Visual Studio installed. So with a newer one, build from a prompt set up for that toolset (`"<Visual Studio>\VC\Auxiliary\Build\vcvars64.bat" -vcvars_ver=<release>`), or configure with `-DSCFA_MSVC_TOOLS_DIR=<Visual Studio>\VC\Tools\MSVC\<release>.<build>`. A build folder keeps the toolset it was first configured with; `.\build.ps1 -Rebuild` configures it again.
 
 #### Building
 
@@ -353,9 +353,9 @@ Configuring brings `dependencies/` up to date: it clones missing submodules, fet
 
 ### Linux
 
-An x86-64 build with the rows `LINUX` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake): clang, lld and libc++ of LLVM, CMake and Ninja, installed on Ubuntu 22.04 by `tools/linux/toolchain.sh` (or the image in `tools/linux/Dockerfile`). The simulation must match the Windows builds bit for bit, so a release has one clang and one glibc; a build of your own takes newer ones too. The programs run on the glibc of the row `LINUX oldest-glibc` or a newer one: Ubuntu 22.04, Debian 12, Mint 21, RHEL 9 and later. It builds the headless simulation and its tests, the dedicated server, and the game client (in progress, #270).
+An x86-64 build with the rows `LINUX` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake): clang, lld and libc++ of LLVM, CMake and Ninja, installed on the Ubuntu of the row `LINUX image` by `tools/linux/toolchain.sh` (or the image in `tools/linux/Dockerfile`). The simulation must match the Windows builds bit for bit, so a release has one clang and one glibc; a build of your own takes newer ones too. The programs run on the glibc of the row `LINUX oldest-glibc` or a newer one. It builds the headless simulation and its tests, the dedicated server, and the game client (in progress, #270).
 
-**1. Get the code and install the tools**, once, on Ubuntu 22.04. The script installs the compiler, CMake, Ninja, ccache and, with `--client`, the headers of the window system.
+**1. Get the code and install the tools**, once, on that Ubuntu. The script installs the compiler, CMake, Ninja, ccache and, with `--client`, the headers of the window system.
 
 ```sh
 sudo apt-get install -y git
@@ -398,7 +398,7 @@ cmake --build --preset linux-clang-x64-release --target headless server
 
 To play, [install a release](#macos). `bash tools/release/macos/build.sh` makes the same app from your checkout: [docs/playing/MACOS.md](docs/playing/MACOS.md) is the guide for players.
 
-For work on the engine, each task is [one command](#one-command-for-each-task). `scfa play release` builds the game client ([in progress](https://github.com/Draiget/scfa-re/issues/273)) as a native arm64 program and starts it. It runs on macOS 14 or later.
+For work on the engine, each task is [one command](#one-command-for-each-task). `scfa play release` builds the game client ([in progress](https://github.com/Draiget/scfa-re/issues/273)) as a native arm64 program and starts it. It runs on macOS from the row `MACOS oldest-macos` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake) on.
 
 **1. Install the tools**, once. First Apple's compiler, SDK and debugger, with git, make and python3. It opens a window: wait until that is done.
 
@@ -440,7 +440,7 @@ Apple silicon has no x87 unit, so the simulation's x87 routines run in software 
 
 ### Android
 
-An arm64 app for Android 13 or later and a GPU with Vulkan 1.3, or 1.1 with timeline semaphores and scalar block layout, built on a Linux or macOS host with an NDK from `FLOOR` on (`ANDROID ndk` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake), looked for under `$ANDROID_HOME/ndk`), CMake, Ninja and for the app a JDK from their `FLOOR` on, and the Android SDK. The client is a shared library, `libscfa_client.so`, which the app's SDL activity starts (`android/`); DXC and FFmpeg are cross-built from their sources. The same presets build the headless simulation and its tests.
+An arm64 app for Android from the API level of the row `ANDROID oldest-android` on and a GPU with Vulkan 1.3, or 1.1 with timeline semaphores and scalar block layout, built on a Linux or macOS host with an NDK from `FLOOR` on (`ANDROID ndk` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake), looked for under `$ANDROID_HOME/ndk`), CMake, Ninja and for the app a JDK from their `FLOOR` on, and the Android SDK. The client is a shared library, `libscfa_client.so`, which the app's SDL activity starts (`android/`); DXC and FFmpeg are cross-built from their sources. The same presets build the headless simulation and its tests.
 
 The app is then `app/build/outputs/apk/release/app-release.apk` in `android`.
 
@@ -467,7 +467,7 @@ The game mode a player gives the game on the phone counts: *battery saver* holds
 
 ### IDEs
 
-- **Visual Studio 2022:** File → Open → Folder, then pick a preset.
+- **Visual Studio:** File → Open → Folder, then pick a preset.
 - **VS Code:** install the recommended extensions (CMake Tools, C/C++). CMake Tools offers the same presets, and IntelliSense reads the configured preset.
 
 ### Profiling with Tracy

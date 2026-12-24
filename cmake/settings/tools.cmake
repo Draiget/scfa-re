@@ -193,6 +193,11 @@ scfa_tool(ALL faf-game-of-call-hashes RELEASE 3835
 # GitHub chooses the computer and its image before it reads any file, so a workflow writes these itself, as it does with
 # LINUX image and ALL redis. The tests hold each such copy to the row here (tests/launch/ToolRules.cpp).
 
+# The headers and static libraries of the release builds. A build of your own takes the toolset of its prompt.
+scfa_tool(WINDOWS msvc RELEASE 14.44
+  NOFLOOR "the build takes the one of its prompt"
+  HELD "the image of the row runner brings it"
+  UNCHECKED "Microsoft's installer fetches it and compares its own digests")
 scfa_tool(WINDOWS runner RELEASE windows-2022
   NOFLOOR "a computer of GitHub"
   NEWEST runner:windows
