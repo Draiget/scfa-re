@@ -19,6 +19,6 @@ A switch is a setting of the engine that has no row in the Options window, or th
 | [Diagnostics](switches-diagnostics.md) | 8 | `dbg_RulesTraceAlways`, `log_Background`, `sys_FastCores`, `sys_ThreadPlacement` ... |
 | [Start-up flags and other switches](switches-start-up-flags-and-other-switches.md) | 9 | `/borderless`, `/monitor <n>`, `/movies`, `/noparticlelowres` ... |
 | [Headless program](switches-headless-program.md) | 71 | `--any-mod-version`, `--blueprint-order file`, `--bone-stats file`, `--bot-obs file` ... |
-| [Server program](switches-server-program.md) | 49 | `--allow-sim-mods`, `--away-pause-seconds <n>`, `--checksum-events`, `--checksum-period <beats>` ... |
+| [Server program](switches-server-program.md) | 50 | `--allow-sim-mods`, `--away-pause-seconds <n>`, `--checksum-events`, `--checksum-period <beats>` ... |
 
 Data: [data/switches.json](data/switches.json) holds every row whole (names, kind, area, default, how to set it at start, when a change applies, the text). Tool: `python tools/docs/switches.py render` after changing SWITCHES.md; `python tools/docs/switches.py check` compares the rows with the console variables the source declares.

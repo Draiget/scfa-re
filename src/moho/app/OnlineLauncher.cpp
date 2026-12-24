@@ -50,6 +50,7 @@
 #if SCFA_SERVER_MODE
 #include "moho/app/ServerRoomUi.h"
 #include "remote/client/ServerConnect.h"
+#include "remote/net/RoomSignals.h"
 #endif
 #include "online/ControlService.h"
 #include "online/DiscordPresence.h"
@@ -466,6 +467,8 @@ namespace
 #endif
   /// A player-hosted game's lobby key in the games list: this, then the master server's id for it.
   [[maybe_unused]] constexpr const char* kPlayerGameKey = "player/";
+  /// The game this player hosts, joined over the loopback address.
+  [[maybe_unused]] constexpr const char* kOwnGameKey = "player/own";
   /// The server program beside the game's own.
 #if SCFA_PLATFORM_WINDOWS && SCFA_ARCH_X64
   [[maybe_unused]] constexpr const char* kServerProgram = "server_x64.exe";
@@ -3399,7 +3402,7 @@ namespace
       }
     }
     gHostedJoinPending = false;
-    if (auto joined = BeginServerJoin(s, std::string(kPlayerGameKey) + "own", gHostedGame->HostJoinLine()); !joined) {
+    if (auto joined = BeginServerJoin(s, kOwnGameKey, gHostedGame->HostJoinLine()); !joined) {
       Fail(s, joined.error());
     }
   }
@@ -3902,6 +3905,7 @@ namespace
     if (moho::gSessionSaveFolder != nullptr) {
       spec.saveFolder = moho::gSessionSaveFolder(); // issue #577: the host's lobby may restore one of these saves
     }
+    spec.mapsFolder = moho::PathToUtf8(moho::LIBRARY_MapsFolder());
     spec.version = scfa::diag::BuildVersion();
     // The address comes from the STUN check, else the master fills in the one the listing comes from.
     spec.publicHost.clear();
@@ -4960,6 +4964,19 @@ namespace
   }
 
 } // namespace
+
+void moho::ONLINE_HostedMapChanged(
+  const std::string& scenario
+)
+{
+#if SCFA_SERVER_MODE
+  if (gHostedGame && gService && gService->serverGameKey == kOwnGameKey) { // not the map of another's game
+    gHostedGame->SetMap(scfa::remote::net::MapFolderOf(scenario));
+  }
+#else
+  (void)scenario;
+#endif
+}
 
 bool moho::ONLINE_Running()
 {
