@@ -58,6 +58,7 @@ namespace moho
   class CSimResources;
   class LaunchInfoBase;
   class RRuleGameRules;
+  struct SParticleBuffer;
   struct SSTIArmyConstantData;
 } // namespace moho
 
@@ -177,6 +178,8 @@ namespace scfa::remote::client
      * with display time after made-up ones starts each entity from where the screen showed it.
      */
     void StampView(const SViewMessage& view, moho::SSyncData& packet);
+    /** Added in our engine implementation: keeps a view's beams for the beats made up after it. */
+    void KeepBeams(moho::SSyncData& packet);
     /** Plan WP10.9: a made-up beat at `stamp`'s display tick, from what the client holds (BeatSynthesis.h). */
     void QueueSynthesized(const SBeatStamp& stamp);
     /**
@@ -310,6 +313,7 @@ namespace scfa::remote::client
     std::uint64_t mWalkLookupsEarly = 0; // walk clip lookups before the UI's Lua had the blueprints
     std::uint64_t mPredictLogged = 0;    // views when the predictor's counts last went to the log
     std::deque<SBeatStamp> mStamps;
+    std::shared_ptr<const moho::SParticleBuffer> mLastBeams; // the newest view's beams (`KeepBeams`)
     struct SCarried;
     std::unique_ptr<SCarried> mCarried;
     std::uint64_t mRealTaken = 0;    // real beats the session took

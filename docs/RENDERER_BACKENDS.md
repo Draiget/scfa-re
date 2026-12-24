@@ -107,15 +107,15 @@ Each path has a console variable with three values: `-1` (default, auto: on only
 | `ren_GpuIconClassify` | `kGpuPathIconClassify` | Vertex pulling, compute, indirect draws (also needs `ui_IconRecords`) |
 | `ren_GpuFog` | `kGpuPathFogOfWar` | Vertex pulling |
 | `ren_GpuSelectBrackets` | `kGpuPathSelectBrackets` | Vertex pulling |
-| `ren_ParticleBatch` | `kGpuPathParticleBatch` | Buffer copy (`Device::CopyVertexBufferRegion` on the GPU) |
+| `ren_ParticleBatch` | `kGpuPathParticleBatch` | Nothing (the particles are gathered in memory) |
 | `ren_GpuProjectileIcons` | `kGpuPathProjectileIcons` | Vertex pulling |
 | `ren_GpuShapes` | `kGpuPathWorldShapes` | Vertex pulling |
 | `ren_GpuRanges` | `kGpuPathRanges` | Vertex pulling |
 | `ren_GpuText` | `kGpuPathMsdfText` | Vertex pulling |
 | `ren_GpuFontCook` | `kGpuPathMsdfCook` | Vertex pulling, compute |
 
-- **Direct3D 9** reports no features, so every path is off there whatever its variable says.
-- **Direct3D 11, 12 and Vulkan** report all features and every verified bit except `kGpuPathMsdfCook`, which they report only for an NVIDIA adapter (`kPciVendorNvidia`) until its atlases are compared on AMD and Intel GPUs too (issue #309; elsewhere fonts cook on the CPU), `kGpuPathParticleBatch`, which stays out until a paused screenshot A/B of `ren_ParticleBatch` is clean at several zooms (one showed extra particle specks with it on), and `kGpuPathRanges`: its paused A/B is pixel-identical on Direct3D 12 and Vulkan (`tools/scenarios/1p-ringgpu-main.yaml`, `1p-ringgpu-vulkan.yaml`), but with `range_ViewCull` on it makes the range pass slower, not faster (see [Switches](SWITCHES.md)).
+- **Direct3D 9** reports no features, so every path that needs one is off there whatever its variable says. `ren_ParticleBatch` needs none: 1 turns it on there too, and nothing has compared its picture on that backend.
+- **Direct3D 11, 12 and Vulkan** report all features and every verified bit except `kGpuPathMsdfCook`, which they report only for an NVIDIA adapter (`kPciVendorNvidia`) until its atlases are compared on AMD and Intel GPUs too (issue #309; elsewhere fonts cook on the CPU), `kGpuPathParticleBatch`, which Direct3D 12 and Vulkan report for a discrete card (a paused A/B of a large battle, `tests/featab/steps_pbpause.lua`, differs in no pixel of the world; where the card limits the frame the path costs about 1 % of its time on a GTX 1060, an integrated GPU's frames are of that kind, and on Vulkan each frame's gather ends the render pass for its upload, which a tile-based GPU would pay for), and Direct3D 11 does not (the same A/B shows the same picture there and the path saves time on a TITAN RTX, but the automatic setting does not read the kind of card on that backend yet), and `kGpuPathRanges`: its paused A/B is pixel-identical on Direct3D 12 and Vulkan (`tools/scenarios/1p-ringgpu-main.yaml`, `1p-ringgpu-vulkan.yaml`), but with `range_ViewCull` on it makes the range pass slower, not faster (see [Switches](SWITCHES.md)).
 - **Verifying a path:** a backend turns a path on by default by adding its bit to `GetGpuDrivenVerified()` once it passes that path's checks (the self-check readback where one exists, and a same-process screenshot A/B against the variable at 0); no variable or default changes.
 - **Log:** the resolved state is logged once at startup and by `ren_Info`, as `GPU-driven paths: ren_GpuIcons=auto:on, ...`.
 - `ui_IconRecords`, `ren_CacheFogFootprint` and `ren_FogCover` are CPU-side and on by default on every backend. All of these variables are also listed in [Switches](SWITCHES.md).

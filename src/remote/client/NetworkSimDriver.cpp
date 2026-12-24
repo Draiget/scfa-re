@@ -5,6 +5,7 @@
 #include "remote/FocusAndCameras.h"
 #include "remote/SaveVoteMessages.h"
 #include "moho/net/SessionSave.h"
+#include "moho/particles/SParticleBuffer.h"
 #include "moho/render/camera/GeomCamera3.h"
 #include "remote/SpeedLimit.h"
 #include "remote/client/ServerLaneMeter.h"
@@ -64,6 +65,11 @@
 #include "remote/wire/PathLane.h"
 
 // Added in our engine implementation, server mode: see NetworkSimDriver.h.
+
+namespace moho
+{
+  extern float wld_SkewRateAdjustBase;
+} // namespace moho
 
 namespace scfa::remote::client
 {
@@ -324,6 +330,9 @@ namespace scfa::remote::client
     // Own units' unit data as the views last gave it, and the pose each led unit was last shown with (its world
     // transform where the predictor put it): the next tick blends from there.
     std::unordered_map<std::uint32_t, moho::SSTIUnitVariableData> unitData;
+    // What the focus army knows of each (the word a unit update carries beside its data): a led unit's own update
+    // has to carry it too, or its panel says "Unknown Unit".
+    std::unordered_map<std::uint32_t, std::int32_t> unitRecon;
     std::unordered_map<std::uint32_t, std::shared_ptr<moho::CAniPose>> shownPose;
     // Each own unit's place as the data last gave it (`units` holds the led place the session was given).
     std::unordered_map<std::uint32_t, moho::math::Vector3f> dataPlace;
@@ -679,6 +688,7 @@ namespace scfa::remote::client
       }
       mOwnDelivered->units.clear();
       mOwnDelivered->unitData.clear();
+      mOwnDelivered->unitRecon.clear();
       mOwnDelivered->shownPose.clear();
       mOwnDelivered->walk.clear();
       mOwnDelivered->shots.clear();
@@ -735,6 +745,7 @@ namespace scfa::remote::client
       mPredict.Forget(id);
       mOwnDelivered->units.erase(id);
       mOwnDelivered->unitData.erase(id);
+      mOwnDelivered->unitRecon.erase(id);
       mOwnDelivered->shownPose.erase(id);
       mOwnDelivered->walk.erase(id);
       mOwnDelivered->dataPlace.erase(id);
@@ -825,6 +836,9 @@ namespace scfa::remote::client
     for (const moho::SUnitVariableUpdateEntry& entry : packet.mUnitUpdates) {
       if (mPredict.Knows(static_cast<std::uint32_t>(entry.mEntityId))) {
         mOwnDelivered->unitData.insert_or_assign(static_cast<std::uint32_t>(entry.mEntityId), entry.mVariableData);
+        mOwnDelivered->unitRecon.insert_or_assign(
+          static_cast<std::uint32_t>(entry.mEntityId), static_cast<std::int32_t>(entry.mReconFlags)
+        );
       }
     }
     for (moho::SEntityVariableUpdateEntry& entry : packet.mEntityUpdates) {
@@ -1061,6 +1075,9 @@ namespace scfa::remote::client
         moho::SUnitVariableUpdateEntry& entry = packet.mUnitUpdates.emplace_back();
         entry.mEntityId = static_cast<moho::EntId>(id);
         entry.mVariableData = data->second;
+        if (const auto recon = mOwnDelivered->unitRecon.find(id); recon != mOwnDelivered->unitRecon.end()) {
+          entry.mReconFlags = recon->second;
+        }
         target = &entry.mVariableData;
       }
       if (target != nullptr) {
@@ -1349,6 +1366,28 @@ namespace scfa::remote::client
     RecordBuffer(now);
   }
 
+  void CNetworkSimDriver::KeepBeams(
+    moho::SSyncData& packet
+  )
+  {
+    // The view's beams, for the beats made up after it. A view whose tick the display already made up is taken with no
+    // display time, which leaves the made-up beat's beams on the screen: its own would be drawn over them, so they
+    // wait here for the next made-up beat and the view after shows that one's.
+    auto* const buffer = static_cast<moho::SParticleBuffer*>(packet.mParticleBuffer.get());
+    if (buffer == nullptr) {
+      mLastBeams.reset();
+      return;
+    }
+    if (packet.mAdvanced) {
+      mLastBeams = std::static_pointer_cast<const moho::SParticleBuffer>(packet.mParticleBuffer);
+      return;
+    }
+    auto kept = std::make_shared<moho::SParticleBuffer>();
+    kept->mBeams = buffer->mBeams;
+    buffer->mBeams.clear();
+    mLastBeams = std::move(kept);
+  }
+
   void CNetworkSimDriver::QueueSynthesized(
     const SBeatStamp& stamp
   )
@@ -1391,6 +1430,18 @@ namespace scfa::remote::client
       FromSynth(update.cur, entry.mVariableData.mCurTransform);
     }
     rebuilder.HeldPoseUpdates(packet->mEntityUpdates, packet->mUnitUpdates);
+    // The session draws a beat's beams until its next beat with display time, and a made-up beat ticks no effects:
+    // with none in it every beam (build and reclaim beams, the lines between adjacent buildings) went out until the
+    // next view. It shows the last view's again, held where that view left them.
+    if (mLastBeams && !mLastBeams->mBeams.empty()) {
+      auto held = std::make_shared<moho::SParticleBuffer>();
+      held->mBeams = mLastBeams->mBeams;
+      for (moho::SWorldBeam& beam : held->mBeams) {
+        beam.mLastStart = beam.mCurStart;
+        beam.mLastEnd = beam.mCurEnd;
+      }
+      packet->mParticleBuffer = std::move(held);
+    }
 
     auto* const stream = new scfa::MemBufferStream(static_cast<unsigned int>(mEmptySync.size() + 16u));
     stream->Write(mEmptySync.data(), mEmptySync.size());
@@ -1918,6 +1969,7 @@ namespace scfa::remote::client
     stream->Write(sync.data(), sync.size());
     packet->mStream = stream;
     StampView(view, *packet); // plan WP10.9: its display tick, with its stamp queued beside it
+    KeepBeams(*packet);
     mLastBeat = packet->mCurBeat;
     mPackets.push_back(std::move(packet));
     (void)::SetEvent(mAvailable);
@@ -2102,6 +2154,7 @@ namespace scfa::remote::client
       }
       mOwnDelivered->units.erase(id);
       mOwnDelivered->unitData.erase(id);
+      mOwnDelivered->unitRecon.erase(id);
       mOwnDelivered->shownPose.erase(id);
       mOwnDelivered->walk.erase(id);
       mOwnDelivered->dataPlace.erase(id);
@@ -2122,8 +2175,12 @@ namespace scfa::remote::client
   double CNetworkSimDriver::GetSimSpeed()
   {
     // #178, plan WP10.9: `WLD_GetSimRate`'s skew, so the display keeps the view buffer's depth behind the server's
-    // beats.
-    return mInterp.HasViews() ? mInterp.Skew(NowSeconds()) : 0.0;
+    // beats. Added to it, the pace the server really makes its beats at (`CBeatClock::PaceSkew`): the depth's skew
+    // alone settles as far short of its target as that pace is off, which was ahead of the newest view for a server a
+    // few percent slow.
+    return mInterp.HasViews()
+      ? mInterp.Skew(NowSeconds()) + mClock.PaceSkew(static_cast<double>(moho::wld_SkewRateAdjustBase))
+      : 0.0;
   }
 
   void CNetworkSimDriver::SetArmyIndex(

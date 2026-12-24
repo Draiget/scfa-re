@@ -174,6 +174,10 @@ namespace scfa::headless
     struct SHosting
     {
       std::vector<std::unique_ptr<remote::CCarriedSeat>> seats;
+      std::unique_ptr<remote::COwnSeat> ownSeat; // --live-own-seat: this player's own game window
+      std::size_t carried = 0; // the match's carried players among `seats`; the rest simulate and may become carried
+      std::chrono::steady_clock::time_point since = std::chrono::steady_clock::now();
+      bool waitSaid = false;
       std::unique_ptr<server::CServerNet> net;
       std::unique_ptr<server::CServerViews> views;
       std::size_t expected = 0;                                // the players the match gives this player
@@ -204,6 +208,7 @@ namespace scfa::headless
 
       int army = -1;
       std::uint32_t source = 0;
+      std::string name;
       std::vector<SScheduled> schedule;
       std::size_t nextScheduled = 0;
       std::map<std::uint32_t, SUnit> units; // this army's units, by entity id
@@ -960,7 +965,8 @@ namespace scfa::headless
     // A player that carries others looks at the whole game, as a replay's viewer does: it gives the carried players'
     // orders to their own units, which its own army's view would show only as what that army sees of them.
     build.launchInfo->mCommandSources.mOriginalSource =
-      sLive->carried.empty() && sLive->standby.empty() ? setup.army : -1;
+      sLive->carried.empty() && sLive->standby.empty() && !options.ownSeat ? setup.army : -1;
+    sLive->name = ownName;
 
     if (!options.hostListen.empty()) {
       sLive->launchMessage = server::MakeLaunchInfo(config);
@@ -1012,7 +1018,10 @@ namespace scfa::headless
     const bool parallelViews
   )
   {
-    if (!sLive || sLive->options.hostListen.empty() || (sLive->carried.empty() && sLive->standby.empty())) {
+    if (
+      !sLive || sLive->options.hostListen.empty() ||
+      (sLive->carried.empty() && sLive->standby.empty() && !sLive->options.ownSeat)
+    ) {
       return {};
     }
     SLive& live = *sLive;
@@ -1034,9 +1043,21 @@ namespace scfa::headless
     std::vector<const SCarried*> served;
     for (const SCarried& carried : live.carried) {
       served.push_back(&carried);
+      hosting->carried += carried.army >= 0 ? 1u : 0u;
     }
     for (const SStandby& standby : live.standby) {
       served.push_back(&standby.player);
+    }
+    // This player's own game window, served as the carried players are; its orders are this player's own.
+    SCarried own;
+    if (live.options.ownSeat) {
+      own.uid = live.options.uid;
+      own.hostUid = live.options.uid;
+      own.name = live.name;
+      own.source = live.source;
+      own.army = live.army;
+      own.hostClient = live.clientIndex;
+      served.push_back(&own);
     }
     for (const SCarried* const player : served) {
       const SCarried& carried = *player;
@@ -1045,10 +1066,15 @@ namespace scfa::headless
       }
       const auto token = live.tokens.find(carried.uid);
       if (token == live.tokens.end() || token->second.empty()) {
-        return std::unexpected("MatchTokens has no token for carried player " + std::to_string(carried.uid));
+        return std::unexpected("MatchTokens has no token for player " + std::to_string(carried.uid));
       }
-      hosting->seats.push_back(std::make_unique<remote::CCarriedSeat>(*live.manager, carried.source));
-      hosting->net->AddSeat(carried.uid, carried.name.c_str(), token->second, *hosting->seats.back());
+      if (player == &own) {
+        hosting->ownSeat = std::make_unique<remote::COwnSeat>(*live.manager, carried.source);
+        hosting->net->AddSeat(carried.uid, carried.name.c_str(), token->second, *hosting->ownSeat);
+      } else {
+        hosting->seats.push_back(std::make_unique<remote::CCarriedSeat>(*live.manager, carried.source));
+        hosting->net->AddSeat(carried.uid, carried.name.c_str(), token->second, *hosting->seats.back());
+      }
       viewPlayers[static_cast<std::size_t>(carried.army)] = carried.uid;
       hosting->expected += carried.hostUid != carried.uid && carried.hostClient == live.clientIndex ? 1u : 0u;
     }
@@ -1126,10 +1152,11 @@ namespace scfa::headless
     }
     hosting->views->Install();
     std::println(
-      "LIVE: hosting {} carried player(s) at {}, {} of them this player's from the start",
-      hosting->seats.size(),
+      "LIVE: hosting {} carried player(s) at {}, {} of them this player's from the start{}",
+      hosting->carried,
       hosting->net->Local().Text(),
-      hosting->expected
+      hosting->expected,
+      hosting->ownSeat ? ", and this player's own game" : ""
     );
     std::fflush(stdout);
     live.hosting = std::move(hosting);
@@ -1529,6 +1556,15 @@ namespace scfa::headless
       EjectSilentPlayers(live, now);
     }
     EjectStuckSeats(live);
+    if (live.hosting && live.hosting->ownSeat && !live.done) {
+      if (live.hosting->ownSeat->Left()) {
+        std::println("LIVE: this player's own game left: leaving the game at beat {}", live.shownBeat);
+        std::fflush(stdout);
+        live.done = true;
+      }
+      // A window that only went quiet (minimised, hung, its link cut) leaves this program in the game: it is this
+      // PC's part of the simulation, and it ends with the game's process (platform::process::Child).
+    }
     if (live.hosting) {
       // The carried players' speed limits go into this player's own speed report, so the lockstep game paces to them.
       const auto slowest = live.hosting->net->SlowestSpeedLimit();
@@ -1717,6 +1753,42 @@ namespace scfa::headless
     }
   }
 
+  bool LIVE_PlayersLoaded()
+  {
+    if (!sLive || !sLive->hosting || sLive->options.waitPlayersSeconds <= 0.0) {
+      return true;
+    }
+    SLive& live = *sLive;
+    SHosting& hosting = *live.hosting;
+    const double waited = SecondsSince(hosting.since);
+    std::string missing;
+    for (const server::CServerNet::SSeatState& seat : hosting.net->Seats()) {
+      bool mine = hosting.ownSeat && seat.uid == live.options.uid;
+      for (const SCarried& carried : live.carried) {
+        mine = mine || (carried.uid == seat.uid && carried.hostClient == live.clientIndex);
+      }
+      if (mine && !seat.loaded) {
+        missing += (missing.empty() ? "" : ", ") + std::to_string(seat.uid);
+      }
+    }
+    if (missing.empty()) {
+      std::println("LIVE: this player's players have loaded after {:.1f} s: ready for the first beat", waited);
+      std::fflush(stdout);
+      return true;
+    }
+    if (waited >= live.options.waitPlayersSeconds) {
+      std::println("LIVE: ready for the first beat without player(s) {}: waited {:.0f} s for them", missing, waited);
+      std::fflush(stdout);
+      return true;
+    }
+    if (!hosting.waitSaid) {
+      hosting.waitSaid = true;
+      std::println("LIVE: the first beat waits for player(s) {} to load", missing);
+      std::fflush(stdout);
+    }
+    return false;
+  }
+
   bool LIVE_Done() noexcept
   {
     return sLive && sLive->done;
@@ -1786,8 +1858,9 @@ namespace scfa::headless
       hosting.net->Stop(); // its counters are the network thread's
       hosting.views->Uninstall();
       std::println(
-        "LIVE: hosted {} carried player(s): {:.1f} MB sent, {} view lanes failed",
-        hosting.seats.size(),
+        "LIVE: hosted {} carried player(s){}: {:.1f} MB sent, {} view lanes failed",
+        hosting.carried,
+        hosting.ownSeat ? " and this player's own game" : "",
         static_cast<double>(hosting.net->BytesSent()) / 1048576.0,
         hosting.views->Failures()
       );
@@ -1874,6 +1947,11 @@ namespace scfa::headless
     const moho::SSyncData&
   )
   {}
+
+  bool LIVE_PlayersLoaded()
+  {
+    return true;
+  }
 
   bool LIVE_Done() noexcept
   {

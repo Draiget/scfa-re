@@ -75,7 +75,8 @@
     {"file": "LAUNCHER_LINK_MESSAGES.md", "title": "GPGNet messages", "kind": "reference", "about": "Every message between the game and the FAF client, ICE adapter and lobby server, as a JSON Schema per message."},
     {"file": "FAF_CLIENT_INTEGRATION.md", "title": "Running the engine from FAF's client: a staged plan", "kind": "plan", "about": "The stages from today's FAF client to games where the engine runs its own network."},
     {"file": "DESYNC_DIAGNOSTICS.md", "title": "Desync diagnostics", "kind": "guide", "about": "Finding why players' simulations stopped agreeing: the recorder, the reports and the tools that compare them."},
-    {"file": "CARRIED_PLAYERS_TAKEOVER.md", "title": "Carried players: a carried player becomes a simulating one", "kind": "design", "about": "Games where only some players' PCs simulate: how a carried player takes over when a simulating one leaves."}
+    {"file": "CARRIED_PLAYERS_TAKEOVER.md", "title": "Carried players: a carried player becomes a simulating one", "kind": "design", "about": "Games where only some players' PCs simulate: how a carried player takes over when a simulating one leaves."},
+    {"file": "CARRIED_PLAYERS_LOBBY.md", "title": "Carried players in a P2P lobby", "kind": "design", "about": "Games where only some players' PCs simulate: how a lobby chooses who simulates and how each PC starts its part of the game."}
    ]
   },
   {

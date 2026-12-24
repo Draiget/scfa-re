@@ -2331,6 +2331,30 @@
   },
   {
    "names": [
+    "sim_PoseSpare"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit: when someone else still holds the pose a unit's update retires (a client's sync data, a recon record), so that `sim_RecyclePose` cannot reuse it, the update writes the new pose into the pose retired one update earlier, once that one has no other holder, instead of allocating and copying a new pose; a pose is never written while anyone else holds it. The spare is released when the unit falls asleep (`sim_PoseSleep`) or gets new poses; a unit that stays awake keeps it (peak memory on an 8,000-unit scene with client data kept: 808 MB with the spare, 804 and 813 MB without); not for 11-bone poses; never saved (same results)"
+  },
+  {
+   "names": [
+    "sim_PoseSpareCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit check mode for `sim_PoseSpare` and `sim_RecyclePose`: every pose started in a reused object is compared with a newly made one (bones, flags, world transform, scale), and a difference is logged as `POSESPARE-CHECK`"
+  },
+  {
+   "names": [
     "sim_PoseRestStart"
    ],
    "kind": "console variable",
@@ -2897,7 +2921,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Remastered UI look, Direct3D 11, 12 and Vulkan: the glass's blur takes three passes, the screen to a quarter in one and the blur's two passes across and down joined to one each (18 filtered reads for each of the quarter's pixels). 0 makes the same blur with two halvings and four 7-tap passes of frame.fx, as Direct3D 9 does"
+   "text": "Remastered UI look, Direct3D 11, 12 and Vulkan: the glass's blur takes three passes, the screen to a quarter in one and the blur's two passes across and down joined to one each (18 filtered reads for each of the quarter's pixels). 0 makes the same blur with two halvings and four 7-tap passes of frame.fx, as Direct3D 9 does. GTX 1060 at 1920x1080, 1 against 0: the blur's GPU time 0.081 against 0.111 ms a frame on Direct3D 12 and 0.084-0.091 against 0.113-0.125 ms on Direct3D 11, its CPU time 0.034 against 0.058 ms (Direct3D 12), 0.012 against 0.029 ms (Direct3D 11) and 0.023 against 0.053 ms (Vulkan); the whole frame's time shows no difference. The pictures agree to a rounding step: on a paused battle with every panel open the largest difference was 2 levels of 255 on Direct3D 12, 6 on Direct3D 11 and 4 on Vulkan. They can differ more within 12 pixels of the screen's edge, where every pass stops at the edge on its own, and with a screen size that isn't a multiple of 4, where the two read slightly different pixels (worked out from the passes' arithmetic, not measured: the one pass to a quarter stays nearer to the mean of the pixels under it)"
   },
   {
    "names": [
@@ -6047,10 +6071,10 @@
    "kind": "console variable",
    "area": "Graphics",
    "section": "Switches",
-   "default": "−1 (auto)",
+   "default": "−1 (auto: on with Direct3D 12 and Vulkan on a discrete card)",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Each particle bucket drawn as one instanced draw",
+   "text": "Each particle bucket (one texture and blend) drawn as one instanced draw instead of one per pooled 200-particle buffer. The particles are kept in memory as written, gathered in draw order into one buffer on the card, and gathered again only when the particles the bucket draws change (new ones, or expired ones leaving the front of a pooled buffer), so both ways always draw the same particles; a frame's gathers go up in one upload before its particle draws. Buckets the two-resolution path (`ren_ParticleLowRes`) may take, and a call whose buckets hold more than 262144 particles, are drawn per buffer as before. In a 160 against 160 battle at 1080p on a TITAN RTX with Direct3D 12 the particle pass takes 1.4–1.6 ms of the frame's thread instead of 2.2–2.3 ms (about 140 draws instead of 340), with the frame's GPU time unchanged; with Vulkan 2.0–2.4 ms instead of 2.6–2.7 ms. On a GTX 1060, where the card sets the frame rate in that battle, the processor time is the same and the frame's GPU time is 32.7–33.0 ms with it and 32.3–32.9 ms without. With the two-resolution path active (a 4K view) most buckets stay on the per-buffer draws, so little is gained there. When the copy's buffer fills twice in a row (a game played many times faster than real time gives every bucket new particles each frame), what does not fit is drawn per buffer for a while. 1 turns it on with any backend (Direct3D 11 draws the same picture in the paused comparison, 0.93–0.97 ms instead of 1.17–1.34 ms on the TITAN RTX; Direct3D 9 is not compared), 0 off. 2 is a check for developers: as 1, and each gathered run is compared at its draw with what the per-buffer draws would send (`particle batch:` lines in the log)",
    "group": "Particles and effects"
   },
   {
@@ -6654,6 +6678,19 @@
    "startup": "`/con`",
    "applies": "size at each map load, the rest each frame",
    "text": "terrain splats (tread and scorch marks) use a 2048x2048 texture atlas that is cleared and refilled when a frame's splats don't fit, and a splat without a place isn't drawn; 0 is the original 1024x1024 atlas that is never cleared during a game, where a texture that finds no room (the Fatboy's 512x512 treads after a Galactic Colossus's) draws pieces of other textures",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
+    "ren_SplatCornersKept"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "a ground splat (tread or scorch mark) keeps its four corners and their heights until it or the map's heights change; 0 works them out again for every splat in view every frame. Same picture either way. 2 is a developer check: keeps them, works them out as well and logs a splat whose kept corners are not the fresh ones",
    "group": "Terrain and props"
   },
   {

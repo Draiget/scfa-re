@@ -97,6 +97,7 @@ How players' games connect to each other and to FAF.
 | [Running the engine from FAF's client: a staged plan](FAF_CLIENT_INTEGRATION.md) | The stages from today's FAF client to games where the engine runs its own network. <sub>plan</sub> |
 | [Desync diagnostics](DESYNC_DIAGNOSTICS.md) | Finding why players' simulations stopped agreeing: the recorder, the reports and the tools that compare them. <sub>guide</sub> |
 | [Carried players: a carried player becomes a simulating one](CARRIED_PLAYERS_TAKEOVER.md) | Games where only some players' PCs simulate: how a carried player takes over when a simulating one leaves. <sub>design</sub> |
+| [Carried players in a P2P lobby](CARRIED_PLAYERS_LOBBY.md) | Games where only some players' PCs simulate: how a lobby chooses who simulates and how each PC starts its part of the game. <sub>design</sub> |
 
 ## Game servers
 

@@ -123,6 +123,13 @@ add_executable(scfa_console_trail_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/
 target_include_directories(scfa_console_trail_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_console_trail_tests PRIVATE scfa_monocypher gtest_main)
 add_test(NAME console_trail_seal COMMAND scfa_console_trail_tests)
+# The blur behind the interface's glass (moho/render/GlassBlur.h): only the standard library. Its shaders are
+# compiled by the Windows build's scfa_renderscale_tests, which holds the same file.
+add_executable(scfa_glass_blur_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/renderscale/GlassBlurTests.cpp")
+target_include_directories(scfa_glass_blur_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_features(scfa_glass_blur_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_glass_blur_tests PRIVATE gtest_main)
+add_test(NAME glass_blur COMMAND scfa_glass_blur_tests)
 
 # --- scfa_sim ----------------------------------------------------------------------------
 # The simulation's translation units (src/sim_sources.cmake), in the engine's
@@ -294,6 +301,7 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
     "${PROJECT_SOURCE_DIR}/tests/online/LauncherHandoffTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/DiscordPresenceTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/HostedGameTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/SimulatingProgramTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/HostReachTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/UpdateRulesTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/MapGeneratorTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/MapGenerator.cpp"
@@ -432,6 +440,10 @@ if(SCFA_HEADLESS_LIVE)
   target_link_libraries(scfa_netlink_tests PRIVATE scfa_netlink scfa_codegen gtest)
   add_test(NAME netlink COMMAND scfa_netlink_tests)
   target_compile_definitions(headless PRIVATE SCFA_HEADLESS_LIVE=1)
+  # The game looks for the simulating program beside itself under this name (moho/app/SimulateStart.cpp).
+  add_custom_command(TARGET headless POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E copy "$<TARGET_FILE:headless>" "$<TARGET_FILE_DIR:headless>/headless_live"
+    VERBATIM)
 endif()
 
 # --- server (plan WP1.1) --------------------------------------------------------------------
@@ -564,6 +576,7 @@ add_test(NAME lobby_wire COMMAND scfa_lobby_wire_tests)
 # Who simulates and who carries whom in a game where the slower PCs are carried (moho/net/CarryChoice.h, issue #722).
 add_executable(
   scfa_carry_choice_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/CarryChoiceTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/net/CarryPlanTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/net/StateVoteTests.cpp"
 )
 target_link_libraries(scfa_carry_choice_tests PRIVATE scfa_sim gtest_main)
@@ -580,6 +593,10 @@ add_test(NAME recon_scroll_packet COMMAND scfa_recon_scroll_packet_tests)
 add_executable(scfa_default_skeleton_archive_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/DefaultSkeletonArchiveTests.cpp")
 target_link_libraries(scfa_default_skeleton_archive_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME default_skeleton_archive COMMAND scfa_default_skeleton_archive_tests)
+# A pose update reuses the pose it retired earlier once the client let go of it (sim_PoseSpare).
+add_executable(scfa_pose_spare_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/PoseSpareTests.cpp")
+target_link_libraries(scfa_pose_spare_tests PRIVATE scfa_sim gtest_main)
+add_test(NAME pose_spare COMMAND scfa_pose_spare_tests)
 # The game's TCP stream (launcher link's link, a live replay's stream) over loopback sockets, as Windows
 # runs it.
 add_executable(scfa_tcp_stream_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/TcpStreamTests.cpp")

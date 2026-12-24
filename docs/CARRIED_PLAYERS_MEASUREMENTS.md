@@ -47,7 +47,22 @@ So a carried player on a real connection should see its orders after roughly 0.2
 - Real connections: delay, jitter, loss and a home connection's upload limit. Issue #724 stays open for games between real PCs.
 - A PC that is slow in a real way (a sim that takes long on some beats, not a fixed 150 ms on all).
 - A late game: these four minutes have eight commanders and no bases, so the simulation and the views are small.
-- The game's own window as a carried player. That was checked apart from these runs, with one game window carried by a simulating lab player, also when that player's process was ended mid-game; nothing was timed there.
+- The game's own window as a carried player. That was checked apart from these runs, with one game window carried by a simulating lab player, also when that player's process was ended mid-game; nothing was timed there. "A player's Windows PC as a simulating one" has the run.
+
+## A player's Windows PC as a simulating one
+
+The lab player is also a Windows program: the build target `headless_live` makes `headless_live_x64.exe` (`headless_live.exe` on x86), which is headless with the players' network and `--live-match`. It is built when asked for by name; `headless` itself stays without the game's links, as its import check wants. A PC that simulates runs this program beside the game, as "On my PC" runs the server program ([CLIENT_SERVER.md](CLIENT_SERVER.md)), and every game window, that PC's own too, plays through views. With `--live-own-seat` the program serves its own player as well: the player's game window joins it with the player's own id and token, and its orders go into the program's stream as the program's own.
+
+Checked on one Windows PC, x64, with both simulating programs bound to its LAN address:
+
+- Two simulating programs, each ready to serve two carried players, played 1,200 beats in lockstep with no checksum mismatch.
+- One game window (`/connectserver` to the first program, `/fallbackserver` to the second) was carried by the first. That program ended at beat 1,500 (`--live-quit-beat`). The window went on with the second one after 3.0 s without views, the second program took the player over at beat 1,504, and move orders the window gave after that were carried out. The second program reached beat 3,000 with no checksum mismatch.
+- Two game windows, each the own player of one program (`--live-own-seat`), played 2,400 beats. Both programs ended with no checksum mismatch, and the four commands one window gave were all applied.
+- The same with `--live-keep-ejected`, one window, and its program ending at beat 1,500. The other program ejected it at beat 1,505 and kept its army as a carried player's, and the window went on with that program: it stalled once, for 4.7 s, showed every later view, and the orders it gave afterwards were applied. The program reached beat 3,000 with no checksum mismatch.
+
+`tools/netcompare/takeover_windows.py` plays the takeover of [CARRIED_PLAYERS_TAKEOVER.md](CARRIED_PLAYERS_TAKEOVER.md) with this program and no test players. On a Windows server, x64: the seat was taken, the two recordings were the same file and played back with no mismatch; the pause was 12.4 s on a machine that other jobs shared.
+
+Not built yet: the game starting this program by itself, and a lobby that picks who simulates. The programs were started by hand from a match file, as the lab does.
 
 ## Running it
 

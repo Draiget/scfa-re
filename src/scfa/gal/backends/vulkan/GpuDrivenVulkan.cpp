@@ -437,8 +437,9 @@ namespace scfa::gal
     // 0 differ), a paused same-process A/B against the path off (world, brackets, icons and minimap
     // pixel-identical) and the hovered-unit states against Direct3D 11, the last once CompactIconsCS
     // stopped racing the hovered record; projectile icons by a paused A/B of the 2k air fight at
-    // zooms 160 and 400 (pixel-identical at 400, only UI at 160). Not kGpuPathParticleBatch: the
-    // paused A/B still shows extra particle specks with it on, as on Direct3D 11.
+    // zooms 160 and 400 (pixel-identical at 400, only UI at 160).
+    // Gathered particle buckets (ren_ParticleBatch): a paused same-process A/B of a 160 against 160 battle at two
+    // heights (tests/featab/steps_pbpause.lua), no pixel differing outside two lines of interface text.
     // World shapes (ren_GpuShapes): a paused same-process A/B of FAF's shapes plus a 2,000-segment
     // UI_DrawLine stroke against the path off, pixel-identical outside two animated unit glows.
     // The GPU font cook (ren_GpuFontCook): GPU and CPU atlases compared per font, and a device reset during
@@ -450,7 +451,12 @@ namespace scfa::gal
     // GPU path on). ren_GpuIconClassify 1 still turns it on there.
     const std::uint32_t iconClassify =
       mProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU ? 0U : kGpuPathIconClassify;
+    // Gathered particle buckets on discrete cards only: each frame's gather ends the render pass for its upload, which
+    // a tile-based GPU pays for with a store and a reload of its targets, and it was measured on discrete cards.
+    const std::uint32_t particleBatch =
+      mProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU ? kGpuPathParticleBatch : 0U;
     return kGpuPathStrategicIcons | iconClassify | kGpuPathFogOfWar | kGpuPathSelectBrackets | kGpuPathProjectileIcons |
+      particleBatch |
       // MSDF text and the interface's quads: 0 pixels differ in a same-process A/B of a panel of text.
       kGpuPathWorldShapes | kGpuPathMsdfText | fontCook;
   }

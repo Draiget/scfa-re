@@ -123,7 +123,7 @@ namespace scfa::remote::client
           // Slowly: each beat less is a beat of display time taken back, and the views' lateness comes in bursts.
           if (mShorterSince < 0.0) {
             mShorterSince = now;
-          } else if (now - mShorterSince >= kShrinkSeconds) {
+          } else if (now - mShorterSince >= (mTarget - need >= 2 ? kShrinkFastSeconds : kShrinkSeconds)) {
             --mTarget;
             ++mStats.lowered;
             mShorterSince = now;
