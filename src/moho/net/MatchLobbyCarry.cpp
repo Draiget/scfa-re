@@ -155,6 +155,7 @@ namespace moho
     mOwnOffer.uploadKbps = static_cast<std::uint32_t>(std::max(0, net_CarryUploadKbps));
     mOwnOffer.port = static_cast<std::uint16_t>(std::clamp(net_CarryPort, 0, 65535));
     mOwnOffer.relayed = LinksRelayed();
+    mOwnOffer.overLinks = true;
   }
 
   void CMatchLobbyCarry::PeerEstablished(
@@ -273,6 +274,7 @@ namespace moho
     }
     SCarryRules rules;
     rules.enabled = enabled;
+    rules.tunnel = net_CarryTunnel;
     SCarryPlan plan = MakeCarryPlan(players, rules, mPlan.id + 1u, &MakeToken);
     mPlanned = true;
     mPlannedEnabled = enabled;
@@ -380,35 +382,58 @@ namespace moho
     launch.uid = uid;
     launch.token = token->second;
     launch.simulating = mPlan.Simulates(uid);
-    launch.join = endpoint(mPlan.HostOf(uid));
+    launch.tunnel = mPlan.tunnel;
+    launch.hostUid = mPlan.HostOf(uid);
+    launch.join = endpoint(launch.hostUid);
     if (const std::int32_t second = mPlan.SecondHostOf(uid); second != 0 && second != uid) {
+      launch.secondUid = second;
       launch.fallback = endpoint(second);
     }
-    if (launch.join.empty()) {
+    // Over the lobby's links (issue #720) a carried PC needs no address: it joins at its own end of the tunnel.
+    if (launch.join.empty() && !(launch.tunnel && !launch.simulating)) {
       why = "This game has no address for the PC that simulates for it.";
       return ECarryLaunch::Failed;
     }
+    const auto keepLink = [this, &launch, &why](const std::int32_t other, const char* const role) {
+      const SPeer* peer = nullptr;
+      for (const SPeer* const one : mLobby.peers.owners()) {
+        if (one->uid == other) {
+          peer = one;
+        }
+      }
+      if (peer == nullptr || peer->peerConnection == nullptr || peer->state != ENetworkPlayerState::kEstablished) {
+        why = "This game has no link to " + NameOf(other) + ", which " + role + ".";
+        return false;
+      }
+      launch.links.emplace_back(other, peer->peerConnection);
+      return true;
+    };
     if (launch.simulating) {
       launch.listen = SIMULATE_OwnEndpoint(mPlan.PortOf(uid), true);
       launch.matchText = CarryMatchText(config, mLobby.hostedTime, mPlan);
       for (const SCarryPlanHost& host : mPlan.simulating) {
-        if (host.uid == uid) {
-          continue;
-        }
-        const SPeer* peer = nullptr;
-        for (const SPeer* const one : mLobby.peers.owners()) {
-          if (one->uid == host.uid) {
-            peer = one;
-          }
-        }
-        if (peer == nullptr || peer->peerConnection == nullptr || peer->state != ENetworkPlayerState::kEstablished) {
-          why = "This game has no link to " + NameOf(host.uid) + ", which simulates too.";
+        if (host.uid != uid && !keepLink(host.uid, "simulates too")) {
           return ECarryLaunch::Failed;
         }
-        launch.links.emplace_back(host.uid, peer->peerConnection);
       }
       launch.earlySignals = std::move(mEarlySignals);
       mEarlySignals.clear();
+    }
+    if (launch.tunnel) {
+      // Every link this PC's part of the game travels over: a simulating PC's to each carried one (any of them may
+      // come to it when their own simulating PC ends), a carried PC's to the PCs that can serve it.
+      if (launch.simulating) {
+        for (const SCarryAssignment& entry : mPlan.carried) {
+          if (!keepLink(entry.uid, "is carried")) {
+            return ECarryLaunch::Failed;
+          }
+        }
+      } else if (
+        !keepLink(launch.hostUid, "simulates for it") ||
+        (launch.secondUid != 0 && !keepLink(launch.secondUid, "simulates for it next"))
+      ) {
+        return ECarryLaunch::Failed;
+      }
     }
     out = std::move(launch);
     return ECarryLaunch::Carried;
