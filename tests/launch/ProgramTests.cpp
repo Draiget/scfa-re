@@ -366,6 +366,12 @@ namespace
     {"a deletion at the end of the file", "layout", "3 5", "  a\n\nb\n\n\n", "  a\n\nb\n"},
     {"carriage returns", kPath, "3 3", Crlf(kTwo), Crlf(With(kTwo, kFirst, kFirstNow))},
     {"carriage returns, the last line", "layout", "12 13", Crlf(kTwo), Crlf(With(kTwo, "  one\n", "    one\n"))},
+    {"only its line ends are other ones", // so the two texts are the same: no line changes, not even line 0
+     "layout",
+     "0 0",
+     Crlf("a {\n    b\n}\n"),
+     Crlf("a {\n    b\n}\n"),
+     "nothing to do"},
     {"some carriage returns",
      "layout",
      "1 1",
