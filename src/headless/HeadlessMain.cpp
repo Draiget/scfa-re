@@ -335,7 +335,9 @@ namespace
       "                            tokens are the match's MatchTokens; --view-pipeline: its threads;\n"
       "                            --live-host-digests <csv>: each view message's beat, army, size and hash,\n"
       "                            to compare two hosts of one game; --live-host-beat-clock: the views carry\n"
-      "                            the beat's time, not this host's clock) (issue #720); --live-host-alter-beat <n>:\n"
+      "                            the beat's time, not this host's clock) (issue #720); --live-own-seat:\n"
+      "                            this player's own army is served there too, to a game window that joins\n"
+      "                            as this player and gives its orders; --live-host-alter-beat <n>:\n"
       "                            from that beat this host's views carry altered values (issue #721);\n"
       "                            --live-carried-gone-seconds <s>: a carried player with no link to the\n"
       "                            simulating player that serves it for that long has its command source\n"
@@ -464,6 +466,7 @@ int HEADLESS_Main(
     (void)ReadIntOption("--live-host-alter-beat", options.live.hostAlterBeat, bad);
     (void)ReadIntOption("--live-alter-state-beat", options.live.alterStateBeat, bad);
     (void)ReadOption("--live-host-listen", options.live.hostListen);
+    options.live.ownSeat = moho::CFG_GetArgOption("--live-own-seat", 0, nullptr);
     (void)ReadIntOption("--live-takeover-port", options.live.takeoverPort, bad);
     (void)ReadOption("--live-takeover-from", options.live.takeoverFrom);
     if (std::string seconds; ReadOption("--live-takeover-seconds", seconds)) {

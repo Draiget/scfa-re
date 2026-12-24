@@ -60,6 +60,9 @@ namespace scfa::headless
     // players the match gives this player are expected from the start; another host's get a whole view when they
     // come. Their tokens are the match's `MatchTokens`.
     std::string hostListen;
+    // --live-own-seat: with --live-host-listen, this player's own army is served there too. Its player is a game
+    // window beside this program, which joins as this player's uid and gives the orders; this program gives none.
+    bool ownSeat = false;
     std::string hostDigests;    // --live-host-digests <csv>: each view message's beat, army, size and hash
     bool hostBeatClock = false; // --live-host-beat-clock: the views carry the beat's time, not this host's clock
     int hostAlterBeat = 0; // --live-host-alter-beat: from this beat this host's views carry altered values (a test)

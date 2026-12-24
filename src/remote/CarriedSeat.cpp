@@ -57,4 +57,28 @@ namespace scfa::remote
     moho::CClientManagerImpl::CarriedOrders orders(mManager, static_cast<moho::CommandSourceId>(mSource));
     orders.Terminate();
   }
+
+  COwnSeat::COwnSeat(
+    moho::CClientManagerImpl& manager,
+    const std::uint32_t source
+  )
+    : mManager(manager)
+    , mSource(source)
+  {}
+
+  bool COwnSeat::ReceiveCommand(
+    moho::CMessage& message,
+    std::int32_t* const beat
+  )
+  {
+    const std::uint8_t type = message.GetType().raw();
+    if (type >= CCarriedSeat::kOpCount || !SeatMaySend(static_cast<moho::ECmdStreamOp>(type)) || Left()) {
+      return false;
+    }
+    mManager.ProcessClients(message);
+    if (beat != nullptr && mManager.mLocalClient != nullptr) {
+      *beat = static_cast<std::int32_t>(mManager.mLocalClient->mQueuedBeat);
+    }
+    return true;
+  }
 } // namespace scfa::remote
