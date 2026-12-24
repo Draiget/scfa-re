@@ -510,17 +510,17 @@ scfa_library(googletest RELEASE 1.18.0
   FILE googletest-<release>.tar.gz
   SHA256 any 6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5)
 # Both parts speak the protocol of one release, so they go up together.
-scfa_library(tracy RELEASE 0.14.1
+scfa_library(tracy RELEASE 0.15.1
   NEWEST github:wolfpld/tracy
   LICENSE "BSD-3-Clause"
   FOR "SCFA_ENABLE_TRACY: tracy is the part in the game, tracy-profiler the Windows program that run_tracy.bat starts"
   URL tracy https://github.com/wolfpld/tracy/archive/refs/tags/v<release>.tar.gz
   FOLDER tracy tracy-<release>
   FILE tracy tracy-<release>.tar.gz
-  SHA256 tracy bf4af567e9c7524d07f3caa745fad02fb33bd5694f11910750382d1efbb251c1
+  SHA256 tracy a76f40ad734dcbf1f0fcb9b010b20be7aa61799ccd1f0cfd9204d741055625a4
   URL tracy-profiler https://github.com/wolfpld/tracy/releases/download/v<release>/windows-<release>.zip
   FILE tracy-profiler tracy-profiler-<release>.zip
-  SHA256 tracy-profiler f7499d74914aa3ba94a2c1ce72f36477d7b61d9d0f7c9790e05274c258c97fb5)
+  SHA256 tracy-profiler 1fd17683dc6b3abe9fab5c61fb9a65d1b752ba642eab4c47fa4096bac9ef6443)
 # cmake/ScfaFafUidKey.cmake reads a key out of this program, at a place that belongs to this release.
 scfa_library(faf-uid RELEASE 4.0.7
   NEWEST github:FAForever/uid
@@ -542,12 +542,12 @@ scfa_library(map-java RELEASE 599cf8df6e7e23f029e9d038fded0d25765aca42
   URL bin-x86_64 https://raw.githubusercontent.com/FCL-Team/FoldCraftLauncher/<release>/FCL/src/main/jreAssets/app_runtime/java/jre25/bin-x86_64.tar.xz
   SHA256 bin-x86_64 ca55e166844cd307a390be3d1ba03db2fedc4da43c16a7797d9089f88f807855)
 # The browser of whoever reads the website fetches it (tools/docs/website.py).
-scfa_library(mermaid RELEASE 11.4.1
+scfa_library(mermaid RELEASE 13.0.0
   NEWEST npm:mermaid
   LICENSE "MIT"
   FOR "draws the diagrams of the documents on the website"
-  URL https://cdn.jsdelivr.net/npm/mermaid@<release>/dist/mermaid.esm.min.mjs
-  UNCHECKED "it loads parts of its own, for which a browser takes no digest. npm never changes a release")
+  URL https://cdn.jsdelivr.net/npm/mermaid@<release>/dist/mermaid.min.js
+  SHA256 any bf855332d909c8a5ec994c173e012110dea009ff1fc5d562cd736a76d4971bc5)
 # The jars of the client's own JavaFX, which the adapter's log needs (tools/netcompare/Dockerfile).
 scfa_library(netlab-javafx RELEASE 25
   HELD "the one that FAF's client brings"

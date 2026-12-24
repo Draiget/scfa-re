@@ -479,6 +479,8 @@ A profile build adds [Tracy](https://github.com/wolfpld/tracy) instrumentation: 
 .\run_tracy.bat         # the Tracy profiler; downloads it into tools\tracy\ on first run
 ```
 
+The profiler connects only to a game with the same release of Tracy: after its row in the file of versions was raised, make the profile build again.
+
 A profile build is copied as `main_x64_profile.exe` (x86: `main_profile.exe`), so it never replaces the `main_x64.exe` you play with; `-Name` picks another name. Without `build.ps1`: `cmake --preset clang-x64-profile; cmake --build --preset clang-x64-profile` (also `clang-x86-profile`). The preset sets `SCFA_ENABLE_TRACY=ON`, and configuring fetches Tracy from GitHub.
 
 The client collects only while a profiler is connected (`TRACY_ON_DEMAND`): start the game, then connect from the profiler; it listens on port 8086. Engine code uses the `FAF_PROFILE_*` macros from `src/scfa/core/profiling/Profiler.h`. In every other build they compile to nothing, so release builds are unchanged.
