@@ -202,7 +202,7 @@
      "key": "render_scale_fps",
      "from": "registry",
      "title": "Hold frame rate",
-     "tip": "Holds this frame rate by drawing the 3D world at a lower resolution while the graphics card is too slow for it, and at the Render resolution chosen above again when it has time to spare. It never goes below half the window's width and height, and the interface and text stay sharp. Works with Temporal anti-aliasing on, which rebuilds the full picture; with it off this does nothing. Render only, never affects the game. Takes effect at once.",
+     "tip": "Holds this frame rate by drawing the 3D world at a lower resolution while the graphics card is too slow for it, and at the Render resolution chosen above again when it has time to spare. It never goes below half the window's width and height, and the interface and text stay sharp. Works with Temporal anti-aliasing on, or with a Render resolution below 100%. Render only, never affects the game. Takes effect at once.",
      "console": "ren_RenderScaleFps",
      "states": [
       {

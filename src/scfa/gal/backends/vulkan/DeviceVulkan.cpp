@@ -82,6 +82,10 @@ namespace scfa::gal
       const char* value;
     };
 
+    // Android's queue takes a picture only when the card is done with the one before it, so a slow card holds the frame
+    // thread in the present, before a frame slot runs out.
+    constexpr bool kPresentWaitsForCard = SCFA_PLATFORM_ANDROID != 0;
+
     // The Direct3D 10 effect dialect (see DeviceD3D12), plus one naming this backend.
     constexpr MacroPair kInjectedMacros[] = {
       {"technique", "technique10"},
@@ -3940,6 +3944,10 @@ namespace scfa::gal
     EndProfileFrame();
     Submit(false, true);
 
+    // The time the frame thread stands still for the card (ren_RenderScaleFps reads it): the wait for the next frame
+    // slot, and the present where that waits for the card too. A wait for the display, when the next image is acquired,
+    // is not part of it.
+    std::chrono::steady_clock::time_point waitStart = std::chrono::steady_clock::now();
     for (std::size_t index = 0U; index < mSwapChains.size(); ++index) {
       SwapChain& swapChain = mSwapChains[index];
       if (!swapChain.hasImage) {
@@ -3972,13 +3980,11 @@ namespace scfa::gal
     mFrameIndex = (mFrameIndex + 1U) % vulkan::kFramesInFlight;
     ++mFrameCount;
     Frame& frame = mFrames[mFrameIndex];
-    {
-      // The time the frame thread stands still for the card (ren_RenderScaleFps reads it); a wait for the display
-      // when the next image is acquired is not part of it.
-      const std::chrono::steady_clock::time_point waitStart = std::chrono::steady_clock::now();
-      WaitForSerial(frame.serial);
-      NoteFramePresented(waitStart);
+    if constexpr (!kPresentWaitsForCard) {
+      waitStart = std::chrono::steady_clock::now();
     }
+    WaitForSerial(frame.serial);
+    NoteFramePresented(waitStart);
     CollectCompleted();
     CheckFrame(__LINE__, Vk().vkResetCommandPool(mDevice, frame.pool, 0U), "resetting a command pool");
     frame.used = 0U;

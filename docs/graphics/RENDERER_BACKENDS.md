@@ -295,6 +295,8 @@ All of it is render only (nothing reads or writes sim state) and honours `SCFA_N
   Everywhere else (`ren_Taa` off, Direct3D 11) `moho/render/RenderScale.{h,cpp}` and `scfa/gal/RenderScalePass.{h,cpp}` do it spatially: `WRenViewport::Render` swaps the head's colour and depth lanes and the viewport's frame-copy and normal targets for smaller ones for the world loop.
 
   Each view is upscaled into the back buffer when its world is done, and the post effects of that view then run on the upscaled image at the window's size, followed by the overlay: the order is world, upscale, anti-aliasing and sharpening, overlay. `ren_RenderScaleSharpness` is taken as 0 while `ren_Sharpen` is above 0, so the image is sharpened once. Range rings widen by 1 / scale so they stay lines.
+
+  With a frame rate to hold (`ren_RenderScaleFps`; on Android Automatic holds the frame rate limit) the targets keep the setting's size and the world is drawn into their top-left part, as large as `REN_DynamicRenderScale` says for the frame.
 - **Post effects verified 2026-11-12** (`fix/postshadow`, RX 7900 XTX, `adaptive_acid_lakes`, game paused, frames matched to their setting by the marker the test camera draws, not by capture order). *Sharpening:* the frame difference to Off at `ren_Sharpen` 0.5 and 1 is 3.08 and 6.12 levels on Direct3D 12 and Vulkan (3.10 and 6.16 on Direct3D 11), repeated in the order 0, 0.5, 1, 0, 1, 0.5, 0 with identical values: monotonic on all three.
 
   An earlier Vulkan capture that read 7.2 for 0 to 0.5 and 3.3 for 0 to 1 was a capture artifact. The first frame after a console change still shows the previous state (and the dump counted frames by file number, which runs ahead of the step on some APIs). No state is left unset by the pass.
