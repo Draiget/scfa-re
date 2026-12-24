@@ -2644,6 +2644,15 @@ function Launcher:Resume(status)
         end
         return
     end
+    -- The game's own campaign, back on the usual files (LeaveMissionFiles).
+    if resume.kind == 'campaign' then
+        self.resume = false
+        self.resumed = 'campaign'
+        resumedThisStart = self.resumed
+        self:ShowPage('coop')
+        self[resume.what](self, resume.map)
+        return
+    end
     -- A tutorial needs no FAF lobby: it starts as soon as the launcher is up on the tutorial's files.
     if resume.kind == 'tutorial' then
         self.resume = false
@@ -2983,14 +2992,93 @@ function Launcher:TutorialPrompt(callback)
     local launcher = self
     UIUtil.QuickDialog(GetFrame(0),
         '<LOC EXITDLG_0006>This appears to be your first time playing Supreme Commander: Forged Alliance. Would you like to play the tutorial before you begin?',
-        '<LOC _Yes>', function()
-            launcher:StopSounds()
-            launcher.root:Destroy()
-            LaunchSinglePlayerSession(import('/lua/singleplayerlaunch.lua').SetupCampaignSession(
-                import('/lua/ui/maputil.lua').LoadScenario('/maps/X1CA_TUT/X1CA_TUT_scenario.lua'), 2, nil, nil, true))
-        end,
+        '<LOC _Yes>', function() launcher:PlayTutorial() end,
         '<LOC _No>', callback,
         nil, nil, true, { worldCover = true, enterButton = 1, escapeButton = 2 })
+end
+
+--- The game's own campaign plays on FAF's usual files: on those of its co-op missions or tutorials the game starts again
+--- first and goes on with `what`(map) there (Resume). True when it does; when it can't, `what` goes on as it is.
+function Launcher:LeaveMissionFiles(what, map)
+    local mod = rawget(_G, 'FafOnline_Status') and FafOnline_Status().loadedMod
+    if mod ~= 'coop' and mod ~= 'tutorials' then
+        return false
+    end
+    local ok, why = self:RestartOn('faf', { kind = 'campaign', what = what, map = map or '', mod = 'faf' })
+    if not ok then
+        LOG('LAUNCHER: campaign: stays on the files of ' .. mod .. ': ' .. tostring(why))
+    end
+    return ok
+end
+
+--- The missions saved in battle (FAF's load dialog, in the updated look our window).
+function Launcher:LoadMission()
+    if Battle.Leave('LoadMission', {}) or self:LeaveMissionFiles('LoadMission') then
+        return
+    end
+    self:OpenScreen(Mark('Campaign'), function(host, back)
+        import('/lua/ui/dialogs/saveload.lua').CreateLoadDialog(host, back, 'CampaignSave')
+    end)
+end
+
+--- The game's own tutorial, as its campaign screen starts it.
+function Launcher:PlayTutorial()
+    if Battle.Leave('PlayTutorial', {}) or self:LeaveMissionFiles('PlayTutorial') then
+        return
+    end
+    local scenario = import('/lua/ui/maputil.lua').LoadScenario('/maps/X1CA_TUT/X1CA_TUT_scenario.lua')
+    if not scenario then
+        Message(self.root, T('Campaign'), T("The tutorial didn't start: %s", 'X1CA_TUT'))
+        return
+    end
+    Prefs.SetToCurrentProfile('MenuTutorialPrompt', true)
+    Prefs.SetToCurrentProfile('LoadingFaction', 1)
+    self:StopSounds()
+    self.root:Destroy()
+    LaunchSinglePlayerSession(import('/lua/singleplayerlaunch.lua').SetupCampaignSession(scenario, 2, nil, nil, true))
+end
+
+--- The briefing (briefing.lua) of the operation on `map`, over the launcher.
+function Launcher:Briefing(map)
+    if Battle.Leave('Briefing', { map }) or self:LeaveMissionFiles('Briefing', map) then
+        return
+    end
+    local launcher = self
+    self:TutorialPrompt(function()
+        local briefing = nil
+        local opened = launcher:OpenScreen(Mark('Campaign'), function(host, back)
+            briefing = import('/scfa/modules/lua/ui/launcher/briefing.lua').Build(host, map, back, function() end)
+        end, true)
+        if opened then
+            import('/lua/ui/uimain.lua').SetEscapeHandler(function() briefing:Leave() end)
+        end
+    end)
+end
+
+--- One of the campaign's films (campaigns.lua Films) over the launcher.
+function Launcher:PlayFilm(film)
+    film = { film = film.film, cue = film.cue, voice = film.voice }
+    -- The game's screen for a film waits for it to load, with nothing to leave it by.
+    if HasCommandLineArg('/nomovie') or not DiskGetFileInfo('/movies/' .. film.film .. '.sfd') then
+        Message(self.root, T('Campaign'), T("This film isn't on this computer, or films are turned off."))
+        return
+    end
+    if Battle.Leave('PlayFilm', { film }) then
+        return
+    end
+    self:OpenScreen(Mark('Campaign'), function(host, back)
+        if film.film == 'timeline' then
+            import('/lua/ui/campaign/selectcampaign.lua').ScfaTimeline(back)
+        else
+            import('/lua/ui/campaign/campaignmovies.lua').PlayCampaignMovie(film.film, host, back, film.cue, film.voice)
+        end
+    end, true)
+end
+
+--- Builds the front end again on the Campaign page: the way back from a briefing the game opened after an operation.
+function ShowCampaign()
+    lastShownPage = 'coop'
+    import('/lua/ui/menus/main.lua').CreateUI()
 end
 
 --- The changelog's game preview of one unit card (changelog.lua): a sandbox skirmish on a small map (no fog, no
@@ -3063,7 +3151,16 @@ function Launcher:Skirmish()
     end)
 end
 
+--- The Campaign page (coop.lua). The game's own campaign screen stays for a build where the page failed to build.
 function Launcher:Campaign()
+    if self:PageView('coop') then
+        self:ShowPage('coop')
+    else
+        self:CampaignScreen()
+    end
+end
+
+function Launcher:CampaignScreen()
     if Battle.Leave('Campaign', {}) then
         return
     end
@@ -4481,15 +4578,15 @@ local function BuildTopBar(launcher, body)
 
     -- Play's modes: custom games (FAF's and our servers'), skirmish, campaign, LAN.
     launcher.playStrip = Strip({
-        { 'online', T('Custom games') }, { 'matchmaking', T('Matchmaking') }, { 'coop', T('Co-op') },
-        { 'training', T('Training') }, { 'skirmish', T('Skirmish') }, { 'campaign', T('Campaign') }, { 'lan', T('LAN') },
+        { 'online', T('Custom games') }, { 'matchmaking', T('Matchmaking') }, { 'coop', T('Campaign') },
+        { 'training', T('Training') }, { 'skirmish', T('Skirmish') }, { 'lan', T('LAN') },
     }, function(key)
-        if key == 'matchmaking' or key == 'coop' or key == 'training' then
+        if key == 'matchmaking' or key == 'training' then
             launcher:ShowPage(key)
+        elseif key == 'coop' then
+            launcher:Campaign()
         elseif key == 'skirmish' then
             launcher:Skirmish()
-        elseif key == 'campaign' then
-            launcher:Campaign()
         elseif key == 'lan' then
             launcher:Lan()
         else
@@ -5021,7 +5118,7 @@ local function Build(launcher)
     Register('contacts', 'contactspage', 'FafOnline_Contacts')
     Register('training', 'trainingpage', 'FafLibrary_Api')
     Register('tournaments', 'tournamentspage', 'FafLibrary_Api')
-    Register('coop', 'coop', 'FafLibrary_Api')
+    Register('coop', 'coop')
     Register('chat', 'chatpage', 'FafChat_Status')
     Register('lan', 'lanpage')
     Register('mods', 'modspage', 'FafLibrary_InstallMod')
@@ -5065,12 +5162,13 @@ function OpenHostedMenu(root, back, switch, dock)
         return false, reason
     end
     menu.Exit = back
-    menu.OpenScreen, menu.Skirmish, menu.Campaign = Stay, Stay, Stay
+    menu.OpenScreen, menu.Skirmish, menu.CampaignScreen = Stay, Stay, Stay
     menu.OpenHostDialog, menu.HostRequest, menu.Join = Stay, Stay, Stay
     menu.StartTutorial, menu.WatchReplay, menu.PreviewUnit = Stay, Stay, Stay
     menu.SetServer, menu.SignOut = Stay, Stay
     -- A co-op mission alone, and a restart on another featured mod, end the room too.
     menu.PlayCoopAlone, menu.RestartOn = Stay, Stay
+    menu.Briefing, menu.PlayFilm, menu.PlayTutorial, menu.LoadMission = Stay, Stay, Stay, Stay
     function menu:ProfileMenu()
         self:ShowProfile(self.lastStatus.login)
     end
@@ -6874,7 +6972,7 @@ function TestWalk()
                         tostring(maps:Installed(maps.chosen)))
                 end
             end
-            -- /launchercooptest: the Co-op page: FAF's missions, the first one's fastest completions.
+            -- /launchercooptest: the Campaign page: FAF's missions, the first one's fastest completions.
             if GetCommandLineArg('/launchercooptest', 0) and current.pages.coop then
                 -- Custom games names a co-op game's mission without a visit to the Co-op page.
                 current:ShowPage('online')

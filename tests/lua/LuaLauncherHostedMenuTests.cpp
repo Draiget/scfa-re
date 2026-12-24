@@ -197,6 +197,17 @@ namespace
       assert(not menu:PlayCoopAlone('coop_mission') and said == 'In a lobby')
       said = nil
       assert(not menu:RestartOn('coop', 'join') and said == 'In a lobby')
+      -- The Campaign page may be read over a lobby. A saved mission and the game's own campaign screen end the room.
+      menu.PageView = function(_, page) return page == 'coop' and campaignPage end
+      said, campaignPage = nil, {}
+      menu:Campaign()
+      assert(menu.page == 'coop' and not said)
+      campaignPage = nil
+      menu:Campaign()
+      assert(said == 'In a lobby')
+      said = nil
+      menu:LoadMission()
+      assert(said == 'In a lobby')
       -- A started game neither switches nor returns.
       menu:JoinGame({ uid = '3', started = true })
       assert(switched == 0 and returned == 0)
