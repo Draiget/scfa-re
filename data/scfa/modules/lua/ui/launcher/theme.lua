@@ -1158,11 +1158,12 @@ end
 
 --- A hint over everything else under `parent` (a dialog's panel): :Say(text, color, anchor) shows it wrapped to
 --- `width` units under the anchor (above it when there is no room below), :Quiet() hides it. `byTap`: taps show and
---- hide it, not the pointer's hover.
+--- hide it, not the pointer's hover. Without a width it is a name's: as wide as that, and above the anchor (under it
+--- when there is no room above), as under a small one the mouse's arrow would lie over so short a text.
 function Tip(parent, width, byTap)
     local tip = Panel(parent, Look.Modern() and 'fa0c1318' or 'f604080a', Colors.lineStrong, 'pop')
     tip.Depth:Set(function() return parent.Depth() + 400 end)
-    LayoutHelpers.SetWidth(tip, width)
+    LayoutHelpers.SetWidth(tip, width or 0)
     local text = Paragraph(tip, 12, Colors.text)
     text.Left:Set(function() return tip.Left() + Scale(10) end)
     text.Right:Set(function() return tip.Right() - Scale(10) end)
@@ -1171,16 +1172,21 @@ function Tip(parent, width, byTap)
     LayoutHelpers.AtLeftTopIn(tip, parent, 0, 0)
     tip:DisableHitTest(true)
     tip.Say = function(self, words, color, anchor)
-        local frame = GetFrame(0)
-        local left = math.max(frame.Left(), math.min(anchor.Left(), frame.Right() - self.Width()))
-        self.Left:Set(left)
         SetVisible(self, true)
         text:SetText(words, color or Colors.text)
-        local top = anchor.Bottom() + Scale(6)
-        if top + self.Height() > frame.Bottom() then
-            top = anchor.Top() - Scale(6) - self.Height()
+        if not width then
+            -- Its first line measures the text; a pixel more, as WrapText wraps a word that ends right at the edge.
+            self.Width:Set(math.ceil(text.lines[1]:GetStringAdvance(words)) + 1 + 2 * Scale(10))
+            text:SetText(words)
         end
-        self.Top:Set(top)
+        local frame = GetFrame(0)
+        self.Left:Set(math.max(frame.Left(), math.min(anchor.Left(), frame.Right() - self.Width())))
+        local above, below = anchor.Top() - Scale(6) - self.Height(), anchor.Bottom() + Scale(6)
+        if width then
+            self.Top:Set(below + self.Height() <= frame.Bottom() and below or above)
+        else
+            self.Top:Set(above >= frame.Top() and above or below)
+        end
         self:DisableHitTest(true)
     end
     -- Hidden until said, also after a Show on an ancestor.
