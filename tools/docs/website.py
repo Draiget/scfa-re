@@ -49,7 +49,7 @@ MENU = (
     ("Docs", "index.html"),
     ("Changelog", "changelog/index.html"),
     ("Lua API", LUA_ALL),
-    ("Switches", "reference/switches.html"),
+    ("Switches", "reference/switches-by-area.html"),
     ("Graphics", "reference/graphics.html"),
 )
 STATE_PAGES = {"sim": "lua-sim.html", "user": "lua-interface.html", "core": "lua-both.html", "init": "lua-startup.html"}
@@ -379,7 +379,7 @@ class Site:
         tiles = [
             (len(added), "Lua functions the engine adds", LUA_ALL + "?from=added"),
             (len(self.lua["functions"]), "Lua functions in all", LUA_ALL),
-            (len(self.switches["switches"]), "switches", "reference/switches.html"),
+            (len(self.switches["switches"]), "switches", "reference/switches-by-area.html"),
             (rows, "graphics options added", "reference/graphics.html"),
         ]
         body = [
