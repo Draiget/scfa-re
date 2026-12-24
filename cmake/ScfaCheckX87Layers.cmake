@@ -6,6 +6,8 @@
 #   cmake -DROOT=<source tree> -P ScfaCheckX87Layers.cmake
 
 cmake_minimum_required(VERSION 3.25)
+include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
+scfa_glob_pattern(_root "${ROOT}")
 set(_doc "docs/X87_MATH.md, Compiler settings")
 set(_math "${ROOT}/src/legacy/math")
 set(_errors "")
@@ -41,8 +43,8 @@ foreach(_planted IN ITEMS "legacy/math/x87/fast/A.h" "x87/fast/A.h" "../math/x87
 endforeach()
 foreach(_directory src tests tools)
   file(GLOB_RECURSE _files RELATIVE "${ROOT}"
-    "${ROOT}/${_directory}/*.h" "${ROOT}/${_directory}/*.hpp" "${ROOT}/${_directory}/*.inl"
-    "${ROOT}/${_directory}/*.inc" "${ROOT}/${_directory}/*.cpp" "${ROOT}/${_directory}/*.mm")
+    "${_root}/${_directory}/*.h" "${_root}/${_directory}/*.hpp" "${_root}/${_directory}/*.inl"
+    "${_root}/${_directory}/*.inc" "${_root}/${_directory}/*.cpp" "${_root}/${_directory}/*.mm")
   foreach(_file IN LISTS _files)
     file(STRINGS "${ROOT}/${_file}" _includes REGEX "${_kernel_include}")
     # A header of legacy/math/x87 is named by its path from src, which the patterns below read.
@@ -70,8 +72,8 @@ foreach(_directory src tests tools)
 endforeach()
 
 # --- Marks --------------------------------------------------------------------------------
-file(GLOB_RECURSE _headers "${_math}/x87/*.h")
-file(GLOB _entries "${_math}/x87/*.cpp")
+file(GLOB_RECURSE _headers "${_root}/src/legacy/math/x87/*.h")
+file(GLOB _entries "${_root}/src/legacy/math/x87/*.cpp")
 foreach(_header IN LISTS _headers)
   file(READ "${_header}" _text)
   file(RELATIVE_PATH _name "${_math}" "${_header}")

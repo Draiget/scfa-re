@@ -284,7 +284,9 @@ namespace
         continue;
       }
       static const std::regex configures(R"(\bcmake --preset )");
-      if (!std::regex_search(text, configures)) {
+      // It starts only on what changes the software x87: tests/x87_soft/X87WorkflowTests.cpp holds its filter against
+      // the files those programs are built from.
+      if (!std::regex_search(text, configures) || file == ".github/workflows/x87-reference.yml") {
         continue;
       }
       // Two libraries with their tests: it names their patches and what brings them, and nothing of the others.

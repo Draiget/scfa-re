@@ -131,7 +131,8 @@ foreach(_target scfa_x87_soft scfa_x87_cases scfa_x87_soft_tests scfa_x87_soft_d
   get_target_property(_sources ${_target} SOURCES)
   list(APPEND _scfa_x87_inputs ${_sources})
 endforeach()
-file(GLOB _scfa_x87_settings CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/cmake/settings/*.cmake")
+scfa_glob_pattern(_scfa_x87_root "${PROJECT_SOURCE_DIR}")
+file(GLOB _scfa_x87_settings CONFIGURE_DEPENDS "${_scfa_x87_root}/cmake/settings/*.cmake")
 list(APPEND _scfa_x87_inputs
   # Intel's results: the program holds the hard cases, scfa_x87_soft_digest reads the digests.
   "${_scfa_x87_hard_cases}"

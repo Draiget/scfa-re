@@ -104,8 +104,8 @@ function(scfa_x87_codegen_guards)
   add_dependencies(scfa_x87_soft scfa_x87_settings_gate)
 
   # Each header of legacy/math/x87 compiles alone, so a file includes what it uses and no order of includes matters.
-  file(GLOB _headers CONFIGURE_DEPENDS RELATIVE "${PROJECT_SOURCE_DIR}/src"
-    "${PROJECT_SOURCE_DIR}/src/legacy/math/x87/*/*.h")
+  scfa_glob_pattern(_root "${PROJECT_SOURCE_DIR}")
+  file(GLOB _headers CONFIGURE_DEPENDS RELATIVE "${PROJECT_SOURCE_DIR}/src" "${_root}/src/legacy/math/x87/*/*.h")
   foreach(_header IN LISTS _headers)
     string(REGEX REPLACE "^legacy/math/x87/(.*)\\.h$" "${CMAKE_BINARY_DIR}/x87_headers/\\1.cpp" _alone "${_header}")
     file(CONFIGURE OUTPUT "${_alone}" CONTENT "#include \"${_header}\"\n")
