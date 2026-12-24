@@ -76,13 +76,24 @@ namespace platform::posix
    */
   [[nodiscard]] std::uint64_t SetThreadCpuMask(std::uint64_t mask) noexcept;
 
-  /** What a thread works for, the most urgent first. */
+  /** What a thread works for: the frame and the simulation first, loaders below both. */
   enum class ThreadWork
   {
     Frame,  ///< the picture, the input and the network: someone waits for each millisecond
-    Sim,    ///< the simulation and its helpers
+    Sim,    ///< the simulation and its helpers; the same class as Frame on every system, kept as its own name
+          ///< because PlaceCurrentThread and SetThreadPriority(NORMAL) say which work a thread does
     Loader, ///< files, shaders and glyphs ahead of their need; a frame may wait for the one it needs now
   };
+
+  /** The urgency each work asks for, by ThreadWork: the frame and the simulation equal, loaders lower. */
+  inline constexpr int kThreadWorkUrgency[] = {1, 1, 0};
+
+  static_assert(
+    kThreadWorkUrgency[static_cast<int>(ThreadWork::Frame)] == kThreadWorkUrgency[static_cast<int>(ThreadWork::Sim)]
+  );
+  static_assert(
+    kThreadWorkUrgency[static_cast<int>(ThreadWork::Loader)] < kThreadWorkUrgency[static_cast<int>(ThreadWork::Sim)]
+  );
 
   /**
    * @brief Tells the system what the calling thread works for, so that loaders give way when the processor is busy.
@@ -93,8 +104,11 @@ namespace platform::posix
    * | Work | macOS: quality-of-service class | Linux and Android: policy |
    * |---|---|---|
    * | Frame | user interactive | SCHED_OTHER |
-   * | Sim | user initiated | SCHED_OTHER |
+   * | Sim | user interactive | SCHED_OTHER |
    * | Loader | default | SCHED_BATCH |
+   *
+   * Frame and Sim take the same class, as Windows, Linux and Android hold them equal: neither a late frame nor a
+   * late beat may hold the other up, and loaders stay below both.
    *
    * platform::LoaderLift raises a loader while a frame waits for it. A normal Linux user could not take a lowered nice
    * value back for that. So a loader keeps its full share of the processor there and only never takes it from a running

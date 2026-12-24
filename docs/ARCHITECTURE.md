@@ -147,6 +147,8 @@ flowchart LR
 
 The sim thread runs at 24-bit x87 precision, as retail did; `/threadplacement` can pin the main, sim and issue threads to cores of their own (`src/moho/core/ThreadPlacement.h`). [PERFORMANCE.md](PERFORMANCE.md) and [SWITCHES.md](SWITCHES.md) cover the parallel phases and the switch that turns each one off.
 
+Every place in `src` that starts a thread, the work it does and the place it asks for are listed in the one table `kThreadStarts` in `tests/launch/ThreadRules.cpp`, which the architecture tests hold to the sources.
+
 ## 4. One beat, from click to screen
 
 A lockstep game: every player runs the whole sim, and beat `N` runs only when every player's commands for it have arrived.

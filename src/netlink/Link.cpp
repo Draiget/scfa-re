@@ -184,13 +184,16 @@ namespace scfa::netlink
         const void* owner,
         const Link::Clock::time_point due,
         std::string bytes,
-        Send send
+        Send send,
+        ThreadPlacer placer
       )
       {
         std::lock_guard lock(mMutex);
         mQueue.emplace(due, Item{owner, std::move(bytes), std::move(send)});
         if (!mThread.joinable()) {
-          mThread = std::thread([this] {
+          // Our own thread: placed once, as it starts, at the class its sends are due at.
+          mThread = std::thread([this, placer = std::move(placer)] {
+            PlaceThisThreadOnce(placer);
             Loop();
           });
         }
@@ -545,7 +548,7 @@ namespace scfa::netlink
         mCallbacks.onData(data, size);
       }
     };
-    mRtc = std::make_shared<WebRtcChannel>(std::move(o), std::move(onData), std::move(onLog));
+    mRtc = std::make_shared<WebRtcChannel>(std::move(o), std::move(onData), std::move(onLog), mCallbacks.placeThisThread);
     Log(out, std::string("starting WebRTC as ") + (mOptions.offerer ? "offerer" : "answerer"));
     {
       std::lock_guard lock(mLaneRtcMutex);
@@ -1373,7 +1376,8 @@ namespace scfa::netlink
         std::string(buf, size + 1),
         [this](const std::string& b) {
         SendFramed(b.data(), b.size());
-      }
+      },
+        mCallbacks.placeThisThread
       );
     }
     std::lock_guard lock(mMutex);
@@ -1517,7 +1521,8 @@ namespace scfa::netlink
         DelayedSender::Get().Schedule(
           this, Clock::now() + delay, std::string(framed, size), [this](const std::string& b) {
           SendFramedNow(b.data(), b.size());
-        }
+        },
+          mCallbacks.placeThisThread
         );
         return true;
       }
@@ -1557,7 +1562,8 @@ namespace scfa::netlink
       DelayedSender::Get().Schedule(
         this, Clock::now() + delay, std::string(static_cast<const char*>(data), size), [rtc](const std::string& b) {
         rtc->Send(b.data(), b.size());
-      }
+      },
+        mCallbacks.placeThisThread
       );
       return true;
     }
@@ -1593,7 +1599,9 @@ namespace scfa::netlink
     void* user
   )
   {
-    Internals& in = *static_cast<Link*>(user)->mIn;
+    Link* self = static_cast<Link*>(user);
+    PlaceThisThreadOnce(self->mCallbacks.placeThisThread); // libjuice's thread, placed at its first callback
+    Internals& in = *self->mIn;
     std::lock_guard cb(in.cbMutex);
     in.juiceState = state;
     in.juiceStateChanged = true;
@@ -1605,11 +1613,13 @@ namespace scfa::netlink
     void* user
   )
   {
+    Link* self = static_cast<Link*>(user);
+    PlaceThisThreadOnce(self->mCallbacks.placeThisThread);
     std::optional<Candidate> c = CandidateFromSdp(sdp);
     if (!c) {
       return;
     }
-    Internals& in = *static_cast<Link*>(user)->mIn;
+    Internals& in = *self->mIn;
     std::lock_guard cb(in.cbMutex);
     in.candidates.push_back(std::move(*c));
   }
@@ -1619,7 +1629,9 @@ namespace scfa::netlink
     void* user
   )
   {
-    Internals& in = *static_cast<Link*>(user)->mIn;
+    Link* self = static_cast<Link*>(user);
+    PlaceThisThreadOnce(self->mCallbacks.placeThisThread);
+    Internals& in = *self->mIn;
     std::lock_guard cb(in.cbMutex);
     in.gatheringDone = true;
   }
@@ -1632,6 +1644,7 @@ namespace scfa::netlink
   )
   {
     auto* self = static_cast<Link*>(user);
+    PlaceThisThreadOnce(self->mCallbacks.placeThisThread); // once per thread; one thread_local test per packet
     if (size == 0) {
       return;
     }
@@ -1670,7 +1683,8 @@ namespace scfa::netlink
           DelayedSender::Get().Schedule(
             self, Clock::now() + delay, std::string(data, size), [self](const std::string& b) {
             self->SendFramedNow(b.data(), b.size());
-          }
+          },
+            self->mCallbacks.placeThisThread
           );
         } else {
           juice_send(agent, data, size);
