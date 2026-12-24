@@ -10,6 +10,14 @@
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaSettings.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaPgoNames.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/ScfaTools.cmake")
+
+if(CMAKE_GENERATOR MATCHES "Ninja") # the compiler was looked at by the toolchain file
+  scfa_ninja_too_old(_scfa_wrong "${CMAKE_MAKE_PROGRAM}" "`scfa health` names the command")
+  if(_scfa_wrong)
+    message(FATAL_ERROR "The build needs ${_scfa_wrong}")
+  endif()
+endif()
 
 scfa_forget_old_defaults("${PROJECT_SOURCE_DIR}/cmake/pgo")
 set(SCFA_PGO_PROFILE "" CACHE FILEPATH "A profile of your own instead of the stored one")

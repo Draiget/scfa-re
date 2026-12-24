@@ -7,7 +7,8 @@
 #            tools/coverage/report.sh. What does not build and tests that fail
 #            stop neither the rest nor the report.
 # Arguments: ctest's, as for test. -R <regex> counts only those tests;
-#            --rerun-failed adds to the counts of the run before.
+#            --rerun-failed adds to the counts of the run before. -N only
+#            builds and lists the tests: the counts and the report stay.
 # Example:   scfa test coverage -R sim_math
 # Time:      Long in a new folder, where everything is built first, apart from
 #            the game's own build; later as long as the tests, which run slower
@@ -24,22 +25,32 @@ function(scfa_test_coverage)
   scfa_build_tests("test coverage" coverage failure ${ARGV})
   scfa_build_folder(coverage folder)
   set(results tmp/coverage)
-  scfa_own_folder("${results}")
-  if(NOT "--rerun-failed" IN_LIST ARGV)
+  set(only_lists ${ARGV})
+  list(FILTER only_lists INCLUDE REGEX "^(-N|--show-only.*)$")
+  if(NOT only_lists)
+    scfa_own_folder("${results}")
+  endif()
+  if(NOT only_lists AND NOT "--rerun-failed" IN_LIST ARGV)
     # The counts of an earlier run would add up with these.
     scfa_remove("${results}/raw")
     scfa_run("" cmake -E make_directory "${results}/raw")
   endif()
   scfa_test_command(tests coverage ${ARGV}) # its test preset names the files of the counts
   scfa_try_logged(status "${SCFA_HOST}-coverage-test" "" ${tests})
-  # Its last lines sum the report up and name the folder.
-  scfa_program(bash bash)
-  set(report cmake -E env SCFA_COVERAGE_SKIP_CTEST=1 "${bash}" tools/coverage/report.sh "${folder}" "${results}")
-  scfa_try(report_status ${report})
+  set(report_status 0)
+  if(NOT only_lists)
+    # Its last lines sum the report up and name the folder.
+    scfa_program(bash bash)
+    set(report cmake -E env SCFA_COVERAGE_SKIP_CTEST=1 "${bash}" tools/coverage/report.sh "${folder}" "${results}")
+    scfa_try(report_status ${report})
+  endif()
   # What failed comes after the report, and how to repeat the tests last.
   set(failed 0)
   if(failure)
-    message("${failure}\nIn the report, the lines that only their tests run count as never run.")
+    if(NOT only_lists)
+      string(APPEND failure "\nIn the report, the lines that only their tests run count as never run.")
+    endif()
+    message("${failure}")
     set(failed 1)
   endif()
   if(NOT report_status EQUAL 0) # also when a test that crashed spoiled its counts

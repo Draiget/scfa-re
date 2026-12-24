@@ -367,6 +367,23 @@ namespace
     if (!std::regex_search(workflow, std::regex(R"(\n +packages=\$\(sh \./scfa package --list\)\n)"))) {
       tell("the packages do not come from `scfa package --list`");
     }
+    // The words belong to the commit that is built, and this workflow builds older ones too.
+    static const std::regex call(R"(scfa(?:\.cmd)? package (?!--list)(\S+))");
+    int calls = 0;
+    for (std::sregex_iterator it(workflow.begin(), workflow.end(), call), end; it != end; ++it, ++calls) {
+      if ((*it)[1] != "\"${words[@]}\"" && (*it)[1] != "$env:WORDS.Split(\"") {
+        tell("a job types `scfa package " + (*it)[1].str() + "` itself");
+      }
+    }
+    if (calls == 0) {
+      tell("no job calls `scfa package`");
+    }
+    // A Mac's image has several Xcodes, and a package with a version stops with another one than RELEASE.
+    const std::size_t mac = workflow.find("fromJSON(needs.plan.outputs.macos)");
+    const std::size_t made = workflow.find("scfa package", mac);
+    if (mac == std::string::npos || workflow.find("/.github/actions/tools", mac) >= made) {
+      tell("the Mac job does not choose the Xcode of the releases before it makes the package");
+    }
     for (const auto& [name, preset] : presets.byName) {
       if (!name.starts_with("release-") || name == "release-base") {
         continue;
@@ -400,6 +417,13 @@ namespace
       ExpectFound(PackagesWithoutAJob, Planted(Checkout(), file, from, to), kNightly, part);
     };
     expect(kNightly, "$(sh ./scfa package --list)", "'[]'", "package --list");
+    expect(kNightly, "package $env:WORDS.Split(\" \")", "package game", "a job types `scfa package game` itself");
+    expect(
+      kNightly,
+      "      - uses: $/.github/actions/tools\n",
+      "      - uses: $/.github/actions/python\n",
+      "choose the Xcode"
+    );
     for (const std::string system : {"windows", "linux", "android", "macos"}) {
       expect(
         kNightly,

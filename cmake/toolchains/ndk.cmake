@@ -15,7 +15,8 @@ set(SCFA_ANDROID_INSTALLS "sdkmanager --install \"ndk;${SCFA_ANDROID_RELEASED_ND
 set(SCFA_ANDROID_API_LEVEL 26)
 
 # Sets <out> to the folder of an NDK: under an SDK the one that the released game is built with, else the newest there,
-# else that of ANDROID_NDK_ROOT or ANDROID_NDK_HOME, which often name another one, e.g. on CI runners. "" without any.
+# else that of ANDROID_NDK_ROOT or ANDROID_NDK_HOME, which often name another one, e.g. on CI runners. One that is too old
+# is taken only when all are. "" without any.
 function(scfa_find_android_ndk out)
   set(folders "")
   set(others "")
@@ -32,18 +33,22 @@ function(scfa_find_android_ndk out)
       list(APPEND others ${more})
     endif()
   endforeach()
+  set(there "")
   foreach(folder IN LISTS folders others ITEMS "$ENV{ANDROID_NDK_ROOT}" "$ENV{ANDROID_NDK_HOME}")
     if(folder AND EXISTS "${folder}/build/cmake/android.toolchain.cmake")
-      set(${out} "${folder}" PARENT_SCOPE)
-      return()
+      list(APPEND there "${folder}")
     endif()
   endforeach()
-  set(${out} "" PARENT_SCOPE)
+  scfa_first_new_enough(ndk ANDROID ndk scfa_android_ndk_revision ${there})
+  set(${out} "${ndk}" PARENT_SCOPE)
 endfunction()
 
-# Sets <out> to the revision of the NDK in <folder>.
+# Sets <out> to the revision of the NDK in <folder>, or to "" when it says none.
 function(scfa_android_ndk_revision out folder)
-  file(STRINGS "${folder}/source.properties" revision REGEX "^Pkg\\.Revision")
+  set(revision "")
+  if(EXISTS "${folder}/source.properties")
+    file(STRINGS "${folder}/source.properties" revision REGEX "^Pkg\\.Revision")
+  endif()
   string(REGEX REPLACE "^Pkg\\.Revision *= *" "" revision "${revision}")
   set(${out} "${revision}" PARENT_SCOPE)
 endfunction()

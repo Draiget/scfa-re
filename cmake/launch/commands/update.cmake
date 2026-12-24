@@ -866,8 +866,6 @@ function(scfa_update)
     string(LENGTH "${word}" length)
     if(word IN_LIST SCFA_UPDATE_PARTS)
       list(APPEND parts "${word}")
-    elseif(word STREQUAL "--dry-run") # also behind a part, where people write it
-      set(SCFA_DRY_RUN ON)
     elseif(word STREQUAL "faf")
       set(faf ON)
     elseif(word MATCHES "^(--latest|${SCFA_RELEASE})$" OR (word MATCHES "^[0-9a-f]+$" AND length GREATER 6))

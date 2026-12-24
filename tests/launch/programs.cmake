@@ -1306,6 +1306,47 @@ elseif(CASE STREQUAL "math") # which builds wait for the check of the math funct
     scfa_need_math_check(check headless scfa_client)
   endforeach()
 
+elseif(CASE STREQUAL "minimums") # which versions are new enough, and which of several folders a build takes
+  include("${SCFA_ROOT}/cmake/ScfaTools.cmake")
+  macro(scfa_tool_of out system name key) # so that no version of ours stands in the test
+    set(${out} 5.2.0)
+  endmacro()
+  foreach(version 5.1.9 5.2.0-rc1 5.2.0git 5.2.0 5.3.0-rc1 6.0.0 "")
+    scfa_too_old(wrong LINUX llvm "${version}" "a clang" "get it")
+    string(REGEX REPLACE "\n.*" "" wrong "${wrong}")
+    message("[${version}] ${wrong}")
+  endforeach()
+  foreach(banner "clang version 5.2.0 (https://github.com/llvm)" "Ubuntu clang version 5.2.0 (++2026)"
+      "clang version 6.0.0git (abc)" "clang version 5.2.0-rc3")
+    scfa_clang_version(version "${banner}")
+    message("${banner} is ${version}")
+  endforeach()
+  function(version_in out folder)
+    string(REGEX REPLACE "^.*-" "" version "${folder}")
+    set(${out} "${version}" PARENT_SCOPE)
+  endfunction()
+  foreach(folders "/a-5.1.0;/b-5.4.0;/c-6.0.0" "/a-5.2.0;/b-6.0.0" "/a-5.1.0;/b-5.0.0" "")
+    scfa_first_new_enough(taken LINUX llvm version_in ${folders})
+    message("of ${folders}: ${taken}")
+  endforeach()
+  foreach(system LINUX MACOS)
+    scfa_at_least(${system} llvm 6.0.0 "the ${system} one" "")
+  endforeach()
+  get_property(others GLOBAL PROPERTY SCFA_OTHER_THAN_RELEASED)
+  foreach(line IN LISTS others)
+    message("differs: ${line}")
+  endforeach()
+  set(SCFA_EXPECT_VERSION 2026.12.004) # `scfa package --version`
+  function(message kind)
+    list(JOIN ARGN "" text)
+    _message("${kind}: ${text}")
+  endfunction()
+  scfa_at_least(LINUX llvm 5.2.0 "a clang" "get it")
+  scfa_at_least(LINUX llvm 6.0.0 "a clang" "get it")
+  set(SCFA_EXPECT_VERSION "")
+  set(SCFA_TOOLS_OF_RELEASE ON) # `scfa package` on the commit of a release
+  scfa_at_least(LINUX llvm 6.0.0 "a clang" "get it")
+
 elseif(CASE STREQUAL "locks") # on a disk that has none for Windows, as \\wsl.localhost, and on one that has them
   function(file verb) # CMake keeps its own as _file
     if(verb STREQUAL "LOCK" AND HAS_LOCKS)

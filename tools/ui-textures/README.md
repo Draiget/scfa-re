@@ -10,7 +10,7 @@ What the archive holds:
 
 ## Needs
 
-Python 3 with Pillow and NumPy (`python -m pip install pillow numpy`), and Chrome or Chromium (`CHROME` names it when it isn't in a usual place). `python build.py --check` says what is missing. The CMake option `SCFA_UI_TEXTURES` is `AUTO` (make it when these are there), `ON` (stop the configure without them) or `OFF`.
+Python 3 with Pillow and NumPy (`python -m pip install --upgrade pillow numpy`), each from `FLOOR` of [`tools.cmake`](../../cmake/settings/tools.cmake) on, and Chrome or Chromium (`CHROME` names it when it isn't in a usual place). `python build.py --check` says what is missing. The CMake option `SCFA_UI_TEXTURES` is `AUTO` (make it when these are there), `ON` (stop the configure without them) or `OFF`.
 
 One build folder draws the archive, and the user's other checkouts take it from the [shared cache](../../docs/SWITCHES.md#shared-cache) until a file here, a version of these programs or the path of Chrome changes (`build.py --versions`).
 

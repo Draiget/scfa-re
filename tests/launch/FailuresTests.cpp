@@ -8,12 +8,14 @@ namespace
 {
   /** What cmake/launch/failures.cmake prints for tests/launch/logs/`log`. */
   std::string Failures(
-    const std::string& log
+    const std::string& log,
+    const std::string& settings = ""
   )
   {
     const std::string source = rules::kSource.generic_string();
     return rules::Prints(
-      "\"-DLOG=" + source + "/tests/launch/logs/" + log + "\" -P \"" + source + "/cmake/launch/failures.cmake\""
+      settings + "\"-DLOG=" + source + "/tests/launch/logs/" + log + "\" -P \"" + source +
+      "/cmake/launch/failures.cmake\""
     );
   }
 } // namespace
@@ -93,4 +95,22 @@ FAILED: test abort_windows_late (Exit code 0xc0000374)
   test illegal (Exception: Illegal)
   test timeout (Timeout)
 )text");
+}
+
+// After a build that failed, the tests of what did not build are named with it already. One that did not run for
+// another reason is still a failure of its own.
+TEST(
+  Failures,
+  ATestThatDidNotRunSaysWhy
+)
+{
+  // The first one prints itself what ctest says of another.
+  const std::string prints = "prints (Failed): Unable to find executable: ffmpeg\n";
+  const std::string others = "needs (Not Run: Unable to find required file: /checkout/data/golden.bin)\n"
+                             "after (Not Run: Failed test dependencies: setup)\n";
+  EXPECT_EQ(Failures("not-run.txt", "-DSCFA_FAILURES_BRIEF=10 -DSCFA_FAILURES_OF_BUILD=x "), prints + others);
+  EXPECT_EQ(
+    Failures("not-run.txt", "-DSCFA_FAILURES_BRIEF=10 "),
+    prints + "gone (Not Run: Unable to find executable: /checkout/build/linux-x64-test/tests/gone_tests)\n" + others
+  );
 }

@@ -67,6 +67,23 @@ function(scfa_tool_of out system name key)
   set(${out} "${value}" PARENT_SCOPE)
 endfunction()
 
+# Sets <number> to the numbers of the version <found>, and <early> to ON when it is a state before that release, as
+# 5.2.0-rc1 or 6.0.0git are.
+function(_scfa_version_parts number early found)
+  string(REGEX MATCH "^[0-9]+([.][0-9]+)*" numbers "${found}")
+  set(${number} "${numbers}" PARENT_SCOPE)
+  set(${early} OFF PARENT_SCOPE)
+  if(found MATCHES "^[0-9.]+-?(alpha|beta|rc|git|svn|dev|trunk)")
+    set(${early} ON PARENT_SCOPE)
+  endif()
+endfunction()
+
+# Sets <out> to the version in <banner>, which a clang prints for --version, with what marks a state before a release.
+function(scfa_clang_version out banner)
+  string(REGEX MATCH "clang version ([0-9]+[.][0-9]+[.][0-9]+(-?(alpha|beta|rc|git|svn|dev|trunk)[0-9]*)?)" _ "${banner}")
+  set(${out} "${CMAKE_MATCH_1}" PARENT_SCOPE)
+endfunction()
+
 # Sets <out> to what is wrong with <found>, the version that this computer has of a row's tool: "" from its FLOOR on, with
 # no upper end. <what> names the tool for people, <install> the command that brings it.
 #
@@ -75,26 +92,62 @@ endfunction()
 #   Guard: ToolRules.AVersionIsOnlyAMinimum in https://github.com/Draiget/scfa-re/blob/master/tests/launch/ToolRules.cpp
 function(scfa_too_old out system name found what install)
   scfa_tool_of(floor ${system} ${name} FLOOR)
+  _scfa_version_parts(number early "${found}")
   set(${out} "" PARENT_SCOPE)
   if(found STREQUAL "")
     set(${out} "${what} ${floor} or newer, and none is here. To install it:\n  ${install}" PARENT_SCOPE)
-  elseif(found VERSION_LESS floor)
+  elseif(number VERSION_LESS floor OR (early AND NOT number VERSION_GREATER floor))
     set(${out} "${what} ${floor} or newer, and this one is ${found}. To install it:\n  ${install}" PARENT_SCOPE)
   endif()
 endfunction()
 
-# Stops the build for a tool that is too old. For another one than RELEASE it leaves a line for `scfa health`, in the
-# property SCFA_OTHER_THAN_RELEASED.
+# Stops the build for a tool that is too old, and a package with the version of a release (`scfa package` with
+# --version, which sets SCFA_EXPECT_VERSION, or of a release's commit, which sets SCFA_TOOLS_OF_RELEASE) for each other
+# one than RELEASE: all its players get what was played before. For another one
+# in any other build it leaves a line for `scfa health`, in the list SCFA_OTHER_THAN_RELEASED, a property.
 function(scfa_at_least system name found what install)
+  set(as_released "${SCFA_TOOLS_OF_RELEASE}${SCFA_EXPECT_VERSION}") # read in each build, else CMake calls them unused
   scfa_too_old(wrong ${system} ${name} "${found}" "${what}" "${install}")
   if(wrong)
     message(FATAL_ERROR "The build needs ${wrong}")
   endif()
   scfa_tool_of(release ${system} ${name} RELEASE)
-  if(found VERSION_LESS release OR found VERSION_GREATER release)
-    set_property(GLOBAL PROPERTY SCFA_OTHER_THAN_RELEASED
+  _scfa_version_parts(number early "${found}")
+  if(early OR number VERSION_LESS release OR number VERSION_GREATER release)
+    if(as_released)
+      message(FATAL_ERROR "A package with the version of a release is made with ${what} ${release}, and this one is "
+        "${found}. To install it:\n  ${install}")
+    endif()
+    set_property(GLOBAL APPEND PROPERTY SCFA_OTHER_THAN_RELEASED
       "${what} ${found}. The released game is built with ${release}, and both are right")
   endif()
+endfunction()
+
+# Sets <out> to the first of the folders <...> whose tool is new enough, else to the first of them, so that its version can
+# be named, or to "" without any. The function <reader> sets its first argument to the version in the folder that is its
+# second.
+function(scfa_first_new_enough out system name reader)
+  set(first "")
+  foreach(folder IN LISTS ARGN)
+    if(first STREQUAL "")
+      set(first "${folder}")
+    endif()
+    cmake_language(CALL "${reader}" version "${folder}")
+    scfa_too_old(wrong ${system} ${name} "${version}" "" "")
+    if(NOT wrong)
+      set(first "${folder}")
+      break()
+    endif()
+  endforeach()
+  set(${out} "${first}" PARENT_SCOPE)
+endfunction()
+
+# Sets <out> to what is wrong with the Ninja <program>, or to "". <install> is as for scfa_too_old.
+function(scfa_ninja_too_old out program install)
+  execute_process(COMMAND "${program}" --version OUTPUT_VARIABLE version ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE
+    RESULT_VARIABLE _)
+  scfa_too_old(wrong ALL ninja "${version}" "Ninja" "${install}")
+  set(${out} "${wrong}" PARENT_SCOPE)
 endfunction()
 
 # Whether <value> can go into an address, a cache's name and a container's: a version, or an image with its digest.
@@ -179,15 +232,14 @@ function(_scfa_tools_for_workflow file commit)
   file(APPEND "${file}" "${outputs}")
   message("${outputs}")
   if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin" AND DEFINED ENV{GITHUB_ACTIONS})
-    _scfa_choose_xcode()
+    _scfa_choose_xcode("${tool_MACOS_clang_RELEASE}")
   endif()
 endfunction()
 
 # The image of a Mac has several, and the active one changes with the image: the steps after this one get the newest with
 # the compiler of RELEASE.
-function(_scfa_choose_xcode)
+function(_scfa_choose_xcode version)
   include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/ScfaXcode.cmake")
-  scfa_tool_of(version MACOS clang RELEASE)
   scfa_find_xcode(folder others "${version}" RELEASED)
   if(NOT folder)
     message(FATAL_ERROR "No Xcode here has Apple clang ${version}: ${others}")

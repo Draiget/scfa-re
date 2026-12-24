@@ -10,8 +10,8 @@ function(scfa_release_pack package build folder version suffix)
     scfa_cached("${build}" CMAKE_OSX_DEPLOYMENT_TARGET oldest)
   endif()
   # A released program and C++'s library, which is a file of the system, have to use one memory: only such a build shows it.
-  scfa_run("" cmake --build "${build}" --target scfa_library_memory_tests)
-  scfa_run("" "${build}/scfa_library_memory_tests")
+  scfa_run_logged("" "release-${package}-memory-build" cmake --build "${build}" --target scfa_library_memory_tests)
+  scfa_run_logged("" "release-${package}-memory-test" "${build}/scfa_library_memory_tests")
   set(name "scfa-engine-${version}-${package}${suffix}.zip")
   scfa_run("" ditto -c -k --keepParent "${build}/${app}.app" "${SCFA_RELEASES}/${name}")
   scfa_run("" ditto -x -k "${SCFA_RELEASES}/${name}" "${folder}") # what people get is what is looked into

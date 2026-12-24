@@ -22,30 +22,48 @@ import glob
 import io
 import json
 import os
+import re
 import shutil
 import sys
 import zipfile
 
-if sys.argv[1:2] == ['--check']:
-    # what the build needs, as one line for CMake's message, before anything else is imported
-    if sys.version_info < (3, 9):  # noqa: UP036 # an older one gets as far as this line
-        sys.exit('Python 3.9 is missing, this is %d.%d' % sys.version_info[:2])
-    for module, package in (('numpy', 'NumPy'), ('PIL', 'Pillow')):
-        try:
-            __import__(module)
-        except ImportError:
-            sys.exit('%s is missing' % package)
-
-import numpy as np
-import PIL
-from PIL import Image
-
 HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
+
+
+def check():
+    """Ends with one line for CMake's message when something is missing or older than its FLOOR.
+
+    An older Python has to get through this function, and nothing else is imported before it.
+    """
+    with open(os.path.join(REPO, 'cmake', 'settings', 'tools.cmake'), encoding='utf-8') as file:
+        oldest = dict(re.findall(r'^scfa_tool\(ALL (\w+) RELEASE [^)]*?^  FLOOR ([0-9.]+)', file.read(), re.MULTILINE))
+
+    def look(name, tool, version):
+        numbers = [tuple(map(int, re.findall(r'\d+', text)[:3])) for text in (version, oldest[tool])]
+        if numbers[0] < numbers[1]:
+            sys.exit('%s %s or newer is missing, this is %s' % (name, oldest[tool], version))
+
+    look('Python', 'python', '%d.%d' % sys.version_info[:2])
+    for name, module, tool in (('NumPy', 'numpy', 'numpy'), ('Pillow', 'PIL', 'pillow')):
+        try:
+            version = __import__(module).__version__
+        except ImportError:
+            sys.exit('%s is missing' % name)
+        look(name, tool, version)
+
+
+if sys.argv[1:2] == ['--check']:
+    check()
+
+import numpy as np  # noqa: E402 # not before the check above
+import PIL  # noqa: E402
+from PIL import Image  # noqa: E402
+
 sys.path.insert(0, HERE)
 import dds  # noqa: E402
 import render  # noqa: E402
 
-REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
 LOGO_SIZES = (32, 64, 128)  # the launcher draws the logo 28 to 52 units wide at UI scales up to 2 (Theme.Emblem)
 FACTIONS = ['uef', 'cybran', 'aeon', 'seraphim']
 SCALE = 2  # device pixels per design pixel

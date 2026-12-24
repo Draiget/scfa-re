@@ -102,7 +102,10 @@ function(_scfa_add_tests_by_part)
   foreach(part IN LISTS SCFA_PARTS)
     if(of_${part})
       add_custom_target(scfa_tests_${part})
-      add_dependencies(scfa_tests_${part} ${of_${part}})
+      add_dependencies(scfa_tests_${part} ${of_${part}} scfa_test_watch) # ctest is started by it
+      if(TARGET scfa_stackdump) # it reads the stacks for it on Windows
+        add_dependencies(scfa_tests_${part} scfa_stackdump)
+      endif()
       set_target_properties(scfa_tests_${part} PROPERTIES FOLDER "Tests")
     endif()
   endforeach()

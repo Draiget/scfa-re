@@ -238,8 +238,8 @@ TEST(
     Case("deletes"),
     logs + unknown + "README.md" + unknown + logs + " stays: it is not in cmake\n" + "README.md" + unknown +
       "README.md stays: somebody changed it meanwhile\n" + logs + unknown + "REMOVE_RECURSE " + logs +
-      "/build.txt\nREMOVE_RECURSE " + logs + "/endings.txt\nREMOVE_RECURSE " + logs + "/tests.txt\nREMOVE_RECURSE " +
-      logs + "\n"
+      "/build.txt\nREMOVE_RECURSE " + logs + "/endings.txt\nREMOVE_RECURSE " + logs + "/not-run.txt\nREMOVE_RECURSE " +
+      logs + "/tests.txt\nREMOVE_RECURSE " + logs + "\n"
   );
 }
 
@@ -412,8 +412,9 @@ TEST(
       EXPECT_FALSE(said.contains("--dry-run")) << words << " hands the word on, and would start the command: " << said;
     }
   }
-  // Further behind it is a word of the game's.
-  EXPECT_TRUE(rules::Prints(script + "--dry-run play debug /windowed --dry-run").contains("/windowed --dry-run"));
+  // Behind an option of the game it is still ours, and the game gets what stands behind a lone --.
+  EXPECT_FALSE(rules::Prints(script + "play debug /windowed --dry-run").contains("--dry-run"));
+  EXPECT_TRUE(rules::Prints(script + "play debug /windowed -- --dry-run").contains("/windowed --dry-run"));
   // As this computer, whose `test release` runs this test: ctest works in the folder at that moment. That stops a
   // build, and no dry run. With -R nothing asks Git for the change.
   const std::string own = rules::Prints(
@@ -428,20 +429,25 @@ TEST(
   AnOptionThatCtestDoesNotTakeStopsBeforeTheBuild
 )
 {
-  // As dry runs: without the rule, none starts a build.
-  const std::string script =
+  // The build only prints a word there: without the rule, none starts either.
+  const std::string script = "-P \"" + (rules::kSource / "tests/launch/asked.cmake").generic_string() + "\" -- ";
+  for (const std::string wrong : {"--processor x86-sse2", "-R launch --no-such-option", "--repeat nonsense"}) {
+    const std::string said = rules::Prints(script + wrong);
+    EXPECT_TRUE(said.contains("nothing was built") && said.contains("Its arguments: ")) << wrong << ": " << said;
+    EXPECT_FALSE(said.contains("builds\n")) << wrong << ": " << said;
+  }
+  for (const std::string right :
+       {"-R launch", "-R \"a;b[c]d|e\" -E f", "--output-on-failure", "--repeat until-fail:3"}) {
+    EXPECT_EQ(rules::Prints(script + right), "builds\n") << right;
+  }
+  // Each way of `test` looks at them in the same place.
+  const std::string dry =
     "-DSCFA_HOST=linux-x64 -P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- --dry-run ";
   for (const std::string command : {"test dev", "test release", "test races", "test memory", "test coverage"}) {
-    for (const std::string wrong : {"--processor x86-sse2", "-R launch --no-such-option", "--repeat nonsense", "-R"}) {
-      const std::string words = command + " " + wrong;
-      const std::string said = rules::Prints(script + words);
-      EXPECT_TRUE(said.contains("nothing was built") && said.contains("Its arguments: ")) << words << ": " << said;
-      EXPECT_FALSE(said.contains("cmake --")) << words << " builds first: " << said;
-    }
+    EXPECT_TRUE(rules::Prints(dry + command + " -R").contains("-R needs <regex> behind it.")) << command;
     for (const std::string right : {"-R launch", "--rerun-failed", "-R \"a;b[c]d|e\" -E f"}) {
-      const std::string words = command + " " + right;
-      const std::string said = rules::Prints(script + words);
-      EXPECT_TRUE(said.contains("cmake --build")) << words << ": " << said;
+      const std::string said = rules::Prints(dry + command + " " + right);
+      EXPECT_TRUE(said.contains("cmake --build")) << command << " " << right << ": " << said;
     }
   }
 }
@@ -996,6 +1002,39 @@ TEST(
   EXPECT_EQ(Case("starts"), expected);
 }
 
+// The oldest version counts and each newer one, a release candidate comes before its release, and a folder that is too
+// old hides none that is new enough. `scfa health` hears of each tool that is another one than the released game's.
+TEST(
+  Programs,
+  ABuildTakesTheFirstToolThatIsNewEnough
+)
+{
+  EXPECT_EQ(
+    Case("minimums"),
+    "[5.1.9] a clang 5.2.0 or newer, and this one is 5.1.9. To install it:\n"
+    "[5.2.0-rc1] a clang 5.2.0 or newer, and this one is 5.2.0-rc1. To install it:\n"
+    "[5.2.0git] a clang 5.2.0 or newer, and this one is 5.2.0git. To install it:\n"
+    "[5.2.0] \n"
+    "[5.3.0-rc1] \n"
+    "[6.0.0] \n"
+    "[] a clang 5.2.0 or newer, and none is here. To install it:\n"
+    "clang version 5.2.0 (https://github.com/llvm) is 5.2.0\n"
+    "Ubuntu clang version 5.2.0 (++2026) is 5.2.0\n"
+    "clang version 6.0.0git (abc) is 6.0.0git\n"
+    "clang version 5.2.0-rc3 is 5.2.0-rc3\n"
+    "of /a-5.1.0;/b-5.4.0;/c-6.0.0: /b-5.4.0\n"
+    "of /a-5.2.0;/b-6.0.0: /a-5.2.0\n"
+    "of /a-5.1.0;/b-5.0.0: /a-5.1.0\n"
+    "of : \n"
+    "differs: the LINUX one 6.0.0. The released game is built with 5.2.0, and both are right\n"
+    "differs: the MACOS one 6.0.0. The released game is built with 5.2.0, and both are right\n"
+    "FATAL_ERROR: A package with the version of a release is made with a clang 5.2.0, and this one is 6.0.0. To "
+    "install it:\n  get it\n"
+    "FATAL_ERROR: A package with the version of a release is made with a clang 5.2.0, and this one is 6.0.0. To "
+    "install it:\n  get it\n"
+  );
+}
+
 // A Mac can have several Xcodes, and the active one is seldom the one with the game's compiler
 // (https://github.com/Draiget/scfa-re/issues/827).
 TEST(
@@ -1187,9 +1226,9 @@ TEST(
     );
   };
   const std::string working = log("ON");
-  EXPECT_TRUE(working.contains("step: 2 of 9") && working.contains("status 3")) << working;
+  EXPECT_TRUE(working.contains("step: 2 of 9") && working.contains("status 1")) << working;
   EXPECT_FALSE(working.contains("a_test_that_waits")) << working;
   const std::string standing = log("OFF");
   EXPECT_TRUE(standing.contains("step: 1 of 9, the same for ")) << standing;
-  EXPECT_TRUE(standing.contains("what runs: a_test_that_waits") && standing.contains("status 3")) << standing;
+  EXPECT_TRUE(standing.contains("what runs: a_test_that_waits") && standing.contains("status 1")) << standing;
 }

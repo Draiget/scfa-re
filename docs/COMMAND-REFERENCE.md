@@ -16,14 +16,17 @@ engine, from any folder. Without a shell:
   help <command>   everything about one command: its arguments, where its
                    results and logs are, its exit status. <command> --help and
                    <command> -h are the same
-  --dry-run        before the command, or behind its words: prints the
-                   programs it would run and runs none. Behind the first
-                   option it is a word for the game or for ctest
+  --dry-run        prints the programs it would run and runs none
   --quiet          the command in full when it starts, one line when it has
                    ended well, and else one for each failure, with its log. So
                    it is by itself when the output goes to no terminal, but to
                    a script or an agent
   --verbose        shows everything there as well
+
+These, and each other flag that a command's help names, may stand anywhere in
+the line. Every other option goes to the program that the command starts: to
+the game, or to ctest for `test`. One that is spelled like a flag of scfa
+goes there from behind a lone --.
 
 In a terminal, and with --dry-run, a command prints the programs it runs,
 ready to copy. A combination that does not exist is refused before anything
@@ -53,9 +56,11 @@ Runs:      Nothing that builds or changes anything. It looks for the programs,
 Arguments: None.
 Example:   scfa health
 Time:      Seconds.
-Results:   One line for each part: ok, note for a convenience, warning for what
-           a build can do without, or ERROR for what every build needs, with
-           what to do about it. A script or an agent gets the last two.
+Results:   One line for each part: ok, note for a convenience, differs for a
+           compiler that is right and not the one of the releases, warning
+           for what a build can do without, or ERROR for what every build
+           needs, with what to do about it. A script or an agent gets the
+           last three.
 Exit:      0 when this machine can build, 1 when it cannot.
 ```
 
@@ -351,7 +356,8 @@ Runs:      The build of the profile coverage, which counts how often each line
            tools/coverage/report.sh. What does not build and tests that fail
            stop neither the rest nor the report.
 Arguments: ctest's, as for test. -R <regex> counts only those tests;
-           --rerun-failed adds to the counts of the run before.
+           --rerun-failed adds to the counts of the run before. -N only
+           builds and lists the tests: the counts and the report stay.
 Example:   scfa test coverage -R sim_math
 Time:      Long in a new folder, where everything is built first, apart from
            the game's own build; later as long as the tests, which run slower

@@ -151,6 +151,9 @@ jobs:
         run: |
           git checkout --quiet "$SHA"
           packages=$(sh ./scfa package --list)
+          # An older commit does not name the words.
+          packages=$(jq -c 'map(.words //= "game --target \(.package) --processor \(.processor)")' <<< "$packages")
+          jq -e 'length > 0 and all(.package and .processor)' <<< "$packages" > /dev/null || { echo "::error::this commit does not say how its packages are made: scfa package --list"; exit 1; }
           for system in windows linux android macos; do
             jobs=$(jq --arg system "$system-" -ce 'map(select(.package | startswith($system))) | select(length > 0)' <<< "$packages")
             echo "$system=$jobs" | tee -a "$GITHUB_OUTPUT"
@@ -250,11 +253,10 @@ jobs:
           TAG: ${{ needs.plan.outputs.tag }}
           # FAF's public key for the lobby's unique_id (cmake/ScfaFafUidKey.cmake); without it, read from FAF's faf-uid.
           SCFA_FAF_UID_PUBLIC_KEY_PEM: ${{ secrets.FAF_UID_PUBLIC_KEY_PEM }} # zizmor: ignore[secrets-outside-env] # the repository has no environments
-          PACKAGE: ${{ matrix.package }}
-          PROCESSOR: ${{ matrix.processor }}
+          WORDS: ${{ matrix.words }}
         run: |
           git tag $env:TAG HEAD
-          ./scfa.cmd package game --target $env:PACKAGE --processor $env:PROCESSOR --version $env:TAG --fa-lua build/fa-lua-refreshed
+          ./scfa.cmd package $env:WORDS.Split(" ") --version $env:TAG --fa-lua build/fa-lua-refreshed
       - if: steps.downloads.outputs.cache-hit != 'true' && matrix.name == 'windows-x64'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -311,11 +313,12 @@ jobs:
           TAG: ${{ needs.plan.outputs.tag }}
           # FAF's public key for the lobby's unique_id (cmake/ScfaFafUidKey.cmake); without it, read from FAF's faf-uid.
           SCFA_FAF_UID_PUBLIC_KEY_PEM: ${{ secrets.FAF_UID_PUBLIC_KEY_PEM }} # zizmor: ignore[secrets-outside-env] # the repository has no environments
-          PACKAGE: ${{ matrix.package }}
-          PROCESSOR: ${{ matrix.processor }}
+          WORDS: ${{ matrix.words }}
+        shell: bash # a container has sh by default, and that has no lists
         run: |
           git tag "$TAG" HEAD
-          sh ./scfa package game --target "$PACKAGE" --processor "$PROCESSOR" --version "$TAG" --fa-lua build/fa-lua-refreshed
+          read -ra words <<< "$WORDS"
+          sh ./scfa package "${words[@]}" --version "$TAG" --fa-lua build/fa-lua-refreshed
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: zip-${{ matrix.name }}
@@ -400,11 +403,11 @@ jobs:
         env:
           TAG: ${{ needs.plan.outputs.tag }}
           SCFA_FAF_UID_PUBLIC_KEY_PEM: ${{ secrets.FAF_UID_PUBLIC_KEY_PEM }} # zizmor: ignore[secrets-outside-env] # the repository has no environments
-          PACKAGE: ${{ matrix.package }}
-          PROCESSOR: ${{ matrix.processor }}
+          WORDS: ${{ matrix.words }}
         run: |
           git tag "$TAG" HEAD
-          make() { sh ./scfa package game --target "$PACKAGE" --processor "$PROCESSOR" --version "$TAG" --fa-lua build/fa-lua-refreshed; }
+          read -ra words <<< "$WORDS"
+          make() { sh ./scfa package "${words[@]}" --version "$TAG" --fa-lua build/fa-lua-refreshed; }
           make || { sleep 60; make; }
       # Signed with the release key, not a debug key: every signer's certificate is the keystore's own. apksigner's
       # versions name a signer "Signer #1", "V2 Signer:" or "Signer (minSdkVersion=33, ...)".
@@ -464,6 +467,10 @@ jobs:
         with:
           name: fa-lua
           path: build/fa-lua-refreshed
+      # The Xcode of the releases: the active one of the runner may be newer.
+      - uses: $/.github/actions/tools
+        with:
+          commit: ${{ needs.plan.outputs.sha }}
       # For the pictures of the interface, which Chrome draws (tools/ui-textures).
       - uses: $/.github/actions/python
         with:
@@ -475,12 +482,12 @@ jobs:
       # The tag exists only here until the release creates it: the engine reports it as its version.
       - env:
           TAG: ${{ needs.plan.outputs.tag }}
-          PACKAGE: ${{ matrix.package }}
-          PROCESSOR: ${{ matrix.processor }}
+          WORDS: ${{ matrix.words }}
           SCFA_FAF_UID_PUBLIC_KEY_PEM: ${{ secrets.FAF_UID_PUBLIC_KEY_PEM }} # zizmor: ignore[secrets-outside-env] # the repository has no environments
         run: |
           git tag "$TAG" HEAD
-          sh ./scfa package game --target "$PACKAGE" --processor "$PROCESSOR" --version "$TAG" --fa-lua build/fa-lua-refreshed
+          read -ra words <<< "$WORDS"
+          sh ./scfa package "${words[@]}" --version "$TAG" --fa-lua build/fa-lua-refreshed
       - id: sign
         env:
           TAG: ${{ needs.plan.outputs.tag }}

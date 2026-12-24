@@ -456,7 +456,10 @@ namespace
     static const std::vector<NoLimit> all{
       {"cmake/ScfaBuildInfo.cmake", "SCFA_EXPECT_VERSION", "the version of the game that is being released"},
       {"cmake/ScfaToolUpdates.cmake", "VERSION_GREATER", "finds the newest of a list"},
-      {"cmake/ScfaTools.cmake", "found VERSION_GREATER release", "a line for `scfa health`; it stops nothing"},
+      {"cmake/ScfaTools.cmake", "number VERSION_GREATER release", "a line for `scfa health`; it stops nothing"},
+      {"cmake/ScfaTools.cmake",
+       "early AND NOT number VERSION_GREATER floor",
+       "a release candidate comes before its release"},
       {"cmake/ScfaXcode.cmake", "of_RELEASED AND has STREQUAL version", "for a workflow, whose program is released"},
       {"cmake/launch/commands/package.cmake", "option STREQUAL \"version\"", "the word of an option"},
       {"cmake/launch/commands/update.cmake", "version", "the version of a mod"},

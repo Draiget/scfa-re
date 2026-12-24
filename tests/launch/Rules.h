@@ -827,7 +827,9 @@ namespace rules
 #if SCFA_PLATFORM_WINDOWS
     return Output("\"" SCFA_TEST_CMAKE "\" " + arguments);
 #else
-    return Output("HOME=/nonexistent \"" SCFA_TEST_CMAKE "\" " + arguments);
+    // Without the settings of whoever runs it, but with git's own: in a container git reads a checkout of another user
+    // only when they name it (safe.directory), and `package` asks git for the version.
+    return Output(R"(GIT_CONFIG_GLOBAL="$HOME/.gitconfig" HOME=/nonexistent ")" SCFA_TEST_CMAKE "\" " + arguments);
 #endif
   }
 } // namespace rules

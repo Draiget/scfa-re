@@ -1838,7 +1838,19 @@ namespace
         breaches.push_back({kGuide, 1, "no column for " + pair.shown, why, table});
       }
     }
-    for (const auto& [what, has] : WhatEachPairHas(texts, built)) {
+    const auto all = WhatEachPairHas(texts, built);
+    for (const auto& [name, place] : places) {
+      if (!all.contains(name) && rows.at(name).size() > 2) { // the table "Not built" has two cells
+        breaches.push_back(
+          {kGuide,
+           place,
+           "a row for " + name + ", and there is no such command or cache",
+           "somebody types it, or looks for what it promises",
+           "Take it out, or write it as the command is called"}
+        );
+      }
+    }
+    for (const auto& [what, has] : all) {
       const auto row = rows.find(what);
       if (row == rows.end()) {
         breaches.push_back({kGuide, 1, "no row for " + what, why, table});
@@ -1912,6 +1924,7 @@ namespace
       ExpectFound(SystemsThatDiffer, Planted(Checkout(), file, from, to), kGuide, part);
     };
     plant(kGuide, "`perf`, `play`, ", "`perf`, `start`, ", "no row for `play`");
+    plant(kGuide, "`perf`, `play`, ", "`perf`, `play`, `start`, ", "a row for `start`");
     plant(
       "cmake/launch/systems/windows.cmake",
       "",

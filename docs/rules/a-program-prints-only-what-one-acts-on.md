@@ -10,7 +10,7 @@ The one line that counts is lost among hundreds that say that all is well. An as
 
 1. **Start:** one line, the command in full. A second one only for what is not done here, or changes something outside the build folder.
 2. **Success:** one line with the count and the time. No list of what passed.
-3. **Failure:** only what failed: its name, the first line of the fault, the file with the rest, the line that repeats only that. At most ten, then their number.
+3. **Failure:** only what failed: its name, the first line of the fault, the file with the rest, the line that repeats only that. At most ten, then their number. In a workflow, whose files nobody can open, the first three stand there whole.
 4. **Warning:** once, when somebody has to act on it. Else into the file.
 5. **Progress:** in a terminal, one line that is rewritten. Elsewhere none; in a workflow a sign of life every few minutes.
 6. **More** only when asked for: `--dry-run`, `--json`, the file.

@@ -10,15 +10,18 @@
 # Arguments: None.
 # Example:   scfa health
 # Time:      Seconds.
-# Results:   One line for each part: ok, note for a convenience, warning for what
-#            a build can do without, or ERROR for what every build needs, with
-#            what to do about it. A script or an agent gets the last two.
+# Results:   One line for each part: ok, note for a convenience, differs for a
+#            compiler that is right and not the one of the releases, warning
+#            for what a build can do without, or ERROR for what every build
+#            needs, with what to do about it. A script or an agent gets the
+#            last three.
 # Exit:      0 when this machine can build, 1 when it cannot.
 
 include("${SCFA_ROOT}/cmake/launch/disk.cmake")
 include("${SCFA_ROOT}/cmake/launch/lint.cmake")
 include("${SCFA_ROOT}/cmake/launch/needs.cmake")
 include("${SCFA_ROOT}/cmake/ScfaFindCcache.cmake")
+include("${SCFA_ROOT}/cmake/ScfaTools.cmake")
 
 # Prints one line of the report. <state> is ok, note, warning or ERROR; the arguments after <text> say what to do.
 function(scfa_report state text)
@@ -34,14 +37,21 @@ function(scfa_report state text)
   endif()
 endfunction()
 
-# Reports whether <program> is on PATH; when it is not, with <state> (warning or ERROR), <reason> and how to install it.
+# Reports whether <program> is on PATH and new enough; when it is not, with <state> (warning or ERROR), <reason> and how to install it.
 function(scfa_report_program program state reason)
   scfa_program("${program}" name)
   find_program(found "${name}" NO_CACHE)
-  if(found)
+  scfa_install_command("${program}" install)
+  set(old "")
+  if(found AND program STREQUAL "ninja")
+    scfa_ninja_too_old(old "${found}" "${install}")
+  endif()
+  if(old)
+    string(REPLACE "\n  " ";" old "${old}")
+    scfa_report("${state}" ${old})
+  elseif(found)
     scfa_report(ok "${found}")
   else()
-    scfa_install_command("${program}" install)
     scfa_report("${state}" "${program} is not on PATH: ${reason}" "${install}")
   endif()
 endfunction()
@@ -72,7 +82,7 @@ function(scfa_report_machine)
 endfunction()
 
 # Reports whether the build accepts this machine's compiler. It runs the toolchain file of play as a script, with the
-# settings that every profile gets: the pins, the check and the words are the ones configure uses, and no version is
+# settings that every profile gets: the minimum, the check and the words are the ones configure uses, and no version is
 # written here.
 function(scfa_report_toolchain)
   scfa_build_preset_field(play configurePreset configure)
@@ -107,9 +117,12 @@ function(scfa_report_toolchain)
   elseif(text)
     scfa_report(warning "the compiler: ${text}")
   else()
-    if(other MATCHES "-- ([^\n]+)\n*$") # toolchain.cmake prints it
-      scfa_report(differs "the compiler is ${CMAKE_MATCH_1}")
-    else()
+    string(REGEX MATCHALL "-- differs: [^\n]+" others "${other}") # cmake/launch/toolchain.cmake prints them
+    foreach(line IN LISTS others)
+      string(REPLACE "-- differs: " "" line "${line}")
+      scfa_report(differs "${line}")
+    endforeach()
+    if(NOT others)
       scfa_report(ok "the compiler is the one of the released game")
     endif()
   endif()
@@ -254,10 +267,11 @@ function(scfa_report_interface_textures)
     set(installs "")
     set(modules numpy PIL)
     set(packages numpy pillow)
-    foreach(module package IN ZIP_LISTS modules packages)
+    set(names NumPy Pillow)
+    foreach(module package name IN ZIP_LISTS modules packages names)
       execute_process(COMMAND "${Python3_EXECUTABLE}" -B -c "import ${module}" RESULT_VARIABLE status
         OUTPUT_QUIET ERROR_QUIET)
-      if(NOT status EQUAL 0)
+      if(NOT status EQUAL 0 OR missing MATCHES "^${name} ") # missing, or too old
         scfa_install_command("${package}" install)
         list(APPEND installs "${install}")
       endif()

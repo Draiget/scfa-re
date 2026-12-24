@@ -115,7 +115,7 @@ scfa_cells(play debug perf game server headless editor tools app replays scripts
 # ---- package ----
 
 scfa_cells(package game HOW release ELSE yes)
-scfa_cells(package app HOW release ANDROID yes WINDOWS yes LINUX yes MACOS yes X86 "-- it is made for phones only: leave --target out")
+scfa_cells(package app HOW release ANDROID yes ELSE "-- it is for Android alone: leave --target out")
 scfa_cells(package server headless editor tools replays scripts HOW release
   ELSE "-- it has no package, and the server, the setup and the pictures come with the game's")
 scfa_cells(package game app server headless editor tools replays scripts

@@ -187,6 +187,47 @@ TEST(
   EXPECT_EQ(Refused("test dev server -R x"), "");
 }
 
+// "Only these again: ..." stands under a build that failed, so it has to be a line that runs and makes the same build.
+TEST(
+  PartRules,
+  ABuildThatFailedNamesALineThatRuns
+)
+{
+  for (const std::string host : {"macos-arm64", "linux-x64", "windows-x64"}) {
+    const std::string said = rules::Prints("-DHOST=" + host + " " + Script("again.cmake"));
+    EXPECT_TRUE(said.contains("memory: test memory -N\n") && !said.contains("(it ended with a failure)"))
+      << host << "\n"
+      << said;
+  }
+}
+
+TEST(
+  PartRules,
+  OnlyListingTheTestsKeepsTheCountsOfCoverage
+)
+{
+  const std::string script =
+    "-DSCFA_HOST=linux-x64 " + Script("../../cmake/launch/scfa.cmake") + " -- --dry-run test coverage";
+  EXPECT_TRUE(rules::Prints(script).contains("tmp/coverage/raw"));
+  for (const std::string lists : {" -N", " --show-only=json-v1"}) {
+    const std::string said = rules::Prints(script + lists);
+    EXPECT_TRUE(said.contains("ctest") && !said.contains("tmp/coverage")) << lists << ": " << said;
+  }
+}
+
+// `package app` alone is Android's: it is the part that says so, and not a value that is called the same.
+TEST(
+  PartRules,
+  OnlyThePartAppMeansAndroid
+)
+{
+  const std::string script =
+    "-DSCFA_HOST=linux-x64 " + Script("../../cmake/launch/scfa.cmake") + " -- --dry-run package ";
+  EXPECT_TRUE(rules::Prints(script + "app").contains("android-arm64"));
+  const std::string value = rules::Prints(script + "--fa-lua app");
+  EXPECT_TRUE(value.contains("There is no folder") && !value.contains("android-arm64")) << value;
+}
+
 // Whoever types a command as it was called before reads what it is called now, and nothing starts.
 TEST(
   PartRules,
@@ -265,7 +306,7 @@ TEST(
 {
   EXPECT_EQ(
     rules::Prints("\"-DWORK=" + Work("pattern") + "\" " + Script("pattern.cmake")),
-    "^(lua|net\\+core|a\\.b)$\nlua a.b \n"
+    "^(lua|net\\+core)$ -V\n^(lua|net\\+core|a\\.b)$\nlua a.b \n"
   );
 }
 
@@ -298,7 +339,19 @@ TEST(
   );
 }
 
-// Without a terminal: what a script, a workflow or an assistant reads.
+// The log of a workflow is all that one can read of it: tmp/logs is gone with the machine.
+TEST(
+  PartRules,
+  AWorkflowShowsWhatFailed
+)
+{
+  const std::string said = rules::Prints(
+    "\"-DWORK=" + Work("workflow-output") + "\" -DWORKFLOW=ON -DFAILED=1 " + Script("short-output.cmake")
+  );
+  EXPECT_TRUE(said.contains("Expected equality of these values:") && said.contains("Which is: 6")) << said;
+}
+
+// Without a terminal: what a script or an assistant reads.
 TEST(
   PartRules,
   OutputIsShort

@@ -121,7 +121,8 @@ function(scfa_release_suffix out package processor)
   set(${out} "${suffix}" PARENT_SCOPE)
 endfunction()
 
-# Prints <packages> as the list of jobs that a workflow makes of it.
+# Prints <packages> as the list of jobs that a workflow makes of it. A workflow builds other commits than its own, so
+# what it types behind `package` are the words of the commit that is built, and stand in the list.
 function(scfa_release_list packages processor)
   set(json "[]")
   set(quiet ON) # nothing but the JSON
@@ -135,7 +136,7 @@ function(scfa_release_list packages processor)
       endif()
       string(JSON at LENGTH "${json}")
       string(JSON json SET "${json}" ${at}
-        "{\"package\": \"${package}\", \"processor\": \"${row}\", \"name\": \"${package}${suffix}\", \"everybody\": ${everybody}}")
+        "{\"package\": \"${package}\", \"words\": \"game --target ${package} --processor ${row}\", \"processor\": \"${row}\", \"name\": \"${package}${suffix}\", \"everybody\": ${everybody}}")
     endforeach()
   endforeach()
   string(REGEX REPLACE "\n *" " " json "${json}") # GitHub reads a value up to the end of its line
@@ -225,15 +226,21 @@ function(scfa_package)
     endif()
     set(arguments ${ARGV})
   else()
-    scfa_read_words(it package ${ARGV})
+    set(words ${ARGV})
+    # The parts stand in front of the flags, whose values may be called the same.
+    set(parts "")
+    foreach(word IN LISTS words)
+      if(word MATCHES "^-")
+        break()
+      endif()
+      list(APPEND parts "${word}")
+    endforeach()
+    if("app" IN_LIST parts AND NOT "game" IN_LIST parts AND NOT "all" IN_LIST parts AND NOT "--target" IN_LIST words)
+      list(APPEND words --target "${SCFA_TARGET_ANDROID}") # it is for no other system
+    endif()
+    scfa_read_words(it package ${words})
     set(arguments ${it_OPTIONS})
-    if("game" IN_LIST it_PARTS)
-      list(APPEND packages "${it_TARGET}")
-    endif()
-    if("app" IN_LIST it_PARTS)
-      list(APPEND packages "${SCFA_TARGET_ANDROID}")
-      list(REMOVE_DUPLICATES packages)
-    endif()
+    set(packages "${it_TARGET}") # for Android the game is the app
   endif()
   while(NOT "${arguments}" STREQUAL "") # `while(arguments)` ends at a word like OFF
     list(POP_FRONT arguments word)
@@ -293,6 +300,9 @@ function(scfa_package)
     set(version "${tag}")
   else()
     scfa_git(version "" describe --tags --always --dirty)
+    if(version MATCHES "^[0-9][0-9][0-9][0-9][.][0-9][0-9][.][0-9]+(-nightly)?$") # cmake/ScfaBuildInfo.cmake reports it too
+      list(APPEND settings -DSCFA_TOOLS_OF_RELEASE=ON)
+    endif()
   endif()
 
   scfa_lock("${SCFA_RELEASES}")

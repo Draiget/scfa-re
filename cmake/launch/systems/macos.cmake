@@ -19,7 +19,7 @@ endif()
 # a window that offers to install them.
 execute_process(COMMAND xcode-select -p
   RESULT_VARIABLE status OUTPUT_VARIABLE tools ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
-if(NOT status EQUAL 0 OR NOT EXISTS "${tools}/usr/bin/git")
+if(CMAKE_HOST_APPLE AND (NOT status EQUAL 0 OR NOT EXISTS "${tools}/usr/bin/git")) # another system only shows a Mac's commands
   message("Apple's command line tools are not installed: the compiler, the debugger, git, make and python3.
 To install them: xcode-select --install")
   scfa_exit(1)

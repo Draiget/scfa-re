@@ -35,9 +35,12 @@ class ReleaseWorkflow(unittest.TestCase):
         for name in BUILD_JOBS:
             self.assertRegex(
                 jobs()[name],
-                r"./scfa(\.cmd)? package \S+ --processor \S+ --version .*TAG.* --fa-lua build/",
+                # The words, such as `game --target linux-x64 --processor x86-64`, come from the commit that is built.
+                r"""./scfa(\.cmd)? package (\$env:WORDS\.Split\(" "\)|"\$\{words\[@\]\}") """
+                r"--version .*TAG.* --fa-lua build/",
                 name,
             )
+        self.assertIn(".words", jobs()["plan"])
 
     def test_the_packages_are_checked_before_they_are_signed(self):
         release = jobs()["release"]

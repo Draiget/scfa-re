@@ -47,9 +47,9 @@ if(NOT EXISTS "${SCFA_LLVM_ROOT}/bin/clang-cl.exe")
   message(FATAL_ERROR "clang-cl.exe not found under SCFA_LLVM_ROOT=${SCFA_LLVM_ROOT}")
 endif()
 execute_process(COMMAND "${SCFA_LLVM_ROOT}/bin/clang-cl.exe" --version OUTPUT_VARIABLE _scfa_clang_banner)
-string(REGEX MATCH "clang version ([0-9]+\\.[0-9]+\\.[0-9]+)" _scfa_clang_match "${_scfa_clang_banner}")
+scfa_clang_version(_scfa_clang_version "${_scfa_clang_banner}")
 scfa_tool_of(_scfa_release WINDOWS llvm RELEASE)
-scfa_at_least(WINDOWS llvm "${CMAKE_MATCH_1}" "LLVM" "winget install --exact --id LLVM.LLVM --version ${_scfa_release}")
+scfa_at_least(WINDOWS llvm "${_scfa_clang_version}" "LLVM" "winget install --exact --id LLVM.LLVM --version ${_scfa_release}")
 
 # --- MSVC toolset (STL and CRT headers and libraries) -------------------------
 if(NOT SCFA_MSVC_TOOLS_DIR)

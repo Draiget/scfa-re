@@ -114,7 +114,7 @@ expect("a folder with a semicolon gets its reason" "${status} ${text}" "^1 .*sem
 # ---- health ----
 
 function(health out)
-  execute_process(COMMAND cmd /d /c "scfa.cmd health" WORKING_DIRECTORY "${SOURCE}"
+  execute_process(COMMAND cmd /d /c "scfa.cmd health --verbose" WORKING_DIRECTORY "${SOURCE}"
     RESULT_VARIABLE status OUTPUT_VARIABLE text ERROR_VARIABLE text)
   set(${out} "${text}" PARENT_SCOPE)
 endfunction()

@@ -67,8 +67,8 @@ scfa_tool(ANDROID ndk RELEASE 29.0.14206865
 # (https://github.com/Draiget/scfa-re/issues/827). No game for macOS had been released with it. The Xcode is
 # the newest one of the computer that has this clang (cmake/ScfaXcode.cmake).
 scfa_tool(MACOS clang RELEASE 21.0.0
-  # no older one has built it yet since Xcode 26.4
-  FLOOR 21.0.0
+  # 21.0.0 comes with Xcode 26.4, 17.0.0 with 26.0 to 26.3, the last ones for macOS 15
+  FLOOR 17.0.0
   NEWEST apple-clang
   UNCHECKED "it comes with Xcode, which Apple signs; configure compares the version")
 # ---- What only does the work ----

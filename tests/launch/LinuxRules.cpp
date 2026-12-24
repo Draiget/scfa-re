@@ -64,7 +64,7 @@ namespace
     {"tools/linux/toolchain.sh",
      "",
      "sh",
-     {"$(printf*", "sort", "-V", "head"},
+     {"dpkg", "--compare-versions", "ge"},
      "a newer CMake, Ninja or ccache of the user would be replaced by an older one"},
     {"tools/linux/toolchain.sh",
      "",

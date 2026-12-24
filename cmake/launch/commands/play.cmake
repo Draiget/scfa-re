@@ -55,8 +55,5 @@ function(scfa_play)
     endif()
     list(REMOVE_AT options 0 1)
   endif()
-  if("--processor" IN_LIST options) # the game would get it, and play another build than asked for
-    scfa_refuse(play "--processor stands before the options of the game: play release game --processor <row>.")
-  endif()
   scfa_start_game("${profile}" "${SCFA_LAUNCHER}" "" ${options})
 endfunction()

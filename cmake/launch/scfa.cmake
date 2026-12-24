@@ -7,14 +7,17 @@
 #   help <command>   everything about one command: its arguments, where its
 #                    results and logs are, its exit status. <command> --help and
 #                    <command> -h are the same
-#   --dry-run        before the command, or behind its words: prints the
-#                    programs it would run and runs none. Behind the first
-#                    option it is a word for the game or for ctest
+#   --dry-run        prints the programs it would run and runs none
 #   --quiet          the command in full when it starts, one line when it has
 #                    ended well, and else one for each failure, with its log. So
 #                    it is by itself when the output goes to no terminal, but to
 #                    a script or an agent
 #   --verbose        shows everything there as well
+#
+# These, and each other flag that a command's help names, may stand anywhere in
+# the line. Every other option goes to the program that the command starts: to
+# the game, or to ctest for `test`. One that is spelled like a flag of scfa
+# goes there from behind a lone --.
 #
 # In a terminal, and with --dry-run, a command prints the programs it runs,
 # ready to copy. A combination that does not exist is refused before anything
@@ -53,6 +56,7 @@ get_filename_component(SCFA_ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
 include("${CMAKE_CURRENT_LIST_DIR}/../ScfaGlob.cmake")
 include("${SCFA_ROOT}/cmake/ScfaGitVariables.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/steps.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/line.cmake")
 
 # What a person types to start a command, for the hints: scfa, which was started so, tells it.
 set(SCFA_COMMAND ${SCFA_COMMAND_NAME})
@@ -142,7 +146,12 @@ function(scfa_command_file command out)
       set(near help)
     endif()
     list(JOIN known " " known)
-    message("There is no command \"${command}\", but ${known}.\nWrite: ${SCFA_COMMAND} ${near}")
+    set(line "${near}")
+    if(near IN_LIST SCFA_DOES)
+      scfa_cell_system(system "${SCFA_HOST}")
+      scfa_line_that_runs(line "${near}" "" "${system}" ${SCFA_DEFAULT_${near}})
+    endif()
+    message("There is no command \"${command}\", but ${known}.\nWrite: ${SCFA_COMMAND} ${line}")
     scfa_exit(2)
   endif()
   set(${out} "${file}" PARENT_SCOPE)
@@ -153,33 +162,25 @@ endfunction()
 set(SCFA_DRY_RUN OFF)
 # From scfa, which knows whether a person reads this in a terminal, or from the command that started this one.
 set(output "$ENV{SCFA_OUTPUT}")
-set(command "")
-set(arguments "")
+set(line "")
 set(after OFF)
 math(EXPR last "${CMAKE_ARGC} - 1")
 foreach(index RANGE ${last})
-  set(argument "${CMAKE_ARGV${index}}")
-  if(NOT after)
-    if(argument STREQUAL "--")
-      set(after ON)
-    endif()
-  elseif(argument STREQUAL "--dry-run" AND NOT "${arguments}" MATCHES "(^|;)[-/]")
-    set(SCFA_DRY_RUN ON) # before the first option; behind one it is the game's or ctest's
-  elseif(argument MATCHES "^--(quiet|verbose)$" AND arguments STREQUAL "")
-    set(output "${CMAKE_MATCH_1}")
-  elseif(command STREQUAL "")
-    set(command "${argument}")
-  elseif(command STREQUAL "clean" AND arguments STREQUAL "" AND argument MATCHES "^[a-z0-9]+$"
-      AND EXISTS "${SCFA_ROOT}/cmake/launch/commands/${command}/${argument}.cmake")
-    string(APPEND command " ${argument}")
-  elseif(argument MATCHES "^(-h|--help)$" AND arguments STREQUAL "")
-    set(arguments "${command}") # `<command> --help` is `help <command>`
-    set(command help)
-  else()
-    scfa_pack(argument "${argument}")
-    list(APPEND arguments "${argument}")
+  if(after)
+    scfa_pack(argument "${CMAKE_ARGV${index}}")
+    list(APPEND line "${argument}")
+  elseif("${CMAKE_ARGV${index}}" STREQUAL "--")
+    set(after ON)
   endif()
 endforeach()
+scfa_read_line(command arguments SCFA_HANDED_ON output ${line})
+if(command STREQUAL "clean" AND NOT "${arguments}" STREQUAL "") # `clean all` and its like have files of their own
+  list(GET arguments 0 argument)
+  if(argument MATCHES "^[a-z0-9]+$" AND EXISTS "${SCFA_ROOT}/cmake/launch/commands/clean/${argument}.cmake")
+    string(APPEND command " ${argument}")
+    list(POP_FRONT arguments)
+  endif()
+endif()
 
 string(COMPARE EQUAL "${output}" quiet SCFA_SHORT)
 set(ENV{SCFA_OUTPUT} "${output}") # for the commands that this one starts
@@ -197,13 +198,17 @@ else()
   string(REGEX REPLACE "-aarch64$" "-arm64" SCFA_HOST "${SCFA_HOST}")
 endif()
 if(command STREQUAL "" OR command MATCHES "^(help|-h|--help)$")
+  string(REPLACE ";" "/" file "${arguments}")
+  if(NOT EXISTS "${SCFA_ROOT}/cmake/launch/commands/${file}.cmake" AND NOT "${arguments}" STREQUAL "")
+    list(GET arguments 0 arguments) # `help test dev` is about `test`
+  endif()
   string(REPLACE ";" " " arguments "${arguments}")
   scfa_help("${arguments}")
   return()
 endif()
 scfa_command_file("${command}" command_file)
 string(REPLACE " " ";" words "${command}")
-scfa_command_line(SCFA_COMMAND_LINE ${words} ${arguments})
+scfa_command_line(SCFA_COMMAND_LINE ${words} ${arguments} ${SCFA_HANDED_ON})
 set(SCFA_COMMAND_LINE "${SCFA_COMMAND} ${SCFA_COMMAND_LINE}") # as this command was typed
 string(REGEX REPLACE "-.*" "" os "${SCFA_HOST}")
 if(NOT EXISTS "${SCFA_ROOT}/cmake/launch/systems/${os}.cmake")

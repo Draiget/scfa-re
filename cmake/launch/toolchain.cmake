@@ -3,6 +3,7 @@
 cmake_minimum_required(VERSION 3.25)
 include("${TOOLCHAIN}")
 get_property(other GLOBAL PROPERTY SCFA_OTHER_THAN_RELEASED)
-if(other)
-  message(STATUS "${other}")
-endif()
+list(REMOVE_DUPLICATES other)
+foreach(line IN LISTS other)
+  message(STATUS "differs: ${line}") # cmake/launch/commands/health.cmake reads it
+endforeach()

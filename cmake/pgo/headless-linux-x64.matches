@@ -18,5 +18,17 @@
 21 src/moho/entity/Shield.cpp
 4 src/moho/net/CLocalClient.cpp
 0 src/remote/wire/PathLane.cpp
+3 src/moho/app/NetDetailsLua.cpp
+18 src/moho/render/d3d/CD3DEffectTechnique.cpp
+0 src/moho/render/SimpleRenderWorldView.cpp
+0 src/moho/render/lights/LightGrid.cpp
+0 src/moho/render/ID3DVertexStream.cpp
+1 src/moho/ui/EMauiScrollAxisTypeInfo.cpp
+5 src/moho/render/FrameLimiter.cpp
+1 src/moho/ui/UiTransitionLua.cpp
+1 src/moho/ui/CMauiHistogramTypeInfo.cpp
+6 src/moho/net/LauncherLink.cpp
+13 src/moho/app/OutsideLaunch.cpp
+1 src/scfa/gal/ContextInterfaces.cpp
 86 src/headless/ReplayRunner.cpp
 12 src/online/FafServerSession.cpp

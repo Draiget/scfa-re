@@ -53,8 +53,9 @@ if(NOT CMAKE_OSX_SYSROOT)
 endif()
 
 execute_process(COMMAND "${_scfa_clangxx}" --version OUTPUT_VARIABLE _scfa_clang_banner OUTPUT_STRIP_TRAILING_WHITESPACE)
-string(REGEX MATCH "Apple clang version ([0-9]+\\.[0-9]+\\.[0-9]+)" _scfa_clang_match "${_scfa_clang_banner}")
-scfa_at_least(MACOS clang "${CMAKE_MATCH_1}" "Apple clang"
+string(REGEX MATCH "Apple clang version .*" _scfa_clang_banner "${_scfa_clang_banner}") # LLVM's own has other numbers
+scfa_clang_version(_scfa_clang_version "${_scfa_clang_banner}")
+scfa_at_least(MACOS clang "${_scfa_clang_version}" "Apple clang"
   "the newest Xcode, from the App Store or beside yours from https://xcodereleases.com")
 
 foreach(_kind EXE SHARED MODULE)

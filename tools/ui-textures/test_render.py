@@ -525,9 +525,25 @@ class Needs(unittest.TestCase):
         with (
             mock.patch.object(sys, 'version_info', (3, 8, 20)),
             mock.patch.object(sys, 'argv', [build, '--check']),
-            self.assertRaisesRegex(SystemExit, r'^Python 3\.9 is missing, this is 3\.8$'),
+            self.assertRaisesRegex(SystemExit, r'^Python 3\.9 or newer is missing, this is 3\.8$'),
         ):
             runpy.run_path(build, run_name='__main__')
+
+    def test_what_draws_is_named_when_it_is_too_old(self):
+        build = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'build.py')
+        for module, version, answer in (
+            ('PIL', '9.5.0', r'^Pillow [0-9.]+ or newer is missing, this is 9\.5\.0$'),
+            ('numpy', '1.21.6', r'^NumPy [0-9.]+ or newer is missing, this is 1\.21\.6$'),
+        ):
+            newest = {name: types.SimpleNamespace(__version__='99.0') for name in ('numpy', 'PIL')}
+            newest[module] = types.SimpleNamespace(__version__=version)
+            with (
+                self.subTest(module=module),
+                mock.patch.dict(sys.modules, newest),
+                mock.patch.object(sys, 'argv', [build, '--check']),
+                self.assertRaisesRegex(SystemExit, answer),
+            ):
+                runpy.run_path(build, run_name='__main__')
 
 
 if __name__ == '__main__':
