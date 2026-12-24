@@ -2,8 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/ui/UiPrivate.h"
 
+#include <cstdint>
 #include <mutex>
+#include <string>
 
+#include "moho/misc/FileWaitHandleSet.h"
 #include "moho/ui/UiMapPreviewCache.h"
 
 namespace
@@ -14,6 +17,20 @@ namespace
 
   std::mutex sPreviewCacheMutex;
   moho::UiMapPreviewCache<moho::ID3DTextureSheet> sPreviewCache{};
+
+  /** The key of the map file as it is now; empty, which the cache doesn't keep, when it isn't there. */
+  [[nodiscard]] std::string PreviewKey(
+    const char* const mapPath
+  )
+  {
+    moho::SDiskFileInfo info;
+    if (!moho::FILE_GetFileInfo(mapPath, &info, false)) {
+      return {};
+    }
+    const std::uint64_t written =
+      (static_cast<std::uint64_t>(info.mLastWriteTime.dwHighDateTime) << 32U) | info.mLastWriteTime.dwLowDateTime;
+    return moho::UiMapPreviewKey(mapPath, info.mFileSize, written);
+  }
 } // namespace
 
 scfa::RType* moho::CUIMapPreview::sType = nullptr;
@@ -101,9 +118,10 @@ bool moho::CUIMapPreview::SetTextureFromMap(
     ownerToken = device->GetResources();
   }
 
+  const std::string key = ownerToken != nullptr ? PreviewKey(mapPath) : std::string();
   if (ownerToken != nullptr) {
     std::lock_guard<std::mutex> lock(sPreviewCacheMutex);
-    if (std::shared_ptr<ID3DTextureSheet> cached = sPreviewCache.Find(ownerToken, mapPath)) {
+    if (std::shared_ptr<ID3DTextureSheet> cached = sPreviewCache.Find(ownerToken, key)) {
       mTexture = std::move(cached);
       return true;
     }
@@ -116,7 +134,7 @@ bool moho::CUIMapPreview::SetTextureFromMap(
 
   if (mTexture && ownerToken != nullptr) {
     std::lock_guard<std::mutex> lock(sPreviewCacheMutex);
-    sPreviewCache.Put(ownerToken, mapPath, mTexture);
+    sPreviewCache.Put(ownerToken, key, mTexture);
   }
 
   return mTexture.get() != nullptr;

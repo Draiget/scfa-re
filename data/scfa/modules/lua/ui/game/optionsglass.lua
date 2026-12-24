@@ -673,6 +673,9 @@ function Build(panel, dialog, onPlace)
         end
         Clear(layer)
         local g = Geometry()
+        if lastGeom then
+            view.scroll = view.scroll * g.RH / lastGeom.RH -- the same row at the top: a row's height goes with the window's
+        end
         lastGeom = g
         local cx0 = W / 2
         -- Title with its lines (holoTitle)

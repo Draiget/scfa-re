@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <list>
 #include <memory>
 #include <string>
@@ -12,6 +13,19 @@
 
 namespace moho
 {
+  /**
+   * The cache's key for a map file: with its size and write time, so a map that is downloaded or saved again under the
+   * same name gets its new picture.
+   */
+  [[nodiscard]] inline std::string UiMapPreviewKey(
+    const std::string_view mapPath,
+    const std::uint32_t fileSize,
+    const std::uint64_t writeTime
+  )
+  {
+    return std::string(mapPath) + '|' + std::to_string(fileSize) + '|' + std::to_string(writeTime);
+  }
+
   /**
    * Bounded LRU cache for map preview textures keyed by owning device resources and normalized map path.
    */

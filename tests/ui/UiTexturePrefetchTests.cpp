@@ -113,6 +113,20 @@ namespace
 
   TEST(
     UiMapPreviewCache,
+    AMapSavedAgainUnderItsNameHasANewPicture
+  )
+  {
+    moho::UiMapPreviewCache<int> cache(4U);
+    int owner = 0;
+    auto value = std::make_shared<int>(42);
+    cache.Put(&owner, moho::UiMapPreviewKey("/maps/Mine/mine.scmap", 100U, 7U), value);
+    EXPECT_EQ(cache.Find(&owner, moho::UiMapPreviewKey("/maps/mine/mine.scmap", 100U, 7U)), value);
+    EXPECT_EQ(cache.Find(&owner, moho::UiMapPreviewKey("/maps/mine/mine.scmap", 100U, 8U)), nullptr);
+    EXPECT_EQ(cache.Find(&owner, moho::UiMapPreviewKey("/maps/mine/mine.scmap", 101U, 7U)), nullptr);
+  }
+
+  TEST(
+    UiMapPreviewCache,
     EvictsLeastRecentlyUsedAndPromotesOnFind
   )
   {
