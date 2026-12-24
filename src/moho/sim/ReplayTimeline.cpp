@@ -77,7 +77,8 @@ namespace moho
     int replay_KeyframeMaxMB = 2048;
     TConVar<int> gTConVar_replay_KeyframeMaxMB(
       "replay_KeyframeMaxMB",
-      "Disk space a replay's keyframes may take, compressed, in replay_keyframes (docs/REPLAY_VIEWER.md). Past it, "
+      "Disk space a replay's keyframes may take, compressed, in replay_keyframes (docs/playing/REPLAY_VIEWER.md). Past "
+      "it, "
       "every "
       "second "
       "one of the older half goes, oldest first.",

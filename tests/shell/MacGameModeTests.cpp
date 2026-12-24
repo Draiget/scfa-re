@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // What macOS needs to turn Game Mode on for the client: the built client is an app bundle that declares itself a
 // game, and full screen covers the display. The rule and its measurements:
-// https://github.com/Draiget/scfa-re/blob/master/docs/DISPLAY.md#game-mode-on-macos
+// https://github.com/Draiget/scfa-re/blob/master/docs/playing/DISPLAY.md#game-mode-on-macos
 
 #include <gtest/gtest.h>
 
