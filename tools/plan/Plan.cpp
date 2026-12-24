@@ -462,6 +462,23 @@ namespace scfa::plan
           }
         }
       }
+      // A program that plays recorded games and that this graph does not have: nothing then says whether the change
+      // reaches it, and "no" would be a guess.
+      for (const auto& [part, target] : graph.products) {
+        if (
+          std::ranges::find(request.policy.replayPrograms, part) != request.policy.replayPrograms.end() &&
+          !programs.contains(target)
+        ) {
+          plan.state = "everything";
+          plan.reasons.push_back(
+            "the graph has no program " + target + ", which plays recorded games as the part " + part
+          );
+        }
+      }
+      if (plan.state != "planned") {
+        plan.notes.clear();
+        return plan;
+      }
       for (const auto& [part, target] : graph.products) {
         const auto found = programs.find(target);
         if (found != programs.end() && walk.Has(found->second)) {

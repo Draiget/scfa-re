@@ -1268,6 +1268,52 @@ namespace
 
   TEST(
     Plan,
+    AProgramThatIsLinkedUnderItsTargetsNameIsFound
+  )
+  {
+    // As Linux builds it: the program is `server` in the build's top folder, and no other statement names it.
+    Build build = Engine();
+    const auto replace = [&](const std::string& what, const std::string& with) {
+      for (std::size_t at = build.statements.find(what); at != std::string::npos;
+           at = build.statements.find(what, at + with.size())) {
+        build.statements.replace(at, what.size(), with);
+      }
+    };
+    replace("build server: phony src/server_x64.exe\n", "");
+    replace("src/server_x64.exe", "server");
+    Request request;
+    request.changes = {{'M', "src/server/RestListener.cpp"}};
+    request.snapshots.push_back({GraphOf(build), {}});
+    request.existing.replay = "none";
+    const Answer plan = PlanOf(request);
+    EXPECT_EQ(plan.Configuration().String("state"), "planned");
+    EXPECT_EQ(plan.Programs(), Set{"server"});
+    EXPECT_EQ(plan.Replay(), "core");
+  }
+
+  TEST(
+    Plan,
+    AGraphWithoutAProgramThatPlaysRecordedGamesAsksForEverything
+  )
+  {
+    // The table of the commands names a program for the part, and the build has none of that name.
+    Build build = Engine();
+    for (std::size_t at = build.statements.find("build headless: phony "); at != std::string::npos;) {
+      build.statements.replace(at, 14, "build headles_:");
+      break;
+    }
+    Request request;
+    request.changes = {{'M', "src/moho/mesh/MeshAutoLod.cpp"}};
+    request.snapshots.push_back({GraphOf(build), {}});
+    request.existing.replay = "none";
+    const Answer plan = PlanOf(request);
+    EXPECT_EQ(plan.Configuration().String("state"), "everything");
+    EXPECT_NE(plan.Configuration().Get("reasons")->items[0].text.find("no program headless"), std::string::npos);
+    EXPECT_EQ(plan.Replay(), "core");
+  }
+
+  TEST(
+    Plan,
     ATieThatFitsNoFileOfTheCheckoutAsksForEverything
   )
   {

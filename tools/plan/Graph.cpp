@@ -1049,18 +1049,21 @@ namespace scfa::plan
   )
   {
     std::map<int, std::vector<std::string>> names;
+    const auto isName = [](const std::string& node) {
+      return node.starts_with("@build/") && node.find('/', 7) == std::string::npos &&
+        node.find('.', 7) == std::string::npos;
+    };
     for (const Edge& edge : graph.edges) {
-      if (edge.rule != "phony" || edge.outputs.size() != 1 || edge.inputs.size() != 1) {
+      if (edge.outputs.size() != 1) {
         continue;
       }
-      const std::string& alias = graph.nodes[edge.outputs.front()];
-      if (
-        !alias.starts_with("@build/") || alias.find('/', 7) != std::string::npos ||
-        alias.find('.', 7) != std::string::npos
-      ) {
-        continue;
+      const std::string& name = graph.nodes[edge.outputs.front()];
+      if (edge.rule == "phony" && edge.inputs.size() == 1 && isName(name)) {
+        names[edge.inputs.front()].push_back(name.substr(7));
+      } else if (edge.rule.find("_LINKER__") != std::string::npos && isName(name)) {
+        // A program in the build's top folder whose file has the target's name: there is no other name for it.
+        names[edge.outputs.front()].push_back(name.substr(7));
       }
-      names[edge.inputs.front()].push_back(alias.substr(7));
     }
     return names;
   }
