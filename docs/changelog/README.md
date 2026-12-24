@@ -12,6 +12,8 @@ What changed in each release, newest first. Every entry has a type:
 | <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> | something that was broken and works now |
 | <img src="badges/removed.svg" alt="Removed" height="18" align="absmiddle"> | something the game no longer has |
 
+The mark <img src="badges/commit.svg" alt="commit" height="14" align="absmiddle"> after an entry opens the commit that made the change. An entry that sums up several commits lists their hashes instead, and one without a mark is in the release's list of every commit, linked at the top of its page.
+
 The data behind each page is in [data/](data/), one JSON file per version: programs and agents read those.
 
 | Version | Date | New | Changed | Faster | Fixed | Removed | Highlights |

@@ -14,15 +14,24 @@
         },
         {
           "type": "new",
-          "text": "The app updates itself from a release: tap the update's notice and confirm Android's dialog."
+          "text": "The app updates itself from a release: tap the update's notice and confirm Android's dialog.",
+          "commits": [
+            "715fed232"
+          ]
         },
         {
           "type": "new",
-          "text": "The launcher, the lobby, the options in a match and the save, load and score screens fit a phone's screen and are made for fingers; Back closes the dialog on top first. In a match the panels are a third smaller, and a campaign's speaker no longer covers buttons."
+          "text": "The launcher, the lobby, the options in a match and the save, load and score screens fit a phone's screen and are made for fingers; Back closes the dialog on top first. In a match the panels are a third smaller, and a campaign's speaker no longer covers buttons.",
+          "commits": [
+            "4b61f3f39"
+          ]
         },
         {
           "type": "new",
-          "text": "FAF's keyboard shortcuts are buttons on a touch screen: Keys at the left opens the list, a tap runs one, and holding one puts it on the screen as a button of its own."
+          "text": "FAF's keyboard shortcuts are buttons on a touch screen: Keys at the left opens the list, a tap runs one, and holding one puts it on the screen as a button of its own.",
+          "commits": [
+            "1f8b5e46d"
+          ]
         },
         {
           "type": "new",
@@ -30,7 +39,10 @@
         },
         {
           "type": "new",
-          "text": "A phone or tablet starts on settings that suit it (60 frames a second, a 3D picture sized to the screen, a still launcher), and the game starts on Vulkan 1.1 and 1.2 drivers too."
+          "text": "A phone or tablet starts on settings that suit it (60 frames a second, a 3D picture sized to the screen, a still launcher), and the game starts on Vulkan 1.1 and 1.2 drivers too.",
+          "commits": [
+            "614b66667"
+          ]
         },
         {
           "type": "changed",
@@ -38,7 +50,10 @@
         },
         {
           "type": "new",
-          "text": "The launcher can sign in to FAF's lobby, and Share log says where the game crashed and how its last runs ended."
+          "text": "The launcher can sign in to FAF's lobby, and Share log says where the game crashed and how its last runs ended.",
+          "commits": [
+            "8e99d4a6e"
+          ]
         }
       ]
     },
@@ -51,7 +66,10 @@
         },
         {
           "type": "fixed",
-          "text": "A mission's speaker window closes when its film can't play on, instead of staying open with a frozen picture."
+          "text": "A mission's speaker window closes when its film can't play on, instead of staying open with a frozen picture.",
+          "commits": [
+            "17a7aff01"
+          ]
         },
         {
           "type": "fixed",
@@ -72,7 +90,10 @@
         },
         {
           "type": "new",
-          "text": "After a player drops, the others can restore the game without them; the dropped player's army stays and does nothing."
+          "text": "After a player drops, the others can restore the game without them; the dropped player's army stays and does nothing.",
+          "commits": [
+            "8daa500af"
+          ]
         },
         {
           "type": "new",
@@ -89,7 +110,10 @@
       "entries": [
         {
           "type": "new",
-          "text": "**New lobby option Instant Assist:** engineers already in build range of a factory or structure they assist start at once instead of walking up to it first. Every player needs this build or newer; the lobby names anyone who doesn't have it."
+          "text": "**New lobby option Instant Assist:** engineers already in build range of a factory or structure they assist start at once instead of walking up to it first. Every player needs this build or newer; the lobby names anyone who doesn't have it.",
+          "commits": [
+            "1bb7cc73c"
+          ]
         },
         {
           "type": "changed",
@@ -97,11 +121,17 @@
         },
         {
           "type": "new",
-          "text": "A quick click or a trackpad tap on a build menu item picks the structure for placing."
+          "text": "A quick click or a trackpad tap on a build menu item picks the structure for placing.",
+          "commits": [
+            "c06fcafdf"
+          ]
         },
         {
           "type": "fixed",
-          "text": "The camera no longer jumps back to its old tilt at the end of a smooth camera move."
+          "text": "The camera no longer jumps back to its old tilt at the end of a smooth camera move.",
+          "commits": [
+            "2612189b5"
+          ]
         }
       ]
     },
@@ -114,7 +144,10 @@
         },
         {
           "type": "fixed",
-          "text": "Long games no longer crash now and then in pathfinding, when a map area with many separate openings along its edges was worked out."
+          "text": "Long games no longer crash now and then in pathfinding, when a map area with many separate openings along its edges was worked out.",
+          "commits": [
+            "7ac997d60"
+          ]
         },
         {
           "type": "fixed",
@@ -122,7 +155,10 @@
         },
         {
           "type": "fixed",
-          "text": "Long multiplayer matches no longer run out of memory."
+          "text": "Long multiplayer matches no longer run out of memory.",
+          "commits": [
+            "51dd069de"
+          ]
         },
         {
           "type": "fixed",
@@ -139,7 +175,10 @@
         },
         {
           "type": "new",
-          "text": "The launcher and lobby can be made bigger, with larger text, while the in-game interface keeps its own size. Changing UI Scale during a match no longer hides the orders panel."
+          "text": "The launcher and lobby can be made bigger, with larger text, while the in-game interface keeps its own size. Changing UI Scale during a match no longer hides the orders panel.",
+          "commits": [
+            "09aaa4f07"
+          ]
         },
         {
           "type": "new",
@@ -147,11 +186,17 @@
         },
         {
           "type": "changed",
-          "text": "The in-game options window can be moved and resized, and no longer darkens the game behind it."
+          "text": "The in-game options window can be moved and resized, and no longer darkens the game behind it.",
+          "commits": [
+            "901d86b97"
+          ]
         },
         {
           "type": "new",
-          "text": "On touch screens the game can be played with fingers, either as a mouse or with the new Griff touch controls."
+          "text": "On touch screens the game can be played with fingers, either as a mouse or with the new Griff touch controls.",
+          "commits": [
+            "0440b0f1f"
+          ]
         }
       ]
     },
@@ -160,7 +205,10 @@
       "entries": [
         {
           "type": "new",
-          "text": "**A new slim timeline bar:** commanders lost and experimentals are marked on it, and resting the mouse on it or clicking Events opens a view with a lane per player, who took each commander, and each team's army value."
+          "text": "**A new slim timeline bar:** commanders lost and experimentals are marked on it, and resting the mouse on it or clicking Events opens a view with a lane per player, who took each commander, and each team's army value.",
+          "commits": [
+            "d217387bb"
+          ]
         },
         {
           "type": "changed",
@@ -168,11 +216,17 @@
         },
         {
           "type": "fixed",
-          "text": "Games played with this engine get their replay saved in FAF's replay vault, and searching the vault by player name works again, with filters for title, host, map author, mod, leaderboard, faction, victory, rating, length, map size, reviews, period and sort order."
+          "text": "Games played with this engine get their replay saved in FAF's replay vault, and searching the vault by player name works again, with filters for title, host, map author, mod, leaderboard, faction, victory, rating, length, map size, reviews, period and sort order.",
+          "commits": [
+            "6ee7e5da5"
+          ]
         },
         {
           "type": "new",
-          "text": "End Replay in the game menu ends the replay and shows the score screen."
+          "text": "End Replay in the game menu ends the replay and shows the score screen.",
+          "commits": [
+            "ecb2770f3"
+          ]
         }
       ]
     },
@@ -181,7 +235,10 @@
       "entries": [
         {
           "type": "new",
-          "text": "The account menu has Sign out of FAF and Use another FAF account."
+          "text": "The account menu has Sign out of FAF and Use another FAF account.",
+          "commits": [
+            "cf604c1a2"
+          ]
         },
         {
           "type": "new",
@@ -189,7 +246,10 @@
         },
         {
           "type": "new",
-          "text": "Hosting, joining and matchmaking first make sure your game files are FAF's latest, and say why when FAF has released a game version this engine doesn't support yet. Matchmaking downloads the queue's maps before searching."
+          "text": "Hosting, joining and matchmaking first make sure your game files are FAF's latest, and say why when FAF has released a game version this engine doesn't support yet. Matchmaking downloads the queue's maps before searching.",
+          "commits": [
+            "3b4b8c402"
+          ]
         },
         {
           "type": "new",
@@ -197,19 +257,31 @@
         },
         {
           "type": "new",
-          "text": "While you work in another window, Windows notifications tell you about match invitations, party and friend requests and messages; Menu Settings chooses which."
+          "text": "While you work in another window, Windows notifications tell you about match invitations, party and friend requests and messages; Menu Settings chooses which.",
+          "commits": [
+            "70514f0cc"
+          ]
         },
         {
           "type": "new",
-          "text": "The Mods page shows each mod's picture and filters installed mods to UI or Sim mods."
+          "text": "The Mods page shows each mod's picture and filters installed mods to UI or Sim mods.",
+          "commits": [
+            "33deed6ee"
+          ]
         },
         {
           "type": "fixed",
-          "text": "On Linux and macOS, Log in opens FAF's sign-in page in the browser and the saved login is kept. Settings changed before the December update are restored."
+          "text": "On Linux and macOS, Log in opens FAF's sign-in page in the browser and the saved login is kept. Settings changed before the December update are restored.",
+          "commits": [
+            "d00d70be1"
+          ]
         },
         {
           "type": "changed",
-          "text": "Started from the FAF client, the game sends no crash or desync reports unless you opted in, and its crash window no longer offers to send them. Otherwise, after a crash you can choose Send report, and reports show [redact] instead of your game tokens."
+          "text": "Started from the FAF client, the game sends no crash or desync reports unless you opted in, and its crash window no longer offers to send them. Otherwise, after a crash you can choose Send report, and reports show [redact] instead of your game tokens.",
+          "commits": [
+            "00102b9ee"
+          ]
         }
       ]
     },
@@ -218,7 +290,10 @@
       "entries": [
         {
           "type": "changed",
-          "text": "**New installs start on the Balanced preset, close to the original look;** Options > Video > Visual preset > Enhanced turns every graphics addition on, and the new settings are grouped under Advanced."
+          "text": "**New installs start on the Balanced preset, close to the original look;** Options > Video > Visual preset > Enhanced turns every graphics addition on, and the new settings are grouped under Advanced.",
+          "commits": [
+            "7ab2cad2d"
+          ]
         },
         {
           "type": "fixed",
@@ -230,7 +305,10 @@
         },
         {
           "type": "changed",
-          "text": "On laptops with two graphics chips, Direct3D 11 and 12 start on the faster one."
+          "text": "On laptops with two graphics chips, Direct3D 11 and 12 start on the faster one.",
+          "commits": [
+            "43fe5799f"
+          ]
         },
         {
           "type": "new",
@@ -247,7 +325,10 @@
         },
         {
           "type": "faster",
-          "text": "The launcher's background battle uses about half as much graphics card power."
+          "text": "The launcher's background battle uses about half as much graphics card power.",
+          "commits": [
+            "8e4e62e70"
+          ]
         }
       ]
     },
@@ -260,7 +341,10 @@
         },
         {
           "type": "fixed",
-          "text": "Your units answer orders at once, walk with their legs moving, and the server's corrections are smoothed out instead of making them jump."
+          "text": "Your units answer orders at once, walk with their legs moving, and the server's corrections are smoothed out instead of making them jump.",
+          "commits": [
+            "d5a76b694"
+          ]
         },
         {
           "type": "new",
@@ -273,7 +357,10 @@
       "entries": [
         {
           "type": "fixed",
-          "text": "Games on a local network or a lobby server without relay servers no longer fail to connect a player after a first timeout."
+          "text": "Games on a local network or a lobby server without relay servers no longer fail to connect a player after a first timeout.",
+          "commits": [
+            "927b82d61"
+          ]
         },
         {
           "type": "fixed",
@@ -281,15 +368,24 @@
         },
         {
           "type": "fixed",
-          "text": "On Linux and Android the game no longer runs all its threads on one CPU core."
+          "text": "On Linux and Android the game no longer runs all its threads on one CPU core.",
+          "commits": [
+            "b6c76b5c5"
+          ]
         },
         {
           "type": "fixed",
-          "text": "A game started while the window is minimized no longer waits for the window to come back."
+          "text": "A game started while the window is minimized no longer waits for the window to come back.",
+          "commits": [
+            "9c26db394"
+          ]
         },
         {
           "type": "changed",
-          "text": "After a battle the music fades back in."
+          "text": "After a battle the music fades back in.",
+          "commits": [
+            "72a048033"
+          ]
         }
       ]
     }

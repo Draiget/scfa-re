@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <limits>
 #include <memory>
 #include <vector>
@@ -505,6 +506,10 @@ namespace moho
     if (const float leastWidth = griff::lasso::gLeastWidth.load(); leastWidth > 0) {
       mLine = std::make_unique<griff::lasso::Line>(leastWidth);
       mLine->Add(mX0, mY0);
+      if (const moho::math::Vector3f start = mCam->CameraScreenToSurface({mX0, mY0}); IsValidVector3f(start)) {
+        mPlaces.push_back(start);
+        mSeenBy = mCam->CameraGetView().viewProjection;
+      }
     }
   }
 
@@ -517,6 +522,34 @@ namespace moho
     sSelectionBrackets.Clear();
   }
 
+  void SelectionDragger2D::FollowCamera()
+  {
+    // A press that is still a click stays on the glass: under a camera that moves it would become a drag.
+    if (mPlaces.empty() || !HasActiveSelectionDrag()) {
+      return;
+    }
+    const GeomCamera3& view = mCam->CameraGetView();
+    if (std::memcmp(&view.viewProjection, &mSeenBy, sizeof(mSeenBy)) == 0) {
+      return;
+    }
+    mSeenBy = view.viewProjection;
+    const auto distance = [&view](const moho::math::Vector3f& place) {
+      const scfa::gal::Matrix& seen = view.viewProjection;
+      return (seen.r[0].w * place.x) + (seen.r[1].w * place.y) + (seen.r[2].w * place.z) + seen.r[3].w;
+    };
+    // The finger's last place, which was on the screen a frame ago.
+    const moho::math::Vector3f last = mPlaces.back();
+    const float lastDistance = distance(last);
+    mLine->Clear();
+    for (const moho::math::Vector3f& place : mPlaces) {
+      const float part = griff::lasso::SeenPart(lastDistance, distance(place));
+      const moho::math::Vector2f screen = view.Project(last + ((place - last) * part));
+      mLine->Add(screen.x, screen.y);
+    }
+    mX0 = mLine->Points().front().x;
+    mY0 = mLine->Points().front().y;
+  }
+
   /**
    * Stores the event's cursor position as the drag-end corner, latches `mStretch` once the straight-line drag distance
    * passes the click threshold.
@@ -525,10 +558,16 @@ namespace moho
     const SMauiEventData* const eventData
   )
   {
+    FollowCamera();
     mX1 = eventData->mMousePos.x;
     mY1 = eventData->mMousePos.y;
     if (mLine != nullptr) {
       mLine->Add(mX1, mY1);
+    }
+    if (!mPlaces.empty()) {
+      if (const moho::math::Vector3f place = mCam->CameraScreenToSurface({mX1, mY1}); IsValidVector3f(place)) {
+        mPlaces.push_back(place);
+      }
     }
 
     const float dragX = mX0 - mX1;
@@ -559,6 +598,7 @@ namespace moho
     if (!HasActiveSelectionDrag()) {
       return;
     }
+    FollowCamera();
     if (const griff::lasso::Line* const lasso = Lasso(); lasso != nullptr) {
       DrawLasso(*batcher, *lasso);
       return;
