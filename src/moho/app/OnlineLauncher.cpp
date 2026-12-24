@@ -33,6 +33,7 @@
 #include "scfa/core/diagnostics/BuildInfo.h"
 #include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
+#include "moho/app/KeptReplays.h"
 #include "moho/app/LauncherPaths.h"
 #include "moho/app/NetworkTray.h"
 #include "moho/audio/AudioEngine.h"
@@ -237,6 +238,17 @@ namespace
       gServerName = scfa::update::ReadServerChoice(DataFolder());
     }
     return scfa::update::FafServerNamed(gServerName);
+  }
+
+  /**
+   * Whether the lobby is FAF's main one, whose games the player keeps a copy of. FAF's test server and a test's
+   * stand-in number their games on their own: the Replays page would show another game's players and result beside such
+   * a copy.
+   */
+  bool OnFafMainLobby()
+  {
+    return std::string_view(CurrentServer().name) == "main" && TestSetting(SCFA_ENV("ONLINE_WS")).empty() &&
+      TestSetting(SCFA_ENV("ONLINE_USER_SERVICE")).empty();
   }
 
   /** The account a server's kept sign-in is for; empty when it keeps none (never signed in, signed out, refused). */
@@ -1208,6 +1220,23 @@ namespace
     relaySettings.userServiceUrl = GameLobbySettings().userServiceUrl; // the chosen server's
     s.relay = std::make_unique<ReplayRelay>(relaySettings);
     s.relay->SetLog(LogLine);
+    if (OnFafMainLobby()) {
+      moho::kept::Game match;
+      match.uid = s.launch.uid;
+      match.login = s.haveMe ? s.me.login : s.auth.UserName();
+      match.featuredMod = s.launch.featuredMod;
+      s.relay->SetKeep([watched = s.lobby.Watch(s.launch.uid),
+                        folder = moho::NativeFolder(moho::USER_GetReplayDir().c_str()) / "FAF",
+                        match](const std::string_view recording, const bool whole) {
+        moho::kept::Game game = match;
+        game.whole = whole;
+        game.listed = watched->Get();
+        const auto file = moho::kept::Keep(folder, game, recording);
+        const std::string what = file ? ": its replay is " + moho::PathToUtf8(*file)
+                                      : ": its replay wasn't kept on this computer: " + file.error();
+        LogLine(("match " + game.uid + what).c_str());
+      });
+    }
     const auto replayPort = s.relay->Listen();
     if (replayPort) {
       s.relay->Start(s.Tokens());

@@ -59,6 +59,8 @@ namespace
   using namespace scfa::online;
   using moho::fetched::StreamFailure;
   using moho::fetched::Unwritable;
+  using moho::fetched::WriteWhole;
+  using scfa::online::MapFolderOf;
 
   void LogLine(
     const std::string& line
@@ -119,33 +121,6 @@ namespace
     in.read(bytes.data(), static_cast<std::streamsize>(limit));
     bytes.resize(static_cast<std::size_t>(in.gcount()));
     return bytes;
-  }
-
-  /** Writes `bytes` beside `path` and renames it there, so a half-written file is never seen under its name. */
-  std::expected<void, std::string> WriteWhole(
-    const std::filesystem::path& path,
-    const std::string& bytes
-  )
-  {
-    std::error_code error;
-    std::filesystem::create_directories(path.parent_path(), error);
-    std::filesystem::path part = path;
-    part += ".part";
-    {
-      std::ofstream out(part, std::ios::binary | std::ios::trunc);
-      out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-      if (!out) {
-        const std::string why = StreamFailure();
-        return std::unexpected(Unwritable(part, why));
-      }
-    }
-    std::filesystem::rename(part, path, error);
-    if (error) {
-      const std::string why = error.message(); // before the cleanup below can change it
-      std::filesystem::remove(part, error);
-      return std::unexpected(Unwritable(path, why));
-    }
-    return {};
   }
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -573,19 +548,6 @@ namespace
     }
     ListFolder(L, DownloadsFolder(), "downloads", 0, index);
     return 1;
-  }
-
-  /** The map folder of a scenario path (/maps/<folder>/...), or the text as it is. */
-  std::string MapFolderOf(
-    const std::string& path
-  )
-  {
-    const std::string lower = Lower(path);
-    if (lower.rfind("/maps/", 0) == 0) {
-      const std::size_t end = lower.find('/', 6);
-      return lower.substr(6, end == std::string::npos ? std::string::npos : end - 6);
-    }
-    return lower;
   }
 
   /**
