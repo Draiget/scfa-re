@@ -150,7 +150,7 @@ list(APPEND _scfa_x87_inputs
   # (cmake/launch) can stop the workflow and not change its programs.
   "${PROJECT_SOURCE_DIR}/cmake/launch/checks/x87-reference.cmake"
   "${PROJECT_SOURCE_DIR}/cmake/launch/commands/check.cmake"
-  "${PROJECT_SOURCE_DIR}/.github/actions/android-build/**"
+  "${PROJECT_SOURCE_DIR}/.github/actions/**"
   "${PROJECT_SOURCE_DIR}/cmake/ScfaSettings.cmake"
   "${PROJECT_SOURCE_DIR}/cmake/ScfaApplySettings.cmake"
   # What every configured build reads (tests/launch/ActionsCacheRules.cpp, WhatABuildReadsIsInItsFilter). After such a
