@@ -85,6 +85,36 @@ local function ReportView()
     Griff_Box(0, 0, 0, 0, 0, 0, 0, view.Left(), view.Top(), view.Right(), view.Bottom())
 end
 
+--- What a unit takes on the view, in its pixels, where one of the world's lengths takes `scale` of them: the place it
+--- stands at, and the left, top, right and bottom of its box. A tall one, such as an experimental on legs, stands far
+--- above its feet, and leans away from the view's middle there. Some buildings are drawn far taller than what a shot
+--- hits of them: a UEF land factory is 4.5 high, and 0.6 of that is hit.
+function Extent(view, unit, scale)
+    local position = unit:GetPosition()
+    local place = view:Project(position)
+    local x, y = place[1], place[2]
+    local blueprint = unit:GetBlueprint()
+    local wide = 0.5 * math.max(blueprint.SizeX or 1, blueprint.SizeZ or 1)
+    local tall = blueprint.SizeY or 1
+    local half = math.max(wide, 0.5 * tall) * scale
+    local left, top, right, bottom = x - half, y - half, x + half, y + half
+    local height = math.max((blueprint.CollisionOffsetY or 0) + tall, (blueprint.Physics or {}).MeshExtentsY or 0)
+    if height * scale > half then
+        local head = view:Project(Vector(position[1], position[2] + height, position[3]))
+        -- A head behind the camera projects below the feet; so does one in front of it, low on the screen of a camera
+        -- that looks steeply down. Behind it is only one as tall there as most of the view, at the closest zoom; measured
+        -- at its own place, as `scale` may be that of a unit further away.
+        if head[2] > y and height * PixelsPerLength(view, position) > 0.5 * (view.Bottom() - view.Top()) then
+            -- The body goes on past the view's top.
+            top = math.min(top, 0)
+        else
+            left, right = math.min(left, head[1] - wide * scale), math.max(right, head[1] + wide * scale)
+            top, bottom = math.min(top, head[2]), math.max(bottom, head[2])
+        end
+    end
+    return x, y, left, top, right, bottom
+end
+
 --- The selection's units on the screen, in the picture's pixels: their middle and the box they take, with their sizes
 --- (a factory is large on the screen), and the map's view again; with nothing selected the view's own report stands.
 local function Report()
@@ -100,16 +130,13 @@ local function Report()
     local sumX, sumY, sampled = 0, 0, 0
     local minX, minY, maxX, maxY = 1e9, 1e9, -1e9, -1e9
     for at = 1, count, math.ceil(count / SampledUnits) do
-        local unit = units[at]
-        local place = view:Project(unit:GetPosition())
-        local x, y = place[1] + left, place[2] + top
-        local blueprint = unit:GetBlueprint()
-        local half = 0.5 * scale * math.max(blueprint.SizeX or 1, blueprint.SizeY or 1, blueprint.SizeZ or 1)
+        local x, y, unitLeft, unitTop, unitRight, unitBottom = Extent(view, units[at], scale)
         sumX, sumY, sampled = sumX + x, sumY + y, sampled + 1
-        minX, maxX = math.min(minX, x - half), math.max(maxX, x + half)
-        minY, maxY = math.min(minY, y - half), math.max(maxY, y + half)
+        minX, maxX = math.min(minX, unitLeft), math.max(maxX, unitRight)
+        minY, maxY = math.min(minY, unitTop), math.max(maxY, unitBottom)
     end
-    Griff_Box(count, sumX / sampled, sumY / sampled, minX, minY, maxX, maxY, left, top, right, bottom)
+    Griff_Box(count, left + sumX / sampled, top + sumY / sampled, left + minX, top + minY, left + maxX, top + maxY, left,
+        top, right, bottom)
 end
 
 -- --- The camera ------------------------------------------------------------------------------------------------------
