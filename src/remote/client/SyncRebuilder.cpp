@@ -35,6 +35,7 @@
 #include "moho/animation/CAniSkel.h"
 #include "moho/resource/RScaResource.h"
 #include "legacy/thread/Mutex.h"
+#include "remote/wire/WireFloat.h"
 
 // Added in our engine implementation, server mode: see SyncRebuilder.h.
 
@@ -349,10 +350,11 @@ namespace scfa::remote::client
           continue;
         }
         item->mValue = fa::string(text->c_str());
-      } else if (stat.realtime) {
-        item->mRealtimeValueBits = static_cast<std::int32_t>(stat.bits);
       } else {
-        item->mPrimaryValueBits = static_cast<std::int32_t>(stat.bits);
+        const auto bits = stat.type == wire::SUnitStat::kFloat
+          ? std::bit_cast<std::int32_t>(wire::FloatFromWire(stat.bits))
+          : static_cast<std::int32_t>(stat.bits);
+        (stat.realtime ? item->mRealtimeValueBits : item->mPrimaryValueBits) = bits;
       }
       ++mStats.statsApplied;
     }

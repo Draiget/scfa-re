@@ -23,6 +23,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaDebugLibTests.cpp
   LuaObjectApiTests.cpp
   LuaSerializeTests.cpp
+  LuaKeyframeTests.cpp
   LuaGcTests.cpp
   LuaGcIncrementalTests.cpp
   LuaLauncherIconsTests.cpp
@@ -56,6 +57,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLobbyEntryTests.cpp
   LuaLobbySeatTests.cpp
   LuaLobbyKickTests.cpp
+  LuaLobbyReloadTests.cpp
   LuaOptionsAdvancedTests.cpp
   LuaOptionsDeviceClassTests.cpp
   LuaPrefsMoveTests.cpp
@@ -63,6 +65,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLobbyOrderCheckTests.cpp
   LuaLobbyWindowedTests.cpp
   LuaBuildModeHookTests.cpp
+  LuaNanSignTests.cpp
   LuaGriffHudTests.cpp
   LuaGriffCameraTests.cpp
   LuaGriffDraftTests.cpp

@@ -33,6 +33,16 @@ set_target_properties(scfa_command_line_quote_tests PROPERTIES FOLDER "Tests/Pla
 add_test(NAME command_line_quote COMMAND scfa_command_line_quote_tests)
 set_tests_properties(command_line_quote PROPERTIES LABELS "Platform")
 
+# The bits of a NaN are a PC's on every machine (src/platform/NanSign.h, issue #978), and nothing in the engine goes
+# round that; Linux, macOS and Android run the same file (cmake/ScfaPosix.cmake).
+add_executable(scfa_nan_sign_tests EXCLUDE_FROM_ALL platform/NanSignTests.cpp)
+target_include_directories(scfa_nan_sign_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_nan_sign_tests PRIVATE gtest_main)
+target_compile_definitions(scfa_nan_sign_tests PRIVATE "SCFA_NAN_SIGN_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")
+set_target_properties(scfa_nan_sign_tests PROPERTIES FOLDER "Tests/Platform")
+add_test(NAME nan_sign COMMAND scfa_nan_sign_tests)
+set_tests_properties(nan_sign PROPERTIES LABELS "Platform")
+
 # platform::net (issue #259): loopback sockets and the socket events the lockstep transport
 # waits on; Linux runs the same file on NetPosix.cpp (cmake/ScfaPosix.cmake).
 add_executable(scfa_platform_net_tests EXCLUDE_FROM_ALL net/PlatformNetTests.cpp)
@@ -1329,6 +1339,8 @@ if(SCFA_PLATFORM_WINDOWS)
 endif()
 # The rules of the launch commands and of the caches.
 add_subdirectory(launch)
+# The planner of `scfa check --plan`.
+add_subdirectory(plan)
 
 # The UI's own pictures (moho/ui/UiArt.cpp, the in-game launcher): icons from SVG elements, rounded boxes, the PNG
 # bytes and the table the texture loader reads them from.

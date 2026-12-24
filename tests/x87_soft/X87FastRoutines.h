@@ -111,6 +111,19 @@ namespace x87check
       out = {ToWord(std::apply(kExact, Unpack(in, std::index_sequence_for<Args...>{})))};
     }
 
+    /// The routine as the engine calls it, for operands and a result with the unit's NaNs (platform/NanSign.h).
+    template <R (*kEngine)(Args...) noexcept>
+    static void Engine(
+      const Operands& in,
+      Results& out
+    ) noexcept
+    {
+      const R result = std::apply([](const Args... args) {
+        return kEngine(platform::NanFromPc(args)...);
+      }, Unpack(in, std::index_sequence_for<Args...>{}));
+      out = {ToWord(platform::NanToPc(result))};
+    }
+
     static constexpr unsigned Doubles() noexcept
     {
       unsigned mask = 0;
@@ -159,10 +172,17 @@ namespace x87check
     Results& out
   ) noexcept
   {
-    (void)RunSlerp(in, out, [](auto... args) {
+    Operands engine = in;
+    for (std::size_t i = 0; i < kMaxOperands; ++i) {
+      engine[i] = ToWord(platform::NanFromPc(FromWord<float>(in[i])));
+    }
+    (void)RunSlerp(engine, out, [](auto... args) {
       fa::x87::SlerpSphericalBlend(args...);
       return true;
     });
+    for (std::size_t i = 0; i < 4; ++i) {
+      out[i] = ToWord(platform::NanToPc(FromWord<float>(out[i])));
+    }
   }
 
   inline void SlerpExact(
@@ -192,7 +212,7 @@ namespace x87check
     .withoutMargin = &decltype(SignatureOf(&fa::x87::testing::NAME##Exact))::template Fast<&fa::x87::fast::NAME<0>>,   \
     .decidesFarFromMidpoints =                                                                                         \
       &decltype(SignatureOf(&fa::x87::testing::NAME##Exact))::template Fast<&fa::x87::fast::NAME<64>>,                 \
-    .engine = &decltype(SignatureOf(&fa::x87::testing::NAME##Exact))::template Exact<&fa::x87::NAME>,                  \
+    .engine = &decltype(SignatureOf(&fa::x87::testing::NAME##Exact))::template Engine<&fa::x87::NAME>,                 \
     .exact = &decltype(SignatureOf(&fa::x87::testing::NAME##Exact))::template Exact<&fa::x87::testing::NAME##Exact>,   \
     .game = {__VA_ARGS__}, .undecidedPerMillion = BUDGET                                                               \
   }

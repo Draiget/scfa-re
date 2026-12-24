@@ -30,7 +30,22 @@ scfa_build_info(scfa_engine ${SCFA_TARGET_ARCH})
 
 add_executable(scfa_main WIN32)
 set_target_properties(scfa_main PROPERTIES OUTPUT_NAME "${SCFA_OUTPUT_NAME}")
-target_link_libraries(scfa_main PRIVATE scfa_engine)
+if(SCFA_SIM_ALONE)
+  # A build folder for the programs on the simulation alone (scfa_sim below says why): the game is not built in it. No
+  # target of this folder may use scfa_engine as a library then. Where one does, CMake has every program that names
+  # an object of the library wait for all of them.
+  add_custom_target(scfa_no_game
+    COMMAND "${CMAKE_COMMAND}" -E echo
+            "This build folder has SCFA_SIM_ALONE: it builds headless and the server, and not the game. Build the game in a folder without it."
+    COMMAND "${CMAKE_COMMAND}" -E false
+    VERBATIM)
+  add_dependencies(scfa_main scfa_no_game)
+  set_target_properties(scfa_main PROPERTIES EXCLUDE_FROM_ALL ON)
+  # Its sources keep the engine's settings, which the check of the settings reads for every program of a folder.
+  target_link_libraries(scfa_main PRIVATE scfa_sim_settings)
+else()
+  target_link_libraries(scfa_main PRIVATE scfa_engine)
+endif()
 scfa_check_start_order(scfa_main)
 
 # --- Server mode ----------------------------------------------------------------------
@@ -358,6 +373,37 @@ if(NOT _scfa_client_regex STREQUAL "")
   set(_scfa_sim_objects "$<FILTER:${_scfa_sim_objects},EXCLUDE,${_scfa_client_regex}>")
 endif()
 
+# With SCFA_SIM_ALONE the same objects stand here by their paths, in scfa_engine's order. Named through
+# $<TARGET_OBJECTS:scfa_engine>, or in a folder where a target uses scfa_engine as a library (the game does, so that
+# folder does not build it), CMake has every program that links some of them wait for all of the library, the client's
+# objects too. Named as files that the build makes, a program waits for those it links, and each object's own statement
+# says what its compile needs. `scfa check --plan --same <build folder>=<build folder>` compares the two lists, their
+# order and every command.
+if(SCFA_SIM_ALONE)
+  set(_scfa_sim_objects "")
+  set(_scfa_object_dir "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/scfa_engine.dir")
+  get_target_property(_scfa_precompiled scfa_engine PRECOMPILE_HEADERS)
+  if(_scfa_precompiled)
+    list(APPEND _scfa_sim_objects "${_scfa_object_dir}/cmake_pch.cxx.obj") # the precompiled header's object links first
+  endif()
+  get_target_property(_scfa_engine_all scfa_engine SOURCES)
+  foreach(_src IN LISTS _scfa_engine_all)
+    if(_src IN_LIST _scfa_client_sources)
+      continue()
+    endif()
+    # A generator expression first: its end hides the file's ending, and a skipped source would be missing unseen.
+    if(NOT _src MATCHES "\\$<" AND NOT _src MATCHES "\\.(c|cc|cpp|cxx|asm)$")
+      continue()
+    endif()
+    if(IS_ABSOLUTE "${_src}" OR _src MATCHES "\\$<")
+      message(FATAL_ERROR "SCFA_SIM_ALONE: ${_src} is a source of the simulation that is not named from src/, so the "
+        "name of its object is not known here. Name it from src/, or build without SCFA_SIM_ALONE.")
+    endif()
+    list(APPEND _scfa_sim_objects "${_scfa_object_dir}/${_src}.obj")
+  endforeach()
+  set_source_files_properties(${_scfa_sim_objects} PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
+endif()
+
 # scfa_engine's compile settings, without its libraries (as cmake/ScfaPosix.cmake's).
 add_library(scfa_sim_settings INTERFACE)
 target_compile_definitions(scfa_sim_settings INTERFACE
@@ -373,7 +419,9 @@ target_link_libraries(scfa_sim_settings INTERFACE scfa_codegen)
 # before scfa_sim existed: an object library's objects would link first.
 add_library(scfa_sim INTERFACE)
 target_sources(scfa_sim INTERFACE ${_scfa_sim_objects} "${CMAKE_CURRENT_SOURCE_DIR}/scfa/gal/MatrixPortable.cpp")
-add_dependencies(scfa_sim scfa_engine)
+if(NOT SCFA_SIM_ALONE)
+  add_dependencies(scfa_sim scfa_engine)
+endif()
 target_link_libraries(scfa_sim INTERFACE
   scfa_sim_settings
   # The game channel (moho/net/NetGameChannel.cpp) carries connections on the net channel.

@@ -4,6 +4,7 @@
 #include "moho/math/QuaternionMath.h"
 #include "moho/math/Vector3f.h"
 #include "legacy/math/X87Math.h"
+#include "platform/NanSign.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -71,8 +72,8 @@ namespace
   ) noexcept
   {
     constexpr float kAxisTolerance = 0.001f;
-    return std::fabs(lhs.x - rhs.x) <= kAxisTolerance && std::fabs(lhs.y - rhs.y) <= kAxisTolerance &&
-      std::fabs(lhs.z - rhs.z) <= kAxisTolerance;
+    return platform::Abs(lhs.x - rhs.x) <= kAxisTolerance && platform::Abs(lhs.y - rhs.y) <= kAxisTolerance &&
+      platform::Abs(lhs.z - rhs.z) <= kAxisTolerance;
   }
 } // namespace
 
@@ -525,8 +526,8 @@ namespace moho
       // NormalizeVectorInto, which sums (x + y) + z and yields zero (not
       // FLT_MAX) for a zero or NaN length.
       const moho::math::Vector3f fallbackRight{
-        (forwardZ * forwardZ) - ((-0.0f - forwardX) * forwardY),
-        ((-0.0f - forwardX) * forwardX) - (forwardY * forwardZ),
+        (forwardZ * forwardZ) - (platform::Minus(forwardX) * forwardY),
+        (platform::Minus(forwardX) * forwardX) - (forwardY * forwardZ),
         (forwardY * forwardY) - (forwardZ * forwardX),
       };
       moho::math::Vector3f basis{};
@@ -730,7 +731,7 @@ namespace moho
 
   void register_VMatrix4NaN()
   {
-    const float nanValue = std::numeric_limits<float>::quiet_NaN();
+    const float nanValue = platform::kPositiveNaN;
     for (int row = 0; row < 4; ++row) {
       float* const rowData = &VMatrix4::NaN.r[row].x;
       for (int col = 0; col < 4; ++col) {

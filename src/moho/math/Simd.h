@@ -242,7 +242,9 @@ namespace moho::math::simd
     const Float4 a
   ) noexcept
   {
-    return vabsq_f32(a);
+    // A NaN gets the sign: on ARM64 the engine holds one the other way round (platform/NanSign.h).
+    const uint32x4_t signOfNan = vbicq_u32(vdupq_n_u32(0x80000000u), vceqq_f32(a, a));
+    return vreinterpretq_f32_u32(vorrq_u32(vreinterpretq_u32_f32(vabsq_f32(a)), signOfNan));
   }
   [[nodiscard]] inline Float4 CmpLt(
     const Float4 a,

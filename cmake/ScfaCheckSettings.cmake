@@ -493,9 +493,9 @@ scfa_wrong_settings(wrong_c compile "${compile_c}" "${compile_options_c}" "${com
 
 # Third-party code and the engine's small libraries. All of it takes the rows FOR everything, and none of it what must never
 # be there. What the simulation computes with takes the rows FOR engine as well: that is each library but those that are
-# named here, which draw, play sound or test.
+# named here, which draw, play sound, test or work on the build's own files.
 set(NO_NUMBERS_OF_THE_SIMULATION
-  "SDL3-static|FAudio-static|gtest(_main)?|scfa_(directxtex|imgui|client_(imaging|dxc)|server_control|pack_zip|x87_registers|fake_steam|fontfuzz)[a-z_]*|[a-z0-9_]+_tests?")
+  "SDL3-static|FAudio-static|gtest(_main)?|scfa_(directxtex|imgui|client_(imaging|dxc)|server_control|pack_zip|plan|x87_registers|fake_steam|fontfuzz)[a-z_]*|[a-z0-9_]+_tests?")
 file(STRINGS "${BUILD}/compile_commands.json" others REGEX "\"command\": .*\\.(c|cc|cpp|cxx)${END}")
 list(FILTER others EXCLUDE REGEX "[/\\]scfa_(sim|engine|client_objs)\\.dir[/\\]")
 # The software x87's own options stand last, and cmake/ScfaCheckX87Commands.cmake judges them: that each is there, in its

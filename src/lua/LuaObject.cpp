@@ -41,6 +41,7 @@
 #include "LuaGcSwitches.h"
 #include "LuaMemAccounting.h"
 #include "LuaNumberText.h"
+#include "platform/NanSign.h"
 #include "scfa/core/diagnostics/ProbeWatch.h"
 #include "scfa/core/profiling/ProfileNames.h"
 #include "scfa/core/profiling/Profiler.h"

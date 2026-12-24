@@ -8,6 +8,7 @@
 // The model here is a whole file image made in memory (a header, two bone names, two bones, three vertices and one
 // triangle), so the tests need no game data.
 
+#include <bit>
 #include <array>
 #include <atomic>
 #include <cstddef>
@@ -22,6 +23,8 @@
 #include "moho/animation/CAniSkel.h"
 #include "moho/resource/RScmResource.h"
 #include "moho/resource/SScmFile.h"
+#include "moho/resource/RScaResource.h"
+#include "platform/NanSign.h"
 
 namespace
 {
@@ -343,4 +346,75 @@ TEST(
 
   // The model's own box was taken when it was made.
   EXPECT_FLOAT_EQ(model->mBounds.Max.z, 6.0f);
+}
+
+// Models and animations hold floats as a PC does (src/platform/NanSign.h).
+TEST(
+  ScmSkeleton,
+  TheFloatsOfAModelAndAnAnimationComeAsAPcHoldsThem
+)
+{
+  const std::uint32_t invalid = 0xFFC00000u; // what an exporter on a PC writes for 0 / 0
+  const std::uint32_t inEngine = std::bit_cast<std::uint32_t>(platform::NanFromPc(std::bit_cast<float>(invalid)));
+
+  const std::shared_ptr<const moho::SScmFile> file = MakeModelFile();
+  auto* const bytes = const_cast<std::uint8_t*>(reinterpret_cast<const std::uint8_t*>(file.get()));
+  std::memcpy(bytes + kBonesAt + offsetof(BoneImage, localPosition), &invalid, sizeof(invalid));
+  const moho::CAniSkel skeleton(file);
+  const moho::SAniSkelBone* const root = skeleton.GetBone(0u);
+  ASSERT_NE(root, nullptr);
+  EXPECT_EQ(std::bit_cast<std::uint32_t>(root->mLocalTransform.pos_.x), inEngine);
+  EXPECT_EQ(root->mParentBoneIndex, -1); // as bits a NaN, but no float
+
+  // An animation of one frame and one bone, every float invalid; the words of flags stay.
+  constexpr std::size_t kWords = sizeof(moho::SScaHeader) / 4u + 7u + 2u + 7u;
+  std::array<std::uint32_t, kWords> clip;
+  clip.fill(invalid);
+  moho::SScaHeader header{};
+  header.version = 5u;
+  header.boneCount = 1u;   // of frames
+  header.keysPerBone = 1u; // of bones
+  header.field_0C = invalid;
+  header.animDataOffset = sizeof(header);
+  std::memcpy(clip.data(), &header, sizeof(header));
+  char* const begin = reinterpret_cast<char*>(clip.data());
+  if constexpr (platform::kNanSignDiffers) {
+    moho::TurnNansOfScaFile(begin, begin + sizeof(clip));
+  }
+  constexpr std::size_t kRoot = sizeof(moho::SScaHeader) / 4u;
+  for (std::size_t i = kRoot; i < kWords; ++i) {
+    EXPECT_EQ(clip[i], i == kRoot + 8u ? invalid : inEngine) << i;
+  }
+
+  // The header says more frames than there are: the rest of the memory is left alone.
+  std::array<std::uint32_t, kWords + 4u> cut;
+  cut.fill(invalid);
+  header.boneCount = 1000u;
+  std::memcpy(cut.data(), &header, sizeof(header));
+  char* const cutBegin = reinterpret_cast<char*>(cut.data());
+  if constexpr (platform::kNanSignDiffers) {
+    moho::TurnNansOfScaFile(cutBegin, cutBegin + kWords * 4u);
+  }
+  EXPECT_EQ(cut[kWords], invalid);
+
+  // It ends behind the time of the first frame.
+  if constexpr (platform::kNanSignDiffers) {
+    moho::TurnNansOfScaFile(cutBegin, cutBegin + (kRoot + 8u) * 4u);
+  }
+  EXPECT_EQ(cut[kRoot + 8u], invalid);
+
+  // The offset points into the header, whose words are no floats, or behind the file: nothing changes.
+  for (const std::uint32_t offset : {0u, static_cast<std::uint32_t>(kWords * 4u + 4u)}) {
+    std::array<std::uint32_t, kWords> wild;
+    wild.fill(invalid);
+    header.animDataOffset = offset;
+    header.boneCount = invalid;
+    std::memcpy(wild.data(), &header, sizeof(header));
+    const std::array<std::uint32_t, kWords> before = wild;
+    char* const wildBegin = reinterpret_cast<char*>(wild.data());
+    if constexpr (platform::kNanSignDiffers) {
+      moho::TurnNansOfScaFile(wildBegin, wildBegin + sizeof(wild));
+    }
+    EXPECT_EQ(wild, before) << offset;
+  }
 }

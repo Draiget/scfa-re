@@ -929,6 +929,14 @@ namespace
     }));
   }
 
+  /** FAF's lobby reads its switches when it loads (lobby.lua's argv), so each game loads it and what holds it again. */
+  void ForgetLobbyModules(
+    LuaPlus::LuaState* const state
+  )
+  {
+    (void)moho::SCR_LuaDoString("import('/scfa/modules/lua/ui/lobby/reload.lua').ForgetLobby()", state);
+  }
+
   /** A start that failed half way: everything it began goes, and FAF hears the game is over for this player. */
   void AbortMatch(
     Service& s,
@@ -1280,12 +1288,7 @@ namespace
       AbortMatch(s, "the UI couldn't take the lobby");
       return;
     }
-    // FAF's lobby reads its switches when it loads (lobby.lua's argv), so each match loads it again.
-    (void)moho::SCR_LuaDoString(
-      "if __modules then __modules['/lua/ui/lobby/lobby.lua'] = nil __modules['/lua/ui/lobby/autolobby.lua'] = nil "
-      "__modules['/lua/multiplayer/gpgnet.lua'] = nil end",
-      state
-    );
+    ForgetLobbyModules(state);
     if (!moho::SCR_LuaDoString("import('/lua/multiplayer/gpgnet.lua').CreateUI()", state)) {
       AbortMatch(s, "FAF's lobby didn't start");
       return;
@@ -3346,11 +3349,7 @@ namespace
   bool StartLauncherServerLobby()
   {
     if (LuaPlus::LuaState* const state = moho::USER_GetLuaState()) {
-      (void)moho::SCR_LuaDoString(
-        "if __modules then __modules['/lua/ui/lobby/lobby.lua'] = nil __modules['/lua/ui/lobby/autolobby.lua'] = nil "
-        "__modules['/lua/multiplayer/gpgnet.lua'] = nil end",
-        state
-      );
+      ForgetLobbyModules(state);
     }
     return moho::SERVERROOM_StartForLauncher();
   }

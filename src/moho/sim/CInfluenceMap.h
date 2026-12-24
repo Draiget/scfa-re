@@ -14,6 +14,7 @@
 #include "legacy/containers/Vector.h"
 #include "moho/entity/EntityCategoryReflection.h"
 #include "moho/math/Vector3.h"
+#include "platform/NanSign.h"
 
 namespace LuaPlus
 {
@@ -391,3 +392,7 @@ namespace moho
   /// (64-bit).
   extern bool sim_ThreatZeroCells;
 } // namespace moho
+
+// What a sum, a file or a message takes of it is turned word by word (platform/NanSign.h).
+template <>
+inline constexpr bool platform::kFloatsAlone<moho::SThreat> = true;
