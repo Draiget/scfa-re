@@ -19,7 +19,7 @@ DATA = {
             "name": "Graphics",
             "intro": "On Direct3D 12 and Vulkan.",
             "entries": [
-                {"type": "fixed", "text": "Shadows stay sharp.", "commit": "abc1234"},
+                {"type": "fixed", "text": "Shadows stay sharp.", "commits": ["abc1234"]},
                 {"type": "note", "text": "Drawing only."},
                 {"type": "new", "text": "**A sky.** With clouds."},
             ],
@@ -46,15 +46,15 @@ class FromCommits(unittest.TestCase):
         self.assertEqual(
             area(areas, "Graphics"),
             [
-                {"type": "new", "text": "A sky with clouds.", "commit": "a1"},
-                {"type": "fixed", "text": "Shadows stay sharp.", "commit": "b2"},
+                {"type": "new", "text": "A sky with clouds.", "commits": ["a1"]},
+                {"type": "fixed", "text": "Shadows stay sharp.", "commits": ["b2"]},
             ],
         )
         self.assertEqual(area(areas, "Speed")[0]["type"], "faster")
 
     def test_a_type_in_brackets_wins_over_the_commits(self):
         areas = changelog.entries_from_messages([("a1", "feat(ui): menu\n\nPlayer-Note: [removed] The old menu.")])
-        self.assertEqual(area(areas, "Interface"), [{"type": "removed", "text": "The old menu.", "commit": "a1"}])
+        self.assertEqual(area(areas, "Interface"), [{"type": "removed", "text": "The old menu.", "commits": ["a1"]}])
 
     def test_none_is_left_out_and_a_repeated_note_is_listed_once(self):
         areas = changelog.entries_from_messages(
@@ -65,7 +65,8 @@ class FromCommits(unittest.TestCase):
             ]
         )
         self.assertEqual(
-            areas, [{"name": "Speed", "entries": [{"type": "faster", "text": "Big games run faster.", "commit": "a1"}]}]
+            areas,
+            [{"name": "Speed", "entries": [{"type": "faster", "text": "Big games run faster.", "commits": ["a1"]}]}],
         )
 
     def test_an_api_note_goes_under_the_lua_api_whatever_the_scope(self):
@@ -79,7 +80,7 @@ class FromCommits(unittest.TestCase):
             [
                 {
                     "name": changelog.API_AREA,
-                    "entries": [{"type": "new", "text": "CreateLight takes a colour table.", "commit": "a1"}],
+                    "entries": [{"type": "new", "text": "CreateLight takes a colour table.", "commits": ["a1"]}],
                 }
             ],
         )
@@ -99,7 +100,21 @@ class Pages(unittest.TestCase):
         self.assertLess(graphics.index("**A sky.**"), graphics.index("Shadows stay sharp."))
         self.assertLess(graphics.index("Shadows stay sharp."), graphics.index("- Drawing only."))
         fixed = '<img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle">'
-        self.assertIn("- %s Shadows stay sharp. ([`abc1234`](" % fixed, graphics)
+        link = '<a href="https://github.com/Draiget/scfa-re/commit/abc1234" title="Commit abc1234">'
+        self.assertIn("- %s Shadows stay sharp. %s<img src=\"badges/commit.svg\"" % (fixed, link), graphics)
+
+    def test_an_entry_of_several_commits_links_each_by_its_hash(self):
+        entry = {"type": "new", "text": "A sky.", "commits": ["abc1234def", "0123456789"]}
+        text = changelog.render_page(dict(DATA, areas=[{"name": "Graphics", "entries": [entry]}]))
+        both = "[`abc1234`](https://github.com/Draiget/scfa-re/commit/abc1234def), [`0123456`]("
+        self.assertIn(
+            'A sky. <img src="badges/commit.svg" alt="commit list" height="14" align="absmiddle"> ' + both, text
+        )
+
+    def test_a_commit_that_is_no_hash_is_a_problem(self):
+        entry = {"type": "new", "text": "A sky.", "commits": ["see the log"]}
+        found = changelog.problems(dict(DATA, areas=[{"name": "Graphics", "entries": [entry]}]))
+        self.assertEqual(found, ["commit 'see the log' in Graphics is not a hash"])
 
     def test_the_page_counts_each_type(self):
         self.assertEqual(changelog.counts(DATA), {"new": 1, "faster": 1, "fixed": 1})

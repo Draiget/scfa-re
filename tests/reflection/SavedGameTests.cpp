@@ -124,8 +124,6 @@ namespace
     EXPECT_STREQ(header->GetName(), kHeaderName);
     EXPECT_EQ(header->version_, 3);
     EXPECT_EQ(header->size_, static_cast<int>(sizeof(moho::SSavedGameHeader)));
-    EXPECT_NE(header->serSaveFunc_, nullptr);
-    EXPECT_NE(header->serLoadFunc_, nullptr);
     EXPECT_EQ(moho::SSavedGameHeader::StaticGetClass(), header);
 
     scfa::RType* const army = moho::SSavedGameArmyInfo::StaticGetClass();

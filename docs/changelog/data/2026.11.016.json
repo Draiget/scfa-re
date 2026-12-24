@@ -36,15 +36,24 @@
         },
         {
           "type": "new",
-          "text": "**Matchmaking:** search in FAF's matchmaker queues, alone or in a party with friends, with their player counts and round timers, and pick the factions to play."
+          "text": "**Matchmaking:** search in FAF's matchmaker queues, alone or in a party with friends, with their player counts and round timers, and pick the factions to play.",
+          "commits": [
+            "d98405974"
+          ]
         },
         {
           "type": "new",
-          "text": "**Co-op:** FAF's co-op missions with their fastest completions, hosting and joining one."
+          "text": "**Co-op:** FAF's co-op missions with their fastest completions, hosting and joining one.",
+          "commits": [
+            "ea7aa2e34"
+          ]
         },
         {
           "type": "new",
-          "text": "**Training:** FAF's tutorials, started from the launcher."
+          "text": "**Training:** FAF's tutorials, started from the launcher.",
+          "commits": [
+            "83d23d6c6"
+          ]
         },
         {
           "type": "new",
@@ -76,7 +85,10 @@
         },
         {
           "type": "new",
-          "text": "**News:** FAF's news posts, FAF's events calendar, and links to FAF's website, forum, wiki and Discord."
+          "text": "**News:** FAF's news posts, FAF's events calendar, and links to FAF's website, forum, wiki and Discord.",
+          "commits": [
+            "5cf95eaa8"
+          ]
         },
         {
           "type": "new",
@@ -110,7 +122,10 @@
         },
         {
           "type": "new",
-          "text": "Friends are marked, and a player's slot menu adds them to your FAF friends or removes them."
+          "text": "Friends are marked, and a player's slot menu adds them to your FAF friends or removes them.",
+          "commits": [
+            "8ebe2ddbe"
+          ]
         },
         {
           "type": "new",
@@ -118,7 +133,10 @@
         },
         {
           "type": "fixed",
-          "text": "A menu opened in the lobby no longer stays on screen after leaving it."
+          "text": "A menu opened in the lobby no longer stays on screen after leaving it.",
+          "commits": [
+            "e1c8c1231"
+          ]
         }
       ]
     },
@@ -127,19 +145,31 @@
       "entries": [
         {
           "type": "new",
-          "text": "**Transport cargo pre-orders:** select units still inside a transport at its drop point, through translucent drop previews, and give them orders (move, attack-move, build, assist, repair) that start when they land. Pre-ordered buildings show ghosts and are checked for placement. Each drop preview sits at the unload point that drops that unit. The orders go out as ordinary commands when the units land, so replays play them back as recorded. Turn it off in Options > Gameplay > \"Transport Cargo Pre-orders\" (#375, by GodFuper). A left click no longer picks cargo through a drop preview behind the camera."
+          "text": "**Transport cargo pre-orders:** select units still inside a transport at its drop point, through translucent drop previews, and give them orders (move, attack-move, build, assist, repair) that start when they land. Pre-ordered buildings show ghosts and are checked for placement. Each drop preview sits at the unload point that drops that unit. The orders go out as ordinary commands when the units land, so replays play them back as recorded. Turn it off in Options > Gameplay > \"Transport Cargo Pre-orders\" (#375, by GodFuper). A left click no longer picks cargo through a drop preview behind the camera.",
+          "commits": [
+            "0b19f0e1c"
+          ]
         },
         {
           "type": "new",
-          "text": "**Planned factory pre-orders:** with the new \"Planned Factory Pre-orders\" option on (off by default), a factory an engineer has been ordered to build can be selected on its spot and given build orders, a rally point and repeat before construction starts, and dragged to another spot with its orders (#395, #506, #509)."
+          "text": "**Planned factory pre-orders:** with the new \"Planned Factory Pre-orders\" option on (off by default), a factory an engineer has been ordered to build can be selected on its spot and given build orders, a rally point and repeat before construction starts, and dragged to another spot with its orders (#395, #506, #509).",
+          "commits": [
+            "3a99d3edf"
+          ]
         },
         {
           "type": "new",
-          "text": "**Queue editing:** Shift+Alt+right-click a queued order to do it first, and hold Alt when dropping a dragged order to move it in the queue."
+          "text": "**Queue editing:** Shift+Alt+right-click a queued order to do it first, and hold Alt when dropping a dragged order to move it in the queue.",
+          "commits": [
+            "cd5b6d335"
+          ]
         },
         {
           "type": "new",
-          "text": "Interface fixes that FAF hasn't released yet (build menu, unit panel and others) now come with the game, each used only while FAF's file is still the one the fix was made for."
+          "text": "Interface fixes that FAF hasn't released yet (build menu, unit panel and others) now come with the game, each used only while FAF's file is still the one the fix was made for.",
+          "commits": [
+            "d3daf6f15"
+          ]
         },
         {
           "type": "fixed",
@@ -156,7 +186,10 @@
       "entries": [
         {
           "type": "new",
-          "text": "**HDR lighting** in Options > Video keeps detail in the brightest highlights, with selection brackets and range rings in their own colours. It is off by default (#511)."
+          "text": "**HDR lighting** in Options > Video keeps detail in the brightest highlights, with selection brackets and range rings in their own colours. It is off by default (#511).",
+          "commits": [
+            "298760e0c"
+          ]
         },
         {
           "type": "new",
@@ -164,7 +197,10 @@
         },
         {
           "type": "new",
-          "text": "Height fog as a lit volume that explosions and weapons glow in, on Direct3D 12 and Vulkan, off by default: the console switch `ren_AtmosphereVolume` (#514)."
+          "text": "Height fog as a lit volume that explosions and weapons glow in, on Direct3D 12 and Vulkan, off by default: the console switch `ren_AtmosphereVolume` (#514).",
+          "commits": [
+            "61e10bc8c"
+          ]
         }
       ]
     },
@@ -173,7 +209,10 @@
       "entries": [
         {
           "type": "faster",
-          "text": "Large late-game battles run a little faster: searches for units around a point skip the parts of the map with no units in them."
+          "text": "Large late-game battles run a little faster: searches for units around a point skip the parts of the map with no units in them.",
+          "commits": [
+            "5d84ab831"
+          ]
         },
         {
           "type": "faster",
@@ -190,7 +229,10 @@
       "entries": [
         {
           "type": "fixed",
-          "text": "On Linux, closing or switching a replay can no longer close another program by mistake (#502, by M3RT1N99)."
+          "text": "On Linux, closing or switching a replay can no longer close another program by mistake (#502, by M3RT1N99).",
+          "commits": [
+            "f855e08a0"
+          ]
         },
         {
           "type": "new",
@@ -202,7 +244,10 @@
         },
         {
           "type": "fixed",
-          "text": "Closing the game from the launcher no longer offers to restart a session."
+          "text": "Closing the game from the launcher no longer offers to restart a session.",
+          "commits": [
+            "357fd33f3"
+          ]
         }
       ]
     },
@@ -219,7 +264,10 @@
         },
         {
           "type": "fixed",
-          "text": "The nightly builds `faf-re-lua.nx2` against FAF's files of that night, so a FAF release no longer switches our interface fixes off."
+          "text": "The nightly builds `faf-re-lua.nx2` against FAF's files of that night, so a FAF release no longer switches our interface fixes off.",
+          "commits": [
+            "45564a480"
+          ]
         },
         {
           "type": "new",

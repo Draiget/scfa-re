@@ -135,6 +135,28 @@ namespace
     EXPECT_EQ(Str("return NewerTags('', {'2026.11.017'})"), "");
   }
 
+  // The notice that was clicked repaints itself after its click, on the launcher's screen.
+  TEST_F(
+    LuaLauncherUpdates,
+    RestartNowLeavesTheScreenUntilItsNoticeIsDone
+  )
+  {
+    Run(R"(
+      threads, quits = {}, 0
+      function ForkThread(run) table.insert(threads, run) end
+      function ExitApplication() quits = quits + 1 end
+      root = { Destroy = function(self) self.gone = true end }
+      updates = Create({ root = root })
+      updates.armed, updates.staging = 'exit', '2026.12.002'
+      updates:RestartNow()
+    )");
+    EXPECT_TRUE(Bool("return installs[1] == true and root.gone == nil"));
+    EXPECT_EQ(Num("return quits"), 0.0);
+    Run("for _, run in threads do run() end");
+    EXPECT_TRUE(Bool("return root.gone == true"));
+    EXPECT_EQ(Num("return quits"), 1.0);
+  }
+
   TEST_F(
     LuaLauncherUpdates,
     DraftsAndPreReleasesAreLeftOut

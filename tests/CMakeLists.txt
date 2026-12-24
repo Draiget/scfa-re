@@ -151,7 +151,8 @@ set_tests_properties(post_process_shaders PROPERTIES LABELS "Render")
 # Direct3D 11 device (WARP).
 #
 #   cmake --build --preset clang-x64-release --target scfa_renderscale_tests
-add_executable(scfa_renderscale_tests EXCLUDE_FROM_ALL renderscale/RenderScaleTests.cpp)
+# The blur behind the interface's glass (src/moho/render/GlassBlur.h) as well: the same picture as frame.fx's passes make.
+add_executable(scfa_renderscale_tests EXCLUDE_FROM_ALL renderscale/RenderScaleTests.cpp renderscale/GlassBlurTests.cpp)
 target_include_directories(scfa_renderscale_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_renderscale_tests PRIVATE cxx_std_20)
 target_link_libraries(scfa_renderscale_tests PRIVATE gtest_main)
@@ -324,7 +325,7 @@ add_executable(scfa_touch_tests EXCLUDE_FROM_ALL
   touch/TouchInputTests.cpp touch/TouchStrokeTests.cpp touch/TouchRailTests.cpp touch/TouchDraftTests.cpp
   touch/TouchUndoTests.cpp touch/TouchGriffHandleTests.cpp touch/TouchCoversTests.cpp touch/TouchPageInputTests.cpp
   touch/TapTargetTests.cpp touch/ListDragTests.cpp touch/GriffDraftTests.cpp touch/GriffUndoTests.cpp
-  touch/GriffLassoTests.cpp
+  touch/GriffLassoTests.cpp touch/GriffEdgeTests.cpp
   touch/GriffGroupsTests.cpp touch/GriffPlaceTests.cpp touch/GriffTapTests.cpp touch/GriffCameraTests.cpp
   touch/GriffCrowdTests.cpp touch/GriffSkirtsTests.cpp touch/GriffCameraClearTests.cpp touch/HostQueueTests.cpp
   touch/ScreenSizeTests.cpp touch/HeldTipTests.cpp
@@ -615,7 +616,7 @@ add_test(NAME sim_load_trace COMMAND scfa_sim_load_trace_tests)
 set_tests_properties(sim_load_trace PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: the sim-speed probe's curve text and when it is measured again (issue #779).
-add_executable(scfa_sim_probe_curve_tests EXCLUDE_FROM_ALL sim/SimProbeCurveTests.cpp ${CMAKE_SOURCE_DIR}/src/headless/SimProbeCurve.cpp)
+add_executable(scfa_sim_probe_curve_tests EXCLUDE_FROM_ALL sim/SimProbeCurveTests.cpp sim/SimProbePumpTests.cpp ${CMAKE_SOURCE_DIR}/src/headless/SimProbeCurve.cpp)
 target_link_libraries(scfa_sim_probe_curve_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_sim_probe_curve_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME sim_probe_curve COMMAND scfa_sim_probe_curve_tests)

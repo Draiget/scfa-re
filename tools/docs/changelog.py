@@ -25,8 +25,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, "tools", "release"))
 
 import changelog_draft  # noqa: E402
+import lua_api  # noqa: E402
 
 REPO = "https://github.com/Draiget/scfa-re"
+HASH_RE = re.compile(r"^[0-9a-f]{7,40}$")
 CHANGELOG_DIR = os.path.join(ROOT, "docs", "changelog")
 DATA_DIR = os.path.join(CHANGELOG_DIR, "data")
 
@@ -68,7 +70,7 @@ def entries_from_messages(commits):
             seen.add(note)
             kind, text = changelog_draft.split_type(note, default)
             area = API_AREA if match.group("kind").lower() == "api-note" else heading
-            areas.setdefault(area, []).append({"type": kind, "text": text, "commit": short})
+            areas.setdefault(area, []).append({"type": kind, "text": text, "commits": [short]})
     order = [title for title, _ in changelog_draft.HEADINGS] + [API_AREA, changelog_draft.OTHER]
     return [{"name": name, "entries": areas[name]} for name in order if name in areas]
 
@@ -89,6 +91,31 @@ def from_commits(tag, sha, previous):
     }
 
 
+def lua_entry(functions):
+    """The entry that lists a release's new Lua functions (tools/docs/lua_api.py), or None when there are none."""
+    if not functions:
+        return None
+    names = sorted((lua_api.call(entry) for entry in functions), key=str.lower)
+    shown = ", ".join(names[:8]) + (" and %d more" % (len(names) - 8) if len(names) > 8 else "")
+    return {
+        "type": "new",
+        "text": "**%d new Lua function%s** for mods and interface scripts: %s. [What each one does](%s/blob/master/"
+        "docs/reference/%s)." % (len(names), "" if len(names) == 1 else "s", shown, REPO, lua_api.ADDED_PAGE),
+    }
+
+
+def add_entry(data, area_name, entry):
+    """Puts `entry` first in the area `area_name`, making the area (before "Other changes") when the data has none."""
+    for area in data["areas"]:
+        if area["name"] == area_name:
+            area["entries"].insert(0, entry)
+            return
+    last = len(data["areas"])
+    if last and data["areas"][-1]["name"] == changelog_draft.OTHER:
+        last -= 1
+    data["areas"].insert(last, {"name": area_name, "entries": [entry]})
+
+
 def problems(data):
     """What is wrong with a version's data, as a list of sentences; empty when it is sound."""
     found = ["no '%s'" % key for key in ("version", "date", "commit", "areas") if key not in data]
@@ -106,6 +133,11 @@ def problems(data):
                 )
             if not entry.get("text", "").strip():
                 found.append("an entry without text in %s" % area.get("name"))
+            found.extend(
+                "commit '%s' in %s is not a hash" % (commit, area.get("name"))
+                for commit in entry.get("commits", [])
+                if not HASH_RE.match(str(commit))
+            )
     return found
 
 
@@ -159,7 +191,24 @@ def web_badge(kind):
     return "![%s](https://img.shields.io/badge/%s-%s)" % (label, label, colour)
 
 
-def area_lines(data, badge, commit_links):
+def commit_links(commits):
+    """An entry's commits as its page links them: the GitHub mark for one commit, the mark and each short hash for
+    several, so a reader can tell them apart."""
+    if not commits:
+        return ""
+    mark = '<img src="badges/commit.svg" alt="commit %s" height="14" align="absmiddle">'
+    if len(commits) == 1:
+        return ' <a href="%s/commit/%s" title="Commit %s">%s</a>' % (
+            REPO,
+            commits[0],
+            commits[0][:7],
+            mark % commits[0][:7],
+        )
+    hashes = ", ".join("[`%s`](%s/commit/%s)" % (commit[:7], REPO, commit) for commit in commits)
+    return " %s %s" % (mark % "list", hashes)
+
+
+def area_lines(data, badge, with_commits):
     lines = []
     order = [*TYPES, NOTE]
     for area in data["areas"]:
@@ -168,8 +217,8 @@ def area_lines(data, badge, commit_links):
             lines += [area["intro"], ""]
         for entry in sorted(area.get("entries", []), key=lambda e: order.index(e["type"])):
             text = entry["text"]
-            if commit_links and entry.get("commit"):
-                text += " ([`%s`](%s/commit/%s))" % (entry["commit"], REPO, entry["commit"])
+            if with_commits:
+                text += commit_links(entry.get("commits", []))
             lines.append("- %s" % text if entry["type"] == NOTE else "- %s %s" % (badge(entry["type"]), text))
         lines.append("")
     if not data["areas"]:
@@ -228,6 +277,13 @@ def render_index(all_versions):
         "| %s | the same result in less time |" % local_badge("faster"),
         "| %s | something that was broken and works now |" % local_badge("fixed"),
         "| %s | something the game no longer has |" % local_badge("removed"),
+        "",
+        (
+            'The mark <img src="badges/commit.svg" alt="commit" height="14" align="absmiddle"> after an entry '
+            "opens the commit that made the change. An entry that sums up several commits lists their hashes "
+            "instead, and one without a mark is in the release's list of every commit, linked at the top of its "
+            "page."
+        ),
         "",
         "The data behind each page is in [data/](data/), one JSON file per version: programs and agents read those.",
         "",
@@ -338,6 +394,9 @@ def main(argv=None):
         sys.exit("changelog: %s exists; edit it, or pass --force to draft it again" % os.path.relpath(path, ROOT))
     sha = changelog_draft.git("rev-parse", args.sha).strip()
     data = from_commits(tag, sha, args.previous or changelog_draft.previous_release(sha))
+    new_functions = lua_entry(lua_api.unreleased(lua_api.commit_sources(sha)))
+    if new_functions:
+        add_entry(data, API_AREA, new_functions)
     write(path, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
     print(
         "%s: %d entries since %s"

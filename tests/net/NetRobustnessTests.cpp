@@ -20,6 +20,7 @@
 #include <filesystem>
 #include <functional>
 #include <limits>
+#include <memory>
 #include <new>
 #include <random>
 #include <string>
@@ -49,6 +50,7 @@
 #include "moho/net/CMessage.h"
 #include "moho/net/CNetClient.h"
 #include "moho/net/CRejoinFeed.h"
+#include "moho/net/CReplayClient.h"
 #include "moho/net/PeerFeatures.h"
 #include "moho/net/EClientMsg.h"
 #include "moho/net/ECmdStreamOp.h"
@@ -976,6 +978,39 @@ namespace
     EXPECT_TRUE(endGame);
     EXPECT_FALSE(destroyEntity);
     EXPECT_EQ(lastEmitted, static_cast<CommandSourceId>(kNoSource));
+  }
+
+  // A replay ends where a message's header claims fewer bytes than a header has, as it does at the end of its file:
+  // nothing after such a header can be framed. It waited there for the rest of the message, for good.
+  void TestDamagedReplayEnds()
+  {
+    const CMessage beat = MakeMessage(ECmdStreamOp::CMDST_Advance, Bytes{}.I32(1).data);
+    const std::string advance(beat.mBuff.data(), beat.mBuff.size());
+    const std::string whole = advance + advance;
+    const std::string damaged = whole + std::string("\x05\x01\x00", 3) + advance;
+    for (const std::string& replayed : {whole, damaged}) {
+      QuietUi ui;
+      const std::unique_ptr<CClientManagerImpl> manager(CLIENT_CreateClientManager(2, nullptr, 0, true));
+      manager->mInterface = &ui;
+      scfa::Stream* stream = new scfa::MemBufferStream(scfa::CopyMemBuffer(replayed.data(), replayed.size()));
+      BVIntSet sources{};
+      (void)sources.Add(0u);
+      auto* const replay = static_cast<CReplayClient*>(manager->CreateReplayClient(&stream, &sources));
+      manager->CreateLocalClient("viewer", 1, 1, 0xFFu);
+
+      CommandSourceId lastEmitted = 0u;
+      scfa::PipeStream merged;
+      for (int played = 1; played <= 2; ++played) {
+        replay->Start();
+        ASSERT_EQ(replay->mQueuedBeat, static_cast<std::uint32_t>(played));
+        EXPECT_FALSE(replay->mEjectPending);
+        replay->UpdateState(played, &lastEmitted, &merged);
+      }
+      replay->Start();
+      // The end of a replay: one last empty beat, then the client goes.
+      EXPECT_EQ(replay->mQueuedBeat, 3u);
+      EXPECT_TRUE(replay->mEjectPending);
+    }
   }
 
   // A rejoin candidate holds its manager, the seat it asks for and a link of the manager's connector. It goes with the
@@ -2335,6 +2370,13 @@ TEST(
 )
 {
   TestViewerEndGameReachesTheSim();
+}
+TEST(
+  Replay,
+  ADamagedOneEndsWhereTheDamageIs
+)
+{
+  TestDamagedReplayEnds();
 }
 TEST(
   Rejoin,
