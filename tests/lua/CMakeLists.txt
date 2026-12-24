@@ -90,6 +90,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaAiTargetTests.cpp
   LuaLanguageOptionTests.cpp
   LuaRegistryTests.cpp
+  LuaRestrictionsTests.cpp
   ScrImportTests.cpp
   ScrMauiMovieTests.cpp
   ScrFromLuaTests.cpp
