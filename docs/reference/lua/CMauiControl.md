@@ -7,7 +7,7 @@
 ## CMauiControl:GetClip
 
 ```lua
-bool CMauiControl:GetClip()
+boolean CMauiControl:GetClip()
 ```
 
 *Interface · since next release · [source](../../../src/moho/ui/CMauiControl.cpp)*
@@ -16,12 +16,12 @@ Return whether child controls are clipped to this control's bounds
 
 **Returns**
 
-1. `bool`
+1. `boolean`: true when child controls are clipped to this control's bounds
 
 ## CMauiControl:IsTransitioning
 
 ```lua
-bool CMauiControl:IsTransitioning()
+boolean CMauiControl:IsTransitioning()
 ```
 
 *Interface · since next release · [source](../../../src/moho/ui/UiTransitionLua.cpp)*
@@ -30,12 +30,12 @@ Whether a transition of this control runs
 
 **Returns**
 
-1. `bool`
+1. `boolean`: true while a transition of this control runs
 
 ## CMauiControl:SetClip
 
 ```lua
-CMauiControl:SetClip( bool )
+CMauiControl:SetClip( boolean clip )
 ```
 
 *Interface · since next release · [source](../../../src/moho/ui/CMauiControl.cpp)*
@@ -44,12 +44,12 @@ Clip child quads and lines (and axis-aligned glyphs) to this control's bounds
 
 **Arguments**
 
-1. `bool`
+1. `boolean` **clip**: true to cut what the control's children draw at the control's edges
 
 ## CMauiControl:SetHideTransition
 
 ```lua
-CMauiControl:SetHideTransition( spec )
+CMauiControl:SetHideTransition( table | nil spec )
 ```
 
 *Interface · since next release · [source](../../../src/moho/ui/UiTransitionLua.cpp)*
@@ -58,12 +58,20 @@ The transition Hide() plays before the control leaves the screen; IsHidden() is 
 
 **Arguments**
 
-1. **spec** (or nil)
+1. `table | nil` **spec**: a transition as `Transition` takes it; nil hides the control at once again
+
+**Example**
+
+```lua
+panel:SetShowTransition({ alpha = { 0, 1 }, seconds = 0.15 })
+panel:SetHideTransition({ alpha = { 1, 0 }, seconds = 0.1 })
+panel:Hide()  -- fades out; panel:IsHidden() is true at once
+```
 
 ## CMauiControl:SetShowTransition
 
 ```lua
-CMauiControl:SetShowTransition( spec )
+CMauiControl:SetShowTransition( table | nil spec )
 ```
 
 *Interface · since next release · [source](../../../src/moho/ui/UiTransitionLua.cpp)*
@@ -72,18 +80,26 @@ The transition Show() plays (see Transition)
 
 **Arguments**
 
-1. **spec** (or nil)
+1. `table | nil` **spec**: a transition as `Transition` takes it; nil shows the control at once again
 
 ## CMauiControl:Transition
 
 ```lua
-CMauiControl:Transition( spec )
+CMauiControl:Transition( table spec )
 ```
 
 *Interface · since next release · [source](../../../src/moho/ui/UiTransitionLua.cpp)*
 
 Fades, slides or scales the control and its children as drawn, in the engine: { alpha, x, y, scale (each a target, or { from, to }), seconds = 0.2, delay = 0, ease = 'out' ('linear', 'in', 'inout', 'back'), notify = false (calls OnTransitionDone(self, leaving) at the end) }. Layout and hit test stay.
 
+Only the drawing changes: the control's layout and what the mouse hits stay where they are, so nothing has to be laid out again while it runs.
+
 **Arguments**
 
-1. **spec**
+1. `table` **spec**: `alpha`, `x`, `y`, `scale` (each a target value, or `{ from, to }`), `seconds` (0.2), `delay` (0), `ease` (`'out'`, `'linear'`, `'in'`, `'inout'` or `'back'`) and `notify` (true calls `OnTransitionDone(self, leaving)` at the end)
+
+**Example**
+
+```lua
+dialog:Transition({ alpha = { 0, 1 }, y = { 12, 0 }, seconds = 0.18, ease = 'out' })
+```
