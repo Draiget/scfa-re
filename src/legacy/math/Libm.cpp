@@ -1,3 +1,5 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (dedicated-server plan WPL.11), see Libm.h. Ported from
 // musl 1.2.5 (src/math/exp.c, exp_data.c, log.c, log_data.c, asin.c); the tables are musl's,
 // unchanged.

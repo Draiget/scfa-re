@@ -244,6 +244,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/textures/SBatchTextureDataFactory.cpp
   moho/render/textures/UiTexturePrefetch.cpp
   moho/render/textures/UiTexturePrefetchList.cpp
+  moho/misc/EventPump.cpp
   moho/misc/FileWaitHandleSet.cpp
   moho/net/Common.cpp
   platform/windows/NetWindows.cpp
@@ -528,6 +529,7 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/IArmyTypeInfo.cpp
   moho/sim/SimDriver.cpp
   moho/sim/SimKeyframe.cpp
+  moho/sim/SimKeyframeHeader.cpp
   moho/sim/SimDriverNetworkStats.cpp
   moho/sim/SimWorkerPool.cpp
   moho/sim/DesyncRecorder.cpp
@@ -1290,6 +1292,7 @@ set(SCFA_ENGINE_SOURCES
   platform/touch/TouchInput.cpp
   moho/ui/Griff.cpp
   moho/ui/GriffShown.cpp
+  moho/ui/TouchHandlers.cpp
   moho/ui/TouchLayer.cpp
   moho/ui/TouchMenus.cpp
   moho/ui/TouchMouse.cpp

@@ -6,7 +6,7 @@ The dashboard is one page with two ways to connect: to one machine's `server-hos
 
 ## 1. Build
 
-On Linux, with the pinned toolchain (see [README.md](../README.md)):
+On Linux, with the toolchain of the Linux build (see [README.md](../README.md)). By hand, because no command builds the probe. The server alone is also made by `scfa build release server`:
 
 ```
 cmake --preset linux-clang-x64-release

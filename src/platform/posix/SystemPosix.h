@@ -107,12 +107,40 @@ namespace platform::posix
   /// The absolute path of the running executable, empty when unknown.
   [[nodiscard]] std::string ExecutablePath();
 
+#if SCFA_PLATFORM_MACOS // Vulkan over Metal: macOS has no Vulkan of its own
+  /**
+   * @brief Loads the Vulkan library of this process and says which file it is. The first call chooses it.
+   *
+   * It is MoltenVK beside the executable, the whole Vulkan API with no loader in between. When that file is missing or
+   * can't be loaded, it is a Vulkan loader, by its bare name: `dlopen` finds the Vulkan SDK's by the
+   * `DYLD_LIBRARY_PATH` which the SDK's `setup-env.sh` sets.
+   *
+   * @return The path of the file, or the loader's bare name when there is none.
+   *
+   * @note Everything in the process that loads Vulkan takes this one. SDL makes a window's surface in the engine's
+   * instance, and an instance of one library means nothing to another.
+   */
+  [[nodiscard]] const std::string& VulkanLibrary();
+#endif
+
 #if SCFA_PLATFORM_ANDROID // the client is a library in the app's process, whose executable is the app runtime's
   /**
    * The program's path ExecutablePath answers from now on: the client's entry (ClientMainPosix.cpp) sets the one
    * the app names, whose folder holds the engine's files as an install's does. Set before any other thread asks.
    */
   void SetExecutablePath(std::string path);
+#endif
+
+#if SCFA_PLATFORM_MACOS // NSFileManager's trashItem
+  /**
+   * @brief Moves the file or folder at `path` to the user's Trash, which Finder lists.
+   *
+   * @return where it is now (`path` when the system moved it and does not say where), or "" when the system refused, as
+   *   on a disk without a Trash.
+   * @see
+   * [trashItem(at:resultingItemURL:)](https://developer.apple.com/documentation/foundation/filemanager/trashitem(at:resultingitemurl:))
+   */
+  [[nodiscard]] std::string MoveToSystemTrash(const std::string& path);
 #endif
 
   /// The file system mount points, bind mounts included (Linux); empty when the system won't say.

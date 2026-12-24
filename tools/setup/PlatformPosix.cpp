@@ -30,9 +30,12 @@ namespace scfa::setup
   namespace
   {
 #if SCFA_PLATFORM_LINUX // _LINUX: the package is built for glibc
-    /** The package's programs need glibc 2.34 or newer (tools/release/linux/package.sh checks the build). */
-    constexpr int kMinGlibcMajor = 2;
-    constexpr int kMinGlibcMinor = 34;
+    /**
+     * The oldest glibc that the package's programs start with, the row `LINUX oldest-glibc` of
+     * cmake/settings/tools.cmake. tools/release/linux/package.sh checks the build with the same row.
+     */
+    constexpr int kMinGlibcMajor = SCFA_OLDEST_GLIBC_MAJOR;
+    constexpr int kMinGlibcMinor = SCFA_OLDEST_GLIBC_MINOR;
 #endif
 
     std::filesystem::path Home()

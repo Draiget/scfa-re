@@ -95,13 +95,12 @@ namespace scfa::gal
   }
 
   /**
-   * Whether ren_RenderScaleFast's one pass may stand in for the upscale, its sharpening, FXAA and Post: switched on,
-   * the automatic scale (`requested` 0), no TAA, FXAA or no post-process anti-aliasing (not SMAA), no grading,
-   * Sharpening Low (0.25) or off, and not the diagnostic sharpness (< 0).
+   * Whether ren_RenderScaleFast's one pass may stand in for the upscale, its sharpening, FXAA and Post, at any scale
+   * below 1: switched on, no TAA, FXAA or no post-process anti-aliasing (not SMAA), no grading, Sharpening Low (0.25)
+   * or off, and not the diagnostic sharpness (< 0).
    */
   [[nodiscard]] inline bool CanUseFastScale(
     bool enabled,
-    float requested,
     int taa,
     int aa,
     int grade,
@@ -109,8 +108,8 @@ namespace scfa::gal
     float scaleSharpness
   ) noexcept
   {
-    return enabled && requested == 0.0f && taa == 0 && (aa == 0 || aa == 1) && grade == 0 && sharpen >= 0.0f &&
-      sharpen <= 0.25f && scaleSharpness >= 0.0f;
+    return enabled && taa == 0 && (aa == 0 || aa == 1) && grade == 0 && sharpen >= 0.0f && sharpen <= 0.25f &&
+      scaleSharpness >= 0.0f;
   }
 
   /** Size of the scaled target for a window extent: rounded up, at least 1. */

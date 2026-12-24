@@ -24,6 +24,9 @@
 #include "platform/Window.h"
 #include "platform/posix/Win32WindowPosix.h"
 #include "platform/sdl/SetFocusRaise.h"
+#if SCFA_PLATFORM_MACOS // the Vulkan library
+#include "platform/posix/SystemPosix.h"
+#endif
 #if SCFA_PLATFORM_ANDROID // the activity's numbers for the touch layer's millimetre, the player's leaving the app
 #include "platform/Background.h"
 #include "platform/sdl/TouchSdl.h"
@@ -359,6 +362,12 @@ namespace platform::window::sdl
     // default double-click box (4 x 4, SM_CXDOUBLECLK) that the game was made with. SDL's own
     // radius is 32, so two quick clicks on neighbouring list rows made a double click.
     (void)SDL_SetHint(SDL_HINT_MOUSE_DOUBLE_CLICK_RADIUS, "2");
+#if SCFA_PLATFORM_MACOS // MoltenVK comes with the client
+    // SDL loads Vulkan by itself for the first window. By its own names it finds MoltenVK only in the working folder or
+    // in an app bundle's Frameworks, so without this the game opens no window from another folder. The hint
+    // overrides the environment's SDL_VULKAN_LIBRARY too: the engine doesn't read it, and both must load the same one.
+    (void)SDL_SetHintWithPriority(SDL_HINT_VULKAN_LIBRARY, platform::posix::VulkanLibrary().c_str(), SDL_HINT_OVERRIDE);
+#endif
 #if SCFA_PLATFORM_ANDROID // a phone is played with the fingers
     // SDL's mouse of the first finger has no right button and no camera: the touch host and its
     // layer make the fingers the mouse or the touch scheme Griff instead (src/platform/sdl/TouchSdl.h).

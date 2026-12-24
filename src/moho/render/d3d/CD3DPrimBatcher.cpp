@@ -461,17 +461,14 @@ namespace moho
   {
     auto* const runtime = this;
 
-    const std::shared_ptr<CD3DDynamicTextureSheet> derivedSheet =
-      std::static_pointer_cast<CD3DDynamicTextureSheet>(sheet);
-
-    if (!runtime->mVertices.empty() && runtime->mDynamicTexSheet.get() != derivedSheet.get()) {
+    if (!runtime->mVertices.empty() && runtime->mDynamicTexSheet.get() != sheet.get()) {
       ProfileFlushReason(FlushReason::Texture);
       SCFA_PROFILE_COUNT("prim.flush.texture.sheet", 1);
       Flush();
     }
 
     runtime->mTexture.reset();
-    runtime->mDynamicTexSheet = derivedSheet;
+    runtime->mDynamicTexSheet = std::move(sheet);
 
     runtime->mP2x = 0.0f;
     runtime->mP2y = 0.0f;

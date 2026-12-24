@@ -1,8 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// Reconnecting a native peer from the lobby screen's link column (data/scfa/modules/lua/ui/room/roomview.lua and
-// ScfaNet_ReconnectPeer in src/moho/ui/NetLinksLua.cpp): only the seated player's link, other clicks keep the slot
-// menu.
+// The lobby screen's link and ping columns (data/scfa/modules/lua/ui/room/roomview.lua): the ping of a player FAF's
+// lobby has none of, and reconnecting a native peer from the link (ScfaNet_ReconnectPeer in
+// src/moho/ui/NetLinksLua.cpp): only the seated player's link, other clicks keep the slot menu.
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -46,7 +46,7 @@ namespace
                 LocalPlayerID = function() return 1 end,
                 IsSinglePlayer = function() return false end,
             },
-            links = {mode = 'native', peers = {{id = '77', login = 'Other'}, peer}},
+            links = {mode = 'peer', links = 'native', peers = {{id = '77', login = 'Other'}, peer}},
             OpenSlotMenu = function(self, slot) slotMenu = slot end,
             AddChat = function(self, name, text) chat = text end,
         }, LobbyView)
@@ -90,6 +90,26 @@ TEST_F(
 
 TEST_F(
   LuaRoomLinkReconnect,
+  APlayerWithoutAFafPingShowsTheLinksRoundTrip
+)
+{
+  Run(
+    "view.api.Ping = function(id) return pings[id] end function link() local _, _, l = view:LinkOf(players[2]) return "
+    "l end"
+  );
+  Run("peer.rtt = 47.6 pings = {[42] = 80}");
+  EXPECT_EQ(Num("return view:PingOf(players[2], link())"), 80.0);
+  Run("pings = {[42] = 0}");
+  EXPECT_EQ(Num("return view:PingOf(players[2], link())"), 48.0);
+  Run("pings = {}");
+  EXPECT_EQ(Num("return view:PingOf(players[2], link())"), 48.0);
+  Run("peer.rtt = -1"); // no sample yet
+  EXPECT_TRUE(Bool("return view:PingOf(players[2], link()) == nil"));
+  EXPECT_TRUE(Bool("return view:PingOf(players[2], nil) == nil"));
+}
+
+TEST_F(
+  LuaRoomLinkReconnect,
   OnlyReconnectsTheSelectedPeer
 )
 {
@@ -106,14 +126,9 @@ TEST_F(
         now = now + 15
     end
     check('wide', 'direct')
-    -- The full client's ScfaNet_Links can come from NetDetailsLua instead of NetLinksLua.
-    view.links.mode, view.links.links = 'peer', 'native'
     peer.path = 'direct'
     check('wideRated', 'direct')
     peer.path = 'relayed'
-    check('wideRated', 'relay')
-    view.links.mode, view.links.links = 'native', nil
-    peer.path, peer.remoteType = nil, 'relay'
     check('narrow', 'relay')
     peer.connected = false
     check('wide', 'linking')
@@ -192,13 +207,11 @@ TEST_F(
     view.links.peers[2] = nil
     slotClick(100)
     view.links.peers[2] = peer
-    view.links.mode = 'adapter'
-    slotClick(100)
-    view.links.mode, view.links.links = 'peer', 'adapter'
+    view.links.links = 'adapter'
     slotClick(100)
     view.links.mode, view.links.links = 'server', 'native'
     slotClick(100)
-    view.links.mode, view.links.links = 'native', nil
+    view.links.mode, view.links.links = 'peer', 'native'
     players[2].Human = false
     slotClick(100)
     players[2].Human, players[2].OwnerID = true, 1

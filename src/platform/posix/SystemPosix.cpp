@@ -33,7 +33,9 @@
 
 extern "C" char __executable_start; // the GNU linkers' symbol for the image's first byte
 #elif SCFA_PLATFORM_MACOS           // Mach, the dyld and malloc zone APIs, getmntinfo, kqueue
+#include <CoreFoundation/CoreFoundation.h>
 #include <crt_externs.h>
+#include <dlfcn.h>
 #include <sys/event.h>
 #include <mach-o/dyld.h>
 #include <mach-o/ldsyms.h>
@@ -43,6 +45,21 @@ extern "C" char __executable_start; // the GNU linkers' symbol for the image's f
 #include <pthread/qos.h>
 #include <sys/mount.h>
 #include <sys/sysctl.h>
+#endif
+
+#if SCFA_PLATFORM_MACOS // NSFileManager's trashItem
+// The Objective-C runtime, for the one call in MoveToSystemTrash. Its own headers cannot be included: their BOOL is a
+// bool, and that of our <Windows.h>, which each file of the engine gets (platform/PosixCompat.h), an int.
+// https://developer.apple.com/documentation/objectivec/objective-c_runtime
+extern "C" {
+void* objc_getClass(const char* name);
+void* sel_registerName(const char* name);
+void objc_msgSend(); // called through the type of the method
+// What the compiler calls for @autoreleasepool.
+// https://clang.llvm.org/docs/AutomaticReferenceCounting.html#runtime-support
+void* objc_autoreleasePoolPush();
+void objc_autoreleasePoolPop(void* pool);
+}
 #endif
 
 namespace platform::posix
@@ -605,6 +622,31 @@ namespace platform::posix
     return resolved;
   }
 
+  const std::string& VulkanLibrary()
+  {
+    static const std::string chosen = []() -> std::string {
+      std::string beside = ExecutablePath();
+      beside.resize(beside.rfind('/') + 1);
+      beside += "libMoltenVK.dylib";
+      const char* const loader = "libvulkan.1.dylib";
+      for (const char* const name : {beside.c_str(), loader}) {
+        void* const library = ::dlopen(name, RTLD_NOW | RTLD_LOCAL);
+        if (library == nullptr) {
+          continue;
+        }
+        // Its file is asked for, because dlopen may have taken one of the same name from DYLD_LIBRARY_PATH, and SDL
+        // refuses a path where there is no file.
+        Dl_info file{};
+        if (::dladdr(::dlsym(library, "vkGetInstanceProcAddr"), &file) != 0) {
+          return file.dli_fname; // it stays open, as those who ask load it next
+        }
+        ::dlclose(library);
+      }
+      return loader;
+    }();
+    return chosen;
+  }
+
   std::vector<std::string> MountPoints()
   {
     std::vector<std::string> points;
@@ -641,6 +683,37 @@ namespace platform::posix
     }, reinterpret_cast<void*>(static_cast<std::intptr_t>(queue))) == 0) {
       (void)::pthread_detach(watcher);
     }
+  }
+
+  std::string MoveToSystemTrash(
+    const std::string& path
+  )
+  {
+    // Foundation has this in Objective-C only. These calls are the ones that its compiler makes of
+    // [[NSFileManager defaultManager] trashItemAtURL:url resultingItemURL:&trashed error:nil].
+    const auto* const bytes = reinterpret_cast<const UInt8*>(path.data());
+    const CFURLRef url =
+      ::CFURLCreateFromFileSystemRepresentation(nullptr, bytes, static_cast<CFIndex>(path.size()), false);
+    if (url == nullptr) {
+      return {};
+    }
+    std::string to;
+    void* const pool = objc_autoreleasePoolPush(); // `trashed` lives until it is popped
+    void* const manager = reinterpret_cast<void* (*)(void*, void*)>(objc_msgSend)(
+      ::objc_getClass("NSFileManager"), ::sel_registerName("defaultManager")
+    );
+    CFURLRef trashed = nullptr;
+    const bool moved = reinterpret_cast<bool (*)(void*, void*, CFURLRef, CFURLRef*, void*)>(objc_msgSend)(
+      manager, ::sel_registerName("trashItemAtURL:resultingItemURL:error:"), url, &trashed, nullptr
+    );
+    if (moved) {
+      UInt8 place[PATH_MAX];
+      const bool told = trashed != nullptr && ::CFURLGetFileSystemRepresentation(trashed, true, place, sizeof(place));
+      to = told ? reinterpret_cast<const char*>(place) : path;
+    }
+    objc_autoreleasePoolPop(pool);
+    ::CFRelease(url);
+    return to;
   }
 #endif
 } // namespace platform::posix

@@ -5,9 +5,10 @@ The line, among the file's first five lines:
 
   // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 
-A new file starts with it, after the `// scfa-re: ...` line. Files that are someone else's work keep their own
-notice and are skipped: dependencies/, the Lua and LuaPlus headers under src/lua/luaplus, and the math functions
-ported from musl (src/legacy/math/Libm.cpp). A generated file gets the line from its generator.
+A new file starts with it, after the `// scfa-re: ...` line. Only dependencies/ is skipped. A file that came from
+someone else's work and carries our changes (the Lua and LuaPlus headers under src/lua/luaplus, the math functions
+ported from musl in src/legacy/math/Libm.cpp) has the line too, above its own notice, which stays. A generated file
+gets the line from its generator.
 
 Usage:
   license_header.py --all          every tracked C and C++ file (GitHub annotations)
@@ -15,6 +16,7 @@ Usage:
 
 Exit status 1 when a file lacks the line.
 """
+
 import argparse
 import re
 import subprocess
@@ -23,11 +25,7 @@ from pathlib import Path
 
 LINE = "// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later"
 EXTENSIONS = (".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".inl", ".inc", ".m", ".mm")
-SKIPPED = (
-    re.compile(r"^dependencies/"),
-    re.compile(r"^src/lua/luaplus/(LuaLink\.h|LuaPlusAddons\.h|luace\.h|include/)"),
-    re.compile(r"^src/legacy/math/Libm\.cpp$"),
-)
+SKIPPED = (re.compile(r"^dependencies/"),)
 HEAD_LINES = 5
 
 

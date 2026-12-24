@@ -28,6 +28,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLauncherIconsTests.cpp
   LuaLauncherLangTests.cpp
   ScrDebugHooksTests.cpp
+  ScrMauiItemListTests.cpp
   LuaCrashDumpTests.cpp
   LuaLauncherUpdatesTests.cpp
   LuaLauncherWidgetsTests.cpp
@@ -43,11 +44,13 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLauncherGameSortTests.cpp
   LuaLauncherObserveTests.cpp
   LuaUiScaleTests.cpp
+  ScrMauiBitmapTests.cpp
   LuaServerFocusNoticeTests.cpp
   LuaMassFabsTests.cpp
   LuaWindowedMenuTests.cpp
   LuaLauncherModsTests.cpp
   LuaLobbyRoomTests.cpp
+  LuaRoomAlertsTests.cpp
   LuaLobbyGlassTests.cpp
   LuaLobbyEntryTests.cpp
   LuaLobbySeatTests.cpp
@@ -76,9 +79,13 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaEscQuitTests.cpp
   LuaCampaignBriefingTests.cpp
   LuaCoopHostTests.cpp
+  LuaAiTargetTests.cpp
   LuaLanguageOptionTests.cpp
+  LuaRegistryTests.cpp
   ScrImportTests.cpp
+  ScrMauiMovieTests.cpp
   ScrFromLuaTests.cpp
+  ScrSelectUnitsTests.cpp
 )
 target_link_libraries(scfa_lua_tests PRIVATE scfa_engine gtest_main)
 target_compile_definitions(scfa_lua_tests PRIVATE

@@ -101,6 +101,29 @@ namespace
     );
   }
 
+  // A changelog entry's type is a badge picture on the release page (tools/docs/changelog.py).
+  TEST_F(
+    LuaLauncherUpdates,
+    ABadgeBeforeAnEntryShowsAsItsWord
+  )
+  {
+    Run(R"(
+      function Shown(body)
+        local out = ''
+        for _, block in Blocks(body) do
+          out = out .. block.style .. ':' .. block.text .. '|'
+        end
+        return out
+      end)");
+    EXPECT_EQ(
+      Str(
+        "return Shown('### Interface\\n\\n- ![New](https://img.shields.io/badge/New-1a7f37) **A sky.** See [the "
+        "page](https://x/y).')"
+      ),
+      "h3:Interface|bullet:[New] A sky. See the page.|"
+    );
+  }
+
   // 2026.11.016's players are told about 017 although their build can't install it.
   TEST_F(
     LuaLauncherUpdates,

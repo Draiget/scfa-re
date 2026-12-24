@@ -1,4 +1,5 @@
 """Tests for license_header.py: python -m unittest discover -s .github/scripts -p "test_license_header.py"."""
+
 import unittest
 
 import license_header as checker
@@ -17,10 +18,12 @@ class HasLine(unittest.TestCase):
         self.assertTrue(checker.has_line(checker.LINE + "\n"))
 
     def test_other_years_and_older_licenses_are_refused(self):
-        for line in ("// Copyright (c) 2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later",
-                     "// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.",
-                     "// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.",
-                     checker.LINE + " "):
+        for line in (
+            "// Copyright (c) 2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later",
+            "// Copyright (c) 2025-2026 Draiget and contributors. No license is granted; see LEGAL.md.",
+            "// Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.",
+            checker.LINE + " ",
+        ):
             self.assertFalse(checker.has_line(f"{FIRST}\n{line}\n"), line)
 
     def test_a_file_without_a_header_is_refused(self):
@@ -33,14 +36,27 @@ class HasLine(unittest.TestCase):
 
 class IsChecked(unittest.TestCase):
     def test_the_projects_own_files_are_checked(self):
-        for path in ("src/moho/sim/Sim.cpp", "src/moho/sim/Sim.h", "tests/server/SeatTests.cpp",
-                     "src/platform/posix/NtfsUpcaseTable.inc", "cmake/deps/libplum/scfa_plum_names.h",
-                     "src/lua/luaplus/LuaPlus.h", "src/legacy/math/Libm.h", "scripts/stackdump.cpp"):
+        for path in (
+            "src/moho/sim/Sim.cpp",
+            "src/moho/sim/Sim.h",
+            "tests/server/SeatTests.cpp",
+            "src/platform/posix/NtfsUpcaseTable.inc",
+            "cmake/deps/libplum/scfa_plum_names.h",
+            "src/lua/luaplus/include/lua.h",
+            "src/lua/luaplus/LuaLink.h",
+            "src/legacy/math/Libm.h",
+            "src/legacy/math/Libm.cpp",
+            "scripts/stackdump.cpp",
+        ):
             self.assertTrue(checker.is_checked(path), path)
 
     def test_other_peoples_files_and_other_languages_are_not(self):
-        for path in ("dependencies/zlib-1.2.3/zlib.h", "src/lua/luaplus/include/lua.h", "src/lua/luaplus/LuaLink.h",
-                     "src/legacy/math/Libm.cpp", "tools/replay_test.py", "CMakeLists.txt", "docs/SWITCHES.md"):
+        for path in (
+            "dependencies/zlib-1.2.3/zlib.h",
+            "tools/replay_test.py",
+            "CMakeLists.txt",
+            "docs/SWITCHES.md",
+        ):
             self.assertFalse(checker.is_checked(path), path)
 
 
