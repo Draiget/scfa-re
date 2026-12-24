@@ -944,10 +944,12 @@ namespace
     R"(|cmake/ScfaCheckPresets\.cmake  programs)"                    // one for each processor, with four words
     R"(|cmake/ScfaDependencies\.cmake (_scfa_git ARGN|_scfa_dependencies_at_once commands))" // one program for each
     R"(|cmake/ScfaFindCcache\.cmake _scfa_ask_ccache ARGN)"
-    R"(|cmake/launch/change\.cmake scfa_(git|new_files|changed_files) ARGN)" // folders and patterns that a check names
-    R"(|cmake/launch/lint\.cmake _scfa_lint_apply parts)"                    // the lines of one file, and its last one
-    R"(|cmake/launch/commands/package\.cmake scfa_release_package ARGN)"     // the settings that somebody typed
-    R"(|cmake/launch/commands/update\.cmake (scfa_ask_git ARGN|scfa_print_versions master))"
+    R"(|cmake/launch/change\.cmake scfa_(git|ask_git|new_files|changed_files) ARGN)" // folders that a check names
+    R"(|cmake/launch/disk\.cmake scfa_ask_git_there ARGN)"                           // one command of git
+    R"(|cmake/launch/with\.cmake (_scfa_with_merge who|scfa_start_with line))" // six variables; what somebody typed
+    R"(|cmake/launch/lint\.cmake _scfa_lint_apply parts)"                // the lines of one file, and its last one
+    R"(|cmake/launch/commands/package\.cmake scfa_release_package ARGN)" // the settings that somebody typed
+    R"(|cmake/launch/commands/update\.cmake scfa_print_versions master)"
     R"(|cmake/launch/disk\.cmake scfa_clean_listed (files|ccache))"    // a folder for each preset, and five of tmp/
     R"(|cmake/ScfaPgoShare\.cmake scfa_pgo_matches batch)"             // each of its programs has a line of its own
     R"(|cmake/launch/commands/profile\.cmake _scfa_profile_add files)" // one for each process of one game
@@ -1074,11 +1076,11 @@ namespace
      "set",
      {"SCFA_SILENCE", "300"},
      "a server may need minutes before the first byte; less would end downloads that work"},
-    {"cmake/launch/commands/update.cmake",
+    {"cmake/launch/change.cmake",
      "scfa_ask_git",
      "execute_process",
      {"${SCFA_GIT_SILENCE}"},
-     "`update` would wait for good for a server that says nothing"},
+     "`update` and `with` would wait for good for a server that says nothing"},
   };
 
   TEST(
