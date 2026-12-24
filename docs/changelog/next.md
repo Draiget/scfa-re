@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-24 · up to [`69cd3c6`](https://github.com/Draiget/scfa-re/commit/69cd3c698257869e32fdd3418f28c71f0adfb4b9) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
+On master, in no release yet. Last change 2026-12-24 · up to [`717468a`](https://github.com/Draiget/scfa-re/commit/717468ad419eabb0d23351b142d8afc0bd8824c3) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 123 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 72 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 193
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 123 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 72 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 194
 
 ## Speed
 
@@ -257,6 +257,7 @@ On master, in no release yet. Last change 2026-12-24 · up to [`69cd3c6`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Windows the replay of your FAF game no longer loses its end while it is uploaded. [#951](https://github.com/Draiget/scfa-re/pull/951) <a href="https://github.com/Draiget/scfa-re/commit/5758e2adc" title="Commit 5758e2a"><img src="badges/commit.svg" alt="commit 5758e2a" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The players' list in the lobby is in the order of the seats. [#985](https://github.com/Draiget/scfa-re/pull/985) <a href="https://github.com/Draiget/scfa-re/commit/4bede280e" title="Commit 4bede28"><img src="badges/commit.svg" alt="commit 4bede28" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The game signs in to FAF by itself again when its shortcut has /nobugreport, and joins FAF's lobby. [#1004](https://github.com/Draiget/scfa-re/pull/1004) <a href="https://github.com/Draiget/scfa-re/commit/f676a9c52" title="Commit f676a9c"><img src="badges/commit.svg" alt="commit f676a9c" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> In the game room, the map's description and the list of mods no longer overlap the buttons under them. <a href="https://github.com/Draiget/scfa-re/commit/b46eb24ae" title="Commit b46eb24"><img src="badges/commit.svg" alt="commit b46eb24" height="14" align="absmiddle"></a>
 
 ## Replays
 

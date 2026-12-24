@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "69cd3c698257869e32fdd3418f28c71f0adfb4b9",
+  "commit": "717468ad419eabb0d23351b142d8afc0bd8824c3",
   "areas": [
     {
       "name": "Speed",
@@ -1979,6 +1979,13 @@
           ],
           "pulls": [
             1004
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In the game room, the map's description and the list of mods no longer overlap the buttons under them.",
+          "commits": [
+            "b46eb24ae"
           ]
         }
       ]
