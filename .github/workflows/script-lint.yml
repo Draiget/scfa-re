@@ -16,6 +16,7 @@ concurrency:
   group: script-lint-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
+cache-mode: none
 jobs:
   # Asks which kinds of files the change has. With none, the other job does not start.
   changes:
