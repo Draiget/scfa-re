@@ -185,6 +185,7 @@ namespace scfa::headless
       SLiveOptions options;
       std::map<std::int32_t, std::string> tokens; // the match's `MatchTokens`
       bool fogOfWar = true;
+      std::vector<std::uint8_t> launchMessage; // the match's configuration, as a server sends it to a player's game
       std::unique_ptr<SHosting> hosting;
       moho::CClientManagerImpl* manager = nullptr;
       int clientIndex = -1; // this player's
@@ -740,6 +741,13 @@ namespace scfa::headless
     build.launchInfo->mCommandSources.mOriginalSource =
       sLive->carried.empty() && sLive->standby.empty() ? setup.army : -1;
 
+    if (!options.hostListen.empty()) {
+      sLive->launchMessage = server::MakeLaunchInfo(config);
+      if (sLive->launchMessage.empty()) {
+        return std::unexpected("the match's configuration doesn't fit one launch message");
+      }
+    }
+
     setup.sessionInfo = std::make_unique<moho::SWldSessionInfo>();
     setup.sessionInfo->mIsBeingRecorded = true;
     setup.sessionInfo->mIsReplay = false;
@@ -848,6 +856,8 @@ namespace scfa::headless
       if (carried.army < 0) {
         continue;
       }
+      // The launch first, as a server sends it: a player's game makes its session from it, then reads the rest.
+      hosting->net->QueueView(carried.uid, live.launchMessage);
       hosting->net->QueueView(carried.uid, contentNames);
       hosting->net->QueueView(
         carried.uid, server::MakeGameInfo(mapSizeX, mapSizeZ, carried.army, carried.source, live.fogOfWar)
@@ -1329,6 +1339,9 @@ namespace scfa::headless
     live.shownBeat = packet.mCurBeat;
     if (live.beatLog != nullptr) {
       std::println(live.beatLog, "{},{:.4f}", packet.mCurBeat, now);
+    }
+    if (live.options.beatWorkMs > 0) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(live.options.beatWorkMs));
     }
     if (live.hosting) {
       live.hosting->net->NoteBeat(packet.mCurBeat);

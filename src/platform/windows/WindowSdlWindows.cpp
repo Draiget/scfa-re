@@ -102,6 +102,9 @@ namespace
     DWORD_PTR const referenceData
   )
   {
+    // every message that reaches one of the game's windows, also inside the system's own loops (a window being
+    // dragged or resized), which take messages without SDL's poll
+    platform::window::NoteEventsTaken();
     (void)subclassId;
     auto* const sdlWindow = reinterpret_cast<SDL_Window*>(referenceData);
     switch (message) {

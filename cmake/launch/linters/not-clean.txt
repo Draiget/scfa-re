@@ -91,6 +91,7 @@ ruff tools/netbench/fourway.py
 ruff tools/netbench/report.py
 ruff tools/netbench/run.py
 ruff tools/netbench/svgchart.py
+ruff tools/netcompare/carried_report.py
 ruff tools/netcompare/charts.py
 ruff tools/netcompare/holders.py
 ruff tools/netcompare/lab.py
@@ -246,6 +247,7 @@ ruff-format tools/netbench/fourway.py
 ruff-format tools/netbench/report.py
 ruff-format tools/netbench/run.py
 ruff-format tools/netbench/svgchart.py
+ruff-format tools/netcompare/carried_report.py
 ruff-format tools/netcompare/charts.py
 ruff-format tools/netcompare/holders.py
 ruff-format tools/netcompare/lab.py
@@ -363,6 +365,7 @@ ruff-format tools/watersimlab.py
 shellcheck .github/scripts/apt-mirrors.sh
 shellcheck tools/coverage/report.sh
 shellcheck tools/linux/toolchain.sh
+shellcheck tools/netcompare/carried.sh
 shellcheck tools/provision/cloud-init.sh.tmpl
 shellcheck tools/release/linux/package.sh
 shellcheck tools/release/linux/scfa-launch
@@ -371,6 +374,7 @@ shellcheck tools/release/macos/launcher.sh
 shfmt .github/scripts/apt-mirrors.sh
 shfmt tools/coverage/report.sh
 shfmt tools/linux/toolchain.sh
+shfmt tools/netcompare/carried.sh
 shfmt tools/provision/cloud-init.sh.tmpl
 shfmt tools/release/linux/check-package.sh
 shfmt tools/release/linux/package.sh

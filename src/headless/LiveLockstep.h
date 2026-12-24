@@ -64,6 +64,9 @@ namespace scfa::headless
     bool hostBeatClock = false; // --live-host-beat-clock: the views carry the beat's time, not this host's clock
     int hostAlterBeat = 0; // --live-host-alter-beat: from this beat this host's views carry altered values (a test)
     int quitBeat = 0;      // --live-quit-beat: the process ends at once when this beat is shown, as a crash
+    // --live-beat-work-ms: this player's PC takes this much longer over every beat, as a slow PC late in a game does
+    // (issue #724: one slow PC in plain lockstep against the same PC carried).
+    int beatWorkMs = 0;
     // --live-alter-state-beat: at this beat this player's game takes one random number more, so its state leaves the
     // others' (a test of the simulating players' vote, issue #723).
     int alterStateBeat = 0;

@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/ui/UiPrivate.h"
+#include "moho/ui/UiLazyVar.h"
 #include "moho/ui/UiTransition.h"
 #include "moho/ui/UiShownList.h"
 #include "moho/misc/WeakPtr.h"
@@ -2598,6 +2599,11 @@ moho::CScriptLazyVar_float& moho::CMauiControl::LayoutVar(
   default:
     return mDepthLV;
   }
+}
+
+lua_CFunction moho::UI_LayoutObserverHandler() noexcept
+{
+  return &LayoutObserverDirty;
 }
 
 /**
