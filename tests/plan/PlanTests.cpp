@@ -265,7 +265,9 @@ namespace
         "prose":["^(?!docs/SWITCHES\\.md$).*\\.md$"],"planner":["^tools/plan/"],
         "ties":[{"paths":["^data/maps/"],"tests":["server_seat"],"why":"the seats are read from a map"},
                 {"paths":["^docs/NAMES\\.md$"],"makes":["generated/Names.h"],"why":"a step writes the names from it"},
-                {"paths":["^docs/ELSEWHERE\\.md$"],"makes":["generated/Absent.h"],"why":"another build writes it"}]})"
+                {"paths":["^docs/ELSEWHERE\\.md$"],"makes":["generated/Absent.h"],"why":"another build writes it"},
+                {"paths":["^src/moho/mesh/[a-z]+\\.hlsl$"],"makes":["src/moho/mesh/MeshAutoLod.h"],
+                 "why":"the header holds the shader's text, checked in"}]})"
     );
     EXPECT_TRUE(policy.has_value()) << (policy ? "" : policy.error());
     return *policy;
@@ -1257,6 +1259,40 @@ namespace
     const Answer elsewhere = PlanOf({{'M', "docs/ELSEWHERE.md"}});
     EXPECT_EQ(elsewhere.Configuration().String("state"), "everything");
     EXPECT_NE(elsewhere.Configuration().Get("reasons")->items[0].text.find("generated/Absent.h"), std::string::npos);
+    // A checked-in file that is written from another one: a change of the other one reaches what reads the file.
+    const Answer shader = PlanOf({{'M', "src/moho/mesh/lod.hlsl"}});
+    EXPECT_EQ(shader.Configuration().String("state"), "planned");
+    EXPECT_EQ(shader.Programs(), Set{"game"});
+    EXPECT_EQ(shader.json.Get("changes")->items[0].String("kind"), "build-input");
+  }
+
+  TEST(
+    Plan,
+    ATieThatFitsNoFileOfTheCheckoutAsksForEverything
+  )
+  {
+    Request request;
+    request.changes = {{'M', "src/moho/mesh/MeshAutoLod.cpp"}};
+    request.snapshots.push_back({GraphOf(Engine()), {}});
+    request.existing.replay = "none";
+    request.filesKnown = true;
+    request.files = {"data/maps/x.scmap", "docs/NAMES.md", "docs/ELSEWHERE.md", "src/moho/mesh/lod.hlsl"};
+    EXPECT_EQ(PlanOf(request).Configuration().String("state"), "planned");
+
+    // The guide moved, and the policy still names the old place: its tie would never be followed again.
+    request.files[1] = "docs/reference/NAMES.md";
+    const Answer moved = PlanOf(request);
+    EXPECT_TRUE(moved.json.Bool("everything"));
+    EXPECT_EQ(moved.Configuration().String("state"), "everything");
+    bool said = false;
+    for (const JsonNode& item : moved.json.Get("reasons")->items) {
+      said = said || (item.text.find("NAMES") != std::string::npos && item.text.ends_with("the policy is out of date"));
+    }
+    EXPECT_TRUE(said) << moved.text;
+
+    // Without the list of files nothing is known about it, and the tie stays as it is.
+    request.filesKnown = false;
+    EXPECT_EQ(PlanOf(request).Configuration().String("state"), "planned");
   }
 
   TEST(

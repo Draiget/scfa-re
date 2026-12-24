@@ -346,7 +346,10 @@ namespace scfa::plan
           continue;
         }
         for (const std::string& name : tie.makes) {
-          const int output = walk.Find("@build/" + name);
+          int output = walk.Find("@build/" + name);
+          if (output < 0) {
+            output = walk.Find(name); // a checked-in file that is written from this one
+          }
           if (output < 0) {
             return path + " is read by a step of the build that names no input (" + tie.why +
               "), and this build has no " + name;
@@ -844,6 +847,21 @@ namespace scfa::plan
         names + (own.size() == 1 ? " is" : " are") +
         " part of the planner or of what it reads, and a plan may not judge itself"
       );
+    }
+
+    // A tie that fits no file was written for a path that has moved since: what it tied is no longer followed.
+    if (request.filesKnown) {
+      for (const Tie& tie : request.policy.ties) {
+        if (std::ranges::none_of(request.files, [&](const std::string& file) {
+          return Fits(tie.paths, file);
+        })) {
+          everything = true;
+          reasons.push_back(
+            "the policy ties " + tie.paths.front() + " to what reads it (" + tie.why +
+            "), and no file of the checkout fits: the policy is out of date"
+          );
+        }
+      }
     }
 
     std::vector<ConfigurationPlan> plans;

@@ -29,7 +29,8 @@ namespace scfa::plan
 
   /**
    * A tie that no build statement shows: a file that a test reads by a path its code makes (`tests`), or one that a
-   * step of the build reads without naming it (`makes`: what the step writes, from the build folder on).
+   * step of the build reads without naming it (`makes`: what the step writes, from the build folder on, or a
+   * checked-in file that is written from it, from the checkout's root on).
    */
   struct Tie
   {
@@ -97,6 +98,9 @@ namespace scfa::plan
     std::string head;
     std::string headTree;
     bool dirty = false;
+    /** Every file of the change's head, when `filesKnown`: a tie whose paths fit none of them is out of date. */
+    std::vector<std::string> files;
+    bool filesKnown = false;
   };
 
   /** The plan as JSON. It is made for every request: what cannot be decided is in it as "everything", with the reason.

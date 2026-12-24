@@ -8,7 +8,7 @@
  *                        --test-files <file> [--globs <file>] [--parts <file>] [--products <file>]
  *                        --configuration <name> --commit <id> --tree <id> [--live] --out <file>
  *     scfa_plan plan --policy <file> --changes <file> [--graph <file> [--drift <file>]]... [--existing <file>]
- *                    --base <id> --head <id> [--head-tree <id>] [--dirty] --out <file>
+ *                    --base <id> --head <id> [--head-tree <id>] [--dirty] [--files <file>] --out <file>
  *     scfa_plan check <plan>
  *     scfa_plan describe <plan>
  *     scfa_plan compare --before <graph> --after <graph> --target <name> [--after-target <name>]
@@ -286,6 +286,24 @@ namespace
     request.head = value("--head");
     request.headTree = value("--head-tree");
     request.dirty = !value("--dirty").empty();
+    if (!value("--files").empty()) { // `git ls-tree -r --name-only` of the head
+      if (!Read(value("--files"), text)) {
+        return 2;
+      }
+      request.filesKnown = true;
+      for (std::size_t at = 0; at < text.size();) {
+        std::size_t end = text.find('\n', at);
+        end = end == std::string::npos ? text.size() : end;
+        std::string file = text.substr(at, end - at);
+        at = end + 1;
+        while (!file.empty() && (file.back() == '\r' || file.back() == ' ')) {
+          file.pop_back();
+        }
+        if (!file.empty()) {
+          request.files.push_back(std::move(file));
+        }
+      }
+    }
     if (request.base.empty() || request.head.empty() || value("--out").empty()) {
       return Fail("plan needs --base, --head and --out");
     }
