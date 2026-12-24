@@ -188,7 +188,7 @@ function Build(launcher, page)
     view.note.Top:Set(function() return area.Top() + Scale(8) end)
     view.loader = Theme.Loader(area)
     LayoutHelpers.AtCenterIn(view.loader, area)
-    local tiles = Widgets.CardList(area, view)
+    local tiles = Widgets.CardList(area, view, { wheelUnits = 105 })
 
     -- The card: picture, name, role and what it is; the numbers; weapons; abilities. Closer in a low window.
     local x = low and 14 or 24
@@ -503,7 +503,7 @@ function Build(launcher, page)
         local shown = self.shown or {}
         local first, places, Place = tiles:Fit(table.getn(shown), kTile, kTileHeight, kGap)
         for i = 1, places do
-            local tile = Tile(i)
+            local tile = Tile(math.mod(first + i - 1, places) + 1)
             local unit = shown[first + i]
             tile.unit = unit
             Theme.SetVisible(tile, unit ~= nil)
