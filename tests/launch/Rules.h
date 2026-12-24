@@ -643,10 +643,11 @@ namespace rules
       start.line = tokens[at].line;
       start.token = at;
       start.openParen = openParen;
-      std::size_t lineBegin = at;
-      while (lineBegin > 0 && tokens[lineBegin - 1].line == start.line)
-        --lineBegin;
-      start.snippet = SpanText(tokens, lineBegin, openParen + 1);
+      std::size_t begin = at; // of the statement, however the formatter breaks its lines
+      while (begin > 0 && tokens[begin - 1].text != ";" && tokens[begin - 1].text != "{" &&
+             tokens[begin - 1].text != "}")
+        --begin;
+      start.snippet = SpanText(tokens, begin, openParen + 1);
       if (routine >= 0) {
         const auto ranges = ArgRanges(tokens, openParen);
         if (static_cast<std::size_t>(routine) < ranges.size()) {
@@ -669,16 +670,16 @@ namespace rules
     return starts;
   }
 
-  /** Whether the token sequence of `needle` stands in `body` at its start: in its first 200 tokens, before its first
-   * loop. */
-  inline bool AskedInBody(
+  /** The line where the token sequence of `needle` stands in `body` at its start: in its first 200 tokens, before its
+   * first loop. 0 when it does not. */
+  inline int AskedInBody(
     const FileTokens& all,
     const BodyRange& body,
     const std::vector<std::string>& needle
   )
   {
     if (!body.found || needle.empty())
-      return false;
+      return 0;
     const auto& tokens = all.at(body.file);
     std::size_t loop = body.end;
     for (std::size_t at = body.begin; at < body.end && at < body.begin + 400; ++at) {
@@ -694,23 +695,19 @@ namespace rules
       for (std::size_t part = 0; part < needle.size(); ++part)
         matches &= tokens[at + part].text == needle[part];
       if (matches)
-        return true;
+        return tokens[at].line;
     }
-    return false;
+    return 0;
   }
 
-  /** Whether `needle` is asked for at the start of `body`, following one call the body begins with. */
-  inline bool AskedAtStart(
+  /** The function that `body` calls first, within its first 40 tokens. */
+  inline BodyRange FirstCalled(
     const FileTokens& all,
-    const BodyRange& body,
-    const std::string& needleText
+    const BodyRange& body
   )
   {
-    const std::vector<std::string> needle = NeedleTokens(needleText);
-    if (AskedInBody(all, body, needle))
-      return true;
     if (!body.found)
-      return false;
+      return {};
     static const std::set<std::string> keywords = {
       "for",
       "while",
@@ -729,11 +726,55 @@ namespace rules
     const auto& tokens = all.at(body.file);
     for (std::size_t at = body.begin + 1; at < body.end && at < body.begin + 40 && at + 1 < tokens.size(); ++at) {
       if (IsWord(tokens[at].text) && !keywords.contains(tokens[at].text) && tokens[at + 1].text == "(") {
-        const BodyRange followed = FindDefinition(all, tokens[at].text, body.file);
-        return followed.found && AskedInBody(all, followed, needle);
+        return FindDefinition(all, tokens[at].text, body.file);
       }
     }
-    return false;
+    return {};
+  }
+
+  /** Where a call stands; the line is 0 when it stands nowhere. */
+  struct CallSite
+  {
+    std::string file;
+    int line = 0;
+  };
+
+  /** Where `needle` is asked for at the start of `body`, following one call the body begins with. */
+  inline CallSite AskedAtStart(
+    const FileTokens& all,
+    const BodyRange& body,
+    const std::string& needleText
+  )
+  {
+    const std::vector<std::string> needle = NeedleTokens(needleText);
+    if (const int line = AskedInBody(all, body, needle); line != 0)
+      return {body.file, line};
+    const BodyRange followed = FirstCalled(all, body);
+    return {followed.file, AskedInBody(all, followed, needle)};
+  }
+
+  /** Whether only Windows compiles `line` of `text`: it stands in the first part of an `#if SCFA_PLATFORM_WINDOWS`. */
+  inline bool OnlyOnWindows(
+    const std::string& text,
+    const int line
+  )
+  {
+    static const std::regex windows(R"(^\s*#\s*if\s+SCFA_PLATFORM_WINDOWS\s*(//.*|&&.*)?$)");
+    static const std::regex opens(R"(^\s*#\s*if)");
+    static const std::regex turns(R"(^\s*#\s*el)");
+    static const std::regex closes(R"(^\s*#\s*endif)");
+    std::vector<bool> parts;
+    for (const auto& [number, content] : Lines(text)) {
+      if (number >= line)
+        break;
+      if (std::regex_search(content, opens))
+        parts.push_back(std::regex_search(content, windows));
+      else if (std::regex_search(content, turns) && !parts.empty())
+        parts.back() = false;
+      else if (std::regex_search(content, closes) && !parts.empty())
+        parts.pop_back();
+    }
+    return std::ranges::contains(parts, true);
   }
 
   /** How many arguments the call whose `(` stands at `openParen` has, at its top level. */

@@ -425,16 +425,16 @@ namespace
    * A start is `std::thread`, `std::jthread`, `std::async`, `pthread_create`, `CreateThread`,
    * `_beginthreadex`, `SDL_CreateThread`, `fa::thread`, or `emplace_back` on a thread pool.
    * One row on one line: {file, words of the start, work, what places it or why it asks for nothing}.
-   * The words are the tokens of the start's line up to its `(`, as the sources write them; the rows of
-   * a file stand in the order of its starts. A folder row (a folder for a file, "" for the words, and a
-   * count) stands for the starts of that folder's files that have no row of their own, all of one reason:
-   * their number is checked, so a new start there still fails. The first folder row of a folder carries
-   * those starts' own words (`file snippet`, joined by ` | ` in file order), checked as a whole, so a
-   * start taken out and another put in its place is seen too, not only a changed count. To start a thread: add its row
-   * here, place it at the start of its function or write why it asks for nothing. Helpers from Rules.h: `Tokens`,
-   * `SpanText`, `FindDefinition`, `LambdaBody`, `ResolveCallable`,
-   * `ThreadContainers`, `ArgRanges`, `NeedleTokens`, `StartSite`/`StartsIn`, `AskedInBody`/`AskedAtStart`,
-   * `ArgCount` (the C++ readers), `Lines`, `Texts`/`Read`, `Breach`/`Breaches`/`Tell`, `Planted`/`ExpectFound`.
+   * The words are the start's statement up to its `(`, as the sources write them but on one line, so a line break of
+   * the formatter changes nothing; the rows of a file stand in the order of its starts. A folder row (a folder for a
+   * file, "" for the words, and a count) stands for the starts of that folder's files that have no row of their own,
+   * all of one reason: their number is checked, so a new start there still fails. The first folder row of a folder
+   * carries those starts' own words (`file snippet`, joined by ` | ` in file order), checked as a whole, so a start
+   * taken out and another put in its place is seen too, not only a changed count. To start a thread: add its row here,
+   * place it at the start of its function or write why it asks for nothing. Helpers from Rules.h: `Tokens`, `SpanText`,
+   * `FindDefinition`, `LambdaBody`, `ResolveCallable`, `ThreadContainers`, `ArgRanges`, `NeedleTokens`,
+   * `StartSite`/`StartsIn`, `AskedInBody`/`AskedAtStart`, `ArgCount` (the C++ readers), `Lines`, `Texts`/`Read`,
+   * `Breach`/`Breaches`/`Tell`, `Planted`/`ExpectFound`.
    */
   enum class Work
   {
@@ -470,20 +470,25 @@ namespace
      "src/online/ControlService.cpp mThread = std::thread( | src/online/DiscordPresence.cpp worker_ = std::thread( | "
      "src/online/FafAuth.cpp mThreads.emplace_back( | src/online/FafChat.cpp mThread = std::thread( | "
      "src/online/FafServerSession.cpp mThread = std::thread( | src/online/HostReach.cpp std::thread( | "
-     "src/online/HostedGame.cpp game->mThread = std::thread( | src/online/LauncherHandoff.cpp mReader = std::thread( | "
+     "src/online/HostedGame.cpp game->mThread = std::thread( | src/online/LauncherHandoff.cpp mReader = std::thread( "
+     "| "
      "src/online/PhoneShare.cpp connection.thread = std::thread( | src/online/PhoneShare.cpp impl->acceptThread = "
      "std::thread( | src/online/PhoneShare.cpp impl->announceThread = std::thread( | src/online/ReplayRelay.cpp "
-     "mThread = std::thread( | src/online/ReplayRelay.cpp mThread = std::thread(",
+     "mThread = std::thread( | src/online/ReplayRelay.cpp keeper = std::thread( | src/online/ReplayRelay.cpp mThread "
+     "= "
+     "std::thread(",
      Work::Network,
      "no placement call at its start",
      12},
     {"src/online/", "", Work::Network, "callable handed in by the caller; its function owns placement", 1},
+    {"src/online/", "", Work::Loader, "no placement call at its start", 1},
     {"src/moho/app/",
      "src/moho/app/LauncherLibrary.cpp job->thread = std::thread( | src/moho/app/LauncherUpdates.cpp task.thread = "
      "std::thread( | src/moho/app/NetworkTray.cpp mThread = std::thread( | src/moho/app/OnlineLauncher.cpp "
      "gClosingViewer = std::async( | src/moho/app/OnlineLauncher.cpp s.iceThread = std::thread( | "
      "src/moho/app/OnlineLauncher.cpp std::thread( | src/moho/app/OnlineLauncher.cpp std::thread( | "
-     "src/moho/app/OnlineLauncher.cpp job->worker = std::thread( | src/moho/app/SteamStatus.cpp s.retry = std::async( "
+     "src/moho/app/OnlineLauncher.cpp job->worker = std::thread( | src/moho/app/SteamStatus.cpp s.retry = "
+     "std::async( "
      "| src/moho/app/WinMain.cpp HANDLE thread = ::CreateThread(",
      Work::Loader,
      "callable handed in by the caller; its function owns placement",
@@ -500,8 +505,8 @@ namespace
      "no placement call at its start"},
     {"src/headless/SimProbe.cpp",
      "gProbe.thread = std::thread(",
-     Work::Sim,
-     "SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL)"},
+     Work::Loader,
+     "SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL) on Windows"},
     {"src/headless/SimProbeLua.cpp", "mThread = std::thread(", Work::Sim, "no placement call at its start"},
     {"src/moho/app/UserWorkerPool.cpp",
      "threads.emplace_back(",
@@ -574,7 +579,8 @@ namespace
     {"src/moho/sim/SimDriver.cpp",
      "mSimThread = new fa::thread(",
      Work::Frame,
-     "PlaceCurrentThread(EThreadRole::Issue)"},
+     "PlaceCurrentThread(EThreadRole::Issue); SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST) on "
+     "Windows"},
     {"src/moho/sim/SimSyncData.inl", "prepared.builder = std::thread(", Work::Loader, "its caller waits for it"},
     {"src/moho/sim/SimWorkerPool.cpp",
      "threads.emplace_back(",
@@ -585,10 +591,7 @@ namespace
      Work::Loader,
      "the loading of a map waits for it"},
     {"src/moho/terrain/CWldTerrainRes.cpp", "helpers.threads.emplace_back(", Work::Loader, "its caller waits for it"},
-    {"src/netlink/Link.cpp",
-     "mThread = std::thread(",
-     Work::Network,
-     "its loop places it when a link hands a placer in"},
+    {"src/netlink/Link.cpp", "mThread = std::thread(", Work::Network, "PlaceThisThreadOnce(item.placer)"},
     {"src/platform/posix/ClientMainPosix.cpp", "std::thread(", Work::Loader, "nobody waits for it"},
     {"src/platform/posix/ClientMainPosix.cpp", "std::thread(", Work::Frame, "RunClient places the main thread inside"},
     {"src/platform/posix/FpEnvPosix.cpp",
@@ -617,6 +620,8 @@ namespace
      "if(::pthread_create(",
      Work::Loader,
      "watcher blocks in kevent; no placement call"},
+    {"src/platform/windows/HttpWindows.cpp", "std::thread(", Work::Network, "says goodbye on a connection that ends"},
+    {"src/platform/windows/HttpWindows.cpp", "std::thread(", Work::Network, "says goodbye on a connection that ends"},
     {"src/platform/windows/ProcessWindows.cpp", "std::thread outReader(", Work::Loader, "its caller waits for it"},
     {"src/platform/windows/ProcessWindows.cpp", "std::thread errReader(", Work::Loader, "its caller waits for it"},
     {"src/remote/ViewJobs.cpp", "mThreads.emplace_back(", Work::Sim, "its caller waits for it"},
@@ -662,10 +667,81 @@ namespace
     {"src/server/ServerNet.cpp", "mThread = std::thread(", Work::Network, "PlaceNetworkThread()"},
   };
 
+  /** The functions that place the calling thread; the last two are the names of a placer that was handed in. */
+  const std::set<std::string> kPlacements = {
+    "PlaceCurrentThread",
+    "SetThreadWork",
+    "PlaceNetworkThread",
+    "SetThreadPriority",
+    "PlaceThisThreadOnce",
+    "placeThisThread"
+  };
+
+  /** Whether `call`, a placement call of a row, places a thread for `work`. */
+  bool Fits(
+    const std::string& call,
+    const Work work
+  )
+  {
+    if (call == "PlaceCurrentThread(placement)")
+      return work == Work::Frame || work == Work::Sim; // the row's PlacementFor names the role
+    static const std::vector<std::pair<std::regex, Work>> calls = {
+      {std::regex(R"((PlaceCurrentThread|PlacementFor)\(EThreadRole::Sim)"), Work::Sim},
+      {std::regex(R"((PlaceCurrentThread|PlacementFor)\(EThreadRole::(Main|Issue|UserWorker))"), Work::Frame},
+      {std::regex(R"(PlaceNetworkThread|PlaceThisThreadOnce|placeThisThread|SetThreadPriority\(.*, 2\))"),
+       Work::Network},
+      {std::regex(R"(SetThreadPriority\(.*THREAD_PRIORITY_(TIME_CRITICAL|HIGHEST))"), Work::Frame},
+      {std::regex(R"(SetThreadPriority\(.*(PRIORITY_BELOW_NORMAL|PRIORITY_IDLE|MODE_BACKGROUND_BEGIN))"), Work::Loader}
+    };
+    return std::ranges::any_of(calls, [&](const auto& known) {
+      return known.second == work && std::regex_search(call, known.first);
+    });
+  }
+
+  /** The placement functions that `body` calls; when it calls none, those of the function that it calls first. */
+  std::set<std::string> PlacementsIn(
+    const FileTokens& all,
+    const BodyRange& body
+  )
+  {
+    std::set<std::string> found;
+    for (const BodyRange& part : {body, FirstCalled(all, body)}) {
+      if (!part.found || !found.empty())
+        continue;
+      const auto& tokens = all.at(part.file);
+      for (std::size_t at = part.begin; at + 1 < part.end && at + 1 < tokens.size(); ++at)
+        if (kPlacements.contains(tokens[at].text) && tokens[at + 1].text == "(")
+          found.insert(tokens[at].text);
+    }
+    return found;
+  }
+
+  /** The line where `body` lets others lift its thread before the thread has taken its own place; 0 when nowhere. */
+  int LiftedBeforePlaced(
+    const FileTokens& all,
+    const BodyRange& body
+  )
+  {
+    if (!body.found)
+      return 0;
+    const auto& tokens = all.at(body.file);
+    int published = 0;
+    for (std::size_t at = body.begin; at + 4 < body.end && at + 4 < tokens.size(); ++at) {
+      if (tokens[at].text == "LoaderId" && tokens[at + 3].text == "Current" && published == 0)
+        published = tokens[at].line;
+      else if (published != 0 && kPlacements.contains(tokens[at].text) && tokens[at + 1].text == "(")
+        return published;
+    }
+    return 0;
+  }
+
   /**
-   * Every thread start in src has its row in kThreadStarts, and a row that asks for a place really asks at its start.
-   * A row whose last field starts with a placement name asks for those calls; any other last field is why it asks for
-   * nothing. Folder rows are checked by count over the folder's files that have no row of their own.
+   * Every thread start in src has its row in kThreadStarts, and what the row says of its place is what stands there:
+   * - a part of the last field that begins with a placement function is a call, which the thread's function makes at
+   * its start and which fits the row's work; ` on Windows` behind it says that only Windows compiles the call;
+   * - without a call the field is the reason, and the thread's function calls no placement function.
+   * A thread that others lift (platform::LoaderLift) takes its place before it says who it is.
+   * Folder rows are checked by count and by words over the folder's files that have no row of their own.
    */
   Breaches ThreadStartsPlaced(
     const Texts& texts
@@ -697,9 +773,6 @@ namespace
     for (const auto& [file, starts] : startsByFile)
       if (!starts.empty())
         files.insert(file);
-    static const std::vector<std::string> placements = {
-      "PlaceCurrentThread", "SetThreadWork", "PlaceNetworkThread", "SetThreadPriority", "PlaceThisThreadOnce"
-    };
     Breaches breaches;
     const auto add =
       [&](const std::string& file, const int line, const std::string& what, const char* why, const std::string& todo) {
@@ -724,7 +797,11 @@ namespace
         }
         const StartSite& start = starts[ordinal];
         if (ordinal >= rows.size()) {
-          if (rowsByFile.contains(file)) {
+          const bool inFolder =
+            !rowsByFile.contains(file) && std::ranges::any_of(folderExpected, [&](const auto& folder) {
+            return file.starts_with(folder.first);
+          });
+          if (!inFolder) {
             add(
               file,
               start.line,
@@ -733,6 +810,18 @@ namespace
               "Add a row to kThreadStarts in tests/launch/ThreadRules.cpp with this file and snippet, its work, "
               "the placement its thread's function asks for at its start, or why it asks for nothing"
             );
+          }
+          for (const std::string& function : PlacementsIn(all, start.body)) {
+            if (inFolder) {
+              add(
+                file,
+                start.line,
+                "`" + start.snippet + "` is counted by a folder row, but its thread's function calls `" + function +
+                  "`",
+                "a folder row stands for threads that ask for no place, and nothing holds this one to its call",
+                "Give the start a row of its own in kThreadStarts, with that call"
+              );
+            }
           }
           continue;
         }
@@ -758,31 +847,39 @@ namespace
           );
           continue;
         }
+        std::set<std::string> named;
         std::istringstream asks(row->asks);
         for (std::string part; std::getline(asks, part, ';');) {
-          while (!part.empty() && part.front() == ' ')
-            part.erase(part.begin());
-          while (!part.empty() && part.back() == ' ')
-            part.pop_back();
-          if (part.empty())
-            continue;
-          const bool placement = std::ranges::any_of(placements, [&](const std::string& name) {
-            return part.starts_with(name);
-          });
-          const bool contextCall = part.starts_with("PlacementFor") || part.starts_with("placeThisThread");
-          if (!placement && !contextCall)
-            continue; // a reason, not a call: nothing stands in the sources to find
-          bool asked;
-          if (placement)
-            asked = AskedAtStart(all, start.body, part);
-          else {
-            const auto& tokens = all.at(file);
-            const std::size_t contextBegin = start.token > 400 ? start.token - 400 : 0;
-            asked = SpanText(tokens, contextBegin, start.openParen + 1).contains(part);
-            if (!asked && start.body.found)
-              asked = SpanText(all.at(start.body.file), start.body.begin, start.body.end).contains(part);
+          part.erase(0, part.find_first_not_of(' '));
+          const std::string function = part.substr(0, part.find('('));
+          const bool fromOutside = function == "PlacementFor"; // what the starting function hands to the thread
+          if (!fromOutside && !kPlacements.contains(function))
+            continue; // a reason
+          named.insert(function);
+          static const std::string onWindows = " on Windows";
+          const bool saysWindows = part.ends_with(onWindows);
+          if (saysWindows)
+            part.erase(part.size() - onWindows.size());
+          if (!Fits(part, row->work)) {
+            add(
+              file,
+              start.line,
+              "row for `" + std::string(row->snippet) + "` asks for `" + part + "`, which is not the place of its work",
+              "the table then says one thing and the thread does another",
+              "Correct the row's work, or the call in the thread's function and in the row"
+            );
           }
-          if (!asked) {
+          CallSite call;
+          if (fromOutside) {
+            const std::size_t begin = start.token > 400 ? start.token - 400 : 0;
+            call = {file, SpanText(all.at(file), begin, start.openParen + 1).contains(part) ? start.line : 0};
+          } else if (function == "PlaceThisThreadOnce") { // at the thread's first piece of work, so inside its loop
+            for (const BodyRange& body : {start.body, FirstCalled(all, start.body)})
+              if (body.found && SpanText(all.at(body.file), body.begin, body.end).contains(part))
+                call = {body.file, all.at(body.file)[body.begin].line};
+          } else
+            call = AskedAtStart(all, start.body, part);
+          if (call.line == 0) {
             add(
               file,
               start.line,
@@ -790,6 +887,45 @@ namespace
                 "` at the start of its thread's function, but no such call stands there",
               "a place written in the table that the thread does not ask for leaves the thread at its creator's class",
               "Call `" + part + ";` at the start of the thread's function, before its work, or change the row"
+            );
+            continue;
+          }
+          const bool isWindows =
+            OnlyOnWindows(texts.at(call.file), call.line) && !OnlyOnWindows(texts.at(file), start.line);
+          if (isWindows != saysWindows) {
+            add(
+              file,
+              start.line,
+              "row for `" + std::string(row->snippet) + "` asks for `" + part + "` " +
+                (isWindows ? "on every system, but only Windows compiles the call"
+                           : "on Windows, but every system compiles the call"),
+              "the thread keeps its creator's class where the call is left out, and the table hides it",
+              isWindows ? "Write ` on Windows` behind the call in the row, or make the call on every system"
+                        : "Take ` on Windows` out of the row"
+            );
+          }
+        }
+        for (const BodyRange& body : {start.body, FirstCalled(all, start.body)}) {
+          if (const int line = LiftedBeforePlaced(all, body); line != 0) {
+            add(
+              body.file,
+              line,
+              "the thread of `" + std::string(row->snippet) + "` publishes its LoaderId before it takes its place",
+              "a lift in between sees an ordinary thread and does nothing, and the thread then lowers itself while "
+              "somebody waits for it",
+              "Call the placement function first, then LoaderId::Current()"
+            );
+          }
+        }
+        for (const std::string& function : PlacementsIn(all, start.body)) {
+          if (!named.contains(function)) {
+            add(
+              file,
+              start.line,
+              "row for `" + std::string(row->snippet) + "` does not name `" + function +
+                "`, which its thread's function calls",
+              "a reason in place of a call is not checked, so the call could go unseen",
+              "Write the call into the row"
             );
           }
         }
@@ -1143,6 +1279,93 @@ private:
     );
     plantedStart("\nvoid PlantedUnique() { auto planted = std::make_unique<std::thread>([] {}); }\n");
     plantedStart("\nvoid PlantedShared() { auto planted = std::make_shared<std::thread>([] {}); }\n");
+
+    // A start in a file that neither a row nor a folder row covers.
+    planted = Engine();
+    planted["src/moho/sim/Planted.cpp"] = "void PlantedStart() { std::thread planted([] {}); }\n";
+    ExpectFound(ThreadStartsPlaced, planted, "src/moho/sim/Planted.cpp", "no row in kThreadStarts");
+
+    // A thread of a folder row that asks for a place.
+    ExpectFound(
+      ThreadStartsPlaced,
+      Planted(
+        Engine(),
+        "src/online/FafChat.cpp",
+        "nick = std::move(nick)]() mutable {",
+        "nick = std::move(nick)]() mutable { PlaceNetworkThread();"
+      ),
+      "src/online/FafChat.cpp",
+      "is counted by a folder row"
+    );
+
+    // The place taken out of a loop, a work that is not the call's, and a call that a reason hides.
+    ExpectFound(
+      ThreadStartsPlaced,
+      Planted(Engine(), "src/netlink/Link.cpp", "PlaceThisThreadOnce(item.placer);", ""),
+      "src/netlink/Link.cpp",
+      "asks for `PlaceThisThreadOnce(item.placer)`"
+    );
+    EXPECT_FALSE(Fits("PlaceNetworkThread()", Work::Loader));
+    EXPECT_FALSE(Fits("SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_IDLE)", Work::Network));
+    EXPECT_FALSE(Fits("PlaceCurrentThread(EThreadRole::Sim)", Work::Frame));
+    EXPECT_FALSE(Fits("PlaceCurrentThread(placement)", Work::Loader));
+    ExpectFound(
+      ThreadStartsPlaced,
+      Planted(
+        Engine(),
+        "src/scfa/core/utils/BackgroundLogFile.cpp",
+        "mWriter = std::thread([this] {",
+        "mWriter = std::thread([this] { PlaceNetworkThread();"
+      ),
+      "src/scfa/core/utils/BackgroundLogFile.cpp",
+      "does not name `PlaceNetworkThread`"
+    );
+
+    // A call that only Windows compiles, unsaid in the row; and one that the row wrongly keeps to Windows.
+    ExpectFound(
+      ThreadStartsPlaced,
+      Planted(
+        Engine(),
+        "src/server/ServerNet.cpp",
+        "    moho::PlaceNetworkThread();",
+        "#if SCFA_PLATFORM_WINDOWS\n    moho::PlaceNetworkThread();\n#endif"
+      ),
+      "src/server/ServerNet.cpp",
+      "on every system, but only Windows compiles the call"
+    );
+    ExpectFound(
+      ThreadStartsPlaced,
+      Planted(
+        Engine(),
+        "src/headless/SimProbe.cpp",
+        "#if SCFA_PLATFORM_WINDOWS\n    (void)::SetThreadPriority",
+        "#if 1\n    (void)::SetThreadPriority"
+      ),
+      "src/headless/SimProbe.cpp",
+      "on Windows, but every system compiles the call"
+    );
+
+    // A thread that others lift and that lowers itself only afterwards.
+    ExpectFound(
+      ThreadStartsPlaced,
+      Planted(
+        Engine(),
+        "src/moho/sim/ReplayTimeline.cpp",
+        "      ::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);",
+        "      const auto planted = platform::LoaderId::Current();\n"
+        "      ::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);"
+      ),
+      "src/moho/sim/ReplayTimeline.cpp",
+      "publishes its LoaderId before it takes its place"
+    );
+
+    // A line break in a start's statement changes nothing.
+    {
+      const Breaches breaches = ThreadStartsPlaced(
+        Planted(Engine(), "src/server/ServerNet.cpp", "mThread = std::thread(", "mThread =\n      std::thread(\n")
+      );
+      EXPECT_TRUE(breaches.empty()) << Tell(breaches);
+    }
 
     // A declaration of a function returning a thread starts nothing, so it needs no row.
     {
