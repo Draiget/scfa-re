@@ -10,7 +10,9 @@
     "  extended set of recorded games when a change there reaches one of those programs.",
     "prose: text for people. It counts only where no graph names the file as something a build reads.",
     "planner: the planner and what it reads. A change there asks for everything: a plan may not judge itself.",
-    "ties: a file that a test reads without a build statement or a definition saying so, with the reason.",
+    "ties: a file that a test reads without a build statement or a definition saying so (tests), or that a step of",
+    "  the build reads without naming it (makes: what that step writes, from the build folder on), with the reason.",
+    "  A build without the file that `makes` names is planned as everything.",
     "A path that no graph names and no module holds makes the plan ask for everything."
   ],
   "configurations": ["windows-x64", "windows-x86", "linux-x64", "macos-arm64", "android-arm64"],
@@ -56,5 +58,8 @@
   "planner": ["^tools/plan/", "^tests/plan/", "^cmake/launch/(plan|change|workflows)\\.cmake$",
               "^cmake/launch/commands/check\\.cmake$", "^cmake/launch/checks/", "^cmake/settings/parts\\.cmake$",
               "^\\.github/scripts/pr-(sim-impact|labels|guards)\\.js$", "^\\.github/workflows/change-plan\\.yml$"],
-  "ties": []
+  "ties": [
+    {"paths": ["^docs/SWITCHES\\.md$"], "makes": ["generated/faf/EngineSwitchesGenerated.h"],
+     "why": "each build writes the engine's switch names from its tables, cmake/ScfaBuildInfo.cmake"}
+  ]
 }

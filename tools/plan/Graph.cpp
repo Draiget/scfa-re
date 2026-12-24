@@ -620,6 +620,12 @@ namespace scfa::plan
           continue; // what a build writes, or what lies outside: no commit changes it
         }
         glob.folder = rest;
+        // With RELATIVE the list names its files from that folder on, and else by their whole paths.
+        std::string from;
+        if (const std::size_t word = line.find(" RELATIVE \""); word != std::string_view::npos && word < open) {
+          const std::size_t start = word + 11;
+          from = Tidy(line.substr(start, line.find('"', start) - start)) + "/";
+        }
         // The files it found then stand in the lines behind it, up to the bracket that closes the list.
         const std::size_t list = text.find("set(OLD_GLOB", at);
         const std::size_t next = text.find("file(GLOB", at + 1);
@@ -632,7 +638,7 @@ namespace scfa::plan
               break;
             }
             std::string member;
-            if (Below(Tidy(std::string_view(text).substr(quote + 1, other - quote - 1)), reader.Source(), member)) {
+            if (Below(Tidy(from + text.substr(quote + 1, other - quote - 1)), reader.Source(), member)) {
               glob.members.push_back(std::move(member));
             }
             quote = text.find('"', other + 1);

@@ -316,6 +316,7 @@ namespace scfa::plan
     std::string Start(
       const Graph& graph,
       Walk& walk,
+      const Policy& policy,
       const Change& change,
       const bool afterBase,
       std::vector<char>& unknown,
@@ -338,8 +339,23 @@ namespace scfa::plan
           }
         }
       }
+      // What a step of the build writes from the file, where no statement says that the step reads it.
+      std::vector<int> made;
+      for (const Tie& tie : policy.ties) {
+        if (tie.makes.empty() || !Fits(tie.paths, path)) {
+          continue;
+        }
+        for (const std::string& name : tie.makes) {
+          const int output = walk.Find("@build/" + name);
+          if (output < 0) {
+            return path + " is read by a step of the build that names no input (" + tie.why +
+              "), and this build has no " + name;
+          }
+          made.push_back(output);
+        }
+      }
       // A new file may be found before one of the same name: whatever reads that one may read this one now.
-      std::vector<int> same;
+      std::vector<int> same = made;
       if (change.status == 'A' && IsHeader(path)) {
         const std::string name = "/" + Name(path);
         for (std::size_t other = 0; other < graph.nodes.size(); ++other) {
@@ -368,6 +384,9 @@ namespace scfa::plan
       }
       for (const int folder : walk.ReadAtRunTime(path)) {
         walk.From(folder, path);
+      }
+      for (const int output : made) {
+        walk.From(output, path);
       }
       if (IsHeader(path)) {
         // Without the compiler's list of a file's includes nothing says that it does not include this one.
@@ -402,7 +421,7 @@ namespace scfa::plan
       Walk walk(graph);
       for (const std::vector<Change>* since : {&graph.since, &snapshot.drift}) {
         for (const Change& change : *since) {
-          const std::string why = Start(graph, walk, change, true, unknown, nullptr);
+          const std::string why = Start(graph, walk, request.policy, change, true, unknown, nullptr);
           if (!why.empty()) {
             plan.state = "everything";
             plan.reasons.push_back("since the snapshot: " + why);
@@ -414,7 +433,7 @@ namespace scfa::plan
       }
       plan.withoutIncludes = static_cast<int>(std::ranges::count(unknown, static_cast<char>(1)));
       for (const Change& change : request.changes) {
-        const std::string why = Start(graph, walk, change, false, unknown, &plan);
+        const std::string why = Start(graph, walk, request.policy, change, false, unknown, &plan);
         if (!why.empty()) {
           plan.state = "everything";
           plan.reasons.push_back(why);
@@ -505,7 +524,7 @@ namespace scfa::plan
           continue;
         }
         Walk alone(graph);
-        (void)Start(graph, alone, change, false, unknown, nullptr);
+        (void)Start(graph, alone, request.policy, change, false, unknown, nullptr);
         for (const Test& test : graph.tests) {
           if (!test.disabled && !test.command.empty() && alone.Has(alone.Find(test.command.front()))) {
             plan.executed.insert(change.path);
@@ -542,7 +561,7 @@ namespace scfa::plan
         for (const Change& change : request.changes) {
           for (const Module& module : request.policy.modules) {
             if (module.replay == "extended" && Fits(module.paths, change.path)) {
-              (void)Start(graph, extended, change, false, unknown, &unused);
+              (void)Start(graph, extended, request.policy, change, false, unknown, &unused);
             }
           }
         }
@@ -675,8 +694,11 @@ namespace scfa::plan
         tie.why = item.String("why");
         strings(item, "paths", tie.paths);
         strings(item, "tests", tie.tests);
-        if (tie.why.empty() || tie.paths.empty() || tie.tests.empty()) {
-          return std::unexpected("a tie of the policy lacks its paths, its tests or its reason");
+        strings(item, "makes", tie.makes);
+        if (tie.why.empty() || tie.paths.empty() || (tie.tests.empty() && tie.makes.empty())) {
+          return std::unexpected(
+            "a tie of the policy lacks its paths, its reason, or both its tests and what it makes"
+          );
         }
         policy.ties.push_back(std::move(tie));
       }
@@ -775,7 +797,10 @@ namespace scfa::plan
     for (const Change& change : request.changes) {
       const std::vector<std::string> of = ModulesOf(request.policy, change.path);
       modules.insert(of.begin(), of.end());
-      const bool named = known.contains(change.path);
+      bool named = known.contains(change.path);
+      for (const Tie& tie : request.policy.ties) { // what a step of the build reads is no prose
+        named = named || (!tie.makes.empty() && Fits(tie.paths, change.path));
+      }
       std::string kind = "other";
       if (DescribesBuild(change.path)) {
         kind = "build-description";

@@ -134,6 +134,8 @@ namespace
       "C$:/w/cmake/ScfaTests.cmake C$:/w/cmake/pgo/names.txt C$:/tools/cmake/Modules/CMakeCXXInformation.cmake\n"
       "build generated/Switches.h: CUSTOM_COMMAND C$:/w/docs/SWITCHES.md || cmake_object_order_depends_target_x\n"
       "  COMMAND = cmake -P gen.cmake\n"
+      "build generated/Names.h: CUSTOM_COMMAND\n" // runs for every build and names nothing that it reads
+      "  COMMAND = cmake -P names.cmake\n"
       "build " +
       pch + ".obj: CXX_COMPILER__scfa_engine_unscanned_Release C$:/w/build/" + pch + " | " + std::string(kEngine) +
       "cmake_pch.hxx\n  FLAGS = /O2\n"
@@ -151,7 +153,9 @@ namespace
     build.Includes(
       Object("moho/mesh/MeshAutoLod.cpp"), {"src/moho/mesh/MeshAutoLod.h", "src/legacy/containers/Vector.h"}
     );
-    build.Includes(Object("moho/render/lights/SimLights.cpp"), {"src/moho/render/lights/SimLights.h"});
+    build.Includes(
+      Object("moho/render/lights/SimLights.cpp"), {"src/moho/render/lights/SimLights.h", "build/generated/Names.h"}
+    );
     build.Includes(Object("moho/sim/Sim.cpp"), {"src/legacy/containers/Vector.h", "build/generated/Switches.h"});
     build.Includes(Object("moho/a/Util.cpp"), {"src/moho/a/Util.h"});
     build.Includes(Object("moho/b/Util.cpp"), {"src/moho/b/Util.h"});
@@ -259,7 +263,9 @@ namespace
         {"name":"engine","paths":["^src/"]},{"name":"tests","paths":["^tests/"]},{"name":"game data","paths":["^data/"]},
         {"name":"build","paths":["^cmake/","CMakeLists\\.txt$"]},{"name":"guides","paths":["^docs/","\\.md$"]}],
         "prose":["^(?!docs/SWITCHES\\.md$).*\\.md$"],"planner":["^tools/plan/"],
-        "ties":[{"paths":["^data/maps/"],"tests":["server_seat"],"why":"the seats are read from a map"}]})"
+        "ties":[{"paths":["^data/maps/"],"tests":["server_seat"],"why":"the seats are read from a map"},
+                {"paths":["^docs/NAMES\\.md$"],"makes":["generated/Names.h"],"why":"a step writes the names from it"},
+                {"paths":["^docs/ELSEWHERE\\.md$"],"makes":["generated/Absent.h"],"why":"another build writes it"}]})"
     );
     EXPECT_TRUE(policy.has_value()) << (policy ? "" : policy.error());
     return *policy;
@@ -1232,5 +1238,47 @@ namespace
       since.insert(std::string(1, change.status) + " " + change.path);
     }
     EXPECT_EQ(since, (Set{"A data/scfa/lua/new.lua", "D data/scfa/lua/gone.lua", "A data/maps/one"}));
+  }
+
+  TEST(
+    Plan,
+    AFileThatABuildStepReadsWithoutNamingItReachesWhatTheStepWrites
+  )
+  {
+    // The guide is prose by its name, and no statement reads it: the tie alone says that a header is written from it.
+    const Answer names = PlanOf({{'M', "docs/NAMES.md"}});
+    EXPECT_EQ(names.Configuration().String("state"), "planned");
+    EXPECT_EQ(names.Programs(), (Set{"game", "headless", "server"}));
+    EXPECT_EQ(names.Replay(), "core");
+    EXPECT_EQ(names.json.Get("changes")->items[0].String("kind"), "build-input");
+    // Another guide stays prose.
+    EXPECT_TRUE(PlanOf({{'M', "docs/OTHER.md"}}).Programs().empty());
+    // A build that does not have the written file cannot place the tie.
+    const Answer elsewhere = PlanOf({{'M', "docs/ELSEWHERE.md"}});
+    EXPECT_EQ(elsewhere.Configuration().String("state"), "everything");
+    EXPECT_NE(elsewhere.Configuration().Get("reasons")->items[0].text.find("generated/Absent.h"), std::string::npos);
+  }
+
+  TEST(
+    PlanStale,
+    AListThatNamesItsFilesFromAFolderOnIsReadAsTheSameFiles
+  )
+  {
+    Build build = Engine();
+    build.globs = "file(GLOB NEW_GLOB LIST_DIRECTORIES true RELATIVE \"C:/w/src/presets\" \"C:/w/src/presets/*.lua\")\n"
+                  "set(OLD_GLOB\n  \"one.lua\"\n  \"two.lua\"\n  )\n";
+    Graph graph = GraphOf(build);
+    ASSERT_EQ(graph.globs.size(), 1U);
+    EXPECT_EQ(graph.globs[0].folder, "src/presets");
+    EXPECT_EQ(graph.globs[0].members, (std::vector<std::string>{"src/presets/one.lua", "src/presets/two.lua"}));
+    Graph same = graph;
+    CheckAgainstDisk(same, DiskOf({}, {"src/presets/one.lua", "src/presets/two.lua"}));
+    EXPECT_TRUE(same.since.empty());
+    CheckAgainstDisk(graph, DiskOf({}, {"src/presets/one.lua", "src/presets/three.lua"}));
+    std::set<std::string> since;
+    for (const Change& change : graph.since) {
+      since.insert(std::string(1, change.status) + " " + change.path);
+    }
+    EXPECT_EQ(since, (Set{"A src/presets/three.lua", "D src/presets/two.lua"}));
   }
 } // namespace

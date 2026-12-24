@@ -27,11 +27,15 @@ namespace scfa::plan
     std::string replay;
   };
 
-  /** A tie that no build statement shows: a file that a test reads by a path its code makes. */
+  /**
+   * A tie that no build statement shows: a file that a test reads by a path its code makes (`tests`), or one that a
+   * step of the build reads without naming it (`makes`: what the step writes, from the build folder on).
+   */
   struct Tie
   {
     std::vector<std::string> paths;
     std::vector<std::string> tests;
+    std::vector<std::string> makes;
     std::string why;
   };
 
