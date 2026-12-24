@@ -6,9 +6,8 @@ The library does no I/O and reads no clock. Its owner passes each arriving datag
 
 It is a static library, `scfa_netchannel`, with no engine dependency, built in every configuration (Windows x64 and x86, Linux). Tests: `scfa_netchannel_tests`.
 
-```powershell
-cmake --build --preset clang-x64-release --target scfa_netchannel_tests
-build\clang-x64-release\tests\remote\scfa_netchannel_tests.exe   # exit code = failures
+```sh
+scfa test release -R remote_netchannel
 ```
 
 ## Datagram (WP10.2, #141)
@@ -44,7 +43,7 @@ Messages are laid end to end in one byte stream per direction, each a varint len
 
 The receiver puts fragments back in stream order, drops bytes it already has, and holds out-of-order bytes up to `receiveWindow` (1 MiB) past what it has delivered; a fragment beyond that is dropped and comes back on a resend. A message announcing more than `maxMessageSize` fails the channel.
 
-Redundant messages (`SendRedundant`, chunk type 4: varint lane sequence, varint length, bytes) are unreliable messages that ride again in later datagrams, up to `redundancy` (2) more times each, until a datagram carrying them is acked. With nothing new to send, `Poll` repeats unacked ones at most every `redundantRepeatUs` (30 ms). The receiver hands each lane sequence out once, through `TakeUnreliable`, and drops repeats. Peer links between our builds carry game datagrams this way (issue #240, [NETBRIDGE.md](NETBRIDGE.md)). In the tests, at 20 % loss each way with a message every 33 ms, 78.4 % arrive with no repeats and 98.92 % with redundancy 2.
+Redundant messages (`SendRedundant`, chunk type 4: varint lane sequence, varint length, bytes) are unreliable messages that ride again in later datagrams, up to `redundancy` (2) more times each, until a datagram carrying them is acked. With nothing new to send, `Poll` repeats unacked ones at most every `redundantRepeatUs` (30 ms). The receiver hands each lane sequence out once, through `TakeUnreliable`, and drops repeats. Peer links between our builds carry game datagrams this way (issue #240, [LAUNCHER_NATIVE_NETWORK.md](LAUNCHER_NATIVE_NETWORK.md)). In the tests, at 20 % loss each way with a message every 33 ms, 78.4 % arrive with no repeats and 98.92 % with redundancy 2.
 
 Unreliable messages fit one datagram each (`MaxUnreliableSize()`, 1,181 bytes without encryption), go out before reliable bytes, are never resent, and arrive at most once.
 
@@ -88,6 +87,6 @@ The primitive is Monocypher 4.0.2 ([monocypher.org](https://monocypher.org)), du
 
 Windows x64, Windows x86 and Linux give byte-identical output.
 
-Between two players' links the keys come from the X25519 public keys in their ICE ufrags instead of a handshake (#289, [NETBRIDGE.md](NETBRIDGE.md#lane-encryption-289)); `tests/netlink/NetlinkTests.cpp` covers that.
+Between two players' links the keys come from the X25519 public keys in their ICE ufrags instead of a handshake (#289, [LAUNCHER_NATIVE_NETWORK.md](LAUNCHER_NATIVE_NETWORK.md)); `tests/netlink/NetlinkTests.cpp` covers that.
 
 Not covered yet: sockets (WP10.1, #140), the handshake that makes the keys (WP10.5), rate control (WP10.7) and the `tools/relay` matrix over real sockets (WP10.11).

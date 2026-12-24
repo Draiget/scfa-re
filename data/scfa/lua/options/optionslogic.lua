@@ -75,15 +75,17 @@ local function ScfaMsaaEntry(video)
     end
 end
 
--- Options > Video, easy to read: first the screen rows (graphics card, display, frame rate, render resolution) and the
--- Graphics preset, which sets everything below it; then every other row under a named group, in the order listed
--- here. A row in no group (a new render feature or an options.lua block marked `advanced`) goes under More. FAF's
--- Fidelity presets row is left out: the Graphics preset sets its rows too (options.lua), so one choice sets them all.
+-- Options > Video, easy to read: first the screen rows (graphics card, display, frame rate, render resolution and
+-- the frame rate it holds) and the Graphics preset, which sets everything below it; then every other row under a
+-- named group, in the order listed here. A row in no group (a new render feature or an options.lua block marked
+-- `advanced`) goes under More. FAF's Fidelity presets row is left out: the Graphics preset sets its rows too
+-- (options.lua), so one choice sets them all.
 local scfaVisualPresetKey = 'scfa_visual_preset'
 local scfaFafPresetKey = 'fidelity_presets'
 local scfaFafPresetDropped = false
 -- render features that stay with the screen rows, each moved after the row named, in this order
-local scfaBasicOrder = { { 'fps_limit', 'vsync' }, { 'render_scale', 'fps_limit' } }
+local scfaBasicOrder = { { 'fps_limit', 'vsync' }, { 'render_scale', 'fps_limit' },
+    { 'render_scale_fps', 'render_scale' } }
 local scfaBasicFeatures = {}
 for _, pair in scfaBasicOrder do
     scfaBasicFeatures[pair[1]] = pair[2]
@@ -91,11 +93,11 @@ end
 local scfaVideoGroups = {
     { name = 'detail', keys = { 'fidelity', 'texture_level', 'texture_anisotropy', 'ground_relief', 'level_of_detail',
         'splat_budget_tier' } },
-    { name = 'lighting', keys = { 'modern_lighting', 'hdr', 'hdr_auto_exposure', 'ambient_occlusion',
+    { name = 'lighting', keys = { 'modern_lighting', 'hdr', 'hdr_auto_exposure', 'hdr_exposure_level', 'ambient_occlusion',
         'ray_traced_ao_optin', 'ray_bounce_optin', 'atmosphere' } },
     { name = 'glow', keys = { 'hdr_bloom', 'bloom_render', 'bloom_intensity', 'bloom_wide_level', 'grade_on' } },
     { name = 'effects', keys = { 'dynamic_lights_optin', 'dynlights_quality', 'particle_quality', 'soft_particles',
-        'splat_stack', 'wreck_glow', 'hit_marks' } },
+        'splat_stack', 'wreck_glow', 'hit_marks', 'shield_ripples', 'hidden_units' } },
     { name = 'shadows', keys = { 'shadow_quality', 'shadow_resolution', 'shadow_render_distance', 'shadow_filtering',
         'shadow_cascades', 'hill_shadows', 'cloud_shadows' } },
     { name = 'water', keys = { 'water_quality', 'water_reflections', 'ray_water_optin', 'water_detail',
@@ -637,6 +639,92 @@ do
                 end
             end
         end
+        return data
+    end
+end
+
+-- Added in our engine implementation: the options in the player's language. The rows of Options > Video are named
+-- from the launcher's optionhelp.lua (a row whose title the game translates itself, `<LOC ...>`, is left to it; one
+-- the game has no string for in this language is not) and so are the group headers. A row without an entry in FAF's
+-- tooltip table gets one: FAF's options screen shows only that table, and names a row without an entry "No
+-- Description". Its text is read when it is shown: the help in the player's language, else the row's own tip.
+local scfaTipRows = {} -- option key -> the row listed last under it (a new sync of the render features makes new rows)
+local function ScfaRowTooltip(key)
+    return setmetatable({}, {
+        __index = function(_, field)
+            local item = scfaTipRows[key]
+            if not item then
+                return nil
+            end
+            if field == 'title' then
+                return item.title
+            elseif field == 'description' then
+                local ok, help = pcall(import, '/scfa/modules/lua/ui/launcher/optionhelp.lua')
+                local known = ok and type(help) == 'table'
+                local text = known and help.Translated and help.Translated(item.key) or item.tip
+                return text or (known and help.Help and help.Help(item.key)) or ''
+            end
+        end,
+    })
+end
+
+-- Whether the game's own strings translate `title`: it carries a `<LOC key>` tag and LOC gives another text for it
+-- than the English one after the tag.
+local function ScfaGameTranslates(title)
+    if string.sub(title, 1, 5) ~= '<LOC ' then
+        return false
+    end
+    local translate = rawget(_G, 'LOC')
+    local close = string.find(title, '>', 1, true)
+    if not translate or not close then
+        return true
+    end
+    local ok, text = pcall(translate, title)
+    return not ok or text ~= string.sub(title, close + 1)
+end
+
+-- Global for tests/lua/LuaOptionsAdvancedTests.cpp.
+function ScfaTranslateRows(data)
+    local okHelp, help = pcall(import, '/scfa/modules/lua/ui/launcher/optionhelp.lua')
+    if not okHelp or type(help) ~= 'table' then
+        help = {}
+    end
+    local okTips, tips = pcall(import, '/lua/ui/help/tooltips.lua')
+    local tooltips = okTips and type(tips) == 'table' and type(tips.Tooltips) == 'table' and tips.Tooltips or nil
+    for _, tab in data or {} do
+        if type(tab) == 'table' and type(tab.items) == 'table' then
+            for _, item in tab.items do
+                if item.scfaAdvancedHeader then
+                    item.title = ScfaGroupTitle(item.scfaGroup) or item.title
+                elseif type(item.key) == 'string' and item.key ~= '' and type(item.title) == 'string' then
+                    local own = help.Title and help.Title(item.key) or nil
+                    if own or item.scfaOwnTitle then
+                        -- the row's own title is kept: English, and any language without one, shows it again
+                        item.scfaOwnTitle = item.scfaOwnTitle or item.title
+                        if own and ScfaGameTranslates(item.scfaOwnTitle) then
+                            own = nil
+                        end
+                        item.title = own or item.scfaOwnTitle
+                    end
+                    local tipKey = 'options_' .. item.key
+                    scfaTipRows[item.key] = item
+                    if tooltips and rawget(tooltips, tipKey) == nil
+                        and (item.tip or (help.Help and help.Help(item.key) ~= '')) then
+                        tooltips[tipKey] = ScfaRowTooltip(item.key)
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- Each time the options are listed, so a language chosen in Options shows at the next listing.
+do
+    local baseGetOptionsData = GetOptionsData
+
+    function GetOptionsData()
+        local data = baseGetOptionsData()
+        ScfaTranslateRows(data)
         return data
     end
 end

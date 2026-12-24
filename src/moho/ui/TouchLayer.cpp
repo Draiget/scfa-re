@@ -91,6 +91,9 @@ namespace
   constexpr double kCrowdMm = kNearMm;
   /// Griff Enhanced: how wide a lasso is at least; a narrower loop of the finger is a box's drag.
   constexpr double kLassoMm = 6;
+  /// How near the view's edge a finger that draws a box or takes a waypoint along moves the map on: its half, from
+  /// which on it goes at full speed, is where a fingertip is as it touches the edge.
+  constexpr double kEdgeMm = 6;
 
   /// Whether the scheme is Griff, with or without what is being tried out in it.
   [[nodiscard]] constexpr bool IsGriff(
@@ -892,6 +895,7 @@ namespace
         sizes.dragsWaypoints = true;
         sizes.drawsFromGroups = true;
         sizes.crowdReach = static_cast<float>(kCrowdMm * pixels);
+        sizes.edge = static_cast<float>(kEdgeMm * pixels);
       }
       moho::griff::input::SetGriff(true, sizes);
     }
@@ -2174,6 +2178,15 @@ namespace
     return 0;
   }
 
+  /// Whether a control's handler of a click reads the right button, for a control no list of touchtips.lua names.
+  int TouchReadsRightButton(
+    lua_State* const lua
+  )
+  {
+    lua_pushboolean(lua, moho::touch::mouse::ReadsRightButton(lua, 1) ? 1 : 0);
+    return 1;
+  }
+
   /// Whether the schemes apply here, for FAF's options (Touch_Screen).
   int TouchScreen(
     lua_State* const lua
@@ -2203,6 +2216,17 @@ namespace
     "finger held on the screen stays after the lift until the next finger comes, and the rest that read it clicks "
     "nothing, unless the right click of the tip's control does something of its own (rightClicks). Engine addition "
     "(issue #480)."
+  );
+
+  moho::CScrLuaBinder gTouchReadsRightButtonBinder(
+    moho::SCR_UserLuaInitSet(),
+    "Touch_ReadsRightButton",
+    &TouchReadsRightButton,
+    nullptr,
+    "<global>",
+    "Touch_ReadsRightButton(handler) - whether a control's handler of a click reads the right button "
+    "(event.Modifiers.Right), so that a finger's rest on the control is a right click also while its tip shows. False "
+    "for what is no script function. Engine addition (issue #480)."
   );
 
   moho::CScrLuaBinder gSetTouchSchemeBinder(

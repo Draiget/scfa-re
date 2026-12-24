@@ -4,7 +4,7 @@ Every message the game sends to and accepts from the FAF client, ICE adapter and
 
 The retail game speaks these over GPGNet, a TCP socket to the FAF client. This engine speaks them over GPGNet only in the legacy launch, to the FAF client's ICE adapter ([LEGACY_GPGNET.md](LEGACY_GPGNET.md)). Otherwise the same messages pass in memory between the game's launcher link and its own FAF lobby connection, the lobby server's being unchanged, and FAF's lobby script still calls `GpgNetSend` ([LAUNCHER_HANDOFF.md](LAUNCHER_HANDOFF.md)). The messages and their arguments are the same either way.
 
-The machine-readable schema is [gpgnet/gpgnet-messages.schema.json](gpgnet/gpgnet-messages.schema.json). The schema blocks on this page are copied from it by `python docs/launcherlink/sync_doc.py`, which also checks the schema against the JSON Schema 2020-12 meta-schema and every `examples` entry against its message. Change the schema file, then run the script; `--check` only reports.
+The machine-readable schema is [launcherlink/gpgnet-messages.schema.json](launcherlink/gpgnet-messages.schema.json). The schema blocks on this page are copied from it by `python docs/launcherlink/sync_doc.py`, which also checks the schema against the JSON Schema 2020-12 meta-schema and every `examples` entry against its message. Change the schema file, then run the script; `--check` only reports.
 
 Sources read:
 
@@ -12,7 +12,6 @@ Sources read:
 - Lobby server: [FAForever/server](https://github.com/FAForever/server) at `418da04` (2026-10-31). Paths starting with `server/` are in that repository.
 - ICE adapter: [FAForever/java-ice-adapter](https://github.com/FAForever/java-ice-adapter), `GPGNetServer`, `FaDataInputStream`, `IceAdapter`.
 - Engine: [src/moho/net/LauncherLink.cpp](../src/moho/net/LauncherLink.cpp), checked against the retail binary at `0x007B9F30` (`cfunc_GpgNetSendL`).
-- The adapter ↔ client RPC is in [LAUNCHER_ADAPTER_CONTRACT.md](LAUNCHER_ADAPTER_CONTRACT.md), sections 2 to 4.
 
 Contents:
 
@@ -400,7 +399,7 @@ The server stores every key and uses `Team`, `Army`, `StartSpot` and `Faction` (
 
 ### GameFull
 
-`GameFull()` — `lua/ui/lobby/lobby.lua:1629`. Handled by the FAF client itself ([LAUNCHER_ADAPTER_CONTRACT.md](LAUNCHER_ADAPTER_CONTRACT.md), section 2).
+`GameFull()` — `lua/ui/lobby/lobby.lua:1629`. Handled by the FAF client itself.
 
 <!-- schema: FromGame.GameFull -->
 ```json
@@ -1325,4 +1324,4 @@ The engine dispatches these in `CGpgNetInterface::PullTask` ([CGpgNetInterface.c
 
 ## 6. Not covered
 
-scfa-re's own additions are not in the schema, and the stock FAF client, adapter and server don't use them: `RejoinOffer` (issue #275, off unless the game starts with `/rejoinoffer`; see [SWITCHES.md](SWITCHES.md) and [LAUNCHER_NATIVE_NETWORK.md](LAUNCHER_NATIVE_NETWORK.md)), the native-network messages (issue #274, [LAUNCHER_NATIVE_NETWORK.md](LAUNCHER_NATIVE_NETWORK.md)) and the `Netlink*` messages (issue #233, [LAUNCHER_ADAPTER_CONTRACT.md](LAUNCHER_ADAPTER_CONTRACT.md) section 8).
+scfa-re's own additions are not in the schema, and the stock FAF client, adapter and server don't use them: `RejoinOffer` (issue #275, off unless the game starts with `/rejoinoffer`; see [SWITCHES.md](SWITCHES.md) and [LAUNCHER_NATIVE_NETWORK.md](LAUNCHER_NATIVE_NETWORK.md)) and the native-network messages (issue #274, [LAUNCHER_NATIVE_NETWORK.md](LAUNCHER_NATIVE_NETWORK.md)).

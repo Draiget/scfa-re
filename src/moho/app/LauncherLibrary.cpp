@@ -37,6 +37,8 @@
 #include "moho/app/LauncherPaths.h"
 #include "moho/app/MapGenerator.h"
 #include "moho/app/OnlineLauncher.h"
+#include "moho/app/ProfileFile.h"
+#include "moho/app/SharedMods.h"
 #include "update/FafGameFiles.h"
 #include "update/ResumableDownload.h"
 #include "update/UpdateRules.h"
@@ -249,6 +251,7 @@ namespace
   };
 
   std::mutex gJobsLock;
+  // Stopped before the end by `LIBRARY_Shutdown`.
   std::map<int, std::shared_ptr<Job>> gJobs;
   int gNextJob = 1;
   std::atomic<bool> gJobsStop{false}; ///< the game is closing: a download waiting for the network ends
@@ -1624,6 +1627,44 @@ namespace
     lua_pushnil(L);
     return 2;
   }
+
+#if SCFA_PLATFORM_ANDROID // the app takes them from a computer's share (docs/PHONE_SHARE.md)
+  /**
+   * list|nil FafLibrary_TakeSharedMods(): the mods the app took from a computer (moho/app/SharedMods.h) into the mods
+   * folder, usable at once; their list as a profile file's table, or nil when none waited.
+   */
+  int TakeSharedModsBody(
+    lua_State* const L
+  )
+  {
+    // HOME is the app's folder (ClientMainPosix.cpp), GameFiles.home there.
+    const moho::shared_mods::Taken taken =
+      moho::shared_mods::Take(moho::PathFromEnv("HOME") / "shared-mods", ModsFolder());
+    for (const std::filesystem::path& folder : taken.back) {
+      LogLine("a mod of the player's that an earlier start left aside is back: " + moho::PathToUtf8(folder.filename()));
+    }
+    for (const std::string& problem : taken.problems) {
+      LogLine("a mod from the computer couldn't be moved to the mods folder: " + problem);
+    }
+    for (const std::vector<std::filesystem::path>& folders : {taken.back, taken.folders}) {
+      for (const std::filesystem::path& folder : folders) {
+        const std::string mount = "/mods/" + moho::PathToUtf8(folder.filename());
+        (void)moho::DISK_UnmountNow(mount.c_str()); // an older version's
+        (void)moho::DISK_MountDirectoryNow(folder, mount.c_str());
+      }
+    }
+    if (!taken.back.empty() || !taken.folders.empty()) {
+      ForgetFileInfo(L);
+    }
+    if (taken.list.empty()) {
+      lua_pushnil(L);
+    } else if (const auto pushed = moho::profile_file::PushTable(L, taken.list); !pushed) {
+      LogLine("the list of the mods from the computer: " + pushed.error());
+      lua_pushnil(L);
+    }
+    return 1;
+  }
+#endif // SCFA_PLATFORM_ANDROID
 
   // ---------------------------------------------------------------------------------------------------------------
   // Maps from FAF's vault: the same archive rules as mods (one folder, nothing leaving it), a map's folder holding its
@@ -3155,6 +3196,17 @@ namespace
       "<global>",
       "FileInfo|false ScfaDisk_FileInfo(path) - the engine's DiskGetFileInfo, never cached."
     );
+#if SCFA_PLATFORM_ANDROID // the app takes them from a computer's share (docs/PHONE_SHARE.md)
+    static moho::CScrLuaBinder takeSharedMods(
+      moho::SCR_UserLuaInitSet(),
+      "FafLibrary_TakeSharedMods",
+      &Binding<&TakeSharedModsBody>,
+      nullptr,
+      "<global>",
+      "table FafLibrary_TakeSharedMods() - the UI mods the app took from a computer into the mods folder; their list, "
+      "nil without any."
+    );
+#endif
     static moho::CScrLuaBinder modsFolder(
       moho::SCR_UserLuaInitSet(),
       "FafLibrary_ModsFolder",

@@ -44,12 +44,13 @@ The lobby script reads what a player announced from `CLobby.GetPeers` and `CLobb
 | `NativeLinks` | 10 | `net_NativeNet` or `/nativenet`: the game runs its peer links itself | Nothing changes for the other players; the in-game Connectivity window (Remastered UI look) shows this player's links as the game's own, and a player that announced nothing as an outside adapter or an older engine |
 | `SimFixRecord` | 11 | Always | This client names the sim fixes a game plays with in its launch (`ScenarioInfo.Options.ScfaSimFixes`, comma-separated), and a replay with that record plays with exactly those fixes whatever its game version. Each player's engine records only when every connected player announced it: a player on FAF's own exe announces nothing, so in such a game every sim takes its fixes from the game version, as that exe does |
 | `QueueOverReclaim` | 12 | Always | With the client switch `ui_QueueOverReclaim` on ([SWITCHES.md](SWITCHES.md)), a building can be placed over a structure that one of the player's queued reclaim orders targets. It is allowed only in a lockstep game where every player still in it announced this (`CPeerFeatures::EveryPlayerSupports`): a game with a player on FAF's own exe or an older build, a game with `net_PeerFeatures` off (nobody announces) and every server game (its roster carries no announcements, and its client manager has no lockstep clients for `EveryoneSupports` to ask) keep the placement check everyone else has. A game alone always has it |
+| `Takeover` | 13 | `net_RejoinAccept` is on | In a game with carried players (#717) this client lets a carried player take the client seat kept for it and simulate from then on (#725): it gives that player the game's save, and plays the seat from the beat a `TakeoverAdmit` message (kind 13) names. A simulating player offers a kept seat only when every simulating player announced this |
 
 `SignedStyle` is announced only in the lobby. A player who announces it can prove a style with a key: the other player sends a random challenge (kind 1), and the answer (kind 2) is the colour with a signature over both players' ids, the challenge and the colour (`src/remote/net/StyleProof.h`). Lobby kinds 3 to 5 pass a multiplayer save to a player who hasn't got it ([MULTIPLAYER_SAVES.md](MULTIPLAYER_SAVES.md)). The engine keeps only the public key. The key file is `peer_style.key` beside the exe, or `/peerstylekey <file>`: the seed in hex, then the colour as `rrggbb`. A proven colour shows on the player's name in the lobby: the engine wraps the lobby script's `SetSlotInfo` (`CLobbyPeerFeatures::InstallSlotStyles`), with no script file of its own.
 
 ## To the launcher
 
-A launcher can't see the game links, so it asks: started with `/gpgnetfeatures`, the game sends GPGNet `PeerFeatures <mask> <build>` right after it connects, before its first `GameState`. The mask is the announcement's, as decimal text (GPGNet's numbers are 32-bit); only the features a build has whatever the session's switches are in it, today `ServerSession`. A launcher reads bit 5 before it answers the game's `Idle` with `JoinServer` instead of `CreateLobby` ([LAUNCHER_ADAPTER_CONTRACT.md](LAUNCHER_ADAPTER_CONTRACT.md#10-games-on-a-game-server)). Without the switch nothing is sent, and a retail game ignores the switch, so it never answers.
+A launcher can't see the game links, so it asks: started with `/gpgnetfeatures`, the game sends GPGNet `PeerFeatures <mask> <build>` right after it connects, before its first `GameState`. The mask is the announcement's, as decimal text (GPGNet's numbers are 32-bit); only the features a build has whatever the session's switches are in it, today `ServerSession`. A launcher reads bit 5 before it answers the game's `Idle` with `JoinServer` instead of `CreateLobby`. Without the switch nothing is sent, and a retail game ignores the switch, so it never answers.
 
 ## Adding a feature
 
@@ -67,7 +68,7 @@ All integers are little-endian.
 
 | Bytes | Field | Meaning |
 |---|---|---|
-| 1 | kind | 0: announcement. Other values are feature traffic (1 to 8: rejoin, 9 to 12: multiplayer saves), and a client that doesn't know one ignores it |
+| 1 | kind | 0: announcement. Other values are feature traffic (1 to 8: rejoin, 9 to 12: multiplayer saves, 13 and 14: a carried player taking its seat), and a client that doesn't know one ignores it |
 | 1 | format | 1 |
 | 8 | mask | One bit per `EPeerFeature`. A bit this build doesn't know is ignored |
 | rest | build | Short commit hash, NUL-terminated. A later format adds its fields after this |
@@ -85,5 +86,4 @@ In the lobby a retail client gets one small message from each of our clients. Fr
 | Mechanism | Purpose | Why it isn't this |
 |---|---|---|
 | ICE ufrag prefix `fnl+` plus a probe (#234, `src/netlink/Link.h`) | Link setup: WebRTC and the net channel between our peers | It has to decide before a game link exists |
-| `NetlinkHello` ([NETBRIDGE.md](NETBRIDGE.md)) | The game telling its local bridge it runs the links | It isn't sent to peers |
 | `SWireHello` (`src/remote/wire/WireVersion.h`) | Client and dedicated server | It decides whether the two can play at all, with no negotiation |

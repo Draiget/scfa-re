@@ -418,6 +418,7 @@ namespace
     std::atomic<bool> left{false};
     std::thread worker;
   };
+  // Stopped before the end by `ONLINE_Shutdown`.
   std::shared_ptr<ServerRequestJob> gServerRequest;
 
   /**
@@ -426,6 +427,7 @@ namespace
    * join it (the server loads the game's files first).
    */
 #if SCFA_SERVER_MODE
+  // Stopped before the end by `ONLINE_Shutdown`.
   std::unique_ptr<scfa::online::HostedGame> gHostedGame;
   bool gHostedJoinPending = false;
 
@@ -474,6 +476,8 @@ namespace
 
   // A closing socket can outlive the account that opened it. Keep the one-viewer limit
   // across sign-out and server changes without joining its HTTP or WebSocket work here.
+  // The program can stand at its end when it waits for this thread:
+  // https://github.com/Draiget/scfa-re/issues/913
   std::future<void> gClosingViewer;
 
   struct Service
@@ -888,6 +892,7 @@ namespace
     }
   };
 
+  // Stopped before the end by `ONLINE_Shutdown`.
   std::unique_ptr<Service> gService;
 
   Service& TheService()

@@ -78,6 +78,13 @@ namespace
 {
   namespace net = scfa::online::link;
 
+  /** A server that takes connections and never answers; the caller closes it. */
+  net::SocketHandle SilentServer()
+  {
+    (void)net::SocketsInit();
+    return net::ListenTcp("127.0.0.1", 0);
+  }
+
   /** A connection to 127.0.0.1:<port>; receives give up after `receiveMs` (0: never). */
   net::SocketHandle ConnectLocal(
     const std::uint16_t port,
@@ -3627,11 +3634,16 @@ TEST(
 
 namespace
 {
-  /** Answers every request with 401 and counts them (a user service that refuses the replay service's address). */
-  class RefusingHttpServer
+  /** Counts every request and gives `answer` to it after `delay`: FAF's user service. */
+  class UserServiceStub
   {
   public:
-    RefusingHttpServer()
+    explicit UserServiceStub(
+      std::string answer,
+      const std::chrono::milliseconds delay = std::chrono::milliseconds(0)
+    )
+      : mAnswer(std::move(answer))
+      , mDelay(delay)
     {
       (void)net::SocketsInit();
       mListener = net::ListenTcp("127.0.0.1", 0);
@@ -3652,15 +3664,15 @@ namespace
           while (request.find("\r\n\r\n") == std::string::npos && ::recv(client, &c, 1, 0) == 1) {
             request += c;
           }
-          const std::string answer = "HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
-          (void)net::SendAll(client, answer.data(), answer.size());
-          net::CloseSocket(client);
           ++mRequests;
+          std::this_thread::sleep_for(mDelay);
+          (void)net::SendAll(client, mAnswer.data(), mAnswer.size());
+          net::CloseSocket(client);
         }
       });
     }
 
-    ~RefusingHttpServer()
+    ~UserServiceStub()
     {
       mStop = true;
       if (mThread.joinable()) {
@@ -3680,20 +3692,87 @@ namespace
     }
 
   private:
+    const std::string mAnswer;
+    const std::chrono::milliseconds mDelay;
     net::SocketHandle mListener = net::kInvalidSocket;
     unsigned short mPort = 0;
     std::atomic<bool> mStop{false};
     std::atomic<int> mRequests{0};
     std::thread mThread;
   };
+
+  /** The user service's answer with the address of a server on this computer. */
+  std::string AddressAnswer(
+    const unsigned short port
+  )
+  {
+    const std::string body = R"({"accessUrl":"ws://127.0.0.1:)" + std::to_string(port) + R"(/"})";
+    return "HTTP/1.1 200 OK\r\nContent-Length: " + std::to_string(body.size()) + "\r\nConnection: close\r\n\r\n" + body;
+  }
 } // namespace
+
+// The player signs out while the address is still being fetched: nothing is open yet that Disconnect could close, and
+// the session went on to connect and waited 30 s for the answer, with the game's thread waiting for the session's.
+TEST(
+  OnlineFafLobby,
+  DisconnectDuringTheAddressRequestIsNotFollowedByAConnect
+)
+{
+  net::SocketHandle silent = SilentServer();
+  ASSERT_NE(silent, net::kInvalidSocket);
+  UserServiceStub userService(AddressAnswer(net::LocalPort(silent)), std::chrono::seconds(1));
+  scfa::online::FafServerSessionSettings settings;
+  settings.userServiceUrl = userService.Url();
+  settings.testUniqueId = "test-uid";
+  scfa::online::FafServerSession lobby(settings);
+  lobby.Connect([] {
+    return std::expected<std::string, std::string>("ACCESS");
+  });
+  ASSERT_TRUE(WaitUntil([&] {
+    return userService.Requests() == 1;
+  }));
+  const auto started = std::chrono::steady_clock::now();
+  lobby.Disconnect();
+  EXPECT_LT(std::chrono::steady_clock::now() - started, std::chrono::seconds(5));
+  EXPECT_EQ(lobby.GetState(), scfa::online::FafServerSession::State::Disconnected) << lobby.Message();
+  net::CloseSocket(silent);
+}
+
+TEST(
+  OnlineReplayRelay,
+  StopDuringTheAddressRequestIsNotFollowedByAConnect
+)
+{
+  net::SocketHandle silent = SilentServer();
+  ASSERT_NE(silent, net::kInvalidSocket);
+  UserServiceStub userService(AddressAnswer(net::LocalPort(silent)), std::chrono::seconds(1));
+  scfa::online::ReplayRelaySettings settings;
+  settings.userServiceUrl = userService.Url();
+  scfa::online::ReplayRelay relay(settings);
+  const auto port = relay.Listen();
+  ASSERT_TRUE(port) << port.error();
+  relay.Start([] {
+    return std::expected<std::string, std::string>("token");
+  });
+  net::SocketHandle game = ConnectLocal(*port);
+  ASSERT_NE(game, net::kInvalidSocket);
+  (void)net::SendAll(game, "replay", 6);
+  ASSERT_TRUE(WaitUntil([&] {
+    return userService.Requests() == 1;
+  }));
+  const auto started = std::chrono::steady_clock::now();
+  relay.Stop();
+  EXPECT_LT(std::chrono::steady_clock::now() - started, std::chrono::seconds(5));
+  net::CloseSocket(game);
+  net::CloseSocket(silent);
+}
 
 TEST(
   OnlineReplayRelay,
   ARefusedAddressIsAskedAgainOnlyAfterAPause
 )
 {
-  RefusingHttpServer userService;
+  UserServiceStub userService("HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
   scfa::online::ReplayRelaySettings settings;
   settings.userServiceUrl = userService.Url();
   scfa::online::ReplayRelay relay(settings);
@@ -3709,7 +3788,8 @@ TEST(
     return std::expected<std::string, std::string>("token");
   });
 
-  // A game writes its replay many times a second: 30 writes, well inside the relay's 2 s pause.
+  // A game writes its replay many times a second: 30 writes, inside the relay's 2 s pause but on a very busy computer.
+  const auto began = std::chrono::steady_clock::now();
   net::SocketHandle game = ConnectLocal(*port);
   ASSERT_NE(game, net::kInvalidSocket);
   const std::string piece(1000, 'r');
@@ -3720,15 +3800,19 @@ TEST(
   EXPECT_TRUE(WaitUntil([&] {
     return relay.BytesFromGame() == 30u * piece.size();
   }));
-  // The first write asked and was refused; the rest came within the 2 s pause and didn't ask.
-  EXPECT_EQ(userService.Requests(), 1);
+  // The first write asked and was refused; the others asked at most once after each pause of 2 s.
+  const int requests = userService.Requests(); // before the time: another one may come between the two
+  const auto pauses = (std::chrono::steady_clock::now() - began) / std::chrono::seconds(2);
+  EXPECT_GE(requests, 1);
+  EXPECT_LE(requests, 1 + pauses);
   net::CloseSocket(game);
   relay.Stop();
   std::lock_guard<std::mutex> guard(lock);
   const auto refused = std::count_if(lines.begin(), lines.end(), [](const std::string& line) {
     return line.find("answered 401") != std::string::npos;
   });
-  EXPECT_EQ(refused, 1);
+  EXPECT_GE(refused, 1);
+  EXPECT_LE(refused, 1 + (std::chrono::steady_clock::now() - began) / std::chrono::seconds(2));
 }
 
 TEST(
@@ -4133,6 +4217,51 @@ TEST(
   EXPECT_FALSE(ReadZip(changed(directory + 24, 0xFFFFFFFFu)));
 }
 
+TEST(
+  OnlineWebSocket,
+  CloseEndsAConnectThatGetsNoAnswer
+)
+{
+  // The lobby's Disconnect during its WebSocket's connect: the socket wasn't known to Close until it had opened.
+  platform::http::WebSocket socket;
+  const auto started = std::chrono::steady_clock::now();
+  std::expected<void, std::string> opened;
+  std::thread opener([&] {
+    opened = socket.Open("ws://192.0.2.1:81/lobby", "", "scfa-re-client/test");
+  });
+  std::this_thread::sleep_for(std::chrono::milliseconds(300));
+  socket.Close();
+  opener.join();
+  EXPECT_LT(std::chrono::steady_clock::now() - started, std::chrono::seconds(3));
+  EXPECT_FALSE(opened);
+  EXPECT_FALSE(socket.IsOpen());
+}
+
+TEST(
+  OnlineWebSocket,
+  CloseEndsAnUpgradeThatGetsNoAnswer
+)
+{
+  // On Windows Open waited 30 s for the answer, whatever Close did, and the game's thread waited for Open's when the
+  // player left the chat, the lobby or the game.
+  net::SocketHandle listener = SilentServer();
+  ASSERT_NE(listener, net::kInvalidSocket);
+  platform::http::WebSocket socket;
+  const auto started = std::chrono::steady_clock::now();
+  std::expected<void, std::string> opened;
+  std::thread opener([&] {
+    opened =
+      socket.Open("ws://127.0.0.1:" + std::to_string(net::LocalPort(listener)) + "/lobby", "", "scfa-re-client/test");
+  });
+  std::this_thread::sleep_for(std::chrono::milliseconds(500));
+  socket.Close();
+  opener.join();
+  net::CloseSocket(listener);
+  EXPECT_LT(std::chrono::steady_clock::now() - started, std::chrono::seconds(3));
+  EXPECT_FALSE(opened);
+  EXPECT_FALSE(socket.IsOpen());
+}
+
 #if SCFA_PLATFORM_POSIX // our own HTTP/1.1 and WebSocket code; on Windows WinHTTP reads these
 
 TEST(
@@ -4223,26 +4352,6 @@ TEST(
   stream.Close();
   opener.join();
   EXPECT_LT(std::chrono::steady_clock::now() - started, std::chrono::seconds(3));
-}
-
-TEST(
-  OnlineWebSocket,
-  CloseEndsAConnectThatGetsNoAnswer
-)
-{
-  // The lobby's Disconnect during its WebSocket's connect: the socket wasn't known to Close until it had opened.
-  platform::http::WebSocket socket;
-  const auto started = std::chrono::steady_clock::now();
-  std::expected<void, std::string> opened;
-  std::thread opener([&] {
-    opened = socket.Open("ws://192.0.2.1:81/lobby", "", "scfa-re-client/test");
-  });
-  std::this_thread::sleep_for(std::chrono::milliseconds(300));
-  socket.Close();
-  opener.join();
-  EXPECT_LT(std::chrono::steady_clock::now() - started, std::chrono::seconds(3));
-  EXPECT_FALSE(opened);
-  EXPECT_FALSE(socket.IsOpen());
 }
 
 TEST(

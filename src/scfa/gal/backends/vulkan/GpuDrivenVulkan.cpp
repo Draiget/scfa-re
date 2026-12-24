@@ -479,8 +479,8 @@ namespace scfa::gal
     const std::uint32_t elements = std::min(count, desc.capacity - firstElement);
     const VkDeviceSize bytes = static_cast<VkDeviceSize>(elements) * desc.stride;
     if (std::uint8_t* const mapped = static_cast<GpuBufferVulkan&>(buffer).Buffer().memory.mapped; mapped != nullptr) {
-      // streamed (coherent): the caller writes where the GPU no longer reads, so no copy, no barrier, and the
-      // rendering pass goes on
+      // streamed (GpuBufferDesc::cpuStreamed, coherent): the caller writes where the GPU no longer reads, so no copy,
+      // no barrier, and the rendering pass goes on
       std::memcpy(
         mapped + static_cast<VkDeviceSize>(firstElement) * desc.stride, data, static_cast<std::size_t>(bytes)
       );
@@ -818,7 +818,8 @@ namespace scfa::gal
         // BeginRendering moves it back to COLOR_ATTACHMENT_OPTIMAL when it is drawn into again.
         RenderTargetVulkan::Buffer& buffer = target->Current();
         Transition(buffer.image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-        info.imageView = buffer.view;
+        // A back buffer whose head has no image (RenderTargetVulkan::Current) reads as nothing bound.
+        info.imageView = buffer.view != VK_NULL_HANDLE ? buffer.view : mNullViews[0];
       } else {
         info.imageView = mNullViews[0];
       }
@@ -855,7 +856,7 @@ namespace scfa::gal
       // BeginRendering moves it back to COLOR_ATTACHMENT_OPTIMAL when it is drawn into again.
       RenderTargetVulkan::Buffer& buffer = target->Current();
       Transition(buffer.image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-      extraInfo.imageView = buffer.view;
+      extraInfo.imageView = buffer.view != VK_NULL_HANDLE ? buffer.view : mNullViews[0];
     }
     writes[kExtraBinding].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
     writes[kExtraBinding].pImageInfo = &extraInfo;

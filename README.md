@@ -14,14 +14,14 @@
 [![Line coverage](https://img.shields.io/badge/line%20coverage-73.2%25-yellowgreen)](tests/README.md#coverage)
 [![Discord](https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white)](https://discord.gg/fFfH6ybKn)
 
-[About](#about) · [Features](#features) · [Install](#install-a-release) · [Build](#build) · [Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Discord](https://discord.gg/fFfH6ybKn)
+[About](#about) · [Features](#features) · [Install](#install-a-release) · [Build](#build) · [Docs](docs/README.md) · [Changelog](docs/changelog/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Discord](https://discord.gg/fFfH6ybKn)
 
 </div>
 
 > [!IMPORTANT]
 > **What goes on here.** I keep optimizing the simulation to make it faster than the original retail binary, to see how far this old architecture can go. Every change keeps parity with retail: real recorded games must match retail's checksum at every recorded beat ([how](docs/RETAIL_REPLAY_PARITY.md)), and the rebuilt exe plays in the same multiplayer games as retail's `ForgedAlliance.exe`, side by side, without desyncs ([Same game as retail](#same-game-as-retail)).
 >
-> **Free software under the GNU AGPL.** The code written for this engine is licensed under the GNU Affero General Public License 3.0 or later, with a permission to link Microsoft's DirectX components ([LEGAL.md](LEGAL.md)). Anyone may build it, change it and share it; that includes the macOS client, which has no release yet. Whoever shares a build, or runs a changed engine for others over a network, offers its source code under the same license. A changed version carries its own name; the official builds are the signed releases on the [Releases](https://github.com/Draiget/scfa-re/releases) page, as is, without warranty or support.
+> **Free software under the GNU AGPL.** The code written for this engine is licensed under the GNU Affero General Public License 3.0 or later, with a permission to link Microsoft's DirectX components ([LEGAL.md](LEGAL.md)). Anyone may build it, change it and share it. Whoever shares a build, or runs a changed engine for others over a network, offers its source code under the same license. A changed version carries its own name; the official builds are the signed releases on the [Releases](https://github.com/Draiget/scfa-re/releases) page, as is, without warranty or support.
 
 ## About
 
@@ -167,12 +167,21 @@ You need your own copy of Forged Alliance (Steam or GOG) and a FAF account. FAF'
 
 ### Linux
 
-x64, glibc 2.34 or newer: Ubuntu 22.04, Debian 12, Mint 21, RHEL 9 and later.
+x64: Ubuntu 22.04, Debian 12, Mint 21, RHEL 9 and later. Another one needs a glibc at least as new as the row `LINUX oldest-glibc` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake).
 
 1. **Download** `scfa-re-setup-linux` from the [latest release](https://github.com/Draiget/scfa-re/releases/latest). Its SHA-256 is in the release's `SHA256SUMS.txt`.
 2. **Run it:** `chmod +x scfa-re-setup-linux && ./scfa-re-setup-linux`. It finds Forged Alliance (FAF's `fa_path.lua`, Steam, including the Flatpak one, GOG, or `--fa-dir <folder>`).
 3. **Sign in to FAF** when it asks, as on Windows. Setup downloads FAF's game files into FAF's data folder (the FAF client's, else `~/.faforever`) and keeps the sign-in.
 4. **Play.** Setup installs the engine into `~/.local/share/faf-re/engine` and adds a menu entry, **Forged Alliance (scfa-re)**. It starts `scfa-launch`, which finds Forged Alliance and FAF's game files at every start.
+
+### macOS
+
+Every Mac with an Apple processor (M1 or later), macOS 14 or newer.
+
+1. **Download** `scfa-engine-<version>-macos-arm64.zip` from the [latest release](https://github.com/Draiget/scfa-re/releases/latest). Its SHA-256 is in the release's `SHA256SUMS.txt`.
+2. **Unpack and move it.** Double-click the file, then move **Forged Alliance (scfa-re)** into Applications.
+3. **Open it.** When the release's notes say that Apple has not checked the app, macOS asks for your word once: [Opening it the first time](docs/MACOS.md#opening-it-the-first-time).
+4. **Sign in to FAF** when it asks, as on Windows. The app finds Forged Alliance's files or asks for their folder: [Getting the game files](docs/MACOS.md#getting-the-game-files).
 
 ### Staying up to date
 
@@ -213,18 +222,90 @@ Copy the diagnostics before you quit: the network log lines in them are kept onl
 
 ## Build
 
-Windows, with CMake and clang-cl, for x64 and x86. The C/C++ runtime is linked statically, so the executables need no MSVC runtime DLLs.
+Each task is [one command](#one-command-for-each-task), with the same words on macOS, Linux and Windows. [Android](#android), and [on Windows](#windows-1) `build.ps1` for the x86 game and for FAF's own folder, have their own parts below.
 
-### Requirements
+### One command for each task
 
-- **[LLVM](https://github.com/llvm/llvm-project/releases)** in `C:\Program Files\LLVM`, or set `LLVM_ROOT`. CI uses 22.1.7.
+First, in this order:
+
+1. `./scfa path`, once, in the folder of the checkout (in `cmd`: `scfa path`). Then open a new terminal: from now on it is `scfa`, in every folder and in every shell. Inside a checkout it takes that one, elsewhere the one where `path` ran. `scfa path --remove` undoes it.
+2. `scfa health` names what is missing on this computer and the command that installs it. It changes nothing.
+3. `scfa play release` builds the game and starts it. The first build takes long, later ones build only what changed.
+
+**Play with a friend.** Both computers need the same versions:
+
+1. `scfa update` gets the newest release of the engine and the newest versions of your mods. Its last lines are your versions and the command for your friend, such as `scfa update 2026.12.004`.
+2. Your friend runs that command. Compare the versions above it: they have to be the same.
+3. Both start with `scfa play release`.
+
+`scfa update engine` and `scfa update mods` do one of the two. `--latest` takes the newest commit in place of a release. Work of yours that is not upstream stays as it is, and the command says so. All of it: `scfa help update`.
+
+Run the command in a terminal, from the checkout; on Windows write `scfa`. Or double-click its file in your checkout (on GitHub the link only shows it); on Linux that needs a file manager that runs scripts. What to install first: [macOS](#macos-apple-silicon), [Linux](#linux-1), [Windows](#windows-1).
+
+| Command | What it does | File to double-click |
+|---|---|---|
+| **Set up this computer** | | |
+| `scfa health` | says what this computer lacks to build, test and play, and what the caches take | [macOS](launch/macos/health.command), [Linux](launch/linux/health.sh), [Windows](launch/windows/health.cmd) |
+| `scfa path` | makes `scfa` work in every folder; `path --remove` takes it back | only in a terminal |
+| **Get the newest version** | | |
+| `scfa update` | gets the newest release and the newest versions of your mods; `update --latest` takes the newest commit, `update 2026.12.004` that release. It builds and starts nothing | [macOS](launch/macos/update.command), [Linux](launch/linux/update.sh), [Windows](launch/windows/update.cmd) |
+| **Play** | | |
+| `scfa play dev`, `scfa play release`, `scfa play debug` | builds the game from the sources that you have and starts it. `dev` is for daily work, `release` is the game as players get it, `debug` is not optimized, so slow: to look for a fault. A newer version comes only with `update` | dev: [macOS](launch/macos/play-dev.command), [Linux](launch/linux/play-dev.sh), [Windows](launch/windows/play-dev.cmd); release: [macOS](launch/macos/play-release.command), [Linux](launch/linux/play-release.sh), [Windows](launch/windows/play-release.cmd); debug: [macOS](launch/macos/play-debug.command), [Linux](launch/linux/play-debug.sh), [Windows](launch/windows/play-debug.cmd) |
+| **Change the engine** | | |
+| `scfa build dev`, `scfa build release`, `scfa build debug` | builds the game and the server, and starts nothing. Behind it stand the parts: `scfa build dev headless`, or `all` | dev: [macOS](launch/macos/build-dev.command), [Linux](launch/linux/build-dev.sh), [Windows](launch/windows/build-dev.cmd); release: [macOS](launch/macos/build-release.command), [Linux](launch/linux/build-release.sh), [Windows](launch/windows/build-release.cmd); debug: [macOS](launch/macos/build-debug.command), [Linux](launch/linux/build-debug.sh), [Windows](launch/windows/build-debug.cmd) |
+| `scfa test dev`, `scfa test release`, `scfa test debug` | runs every test in C++, the checks of the scripts and the recorded games. Behind it stand the parts: `scfa test dev server`; `changed` for what your change reaches; `-R <regex>` for the C++ tests whose name matches | dev: [macOS](launch/macos/test-dev.command), [Linux](launch/linux/test-dev.sh), [Windows](launch/windows/test-dev.cmd); release: [macOS](launch/macos/test-release.command), [Linux](launch/linux/test-release.sh), [Windows](launch/windows/test-release.cmd); debug: [macOS](launch/macos/test-debug.command), [Linux](launch/linux/test-debug.sh), [Windows](launch/windows/test-debug.cmd) |
+| `scfa format` | formats the C++ lines, scripts and Python you changed, as the pull request check wants; `format --check` only looks | [macOS](launch/macos/format.command), [Linux](launch/linux/format.sh), [Windows](launch/windows/format.cmd) |
+| `scfa check` | runs what a pull request must pass, as far as this computer can, and says how to repeat only what failed | [macOS](launch/macos/check.command), [Linux](launch/linux/check.sh), [Windows](launch/windows/check.cmd) |
+| **Look for faults** | | |
+| `scfa debug debug`, `scfa debug release` | starts the game in the debugger | debug: [macOS](launch/macos/debug-debug.command), [Linux](launch/linux/debug-debug.sh), [Windows](launch/windows/debug-debug.cmd); release: [macOS](launch/macos/debug-release.command), [Linux](launch/linux/debug-release.sh), [Windows](launch/windows/debug-release.cmd) |
+| `scfa test memory` | finds memory errors in what the tests run | [macOS](launch/macos/test-memory.command), [Linux](launch/linux/test-memory.sh), [Windows](launch/windows/test-memory.cmd) |
+| `scfa test races` | finds data races between threads in what the tests run | [macOS](launch/macos/test-races.command), [Linux](launch/linux/test-races.sh), [Windows](launch/windows/test-races.cmd) |
+| `scfa test dev replays`, `scfa test release replays`, `scfa test debug replays` | plays recorded games and compares every beat's checksum with the players'. Run it after a change to the simulation, a container, the network code or the replay code; it needs a network and the game's files | dev: [macOS](launch/macos/test-dev-replays.command), [Linux](launch/linux/test-dev-replays.sh), [Windows](launch/windows/test-dev-replays.cmd); release: [macOS](launch/macos/test-release-replays.command), [Linux](launch/linux/test-release-replays.sh), [Windows](launch/windows/test-release-replays.cmd); debug: [macOS](launch/macos/test-debug-replays.command), [Linux](launch/linux/test-debug-replays.sh), [Windows](launch/windows/test-debug-replays.cmd) |
+| `scfa test release scripts` | looks for faults in scripts, Python and workflows | only in a terminal |
+| `scfa test coverage` | runs every test and shows which lines of `src/` they reach | [macOS](launch/macos/test-coverage.command), [Linux](launch/linux/test-coverage.sh), [Windows](launch/windows/test-coverage.cmd) |
+| **Make it faster** | | |
+| `scfa perf` | starts the game as `play` does and lists the functions it spent its time in | [macOS](launch/macos/perf.command), [Linux](launch/linux/perf.sh), [Windows](launch/windows/perf.cmd) |
+| `scfa profile` | records what the game runs on this computer, from a few recorded games, and optimizes every later build of the game for it. Takes hours, once; needs a network and the game's files | [macOS](launch/macos/profile.command), [Linux](launch/linux/profile.sh), [Windows](launch/windows/profile.cmd) |
+| **Publish** | | |
+| `scfa package` | makes the package that people download, for this system, and looks into it; `package --target android-arm64` makes that one. It publishes nothing: [docs/BUILDING.md](docs/BUILDING.md#the-game-that-people-download) | [macOS](launch/macos/package.command), [Linux](launch/linux/package.sh), [Windows](launch/windows/package.cmd) |
+| **Free space** | | |
+| `scfa clean` | deletes the builds, logs and temporary files of this checkout; `clean play` deletes one build | [macOS](launch/macos/clean.command), [Linux](launch/linux/clean.sh), [Windows](launch/windows/clean.cmd) |
+| `scfa clean unused` | deletes from the shared cache what no checkout uses any more | [macOS](launch/macos/clean-unused.command), [Linux](launch/linux/clean-unused.sh), [Windows](launch/windows/clean-unused.cmd) |
+| `scfa clean cache` | empties the shared cache; the next build fills it again | [macOS](launch/macos/clean-cache.command), [Linux](launch/linux/clean-cache.sh), [Windows](launch/windows/clean-cache.cmd) |
+| `scfa clean all` | does all of this | [macOS](launch/macos/clean-all.command), [Linux](launch/linux/clean-all.sh), [Windows](launch/windows/clean-all.cmd) |
+
+- **The game's options** may follow `play`: `scfa play release /windowed 2048 1280`. [Options in a network game](docs/SWITCHES.md#options-in-a-network-game) says which are safe with other players.
+- `scfa help` lists the commands. With the name of one, as in `scfa help test`, it says everything about it: its options, how long it takes, and where its results and logs are. [docs/COMMAND-REFERENCE.md](docs/COMMAND-REFERENCE.md) has the same for all commands.
+- **You want to change the engine?** [docs/DEVELOPING.md](docs/DEVELOPING.md) goes from nothing to your first pull request, with the shortest command for each kind of change.
+- [docs/BUILDING.md](docs/BUILDING.md) says which command to use for what, which settings of a build you may change, and which nobody may.
+- [docs/COMMANDS.md](docs/COMMANDS.md) says why the commands and their cache are as they are, and what a change of them needs.
+- **For scripts and AI agents** the output is short: when it does not go to a terminal, a long step prints one line at its start and one at its end, and after a failure the errors and the failed tests. The whole output is in `tmp/logs/`. `--quiet` and `--verbose`, right after the command, choose the form.
+- **All your checkouts on one computer share one cache**, worktrees too: downloads, compiled code, what the linker compiled, on macOS and Linux also the pictures, and on macOS FFmpeg and the shader compiler. The first build fills it; another checkout then needs no network, and it compiles only what the cache lacks. `health` shows where it is and what it takes; [Shared cache](docs/SWITCHES.md#shared-cache) says how to move it or to switch it off.
+- **A further worktree,** for a second branch beside the first, needs no download and no submodule step by hand:
+
+  ```
+  git worktree add ../scfa-re-<name> -b <branch>
+  cd ../scfa-re-<name>
+  scfa build release
+  ```
+
+  When you are done with it, commit what you want to keep, then `git worktree remove --force ../scfa-re-<name>`: without `--force` git refuses once a build has fetched the submodules there, and with it changes that are not committed go too. After that `scfa clean unused` in another checkout frees what only it used of the shared cache.
+- **The `clean` files** show what they would delete and ask before they do; in a terminal, `--dry-run` only shows it. The game, its settings, your sources, crash reports and a build that is running always stay.
+
+### Windows
+
+CMake and clang-cl build the game for x64 and x86. The C/C++ runtime is linked statically, so the executables need no MSVC runtime DLLs.
+
+#### Requirements
+
+- **[LLVM](https://github.com/llvm/llvm-project/releases)** in `C:\Program Files\LLVM`, or set `LLVM_ROOT`. The releases are built with `WINDOWS llvm` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake).
 - **Visual Studio 2022 or Visual Studio 2026** with the C++ workload; Visual Studio Build Tools work too. The build uses its MSVC headers and static libraries and the Windows SDK, not the IDE. With Visual Studio 2026, also install Visual Studio 2022's toolset (below).
 - **CMake 3.25+ and Ninja**, on `PATH` or from Visual Studio's "C++ CMake tools for Windows" component.
 - **Git**.
 
 CI and the releases build with MSVC 14.44, Visual Studio 2022's toolset. Visual Studio 2026 installs it as the component "MSVC v143 - VS 2022 C++ x64/x86 build tools"; its own default toolset, 14.50 or later, is not the one the releases are built with. The build takes the toolset of the developer prompt it runs in, else the default toolset of the newest Visual Studio installed. So with Visual Studio 2026, build from a prompt set up for 14.44 (`"<Visual Studio>\VC\Auxiliary\Build\vcvars64.bat" -vcvars_ver=14.44`), or configure with `-DSCFA_MSVC_TOOLS_DIR=<Visual Studio>\VC\Tools\MSVC\14.44.<build>`. A build folder keeps the toolset it was first configured with; `.\build.ps1 -Rebuild` configures it again.
 
-### Building
+#### Building
 
 ```powershell
 git clone --recursive https://github.com/Draiget/scfa-re.git
@@ -232,7 +313,7 @@ cd scfa-re
 .\build.ps1
 ```
 
-This builds x64 Release and copies `main_x64.exe` with its `.pdb`, the `scfa\` hook folder and the DXC DLLs into `C:\ProgramData\FAForever\bin_x64`, replacing the `main_x64.exe` you play with. Use `-Name` to keep that exe.
+This builds x64 Release and copies `main_x64.exe` with its `.pdb`, the `scfa\` hook folder and the DXC DLLs into `C:\ProgramData\FAForever\bin_x64`, replacing the `main_x64.exe` you play with. Use `-Name` to keep that exe. Where Windows says that running scripts is disabled: `powershell -ExecutionPolicy Bypass -File build.ps1`, with the same options after it.
 
 | Command | Result |
 |---|---|
@@ -242,57 +323,129 @@ This builds x64 Release and copies `main_x64.exe` with its `.pdb`, the `scfa\` h
 
 Other options: `-Configuration Debug`, `-Profile` (see [Profiling with Tracy](#profiling-with-tracy)), `-FafDir`, `-Out` (also copy into `out\<arch>\`), `-NoCopy`, `-Rebuild`, `-Jobs`.
 
-Without `build.ps1`, using the presets in `CMakePresets.json`:
+For work on the engine, the [commands](#one-command-for-each-task) build x64 in a folder of their own and leave FAF's folders as they are. Once, in PowerShell or Git Bash (in `cmd` without `./`):
 
 ```powershell
-cmake --preset clang-x64-release
-cmake --build --preset clang-x64-release   # build/clang-x64-release/src/main_x64.exe
+./scfa path
 ```
+
+Then in a new terminal, whichever you like:
+
+```powershell
+scfa health
+scfa play release
+```
+
+`health` says what is missing and how to install it. `play` starts the x64 game from its build folder on the files of [FAF's client](https://faforever.com), which has to have started a game or a replay once. `test races` runs in [WSL](docs/COMMANDS.md#test-races-on-windows), with the build of Linux, and `debug` opens LLDB in a window of its own.
+
+| From PowerShell | Works? |
+|---|---|
+| `scfa play release` after `./scfa path`, or `./scfa play release` in the root | yes |
+| the full path, as in `C:\src\scfa-re\scfa play release` | only with the ending, `scfa.cmd` |
+| an argument with `&` or `^` and no space in it, as in `'a&b'` | no; type the command in `cmd`, with `"a&b"` |
+| an argument with the name of a variable between two `%`, as in `'%TEMP%'` | no; `cmd` puts the variable's value there |
 
 ### Dependencies
 
-Configuring brings `dependencies/` up to date: it clones missing submodules, fetches missing downloads pinned by commit or SHA256, and applies the FAF patches in `dependencies/patches/`. A submodule that isn't on its pinned commit, or whose patches changed, is reset first; anything changed or added in it goes into that submodule's own stash before the reset (`git -C dependencies/<name> stash list`), and configure says so. The full list is in [Libraries the engine uses](#libraries-the-engine-uses). `cmake -P cmake/ScfaDependencies.cmake` does the same without configuring.
+Configuring brings `dependencies/` up to date: it clones missing submodules, fetches missing downloads pinned by commit or SHA256, and applies the FAF patches in `dependencies/patches/`. What it downloaded is kept once for all your checkouts, in the [shared cache](docs/SWITCHES.md#shared-cache), so a new worktree or clone needs no network for it. A submodule cloned this way holds only its pinned commit; `git -C dependencies/<name> fetch --unshallow` gets the others. A submodule that isn't on its pinned commit, or whose patches changed, is reset first; anything changed or added in it goes into that submodule's own stash before the reset (`git -C dependencies/<name> stash list`), and configure says so. The full list is in [Libraries the engine uses](#libraries-the-engine-uses). `cmake -P cmake/ScfaDependencies.cmake` does the same without configuring.
 
 ### Linux
 
-An x86-64 build with the pinned toolchain: clang, lld and libc++ of LLVM 18.1.8, CMake 3.28.3 and Ninja, installed on Ubuntu 22.04 by `tools/linux/toolchain.sh` (or the image in `tools/linux/Dockerfile`). The simulation must match the Windows builds bit for bit, so configuring refuses another clang or glibc release (`cmake/toolchains/linux-clang-pins.cmake`). The programs run on glibc 2.34 or newer: Ubuntu 22.04, Debian 12, Mint 21, RHEL 9 and later. It builds the headless simulation and its tests, the dedicated server, and the game client (in progress, #270).
+An x86-64 build with the rows `LINUX` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake): clang, lld and libc++ of LLVM, CMake and Ninja, installed on Ubuntu 22.04 by `tools/linux/toolchain.sh` (or the image in `tools/linux/Dockerfile`). The simulation must match the Windows builds bit for bit, so a release has one clang and one glibc; a build of your own takes newer ones too. The programs run on the glibc of the row `LINUX oldest-glibc` or a newer one: Ubuntu 22.04, Debian 12, Mint 21, RHEL 9 and later. It builds the headless simulation and its tests, the dedicated server, and the game client (in progress, #270).
+
+**1. Get the code and install the tools**, once, on Ubuntu 22.04. The script installs the compiler, CMake, Ninja, ccache and, with `--client`, the headers of the window system.
+
+```sh
+sudo apt-get install -y git
+```
+
+Then, in one piece:
+
+```sh
+git clone https://github.com/Draiget/scfa-re.git
+cd scfa-re
+bash tools/linux/toolchain.sh --client
+```
+
+**2. Make the command yours,** once. `path` makes `scfa` work in every folder, without the `./` in front. It puts one small program into a folder of yours and says whether you need a new terminal.
+
+```sh
+./scfa path
+```
+
+**3. Check your computer,** in the new terminal. `health` changes nothing. It names what is still missing and how to install it.
+
+```sh
+scfa health
+```
+
+**4. Play.** The first build takes long; later ones build only what changed. `play` needs the folder of *Forged Alliance* and FAF's data folder, which it looks for as the [Linux release](#linux) does; for folders in other places, set `SCFA_FA_PATH`, `SCFA_DATA_DIR` and `SCFA_VAULT_PATH` (maps and mods).
+
+```sh
+scfa play release
+```
+
+The headless simulation and the server alone, without the client's headers. No command does this, because each builds the client or the tests:
 
 ```sh
 cmake --preset linux-clang-x64-release
 cmake --build --preset linux-clang-x64-release --target headless server
-
-# The game client, in a build tree of its own (`tools/linux/toolchain.sh --client` adds the headers SDL3 builds against).
-cmake --preset linux-clang-x64-release -B build/linux-client -DSCFA_POSIX_CLIENT=ON
-cmake --build build/linux-client --target scfa_client
 ```
 
 ### macOS (Apple silicon)
 
-A native arm64 build with Apple clang (Xcode 16.4 or its Command Line Tools: Apple clang 17.0.0), CMake 3.25+ and Ninja, for macOS 14 or later: the headless simulation and its tests, and the game client (in progress, #273).
+To play, [install a release](#macos). `bash tools/release/macos/build.sh` makes the same app from your checkout: [docs/MACOS.md](docs/MACOS.md) is the guide for players.
+
+For work on the engine, each task is [one command](#one-command-for-each-task). `scfa play release` builds the game client ([in progress](https://github.com/Draiget/scfa-re/issues/273)) as a native arm64 program and starts it. It runs on macOS 14 or later.
+
+**1. Install the tools**, once. First Apple's compiler, SDK and debugger, with git, make and python3. It opens a window: wait until that is done.
 
 ```sh
-cmake --preset macos-clang-arm64-release
-cmake --build --preset macos-clang-arm64-release --target headless   # build/macos-clang-arm64-release/headless
-
-# The game client, in a build tree of its own: Vulkan through MoltenVK, shaders through DXC built from source.
-cmake --preset macos-clang-arm64-release -B build/macos-client -DSCFA_POSIX_CLIENT=ON
-cmake --build build/macos-client --target scfa_client   # scfa_client, libMoltenVK.dylib, libdxcompiler.dylib
+xcode-select --install
 ```
 
-The client runs on the game's files (Forged Alliance's `gamedata`, `fonts`, `sounds`, `movies` and `maps`, and FAF's data folder with `bin/init_faf.lua` and a `fa_path.lua` naming the game folder): `scfa_client /init <FAF data>/bin/init_faf.lua /windowed 2048 1280`. Window sizes are in pixels, as on Windows: on a Retina display, 2048×1280 is a 1024×640 window.
+Then, with [Homebrew](https://brew.sh), the tools of the build. `ccache` keeps what was compiled for the next build. `numpy` and `pillow`, with Chrome or Chromium, draw the pictures of "Updated UI visuals"; the game works without them.
 
-To play, build the Mac app instead: `tools/release/macos/build.sh` builds the target `scfa_macos_app` in `build/macos-client` and copies **Forged Alliance (scfa-re).app** into Applications. The app finds Forged Alliance, downloads FAF's game files after a FAF sign-in, and starts the game. [docs/MACOS.md](docs/MACOS.md) is the guide for players.
+```sh
+brew install cmake ninja ccache numpy pillow
+```
+
+**2. Get the code and make the command yours,** once. `path` makes `scfa` work in every folder, without the `./` in front. It puts one small program into a folder of yours and says whether you need a new terminal.
+
+```sh
+git clone https://github.com/Draiget/scfa-re.git
+cd scfa-re
+./scfa path
+```
+
+**3. Check your Mac,** in the new terminal. `health` changes nothing. It names what is still missing and how to install it.
+
+```sh
+scfa health
+```
+
+**4. Play.** The first build takes long, because it also makes the shader compiler; later ones build only what changed.
+
+```sh
+scfa play release
+```
+
+- **The compiler** is Apple's clang, `FLOOR` of `MACOS clang` in [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake) or newer. [You need](docs/MACOS.md#you-need) says which Xcode has it, and its Command Line Tools are enough ([Apple's downloads](https://developer.apple.com/download/all/)). `health` says whether yours is new enough, and whether it is another one than the releases are built with. That is no fault.
+- **The game's files:** `play` looks for them as the [Linux release](#linux) does. It needs the folder of *Forged Alliance* ([how to get it](docs/MACOS.md#getting-the-game-files)) and FAF's data folder, which the Mac app fills after a sign-in, and FAF's client when it starts a game or a replay. For folders in other places, set `SCFA_FA_PATH`, `SCFA_DATA_DIR` and `SCFA_VAULT_PATH` (maps and mods).
+- **Window sizes** are in pixels, as on Windows: on a Retina display, 2048×1280 is a window of 1024×640.
 
 Apple silicon has no x87 unit, so the simulation's x87 routines run in software there (`src/legacy/math/X87Soft.cpp`), checked against the x87 unit on x86-64 by `tools/x87-oracle`. A NaN made by an invalid operation has a positive sign on ARM and a negative one on x86; `tests/sim_math/known_macos-arm64.txt` lists the golden cases where that is the only difference.
 
 ### Android
 
-An arm64 app for Android 13 or later and a GPU with Vulkan 1.3, or 1.1 with timeline semaphores and scalar block layout, built on a Linux or macOS host with the pinned NDK (`cmake/toolchains/android-pins.cmake`, looked for under `$ANDROID_HOME/ndk`), CMake 3.25+ and Ninja, and for the app JDK 17 and the Android SDK. The client is a shared library, `libscfa_client.so`, which the app's SDL activity starts (`android/`); DXC and FFmpeg are cross-built from their sources. The same presets build the headless simulation and its tests.
+An arm64 app for Android 13 or later and a GPU with Vulkan 1.3, or 1.1 with timeline semaphores and scalar block layout, built on a Linux or macOS host with an NDK from `FLOOR` on (`ANDROID ndk` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake), looked for under `$ANDROID_HOME/ndk`), CMake 3.25+ and Ninja, and for the app JDK 17 and the Android SDK. The client is a shared library, `libscfa_client.so`, which the app's SDL activity starts (`android/`); DXC and FFmpeg are cross-built from their sources. The same presets build the headless simulation and its tests.
+
+The app is then `app/build/outputs/apk/release/app-release.apk` in `android`.
 
 ```sh
 cmake --preset android-arm64-release -DSCFA_POSIX_CLIENT=ON
 cmake --build --preset android-arm64-release --target scfa_client
-cd android && ./gradlew assembleRelease   # app/build/outputs/apk/release/app-release.apk
+cd android && ./gradlew assembleRelease
 ```
 
 For generated maps the APK includes a headless Android build of OpenJDK 25. The Gradle build uses Python 3 to fetch
@@ -320,7 +473,7 @@ The game mode a player gives the game on the phone counts: *battery saver* holds
 A profile build adds [Tracy](https://github.com/wolfpld/tracy) 0.14.1 instrumentation: zones for the sim beat and its phases, the sim and UI Lua garbage collection, the worker pool tasks, rendering, `Present`, the UI and UDP send/receive, a frame mark per rendered frame and per sim beat, thread names, and every engine allocation and free.
 
 ```powershell
-.\build.ps1 -Profile    # or build_profile.bat; -> bin_x64\main_x64_profile.exe
+.\build.ps1 -Profile    # -> bin_x64\main_x64_profile.exe
 .\run_tracy.bat         # the Tracy profiler; downloads it into tools\tracy\ on first run
 ```
 

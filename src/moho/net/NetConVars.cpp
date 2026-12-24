@@ -118,6 +118,9 @@ namespace moho
   // (the server keeps the seat 60 s), and a changed address is noticed after 2 s of silence instead of the link's
   // 10 s timeout; 0 leaves a lost link lost. Read when the session connects.
   int32_t net_ServerReconnect = 60;
+  // Issue #721: a game carried by a simulating player (`/fallbackserver`) goes on with its second host once its own
+  // has been silent for this many seconds; 0 stays with its host. Read while the game runs.
+  int32_t net_ServerFallbackSeconds = 3;
   // Issue #529: in a server game, 1 reads the link to the server and acknowledges on a thread of its own, so
   // acknowledgements don't wait for the game's frame or a view's decoding (they made the server's resends slower as
   // the game grew); 0 moves the link from the game's thread only. Read when the session connects.
@@ -362,6 +365,13 @@ namespace moho
       "In a server game, connect to the server again on its own for up to this many seconds after the link is lost or "
       "the address changes (default 60, the time the server keeps a seat); 0: a lost link ends the game.",
       &net_ServerReconnect
+    );
+
+    TConVar<int32_t> gTConVar_net_ServerFallbackSeconds(
+      "net_ServerFallbackSeconds",
+      "A game carried by a simulating player goes on with its second host (/fallbackserver) once its own has been "
+      "silent for this many seconds (default 3); 0: it stays with its host.",
+      &net_ServerFallbackSeconds
     );
 
     TConVar<int32_t> gTConVar_net_ServerLinkThread(

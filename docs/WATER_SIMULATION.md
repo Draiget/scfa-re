@@ -149,7 +149,7 @@ several texels apart: reflected hulls shimmer and stair-step and the shoreline i
 
 The taps are spread over the screen-space derivative of the lookup position and the reflection taps are weighted by the reflection's alpha, so a reflected
 edge fades into the sky and not into black. A water pixel next to land takes the land's colour by the share of its four neighbours that are land (soft
-shoreline). The parameters reach the effect as `faf_WaterFilter`; `water2.fx` is patched when it is read (`WaterEffectPatch`), and a source the patch does not
+shoreline). The parameters reach the effect as `scfa_WaterFilter`; `water2.fx` is patched when it is read (`WaterEffectPatch`), and a source the patch does not
 recognise, or a patched source the backend rejects, builds as the shipped effect. Changing the level applies at once. The default is Low on Direct3D 11, 12
 and Vulkan; Direct3D 9 always draws the shipped water (its shader model has no room for the filter). Options > Video has a Water Quality entry. The reflection target of a level that
 resizes it is made on demand with its own depth buffer (`AcquireReflectionTarget`, hooked in `RenderReflections` / `RenderWater`); 1.5 x at 3840 x 2160 is
@@ -227,11 +227,11 @@ With bodies the terrain computes the depth per pixel instead:
 
 * `WaterBodySurfaces::LevelTexture` makes one B8G8R8A8 texel per block (`WaterLevelTexel.h`): the level of the block's water in the low 16 bits and its abyss in
   the high 16 bits, 1/128 unit, 0xFFFF no water; rebuilt with the bodies (`Generation`). The terrain classes bind it to `UtilityTextureC` instead of the water map
-  (`water::BindTerrainWaterMap`) and set `fafWaterLevelParams` (x: on, y z: size in texels).
+  (`water::BindTerrainWaterMap`) and set `scfaWaterLevelParams` (x: on, y z: size in texels).
 * `TerrainWaterLevelPatch` rewrites the twelve reads of the water map's depth in `terrain.fx` into `ScfaWaterDepth(shipped fetch, uv, height)`: the texel is read at
   its centre (so the linear filter returns it unmixed, through the same sampler: **no new sampler**, which matters on Direct3D 11's 16) and the depth is
   `(level - height) / (level - abyss)` at the pixel's own terrain height, 0 above the water. Every use of the depth (the tint, the PBR `underwater` term, the decals)
-  follows. `fafWaterLevelParams.x` 0 returns the shipped G channel: a map without bodies is the shipped shader.
+  follows. `scfaWaterLevelParams.x` 0 returns the shipped G channel: a map without bodies is the shipped shader.
 * terrain.fx is patched **only while the map being drawn has water bodies**: `water::ApplyTerrainWaterLevelsLive` (called each frame next to the lights' live
   switch) rebuilds the effect when that changes, so a map without bodies has the shipped effect text and compiles to the shipped frames on every API (an
   always-patched effect changed the Vulkan frames of sea maps slightly: the compiler turns the same lines into other instructions). The rebuild is

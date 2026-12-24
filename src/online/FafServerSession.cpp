@@ -468,6 +468,9 @@ namespace scfa::online
       Fail("no faf-uid program set");
       return;
     }
+    if (mStop.load()) {
+      return; // Disconnect came while the token or the address was fetched; its Close can't end an Open after it
+    }
     Log("linking up to " + HostOf(url));
     std::string serverDate;
     if (
