@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "c833e05905ae6fe7b3916308398e7922ee6f405b",
+  "commit": "f243b718214140907711d853494dbc17a459f559",
   "areas": [
     {
       "name": "Speed",
@@ -1716,6 +1716,26 @@
           "commits": [
             "3c3754e7d"
           ]
+        },
+        {
+          "type": "new",
+          "text": "A new option sets how far you can zoom out and still pick trees, rocks and wrecks for reclaim.",
+          "commits": [
+            "84e81de40"
+          ],
+          "pulls": [
+            1071
+          ]
+        },
+        {
+          "type": "new",
+          "text": "A new option lets engineers help with a queued building when you right-click its blueprint.",
+          "commits": [
+            "f243b7182"
+          ],
+          "pulls": [
+            1072
+          ]
         }
       ]
     },
@@ -3271,7 +3291,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**59 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 51 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**60 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 52 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {
@@ -3306,6 +3326,26 @@
           ],
           "pulls": [
             1048
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Added console variable ui_ReclaimPropZoom (default 150) and user Lua function GetReclaimZoomThreshold().",
+          "commits": [
+            "84e81de40"
+          ],
+          "pulls": [
+            1071
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Added console variable ui_AssistConstructionOrders (default 0).",
+          "commits": [
+            "f243b7182"
+          ],
+          "pulls": [
+            1072
           ]
         }
       ]
