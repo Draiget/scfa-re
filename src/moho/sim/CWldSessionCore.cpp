@@ -22,6 +22,7 @@
 #include "scfa/gal/LongFrameLog.h"
 #include "scfa/gal/RenderProfiler.h"
 #include "platform/NumberText.h"
+#include "remote/client/InterpBuffer.h"
 
 namespace moho
 {
@@ -2101,7 +2102,17 @@ namespace moho
     CFormation::UpdateOrientation(CursorInfo().mMouseWorldPos, mCurFormation);
 
     const std::int32_t tickAtFrameStart = mGameTick;
-    const std::int32_t targetTick = mGameTick + fa::FloorToIntX87(mTimeSinceLastTick);
+    // Added in our engine implementation: a game that plays from views and fell far behind the ones it holds (a long
+    // frame, a burst after a cut) takes those beats now, for a part of each frame, instead of staying that far behind.
+#if SCFA_SERVER_MODE
+    const std::int32_t catchUpBeats = scfa::remote::client::SessionCatchUpBeats();
+#else
+    constexpr std::int32_t catchUpBeats = 0;
+#endif
+    constexpr std::chrono::milliseconds kCatchUpFrameBudget{20};
+    const auto catchUpStart =
+      catchUpBeats > 0 ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
+    const std::int32_t targetTick = mGameTick + fa::FloorToIntX87(mTimeSinceLastTick) + catchUpBeats;
 
     // Added in our engine implementation (issue #275): a client catching up
     // shows nothing worth waiting for, and its driver needs the queue to have
@@ -2138,6 +2149,11 @@ namespace moho
           break;
         }
 
+        if (
+          catchUpBeats > 0 && beatsApplied > 0 && std::chrono::steady_clock::now() - catchUpStart >= kCatchUpFrameBudget
+        ) {
+          break;
+        }
         if (!simDriver->HasSyncData()) {
           break;
         }

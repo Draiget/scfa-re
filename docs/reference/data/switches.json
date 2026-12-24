@@ -10676,6 +10676,18 @@
   },
   {
    "names": [
+    "net_ClientCatchUpBeats"
+   ],
+   "kind": "console variable",
+   "area": "Network",
+   "section": "Server mode",
+   "default": "10",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "A server game's display with more than this many beats waiting past its view buffer's depth (after a long frame, or a burst of views behind a cut) takes them at once, for up to 20 ms of each frame, until only the depth waits; within it the display only hurries its clock, by 15 % at most. 0: never at once"
+  },
+  {
+   "names": [
     "srv_ViewCompression"
    ],
    "kind": "console variable",

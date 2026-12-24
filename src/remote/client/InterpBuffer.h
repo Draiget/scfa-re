@@ -35,6 +35,8 @@ namespace scfa::remote::client
     std::int32_t floorBeats = 1; // `net_ClientInterpTicks`: the least depth
     std::int32_t maxBeats = 10;  // `net_ClientInterpMaxTicks`: the most depth adaptation may reach
     std::int32_t synthBeats = 2; // `net_ClientExtrapolateBeats`: beats past the last real view that may be made up
+    // `net_ClientCatchUpBeats`: with this many beats waiting past the depth, the display takes them at once (0: never)
+    std::int32_t catchUpBeats = 10;
 
     [[nodiscard]] bool operator==(const SInterpConfig& other) const noexcept = default;
   };
@@ -81,6 +83,31 @@ namespace scfa::remote::client
    */
   [[nodiscard]] double SessionDisplayPace() noexcept;
   void SetSessionDisplayPace(double pace) noexcept;
+
+  /**
+   * Added in our engine implementation: beats `CWldSession::SessionFrame` takes past its clock this frame, because a
+   * server game's display fell far behind the views it holds (a long frame, a burst after a cut). 0 in any other game.
+   */
+  [[nodiscard]] std::int32_t SessionCatchUpBeats() noexcept;
+  void SetSessionCatchUpBeats(std::int32_t beats) noexcept;
+
+  /**
+   * Beats to take at once with `queued` beats waiting and a depth of `target`: all past the depth once more than
+   * `overBeats` wait past it (the clock's steering closes less), and until none does; `overBeats` 0: never.
+   */
+  [[nodiscard]] constexpr std::int32_t CatchUpBeats(
+    const std::int32_t queued,
+    const std::int32_t target,
+    const std::int32_t overBeats,
+    const bool catchingUp
+  ) noexcept
+  {
+    const std::int32_t over = queued - (target > 0 ? target : 0);
+    if (overBeats <= 0 || over <= 0) {
+      return 0;
+    }
+    return catchingUp || over > overBeats ? over : 0;
+  }
 
   class CInterpBuffer
   {

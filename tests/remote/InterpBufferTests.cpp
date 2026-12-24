@@ -1144,3 +1144,44 @@ namespace
     EXPECT_EQ(synth.Shown(), 0u);
   }
 } // namespace
+
+// Added in our engine implementation: a display that fell far behind the views it holds takes them at once.
+TEST(
+  Server_InterpBuffer,
+  ABacklogPastTheDepthIsTakenAtOnceOnlyWhenTheClockCouldNotCloseIt
+)
+{
+  using scfa::remote::client::CatchUpBeats;
+  // Within ten beats of the depth the clock's steering closes the gap: nothing is taken at once.
+  EXPECT_EQ(CatchUpBeats(1, 1, 10, false), 0);
+  EXPECT_EQ(CatchUpBeats(11, 1, 10, false), 0);
+  // A long frame left 96 beats waiting with a depth of 2: all but the depth go at once.
+  EXPECT_EQ(CatchUpBeats(98, 2, 10, false), 96);
+  // Once it has started it goes on until only the depth waits, also below the threshold.
+  EXPECT_EQ(CatchUpBeats(8, 2, 10, true), 6);
+  EXPECT_EQ(CatchUpBeats(2, 2, 10, true), 0);
+  EXPECT_EQ(CatchUpBeats(1, 2, 10, true), 0);
+  // The switch at 0 leaves it to the clock, and a buffer that is off has no depth.
+  EXPECT_EQ(CatchUpBeats(500, 2, 0, false), 0);
+  EXPECT_EQ(CatchUpBeats(30, 0, 10, false), 30);
+}
+
+TEST(
+  Server_InterpBuffer,
+  TheSessionsCatchUpStartsAtNoneAndKeepsWhatTheDriverSet
+)
+{
+  using scfa::remote::client::SessionCatchUpBeats;
+  using scfa::remote::client::SetSessionCatchUpBeats;
+  EXPECT_EQ(SessionCatchUpBeats(), 0);
+  SetSessionCatchUpBeats(96);
+  EXPECT_EQ(SessionCatchUpBeats(), 96);
+  SetSessionCatchUpBeats(0);
+  EXPECT_EQ(SessionCatchUpBeats(), 0);
+
+  scfa::remote::client::SInterpConfig config;
+  config.catchUpBeats = -4;
+  CInterpBuffer buffer;
+  buffer.Configure(config);
+  EXPECT_EQ(buffer.Config().catchUpBeats, 0);
+}

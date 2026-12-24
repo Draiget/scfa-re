@@ -97,6 +97,7 @@ namespace scfa::remote::client
     std::int32_t net_ClientInterpTicks = 1;
     std::int32_t net_ClientInterpMaxTicks = 10;
     std::int32_t net_ClientExtrapolateBeats = 2;
+    std::int32_t net_ClientCatchUpBeats = 10;
 
     moho::TConVar<std::int32_t> gTConVar_net_ClientInterp(
       "net_ClientInterp",
@@ -119,6 +120,12 @@ namespace scfa::remote::client
       "net_ClientInterpMaxTicks",
       "Server-mode games: the most beats the adaptive view buffer keeps (default 10).",
       &net_ClientInterpMaxTicks
+    );
+    moho::TConVar<std::int32_t> gTConVar_net_ClientCatchUpBeats(
+      "net_ClientCatchUpBeats",
+      "Server-mode games: with more than this many beats waiting past the view buffer's depth (after a long frame or "
+      "a cut), the display takes them at once instead of only hurrying its clock (default 10; 0 never).",
+      &net_ClientCatchUpBeats
     );
     moho::TConVar<std::int32_t> gTConVar_net_ClientExtrapolateBeats(
       "net_ClientExtrapolateBeats",
@@ -422,6 +429,7 @@ namespace scfa::remote::client
   {
     ConfigureBuffer();
     SetSessionDisplayPace(1.0); // until this game's server has been measured
+    SetSessionCatchUpBeats(0);
     mOwnDelivered = std::make_unique<SOwnDelivered>();
     ConfigurePredictor();
     // Land units stand on the terrain the client holds now: the server's edits (the last packet's), else the map's.
@@ -525,6 +533,7 @@ namespace scfa::remote::client
   {
     LogSummary("end");
     SetSessionDisplayPace(1.0); // the next game's display is its own
+    SetSessionCatchUpBeats(0);
     moho::gSessionSaveRemoteAsk = nullptr;
     moho::gSessionSaveRemoteAnswer = nullptr;
     moho::SESSIONSAVE_ClearRemoteVote();
@@ -698,6 +707,22 @@ namespace scfa::remote::client
     }
   }
 
+  void CNetworkSimDriver::UpdateCatchUp()
+  {
+    const std::int32_t beats = CatchUpBeats(
+      static_cast<std::int32_t>(mPackets.size()), mInterp.TargetDepth(), mInterp.Config().catchUpBeats, mCatchingUp
+    );
+    if (beats > 0 && !mCatchingUp && ++mCatchUps <= 20u) {
+      scfa::Logf(
+        "server driver: the display is %d beats behind the views it holds (depth %d); taking them at once",
+        static_cast<int>(beats),
+        static_cast<int>(mInterp.TargetDepth())
+      );
+    }
+    mCatchingUp = beats > 0;
+    SetSessionCatchUpBeats(beats);
+  }
+
   void CNetworkSimDriver::ConfigureBuffer()
   {
     SInterpConfig config;
@@ -706,6 +731,7 @@ namespace scfa::remote::client
     config.floorBeats = net_ClientInterpTicks;
     config.maxBeats = net_ClientInterpMaxTicks;
     config.synthBeats = net_ClientExtrapolateBeats;
+    config.catchUpBeats = net_ClientCatchUpBeats;
     if (mBufferConfigured && config == mBufferSwitches) {
       return;
     }
@@ -2284,6 +2310,7 @@ namespace scfa::remote::client
   bool CNetworkSimDriver::HasSyncData()
   {
     // Plan WP10.9: the session asks when its clock reached its next tick (`CWldSession::SessionFrame`).
+    UpdateCatchUp();
     if (!mPackets.empty()) {
       if (mStanding) {
         return !mInterp.HoldStanding(mStamps.front().tick, NowSeconds());
@@ -2345,6 +2372,7 @@ namespace scfa::remote::client
       }
       ForgetSessionUnits(*outSyncData);
       mClock.OnShown(static_cast<std::uint32_t>(outSyncData->mCurBeat));
+      UpdateCatchUp();
     }
     if (mPackets.empty()) {
       (void)::ResetEvent(mAvailable);

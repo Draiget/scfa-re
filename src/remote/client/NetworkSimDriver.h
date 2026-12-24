@@ -181,6 +181,8 @@ namespace scfa::remote::client
     void TakeOffPrediction(moho::CmdId id, std::optional<std::uint32_t> only = std::nullopt);
     /** Plan WP10.9: the view buffer's switches (`net_ClientInterp*`, `net_ClientExtrapolateBeats`), read live. */
     void ConfigureBuffer();
+    /** Tells the session how many waiting beats to take at once: none unless the display fell far behind them. */
+    void UpdateCatchUp();
     /**
      * Plan WP10.9: a view's packet as the buffer stamps it: a catch-up beat gets no display time, and the first beat
      * with display time after made-up ones starts each entity from where the screen showed it.
@@ -341,6 +343,9 @@ namespace scfa::remote::client
     std::uint64_t mTargetChangesLogged = 0;
     SInterpConfig mBufferSwitches; // the switches as last read
     bool mBufferConfigured = false;
+    // Added in our engine implementation: the display is taking a backlog of views at once (`UpdateCatchUp`).
+    bool mCatchingUp = false;
+    std::uint64_t mCatchUps = 0;
     // Views waiting for their beat's Lua lane (`LuaSync`, sent once the server's `Sync` for the beat is routed).
     struct SPendingView
     {

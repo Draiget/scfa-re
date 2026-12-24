@@ -14,6 +14,7 @@ namespace scfa::remote::client
   namespace
   {
     std::atomic<double> sSessionDisplayPace{1.0};
+    std::atomic<std::int32_t> sSessionCatchUpBeats{0};
   } // namespace
 
   double SessionDisplayPace() noexcept
@@ -28,6 +29,18 @@ namespace scfa::remote::client
     sSessionDisplayPace.store(pace, std::memory_order_relaxed);
   }
 
+  std::int32_t SessionCatchUpBeats() noexcept
+  {
+    return sSessionCatchUpBeats.load(std::memory_order_relaxed);
+  }
+
+  void SetSessionCatchUpBeats(
+    const std::int32_t beats
+  ) noexcept
+  {
+    sSessionCatchUpBeats.store(beats, std::memory_order_relaxed);
+  }
+
   void CInterpBuffer::Configure(
     const SInterpConfig& config
   ) noexcept
@@ -36,6 +49,7 @@ namespace scfa::remote::client
     mConfig.floorBeats = std::max<std::int32_t>(mConfig.floorBeats, 0);
     mConfig.maxBeats = std::max(mConfig.maxBeats, mConfig.floorBeats);
     mConfig.synthBeats = std::max<std::int32_t>(mConfig.synthBeats, 0);
+    mConfig.catchUpBeats = std::max<std::int32_t>(mConfig.catchUpBeats, 0);
     if (!mConfig.enabled) {
       mTarget = 0;
     } else if (!mConfig.adaptive) {
