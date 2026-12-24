@@ -1,8 +1,13 @@
 """Tests for website.py: where pages go, how links are rewritten, the card of a Lua function, the dead-link check."""
 
+import contextlib
+import importlib
+import io
 import os
+import re
 import tempfile
 import unittest
+import unittest.mock
 
 import website
 
@@ -115,6 +120,49 @@ class Written(unittest.TestCase):
             self.assertTrue(os.path.isdir(os.path.dirname(path)))
             self.assertTrue(os.path.isfile(os.path.join(folder, "assets", "search.js")))
             self.assertEqual(made.made, {"assets/search.js", "reference/data/a.json"})
+
+
+HERE = "https://github.com/Draiget/scfa-re/blob/"
+
+
+class LineLinks(unittest.TestCase):
+    """A file moves on, so a link names lines of it only behind a commit."""
+
+    def test_each_way_to_name_lines_is_found_with_its_own_line(self):
+        for link in (
+            "[f](../src/a.cpp#L10)",
+            "[f](<a.cpp#L1-L2>)",
+            "[f]: a.cpp#L7",
+            '<a href="a.cpp#L3C1">f</a>',
+            "[f](%smaster/a.cpp?plain=1#L3)" % HERE,
+            "see %smaster/a.cpp#L3" % HERE.replace("github", "GitHub").replace("github", "GitHub"),
+        ):
+            self.assertEqual([number for number, _ in website.line_links("text\n" + link)], [2], link)
+
+    def test_a_commit_another_repository_a_heading_and_code_are_no_faults(self):
+        for text in (
+            "[f](%s%s/a.cpp#L10)" % (HERE, "a8f1" * 10),
+            "[f](https://github.com/llvm/x/blob/main/a.cpp#L1)",
+            "[f](../README.md#Linux) [g](#L)",
+            "`[f](a.cpp#L1)`",
+            "```\n[f](a.cpp#L1)\n```",
+            "~~~~\n~~~\n[f](a.cpp#L1)\n~~~~",
+        ):
+            self.assertEqual(website.line_links(text), [], text)
+
+    def test_the_build_fails_for_one_in_a_page_and_one_in_a_root_page(self):
+        read, printed = website.read, io.StringIO()
+        planted = {name: "\n[f](%s#L10)\n" % name for name in ("SWITCHES.md", *website.ROOT_PAGES)}
+        with (
+            tempfile.TemporaryDirectory() as out,
+            contextlib.redirect_stdout(printed),
+            unittest.mock.patch.object(
+                website, "read", lambda path: read(path) + planted.get(os.path.basename(path), "")
+            ),
+        ):
+            self.assertEqual(importlib.import_module("build").main(["site", "--out", out]), 1)
+        for page in ("docs/reference/SWITCHES.md", *website.ROOT_PAGES):
+            self.assertRegex(printed.getvalue(), r"(?m)^%s:\d+: \S+#L10 names lines" % re.escape(page))
 
 
 class Function(unittest.TestCase):
