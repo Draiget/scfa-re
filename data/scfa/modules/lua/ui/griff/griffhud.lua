@@ -110,6 +110,17 @@ local groupsShown = true
 
 --- A hint where FAF prints its own messages (textdisplay.lua PrintToScreen, which userInit.lua's PrintText calls), as a
 --- PC player sees the game's own words: in the screen's middle, fading out as they do.
+function Say(words)
+    import('/lua/ui/game/textdisplay.lua').PrintToScreen({
+        text = words,
+        size = HINT_SIZE,
+        color = 'ffffffff',
+        duration = HINT_SECONDS,
+        location = 'center',
+    })
+end
+
+--- The engine's hint `kind`, with its number where it counts.
 function Hint(kind, number)
     local words = Words[kind]
     if type(words) == 'function' then
@@ -118,13 +129,7 @@ function Hint(kind, number)
     if not words then
         error('no words for hint ' .. tostring(kind))
     end
-    import('/lua/ui/game/textdisplay.lua').PrintToScreen({
-        text = words,
-        size = HINT_SIZE,
-        color = 'ffffffff',
-        duration = HINT_SECONDS,
-        location = 'center',
-    })
+    Say(words)
 end
 
 --- Whether the group icons show (Groups), which griffgroups.lua asks each frame.
@@ -674,8 +679,14 @@ function Frame(opened, delta, anchors, hidden, colour, queues, windows)
         Show(pieces.timeline, shown, opened)
     end
     if pieces.keys then
+        -- An action that waits for a tap lights its button, or Keys where it has none in the rail.
+        local waiting = Keys.Waiting()
+        local lit = false
         for _, button in pieces.keys.buttons do
-            Look(button, false, false, delta)
+            lit = lit or (waiting and button.name == waiting)
+        end
+        for _, button in pieces.keys.buttons do
+            Look(button, false, waiting and button.name == (lit and waiting or 'keys'), delta)
             Show(button, shown, opened)
         end
     end
