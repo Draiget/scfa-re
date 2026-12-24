@@ -111,7 +111,8 @@ add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/zstd" "${CMAKE_BINARY_DIR}/de
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/googletest" "${CMAKE_BINARY_DIR}/deps/googletest")
 add_subdirectory("${PROJECT_SOURCE_DIR}/src/remote/net" "${CMAKE_BINARY_DIR}/remote/net")
 add_executable(scfa_netchannel_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/remote/net/NetChannelTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/remote/net/StreamCompressionTests.cpp")
+  "${PROJECT_SOURCE_DIR}/tests/remote/net/StreamCompressionTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/remote/net/CarryTunnelTests.cpp")
 target_link_libraries(scfa_netchannel_tests PRIVATE scfa_netchannel scfa_monocypher gtest_main)
 add_executable(scfa_gamelink_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/remote/net/GameLinkTests.cpp")
 target_link_libraries(scfa_gamelink_tests PRIVATE scfa_netchannel scfa_monocypher gtest_main)

@@ -321,6 +321,7 @@ namespace
       "                            match file, linked to its other human players over native links; with\n"
       "                            --live-signal-dir <dir> (shared ICE signalling), --live-bind <addr>,\n"
       "                            --live-ice-servers <json>, --live-relay, --live-connect-seconds <s>,\n"
+      "                            --live-tunnel <address:port> (the links go through this PC's game),\n"
       "                            --orders <schedule>, --order-log <csv>, --beat-log <csv>, --link-log <csv>,\n"
       "                            --stop-beat <n> (issue #529, tools/netcompare), --record <replay> (issue #608)\n"
       "                            --live-carried-orders <schedule>: the orders of the players the match's\n"
@@ -452,6 +453,7 @@ int HEADLESS_Main(
     bad = !ReadIntOption("--live-uid", options.live.uid, bad) || bad;
     (void)ReadOption("--live-signal-dir", options.live.signalDir);
     (void)ReadOption("--live-bind", options.live.bindAddress);
+    (void)ReadOption("--live-tunnel", options.live.tunnel);
     (void)ReadOption("--live-ice-servers", options.live.iceServersPath);
     options.live.forceRelay = moho::CFG_GetArgOption("--live-relay", 0, nullptr);
     if (std::string seconds; ReadOption("--live-connect-seconds", seconds)) {

@@ -141,10 +141,16 @@ namespace moho
     std::string (*const makeToken)()
   )
   {
-    // A carried PC joins its host at the address of their lobby link, and a relay's link has the relay's.
-    if (rules.enabled && std::ranges::any_of(players, [](const SCarryLobbyPlayer& player) {
+    // A carried PC joins its host at the address of their lobby link, and a relay's link has the relay's: such a
+    // lobby's game travels over the lobby's links, or is a plain one.
+    const bool relayed = std::ranges::any_of(players, [](const SCarryLobbyPlayer& player) {
       return player.announced && player.offer.relayed;
-    })) {
+    });
+    // Only when every player's game can: one that can't would join at an address, which a relay doesn't give it.
+    const bool everyoneOverLinks = std::ranges::all_of(players, [](const SCarryLobbyPlayer& player) {
+      return player.announced && player.offer.overLinks;
+    });
+    if (rules.enabled && relayed && (rules.tunnel == 0 || !everyoneOverLinks)) {
       return PlainPlan(id, ECarryReason::LinksRelayed);
     }
     std::vector<SCarryPlayer> asked;
@@ -176,12 +182,14 @@ namespace moho
     for (const SCarryLobbyPlayer& player : players) {
       plan.tokens[player.uid] = makeToken();
     }
+    plan.tunnel = everyoneOverLinks && (rules.tunnel == 2 || (rules.tunnel == 1 && relayed));
     return plan;
   }
 
   // The bits of an offer's last byte.
   constexpr std::uint8_t kOfferCanSimulate = 1u;
   constexpr std::uint8_t kOfferRelayed = 2u;
+  constexpr std::uint8_t kOfferOverLinks = 4u;
 
   std::vector<char> WriteCarryOffer(
     const SCarryOffer& offer
@@ -193,7 +201,10 @@ namespace moho
     Put(out, offer.port);
     Put(
       out,
-      static_cast<std::uint8_t>((offer.canSimulate ? kOfferCanSimulate : 0u) | (offer.relayed ? kOfferRelayed : 0u))
+      static_cast<std::uint8_t>(
+        (offer.canSimulate ? kOfferCanSimulate : 0u) | (offer.relayed ? kOfferRelayed : 0u) |
+        (offer.overLinks ? kOfferOverLinks : 0u)
+      )
     );
     return out;
   }
@@ -212,6 +223,7 @@ namespace moho
     const std::uint8_t flags = reader.Take<std::uint8_t>();
     offer.canSimulate = (flags & kOfferCanSimulate) != 0u;
     offer.relayed = (flags & kOfferRelayed) != 0u;
+    offer.overLinks = (flags & kOfferOverLinks) != 0u;
     if (!reader.ok) {
       return false;
     }
@@ -249,6 +261,7 @@ namespace moho
       Put(out, uid);
       PutText(out, *token);
     }
+    Put(out, static_cast<std::uint8_t>(plan.tunnel ? 1u : 0u));
     return out;
   }
 
@@ -287,6 +300,10 @@ namespace moho
     }
     if (!reader.ok) {
       return false;
+    }
+    // The plan's flags. A host whose game knows none ends its plan before them: no flag is set then.
+    if (reader.left > 0u) {
+      plan.tunnel = (reader.Take<std::uint8_t>() & 1u) != 0u;
     }
     // A plan with carried players names a simulating host for each, and at least two simulating players with ports.
     if (plan.Active()) {
@@ -327,7 +344,7 @@ namespace moho
       text += index == 0u ? " " : ", ";
       text += nameOf(plan.carried[index].uid, context) + " by " + nameOf(plan.carried[index].hostUid, context);
     }
-    text += ".";
+    text += plan.tunnel ? ". The PCs reach each other over the lobby's links." : ".";
     return text;
   }
 } // namespace moho

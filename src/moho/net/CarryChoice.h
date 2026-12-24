@@ -34,6 +34,9 @@ namespace moho
     std::uint32_t uploadSharePercent = 70;
     std::uint32_t unmeasuredUploadKbps = 0; // what a host that announced no upload is taken to have
     std::size_t minSimulating = 2;          // so a simulating player leaving doesn't end the game
+    // A lobby whose links run through a relay: 0 plays a plain P2P game; 1 plays with carried players and sends the
+    // game's datagrams over the lobby's links; 2 sends them that way in every lobby (tests).
+    int tunnel = 0;
   };
 
   /** Added in our engine implementation (issue #722): why the choice came out as it did, for the lobby to show. */

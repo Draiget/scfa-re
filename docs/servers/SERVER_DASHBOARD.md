@@ -1,8 +1,15 @@
 # Running dedicated servers with the dashboard
 
-How to run the dedicated server (`server`, Linux only) on a machine with the host agent (`server-host`) and drive it from the web dashboard (`tools/dashboard`): the host starts with no lobby; from the page you make tournament and custom lobbies (map with its preview and start spots, seats, AIs, every setting), choose the CPUs each runs on (by hand on the machine map, or the least loaded ones), queue the ones that don't fit yet, give players their join line, let players ask for a server of their own on a pool of CPUs you set aside, and watch every lobby and game with its log and metrics.
+How to run the dedicated server (`server`, Linux only) on a machine with the host agent (`server-host`) and drive it from the web dashboard (`tools/dashboard`). The host starts with no lobby. From the page you:
 
-The dashboard is one page with two ways to connect: to one machine's `server-host` with its admin token (this document), or to the control service ([CONTROL_SERVICE.md](CONTROL_SERVICE.md)), which sits in front of several hosts, signs users in with their FAF account and gives each what their role allows (section 4, "Through the control service"). Every lobby, including a game a player asked for, opens inside it. A single `server` can also run without a host, from a match file you write yourself (section 6), but the dashboard doesn't connect to it.
+- make tournament and custom lobbies (map with its preview and start spots, seats, AIs, every setting);
+- choose the CPUs each runs on, by hand on the machine map or the least loaded ones;
+- queue the ones that don't fit yet;
+- give players their join line;
+- let players ask for a server of their own on a pool of CPUs you set aside;
+- watch every lobby and game with its log and metrics.
+
+The dashboard is one page with two ways to connect. One is to one machine's `server-host` with its admin token, which this document describes. The other is to the control service ([CONTROL_SERVICE.md](CONTROL_SERVICE.md)), which sits in front of several hosts, signs users in with their FAF account and gives each what their role allows (section 4, "Through the control service"). Every lobby, including a game a player asked for, opens inside it. A single `server` can also run without a host, from a match file you write yourself (section 6), but the dashboard doesn't connect to it.
 
 ## 1. Build
 
@@ -59,13 +66,13 @@ server-host --listen 127.0.0.1:27180 --token-file admin.token --cors-origin http
 
 It says `server-host: REST API on http://127.0.0.1:27180/api/v1 (no lobby running; ...)` and runs no lobby until one is made. Stopping it (SIGTERM, Ctrl+C) stops every lobby's server first.
 
-**Maps from FAF's vault.** With `--map-cache`, a player's request for a map the host doesn't have is not refused when the map's name is a vault map's folder (`<name>.v<NNNN>`, as FAF's vault names them; a retail map's name like `SCMP_009` never is): the request's state is `downloading`, with `download` showing the bytes so far, while the host downloads `<folder>.zip` from FAF's content server, checks it (one folder named like the map, nothing outside it, a skirmish scenario with start spots; at most 1 GB packed and 3 GB unpacked) and unpacks it into the cache folder.
+**Maps from FAF's vault.** With `--map-cache`, a player's request for a map the host doesn't have is not refused when the map's name is a vault map's folder. Such a name is `<name>.v<NNNN>`, as FAF's vault names them; a retail map's name like `SCMP_009` never is. The request's state is `downloading`, with `download` showing the bytes so far, while the host downloads `<folder>.zip` from FAF's content server, checks it and unpacks it into the cache folder. The check asks for one folder named like the map, nothing outside it, a skirmish scenario with start spots, and at most 1 GB packed and 3 GB unpacked.
 
 Then the request is placed like any other: it starts, or waits in the queue. A map the vault doesn't have, or one that isn't a skirmish map (a campaign or coop map), ends the request `refused` with the reason, and the host doesn't ask the vault for that map again for 10 minutes. The map stays in the cache for later games.
 
 The cache keeps under its size limit (default 20 GB) and removes maps no game used for its age limit (default 30 days): the least recently used go first, and never a map that a running lobby, a queued game or a downloading request uses. When the maps in use leave no room, the request is refused. The cache's list (`cache.json` in its folder: each map's size, when it was downloaded and last used, and the limits) survives restarts; folders put there by hand are taken in, and unfinished downloads are cleared at start. The other map folders are never changed.
 
-The host answers players' ping probes on a UDP echo, by default on the API's port number (27180) on the game address: players measure their round-trip time to each host with it (`tools/cmd/rtt-probe`), and the control service can place a lobby on the host whose worst player ping is lowest ([CONTROL_SERVICE.md](CONTROL_SERVICE.md), "Placement by the players' ping"). Players reach it at `--public-host` and its port, which `/api/v1/host` and `/api/v1/public/pool` give as `rtt_echo`; open that port for UDP as well. The echo answers only a well-formed 32-byte probe (the format is in `tools/rttprobe`), with a reply of the same size, never answers a reply, and answers one address at most 10 times a second after a burst of 20, and 2000 times a second in all.
+The host answers players' ping probes on a UDP echo, by default on the API's port number (27180) on the game address. Players measure their round-trip time to each host with it (`tools/cmd/rtt-probe`), and the control service can place a lobby on the host whose worst player ping is lowest ([CONTROL_SERVICE.md](CONTROL_SERVICE.md), "Placement by the players' ping"). Players reach it at `--public-host` and its port, which `/api/v1/host` and `/api/v1/public/pool` give as `rtt_echo`; open that port for UDP as well. The echo answers only a well-formed 32-byte probe (the format is in `tools/rttprobe`), with a reply of the same size, and never answers a reply. It answers one address at most 10 times a second after a burst of 20, and 2000 times a second in all.
 
 Each lobby's server is started on the CPUs chosen for it and keeps them (the server locks a CPU set it starts with, so FAF's init script can't move it; `--cpus` in [SWITCHES.md](../reference/SWITCHES.md)). A lobby on two or more CPUs also gets `/simworkers` (CPUs − 1).
 
@@ -87,22 +94,22 @@ For development, `tools/dashboard/.env.local` (ignored by git) may hold `VITE_HO
 
 The page uses the whole window. A top bar shows the host, its CPU, memory and network now with the last minutes as a small line, how many alerts there are, and the connection. On the left (a strip on top on a phone) are the sections, with the running lobbies under them:
 
-- **Overview**: the key numbers (CPU, memory, network, lobbies running by kind, the queue, player hosting), the machine map, the network links, what needs attention (a failed lobby, a placement forced past an error or on the pool's CPUs, low memory, a busy machine or link, a long wait in the queue, a full queue), what changed while the page was open, the running lobbies and the queue.
+- **Overview**: the key numbers (CPU, memory, network, lobbies running by kind, the queue, player hosting), the machine map, the network links, what needs attention, what changed while the page was open, the running lobbies and the queue. What needs attention is a failed lobby, a placement forced past an error or on the pool's CPUs, low memory, a busy machine or link, a long wait in the queue, or a full queue.
 - **Lobbies**: every lobby with its map, kind, state, players, CPUs and node, live use and when it started; filters for running, tournament, custom, player requests and ended; Open, Stop, and Remove once stopped.
 - **Create lobby**: the steps below.
 - **Queue**, **Player hosting**, **Logs**, **Metrics**: below.
 
-The **machine map** shows the machine by NUMA node: each node's CPUs grouped by physical core (hyperthread siblings side by side in one box), each CPU coloured by its load of the last 10 s, ringed in the colour of the lobby running on it (click it to open that lobby), and hatched when it belongs to the player-hosting pool; each node's memory. When CPUs are picked (a lobby's placement, the pool) the same map takes the clicks.
+The **machine map** shows the machine by NUMA node: each node's memory, and its CPUs grouped by physical core, with hyperthread siblings side by side in one box. Each CPU is coloured by its load of the last 10 s, ringed in the colour of the lobby running on it (click it to open that lobby), and hatched when it belongs to the player-hosting pool. When CPUs are picked (a lobby's placement, the pool) the same map takes the clicks.
 
 ### Creating a lobby
 
 Create lobby is a full page in six steps, with a summary beside them (the map with its start spots and seats, the settings changed, observers, the countdown, the placement and its warnings) and Create available from any step once nothing is missing:
 
 1. **Kind and map.** A tournament lobby is the organiser's: the map, every slot and every setting are set here, nobody hosts, and it starts from its page or by itself once every player is ready. A custom lobby is hosted by the player on spot 1 in their own game. Then the name and the map, from a gallery of the host's maps with their previews and start spots, searchable and filtered by size; maps with fewer spots than the seats asked for are marked.
-2. **Slots.** The map's preview, large, with every start spot numbered and coloured by its team, and the seat's name or AI under it; next to it one row per spot: a player (with a name, or without one as an open seat that whoever gets its join line takes; the FAF uid is optional, and an open seat gets a stand-in uid from 1001 up and `"open": true` in the lobby's record), an AI with its personality, or empty, and the team and faction. Clicking a spot on the map picks its row. Quick buttons split the spots into two teams (odd against even), clear the teams, or fill the empty spots with AIs. Each seat is sent with its start spot (`seat`), so a seat keeps the spot it was given on the map. Player colours follow the start spot.
+2. **Slots.** The map's preview, large, with every start spot numbered and coloured by its team, and the seat's name or AI under it. Next to it is one row per spot: a player, an AI with its personality, or empty, and the team and faction. A player has a name, or none as an open seat that whoever gets its join line takes. The FAF uid is optional, and an open seat gets a stand-in uid from 1001 up and `"open": true` in the lobby's record. Clicking a spot on the map picks its row. Quick buttons split the spots into two teams (odd against even), clear the teams, or fill the empty spots with AIs. Each seat is sent with its start spot (`seat`), so a seat keeps the spot it was given on the map. Player colours follow the start spot.
 3. **Settings.** Every setting, below.
 4. **Observers and start.** The countdown once every player is ready (0: off), how long the lobby stays open without a game, and the observers (each with a watch line; referees watch live, the others with the delay).
-5. **Placement.** Auto or CPUs picked on the machine map, below, with the planner's estimate and warnings as the map, seats and cores change; and what to do when it doesn't fit now: queue it (it waits in the operator queue and starts by itself when a lobby ends and it fits) or don't create it. With an error-level warning it can also be started anyway.
+5. **Placement.** Auto or CPUs picked on the machine map, below, with the planner's estimate and warnings as the map, seats and cores change. The step also asks what to do when the lobby doesn't fit now: queue it, or don't create it. A queued lobby waits in the operator queue and starts by itself when a lobby ends and it fits. With an error-level warning it can also be started anyway.
 6. **Review.** Every part with a way back to its step; then Create. A lobby that starts opens its page; a queued one opens the queue.
 
 ### Game settings
@@ -111,17 +118,32 @@ The settings are read from the game's own files: the rules (victory, share, unit
 
 ### Choosing CPUs
 
-Pick CPUs on the machine map, or leave **Auto** on, with the suggested number of cores or a fixed one. Either way the host's planner (`POST /api/v1/plan`, the same as a lobby's creation uses) estimates the game and says where it goes; the create flow asks it for the operator's side, so Auto keeps off the player-hosting pool's CPUs, and Auto's pick shows dashed on the map:
+Pick CPUs on the machine map, or leave **Auto** on, with the suggested number of cores or a fixed one. Either way the host's planner (`POST /api/v1/plan`, the same as a lobby's creation uses) estimates the game and says where it goes. The create flow asks it for the operator's side, so Auto keeps off the player-hosting pool's CPUs, and Auto's pick shows dashed on the map:
 
-- **Estimate**, from measurements on a two-socket test server (Xeon Gold 6144, one sim thread, normal speed): cores on average 0.07 with 1-2 players, 0.25 with 3-5, 0.22 with 6-8 and 0.38 with 9 or more, worst 30 s 0.14, 0.58, 0.40 and 0.67 (bigger maps scaled by an unmeasured ×1.15 at 20 km, ×1.3 at 40 km, ×1.5 at 81 km); memory from the measured peaks (190 MB at 4 players to 406 MB at 12) plus a quarter, 16 players estimated; the server's upload 205 KB/s for a 1v1, 2.3 MB/s for 8 players, 2.6 MB/s for 16.
+- **Estimate**, from measurements on a two-socket test server (Xeon Gold 6144, one sim thread, normal speed):
+  - cores on average: 0.07 with 1-2 players, 0.25 with 3-5, 0.22 with 6-8 and 0.38 with 9 or more;
+  - cores in the worst 30 s: 0.14, 0.58, 0.40 and 0.67 for the same groups (bigger maps scaled by an unmeasured ×1.15 at 20 km, ×1.3 at 40 km, ×1.5 at 81 km);
+  - memory: the measured peaks (190 MB at 4 players to 406 MB at 12) plus a quarter, 16 players estimated;
+  - the server's upload: 205 KB/s for a 1v1, 2.3 MB/s for 8 players, 2.6 MB/s for 16.
 - **Placement** (Auto): one NUMA node, the one with enough free physical cores (no lobby on any of their hyperthreads), then the most free memory, then the least load; one CPU per physical core, least loaded first; hyperthread siblings only when the node runs short.
 
-  A small game (one core asked for or suggested, worst 30 s at most 0.6 of a core: 1-2 players on any map, 3-5 on maps up to 10 km) first shares one CPU with other small games while their worst 30 s add up to no more than 0.9 cores, the fullest such CPU first, so the free cores stay free for bigger games (`shares_cpu`, info).
+  A small game is one with one core asked for or suggested and a worst 30 s of at most 0.6 of a core: 1-2 players on any map, 3-5 on maps up to 10 km. It first shares one CPU with other small games while their worst 30 s add up to no more than 0.9 cores, the fullest such CPU first, so the free cores stay free for bigger games (`shares_cpu`, info).
 
-  When a lobby's game starts, its placement is redone for the players who play (joined and not gone, plus AI): a game that started short of players and is now small moves onto a shared CPU on its own NUMA node, or keeps one of its CPUs and gives back the rest (`resized`, info; the lobby's `players` and `share_cores` say what it was sized for). CPUs chosen by hand, or a core count above one, never move.
+  When a lobby's game starts, its placement is redone for the players who play (joined and not gone, plus AI). A game that started short of players and is now small moves onto a shared CPU on its own NUMA node, or keeps one of its CPUs and gives back the rest (`resized`, info). The lobby's `players` and `share_cores` say what it was sized for. CPUs chosen by hand, or a core count above one, never move.
 
   The lobby's memory is preferred on that node (`set_mempolicy`, inherited by its server): in a container this needs `CAP_SYS_NICE` (`docker run --cap-add SYS_NICE`), else the lobby starts with a `memory_policy` warning.
-- **Warnings**: CPUs on two NUMA nodes (`spans_nodes`), fewer cores than the game's worst 30 s needs (`too_few_cores`) or far more than it needs (`too_many_cores`), a CPU another lobby runs on (`shared_cpu`) or busy outside the lobbies (`busy_cpu`), a CPU of the player-hosting pool (`pool_overlap`), both hyperthreads of one core (`both_siblings`), a sibling busy with another lobby (`sibling_busy`), a node short of whole cores (`node_short`), less free memory on the node than the game takes (`node_memory`), and the lobbies' upload over 80% of the links (`network`). An `error` (too little memory, no free CPU, links overrun, an unknown CPU) refuses the lobby unless it is queued or the request says `"force": true`.
+- **Warnings**:
+  - CPUs on two NUMA nodes (`spans_nodes`);
+  - fewer cores than the game's worst 30 s needs (`too_few_cores`), or far more than it needs (`too_many_cores`);
+  - a CPU another lobby runs on (`shared_cpu`) or busy outside the lobbies (`busy_cpu`);
+  - a CPU of the player-hosting pool (`pool_overlap`);
+  - both hyperthreads of one core (`both_siblings`);
+  - a sibling busy with another lobby (`sibling_busy`);
+  - a node short of whole cores (`node_short`);
+  - less free memory on the node than the game takes (`node_memory`);
+  - the lobbies' upload over 80% of the links (`network`).
+
+  An `error` (too little memory, no free CPU, links overrun, an unknown CPU) refuses the lobby unless it is queued or the request says `"force": true`.
 
 ### Who starts the game
 
@@ -145,9 +167,9 @@ Changes are kept as a draft, shown in a bar with Save and Discard, until saved (
 
 ### Requests
 
-A player opens the request link, types their name (and the access code if one is asked for), picks the map from the gallery, sets who plays where on the map's start spots (they are spot 1 and host the game; friends as players, with a name or as open seats; AIs), and the game settings, which start at the server's defaults (marked "server"). The page says how many game places are free and how many wait.
+A player opens the request link, types their name (and the access code if one is asked for) and picks the map from the gallery. They set who plays where on the map's start spots: they are spot 1 and host the game, friends are players with a name or open seats, and the rest can be AIs. They also set the game settings, which start at the server's defaults (marked "server"). The page says how many game places are free and how many wait.
 
-A player's game is for 2 or more players: players against players, with AIs in the other spots if they like, never one player against the AI alone; the page starts with spot 2 open for a player and won't send fewer. "Ask for a server" sends it; the page then follows the request every few seconds: its place in the queue, starting, the lobby with every human seat's join line to copy and hand out, the game, or why it was refused. The request's key (its credential) stays in the browser, so a reload follows it again. The player can cancel while it waits or before the game. While player hosting is off, the page says the server isn't taking requests.
+A player's game is for 2 or more players: players against players, with AIs in the other spots if they like, never one player against the AI alone. The page starts with spot 2 open for a player and won't send fewer. "Ask for a server" sends it. The page then follows the request every few seconds: its place in the queue, starting, the lobby with every human seat's join line to copy and hand out, the game, or why it was refused. The request's key (its credential) stays in the browser, so a reload follows it again. The player can cancel while it waits or before the game. While player hosting is off, the page says the server isn't taking requests.
 
 ### The queue
 
@@ -171,9 +193,20 @@ A lobby may list observers, each with a name and a token of their own, and a del
 
 A lobby opens from the lists, the machine map or the navigation, through the host's proxy; `#/lobby/<id>` links to it directly. A bar on top names it with its kind, state, map, CPUs and node, and has three tabs:
 
-- **Game**: the lobby or game (phase, the start-when-ready countdown, the game clock), during the game each army (score, mass and energy with stored, income per second and storage, units against the unit cap, the commander's health and upgrades, the result), the seats (joined, ready, ping), the lobby's facts (map, seats, who starts it, CPUs, node, live use, port, when it started and whether it was queued first, the request it came from) with every join and watch line and Stop, and the events with filters.
+- **Game**:
+  - the lobby or game: phase, the start-when-ready countdown, the game clock;
+  - during the game each army: score, mass and energy with stored, income per second and storage, units against the unit cap, the commander's health and upgrades, the result;
+  - the seats: joined, ready, ping;
+  - the lobby's facts (map, seats, who starts it, CPUs, node, live use, port, when it started and whether it was queued first, the request it came from) with every join and watch line and Stop;
+  - the events with filters.
 
-  The controls: start the game now; the lobby's game settings, as the same settings form (the lobby's current values, as it started and as `options` events change them; changes marked "to apply" and sent with `set_options`); pause, resume, end with results; eject, set a player's team, faction and colour, substitute, extend timeouts; allow or disallow an address.
+  The controls:
+
+  - start the game now;
+  - the lobby's game settings, as the same settings form: the lobby's current values, as it started and as `options` events change them, with changes marked "to apply" and sent with `set_options`;
+  - pause, resume, end with results;
+  - eject, set a player's team, faction and colour, substitute, extend timeouts;
+  - allow or disallow an address.
 
   Settings change in the lobby only, and only in a tournament lobby: a custom lobby's settings are its host player's, so the page shows them without changing them. Game speed and team lock are fixed when the lobby starts and aren't offered. On a host without the settings catalog the settings are typed as `Key=Value,Key=Value` instead.
 - **Server log** (`#/lobby/<id>/log`): its `server.log`, the last lines and then new ones as they come, also after the lobby ended; filtered by text or to warnings and errors; it follows the newest line until scrolled up.
@@ -181,7 +214,7 @@ A lobby opens from the lists, the machine map or the navigation, through the hos
 
 ### Logs and metrics
 
-**Logs** lists the host's own log (lobbies starting and ending, the queue, the pool) and every lobby's log, running or ended; the one picked is shown live with the same filters. **Metrics** draws the host's history, a sample every 2 s kept for an hour, over the last 5 minutes, 15 minutes or hour: the machine's CPU, CPU by NUMA node, memory in use, free memory by node, each network link sending and receiving, and each lobby's CPU and memory. Hovering a chart reads every line at that moment. A host without the metrics endpoint gets the page's own samples since it connected.
+**Logs** lists the host's own log (lobbies starting and ending, the queue, the pool) and every lobby's log, running or ended; the one picked is shown live with the same filters. **Metrics** draws the host's history, a sample every 2 s kept for an hour, over the last 5 minutes, 15 minutes or hour. The charts are the machine's CPU, CPU by NUMA node, memory in use, free memory by node, each network link sending and receiving, and each lobby's CPU and memory. Hovering a chart reads every line at that moment. A host without the metrics endpoint gets the page's own samples since it connected.
 
 ### Through the control service
 
@@ -191,12 +224,12 @@ The top bar then shows the hosts answering, their mean load and the lobbies runn
 
 - **Overview**: every host as a card: whether it answers (and why not), its machine, CPUs, NUMA nodes, CPU load and memory (organisers and admins), the lobbies it runs, player hosting with its games and queue, and Create here. Chips pick one host or all; the choice also filters the lobby list. Below: what needs attention (a host not answering or short of memory, a failed lobby, a lobby whose host went quiet), the running lobbies and what changed while the page was open.
 - **Lobbies**: every lobby of every host, with its host, whether the viewer has a seat or a watch line in it, and filters for organised lobbies, player games, those made on a host's own dashboard, and those with a place for the viewer. Stop shows only where the viewer may stop the lobby.
-- **Create lobby** (organisers and admins): the same six steps. Step 1 picks the tournament (its lists decide who plays and watches; admins and global organisers also have "No tournament", with open seats) and the host: one by name, the least loaded one that fits, or the one with the lowest worst ping of the players, which the service picks when the lobby is made (the maps, settings and estimate shown are then those of the least loaded host now).
+- **Create lobby** (organisers and admins): the same six steps. Step 1 picks the tournament and the host. The tournament's lists decide who plays and watches; admins and global organisers also have "No tournament", with open seats. The host is one by name, the least loaded one that fits, or the one with the lowest worst ping of the players. The service picks that last one when the lobby is made, and the maps, settings and estimate shown are then those of the least loaded host now.
 
-  By ping, Placement shows each host in the order the service would try it now, with its worst player ping, the slowest player, its load and why a host can't take the lobby, and names the players without a ping report; Check again asks the service once more. In a tournament every player's seat needs the player's FAF id from its list, and every observer theirs from the observer or organiser lists; the form says which spot is wrong before Create.
+  By ping, Placement shows each host in the order the service would try it now, with its worst player ping, the slowest player, its load and why a host can't take the lobby, and names the players without a ping report. Check again asks the service once more. In a tournament every player's seat needs the player's FAF id from its list, and every observer theirs from the observer or organiser lists; the form says which spot is wrong before Create.
 
   Placement has no machine map (the service gives no host's CPUs): the planner's estimate and warnings come from the host, the cores are as suggested or fixed, and nothing is queued: a lobby that fits nowhere isn't made, and the page says each host's reason. Only an admin may start one anyway on a host picked by name. A player opening this page is told the role it needs.
-- **My games**: the running lobbies with a place for the viewer, the games they asked for (queued with their place, their lobby once it opens, refused with the reason; cancel while it waits or before the game), and, when the service allows player hosting, a form to ask for a game they host (the map's id, the host or any with room, the other seats).
+- **My games**: the running lobbies with a place for the viewer, and the games they asked for: queued with their place, their lobby once it opens, or refused with the reason. A request can be cancelled while it waits or before the game. When the service allows player hosting, there is also a form to ask for a game they host (the map's id, the host or any with room, the other seats).
 - **A lobby's page** (`#/lobby/<host>/<id>`): the game tab as above, with the host, who made the lobby and for which tournament. Those who run it (its tournament's organisers, global organisers, admins, whoever made it) get every join and watch line, the events and the controls. Everyone else gets the seats with who joined and is ready, their own join or watch line only, and a note on who runs it instead of the controls; the lobby's own events and armies are for those who run it. The server log and metrics tabs are on the host's own dashboard.
 
 Queue, Player hosting, Logs and Metrics are each host's and stay on its own dashboard (connect with **One host**).
@@ -229,7 +262,14 @@ The server's own REST API (`--rest`, the lobby API below) is a feature of the se
 
 ## API
 
-Every request carries `Authorization: Bearer <token>`; otherwise the answer is `401`. The exceptions are a map's preview image and the players' requests under `/api/v1/public/` (below). Answers are `200 {"ok": true, ...}`, or `{"ok": false, "error": "..."}` with `400` (refused, with the reason), `403` (player hosting is off, or a wrong access code), `404` (no such path, lobby, map or queued item), `409` (a conflict, e.g. no free port), `429` (too many requests from one address) or `502` (a lobby's server didn't answer).
+Every request carries `Authorization: Bearer <token>`; otherwise the answer is `401`. The exceptions are a map's preview image and the players' requests under `/api/v1/public/` (below). Answers are `200 {"ok": true, ...}`, or `{"ok": false, "error": "..."}` with one of:
+
+- `400`: refused, with the reason;
+- `403`: player hosting is off, or a wrong access code;
+- `404`: no such path, lobby, map or queued item;
+- `409`: a conflict, e.g. no free port;
+- `429`: too many requests from one address;
+- `502`: a lobby's server didn't answer.
 
 The host (`server-host`):
 

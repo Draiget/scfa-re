@@ -17,7 +17,7 @@ With modern lighting on, units (`PBR()` of mesh.fx, all four factions' high-fide
 | Reflection, units | env cube at the roughness level, halved, plus 0.15 of the ambient | env cube at `roughness * ren_ModernSkyMip`, weighted by an analytic environment response, times `ren_ModernReflection` |
 | Output | as computed, 8-bit | times `ren_ModernExposure`, a filmic curve (the ACES fit) unless the HDR frame's own curve follows, encoded again |
 
-The ground's effect has no environment cube (it is at its 16-sampler limit). The engine reads the cube the terrain's `<default>` environment names once per map (`SkyIrradiance.cpp`: of each of the six faces the smallest level of at most 16 texels, or a 32x32 grid of the full level for a cube without a mip chain, as most stock cubes are (about 20 ms once per map for a 512 DXT cube), decoded to linear light, the upper half-sphere weighted by the cosine to level ground and by each texel's solid angle) and sets it as `scfaSkyLight`, times `ren_ModernGroundSky`; the log says "Modern lighting: the sky's light on the ground from ...". A cube the reader can't decode (DX10 header, BC4-7) leaves the ground the map's colours only, with a warning.
+The ground's effect has no environment cube (it is at its 16-sampler limit). The engine reads the cube the terrain's `<default>` environment names once per map (`SkyIrradiance.cpp`) and sets it as `scfaSkyLight`, times `ren_ModernGroundSky`. Of each of the six faces it reads the smallest level of at most 16 texels, or a 32x32 grid of the full level for a cube without a mip chain, as most stock cubes are (about 20 ms once per map for a 512 DXT cube). The texels are decoded to linear light, and the upper half-sphere is weighted by the cosine to level ground and by each texel's solid angle. The log says "Modern lighting: the sky's light on the ground from ...". A cube the reader can't decode (DX10 header, BC4-7) leaves the ground the map's colours only, with a warning.
 
 The ground's light under units comes from the map's preview picture, read as the map loads (`MapGroundColour.cpp`): the mean colour of its land texels in linear light (water left out), divided by the exposure, since the preview shows the ground as lit and exposed. While snow lies it turns toward snow white (`Weather::SnowCover`). A normal facing straight down takes all of it, a side face half (as a wall sees half ground), an upward face none. Metal mirrors it too where its reflection points below the horizon, with an edge that is softer the rougher the surface; `ren_ModernGroundBounce` scales it, 0 keeps the cube's floor. A map without a preview keeps the cube.
 
@@ -25,7 +25,7 @@ What is not changed: props and trees (`NormalMappedPS`, see `ren_PropsGgx`), wre
 
 ## How it is built
 
-`src/moho/render/lighting/ModernLightingPatch.cpp` patches the effect text when it is loaded (`CD3DEffectTechnique.cpp`), after the props material and water level patches and before the shadow filter and dynamic lights patches. mesh.fx keeps a function named `PBR()` with the same signature (the old body is renamed `ScfaClassicPBR`); terrain.fx keeps every line of both lighting functions and gets one line before each result. So every anchor the later patches look for is still there; `tests/lighting/ModernLightingPatchTests.cpp` checks that on FAF's stock effects (`SCFA_STOCK_FX_DIR`). The compiled effects carry the cache tag `.modern2`. Switching the option rebuilds both effects (`ApplyModernLightingLive`, called once a frame from `WRenViewport`).
+`src/moho/render/lighting/ModernLightingPatch.cpp` patches the effect text when it is loaded (`CD3DEffectTechnique.cpp`), after the props material and water level patches and before the shadow filter and dynamic lights patches. mesh.fx keeps a function named `PBR()` with the same signature (the old body is renamed `ScfaClassicPBR`). Terrain.fx keeps every line of both lighting functions and gets one line before each result. So every anchor the later patches look for is still there; `tests/lighting/ModernLightingPatchTests.cpp` checks that on FAF's stock effects (`SCFA_STOCK_FX_DIR`). The compiled effects carry the cache tag `.modern2`. Switching the option rebuilds both effects (`ApplyModernLightingLive`, called once a frame from `WRenViewport`).
 
 ## Switches
 
@@ -46,4 +46,20 @@ All but the first are live (effect parameters `scfaModernLight`, `scfaModernLigh
 
 ## The Ultra level of the Graphics preset
 
-Options > Video > Graphics preset > Ultra turns every addition on at its best look, short of the two costliest levels: modern lighting, ambient occlusion High, the wave simulation with foam and wakes, water quality High with reflections, caustics and detailed water, the near shadow cascades, shadow filtering High (not Ultra's 4096 map), TAA with medium sharpening (FXAA off), the film colour grade (`ren_Grade 2`), 16x texture filtering, soft particles High, atmosphere, wide bloom, dynamic lights High (not Ultra), and on a card that traces rays the ray-traced water reflections and bounce light. The rows options.lua adds outside the engine's table follow it too: HDR (Film), ray-traced ambient light and the computed sky with clouds. Balanced stays the preset a new profile starts on (`src/moho/render/VisualPreset.cpp`, `DeviceClass.cpp`).
+Options > Video > Graphics preset > Ultra turns every addition on at its best look, short of the two costliest levels:
+
+- modern lighting;
+- ambient occlusion High;
+- the wave simulation with foam and wakes;
+- water quality High with reflections, caustics and detailed water;
+- the near shadow cascades;
+- shadow filtering High (not Ultra's 4096 map);
+- TAA with medium sharpening (FXAA off);
+- the film colour grade (`ren_Grade 2`);
+- 16x texture filtering;
+- soft particles High;
+- atmosphere and wide bloom;
+- dynamic lights High (not Ultra);
+- on a card that traces rays, the ray-traced water reflections and bounce light.
+
+The rows options.lua adds outside the engine's table follow it too: HDR (Film), ray-traced ambient light and the computed sky with clouds. Balanced stays the preset a new profile starts on (`src/moho/render/VisualPreset.cpp`, `DeviceClass.cpp`).

@@ -2,15 +2,15 @@
 
 # Switches by area
 
-A switch is a setting of the engine that has no row in the Options window, or that an option sets for you: a console variable (typed in the game's console as `name value`, or given at start as `/con name=value`), a start-up flag (`/name` on the command line), an environment variable or a build option. [SWITCHES.md](SWITCHES.md) explains them in full; these pages list the same 863 rows by area, one sentence each.
+A switch is a setting of the engine that has no row in the Options window, or that an option sets for you: a console variable (typed in the game's console as `name value`, or given at start as `/con name=value`), a start-up flag (`/name` on the command line), an environment variable or a build option. [SWITCHES.md](SWITCHES.md) explains them in full; these pages list the same 865 rows by area, one sentence each.
 
 | Area | Switches | What is in it |
 |---|---:|---|
 | [Graphics](switches-graphics.md) | 277 | ambient occlusion, interface drawing, light, hdr and colour, particles and effects, renderer and graphics card, shadows, sharpness and frame rate, sky, fog and weather, terrain and props, water |
 | [Simulation](switches-simulation.md) | 196 | `path_AssistSpread`, `path_FlowField`, `path_FlowFieldMinGroup`, `path_FlowFieldMode` ... |
-| [Network](switches-network.md) | 99 | `/desyncdump`, `/desynctestbeat`, `/gpgnetfeatures`, `/loadsavepress` ... |
+| [Network](switches-network.md) | 100 | `/desyncdump`, `/desynctestbeat`, `/gpgnetfeatures`, `/loadsavepress` ... |
 | [Server](switches-server.md) | 18 | `/connectserver host:port`, `/fallbackserver address:port`, `/gpgnet 127.0.0.1:port`, `/loopback` ... |
-| [Interface](switches-interface.md) | 53 | `ui_BatcherWho`, `ui_BulkReplay`, `ui_BusyIndicator`, `ui_CoverCull` ... |
+| [Interface](switches-interface.md) | 54 | `ui_BatcherWho`, `ui_BulkReplay`, `ui_BusyIndicator`, `ui_CoverCull` ... |
 | [Lua](switches-lua.md) | 38 | `/nofaflua`, `lua_AllowPrecompiledChunks`, `lua_ArenaHugePages`, `lua_ArenaPrefetch` ... |
 | [Frame clock and world](switches-frame-clock-and-world.md) | 20 | `wld_EarlyCommandLineSession`, `wld_FrameClock`, `wld_FrameClockNetwork`, `wld_FrameClockOpening` ... |
 | [Loading and memory](switches-loading-and-memory.md) | 17 | `map_FieldRevisions`, `map_HeightErrorWide`, `mem_InlineTransformCopy`, `mem_SmallBlockIndexTable` ... |
