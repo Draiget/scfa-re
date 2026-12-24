@@ -4297,10 +4297,10 @@
    "kind": "console variable",
    "area": "Graphics",
    "section": "Switches",
-   "default": "1",
+   "default": "2",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Copies of the frame made for the light passes. The rays of `ren_RayBounce` take the colour drawn where they hit from the frame so far. 1: from the frame itself, and from a copy only when the pass that draws bounce light also puts the light of `ren_DynamicLights`' lamps over the frame (`ren_LightLayer`, at least one lamp in view). 0: from a copy made in every frame, as before",
+   "text": "Copies of the frame made for the light passes. The rays of `ren_RayBounce` take the colour drawn where they hit from the frame so far; the light of `ren_DynamicLights`' lamps is put over a copy of the frame, in the room left up to white. 2: a copy only in a frame where a lamp lights something in view. 1: also before the lamps' own pass when none is in view; bounce light alone reads the frame itself, as with 2. 0: a copy before each of the two, in every frame, as before",
    "group": "Renderer and graphics card"
   },
   {

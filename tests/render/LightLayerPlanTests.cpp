@@ -61,8 +61,8 @@ namespace
         lampsWait = true;
       }
     }
-    if (on.lamps && !lampsWait) { // DynamicLights::Render
-      ++drawn.frameCopies;
+    if (on.lamps && !lampsWait) {               // DynamicLights::Render
+      drawn.frameCopies += on.lampsLit ? 1 : 0; // ren_LightCopySkip 2
       if (pass.HoldsAmbient()) {
         pass.Finish();
         ++drawn.ambient;
@@ -126,9 +126,9 @@ TEST(
       if (view > 0) {
         EXPECT_LE(drawn.passes, 1) << set;
         EXPECT_LE(drawn.frameCopies, 1) << set;
-        if (on.bounce && !on.lampsLit) {
-          EXPECT_EQ(drawn.frameCopies, 0) << set; // bounce light reads the frame itself
-        }
+      }
+      if (!on.lampsLit) {
+        EXPECT_EQ(drawn.frameCopies, 0) << set << " view " << view; // nothing is put over the frame
       }
     }
   }

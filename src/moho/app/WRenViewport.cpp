@@ -2019,9 +2019,11 @@ void moho::WRenViewport::RenderWorldView(
   // ground and the opaque meshes, from the same depth, before effects and water draw over it.
   if (moho::DynamicLights& lights = moho::DynamicLights::Get(); lights.IsActive()) {
     const scfa::gal::RenderProfileScope profileLights("DynamicLights");
-    // the frame so far, so the light fills only the room left up to white above each pixel
+    // the frame so far, so the light fills only the room left up to white above each pixel; not without a lamp in view
     moho::ID3DRenderTarget::SurfaceHandle frameCopy{};
-    if (mPrimaryTargetLocks[mHead]) {
+    if (
+      mPrimaryTargetLocks[mHead] && (moho::ren_LightCopySkip < 2 || lights.InView(*mCam, mScreenSize.x, mScreenSize.y))
+    ) {
       moho::CD3DDevice* const lightsDevice = moho::D3D_GetDevice();
       std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
       lightsDevice->GetWriterLock1(headTarget, mHead);

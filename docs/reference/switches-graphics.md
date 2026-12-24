@@ -311,7 +311,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ren_HiddenUnits` | Direct3D 11, 12 and Vulkan: units standing behind a hill or a cliff show through the ground<br><sub>Default: 2 (Silhouette; the Original preset sets 0) · At start: `/con`, Options > Video > Units Behind Terrain (under Effects) · Applies: live</sub> |
 | `ren_HiddenUnitsBias` | How far behind the ground, in world units along the view, a unit must be before `ren_HiddenUnits` draws it (plus 0.4 % of its distance)<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_LargeParticlePools` | Particle and trail-segment render-buffer pools of 4096 and 400 buffers (FAF FA-Binary-Patches #165)<br><sub>Default: 1 · At start: `/con` · Applies: first world particle (startup)</sub> |
-| `ren_LightCopySkip` | Copies of the frame made for the light passes<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
+| `ren_LightCopySkip` | Copies of the frame made for the light passes<br><sub>Default: 2 · At start: `/con` · Applies: live</sub> |
 | `ren_LightLayer` | `ren_RayAo`, `ren_DynamicLights` and `ren_RayBounce`: how the light of those that are on reaches the frame<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_LockedRangeOnly` | Direct3D 12 and Vulkan copy only the locked bytes when renaming a dynamic buffer whose owner reads only what it just wrote: the prim batcher and the mesh instance ring<br><sub>Default: 1 · At start: `/con` · Applies: at each unlock</sub> |
 | `ren_MapEnvironment` | 1 takes the fog and the exposure a map's environment file or its scripts ask for, where `ren_Atmosphere` and `ren_Hdr` are on<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |

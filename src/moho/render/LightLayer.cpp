@@ -26,7 +26,7 @@ namespace moho
 {
   // Added in our engine implementation (ren_LightLayer): see LightLayer.h.
   int ren_LightLayer = 1;
-  int ren_LightCopySkip = 1;
+  int ren_LightCopySkip = 2;
 
   extern bool ren_Terrain;
 
@@ -42,9 +42,9 @@ namespace moho
 
     TConVar<int> gTConVar_ren_LightCopySkip(
       "ren_LightCopySkip",
-      "Copies of the frame made for ren_RayBounce: 1 (the default) only when the light of ren_DynamicLights' lamps is "
-      "put over the frame in the same pass (ren_LightLayer), else bounce light reads the frame itself; 0 a copy in "
-      "every frame.",
+      "Copies of the frame made for ren_DynamicLights and ren_RayBounce: 2 (the default) only when a lamp lights "
+      "something in view and its light is put over the frame; 1 also for lamps out of view; 0 in every frame, for "
+      "bounce light too, which else reads the frame itself.",
       &ren_LightCopySkip
     );
 
