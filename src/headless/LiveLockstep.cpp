@@ -143,6 +143,7 @@ namespace scfa::headless
       std::int32_t hostUid = 0;
       std::string name;
       int hostClient = -1; // the client index of the simulating player that carries it now
+      int seat = -1;       // the client seat kept for it, should it simulate later (issue #725)
       std::uint32_t source = 0;
       int army = -1;
       std::map<std::uint32_t, SUnit> units;
@@ -634,9 +635,15 @@ namespace scfa::headless
     const LuaPlus::LuaObject gameOptions = config["GameOptions"];
     const moho::SLaunchSpeed speed = moho::ReadLaunchSpeed(gameOptions);
     moho::CClientManagerImpl* const manager = moho::CLIENT_CreateClientManager(
-      static_cast<std::size_t>(build.clientCount), connector, speed.speed, speed.adjustable
+      static_cast<std::size_t>(build.seatCount), connector, speed.speed, speed.adjustable
     );
     manager->CreateLocalClient(ownName.c_str(), build.localClientIndex, options.uid, build.localSourceId);
+    // Issue #725: each carried player has a seat it can take when it starts to simulate.
+    for (const moho::SLaunchCarried& entry : build.carried) {
+      if (entry.seat >= 0) {
+        manager->CreateAbsentClient(entry.name.c_str(), entry.seat, entry.uid);
+      }
+    }
     for (const moho::SLaunchClient& client : roster.Remotes()) {
       SPeer* peer = nullptr;
       for (const auto& entry : sLive->peers) {
@@ -683,6 +690,7 @@ namespace scfa::headless
         carried.name = entry.name.c_str();
         carried.source = entry.commandSource;
         carried.army = entry.army;
+        carried.seat = entry.seat;
         carried.hostClient = build.localClientIndex;
         for (const moho::SLaunchClient& client : roster.Remotes()) {
           if (client.uid == entry.hostUid) {
@@ -777,10 +785,11 @@ namespace scfa::headless
     );
     for (const SCarried& carried : sLive->carried) {
       std::println(
-        "LIVE: carried player {}: army {}, source {}, carried by client {}{}",
+        "LIVE: carried player {}: army {}, source {}, seat {}, carried by client {}{}",
         carried.uid,
         carried.army,
         carried.source,
+        carried.seat,
         carried.hostClient,
         carried.hostClient == sLive->clientIndex ? " (this player)" : ""
       );

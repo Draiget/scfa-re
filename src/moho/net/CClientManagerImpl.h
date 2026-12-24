@@ -231,6 +231,12 @@ namespace moho
 
     virtual IClient* CreateNullClient(const char* name, int32_t index, int32_t ownerId, uint32_t sourceId);
 
+    /**
+     * Added in our engine implementation (issue #725): the seat kept for a carried player. It has no link and no
+     * command source and counts as a player who left, until that player is admitted as a simulating one.
+     */
+    IClient* CreateAbsentClient(const char* name, int32_t index, int32_t ownerId);
+
     virtual INetConnector* GetConnector();
 
     virtual size_t NumberOfClients();

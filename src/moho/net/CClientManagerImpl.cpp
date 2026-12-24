@@ -940,6 +940,21 @@ IClient* CClientManagerImpl::CreateNetClient(
   return client;
 }
 
+IClient* CClientManagerImpl::CreateAbsentClient(
+  const char* name,
+  const int32_t index,
+  const int32_t ownerId
+)
+{
+  BVIntSet commandSources{};
+  const auto client = new CNetClient(index, this, name, ownerId, commandSources, 0xFFu, nullptr);
+  client->mEjectPending = true;
+  client->mEjected = true;
+  client->mReady = true;
+  mClients[index] = client;
+  return client;
+}
+
 IClient* CClientManagerImpl::CreateNullClient(
   const char* name,
   const int32_t index,
