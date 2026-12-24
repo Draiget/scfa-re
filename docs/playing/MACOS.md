@@ -77,7 +77,7 @@ After that the app goes straight into the game, whose own launcher keeps FAF's g
 
 The first time you host a game **On my PC**, macOS may ask whether `server` may accept incoming connections: allow it, or other players can't join.
 
-During a match or a replay, Cmd+Q and **Quit** in the Dock ask first, as closing the window does; with the option **Quick Exit** none of them asks. Logging out, restarting or shutting down the Mac ends the game without a question.
+During a match or a replay, Cmd+Q and **Quit** in the Dock ask first, as closing the window does. With the option **Quick Exit** none of them asks. Logging out, restarting or shutting down the Mac ends the game without a question.
 
 ## Getting the game files
 
