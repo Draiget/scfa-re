@@ -440,9 +440,10 @@ namespace scfa::remote::net
     void Reconnect();
     /**
      * Issue #721: the player's host is `server` from now on (another simulating player took the carried player over):
-     * a new session with it, counted as a reconnect, with the reconnect window from now.
+     * a new session with it, counted as a reconnect. The reconnect window runs from the first loss, so a player moved
+     * between servers that are all gone ends with a lost link.
      */
-    void MoveTo(const SEndpoint& server);
+    void MoveTo(const SEndpoint& server, std::uint64_t nowUs);
     /**
      * Issue #529, tests only (`net_DebugServerLinkLoss`): drop this share (0-1) of the server's channel datagrams as
      * they arrive, in runs of `meanRun` on average, as a lossy downlink would. 0: none.

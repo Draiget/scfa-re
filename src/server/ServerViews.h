@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -42,6 +43,11 @@ namespace moho
 // every record they'd hold, against nothing, and its army and grid lanes are whole too (plan WP14.1). The
 // Lua lane can't be: what the UI built from earlier beats' `Sync` needs the client's resync (WP6.8).
 
+namespace LuaPlus
+{
+  class LuaObject;
+}
+
 namespace scfa::server
 {
   class CServerNet;
@@ -50,6 +56,12 @@ namespace scfa::server
   /** The `GameInfo` message for a player (remote/net/GameLinks.h). */
   [[nodiscard]] std::vector<std::uint8_t>
   MakeGameInfo(float mapSizeX, float mapSizeZ, std::int32_t army, std::uint32_t source, bool fogOfWar);
+
+  /**
+   * Plan WPR.55: the `LaunchInfo` message, the match's configuration in the lobby's Lua byte form: a player's game
+   * makes its session from it. Empty when it can't be written or is too large for one message's 16-bit size.
+   */
+  [[nodiscard]] std::vector<std::uint8_t> MakeLaunchInfo(LuaPlus::LuaObject& config);
 
   /**
    * Plan WP15.4 (#200): the pauses each player has been granted, by command source: the match's `Timeouts`, plus what
@@ -159,8 +171,23 @@ namespace scfa::server
      * (`CSyncRouter::RequestGameEnd`: `GameResult` with these `{army, result}` pairs, armies from 1, and `GameEnded`).
      */
     [[nodiscard]] bool EndGame(std::vector<std::pair<std::int32_t, std::string>> results);
+    /**
+     * Issue #723, before `Install`: `army`'s views are not built until `WakeArmy`. Its player simulates the game
+     * itself and may become a carried one later.
+     */
+    void SleepArmy(std::size_t army);
+    /** Issue #723, on the sim's thread (the beat hook): `army`'s views are built from this beat on, the first whole. */
+    void WakeArmy(std::size_t army);
+    /** Issue #723, before `Install`: called on the sim's thread with each beat, before the beat's views are built. */
+    void SetBeatHook(
+      std::function<void(std::uint32_t beat)> hook
+    )
+    {
+      mBeatHook = std::move(hook);
+    }
 
   protected:
+    void OnBeatChanges(moho::Sim& sim, const moho::SSyncData& packet) override;
     /** Last beat's views are over, so the id maps are quiet: the players' commands go in, and whoever left loses their
      * view. */
     void OnBeatStarting() override;
@@ -192,6 +219,8 @@ namespace scfa::server
     // Issue #538, under mScoreLock: the game's end for the next `OnLuaRouterBeat` (`EndGame`).
     std::optional<std::vector<std::pair<std::int32_t, std::string>>> mGameEnd;
     std::uint32_t mViewMask = 0u;
+    std::uint32_t mAsleep = 0u; // `SleepArmy`: registered armies whose views are not built yet
+    std::function<void(std::uint32_t beat)> mBeatHook;
     std::uint64_t mFailures = 0;
     std::atomic<std::uint64_t> mFrameBytes{0};
     std::atomic<std::uint64_t> mArmyBytes{0};

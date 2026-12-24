@@ -2057,10 +2057,17 @@ int main(
       );
       std::swap(server, otherHost);
       otherLink.reset(); // its seat there is this link's from now on
-      link.MoveTo(server);
+      link.MoveTo(server, nowUs);
       hostMovedAtUs = nowUs;
       ++hostMoves;
-      resumeOwed = options.resumeViews;
+      // What it holds goes on only while the other host agreed with it: views that differ from the other host's
+      // can't be continued by that host's changes, so the view comes whole.
+      resumeOwed = options.resumeViews && otherDiffer == 0u;
+      if (options.resumeViews && !resumeOwed) {
+        std::println(
+          "probe {}: {:.1f} s: the views held differ from the other host's; its view comes whole", options.uid, elapsed
+        );
+      }
     }
     if (otherLink) {
       otherLink->Pump(nowUs);

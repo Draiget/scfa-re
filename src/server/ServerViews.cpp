@@ -13,6 +13,7 @@
 #include <utility>
 #include <vector>
 
+#include "lua/LuaObject.h"
 #include "scfa/core/utils/Logging.h"
 #include "moho/ai/CAiNavigatorLand.h"
 #include "moho/ai/CAiPathNavigator.h"
@@ -23,6 +24,9 @@
 #include "moho/sim/Sim.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/entity/EntityDb.h"
+#include "moho/net/CMessage.h"
+#include "moho/net/CMessageStream.h"
+#include "moho/net/MatchLobbyMsg.h"
 #include "moho/sim/CArmyImpl.h"
 #include "moho/unit/core/Unit.h"
 #include "remote/FrameBuilder.h"
@@ -73,6 +77,29 @@ namespace scfa::server
     out += sizeof(source);
     *out = fogOfWar ? 1u : 0u;
     return message;
+  }
+
+  std::vector<std::uint8_t> MakeLaunchInfo(
+    LuaPlus::LuaObject& config
+  )
+  {
+    moho::CMessage message(moho::EMatchLobbyMsg::LOBMSG_DirectScriptData);
+    bool written = false;
+    {
+      moho::CMessageStream stream(message, moho::CMessageStream::Access::kReadWrite);
+      written = config.ToByteStream(stream);
+    }
+    constexpr std::size_t kHeaderBytes = 3u; // type, 16-bit size
+    const std::size_t size = message.mBuff.Size();
+    if (!written || size <= kHeaderBytes || size > 0xFFFFu) {
+      return {};
+    }
+    const auto* const bytes = reinterpret_cast<const std::uint8_t*>(message.mBuff.start_);
+    std::vector<std::uint8_t> out;
+    out.reserve(1u + size - kHeaderBytes);
+    out.push_back(static_cast<std::uint8_t>(remote::net::ESeatMessage::LaunchInfo));
+    out.insert(out.end(), bytes + kHeaderBytes, bytes + size);
+    return out;
   }
 
   CServerViews::CServerViews(
@@ -276,6 +303,45 @@ namespace scfa::server
       static_cast<unsigned long long>(mEffectRoutes->NotKept())
     );
     return report + line;
+  }
+
+  void CServerViews::SleepArmy(
+    const std::size_t army
+  )
+  {
+    if (army >= 32u || mPlayers.find(army) == mPlayers.end()) {
+      return;
+    }
+    const std::uint32_t bit = std::uint32_t{1} << army;
+    mAsleep |= bit;
+    mViewMask &= ~bit;
+    SetViewArmies(mViewMask);
+  }
+
+  void CServerViews::WakeArmy(
+    const std::size_t army
+  )
+  {
+    const std::uint32_t bit = army < 32u ? std::uint32_t{1} << army : 0u;
+    if ((mAsleep & bit) == 0u) {
+      return;
+    }
+    mAsleep &= ~bit;
+    mViewMask |= bit;
+    SetViewArmies(mViewMask);
+    RequestFresh(army);
+    mLuaResyncs.push_back(army);
+  }
+
+  void CServerViews::OnBeatChanges(
+    moho::Sim& sim,
+    const moho::SSyncData& packet
+  )
+  {
+    if (mBeatHook) {
+      mBeatHook(static_cast<std::uint32_t>(sim.mCurBeat));
+    }
+    CViewLanes::OnBeatChanges(sim, packet);
   }
 
   void CServerViews::OnBeatStarting()

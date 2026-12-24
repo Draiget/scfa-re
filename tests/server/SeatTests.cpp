@@ -35,6 +35,7 @@
 #include "remote/FocusAndCameras.h"
 #include "remote/SpeedLimit.h"
 #include "remote/CarriedSeat.h"
+#include "remote/SecondHostRule.h"
 #include "remote/ContentCheck.h"
 #include "remote/ServerClient.h"
 #include "remote/client/ServerRelayConnector.h"
@@ -130,8 +131,10 @@ namespace
   /** A manager as the server makes one: its own client, then two seats. */
   struct SGame
   {
-    SGame()
-      : manager(moho::CLIENT_CreateClientManager(3u, nullptr, 0, false))
+    explicit SGame(
+      const std::size_t seats = 3u
+    )
+      : manager(moho::CLIENT_CreateClientManager(seats, nullptr, 0, false))
     {
       manager->CreateLocalClient("Server", 0, 0, kServerSource);
       one = &CServerClient::Create(*manager, "One", 1, 1, kSeatOneSource);
@@ -529,9 +532,11 @@ namespace
   struct SCarryGame : SGame
   {
     explicit SCarryGame(
-      const bool withCarried = true
+      const bool withCarried = true,
+      const std::size_t seats = 3u
     )
-      : marshaller(manager.get())
+      : SGame(seats)
+      , marshaller(manager.get())
     {
       if (withCarried) {
         moho::BVIntSet carried{};
@@ -682,6 +687,245 @@ namespace
       game.manager->mCarriedSpeaker[kCarriedOneSource].load() == game.two->GetIndex(),
       "and is the one that serves it from then on"
     );
+  }
+
+  void AnEjectedSimulatingPlayerStaysAsACarriedPlayer()
+  {
+    SCarryGame game;
+    game.manager->mEjectedStayCarried = true;
+    Check(game.manager->mBecameCarriedAtBeat[kSeatOneSource].load() == 0, "a simulating player is nobody's to carry");
+    game.one->Eject();
+    game.Beat();
+    game.Beat();
+    Check(
+      game.merged.Count(ECmdStreamOp::CMDST_CommandSourceTerminated) == 0,
+      "an ejected simulating player's source doesn't end when ejected players keep their armies"
+    );
+    Check(game.manager->mBecameCarriedAtBeat[kSeatOneSource].load() > 0, "it is a carried player from a known beat on");
+    Check(game.manager->mCarriedSpeaker[kSeatOneSource].load() == -1, "that nobody serves yet");
+
+    SCarryGame::Claim(*game.two, kSeatOneSource);
+    SCarryGame::Send(*game.two, ECmdStreamOp::CMDST_Resume);
+    game.Beat();
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_Resume) == std::vector<int>{static_cast<int>(kSeatOneSource)},
+      "another simulating player sends its orders from then on"
+    );
+    Check(
+      game.manager->mCarriedSpeaker[kSeatOneSource].load() == game.two->GetIndex(), "and is the one that serves it"
+    );
+    {
+      moho::CClientManagerImpl::CarriedOrders carried(*game.manager, kSeatOneSource);
+      Check(carried.Active(), "any simulating player may speak for it");
+      carried.Terminate();
+    }
+    game.Beat();
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_CommandSourceTerminated) == std::vector<int>{static_cast<int>(kSeatOneSource)},
+      "and it leaves the game as any carried player does"
+    );
+  }
+
+  // Issue #725: the game keeps a fourth seat for the first carried player.
+  constexpr std::int32_t kKeptSeat = 3;
+
+  struct STakeoverGame : SCarryGame
+  {
+    STakeoverGame()
+      : SCarryGame(true, 4u)
+    {
+      manager->CreateAbsentClient("Kept", kKeptSeat, 3, static_cast<std::int32_t>(kCarriedOneSource));
+    }
+
+    [[nodiscard]] moho::CClientBase& Kept() const
+    {
+      return *manager->mClients[static_cast<std::size_t>(kKeptSeat)];
+    }
+
+    /** What the seat's player sends: `op`, when given, then the end of one beat. */
+    void KeptPlays(
+      const ECmdStreamOp* const op = nullptr
+    ) const
+    {
+      if (op != nullptr) {
+        moho::CMessage message(*op);
+        Kept().CClientBase::Process(message);
+      }
+      moho::CMessage advance(ECmdStreamOp::CMDST_Advance);
+      moho::CMessageStream stream(advance);
+      stream.Write(std::int32_t{1});
+      Kept().CClientBase::Process(advance);
+      // And what it has of every player's beats, its own too.
+      for (std::size_t index = 0; index < manager->mClients.size(); ++index) {
+        moho::CMessage ack(moho::EClientMsg::CLIMSG_Ack);
+        moho::CMessageStream ackStream(ack);
+        ackStream.Write(static_cast<std::uint8_t>(index));
+        ackStream.Write(Queued(Kept()));
+        Kept().CClientBase::Process(ack);
+      }
+    }
+
+    [[nodiscard]] std::int32_t NextLocalBeat() const
+    {
+      return static_cast<std::int32_t>(Queued(*manager->mLocalClient)) + 1;
+    }
+  };
+
+  void ACarriedPlayerTakesTheSeatKeptForIt()
+  {
+    STakeoverGame game;
+    game.Beat();
+    game.Beat();
+    Check(game.manager->mDispatchedBeat == 2, "a game with a kept seat runs without anyone on it");
+    Check(game.manager->TakeoverSeatOpen(kKeptSeat), "the kept seat can be asked for");
+    Check(!game.manager->TakeoverSeatOpen(1), "a simulating player's seat can't");
+
+    const std::int32_t from = game.NextLocalBeat();
+    Check(!game.manager->AdmitSeat(kKeptSeat, kCarriedTwoSource, from), "the seat is for one carried player only");
+    Check(!game.manager->AdmitSeat(1, kCarriedOneSource, from), "and that player has no other seat");
+    Check(
+      !game.manager->AdmitSeat(kKeptSeat, kCarriedOneSource, game.manager->mDispatchedBeat),
+      "nor can it start with a beat the game has run"
+    );
+    Check(game.manager->AdmitSeat(kKeptSeat, kCarriedOneSource, from), "its player is admitted from the next beat");
+    Check(!game.manager->AdmitSeat(kKeptSeat, kCarriedOneSource, from), "once");
+    Check(game.manager->TakeoverPending(kCarriedOneSource), "and is on its way");
+    Check(game.manager->TakeoverSeatOpen(kKeptSeat), "the seat's player may still be linking");
+    {
+      moho::CClientManagerImpl::CarriedOrders carried(*game.manager, kCarriedOneSource);
+      Check(!carried.Active(), "from then on nobody else gives that player's orders");
+    }
+
+    game.IssueBeats(2);
+    Check(game.Available() == from - 1, "the game waits at that beat for the seat's player");
+    const ECmdStreamOp pause = ECmdStreamOp::CMDST_RequestPause;
+    game.KeptPlays(&pause);
+    Check(game.Available() == from, "and goes on when it has played the beat");
+    game.manager->UpdateStates(from);
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_RequestPause) == std::vector<int>{static_cast<int>(kCarriedOneSource)},
+      "the seat's orders reach the sim under the player's own source"
+    );
+    Check(
+      game.manager->mBecameSimulatingAtBeat[kCarriedOneSource].load() == from, "which is the seat's from that beat"
+    );
+    Check(!game.manager->mCarriedSources.Contains(kCarriedOneSource), "and no longer a carried one");
+    Check(game.manager->mCarriedSources.Contains(kCarriedTwoSource), "the other carried player stays carried");
+    Check(!game.manager->TakeoverPending(kCarriedOneSource), "the admission is over");
+    Check(!game.manager->TakeoverSeatOpen(kKeptSeat), "and the seat is taken");
+
+    SCarryGame::Claim(*game.one, kCarriedOneSource);
+    SCarryGame::Send(*game.one, ECmdStreamOp::CMDST_Resume);
+    game.KeptPlays();
+    game.Beat();
+    Check(game.merged.Count(ECmdStreamOp::CMDST_Resume) == 0, "another player's stream can't speak for it any more");
+  }
+
+  void ASeatThatEndsBeforeItsFirstBeatLeavesItsPlayerCarried()
+  {
+    STakeoverGame game;
+    game.Beat();
+    const std::int32_t from = game.NextLocalBeat();
+    Check(game.manager->AdmitSeat(kKeptSeat, kCarriedOneSource, from), "the kept seat is admitted");
+    game.Kept().Eject();
+    game.IssueBeats(1);
+    Check(game.Available() == from, "a seat that is ejected holds the game no longer");
+    game.manager->UpdateStates(from);
+    Check(game.manager->mBecameSimulatingAtBeat[kCarriedOneSource].load() == 0, "it never had its source");
+    Check(game.manager->mCarriedSources.Contains(kCarriedOneSource), "its player is still carried");
+    Check(!game.manager->TakeoverPending(kCarriedOneSource), "nobody is on the way to the seat");
+    {
+      moho::CClientManagerImpl::CarriedOrders carried(*game.manager, kCarriedOneSource);
+      Check(carried.Active(), "and a simulating player gives its orders again");
+      game.marshaller.RequestPause();
+    }
+    game.Beat();
+    game.Beat();
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_RequestPause) == std::vector<int>{static_cast<int>(kCarriedOneSource)},
+      "which reach the sim under its source"
+    );
+    Check(game.merged.Count(ECmdStreamOp::CMDST_CommandSourceTerminated) == 0, "no army ended with the seat");
+    Check(game.manager->TakeoverSeatOpen(kKeptSeat), "the seat can be asked for again");
+    Check(
+      game.manager->AdmitSeat(kKeptSeat, kCarriedOneSource, game.NextLocalBeat()),
+      "and its player admitted a second time"
+    );
+  }
+
+  void ALeavingPlayersBeatsDecideWhetherTheSeatCanBeGiven()
+  {
+    {
+      STakeoverGame game;
+      game.Beat();
+      const std::int32_t from = game.NextLocalBeat();
+      Check(game.manager->AdmitSeat(kKeptSeat, kCarriedOneSource, from), "the kept seat is admitted");
+      Check(game.manager->TakeoverFitsLeavingPlayers(), "with nobody leaving the save can go out");
+      game.one->Eject();
+      Check(
+        game.manager->TakeoverFitsLeavingPlayers(),
+        "a player that leaves before the seat's first beat is gone in the save"
+      );
+    }
+    STakeoverGame game;
+    game.Beat();
+    const std::int32_t from = game.NextLocalBeat();
+    Check(game.manager->AdmitSeat(kKeptSeat, kCarriedOneSource, from), "the kept seat is admitted");
+    game.IssueBeats(2);
+    Check(static_cast<std::int32_t>(SGame::Queued(*game.one)) >= from, "a player has sent beats past the seat's first");
+    game.one->Eject();
+    Check(
+      !game.manager->TakeoverFitsLeavingPlayers(), "leaving now, it still plays beats the seat's player has no copy of"
+    );
+  }
+
+  void TheTakenSeatsPlayerLearnsWhoPlays()
+  {
+    STakeoverGame game;
+    game.Beat();
+    game.one->Eject();
+    game.Beat();
+    game.Beat();
+    const std::int32_t from = game.NextLocalBeat();
+    Check(game.manager->AdmitSeat(kKeptSeat, kCarriedOneSource, from), "the kept seat is admitted");
+    const std::vector<char> roster = game.manager->WriteTakeoverRoster();
+
+    // The player that takes the seat: its own client on it, the others as the game's launch had them.
+    const auto joiner = [](const std::int32_t localSeat) {
+      std::unique_ptr<moho::CClientManagerImpl> manager(moho::CLIENT_CreateClientManager(4u, nullptr, 0, false));
+      const std::uint32_t sources[] = {kServerSource, kSeatOneSource, kSeatTwoSource, kCarriedOneSource};
+      for (std::int32_t seat = 0; seat < 4; ++seat) {
+        if (seat == localSeat) {
+          manager->CreateLocalClient("Local", seat, seat, sources[seat]);
+        } else if (seat == 1 || seat == kKeptSeat) {
+          manager->CreateAbsentClient(
+            "Away", seat, seat, seat == kKeptSeat ? static_cast<std::int32_t>(sources[seat]) : -1
+          );
+        } else {
+          (void)CServerClient::Create(*manager, "Peer", seat, seat, sources[seat]);
+        }
+      }
+      return manager;
+    };
+
+    const std::unique_ptr<moho::CClientManagerImpl> taker = joiner(kKeptSeat);
+    Check(taker->ApplyTakeoverRoster(roster.data(), roster.size()), "the roster fits the seat's player");
+    Check(!taker->mCarriedSources.Contains(kCarriedOneSource), "its own source is not a carried one there");
+    Check(taker->mCarriedSources.Contains(kCarriedTwoSource), "the other carried player's is");
+    Check(taker->mBecameSimulatingAtBeat[kCarriedOneSource].load() == from, "it knows the beat its seat starts with");
+    Check(
+      taker->mLastEmittedCommandSource == game.manager->mLastEmittedCommandSource,
+      "and the source the game's stream named last"
+    );
+    Check(game.one->mEjected, "the player that left has left the game");
+    Check(taker->mClients[1]->mEjected, "and has left there too");
+    Check(taker->mClients[1]->mCommandSourceId == game.one->mCommandSourceId, "with what is left of its source");
+    Check(!taker->mClients[2]->mEjected, "a player still in the game is in it");
+    Check(taker->mClients[2]->mCommandSourceId == kSeatTwoSource, "under its source");
+
+    Check(!taker->ApplyTakeoverRoster(roster.data(), roster.size() - 3u), "a roster cut short is refused");
+    const std::unique_ptr<moho::CClientManagerImpl> other = joiner(2);
+    Check(!other->ApplyTakeoverRoster(roster.data(), roster.size()), "and so is one for another seat");
   }
 
   void ACarriedPlayerThatLeavesEndsItsOwnSource()
@@ -869,6 +1113,13 @@ TEST(
 }
 TEST(
   Carried_Players,
+  AnEjectedSimulatingPlayerStaysAsACarriedPlayer
+)
+{
+  AnEjectedSimulatingPlayerStaysAsACarriedPlayer();
+}
+TEST(
+  Carried_Players,
   ACarriedPlayerThatLeavesEndsItsOwnSource
 )
 {
@@ -880,6 +1131,34 @@ TEST(
 )
 {
   AHostTakesACarriedPlayersCommands();
+}
+TEST(
+  Carried_Players,
+  ACarriedPlayerTakesTheSeatKeptForIt
+)
+{
+  ACarriedPlayerTakesTheSeatKeptForIt();
+}
+TEST(
+  Carried_Players,
+  ASeatThatEndsBeforeItsFirstBeatLeavesItsPlayerCarried
+)
+{
+  ASeatThatEndsBeforeItsFirstBeatLeavesItsPlayerCarried();
+}
+TEST(
+  Carried_Players,
+  ALeavingPlayersBeatsDecideWhetherTheSeatCanBeGiven
+)
+{
+  ALeavingPlayersBeatsDecideWhetherTheSeatCanBeGiven();
+}
+TEST(
+  Carried_Players,
+  TheTakenSeatsPlayerLearnsWhoPlays
+)
+{
+  TheTakenSeatsPlayerLearnsWhoPlays();
 }
 TEST(
   Carried_Players,
@@ -3037,4 +3316,83 @@ TEST(
   EXPECT_FALSE(tail.HeldAlready(BeatMessage(ESeatMessage::View, 11)));
   // Well past what it held, nothing is left out any more; and a new link forgets it at once.
   EXPECT_FALSE(tail.HeldAlready(BeatMessage(ESeatMessage::LuaSync, 8)));
+}
+
+TEST(
+  Carried_Players,
+  AGameLeavesAHostThatHasBeenSilentForTheSecondOne
+)
+{
+  scfa::remote::CSecondHostRule rule;
+  constexpr std::uint64_t kAfter = 3'000'000;
+  std::uint64_t now = 50'000'000;
+  // Connected and hearing from its host every frame: it stays.
+  for (int frame = 0; frame < 100; ++frame, now += 100'000) {
+    EXPECT_FALSE(rule.Due(now, 20'000, true, true, kAfter));
+  }
+  // The host stops: three seconds of frames later the game goes on with the second host, once.
+  std::uint64_t silent = 0;
+  int changes = 0;
+  std::uint64_t changedAfter = 0;
+  for (int frame = 0; frame < 40; ++frame, now += 100'000, silent += 100'000) {
+    if (rule.Due(now, silent, true, false, kAfter)) {
+      ++changes;
+      changedAfter = silent;
+      silent = 0; // a new session: the link counts from its start
+    }
+  }
+  EXPECT_EQ(changes, 1);
+  EXPECT_GT(changedAfter, kAfter);
+  EXPECT_LE(changedAfter, kAfter + 100'000);
+  // The second host is silent too: it gets the same three seconds before the game goes back.
+  changes = 0;
+  for (int frame = 0; frame < 25; ++frame, now += 100'000, silent += 100'000) {
+    changes += rule.Due(now, silent, true, false, kAfter) ? 1 : 0;
+  }
+  EXPECT_EQ(changes, 1);
+}
+
+TEST(
+  Carried_Players,
+  SilenceWhileTheGameItselfStoodStillIsNotTheHosts
+)
+{
+  scfa::remote::CSecondHostRule rule;
+  constexpr std::uint64_t kAfter = 3'000'000;
+  std::uint64_t now = 50'000'000;
+  EXPECT_FALSE(rule.Due(now, 20'000, true, true, kAfter));
+  // The game's thread loads a map for 20 seconds and reads nothing meanwhile: the link shows 20 s of silence at the
+  // first check after it, and the host is not left for that.
+  now += 20'000'000;
+  EXPECT_FALSE(rule.Due(now, 20'000'000, true, true, kAfter));
+  now += 100'000;
+  EXPECT_FALSE(rule.Due(now, 20'100'000, true, true, kAfter));
+  // Reading again and still nothing from the host for three more seconds: now it is the host's silence.
+  bool left = false;
+  for (int frame = 0; frame < 31 && !left; ++frame) {
+    now += 100'000;
+    left = rule.Due(now, 20'200'000 + static_cast<std::uint64_t>(frame) * 100'000, true, true, kAfter);
+  }
+  EXPECT_TRUE(left);
+}
+
+TEST(
+  Carried_Players,
+  AGameThatNeverReachedItsHostOrHasTheChangeTurnedOffStays
+)
+{
+  constexpr std::uint64_t kAfter = 3'000'000;
+  scfa::remote::CSecondHostRule never;
+  scfa::remote::CSecondHostRule off;
+  scfa::remote::CSecondHostRule lost;
+  std::uint64_t now = 50'000'000;
+  EXPECT_FALSE(off.Due(now, 0, true, true, 0));
+  EXPECT_FALSE(lost.Due(now, 0, true, true, kAfter));
+  for (int frame = 0; frame < 100; ++frame) {
+    now += 100'000;
+    const std::uint64_t silent = static_cast<std::uint64_t>(frame + 1) * 100'000;
+    EXPECT_FALSE(never.Due(now, silent, true, false, kAfter)); // the first connect has its own limit
+    EXPECT_FALSE(off.Due(now, silent, true, true, 0));
+    EXPECT_FALSE(lost.Due(now, silent, false, false, kAfter)); // refused or closed: no host to leave
+  }
 }

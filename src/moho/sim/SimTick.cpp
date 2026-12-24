@@ -5,6 +5,7 @@
 #include "moho/path/PathAhead.h"
 #include "moho/sim/SimPrivate2.h"
 #include "moho/sim/SimEditorHook.h"
+#include "moho/sim/SimStateVote.h"
 #include "legacy/math/X87Math.h"
 #include "lua/LuaGcEventLog.h"
 #include "moho/sim/SimBeatTimes.h"
@@ -1615,6 +1616,16 @@ void Sim::AdvanceBeat(
   // game). Read once: the editor may clear it from its own thread at any time.
   if (const SimBeforeBeatHook beforeBeat = gSimBeforeBeat.load(std::memory_order_acquire); beforeBeat != nullptr) {
     beforeBeat(*this);
+  }
+
+  // Added in our engine implementation, test only (issue #723): this player's game takes one random number more at a
+  // set beat, so its state leaves the other players'.
+  if (
+    const std::int32_t alterBeat = gSimTestAlterBeat.load(std::memory_order_relaxed);
+    alterBeat >= 0 && static_cast<std::int32_t>(mCurBeat) == alterBeat
+  ) {
+    (void)mRngState->FRand();
+    scfa::Warnf("Beat %d: this game's state is altered from here (test switch).", alterBeat);
   }
 
   Logf("********** beat %u **********\n", mCurBeat);
