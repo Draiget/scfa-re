@@ -2,7 +2,7 @@
 
 # Lua functions this engine adds
 
-210 of the engine's 1454 Lua functions are not in the original game or in FAF's patches to it: mods and FAF's Lua can call them only on scfa-re. A script that must also run on FAF's game checks first, for example `if rawget(_G, 'GetRenderFeatures') then ... end`, or for a method `if unit.SetSelectionBracketPositionOverride then ... end`.
+211 of the engine's 1455 Lua functions are not in the original game or in FAF's patches to it: mods and FAF's Lua can call them only on scfa-re. A script that must also run on FAF's game checks first, for example `if rawget(_G, 'GetRenderFeatures') then ... end`, or for a method `if unit.SetSelectionBracketPositionOverride then ... end`.
 
 *Since* is the first release that has the function; *next release* means it is on master and not in a release yet. The full lists, with the game's own functions: [simulation](lua-sim.md), [interface](lua-interface.md), [both](lua-both.md), [start-up](lua-startup.md).
 
@@ -31,7 +31,7 @@ The game's rules: units, armies, AI. Mods that change gameplay call these.
 |---|---|---|
 | [`UnitWeapon:SetWeaponBusy`](lua/UnitWeapon.md#unitweaponsetweaponbusy) | Arguments: `busy: boolean` | next release |
 
-## Interface (201)
+## Interface (202)
 
 The player's side: the screen, the launcher, the lobby, replays. UI mods call these.
 
@@ -153,6 +153,7 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 
 | Function | What it does | Since |
 |---|---|---|
+| [`FafOnline_Avatar`](lua/FafOnline.md#fafonline_avatar) | The address of the picture FAF gave a player and its tip; nothing without.<br><sub>Arguments: `login` · Returns: `string`, `string`</sub> | next release |
 | [`FafOnline_CancelServerRequest`](lua/FafOnline.md#fafonline_cancelserverrequest) | Cancels the player's request for a game on our servers.<br><sub>Returns: `bool`, `string`</sub> | 2026.11.016 |
 | [`FafOnline_CancelSignIn`](lua/FafOnline.md#fafonline_cancelsignin) | Stops waiting for the browser's approval. | 2026.11.016 |
 | [`FafOnline_Contacts`](lua/FafOnline.md#fafonline_contacts) | Friends and foes: online ones with login, country, clan and rating, others by id.<br><sub>Returns: `table`</sub> | 2026.11.016 |
@@ -175,7 +176,7 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | [`FafOnline_PartyInvite`](lua/FafOnline.md#fafonline_partyinvite) | Invites a player into this player's matchmaker party.<br><sub>Arguments: `id` · Returns: `bool`, `string`</sub> | 2026.11.016 |
 | [`FafOnline_PartyKick`](lua/FafOnline.md#fafonline_partykick) | The party's owner removes a member.<br><sub>Arguments: `id` · Returns: `bool`, `string`</sub> | 2026.11.016 |
 | [`FafOnline_PartyLeave`](lua/FafOnline.md#fafonline_partyleave) | Leaves the matchmaker party.<br><sub>Returns: `bool`, `string`</sub> | 2026.11.016 |
-| [`FafOnline_Player`](lua/FafOnline.md#fafonline_player) | What FAF's lobby said about a player: id, country, clan, ratings; or nil.<br><sub>Arguments: `login` · Returns: `table`</sub> | 2026.11.016 |
+| [`FafOnline_Player`](lua/FafOnline.md#fafonline_player) | What FAF's lobby said about a player: id, country, clan, avatar, ratings; or nil.<br><sub>Arguments: `login` · Returns: `table`</sub> | 2026.11.016 |
 | [`FafOnline_Players`](lua/FafOnline.md#fafonline_players) | The players online in FAF's lobby whose login holds the text.<br><sub>Arguments: `text`, `limit` · Returns: `list`, `number`</sub> | 2026.11.016 |
 | [`FafOnline_PlayReplayOn`](lua/FafOnline.md#fafonline_playreplayon) | Starts the game again on a replay's own game files (FafGameFiles_Prepare's init file), playing the replay; quit this one after.<br><sub>Arguments: `init`, `replay` · Returns: `bool`, `string`</sub> | 2026.11.016 |
 | [`FafOnline_Queues`](lua/FafOnline.md#fafonline_queues) | FAF's matchmaker queues and this player's search.<br><sub>Returns: `table`</sub> | 2026.11.016 |

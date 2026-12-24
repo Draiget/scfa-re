@@ -2,7 +2,7 @@
 
 # Lua functions: interface
 
-Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 676 functions, 201 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
+Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 677 functions, 202 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
 
 ## Global functions
 
@@ -631,6 +631,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 
 | Function | Help | Added |
 |---|---|---|
+| [`FafOnline_Avatar`](lua/FafOnline.md#fafonline_avatar) | The address of the picture FAF gave a player and its tip; nothing without.<br><sub>Arguments: `login` · Returns: `string`, `string`</sub> | next release |
 | [`FafOnline_CancelServerRequest`](lua/FafOnline.md#fafonline_cancelserverrequest) | Cancels the player's request for a game on our servers.<br><sub>Returns: `bool`, `string`</sub> | 2026.11.016 |
 | [`FafOnline_CancelSignIn`](lua/FafOnline.md#fafonline_cancelsignin) | Stops waiting for the browser's approval. | 2026.11.016 |
 | [`FafOnline_Contacts`](lua/FafOnline.md#fafonline_contacts) | Friends and foes: online ones with login, country, clan and rating, others by id.<br><sub>Returns: `table`</sub> | 2026.11.016 |
@@ -653,7 +654,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | [`FafOnline_PartyInvite`](lua/FafOnline.md#fafonline_partyinvite) | Invites a player into this player's matchmaker party.<br><sub>Arguments: `id` · Returns: `bool`, `string`</sub> | 2026.11.016 |
 | [`FafOnline_PartyKick`](lua/FafOnline.md#fafonline_partykick) | The party's owner removes a member.<br><sub>Arguments: `id` · Returns: `bool`, `string`</sub> | 2026.11.016 |
 | [`FafOnline_PartyLeave`](lua/FafOnline.md#fafonline_partyleave) | Leaves the matchmaker party.<br><sub>Returns: `bool`, `string`</sub> | 2026.11.016 |
-| [`FafOnline_Player`](lua/FafOnline.md#fafonline_player) | What FAF's lobby said about a player: id, country, clan, ratings; or nil.<br><sub>Arguments: `login` · Returns: `table`</sub> | 2026.11.016 |
+| [`FafOnline_Player`](lua/FafOnline.md#fafonline_player) | What FAF's lobby said about a player: id, country, clan, avatar, ratings; or nil.<br><sub>Arguments: `login` · Returns: `table`</sub> | 2026.11.016 |
 | [`FafOnline_Players`](lua/FafOnline.md#fafonline_players) | The players online in FAF's lobby whose login holds the text.<br><sub>Arguments: `text`, `limit` · Returns: `list`, `number`</sub> | 2026.11.016 |
 | [`FafOnline_PlayReplayOn`](lua/FafOnline.md#fafonline_playreplayon) | Starts the game again on a replay's own game files (FafGameFiles_Prepare's init file), playing the replay; quit this one after.<br><sub>Arguments: `init`, `replay` · Returns: `bool`, `string`</sub> | 2026.11.016 |
 | [`FafOnline_Queues`](lua/FafOnline.md#fafonline_queues) | FAF's matchmaker queues and this player's search.<br><sub>Returns: `table`</sub> | 2026.11.016 |

@@ -2,7 +2,26 @@
 
 # Lua: `FafOnline_` functions
 
-48 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+49 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+
+## FafOnline_Avatar
+
+```lua
+string, string FafOnline_Avatar( login )
+```
+
+*Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
+
+The address of the picture FAF gave a player and its tip; nothing without.
+
+**Arguments**
+
+1. **login**
+
+**Returns**
+
+1. `string`
+2. `string`
 
 ## FafOnline_CancelServerRequest
 
@@ -366,7 +385,7 @@ table FafOnline_Player( login )
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/OnlineLauncher.cpp)*
 
-What FAF's lobby said about a player: id, country, clan, ratings; or nil.
+What FAF's lobby said about a player: id, country, clan, avatar, ratings; or nil.
 
 **Arguments**
 

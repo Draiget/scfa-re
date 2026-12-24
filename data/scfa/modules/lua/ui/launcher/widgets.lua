@@ -1257,9 +1257,12 @@ function PlayerFacts(login)
     return {}
 end
 
---- A player as the launcher shows one everywhere: flag, [clan] and name, the name clickable (onClick(login)) when
---- given. :Set{login=, country=, clan=, color=} (country and clan from FAF's lobby when not given); :Width() follows.
+--- A player as the launcher shows one everywhere: flag, the picture FAF gave the player (avatars.lua), [clan] and
+--- name, the name clickable (onClick(login)) when given. :Set{login=, country=, clan=, color=, avatar=} (country,
+--- clan and picture from FAF's lobby when not given; avatar = false for none); :Width() follows. tag.roomRight (an
+--- edge, optional): the picture is left out when the name would pass it.
 function PlayerTag(parent, size, onClick)
+    local Avatars = import('/scfa/modules/lua/ui/launcher/avatars.lua')
     local tag = Group(parent)
     tag:DisableHitTest()
     tag.flag = Bitmap(tag)
@@ -1267,6 +1270,14 @@ function PlayerTag(parent, size, onClick)
     LayoutHelpers.SetDimensions(tag.flag, 20, 14)
     LayoutHelpers.AtLeftIn(tag.flag, tag, 0)
     LayoutHelpers.AtVerticalCenterIn(tag.flag, tag)
+    -- The picture at its own size (FAF's are 40 by 20, sharp only unscaled); a tag in small type has it smaller.
+    local avatarHigh = (size or 13) >= 12 and Avatars.Height or 16
+    tag.avatar = Bitmap(tag)
+    tag.avatar:DisableHitTest()
+    LayoutHelpers.SetDimensions(tag.avatar, avatarHigh * 2, avatarHigh)
+    LayoutHelpers.AtVerticalCenterIn(tag.avatar, tag)
+    tag.avatar.Left:Set(function() return tag.Left() end)
+    Theme.SetVisible(tag.avatar, false)
     tag.clan = Theme.Text(tag, '', size or 13, C.accent)
     LayoutHelpers.AtVerticalCenterIn(tag.clan, tag)
     tag.name = Theme.Text(tag, '', size or 13, C.text)
@@ -1277,6 +1288,41 @@ function PlayerTag(parent, size, onClick)
     LayoutHelpers.SetHeight(tag, (size or 13) + 8)
     tag.Width:Set(function() return tag.name.Right() - tag.Left() end)
     local flagCountry, flagPath, hasClan = nil, nil, false
+    local avatarPath = nil
+    -- The flag, then the picture, then the clan: each takes its room only when it is there.
+    local function Place()
+        local afterFlag = flagPath and Scale(26) or 0
+        local afterAvatar = afterFlag + (avatarPath and Scale(avatarHigh * 2 + 6) or 0)
+        tag.avatar.Left:Set(function() return tag.Left() + afterFlag end)
+        tag.clan.Left:Set(function() return tag.Left() + afterAvatar end)
+    end
+    -- In a column or a row with something after the name (tag.roomRight, the edge the tag may reach): whether flag,
+    -- picture, clan and name fit before it. The picture gives way first, the name never.
+    local function Fits()
+        if not tag.roomRight then
+            return true
+        end
+        local need = (flagPath and Scale(26) or 0) + Scale(avatarHigh * 2 + 6) + tag.clan.Width() +
+            (hasClan and Scale(5) or 0) + tag.name.Width()
+        return tag.Left() + need <= tag.roomRight()
+    end
+    local function ShowAvatar(self)
+        local path = self.avatarUrl and Avatars.Get(self.avatarUrl, self) or nil
+        if path and not Fits() then
+            path = nil
+        end
+        if path ~= avatarPath then
+            if path then
+                self.avatar:SetTexture(path)
+                LayoutHelpers.SetDimensions(self.avatar, avatarHigh * 2, avatarHigh)
+            end
+            avatarPath = path
+            Place()
+        end
+        Theme.SetVisible(self.avatar, path ~= nil)
+    end
+    --- Its picture finished downloading (avatars.lua).
+    tag.AvatarCame = ShowAvatar
     tag.Set = function(self, player)
         local country, clan = player and player.country, player and player.clan
         if player and (country == nil or clan == nil) then
@@ -1293,11 +1339,16 @@ function PlayerTag(parent, size, onClick)
                 self.flag:SetTexture(flag)
                 LayoutHelpers.SetDimensions(self.flag, 20, 14)
             end
-            self.clan.Left:Set(function() return self.Left() + (flag and Scale(26) or 0) end)
             flagPath = flag
+            Place()
         end
         flagCountry = country
         Theme.SetVisible(self.flag, flag ~= nil)
+        local avatar = player and player.avatar
+        if player and avatar == nil then
+            avatar = Avatars.Of(player.login)
+        end
+        self.avatarUrl = avatar or nil
         clan = clan or ''
         Theme.SetText(self.clan, clan ~= '' and ('[' .. clan .. ']') or '')
         if hasClan ~= (clan ~= '') then
@@ -1306,6 +1357,7 @@ function PlayerTag(parent, size, onClick)
         end
         Theme.SetText(self.name, self.login or '')
         Theme.SetColor(self.name, self.color)
+        ShowAvatar(self) -- after the texts: it asks whether it fits beside them
     end
     if onClick then
         local area = Theme.HitArea(tag, function(self, event)
@@ -2109,6 +2161,7 @@ function VirtualList(parent, columns, onPick, opts)
             if column.kind == 'player' then
                 cell = PlayerTag(row, 13)
                 cell.Left:Set(leftEdges[c])
+                cell.roomRight = rightEdges[c] -- the player's picture shows only while the name stays in its column
             elseif column.kind == 'badge' then
                 cell = Theme.Tag(row, '', C.muted)
                 cell.Left:Set(leftEdges[c])

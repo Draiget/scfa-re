@@ -17,6 +17,7 @@ local MapUtil = import('/lua/ui/maputil.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local Avatars = import('/scfa/modules/lua/ui/launcher/avatars.lua')
 local UI = import('/scfa/modules/lua/ui/core/ui.lua')
 local Remaster = import('/scfa/modules/lua/ui/remaster/remaster.lua')
 local Frame = import('/scfa/modules/lua/ui/remaster/frame.lua')
@@ -416,8 +417,20 @@ local function MakeSlotRow(view, parent, slot, layout)
     CenterOnColumn(swatch, row, 'color', layout)
     LayoutHelpers.AtVerticalCenterIn(swatch, row)
 
+    -- The picture FAF gave the player (avatars.lua), before the name where the table has room for it.
+    local avatar = nil
+    if layout ~= 'compact' then
+        avatar = Bitmap(row)
+        avatar:DisableHitTest()
+        LayoutHelpers.SetDimensions(avatar, Avatars.Width, Avatars.Height)
+        LayoutHelpers.AtVerticalCenterIn(avatar, row)
+        avatar.Left:Set(function() return row.Left() + Scale(row.nameLeft) end)
+        Theme.SetVisible(avatar, false)
+        row.AvatarCame = function() view:PaintSlot(row) end
+    end
+
     local parts = { number = number, flag = flag, name = name, rating = rating, badge = badge, team = team,
-        faction = faction, swatch = swatch, friend = friend, games = games }
+        faction = faction, swatch = swatch, friend = friend, games = games, avatar = avatar }
 
     -- Sim speed (issue #779): a bar of the share of reference games that stay at +0 or above (full: all of them) and the
     -- speed after it, or the range it can drop through; the tip says the rest, and a click on your own measures again.
@@ -648,6 +661,32 @@ function LobbyView:PaintSlot(row)
     -- A friend's name moves right for the mark before it; any other row's name sits at its place.
     local isFriend = human and not mine and IsFriend(player.OwnerID)
     local shift = isFriend and 22 or 0
+    local picture = nil
+    if p.avatar then
+        local url = human and Avatars.Of(player.PlayerName) or nil
+        picture = url and Avatars.Get(url, row) or nil
+        if picture then
+            -- only where the name stays whole beside it (the rating and the tag after the name as last painted)
+            local clan = player.PlayerClan
+            local words = ((clan and clan ~= '') and ('[' .. clan .. '] ') or '') .. (player.PlayerName or '')
+            local room = row.firstLeft() - Scale(12) - (row.reserve or 0) - row.Left() - Scale(row.nameLeft + shift)
+            if p.name:GetStringAdvance(words) + Scale(Avatars.Width + 6) > room then
+                picture = nil
+            end
+        end
+        if picture and row.avatarFile ~= picture then
+            row.avatarFile = picture
+            p.avatar:SetTexture(picture)
+            LayoutHelpers.SetDimensions(p.avatar, Avatars.Width, Avatars.Height)
+        end
+        if picture and row.avatarShift ~= shift then
+            row.avatarShift = shift
+            local at = shift
+            p.avatar.Left:Set(function() return row.Left() + Scale(row.nameLeft + at) end)
+        end
+        Theme.SetVisible(p.avatar, picture ~= nil)
+        shift = shift + (picture and Avatars.Width + 6 or 0)
+    end
     if row.nameShift ~= shift then
         row.nameShift = shift
         p.name.Left:Set(function() return row.Left() + Scale(row.nameLeft + shift) end)
