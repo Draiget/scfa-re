@@ -930,6 +930,7 @@ file(GLOB _scfa_reflection_test_sources "${_scfa_root_pattern}/tests/reflection/
 add_executable(scfa_reflection_tests EXCLUDE_FROM_ALL ${_scfa_reflection_test_sources})
 target_link_libraries(scfa_reflection_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME reflection COMMAND scfa_reflection_tests)
+include("${PROJECT_SOURCE_DIR}/tests/reflection/AloneTests.cmake")
 
 # Recorded games played back by headless (tests/replay/ReplayPlaybackTests.cpp); skipped without SCFA_REPLAY_DATA.
 add_executable(scfa_replay_playback_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/replay/ReplayPlaybackTests.cpp")
