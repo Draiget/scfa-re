@@ -20,7 +20,8 @@
 //
 // With `SCFA_RAY_POINTS` defined, and RayPointsShader.h's helpers in front, the same entries trace on a coarser grid
 // (`ren_RayPoints`): the traced occlusion alone, one point every RayGrid.x pixels, each with the surface it lies on,
-// and a composite that takes only the points of a pixel's own surface.
+// and a composite that takes only the points of a pixel's own surface. With `SCFA_LIGHT_LAYER` too, and
+// LightLayerShader.h's helpers, `AoCS` writes the points of the light layer (`ren_LightLayer`), which draws them.
 //
 // Positions are rebuilt in world space from the camera's inverse view-projection.
 // The scene depth is the depth target bound when the dispatch runs
@@ -371,6 +372,10 @@ float TerrainShadowFactor(float3 world, float distance)
 void StoreTerm(uint index, float light, float distance, float3 center, float3 normal, int2 pixel)
 {
 #ifdef SCFA_RAY_POINTS
+#ifdef SCFA_LIGHT_LAYER
+    AoTerms[index] = LayerPoint(normal, DepthRoughness(center, pixel), light, center - Eye.xyz, distance);
+    return;
+#endif
     const uint surface = RaySurface(normal, DepthRoughness(center, pixel));
     AoTerms[index] = uint4(asuint(light), asuint(distance), surface, asuint(dot(RaySurfaceNormal(surface), center - Eye.xyz)));
 #else
@@ -411,6 +416,10 @@ void AoCS(uint3 id : SV_DispatchThreadID)
     StoreDepths(id.xy, index);
     const float depth = SceneDepth.Load(int3(pixel, 0));
     if (depth <= 0.0 || depth >= 1.0) {
+#ifdef SCFA_LIGHT_LAYER
+        AoTerms[index] = LayerSky();
+        return;
+#endif
         // The sky: a plane no pixel lies on.
         AoTerms[index] = uint4(asuint(1.0), asuint(1.0e9), RaySurface(float3(0.0, 1.0, 0.0), 0.0), asuint(1.0e9));
         return;

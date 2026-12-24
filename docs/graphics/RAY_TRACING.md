@@ -19,6 +19,14 @@ On the coarser grid a point also keeps the surface it lies on (its facing, its p
 
 `ren_RayPoints 2` also moves the points through four places of their blocks, one a frame, while temporal anti-aliasing (`ren_Taa`) blends the frames. At every 4th pixel those are the points of every second pixel. The blending clips old frames to the colours around a pixel, so on plain ground the four places can show as a shimmer.
 
+## One pass for several lights (`ren_LightLayer`)
+
+Ray AO, the lamps (`ren_DynamicLights`) and bounce light are three calls of a view with nothing drawn between them. With `ren_LightLayer 1` (`src/moho/render/LightLayer.h`) and at least two of them on, they write into one buffer of points, and the last call puts all of their light on the frame in one full-size pass. A point is 16 bytes: its surface and ambient light, its distance and plane, bounce light, the lamps' light (`LightLayerShader.h`). The grid is the one of `ren_RayPoints`, so the lamps are computed at those points too, and their light keeps to a pixel's own surface.
+
+The pass does what the separate ones do, in the same order: ambient light, the lamps within the room left up to white, bounce light on both. With lamps in view it reads the copy of the frame that is made for the rays of bounce light; without lamps it is a blend that needs no copy. The rays now read the frame before ambient light and lamps are on it, so the kernel adds those of the point nearest to where a ray hits.
+
+An effect that is on alone, and ambient light from the screen's depth (Standard, GTAO), draw as with `ren_LightLayer 0`. `tests/render/LightLayerTests.cpp` compares the pass with the separate ones on a software device, `LightLayerPlanTests.cpp` checks which call draws for every set of effects.
+
 ## What was measured here (2026-11-12, the removed ray-traced shadows)
 
 Machine: Radeon RX 7900 XTX, windowed 1600 x 900, `adaptive_acid_lakes`, the staged scene of `tests/featab` (`AB_SCENE rays`: the census structures of four factions, eight idle units, a wall, four gunships and 14

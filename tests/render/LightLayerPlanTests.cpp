@@ -1,0 +1,174 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+// Host tests of ren_LightLayer's plan (src/moho/render/LightLayerPlan.h): which of a view's three calls draws the light
+// layer for every set of effects, that no light is drawn twice or left out, and what happens when the bounce call the
+// others waited for stays out. Header only, so it also runs where the shaders' tests (LightLayerTests.cpp) cannot.
+
+#include <gtest/gtest.h>
+
+#include "moho/render/LightLayerPlan.h"
+
+namespace
+{
+  using moho::LightLayerOwner;
+  using moho::LightLayerOwnerOf;
+  using moho::LightLayerPass;
+
+  /** How often a view put each effect's light on the frame, and in how many full-size passes. */
+  struct Drawn
+  {
+    int ambient = 0;
+    int lamps = 0;
+    int bounce = 0;
+    int passes = 0;
+    int frameCopies = 0;
+  };
+
+  struct Effects
+  {
+    bool ambient = false;
+    bool lamps = false;
+    bool lampsLit = false; // a lamp reaches the view
+    bool bounce = false;
+    bool bounceComes = true; // the view's own conditions for the call, which the layer can't ask
+  };
+
+  /** One view, with the calls and questions in the order of WRenViewport::RenderWorldView. */
+  [[nodiscard]] Drawn DrawView(
+    LightLayerPass& pass,
+    const Effects& on
+  )
+  {
+    Drawn drawn;
+    const bool bounceFollows = on.bounce && pass.CountsOnBounce();
+    if (on.ambient) { // LightLayer::TakeAmbient
+      (void)pass.StartAmbient();
+      const LightLayerOwner owner = LightLayerOwnerOf({true, on.lamps, on.bounce && pass.CountsOnBounce()});
+      if (owner == LightLayerOwner::None) {
+        ++drawn.ambient;
+        ++drawn.passes;
+      } else {
+        pass.HoldAmbient(owner);
+      }
+    }
+    bool lampsWait = false;
+    if (on.lamps) { // LightLayer::LampsWait
+      (void)pass.StartLamps();
+      if (pass.HoldsAmbient()) {
+        lampsWait = pass.Owner() == LightLayerOwner::Bounce;
+      } else if (bounceFollows && pass.CountsOnBounce()) {
+        pass.HoldLamps();
+        lampsWait = true;
+      }
+    }
+    if (on.lamps && !lampsWait) { // DynamicLights::Render
+      ++drawn.frameCopies;
+      if (pass.HoldsAmbient()) {
+        pass.Finish();
+        ++drawn.ambient;
+        ++drawn.passes;
+        drawn.lamps += on.lampsLit ? 1 : 0;
+      } else if (on.lampsLit) {
+        ++drawn.lamps;
+        ++drawn.passes;
+      }
+    }
+    if (on.bounce && on.bounceComes) { // BounceLight::Render
+      ++drawn.frameCopies;
+      if (pass.BounceCame() && (on.lampsLit || pass.HoldsAmbient())) {
+        drawn.ambient += pass.HoldsAmbient() ? 1 : 0;
+        drawn.lamps += (on.lamps && on.lampsLit) ? 1 : 0;
+      }
+      ++drawn.bounce;
+      ++drawn.passes;
+      pass.Finish();
+    }
+    return drawn;
+  }
+} // namespace
+
+TEST(
+  LightLayerPlan,
+  LastCallOfTwoOrMoreDraws
+)
+{
+  EXPECT_EQ(LightLayerOwnerOf({false, false, false}), LightLayerOwner::None);
+  EXPECT_EQ(LightLayerOwnerOf({true, false, false}), LightLayerOwner::None);
+  EXPECT_EQ(LightLayerOwnerOf({false, true, false}), LightLayerOwner::None);
+  EXPECT_EQ(LightLayerOwnerOf({false, false, true}), LightLayerOwner::None);
+  EXPECT_EQ(LightLayerOwnerOf({true, true, false}), LightLayerOwner::Lamps);
+  EXPECT_EQ(LightLayerOwnerOf({true, false, true}), LightLayerOwner::Bounce);
+  EXPECT_EQ(LightLayerOwnerOf({false, true, true}), LightLayerOwner::Bounce);
+  EXPECT_EQ(LightLayerOwnerOf({true, true, true}), LightLayerOwner::Bounce);
+}
+
+TEST(
+  LightLayerPlan,
+  EveryLightOnceInEverySetOfEffects
+)
+{
+  for (int set = 0; set < 16; ++set) {
+    const bool lamps = (set & 2) != 0;
+    if (!lamps && (set & 4) != 0) {
+      continue; // lit lamps that are off
+    }
+    const Effects on{(set & 1) != 0, lamps, (set & 4) != 0, (set & 8) != 0};
+    LightLayerPass pass;
+    // The first view learns that the bounce call comes; the light is whole in it too.
+    for (int view = 0; view < 3; ++view) {
+      const Drawn drawn = DrawView(pass, on);
+      EXPECT_EQ(drawn.ambient, on.ambient ? 1 : 0) << set << " view " << view;
+      EXPECT_EQ(drawn.lamps, on.lampsLit ? 1 : 0) << set << " view " << view;
+      EXPECT_EQ(drawn.bounce, on.bounce ? 1 : 0) << set << " view " << view;
+      EXPECT_EQ(pass.Owner(), LightLayerOwner::None) << set << " view " << view;
+      if (view > 0) {
+        EXPECT_LE(drawn.passes, 1) << set;
+        EXPECT_LE(drawn.frameCopies, 1) << set;
+      }
+    }
+  }
+}
+
+TEST(
+  LightLayerPlan,
+  EffectsSwitchedWhileViewsAreDrawn
+)
+{
+  LightLayerPass pass;
+  for (int from = 0; from < 16; ++from) {
+    for (int to = 0; to < 16; ++to) {
+      for (const int set : {from, to}) {
+        const bool lamps = (set & 2) != 0;
+        const Effects on{(set & 1) != 0, lamps, lamps && (set & 4) != 0, (set & 8) != 0};
+        const Drawn drawn = DrawView(pass, on);
+        EXPECT_EQ(drawn.ambient, on.ambient ? 1 : 0) << from << " to " << to;
+        EXPECT_EQ(drawn.lamps, on.lampsLit ? 1 : 0) << from << " to " << to;
+        EXPECT_EQ(drawn.bounce, on.bounce ? 1 : 0) << from << " to " << to;
+      }
+    }
+  }
+}
+
+TEST(
+  LightLayerPlan,
+  BounceCallThatStaysOutIsNotCountedOnAgain
+)
+{
+  for (const bool ambient : {true, false}) {
+    LightLayerPass pass;
+    Effects on{ambient, true, true, true};
+    (void)DrawView(pass, on);
+    EXPECT_TRUE(pass.CountsOnBounce());
+    on.bounceComes = false;
+    EXPECT_EQ(DrawView(pass, on).lamps, 0); // this one view lacks the light that waited
+    for (int view = 0; view < 3; ++view) {
+      const Drawn drawn = DrawView(pass, on);
+      EXPECT_EQ(drawn.ambient, ambient ? 1 : 0);
+      EXPECT_EQ(drawn.lamps, 1);
+      EXPECT_FALSE(pass.CountsOnBounce());
+    }
+    on.bounceComes = true; // back, but it stayed out once
+    (void)DrawView(pass, on);
+    EXPECT_FALSE(pass.CountsOnBounce());
+  }
+}

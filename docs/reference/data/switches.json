@@ -4279,6 +4279,19 @@
   },
   {
    "names": [
+    "ren_LightLayer"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_RayAo`, `ren_DynamicLights` and `ren_RayBounce`: how the light of those that are on reaches the frame. 1: with at least two of them on, they write into one layer of points and one full-size pass puts all of it on the frame, in the same order as the separate passes: ambient light, the lamps within the room left up to white, bounce light on both. The points are those of `ren_RayPoints` (every 4th pixel each way at 3840x2160, every 2nd up to 1920x1080), so the lamps are computed there too and keep to a pixel's own surface. 0: a full-size pass each, as before. An effect that is on alone, ambient light that isn't traced (`ren_RayAo 0`; lamps and bounce light still share a pass), devices without ray queries, Direct3D 11 and the check pictures of `ren_DynamicLightTiles` (2, 3) use the separate passes with both values. The log says once `Light layer: on this renderer (ren_LightLayer)`",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_Ao"
    ],
    "kind": "console variable",
