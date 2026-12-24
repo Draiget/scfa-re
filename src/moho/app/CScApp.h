@@ -35,6 +35,12 @@ namespace moho
   void APP_FitFullscreenHeadToFrame();
 
   /**
+   * Added in our engine implementation: a window size the profile holds that no player can have made
+   * (IsWindowSizeOnDesktop) becomes the size of a first start.
+   */
+  void APP_CheckProfileWindowSize(int* width, int* height);
+
+  /**
    * Added in our engine implementation (issue #566): Alt+Enter, between a window and full screen
    * (`ScfaToggleFullscreen` in Lua).
    */

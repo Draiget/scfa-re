@@ -791,6 +791,14 @@ set_target_properties(scfa_sim_load_trace_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME sim_load_trace COMMAND scfa_sim_load_trace_tests)
 set_tests_properties(sim_load_trace PROPERTIES LABELS "Sim")
 
+# Headless plays a replay only with the mod versions it was recorded with; no game data required.
+add_executable(scfa_replay_mod_check_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/ReplayModCheckTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/headless/ReplayModCheck.cpp")
+target_link_libraries(scfa_replay_mod_check_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_replay_mod_check_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME replay_mod_check COMMAND scfa_replay_mod_check_tests)
+set_tests_properties(replay_mod_check PROPERTIES LABELS "Sim")
+
 # The sim-speed probe's curve text and when it is measured again (issue #779); no game data required.
 add_executable(scfa_sim_probe_curve_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/SimProbeCurveTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/SimProbePumpTests.cpp"
@@ -880,6 +888,8 @@ _scfa_linux_portable_test(scfa_append_capped_tests append_capped tests/render/Ap
 _scfa_linux_portable_test(scfa_shield_ripple_tests shield_ripple_math tests/render/ShieldRippleMathTests.cpp)
 # Units behind the ground (ren_HiddenUnits): which materials count and the pass's constants; its shader runs on Windows.
 _scfa_linux_portable_test(scfa_hidden_units_tests hidden_units tests/render/HiddenUnitsTests.cpp)
+# The circles of vision the fog of war leaves out (ren_FogCover).
+_scfa_linux_portable_test(scfa_vision_cover_tests vision_cover tests/render/VisionCoverTests.cpp)
 # The /NUMA node search with the CPU counts large Linux hosts report (issue #639).
 _scfa_linux_portable_test(scfa_numa_node_search_tests numa_node_search tests/sim/NumaNodeSearchTests.cpp)
 # Which units an order of FAF's orders panel goes to: factories alone get an attack-move as their rally point.

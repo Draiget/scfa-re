@@ -6,6 +6,7 @@
 
 #include "platform/Window.h"
 
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <condition_variable>
@@ -1658,6 +1659,30 @@ namespace platform::window
     }
     *width = bounds.w;
     *height = bounds.h;
+    return true;
+  }
+
+  bool GetDesktopSize(
+    int* const width,
+    int* const height
+  )
+  {
+    const std::vector<DisplayInfo> displays = ListDisplays();
+    if (displays.empty()) {
+      return false;
+    }
+    int left = displays.front().x;
+    int top = displays.front().y;
+    int right = left;
+    int bottom = top;
+    for (const DisplayInfo& display : displays) {
+      left = std::min(left, display.x);
+      top = std::min(top, display.y);
+      right = std::max(right, display.x + std::max(display.width, display.pixelWidth));
+      bottom = std::max(bottom, display.y + std::max(display.height, display.pixelHeight));
+    }
+    *width = right - left;
+    *height = bottom - top;
     return true;
   }
 

@@ -536,8 +536,14 @@ ForkThread(function()
         local mover = rawget(_G, 'AB_SHOOTER') == 'mover'
         -- 'enemy': the second generator is the shooters' own, so its dome overlaps ours and shares nothing with it.
         -- 'drop': one dome is switched off and on again under fire and another generator dies, with waves running.
+        -- 'sizes': a tank, a light artillery piece and a heavy one each shoot at the first dome from its own side.
         local enemy = rawget(_G, 'AB_SHOOTER') == 'enemy'
         local drop = rawget(_G, 'AB_SHOOTER') == 'drop'
+        -- 'theirs': the 'sizes' guns are the player's and the dome is the other army's, as an attacker sees a fight.
+        -- 'assist': the 'sizes' scene with three engineers guarding the generator, which repair it while it is hit.
+        local theirs = rawget(_G, 'AB_SHOOTER') == 'theirs'
+        local assist = rawget(_G, 'AB_SHOOTER') == 'assist'
+        local sizes = rawget(_G, 'AB_SHOOTER') == 'sizes' or theirs or assist
         local gens
         if siege then
             gens = { Put('ueb4301', brainA, -14, 2), Put('uab4202', brainA, 14, -8), Put('xsb4202', brainA, 12, 14),
@@ -547,7 +553,7 @@ ForkThread(function()
                 Put(spot[1], brainA, spot[2], spot[3])
             end
         else
-            gens = { Put('ueb4202', brainA, -9, 0),
+            gens = { Put('ueb4202', theirs and brainB or brainA, -9, 0),
                 Put(mover and 'uel0307' or rawget(_G, 'AB_SHIELDUNIT') or 'ueb4202', enemy and brainB or brainA, 9, 0),
                 Put('uab4202', brainA, 46, 0) }
             if mover and gens[2] then
@@ -565,21 +571,44 @@ ForkThread(function()
                 end)
             end
         end
-        -- the domes stay up: their health is filled again every second
+        -- the domes stay up: a dome that lost a tenth of its health is filled again. Not every second: a refill in the tick of a
+        -- hit would hide the health the hit took, which the waves read as the hit's damage.
         ForkThread(function()
             while true do
                 for _, gen in gens do
                     local shield = gen and gen.MyShield
-                    if shield and shield:IsUp() then shield:SetHealth(gen, shield:GetMaxHealth()) end
+                    if shield and shield:IsUp() and shield:GetHealth() < 0.9 * shield:GetMaxHealth() then
+                        shield:SetHealth(gen, shield:GetMaxHealth())
+                    end
                 end
-                WaitSeconds(1)
+                WaitTicks(7) -- not a whole second: many guns fire once a second, and the refill would stay in step with one
             end
         end)
+        if theirs then
+            -- the other army has nowhere to keep energy in this scene, so its generator gets a power plant and a store of
+            -- its own; and the player's army has to see the dome it shoots at
+            Put('ueb1301', brainB, -9, 7)
+            Put('ueb1105', brainB, -4, -4)
+            ForkThread(function()
+                while true do
+                    brainB:GiveResource('Energy', 100000)
+                    WaitSeconds(1)
+                end
+            end)
+            Put('uel0101', brainA, -9, 17)
+            Put('uel0101', brainA, -26, -2)
+            Put('uel0101', brainA, -9, -17)
+        end
+        if assist then
+            brainA:GiveResource('Mass', 100000)
+            local helpers = { Put('uel0309', brainA, -5, 4), Put('uel0309', brainA, -13, 4), Put('uel0309', brainA, -9, -5) }
+            IssueGuard(helpers, gens[1])
+        end
         WaitSeconds(6)
         local function Fire(ids, dx, dz, stepX, stepZ, target)
             local group = {}
             for i, id in ipairs(ids) do
-                local u = Put(id, brainB, dx + (i - 1) * stepX, dz + (i - 1) * stepZ)
+                local u = Put(id, theirs and brainA or brainB, dx + (i - 1) * stepX, dz + (i - 1) * stepZ)
                 if u then table.insert(group, u) end
             end
             if target and table.getn(group) > 0 then IssueAttack(group, target) end
@@ -600,6 +629,10 @@ ForkThread(function()
             -- one slow gun on each side, so single waves can be followed and two of them meet
             shooters = Fire({ 'uel0103' }, -9, 36, 5, 0, gens[1]) + Fire({ 'uel0103' }, -44, -3, 6, 0, gens[1])
                 + Fire({ 'uel0103' }, 44, 34, 5, 0, gens[3])
+        elseif sizes then
+            -- a light gun, a medium one and a heavy one on three sides of one dome: a ring of each size
+            shooters = Fire({ 'uel0201' }, -9, 30, 5, 0, gens[1]) + Fire({ 'uel0103' }, -44, -3, 6, 0, gens[1])
+                + Fire({ 'uel0304' }, -9, -62, 5, 0, gens[1])
         else
             shooters = Fire({ 'uel0103', 'url0103', 'ual0103' }, -14, 36, 5, 0, gens[1])
                 + Fire({ 'uel0201', 'url0107' }, -44, -3, 6, 0, gens[1])
@@ -638,8 +671,11 @@ ForkThread(function()
             ForkThread(function()
                 while not u.Dead do
                     local shield = u.MyShield
-                    if shield and shield:IsUp() then shield:SetHealth(u, shield:GetMaxHealth()) end
-                    WaitSeconds(1)
+                    -- filled again after a tenth is lost, out of step with the guns (see the 'shieldhits' scene)
+                    if shield and shield:IsUp() and shield:GetHealth() < 0.9 * shield:GetMaxHealth() then
+                        shield:SetHealth(u, shield:GetMaxHealth())
+                    end
+                    WaitTicks(7)
                 end
             end)
             local ships = {}
