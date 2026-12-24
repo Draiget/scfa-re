@@ -28,6 +28,10 @@ namespace moho
   extern float ren_HdrAutoKey;
   extern float ren_HdrAutoMin;
   extern float ren_HdrAutoMax;
+  extern float ren_HdrAutoSkipDark;
+  extern float ren_HdrAutoSkipBright;
+  extern float ren_HdrContrast;
+  extern float ren_HdrSaturation;
   extern float ren_HdrBloom;
 
   /**
