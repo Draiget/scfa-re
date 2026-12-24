@@ -2332,6 +2332,14 @@ namespace scfa::gal
     static_cast<IndexBufferVulkan&>(buffer).Storage().CopyLockedRangeOnly();
   }
 
+  void DeviceVulkan::PrepareToRead(
+    RenderTarget& target
+  )
+  {
+    const std::lock_guard<std::recursive_mutex> lock(mMutex);
+    Transition(static_cast<RenderTargetVulkan&>(target).Current().image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+  }
+
   bool DeviceVulkan::CopyVertexBufferRegion(
     VertexBuffer& destination,
     const std::uint32_t destinationOffset,

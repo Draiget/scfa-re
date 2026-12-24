@@ -2925,6 +2925,18 @@
   },
   {
    "names": [
+    "ui_GlassFromWorld"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Remastered UI look on Android, while Fast scaling (`ren_RenderScaleFast`) brings a smaller world to the screen in one view: the glass's blur is made from the world's own picture before that is scaled up. Made from the screen, the blur comes in the middle of the screen's drawing, and a tile-based GPU writes the whole screen out and reads it back for it. On a Mali-G77 with a 2560x1536 screen a frame over a small base takes 16.9 ms instead of 17.7, and the glass differs by at most 1 level of 255. Unit icons and range rings behind a panel no longer show through its glass as a blurred spot. 0 makes the blur from the screen, as everywhere else"
+  },
+  {
+   "names": [
     "ui_GlassOneDraw"
    ],
    "kind": "console variable",

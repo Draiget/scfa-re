@@ -178,6 +178,7 @@ namespace scfa::gal
     void ReleaseBufferCopy(VertexBuffer& buffer) override;
     void ReleaseBufferCopy(IndexBuffer& buffer) override;
     void CopyWrittenOnly(VertexBuffer& buffer) override;
+    void PrepareToRead(RenderTarget& target) override;
     void CopyLockedRangeOnly(VertexBuffer& buffer) override;
     void CopyLockedRangeOnly(IndexBuffer& buffer) override;
     bool CopyDepthStencil(DepthStencilTarget& destination, DepthStencilTarget& source) override;
