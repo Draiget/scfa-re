@@ -165,6 +165,34 @@ namespace moho
     return key;
   }
 
+  fa::vector<fa::string> ScenarioArmies(
+    const LuaPlus::LuaObject& scenarioInfo
+  )
+  {
+    fa::vector<fa::string> armies;
+    LuaPlus::LuaObject teams = scenarioInfo.Lookup("Configurations.standard.teams");
+    if (teams.IsNil()) {
+      return armies;
+    }
+    for (LuaPlus::LuaTableIterator teamIt(&teams, 1); !teamIt.m_isDone; teamIt.Next()) {
+      LuaPlus::LuaObject team = teamIt.GetValue();
+      const LuaPlus::LuaObject nameObject = team["name"];
+      const char* const name = nameObject.GetString();
+      if (name == nullptr || _stricmp(name, "FFA") != 0) {
+        continue;
+      }
+      LuaPlus::LuaObject teamArmies = team["armies"];
+      for (LuaPlus::LuaTableIterator armyIt(&teamArmies, 1); !armyIt.m_isDone; armyIt.Next()) {
+        const LuaPlus::LuaObject armyObject = armyIt.GetValue();
+        if (const char* const army = armyObject.GetString(); army != nullptr) {
+          armies.push_back(fa::string(army));
+        }
+      }
+      break;
+    }
+    return armies;
+  }
+
   LuaPlus::LuaObject ILaunchParticipants::DefaultPlayerOptions(
     LuaPlus::LuaState* const state
   )
@@ -316,35 +344,11 @@ namespace moho
       }
     }
 
-    LuaPlus::LuaObject teamsConfig = scenarioInfo.Lookup("Configurations.standard.teams");
-    if (teamsConfig.IsNil()) {
+    if (scenarioInfo.Lookup("Configurations.standard.teams").IsNil()) {
       build.failure = "NoConfig";
       return build;
     }
-
-    fa::vector<fa::string> ffaArmies;
-    {
-      LuaPlus::LuaTableIterator teamIt(&teamsConfig, 1);
-      while (!teamIt.m_isDone) {
-        LuaPlus::LuaObject teamObject = teamIt.GetValue();
-        const LuaPlus::LuaObject teamNameObject = teamObject["name"];
-        const char* const teamName = teamNameObject.GetString();
-        if (teamName != nullptr && _stricmp(teamName, "FFA") == 0) {
-          LuaPlus::LuaObject teamArmies = teamObject["armies"];
-          LuaPlus::LuaTableIterator armyIt(&teamArmies, 1);
-          while (!armyIt.m_isDone) {
-            LuaPlus::LuaObject armyNameObject = armyIt.GetValue();
-            const char* const armyName = armyNameObject.GetString();
-            if (armyName != nullptr) {
-              ffaArmies.push_back(fa::string(armyName));
-            }
-            armyIt.Next();
-          }
-          break;
-        }
-        teamIt.Next();
-      }
-    }
+    const fa::vector<fa::string> ffaArmies = ScenarioArmies(scenarioInfo);
 
     fa::vector<LaunchPlayerOptionEntry> playerOptions;
     LuaPlus::LuaObject playerOptionsTable = dat["PlayerOptions"];

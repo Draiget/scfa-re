@@ -124,6 +124,11 @@ namespace scfa::remote
    */
   bool SendServerLaunchRequest(std::span<const std::uint8_t> configuration);
   /**
+   * The lobby's host picked the map of scenario file `scenario`: the server answers whether it can play it
+   * (`ERoomSignal::MapTaken`, `MapRefused`). False outside a server session.
+   */
+  bool SendServerMapPick(std::string_view scenario);
+  /**
    * Plan WP11: the next message from the server for the game's session (`LaunchInfo`, `GameInfo`, `View`, `Beat`,
    * `CommandAnswer`, `ViewCheck`; not a lobby frame), in arrival order.
    */

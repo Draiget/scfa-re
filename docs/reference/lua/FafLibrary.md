@@ -2,7 +2,7 @@
 
 # Lua: `FafLibrary_` functions
 
-32 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+33 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
 
 ## FafLibrary_Api
 
@@ -145,11 +145,11 @@ number FafLibrary_InstallMap( table options )
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/LauncherLibrary.cpp)*
 
-Downloads a map from FAF's vault into the maps folder, mounted at once.
+Downloads a map from FAF's vault into the maps folder, mounted at once; without a url, the map in the folder `name`.
 
 **Arguments**
 
-1. `table` **options**: `url` (on FAF's content server), `name` and `forGame`
+1. `table` **options**: `url` (on FAF's content server; without it, the map in the folder `name`), `name` and `forGame`
 
 **Returns**
 
@@ -470,6 +470,20 @@ Searches FAF's replay vault; FafLibrary_Job(id) has the answer.
 **Returns**
 
 1. `number` **id**: the job's number for `FafLibrary_Job`
+
+## FafLibrary_StopJob
+
+```lua
+FafLibrary_StopJob( number id )
+```
+
+*Interface · since next release · [source](../../../src/moho/app/LauncherLibrary.cpp)*
+
+Ends a download or a generated map's making that nobody wants any more.
+
+**Arguments**
+
+1. `number` **id**: a job's number; it soon ends as `'failed'` with the message `stopped`, which `FafLibrary_Job` says as for any other. What came of a download is kept, and the next one of the same file goes on from it
 
 ## FafLibrary_TakeSharedMods
 

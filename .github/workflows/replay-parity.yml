@@ -83,6 +83,7 @@ env:
   # end by then. A job may run 360 minutes in all.
   PLAY_MINUTES: ${{ inputs.job_minutes || '150' }}
 
+cache-mode: read
 jobs:
   build:
     needs: plan

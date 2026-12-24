@@ -34,6 +34,7 @@ namespace
 
   constexpr const char* kSave = ".github/actions/save-cache/action.yml";
   constexpr const char* kAndroid = ".github/workflows/android-client.yml";
+  constexpr const char* kFills = ".github/workflows/cache-downloads.yml";
   constexpr const char* kWhy = "the cache of 10 GB fills with what nobody reads, and what each build reads goes first";
 
   /** A step that reads or saves an entry: what it uses, its key and its paths, one behind the other. */
@@ -117,8 +118,21 @@ namespace
   )
   {
     static const std::regex saves(R"(^actions/cache(/save)?@)");
+    static const std::regex off(R"(\n +cache: false\b)");
     static const std::regex built(R"re((^|\n)(\./|\$\{\{ *github\.workspace *\}\}/)?build(/|\n|$))re");
     Breaches breaches;
+    for (const auto& [file, text] : checkout) {
+      if (!file.starts_with(".github/")) {
+        continue;
+      }
+      constexpr const char* kGo = "actions/setup-go@"; // the one of our tools that saves unless told not to
+      for (std::size_t at = text.find(kGo); at != std::string::npos; at = text.find(kGo, at + 1)) {
+        if (!std::regex_search(text.substr(at, text.find("uses:", at) - at), off)) {
+          const int line = 1 + static_cast<int>(std::count(text.begin(), text.begin() + static_cast<long>(at), '\n'));
+          breaches.push_back({file, line, "actions/setup-go saves in the cache itself", kWhy, "Give it cache: false."});
+        }
+      }
+    }
     std::map<std::string, Entry> kinds; // of each kind the first step that names it
     for (const Entry& entry : Entries(checkout)) {
       const auto tell = [&](const std::string& what, const std::string& why, const std::string& instead) {
@@ -157,6 +171,24 @@ namespace
         );
       }
     }
+    // The job that deletes what was replaced keeps the entries whose keys it names; by an old formula it keeps no room.
+    if (const auto fills = checkout.find(kFills); fills != checkout.end()) {
+      static const std::regex kept(R"((?:^|\n) {12}([a-z-]+-) (\1.+))");
+      const std::string& text = fills->second;
+      int named = 0;
+      for (std::sregex_iterator it(text.begin(), text.end(), kept), end; it != end; ++it, ++named) {
+        const std::string key = (*it)[2];
+        const auto known = kinds.find(key.substr(0, key.find("${{")));
+        if (known == kinds.end() || Formula(key) != Formula(known->second.key)) {
+          breaches.push_back(
+            {kFills, 0, "it keeps " + key + ", which no step saves", kWhy, "Write the key as the step does."}
+          );
+        }
+      }
+      if (named < 4) {
+        breaches.push_back({kFills, 0, "this rule no longer sees which entries it keeps", kWhy, "Mend this rule."});
+      }
+    }
     if (kinds.size() < 5) {
       breaches.push_back({kSave, 0, "this rule no longer sees the entries of the cache", kWhy, "Mend this rule."});
     }
@@ -179,6 +211,135 @@ namespace
       breaches.push_back(
         {kSave, 0, "a step runs on another branch than the default one", kWhy, "Give it that condition."}
       );
+    }
+    return breaches;
+  }
+
+  /** The mode of each workflow: `read` where a job touches the cache, `none` where none does, and `write` only in a job
+   * that saves through the one saving action, takes the commit of its run and is started by an event that nobody from
+   * outside can cause on the default branch. It reads the one form in which the workflows are written, and refuses
+   * another. What the modes allow:
+   * https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching */
+  Breaches CacheModes(
+    const Texts& checkout
+  )
+  {
+    struct Job
+    {
+      std::string id;
+      int line = 0;
+      std::string mode;
+      bool reads = false;
+      bool saves = false;
+      bool other = false;
+    };
+    static const std::regex mode_of(R"(^( {4})?cache-mode: *([^#]*[^# ])? *(#.*)?$)");
+    static const std::regex head(R"(^  ([A-Za-z0-9_-]+): *(#.*)?$)");
+    static const std::regex event(R"(^  ([a-z_]+): *(\[.*\] *)?(#.*)?$)");
+    static const std::regex below(R"(^(    | *#))");
+    static const std::regex uses(R"(^ +(- )?uses: *["']?([^"' ]+))");
+    static const std::regex saves(R"(^ +(- )?uses: *["']?\$/\.github/actions/save-cache)");
+    static const std::regex ref(R"(^ +ref:)");
+    static const std::set<std::string> ours = {"push", "pull_request", "schedule", "workflow_dispatch"};
+    static const std::set<std::string> modes = {"read", "write", "none"};
+    const auto restores = [&](const std::string& used) { // itself, or an action of ours that does
+      if (!used.starts_with("$/")) {
+        return used.starts_with("actions/cache/restore@");
+      }
+      const auto action = checkout.find(used.substr(2) + "/action.yml");
+      return action != checkout.end() && action->second.contains("uses: actions/cache/restore@");
+    };
+    Breaches breaches;
+    for (const auto& [file, text] : checkout) {
+      if (!file.starts_with(".github/workflows/") || !(file.ends_with(".yml") || file.ends_with(".yaml"))) {
+        continue;
+      }
+      const auto tell = [&](int line, const std::string& what, const std::string& todo) {
+        breaches.push_back({file, line, what, kWhy, todo});
+      };
+      std::string top;
+      int top_line = 0;
+      std::string foreign; // an event that is not one of ours
+      bool events = false;
+      std::vector<Job> jobs;
+      std::string part; // the key of the first column that the line belongs to
+      int number = 0;
+      std::istringstream lines(text);
+      for (std::string line; std::getline(lines, line);) {
+        ++number;
+        if (line.empty() || line.starts_with('#')) {
+          continue;
+        }
+        std::smatch found;
+        if (line.front() != ' ') {
+          part = line.substr(0, line.find(':'));
+        }
+        if (std::regex_match(line, found, mode_of)) {
+          const std::string mode = found[2].str();
+          if (!modes.contains(mode)) {
+            tell(number, "it has the cache mode \"" + mode + "\"", "Write read, write or none, without quotes.");
+          }
+          if (found[1].matched && !jobs.empty()) {
+            jobs.back().mode = mode;
+          } else {
+            top = mode;
+            top_line = number;
+          }
+        } else if (part == "on" && line.front() == ' ' && !std::regex_search(line, below)) {
+          events = true;
+          const bool plain = std::regex_match(line, found, event);
+          if (!plain || !ours.contains(found[1].str())) {
+            foreign = plain ? found[1].str() : "an event that this rule cannot read";
+          }
+        } else if (part == "jobs" && std::regex_match(line, found, head)) {
+          jobs.push_back({found[1].str(), number});
+        } else if (part == "jobs" && !jobs.empty()) {
+          Job& job = jobs.back();
+          job.reads = job.reads || (std::regex_search(line, found, uses) && restores(found[2].str()));
+          job.saves = job.saves || std::regex_search(line, saves);
+          job.other = job.other || std::regex_search(line, ref);
+        }
+      }
+      if (!events) {
+        foreign = "an event that this rule cannot read";
+      }
+      if (jobs.empty()) {
+        tell(0, "its jobs stand in a form that this rule cannot read", "Write jobs: and each job as the others do.");
+      }
+      const bool touches = std::ranges::any_of(jobs, [](const Job& job) {
+        return job.reads || job.saves;
+      });
+      if (top.empty()) {
+        tell(0, "it states no cache mode", "Write cache-mode: read, or none where no job touches the cache.");
+      } else if (top == "write") {
+        tell(top_line, "it lets every job write the cache", "Write cache-mode: read at the top.");
+      } else if (top != (touches ? "read" : "none")) {
+        tell(top_line, "its cache mode does not fit its jobs", "Match cache-mode to what its jobs do.");
+      }
+      for (const Job& job : jobs) {
+        const std::string& mode = job.mode.empty() ? top : job.mode;
+        const std::string name = "job " + job.id;
+        if (job.saves && mode != "write") {
+          tell(job.line, name + " saves in the cache without the right to", "Give it cache-mode: write.");
+        }
+        if (job.reads && mode == "none") {
+          tell(job.line, name + " reads the cache without the right to", "Give it cache-mode: read.");
+        }
+        if (mode != "write") {
+          continue;
+        }
+        if (!job.saves) {
+          tell(job.line, name + " may write the cache and does not save", "Take cache-mode: write away from it.");
+        }
+        if (job.other) {
+          tell(job.line, name + " may write the cache and names a commit", "Let it take the commit of its run.");
+        }
+        if (!foreign.empty()) {
+          tell(
+            job.line, name + " may write the cache in a run by " + foreign, "Save in a run by a push or a schedule."
+          );
+        }
+      }
     }
     return breaches;
   }
@@ -387,12 +548,15 @@ TEST(
   );
   expect(kSave, "default_branch)", "other_branch)", "another branch than the default one");
   expect(
+    ".github/workflows/game-hosting.yml", "          cache: false", "          x: false", "setup-go saves in the cache"
+  );
+  expect(
     ".github/workflows/replay-check.yml",
     "key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake') }}",
     "key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake', 'x') }}",
     "the key of deps- is "
   );
-  constexpr const char* kFills = ".github/workflows/cache-downloads.yml";
+  expect(kFills, "gradle-caches-${{ hashFiles(", "gradle-caches-${{ hashFiles('x', ", "it keeps gradle-caches-");
   expect(
     kFills, "path: dependencies/.downloads\n", "path: \"build/linux-x64/headless\"\n", "it stores what the build made"
   );
@@ -405,6 +569,49 @@ TEST(
   expect(
     kFills, "outputs.windows-llvm }}-${{ hash", "outputs.windows-cmake }}-${{ hash", "the key of windows-downloads- is "
   );
+}
+
+TEST(
+  ActionsCacheRules,
+  CacheModeOfEachWorkflow
+)
+{
+  ExpectKept(CacheModes);
+}
+
+TEST(
+  ActionsCacheRules,
+  CacheModeOfEachWorkflow_FindsEach
+)
+{
+  const auto expect = [](const char* file, const std::string& from, const std::string& to, const std::string& part) {
+    SCOPED_TRACE(to);
+    ExpectFound(CacheModes, Planted(Checkout(), file, from, to), file, part);
+  };
+  constexpr const char* kFills = ".github/workflows/cache-downloads.yml";
+  constexpr const char* kPlain = ".github/workflows/commit-lint.yml";
+  constexpr const char* kReads = ".github/workflows/check-files.yml";
+  expect(kAndroid, "cache-mode: read\n", "", "it states no cache mode");
+  expect(kFills, "cache-mode: read\n", "cache-mode: write\n", "it lets every job write the cache");
+  expect(kFills, "cache-mode: read\n", "cache-mode: read all\n", "it has the cache mode \"read all\"");
+  expect(kFills, "    cache-mode: write\n", "    cache-mode: 'write'\n", "it has the cache mode \"'write'\"");
+  expect(kFills, "    cache-mode: write\n", "    cache-mode: write-only\n", "it has the cache mode \"write-only\"");
+  expect(kPlain, "cache-mode: none\n", "cache-mode: read\n", "its cache mode does not fit its jobs");
+  expect(kReads, "cache-mode: read\n", "cache-mode: none\n", "reads the cache without the right to");
+  expect(kFills, "    cache-mode: write\n", "", "saves in the cache without the right to");
+  expect(kReads, "    runs-on: ", "    cache-mode: write\n    runs-on: ", "may write the cache and does not save");
+  expect(
+    kFills,
+    "          persist-credentials: false\n",
+    "          persist-credentials: false\n          ref: refs/heads/other\n",
+    "may write the cache and names a commit"
+  );
+  expect(
+    kFills, "  workflow_dispatch:\n", "  workflow_dispatch:\n  issues:\n", "may write the cache in a run by issues"
+  );
+  expect(kFills, "\non:\n", "\n\"on\":\n", "in a run by an event that this rule cannot read");
+  expect(kFills, "  workflow_dispatch:\n", "  'issues':\n", "in a run by an event that this rule cannot read");
+  expect(kFills, "\njobs:\n", "\n\"jobs\":\n", "its jobs stand in a form that this rule cannot read");
 }
 
 TEST(

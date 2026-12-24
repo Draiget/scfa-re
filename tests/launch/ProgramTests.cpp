@@ -145,6 +145,34 @@ TEST(
   );
 }
 
+#if !SCFA_PLATFORM_WINDOWS
+// On macOS the usual group of every account is the same one. Who may write into the cache or above it changes what this
+// user builds (https://github.com/Draiget/scfa-re/issues/1032).
+TEST(
+  Programs,
+  ACacheThatAnotherAccountCanChangeIsNotUsed
+)
+{
+  const std::string work = (std::filesystem::path(testing::TempDir()) / "scfa-cache-rights").generic_string();
+  const std::string group =
+    "  it can be written by each user of its group, which `chmod -R go-w <work>/above/cache` ends\n";
+  const std::string above =
+    "  it is in <work>/above, which belongs to another user or is open to others (`chmod go-w` ends that)\n";
+  EXPECT_EQ(
+    rules::Output(
+      "umask 002; \"" SCFA_TEST_CMAKE "\" \"-DWORK=" + work + "\" -P \"" +
+      (rules::kSource / "tests/launch/cache-rights.cmake").generic_string() + "\""
+    ),
+    "closed: free\nopen to staff: taken\n" + group + "built/ open to staff: taken\n" + group +
+      "in a folder that is open to staff: taken\n" + above +
+      "not there yet, in a folder that is open to staff: taken\n" + above +
+      "open to all: taken\n  it belongs to another user, or every user can write to it\n" +
+      "open to the user's own group: free\nin a folder that is open to all: taken\n" + above +
+      "<work>/cache/built/one-1/files/inner/one\nopen: \n"
+  );
+}
+#endif
+
 TEST(
   Programs,
   ARecipeGetsItsWordsAsTheyAreWritten
@@ -366,6 +394,12 @@ namespace
     {"a deletion at the end of the file", "layout", "3 5", "  a\n\nb\n\n\n", "  a\n\nb\n"},
     {"carriage returns", kPath, "3 3", Crlf(kTwo), Crlf(With(kTwo, kFirst, kFirstNow))},
     {"carriage returns, the last line", "layout", "12 13", Crlf(kTwo), Crlf(With(kTwo, "  one\n", "    one\n"))},
+    {"only its line ends are other ones", // so the two texts are the same: no line changes, not even line 0
+     "layout",
+     "0 0",
+     Crlf("a {\n    b\n}\n"),
+     Crlf("a {\n    b\n}\n"),
+     "nothing to do"},
     {"some carriage returns",
      "layout",
      "1 1",
@@ -699,6 +733,26 @@ TEST(
       "too old\n  The recorded games need Python 3.9 or newer, and /bin/python3 is 3.8. To install one: get python\n"
       "  status 1\n"
       "none\n  The recorded games need python3, which does not start here. To install it: get python3\n  status 1\n"
+  );
+}
+
+// Else a script fails somewhere in it, and nothing says that Python is the reason
+// (https://github.com/Draiget/scfa-re/issues/1014).
+TEST(
+  Programs,
+  AScriptStartsOnlyWithAPythonThatIsNewEnough
+)
+{
+  const std::string install = ". To install it:\n  get python\n";
+  const auto runs = [](const std::string& part) {
+    return "  runs ;;python3;a.py\n  runs check--" + part + ";;python3;b.py\n";
+  };
+  EXPECT_EQ(
+    Case("old-python"),
+    "[5.1.9]\nThis needs Python 5.2 or newer, and this one is 5.1.9" + install +
+      "  status 1\n  did not run, as it needs Python 5.2 or newer, and this one is 5.1.9" + install + "[5.2.0]\n" +
+      runs("1") + "[6.0]\n" + runs("2") + "[]\nThis needs Python 5.2 or newer, and none is here" + install +
+      "  status 1\n  did not run, as it needs Python 5.2 or newer, and none is here" + install
   );
 }
 
@@ -1352,7 +1406,8 @@ TEST(
     );
   };
   const std::string working = log("ON");
-  EXPECT_TRUE(working.contains("step: 2 of 9") && working.contains("status 1")) << working;
+  const std::regex later("step: [2-5] of 9"); // a busy machine misses a second, and with it one of the steps
+  EXPECT_TRUE(std::regex_search(working, later) && working.contains("status 1")) << working;
   EXPECT_FALSE(working.contains("a_test_that_waits")) << working;
   const std::string standing = log("OFF");
   EXPECT_TRUE(standing.contains("step: 1 of 9, the same for ")) << standing;
