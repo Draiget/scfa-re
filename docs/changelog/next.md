@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-24 · up to [`4003f91`](https://github.com/Draiget/scfa-re/commit/4003f9166a5747631513f65012c0c5622ca98f70) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
+On master, in no release yet. Last change 2026-12-24 · up to [`e508aae`](https://github.com/Draiget/scfa-re/commit/e508aaecffdd6f6ea90ab81c5047354c3bd29259) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 122 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 69 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 190
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 122 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 69 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 192
 
 ## Speed
 
@@ -253,6 +253,7 @@ On master, in no release yet. Last change 2026-12-24 · up to [`4003f91`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> In the lobby, your row no longer shows twice for a moment when you take another start position on the map. [#984](https://github.com/Draiget/scfa-re/pull/984) <a href="https://github.com/Draiget/scfa-re/commit/bd389f1de" title="Commit bd389f1"><img src="badges/commit.svg" alt="commit bd389f1" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Windows the replay of your FAF game no longer loses its end while it is uploaded. [#951](https://github.com/Draiget/scfa-re/pull/951) <a href="https://github.com/Draiget/scfa-re/commit/5758e2adc" title="Commit 5758e2a"><img src="badges/commit.svg" alt="commit 5758e2a" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The players' list in the lobby is in the order of the seats. [#985](https://github.com/Draiget/scfa-re/pull/985) <a href="https://github.com/Draiget/scfa-re/commit/4bede280e" title="Commit 4bede28"><img src="badges/commit.svg" alt="commit 4bede28" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The game signs in to FAF by itself again when its shortcut has /nobugreport, and joins FAF's lobby. [#1004](https://github.com/Draiget/scfa-re/pull/1004) <a href="https://github.com/Draiget/scfa-re/commit/f676a9c52" title="Commit f676a9c"><img src="badges/commit.svg" alt="commit f676a9c" height="14" align="absmiddle"></a>
 
 ## Replays
 
@@ -421,5 +422,6 @@ On master, in no release yet. Last change 2026-12-24 · up to [`4003f91`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A damaged map no longer fills the memory or crashes the game; it just doesn't load. <a href="https://github.com/Draiget/scfa-re/commit/806209125" title="Commit 8062091"><img src="badges/commit.svg" alt="commit 8062091" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> After a game on a server, the next game no longer shows leftover units and wrecks of the old one, or wrecks in place of trees. [#1002](https://github.com/Draiget/scfa-re/pull/1002) <a href="https://github.com/Draiget/scfa-re/commit/1cd36c56f" title="Commit 1cd36c5"><img src="badges/commit.svg" alt="commit 1cd36c5" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The map editor's save check over all maps (/openall /roundtrip) no longer crashes. [#1003](https://github.com/Draiget/scfa-re/pull/1003) <a href="https://github.com/Draiget/scfa-re/commit/4003f9166" title="Commit 4003f91"><img src="badges/commit.svg" alt="commit 4003f91" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Macs with Apple silicon and on Android the simulation's math gives exactly the results of a PC, and takes much less time. [#928](https://github.com/Draiget/scfa-re/pull/928) <a href="https://github.com/Draiget/scfa-re/commit/e508aaecf" title="Commit e508aae"><img src="badges/commit.svg" alt="commit e508aae" height="14" align="absmiddle"></a>
 
 [All versions](README.md)

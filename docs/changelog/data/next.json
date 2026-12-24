@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "4003f9166a5747631513f65012c0c5622ca98f70",
+  "commit": "e508aaecffdd6f6ea90ab81c5047354c3bd29259",
   "areas": [
     {
       "name": "Speed",
@@ -1943,6 +1943,16 @@
           "pulls": [
             985
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game signs in to FAF by itself again when its shortcut has /nobugreport, and joins FAF's lobby.",
+          "commits": [
+            "f676a9c52"
+          ],
+          "pulls": [
+            1004
+          ]
         }
       ]
     },
@@ -3160,6 +3170,16 @@
           ],
           "pulls": [
             1003
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Macs with Apple silicon and on Android the simulation's math gives exactly the results of a PC, and takes much less time.",
+          "commits": [
+            "e508aaecf"
+          ],
+          "pulls": [
+            928
           ]
         }
       ]
