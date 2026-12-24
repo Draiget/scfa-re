@@ -825,7 +825,8 @@ function(_scfa_dependencies)
     libdatachannel_0_24_6_scfa_algorithm_include.patch)
   scfa_dependency_patches(SDL3 download
     sdl3_3_4_18_scfa_clipboard_window.patch
-    sdl3_3_4_18_scfa_android_background.patch)
+    sdl3_3_4_18_scfa_android_background.patch
+    sdl3_3_4_18_scfa_leave_own_mode.patch)
   scfa_dependency_patches(lunasvg download
     lunasvg_3_5_0_scfa_blur.patch)
   if(NOT SCFA_FREETYPE_DIR AND NOT DEFINED ENV{SCFA_FREETYPE_DIR})

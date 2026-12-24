@@ -1192,6 +1192,17 @@ set_target_properties(scfa_shell_mouse_tests PROPERTIES FOLDER "Tests/Shell")
 add_test(NAME shell_mouse COMMAND scfa_shell_mouse_tests)
 set_tests_properties(shell_mouse PROPERTIES LABELS "Shell")
 
+# Full screen in a display mode of its own, with the game's real windows on a desktop of their own that is never shown
+# and with a stand-in for the display: no test changes the monitor's mode. Windows only: the desktop and the calls it
+# replaces are Windows'.
+if(SCFA_PLATFORM_WINDOWS)
+  add_executable(scfa_fullscreen_window_tests EXCLUDE_FROM_ALL shell/FullscreenWindowTests.cpp)
+  target_link_libraries(scfa_fullscreen_window_tests PRIVATE scfa_engine gtest_main)
+  set_target_properties(scfa_fullscreen_window_tests PROPERTIES FOLDER "Tests/Shell")
+  add_test(NAME fullscreen_window COMMAND scfa_fullscreen_window_tests)
+  set_tests_properties(fullscreen_window PROPERTIES LABELS "Shell")
+endif()
+
 # The mouse buttons each queued SDL event carries (src/platform/sdl/MouseButtonState.h): header-only, no window.
 add_executable(scfa_mouse_button_state_tests EXCLUDE_FROM_ALL shell/MouseButtonStateTests.cpp)
 target_include_directories(scfa_mouse_button_state_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
