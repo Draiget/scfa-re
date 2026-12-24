@@ -672,11 +672,12 @@ namespace rules
   }
 
   /** The line where the token sequence of `needle` stands in `body` at its start: in its first 200 tokens, before its
-   * first loop. 0 when it does not. */
+   * first loop, or `anywhere` in it. 0 when it does not. */
   inline int AskedInBody(
     const FileTokens& all,
     const BodyRange& body,
-    const std::vector<std::string>& needle
+    const std::vector<std::string>& needle,
+    const bool anywhere = false
   )
   {
     if (!body.found || needle.empty())
@@ -690,7 +691,7 @@ namespace rules
       }
     }
     for (std::size_t at = body.begin; at + needle.size() <= body.end && at + needle.size() <= tokens.size(); ++at) {
-      if (at - body.begin > 200 || at >= loop)
+      if (!anywhere && (at - body.begin > 200 || at >= loop))
         break;
       bool matches = true;
       for (std::size_t part = 0; part < needle.size(); ++part)
@@ -757,63 +758,136 @@ namespace rules
   constexpr unsigned kWindows = 1;
   constexpr unsigned kEverySystem = 15; ///< Windows, Linux, macOS, Android
 
-  /** The systems that compile `line` of `text`, as far as `#if SCFA_PLATFORM_...` decides it; other conditions do not.
+  /** The value of a condition of the preprocessor on one system: false, true, or open when another name decides. */
+  class Condition
+  {
+  public:
+    enum Value
+    {
+      False,
+      Open,
+      True
+    };
+
+    /** `system` is one bit of kEverySystem; the macros have the values that src/platform/PlatformDefines.h gives them.
+     */
+    static Value On(
+      const unsigned system,
+      const std::string& text
+    )
+    {
+      static const std::map<std::string, unsigned> systems = {
+        {"SCFA_PLATFORM_WINDOWS", kWindows},
+        {"SCFA_PLATFORM_LINUX", 2 | 8}, // Android's compiler defines __linux__ too
+        {"SCFA_PLATFORM_MACOS", 4},
+        {"SCFA_PLATFORM_ANDROID", 8},
+        {"SCFA_PLATFORM_POSIX", 14}
+      };
+      Condition condition;
+      condition.mWords = NeedleTokens(text.substr(0, text.find("//")));
+      for (std::string& word : condition.mWords)
+        if (const auto known = systems.find(word); known != systems.end())
+          word = (known->second & system) != 0 ? "1" : "0";
+      const Value value = condition.Any();
+      return condition.mAt == condition.mWords.size() ? value : Open; // words left over: another kind of condition
+    }
+
+  private:
+    bool Take(
+      const char* const word
+    )
+    {
+      const bool here = mAt < mWords.size() && mWords[mAt] == word;
+      mAt += here ? 1 : 0;
+      return here;
+    }
+
+    Value Any()
+    {
+      Value value = All();
+      while (Take("|")) {
+        Take("|");
+        value = std::max(value, All());
+      }
+      return value;
+    }
+
+    Value All()
+    {
+      Value value = One();
+      while (Take("&")) {
+        Take("&");
+        value = std::min(value, One());
+      }
+      return value;
+    }
+
+    Value One()
+    {
+      if (Take("!"))
+        return static_cast<Value>(True - One());
+      if (Take("(")) {
+        const Value value = Any();
+        Take(")");
+        return value;
+      }
+      if (Take("1"))
+        return True;
+      if (Take("0"))
+        return False;
+      ++mAt; // another name, or what this does not read
+      return Open;
+    }
+
+    std::vector<std::string> mWords;
+    std::size_t mAt = 0;
+  };
+
+  /**
+   * The systems that compile `line` of `text`, as far as the macros of the systems decide it. Where another name
+   * decides, a line counts as compiled, so a call behind such a name is taken for one that is made.
    */
   inline unsigned SystemsOf(
     const std::string& text,
     const int line
   )
   {
-    static const std::regex condition(R"(^\s*#\s*(if|elif|else|endif|ifdef|ifndef)\b\s*(!?)\s*(\w*)\s*(//.*|&&.*)?$)");
-    static const std::regex opens(R"(^\s*#\s*if)");
-    static const std::regex turns(R"(^\s*#\s*elif)");
-    static const std::map<std::string, unsigned> systems = {
-      {"SCFA_PLATFORM_WINDOWS", kWindows},
-      {"SCFA_PLATFORM_LINUX", 2},
-      {"SCFA_PLATFORM_MACOS", 4},
-      {"SCFA_PLATFORM_ANDROID", 8},
-      {"SCFA_PLATFORM_POSIX", 14}
-    };
-    struct Part
-    {
-      unsigned here;
-      unsigned left; ///< for the parts that follow
-    };
-    std::vector<Part> parts;
-    for (const auto& [number, content] : Lines(text)) {
-      if (number >= line)
-        break;
-      std::smatch found;
-      const bool simple = std::regex_match(content, found, condition);
-      const std::string word = simple ? found[1].str() : "";
-      if (word == "endif") {
-        if (!parts.empty())
-          parts.pop_back();
-        continue;
+    static const std::regex directive(R"(^\s*#\s*(if|ifdef|ifndef|elif|else|endif)\b(.*)$)");
+    unsigned compiled = kEverySystem;
+    for (const unsigned system : {1U, 2U, 4U, 8U}) {
+      struct Part
+      {
+        bool here;
+        bool taken; ///< a part before was compiled for certain
+      };
+      std::vector<Part> parts;
+      for (const auto& [number, content] : Lines(text)) {
+        std::smatch found;
+        if (number >= line)
+          break;
+        if (!std::regex_match(content, found, directive))
+          continue;
+        const std::string word = found[1];
+        if (word == "endif") {
+          if (!parts.empty())
+            parts.pop_back();
+          continue;
+        }
+        const auto value = word == "else" ? Condition::True
+          : word.ends_with("def")         ? Condition::Open
+                                          : Condition::On(system, found[2]);
+        if (word.starts_with("if"))
+          parts.push_back({false, false});
+        if (parts.empty())
+          continue;
+        Part& part = parts.back();
+        part.here = !part.taken && value != Condition::False;
+        part.taken = part.taken || value == Condition::True;
       }
-      if (std::regex_search(content, opens))
-        parts.push_back({kEverySystem, kEverySystem});
-      if (parts.empty())
-        continue;
-      if (word == "else") {
-        parts.back().here = parts.back().left;
-        continue;
-      }
-      const auto known = systems.find(found.size() > 3 ? found[3].str() : "");
-      const bool decides = (word == "if" || word == "elif") && known != systems.end();
-      if (decides) {
-        const unsigned named = found[2].length() != 0 ? kEverySystem & ~known->second : known->second;
-        const bool whole =
-          !found[4].str().starts_with("&&"); // `&& more` leaves the named systems to the other parts too
-        parts.back().here = parts.back().left & named;
-        parts.back().left &= whole ? ~named : kEverySystem;
-      } else if (std::regex_search(content, turns))
-        parts.back().here = parts.back().left;
+      if (!std::ranges::all_of(parts, &Part::here))
+        compiled &= ~system;
     }
-    unsigned all = kEverySystem;
-    for (const Part& part : parts)
-      all &= part.here;
-    return all;
+    return compiled;
   }
 
   /** How many arguments the call whose `(` stands at `openParen` has, at its top level. */

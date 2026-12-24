@@ -875,8 +875,8 @@ namespace
             call = {file, SpanText(all.at(file), begin, start.openParen + 1).contains(part) ? start.line : 0};
           } else if (function == "PlaceThisThreadOnce") { // at the thread's first piece of work, so inside its loop
             for (const BodyRange& body : {start.body, FirstCalled(all, start.body)})
-              if (body.found && SpanText(all.at(body.file), body.begin, body.end).contains(part))
-                call = {body.file, all.at(body.file)[body.begin].line};
+              if (const int line = AskedInBody(all, body, NeedleTokens(part), true); line != 0)
+                call = {body.file, line};
           } else
             call = AskedAtStart(all, start.body, part);
           if (call.line == 0) {
@@ -1356,6 +1356,18 @@ private:
       "on Windows, but the systems that compile the call are others"
     );
 
+    ExpectFound(
+      ThreadStartsPlaced,
+      Planted(
+        Engine(),
+        "src/netlink/Link.cpp",
+        "          PlaceThisThreadOnce(item.placer);",
+        "#if !SCFA_PLATFORM_ANDROID\n          PlaceThisThreadOnce(item.placer);\n#endif"
+      ),
+      "src/netlink/Link.cpp",
+      "on every system, but the systems that compile the call are others"
+    );
+
     // A thread that others lift and that lowers itself only afterwards.
     ExpectFound(
       ThreadStartsPlaced,
@@ -1373,9 +1385,24 @@ private:
     const std::string conditions = "1\n#if SCFA_PLATFORM_WINDOWS\n3\n#elif SCFA_PLATFORM_MACOS // a note\n5\n#else\n7\n"
                                    "#endif\n9\n#if !SCFA_PLATFORM_WINDOWS && MORE\n11\n#else\n13\n#endif\n"
                                    "#if SCFA_PLATFORM_WINDOWS\n#elif A || B\n17\n#endif\n#ifdef OTHER\n20\n#if "
-                                   "SCFA_PLATFORM_POSIX\n22\n#endif\n#else\n25\n#endif\n";
+                                   "SCFA_PLATFORM_POSIX\n22\n#endif\n#else\n25\n#endif\n#if SCFA_PLATFORM_WINDOWS || "
+                                   "(SCFA_PLATFORM_MACOS)\n28\n#endif\n"
+                                   "#if SCFA_PLATFORM_LINUX\n31\n#endif\n#if !SCFA_PLATFORM_ANDROID\n34\n#endif\n";
     const std::map<int, unsigned> systems = {
-      {1, 15}, {3, 1}, {5, 4}, {7, 10}, {9, 15}, {11, 14}, {13, 15}, {17, 14}, {20, 15}, {22, 14}, {25, 15}
+      {1, 15},
+      {3, 1},
+      {5, 4},
+      {7, 10},
+      {9, 15},
+      {11, 14},
+      {13, 15},
+      {17, 14},
+      {20, 15},
+      {22, 14},
+      {25, 15},
+      {28, 5},
+      {31, 10},
+      {34, 7}
     };
     for (const auto& [line, expected] : systems)
       EXPECT_EQ(SystemsOf(conditions, line), expected) << line;
