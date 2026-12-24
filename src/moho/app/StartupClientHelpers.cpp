@@ -283,8 +283,29 @@ namespace
       moho::ResolutionTriple held{};
       (void)moho::CFG_ParseResolutionTriple(moho::OPTIONS_GetString("primary_adapter").c_str(), &held);
       const platform::window::DisplayMode chosen{held.width, held.height, held.framesPerSecond};
-      choices = platform::window::ChangesDisplayMode() ? platform::window::WithHeldMode(std::move(choices), chosen)
-                                                       : platform::window::PictureSizes(choices, chosen);
+      if (platform::window::ChangesDisplayMode()) {
+        choices = platform::window::WithHeldMode(std::move(choices), chosen);
+      } else {
+        choices = platform::window::PictureSizes(choices, chosen);
+        // Where the old default key means borderless (one head, `OneHeadMadeNow`), the real 1024x768 stays
+        // selectable under `1024,768,0`; the old key gets its own row only where the profile holds it.
+        if (OneHeadMadeNow()) {
+          const bool legacyHeld =
+            moho::OPTIONS_GetString("primary_adapter").view() == moho::kLegacyPictureDefaultKey;
+          choices = platform::window::WithSizeRowRate(
+            std::move(choices),
+            moho::kSmallestScreen.width,
+            moho::kSmallestScreen.height,
+            0,
+            legacyHeld ? platform::window::DisplayMode{
+                           moho::kSmallestScreen.width,
+                           moho::kSmallestScreen.height,
+                           platform::window::kPictureSizeRate
+                         }
+                     : platform::window::DisplayMode{}
+          );
+        }
+      }
       for (const platform::window::DisplayMode& mode : choices) {
         adapterModes.push_back(
           scfa::gal::HeadAdapterMode{

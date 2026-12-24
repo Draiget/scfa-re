@@ -216,6 +216,19 @@ namespace
     EXPECT_NE(settings.find("LegacyPictureDefaultLabel("), std::string::npos);
   }
 
+  // The size's own row and the held old key are split in `CollectAdapterModes`, on the same one-head count.
+  TEST(
+    DisplayModeRule,
+    TheListGivesTheOldDefaultsSizeItsOwnRow
+  )
+  {
+    const std::string modes = RegionOf("moho/app/StartupClientHelpers.cpp", "CollectAdapterModes(", "ScfaSofDecError(");
+    ASSERT_FALSE(modes.empty()) << "CollectAdapterModes was not found in moho/app/StartupClientHelpers.cpp";
+    EXPECT_NE(modes.find("WithSizeRowRate("), std::string::npos);
+    EXPECT_NE(modes.find("OneHeadMadeNow()"), std::string::npos);
+    EXPECT_NE(modes.find("kLegacyPictureDefaultKey"), std::string::npos);
+  }
+
   TEST(
     DisplayModeRule,
     OnMacosTheModeStays
