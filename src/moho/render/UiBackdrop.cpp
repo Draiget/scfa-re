@@ -511,6 +511,10 @@ namespace moho
   {
     Backdrop& state = State();
     Release(state);
+    // The programs go while their device is still there, as the targets do.
+    state.quarterProgram.reset();
+    state.blurProgram.reset();
+    state.programsTried = false;
     state.device = nullptr;
     state.failed = false;
   }
