@@ -20,6 +20,9 @@
 # Arguments: install    writes the hook
 #            uninstall  deletes it
 #            SCFA_HOOKS=off in the environment lets one push pass without it.
+#            SCFA_HOOK_MINUTES=<n> there stops `check --quick` after n minutes,
+#            20 without it: the push then goes on, and a line says that
+#            nothing is known about the change.
 # Example:   scfa hooks install
 # Time:      Seconds; then, at each push, as long as `check --quick`.
 # Results:   The name of the file it wrote or deleted.
@@ -39,7 +42,10 @@ ${SCFA_HOOK_MARK}
 [ \"$SCFA_HOOKS\" = off ] && exit 0
 root=$(git rev-parse --show-toplevel 2> /dev/null) || exit 0
 [ -f \"$root/cmake/launch/commands/hooks.cmake\" ] || exit 0
-command -v cmake > /dev/null || exit 0
+if ! command -v cmake > /dev/null; then
+  echo \"scfa hooks: no cmake on the PATH, so nothing was checked before this push\" >&2
+  exit 0
+fi
 while read -r local_ref local_commit remote_ref remote_commit; do
   set -- \"$@\" \"$local_ref,$local_commit,$remote_ref,$remote_commit\"
 done
@@ -152,8 +158,26 @@ function(scfa_hooks_pre_push)
     scfa_try(status cmake -P cmake/launch/scfa.cmake -- check --plan --base "${base}" --head "${commit}")
   endforeach()
   if(run)
-    scfa_try(status cmake -P cmake/launch/scfa.cmake -- check --quick)
-    if(NOT status EQUAL 0)
+    scfa_git(untracked "" ls-files --others --exclude-standard)
+    if(NOT untracked STREQUAL "")
+      string(REGEX MATCHALL "[^\n]+" untracked "${untracked}")
+      list(LENGTH untracked count)
+      scfa_print("${count} files here are not in git: the check has them, and the push has not.")
+    endif()
+    # A check that does not end would hold the push. After the limit it is stopped and the push goes on, with a
+    # line that says that nothing is known. SCFA_HOOK_MINUTES sets another limit.
+    set(minutes 20)
+    if("$ENV{SCFA_HOOK_MINUTES}" MATCHES "^[1-9][0-9]*$")
+      set(minutes "$ENV{SCFA_HOOK_MINUTES}")
+    endif()
+    math(EXPR seconds "${minutes} * 60")
+    scfa_print("> ${SCFA_COMMAND} check --quick")
+    execute_process(COMMAND "${CMAKE_COMMAND}" -P cmake/launch/scfa.cmake -- check --quick
+      WORKING_DIRECTORY "${SCFA_ROOT}" RESULT_VARIABLE status TIMEOUT ${seconds})
+    if(status MATCHES "timeout")
+      message("\nIncomplete: check --quick did not end in ${minutes} minutes and was stopped, so nothing says whether \
+this change passes. The push goes on. ${SCFA_COMMAND} check --quick runs it without a limit.")
+    elseif(NOT status EQUAL 0)
       message("\nThe push stops here. Once without the hook: SCFA_HOOKS=off git push")
       scfa_exit(1)
     endif()

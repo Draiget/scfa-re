@@ -218,7 +218,8 @@ endfunction()
 
 # Makes the plan of the change and sets <out> to its file, and <usable> to OFF when its reader must do everything
 # instead: the planner then said why. BASE <commit> and HEAD <commit> name another change than this checkout's against
-# upstream's master; without HEAD the change ends at the files as they are now.
+# upstream's master; without HEAD the change ends at the files as they are now. The change starts where its end left
+# the line of BASE.
 function(scfa_plan_make out usable)
   cmake_parse_arguments(PARSE_ARGV 2 given "" "BASE;HEAD" "")
   set(folder "${SCFA_ROOT}/${SCFA_PLAN_FOLDER}")
@@ -244,6 +245,23 @@ function(scfa_plan_make out usable)
       set(SCFA_CHANGE_${name}_GIVEN "${commit}")
     endif()
   endforeach()
+  if(SCFA_CHANGE_BASE_GIVEN)
+    # A change is what its head has that the base's line lacks, counted from where the two part, as GitHub shows a
+    # pull request. What the base gained since then is no part of it.
+    set(tip HEAD)
+    if(SCFA_CHANGE_HEAD_GIVEN)
+      set(tip "${SCFA_CHANGE_HEAD_GIVEN}")
+    endif()
+    _scfa_plan_ask(status parted git merge-base "${SCFA_CHANGE_BASE_GIVEN}" "${tip}")
+    if(NOT status EQUAL 0 OR parted STREQUAL "")
+      scfa_refuse(check "--base ${given_BASE} and the change share no commit that this checkout has, so nothing says \
+where the change starts.")
+    endif()
+    if(NOT parted STREQUAL SCFA_CHANGE_BASE_GIVEN AND NOT SCFA_PLAN_JSON)
+      scfa_print("The change is counted from ${parted}, where it left the line of ${given_BASE}.")
+    endif()
+    set(SCFA_CHANGE_BASE_GIVEN "${parted}")
+  endif()
   scfa_change_base(base)
   set(head HEAD)
   set(dirty "")
@@ -265,6 +283,13 @@ function(scfa_plan_make out usable)
   file(WRITE "${folder}/changes.txt" "${changes}\n")
   scfa_git(head_commit "" rev-parse "${head}")
   scfa_git(head_tree "" rev-parse "${head}^{tree}")
+  # Every file of the change's head: the planner sees by it a tie of the policy that fits no file any more.
+  set(files "")
+  _scfa_plan_ask(status listed git -c core.quotePath=off ls-tree -r --name-only "${head}")
+  if(status EQUAL 0)
+    file(WRITE "${folder}/files.txt" "${listed}\n")
+    set(files --files "${folder}/files.txt")
+  endif()
 
   set(SCFA_CHANGE_CACHE ON) # the rules below ask for the same list of files many times
   scfa_plan_existing("${folder}/existing.json")
@@ -318,7 +343,7 @@ function(scfa_plan_make out usable)
 
   _scfa_plan_ask(status said "${tool}" plan --policy "${SCFA_ROOT}/${SCFA_PLAN_POLICY}" --changes "${folder}/changes.txt"
     --existing "${folder}/existing.json" ${graphs} --base "${base}" --head "${head_commit}" --head-tree "${head_tree}"
-    ${dirty} --out "${folder}/plan.json")
+    ${dirty} ${files} --out "${folder}/plan.json")
   if(NOT status EQUAL 0)
     message("${said}\nThe planner gave no plan that may be used (${status}), so everything has to run.")
     return()
@@ -522,6 +547,34 @@ function(scfa_plan_show json)
     scfa_plan_tool(tool)
     execute_process(COMMAND "${tool}" describe "${file}")
   endif()
+endfunction()
+
+# Sets <out> to those of the tests <...> that took more than SCFA_PLAN_QUICK_SECONDS a run in the build folder of
+# <profile>, by ctest's own record of its runs there. A test that never ran there is not among them.
+set(SCFA_PLAN_QUICK_SECONDS 60)
+function(scfa_plan_slow_tests out profile)
+  set(${out} "" PARENT_SCOPE)
+  scfa_build_folder("${profile}" folder)
+  if(NOT EXISTS "${SCFA_ROOT}/${folder}/CMakeCache.txt")
+    return()
+  endif()
+  scfa_full_build_folder("${folder}" full)
+  set(record "${full}/Testing/Temporary/CTestCostData.txt")
+  if(NOT EXISTS "${record}")
+    return()
+  endif()
+  file(STRINGS "${record}" lines)
+  set(slow "")
+  foreach(line IN LISTS lines)
+    if(line STREQUAL "---") # the tests that failed last follow
+      break()
+    endif()
+    if(line MATCHES "^([^ ]+) [0-9]+ ([0-9]+)" AND CMAKE_MATCH_1 IN_LIST ARGN
+        AND CMAKE_MATCH_2 GREATER_EQUAL SCFA_PLAN_QUICK_SECONDS)
+      list(APPEND slow "${CMAKE_MATCH_1}")
+    endif()
+  endforeach()
+  set(${out} "${slow}" PARENT_SCOPE)
 endfunction()
 
 # Reads the plan for this computer's configuration. Sets <state> to `planned`, or to `everything` when the plan does not

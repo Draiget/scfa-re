@@ -22,8 +22,9 @@
 #                           and says "everything" where they do not bound the
 #                           change, with the reason. With it:
 #                           --json           the plan as JSON, and nothing else
-#                           --base <commit>  the change starts there, not where
-#                                            it left upstream's master
+#                           --base <commit>  the change starts where it left
+#                                            that commit's line, not upstream's
+#                                            master
 #                           --head <commit>  and ends there, not at the files as
 #                                            they are now
 #                           --graph <configuration>=<build folder>
@@ -43,7 +44,8 @@
 #                                            For a build option that must change
 #                                            none of it (SCFA_SIM_ALONE)
 #            --quick        while you work: the short parts, and the tests that
-#                           the plan names, in the dev build. No proof for a
+#                           the plan names, in the dev build, without those that
+#                           took more than a minute a run here. No proof for a
 #                           merge: its last lines name what it left out
 #            --full         every part, whatever changed
 # Example:   scfa check
