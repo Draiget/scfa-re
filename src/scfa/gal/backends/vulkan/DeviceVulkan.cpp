@@ -4467,10 +4467,12 @@ namespace scfa::gal
             kept = &kNoTextureBinding;
           }
         } else if (binding.renderTarget != nullptr && slot.dimension == effects::TextureDimension::Texture2D) {
-          if (binding.renderTarget.get() == outputContext_.surface.get()) {
-            kept = &kNoTextureBinding; // a pass sampling its own target reads zero (D3D10/11)
+          const VkImageView targetView = static_cast<RenderTargetVulkan*>(binding.renderTarget.get())->Current().view;
+          if (binding.renderTarget.get() == outputContext_.surface.get() || targetView == VK_NULL_HANDLE) {
+            // A pass sampling its own target reads zero (D3D10/11), and so does a back buffer whose head has no image.
+            kept = &kNoTextureBinding;
           } else {
-            view = static_cast<RenderTargetVulkan*>(binding.renderTarget.get())->Current().view;
+            view = targetView;
           }
         } else if (binding.depthStencil != nullptr && slot.dimension == effects::TextureDimension::Texture2D) {
           // A sampled depth target (EffectVariable::SetDepthStencil); never the one bound as the depth output.

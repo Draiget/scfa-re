@@ -4980,8 +4980,9 @@ function OpenHostedMenu(root, back, switch)
         self:ShowProfile(self.lastStatus.login)
     end
     function menu:JoinGame(game, asObserver)
-        if game.source ~= 'server' and game.uid == self.lastStatus.matchGame then
-            back()
+        if (game.source ~= 'server' and game.uid == self.lastStatus.matchGame) or
+            (game.source == 'server' and game.seated and self.lastStatus.serverGame) then
+            back() -- the room's own game in the list
         elseif not WhyNotJoinable(game, self.lastStatus, asObserver) then
             -- The join itself comes after this room is left (TakePendingJoin); the wish waits for it (issue #753).
             if asObserver or GameCards.JoinAsObserver(game) then

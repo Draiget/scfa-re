@@ -155,6 +155,7 @@ function Blocks(body)
     for line in string.gfind(body .. '\n', '([^\n]*)\n') do
         local text = string.gsub(line, '%*%*', '')
         text = string.gsub(text, '`', '')
+        text = string.gsub(text, '!%[([^%]]*)%]%([^%)]*%)', '[%1]') -- a picture, such as an entry's badge, as [its words]
         text = string.gsub(text, '%[([^%]]*)%]%([^%)]*%)', '%1') -- [words](address) as the words
         local _, _, hashes, heading = string.find(text, '^(#+)%s+(.*)$')
         local _, _, indent, bullet = string.find(text, '^(%s*)[%-%*]%s+(.*)$')

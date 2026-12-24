@@ -241,6 +241,8 @@ Player-Note: Shadows no longer flicker when you zoom out.
 
 Write one when players will notice the change in the game: what they see or hear, the UI or controls, how units and the game behave, multiplayer and connections, a crash or desync that no longer happens, or a speed-up they can feel. One plain sentence, without file, function or switch names. When players won't notice it (a refactor, logging, a change behind a switch that is off by default), write `Player-Note: none`, which the release leaves out. Other commit types need no line.
 
+The [changelog](docs/changelog/README.md) lists each note with a type: **new** for a `feat` commit, **fixed** for a `fix`, **faster** for a `perf`. When that says it wrong, open the note with the type in brackets: `Player-Note: [changed] Queue editing is off until you turn it on in Options.` or `Player-Note: [removed] ...`. A change that people who write mods or Lua will notice (a new or changed engine function, a console variable, a file format) gets an `Api-Note:` line the same way, with the names in it; the changelog lists these under "Lua API and mods".
+
 ## Pull requests
 
 - Fill in the template ([.github/pull_request_template.md](.github/pull_request_template.md)), especially **Evidence**, **Sim impact** (tick exactly one box) and **Testing** (the replays you played on x64 and x86). The `PR sim impact` check fails without them ([What every pull request needs](#what-every-pull-request-needs)).

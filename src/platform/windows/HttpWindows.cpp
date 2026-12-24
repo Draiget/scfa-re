@@ -568,24 +568,19 @@ namespace platform::http
     mutable std::mutex lock;
     HINTERNET session = nullptr;
     HINTERNET connection = nullptr;
+    HINTERNET request = nullptr; ///< while Open runs, so Close can end it
     HINTERNET socket = nullptr;
     std::shared_ptr<Goodbye> goodbye; ///< while Finish waits
     int sending = 0;                  ///< the sends under way on `socket`
 
-    /** Closes every handle (the caller holds `lock`). A Receive blocked on `socket` then fails and returns. */
+    /** Closes every handle (the caller holds `lock`). An Open or Receive blocked on one then fails and returns. */
     void Drop()
     {
-      if (socket != nullptr) {
-        ::WinHttpCloseHandle(socket);
-        socket = nullptr;
-      }
-      if (connection != nullptr) {
-        ::WinHttpCloseHandle(connection);
-        connection = nullptr;
-      }
-      if (session != nullptr) {
-        ::WinHttpCloseHandle(session);
-        session = nullptr;
+      for (HINTERNET* handle : {&socket, &request, &connection, &session}) {
+        if (*handle != nullptr) {
+          ::WinHttpCloseHandle(*handle);
+          *handle = nullptr;
+        }
       }
     }
   };
@@ -631,6 +626,13 @@ namespace platform::http
                                                   target.secure ? WINHTTP_FLAG_SECURE : 0
                                                 )
                                               : nullptr;
+    {
+      // Published before the request goes out, as in Stream::Open.
+      std::lock_guard<std::mutex> lock(mState->lock);
+      mState->session = session;
+      mState->connection = connection;
+      mState->request = request;
+    }
     const std::wstring wideHeaders = Widen(headers);
     std::string error;
     bool ok = request != nullptr && KeepRedirects(request) &&
@@ -648,7 +650,11 @@ namespace platform::http
     if (!ok) {
       error = "no answer from " + url.substr(0, url.find('/', 8)) + " (error " + std::to_string(::GetLastError()) + ")";
     }
-    HINTERNET socket = nullptr;
+    // Nothing below waits for the server.
+    std::lock_guard<std::mutex> lock(mState->lock);
+    if (mState->request != request) {
+      return std::unexpected(std::string("closed")); // Close ran while this opened, and closed the handles
+    }
     if (ok) {
       DWORD code = 0;
       DWORD size = sizeof(code);
@@ -682,24 +688,19 @@ namespace platform::http
             }
           }
         }
-        socket = ::WinHttpWebSocketCompleteUpgrade(request, 0);
-        if (socket == nullptr) {
+        mState->socket = ::WinHttpWebSocketCompleteUpgrade(request, 0);
+        if (mState->socket == nullptr) {
           error = "the WebSocket upgrade failed (error " + std::to_string(::GetLastError()) + ")";
           ok = false;
         }
       }
     }
-    if (request != nullptr) {
-      ::WinHttpCloseHandle(request);
-    }
-    std::lock_guard<std::mutex> lock(mState->lock);
-    mState->session = session;
-    mState->connection = connection;
-    mState->socket = socket;
     if (!ok) {
       mState->Drop();
       return std::unexpected(std::move(error));
     }
+    ::WinHttpCloseHandle(request); // the socket goes on without it
+    mState->request = nullptr;
     return {};
   }
 
