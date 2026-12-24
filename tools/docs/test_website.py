@@ -153,6 +153,12 @@ class Broken(unittest.TestCase):
                 [("index.html", "a/b.html#gone"), ("index.html", "none.html"), ("index.html", "#top")],
             )
 
+    def test_a_link_that_differs_only_in_capitals_leads_nowhere(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.write(folder, "index.html", '<a href="a/switches.html">1</a><a href="a/SWITCHES.html#x">2</a>')
+            self.write(folder, "a/SWITCHES.html", '<h2 id="x">x</h2>')
+            self.assertEqual(website.broken(folder), [("index.html", "a/switches.html")])
+
 
 if __name__ == "__main__":
     unittest.main()

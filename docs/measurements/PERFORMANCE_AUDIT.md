@@ -1126,7 +1126,7 @@ The irradiance field made its buffers for 512 x 512 cells x 5 layers at every le
 the first frame with a light, or with the sun's shadow on) and again when a change of level changes the count: Low 256 cells (26 MB),
 Medium 384 (59 MB), High and Ultra 512 (105 MB, unchanged); the visibility history starts again with the new buffers. The ladder of cell sizes
 is the same (0.5 to 16 units), so a smaller field reaches the next size sooner (the cell is twice as wide for a view whose
-extent is between the two fields' limits) and the largest view it covers is smaller: (cells - 16) x 16 units, 3.8 km at Low, 6.0 km at Medium, 7.9 km at
+extent is between the two fields' limits) and the largest view it covers is smaller: `(cells - 16) x 16` units, 3.8 km at Low, 6.0 km at Medium, 7.9 km at
 High and Ultra (the field is the shadows and occlusion of the lights, which Low only has for big explosions).
 
 Direct3D 12, lake scene, one run per level, lights switched on live at that level, settled (the process's GPU dedicated and
