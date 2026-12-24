@@ -2,26 +2,44 @@
 
 A lobby game in which only the fastest PCs simulate (#717): how the lobby chooses who simulates (#722) and how each PC starts its part of the game (#720). The game itself is described in [CARRIED_PLAYERS_TAKEOVER.md](CARRIED_PLAYERS_TAKEOVER.md) and measured in [CARRIED_PLAYERS_MEASUREMENTS.md](../measurements/CARRIED_PLAYERS_MEASUREMENTS.md).
 
-The mode is off by default. The lobby's host turns it on with `net_CarriedPlayers 1`. A lobby with a player on another exe, or one where every PC is fast enough, plays today's P2P game.
+The mode is off by default. The lobby's host turns it on with the game option **Carried Players**, or with `net_CarriedPlayers 1` for every lobby that PC hosts. A lobby with a player on another exe, or one where every PC is fast enough, plays today's P2P game.
 
 ## Terms
 
 - A **simulating PC** runs the game's simulation, in lockstep with the other simulating PCs.
 - A **carried PC** does not simulate. A simulating PC sends it what its player sees and takes its orders.
-- The **simulating program** is a second program a simulating PC's game runs beside itself. On Windows it is `headless_live_x64.exe`, built with the game and copied beside it by `build.ps1`, as `<name>_headless_live.exe` for a build kept under another name. On Linux and macOS it is `headless_live`, which a build with `SCFA_HEADLESS_LIVE` makes. It simulates and serves players; the game window itself only shows the game, on every PC.
+- The **simulating program** is what simulates and serves the players on a simulating PC. On Windows it is the game's own exe, which the game starts a second time without a window (`--live-match`): no other program is needed. On Linux and macOS the game has no such part yet; there it is the lab program `headless_live`, which a build with `SCFA_HEADLESS_LIVE` makes. The game window itself only shows the game, on every PC.
 
-## Why a second program
+## Why the game runs twice
 
-A game window shows one player's army: the simulation's scripts read which army has the focus, effects are left out for armies the focus doesn't see, and unit poses are reduced to what that army needs. A simulation that serves several players' views has no focus army. So a simulating PC runs the simulation in a program of its own, and its game window joins that program the same way a carried PC's window joins it. When the program ends, its player goes on through another simulating PC.
+A game window shows one player's army: the simulation's scripts read which army has the focus, effects are left out for armies the focus doesn't see, and unit poses are reduced to what that army needs. A simulation that serves several players' views has no focus army. So a simulating PC's game starts its own exe a second time, without a window or a graphics device, to simulate. Its game window joins that the same way a carried PC's window joins it. When the simulating program ends, its player goes on through another simulating PC.
+
+The simulation on threads of the window's own process is the next step (#720). Nothing in the engine limits a process to one world, and a window that shows views makes no simulation of its own. What the two would share has to be separated first: the effects' settings and step lists, the save and rejoin state, the loader, and the hooks a window sets for its own simulation.
 
 ## What the lobby does
 
-1. Every game that can play the mode says so in its lobby announcement (`CarriedPlayers`, [PEER_FEATURES.md](../modding/PEER_FEATURES.md)). Once a link to another player is up, it tells that player its **offer**: its speed, its upload (`net_CarryUploadKbps`), the port its simulating program would serve at (`net_CarryPort`), whether it has the simulating program, and whether its lobby links run through a relay on its own PC. The speed is the game time the PC simulates per real time at the heaviest step of its speed probe (1000 = real time); `net_CarrySimSpeed` sets it by hand, and a PC the probe never ran on counts as fast enough. A game tells its offer again when it changes, for example when its probe ends while it is in the lobby.
-2. The host's game makes a **plan** whenever a player comes, goes or changes its offer (`MakeCarryPlan`, `src/moho/net/CarryPlan.h`, over `ChooseCarryPlan`): the PCs fast enough simulate, at least two of them, and each other player goes to the simulating PC with the most upload left. A PC without the simulating program never simulates. When any player's game says that its links run through a relay, the game travels over the lobby's links (below). With `net_CarryTunnel 0` on the host the plan is a plain P2P game there. The plan holds a random token for each player's seat.
-3. The host's game sends the plan to every player. A simulating PC is told every token, because its program lets any of the game's players in; a carried PC is told only its own. The lobby's chat says who simulates and who is carried when that changes.
+1. Every game that can play the mode says so in its lobby announcement (`CarriedPlayers`, [PEER_FEATURES.md](../modding/PEER_FEATURES.md)). Once a link to another player is up, it tells that player its **offer**: its speed, its upload (`net_CarryUploadKbps`), the port its simulating program would serve at (`net_CarryPort`), whether it can simulate (a Windows game can; a Linux or macOS game can't yet), and whether its lobby links run through a relay on its own PC. The speed is the game time the PC simulates per real time at the heaviest step of its speed probe (1000 = real time); `net_CarrySimSpeed` sets it by hand, and a PC the probe never ran on counts as fast enough. A game tells its offer again when it changes, for example when its probe ends while it is in the lobby.
+2. The host's game makes a **plan** whenever a player comes, goes or changes its offer (`MakeCarryPlan`, `src/moho/net/CarryPlan.h`, over `ChooseCarryPlan`): the PCs fast enough simulate, at least two of them, and each other player goes to the simulating PC with the most upload left. A PC that can't simulate never does. When any player's game says that its links run through a relay, the game travels over the lobby's links (below). With `net_CarryTunnel 0` on the host the plan is a plain P2P game there. The plan holds a random token for each player's seat.
+3. The host's game sends the plan to every player. A simulating PC is told every token, because its program lets any of the game's players in; a carried PC is told only its own. The lobby's chat says who simulates and who is carried when that changes, and the sim speed column shows it for each player (below).
 4. At launch every game holds the same game config and the same plan. A game whose config has observers, or whose human players are not the plan's, plays a plain P2P game; every game comes to that answer from the same data.
 
 The plan message comes before the host's launch on the same link, so a player's game always launches by the plan the host's game launched by.
+
+## What the lobby shows
+
+- **The option.** Carried Players (Off, On) is a game option of the lobby, with the other options of the game. Only the host's choice counts: the host's game passes it to the engine, and the engine makes the plan. Off is the default.
+- **The chat.** One line whenever the plan changes: who simulates and who is carried by whom, or that every PC simulates again. When the host turns the mode on and the game stays as any other, the line says why (every PC is fast enough, a player's game can't play the mode, too few players).
+- **The sim speed column.** In FAF's lobby screen a simulating player's speed is green and a carried player's cell says `carried`. In this engine's own lobby screen a carried player's cell says `carried`. A carried PC's speed doesn't count for the game's speed, so the word stands in its place.
+- **The column's tip.** It says the player's part: `Simulates the game and carries <names>`, or that the player is carried and by whom. While the mode is on and nobody is carried, it says why every PC simulates.
+- **Where it does nothing.** In a lobby on a game server, where the server simulates, and in a lobby that restores a save, the mode stays off whatever the option says. A game server's own list of settings doesn't have the option.
+
+For the lobby's script (`data/scfa/lua/ui/lobby/lobby.lua` uses all three):
+
+| Name | What |
+|---|---|
+| `CLobby:SetCarriedPlayers(on)` | The host's choice for this lobby. Other players' games ignore it. The game option's key is `ScfaCarriedPlayers` (`Off`, `On`) |
+| `CLobby:GetCarryPlan()` | The last plan: `on` (the host turned the mode on), `active` (some players are carried), `text` (the chat's line), `reason`, `overLinks`, and `players` by player id: `{ simulates = true, carries = { ids } }` or `{ carriedBy = id }`. `players` is empty while every PC simulates |
+| `CarryPlanChanged(self)` | Called on the lobby object, when it has such a function, each time the plan changes |
 
 ## What each PC does at launch
 
@@ -71,5 +89,5 @@ When a simulating PC's program ends, the games that played through it go on with
 - With direct links a carried PC reaches its simulating PC by UDP at the address the lobby has for that player, and the simulating programs link each other with ICE links of their own that have no server list, so they need a path between their PCs' own addresses. A relay that isn't on the player's own PC and shows another address is not recognised: there a carried PC asks its simulating PC for five minutes and then leaves the game. `net_CarryTunnel 2` on the host sends such a lobby's game over its links too.
 - Observers: a game with observers plays as plain P2P.
 - A carried player can't take over a seat (#725) in a game started from a lobby yet: the lobby hands out no seat keys.
-- The release packages don't hold the simulating program yet: a PC with such an install is carried, never simulating. The same goes for Linux and macOS, where no build preset makes the program and a macOS app has no place for it.
+- A Windows x64 game simulates with its own exe, so an installed game can simulate. An x86 game is carried: it has the simulating part inside (`/simulateprogram` can name it), but no game was played yet with a 32-bit simulating copy among 64-bit ones, so it doesn't offer to simulate. Linux and macOS games are carried, never simulating: their game has no simulating part, and no package holds the lab program.
 - A game that the launcher records as a stream (`/savereplay gpgnet://...`) has not been played in this mode: the simulating program is given the stream's address, and nothing has checked that the launcher takes it.

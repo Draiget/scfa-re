@@ -3090,8 +3090,10 @@ void CMatchLobby::LaunchGame(
           if (link == nullptr) {
             continue;
           }
-          link->RemoveReceiver(MSGTYPE_MatchLobbyBase, MSGTYPE_MatchLobbyEnd, this);
-          link->RemoveReceiver(MSGTYPE_MatchLobbyMsgStart, MSGTYPE_MatchLobbyMsgEnd, this);
+          // A link that is connecting again has no player messages yet: a carried player's game that launched first
+          // has closed its links by now, and this lobby began a new one for it.
+          link->DropReceiver(MSGTYPE_MatchLobbyBase, MSGTYPE_MatchLobbyEnd, this);
+          link->DropReceiver(MSGTYPE_MatchLobbyMsgStart, MSGTYPE_MatchLobbyMsgEnd, this);
           const bool kept = std::ranges::any_of(part.links, [link](const auto& one) {
             return one.second == link;
           });

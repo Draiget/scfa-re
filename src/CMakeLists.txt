@@ -427,6 +427,18 @@ if(SCFA_SERVER_MODE)
   target_link_libraries(scfa_main PRIVATE scfa_netchannel scfa_monocypher)
   # The client's own sources (the replay player's checks among them) read the server-mode declarations too.
   target_compile_definitions(scfa_main PRIVATE SCFA_SERVER_MODE=1)
+  # The game simulates a game with carried players by starting itself again without a window (`--live-match`,
+  # moho/app/WinMain.cpp; issue #720), so it has the live lockstep player and the players' network that
+  # headless_live has.
+  target_sources(scfa_main PRIVATE
+    headless/ReplayTargetAudit.cpp
+    server/SeatIntake.cpp
+    server/RoomRelay.cpp
+    server/RoomScriptData.cpp
+    server/RoomSignaller.cpp
+    server/ServerNet.cpp
+    server/ServerViews.cpp)
+  target_compile_definitions(scfa_main PRIVATE SCFA_HEADLESS_NET=1 SCFA_HEADLESS_LIVE=1)
 endif()
 # --- server (docs/servers/CLIENT_SERVER.md "The master server") --------------------------------------
 # server_x64.exe / server.exe: the server program on Windows as well, for server games a player's own game hosts ("On my
@@ -471,9 +483,9 @@ endif()
 # --- headless_live (issue #717) ---------------------------------------------------------------
 # headless_live_x64.exe / headless_live.exe: headless with the players' network (`--seats-listen`) and the live
 # lockstep player (`--live-match`, headless/LiveLockstep.cpp), as the Linux headless has them with
-# SCFA_HEADLESS_LIVE. It is the program a player's PC runs beside the game to simulate and to serve carried players.
-# It uses the game's links (src/netlink), so it is a program of its own and headless keeps its import check. Built by
-# default on x64 (build.ps1 copies it beside the game, which looks for it there); on x86 when asked for by name.
+# SCFA_HEADLESS_LIVE. A lab program: the game has the same player inside itself (scfa_main above) and starts itself
+# to simulate for carried players. It uses the game's links (src/netlink), so it is a program of its own and headless
+# keeps its import check. Built only when asked for by name.
 if(SCFA_SERVER_MODE)
   add_executable(headless_live EXCLUDE_FROM_ALL ${SCFA_HEADLESS_SOURCES}
     headless/ReplayTargetAudit.cpp
@@ -488,7 +500,7 @@ if(SCFA_SERVER_MODE)
   target_compile_definitions(headless_live PRIVATE SCFA_SERVER_MODE=1 SCFA_HEADLESS_NET=1 SCFA_HEADLESS_LIVE=1)
   scfa_check_start_order(headless_live)
   if(SCFA_TARGET_ARCH STREQUAL "x64")
-    set_target_properties(headless_live PROPERTIES OUTPUT_NAME headless_live_x64 EXCLUDE_FROM_ALL OFF)
+    set_target_properties(headless_live PROPERTIES OUTPUT_NAME headless_live_x64)
   endif()
 endif()
 

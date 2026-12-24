@@ -21,6 +21,10 @@
 #include "lua/LuaObject.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/app/SimulateStart.h"
+#include "moho/lua/CScrLuaBinder.h"
+#include "moho/lua/CScrLuaInitForm.h"
+#include "moho/lua/CScrLuaObjectFactory.h"
+#include "moho/script/CScriptEvent.h"
 #include "scfa/core/utils/Logging.h"
 #if SCFA_SERVER_MODE
 #include "remote/client/ServerConnect.h"
@@ -268,7 +272,7 @@ namespace moho
       return;
     }
     std::vector<SCarryLobbyPlayer> players = Players();
-    const bool enabled = net_CarriedPlayers != 0;
+    const bool enabled = net_CarriedPlayers != 0 || mHostChoice;
     if (mPlanned && enabled == mPlannedEnabled && players == mPlannedFor) {
       return;
     }
@@ -322,9 +326,10 @@ namespace moho
     SCarryPlan plan
   )
   {
-    // The players read it in the lobby's chat when it says something new: who simulates, or that nobody is carried
-    // any more.
-    const bool said = plan.Active() || mPlan.Active();
+    // The players read it in the lobby's chat when it says something new: who simulates, that nobody is carried any
+    // more, or, when the host turns the mode on or off, why every PC simulates.
+    const bool turned = (plan.reason == ECarryReason::ModeOff) != (mPlan.reason == ECarryReason::ModeOff);
+    const bool said = plan.Active() || mPlan.Active() || turned;
     const bool same =
       plan.simulating == mPlan.simulating && plan.carried == mPlan.carried && plan.reason == mPlan.reason;
     mPlan = std::move(plan);
@@ -335,6 +340,54 @@ namespace moho
     if (said && !same) {
       mLobby.Msg(text.c_str());
     }
+    // The lobby's script shows it in the players' rows, when it has a function for it.
+    if (!same) {
+      (void)mLobby.RunScript("CarryPlanChanged");
+    }
+  }
+
+  LuaPlus::LuaObject CMatchLobbyCarry::PlanToLua(
+    LuaPlus::LuaState* const state
+  ) const
+  {
+    LuaPlus::LuaObject out;
+    out.AssignNewTable(state, 0, 0);
+    out.SetBoolean("active", mPlan.Active());
+    out.SetBoolean("on", mPlan.reason != ECarryReason::ModeOff);
+    out.SetBoolean("overLinks", mPlan.tunnel);
+    out.SetString("reason", CarryReasonText(mPlan.reason));
+    const std::string text = CarryPlanText(mPlan, [](const std::int32_t uid, void* const context) {
+      return static_cast<const CMatchLobbyCarry*>(context)->NameOf(uid);
+    }, const_cast<CMatchLobbyCarry*>(this));
+    out.SetString("text", text.c_str());
+    // By player id as the lobby's script holds it, a string.
+    LuaPlus::LuaObject players;
+    players.AssignNewTable(state, 0, 0);
+    if (mPlan.Active()) {
+      for (const SCarryPlanHost& host : mPlan.simulating) {
+        LuaPlus::LuaObject row;
+        row.AssignNewTable(state, 0, 0);
+        row.SetBoolean("simulates", true);
+        LuaPlus::LuaObject carries;
+        carries.AssignNewTable(state, 0, 0);
+        std::int32_t count = 0;
+        for (const SCarryAssignment& one : mPlan.carried) {
+          if (one.hostUid == host.uid) {
+            carries.SetString(++count, std::to_string(one.uid).c_str());
+          }
+        }
+        row.SetObject("carries", carries);
+        players.SetObject(std::to_string(host.uid).c_str(), row);
+      }
+      for (const SCarryAssignment& one : mPlan.carried) {
+        LuaPlus::LuaObject row;
+        row.AssignNewTable(state, 0, 0);
+        row.SetString("carriedBy", std::to_string(one.hostUid).c_str());
+        players.SetObject(std::to_string(one.uid).c_str(), row);
+      }
+    }
+    out.SetObject("players", players);
+    return out;
   }
 
   ECarryLaunch CMatchLobbyCarry::TakeLaunch(
@@ -420,12 +473,17 @@ namespace moho
       mEarlySignals.clear();
     }
     if (launch.tunnel) {
-      // Every link this PC's part of the game travels over: a simulating PC's to each carried one (any of them may
-      // come to it when their own simulating PC ends), a carried PC's to the PCs that can serve it.
+      // Every link this PC's part of the game travels over: a carried PC's to the two PCs that serve it, a simulating
+      // PC's to each carried one. A carried PC closes its other links as it launches, so the link of a simulating PC
+      // that serves it neither first nor second may be gone by now: the launch goes on without it.
       if (launch.simulating) {
         for (const SCarryAssignment& entry : mPlan.carried) {
+          const bool serves = mPlan.HostOf(entry.uid) == uid || mPlan.SecondHostOf(entry.uid) == uid;
           if (!keepLink(entry.uid, "is carried")) {
-            return ECarryLaunch::Failed;
+            if (serves) {
+              return ECarryLaunch::Failed;
+            }
+            why.clear();
           }
         }
       } else if (
@@ -438,4 +496,65 @@ namespace moho
     out = std::move(launch);
     return ECarryLaunch::Carried;
   }
+
+  namespace
+  {
+    constexpr const char* kGetCarryPlanHelp =
+      "table CLobby.GetCarryPlan(self) - who simulates and who is carried in the game this lobby would launch.";
+    constexpr const char* kSetCarriedPlayersHelp =
+      "CLobby.SetCarriedPlayers(self, on) - the lobby host's choice of a game in which only the fastest PCs simulate.";
+
+    /** `lobby:GetCarryPlan()`: the host's last plan, for the lobby's rows. */
+    int GetCarryPlan(
+      lua_State* const luaContext
+    )
+    {
+      LuaPlus::LuaState* const state = luaContext ? luaContext->stateUserData : nullptr;
+      SCR_ExpectExactArgs(state, 1, kGetCarryPlanHelp);
+      const LuaPlus::LuaObject lobbyObject(LuaPlus::LuaStackObject(state, 1));
+      const CMatchLobby* const lobby = SCR_FromLua_CMatchLobby(lobbyObject, state);
+      LuaPlus::LuaObject plan = lobby->mCarry->PlanToLua(state);
+      plan.PushStack(state);
+      return 1;
+    }
+
+    /** `lobby:SetCarriedPlayers(on)`: the host's game option; other players' games ignore it. */
+    int SetCarriedPlayers(
+      lua_State* const luaContext
+    )
+    {
+      LuaPlus::LuaState* const state = luaContext ? luaContext->stateUserData : nullptr;
+      SCR_ExpectExactArgs(state, 2, kSetCarriedPlayersHelp);
+      const LuaPlus::LuaObject lobbyObject(LuaPlus::LuaStackObject(state, 1));
+      const CMatchLobby* const lobby = SCR_FromLua_CMatchLobby(lobbyObject, state);
+      lobby->mCarry->SetHostChoice(lua_toboolean(state->m_state, 2) != 0);
+      return 0;
+    }
+
+    /// Registers the two methods with the user script state's `CLobby` when the program starts.
+    struct SCarryLuaMethods
+    {
+      SCarryLuaMethods()
+      {
+        static CScrLuaBinder getPlan(
+          SCR_UserLuaInitSet(),
+          "GetCarryPlan",
+          &GetCarryPlan,
+          &CScrLuaMetatableFactory<CMatchLobby>::Instance(),
+          "CLobby",
+          kGetCarryPlanHelp
+        );
+        static CScrLuaBinder setChoice(
+          SCR_UserLuaInitSet(),
+          "SetCarriedPlayers",
+          &SetCarriedPlayers,
+          &CScrLuaMetatableFactory<CMatchLobby>::Instance(),
+          "CLobby",
+          kSetCarriedPlayersHelp
+        );
+      }
+    };
+
+    const SCarryLuaMethods gCarryLuaMethods{};
+  } // namespace
 } // namespace moho

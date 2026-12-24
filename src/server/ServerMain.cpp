@@ -1208,6 +1208,8 @@ namespace
     // aitypes.lua's GetAItypes() reads the player's selected mods (mods.lua GetSelectedMods -> GetPreference, a user
     // binding): a server has no player preferences, so every preference is its default (no mod selected).
     (void)moho::SCR_LuaDoString("GetPreference = function(_, default) return default end", state);
+    // The lobby's options that only a game between players' PCs has (lobbyoptions.lua) are left out of the list.
+    (void)moho::SCR_LuaDoString("ServerProgramSettings = true", state);
     for (const char* const script : {"/lua/system/import.lua", "/lua/system/utils.lua"}) {
       if (!moho::SCR_LuaDoScript(state, script, nullptr)) {
         std::println("--describe-settings: {} didn't run (is the game's data mounted? /init)", script);

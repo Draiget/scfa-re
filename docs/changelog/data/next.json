@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "cdcb482552d674d74f001e842e303e7e50933f36",
+  "commit": "2cc1de675ec8ba255c562fabbc487b39f9998a88",
   "areas": [
     {
       "name": "Speed",
@@ -549,6 +549,13 @@
           "text": "With explosion and weapon lights on, the game draws a little faster where few lights are on screen.",
           "commits": [
             "671bb4a95"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Ray-traced ambient light and bounce light cost about half as much at 4K.",
+          "commits": [
+            "2cc1de675"
           ]
         }
       ]
@@ -1994,6 +2001,26 @@
           "commits": [
             "b46eb24ae"
           ]
+        },
+        {
+          "type": "new",
+          "text": "A lobby host can turn on Carried Players in the game options: the fastest PCs simulate the game and slower PCs are carried, and the lobby shows who does what.",
+          "commits": [
+            "05546d95f"
+          ],
+          "pulls": [
+            722
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A game with carried players no longer stops with an error report at launch when one player's game leaves the lobby a moment before the others.",
+          "commits": [
+            "74fef6f2b"
+          ],
+          "pulls": [
+            722
+          ]
         }
       ]
     },
@@ -2872,6 +2899,16 @@
           "pulls": [
             720
           ]
+        },
+        {
+          "type": "new",
+          "text": "A game in which only the fastest PCs simulate needs no second program beside the game any more: the game starts itself a second time, without a window, to simulate.",
+          "commits": [
+            "d52854a32"
+          ],
+          "pulls": [
+            720
+          ]
         }
       ]
     },
@@ -3040,8 +3077,15 @@
       "entries": [
         {
           "type": "new",
-          "text": "**56 new Lua functions** for mods and interface scripts: `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning`, `CMauiControl:SetClip`, `CMauiControl:SetHideTransition` and 48 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**58 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 50 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
+        },
+        {
+          "type": "faster",
+          "text": "New console variables `ren_RayPoints` and `ren_RayPointsMax` set how many points ray-traced ambient light and bounce light trace on large views.",
+          "commits": [
+            "2cc1de675"
+          ]
         }
       ]
     },
