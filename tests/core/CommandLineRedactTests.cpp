@@ -162,6 +162,9 @@ TEST(
   EnvironmentReportShowsTheRedactedCommandLine
 )
 {
+#if SCFA_PLATFORM_MACOS // the report reads the command line from /proc
+  GTEST_SKIP() << "the report has no command line here: https://github.com/Draiget/scfa-re/issues/822";
+#endif
   // The crash report (Windows) and the desync dump's environment.txt print the command line this way. Run this test
   // with `/servertoken X` after the test filter to see a real secret leave no trace.
   const std::filesystem::path path = std::filesystem::temp_directory_path() / "scfa_core_tests_cmdline_env.txt";

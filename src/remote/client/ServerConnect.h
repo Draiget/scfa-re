@@ -37,6 +37,9 @@ namespace scfa::remote
     // The player's own name, as the launcher they signed in with knows it: their name in a player-hosted lobby, where
     // the server's is the seat's ("Player 2"). Empty: the server's.
     std::string playerName;
+    // Issue #721, `/fallbackserver`: a second simulating player that serves this player too, as address and port; the
+    // game goes on with it when its own host falls silent. Empty: none.
+    std::string fallback;
   };
 
   enum class EServerConnectArgs

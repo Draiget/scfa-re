@@ -22,19 +22,23 @@ function On(key)
     return not FromFafClient()
 end
 
---- Rows that joined the Ultra preset after profiles on Ultra had been saved: the mark a profile gets, the row, its value.
-local UltraRows = {
+--- Rows that joined a preset after profiles on it had been saved: the mark a profile gets, the row, its value, and
+--- the preset (Ultra, 'high', when none is named).
+local PresetRows = {
     { 'scfa_grass_in_ultra', 'grass_tufts', 1 },
     { 'scfa_wrecks_in_ultra', 'wreck_glow', 1 },
     { 'scfa_hitmarks_in_ultra', 'hit_marks', 1 },
     { 'scfa_relief_in_ultra', 'ground_relief', 1 },
+    { 'scfa_shieldwaves_in_ultra', 'shield_ripples', 1 },
+    -- On by default, and off in Original, which keeps the shipped picture.
+    { 'scfa_hidden_units_in_original', 'hidden_units', 'off', 'original' },
 }
 
 --- FAF's GetCurrent saves every option's default into the profile, so most profiles hold the old defaults of these
 --- options (the target priority panel on, Remastered UI look 'replay'), which would keep them on in a run FAF's client
 --- started. Once per profile `options` (the profile's saved options) turns a saved old default into the new one; a value
 --- the player chose otherwise stays. Returns true when it changed the table, which the caller saves.
---- A profile on Ultra gets each row that joined the preset later (UltraRows) once too; off again stays off.
+--- A profile on a preset gets each row that joined that preset later (PresetRows) once too; a later choice stays.
 function MigrateSavedDefaults(options)
     if type(options) ~= 'table' then
         return false
@@ -59,10 +63,10 @@ function MigrateSavedDefaults(options)
         options.scfa_defaults_android_remaster = true
         changed = true
     end
-    for _, row in UltraRows do
+    for _, row in PresetRows do
         local mark, key, value = row[1], row[2], row[3]
         if not options[mark] then
-            if options.scfa_visual_preset == 'high' then
+            if options.scfa_visual_preset == (row[4] or 'high') then
                 options[key] = value
             end
             options[mark] = true

@@ -183,7 +183,7 @@ namespace scfa::remote::client
      * docs/CLIENT_SERVER.md "Own units on the client": a real view's own units into the predictor (OwnUnitPredictor.h);
      * units gone from the view are forgotten; issue #795: the view's path lane (wire/PathLane.h), their routes.
      */
-    void FeedPredictor(const moho::SSyncData& packet, std::span<const std::uint8_t> paths);
+    void FeedPredictor(const moho::SSyncData& packet, std::span<const std::uint8_t> paths, bool ticked);
     /**
      * Where the screen will draw own unit `id` when `beat` is shown, the tick before and then (the hosted effects that
      * follow it read these, `CClientEffects::SetLead`); false for any other entity or a unit not led.
@@ -252,6 +252,8 @@ namespace scfa::remote::client
     CRemoteClientManager mClientManager;
     moho::CMarshaller mMarshaller;
     std::int32_t mPausedByLogged = -1; // the last pause state logged
+    double mPauseAskedAt = -1.0;       // when this client asked for a pause no view shows yet (-1: not waiting)
+    std::uint64_t mBeatsNotMadeUp = 0; // frames the picture waited instead of making a beat up, a pause on its way
     std::unique_ptr<CServerViewClient> mViews;
     std::optional<wire::SContentTables> mServerContent; // `ContentNames` before `GameInfo`: taken when the views start
 

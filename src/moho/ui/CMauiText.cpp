@@ -3,6 +3,7 @@
 #include "moho/ui/UiPrivate.h"
 
 #include <cmath>
+#include <cstring>
 #include <map>
 #include <string>
 #include <vector>
@@ -203,6 +204,7 @@ void moho::CMauiText::SetNewFont(
   CD3DFont* const font
 )
 {
+  LookChanged();
   AssignIntrusiveFont(mFont, font);
 
   if (mFont != nullptr) {
@@ -228,6 +230,9 @@ void moho::CMauiText::SetText(
 )
 {
   const char* const safeText = text != nullptr ? text : "";
+  if (std::strcmp(mText.c_str(), safeText) != 0) {
+    LookChanged();
+  }
   mText.assign_owned(safeText);
 
   if (mFont != nullptr) {
@@ -276,6 +281,10 @@ void moho::CMauiText::DoRender(
     ) {
       SetNewFont(font);
     }
+  }
+
+  if (*text == '\0') {
+    return; // nothing to draw
   }
 
   // Added in our engine implementation: SetEllipsis ends a text too wide for its clipped control in "...".
@@ -556,7 +565,11 @@ int moho::cfunc_CMauiTextSetNewColorL(
   CMauiText* const textControl = SCR_FromLua_CMauiText(textObject, state);
 
   LuaPlus::LuaObject colorObject(LuaPlus::LuaStackObject(state, 2));
-  textControl->mColor = SCR_DecodeColor(state, colorObject);
+  const std::uint32_t color = SCR_DecodeColor(state, colorObject);
+  if (textControl->mColor != color) {
+    textControl->LookChanged();
+  }
+  textControl->mColor = color;
   lua_settop(state->m_state, 1);
   return 1;
 }
@@ -601,6 +614,7 @@ int moho::cfunc_CMauiTextSetDropShadowL(
   CMauiText* const textControl = SCR_FromLua_CMauiText(textObject, state);
 
   LuaPlus::LuaStackObject dropShadowArg(state, 2);
+  textControl->LookChanged();
   textControl->mDropShadow = LuaPlus::LuaStackObject::GetBoolean(&dropShadowArg);
   lua_settop(state->m_state, 1);
   return 1;
@@ -646,6 +660,7 @@ int moho::cfunc_CMauiTextSetCenteredHorizontallyL(
   CMauiText* const textControl = SCR_FromLua_CMauiText(textObject, state);
 
   LuaPlus::LuaStackObject centeredArg(state, 2);
+  textControl->LookChanged();
   textControl->mCenteredHorizontally = LuaPlus::LuaStackObject::GetBoolean(&centeredArg);
   lua_settop(state->m_state, 1);
   return 1;
@@ -691,6 +706,7 @@ int moho::cfunc_CMauiTextSetCenteredVerticallyL(
   CMauiText* const textControl = SCR_FromLua_CMauiText(textObject, state);
 
   LuaPlus::LuaStackObject centeredArg(state, 2);
+  textControl->LookChanged();
   textControl->mCenteredVertically = LuaPlus::LuaStackObject::GetBoolean(&centeredArg);
   lua_settop(state->m_state, 1);
   return 1;
@@ -789,6 +805,7 @@ int moho::cfunc_CMauiTextSetNewClipToWidthL(
   CMauiText* const textControl = SCR_FromLua_CMauiText(textObject, state);
 
   LuaPlus::LuaStackObject clipArg(state, 2);
+  textControl->LookChanged();
   textControl->mClipToWidth = LuaPlus::LuaStackObject::GetBoolean(&clipArg);
   lua_settop(state->m_state, 1);
   return 1;
@@ -826,7 +843,7 @@ int moho::cfunc_CMauiTextSetTextScaleL(
   moho::SCR_ExpectExactArgs(state, argumentCount == 2 ? 2 : 4, kCMauiTextSetTextScaleHelpText);
 
   LuaPlus::LuaObject textObject(LuaPlus::LuaStackObject(state, 1));
-  const CMauiText* const textControl = SCR_FromLua_CMauiText(textObject, state);
+  CMauiText* const textControl = SCR_FromLua_CMauiText(textObject, state);
 
   STextScale scale{};
   const auto readNumber = [state](const int index) {
@@ -846,6 +863,7 @@ int moho::cfunc_CMauiTextSetTextScaleL(
   }
   scale.mScale = (std::min)((std::max)(scale.mScale, 0.0f), kMaxTextScale);
 
+  textControl->LookChanged();
   if (scale.mScale == 1.0f) {
     sTextScales.erase(textControl);
   } else {
@@ -915,7 +933,8 @@ int moho::cfunc_CMauiTextSetEllipsisL(
 {
   moho::SCR_ExpectExactArgs(state, 2, kCMauiTextSetEllipsisHelpText);
   LuaPlus::LuaObject textObject(LuaPlus::LuaStackObject(state, 1));
-  const CMauiText* const textControl = SCR_FromLua_CMauiText(textObject, state);
+  CMauiText* const textControl = SCR_FromLua_CMauiText(textObject, state);
+  textControl->LookChanged();
   LuaPlus::LuaStackObject onArg(state, 2);
   if (LuaPlus::LuaStackObject::GetBoolean(&onArg)) {
     (void)sTextEllipses[textControl];

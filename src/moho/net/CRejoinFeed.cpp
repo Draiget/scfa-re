@@ -174,7 +174,8 @@ CRejoinFeed::CRejoinFeed(
   const int handoverBeat,
   const bool live,
   const int recordingPeer,
-  const int skipBeats
+  const int skipBeats,
+  const bool takeover
 )
   : mManager(manager)
   , mRecording(std::move(recording))
@@ -182,6 +183,7 @@ CRejoinFeed::CRejoinFeed(
   , mHandoverBeat(handoverBeat)
   , mLive(live)
   , mRecordingPeer(recordingPeer)
+  , mTakeover(takeover)
 {
   const std::size_t clientCount = mManager.mClients.size();
   mHeldIncoming.resize(clientCount);
@@ -211,6 +213,14 @@ CRejoinFeed::CRejoinFeed(
 
 CRejoinFeed::~CRejoinFeed() = default;
 
+bool CRejoinFeed::IsPeer(
+  const CClientBase* const client
+) const
+{
+  const auto* const net = dynamic_cast<const CNetClient*>(client);
+  return net != nullptr && (!mTakeover || net->mConnection != nullptr);
+}
+
 void CRejoinFeed::SkipRecordedBeats(
   const std::int32_t beats
 )
@@ -219,7 +229,9 @@ void CRejoinFeed::SkipRecordedBeats(
   while (mReadBeat < beats && mMessage.Read(mRecording.get())) {
     const std::uint8_t type = mMessage.GetType().raw();
     sReplayHistory.push_back(mMessage);
-    if (type == std::to_underlying(ECmdStreamOp::CMDST_SetCommandSource)) {
+    if (mTakeover && type != std::to_underlying(ECmdStreamOp::CMDST_Advance)) {
+      // Issue #725: who has left and who is carried comes with the save, from the player that made it.
+    } else if (type == std::to_underlying(ECmdStreamOp::CMDST_SetCommandSource)) {
       const std::uint8_t source = ReadSourcePayload(mMessage);
       mRecordedSource = source < mManager.mClients.size() ? mManager.mClients[source] : nullptr;
     } else if (type == std::to_underlying(ECmdStreamOp::CMDST_CommandSourceTerminated)) {
@@ -275,6 +287,18 @@ void CRejoinFeed::Pump()
     // The peer has to say how far the recording counts before any of it is read.
     while (mCatchingUp && mBacklogComplete &&
            static_cast<std::int32_t>(mLocal->mQueuedBeat - mLocal->mDispatchedBeat) <= 0) {
+      // Issue #725: the game waits at the beat the seat starts with, so the save holds all of it.
+      if (mTakeover && mReadBeat != mMergedBeat) {
+        if (!mTakeoverStuck) {
+          mTakeoverStuck = true;
+          scfa::Warnf(
+            "TAKEOVER: the save holds the game to beat %d and the game is at beat %d: this player can't take its seat",
+            mReadBeat,
+            mMergedBeat
+          );
+        }
+        return;
+      }
       if (mReadBeat >= mMergedBeat) {
         FinishCatchUp();
         return;
@@ -343,7 +367,7 @@ void CRejoinFeed::ReportStatus()
   const SRejoinStatus status = Status();
   CMessage message = MakeStatusMessage(status.stage, status.progress);
   for (CClientBase* const client : mManager.mClients) {
-    if (dynamic_cast<CNetClient*>(client) != nullptr) {
+    if (IsPeer(client)) {
       client->Process(message);
     }
   }
@@ -486,7 +510,7 @@ void CRejoinFeed::NotePeerReport(
 
   int peers = 0;
   for (CClientBase* const client : mManager.mClients) {
-    if (dynamic_cast<CNetClient*>(client) != nullptr) {
+    if (IsPeer(client)) {
       ++peers;
     }
   }
@@ -499,7 +523,7 @@ void CRejoinFeed::NotePeerReport(
   const auto localIndex = static_cast<std::size_t>(mLocal->GetIndex());
   std::int32_t cut = mPeerQueued[static_cast<std::size_t>(mRecordingPeer)][localIndex];
   for (CClientBase* const client : mManager.mClients) {
-    if (dynamic_cast<CNetClient*>(client) != nullptr) {
+    if (IsPeer(client)) {
       const std::int32_t held = mPeerQueued[static_cast<std::size_t>(client->GetIndex())][localIndex];
       cut = held < cut ? held : cut;
     }
@@ -519,7 +543,7 @@ void CRejoinFeed::NotePeerReport(
   cutStream.Write(std::to_underlying(EPeerMessageKind::RejoinInfo));
   cutStream.Write(cut);
   for (CClientBase* const client : mManager.mClients) {
-    if (dynamic_cast<CNetClient*>(client) != nullptr) {
+    if (IsPeer(client)) {
       client->Process(cutMessage);
     }
   }
@@ -601,7 +625,7 @@ void CRejoinFeed::FinishCatchUp()
       }
     }
     QueueBacklog(*client, *mBacklog[recordingPeer][index], start, merged, stopAt);
-    if (client != mLocal && index != recordingPeer && dynamic_cast<CNetClient*>(client) != nullptr) {
+    if (client != mLocal && index != recordingPeer && IsPeer(client)) {
       ownCopyEnd[index] = QueueBacklog(
         *client,
         *mBacklog[index][index],
@@ -842,6 +866,9 @@ namespace
   constexpr std::uint8_t kKeyframeBacklog = 0xFEu;
   constexpr std::int32_t kRequestWithRecording = -2;
   constexpr std::int32_t kRequestWithoutRecording = -1;
+  // Issue #725: for a seat kept for a carried player; the seat's index follows as a byte.
+  constexpr std::int32_t kTakeoverWithRecording = -3;
+  constexpr std::int32_t kTakeoverWithoutRecording = -4;
 
   /// A sink plus a copy of what was written to it, and how many beats that holds.
   class CRecordingTee final : public scfa::Stream
@@ -959,6 +986,8 @@ namespace
     CNetClient* peer;
     bool wantRecording;
     bool wantKeyframe;
+    bool takeover{false};
+    bool admitted{false}; // takeover: the seat's admission was seen here
   };
   std::vector<SPendingServe> sPendingServes;
   // net_MaxSendRate and net_MaxBacklog while a recording goes out; 0 when they are not raised.
@@ -1041,10 +1070,20 @@ namespace
         }
         return;
       }
+      if (IsPeerMessage(*message, EPeerMessageKind::TakeoverRoster)) {
+        mRoster.assign(message->mBuff.start_ + 3 + kKindBytes, message->mBuff.start_ + 3 + message->GetMessageSize());
+        return;
+      }
       if (IsPeerMessage(*message, EPeerMessageKind::RejoinInfo)) {
         mReported = true;
       }
       mHeld.push_back(*message);
+    }
+
+    /// Issue #725: who plays the game, from the player that sent the save.
+    [[nodiscard]] const std::vector<char>& Roster() const
+    {
+      return mRoster;
     }
 
     /// Where to answer a challenge from this peer, and for which seat.
@@ -1117,6 +1156,7 @@ namespace
   private:
     std::vector<char> mRecording;
     std::vector<char> mKeyframe;
+    std::vector<char> mRoster;
     std::vector<CMessage> mHeld;
     std::int32_t mRecordingSize{0};
     std::size_t mTaken{0};
@@ -1389,6 +1429,9 @@ namespace
 
   // A client coming back: the save it was sent, until the session's driver is created.
   std::shared_ptr<std::FILE> sRestoreFile;
+  // Issue #725: the recording a player taking a kept seat was sent, until its own recording starts.
+  std::vector<char> sReceivedRecording;
+  int sReceivedBeats = 0;
   SSimKeyframeHeader sRestoreHeader{};
 } // namespace
 
@@ -1414,6 +1457,20 @@ void moho::REJOIN_MainFrame(
     return;
   }
   driver.RequestSaveGame(new CRejoinKeyframeRequest(*sim, game));
+}
+
+bool moho::REJOIN_TakeReceivedRecording(
+  std::vector<char>& bytes,
+  int& beats
+)
+{
+  if (sReceivedRecording.empty()) {
+    return false;
+  }
+  bytes = std::move(sReceivedRecording);
+  sReceivedRecording.clear();
+  beats = sReceivedBeats;
+  return true;
 }
 
 void moho::REJOIN_PrepareRestore(
@@ -1616,7 +1673,7 @@ namespace
 
     CRejoinCandidate(
       CClientManagerImpl& manager,
-      CNetClient& seat,
+      CNetClient* const seat,
       INetConnection* const link
     )
       : mManager(manager)
@@ -1652,7 +1709,16 @@ namespace
     }
     [[nodiscard]] CNetClient& Seat() const
     {
+      return *mSeat;
+    }
+    /// Null for a connection from an address no seat has, until it asks for a kept seat (issue #725).
+    [[nodiscard]] CNetClient* SeatOrNull() const
+    {
       return mSeat;
+    }
+    [[nodiscard]] bool Takeover() const
+    {
+      return mTakeover;
     }
     [[nodiscard]] EState State() const
     {
@@ -1701,30 +1767,60 @@ namespace
         return;
       }
       std::memcpy(&value, message.mBuff.start_ + 3 + kKindBytes, sizeof(value));
-      if (value >= 0) {
+      if (value >= 0 || value < kTakeoverWithoutRecording) {
         return;
       }
-      if (mSeat.mEjectPending || mSeat.mEjected) {
-        scfa::Logf("REJOIN: client %d asked for a seat this player voted to eject", mSeat.GetIndex());
+      // A seat's own address asks for that seat; any other can only ask, once, for a seat kept for a carried player.
+      const bool takeover = value == kTakeoverWithRecording || value == kTakeoverWithoutRecording;
+      if (takeover != (mSeat == nullptr)) {
+        return;
+      }
+      std::size_t idOffset = 3 + kKindBytes + sizeof(value);
+      CPeerFeatures& features = *mManager.mPeerFeatures;
+      if (takeover) {
+        if (message.GetMessageSize() < static_cast<int>(kKindBytes + sizeof(value) + 1u)) {
+          return;
+        }
+        const int seat = static_cast<std::uint8_t>(message.mBuff.start_[idOffset]);
+        ++idOffset;
+        auto* const kept =
+          mManager.TakeoverSeatOpen(seat) && features.EveryoneSupports(mManager, EPeerFeature::Takeover)
+          ? dynamic_cast<CNetClient*>(mManager.mClients[static_cast<std::size_t>(seat)])
+          : nullptr;
+        if (kept == nullptr) {
+          scfa::Logf("TAKEOVER: seat %d was asked for, and it is not one a carried player can take now", seat);
+          Refuse(ERejoinRefusal::Seat);
+          return;
+        }
+        mSeat = kept;
+        mTakeover = true;
+      } else if (mSeat->mEjectPending || mSeat->mEjected) {
+        scfa::Logf("REJOIN: client %d asked for a seat this player voted to eject", mSeat->GetIndex());
         Refuse(ERejoinRefusal::Ejected);
         return;
       }
-      CPeerFeatures& features = *mManager.mPeerFeatures;
-      if (!features.HasRejoinKey(mSeat.GetIndex())) {
-        scfa::Warnf("REJOIN: client %d's seat was asked for, and this client has no key for it", mSeat.GetIndex());
+      if (!features.HasRejoinKey(mSeat->GetIndex())) {
+        scfa::Warnf("REJOIN: client %d's seat was asked for, and this client has no key for it", mSeat->GetIndex());
         Refuse(ERejoinRefusal::Key);
         return;
       }
 
       // After the value, the build the client can load a save from, if it wants one.
-      const std::size_t idOffset = 3 + kKindBytes + sizeof(value);
-      const std::size_t idBytes = static_cast<std::size_t>(message.GetMessageSize()) - (kKindBytes + sizeof(value));
+      const std::size_t idBytes = static_cast<std::size_t>(message.GetMessageSize()) - (idOffset - 3u);
       const std::string id(message.mBuff.start_ + idOffset, strnlen(message.mBuff.start_ + idOffset, idBytes));
-      const bool wantKeyframe = value == kRequestWithRecording && net_RejoinKeyframes != 0 && id == KeyframeBuildId();
-      mServe = SPendingServe{&mSeat, value == kRequestWithRecording, wantKeyframe};
+      const bool wantRecording = value == kRequestWithRecording || value == kTakeoverWithRecording;
+      const bool wantKeyframe = wantRecording && net_RejoinKeyframes != 0 && id == KeyframeBuildId();
+      if (takeover && wantRecording && !wantKeyframe) {
+        scfa::Warnf(
+          "TAKEOVER: seat %d was asked for by another build, which can't load this one's save", mSeat->GetIndex()
+        );
+        Refuse(ERejoinRefusal::Seat);
+        return;
+      }
+      mServe = SPendingServe{mSeat, wantRecording, wantKeyframe, takeover};
       mHasRequest = true;
 
-      const SRejoinNonce nonce = features.StartRejoinChallenge(mSeat.GetIndex());
+      const SRejoinNonce nonce = features.StartRejoinChallenge(mSeat->GetIndex());
       CMessage challenge(EClientMsg::CLIMSG_PeerFeatures);
       CMessageStream stream(challenge);
       stream.Write(std::to_underlying(EPeerMessageKind::RejoinChallenge));
@@ -1745,17 +1841,18 @@ namespace
         return;
       }
       std::memcpy(signature.data(), message.mBuff.start_ + 3 + kKindBytes, signature.size());
-      if (mManager.mPeerFeatures->CheckRejoinProof(mSeat.GetIndex(), mManager.mLocalClient->GetIndex(), signature)) {
-        scfa::Logf("REJOIN: client %d proved its seat", mSeat.GetIndex());
+      if (mManager.mPeerFeatures->CheckRejoinProof(mSeat->GetIndex(), mManager.mLocalClient->GetIndex(), signature)) {
+        scfa::Logf("REJOIN: client %d proved its seat", mSeat->GetIndex());
         mState = EState::Proven;
       } else {
-        scfa::Warnf("REJOIN: client %d's proof failed; it gets nothing of the game", mSeat.GetIndex());
+        scfa::Warnf("REJOIN: client %d's proof failed; it gets nothing of the game", mSeat->GetIndex());
         Refuse(ERejoinRefusal::Key);
       }
     }
 
     CClientManagerImpl& mManager;
-    CNetClient& mSeat;
+    CNetClient* mSeat;
+    bool mTakeover{false};
     INetConnection* mLink;
     std::chrono::steady_clock::time_point mDeadline;
     EState mState{EState::Waiting};
@@ -1780,10 +1877,17 @@ namespace
       }
       // The vote came between its proof and now: the seat is no longer there to take.
       if (
-        candidate.State() == CRejoinCandidate::EState::Proven &&
+        candidate.State() == CRejoinCandidate::EState::Proven && !candidate.Takeover() &&
         (candidate.Seat().mEjectPending || candidate.Seat().mEjected)
       ) {
         candidate.Refuse(ERejoinRefusal::Ejected);
+      }
+      // Issue #725: another player took the kept seat, or its player's source ended, between its proof and now.
+      if (
+        candidate.State() == CRejoinCandidate::EState::Proven && candidate.Takeover() &&
+        !manager.TakeoverSeatOpen(candidate.Seat().GetIndex())
+      ) {
+        candidate.Refuse(ERejoinRefusal::Seat);
       }
       const auto state = candidate.State();
       if (state == CRejoinCandidate::EState::Waiting && !candidate.Expired()) {
@@ -1800,7 +1904,19 @@ namespace
           WidenRejoinLink(link);
         }
         manager.mPeerFeatures->NoteRejoinStarted(seat.GetIndex());
-        scfa::Logf("REJOIN: client %d:%s came back on a new link", seat.GetIndex(), seat.GetNickname().c_str());
+        if (candidate.Takeover()) {
+          scfa::Logf(
+            "TAKEOVER: carried player %s proved the key of seat %d and is linked",
+            seat.GetNickname().c_str(),
+            seat.GetIndex()
+          );
+        } else {
+          scfa::Logf("REJOIN: client %d:%s came back on a new link", seat.GetIndex(), seat.GetNickname().c_str());
+        }
+        // A second try for a kept seat takes the place of the first.
+        std::erase_if(sPendingServes, [&seat](const SPendingServe& pending) {
+          return pending.takeover && pending.peer == &seat;
+        });
         sPendingServes.push_back(candidate.Serve());
         for (CMessage& message : candidate.AfterProof()) {
           seat.ReceiveMessage(&message, nullptr);
@@ -1872,6 +1988,56 @@ void moho::REJOIN_NoteSeatEjected(
   }
 }
 
+namespace
+{
+  /// Issue #725: whether one more connection from an unknown address may wait to ask for a kept seat.
+  [[nodiscard]] bool TakeoverCandidateFits(
+    CClientManagerImpl& manager
+  )
+  {
+    constexpr std::size_t kMostUnbound = 4u;
+    if (!manager.mPeerFeatures->EveryoneSupports(manager, EPeerFeature::Takeover)) {
+      return false;
+    }
+    bool open = false;
+    for (std::size_t seat = 0; seat < manager.mClients.size(); ++seat) {
+      open = open || manager.TakeoverSeatOpen(static_cast<std::int32_t>(seat));
+    }
+    const auto unbound =
+      static_cast<std::size_t>(std::count_if(sCandidates.begin(), sCandidates.end(), [&manager](const auto& candidate) {
+      return &candidate->Manager() == &manager && candidate->SeatOrNull() == nullptr;
+    }));
+    return open && unbound < kMostUnbound;
+  }
+
+  /// Issue #725: this client names the beat `seat` starts with, and tells every other simulating player.
+  void AdmitTakeover(
+    CClientManagerImpl& manager,
+    CNetClient& seat
+  )
+  {
+    const std::int32_t index = seat.GetIndex();
+    const auto source = static_cast<std::uint8_t>(manager.mSeatSource[static_cast<std::size_t>(index)]);
+    // The first beat this client has not ended: every player reads this before this client's stream gets there.
+    const std::int32_t beat = static_cast<std::int32_t>(manager.mLocalClient->mQueuedBeat) + 1;
+    if (!manager.AdmitSeat(index, source, beat)) {
+      scfa::Warnf("TAKEOVER: seat %d can't be admitted from beat %d", index, beat);
+      return;
+    }
+    CMessage admit(EClientMsg::CLIMSG_PeerFeatures);
+    CMessageStream stream(admit);
+    stream.Write(std::to_underlying(EPeerMessageKind::TakeoverAdmit));
+    stream.Write(static_cast<std::uint8_t>(index));
+    stream.Write(source);
+    stream.Write(beat);
+    for (CClientBase* const client : manager.mClients) {
+      if (client != manager.mLocalClient && client != &seat && dynamic_cast<CNetClient*>(client) != nullptr) {
+        client->Process(admit);
+      }
+    }
+  }
+} // namespace
+
 void moho::REJOIN_ServeRestartedPeers(
   CClientManagerImpl& manager
 )
@@ -1899,7 +2065,9 @@ void moho::REJOIN_ServeRestartedPeers(
         manager.mPeerFeatures->FindEjectedSeat(static_cast<std::uint32_t>(address), static_cast<std::uint16_t>(port));
       peer = ejected >= 0 ? dynamic_cast<CNetClient*>(manager.mClients[static_cast<std::size_t>(ejected)]) : nullptr;
     }
-    if (peer == nullptr) {
+    // Issue #725: from an address no seat has, a carried player may ask for the seat kept for it. A few at a time:
+    // each waits at most as long as a proof may take.
+    if (peer == nullptr && !TakeoverCandidateFits(manager)) {
       connector->Reject(address, port);
       continue;
     }
@@ -1910,21 +2078,67 @@ void moho::REJOIN_ServeRestartedPeers(
       continue;
     }
     // A newer attempt from that address takes the place of one still waiting.
-    for (std::size_t index = 0; index < sCandidates.size(); ++index) {
-      if (&sCandidates[index]->Seat() == peer) {
+    for (std::size_t index = 0; peer != nullptr && index < sCandidates.size(); ++index) {
+      if (sCandidates[index]->SeatOrNull() == peer) {
         sCandidates[index]->Release()->ScheduleDestroy();
         sCandidates.erase(sCandidates.begin() + static_cast<std::ptrdiff_t>(index));
         break;
       }
     }
-    sCandidates.push_back(std::make_unique<CRejoinCandidate>(manager, *peer, link));
-    scfa::Logf("REJOIN: client %d:%s is asked to prove its seat", peer->GetIndex(), peer->GetNickname().c_str());
+    sCandidates.push_back(std::make_unique<CRejoinCandidate>(manager, peer, link));
+    if (peer != nullptr) {
+      scfa::Logf("REJOIN: client %d:%s is asked to prove its seat", peer->GetIndex(), peer->GetNickname().c_str());
+    } else {
+      scfa::Logf("TAKEOVER: a new link may ask for a seat kept for a carried player");
+    }
   }
 
   for (std::size_t index = 0; index < sPendingServes.size();) {
     const SPendingServe pending = sPendingServes[index];
-    // Voted out since it asked: its link is gone, and the save would go nowhere.
-    if (pending.peer->mEjectPending || pending.peer->mEjected) {
+    if (pending.takeover) {
+      // Issue #725: the player asked for the save names the beat the seat starts with; the game runs on to it and
+      // waits there for the seat's first beat, so every simulating player hands over the same moment.
+      const int seat = pending.peer->GetIndex();
+      if (manager.mAdmission.seat != seat) {
+        // An admission that is over without this serve: the seat was ejected again before its first beat.
+        if (pending.admitted || !manager.TakeoverSeatOpen(seat)) {
+          sPendingServes.erase(sPendingServes.begin() + static_cast<std::ptrdiff_t>(index));
+          continue;
+        }
+        if (pending.wantRecording && manager.mAdmission.seat < 0) {
+          AdmitTakeover(manager, *pending.peer);
+        }
+        ++index;
+        continue;
+      }
+      sPendingServes[index].admitted = true;
+      if (pending.peer->mEjectPending) {
+        ++index;
+        continue;
+      }
+      if (manager.mDispatchedBeat < manager.mAdmission.beat - 1) {
+        ++index;
+        continue;
+      }
+      if (pending.wantRecording && !manager.TakeoverFitsLeavingPlayers()) {
+        // The seat's player would miss beats of a player that is leaving: it stays carried and may ask again.
+        scfa::Logf(
+          "TAKEOVER: a player is leaving the game after beat %d: client %d:%s is not given its seat this time",
+          manager.mAdmission.beat - 1,
+          seat,
+          pending.peer->GetNickname().c_str()
+        );
+        CMessage refusal(EClientMsg::CLIMSG_PeerFeatures);
+        CMessageStream refusalStream(refusal);
+        refusalStream.Write(std::to_underlying(EPeerMessageKind::RejoinRefused));
+        refusalStream.Write(std::to_underlying(ERejoinRefusal::Seat));
+        pending.peer->Process(refusal);
+        pending.peer->Eject();
+        sPendingServes.erase(sPendingServes.begin() + static_cast<std::ptrdiff_t>(index));
+        continue;
+      }
+    } else if (pending.peer->mEjectPending || pending.peer->mEjected) {
+      // Voted out since it asked: its link is gone, and the save would go nowhere.
       sPendingServes.erase(sPendingServes.begin() + static_cast<std::ptrdiff_t>(index));
       continue;
     }
@@ -1965,6 +2179,14 @@ void moho::REJOIN_ServeRestartedPeers(
         pending.peer->Process(size);
         SendBacklogBytes(*pending.peer, kRecordingBacklog, bytes.data(), bytes.size());
         SendBacklogBytes(*pending.peer, kKeyframeBacklog, keyframe.data(), keyframe.size());
+        if (pending.takeover) {
+          const std::vector<char> roster = manager.WriteTakeoverRoster();
+          CMessage rosterMessage(EClientMsg::CLIMSG_PeerFeatures);
+          CMessageStream rosterStream(rosterMessage);
+          rosterStream.Write(std::to_underlying(EPeerMessageKind::TakeoverRoster));
+          rosterStream.Write(roster.data(), roster.size());
+          pending.peer->Process(rosterMessage);
+        }
         scfa::Logf(
           "REJOIN: sending client %d the recording: %d beats, %u bytes, and a save of %u bytes",
           pending.peer->GetIndex(),
@@ -2041,6 +2263,9 @@ namespace
     std::vector<std::unique_ptr<SSetupPeer>> list;
     INetConnector* connector{nullptr};
     int localSource{0};
+    // Issue #725: set when this client takes a kept seat; `localSource` and each peer's `source` are then seats.
+    bool takeover{false};
+    std::vector<STakeoverSeat> seats;
     std::string peers;
     std::chrono::steady_clock::time_point deadline{};
     std::chrono::steady_clock::time_point reportedAt{};
@@ -2050,10 +2275,39 @@ namespace
   std::unique_ptr<SSetup> sSetup;
 } // namespace
 
+[[nodiscard]] static std::expected<void, fa::string>
+BeginSetup(const char* peers, int localSource, unsigned short localPort, std::vector<STakeoverSeat>* takeoverSeats);
+
 std::expected<void, fa::string> moho::REJOIN_BeginSetup(
   const char* const peers,
   const int localSource,
   const unsigned short localPort
+)
+{
+  return BeginSetup(peers, localSource, localPort, nullptr);
+}
+
+std::expected<void, fa::string> moho::REJOIN_BeginTakeover(
+  const char* const peers,
+  std::vector<STakeoverSeat> seats,
+  const int localSeat,
+  const unsigned short localPort
+)
+{
+  if (
+    localSeat < 0 || static_cast<std::size_t>(localSeat) >= seats.size() ||
+    !seats[static_cast<std::size_t>(localSeat)].kept || seats.size() > 255u
+  ) {
+    return std::unexpected(fa::string("That seat is not one kept for a carried player."));
+  }
+  return BeginSetup(peers, localSeat, localPort, &seats);
+}
+
+static std::expected<void, fa::string> BeginSetup(
+  const char* const peers,
+  const int localSource,
+  const unsigned short localPort,
+  std::vector<STakeoverSeat>* const takeoverSeats
 )
 {
   const auto refuse = [](const char* const reason) {
@@ -2068,6 +2322,10 @@ std::expected<void, fa::string> moho::REJOIN_BeginSetup(
   auto setup = std::make_unique<SSetup>();
   setup->localSource = localSource;
   setup->peers = peers;
+  if (takeoverSeats != nullptr) {
+    setup->takeover = true;
+    setup->seats = std::move(*takeoverSeats);
+  }
   const std::string written = peers;
   for (std::size_t begin = 0; begin < written.size();) {
     const std::size_t end = std::min(written.find(',', begin), written.size());
@@ -2113,7 +2371,12 @@ std::expected<void, fa::string> moho::REJOIN_BeginSetup(
     CMessage request(EClientMsg::CLIMSG_PeerFeatures);
     CMessageStream stream(request);
     stream.Write(std::to_underlying(EPeerMessageKind::RejoinInfo));
-    stream.Write(index == 0 ? kRequestWithRecording : kRequestWithoutRecording);
+    if (setup->takeover) {
+      stream.Write(index == 0 ? kTakeoverWithRecording : kTakeoverWithoutRecording);
+      stream.Write(static_cast<std::uint8_t>(localSource));
+    } else {
+      stream.Write(index == 0 ? kRequestWithRecording : kRequestWithoutRecording);
+    }
     const std::string buildId = net_RejoinKeyframes != 0 ? KeyframeBuildId() : std::string{};
     stream.Write(buildId.c_str(), buildId.size() + 1u);
     NetDataSpan span{
@@ -2182,6 +2445,9 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
   connector->Push();
   bool complete = true;
   for (const auto& peer : list) {
+    if (peer->receiver.Refused() && peer->receiver.Refusal() == ERejoinRefusal::Seat) {
+      return refuse("A player does not let that seat be taken: it is not kept for a carried player, or it is taken.");
+    }
     if (peer->receiver.Refused()) {
       return refuse(
         peer->receiver.Refusal() == ERejoinRefusal::Ejected
@@ -2287,6 +2553,106 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
   } else if (net_RejoinKeyframes != 0) {
     scfa::Warnf("REJOIN: no save of the game came from the peer");
     return refuse("No save of the game came from the other player. Their game may be a different build.");
+  }
+
+  if (setup.takeover) {
+    // Issue #725: the seats are the game's as it was launched, the kept ones included; who has left since and who is
+    // still carried comes with the save.
+    const std::vector<STakeoverSeat>& seats = setup.seats;
+    const int seatCount = static_cast<int>(seats.size());
+    const int localSeat = setup.localSource;
+    const int ownSource = seats[static_cast<std::size_t>(localSeat)].source;
+    LaunchInfoBase* const launch = sessionInfo->mLaunchInfo.get();
+    const std::vector<char>& roster = list.front()->receiver.Roster();
+    if (skipBeats <= 0 || roster.empty()) {
+      return refuse("The save of the game did not come with who plays it.");
+    }
+    if (ownSource < 0 || static_cast<std::size_t>(ownSource) >= launch->mCommandSources.mSrcs.size()) {
+      return refuse("The seat's command source does not fit the recorded game.");
+    }
+    for (const auto& peer : list) {
+      const bool simulates = peer->source >= 0 && peer->source < seatCount && peer->source != localSeat &&
+        !seats[static_cast<std::size_t>(peer->source)].kept;
+      if (!simulates) {
+        return refuse("A player given does not simulate in that game.");
+      }
+      if (!peer->receiver.ReportFits(seats.size())) {
+        return refuse("A player's report of the game could not be read.");
+      }
+    }
+    for (std::size_t army = 0; army < launch->mArmyLaunchInfo.size(); ++army) {
+      if (launch->mArmyLaunchInfo[army].mUnitSources.Contains(static_cast<unsigned int>(ownSource))) {
+        launch->mCommandSources.mOriginalSource = static_cast<std::int32_t>(army);
+        break;
+      }
+    }
+    sessionInfo->mIsBeingRecorded = true;
+    sessionInfo->mIsReplay = false;
+    sessionInfo->mIsMultiplayer = true;
+    sessionInfo->mSourceId = static_cast<std::uint32_t>(ownSource);
+
+    CClientManagerImpl* const manager = CLIENT_CreateClientManager(seats.size(), connector, 0, true);
+    for (int seat = 0; seat < seatCount; ++seat) {
+      const STakeoverSeat& entry = seats[static_cast<std::size_t>(seat)];
+      SSetupPeer* peer = nullptr;
+      for (const auto& candidate : list) {
+        if (candidate->source == seat) {
+          peer = candidate.get();
+        }
+      }
+      if (seat == localSeat) {
+        manager->CreateLocalClient(entry.name.c_str(), seat, entry.ownerId, static_cast<std::uint32_t>(ownSource));
+      } else if (peer != nullptr) {
+        auto* const dispatcher = static_cast<CMessageDispatcher*>(peer->link);
+        dispatcher->RemoveReceiver(MSGTYPE_SimBase, MSGTYPE_SimEnd, &peer->receiver);
+        dispatcher->RemoveReceiver(MSGTYPE_ClientBase, MSGTYPE_ClientEnd, &peer->receiver);
+        dispatcher->RemoveReceiver(MSGTYPE_MatchLobbyBase, MSGTYPE_MatchLobbyEnd, &peer->receiver);
+        manager->CreateNetClient(
+          entry.name.c_str(), seat, entry.ownerId, static_cast<std::uint32_t>(entry.source), peer->link
+        );
+      } else {
+        manager->CreateAbsentClient(entry.name.c_str(), seat, entry.ownerId, entry.kept ? entry.source : -1);
+      }
+    }
+    // This client holds no player's order stream from the game's start, so it has nothing to compare reports with.
+    manager->mStreamCheck.reset();
+    manager->mRejoinFeed =
+      std::make_unique<CRejoinFeed>(*manager, std::move(recording), 0, true, list.front()->source, skipBeats, true);
+    bool fits = false;
+    {
+      std::scoped_lock lock(manager->mLock);
+      fits = manager->ApplyTakeoverRoster(roster.data(), roster.size());
+    }
+    if (!fits) {
+      // The manager has the links and the connector now, and ends them.
+      if (failureReason != nullptr) {
+        *failureReason = "Who plays the game, as the save's sender says it, does not fit the players given.";
+      }
+      *failed = true;
+      sRestoreFile.reset();
+      sSetup.reset();
+      delete manager;
+      return fa::auto_ptr<SWldSessionInfo>();
+    }
+    for (const auto& peer : list) {
+      auto& client = *static_cast<CNetClient*>(manager->mClients[static_cast<std::size_t>(peer->source)]);
+      for (CMessage& message : peer->receiver.Held()) {
+        (void)manager->mRejoinFeed->TakeIncoming(client, message);
+      }
+    }
+    sessionInfo->mClientManager = manager;
+    // The game waits at the beat the save holds, so the recording that came ends there too.
+    sReceivedRecording = bytes;
+    sReceivedBeats = skipBeats;
+    scfa::Logf(
+      "TAKEOVER: taking seat %d (command source %d) from the save of beat %d, sent by %s",
+      localSeat,
+      ownSource,
+      skipBeats,
+      setup.peers.c_str()
+    );
+    sSetup.reset();
+    return sessionInfo;
   }
 
   const int localSource = setup.localSource;

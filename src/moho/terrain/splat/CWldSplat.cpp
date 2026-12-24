@@ -462,7 +462,10 @@ namespace moho
     const scfa::gal::CpuProfileScope profile("DecalAdd"); // FAF instrumentation (scfa/gal/RenderProfiler.h)
     for (const SDecalInfo* record = decals.begin(); record != decals.end(); ++record) {
       const bool isSplat = record->mIsSplat != 0u;
-      HitMarks::Get().Add(*record); // Added in our engine implementation (ren_HitMarks)
+      // Added in our engine implementation (ren_HitMarks): a crater there is the scorch, drawn in place of it
+      if (HitMarks::Get().Add(*record)) {
+        continue;
+      }
 
       // Both name lanes are resolved up front, so a record dropped by the type
       // lookup below still pays for the expansion.

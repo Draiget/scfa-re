@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // The lobby's glass buttons (data/scfa/modules/lua/ui/room/roomview.lua GlassButton) on the launcher's own buttons
 // (ui/launcher/theme.lua) in both looks (ui/launcher/look.lua): their labels are light on the dark glass.
 

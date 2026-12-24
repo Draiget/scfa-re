@@ -2678,6 +2678,21 @@ namespace moho
       return stream;
     }
 
+    // Issue #725: a player that took its seat mid-game from a save goes on from the recording sent with it, as above.
+    std::vector<char> received;
+    int receivedBeats = 0;
+    if (REJOIN_TakeReceivedRecording(received, receivedBeats)) {
+      std::unique_ptr<scfa::Stream> stream = REJOIN_WrapRecording(std::move(sink));
+      stream->Write(received.data(), received.size());
+      REJOIN_SealRecordingAt(stream.get(), receivedBeats);
+      scfa::Logf(
+        "TAKEOVER: this game's replay starts with the recording that came with the save: %d beats, %zu bytes",
+        receivedBeats,
+        received.size()
+      );
+      return stream;
+    }
+
     // A game that can be saved keeps a copy of its recording, which its saves take (issue #608); so does one that
     // takes players back after a restart (issue #275).
     const bool keep = net_RejoinAccept != 0 || canBeSaved;
