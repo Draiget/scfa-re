@@ -3333,30 +3333,6 @@
   },
   {
    "names": [
-    "ui_ShareFactoryAssist"
-   ],
-   "kind": "console variable",
-   "area": "Interface",
-   "section": "Switches",
-   "default": "0",
-   "startup": "`/con`, game options (Factory Assist Orders)",
-   "applies": "live",
-   "text": "1: factories can issue assist orders for produced units (on a target entity or as a ground rally point). Assisting another factory as the first command keeps retail build-queue copying unless `ui_ShareFactoryAssistDisableQueueCopy` is on; queuing with Shift sets produced units to assist it. 0 (default) keeps retail behavior. Client-only: sent through ordinary factory commands, so replays and multiplayer stay in sync"
-  },
-  {
-   "names": [
-    "ui_ShareFactoryAssistDisableQueueCopy"
-   ],
-   "kind": "console variable",
-   "area": "Interface",
-   "section": "Switches",
-   "default": "0",
-   "startup": "`/con`, game options (Factory Assist: Skip Build Queue Copy)",
-   "applies": "live",
-   "text": "With `ui_ShareFactoryAssist` on: 1 sets produced units to assist another factory even on the first assist command instead of copying its build queue; 0 (default) preserves retail build-queue copying on the first command"
-  },
-  {
-   "names": [
     "ui_FactoryPreOrders"
    ],
    "kind": "console variable",
@@ -3390,6 +3366,30 @@
    "startup": "`/con`, game options (Queue Over Dying Structures)",
    "applies": "live",
    "text": "1: a building can be placed over a visible structure (finished or still being built) that is destroyed but whose body is still there, instead of only once it is gone. 0 (default) keeps every overlapping structure blocking placement, as retail. The simulation would drop such an order as soon as the engineer is there, so this client holds it until the body is gone (0.3 to 3 seconds after the kill for most, 4 to 9 for some Seraphim ones) and sends it then, as an ordinary order. Meanwhile an engineer out of build range walks to the edge of it, once it has nothing else to do. Orders given with Shift wait behind the held one; Stop or an order without Shift drops it. What FAF's scripts order inside the simulation (Copy Orders, Distribute Orders, rebuilding a wreck with a repair order, the storages around an assisted extractor) neither waits for it nor drops it. With Shift held it shows like any queued order and can be dragged and deleted, and the building shows over the place without Shift too while its engineer is selected. It is not in a saved game. It goes out in any case 30 seconds after it is first in line, or when the body leaves the player's sight. An order the simulation already has can't be dragged onto a dying structure. Turned off, orders that are held already still go out when their place is free. Works only in a lockstep game whose every player announces the `QueueOverDying` peer feature ([PEER_FEATURES.md](../modding/PEER_FEATURES.md)), as `ui_QueueOverReclaim` does with its own: alone, or with `net_PeerFeatures` on (it is off by default) for every player. Client-only: the simulation gets ordinary moves and builds, so replays and games with retail players stay in sync"
+  },
+  {
+   "names": [
+    "ui_ShareFactoryAssist"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, game options (Factory Assist Orders)",
+   "applies": "live",
+   "text": "1: factories can issue assist orders for produced units (on a target entity or as a ground rally point). Assisting another factory as the first command keeps retail build-queue copying unless `ui_ShareFactoryAssistDisableQueueCopy` is on; queuing with Shift sets produced units to assist it. 0 (default) keeps retail behavior. Client-only: sent through ordinary factory commands, so replays and multiplayer stay in sync"
+  },
+  {
+   "names": [
+    "ui_ShareFactoryAssistDisableQueueCopy"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, game options (Factory Assist: Skip Build Queue Copy)",
+   "applies": "live",
+   "text": "With `ui_ShareFactoryAssist` on: 1 sets produced units to assist another factory even on the first assist command instead of copying its build queue; 0 (default) preserves retail build-queue copying on the first command"
   },
   {
    "names": [

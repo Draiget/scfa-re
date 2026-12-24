@@ -312,7 +312,7 @@ do
 end
 
 -- Queue over reclaim and over dying structures (ui_QueueOverReclaim, ui_QueueOverDying): client-only placement checks,
--- off unless the player turns them on.
+-- and assist orders from factories to the units they make (ui_ShareFactoryAssist): off unless the player turns them on.
 do
     local function Supported(command)
         local kind = type(ConTextMatches)
@@ -368,6 +368,19 @@ do
                 "Allow placing a building over a destroyed structure while it is still collapsing. "
                 .. "The engineer goes there and builds as soon as the structure is gone."
                 .. " Only in games where every player runs this engine."))
+        end
+        if Supported('ui_ShareFactoryAssist') and not HasOptionKey(gameplay.items, 'share_factory_assist') then
+            table.insert(entries, Toggle('ui_ShareFactoryAssist', 'share_factory_assist',
+                "Factory Assist Orders",
+                "Allow factories to issue assist orders for produced units (target assistance or ground rally point). " ..
+                "Assisting another factory as the first command copies its build queue; queuing with Shift makes " ..
+                "produced units assist it."))
+        end
+        if Supported('ui_ShareFactoryAssistDisableQueueCopy') and not HasOptionKey(gameplay.items, 'share_factory_assist_disable_queue_copy') then
+            table.insert(entries, Toggle('ui_ShareFactoryAssistDisableQueueCopy', 'share_factory_assist_disable_queue_copy',
+                "Factory Assist: Skip Build Queue Copy",
+                "With Factory Assist Orders enabled, assisting another factory as the first command makes produced " ..
+                "units assist it instead of copying its build queue."))
         end
 
         local position = table.getn(gameplay.items) + 1
@@ -498,19 +511,6 @@ do
                 "Queue Editing: Keep Earlier Orders",
                 "On: an order done first goes to the front and the units keep the orders that were before it. " ..
                 "Off: those units drop the orders that were before it.", 1))
-        end
-        if Supported('ui_ShareFactoryAssist') and not HasOptionKey(gameplay.items, 'share_factory_assist') then
-            table.insert(entries, Toggle('ui_ShareFactoryAssist', 'share_factory_assist',
-                "Factory Assist Orders",
-                "Allow factories to issue assist orders for produced units (target assistance or ground rally point). " ..
-                "Assisting another factory as the first command copies its build queue; queuing with Shift makes " ..
-                "produced units assist it.", 0))
-        end
-        if Supported('ui_ShareFactoryAssistDisableQueueCopy') and not HasOptionKey(gameplay.items, 'share_factory_assist_disable_queue_copy') then
-            table.insert(entries, Toggle('ui_ShareFactoryAssistDisableQueueCopy', 'share_factory_assist_disable_queue_copy',
-                "Factory Assist: Skip Build Queue Copy",
-                "With Factory Assist Orders enabled, assisting another factory as the first command makes produced " ..
-                "units assist it instead of copying its build queue.", 0))
         end
 
         local position = table.getn(gameplay.items) + 1
