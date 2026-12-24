@@ -2686,7 +2686,8 @@ namespace
           }
           for (const std::int32_t uid : matchFacts.humans) {
             const char* const why = in(uid) ? "not in the host's slots at launch" : "not in the lobby at launch";
-            if (!playing.contains(uid) && net->RequestEject(uid, why)) {
+            // Whoever left while the host's launch was taken is in `playing` and out of the lobby.
+            if ((!playing.contains(uid) || !in(uid)) && net->RequestEject(uid, why)) {
               Say("Lobby: uid %d is out of the game: %s", uid, why);
             }
           }

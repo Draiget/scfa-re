@@ -165,7 +165,15 @@ namespace scfa::server
     }
     int slot = 1;
     for (const auto& [seat, player] : inOrder) {
-      players.SetObject(slot++, player);
+      // A copy with the slot as its start spot, which a save of this game seats its players by (restore.lua): the
+      // match's own entry stays as it was, for when this can't be played.
+      LuaPlus::LuaObject seated;
+      seated.AssignNewTable(state, 0, 0u);
+      for (LuaPlus::LuaTableIterator it(player, 1); !it.m_isDone; it.Next()) {
+        seated.SetObject(it.GetKey(), it.GetValue());
+      }
+      seated.SetInteger("StartSpot", slot);
+      players.SetObject(slot++, seated);
     }
     LuaPlus::LuaObject observers;
     observers.AssignNewTable(state, 0, 0u);

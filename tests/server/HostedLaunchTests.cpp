@@ -204,6 +204,7 @@ namespace
       player.SetBoolean("Human", true);
       player.SetString("OwnerID", std::to_string(1000 + seat).c_str());
       player.SetString("PlayerName", ("Player " + std::to_string(seat)).c_str());
+      player.SetInteger("StartSpot", seat);
       players.SetObject(seat, player);
     }
     LuaPlus::LuaObject server;
@@ -232,6 +233,21 @@ namespace
     return text;
   }
 
+  /** The start spots of the players in slots 1 to 8, which a save of the game seats them by. */
+  std::vector<int> StartSpots(
+    const LuaPlus::LuaObject& config
+  )
+  {
+    std::vector<int> spots;
+    const LuaPlus::LuaObject players = config["PlayerOptions"];
+    for (int slot = 1; slot <= 8; ++slot) {
+      if (const LuaPlus::LuaObject player = players[slot]; player.IsTable()) {
+        spots.push_back(player["StartSpot"].GetInteger());
+      }
+    }
+    return spots;
+  }
+
   // The game starts without the host's launch (the lobby's time ran out): two players in seats 3 and 7 fit on a map of
   // two start spots, and who isn't in has no army.
   TEST(
@@ -244,6 +260,7 @@ namespace
     const LuaPlus::LuaObject kept = config["PlayerOptions"];
     SeatThePlayers(&state, config, nullptr, {1003, 1007}, true);
     EXPECT_EQ(Slots(config), "1=1003 2=1007");
+    EXPECT_EQ(StartSpots(config), (std::vector<int>{1, 2}));
     LuaPlus::LuaObject observers = config["Observers"];
     ASSERT_EQ(observers.GetN(), 7); // the six who aren't in, then the server
     EXPECT_STREQ(LuaPlus::LuaObject(observers[7])["OwnerID"].GetString(), "0");
@@ -252,7 +269,9 @@ namespace
     config = Match(state);
     SeatThePlayers(&state, config, nullptr, {1003, 1007}, false);
     EXPECT_EQ(Slots(config), "3=1003 7=1007");
+    EXPECT_EQ(StartSpots(config), (std::vector<int>{3, 7}));
     config.SetObject("PlayerOptions", kept);
+    EXPECT_EQ(StartSpots(config), (std::vector<int>{1, 2, 3, 4, 5, 6, 7, 8}));
     EXPECT_EQ(Slots(config), "1=1001 2=1002 3=1003 4=1004 5=1005 6=1006 7=1007 8=1008");
   }
 
