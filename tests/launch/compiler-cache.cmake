@@ -137,5 +137,5 @@ expect("its object is the compiled one" OBJECT STREQUAL compiled)
 file(REMOVE_RECURSE "${WORK}")
 if(WRONG)
   message(FATAL_ERROR "${WRONG} of the lines above are wrong. The compiler cache would compile everything again, or hand out "
-    "an object of other sources: docs/SWITCHES.md, \"Compiler cache\".")
+    "an object of other sources: docs/reference/SWITCHES.md, \"Compiler cache\".")
 endif()

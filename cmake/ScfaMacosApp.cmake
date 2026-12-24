@@ -1,5 +1,5 @@
 # Added in our engine implementation (macOS milestone, #272): the macOS app, "Forged Alliance (scfa-re).app", built
-# on the Mac it runs on from a client build (SCFA_POSIX_CLIENT=ON), as docs/MACOS.md describes:
+# on the Mac it runs on from a client build (SCFA_POSIX_CLIENT=ON), as docs/playing/MACOS.md describes:
 #
 #   cmake --preset macos-clang-arm64-release -DSCFA_POSIX_CLIENT=ON
 #   cmake --build --preset macos-clang-arm64-release --target scfa_macos_app

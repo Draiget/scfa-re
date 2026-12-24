@@ -1,5 +1,5 @@
 # Equal results: every player's computer computes the same simulation, bit for bit. One other bit on one of them is a
-# desync for all. The form of a row is explained in docs/BUILDING.md, "Settings".
+# desync for all. The form of a row is explained in docs/development/BUILDING.md, "Settings".
 #
 # GUARDED(sim-parity): every row here, and cmake/settings/never.cmake.
 #   Why: another rounding, contraction or library call gives another bit on one player's computer.

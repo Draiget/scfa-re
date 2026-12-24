@@ -3,8 +3,8 @@
 #pragma once
 
 // Added in our engine implementation (issue #480): a finger that scrolls in a menu moves the list under it
-// (docs/TOUCH_CONTROLS.md, "Menus"): a list that says where it is, as FAF's do, one to one on the glass by whole
-// lines, and one that only a wheel scrolls, as the launcher's, by the wheel's notches; the rest of either is
+// (docs/playing/TOUCH_CONTROLS.md, "Menus"): a list that says where it is, as FAF's do, one to one on the glass by
+// whole lines, and one that only a wheel scrolls, as the launcher's, by the wheel's notches; the rest of either is
 // carried. The lists come by way of src/moho/ui/TouchMenus.cpp.
 
 namespace platform::touch::list_drag

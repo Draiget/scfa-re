@@ -128,16 +128,68 @@ def state_of(expression):
     return expression
 
 
+READ_RE = re.compile(
+    r"\blua(?:L)?_(?:is|to|check|opt)(\w+)\(\s*\w+\s*,\s*(\d+)\s*[,)]"
+    r"|\blua_type\(\s*\w+\s*,\s*(\d+)\s*\)\s*[!=]=\s*LUA_T(\w+)"
+)
+READ_TYPES = {
+    "string": "string",
+    "lstring": "string",
+    "number": "number",
+    "integer": "number",
+    "int": "number",
+    "boolean": "boolean",
+    "table": "table",
+    "function": "function",
+    "cfunction": "function",
+    "userdata": "userdata",
+    "lightuserdata": "userdata",
+}
+
+
+def body_of(text, name):
+    """The body of the function `name` in `text`: the last place the name is followed by arguments and a brace."""
+    found = None
+    for match in re.finditer(r"\b%s\s*\(" % re.escape(name), text):
+        close = close_of(text, match.end() - 1)
+        if close < 0:
+            continue
+        brace = re.match(r"\s*(?:const\s*)?(?:noexcept\s*)?\{", text[close + 1 : close + 80])
+        if brace:
+            start = close + brace.end()
+            end = close_of(text, start)
+            if end > start:
+                found = text[start : end + 1]
+    return found
+
+
+def read_types(body):
+    """{place on the Lua stack: type} of what a function's body reads there: `lua_isstring(L, 1)` says the first
+    value is a string. A place read as two types has both, and a number test beside a string read is a string."""
+    seen = {}
+    for match in READ_RE.finditer(body or ""):
+        word, place = (match.group(1), match.group(2)) if match.group(1) else (match.group(4), match.group(3))
+        kind = READ_TYPES.get(word.lower())
+        if kind:
+            seen.setdefault(int(place), []).append(kind)
+    made = {}
+    for place, kinds in seen.items():
+        made[place] = " | ".join(dict.fromkeys(kinds))
+    return made
+
+
 def extract(files):
-    """Every function registered in `files`, (path, text) pairs: {state, class, name, help, function, file, line},
-    and the registrations whose name or class could not be read."""
-    calls, constants = [], {}
+    """Every function registered in `files`, (path, text) pairs: {state, class, name, help, function, file, line,
+    reads}, and the registrations whose name or class could not be read. `reads` is what the function's body reads
+    from the Lua stack (read_types), for a function whose help line gives names without types."""
+    calls, constants, texts = [], {}, {}
     for path, text in files:
         if '= "' in text or '=\n' in text:
             for name, value in CONSTANT_RE.findall(text):
                 constants.setdefault(name, literal(value))
         if "CScrLuaBinder" not in text:
             continue
+        texts[path] = text
         for match in BINDER_RE.finditer(text):
             values = arguments(text, match.end())
             if len(values) == 6:
@@ -166,6 +218,7 @@ def extract(files):
         if entry["class"] == GLOBAL:
             entry["class"] = None
         entry["help"] = (entry["help"] or "").strip()
+        entry["reads"] = read_types(body_of(texts[path], re.sub(r"^.*<|>.*$", "", entry["function"])))
         functions.append(entry)
     functions.sort(key=lambda e: (e["state"], e["class"] or "", e["name"]))
     # A function registered once per platform, each behind its own guard, is one function.
@@ -460,6 +513,12 @@ def build(functions, original, known, release=None, signatures=None, notes=None)
                 signature["returns"],
                 signature["from"],
             )
+        if made["origin"] == "scfa-re" and entry.get("reads") and made.get("signature") == "help":
+            # A method's own object is the first value on the stack, before its arguments.
+            first = 2 if entry["class"] else 1
+            for at, item in enumerate(made["arguments"]):
+                if "type" not in item and "fields" not in item and entry["reads"].get(first + at):
+                    item["type"] = entry["reads"][first + at]
         if notes and key(entry) in notes:
             made = with_notes(made, notes[key(entry)])
         made["file"] = entry["file"]

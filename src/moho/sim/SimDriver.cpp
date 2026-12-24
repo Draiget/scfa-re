@@ -1767,7 +1767,7 @@ void CSimDriver::GetSyncData(
     // The shared start is measured against, and the display clock corrected, in network sessions
     // only: a paused replay issues no beats, so its pause would read as lag, and a lead-paced
     // session's display follows the sim's measured speed, not the rate this clock counts by. The
-    // correction only pays off when every player runs it, so it asks them (docs/PEER_FEATURES.md).
+    // correction only pays off when every player runs it, so it asks them (docs/modding/PEER_FEATURES.md).
     const bool network = gDriverSessionPacing.load(std::memory_order_relaxed) == ESimSessionPacing::Network;
     bool correcting = false;
     if (network && wld_SkewCorrection != 0) {
