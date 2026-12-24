@@ -1,5 +1,5 @@
 {
- "about": "Every Lua function the engine registers. origin: 'game' = the 2007 game or FAF's patches to it, 'scfa-re' = added by this engine, with the release it first shipped in. arguments and returns: names and types where known; signature says where from, 'faf' = FAF's annotated engine Lua (lua-signatures.json), 'help' = the call the help line starts with. Made by tools/docs/lua_api.py.",
+ "about": "Every Lua function the engine registers. origin: 'game' = the 2007 game or FAF's patches to it, 'scfa-re' = added by this engine, with the release it first shipped in. arguments and returns: names and types where known; signature says where from, 'faf' = FAF's annotated engine Lua (lua-signatures.json), 'help' = the call the help line starts with, 'notes' = lua-notes.json, which also gives text, example, warning and changed. Made by tools/docs/lua_api.py.",
  "functions": [
   {
    "state": "core",
@@ -2281,34 +2281,51 @@
    "arguments": [
     {
      "name": "entity",
-     "or_nil": true
+     "type": "Entity | nil",
+     "text": "the unit, projectile or prop that carries the light; nil for a light at a point of the map"
     },
     {
      "name": "bone",
-     "or_nil": true
+     "type": "string | number | nil",
+     "text": "the bone the light sits on, by name or index; read only when an entity is given"
     },
     {
-     "name": "r"
+     "name": "r",
+     "type": "number",
+     "text": "red, 0 to 1"
     },
     {
-     "name": "g"
+     "name": "g",
+     "type": "number",
+     "text": "green, 0 to 1"
     },
     {
-     "name": "b"
+     "name": "b",
+     "type": "number",
+     "text": "blue, 0 to 1"
     },
     {
-     "name": "radius"
+     "name": "radius",
+     "type": "number",
+     "text": "how far the light reaches, in world units"
     },
     {
-     "name": "intensity"
+     "name": "intensity",
+     "type": "number",
+     "text": "brightness, 0 to 100"
     }
    ],
    "returns": [
     {
-     "name": "id"
+     "name": "id",
+     "type": "number",
+     "text": "the light's handle for the other light functions; 0 when no light was made"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
+   "text": "The light follows the bone until the entity dies or `DestroyLight` is called. With no entity the light stands at a point of the map; place it with `SetLightPosition`. Lights are drawing only: nothing in the simulation reads them back, they are not part of the checksum, and a handle comes back whatever Dynamic Lights is set to, so the same script runs for every player.",
+   "example": "local id = CreateLight(unit, 'Turret', 1.0, 0.7, 0.3, 12, 40)\nif id ~= 0 then\n    SetLightOffset(id, 0, 0.5, 0)\n    ForkThread(function()\n        WaitSeconds(3)\n        DestroyLight(id)\n    end)\nend",
+   "example_text": "A warm light above a unit's turret that goes out after three seconds.",
    "file": "src/moho/effects/rendering/EffectLuaStartupRegistrations.cpp"
   },
   {
@@ -3120,15 +3137,20 @@
    "since": "2026.12.001",
    "arguments": [
     {
-     "name": "id"
+     "name": "id",
+     "type": "number",
+     "text": "the handle `CreateLight` returned"
     }
    ],
    "returns": [
     {
-     "name": "ok"
+     "name": "ok",
+     "type": "boolean",
+     "text": "true when the light existed"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
+   "text": "Removes a light. A light on an entity also ends by itself when the entity dies.",
    "file": "src/moho/effects/rendering/EffectLuaStartupRegistrations.cpp"
   },
   {
@@ -3212,25 +3234,36 @@
    "since": "next release",
    "arguments": [
     {
-     "name": "x"
+     "name": "x",
+     "type": "number",
+     "text": "the first line's left edge, in screen pixels"
     },
     {
-     "name": "y"
+     "name": "y",
+     "type": "number",
+     "text": "the first line's top, in screen pixels"
     },
     {
-     "name": "rows"
+     "name": "rows",
+     "type": "table",
+     "text": "the lines, at most 64: each a string, or `{ label, value }`, written as `label: value`"
     },
     {
      "name": "color",
-     "optional": true
+     "type": "Color",
+     "optional": true,
+     "text": "the text's colour; white without it"
     },
     {
      "name": "size",
-     "optional": true
+     "type": "number",
+     "optional": true,
+     "text": "the text's size, 6 to 64"
     }
    ],
    "returns": [],
-   "signature": "help",
+   "signature": "notes",
+   "example": "DrawScreenTable(40, 200, {\n    'Army 1',\n    { 'mass', brain:GetEconomyStored('MASS') },\n    { 'units', brain:GetCurrentUnits(categories.ALLUNITS) },\n}, 'ff80ff80')",
    "file": "src/moho/sim/SimDebugTextLua.cpp"
   },
   {
@@ -3242,21 +3275,31 @@
    "since": "next release",
    "arguments": [
     {
-     "name": "position"
+     "name": "position",
+     "type": "Vector",
+     "text": "the point on the map the label stands at"
     },
     {
-     "name": "text"
+     "name": "text",
+     "type": "string | number | boolean",
+     "text": "what to write; numbers and booleans are written as Lua prints them"
     },
     {
-     "name": "color"
+     "name": "color",
+     "type": "Color",
+     "text": "a colour as the game's Lua writes it, such as `'ffff8000'`"
     },
     {
      "name": "size",
-     "optional": true
+     "type": "number",
+     "optional": true,
+     "text": "the text's size, 6 to 64"
     }
    ],
    "returns": [],
-   "signature": "help",
+   "signature": "notes",
+   "text": "A debugging aid: the label shows for the tick it was drawn in, so draw it every tick while it should stay.",
+   "example": "ForkThread(function()\n    while not unit.Dead do\n        DrawWorldText(unit:GetPosition(), unit:GetHealth(), 'ffffff00', 14)\n        WaitTicks(1)\n    end\nend)",
    "file": "src/moho/sim/SimDebugTextLua.cpp"
   },
   {
@@ -5712,30 +5755,45 @@
    "since": "2026.12.001",
    "arguments": [
     {
-     "name": "id"
+     "name": "id",
+     "type": "number",
+     "text": "the handle `CreateLight` returned"
     },
     {
-     "name": "r"
+     "name": "r",
+     "type": "number",
+     "text": "red, 0 to 1"
     },
     {
-     "name": "g"
+     "name": "g",
+     "type": "number",
+     "text": "green, 0 to 1"
     },
     {
-     "name": "b"
+     "name": "b",
+     "type": "number",
+     "text": "blue, 0 to 1"
     },
     {
-     "name": "radius"
+     "name": "radius",
+     "type": "number",
+     "text": "how far the light reaches, in world units"
     },
     {
-     "name": "intensity"
+     "name": "intensity",
+     "type": "number",
+     "text": "brightness, 0 to 100"
     }
    ],
    "returns": [
     {
-     "name": "ok"
+     "name": "ok",
+     "type": "boolean",
+     "text": "false when no light has that handle"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
+   "text": "Changes a light's colour, reach and brightness.",
    "file": "src/moho/effects/rendering/EffectLuaStartupRegistrations.cpp"
   },
   {
@@ -5747,24 +5805,35 @@
    "since": "2026.12.001",
    "arguments": [
     {
-     "name": "id"
+     "name": "id",
+     "type": "number",
+     "text": "the handle `CreateLight` returned"
     },
     {
-     "name": "x"
+     "name": "x",
+     "type": "number",
+     "text": "offset from the bone along its x axis, in world units"
     },
     {
-     "name": "y"
+     "name": "y",
+     "type": "number",
+     "text": "offset along the bone's y axis"
     },
     {
-     "name": "z"
+     "name": "z",
+     "type": "number",
+     "text": "offset along the bone's z axis"
     }
    ],
    "returns": [
     {
-     "name": "ok"
+     "name": "ok",
+     "type": "boolean",
+     "text": "false when no light has that handle"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
+   "text": "Moves a light away from its bone. The offset is in the bone's own space, so it turns with the bone.",
    "file": "src/moho/effects/rendering/EffectLuaStartupRegistrations.cpp"
   },
   {
@@ -5776,24 +5845,36 @@
    "since": "2026.12.001",
    "arguments": [
     {
-     "name": "id"
+     "name": "id",
+     "type": "number",
+     "text": "the handle `CreateLight` returned"
     },
     {
-     "name": "x"
+     "name": "x",
+     "type": "number",
+     "text": "position on the map"
     },
     {
-     "name": "y"
+     "name": "y",
+     "type": "number",
+     "text": "height"
     },
     {
-     "name": "z"
+     "name": "z",
+     "type": "number",
+     "text": "position on the map"
     }
    ],
    "returns": [
     {
-     "name": "ok"
+     "name": "ok",
+     "type": "boolean",
+     "text": "false when no light has that handle"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
+   "text": "Places a light that was made without an entity at a point of the map.",
+   "example": "local id = CreateLight(nil, nil, 0.4, 0.6, 1.0, 20, 60)\nlocal pos = unit:GetPosition()\nSetLightPosition(id, pos[1], pos[2] + 2, pos[3])",
    "file": "src/moho/effects/rendering/EffectLuaStartupRegistrations.cpp"
   },
   {
@@ -5805,27 +5886,40 @@
    "since": "2026.12.001",
    "arguments": [
     {
-     "name": "id"
+     "name": "id",
+     "type": "number",
+     "text": "the handle `CreateLight` returned"
     },
     {
-     "name": "dx"
+     "name": "dx",
+     "type": "number",
+     "text": "the direction the spotlight points, in the bone's own space"
     },
     {
-     "name": "dy"
+     "name": "dy",
+     "type": "number",
+     "text": "the direction's y part"
     },
     {
-     "name": "dz"
+     "name": "dz",
+     "type": "number",
+     "text": "the direction's z part"
     },
     {
-     "name": "coneDegrees"
+     "name": "coneDegrees",
+     "type": "number",
+     "text": "the cone's angle in degrees; 0 or less makes it a point light again"
     }
    ],
    "returns": [
     {
-     "name": "ok"
+     "name": "ok",
+     "type": "boolean",
+     "text": "false when no light has that handle"
     }
    ],
-   "signature": "help",
+   "signature": "notes",
+   "text": "Turns a light into a spotlight that shines along a direction.",
    "file": "src/moho/effects/rendering/EffectLuaStartupRegistrations.cpp"
   },
   {
@@ -15253,11 +15347,14 @@
    "since": "next release",
    "arguments": [
     {
-     "name": "busy"
+     "name": "busy",
+     "type": "boolean",
+     "text": "true stops this weapon from firing, false lets it fire again"
     }
    ],
    "returns": [],
-   "signature": "help",
+   "signature": "notes",
+   "text": "A weapon's own fire lock. With the fix for per-weapon busy on (`sim_FixPerWeaponBusy`, FA-Binary-Patches #179) a weapon fires unless this lock is set, instead of holding fire while its whole unit is busy.",
    "file": "src/moho/unit/core/UnitWeapon.cpp"
   },
   {
@@ -26017,11 +26114,20 @@
    "since": "2026.11.016",
    "arguments": [
     {
-     "name": "position"
+     "name": "position",
+     "type": "Vector",
+     "text": "a point on the map"
     }
    ],
-   "returns": [],
-   "signature": "help",
+   "returns": [
+    {
+     "type": "boolean",
+     "text": "true when the point is in the camera's view"
+    }
+   ],
+   "signature": "notes",
+   "text": "Whether a point of the map is inside what this view's camera sees. A point behind the camera projects onto the screen mirrored, so check this before using a projected position.",
+   "example": "local view = import('/lua/ui/game/worldview.lua').viewLeft\nif view:IsInView(position) then\n    local screen = view:Project(position)\nend",
    "file": "src/moho/ui/CUIWorldViewEvents.cpp"
   },
   {
@@ -26695,6 +26801,15 @@
    "help": "Set the heading in radians about +y; the decal stays centred on its position",
    "origin": "scfa-re",
    "since": "2026.11.014",
+   "arguments": [
+    {
+     "name": "heading",
+     "type": "number",
+     "text": "the turn about the vertical axis, in radians"
+    }
+   ],
+   "signature": "notes",
+   "returns": [],
    "file": "src/moho/script/ScriptedDecal.cpp"
   },
   {
@@ -27384,11 +27499,14 @@
    "since": "2026.11.016",
    "arguments": [
     {
-     "name": "position"
+     "name": "position",
+     "type": "Vector",
+     "text": "the bracket's new centre, a point on the map"
     }
    ],
    "returns": [],
-   "signature": "help",
+   "signature": "notes",
+   "text": "Draws the unit's selection bracket round another point than the unit's own centre, until `ClearSelectionBracketPositionOverride` is called.",
    "file": "src/moho/unit/core/UserUnitLua.cpp"
   }
  ]

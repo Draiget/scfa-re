@@ -2,7 +2,7 @@
 
 # Lua functions: simulation
 
-Simulation: the game's rules: units, armies, AI. Mods that change gameplay call these. 707 functions, 9 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument.
+Simulation: the game's rules: units, armies, AI. Mods that change gameplay call these. 707 functions, 9 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
 
 ## Global functions
 
@@ -36,7 +36,7 @@ Simulation: the game's rules: units, armies, AI. Mods that change gameplay call 
 | `CreateEmitterOnEntity` | Arguments: `object: BoneObject`, `army: Army`, `blueprint: FileName` · Returns: `moho.IEffect` |  |
 | `CreateFootPlantController` | Arguments: `unit: Unit`, `footBone: Bone`, `kneeBone: Bone`, `hipBone: Bone`, `straightLegs: boolean` (optional), `maxFootFall: number` (optional) · Returns: `moho.FootPlantManipulator` |  |
 | `CreateInitialArmyUnit` | CreateInitialArmyUnit(armyName, initialUnitName<br><sub>Arguments: `army: Army`, `unitId: UnitId` · Returns: `Unit`</sub> |  |
-| `CreateLight` | Arguments: `entity` (or nil), `bone` (or nil), `r`, `g`, `b`, `radius`, `intensity` · Returns: `id` | 2026.12.001 |
+| [`CreateLight`](lua/globals-simulation.md#createlight) | Arguments: `entity: Entity \| nil`, `bone: string \| number \| nil`, `r: number`, `g: number`, `b: number`, `radius: number`, `intensity: number` · Returns: `id: number` | 2026.12.001 |
 | `CreateLightParticle` | Arguments: `object: BoneObject`, `bone: Bone`, `army: Army`, `size: number`, `lifetime: number`, `texture: string`, `rampName: string` · Returns: `moho.IEffect` |  |
 | `CreateLightParticleIntel` | CreateLightParticle(entity, bone, army, size, lifetime, textureName, rampName)<br><sub>Arguments: `object: BoneObject`, `bone: Bone`, `army: Army`, `size: number`, `lifetime: number`, `texture: string`, `rampName: string` · Returns: `moho.IEffect`</sub> |  |
 | `CreateProp` | Arguments: `location: Vector`, `blueprintId: string` · Returns: `Prop` |  |
@@ -57,12 +57,12 @@ Simulation: the game's rules: units, armies, AI. Mods that change gameplay call 
 | `DamageArea` | Arguments: `instigator: TargetObject \| nil`, `location: Vector`, `radius: number`, `damage: number`, `damageType: DamageType`, `damageFriendly: boolean`, `damageSelf: boolean` (optional) |  |
 | `DamageRing` | Arguments: `instigator: TargetObject \| nil`, `location: Vector`, `minRadius: number`, `maxRadius: number`, `damage: number`, `damageType: DamageType`, `damageFriendly: boolean`, `damageSelf: boolean` (optional) |  |
 | `DebugGetSelection` | Get DEBUG info for UI selection<br><sub>Returns: `Unit[]`</sub> |  |
-| `DestroyLight` | Arguments: `id` · Returns: `ok` | 2026.12.001 |
+| [`DestroyLight`](lua/globals-simulation.md#destroylight) | Arguments: `id: number` · Returns: `ok: boolean` | 2026.12.001 |
 | `DrawCircle` | Draw a 3d circle at a with size s and color c<br><sub>Arguments: `center: Vector`, `diameter: number`, `color: Color`</sub> |  |
 | `DrawLine` | Draw a 3d line from a to b with color c<br><sub>Arguments: `pointA: Vector`, `pointB: Vector`, `color: Color`</sub> |  |
 | `DrawLinePop` | Draw a 3d line from a to b with color c with a circle at the end of the target line<br><sub>Arguments: `start: Vector`, `finish: Vector`, `color: Color`</sub> |  |
-| `DrawScreenTable` | Debug lines pinned at screen pixels x, y, drawn this tick; each row a string or { label, value }<br><sub>Arguments: `x`, `y`, `rows`, `color` (optional), `size` (optional)</sub> | next release |
-| `DrawWorldText` | A debug label at a point on the map, drawn this tick<br><sub>Arguments: `position`, `text`, `color`, `size` (optional)</sub> | next release |
+| [`DrawScreenTable`](lua/globals-simulation.md#drawscreentable) | Debug lines pinned at screen pixels x, y, drawn this tick; each row a string or { label, value }<br><sub>Arguments: `x: number`, `y: number`, `rows: table`, `color: Color` (optional), `size: number` (optional)</sub> | next release |
+| [`DrawWorldText`](lua/globals-simulation.md#drawworldtext) | A debug label at a point on the map, drawn this tick<br><sub>Arguments: `position: Vector`, `text: string \| number \| boolean`, `color: Color`, `size: number` (optional)</sub> | next release |
 | `EconomyEventIsDone` | Arguments: `event: EconomyEvent` · Returns: `boolean` |  |
 | `EndGame` | Signal the end of the game. Acts like a permanent pause. |  |
 | `EntityCategoryContains` | See if a unit category contains this unit<br><sub>Arguments: `category: EntityCategory`, `unit: Unit` · Returns: `boolean`</sub> |  |
@@ -179,10 +179,10 @@ Simulation: the game's rules: units, armies, AI. Mods that change gameplay call 
 | `SetFocusArmy` | Arguments: `armyIndex: number` |  |
 | `SetIgnoreArmyUnitCap` | Army, flag<br><sub>Arguments: `army: Army`, `ignore: boolean`</sub> |  |
 | `SetIgnorePlayableRect` | Army, flag<br><sub>Arguments: `army: Army`, `ignore: boolean`</sub> |  |
-| `SetLight` | Arguments: `id`, `r`, `g`, `b`, `radius`, `intensity` · Returns: `ok` | 2026.12.001 |
-| `SetLightOffset` | Arguments: `id`, `x`, `y`, `z` · Returns: `ok` | 2026.12.001 |
-| `SetLightPosition` | Arguments: `id`, `x`, `y`, `z` · Returns: `ok` | 2026.12.001 |
-| `SetLightSpot` | Arguments: `id`, `dx`, `dy`, `dz`, `coneDegrees` · Returns: `ok` | 2026.12.001 |
+| [`SetLight`](lua/globals-simulation.md#setlight) | Arguments: `id: number`, `r: number`, `g: number`, `b: number`, `radius: number`, `intensity: number` · Returns: `ok: boolean` | 2026.12.001 |
+| [`SetLightOffset`](lua/globals-simulation.md#setlightoffset) | Arguments: `id: number`, `x: number`, `y: number`, `z: number` · Returns: `ok: boolean` | 2026.12.001 |
+| [`SetLightPosition`](lua/globals-simulation.md#setlightposition) | Arguments: `id: number`, `x: number`, `y: number`, `z: number` · Returns: `ok: boolean` | 2026.12.001 |
+| [`SetLightSpot`](lua/globals-simulation.md#setlightspot) | Arguments: `id: number`, `dx: number`, `dy: number`, `dz: number`, `coneDegrees: number` · Returns: `ok: boolean` | 2026.12.001 |
 | `SetNavigatorPersonalPosMaxDistance` |  |  |
 | `SetPlayableRect` | Arguments: `minX: number`, `minZ: number`, `maxX: number`, `maxZ: number` |  |
 | `SetTerrainType` | Arguments: `x: number`, `z: number`, `type: TerrainType` |  |
@@ -852,6 +852,6 @@ Simulation: the game's rules: units, armies, AI. Mods that change gameplay call 
 | `UnitWeapon:SetTargetEntity` | UnitWeapon:SetTarget(entity)<br><sub>Arguments: `entity: Entity \| Unit`</sub> |  |
 | `UnitWeapon:SetTargetGround` | UnitWeapon:SetTarget(location)<br><sub>Arguments: `location: Vector`</sub> |  |
 | `UnitWeapon:SetTargetingPriorities` | Set the targeting priorities for the unit<br><sub>Arguments: `priorities: EntityCategory[]`</sub> |  |
-| `UnitWeapon:SetWeaponBusy` | Arguments: `busy` | next release |
+| [`UnitWeapon:SetWeaponBusy`](lua/UnitWeapon.md#unitweaponsetweaponbusy) | Arguments: `busy: boolean` | next release |
 | `UnitWeapon:TransferTarget` | Transfer target from 1 weapon to another<br><sub>Arguments: `otherWeapon: Weapon`</sub> |  |
 | `UnitWeapon:WeaponHasTarget` | Bool = UnitWeapon:HasTarget()<br><sub>Returns: `boolean`</sub> |  |

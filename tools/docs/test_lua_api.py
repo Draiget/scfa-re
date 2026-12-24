@@ -1,6 +1,7 @@
 """Tests for lua_api.py: reading the engine's Lua function registrations and writing the reference from them."""
 
 import unittest
+from types import MappingProxyType
 
 import lua_api
 
@@ -80,7 +81,8 @@ class Pages(unittest.TestCase):
         self.assertIn("1 of the engine's 2 Lua functions", text)
         self.assertIn("### `Sky_` functions", text)
         self.assertIn(
-            "| `Sky_Set` | Picks the sky, (with brackets, and a comma)<br><sub>Arguments: `name`, `a\\|b`</sub> "
+            "| [`Sky_Set`](lua/Sky.md#sky_set) | Picks the sky, (with brackets, and a comma)"
+            "<br><sub>Arguments: `name`, `a\\|b`</sub> "
             "| next release |",
             text,
         )
@@ -211,6 +213,60 @@ class Cells(unittest.TestCase):
     def test_a_help_that_is_no_call_stays_whole(self):
         self.assertEqual(lua_api.what(self.data("Go")), "Go")
         self.assertEqual(lua_api.what(self.data("net_Graph's level")), "net_Graph's level")
+
+
+class Details(unittest.TestCase):
+    NOTES = MappingProxyType(
+        {
+            "user||Go": {
+                "text": "Longer words.",
+                "arguments": [
+                    {"name": "id", "type": "number", "text": "which one"},
+                    {"name": "how", "type": "string", "optional": True},
+                ],
+                "returns": [{"type": "boolean", "text": "whether it went"}, {"type": "string", "name": "why"}],
+                "example": "local ok = Go(1)\n",
+                "example_text": "Goes.",
+                "warning": "Slow.",
+            },
+            "sim|Unit|Stop": {"changed": [{"since": "2026.12.004", "text": "Stops at once."}]},
+        }
+    )
+
+    def data(self):
+        made = [
+            {**entry("ok = Go(id) - goes there"), "function": "f", "file": "src/a.cpp"},
+            {**entry("Sky_Set(name)", "Sky_Set"), "function": "g", "file": "src/b.cpp"},
+            {**entry("Unit:Stop()", "Stop", "Unit", "sim"), "function": "h", "file": "src/c.cpp"},
+            {**entry("Unit:Walk()", "Walk", "Unit", "sim"), "function": "i", "file": "src/c.cpp"},
+        ]
+        return lua_api.build(made, {"sim|Unit|Stop", "sim|Unit|Walk"}, {}, None, {}, self.NOTES)
+
+    def test_the_notes_give_a_function_its_arguments_and_the_rest(self):
+        go = self.data()["functions"][0]
+        self.assertEqual((go["name"], go["signature"], go["arguments"][0]["type"]), ("Go", "notes", "number"))
+        self.assertEqual(lua_api.signature(go), "boolean, string Go( number id, [string how] )")
+        self.assertEqual(lua_api.signature(self.data()["functions"][2]), "Unit:Stop()")
+
+    def test_a_section_has_the_call_the_texts_the_lists_and_the_example(self):
+        text = "\n".join(lua_api.detail(self.data()["functions"][0]))
+        self.assertIn("## Go\n\n```lua\nboolean, string Go( number id, [string how] )\n```", text)
+        self.assertIn("*Interface · next release · [source](../../../src/a.cpp)*", text.replace("since ", ""))
+        self.assertIn("Goes there\n\nLonger words.\n\n> [!WARNING]\n> Slow.", text)
+        self.assertIn("**Arguments**\n\n1. `number` **id**: which one\n2. `string` **how** (optional)", text)
+        self.assertIn("**Returns**\n\n1. `boolean`: whether it went\n2. `string` **why**", text)
+        self.assertIn("**Example**\n\nGoes.\n\n```lua\nlocal ok = Go(1)\n```", text)
+
+    def test_added_and_changed_functions_get_pages_by_family_and_the_tables_link_them(self):
+        data = self.data()
+        pages = lua_api.render_details(data)
+        self.assertEqual(sorted(pages), ["Sky.md", "Unit.md", "globals-interface.md"])
+        self.assertIn("**Changed in 2026.12.004:** Stops at once.", pages["Unit.md"])
+        self.assertNotIn("Walk", pages["Unit.md"])
+        added = lua_api.render_added(data)
+        self.assertIn("| [`Go`](lua/globals-interface.md#go) | Goes there", added)
+        self.assertIn("| [`Unit:Stop`](lua/Unit.md#unitstop) | Stops at once. | 2026.12.004 |", added)
+        self.assertIn("| `Unit:Walk` |", lua_api.render_state(data, "sim"))
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ it lives in, its class, its help text and whether the original game has it or th
     lua_api.py render [--check]                docs/reference/data/lua-api.json and the pages made from it
     lua_api.py release <tag>                   the same, and <tag> becomes the "since" of each unreleased function
     lua_api.py signatures --engine <fa checkout>   docs/reference/data/lua-signatures.json from FAF's annotations
+    lua_api.py check                           added functions without types or notes, and notes for no function
 
 The engine registers a function with one `CScrLuaBinder name(set, "Name", &function, class, "group", "help")`. This
 reads those six values, following a named constant to its text. Which functions the original game has is the list
@@ -14,6 +15,12 @@ docs/reference/data/lua-original.json: a function that is not on it was added by
 A function's arguments and return values come from docs/reference/data/lua-signatures.json (FAF's annotated engine
 Lua, which has the names and types of the game's functions) and otherwise from the call form its help line starts
 with, such as `bool, why ScfaSave_Arm(path [, replacements]) - text`.
+
+docs/reference/data/lua-notes.json is kept by hand and adds what the source doesn't say: for a function, by its key
+`state|class|name`, any of `text` (a longer description), `arguments` and `returns` (each a list of {name, type,
+text, optional}), `example` (Lua) with `example_text`, `warning`, and `changed` (a list of {since, text}, for a
+function of the game this engine changed). Every added or changed function gets a section of its own under
+docs/reference/lua/.
 """
 
 from __future__ import annotations
@@ -32,6 +39,8 @@ DATA = os.path.join(ROOT, "docs", "reference", "data")
 ORIGINAL = os.path.join(DATA, "lua-original.json")
 API = os.path.join(DATA, "lua-api.json")
 SIGNATURES = os.path.join(DATA, "lua-signatures.json")
+NOTES = os.path.join(DATA, "lua-notes.json")
+DETAILS = "lua"  # the folder of the pages with a section for each added or changed function
 
 BINDER_RE = re.compile(r"\bCScrLuaBinder\s+\w+\s*[({]")
 STRING_RE = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
@@ -402,7 +411,9 @@ LEGEND = (
     "The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without "
     "the call it starts with. The small line under it has the arguments and what the function returns, with types "
     "where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help "
-    "line's call. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument."
+    "line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not "
+    "listed as an argument. The name of a function this engine added or changed leads to its own section: its call "
+    "with types, each argument and return value, and an example where one is written."
 )
 MADE = "<!-- Made by tools/docs/lua_api.py from the source and data/lua-api.json: run its `render`, don't edit. -->"
 
@@ -414,7 +425,21 @@ def load(path, default):
         return json.load(handle)
 
 
-def build(functions, original, known, release=None, signatures=None):
+def with_notes(made, note):
+    """A function's data with what the hand-kept notes say about it."""
+    for name in ("arguments", "returns"):
+        if name in note:
+            made[name] = note[name]
+            made["signature"] = "notes"
+    made.setdefault("arguments", [])
+    made.setdefault("returns", [])
+    for name in ("text", "example", "example_text", "warning", "changed"):
+        if note.get(name):
+            made[name] = note[name]
+    return made
+
+
+def build(functions, original, known, release=None, signatures=None, notes=None):
     """The reference data: each function with where it comes from. `original` is the set of keys the game had before
     this engine, `known` the {key: since} of the data written last time; a function new since then is unreleased,
     and `release` names the version that ships everything unreleased. `signatures` is FAF's {key: signature}."""
@@ -434,13 +459,16 @@ def build(functions, original, known, release=None, signatures=None):
                 signature["returns"],
                 signature["from"],
             )
+        if notes and key(entry) in notes:
+            made = with_notes(made, notes[key(entry)])
         made["file"] = entry["file"]
         listed.append(made)
     return {
         "about": "Every Lua function the engine registers. origin: 'game' = the 2007 game or FAF's patches to it, "
         "'scfa-re' = added by this engine, with the release it first shipped in. arguments and returns: names and "
         "types where known; signature says where from, 'faf' = FAF's annotated engine Lua (lua-signatures.json), "
-        "'help' = the call the help line starts with. Made by tools/docs/lua_api.py.",
+        "'help' = the call the help line starts with, 'notes' = lua-notes.json, which also gives text, example, "
+        "warning and changed. Made by tools/docs/lua_api.py.",
         "functions": listed,
     }
 
@@ -474,8 +502,10 @@ def family_title(name):
     return "`%s` functions" % name if name.endswith("_") else (name or "Global functions")
 
 
-def call(entry):
-    return "`%s%s`" % (entry["class"] + ":" if entry["class"] else "", entry["name"])
+def call(entry, links=None):
+    """A function's name for a table, linked to its own section when it has one."""
+    name = "`%s`" % title(entry)
+    return "[%s](%s/%s)" % (name, DETAILS, links[key(entry)]) if links and key(entry) in links else name
 
 
 def code(text):
@@ -484,7 +514,12 @@ def code(text):
 
 
 # What follows an argument's name on a page, by (optional, may be nil).
-NOTES = {(False, False): "", (True, False): " (optional)", (False, True): " (or nil)", (True, True): " (optional)"}
+NOTES_AFTER = {
+    (False, False): "",
+    (True, False): " (optional)",
+    (False, True): " (or nil)",
+    (True, True): " (optional)",
+}
 
 
 def named(item):
@@ -505,7 +540,8 @@ def facts(entry):
         parts.append(
             "Arguments: "
             + ", ".join(
-                named(item) + NOTES[bool(item.get("optional")), bool(item.get("or_nil"))] for item in entry["arguments"]
+                named(item) + NOTES_AFTER[bool(item.get("optional")), bool(item.get("or_nil"))]
+                for item in entry["arguments"]
             )
         )
     if entry["returns"]:
@@ -526,6 +562,139 @@ def what(entry):
     return text or line or ("Takes no arguments" if found else "")
 
 
+def detailed(entry):
+    """Whether a function has a section of its own: one this engine added, or one of the game's that it changed."""
+    return entry["origin"] == "scfa-re" or bool(entry.get("changed"))
+
+
+def detail_file(entry):
+    """The page under docs/reference/lua/ that holds a function's section."""
+    name = family(entry).rstrip("_") or "globals-%s" % STATE_TITLES[entry["state"]][0].lower()
+    return name + ".md"
+
+
+def title(entry):
+    return "%s%s" % (entry["class"] + ":" if entry["class"] else "", entry["name"])
+
+
+def anchors(entries):
+    """{key: `file#anchor`} of every function with a section, as GitHub names the headings."""
+    found, seen = {}, {}
+    for entry in sorted(entries, key=lambda e: (detail_file(e), e["name"].lower(), e["state"])):
+        if detailed(entry):
+            page = detail_file(entry)
+            anchor = re.sub(r"[^\w\- ]", "", title(entry).lower()).replace(" ", "-")
+            count = seen.get((page, anchor), 0)
+            seen[page, anchor] = count + 1
+            found[key(entry)] = "%s#%s" % (page, anchor if count == 0 else "%s-%d" % (anchor, count))
+    return found
+
+
+def typed(item):
+    """An argument or return value as a signature shows it: the type, then the name."""
+    if "fields" in item:
+        return "{%s}" % ", ".join("%s=" % field for field in item["fields"])
+    words = " ".join(word for word in (item.get("type"), item.get("name")) if word)
+    return "[%s]" % words if item.get("optional") else words
+
+
+def signature(entry):
+    """A function's call: what it returns, its name, and each argument with its type; a long one on several lines."""
+    returns = ", ".join(item.get("type") or item.get("name", "") for item in entry.get("returns", []))
+    parts = [typed(item) for item in entry.get("arguments", [])]
+    head = "%s%s(" % (returns + " " if returns else "", title(entry))
+    made = "%s%s)" % (head, " %s " % ", ".join(parts) if parts else "")
+    if len(made) > 100:  # one argument on a line
+        made = "%s\n%s\n)" % (head, ",\n".join("    " + part for part in parts))
+    return made
+
+
+def listed(items):
+    """Arguments or return values as a numbered list, each with its type, name and what the notes say."""
+    lines = []
+    for at, item in enumerate(items, 1):
+        if "fields" in item:
+            head = "`table` **%s** with the fields %s" % (item["name"], ", ".join("`%s`" % f for f in item["fields"]))
+        else:
+            head = " ".join(
+                part
+                for part in (
+                    "`%s`" % item["type"] if item.get("type") else "",
+                    "**%s**" % item["name"] if item.get("name") else "",
+                )
+                if part
+            )
+        head += NOTES_AFTER[bool(item.get("optional")), bool(item.get("or_nil"))]
+        lines.append("%d. %s%s" % (at, head, ": " + item["text"] if item.get("text") else ""))
+    return lines
+
+
+def detail(entry):
+    """The section of one function: its call, where it is from, what it does, arguments, return values, example."""
+    found = help_signature(entry)
+    text = (found["text"] if found else entry["help"]).strip()
+    if re.match(r"[a-z]+(?![\w(.])", text):
+        text = text[0].upper() + text[1:]
+    state = STATE_TITLES[entry["state"]][0]
+    since = "since %s" % entry["since"] if entry.get("since") else "in the original game"
+    lines = [
+        "## %s" % title(entry),
+        "",
+        "```lua",
+        signature(entry),
+        "```",
+        "",
+        "*%s · %s · [source](../../../%s)*" % (state, since, entry["file"]),
+        "",
+    ]
+    for part in (text, entry.get("text")):
+        if part:
+            lines += [part, ""]
+    for change in entry.get("changed", []):
+        lines += ["**Changed in %s:** %s" % (change["since"], change["text"]), ""]
+    if entry.get("warning"):
+        lines += ["> [!WARNING]", "> " + entry["warning"], ""]
+    if entry.get("arguments"):
+        lines += ["**Arguments**", "", *listed(entry["arguments"]), ""]
+    if entry.get("returns"):
+        lines += ["**Returns**", "", *listed(entry["returns"]), ""]
+    if entry.get("example"):
+        lines += ["**Example**", ""]
+        if entry.get("example_text"):
+            lines += [entry["example_text"], ""]
+        lines += ["```lua", entry["example"].rstrip("\n"), "```", ""]
+    return lines
+
+
+def render_details(data):
+    """{file name: text} of the pages under docs/reference/lua/, one for each family of functions with a section."""
+    groups = {}
+    for entry in data["functions"]:
+        if detailed(entry):
+            groups.setdefault(detail_file(entry), []).append(entry)
+    made = {}
+    for name, entries in sorted(groups.items()):
+        first = entries[0]
+        heading = (
+            family_title(family(first))
+            if family(first)
+            else "Global functions (%s)" % STATE_TITLES[first["state"]][0].lower()
+        )
+        lines = [
+            MADE,
+            "",
+            "# Lua: %s" % heading,
+            "",
+            "%d function%s this engine adds or changes. [All of them](../%s) · [the reference](../README.md)"
+            % (len(entries), "" if len(entries) == 1 else "s", ADDED_PAGE),
+            "",
+        ]
+        for entry in sorted(entries, key=lambda e: (e["name"].lower(), e["state"])):
+            lines += detail(entry)
+        made[name] = "\n".join(lines)
+    return made
+
+
 def grouped(entries):
     """[(family, entries)], global functions first, then families by name."""
     groups = {}
@@ -536,6 +705,8 @@ def grouped(entries):
 
 def render_added(data):
     added = [entry for entry in data["functions"] if entry["origin"] == "scfa-re"]
+    links = anchors(data["functions"])
+    changed = [entry for entry in data["functions"] if entry["origin"] != "scfa-re" and entry.get("changed")]
     lines = [
         MADE,
         "",
@@ -569,30 +740,42 @@ def render_added(data):
         for name, entries in grouped(mine):
             lines += ["### " + family_title(name), "", "| Function | What it does | Since |", "|---|---|---|"]
             lines += [
-                "| %s | %s | %s |" % (call(entry), what(entry), entry["since"])
+                "| %s | %s | %s |" % (call(entry, links), what(entry), entry["since"])
                 for entry in sorted(entries, key=lambda e: e["name"].lower())
             ]
             lines.append("")
+    if changed:
+        lines += [
+            "## Functions of the game that this engine changed (%d)" % len(changed),
+            "",
+            "| Function | What changed | Since |",
+            "|---|---|---|",
+        ]
+        for entry in sorted(changed, key=lambda e: title(e).lower()):
+            for change in entry["changed"]:
+                lines.append("| %s | %s | %s |" % (call(entry, links), cell(change["text"]), change["since"]))
+        lines.append("")
     return "\n".join(lines)
 
 
 def render_state(data, state):
     mine = [entry for entry in data["functions"] if entry["state"] == state]
+    links = anchors(data["functions"])
     added = sum(1 for entry in mine if entry["origin"] == "scfa-re")
-    title, about = STATE_TITLES[state]
+    name_of_state, about = STATE_TITLES[state]
     lines = [
         MADE,
         "",
-        "# Lua functions: %s" % title.lower(),
+        "# Lua functions: %s" % name_of_state.lower(),
         "",
         "%s: %s %d functions, %d of them added by this engine ([only those](%s)). %s"
-        % (title, about, len(mine), added, ADDED_PAGE, LEGEND),
+        % (name_of_state, about, len(mine), added, ADDED_PAGE, LEGEND),
         "",
     ]
     for name, entries in grouped(mine):
         lines += ["## " + family_title(name), "", "| Function | Help | Added |", "|---|---|---|"]
         lines += [
-            "| %s | %s | %s |" % (call(entry), what(entry), entry.get("since", ""))
+            "| %s | %s | %s |" % (call(entry, links), what(entry), entry.get("since", ""))
             for entry in sorted(entries, key=lambda e: e["name"].lower())
         ]
         lines.append("")
@@ -603,6 +786,8 @@ def pages(data):
     """{path: text} of every page the data makes, the data file among them."""
     made = {API: json.dumps(data, indent=1, ensure_ascii=False) + "\n"}
     made[os.path.join(REFERENCE, ADDED_PAGE)] = render_added(data)
+    for name, text in render_details(data).items():
+        made[os.path.join(REFERENCE, DETAILS, name)] = text
     for state, name in PAGES.items():
         if any(entry["state"] == state for entry in data["functions"]):
             made[os.path.join(REFERENCE, name)] = render_state(data, state)
@@ -617,8 +802,17 @@ def render(check, release=None, files=None):
     original = set(load(ORIGINAL, {"functions": []})["functions"])
     known = {key(entry): entry["since"] for entry in load(API, {"functions": []})["functions"] if "since" in entry}
     signatures = load(SIGNATURES, {"signatures": {}})["signatures"]
+    notes = load(NOTES, {"functions": {}})["functions"]
     stale = []
-    for path, text in pages(build(functions, original, known, release, signatures)).items():
+    made = pages(build(functions, original, known, release, signatures, notes))
+    folder = os.path.join(REFERENCE, DETAILS)
+    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        path = os.path.join(folder, name)
+        if name.endswith(".md") and path not in made:  # a page of functions that are gone
+            stale.append(os.path.relpath(path, ROOT).replace("\\", "/"))
+            if not check:
+                os.remove(path)
+    for path, text in made.items():
         current = None
         if os.path.isfile(path):
             with open(path, encoding="utf-8") as handle:  # as text: a Windows checkout may hold its own line ends
@@ -635,6 +829,35 @@ def render(check, release=None, files=None):
         return 1
     print("%d Lua reference files %s" % (len(stale), "to write" if check else "written"))
     return 0
+
+
+def check():
+    """What the reference still lacks: added functions with an argument of unknown type, and notes for no function."""
+    functions, _ = extract(checkout_sources(ROOT))
+    notes = load(NOTES, {"functions": {}})["functions"]
+    data = build(
+        functions,
+        set(load(ORIGINAL, {"functions": []})["functions"]),
+        {},
+        None,
+        load(SIGNATURES, {"signatures": {}})["signatures"],
+        notes,
+    )
+    keys = {key(entry) for entry in data["functions"]}
+    stale = sorted(name for name in notes if name not in keys)
+    for name in stale:
+        print("lua-notes.json has %s, which the engine does not register" % name)
+    added = [entry for entry in data["functions"] if entry["origin"] == "scfa-re"]
+    untyped = [e for e in added if any("type" not in item and "fields" not in item for item in e.get("arguments", []))]
+    plain = [e for e in added if any("text" not in item for item in [*e.get("arguments", []), *e.get("returns", [])])]
+    for entry in untyped:
+        names = ", ".join(item.get("name", "?") for item in entry["arguments"] if "type" not in item)
+        print("%s (%s): no type for %s" % (title(entry), entry["file"], names))
+    print(
+        "%d added functions: %d with an argument of unknown type, %d with an argument or return value not described, "
+        "%d with an example" % (len(added), len(untyped), len(plain), sum(1 for e in added if e.get("example")))
+    )
+    return 1 if stale else 0
 
 
 def write_signatures(folder):
@@ -675,7 +898,10 @@ def main(argv=None):
     releasing.add_argument("tag")
     signing = commands.add_parser("signatures")
     signing.add_argument("--engine", required=True, help="a checkout of FAForever/fa, or its engine folder")
+    commands.add_parser("check")
     options = parser.parse_args(argv)
+    if options.command == "check":
+        return check()
     if options.command == "signatures":
         return write_signatures(options.engine)
     if options.command == "render":
