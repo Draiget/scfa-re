@@ -819,6 +819,18 @@
   },
   {
    "names": [
+    "sim_SteeringSleep"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_TaskSleep`: the steering task of a unit with nowhere to go (no path, waypoint, push, collision, stun or immobile state) leaves its stage's walk as well, until one of these changes. Its runs would write nothing. `sim_TaskSleepCheck` also checks it. A unit already asleep when `ren_Steering` goes on draws no line until it is woken; `sim_TaskSleep 0` brings them all back"
+  },
+  {
+   "names": [
     "sim_TaskSleepCheck"
    ],
    "kind": "console variable",

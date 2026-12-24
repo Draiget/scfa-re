@@ -897,8 +897,12 @@ set_target_properties(scfa_path_reached_nodes_tests PROPERTIES FOLDER "Tests/Sim
 add_test(NAME path_reached_nodes COMMAND scfa_path_reached_nodes_tests)
 set_tests_properties(path_reached_nodes PROPERTIES TIMEOUT 60 LABELS "Sim")
 
-# Same-walk retries for attached entities: a parked parent ends the child's retries at once (issue #672).
-add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/TaskStageTests.cpp")
+# Same-walk retries for attached entities: a parked parent ends the child's retries at once (issue #672). Sleeping
+# tasks, and what wakes an idle steering (sim_SteeringSleep).
+add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/sim/SteeringSleepTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/TaskStageTests.cpp"
+)
 target_link_libraries(scfa_task_stage_tests PRIVATE scfa_sim gtest_main)
 set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME task_stage COMMAND scfa_task_stage_tests)
