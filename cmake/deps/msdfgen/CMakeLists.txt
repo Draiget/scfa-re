@@ -4,11 +4,7 @@
 # command line tool, the file writers or SVG and PNG support. SCFA_MSDFGEN_DIR, as a variable or in
 # the environment, is for a tree that can't write to its dependencies folder.
 
-if(DEFINED ENV{SCFA_MSDFGEN_DIR})
-  set(SCFA_MSDFGEN_DIR "$ENV{SCFA_MSDFGEN_DIR}" CACHE PATH "Where the msdfgen release is unpacked")
-else()
-  set(SCFA_MSDFGEN_DIR "${SCFA_DEPENDENCIES_DIR}/msdfgen" CACHE PATH "Where the msdfgen release is unpacked")
-endif()
+scfa_library_folder(SCFA_MSDFGEN_DIR _scfa_ours msdfgen SCFA_MSDFGEN_DIR)
 if(NOT EXISTS "${SCFA_MSDFGEN_DIR}/msdfgen.h")
   message(FATAL_ERROR "Dependencies: msdfgen not found in ${SCFA_MSDFGEN_DIR}")
 endif()

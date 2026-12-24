@@ -5,11 +5,7 @@
 # SCFA_FREETYPE_DIR, as a variable or in the environment, is for a tree that can't write to its
 # dependencies folder.
 
-if(DEFINED ENV{SCFA_FREETYPE_DIR})
-  set(SCFA_FREETYPE_DIR "$ENV{SCFA_FREETYPE_DIR}" CACHE PATH "Where the FreeType release is unpacked")
-else()
-  set(SCFA_FREETYPE_DIR "${SCFA_DEPENDENCIES_DIR}/freetype" CACHE PATH "Where the FreeType release is unpacked")
-endif()
+scfa_library_folder(SCFA_FREETYPE_DIR _scfa_ours freetype SCFA_FREETYPE_DIR)
 if(NOT EXISTS "${SCFA_FREETYPE_DIR}/include/ft2build.h")
   message(FATAL_ERROR "Dependencies: FreeType not found in ${SCFA_FREETYPE_DIR}")
 endif()

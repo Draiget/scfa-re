@@ -7,11 +7,7 @@
 # Not optional: scfa_sim_math_tests links gtest and is part of every build (tests/CMakeLists.txt,
 # cmake/ScfaPosix.cmake), so a missing tree stops the configure here instead of the link later.
 
-if(DEFINED ENV{SCFA_GTEST_DIR})
-  set(SCFA_GTEST_DIR "$ENV{SCFA_GTEST_DIR}" CACHE PATH "Where the GoogleTest release is unpacked")
-else()
-  set(SCFA_GTEST_DIR "${SCFA_DEPENDENCIES_DIR}/googletest" CACHE PATH "Where the GoogleTest release is unpacked")
-endif()
+scfa_library_folder(SCFA_GTEST_DIR _scfa_ours googletest SCFA_GTEST_DIR)
 if(NOT EXISTS "${SCFA_GTEST_DIR}/CMakeLists.txt")
   message(FATAL_ERROR "Dependencies: googletest not found in ${SCFA_GTEST_DIR}")
 endif()
