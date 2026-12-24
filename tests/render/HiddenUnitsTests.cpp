@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <random>
 #include <vector>
 
@@ -158,6 +159,24 @@ TEST(
   EXPECT_TRUE(MayBeHidden(ground, tank, {32.0f, 30.0f, 64.0f})); // and before it, from the other side
   EXPECT_FALSE(MayBeHidden(ground, {31.0f, 60.0f, 31.0f, 33.0f, 61.0f, 33.0f}, {32.0f, 70.0f, 64.0f})); // a plane
   EXPECT_TRUE(MayBeHidden(ground, tank, {32.0f, 9.0f, 64.0f}));                                         // no guess
+}
+
+// A box or an eye whose place is no number, or far off the map, ends the search at once, and the pass runs.
+TEST(
+  HiddenUnits,
+  AUnitWithoutAPlaceIsNoGuess
+)
+{
+  const Ground ground;
+  const Eye eye{32.0f, 50.0f, 0.0f};
+  const float none = std::numeric_limits<float>::quiet_NaN();
+  for (const float bad : {none, std::numeric_limits<float>::infinity(), 1.0e9f}) {
+    EXPECT_TRUE(MayBeHidden(ground, {bad, 9.8f, 31.0f, bad, 11.0f, 33.0f}, eye)) << bad;
+    EXPECT_TRUE(MayBeHidden(ground, {31.0f, 9.8f, 31.0f, bad, 11.0f, 33.0f}, eye)) << bad;
+    EXPECT_TRUE(MayBeHidden(ground, {31.0f, 9.8f, 31.0f, 33.0f, 11.0f, bad}, eye)) << bad;
+    EXPECT_TRUE(MayBeHidden(ground, {31.0f, 9.8f, 31.0f, 33.0f, 11.0f, 33.0f}, {bad, 50.0f, 0.0f})) << bad;
+    EXPECT_TRUE(MayBeHidden(ground, {31.0f, 9.8f, 31.0f, 33.0f, 11.0f, 33.0f}, {32.0f, bad, 0.0f})) << bad;
+  }
 }
 
 // A gentle slope is no hill, however the unit stands on it.

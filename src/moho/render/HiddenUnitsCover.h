@@ -45,8 +45,10 @@ namespace moho
     const float reachY = reach(eyeY, box.lowY, box.highY);
     const float reachZ = reach(eyeZ, box.lowZ, box.highZ);
     const float farthest = std::sqrt(reachX * reachX + reachY * reachY + reachZ * reachZ);
-    if (!(farthest > 0.0f)) {
-      return true; // numbers that are none: no guess
+    // Numbers that are none, or a place far off every map, for which the halving below would not end: no guess.
+    const bool isBox = box.lowX <= box.highX && box.lowY <= box.highY && box.lowZ <= box.highZ;
+    if (!isBox || !(farthest > 0.0f && farthest < 1.0e6f)) {
+      return true;
     }
     const auto towards = [](const float point, const float eye, const float way) {
       return point + way * (eye - point);
