@@ -97,3 +97,11 @@ scfa_setting(sqrt-call compile "sqrt stays a call under the x87 control word of 
   LINUX "-- as Windows x64"
   MACOS "-- as Windows x64"
   ANDROID "-- as Windows x64")
+
+# Without symbols, debug lines and a build id, equal code gives an equal program. .github/workflows/x87-reference.yml
+# compares the program with the base's, to skip the full check after a comment or a rename.
+scfa_setting(x87-digest link "equal code gives an equal program that compares the software x87" FOR x87-digest
+  WINDOWS "-- the workflow compares the build for Android"
+  LINUX "-- the workflow compares the build for Android"
+  MACOS "-- the workflow compares the build for Android"
+  ANDROID -Wl,--strip-all -Wl,--build-id=none)

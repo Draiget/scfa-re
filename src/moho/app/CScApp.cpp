@@ -1347,9 +1347,6 @@ bool CScApp::Init()
   initialized = 0;
   isMinimized = 0;
 
-  // Note the sense: the argument is the *presence* of "/sse2", so a default
-  // launch passes false and the SSE2 lane starts disabled.
-  (void)SetSse2Mode(moho::CFG_GetArgOption("/sse2", 0, nullptr) ? 1 : 0);
   // Added in our engine implementation: the same C runtime math results on every processor
   // (platform/FpControl.h).
   platform::UseBaselineCrtMath();

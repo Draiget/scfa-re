@@ -366,7 +366,7 @@ namespace
       "<ms>               one beat per this many ms, as a live game plays (100 is speed 0); time a late\n              "
       "              beat loses is not made up, and the run prints how much was lost\n  --timeout <minutes>       give "
       "up after this long (default 180)\n  --label <text>            prefix for every printed line\n  engine flags as "
-      "in the game: /log <file>, /synclog <dir>, /simworkers <n>,\n  /con <name=value;...>, /prefs <file>, /sse2, "
+      "in the game: /log <file>, /synclog <dir>, /simworkers <n>,\n  /con <name=value;...>, /prefs <file>, "
       "/noversioncheck"
     );
   }
@@ -813,7 +813,6 @@ int HEADLESS_Main(
   moho::PLAT_Init();
 
   // `CScApp::Init`, without the splash, fonts, UI manager and device.
-  (void)SetSse2Mode(moho::CFG_GetArgOption("/sse2", 0, nullptr) ? 1 : 0);
   platform::UseBaselineCrtMath(); // the same C runtime math results on every processor
   ReplayApp app;
   if (!app.Init()) {

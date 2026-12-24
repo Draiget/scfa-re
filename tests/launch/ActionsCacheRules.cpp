@@ -283,7 +283,10 @@ namespace
       if (!file.starts_with(".github/workflows/")) {
         continue;
       }
-      static const std::regex configures(R"(\bcmake --preset )");
+      // By itself, or by the command, whose lint and whose check of files configure nothing.
+      static const std::regex configures(
+        R"(\bcmake --preset |\bscfa (build|test|check (?!script-lint|check-files|--)))"
+      );
       if (!std::regex_search(text, configures)) {
         continue;
       }
