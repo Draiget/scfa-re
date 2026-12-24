@@ -190,9 +190,14 @@ float WeatherSnowSurface(float2 xz, float near, float grainScale, out float lump
     return WeatherSnowSurfaceD(xz, near, grainScale, lumps, unusedSlope);
 }
 
+// How far above the water the bank stays bare at most, world units.
+static const float WeatherSnowShoreBand = 1.2;
+
 // How much of the ground at p (x, height, z) with normal n lies under snow, for a snow amount (0..1); `ramp` is how
 // wide the edge on a slope is, `drift` the slow drift there (0..1). Slopes lose it first; on level ground it thins in
-// patches from the first moment it melts (and gathers in them as it falls), sunlit ground before shade.
+// patches from the first moment it melts (and gathers in them as it falls), sunlit ground before shade. The bank
+// just above the water is wet and stays bare, breaking up in the same patches, so the snow does not end at the
+// waterline as a white wall.
 float WeatherSnowCover(float3 p, float3 n, float sunlit, float amount, float ramp, out float drift, out float fringe)
 {
     // Gradient noise, each octave turned against the map's grid, so melting leaves round patches and not cells.
@@ -202,7 +207,8 @@ float WeatherSnowCover(float3 p, float3 n, float sunlit, float amount, float ram
     float melt = 1.0 - amount;
     float edge = lerp(1.12, 0.5, amount) + (drift - 0.5) * 0.18;
     float slopeRaw = (n.y - edge) / ramp;
-    float patchRaw = (drift * 0.85 + 0.3 - melt * 1.15 - sunlit * 0.12 * melt) / 0.2;
+    float shore = saturate(1.0 - (p.y - WaterElevation - 0.05) / WeatherSnowShoreBand);
+    float patchRaw = (drift * 0.85 + 0.3 - melt * 1.15 - sunlit * 0.12 * melt - shore * 1.3) / 0.2;
     float above = step(WaterElevation + 0.05, p.y);
     float cover = saturate(slopeRaw) * saturate(patchRaw) * above;
     // Bare ground just outside the edge: 1 at the edge, 0 a short way out.

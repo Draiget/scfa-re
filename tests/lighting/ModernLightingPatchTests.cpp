@@ -559,3 +559,19 @@ TEST(
   // Only patches the tessellation's reach may touch; the rest must stay bit for bit on the ground.
   EXPECT_NE(source.find("return (nearest - longest < TerrainTessFadeEnd) ? 1.0 : 0.0;"), std::string_view::npos);
 }
+
+// The bank just above the water stays bare, in the ground's snow pass and in the pass that paints snow where that
+// one does not reach, by the same band and weight, so the two agree along a shore.
+TEST(
+  WeatherSnowFits,
+  LeavesTheBankAboveTheWaterBare
+)
+{
+  const std::string_view snow(moho::kWeatherSnowSource);
+  EXPECT_NE(snow.find("static const float WeatherSnowShoreBand = 1.2;"), std::string_view::npos);
+  EXPECT_NE(snow.find("(p.y - WaterElevation - 0.05) / WeatherSnowShoreBand"), std::string_view::npos);
+  EXPECT_NE(snow.find("- shore * 1.3) / 0.2"), std::string_view::npos);
+  const std::string_view surface(moho::kWeatherShaderSource);
+  EXPECT_NE(surface.find("(p.y - Box.x - 0.05) / 1.2) * (1.0 - onUnit)"), std::string_view::npos);
+  EXPECT_NE(surface.find("- shore * 1.3) / 0.2"), std::string_view::npos);
+}
