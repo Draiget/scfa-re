@@ -3,6 +3,9 @@
 #pragma once
 
 #include <memory>
+#include <vector>
+
+#include "moho/render/HiddenUnitsCover.h"
 
 namespace scfa::gal
 {
@@ -47,7 +50,17 @@ namespace moho
     void ReleaseTargets();
 
   private:
+    // Which units of a view are asked next whether the ground hides them.
+    struct ViewRound
+    {
+      int head;
+      int x;
+      int y;
+      HiddenUnitsRound round;
+    };
+
     [[nodiscard]] bool EnsureTargets(int width, int height);
+    [[nodiscard]] HiddenUnitsRound& RoundOf(int head, int x, int y);
 
     scfa::gal::Device* mDevice = nullptr;
     bool mSupported = false;
@@ -56,5 +69,6 @@ namespace moho
     std::shared_ptr<CD3DDepthStencil> mDepth;     // the depth that pass tests against
     int mWidth = 0;
     int mHeight = 0;
+    std::vector<ViewRound> mRounds;
   };
 } // namespace moho

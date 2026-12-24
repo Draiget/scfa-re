@@ -1169,6 +1169,11 @@ namespace moho
       if (unit == nullptr) {
         continue;
       }
+      // Added in our engine implementation (`ui_QueueOverDying`): what waits on this client comes after what the
+      // simulation has.
+      if (unit->DropLastHeldOrder()) {
+        continue;
+      }
 
       UserCommandQueue* const manager = unit->GetCommandQueue();
       UserCommandIssueHelper* const lastHelper = GetUserUnitManagerLastQueuedHelper(manager);
@@ -1813,8 +1818,8 @@ namespace moho
 
     /**
      * Hands the pending script command to `/lua/user/UserScriptCommand.lua:VerifyScriptCommand` and, when the script
-     * sets `UserValidated`, re-issues it to exactly the units the script listed in `AuthorizedUnits`. Factories alone
-     * get their rally point from an attack-move (`RouteScriptOrder`).
+     * sets `UserValidated`, re-issues it to exactly the units the script listed in `AuthorizedUnits`. An attack-move of
+     * factories alone is their rally point, and one that has to wait is the real order (`RouteScriptOrder`).
      */
     void IssueScriptCommandForDrag(
       WeakSet<UserEntity>& selection,
@@ -1851,8 +1856,23 @@ namespace moho
       const auto isRallyFactory = [&](const UserUnit* const unit) {
         return unit != nullptr && unit->IsInCategory(structureCategory) && unit->IsInCategory(rallyPointCategory);
       };
+      // Without Shift the order takes the place of what a unit holds.
+      const auto holdsOrders = [&](const UserUnit* const unit) {
+        return !clearQueue && unit != nullptr && unit->HoldsOrders();
+      };
       const auto issueRallyPoint = [&](const scfa::fastvector<UserUnit*>& factories) {
         IssueRallyPoint(factories, EUnitCommandType::UNITCOMMAND_AggressiveMove, dragWorldPos, clearQueue);
+      };
+      const auto issueAttackMove = [&](const scfa::fastvector<UserUnit*>& units) {
+        scfa::fastvector<UserUnit*> mobileUnits{};
+        for (UserUnit* const unit : units) {
+          if (unit != nullptr && !unit->IsInCategory(structureCategory)) {
+            mobileUnits.push_back(unit);
+          }
+        }
+        SSTICommandIssueData attackMove(EUnitCommandType::UNITCOMMAND_AggressiveMove);
+        SetGroundTarget(attackMove, dragWorldPos);
+        ISSUE_Command(mobileUnits, attackMove, clearQueue);
       };
       const auto issueScript = [&](const scfa::fastvector<UserUnit*>& units) {
         verifyResult.SetNil("AuthorizedUnits");
@@ -1861,7 +1881,13 @@ namespace moho
 
       const LuaPlus::LuaObject taskName = verifyResult["TaskName"];
       RouteScriptOrder(
-        taskName.IsString() ? taskName.GetString() : "", authorizedUnits, isRallyFactory, issueRallyPoint, issueScript
+        taskName.IsString() ? taskName.GetString() : "",
+        authorizedUnits,
+        isRallyFactory,
+        holdsOrders,
+        issueRallyPoint,
+        issueAttackMove,
+        issueScript
       );
     }
 

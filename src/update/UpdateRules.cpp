@@ -197,4 +197,23 @@ namespace moho
     }
     return fafSwitch;
   }
+
+  bool FafClientMayBeSignedIn(
+    const bool legacyLaunchAllowed,
+    const std::vector<std::string>& args
+  )
+  {
+    if (std::ranges::any_of(args, [](const std::string& arg) {
+      return Lower(arg) == kBesideFafClientArg;
+    })) {
+      return true;
+    }
+    if (!StartedByFafClient(legacyLaunchAllowed, args)) {
+      return false;
+    }
+    return legacyLaunchAllowed || std::ranges::any_of(args, [](const std::string& arg) {
+      const std::string name = Lower(arg);
+      return name == "/replay" || name == "/map";
+    });
+  }
 } // namespace moho

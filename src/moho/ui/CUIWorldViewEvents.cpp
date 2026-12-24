@@ -3031,6 +3031,44 @@ static void ApplyDragFormationAndDispatchLeftCommand(
 }
 
 /**
+ * Added in our engine implementation (issue #480): the click's order without its mouse, as its press and release give
+ * it with no drag between them. The cursor is one over the ground at the place.
+ */
+void moho::UI_OrderAt(
+  const float x,
+  const float y,
+  const float z,
+  const bool append
+)
+{
+  CWldSession* const session = WLD_GetActiveSession();
+  if (session == nullptr || session->GetSelection().Size() == 0) {
+    return;
+  }
+  MouseInfo cursor;
+  cursor.mHitValid = 1;
+  cursor.mMouseWorldPos = math::Vector3f(x, y, z);
+  cursor.mIsDragger = -1;
+  const int modifiers = append ? MEM_Shift : 0;
+  UICommandModeData mode{};
+  UI_GetCommandMode(mode);
+  CommandModeData command{};
+  if (mode.mMode == "order") {
+    (void)session->GetLeftMouseButtonAction(&command, &cursor, modifiers);
+  } else {
+    (void)func_GetRightMouseButtonAction(&command, &cursor, modifiers, session);
+  }
+  if (command.mMode != COMMOD_Order) {
+    return;
+  }
+  WeakSet<UserUnit> formationUnits;
+  session->GetSelectionUnits(formationUnits);
+  session->mCurFormation->ProcessMouse(&formationUnits, true, cursor.mMouseWorldPos, append);
+  command.HandleEvent(*session, false);
+  ClearPendingDragFormation(*session);
+}
+
+/**
  * see the declaration.
  */
 bool moho::CUIWorldView::HandleEvent(

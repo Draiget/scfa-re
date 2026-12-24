@@ -311,10 +311,10 @@ do
     end
 end
 
--- Queue over reclaim (ui_QueueOverReclaim): client-only placement check, off unless the player turns it on.
+-- Queue over reclaim and over dying structures (ui_QueueOverReclaim, ui_QueueOverDying): client-only placement checks,
+-- off unless the player turns them on.
 do
-    local command = 'ui_QueueOverReclaim'
-    local function Supported()
+    local function Supported(command)
         local kind = type(ConTextMatches)
         if kind ~= 'function' and kind ~= 'cfunction' then
             return false
@@ -331,22 +331,19 @@ do
         return false
     end
 
-    local gameplay = options and options.gameplay
-    if Supported() and gameplay and gameplay.items and not HasOptionKey(gameplay.items, 'queue_over_reclaim') then
-        local entry = {
-            title = "Queue Over Reclaim",
-            key = 'queue_over_reclaim',
+    local function Toggle(command, key, title, tip)
+        return {
+            title = title,
+            key = key,
             type = 'toggle',
             default = 0,
-            tip = "Allow placing a building over a structure that one of your queued reclaim orders targets, "
-                .. "to replace a misplaced factory, a power generator or an extractor."
-                .. " Only in games where every player runs this engine.",
+            tip = tip,
             set = function(key, value, startup)
                 -- A missing or malformed preference takes the default (off).
                 if value ~= 1 then
                     value = 0
                 end
-                ConExecute("ui_QueueOverReclaim " .. tostring(value))
+                ConExecute(command .. " " .. tostring(value))
             end,
             custom = {
                 states = {
@@ -355,6 +352,23 @@ do
                 },
             },
         }
+    end
+
+    local gameplay = options and options.gameplay
+    if gameplay and gameplay.items then
+        local entries = {}
+        if Supported('ui_QueueOverReclaim') and not HasOptionKey(gameplay.items, 'queue_over_reclaim') then
+            table.insert(entries, Toggle('ui_QueueOverReclaim', 'queue_over_reclaim', "Queue Over Reclaim",
+                "Allow placing a building over a structure that one of your queued reclaim orders targets, "
+                .. "to replace a misplaced factory, a power generator or an extractor."
+                .. " Only in games where every player runs this engine."))
+        end
+        if Supported('ui_QueueOverDying') and not HasOptionKey(gameplay.items, 'queue_over_dying') then
+            table.insert(entries, Toggle('ui_QueueOverDying', 'queue_over_dying', "Queue Over Dying Structures",
+                "Allow placing a building over a destroyed structure while it is still collapsing. "
+                .. "The engineer goes there and builds as soon as the structure is gone."
+                .. " Only in games where every player runs this engine."))
+        end
 
         local position = table.getn(gameplay.items) + 1
         for index, item in ipairs(gameplay.items) do
@@ -366,7 +380,9 @@ do
                 end
             end
         end
-        table.insert(gameplay.items, position, entry)
+        for offset, entry in ipairs(entries) do
+            table.insert(gameplay.items, position + offset - 1, entry)
+        end
     end
 end
 

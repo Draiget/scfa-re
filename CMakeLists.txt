@@ -64,6 +64,10 @@ include(cmake/ScfaPlatform.cmake)
 if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
   message(FATAL_ERROR "This build expects clang-cl: use a preset from CMakePresets.json.")
 endif()
+# The Windows build has the x87 unit's routines only (src/legacy/math/X87Math64.asm, X87Math.cpp).
+if(NOT SCFA_ARCH_X87 OR SCFA_SOFT_X87)
+  message(FATAL_ERROR "The Windows build runs the x87 math on the x87 unit: it targets x86 and x64, without SCFA_SOFT_X87.")
+endif()
 
 # SCFA_TARGET_ARCH (x86 or x64) comes from cmake/ScfaPlatform.cmake.
 if(SCFA_TARGET_ARCH STREQUAL "x64")

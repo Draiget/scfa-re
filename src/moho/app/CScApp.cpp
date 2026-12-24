@@ -69,6 +69,7 @@
 #include "moho/sim/CWldSessionLoaderImpl.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/render/Backdrop.h"
+#include "moho/render/DynamicResolution.h"
 #include "moho/render/FrameLimiter.h"
 #include "moho/render/RenderFeatures.h"
 #include "moho/render/lighting/ModernLighting.h"
@@ -1346,9 +1347,6 @@ bool CScApp::Init()
   initialized = 0;
   isMinimized = 0;
 
-  // Note the sense: the argument is the *presence* of "/sse2", so a default
-  // launch passes false and the SSE2 lane starts disabled.
-  (void)SetSse2Mode(moho::CFG_GetArgOption("/sse2", 0, nullptr) ? 1 : 0);
   // Added in our engine implementation: the same C runtime math results on every processor
   // (platform/FpControl.h).
   platform::UseBaselineCrtMath();
@@ -1554,7 +1552,8 @@ void CScApp::Main()
   }
 
   // Added in our engine implementation: a minute's frame and sim times in the log, for stutter reports.
-  if (const std::string pace = moho::PACE_Frame(moho::WLD_GetActiveSession() != nullptr, frameSeconds); !pace.empty()) {
+  if (std::string pace = moho::PACE_Frame(moho::WLD_GetActiveSession() != nullptr, frameSeconds); !pace.empty()) {
+    pace += moho::REN_DynamicRenderScaleReport();
 #if SCFA_PLATFORM_ANDROID // Android reports thermal throttling
     const int status = platform::power::ThermalStatus();
     if (status >= 0) {

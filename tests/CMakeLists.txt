@@ -714,9 +714,9 @@ set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME task_stage COMMAND scfa_task_stage_tests)
 set_tests_properties(task_stage PROPERTIES TIMEOUT 30 LABELS "Sim")
 
-# A scenario whose map didn't load is loaded again on the next request.
+# A scenario whose map didn't load is loaded again on the next request; what a session's end leaves behind: nothing.
 add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL sim/WldSessionLoaderTests.cpp
-  sim/MapFileLimitsTests.cpp)
+  sim/MapFileLimitsTests.cpp sim/WldSessionEndTests.cpp)
 target_link_libraries(scfa_wld_session_loader_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_wld_session_loader_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME wld_session_loader COMMAND scfa_wld_session_loader_tests)
@@ -1247,6 +1247,7 @@ if(SCFA_PLATFORM_WINDOWS)
     online/SimulatingProgramTests.cpp
     online/HostReachTests.cpp online/MapGeneratorTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/MapGenerator.cpp
     online/FetchedFilesTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/FetchedFiles.cpp
+    online/KeptReplaysTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/KeptReplays.cpp
     online/GameFilesUpdateTests.cpp online/ResumableDownloadTests.cpp online/SteamLinkTests.cpp
     online/PhoneShareTests.cpp online/QrCodeTests.cpp
     ${CMAKE_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/SharedMods.cpp
@@ -1323,6 +1324,14 @@ target_link_libraries(scfa_planned_factory_preorders_tests PRIVATE scfa_engine g
 set_target_properties(scfa_planned_factory_preorders_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME planned_factory_preorders COMMAND scfa_planned_factory_preorders_tests)
 set_tests_properties(planned_factory_preorders PROPERTIES LABELS "Sim")
+
+# Where a building may be placed over another unit, with Queue Over Dying Structures (ui_QueueOverDying) on and off. Linux
+# and macOS build the same file in cmake/ScfaPosixClient.cmake.
+add_executable(scfa_build_placement_tests EXCLUDE_FROM_ALL sim/BuildPlacementTests.cpp)
+target_link_libraries(scfa_build_placement_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_build_placement_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME build_placement COMMAND scfa_build_placement_tests)
+set_tests_properties(build_placement PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: a released command issue helper on a unit's command queue (server mode). Linux
 # and macOS build the same file in cmake/ScfaPosixClient.cmake.

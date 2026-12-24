@@ -26,7 +26,7 @@ A `faf.desync` record from a test game (`tools/scenarios/2p-desync-dump-upload.y
 {
   "faf.game.id": "424242", "faf.game.version": "3835", "faf.map": "scfa_re_lockstep",
   "faf.game.mods_md5": "fba282cd5faca1f7619e4b7969a27f66", "faf.checksum_period": "50",
-  "faf.players": "2", "faf.army.local": "0", "faf.sim.workers": "0", "faf.sse2": false,
+  "faf.players": "2", "faf.army.local": "0", "faf.sim.workers": "0",
   "faf.switches.hash": "4ac2958328f7dd61d7fedfc3d585d2ed", "faf.switches.changed": "sim_DesyncRecorder=1",
   "faf.desync.beat": "300", "faf.desync.last_agreed_beat": "250", "faf.desync.delay_beats": "4",
   "faf.hash.local": "9333968e601bd1ec605902120867e932", "faf.hash.remote": "6b5be1abbd4ac492166c7c9b23a1f247",

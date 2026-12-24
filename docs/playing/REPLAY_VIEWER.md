@@ -2,6 +2,16 @@
 
 How the timeline bar moves through a replay, and why a click sometimes loads a saved position and sometimes plays through the game. The code is in `src/moho/sim/ReplayTimeline.cpp` and `data/scfa/modules/lua/ui/game/replay_timeline.lua`.
 
+## Your own copy of a FAF game
+
+Each game on FAF's main server that you play from the launcher leaves a replay on your own disk, also when FAF's vault has none. It is in `FAF` inside the replay folder, named `<game id>-<your login>.fafreplay`, and the launcher's Replays page lists it. A second recording of the same game, as after a rejoin, gets ` (2)` at the end of its name. A page that was open before shows it after Rescan.
+
+- A game that you quit before its recording ended leaves a replay too, marked as not complete.
+- A game that crashes leaves none, because the recording is in memory until the game ends.
+- The launcher deletes none of these files. Three games of two players, 43 to 52 minutes long, took 62 to 80 KB each.
+
+The code is in `src/moho/app/KeptReplays.cpp` and `src/online/ReplayRelay.cpp`.
+
 ## The bar
 
 The bar sits at the bottom of the screen and appears when the mouse reaches that edge. `Ctrl-T` keeps it shown. Click or drag to choose a time. A move keeps the session, the camera and the UI.
