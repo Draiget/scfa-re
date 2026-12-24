@@ -145,12 +145,19 @@ class Broken(unittest.TestCase):
                 folder,
                 "index.html",
                 '<a href="a/b.html#here">1</a><a href="a/b.html#gone">2</a><a href="none.html">3</a>'
-                '<a href="https://example.org/x">4</a><a href="#top">5</a><a href="a/b.html?q=sim_">6</a>',
+                '<a href="https://example.org/x">4</a><a href="#top">5</a><a href="a/b.html?q=sim_">6</a>'
+                '<a href="older.html">7</a>',
             )
+            self.write(folder, "older.html", "")  # of an earlier build into the same folder
             self.write(folder, "a/b.html", '<h2 id="here">x</h2><a href="../index.html">up</a>')
             self.assertEqual(
-                website.broken(folder),
-                [("index.html", "a/b.html#gone"), ("index.html", "none.html"), ("index.html", "#top")],
+                website.broken(folder, {"index.html", "a/b.html"}),
+                [
+                    ("index.html", "a/b.html#gone"),
+                    ("index.html", "none.html"),
+                    ("index.html", "#top"),
+                    ("index.html", "older.html"),
+                ],
             )
 
 
