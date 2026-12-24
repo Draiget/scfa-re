@@ -3235,17 +3235,17 @@ namespace moho
     SaveTerrainSheetToArchive(writer, mStrata.mStratumMask0, kTerrainMaskSheetFormat);
     SaveTerrainSheetToArchive(writer, mStrata.mStratumMask1, kTerrainMaskSheetFormat);
 
-    // The water map is stored as a one-element sheet array.
+    // The water map is stored as a one-element sheet array. A map that wasn't drawn yet still has the one of its file.
+    const std::shared_ptr<ID3DTextureSheet> waterMap = mLoadedWaterMap ? mLoadedWaterMap : mWaterMapTexture;
     constexpr std::int32_t kWaterMapSheetCount = 1;
     writer.Write(kWaterMapSheetCount);
-    SaveTerrainSheetToArchive(writer, mWaterMapTexture, kTerrainRawSheetFormat);
+    SaveTerrainSheetToArchive(writer, waterMap, kTerrainRawSheetFormat);
 
-    // The three per-texel water byte planes are sized from the water map's own
-    // dimensions.
-    moho::math::Vector3f waterMapDimensions{};
-    (void)mWaterMapTexture->GetDimensions(&waterMapDimensions);
+    // The three per-texel water byte planes have half the map's resolution, as Load reads them. The water map of a file
+    // can have another size, which it keeps until the map is drawn.
+    const moho::math::Vector2f waterMapSize = GetWaterMapSize();
     const std::size_t waterPlaneBytes =
-      static_cast<std::size_t>(static_cast<std::int32_t>(waterMapDimensions.y * waterMapDimensions.x));
+      static_cast<std::size_t>(static_cast<std::int32_t>(waterMapSize.x * waterMapSize.y));
 
     writer.Write(mWaterFoam, waterPlaneBytes);
     writer.Write(mWaterFlatness, waterPlaneBytes);
