@@ -39,7 +39,7 @@ The slowest 1 % of beats (p99 beat time, ms):
 | 26943656 | 182.4 | 100.1 | 85.8 | 67.2 |
 | 26923388 | 49.1 | 29.8 | 16.8 | 28.3 |
 
-On one thread our p99 is a median 1.76 times shorter than retail's, and 2.23 times with 4 workers. A seventh replay from the same run, 26885749 (12 players, 54 min, the game of the 11/12 section), is left out: no run of it closed by itself at the end, and our run with 4 workers stopped at 47 min when the game ran out of memory, which is being looked into.
+On one thread our p99 is a median 1.76 times shorter than retail's, and 2.23 times with 4 workers. A seventh replay from the same run, 26885749 (12 players, 54 min, the game of the 11/12 section), is left out. No run of it closed by itself at the end, and our run with 4 workers stopped at 47 min when the game ran out of memory, which is being looked into.
 
 ## Headless, 68 vault replays on GitHub, 17/12/2026
 
@@ -48,7 +48,7 @@ On one thread our p99 is a median 1.76 times shorter than retail's, and 2.23 tim
   <img alt="Per replay: master's speed as a multiple of the 10/12 build's (median 1.12x, 46 of 68 faster), and the 10/12 build's p99 beat time divided by master's (median 1.63x, 67 of 68 shorter)." src="../images/gh-speed-vs-baseline-light.svg">
 </picture>
 
-The simulation alone: the headless exe, no game window or rendering, one sim thread (`/simworkers 0`), on GitHub's Linux runners, one replay per runner at a time. Both runs played the same seeded sample of 100 game version 3840 replays from the FAF vault; 68 play in CI (the other 32 need something CI doesn't have, such as a sim mod) and every one of them matched every recorded checksum on both builds.
+The simulation alone: the headless exe, no game window or rendering, one sim thread (`/simworkers 0`), on GitHub's Linux runners, one replay per runner at a time. Both runs played the same seeded sample of 100 game version 3840 replays from the FAF vault. Of them, 68 play in CI (the other 32 need something CI doesn't have, such as a sim mod) and every one of them matched every recorded checksum on both builds.
 
 - Master 81aafa4f1: [run 49996616498](https://github.com/Draiget/scfa-re/actions/runs/49996616498).
 - The build of 10/12: 868ed0a54, which is 0c8265bf8 (the 10/12 master these comparisons start from) plus the `--tick-times` option the timing needs: [run 50011370202](https://github.com/Draiget/scfa-re/actions/runs/50011370202).
@@ -202,7 +202,7 @@ This round makes the data each step writes smaller and keeps what the busy code 
 
 Against the master before them (b054765fa's sim code), two paired tests of the 12-player game on one sim thread gave +5.6 % and +4.7 % more steps per second, with 5 % fewer cycles and 7-8 % fewer cycles waiting for memory. Every switch is in [Switches](../reference/SWITCHES.md).
 
-Then f869ec6bb: in the 12-player game 44 % of unit pose updates gave the pose of the step before. Aim, animation, storage and rotate controllers now test whether their update would change anything, and when all of a unit's controllers would not and the unit did not move, its pose update is skipped (`sim_PoseSteadySkip`; a pose written between steps, for example by a script hiding a bone, is always updated in full). Every pose came out identical with the switch on and off over the whole 12-player replay. Two paired tests against a3d525f54 gave +4.8 % and +1.9 % more steps per second with 1.7 % fewer instructions, and the accesses missing a simulated 32 MB cache late in that game went from 128 thousand to 110 thousand per step.
+Then f869ec6bb: in the 12-player game 44 % of unit pose updates gave the pose of the step before. Aim, animation, storage and rotate controllers now test whether their update would change anything, and when all of a unit's controllers would not and the unit did not move, its pose update is skipped (`sim_PoseSteadySkip`). A pose written between steps, for example by a script hiding a bone, is always updated in full. Every pose came out identical with the switch on and off over the whole 12-player replay. Two paired tests against a3d525f54 gave +4.8 % and +1.9 % more steps per second with 1.7 % fewer instructions, and the accesses missing a simulated 32 MB cache late in that game went from 128 thousand to 110 thousand per step.
 
 ## Less memory traffic, 07/12/2026
 
