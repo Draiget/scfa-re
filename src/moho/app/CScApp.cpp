@@ -607,7 +607,7 @@ namespace
   }
 
   /**
-   * Part of InitializeSessionFromCommandLine, `/gpgnet <host:port>`: the legacy launch (docs/LEGACY_GPGNET.md).
+   * Part of InitializeSessionFromCommandLine, `/gpgnet <host:port>`: the legacy launch (docs/network/LEGACY_GPGNET.md).
    * Attaches the launcher link to the FAF client's ICE adapter and starts FAF's lobby screen for it. Every path ends
    * startup handling; the caller returns after it.
    */
@@ -1267,7 +1267,7 @@ namespace
    * Added in our engine implementation: lets `wld_FrameClock` apply in network sessions too, where
    * the clock also sets when this client issues beats to the other clients. Off by default: with a
    * retail client in the session the mean gave no reliable gain and more frames with no beat ready
-   * (docs/SWITCHES.md).
+   * (docs/reference/SWITCHES.md).
    */
   int wld_FrameClockNetwork = 0;
 
@@ -2257,8 +2257,8 @@ bool CScApp::CreateDevice()
   scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
   if (const scfa::gal::DeviceContext* const createdContext = device->GetDeviceContext()) {
     ApplyWindowTitleDetails(title, *createdContext);
-    // The renderer features (docs/RENDERER_BACKENDS.md, "Render features"): the registry learns which API runs and
-    // hands every supported feature the level the player chose.
+    // The renderer features (docs/graphics/RENDERER_BACKENDS.md, "Render features"): the registry learns which API runs
+    // and hands every supported feature the level the player chose.
     moho::render::SetActiveApi(createdContext->mDeviceType);
     moho::render::ApplyStartupSettings();
   }

@@ -47,7 +47,7 @@ namespace moho::shadowfilter
     // of it, see ShadowLookup) and the receiver-plane term: a bias as large as a unit's leaves a lit strip between a
     // unit's base and its shadow, where the caster's surface is closer to the ground than the bias.
     constexpr const char* kLookupCode = R"HLSL(
-// ---- FAF shadow filter (ShadowEffectPatch): filtered shadow-map lookup, see docs/SHADOW_FILTERING.md ----
+// ---- FAF shadow filter (ShadowEffectPatch): filtered shadow-map lookup, see docs/graphics/SHADOW_FILTERING.md ----
 float4 @FILTER@;    // x taps (0 = shipped lookup), y radius (texels), z largest radius (texels), w penumbra scale (uv per depth unit)
 float4 @FILTER2@;   // x constant bias scale, y receiver-plane bias scale
 float4 @FILTER3@;   // the fade before the shadow distance: a shadow keeps 1 - saturate(dot(@FILTER3@, (u, v, depth, 1))); 0 = none

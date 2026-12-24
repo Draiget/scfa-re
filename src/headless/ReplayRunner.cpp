@@ -78,7 +78,7 @@
 #include "headless/ReplayMoments.h"
 #if SCFA_SERVER_MODE
 // The wire format and the remote client (src/remote), built only with SCFA_SERVER_MODE:
-// --wire-stats, --loopback and --command-check (docs/SWITCHES.md, "headless").
+// --wire-stats, --loopback and --command-check (docs/reference/SWITCHES.md, "headless").
 #include "headless/ReplayCommandCheck.h"
 #include "headless/ReplayChangeSetCheck.h"
 #include "headless/ReplayEffectDump.h"

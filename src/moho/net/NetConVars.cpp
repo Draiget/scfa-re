@@ -23,8 +23,8 @@ namespace moho
   int32_t net_MinResendDelay = 100;
   int32_t net_MaxResendDelay = 1000;
   // Changed in our engine implementation: 65536 each. At 2048 a large order (44,891 deflated bytes in replay
-  // 27039808) held every later beat for about 21 s (issue #236, docs/NETWORK_MEASUREMENTS.md). Only how fast this side
-  // sends changes, so retail peers are unaffected.
+  // 27039808) held every later beat for about 21 s (issue #236, docs/measurements/NETWORK_MEASUREMENTS.md). Only how
+  // fast this side sends changes, so retail peers are unaffected.
   int32_t net_MaxSendRate = 65536; // the original game used 2048
   int32_t net_MaxBacklog = 65536;  // the original game used 2048
   int32_t net_CompressionMethod = NETCOMP_Deflate;
@@ -65,7 +65,7 @@ namespace moho
   int32_t net_SocketSendBuffer = 0;
   // Issue #237: 1 resends a packet early once the peer has 3 later ones
   // (CNetUDPConnection::FastRetransmitFromMask); 0 waits for the resend timer. Live. On by default:
-  // a lost packet comes back about a third sooner (docs/NETWORK_MEASUREMENTS.md); only this side's
+  // a lost packet comes back about a third sooner (docs/measurements/NETWORK_MEASUREMENTS.md); only this side's
   // timing changes, so retail peers are unaffected.
   int32_t net_FastRetransmit = 1;
   // Issue #237: with net_FastRetransmit, a packet's first resend is due this
@@ -79,7 +79,7 @@ namespace moho
   int32_t net_FastAckDelay = 5;
   // Issue #274: 1 makes the game run every peer link itself with the launcher
   // talking to it directly, no ICE adapter (NetlinkPeers.cpp,
-  // docs/LAUNCHER_NATIVE_NETWORK.md); 0 is the adapter path. Read when the
+  // docs/network/LAUNCHER_NATIVE_NETWORK.md); 0 is the adapter path. Read when the
   // game reports Idle.
   int32_t net_NativeNet = 0;
   // Issue #274: in native mode, 1 offers a WebRTC data channel to peers that are
@@ -122,7 +122,7 @@ namespace moho
   // has been silent for this many seconds; 0 stays with its host. Read while the game runs.
   int32_t net_ServerFallbackSeconds = 3;
   // Issue #722: the lobby host's switch for a game in which only the fastest PCs simulate and carry the others
-  // (docs/CARRIED_PLAYERS_LOBBY.md). Read by the host's lobby whenever a player comes, goes or tells its speed.
+  // (docs/network/CARRIED_PLAYERS_LOBBY.md). Read by the host's lobby whenever a player comes, goes or tells its speed.
   int32_t net_CarriedPlayers = 0;
   // What this PC tells the lobby about itself for that choice: the game time it simulates per real time late in a
   // game (1000 = real time; 0: not measured, taken as fast enough), its upload in kbit/s, and the port its simulating
@@ -471,14 +471,15 @@ namespace moho
 
     TConVar<int32_t> gTConVar_net_PeerFeatures(
       "net_PeerFeatures",
-      "1: tell every other player what this engine supports as the game finishes loading (docs/PEER_FEATURES.md); "
+      "1: tell every other player what this engine supports as the game finishes loading "
+      "(docs/modding/PEER_FEATURES.md); "
       "0 (default): send nothing, as the original game. Next game.",
       &net_PeerFeatures
     );
 
     TConVar<int32_t> gTConVar_net_LobbyPeerFeatures(
       "net_LobbyPeerFeatures",
-      "1 (default): tell every other player in the lobby what this engine supports (docs/PEER_FEATURES.md); "
+      "1 (default): tell every other player in the lobby what this engine supports (docs/modding/PEER_FEATURES.md); "
       "0: send nothing and ignore theirs, as the original game. Next lobby link.",
       &net_LobbyPeerFeatures
     );

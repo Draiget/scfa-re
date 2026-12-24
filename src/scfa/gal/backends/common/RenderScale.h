@@ -9,9 +9,9 @@
 
 // Added in our engine implementation: render scale. The 3D world is drawn into a target that is a fraction of the
 // window and then upscaled into the back buffer before the interface, which is drawn at native resolution
-// (docs/RENDERER_BACKENDS.md, "Render scale"). This header holds the quality table, the pure arithmetic around the pass
-// and the HLSL (shared by Direct3D 11, 12 and Vulkan through the GPU programs of GpuDriven.h); a host test runs the
-// same source on a software device.
+// (docs/graphics/RENDERER_BACKENDS.md, "Render scale"). This header holds the quality table, the pure arithmetic around
+// the pass and the HLSL (shared by Direct3D 11, 12 and Vulkan through the GPU programs of GpuDriven.h); a host test
+// runs the same source on a software device.
 //
 // The upscaler is our own, in the spirit of an edge-adaptive spatial upscaler:
 //   - Upscale: the 4x4 source texels around the sample point are weighted with a Lanczos-2 style kernel whose axes

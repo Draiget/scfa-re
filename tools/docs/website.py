@@ -41,7 +41,7 @@ IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp")
 SCHEME_RE = re.compile(r"^(?:[A-Za-z][A-Za-z0-9+.-]*:|//|#)")
 HOME = "README.md"
 CHANGELOG = "changelog/README.md"
-SWITCHES = "reference/switches.md"
+SWITCHES = "reference/switches-by-area.md"
 GRAPHICS = "reference/graphics.md"
 LUA_ALL = "reference/lua-all.html"
 LUA_FOLDER = "reference/%s/" % lua_api.DETAILS
@@ -654,7 +654,7 @@ class Site:
 
     def switch_page(self):
         page = self.pages[SWITCHES]
-        source = "SWITCHES.md"
+        source = "reference/SWITCHES.md"
 
         def made(text):
             return self.inline(text, source, page) if text else ""
@@ -688,7 +688,7 @@ class Site:
             "<h1>Switches</h1>",
             "<p>Every console variable, startup option and environment variable the engine reads: %d. The full "
             'text of each, with measurements, is in <a href="%s">SWITCHES.md</a>.</p>'
-            % (len(rows), esc(link("../SWITCHES.md"))),
+            % (len(rows), esc(link("SWITCHES.md"))),
             '<div class="filter" id="switch-filter"><input type="search" placeholder="Filter by name or text" '
             'aria-label="Filter"><div class="chips" data-group="area"><button type="button" data-area="" class="on">'
             "Every area</button>%s</div><p class=\"shown\"></p></div>"
@@ -732,7 +732,7 @@ class Site:
             facts.append("Needs a restart")
         if row.get("more"):
             to = self.linker(GRAPHICS, page)("../" + row["more"])
-            name = row["more"].split("#")[0]
+            name = row["more"].split("#")[0].split("/")[-1]
             facts.append('More: <a href="%s">%s</a>' % (esc(to), esc(self.abouts.get(name, {}).get("title", name))))
         text = row.get("help") or row.get("tip") or ""
         return (

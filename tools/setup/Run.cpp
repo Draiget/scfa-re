@@ -51,7 +51,7 @@ usage: scfa-re-setup [options]
   -y, --yes        don't ask; on Windows, don't wait for Enter at the end
 
 On macOS, where releases carry no package, setup only checks and brings FAF's game files: the
-app is built on the Mac (docs/MACOS.md) and runs setup itself on its first start.
+app is built on the Mac (docs/playing/MACOS.md) and runs setup itself on its first start.
 
 Used by the game's updater, which starts setup and then quits:
 

@@ -21,7 +21,7 @@ namespace moho
   /**
    * Added in our engine implementation (issue #285): what a player's engine can
    * do with other players. A feature that needs them to run our engine adds one
-   * entry here and asks `CPeerFeatures`; see docs/PEER_FEATURES.md. Values travel
+   * entry here and asks `CPeerFeatures`; see docs/modding/PEER_FEATURES.md. Values travel
    * as bit positions, so they never change or get reused.
    */
   enum class EPeerFeature : std::uint8_t
@@ -44,7 +44,8 @@ namespace moho
     FlowFieldPathing = 6,
     /// net_SessionSave: this client takes part in a multiplayer save vote and saves at the agreed beat (issue #575).
     SessionSave = 7,
-    /// Announced in the lobby: this client's lobby answers the host's connection test (docs/CONNECTION_TEST.md).
+    /// Announced in the lobby: this client's lobby answers the host's connection test
+    /// (docs/playing/CONNECTION_TEST.md).
     LobbyConnectionTest = 8,
     /// Every build since instant assist: this client's sim has `EScfaSimFix::InstantAssist`. A game with the lobby
     /// option on starts only when every player announces it (CMatchLobby checks).

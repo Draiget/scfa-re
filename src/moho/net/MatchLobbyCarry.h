@@ -31,9 +31,9 @@ namespace moho
   };
 
   /**
-   * Added in our engine implementation (issue #722, docs/CARRIED_PLAYERS_LOBBY.md): a lobby's part of a game in which
-   * only the fastest PCs simulate. Every game tells the others its speed, upload and port once their link is up; the
-   * host's game chooses who simulates (`MakeCarryPlan`) whenever that changes and tells every player; the game the
+   * Added in our engine implementation (issue #722, docs/network/CARRIED_PLAYERS_LOBBY.md): a lobby's part of a game in
+   * which only the fastest PCs simulate. Every game tells the others its speed, upload and port once their link is up;
+   * the host's game chooses who simulates (`MakeCarryPlan`) whenever that changes and tells every player; the game the
    * lobby launches plays by the last plan. All of it is lobby traffic between games that announced
    * `EPeerFeature::CarriedPlayers`: a lobby with any other player plays a plain P2P game. A game server's lobby has
    * none of it: there the server simulates.
