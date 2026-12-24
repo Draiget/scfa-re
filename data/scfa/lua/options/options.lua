@@ -106,6 +106,16 @@ do
                 -- What FAF saves in place of 'overridden', the default while the command line sets the mode: 1024x768.
                 item.ignore = function(value)
                     if value == 'overridden' then
+                        -- The command line set the mode: what the profile holds stands (Borderless window in
+                        -- a new profile), so Reset, which puts the default in place of both values it compares,
+                        -- saves nothing the player did not choose and keeps the saved key.
+                        local ok, held = pcall(function()
+                            local heldOptions = Prefs and Prefs.GetFromCurrentProfile('options')
+                            return heldOptions and heldOptions.primary_adapter
+                        end)
+                        if ok and type(held) == 'string' and held ~= '' and held ~= 'overridden' then
+                            return held
+                        end
                         return 'borderless'
                     end
                 end

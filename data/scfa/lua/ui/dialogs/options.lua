@@ -65,6 +65,10 @@ do
     function CreateDialog(over, exitBehavior)
         local UIUtil = import('/lua/ui/uiutil.lua')
         local OptionsLogic = import('/lua/options/optionslogic.lua')
+        -- A fresh opening starts from the profile: a size chosen-but-not-applied in a cancelled dialog is gone.
+        if OptionsLogic.ScfaClearPendingPrimaryAdapter then
+            OptionsLogic.ScfaClearPendingPrimaryAdapter()
+        end
         local baseModal = UIUtil.MakeInputModal
         local baseSetRestart = OptionsLogic.SetSummonRestartDialogCallback
         local modal = nil
