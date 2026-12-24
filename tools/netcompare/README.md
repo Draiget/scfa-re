@@ -1,6 +1,6 @@
 # netcompare: the server and lockstep in the same lab
 
-The tools behind [docs/NETWORK_COMPARISON.md](../../docs/NETWORK_COMPARISON.md): one game played as a dedicated-server game and as a lockstep game over the native links, on the same simulated networks, with the same orders, measured the same way.
+The tools behind [docs/measurements/NETWORK_COMPARISON.md](../../docs/measurements/NETWORK_COMPARISON.md): one game played as a dedicated-server game and as a lockstep game over the native links, on the same simulated networks, with the same orders, measured the same way.
 
 | File | What it does |
 |---|---|
@@ -69,7 +69,7 @@ Without `--live-host-listen` no process plays a carried player. Start one `headl
 
 With `--live-host-listen <ip:port>` a simulating player serves the carried players there as a game server serves its players (issue #720): each carried player is a `scfa_server_probe --server <that address> --uid <its OwnerID> --token <its MatchTokens entry>`, which gets its army's view and sends its orders, and the simulating player puts those orders into its own lockstep stream under the carried player's army. Every simulating player started this way serves every carried player that connects to it, whichever host the match names, so a carried player whose host stops answering can go on with another: `scfa_server_probe --fallback-server <ip:port> [--fallback-after <s>]` moves to that address when its host has been silent that long (3 s by default), and gets a whole view there.
 
-`carried.sh <run folder> <p2pfast|p2p|carried> [stop beat]` plays one eight-player game of the comparison in [docs/CARRIED_PLAYERS_MEASUREMENTS.md](../../docs/CARRIED_PLAYERS_MEASUREMENTS.md) (issue #724): plain lockstep, lockstep with one slow PC (`--live-beat-work-ms`), or that PC carried; `carried_report.py <run folder>` prints its table.
+`carried.sh <run folder> <p2pfast|p2p|carried> [stop beat]` plays one eight-player game of the comparison in [docs/measurements/CARRIED_PLAYERS_MEASUREMENTS.md](../../docs/measurements/CARRIED_PLAYERS_MEASUREMENTS.md) (issue #724): plain lockstep, lockstep with one slow PC (`--live-beat-work-ms`), or that PC carried; `carried_report.py <run folder>` prints its table.
 
 ## What each run folder holds
 

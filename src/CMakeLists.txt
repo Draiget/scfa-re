@@ -92,7 +92,7 @@ endif()
 set(_scfa_ffmpeg "${SCFA_DEPENDENCIES_DIR}/ffmpeg")
 if(NOT EXISTS "${_scfa_ffmpeg}/faf/CMakeLists.txt")
   message(FATAL_ERROR "FFmpeg sources not found in ${_scfa_ffmpeg} "
-                      "(git submodule update --init dependencies/ffmpeg); see docs/SCFA_SFD_COMPATIBILITY.md.")
+                      "(git submodule update --init dependencies/ffmpeg); see docs/graphics/SCFA_SFD_COMPATIBILITY.md.")
 endif()
 add_subdirectory("${_scfa_ffmpeg}/faf" "${CMAKE_BINARY_DIR}/dependencies/ffmpeg")
 scfa_options_for(_scfa_options compile ffmpeg)
@@ -271,7 +271,7 @@ endif()
 # --- Staging next to the executable ---------------------------------------------------
 # The engine's own Lua hooks: the engine mounts the `scfa` folder next to
 # the executable at /scfa (DISK_SetupDataAndSearchPaths; see
-# docs/RENDERER_BACKENDS.md), in place of the scfa.nx2 the exe carries, so an
+# docs/graphics/RENDERER_BACKENDS.md), in place of the scfa.nx2 the exe carries, so an
 # edited file there is used without building again. And the DXC runtime
 # (dxcompiler.dll, dxil.dll), which Direct3D 12 and Vulkan load to compile
 # their shaders.
@@ -392,7 +392,7 @@ endif()
 
 # --- headless -------------------------------------------------------------------------
 # headless_x64.exe (x64) / headless.exe (x86), the console replay runner
-# (headless/sources.cmake, docs/SWITCHES.md "headless"): plays a replay with no window,
+# (headless/sources.cmake, docs/reference/SWITCHES.md "headless"): plays a replay with no window,
 # render device or audio engine, on scfa_sim alone. Built by every Windows build (plan
 # WPR.12), so a simulation change that reaches for UI, graphics or audio code fails to
 # link here. With SCFA_SERVER_MODE it also has the switches that use src/remote.
@@ -428,7 +428,7 @@ if(SCFA_SERVER_MODE)
   # The client's own sources (the replay player's checks among them) read the server-mode declarations too.
   target_compile_definitions(scfa_main PRIVATE SCFA_SERVER_MODE=1)
 endif()
-# --- server (docs/CLIENT_SERVER.md "The master server") --------------------------------------
+# --- server (docs/servers/CLIENT_SERVER.md "The master server") --------------------------------------
 # server_x64.exe / server.exe: the server program on Windows as well, for server games a player's own game hosts ("On my
 # PC" in the launcher starts it from the game's folder). The same sources as the Linux server (cmake/ScfaPosix.cmake), on
 # scfa_sim. Built by default on x64 (build.ps1 copies it beside the game); on x86 only when asked for by name.
@@ -467,6 +467,30 @@ if(SCFA_SERVER_MODE)
   endif()
 endif()
 
+# --- headless_live (issue #717) ---------------------------------------------------------------
+# headless_live_x64.exe / headless_live.exe: headless with the players' network (`--seats-listen`) and the live
+# lockstep player (`--live-match`, headless/LiveLockstep.cpp), as the Linux headless has them with
+# SCFA_HEADLESS_LIVE. It is the program a player's PC runs beside the game to simulate and to serve carried players.
+# It uses the game's links (src/netlink), so it is a program of its own and headless keeps its import check. Built by
+# default on x64 (build.ps1 copies it beside the game, which looks for it there); on x86 when asked for by name.
+if(SCFA_SERVER_MODE)
+  add_executable(headless_live EXCLUDE_FROM_ALL ${SCFA_HEADLESS_SOURCES}
+    headless/ReplayTargetAudit.cpp
+    server/SeatIntake.cpp
+    server/RoomRelay.cpp
+    server/RoomScriptData.cpp
+    server/RoomSignaller.cpp
+    server/ServerNet.cpp
+    server/ServerViews.cpp)
+  target_link_libraries(headless_live PRIVATE scfa_sim scfa_netchannel scfa_monocypher scfa_netlink)
+  target_sources(headless_live PRIVATE "${_scfa_embed_dir}/EmbeddedFiles.rc")
+  target_compile_definitions(headless_live PRIVATE SCFA_SERVER_MODE=1 SCFA_HEADLESS_NET=1 SCFA_HEADLESS_LIVE=1)
+  scfa_check_start_order(headless_live)
+  if(SCFA_TARGET_ARCH STREQUAL "x64")
+    set_target_properties(headless_live PROPERTIES OUTPUT_NAME headless_live_x64 EXCLUDE_FROM_ALL OFF)
+  endif()
+endif()
+
 # No UI, graphics or audio import (cmake/HeadlessImports.cmake): the link fails otherwise.
 add_custom_command(TARGET headless POST_BUILD
   COMMAND "${CMAKE_COMMAND}" "-DREADOBJ=${SCFA_LLVM_ROOT}/bin/llvm-readobj.exe"
@@ -487,7 +511,7 @@ add_executable(scfa_registration_dump_sim EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR
 target_link_libraries(scfa_registration_dump_sim PRIVATE scfa_sim)
 
 # --- Map editor -------------------------------------------------------------------------
-# ScfaEditor_x64.exe / ScfaEditor.exe (src/editor, docs/MAP_EDITOR.md): its own program on
+# ScfaEditor_x64.exe / ScfaEditor.exe (src/editor, docs/playing/MAP_EDITOR.md): its own program on
 # scfa_engine's objects, drawing through Direct3D 12 or Vulkan only. It carries the same packed
 # DXC archive and engine data as scfa_main; a custom command's output is only visible to targets
 # in its own directory, so the editor waits for them through this target.

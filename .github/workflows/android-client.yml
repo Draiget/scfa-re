@@ -17,7 +17,7 @@ on:
       - "tools/ui-textures/**" # scfa-ui.nx2, which the app packages (cmake/ScfaUiTextures.cmake)
       - "tools/ui-vec/**"
       - "docs/images/logo.png"
-      - "docs/SWITCHES.md" # the switch names every build generates a header from
+      - "docs/reference/SWITCHES.md" # the switch names every build generates a header from
       - "android/**"
       - "dependencies/**"
       - ".gitmodules"

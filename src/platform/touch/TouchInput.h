@@ -2,9 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-// Added in our engine implementation (issue #480): fingers as the mouse the game was made for (docs/TOUCH_CONTROLS.md,
-// "Fingers as a mouse"). What a gesture is shows only after it began, so until then only the cursor's place goes to the
-// game:
+// Added in our engine implementation (issue #480): fingers as the mouse the game was made for
+// (docs/playing/TOUCH_CONTROLS.md, "Fingers as a mouse"). What a gesture is shows only after it began, so until then
+// only the cursor's place goes to the game:
 //
 //   - a tap is a click of the left button;
 //   - a finger that moves drags with the left button: a selection box, a slider;
@@ -35,7 +35,7 @@
 // A mouse's pointer goes on being somewhere, and the game shows what it is over. A finger's goes, shortly after the
 // last finger has lifted (Mouse::LeaveSoon), so that a rollover does not stay in the way of what it opened.
 //
-// With SetGriff the fingers follow the touch scheme Griff (docs/TOUCH_CONTROLS.md, "Griff") instead, but for a
+// With SetGriff the fingers follow the touch scheme Griff (docs/playing/TOUCH_CONTROLS.md, "Griff") instead, but for a
 // building's ghost, which they place as above. A finger stays within kGriffSlopMm:
 //
 //   - a finger that moves pans the camera from where it passed the slop, and glides on when it lifted moving
@@ -71,8 +71,8 @@
 //     tap or a rest Box as it counted when the finger came down, as FAF's reach for a unit beside the finger was set
 //     for it then (Mouse::GriffDown).
 //
-// While Griff's draft is open (Mouse::Drafting: a build icon picked a building, docs/TOUCH_CONTROLS.md, "The draft") a
-// finger makes plans instead, and there is no handle:
+// While Griff's draft is open (Mouse::Drafting: a build icon picked a building, docs/playing/TOUCH_CONTROLS.md, "The
+// draft") a finger makes plans instead, and there is no handle:
 //
 //   - a tap places a plan where it came down, or removes the plan it is on (Mouse::DraftTap);
 //   - a drag from the newest plan draws a line of them (Mouse::DraftLine), from another plan moves the whole draft

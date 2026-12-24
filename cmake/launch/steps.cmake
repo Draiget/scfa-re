@@ -73,7 +73,7 @@ function(scfa_path_hint out)
   set(${out} "" PARENT_SCOPE)
   find_program(in_path NAMES ${SCFA_COMMAND_NAME}.cmd ${SCFA_COMMAND_NAME} PATHS ENV PATH NO_DEFAULT_PATH NO_CACHE)
   if(NOT in_path)
-    set(${out} "`${SCFA_COMMAND} path` makes `scfa` work in every folder" PARENT_SCOPE)
+    set(${out} "`${SCFA_COMMAND_ALONE} path` makes `scfa` work in every folder" PARENT_SCOPE)
   endif()
 endfunction()
 
@@ -664,7 +664,7 @@ function(scfa_configure profile out)
     if(chosen)
       scfa_choose_profile(by_profile used "${folder}")
     endif()
-    scfa_run_logged("What this machine lacks: ${SCFA_COMMAND} health" "${SCFA_HOST}-${profile}-configure"
+    scfa_run_logged("What this machine lacks: ${SCFA_COMMAND_ALONE} health" "${SCFA_HOST}-${profile}-configure"
       cmake --preset "${configure}" ${settings} ${by_profile} ${ARGN})
     if(chosen)
       scfa_profile_fits(fits "${folder}" "${used}")
@@ -1016,7 +1016,7 @@ endfunction()
 # game's files are looked for first, so that missing ones do not wait for the build.
 # Of an option given twice the game reads the first, so one added here would silently replace the player's: the log's
 # place is added only when the player named none. Any other option that a command adds must be marked "safe alone" in
-# https://github.com/Draiget/scfa-re/blob/master/docs/SWITCHES.md#options-in-a-network-game
+# https://github.com/Draiget/scfa-re/blob/master/docs/reference/SWITCHES.md#options-in-a-network-game
 # tests/launch/CommandRules.cpp fails otherwise.
 function(scfa_start_game profile launcher debugger)
   scfa_build_folder("${profile}" folder)

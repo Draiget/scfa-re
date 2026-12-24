@@ -1,5 +1,5 @@
 # The tools that the engine is built, checked and released with. A version stands here and nowhere else: the build, the
-# commands, the workflows, the Android app and tools/linux/toolchain.sh take it from this file. docs/TOOLCHAINS.md says
+# commands, the workflows, the Android app and tools/linux/toolchain.sh take it from this file. docs/development/TOOLCHAINS.md says
 # who reads which row, and how a version is raised.
 #
 # scfa_tool(<system, or ALL> <name> RELEASE <what the workflows download and a release is built with>

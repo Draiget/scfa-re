@@ -805,7 +805,7 @@ namespace
         "a word like it:\n" + got + "// list.includesText\nkept\n" + //
         "an embedded file:\n" + got + "asm(\".incbin x\");\nnot kept\n"
     ) << "In the simulation an object of other code than its name says is a desync with every other player "
-         "(docs/SWITCHES.md, \"A file that is saved during a compile\").";
+         "(docs/reference/SWITCHES.md, \"A file that is saved during a compile\").";
   }
 
   /** The command that compiles <source> in this build, from the compiler on, without the object and the source last. */
@@ -887,7 +887,8 @@ namespace
       EXPECT_EQ(one.got.get(), "the same object\n")
         << one.source << " " << one.options
         << "\nccache would hand out an object that the compiler does not make of the "
-        << "files (docs/SWITCHES.md, \"A file that is saved during a compile\"). A way to build for which that cannot "
+        << "files (docs/reference/SWITCHES.md, \"A file that is saved during a compile\"). A way to build for which "
+           "that cannot "
         << "be helped goes without the cache, as the one for coverage does in cmake/ScfaCompile.sh.";
     }
   }

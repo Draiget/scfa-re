@@ -1,4 +1,4 @@
-# headless, the console replay runner (docs/SWITCHES.md, "headless"). Paths are relative
+# headless, the console replay runner (docs/reference/SWITCHES.md, "headless"). Paths are relative
 # to src/.
 #
 # SCFA_HEADLESS_SOURCES: its own sources only; the simulation comes from scfa_sim

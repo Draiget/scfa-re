@@ -1759,7 +1759,7 @@ void Sim::AdvanceBeat(
       SCFA_PROFILE_ZONE_NAMED("Sim::EffectManager");
       TickEffectManager(mEffectManager);
     }
-    lights::SimLightsTick(this); // dynamic lights (visual only), docs/DYNAMIC_LIGHTS.md
+    lights::SimLightsTick(this); // dynamic lights (visual only), docs/graphics/DYNAMIC_LIGHTS.md
     {
       SCFA_PROFILE_ZONE_NAMED("Sim::FormationDb");
       UpdateFormationDb(mFormationDB);

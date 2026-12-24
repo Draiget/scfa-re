@@ -1144,6 +1144,14 @@ namespace moho
       return true;
     }
 
+    bool MayTakeBucket(
+      const SParticleRenderBucket& bucket
+    ) noexcept
+    {
+      const State& state = GetState();
+      return state.active && state.lowActive && ParticleLowResEligible(bucket);
+    }
+
     void End()
     {
       State& state = GetState();
