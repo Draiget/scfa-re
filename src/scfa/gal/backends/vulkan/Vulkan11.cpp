@@ -22,12 +22,13 @@ namespace scfa::gal::vulkan
   {
     /** The colour and the depth format, VK_FORMAT_UNDEFINED for an attachment there isn't. */
     using Formats = std::pair<VkFormat, VkFormat>;
-    /** How a pass gets its colour, depth and stencil: their contents, or a clear in their place. */
+    /** How a pass gets its colour, depth and stencil, their contents or a clear in their place, and what it keeps. */
     struct Loads
     {
       VkAttachmentLoadOp color = VK_ATTACHMENT_LOAD_OP_LOAD;
       VkAttachmentLoadOp depth = VK_ATTACHMENT_LOAD_OP_LOAD;
       VkAttachmentLoadOp stencil = VK_ATTACHMENT_LOAD_OP_LOAD;
+      VkAttachmentStoreOp depthStore = VK_ATTACHMENT_STORE_OP_STORE; ///< the stencil's too
 
       auto operator<=>(const Loads&) const = default;
     };
@@ -74,7 +75,8 @@ namespace scfa::gal::vulkan
                             const VkFormat format,
                             const VkImageLayout layout,
                             const VkAttachmentLoadOp load,
-                            const VkAttachmentLoadOp stencilLoad
+                            const VkAttachmentLoadOp stencilLoad,
+                            const VkAttachmentStoreOp store
                           ) {
         if (format == VK_FORMAT_UNDEFINED) {
           return VkAttachmentReference{VK_ATTACHMENT_UNUSED, VK_IMAGE_LAYOUT_UNDEFINED};
@@ -84,14 +86,20 @@ namespace scfa::gal::vulkan
         attachment.samples = VK_SAMPLE_COUNT_1_BIT;
         attachment.loadOp = load;
         attachment.stencilLoadOp = stencilLoad;
-        attachment.storeOp = attachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_STORE;
+        attachment.storeOp = attachment.stencilStoreOp = store;
         attachment.initialLayout = attachment.finalLayout = layout;
         return VkAttachmentReference{count++, layout};
       };
-      const VkAttachmentReference color =
-        attach(formats.first, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, loads.color, VK_ATTACHMENT_LOAD_OP_LOAD);
-      const VkAttachmentReference depth =
-        attach(formats.second, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, loads.depth, loads.stencil);
+      const VkAttachmentReference color = attach(
+        formats.first,
+        VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+        loads.color,
+        VK_ATTACHMENT_LOAD_OP_LOAD,
+        VK_ATTACHMENT_STORE_OP_STORE
+      );
+      const VkAttachmentReference depth = attach(
+        formats.second, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, loads.depth, loads.stencil, loads.depthStore
+      );
       VkSubpassDescription subpass{};
       subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
       subpass.colorAttachmentCount = (formats.first != VK_FORMAT_UNDEFINED) ? 1U : 0U;
@@ -265,6 +273,7 @@ namespace scfa::gal::vulkan
       }
       if (depth != VK_NULL_HANDLE) {
         loads.depth = info->pDepthAttachment->loadOp;
+        loads.depthStore = info->pDepthAttachment->storeOp;
         loads.stencil =
           (info->pStencilAttachment != nullptr) ? info->pStencilAttachment->loadOp : VK_ATTACHMENT_LOAD_OP_LOAD;
         clears[attachments++] = info->pDepthAttachment->clearValue; // the stencil's is the same

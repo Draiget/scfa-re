@@ -2770,6 +2770,17 @@ TEST(
   const LaunchPlayer player = ReadLaunchPlayer(*me);
   EXPECT_EQ(player.id, "346886");
   ASSERT_EQ(player.ratings.size(), 2u);
+  EXPECT_TRUE(player.avatarUrl.empty());
+  // The picture FAF gave a player comes with the record; one without it, or with something else there, has none.
+  const auto decorated = ParseJson(
+    R"({"id":7,"login":"Brackman","avatar":{"url":"https://content.faforever.com/faf/avatars/qai2.png",)"
+    R"("tooltip":"QAI"},"ratings":{}})"
+  );
+  const auto odd = ParseJson(R"({"id":8,"login":"Dostya","avatar":"none"})");
+  ASSERT_TRUE(decorated && odd);
+  EXPECT_EQ(ReadLaunchPlayer(*decorated).avatarUrl, "https://content.faforever.com/faf/avatars/qai2.png");
+  EXPECT_EQ(ReadLaunchPlayer(*decorated).avatarTip, "QAI");
+  EXPECT_TRUE(ReadLaunchPlayer(*odd).avatarUrl.empty());
   LaunchLocal local;
   local.replayPort = 52115;
   local.logFile = "C:\\logs\\game_51.log";
