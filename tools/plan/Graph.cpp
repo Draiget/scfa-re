@@ -1164,4 +1164,42 @@ namespace scfa::plan
     }
     return differences;
   }
+
+  std::optional<Work> WorkOf(
+    const Graph& graph,
+    const std::string& target
+  )
+  {
+    const std::vector<int> makers = Makers(graph);
+    std::vector<int> open;
+    for (const auto& [node, aliases] : TargetNames(graph)) {
+      if (std::ranges::find(aliases, target) != aliases.end() && makers[node] >= 0) {
+        open.push_back(makers[node]);
+        break;
+      }
+    }
+    if (open.empty()) {
+      return std::nullopt;
+    }
+    Work work;
+    std::vector<char> seen(graph.edges.size(), 0);
+    seen[open.front()] = 1;
+    while (!open.empty()) {
+      const Edge& edge = graph.edges[open.back()];
+      open.pop_back();
+      if (edge.rule != "phony") {
+        ++work.statements;
+        work.compiles += IsCompile(edge.rule) ? 1 : 0;
+      }
+      for (const auto* list : {&edge.inputs, &edge.orderOnly}) {
+        for (const int node : *list) {
+          if (const int maker = makers[node]; maker >= 0 && !seen[maker]) {
+            seen[maker] = 1;
+            open.push_back(maker);
+          }
+        }
+      }
+    }
+    return work;
+  }
 } // namespace scfa::plan

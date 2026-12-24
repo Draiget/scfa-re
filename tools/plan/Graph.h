@@ -11,6 +11,7 @@
 #include <expected>
 #include <functional>
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -159,4 +160,17 @@ namespace scfa::plan
    */
   [[nodiscard]] std::vector<Difference>
   CompareLinks(const Graph& before, const Graph& after, const std::string& target, const std::string& afterTarget);
+
+  /** What a build of one target runs in a folder that has built nothing yet. */
+  struct Work
+  {
+    int statements = 0; // every statement it waits for, its own among them; a name for others is none
+    int compiles = 0;   // those of them that compile a source
+  };
+
+  /**
+   * Counts what `target` waits for: its inputs and what must only be built first, and theirs. Two build folders of
+   * one commit that link the same may differ in this alone. Nothing when the graph has no such target.
+   */
+  [[nodiscard]] std::optional<Work> WorkOf(const Graph& graph, const std::string& target);
 } // namespace scfa::plan

@@ -131,7 +131,7 @@ namespace
     build.statements =
       "cmake_ninja_workdir = C$:/w/build/\n"
       "build build.ninja: RERUN_CMAKE | C$:/w/CMakeLists.txt C$:/w/src/sources.cmake C$:/w/src/sim_sources.cmake "
-      "C$:/w/cmake/ScfaTests.cmake C$:/tools/cmake/Modules/CMakeCXXInformation.cmake\n"
+      "C$:/w/cmake/ScfaTests.cmake C$:/w/cmake/pgo/names.txt C$:/tools/cmake/Modules/CMakeCXXInformation.cmake\n"
       "build generated/Switches.h: CUSTOM_COMMAND C$:/w/docs/SWITCHES.md || cmake_object_order_depends_target_x\n"
       "  COMMAND = cmake -P gen.cmake\n"
       "build " +
@@ -386,7 +386,7 @@ namespace
     // A file of the compiler is no file of the checkout: counted, and not kept.
     EXPECT_EQ(graph.Find("C:/tools/cmake/Modules/CMakeCXXInformation.cmake"), -1);
     EXPECT_GE(graph.outside, 1);
-    EXPECT_EQ(graph.cmakeInputs.size(), 4U);
+    EXPECT_EQ(graph.cmakeInputs.size(), 5U);
   }
 
   TEST(
@@ -619,6 +619,13 @@ namespace
       EXPECT_TRUE(plan.Tests().empty());
       EXPECT_EQ(plan.Replay(), "core") << path; // nothing shows that the simulation is out of reach
     }
+    // A file that CMake read is one by the build's own word, whatever its name; one that only looks like CMake's is
+    // one by its name, before any build has read it.
+    const Answer read = PlanOf({{'M', "cmake/pgo/names.txt"}});
+    EXPECT_EQ(read.Configuration().String("state"), "everything");
+    EXPECT_NE(read.Configuration().Get("reasons")->items[0].text.find("is read by CMake"), std::string::npos);
+    const Answer named = PlanOf({{'A', "cmake/New.cmake"}});
+    EXPECT_NE(named.Configuration().Get("reasons")->items[0].text.find("describes a build"), std::string::npos);
   }
 
   TEST(
@@ -1018,6 +1025,40 @@ namespace
       Finds(letters, "Readme.md")
     ); // a set of letters fits as a star does: too much is found, never too little
     EXPECT_FALSE(Finds(letters, "docs/Readme.md"));
+  }
+
+  TEST(
+    PlanCompare,
+    CountsWhatAProgramWaitsForAndNotOnlyWhatItLinks
+  )
+  {
+    // headless links two objects of the engine's three. When it waits for the whole library, the third compiles too.
+    const auto build = [](const bool alone) {
+      Build made;
+      made.statements = "cmake_ninja_workdir = C$:/w/build/\nbuild build.ninja: RERUN_CMAKE | C$:/w/CMakeLists.txt\n";
+      for (const char* source : {"moho/mesh/MeshAutoLod.cpp", "moho/sim/Sim.cpp", "moho/a/Util.cpp"}) {
+        made.statements += Compile("scfa_engine", Object(source), std::string("src/") + source);
+      }
+      made.statements += "build src/scfa_engine: phony " + Object("moho/mesh/MeshAutoLod.cpp") + " " +
+        Object("moho/sim/Sim.cpp") + " " + Object("moho/a/Util.cpp") + "\n";
+      made.statements += Link(
+        "headless",
+        "src/headless_x64.exe",
+        {Object("moho/sim/Sim.cpp"), Object("moho/a/Util.cpp")},
+        alone ? "" : "src/scfa_engine"
+      );
+      return GraphOf(made);
+    };
+    const Graph whole = build(false);
+    const Graph alone = build(true);
+    ASSERT_TRUE(WorkOf(whole, "headless").has_value());
+    EXPECT_EQ(WorkOf(whole, "headless")->compiles, 3);
+    EXPECT_EQ(WorkOf(whole, "headless")->statements, 4);
+    EXPECT_EQ(WorkOf(alone, "headless")->compiles, 2);
+    EXPECT_EQ(WorkOf(alone, "headless")->statements, 3);
+    EXPECT_FALSE(WorkOf(alone, "server").has_value());
+    // What it links is the same in both, and that is all the comparison of two links looks at.
+    EXPECT_TRUE(CompareLinks(whole, alone, "headless", "headless").empty());
   }
 
   // ---- A snapshot that is older than the change's base ----

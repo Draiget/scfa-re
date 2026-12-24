@@ -12,6 +12,7 @@
  *     scfa_plan check <plan>
  *     scfa_plan describe <plan>
  *     scfa_plan compare --before <graph> --after <graph> --target <name> [--after-target <name>]
+ *     scfa_plan work --graph <graph> --target <name>
  *
  * --live is for a build folder that is in use and may be older than the checkout: the snapshot then says no more
  * than the files on the disk allow (CheckAgainstDisk).
@@ -27,6 +28,7 @@
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -308,7 +310,7 @@ int main(
 )
 {
   if (count < 2) {
-    return Fail("a command is missing: snapshot, plan, check, describe or compare");
+    return Fail("a command is missing: snapshot, plan, check, describe, compare or work");
   }
   const std::string command = arguments[1];
   const Line line = ReadLine(count, arguments);
@@ -365,5 +367,28 @@ int main(
     }
     return differences.empty() ? 0 : 1;
   }
-  return Fail("there is no command " + command + ", but snapshot, plan, check, describe and compare");
+  if (command == "work") {
+    const auto target = line.values.find("--target");
+    std::string text;
+    if (line.graphs.size() != 1 || target == line.values.end() || !Read(line.graphs.front().first, text)) {
+      return Fail("work needs --graph and --target");
+    }
+    const auto graph = ReadGraph(text);
+    if (!graph) {
+      return Fail(graph.error());
+    }
+    const std::optional<Work> work = WorkOf(*graph, target->second);
+    if (!work) {
+      std::printf("%s: the graph builds no such target\n", target->second.c_str());
+      return 1;
+    }
+    std::printf(
+      "%s: an empty folder runs %d statements for it, %d of them compiles\n",
+      target->second.c_str(),
+      work->statements,
+      work->compiles
+    );
+    return 0;
+  }
+  return Fail("there is no command " + command + ", but snapshot, plan, check, describe, compare and work");
 }
