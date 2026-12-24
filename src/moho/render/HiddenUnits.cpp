@@ -13,6 +13,7 @@
 #include "moho/mesh/Mesh.h"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/render/GroundHeights.h"
+#include "moho/render/HiddenUnitsCover.h"
 #include "moho/render/HiddenUnitsShader.h"
 #include "moho/render/RenderFeatures.h"
 #include "moho/render/camera/EyeRelative.h"
@@ -20,6 +21,7 @@
 #include "moho/render/d3d/CD3DDepthStencil.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DRenderTarget.h"
+#include "moho/sim/STIMap.h"
 
 namespace moho
 {
@@ -70,6 +72,85 @@ namespace moho
 
     constexpr int kUnitDepthFormat = 9; // half float: the clip-space z of a unit runs up to the far plane
     constexpr int kDepthFormat = 3;     // the head's own depth and stencil format
+
+    /** The map's ground for MayBeBehindGround, read from the height field's tiers of lowest and highest heights. */
+    class GroundBounds
+    {
+    public:
+      /** `stride`: the world units between the samples of the copy the shader reads (GroundHeights). */
+      GroundBounds(
+        const CHeightField& field,
+        const std::int32_t stride
+      ) noexcept
+        : mField(field)
+        , mStride(static_cast<float>(stride))
+        , mTop(Bounds(0.0f, 0.0f, static_cast<float>(field.Width()), static_cast<float>(field.Height())).max)
+      {}
+
+      [[nodiscard]] float Lowest(
+        const float x0,
+        const float z0,
+        const float x1,
+        const float z1
+      ) const noexcept
+      {
+        // The shader's height of a place lies between those of the copy's samples round it.
+        return Bounds(x0 - mStride, z0 - mStride, x1 + mStride, z1 + mStride).min;
+      }
+
+      [[nodiscard]] float Highest(
+        const float x0,
+        const float z0,
+        const float x1,
+        const float z1
+      ) const noexcept
+      {
+        return Bounds(x0, z0, x1, z1).max;
+      }
+
+      [[nodiscard]] float Top() const noexcept
+      {
+        return mTop;
+      }
+
+    private:
+      [[nodiscard]] SMinMax<float> Bounds(
+        const float x0,
+        const float z0,
+        const float x1,
+        const float z1
+      ) const noexcept
+      {
+        const auto cell = [](const float at, const std::int32_t size) {
+          // Written so that a value that is no number gives 0 too.
+          return at > 0.0f ? static_cast<std::int32_t>(std::min(at, static_cast<float>(size - 1))) : 0;
+        };
+        const std::int32_t left = cell(x0, mField.Width());
+        const std::int32_t right = cell(x1, mField.Width());
+        const std::int32_t top = cell(z0, mField.Height());
+        const std::int32_t bottom = cell(z1, mField.Height());
+        // The finest tier that covers the rectangle with at most 3 by 3 of its cells.
+        std::int32_t tier = 0;
+        while (((right >> tier) - (left >> tier)) > 2 || ((bottom >> tier) - (top >> tier)) > 2) {
+          ++tier;
+        }
+        std::uint16_t lowest = 0xFFFFU;
+        std::uint16_t highest = 0U;
+        for (std::int32_t z = top >> tier; z <= bottom >> tier; ++z) {
+          for (std::int32_t x = left >> tier; x <= right >> tier; ++x) {
+            const SMinMax<std::uint16_t> bounds = mField.GetTierBoundsUWord(tier, x, z);
+            lowest = std::min(lowest, bounds.min);
+            highest = std::max(highest, bounds.max);
+          }
+        }
+        constexpr float kWorldPerWord = 1.0f / 128.0f;
+        return {static_cast<float>(lowest) * kWorldPerWord, static_cast<float>(highest) * kWorldPerWord};
+      }
+
+      const CHeightField& mField;
+      float mStride;
+      float mTop;
+    };
   } // namespace
 
   HiddenUnits& HiddenUnits::Get()
@@ -171,7 +252,24 @@ namespace moho
     }
     MeshRenderer* const meshes = MeshRenderer::GetInstance();
     CD3DDevice* const device = D3D_GetDevice();
-    if (meshes == nullptr || device == nullptr || !meshes->HasUnitDepth() || !EnsureTargets(x + width, y + height)) {
+    if (meshes == nullptr || device == nullptr) {
+      return;
+    }
+    // Most views have no unit behind a hill: then nothing is drawn, and the picture is the same.
+    const GroundBounds ground(field, GroundHeights::StrideFor(field));
+    const auto& eye = camera.inverseView.r[3];
+    const bool anyHidden = meshes->HasUnitDepth([&](const MeshInstance& unit) {
+      const math::AxisAlignedBox3f box = unit.GetSweptAndDrawnBox();
+      return MayBeBehindGround(
+        {box.Min.x, box.Min.y, box.Min.z, box.Max.x, box.Max.y, box.Max.z},
+        eye.x,
+        eye.y,
+        eye.z,
+        ren_HiddenUnitsBias,
+        ground
+      );
+    });
+    if (!anyHidden || !EnsureTargets(x + width, y + height)) {
       return;
     }
     GroundHeights& heights = GroundHeights::Get();

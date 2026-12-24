@@ -1060,7 +1060,9 @@ namespace moho
     }
   } // namespace
 
-  bool MeshRenderer::HasUnitDepth()
+  bool MeshRenderer::HasUnitDepth(
+    const std::function<bool(const MeshInstance&)>& matters
+  )
   {
     CD3DDevice* const device = D3D_GetDevice();
     CD3DEffect* const meshEffect = (device != nullptr) ? device->GetResources()->FindEffect("mesh") : nullptr;
@@ -1069,8 +1071,13 @@ namespace moho
     }
     for (const MeshBatchBucket& bucket : meshes) {
       // See RecycleBatchBuckets: an empty bucket's LOD may be released.
-      if (!bucket.second.empty() && UnitDepthTechnique(meshEffect, MeshBatchEntryLod(bucket)->mat) != nullptr) {
-        return true;
+      if (bucket.second.empty() || UnitDepthTechnique(meshEffect, MeshBatchEntryLod(bucket)->mat) == nullptr) {
+        continue;
+      }
+      for (const MeshInstance* const instance : bucket.second) {
+        if (instance != nullptr && matters(*instance)) {
+          return true;
+        }
       }
     }
     return false;
