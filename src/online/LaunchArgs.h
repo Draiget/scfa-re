@@ -33,6 +33,10 @@ namespace scfa::online
     std::string id;
     std::string country;
     std::string clan;
+    /// The picture FAF gave the player ("avatar": a 40x20 image on the content server) and what it is for; empty
+    /// for a player without one.
+    std::string avatarUrl;
+    std::string avatarTip;
     std::map<std::string, LaunchRating> ratings; ///< by rating type: global, ladder_1v1, tmm_2v2...
   };
 
