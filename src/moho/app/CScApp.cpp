@@ -2057,14 +2057,21 @@ namespace
 
       const fa::string secondaryAdapter = moho::OPTIONS_GetString("secondary_adapter");
       const fa::string configuredPrimaryAdapter = moho::OPTIONS_GetString("primary_adapter");
+      // How many heads this start makes (moho::HeadsMadeAtStartup): the one count startup, SC_PrimaryAdapter and
+      // the options list all read as "one head" — the kept second adapter decides it only here, where the heads
+      // are made; afterwards the live head count is that same number.
+      const bool secondAdapterKept = !IsDisabledAdapterToken(secondaryAdapter);
+      const bool secondDisplayThere = platform::window::ListDisplays().size() >= 2;
       // Where the display keeps its mode with one head, the kept old default (`1024,768,60`) is borderless at
       // the display's own size (moho::EffectivePrimaryAdapter, as in SC_PrimaryAdapter); the profile keeps
-      // holding the key. With a second adapter it stands as that size, as it always did.
+      // holding the key. With two heads it stands as that size, as it always did.
       fa::string effectivePrimaryAdapter = configuredPrimaryAdapter;
       if (
         moho::EffectivePrimaryAdapter(
           configuredPrimaryAdapter.view(),
-          IsDisabledAdapterToken(secondaryAdapter),
+          moho::OneHeadAtStartup(
+            moho::ClassifyPrimaryAdapter(configuredPrimaryAdapter.view()), secondAdapterKept, secondDisplayThere
+          ),
           !platform::window::ChangesDisplayMode()
         ) == moho::kBorderlessModeKey
       ) {
@@ -2072,8 +2079,11 @@ namespace
       }
       // Added in our engine implementation: Windowed Menu & Lobby starts in a window. Not with a second monitor's
       // head, which SC_PrimaryAdapter can't add back when the match starts.
-      const bool secondHead =
-        !IsBorderlessAdapterToken(effectivePrimaryAdapter) && !IsDisabledAdapterToken(secondaryAdapter);
+      const bool secondHead = moho::HeadsMadeAtStartup(
+                                moho::ClassifyPrimaryAdapter(effectivePrimaryAdapter.view()),
+                                secondAdapterKept,
+                                secondDisplayThere
+                              ) > 1;
       const bool startWindowedForMenu = effectivePrimaryAdapter != "overridden" &&
         !IsWindowedAdapterToken(effectivePrimaryAdapter) && !secondHead &&
         !moho::CFG_GetArgOption("/load", 0, nullptr) && !moho::CFG_GetArgOption("/replay", 0, nullptr) &&

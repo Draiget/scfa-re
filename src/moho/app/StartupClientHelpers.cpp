@@ -246,6 +246,13 @@ namespace
     return root;
   }
   /**
+   * @brief Whether this start runs on one head, for the options list: the live head count where the device has
+   * one, else the count startup makes from the kept texts (`moho::HeadsMadeAtStartup`) — the same number, and
+   * the one reading `SC_PrimaryAdapter` acts on (`moho::OneHeadMade` in ResolutionCommands.cpp).
+   */
+  [[nodiscard]] bool OneHeadMadeNow();
+
+  /**
    * The list both adapter option builders publish: the device's display modes for `adapterIndex` (gal::Device slot 5),
    * less the modes under the minimum window size and repeats.
    */
@@ -370,6 +377,21 @@ namespace
   constexpr char kPrimaryAdapterKey[] = "primary_adapter";
   constexpr char kSavePreferencesHelpText[] = "SavePreferences()";
   constexpr char kSecondaryAdapterKey[] = "secondary_adapter";
+
+  bool OneHeadMadeNow()
+  {
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+    if (device != nullptr) {
+      if (const scfa::gal::DeviceContext* const context = device->GetDeviceContext(); context != nullptr) {
+        return moho::OneHeadMade(context->GetHeadCount());
+      }
+    }
+    return moho::OneHeadAtStartup(
+      moho::ClassifyPrimaryAdapter(moho::OPTIONS_GetString(kPrimaryAdapterKey).view()),
+      !moho::OPTIONS_GetString(kSecondaryAdapterKey).equals_no_case(kDisabledModeKey),
+      platform::window::ListDisplays().size() >= 2
+    );
+  }
   constexpr char kSetMovieVolumeHelpText[] = "SetMovieVolume(volume): 0.0 - 2.0";
   constexpr char kSetPreferenceHelpText[] = "SetPreference(string, obj)";
   constexpr char kShadowQualityKey[] = "shadow_quality";
@@ -1244,10 +1266,11 @@ void moho::SetupPrimaryAdapterSettings()
     AddOptionStateString(state, &statesTable, 2, "Borderless window (desktop resolution)", moho::kBorderlessModeKey);
 
     fa::vector<scfa::gal::HeadAdapterMode> modes = CollectAdapterModes(0);
-    // Where the display keeps its mode, the old default with no second adapter kept is borderless: its entry
-    // stays, labelled so (asked for only behind this gate, so other systems call as before).
-    const bool noSecondAdapterKept = !platform::window::ChangesDisplayMode() &&
-      OPTIONS_GetString(kSecondaryAdapterKey).equals_no_case(kDisabledModeKey);
+    // Where the display keeps its mode, the old default on one head is borderless: its entry stays, labelled
+    // so (asked for only behind this gate, so other systems call as before). One head is the heads this start
+    // made (`OneHeadMadeNow`), the same count `SC_PrimaryAdapter` reads — not the kept second adapter alone,
+    // which decides the count only at startup.
+    const bool oneHeadMade = !platform::window::ChangesDisplayMode() && OneHeadMadeNow();
     std::int32_t nextStateIndex = 3;
     const scfa::gal::HeadAdapterMode* const begin = modes.begin();
     const scfa::gal::HeadAdapterMode* const end = modes.end();
@@ -1256,7 +1279,7 @@ void moho::SetupPrimaryAdapterSettings()
         const fa::string value = BuildModeKey(*it);
         fa::string label = BuildModeLabel(*it);
         const std::string_view oldDefaultLabel =
-          moho::LegacyPictureDefaultLabel(value.view(), noSecondAdapterKept, !platform::window::ChangesDisplayMode());
+          moho::LegacyPictureDefaultLabel(value.view(), oneHeadMade, !platform::window::ChangesDisplayMode());
         if (!oldDefaultLabel.empty()) {
           label.assign_owned(oldDefaultLabel);
         }

@@ -149,6 +149,73 @@ namespace
     FAIL() << "platform/sdl/WindowSdl.cpp was not read";
   }
 
+  [[nodiscard]] const std::string& TextOf(
+    const std::string_view path
+  )
+  {
+    for (const Source& source : Sources()) {
+      if (source.path == path) {
+        return source.text;
+      }
+    }
+    static const std::string missing;
+    return missing;
+  }
+
+  /** The whitespace-free text of `path` between `from` and the next `to` after it; empty where either is missing. */
+  [[nodiscard]] std::string RegionOf(
+    const std::string_view path,
+    const std::string_view from,
+    const std::string_view to
+  )
+  {
+    const std::string& text = TextOf(path);
+    const std::size_t begin = text.find(from);
+    if (begin == std::string::npos) {
+      return {};
+    }
+    const std::size_t end = text.find(to, begin + from.size());
+    return text.substr(begin, end == std::string::npos ? std::string::npos : end - begin);
+  }
+
+  // The old default key reads as borderless on one head (`EffectivePrimaryAdapter`, DefaultSize.h) at three
+  // places, all on the one head count this start made: startup decides it (`HeadsMadeAtStartup` in SetUpHeads),
+  // the console and the options list read the live count (`OneHeadMade`). Deleting a wiring leaves its region
+  // without the call. Read from the sources, as the paths need a display and a device.
+  TEST(
+    DisplayModeRule,
+    StartupReadsTheOldDefaultThroughTheHeadsItMakes
+  )
+  {
+    const std::string heads = RegionOf("moho/app/CScApp.cpp", "voidSetUpHeads(", "boolCScApp::CreateDevice()");
+    ASSERT_FALSE(heads.empty()) << "SetUpHeads was not found in moho/app/CScApp.cpp";
+    EXPECT_NE(heads.find("OneHeadAtStartup("), std::string::npos);
+    EXPECT_NE(heads.find("EffectivePrimaryAdapter("), std::string::npos);
+  }
+
+  TEST(
+    DisplayModeRule,
+    TheConsoleReadsTheOldDefaultThroughTheLiveHeadCount
+  )
+  {
+    const std::string command = RegionOf("moho/app/ResolutionCommands.cpp", "voidSC_PrimaryAdapter(", "voidSC_SecondaryAdapter(");
+    ASSERT_FALSE(command.empty()) << "SC_PrimaryAdapter was not found in moho/app/ResolutionCommands.cpp";
+    EXPECT_NE(command.find("OneHeadMade(deviceContext.GetHeadCount())"), std::string::npos);
+    EXPECT_NE(command.find("EffectivePrimaryAdapter("), std::string::npos);
+  }
+
+  TEST(
+    DisplayModeRule,
+    TheOptionsListLabelsTheOldDefaultThroughTheLiveHeadCount
+  )
+  {
+    const std::string settings =
+      RegionOf("moho/app/StartupClientHelpers.cpp", "voidmoho::SetupPrimaryAdapterSettings()", "voidmoho::SetupDisplayAndCardSettings()");
+    ASSERT_FALSE(settings.empty()) << "SetupPrimaryAdapterSettings was not found in moho/app/StartupClientHelpers.cpp";
+    EXPECT_NE(settings.find("OneHeadMadeNow()"), std::string::npos);
+    EXPECT_NE(settings.find("LegacyPictureDefaultLabel("), std::string::npos);
+  }
+
   TEST(
     DisplayModeRule,
     OnMacosTheModeStays

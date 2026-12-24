@@ -212,7 +212,8 @@ namespace moho
     sDeviceLock = true;
 
     const fa::string* valueToken = ConCommandArg(args, 1);
-    const bool singleHead = deviceContext.GetHeadCount() == 1;
+    // The heads this start made (moho::OneHeadMade): the count startup decided in `HeadsMadeAtStartup`.
+    const bool singleHead = OneHeadMade(deviceContext.GetHeadCount());
     // The old default's key is borderless at the display's own size wherever it comes from (kept option sent by
     // Alt+Enter or Windowed Menu & Lobby, the options screen, the console) with one head where the display
     // keeps its mode: moho::EffectivePrimaryAdapter, the one reading startup acts on.

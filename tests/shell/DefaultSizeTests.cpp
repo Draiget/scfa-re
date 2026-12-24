@@ -348,4 +348,103 @@ namespace
     EXPECT_EQ(moho::LegacyPictureDefaultLabel("", true, true), "");
     EXPECT_EQ(moho::LegacyPictureDefaultLabel("1024,768,60junk", true, true), "");
   }
+
+  // The one "one head" count: how many heads a start makes from the kept texts (`HeadsMadeAtStartup`), which
+  // startup acts on in `EffectivePrimaryAdapter` and the live count repeats afterwards (`OneHeadMade` in
+  // `SC_PrimaryAdapter` and the options list). A second adapter kept makes a second head only for a
+  // full-screen size; `windowed` and `borderless` make one head either way, and a second display there or not
+  // changes no row.
+  TEST(
+    LegacyPictureDefault,
+    OneHeadIsTheHeadsThisStartMakes
+  )
+  {
+    using moho::ClassifyPrimaryAdapter;
+    using moho::HeadsMadeAtStartup;
+    using moho::OneHeadAtStartup;
+    using moho::PrimaryAdapterKind;
+    EXPECT_EQ(ClassifyPrimaryAdapter("windowed"), PrimaryAdapterKind::Windowed);
+    EXPECT_EQ(ClassifyPrimaryAdapter("WINDOWED"), PrimaryAdapterKind::Windowed);
+    EXPECT_EQ(ClassifyPrimaryAdapter("borderless"), PrimaryAdapterKind::Borderless);
+    EXPECT_EQ(ClassifyPrimaryAdapter("Borderless"), PrimaryAdapterKind::Borderless);
+    EXPECT_EQ(ClassifyPrimaryAdapter("1024,768,60"), PrimaryAdapterKind::Other);
+    EXPECT_EQ(ClassifyPrimaryAdapter("overridden"), PrimaryAdapterKind::Other);
+    EXPECT_EQ(ClassifyPrimaryAdapter(""), PrimaryAdapterKind::Other);
+    EXPECT_EQ(ClassifyPrimaryAdapter(" windowed"), PrimaryAdapterKind::Other);
+    EXPECT_EQ(ClassifyPrimaryAdapter("windowed "), PrimaryAdapterKind::Other);
+
+    struct Case
+    {
+      PrimaryAdapterKind kind;
+      bool secondAdapterKept;
+      bool secondDisplayThere;
+      int heads;
+    };
+    const Case cases[] = {
+      // kind, second adapter kept, second display there, heads made
+      {PrimaryAdapterKind::Other, false, false, 1},
+      {PrimaryAdapterKind::Other, false, true, 1},
+      {PrimaryAdapterKind::Other, true, false, 2},
+      {PrimaryAdapterKind::Other, true, true, 2},
+      {PrimaryAdapterKind::Windowed, false, false, 1},
+      {PrimaryAdapterKind::Windowed, false, true, 1},
+      {PrimaryAdapterKind::Windowed, true, false, 1},
+      {PrimaryAdapterKind::Windowed, true, true, 1},
+      {PrimaryAdapterKind::Borderless, false, false, 1},
+      {PrimaryAdapterKind::Borderless, false, true, 1},
+      {PrimaryAdapterKind::Borderless, true, false, 1},
+      {PrimaryAdapterKind::Borderless, true, true, 1},
+    };
+    for (const Case& testCase : cases) {
+      EXPECT_EQ(
+        HeadsMadeAtStartup(testCase.kind, testCase.secondAdapterKept, testCase.secondDisplayThere), testCase.heads
+      );
+      EXPECT_EQ(
+        OneHeadAtStartup(testCase.kind, testCase.secondAdapterKept, testCase.secondDisplayThere), testCase.heads == 1
+      );
+      EXPECT_EQ(moho::OneHeadMade(testCase.heads), testCase.heads == 1);
+    }
+    // The old default key through the startup reading, per row: a size with two heads, borderless with one,
+    // whatever the second display does.
+    EXPECT_EQ(
+      moho::EffectivePrimaryAdapter(
+        "1024,768,60", OneHeadAtStartup(PrimaryAdapterKind::Other, true, false), true
+      ),
+      "1024,768,60"
+    );
+    EXPECT_EQ(
+      moho::EffectivePrimaryAdapter(
+        "1024,768,60", OneHeadAtStartup(PrimaryAdapterKind::Other, true, true), true
+      ),
+      "1024,768,60"
+    );
+    EXPECT_EQ(
+      moho::EffectivePrimaryAdapter(
+        "1024,768,60", OneHeadAtStartup(PrimaryAdapterKind::Other, false, false), true
+      ),
+      "borderless"
+    );
+    EXPECT_EQ(
+      moho::EffectivePrimaryAdapter(
+        "1024,768,60", OneHeadAtStartup(PrimaryAdapterKind::Other, false, true), true
+      ),
+      "borderless"
+    );
+    // A windowed start with a second adapter kept runs on one head, so the list and Apply read the key as
+    // borderless there too — the same live count the table's Windowed rows make.
+    EXPECT_EQ(
+      moho::EffectivePrimaryAdapter(
+        moho::kLegacyPictureDefaultKey,
+        OneHeadAtStartup(PrimaryAdapterKind::Windowed, true, true),
+        true
+      ),
+      "borderless"
+    );
+    EXPECT_EQ(
+      moho::LegacyPictureDefaultLabel(
+        moho::kLegacyPictureDefaultKey, OneHeadAtStartup(PrimaryAdapterKind::Windowed, true, false), true
+      ),
+      "Borderless window (old default)"
+    );
+  }
 } // namespace

@@ -112,10 +112,87 @@ namespace moho
   /** @brief The `primary_adapter` key for borderless full screen at the display's own resolution. */
   inline constexpr char kBorderlessModeKey[] = "borderless";
 
+  /** @brief What a `primary_adapter` text asks for, for how many heads a start makes. */
+  enum class PrimaryAdapterKind
+  {
+    Windowed,
+    Borderless,
+    Other, ///< a size, `overridden`, empty or damaged text: full screen as written
+  };
+
+  /**
+   * @brief The kind of a `primary_adapter` text, as the tokens `windowed` and `borderless` are read elsewhere
+   * (case-insensitively, whole; nothing is trimmed).
+   */
+  [[nodiscard]] constexpr PrimaryAdapterKind ClassifyPrimaryAdapter(
+    const std::string_view value
+  ) noexcept
+  {
+    const auto equalsWord = [](const std::string_view text, const std::string_view word) noexcept {
+      if (text.size() != word.size()) {
+        return false;
+      }
+      for (std::size_t index = 0; index < text.size(); ++index) {
+        const char letter = text[index];
+        const char lowered = letter >= 'A' && letter <= 'Z' ? static_cast<char>(letter - 'A' + 'a') : letter;
+        if (lowered != word[index]) {
+          return false;
+        }
+      }
+      return true;
+    };
+    if (equalsWord(value, "windowed")) {
+      return PrimaryAdapterKind::Windowed;
+    }
+    if (equalsWord(value, "borderless")) {
+      return PrimaryAdapterKind::Borderless;
+    }
+    return PrimaryAdapterKind::Other;
+  }
+
+  /**
+   * @brief How many heads a start makes from the kept options, in the profile branch of `SetUpHeads`
+   * (CScApp.cpp): a second head is made only for a full-screen size with a second adapter kept (not
+   * `disabled`); `windowed` and `borderless` make one head whatever the second adapter holds.
+   * @param kind The kept primary adapter's kind (`ClassifyPrimaryAdapter`).
+   * @param secondAdapterKept Whether a second adapter is kept (its text is not `disabled`).
+   * @param secondDisplayThere Whether a second display is there: it changes nothing, heads are made from the
+   * kept texts alone, so the count a start runs on is the same with or without it.
+   * @return 1 or 2.
+   */
+  [[nodiscard]] constexpr int HeadsMadeAtStartup(
+    const PrimaryAdapterKind kind,
+    const bool secondAdapterKept,
+    const bool secondDisplayThere
+  ) noexcept
+  {
+    (void)secondDisplayThere;
+    return kind == PrimaryAdapterKind::Other && secondAdapterKept ? 2 : 1;
+  }
+
+  /** @brief Whether a start makes one head (`HeadsMadeAtStartup`): the `oneHead` of `EffectivePrimaryAdapter` there. */
+  [[nodiscard]] constexpr bool OneHeadAtStartup(
+    const PrimaryAdapterKind kind,
+    const bool secondAdapterKept,
+    const bool secondDisplayThere
+  ) noexcept
+  {
+    return HeadsMadeAtStartup(kind, secondAdapterKept, secondDisplayThere) == 1;
+  }
+
+  /** @brief Whether the heads this start made are one head: the live count `SC_PrimaryAdapter` and the options list read. */
+  [[nodiscard]] constexpr bool OneHeadMade(
+    const int headsMade
+  ) noexcept
+  {
+    return headsMade == 1;
+  }
+
   /**
    * @brief The `primary_adapter` value the game acts on, for a text from wherever (kept option, options screen,
    * Alt+Enter, Windowed Menu, console).
-   * @param value The text, whole; `oneHead` whether the game runs on one head (at startup: no second adapter kept);
+   * @param value The text, whole; `oneHead` whether this start runs on one head (`OneHeadAtStartup` at startup,
+   *   `OneHeadMade` of the live head count afterwards — the same count, heads are made once);
    * `displayKeepsMode` whether full screen leaves the display's mode alone (`platform::window::ChangesDisplayMode`
    * is false there).
    * @return `borderless` where the display keeps its mode with one head and the value is exactly
@@ -135,7 +212,7 @@ namespace moho
   /**
    * @brief What the Primary Adapter list shows for `kLegacyPictureDefaultKey` where it reads as `borderless`
    * (`EffectivePrimaryAdapter`): that, said truly. Empty where no other label stands: the size's own.
-   * @param key A listed mode's key (`BuildModeKey`); `oneHead` whether no second adapter is kept.
+   * @param key A listed mode's key (`BuildModeKey`); `oneHead` whether this start runs on one head.
    */
   [[nodiscard]] constexpr std::string_view LegacyPictureDefaultLabel(
     const std::string_view key,
