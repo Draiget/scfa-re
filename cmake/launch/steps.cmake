@@ -73,7 +73,7 @@ function(scfa_path_hint out)
   set(${out} "" PARENT_SCOPE)
   find_program(in_path NAMES ${SCFA_COMMAND_NAME}.cmd ${SCFA_COMMAND_NAME} PATHS ENV PATH NO_DEFAULT_PATH NO_CACHE)
   if(NOT in_path)
-    set(${out} "`${SCFA_COMMAND} path` makes `scfa` work in every folder" PARENT_SCOPE)
+    set(${out} "`${SCFA_COMMAND_ALONE} path` makes `scfa` work in every folder" PARENT_SCOPE)
   endif()
 endfunction()
 
@@ -664,7 +664,7 @@ function(scfa_configure profile out)
     if(chosen)
       scfa_choose_profile(by_profile used "${folder}")
     endif()
-    scfa_run_logged("What this machine lacks: ${SCFA_COMMAND} health" "${SCFA_HOST}-${profile}-configure"
+    scfa_run_logged("What this machine lacks: ${SCFA_COMMAND_ALONE} health" "${SCFA_HOST}-${profile}-configure"
       cmake --preset "${configure}" ${settings} ${by_profile} ${ARGN})
     if(chosen)
       scfa_profile_fits(fits "${folder}" "${used}")

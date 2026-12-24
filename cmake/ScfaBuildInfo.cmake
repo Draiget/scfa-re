@@ -105,6 +105,12 @@ if(CMAKE_SCRIPT_MODE_FILE)
         set(_branch "${_out}")
       else()
         set(_branch "detached")
+        # The pull requests of a build that `scfa ... with <pull requests>` made, from its commit (cmake/launch/with.cmake).
+        execute_process(COMMAND "${_git}" -C "${SCFA_SOURCE_DIR}" show --no-patch "--format=%ae %s" HEAD
+          OUTPUT_VARIABLE _out RESULT_VARIABLE _rc OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+        if(_rc EQUAL 0 AND _out MATCHES "^scfa-re@localhost scfa (with [0-9 ]+ on [0-9a-f]+)$")
+          set(_branch "${CMAKE_MATCH_1}")
+        endif()
       endif()
     endif()
   endif()

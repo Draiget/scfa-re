@@ -2859,7 +2859,8 @@ namespace scfa::gal
   std::uint32_t DeviceD3D11::GetGpuDrivenVerified() const
   {
     // Each passed its parity checks on Direct3D 11 (docs/RENDERER_BACKENDS.md, GPU-driven paths).
-    // Not kGpuPathParticleBatch: a paused A/B still shows extra particle specks with it on.
+    // Not kGpuPathParticleBatch yet: the paused A/B (tests/featab/steps_pbpause.lua) shows the same picture here and
+    // it saves time on a discrete card, but the automatic setting does not read the card's kind on this backend yet.
     // World shapes (ren_GpuShapes): a paused same-process A/B of FAF's shapes plus a 2,000-segment
     // UI_DrawLine stroke against the path off, pixel-identical outside two animated unit glows.
     return kGpuPathStrategicIcons | kGpuPathIconClassify | kGpuPathFogOfWar | kGpuPathSelectBrackets |

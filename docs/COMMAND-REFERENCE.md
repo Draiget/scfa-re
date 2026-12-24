@@ -22,6 +22,12 @@ engine, from any folder. Without a shell:
                    it is by itself when the output goes to no terminal, but to
                    a script or an agent
   --verbose        shows everything there as well
+  with <number>... works on the newest master with these open pull requests
+                   on top, in a folder of its own beside this checkout, which
+                   stays as it is. For build, test, play, debug, perf,
+                   package, check and profile
+  --trust=<name>   goes with it, once for each author whose code has not run
+                   from this checkout yet
 
 These, and each other flag that a command's help names, may stand anywhere in
 the line. Every other option goes to the program that the command starts: to
