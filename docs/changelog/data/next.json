@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "328ac84b69968d9f25c0f8704d752beaf54926e6",
+  "commit": "51066219b15f196b84b936b394708d3455a18808",
   "areas": [
     {
       "name": "Speed",
@@ -2694,6 +2694,16 @@
           "text": "Video options gain Day and night, changing weather and Contrast; maps can set time of day, weather and fog.",
           "commits": [
             "2d47eb209"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Running out of memory while a shader is prepared no longer ends the game or freezes the picture: only what that shader draws is missing",
+          "commits": [
+            "51066219b"
+          ],
+          "pulls": [
+            1045
           ]
         }
       ]

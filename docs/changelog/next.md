@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-24 · up to [`328ac84`](https://github.com/Draiget/scfa-re/commit/328ac84b69968d9f25c0f8704d752beaf54926e6) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
+On master, in no release yet. Last change 2026-12-24 · up to [`5106621`](https://github.com/Draiget/scfa-re/commit/51066219b15f196b84b936b394708d3455a18808) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 126 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 76 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 198
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 126 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 76 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 199
 
 ## Speed
 
@@ -356,6 +356,7 @@ On master, in no release yet. Last change 2026-12-24 · up to [`328ac84`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Snow on hills no longer shows triangles of bare ground that change as you zoom, with ground relief on. <a href="https://github.com/Draiget/scfa-re/commit/d0bd1dbc9" title="Commit d0bd1db"><img src="badges/commit.svg" alt="commit d0bd1db" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Snow thins out to bare ground at the water's edge instead of ending in a thick white wall. <a href="https://github.com/Draiget/scfa-re/commit/73146049c" title="Commit 7314604"><img src="badges/commit.svg" alt="commit 7314604" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Snow on steep hilltops no longer shows the terrain's triangles as flat facets. <a href="https://github.com/Draiget/scfa-re/commit/022c8d8b6" title="Commit 022c8d8"><img src="badges/commit.svg" alt="commit 022c8d8" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Running out of memory while a shader is prepared no longer ends the game or freezes the picture: only what that shader draws is missing [#1045](https://github.com/Draiget/scfa-re/pull/1045) <a href="https://github.com/Draiget/scfa-re/commit/51066219b" title="Commit 5106621"><img src="badges/commit.svg" alt="commit 5106621" height="14" align="absmiddle"></a>
 
 ## Network
 
