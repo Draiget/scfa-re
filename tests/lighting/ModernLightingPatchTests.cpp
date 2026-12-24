@@ -560,6 +560,22 @@ TEST(
   EXPECT_NE(source.find("return (nearest - longest < TerrainTessFadeEnd) ? 1.0 : 0.0;"), std::string_view::npos);
 }
 
+// A face the ground's normal picture calls sheer keeps that smooth normal, levelled to the horizon, and a short one
+// leans to up; the mesh's flat facet stands in only where the picture holds no normal at all.
+TEST(
+  WeatherSnowFits,
+  KeepsTheGroundsNormalOnSheerFaces
+)
+{
+  const std::string_view snow(moho::kWeatherSnowSource);
+  EXPECT_NE(snow.find("bool hasMap = mappedLength > 0.02 && mappedLength < 1.5;"), std::string_view::npos);
+  EXPECT_NE(
+    snow.find("float3(mapped.x, max(mapped.y, 0.02) + 2.0 * saturate(0.3 - mappedLength), mapped.z)"),
+    std::string_view::npos
+  );
+  EXPECT_NE(snow.find("hasMap ? normalize(lerp(mappedUp, float3(0, 1, 0), soften))"), std::string_view::npos);
+}
+
 // The bank just above the water stays bare, in the ground's snow pass and in the pass that paints snow where that
 // one does not reach, by the same band and weight, so the two agree along a shore.
 TEST(

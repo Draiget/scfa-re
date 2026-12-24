@@ -221,11 +221,15 @@ float4 WeatherSnowPS(VS_OUTPUT input) : COLOR
     float3 p = input.mTexWT.xzy;
     float3 facet = normalize(cross(ddy(p), ddx(p)));
     facet *= sign(facet.y);
-    // The ground's normal map where the terrain renderer drew one this frame (a unit normal facing up); otherwise the
-    // mesh's facet, flattened towards up and with a wider edge, so its triangles do not show.
+    // The ground's normal map where the terrain renderer drew one this frame; otherwise (nothing there, or no normal)
+    // the mesh's facet, flattened towards up and with a wider edge, so its triangles do not show. A face the map calls
+    // sheer, or leaning over once the layers' own ripples are added, keeps the map's normal levelled to the horizon,
+    // and one the layers' maps average short (a texture stretched down a steep face) leans to up as it shortens: the
+    // facet in their place drew the mesh's triangles on steep hilltops.
     float3 mapped = SampleScreen(NormalSampler, input.mTexSS).xyz * 2 - 1;
     float mappedLength = dot(mapped, mapped);
-    bool hasMap = mappedLength > 0.6 && mappedLength < 1.4 && mapped.y > 0.1;
+    bool hasMap = mappedLength > 0.02 && mappedLength < 1.5;
+    float3 mappedUp = normalize(float3(mapped.x, max(mapped.y, 0.02) + 2.0 * saturate(0.3 - mappedLength), mapped.z));
     // One return only: Direct3D 9's effect compiler refuses a shader that returns early from an if.
     bool debugView = WeatherSnowParams.x > 0.5;
     float distanceToEye = distance(p, CameraPosition);
@@ -233,7 +237,8 @@ float4 WeatherSnowPS(VS_OUTPUT input) : COLOR
     // Snow lies over the ground's relief and softens it near the camera; from far away the hills keep their light and
     // shade, which is what shows the land's shape under the snow.
     float soften = lerp(0.15, 0.45, near);
-    float3 ground = hasMap ? normalize(lerp(normalize(mapped), float3(0, 1, 0), soften)) : normalize(lerp(facet, float3(0, 1, 0), soften + 0.1));
+    float3 ground = hasMap ? normalize(lerp(mappedUp, float3(0, 1, 0), soften))
+                           : normalize(lerp(facet, float3(0, 1, 0), soften + 0.1));
     float shadow = (1 == ShadowsEnabled) ? ComputeShadow(input.mShadow) : 1;
     float drift;
     float fringe;
