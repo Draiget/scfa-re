@@ -13,6 +13,7 @@ local UIUtil = import('/lua/ui/uiutil.lua')
 local Tooltip = import('/lua/ui/game/tooltip.lua')
 local Frame = import('/scfa/modules/lua/ui/remaster/frame.lua')
 local Vector = import('/scfa/modules/lua/ui/remaster/vector.lua')
+local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 local Glass = import('/scfa/modules/lua/ui/remaster/glass.lua')
 
 local P = Vector.Parts
@@ -120,14 +121,14 @@ local function SquareButton(canvas, list, x, y, icon, tooltip, onClick, o)
             return s .. Icons[icon](x + 8, y + 6, o.red and 'ff8a7c' or ((o.on or over) and T.core or T.arrow))
         end)
     end
-    looks[2]:Hide()
+    local Light = Glass.Lights(looks[1], looks[2], canvas.panel)
     local area = canvas.Area(list, x, y, 32, 28, 20, function(event)
-        if event.Type == 'MouseEnter' and not canvas.panel:IsHidden() then
-            looks[1]:Hide() looks[2]:Show()
+        if event.Type == 'MouseEnter' then
+            Light(true)
         elseif event.Type == 'MouseExit' then
-            looks[2]:Hide()
-            if not canvas.panel:IsHidden() then looks[1]:Show() end
+            Light(false)
         elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
+            Glass.Press(looks[1], looks[2])
             onClick()
             return true
         end
@@ -210,7 +211,7 @@ function Close(quiet)
     current = false
     CloseShare(panel)
     panel.closed = true
-    panel:Destroy()
+    Anim.Leave(panel)
     if panel.onClose and not quiet then
         panel.onClose()
     end
@@ -239,6 +240,7 @@ function Open(onClose)
     panel.parts = {}
     current = panel
     Build(panel)
+    Anim.PanelIn(panel)
     return panel
 end
 
@@ -612,10 +614,11 @@ function Offer(action, answer)
         Place(bar, 960 - ow / 2, y, ow, oh)
     end
     entry.Destroy = function()
-        if toast == entry then
-            toast = false
+        if toast ~= entry then
+            return
         end
-        bar:Destroy()
+        toast = false
+        Anim.Leave(bar)
     end
     entry.Place()
     Backdrop(canvas, list, ow, oh, 0.94, 0.5, 0.9)
@@ -636,6 +639,7 @@ function Offer(action, answer)
         answer('never')
     end, { c = 7, rim = '8a9599', color = 'ffd9e3e6' })
     toast = entry
+    Anim.PanelIn(bar)
     return entry
 end
 

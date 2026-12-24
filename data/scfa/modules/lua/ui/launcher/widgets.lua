@@ -1447,7 +1447,8 @@ local covers = {}
 --- Those still there: one that went with its screen drops out here.
 local function OpenCovers()
     for i = table.getn(covers), 1, -1 do
-        if IsDestroyed(covers[i]) then
+        local cover = covers[i]
+        if IsDestroyed(cover) or (cover.root and cover.root.scfaLeaving) then -- gone, or fading out
             table.remove(covers, i)
         end
     end

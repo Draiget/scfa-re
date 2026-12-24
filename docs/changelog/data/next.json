@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "1bae9b60e50ba6faa0f7b67f12a17cba509d7284",
+  "commit": "c833e05905ae6fe7b3916308398e7922ee6f405b",
   "areas": [
     {
       "name": "Speed",
@@ -593,6 +593,16 @@
           ],
           "pulls": [
             1049
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On phones and tablets the unit icons slow the game down less.",
+          "commits": [
+            "1a24614a1"
+          ],
+          "pulls": [
+            1063
           ]
         }
       ]
@@ -1671,6 +1681,41 @@
           "commits": [
             "cef039da7"
           ]
+        },
+        {
+          "type": "new",
+          "text": "When you browse the launcher from a lobby, the lobby stays in the bar at the top with its name and players, and one click takes you back to it.",
+          "commits": [
+            "23db56d16"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Mission objectives and the mission log have the updated look when \"Updated UI visuals\" is on; the objectives show their names and progress.",
+          "commits": [
+            "360619b49"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The Notify window has the updated look when \"Updated UI visuals\" is on.",
+          "commits": [
+            "a29706db6"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The replay save and load windows and the faction choice in missions have the updated look when \"Updated UI visuals\" is on.",
+          "commits": [
+            "58d197517"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Windows in a battle now fade out when closed, and their buttons light up softly under the mouse.",
+          "commits": [
+            "3c3754e7d"
+          ]
         }
       ]
     },
@@ -2132,6 +2177,13 @@
           ],
           "pulls": [
             1057
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The launcher's Campaign page now holds all solo and co-op missions in one searchable list, and mission briefings have a new screen with the film, its text, the difficulty and your faction.",
+          "commits": [
+            "c833e0590"
           ]
         }
       ]

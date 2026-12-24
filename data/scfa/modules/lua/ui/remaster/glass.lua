@@ -48,6 +48,15 @@ function Argb(rgb, alpha)
     return string.format('%02x', math.floor(math.max(0, math.min(1, alpha or 1)) * 255 + 0.5)) .. rgb
 end
 
+-- The updated look's own face while the look is on, else nil. A look switch lays the panels out before the skin's fonts
+-- change, so UIUtil's would still be the original look's there.
+local function LookFont(bold)
+    if import('/scfa/modules/lua/ui/remaster/remaster.lua').Enabled() and DiskGetFileInfo('/scfa/fonts/Exo2-SemiBold.ttf') then
+        return bold and 'Exo 2 Bold' or 'Exo 2 SemiBold'
+    end
+    return nil
+end
+
 --- Unhooks a text made in the skin's font (UIUtil.bodyFont and the others are lazy values) before it is destroyed:
 --- its font stops listening, so the next skin change doesn't reach a destroyed text (and stop there).
 function Detach(control)
@@ -75,6 +84,79 @@ function Areas()
         end
     end
     return out
+end
+
+-- How long a button's light takes to come and to go, in seconds: quickly in, softly out, as the launcher's
+-- (theme.lua).
+local kLightIn, kLightOut = 0.09, 0.22
+
+-- Whether `control` moves: the engine has transitions and "Reduce motion" is off.
+local function Moves(control)
+    return control.Transition ~= nil and not import('/scfa/modules/lua/ui/launcher/anim.lua').ReduceMotion()
+end
+
+-- One look of a button comes or goes; `now` without a fade. A look that has gone is hidden, at full strength.
+local function Turn(look, on, now)
+    look.lookOn = on
+    local hidden = look:IsHidden()
+    if on ~= hidden and not look.lookFaded then
+        return -- it is so already
+    end
+    if now or not Moves(look) then
+        if look.lookFaded then
+            look.lookFaded = false
+            look:Transition({ alpha = 1, seconds = 0 })
+        end
+        if on then look:Show() else look:Hide() end
+        return
+    end
+    look.lookFaded = true
+    if on then
+        if hidden then
+            look:Show()
+        end
+        look:Transition({ alpha = hidden and { 0, 1 } or 1, seconds = kLightIn })
+    else
+        look:Transition({ alpha = 0, seconds = kLightOut, notify = true })
+    end
+end
+
+local function Turned(self)
+    if self.lookFaded and not self.lookOn then
+        self.lookFaded = false
+        self:Hide()
+        self:Transition({ alpha = 1, seconds = 0 })
+    end
+end
+
+--- The light of a button under the mouse: `lit` shows over or, with `rest`, in place of the look at rest. Returns
+--- Light(on), which fades between them (at once with "Reduce motion"). While `hiddenBase`, their window, is hidden no
+--- look is shown: it would stay on screen (a control's hidden flag is its own).
+function Lights(rest, lit, hiddenBase)
+    lit:Hide()
+    lit.OnTransitionDone = Turned
+    if rest then
+        rest.OnTransitionDone = Turned
+    end
+    return function(on)
+        local gone = hiddenBase and hiddenBase:IsHidden()
+        if gone and on then
+            return
+        end
+        Turn(lit, on, gone)
+        if rest and not gone then
+            Turn(rest, not on)
+        end
+    end
+end
+
+--- A press on a button: its parts dip a little and spring back, as drawn.
+function Press(...)
+    for _, part in ipairs(arg) do
+        if part and not part:IsHidden() and Moves(part) then
+            part:Transition({ scale = { 0.965, 1 }, seconds = 0.16 })
+        end
+    end
 end
 
 function Canvas(panel, skin, opts)
@@ -153,7 +235,7 @@ function Canvas(panel, skin, opts)
     -- A text whose baseline is at x, y; `align` 'middle' or 'end' puts its middle or end there. `face` true: bold;
     -- 'title': the game's own title face, which the design gives the title, the tabs and the buttons.
     local function Text(list, x, y, text, size, color, face, align, d)
-        local font = face == 'title' and TitleFont or (face and UIUtil.titleFont or UIUtil.bodyFont)
+        local font = face == 'title' and TitleFont or LookFont(face) or (face and UIUtil.titleFont or UIUtil.bodyFont)
         -- the font's value, not the skin's lazy font: the canvas is drawn again on a look switch, and a linked text
         -- that is gone would stop the next skin change half way
         if type(font) ~= 'string' then
@@ -290,12 +372,12 @@ function Canvas(panel, skin, opts)
                     N(cx - tabw / 2 + 4) .. ' ' .. N(y + 42) .. 'H' .. N(cx + tabw / 2 - 4) .. '" stroke="#' .. T.core ..
                     '" stroke-width="2" opacity=".6"/>'
             end)
-            lit:Hide()
+            local Light = Lights(nil, lit, hiddenBase)
             Area(list, cx - tabw / 2, y - 3, tabw, 48, 20, function(event)
                 if event.Type == 'MouseEnter' then
-                    if not on and not hiddenBase:IsHidden() then lit:Show() end
+                    if not on then Light(true) end
                 elseif event.Type == 'MouseExit' then
-                    lit:Hide()
+                    Light(false)
                 elseif event.Type == 'ButtonPress' then
                     if not on and onPick then
                         onPick(index)
@@ -319,18 +401,18 @@ function Canvas(panel, skin, opts)
                 return Vector.Parts.HButton(T, x, y, w, h, o.rim, lit, { c = o.c or 9, inset = o.inset or 7, flat = true })
             end)
         end
-        looks[2]:Hide()
+        local Light = Lights(looks[1], looks[2], hiddenBase)
         local color = o.color or 'ffeef8fa'
         local text = Text(list, x + w / 2, y + h / 2 + size * 0.35, label, size, color, 'title', 'middle')
         local hit = Area(list, x, y, w, h, 20, function(event)
-            -- a look shown while the panel is hidden would stay on screen (a control's hidden flag is its own)
             if event.Type == 'MouseEnter' and not hiddenBase:IsHidden() then
-                looks[1]:Hide() looks[2]:Show() text:SetColor('ffffffff')
+                Light(true)
+                text:SetColor('ffffffff')
             elseif event.Type == 'MouseExit' then
-                looks[2]:Hide()
-                if not hiddenBase:IsHidden() then looks[1]:Show() end
+                Light(false)
                 text:SetColor(color)
             elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
+                Press(looks[1], looks[2], text)
                 onClick()
                 return true
             end
