@@ -27,7 +27,16 @@ In `ScenarioInfo.WaterBodies`:
 }
 ```
 
-A river that breaks a rule is skipped with a line in the log: 2 to 256 points, levels that never rise downstream, `HalfWidth` 1 to 64, at most 16 falls and none at the ends, a `Fall` of at least 0.75, levels within 500 of each other, a rectangle of at most a quarter of the map and 4M vertices, and a centreline that is not endless for its width.
+A river that breaks a rule is skipped with a line in the log. The rules:
+
+- 2 to 256 points;
+- levels that never rise downstream;
+- `HalfWidth` 1 to 64;
+- at most 16 falls and none at the ends;
+- a `Fall` of at least 0.75;
+- levels within 500 of each other;
+- a rectangle of at most a quarter of the map and 4M vertices;
+- a centreline that is not endless for its width.
 
 ## Derivation (`src/moho/sim/WaterRivers.cpp`)
 
@@ -54,7 +63,7 @@ All of it is render only. Files in `src/moho/terrain/water/`.
 
 - **Surface** (`WaterBodySurfaces`): a river is drawn as its own mesh, 2 x 2 unit blocks whose vertices carry the level of their place. `water2.fx` keeps those heights (`PatchWaterRivers`). Direct3D 9 does not take the patch and shows a river as one flat plane at its highest level.
 - **Flow** (`RiverFlow`): one texel per block with the direction and speed (from the slope and the depth) and how white the water is. The water's normal maps scroll along it in two phases, and steep or shallow fast reaches are white. FAF's water and the detailed water (`PatchWaterDetailRivers`) draw it with the same functions. `ren_River`, `ren_RiverFlow` and `ren_RiverFoam` change it in the running game.
-- **Banks** (`WaterBanks`, `ren_WaterBanks`): the edge of a lake or a river is where its level meets the ground, per pixel, instead of the outline of the 2 x 2 blocks, and its mesh grows over the pits beside it (up to 8 cells, never over the sea or another body). Only the picture: the simulation's water is not larger. The sea is unchanged.
+- **Banks** (`WaterBanks`, `ren_WaterBanks`): the edge of a lake or a river is where its level meets the ground, per pixel, instead of the outline of the 2 x 2 blocks. Its mesh grows over the pits beside it (up to 8 cells, never over the sea or another body). Only the picture: the simulation's water is not larger. The sea is unchanged.
 - **Waterfalls** (`Waterfall`, `WaterfallPlan`, `ren_Waterfalls`): a curtain of streaks along the arc the water falls, splash, mist and spray particles and foam sources, within a budget per frame that the falls in view share.
 
 ## Tests

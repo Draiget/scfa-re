@@ -40,7 +40,13 @@ cd scfa-re
 tools/release/macos/build.sh --open
 ```
 
-[tools/release/macos/build.sh](../../tools/release/macos/build.sh) gets what the build needs (Apple's Command Line Tools: macOS opens their installer, then run it again; CMake and Ninja from Homebrew, or a private copy when Homebrew isn't there), makes the app with `scfa package` and copies it into Applications (`~/Applications` when `/Applications` isn't writable). `--open` starts it afterwards; `--help` lists the other options.
+[tools/release/macos/build.sh](../../tools/release/macos/build.sh) does three things:
+
+1. It gets what the build needs. For Apple's Command Line Tools macOS opens their installer; run the script again afterwards. CMake and Ninja come from Homebrew, or as a private copy when Homebrew isn't there.
+2. It makes the app with `scfa package`.
+3. It copies the app into Applications (`~/Applications` when `/Applications` isn't writable).
+
+`--open` starts the app afterwards, and `--help` lists the other options.
 
 The same app without the installing:
 
