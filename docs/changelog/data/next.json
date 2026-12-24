@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "500fc03291159ecb2ad608b6e9861361203ca507",
+  "commit": "1bae9b60e50ba6faa0f7b67f12a17cba509d7284",
   "areas": [
     {
       "name": "Speed",
@@ -3245,6 +3245,16 @@
           "pulls": [
             1057
           ]
+        },
+        {
+          "type": "new",
+          "text": "Added client ConVar range_RenderAlliedIntel (0/1/2); allied recon blips now include creator intel attributes, scriptbits and toggleCapsMask in UI sync data.",
+          "commits": [
+            "1bae9b60e"
+          ],
+          "pulls": [
+            1048
+          ]
         }
       ]
     },
@@ -3448,6 +3458,16 @@
           ],
           "pulls": [
             1007
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Allied radar, sonar, omni and counter-intel rings now appear in range overlays.",
+          "commits": [
+            "1bae9b60e"
+          ],
+          "pulls": [
+            1048
           ]
         }
       ]
