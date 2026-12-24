@@ -2,7 +2,7 @@
 
 # Switches: graphics
 
-291 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
+292 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
 
 ## Water (27)
 
@@ -268,7 +268,7 @@
 | `ren_UiStreamBuffers` | Direct3D 12, Vulkan and Direct3D 11.1: the interface's quads and shapes live in memory the CPU writes and the GPU reads in place, each draw's written into a ring the GPU has finished with, so no copy and barrier come ...<br><sub>Default: 1 · At start: `/con`, then a renderer restart · Applies: when the renderer starts</sub> |
 | `ren_UiSvgPictures` | A bitmap showing a picture the interface drew from one of the design's SVG files (`ScfaUi_Svg` with one file layer) draws that file from the vector pack (`/scfa/vec/scfa-vec.bin`) on the GPU, at any size and scale, ...<br><sub>Default: 1 · At start: `/con` · Applies: next UI pass</sub> |
 
-## Renderer and graphics card (70)
+## Renderer and graphics card (71)
 
 | Switch | What it does |
 |---|---|
@@ -342,6 +342,7 @@
 | `ren_VulkanDynamicConstants` | Vulkan binds a pass's shader constants through one dynamic uniform-buffer set per upload buffer and frame, with the snapshot's offset, instead of allocating and writing a descriptor set for every snapshot (each skinned ...<br><sub>Default: 1 · At start: `/con` · Applies: between frames</sub> |
 | `ren_VulkanPreciseBarriers` | Vulkan: an image changing between being drawn into, sampled and copied waits only for the stages that used it and holds only the stages that use it next<br><sub>Default: 1 · At start: `/con` · Applies: at each layout change</sub> |
 | `ren_VulkanScaledPresent` | Vulkan: each head draws into an image of its own, copied (scaled with linear filtering when the sizes differ) into the window's swap-chain image at present, and the swap chain is made again at the window's size when it ...<br><sub>Default: 1 · At start: `/con` · Applies: when the device makes its head targets</sub> |
+| `ren_VulkanWorkAhead` | Vulkan: copies into buffers and compute work on them (the unit icons') run before the frame's first draw, in a command buffer of their own, as long as nothing in the frame has touched those buffers<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 
 ## Other (2)
 
