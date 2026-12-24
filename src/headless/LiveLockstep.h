@@ -36,9 +36,12 @@ namespace scfa::headless
 {
   struct SLiveOptions
   {
-    std::string matchPath;      // --live-match: the server's match file
-    int uid = 0;                // --live-uid: this player's OwnerID in it
-    std::string signalDir;      // --live-signal-dir: ICE signalling, one file per message
+    std::string matchPath; // --live-match: the server's match file
+    int uid = 0;           // --live-uid: this player's OwnerID in it
+    std::string signalDir; // --live-signal-dir: ICE signalling, one file per message
+    // --live-tunnel address:port (issue #720): this PC's game, which carries the datagrams for the other simulating
+    // players over the links its lobby had, in place of links of this program's own.
+    std::string tunnel;
     std::string bindAddress;    // --live-bind: host candidates bind here (empty: every interface)
     std::string iceServersPath; // --live-ice-servers: a JSON list of {urls, username, credential}
     bool forceRelay = false;    // --live-relay: relayed candidates only
