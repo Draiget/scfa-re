@@ -317,6 +317,35 @@ function(scfa_plan_make out usable)
   set(${usable} ON PARENT_SCOPE)
 endfunction()
 
+# Writes the snapshot of a build folder into build/plan/graphs, as the commit's that the checkout holds. <which> is
+# "<configuration>=<build folder>". The command ends with 1 when the folder is no build that can be read.
+function(scfa_plan_keep which)
+  scfa_unpack(which "${which}")
+  scfa_plan_policy(configurations configurations)
+  if(NOT which MATCHES "^([a-z0-9-]+)=(.+)$" OR NOT CMAKE_MATCH_1 IN_LIST configurations)
+    list(JOIN configurations ", " configurations)
+    scfa_refuse(check "--graph takes <configuration>=<build folder>, with one of ${configurations}; not ${which}.")
+  endif()
+  set(configuration "${CMAKE_MATCH_1}")
+  cmake_path(ABSOLUTE_PATH CMAKE_MATCH_2 BASE_DIRECTORY "${SCFA_ROOT}" NORMALIZE OUTPUT_VARIABLE folder)
+  cmake_path(RELATIVE_PATH folder BASE_DIRECTORY "${SCFA_ROOT}")
+  if(NOT EXISTS "${SCFA_ROOT}/${folder}/build.ninja" OR NOT EXISTS "${SCFA_ROOT}/${folder}/CMakeCache.txt")
+    scfa_refuse(check "${folder} is no build folder of this checkout that Ninja builds.")
+  endif()
+  scfa_plan_tool(tool)
+  if(SCFA_DRY_RUN)
+    scfa_print("> ${tool} snapshot ... --out ${SCFA_PLAN_FOLDER}/graphs/${configuration}.json")
+    return()
+  endif()
+  file(MAKE_DIRECTORY "${SCFA_ROOT}/${SCFA_PLAN_FOLDER}/graphs")
+  scfa_plan_snapshot(made "${tool}" "${configuration}" "${folder}"
+    "${SCFA_ROOT}/${SCFA_PLAN_FOLDER}/graphs/${configuration}.json")
+  if(NOT made)
+    scfa_exit(1)
+  endif()
+  scfa_print("Written: ${SCFA_PLAN_FOLDER}/graphs/${configuration}.json")
+endfunction()
+
 # Prints the plan of the change: for a person, or with JSON the plan itself and nothing else. The other arguments are
 # those of scfa_plan_make. The command ends with 1 when the plan may not be used.
 function(scfa_plan_show json)

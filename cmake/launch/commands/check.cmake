@@ -26,6 +26,12 @@
 #                                            it left upstream's master
 #                           --head <commit>  and ends there, not at the files as
 #                                            they are now
+#                           --graph <configuration>=<build folder>
+#                                            plans nothing and writes what that
+#                                            folder knows into build/plan/graphs,
+#                                            for the commit that the checkout
+#                                            holds: a workflow keeps it for the
+#                                            plans of later changes
 #            --quick        while you work: the short parts, and the tests that
 #                           the plan names, in the dev build. No proof for a
 #                           merge: its last lines name what it left out
@@ -320,6 +326,7 @@ function(scfa_check)
   set(quick OFF)
   set(full OFF)
   set(of_change "")
+  set(graph "")
   set(arguments ${ARGV})
   while(NOT "${arguments}" STREQUAL "") # `while(arguments)` ends at a word like OFF
     list(POP_FRONT arguments word)
@@ -341,6 +348,8 @@ or is complete.")
       string(TOUPPER "${CMAKE_MATCH_1}" name)
       list(POP_FRONT arguments commit)
       list(APPEND of_change ${name} "${commit}")
+    elseif(word STREQUAL "--graph")
+      list(POP_FRONT arguments graph)
     elseif(word IN_LIST all)
       list(APPEND asked "${word}")
     else()
@@ -352,10 +361,17 @@ or is complete.")
     if(asked OR quick OR full)
       scfa_refuse(check "--plan prints what the change asks for and runs nothing, so it takes no part, --quick or --full.")
     endif()
+    if(graph)
+      if(json OR of_change)
+        scfa_refuse(check "--graph writes a snapshot and plans nothing, so it takes no --json, --base or --head.")
+      endif()
+      scfa_plan_keep("${graph}")
+      return()
+    endif()
     scfa_plan_show("${json}" ${of_change})
     return()
-  elseif(json OR of_change)
-    scfa_refuse(check "--json, --base and --head belong to --plan.")
+  elseif(json OR of_change OR graph)
+    scfa_refuse(check "--json, --base, --head and --graph belong to --plan.")
   elseif(quick AND (full OR asked))
     scfa_refuse(check "--quick chooses by itself, so it takes no part and no --full.")
   endif()
