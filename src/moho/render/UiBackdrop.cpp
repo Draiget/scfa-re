@@ -21,6 +21,7 @@
 #include "moho/render/ID3DVertexSheet.h"
 #include "moho/render/ID3DVertexStream.h"
 #include "moho/render/d3d/CD3DDevice.h"
+#include "moho/render/font/MsdfTextGpuRenderer.h"
 
 namespace moho
 {
@@ -475,6 +476,8 @@ namespace moho
     if (!backBuffer) {
       return;
     }
+    // Text still waiting to be drawn belongs to the screen, and under the blur: it goes on before the targets change.
+    MSDF_FlushPendingText();
     if (!BlurJoined(state, *backBuffer)) {
       BlurByFrameEffect(state, *device, *backBuffer);
     }
