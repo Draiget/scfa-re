@@ -11,8 +11,8 @@ namespace platform
    * @brief The folder where the program at `path` may write files beside itself on Linux, macOS and Android.
    *
    * On macOS the build puts the client into an app bundle of the program's name
-   * (https://github.com/Draiget/scfa-re/blob/master/docs/DISPLAY.md#game-mode-on-macos). Nobody looks for a file in
-   * there, and a file more breaks an app's signature. So the folder is the one that holds the bundle.
+   * (https://github.com/Draiget/scfa-re/blob/master/docs/playing/DISPLAY.md#game-mode-on-macos). Nobody looks for a
+   * file in there, and a file more breaks an app's signature. So the folder is the one that holds the bundle.
    * @param path The program's full path, with links resolved.
    * @return The folder with the '/' at the end. Empty for a program inside any other app, such as the packaged one,
    *   whose folder is Applications, and when `path` names no folder.

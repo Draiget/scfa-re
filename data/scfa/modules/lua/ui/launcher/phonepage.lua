@@ -1,6 +1,6 @@
 -- The Options page's Share to phone tab: this computer gives Forged Alliance's files, FAF's game files and the UI mods
 -- that are on to the scfa-re app on an Android phone on the same network, so setting the app up needs neither a cable
--- nor FAF's download (src/moho/app/LauncherPhoneShare.cpp, docs/PHONE_SHARE.md). While it shares, a QR code opens the
+-- nor FAF's download (src/moho/app/LauncherPhoneShare.cpp, docs/playing/PHONE_SHARE.md). While it shares, a QR code opens the
 -- app from the phone's camera; the app also lists the computer under From computer, or takes its address and PIN by
 -- hand.
 

@@ -60,6 +60,12 @@ namespace scfa::headless
     // players the match gives this player are expected from the start; another host's get a whole view when they
     // come. Their tokens are the match's `MatchTokens`.
     std::string hostListen;
+    // --live-own-seat: with --live-host-listen, this player's own army is served there too. Its player is a game
+    // window beside this program, which joins as this player's uid and gives the orders; this program gives none.
+    bool ownSeat = false;
+    // --live-wait-players <seconds>: with --live-host-listen, this player says it is ready for the first beat only
+    // once the players the match gives it (its own game among them) have loaded, or after this long. 0: at once.
+    double waitPlayersSeconds = 0.0;
     std::string hostDigests;    // --live-host-digests <csv>: each view message's beat, army, size and hash
     bool hostBeatClock = false; // --live-host-beat-clock: the views carry the beat's time, not this host's clock
     int hostAlterBeat = 0; // --live-host-alter-beat: from this beat this host's views carry altered values (a test)
@@ -123,6 +129,9 @@ namespace scfa::headless
 
   /** Main thread, each sync packet (a beat this player now shows). */
   void LIVE_OnSync(const moho::SSyncData& packet);
+
+  /** Main thread, before this player says it is ready for the first beat: the players it waits for have loaded. */
+  [[nodiscard]] bool LIVE_PlayersLoaded();
 
   /** True once `--stop-beat` has been shown. */
   [[nodiscard]] bool LIVE_Done() noexcept;

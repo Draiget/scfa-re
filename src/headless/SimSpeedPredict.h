@@ -166,6 +166,12 @@ namespace scfa::headless
    */
   [[nodiscard]] bool SIMSPEED_CorrectionDrifted(const SSimSpeedCorrection& correction);
 
+  /**
+   * Added in our engine implementation (issue #722): the game time a PC simulates per real time at the heaviest step
+   * its probe measured, 1000 = real time; 0 for a curve without steps.
+   */
+  [[nodiscard]] std::uint32_t SIMSPEED_PermilleAtHeaviestStep(const SProbeCurve& curve);
+
   /** The curve as the lobby uses it: its regular beats times the correction's factor. */
   [[nodiscard]] SProbeCurve SIMSPEED_Corrected(SProbeCurve curve, const SSimSpeedCorrection& correction);
 } // namespace scfa::headless

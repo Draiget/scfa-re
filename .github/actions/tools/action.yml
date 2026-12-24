@@ -1,7 +1,7 @@
 name: Versions of the tools
 description: >-
   What cmake/settings/tools.cmake names, for the steps after this one. On a Mac it also chooses the newest Xcode that has the clang of that file.
-  docs/TOOLCHAINS.md
+  docs/development/TOOLCHAINS.md
 inputs:
   commit:
     description: Takes the versions of this commit, which the checkout has or can fetch; its file is only read. Without it, the commit of the workflow

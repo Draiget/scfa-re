@@ -3,7 +3,7 @@
 #pragma once
 
 // Added in our engine implementation (issue #480): the touch controls' host in the window system
-// (docs/TOUCH_CONTROLS.md). Where the system half takes SDL's own mouse from the fingers (WindowSdlPlatform.h's
+// (docs/playing/TOUCH_CONTROLS.md). Where the system half takes SDL's own mouse from the fingers (WindowSdlPlatform.h's
 // OnInit), the touch layer (src/moho/ui/TouchLayer.cpp) takes SDL's finger events before they are translated, and
 // gives the engine what a mouse would: its moves, buttons and wheel, and the keys a mouse's player holds (Shift for
 // queued orders). Tasks run on the main thread in the order they were given, each where its wake comes in SDL's queue:

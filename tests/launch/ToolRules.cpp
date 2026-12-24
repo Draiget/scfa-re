@@ -2,8 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // A version of a tool stands in cmake/settings/tools.cmake, and an option of a build in the other files of
-// cmake/settings. These rules find each second place. docs/TOOLCHAINS.md says why there is none and how a version is
-// raised.
+// cmake/settings. These rules find each second place. docs/development/TOOLCHAINS.md says why there is none and how a
+// version is raised.
 #include "Rules.h"
 
 namespace

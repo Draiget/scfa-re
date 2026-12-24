@@ -1,5 +1,5 @@
 # The actions and the packages that have a lock file, one pull request a week for each kind. The other tools stand in
-# cmake/settings/tools.cmake, and tool-updates.yml says when a newer one is out. docs/TOOLCHAINS.md
+# cmake/settings/tools.cmake, and tool-updates.yml says when a newer one is out. docs/development/TOOLCHAINS.md
 version: 2
 updates:
   - package-ecosystem: github-actions

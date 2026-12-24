@@ -803,7 +803,7 @@ if(SCFA_PLATFORM_MACOS)
   # GUARDED(speed): on macOS the client is an app bundle, scfa_client.app, that declares itself a game.
   #   Why: macOS turns Game Mode (the CPU and the GPU for the game first) on only for a bundle whose Info.plist does;
   #     for a bare executable, one with an embedded Info.plist included, it stays off.
-  #   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/DISPLAY.md#game-mode-on-macos
+  #   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/playing/DISPLAY.md#game-mode-on-macos
   #   Guard: https://github.com/Draiget/scfa-re/blob/master/tests/shell/MacGameModeTests.cpp fails without the bundle,
   #     its keys or the links below.
   #   To change it: repeat that section's measurement, then update this block, the section and the test together.

@@ -1,6 +1,6 @@
 # Every command serves every system or says why
 
-> A command of `scfa` works on macOS, Linux and Windows. Where it cannot, [the table](../COMMANDS.md#on-each-system) says `no: <reason>`, with a link that shows it. The same holds for each way to build and for each thing that the shared cache keeps.
+> A command of `scfa` works on macOS, Linux and Windows. Where it cannot, [the table](../development/COMMANDS.md#on-each-system) says `no: <reason>`, with a link that shows it. The same holds for each way to build and for each thing that the shared cache keeps.
 
 ## Why
 
@@ -10,7 +10,7 @@ Each system had its own setup and commands ([#610](https://github.com/Draiget/sc
 
 1. Write the command once, in [`cmake/launch/commands`](../../cmake/launch/commands).
 2. Put only what differs into [`cmake/launch/systems`](../../cmake/launch/systems).
-   What only the Linux inside Windows can do goes there: `test races` hands itself over to WSL ([how](../COMMANDS.md#test-races-on-windows)).
+   What only the Linux inside Windows can do goes there: `test races` hands itself over to WSL ([how](../development/COMMANDS.md#test-races-on-windows)).
 3. Add its row to the table, and to each `no` the page, the file of the build or the issue that shows why.
 
 ## Example

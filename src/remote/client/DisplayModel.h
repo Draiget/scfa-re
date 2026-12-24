@@ -61,7 +61,7 @@ namespace scfa::remote::client
     double p95DelayMs = 0.0;
     double meanTarget = 0.0; // the buffer's target depth over the frames
     std::int32_t mostTarget = 0;
-    SInterpStats buffer; // the buffer's own counts at the end
+    SInterpStats buffer;           // the buffer's own counts at the end
     std::vector<SBeatShown> shown; // every real beat taken with display time, in order
   };
 
@@ -70,7 +70,8 @@ namespace scfa::remote::client
     std::span<const SViewArrival> arrivals,
     EDisplayPolicy policy,
     const SInterpConfig& config,
-    double frameSeconds = 1.0 / 60.0
+    double frameSeconds = 1.0 / 60.0,
+    bool followPace = true // the driver's `CBeatClock::PaceSkew` share of the skew; off: the depth's skew alone
   );
 
   /** One line of a run's counts, for logs: `label: stalls ..., jumps ..., ...`. */

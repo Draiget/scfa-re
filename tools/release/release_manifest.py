@@ -93,7 +93,7 @@ def refuse_unproved(names):
         sys.exit(
             "release_manifest: not published, as no three recorded games came out equal with it yet: "
             + ", ".join(found)
-            + ". Play the core replays of docs/PR_REPLAY_CHECK.md with it, "
+            + ". Play the core replays of docs/development/PR_REPLAY_CHECK.md with it, "
             + "then name them in cmake/settings/released.cmake"
         )
 
