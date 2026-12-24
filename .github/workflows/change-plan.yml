@@ -42,7 +42,8 @@ jobs:
         env:
           NUMBER: ${{ github.event.pull_request.number }}
         run: git fetch --no-tags origin "+refs/pull/$NUMBER/head:refs/remotes/pull/head"
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build
+      # The planner is four files of C++23: Ninja and the compiler and library that the Linux builds use, no more.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build clang-18 libc++-18-dev libc++abi-18-dev
       - name: Take the newest graph of each configuration that a build of master kept
         env:
           GH_TOKEN: ${{ github.token }}
@@ -71,6 +72,8 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          CXX: clang++-18
+          CXXFLAGS: -stdlib=libc++
         run: |
           if [ ! -f cmake/launch/plan.cmake ]; then
             echo "The base has no planner yet, so there is no plan and everything runs." | tee -a "$GITHUB_STEP_SUMMARY"
