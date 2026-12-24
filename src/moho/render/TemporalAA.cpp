@@ -16,6 +16,7 @@
 #include "moho/math/VMatrix4.h"
 #include "moho/render/Backdrop.h"
 #include "moho/render/BoundDepthSupport.h"
+#include "moho/render/DynamicResolution.h"
 #include "moho/render/TemporalAAShader.h"
 
 namespace moho
@@ -190,7 +191,8 @@ namespace moho
     }
     // ren_RenderScale: the world is drawn into the top-left share of the view; the resolve rebuilds the rest (only
     // with the history for the full view, so a resolve that couldn't run never leaves the world in a corner).
-    mScale = std::clamp(REN_RequestedRenderScale(fullWidth, fullHeight), 0.5f, 1.0f); // or ren_BackdropScale
+    // or ren_BackdropScale; with ren_RenderScaleFps, the share that holds that frame rate, up to this one
+    mScale = std::clamp(REN_DynamicRenderScale(REN_RequestedRenderScale(fullWidth, fullHeight)), 0.5f, 1.0f);
     const float width = std::max(std::floor(fullWidth * mScale), 1.0f);
     const float height = std::max(std::floor(fullHeight * mScale), 1.0f);
     // 8 offsets of the Halton (2, 3) sequence, within the pixel; in clip space x grows right and y up.

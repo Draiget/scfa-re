@@ -14,6 +14,7 @@
 #include "scfa/gal/Device.hpp"
 #include "moho/render/textures/CD3DBatchTexture.h"
 #include "moho/render/textures/CD3DDynamicTextureSheet.h"
+#include "moho/ui/UiKeptBlocks.h"
 
 namespace moho
 {
@@ -274,6 +275,7 @@ namespace moho
   {
     if (!mMap.empty()) {
       SCFA_PROFILE_COUNT("atlas.resets", 1); // an atlas with images starts over; the constructor's reset isn't one
+      UI_KeptBlocksStale();                  // kept quads hold places in it
     }
     std::memset(sAtlasCache, 0, sizeof(sAtlasCache));
     mMap.clear();

@@ -32,6 +32,9 @@ find_program(SCFA_PYTHON3 NAMES python3 python)
 if(SCFA_PYTHON3)
   add_test(NAME sync_policy_gen COMMAND "${SCFA_PYTHON3}" "${CMAKE_SOURCE_DIR}/tools/sync-routing/test_policy_gen.py")
   set_tests_properties(sync_policy_gen PROPERTIES LABELS "Existing")
+  # The fit of the stored profile to this checkout's folder (tools/pgo/remap_profile.py, cmake/ScfaPgoRemap.cmake).
+  add_test(NAME pgo_remap COMMAND "${SCFA_PYTHON3}" "${CMAKE_SOURCE_DIR}/tools/pgo/test_remap_profile.py")
+  set_tests_properties(pgo_remap PROPERTIES LABELS "Existing")
 endif()
 
 if(SCFA_SERVER_MODE)
