@@ -47,6 +47,7 @@ namespace scfa::remote::client
       master.adaptive = false;
       master.floorBeats = 1;
       master.synthBeats = 0;
+      master.catchUpBeats = 0;
       buffer.Configure(master);
     } else {
       buffer.Configure(config);
@@ -143,6 +144,9 @@ namespace scfa::remote::client
       advanced = 0;
       real = 0;
       const bool wanted = display.Frame(now, rate * clockStep() / kBeatSeconds, take);
+      if (display.CaughtUp()) {
+        frames.clear();
+      }
 
       if (wanted) {
         ++run.stallFrames;

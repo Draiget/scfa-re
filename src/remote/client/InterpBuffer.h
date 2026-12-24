@@ -143,6 +143,13 @@ namespace scfa::remote::client
     static constexpr double kReadGapBeats = 0.5;
     /** `Skew` per beat of depth off the target (`wld_SkewRateAdjustBase` 1.03: 3 % faster or slower per beat). */
     static constexpr double kSkewPerBeat = 1.0;
+    /**
+     * Issue #717: after a long frame the session's own clock makes up for it over its next ten frames (their mean
+     * runs it, `CScApp`). A display further behind than this many beats is hurried only once it has stayed there for
+     * `kRepaySeconds`: hurried from the start as well, it ran past the newest view and made beats up.
+     */
+    static constexpr double kRepayBeats = 1.0;
+    static constexpr double kRepaySeconds = 1.0;
     /** The most `Skew` either way: past `wld_SkewRateAdjustMax`'s 15 % the session clamps it anyway. */
     static constexpr double kMaxSkew = 5.0;
     /** Gaps between views that measure the server's pace: 3 s of game at speed 0. */
@@ -245,6 +252,7 @@ namespace scfa::remote::client
     std::int32_t mSynthUntil = -1; // the highest display tick made up
     std::int32_t mShownTick = -1;  // the display tick the session showed last
     double mShownAt = 0.0;         // when it took it
+    double mBehindSince = -1.0;    // since when it is over `kRepayBeats` behind its depth (-1: not)
     std::int32_t mWantedTick = -1; // the highest display tick the session asked for and found nothing
     bool mStalled = false;         // the picture stands still since `mStallStart`
     double mStallStart = 0.0;

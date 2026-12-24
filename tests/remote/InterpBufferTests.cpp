@@ -979,6 +979,80 @@ namespace
 
   TEST(
     InterpBuffer,
+    FrequentLongFramesDontRunTheDisplayPastTheViews
+  )
+  {
+    // A loaded game: a frame of 450 ms every 1.5 s, the views on time. The session's clock makes up for each within ten
+    // frames; hurried by its depth as well, the display gained on the views with each and made most beats up.
+    CNoise noise(14u);
+    const auto arrivals = Schedule(1800, [&noise](int) {
+      return noise.Next() * 0.01;
+    });
+    std::vector<SLongFrame> longFrames;
+    for (int i = 1; i <= 115; ++i) {
+      longFrames.push_back(SLongFrame{100.0 + 1.5 * i, 0.45});
+    }
+    const SDisplayRun run = PlayBusy(arrivals, longFrames, true, "a long frame every 1.5 s");
+    EXPECT_EQ(run.mostTarget, 1);
+    EXPECT_LE(run.synthesized, 5u);
+    EXPECT_LT(run.meanDelayMs, 250.0);
+  }
+
+  TEST(
+    InterpBuffer,
+    ACatchUpOverAPauseKeepsTheDepth
+  )
+  {
+    // A frame of 2.5 s with a pause of 1.2 s inside it: the backlog is taken at once, and half its beats are no tick.
+    // Counted in ticks the display took every view it held and made beats up past them.
+    CNoise noise(15u);
+    auto arrivals = Schedule(400, [&noise](int) {
+      return noise.Next() * 0.01;
+    });
+    for (int beat = 102; beat < 114; ++beat) {
+      arrivals[static_cast<std::size_t>(beat)].ticked = false;
+    }
+    const std::vector<SLongFrame> longFrames{SLongFrame{arrivals[100].localSeconds, 2.5}};
+    const SDisplayRun run = PlayBusy(arrivals, longFrames, true, "a long frame over a pause");
+    EXPECT_EQ(run.synthesized, 0u);
+    EXPECT_EQ(run.stallEvents, 0u);
+    EXPECT_LT(run.meanDelayMs, 250.0);
+  }
+
+  TEST(
+    InterpBuffer,
+    ADisplayThatStaysBehindIsHurried
+  )
+  {
+    // Six beats too many held, and nothing but the depth's own steering to close them: gently for the first second,
+    // then at full strength until the display is back.
+    CInterpBuffer buffer;
+    buffer.Configure(Adaptive());
+    double now = 100.0;
+    for (int beat = 0; beat <= 7; ++beat) {
+      const auto stamp = buffer.OnView(beat, beat * kBeat, now + 0.001 * beat);
+      if (beat == 0) {
+        buffer.OnTaken(stamp, now);
+      }
+    }
+    now += 0.01;
+    EXPECT_NEAR(buffer.Skew(now), -CInterpBuffer::kRepayBeats, 1e-9);
+    scfa::remote::client::SBeatStamp stamp;
+    for (int beat = 1; beat <= 12; ++beat) {
+      now += kBeat;
+      (void)buffer.OnView(beat + 7, (beat + 7) * kBeat, now);
+      stamp.beat = beat;
+      stamp.tick = beat;
+      buffer.OnTaken(stamp, now);
+      if (beat != 11) { // a second after the first of them, to the last bit
+        EXPECT_NEAR(buffer.Skew(now), beat < 11 ? -CInterpBuffer::kRepayBeats : -CInterpBuffer::kMaxSkew, 1e-9)
+          << "beat " << beat;
+      }
+    }
+  }
+
+  TEST(
+    InterpBuffer,
     TheStartsBurstSizesNothing
   )
   {
@@ -1048,8 +1122,9 @@ namespace
     EXPECT_LE(adaptive.synthesized, 2u);
     EXPECT_GE(adaptive.stallSeconds, 1.5);
     EXPECT_LE(adaptive.longestStall, 2.0);
-    EXPECT_EQ(adaptive.jumpFrames, 0u);
-    // The display then catches up with the views faster than before (15 % against 6 %).
+    // The display then takes the views it is behind by at once, where it once ran 6 % faster until it had them.
+    EXPECT_EQ(adaptive.jumpFrames, 1u);
+    EXPECT_EQ(master.jumpFrames, 0u);
     EXPECT_LT(adaptive.meanDelayMs, master.meanDelayMs);
     EXPECT_EQ(adaptive.mostTarget, 1); // a cut is no jitter: the depth stays
   }

@@ -269,6 +269,11 @@ namespace scfa::remote::client
     }
     mShownTick = stamp.tick;
     mShownAt = now;
+    if (Depth(now) - static_cast<double>(mTarget) <= kRepayBeats) {
+      mBehindSince = -1.0;
+    } else if (mBehindSince < 0.0) {
+      mBehindSince = now;
+    }
     if (mStalled) {
       mStalled = false;
       const double stalled = now - mStallStart;
@@ -298,7 +303,10 @@ namespace scfa::remote::client
     if (mLastRealBeat < 0 || mShownTick < 0) {
       return 0.0;
     }
-    const double off = static_cast<double>(mTarget) - Depth(now);
+    double off = static_cast<double>(mTarget) - Depth(now);
+    if (off < -kRepayBeats && (mBehindSince < 0.0 || now - mBehindSince < kRepaySeconds)) {
+      off = -kRepayBeats; // a long frame's time is still being made up for by the session's clock
+    }
     // The depth's error alone: the server's pace reaches the display as a rate of its own (`ServerPace`). Steered by
     // the error only, the display kept a server 7 % under the game speed by standing over two beats ahead of it (3 %
     // a beat of error): past the newest view at any target under three, every beat on the screen made up.
