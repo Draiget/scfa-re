@@ -178,17 +178,6 @@ namespace moho
   extern AppExitMainLoopHook sAppExitMainLoop;
 
   /**
-   * Added in our engine implementation (dedicated-server plan WPL.4):
-   * dispatches the client's pending window events, then runs idle processing
-   * until it asks for no more (TheApp's Pending/Dispatch/ProcessIdle), for
-   * CSimDriver::PerformNextEvent. WinApp.cpp sets it during static
-   * initialisation; defined in moho/misc/WinPlatform.cpp. Without a client it
-   * is null and there is nothing to pump.
-   */
-  using AppPumpEventsHook = void (*)();
-  extern AppPumpEventsHook sAppPumpEvents;
-
-  /**
    * Added in our engine implementation (dedicated-server plan WPL.4): one step of
    * the event pump a Lua thread paused in the script debugger runs
    * (PausedMainThread): when the client's application object has a pending event,

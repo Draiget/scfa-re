@@ -206,6 +206,9 @@ target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/Win32S
 # The system services the shim and the diagnostics read, per system (/proc on Linux, Mach on macOS).
 target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/SystemPosix.cpp"
   "${PROJECT_SOURCE_DIR}/src/platform/posix/LoaderLift.cpp")
+if(SCFA_PLATFORM_MACOS) # the Trash
+  target_link_libraries(scfa_sim PUBLIC "$<LINK_LIBRARY:FRAMEWORK,Foundation,CoreFoundation>" objc)
+endif()
 # platform::net (src/platform/Net.h) on BSD sockets, for moho/net's lockstep transport (issue #259).
 target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/NetPosix.cpp")
 # Android's stack walks for the diagnostics below: bionic declares backtrace(3) from API level 33
@@ -743,6 +746,7 @@ set_tests_properties(sim_load_trace PROPERTIES LABELS "Sim")
 
 # The sim-speed probe's curve text and when it is measured again (issue #779); no game data required.
 add_executable(scfa_sim_probe_curve_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/SimProbeCurveTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/SimProbePumpTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/headless/SimProbeCurve.cpp")
 target_link_libraries(scfa_sim_probe_curve_tests PRIVATE scfa_sim gtest_main)
 set_target_properties(scfa_sim_probe_curve_tests PROPERTIES FOLDER "Tests/Sim")
@@ -930,6 +934,7 @@ file(GLOB _scfa_reflection_test_sources "${_scfa_root_pattern}/tests/reflection/
 add_executable(scfa_reflection_tests EXCLUDE_FROM_ALL ${_scfa_reflection_test_sources})
 target_link_libraries(scfa_reflection_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME reflection COMMAND scfa_reflection_tests)
+include("${PROJECT_SOURCE_DIR}/tests/reflection/AloneTests.cmake")
 
 # Recorded games played back by headless (tests/replay/ReplayPlaybackTests.cpp); skipped without SCFA_REPLAY_DATA.
 add_executable(scfa_replay_playback_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/replay/ReplayPlaybackTests.cpp")
@@ -952,11 +957,12 @@ add_test(NAME replay_pacing COMMAND scfa_replay_pacing_tests)
 # The Lua VM, parser, libraries and LuaObject API (tests/lua/Lua*.cpp; the folder's two other
 # files are executables of their own).
 file(GLOB _scfa_lua_test_sources "${_scfa_root_pattern}/tests/lua/Lua*.cpp")
-# A profile as a file and the folder of a mod are the client's (moho/app); their sources need nothing else of it.
+# A profile as a file, the folder of a mod (moho/app) and the reader of a control's handler for the touch controls
+# (moho/ui) are the client's; their sources need nothing else of it.
 add_executable(scfa_lua_tests EXCLUDE_FROM_ALL ${_scfa_lua_test_sources}
   "${PROJECT_SOURCE_DIR}/src/moho/app/ProfileFile.cpp" "${PROJECT_SOURCE_DIR}/src/online/Json.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/app/ModFolder.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp"
-  "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp")
+  "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp" "${PROJECT_SOURCE_DIR}/src/moho/ui/TouchHandlers.cpp")
 target_link_libraries(scfa_lua_tests PRIVATE scfa_sim gtest_main)
 target_compile_definitions(scfa_lua_tests PRIVATE
   "SCFA_LAUNCHER_UPDATES_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher/updates.lua\""

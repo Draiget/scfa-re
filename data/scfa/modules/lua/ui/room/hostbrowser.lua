@@ -20,11 +20,12 @@ end
 
 local function CheckSwitch(target)
     local status = FafOnline_Status()
-    if status.lobby ~= 'signedin' or status.match ~= 'running' then
+    -- A lobby on our server needs no FAF lobby connection; a FAF game to switch to does.
+    if status.match ~= 'running' or (status.lobby ~= 'signedin' and not (status.serverGame and target.server)) then
         return 'Disconnected from FAF. Your room may no longer be listed.'
     end
     local game = Launcher.FindListedGame(target.uid, target.server)
-    if not game or (not target.server and game.uid == status.matchGame) then
+    if not game or (not target.server and game.uid == status.matchGame) or (target.server and game.seated) then
         return 'That game is no longer available.'
     end
     return Cards.WhyNotJoinable(game, status)
@@ -161,20 +162,28 @@ function Open(view)
             lastCount = count
             back:SetLabel('Return to Lobby (' .. count .. ')')
         end
-        local connected = FafOnline_Status().lobby == 'signedin'
-        local listed = view.match and view.match.state == 'open'
-        Theme.SetColor(heading, connected and listed and C.accent or C.warn)
+        local status = FafOnline_Status()
         local role = hosting and 'Hosting' or 'In lobby'
-        Theme.SetText(heading, (not connected and 'Disconnected from FAF' or listed and role or 'Not listed on FAF')
-            .. '   ' .. (view.title.shown or ''))
+        if status.serverGame then
+            -- A lobby on our server is listed by the server, with or without FAF's lobby connection.
+            Theme.SetColor(heading, C.accent)
+            Theme.SetText(heading, role .. ' on our server   ' .. (view.title.shown or ''))
+        else
+            local connected = status.lobby == 'signedin'
+            local listed = view.match and view.match.state == 'open'
+            Theme.SetColor(heading, connected and listed and C.accent or C.warn)
+            Theme.SetText(heading, (not connected and 'Disconnected from FAF' or listed and role or 'Not listed on FAF')
+                .. '   ' .. (view.title.shown or ''))
+        end
     end
     cover.RefreshGames = Refresh
-    local ok, why = pcall(Launcher.OpenHostedMenu, root, Back, Confirm)
+    local ok, menu = pcall(Launcher.OpenHostedMenu, root, Back, Confirm) -- the menu, or why it did not open
     if not ok then
         Back()
-        WARN('Hosted launcher: ' .. tostring(why))
+        WARN('Hosted launcher: ' .. tostring(menu))
         Widgets.Message(view.root, 'Main menu unavailable', 'Your lobby is still open.')
         return
     end
+    cover.menu = menu -- its notices tell who joined and left meanwhile (roomalerts.lua)
     Refresh()
 end

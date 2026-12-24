@@ -20,7 +20,7 @@ namespace
     Run(R"(
       pings = ScfaPeerPings(
         { { id = 20, ping = 41.7 }, { id = 30, ping = 0 }, { ping = 99 } },
-        { peers = { { id = 20, rttMs = 300 }, { id = 30, rttMs = 12.5 }, { id = 40, rttMs = -1 } } })
+        { peers = { { id = 20, rtt = 300 }, { id = 30, rtt = 12.5 }, { id = 40, rtt = -1 } } })
     )");
     EXPECT_EQ(Num("return pings['20']"), 41.0);
     EXPECT_EQ(Num("return pings['30']"), 13.0);

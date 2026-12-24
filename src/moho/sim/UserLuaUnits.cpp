@@ -1647,7 +1647,7 @@ moho::CScrLuaInitForm* moho::func_SelectUnits_LuaFuncDef()
 
 /**
  * Builds one validated selection set from Lua input units and applies it to the
- * world session.
+ * world session. Returns a table of those input units that are alive.
  */
 int moho::cfunc_SelectUnitsL(
   LuaPlus::LuaState* const state
@@ -1665,6 +1665,10 @@ int moho::cfunc_SelectUnitsL(
   moho::SCR_ExpectExactArgs(state, 1, kSelectUnitsHelpText);
 
   const LuaPlus::LuaObject sourceUnitsObject(LuaPlus::LuaStackObject(state, 1));
+
+  // The answer: the argument's living units, whether they can be selected or not.
+  LuaPlus::LuaObject livingUnits;
+  livingUnits.AssignNewTable(state, 0, 0);
 
   fa::vector<UserUnit*> selectionUnits{};
   if (sourceUnitsObject.IsTable()) {
@@ -1694,11 +1698,15 @@ int moho::cfunc_SelectUnitsL(
       ) {
         AppendSelectionUnitUnique(selectionUnits, attachmentParent);
       }
+
+      LuaPlus::LuaObject unitLuaObject = iunitBridge->GetLuaObject();
+      livingUnits.Insert(unitLuaObject);
     }
   }
 
   session->SetSelectionUnits(selectionUnits);
-  return 0;
+  livingUnits.PushStack(state);
+  return 1;
 }
 
 constexpr const char* kSelectCargoUnitsHelpText = "SelectCargoUnits(unitList, [addToCurSel])";
