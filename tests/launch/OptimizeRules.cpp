@@ -198,13 +198,30 @@ namespace
     return all;
   }
 
+  /**
+   * Whether `text` is a check that runs as a script and only looks: it says so by its name and gives no target, folder
+   * or project an option. It names options to find them in the finished commands or machine code. As a row there they
+   * would be asked for by the very list that they have to test.
+   */
+  bool OnlyLooks(
+    const std::string& file,
+    const std::string& text
+  )
+  {
+    static const std::regex check(R"(cmake/ScfaCheck[A-Za-z0-9]+\.cmake)");
+    static const std::regex gives(
+      R"(\b(target_|add_)(compile|link)_(options|definitions)\b|\badd_(executable|library|definitions)\b|\b(COMPILE|LINK)_(OPTIONS|FLAGS)\b|\bset\s*\(\s*CMAKE_\w*FLAGS)"
+    );
+    return std::regex_match(file, check) && !std::regex_search(text, gives);
+  }
+
   /** Each option that a file of the build names is a row of cmake/settings, or stands in the list above. */
   Breaches OptionsInOtherPlaces(
     const Texts& texts
   )
   {
     static const std::regex options(
-      R"((^|[ ";:>=])((/clang:)?-(f(no-)?[a-z][a-z0-9-]+|m[a-z][a-z0-9.-]+|O[0-3sz]|W[a-z][a-z0-9-]+|Wl,[^ ";)>]+|w)(=[^ ";)>]*)?|/(O[a-z0-9]+|G[a-zA-Z]|W[0-4X]|fp:[a-z]+|arch:[A-Z0-9]+|EH[a-z]+|OPT:[A-Z]+|opt:[a-z=0-9]+|FI[^ ";)>]+|DEBUG|permissive-?|Zc:[^ ";)>]+|volatile:[a-z]+|std:[^ ";)>]+))(?=$|[ ";)>]))"
+      R"((^|[ (";:>=])((/clang:)?-(f(no-)?[a-z][a-z0-9-]+|m[a-z][a-z0-9.-]+|O[0-3sz]|W[a-z][a-z0-9-]+|Wl,[^ ";)>]+|w)(=[^ ";)>]*)?|/(O[a-z0-9]+|G[a-zA-Z]|W[0-4X]|fp:[a-z]+|arch:[A-Z0-9]+|EH[a-z]+|OPT:[A-Z]+|opt:[a-z=0-9]+|FI[^ ";)>]+|DEBUG|permissive-?|Zc:[^ ";)>]+|volatile:[a-z]+|std:[^ ";)>]+))(?=$|[ ";)>]))"
     );
     Breaches breaches;
     for (const auto& [file, text] : texts) {
@@ -212,7 +229,7 @@ namespace
         file.starts_with("cmake/settings/") ||
         (file != "CMakeLists.txt" && !file.ends_with("/CMakeLists.txt") && file != kPresets &&
          !(file.starts_with("cmake/") && file.ends_with(".cmake"))) ||
-        file.starts_with("cmake/launch/")
+        file.starts_with("cmake/launch/") || OnlyLooks(file, text)
       ) {
         continue;
       }
@@ -720,9 +737,12 @@ namespace
    * does it by itself, or somebody still has to record it. A new one is a decision of a reviewer.
    */
   const std::set<std::string> kNoFault{
+    "a call there would load an address first",
     "a class is hidden there unless it is exported",
     "Apple's linker does it by itself",
+    "it computes on the x87 unit",
     "it has a profile of its own",
+    "it is for ARM64 only",
     "it warns about LLVM 18's library that writes the counts, stripped like the C++ one, and a warning stops the link",
     "lld-link sees it in the objects",
     "none is recorded, and the 64-bit one does not fit",
@@ -951,6 +971,18 @@ namespace
       Texts planted = texts;
       planted[engine] += "target_compile_options(scfa_engine PRIVATE " + option + ")\n";
       ExpectFound(OptionsInOtherPlaces, planted, engine, option);
+    }
+    // A check that looks for an option names it. One that gives an option is no such check, whatever its name.
+    const char* const check = "cmake/ScfaCheckX87Commands.cmake";
+    ASSERT_TRUE(OnlyLooks(check, texts.at(check)));
+    for (const char* const line :
+         {"target_compile_options(scfa_sim PRIVATE -O2)\n",
+          "add_link_options(-O2)\n",
+          "set_property(SOURCE a.cpp PROPERTY COMPILE_OPTIONS -O2)\n",
+          "set(CMAKE_CXX_FLAGS -O2)\n"}) {
+      Texts planted = texts;
+      planted[check] += line;
+      ExpectFound(OptionsInOtherPlaces, planted, check, "-O2");
     }
   }
 

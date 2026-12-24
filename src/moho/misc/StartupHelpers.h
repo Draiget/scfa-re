@@ -509,6 +509,14 @@ namespace moho
   [[nodiscard]] bool CFG_FafClientStart();
 
   /**
+   * Added in our engine implementation: whether FAF's client can be signed in to FAF beside this run
+   * (update/UpdateRules.h, FafClientMayBeSignedIn). FAF ends the older of two sessions on one account, so the game then
+   * leaves FAF's lobby to it. Set once by the startup check (moho/app/OutsideLaunch.h); false until then.
+   */
+  void CFG_SetFafClientMayBeSignedIn(bool signedIn);
+  [[nodiscard]] bool CFG_FafClientMayBeSignedIn();
+
+  /**
    * Lua C callback thunk that unwraps `lua_State*` to `LuaPlus::LuaState*` and
    * forwards to `cfunc_GetCommandLineArgL`.
    */

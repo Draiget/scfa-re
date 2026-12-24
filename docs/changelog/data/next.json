@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "2cfdb0a46319e2da1192673f6e722a3536403a82",
+  "commit": "69cd3c698257869e32fdd3418f28c71f0adfb4b9",
   "areas": [
     {
       "name": "Speed",
@@ -505,6 +505,43 @@
           "text": "Closing a window in the launcher and the replay bar fading out no longer slow the interface's drawing.",
           "commits": [
             "7edc02a83"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Units Behind Terrain costs nothing any more while no unit is behind a hill, which is most noticeable on phones and tablets",
+          "commits": [
+            "055970cdf"
+          ],
+          "pulls": [
+            991
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On phones and tablets a large army on the move runs smoother: the dust behind it is drawn in one go",
+          "commits": [
+            "672f22231"
+          ],
+          "pulls": [
+            1029
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The fog of war no longer slows the picture down where many units stand together, which helps most on phones, tablets and integrated graphics",
+          "commits": [
+            "f3bd765fb"
+          ],
+          "pulls": [
+            1022
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The minimap takes less processor time at high frame rates: it is redrawn 60 times a second at most (console: ren_MinimapFps, 0 for every frame).",
+          "commits": [
+            "b3aeb3ec8"
           ]
         }
       ]
@@ -1509,6 +1546,36 @@
           "commits": [
             "0943af67d"
           ]
+        },
+        {
+          "type": "new",
+          "text": "Options > Gameplay > Queue Over Dying Structures lets you place a building over a structure that is still collapsing: the engineer goes there, waits until it is gone and then builds.",
+          "commits": [
+            "267aac97f"
+          ],
+          "pulls": [
+            936
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Hold the mouse on a country flag in the lobby, on a player's profile or in the launcher's lists to see the country's name.",
+          "commits": [
+            "ac201a580"
+          ],
+          "pulls": [
+            997
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Griff Enhanced: routes and lines of planned buildings can be drawn on past the screen's edge",
+          "commits": [
+            "c70fc1519"
+          ],
+          "pulls": [
+            1001
+          ]
         }
       ]
     },
@@ -1872,6 +1939,46 @@
           ],
           "pulls": [
             984
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Windows the replay of your FAF game no longer loses its end while it is uploaded.",
+          "commits": [
+            "5758e2adc"
+          ],
+          "pulls": [
+            951
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Each FAF game you play now also leaves its replay in the FAF folder of your replay folder, and the launcher's Replays page lists it, even when FAF's vault does not have it.",
+          "commits": [
+            "1c384df1e"
+          ],
+          "pulls": [
+            952
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The players' list in the lobby is in the order of the seats.",
+          "commits": [
+            "4bede280e"
+          ],
+          "pulls": [
+            985
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game signs in to FAF by itself again when its shortcut has /nobugreport, and joins FAF's lobby.",
+          "commits": [
+            "f676a9c52"
+          ],
+          "pulls": [
+            1004
           ]
         }
       ]
@@ -2496,6 +2603,13 @@
           "commits": [
             "022c8d8b6"
           ]
+        },
+        {
+          "type": "new",
+          "text": "Shield waves: each hit now sends a single ring over the dome, and heavier hits make wider, brighter rings.",
+          "commits": [
+            "69cd3c698"
+          ]
         }
       ]
     },
@@ -2887,6 +3001,16 @@
           "pulls": [
             937
           ]
+        },
+        {
+          "type": "new",
+          "text": "On phones and tablets the Automatic render resolution goes a little lower while the frame rate limit doesn't hold, so large battles stay smoother",
+          "commits": [
+            "66a240975"
+          ],
+          "pulls": [
+            990
+          ]
         }
       ]
     },
@@ -3060,6 +3184,46 @@
           ],
           "pulls": [
             999
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "After a game on a server, the next game no longer shows leftover units and wrecks of the old one, or wrecks in place of trees.",
+          "commits": [
+            "1cd36c56f"
+          ],
+          "pulls": [
+            1002
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The map editor's save check over all maps (/openall /roundtrip) no longer crashes.",
+          "commits": [
+            "4003f9166"
+          ],
+          "pulls": [
+            1003
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Macs with Apple silicon and on Android the simulation's math gives exactly the results of a PC, and takes much less time.",
+          "commits": [
+            "e508aaecf"
+          ],
+          "pulls": [
+            928
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "With a full-screen resolution below the monitor's, the first Alt+Tab gives the desktop its own resolution back, and the log window no longer goes away together with the game.",
+          "commits": [
+            "559bab4c1"
+          ],
+          "pulls": [
+            1007
           ]
         }
       ]

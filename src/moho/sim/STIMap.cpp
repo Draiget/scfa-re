@@ -26,6 +26,7 @@
 #include "moho/sim/COGrid.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/GridTraversalLine.h"
+#include "moho/sim/HeightInterpolation.h"
 #include "moho/sim/WldSessionInfo.h"
 #include "moho/containers/SCoordsVec2.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
@@ -1335,17 +1336,7 @@ namespace moho
    */
   namespace
   {
-    struct ElevationSample
-    {
-      float h00;
-      float h01;
-      float h10;
-      float h11;
-      float fracX;
-      float fracZ;
-    };
-
-    [[nodiscard]] ElevationSample SampleElevation(
+    [[nodiscard]] height::Sample SampleElevation(
       const CHeightField& field,
       const float x,
       const float z
@@ -1368,7 +1359,7 @@ namespace moho
       const int z1 = ClampIndex(fzNext, hMax);
 
       // Sample scaling by 1/128 is exact in every precision.
-      ElevationSample sample{};
+      height::Sample sample{};
       sample.h00 = static_cast<float>(field.data[x0 + z0 * field.width]) * 0.0078125f;
       sample.h01 = static_cast<float>(field.data[x0 + z1 * field.width]) * 0.0078125f;
       sample.h10 = static_cast<float>(field.data[x1 + z0 * field.width]) * 0.0078125f;
@@ -1386,8 +1377,7 @@ namespace moho
   {
     // The simulation sets PC24: double intermediates ignore that control and
     // produce different heights. Preserve the original arithmetic explicitly.
-    const ElevationSample s = SampleElevation(*this, x, z);
-    return fa::BilinearHeight(s.h00, s.h01, s.h10, s.h11, s.fracX, s.fracZ);
+    return height::Interpolate(SampleElevation(*this, x, z));
   }
 
   /**
@@ -1402,12 +1392,12 @@ namespace moho
     const float top = GetElevation(x, z - 0.5f);
     const float left = GetElevation(x - 0.5f, z);
     const float right = GetElevation(x + 0.5f, z);
-    const ElevationSample bottom = SampleElevation(*this, x, z + 0.5f);
+    const height::Sample bottom = SampleElevation(*this, x, z + 0.5f);
 
     moho::math::Vector3f out{};
     out.x = left - right;
     out.y = 1.0f;
-    out.z = fa::SubtractBilinearHeight(top, bottom.h00, bottom.h01, bottom.h10, bottom.h11, bottom.fracX, bottom.fracZ);
+    out.z = height::SubtractFrom(top, bottom);
     (void)out.Normalize();
     return out;
   }

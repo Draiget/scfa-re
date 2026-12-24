@@ -184,3 +184,89 @@ scfa_setting(fold-equal link "equal functions are one" FOR everything WHEN OPTIM
   LINUX+RECORD "-- it warns about LLVM 18's library that writes the counts, stripped like the C++ one, and a warning stops the link (cmake/ScfaLinuxLibcxx.cmake)"
   MACOS "-- Apple's linker does it by itself (https://keith.github.io/xcode-man-pages/ld.1.html#no_deduplicate)"
   ANDROID -Wl,--icf=safe)
+
+# ---- The software x87 (src/legacy/math/x87) ----
+#
+# GUARDED(speed): every row here, and that they are the source files' own.
+#   Why: a source file's options follow the target's and the directory's, so they win whatever the build sets, and each
+#     target that compiles the files gets the same: the game, its tests and the comparison with an Intel CPU.
+#   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings
+#   Guard: x87_compile_commands names each option in its own list and reads the final command of every target:
+#     https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaCheckX87Commands.cmake
+#   To change it: compare the bits (scfa_x87_soft_digest, scfa_x87_fast_proof) and the time of every routine, then
+#     update this file, the doc entry and the guard together.
+
+# In `test memory` and `test races` too, whose other files have less: these are the simulation's most called routines.
+scfa_setting(x87-optimize compile "the software x87 is optimized for speed in every build but Debug" FOR x87 UNLESS AS_WRITTEN
+  WINDOWS "-- it computes on the x87 unit (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
+  LINUX -O3
+  MACOS -O3
+  ANDROID -O3)
+
+# Other files keep errno. A square root needs no call beside its instruction.
+scfa_setting(x87-errno compile "no routine of the software x87 reads errno" FOR x87
+  WINDOWS "-- it computes on the x87 unit (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
+  LINUX -fno-math-errno
+  MACOS -fno-math-errno
+  ANDROID -fno-math-errno)
+
+# A routine and a loop start on a boundary that the processor fetches whole. No difference measured on an Apple M4.
+scfa_setting(x87-align compile "the routines and loops of the software x87 start on a fetch boundary" FOR x87
+  WINDOWS "-- it computes on the x87 unit (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
+  LINUX -falign-functions=64 -falign-loops=32
+  MACOS -falign-functions=64 -falign-loops=32
+  ANDROID -falign-functions=64 -falign-loops=32)
+
+# No difference measured: the fast paths have no loops. For the exact model's, on compilers that unroll less.
+scfa_setting(x87-unroll compile "the loops of the exact model are unrolled" FOR x87
+  WINDOWS "-- it computes on the x87 unit (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
+  LINUX -funroll-loops
+  MACOS -funroll-loops
+  ANDROID -funroll-loops)
+
+# Calls between the routines stay direct. No difference in the code of an executable.
+scfa_setting(x87-visibility compile "calls between the routines of the software x87 stay direct" FOR x87
+  WINDOWS "-- it computes on the x87 unit (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
+  LINUX -fvisibility=hidden
+  MACOS -fvisibility=hidden
+  ANDROID -fvisibility=hidden)
+
+# Security options of a distribution's or the NDK's defaults, which cost a store and a compare per call. The files handle
+# numbers only: they have no buffer that input could overrun.
+scfa_setting(x87-no-guards compile "no check of buffers that the software x87 does not have" FOR x87
+  WINDOWS "-- it computes on the x87 unit (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
+  LINUX -fno-stack-protector -ftrivial-auto-var-init=uninitialized
+  MACOS -fno-stack-protector -ftrivial-auto-var-init=uninitialized
+  ANDROID -fno-stack-protector -ftrivial-auto-var-init=uninitialized)
+
+# The exact model in few functions, in the cold section. A smaller value is slower, a larger one no faster.
+scfa_setting(x87-inline compile "the exact model of the software x87 is in few functions" FOR x87
+  WINDOWS "-- it computes on the x87 unit (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
+  LINUX "-mllvm -inline-threshold=5000"
+  MACOS "-mllvm -inline-threshold=5000"
+  ANDROID "-mllvm -inline-threshold=5000")
+
+# Shared instruction sequences would become calls inside the fast paths. No difference at -O3 today.
+scfa_setting(x87-outline compile "no piece of a fast path becomes a call" FOR x87
+  WINDOWS "-- it computes on the x87 unit (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
+  LINUX "-- it is for ARM64 only (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
+  LINUX+ARM64 -mno-outline
+  MACOS -mno-outline
+  ANDROID -mno-outline
+  ANDROID+X64 "-- it is for ARM64 only (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)")
+
+# ELF: a function of the files is never replaced by another library's of that name, so it can be inlined.
+scfa_setting(x87-interposition compile "a routine of the software x87 may be inlined into another" FOR x87
+  WINDOWS "-- it computes on the x87 unit (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
+  LINUX -fno-semantic-interposition
+  MACOS "-- the compiler does it for ELF programs only (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
+  ANDROID -fno-semantic-interposition)
+
+# x86-64: the compiler runtime is called through its address, without a jump in between.
+scfa_setting(x87-plt compile "the software x87 calls the compiler runtime directly" FOR x87
+  WINDOWS "-- it computes on the x87 unit (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
+  LINUX -fno-plt
+  LINUX+ARM64 "-- a call there would load an address first (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
+  MACOS "-- the compiler does it for ELF programs only (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
+  ANDROID "-- a call there would load an address first (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
+  ANDROID+X64 -fno-plt)
