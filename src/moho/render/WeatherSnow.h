@@ -324,6 +324,8 @@ technique TWeatherSnow
     "float4 TerrainTessFactors(",
     "float4 TerrainTessSurface(",
     "float TerrainTessFade(",
+    "float3 TerrainTessWorld(",
+    "TerrainTessFadeEnd",
     "nearScales",
     "farScales",
     "calculateHomogenousCoordinate",
@@ -361,6 +363,9 @@ technique TWeatherSnow
 // Snow depth, world units: the least over covered ground, the most in a full drift, and the lumps' share near the camera.
 static const float WeatherSnowTessThin = 0.04;
 static const float WeatherSnowTessDrift = 0.1;
+// How far a patch within the tessellation's reach is pulled towards the camera, in clip depth a unit of w: a few steps
+// of the depth buffer. More would put far snow in front of the stones and unit feet standing on it.
+static const float WeatherSnowTessHair = 0.0000005;
 
 // How deep the snow lies at `world`, from the place alone: two triangles that share an edge must raise it alike, or a
 // hairline of bare ground opens between them. Level ground stands in for the slope (the pixel shader takes the snow
@@ -376,6 +381,20 @@ float WeatherSnowDepthAt(float3 world)
     WeatherSnowSurface(world.xz, near, 1.0, lumps);
     float depth = cover * (WeatherSnowTessThin + WeatherSnowTessDrift * drift * drift) + cover * near * (lumps - 0.5) * 0.03;
     return max(depth, 0.0) * TerrainTessFade(distanceToEye);
+}
+
+// 1 when some point of the patch a, b, c may lie within the tessellation's reach: no point of a triangle is farther
+// from its nearest corner than the longest side. Such a patch's snow rises by less than the depth buffer can tell
+// from the ground where the reach ends, so the whole patch gets the hair; the others equal the ground bit for bit.
+float WeatherSnowTessInReach(TERRAIN_TESS_POINT a, TERRAIN_TESS_POINT b, TERRAIN_TESS_POINT c)
+{
+    float3 worldA = TerrainTessWorld(a.mPosition);
+    float3 worldB = TerrainTessWorld(b.mPosition);
+    float3 worldC = TerrainTessWorld(c.mPosition);
+    float nearest = min(distance(worldA, CameraPosition.xyz),
+                        min(distance(worldB, CameraPosition.xyz), distance(worldC, CameraPosition.xyz)));
+    float longest = max(distance(worldA, worldB), max(distance(worldB, worldC), distance(worldC, worldA)));
+    return (nearest - longest < TerrainTessFadeEnd) ? 1.0 : 0.0;
 }
 
 VS_OUTPUT WeatherSnowTessDS(float3 weights, TERRAIN_TESS_POINT a, TERRAIN_TESS_POINT b, TERRAIN_TESS_POINT c)
@@ -401,6 +420,8 @@ VS_OUTPUT WeatherSnowTessDS(float3 weights, TERRAIN_TESS_POINT a, TERRAIN_TESS_P
     } else {
         result.mShadow = float4(0, 0, 0, 1);
     }
+    // A hair towards the camera where the reach ends: rounding alone would drop triangles of snow there.
+    result.mPos.z -= WeatherSnowTessHair * WeatherSnowTessInReach(a, b, c) * result.mPos.w;
     return result;
 }
 

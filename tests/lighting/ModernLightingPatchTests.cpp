@@ -532,3 +532,30 @@ TEST(
     EXPECT_TRUE(listed) << used;
   }
 }
+
+// Where the ground's tessellation ends, the snow's twin rises by less than the depth buffer can tell from the ground,
+// and rounding dropped triangles of it on the hillsides: those patches are pulled a hair towards the camera, after
+// everything else has read the position.
+TEST(
+  WeatherSnowTessFits,
+  StaysOverTheGroundItLiesOn
+)
+{
+  const std::string_view source(moho::kWeatherSnowTessSource);
+  const std::size_t read = source.find("result.mTexSS = result.mPos;");
+  const std::size_t pulled =
+    source.find("result.mPos.z -= WeatherSnowTessHair * WeatherSnowTessInReach(a, b, c) * result.mPos.w;");
+  ASSERT_NE(read, std::string_view::npos);
+  ASSERT_NE(pulled, std::string_view::npos);
+  EXPECT_LT(read, pulled);
+  EXPECT_LT(pulled, source.find("technique TWeatherSnowTess"));
+  // A few steps of a 24-bit depth buffer and no more: a large pull puts far snow in front of what stands on it.
+  const std::string_view declared = "static const float WeatherSnowTessHair = ";
+  const std::size_t at = source.find(declared);
+  ASSERT_NE(at, std::string_view::npos);
+  const double hair = std::strtod(std::string(source.substr(at + declared.size(), 16)).c_str(), nullptr);
+  EXPECT_GE(hair, 2.0 / 16777216.0);
+  EXPECT_LE(hair, 16.0 / 16777216.0);
+  // Only patches the tessellation's reach may touch; the rest must stay bit for bit on the ground.
+  EXPECT_NE(source.find("return (nearest - longest < TerrainTessFadeEnd) ? 1.0 : 0.0;"), std::string_view::npos);
+}
