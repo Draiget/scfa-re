@@ -66,11 +66,6 @@
 
 // Added in our engine implementation, server mode: see NetworkSimDriver.h.
 
-namespace moho
-{
-  extern float wld_SkewRateAdjustBase;
-} // namespace moho
-
 namespace scfa::remote::client
 {
   namespace
@@ -289,6 +284,21 @@ namespace scfa::remote::client
       return size > kHeaderBytes ? std::vector<std::uint8_t>(bytes + kHeaderBytes, bytes + size)
                                  : std::vector<std::uint8_t>{};
     }
+
+    /** Whether two poses hold the same bones, each in the same place on its skeleton. */
+    [[nodiscard]] bool SameBones(
+      const moho::CAniPose& a,
+      const moho::CAniPose& b
+    )
+    {
+      bool same = a.mBones.size() == b.mBones.size();
+      for (std::size_t i = 0; same && i < a.mBones.size(); ++i) {
+        same = std::memcmp(
+                 &a.mBones.begin()[i].mLocalTransform, &b.mBones.begin()[i].mLocalTransform, sizeof(moho::VTransform)
+               ) == 0;
+      }
+      return same;
+    }
   } // namespace
 
   /**
@@ -334,6 +344,8 @@ namespace scfa::remote::client
     // has to carry it too, or its panel says "Unknown Unit".
     std::unordered_map<std::uint32_t, std::int32_t> unitRecon;
     std::unordered_map<std::uint32_t, std::shared_ptr<moho::CAniPose>> shownPose;
+    // The led pose of a unit no longer led, still on the screen until the data's next pose goes on from it.
+    std::unordered_map<std::uint32_t, std::shared_ptr<moho::CAniPose>> endedPose;
     // Each own unit's place as the data last gave it (`units` holds the led place the session was given).
     std::unordered_map<std::uint32_t, moho::math::Vector3f> dataPlace;
     // The walk clip of each led unit that walks (docs/servers/CLIENT_SERVER.md "Own units on the client"): its time on
@@ -375,6 +387,7 @@ namespace scfa::remote::client
     , mCarried(std::make_unique<SCarried>())
   {
     ConfigureBuffer();
+    SetSessionDisplayPace(1.0); // until this game's server has been measured
     mOwnDelivered = std::make_unique<SOwnDelivered>();
     ConfigurePredictor();
     // Land units stand on the terrain the client holds now: the server's edits (the last packet's), else the map's.
@@ -448,6 +461,7 @@ namespace scfa::remote::client
   CNetworkSimDriver::~CNetworkSimDriver()
   {
     LogSummary("end");
+    SetSessionDisplayPace(1.0); // the next game's display is its own
     moho::gSessionSaveRemoteAsk = nullptr;
     moho::gSessionSaveRemoteAnswer = nullptr;
     moho::SESSIONSAVE_ClearRemoteVote();
@@ -557,7 +571,8 @@ namespace scfa::remote::client
     const SSynthStats& made = mSynth.Stats();
     scfa::Logf(
       "server driver %s: view buffer %s, target %d beats (floor %d, most %d; raised %llu, lowered %llu), views late "
-      "95%% %.0f ms, median %.0f ms; %llu late views, %llu underruns: %llu made up, %llu stalled (%.2f s, longest "
+      "95%% %.0f ms, median %.0f ms, server at %.0f%% of the game speed; %llu late views, %llu underruns: %llu made "
+      "up, %llu stalled (%.2f s, longest "
       "%.2f s), %llu caught up, %llu outages; made-up beats moved %llu entities, %llu eased back (%llu added), made-up "
       "positions %.3f off on average, %.3f at most (%llu compared); air units %.3f off on average, %.3f at most "
       "(%llu compared); %llu frames waited for a pause asked here instead of making a beat up",
@@ -570,6 +585,7 @@ namespace scfa::remote::client
       static_cast<unsigned long long>(buffer.lowered),
       buffer.lateness95Ms,
       buffer.latenessMedianMs,
+      buffer.serverPace * 100.0,
       static_cast<unsigned long long>(buffer.lateViews),
       static_cast<unsigned long long>(buffer.underruns),
       static_cast<unsigned long long>(buffer.synthesized),
@@ -691,6 +707,7 @@ namespace scfa::remote::client
       mOwnDelivered->unitData.clear();
       mOwnDelivered->unitRecon.clear();
       mOwnDelivered->shownPose.clear();
+      mOwnDelivered->endedPose.clear();
       mOwnDelivered->walk.clear();
       mOwnDelivered->shots.clear();
       mOwnDelivered->dataPlace.clear();
@@ -748,6 +765,7 @@ namespace scfa::remote::client
       mOwnDelivered->unitData.erase(id);
       mOwnDelivered->unitRecon.erase(id);
       mOwnDelivered->shownPose.erase(id);
+      mOwnDelivered->endedPose.erase(id);
       mOwnDelivered->walk.erase(id);
       mOwnDelivered->dataPlace.erase(id);
     }
@@ -936,7 +954,8 @@ namespace scfa::remote::client
         "%llu places ahead (%llu past the newest view, %llu held while the game stood), %llu corrections (mean %.3f, "
         "most %.3f), %llu snapped, "
         "%llu steps held to the facing, %llu answers unpaired; %llu poses placed with them (%llu with a view's bones "
-        "ahead of the display), %llu "
+        "ahead of the display, %llu started from other bones, those shown before, %llu given back from other bones), "
+        "%llu "
         "with their walk led (%llu while the data still stood); %llu own shots started at a led unit; %llu led poses "
         "a step on, %llu of them with the bones unchanged; %llu routes from the server (%llu for units not held, %llu "
         "lanes bad); routes guessed: %llu straight, %llu round something, %llu to the nearest reachable, %llu boxed "
@@ -963,6 +982,8 @@ namespace scfa::remote::client
         static_cast<unsigned long long>(stats.answerOrderLost),
         static_cast<unsigned long long>(mPosesLed),
         static_cast<unsigned long long>(mPosesAhead),
+        static_cast<unsigned long long>(mPosesStarted),
+        static_cast<unsigned long long>(mPosesEnded),
         static_cast<unsigned long long>(mWalksLed),
         static_cast<unsigned long long>(mWalksStarted),
         static_cast<unsigned long long>(mShotsLed),
@@ -995,6 +1016,7 @@ namespace scfa::remote::client
     // The prior pose is the one shown last tick, so the session blends on from what the screen showed.
     if (net_ClientPredictPoses == 0) {
       mOwnDelivered->shownPose.clear(); // switched back on, each unit starts again from the data's pose
+      mOwnDelivered->endedPose.clear();
       mOwnDelivered->walk.clear();
       return;
     }
@@ -1002,9 +1024,32 @@ namespace scfa::remote::client
     for (std::size_t i = 0; i < packet.mUnitUpdates.size(); ++i) {
       inPacket.emplace(static_cast<std::uint32_t>(packet.mUnitUpdates[i].mEntityId), i);
     }
-    // Units shown with everything else again drop their led pose; the next lead starts from the data's.
+    // A unit shown with everything else again stays in its led pose until the data's next one, which goes on from
+    // it. Drawn from the data's own prior pose, its bones went back in one frame by as far as the lead had them ahead.
     for (auto it = mOwnDelivered->shownPose.begin(); it != mOwnDelivered->shownPose.end();) {
-      it = led.contains(it->first) ? std::next(it) : mOwnDelivered->shownPose.erase(it);
+      if (led.contains(it->first)) {
+        ++it;
+        continue;
+      }
+      if (it->second) {
+        mOwnDelivered->endedPose.insert_or_assign(it->first, std::move(it->second));
+      }
+      it = mOwnDelivered->shownPose.erase(it);
+    }
+    for (auto it = mOwnDelivered->endedPose.begin(); it != mOwnDelivered->endedPose.end();) {
+      const auto own = inPacket.find(it->first);
+      moho::SSTIUnitVariableData* const data =
+        own != inPacket.end() ? &packet.mUnitUpdates[own->second].mVariableData : nullptr;
+      if (led.contains(it->first) || data == nullptr || !data->mSharedPose) {
+        ++it; // led again (taken up below), or no pose from the data yet: the screen still shows this one
+        continue;
+      }
+      if (it->second->mBones.size() == data->mSharedPose->mBones.size()) {
+        // Counted when the data's own prior pose, which this one replaces, had other bones: a step back unseen.
+        mPosesEnded += data->mPriorSharedPose && SameBones(*it->second, *data->mPriorSharedPose) ? 0u : 1u;
+        data->mPriorSharedPose = std::move(it->second);
+      }
+      it = mOwnDelivered->endedPose.erase(it);
     }
     for (auto it = mOwnDelivered->walk.begin(); it != mOwnDelivered->walk.end();) {
       it = led.contains(it->first) ? std::next(it) : mOwnDelivered->walk.erase(it);
@@ -1050,20 +1095,36 @@ namespace scfa::remote::client
       }
       if (shown && pose != shown && std::memcmp(&at.first.pos_, &at.second.pos_, sizeof(at.second.pos_)) != 0) {
         ++mLedMoved;
-        bool same = pose->mBones.size() == shown->mBones.size();
-        for (std::size_t b = 0; same && b < pose->mBones.size(); ++b) {
-          same = std::memcmp(
-                   &pose->mBones.begin()[b].mLocalTransform,
-                   &shown->mBones.begin()[b].mLocalTransform,
-                   sizeof(moho::VTransform)
-                 ) == 0;
-        }
-        mLedBonesStill += same ? 1u : 0u;
+        mLedBonesStill += SameBones(*pose, *shown) ? 1u : 0u;
       }
       std::shared_ptr<moho::CAniPose> prior = shown;
       if (!prior) {
-        prior = std::make_shared<moho::CAniPose>(*pose);
+        // The first tick a unit is led: it goes on from the pose the screen showed, the data's last one. Started from
+        // a copy of its new pose, a standing unit whose bones began to move (an arm raised to build, a turret turning)
+        // was drawn in one frame as far into that as the views ahead of the display already had it.
+        const moho::CAniPose* from = nullptr;
+        const auto ended = mOwnDelivered->endedPose.find(id);
+        if (ended != mOwnDelivered->endedPose.end()) {
+          from = ended->second.get(); // led again before the data's pose came: that led pose is still on the screen
+        } else if (const auto own = inPacket.find(id); own != inPacket.end()) {
+          from = packet.mUnitUpdates[own->second].mVariableData.mPriorSharedPose.get();
+        }
+        if (from == nullptr) {
+          const auto data = mOwnDelivered->unitData.find(id);
+          from = data != mOwnDelivered->unitData.end() ? data->second.mSharedPose.get() : nullptr;
+        }
+        if (from == nullptr) {
+          from = pose.get();
+        }
+        if (from->mBones.size() != pose->mBones.size()) {
+          from = pose.get(); // another skeleton (the mesh changed): nothing to blend from
+        }
+        mPosesStarted += SameBones(*from, *pose) ? 0u : 1u;
+        prior = std::make_shared<moho::CAniPose>(*from);
         prior->SetWorldTransform(at.first);
+        if (ended != mOwnDelivered->endedPose.end()) {
+          mOwnDelivered->endedPose.erase(ended);
+        }
       }
       shown = pose;
       moho::SSTIUnitVariableData* target = nullptr;
@@ -1314,7 +1375,8 @@ namespace scfa::remote::client
     // The server's clock when it built the beat; without a frame, where the beat would be at speed 0.
     const double serverSeconds =
       shown != nullptr ? static_cast<double>(shown->serverMs) / 1000.0 : static_cast<double>(view.beat) * 0.1;
-    const SBeatStamp stamp = mInterp.OnView(static_cast<std::int32_t>(view.beat), serverSeconds, now);
+    const SBeatStamp stamp = mInterp.OnView(static_cast<std::int32_t>(view.beat), serverSeconds, now, shown != nullptr);
+    SetSessionDisplayPace(mInterp.ServerPace()); // the session's display runs at the server's pace
     mFirstViewAt = mFirstViewAt < 0.0 ? now : mFirstViewAt;
     packet.mCurTick = stamp.tick;
     packet.mAdvanced = stamp.advanced;
@@ -2157,6 +2219,7 @@ namespace scfa::remote::client
       mOwnDelivered->unitData.erase(id);
       mOwnDelivered->unitRecon.erase(id);
       mOwnDelivered->shownPose.erase(id);
+      mOwnDelivered->endedPose.erase(id);
       mOwnDelivered->walk.erase(id);
       mOwnDelivered->dataPlace.erase(id);
     };
@@ -2176,12 +2239,9 @@ namespace scfa::remote::client
   double CNetworkSimDriver::GetSimSpeed()
   {
     // #178, plan WP10.9: `WLD_GetSimRate`'s skew, so the display keeps the view buffer's depth behind the server's
-    // beats. Added to it, the pace the server really makes its beats at (`CBeatClock::PaceSkew`): the depth's skew
-    // alone settles as far short of its target as that pace is off, which was ahead of the newest view for a server a
-    // few percent slow.
-    return mInterp.HasViews()
-      ? mInterp.Skew(NowSeconds()) + mClock.PaceSkew(static_cast<double>(moho::wld_SkewRateAdjustBase))
-      : 0.0;
+    // beats. The pace the server really makes its beats at is a rate of its own on the session's clock
+    // (`SessionDisplayPace`): the depth's skew alone settles as far short of its target as that pace is off.
+    return mInterp.HasViews() ? mInterp.Skew(NowSeconds()) : 0.0;
   }
 
   void CNetworkSimDriver::SetArmyIndex(
@@ -2568,11 +2628,12 @@ namespace scfa::remote::client
       AddStatsLine(
         lines,
         severity(depthSeconds),
-        "display: %.1f beats behind the newest view (target %d), skew %.2f, server speed %+d",
+        "display: %.1f beats behind the newest view (target %d), skew %.2f, server speed %+d, running at %.0f%% of it",
         depth,
         static_cast<int>(mInterp.TargetDepth()),
         mInterp.HasViews() ? mInterp.Skew(now) : 0.0,
-        static_cast<int>(mClock.ServerSimRate())
+        static_cast<int>(mClock.ServerSimRate()),
+        mInterp.ServerPace() * 100.0
       );
       const SInterpStats& interp = mInterp.Stats();
       AddStatsLine(

@@ -18,6 +18,7 @@ namespace moho
   inline constexpr std::uint8_t kLobbyCarryOffer = 6;
   inline constexpr std::uint8_t kLobbyCarryPlan = 7;
   inline constexpr std::uint8_t kLobbyCarrySignal = 8;
+  inline constexpr std::uint8_t kLobbyCarryDatagram = 9; // issue #720: a channel byte, then one datagram of the game
 
   /**
    * Added in our engine implementation (issue #722, docs/network/CARRIED_PLAYERS_LOBBY.md): what a player's game tells
@@ -30,6 +31,7 @@ namespace moho
     std::uint16_t port = 0;             // where its simulating program would serve the players it carries
     bool canSimulate = false;           // it has the simulating program beside it
     bool relayed = false;               // its lobby links run through a relay: its address there isn't its PC's
+    bool overLinks = false;             // its game can send and take a game's datagrams over its lobby links
 
     bool operator==(const SCarryOffer&) const = default;
   };
@@ -65,6 +67,7 @@ namespace moho
     std::vector<SCarryPlanHost> simulating;     // fastest first; empty in a plain P2P game
     std::vector<SCarryAssignment> carried;      // by uid; empty in a plain P2P game
     std::map<std::int32_t, std::string> tokens; // each player's token for its seat, as far as this game is told
+    bool tunnel = false; // issue #720: the PCs reach each other over the lobby's links, not at addresses of their own
 
     /** Some players are carried: the game is not a plain P2P one. */
     [[nodiscard]] bool Active() const noexcept
