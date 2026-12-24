@@ -273,8 +273,8 @@ Run the command in a terminal, from the checkout; on Windows write `scfa`. Or do
 | **Free space** | | |
 | `scfa clean` | deletes the builds, logs and temporary files of this checkout; `clean play` deletes one build | [macOS](launch/macos/clean.command), [Linux](launch/linux/clean.sh), [Windows](launch/windows/clean.cmd) |
 | `scfa clean unused` | deletes from the shared cache what no checkout uses any more | [macOS](launch/macos/clean-unused.command), [Linux](launch/linux/clean-unused.sh), [Windows](launch/windows/clean-unused.cmd) |
-| `scfa clean cache` | empties the shared cache; the next build fills it again | [macOS](launch/macos/clean-cache.command), [Linux](launch/linux/clean-cache.sh), [Windows](launch/windows/clean-cache.cmd) |
-| `scfa clean all` | does all of this | [macOS](launch/macos/clean-all.command), [Linux](launch/linux/clean-all.sh), [Windows](launch/windows/clean-all.cmd) |
+| `scfa clean cache` | shows what emptying the shared cache would delete, and the line that does it | [macOS](launch/macos/clean-cache.command), [Linux](launch/linux/clean-cache.sh), [Windows](launch/windows/clean-cache.cmd) |
+| `scfa clean all` | does the first two | [macOS](launch/macos/clean-all.command), [Linux](launch/linux/clean-all.sh), [Windows](launch/windows/clean-all.cmd) |
 
 - **The game's options** may follow `play`: `scfa play release /windowed 2048 1280`. [Options in a network game](docs/reference/SWITCHES.md#options-in-a-network-game) says which are safe with other players.
 - `scfa help` lists the commands. With the name of one, as in `scfa help test`, it says everything about it: its options, how long it takes, and where its results and logs are. [docs/reference/COMMAND-REFERENCE.md](docs/reference/COMMAND-REFERENCE.md) has the same for all commands.

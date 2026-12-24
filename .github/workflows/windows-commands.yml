@@ -72,6 +72,7 @@ jobs:
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^test_watch$"
       # Its link fails when an SSE register lives on over an x87 calculation (cmake/ScfaX87Registers.cmake).
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^compiler_cache$"
+      - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^clean_cache$"
         env:
           SCFA_CCACHE_NEEDED: 1
       - run: cmake --preset clang-x86-release
