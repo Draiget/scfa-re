@@ -20,8 +20,7 @@
 //
 // The thread runs in the simulation's floating-point environment first: the
 // x87 precision field at 24 bits (x86; the x64 helpers set it themselves, as
-// the simulation's x64 threads keep the default) and the CRT's SSE2 math lane
-// off, as CScApp sets it without /sse2.
+// the simulation's x64 threads keep the default).
 
 #include <bit>
 #include <cfloat>
@@ -491,8 +490,8 @@ namespace
       return Hex(fa::ScaledLnQuotient(a[0], a[1], a[2]));
     });
 
-    // CRT-dispatched functions (x87 bodies at the caller's precision; the
-    // others through the host CRT, WPL.11).
+    // Functions of the original's C runtime (acos, asin and pow by their x87
+    // bodies at the caller's precision; the others through the host CRT, WPL.11).
     RunUnary(r, "asinf", [](const float x) {
       return Hex(fa::asinf(x));
     });
@@ -767,7 +766,6 @@ namespace
 #if defined(_PC_24)
     platform::SetX87PrecisionControl(_PC_24);
 #endif
-    (void)SetSse2Mode(0);
 
     Results results;
     RunAll(results);
@@ -939,7 +937,6 @@ int main(
 #if defined(_PC_24)
     platform::SetX87PrecisionControl(_PC_24);
 #endif
-    (void)SetSse2Mode(0);
     return RunSweep(argv[2]);
   }
 
@@ -950,7 +947,6 @@ int main(
 #if defined(_PC_24)
     platform::SetX87PrecisionControl(_PC_24);
 #endif
-    (void)SetSse2Mode(0);
     Results results;
     RunAll(results);
     const char* const path = argv[2];
@@ -975,7 +971,6 @@ int main(
 #if defined(_PC_24)
     platform::SetX87PrecisionControl(_PC_24);
 #endif
-    (void)SetSse2Mode(0);
     Results results;
     RunAll(results);
     const char* const path = argv[2];

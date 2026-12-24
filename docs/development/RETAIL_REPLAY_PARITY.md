@@ -155,7 +155,7 @@ Counting the 143, 16,810 of 17,077 (98.44 %) would pass. This is worked out: no 
 
 Replays are sampled at random from the vault (ids 26,860,000 to 27,065,000, which still ran game version 3835). A game qualifies when it runs the standard FAF game version, is at least five minutes long by its header, needs no sim mod other than M28AI, and its map can be downloaded (generated maps cannot). Custom maps and the M28AI version a game was recorded with are fetched from the FAF content server.
 
-**M28AI version must match exactly.** A replay that uses M28AI must be played with the M28AI version it was recorded with; the wrong version desyncs within minutes (26883423, recorded with v292 and played with v293, desynced at beat 3400).
+**M28AI version must match exactly.** A replay that uses M28AI must be played with the M28AI version it was recorded with; the wrong version desyncs within minutes (26883423, recorded with v292 and played with v293, desynced at beat 3400). Headless compares the uid in the mod folder with the replay's and refuses a replay whose folder holds another version (exit code 4, an `ERROR` line with both).
 
 ## Results
 

@@ -1,7 +1,10 @@
 """Tests for lua_api.py: reading the engine's Lua function registrations and writing the reference from them."""
 
+import io
+import tarfile
 import unittest
 from types import MappingProxyType
+from unittest import mock
 
 import lua_api
 
@@ -33,6 +36,25 @@ static CScrLuaBinder lost(moho::SCR_CoreLuaInitSet(), kNowhere, &cfunc_X, nullpt
 
 def functions():
     return lua_api.extract([("src/a.cpp", SOURCE)])
+
+
+class CommitSources(unittest.TestCase):
+    def test_nothing_of_the_archive_is_left_unread_when_git_is_waited_for(self):
+        # An archive comes in records of 20 blocks of 512 bytes. A header and 18 blocks of text put the end marker's
+        # first block last in its record, and tarfile stops there: git, writing the record after it, would wait forever.
+        text = "x" * (18 * 512)
+        archive = io.BytesIO()
+        with tarfile.open(fileobj=archive, mode="w", format=tarfile.USTAR_FORMAT) as tar:
+            member = tarfile.TarInfo("src/One.cpp")
+            member.size = len(text)
+            tar.addfile(member, io.BytesIO(text.encode()))
+        self.assertEqual(len(archive.getvalue()), 2 * 10240)
+        archive.seek(0)
+        unread = []
+        git = mock.Mock(stdout=archive, wait=lambda: unread.append(len(archive.getvalue()) - archive.tell()))
+        with mock.patch.object(lua_api.subprocess, "Popen", return_value=git):
+            self.assertEqual(list(lua_api.commit_sources("HEAD")), [("src/One.cpp", text)])
+        self.assertEqual(unread, [0])
 
 
 class Extract(unittest.TestCase):

@@ -60,9 +60,12 @@ namespace moho
     constexpr std::size_t kMostDomes = 64U; // drawn in a frame
     constexpr std::size_t kMostWaves = 12U; // on one dome
     constexpr std::size_t kMostFresh = 512U;
-    constexpr float kSpill = 0.55f;          // of a wave's strength, on a dome it carries on into
-    constexpr float kTail = 1.2f;            // seconds a wave lasts past its way round the dome
-    constexpr float kHalfTurn = 3.14159265f; // radians
+    constexpr float kSpill = 0.55f;               // of a wave's strength, on a dome it carries on into
+    constexpr float kTail = 1.2f;                 // seconds a wave lasts past its way round the dome
+    constexpr float kHalfTurn = 3.14159265f;      // radians
+    constexpr std::int32_t kLostTicks = 2;        // a dome's lost health is a hit's damage for this many game ticks
+    constexpr float kStrength[2] = {0.35f, 1.2f}; // of the lightest hit's wave and the heaviest's
+    constexpr float kWidth[2] = {0.6f, 2.2f};     // of the two, in the widths a dome's size gives
 
     struct DomeRecord
     {
@@ -205,8 +208,8 @@ namespace moho
       const UserEntity& entity
     )
     {
-      const float full = entity.mVariableData.mMaxHealth;
-      return full > 0.0f ? std::clamp(entity.mVariableData.mHealth / full, 0.0f, 1.0f) : 1.0f;
+      const float health = entity.mVariableData.mHealth;
+      return std::isfinite(health) ? std::max(health, 0.0f) : 0.0f;
     }
 
     [[nodiscard]] std::int32_t ArmyOf(
@@ -224,11 +227,20 @@ namespace moho
       return 9.0f + 0.35f * radius;
     }
 
-    [[nodiscard]] float CrestsOn(
+    /** How long a wave of middling size is on a dome, front to back: its ring and the trough behind it. */
+    [[nodiscard]] float LengthOn(
       const float radius
     )
     {
       return std::clamp(0.16f * radius, 1.0f, 4.0f);
+    }
+
+    [[nodiscard]] float Between(
+      const float (&ends)[2],
+      const float size
+    )
+    {
+      return ends[0] + (ends[1] - ends[0]) * size;
     }
   } // namespace
 
@@ -280,7 +292,7 @@ namespace moho
     case Kind::Dome:
       Remove(entity); // never listed twice
       if (IsRound(entity)) {
-        mDomes.push_back(Dome{.entity = &entity, .health = -1.0f});
+        mDomes.push_back(Dome{.entity = &entity});
       }
       break;
     case Kind::Impact:
@@ -334,6 +346,29 @@ namespace moho
     const float tick
   )
   {
+    // The game lowers a dome's health when it is hit and shows the impact a tick later, and under heavy fire it shows
+    // only some of the hits: what a dome lost in the ticks before this one is the damage of the impacts that now come.
+    // The pass does not see every tick: a slow frame or a fast game skips some, and with the option off none is seen.
+    const auto now = static_cast<std::int32_t>(std::floor(tick));
+    const std::int32_t lostAt = shieldripple::LossTick(mSettledAt, now);
+    const std::int32_t lostWithin =
+      mSettledAt >= 0 ? std::clamp(now - mSettledAt, kLostTicks, shieldripple::kLongestGap) : kLostTicks;
+    mSettledAt = now;
+    for (Dome& dome : mDomes) {
+      const float health = HealthOf(*dome.entity);
+      if (dome.health >= 0.0f && health < dome.health && lostAt >= 0) {
+        dome.lost.Add(lostAt, dome.health - health);
+      }
+      dome.health = health;
+    }
+    struct Share
+    {
+      Dome* dome;
+      float damage;  // of each impact on the dome in this frame
+      bool sameTick; // the dome lost it in this tick, not before (ren_ShieldRipplesDebug tells)
+    };
+    static std::vector<Share> sShares;
+    sShares.clear();
     for (const UserEntity* const impact : mFresh) {
       const MeshInstance* const mesh = impact->GetMeshInstance();
       if (mesh == nullptr || mesh->isHidden != 0U) {
@@ -349,9 +384,10 @@ namespace moho
       if (!(ball.radius > 0.5f) || !shieldripple::Normalize(hit.from)) {
         continue;
       }
-      hit.strength = 0.6f;
+      hit.damage = -1.0f;
       bool onDome = false;
-      for (const Dome& dome : mDomes) {
+      bool sameTick = false;
+      for (Dome& dome : mDomes) {
         const MeshInstance* const domeMesh = dome.entity->GetMeshInstance();
         if (domeMesh == nullptr) {
           continue;
@@ -362,10 +398,29 @@ namespace moho
           onDome = true;
           hit.dome = dome.entity;
           hit.army = ArmyOf(*dome.entity);
-          // a hit that takes more of the shield's health makes a stronger wave
-          if (dome.health >= 0.0f) {
-            hit.strength = std::clamp(0.6f + 9.0f * (dome.health - HealthOf(*dome.entity)), 0.6f, 1.5f);
+          auto share = std::find_if(sShares.begin(), sShares.end(), [&dome](const Share& other) {
+            return other.dome == &dome;
+          });
+          if (share == sShares.end()) {
+            // The impacts that come for a dome in one frame share what it lost in the ticks before. What it lost in
+            // this tick belongs to the impacts of the next one, so a light hit does not take the damage of a heavy
+            // one that landed a tick after it; it is taken only when nothing older is left.
+            bool lostNow = false;
+            const float lost = dome.lost.Take(now, lostWithin, lostNow);
+            const auto together = static_cast<float>(
+              std::count_if(mFresh.begin(), mFresh.end(), [&domeBall](const UserEntity* const other) {
+              const MeshInstance* const otherMesh = other->GetMeshInstance();
+              return otherMesh != nullptr && otherMesh->isHidden == 0U &&
+                SameBall(domeBall, BallOf(*other, *otherMesh));
+            })
+            );
+            sShares.push_back(
+              Share{.dome = &dome, .damage = lost > 0.0f ? lost / std::max(together, 1.0f) : -1.0f, .sameTick = lostNow}
+            );
+            share = sShares.end() - 1;
           }
+          hit.damage = share->damage;
+          sameTick = share->sameTick;
           break;
         }
       }
@@ -376,13 +431,14 @@ namespace moho
       hit.radius = ball.radius;
       hit.madeAt = tick;
       hit.lasts = kHalfTurn * ball.radius / SpeedOn(ball.radius) + kTail;
-      // a shell that lands as several pieces is one wave, a stronger one
+      // a shell that lands as several pieces is one wave, of all their damage
       const auto same = std::find_if(mHits.begin(), mHits.end(), [&hit](const Hit& other) {
         return other.dome == hit.dome && hit.madeAt - other.madeAt < 1.5f &&
           shieldripple::Dot(hit.from, other.from) > 0.985f;
       });
       if (same != mHits.end()) {
-        same->strength = std::min(1.5f, std::sqrt(same->strength * same->strength + hit.strength * hit.strength));
+        same->damage =
+          same->damage >= 0.0f && hit.damage >= 0.0f ? same->damage + hit.damage : std::max(same->damage, hit.damage);
         continue;
       }
       if (mHits.size() >= kMostHits) {
@@ -392,7 +448,7 @@ namespace moho
       if (ren_ShieldRipplesDebug > 0) {
         scfa::Logf(
           "ShieldRipples: hit at tick %.1f on the dome at (%.1f %.1f %.1f) radius %.2f towards (%.2f %.2f %.2f), "
-          "strength %.2f, army %d",
+          "damage %.0f%s, size %.2f, army %d",
           tick,
           hit.center[0],
           hit.center[1],
@@ -401,15 +457,14 @@ namespace moho
           hit.from[0],
           hit.from[1],
           hit.from[2],
-          hit.strength,
+          hit.damage,
+          sameTick ? " lost in this tick" : "",
+          shieldripple::WaveSize(hit.damage),
           hit.army
         );
       }
     }
     mFresh.clear();
-    for (Dome& dome : mDomes) {
-      dome.health = HealthOf(*dome.entity);
-    }
   }
 
   void ShieldRipples::Render(
@@ -420,6 +475,7 @@ namespace moho
     const CWldSession* const session = WLD_GetActiveSession();
     if (session != mSession) {
       mSession = session; // the waves still running are another game's
+      mSettledAt = -1;
       mHits.clear();
     }
     if (session == nullptr) {
@@ -478,7 +534,8 @@ namespace moho
         WaveRecord wave{};
         float age = (tick - hit.madeAt) * 0.1f;
         float lasts = hit.lasts;
-        float strength = hit.strength;
+        const float size = shieldripple::WaveSize(hit.damage);
+        float strength = Between(kStrength, size);
         if (hit.dome == nullptr && SameBall(ball, source)) {
           hit.dome = dome.entity; // its dome was given a new mesh
         }
@@ -517,7 +574,7 @@ namespace moho
         wave.from[3] = age;
         wave.shape[0] = strength;
         wave.shape[1] = speed;
-        wave.shape[2] = CrestsOn(hit.radius);
+        wave.shape[2] = LengthOn(hit.radius) * Between(kWidth, size);
         wave.shape[3] = lasts;
         const float weight = strength * std::exp(-1.4f * age / lasts);
         std::size_t slot = count;
