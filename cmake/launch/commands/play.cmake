@@ -16,7 +16,7 @@
 #            names the log, no option for the simulation, the network or speed:
 #            the game's defaults are the set to play with. Which options are
 #            safe with other players, and when to add one:
-#            docs/SWITCHES.md, "Options in a network game".
+#            docs/reference/SWITCHES.md, "Options in a network game".
 #            --processor <row>, only with release, builds for a row of
 #            cmake/settings/processors.cmake, to try one that recorded games
 #            have not proved; without it the build takes the highest proved one

@@ -6,9 +6,9 @@
 
 #include "scfa/gal/DeviceContext.hpp"
 
-// Engine side of the filtered shadows (docs/SHADOW_FILTERING.md): the quality level, the shadow map size that goes with
-// it, the shader parameters of the patched lookup (ShadowEffectPatch), whether hills cast, and the render features
-// registry entries (`shadow_filtering`, `hill_shadows`). Render only: nothing here reads or writes sim state.
+// Engine side of the filtered shadows (docs/graphics/SHADOW_FILTERING.md): the quality level, the shadow map size that
+// goes with it, the shader parameters of the patched lookup (ShadowEffectPatch), whether hills cast, and the render
+// features registry entries (`shadow_filtering`, `hill_shadows`). Render only: nothing here reads or writes sim state.
 namespace moho::shadowfilter
 {
   // 0 = Off (the shipped lookup), 1..4 = Low, Medium, High, Ultra. Console variable ren_ShadowFilter; set live by the

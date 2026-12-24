@@ -19,7 +19,7 @@ on:
       - "tools/sync-routing/**" # the sync policy scfa_remote_tests reads, and its generator's test
       - "tools/ui-textures/**" # the interface textures the client packs (cmake/ScfaUiTextures.cmake)
       - "tools/ui-vec/**"
-      - "docs/SWITCHES.md" # the switch names every build generates a header from
+      - "docs/reference/SWITCHES.md" # the switch names every build generates a header from
       - "docs/images/logo.png" # the launcher's logo, packed with the interface textures
       - "cmake/**"
       - "dependencies/**"

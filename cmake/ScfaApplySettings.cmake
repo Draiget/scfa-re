@@ -204,7 +204,7 @@ if(SCFA_PLATFORM_MACOS)
       set(_scfa_note "")
     endif()
     message(${_scfa_stops} "${_scfa_note}The compiler knows ${_scfa_known}: add a row to cmake/settings/processors.cmake "
-      "(docs/BUILDING.md, \"Processors\").")
+      "(docs/development/BUILDING.md, \"Processors\").")
   endif()
 endif()
 if(NOT SCFA_PROCESSOR_USED STREQUAL _scfa_floor)

@@ -1403,9 +1403,9 @@ technique EditorMeshFill
           }
         }
       }
-      // Added in our engine implementation (ren_ModernLighting, docs/MODERN_LIGHTING.md): mesh.fx and terrain.fx light
-      // in linear light. After the props and water level patches, before the shadow filter and the light patch, which
-      // find all their anchors in its text; a tag of its own.
+      // Added in our engine implementation (ren_ModernLighting, docs/graphics/MODERN_LIGHTING.md): mesh.fx and
+      // terrain.fx light in linear light. After the props and water level patches, before the shadow filter and the
+      // light patch, which find all their anchors in its text; a tag of its own.
       bool lightingEffect = false; // mesh.fx or terrain.fx, and whether its text took the lighting patch
       bool lightingPatched = false;
       if (std::strcmp(effectBaseName.c_str(), "mesh") == 0 || std::strcmp(effectBaseName.c_str(), "terrain") == 0) {
@@ -1437,11 +1437,12 @@ technique EditorMeshFill
           }
         }
       }
-      // Added in our engine implementation (Shadow Filtering, docs/SHADOW_FILTERING.md): mesh.fx and terrain.fx get
-      // the filtered shadow-map lookup on the Direct3D 10 dialect backends (Direct3D 11, 12, Vulkan) while the Shadow
-      // Filtering option is not Off. It is the first patch of the chain: the light patch below continues from its text
-      // (and knows the lookups it leaves). The cache name carries a tag; a patched effect the backend compiler rejects
-      // is built again without the patch (see createEffect below). Unrecognised text compiles unpatched.
+      // Added in our engine implementation (Shadow Filtering, docs/graphics/SHADOW_FILTERING.md): mesh.fx and
+      // terrain.fx get the filtered shadow-map lookup on the Direct3D 10 dialect backends (Direct3D 11, 12, Vulkan)
+      // while the Shadow Filtering option is not Off. It is the first patch of the chain: the light patch below
+      // continues from its text (and knows the lookups it leaves). The cache name carries a tag; a patched effect the
+      // backend compiler rejects is built again without the patch (see createEffect below). Unrecognised text compiles
+      // unpatched.
       std::string shadowVariant;
       std::string shadowSource; // the effect's text with the shadow patch, when it has one
       const bool shadowEffect = deviceContext != nullptr && shadowfilter::Supported(deviceContext->mDeviceType) &&
@@ -1476,12 +1477,12 @@ technique EditorMeshFill
       const scfa::MemBuffer<char> plainBuffer = mergedBuffer;
       assembleShadow();
 
-      // Added in our engine implementation (Dynamic Lights, docs/DYNAMIC_LIGHTS.md): mesh.fx and terrain.fx get the
-      // light pass on the Direct3D 10 dialect backends (Direct3D 11, 12, Vulkan) while the Dynamic Lights option is
-      // not Off (or /dynlights is on the command line). The cache name carries a tag, so the lit and the shipped
-      // effect compile to files of their own. The lit text is built here, from the source as the file has it; a lit
-      // effect the backend compiler rejects is built again without the sun shadow reads of the terrain's PBR shaders,
-      // then without the light pass (see createEffect below).
+      // Added in our engine implementation (Dynamic Lights, docs/graphics/DYNAMIC_LIGHTS.md): mesh.fx and terrain.fx
+      // get the light pass on the Direct3D 10 dialect backends (Direct3D 11, 12, Vulkan) while the Dynamic Lights
+      // option is not Off (or /dynlights is on the command line). The cache name carries a tag, so the lit and the
+      // shipped effect compile to files of their own. The lit text is built here, from the source as the file has it; a
+      // lit effect the backend compiler rejects is built again without the sun shadow reads of the terrain's PBR
+      // shaders, then without the light pass (see createEffect below).
       std::string lightVariant;
       // the terrain's PBR shadow reads sample the light field; dropped when that does not compile (sampler limit).
       // Direct3D 11 has 16 samplers and never compiles them, so it does not try (the failed compile took 20 s at every
@@ -2020,13 +2021,14 @@ technique EditorMeshFill
         }
       }
       // Added in our engine implementation: water2.fx is patched as it is read, on the Direct3D 10 dialect backends
-      // (docs/WATER_SIMULATION.md): the wave simulation (ripples that bend the normal, the projected grid, foam;
-      // WaterSimulation.cpp), the filtered reflection / refraction lookups (Water Quality, WaterEffectPatch.cpp) and
-      // what the water shows of the scene around it (screen-space reflections, real-depth thickness, caustics, sheen
-      // and the sun shadow; WaterReflectionPatch.cpp, docs/WATER_REFLECTIONS.md), after the light patch of Dynamic
-      // Lights (docs/DYNAMIC_LIGHTS.md). They chain, each continues from the text of the one before; a source a patch
-      // does not recognise is left without it. A patched source the backend compiler rejects falls back to the shipped
-      // effect. The cache name carries a tag per patch applied, so every combination compiles to its own cached effect.
+      // (docs/graphics/WATER_SIMULATION.md): the wave simulation (ripples that bend the normal, the projected grid,
+      // foam; WaterSimulation.cpp), the filtered reflection / refraction lookups (Water Quality, WaterEffectPatch.cpp)
+      // and what the water shows of the scene around it (screen-space reflections, real-depth thickness, caustics,
+      // sheen and the sun shadow; WaterReflectionPatch.cpp, docs/graphics/WATER_REFLECTIONS.md), after the light patch
+      // of Dynamic Lights (docs/graphics/DYNAMIC_LIGHTS.md). They chain, each continues from the text of the one
+      // before; a source a patch does not recognise is left without it. A patched source the backend compiler rejects
+      // falls back to the shipped effect. The cache name carries a tag per patch applied, so every combination compiles
+      // to its own cached effect.
       if (
         !mEffect && deviceContext != nullptr && effectByteCount > 0U && std::strcmp(mName.c_str(), "water2") == 0 &&
         scfa::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType)
@@ -2046,11 +2048,11 @@ technique EditorMeshFill
         const bool wantsLit =
           CFG_GetArgOption("/dynlights", 0U, nullptr) || lights::LightsWanted(deviceContext->mDeviceType);
         const bool wantsReflect = water::ReflectionPatchWanted(deviceContext->mDeviceType);
-        // Rivers (docs/projects/RIVERS.md): the vertex shaders keep a river mesh's heights, the pixel shader scrolls
+        // Rivers (docs/modding/RIVERS.md): the vertex shaders keep a river mesh's heights, the pixel shader scrolls
         // the normals along the flow of a river. A no-op while no river is on the map (a branch on a constant).
         const bool wantsRivers = water::RiverPatchWanted();
-        // Banks (docs/WATER_SIMULATION.md): the cut-out mask of a lake or a river is the depth test alone. A no-op at
-        // run time while no body's mask is drawn (a branch on a constant).
+        // Banks (docs/graphics/WATER_SIMULATION.md): the cut-out mask of a lake or a river is the depth test alone. A
+        // no-op at run time while no body's mask is drawn (a branch on a constant).
         const bool wantsBanks = water::BankPatchWanted();
         if (wantsSim || wantsFilter || wantsLit || wantsReflect || wantsRivers || wantsBanks) {
           const scfa::MemBuffer<char> unpatchedBuffer = mergedBuffer;

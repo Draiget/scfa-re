@@ -2,9 +2,10 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-// Added in our engine implementation: Share to phone, the computer's side (docs/PHONE_SHARE.md). While the launcher's
-// Options > Share to phone is on, the computer gives Forged Alliance's files, FAF's game files and the UI mods that are
-// on to the Android app on the same network, so the phone needs neither a cable nor a download of FAF's files:
+// Added in our engine implementation: Share to phone, the computer's side (docs/playing/PHONE_SHARE.md). While the
+// launcher's Options > Share to phone is on, the computer gives Forged Alliance's files, FAF's game files and the UI
+// mods that are on to the Android app on the same network, so the phone needs neither a cable nor a download of FAF's
+// files:
 //
 // - an HTTP server with LocalSend's download API (protocol v2): POST /api/localsend/v2/prepare-download?pin= answers
 //   the files and a session once the PIN is right, GET /api/localsend/v2/download?sessionId=&fileId= sends one, from a

@@ -41,7 +41,7 @@ IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp")
 SCHEME_RE = re.compile(r"^(?:[A-Za-z][A-Za-z0-9+.-]*:|//|#)")
 HOME = "README.md"
 CHANGELOG = "changelog/README.md"
-SWITCHES = "reference/switches.md"
+SWITCHES = "reference/switches-by-area.md"
 GRAPHICS = "reference/graphics.md"
 LUA_ALL = "reference/lua-all.html"
 LUA_FOLDER = "reference/%s/" % lua_api.DETAILS
@@ -49,7 +49,7 @@ MENU = (
     ("Docs", "index.html"),
     ("Changelog", "changelog/index.html"),
     ("Lua API", LUA_ALL),
-    ("Switches", "reference/switches.html"),
+    ("Switches", "reference/switches-by-area.html"),
     ("Graphics", "reference/graphics.html"),
 )
 STATE_PAGES = {"sim": "lua-sim.html", "user": "lua-interface.html", "core": "lua-both.html", "init": "lua-startup.html"}
@@ -176,6 +176,11 @@ def breakable(made):
 def since_text(since):
     """What a chip says about the release a function came in; one not released yet has words in place of a number."""
     return "Added in %s" % since if since[:1].isdigit() else "Added in the %s" % since
+
+
+def version_name(version):
+    """A version as a page names it: the data of what no release has yet has words in place of a number."""
+    return "Not released yet" if version == changelog.NEXT else version
 
 
 def badge(kind):
@@ -373,7 +378,7 @@ class Site:
         tiles = [
             (len(added), "Lua functions the engine adds", LUA_ALL + "?from=added"),
             (len(self.lua["functions"]), "Lua functions in all", LUA_ALL),
-            (len(self.switches["switches"]), "switches", "reference/switches.html"),
+            (len(self.switches["switches"]), "switches", "reference/switches-by-area.html"),
             (rows, "graphics options added", "reference/graphics.html"),
         ]
         body = [
@@ -389,7 +394,7 @@ class Site:
             ),
         ]
         if self.versions:
-            latest = self.versions[0]
+            latest = next((data for data in self.versions if data["version"] != changelog.NEXT), self.versions[0])
             body.append(
                 '<section class="latest"><h2 id="latest">Latest release</h2>%s</section>'
                 % self.version_card(latest, page)
@@ -428,7 +433,7 @@ class Site:
             '<span class="counts">%s</span><p>%s</p></a>'
             % (
                 esc(to),
-                esc(data["version"]),
+                esc(version_name(data["version"])),
                 esc(data.get("date", "")),
                 self.counts_html(data),
                 esc(markdown.plain(changelog.highlights(data))),
@@ -455,14 +460,20 @@ class Site:
             newer = self.versions[at - 1]["version"] if at else None
             older = self.versions[at + 1]["version"] if at + 1 < len(self.versions) else None
             steps = "".join(
-                '<a href="%s.html">%s %s</a>' % (esc(version), word, esc(version))
+                '<a href="%s.html">%s %s</a>' % (esc(version), word, esc(version_name(version)))
                 for word, version in (("&larr; Older:", older), ("Newer: ", newer))
                 if version
             )
+            coming = data["version"] == changelog.NEXT
+            where = (
+                '<a href="%s/compare/%s...master">every commit since %s</a>'
+                % (REPO, esc(data.get("previous") or ""), esc(data.get("previous") or "the start"))
+                if coming
+                else '<a href="%s/releases/tag/%s">release page</a>' % (REPO, esc(data["version"]))
+            )
             body = [
-                "<h1>%s</h1>" % esc(data["version"]),
-                '<p class="released">%s · <a href="%s/releases/tag/%s">release page</a> · %s</p>'
-                % (esc(data.get("date", "")), REPO, esc(data["version"]), self.counts_html(data)),
+                "<h1>%s</h1>" % esc(version_name(data["version"])),
+                '<p class="released">%s · %s · %s</p>' % (esc(data.get("date", "")), where, self.counts_html(data)),
             ]
             if data.get("summary"):
                 body.append('<p class="summary">%s</p>' % self.inline(data["summary"], name, page))
@@ -482,14 +493,20 @@ class Site:
                     mark = "" if entry["type"] == changelog.NOTE else badge(entry["type"])
                     rows.append(
                         '<li class="%s">%s<div>%s%s</div></li>'
-                        % (esc(entry["type"]), mark, self.inline(entry["text"], name, page), commits)
+                        % (
+                            esc(entry["type"]),
+                            mark,
+                            self.inline(changelog.linked(entry["text"]) + changelog.pull_links(entry), name, page),
+                            commits,
+                        )
                     )
                 body.append('<ul class="entries">%s</ul>' % "\n".join(rows))
             if not data["areas"]:
                 body.append("<p>No player-facing changes.</p>")
             body.append('<p class="steps">%s</p>' % steps)
-            self.write(page, data["version"], "\n".join(body), headings, source=name, kind="changelog")
-            self.find(data["version"], page, "Release", changelog.highlights(data))
+            title = version_name(data["version"])
+            self.write(page, title, "\n".join(body), headings, source=name, kind="changelog")
+            self.find(title, page, "Release", changelog.highlights(data))
 
     # --- Lua ---------------------------------------------------------------------------------------------------
 
@@ -653,7 +670,7 @@ class Site:
 
     def switch_page(self):
         page = self.pages[SWITCHES]
-        source = "SWITCHES.md"
+        source = "reference/SWITCHES.md"
 
         def made(text):
             return self.inline(text, source, page) if text else ""
@@ -687,7 +704,7 @@ class Site:
             "<h1>Switches</h1>",
             "<p>Every console variable, startup option and environment variable the engine reads: %d. The full "
             'text of each, with measurements, is in <a href="%s">SWITCHES.md</a>.</p>'
-            % (len(rows), esc(link("../SWITCHES.md"))),
+            % (len(rows), esc(link("SWITCHES.md"))),
             '<div class="filter" id="switch-filter"><input type="search" placeholder="Filter by name or text" '
             'aria-label="Filter"><div class="chips" data-group="area"><button type="button" data-area="" class="on">'
             "Every area</button>%s</div><p class=\"shown\"></p></div>"
@@ -731,7 +748,7 @@ class Site:
             facts.append("Needs a restart")
         if row.get("more"):
             to = self.linker(GRAPHICS, page)("../" + row["more"])
-            name = row["more"].split("#")[0]
+            name = row["more"].split("#")[0].split("/")[-1]
             facts.append('More: <a href="%s">%s</a>' % (esc(to), esc(self.abouts.get(name, {}).get("title", name))))
         text = row.get("help") or row.get("tip") or ""
         return (

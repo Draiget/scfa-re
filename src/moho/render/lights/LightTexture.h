@@ -6,8 +6,8 @@
 #include <cstdint>
 #include <vector>
 
-// CPU colour of an effect texture, for lights whose colour has to match what the effect draws (docs/DYNAMIC_LIGHTS.md,
-// "Colour").
+// CPU colour of an effect texture, for lights whose colour has to match what the effect draws
+// (docs/graphics/DYNAMIC_LIGHTS.md, "Colour").
 //
 // The engine keeps no pixels of its textures (the GPU copy is made and the file bytes are dropped), so this reads the
 // DDS file itself: the top mip that fits `maxDim`, DXT1/3/5 or an uncompressed 16/24/32-bit surface, decoded to RGBA8.

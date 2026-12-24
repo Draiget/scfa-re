@@ -52,7 +52,8 @@ namespace scfa::server
      * Plan WP10.7: each player's channel keeps a congestion window (`ChannelConfig::congestionControl`), on by default
      * (`--no-congestion-control`), with a queue target of congestionDelayMs (`ChannelConfig::congestionDelayTargetUs`,
      * `--congestion-delay-ms`; 0: Reno's halving on every loss). Without a window the server fills a slow line to the
-     * brim and the player's whole connection waits behind its queue; docs/SWITCHES.md has the bench's numbers.
+     * brim and the player's whole connection waits behind its queue; docs/reference/SWITCHES.md has the bench's
+     * numbers.
      */
     bool congestionControl = true;
     double congestionDelayMs = 50.0;
@@ -111,7 +112,7 @@ namespace scfa::server
      * than the given points above its level while they were on: their bytes overflow the player's downlink (a slow
      * line's router queue), so they make the loss they answer. They stay off for the shortest time, twice as long
      * after each stop soon after they came back, up to the longest. Defaults 20 points, 1 minute and 16 minutes; the
-     * bench's numbers are in docs/SWITCHES.md. 0 points: no such limit.
+     * bench's numbers are in docs/reference/SWITCHES.md. 0 points: no such limit.
      */
     double viewRepeatMaxLossRisePercent = 20.0;
     double viewRepeatStopMs = 60000.0;
@@ -125,7 +126,8 @@ namespace scfa::server
     std::optional<std::vector<std::string>> uiModsAllowed;
   };
 
-  /** Plan WP10.13: `srv_ViewCompression` (docs/SWITCHES.md), the zstd level of each player's stream; 0 off. */
+  /** Plan WP10.13: `srv_ViewCompression` (docs/reference/SWITCHES.md), the zstd level of each player's stream; 0 off.
+   */
   [[nodiscard]] int ViewCompressionSwitch() noexcept;
   /** `--view-compression <level>` sets it; the level is kept within zstd's (1 to 19) or 0. */
   void SetViewCompressionSwitch(int level) noexcept;
