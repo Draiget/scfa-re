@@ -516,7 +516,7 @@ function ScfaTestPressLaunch()
 end
 
 --- Each peer's round trip in ms, by peer id as a string: FAF's lobby ping (lobbyComm:GetPeers()) where it has one,
---- else the engine link's (ScfaNet_Links().peers[].rttMs).
+--- else the engine link's (ScfaNet_Links().peers[].rtt).
 function ScfaPeerPings(peers, links)
     local pings = {}
     for _, peer in pairs(peers or {}) do
@@ -526,8 +526,8 @@ function ScfaPeerPings(peers, links)
     end
     for _, link in ipairs(links and links.peers or {}) do
         local id = tostring(link.id)
-        if not pings[id] and link.rttMs and link.rttMs >= 0 then
-            pings[id] = math.floor(link.rttMs + 0.5)
+        if not pings[id] and link.rtt and link.rtt >= 0 then
+            pings[id] = math.floor(link.rtt + 0.5)
         end
     end
     return pings
