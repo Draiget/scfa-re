@@ -10,7 +10,7 @@
 # GUARDED(sim-parity): the compiler gets the very text whose digest names the object, and can open no other file.
 #   Why: no reading of the files stands between the name and the object, so there is no moment in which a save, a clock
 #     that was set back or a file with an old time could part them. In the simulation such an object is a desync.
-#   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/SWITCHES.md#a-file-that-is-saved-during-a-compile
+#   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/reference/SWITCHES.md#a-file-that-is-saved-during-a-compile
 #   Guard: https://github.com/Draiget/scfa-re/blob/master/tests/launch/CompilerCacheRules.cpp
 #   To change it: show that the objects of all sources stay the same, and that no file is read beside the text.
 #

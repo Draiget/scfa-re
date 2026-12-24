@@ -1,8 +1,8 @@
-<!-- Made by tools/docs/switches.py from docs/SWITCHES.md: run its `render`, don't edit. -->
+<!-- Made by tools/docs/switches.py from docs/reference/SWITCHES.md: run its `render`, don't edit. -->
 
 # Switches: diagnostics
 
-8 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](../SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches.md).
+8 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
 
 | Switch | What it does |
 |---|---|

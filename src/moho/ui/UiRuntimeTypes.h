@@ -631,6 +631,10 @@ namespace moho
     std::shared_ptr<UICommandGraph> mGraph;
   };
 
+  /// Added in our engine implementation (`ui_QueueOverDying`): the command whose marker the player is dragging now, -1
+  /// for none.
+  [[nodiscard]] CmdId UI_DraggedCommandId();
+
   class CMauiFrame;
 
   /**
@@ -1271,18 +1275,40 @@ namespace moho
     /// everything that sets a member DoRender reads, and when its layout changes; its block is drawn anew.
     void LookChanged() noexcept
     {
-      mLookFrame = gUiKeptFrame;
       if (mWatched) {
         UI_WatchedChanged();
       }
+      DrawingChanged();
+    }
+
+    /** Added in our engine implementation: it is drawn differently this frame though its layout is the same. */
+    void DrawingChanged() noexcept
+    {
+      mLookFrame = gUiKeptFrame;
       if (mKeptBlock != 0u) {
         UI_KeptBlockStale(mKeptBlock);
         mKeptBlock = 0u;
       }
     }
+
+    /** Added in our engine implementation: a transition acts on it this frame, which ends the block it lies in. */
+    void EffectChanged() noexcept
+    {
+      DrawingChanged();
+      if (mSpanBlock != 0u) {
+        UI_KeptBlockStale(mSpanBlock);
+        mSpanBlock = 0u;
+      }
+    }
     /// The frame it last changed, and the block it is kept in (0: none).
     std::uint32_t mLookFrame = 0;
     std::uint32_t mKeptBlock = 0;
+    /// Added in our engine implementation (ui_TransitionFast): the last UI_MarkTransitionSubtrees that found it under
+    /// a control with a transition.
+    std::uint32_t mEffectMark = 0;
+    /// Added in our engine implementation: the kept block a control that draws nothing lies in (0: none). A change of
+    /// its layout leaves that block alone; a transition starting on it ends it (EffectChanged).
+    std::uint32_t mSpanBlock = 0;
     /// Added in our engine implementation (UiQuietFrames.h): ScfaUi_Edges reads it, so its changes are counted; and its
     /// own OnFrame is called on such a change only.
     bool mWatched = false;

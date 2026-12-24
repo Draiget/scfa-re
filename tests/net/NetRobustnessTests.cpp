@@ -20,6 +20,7 @@
 #include <filesystem>
 #include <functional>
 #include <limits>
+#include <memory>
 #include <new>
 #include <random>
 #include <string>
@@ -49,6 +50,7 @@
 #include "moho/net/CMessage.h"
 #include "moho/net/CNetClient.h"
 #include "moho/net/CRejoinFeed.h"
+#include "moho/net/CReplayClient.h"
 #include "moho/net/PeerFeatures.h"
 #include "moho/net/EClientMsg.h"
 #include "moho/net/ECmdStreamOp.h"
@@ -57,6 +59,7 @@
 #include "moho/net/CommandStreamCheck.h"
 #include "moho/net/IClientMgrUIInterface.h"
 #include "moho/net/NetConVars.h"
+#include "moho/net/PeerFeatures.h"
 #include "moho/net/INetConnection.h"
 #include "moho/net/INetConnector.h"
 #include "moho/net/SPeer.h"
@@ -977,6 +980,39 @@ namespace
     EXPECT_EQ(lastEmitted, static_cast<CommandSourceId>(kNoSource));
   }
 
+  // A replay ends where a message's header claims fewer bytes than a header has, as it does at the end of its file:
+  // nothing after such a header can be framed. It waited there for the rest of the message, for good.
+  void TestDamagedReplayEnds()
+  {
+    const CMessage beat = MakeMessage(ECmdStreamOp::CMDST_Advance, Bytes{}.I32(1).data);
+    const std::string advance(beat.mBuff.data(), beat.mBuff.size());
+    const std::string whole = advance + advance;
+    const std::string damaged = whole + std::string("\x05\x01\x00", 3) + advance;
+    for (const std::string& replayed : {whole, damaged}) {
+      QuietUi ui;
+      const std::unique_ptr<CClientManagerImpl> manager(CLIENT_CreateClientManager(2, nullptr, 0, true));
+      manager->mInterface = &ui;
+      scfa::Stream* stream = new scfa::MemBufferStream(scfa::CopyMemBuffer(replayed.data(), replayed.size()));
+      BVIntSet sources{};
+      (void)sources.Add(0u);
+      auto* const replay = static_cast<CReplayClient*>(manager->CreateReplayClient(&stream, &sources));
+      manager->CreateLocalClient("viewer", 1, 1, 0xFFu);
+
+      CommandSourceId lastEmitted = 0u;
+      scfa::PipeStream merged;
+      for (int played = 1; played <= 2; ++played) {
+        replay->Start();
+        ASSERT_EQ(replay->mQueuedBeat, static_cast<std::uint32_t>(played));
+        EXPECT_FALSE(replay->mEjectPending);
+        replay->UpdateState(played, &lastEmitted, &merged);
+      }
+      replay->Start();
+      // The end of a replay: one last empty beat, then the client goes.
+      EXPECT_EQ(replay->mQueuedBeat, 3u);
+      EXPECT_TRUE(replay->mEjectPending);
+    }
+  }
+
   // A rejoin candidate holds its manager, the seat it asks for and a link of the manager's connector. It goes with the
   // manager, and lets go of the link before the connector's Destroy.
   void TestRejoinCandidateGoesWithItsManager()
@@ -1495,6 +1531,47 @@ namespace
       return false;
     }
   };
+
+  // What Queue Over Reclaim and Queue Over Dying Structures ask: with a player who doesn't announce the feature
+  // (net_PeerFeatures off, though the engine has it) no player has it, that one included; once all did, all have it.
+  void TestEveryPlayerHasAFeatureOrNone()
+  {
+    // Left alive on purpose, as in the client tests.
+    ThreePlayerGame* const game = new ThreePlayerGame();
+    const auto announceAs = [game](const int player, const std::int32_t switchValue) {
+      const std::int32_t before = std::exchange(net_PeerFeatures, switchValue);
+      game->managers[player]->mPeerFeatures->Announce(*game->managers[player]);
+      net_PeerFeatures = before;
+      game->Pump();
+    };
+    const auto havingIt = [game] {
+      std::string players;
+      for (int m = 0; m < ThreePlayerGame::kPlayers; ++m) {
+        CClientManagerImpl& manager = *game->managers[m];
+        if (manager.mPeerFeatures->EveryPlayerSupports(manager, EPeerFeature::QueueOverDying)) {
+          players += static_cast<char>('0' + m);
+        }
+      }
+      return players;
+    };
+
+    EXPECT_EQ(havingIt(), "");
+    announceAs(0, 1);
+    announceAs(1, 1);
+    announceAs(2, 0);
+    EXPECT_EQ(havingIt(), "");
+    announceAs(2, 1);
+    EXPECT_EQ(havingIt(), "012");
+
+    // A silent player has it again once the others are gone, as in a game alone.
+    ThreePlayerGame* const silent = new ThreePlayerGame();
+    CClientManagerImpl& last = *silent->managers[0];
+    EXPECT_FALSE(last.mPeerFeatures->EveryPlayerSupports(last, EPeerFeature::QueueOverDying));
+    last.mClients[1]->mEjected = true;
+    EXPECT_FALSE(last.mPeerFeatures->EveryPlayerSupports(last, EPeerFeature::QueueOverDying));
+    last.mClients[2]->mEjected = true;
+    EXPECT_TRUE(last.mPeerFeatures->EveryPlayerSupports(last, EPeerFeature::QueueOverDying));
+  }
 
   void TestStreamCheckLagAndReordering()
   {
@@ -2295,6 +2372,13 @@ TEST(
   TestViewerEndGameReachesTheSim();
 }
 TEST(
+  Replay,
+  ADamagedOneEndsWhereTheDamageIs
+)
+{
+  TestDamagedReplayEnds();
+}
+TEST(
   Rejoin,
   CandidateGoesWithItsManager
 )
@@ -2398,6 +2482,13 @@ TEST(
 )
 {
   TestStreamCheckLagAndReordering();
+}
+TEST(
+  Existing_NetRobustness,
+  EveryPlayerHasAFeatureOrNone
+)
+{
+  TestEveryPlayerHasAFeatureOrNone();
 }
 TEST(
   Existing_NetRobustness,

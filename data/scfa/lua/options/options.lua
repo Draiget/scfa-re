@@ -311,10 +311,10 @@ do
     end
 end
 
--- Queue over reclaim (ui_QueueOverReclaim): client-only placement check, off unless the player turns it on.
+-- Queue over reclaim and over dying structures (ui_QueueOverReclaim, ui_QueueOverDying): client-only placement checks,
+-- off unless the player turns them on.
 do
-    local command = 'ui_QueueOverReclaim'
-    local function Supported()
+    local function Supported(command)
         local kind = type(ConTextMatches)
         if kind ~= 'function' and kind ~= 'cfunction' then
             return false
@@ -331,22 +331,19 @@ do
         return false
     end
 
-    local gameplay = options and options.gameplay
-    if Supported() and gameplay and gameplay.items and not HasOptionKey(gameplay.items, 'queue_over_reclaim') then
-        local entry = {
-            title = "Queue Over Reclaim",
-            key = 'queue_over_reclaim',
+    local function Toggle(command, key, title, tip)
+        return {
+            title = title,
+            key = key,
             type = 'toggle',
             default = 0,
-            tip = "Allow placing a building over a structure that one of your queued reclaim orders targets, "
-                .. "to replace a misplaced factory, a power generator or an extractor."
-                .. " Only in games where every player runs this engine.",
+            tip = tip,
             set = function(key, value, startup)
                 -- A missing or malformed preference takes the default (off).
                 if value ~= 1 then
                     value = 0
                 end
-                ConExecute("ui_QueueOverReclaim " .. tostring(value))
+                ConExecute(command .. " " .. tostring(value))
             end,
             custom = {
                 states = {
@@ -355,6 +352,23 @@ do
                 },
             },
         }
+    end
+
+    local gameplay = options and options.gameplay
+    if gameplay and gameplay.items then
+        local entries = {}
+        if Supported('ui_QueueOverReclaim') and not HasOptionKey(gameplay.items, 'queue_over_reclaim') then
+            table.insert(entries, Toggle('ui_QueueOverReclaim', 'queue_over_reclaim', "Queue Over Reclaim",
+                "Allow placing a building over a structure that one of your queued reclaim orders targets, "
+                .. "to replace a misplaced factory, a power generator or an extractor."
+                .. " Only in games where every player runs this engine."))
+        end
+        if Supported('ui_QueueOverDying') and not HasOptionKey(gameplay.items, 'queue_over_dying') then
+            table.insert(entries, Toggle('ui_QueueOverDying', 'queue_over_dying', "Queue Over Dying Structures",
+                "Allow placing a building over a destroyed structure while it is still collapsing. "
+                .. "The engineer goes there and builds as soon as the structure is gone."
+                .. " Only in games where every player runs this engine."))
+        end
 
         local position = table.getn(gameplay.items) + 1
         for index, item in ipairs(gameplay.items) do
@@ -366,7 +380,9 @@ do
                 end
             end
         end
-        table.insert(gameplay.items, position, entry)
+        for offset, entry in ipairs(entries) do
+            table.insert(gameplay.items, position + offset - 1, entry)
+        end
     end
 end
 
@@ -625,8 +641,8 @@ do
     end
 end
 
--- Fast scaling (ren_RenderScaleFast), on Android: with Render resolution on Automatic, one pass brings the world to the
--- screen in place of the upscale, sharpening, FXAA and Post passes. On until the player turns it off.
+-- Fast scaling (ren_RenderScaleFast), on Android: with Render resolution on Automatic or below 100 %, one pass brings the
+-- world to the screen in place of the upscale, sharpening, FXAA and Post passes. On until the player turns it off.
 do
     local function Supported(command)
         -- The engine's Lua reports C functions as 'cfunction'.
@@ -654,10 +670,10 @@ do
             follows = 'render_scale',
             type = 'toggle',
             default = 1,
-            tip = 'With Render resolution on Automatic: one pass brings the world to the screen in place of the '
-                .. 'upscale, its sharpening and FXAA, much faster on a large screen such as a tablet\'s. The picture '
-                .. 'is a little softer and FXAA is left out; the interface stays sharp. SMAA, temporal anti-aliasing, '
-                .. 'colour grading or Sharpening above Low keep the usual passes.',
+            tip = 'With Render resolution on Automatic or below 100 %: one pass brings the world to the screen in '
+                .. 'place of the upscale, its sharpening and FXAA, much faster on a large screen such as a tablet\'s. '
+                .. 'The picture is a little softer and FXAA is left out; the interface stays sharp. SMAA, temporal '
+                .. 'anti-aliasing, colour grading or Sharpening above Low keep the usual passes.',
             set = function(key, value, startup)
                 ConExecute('ren_RenderScaleFast ' .. (tonumber(value) == 1 and '1' or '0'))
             end,
@@ -1588,7 +1604,7 @@ do
     end
 end
 
--- Touch screens (issue #480, docs/TOUCH_CONTROLS.md): how the fingers play where the game takes a touch screen's fingers
+-- Touch screens (issue #480, docs/playing/TOUCH_CONTROLS.md): how the fingers play where the game takes a touch screen's fingers
 -- itself (Touch_Screen), first on the Gameplay tab: the touch scheme Griff, Griff with what is being tried out in it, a
 -- finger as the mouse, or SDL's own mouse of the first finger. A change holds at once; Griff's pieces in FAF's UI come
 -- with the next game.

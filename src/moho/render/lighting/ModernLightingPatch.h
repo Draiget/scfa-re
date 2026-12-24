@@ -7,9 +7,9 @@
 namespace moho::lighting
 {
   /**
-   * Added in our engine implementation (`ren_ModernLighting`, docs/MODERN_LIGHTING.md): the modern lighting of units
-   * and ground. FAF's mesh.fx and terrain.fx light in display (gamma) values: the albedo as stored, the sun colour
-   * times the map's multiplier, the shadow side filled by tuned ambient terms. The patch lights in linear light
+   * Added in our engine implementation (`ren_ModernLighting`, docs/graphics/MODERN_LIGHTING.md): the modern lighting of
+   * units and ground. FAF's mesh.fx and terrain.fx light in display (gamma) values: the albedo as stored, the sun
+   * colour times the map's multiplier, the shadow side filled by tuned ambient terms. The patch lights in linear light
    * instead: the albedo and the map's colours decoded, the sun through a GGX highlight and a Lambert term, the sky from
    * the environment cube (units) or the map's fill and ambient colours (ground), the cube's reflection weighted by an
    * analytic environment response, then exposure, a filmic curve when no HDR pass follows, and the screen's encoding

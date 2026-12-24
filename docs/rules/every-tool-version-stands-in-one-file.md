@@ -9,8 +9,8 @@ The versions of the compilers stood in many files, and nothing compared the copi
 ## How
 
 1. Take the newest stable release, on every platform. One that stays behind has its reason in `HELD`.
-2. Change the row, digest included (else `SIGNED` or `UNCHECKED`, with the key or the reason): [Changing a version](../TOOLCHAINS.md#changing-a-version).
-3. What reaches the simulation (a compiler, its C library, its math) goes up **alone**, with [recorded games](../PR_REPLAY_CHECK.md) on x64 and x86.
+2. Change the row, digest included (else `SIGNED` or `UNCHECKED`, with the key or the reason): [Changing a version](../development/TOOLCHAINS.md#changing-a-version).
+3. What reaches the simulation (a compiler, its C library, its math) goes up **alone**, with [recorded games](../development/PR_REPLAY_CHECK.md) on x64 and x86.
 4. A document names the file, never the version.
 
 ## Example

@@ -14,9 +14,9 @@
 
 #include "remote/client/BeatSynthesis.h"
 
-// Added in our engine implementation, server mode (docs/CLIENT_SERVER.md "Own units on the client"): the player's own
-// units are shown ahead of the rest of the picture, where the server will have them when an order given now takes
-// effect, so a click moves them at once instead of a round trip and the view buffer later.
+// Added in our engine implementation, server mode (docs/servers/CLIENT_SERVER.md "Own units on the client"): the
+// player's own units are shown ahead of the rest of the picture, where the server will have them when an order given
+// now takes effect, so a click moves them at once instead of a round trip and the view buffer later.
 //
 // The display shows beat `D` (the view buffer holds the newest beats, InterpBuffer.h). An order sent now goes in at a
 // beat the server answers with (`CommandAnswer`); the driver measures how far past the newest view that lands, and

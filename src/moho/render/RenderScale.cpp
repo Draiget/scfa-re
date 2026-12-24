@@ -12,6 +12,7 @@
 #include "moho/console/CConCommand.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/render/Backdrop.h"
+#include "moho/render/DynamicResolution.h"
 #include "moho/render/FxaaRenderer.h"
 #include "moho/render/PostRenderer.h"
 #include "moho/render/ID3DDepthStencil.h"
@@ -37,7 +38,7 @@ namespace moho
     bool ren_RenderScaleFast = true;
     TConVar<bool> gTConVar_ren_RenderScaleFast(
       "ren_RenderScaleFast",
-      "Render scale on Automatic: one bilinear pass brings the world to the screen in place of the upscale, its "
+      "Render scale below 1: one bilinear pass brings the world to the screen in place of the upscale, its "
       "sharpening, FXAA and Post, while anti-aliasing is FXAA or off, Sharpening Low or off, and TAA and colour "
       "grading are off. 0: the usual passes.",
       &ren_RenderScaleFast
@@ -148,24 +149,26 @@ namespace moho
     }
     const int windowWidth = device.GetHeadWidth(static_cast<unsigned int>(head));
     const int windowHeight = device.GetHeadHeight(static_cast<unsigned int>(head));
-    const float factor = REN_GetRenderScaleFactor(windowWidth, windowHeight);
-    if (factor >= 0.999f || windowWidth < 16 || windowHeight < 16) {
+    const float ceiling = REN_GetRenderScaleFactor(windowWidth, windowHeight);
+    if (ceiling >= 0.999f || windowWidth < 16 || windowHeight < 16) {
       return false;
     }
 
     scfa::gal::RenderScalePass& pass = scfa::gal::RenderScalePass::Instance();
 #if SCFA_PLATFORM_ANDROID // ren_RenderScaleFast, over light post settings only (CanUseFastScale)
-    frame.fast =
-      scfa::gal::CanUseFastScale(
-        ren_RenderScaleFast, ren_RenderScale, ren_Taa, ren_Fxaa, ren_Grade, ren_Sharpen, ren_RenderScaleSharpness
-      ) &&
+    frame.fast = scfa::gal::CanUseFastScale(
+                   ren_RenderScaleFast, ren_Taa, ren_Fxaa, ren_Grade, ren_Sharpen, ren_RenderScaleSharpness
+                 ) &&
       pass.PrepareFastScale(*galDevice);
 #endif
     if (!pass.Prepare(
-          *galDevice, static_cast<std::uint32_t>(windowWidth), static_cast<std::uint32_t>(windowHeight), factor
+          *galDevice, static_cast<std::uint32_t>(windowWidth), static_cast<std::uint32_t>(windowHeight), ceiling
         )) {
       return false;
     }
+    // While a frame rate is held (ren_RenderScaleFps) the world may be drawn smaller than that: into the top-left part
+    // of the same targets, as each view of a split screen has its part, so a changed share makes no new targets.
+    const float factor = REN_DynamicRenderScale(ceiling);
     HeadState& state = gHeads[head];
     const int width = static_cast<int>(pass.Width());
     const int height = static_cast<int>(pass.Height());

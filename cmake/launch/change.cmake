@@ -3,7 +3,20 @@
 
 include_guard()
 
+include("${SCFA_ROOT}/cmake/ScfaNetwork.cmake")
 include("${SCFA_ROOT}/cmake/launch/workflows.cmake")
+
+if(NOT DEFINED SCFA_UPSTREAM) # tests/launch/with.cmake has a small one of its own
+  set(SCFA_UPSTREAM https://github.com/Draiget/scfa-re.git)
+endif()
+
+# Runs git; sets <status> and <text>, all that it said.
+function(scfa_ask_git status text)
+  execute_process(COMMAND git ${SCFA_GIT_SILENCE} ${ARGN} WORKING_DIRECTORY "${SCFA_ROOT}" RESULT_VARIABLE result
+    OUTPUT_VARIABLE said ERROR_VARIABLE said OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_STRIP_TRAILING_WHITESPACE)
+  set(${status} "${result}" PARENT_SCOPE)
+  set(${text} "${said}" PARENT_SCOPE)
+endfunction()
 
 # Sets <out> to the output of `git <arguments>`; ends the script when git fails, with <hint>.
 function(scfa_git out hint)
@@ -41,8 +54,13 @@ function(scfa_git_names out text)
 endfunction()
 
 # Sets <out> to the name of upstream's master here: that of https://github.com/Draiget/scfa-re, which in a fork's
-# checkout is not `origin`.
+# checkout is not `origin`. In the folder that cmake/launch/with.cmake made it is the one its pull requests went on.
 function(scfa_upstream_master out)
+  scfa_ask_git(status text rev-parse --verify --quiet refs/worktree/scfa-master)
+  if(status EQUAL 0)
+    set(${out} refs/worktree/scfa-master PARENT_SCOPE)
+    return()
+  endif()
   scfa_git(remotes "" remote --verbose)
   set(remote origin)
   if("\n${remotes}" MATCHES "\n([^\t\n]+)\t[^\n]*[/:]Draiget/scfa-re(\\.git)?/? \\(fetch\\)")

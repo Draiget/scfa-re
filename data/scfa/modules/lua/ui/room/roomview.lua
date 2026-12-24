@@ -17,6 +17,7 @@ local MapUtil = import('/lua/ui/maputil.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local Avatars = import('/scfa/modules/lua/ui/launcher/avatars.lua')
 local UI = import('/scfa/modules/lua/ui/core/ui.lua')
 local Remaster = import('/scfa/modules/lua/ui/remaster/remaster.lua')
 local Frame = import('/scfa/modules/lua/ui/remaster/frame.lua')
@@ -376,7 +377,6 @@ local function MakeSlotRow(view, parent, slot, layout)
     LayoutHelpers.AtLeftIn(number, row, finger and 8 or 12)
     LayoutHelpers.AtVerticalCenterIn(number, row)
     local flag = Bitmap(row)
-    flag:DisableHitTest()
     LayoutHelpers.SetDimensions(flag, 20, 14)
     LayoutHelpers.AtLeftIn(flag, row, finger and 26 or 40)
     LayoutHelpers.AtVerticalCenterIn(flag, row)
@@ -416,8 +416,20 @@ local function MakeSlotRow(view, parent, slot, layout)
     CenterOnColumn(swatch, row, 'color', layout)
     LayoutHelpers.AtVerticalCenterIn(swatch, row)
 
+    -- The picture FAF gave the player (avatars.lua), before the name where the table has room for it.
+    local avatar = nil
+    if layout ~= 'compact' then
+        avatar = Bitmap(row)
+        avatar:DisableHitTest()
+        LayoutHelpers.SetDimensions(avatar, Avatars.Width, Avatars.Height)
+        LayoutHelpers.AtVerticalCenterIn(avatar, row)
+        avatar.Left:Set(function() return row.Left() + Scale(row.nameLeft) end)
+        Theme.SetVisible(avatar, false)
+        row.AvatarCame = function() view:PaintSlot(row) end
+    end
+
     local parts = { number = number, flag = flag, name = name, rating = rating, badge = badge, team = team,
-        faction = faction, swatch = swatch, friend = friend, games = games }
+        faction = faction, swatch = swatch, friend = friend, games = games, avatar = avatar }
 
     -- Sim speed (issue #779): a bar of the share of reference games that stay at +0 or above (full: all of them) and the
     -- speed after it, or the range it can drop through; the tip says the rest, and a click on your own measures again.
@@ -486,7 +498,9 @@ local function MakeSlotRow(view, parent, slot, layout)
     parts.ready = ready
 
     local menu = Theme.Button(row, '', function()
-        view:OpenSlotMenu(slot, row)
+        if not view:IsOutdated(row) then
+            view:OpenSlotMenu(slot, row)
+        end
     end, 'ghost', { icon = 'chevronDown', width = Column(layout, 'menu').width, height = finger and 34 or 28 })
     menu.Right:Set(ColumnRight(row, 'menu', layout))
     LayoutHelpers.AtVerticalCenterIn(menu, row)
@@ -502,15 +516,18 @@ local function MakeSlotRow(view, parent, slot, layout)
     parts.mark = mark
 
     -- Clicks: the team, faction and colour pickers and the ready box where FAF's control for them is enabled; a
-    -- right click on a native link offers Reconnect. Other right clicks open the slot's menu.
+    -- right click on a native link offers Reconnect. Other right clicks open the slot's menu. A press on an outdated row
+    -- does nothing: it was meant for the player whom the row still shows.
     local function Clickable(control, key, onPress)
         Theme.HitArea(control, function(self, event)
             if event.Type == 'MouseEnter' then
                 row.overPart = key
-                view:PaintSlot(row)
+                view:PaintHover(row)
             elseif event.Type == 'MouseExit' then
                 row.overPart = nil
-                view:PaintSlot(row)
+                view:PaintHover(row)
+            elseif event.Type == 'ButtonPress' and view:IsOutdated(row) then
+                return true
             elseif event.Type == 'ButtonPress' and event.Modifiers.Left and row.can and row.can[key] then
                 Theme.ClickSound()
                 onPress()
@@ -526,13 +543,15 @@ local function MakeSlotRow(view, parent, slot, layout)
     Clickable(faction, 'faction', function() view:OpenPicker('faction', slot, faction) end)
     Clickable(swatch, 'color', function() view:OpenPicker('color', slot, swatch) end)
     Clickable(ready, 'ready', function() view.api.ToggleReady() end)
-    Theme.HitArea(row, function(self, event)
+    local rowArea = Theme.HitArea(row, function(self, event)
         if event.Type == 'MouseEnter' then
             row.over = true
-            view:PaintSlot(row)
+            view:PaintHover(row)
         elseif event.Type == 'MouseExit' then
             row.over = false
-            view:PaintSlot(row)
+            view:PaintHover(row)
+        elseif event.Type == 'ButtonPress' and view:IsOutdated(row) then
+            return true
         elseif event.Type == 'ButtonPress' and (event.Modifiers.Right or (event.Modifiers.Left and not row.player)) then
             Theme.ClickSound()
             if event.Modifiers.Right and parts.link and event.MouseX >= parts.link.Left()
@@ -543,7 +562,9 @@ local function MakeSlotRow(view, parent, slot, layout)
             return true
         end
         return false
-    end).Depth:Set(function() return row.Depth() + 2 end)
+    end)
+    rowArea.Depth:Set(function() return row.Depth() + 2 end)
+    Widgets.FlagTip(flag, rowArea)
     menu.Depth:Set(function() return row.Depth() + 25 end)
 
     row.parts = parts
@@ -567,7 +588,7 @@ function LobbyView:LinkOf(player)
         for _, link in links.peers do
             if link.id == tostring(player.OwnerID) or (link.login ~= '' and link.login == player.PlayerName) then
                 if link.connected then
-                    if link.path == 'relayed' or link.localType == 'relay' or link.remoteType == 'relay' then
+                    if link.path == 'relayed' then
                         return 'relay', C.warn, link
                     end
                     return 'direct', C.good, link
@@ -585,6 +606,15 @@ function LobbyView:LinkOf(player)
         return 'linked', C.muted, nil
     end
     return 'linking', C.muted, nil
+end
+
+--- A player's round trip in ms: FAF's lobby ping, or the game's own link's where FAF has none yet.
+function LobbyView:PingOf(player, link)
+    local ping = self.api.Ping(player.OwnerID)
+    if (not ping or ping <= 0) and link and link.rtt and link.rtt >= 0 then
+        return math.floor(link.rtt + 0.5)
+    end
+    return ping
 end
 
 --- The rating, the ping and the tag under a name (the phone's layout), those that show one after the other; a name
@@ -639,6 +669,32 @@ function LobbyView:PaintSlot(row)
     -- A friend's name moves right for the mark before it; any other row's name sits at its place.
     local isFriend = human and not mine and IsFriend(player.OwnerID)
     local shift = isFriend and 22 or 0
+    local picture = nil
+    if p.avatar then
+        local url = human and Avatars.Of(player.PlayerName) or nil
+        picture = url and Avatars.Get(url, row) or nil
+        if picture then
+            -- only where the name stays whole beside it (the rating and the tag after the name as last painted)
+            local clan = player.PlayerClan
+            local words = ((clan and clan ~= '') and ('[' .. clan .. '] ') or '') .. (player.PlayerName or '')
+            local room = row.firstLeft() - Scale(12) - (row.reserve or 0) - row.Left() - Scale(row.nameLeft + shift)
+            if p.name:GetStringAdvance(words) + Scale(Avatars.Width + 6) > room then
+                picture = nil
+            end
+        end
+        if picture and row.avatarFile ~= picture then
+            row.avatarFile = picture
+            p.avatar:SetTexture(picture)
+            LayoutHelpers.SetDimensions(p.avatar, Avatars.Width, Avatars.Height)
+        end
+        if picture and row.avatarShift ~= shift then
+            row.avatarShift = shift
+            local at = shift
+            p.avatar.Left:Set(function() return row.Left() + Scale(row.nameLeft + at) end)
+        end
+        Theme.SetVisible(p.avatar, picture ~= nil)
+        shift = shift + (picture and Avatars.Width + 6 or 0)
+    end
     if row.nameShift ~= shift then
         row.nameShift = shift
         p.name.Left:Set(function() return row.Left() + Scale(row.nameLeft + shift) end)
@@ -706,6 +762,7 @@ function LobbyView:PaintSlot(row)
         if flag and row.flagFile ~= flag then
             row.flagFile = flag
             p.flag:SetTexture(flag)
+            p.flag.country = player.Country
             LayoutHelpers.SetDimensions(p.flag, 20, 14)
         end
         label = player.PlayerName or ''
@@ -750,10 +807,7 @@ function LobbyView:PaintSlot(row)
                     Theme.SetText(p.link, text)
                     Theme.SetColor(p.link, color)
                 end
-                local ping = api.Ping(player.OwnerID)
-                if (not ping or ping <= 0) and link and link.rttMs and link.rttMs >= 0 then
-                    ping = math.floor(link.rttMs + 0.5)
-                end
+                local ping = self:PingOf(player, link)
                 Theme.SetText(p.ping, ping and (ping .. ' ms') or '...')
                 Theme.SetColor(p.ping, ping and PingColor(ping) or C.subtle)
             end
@@ -775,7 +829,8 @@ function LobbyView:PaintSlot(row)
         Theme.SetVisible(p.badge, false)
     end
     local lit = row.over or self.mapHoverSlot == slot
-    row:SetColors(lit and C.raised or (mine and C.selected or C.panel), lit and C.lineStrong or C.line)
+    local rest = mine and C.selected or C.panel
+    row:SetColors(lit and Theme.HoverOn(rest) or rest, lit and C.lineStrong or C.line)
     if under then
         Theme.SetText(p.name, label)
         PlaceUnderName(row)
@@ -839,9 +894,8 @@ local function NativePeer(view, player)
         or not links or not rawget(_G, 'ScfaNet_ReconnectPeer') then
         return nil
     end
-    -- NetDetailsLua reports the session in mode and the transport in links. NetLinksLua puts the transport
-    -- directly in mode. Neither a server session nor the external adapter has a native player link to restart.
-    if links.mode ~= 'native' and not (links.mode == 'peer' and links.links == 'native') then return nil end
+    -- Neither a server session nor the external adapter has a native player link to restart.
+    if links.mode ~= 'peer' or links.links ~= 'native' then return nil end
     local _, _, peer = view:LinkOf(player)
     return peer
 end
@@ -916,15 +970,29 @@ function LobbyView:OpenSlotMenu(slot, anchor)
             view:Refresh()
             return
         end
-        api.SlotAction(slot, item.key, item[1])
+        api.SlotAction(slot, item.key, item[1], player or false)
     end, { width = 260, maxRows = 16 })
 end
 
---- Colour, faction or team for a slot, through FAF's own control for it.
+--- Colour, faction or team for a slot, through FAF's own control for it. FAF's controls know the seat alone, so a pick
+--- counts only while the player whom the list was opened for has it.
 function LobbyView:OpenPicker(kind, slot, anchor)
     local api = self.api
     local fafSlot = api.GUI().slots[slot]
     local items = {}
+    local player = api.GameInfo().PlayerOptions[slot]
+    local function Pick(control)
+        return function(item)
+            local now = api.GameInfo().PlayerOptions[slot]
+            local person = now and player and now.Human and player.Human
+            if not now or now ~= player and not (person and now.OwnerID == player.OwnerID) then
+                self:AddChat(nil, 'Seat ' .. slot .. ' changed hands meanwhile. Nothing was changed.')
+                return
+            end
+            control:SetItem(item.key)
+            control.OnClick(control, item.key, '')
+        end
+    end
     if kind == 'color' then
         local colors = import('/lua/gamecolors.lua').GameColors.PlayerColors
         for index, color in colors do
@@ -932,27 +1000,18 @@ function LobbyView:OpenPicker(kind, slot, anchor)
             table.insert(items, { free and ('Colour ' .. index) or ('Colour ' .. index .. ' (taken)'), key = index,
                 swatch = color, color = free and C.text or C.subtle })
         end
-        self.slotMenu = Widgets.Dropdown(anchor, items, function(item)
-            fafSlot.color:SetItem(item.key)
-            fafSlot.color.OnClick(fafSlot.color, item.key)
-        end, { width = 200, maxRows = 12 })
+        self.slotMenu = Widgets.Dropdown(anchor, items, Pick(fafSlot.color), { width = 200, maxRows = 12 })
     elseif kind == 'faction' then
         for index, key in fafSlot.AvailableFactions or {} do
             table.insert(items, { FactionName(key), key = index, icon = FactionIcon(key) })
         end
-        self.slotMenu = Widgets.Dropdown(anchor, items, function(item)
-            fafSlot.faction:SetItem(item.key)
-            fafSlot.faction.OnClick(fafSlot.faction, item.key)
-        end, { width = 200 })
+        self.slotMenu = Widgets.Dropdown(anchor, items, Pick(fafSlot.faction), { width = 200 })
     elseif kind == 'team' then
         table.insert(items, { 'No team', key = 1 })
         for team = 1, 8 do
             table.insert(items, { 'Team ' .. team, key = team + 1 })
         end
-        self.slotMenu = Widgets.Dropdown(anchor, items, function(item)
-            fafSlot.team:SetItem(item.key)
-            fafSlot.team.OnClick(fafSlot.team, item.key, '')
-        end, { width = 160 })
+        self.slotMenu = Widgets.Dropdown(anchor, items, Pick(fafSlot.team), { width = 160 })
     end
 end
 
@@ -985,11 +1044,19 @@ function LobbyView:GlassButton(button, red, size, label)
     if not frame then
         return
     end
-    -- the plain look's fill at rest: any other fill it is given is its hover (or a press's flash)
-    local rest = button.fill
+    -- under the mouse the lit frame fades in over the resting one, in place of the plain look's wash
+    local lit = Group(button)
+    LayoutHelpers.FillParent(lit, button)
+    Theme.SizeFromEdges(lit)
+    lit.Depth:Set(function() return button.Depth() end)
+    if Frame.Attach(lit, base .. '_over', self.glass, 0) then
+        button:SetLight(Theme.Lightable(lit))
+    else
+        lit:Destroy()
+        button:SetLight(nil)
+    end
     local setColors = button.SetColors
     button.SetColors = function(control, fill, line)
-        frame:Set((fill ~= rest and control.enabled) and (base .. '_over') or base)
         setColors(control, '00000000', '00000000')
     end
     -- the glass has its own corners: the plain look's brackets go (Paint shows them only while they are listed)
@@ -997,7 +1064,7 @@ function LobbyView:GlassButton(button, red, size, label)
         Theme.SetVisible(bracket, false)
     end
     button.brackets = nil
-    button:SetColors(rest, button.line)
+    button:SetColors(button.fill, button.line)
     button:OnGlass()
     if button.text then
         button.text:SetFont(Glass.TitleFont, size or 18)
@@ -1178,7 +1245,7 @@ function LobbyView:MapHover(slot)
     for _, index in { before, slot } do
         local row = index and self.rows and self.rows[index]
         if row then
-            self:PaintSlot(row)
+            self:PaintHover(row)
         end
     end
 end
@@ -2634,7 +2701,7 @@ function LobbyView:Build()
     ticker:SetNeedsFrameUpdate(true)
     ticker.OnFrame = function(self, delta)
         self.elapsed = self.elapsed + delta
-        if self.elapsed >= kRefreshSeconds then
+        if self.elapsed >= kRefreshSeconds or view:SeatsChanged() then
             self.elapsed = 0
             view:Refresh()
             if view.browser and not IsDestroyed(view.browser) then
@@ -2747,6 +2814,36 @@ function LobbyView:RefreshRows()
         end
     end
     for _, row in self.rows do
+        self:PaintSlot(row)
+    end
+end
+
+--- Whether another player, or none, has the row's seat since the row was painted.
+function LobbyView:IsOutdated(row)
+    return self.api.GameInfo().PlayerOptions[row.slot] ~= row.player
+end
+
+--- Whether a seat changed hands since the rows were painted. The ticker asks on every frame and then refreshes the whole
+--- list at once: a player moves out of one row and into another, so no row may be painted alone.
+function LobbyView:SeatsChanged()
+    if self.classic or not self.rows then
+        return false -- FAF's own screen shows: no refresh paints the rows then
+    end
+    local seats = self.api.GameInfo().PlayerOptions
+    if not seats or not seats.pairs then
+        return false -- launching: FAF flattened the game info, and no refresh paints the rows either
+    end
+    for _, row in self.rows do
+        if self:IsOutdated(row) then
+            return true
+        end
+    end
+    return false
+end
+
+--- Paints a row whose look the mouse changed. An outdated one waits for the next frame's refresh.
+function LobbyView:PaintHover(row)
+    if not self:IsOutdated(row) then
         self:PaintSlot(row)
     end
 end

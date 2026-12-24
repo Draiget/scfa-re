@@ -190,6 +190,7 @@ namespace
         markers[slot] = { OnRollover = function(self, state) table.insert(fafSaw, index .. state) end }
       end
       room = setmetatable({ preview = { startPositions = markers }, rows = { { slot = 1 }, { slot = 2 }, { slot = 3 } },
+        api = { GameInfo = function() return { PlayerOptions = {} } end },
         PaintSlot = function(self, row) table.insert(painted, tostring(row.slot)) end }, Room)
       room:LightRowsFromMap()
       function Hover(slot, state)
@@ -392,7 +393,7 @@ namespace
     EXPECT_TRUE(Bool("return Slots(room.rows)"));
   }
 
-  // The room refreshes every 0.3 s; its rows are laid out again only when the rating order changes.
+  // The room refreshes at least every 0.3 s; its rows are laid out again only when the rating order changes.
   TEST_F(
     LuaLobbyRoom,
     ARefreshPlacesTheRowsOnlyWhenTheRatingOrderChanges
@@ -417,6 +418,49 @@ namespace
       players[1].PL = 1000
       room:RefreshRows()
       assert(sets == 6 and room.rows[1].at() == 10)
+    )");
+  }
+
+  // The mouse, still on the map after the click that changed the seat, lights the new row before the rows are
+  // refreshed: https://github.com/Draiget/scfa-re/issues/967
+  TEST_F(
+    LuaLobbyRoom,
+    AChangeOfSeatShowsThePlayerOnceWhenTheMouseLightsTheNewRowFirst
+  )
+  {
+    Run(RatingOrderSource());
+    Run(kRatedRoom);
+    Run(R"(
+      local me = { Human = true, PL = 500 }
+      local function Seats(list) list.pairs = pairs players = list end
+      Seats({ me })
+      room = MakeRoom({ rowsArea = { Top = function() return 10 end }, slotsShown = 3, builtSlots = 3 })
+      room.api.NumSlots = function() return 3 end
+      room.api.GameInfo = function() return { PlayerOptions = players } end
+      local painted = 0
+      room.PaintSlot = function(_, row) painted, row.player = painted + 1, players[row.slot] end
+      assert(room:SeatsChanged()) -- never painted yet
+      room:RefreshRows()
+      assert(painted == 3 and not room:SeatsChanged())
+      room:MapHover(2)
+      assert(painted == 4 and not room:SeatsChanged())
+
+      Seats({ nil, me }) -- the click on start position 2
+      room:MapHover(nil)
+      room:PaintHover(room.rows[1])
+      assert(painted == 4 and room:SeatsChanged()) -- the list is still the old one, as a whole
+      assert(room.rows[1].player == me and room.rows[2].player == nil and room.rows[1].at() == 10)
+
+      room:RefreshRows()
+      assert(room.rows[1].player == nil and room.rows[2].player == me and not room:SeatsChanged())
+      assert(room.rows[2].at() == 10 and room.rows[1].at() == 30)
+
+      -- No refresh paints the rows then, so none is asked for, or it would run on every frame.
+      Seats({ me })
+      room.classic = true
+      assert(not room:SeatsChanged())
+      room.classic, players.pairs = false, nil -- the game launches
+      assert(not room:SeatsChanged())
     )");
   }
 

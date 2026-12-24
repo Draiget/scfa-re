@@ -123,6 +123,9 @@ namespace moho::render
           "last frames; otherwise it is upscaled by a sharp filter. A cheap way to gain frame rate on a weak graphics "
           "card or at 4K. Automatic takes the size that leaves about 1.5 million pixels, and the whole window where it "
           "has fewer. Render only, never affects the game. Takes effect at once.";
+#if SCFA_PLATFORM_ANDROID // ren_RenderScaleFps is -1 there
+        feature.tip += " Automatic goes lower, down to 50%, while the frame rate limit doesn't hold otherwise.";
+#endif
         feature.console = "ren_RenderScale";
         feature.numericKeys = true;
         feature.after = "texture_anisotropy";
@@ -148,8 +151,8 @@ namespace moho::render
           "Holds this frame rate by drawing the 3D world at a lower resolution while the graphics card is too slow "
           "for it, and at the Render resolution chosen above again when it has time to spare. It never goes below "
           "half the window's width and height, and the interface and text stay sharp. Works with Temporal "
-          "anti-aliasing on, which rebuilds the full picture; with it off this does nothing. Render only, never "
-          "affects the game. Takes effect at once.";
+          "anti-aliasing on, or with a Render resolution below 100%. Render only, never affects the game. Takes effect "
+          "at once.";
         feature.console = "ren_RenderScaleFps";
         feature.numericKeys = true;
         feature.after = "render_scale";
@@ -161,6 +164,10 @@ namespace moho::render
           {"144 fps", "144", "144"}
         };
         feature.defaultLevel = 0;
+#if SCFA_PLATFORM_ANDROID // the default there: -1, the frame rate limit
+        feature.states.insert(feature.states.begin(), {"Automatic", "-1", "-1"});
+        feature.tip += " Automatic holds the frame rate limit while Render resolution is Automatic too.";
+#endif
         SupportOn(feature, false, true, true, "needs Direct3D 12 or Vulkan");
         RegisterFeature(feature);
       }

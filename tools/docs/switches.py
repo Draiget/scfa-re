@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""The engine's switches as data and as short pages by area, made from the tables of docs/SWITCHES.md.
+"""The engine's switches as data and as short pages by area, made from the tables of docs/reference/SWITCHES.md.
 
     switches.py render [--check]    docs/reference/data/switches.json and docs/reference/switches*.md
     switches.py check               the console variables the source declares against the ones the tables name
 
-docs/SWITCHES.md stays the place where a switch is written down (the build reads its rows too). Its main table is one
-list of several hundred rows, some of them a page long; these pages group the same rows by area with one sentence each,
-and the data file holds every row whole for programs and agents.
+docs/reference/SWITCHES.md stays the place where a switch is written down (the build reads its rows too). Its main table
+is one list of several hundred rows, some of them a page long; these pages group the same rows by area with one sentence
+each, and the data file holds every row whole for programs and agents.
 """
 
 from __future__ import annotations
@@ -19,11 +19,11 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
-SOURCE = os.path.join(ROOT, "docs", "SWITCHES.md")
+SOURCE = os.path.join(ROOT, "docs", "reference", "SWITCHES.md")
 REFERENCE = os.path.join(ROOT, "docs", "reference")
 DATA = os.path.join(REFERENCE, "data", "switches.json")
-INDEX = "switches.md"
-MADE = "<!-- Made by tools/docs/switches.py from docs/SWITCHES.md: run its `render`, don't edit. -->"
+INDEX = "switches-by-area.md"
+MADE = "<!-- Made by tools/docs/switches.py from docs/reference/SWITCHES.md: run its `render`, don't edit. -->"
 
 NAME_RE = re.compile(r"`([^`]+)`")
 DECLARED_RE = re.compile(r'\bTConVar<[^;{}()]*?>\s*\w+\s*[({]\s*"([A-Za-z0-9]+_\w+)"')
@@ -148,16 +148,16 @@ def area_of(name, section):
 
 
 def relink(text):
-    """A row's text for a page one folder below docs/: its links to other documents start one folder up, and a link
+    """A row's text for a page beside the switch document: a link to a part of that document goes to it, and a link
     to a document that is gone keeps only its words."""
 
-    def moved(match):
+    def kept(match):
         words, target = match.group(1), match.group(2)
-        if not os.path.exists(os.path.join(ROOT, "docs", target.split("#")[0])):
+        if not os.path.exists(os.path.join(os.path.dirname(SOURCE), target.split("#")[0])):
             return words
-        return "[%s](../%s)" % (words, target)
+        return match.group(0)
 
-    return LINK_RE.sub(moved, text)
+    return LINK_RE.sub(kept, text).replace("](#", "](SWITCHES.md#")
 
 
 def group_of(name):
@@ -270,7 +270,7 @@ def render_area(area, rows):
         "# Switches: %s" % area.lower(),
         "",
         "%d switches, each with the first sentence of its row. The whole row, with its measurements and the reason "
-        "for its default, is in [SWITCHES.md](../SWITCHES.md) (search for the name) and in "
+        "for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in "
         "[data/switches.json](data/switches.json). [All areas](%s)." % (len(rows), INDEX),
         "",
     ]
@@ -294,7 +294,7 @@ def render_index(rows):
         "A switch is a setting of the engine that has no row in the Options window, or that an option sets for you: a "
         "console variable (typed in the game's console as `name value`, or given at start as `/con name=value`), a "
         "start-up flag (`/name` on the command line), an environment variable or a build option. "
-        "[SWITCHES.md](../SWITCHES.md) explains them in full; these pages list the same %d rows by area, one "
+        "[SWITCHES.md](SWITCHES.md) explains them in full; these pages list the same %d rows by area, one "
         "sentence each." % len(rows),
         "",
         "| Area | Switches | What is in it |",
@@ -329,7 +329,9 @@ def render_index(rows):
 def pages(rows):
     made = {
         DATA: json.dumps(
-            {"about": "The rows of docs/SWITCHES.md's tables.", "switches": rows}, indent=1, ensure_ascii=False
+            {"about": "The rows of docs/reference/SWITCHES.md's tables.", "switches": rows},
+            indent=1,
+            ensure_ascii=False,
         )
         + "\n"
     }
@@ -359,7 +361,10 @@ def render(check):
             with open(path, "w", encoding="utf-8", newline="\n") as handle:
                 handle.write(text)
     if check and stale:
-        print("out of step with docs/SWITCHES.md: %s; run `python tools/docs/switches.py render`" % ", ".join(stale))
+        print(
+            "out of step with docs/reference/SWITCHES.md: %s; run `python tools/docs/switches.py render`"
+            % ", ".join(stale)
+        )
         return 1
     print("%d switch reference files %s (%d switches)" % (len(stale), "to write" if check else "written", len(rows)))
     return 0

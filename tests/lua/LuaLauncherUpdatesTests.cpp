@@ -135,6 +135,28 @@ namespace
     EXPECT_EQ(Str("return NewerTags('', {'2026.11.017'})"), "");
   }
 
+  // The notice that was clicked repaints itself after its click, on the launcher's screen.
+  TEST_F(
+    LuaLauncherUpdates,
+    RestartNowLeavesTheScreenUntilItsNoticeIsDone
+  )
+  {
+    Run(R"(
+      threads, quits = {}, 0
+      function ForkThread(run) table.insert(threads, run) end
+      function ExitApplication() quits = quits + 1 end
+      root = { Destroy = function(self) self.gone = true end }
+      updates = Create({ root = root })
+      updates.armed, updates.staging = 'exit', '2026.12.002'
+      updates:RestartNow()
+    )");
+    EXPECT_TRUE(Bool("return installs[1] == true and root.gone == nil"));
+    EXPECT_EQ(Num("return quits"), 0.0);
+    Run("for _, run in threads do run() end");
+    EXPECT_TRUE(Bool("return root.gone == true"));
+    EXPECT_EQ(Num("return quits"), 1.0);
+  }
+
   TEST_F(
     LuaLauncherUpdates,
     DraftsAndPreReleasesAreLeftOut
@@ -1122,6 +1144,73 @@ namespace
       ),
       1.0
     );
+  }
+
+  // Options > Gameplay > Queue Over Dying Structures: right after Queue Over Reclaim, only when the engine has
+  // ui_QueueOverDying (one with Queue Over Reclaim alone shows only that), off by default, and anything but 1 sets the
+  // switch off.
+  TEST_F(
+    LuaLauncherFiles,
+    QueueOverDyingFollowsQueueOverReclaimOnlyWhenTheEngineHasTheSwitch
+  )
+  {
+    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    ASSERT_TRUE(in.good());
+    const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    Run(R"(
+      function GetDisplayScale() return 1 end
+      function WARN() end
+      function import() return { Steps = { 1, 2 } } end
+      function ConTextMatches(text) return switches[text] and { text } or {} end
+      commands = {}
+      function ConExecute(command) table.insert(commands, command) end
+      -- The file's other gameplay options come after `other`.
+      function Keys()
+        local keys = {}
+        for _, item in options.gameplay.items do
+          table.insert(keys, item.key)
+          if item.key == 'other' then return table.concat(keys, ' ') end
+        end
+      end
+    )");
+    struct SEngine
+    {
+      const char* mSwitches;
+      const char* mKeys;
+    };
+    for (const SEngine& engine : {
+           SEngine{"", "factory_preorders other"},
+           SEngine{"ui_QueueOverReclaim = true", "factory_preorders queue_over_reclaim other"},
+           SEngine{
+             "ui_QueueOverReclaim = true, ui_QueueOverDying = true",
+             "factory_preorders queue_over_reclaim queue_over_dying other"
+           },
+         }) {
+      Run(
+        "options = { ui = { items = { { key = 'ui_scale', custom = { states = { { key = 2 } } } } } },"
+        " gameplay = { items = { { key = 'factory_preorders' }, { key = 'other' } } } }"
+      );
+      Run(std::string("switches = { ") + engine.mSwitches + " }");
+      Run(source);
+      EXPECT_EQ(Str("return Keys()"), engine.mKeys);
+      // Loading the file again adds nothing.
+      Run(source);
+      EXPECT_EQ(Str("return Keys()"), engine.mKeys);
+    }
+    Run(R"(
+      item = options.gameplay.items[3]
+      item.set('queue_over_dying', 1)
+      item.set('queue_over_dying', 'broken')
+      item.set('queue_over_dying', nil)
+    )");
+    EXPECT_EQ(Str("return item.title"), "Queue Over Dying Structures");
+    EXPECT_EQ(
+      Str("return item.tip"),
+      "Allow placing a building over a destroyed structure while it is still collapsing. The engineer goes there and "
+      "builds as soon as the structure is gone. Only in games where every player runs this engine."
+    );
+    EXPECT_EQ(Num("return item.default"), 0.0);
+    EXPECT_EQ(Str("return table.concat(commands, ';')"), "ui_QueueOverDying 1;ui_QueueOverDying 0;ui_QueueOverDying 0");
   }
 
   // Options > Interface > Show Lifebars Only When Damaged: after FAF's own life bar options, off until the player turns

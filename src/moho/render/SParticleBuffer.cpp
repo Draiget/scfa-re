@@ -63,6 +63,8 @@ namespace moho
     mQuadVertexBuffer.reset();
     mInstanceVertexBuffer.reset();
     mQuadIndexBuffer.reset();
+    mInstances.reset();
+    mOnCard = 0;
     mMaxParticles = 0;
     mInitialized = false;
   }
@@ -76,6 +78,7 @@ namespace moho
     mQuadVertexBuffer.reset();
     mInstanceVertexBuffer.reset();
     mQuadIndexBuffer.reset();
+    mOnCard = 0; // the instances stay in memory and go to the next buffer
     mInitialized = false;
   }
 
@@ -88,51 +91,87 @@ namespace moho
   }
 
   /**
-   * Ensures particle GPU resources exist, then locks instance data from start.
+   * Ensures particle GPU resources exist, then returns the memory of `count` instances from the start: a new fill.
    */
   ParticleBuffer::Instanced* ParticleBuffer::Lock(
     const int count
   )
   {
-    if (!Initialize()) {
-      return nullptr;
+    Instanced* const instances = Lock(0, count);
+    if (instances != nullptr) {
+      mOnCard = 0; // the card's buffer starts over with a discard, as this lock did
     }
-
-    const int byteCount = count * static_cast<int>(sizeof(Instanced));
-    return static_cast<Instanced*>(
-      mInstanceVertexBuffer->Lock(0U, static_cast<unsigned int>(byteCount), scfa::gal::MohoD3DLockFlags::Discard)
-    );
+    return instances;
   }
 
   /**
-   * Ensures particle GPU resources exist, then locks one instance-data subrange.
+   * Ensures particle GPU resources exist, then returns the memory of one instance subrange, or nullptr outside it.
    */
   ParticleBuffer::Instanced* ParticleBuffer::Lock(
     const int start,
     const int count
   )
   {
-    if (!Initialize()) {
+    if (!Initialize() || start < 0 || count <= 0 || start > mMaxParticles - count) {
       return nullptr;
     }
-
-    const int offsetBytes = start * static_cast<int>(sizeof(Instanced));
-    const int sizeBytes = count * static_cast<int>(sizeof(Instanced));
-    return static_cast<Instanced*>(mInstanceVertexBuffer->Lock(
-      static_cast<unsigned int>(offsetBytes),
-      static_cast<unsigned int>(sizeBytes),
-      scfa::gal::MohoD3DLockFlags::NoOverwrite
-    ));
+    if (mInstances == nullptr) {
+      mInstances = std::make_unique_for_overwrite<Instanced[]>(static_cast<std::size_t>(mMaxParticles));
+    }
+    mOnCard = std::min(mOnCard, start);
+    return mInstances.get() + start;
   }
 
   /**
-   * Ensures particle GPU resources exist, then unlocks instance data stream.
+   * Ends a `Lock`. The instances reach the card when a draw needs them there.
    */
-  void ParticleBuffer::UnlockInstanceBuffer()
+  void ParticleBuffer::UnlockInstanceBuffer() {}
+
+  bool ParticleBuffer::SendToCard(
+    const int end
+  )
   {
-    if (Initialize()) {
-      mInstanceVertexBuffer->Unlock();
+    if (mInstances == nullptr || end > mMaxParticles) {
+      return false;
     }
+    if (mInstanceVertexBuffer == nullptr) {
+      scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+      if (device == nullptr) {
+        return false;
+      }
+      scfa::gal::VertexBufferContext instanceVertexContext{};
+      instanceVertexContext.type_ = 3U;
+      instanceVertexContext.usage_ = 2U;
+      instanceVertexContext.vertexCount_ = static_cast<unsigned int>(mMaxParticles);
+      instanceVertexContext.stride_ = sizeof(Instanced);
+      mInstanceVertexBuffer = device->CreateVertexBuffer(&instanceVertexContext);
+      if (mInstanceVertexBuffer == nullptr) {
+        return false;
+      }
+      // Changed in our engine implementation (ren_CopyWrittenOnly): each particle is written once at its
+      // birth, after the last discard, and every draw reads ranges written since; a new
+      // recording copies only those.
+      device->CopyWrittenOnly(*mInstanceVertexBuffer);
+      mOnCard = 0;
+    }
+    if (mOnCard >= end) {
+      return true;
+    }
+    // The first instances go in with a discard and the later ones behind them, as the fills themselves once did.
+    const std::size_t offsetBytes = static_cast<std::size_t>(mOnCard) * sizeof(Instanced);
+    const std::size_t sizeBytes = static_cast<std::size_t>(end - mOnCard) * sizeof(Instanced);
+    void* const locked = mInstanceVertexBuffer->Lock(
+      static_cast<unsigned int>(offsetBytes),
+      static_cast<unsigned int>(sizeBytes),
+      mOnCard == 0 ? scfa::gal::MohoD3DLockFlags::Discard : scfa::gal::MohoD3DLockFlags::NoOverwrite
+    );
+    if (locked == nullptr) {
+      return false;
+    }
+    std::memcpy(locked, mInstances.get() + mOnCard, sizeBytes);
+    mInstanceVertexBuffer->Unlock();
+    mOnCard = end;
+    return true;
   }
 
   /**
@@ -155,8 +194,8 @@ namespace moho
     if (count < renderCount) {
       renderCount = count;
     }
-    if (renderCount < 0) {
-      renderCount = 0;
+    if (renderCount <= 0 || !SendToCard(startIndex + renderCount)) {
+      return;
     }
 
     device->SetVertexDeclaration(mVertexFormat);
@@ -252,21 +291,8 @@ namespace moho
     );
     (void)mQuadVertexBuffer->Unlock();
 
-    scfa::gal::VertexBufferContext instanceVertexContext{};
-    instanceVertexContext.type_ = 3U;
-    instanceVertexContext.usage_ = 2U;
-    instanceVertexContext.vertexCount_ = static_cast<unsigned int>(mMaxParticles);
-    instanceVertexContext.stride_ = sizeof(Instanced);
-
-    std::shared_ptr<scfa::gal::VertexBuffer> instanceVertexBuffer;
-    instanceVertexBuffer = device->CreateVertexBuffer(&instanceVertexContext);
-    mInstanceVertexBuffer = instanceVertexBuffer;
-    // Changed in our engine implementation (ren_CopyWrittenOnly): each particle is written once at its
-    // birth, after the last Lock(count) discard, and every draw reads ranges written since; a new
-    // recording copies only those.
-    if (instanceVertexBuffer) {
-      device->CopyWrittenOnly(*instanceVertexBuffer);
-    }
+    // Changed in our engine implementation: the instance buffer is made by the first draw of this buffer alone
+    // (SendToCard); a gathered draw never needs it.
 
     scfa::gal::IndexBufferContext indexContext{};
     indexContext.type_ = 1U;
