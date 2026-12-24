@@ -1093,6 +1093,7 @@ Compiled code is shared too, by ccache in a folder of its own: [Compiler cache](
 | Interface textures | `ui-textures/result/` | the design and its tools, the system, the version of Chrome, Python, Pillow or NumPy |
 
 - **After an edit by hand in `dependencies/`, or a new Chrome,** delete the step's `result/`: the next build looks at everything in the table again. Otherwise it looks only after a change of the step's call, of the pinned version of a dependency or of a file of the design, because reading all sources at every build would cost seconds each time.
+- **A file that is lost:** each build compares the names and sizes of all files in `result/` with those that the step left there. When one is gone, also a header that nothing in the build names, all of them come again.
 - **Two checkouts that do not share a step:** compare `key.txt` beside its `result/`, which lists all that decides the name of the entry. `log.txt` has what the programs printed.
 - **A result that names a folder of its checkout** is not shared, and the build says which file does. Sources are named from the checkout on, such as `dependencies/ffmpeg/libavcodec/mpeg12dec.c`, so a debugger that starts in the root of a checkout shows its own.
 - **A new step of this kind** is a call of `scfa_build_once` ([`ScfaBuildOnce.cmake`](../../cmake/ScfaBuildOnce.cmake)). [`SharedCacheRules.cpp`](../../tests/launch/SharedCacheRules.cpp) guards the function, and that the key of each step has every program, SDK and source folder that its commands name.
