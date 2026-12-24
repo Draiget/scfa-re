@@ -168,7 +168,7 @@ On the next start the game sends, newest first and at most five at a time, each 
 
 ## Checking a setup locally
 
-Two scenarios run a real two-player desync against local servers (`tools/mpemu`, see [tools/README.md](../tools/README.md)): start the collector on `127.0.0.1:4318` and, for the second, `desync-diff serve --port 4319 --token test-token`, then
+Two scenarios run a real two-player desync against local servers (`tools/cmd/mpemu`, see [tools/README.md](../tools/README.md)): start the collector on `127.0.0.1:4318` and, for the second, `desync-diff serve --port 4319 --token test-token`, then
 
 ```bat
 tools\bin\mpemu.exe run tools\scenarios\2p-desync-telemetry.yaml

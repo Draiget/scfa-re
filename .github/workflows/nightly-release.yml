@@ -644,6 +644,27 @@ jobs:
             --title "$title" --notes-file notes.md
           gh release view "$TAG" --json tagName,isPrerelease,url | tee -a "$GITHUB_STEP_SUMMARY"
 
+  # The docs follow what went out: the Docs workflow writes a release's changelog page and its number into every Lua
+  # function that is new in it, brings the other generated pages in step, and builds the website.
+  docs:
+    needs: [plan, release]
+    if: github.repository == 'Draiget/scfa-re' && !cancelled() && needs.release.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write # starts Docs
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        # The release is out: trouble with its docs is a warning, not a failed release.
+        run: |
+          set -- docs.yml -R "$GITHUB_REPOSITORY" --ref master
+          case "$TAG" in
+            *-nightly) ;;
+            *) set -- "$@" -f release="$TAG" ;;
+          esac
+          gh workflow run "$@" || echo "::warning::The Docs workflow did not start for $TAG"
+
   # A failed build or publish of a nightly is CI's: Nightly retry re-runs the failed jobs, twice at most.
   retry:
     # Not for the Mac job alone: a second attempt of it would publish the same release again.

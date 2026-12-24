@@ -5152,7 +5152,7 @@
    "default": "1",
    "startup": "`/con`, and Options > Video > Fast scaling",
    "applies": "live",
-   "text": "Android only. With `ren_RenderScale` on Automatic (0), one bilinear pass brings the scaled world to the screen, clamped to the view's texels, in place of the upscale, its sharpening, FXAA and the `ren_Sharpen`/`ren_Grade` pass and their copies of the whole view; `ren_Sharpen` (at most Low, 0.25) eases the phase between texel centres instead. Only while `ren_Fxaa` is 0 or 1, `ren_Sharpen` is 0 to 0.25, `ren_Taa` and `ren_Grade` are off and `ren_RenderScaleSharpness` is not negative (`CanUseFastScale`); any other setting, or a device that can't make the program, keeps the usual passes. The log names the passes at each change (`Render scale: one pass (Fast scaling), world WxH, screen WxH`). 0: the usual passes",
+   "text": "Android only. With a world drawn smaller than the view (`ren_RenderScale` 0, Automatic, or below 1), one bilinear pass brings the scaled world to the screen, clamped to the view's texels, in place of the upscale, its sharpening, FXAA and the `ren_Sharpen`/`ren_Grade` pass and their copies of the whole view; `ren_Sharpen` (at most Low, 0.25) eases the phase between texel centres instead. Only while `ren_Fxaa` is 0 or 1, `ren_Sharpen` is 0 to 0.25, `ren_Taa` and `ren_Grade` are off and `ren_RenderScaleSharpness` is not negative (`CanUseFastScale`); any other setting, or a device that can't make the program, keeps the usual passes. The log names the passes at each change (`Render scale: one pass (Fast scaling), world WxH, screen WxH`). 0: the usual passes",
    "group": "Sharpness and frame rate"
   },
   {
@@ -8280,7 +8280,7 @@
    "default": "2",
    "startup": "`/con`",
    "applies": "next link",
-   "text": "In native mode, with peers running our build, game datagrams go on the redundant lane: each is repeated in up to this many later datagrams until acked, so one lost datagram costs no resend wait (#240, [NETBRIDGE.md](NETBRIDGE.md)). 0 sends them plainly"
+   "text": "In native mode, with peers running our build, game datagrams go on the redundant lane: each is repeated in up to this many later datagrams until acked, so one lost datagram costs no resend wait (#240, [LAUNCHER_NATIVE_NETWORK.md](LAUNCHER_NATIVE_NETWORK.md)). 0 sends them plainly"
   },
   {
    "names": [
@@ -8292,7 +8292,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "next link",
-   "text": "In native mode, 1 encrypts the redundant lane with peers running our build that offer it too, with keys agreed per connection from public keys in the ICE ufrag (#289, [NETBRIDGE.md](NETBRIDGE.md#lane-encryption-289)); 0 leaves it plain. No effect without the lane"
+   "text": "In native mode, 1 encrypts the redundant lane with peers running our build that offer it too, with keys agreed per connection from public keys in the ICE ufrag (#289, [LAUNCHER_NATIVE_NETWORK.md](LAUNCHER_NATIVE_NETWORK.md)); 0 leaves it plain. No effect without the lane"
   },
   {
    "names": [
@@ -8556,7 +8556,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "live",
-   "text": "1: the order delay (`net_Lag`, 500 ms as shipped) follows the round trip to the slowest peer: half its 99th percentile over the last 30 s plus 100 ms, between `net_LagMin` and `net_LagMax`; it rises at once and comes down 25 ms every 2 s. The log says `NET: order delay N ms (...)`. Off by default: a player's delay must cover how late its beats reach the others, which only the others see, and the two inputs a player sees alone that were tried (the others' beats timed against its own sending, and pauses) pulled two clients' delays apart in test games ([measurements](NETWORK_MEASUREMENTS.md#the-order-delay)). 0: `net_Lag` as set, with `net_AdaptiveLagMax`. The dedicated server switches it off for itself (`ServerMain.cpp`), since its `net_Lag` is its pacing (`src/moho/net/LagControl.h`)"
+   "text": "1: the order delay (`net_Lag`, 500 ms as shipped) follows the round trip to the slowest peer: half its 99th percentile over the last 30 s plus 100 ms, between `net_LagMin` and `net_LagMax`; it rises at once and comes down 25 ms every 2 s. The log says `NET: order delay N ms (...)`. Off by default: a player's delay must cover how late its beats reach the others, which only the others see, and the two inputs a player sees alone that were tried (the others' beats timed against its own sending, and pauses) pulled two clients' delays apart in test games ([measurements](NETWORK_MEASUREMENTS.md#not-done-and-why)). 0: `net_Lag` as set, with `net_AdaptiveLagMax`. The dedicated server switches it off for itself (`ServerMain.cpp`), since its `net_Lag` is its pacing (`src/moho/net/LagControl.h`)"
   },
   {
    "names": [
