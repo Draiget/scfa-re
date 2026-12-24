@@ -204,6 +204,7 @@ TEST(
     };
     LinkOptions oa;
     oa.localId = 1;
+    oa.bindAddress = "127.0.0.1"; // no firewall asks about a program that only this computer reaches
     oa.remoteId = 2;
     oa.offerer = true;
     oa.duplicateGapMs = 1;
@@ -255,6 +256,7 @@ TEST(
   };
   LinkOptions oa;
   oa.localId = 1;
+  oa.bindAddress = "127.0.0.1"; // no firewall asks about a program that only this computer reaches
   oa.remoteId = 2;
   oa.offerer = true;
   oa.duplicateGapMs = 1; // the sender's copies go through DelayedSender
@@ -358,6 +360,7 @@ TEST(
   };
   LinkOptions oa;
   oa.localId = 1;
+  oa.bindAddress = "127.0.0.1"; // no firewall asks about a program that only this computer reaches
   oa.remoteId = 2;
   oa.offerer = true;
   oa.duplicateGapMs = 1; // the copies go through DelayedSender, whose thread runs the placer
@@ -480,6 +483,7 @@ TEST(
   };
   LinkOptions oa;
   oa.localId = 1;
+  oa.bindAddress = "127.0.0.1"; // no firewall asks about a program that only this computer reaches
   oa.remoteId = 2;
   oa.offerer = true;
   oa.duplicateGapMs = 1;
@@ -541,6 +545,7 @@ TEST(
   const auto onData = OnDataOf(seen);
   WebRtcOptions oa;
   oa.localId = 1;
+  oa.bindAddress = "127.0.0.1"; // no firewall asks about a program that only this computer reaches
   oa.remoteId = 2;
   oa.offerer = true;
   WebRtcOptions ob = oa;

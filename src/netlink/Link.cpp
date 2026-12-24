@@ -18,6 +18,7 @@
 #include <random>
 #include <shared_mutex>
 #include <sstream>
+#include <utility>
 
 namespace scfa::netlink
 {
@@ -45,10 +46,10 @@ namespace scfa::netlink
 
     std::atomic<std::uint64_t> gCandidateIds{0}; // CandidateUtil.candidateIDFactory
 
-    // The link whose Start runs on this thread, if any: libjuice can call back synchronously inside
-    // juice_gather_candidates there, and that caller's thread is not a libjuice thread to place, nor
-    // may its one-per-thread placement be used up by the call. Set only around Start's gathering.
-    thread_local const Link* sStartingLink = nullptr;
+    // The link that gathers its candidates on this thread, if any: libjuice then calls back from inside
+    // juice_gather_candidates, with the link's lock held, on a thread that is not its own. Such a call neither places
+    // the caller nor uses up the one placement its thread has.
+    thread_local const Link* sGatheringLink = nullptr;
 
     std::int64_t SteadyMs()
     {
@@ -505,10 +506,7 @@ namespace scfa::netlink
         return;
       }
       if (mOptions.offerer) {
-        const Link* const wasStarting = sStartingLink;
-        sStartingLink = this; // a callback inside the gathering must not place this caller (see the callbacks)
         InitiateLocked(p, nullptr);
-        sStartingLink = wasStarting;
       }
     }
     Run(p);
@@ -946,7 +944,9 @@ namespace scfa::netlink
       }
       juice_set_remote_gathering_done(agent);
     }
+    const Link* const wasGathering = std::exchange(sGatheringLink, this);
     juice_gather_candidates(agent);
+    sGatheringLink = wasGathering;
     mGatherDeadline = now + kGatherTimeout;
     mAwaitDeadline.reset();
     mCheckDeadline.reset();
@@ -1622,7 +1622,7 @@ namespace scfa::netlink
   )
   {
     Link* self = static_cast<Link*>(user);
-    if (sStartingLink != self) { // libjuice's thread, placed at its first callback; the Start caller is not one
+    if (sGatheringLink != self) { // libjuice's thread, placed at its first callback; a caller that gathers is not one
       PlaceThisThreadOnce(self->mCallbacks.placeThisThread);
     }
     Internals& in = *self->mIn;
@@ -1638,7 +1638,7 @@ namespace scfa::netlink
   )
   {
     Link* self = static_cast<Link*>(user);
-    if (sStartingLink != self) {
+    if (sGatheringLink != self) {
       PlaceThisThreadOnce(self->mCallbacks.placeThisThread);
     }
     std::optional<Candidate> c = CandidateFromSdp(sdp);
@@ -1656,7 +1656,7 @@ namespace scfa::netlink
   )
   {
     Link* self = static_cast<Link*>(user);
-    if (sStartingLink != self) {
+    if (sGatheringLink != self) {
       PlaceThisThreadOnce(self->mCallbacks.placeThisThread);
     }
     Internals& in = *self->mIn;
@@ -1672,7 +1672,7 @@ namespace scfa::netlink
   )
   {
     auto* self = static_cast<Link*>(user);
-    if (sStartingLink != self) { // once per thread; one thread_local test per packet
+    if (sGatheringLink != self) { // once per thread; one thread_local test per packet
       PlaceThisThreadOnce(self->mCallbacks.placeThisThread);
     }
     if (size == 0) {

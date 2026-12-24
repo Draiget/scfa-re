@@ -13,18 +13,22 @@
 
 namespace scfa::netlink
 {
+  // It asks the system for a thread's class and does nothing else: it runs inside a C library's callback, so it must
+  // not throw, wait or call into a link. (A Close from it is only safe on the thread that sends delayed copies.)
   using ThreadPlacer = std::function<void()>;
 
   // Calls `placer` once on this thread, at the first callback a library runs
   // on it. No lock; past that first call each packet pays one thread_local
-  // test. A thread a library shares with other work is placed for all of it:
-  // libjuice's poll thread serves every agent, libdatachannel's poll service
-  // every peer connection, so the placement is made once for the process's
-  // packet work, not per link. Two edges are left as they are, not patched in
-  // the libraries: a callback libjuice makes synchronously inside Link::Start
-  // runs on the caller, who is not placed there (Link.cpp); and a library
-  // worker can send once before its first callback here, at its creator's
-  // class.
+  // test. A thread that a library shares is placed for all its work:
+  // libjuice's one thread serves every link, and libdatachannel's workers, one
+  // for each processor, serve every data channel. What this does not reach:
+  // - a caller on whose thread a link gathers candidates is not placed, though
+  //   libjuice calls back there (Link.cpp);
+  // - a libdatachannel worker hands packets on inside the library before its
+  //   first callback here. Until then it has its creator's class, on macOS the
+  //   default one. With ten workers on an Apple M4, all had been placed after the
+  //   first 30 packets;
+  // - usrsctp's timer thread, which repeats what got lost, never calls back.
   inline void PlaceThisThreadOnce(
     const ThreadPlacer& placer
   )
