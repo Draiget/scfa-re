@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "moho/console/CConCommand.h"
+#include "platform/NanSign.h"
 
 using namespace moho;
 
@@ -30,7 +31,7 @@ namespace
     if (token == nullptr) {
       return 0.0f;
     }
-    return static_cast<float>(std::atof(token->c_str()));
+    return platform::NanFromPc(static_cast<float>(std::atof(token->c_str())));
   }
 
   [[nodiscard]] bool TokenEq(

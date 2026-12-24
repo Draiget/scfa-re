@@ -6,6 +6,7 @@
 // as one of `} N 0 * {`; an object as `{`, its type handle (-1, name, version the first time, the handle's
 // index after), its payload and `}`; a pointer as `0`, `* index` or `N handle payload }`.
 
+#include <bit>
 #include <utility>
 #include <cstdint>
 #include <cstdio>
@@ -27,6 +28,7 @@
 #include "scfa/core/containers/WriteArchive.h"
 #include "scfa/core/reflection/Reflection.h"
 #include "scfa/core/reflection/SerializationError.h"
+#include "platform/NanSign.h"
 
 namespace scfa_core_tests
 {
@@ -1178,4 +1180,17 @@ namespace
     EXPECT_EQ(less(scfa::RRef{high, intType}, scfa::RRef{low, floatType}), intFirst);
     EXPECT_EQ(less(scfa::RRef{low, floatType}, scfa::RRef{high, intType}), !intFirst);
   }
+  // At the end of the text nothing is read, and the old value stays as it is, a NaN with its sign too.
+  TEST(
+    ScfaTextArchive,
+    AFloatThatIsNotThereLeavesTheOldOne
+  )
+  {
+    ReadText("", [](scfa::ReadArchive& archive) {
+      float value = platform::kPositiveNaN;
+      archive.ReadFloat(&value);
+      EXPECT_EQ(std::bit_cast<std::uint32_t>(value), std::bit_cast<std::uint32_t>(platform::kPositiveNaN));
+    });
+  }
+
 } // namespace

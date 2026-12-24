@@ -39,6 +39,7 @@
 #include <cstdint>
 #include <limits>
 
+#include "platform/NanSign.h"
 #include "platform/PlatformDefines.h"
 
 #if SCFA_ARCH_X86 || SCFA_ARCH_X64
@@ -75,8 +76,8 @@ namespace fa::libm
 #endif
     }
 
-    /// The quiet NaN `(x - x) / (x - x)` gives on x86: `x` itself (quieted) for a NaN, x86's default NaN (negative,
-    /// 0xFFF8000000000000) otherwise (musl's __math_invalid).
+    /// The quiet NaN that `(x - x) / (x - x)` gives (musl's __math_invalid): `x` itself (quieted) for a NaN, otherwise
+    /// the one of an operation without a result (platform/NanSign.h).
     [[nodiscard]] double Invalid(
       const double x
     ) noexcept
@@ -84,7 +85,7 @@ namespace fa::libm
       if (x != x) {
         return x + x;
       }
-      return AsDouble(0xFFF8000000000000ull);
+      return platform::kInvalidResult;
     }
 
     constexpr int kExpTableBits = 7;

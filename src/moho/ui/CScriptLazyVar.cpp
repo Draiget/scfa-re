@@ -5,6 +5,7 @@
 #include "scfa/gal/RenderProfiler.h"
 #include "moho/console/TConVarbool.h"
 #include "moho/ui/UiLazyVar.h"
+#include "platform/NanSign.h"
 #include <utility>
 #include <vector>
 
@@ -104,7 +105,7 @@ namespace
         if (Table* const table = TableOf(user); table != nullptr) {
           const LuaPlus::TObject* const slot = luaH_getnum(table, 1);
           if (slot->tt == LUA_TNUMBER) {
-            users.emplace_back(user, static_cast<float>(slot->value.n));
+            users.emplace_back(user, platform::NanFromPc(static_cast<float>(slot->value.n)));
           }
         }
       }
@@ -196,7 +197,7 @@ float moho::CScriptLazyVar_float::GetValue(
   if (lazyVarObject.m_object.tt == LUA_TTABLE) {
     const LuaPlus::TObject* const slot = luaH_getnum(static_cast<Table*>(lazyVarObject.m_object.value.p), 1);
     if (slot->tt == LUA_TNUMBER) {
-      return static_cast<float>(slot->value.n);
+      return platform::NanFromPc(static_cast<float>(slot->value.n));
     }
   }
 

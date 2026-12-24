@@ -5,6 +5,7 @@
 #include <cstddef>
 
 #include "scfa/core/reflection/Reflection.h"
+#include "platform/NanSign.h"
 
 namespace moho
 {
@@ -60,3 +61,7 @@ namespace moho
    */
   void register_SCoordsVec2TypeInfo();
 } // namespace moho
+
+// What a sum, a file or a message takes of it is turned word by word (platform/NanSign.h).
+template <>
+inline constexpr bool platform::kFloatsAlone<moho::SCoordsVec2> = true;

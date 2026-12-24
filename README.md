@@ -435,7 +435,7 @@ scfa play release
 - **The game's files:** `play` looks for them as the [Linux release](#linux) does. It needs the folder of *Forged Alliance* ([how to get it](docs/playing/MACOS.md#getting-the-game-files)) and FAF's data folder, which the Mac app fills after a sign-in, and FAF's client when it starts a game or a replay. For folders in other places, set `SCFA_FA_PATH`, `SCFA_DATA_DIR` and `SCFA_VAULT_PATH` (maps and mods).
 - **Window sizes** are in pixels, as on Windows: on a Retina display, 2048×1280 is a window of 1024×640.
 
-Apple silicon has no x87 unit, so the simulation's x87 routines run in software there (`src/legacy/math/x87`), checked against an Intel x87 unit by `tools/x87-oracle` ([docs/development/X87_MATH.md](docs/development/X87_MATH.md)). A NaN made by an invalid operation has a positive sign on ARM and a negative one on x86; `tests/sim_math/known_macos-arm64.txt` lists the golden cases where that is the only difference. The build sets and checks that math's [compiler settings](docs/development/X87_MATH.md#compiler-settings); there is nothing to pass.
+Apple silicon has no x87 unit, so the simulation's x87 routines run in software there (`src/legacy/math/x87`), checked against an Intel x87 unit by `tools/x87-oracle` ([docs/development/X87_MATH.md](docs/development/X87_MATH.md)). A NaN made by an invalid operation has a positive sign on ARM and a negative one on x86. The engine turns it where a number leaves it, so the checksums agree ([`NanSign.h`](src/platform/NanSign.h)). The build sets and checks that math's [compiler settings](docs/development/X87_MATH.md#compiler-settings); there is nothing to pass.
 
 ### Android
 

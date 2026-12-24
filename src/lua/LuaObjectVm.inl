@@ -1323,7 +1323,7 @@ retentry: // resuming: the frame is already set up
         const TObject* const b = rkb();
         const TObject* const c = rkc();
         if (b->tt == LUA_TNUMBER && c->tt == LUA_TNUMBER) {
-          ra->value.n = c->value.n + b->value.n;
+          ra->value.n = platform::ScriptResult(c->value.n + b->value.n, c->value.n, b->value.n);
           ra->tt = LUA_TNUMBER;
         } else {
           // Note there is no string coercion here: unlike stock Lua,
@@ -1339,7 +1339,7 @@ retentry: // resuming: the frame is already set up
         const TObject* const b = rkb();
         const TObject* const c = rkc();
         if (b->tt == LUA_TNUMBER && c->tt == LUA_TNUMBER) {
-          ra->value.n = b->value.n - c->value.n;
+          ra->value.n = platform::ScriptResult(b->value.n - c->value.n, b->value.n, c->value.n);
           ra->tt = LUA_TNUMBER;
         } else {
           (void)CallBinTmOrRaiseArithmeticTypeError(kTmSub, const_cast<TObject*>(b), L, const_cast<TObject*>(c), ra);
@@ -1353,7 +1353,7 @@ retentry: // resuming: the frame is already set up
         const TObject* const b = rkb();
         const TObject* const c = rkc();
         if (b->tt == LUA_TNUMBER && c->tt == LUA_TNUMBER) {
-          ra->value.n = c->value.n * b->value.n;
+          ra->value.n = platform::ScriptResult(c->value.n * b->value.n, c->value.n, b->value.n);
           ra->tt = LUA_TNUMBER;
         } else {
           (void)CallBinTmOrRaiseArithmeticTypeError(kTmMul, const_cast<TObject*>(b), L, const_cast<TObject*>(c), ra);
@@ -1367,7 +1367,7 @@ retentry: // resuming: the frame is already set up
         const TObject* const b = rkb();
         const TObject* const c = rkc();
         if (b->tt == LUA_TNUMBER && c->tt == LUA_TNUMBER) {
-          ra->value.n = b->value.n / c->value.n;
+          ra->value.n = platform::ScriptResult(b->value.n / c->value.n, b->value.n, c->value.n);
           ra->tt = LUA_TNUMBER;
         } else {
           (void)CallBinTmOrRaiseArithmeticTypeError(kTmDiv, const_cast<TObject*>(b), L, const_cast<TObject*>(c), ra);
@@ -1440,7 +1440,7 @@ retentry: // resuming: the frame is already set up
             break;
           }
         }
-        ra->value.n = -0.0f - operand->value.n;
+        ra->value.n = platform::Minus(operand->value.n); // a NaN keeps its sign
         ra->tt = LUA_TNUMBER;
         break;
       }
@@ -1814,7 +1814,7 @@ const char* luaO_pushvfstring(
       api_incr_top(state);
       break;
     case 'f':
-      top->value.n = static_cast<float>(va_arg(argp, double));
+      top->value.n = platform::NanToPc(static_cast<float>(va_arg(argp, double)));
       top->tt = LUA_TNUMBER;
       api_incr_top(state);
       break;

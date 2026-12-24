@@ -7,6 +7,7 @@
 #include "moho/sim/SimEditorHook.h"
 #include "moho/sim/SimStateVote.h"
 #include "legacy/math/X87Math.h"
+#include "platform/NanSign.h"
 #include "lua/LuaGcEventLog.h"
 #include "moho/sim/SimBeatTimes.h"
 #include <vector>
@@ -952,6 +953,20 @@ void Sim::Sync(
 }
 namespace
 {
+  // Added in our engine implementation (https://github.com/Draiget/scfa-re/issues/978): the economy as a PC holds it.
+  // The storage is no float, so it stays out of this.
+  [[nodiscard]] SEconTotals NansToPc(
+    SEconTotals economy
+  ) noexcept
+  {
+    for (SEconPair* const pair : {
+           &economy.mStored, &economy.mIncome, &economy.mReclaimed, &economy.mLastUseRequested, &economy.mLastUseActual
+         }) {
+      *pair = platform::NansToPc(*pair);
+    }
+    return economy;
+  }
+
   /**
    * Collects consecutive checksum byte spans bound for one `scfa::MD5Context`
    * and hands them to `MD5Context::Update` in large runs.
@@ -1002,6 +1017,19 @@ namespace
       mUsed += size;
     }
 
+    // The same two as in scfa::MD5Context, for the same reason.
+    template <typename Whole>
+    void UpdateAsIs(
+      const Whole& value
+    )
+    {
+      Update(static_cast<const void*>(&value), sizeof(value));
+    }
+
+    template <typename Other>
+      requires(!std::is_void_v<Other> && !std::is_integral_v<Other> && !std::is_enum_v<Other>)
+    void Update(const Other* data, std::size_t size) = delete;
+
     void Flush()
     {
       if (mUsed != 0u) {
@@ -1048,8 +1076,8 @@ void Sim::UpdateChecksum()
     CArmyImpl* const army = *it;
     Logf("  \"%s\" [%s]\n", army->mConstDat.mPlayerName.raw_data_unsafe(), army->mConstDat.mArmyName.raw_data_unsafe());
 
-    const SEconTotals& economy = army->GetEconomy()->mTotals;
-    mContext.Update(&economy, sizeof(economy));
+    const SEconTotals economy = NansToPc(army->GetEconomy()->mTotals);
+    mContext.UpdateAsIs(economy);
     if (stateTap != nullptr) {
       const std::int32_t armyIndex = army->mConstDat.mArmyIndex;
       stateTap->push_back('A');
@@ -1094,8 +1122,8 @@ void Sim::UpdateChecksum()
       logChecksumDigest();
     }
 
-    const float health = entity->mVarDat.mHealth;
-    entityChecksum.Update(&health, sizeof(health));
+    const float health = platform::NanToPc(entity->mVarDat.mHealth);
+    entityChecksum.UpdateAsIs(health);
     if (syncLog) {
       Logf("    health: %.1f 0x%08x\n", health, FloatBits(health));
       entityChecksum.Flush();
@@ -1110,10 +1138,12 @@ void Sim::UpdateChecksum()
       logChecksumDigest();
     }
 
-    entityChecksum.Update(&entity->mVarDat.mCurTransform.orient_, 0x1Cu);
+    const VTransform transform = platform::NansToPc(entity->mVarDat.mCurTransform);
+    static_assert(sizeof(transform) == 0x1Cu);
+    entityChecksum.UpdateAsIs(transform);
     if (syncLog) {
-      const moho::math::Vector3f& pos = entity->mVarDat.mCurTransform.pos_;
-      const moho::math::Quaternionf& rot = entity->mVarDat.mCurTransform.orient_;
+      const moho::math::Vector3f& pos = transform.pos_;
+      const moho::math::Quaternionf& rot = transform.orient_;
       Logf(
         "    pos: <%7.2f,%7.2f,%7.2f> [0x%08x 0x%08x 0x%08x]\n",
         pos[0],
@@ -1140,7 +1170,8 @@ void Sim::UpdateChecksum()
 
     moho::math::Vector3f velocity{};
     ReadEntityVelocity(entity, &velocity);
-    entityChecksum.Update(&velocity, sizeof(velocity));
+    velocity = platform::NansToPc(velocity);
+    entityChecksum.UpdateAsIs(velocity);
     if (syncLog) {
       Logf(
         "   vel: <%7.2f,%7.2f,%7.2f> [0x%08x 0x%08x 0x%08x]\n",
@@ -1165,7 +1196,7 @@ void Sim::UpdateChecksum()
       if (blueprintId != nullptr) {
         tap(blueprintId, blueprintLength);
       }
-      tap(&entity->mVarDat.mCurTransform.orient_, 0x1Cu);
+      tap(&transform, sizeof(transform));
       tap(&velocity, sizeof(velocity));
     }
   }
@@ -1176,12 +1207,12 @@ void Sim::UpdateChecksum()
   mContext.Update(&mRngState->twister.state[0], static_cast<unsigned int>(kRngMtBytes));
   mContext.Update(&mRngState->hasMarsagliaPair, 1u);
   if (mRngState->hasMarsagliaPair) {
-    mContext.Update(&mRngState->marsagliaPair, 4u);
+    mContext.UpdateFloats(mRngState->marsagliaPair);
   }
   if (stateTap != nullptr) {
     std::uint32_t pair = 0;
     if (mRngState->hasMarsagliaPair) {
-      std::memcpy(&pair, &mRngState->marsagliaPair, sizeof(pair));
+      pair = std::bit_cast<std::uint32_t>(platform::NanToPc(mRngState->marsagliaPair));
     }
     stateTap->push_back('G');
     tap(&mRngState->twister.state[0], kRngMtBytes);

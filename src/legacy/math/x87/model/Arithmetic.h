@@ -4,6 +4,7 @@
 // the x87 unit at _PC_24: the reference, and what a call falls back to.
 #pragma once
 
+#include "legacy/math/x87/common/EngineNaN.h"
 #include "legacy/math/x87/intel/Arithmetic.h"
 #include "legacy/math/x87/intel/Convert.h"
 
@@ -120,6 +121,7 @@ namespace fa::x87::exact
     return StoreFloat(result);
   }
 
+  template <bool kOfEngine = false>
   [[gnu::cold, gnu::noinline]] inline void ScaleVectorMaxLength(
     float* const x,
     float* const y,
@@ -128,12 +130,14 @@ namespace fa::x87::exact
     const float lengthSq
   ) noexcept
   {
-    const Ext scale = Div24(Operand(maxLength), Sqrt24(Load(lengthSq))); // fsqrt; fdivr m32
-    *x = StoreFloat(Mul24(Load(*x), scale));
-    *y = StoreFloat(Mul24(Load(*y), scale));
-    *z = StoreFloat(Mul24(scale, Operand(*z))); // fmul m32
+    const Ext scale =
+      Div24(Operand(ToUnit<kOfEngine>(maxLength)), Sqrt24(Load(ToUnit<kOfEngine>(lengthSq)))); // fsqrt; fdivr m32
+    *x = FromUnit<kOfEngine>(StoreFloat(Mul24(Load(ToUnit<kOfEngine>(*x)), scale)));
+    *y = FromUnit<kOfEngine>(StoreFloat(Mul24(Load(ToUnit<kOfEngine>(*y)), scale)));
+    *z = FromUnit<kOfEngine>(StoreFloat(Mul24(scale, Operand(ToUnit<kOfEngine>(*z))))); // fmul m32
   }
 
+  template <bool kOfEngine = false>
   [[gnu::cold, gnu::noinline]] inline void ScaleVectorToLength(
     float* const dest,
     const float* const source,
@@ -141,24 +145,26 @@ namespace fa::x87::exact
     const float length
   ) noexcept
   {
-    const Ext scale = Div24(Operand(length), Sqrt24(Load(lengthSq)));
-    dest[0] = StoreFloat(Mul24(Load(source[0]), scale));
-    dest[1] = StoreFloat(Mul24(scale, Operand(source[1]))); // fmul m32
-    dest[2] = StoreFloat(Mul24(scale, Operand(source[2])));
+    const Ext scale = Div24(Operand(ToUnit<kOfEngine>(length)), Sqrt24(Load(ToUnit<kOfEngine>(lengthSq))));
+    dest[0] = FromUnit<kOfEngine>(StoreFloat(Mul24(Load(ToUnit<kOfEngine>(source[0])), scale)));
+    dest[1] = FromUnit<kOfEngine>(StoreFloat(Mul24(scale, Operand(ToUnit<kOfEngine>(source[1]))))); // fmul m32
+    dest[2] = FromUnit<kOfEngine>(StoreFloat(Mul24(scale, Operand(ToUnit<kOfEngine>(source[2])))));
   }
 
+  template <bool kOfEngine = false>
   [[gnu::cold, gnu::noinline]] inline void ScaleVector(
     float* const dest,
     const float* const source,
     const float scaleValue
   ) noexcept
   {
-    const Ext scale = Load(scaleValue);
-    dest[0] = StoreFloat(Mul24(Load(source[0]), scale));
-    dest[1] = StoreFloat(Mul24(Load(source[1]), scale));
-    dest[2] = StoreFloat(Mul24(scale, Operand(source[2]))); // fmul m32
+    const Ext scale = Load(ToUnit<kOfEngine>(scaleValue));
+    dest[0] = FromUnit<kOfEngine>(StoreFloat(Mul24(Load(ToUnit<kOfEngine>(source[0])), scale)));
+    dest[1] = FromUnit<kOfEngine>(StoreFloat(Mul24(Load(ToUnit<kOfEngine>(source[1])), scale)));
+    dest[2] = FromUnit<kOfEngine>(StoreFloat(Mul24(scale, Operand(ToUnit<kOfEngine>(source[2]))))); // fmul m32
   }
 
+  template <bool kOfEngine = false>
   [[gnu::cold, gnu::noinline]] inline void ScaleVectorToLengthOf(
     float* const dest,
     const float* const source,
@@ -166,14 +172,14 @@ namespace fa::x87::exact
     const float sourceLengthSq
   ) noexcept
   {
-    const Ext t0 = Load(target[0]);
-    const Ext t1 = Load(target[1]);
-    const Ext t2 = Load(target[2]);
+    const Ext t0 = Load(ToUnit<kOfEngine>(target[0]));
+    const Ext t1 = Load(ToUnit<kOfEngine>(target[1]));
+    const Ext t2 = Load(ToUnit<kOfEngine>(target[2]));
     const Ext sum = Add24(Add24(Mul24(t0, t0), Mul24(t1, t1)), Mul24(t2, t2));
-    const Ext scale = Sqrt24(Div24(sum, Operand(sourceLengthSq)));
-    dest[0] = StoreFloat(Mul24(Load(source[0]), scale));
-    dest[1] = StoreFloat(Mul24(scale, Operand(source[1]))); // fmul m32
-    dest[2] = StoreFloat(Mul24(scale, Operand(source[2])));
+    const Ext scale = Sqrt24(Div24(sum, Operand(ToUnit<kOfEngine>(sourceLengthSq))));
+    dest[0] = FromUnit<kOfEngine>(StoreFloat(Mul24(Load(ToUnit<kOfEngine>(source[0])), scale)));
+    dest[1] = FromUnit<kOfEngine>(StoreFloat(Mul24(scale, Operand(ToUnit<kOfEngine>(source[1]))))); // fmul m32
+    dest[2] = FromUnit<kOfEngine>(StoreFloat(Mul24(scale, Operand(ToUnit<kOfEngine>(source[2])))));
   }
 
   [[nodiscard, gnu::cold, gnu::noinline]] inline float BoxRadiusOnAxis(
