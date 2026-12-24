@@ -452,6 +452,16 @@ namespace
   }
 
   bool wld_EarlyCommandLineSession = true;
+
+  // A game on one of our servers was started in this process; never in a build without server mode.
+  [[nodiscard]] bool ServerSessionStarted()
+  {
+#if SCFA_SERVER_MODE
+    return scfa::remote::ServerSessionStarted();
+#else
+    return false;
+#endif
+  }
   moho::TConVar<bool> gTConVar_wld_EarlyCommandLineSession(
     "wld_EarlyCommandLineSession",
     "Begin a /map (or /scenario) or /replay session, and its load, right after userInit.lua while the window, the "
@@ -1582,7 +1592,7 @@ void CScApp::Main()
   // median, a late game whose beat frames are long ran its display slower than the server sends, and fell behind.
   const bool realTimeClock = fixedFrameSeconds <= 0.0f && wld_FrameClock != 0 &&
     (moho::SIM_GetSessionPacing() != moho::ESimSessionPacing::Network || wld_FrameClockNetwork != 0 ||
-     scfa::remote::ServerSessionStarted());
+     ServerSessionStarted());
   if (moho::WLD_TakeFrameClockReset() && realTimeClock && wld_FrameClockOpening != 0) {
     framerates.Reset();
   }
@@ -1678,7 +1688,7 @@ void CScApp::Main()
   }
 
   if (minimizedNow) {
-    if (scfa::remote::ServerSessionStarted()) {
+    if (ServerSessionStarted()) {
       // Added in our engine implementation: a game that draws from a server's views takes them in this loop, so a
       // minimised one that waited for a window message took none: its server counted the player as gone after half
       // a minute, and a simulating program left the game. It keeps running, with nothing drawn.

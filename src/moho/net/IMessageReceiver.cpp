@@ -46,10 +46,21 @@ void CMessageDispatcher::PushReceiver(
 }
 
 /**
- * Finds and removes one range receiver linkage matching `(lower, upper, rec)`. `CMatchLobby::LaunchGame` inlines it
- * twice; both copies share this body's Message.cpp line-241 assert.
+ * Finds and removes one range receiver linkage matching `(lower, upper, rec)`, which must be there.
  */
 void CMessageDispatcher::RemoveReceiver(
+  const unsigned int lower,
+  const unsigned int upper,
+  IMessageReceiver* rec
+)
+{
+  if (!DropReceiver(lower, upper, rec)) {
+    scfa::HandleAssertFailure("invariant broken: Reached the supposably unreachable.", 241, __FILE__);
+  }
+}
+
+// Added in our engine implementation: the same for a linkage that may not be there; says whether it was.
+bool CMessageDispatcher::DropReceiver(
   const unsigned int lower,
   const unsigned int upper,
   IMessageReceiver* rec
@@ -58,11 +69,10 @@ void CMessageDispatcher::RemoveReceiver(
   for (SMsgReceiverLinkage* const linkage : mLinkages) {
     if (linkage->mLower == lower && linkage->mUpper == upper && linkage->mReceiver == rec) {
       RemoveLinkage(linkage);
-      return;
+      return true;
     }
   }
-
-  scfa::HandleAssertFailure("invariant broken: Reached the supposably unreachable.", 241, __FILE__);
+  return false;
 }
 
 /**

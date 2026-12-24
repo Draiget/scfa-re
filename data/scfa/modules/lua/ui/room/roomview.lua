@@ -727,6 +727,12 @@ function LobbyView:PaintSlot(row)
             local SimSpeed = import('/scfa/modules/lua/ui/lobby/simspeed.lua')
             local color = SimSpeedColor(measuring and 'muted' or SimSpeed.Severity(entry))
             Theme.SetText(p.cpuText, SimSpeed.Short(entry, measuring))
+            -- A game with carried players (lobby.lua): a carried PC's speed doesn't count for the game's, so the word
+            -- stands in its place. The tip says who carries whom.
+            if api.CarryPart and api.CarryPart(slot) == 'carried' then
+                Theme.SetText(p.cpuText, 'carried')
+                color = C.accent
+            end
             -- A long range ("-10..+0") in the narrow layout takes the whole column, without the bar.
             bar = p.cpuText.Width() + Scale(14) <= p.cpu.Width()
             Theme.SetColor(p.cpuText, color)
@@ -1257,8 +1263,11 @@ function LobbyView:SimSpeedTip(row, anchor)
     end
     local SimSpeed = import('/scfa/modules/lua/ui/lobby/simspeed.lua')
     local entry, measuring, all = api.SimSpeed(row.slot)
-    local text = SimSpeed.Tip(entry, all, measuring, row.player.OwnerID == api.LocalPlayerID() and not measuring and
-        'Click to measure this PC again (20 to 60 seconds, in the background).' or nil)
+    local click = row.player.OwnerID == api.LocalPlayerID() and not measuring and
+        'Click to measure this PC again (20 to 60 seconds, in the background).' or nil
+    -- With carried players: the player's part in the game first.
+    local part = api.CarryNote and api.CarryNote(row.slot) or nil
+    local text = SimSpeed.Tip(entry, all, measuring, part and click and (part .. '\n\n' .. click) or part or click)
     self.simTip = self.simTip or Theme.Tip(self.root, 380)
     self.simTipRow = row
     self.simTip:Say(text, C.text, anchor)

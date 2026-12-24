@@ -288,22 +288,6 @@ function Copy-Build([hashtable]$t, [string]$destDir, [string]$exeName) {
     catch { Write-Warning "$destServer not replaced (in use?): $($_.Exception.Message)" }
   }
 
-  # The simulating program of a game with carried players (docs/network/CARRIED_PLAYERS_LOBBY.md): x64 builds it by default.
-  # The game looks for it beside itself as headless_live_x64.exe; a build kept under another name (-Name) gets its
-  # own as <name>_headless_live.exe, which that game looks for first, so test builds don't replace each other's.
-  $live = Join-Path $src 'headless_live_x64.exe'
-  if ($t.Exe -eq 'main_x64' -and (Test-Path $live)) {
-    $liveName = if ($Name) { "${exeName}_headless_live" } else { 'headless_live_x64' }
-    $destLive = Join-Path $destDir "$liveName.exe"
-    try {
-      Copy-Item $live $destLive -Force
-      $livePdb = Join-Path $src 'headless_live_x64.pdb'
-      if (Test-Path $livePdb) { Copy-Item $livePdb (Join-Path $destDir "$liveName.pdb") -Force }
-      Write-Host "   -> $destLive" -ForegroundColor Green
-    }
-    catch { Write-Warning "$destLive not replaced (in use?): $($_.Exception.Message)" }
-  }
-
   # The DXC runtime the build staged next to the exe (named, so leftovers of older
   # builds in the same folder are not copied along).
   foreach ($dll in @('dxcompiler.dll', 'dxil.dll' | ForEach-Object { Get-Item (Join-Path $src $_) -ErrorAction SilentlyContinue })) {

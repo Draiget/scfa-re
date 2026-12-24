@@ -29,7 +29,7 @@ namespace moho
     std::uint32_t simSpeedPermille = 0; // game time per real time late in a game, 1000 = real time; 0: not measured
     std::uint32_t uploadKbps = 0;       // 0: not measured
     std::uint16_t port = 0;             // where its simulating program would serve the players it carries
-    bool canSimulate = false;           // it has the simulating program beside it
+    bool canSimulate = false;           // its game can start a simulating program
     bool relayed = false;               // its lobby links run through a relay: its address there isn't its PC's
     bool overLinks = false;             // its game can send and take a game's datagrams over its lobby links
 
