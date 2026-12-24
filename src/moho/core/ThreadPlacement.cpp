@@ -519,12 +519,16 @@ namespace moho
     PlaceCurrentThread(PlacementFor(role, index));
   }
 
-  void PlaceNetworkThread()
+  void PlaceNetworkThread() noexcept
   {
 #if SCFA_PLATFORM_POSIX // the one function every system is asked through
-    (void)platform::posix::SetThreadWork(platform::posix::ThreadWork::Frame);
+    const bool placed = platform::posix::SetThreadWork(platform::posix::ThreadWork::Frame);
 #else // Windows holds the frame and the simulation equal at normal priority
-    (void)::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+    const bool placed = ::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_NORMAL) != FALSE;
 #endif
+    static std::atomic<bool> sTold = false; // the reason is the system's rule for this process, so once says it all
+    if (!placed && !sTold.exchange(true)) {
+      scfa::Warnf("The system refused a network thread the class of the frame: packets may wait behind other work");
+    }
   }
 } // namespace moho

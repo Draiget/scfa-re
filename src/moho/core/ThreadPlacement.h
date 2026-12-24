@@ -71,8 +71,10 @@ namespace moho
    * client link's pump thread for libjuice's, libdatachannel's and that thread's
    * callbacks). The Windows UDP connector is not one of them: it keeps the
    * priority 2 it had before this placement, unchanged here.
+   *
+   * A refusal is one line in the log for the whole process, and the thread works on at the class it has.
    */
-  void PlaceNetworkThread();
+  void PlaceNetworkThread() noexcept;
 
   /**
    * Added in our engine implementation: `--cpus <list>` for a server sharing a machine, for example "8-15" or

@@ -26,7 +26,7 @@ struct platform::SLoader
 #else
   pid_t thread = ::gettid();
   int waiting = 0;
-  bool batch = false; // while lifted: the policy to give back
+  bool batch = false; // the batch policy is to be given back; stays after a refusal, for the next lift's end
 #endif
 };
 
@@ -87,8 +87,8 @@ platform::LoaderLift::LoaderLift(
 #if SCFA_PLATFORM_MACOS // quality-of-service overrides
   mLift = ::pthread_override_qos_class_start_np(mLoader->thread, ::qos_class_self(), 0);
 #else
-  if (mLoader->waiting++ == 0) {
-    mLoader->batch = ::sched_getscheduler(mLoader->thread) == SCHED_BATCH && SetPolicy(mLoader->thread, SCHED_OTHER);
+  if (mLoader->waiting++ == 0 && ::sched_getscheduler(mLoader->thread) == SCHED_BATCH) {
+    mLoader->batch = SetPolicy(mLoader->thread, SCHED_OTHER);
   }
 #endif
 }
@@ -104,8 +104,8 @@ platform::LoaderLift::~LoaderLift()
     return;
   }
   const std::lock_guard<std::mutex> guard(mLoader->lock);
-  if (!mLoader->ended && --mLoader->waiting == 0 && std::exchange(mLoader->batch, false)) {
-    (void)SetPolicy(mLoader->thread, SCHED_BATCH);
+  if (!mLoader->ended && --mLoader->waiting == 0 && mLoader->batch) {
+    mLoader->batch = !SetPolicy(mLoader->thread, SCHED_BATCH);
   }
 #endif
 }

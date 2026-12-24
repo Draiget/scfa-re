@@ -7,11 +7,17 @@
 
 #if SCFA_PLATFORM_POSIX
 
+#include <algorithm>
 #include <atomic>
+#include <cerrno>
 #include <chrono>
+#include <cstddef>
+#include <cstring>
 #include <fstream>
-#include <map>
 #include <functional>
+#include <iterator>
+#include <latch>
+#include <map>
 #include <memory>
 #include <string>
 #include <thread>
@@ -26,14 +32,19 @@
 #include <pthread.h>
 #include <pthread/qos.h>
 #else
+#include <linux/filter.h>
+#include <linux/seccomp.h>
 #include <sched.h>
+#include <sys/prctl.h>
 #include <sys/resource.h>
+#include <sys/syscall.h>
 #include <unistd.h>
 #endif
 
 #include "moho/core/ThreadPlacement.h"
 #include "platform/LoaderLift.h"
 #include "platform/posix/SystemPosix.h"
+#include "scfa/core/utils/Logging.h"
 
 namespace
 {
@@ -43,7 +54,7 @@ namespace
 #if SCFA_PLATFORM_MACOS // quality-of-service classes
     return static_cast<int>(::qos_class_self());
 #else
-    return ::sched_getscheduler(0) == SCHED_BATCH ? 0 : 1; // the batch policy never takes the processor from others
+    return ::sched_getscheduler(0) == SCHED_BATCH ? 0 : 1; // a batch thread that wakes pushes no running one aside
 #endif
   }
 
@@ -197,6 +208,181 @@ TEST(
     EXPECT_EQ(own(), std::pair(SCHED_BATCH, 0));
   }).join();
   const platform::LoaderLift nothing(ended); // its thread id may be another thread's by now
+}
+
+namespace
+{
+  /**
+   * Makes the system refuse the calling thread, for as long as it lives, every change of a scheduling policy. False
+   * only where an x86 system is emulated on another processor, as by Rosetta: it knows no filters.
+   */
+  bool RefusePolicies()
+  {
+    sock_filter program[] = {
+      BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(seccomp_data, nr)),
+      BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, __NR_sched_setscheduler, 0, 1),
+      BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ERRNO | EPERM),
+      BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW)
+    };
+    const sock_fprog filter{.len = static_cast<unsigned short>(std::size(program)), .filter = program};
+    EXPECT_EQ(::prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0), 0);
+    const bool refuses = ::prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, &filter) == 0;
+    EXPECT_TRUE(refuses || errno == EINVAL) << std::strerror(errno);
+    return refuses;
+  }
+
+  bool CanRefusePolicies()
+  {
+    bool can = false;
+    std::thread([&] {
+      can = RefusePolicies();
+    }).join();
+    return can;
+  }
+
+  /** A loader that sleeps on another thread until its end, as one that reads a file. */
+  class SleepingLoader
+  {
+  public:
+    SleepingLoader()
+      : mThread([this] {
+        EXPECT_TRUE(platform::posix::SetThreadWork(platform::posix::ThreadWork::Loader));
+        mId = platform::LoaderId::Current();
+        mThreadId = ::gettid();
+        mReady.count_down();
+        mEnd.wait();
+      })
+    {
+      mReady.wait();
+    }
+
+    ~SleepingLoader()
+    {
+      mEnd.count_down();
+      mThread.join();
+    }
+
+    SleepingLoader(const SleepingLoader&) = delete;
+    SleepingLoader& operator=(const SleepingLoader&) = delete;
+
+    [[nodiscard]] const platform::LoaderId& Id() const
+    {
+      return mId;
+    }
+
+    [[nodiscard]] int Policy() const
+    {
+      return ::sched_getscheduler(mThreadId);
+    }
+
+  private:
+    platform::LoaderId mId;
+    pid_t mThreadId = 0;
+    std::latch mReady{1};
+    std::latch mEnd{1};
+    std::thread mThread; // the last: it uses the rest
+  };
+} // namespace
+
+// Two threads wait at once, and one gives up by an exception: the other still has its lift, whoever came first.
+TEST(
+  ThreadWork,
+  ALoaderIsLiftedUntilTheLastOfTwoWaitingThreadsGoesOn
+)
+{
+  for (const bool firstLeavesFirst : {true, false}) {
+    const SleepingLoader loader;
+    ASSERT_EQ(loader.Policy(), SCHED_BATCH);
+    std::latch leave[2] = {std::latch(1), std::latch(1)};
+    std::latch lifted[2] = {std::latch(1), std::latch(1)};
+    const auto wait = [&](const int which) {
+      try {
+        const platform::LoaderLift lift(loader.Id());
+        lifted[which].count_down();
+        leave[which].wait();
+        throw which;
+      } catch (const int) { // the lift has ended by now
+      }
+    };
+    std::thread first(wait, 0);
+    lifted[0].wait();
+    EXPECT_EQ(loader.Policy(), SCHED_OTHER);
+    std::thread second(wait, 1);
+    lifted[1].wait();
+    leave[firstLeavesFirst ? 0 : 1].count_down();
+    (firstLeavesFirst ? first : second).join();
+    EXPECT_EQ(loader.Policy(), SCHED_OTHER);
+    leave[firstLeavesFirst ? 1 : 0].count_down();
+    (firstLeavesFirst ? second : first).join();
+    EXPECT_EQ(loader.Policy(), SCHED_BATCH);
+  }
+}
+
+// The system refuses the first waiting thread to give the policy back: the next one does it, or the loader would stay
+// the simulation's equal for the rest of the game.
+TEST(
+  ThreadWork,
+  APolicyThatCouldNotBeGivenBackIsGivenBackByTheNextLift
+)
+{
+  if (!CanRefusePolicies()) {
+    GTEST_SKIP() << "an emulated processor: the system can't be made to refuse";
+  }
+  const SleepingLoader loader;
+  std::thread([&] {
+    const platform::LoaderLift lift(loader.Id());
+    (void)RefusePolicies();
+  }).join();
+  EXPECT_EQ(loader.Policy(), SCHED_OTHER) << "the refusal was not planted";
+  {
+    const platform::LoaderLift lift(loader.Id());
+    EXPECT_EQ(loader.Policy(), SCHED_OTHER);
+  }
+  EXPECT_EQ(loader.Policy(), SCHED_BATCH);
+  // A lift that the system refuses leaves the loader as it was, at its end too.
+  std::thread([&] {
+    (void)RefusePolicies();
+    const platform::LoaderLift lift(loader.Id());
+    EXPECT_EQ(loader.Policy(), SCHED_BATCH);
+  }).join();
+  EXPECT_EQ(loader.Policy(), SCHED_BATCH);
+}
+
+// A refusal must show in a player's log, but not once for each thread that packets arrive on.
+TEST(
+  ThreadWork,
+  ARefusedNetworkThreadIsOneLineInTheLog
+)
+{
+  if (!CanRefusePolicies()) {
+    GTEST_SKIP() << "an emulated processor: the system can't be made to refuse";
+  }
+  static std::atomic<int> sTold = 0; // of the process, as the line is: the test may be repeated in it
+  struct Lines final : scfa::LogTarget
+  {
+    Lines()
+      : LogTarget(true)
+    {}
+
+    void OnMessage(
+      scfa::LogSeverity,
+      const fa::string& message,
+      const fa::vector<fa::string>&,
+      int
+    ) override
+    {
+      sTold += std::string(message.c_str()).contains("refused a network thread") ? 1 : 0;
+    }
+  } const lines;
+  for (int thread = 0; thread < 2; ++thread) {
+    (void)UrgencyAfter([] {
+      ASSERT_TRUE(platform::posix::SetThreadWork(platform::posix::ThreadWork::Loader));
+      (void)RefusePolicies();
+      moho::PlaceNetworkThread();
+      EXPECT_EQ(::sched_getscheduler(0), SCHED_BATCH) << "the refusal was not planted";
+    });
+  }
+  EXPECT_EQ(sTold, 1);
 }
 
 // `ps` and `pidof` find a program by its first thread's name.

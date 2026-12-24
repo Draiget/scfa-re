@@ -497,11 +497,16 @@ namespace moho
     void CompressThreadMain()
     {
       scfa::SetThreadName(0xFFFFFFFFu, "Replay compress");
+      // Lowered before it is published: a lift that came first would see an ordinary thread, do nothing, and leave the
+      // viewer's end waiting for a thread that lowers itself afterwards.
+      ::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
       {
         const std::lock_guard<std::mutex> lock(sCompressLock);
+        if (sCompressStop.load()) {
+          return; // the end came first and lifts nobody
+        }
         sCompressLoader = platform::LoaderId::Current();
       }
-      ::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
       Clock::time_point nextScan = Clock::now();
       std::unique_lock<std::mutex> lock(sCompressLock);
       while (!sCompressStop.load()) {
