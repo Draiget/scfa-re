@@ -178,6 +178,8 @@ namespace
       ['/lua/ui/help/tooltips-country.lua'] = { tooltip = countries },
       ['/lua/gamecolors.lua'] = { GameColors = { PlayerColors = { 'ff0000ff' } } },
       ['/lua/factions.lua'] = { Factions = {} },
+      -- No player here has a picture from FAF.
+      ['/scfa/modules/lua/ui/launcher/avatars.lua'] = { Width = 40, Height = 20, Of = function() end, Get = function() end },
     }
     function import(path) return modules[path] or {} end
     function Module(path, source)
@@ -388,7 +390,7 @@ namespace
       MoveOnto(first.cells[1].flag)
     )");
     EXPECT_EQ(Tips(), "Germany");
-    EXPECT_TRUE(Bool("return list.hoverRow == first and first.rowColor == Theme.Colors.raised"));
+    EXPECT_TRUE(Bool("return list.hoverRow == first and first.rowColor == Theme.HoverFill()"));
     EXPECT_EQ(Str("return hovered[table.getn(hovered)]"), "player1");
     Run("Click()");
     EXPECT_EQ(Str("return picked"), "player1");
@@ -507,7 +509,7 @@ namespace
     )");
     EXPECT_EQ(Tips(), "Germany");
     // The row stays lit, which also keeps the rows' order while the mouse is there (LobbyView:RowOrder).
-    EXPECT_TRUE(Bool("return rows[1].over and rows[1].fill == Theme.Colors.raised"));
+    EXPECT_TRUE(Bool("return rows[1].over and rows[1].fill == Theme.HoverOn(Theme.Colors.selected)"));
     Run("Click('Right')");
     EXPECT_EQ(Num("return menu"), 1.0);
     EXPECT_EQ(Tips(), "") << "the tip would lie over the menu";
