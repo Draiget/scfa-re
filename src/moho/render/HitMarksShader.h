@@ -294,6 +294,8 @@ float DeepIn(float away, float wobble, float strength)
 }
 
 #define SEAM 0.1 // of a radius: over this much two marks that meet pass the ground from one to the other
+#define JOIN 0.6 // of a radius: a mark that lies this much shallower at a point than the deepest takes no part there
+#define JOIN_FALL 3.5 // how fast a mark's part in a common hollow falls with how much shallower it lies
 
 // Half of what the lit ground under the mark is multiplied with (GpuBlend::MultiplyDouble).
 float4 MarkPS(MarkVertex input) : SV_Target
@@ -346,8 +348,12 @@ float4 MarkPS(MarkVertex input) : SV_Target
     const float wobble = Wobble(heading, radius, seed, pixels);
 
     // Craters dug into one another are one hollow: every point of the ground belongs to the mark it lies deepest in,
-    // and only that one draws it, so two bowls meet in a ridge, no rim runs through a bowl, and nothing is burnt twice.
+    // and only that one draws it, so no rim runs through a bowl and nothing is burnt twice. Each crater that reaches
+    // nearly as deep there takes part in a common depth, lower than any one's own, and in a common way outwards, so
+    // a group has one floor and one rim round it and not a bowl a crater.
     float mine = 1.0;
+    float parts = 1.0;
+    float2 theirWays = 0.0;
     const float deep = DeepIn(reached, wobble, input.mark.z);
     const uint listed = min((uint)input.listed.x, 12u);
     [loop]
@@ -356,16 +362,23 @@ float4 MarkPS(MarkVertex input) : SV_Target
         const float2 from = (ground.xz - other.at) / other.radius;
         const float apart = length(from);
         // the rim wobbles between 0.81 and 1.19 of the radius
-        if (DeepIn(apart, 0.8, other.strength) > deep + SEAM) {
+        if (DeepIn(apart, 0.8, other.strength) > deep + JOIN) {
             continue;
         }
-        const float theirs =
-            DeepIn(apart, Wobble(from / max(apart, 0.05), other.radius, other.seed, pixels), other.strength);
-        mine = min(mine, smoothstep(-SEAM, SEAM, theirs - deep));
+        const float2 theirHeading = from / max(apart, 0.05);
+        const float shallower =
+            DeepIn(apart, Wobble(theirHeading, other.radius, other.seed, pixels), other.strength) - deep;
+        mine = min(mine, smoothstep(-SEAM, SEAM, shallower));
+        const float part =
+            other.pit > 0.0 ? exp(-JOIN_FALL * shallower) * smoothstep(JOIN, 0.6 * JOIN, shallower) : 0.0;
+        parts += part;
+        theirWays += part * theirHeading;
     }
     if (mine < 0.004) {
         discard;
     }
+    // how much deeper the point lies in the common hollow than in this mark alone, in radii
+    const float joined = log(parts) / JOIN_FALL;
 
     // Depth: the eye's ray is followed from over the rim down into the bowl, so the far wall shows and the near rim
     // hides the floor behind it. Heights in radii over the ground at the pixel, taken as level.
@@ -377,12 +390,12 @@ float4 MarkPS(MarkVertex input) : SV_Target
         const float top = 0.09 * sunk;
         const float bottom = -0.42 * sunk;
         float above = top;
-        float gap = top - Late.z * CraterProfile(length(plain - slide * top) * wobble, pit);
+        float gap = top - Late.z * CraterProfile(max(length(plain - slide * top) * wobble - joined, 0.0), pit);
         [loop]
         for (int n = 1; n <= 10; ++n) {
             const float height = lerp(top, bottom, n * 0.1);
             const float2 at = plain - slide * height;
-            const float next = height - Late.z * CraterProfile(length(at) * wobble, pit);
+            const float next = height - Late.z * CraterProfile(max(length(at) * wobble - joined, 0.0), pit);
             if (next <= 0.0) {
                 // between the last point over the surface and this one under it
                 const float cut = gap / max(gap - next, 1.0e-5);
@@ -397,9 +410,11 @@ float4 MarkPS(MarkVertex input) : SV_Target
     const float away = length(local);
     const float2 outwards = local / max(away, 0.05);
     const float2 world = local * radius;
-    const float bent = away * wobble;
+    const float alone = away * wobble;
+    const float bent = max(alone - joined, 0.0);
     const float height = CraterProfile(bent, pit);
-    float2 slope = outwards * (wobble * CraterRise(bent, pit));
+    // craters that face each other across a point cancel: the floor between them is level
+    float2 slope = (outwards + theirWays) / parts * (wobble * CraterRise(bent, pit));
 
     // Broken earth in the bowl, on the rim and thrown past it in heaps, not in a ring; it is as rough close up as
     // from play height, since it reaches down to a few pixels at any distance.
@@ -439,14 +454,18 @@ float4 MarkPS(MarkVertex input) : SV_Target
     const float thrown =
         smoothstep(0.8, 1.0, bent) * smoothstep(1.15 + 0.7 * rays * rays, 1.0, bent + 0.12 * earth.x) * pit;
 
-    const float2 soot = Soot(world, away, outwards, input.mark.y, seed, earth, 1.0);
+    // in a common hollow the soot lies as in a crater's middle: a blot at each middle would show every crater again
+    const float2 soot =
+        Soot(world, away * saturate(1.0 - 4.0 * joined), outwards, input.mark.y, seed, earth, 1.0);
     const float sun = SunAt(pixel, ViewRect, Sun.w);
     // The rim's own shadow in the bowl on the sun's side: the way to the rim towards the sun against how far the rim
     // stands over this point.
     const float toSun = dot(local * wobble, Sun.xz / level);
-    const float toRim = sqrt(max(toSun * toSun + 1.0 - bent * bent, 0.0)) - toSun;
-    const float shadowed =
-        bent < 1.0 ? smoothstep(0.0, 0.22, 1.5 * (0.09 * pit - height) - toRim * Sun.y / level) : 0.0;
+    const float toRim = sqrt(max(toSun * toSun + 1.0 - alone * alone, 0.0)) - toSun;
+    // this mark's own rim: in a common hollow the rim on the sun's side may be another's, further off
+    const float shadowed = alone < 1.0
+        ? smoothstep(0.0, 0.22, 1.5 * (0.09 * pit - height) - toRim * Sun.y / level) * saturate(1.0 - 2.5 * joined)
+        : 0.0;
 
     // against flat ground, part of whose light comes from the sky
     const float3 normal = normalize(float3(-1.3 * slope.x, 1.0, -1.3 * slope.y));

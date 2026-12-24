@@ -17,7 +17,7 @@ on:
       - "cmake/ScfaTools.cmake"
       - "cmake/settings/tools.cmake"
       - "cmake/ScfaBuildInfo.cmake"
-      - "docs/SWITCHES.md"
+      - "docs/reference/SWITCHES.md"
       - "tests/CMakeLists.txt"
       - "cmake/ScfaLuaArchive.cmake"
       - "cmake/ScfaDataArchive.cmake"

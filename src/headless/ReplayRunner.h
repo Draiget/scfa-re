@@ -19,7 +19,7 @@ namespace moho
   class CWldSessionLoaderImpl;
 }
 
-// Added in our engine implementation, server mode (docs/SWITCHES.md, "headless"): the
+// Added in our engine implementation, server mode (docs/reference/SWITCHES.md, "headless"): the
 // headless replay runner. It plays one `.scfareplay` through the same sim, driver and
 // replay client the game uses, with no world session, window, render device or audio
 // engine.

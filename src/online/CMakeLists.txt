@@ -23,6 +23,7 @@ add_library(scfa_online STATIC
   PortMapping.cpp
   QrCode.cpp
   ReplayRelay.cpp
+  SimulatingProgram.cpp
   SteamLink.cpp
   "${PROJECT_SOURCE_DIR}/src/online/link/LinkWire.cpp"
   Url.cpp

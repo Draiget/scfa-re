@@ -16,7 +16,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # With fewer than so many of a hundred functions found, a profile is not used: the build then says so and goes without.
-# docs/SWITCHES.md, "A profile applies in every checkout".
+# docs/reference/SWITCHES.md, "A profile applies in every checkout".
 set(SCFA_PGO_FUNCTIONS_FOUND 50)
 
 # Sets <out> to TRUE when <file>, from the root of the checkout on, is one of the sources that are looked at. Its name

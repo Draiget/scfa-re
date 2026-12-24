@@ -2,10 +2,10 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-// Added in our engine implementation (issue #480): Griff Enhanced's scroll at the view's edges (docs/TOUCH_CONTROLS.md,
-// "Griff Enhanced"): a finger that draws a selection box or takes a waypoint along moves the map on at the edge, as
-// FAF's screen edge scroll does for a mouse on the window's edge pixel. When and how fast alone, for its tests
-// (tests/touch/GriffEdgeTests.cpp).
+// Added in our engine implementation (issue #480): Griff Enhanced's scroll at the view's edges
+// (docs/playing/TOUCH_CONTROLS.md, "Griff Enhanced"): a finger that draws a selection box or takes a waypoint along
+// moves the map on at the edge, as FAF's screen edge scroll does for a mouse on the window's edge pixel. When and how
+// fast alone, for its tests (tests/touch/GriffEdgeTests.cpp).
 
 #include <algorithm>
 #include <cstdint>

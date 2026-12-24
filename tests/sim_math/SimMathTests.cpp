@@ -4,7 +4,7 @@
 // of the simulation's parity-sensitive arithmetic.
 //
 // Every src/legacy/math/X87Math* helper, and the other places
-// docs/RETAIL_REPLAY_PARITY.md ("Where divergences came from") names - the box
+// docs/development/RETAIL_REPLAY_PARITY.md ("Where divergences came from") names - the box
 // separating-axis radius, vector lengths, the Gaussian's logarithm, sqrt
 // under 24-bit precision control, fistp rounding, the pathfinder's edge-cost
 // bucket, unsigned cell coordinates, the random stream - run on fixed edge

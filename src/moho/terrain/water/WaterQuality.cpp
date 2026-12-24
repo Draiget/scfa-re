@@ -27,7 +27,7 @@ namespace moho::water
     "(the default) takes the "
     "default of the graphics API (low on Direct3D 11, 12 and Vulkan). Direct3D 9 always draws the shipped water. "
     "Render only "
-    "(docs/WATER_SIMULATION.md).",
+    "(docs/graphics/WATER_SIMULATION.md).",
     &ren_WaterQuality
   );
 

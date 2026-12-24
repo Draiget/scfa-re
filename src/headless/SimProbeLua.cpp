@@ -26,6 +26,7 @@
 #include "moho/misc/CVirtualFileSystem.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/misc/StartupHelpers.h"
+#include "moho/net/NetConVars.h"
 #include "moho/sim/SimBeatTimes.h"
 #include "moho/sim/SimSpeedTrace.h"
 #include "scfa/core/utils/Logging.h"
@@ -639,11 +640,27 @@ namespace
     );
   }
 
+  /**
+   * Added in our engine implementation (issue #722): this PC's speed for a lobby with carried players, from its
+   * stored probe curve as the lobby's prediction uses it (the played games' correction applied); 0 without a curve.
+   */
+  [[nodiscard]] std::uint32_t MeasuredSpeedPermille()
+  {
+    scfa::headless::SProbeCurve curve;
+    if (!scfa::headless::PROBE_ParseCurve(StoredCurve(), curve)) {
+      return 0u;
+    }
+    return scfa::headless::SIMSPEED_PermilleAtHeaviestStep(
+      scfa::headless::SIMSPEED_Corrected(curve, StoredCorrection())
+    );
+  }
+
   struct SimProbeLuaFuncDefBootstrap
   {
     SimProbeLuaFuncDefBootstrap()
     {
       RegisterSimProbeBindings();
+      moho::net_CarryMeasuredSpeed = &MeasuredSpeedPermille;
     }
   };
 

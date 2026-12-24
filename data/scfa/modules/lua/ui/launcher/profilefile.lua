@@ -419,7 +419,7 @@ function Import(launcher, say, done)
 end
 
 -- ---------------------------------------------------------------------------------------------------------------------
--- The UI mods of a computer that shares with a phone (phonepage.lua, docs/PHONE_SHARE.md)
+-- The UI mods of a computer that shares with a phone (phonepage.lua, docs/playing/PHONE_SHARE.md)
 
 --- What the share gives of them: their list, as a file with nothing else in it, and their folders as the game mounts
 --- them (/mods/...): the engine knows where they are on this computer.

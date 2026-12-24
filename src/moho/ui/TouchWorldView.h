@@ -3,8 +3,8 @@
 #pragma once
 
 // Added in our engine implementation (issue #480): what the touch controls ask of the world view
-// (docs/TOUCH_CONTROLS.md), defined in CUIWorldViewEvents.cpp. Places are the window's pixels. What the last frame
-// saw holds on any thread; the rest looks at FAF's UI and runs on the main thread.
+// (docs/playing/TOUCH_CONTROLS.md), defined in CUIWorldViewEvents.cpp. Places are the window's pixels. What the last
+// frame saw holds on any thread; the rest looks at FAF's UI and runs on the main thread.
 
 namespace moho
 {
@@ -17,8 +17,8 @@ namespace moho
   [[nodiscard]] bool UI_WorldViewAt(float x, float y);
   // Whether a building's ghost waits now at this place over the world, where the pointer is with it.
   [[nodiscard]] bool UI_GhostWaitsAt(float x, float y);
-  // Where a finger's tap here clicks (docs/TOUCH_CONTROLS.md "Tap help"): the small control it meant, if one is within
-  // `reach`, at the pixel of it nearest to the tap; otherwise where it landed.
+  // Where a finger's tap here clicks (docs/playing/TOUCH_CONTROLS.md "Tap help"): the small control it meant, if one is
+  // within `reach`, at the pixel of it nearest to the tap; otherwise where it landed.
   [[nodiscard]] bool UI_TapTarget(float x, float y, float reach, float smallSide, float* targetX, float* targetY);
   // Gives up the drag of an order's waypoint, if one is under way: the order stays where it is.
   void UI_CancelCommandDrag();

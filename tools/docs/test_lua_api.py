@@ -269,5 +269,43 @@ class Details(unittest.TestCase):
         self.assertIn("| `Unit:Walk` |", lua_api.render_state(data, "sim"))
 
 
+class ReadFromTheCode(unittest.TestCase):
+    BODY = """
+  int NoteBody(lua_State* const L)
+  {
+    const std::string name = lua_isstring(L, 1) ? lua_tostring(L, 1) : "";
+    const int count = lua_isnumber(L, 2) ? static_cast<int>(lua_tonumber(L, 2)) : 0;
+    if (lua_type(L, 3) == LUA_TTABLE || lua_toboolean(L, 3)) {
+      return 0;
+    }
+    return 1;
+  }
+"""
+
+    def test_a_body_says_what_each_place_on_the_stack_is(self):
+        body = lua_api.body_of("int NoteBody(lua_State*);\n" + self.BODY, "NoteBody")
+        self.assertEqual(lua_api.read_types(body), {1: "string", 2: "number", 3: "table | boolean"})
+        self.assertIsNone(lua_api.body_of(self.BODY, "OtherBody"))
+        self.assertEqual(lua_api.read_types(None), {})
+
+    def test_an_added_function_gets_the_types_its_help_line_lacks(self):
+        entry = {
+            "state": "user",
+            "class": None,
+            "name": "Note",
+            "help": "bool Note(name, count: integer) - notes it.",
+            "function": "NoteBody",
+            "file": "a.cpp",
+            "reads": {1: "string", 2: "number"},
+        }
+        made = lua_api.build([entry], set(), {}, None)["functions"][0]
+        self.assertEqual([item.get("type") for item in made["arguments"]], ["string", "integer"])
+        method = dict(entry, **{"class": "Control", "reads": {2: "string"}})
+        made = lua_api.build([method], set(), {}, None)["functions"][0]
+        self.assertEqual(made["arguments"][0].get("type"), "string")
+        game = lua_api.build([entry], {lua_api.key(entry)}, {}, None)["functions"][0]
+        self.assertNotIn("type", game["arguments"][0])
+
+
 if __name__ == "__main__":
     unittest.main()

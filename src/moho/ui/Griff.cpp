@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// Added in our engine implementation (issue #480): Griff, the touch scheme (docs/TOUCH_CONTROLS.md "Griff",
+// Added in our engine implementation (issue #480): Griff, the touch scheme (docs/playing/TOUCH_CONTROLS.md "Griff",
 // TouchInput): what its gestures do in the game, and where the handle over the selection goes. FAF's Lua reports each
 // frame where the selection is on the screen (data/scfa/modules/lua/ui/griff/griff.lua); the handle goes beside it
 // where the map is free, and the touch layer reads it to draw it and to know a finger on it (GriffInput.h,

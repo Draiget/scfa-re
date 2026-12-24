@@ -158,6 +158,18 @@ namespace moho
   void DrawParticleBucket(SParticleRenderBucket& bucket, ParticleDrawPass pass);
 
   /**
+   * Added in our engine implementation: whether buckets are drawn gathered (`ren_ParticleBatch`).
+   */
+  [[nodiscard]] bool ParticleBatchActive();
+
+  /**
+   * Added in our engine implementation (`ren_ParticleBatch`): `PrepareParticleBucket`, for a bucket about to be drawn;
+   * `GatherParticleBucketsAhead` then writes the gathered runs of all of them at once, before their draws.
+   */
+  void PrepareParticleBucketAhead(SParticleRenderBucket& bucket, float frameValue);
+  void GatherParticleBucketsAhead();
+
+  /**
    * Added in our engine implementation: adds to `stats` the large quads of the prepared bucket's live particles at
    * `time` (tick plus the frame's fraction).
    */

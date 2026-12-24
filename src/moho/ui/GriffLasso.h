@@ -2,8 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-// Added in our engine implementation (issue #480): Griff Enhanced's lasso (docs/TOUCH_CONTROLS.md, "The rail"): a
-// selection box's drag that goes around units and back towards its start selects what its line goes around, not its
+// Added in our engine implementation (issue #480): Griff Enhanced's lasso (docs/playing/TOUCH_CONTROLS.md, "The rail"):
+// a selection box's drag that goes around units and back towards its start selects what its line goes around, not its
 // box. FAF's own dragger carries it (SelectionDragger2D), which collects, prunes and selects as for a box; here the
 // line's shape alone, for its tests (tests/touch/GriffLassoTests.cpp).
 

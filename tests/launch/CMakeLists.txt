@@ -89,6 +89,11 @@ endif()
 add_test(NAME launch COMMAND scfa_launch_tests ${_scfa_only})
 set_tests_properties(launch PROPERTIES LABELS "Launch")
 
+# `scfa ... with <pull requests>` with the real git on small repositories. It writes about 2 MB, into its own folder.
+add_test(NAME with_pull_requests COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/with-test"
+  -P "${CMAKE_CURRENT_LIST_DIR}/with.cmake")
+set_tests_properties(with_pull_requests PROPERTIES LABELS "Launch" SKIP_REGULAR_EXPRESSION "skipped: ")
+
 # The compiler cache with the real ccache and compiler. It writes a few MB, into its own folder.
 add_test(NAME compiler_cache COMMAND "${CMAKE_COMMAND}" "-DBUILD=${CMAKE_BINARY_DIR}"
   "-DWORK=${CMAKE_BINARY_DIR}/compiler-cache-test" -P "${CMAKE_CURRENT_LIST_DIR}/compiler-cache.cmake")
