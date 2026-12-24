@@ -31,6 +31,7 @@ namespace
     std::vector<VkFormat> passFormats;
     std::vector<VkAttachmentLoadOp> passLoads; // of each attachment in passFormats, and its stencil's
     std::vector<VkAttachmentLoadOp> passStencilLoads;
+    std::vector<VkAttachmentStoreOp> passStores;
     std::vector<VkClearValue> clears; // what the last pass begun came with
     std::vector<VkRenderPass> passesGone;
     std::vector<std::vector<VkImageView>> framebufferViews;
@@ -92,7 +93,8 @@ namespace
           const VkAttachmentDescription& attachment = info->pAttachments[index];
           gCalls.passLoads.push_back(attachment.loadOp);
           gCalls.passStencilLoads.push_back(attachment.stencilLoadOp);
-          EXPECT_EQ(attachment.storeOp, VK_ATTACHMENT_STORE_OP_STORE);
+          gCalls.passStores.push_back(attachment.storeOp);
+          EXPECT_EQ(attachment.stencilStoreOp, attachment.storeOp);
           EXPECT_EQ(attachment.initialLayout, attachment.finalLayout);
           gCalls.passFormats.push_back(attachment.format);
         }
@@ -181,7 +183,8 @@ namespace
     static void Draw(
       const VkImageView color,
       const VkImageView depth,
-      const VkAttachmentLoadOp load = VK_ATTACHMENT_LOAD_OP_LOAD
+      const VkAttachmentLoadOp load = VK_ATTACHMENT_LOAD_OP_LOAD,
+      const VkAttachmentStoreOp depthStore = VK_ATTACHMENT_STORE_OP_STORE
     )
     {
       VkRenderingAttachmentInfo attachments[3]{};
@@ -190,6 +193,7 @@ namespace
       attachments[0].clearValue.color.float32[1] = 0.5f;
       attachments[1].imageView = depth;
       attachments[1].loadOp = load;
+      attachments[1].storeOp = depthStore;
       attachments[1].clearValue.depthStencil = {1.0f, 7U};
       attachments[2] = attachments[1];
       attachments[2].loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
@@ -277,6 +281,11 @@ TEST_F(
   EXPECT_EQ(gCalls.clears[1].depthStencil.depth, 1.0f);
   // The framebuffer goes with every pass of its formats, and so does a pipeline.
   EXPECT_EQ(gCalls.framebufferViews.size(), 1U);
+
+  // The interface's passes keep the colour alone.
+  Draw(color, depth, VK_ATTACHMENT_LOAD_OP_CLEAR, VK_ATTACHMENT_STORE_OP_DONT_CARE);
+  constexpr VkAttachmentStoreOp kStore = VK_ATTACHMENT_STORE_OP_STORE;
+  EXPECT_EQ(gCalls.passStores, (std::vector{kStore, kStore, kStore, kStore, kStore, VK_ATTACHMENT_STORE_OP_DONT_CARE}));
 
   // A shadow map's pass has its depth's clear alone.
   Draw(VK_NULL_HANDLE, depth, VK_ATTACHMENT_LOAD_OP_CLEAR);

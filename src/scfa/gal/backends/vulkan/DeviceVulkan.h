@@ -420,8 +420,18 @@ namespace scfa::gal
     /** Whether the pass that is being recorded draws in `targets`. */
     [[nodiscard]] bool RendersTo(const PassTargets& targets) const noexcept;
     void EndRendering();
-    /** Begins a pass in the bound targets unless one goes on there; a new one begins with `clear`, when given. */
-    void BeginRendering(const vulkan::PassClear* clear = nullptr);
+    /**
+     * Begins a pass in the bound targets unless one goes on there; a new one begins with `clear`, when given.
+     * `writesDepth`: what comes next writes depth or stencil, which a pass that was begun without it doesn't store.
+     */
+    void BeginRendering(bool writesDepth, const vulkan::PassClear* clear = nullptr);
+    /** Puts an attachment into its layout, or orders its writes before those of the pass that comes. */
+    void PrepareAttachment(vulkan::TrackedImage* image, VkImageLayout layout);
+    /** Notes the clear of an image that a pass's area is all of; false where it can't be only noted. */
+    [[nodiscard]] static bool
+    NoteClear(vulkan::TrackedImage& image, const PassTargets& targets, const vulkan::PassClear& clear);
+    /** Writes a clear that was only noted into the image's memory, for a use other than a pass. */
+    void StoreClear(vulkan::TrackedImage& image);
     void Transition(vulkan::TrackedImage& image, VkImageLayout layout);
     /** To TRANSFER_DST for a copy into `image`, or a barrier after the transfer write that left it there. */
     void TransitionForTransferWrite(vulkan::TrackedImage& image);
@@ -612,6 +622,7 @@ namespace scfa::gal
 
     // Dynamic rendering: what the open rendering scope draws into.
     bool mRendering = false;
+    bool mPassDropsDepth = false; ///< the pass doesn't store its depth, which no draw of it has written
     VkImageView mRenderingColor = VK_NULL_HANDLE;
     VkImageView mRenderingDepth = VK_NULL_HANDLE;
     std::uint32_t mRenderingWidth = 0;

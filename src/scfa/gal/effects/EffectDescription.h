@@ -130,6 +130,12 @@ namespace scfa::gal::effects
 
   struct DepthStencilDesc
   {
+    /** Whether a draw with this state may change the depth or the stencil. */
+    [[nodiscard]] constexpr bool Writes() const noexcept
+    {
+      return (depthEnable && depthWrite) || stencilEnable;
+    }
+
     bool depthEnable = true;
     bool depthWrite = true;
     std::uint8_t depthFunc = 4; // LESS_EQUAL (the technique default pack)
