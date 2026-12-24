@@ -153,6 +153,9 @@ namespace scfa::online
         Failed(url.error());
         return false;
       }
+      if (mStop.load()) {
+        return false; // Stop came while the address was fetched; its Close can't end an Open after it
+      }
       if (!mSocket.Open(*url, {}, mSettings.userAgent)) {
         Failed("could not connect to the replay service");
         return false;
