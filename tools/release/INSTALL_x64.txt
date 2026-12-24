@@ -5,7 +5,6 @@ What is in this package
   main_x64.exe              the engine
   main_x64.pdb              debug symbols; optional, but crash reports are much more useful with them
   server_x64.exe            the game starts it to host a server game on this PC
-  headless_live_x64.exe     the game starts it to simulate a game with carried players
   dxcompiler.dll, dxil.dll  shader compiler for Direct3D 12 and Vulkan
   scfa-lua.nx2              fixes to FAF's interface Lua that FAF hasn't released yet; the engine
                             uses each file only while FAF's own file is the one it was made for
