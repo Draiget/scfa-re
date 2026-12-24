@@ -34,6 +34,7 @@
 #include "moho/net/INetConnector.h"
 #include "moho/net/MatchLobbyMsg.h"
 #include "moho/net/NetConVars.h"
+#include "moho/sim/CWldSession.h"
 #include "online/SimulatingProgram.h"
 #include "platform/EnvNames.h"
 #include "platform/PlatformDefines.h"
@@ -369,6 +370,7 @@ namespace
     Clock::time_point retryAt{};
     bool connecting = false;
     bool programEndSaid = false;
+    bool played = false; // the game began to load
     // Issue #720: the links' send limits as they were before a game over the lobby's links raised them.
     bool rateRaised = false;
     std::int32_t savedSendRate = 0;
@@ -744,6 +746,13 @@ moho::ESimulateStart moho::SIMULATE_Frame()
     return ESimulateStart::NotRequested;
   }
   case EStage::Joined:
+    // A session left open would give its connector to the next lobby of this process, which nobody could join.
+    // Only the world's teardown makes the frame action inactive again, also when the load was left or failed.
+    if (WLD_GetFrameAction() != EWldFrameAction::Inactive) {
+      state.played = true;
+    } else if (state.played) {
+      SERVERROOM_End();
+    }
     if (!scfa::remote::ServerSessionStarted()) {
       scfa::Logf("SIMULATE: the game's session ended; so does this PC's part in it.");
       sState.reset();

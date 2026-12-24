@@ -62,6 +62,7 @@ A simulating program says that it is ready for the first beat once its own game 
 
 - A simulating program ends (a crash, or its PC is too slow and the others put it out): its player and the players it carried go on through another simulating PC.
 - A simulating PC's game closes or crashes: its program ends with the game's process, and the other simulating PCs go on as when a player quits a P2P game.
+- A simulating PC's player leaves the game for the menu, also while it loads: that PC's part ends too, and the players it carried go on through another simulating PC after a short gap (`net_ServerFallbackSeconds`, 3 by default).
 - A simulating PC's game window is minimised or stops answering: its program goes on simulating, so the other players notice nothing. A minimised window keeps taking its views and is up to date when it is shown again.
 - A carried PC's game closes or stays silent for 30 seconds (`--live-carried-gone-seconds`): its army is ended, as a P2P player's is.
 
