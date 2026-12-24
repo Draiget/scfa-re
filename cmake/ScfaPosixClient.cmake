@@ -853,7 +853,7 @@ if(SCFA_PLATFORM_MACOS)
     "SCFA_TEST_BUILD_FOLDER=\"${CMAKE_CURRENT_BINARY_DIR}\"")
   target_link_libraries(scfa_mac_game_mode_tests PRIVATE
     scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main
-    "-framework CoreFoundation")
+    "$<LINK_LIBRARY:FRAMEWORK,CoreFoundation>")
   add_dependencies(scfa_mac_game_mode_tests scfa_client) # the tests read the built bundle
   set_target_properties(scfa_mac_game_mode_tests PROPERTIES FOLDER "Tests/Shell")
   add_test(NAME mac_game_mode COMMAND scfa_mac_game_mode_tests)
