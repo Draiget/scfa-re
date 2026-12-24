@@ -367,6 +367,8 @@ set(SCFA_ENGINE_SOURCES
   moho/terrain/TerrainDynamicTextureHelpers.cpp
   moho/terrain/TerrainFactory.cpp
   moho/terrain/TerrainShaderVars.cpp
+  moho/terrain/TerrainStrataPatch.cpp
+  moho/terrain/TerrainStrataSkip.cpp
   moho/terrain/TerrainTessellation.cpp
   moho/terrain/water/CWaterShaderProperties.cpp
   moho/terrain/water/HighFidelityWater.cpp

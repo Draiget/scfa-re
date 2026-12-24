@@ -436,7 +436,8 @@ namespace
     NothingSkipsAJobOrAStep
   )
   {
-    EXPECT_EQ(Workflow().Keys(), (Keys{"name", "on", "permissions", "concurrency", "jobs"}));
+    EXPECT_EQ(Workflow().Keys(), (Keys{"name", "on", "permissions", "concurrency", "cache-mode", "jobs"}));
+    EXPECT_EQ(Workflow()["cache-mode"].value, "read"); // a refused save keeps no step from running or from failing
     const Node& jobs = Workflow()["jobs"];
     EXPECT_EQ(jobs.Keys(), (Keys{"build", "compare"}));
     EXPECT_EQ(jobs["build"].Keys(), (Keys{"if", "runs-on", "env", "outputs", "steps"}));

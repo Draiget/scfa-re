@@ -4,6 +4,7 @@
 include("${SCFA_ROOT}/cmake/ScfaDelete.cmake")
 include("${SCFA_ROOT}/cmake/ScfaLock.cmake")
 include("${SCFA_ROOT}/cmake/ScfaLongLists.cmake")
+include("${SCFA_ROOT}/cmake/ScfaTools.cmake")
 include("${SCFA_ROOT}/cmake/launch/failures.cmake")
 include("${SCFA_ROOT}/cmake/launch/parts.cmake")
 include("${SCFA_ROOT}/cmake/launch/profiles.cmake")
@@ -298,6 +299,15 @@ endfunction()
 
 # The same for a program that writes much; <log> as for scfa_try_logged.
 function(scfa_run_logged hint log)
+  if(ARGV2 STREQUAL "python3" AND NOT SCFA_DRY_RUN) # an older one fails somewhere in the script, and does not say why
+    scfa_program(python3 python)
+    scfa_install_command(python install)
+    scfa_python_lacks(lacks "${python}" "${install}")
+    if(lacks)
+      message("This needs ${lacks}")
+      scfa_exit(1)
+    endif()
+  endif()
   scfa_try_logged(status "${log}" "" ${ARGN})
   if(NOT status EQUAL 0)
     scfa_failed("${status}" "${hint}" ${ARGN})

@@ -49,6 +49,7 @@ concurrency:
   group: linux-client-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+cache-mode: read
 jobs:
   build-and-test:
     if: github.repository == 'Draiget/scfa-re'

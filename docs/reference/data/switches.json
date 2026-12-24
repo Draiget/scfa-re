@@ -4136,6 +4136,19 @@
   },
   {
    "names": [
+    "ren_TerrainStrataSkip"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live (rebuilds terrain.fx)",
+   "text": "Direct3D 12 and Vulkan: the ground's normal and colour shaders read a texture layer only in the 2 x 2 pixel blocks where the map's masks show it; the picture is the same. As shipped they read all of the map's layers (four or eight over the lowest) at every pixel, and most ground shows one to three. At 3840x2130 on a TITAN RTX (Seton's Clutch) the two passes together took about 0.4 ms less of the card's time a frame with `ren_TerrainTessellation` 1 (normals 0.89-0.92 -> 0.65 ms, colour 1.04-1.15 -> 0.91-0.99 ms, lowest reports of two runs) and about 0.5 ms less with 0; on a GTX 1060 at 1920x1080 0.3 ms less with 0 and nothing measurable with 1. 0: every layer is read at every pixel, as shipped. 2 checks 1: a skipped layer gets a glaring value, so it would show if it were blended in anywhere. A layer of a changed terrain.fx whose use the patch can't follow is read as before. The log says what was patched: `Terrain layers: terrain patched, 19 shaders read 158 layer values only where their masks show them`. Not with `SCFA_NO_RENDER_ADDITIONS=1`",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
     "ren_DynLightsWaterLevels"
    ],
    "kind": "console variable",
@@ -10623,6 +10636,18 @@
   },
   {
    "names": [
+    "--host-maps <dir>"
+   ],
+   "kind": "start-up flag",
+   "area": "Server program",
+   "section": "server",
+   "default": "off",
+   "startup": "",
+   "applies": "",
+   "text": "With `--lobby-seconds`, in a player-hosted lobby (`MatchLobbyControl = \"player\"`): the lobby's host may change the map, and the game starts on the one it launches with. The server has to have the map: one its `/init` file mounted, or one that came into `<dir>`, the folder of the host's maps, since the server started (downloaded or generated), which it mounts then. It has to be a skirmish map with a start spot for each slot somebody is in and for `MatchRules.MinPlayers` players. The host's lobby is told at once when it picks a map that can't be played, and a launch with it is refused with the same reason. It is told too when more players are in the lobby than the map has start spots: only those in a slot at the launch play. A start without the host's launch (`--start-when-ready`, a force start, the lobby's time running out) gives the players who are in the picked map's first start spots. When they are more than it has, the game goes back to the match file's map. \"On my PC\" in the launcher starts its server with this switch. Without it, with `--restore` or in an organiser's lobby the match file's map stays"
+  },
+  {
+   "names": [
     "--start-when-ready <seconds>"
    ],
    "kind": "start-up flag",
@@ -10631,7 +10656,7 @@
    "default": "0 (off)",
    "startup": "",
    "applies": "",
-   "text": "With `--lobby-seconds`: once every human player of the match other than the lobby's host is in the lobby and ready (FAF's lobby gives its host no Ready: the host launches), a countdown of this many seconds starts, and at its end the match starts as the operator's force start does (the match file's launch); a player standing down or leaving before then stops it. The control API's `status` carries `start_when_ready_seconds` and, while counting, `countdown_seconds`; its events are `countdown` (`seconds`), `countdown_cancelled` (`reason`) and `launched` with `by` `ready`. The match file's `MatchRules.StartWhenReadySeconds` sets it too; the flag wins. The players' own lobby screens don't show the countdown yet"
+   "text": "With `--lobby-seconds`: once every human player of the match other than the lobby's host is in the lobby and ready (FAF's lobby gives its host no Ready: the host launches), a countdown of this many seconds starts, and at its end the match starts as the operator's force start does (on the match file's options, and on the map the host picked where `--host-maps` lets it); a player standing down or leaving before then stops it. The control API's `status` carries `start_when_ready_seconds` and, while counting, `countdown_seconds`; its events are `countdown` (`seconds`), `countdown_cancelled` (`reason`) and `launched` with `by` `ready`. The match file's `MatchRules.StartWhenReadySeconds` sets it too; the flag wins. The players' own lobby screens don't show the countdown yet"
   },
   {
    "names": [

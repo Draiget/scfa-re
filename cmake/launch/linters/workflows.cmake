@@ -9,11 +9,13 @@ scfa_lint_archive(actionlint
   macos-arm64 actionlint_<release>_darwin_arm64.tar.gz
   windows-arm64 actionlint_<release>_windows_arm64.zip
   windows-x64 actionlint_<release>_windows_amd64.zip)
-# actionlint 1.7 does not know GitHub's `uses: $/<path>` yet, the action of the workflow's own commit.
+# actionlint does not know two things of GitHub yet: `uses: $/<path>`, the action of the workflow's own commit, and
+# `cache-mode`. Both are ignored by their error, nothing else.
 scfa_lint_check(actionlint
   FINDING "^([^:]+):([0-9]+):[0-9]+: (.*)$"
   COMMAND <actionlint>/actionlint -oneline -no-color -shellcheck <programs>/bin/shellcheck -pyflakes=
-    -ignore "specifying.action..[$]/[.]github/actions/")
+    -ignore "specifying.action..[$]/[.]github/actions/"
+    -ignore "unexpected key \"cache-mode\" for \"(workflow|job)\" section")
 scfa_lint_check(zizmor
   FINDING "^::[a-z]+ file=([^,]+),line=([0-9]+),title=(.*)$"
   COMMAND <programs>/bin/zizmor --offline --persona auditor --config .github/zizmor.yml --no-progress --quiet

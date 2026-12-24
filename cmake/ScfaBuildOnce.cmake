@@ -22,6 +22,8 @@
 # of the INPUTS or a file in a submodule there changes. It says whether it made the files or took them, and leaves in FOLDER:
 #   recipe.cmake   the call
 #   key.txt        the text under the digest. Two builds that should share but do not differ here
+#   files.txt      the size and the name of each file in result/. When one is gone or has another size at a later build,
+#                  lost.txt gets its name and the step runs again
 #   log.txt        what the commands printed, if they ran
 #   work/          where they ran, if they failed
 # Guard: https://github.com/Draiget/scfa-re/blob/master/tests/launch/SharedCacheRules.cpp
@@ -44,6 +46,21 @@ function(scfa_submodule_state out target dir folder)
     BYPRODUCTS "${state}"
     COMMENT "Looking for edits in ${name}" VERBATIM)
   set(${out} "${state}" PARENT_SCOPE)
+endfunction()
+
+# Sets <out> to the file that changes when one of the files is gone that the build put into the folders <part>... of
+# <folder>, and <out>_list to the command that notes them once they are there. The step that makes them depends on the
+# file: it says nothing of them itself, as Ninja knows only those that the build names. A target of each build,
+# <target>_lost_files, looks.
+function(scfa_lost_files out target folder)
+  set(script "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/ScfaLostFiles.cmake")
+  add_custom_target(${target}_lost_files
+    COMMAND "${CMAKE_COMMAND}" "-DFOLDER=${folder}" -P "${script}"
+    BYPRODUCTS "${folder}/lost.txt"
+    COMMENT "Looking for lost files in ${folder}" VERBATIM)
+  list(JOIN ARGN "," parts)
+  set(${out}_list "${CMAKE_COMMAND}" "-DFOLDER=${folder}" "-DPARTS=${parts}" -DLIST=ON -P "${script}" PARENT_SCOPE)
+  set(${out} "${folder}/lost.txt" PARENT_SCOPE)
 endfunction()
 
 function(scfa_build_once target)
@@ -85,11 +102,14 @@ function(scfa_build_once target)
     endif()
   endforeach()
 
+  scfa_lost_files(lost ${target} "${FOLDER}" result)
+
   list(TRANSFORM FILES PREPEND "${FOLDER}/result/")
   add_custom_command(OUTPUT ${FILES}
     COMMAND "${CMAKE_COMMAND}" "-DRECIPE=${FOLDER}/recipe.cmake" "-DBUILD=${CMAKE_BINARY_DIR}"
       "-DDEPENDENCIES=${SCFA_DEPENDENCIES_DIR}" "-DSCFA_CACHE_DIR=${SCFA_CACHE_DIR}" -P "${step}"
-    DEPENDS ${watched}
+    COMMAND ${lost_list}
+    DEPENDS ${watched} "${lost}"
     # Ninja shows what a step prints only when it has ended, so a wait has to be told before.
     COMMENT "${TITLE} (made once: waits while another build makes it)"
     VERBATIM)
