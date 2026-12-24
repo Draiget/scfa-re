@@ -49,6 +49,20 @@ namespace moho
 
   ParticleEffectPatchResult PatchParticleEffect(std::string& source);
 
+  // Four particles to an instance (`ren_ParticleFours`): for every technique with WorldVS or WorldVSAlign, a
+  // `<name>_X4` twin whose vertex shader reads four particles at once (vertex format 25) and draws the one its corner
+  // names. The low-resolution twins get none: their passes draw buffer by buffer. Goes on top of the patch above or on
+  // the original text; returns the number of twins, 0 with the text untouched when it lacks either shader or they take
+  // other parameters than FAF's. A technique with several passes or another vertex shader gets none.
+  int AddParticleFours(std::string& source);
+
+  // The lifetime of what fills a run up to a multiple of four: `WorldVSFour` draws nothing for it.
+  inline constexpr float kNoParticleLifetime = -2.0e30F;
+
+  // Whether the effect that is loaded now has those twins (as ParticleEffectPatched below).
+  void SetParticleFoursReady(bool ready) noexcept;
+  [[nodiscard]] bool ParticleFoursReady() noexcept;
+
   // True when the environment variable SCFA_NO_RENDER_ADDITIONS is 1: the same kill switch as RenderAdditionsDisabled()
   // in WRenViewport.cpp (which is private to that file).
   [[nodiscard]] bool ParticleAdditionsDisabled() noexcept;

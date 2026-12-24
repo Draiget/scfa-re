@@ -19,6 +19,7 @@
 
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/backends/common/BackendErrors.h"
+#include "scfa/gal/backends/d3d11/D3D11VertexLayouts.h"
 #include "scfa/gal/DeviceContext.hpp"
 #include "scfa/gal/DrawStatistics.h"
 #include "scfa/gal/effects/EffectRuntime.h"
@@ -454,9 +455,13 @@ namespace scfa::gal
     // Gathered particle buckets on discrete cards, and on phones and tablets: a frame with new particles ends the
     // render pass for their upload, which a tile-based GPU pays for with a store and a reload of its targets, but the
     // draws from each pooled buffer cost it far more (measured on a Mali-G77). Integrated cards of computers weren't
-    // measured.
+    // measured. Four particles to an instance (ren_ParticleFours) are for the tile GPUs alone, whose price for each
+    // instance they save, and only for those that read that format's 25 vertex inputs: Vulkan promises 16.
 #if SCFA_PLATFORM_ANDROID // no phone's or tablet's card is a discrete one
-    constexpr std::uint32_t particleBatch = kGpuPathParticleBatch;
+    constexpr std::uint32_t kFourParticlesFormat = 25U;
+    const bool fours =
+      vulkan::VertexInputsFit(mProperties.limits, d3d11::VertexLayoutElements(kFourParticlesFormat).size());
+    const std::uint32_t particleBatch = kGpuPathParticleBatch | (fours ? kGpuPathParticleFours : 0U);
 #else
     const std::uint32_t particleBatch =
       mProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU ? kGpuPathParticleBatch : 0U;

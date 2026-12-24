@@ -6284,6 +6284,19 @@
   },
   {
    "names": [
+    "ren_ParticleFours"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "−1 (auto: on with Vulkan on Android)",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The gathered particles (`ren_ParticleBatch`) drawn with four of them to an instance instead of one: the same particles in the same order, 0 pixels different. A tile-based GPU shades vertices in groups of sixteen and starts a new group with each instance, so one quad to an instance leaves twelve of the sixteen idle. On a Mali-G77 with 600 units on the move and their dust a frame takes 28.2 ms instead of 35.2; the effects alone cost 7.4 ms instead of 13.6. With 160 units firing it is 21.4 ms instead of 24.0. A desktop card gains nothing: 93,000 particles take a Radeon RX 9070 XT 0.20 ms either way. particle.fx gets a second technique for each of its 53 that draw particles, built with it where the switch is on; turning it on in a game builds the effect anew. A mod's particle.fx whose vertex shaders take other parameters than FAF's gets none, and its particles are drawn one to an instance. The automatic setting leaves it off on a card that reads fewer than 25 vertex inputs, as Vulkan promises only 16. 1 turns it on with Direct3D 11, 12 and Vulkan anywhere, without that check, 0 off",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
     "ren_ParticleLowRes"
    ],
    "kind": "console variable",
