@@ -612,13 +612,15 @@ function Build(launcher, page)
         local difficulty = Prefs.GetFromCurrentProfile('LobbyOpt_Difficulty') or 3
         for _, button in self.difficultyButtons do
             local lit = difficulty == button.key
-            button:SetColors(lit and Theme.WithAlpha(C.accent, 0.22) or (button.over and C.raised or C.field),
+            local rest = button.over and Theme.HoverOn(C.field) or C.field
+            button:SetColors(lit and Theme.WithAlpha(C.accent, 0.22) or rest,
                 lit and C.accent or (button.over and C.lineStrong or C.line))
             Theme.SetColor(button.text, lit and C.text or C.muted)
         end
         for _, button in self.countButtons do
             local lit = self.playersShown == button.count
-            button:SetColors(lit and Theme.WithAlpha(C.accent, 0.22) or (button.over and C.raised or C.field),
+            local rest = button.over and Theme.HoverOn(C.field) or C.field
+            button:SetColors(lit and Theme.WithAlpha(C.accent, 0.22) or rest,
                 lit and C.accent or (button.over and C.lineStrong or C.line))
             Theme.SetColor(button.text, lit and C.text or C.muted)
         end

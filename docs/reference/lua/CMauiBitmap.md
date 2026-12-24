@@ -7,7 +7,7 @@
 ## CMauiBitmap:SetBars
 
 ```lua
-CMauiBitmap:SetBars( bars )
+CMauiBitmap:SetBars( table | nil bars )
 ```
 
 *Interface · since next release · [source](../../../src/moho/ui/CMauiBitmap.cpp)*
@@ -16,12 +16,12 @@ Filled rectangles drawn as GPU shapes where the GPU can, five values each: left,
 
 **Arguments**
 
-1. **bars** (or nil)
+1. `table | nil` **bars**: a flat list with five values for each bar: left, top, width, height and a colour string; nil removes the bars
 
 ## CMauiBitmap:SetPicture
 
 ```lua
-bool CMauiBitmap:SetPicture( name, [color], [strokeScale] )
+boolean CMauiBitmap:SetPicture( string | nil name, [string color], [number strokeScale] )
 ```
 
 *Interface · since next release · [source](../../../src/moho/ui/CMauiBitmap.cpp)*
@@ -30,18 +30,34 @@ A picture of the interface's vector pack drawn by the GPU in place of the textur
 
 **Arguments**
 
-1. **name** (or nil)
-2. **color** (optional)
-3. **strokeScale** (optional)
+1. `string | nil` **name**: the picture's name in the interface's vector pack; nil goes back to the texture
+2. `string` **color** (optional): the colour the picture's `currentColor` parts are drawn in
+3. `number` **strokeScale** (optional): how many times as wide the strokes are drawn, above 0 and at most 8
 
 **Returns**
 
-1. `bool`
+1. `boolean`: false when the picture can't be drawn (no pack, no such picture, no GPU path): the bitmap keeps its texture
+
+**Example**
+
+```lua
+local icon = Bitmap(parent)
+if not icon:SetPicture('close', 'ffe6edf3') then
+    icon:SetTexture(UIUtil.UIFile('/widgets/close.dds'))
+end
+```
 
 ## CMauiBitmap:SetPlot
 
 ```lua
-CMauiBitmap:SetPlot( values, top, lineColor, lineWidth, [fillColor], [slots] )
+CMauiBitmap:SetPlot(
+    table | nil values,
+    number top,
+    string lineColor,
+    number lineWidth,
+    [string fillColor],
+    [number slots]
+)
 ```
 
 *Interface · since next release · [source](../../../src/moho/ui/CMauiBitmap.cpp)*
@@ -50,17 +66,24 @@ A line graph across the bitmap drawn as GPU shapes where the GPU can: values spr
 
 **Arguments**
 
-1. **values** (or nil)
-2. **top**
-3. **lineColor**
-4. **lineWidth**
-5. **fillColor** (optional)
-6. **slots** (optional)
+1. `table | nil` **values**: the graph's values, spread evenly across the bitmap; nil removes the graph
+2. `number` **top**: the value drawn at the bitmap's top edge
+3. `string` **lineColor**: the line's colour
+4. `number` **lineWidth**: the line's width in design units
+5. `string` **fillColor** (optional): the colour under the line
+6. `number` **slots** (optional): how many places the width is divided into; the last value sits at the right edge
+
+**Example**
+
+```lua
+local graph = Bitmap(panel)
+graph:SetPlot({ 12, 18, 9, 30, 22 }, 40, 'ff8fd3ff', 1.5, '408fd3ff', 60)
+```
 
 ## CMauiBitmap:SetShapes
 
 ```lua
-CMauiBitmap:SetShapes( layers, [scale] )
+CMauiBitmap:SetShapes( table | nil layers, [number scale] )
 ```
 
 *Interface · since next release · [source](../../../src/moho/ui/CMauiBitmap.cpp)*
@@ -69,5 +92,5 @@ Vector layers drawn in place of the texture where the GPU can, each { kind = 'bo
 
 **Arguments**
 
-1. **layers** (or nil)
-2. **scale** (optional)
+1. `table | nil` **layers**: a list of layers, each a table with `kind` (`'box'`, `'line'` or `'circle'`) and the fields the description names; nil goes back to the texture
+2. `number` **scale** (optional): by which every length of the layers is multiplied

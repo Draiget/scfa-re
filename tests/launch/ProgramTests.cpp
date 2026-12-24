@@ -1317,6 +1317,26 @@ TEST(
   EXPECT_EQ(of("the build of another command"), "  \"\"\n");
 }
 
+// It ended well without a word, as if it had looked at something. The list of files that are not clean is looked at in
+// any case: it can name a script that this change deletes.
+TEST(
+  Programs,
+  ScriptsSaysWhenNoneIsChanged
+)
+{
+  EXPECT_EQ(
+    Case("scripts"),
+    "No changed script, workflow or Python file to look at. Every one: scfa test dev scripts --all\n"
+    "looks at files:\nlooks at files:ALL\n"
+  );
+  EXPECT_EQ(Case("scripts -DKINDS=python"), "looks at files:\nlooks at files:ALL\n");
+  EXPECT_EQ(
+    Case("scripts -DKINDS=list"),
+    "Only the list of files that are not clean yet is changed: that no file is new in it\nlooks at files:\n"
+    "looks at files:ALL\n"
+  );
+}
+
 // Nobody can read tmp/logs while a workflow runs: its own log says how far a step is, and what runs when nothing moves
 // on.
 TEST(
