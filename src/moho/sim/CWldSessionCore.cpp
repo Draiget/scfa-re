@@ -370,23 +370,25 @@ namespace moho
       ren_Viewport->mMapImager.ClearBorder();
     }
 
-    // The very first thing the session unwinds is its army-mirror table. Every
-    // populated slot is deleted - `~UserArmy` followed by `operator delete` -
-    // and every slot is then blanked, occupied or not.
+    // Added in our engine implementation: what is left goes with the session, while the armies and the blueprints it
+    // points at are live. After a lockstep game that is little, as the sim's last sync has deleted what the sim had:
+    // the orphans, and the planned factories (`ui_FactoryPreOrders`), which no sim knows. A server game has no sim here
+    // to send that sync, and a sim that failed sends none, so there it is everything. An entity that outlived them kept
+    // its mesh in the renderer's cache under a freed blueprint's address, so the next game's blueprint at that address
+    // was drawn with that mesh; and on a map of the same size the entity itself was still drawn.
+    mSelection.Clear(); // a dying unit hands its selection on, and the interface that would hear of it is gone
+    if (!mEntities.empty()) {
+      scfa::Logf("Session: %zu entities the sim never deleted went with it", mEntities.size());
+    }
+    DeleteEntitiesAndOrders();
+
+    // Then the army-mirror table: every populated slot is deleted - `~UserArmy` followed by `operator delete` -
+    // and every slot is blanked, occupied or not.
     for (std::size_t armyIndex = 0; armyIndex < userArmies.size(); ++armyIndex) {
       if (UserArmy* const army = userArmies[armyIndex]; army != nullptr) {
         delete army;
       }
       userArmies[armyIndex] = nullptr;
-    }
-
-    // Orphan entities still own render instances. Advance before deletion
-    // because the entity destructor removes its weak registration. These
-    // instances must die while their blueprints are live.
-    for (auto orphan = mOrphans.begin(); orphan != mOrphans.end();) {
-      UserEntity* const entity = *orphan;
-      ++orphan;
-      delete entity;
     }
 
     mSimResources.reset();
@@ -1425,6 +1427,24 @@ namespace moho
   }
 #endif
 
+  void CWldSession::DeleteEntitiesAndOrders()
+  {
+    while (!mEntities.empty()) {
+      UserEntity* const entity = mEntities.begin()->second;
+      RemoveEntity(entity);
+      delete entity;
+    }
+    // The cursor steps on before each delete, as the entity's destructor takes it out of the set.
+    for (auto orphan = mOrphans.begin(); orphan != mOrphans.end();) {
+      UserEntity* const entity = *orphan;
+      ++orphan;
+      delete entity;
+    }
+    while (!mCommandManager->mCommands.empty()) {
+      delete mCommandManager->mCommands.begin()->second;
+    }
+  }
+
   /**
    * Added in our engine implementation (replay timeline): drops everything the last sim
    * published, just before the opening sync of the sim that replaces it.
@@ -1447,19 +1467,7 @@ namespace moho
     sWorldParticles.ClearRenderBuckets();
     gFormationPreviews.clear();
 
-    while (!mEntities.empty()) {
-      UserEntity* const entity = mEntities.begin()->second;
-      RemoveEntity(entity);
-      delete entity;
-    }
-    for (auto orphan = mOrphans.begin(); orphan != mOrphans.end();) {
-      UserEntity* const entity = *orphan;
-      ++orphan;
-      delete entity;
-    }
-    while (!mCommandManager->mCommands.empty()) {
-      delete mCommandManager->mCommands.begin()->second;
-    }
+    DeleteEntitiesAndOrders();
     for (std::size_t armyIndex = 0; armyIndex < userArmies.size(); ++armyIndex) {
       delete userArmies[armyIndex];
       userArmies[armyIndex] = nullptr;
@@ -1573,6 +1581,9 @@ namespace moho
     }
 
     TickBeatUnits(beat);
+
+    // Added in our engine implementation (`ui_QueueOverDying`): building orders whose place is free now.
+    UserUnit::SendHeldOrders(*this, UI_DraggedCommandId());
 
     // Added in our engine implementation (`ui_FactoryPreOrders`): after the units' ticks
     // noted the new ones.

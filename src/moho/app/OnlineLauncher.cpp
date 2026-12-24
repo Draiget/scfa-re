@@ -33,6 +33,7 @@
 #include "scfa/core/diagnostics/BuildInfo.h"
 #include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
+#include "moho/app/KeptReplays.h"
 #include "moho/app/LauncherPaths.h"
 #include "moho/app/NetworkTray.h"
 #include "moho/audio/AudioEngine.h"
@@ -237,6 +238,17 @@ namespace
       gServerName = scfa::update::ReadServerChoice(DataFolder());
     }
     return scfa::update::FafServerNamed(gServerName);
+  }
+
+  /**
+   * Whether the lobby is FAF's main one, whose games the player keeps a copy of. FAF's test server and a test's
+   * stand-in number their games on their own: the Replays page would show another game's players and result beside such
+   * a copy.
+   */
+  bool OnFafMainLobby()
+  {
+    return std::string_view(CurrentServer().name) == "main" && TestSetting(SCFA_ENV("ONLINE_WS")).empty() &&
+      TestSetting(SCFA_ENV("ONLINE_USER_SERVICE")).empty();
   }
 
   /** The account a server's kept sign-in is for; empty when it keeps none (never signed in, signed out, refused). */
@@ -622,8 +634,7 @@ namespace
     std::future<void> viewerTokenRead;
     std::chrono::steady_clock::time_point liveDeadline;
     bool liveSessionSeen = false;
-    std::unique_ptr<ReplayRelay> finishingRelay; ///< the last match's, sending its last bytes
-    std::chrono::steady_clock::time_point finishingSince;
+    std::vector<std::unique_ptr<ReplayRelay>> finishingRelays; ///< earlier matches', sending their last bytes
     bool endedFromLobby = false;
     /// The match is a game on one of our servers (FafOnline_JoinServer), not a FAF one: no launcher link, nothing to
     /// FAF.
@@ -822,6 +833,9 @@ namespace
 
     ~Service()
     {
+      // First, as their threads ask Tokens(), which needs members that are gone before these.
+      relay.reset();
+      finishingRelays.clear();
       CancelLiveViewer();
       if (viewerTokenRead.valid()) {
         viewerTokenRead.wait(); // only Tokens() needs this service, not the subsequent network handshake
@@ -1206,6 +1220,23 @@ namespace
     relaySettings.userServiceUrl = GameLobbySettings().userServiceUrl; // the chosen server's
     s.relay = std::make_unique<ReplayRelay>(relaySettings);
     s.relay->SetLog(LogLine);
+    if (OnFafMainLobby()) {
+      moho::kept::Game match;
+      match.uid = s.launch.uid;
+      match.login = s.haveMe ? s.me.login : s.auth.UserName();
+      match.featuredMod = s.launch.featuredMod;
+      s.relay->SetKeep([watched = s.lobby.Watch(s.launch.uid),
+                        folder = moho::NativeFolder(moho::USER_GetReplayDir().c_str()) / "FAF",
+                        match](const std::string_view recording, const bool whole) {
+        moho::kept::Game game = match;
+        game.whole = whole;
+        game.listed = watched->Get();
+        const auto file = moho::kept::Keep(folder, game, recording);
+        const std::string what = file ? ": its replay is " + moho::PathToUtf8(*file)
+                                      : ": its replay wasn't kept on this computer: " + file.error();
+        LogLine(("match " + game.uid + what).c_str());
+      });
+    }
     const auto replayPort = s.relay->Listen();
     if (replayPort) {
       s.relay->Start(s.Tokens());
@@ -1298,8 +1329,8 @@ namespace
       s.link.reset();
     }
     if (s.relay) {
-      s.finishingRelay = std::move(s.relay); // its last bytes go out while the launcher runs
-      s.finishingSince = std::chrono::steady_clock::now();
+      s.relay->GameEnded();
+      s.finishingRelays.push_back(std::move(s.relay)); // its last bytes go out while the launcher runs
     }
     s.match = MatchState::Idle;
     s.matchMessage.clear();
@@ -5399,14 +5430,10 @@ void moho::ONLINE_Frame()
     }
   }
   UpdateDiscord(s);
-  if (
-    s.finishingRelay &&
-    (s.finishingRelay->Finish(std::chrono::milliseconds(0)) ||
-     std::chrono::steady_clock::now() - s.finishingSince > std::chrono::seconds(70))
-  ) {
-    s.finishingRelay->Stop();
-    s.finishingRelay.reset();
-  }
+  // Never waited for here, in a frame, nor told to hurry: a relay ends by itself when nothing moves any more.
+  std::erase_if(s.finishingRelays, [](const std::unique_ptr<ReplayRelay>& relay) {
+    return relay->Ended();
+  });
 }
 
 bool moho::ONLINE_ReturnToLauncherInsteadOfQuitting()

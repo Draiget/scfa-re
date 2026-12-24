@@ -377,7 +377,6 @@ local function MakeSlotRow(view, parent, slot, layout)
     LayoutHelpers.AtLeftIn(number, row, finger and 8 or 12)
     LayoutHelpers.AtVerticalCenterIn(number, row)
     local flag = Bitmap(row)
-    flag:DisableHitTest()
     LayoutHelpers.SetDimensions(flag, 20, 14)
     LayoutHelpers.AtLeftIn(flag, row, finger and 26 or 40)
     LayoutHelpers.AtVerticalCenterIn(flag, row)
@@ -544,7 +543,7 @@ local function MakeSlotRow(view, parent, slot, layout)
     Clickable(faction, 'faction', function() view:OpenPicker('faction', slot, faction) end)
     Clickable(swatch, 'color', function() view:OpenPicker('color', slot, swatch) end)
     Clickable(ready, 'ready', function() view.api.ToggleReady() end)
-    Theme.HitArea(row, function(self, event)
+    local rowArea = Theme.HitArea(row, function(self, event)
         if event.Type == 'MouseEnter' then
             row.over = true
             view:PaintHover(row)
@@ -563,7 +562,9 @@ local function MakeSlotRow(view, parent, slot, layout)
             return true
         end
         return false
-    end).Depth:Set(function() return row.Depth() + 2 end)
+    end)
+    rowArea.Depth:Set(function() return row.Depth() + 2 end)
+    Widgets.FlagTip(flag, rowArea)
     menu.Depth:Set(function() return row.Depth() + 25 end)
 
     row.parts = parts
@@ -761,6 +762,7 @@ function LobbyView:PaintSlot(row)
         if flag and row.flagFile ~= flag then
             row.flagFile = flag
             p.flag:SetTexture(flag)
+            p.flag.country = player.Country
             LayoutHelpers.SetDimensions(p.flag, 20, 14)
         end
         label = player.PlayerName or ''
