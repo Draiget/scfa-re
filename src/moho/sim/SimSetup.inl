@@ -146,9 +146,9 @@ void Sim::Setup(
 
   // Optional sound manager: only when a non-empty engine list is configured and
   // sound is not disabled. Added in our engine implementation (plan WPL.4): the
-  // configuration is the client's, tested through sSoundEnabled
+  // configuration is the client's, tested through SimHasSounds
   // (CSimSoundManager.h).
-  if (sSimSoundsForClients || (sSoundEnabled != nullptr && sSoundEnabled())) {
+  if (SimHasSounds()) {
     auto* const newSoundManager = new CSimSoundManager(this);
     CSimSoundManager* const previousSoundManager = mSoundManager;
     mSoundManager = newSoundManager;
