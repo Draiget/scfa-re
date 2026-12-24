@@ -602,7 +602,7 @@ TEST(
     return child ? EndOf(*child) : child.error();
 #endif
   };
-#if SCFA_PLATFORM_MACOS
+#if SCFA_PLATFORM_MACOS // posix_spawn tells the reason of the system
   EXPECT_TRUE(reasonOf("/no such program", "").contains(std::strerror(ENOENT)));
   EXPECT_TRUE(reasonOf("/bin/sh", "/no such folder").contains(std::strerror(ENOENT)));
 #else
