@@ -352,7 +352,11 @@ TEST(
     EXPECT_NE(source.find("float3 WeatherSnowDisplay(float3 c, float packedCurve)"), std::string_view::npos);
   }
   EXPECT_NE(ground.find("WeatherSnowDisplay(c, WeatherSnowParams.w)"), std::string_view::npos);
-  EXPECT_NE(surface.find("WeatherSnowDisplay(float3(0.9, 0.92, 0.95) * relative, Box.z)"), std::string_view::npos);
+  // both take the hour's light (day and night) before the curve, as a display colour gets none from the scene
+  EXPECT_NE(ground.find("c *= WeatherSnowTint.rgb;"), std::string_view::npos);
+  EXPECT_NE(
+    surface.find("WeatherSnowDisplay(float3(0.9, 0.92, 0.95) * relative * DayTint.rgb, Box.z)"), std::string_view::npos
+  );
 }
 
 // The snow's tint is widened by what the curve's slope narrows it by, at most 1.5 times: not at all below the

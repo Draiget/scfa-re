@@ -1032,6 +1032,11 @@ set(SCFA_ENGINE_SOURCES
   moho/render/SkySim.cpp
   moho/render/EnvPrefilter.cpp
   moho/render/Weather.cpp
+  moho/render/environment/Environment.cpp
+  moho/render/environment/EnvironmentLua.cpp
+  moho/render/environment/EnvironmentModel.cpp
+  moho/render/environment/EnvironmentSpec.cpp
+  moho/render/environment/EnvironmentUserLua.cpp
   moho/render/WideBloomRenderer.cpp
   moho/render/UiBackdrop.cpp
   moho/render/BoxRenderer.cpp

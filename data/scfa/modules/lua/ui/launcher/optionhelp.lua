@@ -1658,18 +1658,46 @@ texts.cloud_shadows = {
     kk = 'Аспан «With clouds» күйінде болғанда: бұлт көлеңкелері жер мен бөлімшелер үстімен жылжиды. «Light» оларды әлсіретеді. Direct3D 12 немесе Vulkan қажет.',
 }
 texts.weather = {
-    us = 'Rain, snow or a storm on any map, seen only by you; it never affects the game. Wet ground and snow build up over a minute. Fades out when zoomed far out so units stay easy to see.',
-    ru = 'Дождь, снег или гроза на любой карте; видны только вам и не влияют на игру. Мокрая земля и снег накапливаются за минуту. При сильном отдалении пропадает, чтобы юниты было хорошо видно.',
-    de = 'Regen, Schnee oder Sturm auf jeder Karte, nur für dich sichtbar; das Spiel wird nie beeinflusst. Nasser Boden und Schnee bauen sich über eine Minute auf. Wird beim weiten Herauszoomen ausgeblendet, damit Einheiten gut sichtbar bleiben.',
-    fr = "Pluie, neige ou orage sur n'importe quelle carte, visibles par vous seul ; sans aucun effet sur la partie. Le sol mouillé et la neige s'accumulent en une minute. S'estompe avec un zoom arrière important pour que les unités restent bien visibles.",
-    pl = 'Deszcz, śnieg lub burza na dowolnej mapie, widoczne tylko dla ciebie; nie wpływają na grę. Mokra ziemia i śnieg narastają przez minutę. Zanika przy dużym oddaleniu, aby jednostki były dobrze widoczne.',
-    es = 'Lluvia, nieve o tormenta en cualquier mapa, visibles solo para ti; nunca afectan a la partida. El suelo mojado y la nieve se acumulan durante un minuto. Se desvanece al alejar mucho la cámara para que las unidades se vean bien.',
-    it = 'Pioggia, neve o tempesta su qualsiasi mappa, visibili solo a te; non influiscono mai sulla partita. Il terreno bagnato e la neve si accumulano in un minuto. Svanisce con lo zoom molto lontano, così le unità restano ben visibili.',
-    cz = 'Déšť, sníh nebo bouře na jakékoli mapě, viditelné jen pro vás; hru nikdy neovlivní. Mokrá zem a sníh přibývají během minuty. Při velkém oddálení mizí, aby jednotky zůstaly dobře vidět.',
-    cn = '在任何地图上显示雨、雪或风暴，只有你能看到，绝不影响对局。湿地面和积雪会在一分钟内逐渐形成。镜头拉远时淡出，以便看清单位。',
-    tw = '在任何地圖上顯示雨、雪或風暴，只有你能看到，絕不影響對局。濕地面和積雪會在一分鐘內逐漸形成。鏡頭拉遠時淡出，以便看清單位。',
-    ko = '어느 맵에서든 비, 눈 또는 폭풍이 내리며 본인에게만 보이고 게임에는 영향을 주지 않습니다. 젖은 땅과 쌓인 눈은 1분에 걸쳐 나타납니다. 멀리 축소하면 유닛이 잘 보이도록 사라집니다.',
-    kk = 'Кез келген картада жаңбыр, қар немесе дауыл; тек сізге көрінеді және ойынға ешқашан әсер етпейді. Дымқыл жер мен қар бір минут ішінде жиналады. Бөлімшелер жақсы көрінуі үшін алыстатқанда жоғалады.',
+    us = 'Rain, snow or a storm on any map, seen only by you; it never affects the game. Wet ground and snow build up over a minute. Fades out when zoomed far out so units stay easy to see. "From the map" shows the weather set by the author of the map; "Changing" lets rain come and go by itself.',
+    ru = 'Дождь, снег или гроза на любой карте; видны только вам и не влияют на игру. Мокрая земля и снег накапливаются за минуту. При сильном отдалении пропадает, чтобы юниты было хорошо видно. «From the map» показывает погоду, заданную автором карты; при «Changing» дождь приходит и уходит сам.',
+    de = 'Regen, Schnee oder Sturm auf jeder Karte, nur für dich sichtbar; das Spiel wird nie beeinflusst. Nasser Boden und Schnee bauen sich über eine Minute auf. Wird beim weiten Herauszoomen ausgeblendet, damit Einheiten gut sichtbar bleiben. „From the map“ zeigt das Wetter, das der Autor der Karte festgelegt hat; bei „Changing“ kommt und geht der Regen von selbst.',
+    fr = "Pluie, neige ou orage sur n'importe quelle carte, visibles par vous seul ; sans aucun effet sur la partie. Le sol mouillé et la neige s'accumulent en une minute. S'estompe avec un zoom arrière important pour que les unités restent bien visibles. « From the map » montre la météo définie par l'auteur de la carte ; avec « Changing », la pluie va et vient d'elle-même.",
+    pl = 'Deszcz, śnieg lub burza na dowolnej mapie, widoczne tylko dla ciebie; nie wpływają na grę. Mokra ziemia i śnieg narastają przez minutę. Zanika przy dużym oddaleniu, aby jednostki były dobrze widoczne. „From the map” pokazuje pogodę ustawioną przez autora mapy; przy „Changing” deszcz przychodzi i odchodzi sam.',
+    es = 'Lluvia, nieve o tormenta en cualquier mapa, visibles solo para ti; nunca afectan a la partida. El suelo mojado y la nieve se acumulan durante un minuto. Se desvanece al alejar mucho la cámara para que las unidades se vean bien. «From the map» muestra el clima definido por el autor del mapa; con «Changing» la lluvia va y viene sola.',
+    it = 'Pioggia, neve o tempesta su qualsiasi mappa, visibili solo a te; non influiscono mai sulla partita. Il terreno bagnato e la neve si accumulano in un minuto. Svanisce con lo zoom molto lontano, così le unità restano ben visibili. «From the map» mostra il meteo scelto da chi ha creato la mappa; con «Changing» la pioggia va e viene da sola.',
+    cz = 'Déšť, sníh nebo bouře na jakékoli mapě, viditelné jen pro vás; hru nikdy neovlivní. Mokrá zem a sníh přibývají během minuty. Při velkém oddálení mizí, aby jednotky zůstaly dobře vidět. „From the map“ ukáže počasí nastavené autorem mapy; při „Changing“ déšť přichází a odchází sám.',
+    cn = '在任何地图上显示雨、雪或风暴，只有你能看到，绝不影响对局。湿地面和积雪会在一分钟内逐渐形成。镜头拉远时淡出，以便看清单位。“From the map”显示地图作者设置的天气；“Changing”让雨自行来去。',
+    tw = '在任何地圖上顯示雨、雪或風暴，只有你能看到，絕不影響對局。濕地面和積雪會在一分鐘內逐漸形成。鏡頭拉遠時淡出，以便看清單位。「From the map」顯示地圖作者設定的天氣；「Changing」讓雨自行來去。',
+    ko = '어느 맵에서든 비, 눈 또는 폭풍이 내리며 본인에게만 보이고 게임에는 영향을 주지 않습니다. 젖은 땅과 쌓인 눈은 1분에 걸쳐 나타납니다. 멀리 축소하면 유닛이 잘 보이도록 사라집니다. “From the map”은 맵 제작자가 설정한 날씨를 보여 주고, “Changing”은 비가 저절로 오고 그칩니다.',
+    kk = 'Кез келген картада жаңбыр, қар немесе дауыл; тек сізге көрінеді және ойынға ешқашан әсер етпейді. Дымқыл жер мен қар бір минут ішінде жиналады. Бөлімшелер жақсы көрінуі үшін алыстатқанда жоғалады. «From the map» карта авторы белгілеген ауа райын көрсетеді; «Changing» кезінде жаңбыр өздігінен жауып, басылады.',
+}
+texts.day_night = {
+    us = 'The sun rises, sets and leaves a moonlit night during the game. "From the map": only on maps whose author set a day. "Always": on every map. Seen only by you; it never affects the game, and every player and replay sees the same hour.',
+    ru = 'Во время игры солнце встаёт, заходит и наступает лунная ночь. «From the map»: только на картах, где автор задал сутки. «Always»: на любой карте. Видно только вам и не влияет на игру; у всех игроков и в повторах один и тот же час.',
+    de = 'Während des Spiels geht die Sonne auf und unter, danach folgt eine mondhelle Nacht. „From the map“: nur auf Karten, deren Autor einen Tag festgelegt hat. „Always“: auf jeder Karte. Nur für dich sichtbar und ohne Einfluss auf das Spiel; alle Spieler und Wiederholungen sehen dieselbe Stunde.',
+    fr = "Pendant la partie, le soleil se lève, se couche et laisse place à une nuit éclairée par la lune. « From the map » : seulement sur les cartes dont l'auteur a défini une journée. « Always » : sur toutes les cartes. Visible par vous seul et sans effet sur la partie ; tous les joueurs et les replays voient la même heure.",
+    pl = 'W trakcie gry słońce wschodzi, zachodzi i nastaje księżycowa noc. „From the map”: tylko na mapach, których autor ustawił dobę. „Always”: na każdej mapie. Widoczne tylko dla ciebie i bez wpływu na grę; wszyscy gracze i powtórki widzą tę samą godzinę.',
+    es = 'Durante la partida el sol sale, se pone y deja paso a una noche de luna. «From the map»: solo en los mapas cuyo autor definió un día. «Always»: en todos los mapas. Solo lo ves tú y nunca afecta a la partida; todos los jugadores y las repeticiones ven la misma hora.',
+    it = 'Durante la partita il sole sorge, tramonta e lascia il posto a una notte di luna. «From the map»: solo sulle mappe in cui chi le ha create ha impostato un giorno. «Always»: su tutte le mappe. Visibile solo a te e senza effetti sulla partita; tutti i giocatori e i replay vedono la stessa ora.',
+    cz = 'Během hry slunce vychází, zapadá a nastává měsíční noc. „From the map“: jen na mapách, kde autor nastavil den. „Always“: na každé mapě. Vidíte to jen vy a hru to nikdy neovlivní; všichni hráči i záznamy vidí stejnou hodinu.',
+    cn = '对局中太阳会升起、落下，随后是有月光的夜晚。“From the map”：仅在作者设置了昼夜的地图上。“Always”：在所有地图上。只有你能看到，绝不影响对局；所有玩家和回放看到的时刻相同。',
+    tw = '對局中太陽會升起、落下，隨後是有月光的夜晚。「From the map」：僅在作者設定了晝夜的地圖上。「Always」：在所有地圖上。只有你能看到，絕不影響對局；所有玩家和重播看到的時刻相同。',
+    ko = '게임 중에 해가 뜨고 지며 달빛이 비치는 밤이 옵니다. “From the map”: 제작자가 하루를 설정한 맵에서만. “Always”: 모든 맵에서. 본인에게만 보이고 게임에는 영향을 주지 않으며, 모든 플레이어와 리플레이가 같은 시각을 봅니다.',
+    kk = 'Ойын барысында күн шығады, батады, содан кейін айлы түн түседі. «From the map»: тек авторы тәулікті белгілеген карталарда. «Always»: кез келген картада. Тек сізге көрінеді және ойынға әсер етпейді; барлық ойыншылар мен қайталаулар бірдей сағатты көреді.',
+}
+texts.hdr_contrast = {
+    us = "With HDR lighting on: how far apart the light and the dark parts of the world's picture are. The interface is not changed.",
+    ru = 'При включённом HDR-освещении: насколько различаются светлые и тёмные части изображения мира. Интерфейс не меняется.',
+    de = 'Mit HDR-Beleuchtung: wie weit helle und dunkle Bereiche des Weltbilds auseinanderliegen. Die Benutzeroberfläche bleibt unverändert.',
+    fr = "Avec l'éclairage HDR : l'écart entre les parties claires et sombres de l'image du monde. L'interface n'est pas modifiée.",
+    pl = 'Przy oświetleniu HDR: jak bardzo różnią się jasne i ciemne części obrazu świata. Interfejs pozostaje bez zmian.',
+    es = 'Con la iluminación HDR: cuánto se separan las partes claras y oscuras de la imagen del mundo. La interfaz no cambia.',
+    it = "Con l'illuminazione HDR: quanto si distinguono le parti chiare e scure dell'immagine del mondo. L'interfaccia non cambia.",
+    cz = 'S HDR osvětlením: jak moc se liší světlé a tmavé části obrazu světa. Rozhraní se nemění.',
+    cn = '开启 HDR 光照时：世界画面中亮部与暗部的差距。界面不受影响。',
+    tw = '開啟 HDR 光照時：世界畫面中亮部與暗部的差距。介面不受影響。',
+    ko = 'HDR 조명을 켠 경우: 월드 화면의 밝은 부분과 어두운 부분의 차이입니다. 인터페이스는 바뀌지 않습니다.',
+    kk = 'HDR жарықтандыру қосулы болса: әлем суретінің ашық және күңгірт бөліктерінің айырмашылығы. Интерфейс өзгермейді.',
 }
 texts.dynlights_quality = {
     us = 'Explosions, fire, beams, trails and glowing buildings light the ground, the water and the units around them, with shadows. Higher levels light from more sources. While it is on, the simpler Explosion and weapon lights option does nothing.',
@@ -2038,6 +2066,14 @@ local titles = {
     weather = {
         ru = 'Погода', de = 'Wetter', fr = 'Météo', pl = 'Pogoda', es = 'Clima', it = 'Meteo', cz = 'Počasí',
         cn = '天气', tw = '天氣', ko = '날씨', kk = 'Ауа райы',
+    },
+    day_night = {
+        ru = 'День и ночь', de = 'Tag und Nacht', fr = 'Jour et nuit', pl = 'Dzień i noc', es = 'Día y noche',
+        it = 'Giorno e notte', cz = 'Den a noc', cn = '昼夜', tw = '晝夜', ko = '낮과 밤', kk = 'Күн мен түн',
+    },
+    hdr_contrast = {
+        ru = 'Контраст', de = 'Kontrast', fr = 'Contraste', pl = 'Kontrast', es = 'Contraste', it = 'Contrasto',
+        cz = 'Kontrast', cn = '对比度', tw = '對比度', ko = '대비', kk = 'Контраст',
     },
     fxaa_on = {
         ru = 'Сглаживание постобработкой', de = 'Nachbearbeitungs-Kantenglättung',

@@ -206,6 +206,40 @@ namespace moho::render
         RegisterFeature(feature);
       }
       {
+        // The player's own taste, as the exposure: no preset sets it.
+        Feature feature;
+        feature.key = "hdr_contrast";
+        feature.title = "Contrast";
+        feature.tip = "Direct3D 11, 12 and Vulkan, with HDR lighting on: how far apart the light and the dark "
+                      "parts of the world's picture are. The interface is not changed.";
+        feature.console = "ren_HdrContrast";
+        feature.after = "hdr_exposure_level";
+        feature.numericKeys = true;
+        feature.states = {
+          {"Strongest", "4", "1.3"}, {"Strong", "3", "1.15"}, {"Normal", "2", "1"}, {"Soft", "1", "0.85"}
+        };
+        feature.defaultLevel = 2;
+        SupportOn(feature, false, true, true, true, "needs Direct3D 11, 12 or Vulkan");
+        RegisterFeature(feature);
+      }
+      {
+        // Off unless the player asks for it, and left alone by the presets (docs/modding/MAP_ENVIRONMENT.md).
+        Feature feature;
+        feature.key = "day_night";
+        feature.title = "Day and night";
+        feature.tip =
+          "The sun rises, sets and leaves a moonlit night during the game. From the map: only on maps whose "
+          "author set a day. Always: on every map. Seen only by you; it never affects the game, and every "
+          "player and replay sees the same hour.";
+        feature.console = "ren_DayNight";
+        feature.after = "atmosphere";
+        feature.numericKeys = true;
+        feature.states = {{"Always", "2", "2"}, {"From the map", "1", "1"}, {"<LOC _Off>", "0", "0"}};
+        feature.defaultLevel = 2;
+        SupportOn(feature, true, true, true, true, "");
+        RegisterFeature(feature);
+      }
+      {
         Feature feature;
         feature.key = "hdr_bloom";
         feature.title = "HDR bloom";

@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "671bb4a95a2f53070faaebc4bb1b22dbcd195c3a",
+  "commit": "cdcb482552d674d74f001e842e303e7e50933f36",
   "areas": [
     {
       "name": "Speed",
@@ -2624,6 +2624,13 @@
           "commits": [
             "69cd3c698"
           ]
+        },
+        {
+          "type": "new",
+          "text": "Video options gain Day and night, changing weather and Contrast; maps can set time of day, weather and fog.",
+          "commits": [
+            "2d47eb209"
+          ]
         }
       ]
     },
@@ -3033,7 +3040,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**51 new Lua functions** for mods and interface scripts: `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning`, `CMauiControl:SetClip`, `CMauiControl:SetHideTransition` and 43 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**56 new Lua functions** for mods and interface scripts: `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning`, `CMauiControl:SetClip`, `CMauiControl:SetHideTransition` and 48 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         }
       ]

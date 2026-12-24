@@ -53,4 +53,10 @@ namespace moho::lighting
    * colour (the map's fill and ambient colours and the sky's light stay). False while the ground is lit FAF's way.
    */
   bool ModernGroundShadowFactor(const IWldTerrainRes& terrain, std::array<float, 3>& left);
+
+  /**
+   * How much the sun's colour, the ambience and the shadows' fill colour each count in the light the modern
+   * lighting gives open level ground on `terrain`, each colour first raised to 2.2.
+   */
+  void ModernGroundLightWeights(const IWldTerrainRes& terrain, float& sun, float& ambience, float& fill);
 } // namespace moho::lighting
