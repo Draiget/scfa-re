@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "69cd3c698257869e32fdd3418f28c71f0adfb4b9",
+  "commit": "671bb4a95a2f53070faaebc4bb1b22dbcd195c3a",
   "areas": [
     {
       "name": "Speed",
@@ -542,6 +542,13 @@
           "text": "The minimap takes less processor time at high frame rates: it is redrawn 60 times a second at most (console: ren_MinimapFps, 0 for every frame).",
           "commits": [
             "b3aeb3ec8"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "With explosion and weapon lights on, the game draws a little faster where few lights are on screen.",
+          "commits": [
+            "671bb4a95"
           ]
         }
       ]
@@ -1979,6 +1986,13 @@
           ],
           "pulls": [
             1004
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In the game room, the map's description and the list of mods no longer overlap the buttons under them.",
+          "commits": [
+            "b46eb24ae"
           ]
         }
       ]

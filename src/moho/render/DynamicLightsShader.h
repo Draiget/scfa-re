@@ -14,6 +14,10 @@
 namespace moho
 {
   inline constexpr int kDynamicLightSlots = 96;
+  // Added in our engine implementation (ren_DynamicLightTiles): the view in tiles, one bit each, a row in two words.
+  inline constexpr int kDynamicLightTileColumns = 64;
+  inline constexpr int kDynamicLightTileRows = 40;
+  inline constexpr int kDynamicLightTileWords = kDynamicLightTileRows * 2;
 
   inline constexpr char kDynamicLightsShaderSource[] = R"hlsl(
 cbuffer LightConstants : register(b0)
@@ -23,9 +27,28 @@ cbuffer LightConstants : register(b0)
     float4 BufferSize; // samples across and down, then their reciprocals
     float4 Eye;        // camera position, then the number of lights
     float4 Params;     // the brightest a pixel gets (1 + this), a test light's radius at the view's centre (0: none), the share of the room up to white a light may fill, white (LightsOverPS)
-    float4 Limits;     // how much brighter than itself a light may make a pixel (LightsOverPS); the rest unused
+    float4 Limits;     // how much brighter than itself a light may make a pixel (LightsOverPS); the side of a screen tile in pixels (0: no tiles); above 0 for the tiles' check picture; unused
     float4 Lights[192]; // per light: position and radius; colour times intensity, unused
+    uint4 DrawTiles[20];    // one bit per tile of the view (64 across, a row in two words): a light can change its pixels
+    uint4 ComputeTiles[20]; // those tiles and the ones around them: their samples are computed
 };
+
+uint TileWord(uint2 tile)
+{
+    return min(tile.y, 39u) * 2u + (min(tile.x, 63u) >> 5);
+}
+
+bool DrawTile(uint2 tile)
+{
+    const uint word = TileWord(tile);
+    return ((DrawTiles[word >> 2][word & 3u] >> (min(tile.x, 63u) & 31u)) & 1u) != 0u;
+}
+
+bool ComputeTile(uint2 tile)
+{
+    const uint word = TileWord(tile);
+    return ((ComputeTiles[word >> 2][word & 3u] >> (min(tile.x, 63u) & 31u)) & 1u) != 0u;
+}
 
 RWStructuredBuffer<float4> LightTerms : register(u0);
 StructuredBuffer<float4> LightInput : register(t0);
@@ -72,6 +95,10 @@ float3 Tangent(float3 center, int2 pixel, int2 step)
 void LightsCS(uint3 id : SV_DispatchThreadID)
 {
     if (id.x >= (uint)BufferSize.x || id.y >= (uint)BufferSize.y) {
+        return;
+    }
+    // No light reaches this tile or the ones around it: nothing reads its samples.
+    if (Limits.y > 0.0 && !ComputeTile((id.xy * 2u) / (uint)Limits.y)) {
         return;
     }
     const uint index = id.y * (uint)BufferSize.x + id.x;
@@ -150,11 +177,29 @@ float3 CompositeLight(float4 position)
     return min(total / weight, Params.x);
 }
 
+// A pixel no light can reach keeps the colour it has: the light there is zero, which both outputs turn into the
+// pixel's own colour. True for the check picture (Limits.z), which draws such a pixel to show that its light is zero.
+bool SkipUnlitTile(float4 position)
+{
+    if (Limits.y > 0.0 && !DrawTile(uint2(max(floor(position.xy) - ViewRect.xy, 0.0)) / (uint)Limits.y)) {
+        if (Limits.z <= 0.0) {
+            discard;
+        }
+        return true;
+    }
+    return false;
+}
+
 // The blend makes it colour * light + colour; the target clamps the output to 0..1, so the brightest a pixel gets is
 // twice its colour.
 float4 LightsCompositePS(float4 position : SV_Position) : SV_Target
 {
-    return float4(CompositeLight(position), 1.0);
+    const bool unlit = SkipUnlitTile(position);
+    const float3 light = CompositeLight(position);
+    if (unlit && any(light > 0.0)) {
+        return float4(4.0, 0.0, 4.0, 1.0); // check picture: a skipped pixel that has light
+    }
+    return float4(light, 1.0);
 }
 
 // With a copy of the frame: the light on the pixel's own colour, filling the room between it and white smoothly and
@@ -162,8 +207,13 @@ float4 LightsCompositePS(float4 position : SV_Position) : SV_Target
 // to Limits.x of the pixel's own brightness as the terrain's lights are, so it stays in step with the exposure.
 float4 LightsOverPS(float4 position : SV_Position) : SV_Target
 {
+    const bool unlit = SkipUnlitTile(position);
     const float3 lit = Frame.Load(int3(position.xy, 0)).rgb;
-    const float3 added = lit * CompositeLight(position);
+    const float3 light = CompositeLight(position);
+    if (unlit && any(light > 0.0)) {
+        return float4(1.0, 0.0, 1.0, 1.0); // check picture: a skipped pixel that has light
+    }
+    const float3 added = lit * light;
     const float top = max(added.x, max(added.y, added.z));
     const float litTop = max(lit.x, max(lit.y, lit.z));
     const float room = min(Params.z * max(Params.w - litTop, 0.0), Limits.x * max(litTop, 0.2));

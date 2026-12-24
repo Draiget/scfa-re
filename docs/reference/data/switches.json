@@ -3731,6 +3731,19 @@
   },
   {
    "names": [
+    "ren_DynamicLightTiles"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_DynamicLights`: the lights are computed and blended only on the parts of the screen a light can reach (tiles of the view, from each light's sphere on screen), lights outside the view are left out, and with none in view the pass ends at once. The picture is the same: where no light reaches, the pass leaves a pixel's colour as it is. At 3840x2160 with the lights over about a fifth of the screen the pass took 1.1-1.3 ms of the card's time a frame against 1.4-1.6 ms; the fewer lights in view, the more it saves, and with lights over 39-50 % of the frame (a large battle at 1920x1080) it saves nothing and costs the frame thread 0.01 ms. `0` computes the whole view every frame, as before. `2` and `3` are check pictures: `2` computes the whole view and turns a skipped pixel that has light magenta (none should appear), `3` skips every pixel, so magenta shows where the lights are.",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
     "ren_AsyncPipelines"
    ],
    "kind": "console variable",
