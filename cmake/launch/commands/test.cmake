@@ -24,6 +24,10 @@
 #            runs none. ctest looks at them before anything is built.
 #            --no-cpp  leaves out the C++ tests, for a computer without a
 #                      compiler
+#            --plan    with `changed`: of the C++ tests only those that the
+#                      change reaches, by `check --plan`, and all of them where
+#                      the plan does not bound the change. While you work; a
+#                      change has to pass them all
 # Example:   scfa test dev server
 # Time:      Long in a new folder, where everything is built first; later only
 #            what changed is built, and the tests take minutes.
@@ -37,6 +41,7 @@
 #            computer lacks is one.
 
 include("${SCFA_ROOT}/cmake/launch/change.cmake")
+include("${SCFA_ROOT}/cmake/launch/plan.cmake")
 
 # Each file in test/ is a part or a way to test, with a function scfa_test_<name>. A part that a change can ask for names
 # in SCFA_TEST_FINDER_<part> the function that finds the changed file (scfa_reason); one without it runs with `changed`
@@ -85,6 +90,15 @@ endfunction()
 function(scfa_test)
   scfa_read_words(it test ${ARGV})
   set(options ${it_OPTIONS})
+  set(planned OFF)
+  if("--plan" IN_LIST options)
+    if(NOT it_CHANGED)
+      scfa_refuse_words("--plan chooses from what changed, so it stands behind `changed`." test "${it_HOW}"
+        "${it_SYSTEM}" changed)
+    endif()
+    list(REMOVE_ITEM options --plan)
+    set(planned ON)
+  endif()
   if("--no-cpp" IN_LIST options AND "replays" IN_LIST it_PARTS)
     if("replays" IN_LIST it_NAMED)
       scfa_refuse_words("The recorded games are played by a C++ program, so not with --no-cpp." test "${it_HOW}"
@@ -188,11 +202,33 @@ function(scfa_test)
 
   set(status 0)
   set(failed "")
+  if(cpp AND planned)
+    scfa_plan_here(state why targets tests products)
+    if(NOT state STREQUAL "planned")
+      scfa_print("C++ tests: all of them, because ${why}")
+    elseif(NOT tests)
+      scfa_print("C++ tests: none, the change reaches no test of ${SCFA_HOST}")
+      set(cpp "")
+    else()
+      list(LENGTH tests count)
+      scfa_print("C++ tests: the ${count} that the change reaches; ${SCFA_COMMAND} check --plan says why")
+    endif()
+  endif()
   if(cpp)
     scfa_choose_cpp(${chosen})
+    set(only "")
+    if(planned AND state STREQUAL "planned")
+      # The programs of these tests and what starts them, and no program that only a player starts.
+      list(REMOVE_ITEM targets ${products})
+      set(SCFA_BUILD_TARGETS ${targets})
+      set(SCFA_TEST_PARTS_ASKED "")
+      list(TRANSFORM tests REPLACE "([][+.*()^$?|\\\\])" "\\\\\\1")
+      list(JOIN tests "|" names)
+      set(only -R "^(${names})$")
+    endif()
     scfa_build_of(profile test "${it_HOW}")
-    scfa_build_tests(test "${profile}" failure ${options})
-    scfa_try_tests(status "${profile}" "test ${it_HOW}" "${failure}" ${options})
+    scfa_build_tests(test "${profile}" failure ${options} ${only})
+    scfa_try_tests(status "${profile}" "test ${it_HOW}" "${failure}" ${options} ${only})
     scfa_unlock()
     if(NOT status EQUAL 0)
       list(APPEND failed "${status_AGAIN}")
@@ -231,7 +267,9 @@ function(scfa_test)
   endforeach()
 
   # The same C++ tests once more, for memory errors and for data races, when code or its build changed.
-  if(it_CHANGED AND NOT no_cpp)
+  if(it_CHANGED AND NOT no_cpp AND DEFINED ENV{SCFA_TEST_QUICK})
+    list(APPEND it_LEFT "memory and races (--quick leaves them to ${SCFA_COMMAND} check)")
+  elseif(it_CHANGED AND NOT no_cpp)
     foreach(how IN ITEMS memory races)
       scfa_asks_for("${how}" asks "${SCFA_TEST_FINDER_${how}}")
       if(asks AND DEFINED SCFA_IN_WSL_test_${how} AND NOT SCFA_DRY_RUN)

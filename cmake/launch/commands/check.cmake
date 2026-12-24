@@ -14,6 +14,22 @@
 #            --body <file>  the text of the pull request, which one part reads
 #            --kinds        runs nothing and prints the kinds of files that the
 #                           change has and script-lint looks at, for GitHub
+#            --plan         runs nothing and prints what the change can reach:
+#                           the programs and tests in each configuration with
+#                           the files that lead to them, the recorded games it
+#                           asks for, and the parts above that it starts. It
+#                           reads the build folders of this checkout as they are
+#                           and says "everything" where they do not bound the
+#                           change, with the reason. With it:
+#                           --json           the plan as JSON, and nothing else
+#                           --base <commit>  the change starts there, not where
+#                                            it left upstream's master
+#                           --head <commit>  and ends there, not at the files as
+#                                            they are now
+#            --quick        while you work: the short parts, and the tests that
+#                           the plan names, in the dev build. No proof for a
+#                           merge: its last lines name what it left out
+#            --full         every part, whatever changed
 # Example:   scfa check
 # Time:      The first parts take seconds; then as long as `test`, the builds
 #            for the other systems that this one can make, and the recorded
@@ -27,6 +43,7 @@
 include("${SCFA_ROOT}/cmake/toolchains/ndk.cmake")
 include("${SCFA_ROOT}/cmake/launch/change.cmake")
 include("${SCFA_ROOT}/cmake/launch/lint.cmake")
+include("${SCFA_ROOT}/cmake/launch/plan.cmake")
 
 set(SCFA_NEEDS python3 node)
 set(SCFA_CHECKS "${SCFA_ROOT}/cmake/launch/checks")
@@ -244,13 +261,26 @@ endfunction()
 
 # ---- The command ----
 
+# Sets <out> to the function, with its arguments, that finds a changed file for which <part> runs: a part that plays the
+# recorded games runs after a change to what they show, every other one after a change that starts its workflow.
+function(scfa_check_finder out part)
+  file(READ "${SCFA_CHECKS}/${part}.cmake" text)
+  if(text MATCHES "scfa_check_games")
+    set(${out} scfa_changed_for_replays PARENT_SCOPE)
+  else()
+    set(${out} scfa_changed_for_workflow "${part}" PARENT_SCOPE)
+  endif()
+endfunction()
+
 # Runs the part <part>.
 function(scfa_check_part part)
   set(SCFA_CHECK_PART "${part}")
   set(SCFA_CHECK_LACKS OFF)
   set(SCFA_CHECK_BUILD "")
   set_property(GLOBAL PROPERTY SCFA_CHECK_RUNS 0) # names the logs of the part, the same ones each time
-  if(part STREQUAL "test")
+  if(part STREQUAL "test" AND SCFA_CHECK_QUICK)
+    scfa_check_command(test dev changed --plan)
+  elseif(part STREQUAL "test")
     scfa_check_command(test release changed)
   else()
     include("${SCFA_CHECKS}/${part}.cmake")
@@ -285,6 +315,11 @@ function(scfa_check)
 
   set(asked "")
   set(SCFA_CHECK_TEXT "")
+  set(plan OFF)
+  set(json OFF)
+  set(quick OFF)
+  set(full OFF)
+  set(of_change "")
   set(arguments ${ARGV})
   while(NOT "${arguments}" STREQUAL "") # `while(arguments)` ends at a word like OFF
     list(POP_FRONT arguments word)
@@ -300,6 +335,12 @@ or is complete.")
       scfa_lint_kinds(kinds)
       scfa_print("${kinds}")
       return()
+    elseif(word MATCHES "^--(plan|json|quick|full)$")
+      set(${CMAKE_MATCH_1} ON)
+    elseif(word MATCHES "^--(base|head)$")
+      string(TOUPPER "${CMAKE_MATCH_1}" name)
+      list(POP_FRONT arguments commit)
+      list(APPEND of_change ${name} "${commit}")
     elseif(word IN_LIST all)
       list(APPEND asked "${word}")
     else()
@@ -307,6 +348,17 @@ or is complete.")
       scfa_refuse(check "check has no part ${word}. Its parts: ${all}.")
     endif()
   endwhile()
+  if(plan)
+    if(asked OR quick OR full)
+      scfa_refuse(check "--plan prints what the change asks for and runs nothing, so it takes no part, --quick or --full.")
+    endif()
+    scfa_plan_show("${json}" ${of_change})
+    return()
+  elseif(json OR of_change)
+    scfa_refuse(check "--json, --base and --head belong to --plan.")
+  elseif(quick AND (full OR asked))
+    scfa_refuse(check "--quick chooses by itself, so it takes no part and no --full.")
+  endif()
   scfa_change_base(SCFA_CHANGE_BASE)
   scfa_jobs(build SCFA_CHECK_JOBS)
   set(ENV{CMAKE_BUILD_PARALLEL_LEVEL} "${SCFA_CHECK_JOBS}")
@@ -319,14 +371,23 @@ or is complete.")
       set(ENV{SCFA_PARTS_FOLLOW} scripts) # `test` leaves this part to it
     endif()
   endforeach()
+  set(SCFA_CHECK_QUICK "${quick}")
+  set(not_quick "")
+  if(quick)
+    set(ENV{SCFA_TEST_QUICK} 1) # `test` leaves the runs for memory errors and races to the whole check
+  endif()
   foreach(part IN LISTS all)
     set(asks ON)
-    if(asked OR part STREQUAL "test")
+    if(quick AND (part IN_LIST long OR part IN_LIST games))
+      list(APPEND not_quick "${part}")
+      continue()
+    elseif(asked OR part STREQUAL "test")
       scfa_print("${part}:")
-    elseif(part IN_LIST games)
-      scfa_asks_for("${part}" asks scfa_changed_for_replays)
+    elseif(full)
+      scfa_print("${part}: runs, because --full runs every part")
     else()
-      scfa_asks_for("${part}" asks scfa_changed_for_workflow "${part}")
+      scfa_check_finder(finder "${part}")
+      scfa_asks_for("${part}" asks ${finder})
     endif()
     if(asks)
       scfa_check_part("${part}")
@@ -348,7 +409,11 @@ or is complete.")
     message("\nFailed:${failed}\nOnly these again: ${SCFA_COMMAND} check ${again}")
     scfa_exit(1)
   endif()
-  if(left_out AND NOT SCFA_DRY_RUN)
+  if(quick AND NOT SCFA_DRY_RUN)
+    list(JOIN not_quick ", " not_quick)
+    scfa_print("\nWhat ran passed. --quick ran the tests that the plan names, in the dev build, and left out: \
+${not_quick}, the tests for memory errors and races, and the recorded games. Before a push: ${SCFA_COMMAND} check")
+  elseif(left_out AND NOT SCFA_DRY_RUN)
     scfa_print("\nWhat ran passed. The parts above did not run.")
   elseif(NOT SCFA_DRY_RUN)
     scfa_print("\nPassed. GitHub also builds for the other systems and plays the recorded games on them.")

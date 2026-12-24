@@ -7,7 +7,9 @@
 #            preset that changed reaches a folder made before the change.
 # Arguments: How and which part: `scfa help` has the words. Without a part it
 #            builds the game and the server; `all` is every part that is built
-#            on this system.
+#            on this system; `changed` alone is the programs that the change
+#            against upstream's master reaches, by `check --plan`, and all of
+#            them where the plan does not bound the change.
 #            `build profile headless` is the game that `profile` records with.
 #            What only tests need is built by `test <how> -N`, which then lists
 #            the tests and runs none.
@@ -23,6 +25,8 @@
 #            programs, which the last line names, and
 #            CMakeFiles/CMakeConfigureLog.yaml with what configure tried.
 # Exit:      0, or the status of the step that failed.
+
+include("${SCFA_ROOT}/cmake/launch/plan.cmake")
 
 function(scfa_build)
   scfa_read_words(it build ${ARGV})
@@ -43,10 +47,23 @@ function(scfa_build)
 
   scfa_build_of(profile build "${it_HOW}")
   scfa_build_folder("${profile}" folder)
+  set(reached "")
+  if(it_CHANGED)
+    scfa_plan_here(state why _ _ reached)
+    if(NOT state STREQUAL "planned")
+      scfa_print("changed: every program, because ${why}")
+    elseif(NOT reached)
+      scfa_print("changed: nothing to build, the change reaches no program of ${SCFA_HOST}")
+      return()
+    endif()
+  endif()
   set(targets "")
   set(files "")
   foreach(part IN LISTS it_PARTS)
     scfa_cell(target build "${it_HOW}" "${part}" "${it_SYSTEM}")
+    if(reached AND NOT target IN_LIST reached)
+      continue()
+    endif()
     list(APPEND targets "${target}")
     list(APPEND files "${folder}/${SCFA_FILE_OF_${part}}")
   endforeach()

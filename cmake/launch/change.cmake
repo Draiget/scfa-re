@@ -69,8 +69,13 @@ function(scfa_upstream_master out)
   set(${out} "${remote}/master" PARENT_SCOPE)
 endfunction()
 
-# Sets <out> to the commit the change starts from: where it left upstream's master.
+# Sets <out> to the commit the change starts from: where it left upstream's master. `check --plan --base` names another
+# one in SCFA_CHANGE_BASE_GIVEN (cmake/launch/plan.cmake).
 function(scfa_change_base out)
+  if(NOT "${SCFA_CHANGE_BASE_GIVEN}" STREQUAL "")
+    set(${out} "${SCFA_CHANGE_BASE_GIVEN}" PARENT_SCOPE)
+    return()
+  endif()
   scfa_upstream_master(master)
   string(REPLACE "/" " " fetch "${master}")
   scfa_git(base "Upstream's master is not in this checkout: git fetch ${fetch}" merge-base "${master}" HEAD)
@@ -114,15 +119,34 @@ function(scfa_new_files out)
 endfunction()
 
 # Sets <out> to the names of the files, as scfa_git_names has them, that differ from upstream's master where the change left it, committed or not,
-# new ones included. <ARGN> are git's pathspecs that limit them; without any it is every file.
+# new ones included. <ARGN> are git's pathspecs that limit them; without any it is every file. With a commit in
+# SCFA_CHANGE_HEAD_GIVEN the change ends there and not at the files as they are now. SCFA_CHANGE_CACHE keeps each
+# answer for the rest of the script, for a command that changes no file between two questions.
 function(scfa_changed_files out)
+  string(SHA1 key "${ARGN}")
+  if(SCFA_CHANGE_CACHE)
+    get_property(known GLOBAL PROPERTY "SCFA_CHANGED_FILES_${key}" SET)
+    if(known)
+      get_property(names GLOBAL PROPERTY "SCFA_CHANGED_FILES_${key}")
+      set(${out} "${names}" PARENT_SCOPE)
+      return()
+    endif()
+  endif()
   scfa_change_base(base)
   # Both names of a moved file.
-  scfa_git(names "" diff --name-only --no-renames "${base}" -- ${ARGN})
-  scfa_git_names(names "${names}")
-  scfa_new_files(new ${ARGN})
-  set(names "${names};${new}")
+  if(NOT "${SCFA_CHANGE_HEAD_GIVEN}" STREQUAL "")
+    scfa_git(names "" diff --name-only --no-renames "${base}" "${SCFA_CHANGE_HEAD_GIVEN}" -- ${ARGN})
+    scfa_git_names(names "${names}")
+  else()
+    scfa_git(names "" diff --name-only --no-renames "${base}" -- ${ARGN})
+    scfa_git_names(names "${names}")
+    scfa_new_files(new ${ARGN})
+    set(names "${names};${new}")
+  endif()
   list(REMOVE_ITEM names "")
+  if(SCFA_CHANGE_CACHE)
+    set_property(GLOBAL PROPERTY "SCFA_CHANGED_FILES_${key}" "${names}")
+  endif()
   set(${out} "${names}" PARENT_SCOPE)
 endfunction()
 
@@ -258,7 +282,12 @@ function(scfa_changed_for_extended_replays out)
   scfa_changed_files(changed src)
   foreach(file IN LISTS changed)
     set(threads "")
-    if(EXISTS "${SCFA_ROOT}/${file}")
+    if(NOT "${SCFA_CHANGE_HEAD_GIVEN}" STREQUAL "") # the file as that commit has it
+      scfa_unpack(name "${file}")
+      execute_process(COMMAND git show "${SCFA_CHANGE_HEAD_GIVEN}:${name}" WORKING_DIRECTORY "${SCFA_ROOT}"
+        OUTPUT_VARIABLE text ERROR_QUIET)
+      string(REGEX MATCH "SimWorkerPool|SimThreadRole" threads "${text}")
+    elseif(EXISTS "${SCFA_ROOT}/${file}")
       file(STRINGS "${SCFA_ROOT}/${file}" threads REGEX "SimWorkerPool|SimThreadRole" LIMIT_COUNT 1)
     endif()
     if(threads OR file MATCHES "^src/(moho/(ai|path)|legacy/math)/|Formation|X87|x87|SimWorkerPool|SimThreadRole")

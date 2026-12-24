@@ -314,8 +314,9 @@ function(scfa_read_words out do)
   set(changed OFF)
   if("changed" IN_LIST named)
     set(changed ON)
-    if(NOT do STREQUAL "test" OR NOT named STREQUAL "changed")
-      scfa_refuse_words("`changed` stands alone, and only behind `test <how>`." test "${how}" "${host}" changed)
+    if(NOT do MATCHES "^(build|test)$" OR NOT named STREQUAL "changed")
+      scfa_refuse_words("`changed` stands alone, and only behind `build <how>` or `test <how>`." test "${how}" "${host}"
+        changed)
     endif()
   endif()
 
