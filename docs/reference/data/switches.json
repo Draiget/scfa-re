@@ -2873,7 +2873,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "The world behind the glass panels of Remastered UI look is blurred: scaled to a quarter, two blur passes, copied back into the panels' areas each frame. Nothing runs while no panel asks for it (the option off); 0 draws the panels over the sharp world"
+   "text": "The world behind the glass panels of Remastered UI look is blurred: scaled to a quarter, blurred across and down, copied back into the panels' areas each frame. Nothing runs while no panel asks for it (the option off); 0 draws the panels over the sharp world"
   },
   {
    "names": [
@@ -2886,6 +2886,18 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "Remastered UI look: the glass panels read the quarter-size blur directly, filtered up as it is read, instead of stretching it to a full-size copy of the screen every frame first. 0 makes the full-size copy"
+  },
+  {
+   "names": [
+    "ui_GlassJoined"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Remastered UI look, Direct3D 11, 12 and Vulkan: the glass's blur takes three passes, the screen to a quarter in one and the blur's two passes across and down joined to one each (18 filtered reads for each of the quarter's pixels). 0 makes the same blur with two halvings and four 7-tap passes of frame.fx, as Direct3D 9 does"
   },
   {
    "names": [

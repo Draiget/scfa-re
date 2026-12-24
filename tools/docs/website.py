@@ -161,7 +161,10 @@ def signature_html(entry):
     name = '<span class="fn">%s</span>' % esc(entry["name"])
     if entry["class"]:
         name = '<span class="cl">%s</span>:%s' % (esc(entry["class"]), name)
-    inside = ", ".join(value_html(item) for item in entry.get("arguments", []))
+    inside = ", ".join(
+        value_html(item) if "fields" in item else '<span class="av">%s</span>' % value_html(item)
+        for item in entry.get("arguments", [])
+    )
     return "%s%s(%s)" % (returns + " " if returns else "", name, " %s " % inside if inside else "")
 
 
