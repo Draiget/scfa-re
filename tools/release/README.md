@@ -88,17 +88,17 @@ Started by hand, the workflow builds the commit and writes the notes as artifact
 
 ## Releases
 
-A release is started by hand like a nightly, with `release` ticked as well: its tag is the month's next number without `-nightly` (`2026.11.014`), its title `2026.11.014 x64\Linux`. Before starting it, commit its changelog to master as `tools/release/changelog/<tag>.md`: what changed since the previous nightly or release, written for players and testers, grouped by what they notice. The notes put it on top, then the parity run, then every commit as a nightly lists them; the `plan` job stops when the file is missing. The number is counted when the run starts, so name the file after the number the next nightly would take.
+A release is started by hand like a nightly, with `release` ticked as well: its tag is the month's next number without `-nightly` (`2026.11.014`), its title `2026.11.014 x64\Linux`. Before starting it, commit its changelog to master as `docs/changelog/data/<tag>.json`: what changed since the previous release, written for players and testers, grouped by what they notice, each entry with its type (new, changed, faster, fixed, removed). [docs/changelog](../../docs/changelog/README.md) shows every version's; [tools/docs/changelog.py](../docs/changelog.py) makes the pages from the data. The notes put the entries on top, each with a badge for its type, then the parity run, then every commit as a nightly lists them; the `plan` job stops when the file is missing. The number is counted when the run starts, so name the file after the number the next nightly would take.
 
 ### A release in three steps
 
 The changelog is drafted from the commits, so a release needs only a read-through:
 
-1. **Draft:** `python tools/release/changelog_draft.py` writes `tools/release/changelog/<next tag>.md` from the `Player-Note:` lines since the previous release, under the headings players read (Speed, Gameplay, Interface, Launcher, Replays, Graphics, Sound, Network, Crash and desync reports, Linux, macOS and Android, Other changes; `HEADINGS` in [changelog_draft.py](changelog_draft.py) maps commit scopes to them). `--print` shows it without writing; a repeated note is listed once and `Player-Note: none` is left out.
-2. **Read and edit** the draft: merge notes that say the same thing, move a note to a better heading, put the biggest change first. Commit it to master.
+1. **Draft:** `python tools/docs/changelog.py draft` writes `docs/changelog/data/<next tag>.json` and its page, `docs/changelog/<next tag>.md`, from the `Player-Note:` lines since the previous release. Each note goes under the heading players read (Speed, Gameplay, Interface, Launcher, Replays, Graphics, Sound, Network, Crash and desync reports, Linux, macOS and Android, Other changes; `HEADINGS` in [changelog_draft.py](changelog_draft.py) maps commit scopes to them) with the type of its commit: `feat` new, `fix` fixed, `perf` faster, or the type the note itself opens with ([CONTRIBUTING.md](../../CONTRIBUTING.md#player-notes)). A repeated note is listed once and `Player-Note: none` is left out.
+2. **Read and edit** the data file: merge notes that say the same thing, move a note to a better area, correct a type, put the biggest change first, and add a `summary` line for the list of versions. `python tools/docs/changelog.py render` writes the pages again; commit the data file and the pages to master.
 3. **Start** Nightly release with `release` and `publish` ticked (`gh workflow run nightly-release.yml -f ref=master -f release=true -f publish=true`, optionally `-f parity_run=<run id>`).
 
-For a fast release with no read-through, tick `auto_changelog` as well and skip steps 1 and 2: the notes then use the same draft, made in the run. The launcher shows a release's notes in "What's new", so the draft is what players read.
+For a fast release with no read-through, tick `auto_changelog` as well and skip steps 1 and 2: the notes then use the same entries, made in the run. A nightly's notes list them the same way, since the nightly or release before it. The launcher shows a release's notes in "What's new", with each badge as its word in brackets, so the entries are what players read.
 
 Nightly tags and releases stay until someone deletes them; nothing removes old ones.
 
