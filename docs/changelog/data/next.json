@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "717468ad419eabb0d23351b142d8afc0bd8824c3",
+  "commit": "671bb4a95a2f53070faaebc4bb1b22dbcd195c3a",
   "areas": [
     {
       "name": "Speed",
@@ -542,6 +542,13 @@
           "text": "The minimap takes less processor time at high frame rates: it is redrawn 60 times a second at most (console: ren_MinimapFps, 0 for every frame).",
           "commits": [
             "b3aeb3ec8"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "With explosion and weapon lights on, the game draws a little faster where few lights are on screen.",
+          "commits": [
+            "671bb4a95"
           ]
         }
       ]
