@@ -29,12 +29,6 @@ namespace moho
 {
   namespace
   {
-    constexpr std::uint32_t kHeaderMagic = 0x4B465246u; // "FRFK"
-    constexpr std::uint32_t kHeaderVersion = 6u;
-
-    // A keyframe's header is read from a file; a length past this is not one.
-    constexpr std::uint32_t kMaxListLength = 64u * 1024u * 1024u;
-
     std::vector<SSimFlatten> sFlattenLog;
 #if SCFA_ARCH_64BIT
     std::vector<SimBlockLane::HeldBlock> sRestoredHeld;
@@ -180,59 +174,6 @@ namespace moho
       return reinterpret_cast<std::uintptr_t>(&kImageAnchor) + static_cast<std::uint64_t>(offset);
     }
 #endif
-
-    template <typename T>
-    [[nodiscard]] bool WriteValue(
-      std::FILE* const file,
-      const T& value
-    )
-    {
-      return std::fwrite(&value, sizeof(T), 1u, file) == 1u;
-    }
-
-    template <typename T>
-    [[nodiscard]] bool ReadValue(
-      std::FILE* const file,
-      T& value
-    )
-    {
-      return std::fread(&value, sizeof(T), 1u, file) == 1u;
-    }
-
-    template <typename T>
-    [[nodiscard]] bool WriteList(
-      std::FILE* const file,
-      const std::vector<T>& list
-    )
-    {
-      const auto count = static_cast<std::uint32_t>(list.size());
-      return WriteValue(file, count) &&
-        (list.empty() || std::fwrite(list.data(), sizeof(T), list.size(), file) == list.size());
-    }
-
-    template <typename T>
-    [[nodiscard]] bool ReadList(
-      std::FILE* const file,
-      std::vector<T>& list
-    )
-    {
-      std::uint32_t count = 0;
-      if (!ReadValue(file, count) || count > kMaxListLength) {
-        return false;
-      }
-      // In steps: the count is the file's word, and a short file must not cost the memory of a long one.
-      constexpr std::size_t kStep = std::size_t{1} << 20u;
-      list.clear();
-      while (list.size() < count) {
-        const std::size_t at = list.size();
-        const std::size_t step = std::min(kStep, count - at);
-        list.resize(at + step);
-        if (std::fread(list.data() + at, sizeof(T), step, file) != step) {
-          return false;
-        }
-      }
-      return true;
-    }
   } // namespace
 
   void SIM_ResetFlattenLog()
@@ -303,55 +244,6 @@ namespace moho
       out += SimBlockLane::kBlockBytes;
     }
 #endif
-  }
-
-  bool SIM_WriteKeyframeHeader(
-    std::FILE* const file,
-    const SSimKeyframeHeader& header
-  )
-  {
-    const std::uint8_t flags[3] = {
-      static_cast<std::uint8_t>(header.singleStep),
-      static_cast<std::uint8_t>(header.gameEnded),
-      static_cast<std::uint8_t>(header.gameOver),
-    };
-    return WriteValue(file, kHeaderMagic) && WriteValue(file, kHeaderVersion) && WriteValue(file, header.beat) &&
-      WriteValue(file, header.tick) && WriteValue(file, header.pausedBy) && WriteValue(file, header.commandSource) &&
-      WriteValue(file, flags) && WriteValue(file, header.context) && WriteValue(file, header.hashes) &&
-      WriteList(file, header.timeouts) && WriteList(file, header.flattens) && WriteValue(file, header.luaBlocks) &&
-      WriteValue(file, header.luaThreshold) && WriteList(file, header.laneBlocks) &&
-      WriteList(file, header.laneBytes) && WriteList(file, header.heldBlocks) && WriteList(file, header.heldSizes) &&
-      WriteList(file, header.heldBytes);
-  }
-
-  bool SIM_ReadKeyframeHeader(
-    std::FILE* const file,
-    SSimKeyframeHeader& header
-  )
-  {
-    std::uint32_t magic = 0;
-    std::uint32_t version = 0;
-    std::uint8_t flags[3]{};
-    if (
-      !ReadValue(file, magic) || magic != kHeaderMagic || !ReadValue(file, version) || version != kHeaderVersion ||
-      !ReadValue(file, header.beat) || !ReadValue(file, header.tick) || !ReadValue(file, header.pausedBy) ||
-      !ReadValue(file, header.commandSource) || !ReadValue(file, flags) || !ReadValue(file, header.context) ||
-      !ReadValue(file, header.hashes) || !ReadList(file, header.timeouts) || !ReadList(file, header.flattens) ||
-      !ReadValue(file, header.luaBlocks) || !ReadValue(file, header.luaThreshold) ||
-      !ReadList(file, header.laneBlocks) || !ReadList(file, header.laneBytes) || !ReadList(file, header.heldBlocks) ||
-      !ReadList(file, header.heldSizes) || !ReadList(file, header.heldBytes)
-    ) {
-      return false;
-    }
-    header.singleStep = flags[0] != 0u;
-    header.gameEnded = flags[1] != 0u;
-    header.gameOver = flags[2] != 0u;
-    // A game has at most 255 command sources; 0xFF is nobody, and -1 as who paused it is nobody too.
-    const auto isSource = [](const std::int64_t source) {
-      return source >= -1 && source <= 0xFF;
-    };
-    return header.beat > 0u && header.beat <= 0x7FFFFFFFu && isSource(header.pausedBy) &&
-      isSource(static_cast<std::int32_t>(header.commandSource));
   }
 
   void SIM_BeginKeyframeRestore(

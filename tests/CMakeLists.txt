@@ -401,6 +401,21 @@ if(EXISTS "${_scfa_sim_math_golden}")
   set_tests_properties(sim_math PROPERTIES LABELS "Existing")
 endif()
 
+# The x87 blocks of the 32-bit engine, inlined between SSE instructions (src/legacy/math/X87Block.h). A program of its own,
+# which takes the engine's mathematics alone, so that each pull request can build it for x86 in a short time
+# (.github/workflows/windows-commands.yml). A processor passes the tests in any case; the look at the finished program
+# (cmake/ScfaX87Registers.cmake) is what finds a block that lets a value live on, on every computer.
+if(SCFA_ARCH_X86)
+  add_executable(scfa_x87_block_tests sim_math/X87BlockTests.cpp "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Math.cpp"
+    "${PROJECT_SOURCE_DIR}/src/legacy/math/Libm.cpp")
+  target_include_directories(scfa_x87_block_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+  target_link_libraries(scfa_x87_block_tests PRIVATE gtest_main)
+  set_target_properties(scfa_x87_block_tests PROPERTIES FOLDER "Tests/Existing")
+  scfa_check_x87_registers(scfa_x87_block_tests)
+  add_test(NAME x87_block COMMAND scfa_x87_block_tests)
+  set_tests_properties(x87_block PROPERTIES LABELS "Existing")
+endif()
+
 # Golden tests of the engine's geometry types (tests/math_types): every vector,
 # quaternion, which the engine used until December 2026. Built with every build
 # and run right after it, like sim_math. `scfa_math_types_tests --generate <file>`
@@ -605,6 +620,17 @@ target_link_libraries(scfa_sim_probe_curve_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_sim_probe_curve_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME sim_probe_curve COMMAND scfa_sim_probe_curve_tests)
 set_tests_properties(sim_probe_curve PROPERTIES LABELS "Sim")
+
+# Added in our engine implementation: a packed keyframe is there only when it is whole and within its limits.
+add_executable(scfa_keyframe_file_tests EXCLUDE_FROM_ALL sim/KeyframeFileTests.cpp
+  "${PROJECT_SOURCE_DIR}/src/headless/KeyframeFile.cpp" "${PROJECT_SOURCE_DIR}/src/moho/sim/SimKeyframeHeader.cpp")
+# Without the engine, so that Windows runs it for each pull request (.github/workflows/windows-commands.yml).
+target_include_directories(scfa_keyframe_file_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(scfa_keyframe_file_tests PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
+target_link_libraries(scfa_keyframe_file_tests PRIVATE scfa_codegen scfa_zstd gtest_main)
+set_target_properties(scfa_keyframe_file_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME keyframe_file COMMAND scfa_keyframe_file_tests)
+set_tests_properties(keyframe_file PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: the lobby's sim-speed prediction against tools/simspeed/lobby.py (issue #779).
 add_executable(scfa_sim_speed_predict_tests EXCLUDE_FROM_ALL sim/SimSpeedPredictTests.cpp ${CMAKE_SOURCE_DIR}/src/headless/SimSpeedPredict.cpp ${CMAKE_SOURCE_DIR}/src/headless/SimProbeCurve.cpp)
@@ -902,14 +928,13 @@ add_test(NAME terrain_decal_patch COMMAND scfa_terrain_decal_tests)
 # Ambient occlusion (src/scfa/gal/backends/common/AmbientOcclusion.h): the arithmetic, and the shaders run on a software Direct3D 11 device (WARP).
 #
 #   cmake --build --preset clang-x64-release --target scfa_ao_tests
-add_executable(scfa_ao_tests EXCLUDE_FROM_ALL ao/AmbientOcclusionTests.cpp)
-target_include_directories(scfa_ao_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_compile_features(scfa_ao_tests PRIVATE cxx_std_20)
 if(WIN32)
+  add_executable(scfa_ao_tests EXCLUDE_FROM_ALL ao/AmbientOcclusionTests.cpp)
+  target_include_directories(scfa_ao_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+  target_compile_features(scfa_ao_tests PRIVATE cxx_std_20)
   target_link_libraries(scfa_ao_tests PRIVATE d3d11 d3dcompiler)
+  add_test(NAME ambient_occlusion COMMAND scfa_ao_tests)
 endif()
-
-add_test(NAME ambient_occlusion COMMAND scfa_ao_tests)
 
 # The terrain's water level map and the terrain.fx patch that computes the tint under water bodies per pixel
 # (src/moho/terrain/water/WaterLevelTexel.h, TerrainWaterLevelPatch): pure C++. SCFA_STOCK_FX_DIR (the folder with FAF's stock terrain.fx)
@@ -1226,6 +1251,8 @@ if(SCFA_PLATFORM_WINDOWS)
   # scfa-re-setup and scfa_update (issue #648).
   add_subdirectory(setup)
 endif()
+# The rules of the launch commands and of the caches.
+add_subdirectory(launch)
 
 # The UI's own pictures (moho/ui/UiArt.cpp, the in-game launcher): icons from SVG elements, rounded boxes, the PNG
 # bytes and the table the texture loader reads them from.

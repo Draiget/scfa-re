@@ -1,0 +1,49 @@
+name: Script lint
+
+# Looks for faults in scripts, Python and workflows, as `scfa check script-lint` does on a developer's
+# computer: cmake/launch/linters names the programs, their versions and the files they look at.
+# There is no `paths:` here. It would be a second list of the same, and it cannot see a script without an ending.
+on:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: script-lint-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  # Asks which kinds of files the pull request changes. With none, the other job does not start.
+  changes:
+    name: Changed kinds
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read # to check the pull request out
+    outputs:
+      kinds: ${{ steps.kinds.outputs.kinds }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - id: kinds
+        run: |
+          kinds=$(sh ./scfa check --kinds)
+          echo "$kinds"
+          echo "kinds=$kinds" >> "$GITHUB_OUTPUT"
+
+  lint:
+    name: Linters and formatters
+    needs: changes
+    if: needs.changes.outputs.kinds != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read # to check the pull request out
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - run: sh ./scfa check script-lint

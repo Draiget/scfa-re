@@ -6,9 +6,8 @@ The library does no I/O and reads no clock. Its owner passes each arriving datag
 
 It is a static library, `scfa_netchannel`, with no engine dependency, built in every configuration (Windows x64 and x86, Linux). Tests: `scfa_netchannel_tests`.
 
-```powershell
-cmake --build --preset clang-x64-release --target scfa_netchannel_tests
-build\clang-x64-release\tests\remote\scfa_netchannel_tests.exe   # exit code = failures
+```sh
+scfa test release -R remote_netchannel
 ```
 
 ## Datagram (WP10.2, #141)
