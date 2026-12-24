@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "7659561341edd78089a40f6f9539fbd94f63a59e",
+  "commit": "6d84e8435255244f614f5e3f7b1dfeb6a46aa024",
   "areas": [
     {
       "name": "Speed",
@@ -566,6 +566,13 @@
           ],
           "pulls": [
             1046
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The ground takes less of the graphics card's time, most of all at 4K.",
+          "commits": [
+            "6d84e8435"
           ]
         }
       ]
@@ -3166,6 +3173,13 @@
           "text": "New console variables `ren_RayPoints` and `ren_RayPointsMax` set how many points ray-traced ambient light and bounce light trace on large views.",
           "commits": [
             "2cc1de675"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_TerrainStrataSkip` lets the ground read only the texture layers that show at a pixel.",
+          "commits": [
+            "6d84e8435"
           ]
         }
       ]

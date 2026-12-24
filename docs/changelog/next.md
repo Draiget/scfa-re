@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-24 · up to [`7659561`](https://github.com/Draiget/scfa-re/commit/7659561341edd78089a40f6f9539fbd94f63a59e) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
+On master, in no release yet. Last change 2026-12-24 · up to [`6d84e84`](https://github.com/Draiget/scfa-re/commit/6d84e8435255244f614f5e3f7b1dfeb6a46aa024) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 128 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 76 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 201
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 128 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 78 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 201
 
 ## Speed
 
@@ -83,6 +83,7 @@ On master, in no release yet. Last change 2026-12-24 · up to [`7659561`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> With explosion and weapon lights on, the game draws a little faster where few lights are on screen. <a href="https://github.com/Draiget/scfa-re/commit/671bb4a95" title="Commit 671bb4a"><img src="badges/commit.svg" alt="commit 671bb4a" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Ray-traced ambient light and bounce light cost about half as much at 4K. <a href="https://github.com/Draiget/scfa-re/commit/2cc1de675" title="Commit 2cc1de6"><img src="badges/commit.svg" alt="commit 2cc1de6" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Jumping around in a replay works further ahead at high speed: the game prepares the points to jump to about a fifth faster. [#1046](https://github.com/Draiget/scfa-re/pull/1046) <a href="https://github.com/Draiget/scfa-re/commit/ba02d5ad8" title="Commit ba02d5a"><img src="badges/commit.svg" alt="commit ba02d5a" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> The ground takes less of the graphics card's time, most of all at 4K. <a href="https://github.com/Draiget/scfa-re/commit/6d84e8435" title="Commit 6d84e84"><img src="badges/commit.svg" alt="commit 6d84e84" height="14" align="absmiddle"></a>
 
 ## Gameplay
 
@@ -420,6 +421,7 @@ On master, in no release yet. Last change 2026-12-24 · up to [`7659561`](https:
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> **58 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 50 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> New console variables `ren_RayPoints` and `ren_RayPointsMax` set how many points ray-traced ambient light and bounce light trace on large views. <a href="https://github.com/Draiget/scfa-re/commit/2cc1de675" title="Commit 2cc1de6"><img src="badges/commit.svg" alt="commit 2cc1de6" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> New console variable `ren_TerrainStrataSkip` lets the ground read only the texture layers that show at a pixel. <a href="https://github.com/Draiget/scfa-re/commit/6d84e8435" title="Commit 6d84e84"><img src="badges/commit.svg" alt="commit 6d84e84" height="14" align="absmiddle"></a>
 
 ## Other changes
 
