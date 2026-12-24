@@ -4,8 +4,8 @@ usage: check_embedded_data.py --data data/scfa zips/scfa-engine-*-x64.zip zips/s
 
 FAF Develop takes the exe alone (issue #700), so the engine's Lua hooks and modules, its effect files and its interface
 textures travel inside it: scfa.nx2, in the SCFA_DATA resource as a zstd-compressed tar (cmake/ScfaDataArchive.cmake).
-Each program, given by itself or read from its package (main_x64.exe, main.exe, server_x64.exe,
-headless_live_x64.exe), must hold that resource, and its
+Each program, given by itself or read from its package (main_x64.exe, main.exe, server_x64.exe), must hold that
+resource, and its
 scfa.nx2 every file of the commit's data/scfa with the same bytes (line ends aside: a Windows checkout writes CRLF) and
 the interface textures (textures/ui/). A package must not carry a loose scfa/ folder or scfa-ui.nx2 next to the exe:
 a release build leaves them out, so they would only be dead weight that looks like the data in use.
@@ -20,7 +20,7 @@ import tarfile
 import zipfile
 
 GAMES = ("main_x64.exe", "main.exe")
-PROGRAMS = GAMES + ("server_x64.exe", "headless_live_x64.exe")
+PROGRAMS = GAMES + ("server_x64.exe",)
 RESOURCE = "SCFA_DATA"
 RT_RCDATA = 10
 LOOSE = ("scfa/", "scfa-ui.nx2")

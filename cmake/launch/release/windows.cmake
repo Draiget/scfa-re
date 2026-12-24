@@ -14,8 +14,6 @@ function(scfa_release_pack package build folder version suffix)
   set(files "${program}.exe" "${program}.pdb" dxcompiler.dll dxil.dll scfa-lua.nx2)
   if(machine STREQUAL "x64")
     list(APPEND files server_x64.exe) # with which a player's game hosts its own server games
-    # Which a player's game runs beside itself to simulate a game with carried players (issue #720).
-    list(APPEND files headless_live_x64.exe)
   endif()
   foreach(file IN LISTS files)
     scfa_run("" cmake -E copy "${build}/src/${file}" "${folder}/${file}")
