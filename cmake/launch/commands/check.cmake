@@ -236,6 +236,9 @@ endfunction()
 # Runs another command of scfa-re as the part, in a process of its own: it may end its script. FOR <words> are
 # those of the workflow's step that it takes the place of.
 function(scfa_check_command)
+  if(SCFA_CHECK_LACKS) # what the part needed before it did not run here: the graph of a build that was not made
+    return()
+  endif()
   cmake_parse_arguments(PARSE_ARGV 0 of "" FOR "")
   set(ARGV ${of_UNPARSED_ARGUMENTS})
   scfa_try(status cmake -P cmake/launch/scfa.cmake -- ${ARGV})
