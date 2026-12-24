@@ -434,6 +434,7 @@ What stays as it is: PowerShell hands the arguments of a `.cmd` file to `cmd`, w
 | **A silent server ends a download, a slow one does not** | a connection that was dead held a build for ever | `ScriptRules.NoCallWaitsForASilentServer`, `Programs.EndACallToASilentServer` |
 | **Each script keeps its line ends in every checkout** ([`.gitattributes`](../../.gitattributes)) | a shell cannot run a script with Windows line ends, and `cmd` loses its labels with the others | `ScriptRules.EachProgramHasItsLineEndsInEveryCheckout` |
 | **[`.gitignore`](../../.gitignore) names what tools leave, and no file of the project** | an ignored source is missing in the commit and nobody is told | `ScriptRules.NoFileOfTheProjectIsIgnored`; the Linux client's workflow fails when git sees a file of the build |
+| **A download that a server refuses for the moment is asked for again**, up to five times, with 31 seconds of waiting in all: files, git's commits, and `curl` in the scripts. CMake and `map_java.py` give up at once when a file is not there or this computer has no network; `curl` cannot tell a broken connection from a missing file, and asks for both again | GitHub answered 504 for some minutes, and three jobs failed that had nothing wrong | `Programs.AskAServerAgainThatRefusesForTheMoment`, `ScriptRules.ARefusedDownloadIsAskedForAgain` |
 
 ## The other rules
 
