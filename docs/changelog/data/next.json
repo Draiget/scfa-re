@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "6d84e8435255244f614f5e3f7b1dfeb6a46aa024",
+  "commit": "a3b8414678bc0d2b8749e582499fa5040ca8bbf6",
   "areas": [
     {
       "name": "Speed",
@@ -1644,6 +1644,13 @@
           "commits": [
             "2ce0a199d"
           ]
+        },
+        {
+          "type": "new",
+          "text": "The chat settings window has the updated look when \"Updated UI visuals\" is on.",
+          "commits": [
+            "cef039da7"
+          ]
         }
       ]
     },
@@ -2088,6 +2095,13 @@
           "text": "After leaving a lobby that never connected, the next game you join starts for you too, instead of leaving you in the lobby while the others wait.",
           "commits": [
             "8a3842a82"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The unit restrictions window has the updated look when \"Updated UI visuals\" is on: ready sets, search, filters, and what each preset bans.",
+          "commits": [
+            "43fcaf22f"
           ]
         }
       ]
