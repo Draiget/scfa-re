@@ -158,7 +158,7 @@ namespace moho
       const std::shared_ptr<ID3DTextureSheet>& texture
     )
     {
-      shaderVar.GetTexture(std::static_pointer_cast<CD3DDynamicTextureSheet>(texture));
+      shaderVar.GetTexture(texture);
     }
 
     /**
@@ -380,8 +380,7 @@ namespace moho
     device->SelectTechnique("TWaterLayAlphaMask");
 
     IWldTerrainRes* const terrainRes = mTerrainRes;
-    std::shared_ptr<CD3DDynamicTextureSheet> utilityTexture =
-      std::static_pointer_cast<CD3DDynamicTextureSheet>(terrainRes->GetWaterMap());
+    const std::shared_ptr<ID3DTextureSheet> utilityTexture = terrainRes->GetWaterMap();
     GetWater2UtilityTextureCShaderVar().GetTexture(utilityTexture);
 
     std::int32_t primitiveType = kTriangleListPrimitiveToken;

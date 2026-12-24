@@ -5,11 +5,13 @@
 #include <algorithm>
 #include <bit>
 #include <cctype>
+#include <chrono>
 #include <cmath>
 #include <cstring>
 #include <limits>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "scfa/core/utils/Logging.h"
@@ -22,6 +24,7 @@
 #include "moho/render/CDecalTypes.h"
 #include "moho/render/GroundHeights.h"
 #include "moho/render/GroundPatchShader.h"
+#include "moho/render/HitMarkOverlaps.h"
 #include "moho/render/HitMarksShader.h"
 #include "moho/render/WRenViewport.h"
 #include "moho/render/Weather.h"
@@ -97,6 +100,7 @@ namespace moho
     };
     static_assert(sizeof(MarkInstance) == 48, "MarkInstance matches the shader's Mark");
     constexpr std::size_t kMostListed = sizeof(MarkInstance) / sizeof(float);
+    constexpr std::size_t kMostKept = 32U; // found for a mark; the nearest kMostListed of them in view go to the shader
 
     struct HitMarksConstants
     {
@@ -111,81 +115,6 @@ namespace moho
     static_assert(sizeof(HitMarksConstants) == 208, "HitMarksConstants matches the shader's cbuffer");
 
     std::vector<MarkInstance> gInView; // Collect's, for Render
-
-    /**
-     * Lists for each mark the nearest marks whose ground overlaps its own, in entries after the marks: the shader gives
-     * every point of the ground to the mark it lies deepest in, so craters dug into one another join into one hollow.
-     */
-    void ListNeighbours(
-      std::vector<MarkInstance>& marks
-    )
-    {
-      const std::size_t count = marks.size();
-      if (count < 2U) {
-        return;
-      }
-      std::sort(marks.begin(), marks.end(), [](const MarkInstance& a, const MarkInstance& b) {
-        return a.at[0] < b.at[0];
-      });
-      float widest = 0.0f;
-      for (const MarkInstance& mark : marks) {
-        widest = std::max(widest, mark.radius);
-      }
-      struct Neighbour
-      {
-        float apart;
-        std::size_t index;
-      };
-      std::vector<Neighbour> around;
-      for (std::size_t i = 0U; i < count; ++i) {
-        if (marks[i].pit <= 0.0f) {
-          continue; // burnt ground with no crater: the craters in it are dug into it, it joins none
-        }
-        around.clear();
-        const float reach = marks[i].radius * kReach;
-        const auto consider = [&](const std::size_t j) {
-          if (marks[j].pit <= 0.0f) {
-            return;
-          }
-          const float dx = marks[j].at[0] - marks[i].at[0];
-          const float dz = marks[j].at[1] - marks[i].at[1];
-          const float both = reach + marks[j].radius * kReach;
-          const float apart = dx * dx + dz * dz;
-          if (apart < both * both) {
-            // nearest in the other's radii first: those take the most of this mark's ground
-            around.push_back({apart / (marks[j].radius * marks[j].radius), j});
-          }
-        };
-        const float span = reach + widest * kReach;
-        for (std::size_t j = i + 1U; j < count && marks[j].at[0] - marks[i].at[0] < span; ++j) {
-          consider(j);
-        }
-        for (std::size_t j = i; j-- > 0U && marks[i].at[0] - marks[j].at[0] < span;) {
-          consider(j);
-        }
-        if (around.empty()) {
-          continue;
-        }
-        const std::size_t kept = std::min(around.size(), kMostListed);
-        std::partial_sort(
-          around.begin(),
-          around.begin() + static_cast<std::ptrdiff_t>(kept),
-          around.end(),
-          [](const Neighbour& a, const Neighbour& b) {
-          return a.apart < b.apart;
-        }
-        );
-        float entry[kMostListed]{};
-        for (std::size_t k = 0U; k < kept; ++k) {
-          entry[k] = static_cast<float>(around[k].index);
-        }
-        marks[i].list = static_cast<float>(marks.size());
-        marks[i].listed = static_cast<float>(kept);
-        MarkInstance listed{};
-        std::memcpy(&listed, entry, sizeof(listed));
-        marks.push_back(listed);
-      }
-    }
 
     /** A destroyed unit's scorch stays over 200 seconds; a hit's at most 8 seconds and 17 more for each unit across. */
     [[nodiscard]] bool IsDeath(
@@ -235,7 +164,9 @@ namespace moho
 
   HitMarks& HitMarks::Get()
   {
-    static HitMarks sMarks;
+    // Never destroyed: at the program's end that would wait for the thread that lists the craters' neighbours, which on
+    // Windows cannot end any more once exit() runs.
+    [[clang::no_destroy]] static HitMarks sMarks;
     return sMarks;
   }
 
@@ -286,6 +217,10 @@ namespace moho
     if (session != mSession) {
       mSession = session;
       mRecords.clear();
+      mFree.clear();
+      mLive = 0U;
+      mLists = {};
+      mListsStale = true;
       mSeen.clear();
       mTidiedAt = -1;
     }
@@ -302,11 +237,9 @@ namespace moho
         return tick >= seen.second;
       });
     }
-    for (std::size_t i = 0U; i < mRecords.size();) {
-      if (tick >= mRecords[i].goneAt || tick + 20 < mRecords[i].madeAt) {
+    for (std::size_t i = 0U; i < mRecords.size(); ++i) {
+      if (mRecords[i].live && (tick >= mRecords[i].goneAt || tick + 20 < mRecords[i].madeAt)) {
         Remove(i);
-      } else {
-        ++i;
       }
     }
   }
@@ -315,7 +248,10 @@ namespace moho
     const std::size_t index
   )
   {
-    mRecords.erase(mRecords.begin() + static_cast<std::ptrdiff_t>(index));
+    mRecords[index].live = false;
+    mFree.push_back(static_cast<std::uint32_t>(index));
+    --mLive;
+    mListsStale = true;
   }
 
   bool HitMarks::ClearsGrass() const
@@ -331,6 +267,9 @@ namespace moho
     const float across = std::max(decal.mSize.x, decal.mSize.z);
     if (ren_HitMarks <= 0 || !std::isfinite(across) || across < 0.3f || !IsScorch(decal, across)) {
       return false; // tread marks, building pads and the like
+    }
+    if (!std::isfinite(decal.mPos.x) || !std::isfinite(decal.mPos.z) || !std::isfinite(decal.mRot.y)) {
+      return false; // laid at no place at all
     }
     Tidy();
     const auto* const session = static_cast<const CWldSession*>(mSession);
@@ -390,7 +329,7 @@ namespace moho
       for (Record& record : mRecords) {
         const float dx = record.at[0] - wide.at[0];
         const float dz = record.at[1] - wide.at[1];
-        if (record.pit <= 0.0f && dx * dx + dz * dz < 0.25f * record.radius * record.radius) {
+        if (record.live && record.pit <= 0.0f && dx * dx + dz * dz < 0.25f * record.radius * record.radius) {
           // the same blast's other decals, or another on the same spot: one burnt ground, the widest and the longest
           if (wide.radius > record.radius) {
             record.radius = wide.radius;
@@ -408,7 +347,7 @@ namespace moho
     }
     for (std::size_t i = 0U; i < mRecords.size(); ++i) {
       Record& record = mRecords[i];
-      if (record.pit <= 0.0f) {
+      if (!record.live || record.pit <= 0.0f) {
         continue; // burnt ground with no crater takes no hits in: each digs its own
       }
       const float dx = record.at[0] - made.at[0];
@@ -422,6 +361,7 @@ namespace moho
         const float wider = std::min(0.6f * (record.radius + std::sqrt(apart)), kWidest * made.radius);
         if (wider > record.radius) {
           record.radius = std::min(wider, kLargestRadius);
+          mListsStale = true;
           record.high = record.low - 1.0f; // the heights under it are taken again
         }
         record.freshAt = tick;
@@ -437,14 +377,40 @@ namespace moho
     const Record& made
   )
   {
-    if (mRecords.size() >= kMostMarks) {
+    if (mLive >= kMostMarks) {
       // a crater before any wide burnt ground: those are few, and each stands for a scorch the game would have kept
-      const auto oldest = std::min_element(mRecords.begin(), mRecords.end(), [](const Record& a, const Record& b) {
-        return (a.pit <= 0.0f) != (b.pit <= 0.0f) ? b.pit <= 0.0f : a.freshAt < b.freshAt;
-      });
-      Remove(static_cast<std::size_t>(oldest - mRecords.begin()));
+      std::size_t oldest = mRecords.size();
+      for (std::size_t i = 0U; i < mRecords.size(); ++i) {
+        const Record& record = mRecords[i];
+        if (!record.live) {
+          continue;
+        }
+        if (oldest == mRecords.size()) {
+          oldest = i;
+          continue;
+        }
+        const Record& first = mRecords[oldest];
+        if ((record.pit <= 0.0f) != (first.pit <= 0.0f) ? first.pit <= 0.0f : record.freshAt < first.freshAt) {
+          oldest = i;
+        }
+      }
+      if (oldest < mRecords.size()) {
+        Remove(oldest);
+      }
     }
-    mRecords.push_back(made);
+    std::size_t place = mRecords.size();
+    if (mFree.empty()) {
+      mRecords.emplace_back();
+    } else {
+      place = mFree.back();
+      mFree.pop_back();
+    }
+    Record& kept = mRecords[place];
+    kept = made;
+    kept.live = true;
+    kept.born = ++mBorn;
+    ++mLive;
+    mListsStale = true;
   }
 
   bool HitMarks::Collect(
@@ -459,7 +425,7 @@ namespace moho
     Tidy();
     const auto* const session = static_cast<const CWldSession*>(mSession);
     if (
-      mRecords.empty() || session == nullptr || width < 8 || height < 8 || REN_GetTerrainRes() == nullptr ||
+      mLive == 0U || session == nullptr || width < 8 || height < 8 || REN_GetTerrainRes() == nullptr ||
       map.mHeightField == nullptr
     ) {
       return false;
@@ -472,11 +438,44 @@ namespace moho
 
     std::vector<const Record*> burntGround;
     for (const Record& record : mRecords) {
-      if (record.pit <= 0.0f) {
+      if (record.live && record.pit <= 0.0f) {
         burntGround.push_back(&record);
       }
     }
-    for (Record& record : mRecords) {
+    if (mListsComing.valid() && mListsComing.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+      mLists = mListsComing.get();
+    }
+    if (mListsStale && !mListsComing.valid()) {
+      // Which craters' ground overlaps, among all of them, is found on another thread from a copy of the marks, and
+      // only after one was added, widened or taken out: a shelled field's craters overlap by the hundred. Burnt ground
+      // with no crater takes no part (the craters in it are dug into it), nor does a mark under water, never drawn.
+      std::vector<HitMarkDisc> discs(mRecords.size());
+      std::vector<std::uint32_t> born(mRecords.size());
+      for (std::size_t index = 0U; index < mRecords.size(); ++index) {
+        const Record& record = mRecords[index];
+        const bool takesPart = record.live && record.pit > 0.0f &&
+          field.GetElevation(record.at[0], record.at[1]) >= map.GetWaterElevationAt(record.at[0], record.at[1]);
+        discs[index] = {record.at[0], record.at[1], record.radius, takesPart ? record.radius * kReach : 0.0f};
+        born[index] = record.born;
+      }
+      mListsComing = std::async(std::launch::async, [discs = std::move(discs), born = std::move(born)]() mutable {
+        Lists lists;
+        lists.born = std::move(born);
+        HitMarkOverlaps(discs, kMostKept, lists.starts, lists.listed);
+        return lists;
+      });
+      mListsStale = false;
+    }
+    // a record's place among the marks in view, for the lists: -1 out of view, or when the lists are of another mark
+    static std::vector<std::int32_t> sPlaceOf;
+    static std::vector<std::uint32_t> sRecordOf; // the record of a mark in view
+    sPlaceOf.assign(mRecords.size(), -1);
+    sRecordOf.clear();
+    for (std::size_t index = 0U; index < mRecords.size(); ++index) {
+      Record& record = mRecords[index];
+      if (!record.live) {
+        continue;
+      }
       const float ground = field.GetElevation(record.at[0], record.at[1]);
       if (ground < map.GetWaterElevationAt(record.at[0], record.at[1])) {
         continue;
@@ -532,10 +531,37 @@ namespace moho
       }
       mark.low = record.low - kBoxRoom;
       mark.high = record.high + kBoxRoom + Weather::Get().SnowHeight();
+      if (index < mLists.born.size() && mLists.born[index] == record.born) {
+        sPlaceOf[index] = static_cast<std::int32_t>(sAll.size());
+      }
+      sRecordOf.push_back(static_cast<std::uint32_t>(index));
       sAll.push_back(mark);
     }
     mInView = sAll.size();
-    ListNeighbours(sAll);
+    // For each mark the nearest marks in view whose ground overlaps its own, in entries after the marks: the shader
+    // gives every point of the ground to the mark it lies deepest in, so craters dug into one another join.
+    for (std::size_t i = 0U; i < mInView; ++i) {
+      const std::uint32_t record = sRecordOf[i];
+      if (sPlaceOf[record] < 0) {
+        continue; // made since the last search: joined from the next one on
+      }
+      float entry[kMostListed]{};
+      const std::size_t kept = HitMarkNeighboursInView(
+        mLists.listed.data() + mLists.starts[record],
+        mLists.listed.data() + mLists.starts[record + 1U],
+        sPlaceOf,
+        kMostListed,
+        entry
+      );
+      if (kept == 0U) {
+        continue;
+      }
+      sAll[i].list = static_cast<float>(sAll.size());
+      sAll[i].listed = static_cast<float>(kept);
+      MarkInstance listed{};
+      std::memcpy(&listed, entry, sizeof(listed));
+      sAll.push_back(listed);
+    }
     return !sAll.empty();
   }
 

@@ -20,10 +20,13 @@
 
 #include <algorithm>
 #include <cfloat>
+#include <charconv>
 #include <cstdio>
 #include <cstdlib>
+#include <format>
 #include <print>
 #include <string>
+#include <system_error>
 
 #include "scfa/core/utils/Global.h"
 #include "moho/app/IWinApp.h"
@@ -43,6 +46,7 @@
 #include "headless/ReplayLaunchCheck.h"
 #include "headless/HeadlessMain.h"
 #include "headless/ReplayRunner.h"
+#include "moho/net/RejoinKey.h"
 #include "moho/path/FlowField.h"
 #include "moho/animation/CAniActor.h"
 #if SCFA_SERVER_MODE
@@ -211,7 +215,12 @@ namespace
       "--keyframe-dir <dir>      where the keyframe files go (default: keyframes)\n  --keyframe-keep           keep "
       "the keyframe files after measuring them\n  --keyframe-prepare        for the replay viewer: files get their "
       "names when complete, nothing is measured\n  --keyframe-quiet          with --keyframe-prepare: compressed as "
-      "they are saved, named by their tick; the init file can't raise the priority\n  --resume-from <file>      "
+      "they are saved, named by their tick; the init file can't raise the priority\n  --keyframe-limits "
+      "<bytes>:<bytes>\n"
+      "                            with --keyframe-every: each keyframe is packed as it is saved and kept, as "
+      "<name>.bin.zst,\n                            when it is whole and has at most so many bytes unpacked and "
+      "packed; "
+      "else nothing\n                            is left of it, and the game goes on\n  --resume-from <file>      "
       "continue the replay from one of its keyframes instead of its start\n  --seek <beat,beat,...>    with "
       "--keyframe-every: move to each beat in turn inside this process, by ending\n                            the "
       "session and restoring the newest keyframe before it, then play to the end;\n                            "
@@ -315,9 +324,37 @@ namespace
       "                            --stop-beat <n> (issue #529, tools/netcompare), --record <replay> (issue #608)\n"
       "                            --live-carried-orders <schedule>: the orders of the players the match's\n"
       "                            MatchCarried table gives this one to carry; --live-quit-beat <n>: end at\n"
-      "                            once at this beat, as a crash; --live-eject-seconds <s>: eject a player\n"
-      "                            whose link has been down this long; --live-carried-leave <uid> <beat>:\n"
-      "                            that carried player leaves the game at that beat (issue #719)\n"
+      "                            once at this beat, as a crash; --live-beat-work-ms <n>: this player's PC\n"
+      "                            takes n ms longer over every beat, as a slow PC does (issue #724);\n"
+      "                            --live-eject-seconds <s>: eject a player\n"
+      "                            whose link has been down this long or who has held the game up this\n"
+      "                            long; --live-carried-leave <uid> <beat>:\n"
+      "                            that carried player leaves the game at that beat (issue #719);\n"
+      "                            --live-host-listen <ip:port>: serve the match's carried players there, as\n"
+      "                            a game server serves its players (scfa_server_probe plays one; their\n"
+      "                            tokens are the match's MatchTokens; --view-pipeline: its threads;\n"
+      "                            --live-host-digests <csv>: each view message's beat, army, size and hash,\n"
+      "                            to compare two hosts of one game; --live-host-beat-clock: the views carry\n"
+      "                            the beat's time, not this host's clock) (issue #720); --live-host-alter-beat <n>:\n"
+      "                            from that beat this host's views carry altered values (issue #721);\n"
+      "                            --live-carried-gone-seconds <s>: a carried player with no link to the\n"
+      "                            simulating player that serves it for that long has its command source\n"
+      "                            ended (default 30, 0: never); --live-keep-ejected: a simulating player\n"
+      "                            that is ejected keeps its army and becomes a carried player\n"
+      "                            with three or more simulating players the state most of them hold is the\n"
+      "                            game: the others eject a player whose state differs, and that player\n"
+      "                            leaves (issue #723); --live-alter-state-beat <n>: this player's state is\n"
+      "                            altered at that beat, to test it; --live-takeover-port <port>: this\n"
+      "                            simulating player's game port, where a carried player whose key the\n"
+      "                            match's MatchSeatKeys gives may ask for the seat kept for it;\n"
+      "                            --live-takeover-from <uid@ip:port,...>: this player is a carried player\n"
+      "                            and becomes a simulating one: it asks those simulating players for its\n"
+      "                            seat (the first sends a save) with the key in /rejoinkeyfile (issue #725);\n"
+      "                            --live-takeover-seconds <s>: a carried player that was given its seat and\n"
+      "                            holds the game up that long is ejected from it and stays carried (default\n"
+      "                            120, 0: never)\n"
+      "  --make-seat-key           no game: makes a seat key in the file /rejoinkeyfile names and prints its\n"
+      "                            public half, for a match file's MatchSeatKeys (issue #725)\n"
       "  --checksum-period <n>     sim_ChecksumPeriod for this run (default: "
       "the game's, 50)\n  --lead <n>                beats the sim may run ahead (sim_ReplayLead, default 10)\n  --pace "
       "<ms>               one beat per this many ms, as a live game plays (100 is speed 0); time a late\n              "
@@ -371,6 +408,19 @@ int HEADLESS_Main(
 #endif
   scfa::SetDieHandler(&ReplayDieHandler);
 
+  // Issue #725: a key for the seat a match keeps for a carried player; its public half goes into the match file.
+  if (moho::CFG_GetArgOption("--make-seat-key", 0, nullptr)) {
+    if (!moho::REJOIN_CreateKey()) {
+      return kExitBadInput;
+    }
+    std::string hex;
+    for (const std::uint8_t byte : moho::REJOIN_PublicKey()) {
+      hex += std::format("{:02x}", byte);
+    }
+    std::println("seat key: {}", hex);
+    return 0;
+  }
+
   scfa::headless::SReplayOptions options{};
   bool bad = false;
   (void)ReadOption("--label", gLabel);
@@ -410,10 +460,25 @@ int HEADLESS_Main(
     (void)ReadOption("--record", options.live.recordPath);
     (void)ReadOption("--live-carried-orders", options.live.carriedOrdersPath);
     (void)ReadIntOption("--live-quit-beat", options.live.quitBeat, bad);
+    (void)ReadIntOption("--live-beat-work-ms", options.live.beatWorkMs, bad);
+    (void)ReadIntOption("--live-host-alter-beat", options.live.hostAlterBeat, bad);
+    (void)ReadIntOption("--live-alter-state-beat", options.live.alterStateBeat, bad);
+    (void)ReadOption("--live-host-listen", options.live.hostListen);
+    (void)ReadIntOption("--live-takeover-port", options.live.takeoverPort, bad);
+    (void)ReadOption("--live-takeover-from", options.live.takeoverFrom);
+    if (std::string seconds; ReadOption("--live-takeover-seconds", seconds)) {
+      options.live.takeoverSeconds = std::atof(seconds.c_str());
+    }
+    (void)ReadOption("--live-host-digests", options.live.hostDigests);
+    options.live.hostBeatClock = moho::CFG_GetArgOption("--live-host-beat-clock", 0, nullptr);
     if (fa::vector<fa::string> leave; moho::CFG_GetArgOption("--live-carried-leave", 2, &leave) && leave.size() == 2) {
       options.live.carriedLeaveUid = std::atoi(leave[0].c_str());
       options.live.carriedLeaveBeat = std::atoi(leave[1].c_str());
     }
+    if (std::string seconds; ReadOption("--live-carried-gone-seconds", seconds)) {
+      options.live.carriedGoneSeconds = std::atof(seconds.c_str());
+    }
+    options.live.keepEjected = moho::CFG_GetArgOption("--live-keep-ejected", 0, nullptr);
     if (std::string seconds; ReadOption("--live-eject-seconds", seconds)) {
       options.live.ejectSeconds = std::atof(seconds.c_str());
     }
@@ -465,6 +530,18 @@ int HEADLESS_Main(
   }
   options.keyframeKeep = moho::CFG_GetArgOption("--keyframe-keep", 0, nullptr);
   options.keyframePrepare = moho::CFG_GetArgOption("--keyframe-prepare", 0, nullptr);
+  if (options.keyframePrepare && moho::CFG_GetArgOption("--keyframe-quiet", 0, nullptr)) {
+    options.keyframeLimits.emplace(); // packed, however large
+  }
+  if (std::string text; ReadOption("--keyframe-limits", text)) {
+    scfa::headless::SKeyframeLimits& limits = options.keyframeLimits.emplace();
+    const char* const end = text.data() + text.size();
+    const auto [colon, first] = std::from_chars(text.data(), end, limits.raw);
+    const bool pair = first == std::errc{} && colon != end && *colon == ':';
+    const auto [rest, second] =
+      pair ? std::from_chars(colon + 1, end, limits.packed) : std::from_chars_result{colon, std::errc{}};
+    bad = bad || !pair || second != std::errc{} || rest != end || options.keyframeEvery <= 0;
+  }
 #if !SCFA_PLATFORM_WINDOWS
   // The replay viewer's preparer (moho/sim/ReplayTimeline.cpp) ends with the game that started it;
   // on Windows the game's job object does that.
@@ -482,7 +559,9 @@ int HEADLESS_Main(
         seekPlan.push_back(std::atoi(seekText.substr(begin, end - begin).c_str()));
         begin = end + 1;
       }
-      bad = bad || seekPlan.empty() || options.keyframeEvery <= 0 || !options.resumeFrom.empty();
+      // A session starts from an unpacked keyframe.
+      bad = bad || seekPlan.empty() || options.keyframeEvery <= 0 || !options.resumeFrom.empty() ||
+        options.keyframeLimits.has_value();
     }
   }
   options.loopback = moho::CFG_GetArgOption("--loopback", 0, nullptr);

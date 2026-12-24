@@ -6,6 +6,7 @@
 #include "moho/render/font/MsdfTextGpuRenderer.h"
 #include "moho/ui/UiShape.h"
 #include "moho/ui/UiShapeFallback.h"
+#include "moho/ui/UiVecLuaPictures.h"
 #include "moho/ui/UiVecPack.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "scfa/core/utils/Logging.h"
@@ -1049,6 +1050,11 @@ int moho::cfunc_CMauiBitmapSetColorMaskL(
 
 // --- Added in our engine implementation: Bitmap:SetShapes (moho/ui/UiShape.h).
 
+namespace moho
+{
+  extern int ui_BatcherWho; // CMauiFrame.cpp
+} // namespace moho
+
 namespace
 {
   using RetainInputs = std::uint32_t[12];
@@ -1860,6 +1866,11 @@ void moho::CMauiBitmap::DoRender(
   if (ui_CoverCull && texture->mSolid && texture->mSolidColor == 0u) {
     return;
   }
+  // Added in our engine implementation (ui_CoverCull): a bitmap without width or height covers no pixel, as an empty
+  // status bar; drawn, it still took a draw of its own.
+  if (ui_CoverCull && (right == left || bottom == top)) {
+    return;
+  }
   const std::uint32_t vertexColor = mVertexAlpha;
 
   // Added in our engine implementation: a picture drawn from a design SVG file that the vector pack holds is drawn
@@ -1935,6 +1946,25 @@ void moho::CMauiBitmap::DoRender(
     if (drawn) {
       return;
     }
+  }
+  // Added in our engine implementation (ui_BatcherWho): why a picture with a vector form is drawn as its texture
+  if (ui_BatcherWho > 0 && !texture->mVecSource.empty()) {
+    scfa::Logf(
+      "ui_BatcherWho: vector form %s not drawn: pictures on %d, tiled %d, colour %08x, uv %g %g %g %g, picture %d",
+      texture->mVecSource.c_str(),
+      ren_UiSvgPictures ? 1 : 0,
+      mIsTiled ? 1 : 0,
+      vertexColor,
+      mU0,
+      mV0,
+      mU1,
+      mV1,
+      texture->mVecSource.front() == '#'
+        ? UI_LuaVecIndex(static_cast<std::uint32_t>(std::strtoul(texture->mVecSource.c_str() + 1, nullptr, 10)))
+        : texture->mVecPicture
+    );
+  } else if (ui_BatcherWho > 0) {
+    scfa::Logf("ui_BatcherWho: no vector form for this texture (%dx%d)", texture->mWidth, texture->mHeight);
   }
   primBatcher->SetTexture(texture);
 

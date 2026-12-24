@@ -35,6 +35,7 @@
 #include "moho/sim/Sim.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/unit/core/Unit.h"
+#include "platform/Window.h"
 
 namespace
 {
@@ -1264,6 +1265,7 @@ void moho::WEmitterEditor::OnFileChosen(
       (void)SDL_ShowSimpleMessageBox(
         SDL_MESSAGEBOX_INFORMATION, "Invalid name!", "No valid blueprint is open", nullptr
       );
+      platform::window::NoteEventsTaken();
       return;
     }
 
@@ -1333,6 +1335,7 @@ void moho::WEmitterEditor::OnFileChosen(
       (void)SDL_ShowSimpleMessageBox(
         SDL_MESSAGEBOX_INFORMATION, "Invalid name!", "Because this is a blueprint, it has to be saved as *.bp", nullptr
       );
+      platform::window::NoteEventsTaken();
     }
     WriteBlueprintScript(mBlueprintPath, BeforeLastUnderscore(mBlueprintFileName));
     SetTitle(mBlueprintPath.c_str());

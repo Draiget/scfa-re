@@ -114,6 +114,8 @@ A tap lights a button for the next action, which puts it out, as does a second t
 
 Under these stand **Keys** and the key actions the player put beside it (`griffkeys.lua`), as a touch screen has no keyboard. Keys opens a panel of FAF's key actions, with FAF's words for each; it leaves out what FAF's panels have a button for or Griff a gesture, what acts where the mouse is, and what FAF's developers have keys for. A tap runs one, as its key does. A rest puts it beside Keys as a button of its own or takes it out, at most seven of them, which the profile keeps; Distribute orders (the key G, "Spread attack" here) is there from the start, and spreads the orders of the selected unit that has the most.
 
+With [Griff Enhanced](#griff-enhanced) the panel has a column more, of FAF's key actions that act where the mouse is: copy a unit's orders, upgrade a building, cap one, target a unit's kind first, split the selection by a line. A tap on one lights its button, or Keys, and a hint says what to tap; the next tap on the map does it there. Meanwhile fingers move the camera. Only that tap runs it: a second tap on the button, the cross, two fingers' tap, a mouse's click of either button and a change of the selection put it away, and a rest does nothing, as with an order armed. A draft with plans comes first.
+
 ### The draft
 
 With Griff a build icon of FAF's construction panel opens Griff's draft instead of FAF's ghost (`src/moho/ui/GriffDraft.h`): buildings are planned on the map first, and nothing is ordered until the tick.
@@ -159,7 +161,7 @@ Everything Griff shows is FAF's UI, in FAF's look and at the HUD's scale; only i
 - the handle, a resting finger's ring, a route being drawn as FAF's command graph draws an ordered one with its label in FAF's tooltip, the draft's plans and Box's box over deposits (`griffmap.lua`);
 - the groups' icons (`griffgroups.lua`).
 
-The touch layer keeps the fingers on Griff's buttons: a finger there is the button's, never the game's (`src/platform/touch/Covers.h`), and the handle keeps clear of them. Griff's buttons step aside from whatever the player opened of FAF's: its windows, its popups, the dropouts of its multifunction panel, the content of its tabs, and the launcher's dialogs (`src/platform/touch/Opened.h`, `opened.lua`). They hide with FAF's UI.
+The touch layer keeps the fingers on Griff's buttons: a finger there is the button's, never the game's (`src/platform/touch/Covers.h`), and the handle keeps clear of them. Griff's buttons step aside from whatever the player opened of FAF's: its windows, its popups, the dropouts of its multifunction panel, the content of its tabs, and the launcher's dialogs (`src/platform/touch/Opened.h`, `opened.lua`). A window may stay open the whole game, as the minimap does, so the rail with its rows of keys moves under one that lies on its place, or right of it where there is no room under it, clear of a mission's speaker and of the unit view (`Stand` in `griffhud.lua`). The chat's window closes by itself, so the rail steps aside from it instead. They hide with FAF's UI.
 
 ### Past the map's edges
 

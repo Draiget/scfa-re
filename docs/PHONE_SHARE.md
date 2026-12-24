@@ -2,7 +2,7 @@
 
 The Android app needs Forged Alliance's files and FAF's game files before its first game. **Share to phone** lets it
 take both from a computer that runs the game, over the local network. No cable is needed, and FAF's packages don't
-have to be downloaded a second time.
+have to be downloaded a second time. The UI mods that are on on the computer come along.
 
 ## Using it
 
@@ -15,8 +15,11 @@ have to be downloaded a second time.
      Pick one and enter the PIN. This also takes the files again when the phone has them already: hold the app's icon
      and choose **Game files** to get back to the page.
    - If no computer shows up, enter the address and the PIN by hand.
-3. The app takes Forged Alliance's files first, then FAF's. Keep the game open on the computer until the app says
-   **Ready**.
+3. The app takes the UI mods first, then Forged Alliance's files, then FAF's. Keep the game open on the computer until
+   the app says **Ready**.
+
+A phone that has the game files gets the UI mods alone: hold the app's icon, choose **Game files**, then **From
+computer** and **UI mods only**.
 
 The phone and the computer must be on the same network. When Windows asks whether the game may use the network, allow
 it on private networks. Otherwise the phone can't reach the computer.
@@ -30,6 +33,8 @@ The tab exists on Windows, Linux and macOS. The Android build has no tab, becaus
 | `fa/<folder>/...` | `gamedata`, `fonts`, `sounds`, `movies` and `maps` below `fa_path` | `fa/` (as *Choose folder* lays it out) |
 | `faf/bin/init_faf.lua` | FAF's data folder | (not used, see below) |
 | `faf/gamedata/<package>.nx2` | FAF's data folder, the ten packages FAF's init file mounts | `.faforever/gamedata/` |
+| `mods/<folder>/...` | the folders of the UI mods that are on when the sharing starts, without what starts with a dot | `shared-mods/`, then the player's mods |
+| `mods/list.json` | made for the share: those mods' names, versions and UIDs, as a profile file (Options > Profile) without a profile | `shared-mods/` |
 
 `fa_path` comes from the `fa_path.lua` beside FAF's `bin` folder. FAF's data folder is the one the game runs on (the
 folder above its init file).
@@ -39,13 +44,26 @@ download from FAF does. It takes a package from the computer only when the compu
 downloads every other package from FAF. The init file always comes from FAF. So the phone needs internet access for
 FAF's file list, but most bytes come over the local network.
 
+The UI mods wait in `shared-mods/` until the game starts. The launcher then moves each folder to the player's mods,
+over an older one of its name, turns the listed mods on beside those that are on already, and says so in a notice, or
+in a dialog when one isn't on. Only UI mods are turned on. When a folder can't be moved, the older one stays. While a
+new folder takes its place, the older one is in `shared-mods.replaced/`, beside the transfer's folder, which the next
+transfer fills anew. A start that was cut off there leaves it, and the next one puts it back first.
+
+A mod that can't come along holds up nothing else. The computer leaves out one that it can't read, or that is an
+archive and so has no folder to give, and names it under **Start sharing**; the phone names one that it couldn't
+receive. The list still has such a mod, so the phone's launcher also names it as not installed. When the computer goes
+away during the mods, the transfer ends there, and the mods that were in whole are kept. An earlier transfer's that
+still wait give way only to a mod that is in whole.
+
 A transfer that stops goes on where it stopped, also inside a file. While the app is open it tries Forged Alliance's
 files again by itself until nothing has come in for two minutes, so a phone that loses its Wi-Fi for a moment only
 pauses. A FAF package is tried twice more; once the computer can't give one, that package and the ones after it come
 from FAF. After a failure, or when the app was closed during a transfer, the dialog has the computer's address and PIN
 filled in: **Take files** goes on while the computer still shares. A share started again has a new PIN: the old one is
-refused as wrong, the app forgets the computer, and it is chosen again with the new PIN. Otherwise the address and PIN
-are kept until both kinds of files are in, or **Cancel** is tapped.
+refused as wrong, the app forgets the computer, and it is chosen again with the new PIN. A link's transfer goes on
+as it began, also when the link is opened again: with the computer's UI mods, or without them where it left them out.
+Otherwise the address and PIN are kept until both kinds of files are in, or **Cancel** is tapped.
 
 ## Protocol
 
@@ -84,10 +102,11 @@ is written in Dart and Rust, while the game and the app are C++ and Java. The sh
 - Everything goes over plain HTTP on the local network, behind the PIN. The app therefore allows cleartext HTTP
   (`usesCleartextTraffic`). FAF's and GitHub's servers stay HTTPS.
 - The share gives only the files listed above, by number. A request can't name a path.
-- The app takes a link only while game files are missing, so a link can't replace the files the phone has. It takes
+- The app takes a link only while game files are missing, and leaves the computer's UI mods out when the phone has mods
+  of its own, so a link can't replace what the phone has. It takes
   it only for an address on a local network: in the subnet of one of the phone's own networks, or in `10/8`,
   `172.16/12`, `192.168/16` or `169.254/16`. So a web page can't send the app to a server elsewhere.
-- A path in the share's list that leaves the game's folders (`..`, a root, a backslash) isn't taken.
+- A path in the share's list that leaves the folder it is for (`..`, a root, a backslash) isn't taken.
 
 ## Code
 
@@ -97,5 +116,8 @@ is written in Dart and Rust, while the game and the app are C++ and Java. The sh
 | QR code (byte mode, level M, versions 1 to 9) | `src/online/QrCode.h`, `.cpp` |
 | Launcher bindings `ScfaPhoneShare_Start`, `_Stop`, `_State`, `_Qr` | `src/moho/app/LauncherPhoneShare.cpp` |
 | Options tab | `data/scfa/modules/lua/ui/launcher/phonepage.lua` |
-| App: finding computers, the PIN, the download | `android/.../PcShare.java`, `GameFiles.receive`, `FafFiles.download` |
-| Tests | `tests/online/PhoneShareTests.cpp`, `tests/online/QrCodeTests.cpp` (`scfa_online_tests`) |
+| Which UI mods go, and turning them on on the phone | `ForShare`, `TakeShared` in `data/scfa/modules/lua/ui/launcher/profilefile.lua` |
+| Where a mounted mod is on the computer | `src/moho/app/ModFolder.h`, `.cpp` |
+| Moving them to the player's mods | `src/moho/app/SharedMods.h`, `.cpp`, `FafLibrary_TakeSharedMods` in `src/moho/app/LauncherLibrary.cpp` |
+| App: finding computers, the PIN, the download | `android/.../PcShare.java`, `GameFiles.receive`, `GameFiles.receiveMods`, `FafFiles.download` |
+| Tests | `tests/online/PhoneShareTests.cpp`, `tests/online/QrCodeTests.cpp` (`scfa_online_tests`), `tests/lua/LuaLauncherProfileFileTests.cpp` (`scfa_lua_tests`) |
