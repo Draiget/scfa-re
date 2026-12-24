@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "672f22231bee53cba4dc4a02c4b58f3ca2c0d820",
+  "commit": "69cd3c698257869e32fdd3418f28c71f0adfb4b9",
   "areas": [
     {
       "name": "Speed",
@@ -525,6 +525,23 @@
           ],
           "pulls": [
             1029
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The fog of war no longer slows the picture down where many units stand together, which helps most on phones, tablets and integrated graphics",
+          "commits": [
+            "f3bd765fb"
+          ],
+          "pulls": [
+            1022
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The minimap takes less processor time at high frame rates: it is redrawn 60 times a second at most (console: ren_MinimapFps, 0 for every frame).",
+          "commits": [
+            "b3aeb3ec8"
           ]
         }
       ]
@@ -2585,6 +2602,13 @@
           "text": "Snow on steep hilltops no longer shows the terrain's triangles as flat facets.",
           "commits": [
             "022c8d8b6"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Shield waves: each hit now sends a single ring over the dome, and heavier hits make wider, brighter rings.",
+          "commits": [
+            "69cd3c698"
           ]
         }
       ]
