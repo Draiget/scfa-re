@@ -2481,7 +2481,8 @@ end
 
 --- Cards in rows over `area`, scrolled by `view.top` rows (0 at the first) with view:Paint(): the wheel, a finger that
 --- takes the rows along, and in a low window a scroll bar, beside which the cards grow to fill the area.
-function CardList(area, view)
+function CardList(area, view, opts)
+    opts = opts or {}
     local low = Theme.Low()
     area:SetClip(true)
     local offsetAnchor = ScrollContent(area)
@@ -2500,7 +2501,7 @@ function CardList(area, view)
         elseif mark then
             mark:Update()
         end
-    end, { epsilon = 0.004 })
+    end, { speed = opts.speed, epsilon = opts.epsilon or 0.001 })
     offsetAnchor:StopOnDestroy(scroller)
     function cards:Scrolled()
         return self.scrollOffset + 1, self.exactShown or self.shown, self.total
@@ -2532,7 +2533,11 @@ function CardList(area, view)
             return
         end
         scroller:SetMax(math.max(0, self.total - (self.exactShown or self.shown)), true)
-        scroller:ScrollBy(notches * 0.65)
+        local step = opts.wheelStep
+        if not step and opts.wheelUnits then
+            step = math.max(0.25, math.min(0.9, Scale(opts.wheelUnits) / math.max(1, self.rowPitchPx)))
+        end
+        scroller:ScrollBy(notches * (step or 0.65))
     end
     cards.ScrollWheel = cards.Wheel
     Theme.WheelArea(area, function(_, _, event)
