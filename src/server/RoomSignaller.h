@@ -40,12 +40,12 @@ namespace scfa::server
   /** What a launch check compares (plan WP2.14), read from a game configuration (`CMatchLobby::LaunchGame`'s table). */
   struct SLaunchFacts
   {
-    std::string scenario;             // GameOptions.ScenarioFile
-    std::vector<std::int32_t> humans; // OwnerID of each human in PlayerOptions, sorted
-    int gameMods = 0;                 // entries in GameMods: FAF's lobby puts only sim mods there
-    bool allowSimMods = false;        // the match's facts: the server runs sim mods (--allow-sim-mods)
-    int minHumans = 0;                // the match's facts: MatchRules.MinPlayers; 0 means at least one
-    int lastSlot = 0;                 // the last slot of PlayerOptions with a player or an AI in it
+    std::string scenario;              // GameOptions.ScenarioFile
+    std::vector<std::int32_t> humans;  // OwnerID of each human in PlayerOptions, sorted
+    int gameMods = 0;                  // entries in GameMods: FAF's lobby puts only sim mods there
+    bool allowSimMods = false;         // the match's facts: the server runs sim mods (--allow-sim-mods)
+    int minHumans = 0;                 // the match's facts: MatchRules.MinPlayers; 0 means at least one
+    int lastSlot = 0;                  // the last slot of PlayerOptions with a player or an AI in it
     std::optional<SMapFacts> map = {}; // the scenario's, when it isn't the match's and the host may pick (--host-maps)
   };
 
