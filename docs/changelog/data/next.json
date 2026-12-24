@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "1bae9b60e50ba6faa0f7b67f12a17cba509d7284",
+  "commit": "1a24614a16c2102b7b860cd871fbd480fc76460d",
   "areas": [
     {
       "name": "Speed",
@@ -593,6 +593,16 @@
           ],
           "pulls": [
             1049
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On phones and tablets the unit icons slow the game down less.",
+          "commits": [
+            "1a24614a1"
+          ],
+          "pulls": [
+            1063
           ]
         }
       ]
