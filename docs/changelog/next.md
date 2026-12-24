@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-24 · up to [`ba02d5a`](https://github.com/Draiget/scfa-re/commit/ba02d5ad83fa50405446205d8cfae72d0add97a0) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
+On master, in no release yet. Last change 2026-12-24 · up to [`328ac84`](https://github.com/Draiget/scfa-re/commit/328ac84b69968d9f25c0f8704d752beaf54926e6) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 126 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 76 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 197
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 126 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 76 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 198
 
 ## Speed
 
@@ -264,6 +264,7 @@ On master, in no release yet. Last change 2026-12-24 · up to [`ba02d5a`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The game signs in to FAF by itself again when its shortcut has /nobugreport, and joins FAF's lobby. [#1004](https://github.com/Draiget/scfa-re/pull/1004) <a href="https://github.com/Draiget/scfa-re/commit/f676a9c52" title="Commit f676a9c"><img src="badges/commit.svg" alt="commit f676a9c" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> In the game room, the map's description and the list of mods no longer overlap the buttons under them. <a href="https://github.com/Draiget/scfa-re/commit/b46eb24ae" title="Commit b46eb24"><img src="badges/commit.svg" alt="commit b46eb24" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A game with carried players no longer stops with an error report at launch when one player's game leaves the lobby a moment before the others. [#722](https://github.com/Draiget/scfa-re/pull/722) <a href="https://github.com/Draiget/scfa-re/commit/74fef6f2b" title="Commit 74fef6f"><img src="badges/commit.svg" alt="commit 74fef6f" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The game lobby now fits small windows: every seat, the map and all buttons stay in place, and it rearranges itself when you resize the window. <a href="https://github.com/Draiget/scfa-re/commit/2e80b56e4" title="Commit 2e80b56"><img src="badges/commit.svg" alt="commit 2e80b56" height="14" align="absmiddle"></a>
 
 ## Replays
 

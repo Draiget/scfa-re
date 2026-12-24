@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "ba02d5ad83fa50405446205d8cfae72d0add97a0",
+  "commit": "328ac84b69968d9f25c0f8704d752beaf54926e6",
   "areas": [
     {
       "name": "Speed",
@@ -2040,6 +2040,13 @@
           ],
           "pulls": [
             722
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game lobby now fits small windows: every seat, the map and all buttons stay in place, and it rearranges itself when you resize the window.",
+          "commits": [
+            "2e80b56e4"
           ]
         }
       ]
