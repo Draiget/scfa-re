@@ -574,6 +574,7 @@ namespace scfa::gal
         }
         frame = Frame{};
       }
+      mAhead = VK_NULL_HANDLE; // gone with its pool
       if (mPipelineCache != VK_NULL_HANDLE) {
         mPipelineCacheFile.Close(mDevice, mPipelineCache);
         Vk().vkDestroyPipelineCache(mDevice, mPipelineCache, nullptr);
@@ -1989,7 +1990,7 @@ namespace scfa::gal
     }
   }
 
-  void DeviceVulkan::BeginCommandBuffer()
+  VkCommandBuffer DeviceVulkan::NextCommandBuffer()
   {
     Frame& frame = mFrames[mFrameIndex];
     if (frame.used == frame.buffers.size()) {
@@ -2002,11 +2003,31 @@ namespace scfa::gal
       CheckFrame(__LINE__, Vk().vkAllocateCommandBuffers(mDevice, &info, &buffer), "allocating a command buffer");
       frame.buffers.push_back(buffer);
     }
-    mCommands = frame.buffers[frame.used++];
+    const VkCommandBuffer next = frame.buffers[frame.used++];
     VkCommandBufferBeginInfo begin{};
     begin.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
     begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-    CheckFrame(__LINE__, Vk().vkBeginCommandBuffer(mCommands, &begin), "beginning a command buffer");
+    CheckFrame(__LINE__, Vk().vkBeginCommandBuffer(next, &begin), "beginning a command buffer");
+    return next;
+  }
+
+  VkCommandBuffer DeviceVulkan::WorkAhead(
+    const bool wait
+  )
+  {
+    const bool first = mAhead == VK_NULL_HANDLE;
+    if (first) {
+      mAhead = NextCommandBuffer();
+    }
+    if (first || wait) {
+      TransferBarrier(mAhead);
+    }
+    return mAhead;
+  }
+
+  void DeviceVulkan::BeginCommandBuffer()
+  {
+    mCommands = NextCommandBuffer();
     mViewportDirty = true;
   }
 
@@ -2017,6 +2038,11 @@ namespace scfa::gal
   {
     EndRendering();
     CheckFrame(__LINE__, Vk().vkEndCommandBuffer(mCommands), "ending a command buffer");
+    const VkCommandBuffer ahead = std::exchange(mAhead, nullptr);
+    if (ahead != VK_NULL_HANDLE) {
+      TransferBarrier(ahead);
+      CheckFrame(__LINE__, Vk().vkEndCommandBuffer(ahead), "ending the work ahead");
+    }
 
     std::vector<VkSemaphoreSubmitInfo> waits;
     std::vector<VkSemaphoreSubmitInfo> signals;
@@ -2047,15 +2073,20 @@ namespace scfa::gal
     timeline.stageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
     signals.push_back(timeline);
 
-    VkCommandBufferSubmitInfo commands{};
-    commands.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO;
-    commands.commandBuffer = mCommands;
+    VkCommandBufferSubmitInfo commands[2]{};
+    std::uint32_t commandCount = 0U;
+    for (const VkCommandBuffer buffer : {ahead, mCommands}) {
+      if (buffer != VK_NULL_HANDLE) {
+        commands[commandCount].sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO;
+        commands[commandCount++].commandBuffer = buffer;
+      }
+    }
     VkSubmitInfo2 submit{};
     submit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2;
     submit.waitSemaphoreInfoCount = static_cast<std::uint32_t>(waits.size());
     submit.pWaitSemaphoreInfos = waits.data();
-    submit.commandBufferInfoCount = 1U;
-    submit.pCommandBufferInfos = &commands;
+    submit.commandBufferInfoCount = commandCount;
+    submit.pCommandBufferInfos = commands;
     submit.signalSemaphoreInfoCount = static_cast<std::uint32_t>(signals.size());
     submit.pSignalSemaphoreInfos = signals.data();
     CheckFrame(__LINE__, Vk().vkQueueSubmit2(mQueue, 1U, &submit, VK_NULL_HANDLE), "submitting");
@@ -2245,7 +2276,9 @@ namespace scfa::gal
     return buffer;
   }
 
-  void DeviceVulkan::TransferBarrier()
+  void DeviceVulkan::TransferBarrier(
+    const VkCommandBuffer commands
+  )
   {
     // Copies just recorded are visible to everything after (vertex input, shaders, later copies).
     VkMemoryBarrier2 barrier{};
@@ -2258,7 +2291,7 @@ namespace scfa::gal
     dependency.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
     dependency.memoryBarrierCount = 1U;
     dependency.pMemoryBarriers = &barrier;
-    Vk().vkCmdPipelineBarrier2(mCommands, &dependency);
+    Vk().vkCmdPipelineBarrier2(commands, &dependency);
   }
 
   void DeviceVulkan::HostReadBarrier()
@@ -2289,10 +2322,17 @@ namespace scfa::gal
     const std::lock_guard<std::recursive_mutex> lock(mMutex);
     const vulkan::UploadAllocation upload = AllocateUpload(bytes, 16U);
     std::memcpy(upload.cpu, data, static_cast<std::size_t>(bytes));
+    const VkBufferCopy region{upload.offset, offset, bytes};
+    if (gVulkanWorkAhead && destination.order.MayGoAhead(RecordingSerial())) {
+      // The render pass the caller is in goes on.
+      const VkCommandBuffer ahead = WorkAhead(destination.order.WorkAhead(RecordingSerial()));
+      Vk().vkCmdCopyBuffer(ahead, upload.buffer, destination.buffer, 1U, &region);
+      return;
+    }
+    destination.order.WorkInOrder(RecordingSerial());
     EndRendering();
     // Earlier draws may still read the old contents (write-after-read).
     TransferBarrier();
-    VkBufferCopy region{upload.offset, offset, bytes};
     Vk().vkCmdCopyBuffer(mCommands, upload.buffer, destination.buffer, 1U, &region);
     TransferBarrier();
   }
@@ -2368,6 +2408,7 @@ namespace scfa::gal
     if (sourceBuffer == VK_NULL_HANDLE) {
       return false;
     }
+    target->order.WorkInOrder(RecordingSerial());
     // Copies are not allowed inside dynamic rendering; the barriers order the
     // copy after earlier draws and writes (write-after-read on the
     // destination, read-after-write on the source) and before later draws.
