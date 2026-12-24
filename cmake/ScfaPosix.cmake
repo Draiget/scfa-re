@@ -396,7 +396,7 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
     "${PROJECT_SOURCE_DIR}/tests/online/FetchedFilesTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/FetchedFiles.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/ResumableDownloadTests.cpp" "${PROJECT_SOURCE_DIR}/tests/online/TlsThreadingTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/SteamLinkTests.cpp" "${PROJECT_SOURCE_DIR}/tests/online/PhoneShareTests.cpp"
-    "${PROJECT_SOURCE_DIR}/tests/online/QrCodeTests.cpp")
+    "${PROJECT_SOURCE_DIR}/src/moho/app/SharedMods.cpp" "${PROJECT_SOURCE_DIR}/tests/online/QrCodeTests.cpp")
   target_include_directories(scfa_online_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
   target_link_libraries(scfa_online_tests PRIVATE scfa_online scfa_update scfa_mbedtls gtest_main zlib123 scfa_zstd)
   # The Steam client's library and overlay, as stand-ins the Steam status loads (issue #560, SteamLinkTests.cpp).
@@ -1038,9 +1038,11 @@ add_test(NAME replay_pacing COMMAND scfa_replay_pacing_tests)
 # The Lua VM, parser, libraries and LuaObject API (tests/lua/Lua*.cpp; the folder's two other
 # files are executables of their own).
 file(GLOB _scfa_lua_test_sources "${PROJECT_SOURCE_DIR}/tests/lua/Lua*.cpp")
-# A profile as a file is the client's (moho/app); its text's two sources need nothing else of it.
+# A profile as a file and the folder of a mod are the client's (moho/app); their sources need nothing else of it.
 add_executable(scfa_lua_tests EXCLUDE_FROM_ALL ${_scfa_lua_test_sources}
-  "${PROJECT_SOURCE_DIR}/src/moho/app/ProfileFile.cpp" "${PROJECT_SOURCE_DIR}/src/online/Json.cpp")
+  "${PROJECT_SOURCE_DIR}/src/moho/app/ProfileFile.cpp" "${PROJECT_SOURCE_DIR}/src/online/Json.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/app/ModFolder.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp"
+  "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp")
 target_link_libraries(scfa_lua_tests PRIVATE scfa_sim gtest_main)
 target_compile_definitions(scfa_lua_tests PRIVATE
   "SCFA_LAUNCHER_UPDATES_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher/updates.lua\""
