@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "ba02d5ad83fa50405446205d8cfae72d0add97a0",
+  "commit": "094a4a3acc29415e727b75fa282d3c23e46c4f95",
   "areas": [
     {
       "name": "Speed",
@@ -662,6 +662,16 @@
           ],
           "pulls": [
             969
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Apple silicon and ARM64 phones a game no longer reports a desync over a number without a value.",
+          "commits": [
+            "2b6603364"
+          ],
+          "pulls": [
+            1050
           ]
         }
       ]
@@ -2041,6 +2051,13 @@
           "pulls": [
             722
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game lobby now fits small windows: every seat, the map and all buttons stay in place, and it rearranges itself when you resize the window.",
+          "commits": [
+            "2e80b56e4"
+          ]
         }
       ]
     },
@@ -2687,6 +2704,16 @@
           "text": "Video options gain Day and night, changing weather and Contrast; maps can set time of day, weather and fog.",
           "commits": [
             "2d47eb209"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Running out of memory while a shader is prepared no longer ends the game or freezes the picture: only what that shader draws is missing",
+          "commits": [
+            "51066219b"
+          ],
+          "pulls": [
+            1045
           ]
         }
       ]

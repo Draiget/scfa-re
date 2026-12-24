@@ -23,6 +23,7 @@ const GUARDS = [
   [/^tests\/(launch\/|.*(Rules?|Gate|Guard|ToolchainCheck)[A-Za-z]*\.(cpp|h|py)$)/, 'a rule that reads the project'],
   [/^tests\/((math_dump|replay_sets|x87_reference)\/|(?!.*(CMakeLists|README)\.txt$).*\.(txt|tsv|csv|json|sets|dat|bin)$)/, 'results that others are compared with'],
   [/^docs\/rules\//, 'a rule of the project'],
+  [/^(tools|tests)\/plan\//, 'what says which checks a change needs'],
   [/^tools\/(parity-data|replay-parity|sync-routing|linux)\//, 'what plays the recorded games, and with which compiler'],
   [/(^|\/)(\.clang-tidy|[._]clang-format|\.shellcheckrc|\.editorconfig|\.gitattributes|\.?ruff\.toml|pyproject\.toml)$/, 'the settings of a linter'],
 ];
@@ -277,7 +278,8 @@ if (require.main === module) {
   for (const path of ['cmake/ScfaNew.cmake', 'cmake/ScfaCompile.sh', 'cmake/launch/commands/new.cmake', 'cmake/launch/systems/linux.cmake', 'launch/linux/new.sh',
     'cmake/settings/new.cmake', 'CMakeLists.txt', 'tests/launch/new.sh', 'tests/linux/ToolchainCheck.cpp', 'tests/sim_math/known_macos-arm64.txt',
     'tests/sim_math/golden.txt', 'tests/math_types/golden.txt', 'tests/math_dump/retail_values.txt', 'tests/linux/libm_allowlist.txt', 'tests/replay/zoo/golden_26930624.txt',
-    'tests/replay_sets/26881085.tsv', 'tools/parity-data/desynced/3841.txt', 'tools/sync-routing/policy/3841.tsv', 'tools/linux/toolchain.sh', 'cmake/ScfaCompilerCache.cmake']) {
+    'tests/replay_sets/26881085.tsv', 'tools/parity-data/desynced/3841.txt', 'tools/sync-routing/policy/3841.tsv', 'tools/linux/toolchain.sh', 'cmake/ScfaCompilerCache.cmake',
+    'tools/plan/policy.json', 'tools/plan/Plan.cpp', 'tests/plan/PlanTests.cpp']) {
     expect(`${path} modified`, stranger([from(path, 'modified', 'x')]), true);
   }
   for (const path of ['scfa', 'scfa.cmd', 'tests/launch/EntryRules.cpp', '.github/workflows/command.yml', 'docs/rules/one-command-does-each-task.md']) {

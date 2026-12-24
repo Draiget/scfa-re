@@ -513,6 +513,16 @@ const char* scanformat(
   return cursor;
 }
 
+/// A number argument with the bits that the script holds, for its text and for its bytes (`%bf`, `%bF`)
+/// (https://github.com/Draiget/scfa-re/issues/978).
+[[nodiscard]] static float ScriptNumber(
+  lua_State* const state,
+  const int argumentIndex
+)
+{
+  return platform::NanToPc(static_cast<float>(luaL_checknumber(state, argumentIndex)));
+}
+
 /**
  * The body of `string.format`, split out so callers can supply their own buffer and first-argument index. Beyond stock
  * Lua 5.0 this build adds two conversions: - `%b<T>`, which appends the argument as raw little-endian bytes with
@@ -586,7 +596,7 @@ int str_format_helper(
     case 'G':
       // Plan WPL.17: the Windows CRT's NaN text (LuaNumberText.h).
       (void)lua::FormatNumberLikeWindowsCrt(
-        item, sizeof(item), form, static_cast<double>(luaL_checknumber(state, argumentIndex))
+        item, sizeof(item), form, static_cast<double>(ScriptNumber(state, argumentIndex))
       );
       break;
 
@@ -609,7 +619,7 @@ int str_format_helper(
       // luaL_addlstring — raw buffer IO by design.
       switch (packWidth) {
       case 'F': {
-        const double packed = static_cast<double>(luaL_checknumber(state, argumentIndex));
+        const double packed = static_cast<double>(ScriptNumber(state, argumentIndex));
         // Pack lane: scalar bits written into the byte scratch item for luaL_addlstring.
         std::memcpy(item, &packed, sizeof(packed));
         luaL_addlstring(buffer, item, sizeof(packed));
@@ -617,7 +627,7 @@ int str_format_helper(
       }
 
       case 'f': {
-        const float packed = static_cast<float>(luaL_checknumber(state, argumentIndex));
+        const float packed = ScriptNumber(state, argumentIndex);
         // Pack lane: scalar bits written into the byte scratch item for luaL_addlstring.
         std::memcpy(item, &packed, sizeof(packed));
         luaL_addlstring(buffer, item, sizeof(packed));

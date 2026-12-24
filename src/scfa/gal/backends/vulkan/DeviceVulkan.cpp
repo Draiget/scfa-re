@@ -4782,19 +4782,21 @@ namespace scfa::gal
         info.flags = (way == PipelineBuildWay::Unoptimized) ? VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT : 0U;
         return Vk().vkCreateGraphicsPipelines(device, cache, 1U, &info, nullptr, &pipeline);
       };
-      watch.Begin(recorded, memory);
-      VkResult result = build();
-      if (result != VK_SUCCESS && way == PipelineBuildWay::Normal) {
-        watch.Blame(recorded);
-        scfa::Warnf(
-          "Vulkan: pipeline %s failed: %s; trying without the driver's optimizer",
-          line.c_str(),
-          vulkan::ResultName(result)
-        );
-        way = PipelineBuildWay::Unoptimized;
+      VkResult result = VK_SUCCESS;
+      {
+        const PipelineBuildScope watched(watch, recorded, memory);
         result = build();
+        if (result != VK_SUCCESS && way == PipelineBuildWay::Normal) {
+          watch.Blame(recorded);
+          scfa::Warnf(
+            "Vulkan: pipeline %s failed: %s; trying without the driver's optimizer",
+            line.c_str(),
+            vulkan::ResultName(result)
+          );
+          way = PipelineBuildWay::Unoptimized;
+          result = build();
+        }
       }
-      watch.End(recorded);
       if (result != VK_SUCCESS) {
         watch.Blame(recorded);
       }

@@ -153,7 +153,7 @@ int ReadNumberFromFile(
     return 0;
   }
 
-  lua_pushnumber(state, static_cast<lua_Number>(value));
+  lua_pushnumber(state, platform::NanFromPc(static_cast<lua_Number>(value)));
   return 1;
 }
 
@@ -945,7 +945,7 @@ int LuaWriteToFile(
     --remainingArguments;
     if (lua_type(state, firstArgumentIndex) == LUA_TNUMBER) {
       if (writeSucceeded != 0) {
-        const double value = lua_tonumber(state, firstArgumentIndex);
+        const double value = platform::NanToPc(static_cast<double>(lua_tonumber(state, firstArgumentIndex)));
         // Plan WPL.17: the Windows CRT's NaN text (LuaNumberText.h).
         char rendered[64];
         (void)lua::FormatNumberLikeWindowsCrt(rendered, sizeof(rendered), "%.14g", value);

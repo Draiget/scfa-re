@@ -521,6 +521,7 @@ target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/headless/GameEntry
 # headless links scfa_sim alone. Each optimized link looks whether they do run in that order:
 # https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaStartOrder.cmake
 target_link_libraries(scfa_client PRIVATE scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux)
+scfa_check_nan_sign(scfa_client SHARED_WITH_DRAWING)
 # hypot and hypotf as glibc 2.34 has them, for every object and library of the client: a new library needs nothing.
 target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/GlibcHypot.cpp")
 if(SCFA_PLATFORM_LINUX AND NOT SCFA_PLATFORM_ANDROID) # glibc's symbol versions

@@ -68,12 +68,13 @@ namespace
   constexpr int kRandomCasesWide = 160; // functions with many float arguments
 
   // ---------------------------------------------------------------- formatting
+  // The golden file holds a PC's bits, and each number here is the engine's (platform/NanSign.h).
   std::string Hex(
     const float value
   )
   {
     char text[16];
-    std::snprintf(text, sizeof(text), "%08X", std::bit_cast<std::uint32_t>(value));
+    std::snprintf(text, sizeof(text), "%08X", std::bit_cast<std::uint32_t>(platform::NanToPc(value)));
     return text;
   }
 
@@ -82,7 +83,12 @@ namespace
   )
   {
     char text[24];
-    std::snprintf(text, sizeof(text), "%016llX", static_cast<unsigned long long>(std::bit_cast<std::uint64_t>(value)));
+    std::snprintf(
+      text,
+      sizeof(text),
+      "%016llX",
+      static_cast<unsigned long long>(std::bit_cast<std::uint64_t>(platform::NanToPc(value)))
+    );
     return text;
   }
 
@@ -158,7 +164,7 @@ namespace
       const std::uint32_t bits = static_cast<std::uint32_t>(r);
       switch ((r >> 32) & 3u) {
       case 0:
-        return std::bit_cast<float>(bits);
+        return platform::NanFromPc(std::bit_cast<float>(bits));
       case 1: {
         const float unit = static_cast<float>(bits >> 8) * 0x1p-24f;
         return ((r >> 40) & 1u) ? -unit : unit;
@@ -185,7 +191,7 @@ namespace
     {
       const std::uint64_t r = Next();
       if ((r & 3u) == 0) {
-        return std::bit_cast<double>(Next());
+        return platform::NanFromPc(std::bit_cast<double>(Next()));
       }
       return static_cast<double>(Float());
     }
@@ -226,7 +232,7 @@ namespace
       };
       std::vector<float> out;
       for (const std::uint32_t b : bits) {
-        out.push_back(std::bit_cast<float>(b));
+        out.push_back(platform::NanFromPc(std::bit_cast<float>(b)));
       }
       return out;
     }();
@@ -735,11 +741,14 @@ namespace
       std::println(stderr, "unknown sweep function {}", name);
       return 2;
     }
+    const bool whole = std::strcmp(name, "RoundToInt") == 0;
     for (std::uint64_t block = 0; block < (1ull << 12); ++block) {
       std::uint64_t hash = 1469598103934665603ull;
       for (std::uint64_t index = 0; index < (1ull << 20); ++index) {
         const auto bits = static_cast<std::uint32_t>((block << 20) | index);
-        const std::uint32_t out = std::bit_cast<std::uint32_t>(fn(std::bit_cast<float>(bits)));
+        // The bits of a PC on every processor. RoundToInt gives a whole number in a float's clothes.
+        const float result = fn(platform::NanFromPc(std::bit_cast<float>(bits)));
+        const std::uint32_t out = std::bit_cast<std::uint32_t>(whole ? result : platform::NanToPc(result));
         hash = (hash ^ bits) * 1099511628211ull;
         hash = (hash ^ out) * 1099511628211ull;
       }

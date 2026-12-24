@@ -17,6 +17,7 @@
 #include "scfa/core/reflection/SerializationError.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaRuntimeTypes.h"
+#include "platform/NanSign.h"
 
 using namespace scfa;
 
@@ -158,7 +159,7 @@ namespace
       float value
     ) override
     {
-      WriteScalarWithTrailingSpace(value);
+      WriteScalarWithTrailingSpace(platform::NanToPc(value));
     }
 
     void WriteUInt64(
@@ -264,7 +265,6 @@ namespace
     std::ostream* mStream;
   };
 
-
   class BinaryWriteArchive final : public scfa::WriteArchive
   {
   public:
@@ -323,7 +323,7 @@ namespace
       float value
     ) override
     {
-      WriteScalarNowrite(value, 4u);
+      WriteScalarNowrite(platform::NanToPc(value), 4u);
     }
 
     /**
@@ -549,7 +549,7 @@ namespace
       const float value
     ) override
     {
-      Scalar<4u>(value);
+      Scalar<4u>(platform::NanToPc(value));
     }
     void WriteUInt64(
       const uint64_t value
@@ -723,7 +723,7 @@ WriteArchive* WriteArchive::WriteValue(
 )
 {
   const auto* const value = static_cast<const LegacyValueFloatLane*>(valueLane);
-  WriteFloat(value->number);
+  WriteFloat(platform::NanFromPc(value->number)); // WriteFloat takes it as the engine holds one
   return this;
 }
 

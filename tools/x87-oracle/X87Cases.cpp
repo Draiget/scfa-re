@@ -4,6 +4,8 @@
 
 #include "X87Cases.h"
 
+#include "platform/NanSign.h"
+
 #include <algorithm>
 #include <atomic>
 #include <bit>
@@ -85,6 +87,32 @@ namespace x87_reference
       }
     }
 
+    // The recorded bits are a PC's. A routine takes and gives numbers as the engine holds them, with the other sign for
+    // a NaN on ARM64 (platform/NanSign.h).
+    template <class T>
+    [[nodiscard]] T Argument(
+      const std::uint64_t bits
+    ) noexcept
+    {
+      if constexpr (std::is_floating_point_v<T>) {
+        return platform::NanFromPc(Decode<T>(bits));
+      } else {
+        return Decode<T>(bits);
+      }
+    }
+
+    template <class T>
+    [[nodiscard]] std::uint64_t Result(
+      const T value
+    ) noexcept
+    {
+      if constexpr (std::is_floating_point_v<T>) {
+        return Encode(platform::NanToPc(value));
+      } else {
+        return Encode(value);
+      }
+    }
+
     template <class T>
     inline constexpr char kKind = std::is_same_v<T, float> ? 'f'
       : std::is_same_v<T, double>                          ? 'd'
@@ -106,7 +134,7 @@ namespace x87_reference
       )
       {
         [&]<std::size_t... I>(std::index_sequence<I...>) {
-          out[0] = Encode((x87.*Member)(Decode<A>(in[I])...));
+          out[0] = Result((x87.*Member)(Argument<A>(in[I])...));
         }(std::index_sequence_for<A...>{});
       }
     };
@@ -128,7 +156,7 @@ namespace x87_reference
     {
       std::array<float, Count> lanes;
       for (std::size_t i = 0; i < Count; ++i) {
-        lanes[i] = Decode<float>(in[First + i]);
+        lanes[i] = Argument<float>(in[First + i]);
       }
       return lanes;
     }
@@ -140,7 +168,7 @@ namespace x87_reference
     ) noexcept
     {
       for (std::size_t i = 0; i < Count; ++i) {
-        out[i] = Encode(lanes[i]);
+        out[i] = Result(lanes[i]);
       }
     }
 
@@ -195,7 +223,7 @@ namespace x87_reference
     {
       const auto source = Floats<0, 3>(in);
       std::array<float, 3> lanes;
-      x87.scaleVector(lanes.data(), source.data(), Decode<float>(in[3]));
+      x87.scaleVector(lanes.data(), source.data(), Argument<float>(in[3]));
       Put(lanes, out);
     }
 
@@ -209,7 +237,7 @@ namespace x87_reference
       const auto source = Floats<0, 3>(in);
       const auto target = Floats<3, 3>(in);
       std::array<float, 3> lanes;
-      x87.scaleVectorToLengthOf(lanes.data(), source.data(), target.data(), Decode<float>(in[6]));
+      x87.scaleVectorToLengthOf(lanes.data(), source.data(), target.data(), Argument<float>(in[6]));
       Put(lanes, out);
     }
 
@@ -222,7 +250,7 @@ namespace x87_reference
     {
       const auto box = Floats<0, 15>(in);
       const auto axis = Floats<15, 3>(in);
-      out[0] = Encode(x87.boxRadiusOnAxis(box.data(), axis.data()));
+      out[0] = Result(x87.boxRadiusOnAxis(box.data(), axis.data()));
     }
 
     void EvaluateVectorLength(
@@ -232,7 +260,7 @@ namespace x87_reference
     )
     {
       const auto lanes = Floats<0, 3>(in);
-      out[0] = Encode(x87.vectorLengthZyx(lanes.data()));
+      out[0] = Result(x87.vectorLengthZyx(lanes.data()));
     }
 
     // ---- the bare instructions ----------------------------------------------------------------
@@ -313,7 +341,7 @@ namespace x87_reference
       const auto y = Decode<float>(in[0]);
       const auto x = Decode<float>(in[1]);
       Put(x87.fpatan(Fld(y), Fld(x)), out);
-      out[2] = Encode(x87.atan2f(y, x));
+      out[2] = Result(x87.atan2f(Argument<float>(in[0]), Argument<float>(in[1])));
     }
 
     constexpr Routine kRoutines[] = {

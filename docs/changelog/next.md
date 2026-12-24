@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-24 · up to [`ba02d5a`](https://github.com/Draiget/scfa-re/commit/ba02d5ad83fa50405446205d8cfae72d0add97a0) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
+On master, in no release yet. Last change 2026-12-24 · up to [`094a4a3`](https://github.com/Draiget/scfa-re/commit/094a4a3acc29415e727b75fa282d3c23e46c4f95) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 126 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 76 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 197
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 126 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 76 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 200
 
 ## Speed
 
@@ -96,6 +96,7 @@ On master, in no release yet. Last change 2026-12-24 · up to [`ba02d5a`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Rewinding a replay, loading a saved game or rejoining a game no longer causes a desync when jammer units' fake radar blips are on the map. <a href="https://github.com/Draiget/scfa-re/commit/3b137b2cb" title="Commit 3b137b2"><img src="badges/commit.svg" alt="commit 3b137b2" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A mod's script that passes a bad target position gets a script error instead of closing the game. [#953](https://github.com/Draiget/scfa-re/pull/953) <a href="https://github.com/Draiget/scfa-re/commit/b9c861b47" title="Commit b9c861b"><img src="badges/commit.svg" alt="commit b9c861b" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Rejoining a game or loading a multiplayer save no longer risks a desync from game scripts running in another order. [#969](https://github.com/Draiget/scfa-re/pull/969) <a href="https://github.com/Draiget/scfa-re/commit/94327add4" title="Commit 94327ad"><img src="badges/commit.svg" alt="commit 94327ad" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Apple silicon and ARM64 phones a game no longer reports a desync over a number without a value. [#1050](https://github.com/Draiget/scfa-re/pull/1050) <a href="https://github.com/Draiget/scfa-re/commit/2b6603364" title="Commit 2b66033"><img src="badges/commit.svg" alt="commit 2b66033" height="14" align="absmiddle"></a>
 
 ## Interface
 
@@ -264,6 +265,7 @@ On master, in no release yet. Last change 2026-12-24 · up to [`ba02d5a`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The game signs in to FAF by itself again when its shortcut has /nobugreport, and joins FAF's lobby. [#1004](https://github.com/Draiget/scfa-re/pull/1004) <a href="https://github.com/Draiget/scfa-re/commit/f676a9c52" title="Commit f676a9c"><img src="badges/commit.svg" alt="commit f676a9c" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> In the game room, the map's description and the list of mods no longer overlap the buttons under them. <a href="https://github.com/Draiget/scfa-re/commit/b46eb24ae" title="Commit b46eb24"><img src="badges/commit.svg" alt="commit b46eb24" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A game with carried players no longer stops with an error report at launch when one player's game leaves the lobby a moment before the others. [#722](https://github.com/Draiget/scfa-re/pull/722) <a href="https://github.com/Draiget/scfa-re/commit/74fef6f2b" title="Commit 74fef6f"><img src="badges/commit.svg" alt="commit 74fef6f" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The game lobby now fits small windows: every seat, the map and all buttons stay in place, and it rearranges itself when you resize the window. <a href="https://github.com/Draiget/scfa-re/commit/2e80b56e4" title="Commit 2e80b56"><img src="badges/commit.svg" alt="commit 2e80b56" height="14" align="absmiddle"></a>
 
 ## Replays
 
@@ -355,6 +357,7 @@ On master, in no release yet. Last change 2026-12-24 · up to [`ba02d5a`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Snow on hills no longer shows triangles of bare ground that change as you zoom, with ground relief on. <a href="https://github.com/Draiget/scfa-re/commit/d0bd1dbc9" title="Commit d0bd1db"><img src="badges/commit.svg" alt="commit d0bd1db" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Snow thins out to bare ground at the water's edge instead of ending in a thick white wall. <a href="https://github.com/Draiget/scfa-re/commit/73146049c" title="Commit 7314604"><img src="badges/commit.svg" alt="commit 7314604" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Snow on steep hilltops no longer shows the terrain's triangles as flat facets. <a href="https://github.com/Draiget/scfa-re/commit/022c8d8b6" title="Commit 022c8d8"><img src="badges/commit.svg" alt="commit 022c8d8" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Running out of memory while a shader is prepared no longer ends the game or freezes the picture: only what that shader draws is missing [#1045](https://github.com/Draiget/scfa-re/pull/1045) <a href="https://github.com/Draiget/scfa-re/commit/51066219b" title="Commit 5106621"><img src="badges/commit.svg" alt="commit 5106621" height="14" align="absmiddle"></a>
 
 ## Network
 

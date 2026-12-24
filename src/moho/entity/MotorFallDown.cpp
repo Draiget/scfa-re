@@ -27,6 +27,7 @@
 
 #include "scfa/core/reflection/StaticInitPhase.h"
 #include "scfa/core/containers/ArchiveSerialization.h"
+#include "platform/NanSign.h"
 
 namespace
 {
@@ -235,7 +236,7 @@ namespace moho
     moho::math::Quaternionf delta{};
     (void)BuildTiltShortestArcDelta(targetAxis, &delta, currentAxis);
 
-    const float quatDeltaMagnitude = std::fabs(std::fabs(delta.w) - 1.0f);
+    const float quatDeltaMagnitude = platform::Abs(platform::Abs(delta.w) - 1.0f);
     if (quatDeltaMagnitude <= kQuatUpdateThreshold) {
       return;
     }

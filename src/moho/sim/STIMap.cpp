@@ -36,6 +36,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/console/CConCommand.h"
+#include "platform/NanSign.h"
 
 #if SCFA_ARCH_X64
 #include <emmintrin.h>
@@ -627,7 +628,7 @@ namespace
   ) noexcept
   {
     const float signedDistance = plane.normal.x * x + plane.normal.y * y + plane.normal.z * z - plane.distance;
-    return std::fabs(signedDistance);
+    return platform::Abs(signedDistance);
   }
 
   void TickLoadingProgress(
@@ -2114,8 +2115,8 @@ namespace moho
       return false;
     }
 
-    const float absX = std::fabs(dir.x);
-    const float absZ = std::fabs(dir.z);
+    const float absX = platform::Abs(dir.x);
+    const float absZ = platform::Abs(dir.z);
     const float dirMax = (absZ <= absX) ? absX : absZ;
 
     const std::int32_t tierCount = mGrids.begin() ? static_cast<std::int32_t>(mGrids.end() - mGrids.begin()) : 0;

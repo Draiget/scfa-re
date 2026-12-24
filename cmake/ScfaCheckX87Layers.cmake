@@ -50,7 +50,7 @@ foreach(_directory src tests tools)
     # A header of legacy/math/x87 is named by its path from src, which the patterns below read.
     if(_file MATCHES "^${_x87}/")
       file(STRINGS "${ROOT}/${_file}" _relative REGEX "^[ \t]*#[ \t]*include[ \t]*\"[^\"]*\\.h\"")
-      list(FILTER _relative EXCLUDE REGEX "\"legacy/math/")
+      list(FILTER _relative EXCLUDE REGEX "\"(legacy/math/|platform/NanSign\\.h\")")
       foreach(_include IN LISTS _relative)
         list(APPEND _errors "${_file}: ${_include}: write the path from src, legacy/math/..., so that this check reads it")
       endforeach()
