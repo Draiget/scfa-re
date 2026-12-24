@@ -397,8 +397,9 @@ namespace scfa::gal::effects
       if (mCompiled[entry].attempted) {
         return mCompiled[entry];
       }
+      const platform::LoaderId preparer = platform::LoaderId::Current(); // before the flag Prepare clears
       mCompiled[entry].preparing = true;
-      mCompiled[entry].preparer = platform::LoaderId::Current();
+      mCompiled[entry].preparer = preparer;
     }
     Prepare(entry, PrepareMode::OnUse);
     return mCompiled[entry];
@@ -508,8 +509,9 @@ namespace scfa::gal::effects
     if (compiled.attempted || compiled.preparing) {
       return false;
     }
+    const platform::LoaderId preparer = platform::LoaderId::Current(); // before the flag Prepare clears
     compiled.preparing = true;
-    compiled.preparer = platform::LoaderId::Current();
+    compiled.preparer = preparer;
     return true;
   }
 

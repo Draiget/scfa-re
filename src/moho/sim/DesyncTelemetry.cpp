@@ -18,9 +18,8 @@
 #include <thread>
 #include <vector>
 
-#include <Windows.h>
-
 #if SCFA_PLATFORM_WINDOWS
+#include <Windows.h>
 #include <winhttp.h>
 #else
 #include <cerrno>
@@ -526,7 +525,6 @@ namespace moho
         if (!mStarted) {
           mStarted = true;
           std::thread([this] {
-            (void)::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
             Run();
           }).detach();
         }

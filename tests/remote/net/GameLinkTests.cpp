@@ -1641,7 +1641,7 @@ namespace
 
     CClientLink one(1, MakeToken("one"), server.Local());
     Check(one.Open().has_value(), "a client opens");
-    one.StartPumpThread(SteadyUs, 200'000u);
+    one.StartPumpThread(SteadyUs, 200'000u, {});
     // The caller never pumps: the thread connects, takes what comes and answers.
     Check(
       RunUntil(

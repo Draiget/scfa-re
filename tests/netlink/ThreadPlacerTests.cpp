@@ -30,8 +30,10 @@ namespace
   struct CountingPlacer
   {
     std::atomic<int> calls{0};
+    std::atomic<bool> markAfterSend{false}; // set just before the delayed copy is sent
     std::mutex mutex;
     std::set<std::thread::id> threads;
+    std::set<std::thread::id> threadsAfterMark; // placed after that mark: the delayed sender's thread is among them
 
     [[nodiscard]] ThreadPlacer Fn(
       const std::shared_ptr<CountingPlacer>& self
@@ -42,6 +44,9 @@ namespace
         ++keep->calls;
         std::lock_guard lock(keep->mutex);
         keep->threads.insert(std::this_thread::get_id());
+        if (keep->markAfterSend.load()) {
+          keep->threadsAfterMark.insert(std::this_thread::get_id());
+        }
       };
     }
 
@@ -84,6 +89,44 @@ namespace
     }
     return ready();
   }
+
+  // A ticker that stops and joins itself when its scope ends, so a failed ASSERT (which returns
+  // from the test) reports the failure instead of ending on the joinable thread. Declared after
+  // the links it ticks, so it ends before them.
+  struct Ticker
+  {
+    std::atomic<bool> stop{false};
+    std::thread thread;
+
+    Ticker() = default;
+    Ticker(const Ticker&) = delete;
+    Ticker& operator=(const Ticker&) = delete;
+    ~Ticker()
+    {
+      Stop();
+    }
+
+    template <class F>
+    void Start(
+      F&& tick
+    )
+    {
+      thread = std::thread([this, tick = std::forward<F>(tick)] {
+        while (!stop.load()) {
+          tick();
+          std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+      });
+    }
+
+    void Stop()
+    {
+      stop = true;
+      if (thread.joinable()) {
+        thread.join();
+      }
+    }
+  };
 } // namespace
 
 TEST(
@@ -141,13 +184,10 @@ TEST(
     ob.duplicateGapMs = -1;
     a.link = std::make_unique<Link>(oa, callbacksFree(b));
     b.link = std::make_unique<Link>(ob, callbacksFree(a));
-    std::atomic<bool> stop{false};
-    std::thread ticker([&] {
-      while (!stop) {
-        a.link->Tick();
-        b.link->Tick();
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
-      }
+    Ticker ticker;
+    ticker.Start([&] {
+      a.link->Tick();
+      b.link->Tick();
     });
     a.link->Start();
     b.link->Start();
@@ -160,8 +200,7 @@ TEST(
       std::lock_guard lock(seenFree->mutex);
       return seenFree->thread != std::thread::id{};
     })) << "no data arrived";
-    stop = true;
-    ticker.join();
+    ticker.Stop();
     a.link->Close();
     b.link->Close();
   }
@@ -192,13 +231,10 @@ TEST(
   ob.duplicateGapMs = -1;
   a.link = std::make_unique<Link>(oa, callbacksFor(b));
   b.link = std::make_unique<Link>(ob, callbacksFor(a));
-  std::atomic<bool> stop{false};
-  std::thread ticker([&] {
-    while (!stop) {
-      a.link->Tick();
-      b.link->Tick();
-      std::this_thread::sleep_for(std::chrono::milliseconds(10));
-    }
+  Ticker ticker;
+  ticker.Start([&] {
+    a.link->Tick();
+    b.link->Tick();
   });
   a.link->Start();
   b.link->Start();
@@ -206,6 +242,7 @@ TEST(
     return a.link->IsConnected() && b.link->IsConnected();
   })) << "the two links did not connect";
   const std::uint8_t buf[32] = {};
+  seen->placer->markAfterSend = true; // from here, a placement can only be the delayed sender's
   ASSERT_TRUE(a.link->Send(buf, sizeof(buf)));
   ASSERT_TRUE(WaitFor([&] {
     std::lock_guard lock(seen->mutex);
@@ -215,20 +252,24 @@ TEST(
     std::lock_guard lock(seen->mutex);
     EXPECT_TRUE(seen->placedHere) << "onData ran on a thread the placer never ran on";
   }
-  // DelayedSender is its own thread, placed as its loop starts: besides the juice thread that
-  // delivered the data, the placer must have run on at least one more thread, once on each.
+  // The thread that sends the delayed copy is placed when that copy comes due, after the mark
+  // above: it is placed then, and it is neither this thread nor the thread onData ran on.
   ASSERT_TRUE(WaitFor([&] {
     std::lock_guard lock(seen->placer->mutex);
-    return seen->placer->threads.size() >= 2;
+    return !seen->placer->threadsAfterMark.empty();
   })) << "the delayed sender was never placed";
   {
     std::lock_guard lockSeen(seen->mutex);
     std::lock_guard lockPlacer(seen->placer->mutex);
     EXPECT_EQ(seen->placer->calls.load(), static_cast<int>(seen->placer->threads.size()));
     EXPECT_TRUE(seen->placer->threads.contains(seen->thread));
+    bool senderPlaced = false;
+    for (const std::thread::id placed : seen->placer->threadsAfterMark) {
+      senderPlaced |= placed != std::this_thread::get_id() && placed != seen->thread;
+    }
+    EXPECT_TRUE(senderPlaced) << "no thread but the caller and the receiving thread was placed after the send";
   }
-  stop = true;
-  ticker.join();
+  ticker.Stop();
   a.link->Close();
   b.link->Close();
 }

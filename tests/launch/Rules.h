@@ -442,7 +442,11 @@ namespace rules
     BodyRange body;
   };
 
-  /** Every thread start in one file, in the order it stands there. */
+  /**
+   * Every thread start in one file, in the order it stands there. Token rule only: reachability is
+   * not judged, so a start inside `if (false)` is counted like any other and a placement call there
+   * counts as asked for. A declaration of a function that returns a thread starts nothing.
+   */
   inline std::vector<StartSite> StartsIn(const FileTokens& all, const std::string& file, const std::set<std::string>& containers)
   {
     const auto& tokens = all.at(file);
@@ -469,7 +473,13 @@ namespace rules
       int routine = -1;
       const bool scoped = (here == "std" || here == "fa") && textAt(at + 1) == ":" && textAt(at + 2) == ":" &&
         (textAt(at + 3) == "thread" || textAt(at + 3) == "jthread" || textAt(at + 3) == "async");
-      if (scoped) {
+      const bool made = here == "std" && textAt(at + 1) == ":" && textAt(at + 2) == ":" &&
+        (textAt(at + 3) == "make_unique" || textAt(at + 3) == "make_shared") && textAt(at + 4) == "<" &&
+        textAt(at + 5) == "std" && textAt(at + 6) == ":" && textAt(at + 7) == ":" && textAt(at + 8) == "thread" &&
+        textAt(at + 9) == ">" && textAt(at + 10) == "("; // `std::make_unique<std::thread>(fn)` starts one too
+      if (made) {
+        openParen = at + 10; arg = at + 11; isStart = true;
+      } else if (scoped) {
         if (textAt(at + 4) == "(") {
           openParen = at + 4; arg = at + 5; isStart = true;
           if (textAt(at + 3) == "async") { // the callable is the `[...]` argument, behind the launch policy
@@ -484,8 +494,9 @@ namespace rules
           openParen = at + 4; arg = at + 5; isStart = true;
         } else if (
           textAt(at + 3) != "async" && IsWord(textAt(at + 4)) &&
-          (textAt(at + 5) == "(" || textAt(at + 5) == "{")
-        ) { // `std::thread name(fn)` or `std::thread name{fn}` (and `fa::thread` likewise)
+          (textAt(at + 5) == "(" || textAt(at + 5) == "{") && textAt(at + 6) != ")"
+        ) { // `std::thread name(fn)` or `std::thread name{fn}` (and `fa::thread` likewise);
+          // `std::thread MakeWorker();` is a declaration: empty parens start nothing
           openParen = at + 5; arg = at + 6; isStart = true;
         }
       } else if ((here == "pthread_create" || here == "__real_pthread_create") && textAt(at + 1) == "(" &&
@@ -498,7 +509,7 @@ namespace rules
       } else if (aliases.contains(here)) {
         if (textAt(at + 1) == "(" || textAt(at + 1) == "{") {
           openParen = at + 1; arg = at + 2; isStart = true;
-        } else if (IsWord(textAt(at + 1)) && (textAt(at + 2) == "(" || textAt(at + 2) == "{")) {
+        } else if (IsWord(textAt(at + 1)) && (textAt(at + 2) == "(" || textAt(at + 2) == "{") && textAt(at + 3) != ")") {
           openParen = at + 2; arg = at + 3; isStart = true;
         }
       } else if (here == "emplace_back" && at > 0 && tokens[at - 1].text == "." && textAt(at + 1) == "(") {

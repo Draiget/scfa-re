@@ -2,8 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/render/HitMarks.h"
 
-#include <Windows.h>
-
 #include <algorithm>
 #include <bit>
 #include <cctype>
@@ -461,7 +459,6 @@ namespace moho
         born[index] = record.born;
       }
       mListsComing = std::async(std::launch::async, [discs = std::move(discs), born = std::move(born)]() mutable {
-        (void)::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
         Lists lists;
         lists.born = std::move(born);
         HitMarkOverlaps(discs, kMostKept, lists.starts, lists.listed);

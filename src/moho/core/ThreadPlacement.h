@@ -69,7 +69,8 @@ namespace moho
    * (the ticker, the launcher link, the server's run thread and the stall cover
    * call this at their entry, and the engine hands it to netlink and to the
    * client link's pump thread for libjuice's, libdatachannel's and that thread's
-   * callbacks).
+   * callbacks). The Windows UDP connector is not one of them: it keeps the
+   * priority 2 it had before this placement, unchanged here.
    */
   void PlaceNetworkThread();
 

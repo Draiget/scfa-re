@@ -404,8 +404,9 @@ namespace moho
       }
 
       ResourceFactoryBase* const factory = FindFactory(record->mType);
+      const platform::LoaderId loader = platform::LoaderId::Current(); // before the flag: its cleanup below covers all after
       record->mLoading = true;
-      record->mLoader = platform::LoaderId::Current();
+      record->mLoader = loader;
       lock.unlock();
       if (res_SpewLoadSpam) {
         scfa::Debugf("Pre-loading %s resource from %s", record->mType->GetName(), record->mId.name.c_str());
@@ -470,8 +471,9 @@ namespace moho
       return;
     }
     ResourceFactoryBase* const factory = FindFactory(record->mType);
+    const platform::LoaderId loader = platform::LoaderId::Current(); // before the flag: its cleanup below covers all after
     record->mLoading = true;
-    record->mLoader = platform::LoaderId::Current();
+    record->mLoader = loader;
     lock.unlock();
     std::shared_ptr<void> preloaded;
     bool threw = false;
@@ -672,9 +674,7 @@ namespace moho
     }
 
     ResourceFactoryBase* const factory = FindFactory(record.mType);
-    record.mLoading = true;
-    record.mLoader = platform::LoaderId::Current();
-    ++mLoadsInProgress;
+    const platform::LoaderId loader = platform::LoaderId::Current(); // before the flag and its cleanup, both below
     const auto finish = [&]() {
       record.mResource = resource;
       if (!resource) {
@@ -687,6 +687,9 @@ namespace moho
       mLastLoadTime = std::chrono::steady_clock::now();
       mLoadFinished.notify_all();
     };
+    record.mLoading = true;
+    record.mLoader = loader;
+    ++mLoadsInProgress;
     while (true) {
       lock.unlock();
       try {

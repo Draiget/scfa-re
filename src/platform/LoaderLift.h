@@ -19,7 +19,8 @@ namespace platform
   class LoaderId
   {
   public:
-    [[nodiscard]] static LoaderId Current();
+    /// Empty when the memory for this thread's own state is out: a failed claim must not throw past the flag it guards.
+    [[nodiscard]] static LoaderId Current() noexcept;
 
   private:
     friend class LoaderLift;
@@ -58,7 +59,7 @@ namespace platform
   };
 
 #if !SCFA_PLATFORM_POSIX
-  inline LoaderId LoaderId::Current()
+  inline LoaderId LoaderId::Current() noexcept
   {
     return {};
   }

@@ -45,6 +45,11 @@ namespace scfa::netlink
 
     std::atomic<std::uint64_t> gCandidateIds{0}; // CandidateUtil.candidateIDFactory
 
+    // The link whose Start runs on this thread, if any: libjuice can call back synchronously inside
+    // juice_gather_candidates there, and that caller's thread is not a libjuice thread to place, nor
+    // may its one-per-thread placement be used up by the call. Set only around Start's gathering.
+    thread_local const Link* sStartingLink = nullptr;
+
     std::int64_t SteadyMs()
     {
       return std::chrono::duration_cast<std::chrono::milliseconds>(Link::Clock::now().time_since_epoch()).count();
@@ -189,11 +194,8 @@ namespace scfa::netlink
       )
       {
         std::lock_guard lock(mMutex);
-        mQueue.emplace(due, Item{owner, std::move(bytes), std::move(send)});
-        if (placer && !mPlacer) {
-          // Kept for the loop below, so a placer that arrives after our thread started is not lost.
-          mPlacer = std::move(placer);
-        }
+        // The placer travels with its item: Cancel takes both, so a closed link's placer never runs.
+        mQueue.emplace(due, Item{owner, std::move(bytes), std::move(send), std::move(placer)});
         if (!mThread.joinable()) {
           mThread = std::thread([this] {
             Loop();
@@ -233,16 +235,13 @@ namespace scfa::netlink
         const void* owner;
         std::string bytes;
         Send send;
+        ThreadPlacer placer;
       };
 
       void Loop()
       {
         std::unique_lock lock(mMutex);
         while (!mStop) {
-          if (mPlacer) { // our own thread, placed once at the class its sends are due at
-            PlaceThisThreadOnce(mPlacer);
-            mPlacer = {};
-          }
           if (mQueue.empty()) {
             mWake.wait(lock);
             continue;
@@ -254,6 +253,9 @@ namespace scfa::netlink
           }
           Item item = std::move(mQueue.begin()->second);
           mQueue.erase(mQueue.begin());
+          lock.unlock(); // the placer is link code and may Close(): never under mMutex, before the send is marked busy
+          PlaceThisThreadOnce(item.placer); // our own thread, placed once at the class its sends are due at
+          lock.lock();
           mBusy = item.owner;
           lock.unlock();
           item.send(item.bytes);
@@ -269,7 +271,6 @@ namespace scfa::netlink
       std::multimap<Link::Clock::time_point, Item> mQueue;
       const void* mBusy = nullptr;
       bool mStop = false;
-      ThreadPlacer mPlacer;
       std::thread mThread;
     };
 
@@ -492,7 +493,10 @@ namespace scfa::netlink
         return;
       }
       if (mOptions.offerer) {
+        const Link* const wasStarting = sStartingLink;
+        sStartingLink = this; // a callback inside the gathering must not place this caller (see the callbacks)
         InitiateLocked(p, nullptr);
+        sStartingLink = wasStarting;
       }
     }
     Run(p);
@@ -1607,7 +1611,9 @@ namespace scfa::netlink
   )
   {
     Link* self = static_cast<Link*>(user);
-    PlaceThisThreadOnce(self->mCallbacks.placeThisThread); // libjuice's thread, placed at its first callback
+    if (sStartingLink != self) { // libjuice's thread, placed at its first callback; the Start caller is not one
+      PlaceThisThreadOnce(self->mCallbacks.placeThisThread);
+    }
     Internals& in = *self->mIn;
     std::lock_guard cb(in.cbMutex);
     in.juiceState = state;
@@ -1621,7 +1627,9 @@ namespace scfa::netlink
   )
   {
     Link* self = static_cast<Link*>(user);
-    PlaceThisThreadOnce(self->mCallbacks.placeThisThread);
+    if (sStartingLink != self) {
+      PlaceThisThreadOnce(self->mCallbacks.placeThisThread);
+    }
     std::optional<Candidate> c = CandidateFromSdp(sdp);
     if (!c) {
       return;
@@ -1637,7 +1645,9 @@ namespace scfa::netlink
   )
   {
     Link* self = static_cast<Link*>(user);
-    PlaceThisThreadOnce(self->mCallbacks.placeThisThread);
+    if (sStartingLink != self) {
+      PlaceThisThreadOnce(self->mCallbacks.placeThisThread);
+    }
     Internals& in = *self->mIn;
     std::lock_guard cb(in.cbMutex);
     in.gatheringDone = true;
@@ -1651,7 +1661,9 @@ namespace scfa::netlink
   )
   {
     auto* self = static_cast<Link*>(user);
-    PlaceThisThreadOnce(self->mCallbacks.placeThisThread); // once per thread; one thread_local test per packet
+    if (sStartingLink != self) { // once per thread; one thread_local test per packet
+      PlaceThisThreadOnce(self->mCallbacks.placeThisThread);
+    }
     if (size == 0) {
       return;
     }

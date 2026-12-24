@@ -897,19 +897,34 @@ namespace platform::posix
     return ::pthread_set_qos_class_self_np(asked, 0) == 0;
 #else
     // Only what was set here is taken back: a program may be started as a batch job on purpose (`chrt --batch`).
+    // The process's start policy is asked once, at the first call in the process, and kept apart from this
+    // thread's: a thread starts with its creator's policy, so a child of a lowered thread is batch at its
+    // first call though nothing here lowered it. When the process did not start batch, that inherited batch
+    // is this function's to take back; when it did, the batch stays the baseline and a Frame ask leaves it.
     // Invariant: a thread that LoaderLift raises must not call this while it is lifted. The lift restores SCHED_BATCH
     // behind this flag's back, so a Frame ask made while lifted would leave the flag saying SCHED_OTHER while the
     // thread is put back to SCHED_BATCH. No current thread does both: recorded loaders (LoaderId::Current) set
     // their priority once at their entry, and frame and simulation threads ask once at theirs.
-    thread_local bool batch = false;
-    if (urgency != 0 && !batch) {
+    static std::atomic<int> sStartsBatch{-1}; // the process's policy at its first call here: 1 batch, 0 not
+    int startsBatch = sStartsBatch.load(std::memory_order_relaxed);
+    if (startsBatch < 0) {
+      const int now = ::sched_getscheduler(0) == SCHED_BATCH ? 1 : 0;
+      if (sStartsBatch.compare_exchange_strong(startsBatch, now)) {
+        startsBatch = now;
+      } // lost the race: startsBatch now holds the winner's value
+    }
+    thread_local int batch = -1; // -1: not asked yet; 1: batch of ours (set here, or inherited from a lowered creator)
+    if (batch < 0) {
+      batch = ::sched_getscheduler(0) == SCHED_BATCH && startsBatch == 0 ? 1 : 0;
+    }
+    if (urgency != 0 && batch == 0) {
       return true;
     }
     const sched_param none{};
     if (::sched_setscheduler(0, urgency == 0 ? SCHED_BATCH : SCHED_OTHER, &none) != 0) {
       return false;
     }
-    batch = urgency == 0;
+    batch = urgency == 0 ? 1 : 0;
     return true;
 #endif
   }

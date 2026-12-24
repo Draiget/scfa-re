@@ -59,12 +59,16 @@ namespace
 #endif
 } // namespace
 
-platform::LoaderId platform::LoaderId::Current()
+platform::LoaderId platform::LoaderId::Current() noexcept
 {
-  thread_local const SOwnLoader own;
-  LoaderId id;
-  id.mLoader = own.loader;
-  return id;
+  try { // the thread's own state allocates on its first call; out of memory there must not throw past a claim flag
+    thread_local const SOwnLoader own;
+    LoaderId id;
+    id.mLoader = own.loader;
+    return id;
+  } catch (...) {
+    return {};
+  }
 }
 
 platform::LoaderLift::LoaderLift(

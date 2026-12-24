@@ -152,6 +152,27 @@ TEST(
   }
 }
 
+// A child starts with its creator's policy: lowered by a loader, it is batch at its first call, and asking
+// for the frame there must still give it the ordinary policy, not success at batch.
+TEST(
+  ThreadWork,
+  AChildOfALoweredThreadAsksForTheFrameAndGetsIt
+)
+{
+  int childPolicy = -1;
+  bool childAsked = false;
+  (void)UrgencyAfter([&] {
+    ASSERT_TRUE(platform::posix::SetThreadWork(platform::posix::ThreadWork::Loader));
+    ASSERT_EQ(::sched_getscheduler(0), SCHED_BATCH);
+    std::thread([&] {
+      childAsked = platform::posix::SetThreadWork(platform::posix::ThreadWork::Frame);
+      childPolicy = ::sched_getscheduler(0);
+    }).join();
+  });
+  EXPECT_TRUE(childAsked);
+  EXPECT_EQ(childPolicy, SCHED_OTHER);
+}
+
 // A loader that wakes, as from a read, takes the processor again until the last frame that waits for it goes on.
 TEST(
   ThreadWork,

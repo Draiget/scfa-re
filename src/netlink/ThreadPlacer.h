@@ -20,7 +20,11 @@ namespace scfa::netlink
   // test. A thread a library shares with other work is placed for all of it:
   // libjuice's poll thread serves every agent, libdatachannel's poll service
   // every peer connection, so the placement is made once for the process's
-  // packet work, not per link.
+  // packet work, not per link. Two edges are left as they are, not patched in
+  // the libraries: a callback libjuice makes synchronously inside Link::Start
+  // runs on the caller, who is not placed there (Link.cpp); and a library
+  // worker can send once before its first callback here, at its creator's
+  // class.
   inline void PlaceThisThreadOnce(
     const ThreadPlacer& placer
   )

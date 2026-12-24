@@ -475,17 +475,17 @@ namespace
     {"src/moho/net/LauncherLink.cpp", "mSocketThread = std::thread(", Work::Network, "PlaceNetworkThread()"},
     {"src/moho/net/NetlinkPeers.cpp", "mTicker = std::thread(", Work::Network, "PlaceNetworkThread()"},
     {"src/moho/render/EnvPrefilter.cpp", "workers[static_cast<std::size_t>(face)] = std::thread(", Work::Loader, "its caller waits for it"},
-    {"src/moho/render/HitMarks.cpp", "mListsComing = std::async(", Work::Loader, "SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL)"},
+    {"src/moho/render/HitMarks.cpp", "mListsComing = std::async(", Work::Loader, "keeps its creator's class"},
     {"src/moho/render/font/MsdfFontCook.cpp", "pool.emplace_back(", Work::Loader, "its caller waits for it"},
     {"src/moho/render/font/MsdfFontRegistry.cpp", "registry.mThread = std::thread(", Work::Loader, "SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL)"},
-    {"src/moho/render/lights/LightFeeds.cpp", "gWarmup.threads.emplace_back(", Work::Loader, "SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL)"},
-    {"src/moho/render/lights/LightTextureCache.cpp", "gWorker.thread = std::thread(", Work::Loader, "SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL)"},
-    {"src/moho/render/textures/UiTexturePrefetch.cpp", "std::thread(", Work::Loader, "SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL)"},
+    {"src/moho/render/lights/LightFeeds.cpp", "gWarmup.threads.emplace_back(", Work::Loader, "keeps its creator's class"},
+    {"src/moho/render/lights/LightTextureCache.cpp", "gWorker.thread = std::thread(", Work::Loader, "keeps its creator's class"},
+    {"src/moho/render/textures/UiTexturePrefetch.cpp", "std::thread(", Work::Loader, "keeps its creator's class"},
     {"src/moho/resource/ResourceManager.cpp", "std::thread(", Work::Loader, "SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL)"},
     {"src/moho/resource/ResourceManager.cpp", "mPrefetchThread.reset(new fa::thread(", Work::Loader, "SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_IDLE)"},
     {"src/moho/sim/CWldSessionLoaderImpl.cpp", "mThread = std::thread(", Work::Loader, "the loading of a map waits for it"},
-    {"src/moho/sim/DesyncRecorder.cpp", "mImpl->mThread = std::thread(", Work::Loader, "SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL)"},
-    {"src/moho/sim/DesyncTelemetry.cpp", "std::thread(", Work::Loader, "SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL)"},
+    {"src/moho/sim/DesyncRecorder.cpp", "mImpl->mThread = std::thread(", Work::Loader, "keeps its creator's class"},
+    {"src/moho/sim/DesyncTelemetry.cpp", "std::thread(", Work::Loader, "keeps its creator's class"},
     {"src/moho/sim/RRuleGameRules.cpp", "state.prepareThread = std::thread(", Work::Loader, "the loading of a map waits for it"},
     {"src/moho/sim/ReplayTimeline.cpp", "sCompressThread = new std::thread(", Work::Loader, "SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL)"},
     {"src/moho/sim/SimDriver.cpp", "mCreateSimThread = new fa::thread(", Work::Sim, "PlaceCurrentThread(EThreadRole::Sim)"},
@@ -513,16 +513,16 @@ namespace
     {"src/remote/net/GameLinks.cpp", "mPumpThread = std::thread(", Work::Network, "placeThisThread()"},
     {"src/scfa/core/diagnostics/FrameSampler.cpp", "HANDLE const thread = ::CreateThread(", Work::Frame, "SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL)"},
     {"src/scfa/core/diagnostics/ProbeWatch.cpp", "HANDLE thread = ::CreateThread(", Work::Loader, "its caller waits for it"},
-    {"src/scfa/core/utils/BackgroundLogFile.cpp", "mWriter = std::thread(", Work::Loader, "a frame may wait for it"},
+    {"src/scfa/core/utils/BackgroundLogFile.cpp", "mWriter = std::thread(", Work::Loader, "keeps its creator's class"},
     {"src/scfa/gal/backends/common/ImageCodec.cpp", "std::thread(", Work::Loader, "SetThreadPriority(::GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN)"},
     {"src/scfa/gal/backends/common/ImageCodec.cpp", "std::thread(", Work::Loader, "nobody waits for it"},
     {"src/scfa/gal/backends/d3d12/CommandRecorderD3D12.cpp", "mThread = std::thread(", Work::Frame, "no placement call at its start"},
     {"src/scfa/gal/backends/d3d12/DeviceD3D12.cpp", "early.builder = std::thread(", Work::Loader, "startup waits for it"},
     {"src/scfa/gal/backends/d3d12/DeviceD3D12.cpp", "return std::async(", Work::Loader, "a frame may wait for it"},
     {"src/scfa/gal/backends/d3d12/PipelineCacheD3D12.cpp", "std::thread(", Work::Loader, "Close waits for it at the end"},
-    {"src/scfa/gal/backends/d3d12/PipelineCacheD3D12.cpp", "std::thread(", Work::Loader, "SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL)"},
+    {"src/scfa/gal/backends/d3d12/PipelineCacheD3D12.cpp", "std::thread(", Work::Loader, "keeps its creator's class"},
     {"src/scfa/gal/backends/vulkan/DeviceVulkan.cpp", "return std::async(", Work::Loader, "a frame may wait for it"},
-    {"src/scfa/gal/backends/vulkan/PipelineCacheVulkan.cpp", "std::thread(", Work::Loader, "SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL)"},
+    {"src/scfa/gal/backends/vulkan/PipelineCacheVulkan.cpp", "std::thread(", Work::Loader, "keeps its creator's class"},
     {"src/scfa/gal/effects/EffectRuntime.cpp", "std::thread(", Work::Loader, "SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL)"},
     {"src/server/LiveReplaySender.cpp", "mThread = std::thread(", Work::Network, "PlaceNetworkThread()"},
     {"src/server/ObserverListener.cpp", "mThread = std::thread(", Work::Network, "PlaceNetworkThread()"},
@@ -892,6 +892,16 @@ private:
     plantedStart("\nvoid PlantedPool() { std::vector<std::jthread> plantedPool; plantedPool.emplace_back([] {}); }\n");
     plantedStart("\nvoid PlantedIndex() { std::vector<std::thread> plantedThreads; plantedThreads[0].emplace_back([] {}); }\n");
     plantedStart("\nvoid PlantedDeref() { std::vector<std::thread> plantedThreads; (*plantedThreads).emplace_back([] {}); }\n");
+    plantedStart("\nvoid PlantedUnique() { auto planted = std::make_unique<std::thread>([] {}); }\n");
+    plantedStart("\nvoid PlantedShared() { auto planted = std::make_shared<std::thread>([] {}); }\n");
+
+    // A declaration of a function returning a thread starts nothing, so it needs no row.
+    {
+      Texts copy = Engine();
+      copy["src/moho/sim/SimWorkerPool.cpp"] += "\nstd::thread PlantedMakeWorker();\n";
+      const Breaches breaches = ThreadStartsPlaced(copy);
+      EXPECT_TRUE(breaches.empty()) << Tell(breaches);
+    }
 
     // A folder start taken out and another put in another file of the folder: the count stands, the words do not.
     planted = Planted(Engine(), "src/online/FafChat.cpp", "mThread = std::thread(", "mThread = std::threadX(");

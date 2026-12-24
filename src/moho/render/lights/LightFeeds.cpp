@@ -4,8 +4,6 @@
 #include "platform/EnvNames.h"
 #include "moho/render/DynamicLights.h"
 #include "moho/render/lights/LightFeeds.h"
-
-#include <Windows.h>
 #include "moho/render/RenderFeatures.h"
 #include <algorithm>
 #include <cstdlib>
@@ -636,7 +634,6 @@ namespace moho::lights
         gWarmupPending = static_cast<int>(paths.size());
         for (const std::string& path : paths) {
           gWarmup.threads.emplace_back([path] {
-            (void)::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
             tWarmupThread = true;
             try {
               CD3DEffect compiled;
