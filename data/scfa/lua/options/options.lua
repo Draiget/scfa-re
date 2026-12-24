@@ -1422,6 +1422,8 @@ do
     end
     Toggle('scfa_menu_match_sound', 'Match found sound',
         'Play a chime when matchmaking finds a game, even when the launcher is minimised.', true)
+    Toggle('scfa_menu_room_alerts', 'Lobby alerts',
+        'Play a sound and notify me when a player joins or leaves my lobby, and when it is full.', true)
     Toggle('scfa_menu_message_notices', 'Private messages and mentions',
         'Notify me about direct messages and chat mentions outside the conversation I am reading.', true)
     Toggle('scfa_menu_party_notices', 'Party invitations',

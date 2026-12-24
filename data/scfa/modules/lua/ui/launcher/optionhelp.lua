@@ -802,6 +802,20 @@ local texts = {
         ko = '매치메이킹이 게임을 찾으면 런처가 최소화되어 있어도 알림음을 재생합니다.',
         kk = 'Ойыншы іздеу ойын тапқанда, лаунчер кішірейтілген болса да, дыбыс ойнатады.',
     },
+    scfa_menu_room_alerts = {
+        us = 'Play a sound and notify me when a player joins or leaves my lobby, and when it is full.',
+        ru = 'Звук и уведомление, когда игрок входит в моё лобби или выходит из него и когда лобби заполнено.',
+        de = 'Spielt einen Ton und benachrichtigt mich, wenn ein Spieler meine Lobby betritt oder verlässt und wenn sie voll ist.',
+        fr = "Joue un son et me prévient quand un joueur rejoint ou quitte mon salon, et quand il est complet.",
+        pl = 'Odtwarza dźwięk i powiadamia mnie, gdy gracz dołącza do mojego lobby lub je opuszcza oraz gdy jest pełne.',
+        es = 'Reproduce un sonido y me avisa cuando un jugador entra o sale de mi sala, y cuando está llena.',
+        it = 'Riproduce un suono e mi avvisa quando un giocatore entra o esce dalla mia lobby e quando è piena.',
+        cz = 'Přehraje zvuk a upozorní mě, když hráč vstoupí do mé místnosti nebo ji opustí a když je plná.',
+        cn = '有玩家加入或离开我的房间以及房间已满时，播放提示音并通知我。',
+        tw = '有玩家加入或離開我的房間以及房間已滿時，播放提示音並通知我。',
+        ko = '플레이어가 내 로비에 들어오거나 나갈 때, 그리고 로비가 가득 찼을 때 소리를 재생하고 알려 줍니다.',
+        kk = 'Ойыншы менің лоббиіме кіргенде немесе одан шыққанда және лобби толғанда дыбыс ойнатып, хабарлайды.',
+    },
     scfa_menu_message_notices = {
         us = 'Notify me about direct messages and chat mentions outside the conversation I am reading.',
         ru = 'Уведомлять о личных сообщениях и упоминаниях в чате вне беседы, которую я читаю.',
@@ -2062,6 +2076,11 @@ local titles = {
         ru = 'Граница мира', de = 'Weltgrenze anzeigen', fr = 'Afficher la bordure du monde', pl = 'Granica świata',
         es = 'Borde del mundo', it = 'Bordo del mondo', cz = 'Hranice světa', cn = '显示世界边界', tw = '顯示世界邊界',
         ko = '월드 경계 표시', kk = 'Әлем шекарасы',
+    },
+    scfa_menu_room_alerts = {
+        ru = 'Оповещения лобби', de = 'Lobby-Hinweise', fr = 'Alertes du salon', pl = 'Powiadomienia lobby',
+        es = 'Alertas de la sala', it = 'Avvisi della lobby', cz = 'Upozornění místnosti', cn = '房间提醒',
+        tw = '房間提醒', ko = '로비 알림', kk = 'Лобби ескертулері',
     },
 }
 
