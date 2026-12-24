@@ -1292,6 +1292,7 @@ set(SCFA_ENGINE_SOURCES
   platform/touch/TouchInput.cpp
   moho/ui/Griff.cpp
   moho/ui/GriffShown.cpp
+  moho/ui/TouchHandlers.cpp
   moho/ui/TouchLayer.cpp
   moho/ui/TouchMenus.cpp
   moho/ui/TouchMouse.cpp
