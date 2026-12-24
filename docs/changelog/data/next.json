@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "51066219b15f196b84b936b394708d3455a18808",
+  "commit": "094a4a3acc29415e727b75fa282d3c23e46c4f95",
   "areas": [
     {
       "name": "Speed",
@@ -662,6 +662,16 @@
           ],
           "pulls": [
             969
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Apple silicon and ARM64 phones a game no longer reports a desync over a number without a value.",
+          "commits": [
+            "2b6603364"
+          ],
+          "pulls": [
+            1050
           ]
         }
       ]
