@@ -739,8 +739,11 @@ namespace moho
       std::uint32_t first = 0U;
       std::uint32_t count = 0U;
       std::uint32_t round = 0U; // the store's round the run was written in; 0 for none
+      std::uint32_t asked = 0U; // the store's gather that last asked for the run
       bool mirrored = false;    // `ren_ParticleBatch 2`: the store's `written` holds this run too
     };
+
+    std::uint32_t GatherParticleRanges(const SParticleRenderBucket& bucket, ParticleBuffer::Instanced* out);
 
     /**
      * Added in our engine implementation (`ren_ParticleBatch`): one buffer on the card that the buckets' runs are
@@ -752,6 +755,7 @@ namespace moho
       static constexpr std::uint32_t kSmallest = 0x10000U;
       static constexpr std::uint32_t kLargest = 0x40000U;
       static constexpr std::uint32_t kStride = sizeof(ParticleBuffer::Instanced);
+      static constexpr std::uint32_t kDrawn = 32U; // gathers after which a bucket nobody asked for needs no room
 
       scfa::gal::Device* device = nullptr;
       std::shared_ptr<scfa::gal::VertexBuffer> buffer;
@@ -760,6 +764,7 @@ namespace moho
       std::uint32_t round = 1U;
       std::unordered_map<const SParticleRenderBucket*, GatheredParticles> buckets;
       std::vector<const SParticleRenderBucket*> ahead; // the buckets the coming draws are of
+      std::uint32_t gathers = 0U;                      // GatherParticleBucketsAhead calls so far
       bool saidOverfull = false;                       // it is in the log that not every run fits
       // `ren_ParticleBatch 2` only: what was written to the buffer, at the same places, and the tally of its compares.
       std::vector<ParticleBuffer::Instanced> written;
@@ -778,7 +783,9 @@ namespace moho
       /**
        * Whether a round may start for want of room: when the runs of every bucket fit into one, `count` instances of
        * the coming draws and those of the other buckets. With more particles live than the buffer holds every call
-       * would start one and undo the upload of the call before.
+       * would start one and undo the upload of the call before. Only buckets of the last gathers count, as they are
+       * now: one without particles, or that another pass draws, is not asked for again and would count for the whole
+       * game.
        */
       [[nodiscard]] bool MayStartRound(
         const std::uint32_t count,
@@ -788,8 +795,10 @@ namespace moho
       {
         std::uint64_t live = count;
         for (const auto& [bucket, gathered] : buckets) {
-          if (std::find(coming, coming + comingCount, bucket) == coming + comingCount) {
-            live += gathered.count;
+          if (
+            gathers - gathered.asked < kDrawn && std::find(coming, coming + comingCount, bucket) == coming + comingCount
+          ) {
+            live += GatherParticleRanges(*bucket, nullptr);
           }
         }
         if (live <= kLargest) {
@@ -918,7 +927,9 @@ namespace moho
     {
       std::uint32_t total = 0U;
       for (std::size_t index = 0U; index < bucketCount; ++index) {
-        if (!GatheredRunCurrent(store, store.buckets[buckets[index]], *buckets[index])) {
+        GatheredParticles& gathered = store.buckets[buckets[index]];
+        gathered.asked = store.gathers;
+        if (!GatheredRunCurrent(store, gathered, *buckets[index])) {
           total += GatherParticleRanges(*buckets[index], nullptr);
         }
       }
@@ -1051,6 +1062,7 @@ namespace moho
   {
     ParticleGatherStore* const store = CurrentGatherStore();
     if (store != nullptr && !sParticleGather.ahead.empty()) {
+      ++store->gathers;
       (void)WriteGatheredRuns(*store, sParticleGather.ahead.data(), sParticleGather.ahead.size());
     }
     sParticleGather.ahead.clear();
