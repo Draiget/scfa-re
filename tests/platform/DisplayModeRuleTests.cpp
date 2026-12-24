@@ -229,6 +229,21 @@ namespace
     EXPECT_NE(modes.find("kLegacyPictureDefaultKey"), std::string::npos);
   }
 
+  // With Display on Automatic the list is the window's display's: moving the main window to another display
+  // makes it anew, though no display event fires.
+  TEST(
+    DisplayModeRule,
+    MovingTheWindowOnAutomaticMakesTheListsAnew
+  )
+  {
+    const std::string follow =
+      RegionOf("moho/app/ResolutionCommands.cpp", "voidAPP_FollowDisplays()", "voidAPP_WaitForFullscreenStart(");
+    ASSERT_FALSE(follow.empty()) << "APP_FollowDisplays was not found in moho/app/ResolutionCommands.cpp";
+    EXPECT_NE(follow.find("DisplayOfWindow("), std::string::npos);
+    EXPECT_NE(follow.find("APP_ChosenDisplay()==0"), std::string::npos);
+    EXPECT_NE(follow.find("SetupPrimaryAdapterSettings();"), std::string::npos);
+  }
+
   TEST(
     DisplayModeRule,
     OnMacosTheModeStays
