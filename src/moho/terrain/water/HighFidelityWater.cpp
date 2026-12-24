@@ -19,6 +19,7 @@
 #include "moho/render/textures/CD3DDynamicTextureSheet.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/CWldSession.h"
+#include "moho/render/environment/Environment.h"
 #include "moho/terrain/water/CWaterShaderProperties.h"
 #include "moho/terrain/water/RiverFlowBind.h"
 #include "moho/terrain/water/WaterBanksBind.h"
@@ -466,13 +467,25 @@ namespace moho
 
     BindTextureShaderVar(GetWater2FresnelLookupShaderVar(), mFresnelLookupTexture);
 
-    SetShaderVarMem(GetWater2WaterColorShaderVar(), 3U, shaderState.mWaterColor);
+    const float* const hourTint = Environment::Get().DisplayTint();
+    const float waterColor[3] = {
+      shaderState.mWaterColor[0] * hourTint[0],
+      shaderState.mWaterColor[1] * hourTint[1],
+      shaderState.mWaterColor[2] * hourTint[2],
+    };
+    SetShaderVarMem(GetWater2WaterColorShaderVar(), 3U, waterColor);
     SetShaderVarMem(GetWater2WaterLerpShaderVar(), 2U, shaderState.mWaterLerp);
     GetWater2RefractionScaleShaderVar().SetFloat(shaderState.mRefractionScale);
     GetWater2FresnelBiasShaderVar().SetFloat(shaderState.mFresnelBias);
     GetWater2FresnelPowerShaderVar().SetFloat(shaderState.mFresnelPower);
     GetWater2UnitReflectionAmountShaderVar().SetFloat(shaderState.mUnitReflectionAmount);
-    GetWater2SkyReflectionAmountShaderVar().SetFloat(shaderState.mSkyReflectionAmount);
+    // The sky the water mirrors is as bright as the hour's light: less of it shows by night. The shader reads
+    // an amount of exactly 1.5 as 1, so that is what a dimmed 1.5 starts from.
+    const float hourGrey = 0.2126f * hourTint[0] + 0.7152f * hourTint[1] + 0.0722f * hourTint[2];
+    const float skyAmount = shaderState.mSkyReflectionAmount;
+    GetWater2SkyReflectionAmountShaderVar().SetFloat(
+      hourGrey < 0.999f ? (skyAmount == 1.5f ? 1.0f : skyAmount) * hourGrey : skyAmount
+    );
     SetShaderVarMem(GetWater2NormalRepeatRateShaderVar(), 4U, shaderState.mNormalRepeatRate);
     SetShaderVarMem(GetWater2Normal1MovementShaderVar(), 2U, shaderState.mNormal1Movement);
     SetShaderVarMem(GetWater2Normal2MovementShaderVar(), 2U, shaderState.mNormal2Movement);
@@ -480,13 +493,16 @@ namespace moho
     SetShaderVarMem(GetWater2Normal4MovementShaderVar(), 2U, shaderState.mNormal4Movement);
     GetWater2SunShininessShaderVar().SetFloat(shaderState.mSunShininess);
     GetWater2SunReflectionAmountShaderVar().SetFloat(shaderState.mSunReflectionAmount);
-    SetShaderVarMem(GetWater2SunDirectionShaderVar(), 3U, shaderState.mSunDirection);
-
-    const float sunColor[3] = {
+    // Added in our engine implementation (docs/modding/MAP_ENVIRONMENT.md): while a day runs, the water's sun
+    // moves and dims with the map's, and its own colour takes the hour's light as the ground does.
+    float sunDirection[3] = {shaderState.mSunDirection[0], shaderState.mSunDirection[1], shaderState.mSunDirection[2]};
+    float sunColor[3] = {
       shaderState.mSunColor[0] * shaderState.mSunReflectionAmount,
       shaderState.mSunColor[1] * shaderState.mSunReflectionAmount,
       shaderState.mSunColor[2] * shaderState.mSunReflectionAmount,
     };
+    Environment::Get().WaterSun(sunDirection, sunColor);
+    SetShaderVarMem(GetWater2SunDirectionShaderVar(), 3U, sunDirection);
     SetShaderVarMem(GetWater2SunColorShaderVar(), 3U, sunColor);
     GetWater2SunGlowShaderVar().SetFloat(shaderState.mSunGlow);
     // Added in our engine implementation (ren_WaterDetail): which water the pass draws; the effect has

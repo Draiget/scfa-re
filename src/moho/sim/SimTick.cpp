@@ -16,6 +16,7 @@
 #include <mutex>
 #include <chrono>
 #include "moho/core/PartSlab.h"
+#include "moho/render/environment/EnvironmentLua.h"
 #include "moho/render/lights/SimLights.h"
 
 namespace moho
@@ -1760,6 +1761,7 @@ void Sim::AdvanceBeat(
       TickEffectManager(mEffectManager);
     }
     lights::SimLightsTick(this); // dynamic lights (visual only), docs/graphics/DYNAMIC_LIGHTS.md
+    environment::SimTick(this);  // what scripts ask of the map environment (visual only), modding/MAP_ENVIRONMENT.md
     {
       SCFA_PROFILE_ZONE_NAMED("Sim::FormationDb");
       UpdateFormationDb(mFormationDB);

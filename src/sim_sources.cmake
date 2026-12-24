@@ -84,6 +84,10 @@ set(_scfa_sim_patterns
   # The sim's half of the Lua dynamic lights (Sim::Tick, Sim's destructor and the Lua light methods call it; it draws
   # nothing and includes no render header).
   "^moho/render/lights/SimLights\\.cpp$"
+  # The sim's half of the map environment (Sim::AdvanceBeat, Sim's destructor and the sim's Lua functions call it;
+  # it draws nothing and includes no render header) and the settings' range checks both halves share. The light
+  # arithmetic (EnvironmentModel.cpp) stays out: it takes sines and powers from the host, which sim code may not.
+  "^moho/render/environment/(EnvironmentLua|EnvironmentSpec)\\.cpp$"
   # The base of the sim's debug overlays (moho/debug, RDebugCollision, ...).
   "^moho/render/RDebugOverlay\\.cpp$"
   # Transform and camera geometry the sim computes with (entity transforms,

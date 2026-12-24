@@ -21,6 +21,7 @@
 #include "moho/render/SmaaRenderer.h"
 #include "moho/render/SkySim.h"
 #include "moho/render/Weather.h"
+#include "moho/render/environment/Environment.h"
 #include "moho/render/UiBackdrop.h"
 #include "moho/render/WideBloomRenderer.h"
 #include "moho/particles/ParticleLowRes.h"
@@ -1345,6 +1346,8 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
   // is byte-identical.
   moho::MeshInstance::SetCurrentInterpolant();
   moho::water::BeginWaterFrame(); // FAF: the water's feeds and step run once a frame (WaterSimulation.h)
+  // Added in our engine implementation: this frame's hour, light, weather, fog and exposure (Environment.h).
+  moho::Environment::Get().BeginFrame();
 
   // Added in our engine implementation (moho::gViewportOnlyView): only that view drawn, the others kept
   // registered (the map editor's own view in front of a play's session).

@@ -53,6 +53,7 @@
 #include "moho/console/CVarAccess.h"
 #include "moho/render/Cartographic.h"
 #include "moho/render/EnvPrefilter.h"
+#include "moho/render/environment/Environment.h"
 #include "moho/render/RCamManager.h"
 #include "moho/render/camera/CameraImpl.h"
 #include "moho/render/SkyDome.h"
@@ -997,6 +998,17 @@ namespace moho
       "Test: the sun's compass heading in degrees, with ren_SunTestElevation.",
       &ren_SunTestAzimuth
     );
+
+    [[nodiscard]] moho::math::Vector3f Three(
+      const float v[3]
+    ) noexcept
+    {
+      moho::math::Vector3f out;
+      out.x = v[0];
+      out.y = v[1];
+      out.z = v[2];
+      return out;
+    }
   } // namespace
 } // namespace moho
 
@@ -2036,6 +2048,10 @@ namespace moho
       sun.z = std::cos(elevation) * std::cos(azimuth);
       return sun;
     }
+    // Added in our engine implementation: the light of the hour while a day runs on this map (Environment.h).
+    if (const environment::Sky* const sky = Environment::SkyNow(this)) {
+      return Three(sky->light.direction);
+    }
     return mSunDirection;
   }
 
@@ -2054,6 +2070,9 @@ namespace moho
    */
   moho::math::Vector3f CWldTerrainRes::GetSunAmbience() const
   {
+    if (const environment::Sky* const sky = Environment::SkyNow(this)) {
+      return Three(sky->light.ambience);
+    }
     return mSunAmbience;
   }
 
@@ -2072,6 +2091,14 @@ namespace moho
    */
   Vector4f CWldTerrainRes::GetSpecularColor() const
   {
+    if (const environment::Sky* const sky = Environment::SkyNow(this)) {
+      // what shines by the sun shines as much less as the hour's light is weaker
+      Vector4f specular = mSpecularColor;
+      specular.x *= sky->strength;
+      specular.y *= sky->strength;
+      specular.z *= sky->strength;
+      return specular;
+    }
     return mSpecularColor;
   }
 
@@ -2130,6 +2157,9 @@ namespace moho
    */
   moho::math::Vector3f CWldTerrainRes::GetSunColor() const
   {
+    if (const environment::Sky* const sky = Environment::SkyNow(this)) {
+      return Three(sky->light.colour);
+    }
     return mSunColor;
   }
 
@@ -2148,6 +2178,9 @@ namespace moho
    */
   moho::math::Vector3f CWldTerrainRes::GetShadowFillColor() const
   {
+    if (const environment::Sky* const sky = Environment::SkyNow(this)) {
+      return Three(sky->light.shadowFill);
+    }
     return mShadowFillColor;
   }
 
