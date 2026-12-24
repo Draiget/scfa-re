@@ -14,6 +14,13 @@ scfa_setting(line-tables compile "names files and lines, enough for a report, an
   MACOS -gline-tables-only
   ANDROID -gline-tables-only)
 
+# In each optimized build, whatever the others get. The code is the same byte for byte.
+scfa_setting(x87-lines compile "a profiler tells apart the kernels that are inlined into a routine of the software x87" FOR x87 WHEN OPTIMIZED
+  WINDOWS "-- it computes on the x87 unit (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
+  LINUX -gline-tables-only
+  MACOS -gline-tables-only
+  ANDROID -gline-tables-only)
+
 scfa_setting(address compile "stops at memory that is not the program's" FOR everything WHEN ASAN
   WINDOWS -fsanitize=address /clang:-fno-omit-frame-pointer /clang:-fno-optimize-sibling-calls
   LINUX -fsanitize=address -fno-omit-frame-pointer -fno-optimize-sibling-calls

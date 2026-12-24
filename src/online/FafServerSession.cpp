@@ -294,6 +294,47 @@ namespace scfa::online
     return games;
   }
 
+  std::optional<FafGame> WatchedGame::Get() const
+  {
+    std::lock_guard<std::mutex> lock(mLock);
+    std::optional<FafGame> game = mGame;
+    if (game && game->launchedAt) {
+      game->playingSeconds = std::max(0.0, mLobbyEpoch + SteadySeconds() - *game->launchedAt);
+    }
+    return game;
+  }
+
+  void WatchedGame::Set(
+    const FafGame& game,
+    const double lobbyEpoch
+  )
+  {
+    std::lock_guard<std::mutex> lock(mLock);
+    mGame = game;
+    mLobbyEpoch = lobbyEpoch;
+  }
+
+  std::shared_ptr<const WatchedGame> FafServerSession::Watch(
+    const std::string& uid
+  )
+  {
+    std::lock_guard<std::mutex> lock(mLock);
+    std::erase_if(mWatched, [](const auto& other) {
+      return other.second.expired();
+    });
+    if (const auto other = mWatched.find(uid); other != mWatched.end()) {
+      if (auto shared = other->second.lock()) {
+        return shared;
+      }
+    }
+    const auto watched = std::make_shared<WatchedGame>();
+    if (const auto listed = mGames.find(uid); listed != mGames.end()) {
+      watched->Set(listed->second, mLobbyEpoch);
+    }
+    mWatched[uid] = watched;
+    return watched;
+  }
+
   std::vector<JsonNode> FafServerSession::TakeMessages()
   {
     std::lock_guard<std::mutex> lock(mLock);
@@ -588,6 +629,11 @@ namespace scfa::online
               previous != mGames.end() && previous->second.state == "playing" && previous->second.launchedAt
               ? *previous->second.launchedAt
               : mLobbyEpoch + SteadySeconds();
+          }
+          if (const auto watched = mWatched.find(game.uid); watched != mWatched.end()) {
+            if (const auto watcher = watched->second.lock()) {
+              watcher->Set(game, mLobbyEpoch);
+            }
           }
           mGames[game.uid] = std::move(game);
         }

@@ -271,9 +271,3 @@ namespace moho
 
   void register_VMatrix4TypeInfo();
 } // namespace moho
-
-/**
- * Enables/disables the SSE2 runtime lane by masking with the startup compatibility flag, then publishes and returns the
- * resulting mode value.
- */
-extern "C" int __cdecl SetSse2Mode(int enableSse2);

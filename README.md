@@ -435,7 +435,7 @@ scfa play release
 - **The game's files:** `play` looks for them as the [Linux release](#linux) does. It needs the folder of *Forged Alliance* ([how to get it](docs/playing/MACOS.md#getting-the-game-files)) and FAF's data folder, which the Mac app fills after a sign-in, and FAF's client when it starts a game or a replay. For folders in other places, set `SCFA_FA_PATH`, `SCFA_DATA_DIR` and `SCFA_VAULT_PATH` (maps and mods).
 - **Window sizes** are in pixels, as on Windows: on a Retina display, 2048×1280 is a window of 1024×640.
 
-Apple silicon has no x87 unit, so the simulation's x87 routines run in software there (`src/legacy/math/X87Soft.cpp`), checked against the x87 unit on x86-64 by `tools/x87-oracle`. A NaN made by an invalid operation has a positive sign on ARM and a negative one on x86; `tests/sim_math/known_macos-arm64.txt` lists the golden cases where that is the only difference.
+Apple silicon has no x87 unit, so the simulation's x87 routines run in software there (`src/legacy/math/x87`), checked against an Intel x87 unit by `tools/x87-oracle` ([docs/development/X87_MATH.md](docs/development/X87_MATH.md)). A NaN made by an invalid operation has a positive sign on ARM and a negative one on x86; `tests/sim_math/known_macos-arm64.txt` lists the golden cases where that is the only difference. The build sets and checks that math's [compiler settings](docs/development/X87_MATH.md#compiler-settings); there is nothing to pass.
 
 ### Android
 
@@ -493,7 +493,7 @@ CMake configure fetches all of them at the exact version below and applies the p
 
 | Library | Version | Source | FAF patch |
 |---|---|---|---|
-| SDL | 3.4.18 (zlib) | [release archive](https://github.com/libsdl-org/SDL/releases/download/release-3.4.18/SDL3-3.4.18.tar.gz) | `sdl3_3_4_18_scfa_clipboard_window`, `sdl3_3_4_18_scfa_android_background`; built static by `cmake/deps/sdl3` (Windows) and `cmake/ScfaPosixClient.cmake`: the client's windows, input, clipboard, message boxes, pickers and the developer windows' renderer |
+| SDL | 3.4.18 (zlib) | [release archive](https://github.com/libsdl-org/SDL/releases/download/release-3.4.18/SDL3-3.4.18.tar.gz) | `sdl3_3_4_18_scfa_clipboard_window`, `sdl3_3_4_18_scfa_android_background`, `sdl3_3_4_18_scfa_leave_own_mode`; built static by `cmake/deps/sdl3` (Windows) and `cmake/ScfaPosixClient.cmake`: the client's windows, input, clipboard, message boxes, pickers and the developer windows' renderer |
 | Dear ImGui | 1.92.4, docking branch (MIT) | [v1.92.4-docking source archive](https://github.com/ocornut/imgui/archive/refs/tags/v1.92.4-docking.tar.gz) | none; the map editor's panels and the developer windows (log window, Lua debugger, emitter and reference editors) |
 | zlib | 1.2.3 (zlib) | [madler/zlib](https://github.com/madler/zlib/tree/v1.2.3) (submodule) | `zlib_1_2_3_scfa_required` |
 | FFmpeg | 7.1.3 (LGPL) | [Draiget/ffmpeg-mirror](https://github.com/Draiget/ffmpeg-mirror) (submodule) | none; linked statically, for SFD movies in place of CRI Sofdec/ADX. Configuration and licence: [SFD compatibility](docs/graphics/SCFA_SFD_COMPATIBILITY.md#ffmpeg-dependency-and-build) |
@@ -520,7 +520,7 @@ CMake configure fetches all of them at the exact version below and applies the p
 | DirectX Shader Compiler | 1.9.2609 (University of Illinois/NCSA and MIT; Microsoft's license for its own parts) | [DXC release](https://github.com/microsoft/DirectXShaderCompiler/releases/tag/v1.9.2609) | none |
 | DirectX SDK | June 2010 (Microsoft's license) | an installed SDK, else extracted from [Microsoft's installer](https://download.microsoft.com/download/A/E/7/AE743F1F-632B-4809-87A9-AA1BB3458E31/DXSDK_Jun10.exe) | none; D3DX9, XACT3 and X3DAudio, linked under the additional permission in [LEGAL.md](LEGAL.md#additional-permission-for-microsoft-components) |
 
-Lua is part of the engine source: it carries the Lua 5.0 C API headers of LuaPlus build 1081 (`src/lua/luaplus/`, MIT; notices in `src/lua/luaplus/LICENSE`), not the LuaPlus library. The UI's incremental collector (`src/lua/LuaGcIncremental.inl`) is ported from Lua 5.1.5 (MIT; notice at the top of that file). The original's BugSplat crash reporter is not used. Graphics: Direct3D 9 and 10 as shipped, plus Direct3D 11, Direct3D 12 and Vulkan added here.
+Lua is part of the engine source: it carries the Lua 5.0 C API headers of LuaPlus build 1081 (`src/lua/luaplus/`, MIT; notices in `src/lua/luaplus/LICENSE`), not the LuaPlus library. The UI's incremental collector (`src/lua/LuaGcIncremental.inl`) is ported from Lua 5.1.5 (MIT; notice at the top of that file). The software x87 follows the instruction procedures of softfpu (MIT; notice in [x87 math](docs/development/X87_MATH.md#sources)). The original's BugSplat crash reporter is not used. Graphics: Direct3D 9 and 10 as shipped, plus Direct3D 11, Direct3D 12 and Vulkan added here.
 
 ## SFD movie playback
 

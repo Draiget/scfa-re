@@ -259,6 +259,15 @@ function(plain out text)
   set(${out} "${text}" PARENT_SCOPE)
 endfunction()
 
+# Sets <out> to ON when the workflow <name> runs `scfa check <name>`, so the very lines of its part. What it does besides
+# still has to stand in the part.
+function(runs_itself out name)
+  set(${out} OFF PARENT_SCOPE)
+  if("${WORKFLOW_${name}}" MATCHES "\n *- run: (sh )?[.]/scfa check ${name} *\n")
+    set(${out} ON PARENT_SCOPE)
+  endif()
+endfunction()
+
 # Sets <out> to the command <line> as both sides are compared: without what only sets the scene, and without what may
 # differ: the name of Python, the folder of a program that was built, the number of jobs and the limit of time.
 function(comparable out line)
@@ -421,6 +430,11 @@ Add scfa_check_needs(${use}) before the command.")
 
   # Both ways: what `check` runs is in the workflow, and what the workflow runs is in `check`, with the same words.
   commands_of(theirs "${WORKFLOW_${name}}")
+  runs_itself(itself "${name}")
+  if(itself)
+    list(APPEND WORDS "scfa check ${name}")
+    list(REMOVE_DUPLICATES WORDS)
+  endif()
   set(ours "")
   foreach(line IN LISTS LINES)
     if(line MATCHES "^node .*([.]github/[^ ']+[.]js)") # GitHub runs it in a step of its own kind
@@ -434,6 +448,9 @@ Add scfa_check_needs(${use}) before the command.")
     endif()
     comparable(line "${line}")
     list(APPEND ours "${line}")
+    if(itself)
+      continue()
+    endif()
     set(same OFF)
     foreach(their IN LISTS theirs)
       comparable(their "${their}")
@@ -879,8 +896,9 @@ function(prove_file name)
     endif()
     # Each call of the file taken away: the workflow's command is then without its own.
     string(REGEX MATCHALL "\nscfa_check_(run|step|build|configure|setup|only_on_github)[(][^)]*[)]" calls "\n${FILE_${name}}")
+    runs_itself(itself "${name}")
     foreach(call IN LISTS calls)
-      if(call MATCHES "node -e")
+      if(call MATCHES "node -e" OR (itself AND NOT call MATCHES "scfa_check_only_on_github"))
         continue()
       endif()
       block()

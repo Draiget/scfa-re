@@ -137,7 +137,6 @@ namespace scfa::probe
     // `WinMain` / `CScApp::Init` without a window, as the server does.
     moho::APP_InitializeIdentity();
     moho::PLAT_Init();
-    (void)SetSse2Mode(0);
     platform::UseBaselineCrtMath(); // the same C runtime math results as the client and server
     mState = std::make_unique<SState>();
     if (!mState->app.Init()) {

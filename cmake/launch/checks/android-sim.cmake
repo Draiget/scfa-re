@@ -9,4 +9,7 @@ scfa_check_run("${SCFA_CHECK_BUILD}/scfa-linux-toolchain-check")
 scfa_check_run("${SCFA_CHECK_BUILD}/scfa_sim_math_tests" "${SCFA_ROOT}/tests/sim_math/golden.txt"
   --known "${SCFA_ROOT}/tests/sim_math/known_android-arm64.txt")
 scfa_check_run("${SCFA_CHECK_BUILD}/scfa_x87_soft_tests")
+scfa_check_run("${SCFA_CHECK_BUILD}/scfa_x87_fast_tests")
+scfa_check_run("${SCFA_CHECK_BUILD}/scfa_x87_visible_tests")
+scfa_check_run("${SCFA_CHECK_BUILD}/scfa_x87_thinlto_tests")
 scfa_check_run("${SCFA_CHECK_BUILD}/scfa_jobstream_tests" --gtest_repeat=20)

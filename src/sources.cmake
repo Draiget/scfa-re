@@ -1228,6 +1228,7 @@ set(SCFA_ENGINE_SOURCES
   moho/movie/sfd/SfdHeaderInfo.cpp
   moho/app/CScApp.cpp
   moho/app/FetchedFiles.cpp
+  moho/app/KeptReplays.cpp
   moho/app/LauncherLibrary.cpp
   moho/app/LauncherPaths.cpp
   moho/app/LauncherPhoneShare.cpp
