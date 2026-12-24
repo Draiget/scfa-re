@@ -29,7 +29,10 @@ namespace scfa::online
     std::string listen;
     std::string bindAddress;  ///< the address its links to the other simulating programs start from; empty: any
     std::string signalFolder; ///< where the simulating programs leave each other their link offers
-    std::string folder;       ///< its log, output and recording
+    /// This PC's game as address:port, when it carries the programs' datagrams over the lobby's links; empty: the
+    /// programs link each other themselves.
+    std::string tunnel;
+    std::string folder; ///< its log, output and recording
     /// Where the recording goes instead: a file, or a launcher's replay stream; empty: game.scfareplay in `folder`.
     std::string recording;
     std::vector<std::string> engineArgs; ///< the game's data switches, e.g. "/init", "init_faf.lua"

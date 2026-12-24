@@ -131,6 +131,7 @@ namespace moho
   std::uint32_t (*net_CarryMeasuredSpeed)() = nullptr;
   int32_t net_CarryUploadKbps = 10000;
   int32_t net_CarryPort = 27350;
+  int32_t net_CarryTunnel = 1;
   // Issue #529: in a server game, 1 reads the link to the server and acknowledges on a thread of its own, so
   // acknowledgements don't wait for the game's frame or a view's decoding (they made the server's resends slower as
   // the game grew); 0 moves the link from the game's thread only. Read when the session connects.
@@ -411,6 +412,15 @@ namespace moho
       "net_CarryPort",
       "The UDP port this PC's simulating program serves the players it carries at (default 27350). Next lobby link.",
       &net_CarryPort
+    );
+
+    TConVar<int32_t> gTConVar_net_CarryTunnel(
+      "net_CarryTunnel",
+      "As a lobby's host, for a game with carried players whose lobby links run through a relay: 1 (default) sends the "
+      "game's datagrams over the lobby's links; 0 plays a plain P2P game instead; 2 sends them over the lobby's links "
+      "in "
+      "every lobby (tests). Next plan.",
+      &net_CarryTunnel
     );
 
     TConVar<int32_t> gTConVar_net_ServerLinkThread(
