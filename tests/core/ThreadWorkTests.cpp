@@ -88,14 +88,14 @@ TEST(
   using enum moho::EThreadRole;
 #if SCFA_PLATFORM_MACOS // quality-of-service classes
   constexpr int kFrame = QOS_CLASS_USER_INTERACTIVE;
-  constexpr int kSim = QOS_CLASS_USER_INITIATED;
+  constexpr int kSim = QOS_CLASS_USER_INTERACTIVE; // as Windows, Linux and Android hold frame and sim equal
   constexpr int kLoader = QOS_CLASS_DEFAULT; // the classes below may be kept off the fast cores and slowed at the disk
 #else
   constexpr int kFrame = 1;
   constexpr int kSim = 1; // as every new thread: ALoaderTakesTheProcessorFromNoOne shows that a role sets it
   constexpr int kLoader = 0;
 #endif
-  static_assert(kLoader < kSim && kSim <= kFrame);
+  static_assert(kLoader < kSim && kSim == kFrame);
   EXPECT_EQ(UrgencyOfRole(Main), kFrame);
   EXPECT_EQ(UrgencyOfRole(Issue), kFrame);
   EXPECT_EQ(UrgencyOfPriority(THREAD_PRIORITY_HIGHEST), kFrame);
@@ -211,7 +211,8 @@ namespace
   };
 
   SPriorities PrioritiesOf(
-    const std::function<void()>& prepare
+    const std::function<void()>& prepare,
+    const platform::posix::ThreadWork waiterWork = platform::posix::ThreadWork::Frame
   )
   {
     std::atomic<bool> ready = false;
@@ -237,7 +238,7 @@ namespace
     SPriorities seen;
     seen.alone = priority();
     std::thread([&] {
-      EXPECT_TRUE(platform::posix::SetThreadWork(platform::posix::ThreadWork::Frame));
+      EXPECT_TRUE(platform::posix::SetThreadWork(waiterWork));
       const platform::LoaderLift lift(loader);
       seen.waitedFor = priority();
     }).join();
@@ -253,7 +254,7 @@ namespace
 // process without an application's role, as this one is when a terminal starts it.
 TEST(
   ThreadWork,
-  TheSchedulerPutsTheFrameFirstAndLiftsAWaitedForLoader
+  TheSchedulerPutsFrameAndSimFirstAndLiftsAWaitedForLoader
 )
 {
   using enum platform::posix::ThreadWork;
@@ -272,9 +273,18 @@ TEST(
   }
   const SPriorities sim = prioritiesOf(Sim);
   const SPriorities loader = prioritiesOf(Loader);
-  EXPECT_GT(frame.alone, sim.alone);
+  EXPECT_EQ(frame.alone, sim.alone);
   EXPECT_GT(sim.alone, loader.alone);
   EXPECT_EQ(loader.waitedFor, frame.alone);
+  // A simulation thread waiting for a loader lifts it to the simulation's own class (LoaderLift.cpp:84).
+  const SPriorities loaderForSim = PrioritiesOf(
+    [work = Loader] {
+      EXPECT_TRUE(platform::posix::SetThreadWork(work));
+    },
+    Sim
+  );
+  EXPECT_EQ(loaderForSim.waitedFor, sim.alone);
+  EXPECT_EQ(loaderForSim.after, loaderForSim.alone);
   EXPECT_EQ(loader.after, loader.alone);
 }
 #endif

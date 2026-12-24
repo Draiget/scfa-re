@@ -725,9 +725,7 @@ namespace platform::posix
   ) noexcept
   {
 #if SCFA_PLATFORM_MACOS // quality-of-service classes
-    const qos_class_t asked = work == ThreadWork::Frame ? QOS_CLASS_USER_INTERACTIVE
-      : work == ThreadWork::Sim                         ? QOS_CLASS_USER_INITIATED
-                                                        : QOS_CLASS_DEFAULT;
+    const qos_class_t asked = work == ThreadWork::Loader ? QOS_CLASS_DEFAULT : QOS_CLASS_USER_INTERACTIVE;
     return ::pthread_set_qos_class_self_np(asked, 0) == 0;
 #else
     // Only what was set here is taken back: a program may be started as a batch job on purpose (`chrt --batch`).
