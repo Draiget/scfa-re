@@ -12,6 +12,7 @@
 #include "legacy/math/x87/X87SoftTrig.cpp"
 #else
 #include "legacy/math/X87Soft.h"
+#include "platform/NanSign.h"
 #endif
 
 #include <gtest/gtest.h>
@@ -52,6 +53,7 @@ namespace
   };
   constexpr std::size_t kCount = std::size(kInputs);
 
+  /// The routines take and give numbers as the engine holds them, the exact model has a PC's (platform/NanSign.h).
   template <class T>
   void ExpectSameBits(
     const T fast,
@@ -61,24 +63,25 @@ namespace
   )
   {
     using Word = std::conditional_t<sizeof(T) == sizeof(float), std::uint32_t, std::uint64_t>;
-    EXPECT_EQ(std::bit_cast<Word>(fast), std::bit_cast<Word>(exact)) << routine << ", input " << input;
+    EXPECT_EQ(std::bit_cast<Word>(platform::NanToPc(fast)), std::bit_cast<Word>(exact))
+      << routine << ", input " << input;
   }
 
-  /// An operand the compiler does not know, so the exact model cannot be folded along.
+  /// An operand of the engine for the exact model. The compiler does not know it, so the model cannot be folded along.
   [[nodiscard]] float Unknown(
     const float x
   )
   {
-    volatile float value = x;
+    volatile float value = platform::NanToPc(x);
     return value;
   }
 
   template <std::size_t kIndex>
   void CompareAt()
   {
-    constexpr float x = kInputs[kIndex];
-    constexpr float y = kInputs[(kIndex + 5) % kCount];
-    constexpr float z = kInputs[(kIndex + 11) % kCount];
+    constexpr float x = platform::NanFromPc(kInputs[kIndex]);
+    constexpr float y = platform::NanFromPc(kInputs[(kIndex + 5) % kCount]);
+    constexpr float z = platform::NanFromPc(kInputs[(kIndex + 11) % kCount]);
     const float ux = Unknown(x);
     const float uy = Unknown(y);
     const float uz = Unknown(z);

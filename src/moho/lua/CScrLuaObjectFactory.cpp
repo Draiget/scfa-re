@@ -33,6 +33,7 @@
 #include "moho/lua/ScriptChunkCache.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/sim/CVFSImpl.h"
+#include "platform/NanSign.h"
 
 // The Lua core's own table and string primitives (defined in lua/LuaObject.cpp), for SCR_Copy's
 // table walk.
@@ -154,7 +155,7 @@ namespace
     ) {
       return false;
     }
-    *static_cast<float*>(destination.mObj) = value.m_object.value.n;
+    *static_cast<float*>(destination.mObj) = platform::NanFromPc(value.m_object.value.n);
     return true;
   }
 

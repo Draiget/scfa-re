@@ -373,6 +373,11 @@ void Sim::SerializeLoadBody(
   ISoundManager* sound = nullptr;
   archive->ReadPointerOwned(&sound, &ownerRef);
   delete std::exchange(mSoundManager, static_cast<CSimSoundManager*>(sound));
+  // Fixed in our engine implementation: the program that saved may have been without sound, as the replay viewer's
+  // hidden copy is (`/nosound`). This game's view gets its sounds all the same.
+  if (mSoundManager == nullptr && SimHasSounds()) {
+    mSoundManager = new CSimSoundManager(this);
+  }
 
   archive->Read(scfa::RTypeOf<CTaskStage>(), &mTaskStageA, ownerRef);
   archive->Read(scfa::RTypeOf<CTaskStage>(), &mDiskWatcherTaskStage, ownerRef);

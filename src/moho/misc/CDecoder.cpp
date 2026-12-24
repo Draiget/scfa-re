@@ -341,7 +341,8 @@ namespace moho
     scfa::BinaryReader& reader
   )
   {
-    const scfa::MD5Digest digest = reader.ReadExact<scfa::MD5Digest>();
+    scfa::MD5Digest digest{};
+    reader.ReadWithoutFloats(digest);
     CSeqNo beat = 0;
     reader.ReadExact(beat);
     mSink->VerifyChecksum(digest, beat);
@@ -392,8 +393,8 @@ namespace moho
 
     reader.ReadExact(armyIndex);
     reader.ReadString(&blueprintId);
-    const SCoordsVec2 pos = reader.ReadExact<SCoordsVec2>();
-    reader.ReadExact(heading);
+    const auto pos = reader.ReadFloats<SCoordsVec2>();
+    heading = reader.ReadExact<float>();
 
     RResId resId{};
     resId.name = blueprintId;
@@ -409,7 +410,7 @@ namespace moho
     fa::string blueprintPath;
     moho::math::Vector3f location{};
     reader.ReadString(&blueprintPath);
-    reader.ReadExact(location);
+    location = reader.ReadFloats<moho::math::Vector3f>();
     mSink->CreateProp(blueprintPath.c_str(), location);
   }
 
@@ -429,7 +430,7 @@ namespace moho
     EntId entityId = 0;
     VTransform transform{};
     reader.ReadExact(entityId);
-    reader.ReadExact(transform);
+    transform = reader.ReadFloats<VTransform>();
     mSink->WarpEntity(entityId, transform);
   }
 
@@ -544,7 +545,7 @@ namespace moho
 
     reader.ReadExact(commandId);
     DecodeCells(reader, cells);
-    reader.ReadExact(targetPosition);
+    targetPosition = reader.ReadFloats<moho::math::Vector3f>();
 
     mSink->SetCommandCells(commandId, cells, targetPosition);
   }
@@ -592,7 +593,7 @@ namespace moho
     std::uint8_t focusArmy = 0;
 
     reader.ReadString(&command);
-    reader.ReadExact(worldPos);
+    worldPos = reader.ReadFloats<moho::math::Vector3f>();
     reader.ReadExact(focusArmy);
 
     const BVSet<EntId, EntIdUniverse> entities = DecodeEntIdSet(reader);
@@ -699,8 +700,8 @@ namespace moho
 
     reader.ReadExact(commandData.unk38);
     if (commandData.unk38 != -1) {
-      reader.ReadExact(commandData.mOri);
-      reader.ReadExact(commandData.unk4C);
+      commandData.mOri = reader.ReadFloats<moho::math::Quaternionf>();
+      commandData.unk4C = reader.ReadExact<float>();
     }
 
     fa::string blueprintId;
@@ -746,7 +747,7 @@ namespace moho
       return target;
     case 2:
       target.mType = EAiTargetType::AITARGET_Ground;
-      reader.ReadExact(target.mPos);
+      target.mPos = reader.ReadFloats<moho::math::Vector3f>();
       return target;
     default:
       break;
@@ -775,7 +776,7 @@ namespace moho
 
     cells.resize(static_cast<std::size_t>(count));
     if (count != 0) {
-      reader.Read(cells.start_, static_cast<std::size_t>(count) * sizeof(SOCellPos));
+      reader.ReadWithoutFloats(cells.start_, static_cast<std::size_t>(count));
     }
   }
 

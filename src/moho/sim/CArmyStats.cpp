@@ -45,6 +45,7 @@
 
 #include "legacy/algorithms/Sort.h"
 #include "legacy/thread/Mutex.h"
+#include "platform/NanSign.h"
 
 namespace
 {
@@ -74,7 +75,7 @@ namespace
     default: {
       fa::string value;
       item->SetValueCopy(&value);
-      return static_cast<float>(std::atof(value.c_str()));
+      return platform::NanFromPc(static_cast<float>(std::atof(value.c_str())));
     }
     }
   }
