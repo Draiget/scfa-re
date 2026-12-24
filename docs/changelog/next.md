@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-25 · up to [`019cb24`](https://github.com/Draiget/scfa-re/commit/019cb2457ba313087ee8040afe4e901c0f31eed9) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
+On master, in no release yet. Last change 2026-12-25 · up to [`a053b26`](https://github.com/Draiget/scfa-re/commit/a053b26c20f73f3acb8b70b722ab33aa26e4c6bd) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 145 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 83 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 202
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 145 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 85 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 202
 
 ## Speed
 
@@ -88,6 +88,8 @@ On master, in no release yet. Last change 2026-12-25 · up to [`019cb24`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> On phones and tablets the dust and smoke of a large army slow the game down much less. [#1049](https://github.com/Draiget/scfa-re/pull/1049) <a href="https://github.com/Draiget/scfa-re/commit/500fc0329" title="Commit 500fc03"><img src="badges/commit.svg" alt="commit 500fc03" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> On phones and tablets the unit icons slow the game down less. [#1063](https://github.com/Draiget/scfa-re/pull/1063) <a href="https://github.com/Draiget/scfa-re/commit/1a24614a1" title="Commit 1a24614"><img src="badges/commit.svg" alt="commit 1a24614" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> At 4K, ray-traced ambient light, bounce light and the light of explosions together take up to a third less of the graphics card's time. <a href="https://github.com/Draiget/scfa-re/commit/07b08212c" title="Commit 07b0821"><img src="badges/commit.svg" alt="commit 07b0821" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> At 4K, ray-traced bounce light takes a little less of the graphics card's time. <a href="https://github.com/Draiget/scfa-re/commit/c3c314f4f" title="Commit c3c314f"><img src="badges/commit.svg" alt="commit c3c314f" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> At 4K, the light of explosions and weapons costs nothing on the graphics card while none is in view. <a href="https://github.com/Draiget/scfa-re/commit/ff37df672" title="Commit ff37df6"><img src="badges/commit.svg" alt="commit ff37df6" height="14" align="absmiddle"></a>
 
 ## Gameplay
 

@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "019cb2457ba313087ee8040afe4e901c0f31eed9",
+  "commit": "a053b26c20f73f3acb8b70b722ab33aa26e4c6bd",
   "areas": [
     {
       "name": "Speed",
@@ -610,6 +610,20 @@
           "text": "At 4K, ray-traced ambient light, bounce light and the light of explosions together take up to a third less of the graphics card's time.",
           "commits": [
             "07b08212c"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "At 4K, ray-traced bounce light takes a little less of the graphics card's time.",
+          "commits": [
+            "c3c314f4f"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "At 4K, the light of explosions and weapons costs nothing on the graphics card while none is in view.",
+          "commits": [
+            "ff37df672"
           ]
         }
       ]
