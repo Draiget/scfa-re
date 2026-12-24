@@ -30,6 +30,7 @@
 #include "lua/LuaTableIterator.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "remote/ContentCheck.h"
+#include "remote/SecondHostRule.h"
 #include "remote/client/NetworkSimDriver.h"
 #include "remote/client/ServerRelayConnector.h"
 #include "remote/net/GameLinks.h"
@@ -120,6 +121,13 @@ namespace scfa::remote
       error = made.error();
       return EServerConnectArgs::Invalid;
     }
+    if (moho::CFG_GetArgOption("/fallbackserver", 0, nullptr)) {
+      net::SEndpoint second;
+      if (!ReadOneArg("/fallbackserver", request.fallback) || !net::ParseEndpoint(request.fallback, second)) {
+        error = "/fallbackserver needs the second host's address and port (a.b.c.d:port or [address]:port).";
+        return EServerConnectArgs::Invalid;
+      }
+    }
     return EServerConnectArgs::Valid;
   }
 
@@ -205,6 +213,19 @@ namespace scfa::remote
       )
         : mLink(link)
       {}
+
+      /** Issue #721: this player's host is `host`, and `second` serves it too: the game goes on there if `host` falls
+       * silent. */
+      void SetSecondHost(
+        const net::SEndpoint& host,
+        const net::SEndpoint& second
+      )
+      {
+        const std::scoped_lock lock(mLock);
+        mHost = host;
+        mSecondHost = second;
+        mHasSecondHost = true;
+      }
 
       void SendLobbyFrame(
         const std::span<const std::uint8_t> frame
@@ -428,11 +449,43 @@ namespace scfa::remote
         );
       }
 
+      // Issue #721: a carried player whose host is silent goes on with the other simulating player that serves it.
+      void ChangeHostIfSilent(
+        const std::uint64_t now
+      )
+      {
+        if (!mHasSecondHost || mClosed) {
+          return;
+        }
+        const net::CClientLink::EState state = mLink.State();
+        const bool connected = state == net::CClientLink::EState::Connected;
+        const std::uint64_t silentUs = mLink.SinceLastReceivedUs(now);
+        const std::int32_t seconds = moho::net_ServerFallbackSeconds;
+        if (!mSecondHostRule.Due(
+              now,
+              silentUs,
+              connected || state == net::CClientLink::EState::Connecting,
+              connected,
+              seconds > 0 ? static_cast<std::uint64_t>(seconds) * 1'000'000u : 0u
+            )) {
+          return;
+        }
+        scfa::Logf(
+          "Server session: the host %s has been silent for %.1f s; going on with %s",
+          mHost.Text().c_str(),
+          static_cast<double>(silentUs) / 1e6,
+          mSecondHost.Text().c_str()
+        );
+        std::swap(mHost, mSecondHost);
+        mLink.MoveTo(mHost, now);
+      }
+
       // Issue #529: the log says when the link connects again on its own, why, and when it's back or lost for good.
       void NoteReconnects(
         const std::uint64_t now
       )
       {
+        ChangeHostIfSilent(now);
         const net::CClientLink::EState state = mLink.State();
         if (mLink.Reconnects() != mReconnectsSaid) {
           mReconnectsSaid = mLink.Reconnects();
@@ -469,6 +522,7 @@ namespace scfa::remote
           if (!mMessage.empty() && mMessage[0] == static_cast<std::uint8_t>(net::ESeatMessage::Lobby)) {
             mInbox.Push(std::move(mMessage));
           } else if (!mMessage.empty() && mMessage[0] == static_cast<std::uint8_t>(net::ESeatMessage::Closing)) {
+            mClosed = true; // nor a host to leave for the second one
             // Issue #538: the server closes the game's link for good, so its going isn't a lost link to win back.
             const std::string reason(mMessage.begin() + 1, mMessage.end());
             scfa::Logf("Server session: the server closes the game's link: %s", reason.c_str());
@@ -502,6 +556,12 @@ namespace scfa::remote
       bool mLinkThread = false;
       bool mReconnecting = false;
       std::uint64_t mReconnectFromUs = 0;
+      // Issue #721.
+      net::SEndpoint mHost;
+      net::SEndpoint mSecondHost;
+      bool mHasSecondHost = false;
+      bool mClosed = false;
+      CSecondHostRule mSecondHostRule;
     };
 
     /** One server session: the link, the channel the lobby uses over it, the thread that covers the game's stalls. */
@@ -569,6 +629,8 @@ namespace scfa::remote
       std::thread stallCover;
     };
 
+    // The program can stand at its end when it waits for this thread:
+    // https://github.com/Draiget/scfa-re/issues/913
     std::unique_ptr<SServerSession> sSession;
     std::string sSessionPlayerName; // the session's request's `playerName` (empty from the command line)
 
@@ -629,6 +691,10 @@ namespace scfa::remote
       }
       if (auto opened = sSession->link.Open(local); !opened) {
         return "Can't reach the game server: " + opened.error();
+      }
+      if (net::SEndpoint second; !request.fallback.empty() && net::ParseEndpoint(request.fallback, second)) {
+        sSession->channel.SetSecondHost(server, second);
+        scfa::Logf("Server session: %s serves this player too", second.Text().c_str());
       }
       return {};
     }

@@ -172,18 +172,6 @@ namespace
   {
     mask = sheet;
   }
-  /**
-   * Adopt a device-resources texture-sheet handle into the water-map slot. This helper makes that same shared copy,
-   * cast through the common `ID3DTextureSheet` base.
-   */
-  void AdoptWaterMapSheetFromResource(
-    std::shared_ptr<moho::CD3DDynamicTextureSheet>& waterMap,
-    const moho::ID3DDeviceResources::TextureResourceHandle& sheet
-  ) noexcept
-  {
-    waterMap =
-      std::static_pointer_cast<moho::CD3DDynamicTextureSheet>(std::static_pointer_cast<moho::ID3DTextureSheet>(sheet));
-  }
   [[nodiscard]] std::int32_t AlignDownTo4(
     const std::int32_t value
   ) noexcept
@@ -196,20 +184,9 @@ namespace
   {
     return (value + 3) & ~3;
   }
-  /**
-   * `StratumMaterial` declares the two stratum masks as `ID3DTextureSheet`s, and this file drives them as dynamic
-   * texture sheets, the same handoff `AdoptWaterMapSheetFromResource` performs for the water map.
-   */
-  [[nodiscard]] moho::CD3DDynamicTextureSheet* AsDynamicSheet(
-    const std::shared_ptr<moho::ID3DTextureSheet>& mask
-  ) noexcept
-  {
-    return static_cast<moho::CD3DDynamicTextureSheet*>(mask.get());
-  }
-
   /// The loaded mask's size, 0 x 0 without one.
   void SavedMaskExtent(
-    moho::CD3DDynamicTextureSheet* const loaded,
+    moho::ID3DTextureSheet* const loaded,
     std::int32_t& width,
     std::int32_t& height
   )
@@ -3800,7 +3777,7 @@ namespace moho
         if (resources != nullptr) {
           resources->GetTextureSheet(sheet, sheetLocation.c_str(), payload.data(), payload.size());
         }
-        AdoptWaterMapSheetFromResource(mWaterMapTexture, sheet);
+        mLoadedWaterMap = sheet;
       }
       TickLoadingProgress(loadControl);
     }
@@ -3860,8 +3837,8 @@ namespace moho
     std::int32_t saved0Height = 0;
     std::int32_t saved1Width = 0;
     std::int32_t saved1Height = 0;
-    SavedMaskExtent(AsDynamicSheet(mStrata.mStratumMask0), saved0Width, saved0Height);
-    SavedMaskExtent(AsDynamicSheet(mStrata.mStratumMask1), saved1Width, saved1Height);
+    SavedMaskExtent(mStrata.mStratumMask0.get(), saved0Width, saved0Height);
+    SavedMaskExtent(mStrata.mStratumMask1.get(), saved1Width, saved1Height);
 
     // SCFA_STRATUM_MASK_TEST=1 fills the loaded masks with a fine test pattern before they are copied: the resolution
     // the copy keeps is then visible on any map.
@@ -3920,7 +3897,7 @@ namespace moho
     if (newSheet.get() == nullptr) {
       throw scfa::gal::Error{};
     }
-    D3D_GetDevice()->UpdateSurface(AsDynamicSheet(mStrata.mStratumMask0), newSheet.get(), nullptr, nullptr);
+    D3D_GetDevice()->UpdateSurface(mStrata.mStratumMask0.get(), newSheet.get(), nullptr, nullptr);
     AdoptDynamicSheetAsStratumMask(mStrata.mStratumMask0, newSheet);
 
     // Stratum mask 1: same pattern, reusing the temporary sheet slot.
@@ -3931,7 +3908,7 @@ namespace moho
     if (newSheet.get() == nullptr) {
       throw scfa::gal::Error{};
     }
-    D3D_GetDevice()->UpdateSurface(AsDynamicSheet(mStrata.mStratumMask1), newSheet.get(), nullptr, nullptr);
+    D3D_GetDevice()->UpdateSurface(mStrata.mStratumMask1.get(), newSheet.get(), nullptr, nullptr);
     AdoptDynamicSheetAsStratumMask(mStrata.mStratumMask1, newSheet);
     newSheet.reset();
 
@@ -3941,7 +3918,9 @@ namespace moho
     if (spareSheet.get() == nullptr) {
       throw scfa::gal::Error{};
     }
-    D3D_GetDevice()->UpdateSurface(mWaterMapTexture.get(), spareSheet.get(), nullptr, nullptr);
+    ID3DTextureSheet* const waterMap = mLoadedWaterMap ? mLoadedWaterMap.get() : mWaterMapTexture.get();
+    D3D_GetDevice()->UpdateSurface(waterMap, spareSheet.get(), nullptr, nullptr);
+    mLoadedWaterMap.reset();
     mWaterMapTexture = spareSheet;
     spareSheet.reset();
 

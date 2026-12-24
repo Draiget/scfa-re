@@ -84,8 +84,8 @@ namespace scfa::setup
     std::string name;
     bool ok = false;
     bool warn = false;
-    std::string detail;
-    std::vector<std::string> fix;
+    std::string detail{};
+    std::vector<std::string> fix{};
   };
 
   /** The package to install: a release asset to download, or a file already here. */

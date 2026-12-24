@@ -1,7 +1,8 @@
--- The Options page's Share to phone tab: this computer gives Forged Alliance's files and FAF's game files to the scfa-re
--- app on an Android phone on the same network, so setting the app up needs neither a cable nor FAF's download
--- (src/moho/app/LauncherPhoneShare.cpp, docs/PHONE_SHARE.md). While it shares, a QR code opens the app from the phone's
--- camera; the app also lists the computer under From computer, or takes its address and PIN by hand.
+-- The Options page's Share to phone tab: this computer gives Forged Alliance's files, FAF's game files and the UI mods
+-- that are on to the scfa-re app on an Android phone on the same network, so setting the app up needs neither a cable
+-- nor FAF's download (src/moho/app/LauncherPhoneShare.cpp, docs/PHONE_SHARE.md). While it shares, a QR code opens the
+-- app from the phone's camera; the app also lists the computer under From computer, or takes its address and PIN by
+-- hand.
 
 local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
 local Group = import('/lua/maui/group.lua').Group
@@ -9,6 +10,7 @@ local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Lang = import('/scfa/modules/lua/ui/launcher/lang.lua')
 local T, N = Lang.T, Lang.N
 local Bytes = import('/scfa/modules/lua/ui/launcher/downloads.lua').Bytes
+local ProfileFile = import('/scfa/modules/lua/ui/launcher/profilefile.lua')
 local C = Theme.Colors
 local Scale = Theme.Scale
 
@@ -42,7 +44,7 @@ local function StopReason(text)
 end
 
 function Build(launcher, parent, options)
-    local view = { address = 1 }
+    local view = { address = 1, leftOut = {} }
     options.phoneView = view
     local low = Theme.Low()
     local at = low and kLow or kRoomy
@@ -153,7 +155,8 @@ function Build(launcher, parent, options)
     view.texts = {
         { about, T("The scfa-re app takes Forged Alliance's files and FAF's game files from this computer over " ..
             "the network, so it needs no cable and no download from FAF. FAF's files go only when they are FAF's " ..
-            'newest; the app downloads the rest. The phone has to be on the same network as this computer.') },
+            'newest; the app downloads the rest. The UI mods that are on here come along. The phone has to be on ' ..
+            'the same network as this computer.') },
         { steps[1], T("1. Scan the code with the phone's camera and open the link, or open the app, choose From " ..
             'computer and pick this computer.') },
         { steps[2], T("2. If the app doesn't list it, enter the address and the PIN shown here.") },
@@ -223,8 +226,9 @@ function Build(launcher, parent, options)
             ScfaPhoneShare_Stop()
             self.problem = nil
         else
-            local ok, why = ScfaPhoneShare_Start()
+            local ok, why = ScfaPhoneShare_Start(ProfileFile.ForShare())
             self.problem = (not ok) and why or nil
+            self.leftOut = ok and why or {}
             self.address = 1
         end
         self:Update()
@@ -283,7 +287,11 @@ function Build(launcher, parent, options)
         if not state.announcing then
             text = text .. ' ' .. T('The app may not list this computer: enter the address and the PIN by hand.')
         end
-        self:Say(text, C.good)
+        local leftOut = table.getn(self.leftOut) > 0
+        if leftOut then
+            text = text .. ' ' .. T('UI mods left out: %s.', table.concat(self.leftOut, ', '))
+        end
+        self:Say(text, leftOut and C.warn or C.good)
     end
 
     function view:Refresh()

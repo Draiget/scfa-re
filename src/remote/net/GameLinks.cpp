@@ -543,6 +543,27 @@ namespace scfa::remote::net
     ReconnectLocked();
   }
 
+  void CClientLink::MoveTo(
+    const SEndpoint& server,
+    const std::uint64_t nowUs
+  )
+  {
+    const std::scoped_lock lock(mLock);
+    if (mGaveUp) {
+      return;
+    }
+    mServer = server;
+    // The window to get a session back runs from the first loss, so going from one silent server to another and
+    // back ends as a lost link. Without a window the link keeps trying, as it does for one server.
+    if (mReconnectWindowUs != 0u && mReconnectSinceUs == 0u) {
+      mReconnectSinceUs = std::max<std::uint64_t>(nowUs, 1u);
+    }
+    ++mReconnects;
+    mLastReconnectForAddress = false;
+    mReliableSendsAtLoss = mReliableSends;
+    ReconnectLocked();
+  }
+
   void CClientLink::ReconnectLocked()
   {
     mHandshake = std::make_unique<CClientHandshake>(mUid, mToken);

@@ -226,6 +226,9 @@ void CReplayClient::Start()
     delete mReplayStream;
     mReplayStream = nullptr;
 
+    // Fixed in our engine implementation: a recording whose last message ended a player's command source left the
+    // stream with no source, so this end of the game was dropped and the playback ran on with nothing to play.
+    mEndsGameWithoutSource = true;
     CMessage endGameMessage(ECmdStreamOp::CMDST_EndGame);
     CClientBase::Process(endGameMessage);
 

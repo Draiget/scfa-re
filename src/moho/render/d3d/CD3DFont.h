@@ -120,6 +120,11 @@ namespace moho
      */
     [[nodiscard]] bool IsModFont() const;
     void PollModFont();
+    /** Added in our engine implementation (ui_KeptBlocks): no atlas is awaited, so its text draws the same from now on.
+     */
+    [[nodiscard]] bool GlyphsSettled() const;
+    /** Added in our engine implementation (ui_KeptBlocks): the settings text is drawn by, in one number. */
+    [[nodiscard]] static std::uint32_t DrawSwitches();
 
   public:
     HFONT mFont;

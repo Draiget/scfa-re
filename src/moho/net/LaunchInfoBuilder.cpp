@@ -497,7 +497,22 @@ namespace moho
     if (localClientIndex == -1) {
       throw std::runtime_error("LaunchGame: the local player is neither a player nor an observer.");
     }
-    if (clientIndex > kMaxLaunchClients || launchInfo->mCommandSources.mSrcs.size() > kMaxLaunchCommandSources) {
+    // Added in our engine implementation (issue #725): a seat for each carried player, in the order of their
+    // command sources, which every player's launch gives alike.
+    std::int32_t seatCount = clientIndex;
+    {
+      std::vector<SLaunchCarried*> seated;
+      for (SLaunchCarried& carried : build.carried) {
+        if (carried.commandSource != kInvalidCommandSourceId) {
+          seated.push_back(&carried);
+        }
+      }
+      std::ranges::sort(seated, {}, &SLaunchCarried::commandSource);
+      for (SLaunchCarried* const carried : seated) {
+        carried->seat = seatCount++;
+      }
+    }
+    if (seatCount > kMaxLaunchClients || launchInfo->mCommandSources.mSrcs.size() > kMaxLaunchCommandSources) {
       throw std::runtime_error("LaunchGame: too many players and observers.");
     }
 
@@ -506,6 +521,7 @@ namespace moho
     build.mapName = mapName ? mapName : "";
     build.launchInfo = launchInfo;
     build.clientCount = clientIndex;
+    build.seatCount = seatCount;
     build.localClientIndex = localClientIndex;
     build.localSourceId = localSourceId;
     return build;

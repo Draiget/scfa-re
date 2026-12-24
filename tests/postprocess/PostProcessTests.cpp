@@ -14,6 +14,7 @@
 #include <wrl/client.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -34,7 +35,9 @@
 #include "moho/render/GroundPlantsShader.h"
 #include "moho/render/GroundStonesShader.h"
 #include "moho/render/GroundPatchShader.h"
+#include "moho/render/HitMarks.h"
 #include "moho/render/HitMarksShader.h"
+#include "moho/render/ShieldRipplesShader.h"
 #include "moho/render/WreckGroundShader.h"
 #include "moho/render/PostShader.h"
 #include "moho/render/SmaaShader.h"
@@ -778,10 +781,15 @@ TEST(
   EXPECT_TRUE(moho::TERRAIN_EighthStratumIsLayer("Terrain050"));
   EXPECT_FALSE(moho::TERRAIN_EighthStratumIsLayer("Terrain250B"));
   EXPECT_FALSE(moho::TERRAIN_EighthStratumIsLayer("terrain101"));
+  // the two original shaders draw four strata: the grass must not read what their maps hold in the second mask
+  EXPECT_FALSE(moho::TERRAIN_BlendsSecondMask("TTerrain"));
+  EXPECT_FALSE(moho::TERRAIN_BlendsSecondMask("TTerrainGlow"));
+  EXPECT_TRUE(moho::TERRAIN_BlendsSecondMask("TTerrainXP"));
+  EXPECT_TRUE(moho::TERRAIN_BlendsSecondMask("Terrain301"));
 }
 
-// Grass grows where the map's layers are grass, not where the lit colour looks green: a shadow takes none away. Layers
-// whose names don't tell fall back to the colour, and snow over a grass layer keeps it bare. Rock layers lay pebbles
+// Grass grows where the map's layers are grass, not where the lit colour looks green: a shadow or a light takes none
+// away. Layers without a texture count for nothing, and snow over a grass layer keeps it bare. Rock layers lay pebbles
 // unless the ground looks green.
 TEST(
   GrassCoverShader,
@@ -793,7 +801,10 @@ TEST(
        {"Strata.x > 0.5 ? GrassMaterial(xz, colour) : GrassLikeness(colour)",
         "Strata.x > 0.5 ? GrassMaterial(xz, colour, stony, sand, snowLayer) : GrassLikeness(colour)",
         "if (grass > 1.5) {",
-        "known * (1.0 - GrassSnowLikeness(colour)) + unknown * GrassLikeness(colour)",
+        // white ground counts as snow only where snow can lie: a bright light on a meadow takes no grass away
+        "saturate(known * (1.0 - Layers[2].w * GrassSnowLikeness(colour)))",
+        // a layer without a texture counts for nothing: the lit colour (a light on the ground) never decides
+        "if (grass < 0.0) {",
         "stony += weight * (stones >= 4.0 ? stones - 4.0 : stones);",
         "left *= 1.0 - masks[i];",
         "saturate(masks[s] * 2.0 - 1.0)",
@@ -802,6 +813,22 @@ TEST(
         "Texture2D<float4> StratumMaskB : register(t8);"}) {
     EXPECT_NE(source.find(need), std::string_view::npos) << need;
   }
+}
+
+// Added in our engine implementation: a stone's or a plant's shadow is a flat quad over ground that is not flat. Held
+// only centimetres off it, parts of it sink into the ground, and which parts changes as the camera moves: it blinks.
+TEST(
+  GroundStonesShader,
+  HoldsItsShadowOffTheGround
+)
+{
+  const std::string_view stones(moho::kGroundStonesShaderSource);
+  EXPECT_NE(
+    stones.find("normalize(Eye.xyz - ground) * (0.10 + 0.0075 * length(Eye.xyz - ground))"), std::string_view::npos
+  );
+  // the plants lay theirs through the same function
+  const std::string_view plants(moho::kGroundPlantsShaderSource);
+  EXPECT_NE(plants.find("return StoneShadowOf(vertex, plant,"), std::string_view::npos);
 }
 
 // Added in our engine implementation: snow whitens the ground, and a stone must neither move nor change its size with
@@ -847,11 +874,29 @@ TEST(
         Entry{wreck, "PieceVS", "vs_5_0"},
         Entry{wreck, "PiecePS", "ps_5_0"},
         Entry{marks, "MarkVS", "vs_5_0"},
-        Entry{marks, "MarkPS", "ps_5_0"}}) {
+        Entry{marks, "MarkPS", "ps_5_0"},
+        Entry{marks, "MarkDepthCS", "cs_5_0"}}) {
     ComPtr<ID3DBlob> code;
     ComPtr<ID3DBlob> errors;
     const HRESULT result =
       D3DCompile(source.data(), source.size(), "ground", nullptr, nullptr, name, profile, 0U, 0U, &code, &errors);
+    EXPECT_TRUE(SUCCEEDED(result)) << name << ": "
+                                   << (errors ? static_cast<const char*>(errors->GetBufferPointer()) : "?");
+  }
+}
+
+// Added in our engine implementation: the shaders of the waves on shield domes compile (ren_ShieldRipples).
+TEST(
+  ShieldRippleShaders,
+  EveryEntryCompiles
+)
+{
+  const std::string_view source = moho::kShieldRipplesShaderSource;
+  for (const auto& [name, profile] : {std::pair{"RippleVS", "vs_5_0"}, std::pair{"RipplePS", "ps_5_0"}}) {
+    ComPtr<ID3DBlob> code;
+    ComPtr<ID3DBlob> errors;
+    const HRESULT result =
+      D3DCompile(source.data(), source.size(), "shield", nullptr, nullptr, name, profile, 0U, 0U, &code, &errors);
     EXPECT_TRUE(SUCCEEDED(result)) << name << ": "
                                    << (errors ? static_cast<const char*>(errors->GetBufferPointer()) : "?");
   }
@@ -903,4 +948,44 @@ TEST(
     EXPECT_TRUE(SUCCEEDED(result)) << entry.name << ": "
                                    << (errors ? static_cast<const char*>(errors->GetBufferPointer()) : "?");
   }
+}
+
+// A crater lies in the middle of the scorch the game laid, which is stored by a corner of its turned square.
+TEST(
+  HitMarks,
+  LieInTheMiddleOfTheScorch
+)
+{
+  const std::array<float, 2> plain = moho::DecalMiddle(10.0f, 20.0f, 4.0f, 6.0f, 0.0f);
+  EXPECT_FLOAT_EQ(plain[0], 12.0f);
+  EXPECT_FLOAT_EQ(plain[1], 23.0f);
+  // a quarter turn carries the square's first side along z and its second against x
+  const std::array<float, 2> turned = moho::DecalMiddle(10.0f, 20.0f, 4.0f, 6.0f, 1.57079633f);
+  EXPECT_NEAR(turned[0], 7.0f, 1.0e-4f);
+  EXPECT_NEAR(turned[1], 22.0f, 1.0e-4f);
+  // a nuke's scorch, sixty across: its corner is some forty-two from where the missile fell
+  const std::array<float, 2> wide = moho::DecalMiddle(0.0f, 0.0f, 60.0f, 60.0f, 0.7f);
+  EXPECT_NEAR(std::hypot(wide[0], wide[1]), 42.4264f, 1.0e-3f);
+}
+
+// A shell digs as wide as it burns; a nuke's scorch, sixty across, leaves a crater no wider than a large bomb's and
+// burnt ground with no crater that keeps inside the scorch the game would have laid.
+TEST(
+  HitMarks,
+  LargeBlastsDigSmallAndBurnWide
+)
+{
+  const moho::HitMarkSize shell = moho::HitMarkSizeOf(3.0f, false);
+  EXPECT_FLOAT_EQ(shell.crater, 0.75f);
+  EXPECT_FLOAT_EQ(shell.burnt, 0.0f);
+  const moho::HitMarkSize nuke = moho::HitMarkSizeOf(60.0f, false);
+  EXPECT_FLOAT_EQ(nuke.crater, 4.5f);
+  EXPECT_GT(nuke.burnt, 15.0f);
+  EXPECT_LE(nuke.burnt * 1.6f, 30.0f + 1.0e-3f); // the soot's reach against half the scorch
+  const moho::HitMarkSize commander = moho::HitMarkSizeOf(20.0f, true);
+  EXPECT_NEAR(commander.crater, 2.78f, 1.0e-3f);
+  EXPECT_FLOAT_EQ(commander.burnt, 6.25f);
+  // the shader tells burnt ground with no crater by its depth, and draws it with soot alone
+  const std::string marks = moho::kHitMarksShaderSource;
+  EXPECT_NE(marks.find("if (pit <= 0.0) {"), std::string::npos);
 }

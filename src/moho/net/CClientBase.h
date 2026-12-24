@@ -180,5 +180,8 @@ namespace moho
     bool mEjected{false};
     fa::vector<SEjectRequest> mEjectRequests;
     int32_t mSimRate{0};
+    // Added in our engine implementation: this client's end of the game passes with no command source. A replay's
+    // client sets it when its recording has run out.
+    bool mEndsGameWithoutSource{false};
   };
 } // namespace moho

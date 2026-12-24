@@ -107,6 +107,22 @@ namespace platform::posix
   /// The absolute path of the running executable, empty when unknown.
   [[nodiscard]] std::string ExecutablePath();
 
+#if SCFA_PLATFORM_MACOS // Vulkan over Metal: macOS has no Vulkan of its own
+  /**
+   * @brief Loads the Vulkan library of this process and says which file it is. The first call chooses it.
+   *
+   * It is MoltenVK beside the executable, the whole Vulkan API with no loader in between. When that file is missing or
+   * can't be loaded, it is a Vulkan loader, by its bare name: `dlopen` finds the Vulkan SDK's by the
+   * `DYLD_LIBRARY_PATH` which the SDK's `setup-env.sh` sets.
+   *
+   * @return The path of the file, or the loader's bare name when there is none.
+   *
+   * @note Everything in the process that loads Vulkan takes this one. SDL makes a window's surface in the engine's
+   * instance, and an instance of one library means nothing to another.
+   */
+  [[nodiscard]] const std::string& VulkanLibrary();
+#endif
+
 #if SCFA_PLATFORM_ANDROID // the client is a library in the app's process, whose executable is the app runtime's
   /**
    * The program's path ExecutablePath answers from now on: the client's entry (ClientMainPosix.cpp) sets the one
