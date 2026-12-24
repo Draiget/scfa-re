@@ -200,7 +200,9 @@ Runs:      `cmake --preset`, which configures the build folder, then
            preset that changed reaches a folder made before the change.
 Arguments: How and which part: `scfa help` has the words. Without a part it
            builds the game and the server; `all` is every part that is built
-           on this system.
+           on this system; `changed` alone is the programs that the change
+           against upstream's master reaches, by the plan that `check` can
+           print, and all of them where the plan does not bound the change.
            `build profile headless` is the game that `profile` records with.
            What only tests need is built by `test <how> -N`, which then lists
            the tests and runs none.
@@ -239,6 +241,40 @@ Arguments: The names of parts, to run only those, whatever changed. The
            --body <file>  the text of the pull request, which one part reads
            --kinds        runs nothing and prints the kinds of files that the
                           change has and script-lint looks at, for GitHub
+           --plan         runs nothing and prints what the change can reach:
+                          the programs and tests in each configuration with
+                          the files that lead to them, the recorded games it
+                          asks for, and the parts above that it starts. It
+                          reads the build folders of this checkout as they are
+                          and says "everything" where they do not bound the
+                          change, with the reason. With it:
+                          --json           the plan as JSON, and nothing else
+                          --base <commit>  the change starts where it left
+                                           that commit's line, not upstream's
+                                           master
+                          --head <commit>  and ends there, not at the files as
+                                           they are now
+                          --graph <configuration>=<build folder>
+                                           plans nothing and writes what that
+                                           folder knows into build/plan/graphs,
+                                           for the commit that the checkout
+                                           holds: a workflow keeps it for the
+                                           plans of later changes
+                          --same <build folder>=<build folder>
+                                           plans nothing and compares what the
+                                           programs that play recorded games
+                                           are made of in two build folders of
+                                           one commit: the objects they link
+                                           and their order, each command, what
+                                           the simulation registers, what the
+                                           program without a window imports.
+                                           For a build option that must change
+                                           none of it (SCFA_SIM_ALONE)
+           --quick        while you work: the short parts, and the tests that
+                          the plan names, in the dev build, without those that
+                          took more than a minute a run here. No proof for a
+                          merge: its last lines name what it left out
+           --full         every part, whatever changed
 Example:   scfa check
 Time:      The first parts take seconds; then as long as `test`, the builds
            for the other systems that this one can make, and the recorded
@@ -274,6 +310,40 @@ Exit:      0 when the lines are formatted, by this run or before; with --check
            1 when some are not.
 ```
 
+### hooks
+
+Systems: Linux, macOS, Windows
+
+```text
+hooks [install|uninstall]: has git check a change before it pushes, when you ask for that
+
+Group:     Change the engine
+For:       Hearing before a push, and not an hour later from GitHub, that a
+           test your change reaches fails. It is local help and no proof:
+           GitHub runs its checks whatever a hook said, and a merge needs
+           those.
+Runs:      Without a word it says whether the hook is there and what it does.
+           `install` writes one file, pre-push, into the folder that git
+           reads hooks from, also when core.hooksPath names another one than
+           .git/hooks. A pre-push hook that is not ours stays as it is: the
+           command then prints the line to add to it. `uninstall` deletes
+           the file that `install` wrote, and no other.
+           The hook reads each branch that git is about to push. For the
+           commit that this folder holds, with nothing uncommitted, it runs
+           `check --quick`, and a failure stops the push. For any other
+           commit it prints `check --plan` of it and stops nothing: it would
+           have to change your files to test it, and it never does. It
+           stashes, resets and checks out nothing.
+Arguments: install    writes the hook
+           uninstall  deletes it
+           SCFA_HOOKS=off in the environment lets one push pass without it.
+Example:   scfa hooks install
+Time:      Seconds; then, at each push, as long as `check --quick`.
+Results:   The name of the file it wrote or deleted.
+Exit:      0; 1 when another hook is in the way, and at a push when
+           `check --quick` failed.
+```
+
 ### test
 
 Systems: Linux, macOS, Windows
@@ -305,6 +375,10 @@ Arguments: dev      optimized, in the build folder of the game that `play dev`
            runs none. ctest looks at them before anything is built.
            --no-cpp  leaves out the C++ tests, for a computer without a
                      compiler
+           --plan    with `changed`: of the C++ tests only those that the
+                     change reaches, by `check --plan`, and all of them where
+                     the plan does not bound the change. While you work; a
+                     change has to pass them all
 Example:   scfa test dev server
 Time:      Long in a new folder, where everything is built first; later only
            what changed is built, and the tests take minutes.

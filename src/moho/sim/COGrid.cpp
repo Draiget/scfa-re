@@ -42,6 +42,7 @@
 #include "moho/sim/GridTraversalLine.h"
 #include "moho/sim/SimThreadRole.h"
 #include "scfa/core/reflection/StaticInitPhase.h"
+#include "platform/NanSign.h"
 
 namespace
 {
@@ -72,8 +73,8 @@ void moho::InitGridTraversalLine(
     line.step = step;
 
     if (!(xEnd >= xStart)) {
-      line.x0 = -xStart;
-      line.x1 = -xEnd;
+      line.x0 = platform::Minus(xStart);
+      line.x1 = platform::Minus(xEnd);
       line.xMask = -step;
     } else {
       line.x0 = xStart;
@@ -83,8 +84,8 @@ void moho::InitGridTraversalLine(
 
     std::int32_t zMask = 0;
     if (!(zEnd >= zStart)) {
-      line.z0 = -zStart;
-      line.z1 = -zEnd;
+      line.z0 = platform::Minus(zStart);
+      line.z1 = platform::Minus(zEnd);
       zMask = -step;
     } else {
       line.z0 = zStart;

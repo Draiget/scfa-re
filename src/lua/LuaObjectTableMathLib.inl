@@ -462,7 +462,7 @@ int math_abs(
 )
 {
   const lua_Number value = luaL_checknumber(state, 1);
-  lua_pushnumber(state, static_cast<lua_Number>(std::fabs(static_cast<double>(value))));
+  lua_pushnumber(state, static_cast<lua_Number>(platform::Abs(static_cast<double>(value))));
   return 1;
 }
 

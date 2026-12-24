@@ -1541,7 +1541,7 @@
   },
   "sim||SetEnvironment": {
    "arguments": [
-    {"name": "environment", "type": "table", "text": "an environment table; every section and field is optional: `time = { cycle, hour, dayMinutes, dayShare, nightLight, nightColor, duskColor }`, `weather = { kind, amount, ramp, programme, loopMinutes }`, `fog = { density, height, color, dawn, haze }`, `exposure = { bias, key }`. The fields are described in [Map environment](../../MAP_ENVIRONMENT.md)"}
+    {"name": "environment", "type": "table", "text": "an environment table; every section and field is optional: `time = { cycle, hour, dayMinutes, dayShare, nightLight, nightColor, duskColor }`, `weather = { kind, amount, ramp, programme, loopMinutes }`, `fog = { density, height, color, dawn, haze }`, `exposure = { bias, key }`. The fields are described in [Map environment](../../modding/MAP_ENVIRONMENT.md)"}
    ],
    "text": "Asks for a time of day, weather, fog and exposure for every player, laid over what the map's environment file says and over what the sim's scripts asked before, so a call can change one thing and leave the rest. The player's options decide what of it shows. A value the engine cannot use is named in the log and the rest of the table is used.",
    "example": "-- Night falls when the mission's second part begins.\nSetEnvironment({ time = { cycle = false, hour = 23 }, weather = { kind = 'storm' } })",
@@ -1559,7 +1559,7 @@
   },
   "user||SetEnvironment": {
    "arguments": [
-    {"name": "environment", "type": "table", "text": "an environment table; every section and field is optional: `time = { cycle, hour, dayMinutes, dayShare, nightLight, nightColor, duskColor }`, `weather = { kind, amount, ramp, programme, loopMinutes }`, `fog = { density, height, color, dawn, haze }`, `exposure = { bias, key }`. The fields are described in [Map environment](../../MAP_ENVIRONMENT.md)"}
+    {"name": "environment", "type": "table", "text": "an environment table; every section and field is optional: `time = { cycle, hour, dayMinutes, dayShare, nightLight, nightColor, duskColor }`, `weather = { kind, amount, ramp, programme, loopMinutes }`, `fog = { density, height, color, dawn, haze }`, `exposure = { bias, key }`. The fields are described in [Map environment](../../modding/MAP_ENVIRONMENT.md)"}
    ],
    "text": "Asks for a time of day, weather, fog and exposure for this player only, laid over the map's environment file, the sim's calls and what the interface's scripts asked before.",
    "example": "-- A photo mode: hold the light at sunset and clear the sky.\nSetEnvironment({ time = { cycle = false, hour = 19 }, weather = { kind = 'clear' } })"

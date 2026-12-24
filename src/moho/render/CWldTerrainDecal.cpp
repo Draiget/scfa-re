@@ -352,9 +352,9 @@ namespace moho
       writer.Write(name.raw_data_unsafe(), static_cast<std::size_t>(nameByteLength));
     }
 
-    writer.Write(&mScale, sizeof(mScale));
-    writer.Write(&mPosition, sizeof(mPosition));
-    writer.Write(&mOrientation, sizeof(mOrientation));
+    writer.WriteFloats(mScale);
+    writer.WriteFloats(mPosition);
+    writer.WriteFloats(mOrientation);
     writer.Write(mCutoffLOD);
     writer.Write(mNearCutoff);
     writer.Write(mArmy);
@@ -404,25 +404,15 @@ namespace moho
       }
     }
 
-    moho::math::Vector3f scale{};
-    reader.Read(&scale, sizeof(scale));
-    mScale = scale;
+    mScale = reader.ReadFloats<moho::math::Vector3f>();
 
-    moho::math::Vector3f position{};
-    reader.Read(&position, sizeof(position));
-    mPosition = position;
+    mPosition = reader.ReadFloats<moho::math::Vector3f>();
 
-    moho::math::Vector3f orientation{};
-    reader.Read(&orientation, sizeof(orientation));
-    mOrientation = orientation;
+    mOrientation = reader.ReadFloats<moho::math::Vector3f>();
 
-    float cutoffLod = 0.0f;
-    reader.Read(&cutoffLod, sizeof(cutoffLod));
-    mCutoffLOD = cutoffLod;
+    reader.ReadExact(mCutoffLOD);
 
-    float nearCutoff = 0.0f;
-    reader.Read(&nearCutoff, sizeof(nearCutoff));
-    mNearCutoff = nearCutoff;
+    reader.ReadExact(mNearCutoff);
 
     std::int32_t armyIndex = 0;
     reader.Read(&armyIndex, sizeof(armyIndex));

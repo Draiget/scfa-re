@@ -10,6 +10,7 @@
 
 #include "lua/LuaObject.h"
 #include "lua/LuaTableIterator.h"
+#include "platform/NanSign.h"
 
 // Added in our engine implementation: see CarryMatch.h.
 
@@ -51,7 +52,7 @@ namespace moho
     )
     {
       char text[40];
-      if (value == std::floor(value) && std::fabs(value) < 1.0e15) {
+      if (value == std::floor(value) && platform::Abs(value) < 1.0e15) {
         std::snprintf(text, sizeof(text), "%.0f", value);
       } else {
         // Nine digits bring a 32-bit number back as it was.
