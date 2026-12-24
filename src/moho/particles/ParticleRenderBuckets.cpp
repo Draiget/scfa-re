@@ -739,21 +739,23 @@ namespace moho
       std::uint32_t first = 0U;
       std::uint32_t count = 0U;
       std::uint32_t round = 0U; // the store's round the run was written in; 0 for none
+      std::uint32_t asked = 0U; // the store's gather that last asked for the run
       bool mirrored = false;    // `ren_ParticleBatch 2`: the store's `written` holds this run too
     };
+
+    std::uint32_t GatherParticleRanges(const SParticleRenderBucket& bucket, ParticleBuffer::Instanced* out);
 
     /**
      * Added in our engine implementation (`ren_ParticleBatch`): one buffer on the card that the buckets' runs are
      * written into one behind the other. When a run no longer fits, a new round starts at the buffer's front and every
-     * bucket is gathered anew. A call whose buckets hold more than `kLargest` particles is not gathered.
+     * bucket is gathered anew. With more than `kLargest` particles live, what does not fit is drawn buffer by buffer.
      */
     struct ParticleGatherStore
     {
       static constexpr std::uint32_t kSmallest = 0x10000U;
       static constexpr std::uint32_t kLargest = 0x40000U;
       static constexpr std::uint32_t kStride = sizeof(ParticleBuffer::Instanced);
-      static constexpr std::uint32_t kRoundsApart = 8U; // gathers: rounds closer than this follow each other at once
-      static constexpr std::uint32_t kRest = 256U;      // gathers without a new round after two that did
+      static constexpr std::uint32_t kDrawn = 32U; // gathers after which a bucket nobody asked for needs no room
 
       scfa::gal::Device* device = nullptr;
       std::shared_ptr<scfa::gal::VertexBuffer> buffer;
@@ -763,10 +765,7 @@ namespace moho
       std::unordered_map<const SParticleRenderBucket*, GatheredParticles> buckets;
       std::vector<const SParticleRenderBucket*> ahead; // the buckets the coming draws are of
       std::uint32_t gathers = 0U;                      // GatherParticleBucketsAhead calls so far
-      std::uint32_t roundAt = 0U;                      // the gather that last started a round for want of room
-      std::uint32_t restFrom = 0U;                     // the gather a rest began at
-      bool resting = false;
-      std::uint32_t rests = 0U;
+      bool saidOverfull = false;                       // it is in the log that not every run fits
       // `ren_ParticleBatch 2` only: what was written to the buffer, at the same places, and the tally of its compares.
       std::vector<ParticleBuffer::Instanced> written;
       std::vector<ParticleBuffer::Instanced> fresh;
@@ -782,40 +781,48 @@ namespace moho
       }
 
       /**
-       * Whether a round may start for want of room. Not for a while after two that followed each other at once: with
-       * more particles live than the buffer holds every call would start one and undo the upload of the call before.
+       * Whether a round may start for want of room: when the runs of every bucket fit into one, `count` instances of
+       * the coming draws and those of the other buckets. With more particles live than the buffer holds every call
+       * would start one and undo the upload of the call before. Only buckets of the last gathers count, as they are
+       * now: one without particles, or that another pass draws, is not asked for again and would count for the whole
+       * game.
        */
-      [[nodiscard]] bool MayStartRound() noexcept
+      [[nodiscard]] bool MayStartRound(
+        const std::uint32_t count,
+        const SParticleRenderBucket* const* const coming,
+        const std::size_t comingCount
+      )
       {
-        if (buffer == nullptr) {
+        std::uint64_t live = count;
+        for (const auto& [bucket, gathered] : buckets) {
+          if (
+            gathers - gathered.asked < kDrawn && std::find(coming, coming + comingCount, bucket) == coming + comingCount
+          ) {
+            live += GatherParticleRanges(*bucket, nullptr);
+          }
+        }
+        if (live <= kLargest) {
           return true;
         }
-        if (resting && gathers - restFrom < kRest) {
-          return false;
-        }
-        resting = gathers - roundAt < kRoundsApart;
-        restFrom = gathers;
-        if (resting && rests++ < 5U) {
+        if (!std::exchange(saidOverfull, true)) {
           scfa::Logf(
-            "particle batch: the gathered buffer (%u particles) filled twice in a row; what does not fit is drawn per "
-            "buffer for a while",
-            capacity
+            "particle batch: %llu particles are live and the gathered buffer holds %u; what does not fit is drawn per "
+            "buffer",
+            static_cast<unsigned long long>(live),
+            kLargest
           );
         }
-        return !resting;
+        return false;
       }
 
       /**
        * Starts at the front again, every run out of date, in a buffer that holds `count` instances, four times over
-       * where `kLargest` allows. False with nothing changed for more than `kLargest`, and false without a buffer.
+       * where `kLargest` allows. False without a buffer.
        */
       [[nodiscard]] bool NewRound(
         const std::uint32_t count
       )
       {
-        if (count > kLargest) {
-          return false;
-        }
         next = 0U;
         if (++round == 0U) {
           round = 1U;
@@ -920,23 +927,21 @@ namespace moho
     {
       std::uint32_t total = 0U;
       for (std::size_t index = 0U; index < bucketCount; ++index) {
-        if (!GatheredRunCurrent(store, store.buckets[buckets[index]], *buckets[index])) {
+        GatheredParticles& gathered = store.buckets[buckets[index]];
+        gathered.asked = store.gathers;
+        if (!GatheredRunCurrent(store, gathered, *buckets[index])) {
           total += GatherParticleRanges(*buckets[index], nullptr);
         }
       }
       if (total != 0U && !store.Fits(total)) {
-        if (!store.MayStartRound()) {
-          return false;
-        }
         // A new round: the buckets that were up to date are not any more.
         total = 0U;
         for (std::size_t index = 0U; index < bucketCount; ++index) {
           total += GatherParticleRanges(*buckets[index], nullptr);
         }
-        if (!store.NewRound(total)) {
+        if (!store.MayStartRound(total, buckets, bucketCount) || !store.NewRound(total)) {
           return false;
         }
-        store.roundAt = store.gathers;
       }
       // Buckets with nothing to draw need no memory: their runs are empty ones.
       ParticleBuffer::Instanced* locked = nullptr;

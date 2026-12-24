@@ -96,8 +96,11 @@ TEST(
   NoFmaContraction
 )
 {
-  const double x = 1.0 + 0x1p-30;
-  EXPECT_EQ(MulAdd(x, x, -(1.0 + 0x1p-29)), 0.0);
+  // The operands come through volatile objects: with constants a compiler can fold the call at
+  // build time and round the product first, which hides that the build fuses.
+  volatile const double x = 1.0 + 0x1p-30;
+  volatile const double c = -(1.0 + 0x1p-29);
+  EXPECT_EQ(MulAdd(x, x, c), 0.0);
 }
 
 TEST(

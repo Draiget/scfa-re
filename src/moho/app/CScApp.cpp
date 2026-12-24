@@ -59,6 +59,7 @@
 #include "moho/app/OnlineLauncher.h"
 #include "moho/app/SteamStatus.h"
 #include "moho/app/WinApp.h"
+#include "moho/app/WindowSize.h"
 #include "moho/core/PaceLog.h"
 #include "moho/core/ThreadPlacement.h"
 #include "moho/math/MathReflection.h"
@@ -1214,6 +1215,23 @@ namespace moho
     const ScreenExtent saved
   )
   {
+    ScreenExtent desktop;
+    if (
+      platform::window::GetDesktopSize(&desktop.width, &desktop.height) &&
+      !IsWindowSizeOnDesktop(saved.width, saved.height, desktop.width, desktop.height)
+    ) {
+      const ScreenExtent first = APP_FirstWindowSize(display);
+      scfa::Warnf(
+        "display: the profile's window of %dx%d is no size for a desktop of %dx%d; the window starts at %dx%d",
+        saved.width,
+        saved.height,
+        desktop.width,
+        desktop.height,
+        first.width,
+        first.height
+      );
+      return first;
+    }
     ScreenExtent usable;
     float pixelsPerUnit = 1.0f;
     if (
@@ -1399,9 +1417,6 @@ bool CScApp::Init()
   initialized = 0;
   isMinimized = 0;
 
-  // Note the sense: the argument is the *presence* of "/sse2", so a default
-  // launch passes false and the SSE2 lane starts disabled.
-  (void)SetSse2Mode(moho::CFG_GetArgOption("/sse2", 0, nullptr) ? 1 : 0);
   // Added in our engine implementation: the same C runtime math results on every processor
   // (platform/FpControl.h).
   platform::UseBaselineCrtMath();

@@ -255,6 +255,9 @@ namespace platform::window
   // was chosen. Usable before the window system starts.
   bool ShowMessageBox(Handle window, const char* utf8Caption, const char* utf8Text, bool yesNo);
 
+  // The size in pixels of the smallest rectangle around all displays. False when no display is known.
+  bool GetDesktopSize(int* width, int* height);
+
   // The bounds, in screen pixels, of the first display that is not the primary one: where the game's second
   // head goes (its full-screen swap chain takes the display its window is on). False with one display.
   bool GetSecondaryDisplayBounds(int* x, int* y, int* width, int* height);
