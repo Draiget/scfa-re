@@ -494,7 +494,7 @@ namespace
     {"src/moho/sim/SimWorkerPool.cpp", "threads.emplace_back(", Work::Sim, "PlaceCurrentThread(placement); PlacementFor(EThreadRole::Sim"},
     {"src/moho/sim/WldSessionInfo.cpp", "worker = new(std::nothrow) fa::thread(", Work::Loader, "the loading of a map waits for it"},
     {"src/moho/terrain/CWldTerrainRes.cpp", "helpers.threads.emplace_back(", Work::Loader, "its caller waits for it"},
-    {"src/netlink/Link.cpp", "mThread = std::thread(", Work::Network, "PlaceThisThreadOnce(placer)"},
+    {"src/netlink/Link.cpp", "mThread = std::thread(", Work::Network, "its loop places it when a link hands a placer in"},
     {"src/platform/posix/ClientMainPosix.cpp", "std::thread(", Work::Loader, "nobody waits for it"},
     {"src/platform/posix/ClientMainPosix.cpp", "std::thread(", Work::Frame, "RunClient places the main thread inside"},
     {"src/platform/posix/FpEnvPosix.cpp", "return __real_pthread_create(", Work::NotPlacedYet, "wrapper forwards the routine; its own row owns its placement"},
