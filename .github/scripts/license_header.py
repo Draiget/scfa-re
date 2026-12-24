@@ -15,6 +15,7 @@ Usage:
 
 Exit status 1 when a file lacks the line.
 """
+
 import argparse
 import re
 import subprocess

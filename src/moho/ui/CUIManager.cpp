@@ -23,6 +23,7 @@
 #include "moho/console/TConVarbool.h"
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/app/UserWorkerPool.h"
+#include "platform/Window.h"
 #include "moho/ui/TouchMouse.h"
 #include "moho/ui/UiBusy.h"
 #include "moho/ui/UiDisplayScale.h"
@@ -479,6 +480,9 @@ void moho::CUIManager::UpdateFrameRate(
   // FAF instrumentation (SCFA_GPU_PROFILE): the tick's time, and the UI Lua state's
   // allocations and size, for the whole frame and for its OnFrame callbacks apart.
   const scfa::gal::CpuProfileScope profileTick("UiTick");
+  // Added in our engine implementation (ui_KeyStateMemo): each frame looks at the keyboard anew, whoever took
+  // messages from the system since the last.
+  platform::window::NoteEventsTaken();
   ReleaseRetiredFrames();
 
   {
@@ -491,8 +495,14 @@ void moho::CUIManager::UpdateFrameRate(
       }
     }
     // Added in our engine implementation: transitions step here, once for every head (UiTransition.h).
-    UI_AdvanceTransitions(deltaSeconds);
-    UI_RunShapeFallbacks();
+    {
+      const scfa::gal::CpuProfileScope profileTransitions("UiTransitions");
+      UI_AdvanceTransitions(deltaSeconds);
+    }
+    {
+      const scfa::gal::CpuProfileScope profileFallbacks("UiShapeFallbacks");
+      UI_RunShapeFallbacks();
+    }
     SCFA_PROFILE_COUNT("ui.lua.allocs.onframe", onFrameAllocations.Blocks());
     SCFA_PROFILE_COUNT("ui.lua.allocbytes.onframe", onFrameAllocations.Bytes());
   }

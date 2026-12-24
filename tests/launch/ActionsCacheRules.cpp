@@ -1,0 +1,419 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * What keeps GitHub's cache for the entries that are read: it has 10 GB for the whole repository, and what was not read
+ * for longest goes first, also when it is what each build needs.
+ *
+ * GUARDED(performance): one action saves, for the default branch alone, and one content has one name.
+ *   Why: an entry of another branch is read by that branch only, and takes the place of one that all read. So does a
+ *   second entry of one content.
+ * GUARDED(parity): no built program is stored.
+ *   Why: the replay check played with a stored `headless`, whose name left out a file that its sources are made from. A
+ *   change of that file was checked with the program of before it.
+ *   To change it: docs/COMMANDS.md, "GitHub's cache".
+ */
+
+#include "Rules.h"
+
+#include <algorithm>
+#include <map>
+#include <regex>
+#include <set>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace
+{
+  using rules::Breaches;
+  using rules::Checkout;
+  using rules::ExpectFound;
+  using rules::ExpectKept;
+  using rules::Planted;
+  using rules::Texts;
+
+  constexpr const char* kSave = ".github/actions/save-cache/action.yml";
+  constexpr const char* kAndroid = ".github/workflows/android-client.yml";
+  constexpr const char* kWhy = "the cache of 10 GB fills with what nobody reads, and what each build reads goes first";
+
+  /** A step that reads or saves an entry: what it uses, its key and its paths, one behind the other. */
+  struct Entry
+  {
+    std::string file;
+    int line = 0;
+    std::string uses;
+    std::string key;
+    std::string paths;
+  };
+
+  std::vector<Entry> Entries(
+    const Texts& checkout
+  )
+  {
+    static const std::regex value(R"re(^ +(?:- )?(uses|key|path): *["']?([^"'#]*[^"'# ])?)re");
+    static const std::regex item(R"(^ +- [a-z-]+:)");
+    std::vector<Entry> all;
+    for (const auto& [file, text] : checkout) {
+      if (!file.starts_with(".github/") || !file.ends_with(".yml") || file == kSave) {
+        continue;
+      }
+      std::istringstream lines(text);
+      Entry step{file};
+      std::string::size_type paths_at = std::string::npos; // the column of `path: |`, while its lines go on
+      int number = 0;
+      const auto end = [&] {
+        if (step.uses.contains("actions/cache") || step.uses.contains("actions/save-cache")) {
+          all.push_back(step);
+        }
+        step = {file};
+      };
+      for (std::string line; std::getline(lines, line);) {
+        ++number;
+        const std::string::size_type column = line.find_first_not_of(' ');
+        if (paths_at != std::string::npos && column != std::string::npos && column > paths_at) {
+          step.paths += line.substr(column) + "\n";
+          continue;
+        }
+        paths_at = std::string::npos;
+        if (std::regex_search(line, item)) {
+          end();
+        }
+        std::smatch found;
+        if (!std::regex_search(line, found, value)) {
+          continue;
+        }
+        if (found[1] == "uses") {
+          step.uses = found[2];
+          step.line = number;
+        } else if (found[1] == "key") {
+          // The expressions of a key hold quotes themselves.
+          step.key = line.substr(line.find("key:") + 4);
+          step.key.erase(0, step.key.find_first_not_of(" \""));
+        } else if (found[2] == "|" || found[2] == ">" || found[2] == ">-") {
+          paths_at = column;
+        } else {
+          step.paths = found[2].str() + "\n";
+        }
+      }
+      end();
+    }
+    return all;
+  }
+
+  /**
+   * A key with the last name of each value in place of where the value comes from, which differs between workflows.
+   */
+  std::string Formula(
+    const std::string& key
+  )
+  {
+    static const std::regex value(R"(\$\{\{ *(?:[A-Za-z0-9_-]+\.)+([A-Za-z0-9_-]+) *\}\})");
+    static const std::regex llvm(R"(<LLVM_VERSION>)"); // what windows-build/action.yml and the nightly call it
+    return std::regex_replace(std::regex_replace(key, value, "<$1>"), llvm, "<windows-llvm>");
+  }
+
+  Breaches PlacesThatSaveThemselves(
+    const Texts& checkout
+  )
+  {
+    static const std::regex saves(R"(^actions/cache(/save)?@)");
+    static const std::regex built(R"re((^|\n)(\./|\$\{\{ *github\.workspace *\}\}/)?build(/|\n|$))re");
+    Breaches breaches;
+    std::map<std::string, Entry> kinds; // of each kind the first step that names it
+    for (const Entry& entry : Entries(checkout)) {
+      const auto tell = [&](const std::string& what, const std::string& why, const std::string& instead) {
+        breaches.push_back({entry.file, entry.line, what, why, instead});
+      };
+      if (std::regex_search(entry.uses, saves)) {
+        tell(
+          "it saves in the cache itself", kWhy, "Take $/.github/actions/save-cache, and actions/cache/restore to read."
+        );
+      }
+      if (std::regex_search(entry.paths, built)) {
+        tell(
+          "it stores what the build made",
+          "a check could run the program of another commit",
+          "Build it in the run that tests it."
+        );
+      }
+      const std::string kind = entry.key.substr(0, entry.key.find("${{"));
+      const auto [known, fresh] = kinds.try_emplace(kind, entry);
+      if (fresh) {
+        continue;
+      }
+      const std::string there = " in " + known->second.file;
+      if (entry.paths != known->second.paths) {
+        tell(
+          "the paths of " + kind + " are not those" + there,
+          "GitHub makes them a part of the name, so the one never finds what the other saved",
+          "Write the same paths in the same order."
+        );
+      }
+      if (entry.key.contains("hashFiles(") && Formula(entry.key) != Formula(known->second.key)) {
+        tell(
+          "the key of " + kind + " is " + Formula(entry.key) + ", and" + there + " " + Formula(known->second.key),
+          kWhy,
+          "One content has one key: write the same formula."
+        );
+      }
+    }
+    if (kinds.size() < 5) {
+      breaches.push_back({kSave, 0, "this rule no longer sees the entries of the cache", kWhy, "Mend this rule."});
+    }
+    // Whether each step of the one action asks for the default branch.
+    const auto action = checkout.find(kSave);
+    const std::string text = action == checkout.end() ? "" : action->second;
+    const auto count = [&](const std::string& part) {
+      int times = 0;
+      for (std::size_t at = text.find(part); at != std::string::npos; at = text.find(part, at + 1)) {
+        ++times;
+      }
+      return times;
+    };
+    const int steps = count("\n      uses: ") + count("\n      shell: ");
+    if (
+      steps == 0 ||
+      steps !=
+        count("github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&\n        contains(")
+    ) {
+      breaches.push_back(
+        {kSave, 0, "a step runs on another branch than the default one", kWhy, "Give it that condition."}
+      );
+    }
+    return breaches;
+  }
+
+  /** The lists behind `paths:` of a workflow, one for each event that has its own. */
+  std::vector<std::vector<std::string>> Filters(
+    const std::string& text
+  )
+  {
+    static const std::regex entry(R"re(^      - +["']?([^"'#\s]+))re");
+    static const std::regex quoted(R"re('([^']+)'|"([^"]+)")re");
+    std::vector<std::vector<std::string>> filters;
+    std::istringstream lines(text);
+    bool inside = false;
+    for (std::string line; std::getline(lines, line) && !line.starts_with("jobs:");) {
+      std::smatch found;
+      if (line.starts_with("    paths: *")) { // the list of the event above
+        inside = false;
+      } else if (line.starts_with("    paths:")) {
+        filters.emplace_back();
+        inside = !line.contains('[');
+        for (std::sregex_iterator it(line.begin(), line.end(), quoted), end; it != end; ++it) {
+          filters.back().push_back((*it)[1].matched ? (*it)[1] : (*it)[2]);
+        }
+      } else if (inside && std::regex_search(line, found, entry)) {
+        filters.back().push_back(found[1]);
+      } else if (inside && line.find_first_not_of(' ') < 6 && !line.contains(" #")) {
+        inside = false;
+      }
+    }
+    return filters;
+  }
+
+  /**
+   * As GitHub does it: `**` takes folders too and `*` does not, and the last pattern that fits decides, where one with
+   * `!` takes out.
+   */
+  bool Covers(
+    const std::vector<std::string>& filter,
+    const std::string& path
+  )
+  {
+    bool covered = false;
+    for (const std::string& pattern : filter) {
+      const bool out = pattern.starts_with('!');
+      std::string text;
+      for (std::size_t at = out ? 1 : 0; at < pattern.size(); ++at) {
+        const std::string rest = pattern.substr(at);
+        if (rest.starts_with("**/")) {
+          text += "(.*/)?";
+          at += 2;
+        } else if (rest.starts_with("**")) {
+          text += ".*";
+          ++at;
+        } else if (rest[0] == '*') {
+          text += "[^/]*";
+        } else if (std::string(".+()?").contains(rest[0])) {
+          text += std::string("\\") + rest[0];
+        } else {
+          text += rest[0];
+        }
+      }
+      if (std::regex_match(path, std::regex(text))) {
+        covered = !out;
+      }
+    }
+    return covered;
+  }
+
+  /**
+   * A build that reads a file which its filter leaves out goes unchecked when that file changes.
+   */
+  Breaches ReadAndNotNamed(
+    const Texts& checkout
+  )
+  {
+    constexpr const char* kUnseen = "a change of that file is checked by nobody";
+    // What the build reads from docs: outside src, so whoever lists the folders of the sources forgets it.
+    static const std::regex read(R"(\}/(docs/[^"\s)]+))");
+    std::set<std::string> docs;
+    for (const auto& [file, text] : checkout) {
+      if (
+        file == "CMakeLists.txt" ||
+        (file.starts_with("cmake/") && !file.contains("/launch/") && file.ends_with(".cmake"))
+      ) {
+        for (std::sregex_iterator it(text.begin(), text.end(), read), end; it != end; ++it) {
+          docs.insert((*it)[1]);
+        }
+      }
+    }
+    Breaches breaches;
+    if (!docs.contains("docs/SWITCHES.md")) {
+      breaches.push_back(
+        {"cmake/ScfaBuildInfo.cmake",
+         0,
+         "this rule no longer sees that it reads docs/SWITCHES.md",
+         kUnseen,
+         "Mend this rule."}
+      );
+    }
+    for (const auto& [file, text] : checkout) {
+      if (!file.starts_with(".github/workflows/")) {
+        continue;
+      }
+      static const std::regex configures(R"(\bcmake --preset )");
+      if (!std::regex_search(text, configures)) {
+        continue;
+      }
+      // Two libraries with their tests: it names their patches and what brings them, and nothing of the others.
+      const bool of_libraries = file == ".github/workflows/net-compat.yml";
+      std::set<std::string> wanted{"CMakeLists.txt", "CMakePresets.json"};
+      if (!of_libraries) {
+        wanted.insert(docs.begin(), docs.end()); // cmake/ScfaBuildInfo.cmake, a step of nearly every program
+        wanted.insert(
+          {".gitmodules", "dependencies/ffmpeg", "dependencies/zlib-1.2.3", "dependencies/patches/x.patch"}
+        );
+      }
+      if (text.contains("runs-on: windows")) {
+        wanted.insert("tests/CMakeLists.txt"); // cmake/ScfaPosix.cmake has the tests of the other systems
+      }
+      if (file.ends_with("/macos-vulkan.yml") || file.ends_with("/windows-commands.yml")) {
+        wanted.erase("docs/SWITCHES.md"); // their few programs do without the step
+      }
+      if (!text.contains("-DSCFA_LINUX_CLIENT=ON") && !file.ends_with("/android-client.yml")) {
+        wanted.erase("docs/images/logo.png"); // the icon of these two clients
+      }
+      for (const std::vector<std::string>& filter : Filters(text)) {
+        for (const std::string& path : wanted) {
+          if (!Covers(filter, path)) {
+            breaches.push_back({file, 0, "its filter leaves out " + path, kUnseen, "Add it under `paths:`."});
+          }
+        }
+      }
+    }
+    // It configures every preset by a script of its own and builds nothing.
+    if (const auto settings = checkout.find(".github/workflows/build-settings.yml"); settings != checkout.end()) {
+      for (const std::vector<std::string>& filter : Filters(settings->second)) {
+        for (const auto& [file, text] : checkout) {
+          if (file.ends_with("CMakeLists.txt") && !Covers(filter, file)) {
+            breaches.push_back(
+              {settings->first, 0, "its filter leaves out " + file, kUnseen, "Add it under `paths:`."}
+            );
+          }
+        }
+      }
+    }
+    return breaches;
+  }
+} // namespace
+
+TEST(
+  ActionsCacheRules,
+  OneActionSavesAndOneKeyIsForOneContent
+)
+{
+  ExpectKept(PlacesThatSaveThemselves);
+}
+
+TEST(
+  ActionsCacheRules,
+  OneActionSavesAndOneKeyIsForOneContent_FindsEachWay
+)
+{
+  const auto expect = [](const char* file, const std::string& from, const std::string& to, const std::string& part) {
+    SCOPED_TRACE(to);
+    ExpectFound(PlacesThatSaveThemselves, Planted(Checkout(), file, from, to), file, part);
+  };
+  expect(kAndroid, "$/.github/actions/save-cache", "actions/cache/save@x", "it saves in the cache itself");
+  expect(kAndroid, "$/.github/actions/save-cache", "actions/cache@x", "it saves in the cache itself");
+  expect(
+    kAndroid, "          path: dependencies/.downloads\n", "          path: build/a\n", "it stores what the build made"
+  );
+  expect(kSave, "default_branch)", "other_branch)", "another branch than the default one");
+  expect(
+    ".github/workflows/replay-check.yml",
+    "key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake') }}",
+    "key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake', 'x') }}",
+    "the key of deps- is "
+  );
+  constexpr const char* kFills = ".github/workflows/cache-downloads.yml";
+  expect(
+    kFills, "path: dependencies/.downloads\n", "path: \"build/linux-x64/headless\"\n", "it stores what the build made"
+  );
+  expect(
+    kFills, "path: dependencies/.downloads\n", "path: ${{ github.workspace }}/build\n", "it stores what the build"
+  );
+  expect(
+    kFills, "            llvm-installer\n", "            llvm\n", "the paths of windows-downloads- are not those in"
+  );
+  expect(
+    kFills, "outputs.windows-llvm }}-${{ hash", "outputs.windows-cmake }}-${{ hash", "the key of windows-downloads- is "
+  );
+}
+
+TEST(
+  ActionsCacheRules,
+  WhatABuildReadsIsInItsFilter
+)
+{
+  ExpectKept(ReadAndNotNamed);
+}
+
+TEST(
+  ActionsCacheRules,
+  WhatABuildReadsIsInItsFilter_FindsEach
+)
+{
+  const auto expect = [](const char* file, const std::string& from, const std::string& to, const std::string& part) {
+    SCOPED_TRACE(file + (" without " + from));
+    ExpectFound(ReadAndNotNamed, Planted(Checkout(), file, from, to), file, part);
+  };
+  expect(kAndroid, "      - \"docs/SWITCHES.md\"", "      - \"docs/x.md\"", "its filter leaves out docs/SWITCHES.md");
+  // A star takes no folders below it, and one of these files is none of the other.
+  expect(
+    kAndroid, "      - \"docs/SWITCHES.md\"", "      - \"docs/*/other.md\"", "its filter leaves out docs/SWITCHES.md"
+  );
+  expect(kAndroid, "      - \"dependencies/**\"\n", "      - \"dependencies/*\"\n", "leaves out dependencies/patches");
+  expect(
+    kAndroid, "      - \"dependencies/**\"\n", "      - \"dependencies/patches/**\"\n", "leaves out dependencies/ffmpeg"
+  );
+  // The last pattern that fits decides, and a list may stand in one line.
+  constexpr const char* kMemory = ".github/workflows/asan.yml";
+  expect(kMemory, "'docs/SWITCHES.md', ", "", "its filter leaves out docs/SWITCHES.md");
+  expect(kMemory, "'!src/editor/**', ", "'!tests/*.txt', ", "its filter leaves out tests/CMakeLists.txt");
+  expect(
+    ".github/workflows/windows-commands.yml",
+    "      - \"tests/CMakeLists.txt\"\n",
+    "",
+    "leaves out tests/CMakeLists.txt"
+  );
+  expect(
+    ".github/workflows/build-settings.yml",
+    "\"**/CMakeLists.txt\"",
+    "\"*/CMakeLists.txt\"",
+    "leaves out tests/setup/CMakeLists.txt"
+  );
+  expect(".github/workflows/net-compat.yml", "      - \"CMakePresets.json\"\n", "", "leaves out CMakePresets.json");
+}

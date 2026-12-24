@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <iterator>
 #include <print>
+#include <format>
 #include <unordered_set>
 #include <utility>
 
@@ -629,6 +630,34 @@ namespace scfa::remote
     changes.removed = held.removed;
     changes.created = held.created;
     changes.changed = held.changed;
+    if (mViewDump != nullptr && mViewDumpEvery != 2000u && held.beat <= mViewDumpUntil) {
+      // The dump in detail: what this frame says changed, so two runs show which record and field they differ in.
+      std::string line = std::format(
+        "E {} {} frame={} base={} rate={} ms={} count={} removed={} created={} changed={}:",
+        held.beat,
+        army,
+        held.frameId,
+        held.baselineId,
+        mFrameSimRate,
+        mFrameServerMs,
+        held.count,
+        held.removed.size(),
+        held.created.size(),
+        held.changed.size()
+      );
+      for (const wire::SEntityRecord* const record : held.created) {
+        line += std::format(" +{:08x}", record->id);
+      }
+      for (const wire::SFrameChange& change : held.changed) {
+        line += std::format(" {:08x}/{:x}", change.after->id, change.fields);
+        if ((change.fields & wire::kFieldUnitStats) != 0u && change.after->isUnit) {
+          for (const wire::SUnitStat& stat : *change.after->unit.stats) {
+            line += std::format("[{}:{}:{:x}:{:x}]", stat.name, stat.type, stat.bits, stat.text);
+          }
+        }
+      }
+      std::println(mViewDump, "{}", line);
+    }
     return wire::EncodeFrameChanges(changes, mCodec, writer);
   }
 
@@ -900,6 +929,20 @@ namespace scfa::remote
               record.position[0],
               record.position[2]
             );
+          } else if (mViewDumpEvery != 2000u) {
+            // In detail: the record as this view's client holds it (its own ids), id and all.
+            const std::uint32_t own = held.ownSlot[recordSlot];
+            const wire::SEntityRecord& mine = own != kNoOwn ? held.own[own] : record;
+            std::println(
+              mViewDump,
+              "{} {} {:08x} {:016x} as {:08x} {:016x}",
+              mViewBeat,
+              army,
+              id,
+              static_cast<unsigned long long>(hash),
+              mine.id,
+              static_cast<unsigned long long>(wire::HashRecord(mine))
+            );
           } else {
             std::println(mViewDump, "{} {} {:08x} {:016x}", mViewBeat, army, id, static_cast<unsigned long long>(hash));
           }
@@ -963,7 +1006,7 @@ namespace scfa::remote
     mJobs->Wait();
     mViewWaitSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
     mJobsPending = false;
-    if (mViewDump != nullptr && mViewBeat % 2000u == 0u) {
+    if (mViewDump != nullptr && mViewBeat % mViewDumpEvery == 0u && mViewBeat <= mViewDumpUntil) {
       DumpViews();
     }
     OnViewsFinished();

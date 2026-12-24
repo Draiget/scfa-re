@@ -114,6 +114,18 @@ float3 StoneSquash(float seed, bool ice)
                : float3(1.0, lerp(0.55, 0.85, frac(seed * 5.7)), lerp(0.7, 1.0, frac(seed * 11.3)));
 }
 
+// How high a stone's middle sits over its foot, in its sizes, and in `shown` how much of a shadow it throws. It is sunk
+// by a good third, so it lies in the ground and not on it; a pebble's top would then be within the few centimetres
+// the foot's height can be off by, and the pebble under the ground with its shadow left: such a one rests on the
+// ground, and one too small even for that throws less shadow.
+float StoneRest(float3 squash, bool ice, float height, out float shown)
+{
+    const float sunk = ice ? 0.16 : squash.y * 0.25;
+    const float half = ice ? 0.42 : squash.y;
+    shown = saturate(height * half * 2.0 / 0.03);
+    return min(max(sunk, 0.035 / max(height, 1.0e-4) - half), half);
+}
+
 float3 StoneTurn(float3 p, float seed, bool ice)
 {
     float2 r;
@@ -163,10 +175,10 @@ StoneVertex StoneCorner(uint vertex, uint index, uint cuts)
     float edge;
     float3 local = d * StoneShape(d, seed, ice, normal, edge);
     local *= 1.0 + StoneKnocks(local, seed) * (ice ? 0.35 : 1.0);
-    // sunk by a good third, so it lies in the ground and not on it
     const float3 squash = StoneSquash(seed, ice);
     float3 offset = StoneTurn(local * squash, seed, ice) * stone.height;
-    offset.y += stone.height * (ice ? 0.16 : squash.y * 0.25);
+    float shown;
+    offset.y += stone.height * StoneRest(squash, ice, stone.height, shown);
     // the snow on it has thickness
     offset.y += cover * stone.height * 0.07 * saturate(StoneTurn(normal / squash, seed, ice).y * 2.0 - 1.0);
 
@@ -363,7 +375,7 @@ struct StoneShadowVertex
     float4 position : SV_Position;
     float3 at : TEXCOORD0;                      // from the ellipsoid's middle, in stone sizes
     nointerpolation float3 reach : TEXCOORD1;   // the ellipsoid's radii, in stone sizes
-    nointerpolation float2 turn : TEXCOORD2;    // its turn about the vertical, sine and cosine
+    nointerpolation float3 turn : TEXCOORD2;    // its turn about the vertical, sine and cosine; how much shadow
 };
 
 // The ground a body's shadow can fall on, from its near side to where the shadow of its top ends; the quad follows the
@@ -383,12 +395,15 @@ StoneShadowVertex StoneShadowOf(uint vertex, GrassTuft body, float3 radii, float
     const float2 xz = body.foot.xz + offset;
     // the drawn ground may lie off the field by as much here as at the foot
     const float3 ground = float3(xz.x, GrassFieldHeightAt(xz) + body.foot.y - GrassFieldHeightAt(body.foot.xz), xz.y);
-    const float3 world = ground + normalize(Eye.xyz - ground) * (0.02 + 0.0015 * length(Eye.xyz - ground));
+    // Held off the ground towards the eye, which moves nothing in the picture: the quad is flat and the ground under
+    // it is not, so nearer the ground parts of it sink in, and which parts changes with the least move of the camera.
+    const float3 world = ground + normalize(Eye.xyz - ground) * (0.10 + 0.0075 * length(Eye.xyz - ground));
     StoneShadowVertex result;
     result.position = mul(float4(world, 1.0), ViewProjection);
     result.at = (ground - body.foot) / max(body.height, 1.0e-4) - float3(0.0, middle, 0.0);
     result.reach = radii;
     sincos(turn, result.turn.x, result.turn.y);
+    result.turn.z = 1.0;
     return result;
 }
 
@@ -397,7 +412,7 @@ StoneShadowVertex StoneShadowOf(uint vertex, GrassTuft body, float3 radii, float
 float StoneShadowAt(StoneShadowVertex input)
 {
     const float3 toSun = normalize(Sun.xyz);
-    const float2 r = input.turn;
+    const float2 r = input.turn.xy;
     const float3 from = float3(input.at.x * r.y + input.at.z * r.x, input.at.y, input.at.z * r.y - input.at.x * r.x) / input.reach;
     const float3 way = float3(toSun.x * r.y + toSun.z * r.x, toSun.y, toSun.z * r.y - toSun.x * r.x) / input.reach;
     const float along = max(-dot(from, way) / dot(way, way), 0.0);
@@ -413,7 +428,11 @@ StoneShadowVertex StoneShadowCorner(uint vertex, uint index)
     const bool ice = fmod(stone.seed, 64.0) >= 32.0;
     const float3 squash = StoneSquash(seed, ice);
     const float3 radii = ice ? float3(0.9, 0.42, 0.8) : squash * 0.88;
-    return StoneShadowOf(vertex, stone, radii, ice ? 0.16 : squash.y * 0.25, seed * 6.2831853);
+    float shown;
+    const float middle = StoneRest(squash, ice, stone.height, shown);
+    StoneShadowVertex result = StoneShadowOf(vertex, stone, radii, middle, seed * 6.2831853);
+    result.turn.z = shown;
+    return result;
 }
 
 StoneShadowVertex StoneShadowVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
@@ -441,7 +460,7 @@ float4 StoneShadowPS(StoneShadowVertex input) : SV_Target
     const float3 skyPart = GrassSkyPart(int2(input.position.xy));
     // close round its foot a stone also hides some of the sky
     const float under = 0.35 * (1.0 - smoothstep(0.75, 1.3, length(input.at.xz / max(input.reach.x, input.reach.z))));
-    return float4(lerp(1.0, skyPart, StoneShadowAt(input)) * (1.0 - under), 1.0);
+    return float4(lerp(1.0, skyPart, StoneShadowAt(input) * input.turn.z) * (1.0 - under * input.turn.z), 1.0);
 }
 )hlsl";
 } // namespace moho

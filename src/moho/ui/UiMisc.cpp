@@ -6,6 +6,10 @@
 #include "scfa/gal/RenderProfiler.h"
 #include "lua/LuaGcIncremental.h"
 #include "moho/console/TConVarbool.h"
+#include "platform/Window.h"
+#include <array>
+#include <cstddef>
+#include <cstdint>
 #include <utility>
 
 namespace moho
@@ -20,8 +24,64 @@ namespace moho
   );
 } // namespace moho
 
+namespace moho
+{
+  // Added in our engine implementation: on Windows the keyboard is read once after messages were taken from the
+  // system, in place of a system call for each key a frame asks about (the world views alone ask for some eighteen).
+  bool ui_KeyStateMemo = false;
+  TConVar<bool> gTConVar_ui_KeyStateMemo(
+    "ui_KeyStateMemo",
+    "Interface, Windows: 1 reads the whole keyboard once after messages were taken from the system and answers every "
+    "key check from that; 0 (default, until checked with a real keyboard) asks the system on every check.",
+    &ui_KeyStateMemo
+  );
+
+  bool ui_KeyStateMemoVerify = false;
+  TConVar<bool> gTConVar_ui_KeyStateMemoVerify(
+    "ui_KeyStateMemoVerify",
+    "Interface check, slower: 1 also asks the system on every key check and logs an answer of ui_KeyStateMemo that "
+    "differs. 0 (default) off.",
+    &ui_KeyStateMemoVerify
+  );
+} // namespace moho
+
 namespace
 {
+  /** Whether `virtualKey` is down for this thread, as GetKeyState tells it. */
+  bool KeyStateDown(
+    const int virtualKey
+  )
+  {
+#if SCFA_PLATFORM_WINDOWS
+    if (moho::ui_KeyStateMemo && virtualKey >= 0 && virtualKey <= 255) {
+      thread_local std::uint64_t tTaken = ~std::uint64_t{0};
+      thread_local bool tRead = false;
+      thread_local std::array<std::uint8_t, 256> tKeys{};
+      const std::uint64_t taken = platform::window::EventsTakenCount();
+      if (taken != tTaken) {
+        tTaken = taken;
+        tRead = ::GetKeyboardState(tKeys.data()) != FALSE;
+      }
+      if (tRead) {
+        const bool down = (tKeys[static_cast<std::size_t>(virtualKey)] & 0x80u) != 0u;
+        if (moho::ui_KeyStateMemoVerify) {
+          const bool asked = ::GetKeyState(virtualKey) < 0;
+          if (asked != down) {
+            static int sWarnings = 0;
+            if (sWarnings < 20) {
+              ++sWarnings;
+              scfa::Warnf("ui_KeyStateMemoVerify: key %d kept as %d, the system says %d", virtualKey, down, asked);
+            }
+            return asked;
+          }
+        }
+        return down;
+      }
+    }
+#endif
+    // elsewhere the key state is the process's own table, which costs no more to ask than to keep
+    return ::GetKeyState(virtualKey) < 0;
+  }
 
   LuaPlus::LuaState* gUserLuaState = nullptr;
 
@@ -164,7 +224,7 @@ bool moho::MAUI_KeyIsDown(
   // Changed in our engine implementation: the same answer with the costly check last.
   // GetForegroundWindow enters the kernel, the world view asks for Shift each frame, and the key is
   // rarely down.
-  return ::GetKeyState(virtualKey) < 0 && scfa::gal::WindowIsForeground();
+  return KeyStateDown(virtualKey) && scfa::gal::WindowIsForeground();
 }
 
 moho::CScrLuaMetatableFactory<moho::CUIWorldView> moho::CScrLuaMetatableFactory<moho::CUIWorldView>::sInstance{};

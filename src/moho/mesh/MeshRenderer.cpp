@@ -7,6 +7,7 @@
 #include "scfa/gal/PipelineDefer.h"
 #include "scfa/gal/RenderProfiler.h"
 #include "moho/console/CConCommand.h"
+#include "moho/render/HiddenUnitsShader.h"
 #include "moho/render/lights/LightBinding.h"
 
 namespace moho
@@ -42,6 +43,18 @@ namespace moho
    */
   bool ren_MeshAutoLod = false;
   float ren_MeshAutoLodPixels = 1.0f;
+  /**
+   * Added in our engine implementation: `ren_MeshParallelBucket`. What MeshRenderer::Batch decides for each
+   * gathered mesh alone (its place between ticks, detail level, fade, the frustum and shadow-caster tests) runs
+   * on the user worker pool; the buckets are then filled in the gathered order, as the serial walk fills them.
+   */
+  bool ren_MeshParallelBucket = true;
+  TConVar<bool> gTConVar_ren_MeshParallelBucket(
+    "ren_MeshParallelBucket",
+    "Decide each gathered mesh's detail level, fade and visibility on worker threads (1, the default), or one by one "
+    "on the render thread (0). Needs user_Workers other than 0.",
+    &ren_MeshParallelBucket
+  );
   TConVar<bool> gTConVar_ren_MeshAutoLod(
     "ren_MeshAutoLod",
     "Draw far models with coarser triangle lists made from their own triangles (1), or always all of them (0, the "
@@ -1013,9 +1026,69 @@ namespace moho
     return technique == "DepthClip" || technique == "UndulatingDepthClip";
   }
 
+  namespace
+  {
+    // mesh.fx's depth technique of an ordinary mesh: the clip-space z as a colour, no alpha test
+    constexpr const char* kPlainDepthTechnique = "Depth";
+
+    /**
+     * Added in our engine implementation (ren_HiddenUnits): the technique that draws a unit material's depth, null for
+     * any other material. A unit technique that casts no shadow (low fidelity, an Aeon build) gets the plain one.
+     */
+    [[nodiscard]] const char* UnitDepthTechnique(
+      CD3DEffect* const meshEffect,
+      MeshMaterial& material
+    )
+    {
+      if (!material.mCartographicTechniqueResolved) {
+        material.mCartographicTechniqueResolved = true;
+        const fa::string cartographicTechnique = meshEffect->GetStringAnnotation(
+          material.mShaderAnnotation, fa::string("cartographicTechnique"), fa::string("")
+        );
+        material.mCartographicTechnique.assign_owned(cartographicTechnique.view());
+      }
+      if (!IsUnitCartographicTechnique(material.mCartographicTechnique.c_str())) {
+        return nullptr;
+      }
+      if (!material.mDepthTechniqueResolved) {
+        material.mDepthTechniqueResolved = true;
+        const fa::string depthTechnique =
+          meshEffect->GetStringAnnotation(material.mShaderAnnotation, fa::string("depthTechnique"), fa::string(""));
+        material.mDepthTechnique.assign_owned(depthTechnique.view());
+      }
+      return material.mDepthTechnique.size() != 0 ? material.mDepthTechnique.c_str() : kPlainDepthTechnique;
+    }
+  } // namespace
+
+  bool MeshRenderer::HasUnitDepth()
+  {
+    CD3DDevice* const device = D3D_GetDevice();
+    CD3DEffect* const meshEffect = (device != nullptr) ? device->GetResources()->FindEffect("mesh") : nullptr;
+    if (meshEffect == nullptr) {
+      return false;
+    }
+    for (const MeshBatchBucket& bucket : meshes) {
+      // See RecycleBatchBuckets: an empty bucket's LOD may be released.
+      if (!bucket.second.empty() && UnitDepthTechnique(meshEffect, MeshBatchEntryLod(bucket)->mat) != nullptr) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  void MeshRenderer::RenderUnitDepth(
+    const GeomCamera3& camera
+  )
+  {
+    // A pipeline the driver has not built yet is built on a worker; that unit's shape comes a frame or two later.
+    const scfa::gal::PipelineDeferScope deferPipelines;
+    RenderDepth(camera, meshes, true);
+  }
+
   void MeshRenderer::RenderDepth(
     const GeomCamera3& camera,
-    MeshBatchBucketTree& meshMap
+    MeshBatchBucketTree& meshMap,
+    const bool unitsOnly
   )
   {
     // Nothing to draw when the batch tree is empty.
@@ -1074,27 +1147,34 @@ namespace moho
       MeshLOD* const lod = MeshBatchEntryLod(bucket);
       MeshMaterial& material = lod->mat;
 
-      // Resolve + cache the material render stage on first use.
-      const std::int32_t renderStage = ResolveMaterialRenderStage(meshEffect, material);
+      const char* technique = nullptr;
+      if (unitsOnly) {
+        // Every unit material, also one the shadow pass leaves out.
+        technique = UnitDepthTechnique(meshEffect, material);
+      } else {
+        // Resolve + cache the material render stage on first use.
+        const std::int32_t renderStage = ResolveMaterialRenderStage(meshEffect, material);
 
-      // Depth gate: only draw materials whose render stage participates in the
-      // depth pass.
-      if ((renderStage & 1) == 0) {
-        continue;
-      }
+        // Depth gate: only draw materials whose render stage participates in the
+        // depth pass.
+        if ((renderStage & 1) == 0) {
+          continue;
+        }
 
-      // Lazily resolve + cache this material's depth technique the first time
-      // the depth pass reaches it.
-      if (!material.mDepthTechniqueResolved) {
-        material.mDepthTechniqueResolved = true;
-        const fa::string depthTechnique =
-          meshEffect->GetStringAnnotation(material.mShaderAnnotation, fa::string("depthTechnique"), fa::string(""));
-        material.mDepthTechnique.assign_owned(depthTechnique.view());
+        // Lazily resolve + cache this material's depth technique the first time
+        // the depth pass reaches it.
+        if (!material.mDepthTechniqueResolved) {
+          material.mDepthTechniqueResolved = true;
+          const fa::string depthTechnique =
+            meshEffect->GetStringAnnotation(material.mShaderAnnotation, fa::string("depthTechnique"), fa::string(""));
+          material.mDepthTechnique.assign_owned(depthTechnique.view());
+        }
+        technique = material.mDepthTechnique.size() != 0 ? material.mDepthTechnique.c_str() : nullptr;
       }
 
       // Only draw when a depth technique is defined for the material.
-      if (material.mDepthTechnique.size() != 0) {
-        device->SelectTechnique(material.mDepthTechnique.c_str());
+      if (technique != nullptr) {
+        device->SelectTechnique(technique);
 
         // Depth pass binds only the albedo sampler.
         tv.albedoTexture.GetTexture(material.mAlbedoSheet);
@@ -1332,6 +1412,80 @@ namespace moho
     }
   }
 
+  namespace
+  {
+    /**
+     * What a pass decides for one gathered mesh alone: the LOD it draws with at its view distance, or null when the
+     * pass leaves it out. Writes only the instance's own fields, so a pass may ask for many instances at once.
+     */
+    [[nodiscard]] const MeshLOD* PickBatchLod(
+      MeshInstance& instance,
+      const GeomCamera3& camera,
+      const Vector4f& fadePlane,
+      float& distanceOut
+    )
+    {
+      // Skinned/static inclusion gates plus the hidden flag.
+      const bool isStatic = instance.isStaticPose != 0u;
+      if ((!ren_MeshSkinned && isStatic) || (!ren_MeshStatic && !isStatic) || instance.isHidden != 0u) {
+        return nullptr;
+      }
+
+      // Clutter belongs to the camera that generated its region.
+      if (instance.visibilityCamera != nullptr && instance.visibilityCamera != &camera) {
+        return nullptr;
+      }
+
+      instance.UpdateInterpolatedFields();
+
+      // View-depth distance: the interpolated world position dotted with
+      // `fadePlane` (a,b,c,d). Reading the plane out of the camera transform's
+      // orientation quaternion instead gave a depth that only looked right for
+      // an untilted camera, so tilting or turning the camera pushed units and
+      // props to low LODs or past their cutoff.
+      const moho::math::Vector3f& worldPos = instance.interpolatedPosition;
+      const float distance =
+        worldPos.z * fadePlane.z + worldPos.y * fadePlane.y + fadePlane.x * worldPos.x + fadePlane.w;
+      distanceOut = distance;
+
+      // Changed in our engine implementation: the instance holds its mesh, so this walk needs no
+      // counted copy per instance.
+      const Mesh* const mesh = instance.mesh.get();
+      const MeshLOD* const lod = mesh->ComputeLOD(distance);
+
+      if (lod == nullptr || distance > (mesh->GetMaxCutoff() + ren_MeshDissolve)) {
+        return nullptr;
+      }
+
+      // Dissolve fade for LODs that fade out past their cutoff.
+      if (lod->useDissolve != 0u && lod->cutoff > 0.0f && distance > lod->cutoff) {
+        instance.SetDissolve(1.0f - ((distance - lod->cutoff) / ren_MeshDissolve));
+      } else {
+        instance.dissolve = 1.0f;
+      }
+
+      // Fully dissolved instances are skipped entirely.
+      if (instance.dissolve < ren_MeshDissolveCutoff) {
+        return nullptr;
+      }
+
+      instance.UpdateInterpolatedFields();
+
+      // Second frustum cull against the camera solid using the refreshed
+      // bounding sphere.
+      if (!camera.solid2.Intersects(instance.sphere)) {
+        return nullptr;
+      }
+
+      // Added in our engine implementation (ren_ShadowCasterCull): in the shadow pass, a mesh whose shadow
+      // can't reach the view.
+      if (gShadowCasterRegion.active && !gShadowCasterRegion.MayShadow(instance.sphere)) {
+        return nullptr;
+      }
+      return lod;
+    }
+  } // namespace
+
   /**
    * Rebuilds this renderer's per-key render-batch map (`meshes`) for one frame. Clears the bucket tree, snapshots the
    * frame tick/delta, collects every mesh instance intersecting the camera frustum from the mesh spatial DB.
@@ -1370,7 +1524,8 @@ namespace moho
     // Changed in our engine implementation (ren_MeshParallelInterp): the instances the walk below would
     // place, placed first on the worker pool. The gates are the walk's own, so the same instances are
     // updated either way.
-    if (ren_MeshParallelInterp && CUserWorkerPool::ConfiguredWorkerCount() != 0U) {
+    // (With ren_MeshParallelBucket the walk itself runs on the pool and places them there.)
+    if (ren_MeshParallelInterp && !ren_MeshParallelBucket && CUserWorkerPool::ConfiguredWorkerCount() != 0U) {
       const scfa::gal::CpuProfileScope profileInterp("MeshInterp");
       static std::vector<MeshInstance*> sStale;
       sStale.clear();
@@ -1400,72 +1555,17 @@ namespace moho
     }
 
     const scfa::gal::CpuProfileScope profileBucket("MeshBucket");
-    for (MeshInstance* const instance : collected) {
-
-      // Skinned/static inclusion gates plus the hidden flag.
-      const bool isStatic = instance->isStaticPose != 0u;
-      if ((!ren_MeshSkinned && isStatic) || (!ren_MeshStatic && !isStatic) || instance->isHidden != 0u) {
-        continue;
-      }
-
-      // Clutter belongs to the camera that generated its region.
-      if (instance->visibilityCamera != nullptr && instance->visibilityCamera != &camera) {
-        continue;
-      }
-
-      instance->UpdateInterpolatedFields();
-
-      // View-depth distance: the interpolated world position dotted with
-      // `fadePlane` (a,b,c,d). Reading the plane out of the camera transform's
-      // orientation quaternion instead gave a depth that only looked right for
-      // an untilted camera, so tilting or turning the camera pushed units and
-      // props to low LODs or past their cutoff.
-      const moho::math::Vector3f& worldPos = instance->interpolatedPosition;
-      const float distance =
-        worldPos.z * fadePlane.z + worldPos.y * fadePlane.y + fadePlane.x * worldPos.x + fadePlane.w;
-
-      // Changed in our engine implementation: the instance holds its mesh, so this walk needs no
-      // counted copy per instance.
-      Mesh* const mesh = instance->mesh.get();
-      const MeshLOD* const lod = mesh->ComputeLOD(distance);
-
-      if (lod == nullptr || distance > (mesh->GetMaxCutoff() + ren_MeshDissolve)) {
-        continue;
-      }
-
-      // Dissolve fade for LODs that fade out past their cutoff.
-      if (lod->useDissolve != 0u && lod->cutoff > 0.0f && distance > lod->cutoff) {
-        instance->SetDissolve(1.0f - ((distance - lod->cutoff) / ren_MeshDissolve));
-      } else {
-        instance->dissolve = 1.0f;
-      }
-
-      // Fully dissolved instances are skipped entirely.
-      if (instance->dissolve < ren_MeshDissolveCutoff) {
-        continue;
-      }
-
-      instance->UpdateInterpolatedFields();
-
-      // Second frustum cull against the camera solid using the refreshed
-      // bounding sphere.
-      if (!camera.solid2.Intersects(instance->sphere)) {
-        continue;
-      }
-
-      // Added in our engine implementation (ren_ShadowCasterCull): in the shadow pass, a mesh whose shadow
-      // can't reach the view.
-      if (gShadowCasterRegion.active && !gShadowCasterRegion.MayShadow(instance->sphere)) {
-        continue;
-      }
-
-      // Append into the bucket keyed by (isStaticPose, selected LOD, sort
-      // order). Keying on it is what keeps one bucket to one LOD, so each
-      // bucket draws with its own material and hardware batch.
+    // Appends into the bucket keyed by (isStaticPose, selected LOD, sort order). Keying on it is what keeps one
+    // bucket to one LOD, so each bucket draws with its own material and hardware batch. Meshes of one kind come
+    // out of the gather in runs, so the last bucket is tried before the tree is searched.
+    MeshBatchKey lastKey;
+    lastKey.mLod = nullptr;
+    MeshBatchInstanceVector* lastBucket = nullptr;
+    const auto append = [&](MeshInstance* const instance, const MeshLOD* const lod, const float distance) {
       MeshBatchKey key;
       key.mIsStaticPose = instance->isStaticPose;
       key.mLod = const_cast<MeshLOD*>(lod);
-      key.mSortKey = mesh->GetSortOrder();
+      key.mSortKey = instance->mesh->GetSortOrder();
       // Added in our engine implementation (ren_MeshAutoLod). `distance` is the width of the view at the
       // instance, so the pixels a unit of error covers there fall with it.
       if (ren_MeshAutoLod && autoLodPixels > 0.0f) {
@@ -1478,14 +1578,55 @@ namespace moho
         }
       }
 
-      MeshBatchInstanceVector* const bucket = MeshBatchBucketTreeFindOrCreateInstances(key, meshes);
+      const bool sameBucket = lastBucket != nullptr && key.mLod == lastKey.mLod &&
+        key.mIsStaticPose == lastKey.mIsStaticPose && key.mAutoLevel == lastKey.mAutoLevel &&
+        key.mSortKey == lastKey.mSortKey;
+      MeshBatchInstanceVector* const bucket =
+        sameBucket ? lastBucket : MeshBatchBucketTreeFindOrCreateInstances(key, meshes);
       if (bucket != nullptr) {
         // `std::vector<MeshInstance*>::push_back` - the container's own append.
         bucket->push_back(instance);
         ++instanceListStateFlags;
+        lastKey = key;
+        lastBucket = bucket;
+      }
+    };
+
+    constexpr std::size_t kParallelBucketMin = 256U;
+    constexpr std::size_t kParallelBucketGrain = 128U;
+    if (
+      ren_MeshParallelBucket && collected.size() >= kParallelBucketMin && CUserWorkerPool::ConfiguredWorkerCount() != 0U
+    ) {
+      struct Picked
+      {
+        const MeshLOD* lod;
+        float distance;
+      };
+      static std::vector<Picked> sPicked;
+      sPicked.resize(collected.size());
+      MeshInstance* const* const gathered = collected.data();
+      const std::size_t gatheredCount = collected.size();
+      Picked* const picked = sPicked.data();
+      CUserWorkerPool::Get().ParallelFor(
+        gatheredCount, kParallelBucketGrain, [&](const std::size_t begin, const std::size_t end) {
+        for (std::size_t index = begin; index < end; ++index) {
+          picked[index].lod = PickBatchLod(*gathered[index], camera, fadePlane, picked[index].distance);
+        }
+      }
+      );
+      for (std::size_t index = 0U; index < gatheredCount; ++index) {
+        if (picked[index].lod != nullptr) {
+          append(gathered[index], picked[index].lod, picked[index].distance);
+        }
+      }
+    } else {
+      for (MeshInstance* const instance : collected) {
+        float distance = 0.0f;
+        if (const MeshLOD* const lod = PickBatchLod(*instance, camera, fadePlane, distance); lod != nullptr) {
+          append(instance, lod, distance);
+        }
       }
     }
-
     // FAF: the bones of this map's skinned instances, written once for every
     // pass that is about to draw it.
     PrepareBonePalettes();
