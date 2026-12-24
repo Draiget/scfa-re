@@ -8,7 +8,7 @@
 cmake_minimum_required(VERSION 3.25)
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
 scfa_glob_pattern(_root "${ROOT}")
-set(_doc "docs/X87_MATH.md, Compiler settings")
+set(_doc "docs/development/X87_MATH.md, Compiler settings")
 set(_math "${ROOT}/src/legacy/math")
 set(_errors "")
 

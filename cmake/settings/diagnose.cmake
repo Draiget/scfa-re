@@ -16,7 +16,7 @@ scfa_setting(line-tables compile "names files and lines, enough for a report, an
 
 # In each optimized build, whatever the others get. The code is the same byte for byte.
 scfa_setting(x87-lines compile "a profiler tells apart the kernels that are inlined into a routine of the software x87" FOR x87 WHEN OPTIMIZED
-  WINDOWS "-- it computes on the x87 unit (https://github.com/Draiget/scfa-re/blob/master/docs/X87_MATH.md#compiler-settings)"
+  WINDOWS "-- it computes on the x87 unit (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
   LINUX -gline-tables-only
   MACOS -gline-tables-only
   ANDROID -gline-tables-only)

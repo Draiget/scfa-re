@@ -10,11 +10,11 @@
 # section.
 
 cmake_minimum_required(VERSION 3.25)
-set(_doc "docs/X87_MATH.md, Compiler settings")
+set(_doc "docs/development/X87_MATH.md, Compiler settings")
 
 # GUARDED(speed): what each routine may cost.
 #   Why: a slower routine gives the same bits, so no other test sees it.
-#   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/X87_MATH.md#compiler-settings
+#   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings
 #   Guard: this file. A routine of legacy/math/X87Soft.h without a row fails.
 #   To change it: a row grows only with a measurement that shows the routine is no slower.
 #

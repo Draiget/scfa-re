@@ -49,7 +49,7 @@ namespace fa::x87::fast
   };
   static_assert(
     sizeof(kLog) == kTableAlignment,
-    "Each kernel's constants must fill cache lines of their own (docs/X87_MATH.md, Compiler settings)"
+    "Each kernel's constants must fill cache lines of their own (docs/development/X87_MATH.md, Compiler settings)"
   );
 
   /// How exactly Ln() evaluates: enough for the result's own store, or for the exponent of a power.

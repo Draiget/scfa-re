@@ -811,7 +811,7 @@ TEST(
   if constexpr (!fa::x87::detail::kHardwareFma) {
 #if SCFA_ARCH_ARM64
     FAIL() << "ARM64 always has a fused multiply-add: the fast paths are switched off "
-              "(docs/X87_MATH.md, Compiler settings)";
+              "(docs/development/X87_MATH.md, Compiler settings)";
 #endif
     GTEST_SKIP() << "the fast paths need a fused multiply-add instruction";
   }

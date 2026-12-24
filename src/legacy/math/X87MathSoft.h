@@ -10,7 +10,7 @@
 //   Why: X87Math.cpp and the C names of X87Routines.h would put two calls between them, for code the
 //     compiler could see through only with link-time optimization.
 //   Evidence: sinf 2.95 to 2.58 ns, IntrinsicLn 2.58 to 1.87 ns, RoundToInt 1.33 to 0.62 ns on an Apple M4:
-//     https://github.com/Draiget/scfa-re/blob/master/docs/X87_MATH.md#compiler-settings
+//     https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings
 //   Guard: x87_layers fails when X87Math.cpp defines one of them for the software build:
 //     https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaCheckX87Layers.cmake
 //   To change it: measure through X87Math.h's names, then update this block, its doc entry and its guard together.

@@ -132,7 +132,7 @@ namespace fa::x87::fast
 
   static_assert(
     sizeof(TrigRow) == 64 && sizeof(TrigRow2) == kTableAlignment,
-    "A row must fill cache lines of its own (docs/X87_MATH.md, Compiler settings)"
+    "A row must fill cache lines of its own (docs/development/X87_MATH.md, Compiler settings)"
   );
 
   /// The angles Reduce() takes. Beyond the upper end k * piLow needs more than 53 bits; below the lower one the sine

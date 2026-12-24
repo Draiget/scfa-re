@@ -18,7 +18,7 @@ namespace fa::x87
   // GUARDED(speed): what a fast path leaves undecided, from the entry's own operands.
   //   Why: an entry whose last act is to jump here keeps nothing across a call, so its common path stores and loads no
   //     register. What the common path had computed is computed again.
-  //   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/X87_MATH.md#compiler-settings
+  //   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings
   //   Guard: x87_codegen_shape fails when an entry sets up a stack frame before its first branch:
   //     https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaCheckX87Shape.cmake
   //   To change it: measure the common path and count the rare one, then update this block, its doc entry and its

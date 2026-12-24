@@ -147,7 +147,7 @@ namespace fa::x87::detail
    * - **Why:** a processor without a 128-bit division calls a library routine for `/`. A model division
    *   takes 196 ns with it and 17 ns this way on an Apple M4, and was most of `fpatan`, `fyl2x` and `fptan`.
    * - **Evidence:** [the model's
-   *   speed](https://github.com/Draiget/scfa-re/blob/master/docs/X87_MATH.md#speed-of-the-exact-model).
+   *   speed](https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#speed-of-the-exact-model).
    * - **Guard:**
    *   [`x87_codegen_shape`](https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaCheckX87Shape.cmake) fails when
    *   the exact logarithm calls the compiler's division.

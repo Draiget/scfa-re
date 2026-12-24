@@ -19,7 +19,7 @@
 static_assert(
   noexcept(msvc8_x87_acos(0.0)) && noexcept(msvc8_x87_asin(0.0)) && noexcept(msvc8_x87_pow(0.0, 0.0)),
   "X87Routines.h: without noexcept each noexcept caller pays a stack frame and a landing pad "
-  "(docs/X87_MATH.md, Compiler settings)"
+  "(docs/development/X87_MATH.md, Compiler settings)"
 );
 #endif
 

@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Engine addition (#262): the software x87 gives an Intel CPU's bits for the inputs of
 // tests/x87_reference/hard-cases.txt, those that come closest to a rounding boundary. The full comparison is
-// scfa_x87_soft_digest's: https://github.com/Draiget/scfa-re/blob/master/docs/X87_MATH.md#checks
+// scfa_x87_soft_digest's: https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#checks
 
 #include "X87Cases.h"
 

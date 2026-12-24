@@ -322,7 +322,7 @@ TEST(
 // place of a table entry from 2 on, of pi, pi/2, the remainder, its square and every step after the series, another
 // order of the tail's factors, one chain in place of the series' two halves, and another limit of the table or the
 // series. Most inner terms of the series weigh less and show only larger changes, listed in
-// https://github.com/Draiget/scfa-re/blob/master/docs/X87_MATH.md#steps-of-fpatan.
+// https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#steps-of-fpatan.
 // Entry 1 is taken only where the smaller magnitude is 3/64 of the larger, and the direct series gives the same there.
 TEST(
   X87Soft,

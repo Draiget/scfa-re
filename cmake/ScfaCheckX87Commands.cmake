@@ -15,7 +15,7 @@
 #         -DCONFIG=<configuration> -DMULTI_CONFIG=<bool> -P ScfaCheckX87Commands.cmake
 
 cmake_minimum_required(VERSION 3.25)
-set(_doc "docs/X87_MATH.md, Compiler settings")
+set(_doc "docs/development/X87_MATH.md, Compiler settings")
 set(_commands "${BUILD}/compile_commands.json")
 if(NOT EXISTS "${_commands}")
   message(FATAL_ERROR "No ${_commands}: CMAKE_EXPORT_COMPILE_COMMANDS is off, so the options of the software x87 "

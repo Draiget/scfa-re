@@ -9,14 +9,14 @@
 // GUARDED(sim-parity): nothing that lets the compiler rearrange or approximate floating-point math reaches these files.
 //   Why: the kernels split numbers into exact sums ((v + c) - c, a - b * c), which such a setting cancels, and the
 //     stored bits then differ between players.
-//   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/X87_MATH.md#compiler-settings
+//   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings
 //   Guard: this block, and x87_compile_commands for the options no macro shows:
 //     https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaCheckX87Commands.cmake
 //   To change it: do not. A faster form must be written in the kernels, where its error is bounded.
 #if defined(__FAST_MATH__) || defined(__ASSOCIATIVE_MATH__) || defined(__RECIPROCAL_MATH__) ||                         \
   defined(__NO_SIGNED_ZEROS__) || (defined(__FINITE_MATH_ONLY__) && __FINITE_MATH_ONLY__) ||                           \
   (defined(__ROUNDING_MATH__) && __ROUNDING_MATH__) || (defined(__FLT_EVAL_METHOD__) && __FLT_EVAL_METHOD__ != 0)
-#error "The software x87 needs precise floating-point math: docs/X87_MATH.md, Compiler settings"
+#error "The software x87 needs precise floating-point math: docs/development/X87_MATH.md, Compiler settings"
 #endif
 
 namespace fa::x87::detail
@@ -39,7 +39,7 @@ namespace fa::x87::detail
   static_assert(
     kHardwareFma,
     "ARM64 always has a fused multiply-add: without __ARM_FEATURE_FMA the software x87 loses every fast path "
-    "(docs/X87_MATH.md, Compiler settings)"
+    "(docs/development/X87_MATH.md, Compiler settings)"
   );
 #endif
 

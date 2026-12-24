@@ -2,7 +2,7 @@
 # Included by cmake/ScfaPosix.cmake after scfa_sim exists.
 #
 # It has its own file so that .github/workflows/x87-reference.yml can start on a change here and not on every change
-# to the build: https://github.com/Draiget/scfa-re/blob/master/docs/X87_MATH.md#checks
+# to the build: https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#checks
 
 # --- Selection --------------------------------------------------------------------------
 # The 64-bit half of legacy/math/X87Math.cpp (the msvc8_x87_* routines, legacy/math/X87Routines.h): on x86-64 the
@@ -76,7 +76,7 @@ add_executable(scfa_x87_fast_tests EXCLUDE_FROM_ALL
 target_link_libraries(scfa_x87_fast_tests PRIVATE gtest_main)
 add_test(NAME x87_fast COMMAND scfa_x87_fast_tests)
 
-# Tools for a change of the software (docs/X87_MATH.md, Checks):
+# Tools for a change of the software (docs/development/X87_MATH.md, Checks):
 # - scfa_x87_fast_proof: every float of the one-operand routines, a corpus and a search next to the rounding midpoints
 #   for the rest, fast paths against the model.
 # - scfa_x87_helper_sweep: the helpers of the tests above over their whole domain.

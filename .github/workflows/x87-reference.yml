@@ -2,7 +2,7 @@ name: x87 against Intel
 
 # Compares the software x87 math (src/legacy/math/x87) with an Intel CPU's results, bit for bit: every input
 # of each routine and instruction that has few enough, and fixed samples of the others. What is complete and what
-# is a sample: https://github.com/Draiget/scfa-re/blob/master/docs/X87_MATH.md#checks
+# is a sample: https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#checks
 #
 # It starts only when a pull request, or a push to master, changes that math, its reference data, its checks or the
 # settings they are compiled with. The scfa_x87_workflow_tests program, which runs here first, fails when this list and
@@ -64,7 +64,7 @@ on:
       - dependencies/ffmpeg
       - dependencies/patches/**
       - dependencies/zlib-1.2.3
-      - docs/SWITCHES.md
+      - docs/reference/SWITCHES.md
       - src/legacy/math/X87Routines.h
       - src/legacy/math/X87Soft.h
       - src/legacy/math/x87/X87SoftAngles.cpp

@@ -20,7 +20,7 @@
  * hard-case generator (X87HardCases.cpp) and the unit test (tests/x87_soft) share: one table of routines, one
  * set of inputs, one digest and one reader and writer per file, so none of them can disagree with another.
  *
- * @see [Checks](https://github.com/Draiget/scfa-re/blob/master/docs/X87_MATH.md#checks)
+ * @see [Checks](https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#checks)
  */
 namespace x87_reference
 {

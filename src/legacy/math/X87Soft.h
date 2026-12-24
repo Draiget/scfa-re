@@ -24,7 +24,7 @@
  *   - fstp m32 / m64: one rounding to binary32 / binary64, with denormals and overflow to infinity.
  *     fistp m32: round to nearest-even, the integer indefinite 0x80000000 outside int32 or for NaN.
  *   - fsin, fcos, fptan, fyl2x, f2xm1, fpatan: Intel's own procedures, their last-bit errors included
- *     (https://github.com/Draiget/scfa-re/blob/master/docs/X87_MATH.md#the-procedures). The angle is
+ *     (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#the-procedures). The angle is
  *     reduced exactly by Intel's 66-bit pi; |x| >= 2^63 is out of range and left unchanged.
  *   - NaNs: an invalid operation gives the real indefinite (negative quiet NaN, 0xFFC00000 as a
  *     float); a NaN operand propagates quieted; of two NaNs the one with the larger significand.
@@ -34,7 +34,7 @@ namespace fa::x87
   // GUARDED(speed): every routine declared up to the matching pop is `hot`, every exact fallback `cold`.
   //   Why: the routines then lie together in .text.hot, away from the exact model they rarely need, and the
   //     compiler never weighs a routine's size against its speed. No difference measured on an Apple M4.
-  //   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/X87_MATH.md#compiler-settings
+  //   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings
   //   Guard: x87_layers fails when the marks are gone, x87_codegen_shape when a fallback leaves the cold section:
   //     https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaCheckX87Shape.cmake
   //   To change it: update this block, its doc entry and its guards together.

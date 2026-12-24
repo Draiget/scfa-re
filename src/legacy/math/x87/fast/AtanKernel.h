@@ -53,7 +53,7 @@ namespace fa::x87::fast
 
   static_assert(
     sizeof(kAngles) == 2 * kTableAlignment && sizeof(kAtan53P) == kTableAlignment,
-    "Each kernel's constants must fill cache lines of their own (docs/X87_MATH.md, Compiler settings)"
+    "Each kernel's constants must fill cache lines of their own (docs/development/X87_MATH.md, Compiler settings)"
   );
 
   /// Which of the tables' four offsets applies: the quotient inverted (|y| > |x|), and x negative.

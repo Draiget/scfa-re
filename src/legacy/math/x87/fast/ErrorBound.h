@@ -26,7 +26,7 @@ namespace fa::x87::fast
   // GUARDED(sim-parity): a margin is never smaller than the sum of those errors.
   //   Why: a rounding decided too early stores another last bit than the exact model, and players'
   //     simulations diverge.
-  //   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/X87_MATH.md#keeping-the-margins
+  //   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#keeping-the-margins
   //   Guard: X87Fast.HardCasesKeepTheExactBits fails when a margin is removed:
   //     https://github.com/Draiget/scfa-re/blob/master/tests/x87_soft/X87FastTests.cpp
   //   To change it: derive the new bound, run scfa_x87_fast_proof over everything, then update this block,
@@ -59,7 +59,7 @@ namespace fa::x87::fast
   constexpr double kConstantError = 0.5; ///< Derived: fldln2, fldlg2 or fldl2e as a double.
 
   /// Measured: an instruction against the true function, 2^-62.
-  /// Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/X87_MATH.md#error-bounds
+  /// Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#error-bounds
   constexpr double kInstructionError = 0x1p-9;
 
   /// A sine or a cosine.

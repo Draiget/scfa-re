@@ -3,7 +3,7 @@
 #
 # Which files are the software x87 math (legacy/math/X87Soft.h), how they are compiled, and what keeps it so. It is the
 # one place for these settings: each has a row with its measurement in
-# https://github.com/Draiget/scfa-re/blob/master/docs/X87_MATH.md#compiler-settings
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings
 #
 #   SCFA_X87_SOFT_SOURCES        the software routines.
 #   SCFA_X87_TESTING_SOURCES     what the tests and tools add to them: fa::x87::testing.

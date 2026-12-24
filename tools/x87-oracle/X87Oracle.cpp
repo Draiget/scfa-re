@@ -8,10 +8,10 @@
 //
 // `scfa_x87_soft_digest --list` names the sets. It refuses any CPU but an Intel one: AMD's fpatan gives other last
 // bits, and Rosetta and QEMU compute the x87 in software
-// (https://github.com/Draiget/scfa-re/blob/master/docs/X87_MATH.md#reference-intel). An emulator may take an Intel
-// CPU's name, so the bare instructions must also give what an Intel CPU gave for the stored hard cases. `--rehearse` as
-// the last argument runs it on any CPU: its files are named rehearsal-..., so that they replace no recording, and are
-// marked, so that no check accepts them.
+// (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#reference-intel). An emulator may take
+// an Intel CPU's name, so the bare instructions must also give what an Intel CPU gave for the stored hard cases.
+// `--rehearse` as the last argument runs it on any CPU: its files are named rehearsal-..., so that they replace no
+// recording, and are marked, so that no check accepts them.
 
 #include "X87Cases.h"
 #include "X87Files.h"

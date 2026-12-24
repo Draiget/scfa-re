@@ -24,7 +24,7 @@ namespace fa::x87::detail
    * - **Why:** the last bit of a result differs from retail's on Intel, and players' simulations
    *   diverge.
    * - **Evidence:** [the
-   * procedures](https://github.com/Draiget/scfa-re/blob/master/docs/X87_MATH.md#the-procedures),
+   * procedures](https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#the-procedures),
    *   [#623](https://github.com/Draiget/scfa-re/issues/623).
    * - **Guard:**
    * [`InstructionsGiveIntelsRegisters`](https://github.com/Draiget/scfa-re/blob/master/tests/x87_soft/X87SoftTests.cpp)
@@ -34,7 +34,7 @@ namespace fa::x87::detail
    * @note The steps of `fsin`, `fcos`, `fptan`, `f2xm1` and `fyl2x` and their constants follow
    * [softfpu](https://github.com/robertothais/softfpu/blob/ad4975304554a005e373601792739bed129bb78a/doc/transcendentals.md),
    * under the MIT License, Copyright (c) 2026 Roberto Thais. Its full text is in [the design
-   * page](https://github.com/Draiget/scfa-re/blob/master/docs/X87_MATH.md#sources).
+   * page](https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#sources).
    */
   namespace microcode
   {
