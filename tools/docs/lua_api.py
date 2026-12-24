@@ -129,8 +129,8 @@ def state_of(expression):
 
 
 def extract(files):
-    """Every function registered in `files`, (path, text) pairs: {state, class, name, help, function, file}, and the
-    registrations whose name or class could not be read."""
+    """Every function registered in `files`, (path, text) pairs: {state, class, name, help, function, file, line},
+    and the registrations whose name or class could not be read."""
     calls, constants = [], {}
     for path, text in files:
         if '= "' in text or '=\n' in text:
@@ -141,7 +141,7 @@ def extract(files):
         for match in BINDER_RE.finditer(text):
             values = arguments(text, match.end())
             if len(values) == 6:
-                calls.append((path, values))
+                calls.append((path, values, text.count("\n", 0, match.start()) + 1))
 
     def text_of(value):
         found = literal(value)
@@ -150,7 +150,7 @@ def extract(files):
         return found
 
     functions, unread = [], []
-    for path, (init_set, name, function, _, group, doc) in calls:
+    for path, (init_set, name, function, _, group, doc), line in calls:
         entry = {
             "state": state_of(init_set),
             "class": text_of(group),
@@ -158,6 +158,7 @@ def extract(files):
             "help": text_of(doc),
             "function": re.sub(r"[&\s]", "", function).split("::")[-1],
             "file": path,
+            "line": line,
         }
         if entry["name"] is None or entry["class"] is None:
             unread.append((path, name, group))
@@ -629,12 +630,18 @@ def listed(items):
     return lines
 
 
-def detail(entry):
-    """The section of one function: its call, where it is from, what it does, arguments, return values, example."""
+def described(entry):
+    """What a function's help line says it does, without the call it may start with."""
     found = help_signature(entry)
     text = (found["text"] if found else entry["help"]).strip()
     if re.match(r"[a-z]+(?![\w(.])", text):
         text = text[0].upper() + text[1:]
+    return text
+
+
+def detail(entry):
+    """The section of one function: its call, where it is from, what it does, arguments, return values, example."""
+    text = described(entry)
     state = STATE_TITLES[entry["state"]][0]
     since = "since %s" % entry["since"] if entry.get("since") else "in the original game"
     lines = [

@@ -22,7 +22,9 @@ namespace platform
       return true;
     }
     for (const Char c : argument) {
-      if (c == Char(' ') || c == Char('\t') || c == Char('\n') || c == Char('\v') || c == Char('"')) {
+      if (
+        c == Char(' ') || c == Char('\t') || c == Char('\n') || c == Char('\r') || c == Char('\v') || c == Char('"')
+      ) {
         return true;
       }
     }
