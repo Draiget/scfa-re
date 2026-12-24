@@ -9,12 +9,14 @@
 #if SCFA_HEADLESS_LIVE
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <ctime>
 #include <cstdlib>
+#include <cstring>
 #include <deque>
 #include <filesystem>
 #include <fstream>
@@ -57,6 +59,7 @@
 #include "remote/CarriedSeat.h"
 #include "remote/ContentCheck.h"
 #include "remote/FrameBuilder.h"
+#include "remote/net/CarryTunnel.h"
 #include "remote/net/UdpSocket.h"
 #include "server/ServerNet.h"
 #include "server/ServerViews.h"
@@ -95,6 +98,29 @@ namespace scfa::headless
       ) const override
       {
         return link->GameChannelOffer(keys, keyed);
+      }
+    };
+
+    // Issue #720: the game's datagrams to one peer go to this PC's game, which carries them over its lobby's links.
+    struct STunnelTransport final : moho::INetPeerTransport
+    {
+      scfa::remote::net::CUdpSocket* socket = nullptr;
+      scfa::remote::net::SEndpoint game;
+      std::int32_t uid = 0;
+
+      void SendDatagram(
+        const void* data,
+        const std::size_t size
+      ) override
+      {
+        using namespace scfa::remote::net;
+        if (size > kCarryTunnelMost) {
+          return;
+        }
+        std::array<std::uint8_t, kCarryTunnelHead + kCarryTunnelMost> out;
+        std::memcpy(out.data(), &uid, kCarryTunnelHead);
+        std::memcpy(out.data() + kCarryTunnelHead, data, size);
+        (void)socket->SendTo(out.data(), kCarryTunnelHead + size, game);
       }
     };
 
@@ -174,6 +200,10 @@ namespace scfa::headless
     struct SHosting
     {
       std::vector<std::unique_ptr<remote::CCarriedSeat>> seats;
+      std::unique_ptr<remote::COwnSeat> ownSeat; // --live-own-seat: this player's own game window
+      std::size_t carried = 0; // the match's carried players among `seats`; the rest simulate and may become carried
+      std::chrono::steady_clock::time_point since = std::chrono::steady_clock::now();
+      bool waitSaid = false;
       std::unique_ptr<server::CServerNet> net;
       std::unique_ptr<server::CServerViews> views;
       std::size_t expected = 0;                                // the players the match gives this player
@@ -199,11 +229,14 @@ namespace scfa::headless
       Clock::time_point linkStart{};
       std::atomic<bool> tickerStop{false};
       std::thread ticker;
+      scfa::remote::net::CUdpSocket tunnelSocket; // --live-tunnel: to this PC's game
+      std::thread tunnelReader;
       std::set<std::string> signalsRead;
       std::mutex signalMutex;
 
       int army = -1;
       std::uint32_t source = 0;
+      std::string name;
       std::vector<SScheduled> schedule;
       std::size_t nextScheduled = 0;
       std::map<std::uint32_t, SUnit> units; // this army's units, by entity id
@@ -309,7 +342,7 @@ namespace scfa::headless
           continue;
         }
         for (const auto& peer : live.peers) {
-          if (peer->uid != from) {
+          if (peer->uid != from || !peer->link) {
             continue;
           }
           if (nl::IsWebRtcSignal(*text)) {
@@ -323,13 +356,50 @@ namespace scfa::headless
       }
     }
 
+    /** `--live-tunnel`: what the other simulating players' programs sent, as this PC's game hands it over. */
+    void TunnelLoop(
+      SLive* const live
+    )
+    {
+      using namespace scfa::remote::net;
+      std::array<std::uint8_t, kCarryTunnelHead + kCarryTunnelMost> in;
+      SEndpoint from;
+      while (!live->tickerStop.load()) {
+        live->tunnelSocket.Wait(50);
+        for (;;) {
+          const int size = live->tunnelSocket.ReceiveFrom(in.data(), in.size(), from);
+          if (size < 0) {
+            break;
+          }
+          if (static_cast<std::size_t>(size) <= kCarryTunnelHead) {
+            continue;
+          }
+          std::int32_t uid = 0;
+          std::memcpy(&uid, in.data(), kCarryTunnelHead);
+          for (const auto& peer : live->peers) {
+            if (peer->uid == uid) {
+              moho::NET_DeliverFromPeerTransport(
+                nullptr,
+                peer->address.addrHost,
+                peer->address.portHost,
+                in.data() + kCarryTunnelHead,
+                static_cast<std::size_t>(size) - kCarryTunnelHead
+              );
+            }
+          }
+        }
+      }
+    }
+
     void TickerLoop(
       SLive* const live
     )
     {
       while (!live->tickerStop.load()) {
         for (const auto& peer : live->peers) {
-          peer->link->Tick();
+          if (peer->link) {
+            peer->link->Tick();
+          }
         }
         ReadSignals(*live);
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
@@ -376,6 +446,9 @@ namespace scfa::headless
       // What every link of this player has sent, headers aside: its upload.
       const nl::WireTotals wire = nl::GetWireTotals();
       for (const auto& peer : live.peers) {
+        if (!peer->link) {
+          continue;
+        }
         const nl::LinkStats stats = peer->link->GetStats();
         std::println(
           live.linkLog,
@@ -724,11 +797,33 @@ namespace scfa::headless
       SLive* const raw = live.get();
       // Issue #725: a player that takes its seat mid-game links the simulating players over plain UDP instead.
       const std::vector<SHuman> linked = takeover ? std::vector<SHuman>{} : humans;
+      // Issue #720: with `--live-tunnel` this PC's game carries the datagrams over the links its lobby had.
+      const bool tunnelled = !options.tunnel.empty() && !takeover;
+      scfa::remote::net::SEndpoint tunnelGame;
+      if (tunnelled) {
+        if (!scfa::remote::net::ParseEndpoint(options.tunnel, tunnelGame)) {
+          return std::unexpected("--live-tunnel is written address:port");
+        }
+        if (auto opened = live->tunnelSocket.Open(scfa::remote::net::SEndpoint(tunnelGame.address, 0)); !opened) {
+          return std::unexpected("--live-tunnel: " + opened.error());
+        }
+      }
       for (const SHuman& human : linked) {
         auto peer = std::make_unique<SPeer>();
         peer->uid = human.uid;
         peer->name = human.name;
         peer->address = nl::EngineAddressFor(human.uid);
+        if (tunnelled) {
+          auto transport = std::make_shared<STunnelTransport>();
+          transport->socket = &raw->tunnelSocket;
+          transport->game = tunnelGame;
+          transport->uid = human.uid;
+          moho::NET_SetPeerTransport(nullptr, peer->address.addrHost, peer->address.portHost, std::move(transport));
+          peer->connected.store(true);
+          peer->connectedAfter = 0.0;
+          live->peers.push_back(std::move(peer));
+          continue;
+        }
 
         nl::LinkOptions linkOptions;
         linkOptions.localId = options.uid;
@@ -774,9 +869,14 @@ namespace scfa::headless
         live->peers.push_back(std::move(peer));
       }
       for (const auto& peer : live->peers) {
-        peer->link->Start();
+        if (peer->link) {
+          peer->link->Start();
+        }
       }
       live->ticker = std::thread(TickerLoop, raw);
+      if (tunnelled) {
+        live->tunnelReader = std::thread(TunnelLoop, raw);
+      }
       sLive = std::move(live);
 
       // Every link up before the game starts, as a lobby waits for every peer to be established.
@@ -802,6 +902,10 @@ namespace scfa::headless
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
       }
       for (const auto& peer : sLive->peers) {
+        if (!peer->link) {
+          std::println("LIVE: link to {} goes through this PC's game at {}", peer->uid, options.tunnel);
+          continue;
+        }
         const nl::LinkStats stats = peer->link->GetStats();
         std::println(
           "LIVE: link to {} up after {:.2f} s ({} to {}, {} attempt(s){})",
@@ -960,7 +1064,8 @@ namespace scfa::headless
     // A player that carries others looks at the whole game, as a replay's viewer does: it gives the carried players'
     // orders to their own units, which its own army's view would show only as what that army sees of them.
     build.launchInfo->mCommandSources.mOriginalSource =
-      sLive->carried.empty() && sLive->standby.empty() ? setup.army : -1;
+      sLive->carried.empty() && sLive->standby.empty() && !options.ownSeat ? setup.army : -1;
+    sLive->name = ownName;
 
     if (!options.hostListen.empty()) {
       sLive->launchMessage = server::MakeLaunchInfo(config);
@@ -1012,7 +1117,10 @@ namespace scfa::headless
     const bool parallelViews
   )
   {
-    if (!sLive || sLive->options.hostListen.empty() || (sLive->carried.empty() && sLive->standby.empty())) {
+    if (
+      !sLive || sLive->options.hostListen.empty() ||
+      (sLive->carried.empty() && sLive->standby.empty() && !sLive->options.ownSeat)
+    ) {
       return {};
     }
     SLive& live = *sLive;
@@ -1034,9 +1142,21 @@ namespace scfa::headless
     std::vector<const SCarried*> served;
     for (const SCarried& carried : live.carried) {
       served.push_back(&carried);
+      hosting->carried += carried.army >= 0 ? 1u : 0u;
     }
     for (const SStandby& standby : live.standby) {
       served.push_back(&standby.player);
+    }
+    // This player's own game window, served as the carried players are; its orders are this player's own.
+    SCarried own;
+    if (live.options.ownSeat) {
+      own.uid = live.options.uid;
+      own.hostUid = live.options.uid;
+      own.name = live.name;
+      own.source = live.source;
+      own.army = live.army;
+      own.hostClient = live.clientIndex;
+      served.push_back(&own);
     }
     for (const SCarried* const player : served) {
       const SCarried& carried = *player;
@@ -1045,10 +1165,15 @@ namespace scfa::headless
       }
       const auto token = live.tokens.find(carried.uid);
       if (token == live.tokens.end() || token->second.empty()) {
-        return std::unexpected("MatchTokens has no token for carried player " + std::to_string(carried.uid));
+        return std::unexpected("MatchTokens has no token for player " + std::to_string(carried.uid));
       }
-      hosting->seats.push_back(std::make_unique<remote::CCarriedSeat>(*live.manager, carried.source));
-      hosting->net->AddSeat(carried.uid, carried.name.c_str(), token->second, *hosting->seats.back());
+      if (player == &own) {
+        hosting->ownSeat = std::make_unique<remote::COwnSeat>(*live.manager, carried.source);
+        hosting->net->AddSeat(carried.uid, carried.name.c_str(), token->second, *hosting->ownSeat);
+      } else {
+        hosting->seats.push_back(std::make_unique<remote::CCarriedSeat>(*live.manager, carried.source));
+        hosting->net->AddSeat(carried.uid, carried.name.c_str(), token->second, *hosting->seats.back());
+      }
       viewPlayers[static_cast<std::size_t>(carried.army)] = carried.uid;
       hosting->expected += carried.hostUid != carried.uid && carried.hostClient == live.clientIndex ? 1u : 0u;
     }
@@ -1126,10 +1251,11 @@ namespace scfa::headless
     }
     hosting->views->Install();
     std::println(
-      "LIVE: hosting {} carried player(s) at {}, {} of them this player's from the start",
-      hosting->seats.size(),
+      "LIVE: hosting {} carried player(s) at {}, {} of them this player's from the start{}",
+      hosting->carried,
       hosting->net->Local().Text(),
-      hosting->expected
+      hosting->expected,
+      hosting->ownSeat ? ", and this player's own game" : ""
     );
     std::fflush(stdout);
     live.hosting = std::move(hosting);
@@ -1529,6 +1655,15 @@ namespace scfa::headless
       EjectSilentPlayers(live, now);
     }
     EjectStuckSeats(live);
+    if (live.hosting && live.hosting->ownSeat && !live.done) {
+      if (live.hosting->ownSeat->Left()) {
+        std::println("LIVE: this player's own game left: leaving the game at beat {}", live.shownBeat);
+        std::fflush(stdout);
+        live.done = true;
+      }
+      // A window that only went quiet (minimised, hung, its link cut) leaves this program in the game: it is this
+      // PC's part of the simulation, and it ends with the game's process (platform::process::Child).
+    }
     if (live.hosting) {
       // The carried players' speed limits go into this player's own speed report, so the lockstep game paces to them.
       const auto slowest = live.hosting->net->SlowestSpeedLimit();
@@ -1717,6 +1852,42 @@ namespace scfa::headless
     }
   }
 
+  bool LIVE_PlayersLoaded()
+  {
+    if (!sLive || !sLive->hosting || sLive->options.waitPlayersSeconds <= 0.0) {
+      return true;
+    }
+    SLive& live = *sLive;
+    SHosting& hosting = *live.hosting;
+    const double waited = SecondsSince(hosting.since);
+    std::string missing;
+    for (const server::CServerNet::SSeatState& seat : hosting.net->Seats()) {
+      bool mine = hosting.ownSeat && seat.uid == live.options.uid;
+      for (const SCarried& carried : live.carried) {
+        mine = mine || (carried.uid == seat.uid && carried.hostClient == live.clientIndex);
+      }
+      if (mine && !seat.loaded) {
+        missing += (missing.empty() ? "" : ", ") + std::to_string(seat.uid);
+      }
+    }
+    if (missing.empty()) {
+      std::println("LIVE: this player's players have loaded after {:.1f} s: ready for the first beat", waited);
+      std::fflush(stdout);
+      return true;
+    }
+    if (waited >= live.options.waitPlayersSeconds) {
+      std::println("LIVE: ready for the first beat without player(s) {}: waited {:.0f} s for them", missing, waited);
+      std::fflush(stdout);
+      return true;
+    }
+    if (!hosting.waitSaid) {
+      hosting.waitSaid = true;
+      std::println("LIVE: the first beat waits for player(s) {} to load", missing);
+      std::fflush(stdout);
+    }
+    return false;
+  }
+
   bool LIVE_Done() noexcept
   {
     return sLive && sLive->done;
@@ -1786,8 +1957,9 @@ namespace scfa::headless
       hosting.net->Stop(); // its counters are the network thread's
       hosting.views->Uninstall();
       std::println(
-        "LIVE: hosted {} carried player(s): {:.1f} MB sent, {} view lanes failed",
-        hosting.seats.size(),
+        "LIVE: hosted {} carried player(s){}: {:.1f} MB sent, {} view lanes failed",
+        hosting.carried,
+        hosting.ownSeat ? " and this player's own game" : "",
         static_cast<double>(hosting.net->BytesSent()) / 1048576.0,
         hosting.views->Failures()
       );
@@ -1829,9 +2001,14 @@ namespace scfa::headless
     if (live.ticker.joinable()) {
       live.ticker.join();
     }
+    if (live.tunnelReader.joinable()) {
+      live.tunnelReader.join();
+    }
     for (const auto& peer : live.peers) {
       moho::NET_SetPeerTransport(nullptr, peer->address.addrHost, peer->address.portHost, nullptr);
-      peer->link->Close();
+      if (peer->link) {
+        peer->link->Close();
+      }
     }
   }
 } // namespace scfa::headless
@@ -1874,6 +2051,11 @@ namespace scfa::headless
     const moho::SSyncData&
   )
   {}
+
+  bool LIVE_PlayersLoaded()
+  {
+    return true;
+  }
 
   bool LIVE_Done() noexcept
   {

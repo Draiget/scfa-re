@@ -17,7 +17,7 @@ namespace scfa::remote
 {
   namespace
   {
-    // Plan WP6.9, WP0.10 (docs/SWITCHES.md, server and headless): 0, the default, audits nothing.
+    // Plan WP6.9, WP0.10 (docs/reference/SWITCHES.md, server and headless): 0, the default, audits nothing.
     std::int32_t srv_ViewAudit = 0;
     moho::TConVar<std::int32_t> gTConVar_srv_ViewAudit(
       "srv_ViewAudit",

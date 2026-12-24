@@ -9,8 +9,8 @@
 
 #include "platform/PlatformDefines.h"
 
-// Added in our engine implementation, server mode (docs/CLIENT_SERVER.md "The master server"): the TCP calls the
-// server's listeners make (REST, control, observers, the live replay), one set for Windows and POSIX, so the server
+// Added in our engine implementation, server mode (docs/servers/CLIENT_SERVER.md "The master server"): the TCP calls
+// the server's listeners make (REST, control, observers, the live replay), one set for Windows and POSIX, so the server
 // program also runs on a player's Windows machine. Sockets are IPv4, non-blocking once accepted or listening, never
 // inherited by a child process, and a send to a closed peer fails instead of raising SIGPIPE.
 

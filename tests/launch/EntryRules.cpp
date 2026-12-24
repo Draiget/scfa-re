@@ -421,9 +421,9 @@ namespace
   {
     for (const auto& [file, text] : std::map<std::string, std::string>{
            {".github/workflows/nightly-release.yml", "          sh launch/scfa-re release --list\n"},
-           {"docs/BUILDING.md", "`launch\\scfa-re play`\n"},
+           {"docs/development/BUILDING.md", "`launch\\scfa-re play`\n"},
            {"cmake/ScfaCache.cmake", "# launch\\\\scfa.cmd clean\n"},
-           {"docs/MACOS.md", "`scfa-re play` starts it\n"},
+           {"docs/playing/MACOS.md", "`scfa-re play` starts it\n"},
            {"tools/perf/perf.sh", "./scfa-re build play\n"},
            {"tools/linux/toolchain.sh", "scfa-re.cmd\n"},
            {"README.md", "[play](launch/windows/start.cmd)\n"},

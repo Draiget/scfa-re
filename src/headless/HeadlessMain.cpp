@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// Added in our engine implementation, server mode (docs/SWITCHES.md, "headless"): the entry
+// Added in our engine implementation, server mode (docs/reference/SWITCHES.md, "headless"): the entry
 // point of `headless`, a console program that plays one replay with no window, render device or
 // audio engine and reports whether every checksum the players recorded matches.
 //
@@ -206,7 +206,8 @@ namespace
       "<b:a>      at beat b, the sim's focus moves to army a, as a lockstep client's does\n  --state-digests <file>    "
       "write \"beat digest\" of what the sim published, every beat\n  --bot-obs <file>          with --focus: that "
       "army's view (fog of war as its UI shows it) and its player's\n                            commands, one JSON "
-      "line per sample (bot training data; docs/SWITCHES.md lists the\n                            switches it can't "
+      "line per sample (bot training data; docs/reference/SWITCHES.md lists the\n                            switches "
+      "it can't "
       "be combined with)\n  --bot-obs-every <beats>   with --bot-obs: one sample every <beats> (default 10, one second "
       "of game time)\n  --fpu-report              at beat 1, every thread's floating-point control state (sampled): "
       "x87 control word and MXCSR, FPCR on arm64\n  "
@@ -320,6 +321,7 @@ namespace
       "                            match file, linked to its other human players over native links; with\n"
       "                            --live-signal-dir <dir> (shared ICE signalling), --live-bind <addr>,\n"
       "                            --live-ice-servers <json>, --live-relay, --live-connect-seconds <s>,\n"
+      "                            --live-tunnel <address:port> (the links go through this PC's game),\n"
       "                            --orders <schedule>, --order-log <csv>, --beat-log <csv>, --link-log <csv>,\n"
       "                            --stop-beat <n> (issue #529, tools/netcompare), --record <replay> (issue #608)\n"
       "                            --live-carried-orders <schedule>: the orders of the players the match's\n"
@@ -335,7 +337,11 @@ namespace
       "                            tokens are the match's MatchTokens; --view-pipeline: its threads;\n"
       "                            --live-host-digests <csv>: each view message's beat, army, size and hash,\n"
       "                            to compare two hosts of one game; --live-host-beat-clock: the views carry\n"
-      "                            the beat's time, not this host's clock) (issue #720); --live-host-alter-beat <n>:\n"
+      "                            the beat's time, not this host's clock) (issue #720); --live-own-seat:\n"
+      "                            this player's own army is served there too, to a game window that joins\n"
+      "                            as this player and gives its orders (not with --orders);\n"
+      "                            --live-wait-players <s>: the first beat waits up to that long for the\n"
+      "                            players this one serves from the start to load; --live-host-alter-beat <n>:\n"
       "                            from that beat this host's views carry altered values (issue #721);\n"
       "                            --live-carried-gone-seconds <s>: a carried player with no link to the\n"
       "                            simulating player that serves it for that long has its command source\n"
@@ -447,6 +453,7 @@ int HEADLESS_Main(
     bad = !ReadIntOption("--live-uid", options.live.uid, bad) || bad;
     (void)ReadOption("--live-signal-dir", options.live.signalDir);
     (void)ReadOption("--live-bind", options.live.bindAddress);
+    (void)ReadOption("--live-tunnel", options.live.tunnel);
     (void)ReadOption("--live-ice-servers", options.live.iceServersPath);
     options.live.forceRelay = moho::CFG_GetArgOption("--live-relay", 0, nullptr);
     if (std::string seconds; ReadOption("--live-connect-seconds", seconds)) {
@@ -464,6 +471,19 @@ int HEADLESS_Main(
     (void)ReadIntOption("--live-host-alter-beat", options.live.hostAlterBeat, bad);
     (void)ReadIntOption("--live-alter-state-beat", options.live.alterStateBeat, bad);
     (void)ReadOption("--live-host-listen", options.live.hostListen);
+    options.live.ownSeat = moho::CFG_GetArgOption("--live-own-seat", 0, nullptr);
+    if (std::string seconds; ReadOption("--live-wait-players", seconds)) {
+      options.live.waitPlayersSeconds = std::atof(seconds.c_str());
+    }
+    // The own seat's player is a game window that joins at --live-host-listen and gives the orders itself.
+    if (options.live.ownSeat && options.live.hostListen.empty()) {
+      std::println(stderr, "[{}] --live-own-seat needs --live-host-listen, where this player's game joins", gLabel);
+      return kExitBadInput;
+    }
+    if (options.live.ownSeat && moho::CFG_GetArgOption("--orders", 0, nullptr)) {
+      std::println(stderr, "[{}] --live-own-seat and --orders: this player's game gives its orders", gLabel);
+      return kExitBadInput;
+    }
     (void)ReadIntOption("--live-takeover-port", options.live.takeoverPort, bad);
     (void)ReadOption("--live-takeover-from", options.live.takeoverFrom);
     if (std::string seconds; ReadOption("--live-takeover-seconds", seconds)) {

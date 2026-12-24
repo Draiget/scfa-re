@@ -342,8 +342,8 @@ namespace moho
   }
 
   /**
-   * Added in our engine implementation (issue #480, docs/TOUCH_CONTROLS.md "The draft"): what FAF's build mode draws
-   * while it is armed, for the touch scheme Griff's draft (griff::skirts::gDraft), which ends that mode.
+   * Added in our engine implementation (issue #480, docs/playing/TOUCH_CONTROLS.md "The draft"): what FAF's build mode
+   * draws while it is armed, for the touch scheme Griff's draft (griff::skirts::gDraft), which ends that mode.
    */
   void DrawDraftSkirts(
     CameraImpl* const camera,

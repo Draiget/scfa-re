@@ -675,6 +675,19 @@ bool scfa::headless::SIMSPEED_CorrectionDrifted(
   return correction.count >= 3 && (correction.factor <= 0.5 || correction.factor >= 2.0);
 }
 
+std::uint32_t scfa::headless::SIMSPEED_PermilleAtHeaviestStep(
+  const SProbeCurve& curve
+)
+{
+  if (curve.steps.empty()) {
+    return 0u;
+  }
+  const SimSpeedCurve beat(curve);
+  const double ms = beat(beat.LastMeasured());
+  constexpr double kBeatMs = 100.0;
+  return ms > 0.0 ? static_cast<std::uint32_t>(std::clamp(1000.0 * kBeatMs / ms, 1.0, 100000.0)) : 0u;
+}
+
 scfa::headless::SProbeCurve scfa::headless::SIMSPEED_Corrected(
   SProbeCurve curve,
   const SSimSpeedCorrection& correction

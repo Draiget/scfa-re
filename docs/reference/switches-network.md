@@ -1,14 +1,14 @@
-<!-- Made by tools/docs/switches.py from docs/SWITCHES.md: run its `render`, don't edit. -->
+<!-- Made by tools/docs/switches.py from docs/reference/SWITCHES.md: run its `render`, don't edit. -->
 
 # Switches: network
 
-95 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](../SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches.md).
+100 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
 
 | Switch | What it does |
 |---|---|
 | `/desyncdump` | [DesyncRecorder.cpp](https://github.com/Draiget/scfa-re/blob/a8f1233139e8218eb55f6308c875a6295675b193/src/moho/sim/DesyncRecorder.cpp#L1314) |
 | `/desynctestbeat` | [DesyncRecorder.cpp](https://github.com/Draiget/scfa-re/blob/a8f1233139e8218eb55f6308c875a6295675b193/src/moho/sim/DesyncRecorder.cpp#L1320) |
-| `/gpgnetfeatures` | A launcher passes this to hear GPGNet `PeerFeatures <mask> <build>` right after the game connects, before its first `GameState`: this build's peer announcement ([PEER_FEATURES.md](../PEER_FEATURES.md#to-the-launcher))<br><sub>Default: off · At start: startup flag · Applies: startup only</sub> |
+| `/gpgnetfeatures` | A launcher passes this to hear GPGNet `PeerFeatures <mask> <build>` right after the game connects, before its first `GameState`: this build's peer announcement ...<br><sub>Default: off · At start: startup flag · Applies: startup only</sub> |
 | `/loadsavepress` | Test switch: the host's lobby screen presses Load save 5 s after it opens, then the newest save in the list, each through its button's own click handler (with `/restoresavelobbylaunch` the host then launches once the ...<br><sub>Default: off · At start: startup flag · Applies: lobby</sub> |
 | `/log`<br>`net_LogTraffic`<br>`net_DebugLevel` | [IWinApp.cpp](https://github.com/Draiget/scfa-re/blob/a8f1233139e8218eb55f6308c875a6295675b193/src/moho/app/IWinApp.cpp#L102), ... |
 | `/maxfps` | [FrameLimiter.cpp](https://github.com/Draiget/scfa-re/blob/a8f1233139e8218eb55f6308c875a6295675b193/src/moho/render/FrameLimiter.cpp#L93) |
@@ -27,6 +27,11 @@
 | `/threadplacement` | [ThreadPlacement.cpp](https://github.com/Draiget/scfa-re/blob/a8f1233139e8218eb55f6308c875a6295675b193/src/moho/core/ThreadPlacement.cpp#L219) |
 | `/windowed`<br>`/borderless` | [CScApp.cpp](https://github.com/Draiget/scfa-re/blob/a8f1233139e8218eb55f6308c875a6295675b193/src/moho/app/CScApp.cpp#L916), ... |
 | `net_AdaptiveLagMax` | Only with `net_LagAuto` 0<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
+| `net_CarriedPlayers` | As a lobby's host: 1 lets only the fastest PCs simulate when a player's PC is too slow for the game, and the other players are carried by them (#722, [CARRIED_PLAYERS_LOBBY.md](../network/CARRIED_PLAYERS_LOBBY.md))<br><sub>Default: 0 · At start: `/con` · Applies: while the lobby is open</sub> |
+| `net_CarryPort` | The UDP port this PC's simulating program serves the players it carries at<br><sub>Default: 27350 · At start: `/con` · Applies: next lobby link</sub> |
+| `net_CarrySimSpeed` | What this PC tells a lobby with carried players about its speed: the game time it simulates per real time late in a game, 1000 = real time<br><sub>Default: 0 · At start: `/con` · Applies: next lobby link</sub> |
+| `net_CarryTunnel` | As a lobby's host, for a game with carried players in a lobby whose links run through a relay (a launcher's ICE adapter, the engine's own links): 1 sends what the PCs' simulating programs and games send each other over ...<br><sub>Default: 1 · At start: `/con` · Applies: next plan</sub> |
+| `net_CarryUploadKbps` | What this PC tells a lobby with carried players about its upload, in kbit/s<br><sub>Default: 10000 · At start: `/con` · Applies: next lobby link</sub> |
 | `net_CheckOrderStreams` | [CClientManagerImpl.cpp](https://github.com/Draiget/scfa-re/blob/a8f1233139e8218eb55f6308c875a6295675b193/src/moho/net/CClientManagerImpl.cpp#L163) |
 | `net_CheckOrderStreams` | Compares every player's orders as each client received them (a hash in the acknowledgements the engine already sends; the shipped exe ignores it)<br><sub>Default: 1 · At start: `/con` · Applies: next game</sub> |
 | `net_ClientExtrapolateBeats` | With `net_ClientInterp`: when the display reaches a tick no view has come for, up to this many beats past the last view are made up (`src/remote/client/BeatSynthesis.h`): every entity that moved in the last view goes on ...<br><sub>Default: 2 · At start: `/con` · Applies: live</sub> |
@@ -34,7 +39,7 @@
 | `net_ClientInterpAdaptive` | With `net_ClientInterp`: the depth follows how late the views come: one beat, plus how much later than the median the slowest 5 % of the last 200 views came (against the quickest one's transit, from the server's clock ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `net_ClientInterpMaxTicks` | The most beats the adaptive view buffer keeps<br><sub>Default: 10 · At start: `/con` · Applies: live</sub> |
 | `net_ClientInterpTicks` | The fewest beats the view buffer keeps, and the depth when it doesn't adapt<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
-| `net_ClientPredict` | Server-mode games: your own units are shown where the server will have them when an order given now goes in (`src/remote/client/OwnUnitPredictor.h`, [CLIENT_SERVER.md](../CLIENT_SERVER.md) "Own units on the client"), so a ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
+| `net_ClientPredict` | Server-mode games: your own units are shown where the server will have them when an order given now goes in (`src/remote/client/OwnUnitPredictor.h`, [CLIENT_SERVER.md](../servers/CLIENT_SERVER.md) "Own units on the ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `net_ClientPredictAir` | With `net_ClientPredict`: your own aircraft that hover (gunships) are shown ahead too while they are under way on a plain move or a Stop of yours (not in a formation move, an attack-move or a patrol), flown by the sim's ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `net_ClientPredictMaxLead` | With `net_ClientPredict`: the most beats own units are shown ahead of the display (the lead is the view buffer's depth plus the median of the last commands' answer beats past the newest view)<br><sub>Default: 8 · At start: `/con` · Applies: live</sub> |
 | `net_ClientPredictPoses` | With `net_ClientPredict`: your own units shown ahead get their body and animation there too (copies of their poses placed where they are shown, with the bones of the beat they are shown at when the view buffer holds it)<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
@@ -66,7 +71,7 @@
 | `net_LogTraffic` | Every this many beats logs `NET: traffic at beat N: ...`: packets, bytes, resends and acks the game's UDP connections sent so far, and their mean ping, then `NET: links at beat N: ...`: packets and bytes the game's own ...<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `net_MaxBacklog` | Bytes a connection may have sent beyond what `net_MaxSendRate` has drained<br><sub>Default: 65536 · At start: `/con` · Applies: live</sub> |
 | `net_MaxSendRate` | Bytes per second one connection may send before it waits (with `net_MaxBacklog`)<br><sub>Default: 65536 · At start: `/con` · Applies: live</sub> |
-| `net_NativeNet` | 1: no ICE adapter; the launcher talks to the game directly and the game links every peer itself (issue #274, [LAUNCHER_NATIVE_NETWORK.md](../LAUNCHER_NATIVE_NETWORK.md))<br><sub>Default: 0 · At start: `/nativenet` or `/con` · Applies: next game</sub> |
+| `net_NativeNet` | 1: no ICE adapter; the launcher talks to the game directly and the game links every peer itself (issue #274, [LAUNCHER_NATIVE_NETWORK.md](../network/LAUNCHER_NATIVE_NETWORK.md))<br><sub>Default: 0 · At start: `/nativenet` or `/con` · Applies: next game</sub> |
 | `net_NativeNetAlive` | In native mode, 1 lets any datagram from the peer keep a link alive for the echo watchdog (the offerer drops a link after 10 s without an echo answer) as an echo answer does<br><sub>Default: 1 · At start: `/con` · Applies: next link</sub> |
 | `net_NativeNetConsent` | In native mode, 1 lets the peer's own authenticated ICE consent checks keep a link alive as answers to ours do, each check once (the libjuice patch `libjuice_1_7_6_scfa_consent_requests`), so a lossy but working link is ...<br><sub>Default: 1 · At start: `/con` · Applies: next link</sub> |
 | `net_NativeNetEncrypt` | In native mode, 1 encrypts the redundant lane with peers running our build that offer it too, with keys agreed per connection from public keys in the ICE ufrag (#289, ...<br><sub>Default: 1 · At start: `/con` · Applies: next link</sub> |
@@ -77,7 +82,7 @@
 | `net_PeerFeatures`<br>`net_RejoinAccept`<br>`net_SessionSave`<br>`wld_SkewCorrection`<br>`ui_QueueOverReclaim` | [PeerFeatures.cpp](https://github.com/Draiget/scfa-re/blob/a8f1233139e8218eb55f6308c875a6295675b193/src/moho/net/PeerFeatures.cpp#L172), ... |
 | `net_PeerFeatures` | 1 tells every other player what this engine supports as the game finishes loading, in one small message<br><sub>Default: 0 · At start: `/con` · Applies: next game</sub> |
 | `net_PortMapping` | 1: a server game hosted on this PC ("On my PC") asks the router to forward its UDP port (PCP, NAT-PMP or UPnP-IGD, libplum) and removes the forward when it ends<br><sub>Default: 1 · At start: `/con` · Applies: next hosted game</sub> |
-| `net_RejoinAccept` | 1: a player whose link is lost keeps their seat until ejected, and may take it back by restarting with `/rejoin`, once every client announced support ([Peer features](../PEER_FEATURES.md))<br><sub>Default: 0 · At start: `/con` · Applies: next game</sub> |
+| `net_RejoinAccept` | 1: a player whose link is lost keeps their seat until ejected, and may take it back by restarting with `/rejoin`, once every client announced support ([Peer features](../modding/PEER_FEATURES.md))<br><sub>Default: 0 · At start: `/con` · Applies: next game</sub> |
 | `net_RejoinFastSave` | 1: the save for a returning player goes through the fast archive (see `save_FastKeyframeArchive`), in the same file format<br><sub>Default: 1 · At start: `/con` · Applies: live (next rejoin)</sub> |
 | `net_RejoinKeyframes` | 1: a returning player loads a save of the running game, sent by another player, and is refused when no usable save came<br><sub>Default: 1 · At start: `/con` · Applies: live (next rejoin)</sub> |
 | `net_RejoinSendRate` | Bytes per second any one client may be sent while a returning player gets the recording and the save<br><sub>Default: 1048576 · At start: `/con` · Applies: live</sub> |

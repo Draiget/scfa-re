@@ -1068,6 +1068,73 @@ namespace
     Check(game.manager->mLocalClient->NoEjectionPending(), "the host itself stays in the game");
   }
 
+  // Issue #720: a simulating player's own game window sends its commands to the program that simulates for it, and
+  // they go into that program's stream as its own.
+  void ASimulatingPlayersOwnGameGivesItsOrders()
+  {
+    using scfa::remote::net::ECommandAnswer;
+    SCarryGame game;
+    scfa::remote::COwnSeat seat(*game.manager, kServerSource);
+    Check(seat.SeatIndex() < 0, "the player's game is not a client of the session apart from its program");
+    Check(
+      seat.SeatSources() == std::vector<std::uint8_t>{static_cast<std::uint8_t>(kServerSource)},
+      "and gives orders for the program's own source"
+    );
+
+    scfa::server::CSeatIntake intake;
+    constexpr std::int32_t kOwnUid = 5;
+    intake.AddSeat(kOwnUid, seat);
+    intake.SetArmy(kOwnUid, 0);
+    scfa::remote::CViewIdMap map(0);
+    std::vector<ECommandAnswer> answers;
+    const auto drain = [&] {
+      intake.Drain(nullptr, [&map](const std::int32_t army) -> const scfa::remote::CViewIdMap* {
+        return army == 0 ? &map : nullptr;
+      }, [](std::int32_t, std::uint32_t) {
+        return false;
+      }, [&answers](std::int32_t, std::vector<std::uint8_t> message) {
+        scfa::remote::net::ByteReader reader(message.data(), message.size());
+        (void)reader.Byte();
+        (void)reader.Varint();
+        answers.push_back(static_cast<ECommandAnswer>(reader.Byte()));
+      });
+    };
+    const auto push = [&intake](const std::vector<std::uint8_t>& command) {
+      return intake.Push(kOwnUid, command.data(), command.size());
+    };
+
+    game.Beat();
+    Check(push(Command(ECmdStreamOp::CMDST_RequestPause)), "a pause is taken");
+    Check(push(Command(ECmdStreamOp::CMDST_CreateUnit)), "and a cheat");
+    drain();
+    Check(answers.size() == 2u, "both get an answer");
+    if (answers.size() == 2u) {
+      Check(answers[0] == ECommandAnswer::Applied, "the pause applied");
+      Check(answers[1] == ECommandAnswer::Refused, "a cheat is refused");
+    }
+    game.Beat();
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_RequestPause) == std::vector<int>{static_cast<int>(kServerSource)},
+      "the pause reaches the sim under the program's own source"
+    );
+    Check(game.merged.Count(ECmdStreamOp::CMDST_CreateUnit) == 0, "the cheat never reaches the sim");
+
+    // The player's game leaves: the program is told, and takes nothing more from it.
+    Check(!seat.Left(), "the game is there until it says it leaves");
+    seat.LeaveGame();
+    Check(seat.Left(), "then the program knows");
+    answers.clear();
+    Check(push(Command(ECmdStreamOp::CMDST_RequestPause)), "a late command still waits its turn");
+    drain();
+    Check(answers.size() == 1u && answers[0] == ECommandAnswer::Refused, "and is refused");
+    game.Beat();
+    Check(game.merged.Count(ECmdStreamOp::CMDST_RequestPause) == 1, "so its late pause never reaches the sim");
+    Check(
+      game.merged.Count(ECmdStreamOp::CMDST_CommandSourceTerminated) == 0,
+      "and nothing ends the source here: the program leaves the lockstep as a player does"
+    );
+  }
+
   void TheCarryPlanIsChecked()
   {
     const std::vector<std::int32_t> owners{10, 11, 12, 13};
@@ -1131,6 +1198,13 @@ TEST(
 )
 {
   AHostTakesACarriedPlayersCommands();
+}
+TEST(
+  Carried_Players,
+  ASimulatingPlayersOwnGameGivesItsOrders
+)
+{
+  ASimulatingPlayersOwnGameGivesItsOrders();
 }
 TEST(
   Carried_Players,

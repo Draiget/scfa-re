@@ -37,7 +37,7 @@ namespace moho
 
     /**
      * Added in our engine implementation (issue #285): what this client's
-     * engine supports, and any feature's own traffic. docs/PEER_FEATURES.md.
+     * engine supports, and any feature's own traffic. docs/modding/PEER_FEATURES.md.
      * Type 59 stays free.
      */
     CLIMSG_PeerFeatures = 58,

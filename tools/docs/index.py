@@ -3,9 +3,10 @@
 
     index.py render [--check]    docs/README.md, and each page's title filled into docs/index.json
 
-docs/index.json is kept by hand: the groups, and for each page its file, kind and one sentence about it. The title
-is the page's first heading. `--check` fails when a page of docs/ is in no group, a listed page is gone, or the
-written files are out of step.
+docs/ holds this one page and a folder for each subject. docs/index.json is kept by hand: the groups, each with its
+folder, and for each page its file, kind and one sentence about it. The title is the page's first heading. `--check`
+fails when a page lies directly in docs/, a page of a group's folder is not listed, a listed page is gone or lies
+outside its group's folder, or the written files are out of step.
 """
 
 from __future__ import annotations
@@ -30,7 +31,11 @@ KINDS = {
     "report": "measurements taken at a date",
     "plan": "work that is not finished",
 }
-INTRO = "The documentation of scfa-re, by subject. Each page is listed once with what it covers and its kind: %s."
+INTRO = (
+    "The documentation of scfa-re. Each subject has its folder, and each page is listed once below with its file, "
+    "what it covers and its kind: %s."
+)
+OWN_LIST = ("changelog", "reference", "rules")  # folders whose own README lists the pages a tool writes there
 AGENTS = (
     "## For agents and tools",
     "",
@@ -71,22 +76,32 @@ def title_of(path):
 
 
 def tracked_pages():
-    """The Markdown pages directly in docs/ that git tracks, without the index page itself."""
+    """The Markdown pages git tracks in docs/ and one folder below it, as paths from docs/, without the index."""
     listed = subprocess.run(
         ["git", "-C", ROOT, "ls-files", "docs/*.md"], capture_output=True, text=True, check=False
     ).stdout.split("\n")
-    names = [name[len("docs/") :] for name in listed if name.count("/") == 1]
-    if not names:  # no git: every page in the folder
-        names = [name for name in os.listdir(DOCS) if name.endswith(".md")]
+    names = [name[len("docs/") :] for name in listed if 1 <= name.count("/") <= 2]
+    if not names:  # no git: every page in the folder and its folders
+        for folder in ["", *sorted(name for name in os.listdir(DOCS) if os.path.isdir(os.path.join(DOCS, name)))]:
+            names += [
+                (folder + "/" if folder else "") + name
+                for name in os.listdir(os.path.join(DOCS, folder))
+                if name.endswith(".md")
+            ]
     return sorted(name for name in names if name != "README.md")
 
 
 def problems(data, pages, exists=os.path.exists):
     """What is wrong with the index: [text]."""
-    found, seen = [], set()
+    found, seen, folders = [], set(), set()
     for group in data["groups"]:
+        folder = group.get("folder")
+        if folder:
+            folders.add(folder)
         for page in group["pages"]:
             name = page["file"]
+            if folder and not (name.rstrip("/") == folder or name.startswith(folder + "/")):
+                found.append("%s is in the group of %s/ and lies outside it" % (name, folder))
             if name in seen:
                 found.append("%s is listed twice" % name)
             seen.add(name)
@@ -96,7 +111,14 @@ def problems(data, pages, exists=os.path.exists):
                 found.append("%s has kind %r; the kinds are %s" % (name, page.get("kind"), ", ".join(KINDS)))
             if not page.get("about", "").strip():
                 found.append("%s has no sentence about it" % name)
-    found += ["%s is in no group of docs/index.json" % name for name in pages if name not in seen]
+    for name in pages:
+        folder = name.split("/")[0] if "/" in name else ""
+        if not folder:
+            found.append("%s lies directly in docs/; a page belongs in its subject's folder" % name)
+        elif folder not in folders:
+            found.append("%s: docs/index.json has no group for the folder %s/" % (name, folder))
+        elif name not in seen and folder not in OWN_LIST:
+            found.append("%s is in no group of docs/index.json" % name)
     return found
 
 
@@ -113,7 +135,10 @@ def with_titles(data, title=title_of):
             }
             for page in group["pages"]
         ]
-        made["groups"].append({"title": group["title"], "about": group["about"], "pages": pages})
+        entry = {"title": group["title"]}
+        if group.get("folder"):
+            entry["folder"] = group["folder"]
+        made["groups"].append({**entry, "about": group["about"], "pages": pages})
     return made
 
 
@@ -124,6 +149,7 @@ def dump(data):
         lines += [
             "  {",
             '   "title": %s,' % json.dumps(group["title"], ensure_ascii=False),
+            *(['   "folder": %s,' % json.dumps(group["folder"])] if group.get("folder") else []),
             '   "about": %s,' % json.dumps(group["about"], ensure_ascii=False),
             '   "pages": [',
         ]
@@ -140,17 +166,34 @@ def cell(text):
 def render_page(data):
     kinds = ", ".join("*%s* (%s)" % item for item in KINDS.items())
     lines = [MADE, "", "# Documentation", "", INTRO % kinds, ""]
-    lines += ["- [%s](#%s): %s" % (g["title"], anchor(g["title"]), g["about"]) for g in data["groups"]]
-    lines += ["- [For agents and tools](#for-agents-and-tools): the same content as JSON.", ""]
+    lines += ["| Subject | Folder | What is in it |", "|---|---|---|"]
+    lines += [
+        "| [%s](#%s) | %s | %s |" % (g["title"], anchor(g["title"]), place(g), cell(g["about"])) for g in data["groups"]
+    ]
+    lines += ["", "[For agents and tools](#for-agents-and-tools): the same content as JSON.", ""]
     for group in data["groups"]:
-        lines += ["## " + group["title"], "", group["about"], "", "| Page | What it covers |", "|---|---|"]
+        where = "Folder: %s. " % place(group) if group.get("folder") else ""
+        lines += ["## " + group["title"], "", where + group["about"], "", "| Page | File | What it covers |"]
+        lines += ["|---|---|---|"]
         lines += [
-            "| [%s](%s) | %s <sub>%s</sub> |" % (cell(page["title"]), page["file"], cell(page["about"]), page["kind"])
+            "| [%s](%s) | `%s` | %s <sub>%s</sub> |"
+            % (cell(page["title"]), page["file"], file_name(page["file"]), cell(page["about"]), page["kind"])
             for page in group["pages"]
         ]
         lines.append("")
     lines += AGENTS
     return "\n".join(lines)
+
+
+def place(group):
+    """A group's folder as a link, or where its pages are when it has none."""
+    folder = group.get("folder")
+    return "[`%s/`](%s/)" % (folder, folder) if folder else "the repository's top folder"
+
+
+def file_name(path):
+    """A page's file as the reader finds it in the group's folder."""
+    return path if path.endswith("/") or path.startswith("../") else path.split("/")[-1]
 
 
 def anchor(heading):
