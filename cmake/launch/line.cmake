@@ -117,7 +117,7 @@ function(_scfa_refuse_option command option)
   scfa_refuse("${command}" "`${command}` has no ${option}${text}")
 endfunction()
 
-# A pull request in a line: 947, #947 or its page. A recorded game's number has eight digits.
+# A pull request in a line: 947, #947 (few shells hand that on) or its page. A recorded game's number has eight digits.
 set(SCFA_PULL_REQUEST "^(#?[1-9][0-9]?[0-9]?[0-9]?[0-9]?[0-9]?|https://github\\.com/[Dd]raiget/scfa-re/pull/[0-9]+)([/?#].*)?$")
 
 # Reads the packed words <...> of a line. Sets <out_command> to its command and <out_arguments> to the other words, then

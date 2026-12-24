@@ -126,7 +126,7 @@ That takes the newest `master`, puts the pull requests on top in this order, bui
 | a crash of one, in the debugger | `scfa debug debug with 947` |
 | to see first who wrote what, and whether it merges | `scfa play release with 947 949 --dry-run` |
 
-`with` may stand anywhere in the line, but not between an option of the game and its value, and all else means the same as without it. An option of the game whose own value is the word `with` goes behind a lone `--`. A pull request is its number, `#947` or the address of its page. The same line again fetches again: when nothing moved it starts at once, else only what changed is compiled. Another set takes the same folder.
+`with` may stand anywhere in the line, but not between an option of the game and its value, and all else means the same as without it. An option of the game whose own value is the word `with` goes behind a lone `--`. A pull request is its number or the address of its page. Type no `#` before the number: many shells take it and all behind it for a comment, a `--dry-run` too. The same line again fetches again: when nothing moved it starts at once, else only what changed is compiled. Another set takes the same folder.
 
 **The first time you run somebody's code** the line ends before anything is built. It shows each pull request with its author, title and commit, and the line to type if you trust the author. That names the author, once:
 

@@ -410,10 +410,11 @@ function(_scfa_changes_of_unfinished status changes half_made)
     scfa_unpack(file "${name}")
     set(is_theirs ON)
     if(half_made)
-      # git's own is the beginning of what the file has to be. Read as bytes, in hexadecimal digits.
+      # git's own is the beginning of what the file has to be, with the line ends that git writes here. Read as bytes, in
+      # hexadecimal digits.
       set(whole "$ENV{GIT_INDEX_FILE}-file")
       scfa_made("${whole}")
-      execute_process(COMMAND git cat-file blob "HEAD:${file}" WORKING_DIRECTORY "${SCFA_WITH_FOLDER}"
+      execute_process(COMMAND git cat-file --filters "HEAD:${file}" WORKING_DIRECTORY "${SCFA_WITH_FOLDER}"
         OUTPUT_FILE "${whole}" ERROR_QUIET)
       file(READ "${SCFA_WITH_FOLDER}/${file}" now HEX)
       file(READ "${whole}" whole_bytes HEX)

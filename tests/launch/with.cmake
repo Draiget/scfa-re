@@ -539,6 +539,12 @@ function(leave_half_written)
   file(WRITE "${TRIAL}/a" "of")
   mark_unfinished()
 endfunction()
+# The same with the line ends that git writes on Windows, one of them cut in the middle.
+function(leave_half_written_on_windows)
+  git(_ "${CHECKOUT}" config core.autocrlf true)
+  leave_half_written()
+  file(WRITE "${TRIAL}/b" "one\r\ntwo\r")
+endfunction()
 # git has noted nothing yet but where the folder is, and keeps it locked.
 function(leave_empty)
   leave_before(scfa-master)
@@ -566,8 +572,8 @@ function(leave_half_deleted)
   file(REMOVE_RECURSE "${TRIAL}/cmake")
 endfunction()
 
-foreach(state IN ITEMS "leave_before scfa-master" "leave_before scfa-made" leave_half_written leave_empty
-    leave_without_link leave_half_deleted)
+foreach(state IN ITEMS "leave_before scfa-master" "leave_before scfa-made" leave_half_written
+    leave_half_written_on_windows leave_empty leave_without_link leave_half_deleted)
   separate_arguments(call UNIX_COMMAND "${state}")
   list(POP_FRONT call name)
   cmake_language(CALL ${name} ${call})
@@ -584,6 +590,7 @@ foreach(state IN ITEMS "leave_before scfa-master" "leave_before scfa-made" leave
   string(REGEX MATCHALL "worktree [^\n]*" noted "${noted}")
   list(LENGTH noted count)
   same("git knows nothing of it" "${count} ${mark}" "1 ")
+  git(_ "${CHECKOUT}" config core.autocrlf false)
 endforeach()
 
 leave_only_the_note()
