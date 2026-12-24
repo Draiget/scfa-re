@@ -40,6 +40,7 @@
 
 #include "scfa/core/reflection/StaticInitPhase.h"
 #include "legacy/thread/Mutex.h"
+#include "platform/NanSign.h"
 
 namespace
 {
@@ -1830,7 +1831,7 @@ namespace moho
 
     fa::string value;
     SetValueCopy(&value);
-    return static_cast<float>(std::atof(value.c_str()));
+    return platform::NanFromPc(static_cast<float>(std::atof(value.c_str())));
   }
 
   /**

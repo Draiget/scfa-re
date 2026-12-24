@@ -36,11 +36,17 @@ namespace fa::counted
   namespace tallied
   {
 #define SCFA_X87_TALLIED(NAME)                                                                                         \
-  template <class... Args>                                                                                             \
-  auto NAME(const Args... args) noexcept                                                                               \
-  {                                                                                                                    \
+  inline constexpr auto NAME = [](const auto... args) noexcept {                                                       \
     ++modelCalls;                                                                                                      \
     return fa::x87::exact::NAME(args...);                                                                              \
+  };
+    /// For the models that store their results: `kOfEngine` as in x87/common/EngineNaN.h.
+#define SCFA_X87_TALLIED_STORE(NAME)                                                                                   \
+  template <bool kOfEngine, class... Args>                                                                             \
+  void NAME(const Args... args) noexcept                                                                               \
+  {                                                                                                                    \
+    ++modelCalls;                                                                                                      \
+    fa::x87::exact::NAME<kOfEngine>(args...);                                                                          \
   }
     SCFA_X87_TALLIED(
       Sinf
@@ -84,7 +90,7 @@ namespace fa::counted
     SCFA_X87_TALLIED(
       SinOfProductTimes
     )
-    SCFA_X87_TALLIED(
+    SCFA_X87_TALLIED_STORE(
       SlerpSphericalBlend
     )
     SCFA_X87_TALLIED(
@@ -114,16 +120,16 @@ namespace fa::counted
     SCFA_X87_TALLIED(
       SubtractBilinearHeight
     )
-    SCFA_X87_TALLIED(
+    SCFA_X87_TALLIED_STORE(
       ScaleVectorMaxLength
     )
-    SCFA_X87_TALLIED(
+    SCFA_X87_TALLIED_STORE(
       ScaleVectorToLength
     )
-    SCFA_X87_TALLIED(
+    SCFA_X87_TALLIED_STORE(
       ScaleVector
     )
-    SCFA_X87_TALLIED(
+    SCFA_X87_TALLIED_STORE(
       ScaleVectorToLengthOf
     )
     SCFA_X87_TALLIED(
@@ -133,6 +139,7 @@ namespace fa::counted
       VectorLengthZYX
     )
 #undef SCFA_X87_TALLIED
+#undef SCFA_X87_TALLIED_STORE
   } // namespace tallied
 } // namespace fa::counted
 

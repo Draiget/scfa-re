@@ -9,6 +9,7 @@
 // (cmake/ScfaCodegen.cmake), and the trigonometric functions go to the same C
 // library entry points as before.
 
+#include "platform/NanSign.h"
 #include <cfloat>
 #include <cmath>
 
@@ -51,7 +52,7 @@ namespace moho::math
     const float value
   ) noexcept
   {
-    return static_cast<float>(std::fabs(static_cast<double>(value)));
+    return static_cast<float>(platform::Abs(static_cast<double>(value)));
   }
 
   [[nodiscard]] constexpr float Sqr(

@@ -18,6 +18,7 @@
 #include "moho/render/camera/VTransform.h"
 #include "moho/math/GeomQueries.h"
 #include "moho/math/Segment3.h"
+#include "platform/NanSign.h"
 
 namespace
 {
@@ -247,7 +248,7 @@ namespace
     const moho::math::Vector3f crossNormalAndRhs = moho::math::Vector3f::Cross(bestAxis, lineAxisRhs);
     const float denominator =
       (lineAxisLhs.z * crossNormalAndRhs.z + lineAxisLhs.y * crossNormalAndRhs.y) + lineAxisLhs.x * crossNormalAndRhs.x;
-    if (std::fabs(denominator) < kAxisLengthSqEpsilon) {
+    if (platform::Abs(denominator) < kAxisLengthSqEpsilon) {
       return false;
     }
 

@@ -287,7 +287,7 @@ void lua_pushnumber(
 )
 {
   TObject* const top = state->top;
-  top->value.n = static_cast<float>(n);
+  top->value.n = platform::NanToPc(static_cast<float>(n));
   top->tt = LUA_TNUMBER;
   api_incr_top(state);
 }
@@ -715,7 +715,7 @@ lua_Number lua_tonumber(
     }
   }
 
-  return object->value.n;
+  return platform::NanFromPc(object->value.n);
 }
 
 /**

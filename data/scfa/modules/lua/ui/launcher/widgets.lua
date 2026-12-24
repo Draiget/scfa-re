@@ -1465,6 +1465,16 @@ function OpenModals()
     return count
 end
 
+--- Whether a dialog on `root` or a list (Dropdown) is open: a screen that is built again takes both along.
+function OpenOver(root)
+    for _, cover in OpenCovers() do
+        if not cover.panel or cover.root == root then
+            return true
+        end
+    end
+    return false
+end
+
 --- Closes the newest open dialog or list, through its cover's Close where it has one, and says whether there was one:
 --- what Esc does, and Back on a phone, before anything the screen under it makes of them (uimain.lua).
 function CloseNewest()
@@ -1529,6 +1539,7 @@ function Modal(root, width, height, opts)
         Theme.Brackets(panel, C.accent, true)
     end
     cover.panel = panel
+    cover.root = root
     cover.see = opts.see
     table.insert(covers, cover)
     import('/scfa/modules/lua/ui/launcher/anim.lua').DialogIn(cover, panel, root, opts.place)

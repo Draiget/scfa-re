@@ -50,6 +50,7 @@
 #include "moho/ui/EMauiKeyCodeTypeInfo.h"
 #include "moho/ui/UiRuntimeTypes.h"
 #include "moho/unit/core/UserUnit.h"
+#include "platform/NanSign.h"
 
 #include <array>
 #include <cstdlib>
@@ -941,9 +942,7 @@ namespace
   ) noexcept
   {
     static const moho::math::Vector3f kInvalidVec{
-      std::numeric_limits<float>::quiet_NaN(),
-      std::numeric_limits<float>::quiet_NaN(),
-      std::numeric_limits<float>::quiet_NaN()
+      platform::kPositiveNaN, platform::kPositiveNaN, platform::kPositiveNaN
     };
 
     if (ray.dir.y == 0.0f) {

@@ -253,7 +253,7 @@ namespace moho
   {
     Reset();
 
-    reader.ReadExact(mDomeOrigin);
+    mDomeOrigin = reader.ReadFloats<moho::math::Vector3f>();
     reader.ReadExact(mDomeShapeParams.x);
     reader.ReadExact(mDomeShapeParams.y);
     reader.ReadExact(mDomeShapeParams.z);
@@ -265,8 +265,8 @@ namespace moho
       mHeight = kDefaultDomeHeight;
     }
     reader.ReadExact(mHorizonSize);
-    reader.ReadExact(mHorizonColor);
-    reader.ReadExact(mSkyColor);
+    mHorizonColor = reader.ReadFloats<moho::math::Vector3f>();
+    mSkyColor = reader.ReadFloats<moho::math::Vector3f>();
     reader.ReadExact(mHorizonBlend);
 
     fa::string scratch;
@@ -323,15 +323,15 @@ namespace moho
     scfa::BinaryWriter& writer
   )
   {
-    writer.Write(&mDomeOrigin, sizeof(mDomeOrigin));
+    writer.WriteFloats(mDomeOrigin);
     writer.Write(mDomeShapeParams.x);
     writer.Write(mDomeShapeParams.y);
     writer.Write(mDomeShapeParams.z);
     writer.Write(mWidth);
     writer.Write(mHeight);
     writer.Write(mHorizonSize);
-    writer.Write(&mHorizonColor, sizeof(mHorizonColor));
-    writer.Write(&mSkyColor, sizeof(mSkyColor));
+    writer.WriteFloats(mHorizonColor);
+    writer.WriteFloats(mSkyColor);
     writer.Write(mHorizonBlend);
 
     writer.WriteString(mAtmosphereTexPath);

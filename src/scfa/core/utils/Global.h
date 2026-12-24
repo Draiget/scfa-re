@@ -5,6 +5,7 @@
 #define SCFA_ERROR(msg) scfa::HandleAssertFailure(msg, __LINE__, __FILE__);
 #define SCFA_ASSERT_UNREACHABLE(...) SCFA_ERROR("Entered the supposedly unreachable.");
 #include "scfa/core/utils/Unreachable.h" // SCFA_UNREACHABLE
+#include "platform/NanSign.h"
 #define SCFA_ASSERT(x)                                                                                                 \
   do {                                                                                                                 \
     if (!(x)) {                                                                                                        \
@@ -116,7 +117,7 @@ namespace scfa
    */
   static const float nInf = -pInf;
 
-  static const float NaN = std::numeric_limits<float>::quiet_NaN();
+  static const float NaN = platform::kPositiveNaN;
 } // namespace scfa
 
 static scfa::die_handler_t dieHandler;
