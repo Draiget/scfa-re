@@ -324,6 +324,9 @@ namespace scfa::remote::client
     // Own units' unit data as the views last gave it, and the pose each led unit was last shown with (its world
     // transform where the predictor put it): the next tick blends from there.
     std::unordered_map<std::uint32_t, moho::SSTIUnitVariableData> unitData;
+    // What the focus army knows of each (the word a unit update carries beside its data): a led unit's own update
+    // has to carry it too, or its panel says "Unknown Unit".
+    std::unordered_map<std::uint32_t, std::int32_t> unitRecon;
     std::unordered_map<std::uint32_t, std::shared_ptr<moho::CAniPose>> shownPose;
     // Each own unit's place as the data last gave it (`units` holds the led place the session was given).
     std::unordered_map<std::uint32_t, moho::math::Vector3f> dataPlace;
@@ -679,6 +682,7 @@ namespace scfa::remote::client
       }
       mOwnDelivered->units.clear();
       mOwnDelivered->unitData.clear();
+      mOwnDelivered->unitRecon.clear();
       mOwnDelivered->shownPose.clear();
       mOwnDelivered->walk.clear();
       mOwnDelivered->shots.clear();
@@ -735,6 +739,7 @@ namespace scfa::remote::client
       mPredict.Forget(id);
       mOwnDelivered->units.erase(id);
       mOwnDelivered->unitData.erase(id);
+      mOwnDelivered->unitRecon.erase(id);
       mOwnDelivered->shownPose.erase(id);
       mOwnDelivered->walk.erase(id);
       mOwnDelivered->dataPlace.erase(id);
@@ -825,6 +830,9 @@ namespace scfa::remote::client
     for (const moho::SUnitVariableUpdateEntry& entry : packet.mUnitUpdates) {
       if (mPredict.Knows(static_cast<std::uint32_t>(entry.mEntityId))) {
         mOwnDelivered->unitData.insert_or_assign(static_cast<std::uint32_t>(entry.mEntityId), entry.mVariableData);
+        mOwnDelivered->unitRecon.insert_or_assign(
+          static_cast<std::uint32_t>(entry.mEntityId), static_cast<std::int32_t>(entry.mReconFlags)
+        );
       }
     }
     for (moho::SEntityVariableUpdateEntry& entry : packet.mEntityUpdates) {
@@ -1061,6 +1069,9 @@ namespace scfa::remote::client
         moho::SUnitVariableUpdateEntry& entry = packet.mUnitUpdates.emplace_back();
         entry.mEntityId = static_cast<moho::EntId>(id);
         entry.mVariableData = data->second;
+        if (const auto recon = mOwnDelivered->unitRecon.find(id); recon != mOwnDelivered->unitRecon.end()) {
+          entry.mReconFlags = recon->second;
+        }
         target = &entry.mVariableData;
       }
       if (target != nullptr) {
@@ -2102,6 +2113,7 @@ namespace scfa::remote::client
       }
       mOwnDelivered->units.erase(id);
       mOwnDelivered->unitData.erase(id);
+      mOwnDelivered->unitRecon.erase(id);
       mOwnDelivered->shownPose.erase(id);
       mOwnDelivered->walk.erase(id);
       mOwnDelivered->dataPlace.erase(id);
