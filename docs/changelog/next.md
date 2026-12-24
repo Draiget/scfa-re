@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-25 · up to [`07b0821`](https://github.com/Draiget/scfa-re/commit/07b08212c0cd46521b0961a8f45f2b52c333d2da) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
+On master, in no release yet. Last change 2026-12-25 · up to [`019cb24`](https://github.com/Draiget/scfa-re/commit/019cb2457ba313087ee8040afe4e901c0f31eed9) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 145 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 83 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 201
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 145 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 83 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 202
 
 ## Speed
 
@@ -102,6 +102,7 @@ On master, in no release yet. Last change 2026-12-25 · up to [`07b0821`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A mod's script that passes a bad target position gets a script error instead of closing the game. [#953](https://github.com/Draiget/scfa-re/pull/953) <a href="https://github.com/Draiget/scfa-re/commit/b9c861b47" title="Commit b9c861b"><img src="badges/commit.svg" alt="commit b9c861b" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Rejoining a game or loading a multiplayer save no longer risks a desync from game scripts running in another order. [#969](https://github.com/Draiget/scfa-re/pull/969) <a href="https://github.com/Draiget/scfa-re/commit/94327add4" title="Commit 94327ad"><img src="badges/commit.svg" alt="commit 94327ad" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Apple silicon and ARM64 phones a game no longer reports a desync over a number without a value. [#1050](https://github.com/Draiget/scfa-re/pull/1050) <a href="https://github.com/Draiget/scfa-re/commit/2b6603364" title="Commit 2b66033"><img src="badges/commit.svg" alt="commit 2b66033" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The game no longer crashes when a unit explodes as soon as it is finished and kills the unit that was building it. <a href="https://github.com/Draiget/scfa-re/commit/43d206fda" title="Commit 43d206f"><img src="badges/commit.svg" alt="commit 43d206f" height="14" align="absmiddle"></a>
 
 ## Interface
 

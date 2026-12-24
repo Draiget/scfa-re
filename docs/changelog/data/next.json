@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "07b08212c0cd46521b0961a8f45f2b52c333d2da",
+  "commit": "019cb2457ba313087ee8040afe4e901c0f31eed9",
   "areas": [
     {
       "name": "Speed",
@@ -716,6 +716,13 @@
           ],
           "pulls": [
             1050
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game no longer crashes when a unit explodes as soon as it is finished and kills the unit that was building it.",
+          "commits": [
+            "43d206fda"
           ]
         }
       ]
