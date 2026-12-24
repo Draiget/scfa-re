@@ -670,7 +670,7 @@ namespace moho
         scfa::STR_PathTextToWide(sReplayPath.c_str()) + L"\" /init \"" + init.wstring() +
         L"\" /nobugreport /nosound /log \"" + (directory / "prepare.log").wstring() + L"\" --keyframe-every " +
         ascii(every) + L" --keyframe-first " + ascii(first) + L" --keyframe-dir \"" + directory.wstring() +
-        L"\" --keyframe-prepare" + (replay_KeyframeQuietDisk ? L" --keyframe-quiet" : L"") +
+        L"\" --keyframe-prepare --any-mod-version" + (replay_KeyframeQuietDisk ? L" --keyframe-quiet" : L"") +
         (noWorkers ? L" /simworkers 0" : L"");
 #endif
 
@@ -702,7 +702,9 @@ namespace moho
         first,
         "--keyframe-dir",
         directoryText,
-        "--keyframe-prepare"
+        "--keyframe-prepare",
+        // The viewer shows the replay with the mods it has, so its hidden process plays the same ones.
+        "--any-mod-version"
       };
       if (replay_KeyframeQuietDisk) {
         arguments.emplace_back("--keyframe-quiet");

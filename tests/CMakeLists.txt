@@ -222,6 +222,15 @@ set_target_properties(scfa_hidden_units_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME hidden_units COMMAND scfa_hidden_units_tests)
 set_tests_properties(hidden_units PROPERTIES LABELS "Render")
 
+# Added in our engine implementation: the circles of vision the fog of war leaves out (ren_FogCover). Header only.
+add_executable(scfa_vision_cover_tests EXCLUDE_FROM_ALL render/VisionCoverTests.cpp)
+target_include_directories(scfa_vision_cover_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_vision_cover_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_vision_cover_tests PRIVATE gtest_main)
+set_target_properties(scfa_vision_cover_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME vision_cover COMMAND scfa_vision_cover_tests)
+set_tests_properties(vision_cover PROPERTIES LABELS "Render")
+
 # Added in our engine implementation: the interface's bulk copy of retained quads (ui_BulkReplay) flushes where one
 # at a time would. Header only.
 add_executable(scfa_append_capped_tests EXCLUDE_FROM_ALL render/AppendCappedTests.cpp)
@@ -630,6 +639,13 @@ target_link_libraries(scfa_sim_probe_curve_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_sim_probe_curve_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME sim_probe_curve COMMAND scfa_sim_probe_curve_tests)
 set_tests_properties(sim_probe_curve PROPERTIES LABELS "Sim")
+
+# Added in our engine implementation: headless plays a replay only with the mod versions it was recorded with.
+add_executable(scfa_replay_mod_check_tests EXCLUDE_FROM_ALL sim/ReplayModCheckTests.cpp ${CMAKE_SOURCE_DIR}/src/headless/ReplayModCheck.cpp)
+target_link_libraries(scfa_replay_mod_check_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_replay_mod_check_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME replay_mod_check COMMAND scfa_replay_mod_check_tests)
+set_tests_properties(replay_mod_check PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: a packed keyframe is there only when it is whole and within its limits.
 add_executable(scfa_keyframe_file_tests EXCLUDE_FROM_ALL sim/KeyframeFileTests.cpp
@@ -1201,6 +1217,25 @@ target_link_libraries(scfa_shell_mouse_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_shell_mouse_tests PROPERTIES FOLDER "Tests/Shell")
 add_test(NAME shell_mouse COMMAND scfa_shell_mouse_tests)
 set_tests_properties(shell_mouse PROPERTIES LABELS "Shell")
+
+# Which window sizes a profile may hold (src/moho/app/WindowSize.h). Header-only.
+add_executable(scfa_display_rule_tests EXCLUDE_FROM_ALL app/WindowSizeTests.cpp)
+target_include_directories(scfa_display_rule_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_display_rule_tests PRIVATE gtest_main)
+set_target_properties(scfa_display_rule_tests PROPERTIES FOLDER "Tests/Shell")
+add_test(NAME display_rules COMMAND scfa_display_rule_tests)
+set_tests_properties(display_rules PROPERTIES LABELS "Shell")
+
+# Full screen in a display mode of its own, with the game's real windows on a desktop of their own that is never shown
+# and with a stand-in for the display: no test changes the monitor's mode. Windows only: the desktop and the calls it
+# replaces are Windows'.
+if(SCFA_PLATFORM_WINDOWS)
+  add_executable(scfa_fullscreen_window_tests EXCLUDE_FROM_ALL shell/FullscreenWindowTests.cpp)
+  target_link_libraries(scfa_fullscreen_window_tests PRIVATE scfa_engine gtest_main)
+  set_target_properties(scfa_fullscreen_window_tests PROPERTIES FOLDER "Tests/Shell")
+  add_test(NAME fullscreen_window COMMAND scfa_fullscreen_window_tests)
+  set_tests_properties(fullscreen_window PROPERTIES LABELS "Shell")
+endif()
 
 # The mouse buttons each queued SDL event carries (src/platform/sdl/MouseButtonState.h): header-only, no window.
 add_executable(scfa_mouse_button_state_tests EXCLUDE_FROM_ALL shell/MouseButtonStateTests.cpp)

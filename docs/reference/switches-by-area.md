@@ -2,11 +2,11 @@
 
 # Switches by area
 
-A switch is a setting of the engine that has no row in the Options window, or that an option sets for you: a console variable (typed in the game's console as `name value`, or given at start as `/con name=value`), a start-up flag (`/name` on the command line), an environment variable or a build option. [SWITCHES.md](SWITCHES.md) explains them in full; these pages list the same 866 rows by area, one sentence each.
+A switch is a setting of the engine that has no row in the Options window, or that an option sets for you: a console variable (typed in the game's console as `name value`, or given at start as `/con name=value`), a start-up flag (`/name` on the command line), an environment variable or a build option. [SWITCHES.md](SWITCHES.md) explains them in full; these pages list the same 869 rows by area, one sentence each.
 
 | Area | Switches | What is in it |
 |---|---:|---|
-| [Graphics](switches-graphics.md) | 277 | ambient occlusion, interface drawing, light, hdr and colour, particles and effects, renderer and graphics card, shadows, sharpness and frame rate, sky, fog and weather, terrain and props, water |
+| [Graphics](switches-graphics.md) | 279 | ambient occlusion, interface drawing, light, hdr and colour, particles and effects, renderer and graphics card, shadows, sharpness and frame rate, sky, fog and weather, terrain and props, water |
 | [Simulation](switches-simulation.md) | 196 | `path_AssistSpread`, `path_FlowField`, `path_FlowFieldMinGroup`, `path_FlowFieldMode` ... |
 | [Network](switches-network.md) | 100 | `/desyncdump`, `/desynctestbeat`, `/gpgnetfeatures`, `/loadsavepress` ... |
 | [Server](switches-server.md) | 18 | `/connectserver host:port`, `/fallbackserver address:port`, `/gpgnet 127.0.0.1:port`, `/loopback` ... |
@@ -18,7 +18,7 @@ A switch is a setting of the engine that has no row in the Options window, or th
 | [Replays and saves](switches-replays-and-saves.md) | 5 | `replay_KeyframeEvery`, `replay_KeyframeMaxMB`, `replay_KeyframeQuietDisk`, `replay_PrepareKeyframes` ... |
 | [Diagnostics](switches-diagnostics.md) | 8 | `dbg_RulesTraceAlways`, `log_Background`, `sys_FastCores`, `sys_ThreadPlacement` ... |
 | [Start-up flags and other switches](switches-start-up-flags-and-other-switches.md) | 9 | `/borderless`, `/monitor <n>`, `/movies`, `/noparticlelowres` ... |
-| [Headless program](switches-headless-program.md) | 70 | `--blueprint-order file`, `--bone-stats file`, `--bot-obs file`, `--changeset-check` ... |
+| [Headless program](switches-headless-program.md) | 71 | `--any-mod-version`, `--blueprint-order file`, `--bone-stats file`, `--bot-obs file` ... |
 | [Server program](switches-server-program.md) | 49 | `--allow-sim-mods`, `--away-pause-seconds <n>`, `--checksum-events`, `--checksum-period <beats>` ... |
 
 Data: [data/switches.json](data/switches.json) holds every row whole (names, kind, area, default, how to set it at start, when a change applies, the text). Tool: `python tools/docs/switches.py render` after changing SWITCHES.md; `python tools/docs/switches.py check` compares the rows with the console variables the source declares.

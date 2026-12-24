@@ -3,8 +3,9 @@
 #pragma once
 
 // HLSL for ShieldRipples: each dome with a wave on it is drawn once more as a ball of light, added to the frame. A wave
-// is a short train of rings that runs along the surface from where it started; the heights of all waves at a pixel are
-// added before anything is lit, so crests on crests are brighter and a crest on a trough is dark, as on water.
+// is one ring that runs along the surface from where it started, with a trough behind it that gives no light; the
+// heights of all waves at a pixel are added before anything is lit, so rings that cross are brighter there and a ring
+// in another's trough is dark, as on water.
 
 namespace moho
 {
@@ -26,7 +27,7 @@ struct Dome
 struct Wave
 {
     float4 from;  // where it starts, a direction from the dome's middle; then its age in seconds
-    float4 shape; // strength, speed along the surface, the distance from crest to crest, seconds it lasts
+    float4 shape; // strength, speed along the surface, its length (the ring and the trough behind it), seconds it lasts
 };
 
 StructuredBuffer<Dome> Domes : register(t0);
@@ -64,15 +65,14 @@ RippleVertex RippleVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
 float WaveHeight(Wave wave, float along, float angle)
 {
     const float behind = wave.from.w * wave.shape.y - along; // how far the front is past this point
-    const float crests = wave.shape.z;
-    // rings behind the front, each lower than the one before; the first is a crest
-    const float train = sin(6.2831853 * behind / crests) * exp(-max(behind, 0.0) / (1.5 * crests)) *
-        saturate(behind / (0.2 * crests));
+    // one ring: its crest takes the first half of the wave's length, a trough half as deep the rest; flat beyond both
+    const float through = saturate(behind / wave.shape.z);
+    const float ring = sin(6.2831853 * through) * (through < 0.5 ? 1.0 : 0.5);
     // a ring thins as it widens and gathers again on the far side of the ball
     const float gathered = 0.55 + 0.45 / sqrt(max(sin(angle), 0.12));
     const float left = wave.shape.w - wave.from.w;
     const float fade = exp(-1.4 * wave.from.w / wave.shape.w) * saturate(left / (0.25 * wave.shape.w));
-    return wave.shape.x * train * gathered * fade;
+    return wave.shape.x * ring * gathered * fade;
 }
 
 float4 RipplePS(RippleVertex input) : SV_Target
