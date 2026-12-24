@@ -68,7 +68,7 @@ namespace moho
     , mOrientation(moho::math::Quaternionf::Identity())
     , mThumbnailColor(0xFFFFFFFFu)
   {
-    mNeedsFrameUpdate = true;
+    SetNeedsFrameUpdate(true);
   }
 
   /**

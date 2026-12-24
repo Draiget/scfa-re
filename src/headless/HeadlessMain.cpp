@@ -278,7 +278,15 @@ namespace
       "(serial views): per beat and unit, an army's command queues as\n                            its client holds "
       "them: with --focus <army> lockstep's, unfocused with\n                            --command-dump-army <army> "
       "its server-mode client's; two runs compare line for line\n  --view-dump <file>       with --view-bench: what "
-      "each player's client holds every 2000 beats, to compare two runs\n  --parallel-views          with "
+      "each player's client holds every 2000 beats, to compare two runs\n"
+      "  --view-dump-every <n> [--view-dump-until <beat>]  with --view-dump: every n beats instead, up to a beat,\n"
+      "                            each record also as its client holds it, and each frame's created and\n"
+      "                            changed records with their field masks\n"
+      "  --view-bytes <file>      with --view-bench: each lane's size and a hash of its bytes, per beat and view\n"
+      "                            (CSV), to compare two machines' runs of one replay (issue #718)\n"
+      "  --view-lane-text <beat>  with --view-bytes: the effects and pose lanes as text for 100 beats from this\n"
+      "                            one, to <file>.lanes.txt (serial views)\n"
+      "  --parallel-views          with "
       "--view-frames or --view-bench: the views are built on the sim's workers\n  --cpus <list>             run on "
       "these CPUs only, for example 8-15 or 0,2,4,6; a CPU set from taskset or a\n                            "
       "container counts too, and FAF's init scripts cannot change it\n  --sync-policy <file>      with --lua-routing: "
@@ -308,8 +316,19 @@ namespace
       "                            --live-carried-orders <schedule>: the orders of the players the match's\n"
       "                            MatchCarried table gives this one to carry; --live-quit-beat <n>: end at\n"
       "                            once at this beat, as a crash; --live-eject-seconds <s>: eject a player\n"
-      "                            whose link has been down this long; --live-carried-leave <uid> <beat>:\n"
-      "                            that carried player leaves the game at that beat (issue #719)\n"
+      "                            whose link has been down this long or who has held the game up this\n"
+      "                            long; --live-carried-leave <uid> <beat>:\n"
+      "                            that carried player leaves the game at that beat (issue #719);\n"
+      "                            --live-host-listen <ip:port>: serve the match's carried players there, as\n"
+      "                            a game server serves its players (scfa_server_probe plays one; their\n"
+      "                            tokens are the match's MatchTokens; --view-pipeline: its threads;\n"
+      "                            --live-host-digests <csv>: each view message's beat, army, size and hash,\n"
+      "                            to compare two hosts of one game; --live-host-beat-clock: the views carry\n"
+      "                            the beat's time, not this host's clock) (issue #720); --live-host-alter-beat <n>:\n"
+      "                            from that beat this host's views carry altered values (issue #721);\n"
+      "                            --live-carried-gone-seconds <s>: a carried player with no link to the\n"
+      "                            simulating player that serves it for that long has its command source\n"
+      "                            ended (default 30, 0: never)\n"
       "  --checksum-period <n>     sim_ChecksumPeriod for this run (default: "
       "the game's, 50)\n  --lead <n>                beats the sim may run ahead (sim_ReplayLead, default 10)\n  --pace "
       "<ms>               one beat per this many ms, as a live game plays (100 is speed 0); time a late\n              "
@@ -402,9 +421,16 @@ int HEADLESS_Main(
     (void)ReadOption("--record", options.live.recordPath);
     (void)ReadOption("--live-carried-orders", options.live.carriedOrdersPath);
     (void)ReadIntOption("--live-quit-beat", options.live.quitBeat, bad);
+    (void)ReadIntOption("--live-host-alter-beat", options.live.hostAlterBeat, bad);
+    (void)ReadOption("--live-host-listen", options.live.hostListen);
+    (void)ReadOption("--live-host-digests", options.live.hostDigests);
+    options.live.hostBeatClock = moho::CFG_GetArgOption("--live-host-beat-clock", 0, nullptr);
     if (fa::vector<fa::string> leave; moho::CFG_GetArgOption("--live-carried-leave", 2, &leave) && leave.size() == 2) {
       options.live.carriedLeaveUid = std::atoi(leave[0].c_str());
       options.live.carriedLeaveBeat = std::atoi(leave[1].c_str());
+    }
+    if (std::string seconds; ReadOption("--live-carried-gone-seconds", seconds)) {
+      options.live.carriedGoneSeconds = std::atof(seconds.c_str());
     }
     if (std::string seconds; ReadOption("--live-eject-seconds", seconds)) {
       options.live.ejectSeconds = std::atof(seconds.c_str());
@@ -547,6 +573,10 @@ int HEADLESS_Main(
     options.statsEvery = std::atoi(statsEvery.c_str());
   }
   (void)ReadOption("--view-dump", options.viewDumpPath);
+  (void)ReadOption("--view-bytes", options.viewBytesPath);
+  (void)ReadIntOption("--view-lane-text", options.viewLaneTextBeat, bad);
+  (void)ReadIntOption("--view-dump-every", options.viewDumpEvery, bad);
+  (void)ReadIntOption("--view-dump-until", options.viewDumpUntil, bad);
   if (ReadIntOption("--view-pipeline", options.viewPipelineThreads, bad) && options.viewPipelineThreads < 0) {
     bad = true;
   }

@@ -157,7 +157,7 @@ void moho::CMauiMovie::Frame(
 
   CScriptObject* const scriptObject = this;
   if (!mIsPlaying) {
-    mNeedsFrameUpdate = false;
+    SetNeedsFrameUpdate(false);
     (void)scriptObject->RunScript("OnFinished");
     return;
   }
@@ -165,7 +165,7 @@ void moho::CMauiMovie::Frame(
   scriptObject->RunScriptNum("OnFrame", deltaSeconds);
 
   if (mIsStopped) {
-    mNeedsFrameUpdate = false;
+    SetNeedsFrameUpdate(false);
     (void)scriptObject->RunScript("OnStopped");
     return;
   }
@@ -180,7 +180,7 @@ void moho::CMauiMovie::Frame(
       moviePlayback->StartMoviePlaybackFromName();
     } else {
       mIsPlaying = false;
-      mNeedsFrameUpdate = false;
+      SetNeedsFrameUpdate(false);
       (void)scriptObject->RunScript("OnFinished");
     }
     return;
@@ -304,7 +304,7 @@ void moho::CMauiMovie::Play()
   moho::CMovie* const moviePlayback = mMovie;
 
   mIsPlaying = false;
-  mNeedsFrameUpdate = true;
+  SetNeedsFrameUpdate(true);
   if (moviePlayback != nullptr) {
     moviePlayback->PlayMovie();
     mIsPlaying = true;
