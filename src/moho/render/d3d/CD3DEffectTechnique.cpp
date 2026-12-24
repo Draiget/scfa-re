@@ -55,6 +55,8 @@
 #include "moho/terrain/TerrainDecalEarlyOut.h"
 #include "moho/terrain/TerrainTessellation.h"
 #include "moho/terrain/TerrainDecalPatch.h"
+#include "moho/terrain/TerrainStrataPatch.h"
+#include "moho/terrain/TerrainStrataSkip.h"
 #include "moho/terrain/water/TerrainWaterLevelPatch.h"
 #include "moho/terrain/water/TerrainWaterLevels.h"
 #include "moho/terrain/water/WaterEffectPatch.h"
@@ -1343,18 +1345,56 @@ technique EditorMeshFill
       // Added in our engine implementation (ren_DecalEarlyOut, TerrainDecalPatch.h): the albedo decal shaders stop
       // before their lighting in the 2 x 2 blocks they leave as they are. First in the terrain chain, on the shipped
       // text; the patches after it find their anchors as before. Direct3D 12 and Vulkan (shader model 6 derivatives).
+      // With it, on the same two (ren_TerrainStrataSkip, TerrainStrataPatch.h): the ground's shaders read only the
+      // layers that show.
       if (std::strcmp(effectBaseName.c_str(), "terrain") == 0) {
-        terrain::SetDecalEarlyOutBuilt(terrain::DecalEarlyOutWanted());
+        const bool decalsWanted = terrain::DecalEarlyOutWanted();
+        const int strataWanted = terrain::StrataSkipWanted();
+        terrain::SetDecalEarlyOutBuilt(decalsWanted);
+        terrain::SetStrataSkipBuilt(strataWanted);
         TERRAIN_SetTessellationBuilt(ren_TerrainTessellation);
         if (
           deviceContext != nullptr &&
           (deviceContext->mDeviceType == scfa::gal::DeviceApi::Direct3D12 ||
            deviceContext->mDeviceType == scfa::gal::DeviceApi::Vulkan) &&
-          effectByteCount > 0U && !water::TerrainWaterLevelsAdditionsDisabled() && terrain::DecalEarlyOutWanted()
+          effectByteCount > 0U && !water::TerrainWaterLevelsAdditionsDisabled() && (decalsWanted || strataWanted != 0)
         ) {
           std::string text(effectSourceBuffer.GetPtr(0U, 0U), effectByteCount);
-          const terrain::TerrainDecalPatchResult patch = terrain::PatchTerrainDecalEarlyOut(text);
-          if (patch.patched) {
+          bool changed = false;
+          if (decalsWanted) {
+            const terrain::TerrainDecalPatchResult patch = terrain::PatchTerrainDecalEarlyOut(text);
+            if (patch.patched) {
+              changed = true;
+              terrainLevelVariant += ".decalq1";
+              scfa::Logf(
+                "Decals: %s patched, %d albedo decal shaders skip the blocks they leave as they are%s%s",
+                effectBaseName.c_str(),
+                patch.sites,
+                patch.error.empty() ? "" : "; skipped: ",
+                patch.error.c_str()
+              );
+            } else {
+              scfa::Warnf("Decals: %s not patched with the early-out: %s", effectBaseName.c_str(), patch.error.c_str());
+            }
+          }
+          if (strataWanted != 0) {
+            const bool check = strataWanted == 2;
+            const terrain::TerrainStrataPatchResult patch = terrain::PatchTerrainStrataSkip(text, check);
+            if (patch.patched) {
+              changed = true;
+              terrainLevelVariant += check ? ".strata1c" : ".strata1";
+              scfa::Logf(
+                "Terrain layers: %s patched, %d shaders read %d layer values only where their masks show them%s",
+                effectBaseName.c_str(),
+                patch.shaders,
+                patch.reads,
+                check ? " (check: a skipped layer glares)" : ""
+              );
+            } else {
+              scfa::Warnf("Terrain layers: %s not patched: %s", effectBaseName.c_str(), patch.error.c_str());
+            }
+          }
+          if (changed) {
             effectSourceBuffer = scfa::CopyMemBuffer(text.data(), text.size());
             effectByteCount = text.size();
             mergedBuffer = scfa::AllocMemBuffer(compatByteCount + effectByteCount);
@@ -1362,16 +1402,6 @@ technique EditorMeshFill
               std::copy_n(compatStateBuffer.GetPtr(0U, 0U), compatByteCount, mergedBuffer.GetPtr(0U, 0U));
             }
             std::copy_n(text.data(), text.size(), mergedBuffer.GetPtr(compatByteCount, 0U));
-            terrainLevelVariant += ".decalq1";
-            scfa::Logf(
-              "Decals: %s patched, %d albedo decal shaders skip the blocks they leave as they are%s%s",
-              effectBaseName.c_str(),
-              patch.sites,
-              patch.error.empty() ? "" : "; skipped: ",
-              patch.error.c_str()
-            );
-          } else {
-            scfa::Warnf("Decals: %s not patched with the early-out: %s", effectBaseName.c_str(), patch.error.c_str());
           }
         }
       }

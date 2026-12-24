@@ -2,7 +2,7 @@
 
 # Switches: graphics
 
-291 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
+292 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
 
 ## Water (27)
 
@@ -165,7 +165,7 @@
 | `ren_WeatherRampSeconds` | `ren_Weather`: seconds of wall-clock time for the ground to become fully wet or snowed over<br><sub>Default: 60 · At start: `/con` · Applies: live</sub> |
 | `ren_WeatherSnowDebug` | `ren_Weather` snow: 1 shows the ground's normal the snow pass reads, as colour<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 
-## Terrain and props (24)
+## Terrain and props (25)
 
 | Switch | What it does |
 |---|---|
@@ -189,6 +189,7 @@
 | `ren_TerrainNearDetail` | How fine the ground's mesh is near the camera, as a factor on the error a terrain cell may show before it is split (0.1 to 8): 2 splits cells at half the error, down to one vertex per height sample at most<br><sub>Default: 1 · At start: `/con` · Applies: live (the ground's mesh is made again)</sub> |
 | `ren_TerrainShadowBakeMs` | Shortest time between two bakes of the terrain shadows for changed heights, ms<br><sub>Default: 500 · At start: `/con` · Applies: live</sub> |
 | `ren_TerrainShadows` | Off by default (it was 0.45: the baked march darkened hills in smears the player found odd; contact shadows `ren_AoContact` and the occlusion kernels are unchanged)<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
+| `ren_TerrainStrataSkip` | Direct3D 12 and Vulkan: the ground's normal and colour shaders read a texture layer only in the 2 x 2 pixel blocks where the map's masks show it<br><sub>Default: 1 · At start: `/con` · Applies: live (rebuilds terrain.fx)</sub> |
 | `ren_TerrainTessellation` | Direct3D 12 and Vulkan: near the camera the terrain's triangles are split on the GPU (hull and domain shaders) and the new points are sunk where the ground texture is darker than its own blurred surroundings, so ...<br><sub>Default: 0 · At start: `/con`, Options (Ground depth, on in Ultra) · Applies: live (turned on for the first time, the terrain effect is built again)</sub> |
 | `ren_TerrainWaterLevels` | A map with water bodies: the terrain's tint under the water is computed per pixel from the level and abyss of each block's water (smooth, exact at the shore)<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_WreckGlow` | Pools of melted metal run down a fresh wreck's hull and cool from orange to dark in about nine seconds of game time<br><sub>Default: 0 · At start: `/con`, and Options > Video > Glowing wrecks (on in the Ultra preset) · Applies: live</sub> |

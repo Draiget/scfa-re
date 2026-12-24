@@ -985,6 +985,26 @@ target_link_libraries(scfa_terrain_decal_tests PRIVATE gtest_main)
 
 add_test(NAME terrain_decal_patch COMMAND scfa_terrain_decal_tests)
 
+# Patch of terrain.fx that reads only the ground's layers that show (src/moho/terrain/TerrainStrataPatch,
+# ren_TerrainStrataSkip): pure text in, text out. With SCFA_STOCK_FX_DIR set it patches FAF's stock terrain.fx and checks
+# that the patches after it in the chain still apply.
+#
+#   cmake --build --preset clang-x64-release --target scfa_terrain_strata_tests
+add_executable(scfa_terrain_strata_tests EXCLUDE_FROM_ALL terrain/TerrainStrataPatchTests.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/terrain/TerrainStrataPatch.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/terrain/TerrainDecalPatch.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/lighting/ModernLightingPatch.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/lights/LightTexture.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/shadow/ShadowEffectPatch.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/lights/LightEffectPatch.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/TerrainWaterLevelPatch.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/WaterEffectPatch.cpp)
+target_include_directories(scfa_terrain_strata_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_terrain_strata_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_terrain_strata_tests PRIVATE gtest_main)
+
+add_test(NAME terrain_strata_patch COMMAND scfa_terrain_strata_tests)
+
 # Ambient occlusion (src/scfa/gal/backends/common/AmbientOcclusion.h): the arithmetic, and the shaders run on a software Direct3D 11 device (WARP).
 #
 #   cmake --build --preset clang-x64-release --target scfa_ao_tests
