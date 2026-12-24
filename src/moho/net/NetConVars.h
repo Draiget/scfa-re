@@ -90,6 +90,7 @@ namespace moho
   extern int32_t net_DuplicateLossySeconds;
   extern int32_t net_LateConnectGuard;
   extern int32_t net_ServerReconnect;
+  extern int32_t net_ServerFallbackSeconds;
   extern int32_t net_ServerLinkThread;
   extern int32_t net_ServerLinkCongestion;
   extern int32_t net_ServerLinkTimeoutFromAck;

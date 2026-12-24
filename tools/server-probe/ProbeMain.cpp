@@ -2057,7 +2057,7 @@ int main(
       );
       std::swap(server, otherHost);
       otherLink.reset(); // its seat there is this link's from now on
-      link.MoveTo(server);
+      link.MoveTo(server, nowUs);
       hostMovedAtUs = nowUs;
       ++hostMoves;
       // What it holds goes on only while the other host agreed with it: views that differ from the other host's

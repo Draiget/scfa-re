@@ -43,6 +43,11 @@ namespace moho
 // every record they'd hold, against nothing, and its army and grid lanes are whole too (plan WP14.1). The
 // Lua lane can't be: what the UI built from earlier beats' `Sync` needs the client's resync (WP6.8).
 
+namespace LuaPlus
+{
+  class LuaObject;
+}
+
 namespace scfa::server
 {
   class CServerNet;
@@ -51,6 +56,12 @@ namespace scfa::server
   /** The `GameInfo` message for a player (remote/net/GameLinks.h). */
   [[nodiscard]] std::vector<std::uint8_t>
   MakeGameInfo(float mapSizeX, float mapSizeZ, std::int32_t army, std::uint32_t source, bool fogOfWar);
+
+  /**
+   * Plan WPR.55: the `LaunchInfo` message, the match's configuration in the lobby's Lua byte form: a player's game
+   * makes its session from it. Empty when it can't be written or is too large for one message's 16-bit size.
+   */
+  [[nodiscard]] std::vector<std::uint8_t> MakeLaunchInfo(LuaPlus::LuaObject& config);
 
   /**
    * Plan WP15.4 (#200): the pauses each player has been granted, by command source: the match's `Timeouts`, plus what

@@ -13,6 +13,7 @@
 #include <utility>
 #include <vector>
 
+#include "lua/LuaObject.h"
 #include "scfa/core/utils/Logging.h"
 #include "moho/ai/CAiNavigatorLand.h"
 #include "moho/ai/CAiPathNavigator.h"
@@ -23,6 +24,9 @@
 #include "moho/sim/Sim.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/entity/EntityDb.h"
+#include "moho/net/CMessage.h"
+#include "moho/net/CMessageStream.h"
+#include "moho/net/MatchLobbyMsg.h"
 #include "moho/sim/CArmyImpl.h"
 #include "moho/unit/core/Unit.h"
 #include "remote/FrameBuilder.h"
@@ -73,6 +77,29 @@ namespace scfa::server
     out += sizeof(source);
     *out = fogOfWar ? 1u : 0u;
     return message;
+  }
+
+  std::vector<std::uint8_t> MakeLaunchInfo(
+    LuaPlus::LuaObject& config
+  )
+  {
+    moho::CMessage message(moho::EMatchLobbyMsg::LOBMSG_DirectScriptData);
+    bool written = false;
+    {
+      moho::CMessageStream stream(message, moho::CMessageStream::Access::kReadWrite);
+      written = config.ToByteStream(stream);
+    }
+    constexpr std::size_t kHeaderBytes = 3u; // type, 16-bit size
+    const std::size_t size = message.mBuff.Size();
+    if (!written || size <= kHeaderBytes || size > 0xFFFFu) {
+      return {};
+    }
+    const auto* const bytes = reinterpret_cast<const std::uint8_t*>(message.mBuff.start_);
+    std::vector<std::uint8_t> out;
+    out.reserve(1u + size - kHeaderBytes);
+    out.push_back(static_cast<std::uint8_t>(remote::net::ESeatMessage::LaunchInfo));
+    out.insert(out.end(), bytes + kHeaderBytes, bytes + size);
+    return out;
   }
 
   CServerViews::CServerViews(
