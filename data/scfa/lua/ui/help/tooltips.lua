@@ -42,6 +42,10 @@ do
             title = "Allied Intel Range Rings",
             description = "Controls whether allied Radar, Sonar, Omni, and Counter-Intel rings are merged into range overlays (Off, Buildings only, or All units).",
         },
+        options_reclaim_prop_zoom = {
+            title = "Reclaim Prop Selection Zoom",
+            description = "Camera zoom threshold below which props (trees, rocks, wrecks) can be picked for reclaim. Default: 150.",
+        },
     }
     -- Added in our engine implementation: an entry added here shows the option's title and help from
     -- launcher/optionhelp.lua in the player's language where that has them, read when the tooltip is shown; its own

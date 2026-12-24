@@ -2636,8 +2636,9 @@ void moho::CUIWorldView::UpdateSelection(
       UserEntity* nearest = nullptr;
       scfa::fastvector<UserEntity*> collected;
       auto* const spatialDb = mWldSession->GetEntitySpatialDbStorage();
-      const EEntityType volumeEntityMask =
-        (cameraZoom <= 150.0f) ? static_cast<EEntityType>(ENTITYTYPE_Unit | ENTITYTYPE_Prop) : ENTITYTYPE_Unit;
+      const EEntityType volumeEntityMask = (cameraZoom <= moho::ui_ReclaimPropZoom)
+        ? static_cast<EEntityType>(ENTITYTYPE_Unit | ENTITYTYPE_Prop)
+        : ENTITYTYPE_Unit;
       (void)spatialDb->CollectInVolume(collected, volumeEntityMask, &selectionSolid);
 
       float bestDistSq = std::numeric_limits<float>::max();

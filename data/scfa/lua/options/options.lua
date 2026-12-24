@@ -499,6 +499,27 @@ do
                 "On: an order done first goes to the front and the units keep the orders that were before it. " ..
                 "Off: those units drop the orders that were before it.", 1))
         end
+        if Supported('ui_ReclaimPropZoom') and not HasOptionKey(gameplay.items, 'reclaim_prop_zoom') then
+            table.insert(entries, {
+                title = "Reclaim Prop Selection Zoom",
+                key = 'reclaim_prop_zoom',
+                type = 'slider',
+                default = 150,
+                tip = "Camera zoom threshold below which props (trees, rocks, wrecks) can be picked for reclaim. Default: 150.",
+                set = function(key, value, startup)
+                    value = tonumber(value) or 150
+                    if value < 10 or value > 1000 then
+                        value = 150
+                    end
+                    ConExecute("ui_ReclaimPropZoom " .. tostring(value))
+                end,
+                custom = {
+                    min = 10,
+                    max = 1000,
+                    inc = 10,
+                },
+            })
+        end
 
         local position = table.getn(gameplay.items) + 1
         for index, item in ipairs(gameplay.items) do
