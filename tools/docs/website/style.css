@@ -251,6 +251,7 @@ pre:hover .copy { opacity: 1; }
 .function .fn { font-weight: 700; color: var(--text); } .function .cl { color: var(--call); font-weight: 600; }
 .ty { color: var(--type); } .an { color: var(--name); } .op { color: var(--soft); }
 .ty, .an { font-family: var(--mono); font-size: 0.92em; }
+.av { white-space: nowrap; }
 .tools { display: flex; gap: 12px; white-space: nowrap; font-size: 12.5px; padding-top: 4px; }
 .function .inside { padding: 4px 18px 14px; }
 .function .inside > .chips { margin: 10px 0 0; }
