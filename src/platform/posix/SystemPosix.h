@@ -112,8 +112,11 @@ namespace platform::posix
    * late beat may hold the other up, and only a thread nobody waits for stays below both.
    *
    * platform::LoaderLift raises a loader while a frame waits for it. A normal Linux user could not take a lowered nice
-   * value back for that. So a loader keeps its full share of the processor there and only never takes it from a running
-   * thread, which is what SCHED_BATCH says.
+   * value back for that, so a loader keeps its nice value there and with it its full share of the processor.
+   * SCHED_BATCH only takes away its claim when it wakes: a loader back from a read does not push a running thread
+   * aside, but waits until that thread's turn is over. A loader that never sleeps still gets its turns beside the
+   * simulation when every core is busy. Measured with one loader on the same core as 20 ms of work: that work takes
+   * 27 ms instead of 35 when the loader sleeps now and then, and 40 ms with either policy when it does not.
    *
    * - https://developer.apple.com/videos/play/tech-talks/110147/
    * - https://man7.org/linux/man-pages/man7/sched.7.html
@@ -124,7 +127,9 @@ namespace platform::posix
    * @brief Starts `program`, whose threads all give way to this one's; its process id, or why it did not start.
    *
    * `arguments` begin with the name the program sees as its own; `folder` is the one it works in, empty for this one's.
-   * macOS caps every class that the program asks for at "utility"; Linux and Android give it the nice value 10.
+   * macOS caps every class that the program asks for at "utility"; Linux and Android give it a nice value 10 above this
+   * program's, 19 at most. When the system refuses that, the folder or the program itself, nothing runs and the reason
+   * comes back.
    */
   [[nodiscard]] std::expected<pid_t, std::string>
   StartBehind(const std::string& program, const std::vector<std::string>& arguments, const std::string& folder);

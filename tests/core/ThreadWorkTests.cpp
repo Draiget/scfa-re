@@ -504,7 +504,9 @@ TEST(
 #if SCFA_PLATFORM_MACOS // the priority of "utility"
   constexpr const char* kIsBehind = "[ $(ps -o pri= -p $$) -le 20 ]";
 #else
-  constexpr const char* kIsBehind = "[ $(nice) -ge 10 ]";
+  const std::string isBehind =
+    "[ $(nice) -eq " + std::to_string(std::min(::getpriority(PRIO_PROCESS, 0) + 10, 19)) + " ]";
+  const char* const kIsBehind = isBehind.c_str();
 #endif
   const auto exitOf = [](const std::string& condition) {
     const auto child = platform::posix::StartBehind("/bin/sh", {"named", "-c", condition}, "/");
@@ -517,9 +519,25 @@ TEST(
   EXPECT_EQ(exitOf("[ \"$PWD\" = / ]"), 0);
   EXPECT_EQ(exitOf("[ \"$0\" = named ]"), 0);
   EXPECT_EQ(exitOf("exit 3"), 3);
-#if SCFA_PLATFORM_MACOS // posix_spawn says so itself; after a fork only the exit code 127 does
-  EXPECT_FALSE(platform::posix::StartBehind("/no such program", {"named"}, "").has_value());
-#endif
+}
+
+// The viewer logs that it prepares keyframes and looks for them, so it has to hear that nothing runs, and why.
+TEST(
+  ThreadWork,
+  AProgramThatDoesNotStartBehindSaysWhy
+)
+{
+  while (::waitpid(-1, nullptr, WNOHANG) > 0) { // what earlier tests of this program left behind
+  }
+  const auto reasonOf = [](const char* const program, const char* const folder) {
+    const auto child = platform::posix::StartBehind(program, {"named", "-c", "exit 0"}, folder);
+    EXPECT_FALSE(child.has_value());
+    return child.error_or("it started");
+  };
+  EXPECT_TRUE(reasonOf("/no such program", "").contains(std::strerror(ENOENT)));
+  EXPECT_TRUE(reasonOf("/", "").contains(std::strerror(EACCES)));
+  EXPECT_TRUE(reasonOf("/bin/sh", "/no such folder").contains(std::strerror(ENOENT)));
+  EXPECT_LE(::waitpid(-1, nullptr, WNOHANG), 0) << "a child that did not start is still there";
 }
 
 // The threads the packet paths run on ask for the frame's class through the one placer

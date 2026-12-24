@@ -36,6 +36,7 @@
 #include <sys/prctl.h>
 #include <sys/resource.h>
 #include <sys/syscall.h>
+#include <sys/wait.h>
 
 extern "C" char __executable_start; // the GNU linkers' symbol for the image's first byte
 #elif SCFA_PLATFORM_MACOS           // Mach, the dyld and malloc zone APIs, getmntinfo, kqueue
@@ -960,15 +961,33 @@ namespace platform::posix
       (void)::posix_spawnattr_destroy(&attributes);
     }
 #else
-    child = ::fork();
-    if (child == 0) {
-      (void)::setpriority(PRIO_PROCESS, 0, 10);
-      if (folder.empty() || ::chdir(folder.c_str()) == 0) {
-        ::execv(program.c_str(), argv.data());
+    int error = 0;
+    int report[2] = {-1, -1}; // the child writes what went wrong into it; a program that starts closes it unwritten
+    if (::pipe2(report, O_CLOEXEC) != 0) {
+      error = errno;
+    } else {
+      child = ::fork();
+      if (child == 0) { // only calls that are safe after a fork: another thread may have held any lock
+        errno = 0;
+        (void)::nice(10); // a step down from this program's own value; -1 is also a value, so errno tells a refusal
+        if (errno == 0 && (folder.empty() || ::chdir(folder.c_str()) == 0)) {
+          ::execv(program.c_str(), argv.data());
+        }
+        const int wrong = errno;
+        (void)!::write(report[1], &wrong, sizeof(wrong));
+        ::_exit(127);
       }
-      ::_exit(127);
+      if (child < 0) {
+        error = errno;
+      }
+      (void)::close(report[1]);
+      ssize_t got = 0;
+      while (child > 0 && (got = ::read(report[0], &error, sizeof(error))) < 0 && errno == EINTR) {}
+      (void)::close(report[0]);
+      if (got > 0) {
+        while (::waitpid(child, nullptr, 0) < 0 && errno == EINTR) {}
+      }
     }
-    const int error = child < 0 ? errno : 0;
 #endif
     if (error != 0) {
       return std::unexpected("couldn't start " + program + " (" + std::strerror(error) + ")");
