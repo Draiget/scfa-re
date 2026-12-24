@@ -297,6 +297,18 @@ function(scfa_changed_for_extended_replays out)
   endforeach()
 endfunction()
 
+# Sets <out> to the function, with its arguments, that finds a changed file for which the part <part> of `check` runs:
+# a part that plays the recorded games runs after a change to what they show, every other one after a change that
+# starts its workflow. Here and not with `check`, because the plan of `build` and `test` asks it too.
+function(scfa_check_finder out part)
+  file(READ "${SCFA_ROOT}/cmake/launch/checks/${part}.cmake" text)
+  if(text MATCHES "scfa_check_games")
+    set(${out} scfa_changed_for_replays PARENT_SCOPE)
+  else()
+    set(${out} scfa_changed_for_workflow "${part}" PARENT_SCOPE)
+  endif()
+endfunction()
+
 # Sets <out> to why something must run, "" when the change does not ask for it. <finder>, one of the functions above or
 # one like them, is called with the other arguments after its first.
 function(scfa_reason out finder)

@@ -279,17 +279,6 @@ endfunction()
 
 # ---- The command ----
 
-# Sets <out> to the function, with its arguments, that finds a changed file for which <part> runs: a part that plays the
-# recorded games runs after a change to what they show, every other one after a change that starts its workflow.
-function(scfa_check_finder out part)
-  file(READ "${SCFA_CHECKS}/${part}.cmake" text)
-  if(text MATCHES "scfa_check_games")
-    set(${out} scfa_changed_for_replays PARENT_SCOPE)
-  else()
-    set(${out} scfa_changed_for_workflow "${part}" PARENT_SCOPE)
-  endif()
-endfunction()
-
 # Runs the part <part>.
 function(scfa_check_part part)
   set(SCFA_CHECK_PART "${part}")
