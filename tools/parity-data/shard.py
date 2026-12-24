@@ -709,7 +709,7 @@ def main():
         help="more engine switches for every replay, e.g. \"/con sim_ParallelPose=0\" (docs/reference/SWITCHES.md); "
         "{id} becomes the replay's id, e.g. \"--focus 0 --bot-obs /out/{id}_0.jsonl\"",
     )
-    parser.add_argument("--game-version", type=int, default=3840)
+    parser.add_argument("--game-version", type=int, default=3841)
     parser.add_argument("--oracle-check", action="store_true",
                         help="play unfocused with headless --oracle-check; a difference is the verdict oracle")
     parser.add_argument("--spy-check", action="store_true",
