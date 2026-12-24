@@ -184,7 +184,7 @@ namespace
   }
 
   // SimKeyframeHeader.cpp's. A change of what follows the header takes the next one.
-  constexpr std::uint32_t kVersion = 7;
+  constexpr std::uint32_t kVersion = 8;
 
   /** Its bytes in the order that saved games have, spelled out here, so that no change of the writer goes unseen. */
   std::string Bytes(
