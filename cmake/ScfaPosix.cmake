@@ -421,7 +421,7 @@ if(SCFA_HEADLESS_LIVE)
   # The links' own tests (tests/CMakeLists.txt builds them on Windows), with their own main (--bind, --marker).
   add_executable(scfa_netlink_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/netlink/NetlinkTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/netlink/RelayPairingTests.cpp" "${PROJECT_SOURCE_DIR}/tests/netlink/GameCountersTests.cpp"
-    "${PROJECT_SOURCE_DIR}/tests/netlink/RelayPairingProbe.c")
+    "${PROJECT_SOURCE_DIR}/tests/netlink/ThreadPlacerTests.cpp" "${PROJECT_SOURCE_DIR}/tests/netlink/RelayPairingProbe.c")
   # The probe alone reads libjuice's internal headers.
   set_source_files_properties("${PROJECT_SOURCE_DIR}/tests/netlink/RelayPairingProbe.c" PROPERTIES
     INCLUDE_DIRECTORIES "${SCFA_DEPENDENCIES_DIR}/libjuice/src;${SCFA_DEPENDENCIES_DIR}/libjuice/include/juice")

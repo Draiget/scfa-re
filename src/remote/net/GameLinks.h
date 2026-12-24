@@ -457,8 +457,11 @@ namespace scfa::remote::net
 
     void Pump(std::uint64_t nowUs);
 
-    /** Issue #529: the link reads its socket, acknowledges and resends on a thread of its own as well. */
-    void StartPumpThread(std::function<std::uint64_t()> now, std::uint64_t ownerSilenceUs = 0);
+    /** Issue #529: the link reads its socket, acknowledges and resends on a thread of its own as well.
+     * `placeThisThread`, when handed in, is called first on that thread: scfa_netchannel has no engine
+     * dependency, so the engine hands in its placer, as it hands one to netlink. */
+    void StartPumpThread(std::function<std::uint64_t()> now, std::uint64_t ownerSilenceUs = 0,
+      std::function<void()> placeThisThread = {});
     void StopPumpThread();
 
     void Wait(
