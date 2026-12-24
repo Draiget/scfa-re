@@ -42,6 +42,11 @@ do
             title = "Allied Intel Range Rings",
             description = "Controls whether allied Radar, Sonar, Omni, and Counter-Intel rings are merged into range overlays (Off, Buildings only, or All units).",
         },
+        options_assist_construction_orders = {
+            title = "Assist Construction Orders",
+            description = "Allow engineers to assist queued or unbuilt building blueprints by right-clicking them directly, "
+                .. "or by issuing an explicit Repair order on the blueprint.",
+        },
     }
     -- Added in our engine implementation: an entry added here shows the option's title and help from
     -- launcher/optionhelp.lua in the player's language where that has them, read when the tooltip is shown; its own

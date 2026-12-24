@@ -3333,6 +3333,18 @@
   },
   {
    "names": [
+    "ui_AssistConstructionOrders"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, game options (Assist Construction Orders)",
+   "applies": "live",
+   "text": "1: engineers and ACUs can assist queued or unbuilt building blueprints (including planned factories from `ui_FactoryPreOrders`) by right-clicking them directly (including over trees or wrecks) or by issuing an explicit Repair order on the blueprint; explicit Move and explicit Reclaim keep their normal behavior. 0 (default) keeps retail behavior. Client-only: sent as an ordinary `UNITCOMMAND_BuildMobile` order, so replays and multiplayer stay in sync"
+  },
+  {
+   "names": [
     "ui_FactoryPreOrders"
    ],
    "kind": "console variable",

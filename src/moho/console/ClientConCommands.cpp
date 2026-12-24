@@ -2206,6 +2206,7 @@ namespace moho
 
   extern bool ui_QueueReorder;
   extern bool ui_QueueTakeFirstKeepsRest;
+  extern bool ui_AssistConstructionOrders;
 
   extern int ui_CommandGraphMaxNodeUnits;
 
@@ -2432,6 +2433,12 @@ namespace moho
     "ui_QueueTakeFirstKeepsRest",
     "Doing a queued order first keeps the orders before it (1) or drops them for those units (0)",
     &moho::ui_QueueTakeFirstKeepsRest
+  );
+
+  TConVar<bool> gTConVar_ui_AssistConstructionOrders(
+    "ui_AssistConstructionOrders",
+    "Allow engineers to assist queued construction blueprints by right-clicking or issuing Repair on them",
+    &moho::ui_AssistConstructionOrders
   );
 
   TConVar<int> gTConVar_ui_CommandGraphMaxNodeUnits(
