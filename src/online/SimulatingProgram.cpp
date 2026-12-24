@@ -75,6 +75,11 @@ namespace scfa::online
       args.push_back("--live-tunnel");
       args.push_back(spec.tunnel);
     }
+#if SCFA_PLATFORM_POSIX
+    // The program ends itself once this game is gone, however it went; on Windows the child's job object does that.
+    args.push_back("--live-parent");
+    args.push_back(std::to_string(platform::process::CurrentProcessId()));
+#endif
     args.insert(args.end(), spec.engineArgs.begin(), spec.engineArgs.end());
     args.push_back("/nobugreport");
     args.push_back("/nosound");

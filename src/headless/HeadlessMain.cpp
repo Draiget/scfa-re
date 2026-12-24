@@ -366,7 +366,8 @@ namespace
       "                            seat (the first sends a save) with the key in /rejoinkeyfile (issue #725);\n"
       "                            --live-takeover-seconds <s>: a carried player that was given its seat and\n"
       "                            holds the game up that long is ejected from it and stays carried (default\n"
-      "                            120, 0: never)\n"
+      "                            120, 0: never); --live-parent <pid>, not on Windows: this program ends when\n"
+      "                            that process, which started it, does (issue #720)\n"
       "  --make-seat-key           no game: makes a seat key in the file /rejoinkeyfile names and prints its\n"
       "                            public half, for a match file's MatchSeatKeys (issue #725)\n"
       "  --checksum-period <n>     sim_ChecksumPeriod for this run (default: "
@@ -585,8 +586,9 @@ int HEADLESS_Main(
   }
 #if !SCFA_PLATFORM_WINDOWS
   // The replay viewer's preparer (moho/sim/ReplayTimeline.cpp) ends with the game that started it;
-  // on Windows the game's job object does that.
-  if (int parent = 0; ReadIntOption("--keyframe-parent", parent, bad)) {
+  // on Windows the game's job object does that. Added in our engine implementation (issue #720): so does the
+  // simulating program of a game with carried players (online/SimulatingProgram.cpp).
+  if (int parent = 0; ReadIntOption("--keyframe-parent", parent, bad) || ReadIntOption("--live-parent", parent, bad)) {
     platform::posix::ExitWithParent(parent);
   }
 #endif

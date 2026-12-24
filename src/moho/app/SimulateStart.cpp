@@ -12,6 +12,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <exception>
+#include <expected>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -44,6 +45,10 @@
 #include "scfa/core/containers/String.h"
 #include "scfa/core/utils/Logging.h"
 #include "update/Utf8Path.h"
+
+#if SCFA_PLATFORM_POSIX
+#include <unistd.h> // getuid
+#endif
 
 namespace scfa
 {
@@ -472,6 +477,29 @@ namespace
     return args;
   }
 
+  /** Where player `uid`'s simulating program has its match, output, log and recording. */
+  [[nodiscard]] std::expected<std::filesystem::path, std::string> ProgramFolder(
+    const std::int32_t uid
+  )
+  {
+    std::error_code error;
+    std::filesystem::path root = std::filesystem::temp_directory_path(error);
+    if (error) {
+      return std::unexpected("there is no folder for temporary files: " + error.message());
+    }
+    root /= "scfa-simulate";
+#if SCFA_PLATFORM_POSIX
+    // /tmp is every user's and the match holds the players' tokens: a folder of this user's, closed to the others.
+    root += "-" + std::to_string(::getuid());
+    std::filesystem::create_directories(root, error);
+    std::filesystem::permissions(root, std::filesystem::perms::owner_all, error);
+    if (error) {
+      return std::unexpected("can't use " + moho::PathToUtf8(root) + ": " + error.message());
+    }
+#endif
+    return root / std::to_string(uid);
+  }
+
   /** Where this game's replay goes, as a game that simulates itself writes it; empty when that has no place. */
   [[nodiscard]] std::string ReplayTarget()
   {
@@ -524,6 +552,13 @@ std::string moho::SIMULATE_ProgramPath()
   }
   const std::filesystem::path program = game.parent_path() / kProgramFile;
   return std::filesystem::exists(program, error) ? moho::PathToUtf8(program) : std::string();
+}
+
+bool moho::SIMULATE_OffersToSimulate()
+{
+  std::string given;
+  const bool isOwnExe = !ReadArg("/simulateprogram", given) && sOwnExeSimulates;
+  return CarryOffersToSimulate(!SIMULATE_ProgramPath().empty(), isOwnExe, net_CarrySimulateOwnExe);
 }
 
 std::string moho::SIMULATE_OwnEndpoint(
@@ -580,7 +615,11 @@ moho::ESimulateStart moho::SIMULATE_StartFromCommandLine()
   spec.signalFolder = signal;
   (void)ReadArg("/simulatebind", spec.bindAddress);
   if (!ReadArg("/simulateout", spec.folder)) {
-    spec.folder = moho::PathToUtf8(std::filesystem::temp_directory_path() / "scfa-simulate" / std::to_string(spec.uid));
+    const auto folder = ProgramFolder(spec.uid);
+    if (!folder) {
+      return refuse("/simulate: " + folder.error());
+    }
+    spec.folder = moho::PathToUtf8(*folder);
   }
   spec.engineArgs = EngineArgs();
 
@@ -608,10 +647,15 @@ bool moho::SIMULATE_StartFromLobby(
   // Whatever happens, the lobby's connector and links are this module's now.
   auto state = std::make_unique<SState>();
   std::filesystem::path folder;
+  std::string noFolder;
   if (launch.simulating) {
-    folder = std::filesystem::temp_directory_path() / "scfa-simulate" / std::to_string(launch.uid);
-    std::error_code made;
-    std::filesystem::create_directories(folder / "signal", made);
+    if (auto place = ProgramFolder(launch.uid); place) {
+      folder = std::move(*place);
+      std::error_code made;
+      std::filesystem::create_directories(folder / "signal", made);
+    } else {
+      noFolder = place.error();
+    }
   }
   if (launch.connector != nullptr) {
     state->relay = std::make_unique<CSignalRelay>(
@@ -620,6 +664,10 @@ bool moho::SIMULATE_StartFromLobby(
       launch.uid,
       launch.simulating ? folder / "signal" : std::filesystem::path()
     );
+  }
+  if (!noFolder.empty()) {
+    error = noFolder; // after the relay, which closes the lobby's links
+    return false;
   }
   std::string tunnelAt;
   if (launch.tunnel && !OpenTunnel(*state, launch, tunnelAt, error)) {
@@ -785,6 +833,11 @@ void moho::SIMULATE_SetOwnExeSimulates(
 std::string moho::SIMULATE_ProgramPath()
 {
   return {};
+}
+
+bool moho::SIMULATE_OffersToSimulate()
+{
+  return false;
 }
 
 std::string moho::SIMULATE_OwnEndpoint(

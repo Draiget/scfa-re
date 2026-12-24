@@ -460,7 +460,8 @@ if(SCFA_HEADLESS_LIVE)
   endif()
   target_link_libraries(headless PRIVATE scfa_netlink)
   target_compile_definitions(headless PRIVATE SCFA_HEADLESS_LIVE=1)
-  # The game looks for the simulating program beside itself under this name (moho/app/SimulateStart.cpp).
+  # The name a game without the live player inside looks for beside itself (moho/app/SimulateStart.cpp). The Linux and
+  # macOS clients have it inside (cmake/ScfaPosixClient.cmake), whatever this option says.
   add_custom_command(TARGET headless POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy "$<TARGET_FILE:headless>" "$<TARGET_FILE_DIR:headless>/headless_live"
     VERBATIM)
@@ -695,6 +696,8 @@ add_executable(scfa_win32_shim_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tes
   "${PROJECT_SOURCE_DIR}/tests/linux/VfsZipNameRaceTests.cpp"
   # The launcher's paths (issue #522), which read the engine's own through the shim.
   "${PROJECT_SOURCE_DIR}/tests/linux/LauncherPathsTests.cpp"
+  # A hidden program of the game ends with the game (issue #720).
+  "${PROJECT_SOURCE_DIR}/tests/linux/ExitWithParentTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/online/LauncherPathTextTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp" "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp"
   # FAF game files staged by the launcher, put in place at the next start.

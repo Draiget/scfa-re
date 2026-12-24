@@ -10,6 +10,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/StartupHelpers.h"
+#include "moho/net/CarryPlan.h"
 #include "moho/net/NetlinkPeers.h"
 
 namespace moho
@@ -132,6 +133,7 @@ namespace moho
   int32_t net_CarryUploadKbps = 10000;
   int32_t net_CarryPort = 27350;
   int32_t net_CarryTunnel = 1;
+  int32_t net_CarrySimulateOwnExe = kCarrySimulateOwnExeDefault;
   // Issue #529: in a server game, 1 reads the link to the server and acknowledges on a thread of its own, so
   // acknowledgements don't wait for the game's frame or a view's decoding (they made the server's resends slower as
   // the game grew); 0 moves the link from the game's thread only. Read when the session connects.
@@ -421,6 +423,14 @@ namespace moho
       "in "
       "every lobby (tests). Next plan.",
       &net_CarryTunnel
+    );
+
+    TConVar<int32_t> gTConVar_net_CarrySimulateOwnExe(
+      "net_CarrySimulateOwnExe",
+      "What this PC tells a lobby with carried players: 1 (default in the 64-bit Windows game), its own exe can "
+      "simulate for others; 0 (default elsewhere, where no game was played that way yet), it can only be carried. "
+      "Next lobby.",
+      &net_CarrySimulateOwnExe
     );
 
     TConVar<int32_t> gTConVar_net_ServerLinkThread(

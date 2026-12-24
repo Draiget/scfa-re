@@ -9556,6 +9556,18 @@
   },
   {
    "names": [
+    "net_CarrySimulateOwnExe"
+   ],
+   "kind": "console variable",
+   "area": "Network",
+   "section": "Network transport",
+   "default": "1 in the 64-bit Windows game, 0 elsewhere",
+   "startup": "`/con`",
+   "applies": "next lobby",
+   "text": "What this PC tells a lobby with carried players (#720): 1: this game's own exe can simulate for others; 0: this PC can only be carried. Off on Linux, macOS and 32-bit Windows because no game was played yet with such a PC simulating. It changes only the offer: `/simulate` and a program named with `/simulateprogram` work with either value"
+  },
+  {
+   "names": [
     "net_ServerLinkThread"
    ],
    "kind": "console variable",
@@ -9793,7 +9805,7 @@
    "default": "—",
    "startup": "command line",
    "applies": "startup only",
-   "text": "Makes this PC a simulating one of a game with carried players without a lobby, for tests (#720): the game starts its own exe again without a window as the simulating program (`--live-match`), with that match, and joins it as the program's own player. With it: `/serveruid` and `/servertoken` (this PC's player in the match and its token), `/simulatelisten address:port` (where the program serves), `/simulatesignal folder` (where the simulating programs leave each other their link offers); optional `/simulatebind address`, `/simulateout folder`, `/simulateprogram file` (another program in the exe's place) and `/fallbackserver address:port`. Not with `/connectserver` or a lockstep start"
+   "text": "Makes this PC a simulating one of a game with carried players without a lobby, for tests (#720): the game starts its own exe again without a window as the simulating program (`--live-match`), with that match, and joins it as the program's own player. On Windows, Linux and macOS; an Android app starts no programs. With it: `/serveruid` and `/servertoken` (this PC's player in the match and its token), `/simulatelisten address:port` (where the program serves), `/simulatesignal folder` (where the simulating programs leave each other their link offers); optional `/simulatebind address`, `/simulateout folder`, `/simulateprogram file` (another program in the exe's place) and `/fallbackserver address:port`. Not with `/connectserver` or a lockstep start"
   },
   {
    "names": [

@@ -59,10 +59,12 @@ namespace moho
     std::vector<std::pair<std::int32_t, std::vector<char>>> earlySignals;
   };
 
-  /** The game's entry says whether this exe simulates when it is started with `--live-match`. */
+  /** The game's entry says whether this exe has the simulating part, which `--live-match` starts. */
   void SIMULATE_SetOwnExeSimulates(bool simulates) noexcept;
   /** What this game starts to simulate: its own exe, or a program beside it; empty when this game can't simulate. */
   [[nodiscard]] std::string SIMULATE_ProgramPath();
+  /** Whether this game tells a lobby that it can simulate for others (`net_CarrySimulateOwnExe`). */
+  [[nodiscard]] bool SIMULATE_OffersToSimulate();
   /** This PC's own simulating program at `port`: where it serves (`listen`), or where this PC's game joins it. */
   [[nodiscard]] std::string SIMULATE_OwnEndpoint(std::uint16_t port, bool listen);
 

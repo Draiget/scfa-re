@@ -617,6 +617,17 @@ foreach(_src IN LISTS SCFA_HEADLESS_SOURCES)
   endif()
 endforeach()
 target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/headless/GameEntry.cpp")
+# The live lockstep player and the players' network, as the Windows game has them: the game simulates a game with
+# carried players by starting itself again without a window (`--live-match`, src/platform/posix/ClientMainPosix.cpp;
+# issue #720). The links they use (scfa_netlink) come with scfa_client_objs. Not on Android: an app starts no programs,
+# so its game never simulates.
+if(NOT SCFA_PLATFORM_ANDROID)
+  foreach(_src IN ITEMS headless/ReplayTargetAudit.cpp server/SeatIntake.cpp server/RoomRelay.cpp
+      server/RoomScriptData.cpp server/RoomSignaller.cpp server/ServerNet.cpp server/ServerViews.cpp)
+    target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/${_src}")
+  endforeach()
+  target_compile_definitions(scfa_client PRIVATE SCFA_HEADLESS_NET=1 SCFA_HEADLESS_LIVE=1)
+endif()
 # The simulation's objects first: their static initializers run in link order, and the client's
 # register factories for the sim's reflected types (SBatchTextureDataFactory.cpp looks up
 # SBatchTextureData, whose type info scfa_sim registers). The sim's never need the client's, as
