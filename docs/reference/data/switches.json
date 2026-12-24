@@ -8737,7 +8737,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "while the lobby is open",
-   "text": "As a lobby's host: 1 lets only the fastest PCs simulate when a player's PC is too slow for the game, and the other players are carried by them (#722, [CARRIED_PLAYERS_LOBBY.md](../network/CARRIED_PLAYERS_LOBBY.md)). Every player must run this engine; otherwise, and with 0, every PC simulates as in any P2P game"
+   "text": "As a lobby's host: 1 lets only the fastest PCs simulate when a player's PC is too slow for the game, and the other players are carried by them (#722, [CARRIED_PLAYERS_LOBBY.md](../network/CARRIED_PLAYERS_LOBBY.md)), in every lobby this PC hosts. With 0 the lobby's game option Carried Players decides. Every player must run this engine; otherwise every PC simulates as in any P2P game"
   },
   {
    "names": [

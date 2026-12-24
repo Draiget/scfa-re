@@ -481,6 +481,62 @@ namespace
     EXPECT_TRUE(Bool("return tip.destroyed"));
   }
 
+  // A game with carried players (lobby.lua's ScfaLobbyApi.CarryPart and CarryNote): the row of a carried player says
+  // so in its sim speed cell, and the cell's tip begins with the player's part in the game.
+  TEST_F(
+    LuaCountryTip,
+    ACarriedPlayersRowSaysCarriedAndItsSimSpeedTipSaysWhoCarriesIt
+  )
+  {
+    Module("lobby/simspeed.lua");
+    Module("room/roomview.lua", "NewRow, View = MakeSlotRow, LobbyView");
+    Run(R"(
+      Room = modules['/scfa/modules/lua/ui/room/roomview.lua']
+      local SimSpeed = modules['/scfa/modules/lua/ui/lobby/simspeed.lua']
+      local tip = SimSpeed.Tip
+      SimSpeed.Tip = function(entry, all, measuring, extra)
+        extras = extras or {}
+        table.insert(extras, extra or '')
+        return tip(entry, all, measuring, extra)
+      end
+      function Seat(name, id)
+        return { Human = true, PlayerName = name, OwnerID = id, Team = 2, Faction = 1, PlayerColor = 1 }
+      end
+      info = { PlayerOptions = { Seat('Ann', '1'), Seat('Bob', '2') }, ClosedSlots = {} }
+      parts = { 'simulates', 'carried' }
+      view = setmetatable({ root = page, api = {
+        GameInfo = function() return info end, GUI = function() return {} end, LocalPlayerID = function() return '1' end,
+        HostID = function() return '1' end, IsSinglePlayer = function() return false end,
+        SlotMenu = function() return { 'open' }, { 'Open' } end, Ping = function() return 20 end,
+        SimSpeed = function(slot) return { known = false }, false, nil end,
+        CarryPart = function(slot) return parts[slot] end,
+        CarryNote = function(slot) return parts[slot] == 'carried' and 'Carried by Ann.' or 'Simulates and carries Bob.' end,
+      } }, Room.View)
+      rows = {}
+      for slot = 1, 2 do
+        rows[slot] = Place(Room.NewRow(view, page, slot, 'wide'), 100, 60 + 40 * slot, 900, 38)
+        view:PaintSlot(rows[slot])
+      end
+    )");
+    EXPECT_EQ(Str("return rows[2].parts.cpuText.text"), "carried");
+    EXPECT_TRUE(Bool("return rows[2].parts.cpuText.shownColor == Theme.Colors.accent"));
+    EXPECT_EQ(Str("return rows[1].parts.cpuText.text"), "?") << "a simulating player's cell keeps its speed";
+    EXPECT_TRUE(Bool("return rows[1].parts.cpuText.shownColor ~= Theme.Colors.accent"));
+
+    Run("view:SimSpeedTip(rows[2], rows[2].parts.cpu)");
+    EXPECT_EQ(Str("return extras[1]"), "Carried by Ann.");
+    Run("view:SimSpeedTip(rows[1], rows[1].parts.cpu)");
+    EXPECT_EQ(
+      Str("return extras[2]"),
+      "Simulates and carries Bob.\n\nClick to measure this PC again (20 to 60 seconds, in the background)."
+    ) << "the player's own row: its part, then the click hint";
+
+    // The plan changes: Bob simulates too, and his cell shows his speed again.
+    Run("parts[2] = 'simulates' view:PaintSlot(rows[2])");
+    EXPECT_EQ(Str("return rows[2].parts.cpuText.text"), "?");
+    EXPECT_TRUE(Bool("return rows[2].parts.cpuText.shownColor ~= Theme.Colors.accent"));
+  }
+
   TEST_F(
     LuaCountryTip,
     ALobbyRowsFlagSaysItAndKeepsTheRowsMouse

@@ -388,8 +388,8 @@ namespace moho
     TConVar<int32_t> gTConVar_net_CarriedPlayers(
       "net_CarriedPlayers",
       "1: as a lobby's host, let only the fastest PCs simulate when a player's PC is too slow for the game; the other "
-      "players are carried by them (every player must run this engine). 0 (default): every PC simulates. Read while "
-      "the lobby is open.",
+      "players are carried by them (every player must run this engine). 0 (default): the lobby's game option Carried "
+      "Players decides. Read while the lobby is open.",
       &net_CarriedPlayers
     );
 
