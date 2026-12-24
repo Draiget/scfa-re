@@ -726,6 +726,10 @@ if(NOT CMAKE_NM OR NOT CMAKE_OBJDUMP)
   message(FATAL_ERROR "The libm gate needs nm and objdump of the compiler's release (CMAKE_NM '${CMAKE_NM}', "
                       "CMAKE_OBJDUMP '${CMAKE_OBJDUMP}').")
 endif()
+# What the gate has to refuse, compiled as the simulation is and linked into nothing.
+add_library(scfa_libm_gate_planted OBJECT EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/linux/LibmGatePlanted.cpp")
+target_link_libraries(scfa_libm_gate_planted PRIVATE scfa_sim_settings)
+list(APPEND _scfa_libm_gate_targets scfa_libm_gate_planted)
 set(_scfa_libm_gate_python python3)
 if(SCFA_PLATFORM_ANDROID)
   if(NOT SCFA_PYTHON3)
@@ -740,7 +744,8 @@ add_custom_target(scfa_sim_libm_gate
   COMMAND "${CMAKE_COMMAND}" -E env "SCFA_NM=${CMAKE_NM}" "SCFA_OBJDUMP=${CMAKE_OBJDUMP}"
           "SCFA_CXX=${CMAKE_CXX_COMPILER}" "SCFA_CXX_TARGET=${CMAKE_CXX_COMPILER_TARGET}"
           "${_scfa_libm_gate_python}" "${PROJECT_SOURCE_DIR}/tests/linux/LibmGate.py"
-          "${PROJECT_SOURCE_DIR}/tests/linux/libm_allowlist.txt" "@${_scfa_libm_gate_list}"
+          "${PROJECT_SOURCE_DIR}/tests/linux/libm_allowlist.txt"
+          "$<TARGET_OBJECTS:scfa_libm_gate_planted>" "@${_scfa_libm_gate_list}"
   DEPENDS ${_scfa_libm_gate_targets}
   COMMAND_EXPAND_LISTS
   COMMENT "Checking scfa_sim's libm transcendental calls against tests/linux/libm_allowlist.txt"

@@ -5,12 +5,18 @@ transcendental outside the reviewed list.
 A transcendental from the C library (sin, cos, tan, atan2, exp, log, pow, ...) can round
 differently on Windows (UCRT) and Linux (glibc), so the simulation's arithmetic goes through
 the engine's own implementations (legacy/math/X87Math). This gate lists every function in the
-scfa_sim objects that calls one (nm -u, then objdump relocations) and fails on any pair
-(symbol, function) that tests/linux/libm_allowlist.txt does not name. Static initialisers
-calling sin/cos are allowed as a class: they are the axis-angle constants of
-QuaternionMath.h, whose float results are millions of ulps from any rounding boundary (WPR.57).
+scfa_sim objects that calls one or takes its address (nm -u, then objdump relocations) and fails on any pair
+(symbol, function) that tests/linux/libm_allowlist.txt does not name. A static initialiser counts like any other
+function: the simulation reads its constants in every beat. An address that stands in data has no function and is
+refused, and so is a symbol that nm names and no relocation explains.
 
-Usage: LibmGate.py <allowlist> <object>|@<file with one object per line>...
+Not seen: a second call of the same symbol in a function that the list names, as an entry allows the function as a
+whole, and a call with constant arguments where the compiler puts in the result that it computed itself.
+
+Usage: LibmGate.py <allowlist> <planted object> <object>|@<file with one object per line>...
+
+The planted object is tests/linux/LibmGatePlanted.cpp, compiled as the simulation is. It goes the way of every other
+object, and the gate fails unless exactly PLANTED is refused in it.
 
 cmake/ScfaPosix.cmake names the tools in SCFA_NM, SCFA_OBJDUMP and SCFA_CXX (default nm, objdump and clang++), all of
 the compiler's own release, and in SCFA_CXX_TARGET the target when it is not the host. A tool has to read every object
@@ -34,10 +40,50 @@ TRANSCENDENTALS = {
     "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "exp", "exp2", "expm1", "log", "log2",
     "log10", "log1p", "logb", "pow", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh", "cbrt",
     "erf", "erfc", "hypot", "lgamma", "tgamma",
+    # C23, and exp10 of older libraries.
+    "sinpi",
+    "cospi",
+    "tanpi",
+    "asinpi",
+    "acospi",
+    "atanpi",
+    "atan2pi",
+    "exp10",
+    "exp2m1",
+    "exp10m1",
+    "log2p1",
+    "log10p1",
+    "logp1",
+    "powr",
+    "pown",
+    "rootn",
+    "compoundn",
+    "j0",
+    "j1",
+    "jn",
+    "y0",
+    "y1",
+    "yn",
+    # Apple's own names.
+    "__sinpi",
+    "__cospi",
+    "__tanpi",
+    "__exp10",
 }
 TRANSCENDENTALS |= {name + suffix for name in list(TRANSCENDENTALS) for suffix in ("f", "l")}
 # sin and cos of one argument, which LLVM merges into one call when math functions don't set errno.
 TRANSCENDENTALS |= {"sincos", "sincosf", "sincosl", "__sincos", "__sincosf", "__sincos_stret", "__sincosf_stret"}
+TRANSCENDENTALS |= {"__sincospi_stret", "__sincospif_stret", "lgamma_r", "lgammaf_r", "lgammal_r"}
+
+IN_DATA = "(an address in data)"
+UNEXPLAINED = "(no call or address found)"
+# What tests/linux/LibmGatePlanted.cpp holds.
+PLANTED = {
+    ("sin", "_GLOBAL__sub_I_LibmGatePlanted.cpp"),
+    ("cos", "_GLOBAL__sub_I_LibmGatePlanted.cpp"),
+    ("sin", "libm_gate_planted::GuardedSine()"),
+    ("sin", IN_DATA),
+}
 
 
 def normalized(function):
@@ -118,14 +164,16 @@ def calls(obj):
 
 
 def calls_in_machine_code(obj):
-    """(symbol, demangled caller) for every transcendental that an ELF or Mach-O object calls."""
+    """(symbol, caller) for every transcendental that an ELF or Mach-O object calls or keeps the address of."""
     mach_o = is_mach_o(obj)
+    code = set()
     listing = output([OBJDUMP, "-dr", "--no-show-raw-insn", "-C", obj])
     names = mach_o_names(obj) if mach_o else {}
     found, function, section = set(), "?", ""
     for line in listing.splitlines():
         if line.startswith("Disassembly of section "):
             section = line[len("Disassembly of section "):].rstrip(":")
+            code.add(section.rpartition(",")[2])  # Mach-O: "__TEXT,__text" here and "__text" with the relocations
             continue
         head = re.match(r"^([0-9a-f]+) <(.*)>:$", line)
         if head:
@@ -140,19 +188,27 @@ def calls_in_machine_code(obj):
                 if function.startswith("__GLOBAL__"):
                     function = function[1:]
             continue
-        if mach_o:
-            # ARM64: a call is BRANCH26; an address taken goes through the GOT.
-            reloc = re.search(r"ARM64_RELOC_(?:BRANCH26|GOT_LOAD_PAGE21|GOT_LOAD_PAGEOFF12)\s+_(\w+)", line)
-        else:
-            # ELF: x86-64's calls and GOT loads; AArch64's (Android) calls, tail calls and GOT loads.
-            reloc = re.search(
-                r"R_(?:X86_64_(?:PLT32|PC32|GOTPCREL\w*)|AARCH64_(?:CALL26|JUMP26|ADR_GOT_PAGE|LD64_GOT_LO12_NC))"
-                r"\s+(\w+)(?:[-+]0x[0-9a-f]+)?$",
-                line,
-            )
-        if reloc and reloc.group(1) in TRANSCENDENTALS:
-            found.add((reloc.group(1), normalized(function)))
+        symbol = referred(line, mach_o)
+        if symbol in TRANSCENDENTALS:
+            found.add((symbol, normalized(function)))
+    section = ""
+    for line in output([OBJDUMP, "-r", obj]).splitlines():
+        if line.startswith("RELOCATION RECORDS FOR ["):
+            section = line[len("RELOCATION RECORDS FOR [") :].rstrip(":").rstrip("]")
+        elif section not in code and (symbol := referred(line, mach_o)) in TRANSCENDENTALS:
+            found.add((symbol, IN_DATA))
+    explained = {symbol for symbol, _ in found}
+    undefined = {name.removeprefix("_") if mach_o else name for name in output([NM, "-u", obj]).split()}
+    found.update((symbol, UNEXPLAINED) for symbol in undefined & TRANSCENDENTALS - explained)
     return found
+
+
+def referred(line, mach_o):
+    """The symbol that a relocation in a line of objdump names, of whatever kind it is, or None."""
+    relocation = re.search(r"\b(?:ARM64_RELOC|X86_64_RELOC|R_X86_64|R_AARCH64)_\w+\s+(\S+?)(?:[-+]0x[0-9a-f]+)?$", line)
+    if not relocation:
+        return None
+    return relocation.group(1).removeprefix("_") if mach_o else relocation.group(1)
 
 
 def objects(arguments):
@@ -170,15 +226,17 @@ def main():
         sys.exit("libm gate: the part of a function that seldom runs counts as another function")
     allowed = load_allowlist(sys.argv[1])
     unexpected = []
-    paths = list(objects(sys.argv[2:]))
+    planted, *paths = objects(sys.argv[2:])
     with ThreadPoolExecutor(os.cpu_count()) as pool:  # each thread waits for the tools of one object
-        found = list(pool.map(calls, paths))
-    for obj, pairs in zip(paths, found, strict=True):
+        found = list(pool.map(calls, [planted, *paths]))
+    for obj, pairs in zip([planted, *paths], found, strict=True):
         for symbol, function in sorted(pairs):
-            if function.startswith("_GLOBAL__sub_I_") and symbol in ("sin", "cos", "sincos", "__sincos_stret"):
-                continue
             if (symbol, function) not in allowed:
-                unexpected.append(f"{symbol} {function}    ({obj})")
+                unexpected.append((symbol, function, obj))
+    refused = {(symbol, function) for symbol, function, obj in unexpected if obj == planted}
+    if refused != PLANTED:
+        sys.exit(f"libm gate: in {planted} it refuses {sorted(refused)} and not {sorted(PLANTED)}")
+    unexpected = [f"{symbol} {function}    ({obj})" for symbol, function, obj in unexpected if obj != planted]
     if not any(allowed.intersection(pairs) for pairs in found):
         sys.exit(f"libm gate: not one reviewed call is in these {len(paths)} objects, so the gate cannot read them")
     if unexpected:
