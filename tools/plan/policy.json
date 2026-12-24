@@ -54,7 +54,7 @@
   ],
   "prose": ["^(?!docs/SWITCHES\\.md$)(?!docs/changelog/).*\\.md$", "^LICENSE$"],
   "planner": ["^tools/plan/", "^tests/plan/", "^cmake/launch/(plan|change|workflows)\\.cmake$",
-              "^cmake/launch/commands/check\\.cmake$", "^cmake/settings/parts\\.cmake$",
-              "^\\.github/scripts/pr-(sim-impact|labels|guards)\\.js$", "^\\.github/workflows/plan\\.yml$"],
+              "^cmake/launch/commands/check\\.cmake$", "^cmake/launch/checks/", "^cmake/settings/parts\\.cmake$",
+              "^\\.github/scripts/pr-(sim-impact|labels|guards)\\.js$", "^\\.github/workflows/change-plan\\.yml$"],
   "ties": []
 }

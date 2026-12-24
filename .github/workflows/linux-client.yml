@@ -12,6 +12,7 @@ on:
       - "src/**"
       - "tests/**"
       - "tools/linux/**"
+      - "tools/plan/**" # the planner of `scfa check --plan` (scfa_plan_tests)
       - "tools/difffuzz/**"
       - "tools/setup/**" # scfa-re-setup (scfa_setup_tests)
       - "tools/release-sign/**"
@@ -75,6 +76,15 @@ jobs:
       - run: ctest --test-dir build/linux-clang-x64-release-plain --output-on-failure --no-tests=error -j 4 --timeout 600
         env:
           SCFA_CCACHE_NEEDED: 1 # toolchain.sh installed it, so the test of the compiler cache has to run
+      # What this build knows about which file reaches which program and which test. A build of master keeps it for
+      # the plans of later changes (change-plan.yml), which is shadow mode: nothing is chosen by it yet.
+      - run: ./scfa check --plan --graph linux-x64=build/linux-clang-x64-release-plain
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push'
+        with:
+          name: plan-graph-linux-x64
+          path: build/plan/graphs/linux-x64.json
+          retention-days: 30
       # What a build makes is ignored by git, or `git add .` puts it into somebody's commit.
       - run: |
           left=$(git ls-files -o --directory --exclude-per-directory=.gitignore)
