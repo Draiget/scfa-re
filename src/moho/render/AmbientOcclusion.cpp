@@ -36,7 +36,7 @@ namespace moho
       "there), 2 Low, 3 Medium, "
       "4 High (GTAO, also on Direct3D 11). Normally set by the Ambient Occlusion option (Options > Video) or /ao "
       "off|standard|low|medium|high "
-      "on the command line (docs/AMBIENT_OCCLUSION.md).",
+      "on the command line (docs/graphics/AMBIENT_OCCLUSION.md).",
       &ren_AmbientOcclusion
     );
     TConVar<float> gTConVar_ren_AORadius(

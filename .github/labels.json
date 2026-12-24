@@ -35,7 +35,7 @@
 
     { "group": "status", "name": "needs template",       "color": "ededed", "description": "Description does not follow the PR template" },
     { "group": "status", "name": "needs info",           "color": "ededed", "description": "Waiting for repro, logs or setup details" },
-    { "group": "status", "name": "needs replay check",   "color": "ededed", "description": "Replays from docs/PR_REPLAY_CHECK.md not played yet" },
+    { "group": "status", "name": "needs replay check",   "color": "ededed", "description": "Replays from docs/development/PR_REPLAY_CHECK.md not played yet" },
     { "group": "status", "name": "merge conflict",       "color": "e11d21", "description": "Conflicts with master; rebase or merge master in" },
     { "group": "status", "name": "replay check",         "color": "0e8a16", "description": "Starts the Replay check workflow (core set); add it after reading the diff" },
 

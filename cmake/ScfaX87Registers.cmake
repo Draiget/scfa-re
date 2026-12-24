@@ -73,4 +73,4 @@ message(FATAL_ERROR
   "  and its player leaves the others' game. No test on another computer shows it.\n"
   "  What to do: write the x87 block of the first function named at each place with SCFA_X87\n"
   "  (src/legacy/math/X87Block.h), which tells the compiler to keep nothing there.\n"
-  "  More: https://github.com/Draiget/scfa-re/blob/master/docs/RETAIL_REPLAY_PARITY.md")
+  "  More: https://github.com/Draiget/scfa-re/blob/master/docs/development/RETAIL_REPLAY_PARITY.md")

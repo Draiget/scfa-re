@@ -75,7 +75,7 @@ namespace moho
   void NETLINK_Shutdown();
 
   // Issue #274, native mode (net_NativeNet, or /nativenet): no ICE adapter; the launcher talks to the game directly and
-  // the game links every peer itself (docs/LAUNCHER_NATIVE_NETWORK.md).
+  // the game links every peer itself (docs/network/LAUNCHER_NATIVE_NETWORK.md).
   [[nodiscard]] bool NATIVENET_Enabled();
 
   // After GameState Idle (CLauncherLink::Connected). Main thread.

@@ -1,6 +1,6 @@
 # Added in our engine implementation (https://github.com/Draiget/scfa-re/issues/610): compares cmake/settings/tools.cmake
 # with the newest stable releases. .github/workflows/tool-updates.yml runs it each week and keeps one issue with the
-# answer. It changes no version: docs/TOOLCHAINS.md says how that is done, and why the first ones need recorded games.
+# answer. It changes no version: docs/development/TOOLCHAINS.md says how that is done, and why the first ones need recorded games.
 #
 #   cmake -DREPORT=<file> -P cmake/ScfaToolUpdates.cmake    needs a network and GitHub's `gh`, logged in
 #
@@ -124,7 +124,7 @@ foreach(name IN LISTS names)
   endif()
 endforeach()
 
-set(guide "https://github.com/Draiget/scfa-re/blob/master/docs/TOOLCHAINS.md#changing-a-version")
+set(guide "https://github.com/Draiget/scfa-re/blob/master/docs/development/TOOLCHAINS.md#changing-a-version")
 set(report "")
 if(free OR held)
   set(report "**Newer releases are out for tools of [`cmake/settings/tools.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/settings/tools.cmake).** ")

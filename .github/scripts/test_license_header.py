@@ -55,7 +55,7 @@ class IsChecked(unittest.TestCase):
             "dependencies/zlib-1.2.3/zlib.h",
             "tools/replay_test.py",
             "CMakeLists.txt",
-            "docs/SWITCHES.md",
+            "docs/reference/SWITCHES.md",
         ):
             self.assertFalse(checker.is_checked(path), path)
 

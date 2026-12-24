@@ -11,7 +11,7 @@
 // geometry closes in (creases, the feet of cliffs and buildings, the gaps between units). Ground-truth ambient
 // occlusion (GTAO) from the scene depth alone: the view-space normal comes from depth differences, the horizons from a
 // few depth taps along some screen directions, the result is cleaned with two depth-aware blur passes. The HLSL is
-// shared by Direct3D 11, 12 and Vulkan (the GPU programs of GpuDriven.h; docs/RENDERER_BACKENDS.md, "Ambient
+// shared by Direct3D 11, 12 and Vulkan (the GPU programs of GpuDriven.h; docs/graphics/RENDERER_BACKENDS.md, "Ambient
 // occlusion"); this header holds that source and the pure arithmetic around it so a host test can run it.
 namespace scfa::gal
 {

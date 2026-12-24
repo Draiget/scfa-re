@@ -3,8 +3,8 @@
 #pragma once
 
 // Added in our engine implementation (issue #480): a finger's stroke from the selection's handle (the touch scheme
-// Griff, docs/TOUCH_CONTROLS.md, "The handle and routes"): what lifting it gives, its waypoints, and what the screen
-// says it gives.
+// Griff, docs/playing/TOUCH_CONTROLS.md, "The handle and routes"): what lifting it gives, its waypoints, and what the
+// screen says it gives.
 
 namespace platform::touch::stroke
 {

@@ -33,7 +33,7 @@ dumps/
 out/
 output/
 dependencies/LuaPlus_Build1081/**/*
-# Renderer toolchains fetched locally (docs/RENDERER_BACKENDS.md).
+# Renderer toolchains fetched locally (docs/graphics/RENDERER_BACKENDS.md).
 dependencies/dxc/
 dependencies/libjuice/
 dependencies/libdatachannel/

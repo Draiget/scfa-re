@@ -16,7 +16,7 @@ namespace moho
    */
   void MSDF_RegisterFontFile(const char* path, const void* fontBytes, std::size_t byteCount);
 
-  /** `ren_ModFonts`: whether fonts from mods load at all. See docs/SWITCHES.md. */
+  /** `ren_ModFonts`: whether fonts from mods load at all. See docs/reference/SWITCHES.md. */
   extern bool ren_ModFonts;
 
   /**

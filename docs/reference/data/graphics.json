@@ -154,7 +154,7 @@
      ],
      "file": "src/moho/render/FrameLimiter.cpp",
      "help": "Caps the frames per second the game draws. A cap saves power, heat and fan noise, and avoids the coil whine some graphics cards make when they run at several hundred frames per second. With vsync on, a limit that divides the screen's refresh rate (a half or a quarter) keeps the frames evenly spaced. While a limit is set, the Frametime slider has no effect; Off follows the slider. Render only, never affects the game. Takes effect at once.",
-     "more": "RENDERER_BACKENDS.md#frame-rate-limit"
+     "more": "graphics/RENDERER_BACKENDS.md#frame-rate-limit"
     },
     {
      "key": "render_scale",
@@ -196,7 +196,7 @@
      ],
      "file": "src/moho/render/ImageQualityFeatures.cpp",
      "help": "With temporal anti-aliasing on: draws the world at a lower resolution and rebuilds the full picture from the last frames. Faster on a slow graphics card, a little softer. The interface stays sharp. Automatic draws about 1.5 million pixels at most.",
-     "more": "RENDERER_BACKENDS.md"
+     "more": "graphics/RENDERER_BACKENDS.md"
     },
     {
      "key": "render_scale_fps",
@@ -370,7 +370,7 @@
       "high": "1",
       "enhanced": "0"
      },
-     "more": "MODERN_LIGHTING.md"
+     "more": "graphics/MODERN_LIGHTING.md"
     },
     {
      "key": "hdr",
@@ -520,7 +520,7 @@
       "high": "high",
       "enhanced": "-1"
      },
-     "more": "AMBIENT_OCCLUSION.md"
+     "more": "graphics/AMBIENT_OCCLUSION.md"
     },
     {
      "key": "ray_traced_ao_optin",
@@ -549,7 +549,7 @@
       "enhanced": "0",
       "high": "1"
      },
-     "more": "AMBIENT_OCCLUSION.md"
+     "more": "graphics/AMBIENT_OCCLUSION.md"
     },
     {
      "key": "ray_bounce_optin",
@@ -786,7 +786,7 @@
       "high": "high",
       "enhanced": "off"
      },
-     "more": "DYNAMIC_LIGHTS.md"
+     "more": "graphics/DYNAMIC_LIGHTS.md"
     },
     {
      "key": "particle_quality",
@@ -851,7 +851,7 @@
       "high": "high",
       "enhanced": "low"
      },
-     "more": "RENDERER_BACKENDS.md#soft-particles"
+     "more": "graphics/RENDERER_BACKENDS.md#soft-particles"
     },
     {
      "key": "splat_stack",
@@ -1011,7 +1011,7 @@
       "high": "silhouette",
       "enhanced": "silhouette"
      },
-     "more": "RENDERER_BACKENDS.md#units-behind-terrain"
+     "more": "graphics/RENDERER_BACKENDS.md#units-behind-terrain"
     }
    ]
   },
@@ -1060,7 +1060,7 @@
       "high": "high",
       "enhanced": "low"
      },
-     "more": "SHADOW_FILTERING.md"
+     "more": "graphics/SHADOW_FILTERING.md"
     },
     {
      "key": "shadow_cascades",
@@ -1187,7 +1187,7 @@
       "high": "3",
       "enhanced": "1"
      },
-     "more": "WATER_SIMULATION.md#water-quality"
+     "more": "graphics/WATER_SIMULATION.md#water-quality"
     },
     {
      "key": "water_reflections",
@@ -1219,7 +1219,7 @@
       "high": "1",
       "enhanced": "1"
      },
-     "more": "RAY_TRACING.md#water-reflections-ray-traced-and-screen-space"
+     "more": "graphics/RAY_TRACING.md#water-reflections-ray-traced-and-screen-space"
     },
     {
      "key": "ray_water_optin",
@@ -1251,7 +1251,7 @@
       "high": "1",
       "enhanced": "0"
      },
-     "more": "RAY_TRACING.md"
+     "more": "graphics/RAY_TRACING.md"
     },
     {
      "key": "water_detail",
@@ -1322,7 +1322,7 @@
       "high": "3",
       "enhanced": "2"
      },
-     "more": "WATER_REFLECTIONS.md"
+     "more": "graphics/WATER_REFLECTIONS.md"
     },
     {
      "key": "water_sim",
@@ -1353,7 +1353,7 @@
       "high": "1",
       "enhanced": "1"
      },
-     "more": "WATER_SIMULATION.md"
+     "more": "graphics/WATER_SIMULATION.md"
     },
     {
      "key": "water_sim_foam",
@@ -1583,7 +1583,7 @@
       "high": "1",
       "enhanced": "0"
      },
-     "more": "RENDERER_BACKENDS.md"
+     "more": "graphics/RENDERER_BACKENDS.md"
     },
     {
      "key": "sharpen_level",
@@ -1623,7 +1623,7 @@
       "high": "2",
       "enhanced": "2"
      },
-     "more": "RENDERER_BACKENDS.md"
+     "more": "graphics/RENDERER_BACKENDS.md"
     },
     {
      "key": "render_scale_fast",
