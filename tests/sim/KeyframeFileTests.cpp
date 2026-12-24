@@ -183,6 +183,9 @@ namespace
     return header;
   }
 
+  // SimKeyframeHeader.cpp's. A change of what follows the header takes the next one.
+  constexpr std::uint32_t kVersion = 7;
+
   /** Its bytes in the order that saved games have, spelled out here, so that no change of the writer goes unseen. */
   std::string Bytes(
     const moho::SSimKeyframeHeader& header
@@ -196,7 +199,7 @@ namespace
       add(static_cast<std::uint32_t>(values.size()));
       bytes.append(reinterpret_cast<const char*>(values.data()), values.size() * sizeof(values[0]));
     };
-    add(std::uint32_t{0x4B465246}, std::uint32_t{6}, header.beat, header.tick, header.pausedBy, header.commandSource);
+    add(std::uint32_t{0x4B465246}, kVersion, header.beat, header.tick, header.pausedBy, header.commandSource);
     add(header.singleStep, header.gameEnded, header.gameOver, header.context, header.hashes);
     list(header.timeouts);
     list(header.flattens);
@@ -256,16 +259,16 @@ namespace
       std::FILE* file = nullptr;
       if (fopen_s(&file, path.string().c_str(), "rb") != 0) {
         ADD_FAILURE() << "cannot open " << path;
-        return version != 6; // neither answer that is asked for
+        return version != kVersion; // neither answer that is asked for
       }
       moho::SSimKeyframeHeader header{};
       const bool read = moho::SIM_ReadKeyframeHeader(file, header);
       std::fclose(file);
       return read;
     };
-    EXPECT_TRUE(isRead(6));
-    EXPECT_FALSE(isRead(5)) << "a point from before the lock of each weapon was in it";
-    EXPECT_FALSE(isRead(7));
+    EXPECT_TRUE(isRead(kVersion));
+    EXPECT_FALSE(isRead(kVersion - 1)) << "a point from an older build, without what the body holds now";
+    EXPECT_FALSE(isRead(kVersion + 1));
   }
 
   TEST_F(

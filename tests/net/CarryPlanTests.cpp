@@ -33,6 +33,7 @@ namespace
     player.uid = uid;
     player.announced = true;
     player.offer = {.simSpeedPermille = speed, .uploadKbps = 20000, .port = port, .canSimulate = canSimulate};
+    player.offer.overLinks = true;
     return player;
   }
 
@@ -140,15 +141,18 @@ TEST(
   EXPECT_EQ(read, offer);
   EXPECT_FALSE(moho::ReadCarryOffer(bytes.data(), bytes.size() - 1u, read));
 
-  // Each of the two flags travels by itself.
+  // Each of the three flags travels by itself.
   for (const bool canSimulate : {false, true}) {
     for (const bool relayed : {false, true}) {
-      SCarryOffer flags = offer;
-      flags.canSimulate = canSimulate;
-      flags.relayed = relayed;
-      const std::vector<char> sent = moho::WriteCarryOffer(flags);
-      ASSERT_TRUE(moho::ReadCarryOffer(sent.data(), sent.size(), read));
-      EXPECT_EQ(read, flags);
+      for (const bool overLinks : {false, true}) {
+        SCarryOffer flags = offer;
+        flags.canSimulate = canSimulate;
+        flags.relayed = relayed;
+        flags.overLinks = overLinks;
+        const std::vector<char> sent = moho::WriteCarryOffer(flags);
+        ASSERT_TRUE(moho::ReadCarryOffer(sent.data(), sent.size(), read));
+        EXPECT_EQ(read, flags);
+      }
     }
   }
 }
@@ -182,6 +186,74 @@ TEST(
 
 TEST(
   CarryPlan,
+  ALobbyOnRelayedLinksPlaysOverItsLinksWhenTheHostAllowsIt
+)
+{
+  std::vector<SCarryLobbyPlayer> players{Player(11, 1400, 27351), Player(12, 1200, 27352), Player(13, 600, 27353)};
+  SCarryRules rules;
+  rules.tunnel = 1;
+  // Direct links: the PCs reach each other at their own addresses.
+  EXPECT_FALSE(moho::MakeCarryPlan(players, rules, 1, &CountedToken).tunnel);
+  players[2].offer.relayed = true;
+  const SCarryPlan plan = moho::MakeCarryPlan(players, rules, 2, &CountedToken);
+  ASSERT_TRUE(plan.Active());
+  EXPECT_TRUE(plan.tunnel);
+
+  // Every game reads it from the plan.
+  const std::vector<char> bytes = moho::WriteCarryPlan(plan, 13);
+  SCarryPlan read;
+  ASSERT_TRUE(moho::ReadCarryPlan(bytes.data(), bytes.size(), read));
+  EXPECT_TRUE(read.tunnel);
+
+  // For tests the host can ask for it in every lobby.
+  players[2].offer.relayed = false;
+  rules.tunnel = 2;
+  EXPECT_TRUE(moho::MakeCarryPlan(players, rules, 3, &CountedToken).tunnel);
+}
+
+TEST(
+  CarryPlan,
+  AGameThatCantPlayOverTheLinksKeepsTheLobbyOffThem
+)
+{
+  // Player 12's game is an older one of ours: it plays the mode, but only by the players' addresses.
+  std::vector<SCarryLobbyPlayer> players{Player(11, 1400, 27351), Player(12, 1200, 27352), Player(13, 600, 27353)};
+  players[1].offer.overLinks = false;
+  SCarryRules rules;
+  rules.tunnel = 2;
+  const SCarryPlan direct = moho::MakeCarryPlan(players, rules, 1, &CountedToken);
+  ASSERT_TRUE(direct.Active());
+  EXPECT_FALSE(direct.tunnel);
+
+  // Through a relay it has no address to join: a plain game, as before the links carried the mode.
+  rules.tunnel = 1;
+  players[2].offer.relayed = true;
+  const SCarryPlan plain = moho::MakeCarryPlan(players, rules, 2, &CountedToken);
+  EXPECT_FALSE(plain.Active());
+  EXPECT_EQ(plain.reason, ECarryReason::LinksRelayed);
+}
+
+TEST(
+  CarryPlan,
+  APlanOfAHostThatKnowsNoFlagsIsRead
+)
+{
+  // Such a host's plan ends after the tokens.
+  SCarryPlan plan = FourPlayerPlan();
+  plan.tunnel = true;
+  const std::vector<char> bytes = moho::WriteCarryPlan(plan, 11);
+  SCarryPlan read;
+  ASSERT_TRUE(moho::ReadCarryPlan(bytes.data(), bytes.size(), read));
+  EXPECT_TRUE(read.tunnel);
+  ASSERT_TRUE(moho::ReadCarryPlan(bytes.data(), bytes.size() - 1u, read));
+  EXPECT_FALSE(read.tunnel);
+  EXPECT_EQ(read.simulating, plan.simulating);
+  EXPECT_EQ(read.carried, plan.carried);
+  EXPECT_EQ(read.tokens, plan.tokens);
+}
+
+TEST(
+  CarryPlan,
   ASimulatingPlayerIsToldEveryTokenAndACarriedPlayerOnlyItsOwn
 )
 {
@@ -208,7 +280,8 @@ TEST(
   const SCarryPlan plan = FourPlayerPlan();
   const std::vector<char> bytes = moho::WriteCarryPlan(plan, 11);
   SCarryPlan read;
-  for (std::size_t size = 0; size < bytes.size(); ++size) {
+  // The last byte holds the plan's flags, which a plan may lack (APlanOfAHostThatKnowsNoFlagsIsRead).
+  for (std::size_t size = 0; size + 1u < bytes.size(); ++size) {
     EXPECT_FALSE(moho::ReadCarryPlan(bytes.data(), size, read)) << "cut to " << size << " bytes";
   }
   // A carried player whose host doesn't simulate.

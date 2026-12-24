@@ -71,7 +71,7 @@ namespace scfa::remote::client
     EDisplayPolicy policy,
     const SInterpConfig& config,
     double frameSeconds = 1.0 / 60.0,
-    bool followPace = true // the driver's `CBeatClock::PaceSkew` share of the skew; off: the depth's skew alone
+    bool followPace = true // the display runs at `CInterpBuffer::ServerPace`; off: at the game speed's own
   );
 
   /** One line of a run's counts, for logs: `label: stalls ..., jumps ..., ...`. */

@@ -1,6 +1,15 @@
 # Control service
 
-`control-service` (`tools/cmd/control-service`, Go) is the web side of the dedicated servers. It signs users in with their FAF account, gives them roles, keeps the tournaments' allowlists, follows every server host (`server-host`, see [SERVER_DASHBOARD.md](SERVER_DASHBOARD.md)), makes organised lobbies on the host chosen, the least loaded one that fits or the one with the lowest worst player ping, sends players' requests for games they host, and pushes the live state of every host and lobby to web clients as Server-Sent Events. The state is cached in Redis, or in memory when the service runs without Redis.
+`control-service` (`tools/cmd/control-service`, Go) is the web side of the dedicated servers. It does these things:
+
+- signs users in with their FAF account and gives them roles;
+- keeps the tournaments' allowlists;
+- follows every server host (`server-host`, see [SERVER_DASHBOARD.md](SERVER_DASHBOARD.md));
+- makes organised lobbies on the host chosen, the least loaded one that fits, or the one with the lowest worst player ping;
+- sends players' requests for games they host;
+- pushes the live state of every host and lobby to web clients as Server-Sent Events.
+
+The state is cached in Redis, or in memory when the service runs without Redis.
 
 It is never in the game's path: players' games connect to the lobby servers the hosts run, and the service only talks to the hosts' REST APIs. When it stops, running lobbies and games go on.
 
@@ -108,14 +117,14 @@ registration:
 
 ## Control panel
 
-`tools/dashboard/master.html` is the master server's control panel: the servers the service follows (configured and registered, with their machine, load, running lobbies and players), the lobbies running on them, the games players host on their own PCs, the counts since the service started and the last day of totals. It reads `GET /api/v1/overview` every 5 seconds and changes nothing.
+`tools/dashboard/master.html` is the master server's control panel. It shows the servers the service follows (configured and registered, with their machine, load, running lobbies and players), the lobbies running on them, the games players host on their own PCs, the counts since the service started and the last day of totals. It reads `GET /api/v1/overview` every 5 seconds and changes nothing.
 
 `GET /api/v1/overview` answers admins and the monitor token (`monitor_token_file`), which opens this one request and nothing else; it may not be the admin token or an operator key. The page sends no token: the web server it is served from passes `/master-api/overview` to the service with the monitor token added, so put that page where only operators reach it. For a dev build, `VITE_MASTER_OVERVIEW_URL` names another address.
 
 The answer: `now`, `started`, `uptime_seconds`, `public_url`, `heartbeat_seconds`, `player_games_on`, `history_every_seconds` (30), and
 
 - `totals`: `hosts`, `hosts_reachable`, `hosts_registered`, `server_lobbies` (running on the hosts), `server_games` (of those, in game), `server_players` (their human seats), `server_connected` (of those, joined and neither lost nor gone), `pool_games`, `pool_queued`, `cpus`, `player_games`, `player_games_playing`, `player_players`, `player_open_seats`;
-- `hosts`: each host as `GET /api/v1/hosts` gives it to an admin, with `kind` (`configured`, `registered`), `url`, `seen_seconds` (a registered host's last heartbeat), `players`, `connected`, `ais`, `lobby_states` (running lobbies by state), `stale`, and `lobby_list`: each running lobby's `id`, `name`, `state`, `phase`, `beat`, `kind`, `origin`, `map`, `players`, `ais`, `connected`, `observers`, `created`, `started_at`, `stale` (no join lines);
+- `hosts`: each host as `GET /api/v1/hosts` gives it to an admin, with `kind` (`configured`, `registered`), `url`, `seen_seconds` (a registered host's last heartbeat), `players`, `connected`, `ais`, `lobby_states` (running lobbies by state), `stale` and `lobby_list`. `lobby_list` holds each running lobby's `id`, `name`, `state`, `phase`, `beat`, `kind`, `origin`, `map`, `players`, `ais`, `connected`, `observers`, `created`, `started_at` and `stale`, and no join lines;
 - `player_games`: each listed game as `GET /api/v1/games` gives it, with `claimed` (seats players took), `age_seconds` and `seen_seconds`;
 - `counts` since the service started: `hosts_registered`, `hosts_left`, `hosts_expired`, `games_listed`, `games_ended`, `games_expired`, `seats_claimed`, `claims_refused`;
 - `peaks` of the sampled totals, and `history`: a sample every 30 s for the last day (`t`, `hosts`, `hosts_reachable`, `server_lobbies`, `server_players`, `server_connected`, `player_games`, `player_players`). Counts, peaks and history are kept in memory and start again with the service.
@@ -125,7 +134,7 @@ The answer: `now`, `started`, `uptime_seconds`, `public_url`, `heartbeat_seconds
 The service is an OpenID Connect client of FAF's provider (Hydra) and signs users in with the authorization-code flow and PKCE (S256):
 
 1. The web UI sends the browser to `GET /auth/login?return=<path or URL>`. The service finds the provider's endpoints at `<issuer>/.well-known/openid-configuration`, keeps a state, a nonce and a PKCE verifier for 10 minutes, and redirects to the provider.
-2. The provider sends the browser back to `GET /auth/callback?code=...&state=...`. The state is used once. The service trades the code (with the verifier, and the client secret when there is one) for tokens and checks the ID token: RS256 signature against the provider's JWKS (fetched again when a new key id shows up), issuer, audience (the client id), expiry and nonce.
+2. The provider sends the browser back to `GET /auth/callback?code=...&state=...`. The state is used once. The service trades the code (with the verifier, and the client secret when there is one) for tokens. It then checks the ID token: RS256 signature against the provider's JWKS (fetched again when a new key id shows up), issuer, audience (the client id), expiry and nonce.
 3. The FAF user id is the token's `sub`. The name is the ID token's `preferred_username` (or `nickname`, `name`), else the provider's userinfo answer, else `FAF user <id>`.
 4. The service sets an `HttpOnly`, `SameSite=Lax` session cookie (`Secure` with an `https` `public_url`) and redirects to `return`, which must be a path on the service or a URL on `cors_origin`.
 
@@ -159,7 +168,7 @@ A new organised lobby goes to the host named in the request, else to the least l
 
 With `"placement": "ping"` the order is the players' ping instead of the load (below, "Placement by the players' ping").
 
-A player's request for a game they host goes to a host with player hosting on (the one named, else the shortest queue, then the fewest games, then the least load), through that host's public request API in the player's name, with the player in seat 1 and their FAF id. The service keeps the request's key and the pool's access code and never shows them.
+A player's request for a game they host goes to a host with player hosting on: the one named, else the one with the shortest queue, then the fewest games, then the least load. It goes through that host's public request API in the player's name, with the player in seat 1 and their FAF id. The service keeps the request's key and the pool's access code and never shows them.
 
 ## Placement by the players' ping
 
@@ -170,19 +179,39 @@ Each host answers ping probes on a UDP echo (`server-host --rtt-echo`, [SERVER_D
 3. With `"placement": "ping"`, the hosts are checked as usual (reachable, in the region, with the map, the planner says it fits). Of those, every human seat's player with a report counts: a host's worst ping is the highest of their pings to it. The hosts every measured player reached come first, then those some player reported but got no reply from; among the first, those a measured player didn't report at all go after those everyone reported. Within each group the lowest worst ping goes first, and hosts within 10 ms of it are a tie that the usual order breaks (organised lobbies: the least load; requests: the shortest queue, then the fewest games, then the least load).
 4. Players without a report (an open seat, or nothing reported in the last 30 minutes) don't block the placement: the order is made from the others, and the answer lists them under `missing`. When nobody reported, the order is the usual one.
 
-The answer carries `placement`: `mode` (`ping`), `margin_ms` (10), `players` (human seats), `measured`, `missing` (each `seat`, `uid`, `name`, `why`), `basis` (the rule in words), `picked` (the host it went to) and `hosts`, each `host`, `region`, `worst_ms` (null when no measured player reported it), `worst_player`, `measured`, `unmeasured` and `unreachable_for` (player names), `load`, `candidate` (it could take the lobby), `reason` (why not) and `rank` (the order it was tried in). A refusal (`409`) carries it too. `POST /api/v1/placement` answers the same for a lobby body without making anything, for a form to show before it creates. A host named by `host` and `"placement": "ping"` don't go together (`400`).
+The answer carries `placement`:
+
+- `mode` (`ping`), `margin_ms` (10) and `players` (human seats);
+- `measured` and `missing` (each `seat`, `uid`, `name`, `why`);
+- `basis` (the rule in words) and `picked` (the host it went to);
+- `hosts`, each with `host`, `region`, `worst_ms` (null when no measured player reported it), `worst_player`, `measured`, `unmeasured` and `unreachable_for` (player names), `load`, `candidate` (it could take the lobby), `reason` (why not) and `rank` (the order it was tried in).
+
+A refusal (`409`) carries it too. `POST /api/v1/placement` answers the same for a lobby body without making anything, for a form to show before it creates. A host named by `host` and `"placement": "ping"` don't go together (`400`).
 
 A report is what the player's program measured and sent; nothing checks it against the network, so a player could report other numbers to move a lobby. Organisers see the table with each host's slowest player.
 
 ## The web UI
 
-The server dashboard (`tools/dashboard`, [SERVER_DASHBOARD.md](SERVER_DASHBOARD.md) section 4, "Through the control service") is the service's web UI as well as one host's: its connect form takes the service's address, signs in through `/auth/login` with the page as `return`, and then shows every host and lobby live from `/api/v1/events`, as the viewer's role allows. Serve it from `cors_origin` (or from `public_url` behind the same proxy), on the same site as the service: the session cookie is `SameSite=Lax`, so a page on another site doesn't get it. The preview images go through `/api/v1/hosts/<name>/maps/<id>/preview.png` with the cookie, so only organisers and admins see them.
+The server dashboard (`tools/dashboard`, [SERVER_DASHBOARD.md](SERVER_DASHBOARD.md) section 4, "Through the control service") is the service's web UI as well as one host's. Its connect form takes the service's address and signs in through `/auth/login` with the page as `return`. The page then shows every host and lobby live from `/api/v1/events`, as the viewer's role allows. Serve it from `cors_origin` (or from `public_url` behind the same proxy), on the same site as the service: the session cookie is `SameSite=Lax`, so a page on another site doesn't get it. The preview images go through `/api/v1/hosts/<name>/maps/<id>/preview.png` with the cookie, so only organisers and admins see them.
 
-`npm run smoke-control -- <service url> <admin token file> [--organiser <uid> --player <uid>] [--origin <web UI origin>]` (in `tools/dashboard`) runs the page's client against a running service: with the admin token, the health, a request without credentials, the hosts and the lobbies; with `--organiser` and `--player`, against `oidc-mock` only (its authorize step takes `login_as`), both sign in through `/auth/login`, the organiser reads a host's maps, settings, plan and a preview, makes an organised lobby with the player in it, and the checks follow it as each sees it (every line for the organiser; the player's own line, no ops, no armies, no other seat's line in their event stream), then stop it.
+`npm run smoke-control -- <service url> <admin token file> [--organiser <uid> --player <uid>] [--origin <web UI origin>]` (in `tools/dashboard`) runs the page's client against a running service:
+
+- With the admin token it checks the health, a request without credentials, the hosts and the lobbies.
+- With `--organiser` and `--player`, against `oidc-mock` only (its authorize step takes `login_as`), both sign in through `/auth/login`. The organiser reads a host's maps, settings, plan and a preview, and makes an organised lobby with the player in it. The checks follow the lobby as each sees it, then stop it: the organiser sees every line; the player sees their own line, no ops, no armies and no other seat's line in their event stream.
 
 ## API
 
-Every request under `/api/v1/` needs a session cookie or a bearer token (above), except `GET /api/v1/health` (and `GET /api/v1/overview`, which takes the monitor token as well); otherwise the answer is `401`. Answers are `200 {"ok": true, ...}`, or `{"ok": false, "error": "..."}` with `400` (refused, with the reason), `401` (not signed in), `403` (the roles don't allow it, or a cookie change from another origin), `404` (no such path, host, lobby or request), `409` (no host can take it now), `502` (a host didn't answer) or `503` (the cache didn't answer). A host's own refusal is passed on with its status and reason.
+Every request under `/api/v1/` needs a session cookie or a bearer token (above), except `GET /api/v1/health` (and `GET /api/v1/overview`, which takes the monitor token as well); otherwise the answer is `401`. Answers are `200 {"ok": true, ...}`, or `{"ok": false, "error": "..."}` with one of:
+
+- `400`: refused, with the reason;
+- `401`: not signed in;
+- `403`: the roles don't allow it, or a cookie change from another origin;
+- `404`: no such path, host, lobby or request;
+- `409`: no host can take it now;
+- `502`: a host didn't answer;
+- `503`: the cache didn't answer.
+
+A host's own refusal is passed on with its status and reason.
 
 Lobbies are named `<host>/<id>` (`key`), for example `eu-1/l3`.
 
@@ -242,7 +271,19 @@ Lobbies are named `<host>/<id>` (`key`), for example `eu-1/l3`.
 
 ### A lobby as its viewer sees it
 
-`key`, `host`, `id`, `name`, `state` (`starting`, `lobby`, `game`, `ended`, `failed`, `stopped`), `phase`, `beat`, `kind`, `control`, `origin` (`organised` made through the service, `hosted` a player's request, `host` made on the host itself), `tournament`, `created_by` (`uid`, `name`), `map`, `options`, `seats` (`seat`, `kind`, `name`, `uid`, `open`, `ai`, `faction`, `team`; `open` marks a human seat asked for without a player, which has no `uid`: the host's stand-in uid for it is no FAF id and never makes a viewer that seat's player), `observers` (`name`, `uid`, `referee`), `observer_delay_seconds`, `created`, `started_at`, `exit`, `status` (from the lobby server while it runs: `phase`, `host`, `beat`, `paused`, `started`, `countdown_seconds`, and each seat's `uid`, `name`, `joined`, `loaded`, `lost`, `gone`, `away`, `ping_ms`, `ready`, `slot`), `stale`, `updated`, `you` (the viewer's `seat` and `join` line, or `watch` line), `can_operate`, `can_stop`.
+The fields, in their order:
+
+- `key`, `host`, `id`, `name`;
+- `state`: `starting`, `lobby`, `game`, `ended`, `failed` or `stopped`;
+- `phase`, `beat`, `kind`, `control`;
+- `origin`: `organised` made through the service, `hosted` a player's request, `host` made on the host itself;
+- `tournament`, `created_by` (`uid`, `name`), `map`, `options`;
+- `seats`: `seat`, `kind`, `name`, `uid`, `open`, `ai`, `faction`, `team`. `open` marks a human seat asked for without a player, which has no `uid`: the host's stand-in uid for it is no FAF id and never makes a viewer that seat's player;
+- `observers` (`name`, `uid`, `referee`), `observer_delay_seconds`, `created`, `started_at`, `exit`;
+- `status`, from the lobby server while it runs: `phase`, `host`, `beat`, `paused`, `started`, `countdown_seconds`, and each seat's `uid`, `name`, `joined`, `loaded`, `lost`, `gone`, `away`, `ping_ms`, `ready`, `slot`;
+- `stale`, `updated`;
+- `you`: the viewer's `seat` and `join` line, or `watch` line;
+- `can_operate`, `can_stop`.
 
 Those who run the lobby, and the player whose request made it, also get every seat's `join` and observer's `watch` line, the whole `status` (with each seat's mods, load and network figures) and `host_record`: the host's record as it came (CPUs, port, warnings, live use).
 
@@ -279,6 +320,21 @@ The channel `events` carries the changes. Roles, tournaments and hosts aren't in
 
 ## Tests
 
-`go test ./cmd/control-service` runs the sign-in against the mock provider (`tools/oidcmock`: public and confidential clients, a reused state, a wrong PKCE verifier, a wrong nonce, access tokens with a missing scope, another key, another issuer, expired), roles and allowlists, the host registry against fake hosts (polling, least loaded placement, a host that doesn't fit, a host that stops answering, views per viewer, ops, stopping, players' requests), ping reports and placement by ping (validation, the order with ties, unreachable and unmeasured hosts, open seats, the preview, a request), registration (a registered host followed and taken off, every refusal, a host dropped after its heartbeats; players' games listed, renewed only by their host, dropped; seats claimed once per player, never listed, refused without the code) and the event stream. `go test ./cmd/server-host -run Registration` checks the host's side: it renews every heartbeat, leaves on stop and never sends its key in the body. With `CONTROL_TEST_REDIS=<host:port>` the same tests run on that Redis (each under its own key prefix, removed afterwards).
+`go test ./cmd/control-service` runs:
 
-The plane's own tests: `-run Provision` keeps a region against an in-memory cloud (the warm spare, demand from the master, the cap, a machine that never registers, an idle host removed, machine tokens for one name only and gone with their machine); `-run MasterLink` launches a room through a fake master that checks every signature (heartbeat, work, the join lines handed back, a launch sent twice made once); `-run "Hetzner|Timeweb|OpenStack|ScriptProvider"` checks each provider's calls against a fake of its API. `go test ./opsig` checks the signatures (a changed body, path or method, an old or future time, another key, a replayed nonce).
+- the sign-in against the mock provider (`tools/oidcmock`): public and confidential clients, a reused state, a wrong PKCE verifier, a wrong nonce, and access tokens with a missing scope, another key, another issuer, or expired;
+- roles and allowlists;
+- the host registry against fake hosts: polling, least loaded placement, a host that doesn't fit, a host that stops answering, views per viewer, ops, stopping, players' requests;
+- ping reports and placement by ping: validation, the order with ties, unreachable and unmeasured hosts, open seats, the preview, a request;
+- registration: a registered host followed and taken off, every refusal, a host dropped after its heartbeats; players' games listed, renewed only by their host, dropped; seats claimed once per player, never listed, refused without the code;
+- the event stream.
+
+`go test ./cmd/server-host -run Registration` checks the host's side: it renews every heartbeat, leaves on stop and never sends its key in the body. With `CONTROL_TEST_REDIS=<host:port>` the same tests run on that Redis (each under its own key prefix, removed afterwards).
+
+The plane's own tests:
+
+- `-run Provision` keeps a region against an in-memory cloud: the warm spare, demand from the master, the cap, a machine that never registers, an idle host removed, machine tokens for one name only and gone with their machine;
+- `-run MasterLink` launches a room through a fake master that checks every signature: heartbeat, work, the join lines handed back, a launch sent twice made once;
+- `-run "Hetzner|Timeweb|OpenStack|ScriptProvider"` checks each provider's calls against a fake of its API.
+
+`go test ./opsig` checks the signatures (a changed body, path or method, an old or future time, another key, a replayed nonce).

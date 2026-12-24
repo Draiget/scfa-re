@@ -6,7 +6,7 @@ In this mode the game's own network ([LAUNCHER_NATIVE_NETWORK.md](LAUNCHER_NATIV
 
 ## Who may start the game this way
 
-The startup check (`src/moho/app/OutsideLaunch.h`) takes a `/gpgnet` start for any featured mod and from any build of ours (an official release, a test build, or one built locally) when it runs through the adapter only: not with `/scfahandoff` (a launcher takes one way or the other), `/nativenet`, `/rejoin` or `/connectserver`. Otherwise it shows the reason and the game ends.
+The startup check (`src/moho/app/OutsideLaunch.h`) takes a `/gpgnet` start for any featured mod and from any build of ours: an official release, a test build, or one built locally. The start has to run through the adapter only, so not with `/scfahandoff` (a launcher takes one way or the other), `/nativenet`, `/rejoin` or `/connectserver`. Otherwise it shows the reason and the game ends.
 
 A build says it takes this start in its version resource: `ScfaLegacyGpgNet` lists the featured mods the wrapper below hands to it (`fafdevelop`); the engine itself takes any. `ScfaOutsideLaunch` stays `handoff-signed`, as clients compare that value whole.
 
@@ -18,7 +18,11 @@ Before each game FAF's client copies the featured mod's files into its `bin` fol
 2. In FAF's client, Settings, Forged Alliance, set **Executable decorator** to `"<release folder>\scfa-faf-wrap.exe" %s`. The client replaces `%s` with the quoted path of its own `ForgedAlliance.exe` and adds the game's arguments.
 3. Start or join a FAF Develop game as usual.
 
-The wrapper reads the command line's `/init`. For a FAF Develop game it starts the `main_x64.exe` beside it with the same arguments, the init file given by its full path. The client starts replays through the decorator too, so FAF Develop replays (vault files and live streams) also play in the engine. For any other game, when there is no engine beside the wrapper, or when that engine's version resource doesn't list `fafdevelop` in `ScfaLegacyGpgNet` (a release from before the legacy launch), it starts FAF's exe with the arguments unchanged. Either game keeps the working folder the client gave the wrapper. It waits for the game and exits with its code; the game runs in a job object that closes with the wrapper, so the client stopping the wrapper stops the game. Each start is one line in `scfa-faf-wrap.log` beside the wrapper, without the player's country, clan or replay name. `SCFA_FAF_WRAP_ENGINE` names another engine exe, for testing.
+The wrapper reads the command line's `/init`. For a FAF Develop game it starts the `main_x64.exe` beside it with the same arguments, the init file given by its full path. The client starts replays through the decorator too, so FAF Develop replays (vault files and live streams) also play in the engine.
+
+For any other game, when there is no engine beside the wrapper, or when that engine's version resource doesn't list `fafdevelop` in `ScfaLegacyGpgNet` (a release from before the legacy launch), it starts FAF's exe with the arguments unchanged. Either game keeps the working folder the client gave the wrapper. It waits for the game and exits with its code; the game runs in a job object that closes with the wrapper, so the client stopping the wrapper stops the game.
+
+Each start is one line in `scfa-faf-wrap.log` beside the wrapper, without the player's country, clan or replay name. `SCFA_FAF_WRAP_ENGINE` names another engine exe, for testing.
 
 Clearing the decorator setting puts everything back as it was.
 
@@ -33,7 +37,7 @@ Clearing the decorator setting puts everything back as it was.
 
 ## The notice
 
-The engine sets the Lua global `ScfaLegacyAdapterLink` for this start. The lobby hooks (`data/scfa/lua/ui/lobby/lobby.lua` for custom games, `data/scfa/lua/ui/lobby/autolobby/autolobbycontroller.lua` for the matchmaker) then show `/scfa/modules/lua/ui/lobby/legacy_notice.lua`: a panel at the top of the screen saying that the game connects through the FAF client's ICE adapter, not the engine's own network, and that connection speed and game performance aren't guaranteed in this mode. It closes after 15 seconds, or at once with its **X**, and shows once per game start.
+The engine sets the Lua global `ScfaLegacyAdapterLink` for this start. The lobby hooks then show `/scfa/modules/lua/ui/lobby/legacy_notice.lua`. The hooks are `data/scfa/lua/ui/lobby/lobby.lua` for custom games and `data/scfa/lua/ui/lobby/autolobby/autolobbycontroller.lua` for the matchmaker. The notice is a panel at the top of the screen saying that the game connects through the FAF client's ICE adapter, not the engine's own network, and that connection speed and game performance aren't guaranteed in this mode. It closes after 15 seconds, or at once with its **X**, and shows once per game start.
 
 ## Limits
 

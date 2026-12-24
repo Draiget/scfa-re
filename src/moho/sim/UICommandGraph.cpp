@@ -1381,7 +1381,7 @@ namespace moho
     const moho::math::Vector2f& cursorScreenPos
   ) const
   {
-    if (mMapAB0.empty() && (!ui_TransportPreOrders || !UserUnit::HasAnyTransportPreOrders())) {
+    if (mMapAB0.empty() && !UserUnit::HasAnyTransportPreOrders()) {
       return -1;
     }
 
@@ -2678,6 +2678,12 @@ namespace moho
           }
         }
       }
+      // Added in our engine implementation (`ui_QueueOverDying`): a held order comes after those the simulation has.
+      if (unit.HoldsOrders()) {
+        if (const UserCommandIssueHelper* const last = GetLastQueuedUserCommandAnchor(&unit); last != nullptr) {
+          return ResolveCommandGraphAnchorWorldPosition(const_cast<UserCommandIssueHelper&>(*last));
+        }
+      }
       return entity.mVariableData.mCurTransform.pos_;
     }
 
@@ -2720,7 +2726,7 @@ namespace moho
     const bool isGlow
   )
   {
-    if (!ui_TransportPreOrders || !UserUnit::HasAnyTransportPreOrders()) {
+    if (!UserUnit::HasAnyTransportPreOrders()) {
       return;
     }
 
@@ -2857,7 +2863,7 @@ namespace moho
     CD3DPrimBatcher& batcher
   ) const
   {
-    if (!ui_TransportPreOrders || !UserUnit::HasAnyTransportPreOrders()) {
+    if (!UserUnit::HasAnyTransportPreOrders()) {
       return;
     }
 
@@ -2957,7 +2963,7 @@ namespace moho
 
   void UICommandGraph::UpdatePreOrderBuildMeshes()
   {
-    if (!ui_TransportPreOrders || !UserUnit::HasAnyTransportPreOrders()) {
+    if (!UserUnit::HasAnyTransportPreOrders()) {
       sPreOrderGhostMeshes.clear();
       return;
     }
@@ -3086,7 +3092,7 @@ namespace moho
   {
     UpdatePreOrderBuildMeshes();
 
-    if (!ui_TransportPreOrders || !UserUnit::HasAnyTransportPreOrders()) {
+    if (!UserUnit::HasAnyTransportPreOrders()) {
       return;
     }
 

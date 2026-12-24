@@ -98,6 +98,7 @@ namespace moho
   extern std::uint32_t (*net_CarryMeasuredSpeed)();
   extern int32_t net_CarryUploadKbps; // Added in our engine implementation (issue #722)
   extern int32_t net_CarryPort;       // Added in our engine implementation (issue #722)
+  extern int32_t net_CarryTunnel;     // Added in our engine implementation (issue #720)
   extern int32_t net_ServerLinkThread;
   extern int32_t net_ServerLinkCongestion;
   extern int32_t net_ServerLinkTimeoutFromAck;

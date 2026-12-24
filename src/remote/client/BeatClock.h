@@ -71,11 +71,6 @@ namespace scfa::remote::client
      * hurries it. Zero while the backlog is the target; each beat short of it or past it is half a step.
      */
     [[nodiscard]] double Skew() const noexcept;
-    /**
-     * Added in our engine implementation: the part of `GetSimSpeed` that follows the pace the server makes beats at
-     * on its own clock, so `base^-speed` is that pace against the rate's own. 0 while it isn't measured.
-     */
-    [[nodiscard]] double PaceSkew(double base) const noexcept;
 
   private:
     std::uint64_t mFrames = 0;

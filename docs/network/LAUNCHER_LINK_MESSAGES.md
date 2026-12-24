@@ -335,7 +335,7 @@ The server stores every key and uses `Team`, `Army`, `StartSpot` and `Faction` (
 
 ### ClearSlot
 
-`ClearSlot(slot: int)` — `lua/ui/lobby/lobby.lua:1315`. The server sets `Team`, `Army`, `StartSpot` to -1 for players on that slot and removes AIs on it.
+`ClearSlot(slot: int)`. Sent from `lua/ui/lobby/lobby.lua:1315`. The server sets `Team`, `Army`, `StartSpot` to -1 for players on that slot and removes AIs on it.
 
 <!-- schema: FromGame.ClearSlot -->
 ```json
@@ -358,7 +358,7 @@ The server stores every key and uses `Team`, `Army`, `StartSpot` and `Faction` (
 
 ### GameMods
 
-`GameMods("activated", count: int)`, then `GameMods("uids", uids: string)` when count > 0 — `lua/ui/lobby/lobby.lua:7429-7432`. The uids are space-separated.
+`GameMods("activated", count: int)`, then `GameMods("uids", uids: string)` when count > 0. Sent from `lua/ui/lobby/lobby.lua:7429-7432`. The uids are space-separated.
 
 <!-- schema: FromGame.GameMods -->
 ```json
@@ -399,7 +399,7 @@ The server stores every key and uses `Team`, `Army`, `StartSpot` and `Faction` (
 
 ### GameFull
 
-`GameFull()` — `lua/ui/lobby/lobby.lua:1629`. Handled by the FAF client itself.
+`GameFull()`. Sent from `lua/ui/lobby/lobby.lua:1629`. Handled by the FAF client itself.
 
 <!-- schema: FromGame.GameFull -->
 ```json
@@ -415,7 +415,7 @@ The server stores every key and uses `Team`, `Army`, `StartSpot` and `Faction` (
 
 ### Chat
 
-`Chat(text: string)` — `lua/ui/lobby/lobby.lua:4579`.
+`Chat(text: string)`. Sent from `lua/ui/lobby/lobby.lua:4579`.
 
 <!-- schema: FromGame.Chat -->
 ```json
@@ -434,7 +434,7 @@ The server stores every key and uses `Team`, `Army`, `StartSpot` and `Faction` (
 
 ### Disconnected
 
-`Disconnected(uid: uid text)` — `lua/ui/lobby/lobby.lua:873`, formatted with `%d`.
+`Disconnected(uid: uid text)`. Sent from `lua/ui/lobby/lobby.lua:873`, formatted with `%d`.
 
 <!-- schema: FromGame.Disconnected -->
 ```json
@@ -453,7 +453,7 @@ The server stores every key and uses `Team`, `Army`, `StartSpot` and `Faction` (
 
 ### LaunchStatus
 
-`LaunchStatus(status: string)` — automatch lobby (`AutolobbyServerCommunicationsComponent.lua`). The values are its `UIPeerLaunchStatus` list; `Unknown` is never sent.
+`LaunchStatus(status: string)`. Sent by the automatch lobby (`AutolobbyServerCommunicationsComponent.lua`). The values are its `UIPeerLaunchStatus` list; `Unknown` is never sent.
 
 <!-- schema: FromGame.LaunchStatus -->
 ```json
@@ -481,7 +481,7 @@ The server stores every key and uses `Team`, `Army`, `StartSpot` and `Faction` (
 
 ### EstablishedPeer
 
-`EstablishedPeer(peerId: uid text)` — automatch lobby.
+`EstablishedPeer(peerId: uid text)`. Sent by the automatch lobby.
 
 <!-- schema: FromGame.EstablishedPeer -->
 ```json
@@ -500,7 +500,7 @@ The server stores every key and uses `Team`, `Army`, `StartSpot` and `Faction` (
 
 ### DisconnectedPeer
 
-`DisconnectedPeer(peerId: uid text)` — automatch lobby.
+`DisconnectedPeer(peerId: uid text)`. Sent by the automatch lobby.
 
 <!-- schema: FromGame.DisconnectedPeer -->
 ```json
@@ -519,7 +519,7 @@ The server stores every key and uses `Team`, `Army`, `StartSpot` and `Faction` (
 
 ### GameResult
 
-`GameResult(army: int, result: string)` — `lua/UserSync.lua:89`, from `Sync.GameResult`. Today's Lua sends `"victory 10"`, `"defeat -10"` or `"draw 0"` (`lua/sim/VictoryCondition/AbstractVictoryCondition.lua:373,391,409`). The server takes the last two words as result and score and keeps any earlier words as metadata.
+`GameResult(army: int, result: string)`. Sent from `lua/UserSync.lua:89`, from `Sync.GameResult`. Today's Lua sends `"victory 10"`, `"defeat -10"` or `"draw 0"` (`lua/sim/VictoryCondition/AbstractVictoryCondition.lua:373,391,409`). The server takes the last two words as result and score and keeps any earlier words as metadata.
 
 <!-- schema: FromGame.GameResult -->
 ```json
@@ -549,7 +549,7 @@ The server stores every key and uses `Team`, `Army`, `StartSpot` and `Faction` (
 
 ### JsonStats
 
-`JsonStats(json: string)` — one string holding a JSON document, sent once per game by every client that is not watching a replay, on the sync after game over (`lua/UserSync.lua:94-97`). The document is described in [section 4](#4-jsonstats-payload); in the schema it is the argument's `contentSchema`.
+`JsonStats(json: string)`. One string holding a JSON document, sent once per game by every client that is not watching a replay, on the sync after game over (`lua/UserSync.lua:94-97`). The document is described in [section 4](#4-jsonstats-payload); in the schema it is the argument's `contentSchema`.
 
 <!-- schema: FromGame.JsonStats -->
 ```json
@@ -587,7 +587,7 @@ The server stores every key and uses `Team`, `Army`, `StartSpot` and `Faction` (
 
 ### EnforceRating
 
-`EnforceRating()` — `lua/UserSync.lua:121`.
+`EnforceRating()`. Sent from `lua/UserSync.lua:121`.
 
 <!-- schema: FromGame.EnforceRating -->
 ```json
@@ -603,7 +603,7 @@ The server stores every key and uses `Team`, `Army`, `StartSpot` and `Faction` (
 
 ### GameEnded
 
-`GameEnded()` — `lua/UserSync.lua:126`. The ICE adapter also reads it and stops reconnecting (`GPGNetServer.processGpgnetMessage`).
+`GameEnded()`. Sent from `lua/UserSync.lua:126`. The ICE adapter also reads it and stops reconnecting (`GPGNetServer.processGpgnetMessage`).
 
 <!-- schema: FromGame.GameEnded -->
 ```json
@@ -619,7 +619,7 @@ The server stores every key and uses `Team`, `Army`, `StartSpot` and `Faction` (
 
 ### TeamkillHappened
 
-`TeamkillHappened(time: int, victimId, victimName: string, killerId, killerName: string)` — `lua/UserSync.lua:111`. `time` is `GetGameTimeSeconds()` at the kill, truncated. An id is the player's uid as text from `GetSessionClients()`, or the int `0` when the army has no client; the server skips the record when either id is 0.
+`TeamkillHappened(time: int, victimId, victimName: string, killerId, killerName: string)`. Sent from `lua/UserSync.lua:111`. `time` is `GetGameTimeSeconds()` at the kill, truncated. An id is the player's uid as text from `GetSessionClients()`, or the int `0` when the army has no client; the server skips the record when either id is 0.
 
 <!-- schema: FromGame.TeamkillHappened -->
 ```json
@@ -662,7 +662,7 @@ Shared argument list:
 
 ### TeamkillReport
 
-`TeamkillReport(...)` — the arguments of `TeamkillHappened`, sent when the victim presses Report (`lua/ui/dialogs/teamkill.lua:49`).
+`TeamkillReport(...)`. The arguments of `TeamkillHappened`, sent when the victim presses Report (`lua/ui/dialogs/teamkill.lua:49`).
 
 <!-- schema: FromGame.TeamkillReport -->
 ```json
@@ -678,7 +678,7 @@ Shared argument list:
 
 ### OperationComplete
 
-`OperationComplete(primary: 0|1, secondary: 0|1, time: string)` — co-op, `lua/UserSync.lua:405`. `time` is `GetGameTime()`, which returns the game time as formatted text.
+`OperationComplete(primary: 0|1, secondary: 0|1, time: string)`. Sent in co-op from `lua/UserSync.lua:405`. `time` is `GetGameTime()`, which returns the game time as formatted text.
 
 <!-- schema: FromGame.OperationComplete -->
 ```json
@@ -705,7 +705,7 @@ Shared argument list:
 
 ### Rehost
 
-`Rehost()` — `lua/ui/game/tabs.lua:347`.
+`Rehost()`. Sent from `lua/ui/game/tabs.lua:347`.
 
 <!-- schema: FromGame.Rehost -->
 ```json
@@ -721,7 +721,7 @@ Shared argument list:
 
 ### BEAT
 
-`BEAT(tick: int, speed: int)` — `lua/ui/game/gamemain.lua:1212`, `GameTick()` and `GetGameSpeed()`.
+`BEAT(tick: int, speed: int)`. Sent from `lua/ui/game/gamemain.lua:1212` with `GameTick()` and `GetGameSpeed()`.
 
 <!-- schema: FromGame.BEAT -->
 ```json
@@ -747,7 +747,7 @@ Shared argument list:
 
 ### Bottleneck
 
-`Bottleneck(kind, beat, ids, ms)` — engine ([CGpgNetInterface.cpp:404-460](../../src/moho/net/LauncherLink.cpp#L404-L460)). All four are strings, formatted with `%u`, `%u` (comma-joined) and `%.1f`.
+`Bottleneck(kind, beat, ids, ms)`. Sent by the engine ([CGpgNetInterface.cpp:404-460](../../src/moho/net/LauncherLink.cpp#L404-L460)). All four are strings, formatted with `%u`, `%u` (comma-joined) and `%.1f`.
 
 <!-- schema: FromGame.Bottleneck -->
 ```json
@@ -787,7 +787,7 @@ Shared argument list:
 
 ### BottleneckCleared
 
-`BottleneckCleared()` — engine.
+`BottleneckCleared()`. Sent by the engine.
 
 <!-- schema: FromGame.BottleneckCleared -->
 ```json
@@ -803,7 +803,7 @@ Shared argument list:
 
 ### Desync
 
-`Desync(beat: int, army: int, hash: string, hash: string)` — engine ([CGpgNetInterface.cpp:486-503](../../src/moho/net/LauncherLink.cpp#L486-L503)). The hashes are MD5 digests as 32 lowercase hex characters.
+`Desync(beat: int, army: int, hash: string, hash: string)`. Sent by the engine ([CGpgNetInterface.cpp:486-503](../../src/moho/net/LauncherLink.cpp#L486-L503)). The hashes are MD5 digests as 32 lowercase hex characters.
 
 <!-- schema: FromGame.Desync -->
 ```json
@@ -837,7 +837,7 @@ Shared argument list:
 
 ### Stats
 
-`Stats(xml: string)` — engine ([CGpgNetInterface.cpp:512-523](../../src/moho/net/LauncherLink.cpp#L512-L523)), retail's statistics as XML, built when sim Lua calls `SubmitXMLArmyStats()`. FAF's Lua never calls it.
+`Stats(xml: string)`. Sent by the engine ([CGpgNetInterface.cpp:512-523](../../src/moho/net/LauncherLink.cpp#L512-L523)). It is retail's statistics as XML, built when sim Lua calls `SubmitXMLArmyStats()`. FAF's Lua never calls it.
 
 <!-- schema: FromGame.Stats -->
 ```json
@@ -865,7 +865,7 @@ Shared argument list:
 
 ### ProcessNatPacket
 
-`ProcessNatPacket(from: "ip:port", packet: data)` — engine ([CGpgNetInterface.cpp:906-924](../../src/moho/net/LauncherLink.cpp#L906-L924)).
+`ProcessNatPacket(from: "ip:port", packet: data)`. Sent by the engine ([CGpgNetInterface.cpp:906-924](../../src/moho/net/LauncherLink.cpp#L906-L924)).
 
 <!-- schema: FromGame.ProcessNatPacket -->
 ```json

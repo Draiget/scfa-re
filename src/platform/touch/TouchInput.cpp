@@ -1353,6 +1353,22 @@ void platform::touch::TouchInput::StrokeTo(
   ShowStroke();
 }
 
+void platform::touch::TouchInput::Frame(
+  const Millis time
+)
+{
+  if (
+    mState != State::kStroke || mStrokeFar <= mGriffSlop || mDistributes ||
+    !mMouse.StrokeOnMap(mFirst.x, mFirst.y, mStrokeX.data(), mStrokeY.data(), mStrokeCount)
+  ) {
+    return;
+  }
+  mStartX = mStrokeX[0];
+  mStartY = mStrokeY[0];
+  StrokeTo(mFirst.x, mFirst.y, time);
+  ShowStroke();
+}
+
 void platform::touch::TouchInput::Hover(
   const float x,
   const float y,

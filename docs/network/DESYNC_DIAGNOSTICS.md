@@ -1,6 +1,6 @@
 # Desync diagnostics
 
-A desync is a multiplayer game whose players' sims stop agreeing: every 50 beats by default (one beat is one 100 ms sim tick) each client hashes its game state and sends the hash to the others, and a hash that differs from a client's own is a desync. The engine has three aids for finding out why. The recorder is on by default in live multiplayer games; telemetry only with the player's consent (`/telemetry`, #337):
+A desync is a multiplayer game whose players' sims stop agreeing. Every 50 beats by default (one beat is one 100 ms sim tick) each client hashes its game state and sends the hash to the others. A hash that differs from a client's own is a desync. The engine has three aids for finding out why. The recorder is on by default in live multiplayer games; telemetry only with the player's consent (`/telemetry`, #337):
 
 | Aid | What it does | Issue | Switches |
 |---|---|---|---|
@@ -26,7 +26,7 @@ A `faf.desync` record from a test game (`tools/scenarios/2p-desync-dump-upload.y
 {
   "faf.game.id": "424242", "faf.game.version": "3835", "faf.map": "scfa_re_lockstep",
   "faf.game.mods_md5": "fba282cd5faca1f7619e4b7969a27f66", "faf.checksum_period": "50",
-  "faf.players": "2", "faf.army.local": "0", "faf.sim.workers": "0", "faf.sse2": false,
+  "faf.players": "2", "faf.army.local": "0", "faf.sim.workers": "0",
   "faf.switches.hash": "4ac2958328f7dd61d7fedfc3d585d2ed", "faf.switches.changed": "sim_DesyncRecorder=1",
   "faf.desync.beat": "300", "faf.desync.last_agreed_beat": "250", "faf.desync.delay_beats": "4",
   "faf.hash.local": "9333968e601bd1ec605902120867e932", "faf.hash.remote": "6b5be1abbd4ac492166c7c9b23a1f247",
@@ -113,7 +113,18 @@ desync-diff serve --host 0.0.0.0 --port 4319 --prefix /dumps --out /srv/faf-dump
 | `--read-token` | `FAF_READ_TOKEN` | Required token for reads (`Authorization: Bearer` or `?token=`); empty lets anyone read |
 | `--max-mb` | 64 | Largest body accepted |
 
-Uploads: 201 to a stored dump or crash report (with its path), 401 to a wrong token, 400 to a name that is neither or a body that doesn't fit its name (`header.json` missing from a dump's archive; a crash report that isn't gzip'd text starting with the report's title or unpacks to more than 16 MB), 413 to an empty or oversized body. A crash report never starts a compare. Once a game has dumps from two armies, it compares them and writes `<out>/<game id>/report.txt`: the report `desync-diff compare A B` prints for dumps on disk. Reads: `GET <prefix>/` lists the games, `<prefix>/<game id>/` a game's dumps and report, `<prefix>/<game id>/<file>` downloads one; the upload token never reads, since it ships with the game. `GET /healthz` answers `ok` without a token. It has no TLS: for a public server, run it behind a reverse proxy that terminates TLS ([tools/desync-server](../../tools/desync-server/README.md)). The engine posts to the URL as given; with `--prefix` equal to that URL's path, `faf.dump.url` points at the stored file.
+Uploads are answered with:
+
+- 201 for a stored dump or crash report, with its path;
+- 401 for a wrong token;
+- 400 for a name that is neither, or a body that doesn't fit its name: `header.json` missing from a dump's archive, or a crash report that isn't gzip'd text starting with the report's title or unpacks to more than 16 MB;
+- 413 for an empty or oversized body.
+
+A crash report never starts a compare.
+
+Once a game has dumps from two armies, it compares them and writes `<out>/<game id>/report.txt`: the report `desync-diff compare A B` prints for dumps on disk. Reads: `GET <prefix>/` lists the games, `<prefix>/<game id>/` a game's dumps and report, `<prefix>/<game id>/<file>` downloads one; the upload token never reads, since it ships with the game. `GET /healthz` answers `ok` without a token.
+
+It has no TLS: for a public server, run it behind a reverse proxy that terminates TLS ([tools/desync-server](../../tools/desync-server/README.md)). The engine posts to the URL as given; with `--prefix` equal to that URL's path, `faf.dump.url` points at the stored file.
 
 The client deletes its `.tar.gz` once the receiver answers 2xx, after six failed attempts (when queued, with the game-end record, then at up to four later starts), or at once on a 4xx other than 408 and 429. The zip stays on the player's disk either way.
 
@@ -141,7 +152,7 @@ Telemetry: dump desync_424242_beat300_army0.tar.gz (766498 bytes) posted, HTTP s
 Telemetry: 2 record(s) sent, 0 dropped, 0 kept for a retry (last HTTP status 201)
 ```
 
-What isn't sent yet waits in `scfa_telemetry_outbox_<pid>.txt` next to the game log and goes out with the next record or at the next start, with or without `/telemetry` then (it was agreed to when it was queued), but not with `/notelemetry`, nor in a start with `/nobugreport` and without `/telemetry`.
+What isn't sent yet waits in `scfa_telemetry_outbox_<pid>.txt` next to the game log and goes out with the next record or at the next start. That start needs no `/telemetry`, as the record was agreed to when it was queued. It does not go out with `/notelemetry`, nor in a start with `/nobugreport` and without `/telemetry`.
 
 ## Desync reports to FAF
 
@@ -162,7 +173,7 @@ A FAF client passes `/nobugreport` on every start and `/telemetry` only for a pl
 On the next start the game sends, newest first and at most five at a time, each report from the last 14 days that has `<report>.send`, or every unsent one when it runs with `/telemetry`; with `/notelemetry`, or `/nobugreport` without `/telemetry`, none. Linux and Android show no crash window (the report's path goes to stderr), so only `/telemetry` sends theirs. Headless and the game server send none. Each report goes through the same scrub as a dump (tokens `[redact]`, the user's folder `<user>`), then:
 
 - to the dump receiver as `crash_<game id>_<YYYYMMDD_HHMMSS>[_assert]_<8 hex>.txt.gz`, the report's text gzip'd; `<game id>` is the FAF game the crash happened in, from the report's Game section, or `local` outside an online game;
-- to the collector as one `faf.crash` record (severity 17, `ERROR`) with `faf.game.id`, `faf.crash.kind` (`crash` or `assert`), `faf.crash.reason` (the exception, or the engine's reason), `faf.crash.signature` (up to five function names from the top of the crashing thread's stack, joined by ` < `, for grouping the same crash), `faf.crash.map`, `faf.crash.stamp`, `faf.crash.file`, `faf.crash.url` and `faf.crash.bytes`.
+- to the collector as one `faf.crash` record (severity 17, `ERROR`). Its fields are `faf.game.id`, `faf.crash.kind` (`crash` or `assert`), `faf.crash.reason` (the exception, or the engine's reason), `faf.crash.signature`, `faf.crash.map`, `faf.crash.stamp`, `faf.crash.file`, `faf.crash.url` and `faf.crash.bytes`. The signature is up to five function names from the top of the crashing thread's stack, joined by ` < `, for grouping the same crash.
 
 `<report>.sent`, holding the upload's name, marks it done once it is queued; an upload that fails (no network, a server error) waits in the outbox like a dump and goes out at a later start. The report stays on the player's disk. The game log says `Crash reports: scfa_crash_... queued as crash_...`, then the upload's HTTP status as for a dump.
 

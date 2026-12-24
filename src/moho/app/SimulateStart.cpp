@@ -7,6 +7,7 @@
 #if SCFA_SERVER_MODE
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
@@ -15,7 +16,9 @@
 #include <fstream>
 #include <memory>
 #include <set>
+#include <span>
 #include <system_error>
+#include <thread>
 
 #include "moho/app/ServerRoomUi.h"
 #include "moho/app/WinApp.h"
@@ -29,11 +32,13 @@
 #include "moho/net/INetConnection.h"
 #include "moho/net/INetConnector.h"
 #include "moho/net/MatchLobbyMsg.h"
+#include "moho/net/NetConVars.h"
 #include "online/SimulatingProgram.h"
 #include "platform/EnvNames.h"
 #include "platform/PlatformDefines.h"
 #include "platform/Process.h"
 #include "remote/client/ServerConnect.h"
+#include "remote/net/CarryTunnel.h"
 #include "scfa/core/containers/String.h"
 #include "scfa/core/utils/Logging.h"
 #include "update/Utf8Path.h"
@@ -58,6 +63,11 @@ namespace
   constexpr double kJoinSeconds = 300.0;
   constexpr double kRetrySeconds = 1.0;
   constexpr auto kSignalScan = std::chrono::milliseconds(100);
+  // Issue #720, a game over the lobby's links: what a link may send a second (views are more than a lockstep game's
+  // orders), how much it may hold unsent before the tunnel drops instead of queueing, and how often it says its counts.
+  constexpr std::int32_t kTunnelSendRate = 4 * 1024 * 1024;
+  constexpr std::size_t kTunnelBacklog = 512u * 1024u;
+  constexpr auto kTunnelSays = std::chrono::seconds(60);
 
   [[nodiscard]] bool ReadArg(
     const char* const option,
@@ -99,6 +109,11 @@ namespace
 
     ~CSignalRelay()
     {
+      mStop.store(true);
+      if (mThread.joinable()) {
+        mThread.join();
+      }
+      SayTunnel();
       for (const auto& [peer, link] : mLinks) {
         link->ScheduleDestroy();
       }
@@ -109,17 +124,95 @@ namespace
       }
     }
 
+    /**
+     * Issue #720: from here on the links are read and written on a thread of this relay's own, every millisecond or
+     * so. A datagram of the game would otherwise wait for a frame on each PC, and the beats would come unevenly.
+     */
+    void RunOnOwnThread()
+    {
+      mThread = std::thread([this] {
+        while (!mStop.load()) {
+          PumpNow();
+          std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+      });
+    }
+
+    /** Once a frame; does nothing when the relay runs on its own thread. */
     void Pump()
+    {
+      if (!mThread.joinable()) {
+        PumpNow();
+      }
+    }
+
+    void PumpNow()
     {
       if (mConnector == nullptr) {
         return;
       }
       mConnector->Pull();
-      if (const auto now = Clock::now(); now - mScannedAt >= kSignalScan) {
+      const auto now = Clock::now();
+      if (now - mScannedAt >= kSignalScan) {
         mScannedAt = now;
         SendNew();
       }
+      if (mTunnel) {
+        mTunnel->Pump();
+        if (now - mTunnelSaidAt >= kTunnelSays) {
+          mTunnelSaidAt = now;
+          SayTunnel();
+        }
+      }
       mConnector->Push();
+    }
+
+    /** Issue #720: from here on this PC's part of the game's datagrams travels over the lobby's links. */
+    [[nodiscard]] scfa::remote::net::CCarryTunnel& OpenTunnel(
+      const scfa::remote::net::IpAddress& local
+    )
+    {
+      using scfa::remote::net::ECarryTunnelChannel;
+      mTunnel = std::make_unique<scfa::remote::net::CCarryTunnel>(
+        local,
+        [this](
+          const std::int32_t toUid, const ECarryTunnelChannel channel, const std::span<const std::uint8_t> datagram
+        ) {
+        const auto link = std::ranges::find(mLinks, toUid, &std::pair<std::int32_t, moho::INetConnection*>::first);
+        // A link that can't keep up loses datagrams here, as a path would; what is sent has its own resends.
+        if (link == mLinks.end() || link->second->UnsentBytes() > kTunnelBacklog) {
+          ++mTunnelHeldBack;
+          return;
+        }
+        moho::CMessage message(moho::EMatchLobbyMsg::LOBMSG_PeerFeatures);
+        {
+          moho::CMessageStream stream(message);
+          stream.Write(moho::kLobbyCarryDatagram);
+          stream.Write(static_cast<std::uint8_t>(channel));
+          stream.Write(reinterpret_cast<const char*>(datagram.data()), datagram.size());
+        }
+        link->second->Write(message);
+      }
+      );
+      mTunnelSaidAt = Clock::now();
+      return *mTunnel;
+    }
+
+    void SayTunnel() const
+    {
+      if (!mTunnel) {
+        return;
+      }
+      const scfa::remote::net::CCarryTunnel::SStats& stats = mTunnel->Stats();
+      scfa::Logf(
+        "SIMULATE: over the lobby's links so far: %llu datagrams sent, %llu taken, %llu dropped here, %llu held back "
+        "by a "
+        "full link.",
+        static_cast<unsigned long long>(stats.sent - mTunnelHeldBack),
+        static_cast<unsigned long long>(stats.taken),
+        static_cast<unsigned long long>(stats.dropped),
+        static_cast<unsigned long long>(mTunnelHeldBack)
+      );
     }
 
     void ReceiveMessage(
@@ -129,7 +222,8 @@ namespace
     {
       const auto size = static_cast<std::size_t>(message->GetMessageSize());
       const char* const payload = message->mBuff.start_ + 3;
-      if (size == 0u || static_cast<std::uint8_t>(payload[0]) != moho::kLobbyCarrySignal) {
+      const std::uint8_t kind = size == 0u ? std::uint8_t{0} : static_cast<std::uint8_t>(payload[0]);
+      if (kind != moho::kLobbyCarrySignal && kind != moho::kLobbyCarryDatagram) {
         return;
       }
       std::int32_t from = 0;
@@ -137,6 +231,16 @@ namespace
         if (static_cast<moho::CMessageDispatcher*>(link) == dispatcher) {
           from = peer;
         }
+      }
+      if (kind == moho::kLobbyCarryDatagram) {
+        if (mTunnel && from != 0 && size > 2u) {
+          mTunnel->Take(
+            from,
+            static_cast<scfa::remote::net::ECarryTunnelChannel>(payload[1]),
+            std::span<const std::uint8_t>(reinterpret_cast<const std::uint8_t*>(payload) + 2, size - 2u)
+          );
+        }
+        return;
       }
       Take(from, payload + 1, size - 1u);
     }
@@ -154,7 +258,7 @@ namespace
       }
       std::int32_t number = 0;
       std::memcpy(&number, payload, sizeof(number));
-      if (from == 0 || number < 0) {
+      if (from == 0 || number < 0 || mFolder.empty()) {
         return;
       }
       const std::string name =
@@ -172,6 +276,9 @@ namespace
   private:
     void SendNew()
     {
+      if (mFolder.empty()) {
+        return; // a carried PC has no program, so no link offers
+      }
       const std::string prefix = "sig-" + std::to_string(mUid) + "-";
       struct SFresh
       {
@@ -222,6 +329,11 @@ namespace
     std::filesystem::path mFolder;
     std::set<std::string> mSeen;
     Clock::time_point mScannedAt{};
+    std::unique_ptr<scfa::remote::net::CCarryTunnel> mTunnel;
+    std::uint64_t mTunnelHeldBack = 0;
+    Clock::time_point mTunnelSaidAt{};
+    std::thread mThread;
+    std::atomic<bool> mStop{false};
   };
 
   enum class EStage
@@ -242,8 +354,24 @@ namespace
     Clock::time_point retryAt{};
     bool connecting = false;
     bool programEndSaid = false;
+    // Issue #720: the links' send limits as they were before a game over the lobby's links raised them.
+    bool rateRaised = false;
+    std::int32_t savedSendRate = 0;
+    std::int32_t savedBacklog = 0;
+
+    SState() = default;
+    SState(const SState&) = delete;
+    SState& operator=(const SState&) = delete;
+    ~SState()
+    {
+      if (rateRaised) {
+        moho::net_MaxSendRate = savedSendRate;
+        moho::net_MaxBacklog = savedBacklog;
+      }
+    }
   };
 
+  // Stopped before the end by `SIMULATE_Stop`.
   std::unique_ptr<SState> sState;
 
   [[nodiscard]] double SecondsSince(
@@ -258,6 +386,61 @@ namespace
   {
     const char* const held = std::getenv(SCFA_ENV("SERVER_LOCAL_ADDRESS"));
     return held != nullptr && *held != 0 ? std::string(held) : std::string("127.0.0.1");
+  }
+
+  /**
+   * Issue #720: opens this PC's end of the game over the lobby's links. A simulating PC's program writes to
+   * `programAt`; a carried PC's game joins at its own end instead of the simulating PCs' addresses.
+   */
+  [[nodiscard]] bool OpenTunnel(
+    SState& state,
+    moho::SSimulateLaunch& launch,
+    std::string& programAt,
+    std::string& error
+  )
+  {
+    namespace net = scfa::remote::net;
+    net::SEndpoint own;
+    if (!state.relay || !net::ParseEndpoint(OwnAddress() + ":1", own)) {
+      error = "the lobby's links can't carry this game";
+      return false;
+    }
+    net::CCarryTunnel& tunnel = state.relay->OpenTunnel(own.address);
+    if (launch.simulating) {
+      net::SEndpoint seats;
+      const auto lockstep = tunnel.OpenLockstep();
+      if (!lockstep || !net::ParseEndpoint(launch.join, seats)) {
+        error = "this PC's end of the lobby's links didn't open for its simulating program";
+        return false;
+      }
+      tunnel.ServeSeats(seats);
+      programAt = lockstep->Text();
+    } else {
+      const auto first = tunnel.OpenSeat(launch.hostUid);
+      if (!first) {
+        error = "this PC's end of the lobby's links didn't open: " + first.error();
+        return false;
+      }
+      launch.join = first->Text();
+    }
+    // The PC this game goes on with when its own program, or the PC that carries it, ends.
+    launch.fallback.clear();
+    if (launch.secondUid != 0) {
+      if (const auto second = tunnel.OpenSeat(launch.secondUid); second) {
+        launch.fallback = second->Text();
+      }
+    }
+    state.savedSendRate = moho::net_MaxSendRate;
+    state.savedBacklog = moho::net_MaxBacklog;
+    state.rateRaised = true;
+    moho::net_MaxSendRate = std::max(moho::net_MaxSendRate, kTunnelSendRate);
+    moho::net_MaxBacklog = std::max(moho::net_MaxBacklog, kTunnelSendRate);
+    scfa::Logf(
+      "SIMULATE: this game travels over the lobby's links%s%s.",
+      programAt.empty() ? "" : "; this PC's simulating program writes to ",
+      programAt.c_str()
+    );
+    return true;
   }
 
   [[nodiscard]] std::vector<std::string> EngineArgs()
@@ -404,8 +587,16 @@ bool moho::SIMULATE_StartFromLobby(
     std::filesystem::create_directories(folder / "signal", made);
   }
   if (launch.connector != nullptr) {
-    state->relay =
-      std::make_unique<CSignalRelay>(launch.connector, std::move(launch.links), launch.uid, folder / "signal");
+    state->relay = std::make_unique<CSignalRelay>(
+      launch.connector,
+      std::move(launch.links),
+      launch.uid,
+      launch.simulating ? folder / "signal" : std::filesystem::path()
+    );
+  }
+  std::string tunnelAt;
+  if (launch.tunnel && !OpenTunnel(*state, launch, tunnelAt, error)) {
+    return false;
   }
   if (
     auto made = scfa::remote::MakeServerConnectRequest(launch.join, launch.token, launch.uid, state->request); !made
@@ -423,6 +614,7 @@ bool moho::SIMULATE_StartFromLobby(
     spec.signalFolder = moho::PathToUtf8(folder / "signal");
     spec.matchFile = moho::PathToUtf8(folder / "match.lua");
     spec.recording = ReplayTarget();
+    spec.tunnel = tunnelAt;
     spec.engineArgs = EngineArgs();
     {
       std::ofstream file(folder / "match.lua", std::ios::binary | std::ios::trunc);
@@ -464,6 +656,9 @@ bool moho::SIMULATE_StartFromLobby(
       launch.fallback.empty() ? "" : ", second host ",
       launch.fallback.c_str()
     );
+  }
+  if (launch.tunnel && state->relay) {
+    state->relay->RunOnOwnThread();
   }
   sState = std::move(state);
   return true;

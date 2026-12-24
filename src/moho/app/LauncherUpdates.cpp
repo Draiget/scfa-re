@@ -661,9 +661,12 @@ namespace
         const std::string name = Lower(current[i]);
         if (name == "/replay" || name == "/replayid") {
           ++i;
-        } else if (name != "/scfa_resume") {
+        } else if (name != "/scfa_resume" && name != moho::kBesideFafClientArg) {
           args.push_back(JsonString(current[i]));
         }
+      }
+      if (moho::CFG_FafClientMayBeSignedIn()) {
+        args.push_back(JsonString(moho::kBesideFafClientArg));
       }
       const std::string relaunch = ToJson(JsonObject({
         {"program", JsonString(*program)},

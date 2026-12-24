@@ -3059,7 +3059,8 @@ void CMatchLobby::LaunchGame(
 #endif
   // Added in our engine implementation (issue #722): a game with carried players. Only the PCs the host's game chose
   // simulate, each in a program beside its game, and every game plays through a simulating PC's program. A simulating
-  // PC keeps its links to the other simulating PCs, for their programs' link offers.
+  // PC keeps its links to the other simulating PCs, for their programs' link offers; in a game that travels over the
+  // lobby's links (issue #720) every PC keeps the links its part of the game uses.
   {
     SSimulateLaunch part;
     std::string why;
@@ -3069,7 +3070,7 @@ void CMatchLobby::LaunchGame(
       Msg(why.c_str());
     }
     if (carried == ECarryLaunch::Carried) {
-      if (part.simulating) {
+      if (part.simulating || part.tunnel) {
         connector->SelectEvent(nullptr);
         for (SPeer* const peer : peers.owners()) {
           INetConnection* const link = peer->peerConnection;
