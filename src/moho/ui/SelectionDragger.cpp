@@ -533,16 +533,13 @@ namespace moho
       return;
     }
     mSeenBy = view.viewProjection;
-    const auto distance = [&view](const moho::math::Vector3f& place) {
-      const scfa::gal::Matrix& seen = view.viewProjection;
-      return (seen.r[0].w * place.x) + (seen.r[1].w * place.y) + (seen.r[2].w * place.z) + seen.r[3].w;
-    };
     // The finger's last place, which was on the screen a frame ago.
     const moho::math::Vector3f last = mPlaces.back();
-    const float lastDistance = distance(last);
+    const float lastDistance = griff::lasso::DistanceFromPlane(view.viewProjection, last);
     mLine->Clear();
     for (const moho::math::Vector3f& place : mPlaces) {
-      const float part = griff::lasso::SeenPart(lastDistance, distance(place));
+      const float part =
+        griff::lasso::SeenPart(lastDistance, griff::lasso::DistanceFromPlane(view.viewProjection, place));
       const moho::math::Vector2f screen = view.Project(last + ((place - last) * part));
       mLine->Add(screen.x, screen.y);
     }

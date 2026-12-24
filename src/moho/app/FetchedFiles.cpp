@@ -169,3 +169,32 @@ std::string moho::fetched::Unwritable(
 {
   return "unwritable: " + PathToUtf8(path) + (why.empty() ? std::string() : " (" + why + ")");
 }
+
+std::expected<void, std::string> moho::fetched::WriteWhole(
+  const std::filesystem::path& path,
+  const std::string_view bytes
+)
+{
+  std::error_code error;
+  std::filesystem::create_directories(path.parent_path(), error);
+  std::filesystem::path part = path;
+  part += ".part";
+  std::ofstream out(part, std::ios::binary | std::ios::trunc);
+  if (!out) {
+    return std::unexpected(Unwritable(part, StreamFailure()));
+  }
+  out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+  out.close(); // the last bytes leave the buffer only here, and a full disk may refuse just them
+  if (!out) {
+    const std::string why = StreamFailure(); // before the cleanup below can change it
+    std::filesystem::remove(part, error);
+    return std::unexpected(Unwritable(part, why));
+  }
+  std::filesystem::rename(part, path, error);
+  if (error) {
+    const std::string why = error.message(); // before the cleanup below can change it
+    std::filesystem::remove(part, error);
+    return std::unexpected(Unwritable(path, why));
+  }
+  return {};
+}

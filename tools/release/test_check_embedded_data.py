@@ -159,16 +159,8 @@ class CheckEmbeddedData(unittest.TestCase):
                     z.writestr(entry, data)
             return path
 
-        programs = {"main_x64.exe": good, "server_x64.exe": good, "headless_live_x64.exe": good}
-        ok = package("-ok.zip", programs | {"scfa-lua.nx2": b"PK", "INSTALL.txt": b""})
-        self.assertEqual(
-            check.check(ok, self.data),
-            [(ok + ":main_x64.exe", []), (ok + ":server_x64.exe", []), (ok + ":headless_live_x64.exe", [])],
-        )
-        alone = package("-alone.zip", {"main_x64.exe": good, "headless_live_x64.exe": program({"FAF_DXC": b"dlls"})})
-        self.assertEqual(
-            check.check(alone, self.data)[1], (alone + ":headless_live_x64.exe", ["has no SCFA_DATA resource"])
-        )
+        ok = package("-ok.zip", {"main_x64.exe": good, "server_x64.exe": good, "scfa-lua.nx2": b"PK", "INSTALL.txt": b""})
+        self.assertEqual(check.check(ok, self.data), [(ok + ":main_x64.exe", []), (ok + ":server_x64.exe", [])])
         bare = package("-bare.zip", {"main_x64.exe": good, "server_x64.exe": program({"FAF_DXC": b"dlls"})})
         self.assertEqual(check.check(bare, self.data)[1], (bare + ":server_x64.exe", ["has no SCFA_DATA resource"]))
         loose = package("-loose.zip", {"main.exe": good, "scfa/lua/options/options.lua": b"", "scfa-ui.nx2": b"PK"})

@@ -7,11 +7,16 @@
 #include "platform/HttpRedirect.h"
 
 #include <algorithm>
+#include <condition_variable>
 #include <cstdio>
 #include <cstdlib>
 #include <cwchar>
 #include <iterator>
+#include <memory>
 #include <mutex>
+#include <optional>
+#include <thread>
+#include <utility>
 
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -546,6 +551,18 @@ namespace platform::http
     mState->Drop();
   }
 
+  namespace
+  {
+    /** What Finish and the thread that says the goodbye for it share. */
+    struct Goodbye
+    {
+      std::mutex lock;
+      std::condition_variable changed;
+      std::optional<DWORD> result; ///< of WinHttpWebSocketClose
+      bool cancelled = false;      ///< Close was called: nobody waits any more
+    };
+  } // namespace
+
   struct WebSocket::State
   {
     mutable std::mutex lock;
@@ -553,6 +570,8 @@ namespace platform::http
     HINTERNET connection = nullptr;
     HINTERNET request = nullptr; ///< while Open runs, so Close can end it
     HINTERNET socket = nullptr;
+    std::shared_ptr<Goodbye> goodbye; ///< while Finish waits
+    int sending = 0;                  ///< the sends under way on `socket`
 
     /** Closes every handle (the caller holds `lock`). An Open or Receive blocked on one then fails and returns. */
     void Drop()
@@ -708,9 +727,10 @@ namespace platform::http
     {
       std::lock_guard<std::mutex> lock(mState->lock);
       socket = mState->socket;
-    }
-    if (socket == nullptr) {
-      return std::unexpected("no connection");
+      if (socket == nullptr) {
+        return std::unexpected("no connection");
+      }
+      ++mState->sending;
     }
     const DWORD result = ::WinHttpWebSocketSend(
       socket,
@@ -718,6 +738,10 @@ namespace platform::http
       const_cast<char*>(text.data()),
       static_cast<DWORD>(text.size())
     );
+    {
+      std::lock_guard<std::mutex> lock(mState->lock);
+      --mState->sending;
+    }
     if (result != NO_ERROR) {
       return std::unexpected("sending failed (error " + std::to_string(result) + ")");
     }
@@ -767,11 +791,97 @@ namespace platform::http
     }
   }
 
+  std::expected<bool, std::string> WebSocket::Finish(
+    const std::chrono::milliseconds quiet
+  )
+  {
+    const auto goodbye = std::make_shared<Goodbye>();
+    HINTERNET session = nullptr;
+    HINTERNET connection = nullptr;
+    HINTERNET socket = nullptr;
+    {
+      std::lock_guard<std::mutex> lock(mState->lock);
+      if (mState->socket == nullptr) {
+        return false;
+      }
+      session = std::exchange(mState->session, nullptr);
+      connection = std::exchange(mState->connection, nullptr);
+      socket = std::exchange(mState->socket, nullptr);
+      mState->goodbye = goodbye;
+    }
+    // WinHttpWebSocketClose sends the close frame and waits for the server's. Without that wait WinHttpCloseHandle
+    // resets the connection, and what is still under way is lost: https://github.com/Draiget/scfa-re/issues/932
+    // Nothing may end such a call from outside, as a handle must not be closed under it:
+    // https://learn.microsoft.com/en-us/windows/win32/api/winhttp/nf-winhttp-winhttpclosehandle#remarks
+    // So a thread that nobody waits for owns the handles from here on, and Close only ends the wait for it.
+    // WinHTTP counts its limit (10 seconds by default) from the call, also while bytes still leave, and refuses
+    // WINHTTP_OPTION_CONNECTION_STATS_V1 for a WebSocket, which would show them. So the limit is long.
+    DWORD limit = static_cast<DWORD>(quiet.count() * 20);
+    (void)::WinHttpSetOption(socket, WINHTTP_OPTION_WEB_SOCKET_CLOSE_TIMEOUT, &limit, sizeof(limit));
+    std::thread([goodbye, session, connection, socket] {
+      const DWORD result = ::WinHttpWebSocketClose(socket, WINHTTP_WEB_SOCKET_SUCCESS_CLOSE_STATUS, nullptr, 0);
+      ::WinHttpCloseHandle(socket);
+      ::WinHttpCloseHandle(connection);
+      ::WinHttpCloseHandle(session);
+      const std::lock_guard<std::mutex> lock(goodbye->lock);
+      goodbye->result = result;
+      goodbye->changed.notify_all();
+    }).detach();
+    std::optional<DWORD> result;
+    {
+      std::unique_lock<std::mutex> lock(goodbye->lock);
+      goodbye->changed.wait(lock, [&] {
+        return goodbye->result || goodbye->cancelled;
+      });
+      result = goodbye->result;
+    }
+    {
+      std::lock_guard<std::mutex> lock(mState->lock);
+      if (mState->goodbye == goodbye) {
+        mState->goodbye.reset();
+      }
+    }
+    if (result && *result != NO_ERROR) {
+      return std::unexpected("the server didn't answer the goodbye (error " + std::to_string(*result) + ")");
+    }
+    return result.has_value();
+  }
+
   void WebSocket::Close()
   {
     std::lock_guard<std::mutex> lock(mState->lock);
-    if (mState->socket != nullptr) {
-      (void)::WinHttpWebSocketShutdown(mState->socket, WINHTTP_WEB_SOCKET_SUCCESS_CLOSE_STATUS, nullptr, 0);
+    if (mState->goodbye) {
+      const std::lock_guard<std::mutex> waiting(mState->goodbye->lock);
+      mState->goodbye->cancelled = true;
+      mState->goodbye->changed.notify_all();
+    }
+    // Beside a stuck send, or when the system's buffer is full, WinHttpWebSocketShutdown waits for the server: 30
+    // seconds and more, measured on Windows Server 2022 and 2025. So it is called on a thread of its own, and only when
+    // no send runs. It needs no time where there is room; where there is none, closing the handle ends it.
+    //
+    // That closes a handle under a running call, which Finish avoids. Here it must be: a Send or Receive that waits on
+    // this handle has to return, and nothing else ends it. Both systems were measured to return from a send and from
+    // the shutdown at once, with an error. A thread that stands between its look at `cancelled` and its call for longer
+    // than Close waits calls with a closed handle.
+    if (mState->socket != nullptr && mState->sending == 0) {
+      const auto said = std::make_shared<Goodbye>();
+      std::thread([said, socket = mState->socket] {
+        {
+          const std::lock_guard<std::mutex> starting(said->lock);
+          if (said->cancelled) {
+            return; // Close has given up on it
+          }
+        }
+        const DWORD result = ::WinHttpWebSocketShutdown(socket, WINHTTP_WEB_SOCKET_SUCCESS_CLOSE_STATUS, nullptr, 0);
+        const std::lock_guard<std::mutex> done(said->lock);
+        said->result = result;
+        said->changed.notify_all();
+      }).detach();
+      std::unique_lock<std::mutex> waiting(said->lock);
+      said->changed.wait_for(waiting, std::chrono::milliseconds(200), [&] {
+        return said->result.has_value();
+      });
+      said->cancelled = true;
     }
     mState->Drop();
   }

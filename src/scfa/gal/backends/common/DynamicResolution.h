@@ -47,6 +47,19 @@ namespace scfa::gal
     ++gFramePacing.frame;
   }
 
+  /**
+   * The frame rate to hold: the player's own from 0 up (0: none). Below 0 it is `limitFps`, the frame rate limit,
+   * while the render resolution is `automatic`, and none beside a resolution the player picked.
+   */
+  [[nodiscard]] inline float DynamicResolutionTargetFps(
+    const float own,
+    const bool automatic,
+    const float limitFps
+  ) noexcept
+  {
+    return own >= 0.0f ? own : (automatic ? limitFps : 0.0f);
+  }
+
   class DynamicResolution
   {
   public:

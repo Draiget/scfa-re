@@ -1801,7 +1801,7 @@ int moho::cfunc_UserUnitIsIdleL(
   UserUnit* const userUnit = GetUserUnitOptional(userUnitObject, state);
 
   bool isIdle = false;
-  if (userUnit != nullptr && userUnit->mUnitVarDat.mIsBusy == 0u) {
+  if (userUnit != nullptr && userUnit->mUnitVarDat.mIsBusy == 0u && !userUnit->HoldsOrders()) {
     const scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const commandRange =
       ResolveUserCommandQueueRange(userUnit->GetCommandQueue());
     if (commandRange == nullptr || commandRange->empty()) {

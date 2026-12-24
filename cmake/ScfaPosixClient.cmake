@@ -576,6 +576,15 @@ target_include_directories(scfa_user_command_queue_tests PRIVATE "${PROJECT_SOUR
 target_link_libraries(scfa_user_command_queue_tests PRIVATE
   scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
 add_test(NAME user_command_queue COMMAND scfa_user_command_queue_tests)
+# Where a building may be placed over another unit (tests/sim, as Windows runs it): the client's own objects, so CI's
+# Linux job runs it.
+add_executable(scfa_build_placement_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/BuildPlacementTests.cpp")
+target_include_directories(scfa_build_placement_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_build_placement_tests PRIVATE
+  scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
+set_target_properties(scfa_build_placement_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME build_placement COMMAND scfa_build_placement_tests)
+set_tests_properties(build_placement PROPERTIES LABELS "Sim")
 # Script sound handles whose cue has finished (tests/audio, as Windows runs it in scfa_audio_tests): the
 # client's sound manager, so CI's Linux job runs it.
 add_executable(scfa_script_sound_reap_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/audio/ScriptSoundReapTests.cpp")
