@@ -133,7 +133,7 @@ end
 
 function Close()
     if current then
-        current.root:Destroy()
+        import('/scfa/modules/lua/ui/launcher/anim.lua').Leave(current.root)
         current = false
     end
 end
@@ -243,7 +243,7 @@ function Open(victory, scoreData, onExit)
             local lit = canvas.Picture(list, cx - cw / 2 + 4, ty + 8, cw - 8, 44, 4, 'ehead', function()
                 return '<path d="' .. P.Box(cx - cw / 2 + 4, ty + 8, cw - 8, 44, 5) .. '" fill="#' .. T.glow .. '" opacity=".2"/>'
             end)
-            lit:Hide()
+            local Light = Glass.Lights(nil, lit)
             canvas.Text(list, cx, ty + 36, column[1], 15, on and 'ffffffff' or Argb(T.soft), true, 'middle')
             if on then
                 canvas.Picture(list, cx - 7, ty + 42, 14, 10, 6, 'esort' .. (screen.down and 'd' or 'u'), function()
@@ -254,9 +254,9 @@ function Open(victory, scoreData, onExit)
             end
             canvas.Area(list, cx - cw / 2 + 4, ty + 8, cw - 8, 44, 20, function(event)
                 if event.Type == 'MouseEnter' then
-                    lit:Show()
+                    Light(true)
                 elseif event.Type == 'MouseExit' then
-                    lit:Hide()
+                    Light(false)
                 elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
                     if screen.sort == index then
                         screen.down = not screen.down

@@ -184,6 +184,23 @@ namespace
             {kFills, 0, "it keeps " + key + ", which no step saves", kWhy, "Write the key as the step does."}
           );
         }
+        // Windows saves this one, and the job runs on Linux: only a file with the same line ends there gives one name.
+        static const std::regex files(R"('([^'*]+)')");
+        const auto attributes = checkout.find(".gitattributes");
+        const std::string ends = attributes == checkout.end() ? "" : attributes->second;
+        for (std::sregex_iterator file(key.begin(), key.end(), files); key.starts_with("windows-") && file != end;
+             ++file) {
+          const std::string path = (*file)[1];
+          if (!ends.contains("\n" + path + " text eol=lf")) {
+            breaches.push_back(
+              {".gitattributes",
+               0,
+               path + " has other line ends on Windows",
+               "the name of " + key.substr(0, key.find("${{")) + " is another one on Linux, so no old entry is deleted",
+               "Add the line `" + path + " text eol=lf`."}
+            );
+          }
+        }
       }
       if (named < 4) {
         breaches.push_back({kFills, 0, "this rule no longer sees which entries it keeps", kWhy, "Mend this rule."});
@@ -555,6 +572,12 @@ TEST(
     "key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake') }}",
     "key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake', 'x') }}",
     "the key of deps- is "
+  );
+  expect(
+    ".gitattributes",
+    "cmake/ScfaDependencies.cmake text eol=lf",
+    "cmake/ScfaDependencies.cmake text",
+    "has other line ends on Windows"
   );
   expect(kFills, "gradle-caches-${{ hashFiles(", "gradle-caches-${{ hashFiles('x', ", "it keeps gradle-caches-");
   expect(

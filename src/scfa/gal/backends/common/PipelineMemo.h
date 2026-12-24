@@ -34,6 +34,12 @@ namespace scfa::gal
   inline bool gVulkanDynamicConstants = true;
 
   /**
+   * Vulkan: copies into buffers and compute work on them go into a command buffer that runs before the frame's own, as
+   * long as nothing in that has touched the buffers (`ren_VulkanWorkAhead`): either ends the render pass it comes in.
+   */
+  inline bool gVulkanWorkAhead = true;
+
+  /**
    * A table of recent pipelines by the raw bytes of everything a pipeline depends on. `Inputs` is cleared with memset
    * before it is filled. An entry that gets overwritten is only found the slow way next time, and a pipeline
    * is never returned unless all its inputs match.
