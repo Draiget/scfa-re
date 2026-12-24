@@ -425,6 +425,13 @@ namespace scfa::gal
     virtual void CopyWrittenOnly(VertexBuffer& buffer);
 
     /**
+     * Added in our engine implementation (ui_GlassFromWorld): `target` is drawn, and a later draw reads it. A backend
+     * that changes the target for that does so now: in the later draw's turn it would end the pass that draw is in, and
+     * a GPU that draws in tiles writes out and reads back the whole picture for it. Nothing here.
+     */
+    virtual void PrepareToRead(RenderTarget& target);
+
+    /**
      * Added in our engine implementation (ren_RayTracing, RayTracing.h; GpuDrivenFeature::kGpuFeatureRayQuery):
      * builds the ray-tracing structure of one piece of geometry and returns its handle, or 0 (here, and when it fails).
      */
