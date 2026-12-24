@@ -6,6 +6,7 @@ scfa_check_run(cmake "-DSCFA_ROOT=${SCFA_ROOT}" "-DWORK=${SCFA_ROOT}/tmp/build-i
   -P tests/release/BuildInfoTests.cmake)
 scfa_unlock(tmp/build-info)
 scfa_check_run(python3 -m unittest discover -s tools/release -p test_*.py)
+scfa_check_run(python3 -m unittest discover -s tools/docs -p test_*.py)
 scfa_check_run(python3 -m unittest discover -s tools/ui-vec -p test_*.py)
 scfa_check_run(python3 -m unittest discover -s tools/ui-textures -p test_*.py)
 scfa_check_needs(SYSTEM windows)

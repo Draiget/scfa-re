@@ -7,14 +7,14 @@
 #include <utility>
 
 // The text of the water pixel shader's reflection, thickness, caustic, sheen and shadow additions
-// (docs/WATER_REFLECTIONS.md). Pure text in, text out; the engine side that fills the parameters is
+// (docs/graphics/WATER_REFLECTIONS.md). Pure text in, text out; the engine side that fills the parameters is
 // WaterReflections.cpp.
 namespace moho::water
 {
   namespace
   {
     constexpr const char* kDeclarations = R"HLSL(
-// ---- FAF water reflections (WaterReflectionPatch.cpp, docs/WATER_REFLECTIONS.md): screen-space reflections of the scene -------------
+// ---- FAF water reflections (WaterReflectionPatch.cpp, docs/graphics/WATER_REFLECTIONS.md): screen-space reflections of the scene -------------
 texture waterSceneDepth;
 sampler2D waterSceneDepthSampler = sampler_state
 {

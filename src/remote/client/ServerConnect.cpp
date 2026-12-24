@@ -457,6 +457,17 @@ namespace scfa::remote
         if (!mHasSecondHost || mClosed) {
           return;
         }
+        // This side's own stall (a long frame, a window that stood still) isn't the host's silence: what the host sent
+        // meanwhile waits in the socket. The link is read for a second before the silence counts again.
+        constexpr std::uint64_t kOwnStallUs = 500'000u;
+        constexpr std::uint64_t kAfterStallUs = 1'000'000u;
+        if (mSilenceCheckedUs != 0u && now - mSilenceCheckedUs > kOwnStallUs) {
+          mSilenceCountsFromUs = now + kAfterStallUs;
+        }
+        mSilenceCheckedUs = now;
+        if (now < mSilenceCountsFromUs) {
+          return;
+        }
         const net::CClientLink::EState state = mLink.State();
         const bool connected = state == net::CClientLink::EState::Connected;
         const std::uint64_t silentUs = mLink.SinceLastReceivedUs(now);
@@ -562,6 +573,8 @@ namespace scfa::remote
       bool mHasSecondHost = false;
       bool mClosed = false;
       CSecondHostRule mSecondHostRule;
+      std::uint64_t mSilenceCheckedUs = 0;    // when `ChangeHostIfSilent` last ran
+      std::uint64_t mSilenceCountsFromUs = 0; // after this side's own stall: the host's silence counts from here
     };
 
     /** One server session: the link, the channel the lobby uses over it, the thread that covers the game's stalls. */

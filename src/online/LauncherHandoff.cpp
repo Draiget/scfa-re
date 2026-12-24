@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Added in our engine implementation: the game's side of a launcher's handoff (LauncherHandoff.h,
-// docs/LAUNCHER_HANDOFF.md).
+// docs/network/LAUNCHER_HANDOFF.md).
 
 #include "online/LauncherHandoff.h"
 

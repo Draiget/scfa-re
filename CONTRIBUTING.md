@@ -13,13 +13,13 @@ Thanks for helping. This engine has one job above all others: play every game ex
 
 ## Build, test and check with the commands
 
-**New here?** [docs/DEVELOPING.md](docs/DEVELOPING.md) goes from nothing to your first pull request, with the shortest command for each kind of change.
+**New here?** [docs/development/DEVELOPING.md](docs/development/DEVELOPING.md) goes from nothing to your first pull request, with the shortest command for each kind of change.
 
 This holds for people and for AI agents alike: wherever [`scfa`](README.md#one-command-for-each-task) has a command for it, build, test and check with that one and not with a command line of your own, so that the settings, the shared cache and the number of jobs are those that were tested. `scfa help` lists the commands with their purpose, and `scfa help <command>` explains one. A script or an agent gets a short output that names the log with the rest. Run `scfa check` before you open a pull request: it runs what the workflows run, as far as your system can, and names what it left out. For what no command does, such as x86, the guides give the lines.
 
-[docs/BUILDING.md](docs/BUILDING.md) has the settings of a build: which you may change, and which nobody may.
+[docs/development/BUILDING.md](docs/development/BUILDING.md) has the settings of a build: which you may change, and which nobody may.
 
-To add to them: [a new command](docs/rules/one-command-does-each-task.md), [a new check](#how-to-connect-a-check), [the names of a new command](#code-format), and [why the commands are as they are](docs/COMMANDS.md).
+To add to them: [a new command](docs/rules/one-command-does-each-task.md), [a new check](#how-to-connect-a-check), [the names of a new command](#code-format), and [why the commands are as they are](docs/development/COMMANDS.md).
 
 ## Rules
 
@@ -53,7 +53,7 @@ One file in [`docs/rules`](docs/rules) for each, and **its name is the rule**, s
 Reviewing a change means checking it, and the maintainers can't test every pull request from scratch. So every pull request brings its own proof:
 
 1. **Evidence for every change.** The template's **Evidence** section says, for each change, what shows the problem and what shows the change fixes it: a replay ID and the beat it goes wrong at, log lines, a crash stack, before/after screenshots or a video for UI and rendering, the test that covers it. A change with no evidence behind it is taken out of the PR or the PR is closed. "Should work" is not evidence.
-2. **Replays on x64 and x86.** Every pull request that changes anything besides documentation and CI plays replays from [docs/PR_REPLAY_CHECK.md](docs/PR_REPLAY_CHECK.md) on both architectures and lists them in the **Testing** table, failures included: at least 3 different core-set replays on x64 and 3 on x86, and the whole core set on both for sim, replay and network changes ([Sim parity](#sim-parity-the-rule-that-decides-most-reviews), rule 5). The `PR sim impact` check fails without them, and the PR is not merged until it passes.
+2. **Replays on x64 and x86.** Every pull request that changes anything besides documentation and CI plays replays from [docs/development/PR_REPLAY_CHECK.md](docs/development/PR_REPLAY_CHECK.md) on both architectures and lists them in the **Testing** table, failures included: at least 3 different core-set replays on x64 and 3 on x86, and the whole core set on both for sim, replay and network changes ([Sim parity](#sim-parity-the-rule-that-decides-most-reviews), rule 5). The `PR sim impact` check fails without them, and the PR is not merged until it passes.
 
 ## Sim parity: the rule that decides most reviews
 
@@ -62,10 +62,10 @@ Supreme Commander runs in lockstep. Every player's machine runs the whole simula
 Code under `src/moho/{sim,unit,ai,entity,command,collision,path,projectile,vision,script,math}/`, `src/lua/` and `src/legacy/math/` runs in the sim, and so do fixes to shared containers it uses. For that code:
 
 1. **Same behaviour as retail, unless it is gated.** A refactor, a crash fix or a performance change must leave every checksum identical. A deliberate gameplay change must be off for retail games and replays, gated on `sim_FafGameVersion`, and the PR says how.
-2. **A switch never changes what the sim computes.** Every performance switch gives the same checksums whether it is on or off ([docs/SWITCHES.md](docs/SWITCHES.md)). A setting that changes the result is a gameplay change, not a switch: rule 1 applies.
+2. **A switch never changes what the sim computes.** Every performance switch gives the same checksums whether it is on or off ([docs/reference/SWITCHES.md](docs/reference/SWITCHES.md)). A setting that changes the result is a gameplay change, not a switch: rule 1 applies.
 3. **No new sim setting that changes the result.** A sim console variable or sim command (`TSimConVar`, `CSimConFunc`, a `DoSimCommand` alias) goes to every player through the command stream and into the replay. Debug tools that only draw or print are fine, as long as they are registered cheat-only (`allowWithoutCheats = false`). Anything that changes sim state through one needs the maintainer's agreement before you write it.
 4. **Nothing local reaches the sim.** Thread count, frame rate, wall-clock time, hardware, file timestamps, UI state and local console variables must not change what the sim computes.
-5. **Prove it with replays.** Play the core set from [docs/PR_REPLAY_CHECK.md](docs/PR_REPLAY_CHECK.md) on x64 and on x86 (the extended set too for pathfinding, formations, x87 math, AI-facing engine functions or sim threading) and list every replay in the PR, failures included. How parity is measured: [docs/RETAIL_REPLAY_PARITY.md](docs/RETAIL_REPLAY_PARITY.md).
+5. **Prove it with replays.** Play the core set from [docs/development/PR_REPLAY_CHECK.md](docs/development/PR_REPLAY_CHECK.md) on x64 and on x86 (the extended set too for pathfinding, formations, x87 math, AI-facing engine functions or sim threading) and list every replay in the PR, failures included. How parity is measured: [docs/development/RETAIL_REPLAY_PARITY.md](docs/development/RETAIL_REPLAY_PARITY.md).
 
 A PR that ticks "Sim behaviour changes" or "Not sure", or that adds a sim console variable or sim command, gets the **`parity: at risk`** label automatically. It is not merged until the maintainer has signed off on why it cannot desync a game or a replay; they remove the label when it is settled.
 
@@ -73,7 +73,7 @@ UI, rendering, audio and movies are not in the sim and can change freely, but a 
 
 ## Features that need other players on our engine
 
-A feature that only works when other players run our engine asks one shared announcement. Don't add another way to detect our builds, or a new message type: [docs/PEER_FEATURES.md](docs/PEER_FEATURES.md) says how to add it.
+A feature that only works when other players run our engine asks one shared announcement. Don't add another way to detect our builds, or a new message type: [docs/modding/PEER_FEATURES.md](docs/modding/PEER_FEATURES.md) says how to add it.
 
 ## Working on engine code
 
@@ -240,6 +240,8 @@ Player-Note: Shadows no longer flicker when you zoom out.
 ```
 
 Write one when players will notice the change in the game: what they see or hear, the UI or controls, how units and the game behave, multiplayer and connections, a crash or desync that no longer happens, or a speed-up they can feel. One plain sentence, without file, function or switch names. When players won't notice it (a refactor, logging, a change behind a switch that is off by default), write `Player-Note: none`, which the release leaves out. Other commit types need no line.
+
+The [changelog](docs/changelog/README.md) lists each note with a type: **new** for a `feat` commit, **fixed** for a `fix`, **faster** for a `perf`. When that says it wrong, open the note with the type in brackets: `Player-Note: [changed] Queue editing is off until you turn it on in Options.` or `Player-Note: [removed] ...`. A change that people who write mods or Lua will notice (a new or changed engine function, a console variable, a file format) gets an `Api-Note:` line the same way, with the names in it; the changelog lists these under "Lua API and mods".
 
 ## Pull requests
 

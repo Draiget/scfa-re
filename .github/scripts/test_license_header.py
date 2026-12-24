@@ -42,8 +42,10 @@ class IsChecked(unittest.TestCase):
             "tests/server/SeatTests.cpp",
             "src/platform/posix/NtfsUpcaseTable.inc",
             "cmake/deps/libplum/scfa_plum_names.h",
-            "src/lua/luaplus/LuaPlus.h",
+            "src/lua/luaplus/include/lua.h",
+            "src/lua/luaplus/LuaLink.h",
             "src/legacy/math/Libm.h",
+            "src/legacy/math/Libm.cpp",
             "scripts/stackdump.cpp",
         ):
             self.assertTrue(checker.is_checked(path), path)
@@ -51,12 +53,9 @@ class IsChecked(unittest.TestCase):
     def test_other_peoples_files_and_other_languages_are_not(self):
         for path in (
             "dependencies/zlib-1.2.3/zlib.h",
-            "src/lua/luaplus/include/lua.h",
-            "src/lua/luaplus/LuaLink.h",
-            "src/legacy/math/Libm.cpp",
             "tools/replay_test.py",
             "CMakeLists.txt",
-            "docs/SWITCHES.md",
+            "docs/reference/SWITCHES.md",
         ):
             self.assertFalse(checker.is_checked(path), path)
 

@@ -41,9 +41,9 @@ def map_url(folder):
 # and init_faf_<version>.lua. Public: no sign-in.
 GAME_URL = "https://content.faforever.com/faf/updaterNew/updates_faf_files/%s"
 
-# docs/PR_REPLAY_CHECK.md (also tools/replay-parity/parity.py).
+# docs/development/PR_REPLAY_CHECK.md (also tools/replay-parity/parity.py).
 # One list for every game version: a run keeps the ids its version's corpus holds (plan.py). Game version 3835's first
-# (docs/PR_REPLAY_CHECK.md), then 3840's, picked from replay parity run 42771586614 (all pass, played to game over).
+# (docs/development/PR_REPLAY_CHECK.md), then 3840's, picked from replay parity run 42771586614 (all pass, played to game over).
 CORE_SET = [26902315, 26930624, 26943656, 26883423, 26881085, 26928211, 26989770, 26897073,
             28016454, 28063699, 28059028, 28070914, 28058778, 28038031, 28013263, 28041625]
 EXTENDED_SET = [26975290, 26953273, 27034831, 26917867, 26876279, 26935800, 26898759,

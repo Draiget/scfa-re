@@ -342,9 +342,6 @@ TEST(
   WritesTheFatalReportAfterAFailedAssertion
 )
 {
-#if SCFA_PLATFORM_MACOS // the report reads the command line from /proc
-  GTEST_SKIP() << "the report has no command line here: https://github.com/Draiget/scfa-re/issues/822";
-#endif
   scfa::diag::AddCrashSection("Test asserting", &AssertingSection, 20);
   const OwnReports reports;
 

@@ -567,7 +567,8 @@ function(scfa_words_text out)
     string(REPEAT " " ${gap} gap)
     string(APPEND text "\n  ${name}${gap}${first}")
   endforeach()
-  string(APPEND text "\n\nscfa help <word of do, or one beside them>: its options. --dry-run before a command: all its steps, and none runs.")
+  string(APPEND text "\n\nscfa help <word of do, or one beside them>: its options. --dry-run before a command: all its steps, and none runs. \
+with 947 949 behind it: on the newest master with these pull requests.")
   set(${out} "${text}" PARENT_SCOPE)
 endfunction()
 

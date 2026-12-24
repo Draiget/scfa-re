@@ -594,7 +594,7 @@ function Build(launcher, page)
                     ('  -  ' .. table.concat(post.categories, ', ')) or ''))
                 Theme.SetText(row.excerpt, post.excerpt)
                 local chosen = self.chosen == post
-                row:SetColors(chosen and C.selected or (row.over and C.raised or C.raised),
+                row:SetColors(chosen and C.selected or (row.over and Theme.HoverOn(C.raised) or C.raised),
                     chosen and C.accent or (row.over and C.lineStrong or C.line))
             end
         end

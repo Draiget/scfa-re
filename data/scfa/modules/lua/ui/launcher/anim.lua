@@ -420,6 +420,16 @@ end
 function PageIn(page, parent, from)
     local offset = 0
     local Scale = LayoutHelpers.ScaleNumber
+    -- In our engine the page rests in its place at once and the engine slides and fades it as drawn
+    -- (Control:Transition), so no Lua runs each frame and the page is not laid out again on every step.
+    if page.Transition then
+        page.Left:Set(parent.Left)
+        page.Right:Set(parent.Right)
+        if not ReduceMotion() and GetSystemTimeSeconds() >= quietUntil then
+            page:Transition({ alpha = { 0, 1 }, x = { Scale(from or 24), 0 }, seconds = 0.22 })
+        end
+        return
+    end
     page.Left:Set(function() return parent.Left() + offset end)
     page.Right:Set(function() return parent.Right() + offset end)
     Run(page, 0.22, function(t)

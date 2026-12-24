@@ -5,8 +5,8 @@
 #include <string>
 
 // Source-level patch of FAF's particle.fx for the low-resolution large-particle path and the soft particles
-// (docs/RENDERER_BACKENDS.md, "Large particles in a lower-resolution target" and "Soft particles"; the runtime is
-// ParticleLowRes.cpp).
+// (docs/graphics/RENDERER_BACKENDS.md, "Large particles in a lower-resolution target" and "Soft particles"; the runtime
+// is ParticleLowRes.cpp).
 //
 // The game's effect files are user data and are never copied into this repository: the patch runs on the text that is
 // about to be compiled (CD3DEffect::InitEffectFromFile), on the backends that compile the Direct3D 10 effect dialect
