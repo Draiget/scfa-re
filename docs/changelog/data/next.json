@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "a3b8414678bc0d2b8749e582499fa5040ca8bbf6",
+  "commit": "525e0e74d765c5660c166243471246f2b975a74a",
   "areas": [
     {
       "name": "Speed",
@@ -2103,6 +2103,16 @@
           "commits": [
             "43fcaf22f"
           ]
+        },
+        {
+          "type": "new",
+          "text": "When the host changes the map in the lobby and you don't have it, the game now gets it from FAF by itself and shows how far it is. Joining a game with sim mods you lack asks whether to get them first.",
+          "commits": [
+            "a9fd0b66f"
+          ],
+          "pulls": [
+            1057
+          ]
         }
       ]
     },
@@ -3011,6 +3021,16 @@
           "pulls": [
             720
           ]
+        },
+        {
+          "type": "new",
+          "text": "When you host a game on your own PC, you can now change the map while the lobby is open, also to a map you downloaded or generated after you opened it.",
+          "commits": [
+            "435311f7b"
+          ],
+          "pulls": [
+            1052
+          ]
         }
       ]
     },
@@ -3179,7 +3199,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**58 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 50 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**59 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 51 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {
@@ -3194,6 +3214,16 @@
           "text": "New console variable `ren_TerrainStrataSkip` lets the ground read only the texture layers that show at a pixel.",
           "commits": [
             "6d84e8435"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "`FafLibrary_StopJob` ends a download or a generated map's making that nobody wants any more. `FafLibrary_InstallMap` without `url` gets the map in the folder `name` from FAF's content server.",
+          "commits": [
+            "a9fd0b66f"
+          ],
+          "pulls": [
+            1057
           ]
         }
       ]

@@ -56,6 +56,7 @@ local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 -- The battle behind the launcher (battle.lua): what starts a game or a full screen ends it first.
 local Battle = import('/scfa/modules/lua/ui/launcher/battle.lua')
 local Downloads = import('/scfa/modules/lua/ui/launcher/downloads.lua')
+local MapFetch = import('/scfa/modules/lua/ui/launcher/mapfetch.lua')
 local kRefreshSeconds = 0.5
 
 -- One launcher at a time; a new CreateUI replaces it.
@@ -2657,6 +2658,10 @@ function Launcher:Resume(status)
     if status.lobby ~= 'signedin' or status.match == 'preparing' or status.match == 'running' then
         return
     end
+    -- The game's sim mods are in FAF's list (AskForMods), which comes some frames after the sign-in.
+    if resume.kind == 'join' and PendingGameList(status) then
+        return
+    end
     self.resume = false
     if resume.kind == 'host' then
         resume.kind = nil
@@ -2726,8 +2731,9 @@ function Launcher:SearchQueue(name)
     end
 end
 
-function Launcher:Join(game, password)
-    if Battle.Leave('Join', { game, password }) then
+--- `modsAsked`: the player has answered about the sim mods this computer lacks (AskForMods).
+function Launcher:Join(game, password, modsAsked)
+    if Battle.Leave('Join', { game, password, modsAsked }) then
         return true
     end
     -- Issue #753: a wish to observe is for its own game only (a rejoin or a server game here joins as a player).
@@ -2737,7 +2743,7 @@ function Launcher:Join(game, password)
     local ok, why
     -- FAF's newer game files staged (updates.lua): into place first, without a restart, then the join (as HostRequest).
     if self.updates then
-        local go, updateWhy = self.updates:BeforeMatch({ method = 'Join', args = { game, password } })
+        local go, updateWhy = self.updates:BeforeMatch({ method = 'Join', args = { game, password, modsAsked } })
         if not go then
             self.lastError = updateWhy
             LOG('LAUNCHER: joining game ' .. tostring(game.uid) .. ' waits for the game files: ' .. tostring(updateWhy))
@@ -2762,6 +2768,8 @@ function Launcher:Join(game, password)
     end
     if game.source == 'server' then
         ok, why = FafOnline_JoinServer(game.uid)
+    elseif not modsAsked and self:AskForMods(game, password) then
+        return
     else
         ok, why = FafOnline_Join(game.uid, password)
     end
@@ -3249,17 +3257,17 @@ function Launcher:WatchReplay(path, onStatus)
     end
     -- A failed generation must be retryable. Only a generator that can't start for this map at all (a version
     -- without a release we may run) lets the next Watch go on without the map, as the vault's does.
-    if wanted and string.find(string.lower(wanted.map or ''), '^neroxis_map_generator_') and
+    if wanted and MapFetch.IsGenerated(wanted.map or '') and
         rawget(_G, 'FafLibrary_GenerateMap') and not self.mapTried[path] then
         if not ScfaLibrary_HasMap(wanted.map) then
-            local ok, why = self:GenerateReplayMap(path, wanted.map, onStatus)
+            local ok, why = self:FetchReplayMap(path, wanted.map, onStatus)
             if not ok then
                 self.mapTried[path] = true
             end
             return ok, why
         end
     elseif wanted and (wanted.map or '') ~= '' and (wanted.mapPath or '') ~= '' and not DiskGetFileInfo(wanted.mapPath) and
-        not self.mapTried[path] and rawget(_G, 'FafLibrary_Api') and rawget(_G, 'FafLibrary_InstallMap') then
+        not self.mapTried[path] and rawget(_G, 'FafLibrary_InstallMap') then
         self.mapTried[path] = true
         return self:FetchReplayMap(path, wanted.map, onStatus)
     end
@@ -3385,115 +3393,34 @@ function Launcher:WatchLiveReplay(uid)
     end
 end
 
---- A replay's map made by FAF's map generator (neroxis_map_generator_<version>_...): no vault has it, so it is made
---- again from its name, as FAF's client makes it (FafLibrary_GenerateMap); then Watch goes on.
-function Launcher:GenerateReplayMap(path, folder, onStatus, resumeLive, active)
-    local function Say(text, bad)
-        if onStatus then
-            pcall(onStatus, text, bad)
-        end
-    end
-    local id, why = FafLibrary_GenerateMap({ name = folder })
-    if not id then
-        return false, T("the map %s isn't here and can't be made: %s", folder, tostring(why))
-    end
-    LOG('LAUNCHER: the replay ' .. tostring(path) .. ' needs the generated map ' .. folder .. '; making it')
-    Say(T("Making the generated map %s (FAF's map generator, up to a few minutes)...", folder))
-    self.mapPending = self.mapPending or {}
-    self.mapPending[path] = true
-    ForkThread(function()
-        local state = FafLibrary_Job(id)
-        while state and state.state == 'working' do
-            -- The job's step: the generator's download, Java's (once, when this computer has none), the making.
-            local downloading = state.step ~= 'making' and state.total and state.total > 0 and
-                state.received < state.total
-            if downloading and state.step == 'java' then
-                Say(T("Downloading Java for FAF's map generator (once)... %d %%",
-                    math.floor(state.received * 100 / state.total)))
-            elseif downloading then
-                Say(T("Downloading FAF's map generator... %d %%",
-                    math.floor(state.received * 100 / state.total)))
-            else
-                Say(T("Making the generated map %s (FAF's map generator, up to a few minutes)...", folder))
-            end
-            WaitSeconds(0.25)
-            state = FafLibrary_Job(id)
-        end
-        self.mapPending[path] = nil
-        if active and not active() then return end
-        if not state or state.state ~= 'done' or not ScfaLibrary_HasMap(folder) then
-            local why = state and state.state == 'done' and T('the map files are missing') or (state and state.message)
-            local failure = T("the map %s wasn't made: %s", folder, tostring(why))
-            WARN('LAUNCHER: ' .. failure)
-            Say(resumeLive and T("Can't watch it yet: %s.", failure) or
-                T("Can't watch it yet: %s. Choose Watch to try again.", failure), true)
-            return
-        end
-        LOG('LAUNCHER: made the generated map ' .. folder .. ' for the replay')
-        Widgets.ForgetScenario(folder)
-        -- A live game goes on to its mods and the stream; a replay file is watched.
-        if resumeLive then return resumeLive() end
-        local ok, err = self:WatchReplay(path, onStatus)
-        if not ok then
-            Say(T("Can't watch it: %s", tostring(err)), true)
-        end
-    end)
-    return true
-end
-
---- A replay's map from FAF's map vault (its version by folder name), installed where the game sees it at once; then
---- Watch goes on. A map the vault doesn't have: it says so, and Watch again tries the replay without it.
+--- A replay's map from FAF (mapfetch.lua), installed where the game sees it at once; then Watch goes on. One that
+--- doesn't come: it says so, and Watch again makes a generated one again, or tries the replay without a vault's.
 function Launcher:FetchReplayMap(path, folder, onStatus, resumeLive, active)
     local function Say(text, bad)
         if onStatus then
             pcall(onStatus, text, bad)
         end
     end
-    local function Wait(id)
-        local state = FafLibrary_Job(id)
-        while state and state.state == 'working' do
-            if state.total and state.total > 0 then
-                Say(T('Downloading the map %s... %d %%', folder, math.floor(state.received * 100 / state.total)))
-            end
-            WaitSeconds(0.25)
-            state = FafLibrary_Job(id)
-        end
-        return state
-    end
-    -- Generated maps are never in the vault (issue #650): FAF's map generator makes them again from their name.
-    if string.find(string.lower(folder), '^neroxis_map_generator_') and rawget(_G, 'FafLibrary_GenerateMap') then
-        return self:GenerateReplayMap(path, folder, onStatus, resumeLive, active)
-    end
-    local id, why = FafLibrary_Api('/data/mapVersion', { filter = 'folderName=="' .. folder .. '"', ['page[size]'] = '1' })
+    local id, why = MapFetch.Start(folder)
     if not id then
-        return false, T("the map %s isn't here, and FAF's map vault can't be asked: %s", folder, tostring(why))
+        return false, why
     end
-    LOG('LAUNCHER: the replay ' .. tostring(path) .. ' needs the map ' .. folder .. '; asking FAF\'s map vault')
-    Say(T("Looking for the map %s in FAF's map vault...", folder))
+    LOG('LAUNCHER: the replay ' .. tostring(path) .. ' needs the map ' .. folder .. '; getting it from FAF')
     self.mapPending = self.mapPending or {}
     self.mapPending[path] = true
     ForkThread(function()
-        local state = Wait(id)
-        if active and not active() then return end
-        local version = state and state.state == 'done' and state.data and state.data.data and state.data.data[1]
-        local url = version and version.attributes and version.attributes.downloadUrl
-        local failure = not url and T("FAF's map vault has no map %s", folder) or nil
-        if url then
-            local install, err = FafLibrary_InstallMap({ url = url, name = folder, forGame = true })
-            state = install and Wait(install)
-            if not install or not state or state.state ~= 'done' then
-                failure = T("the map %s didn't download: %s", folder, tostring(err or (state and state.message)))
-            end
-        end
+        local here, failure = MapFetch.Finish(id, folder, Say)
         self.mapPending[path] = nil
-        if failure then
+        if active and not active() then return end
+        if not here then
             WARN('LAUNCHER: ' .. failure)
-            Say(resumeLive and T("Can't watch it yet: %s.", failure) or
+            Say(resumeLive and T("Can't watch it yet: %s.", failure) or MapFetch.IsGenerated(folder) and
+                T("Can't watch it yet: %s. Choose Watch to try again.", failure) or
                 T("Can't watch it yet: %s. Watch again tries it without the map.", failure), true)
             return
         end
         LOG('LAUNCHER: installed the map ' .. folder .. ' for the replay')
-        Widgets.ForgetScenario(folder)
+        -- A live game goes on to its mods and the stream; a replay file is watched.
         if resumeLive then return resumeLive() end
         local ok, err = self:WatchReplay(path, onStatus)
         if not ok then
@@ -3505,22 +3432,15 @@ end
 
 --- One version of a mod from FAF's mod vault, by its uid, installed where the game sees it at once: true, else false
 --- and why. For a thread, as it waits for the vault and the download. `active` (optional) says whether it is still
---- wanted, asked before the download. `forGame`: only a replay needs it, so on Android it goes into the app's cache, where
---- the replay takes it from as it starts (Launcher:StartReplay), and the next one that needs it.
-function Launcher:FetchMod(uid, active, forGame)
+--- wanted: the download of one that isn't is stopped. `forGame`: only a replay needs it, so on Android it goes into the app's cache, where
+--- the replay takes it from as it starts (Launcher:StartReplay), and the next one that needs it. `each` (optional) gets
+--- the download's states.
+function Launcher:FetchMod(uid, active, forGame, each)
     if forGame and rawget(_G, 'FafLibrary_HasFetchedMod') and FafLibrary_HasFetchedMod(uid) then
         return true
     end
-    local function Wait(id)
-        local state = FafLibrary_Job(id)
-        while state and state.state == 'working' do
-            WaitSeconds(0.25)
-            state = FafLibrary_Job(id)
-        end
-        return state
-    end
     local id, why = FafLibrary_Api('/data/modVersion', { filter = 'uid=="' .. uid .. '"', ['page[size]'] = '1' })
-    local state = id and Wait(id)
+    local state = id and MapFetch.Wait(id)
     if active and not active() then
         return false
     end
@@ -3530,10 +3450,111 @@ function Launcher:FetchMod(uid, active, forGame)
         return false, why or (state and state.state == 'failed' and state.message) or T("not in FAF's mod vault")
     end
     local job, err = FafLibrary_InstallMod({ url = url, uid = uid, forGame = forGame })
-    state = job and Wait(job)
+    state = job and MapFetch.Wait(job, function(now)
+        if active and not active() then
+            FafLibrary_StopJob(job)
+        elseif each then
+            each(now)
+        end
+    end)
     if not state or state.state ~= 'done' then
         return false, err or (state and state.message)
     end
+    return true
+end
+
+--- Before a join: FAF's lobby turns a player away who lacks one of the game's sim mods. Lists the ones this computer
+--- lacks (the host decides how many, so in a list that scrolls, apart from the question) and, after a yes (a mod is code),
+--- gets them among the player's mods and joins. False when none is missing.
+function Launcher:AskForMods(game, password)
+    local missing, names = {}, {}
+    -- A game joined after a restart comes by its uid alone.
+    for _, mod in GameCards.SimMods(game.mods and game or FindListedGame(game.uid) or game) do
+        if mod.missing then
+            -- FAF's server has no name for a mod that isn't in its vault.
+            mod.name = mod.name == 'Unknown sim mod' and mod.uid or mod.name
+            mod.key = mod.uid
+            table.insert(missing, mod)
+            table.insert(names, mod.name)
+        end
+    end
+    local count = table.getn(missing)
+    if count == 0 or not rawget(_G, 'FafLibrary_InstallMod') then
+        return false
+    end
+    LOG('LAUNCHER: game ' .. tostring(game.uid) .. ' runs sim mods not on this computer: ' .. table.concat(names, ', '))
+    local cover, dialog
+    local observe = JoinObserve.Uid() == game.uid
+    local function Open()
+        return current == self and not IsDestroyed(cover)
+    end
+    local function Join()
+        dialog:Close()
+        if observe then
+            JoinObserve.Request(game.uid) -- the wish may have run out while the mods came
+        end
+        self:Join(game, password, true)
+    end
+    local function Cancel()
+        JoinObserve.Clear()
+        dialog:Close()
+    end
+    local function Get()
+        local text, list = dialog.nodes.text, dialog.nodes.mods
+        dialog.nodes.get:SetEnabled(false)
+        ForkThread(function()
+            local failed = false
+            for index, mod in missing do
+                local function State(state, color)
+                    mod.state, mod.color = state, color
+                    list:Paint()
+                end
+                text:SetText(T('Getting the sim mods from FAF (%d of %d)...', index, count))
+                State('...')
+                local got, why = self:FetchMod(mod.uid, Open, false, function(state)
+                    local percent = Open() and Downloads.Percent(state.received, state.total)
+                    if percent then
+                        State(percent .. ' %')
+                    end
+                end)
+                pcall(import('/lua/mods.lua').ClearCache)
+                if not Open() then
+                    return
+                elseif got then
+                    State(T('installed'))
+                else
+                    failed = true
+                    WARN('LAUNCHER: the sim mod ' .. mod.name .. ' of game ' .. tostring(game.uid) .. ': ' .. tostring(why))
+                    State(tostring(why), C.warn)
+                end
+            end
+            if not failed then
+                LOG('LAUNCHER: installed the sim mods of game ' .. tostring(game.uid))
+                return Join()
+            end
+            text:SetText(T("Not all of this game's sim mods could be had."), C.warn)
+        end)
+    end
+    -- The list has room for six; more scroll.
+    local height = 206 + math.min(count, 6) * Theme.RowHeight()
+    cover, dialog = UI.Dialog(self.root, { width = 600, height = height, children = {
+        { 'title', text = N(count, '%d sim mod missing', '%d sim mods missing'), at = { left = 24, top = 20 } },
+        { 'paragraph', id = 'text', size = 13, color = C.muted, at = { left = 24, right = 24, top = 54 },
+            text = T("This game's lobby turns players away who lack its sim mods. Get the missing ones from FAF? A mod " ..
+                'is code that runs in your game.') },
+        { 'list', id = 'mods', at = { left = 24, right = 24, below = 'text', gap = 8, bottom = 68 }, items = missing,
+            opts = { sort = false }, columns = {
+                { Mark('Sim mod'), 0.5, function(mod) return mod.name end },
+                { Mark('Status'), 0.5, function(mod) return mod.state or T('not installed') end, C.muted },
+            } },
+        { 'button', id = 'get', label = T('Get them and join'), kind = 'primary', width = 200,
+            at = { right = 24, bottom = 20 }, onClick = Get },
+        { 'button', id = 'without', label = T('Join without them'), width = 180,
+            at = { leftOf = 'get', gap = 10, bottom = 20 }, onClick = Join },
+        { 'button', label = T('Cancel'), width = 110, at = { leftOf = 'without', gap = 10, bottom = 20 },
+            onClick = Cancel },
+    } })
+    cover.Close = Cancel -- Esc
     return true
 end
 

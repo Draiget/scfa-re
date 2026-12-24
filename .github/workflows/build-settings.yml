@@ -26,6 +26,7 @@ concurrency:
   group: build-settings-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+cache-mode: read
 jobs:
   windows:
     if: github.repository == 'Draiget/scfa-re'

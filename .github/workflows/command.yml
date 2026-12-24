@@ -20,6 +20,7 @@ concurrency:
   group: command-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+cache-mode: none
 jobs:
   typed:
     if: github.repository == 'Draiget/scfa-re'

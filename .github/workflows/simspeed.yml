@@ -19,6 +19,7 @@ on:
 permissions:
   contents: read
 
+cache-mode: none
 jobs:
   test:
     if: github.repository == 'Draiget/scfa-re'

@@ -55,6 +55,7 @@ concurrency:
   group: asan-${{ inputs.ref || github.ref }}
   cancel-in-progress: true
 
+cache-mode: read
 jobs:
   tests:
     if: github.repository == 'Draiget/scfa-re'

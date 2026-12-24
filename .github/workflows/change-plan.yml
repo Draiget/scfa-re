@@ -24,6 +24,7 @@ concurrency:
   group: change-plan-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
+cache-mode: none
 jobs:
   # On the runner, which has gh, jq and unzip: the container of the Linux builds has none of them.
   graphs:

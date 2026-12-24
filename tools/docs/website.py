@@ -39,6 +39,17 @@ RAW = REPO.replace("github.com", "raw.githubusercontent.com") + "/" + BRANCH
 NAME = "scfa-re docs"
 IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp")
 SCHEME_RE = re.compile(r"^(?:[A-Za-z][A-Za-z0-9+.-]*:|//|#)")
+ROOT_PAGES = ("README.md", "CONTRIBUTING.md")
+FENCE_RE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
+CODE_RE = re.compile(r"`+[^`]*`+")
+# A link to lines of a file: in Markdown, in HTML, or as a bare address of this repository.
+LINE_LINK_RE = re.compile(
+    r"""(?:\]\(\s*<?|\]:\s*<?|\b(?:href|src)\s*=\s*["']|(?=https://github\.com/Draiget/scfa-re/))"""
+    r"""([^\s()<>"']+\#L\d[^\s()<>"']*)""",
+    re.IGNORECASE,
+)
+# An address that stays right: behind a commit, or in another place than this repository.
+FIXED_RE = re.compile(r"(?:https?:)?//(?!github\.com/Draiget/scfa-re/blob/(?![0-9a-f]{40}/))", re.IGNORECASE)
 HOME = "README.md"
 CHANGELOG = "changelog/README.md"
 SWITCHES = "reference/switches-by-area.md"
@@ -185,6 +196,22 @@ def version_name(version):
 
 def badge(kind):
     return '<span class="badge %s">%s</span>' % (kind, changelog.TYPES[kind][0])
+
+
+def line_links(text):
+    """The links of a Markdown text to lines of a file that moves on: [(line of the text, link)]."""
+    found, fence = [], ""
+    for number, row in enumerate(text.split("\n"), 1):
+        mark = FENCE_RE.match(row)
+        if fence:
+            if mark and mark[1].startswith(fence):  # the same sign, at least as often
+                fence = ""
+        elif mark:
+            fence = mark[1]
+        else:
+            links = LINE_LINK_RE.findall(CODE_RE.sub("", row))
+            found.extend((number, link) for link in dict.fromkeys(links) if not FIXED_RE.match(link))
+    return found
 
 
 class Site:
@@ -847,6 +874,16 @@ class Site:
         return self.written
 
 
+def moving(files):
+    """The links to lines in the pages `files` of docs/ and in the two root pages: [(page, line of the page, link)]."""
+    pages = ["docs/" + name for name in files if name.endswith(".md")]
+    return [
+        (page, number, link)
+        for page in [*pages, *ROOT_PAGES]
+        for number, link in line_links(read(os.path.join(ROOT, page)))
+    ]
+
+
 def broken(out, files):
     """Links between `files`, the site's own in the folder `out`, that lead nowhere: [(page, link)]. A name is
     compared letter for letter, capitals too: Windows and macOS open reference/switches.html when the file is
@@ -883,11 +920,18 @@ def main(argv=None):
     found = broken(out, site.made)
     for page, target in found:
         print("%s: no page or heading for %s" % (page, target))
+    lines = moving(site.files)
+    for page, number, link in lines:
+        print(
+            "%s:%d: %s names lines, which move. Name the function and link the file, or link a commit"
+            % (page, number, link)
+        )
     missing = sorted(set(site.missing))
     for source, target in missing:
         print("docs/%s: the repository has no file for %s" % (source, target))
-    print("%d pages written to %s, %d links lead nowhere" % (written, out, len(found) + len(missing)))
-    return 1 if found or missing else 0
+    nowhere = len(found) + len(missing)
+    print("%d pages written to %s, %d links lead nowhere, %d name lines" % (written, out, nowhere, len(lines)))
+    return 1 if found or missing or lines else 0
 
 
 if __name__ == "__main__":

@@ -13,6 +13,7 @@ concurrency:
   group: tool-updates
   cancel-in-progress: false
 
+cache-mode: none
 jobs:
   look:
     if: github.repository == 'Draiget/scfa-re'

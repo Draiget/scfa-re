@@ -47,6 +47,10 @@ namespace scfa_lua_tests
     /** Only compiles `source`: 0 when it loads, else the status, with the message in `message`. */
     int Load(const std::string& source, std::string* message = nullptr);
 
+    /** Loads the Lua file `path` as the global table `module`, for a test's import to give: its own globals over the
+     * test's, as the game's import makes one. */
+    void LoadModule(const std::string& module, const std::string& path);
+
     /** Loads the launcher's text lookup (data/scfa/modules/lua/ui/launcher/lang.lua) as the module `launcherLang`, for
      * a test's import to give the launcher's Lua. The game's language is unset, so its texts stay in English. */
     void LoadLauncherLang();

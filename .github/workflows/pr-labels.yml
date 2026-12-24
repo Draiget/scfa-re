@@ -24,6 +24,7 @@ concurrency:
   group: pr-labels-${{ github.event.pull_request.number || 'push' }}
   cancel-in-progress: true
 
+cache-mode: none
 jobs:
   labels:
     if: github.repository == 'Draiget/scfa-re'
