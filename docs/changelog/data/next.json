@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "4f520caee386545a560331f8fd29e290e711a8e1",
+  "commit": "8a3842a82736550aa4b8d1d65323f8ff1a82971e",
   "areas": [
     {
       "name": "Speed",
@@ -2067,6 +2067,13 @@
           "text": "The game lobby now fits small windows: every seat, the map and all buttons stay in place, and it rearranges itself when you resize the window.",
           "commits": [
             "2e80b56e4"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "After leaving a lobby that never connected, the next game you join starts for you too, instead of leaving you in the lobby while the others wait.",
+          "commits": [
+            "8a3842a82"
           ]
         }
       ]
