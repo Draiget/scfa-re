@@ -54,7 +54,7 @@ void moho::THREAD_InvokeAsync(
 
 /**
  * Selects one cpu from the process affinity mask and pins the current thread. Changed in our engine implementation:
- * not on Linux and Android, where every thread it starts afterwards would inherit the pin.
+ * not on Linux and Android, where the lowest CPU is a slow core on most phones and the pin would hold the thread there.
  */
 void moho::THREAD_SetAffinity(
   [[maybe_unused]] const bool preferLowest
