@@ -26,7 +26,7 @@ on:
   push:
     branches: [master]
     paths: &paths
-      - .github/actions/android-build/**
+      - .github/actions/**
       - .github/workflows/x87-reference.yml
       - .gitmodules
       - CMakeLists.txt
