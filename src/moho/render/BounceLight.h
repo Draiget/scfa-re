@@ -40,11 +40,13 @@ namespace moho
 
     /**
      * Brightens the bound colour target over the view at (`x`, `y`), `width` by `height` by the light the scene around
-     * each point bounces onto it; `frame` is a copy of the colour so far (read, never the bound target).
+     * each point bounces onto it. `frame` is the colour so far: a copy of it (`frameIsCopy`), or the bound target
+     * itself, which only the compute pass reads; then no lamps are put over it (LightLayer::NeedsFrameCopy).
      */
     void Render(
       const GeomCamera3& camera,
       scfa::gal::RenderTarget& frame,
+      bool frameIsCopy,
       float waterLevel,
       int x,
       int y,
@@ -60,6 +62,7 @@ namespace moho
     [[nodiscard]] bool RenderInLayer(
       const GeomCamera3& camera,
       scfa::gal::RenderTarget& frame,
+      bool frameIsCopy,
       float waterLevel,
       int x,
       int y,

@@ -80,6 +80,14 @@ namespace moho
       return mOwner == LightLayerOwner::Bounce;
     }
 
+    /** The bounce call comes next. True when it puts lamps over a copy of the frame; else it only blends onto it. */
+    [[nodiscard]] bool BounceNeedsFrameCopy(
+      const bool lampsInView
+    ) const noexcept
+    {
+      return mOwner == LightLayerOwner::Bounce && lampsInView;
+    }
+
     /** The view's light is on the frame. */
     void Finish() noexcept
     {

@@ -7,7 +7,7 @@
 // Added in our engine implementation (`ren_RayBounce`, BounceLight.h): one bounce of diffuse light. `BounceCS` runs
 // at half resolution: it rebuilds each point and its normal from the depth (as ren_Ao does), traces a few
 // cosine-weighted rays over the half-sphere above it into the ray-traced scene, and where one meets the ground or a
-// unit that is on the screen and not hidden there, takes the colour drawn there (a copy of the frame so far, lit)
+// unit that is on the screen and not hidden there, takes the colour drawn there (the frame so far, lit, or its copy)
 // as the light that surface sends back, weighted by how close it is. `BounceCompositeVS`/`PS` blur the
 // half-resolution terms over 4x4 samples, weighted by distance, and brighten the colour by them
 // (GpuBlend::Brighten: colour * (1 + light)).
@@ -17,7 +17,7 @@
 // only the points of a pixel's own surface. With `SCFA_LIGHT_LAYER` too, and LightLayerShader.h's helpers, `BounceCS`
 // adds its light to the points of the light layer (`ren_LightLayer`), which draws them.
 //
-// The frame copy is read at t4, the scene depth at t6 (Vulkan binding 10), the ray scene at t0 space1 (Vulkan
+// The frame is read at t4, the scene depth at t6 (Vulkan binding 10), the ray scene at t0 space1 (Vulkan
 // set 2, binding 0), as ren_RayAo's pass does.
 
 namespace moho

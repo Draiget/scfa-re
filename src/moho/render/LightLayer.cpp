@@ -26,6 +26,7 @@ namespace moho
 {
   // Added in our engine implementation (ren_LightLayer): see LightLayer.h.
   int ren_LightLayer = 1;
+  int ren_LightCopySkip = 1;
 
   extern bool ren_Terrain;
 
@@ -37,6 +38,14 @@ namespace moho
       "one layer of points (ren_RayPoints) and put on the frame by one pass; 0 each has its own full-size pass, as "
       "before. An effect that is on alone is drawn as before with both.",
       &ren_LightLayer
+    );
+
+    TConVar<int> gTConVar_ren_LightCopySkip(
+      "ren_LightCopySkip",
+      "Copies of the frame made for ren_RayBounce: 1 (the default) only when the light of ren_DynamicLights' lamps is "
+      "put over the frame in the same pass (ren_LightLayer), else bounce light reads the frame itself; 0 a copy in "
+      "every frame.",
+      &ren_LightCopySkip
     );
 
     /** Must match the cbuffer in LightLayerShader.h. */
@@ -212,6 +221,16 @@ namespace moho
     }
     mPass.HoldLamps();
     return true;
+  }
+
+  bool LightLayer::NeedsFrameCopy(
+    const GeomCamera3& camera,
+    const int width,
+    const int height
+  )
+  {
+    return ren_LightCopySkip <= 0 ||
+      (Wanted() && mPass.BounceNeedsFrameCopy(DynamicLights::Get().InView(camera, width, height)));
   }
 
   bool LightLayer::BounceCame()

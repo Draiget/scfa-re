@@ -73,10 +73,12 @@ namespace
         ++drawn.passes;
       }
     }
-    if (on.bounce && on.bounceComes) { // BounceLight::Render
-      ++drawn.frameCopies;
+    if (on.bounce && on.bounceComes) {                                        // BounceLight::Render
+      const bool copied = pass.BounceNeedsFrameCopy(on.lamps && on.lampsLit); // LightLayer::NeedsFrameCopy
+      drawn.frameCopies += copied ? 1 : 0;
       if (pass.BounceCame() && (on.lampsLit || pass.HoldsAmbient())) {
         drawn.ambient += pass.HoldsAmbient() ? 1 : 0;
+        EXPECT_EQ(copied, on.lamps && on.lampsLit); // lamps are put over a copy only
         drawn.lamps += (on.lamps && on.lampsLit) ? 1 : 0;
       }
       ++drawn.bounce;
@@ -124,6 +126,9 @@ TEST(
       if (view > 0) {
         EXPECT_LE(drawn.passes, 1) << set;
         EXPECT_LE(drawn.frameCopies, 1) << set;
+        if (on.bounce && !on.lampsLit) {
+          EXPECT_EQ(drawn.frameCopies, 0) << set; // bounce light reads the frame itself
+        }
       }
     }
   }
