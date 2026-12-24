@@ -781,7 +781,8 @@ function LobbyView:PaintSlot(row)
         Theme.SetVisible(p.badge, false)
     end
     local lit = row.over or self.mapHoverSlot == slot
-    row:SetColors(lit and C.raised or (mine and C.selected or C.panel), lit and C.lineStrong or C.line)
+    local rest = mine and C.selected or C.panel
+    row:SetColors(lit and Theme.HoverOn(rest) or rest, lit and C.lineStrong or C.line)
     if under then
         Theme.SetText(p.name, label)
         PlaceUnderName(row)
@@ -995,11 +996,19 @@ function LobbyView:GlassButton(button, red, size, label)
     if not frame then
         return
     end
-    -- the plain look's fill at rest: any other fill it is given is its hover (or a press's flash)
-    local rest = button.fill
+    -- under the mouse the lit frame fades in over the resting one, in place of the plain look's wash
+    local lit = Group(button)
+    LayoutHelpers.FillParent(lit, button)
+    Theme.SizeFromEdges(lit)
+    lit.Depth:Set(function() return button.Depth() end)
+    if Frame.Attach(lit, base .. '_over', self.glass, 0) then
+        button:SetLight(Theme.Lightable(lit))
+    else
+        lit:Destroy()
+        button:SetLight(nil)
+    end
     local setColors = button.SetColors
     button.SetColors = function(control, fill, line)
-        frame:Set((fill ~= rest and control.enabled) and (base .. '_over') or base)
         setColors(control, '00000000', '00000000')
     end
     -- the glass has its own corners: the plain look's brackets go (Paint shows them only while they are listed)
@@ -1007,7 +1016,7 @@ function LobbyView:GlassButton(button, red, size, label)
         Theme.SetVisible(bracket, false)
     end
     button.brackets = nil
-    button:SetColors(rest, button.line)
+    button:SetColors(button.fill, button.line)
     button:OnGlass()
     if button.text then
         button.text:SetFont(Glass.TitleFont, size or 18)

@@ -455,16 +455,18 @@ function Chips(parent, entries, onPick, height, wrapRight)
         chip.Left:Set(function() return chips.Left() + Flow()[index].x end)
         chip.Top:Set(function() return chips.Top() + (Flow()[index].row - 1) * (Scale(rowHeight) + Scale(gap)) end)
         chip.Bottom:Set(function() return chip.Top() + chip.Height() end)
+        chip.wash = Theme.Wash(chip)
         Theme.HitArea(chip, function(self, event)
             if event.Type == 'MouseEnter' then
                 chip.over = true
-                chips:Paint()
+                chips:Paint(true)
             elseif event.Type == 'MouseExit' then
                 chip.over = false
-                chips:Paint()
+                chips:Paint(true)
             elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
                 if chips.chosen ~= chip.key then
                     Theme.ClickSound()
+                    Theme.Press(chip)
                     chips:Set(chip.key)
                     onPick(chip.key)
                 end
@@ -493,11 +495,12 @@ function Chips(parent, entries, onPick, height, wrapRight)
         end
         return width
     end
-    chips.Paint = function(self)
+    --- `ease`: the mouse came or went, so the wash under it fades.
+    chips.Paint = function(self, ease)
         for _, chip in self.items do
             local chosen = chip.key == self.chosen
-            chip:SetColors(chosen and C.selected or (chip.over and C.raised or C.field), chosen and C.accent or
-                (chip.over and C.lineStrong or C.line))
+            chip:SetColors(chosen and C.selected or C.field, chosen and C.accent or C.line)
+            chip.wash:Light(chip.over and not chosen, not ease)
             Theme.SetColor(chip.label, chosen and C.accent or (chip.over and C.text or C.muted))
         end
     end
@@ -544,22 +547,21 @@ function Tabs(parent, entries, onPick)
             local before = tabs.items[i - 1]
             tab.Left:Set(function() return before.Right() + Scale(28) end)
         end
-        tab.underline = Theme.Rect(tab, C.accent)
+        -- The quiet line the mouse lights under a tab not chosen, where the strip's own line would lie.
+        tab.underline = Theme.Lightable(Theme.Underline(tab, true))
         tab.underline.Left:Set(tab.Left)
         tab.underline.Right:Set(tab.Right)
         tab.underline.Bottom:Set(tab.Bottom)
-        tab.underline.Height:Set(Scale(2))
         tab.underline.Width:Set(function() return tab.underline.Right() - tab.underline.Left() end)
-        tab.underline:DisableHitTest()
         tab.key = key
         Theme.HitArea(tab, function(self, event)
             if event.Type == 'MouseEnter' then
                 tab.over = true
-                tabs:Paint()
+                tabs:Paint(true)
                 if tabs.onHover then tabs.onHover(key) end
             elseif event.Type == 'MouseExit' then
                 tab.over = false
-                tabs:Paint()
+                tabs:Paint(true)
             elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
                 Theme.ClickSound()
                 onPick(key)
@@ -569,7 +571,8 @@ function Tabs(parent, entries, onPick)
         end)
         tabs.items[i] = tab
     end
-    -- One underline for the strip, sliding from the tab left to the tab chosen (anim.lua); each tab's own stays hidden.
+    -- One underline for the strip, sliding from the tab left to the tab chosen (anim.lua); a tab's own is the quiet one
+    -- under the mouse.
     -- Metal: a light tube; Modern: a rounded bar of the accent.
     local slider = Theme.Underline(tabs)
     slider.Bottom:Set(tabs.Bottom)
@@ -578,12 +581,13 @@ function Tabs(parent, entries, onPick)
     slider.Width:Set(function() return slider.Right() - slider.Left() end)
     slider:DisableHitTest()
     tabs.slider = slider
-    tabs.Paint = function(self)
+    --- `ease`: the mouse came or went, so the line under it fades.
+    tabs.Paint = function(self, ease)
         local chosenTab = nil
         for _, tab in self.items do
             local chosen = tab.key == self.chosen
             Theme.SetColor(tab.label, chosen and Theme.ChosenText() or (tab.over and C.text or C.muted))
-            Theme.SetVisible(tab.underline, false)
+            tab.underline:Light(tab.over and not chosen and not self:IsHidden(), not ease)
             if chosen then
                 chosenTab = tab
             end
@@ -598,12 +602,13 @@ function Tabs(parent, entries, onPick)
             end
             if from then
                 local fromLeft, fromRight = from.Left(), from.Right()
-                import('/scfa/modules/lua/ui/launcher/anim.lua').Run(slider, 0.22, function(t)
+                local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
+                Anim.Run(slider, 0.24, function(t)
                     local left = math.floor(fromLeft + (to.Left() - fromLeft) * t)
                     local right = math.floor(fromRight + (to.Right() - fromRight) * t)
                     slider.Left:Set(left)
                     slider.Right:Set(right)
-                end, Rest)
+                end, Rest, { ease = Anim.Ease.inOut })
             else
                 Rest()
             end
@@ -2071,7 +2076,7 @@ function VirtualList(parent, columns, onPick, opts)
 
     local function PaintRowColor(row)
         local selected = row.item and row.item.key == list.selectedKey
-        local color = selected and C.selected or (row.item and list.hoverRow == row and C.raised or C.clear)
+        local color = selected and C.selected or (row.item and list.hoverRow == row and Theme.HoverFill() or C.clear)
         if color ~= row.rowColor then
             row.rowColor = color
             row:SetSolidColor(color)
@@ -2599,7 +2604,7 @@ function Dropdown(anchor, items, onPick, opts)
                 list:ScrollWheel(event)
                 return true
             elseif event.Type == 'MouseEnter' then
-                self:SetSolidColor(C.raised)
+                self:SetSolidColor(Theme.HoverFill())
             elseif event.Type == 'MouseExit' then
                 self:SetSolidColor(C.clear)
             elseif event.Type == 'ButtonPress' and event.Modifiers.Left then

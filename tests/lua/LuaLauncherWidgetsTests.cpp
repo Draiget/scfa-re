@@ -81,7 +81,10 @@ namespace
         function import(path)
           if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
           if path == '/scfa/modules/lua/ui/launcher/theme.lua' then
-            return { Colors = { clear = 'clear', raised = 'raised', selected = 'selected' },
+            local function Light() local piece = Control() piece.Light = Noop return piece end
+            return { Colors = { clear = 'clear', raised = 'raised', selected = 'selected', hover = 'hover' },
+                     Wash = Light, Lightable = function(piece) piece.Light = Noop return piece end, Press = Noop,
+                     Underline = Light, HoverFill = function() return 'hover' end,
                      Upper = launcherLang.Upper, Cell = Control, Text = Control, SetText = Noop, SetColor = Noop, Touch = function() return false end,
                      RowHeight = function() return 28 end, Scale = function(n) return n end, Low = function() return low end,
                      SetVisible = function(control, visible) control.visible = visible end,
@@ -197,7 +200,7 @@ namespace
     )");
     EXPECT_TRUE(Bool("return first == list.rows[1] and not first.destroyed and sixth and hovered == 'a'"));
     EXPECT_EQ(Num("return first.cells[1].Right()"), 304.0);
-    EXPECT_TRUE(Bool("return first.color == 'raised' and writes == 1"));
+    EXPECT_TRUE(Bool("return first.color == 'hover' and writes == 1"));
     Run(R"(
       list.selectedKey = 'a'
       list:Paint()
