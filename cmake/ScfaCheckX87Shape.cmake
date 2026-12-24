@@ -32,7 +32,6 @@ set(_routines
   "Acosf|70|0|0"
   "Asinf|66|0|0"
   "Pow|125|2|8"
-  "ControlWord|2|0|0"
   "Atan2Difference|161|1|2"
   "Atan2Plus|93|1|2"
   "SinTimesCos|98|0|2"

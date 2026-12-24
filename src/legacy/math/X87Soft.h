@@ -68,9 +68,6 @@ namespace fa::x87
   [[nodiscard]] float Acosf(float x) noexcept;
   [[nodiscard]] float Asinf(float x) noexcept;
   [[nodiscard]] double Pow(double x, double y) noexcept;
-  /// A Windows x64 thread's control word: 53-bit precision, round to nearest, exceptions masked.
-  inline constexpr unsigned int kControlWord = 0x027Fu;
-  [[nodiscard]] unsigned int ControlWord() noexcept;
   [[nodiscard]] float Atan2Difference(float firstY, float firstX, float secondY, float secondX) noexcept;
   [[nodiscard]] float Atan2Plus(float y, float x, float addend) noexcept;
   [[nodiscard]] float SinTimesCos(float sinArg, float cosArg) noexcept;

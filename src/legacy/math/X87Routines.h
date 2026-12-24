@@ -27,7 +27,6 @@ extern "C" double __cdecl msvc8_x87_asin(double x) noexcept;
 extern "C" float __cdecl msvc8_x87_acosf(float x) noexcept;
 extern "C" float __cdecl msvc8_x87_asinf(float x) noexcept;
 extern "C" double __cdecl msvc8_x87_pow(double x, double y) noexcept;
-extern "C" unsigned int __cdecl msvc8_x87_control_word() noexcept;
 extern "C" float __cdecl msvc8_x87_atan2_difference(float firstY, float firstX, float secondY, float secondX) noexcept;
 extern "C" float __cdecl msvc8_x87_atan2_plus(float y, float x, float addend) noexcept;
 extern "C" float __cdecl msvc8_x87_sin_times_cos(float sinArg, float cosArg) noexcept;

@@ -96,11 +96,6 @@ namespace fa::x87
     return product == 0.0 ? stored : exact::Multiply(a, b);
   }
 
-  unsigned int ControlWord() noexcept
-  {
-    return kControlWord;
-  }
-
   float TwisterWordInRange(
     const float lower,
     const float upper,
@@ -253,10 +248,6 @@ namespace fa::x87
 
 #if SCFA_SOFT_X87
 // The routines' C names, for legacy/math/X87Math.cpp (legacy/math/X87Routines.h).
-extern "C" unsigned int __cdecl msvc8_x87_control_word() noexcept
-{
-  return fa::x87::ControlWord();
-}
 extern "C" float __cdecl msvc8_x87_twister_word_in_range(
   const float lower,
   const float upper,

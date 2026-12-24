@@ -169,13 +169,6 @@ FUNC msvc8_x87_atan2f
     ret
 ENDF msvc8_x87_atan2f
 
-// unsigned msvc8_x87_control_word()
-FUNC msvc8_x87_control_word
-    fnstcw  word ptr [rsp-16]
-    movzx   eax, word ptr [rsp-16]
-    ret
-ENDF msvc8_x87_control_word
-
 // double msvc8_x87_acos(double x), the simulation's original PC24 CRT lane.
 FUNC msvc8_x87_acos
     movsd   qword ptr [rsp-24], xmm0

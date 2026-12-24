@@ -13,8 +13,8 @@
 #    LLVM folds them on constant arguments with the compiler's own libm,
 #    rewrites pow(x, 2.0) to x*x and pow(2.0, x) to exp2, and - because it then
 #    treats them as not reading memory - may move them across the
-#    _controlfp/_set_SSE2_enable calls that pick the CRT's x87 bodies at PC24.
-#    The game's results come from those bodies (pow(21.4163856f, 2) is not
+#    _controlfp calls that set the precision. The game's results come from the
+#    x87 bodies of the original's CRT at 24 bits (pow(21.4163856f, 2) is not
 #    x*x there), so the transcendental functions are not builtins. Exact
 #    functions (fabs, floor, ceil, trunc, fmod, ldexp, ...) are unaffected and
 #    keep their builtins.
