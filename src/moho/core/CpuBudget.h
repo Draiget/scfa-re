@@ -59,7 +59,7 @@ namespace moho
     std::mutex mRefreshMutex;
   };
 
-  /// The process's budget, read through `GetProcessAffinityMask`.
+  /// The process's budget, read through `GetProcessAffinityMask`, on POSIX through `platform::posix::ProcessCpuCount`.
   [[nodiscard]] CCpuBudget& ProcessCpuBudget() noexcept;
 
   /** Added in our engine implementation (issue #633): the CPUs the worker pools may use now, at least 1. */
