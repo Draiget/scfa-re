@@ -1,45 +1,20 @@
 # Performance audit of the render stack
 
-What the render features of pull requests #492 to #499 (development branch `visuals-all`, 64499d718, on upstream 432a9df09) cost,
-against upstream, on one quiet machine, on Direct3D 12, Vulkan and Direct3D 11. The numbers are from November 2026, before the
-review of those pull requests. What changed since and is not in the tables: the soft edge of a particle follows its size, the
-detailed water (the default on Direct3D 12 and Vulkan) takes the screen-space reflections and the flow of rivers, and the
-reflection march is skipped where the camera looks steeply down. The harness that made every number is in
-[tools/perf_audit](../../tools/perf_audit/README.md); the method is below, the fixes this audit made are in section 7 and what it
-found and left is in section 8.
+What the render features of pull requests #492 to #499 (development branch `visuals-all`, 64499d718, on upstream 432a9df09) cost, against upstream, on one quiet machine, on Direct3D 12, Vulkan and Direct3D 11. The numbers are from November 2026, before the review of those pull requests. What changed since and is not in the tables: the soft edge of a particle follows its size, the detailed water (the default on Direct3D 12 and Vulkan) takes the screen-space reflections and the flow of rivers, and the reflection march is skipped where the camera looks steeply down. The harness that made every number is in [tools/perf_audit](../../tools/perf_audit/README.md); the method is below, the fixes this audit made are in section 7 and what it found and left is in section 8.
 
 ## 1. Summary
 
-Machine: Ryzen 7 5800X3D, Radeon RX 7900 XTX, 1600x900, vsync off, one game at a time (other sessions' CPU-only games ran
-during the audit, no other game used the GPU). Numbers are per frame of the render thread; a game's frame is mostly the sim.
+Machine: Ryzen 7 5800X3D, Radeon RX 7900 XTX, 1600x900, vsync off, one game at a time (other sessions' CPU-only games ran during the audit, no other game used the GPU). Numbers are per frame of the render thread; a game's frame is mostly the sim.
 
-* **Re-measured on current master** (section 3.4, Direct3D 12): with everything off the stack is within +0.01 to +0.07 ms GPU of upstream on the lake and the river and +0.02 ms in the battle; the shipped defaults cost +0.06 ms on the lake, +0.44 ms in the battle and +0.18 to +0.25 ms on the river map.
-* **Parity.** With every render switch off the stack matches upstream on the GPU to +2 % on the lake, +4 to +8 % (0.05 to
-  0.08 ms) on the river and -4 % in the strategic view; CPU is the same within the noise of the machine (-5 to +10 %, 0.05 to 0.12 ms). The one real difference is
-  **+0.43 ms (+9 %) in the 80 against 80 battle**, from the particle effect, which is patched at load whatever the options say
-  (section 3.1, 8.1; fixed in 7.5). Warm-cache startup is the same on Direct3D 12 and Vulkan.
-* **Shipped defaults** cost +0.07 ms GPU on the lake, +0.5 ms in the battle (0.4 of it the patched particle effect),
-  +0.24 to +0.38 ms GPU and +0.4 ms CPU on a river map (everything in view is water), +0.5 ms on Direct3D 11's lake
-  (section 3.2). Uploads and draw calls per frame are unchanged except on the river map (+64 draws, +18 KB; the CPU of it is
-  fixed in 7.6).
-* **A profile with the options turned up** (Ultra lights and the rest) costs 1.6 to 2.0 times the baseline's GPU time on these scenes
-  (3.06 against 1.61 ms on the lake, 7.83 against 5.00 ms in the battle, 4.63 against 2.31 ms strategic), 3.8 against 2.8 ms of CPU
-  in the battle, +0.44 to +0.47 GB of process memory and +0.34 GB of video memory (Ultra lights 177 MB, shadow filtering Ultra 76 MB,
-  AO High 14 MB of it). Before this audit's fixes it was 1.9 to 3.1 times.
-* **Fixed** (2 perf commits and 2 profile-scope commits, section 7): the lights' cell table and its 3 MB upload were built every frame
-  although the default path does not read them (Ultra lights CPU +4.45 -> +1.06 ms, GPU +3.22 -> +1.74 ms in the battle; High
-  +4.28 -> +0.74 ms CPU); the large-particle estimate and 13 MB of low-resolution targets existed below the 5 megapixels where the
-  path never runs (CPU +0.54 -> -0.13 ms at Half, the default).
-* **Second round** (`perf/fix2`, sections 7.5 to 7.9, after the first version of this audit): the particle effect is patched only while
-  Soft Particles or Large Particle Quality can run, so with them off it costs what upstream's does again (-0.7 ms GPU in the
-  battle; 8.1); a body in the water that has not moved is only kept (`WaterFeed` 0.21 -> 0.013 ms on the river map, frame CPU
-  -0.2 ms; 8.6); the light field is sized by the level (Low +181 -> +106 MB, Medium -> +137 MB of video memory; 8.5); the light
-  textures are read on a worker thread (no frame of 36 to 59 ms on the render thread, 14 frames and 92 to 127 ms of reads
-  before; 8.3); the lights' pool is ranked through compact keys (-0.08 ms; 8.2).
+* **Re-measured on current master** (section 3.4, Direct3D 12): with everything off the stack is within +0.01 to +0.07 ms GPU of upstream on the lake and the river and +0.02 ms in the battle. The shipped defaults cost +0.06 ms on the lake, +0.44 ms in the battle and +0.18 to +0.25 ms on the river map.
+* **Parity.** With every render switch off the stack matches upstream on the GPU to +2 % on the lake, +4 to +8 % (0.05 to 0.08 ms) on the river and -4 % in the strategic view. CPU is the same within the noise of the machine (-5 to +10 %, 0.05 to 0.12 ms). The one real difference is **+0.43 ms (+9 %) in the 80 against 80 battle**, from the particle effect, which is patched at load whatever the options say (section 3.1, 8.1; fixed in 7.5). Warm-cache startup is the same on Direct3D 12 and Vulkan.
+* **Shipped defaults** cost +0.07 ms GPU on the lake, +0.5 ms in the battle (0.4 of it the patched particle effect), +0.24 to +0.38 ms GPU and +0.4 ms CPU on a river map (everything in view is water), +0.5 ms on Direct3D 11's lake (section 3.2). Uploads and draw calls per frame are unchanged except on the river map (+64 draws, +18 KB; the CPU of it is fixed in 7.6).
+* **A profile with the options turned up** (Ultra lights and the rest) costs 1.6 to 2.0 times the baseline's GPU time on these scenes (3.06 against 1.61 ms on the lake, 7.83 against 5.00 ms in the battle, 4.63 against 2.31 ms strategic), 3.8 against 2.8 ms of CPU in the battle, +0.44 to +0.47 GB of process memory and +0.34 GB of video memory (Ultra lights 177 MB, shadow filtering Ultra 76 MB, AO High 14 MB of it). Before this audit's fixes it was 1.9 to 3.1 times.
+* **Fixed** (2 perf commits and 2 profile-scope commits, section 7): the lights' cell table and its 3 MB upload were built every frame although the default path does not read them (Ultra lights CPU +4.45 -> +1.06 ms, GPU +3.22 -> +1.74 ms in the battle; High +4.28 -> +0.74 ms CPU). The large-particle estimate and 13 MB of low-resolution targets existed below the 5 megapixels where the path never runs (CPU +0.54 -> -0.13 ms at Half, the default).
+* **Second round** (`perf/fix2`, sections 7.5 to 7.9, after the first version of this audit): the particle effect is patched only while Soft Particles or Large Particle Quality can run, so with them off it costs what upstream's does again (-0.7 ms GPU in the battle; 8.1); a body in the water that has not moved is only kept (`WaterFeed` 0.21 -> 0.013 ms on the river map, frame CPU -0.2 ms; 8.6); the light field is sized by the level (Low +181 -> +106 MB, Medium -> +137 MB of video memory; 8.5); the light textures are read on a worker thread (no frame of 36 to 59 ms on the render thread, 14 frames and 92 to 127 ms of reads before; 8.3); the lights' pool is ranked through compact keys (-0.08 ms; 8.2).
 * **No leaks**: video memory is flat over a 4-minute battle (0.0 MB/min, two repeats), process memory falls at upstream's rate.
 
-Ten largest per-frame costs of the switches (Direct3D 12, 80 against 80 battle, GPU / CPU ms over everything off, before the fixes;
-after in brackets where the audit changed it; Vulkan within 10 %):
+Ten largest per-frame costs of the switches (Direct3D 12, 80 against 80 battle, GPU / CPU ms over everything off, before the fixes; after in brackets where the audit changed it; Vulkan within 10 %):
 
 | # | cost | GPU ms | CPU ms | default |
 |---|---|---|---|---|
@@ -54,12 +29,7 @@ after in brackets where the audit changed it; Vulkan within 10 %):
 | 9 | Large Particle Quality Half / Quarter (CPU) | 0 | +0.54 / +0.62 (-0.13 / -0.16) | Half |
 | 10 | Water simulation (CPU) | +0.09 | +0.29 (river +0.23 of which `WaterFeed` 0.21) | on |
 
-Loading and hitches: switching the lights on in a running game takes one frame of 170 ms (Vulkan 141 ms, Direct3D 11 2.5 s after a
-13 to 24 s background compile); everything else is below 10 ms on Direct3D 12 and Vulkan except shadow filtering (about 110 ms)
-and ray-traced shadows (28 and 46 ms). A first launch with an empty shader cache takes 1.2 s (Direct3D 12) to 3.5 s (Vulkan)
-longer to reach the menu than upstream and has one frame of 2.3 s (Direct3D 12) or 5.1 s (Vulkan); Direct3D 11 compiles 6.4 s
-longer (`water2.fx`) once, then loads from the cache. The lights read about 180 textures on the render thread in a battle (frames of
-up to 14 ms, 25 to 40 ms in a live switch; now on a worker thread, 7.8).
+Loading and hitches: switching the lights on in a running game takes one frame of 170 ms (Vulkan 141 ms, Direct3D 11 2.5 s after a 13 to 24 s background compile). Everything else is below 10 ms on Direct3D 12 and Vulkan except shadow filtering (about 110 ms) and ray-traced shadows (28 and 46 ms). A first launch with an empty shader cache takes 1.2 s (Direct3D 12) to 3.5 s (Vulkan) longer to reach the menu than upstream and has one frame of 2.3 s (Direct3D 12) or 5.1 s (Vulkan). Direct3D 11 compiles 6.4 s longer (`water2.fx`) once, then loads from the cache. The lights read about 180 textures on the render thread in a battle (frames of up to 14 ms, 25 to 40 ms in a live switch; now on a worker thread, 7.8).
 
 ## 2. Method
 
@@ -80,19 +50,13 @@ up to 14 ms, 25 to 40 ms in a live switch; now on a worker thread, 7.8).
 | river | map `scfa_re_waterrivers` with `sim_FixWaterBodies` and `sim_FixRivers`, camera at the falls | zoom 38 |
 | strategic | the battle scene from zoom 420 (strategic icons) | |
 
-**Caveats.** Other sessions of this workspace ran headless (CPU-only) games during the whole audit: no other game used the GPU, so the GPU columns are not shared; the CPU columns of single runs moved by up to 20 % with that load (the parity tables take medians over repeated runs that alternate the two builds). Windows and the driver were not restarted. Frame times in the parity runs are very small (0.3 to 5 ms), which is the point: fixed per-frame costs show up clearly; a real game spends most of its time in the sim.
+**Caveats.** Other sessions of this workspace ran headless (CPU-only) games during the whole audit. No other game used the GPU, so the GPU columns are not shared. The CPU columns of single runs moved by up to 20 % with that load (the parity tables take medians over repeated runs that alternate the two builds). Windows and the driver were not restarted. Frame times in the parity runs are very small (0.3 to 5 ms), which is the point: fixed per-frame costs show up clearly; a real game spends most of its time in the sim.
 
 ## 3. Parity with upstream
 
-Two builds of the same compiler and preset: `perfbase` (upstream 432a9df09 alone) and `perf` (this stack). Every combination of
-configuration, API and scene ran alternately (base, ours, base, ours, ...), 10 s steps, medians of the repeats. "Off" is the
-stack with every render switch off (`Game_perf_off.prefs`: no lights, no filtering, no AA/AO/grade, no water additions, no soft
-or low-resolution particles); the baseline is run with the same prefs file it understands. "Default" is the shipped defaults
-(`Game_perf_default.prefs`) against the baseline's own defaults. A frame of 1 ms is 1000 FPS: relative numbers on such frames look
-large, the absolute difference in ms is the number to read.
+Two builds of the same compiler and preset: `perfbase` (upstream 432a9df09 alone) and `perf` (this stack). Every combination of configuration, API and scene ran alternately (base, ours, base, ours, ...), 10 s steps, medians of the repeats. "Off" is the stack with every render switch off (`Game_perf_off.prefs`: no lights, no filtering, no AA/AO/grade, no water additions, no soft or low-resolution particles). The baseline is run with the same prefs file it understands. "Default" is the shipped defaults (`Game_perf_default.prefs`) against the baseline's own defaults. A frame of 1 ms is 1000 FPS: relative numbers on such frames look large, the absolute difference in ms is the number to read.
 
-The "final build" below is the tree with the fixes of section 7. It was measured with the early-out of section 7.4 still in it (that
-experiment is not in the commits; it moved `WaterFeed` by less than 0.015 ms); the tree of the commits was rebuilt and compiles.
+The "final build" below is the tree with the fixes of section 7. It was measured with the early-out of section 7.4 still in it (that experiment is not in the commits; it moved `WaterFeed` by less than 0.015 ms); the tree of the commits was rebuilt and compiles.
 
 ### 3.1 Everything off (Direct3D 12, final build)
 
@@ -105,10 +69,7 @@ experiment is not in the commits; it moved `WaterFeed` by less than 0.015 ms); t
 | river, falls view | 1.190 | 1.237 (+4 %) | 1.075 | 1.164 (+8 %) | 1.330 | 1.390 | 1.75 | 1.82 | 3/4 |
 | river, wide view | 0.970 | 1.050 (+8 %) | 1.116 | 1.158 (+4 %) | 1.360 | 1.380 | 1.77 | 1.92 | 3/4 |
 
-The GPU columns are the reliable ones: they come from GPU timestamps and moved by 0.003 ms between repeats. The CPU columns of
-single runs moved by up to 0.3 ms (a lake run of the same build: 1.27 and 1.59 ms) because other sessions of this workspace ran
-CPU-only games on the same machine. In the table above (three runs of upstream, four of the final build) the CPU is -5 to +10 %
-(0.05 to 0.12 ms, battle +0.05 ms); the first parity run, with three repeats per build, gave -6 to +5 % in every scene:
+The GPU columns are the reliable ones: they come from GPU timestamps and moved by 0.003 ms between repeats. The CPU columns of single runs moved by up to 0.3 ms (a lake run of the same build: 1.27 and 1.59 ms) because other sessions of this workspace ran CPU-only games on the same machine. In the table above (three runs of upstream, four of the final build) the CPU is -5 to +10 % (0.05 to 0.12 ms, battle +0.05 ms); the first parity run, with three repeats per build, gave -6 to +5 % in every scene:
 
 | scene / view | GPU ms base | GPU ms ours | CPU ms base | CPU ms ours | frame wall ms base | ours | p99 ms base | ours | runs |
 |---|---|---|---|---|---|---|---|---|---|
@@ -119,12 +80,7 @@ CPU-only games on the same machine. In the table above (three runs of upstream, 
 | river, falls view | 1.190 | 1.240 (+4 %) | 1.075 | 1.132 (+5 %) | 1.330 | 1.370 | 1.75 | 1.68 | 3/3 |
 | river, wide view | 0.970 | 1.040 (+7 %) | 1.116 | 1.171 (+5 %) | 1.360 | 1.400 | 1.77 | 1.75 | 3/3 |
 
-With everything off the stack is the baseline to within 0.02 to 0.08 ms of GPU time per frame on the lake and the river, and
-0.43 ms (+9 %) on the 80 against 80 battle. That difference is the particle effect: `particle.fx` is patched when it is loaded
-(soft-fade pixel shader replacement, large-quad path), whatever the options say, and in a scene with a lot of particles the
-patched effect is slower even with soft particles and low resolution off (EffParticles GPU 3.15 -> 3.52 ms in the battle; with
-`/noparticlelowres` the effect is not patched and the pass is 3.10 ms, equal to the baseline; 3 repeats, ranges below 0.1 ms).
-The strategic view of the same battle is not slower (-3 %): the pass is not drawn there. Section 8.1.
+With everything off the stack is the baseline to within 0.02 to 0.08 ms of GPU time per frame on the lake and the river, and 0.43 ms (+9 %) on the 80 against 80 battle. That difference is the particle effect. `particle.fx` is patched when it is loaded (soft-fade pixel shader replacement, large-quad path), whatever the options say. In a scene with a lot of particles the patched effect is slower even with soft particles and low resolution off (EffParticles GPU 3.15 -> 3.52 ms in the battle; with `/noparticlelowres` the effect is not patched and the pass is 3.10 ms, equal to the baseline; 3 repeats, ranges below 0.1 ms). The strategic view of the same battle is not slower (-3 %): the pass is not drawn there. Section 8.1.
 
 Vulkan and Direct3D 11 (first parity runs, two repeats):
 
@@ -197,28 +153,13 @@ Direct3D 11, first run:
 | battle, battle view | 1.292 | 1.882 (+46 %) | 2.432 | 3.116 (+28 %) | 2.875 | 3.660 | 5.21 | 6.05 | 2/2 |
 | battle, strategic view | 2.020 | 2.383 (+18 %) | 2.432 | 2.502 (+3 %) | 2.970 | 3.055 | 4.69 | 4.61 | 2/2 |
 
-What the defaults add (each is on by default in the stack, off in upstream): ambient occlusion Standard, FXAA, sharpening Medium,
-colour grading, soft particles Low, Large Particle Quality Half (never taken below 5 megapixels), texture filtering 8x, and the water
-additions (simulation, rivers, waterfalls, SSR, thickness, caustics, sheen, unit shadows, banks, terrain water levels, shore
-tessellation). Dynamic lights, shadow filtering, temporal AA, render scale, sun shafts, wide glow and ray tracing are off at the
-defaults. Each default is a few hundredths of a
-millisecond on its own (section 5); together they are +0.06 to +0.33 ms of GPU time in the per-feature runs
-(`Configurations: shipped defaults on` rows), which the parity runs confirm for the lake (+0.07 ms on Direct3D 12).
-Two scenes are larger: the battle (+0.5 ms, of which 0.4 is the particle patch of section 8.1) and the river map, where the
-default-on water (simulation, rivers, waterfalls, SSR) is everywhere in view: +0.24 to +0.38 ms GPU and +0.4 ms CPU on a
-1.1 ms frame (+17 to +34 % GPU, +40 % CPU). In a game the sim, not the render thread, is the frame; these numbers are what the render thread adds.
+What the defaults add (each is on by default in the stack, off in upstream): ambient occlusion Standard, FXAA, sharpening Medium, colour grading, soft particles Low, Large Particle Quality Half (never taken below 5 megapixels), texture filtering 8x, and the water additions (simulation, rivers, waterfalls, SSR, thickness, caustics, sheen, unit shadows, banks, terrain water levels, shore tessellation). Dynamic lights, shadow filtering, temporal AA, render scale, sun shafts, wide glow and ray tracing are off at the defaults. Each default is a few hundredths of a millisecond on its own (section 5). Together they are +0.06 to +0.33 ms of GPU time in the per-feature runs (`Configurations: shipped defaults on` rows), which the parity runs confirm for the lake (+0.07 ms on Direct3D 12). Two scenes are larger: the battle (+0.5 ms, of which 0.4 is the particle patch of section 8.1) and the river map, where the default-on water (simulation, rivers, waterfalls, SSR) is everywhere in view. That is +0.24 to +0.38 ms GPU and +0.4 ms CPU on a 1.1 ms frame (+17 to +34 % GPU, +40 % CPU). In a game the sim, not the render thread, is the frame; these numbers are what the render thread adds.
 
-Direct3D 11 shows +0.5 ms (+48 %) on the lake at default in the parity runs against +0.33 ms in the per-feature
-`shipped defaults on` row; the 0.16 ms in between was not traced (it is not one of the switches: every Direct3D 11 row in the
-per-feature table is below 0.4 ms).
+Direct3D 11 shows +0.5 ms (+48 %) on the lake at default in the parity runs against +0.33 ms in the per-feature `shipped defaults on` row. The 0.16 ms in between was not traced (it is not one of the switches: every Direct3D 11 row in the per-feature table is below 0.4 ms).
 
 ### 3.3 Startup, uploads and draws
 
-Uploads per frame and draws are the same at defaults on the lake and the battle (66 / 66 KB, 331 / 332 KB per frame; the draw
-count of the battle differs because the soak scene is not frame-exact). The river map at defaults draws 414 against 350 calls
-and uploads 148 against 130 KB per frame (the water bodies, waterfalls and rivers). Startup (renderer ready, shaders compiled,
-simulation started, first frame) is the same to within 0.1 s on Direct3D 12 and Vulkan with warm caches (section 6.1); Direct3D 11
-is different (section 6.1).
+Uploads per frame and draws are the same at defaults on the lake and the battle (66 / 66 KB, 331 / 332 KB per frame; the draw count of the battle differs because the soak scene is not frame-exact). The river map at defaults draws 414 against 350 calls and uploads 148 against 130 KB per frame (the water bodies, waterfalls and rivers). Startup (renderer ready, shaders compiled, simulation started, first frame) is the same to within 0.1 s on Direct3D 12 and Vulkan with warm caches (section 6.1); Direct3D 11 is different (section 6.1).
 
 | config | API | scene | process private MB base / ours | GPU local budget MB base / ours | renderer ready s | shaders compiled s | sim started s | first profile frame s |
 |---|---|---|---|---|---|---|---|---|
@@ -241,11 +182,7 @@ is different (section 6.1).
 
 ### 3.4 Re-measured on master a5f2b195f (2026-11-25)
 
-The audit above was taken on an earlier base. This is the parity run again on the stack's tip against current upstream master
-(`a5f2b195f`, built in the same way): Direct3D 12 only, the three scenes, "off" and "default" as in 3.1 and 3.2, three repeats
-alternating the order, 10 s steps, medians (`tools/perf_audit/parity.py --apis d3d12 --reps 3`, then `parity_report.py`). Nothing
-else was running on the machine. `meas1` is the first view of the scene (lake, the 80 against 80 battle at the wide camera, the falls),
-`meas2` the second (close, the strategic view, wide). Differences in brackets are ours minus the baseline's.
+The audit above was taken on an earlier base. This is the parity run again on the stack's tip against current upstream master (`a5f2b195f`, built in the same way): Direct3D 12 only, the three scenes, "off" and "default" as in 3.1 and 3.2, three repeats alternating the order, 10 s steps, medians (`tools/perf_audit/parity.py --apis d3d12 --reps 3`, then `parity_report.py`). Nothing else was running on the machine. `meas1` is the first view of the scene (lake, the 80 against 80 battle at the wide camera, the falls), `meas2` the second (close, the strategic view, wide). Differences in brackets are ours minus the baseline's.
 
 | cfg | scene | view | GPU ms base | GPU ms ours | CPU ms base | CPU ms ours |
 |---|---|---|---|---|---|---|
@@ -262,21 +199,13 @@ else was running on the machine. `meas1` is the first view of the scene (lake, t
 | default | river | meas1 | 1.340 | 1.520 (+0.180) | 1.149 | 1.306 (+0.157) |
 | default | river | meas2 | 1.090 | 1.340 (+0.250) | 1.129 | 1.276 (+0.147) |
 
-Process memory (private MB), base against ours: off 1154 / 1180 (battle), 1085 / 1094 (lake), 842 / 862 (river); default 1165 / 1247,
-1090 / 1158, 846 / 1047. Video memory in use (local MB): off +10 to +15, default +64 to +70 (river +70).
+Process memory (private MB), base against ours: off 1154 / 1180 (battle), 1085 / 1094 (lake), 842 / 862 (river); default 1165 / 1247, 1090 / 1158, 846 / 1047. Video memory in use (local MB): off +10 to +15, default +64 to +70 (river +70).
 
-What it says: with everything off the stack is within +0.01 to +0.07 ms of upstream on the lake and the river and the battle is
-now level (+0.02 ms; the +0.43 ms of section 3.1 is gone, section 7.5); the strategic view is faster. The shipped defaults cost
-+0.06 ms GPU on the lake, +0.44 ms in the battle and +0.18 to +0.25 ms GPU (+0.15 ms CPU) on the river map, the same as sections 3.2
-and 1. Direct3D 11 and Vulkan were not measured again; their tables above are those of the earlier base.
+What it says: with everything off the stack is within +0.01 to +0.07 ms of upstream on the lake and the river and the battle is now level (+0.02 ms; the +0.43 ms of section 3.1 is gone, section 7.5); the strategic view is faster. The shipped defaults cost +0.06 ms GPU on the lake, +0.44 ms in the battle and +0.18 to +0.25 ms GPU (+0.15 ms CPU) on the river map, the same as sections 3.2 and 1. Direct3D 11 and Vulkan were not measured again; their tables above are those of the earlier base.
 
 ## 4. A profile with the options turned up
 
-`Game_perf_user.prefs` is a copy of a player's profile in daily use (`Game_tsuser.prefs`), with vsync off and no frame limit: Ultra dynamic
-lights, shadow filtering Ultra, ambient occlusion High, FXAA, sharpening High, soft particles High, water quality High, 16x texture
-filtering and Large Particle Quality Half; temporal AA, render scale, sun shafts, wide glow and ray tracing are off in it (its
-ray-tracing keys are opt-in flags at 0; the log shows no ray pass). Same scenes, Direct3D 12, medians of the repeats, base is
-upstream with its own default prefs:
+`Game_perf_user.prefs` is a copy of a player's profile in daily use (`Game_tsuser.prefs`), with vsync off and no frame limit: Ultra dynamic lights, shadow filtering Ultra, ambient occlusion High, FXAA, sharpening High, soft particles High, water quality High, 16x texture filtering and Large Particle Quality Half. Temporal AA, render scale, sun shafts, wide glow and ray tracing are off in it (its ray-tracing keys are opt-in flags at 0; the log shows no ray pass). Same scenes, Direct3D 12, medians of the repeats, base is upstream with its own default prefs:
 
 | scene / view | GPU ms base | GPU ms ours (before the fixes) | GPU ms ours (after) | CPU ms base | CPU ms ours (before) | CPU ms ours (after) | frame p99 ms base / before / after |
 |---|---|---|---|---|---|---|---|
@@ -287,11 +216,7 @@ upstream with its own default prefs:
 | river, falls view | 1.37 | 3.57 (2.6x) | not run | 1.27 | 1.78 | not run | 3.10 / 3.95 / not run |
 | river, wide view | 1.12 | 2.44 (2.2x) | not run | 1.12 | 1.79 | not run | 1.89 / 2.93 / not run |
 
-The "before" column is the stack as it came; the "after" column is the stack with the fixes of section 7 (lights, particles),
-measured in a second run. The profile costs 1.6 to 2.0 times the baseline's GPU time on these scenes (a 1.1 to 5 ms baseline) and
-+0.44 to +0.47 GB of process memory and +0.34 GB of video memory (section 4.1). Most of the GPU difference is dynamic lights at
-Ultra (+1 to +2.3 ms depending on the scene, section 7.1); AO High (+0.4 ms), shadow filtering Ultra (+0.1 to +0.5 ms), soft
-particles High and sharpening High (each below +0.05 ms) are the rest (section 5).
+The "before" column is the stack as it came; the "after" column is the stack with the fixes of section 7 (lights, particles), measured in a second run. The profile costs 1.6 to 2.0 times the baseline's GPU time on these scenes (a 1.1 to 5 ms baseline) and +0.44 to +0.47 GB of process memory and +0.34 GB of video memory (section 4.1). Most of the GPU difference is dynamic lights at Ultra (+1 to +2.3 ms depending on the scene, section 7.1). AO High (+0.4 ms), shadow filtering Ultra (+0.1 to +0.5 ms), soft particles High and sharpening High (each below +0.05 ms) are the rest (section 5).
 
 ### 4.1 Memory
 
@@ -301,8 +226,7 @@ particles High and sharpening High (each below +0.05 ms) are the rest (section 5
 | user | d3d12 | battle | 1158 / 1629 (+471) | 476 / 812 (+336) | 0.83 / 0.89 | 0.92 / 1.04 | 1.86 / 2.04 | 1.17 / 1.33 |
 | user | d3d12 | river | 841 / 1308 (+466) | 409 / 751 (+342) | 1.12 / 0.90 | 1.23 / 1.03 | 2.25 / 1.96 | 1.50 / 1.27 |
 
-Where the video memory of the profile goes (Direct3D 12, lake, settled; the profile with one group of its options put back to the
-default, run again from the prefs file each time):
+Where the video memory of the profile goes (Direct3D 12, lake, settled; the profile with one group of its options put back to the default, run again from the prefs file each time):
 
 | run (Direct3D 12, lake scene, settled) | process private MB | GPU dedicated MB | GPU MB against the whole profile |
 |---|---|---|---|
@@ -314,10 +238,7 @@ default, run again from the prefs file each time):
 | sharpening quality at the default (Medium) | 1506 | 876 | +0 |
 | lights, shadow filtering and AO at the default | 1140 | 609 | -267 |
 
-Dynamic lights are the largest part (177 MB of video memory, about 190 MB of process memory at startup), then shadow filtering
-(76 MB); together with AO High they are the 267 MB between the profile and the default (876 -> 609 MB; 1446 -> 1140 MB of process
-memory). Soft particles High and sharpening High allocate nothing (a run each at the default differs by less than 1 MB of video
-memory). The video memory is the same to the MB between repeats; the process figures of single runs vary by about 50 MB.
+Dynamic lights are the largest part (177 MB of video memory, about 190 MB of process memory at startup), then shadow filtering (76 MB). Together with AO High they are the 267 MB between the profile and the default (876 -> 609 MB; 1446 -> 1140 MB of process memory). Soft particles High and sharpening High allocate nothing (a run each at the default differs by less than 1 MB of video memory). The video memory is the same to the MB between repeats; the process figures of single runs vary by about 50 MB.
 
 Where the memory of the default configuration goes (Direct3D 12, lake, settled, MB):
 
@@ -332,10 +253,7 @@ Where the memory of the default configuration goes (Direct3D 12, lake, settled, 
 | ours, particle low-resolution and soft particles off | 1145 | 614 | 18.2 | 20.4 |
 | ours, FXAA, sharpening, grading and occlusion off | 1147 | 614 | 18.2 | 20.4 |
 
-The +70 MB of video memory at defaults is the water simulation (about 44 MB of targets and history) and the low-resolution
-particle targets (about 13 MB, made even below the 5 megapixels where they are never used; the fix of section 7.2 removes that
-for the smaller views); the rest is the post chain. Memory per feature, switched on one after the other in one session
-(`ren_*` commands, process private bytes and the GPU process counter, 7 s each, cumulative):
+The +70 MB of video memory at defaults is the water simulation (about 44 MB of targets and history) and the low-resolution particle targets (about 13 MB, made even below the 5 megapixels where they are never used; the fix of section 7.2 removes that for the smaller views). The rest is the post chain. Memory per feature, switched on one after the other in one session (`ren_*` commands, process private bytes and the GPU process counter, 7 s each, cumulative):
 
 **Direct3D 12**
 
@@ -402,21 +320,11 @@ The same three big post features switched on alone, one after the other, from ev
 | renderscale_75 | +43 | +44 (662) | -1 | +0 (686) |
 | final_hold | +0 | +0 (662) | +0 | +0 (686) |
 
-Alone, sun shafts and temporal AA take 6 MB (Direct3D 12) or 32 MB (Vulkan) each, and render scale 75 % 44 MB (Direct3D 12) or
-nothing (Vulkan). Switched on after all the others in the table before it, the same three took 340 to 350 MB on both APIs: the
-cost is in the combination (and in what each API allocates when), not in a feature; it was not isolated further.
+Alone, sun shafts and temporal AA take 6 MB (Direct3D 12) or 32 MB (Vulkan) each, and render scale 75 % 44 MB (Direct3D 12) or nothing (Vulkan). Switched on after all the others in the table before it, the same three took 340 to 350 MB on both APIs: the cost is in the combination (and in what each API allocates when), not in a feature; it was not isolated further.
 
 ## 5. Cost per feature
 
-How to read the tables: each row is a feature at one level compared with the off step before it in the same session, three
-times (the median of the three differences, and in brackets the range of the three, GPU ms). Everything else is off. GPU ms is
-the engine's own `Frame` GPU region (first to last timestamp of the frame), CPU ms the render thread's `Frame` scope. "What
-changes most" lists the two profile passes with the largest change (GPU / CPU ms). Rows with `-` or negative values below the
-range are noise. The ray tracing rows are cumulative (each level is added to the ones above: `shadows` is shadows alone, `water`
-is shadows + AO + bounce + water, `soft` is all of them with the sun angle of 3 degrees). `Dynamic Lights, mode at Ultra` rows are
-diagnostic modes (`grid` is the old cell-grid path every shader walks, the default is `field`) and are not part of any ranking.
-**These tables were measured before the fixes of section 7**, so the lights and large-particle rows are the cost as it came;
-section 7 gives them again after.
+How to read the tables: each row is a feature at one level compared with the off step before it in the same session, three times (the median of the three differences, and in brackets the range of the three, GPU ms). Everything else is off. GPU ms is the engine's own `Frame` GPU region (first to last timestamp of the frame), CPU ms the render thread's `Frame` scope. "What changes most" lists the two profile passes with the largest change (GPU / CPU ms). Rows with `-` or negative values below the range are noise. The ray tracing rows are cumulative (each level is added to the ones above: `shadows` is shadows alone, `water` is shadows + AO + bounce + water, `soft` is all of them with the sun angle of 3 degrees). `Dynamic Lights, mode at Ultra` rows are diagnostic modes (`grid` is the old cell-grid path every shader walks, the default is `field`) and are not part of any ranking. **These tables were measured before the fixes of section 7**, so the lights and large-particle rows are the cost as it came; section 7 gives them again after.
 
 ### 5.1 Ranking per API
 
@@ -925,8 +833,7 @@ Everything off: GPU 1.07 ms, CPU 1.31 ms per frame, frame wall p99 2.17 ms. Diff
 
 ### 6.1 Shader caches and the first frame
 
-Start of the game (markers of the log, seconds after the process start; "cold" is an empty shader cache, "warm" the cache of the
-cold run; effect compile ms is the sum of the `compiled effect` log lines, Direct3D 11 only):
+Start of the game (markers of the log, seconds after the process start; "cold" is an empty shader cache, "warm" the cache of the cold run; effect compile ms is the sum of the `compiled effect` log lines, Direct3D 11 only):
 
 | API | build | cache | renderer ready s | shaders compiled s | sim started s | first frame s | map loaded, scene ready s | effect compile ms (sum of the log lines) | shaders compiled in the background |
 |---|---|---|---|---|---|---|---|---|---|
@@ -943,19 +850,13 @@ cold run; effect compile ms is the sum of the `compiled effect` log lines, Direc
 | d3d11 | ours | cold | 0.74 | 18.73 | 19.67 | 19.11 | 33.4 | 17890 | - |
 | d3d11 | ours | warm | 0.78 | 0.97 | 1.85 | 1.35 | 15.8 | - | - |
 
-* **Warm caches**: Direct3D 12 and Vulkan start in the same time as upstream (renderer ready 0.8 to 0.9 s, first frame 1.2 to
-  1.4 s). The stack queues 352 shaders to compile in the background, upstream 342.
-* **Cold caches**: the background compile of the extra variants lengthens the first launch: the map is loaded and the scene ready at 17.6 s
-  against 16.4 s (Direct3D 12) and 20.1 against 16.6 s (Vulkan); the longest frame of the first launch was 2.3 s against 1.3 s
-  (Direct3D 12) and 5.1 s against 1.4 s (Vulkan), single runs, in the loading phase. Section 8.4.
-* **Direct3D 11** compiles every effect with `fxc` when the cache is empty: 11.5 s upstream, 17.9 s here (`water2.fx` 0.06 -> 5.6 s,
-  `particle.fx` 0.6 -> 1.5 s, `mesh.fx` 7.7 -> 7.8 s, `terrain.fx` 2.8 -> 2.7 s). With a warm cache both builds read their compiled effects (no compile, first frame at 1.3 s; the map is loaded 1 s later in the stack's single run, 15.8 against 14.8 s).
+* **Warm caches**: Direct3D 12 and Vulkan start in the same time as upstream (renderer ready 0.8 to 0.9 s, first frame 1.2 to 1.4 s). The stack queues 352 shaders to compile in the background, upstream 342.
+* **Cold caches**: the background compile of the extra variants lengthens the first launch. The map is loaded and the scene ready at 17.6 s against 16.4 s (Direct3D 12) and 20.1 against 16.6 s (Vulkan). The longest frame of the first launch was 2.3 s against 1.3 s (Direct3D 12) and 5.1 s against 1.4 s (Vulkan), single runs, in the loading phase. Section 8.4.
+* **Direct3D 11** compiles every effect with `fxc` when the cache is empty: 11.5 s upstream, 17.9 s here (`water2.fx` 0.06 -> 5.6 s, `particle.fx` 0.6 -> 1.5 s, `mesh.fx` 7.7 -> 7.8 s, `terrain.fx` 2.8 -> 2.7 s). With a warm cache both builds read their compiled effects (no compile, first frame at 1.3 s; the map is loaded 1 s later in the stack's single run, 15.8 against 14.8 s).
 
 ### 6.2 Switching a feature on in a running game
 
-The largest frame of the 4 s after the switch (the effect rebuilds of the live switch, texture reads, first use of a pipeline;
-on Direct3D 11 the patched effects first compile in the background, 23.5 s for the lights and 13 s for the shadow filter in these
-runs, and the table shows the frame of the swap):
+The largest frame of the 4 s after the switch (the effect rebuilds of the live switch, texture reads, first use of a pipeline; on Direct3D 11 the patched effects first compile in the background, 23.5 s for the lights and 13 s for the shadow filter in these runs, and the table shows the frame of the swap):
 
 | feature switched on in a running game | D3D12 largest frame ms | Vulkan | Direct3D 11 |
 |---|---|---|---|
@@ -972,22 +873,15 @@ runs, and the table shows the frame of the swap):
 | Water simulation | 4 | 4 | 4 |
 | SMAA | 4 | 3 | 83 |
 
-Dynamic lights are the one with a hitch (170 ms on Direct3D 12, 141 ms on Vulkan, 2.5 s on Direct3D 11): the mesh, terrain and
-water effects are rebuilt (`Live switch ... 3 effects rebuilt in` 117 to 133 ms on the three APIs) and the light textures of the units in
-view are read. Shadow filtering costs 100 to 120 ms for the same reason; ray-traced shadows 28 and 46 ms. Everything else is below 10 ms on Direct3D 12 and Vulkan.
+Dynamic lights are the one with a hitch (170 ms on Direct3D 12, 141 ms on Vulkan, 2.5 s on Direct3D 11). The mesh, terrain and water effects are rebuilt (`Live switch ... 3 effects rebuilt in` 117 to 133 ms on the three APIs) and the light textures of the units in view are read. Shadow filtering costs 100 to 120 ms for the same reason; ray-traced shadows 28 and 46 ms. Everything else is below 10 ms on Direct3D 12 and Vulkan.
 
 ### 6.3 Render-thread texture reads of the dynamic lights
 
-The lights read the albedo and specular maps of each mesh LOD once to find its glow colour (`LightTextureCache`, on the render
-thread, 2 ms budget per frame checked per analysis). In the four-minute battles the log shows 23 to 34 frames with reads
-(about 180 textures, 100 to 120 ms in all); most are a few ms, the worst a single frame of 14 ms for two textures and, in a
-live switch with many unit types in view, 25 to 40 ms. That is one-time per unit type; section 8.3.
+The lights read the albedo and specular maps of each mesh LOD once to find its glow colour (`LightTextureCache`, on the render thread, 2 ms budget per frame checked per analysis). In the four-minute battles the log shows 23 to 34 frames with reads (about 180 textures, 100 to 120 ms in all). Most are a few ms, the worst a single frame of 14 ms for two textures and, in a live switch with many unit types in view, 25 to 40 ms. That is one-time per unit type; section 8.3.
 
 ### 6.4 Four-minute battle, soak and leaks
 
-80 against 80 units walking into each other with structures, trees, and a nuke every 25 s, 16 steps of 15 s; memory sampled every
-2 s, `ren_Info` every 15 s. "u1" and "u2" are the same Ultra run twice (the leak comparison), "user" the profile of section 4,
-"base" upstream with its defaults (a lighter configuration, so the frame times are not comparable between rows).
+80 against 80 units walking into each other with structures, trees, and a nuke every 25 s, 16 steps of 15 s. Memory sampled every 2 s, `ren_Info` every 15 s. "u1" and "u2" are the same Ultra run twice (the leak comparison), "user" the profile of section 4, "base" upstream with its defaults (a lighter configuration, so the frame times are not comparable between rows).
 
 | run | build / API / config | frames (windows) | median GPU ms | median CPU ms | frame p99 median ms | worst frame ms | windows with a frame over 20 ms | private MB start -> end (MB/min) | GPU dedicated MB start -> end (MB/min) |
 |---|---|---|---|---|---|---|---|---|---|
@@ -997,30 +891,16 @@ live switch with many unit types in view, 25 to 40 ms. That is one-time per unit
 | u2 | ours / d3d12 | 47040 (784) | 7.72 | 0.93 | 8.38 | 86.8 | 22 | 1624 -> 1569 (-16.3) | 862 -> 862 (+0.0) |
 | user | ours / d3d12 | 121380 (2023) | 2.56 | 0.84 | 3.59 | 27.8 | 2 | 1550 -> 1455 (-16.6) | 752 -> 752 (+0.0) |
 
-* **No growth** in video memory (0.0 MB/min in every run, both repeats) and the process private bytes fall by 15 to 17 MB/min over the
-  run (the load garbage being returned), the same slope as upstream. No leak in the stack's per-frame allocations or the
-  backends' resources at these scenes.
-* **Windows with a frame over 20 ms** (22 of 723 in the Ultra Direct3D 12 runs) are not hitches: they are the first 40 s of the
-  run, with all 160 units firing, in which the Ultra configuration's GPU frame is 19 to 25 ms (the windows' GPU time is that),
-  plus the switch-on frame (188 to 221 ms; 87 to 202 ms at the start of the soak steps). The Ultra run on Vulkan has one such window,
-  the user's profile two. Upstream's single window is one frame of 22 ms.
+* **No growth** in video memory (0.0 MB/min in every run, both repeats) and the process private bytes fall by 15 to 17 MB/min over the run (the load garbage being returned), the same slope as upstream. No leak in the stack's per-frame allocations or the backends' resources at these scenes.
+* **Windows with a frame over 20 ms** (22 of 723 in the Ultra Direct3D 12 runs) are not hitches. They are the first 40 s of the run, with all 160 units firing, in which the Ultra configuration's GPU frame is 19 to 25 ms (the windows' GPU time is that), plus the switch-on frame (188 to 221 ms; 87 to 202 ms at the start of the soak steps). The Ultra run on Vulkan has one such window, the user's profile two. Upstream's single window is one frame of 22 ms.
 
 ## 7. Fixes made in this audit
 
-Small, safe, each its own commit on `perf/audit` (Conventional Commits, with the numbers). Host tests: 68 of 68 pass (the
-`math_dump` check that fails on this CPU is not counted). Frames of the touched features were compared paused, before and after,
-on Direct3D 12 and Vulkan: the pixels that differ are the ones that differ between two frames of one build (0.12 %, the HUD clock).
+Small, safe, each its own commit on `perf/audit` (Conventional Commits, with the numbers). Host tests: 68 of 68 pass (the `math_dump` check that fails on this CPU is not counted). Frames of the touched features were compared paused, before and after, on Direct3D 12 and Vulkan: the pixels that differ are the ones that differ between two frames of one build (0.12 %, the HUD clock).
 
 ### 7.1 Dynamic lights: no cell table or grid upload while the irradiance field is the path (`6818b2edc`, Stack PR: lights)
 
-With `ren_DynLightsMode 1` (the default) the irradiance field reads the lights' data and the shadow casters only; the table and the
-lists of the light grid's cells are for the shaders' old grid path. They were built and uploaded every frame anyway
-(`BuildLightGrid`: every light's footprint over the cells, a sort, 3 MB of texture, locked with Discard and sent whole). The frame
-now builds the data and the casters (`withCells = false`) and uploads the data texture; the cell table is made in `SetView`, from
-the same lights, only when the field is not run that frame (no compute, no ground in view, no lights, a failed resource, or the
-debug view) and in mode 0 as before. New profile scopes `LightsFrame / LightsFeed / LightsCollect / LightsGrid / LightsUpload /
-LightsMeshes` show where the CPU time of the lights goes. Host test `LightGridTests` checks that the cell-less image has the same
-data and casters.
+With `ren_DynLightsMode 1` (the default) the irradiance field reads the lights' data and the shadow casters only; the table and the lists of the light grid's cells are for the shaders' old grid path. They were built and uploaded every frame anyway (`BuildLightGrid`: every light's footprint over the cells, a sort, 3 MB of texture, locked with Discard and sent whole). The frame now builds the data and the casters (`withCells = false`) and uploads the data texture. The cell table is made in `SetView`, from the same lights, only when the field is not run that frame (no compute, no ground in view, no lights, a failed resource, or the debug view) and in mode 0 as before. New profile scopes `LightsFrame / LightsFeed / LightsCollect / LightsGrid / LightsUpload / LightsMeshes` show where the CPU time of the lights goes. Host test `LightGridTests` checks that the cell-less image has the same data and casters.
 
 80 against 80 firing units, Direct3D 12, medians of three, over everything off:
 
@@ -1029,46 +909,23 @@ data and casters.
 | High | +3.04 -> +1.58 | +4.28 -> +0.74 | 3.0 MB -> 1.0 MB |
 | Ultra | +3.22 -> +1.74 | +4.45 -> +1.06 | 3.0 MB -> 1.0 MB |
 
-`LightsGrid` CPU 3.3 -> 0.08 ms and `LightsUpload` GPU 1.49 -> 0.16 ms at High. A second run with the final build gave Ultra
-+1.77 GPU / +0.93 CPU ms and High +1.54 / +0.95, Medium +0.88 / +0.28 (it was +2.08 / +0.79), Low +0.38 / +0.12. For the user's
-profile the lake went from 4.53 to 3.06 ms GPU and from 2.12 to 1.61 ms CPU, the battle from 9.43 to 7.83 ms GPU and from 6.89
-to 3.80 ms CPU (section 4).
+`LightsGrid` CPU 3.3 -> 0.08 ms and `LightsUpload` GPU 1.49 -> 0.16 ms at High. A second run with the final build gave Ultra +1.77 GPU / +0.93 CPU ms and High +1.54 / +0.95, Medium +0.88 / +0.28 (it was +2.08 / +0.79), Low +0.38 / +0.12. For the user's profile the lake went from 4.53 to 3.06 ms GPU and from 2.12 to 1.61 ms CPU, the battle from 9.43 to 7.83 ms GPU and from 6.89 to 3.80 ms CPU (section 4).
 
 ### 7.2 Particles: the large-quad estimate and the low-resolution targets only exist while the path can run (`a473417b1`, Stack PR: particles)
 
-The low-resolution particle path needs a viewport of `ren_ParticleLowResMinViewport` million pixels (5 by default: 4K); a smaller
-one never takes it. Large Particle Quality is Half by default, so at 1600x900 and 2560x1440 the game still copied 88 bytes of every
-uploaded particle for the CPU estimate of its quad, computed that estimate (an `exp` per particle with drag) for every live
-particle of every eligible bucket every frame, made the low-resolution targets (13 MB of video memory), and then drew every
-bucket the normal way. `Begin` now asks for the viewport before it makes the targets, and the upload keeps the copies only while
-the path ran within the last 600 calls of `Begin` (so a second, smaller view does not stop it). Output is unchanged: the path never
-ran below the minimum.
+The low-resolution particle path needs a viewport of `ren_ParticleLowResMinViewport` million pixels (5 by default: 4K); a smaller one never takes it. Large Particle Quality is Half by default, so at 1600x900 and 2560x1440 the game still copied 88 bytes of every uploaded particle for the CPU estimate of its quad, computed that estimate (an `exp` per particle with drag) for every live particle of every eligible bucket every frame, made the low-resolution targets (13 MB of video memory), and then drew every bucket the normal way. `Begin` now asks for the viewport before it makes the targets, and the upload keeps the copies only while the path ran within the last 600 calls of `Begin` (so a second, smaller view does not stop it). Output is unchanged: the path never ran below the minimum.
 
-80 against 80 firing units, Direct3D 12, frame CPU over Large Particle Quality Off: Half +0.54 -> -0.13 ms, Quarter +0.62 ->
--0.16 ms (EffParticles CPU +0.40 -> -0.05 ms). Vulkan before: +0.35 and +0.41 ms. Settled lake scene at defaults, Direct3D 12 (process private / GPU dedicated MB): 1158 / 614 before, 1140 / 609 after (upstream 1080 / 544).
+80 against 80 firing units, Direct3D 12, frame CPU over Large Particle Quality Off: Half +0.54 -> -0.13 ms, Quarter +0.62 -> -0.16 ms (EffParticles CPU +0.40 -> -0.05 ms). Vulkan before: +0.35 and +0.41 ms. Settled lake scene at defaults, Direct3D 12 (process private / GPU dedicated MB): 1158 / 614 before, 1140 / 609 after (upstream 1080 / 544).
 
 ### 7.3 Profile scopes (`f0fdd5969`, `067e0880b`, Stack PR: base and water)
 
-The render profile holds 64 regions (48 before; the audit's scopes and the passes of the Ultra profile together came to 49 and the
-surplus was added to the last region). New scopes `WaterFeed` (every mesh instance of the frame against the water bodies) and
-`Waterfalls` (clock and particles of the falls) show the CPU cost of the default-on water on a river map, which was in no pass
-the profile had.
+The render profile holds 64 regions (48 before; the audit's scopes and the passes of the Ultra profile together came to 49 and the surplus was added to the last region). New scopes `WaterFeed` (every mesh instance of the frame against the water bodies) and `Waterfalls` (clock and particles of the falls) show the CPU cost of the default-on water on a river map, which was in no pass the profile had.
 
 ### 7.5 Particles: `particle.fx` is patched only while it is used (Stack PR: particles)
 
-The effect was patched at load whatever the options said, and the patched effect costs more per fragment than the original
-(section 8.1 of the first version of this audit). `particlelowres::PatchWanted` now decides at load, and
-`particlelowres::ApplyLive` (first thing in every frame, like the lights' and the terrain's live rebuilds) builds the effect again
-when the answer changes: the patch is on while Soft Particles is on, or Large Particle Quality is on and a viewport of
-`ren_ParticleLowResMinViewport` Mpix (5, 4K) can exist. Until a particle pass has measured the viewport it really draws into,
-the size of the window's head stands in; after that the viewports of the last 600 passes decide (a smaller second view does not
-drop the patch, a resize or fullscreen change to a big viewport takes it, a render scale under 100 % counts the scaled size). So
-at 1600x900 and 2560x1440 with Soft Particles off the effect is upstream's text, upstream's shaders and upstream's cost; the
-default (Soft Particles Low) keeps the patch, which is the feature. `ren_ParticleDiscard` (skip texels too faint to show) keeps this rule at its default (-1): it only rides along with a patch the other two want. Set above 0 it patches the effect by itself, which then costs less than upstream's (a 40-unit battle at 1080p on a GTX 1060, Soft Particles off: 3.9 -> 2.9 ms).
+The effect was patched at load whatever the options said, and the patched effect costs more per fragment than the original (section 8.1 of the first version of this audit). `particlelowres::PatchWanted` now decides at load, and `particlelowres::ApplyLive` (first thing in every frame, like the lights' and the terrain's live rebuilds) builds the effect again when the answer changes. The patch is on while Soft Particles is on, or Large Particle Quality is on and a viewport of `ren_ParticleLowResMinViewport` Mpix (5, 4K) can exist. Until a particle pass has measured the viewport it really draws into, the size of the window's head stands in. After that the viewports of the last 600 passes decide (a smaller second view does not drop the patch, a resize or fullscreen change to a big viewport takes it, a render scale under 100 % counts the scaled size). So at 1600x900 and 2560x1440 with Soft Particles off the effect is upstream's text, upstream's shaders and upstream's cost; the default (Soft Particles Low) keeps the patch, which is the feature. `ren_ParticleDiscard` (skip texels too faint to show) keeps this rule at its default (-1): it only rides along with a patch the other two want. Set above 0 it patches the effect by itself, which then costs less than upstream's (a 40-unit battle at 1080p on a GTX 1060, Soft Particles off: 3.9 -> 2.9 ms).
 
-80 against 80 firing units (`soak` scene, the `wide` step), every particle option off, Direct3D 12, three runs each, medians
-(`p2_partest`: `perfbase` = upstream, before = the audit's build, after = this build, after with `/noparticlelowres` = the
-unpatched effect by hand):
+80 against 80 firing units (`soak` scene, the `wide` step), every particle option off, Direct3D 12, three runs each, medians (`p2_partest`: `perfbase` = upstream, before = the audit's build, after = this build, after with `/noparticlelowres` = the unpatched effect by hand):
 
 | | frame GPU ms | EffParticles GPU ms | frame CPU ms | strategic view (zoom 420) GPU ms |
 |---|---|---|---|---|
@@ -1077,60 +934,28 @@ unpatched effect by hand):
 | after | 7.070 | 5.037 | 3.285 | 3.270 |
 | after, `/noparticlelowres` | 7.065 | 5.034 | 3.252 | 3.280 |
 
-Vulkan and Direct3D 11 (one run each, same scene): frame GPU 6.805 / 1.560 ms after against 6.790 / 1.460 upstream, EffParticles
-4.914 / 0.794 against 4.889 / 0.787 (the audit had +7 % on both before); the 0.1 ms of frame GPU that Direct3D 11 has over upstream is the same with `/noparticlelowres` (1.555 ms), so it is not the particle effect (section 8.8). The live switch in one session (`p2_live`: soft on,
-soft off, Half on a 1600x900 view, `ren_ParticleLowResMinViewport 0`, back to 5, ...) rebuilds the effect only when the answer
-changes: 6 to 8 ms on Direct3D 12 and Vulkan, 9 to 19 ms on Direct3D 11 once the compiled copy is in the effect cache, 1.25 s
-the first time it is compiled there; Half on a 1600x900 view with Soft Particles off rebuilds nothing. The paused battle frames
-(24 s, 1600x900) of the audit's build and this one are the same to the pixel except the HUD clock (0.12 % of the pixels, the
-same in two frames of one build) with the defaults on Direct3D 12 and Vulkan and with every option off on Direct3D 12. The
-paused nuke frames cannot be compared byte for byte: the pause lands on another tick in every run (42.03 s and 42.19 s).
-The logs of the three APIs have no warning the baseline's does not have.
+Vulkan and Direct3D 11 (one run each, same scene): frame GPU 6.805 / 1.560 ms after against 6.790 / 1.460 upstream, EffParticles 4.914 / 0.794 against 4.889 / 0.787 (the audit had +7 % on both before). The 0.1 ms of frame GPU that Direct3D 11 has over upstream is the same with `/noparticlelowres` (1.555 ms), so it is not the particle effect (section 8.8). The live switch in one session (`p2_live`: soft on, soft off, Half on a 1600x900 view, `ren_ParticleLowResMinViewport 0`, back to 5, ...) rebuilds the effect only when the answer changes. That takes 6 to 8 ms on Direct3D 12 and Vulkan, 9 to 19 ms on Direct3D 11 once the compiled copy is in the effect cache, 1.25 s the first time it is compiled there. Half on a 1600x900 view with Soft Particles off rebuilds nothing. The paused battle frames (24 s, 1600x900) of the audit's build and this one are the same to the pixel except the HUD clock (0.12 % of the pixels, the same in two frames of one build) with the defaults on Direct3D 12 and Vulkan and with every option off on Direct3D 12. The paused nuke frames cannot be compared byte for byte: the pause lands on another tick in every run (42.03 s and 42.19 s). The logs of the three APIs have no warning the baseline's does not have.
 
-What changes for a player: with Soft Particles Off and no Large Particle Quality that can run, the muzzle-flash depth pull
-(`SCFA_FLASH_PULL`) that the patched vertex shader carried is gone with the patch (upstream has none).
+What changes for a player: with Soft Particles Off and no Large Particle Quality that can run, the muzzle-flash depth pull (`SCFA_FLASH_PULL`) that the patched vertex shader carried is gone with the patch (upstream has none).
 
 ### 7.6 Water: a body that has not moved is only kept (Stack PR: water)
 
-`WaterFeed` was 0.21 ms of CPU a frame on the river map in every view, with only the commanders (out of sight) as units. The
-cost was not the walk over the batch (0.003 ms when nothing stands in water) but the 37 mesh instances of 153 whose centre is
-over a water body: the trees and rocks of the banks, which the feed treats as bodies in the water (columns of the mesh's
-footprint, worked into bins, sorted and merged against last frame's bins) about 5 microseconds each, every frame, to find that the
-change of every bin is zero. `water::BodyTracker::Hold` now remembers the pose the bins of a body were worked out from (position,
-orientation, scale, the level of the water there, the mesh's foot); a body whose pose is the same bit for bit is kept as seen and
-not worked out again. The bins and so every delta would have been identical (`BodyBins` is a function of the pose and the foot
-alone), so the simulation gets exactly what it got: the sources per 240 frames are 3840 in every step with and without it
-(the falls' own, no body emitted any). `ren_WaterBodyHold 0` works every body out every frame as before. A moving body (a unit,
-a hull) goes through the old path unchanged. New profile scope `WaterStep` (the CPU side of `StepWaterSimulation`).
+`WaterFeed` was 0.21 ms of CPU a frame on the river map in every view, with only the commanders (out of sight) as units. The cost was not the walk over the batch (0.003 ms when nothing stands in water) but the 37 mesh instances of 153 whose centre is over a water body. They are the trees and rocks of the banks, which the feed treats as bodies in the water (columns of the mesh's footprint, worked into bins, sorted and merged against last frame's bins) about 5 microseconds each, every frame, to find that the change of every bin is zero. `water::BodyTracker::Hold` now remembers the pose the bins of a body were worked out from (position, orientation, scale, the level of the water there, the mesh's foot); a body whose pose is the same bit for bit is kept as seen and not worked out again. The bins and so every delta would have been identical (`BodyBins` is a function of the pose and the foot alone). So the simulation gets exactly what it got: the sources per 240 frames are 3840 in every step with and without it (the falls' own, no body emitted any). `ren_WaterBodyHold 0` works every body out every frame as before. A moving body (a unit, a hull) goes through the old path unchanged. New profile scope `WaterStep` (the CPU side of `StepWaterSimulation`).
 
-River map (`scfa_re_waterrivers`), default configuration, Direct3D 12, same session, the switch flipped every 8 s (two repeats; ms,
-per frame of the render thread):
+River map (`scfa_re_waterrivers`), default configuration, Direct3D 12, same session, the switch flipped every 8 s (two repeats; ms, per frame of the render thread):
 
 | view | `WaterFeed` CPU, hold off -> on | frame CPU, hold off -> on |
 |---|---|---|
 | the falls (zoom 38) | 0.211 / 0.208 -> 0.013 / 0.013 | 1.48 / 1.42 -> 1.28 / 1.21 |
 | wide (zoom 90) | 0.205 / 0.209 -> 0.012 / 0.012 | 1.43 / 1.48 -> 1.27 / 1.27 |
 
-Direct3D 11 and Vulkan (the same switch, two repeats): `WaterFeed` 0.22 / 0.22 -> 0.014 / 0.014 ms and 0.21 / 0.23 -> 0.013 / 0.014 ms, frame CPU
-(Direct3D 11) 1.80 / 1.77 -> 1.55 / 1.56 ms at the falls and 1.72 / 1.73 -> 1.49 / 1.50 wide (Vulkan 1.59 / 1.89 -> 1.40 / 1.68, a noisier run).
-The frame GPU is unchanged (1.58 / 1.57 and 1.47 / 1.48 ms on Direct3D 12). The river map's frame CPU at the default configuration is now 1.2
-to 1.3 ms against upstream's 1.06 (1.4 to 1.5 before in this session, 1.57 in the audit's parity run). The remaining difference to upstream on this map is the shoreline of the
-rivers (49 of the 60 extra draw calls, 0.04 ms CPU: every cell of a sloped river is at its own level and the shoreline shader
-takes one level a draw, `ren_Shoreline 0` takes 410 draws to 361), soft particles and the waterfalls' own work (0.006 ms).
+Direct3D 11 and Vulkan (the same switch, two repeats): `WaterFeed` 0.22 / 0.22 -> 0.014 / 0.014 ms and 0.21 / 0.23 -> 0.013 / 0.014 ms, frame CPU (Direct3D 11) 1.80 / 1.77 -> 1.55 / 1.56 ms at the falls and 1.72 / 1.73 -> 1.49 / 1.50 wide (Vulkan 1.59 / 1.89 -> 1.40 / 1.68, a noisier run). The frame GPU is unchanged (1.58 / 1.57 and 1.47 / 1.48 ms on Direct3D 12). The river map's frame CPU at the default configuration is now 1.2 to 1.3 ms against upstream's 1.06 (1.4 to 1.5 before in this session, 1.57 in the audit's parity run). The remaining difference to upstream on this map is the shoreline of the rivers (49 of the 60 extra draw calls, 0.04 ms CPU: every cell of a sloped river is at its own level and the shoreline shader takes one level a draw, `ren_Shoreline 0` takes 410 draws to 361), soft particles and the waterfalls' own work (0.006 ms).
 
 ### 7.7 Dynamic lights: the light field is sized by the quality level (Stack PR: lights)
 
-The irradiance field made its buffers for 512 x 512 cells x 5 layers at every level: the cells 63 MB, the RGBA16F atlas
-(2560 x 1536) 31.5 MB, the two visibility buffers 10.5 MB, 105 MB of video memory whether the player asked for Low
-(big explosions only) or Ultra. They are now made at `CellsForLevel` of `ren_DynLights` when the field first runs (as before:
-the first frame with a light, or with the sun's shadow on) and again when a change of level changes the count: Low 256 cells (26 MB),
-Medium 384 (59 MB), High and Ultra 512 (105 MB, unchanged); the visibility history starts again with the new buffers. The ladder of cell sizes
-is the same (0.5 to 16 units), so a smaller field reaches the next size sooner (the cell is twice as wide for a view whose
-extent is between the two fields' limits) and the largest view it covers is smaller: (cells - 16) x 16 units, 3.8 km at Low, 6.0 km at Medium, 7.9 km at
-High and Ultra (the field is the shadows and occlusion of the lights, which Low only has for big explosions).
+The irradiance field made its buffers for 512 x 512 cells x 5 layers at every level: the cells 63 MB, the RGBA16F atlas (2560 x 1536) 31.5 MB, the two visibility buffers 10.5 MB, 105 MB of video memory whether the player asked for Low (big explosions only) or Ultra. They are now made at `CellsForLevel` of `ren_DynLights` when the field first runs (as before: the first frame with a light, or with the sun's shadow on) and again when a change of level changes the count: Low 256 cells (26 MB), Medium 384 (59 MB), High and Ultra 512 (105 MB, unchanged). The visibility history starts again with the new buffers. The ladder of cell sizes is the same (0.5 to 16 units). So a smaller field reaches the next size sooner (the cell is twice as wide for a view whose extent is between the two fields' limits) and the largest view it covers is smaller: `(cells - 16) x 16` units, 3.8 km at Low, 6.0 km at Medium, 7.9 km at High and Ultra (the field is the shadows and occlusion of the lights, which Low only has for big explosions).
 
-Direct3D 12, lake scene, one run per level, lights switched on live at that level, settled (the process's GPU dedicated and
-private memory, increase over the state before the switch):
+Direct3D 12, lake scene, one run per level, lights switched on live at that level, settled (the process's GPU dedicated and private memory, increase over the state before the switch):
 
 | level | GPU MB before -> after | process MB before -> after |
 |---|---|---|
@@ -1139,178 +964,92 @@ private memory, increase over the state before the switch):
 | High | +181 -> +181 | +241 -> +241 |
 | Ultra | +181 -> +181 | +241 -> +244 |
 
-The paused frames of the 80 against 80 battle with the lights at Ultra are the same to the pixel as the audit's build (except the HUD
-clock, 0.12 % of the pixels) on Vulkan, and on Direct3D 12 when the pause lands on the same tick (the pause tick is quantised to a tenth
-of a second and the missiles in flight move between two ticks; builds that paused on the same tick agree). Low and Medium were not compared with
-the old pictures: they are coarser by design. The other two items of the proposal were looked at and left: the 76 MB of
-shadow filtering Ultra are the shadow atlas itself (the level's 4096 map is a 2 x 2 atlas of tiles of `kAtlasTileLimit` = 2048, a
-colour and a depth target of 4096 x 4096), and `Shadow::Init` already makes no blur targets while the filter is on, so nothing
-of it is unused; the render-scale targets are already made at the scaled size (`RenderScalePass::Prepare`). The temporal AA
-history and the atmosphere's targets (the 150 and 240 MB the audit saw when they were switched on after the others) were not looked at.
+The paused frames of the 80 against 80 battle with the lights at Ultra are the same to the pixel as the audit's build (except the HUD clock, 0.12 % of the pixels) on Vulkan, and on Direct3D 12 when the pause lands on the same tick (the pause tick is quantised to a tenth of a second and the missiles in flight move between two ticks; builds that paused on the same tick agree). Low and Medium were not compared with the old pictures: they are coarser by design. The other two items of the proposal were looked at and left. The 76 MB of shadow filtering Ultra are the shadow atlas itself (the level's 4096 map is a 2 x 2 atlas of tiles of `kAtlasTileLimit` = 2048, a colour and a depth target of 4096 x 4096), and `Shadow::Init` already makes no blur targets while the filter is on, so nothing of it is unused. The render-scale targets are already made at the scaled size (`RenderScalePass::Prepare`). The temporal AA history and the atmosphere's targets (the 150 and 240 MB the audit saw when they were switched on after the others) were not looked at.
 
 ### 7.8 Dynamic lights: light textures are read on a worker thread (Stack PR: lights)
 
-The lights read the DDS file of every effect and unit texture they see for the first time (the file lookup, the memory map, a DXT
-decode and the colour summary) on the render thread: 13 to 14 frames in the 80 against 80 battle with 92 to 127 ms in all, the worst
-36 to 59 ms, and part of the 170 to 180 ms frame of switching the lights on. `LightTextureCache` now has one worker thread:
-`FindTexture` answers `Ready`, `Failed` or `Pending` (the first call for a path queues it), the render thread takes the finished ones into the
-cache once a frame in `TrimTextureCache`, where no feed holds a pointer into it, and the worker owns nothing else. While a
-texture is pending a mesh has no glow (`GlowOf` asks again next frame; its analysis is cached only when the textures are
-there), and an effect source gives no light for that beat (a light made with a guessed colour would keep it for its whole life; the
-next beat, 0.1 s later, has the texture). `SCFA_LIGHT_TEXTURES_SYNC=1` reads on the render thread as before. Render only; nothing
-the simulation sees.
+The lights read the DDS file of every effect and unit texture they see for the first time (the file lookup, the memory map, a DXT decode and the colour summary) on the render thread. That was 13 to 14 frames in the 80 against 80 battle with 92 to 127 ms in all, the worst 36 to 59 ms, and part of the 170 to 180 ms frame of switching the lights on. `LightTextureCache` now has one worker thread. `FindTexture` answers `Ready`, `Failed` or `Pending` (the first call for a path queues it), the render thread takes the finished ones into the cache once a frame in `TrimTextureCache`, where no feed holds a pointer into it, and the worker owns nothing else. While a texture is pending a mesh has no glow (`GlowOf` asks again next frame; its analysis is cached only when the textures are there), and an effect source gives no light for that beat (a light made with a guessed colour would keep it for its whole life; the next beat, 0.1 s later, has the texture). `SCFA_LIGHT_TEXTURES_SYNC=1` reads on the render thread as before. Render only; nothing the simulation sees.
 
-Direct3D 12, 80 against 80 firing units, lights switched on to Ultra in the running game, three runs of each build alternated
-(`lights_switch.py`):
+Direct3D 12, 80 against 80 firing units, lights switched on to Ultra in the running game, three runs of each build alternated (`lights_switch.py`):
 
 | | frames with texture reads on the render thread (runs) | ms in all | worst frame of them | frame of the switch-on, max ms |
 |---|---|---|---|---|
 | before | 14 / 13 / 14 | 93 / 108 / 92 | 36 / 45 / 36 ms | 171 / 180 / 170 |
 | after | 0 / 0 / 0 | 0 | none | 160 / 129 / 129 |
 
-The worker needed 15 to 16 batches, none more than 23 ms of its own time. Over the held steps the longest frame is 19 to 21 ms
-before and 20 to 23 ms after, no change (a 64 ms frame in one of the earlier runs of the audit's build, a switch back to Ultra, did
-not occur again in the runs of the new one). The paused frames of the battle are the same
-to the pixel at the same pause tick with and without the worker (`SCFA_LIGHT_TEXTURES_SYNC=1`), on Direct3D 12 (59 frames, 0.12 % of the
-pixels: the HUD clock) and Vulkan (the Vulkan run against the audit's build as well).
+The worker needed 15 to 16 batches, none more than 23 ms of its own time. Over the held steps the longest frame is 19 to 21 ms before and 20 to 23 ms after, no change (a 64 ms frame in one of the earlier runs of the audit's build, a switch back to Ultra, did not occur again in the runs of the new one). The paused frames of the battle are the same to the pixel at the same pause tick with and without the worker (`SCFA_LIGHT_TEXTURES_SYNC=1`), on Direct3D 12 (59 frames, 0.12 % of the pixels: the HUD clock) and Vulkan (the Vulkan run against the audit's build as well).
 
 ### 7.9 Dynamic lights: the pool is ranked through compact keys (Stack PR: lights)
 
-`LightCollector::Update` (`LightsCollect`, the pool of the frame, strongest first) built a vector of every active light with its sort
-key (a 64-byte record) every frame and sorted that vector: an allocation of the pool's size and a sort that moves 64 bytes at a time. It now
-builds the lights once into a vector that lives from frame to frame and sorts 16-byte keys (power, birth, serial, index) that point
-into it; the comparison is the same, and the serial makes the order total, so the lights that come out are the same ones in the same
-order (`scfa_light_tests`: 94,649 checks of the collector, grid and the rest pass). Direct3D 12, 80 against 80, Ultra, `LightsCollect` CPU
-in the held step, three runs of each build alternated: 0.76 / 0.76 / 0.71 ms before, 0.72 / 0.66 / 0.68 after (-0.08 ms, 11 %); the same in the
-paired runs of the first set (0.78 to 0.83 before, 0.70 to 0.76 after). The frame's GPU time is unchanged. The paused battle frames
-with Ultra lights are the same as before to the pixel at the same tick (7.7). `TerrainContext` (+0.24 ms) is the terrain's own
-`UpdateRenderContext`, upstream code; what the lights add to it was not investigated.
+`LightCollector::Update` (`LightsCollect`, the pool of the frame, strongest first) built a vector of every active light with its sort key (a 64-byte record) every frame and sorted that vector: an allocation of the pool's size and a sort that moves 64 bytes at a time. It now builds the lights once into a vector that lives from frame to frame and sorts 16-byte keys (power, birth, serial, index) that point into it. The comparison is the same, and the serial makes the order total, so the lights that come out are the same ones in the same order (`scfa_light_tests`: 94,649 checks of the collector, grid and the rest pass). Direct3D 12, 80 against 80, Ultra, `LightsCollect` CPU in the held step, three runs of each build alternated: 0.76 / 0.76 / 0.71 ms before, 0.72 / 0.66 / 0.68 after (-0.08 ms, 11 %). The paired runs of the first set show the same (0.78 to 0.83 before, 0.70 to 0.76 after). The frame's GPU time is unchanged. The paused battle frames with Ultra lights are the same as before to the pixel at the same tick (7.7). `TerrainContext` (+0.24 ms) is the terrain's own `UpdateRenderContext`, upstream code; what the lights add to it was not investigated.
 
 ### 7.4 Tried and dropped
 
-* An early-out in `FeedWaterFromMeshes` for instances far above every water level: `WaterFeed` 0.214 -> 0.210 ms on the river, 0.082
-  -> 0.070 ms in the battle. Below what is worth a change in that code; not committed.
+* An early-out in `FeedWaterFromMeshes` for instances far above every water level: `WaterFeed` 0.214 -> 0.210 ms on the river, 0.082 -> 0.070 ms in the battle. Below what is worth a change in that code; not committed.
 * A branch on `SoftFade` in the patched particle pixel shader (8.1): no change in the particle pass; reverted.
-* Frustum culling of the water meshes of a body (a bounding box per chunk against the camera, `ren_WaterChunkCull`): on the river
-  map the Water pass went from 57 to 53 draws and from 0.19 to 0.11 ms GPU at the falls; in the other three views (wide, side,
-  away) it changed nothing beyond the noise (the pass 0.11 to 0.34 ms with and without, within 0.03) and the frame's GPU time
-  did not change in any (1.56 to 1.61 ms with and without at the falls). The three waters of the map are 6764 quads; the 53
-  draws are the shoreline's (7.6). Not kept: no gain worth a frustum test in the water passes.
+* Frustum culling of the water meshes of a body (a bounding box per chunk against the camera, `ren_WaterChunkCull`): on the river map the Water pass went from 57 to 53 draws and from 0.19 to 0.11 ms GPU at the falls. In the other three views (wide, side, away) it changed nothing beyond the noise (the pass 0.11 to 0.34 ms with and without, within 0.03) and the frame's GPU time did not change in any (1.56 to 1.61 ms with and without at the falls). The three waters of the map are 6764 quads; the 53 draws are the shoreline's (7.6). Not kept: no gain worth a frustum test in the water passes.
 
 ## 8. Found and not fixed
 
-Ordered by cost to a player at the shipped defaults, then by what the user's profile turns on. Cost is what the audit measured
-(Direct3D 12, 1600x900, RX 7900 XTX, 80 against 80 battle unless said); "proposal" is what the change would be, not tried.
+Ordered by cost to a player at the shipped defaults, then by what the user's profile turns on. Cost is what the audit measured (Direct3D 12, 1600x900, RX 7900 XTX, 80 against 80 battle unless said); "proposal" is what the change would be, not tried.
 
 ### 8.1 The patched particle effect is slower than upstream's even with every particle option off (fixed, section 7.5)
 
-**Status: fixed in `perf/fix2`** (section 7.5): the effect is patched only while Soft Particles or Large Particle Quality can run,
-and built again live when that changes. What follows is the finding.
+**Status: fixed in `perf/fix2`** (section 7.5): the effect is patched only while Soft Particles or Large Particle Quality can run, and built again live when that changes. What follows is the finding.
 
-* **Cost**: +0.4 ms GPU in the 80 against 80 battle (EffParticles 3.15 -> 3.52 ms, +12 % of the pass, +9 % of the frame; the
-  second run at a heavier moment: +0.74 ms of 7.05); Vulkan +7 %, Direct3D 11 +7 %. Zero in scenes without a particle load. With
-  `/noparticlelowres` (the effect is not patched) the pass equals upstream's. With Soft Particles on (the default) the patched
-  effect is what the feature is, and costs its +0.7 to +0.8 ms in this battle (one scene-depth read per particle fragment).
-* **Cause**: `particle.fx` is patched at load whether or not soft particles or the low-resolution path are on; the replaced soft-fade
-  pixel shader and the large-quad path cost more per fragment than the original. A branch on the soft-fade flag in the shader did
-  not help (section 7.4).
-* **Proposal**: patch the effect only while Soft Particles or Large Particle Quality is on, and rebuild it on the live switch (the
-  same mechanism the lights use: about 120 ms for three effects on Direct3D 12 and Vulkan; on Direct3D 11 a compile in the background, 13 to
-  24 s). Touches the effect-patch and option plumbing of all three backends, so
-  it is a feature-sized change, not a cleanup. (Done as proposed; `particlelowres::PatchWanted` / `ApplyLive`.)
+* **Cost**: +0.4 ms GPU in the 80 against 80 battle (EffParticles 3.15 -> 3.52 ms, +12 % of the pass, +9 % of the frame; the second run at a heavier moment: +0.74 ms of 7.05); Vulkan +7 %, Direct3D 11 +7 %. Zero in scenes without a particle load. With `/noparticlelowres` (the effect is not patched) the pass equals upstream's. With Soft Particles on (the default) the patched effect is what the feature is, and costs its +0.7 to +0.8 ms in this battle (one scene-depth read per particle fragment).
+* **Cause**: `particle.fx` is patched at load whether or not soft particles or the low-resolution path are on; the replaced soft-fade pixel shader and the large-quad path cost more per fragment than the original. A branch on the soft-fade flag in the shader did not help (section 7.4).
+* **Proposal**: patch the effect only while Soft Particles or Large Particle Quality is on, and rebuild it on the live switch (the same mechanism the lights use: about 120 ms for three effects on Direct3D 12 and Vulkan; on Direct3D 11 a compile in the background, 13 to 24 s). Touches the effect-patch and option plumbing of all three backends, so it is a feature-sized change, not a cleanup. (Done as proposed; `particlelowres::PatchWanted` / `ApplyLive`.)
 
 ### 8.2 Dynamic lights still cost +1.7 ms GPU and +0.9 to 1.1 ms CPU at Ultra in a battle (1.5 / 0.7 to 0.9 at High)
 
 **Status: `LightsCollect` -0.08 ms (7.9); the rest is documented, not changed.** The finding:
 
-* **Where** (Ultra, after the fixes; CPU / GPU ms over lights off): `LightsCollect` +0.71 / 0 (the lights of the effects, meshes
-  and units collected every frame), `TerrainContext` +0.24 / 0 (terrain constants for the field), `LightsGrid` +0.08, `LightsMeshes`
-  +0.04, `LightsUpload` +0.03 / +0.16, `LightField` +0.01 / +1.03 (the compute), the lit `Meshes` / `Terrain` / `Reflections` passes
-  +0.22 / +0.20 / +0.23 GPU.
-* **Proposal**: `LightsCollect` is a full walk every frame; keep the light list of unchanged emitters and collect only what moved
-  (or collect on a worker thread, the field's inputs are one frame old anyway). The compute's cost scales with the field resolution:
-  a lower resolution at High would cut it. Both change what the lights look like or add threading, so not done here. (What was
-  safe was the allocation and the sort of the frame, 7.9: -0.08 ms of 0.76. The walk itself, about 0.6 ms for the pool of this battle,
-  is per-light arithmetic; skipping unchanged lights would need the lights' envelope to be cached between frames, which
-  moves with the clock every frame. `TerrainContext` is upstream's `UpdateRenderContext`; what the lights add to it was not investigated.)
+* **Where** (Ultra, after the fixes; CPU / GPU ms over lights off): `LightsCollect` +0.71 / 0 (the lights of the effects, meshes and units collected every frame), `TerrainContext` +0.24 / 0 (terrain constants for the field), `LightsGrid` +0.08, `LightsMeshes` +0.04, `LightsUpload` +0.03 / +0.16, `LightField` +0.01 / +1.03 (the compute), the lit `Meshes` / `Terrain` / `Reflections` passes +0.22 / +0.20 / +0.23 GPU.
+* **Proposal**: `LightsCollect` is a full walk every frame; keep the light list of unchanged emitters and collect only what moved (or collect on a worker thread, the field's inputs are one frame old anyway). The compute's cost scales with the field resolution: a lower resolution at High would cut it. Both change what the lights look like or add threading, so not done here. (What was safe was the allocation and the sort of the frame, 7.9: -0.08 ms of 0.76. The walk itself, about 0.6 ms for the pool of this battle, is per-light arithmetic; skipping unchanged lights would need the lights' envelope to be cached between frames, which moves with the clock every frame. `TerrainContext` is upstream's `UpdateRenderContext`; what the lights add to it was not investigated.)
 
 ### 8.3 The render thread reads light textures (fixed, section 7.8)
 
 **Status: fixed in `perf/fix2` (7.8): the files are read and decoded on a worker thread.** The finding:
 
-* **Cost**: 23 to 34 frames in a four-minute battle with texture reads, about 180 textures, 100 to 120 ms in all; single frames of
-  14 ms (two textures) and 25 to 40 ms when many unit types appear at once (the live switch). A 20 to 40 ms frame is a visible stutter.
-* **Cause**: `LoadTexture` memory-maps and decodes the DDS (downscaled to 256) on the render thread; the budget of 2 ms per frame is
-  checked before each analysis, not inside it, and two maps took 14 ms in one case.
-* **Proposal**: decode on a worker, analyse the mesh with the neutral glow until the result is there (the lights already analyse a
-  mesh "the next frame" when the budget is out), and cap the decode to the smallest mip that holds 256 pixels. (Done; the decode
-  already takes the largest mip that fits 256 x 256, `DecodeDds`.)
+* **Cost**: 23 to 34 frames in a four-minute battle with texture reads, about 180 textures, 100 to 120 ms in all; single frames of 14 ms (two textures) and 25 to 40 ms when many unit types appear at once (the live switch). A 20 to 40 ms frame is a visible stutter.
+* **Cause**: `LoadTexture` memory-maps and decodes the DDS (downscaled to 256) on the render thread; the budget of 2 ms per frame is checked before each analysis, not inside it, and two maps took 14 ms in one case.
+* **Proposal**: decode on a worker, analyse the mesh with the neutral glow until the result is there (the lights already analyse a mesh "the next frame" when the budget is out), and cap the decode to the smallest mip that holds 256 pixels. (Done; the decode already takes the largest mip that fits 256 x 256, `DecodeDds`.)
 
 ### 8.4 First launch with an empty shader cache
 
-* **Cost**: Direct3D 12 scene ready at 17.6 s against 16.4 s upstream, the longest frame 2.3 s against 1.3 s; Vulkan 20.1 against 16.6
-  s, the longest frame 5.1 against 1.4 s; Direct3D 11 +6.4 s of compile, scene ready at 33.4 against 26.4 s (section 6.1). Single cold runs; warm caches show no difference.
-* **Cause** (not isolated): the stack has more shader variants (352 against 342 queued; `water2.fx` is a large effect on Direct3D 11:
-  5.6 s of `fxc`); the longest frame is a frame that waits for a pipeline or effect that is not compiled yet.
-* **Proposal**: compile the default-on variants first and the rest of the options' variants after the first frame, and let the first
-  use of an uncompiled variant fall back to the unpatched pipeline for a frame instead of waiting.
+* **Cost**: Direct3D 12 scene ready at 17.6 s against 16.4 s upstream, the longest frame 2.3 s against 1.3 s; Vulkan 20.1 against 16.6 s, the longest frame 5.1 against 1.4 s; Direct3D 11 +6.4 s of compile, scene ready at 33.4 against 26.4 s (section 6.1). Single cold runs; warm caches show no difference.
+* **Cause** (not isolated): the stack has more shader variants (352 against 342 queued; `water2.fx` is a large effect on Direct3D 11: 5.6 s of `fxc`); the longest frame is a frame that waits for a pipeline or effect that is not compiled yet.
+* **Proposal**: compile the default-on variants first and the rest of the options' variants after the first frame, and let the first use of an uncompiled variant fall back to the unpatched pipeline for a frame instead of waiting.
 
 ### 8.5 Memory (the light field fixed, section 7.7)
 
 **Status: the light field is sized by the level and made when the field first runs (7.7); the other proposals are open or looked at (7.7).**
 
-* **Default configuration**: +70 MB of video memory and +75 to 150 MB of process memory against upstream (water simulation 44 MB of
-  video memory, low-resolution particle targets 13 MB (fixed for small views, 7.2), the post chain). After 7.2 the settled lake scene is 1140 MB / 609 MB against upstream's 1080 / 544; what is left is mostly the water simulation (about 44 MB of video memory) and 3 MB of buffers.
-* **The user's profile**: +0.44 to 0.47 GB of process memory and +0.34 GB of video memory. Put back to the default one group at a time
-  (section 4.1): Ultra dynamic lights are **177 MB** of video memory (and 190 MB of process memory), shadow filtering Ultra 76 MB,
-  AO High 14 MB. The light field's own buffers are 105 MB at every quality level (`LightField.cpp`: 512 x 512 cells x 5 layers,
-  `LightFieldCells` 63 MB, the 2560x1536 RGBA16F atlas 31.5 MB, two visibility buffers 10.5 MB); the other 70 MB of the lights were
-  not itemised. Switched on in a running game on the lake the lights added only 14 MB (their buffers are made when the first
-  light exists), so the number a player sees is the one at the load of a map with lights.
-* **Temporal AA, render scale 75 % and sun shafts** are not in the profile; together they took 340 to 350 MB when switched on after
-  the others (56 MB alone, section 4.1), which is a cost of the combination.
-* **Proposal**: size the light field by the quality level (Low and Medium do not need 512 cells and 5 layers) and make it when the
-  first light of the map exists (done, 7.7); allocate the post targets at the size they are used (the render-scale targets already
-  are the scaled size, 7.7) and share the history of temporal AA with the sharpen/grade chain's ping-pong targets (open); shadow
-  filtering's 76 MB want the same check (done: it is the 4096 x 4096 atlas, none of it unused, 7.7).
+* **Default configuration**: +70 MB of video memory and +75 to 150 MB of process memory against upstream (water simulation 44 MB of video memory, low-resolution particle targets 13 MB (fixed for small views, 7.2), the post chain). After 7.2 the settled lake scene is 1140 MB / 609 MB against upstream's 1080 / 544; what is left is mostly the water simulation (about 44 MB of video memory) and 3 MB of buffers.
+* **The user's profile**: +0.44 to 0.47 GB of process memory and +0.34 GB of video memory. Put back to the default one group at a time (section 4.1): Ultra dynamic lights are **177 MB** of video memory (and 190 MB of process memory), shadow filtering Ultra 76 MB, AO High 14 MB. The light field's own buffers are 105 MB at every quality level (`LightField.cpp`: 512 x 512 cells x 5 layers, `LightFieldCells` 63 MB, the 2560x1536 RGBA16F atlas 31.5 MB, two visibility buffers 10.5 MB); the other 70 MB of the lights were not itemised. Switched on in a running game on the lake the lights added only 14 MB (their buffers are made when the first light exists), so the number a player sees is the one at the load of a map with lights.
+* **Temporal AA, render scale 75 % and sun shafts** are not in the profile; together they took 340 to 350 MB when switched on after the others (56 MB alone, section 4.1), which is a cost of the combination.
+* **Proposal**: size the light field by the quality level (Low and Medium do not need 512 cells and 5 layers) and make it when the first light of the map exists (done, 7.7); allocate the post targets at the size they are used (the render-scale targets already are the scaled size, 7.7) and share the history of temporal AA with the sharpen/grade chain's ping-pong targets (open); shadow filtering's 76 MB want the same check (done: it is the 4096 x 4096 atlas, none of it unused, 7.7).
 
 ### 8.6 The default-on water on a river map (mostly fixed, section 7.6)
 
-**Status: `WaterFeed` fixed in `perf/fix2` (0.21 -> 0.013 ms, section 7.6); the shoreline's draws are left.** What follows is the
-finding.
+**Status: `WaterFeed` fixed in `perf/fix2` (0.21 -> 0.013 ms, section 7.6); the shoreline's draws are left.** What follows is the finding.
 
-* **Cost**: +0.24 to +0.38 ms GPU and +0.4 ms CPU per frame on the river map (a 1.1 ms frame), +64 draw calls and 18 KB of
-  upload per frame; `WaterFeed` 0.21 ms and the water simulation 0.23 to 0.29 ms CPU of that.
-* **What it was**: not the instances far from the water (a walk over 153 instances with 0 over water is 0.003 ms) but the 37
-  that stand over a river's level, the trees and rocks of its banks, each worked out as a body in the water every frame to find
-  that nothing changed. A coarse grid of the water bodies would not have helped; keeping a body that has not moved did (7.6).
-  The simulation's own CPU is 0.008 ms (`WaterStep`), the waterfalls 0.006 ms.
-* **Left**: the +53 draw calls of the Water pass are the shoreline: `Shoreline::mShorelineRuns` has one run, so one draw, for each
-  distinct level of the visible cells, and every cell of a sloped river has its own (`ren_Shoreline 0`: 410 -> 361 draws, Water
-  CPU 0.074 -> 0.034 ms, GPU 0.108 -> 0.085 ms at the falls). Sharing the draw needs the level per vertex (the shoreline record is
-  six floats, two for each of its three points) and a `water2.fx` patch for `TShoreline`; not done here. Skipping the water
-  meshes that are off the screen saves nothing measurable (section 7.4).
+* **Cost**: +0.24 to +0.38 ms GPU and +0.4 ms CPU per frame on the river map (a 1.1 ms frame), +64 draw calls and 18 KB of upload per frame; `WaterFeed` 0.21 ms and the water simulation 0.23 to 0.29 ms CPU of that.
+* **What it was**: not the instances far from the water (a walk over 153 instances with 0 over water is 0.003 ms) but the 37 that stand over a river's level, the trees and rocks of its banks, each worked out as a body in the water every frame to find that nothing changed. A coarse grid of the water bodies would not have helped; keeping a body that has not moved did (7.6). The simulation's own CPU is 0.008 ms (`WaterStep`), the waterfalls 0.006 ms.
+* **Left**: the +53 draw calls of the Water pass are the shoreline. `Shoreline::mShorelineRuns` has one run, so one draw, for each distinct level of the visible cells, and every cell of a sloped river has its own (`ren_Shoreline 0`: 410 -> 361 draws, Water CPU 0.074 -> 0.034 ms, GPU 0.108 -> 0.085 ms at the falls). Sharing the draw needs the level per vertex (the shoreline record is six floats, two for each of its three points) and a `water2.fx` patch for `TShoreline`; not done here. Skipping the water meshes that are off the screen saves nothing measurable (section 7.4).
 
 ### 8.7 Ray tracing (off by default)
 
-* **Cost**: ray-traced shadows +6.9 ms in the battle (+2.5 on the lake), all four rays +7.5, the sun angle (soft shadows) +26.7 ms
-  and in total Ultra + rays +38.6 ms on Direct3D 12; Vulkan +22.1 for the soft step. The terrain pass carries 4.8 of the 6.9 ms and
-  16 of the 26.7. Switching it on in a running game is a 28 to 46 ms frame.
-* **Proposal**: not a cleanup. The terrain pass casts one ray per pixel against the whole scene; a half-resolution shadow mask for
-  the terrain, or the sun-angle samples spread over frames with the temporal AA's history, are the two options.
+* **Cost**: ray-traced shadows +6.9 ms in the battle (+2.5 on the lake), all four rays +7.5, the sun angle (soft shadows) +26.7 ms and in total Ultra + rays +38.6 ms on Direct3D 12; Vulkan +22.1 for the soft step. The terrain pass carries 4.8 of the 6.9 ms and 16 of the 26.7. Switching it on in a running game is a 28 to 46 ms frame.
+* **Proposal**: not a cleanup. The terrain pass casts one ray per pixel against the whole scene; a half-resolution shadow mask for the terrain, or the sun-angle samples spread over frames with the temporal AA's history, are the two options.
 
 ### 8.8 Smaller
 
-* Shadow filtering Ultra +0.47 ms GPU in the battle, +0.14 on the lake (High +0.19 in the battle, Medium +0.19 on the nuke); AO High +0.4 ms
-  everywhere (all three APIs); the default Medium / Standard levels are +0.1 to 0.2 ms.
-* Direct3D 11, switched on in a running game: the patched effects compile in the background first (23.5 s for the lights, 13 s for
-  the shadow filter, in the toggle runs), then the swap is a frame of 2.5 s (lights), 96 ms (shadow filter); render scale 113 ms,
-  SMAA 83 ms.
+* Shadow filtering Ultra +0.47 ms GPU in the battle, +0.14 on the lake (High +0.19 in the battle, Medium +0.19 on the nuke); AO High +0.4 ms everywhere (all three APIs); the default Medium / Standard levels are +0.1 to 0.2 ms.
+* Direct3D 11, switched on in a running game: the patched effects compile in the background first (23.5 s for the lights, 13 s for the shadow filter, in the toggle runs), then the swap is a frame of 2.5 s (lights), 96 ms (shadow filter); render scale 113 ms, SMAA 83 ms.
 * The Direct3D 11 default-config parity shows +0.16 ms GPU in the lake that is in no per-feature row (3.2).
 
 ## 9. Reproduce
 
-`tools/perf_audit/README.md` lists the files. In short: put the two builds as `perf.exe` and `perfbase.exe` in a run folder with
-their data folders, run `python tools/perf_audit/mk_prefs.py` for the prefs copies, then `jobs.py feat` (per-feature tables),
-`parity.py` (parity matrix), `jobs.py load | toggle | soak | vram | membisect` and the `*_report.py` readers. Every run takes
-0.5 to 7 minutes of a game window; run them alone on the machine and wait for other games to finish.
+`tools/perf_audit/README.md` lists the files. In short: put the two builds as `perf.exe` and `perfbase.exe` in a run folder with their data folders, run `python tools/perf_audit/mk_prefs.py` for the prefs copies, then `jobs.py feat` (per-feature tables), `parity.py` (parity matrix), `jobs.py load | toggle | soak | vram | membisect` and the `*_report.py` readers. Every run takes 0.5 to 7 minutes of a game window; run them alone on the machine and wait for other games to finish.

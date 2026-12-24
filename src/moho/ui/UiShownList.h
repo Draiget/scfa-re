@@ -45,7 +45,8 @@ namespace moho
   /** True once after UI_ShownListControlAdded(`root`): this depth refresh must walk every control. */
   [[nodiscard]] bool UI_ShownListTakeWalk(const CMauiControl* root) noexcept;
 
-  /** The shown controls of `root`'s draw list in draw order, built again when stale; nullptr when the switch is off
+  /** The shown controls of `root`'s draw list in draw order, with those a hide transition still draws, built again
+   *  when stale; nullptr when the switch is off
    *  or the list can't stand for the tree now (root invalidated, or no draw list yet). */
   [[nodiscard]] const std::vector<CMauiControl*>* UI_ShownList(CMauiControl* root);
 

@@ -39,7 +39,7 @@ The slowest 1 % of beats (p99 beat time, ms):
 | 26943656 | 182.4 | 100.1 | 85.8 | 67.2 |
 | 26923388 | 49.1 | 29.8 | 16.8 | 28.3 |
 
-On one thread our p99 is a median 1.76 times shorter than retail's, and 2.23 times with 4 workers. A seventh replay from the same run, 26885749 (12 players, 54 min, the game of the 11/12 section), is left out: no run of it closed by itself at the end, and our run with 4 workers stopped at 47 min when the game ran out of memory, which is being looked into.
+On one thread our p99 is a median 1.76 times shorter than retail's, and 2.23 times with 4 workers. A seventh replay from the same run, 26885749 (12 players, 54 min, the game of the 11/12 section), is left out. No run of it closed by itself at the end, and our run with 4 workers stopped at 47 min when the game ran out of memory, which is being looked into.
 
 ## Headless, 68 vault replays on GitHub, 17/12/2026
 
@@ -48,7 +48,7 @@ On one thread our p99 is a median 1.76 times shorter than retail's, and 2.23 tim
   <img alt="Per replay: master's speed as a multiple of the 10/12 build's (median 1.12x, 46 of 68 faster), and the 10/12 build's p99 beat time divided by master's (median 1.63x, 67 of 68 shorter)." src="../images/gh-speed-vs-baseline-light.svg">
 </picture>
 
-The simulation alone: the headless exe, no game window or rendering, one sim thread (`/simworkers 0`), on GitHub's Linux runners, one replay per runner at a time. Both runs played the same seeded sample of 100 game version 3840 replays from the FAF vault; 68 play in CI (the other 32 need something CI doesn't have, such as a sim mod) and every one of them matched every recorded checksum on both builds.
+The simulation alone: the headless exe, no game window or rendering, one sim thread (`/simworkers 0`), on GitHub's Linux runners, one replay per runner at a time. Both runs played the same seeded sample of 100 game version 3840 replays from the FAF vault. Of them, 68 play in CI (the other 32 need something CI doesn't have, such as a sim mod) and every one of them matched every recorded checksum on both builds.
 
 - Master 81aafa4f1: [run 49996616498](https://github.com/Draiget/scfa-re/actions/runs/49996616498).
 - The build of 10/12: 868ed0a54, which is 0c8265bf8 (the 10/12 master these comparisons start from) plus the `--tick-times` option the timing needs: [run 50011370202](https://github.com/Draiget/scfa-re/actions/runs/50011370202).
@@ -119,7 +119,7 @@ Master 4de373f22, x64, every switch at its default. The same method, replays and
 | 26885749, 12 players, 54 min | 1768 s | 1210 s (1.46×) | 904 s (1.96×) |
 | 26943656, 6 players with M28AI, 15 min | 294 s | 236 s (1.25×) | 208 s (1.41×) |
 
-Other work kept the PC busy through this run (13 to 28 of the 36 logical processors busy before each game, against a quieter PC on 06/12), so every game took longer than on 06/12: in the 12-player game retail 22 % longer, x64 7 % and 13 %; in the AI game retail 19 %, x64 20 % and 29 %. The load also differed between runs of one version: retail's first 12-player run started with 28 busy and took 2005 s, its second with 14 busy and 1593 s. The 12-player averages above lean in our favour for that reason; the second pass alone, where all three 12-player runs started with 13 to 18 busy, gives 1.34× and 1.88×. Single runs (first pass, second pass): 12 players retail 2005 s and 1593 s, one sim thread 1261 s and 1189 s, 4 worker threads 984 s and 849 s; AI game retail 341 s and 315 s, 260 s and 255 s, 224 s and 228 s.
+Other work kept the PC busy through this run (13 to 28 of the 36 logical processors busy before each game, against a quieter PC on 06/12). So every game took longer than on 06/12: in the 12-player game retail 22 % longer, x64 7 % and 13 %; in the AI game retail 19 %, x64 20 % and 29 %. The load also differed between runs of one version: retail's first 12-player run started with 28 busy and took 2005 s, its second with 14 busy and 1593 s. The 12-player averages above lean in our favour for that reason; the second pass alone, where all three 12-player runs started with 13 to 18 busy, gives 1.34× and 1.88×. Single runs (first pass, second pass): 12 players retail 2005 s and 1593 s, one sim thread 1261 s and 1189 s, 4 worker threads 984 s and 849 s; AI game retail 341 s and 315 s, 260 s and 255 s, 224 s and 228 s.
 
 ## Against retail, 06/12/2026
 
@@ -168,15 +168,15 @@ Five FAF vault replays, played one at a time, retail and ours back to back in th
 | Average | 35 % | 1.55× |
 | All five together (5122 s → 3027 s) | 41 % | 1.69× |
 
-The bigger the battle, the bigger the gain. In the heaviest stretch of the three large games (ticks 20,000–22,000) we take 39–50 % less time.
+The bigger the battle, the bigger the gain. In the heaviest stretch of the three large games (ticks 20,000 to 22,000) we take 39 to 50 % less time.
 
-The first run of this benchmark, on 23/10/2026 (master f2e650e8), saved 4–33 % per replay and 24 % over all five. Our own times have come down since (868 s against 1032 s on 26935800). Retail also took 5–25 % longer in this session than on 23/10 on the same replays, for a reason not looked into, which is why both are always measured in one session.
+The first run of this benchmark, on 23/10/2026 (master f2e650e8), saved 4 to 33 % per replay and 24 % over all five. Our own times have come down since (868 s against 1032 s on 26935800). Retail also took 5 to 25 % longer in this session than on 23/10 on the same replays, for a reason not looked into, which is why both are always measured in one session.
 
 A few more details:
 
 - **Without sim workers** our x64 was about 9 % faster than retail (26935800, D3D9; 23/10/2026 run).
 - **D3D9 is faster than D3D12 in a replay at full speed**: 924 s against 1032 s on 26935800 (23/10/2026 run).
-- **Memory**: we use 0.8–1.2 GB more than retail at peak (1.3–2.3 GB against 0.6–1.1 GB private), because of 64-bit pointers and the D3D12 backend.
+- **Memory**: we use 0.8 to 1.2 GB more than retail at peak (1.3 to 2.3 GB against 0.6 to 1.1 GB private), because of 64-bit pointers and the D3D12 backend.
 - **Scale**: x86 runs out of address space at about 60,000 units. x64 was still running at 90,000.
 - **Multiplayer**: retail and our x64 played 30 minutes in one lobby without a desync, with and without sim workers.
 
@@ -202,7 +202,7 @@ This round makes the data each step writes smaller and keeps what the busy code 
 
 Against the master before them (b054765fa's sim code), two paired tests of the 12-player game on one sim thread gave +5.6 % and +4.7 % more steps per second, with 5 % fewer cycles and 7-8 % fewer cycles waiting for memory. Every switch is in [Switches](../reference/SWITCHES.md).
 
-Then f869ec6bb: in the 12-player game 44 % of unit pose updates gave the pose of the step before. Aim, animation, storage and rotate controllers now test whether their update would change anything, and when all of a unit's controllers would not and the unit did not move, its pose update is skipped (`sim_PoseSteadySkip`; a pose written between steps, for example by a script hiding a bone, is always updated in full). Every pose came out identical with the switch on and off over the whole 12-player replay. Two paired tests against a3d525f54 gave +4.8 % and +1.9 % more steps per second with 1.7 % fewer instructions, and the accesses missing a simulated 32 MB cache late in that game went from 128 thousand to 110 thousand per step.
+Then f869ec6bb: in the 12-player game 44 % of unit pose updates gave the pose of the step before. Aim, animation, storage and rotate controllers now test whether their update would change anything, and when all of a unit's controllers would not and the unit did not move, its pose update is skipped (`sim_PoseSteadySkip`). A pose written between steps, for example by a script hiding a bone, is always updated in full. Every pose came out identical with the switch on and off over the whole 12-player replay. Two paired tests against a3d525f54 gave +4.8 % and +1.9 % more steps per second with 1.7 % fewer instructions, and the accesses missing a simulated 32 MB cache late in that game went from 128 thousand to 110 thousand per step.
 
 ## Less memory traffic, 07/12/2026
 
@@ -277,7 +277,7 @@ The sim checksum covers every bit of game state, so a speed-up is only kept if i
 ## What did not help
 
 - **Lua interpreter**: about 140 CPU cycles per instruction, spent waiting on memory for table lookups. Two faster dispatch paths changed nothing, so they were dropped.
-- **Running Lua callbacks in parallel**: only 2–7 % of them are independent. The rest allocate, use the random stream or call into the engine.
+- **Running Lua callbacks in parallel**: only 2 to 7 % of them are independent. The rest allocate, use the random stream or call into the engine.
 - **Reusing a unit's old pose object, or keeping unchanged blip lists**: in earlier trials the conditions almost never held in real games. The pose reuse later shipped as `sim_RecyclePose`, and how often it applies in a game has not been measured since. See [Simulation bottlenecks](RESEARCH_PERF_BOTTLENECKS.md).
 - **Army ticks on sim workers**: a trial desynced at beat 500. Allies write into each other's resources during a tick, and platoon cleanup and AI brains run Lua. See [Simulation bottlenecks](RESEARCH_PERF_BOTTLENECKS.md).
 - **Packing the spatial grid and SIMD overlap tests**: under 0.1 % change in match time, because `Sim::AdvanceCoords` is only about 3 % of a tick. See [Simulation bottlenecks](RESEARCH_PERF_BOTTLENECKS.md).
