@@ -30,7 +30,8 @@ namespace moho::lights
     "ren_DynLightsMode",
     "How the dynamic lights reach the shaders: 1 (the default) the irradiance field, 0 the light grid (every pixel "
     "loops over the lights of its cell). The field: "
-    "a compute pass lights a world-fixed field once, the terrain and mesh shaders sample it. docs/LIGHTING_V2.md.",
+    "a compute pass lights a world-fixed field once, the terrain and mesh shaders sample it. "
+    "docs/graphics/LIGHTING_V2.md.",
     &ren_DynLightsMode
   );
 

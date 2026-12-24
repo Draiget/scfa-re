@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds "Forged Alliance (scfa-re).app" from this checkout on an Apple silicon Mac and copies it into Applications
-# (/Applications, or ~/Applications when that isn't writable). docs/MACOS.md is the guide.
+# (/Applications, or ~/Applications when that isn't writable). docs/playing/MACOS.md is the guide.
 #
 #   tools/release/macos/build.sh [--latest-release] [--no-install] [--open] [--no-server]
 #

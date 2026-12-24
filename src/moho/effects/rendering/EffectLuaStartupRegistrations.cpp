@@ -2696,9 +2696,10 @@ namespace moho
   }
 
   // ---------------------------------------------------------------------------------------------------------------------------------
-  // Added in our engine implementation: Lua dynamic lights (docs/DYNAMIC_LIGHTS.md, "Lua lights"). Visual only; the
-  // registry is in moho/render/lights/SimLights.cpp. Every function behaves the same on every client (a handle is
-  // always returned), so scripts that use them take the same branches whatever the quality level or the camera.
+  // Added in our engine implementation: Lua dynamic lights (docs/graphics/DYNAMIC_LIGHTS.md, "Lua lights"). Visual
+  // only; the registry is in moho/render/lights/SimLights.cpp. Every function behaves the same on every client (a
+  // handle is always returned), so scripts that use them take the same branches whatever the quality level or the
+  // camera.
   //
   //   id = CreateLight(entity | nil, bone | nil, r, g, b, radius, intensity)   a point light on a bone (nil entity: at
   //   the origin, see SetLightPosition) SetLight(id, r, g, b, radius, intensity)                                 colour

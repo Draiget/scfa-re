@@ -1,8 +1,8 @@
-<!-- Made by tools/docs/switches.py from docs/SWITCHES.md: run its `render`, don't edit. -->
+<!-- Made by tools/docs/switches.py from docs/reference/SWITCHES.md: run its `render`, don't edit. -->
 
 # Switches: frame clock and world
 
-20 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](../SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches.md).
+20 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
 
 | Switch | What it does |
 |---|---|
@@ -17,7 +17,7 @@
 | `wld_ParallelSyncPrep` | With `wld_ParallelSync`: which entity updates may run on the workers is decided there too, the mesh bounds the main thread needs next are worked out there, and a repeated entity id is found in a table instead of by ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `wld_PreciseSharedStart` | In network sessions the divergence is counted from the true game start, which is calculated the moment a peer's ready message arrives minus the one-way trip (half of the round trip minus the acknowledgement delay that ...<br><sub>Default: 1 · At start: `/con` · Applies: next game</sub> |
 | `wld_ReadyAfterFirstFrame` | This client's ready message waits for the first frame of the game interface to be drawn, so a game starts when its slowest player can show the first tick<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
-| `wld_SkewCorrection` | Network sessions, when every player announces it (`net_PeerFeatures 1`, see [Peer features](../PEER_FEATURES.md)): feeds `GetSimSpeed` the current beat's lag behind real time, and the display clock runs proportionally ...<br><sub>Default: 0 · At start: `/con` · Applies: next game</sub> |
+| `wld_SkewCorrection` | Network sessions, when every player announces it (`net_PeerFeatures 1`, see [Peer features](../modding/PEER_FEATURES.md)): feeds `GetSimSpeed` the current beat's lag behind real time, and the display clock runs ...<br><sub>Default: 0 · At start: `/con` · Applies: next game</sub> |
 | `wld_SkewLog` | Log the session's drift from real time every this many seconds (`SkewClock:` lines)<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `wld_SkewMaxLag` | Most real time, in seconds, the skew correction makes up or gives back<br><sub>Default: 2.0 · At start: `/con` · Applies: live</sub> |
 | `wld_SkewRateAdjustMax` | Cap on that correction, either way (1.1 in the binary, where it never applied)<br><sub>Default: 1.15 · At start: `/con` · Applies: live</sub> |

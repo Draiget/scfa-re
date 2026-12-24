@@ -1119,7 +1119,7 @@ void CLauncherLink::Connected(
   }
 
   // Added in our engine implementation (issue #285, plan WP12.2): a launcher that asks with /gpgnetfeatures gets
-  // this build's peer announcement (docs/PEER_FEATURES.md) before the game's first state, so it knows at `Idle`
+  // this build's peer announcement (docs/modding/PEER_FEATURES.md) before the game's first state, so it knows at `Idle`
   // whether it may send `JoinServer` in place of `CreateLobby`. The mask goes as decimal text: launcher link's
   // numbers are 32-bit.
   if (moho::CFG_GetArgOption(scfa::StrArg{"/gpgnetfeatures"}, 0u, nullptr)) {

@@ -49,7 +49,7 @@ import java.util.regex.Pattern;
 
 /**
  * The game's files from a computer on the same network that shares them (the game's Options > Share to phone,
- * src/online/PhoneShare.h, docs/PHONE_SHARE.md). The computer announces itself as LocalSend does, to LocalSend's
+ * src/online/PhoneShare.h, docs/playing/PHONE_SHARE.md). The computer announces itself as LocalSend does, to LocalSend's
  * multicast group on a port of its own, and gives its files through LocalSend's download API once the PIN on its
  * screen is right: Forged Alliance's as fa/<folder>/..., FAF's as faf/bin/init_faf.lua and faf/gamedata/<package>.nx2.
  */

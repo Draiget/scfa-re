@@ -22,6 +22,20 @@ scfa_flags(path FLAGS --remove)
 scfa_flags(update FLAGS --latest)
 scfa_flags(help FLAGS --json)
 
+# `with <pull requests>` stands at any place of a line like a flag: the command works on the newest master with these on
+# top, in a folder of its own (cmake/launch/with.cmake). Each command either takes it or has a sentence that says why not
+# and what to type; LineRules.EachCommandTakesPullRequestsOrSaysWhyNot asks for one of the two.
+set(SCFA_TAKE_WITH build play debug perf test package check profile)
+scfa_flags(${SCFA_TAKE_WITH} FLAGS --trust=<name>)
+set(SCFA_WITHOUT_update "it moves this checkout, and pull requests go to a folder beside it, always on the newest master. \
+Write the command that you want to run, such as `play release with 947`")
+set(SCFA_WITHOUT_path "it is about the terminal, not about the code. Leave them out")
+set(SCFA_WITHOUT_setup "it is about this computer, not about the code. Leave them out")
+set(SCFA_WITHOUT_health "it is about this computer, not about the code. Leave them out")
+set(SCFA_WITHOUT_format "it changes your own files. To look at those of pull requests: `check with 947`")
+set(SCFA_WITHOUT_clean "by itself it removes the folder of the pull requests too. For one build of it, use the `scfa` in \
+that folder")
+
 # The commands that start another program, and which: it gets each other option, and all that stands behind a lone `--`,
 # where an option that is spelled like one of ours is the program's too.
 set(SCFA_HANDS_ON_play "the game")

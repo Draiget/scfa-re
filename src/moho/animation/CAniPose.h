@@ -274,7 +274,7 @@ namespace moho
 
 #if SCFA_ARCH_64BIT
   /// Added in our engine implementation (64-bit): see `sim_PoseDeltaRest` in
-  /// docs/SWITCHES.md.
+  /// docs/reference/SWITCHES.md.
   extern bool sim_PoseDeltaRest;
 #endif
 

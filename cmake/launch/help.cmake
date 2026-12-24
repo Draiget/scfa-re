@@ -1,5 +1,5 @@
 # The words of `help`: the comments at the heads of the commands' files, and the groups that they stand in. scfa.cmake
-# prints them, and reference.cmake writes them into docs/COMMAND-REFERENCE.md.
+# prints them, and reference.cmake writes them into docs/reference/COMMAND-REFERENCE.md.
 #
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
 
@@ -13,7 +13,7 @@ function(scfa_documentation file out)
 endfunction()
 
 # What people want to do, in the order in which they come to it. The line `Group:` of each command names one, and
-# README.md and docs/COMMANDS.md have the same (CommandRules.EachStandsInItsGroup).
+# README.md and docs/development/COMMANDS.md have the same (CommandRules.EachStandsInItsGroup).
 set(SCFA_GROUPS
   "Set up this computer"
   "Get the newest version"

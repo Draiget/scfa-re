@@ -246,7 +246,7 @@ TEST(
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// Rivers (docs/projects/RIVERS.md): a sloped surface, and falls that nothing crosses.
+// Rivers (docs/modding/RIVERS.md): a sloped surface, and falls that nothing crosses.
 // ---------------------------------------------------------------------------------------------------------
 
 namespace
