@@ -2057,15 +2057,28 @@ namespace
 
       const fa::string secondaryAdapter = moho::OPTIONS_GetString("secondary_adapter");
       const fa::string configuredPrimaryAdapter = moho::OPTIONS_GetString("primary_adapter");
+      // Where the display keeps its mode with one head, the kept old default (`1024,768,60`) is borderless at
+      // the display's own size (moho::EffectivePrimaryAdapter, as in SC_PrimaryAdapter); the profile keeps
+      // holding the key. With a second adapter it stands as that size, as it always did.
+      fa::string effectivePrimaryAdapter = configuredPrimaryAdapter;
+      if (
+        moho::EffectivePrimaryAdapter(
+          configuredPrimaryAdapter.view(),
+          IsDisabledAdapterToken(secondaryAdapter),
+          !platform::window::ChangesDisplayMode()
+        ) == moho::kBorderlessModeKey
+      ) {
+        effectivePrimaryAdapter.assign_owned(moho::kBorderlessModeKey);
+      }
       // Added in our engine implementation: Windowed Menu & Lobby starts in a window. Not with a second monitor's
       // head, which SC_PrimaryAdapter can't add back when the match starts.
       const bool secondHead =
-        !IsBorderlessAdapterToken(configuredPrimaryAdapter) && !IsDisabledAdapterToken(secondaryAdapter);
-      const bool startWindowedForMenu = configuredPrimaryAdapter != "overridden" &&
-        !IsWindowedAdapterToken(configuredPrimaryAdapter) && !secondHead &&
+        !IsBorderlessAdapterToken(effectivePrimaryAdapter) && !IsDisabledAdapterToken(secondaryAdapter);
+      const bool startWindowedForMenu = effectivePrimaryAdapter != "overridden" &&
+        !IsWindowedAdapterToken(effectivePrimaryAdapter) && !secondHead &&
         !moho::CFG_GetArgOption("/load", 0, nullptr) && !moho::CFG_GetArgOption("/replay", 0, nullptr) &&
         moho::OPTIONS_GetInt("windowed_menu") == 1;
-      const fa::string primaryAdapter = startWindowedForMenu ? fa::string("windowed") : configuredPrimaryAdapter;
+      const fa::string primaryAdapter = startWindowedForMenu ? fa::string("windowed") : effectivePrimaryAdapter;
       if (preferences != nullptr) {
         // Tells windowedmenu.lua whether the window is in the menu's window already, so it doesn't switch again.
         preferences->SetBoolean(fa::string("scfa_windowed_menu_active"), startWindowedForMenu);

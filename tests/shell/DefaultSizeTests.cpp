@@ -296,4 +296,56 @@ namespace
     EXPECT_EQ(unknown[2].width, 1024);
     EXPECT_EQ(unknown[2].refreshHz, 75);
   }
+
+  // The one reading of a `primary_adapter` text where the display keeps its mode
+  // (`EffectivePrimaryAdapter`, DefaultSize.h): startup and `SC_PrimaryAdapter` both act on its answer.
+  // The key `1024,768,60` is borderless at the display's own size with one head there, and that size everywhere
+  // else: two heads keep their sizes, and where full screen switches the display the key is a real mode.
+  TEST(
+    LegacyPictureDefault,
+    TheKeyIsBorderlessWithOneHeadWhereTheDisplayKeepsItsMode
+  )
+  {
+    EXPECT_EQ(moho::EffectivePrimaryAdapter("1024,768,60", true, true), "borderless");
+    EXPECT_EQ(moho::EffectivePrimaryAdapter("1024,768,60", false, true), "1024,768,60");
+    EXPECT_EQ(moho::EffectivePrimaryAdapter("1024,768,60", true, false), "1024,768,60");
+    EXPECT_EQ(moho::EffectivePrimaryAdapter("1024,768,60", false, false), "1024,768,60");
+    // No other key: `1024,768,0` still asks for that picture size there, and every other size costs the same.
+    EXPECT_EQ(moho::EffectivePrimaryAdapter("1024,768,0", true, true), "1024,768,0");
+    EXPECT_EQ(moho::EffectivePrimaryAdapter("1024,768,75", true, true), "1024,768,75");
+    EXPECT_EQ(moho::EffectivePrimaryAdapter("1920,1080,60", true, true), "1920,1080,60");
+    EXPECT_EQ(moho::EffectivePrimaryAdapter("1280,800,60", true, true), "1280,800,60");
+    EXPECT_EQ(moho::EffectivePrimaryAdapter("windowed", true, true), "windowed");
+    EXPECT_EQ(moho::EffectivePrimaryAdapter("borderless", true, true), "borderless");
+    EXPECT_EQ(moho::EffectivePrimaryAdapter("overridden", true, true), "overridden");
+    EXPECT_EQ(moho::EffectivePrimaryAdapter("", true, true), "");
+    // Damaged text reads as itself, whole: a suffix past a NUL is part of the text, not dropped.
+    EXPECT_EQ(moho::EffectivePrimaryAdapter("1024,768,60junk", true, true), "1024,768,60junk");
+    EXPECT_EQ(moho::EffectivePrimaryAdapter(std::string_view{"1024,768,60\0junk", 16}, true, true).size(), 16U);
+    EXPECT_EQ(moho::EffectivePrimaryAdapter(" 1024,768,60", true, true), " 1024,768,60");
+    EXPECT_EQ(moho::EffectivePrimaryAdapter("1024,768,60 ", true, true), "1024,768,60 ");
+    EXPECT_EQ(moho::EffectivePrimaryAdapter("1024,768,060", true, true), "1024,768,060");
+    EXPECT_EQ(moho::EffectivePrimaryAdapter("1024,768", true, true), "1024,768");
+    EXPECT_EQ(moho::EffectivePrimaryAdapter("abc", true, true), "abc");
+  }
+
+  // The label `SetupPrimaryAdapterSettings` (StartupClientHelpers.cpp) shows for a listed key, through the
+  // function it calls for it: the old default says what it does, with one head where the display keeps its mode.
+  TEST(
+    LegacyPictureDefault,
+    TheListedKeySaysItIsTheOldBorderlessDefault
+  )
+  {
+    EXPECT_EQ(moho::LegacyPictureDefaultLabel("1024,768,60", true, true), "Borderless window (old default)");
+    EXPECT_EQ(moho::LegacyPictureDefaultLabel("1024,768,60", false, true), "");
+    EXPECT_EQ(moho::LegacyPictureDefaultLabel("1024,768,60", true, false), "");
+    EXPECT_EQ(moho::LegacyPictureDefaultLabel("1024,768,60", false, false), "");
+    EXPECT_EQ(moho::LegacyPictureDefaultLabel("1024,768,0", true, true), "");
+    EXPECT_EQ(moho::LegacyPictureDefaultLabel("1024,768,75", true, true), "");
+    EXPECT_EQ(moho::LegacyPictureDefaultLabel("1920,1080,60", true, true), "");
+    EXPECT_EQ(moho::LegacyPictureDefaultLabel("borderless", true, true), "");
+    EXPECT_EQ(moho::LegacyPictureDefaultLabel("windowed", true, true), "");
+    EXPECT_EQ(moho::LegacyPictureDefaultLabel("", true, true), "");
+    EXPECT_EQ(moho::LegacyPictureDefaultLabel("1024,768,60junk", true, true), "");
+  }
 } // namespace

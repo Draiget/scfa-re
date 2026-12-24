@@ -374,7 +374,6 @@ namespace
   constexpr char kSetPreferenceHelpText[] = "SetPreference(string, obj)";
   constexpr char kShadowQualityKey[] = "shadow_quality";
   constexpr char kWindowedModeKey[] = "windowed";
-  constexpr char kBorderlessModeKey[] = "borderless";
   void RefreshFidelitySupportLanes(
     const scfa::gal::DeviceContext* const context
   )
@@ -1242,16 +1241,25 @@ void moho::SetupPrimaryAdapterSettings()
     AddOptionStateString(state, &statesTable, 1, "<LOC OPTIONS_0070>Windowed", kWindowedModeKey);
     // Added in our engine implementation (issue #566): full screen at the display's own mode,
     // without a mode change.
-    AddOptionStateString(state, &statesTable, 2, "Borderless window (desktop resolution)", kBorderlessModeKey);
+    AddOptionStateString(state, &statesTable, 2, "Borderless window (desktop resolution)", moho::kBorderlessModeKey);
 
     fa::vector<scfa::gal::HeadAdapterMode> modes = CollectAdapterModes(0);
+    // Where the display keeps its mode, the old default with no second adapter kept is borderless: its entry
+    // stays, labelled so (asked for only behind this gate, so other systems call as before).
+    const bool noSecondAdapterKept = !platform::window::ChangesDisplayMode() &&
+      OPTIONS_GetString(kSecondaryAdapterKey).equals_no_case(kDisabledModeKey);
     std::int32_t nextStateIndex = 3;
     const scfa::gal::HeadAdapterMode* const begin = modes.begin();
     const scfa::gal::HeadAdapterMode* const end = modes.end();
     if (begin != nullptr && end != nullptr) {
       for (const scfa::gal::HeadAdapterMode* it = begin; it != end; ++it) {
-        const fa::string label = BuildModeLabel(*it);
         const fa::string value = BuildModeKey(*it);
+        fa::string label = BuildModeLabel(*it);
+        const std::string_view oldDefaultLabel =
+          moho::LegacyPictureDefaultLabel(value.view(), noSecondAdapterKept, !platform::window::ChangesDisplayMode());
+        if (!oldDefaultLabel.empty()) {
+          label.assign_owned(oldDefaultLabel);
+        }
         AddOptionStateString(state, &statesTable, nextStateIndex, label.c_str(), value.c_str());
         ++nextStateIndex;
       }
@@ -1261,7 +1269,7 @@ void moho::SetupPrimaryAdapterSettings()
     // borderless at the display's own resolution, 1024x768 full screen, changes
     // the display's mode.
     LuaPlus::LuaObject defaultValue(state);
-    defaultValue.AssignString(state, kBorderlessModeKey);
+    defaultValue.AssignString(state, moho::kBorderlessModeKey);
     OPTIONS_SetCustomData(kPrimaryAdapterKey, optionRoot, defaultValue);
     return;
   }

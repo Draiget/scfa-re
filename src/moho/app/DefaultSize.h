@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string_view>
 
 namespace moho
 {
@@ -102,6 +103,50 @@ namespace moho
       side(saved.width, usable.width, 0, kSmallestScreen.width),
       side(saved.height, usable.height, kTitleBarHeight, kSmallestScreen.height),
     };
+  }
+
+  /** @brief The `primary_adapter` key of the original game's (and FAF's) full-screen default (`1024,768,60`),
+   * as a profile holds it also when nobody chose a size. */
+  inline constexpr std::string_view kLegacyPictureDefaultKey{"1024,768,60"};
+
+  /** @brief The `primary_adapter` key for borderless full screen at the display's own resolution. */
+  inline constexpr char kBorderlessModeKey[] = "borderless";
+
+  /**
+   * @brief The `primary_adapter` value the game acts on, for a text from wherever (kept option, options screen,
+   * Alt+Enter, Windowed Menu, console).
+   * @param value The text, whole; `oneHead` whether the game runs on one head (at startup: no second adapter kept);
+   * `displayKeepsMode` whether full screen leaves the display's mode alone (`platform::window::ChangesDisplayMode`
+   * is false there).
+   * @return `borderless` where the display keeps its mode with one head and the value is exactly
+   * `1024,768,60`; the value in every other case (a real mode there, two heads keeping their sizes, `1024,768,0`,
+   * other spellings, damaged text). The one reading at startup and in `SC_PrimaryAdapter`; nothing is saved back.
+   */
+  [[nodiscard]] constexpr std::string_view EffectivePrimaryAdapter(
+    const std::string_view value,
+    const bool oneHead,
+    const bool displayKeepsMode
+  ) noexcept
+  {
+    return displayKeepsMode && oneHead && value == kLegacyPictureDefaultKey ? std::string_view{kBorderlessModeKey}
+                                                                            : value;
+  }
+
+  /**
+   * @brief What the Primary Adapter list shows for `kLegacyPictureDefaultKey` where it reads as `borderless`
+   * (`EffectivePrimaryAdapter`): that, said truly. Empty where no other label stands: the size's own.
+   * @param key A listed mode's key (`BuildModeKey`); `oneHead` whether no second adapter is kept.
+   */
+  [[nodiscard]] constexpr std::string_view LegacyPictureDefaultLabel(
+    const std::string_view key,
+    const bool oneHead,
+    const bool displayKeepsMode
+  ) noexcept
+  {
+    return key == kLegacyPictureDefaultKey &&
+        EffectivePrimaryAdapter(key, oneHead, displayKeepsMode) == kBorderlessModeKey
+      ? std::string_view{"Borderless window (old default)"}
+      : std::string_view{};
   }
 
   /**

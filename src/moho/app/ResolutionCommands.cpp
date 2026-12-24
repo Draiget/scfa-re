@@ -211,7 +211,20 @@ namespace moho
 
     sDeviceLock = true;
 
-    const fa::string* const valueToken = ConCommandArg(args, 1);
+    const fa::string* valueToken = ConCommandArg(args, 1);
+    const bool singleHead = deviceContext.GetHeadCount() == 1;
+    // The old default's key is borderless at the display's own size wherever it comes from (kept option sent by
+    // Alt+Enter or Windowed Menu & Lobby, the options screen, the console) with one head where the display
+    // keeps its mode: moho::EffectivePrimaryAdapter, the one reading startup acts on.
+    fa::string borderlessToken;
+    if (
+      args.size() == 2u && valueToken != nullptr &&
+      EffectivePrimaryAdapter(valueToken->view(), singleHead, !platform::window::ChangesDisplayMode()) ==
+        kBorderlessModeKey
+    ) {
+      borderlessToken.assign_owned(kBorderlessModeKey);
+      valueToken = &borderlessToken;
+    }
 
     // `overridden` is a sentinel meaning some other path already applied an
     // explicit resolution override; this invocation is then a no-op beyond
@@ -233,7 +246,6 @@ namespace moho
       head.mHeight = static_cast<std::uint32_t>(wnd_DefaultCreateHeight);
       // Added in our engine implementation (issue #566): `borderless` is full screen at the
       // display's own mode.
-      const bool singleHead = deviceContext.GetHeadCount() == 1;
       const bool fullscreenIsSpace = singleHead && !platform::window::ChangesDisplayMode();
       const bool borderlessAsked = valueToken->view() == "borderless" || fullscreenIsSpace;
       platform::window::Handle const platformWindow = mainWindow->GetPlatformWindow();
