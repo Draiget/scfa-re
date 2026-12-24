@@ -36,6 +36,8 @@ namespace moho
    *
    * Where full screen is a space of the system's, the game once saved the space's size as the window's
    * ([issue 876](https://github.com/Draiget/scfa-re/issues/876)), so there a size over the display's is cut to it.
+   * Elsewhere a size no player can have made (IsWindowSizeOnDesktop) becomes that of a first start, and one without an
+   * area does everywhere.
    * @param display As APP_FirstWindowSize takes it.
    * @see CutToDisplay
    */

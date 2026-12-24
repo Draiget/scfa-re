@@ -59,6 +59,7 @@
 #include "moho/app/OnlineLauncher.h"
 #include "moho/app/SteamStatus.h"
 #include "moho/app/WinApp.h"
+#include "moho/app/WindowSize.h"
 #include "moho/core/PaceLog.h"
 #include "moho/core/ThreadPlacement.h"
 #include "moho/math/MathReflection.h"
@@ -1217,12 +1218,28 @@ namespace moho
     ScreenExtent usable;
     float pixelsPerUnit = 1.0f;
     if (
-      platform::window::ChangesDisplayMode() ||
-      !platform::window::GetUsableSize(display, &usable.width, &usable.height, &pixelsPerUnit)
+      saved.Known() && !platform::window::ChangesDisplayMode() &&
+      platform::window::GetUsableSize(display, &usable.width, &usable.height, &pixelsPerUnit)
+    ) {
+      return CutToDisplay(saved, usable, pixelsPerUnit);
+    }
+    ScreenExtent desktop;
+    if (
+      saved.Known() &&
+      (!platform::window::GetDesktopSize(&desktop.width, &desktop.height) ||
+       IsWindowSizeOnDesktop(saved.width, saved.height, desktop.width, desktop.height))
     ) {
       return saved;
     }
-    return CutToDisplay(saved, usable, pixelsPerUnit);
+    const ScreenExtent first = APP_FirstWindowSize(display);
+    scfa::Warnf(
+      "display: the profile's window of %dx%d is no size for this desktop; the window starts at %dx%d",
+      saved.width,
+      saved.height,
+      first.width,
+      first.height
+    );
+    return first;
   }
 } // namespace moho
 
