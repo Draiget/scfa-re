@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <random>
 #include <vector>
 
@@ -134,7 +135,7 @@ namespace
     const Eye& eye
   )
   {
-    return moho::MayBeBehindGround(box, eye.x, eye.y, eye.z, 1.0f, ground);
+    return moho::IsBehindGround(box, eye.x, eye.y, eye.z, 1.0f, ground);
   }
 } // namespace
 
@@ -211,23 +212,81 @@ TEST(
     const float foot = ground.Height(x, z);
     const moho::HiddenUnitsBox box{x - half, foot - 1.0f, z - half, x + half, foot + between(1.0f, 6.0f), z + half};
     const Eye eye{between(-40.0f, 100.0f), foot + between(8.0f, 60.0f), between(-40.0f, 100.0f)};
-    bool covered = false;
-    for (int i = 0; i < 125 && !covered; ++i) {
+    int points = 0; // of 125 of the unit
+    for (int i = 0; i < 125; ++i) {
       const float px = std::lerp(box.lowX, box.highX, static_cast<float>(i % 5) / 4.0f);
       const float pz = std::lerp(box.lowZ, box.highZ, static_cast<float>(i / 5 % 5) / 4.0f);
       const float py = std::lerp(box.lowY, box.highY, static_cast<float>(i / 25) / 4.0f);
-      covered = py >= ground.Height(px, pz) && Covered(ground, px, py, pz, eye, 1.0f);
+      points += py >= ground.Height(px, pz) && Covered(ground, px, py, pz, eye, 1.6f) ? 1 : 0;
     }
+    const bool covered = points > 0;
     const bool may = MayBeHidden(ground, box, eye);
-    if (covered) {
-      ASSERT_TRUE(may) << "round " << round;
+    if (points > 3) { // no sliver
+      ASSERT_TRUE(may) << "round " << round << ", " << points << " points";
     }
     hidden += covered ? 1 : 0;
     plain += covered ? 0 : 1;
     spared += may ? 0 : 1;
   }
   EXPECT_GT(hidden, 50);
-  EXPECT_GT(spared * 2, plain); // and most units in plain view are told apart
+  EXPECT_GT(spared * 10, plain * 9); // and nine of ten units in plain view are told apart
+}
+
+// A large battle is asked in parts: no more units a frame than kUnitsPerFrame, each once a round, and the pass runs on
+// until a whole round has found none hidden.
+TEST(
+  HiddenUnits,
+  ManyUnitsAreAskedInTurn
+)
+{
+  constexpr std::size_t kUnits = 200U;
+  moho::HiddenUnitsRound view;
+  std::vector<int> asked(kUnits, 0);
+  const auto frame = [&](const std::size_t hiddenUnit) {
+    bool hidden = false;
+    std::size_t count = 0U;
+    for (std::size_t unit = 0; unit < kUnits; ++unit) {
+      if (view.Asks(unit)) {
+        ++asked[unit];
+        ++count;
+        hidden = hidden || unit == hiddenUnit;
+      }
+    }
+    EXPECT_LE(count, moho::HiddenUnitsRound::kUnitsPerFrame);
+    return view.EndFrame(kUnits, hidden);
+  };
+  for (int i = 0; i < 4; ++i) {
+    EXPECT_FALSE(frame(kUnits)); // none is hidden
+  }
+  EXPECT_EQ(std::ranges::count(asked, 1), static_cast<std::ptrdiff_t>(kUnits)); // a round of four frames
+  // The last unit goes behind a hill: the pass runs from the frame that asks it on, without a gap.
+  bool runs = false;
+  int first = 0;
+  for (int i = 1; i <= 40; ++i) {
+    const bool now = frame(kUnits - 1U);
+    EXPECT_TRUE(now || !runs) << "frame " << i;
+    first = now && !runs ? i : first;
+    runs = now;
+  }
+  EXPECT_EQ(first, 4);
+  int after = 0;
+  while (frame(kUnits)) {
+    ASSERT_LT(++after, 12); // it comes out again: the pass ends
+  }
+}
+
+TEST(
+  HiddenUnits,
+  AFewUnitsAreAskedEveryFrame
+)
+{
+  moho::HiddenUnitsRound view;
+  for (int i = 0; i < 3; ++i) {
+    for (std::size_t unit = 0; unit < moho::HiddenUnitsRound::kUnitsPerFrame; ++unit) {
+      EXPECT_TRUE(view.Asks(unit));
+    }
+    EXPECT_EQ(view.EndFrame(moho::HiddenUnitsRound::kUnitsPerFrame, i == 1), i > 0);
+  }
 }
 
 TEST(

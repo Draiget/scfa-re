@@ -3,6 +3,7 @@
 #include "moho/render/HiddenUnits.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/Device.hpp"
@@ -13,7 +14,6 @@
 #include "moho/mesh/Mesh.h"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/render/GroundHeights.h"
-#include "moho/render/HiddenUnitsCover.h"
 #include "moho/render/HiddenUnitsShader.h"
 #include "moho/render/RenderFeatures.h"
 #include "moho/render/camera/EyeRelative.h"
@@ -73,7 +73,7 @@ namespace moho
     constexpr int kUnitDepthFormat = 9; // half float: the clip-space z of a unit runs up to the far plane
     constexpr int kDepthFormat = 3;     // the head's own depth and stencil format
 
-    /** The map's ground for MayBeBehindGround, read from the height field's tiers of lowest and highest heights. */
+    /** The map's ground for IsBehindGround: the height field and its tiers of lowest and highest heights. */
     class GroundBounds
     {
     public:
@@ -83,7 +83,7 @@ namespace moho
         const std::int32_t stride
       ) noexcept
         : mField(field)
-        , mStride(static_cast<float>(stride))
+        , mAround(stride > 1 ? static_cast<float>(stride) : 0.0f)
         , mTop(Bounds(0.0f, 0.0f, static_cast<float>(field.Width()), static_cast<float>(field.Height())).max)
       {}
 
@@ -94,8 +94,8 @@ namespace moho
         const float z1
       ) const noexcept
       {
-        // The shader's height of a place lies between those of the copy's samples round it.
-        return Bounds(x0 - mStride, z0 - mStride, x1 + mStride, z1 + mStride).min;
+        // In a coarse copy the height of a place comes from samples up to a stride away.
+        return Bounds(x0 - mAround, z0 - mAround, x1 + mAround, z1 + mAround).min;
       }
 
       [[nodiscard]] float Highest(
@@ -108,12 +108,34 @@ namespace moho
         return Bounds(x0, z0, x1, z1).max;
       }
 
+      [[nodiscard]] float Height(
+        const float x,
+        const float z
+      ) const noexcept
+      {
+        const float left = std::floor(x);
+        const float top = std::floor(z);
+        const auto sample = [&](const float across, const float down) {
+          return static_cast<float>(
+                   mField.GetHeightAt(static_cast<std::int32_t>(across), static_cast<std::int32_t>(down))
+                 ) *
+            kWorldPerWord;
+        };
+        return std::lerp(
+          std::lerp(sample(left, top), sample(left + 1.0f, top), x - left),
+          std::lerp(sample(left, top + 1.0f), sample(left + 1.0f, top + 1.0f), x - left),
+          z - top
+        );
+      }
+
       [[nodiscard]] float Top() const noexcept
       {
         return mTop;
       }
 
     private:
+      static constexpr float kWorldPerWord = 1.0f / 128.0f;
+
       [[nodiscard]] SMinMax<float> Bounds(
         const float x0,
         const float z0,
@@ -143,12 +165,11 @@ namespace moho
             highest = std::max(highest, bounds.max);
           }
         }
-        constexpr float kWorldPerWord = 1.0f / 128.0f;
         return {static_cast<float>(lowest) * kWorldPerWord, static_cast<float>(highest) * kWorldPerWord};
       }
 
       const CHeightField& mField;
-      float mStride;
+      float mAround;
       float mTop;
     };
   } // namespace
@@ -234,6 +255,20 @@ namespace moho
     return true;
   }
 
+  HiddenUnitsRound& HiddenUnits::RoundOf(
+    const int head,
+    const int x,
+    const int y
+  )
+  {
+    for (ViewRound& view : mRounds) {
+      if (view.head == head && view.x == x && view.y == y) {
+        return view.round;
+      }
+    }
+    return mRounds.emplace_back(ViewRound{head, x, y, {}}).round;
+  }
+
   void HiddenUnits::Render(
     const GeomCamera3& camera,
     CHeightField& field,
@@ -255,12 +290,18 @@ namespace moho
     if (meshes == nullptr || device == nullptr) {
       return;
     }
-    // Most views have no unit behind a hill: then nothing is drawn, and the picture is the same.
+    // Most views have no unit behind a hill: then nothing is drawn.
     const GroundBounds ground(field, GroundHeights::StrideFor(field));
     const auto& eye = camera.inverseView.r[3];
-    const bool anyHidden = meshes->HasUnitDepth([&](const MeshInstance& unit) {
+    HiddenUnitsRound& round = RoundOf(head, x, y);
+    std::size_t units = 0U;
+    bool anyHidden = false;
+    meshes->ForEachUnit([&](const MeshInstance& unit) {
+      if (!round.Asks(units++) || anyHidden) {
+        return;
+      }
       const math::AxisAlignedBox3f box = unit.GetSweptAndDrawnBox();
-      return MayBeBehindGround(
+      anyHidden = IsBehindGround(
         {box.Min.x, box.Min.y, box.Min.z, box.Max.x, box.Max.y, box.Max.z},
         eye.x,
         eye.y,
@@ -269,7 +310,7 @@ namespace moho
         ground
       );
     });
-    if (!anyHidden || !EnsureTargets(x + width, y + height)) {
+    if (!round.EndFrame(units, anyHidden) || !EnsureTargets(x + width, y + height)) {
       return;
     }
     GroundHeights& heights = GroundHeights::Get();
