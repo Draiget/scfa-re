@@ -2,7 +2,7 @@
 
 Issue #274. The game runs every peer link itself: ICE over libjuice, a link that FAF's Java ICE adapter accepts as one of its own, and WebRTC between two of our builds. No ICE adapter runs beside it.
 
-In native mode a FAF client doesn't run the game's lobby or relay its messages: it hands the game the player's sign-in and the game to play, and the game signs in to FAF's lobby server and does the rest ([LAUNCHER_HANDOFF.md](LAUNCHER_HANDOFF.md), which also says who may start the game that way). The in-game launcher's own matches run the same way. The lobby server needs no change.
+In native mode a FAF client doesn't run the game's lobby or relay its messages. It hands the game the player's sign-in and the game to play, and the game signs in to FAF's lobby server and does the rest. [LAUNCHER_HANDOFF.md](LAUNCHER_HANDOFF.md) has the details and says who may start the game that way. The in-game launcher's own matches run the same way. The lobby server needs no change.
 
 ## The lobby server's messages for the game
 
@@ -54,7 +54,11 @@ A launcher checks `ProductName` only, under the string table `040904b0`. On Wind
 | `/nativenetrelay` | only TURN-relayed candidates: the client's "force relay" setting, or the API session's `forceRelay` |
 | `/nativenetbind <address>` | ICE host candidates use this local address. Optional; for machines that drop loopback UDP to sockets bound to every interface |
 
-`net_NativeNetWebRtc` (default 0; 1 enables it) offers a WebRTC data channel to peers that are our builds too (#239). A channel opens only when both sides offer it. It stays off because raw ICE with the lane came out ahead in the comparison posted on PR #277. `net_NativeNetRedundancy` (default 2) carries game datagrams to those peers on the redundant lane, each repeated up to that many times until acked (#240). `net_NativeNetEncrypt` (default 1; 0 turns it off) encrypts that lane with peers that offer it too, with keys agreed per connection from public keys in the ICE ufrag (#289). A Java adapter peer keeps the plain ICE link; an older build of ours gets the lane unencrypted. `net_GameChannel` (default 1) offers the game channel: with a peer that offers it too, each connection carries its stream on a net channel instead of the lane, encrypted with the same keys ([NETWORK_MEASUREMENTS.md](../measurements/NETWORK_MEASUREMENTS.md)). Its ufrag mark, `s+`, is unknown to builds from before it, so between such a build and this one the lane stays on and neither end encrypts it.
+`net_NativeNetWebRtc` (default 0; 1 enables it) offers a WebRTC data channel to peers that are our builds too (#239). A channel opens only when both sides offer it. It stays off because raw ICE with the lane came out ahead in the comparison posted on PR #277. `net_NativeNetRedundancy` (default 2) carries game datagrams to those peers on the redundant lane, each repeated up to that many times until acked (#240).
+
+`net_NativeNetEncrypt` (default 1; 0 turns it off) encrypts that lane with peers that offer it too, with keys agreed per connection from public keys in the ICE ufrag (#289). A Java adapter peer keeps the plain ICE link; an older build of ours gets the lane unencrypted.
+
+`net_GameChannel` (default 1) offers the game channel: with a peer that offers it too, each connection carries its stream on a net channel instead of the lane, encrypted with the same keys ([NETWORK_MEASUREMENTS.md](../measurements/NETWORK_MEASUREMENTS.md)). Its ufrag mark, `s+`, is unknown to builds from before it, so between such a build and this one the lane stays on and neither end encrypts it.
 
 ## Inside the game
 
@@ -108,7 +112,16 @@ The icon has its own thread and window, so the menu works while the game window 
 
 ## Change points in the launcher
 
-[LAUNCHER_HANDOFF.md](LAUNCHER_HANDOFF.md#what-the-client-does) is the whole contract. For downlords-faf-client (FAForever/downlords-faf-client#3599): when the exe is ours and its version resource says `handoff-signed`, check its signed `release.json` before the launch, sign out of the lobby server, serve the handoff on 127.0.0.1, start the exe with `/scfahandoff`, show the states, and sign in again when it quits. No ICE adapter, no GPGNet listener and no message relay for our exe; the original exe keeps the adapter.
+[LAUNCHER_HANDOFF.md](LAUNCHER_HANDOFF.md#what-the-client-does) is the whole contract. For downlords-faf-client (FAForever/downlords-faf-client#3599), when the exe is ours and its version resource says `handoff-signed`:
+
+1. check its signed `release.json` before the launch;
+2. sign out of the lobby server;
+3. serve the handoff on 127.0.0.1;
+4. start the exe with `/scfahandoff`;
+5. show the states;
+6. sign in again when it quits.
+
+No ICE adapter, no GPGNet listener and no message relay for our exe; the original exe keeps the adapter.
 
 ## Testing
 
