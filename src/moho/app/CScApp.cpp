@@ -1215,32 +1215,31 @@ namespace moho
     const ScreenExtent saved
   )
   {
-    ScreenExtent desktop;
-    if (
-      platform::window::GetDesktopSize(&desktop.width, &desktop.height) &&
-      !IsWindowSizeOnDesktop(saved.width, saved.height, desktop.width, desktop.height)
-    ) {
-      const ScreenExtent first = APP_FirstWindowSize(display);
-      scfa::Warnf(
-        "display: the profile's window of %dx%d is no size for a desktop of %dx%d; the window starts at %dx%d",
-        saved.width,
-        saved.height,
-        desktop.width,
-        desktop.height,
-        first.width,
-        first.height
-      );
-      return first;
-    }
     ScreenExtent usable;
     float pixelsPerUnit = 1.0f;
     if (
-      platform::window::ChangesDisplayMode() ||
-      !platform::window::GetUsableSize(display, &usable.width, &usable.height, &pixelsPerUnit)
+      saved.Known() && !platform::window::ChangesDisplayMode() &&
+      platform::window::GetUsableSize(display, &usable.width, &usable.height, &pixelsPerUnit)
+    ) {
+      return CutToDisplay(saved, usable, pixelsPerUnit);
+    }
+    ScreenExtent desktop;
+    if (
+      saved.Known() &&
+      (!platform::window::GetDesktopSize(&desktop.width, &desktop.height) ||
+       IsWindowSizeOnDesktop(saved.width, saved.height, desktop.width, desktop.height))
     ) {
       return saved;
     }
-    return CutToDisplay(saved, usable, pixelsPerUnit);
+    const ScreenExtent first = APP_FirstWindowSize(display);
+    scfa::Warnf(
+      "display: the profile's window of %dx%d is no size for this desktop; the window starts at %dx%d",
+      saved.width,
+      saved.height,
+      first.width,
+      first.height
+    );
+    return first;
   }
 } // namespace moho
 
