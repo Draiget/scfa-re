@@ -269,9 +269,9 @@ def render_area(area, rows):
         "",
         "# Switches: %s" % area.lower(),
         "",
-        "%d switches, each with the first sentence of its row. The whole row, with its measurements and the reason "
+        "Each switch with the first sentence of its row. The whole row, with its measurements and the reason "
         "for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in "
-        "[data/switches.json](data/switches.json). [All areas](%s)." % (len(rows), INDEX),
+        "[data/switches.json](data/switches.json). [All areas](%s)." % INDEX,
         "",
     ]
     groups = {}
@@ -281,7 +281,7 @@ def render_area(area, rows):
         return "\n".join(lines + table(rows))
     order = [title for title, _ in GRAPHICS] + [RENDERER, ""]
     for group in sorted(groups, key=order.index):
-        lines += ["## %s (%d)" % (group or "Other", len(groups[group])), "", *table(groups[group])]
+        lines += ["## %s" % (group or "Other"), "", *table(groups[group])]
     return "\n".join(lines)
 
 
@@ -294,11 +294,11 @@ def render_index(rows):
         "A switch is a setting of the engine that has no row in the Options window, or that an option sets for you: a "
         "console variable (typed in the game's console as `name value`, or given at start as `/con name=value`), a "
         "start-up flag (`/name` on the command line), an environment variable or a build option. "
-        "[SWITCHES.md](SWITCHES.md) explains them in full; these pages list the same %d rows by area, one "
-        "sentence each." % len(rows),
+        "[SWITCHES.md](SWITCHES.md) explains them in full; these pages list the same rows by area, one "
+        "sentence each.",
         "",
-        "| Area | Switches | What is in it |",
-        "|---|---:|---|",
+        "| Area | What is in it |",
+        "|---|---|",
     ]
     areas = {}
     for row in rows:
@@ -312,7 +312,7 @@ def render_index(rows):
             else ", ".join("`%s`" % name for name in sorted({row["names"][0] for row in mine}, key=str.lower)[:4])
             + (" ..." if len(mine) > 4 else "")
         )
-        lines.append("| [%s](%s) | %d | %s |" % (area, slug(area), len(mine), about))
+        lines.append("| [%s](%s) | %s |" % (area, slug(area), about))
     lines += [
         "",
         (

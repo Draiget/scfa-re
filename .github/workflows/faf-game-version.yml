@@ -27,6 +27,7 @@ concurrency:
   group: faf-game-version-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+cache-mode: none
 jobs:
   faf-game-version:
     if: github.repository == 'Draiget/scfa-re'

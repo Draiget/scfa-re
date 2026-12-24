@@ -6,6 +6,7 @@
 #include "moho/console/CConCommand.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DDeviceResources.h"
+#include "moho/terrain/TerrainStrataSkip.h"
 
 namespace moho::terrain
 {
@@ -41,8 +42,11 @@ namespace moho::terrain
 
   bool ApplyDecalEarlyOutLive()
   {
+    // The layers' switch (ren_TerrainStrataSkip) rebuilds the same effect. The rebuild takes both switches as they are
+    // now, so when both changed there is nothing left to do here.
+    const bool rebuiltForLayers = ApplyStrataSkipLive();
     if (!gBuiltKnown || gBuiltWanted == DecalEarlyOutWanted()) {
-      return false;
+      return rebuiltForLayers;
     }
     CD3DDevice* const device = D3D_GetDevice();
     ID3DDeviceResources* const resources = device != nullptr ? device->GetResources() : nullptr;

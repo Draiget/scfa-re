@@ -94,6 +94,11 @@ add_test(NAME with_pull_requests COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINA
   -P "${CMAKE_CURRENT_LIST_DIR}/with.cmake")
 set_tests_properties(with_pull_requests PROPERTIES LABELS "Launch" SKIP_REGULAR_EXPRESSION "skipped: ")
 
+# A library that the build makes once, with the real Ninja, after a header of it is gone. It writes a few kB.
+add_test(NAME lost_files COMMAND "${CMAKE_COMMAND}" "-DBUILD=${CMAKE_BINARY_DIR}"
+  "-DWORK=${CMAKE_BINARY_DIR}/lost-files-test" -P "${CMAKE_CURRENT_LIST_DIR}/lost-files.cmake")
+set_tests_properties(lost_files PROPERTIES LABELS "Launch")
+
 # The compiler cache with the real ccache and compiler. It writes a few MB, into its own folder.
 add_test(NAME compiler_cache COMMAND "${CMAKE_COMMAND}" "-DBUILD=${CMAKE_BINARY_DIR}"
   "-DWORK=${CMAKE_BINARY_DIR}/compiler-cache-test" -P "${CMAKE_CURRENT_LIST_DIR}/compiler-cache.cmake")

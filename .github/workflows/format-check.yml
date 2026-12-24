@@ -21,6 +21,7 @@ concurrency:
   group: format-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+cache-mode: none
 jobs:
   clang-format:
     if: github.repository == 'Draiget/scfa-re'

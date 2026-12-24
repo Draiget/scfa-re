@@ -12,6 +12,7 @@ namespace moho::terrain
   // Set by the effect loader when it builds terrain.fx: what it was built for.
   void SetDecalEarlyOutBuilt(bool wanted);
 
-  // Each frame, before anything is drawn: rebuilds terrain.fx when the switch changed since it was built.
+  // Each frame, before anything is drawn: rebuilds terrain.fx when the switch, or ren_TerrainStrataSkip
+  // (TerrainStrataSkip.h), changed since it was built.
   bool ApplyDecalEarlyOutLive();
 } // namespace moho::terrain

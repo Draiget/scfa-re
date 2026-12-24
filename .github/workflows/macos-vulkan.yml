@@ -30,6 +30,7 @@ concurrency:
   group: macos-vulkan-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+cache-mode: read
 jobs:
   library:
     if: github.repository == 'Draiget/scfa-re'
