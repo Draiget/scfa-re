@@ -689,7 +689,7 @@
   },
   "user||ScfaPhoneShare_Start": {
    "arguments": [
-    {"name": "uiMods", "type": "table", "text": "the mods to share with their list"},
+    {"name": "uiMods", "type": "table | string", "text": "the mods to share with their list; or the string `'apk'`, which shares only the ready Android app file"},
     {"name": "folders", "type": "table", "text": "the mounted folders the mods are in"}
    ],
    "returns": [
@@ -1440,6 +1440,16 @@
   "user||ScfaNet_Links": {
    "returns": [
     {"type": "table", "text": "the session's mode, who runs the links, and each link with its numbers"}
+   ]
+  },
+  "user||ScfaPhoneShare_ApkState": {
+   "returns": [
+    {"type": "table", "text": "`state` (`'idle'`, `'checking'`, `'downloading'`, `'ready'`, `'cancelled'` or `'error'`), the file's `path` and `name`, its `source` (`'local'`, `'cache'` or `'github'`), the `error` text, and the bytes `received` of `total` while it downloads"}
+   ]
+  },
+  "user||ScfaPhoneShare_PrepareApk": {
+   "returns": [
+    {"type": "boolean", "text": "true: the search for the Android app file runs in the background (a file beside the game, a checked earlier download, or the newest release on GitHub); `ScfaPhoneShare_ApkState` tells how far it is"}
    ]
   },
   "user||ScfaPhoneShare_State": {

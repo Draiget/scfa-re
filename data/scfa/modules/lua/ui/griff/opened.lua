@@ -1,4 +1,4 @@
--- What FAF shows that the player opened, which nothing of the touch scheme Griff's may cover (docs/TOUCH_CONTROLS.md
+-- What FAF shows that the player opened, which nothing of the touch scheme Griff's may cover (docs/playing/TOUCH_CONTROLS.md
 -- "Griff"): its windows (the chat, its options, the minimap), its popups (each question box), the dropouts of its
 -- multifunction panel (the overlay filters, the map's options, the team colours) and the content of its tabs (FAF's
 -- Menu, the diplomacy); and the launcher's dialogs: the game menu and the others cover the whole screen, the game's

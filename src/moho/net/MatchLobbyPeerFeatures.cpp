@@ -419,6 +419,10 @@ void CMatchLobbyPeerFeatures::PeerEstablished(
   if (mFlowField) {
     mask |= PeerFeatureBit(EPeerFeature::FlowFieldPathing);
   }
+#if SCFA_SERVER_MODE
+  // Issue #722: this game can be a simulating or a carried player's; its offer follows (MatchLobbyCarry.h).
+  mask |= PeerFeatureBit(EPeerFeature::CarriedPlayers);
+#endif
   CMessage message(EMatchLobbyMsg::LOBMSG_PeerFeatures);
   CMessageStream stream(message);
   WritePeerAnnouncement(stream, mask);

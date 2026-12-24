@@ -417,7 +417,7 @@ namespace
     EachCommandInAGuideExists_FindsEachThatDoesNot
   )
   {
-    const std::string file = "docs/DEVELOPING.md";
+    const std::string file = "docs/development/DEVELOPING.md";
     for (const auto& [from, to] : std::map<std::string, std::string>{
            {"scfa format", "scfa beautify"},
            {"scfa check check-files", "scfa check all-files"},
@@ -497,7 +497,7 @@ namespace
     ABlockToPasteRunsAsItStands_FindsEach
   )
   {
-    const std::string file = "docs/DEVELOPING.md";
+    const std::string file = "docs/development/DEVELOPING.md";
     const auto finds = [&](const std::string& where, const std::string& from, const std::string& to) {
       ExpectFound(LinesThatDoNotRunWhenPasted, Planted(Guides(), where, from, to), where, "a comment in a block");
     };
@@ -674,7 +674,9 @@ namespace
     finds("## Why", "## Because", "its parts are not");
     finds("## Exception", "### Exception", "its parts are not");
     finds("(a-change-to-a-check-needs-a-maintainer.md)", "(gone.md)", "a link to nothing");
-    finds("(a-change-to-a-check-needs-a-maintainer.md)", "(../BUILDING.md#gone)", "a heading that is not there");
+    finds(
+      "(a-change-to-a-check-needs-a-maintainer.md)", "(../development/BUILDING.md#gone)", "a heading that is not there"
+    );
     finds("Correct the code.", "Correct the code, as in tests/launch.", "a path without a link: tests/launch");
     finds(
       "Correct the code.", "Correct the code, as in CMakePresets.json.", "a path without a link: CMakePresets.json"
