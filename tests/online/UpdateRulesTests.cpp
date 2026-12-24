@@ -257,3 +257,26 @@ TEST(
   EXPECT_FALSE(moho::StartedByFafClient(false, Args{"/replay", "x.scfareplay", "/FAFRE_RETURN_INIT", "init.lua"}));
   EXPECT_FALSE(moho::StartedByFafClient(false, Args{"/scfa_resume", "/replay", "x.scfareplay"}));
 }
+
+TEST(
+  UpdateRules,
+  AStartByHandWithNobugreportSignsIn
+)
+{
+  using Args = std::vector<std::string>;
+  // README's start by hand, and the same from FAF's sign-in screen (its offline game): nobody is signed in yet.
+  EXPECT_FALSE(moho::FafClientMayBeSignedIn(false, Args{"/init", "init_faf.lua", "/nobugreport", "/log", "x.log"}));
+  EXPECT_FALSE(moho::FafClientMayBeSignedIn(false, Args{"/init", "init.lua", "/nobugreport", "/log", "x.log"}));
+  EXPECT_FALSE(moho::FafClientMayBeSignedIn(false, Args{"/init", "init_faf.lua", "/map", "SCMP_009"}));
+  EXPECT_FALSE(moho::FafClientMayBeSignedIn(false, Args{}));
+  // A match, a replay and a tutorial's map start from inside of FAF's client.
+  EXPECT_TRUE(
+    moho::FafClientMayBeSignedIn(true, Args{"/init", "init.lua", "/nobugreport", "/gpgnet", "127.0.0.1:7237"})
+  );
+  EXPECT_TRUE(
+    moho::FafClientMayBeSignedIn(false, Args{"/init", "init.lua", "/nobugreport", "/Replay", "x.scfareplay"})
+  );
+  EXPECT_TRUE(moho::FafClientMayBeSignedIn(false, Args{"/init", "init.lua", "/nobugreport", "/map", "SCMP_009"}));
+  // The in-game launcher's own restart onto another game version.
+  EXPECT_FALSE(moho::FafClientMayBeSignedIn(false, Args{"/replay", "x.scfareplay", "/scfa_return_init", "init.lua"}));
+}

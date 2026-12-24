@@ -748,7 +748,7 @@ namespace
       }
       StartHandoff();
       if (fixedToken.empty() && !handoff) {
-        if (moho::CFG_FafClientStart()) {
+        if (moho::CFG_FafClientMayBeSignedIn()) {
           // FAF's client keeps its own lobby session on this account, and FAF ends the older of two sessions.
           LogLine("started by FAF's client: no automatic sign-in");
         } else {
@@ -1541,8 +1541,9 @@ namespace
     }
     SetField(L, "secondsLeft", static_cast<double>(s.auth.SecondsLeft()));
     SetField(L, "login", s.haveMe ? s.me.login : s.auth.UserName());
-    // A game FAF's client started never opens FAF's lobby (ONLINE_Frame): a sign-in by hand says why, not "connecting".
-    const bool lobbyKeptByFafClient = s.SignedIn() && !s.lobbyStarted && moho::CFG_FafClientStart();
+    // Beside a signed-in FAF client the game never opens FAF's lobby (ONLINE_Frame): a sign-in by hand says why, not
+    // "connecting".
+    const bool lobbyKeptByFafClient = s.SignedIn() && !s.lobbyStarted && moho::CFG_FafClientMayBeSignedIn();
     SetField(L, "lobby", lobbyKeptByFafClient ? "failed" : LobbyStateName(s.lobby.GetState()));
     SetField(
       L,
@@ -4959,8 +4960,8 @@ void moho::ONLINE_Frame()
     }
   }
   // Signed in: into FAF's lobby and our control services' event streams; signed out: out of them.
-  // Not in a game FAF's client started: its lobby session is on the same account, and a second one would end it.
-  if (s.SignedIn() && !s.lobbyStarted && !moho::CFG_FafClientStart()) {
+  // Not beside a signed-in FAF client: its lobby session is on the same account, and a second one would end it.
+  if (s.SignedIn() && !s.lobbyStarted && !moho::CFG_FafClientMayBeSignedIn()) {
     s.lobby.Connect(s.Tokens());
     s.lobbyStarted = true;
     for (const std::string& address : ControlServiceAddresses()) {

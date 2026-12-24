@@ -68,4 +68,11 @@ namespace moho
    * switches the in-game launcher's own restarts add.
    */
   [[nodiscard]] bool StartedByFafClient(bool legacyLaunchAllowed, const std::vector<std::string>& args);
+
+  /**
+   * Whether FAF's client can be signed in to FAF beside this game, from the same command line: it started the game, and
+   * for a match, a replay or a map. Its offline game without a map starts from its sign-in screen, before it has a
+   * session, with the switches of a start by hand (README.md, "Install by hand").
+   */
+  [[nodiscard]] bool FafClientMayBeSignedIn(bool legacyLaunchAllowed, const std::vector<std::string>& args);
 } // namespace moho
