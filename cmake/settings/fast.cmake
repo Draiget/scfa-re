@@ -1,6 +1,6 @@
 # Fast: what makes a game fast without another result. What is possible is on for each system and processor. A system that
-# goes without has a fact for its reason, with the place where it was seen: a page, or a file of this repository. docs/SWITCHES.md, "What a released game is built with", has the
-# measurements. The form of a row is explained in docs/BUILDING.md, "Settings".
+# goes without has a fact for its reason, with the place where it was seen: a page, or a file of this repository. docs/reference/SWITCHES.md, "What a released game is built with", has the
+# measurements. The form of a row is explained in docs/development/BUILDING.md, "Settings".
 
 # ---- Which stored profile a system takes: files in cmake/pgo, recorded with `scfa profile` ----
 # A row of cmake/settings/processors.cmake can name one of its own. A file that is not there yet: the build goes without

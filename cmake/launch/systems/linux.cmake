@@ -42,6 +42,9 @@ set(SCFA_BUILD_NEEDS ninja git make python3 pkg-config)
 set(SCFA_MORE_NEEDS perf)
 set(SCFA_NEEDED_FOR_perf "needed by `perf`")
 
+# Where a newer git is, for `with <pull requests>`: Ubuntu 22.04 has 2.34.
+set(SCFA_NEWER_GIT " On Ubuntu, from git's own archive: sudo add-apt-repository ppa:git-core/ppa && sudo apt-get install git")
+
 # Sets <out> to the command that installs <program> on Debian and Ubuntu.
 function(scfa_install_command program out)
   if(program MATCHES "^(ninja|git|make|python3|pkg-config|ccache)$")

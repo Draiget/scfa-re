@@ -1,4 +1,4 @@
-"""Tests for switches.py: reading the tables of docs/SWITCHES.md and writing the short pages by area."""
+"""Tests for switches.py: reading the tables of docs/reference/SWITCHES.md and writing the short pages by area."""
 
 import unittest
 
@@ -65,19 +65,19 @@ class Pages(unittest.TestCase):
         )
         self.assertEqual(switches.short("Short one."), "Short one")
 
-    def test_a_table_is_two_columns_with_the_facts_on_a_small_line_and_links_one_folder_up(self):
+    def test_a_table_is_two_columns_with_the_facts_on_a_small_line_and_keeps_its_links(self):
         lines = switches.table(switches.parse(TEXT)[:1])
         self.assertEqual(lines[0], "| Switch | What it does |")
         self.assertEqual(
             lines[2],
-            "| `ren_Water`<br>`ren_WaterFoam` | Water (see [here](../SWITCHES.md))"
+            "| `ren_Water`<br>`ren_WaterFoam` | Water (see [here](SWITCHES.md))"
             "<br><sub>Default: 1 / 50 · At start: `/con` · Applies: live</sub> |",
         )
 
     def test_a_link_to_a_document_that_is_gone_keeps_its_words(self):
         self.assertEqual(
             switches.relink("see [the old page](NO_SUCH_PAGE.md#part), [this](SWITCHES.md#x) and [below](#y)"),
-            "see the old page, [this](../SWITCHES.md#x) and [below](../SWITCHES.md#y)",
+            "see the old page, [this](SWITCHES.md#x) and [below](SWITCHES.md#y)",
         )
 
     def test_a_row_without_facts_has_no_small_line(self):

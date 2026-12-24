@@ -13,6 +13,12 @@
 #                    it is by itself when the output goes to no terminal, but to
 #                    a script or an agent
 #   --verbose        shows everything there as well
+#   with <number>... works on the newest master with these open pull requests
+#                    on top, in a folder of its own beside this checkout, which
+#                    stays as it is. For build, test, play, debug, perf,
+#                    package, check and profile
+#   --trust=<name>   goes with it, once for each author whose code has not run
+#                    from this checkout yet
 #
 # These, and each other flag that a command's help names, may stand anywhere in
 # the line. Every other option goes to the program that the command starts: to
@@ -70,6 +76,10 @@ if(NOT "$ENV{SCFA_COMMAND}" STREQUAL "")
     set(SCFA_CMD_QUOTES ON)
   endif()
   scfa_command_line(SCFA_COMMAND "${SCFA_COMMAND}")
+endif()
+set(SCFA_COMMAND_ALONE "${SCFA_COMMAND}") # for a command that takes no pull requests
+if(NOT "$ENV{SCFA_WITH}" STREQUAL "") # started by cmake/launch/with.cmake: the same words lead here again
+  string(APPEND SCFA_COMMAND " with $ENV{SCFA_WITH}")
 endif()
 
 # ---- Help ----
@@ -182,6 +192,8 @@ if(command STREQUAL "clean" AND NOT "${arguments}" STREQUAL "") # `clean all` an
   endif()
 endif()
 
+get_property(with GLOBAL PROPERTY SCFA_WITH)
+
 string(COMPARE EQUAL "${output}" quiet SCFA_SHORT)
 set(ENV{SCFA_OUTPUT} "${output}") # for the commands that this one starts
 
@@ -190,6 +202,7 @@ set(ENV{SCFA_OUTPUT} "${output}") # for the commands that this one starts
 # -DSCFA_HOST=<os>-<arch> shows another machine's commands; it runs nothing.
 if(DEFINED SCFA_HOST)
   set(SCFA_DRY_RUN ON)
+  set(SCFA_HOST_ASKED "-DSCFA_HOST=${SCFA_HOST}")
 else()
   cmake_host_system_information(RESULT arch QUERY OS_PLATFORM)
   string(TOLOWER "${CMAKE_HOST_SYSTEM_NAME}-${arch}" SCFA_HOST)
@@ -217,6 +230,11 @@ if(NOT EXISTS "${SCFA_ROOT}/cmake/launch/systems/${os}.cmake")
 endif()
 
 include("${SCFA_ROOT}/cmake/launch/systems/${os}.cmake")
+if(NOT with STREQUAL "") # another folder's `scfa` runs the command, never this one
+  include("${SCFA_ROOT}/cmake/launch/with.cmake")
+  scfa_start_with(${with})
+  return()
+endif()
 include("${command_file}")
 string(REPLACE " " "_" name "${command}")
 if(DEFINED SCFA_NOT_HERE_${name}) # by the system's file, with the reason

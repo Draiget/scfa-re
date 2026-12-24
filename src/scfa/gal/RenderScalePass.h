@@ -17,7 +17,7 @@ namespace scfa::gal
 
   /**
    * Added in our engine implementation: the render-scale pass on any backend that has the GPU-driven programs
-   * (`kGpuFeatureVertexPulling`: Direct3D 11, 12 and Vulkan; docs/RENDERER_BACKENDS.md, "Render scale").
+   * (`kGpuFeatureVertexPulling`: Direct3D 11, 12 and Vulkan; docs/graphics/RENDERER_BACKENDS.md, "Render scale").
    *
    * Written against the public `Device` calls only (`CreateRenderTarget`, `ClearTarget`, `SetViewport`,
    * `CreateGpuProgram`, `DrawGpuProgram`), so one implementation serves all three. It owns the colour and depth target

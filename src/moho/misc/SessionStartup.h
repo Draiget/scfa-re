@@ -81,6 +81,12 @@ namespace moho
    * Opens the replay sink for one session, writes the replay header, and hands the stream back for `SIM_CreateDriver`
    * to record into.
    */
+  /**
+   * Added in our engine implementation: where a session's replay goes: `/savereplay`'s target, or `name` in the
+   * profile's replay folder, which is made when missing (throws when it can't be).
+   */
+  [[nodiscard]] fa::string VCR_ReplayTarget(scfa::StrArg name);
+
   [[nodiscard]] fa::auto_ptr<scfa::Stream> VCR_CreateReplay(const SWldSessionInfo* sessionInfo, scfa::StrArg name);
 
   /**

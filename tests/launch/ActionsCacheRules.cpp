@@ -10,7 +10,7 @@
  * GUARDED(parity): no built program is stored.
  *   Why: the replay check played with a stored `headless`, whose name left out a file that its sources are made from. A
  *   change of that file was checked with the program of before it.
- *   To change it: docs/COMMANDS.md, "GitHub's cache".
+ *   To change it: docs/development/COMMANDS.md, "GitHub's cache".
  */
 
 #include "Rules.h"
@@ -270,11 +270,11 @@ namespace
       }
     }
     Breaches breaches;
-    if (!docs.contains("docs/SWITCHES.md")) {
+    if (!docs.contains("docs/reference/SWITCHES.md")) {
       breaches.push_back(
         {"cmake/ScfaBuildInfo.cmake",
          0,
-         "this rule no longer sees that it reads docs/SWITCHES.md",
+         "this rule no longer sees that it reads docs/reference/SWITCHES.md",
          kUnseen,
          "Mend this rule."}
       );
@@ -300,7 +300,7 @@ namespace
         wanted.insert("tests/CMakeLists.txt"); // cmake/ScfaPosix.cmake has the tests of the other systems
       }
       if (file.ends_with("/macos-vulkan.yml") || file.ends_with("/windows-commands.yml")) {
-        wanted.erase("docs/SWITCHES.md"); // their few programs do without the step
+        wanted.erase("docs/reference/SWITCHES.md"); // their few programs do without the step
       }
       if (!text.contains("-DSCFA_LINUX_CLIENT=ON") && !file.ends_with("/android-client.yml")) {
         wanted.erase("docs/images/logo.png"); // the icon of these two clients
@@ -390,10 +390,18 @@ TEST(
     SCOPED_TRACE(file + (" without " + from));
     ExpectFound(ReadAndNotNamed, Planted(Checkout(), file, from, to), file, part);
   };
-  expect(kAndroid, "      - \"docs/SWITCHES.md\"", "      - \"docs/x.md\"", "its filter leaves out docs/SWITCHES.md");
+  expect(
+    kAndroid,
+    "      - \"docs/reference/SWITCHES.md\"",
+    "      - \"docs/x.md\"",
+    "its filter leaves out docs/reference/SWITCHES.md"
+  );
   // A star takes no folders below it, and one of these files is none of the other.
   expect(
-    kAndroid, "      - \"docs/SWITCHES.md\"", "      - \"docs/*/other.md\"", "its filter leaves out docs/SWITCHES.md"
+    kAndroid,
+    "      - \"docs/reference/SWITCHES.md\"",
+    "      - \"docs/*/other.md\"",
+    "its filter leaves out docs/reference/SWITCHES.md"
   );
   expect(kAndroid, "      - \"dependencies/**\"\n", "      - \"dependencies/*\"\n", "leaves out dependencies/patches");
   expect(
@@ -401,7 +409,7 @@ TEST(
   );
   // The last pattern that fits decides, and a list may stand in one line.
   constexpr const char* kMemory = ".github/workflows/asan.yml";
-  expect(kMemory, "'docs/SWITCHES.md', ", "", "its filter leaves out docs/SWITCHES.md");
+  expect(kMemory, "'docs/reference/SWITCHES.md', ", "", "its filter leaves out docs/reference/SWITCHES.md");
   expect(kMemory, "'!src/editor/**', ", "'!tests/*.txt', ", "its filter leaves out tests/CMakeLists.txt");
   expect(
     ".github/workflows/windows-commands.yml",
