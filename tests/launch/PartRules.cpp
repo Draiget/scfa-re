@@ -39,7 +39,7 @@ namespace
     const std::string& name
   )
   {
-    return (std::filesystem::path(testing::TempDir()) / "scfa-part-rules" / name).generic_string();
+    return rules::WorkFolder(name).generic_string();
   }
 
   std::ptrdiff_t Lines(
