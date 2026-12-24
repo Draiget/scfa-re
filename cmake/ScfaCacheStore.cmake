@@ -29,6 +29,9 @@ if(NOT have STREQUAL sums) # file(WRITE) does not say so
   message(FATAL_ERROR "the disk is full")
 endif()
 
+if(NOT CMAKE_HOST_WIN32) # what a system gives to new folders can let a group write
+  execute_process(COMMAND chmod -R go-w "${MADE}" OUTPUT_QUIET ERROR_QUIET)
+endif()
 get_filename_component(dir "${ENTRY}/../.." ABSOLUTE) # of the cache
 scfa_delete(kept "${dir}" "${ENTRY}")
 if(NOT kept)

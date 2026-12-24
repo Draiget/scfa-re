@@ -396,6 +396,7 @@ function Canvas(panel, skin, opts)
         local maxScroll = 0
         local currentPos = 0
         local wheelStep = scrollOpts.wheelStep or 110
+        local areaPx = Px() -- its parts keep the scale they were made at: a window fitted to a small screen has its own
         local getFrame = rawget(_G, 'GetFrame')
         local animRoot = scrollOpts.animRoot or (getFrame and getFrame(0)) or depthBase
 
@@ -405,21 +406,19 @@ function Canvas(panel, skin, opts)
             if not thumb or maxScroll <= 0 then
                 return
             end
-            local px = Px()
             local travel = math.max(0, bh - thumbH)
-            local shiftPx = math.floor(travel * (pos / maxScroll) * px + 0.5)
+            local down = math.floor(travel * (pos / maxScroll) * areaPx + 0.5)
             if thumbShiftVar then
-                thumbShiftVar:Set(shiftPx)
+                thumbShiftVar:Set(down)
             else
-                local baseOy = math.floor((b0 - 6 - oy0) * px)
-                thumb.Top:Set(function() return panel.Top() + baseOy + shiftPx end)
+                local baseOy = math.floor((b0 - 6 - oy0) * areaPx)
+                thumb.Top:Set(function() return panel.Top() + baseOy + down end)
             end
         end
 
         local function ApplyPos(pos)
             currentPos = pos or 0
-            local px = Px()
-            content:SetShift(currentPos * px)
+            content:SetShift(currentPos * areaPx)
             UpdateThumb(currentPos)
             if scrollOpts.onScroll then
                 scrollOpts.onScroll(currentPos)

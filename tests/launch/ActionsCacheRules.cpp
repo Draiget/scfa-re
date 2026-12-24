@@ -34,6 +34,7 @@ namespace
 
   constexpr const char* kSave = ".github/actions/save-cache/action.yml";
   constexpr const char* kAndroid = ".github/workflows/android-client.yml";
+  constexpr const char* kFills = ".github/workflows/cache-downloads.yml";
   constexpr const char* kWhy = "the cache of 10 GB fills with what nobody reads, and what each build reads goes first";
 
   /** A step that reads or saves an entry: what it uses, its key and its paths, one behind the other. */
@@ -155,6 +156,24 @@ namespace
           kWhy,
           "One content has one key: write the same formula."
         );
+      }
+    }
+    // The job that deletes what was replaced keeps the entries whose keys it names; by an old formula it keeps no room.
+    if (const auto fills = checkout.find(kFills); fills != checkout.end()) {
+      static const std::regex kept(R"((?:^|\n) {12}([a-z-]+-) (\1.+))");
+      const std::string& text = fills->second;
+      int named = 0;
+      for (std::sregex_iterator it(text.begin(), text.end(), kept), end; it != end; ++it, ++named) {
+        const std::string key = (*it)[2];
+        const auto known = kinds.find(key.substr(0, key.find("${{")));
+        if (known == kinds.end() || Formula(key) != Formula(known->second.key)) {
+          breaches.push_back(
+            {kFills, 0, "it keeps " + key + ", which no step saves", kWhy, "Write the key as the step does."}
+          );
+        }
+      }
+      if (named < 4) {
+        breaches.push_back({kFills, 0, "this rule no longer sees which entries it keeps", kWhy, "Mend this rule."});
       }
     }
     if (kinds.size() < 5) {
@@ -392,7 +411,7 @@ TEST(
     "key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake', 'x') }}",
     "the key of deps- is "
   );
-  constexpr const char* kFills = ".github/workflows/cache-downloads.yml";
+  expect(kFills, "gradle-caches-${{ hashFiles(", "gradle-caches-${{ hashFiles('x', ", "it keeps gradle-caches-");
   expect(
     kFills, "path: dependencies/.downloads\n", "path: \"build/linux-x64/headless\"\n", "it stores what the build made"
   );

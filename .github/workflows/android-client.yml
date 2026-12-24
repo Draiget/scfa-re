@@ -63,14 +63,19 @@ jobs:
       - run: cmake --build --preset android-arm64-release --target scfa_client
       # Gradle's downloads (the wrapper's Gradle, the plugins and libraries): without them every run asks Maven Central
       # for all of them, which answers 429 Too Many Requests often enough to fail the job. Master pushes save them.
+      # Gradle itself has an entry of its own, and never one of another gradle-wrapper.properties: the wrapper compares the
+      # checksum there only after a download, so from an older entry a wrong checksum would go unnoticed.
+      - id: gradle-itself
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.gradle/wrapper/dists
+          key: android-gradle-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties') }}
       - id: gradle-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/gradle.properties') }}
-          restore-keys: gradle-
+          path: ~/.gradle/caches
+          key: gradle-caches-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/gradle.properties') }}
+          restore-keys: gradle-caches-
       # The runner's JDK and Android SDK; Gradle itself comes through the wrapper. A refused download (429) is tried
       # again once after a minute.
       - name: APK and the app's JVM tests
@@ -99,13 +104,16 @@ jobs:
           done
           "$tools/llvm-nm" -D --defined-only build/apk/lib/arm64-v8a/libscfa_client.so | grep ' SDL_main$' > /dev/null \
             || { echo "::error::libscfa_client.so does not export SDL_main"; exit 1; }
+      - if: steps.gradle-itself.outputs.cache-hit != 'true'
+        uses: $/.github/actions/save-cache
+        with:
+          path: ~/.gradle/wrapper/dists
+          key: android-gradle-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties') }}
       - if: steps.gradle-cache.outputs.cache-hit != 'true'
         uses: $/.github/actions/save-cache
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/gradle.properties') }}
+          path: ~/.gradle/caches
+          key: gradle-caches-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/gradle.properties') }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: scfa-re-android-arm64

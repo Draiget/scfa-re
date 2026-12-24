@@ -22,6 +22,8 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaMathLibTests.cpp
   LuaDebugLibTests.cpp
   LuaObjectApiTests.cpp
+  LuaSaveDialogTests.cpp
+  LuaChatSettingsTests.cpp
   LuaSerializeTests.cpp
   LuaKeyframeTests.cpp
   LuaGcTests.cpp
@@ -57,6 +59,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLobbyEntryTests.cpp
   LuaLobbySeatTests.cpp
   LuaLobbyKickTests.cpp
+  LuaLobbyReloadTests.cpp
   LuaOptionsAdvancedTests.cpp
   LuaOptionsDeviceClassTests.cpp
   LuaPrefsMoveTests.cpp
@@ -87,6 +90,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaAiTargetTests.cpp
   LuaLanguageOptionTests.cpp
   LuaRegistryTests.cpp
+  LuaRestrictionsTests.cpp
   ScrImportTests.cpp
   ScrMauiMovieTests.cpp
   ScrFromLuaTests.cpp

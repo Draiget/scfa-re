@@ -97,6 +97,26 @@ class Links(unittest.TestCase):
         self.assertEqual(self.site.missing, [("SWITCHES.md", "../src/no/such/File.cpp")])
 
 
+class Repository(unittest.TestCase):
+    def test_a_site_of_this_repository_links_a_file_of_docs_beside_its_pages(self):
+        made = website.Site("")
+        link = made.linker("SWITCHES.md", "SWITCHES.html")
+        self.assertEqual(link("reference/data/lua-api.json"), "reference/data/lua-api.json")
+        self.assertEqual(made.copied, {"reference/data/lua-api.json"})
+
+
+class Written(unittest.TestCase):
+    def test_a_file_the_site_writes_is_remembered_under_its_name(self):
+        with tempfile.TemporaryDirectory() as folder:
+            made = site()
+            made.out, made.made = folder, set()
+            made.data("search.js", "SCFA_SEARCH", [])
+            path = made.place("reference/data/a.json")
+            self.assertTrue(os.path.isdir(os.path.dirname(path)))
+            self.assertTrue(os.path.isfile(os.path.join(folder, "assets", "search.js")))
+            self.assertEqual(made.made, {"assets/search.js", "reference/data/a.json"})
+
+
 class Function(unittest.TestCase):
     def test_the_call_marks_types_names_and_optional_arguments(self):
         made = website.signature_html(ENTRY)
@@ -145,19 +165,27 @@ class Broken(unittest.TestCase):
                 folder,
                 "index.html",
                 '<a href="a/b.html#here">1</a><a href="a/b.html#gone">2</a><a href="none.html">3</a>'
-                '<a href="https://example.org/x">4</a><a href="#top">5</a><a href="a/b.html?q=sim_">6</a>',
+                '<a href="https://example.org/x">4</a><a href="#top">5</a><a href="a/b.html?q=sim_">6</a>'
+                '<a href="older.html">7</a>',
             )
+            self.write(folder, "older.html", "")  # of an earlier build into the same folder
             self.write(folder, "a/b.html", '<h2 id="here">x</h2><a href="../index.html">up</a>')
             self.assertEqual(
-                website.broken(folder),
-                [("index.html", "a/b.html#gone"), ("index.html", "none.html"), ("index.html", "#top")],
+                website.broken(folder, {"index.html", "a/b.html"}),
+                [
+                    ("index.html", "a/b.html#gone"),
+                    ("index.html", "none.html"),
+                    ("index.html", "#top"),
+                    ("index.html", "older.html"),
+                ],
             )
 
     def test_a_link_that_differs_only_in_capitals_leads_nowhere(self):
         with tempfile.TemporaryDirectory() as folder:
             self.write(folder, "index.html", '<a href="a/switches.html">1</a><a href="a/SWITCHES.html#x">2</a>')
             self.write(folder, "a/SWITCHES.html", '<h2 id="x">x</h2>')
-            self.assertEqual(website.broken(folder), [("index.html", "a/switches.html")])
+            found = website.broken(folder, {"index.html", "a/SWITCHES.html"})
+            self.assertEqual(found, [("index.html", "a/switches.html")])
 
 
 if __name__ == "__main__":

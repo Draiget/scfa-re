@@ -3353,6 +3353,11 @@ void moho::LIBRARY_MountFetchedMaps()
   }
 }
 
+std::filesystem::path moho::LIBRARY_MapsFolder()
+{
+  return MapsFolder();
+}
+
 bool moho::LIBRARY_HasMap(
   const std::string& folder
 )

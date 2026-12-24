@@ -482,6 +482,7 @@ add_executable(server
   "${PROJECT_SOURCE_DIR}/src/server/RoomRelay.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/RoomScriptData.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/RoomSignaller.cpp"
+  "${PROJECT_SOURCE_DIR}/src/server/HostedLaunch.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ServerNet.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ServerViews.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/EffectOpEncoder.cpp"
@@ -512,6 +513,7 @@ add_executable(scfa_seat_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ser
   "${PROJECT_SOURCE_DIR}/tests/server/ListenerLimitTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/SaveVoteTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/RecoveryTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/server/HostedLaunchTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/RecoveryFeed.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ArmyBoard.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ObserverListener.cpp"
@@ -522,7 +524,9 @@ add_executable(scfa_seat_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ser
   "${PROJECT_SOURCE_DIR}/src/server/LiveReplaySender.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/RoomRelay.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/RoomScriptData.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/RoomSignaller.cpp")
+  "${PROJECT_SOURCE_DIR}/src/server/RoomSignaller.cpp"
+  "${PROJECT_SOURCE_DIR}/src/server/HostedLaunch.cpp"
+  "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp")
 target_link_libraries(scfa_seat_tests PRIVATE scfa_sim scfa_netchannel scfa_monocypher gtest_main)
 target_compile_definitions(scfa_seat_tests PRIVATE SCFA_SERVER_MODE=1)
 add_test(NAME server_seat COMMAND scfa_seat_tests)
@@ -928,6 +932,13 @@ _scfa_linux_portable_test(scfa_shield_ripple_tests shield_ripple_math tests/rend
 _scfa_linux_portable_test(scfa_hidden_units_tests hidden_units tests/render/HiddenUnitsTests.cpp)
 # How many points the ray-traced passes trace over a view (ren_RayPoints); its filter's shader runs on Windows.
 _scfa_linux_portable_test(scfa_ray_points_tests ray_points tests/render/RayPointsGridTests.cpp)
+# The ground's shaders read only the layers that show (ren_TerrainStrataSkip): the patch of terrain.fx, text in, text out.
+_scfa_linux_portable_test(scfa_terrain_strata_tests terrain_strata_patch
+  tests/terrain/TerrainStrataPatchTests.cpp src/moho/terrain/TerrainStrataPatch.cpp
+  src/moho/terrain/TerrainDecalPatch.cpp src/moho/render/lighting/ModernLightingPatch.cpp
+  src/moho/render/lights/LightTexture.cpp src/moho/render/shadow/ShadowEffectPatch.cpp
+  src/moho/render/lights/LightEffectPatch.cpp src/moho/terrain/water/TerrainWaterLevelPatch.cpp
+  src/moho/terrain/water/WaterEffectPatch.cpp)
 # The circles of vision the fog of war leaves out (ren_FogCover).
 _scfa_linux_portable_test(scfa_vision_cover_tests vision_cover tests/render/VisionCoverTests.cpp)
 # The /NUMA node search with the CPU counts large Linux hosts report (issue #639).

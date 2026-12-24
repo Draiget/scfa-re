@@ -199,6 +199,7 @@ class Site:
         self.missing = []
         self.search = []
         self.written = 0
+        self.made = set()  # what this build put into `out`, which may hold an older site
         self.index = json.loads(read(os.path.join(DOCS, "index.json")))
         self.versions = changelog.versions()
         self.lua = json.loads(read(lua_api.API))
@@ -334,9 +335,7 @@ class Site:
             "foot": foot,
             "contents": contents,
         }
-        path = os.path.join(self.out, page)
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8", newline="\n") as f:
+        with open(self.place(page), "w", encoding="utf-8", newline="\n") as f:
             f.write(made)
         self.written += 1
 
@@ -815,11 +814,16 @@ class Site:
 
     # --- files -------------------------------------------------------------------------------------------------
 
+    def place(self, name):
+        """Where the site's file `name` is written, in a folder that is there."""
+        path = os.path.join(self.out, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        self.made.add(name)
+        return path
+
     def data(self, name, variable, value):
         """A script file that gives a page its data, so the page needs no request the browser may refuse."""
-        path = os.path.join(self.out, "assets", name)
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8", newline="\n") as f:
+        with open(self.place("assets/" + name), "w", encoding="utf-8", newline="\n") as f:
             f.write("window.%s = %s;\n" % (variable, json.dumps(value, ensure_ascii=False, separators=(",", ":"))))
 
     def build(self):
@@ -836,28 +840,23 @@ class Site:
         self.graphics_page()
         self.data("search.js", "SCFA_SEARCH", self.search)
         for name in sorted(os.listdir(PARTS)):
-            shutil.copyfile(os.path.join(PARTS, name), os.path.join(self.out, "assets", name))
+            shutil.copyfile(os.path.join(PARTS, name), self.place("assets/" + name))
         for name in sorted(self.copied):
-            target = os.path.join(self.out, name)
-            os.makedirs(os.path.dirname(target), exist_ok=True)
-            shutil.copyfile(os.path.join(DOCS, name), target)
+            shutil.copyfile(os.path.join(DOCS, name), self.place(name))
         open(os.path.join(self.out, ".nojekyll"), "w", encoding="utf-8").close()
         return self.written
 
 
-def broken(out):
-    """Links between the site's own pages that lead nowhere: [(page, link)]. A name is compared letter for letter,
-    capitals too: Windows and macOS open reference/switches.html when the file is SWITCHES.html, the web server
-    does not."""
-    anchors, links, files = {}, {}, set()
-    for folder, _, names in os.walk(out):
-        for name in names:
-            files.add(os.path.relpath(os.path.join(folder, name), out).replace(os.sep, "/"))
-            if name.endswith(".html"):
-                page = os.path.relpath(os.path.join(folder, name), out).replace(os.sep, "/")
-                text = read(os.path.join(folder, name))
-                anchors[page] = set(re.findall(r'\bid="([^"]+)"', text))
-                links[page] = re.findall(r'\b(?:href|src)="([^"]+)"', text)
+def broken(out, files):
+    """Links between `files`, the site's own in the folder `out`, that lead nowhere: [(page, link)]. A name is
+    compared letter for letter, capitals too: Windows and macOS open reference/switches.html when the file is
+    SWITCHES.html, the web server does not."""
+    anchors, links = {}, {}
+    for page in files:
+        if page.endswith(".html"):
+            text = read(os.path.join(out, page))
+            anchors[page] = set(re.findall(r'\bid="([^"]+)"', text))
+            links[page] = re.findall(r'\b(?:href|src)="([^"]+)"', text)
     found = []
     for page, targets in sorted(links.items()):
         for target in map(html.unescape, targets):
@@ -881,7 +880,7 @@ def main(argv=None):
     os.makedirs(out, exist_ok=True)
     site = Site(out)
     written = site.build()
-    found = broken(out)
+    found = broken(out, site.made)
     for page, target in found:
         print("%s: no page or heading for %s" % (page, target))
     missing = sorted(set(site.missing))
