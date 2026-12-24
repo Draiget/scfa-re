@@ -93,8 +93,8 @@ namespace scfa::remote::client
 
     constexpr std::uint32_t kSummaryEveryViews = 600; // one minute of game time
 
-    // Plan WP10.9, WPR.14: the view buffer's switches (docs/SWITCHES.md, server mode), read live. They change only
-    // when this client shows what the server sent, never what it sends or what any sim computes.
+    // Plan WP10.9, WPR.14: the view buffer's switches (docs/reference/SWITCHES.md, server mode), read live. They change
+    // only when this client shows what the server sent, never what it sends or what any sim computes.
     std::int32_t net_ClientInterp = 1;
     std::int32_t net_ClientInterpAdaptive = 1;
     std::int32_t net_ClientInterpTicks = 1;
@@ -130,8 +130,8 @@ namespace scfa::remote::client
       &net_ClientExtrapolateBeats
     );
 
-    // docs/CLIENT_SERVER.md "Own units on the client": the player's own units shown ahead of the rest
-    // (docs/SWITCHES.md, server mode), read live. Only what this client shows changes, never what it sends.
+    // docs/servers/CLIENT_SERVER.md "Own units on the client": the player's own units shown ahead of the rest
+    // (docs/reference/SWITCHES.md, server mode), read live. Only what this client shows changes, never what it sends.
     std::int32_t net_ClientPredict = 1;
     std::int32_t net_ClientPredictMaxLead = 8;
     std::int32_t net_ClientPredictSmoothMs = 150;
@@ -309,7 +309,7 @@ namespace scfa::remote::client
     SCarried& operator=(const SCarried&) = delete;
   };
 
-  /** docs/CLIENT_SERVER.md "Own units on the client": each led unit's data as the session was last given it. */
+  /** docs/servers/CLIENT_SERVER.md "Own units on the client": each led unit's data as the session was last given it. */
   // A blueprint's walk clip (`Display.AnimationWalk`, `AnimationWalkRate`), bound to the skeleton last used.
   struct CNetworkSimDriver::SWalkClip
   {
@@ -336,8 +336,8 @@ namespace scfa::remote::client
     std::unordered_map<std::uint32_t, std::shared_ptr<moho::CAniPose>> shownPose;
     // Each own unit's place as the data last gave it (`units` holds the led place the session was given).
     std::unordered_map<std::uint32_t, moho::math::Vector3f> dataPlace;
-    // The walk clip of each led unit that walks (docs/CLIENT_SERVER.md "Own units on the client"): its time on the
-    // screen, and the data's as read from the views whose bones it was shown with.
+    // The walk clip of each led unit that walks (docs/servers/CLIENT_SERVER.md "Own units on the client"): its time on
+    // the screen, and the data's as read from the views whose bones it was shown with.
     struct SWalkLead
     {
       CWalkPhase phase;
@@ -347,8 +347,9 @@ namespace scfa::remote::client
       float dataTime = 0.0f; // the data's clip time there, from the distance it walked
     };
     std::unordered_map<std::uint32_t, SWalkLead> walk;
-    // Own shots made while units were led (docs/CLIENT_SERVER.md): the lead of the unit that fired each (the nearest
-    // led own unit where it appeared) and the ticks it has been shown; the lead fades over net_ClientPredictShotsMs.
+    // Own shots made while units were led (docs/servers/CLIENT_SERVER.md): the lead of the unit that fired each (the
+    // nearest led own unit where it appeared) and the ticks it has been shown; the lead fades over
+    // net_ClientPredictShotsMs.
     std::unordered_map<std::uint32_t, CShotLead> shots;
     std::unordered_map<const moho::REntityBlueprint*, SWalkClip> walkClips;
   };
@@ -2330,9 +2331,9 @@ namespace scfa::remote::client
     const bool clear
   )
   {
-    // docs/CLIENT_SERVER.md "Own units on the client": what the client predicts of an order, for the units it is the
-    // next thing to do for (all of them when it replaces their orders, else those with nothing queued): a move or a
-    // patrol to a ground point, a Stop, the start of an order towards a target (an attack, a build, a reclaim, a
+    // docs/servers/CLIENT_SERVER.md "Own units on the client": what the client predicts of an order, for the units it
+    // is the next thing to do for (all of them when it replaces their orders, else those with nothing queued): a move
+    // or a patrol to a ground point, a Stop, the start of an order towards a target (an attack, a build, a reclaim, a
     // repair, a capture); any other order that replaces the units' orders takes them off what was predicted.
     // `SendCommandFrame` hands it over with the frame the marshaller sends now.
     using moho::EUnitCommandType;

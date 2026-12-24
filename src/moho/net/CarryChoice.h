@@ -28,7 +28,7 @@ namespace moho
     bool enabled = true;                      // the lobby host's switch
     std::uint32_t neededSpeedPermille = 1000; // a PC at least this fast doesn't slow the game down
     // What one carried player's views take from its host's upload: the busiest 10 seconds of an 8-player server game
-    // (docs/SERVER_NETWORK_MEASUREMENTS.md, "Connection a player needs").
+    // (docs/measurements/SERVER_NETWORK_MEASUREMENTS.md, "Connection a player needs").
     std::uint32_t kbpsPerCarried = 1700;
     // The share of its upload a host gives to the players it carries: with 70 % a 10 Mbit/s upload carries four.
     std::uint32_t uploadSharePercent = 70;

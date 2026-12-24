@@ -1,8 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// Added in our engine implementation (issue #480): the touch layer (TouchLayer.h, docs/TOUCH_CONTROLS.md "Fingers as
-// a mouse", "Griff"). It works in the window's pixels; Griff measures its gestures in millimetres of the glass, from
-// the screen's short side the system gives (platform::window::touch::ScreenMillimetres).
+// Added in our engine implementation (issue #480): the touch layer (TouchLayer.h, docs/playing/TOUCH_CONTROLS.md
+// "Fingers as a mouse", "Griff"). It works in the window's pixels; Griff measures its gestures in millimetres of the
+// glass, from the screen's short side the system gives (platform::window::touch::ScreenMillimetres).
 //
 // A finger on one of the pieces of Griff's that FAF's UI draws (Box, Plus, the undo's button, the draft's tick, its
 // cross and the tick with Plus's +) is the piece's, never the map's: their boxes as FAF's UI placed them are the hit

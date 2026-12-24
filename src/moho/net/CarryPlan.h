@@ -20,8 +20,8 @@ namespace moho
   inline constexpr std::uint8_t kLobbyCarrySignal = 8;
 
   /**
-   * Added in our engine implementation (issue #722, docs/CARRIED_PLAYERS_LOBBY.md): what a player's game tells the
-   * others in a lobby, once its link to each is up, for the choice of who simulates.
+   * Added in our engine implementation (issue #722, docs/network/CARRIED_PLAYERS_LOBBY.md): what a player's game tells
+   * the others in a lobby, once its link to each is up, for the choice of who simulates.
    */
   struct SCarryOffer
   {

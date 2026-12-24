@@ -2,9 +2,10 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-// Added in our engine implementation: the UI mods the Android app took from a computer's share (docs/PHONE_SHARE.md,
-// GameFiles.receiveMods). The app leaves them beside the game's folders, each mod's folder and the list of them, as
-// only the engine knows where the player's mods are; the launcher takes them from there at its start.
+// Added in our engine implementation: the UI mods the Android app took from a computer's share
+// (docs/playing/PHONE_SHARE.md, GameFiles.receiveMods). The app leaves them beside the game's folders, each mod's
+// folder and the list of them, as only the engine knows where the player's mods are; the launcher takes them from there
+// at its start.
 
 #include <filesystem>
 #include <string>

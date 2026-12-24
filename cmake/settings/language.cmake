@@ -1,5 +1,5 @@
 # Language: how the compiler reads the engine's source. The standard itself (C++23, C17) is CMAKE_CXX_STANDARD. The form
-# of a row is explained in docs/BUILDING.md, "Settings".
+# of a row is explained in docs/development/BUILDING.md, "Settings".
 
 # Exceptions, with extern "C" functions allowed to throw (/EHs, not /EHsc): the Lua fork raises script errors as C++
 # exceptions out of functions declared extern "C". /EHsc lets the optimizer drop the handlers around them, and the

@@ -3,8 +3,8 @@
 #pragma once
 
 // Banks of the water bodies, render side: the console variables and the binding of the patched water effect (the pure
-// parts, the source patch and the growth of a river's banks, are WaterBanks.h's; docs/WATER_SIMULATION.md, "Banks").
-// Render only.
+// parts, the source patch and the growth of a river's banks, are WaterBanks.h's; docs/graphics/WATER_SIMULATION.md,
+// "Banks"). Render only.
 namespace moho::water
 {
   /// Whether the water effect should get the banks patch (`ren_WaterBanks` not 0 when the effect is read).

@@ -91,8 +91,8 @@ namespace scfa::remote
   );
 
   /**
-   * Added in our engine implementation (the client's walk lead, docs/CLIENT_SERVER.md "Own units on the client"): moves
-   * a looping relative track on `bones` (a pose's local transforms) from `fromTime` to `toTime`.
+   * Added in our engine implementation (the client's walk lead, docs/servers/CLIENT_SERVER.md "Own units on the
+   * client"): moves a looping relative track on `bones` (a pose's local transforms) from `fromTime` to `toTime`.
    */
   void ShiftLoopingTrack(
     const moho::CAniSkel& skeleton,
