@@ -9026,7 +9026,7 @@
    "default": "—",
    "startup": "command line",
    "applies": "startup only",
-   "text": "Makes this PC a simulating one of a game with carried players without a lobby, for tests (#720): the game starts the simulating program beside itself with that match and joins it as the program's own player. With it: `/serveruid` and `/servertoken` (this PC's player in the match and its token), `/simulatelisten address:port` (where the program serves), `/simulatesignal folder` (where the simulating programs leave each other their link offers); optional `/simulatebind address`, `/simulateout folder`, `/simulateprogram file` and `/fallbackserver address:port`. Not with `/connectserver` or a lockstep start"
+   "text": "Makes this PC a simulating one of a game with carried players without a lobby, for tests (#720): the game starts its own exe again without a window as the simulating program (`--live-match`), with that match, and joins it as the program's own player. With it: `/serveruid` and `/servertoken` (this PC's player in the match and its token), `/simulatelisten address:port` (where the program serves), `/simulatesignal folder` (where the simulating programs leave each other their link offers); optional `/simulatebind address`, `/simulateout folder`, `/simulateprogram file` (another program in the exe's place) and `/fallbackserver address:port`. Not with `/connectserver` or a lockstep start"
   },
   {
    "names": [

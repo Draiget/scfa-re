@@ -8,9 +8,10 @@
 #include <vector>
 
 // Added in our engine implementation (issues #720 and #722, docs/network/CARRIED_PLAYERS_LOBBY.md): this PC's part of a
-// game in which only some PCs simulate. A simulating PC's game starts the simulating program beside itself
-// (online/SimulatingProgram.h) with the game's match and joins it as the program's own player; a carried PC's game
-// joins the simulating PC that carries it. Either goes on with a second simulating PC when its own ends.
+// game in which only some PCs simulate. A simulating PC's game starts its simulating program, its own exe again
+// without a window (online/SimulatingProgram.h), with the game's match and joins it as the program's own player; a
+// carried PC's game joins the simulating PC that carries it. Either goes on with a second simulating PC when its own
+// ends.
 //
 // A lobby starts it at launch (`SIMULATE_StartFromLobby`, moho/net/MatchLobbyCarry.h). `/simulate <match file>` starts
 // a simulating PC's part from the command line, for tests; with it go:
@@ -58,7 +59,9 @@ namespace moho
     std::vector<std::pair<std::int32_t, std::vector<char>>> earlySignals;
   };
 
-  /** The simulating program's file beside the game; empty when this game has none. */
+  /** The game's entry says whether this exe simulates when it is started with `--live-match`. */
+  void SIMULATE_SetOwnExeSimulates(bool simulates) noexcept;
+  /** What this game starts to simulate: its own exe, or a program beside it; empty when this game can't simulate. */
   [[nodiscard]] std::string SIMULATE_ProgramPath();
   /** This PC's own simulating program at `port`: where it serves (`listen`), or where this PC's game joins it. */
   [[nodiscard]] std::string SIMULATE_OwnEndpoint(std::uint16_t port, bool listen);
