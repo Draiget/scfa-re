@@ -43,7 +43,7 @@ namespace moho
 
   /**
    * Pins the current thread to one processor selected from the current process
-   * affinity mask. Not on Linux and Android: the threads it starts would be pinned with it.
+   * affinity mask. Not on Linux and Android: on most phones the lowest one is a slow core.
    */
   void THREAD_SetAffinity(bool preferLowest) noexcept;
 

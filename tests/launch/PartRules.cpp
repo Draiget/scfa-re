@@ -61,6 +61,8 @@ namespace
       if (const std::size_t dry = words.find("--dry-run"); dry != std::string::npos) {
         words.erase(dry, std::string_view("--dry-run").size());
       }
+      // Which code a line is about is read before its other words: LineRules has that.
+      words = std::regex_replace(words, std::regex(" with( [0-9]+)+| --trust=[a-z,]+"), "");
       if (!words.contains("...")) {
         found.insert(words.substr(0, words.find(" #")));
       }
@@ -78,7 +80,7 @@ namespace
     );
     std::set<std::string> found;
     for (std::sregex_iterator at(text.begin(), text.end(), shown), end; at != end; ++at) {
-      found.insert((*at)[1]);
+      found.insert(std::regex_replace((*at)[1].str(), std::regex(" with$"), "")); // its numbers are no words
     }
     return found;
   }

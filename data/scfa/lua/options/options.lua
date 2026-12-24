@@ -631,8 +631,8 @@ do
     end
 end
 
--- Fast scaling (ren_RenderScaleFast), on Android: with Render resolution on Automatic, one pass brings the world to the
--- screen in place of the upscale, sharpening, FXAA and Post passes. On until the player turns it off.
+-- Fast scaling (ren_RenderScaleFast), on Android: with Render resolution on Automatic or below 100 %, one pass brings the
+-- world to the screen in place of the upscale, sharpening, FXAA and Post passes. On until the player turns it off.
 do
     local function Supported(command)
         -- The engine's Lua reports C functions as 'cfunction'.
@@ -660,10 +660,10 @@ do
             follows = 'render_scale',
             type = 'toggle',
             default = 1,
-            tip = 'With Render resolution on Automatic: one pass brings the world to the screen in place of the '
-                .. 'upscale, its sharpening and FXAA, much faster on a large screen such as a tablet\'s. The picture '
-                .. 'is a little softer and FXAA is left out; the interface stays sharp. SMAA, temporal anti-aliasing, '
-                .. 'colour grading or Sharpening above Low keep the usual passes.',
+            tip = 'With Render resolution on Automatic or below 100 %: one pass brings the world to the screen in '
+                .. 'place of the upscale, its sharpening and FXAA, much faster on a large screen such as a tablet\'s. '
+                .. 'The picture is a little softer and FXAA is left out; the interface stays sharp. SMAA, temporal '
+                .. 'anti-aliasing, colour grading or Sharpening above Low keep the usual passes.',
             set = function(key, value, startup)
                 ConExecute('ren_RenderScaleFast ' .. (tonumber(value) == 1 and '1' or '0'))
             end,
@@ -1428,6 +1428,8 @@ do
     end
     Toggle('scfa_menu_match_sound', 'Match found sound',
         'Play a chime when matchmaking finds a game, even when the launcher is minimised.', true)
+    Toggle('scfa_menu_room_alerts', 'Lobby alerts',
+        'Play a sound and notify me when a player joins or leaves my lobby, and when it is full.', true)
     Toggle('scfa_menu_message_notices', 'Private messages and mentions',
         'Notify me about direct messages and chat mentions outside the conversation I am reading.', true)
     Toggle('scfa_menu_party_notices', 'Party invitations',
@@ -1592,7 +1594,7 @@ do
     end
 end
 
--- Touch screens (issue #480, docs/TOUCH_CONTROLS.md): how the fingers play where the game takes a touch screen's fingers
+-- Touch screens (issue #480, docs/playing/TOUCH_CONTROLS.md): how the fingers play where the game takes a touch screen's fingers
 -- itself (Touch_Screen), first on the Gameplay tab: the touch scheme Griff, Griff with what is being tried out in it, a
 -- finger as the mouse, or SDL's own mouse of the first finger. A change holds at once; Griff's pieces in FAF's UI come
 -- with the next game.

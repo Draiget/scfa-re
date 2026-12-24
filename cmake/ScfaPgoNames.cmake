@@ -13,7 +13,7 @@
 #   Evidence: in another folder than the one that recorded, the compiler found nothing for 2,168 of the 10,938 functions
 #     that the recorded games ran on Linux and for 2,100 of 10,649 on Windows, 15.3 % and 14.3 % of all counts.
 #   Guard: scfa_pgo_profile below, at each configure with a profile.
-#   To change it: docs/SWITCHES.md, "A profile applies in every checkout".
+#   To change it: docs/reference/SWITCHES.md, "A profile applies in every checkout".
 #
 # To store a profile that was recorded with clang-cl, in the checkout that recorded it:
 #   cmake -DSTORE=cmake/pgo/headless-windows-x64.profdata -DPROFDATA=<llvm-profdata> -DRAW="<a.profraw>;<b.profraw>" \
@@ -259,7 +259,7 @@ function(scfa_pgo_profile out profile profdata)
   _scfa_pgo_sources(sources "${PROJECT_SOURCE_DIR}")
   scfa_pgo_check_names(why "${text}" "${sources}")
   if(why)
-    message(FATAL_ERROR "${profile} does not fit this checkout: ${why}. docs/SWITCHES.md, \"A profile applies in every "
+    message(FATAL_ERROR "${profile} does not fit this checkout: ${why}. docs/reference/SWITCHES.md, \"A profile applies in every "
       "checkout\", says how to store one that does; a -plain preset builds without.")
   endif()
   string(REGEX MATCHALL "[?]A0x{[^}\n]+}" anonymous "${text}")

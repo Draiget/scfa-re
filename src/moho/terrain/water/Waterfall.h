@@ -9,7 +9,7 @@ namespace moho
   struct GeomCamera3;
 }
 
-// The waterfalls and rapids of a river, as the player sees them (docs/projects/RIVERS.md, "Waterfall rendering" and
+// The waterfalls and rapids of a river, as the player sees them (docs/modding/RIVERS.md, "Waterfall rendering" and
 // "Particles and foam emitters"): a curtain of beam ribbons from the lip to the foot of every fall, splash and mist
 // particles at the foot, spray on steep reaches, and foam sources that feed the wave simulation so the pool below runs
 // white. Only the falls and rapids near the camera and in view are served, within budgets (the level of

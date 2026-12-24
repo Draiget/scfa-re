@@ -27,7 +27,7 @@ namespace moho::lights
     // Declarations and the grid walk both effects share. Positions are absolute world units. The data layout is
     // LightGrid.h's.
     constexpr const char* kCommonDecl = R"HLSL(
-// ---- FAF dynamic lights (LightEffectPatch): light data and light grid textures, see docs/DYNAMIC_LIGHTS.md ----
+// ---- FAF dynamic lights (LightEffectPatch): light data and light grid textures, see docs/graphics/DYNAMIC_LIGHTS.md ----
 texture dynLightData;
 texture dynLightGrid;
 sampler2D dynLightDataSampler = sampler_state
@@ -185,7 +185,7 @@ float DynLightAt(float entry, float3 worldPos, float2 occ, out float3 toLight, o
 )HLSL";
 
     constexpr const char* kFieldDecl = R"HLSL(
-// ---- FAF light field (LightField.cpp, docs/LIGHTING_V2.md): the lights summed once per cell of a world-fixed field, sampled here ----
+// ---- FAF light field (LightField.cpp, docs/graphics/LIGHTING_V2.md): the lights summed once per cell of a world-fixed field, sampled here ----
 texture dynField;
 sampler2D dynFieldSampler = sampler_state
 {

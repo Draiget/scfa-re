@@ -22,12 +22,12 @@ namespace moho
   class CD3DDepthStencil;
 } // namespace moho
 
-// Added in our engine implementation: engine side of the render scale (docs/RENDERER_BACKENDS.md, "Render scale").
-// The 3D world of a frame is drawn into targets that are a fraction of the window, then upscaled into the back buffer
-// before the control tree. Seen from the world pass the engine simply runs in a smaller window: the head's colour and
-// depth targets, the viewport's frame-copy and normal targets and the view rectangles are all replaced by scaled ones
-// for the duration of the world loop; the camera and the simulation are untouched, so mouse picking and every
-// projection stay what they were. Render only.
+// Added in our engine implementation: engine side of the render scale (docs/graphics/RENDERER_BACKENDS.md, "Render
+// scale"). The 3D world of a frame is drawn into targets that are a fraction of the window, then upscaled into the back
+// buffer before the control tree. Seen from the world pass the engine simply runs in a smaller window: the head's
+// colour and depth targets, the viewport's frame-copy and normal targets and the view rectangles are all replaced by
+// scaled ones for the duration of the world loop; the camera and the simulation are untouched, so mouse picking and
+// every projection stay what they were. Render only.
 namespace moho
 {
   // The one setting is upstream's ren_RenderScale (TemporalAA.h): the share of the view's width and height the world is

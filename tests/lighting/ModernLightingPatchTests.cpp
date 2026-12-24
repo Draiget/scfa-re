@@ -519,7 +519,6 @@ TEST(
        {"TerrainTessVS",
         "TerrainTessFactors",
         "TerrainTessSurface",
-        "TerrainTessWorld",
         "TerrainTessFade",
         "calculateHomogenousCoordinate",
         "ShadowMatrix",
@@ -532,4 +531,63 @@ TEST(
     }
     EXPECT_TRUE(listed) << used;
   }
+}
+
+// Where the ground's tessellation ends, the snow's twin rises by less than the depth buffer can tell from the ground,
+// and rounding dropped triangles of it on the hillsides: those patches are pulled a hair towards the camera, after
+// everything else has read the position.
+TEST(
+  WeatherSnowTessFits,
+  StaysOverTheGroundItLiesOn
+)
+{
+  const std::string_view source(moho::kWeatherSnowTessSource);
+  const std::size_t read = source.find("result.mTexSS = result.mPos;");
+  const std::size_t pulled =
+    source.find("result.mPos.z -= WeatherSnowTessHair * WeatherSnowTessInReach(a, b, c) * result.mPos.w;");
+  ASSERT_NE(read, std::string_view::npos);
+  ASSERT_NE(pulled, std::string_view::npos);
+  EXPECT_LT(read, pulled);
+  EXPECT_LT(pulled, source.find("technique TWeatherSnowTess"));
+  // A few steps of a 24-bit depth buffer and no more: a large pull puts far snow in front of what stands on it.
+  const std::string_view declared = "static const float WeatherSnowTessHair = ";
+  const std::size_t at = source.find(declared);
+  ASSERT_NE(at, std::string_view::npos);
+  const double hair = std::strtod(std::string(source.substr(at + declared.size(), 16)).c_str(), nullptr);
+  EXPECT_GE(hair, 2.0 / 16777216.0);
+  EXPECT_LE(hair, 16.0 / 16777216.0);
+  // Only patches the tessellation's reach may touch; the rest must stay bit for bit on the ground.
+  EXPECT_NE(source.find("return (nearest - longest < TerrainTessFadeEnd) ? 1.0 : 0.0;"), std::string_view::npos);
+}
+
+// A face the ground's normal picture calls sheer keeps that smooth normal, levelled to the horizon, and a short one
+// leans to up; the mesh's flat facet stands in only where the picture holds no normal at all.
+TEST(
+  WeatherSnowFits,
+  KeepsTheGroundsNormalOnSheerFaces
+)
+{
+  const std::string_view snow(moho::kWeatherSnowSource);
+  EXPECT_NE(snow.find("bool hasMap = mappedLength > 0.02 && mappedLength < 1.5;"), std::string_view::npos);
+  EXPECT_NE(
+    snow.find("float3(mapped.x, max(mapped.y, 0.02) + 2.0 * saturate(0.3 - mappedLength), mapped.z)"),
+    std::string_view::npos
+  );
+  EXPECT_NE(snow.find("hasMap ? normalize(lerp(mappedUp, float3(0, 1, 0), soften))"), std::string_view::npos);
+}
+
+// The bank just above the water stays bare, in the ground's snow pass and in the pass that paints snow where that
+// one does not reach, by the same band and weight, so the two agree along a shore.
+TEST(
+  WeatherSnowFits,
+  LeavesTheBankAboveTheWaterBare
+)
+{
+  const std::string_view snow(moho::kWeatherSnowSource);
+  EXPECT_NE(snow.find("static const float WeatherSnowShoreBand = 1.2;"), std::string_view::npos);
+  EXPECT_NE(snow.find("(p.y - WaterElevation - 0.05) / WeatherSnowShoreBand"), std::string_view::npos);
+  EXPECT_NE(snow.find("- shore * 1.3) / 0.2"), std::string_view::npos);
+  const std::string_view surface(moho::kWeatherShaderSource);
+  EXPECT_NE(surface.find("(p.y - Box.x - 0.05) / 1.2) * (1.0 - onUnit)"), std::string_view::npos);
+  EXPECT_NE(surface.find("- shore * 1.3) / 0.2"), std::string_view::npos);
 }

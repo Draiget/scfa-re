@@ -1,5 +1,5 @@
 # The profiles that builds of the game are optimized with: one's own, which `profile` recorded on this computer, else the
-# stored one of cmake/pgo. docs/SWITCHES.md, "A profile applies in every checkout".
+# stored one of cmake/pgo. docs/reference/SWITCHES.md, "A profile applies in every checkout".
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
 

@@ -335,6 +335,31 @@ TEST(
   }
 }
 
+// A control a transition has faded to nothing is passed over by the draw pass. Visited as one that can't be kept, it
+// ends the block before it and is drawn when it returns; passed over without a visit, a block reaches over it.
+TEST(
+  UiKeptBlocks,
+  AControlPassedOverReturnsOnlyIfItWasVisitedMeanwhile
+)
+{
+  for (const bool visitedMeanwhile : {true, false}) {
+    Screen screen(30u);
+    Control& faded = screen.controls[10];
+    faded.draws = false;
+    faded.keepable = false;
+    faded.visited = visitedMeanwhile;
+    Settle(screen);
+    faded.draws = true; // it fades back in: still under its transition, so not keepable, and it reported no change
+    faded.visited = true;
+    (void)screen.Pass();
+    EXPECT_EQ(screen.Right(), visitedMeanwhile);
+    if (visitedMeanwhile) {
+      EXPECT_EQ(screen.Pass(true), 30u);
+      EXPECT_EQ(screen.plan.Mismatches(), 0u);
+    }
+  }
+}
+
 TEST(
   UiKeptBlocks,
   RandomChangesDrawAsVisitingEveryControl

@@ -10,9 +10,9 @@
 
 #include "ShoreField.h"
 
-// The waters of a map with water bodies, as the wave simulation sees them (docs/WATER_SIMULATION.md, "Water bodies"):
-// one domain per water (the sea is 0, a lake or a dry polder its body number), one table entry per block of 2 x 2
-// height-field cells (a texel of the water map, the unit upstream's WaterOfBlock and the water meshes use, so the
+// The waters of a map with water bodies, as the wave simulation sees them (docs/graphics/WATER_SIMULATION.md, "Water
+// bodies"): one domain per water (the sea is 0, a lake or a dry polder its body number), one table entry per block of 2
+// x 2 height-field cells (a texel of the water map, the unit upstream's WaterOfBlock and the water meshes use, so the
 // domain a cell simulates in is the water that is drawn there). Pure functions on plain values: the game and the
 // headless lab (tools/watersimlab) run the same code.
 namespace moho::water

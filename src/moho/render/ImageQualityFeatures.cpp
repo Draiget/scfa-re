@@ -138,6 +138,32 @@ namespace moho::render
         SupportOn(feature, true, true, true);
         RegisterFeature(feature);
       }
+      {
+        // Added in our engine implementation: the frame rate the render resolution is chosen to hold
+        // (DynamicResolution.cpp), listed right under the Render resolution row it works within.
+        Feature feature;
+        feature.key = "render_scale_fps";
+        feature.title = "Hold frame rate";
+        feature.tip =
+          "Holds this frame rate by drawing the 3D world at a lower resolution while the graphics card is too slow "
+          "for it, and at the Render resolution chosen above again when it has time to spare. It never goes below "
+          "half the window's width and height, and the interface and text stay sharp. Works with Temporal "
+          "anti-aliasing on, which rebuilds the full picture; with it off this does nothing. Render only, never "
+          "affects the game. Takes effect at once.";
+        feature.console = "ren_RenderScaleFps";
+        feature.numericKeys = true;
+        feature.after = "render_scale";
+        feature.states = {
+          {"Off", "0", "0"},
+          {"60 fps", "60", "60"},
+          {"90 fps", "90", "90"},
+          {"120 fps", "120", "120"},
+          {"144 fps", "144", "144"}
+        };
+        feature.defaultLevel = 0;
+        SupportOn(feature, false, true, true, "needs Direct3D 12 or Vulkan");
+        RegisterFeature(feature);
+      }
       // Registered last of the anti-aliasing group: each entry that names `fxaa_on` goes right after it, so this one
       // does too, ahead of sharpening and the grade, which were placed before it.
       {

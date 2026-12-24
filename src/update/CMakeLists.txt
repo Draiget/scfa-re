@@ -7,6 +7,7 @@
 add_library(scfa_update STATIC
   FafGameFiles.cpp
   FafServers.cpp
+  PhoneShareApk.cpp
   ReleaseSigning.cpp
   ResumableDownload.cpp
   UpdateRules.cpp)

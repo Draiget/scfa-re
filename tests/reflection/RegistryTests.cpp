@@ -15,6 +15,7 @@
 #include <string>
 #include <string_view>
 #include <typeinfo>
+#include <utility>
 #include <vector>
 #include <gtest/gtest.h>
 #include <gtest/gtest-spi.h>
@@ -77,6 +78,15 @@ namespace scfa_reflection_tests
   struct ReflCounted
   {
     int value = 0;
+  };
+
+  /**
+   * A type that no test but `RegisterAllTypesFinishesEveryPreregisteredType` makes known. Its descriptor is made inside
+   * that test: beside the others the program's set-up would register it first, and the test would show nothing.
+   */
+  struct ReflLate
+  {
+    int value;
   };
 
   struct ReflNeverRegistered
@@ -180,10 +190,6 @@ namespace
     type.AddField<int>("zeta", offsetof(ReflSorted, zeta));
     type.AddField<int>("alpha", offsetof(ReflSorted, alpha));
     type.AddField<int>("mid", offsetof(ReflSorted, mid));
-  });
-
-  TestTypeInfo<ReflCounted> gCountedType("scfa_reflection_tests::ReflCounted", [](scfa::RType&) {
-    ++gCountedInits;
   });
 
   class FlagsTypeInfo final : public scfa::REnumType
@@ -388,15 +394,22 @@ namespace
     ALookedUpTypeIsInitialisedAndIndexedOnce
   )
   {
-    // Preregistration alone neither initialises the type nor makes it findable by name (unless another test
-    // already registered every type).
-    if (!gCountedType.finished_) {
+    // Made here and not beside the other types, which the program's set-up has registered before the first test.
+    static TestTypeInfo<ReflCounted> countedType("scfa_reflection_tests::ReflCounted", [](scfa::RType&) {
+      ++gCountedInits;
+    });
+
+    // Preregistration alone neither initialises the type nor makes it findable by name. --gtest_repeat comes here
+    // again with the type registered.
+    static bool firstRun = true;
+    if (std::exchange(firstRun, false)) {
+      EXPECT_FALSE(countedType.finished_);
       EXPECT_EQ(scfa::REF_FindTypeNamed("scfa_reflection_tests::ReflCounted"), nullptr);
       EXPECT_EQ(gCountedInits, 0);
     }
 
     scfa::RType* const type = scfa::LookupRType(typeid(ReflCounted));
-    ASSERT_EQ(type, &gCountedType);
+    ASSERT_EQ(type, &countedType);
     EXPECT_EQ(gCountedInits, 1);
     EXPECT_EQ(scfa::LookupRType(typeid(ReflCounted)), type);
     EXPECT_EQ(gCountedInits, 1);
@@ -419,7 +432,15 @@ namespace
     RegisterAllTypesFinishesEveryPreregisteredType
   )
   {
+    // The program's set-up has registered all others.
+    static TestTypeInfo<ReflLate> lateType("scfa_reflection_tests::ReflLate", [](scfa::RType&) {});
+    static bool firstRun = true;
+    if (std::exchange(firstRun, false)) {
+      EXPECT_FALSE(lateType.finished_);
+    }
     EXPECT_NO_THROW(scfa::REF_RegisterAllTypes());
+    EXPECT_TRUE(lateType.initFinished_);
+    EXPECT_EQ(scfa::REF_FindTypeNamed("scfa_reflection_tests::ReflLate"), &lateType);
 
     std::size_t unfinished = 0;
     for (const auto& entry : scfa::GetRTypePreregisteredMap()) {

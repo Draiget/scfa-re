@@ -3,7 +3,7 @@ name: Nightly release
 # Publishes master's head as the latest release unless more than 5 % of that night's Replay parity desynced anew: the x64 and
 # x86 engine, the commits since the previous nightly, and the parity run it passed. Started by hand
 # it only builds and writes the notes, unless `publish` is ticked; with `release` ticked it makes a release
-# (YYYY.MM.NNN, its changelog on top of the notes) instead of a nightly. tools/release/README.md.
+# (YYYY.MM.NNN, its read-through changelog on top of the notes) instead of a nightly. tools/release/README.md.
 on:
   workflow_run: # zizmor: ignore[dangerous-triggers] # only after a run on master: no code of a pull request
     workflows: ["Replay parity"]
@@ -20,11 +20,11 @@ on:
         type: boolean
         default: false
       release:
-        description: A release (YYYY.MM.NNN, with tools/release/changelog/<tag>.md on top of its notes) instead of a nightly (YYYY.MM.NNN-nightly)
+        description: A release (YYYY.MM.NNN, with docs/changelog/data/<tag>.json on top of its notes) instead of a nightly (YYYY.MM.NNN-nightly)
         type: boolean
         default: false
       auto_changelog:
-        description: With release, use a changelog drafted from the commits' Player-Note lines when tools/release/changelog/<tag>.md isn't committed (tools/release/changelog_draft.py)
+        description: With release, use a changelog made from the commits' Player-Note lines when docs/changelog/data/<tag>.json isn't committed (tools/docs/changelog.py)
         type: boolean
         default: false
       faf_develop:
@@ -96,9 +96,9 @@ jobs:
           if [ "$RELEASE" = true ]; then suffix=; kind=release; fi
           tag=$(printf '%s.%03d%s' "$month" "$((10#${last:-0} + 1))" "$suffix")
           # A release needs its changelog in the commit it builds (tools/release/README.md).
-          # With auto_changelog the notes use a draft from the commits' Player-Note lines instead.
-          if [ "$RELEASE" = true ] && [ "$AUTO_CHANGELOG" != true ] && ! git cat-file -e "$sha:tools/release/changelog/$tag.md" 2>/dev/null; then
-            echo "No tools/release/changelog/$tag.md at $sha: commit it before making release $tag, or tick auto_changelog." | tee -a "$GITHUB_STEP_SUMMARY"
+          # With auto_changelog the notes use the entries made from the commits' Player-Note lines instead.
+          if [ "$RELEASE" = true ] && [ "$AUTO_CHANGELOG" != true ] && ! git cat-file -e "$sha:docs/changelog/data/$tag.json" 2>/dev/null; then
+            echo "No docs/changelog/data/$tag.json at $sha: commit it before making release $tag (python tools/docs/changelog.py draft), or tick auto_changelog." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
           # A release for FAF Develop also needs its notes for FAF: a short summary under FAF's changelog categories
@@ -643,6 +643,27 @@ jobs:
           gh release create "$TAG" zips/scfa-engine-*.zip zips/scfa-engine-*.tar.gz "${apk[@]}" zips/main*.exe zips/scfa-re-setup* zips/SHA256SUMS.txt zips/release.json* zips/faf-notes.* player-notes.md --target "$SHA" --latest \
             --title "$title" --notes-file notes.md
           gh release view "$TAG" --json tagName,isPrerelease,url | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # The docs follow what went out: the Docs workflow writes a release's changelog page and its number into every Lua
+  # function that is new in it, brings the other generated pages in step, and builds the website.
+  docs:
+    needs: [plan, release]
+    if: github.repository == 'Draiget/scfa-re' && !cancelled() && needs.release.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write # starts Docs
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        # The release is out: trouble with its docs is a warning, not a failed release.
+        run: |
+          set -- docs.yml -R "$GITHUB_REPOSITORY" --ref master
+          case "$TAG" in
+            *-nightly) ;;
+            *) set -- "$@" -f release="$TAG" ;;
+          esac
+          gh workflow run "$@" || echo "::warning::The Docs workflow did not start for $TAG"
 
   # A failed build or publish of a nightly is CI's: Nightly retry re-runs the failed jobs, twice at most.
   retry:
