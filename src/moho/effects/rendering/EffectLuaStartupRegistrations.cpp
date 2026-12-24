@@ -12,6 +12,7 @@
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/lua/SCR_FromLua.h"
+#include "legacy/math/X87Math.h"
 #include "moho/math/MathReflection.h"
 #include "moho/math/QuaternionMath.h"
 #include "moho/render/CDecalBuffer.h"
@@ -182,8 +183,9 @@ namespace
   ) noexcept
   {
     const float halfHeading = heading * 0.5f;
-    const float sinHalf = std::sin(halfHeading);
-    const float cosHalf = std::cos(halfHeading);
+    // Which armies see a splat follows from its direction, so no bit of it comes from the C library of a system.
+    const float sinHalf = fa::sinf(halfHeading);
+    const float cosHalf = fa::cosf(halfHeading);
 
     moho::VTransform transform{};
     transform.orient_.w = cosHalf;
@@ -234,7 +236,7 @@ namespace
     // Entity:GetHeading reads; z*z + y*y is the X axis' x.
     const float headingDenominator =
       1.0f - (2.0f * ((transform.orient_.y * transform.orient_.y) + (transform.orient_.x * transform.orient_.x)));
-    rotation.y = -std::atan2(headingNumerator, headingDenominator);
+    rotation.y = -fa::atan2f(headingNumerator, headingDenominator);
 
     const moho::SDecalInfo info(
       size,
