@@ -208,7 +208,7 @@
 | `ren_ParticleLowResMinViewport` | Millions of pixels the viewport needs before the low-resolution path runs at all (1600x900 is 1.44, 2560x1440 3.7, 3840x2160 8.3): below that the full-resolution fill of even a nuke costs less than the passes (RX 7900 ...<br><sub>Default: 5 · At start: `/con` · Applies: live</sub> |
 | `ren_ParticleLowResSize` | Side in pixels, at full resolution, of a square particle quad that counts as large<br><sub>Default: 320 · At start: `/con` · Applies: live</sub> |
 | `ren_ParticlesPerFrame` | At most this many new particles of a game tick are added per frame<br><sub>Default: 6000 · At start: `/con` · Applies: live</sub> |
-| `ren_ShieldRipples` | On Direct3D 11, 12 and Vulkan: a hit on a shield dome sends a wave over it, a short train of rings that runs along the surface from the hit, round the dome in about 1.5 to 3 seconds by its size, and gathers again on the ...<br><sub>Default: 0 · At start: `/con`, and Options > Video > Shield waves (on in the Ultra preset) · Applies: live</sub> |
+| `ren_ShieldRipples` | On Direct3D 11, 12 and Vulkan: a hit on a shield dome sends a wave over it: one ring that runs along the surface from the hit, round the dome in about 1.5 to 3 seconds by its size, and gathers again on the far side<br><sub>Default: 0 · At start: `/con`, and Options > Video > Shield waves (on in the Ultra preset) · Applies: live</sub> |
 | `ren_ShieldRipplesStrength`<br>`ren_ShieldRipplesDebug` | `ren_ShieldRipples`: how bright the waves are (0 to 8), and 1 to write each hit, and the first dome its wave carries on into, to the log<br><sub>Default: 1, 0 · At start: `/con` · Applies: live</sub> |
 
 ## Sharpness and frame rate (12)

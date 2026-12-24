@@ -6,6 +6,8 @@
 #include <memory>
 #include <vector>
 
+#include "moho/render/ShieldRippleMath.h"
+
 namespace scfa::gal
 {
   class Device;
@@ -21,10 +23,11 @@ namespace moho
   extern int ren_ShieldRipples;
 
   /**
-   * Added in our engine implementation (`ren_ShieldRipples`): a hit on a shield dome sends a wave over the whole dome.
-   * The waves of several hits add up where crests meet and cancel where a crest meets a trough, and a wave carries on
-   * into the allied domes that overlap the one hit, as the game shares the hit's damage with them. Client only: the
-   * hits are read from the impact entities the sim sends anyway. Direct3D 11, 12 and Vulkan.
+   * Added in our engine implementation (`ren_ShieldRipples`): a hit on a shield dome sends one ring over the whole
+   * dome, wider and brighter the more damage the hit did. Rings add up where they cross and cancel where one runs into
+   * another's trough, and a ring carries on into the allied domes that overlap the one hit, as the game shares the
+   * hit's damage with them. Client only: the hits are read from the impact entities the sim sends anyway, their damage
+   * from the health the dome lost. Direct3D 11, 12 and Vulkan.
    */
   class ShieldRipples
   {
@@ -46,8 +49,9 @@ namespace moho
     struct Dome
     {
       const UserEntity* entity;
-      float health;            // its share of full health when last looked at, or below 0: not looked at yet
-      std::int8_t shares = -1; // the game shares hits with it (1) or not (0); below 0: not looked up yet
+      float health = -1.0f;            // when last looked at, or below 0: not looked at yet
+      shieldripple::LostHealth lost{}; // what no hit has taken as its damage yet
+      std::int8_t shares = -1;         // the game shares hits with it (1) or not (0); below 0: not looked up yet
     };
 
     struct Hit
@@ -56,7 +60,7 @@ namespace moho
       float from[3];          // the hit's direction from the dome's middle
       float center[3];        // of the dome hit
       float radius;
-      float strength;
+      float damage; // the health its dome lost to it; below 0: not known
       float madeAt; // game ticks
       float lasts;  // seconds
       std::int32_t army;
@@ -78,5 +82,6 @@ namespace moho
     std::vector<const UserEntity*> mFresh;
     std::vector<Hit> mHits;
     const void* mSession = nullptr;
+    std::int32_t mSettledAt = -1; // the game tick the domes' health was last looked at; below 0: not in this game
   };
 } // namespace moho
