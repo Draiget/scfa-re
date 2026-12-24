@@ -22,8 +22,10 @@ concurrency:
   group: cache-downloads-${{ github.ref }}
   cancel-in-progress: false
 
+cache-mode: read
 jobs:
   downloads:
+    cache-mode: write
     name: Downloads for ${{ matrix.system }}
     # Another branch may not save, so its run would fetch everything for nothing.
     if: github.repository == 'Draiget/scfa-re' && github.ref == 'refs/heads/master'

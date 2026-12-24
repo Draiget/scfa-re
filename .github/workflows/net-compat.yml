@@ -34,6 +34,7 @@ concurrency:
   # Master's pushes each finish: on a busy day, cancelling would leave none that did.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+cache-mode: read
 jobs:
   links:
     if: github.repository == 'Draiget/scfa-re'

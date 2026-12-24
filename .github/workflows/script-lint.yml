@@ -12,6 +12,7 @@ concurrency:
   group: script-lint-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+cache-mode: none
 jobs:
   # Asks which kinds of files the pull request changes. With none, the other job does not start.
   changes:

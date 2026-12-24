@@ -35,8 +35,10 @@ concurrency:
   group: android-client-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+cache-mode: read
 jobs:
   build:
+    cache-mode: write
     if: github.repository == 'Draiget/scfa-re'
     runs-on: ubuntu-24.04
     timeout-minutes: 120

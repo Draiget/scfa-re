@@ -45,6 +45,7 @@ concurrency:
   group: nightly-release
   cancel-in-progress: false
 
+cache-mode: read
 jobs:
   plan:
     # Only a scheduled parity run that finished: a run by hand may have played any commit or set.
