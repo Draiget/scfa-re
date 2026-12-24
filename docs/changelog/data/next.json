@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "8a3842a82736550aa4b8d1d65323f8ff1a82971e",
+  "commit": "7659561341edd78089a40f6f9539fbd94f63a59e",
   "areas": [
     {
       "name": "Speed",
@@ -1629,6 +1629,13 @@
           ],
           "pulls": [
             1056
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The save and load windows have the updated look when \"Updated UI visuals\" is on.",
+          "commits": [
+            "2ce0a199d"
           ]
         }
       ]
