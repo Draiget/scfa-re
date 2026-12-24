@@ -1080,6 +1080,7 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/UiKeyMapping.cpp
   moho/ui/CMauiEventMapper.cpp
   moho/ui/CScriptLazyVar.cpp
+  moho/ui/UiLazyVar.cpp
   moho/ui/UiFactoryQueue.cpp
   moho/unit/core/IUnit.cpp
   moho/ui/CMauiControlTypeInfo.cpp

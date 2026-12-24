@@ -210,11 +210,12 @@ target_include_directories(scfa_ui_shape_tests PRIVATE "${PROJECT_SOURCE_DIR}/sr
 target_compile_options(scfa_ui_shape_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
 target_link_libraries(scfa_ui_shape_tests PRIVATE gtest_main)
 add_test(NAME ui_shape COMMAND scfa_ui_shape_tests)
-# The tables Lua passes to Bitmap:SetShapes and Control:Transition, and the transitions' easing curves, read with the
-# Lua VM from scfa_sim.
+# The tables Lua passes to Bitmap:SetShapes and Control:Transition, the transitions' easing curves, and when a set of
+# a layout value changes nothing (moho/ui/UiLazyVar.h), read with the Lua VM from scfa_sim.
 add_executable(scfa_ui_lua_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ui/UiTransitionTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/ui/UiShapeLuaTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/ui/UiTransitionSpec.cpp"
-  "${PROJECT_SOURCE_DIR}/src/moho/ui/UiShapeLua.cpp")
+  "${PROJECT_SOURCE_DIR}/src/moho/ui/UiShapeLua.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/UiLazyVarTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/ui/UiLazyVar.cpp")
 target_link_libraries(scfa_ui_lua_tests PRIVATE scfa_sim gtest_main)
 target_link_options(scfa_ui_lua_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME ui_lua COMMAND scfa_ui_lua_tests)
