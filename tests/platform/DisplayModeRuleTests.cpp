@@ -211,7 +211,9 @@ namespace
   )
   {
     const std::string settings = RegionOf(
-      "moho/app/StartupClientHelpers.cpp", "voidmoho::SetupPrimaryAdapterSettings()", "voidmoho::SetupDisplayAndCardSettings()"
+      "moho/app/StartupClientHelpers.cpp",
+      "voidmoho::SetupPrimaryAdapterSettings()",
+      "voidmoho::SetupDisplayAndCardSettings()"
     );
     ASSERT_FALSE(settings.empty()) << "SetupPrimaryAdapterSettings was not found in moho/app/StartupClientHelpers.cpp";
     EXPECT_NE(settings.find("OneHeadMadeNow()"), std::string::npos);
