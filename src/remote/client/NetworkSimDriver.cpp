@@ -5,6 +5,7 @@
 #include "remote/FocusAndCameras.h"
 #include "remote/SaveVoteMessages.h"
 #include "moho/net/SessionSave.h"
+#include "moho/particles/SParticleBuffer.h"
 #include "moho/render/camera/GeomCamera3.h"
 #include "remote/SpeedLimit.h"
 #include "remote/client/ServerLaneMeter.h"
@@ -1365,6 +1366,28 @@ namespace scfa::remote::client
     RecordBuffer(now);
   }
 
+  void CNetworkSimDriver::KeepBeams(
+    moho::SSyncData& packet
+  )
+  {
+    // The view's beams, for the beats made up after it. A view whose tick the display already made up is taken with no
+    // display time, which leaves the made-up beat's beams on the screen: its own would be drawn over them, so they
+    // wait here for the next made-up beat and the view after shows that one's.
+    auto* const buffer = static_cast<moho::SParticleBuffer*>(packet.mParticleBuffer.get());
+    if (buffer == nullptr) {
+      mLastBeams.reset();
+      return;
+    }
+    if (packet.mAdvanced) {
+      mLastBeams = std::static_pointer_cast<const moho::SParticleBuffer>(packet.mParticleBuffer);
+      return;
+    }
+    auto kept = std::make_shared<moho::SParticleBuffer>();
+    kept->mBeams = buffer->mBeams;
+    buffer->mBeams.clear();
+    mLastBeams = std::move(kept);
+  }
+
   void CNetworkSimDriver::QueueSynthesized(
     const SBeatStamp& stamp
   )
@@ -1407,6 +1430,18 @@ namespace scfa::remote::client
       FromSynth(update.cur, entry.mVariableData.mCurTransform);
     }
     rebuilder.HeldPoseUpdates(packet->mEntityUpdates, packet->mUnitUpdates);
+    // The session draws a beat's beams until its next beat with display time, and a made-up beat ticks no effects:
+    // with none in it every beam (build and reclaim beams, the lines between adjacent buildings) went out until the
+    // next view. It shows the last view's again, held where that view left them.
+    if (mLastBeams && !mLastBeams->mBeams.empty()) {
+      auto held = std::make_shared<moho::SParticleBuffer>();
+      held->mBeams = mLastBeams->mBeams;
+      for (moho::SWorldBeam& beam : held->mBeams) {
+        beam.mLastStart = beam.mCurStart;
+        beam.mLastEnd = beam.mCurEnd;
+      }
+      packet->mParticleBuffer = std::move(held);
+    }
 
     auto* const stream = new scfa::MemBufferStream(static_cast<unsigned int>(mEmptySync.size() + 16u));
     stream->Write(mEmptySync.data(), mEmptySync.size());
@@ -1934,6 +1969,7 @@ namespace scfa::remote::client
     stream->Write(sync.data(), sync.size());
     packet->mStream = stream;
     StampView(view, *packet); // plan WP10.9: its display tick, with its stamp queued beside it
+    KeepBeams(*packet);
     mLastBeat = packet->mCurBeat;
     mPackets.push_back(std::move(packet));
     (void)::SetEvent(mAvailable);
