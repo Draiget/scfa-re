@@ -13,13 +13,14 @@ namespace moho::terrain
 {
   namespace
   {
-    int ren_TerrainStrataSkip = 1;
+    int ren_TerrainStrataSkip = -1;
 
     TConVar<int> gTConVar_ren_TerrainStrataSkip(
       "ren_TerrainStrataSkip",
-      "Direct3D 12 and Vulkan: 1 (the default) the ground reads only the texture layers that show at a pixel (by the "
-      "map's masks); the picture is the same. 0 it reads every layer everywhere, as shipped. 2 checks 1: a layer that "
-      "was skipped would glare if it were seen. Rebuilds the terrain effect when changed.",
+      "Direct3D 12 and Vulkan: 1 the ground reads only the texture layers that show at a pixel (by the map's masks); "
+      "the picture is the same. 0 it reads every layer everywhere, as shipped. -1 (auto, the default): 1, but 0 on "
+      "Android, as a Mali-G77 takes longer with it. 2 checks 1: a layer that was skipped would glare if it were seen. "
+      "Rebuilds the terrain effect when changed.",
       &ren_TerrainStrataSkip
     );
 
@@ -29,7 +30,12 @@ namespace moho::terrain
 
   int StrataSkipWanted()
   {
-    return std::clamp(ren_TerrainStrataSkip, 0, 2);
+#if SCFA_PLATFORM_ANDROID // a Mali-G77 takes 0.2 to 0.9 ms a frame longer with it
+    constexpr int kAutomatic = 0;
+#else
+    constexpr int kAutomatic = 1;
+#endif
+    return ren_TerrainStrataSkip < 0 ? kAutomatic : std::min(ren_TerrainStrataSkip, 2);
   }
 
   void SetStrataSkipBuilt(
