@@ -59,6 +59,9 @@ namespace moho
     /// Every build since Queue Over Reclaim (`ui_QueueOverReclaim`): its placement over a structure one of the player's
     /// reclaim orders targets is allowed only in a lockstep game where every player still in it announces this.
     QueueOverReclaim = 12,
+    /// Issue #725: this client keeps a seat for each carried player and lets one take it mid-game from a save
+    /// (announced with `Rejoin`, whose links and save it uses).
+    Takeover = 13,
   };
 
   /// The feature's name as the lobby script sees it in `CLobby.GetPeers`' `features` table; nullptr for a bit this
@@ -117,6 +120,11 @@ namespace moho
     SaveCommit = 11,
     /// The vote ended without a save, from the player who asked: an `ESaveVoteEnd`.
     SaveVoteEnd = 12,
+    /// Issue #725, from the simulating player that sends the save: the kept seat (`uint8`) of a carried player plays
+    /// from a beat (`int32`) under that player's command source (`uint8`). Every simulating player applies it alike.
+    TakeoverAdmit = 13,
+    /// Issue #725, to the player taking the seat, with the save: `CClientManagerImpl::WriteTakeoverRoster`.
+    TakeoverRoster = 14,
   };
 
   /// Why a client can't have its seat back. Sent as a byte, so values never change.
@@ -126,6 +134,8 @@ namespace moho
     Key = 0,
     /// The player here voted to eject it.
     Ejected = 1,
+    /// Issue #725: the seat it asked for is not one kept for a carried player, or another player is taking it.
+    Seat = 2,
   };
 
   /// Where a client taking its seat back has got. Sent as a byte, so values never change.
@@ -210,6 +220,9 @@ namespace moho
 
     /// Whether this client knows the seat's public key, and so can test a rejoin at all.
     [[nodiscard]] bool HasRejoinKey(int clientIndex) const;
+
+    /// Issue #725: the key of a seat nobody sits on yet, from the game's configuration. The first key stays.
+    void SetSeatKey(int clientIndex, const SRejoinPublicKey& key);
 
     /// A new random challenge for the client on that seat, which replaces any earlier one.
     [[nodiscard]] SRejoinNonce StartRejoinChallenge(int clientIndex);

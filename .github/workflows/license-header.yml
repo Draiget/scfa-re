@@ -20,6 +20,8 @@ on:
       - ".github/workflows/license-header.yml"
       - ".github/scripts/license_header.py"
       - ".github/scripts/test_license_header.py"
+      - ".github/actions/python/**"
+      - "cmake/settings/tools.cmake"
   pull_request:
     paths: *paths
   workflow_dispatch:
@@ -31,9 +33,6 @@ concurrency:
   group: license-header-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
-env:
-  PYTHON_VERSION: "3.14"
-
 jobs:
   # Every C and C++ file of the project's own carries the license line (AGPL-3.0-or-later) among its first lines.
   # Check locally: python .github/scripts/license_header.py --all
@@ -42,12 +41,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v7
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - run: |
+      - uses: $/.github/actions/python
+      - run: |-
           python -m unittest discover -s .github/scripts -p "test_license_header.py"
           python .github/scripts/license_header.py --all

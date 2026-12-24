@@ -156,6 +156,11 @@ namespace platform::window
 
   // Events, without waiting: HasEvents reads what the window system has queued.
   [[nodiscard]] bool HasEvents();
+  // Added in our engine implementation: moves each time this process takes events from the window system (a poll, or
+  // on Windows a message reaching one of our windows), after which the keyboard state GetKeyState reads can differ.
+  [[nodiscard]] std::uint64_t EventsTakenCount() noexcept;
+  // Moves that count: for code that lets the system take messages in a loop of its own (a message box).
+  void NoteEventsTaken() noexcept;
   [[nodiscard]] bool PollEvent(Event& event);
 
   // Sees every event before PollEvent returns it; true keeps it from the engine. One filter.

@@ -114,6 +114,33 @@ namespace
     EXPECT_TRUE(Bool("return PlansCanFollow({Unit('Patrol'), Unit('Repair')})")) << "one builder gets to them";
   }
 
+  // A mode that takes the next click on the map, an order's or a ping's, which the key actions wait in too: the draft
+  // would take the tap in its place.
+  TEST_F(
+    LuaGriffDraft,
+    ADraftWithPlansComesBeforeAModeThatTakesTheNextTap
+  )
+  {
+    Run(R"(
+      import('/lua/ui/game/commandmode.lua').EndCommandMode = function(isCancel) cancelled = isCancel end
+      function Griff_DraftRefused() refused = true end
+      function Griff_DraftEnd() ended = true end
+      function Arm(mode, count)
+        cancelled, refused, ended, plans = nil, nil, nil, count
+        ModeWhileDrafting(mode, {})
+      end)");
+    for (const char* const mode : {"order", "ping"}) {
+      Run(("Arm('" + std::string(mode) + "', 2)").c_str());
+      EXPECT_TRUE(Bool("return cancelled == true and refused == true and ended == nil")) << mode;
+      Run(("Arm('" + std::string(mode) + "', 0)").c_str());
+      EXPECT_TRUE(Bool("return cancelled == nil and refused == nil and ended == true")) << mode << ", an empty draft";
+      Run(("Arm('" + std::string(mode) + "', -1)").c_str());
+      EXPECT_TRUE(Bool("return cancelled == nil and refused == nil and ended == nil")) << mode << ", no draft";
+    }
+    Run("Arm('build', 2)");
+    EXPECT_TRUE(Bool("return cancelled == nil and refused == nil and ended == nil")) << "the draft's own";
+  }
+
   TEST_F(
     LuaGriffDraft,
     TheTickWithPlusShowsWhileThePlansItQueuesGetBuilt

@@ -174,6 +174,43 @@ namespace
 
   TEST(
     InterpBuffer,
+    NoBeatIsMadeUpWhileThePictureIsToldToWait
+  )
+  {
+    CInterpBuffer buffer;
+    buffer.Configure(Adaptive());
+    double now = 0.0;
+    for (int beat = 0; beat < 3; ++beat) {
+      const auto stamp = buffer.OnView(beat, beat * kBeat, now);
+      buffer.OnTaken(stamp, now);
+      now += kBeat;
+    }
+    // The caller expects a pause: the picture stands on the last real beat, and the wait counts as a stall.
+    EXPECT_FALSE(buffer.OnUnderrun(now, false).has_value());
+    EXPECT_FALSE(buffer.OnUnderrun(now + 0.016, false).has_value());
+    EXPECT_EQ(buffer.Stats().synthesized, 0u);
+    EXPECT_EQ(buffer.Stats().underruns, 1u);
+    EXPECT_EQ(buffer.Stats().stalls, 1u);
+
+    // The next real beat is shown as it comes: nothing to catch up, as no tick was made up.
+    now += 0.05;
+    const auto three = buffer.OnView(3, 0.3, now);
+    EXPECT_EQ(three.kind, EBeatKind::Real);
+    EXPECT_TRUE(three.advanced);
+    EXPECT_EQ(three.tick, 3);
+    buffer.OnTaken(three, now);
+    EXPECT_EQ(buffer.Stats().catchUps, 0u);
+
+    // Once the wait is lifted, beats are made up again as before.
+    now += kBeat;
+    const auto made = buffer.OnUnderrun(now);
+    ASSERT_TRUE(made.has_value());
+    EXPECT_EQ(made->kind, EBeatKind::Synthesized);
+    EXPECT_EQ(made->tick, 4);
+  }
+
+  TEST(
+    InterpBuffer,
     SwitchesOffAndFixed
   )
   {

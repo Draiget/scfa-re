@@ -12,7 +12,7 @@
 
 namespace moho
 {
-  struct STIMap;
+  class STIMap;
 }
 
 // Added in our engine implementation, server mode (issue #795): the route a server-mode client guesses for one of its

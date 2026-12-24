@@ -58,6 +58,7 @@
 #include "remote/net/Datagram.h"
 #include "remote/net/GameLinks.h"
 #include "remote/wire/BitStream.h"
+#include "remote/wire/BeatState.h"
 #include "remote/wire/EffectLane.h"
 #include "remote/wire/LuaSyncLane.h"
 #include "remote/wire/PathLane.h"
@@ -129,6 +130,7 @@ namespace scfa::remote::client
     std::int32_t net_ClientPredictMaxLead = 8;
     std::int32_t net_ClientPredictSmoothMs = 150;
     std::int32_t net_ClientPredictPoses = 1;
+    std::int32_t net_ClientPredictAir = 1;
     std::int32_t net_ClientPredictWalk = 1;
     std::int32_t net_ClientPredictShotsMs = 300;
     std::int32_t net_ClientPredictTrace = 0;
@@ -155,6 +157,12 @@ namespace scfa::remote::client
       "Server-mode games: 1 (default) draws your own units' bodies and animation where they are predicted; 0 moves "
       "only their position (selection ring, bars) and leaves the body on the display's beat.",
       &net_ClientPredictPoses
+    );
+    moho::TConVar<std::int32_t> gTConVar_net_ClientPredictAir(
+      "net_ClientPredictAir",
+      "Server-mode games: 1 (default) shows your own gunships ahead too while they are under way, flown by the sim's "
+      "rule for aircraft that hover; 0 shows every aircraft with everything else.",
+      &net_ClientPredictAir
     );
     moho::TConVar<std::int32_t> gTConVar_net_ClientPredictTrace(
       "net_ClientPredictTrace",
@@ -263,7 +271,7 @@ namespace scfa::remote::client
     {
       LuaPlus::LuaObject table;
       table.AssignNewTable(&state, 0, 0u);
-      // As the server writes its tables (ServerMain's MakeLaunchInfo): into a message, then its payload.
+      // As the server writes its tables (`server::MakeLaunchInfo`): into a message, then its payload.
       moho::CMessage message(moho::EMatchLobbyMsg::LOBMSG_DirectScriptData);
       {
         moho::CMessageStream stream(message, moho::CMessageStream::Access::kReadWrite);
@@ -542,7 +550,7 @@ namespace scfa::remote::client
       "95%% %.0f ms, median %.0f ms; %llu late views, %llu underruns: %llu made up, %llu stalled (%.2f s, longest "
       "%.2f s), %llu caught up, %llu outages; made-up beats moved %llu entities, %llu eased back (%llu added), made-up "
       "positions %.3f off on average, %.3f at most (%llu compared); air units %.3f off on average, %.3f at most "
-      "(%llu compared)",
+      "(%llu compared); %llu frames waited for a pause asked here instead of making a beat up",
       when,
       !mInterp.Config().enabled ? "off" : (mInterp.Config().adaptive ? "adaptive" : "fixed"),
       static_cast<int>(mInterp.TargetDepth()),
@@ -568,7 +576,8 @@ namespace scfa::remote::client
       static_cast<unsigned long long>(made.compared),
       made.comparedAir != 0u ? made.errorSumAir / static_cast<double>(made.comparedAir) : 0.0,
       made.errorMostAir,
-      static_cast<unsigned long long>(made.comparedAir)
+      static_cast<unsigned long long>(made.comparedAir),
+      static_cast<unsigned long long>(mBeatsNotMadeUp)
     );
     if (mViews) {
       LogEffects(when, mViews->Effects().Total());
@@ -632,6 +641,7 @@ namespace scfa::remote::client
     config.enabled = net_ClientPredict != 0;
     config.maxLeadBeats = std::clamp<std::int32_t>(net_ClientPredictMaxLead, 0, 30);
     config.smoothSeconds = static_cast<float>(std::clamp<std::int32_t>(net_ClientPredictSmoothMs, 0, 2000)) / 1000.0f;
+    config.leadAircraft = net_ClientPredictAir != 0;
     if (config == mPredict.Config() && mPredictLogged != 0u) {
       return;
     }
@@ -647,14 +657,8 @@ namespace scfa::remote::client
 
   std::int32_t CNetworkSimDriver::PredictLead() const
   {
-    // Until answers come: a round trip of about a beat and the beat the server takes (the median of a quiet link).
-    constexpr std::int32_t kFirstLead = 3;
-    if (mRecentLeads.empty()) {
-      return kFirstLead;
-    }
-    std::vector<std::int32_t> leads(mRecentLeads.begin(), mRecentLeads.end());
-    std::nth_element(leads.begin(), leads.begin() + static_cast<std::ptrdiff_t>(leads.size() / 2u), leads.end());
-    return std::max<std::int32_t>(1, leads[leads.size() / 2u]);
+    const std::vector<std::int32_t> leads(mRecentLeads.begin(), mRecentLeads.end());
+    return COwnUnitPredictor::LeadFromAnswers(leads);
   }
 
   void CNetworkSimDriver::FeedPredictor(
@@ -692,8 +696,12 @@ namespace scfa::remote::client
       }
       CSyncRebuilder::SHeldView held;
       const bool found = rebuilder.FindHeld(id, false, held);
-      const SPredictMotion motion =
-        PredictMotionOf(found ? held.blueprint : nullptr, found && held.isUnit, entry.mVariableData);
+      const SPredictMotion motion = PredictMotionOf(
+        found ? held.blueprint : nullptr,
+        found && held.isUnit,
+        entry.mVariableData,
+        {held.speedMult, held.accelerationMult, held.turnMult}
+      );
       mPredict.OnServerTransform(packet.mCurBeat, id, ToSynth(entry.mVariableData.mCurTransform), motion);
     }
     if (!paths.empty()) {
@@ -907,7 +915,8 @@ namespace scfa::remote::client
       mPredictLogged = mViewsTaken;
       const SPredictStats& stats = mPredict.Stats();
       scfa::Logf(
-        "server driver: own units: %llu moves and %llu stops predicted of %llu commands (%llu refused), lead %d beats "
+        "server driver: own units: %llu moves, %llu stops and %llu approaches predicted of %llu commands (%llu took "
+        "units off a prediction, %llu refused), lead %d beats "
         "(orders start %d beats after they go in, %llu measured), %llu of "
         "%llu places ahead (%llu past the newest view, %llu held while the game stood), %llu corrections (mean %.3f, "
         "most %.3f), %llu snapped, "
@@ -920,7 +929,9 @@ namespace scfa::remote::client
         "%llu cut short (%.1f ms)",
         static_cast<unsigned long long>(stats.moveCommands),
         static_cast<unsigned long long>(stats.stopCommands),
+        static_cast<unsigned long long>(stats.approachCommands),
         static_cast<unsigned long long>(stats.commands),
+        static_cast<unsigned long long>(stats.otherCommands),
         static_cast<unsigned long long>(stats.refused),
         static_cast<int>(mPredict.LedBeat() - displayBeat), // as shown: held to net_ClientPredictMaxLead
         static_cast<int>(mPredict.ReactionBeats()),
@@ -1540,8 +1551,8 @@ namespace scfa::remote::client
         // where the screen draws it (the server's place is beats behind), as its tread marks and footprints do.
         mViews->SetFrameAppliedHandler([this](const SViewMessage& applied, const moho::SSyncData& packet) {
           // Before the buffer eases its transforms: the server's own. A beat the sim didn't tick (the game paused or
-          // over: its state lane names who paused, its effects lane says unticked) holds the led units where drawn.
-          const bool ticked = applied.pausedBy < 0 && !wire::IsUntickedEffectLane(applied.effects);
+          // over) holds the led units where drawn: the view's state lane says so (wire/BeatState.h).
+          const bool ticked = wire::BeatTicked({applied.pausedBy, applied.ticked}, applied.effects);
           FeedPredictor(packet, applied.paths, ticked);
         });
         mViews->SetEffectLead(
@@ -1816,6 +1827,9 @@ namespace scfa::remote::client
     // as a lockstep sim's beat gives it. Left -1, the engine took a paused game for running, so FAF's pause button
     // asked for a pause again where it meant to resume.
     packet->mPausedBy = view.pausedBy;
+    if (view.pausedBy >= 0) {
+      mPauseAskedAt = -1.0; // the pause asked for is here (or someone else's is)
+    }
     if (view.pausedBy != mPausedByLogged) {
       mPausedByLogged = view.pausedBy;
       scfa::Logf("server driver: beat %u %s", view.beat, view.pausedBy < 0 ? "runs" : "is paused");
@@ -2031,7 +2045,13 @@ namespace scfa::remote::client
     // None has come for that tick: the buffer may let one be made up, or the picture waits.
     ConfigureBuffer();
     const double now = NowSeconds();
-    const std::optional<SBeatStamp> stamp = mInterp.OnUnderrun(now);
+    // A pause this client asked for takes effect in a view on its way: a beat made up now would carry every moving
+    // unit past the place the game stops at and the paused view would draw it back. The picture waits instead, for
+    // as long as an order takes to show at the most.
+    constexpr double kPauseAskedSeconds = 1.5;
+    const bool pauseComing = mPauseAskedAt >= 0.0 && now - mPauseAskedAt < kPauseAskedSeconds;
+    const std::optional<SBeatStamp> stamp = mInterp.OnUnderrun(now, !pauseComing);
+    mBeatsNotMadeUp += pauseComing && !stamp ? 1u : 0u;
     if (!stamp) {
       RecordBuffer(now);
       return false;
@@ -2176,6 +2196,7 @@ namespace scfa::remote::client
   )
   {
     mMarshaller.RequestPause();
+    mPauseAskedAt = NowSeconds();
     if (outCommandCookie != nullptr) {
       *outCommandCookie = static_cast<std::int32_t>(IssueBeat());
     }
@@ -2252,30 +2273,69 @@ namespace scfa::remote::client
     const bool clear
   )
   {
-    // docs/CLIENT_SERVER.md "Own units on the client": a move to a ground point that replaces the units' orders and
-    // a Stop are the orders the client predicts; `SendCommandFrame` hands them over with the frame the marshaller
-    // sends now.
+    // docs/CLIENT_SERVER.md "Own units on the client": what the client predicts of an order, for the units it is the
+    // next thing to do for (all of them when it replaces their orders, else those with nothing queued): a move or a
+    // patrol to a ground point, a Stop, the start of an order towards a target (an attack, a build, a reclaim, a
+    // repair, a capture); any other order that replaces the units' orders takes them off what was predicted.
+    // `SendCommandFrame` hands it over with the frame the marshaller sends now.
     using moho::EUnitCommandType;
-    const bool moves = data.mCommandType == EUnitCommandType::UNITCOMMAND_Move ||
-      data.mCommandType == EUnitCommandType::UNITCOMMAND_FormMove ||
-      data.mCommandType == EUnitCommandType::UNITCOMMAND_AggressiveMove ||
-      data.mCommandType == EUnitCommandType::UNITCOMMAND_FormAggressiveMove;
-    const bool move = clear && moves && data.mTarget.mType == moho::EAiTargetType::AITARGET_Ground;
-    const bool stop = clear && data.mCommandType == EUnitCommandType::UNITCOMMAND_Stop;
-    if (move || stop) {
-      COwnUnitPredictor::SSentCommand order;
-      order.move = move;
-      order.stop = stop;
-      for (const moho::EntId id : entities) {
-        order.ids.push_back(static_cast<std::uint32_t>(id));
+    const EUnitCommandType type = data.mCommandType;
+    const bool ground = data.mTarget.mType == moho::EAiTargetType::AITARGET_Ground;
+    const bool moves = type == EUnitCommandType::UNITCOMMAND_Move || type == EUnitCommandType::UNITCOMMAND_FormMove ||
+      type == EUnitCommandType::UNITCOMMAND_AggressiveMove || type == EUnitCommandType::UNITCOMMAND_FormAggressiveMove;
+    const bool patrol =
+      type == EUnitCommandType::UNITCOMMAND_Patrol || type == EUnitCommandType::UNITCOMMAND_FormPatrol;
+    COwnUnitPredictor::SSentCommand order;
+    // The point the order sends its units to, and the size of what stands (or will stand) there.
+    bool havePoint = false;
+    float extent = 0.0f;
+    if (ground) {
+      havePoint = true;
+      order.x = data.mTarget.mPos.x;
+      order.y = data.mTarget.mPos.y;
+      order.z = data.mTarget.mPos.z;
+      extent = type == EUnitCommandType::UNITCOMMAND_BuildMobile ? TargetExtentOf(data.mBlueprint, true) : 0.0f;
+    } else if (data.mTarget.mType == moho::EAiTargetType::AITARGET_Entity && mViews) {
+      CSyncRebuilder::SHeldView target;
+      if (mViews->Rebuilder().FindHeld(data.mTarget.mEntityId, false, target) && target.data != nullptr) {
+        havePoint = true;
+        order.x = target.data->mCurTransform.pos_.x;
+        order.y = target.data->mCurTransform.pos_.y;
+        order.z = target.data->mCurTransform.pos_.z;
+        extent = TargetExtentOf(target.blueprint, target.isUnit);
       }
-      if (order.move) {
-        order.x = data.mTarget.mPos.x;
-        order.y = data.mTarget.mPos.y;
-        order.z = data.mTarget.mPos.z;
+    }
+    order.move = (moves || patrol) && ground;
+    order.guess = patrol;
+    order.engages =
+      type == EUnitCommandType::UNITCOMMAND_AggressiveMove || type == EUnitCommandType::UNITCOMMAND_FormAggressiveMove;
+    order.inFormation = type == EUnitCommandType::UNITCOMMAND_FormMove ||
+      type == EUnitCommandType::UNITCOMMAND_FormAggressiveMove || type == EUnitCommandType::UNITCOMMAND_FormPatrol;
+    order.queued = !clear;
+    order.stop = clear && type == EUnitCommandType::UNITCOMMAND_Stop;
+    order.approach = !order.move && havePoint && IsApproachOrder(type);
+    order.other = clear && !order.move && !order.stop && !order.approach;
+    if (order.move || order.stop || order.approach || order.other) {
+      for (const moho::EntId entity : entities) {
+        const auto id = static_cast<std::uint32_t>(entity);
+        if (!clear) {
+          // Added to the queue: the next thing to do only for a unit with nothing queued, as the views last had it.
+          const auto held = mOwnDelivered->unitData.find(id);
+          if (held == mOwnDelivered->unitData.end() || !held->second.mCommands.empty()) {
+            continue;
+          }
+        }
+        order.ids.push_back(id);
+        if (order.approach) {
+          CSyncRebuilder::SHeldView unit;
+          const bool found = mViews && mViews->Rebuilder().FindHeld(id, false, unit);
+          order.reach.push_back(PredictReachOf(found ? unit.blueprint : nullptr, found && unit.isUnit, type, extent));
+        }
       }
-      order.expectedBeat = (mLastBeat < 0 ? 0 : mLastBeat) + PredictLead();
-      mNextCommand = std::move(order);
+      if (!order.ids.empty()) {
+        order.expectedBeat = (mLastBeat < 0 ? 0 : mLastBeat) + PredictLead();
+        mNextCommand = std::move(order);
+      }
     }
     mMarshaller.IssueCommand(entities, data, clear);
     mNextCommand.reset();
