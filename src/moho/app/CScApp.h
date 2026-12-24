@@ -81,7 +81,8 @@ namespace moho
 
   /**
    * @brief Makes the options' lists of displays and resolutions anew when a display came, went or has another size or
-   * rate since the last call, so the mode in use is always there to choose. Costs one comparison when nothing changed.
+   * rate since the last call, so the mode in use is always there to choose. Costs a few comparisons when nothing
+   * changed.
    */
   void APP_FollowDisplays();
 

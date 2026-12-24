@@ -614,6 +614,12 @@ namespace moho
     sTakesUpFullscreen = false;
   }
 
+  namespace
+  {
+    // APP_FollowDisplays looks the window's display up again: Display was chosen anew.
+    bool sDisplayChosenAnew = true;
+  } // namespace
+
   /**
    * Added in our engine implementation (issue #566): `SC_Display <n>`, what the Display option sets: the display,
    * numbered from 1 (0: the one the window is on), the game goes full screen on.
@@ -628,6 +634,7 @@ namespace moho
       return;
     }
     APP_SetChosenDisplay(std::max(0, std::atoi(valueToken->c_str())));
+    sDisplayChosenAnew = true;
     SetupPrimaryAdapterSettings();
     if (sWaitingMode.Waits()) {
       sWaitingMode.MoveDisplayLater(); // the space may be opening on another one
@@ -748,11 +755,24 @@ namespace moho
     if (state == nullptr) {
       return;
     }
+    // Each frame comes here, so the display of the window is looked up only after an event that can change the answer.
+    static unsigned sDisplaysSeen = 0u;
+    static unsigned sWindowsSeen = 0u;
+    static const void* sStateSeen = nullptr;
+    const unsigned displays = platform::window::DisplaysVersion();
+    const unsigned windows = platform::window::WindowDisplaysVersion();
+    if (!sDisplayChosenAnew && displays == sDisplaysSeen && windows == sWindowsSeen && state == sStateSeen) {
+      return;
+    }
+    sDisplayChosenAnew = false;
+    sDisplaysSeen = displays;
+    sWindowsSeen = windows;
+    sStateSeen = state;
     // With Display on Automatic the list is that of the display the window is on, so a move to another one counts too.
     const int followed = sMainWindow != nullptr && APP_ChosenDisplay() == 0
       ? platform::window::DisplayOfWindow(static_cast<ShellTopLevelWindow*>(sMainWindow)->GetPlatformWindow())
       : 0;
-    if (!sDue.Take(platform::window::DisplaysVersion(), followed, state)) {
+    if (!sDue.Take(displays, followed, state)) {
       return;
     }
     scfa::Logf("display: the displays or their modes changed");

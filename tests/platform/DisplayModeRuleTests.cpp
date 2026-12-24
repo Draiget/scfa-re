@@ -246,7 +246,19 @@ namespace
     const std::string follow =
       RegionOf("moho/app/ResolutionCommands.cpp", "voidAPP_FollowDisplays()", "voidAPP_WaitForFullscreenStart(");
     ASSERT_FALSE(follow.empty()) << "APP_FollowDisplays was not found in moho/app/ResolutionCommands.cpp";
-    EXPECT_NE(follow.find("sDue.Take(platform::window::DisplaysVersion(),followed,state)"), std::string::npos);
+    EXPECT_NE(follow.find("sDue.Take(displays,followed,state)"), std::string::npos);
+    // The look at the window's display costs a list of all displays, so it stands behind the counters of the events,
+    // and the main loop calls it.
+    const std::size_t seen = follow.find("!sDisplayChosenAnew&&displays==sDisplaysSeen&&windows==sWindowsSeen");
+    ASSERT_NE(seen, std::string::npos);
+    EXPECT_LT(seen, follow.find("DisplayOfWindow("));
+    const std::string chosen = RegionOf("moho/app/ResolutionCommands.cpp", "voidSC_Display(", "boolAPP_BindDevice(");
+    EXPECT_NE(chosen.find("sDisplayChosenAnew=true;"), std::string::npos);
+    const std::string events =
+      RegionOf("platform/sdl/WindowSdl.cpp", "caseSDL_EVENT_WINDOW_DISPLAY_CHANGED:", "caseSDL_EVENT_DISPLAY_ADDED:");
+    EXPECT_NE(events.find("++gWindowDisplaysVersion;"), std::string::npos);
+    EXPECT_FALSE(RegionOf("moho/app/WinApp.cpp", "moho::APP_FollowDisplays();", "}").empty())
+      << "the main loop no longer follows the displays";
     EXPECT_NE(follow.find("DisplayOfWindow("), std::string::npos);
     EXPECT_NE(follow.find("APP_ChosenDisplay()==0"), std::string::npos);
     EXPECT_NE(follow.find("SetupPrimaryAdapterSettings();"), std::string::npos);

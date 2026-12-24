@@ -33,7 +33,8 @@
 namespace
 {
   bool gInitialized = false;
-  unsigned gDisplaysVersion = 0u; // DisplaysVersion
+  unsigned gDisplaysVersion = 0u;       // DisplaysVersion
+  unsigned gWindowDisplaysVersion = 0u; // WindowDisplaysVersion
   // The windows made here, the first being the main one.
   std::vector<SDL_Window*> gWindows;
   // Events PollEvent returns before SDL's: typed text, one character each, and what the system
@@ -414,6 +415,9 @@ namespace
       out.type = EventType::MouseLeave;
       out.window = SDL_GetWindowFromID(source.window.windowID);
       return true;
+    case SDL_EVENT_WINDOW_DISPLAY_CHANGED:
+      ++gWindowDisplaysVersion;
+      return false;
     case SDL_EVENT_DISPLAY_ADDED:
     case SDL_EVENT_DISPLAY_REMOVED:
     case SDL_EVENT_DISPLAY_MOVED:
@@ -1777,6 +1781,11 @@ namespace platform::window
   unsigned DisplaysVersion()
   {
     return gDisplaysVersion;
+  }
+
+  unsigned WindowDisplaysVersion()
+  {
+    return gWindowDisplaysVersion;
   }
 
   int ResolveDisplay(
