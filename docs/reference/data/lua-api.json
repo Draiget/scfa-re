@@ -5347,6 +5347,20 @@
   {
    "state": "sim",
    "class": null,
+   "name": "ResetEnvironment",
+   "help": "ResetEnvironment() - takes back everything SetEnvironment asked on this side.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [],
+   "signature": "help",
+   "text": "Takes back everything the sim's scripts asked with `SetEnvironment`: the map's environment file and the defaults show again.",
+   "warning": "Visual only, and not stored in a saved game: a script that needs it after loading asks again. In a game hosted on a dedicated server the sim's scripts run on the server and the call does not reach the players; the map's environment file does.",
+   "file": "src/moho/render/environment/EnvironmentLua.cpp"
+  },
+  {
+   "state": "sim",
+   "class": null,
    "name": "SelectedUnit",
    "help": "unit = SelectedUnit() -- Returns the currently selected unit. For use at the lua console, so you can call Lua methods on a unit.",
    "origin": "game",
@@ -5689,6 +5703,27 @@
    "returns": [],
    "signature": "faf",
    "file": "src/moho/sim/SimLuaSetters.cpp"
+  },
+  {
+   "state": "sim",
+   "class": null,
+   "name": "SetEnvironment",
+   "help": "SetEnvironment(table) - asks for a time of day, weather, fog and exposure, laid over what was asked before: { time = { cycle, hour, dayMinutes, dayShare, nightLight, nightColor, duskColor }, weather = { kind, amount, ramp, programme, loopMinutes }, fog = { density, height, color, dawn, haze }, exposure = { bias, key } }. Visual only; the player's options decide what of it shows.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "environment",
+     "type": "table",
+     "text": "an environment table; every section and field is optional: `time = { cycle, hour, dayMinutes, dayShare, nightLight, nightColor, duskColor }`, `weather = { kind, amount, ramp, programme, loopMinutes }`, `fog = { density, height, color, dawn, haze }`, `exposure = { bias, key }`. The fields are described in [Map environment](../../MAP_ENVIRONMENT.md)"
+    }
+   ],
+   "returns": [],
+   "signature": "notes",
+   "text": "Asks for a time of day, weather, fog and exposure for every player, laid over what the map's environment file says and over what the sim's scripts asked before, so a call can change one thing and leave the rest. The player's options decide what of it shows. A value the engine cannot use is named in the log and the rest of the table is used.",
+   "example": "-- Night falls when the mission's second part begins.\nSetEnvironment({ time = { cycle = false, hour = 23 }, weather = { kind = 'storm' } })",
+   "warning": "Visual only, and not stored in a saved game: a script that needs it after loading asks again. In a game hosted on a dedicated server the sim's scripts run on the server and the call does not reach the players; the map's environment file does.",
+   "file": "src/moho/render/environment/EnvironmentLua.cpp"
   },
   {
    "state": "sim",
@@ -18599,6 +18634,26 @@
   {
    "state": "user",
    "class": null,
+   "name": "GetEnvironment",
+   "help": "table GetEnvironment() - the hour, daylight, weather, fog and exposure being drawn now, whether the map has an environment file, and what the map and the scripts ask (asked).",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "name": "environment",
+     "type": "table",
+     "text": "`hour` (the hour of the day, 12 while no day runs), `timeRuns`, `daylight` (1 in full day, 0 in full night), `night`, `weather` (`'clear'`, `'rain'`, `'snow'` or `'storm'`, after the player's option), `weatherAmount`, `fogDensity`, `haze`, `exposureGain`, `exposureKey`, `mapFile` (the map has an environment file) and `asked` (what the map and the scripts ask together, as an environment table)"
+    }
+   ],
+   "signature": "notes",
+   "text": "Describes what is drawn now: the hour, the light, the weather, and the factors on the player's fog, haze and exposure.",
+   "example": "local now = GetEnvironment()\nif now.night and now.weather == 'storm' then\n    LOG('a stormy night, hour ' .. now.hour)\nend",
+   "file": "src/moho/render/environment/EnvironmentUserLua.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "GetFireState",
    "help": "Get the right fire state for the units passed in",
    "origin": "game",
@@ -21361,6 +21416,19 @@
   {
    "state": "user",
    "class": null,
+   "name": "ResetEnvironment",
+   "help": "ResetEnvironment() - takes back everything SetEnvironment asked on this side.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [],
+   "signature": "help",
+   "text": "Takes back everything the interface's scripts asked with `SetEnvironment`.",
+   "file": "src/moho/render/environment/EnvironmentUserLua.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "RestartSession",
    "help": "RestartSession() - Restart the current mission/skirmish/etc",
    "origin": "game",
@@ -23052,6 +23120,26 @@
    "returns": [],
    "signature": "faf",
    "file": "src/moho/sim/UserCommandLuaFunctions.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "SetEnvironment",
+   "help": "SetEnvironment(table) - asks for a time of day, weather, fog and exposure, laid over what was asked before: { time = { cycle, hour, dayMinutes, dayShare, nightLight, nightColor, duskColor }, weather = { kind, amount, ramp, programme, loopMinutes }, fog = { density, height, color, dawn, haze }, exposure = { bias, key } }. Visual only; the player's options decide what of it shows.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "environment",
+     "type": "table",
+     "text": "an environment table; every section and field is optional: `time = { cycle, hour, dayMinutes, dayShare, nightLight, nightColor, duskColor }`, `weather = { kind, amount, ramp, programme, loopMinutes }`, `fog = { density, height, color, dawn, haze }`, `exposure = { bias, key }`. The fields are described in [Map environment](../../MAP_ENVIRONMENT.md)"
+    }
+   ],
+   "returns": [],
+   "signature": "notes",
+   "text": "Asks for a time of day, weather, fog and exposure for this player only, laid over the map's environment file, the sim's calls and what the interface's scripts asked before.",
+   "example": "-- A photo mode: hold the light at sunset and clear the sky.\nSetEnvironment({ time = { cycle = false, hour = 19 }, weather = { kind = 'clear' } })",
+   "file": "src/moho/render/environment/EnvironmentUserLua.cpp"
   },
   {
    "state": "user",

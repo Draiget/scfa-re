@@ -93,8 +93,8 @@ end
 local scfaVideoGroups = {
     { name = 'detail', keys = { 'fidelity', 'texture_level', 'texture_anisotropy', 'ground_relief', 'level_of_detail',
         'splat_budget_tier' } },
-    { name = 'lighting', keys = { 'modern_lighting', 'hdr', 'hdr_auto_exposure', 'hdr_exposure_level', 'ambient_occlusion',
-        'ray_traced_ao_optin', 'ray_bounce_optin', 'atmosphere' } },
+    { name = 'lighting', keys = { 'modern_lighting', 'hdr', 'hdr_auto_exposure', 'hdr_exposure_level', 'hdr_contrast',
+        'ambient_occlusion', 'ray_traced_ao_optin', 'ray_bounce_optin', 'atmosphere' } },
     { name = 'glow', keys = { 'hdr_bloom', 'bloom_render', 'bloom_intensity', 'bloom_wide_level', 'grade_on' } },
     { name = 'effects', keys = { 'dynamic_lights_optin', 'dynlights_quality', 'particle_quality', 'soft_particles',
         'splat_stack', 'wreck_glow', 'hit_marks', 'shield_ripples', 'hidden_units' } },
@@ -102,7 +102,8 @@ local scfaVideoGroups = {
         'shadow_cascades', 'hill_shadows', 'cloud_shadows' } },
     { name = 'water', keys = { 'water_quality', 'water_reflections', 'ray_water_optin', 'water_detail',
         'water_caustics', 'water_sim', 'water_sim_foam', 'water_sim_wakes' } },
-    { name = 'world', keys = { 'render_skydome', 'sky_sim', 'world_border', 'grass_tufts', 'weather' } },
+    { name = 'world', keys = { 'render_skydome', 'sky_sim', 'world_border', 'grass_tufts', 'weather',
+        'day_night' } },
     { name = 'image', keys = { 'antialiasing', 'fxaa_on', 'taa', 'sharpen_level', 'render_scale_fast' } },
 }
 local scfaGroupTitles = {

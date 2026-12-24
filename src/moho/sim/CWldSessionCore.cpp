@@ -11,6 +11,7 @@
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/STIMap.h"
 #include "moho/render/DynamicLights.h"
+#include "moho/render/environment/Environment.h"
 #include "moho/render/lights/LightFeeds.h"
 #include "moho/render/WRenViewport.h"
 #include "moho/sim/PlannedFactoryProxy.h"
@@ -363,6 +364,10 @@ namespace moho
     // point at this session.
     UserUnit::ClearAllTransportPreOrderState();
     ReleasePreOrderGraph();
+
+    // Added in our engine implementation (docs/modding/MAP_ENVIRONMENT.md): what this game's scripts asked of the
+    // environment goes with it.
+    Environment::Get().EndSession(this);
 
     // Viewport-owned border meshes borrow the session's blueprints and must be
     // retired before any session owners.
@@ -1459,6 +1464,8 @@ namespace moho
       mState
     );
     SetSelection(WeakSet<UserEntity>());
+    // Added in our engine implementation (docs/modding/MAP_ENVIRONMENT.md): the new sim's scripts ask afresh.
+    Environment::Get().SimReplaced();
     // Added in our engine implementation (`ui_FactoryPreOrders`): every entity goes below, planned
     // factories' units with them.
     PlannedFactoryManager::Get().ForgetAll();
@@ -1641,6 +1648,11 @@ namespace moho
       // beat. While it is on, the screen-space effect lights above neither collect nor draw (DynamicLights::IsActive),
       // so the two never run together.
       lights::FeedParticleBuffer(*static_cast<const SParticleBuffer*>(beat.mParticleBuffer.get()), beat.mCurTick);
+      // The map environment (docs/modding/MAP_ENVIRONMENT.md), render only: what the sim's scripts ask as of this beat.
+      const auto& effects = *static_cast<const SParticleBuffer*>(beat.mParticleBuffer.get());
+      for (const SWorldEnvironment& asked : effects.mEnvironment) {
+        Environment::Get().TakeSimSpec(asked.spec, asked.serial);
+      }
     }
 
     auto* const decalManager = static_cast<CDecalManager*>(terrainRes->GetDecalManager());

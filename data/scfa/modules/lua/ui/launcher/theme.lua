@@ -1296,7 +1296,9 @@ end
 function TextField(parent, width, hint, iconName, maxChars)
     local field = Panel(parent, Colors.field, Colors.line, 'field')
     LayoutHelpers.SetDimensions(field, width, 34)
-    LayoutHelpers.AtLeftTopIn(field, parent, 0, 0) -- the caller places it; the edit needs some place until then
+    -- a place of its own while the edit is set up, which reads the edit's width: the parent may have no place yet
+    field.Left:Set(0)
+    field.Top:Set(0)
     local start = 10
     if iconName then
         local icon = Icon(field, iconName, 16, Colors.subtle)
@@ -1343,6 +1345,7 @@ function TextField(parent, width, hint, iconName, maxChars)
     end)
     area.Depth:Set(function() return field.Depth() + 1 end)
     edit.Depth:Set(function() return field.Depth() + 5 end)
+    LayoutHelpers.AtLeftTopIn(field, parent, 0, 0) -- until the caller places it
     return field
 end
 

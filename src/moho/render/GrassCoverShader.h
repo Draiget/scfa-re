@@ -57,6 +57,7 @@ cbuffer GrassConstants : register(b0)
     float4 Shade;      // what the sun's shadow leaves of open ground's light, per colour; 1 when SunOnGround is there
     float4 Stony[3];   // how thick stones lie on each layer (as Layers: 0 none, 2 the most), 4 more on sand, by the
                        // layer's name and its texture's own colour; Stony[2].yzw: the sand layers' colour, brightest 1
+    float4 Hour;       // level ground's light at this hour of the day against the map's own, per colour (1 by day)
 };
 
 struct GrassTuft
@@ -541,7 +542,7 @@ void GrassCullCS(uint3 id : SV_DispatchThreadID)
     const float decal = here.decal;
     // what grows where is told by the ground's colour without the clouds' shadows, or it would change as they pass
     const float3 lit = here.colour;
-    const float3 colour = lit / (1.0 - min(GrassSunAt(at).x, 0.9));
+    const float3 colour = lit / ((1.0 - min(GrassSunAt(at).x, 0.9)) * max(Hour.rgb, 0.02));
     if (decal > 0.85) {
         return;
     }
@@ -939,7 +940,8 @@ void GrassCarpetCS(uint3 id : SV_DispatchThreadID)
         return;
     }
     const float decal = Rings.z > 0.5 ? GrassDecalAt(pixel) : 0.0;
-    const float3 colour = SceneColour.Load(int3(pixel, 0)).rgb / (1.0 - min(GrassSunAt(pixel).x, 0.9));
+    const float3 colour =
+        SceneColour.Load(int3(pixel, 0)).rgb / ((1.0 - min(GrassSunAt(pixel).x, 0.9)) * max(Hour.rgb, 0.02));
     const float grassy = (Strata.x > 0.5 ? GrassMaterial(xz, colour) : GrassLikeness(colour)) * steep * (1.0 - decal);
     if (grassy <= 0.01) {
         return;

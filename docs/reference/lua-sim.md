@@ -2,7 +2,7 @@
 
 # Lua functions: simulation
 
-Simulation: the game's rules: units, armies, AI. Mods that change gameplay call these. 707 functions, 9 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
+Simulation: the game's rules: units, armies, AI. Mods that change gameplay call these. 709 functions, 11 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
 
 ## Global functions
 
@@ -159,6 +159,7 @@ Simulation: the game's rules: units, armies, AI. Mods that change gameplay call 
 | `Random` | Arguments: `min: number`, `max: number` · Returns: `number` |  |
 | `RemoveBuildRestriction` | Remove a category from the restricted list<br><sub>Arguments: `army: Army`, `category: EntityCategory`</sub> |  |
 | `RemoveEconomyEvent` | Arguments: `unit: Unit`, `event: EconomyEvent` |  |
+| [`ResetEnvironment`](lua/globals-simulation.md#resetenvironment) | Takes back everything SetEnvironment asked on this side. | next release |
 | `SelectedUnit` | Returns the currently selected unit. For use at the lua console, so you can call Lua methods on a unit.<br><sub>Returns: `Unit`</sub> |  |
 | `SessionIsReplay` | Return true iff the active session is a replay session.<br><sub>Returns: `boolean`</sub> |  |
 | `SetAlliance` | SetAlliance(army1,army2,&lt;Neutral\|Enemy\|Ally&gt;<br><sub>Arguments: `army1: Army`, `army2: Army`, `alliance: AllianceType`</sub> |  |
@@ -176,6 +177,7 @@ Simulation: the game's rules: units, armies, AI. Mods that change gameplay call 
 | `SetArmyStatsSyncArmy` | Set the army index for which to sync army stats (-1 for none)<br><sub>Arguments: `army: Army`</sub> |  |
 | `SetArmyUnitCap` | Army, unitCap<br><sub>Arguments: `army: Army`, `unitCap: number`</sub> |  |
 | `SetCommandSource` | (targetArmyIndex, sourceHumanIndex, Set or Unset)<br><sub>Arguments: `targetArmyIndex: number`, `sourceHumanIndex: number`, `enable: boolean`</sub> |  |
+| [`SetEnvironment`](lua/globals-simulation.md#setenvironment) | Asks for a time of day, weather, fog and exposure, laid over what was asked before: { time = { cycle, hour, dayMinutes, dayShare, nightLight, nightColor, duskColor }, weather = { kind, amount, ramp, programme, loopMinutes }, fog = { density, height, color, dawn, haze }, exposure = { bias, key } }. Visual only; the player's options decide what of it shows.<br><sub>Arguments: `environment: table`</sub> | next release |
 | `SetFocusArmy` | Arguments: `armyIndex: number` |  |
 | `SetIgnoreArmyUnitCap` | Army, flag<br><sub>Arguments: `army: Army`, `ignore: boolean`</sub> |  |
 | `SetIgnorePlayableRect` | Army, flag<br><sub>Arguments: `army: Army`, `ignore: boolean`</sub> |  |

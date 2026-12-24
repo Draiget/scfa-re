@@ -1184,6 +1184,23 @@ function LobbyView:BuildMap(parent)
             local first = self.spawnChips.items[1]
             return first.Top() + math.floor((first.Height() - self.spawnLabel.Height()) / 2)
         end)
+        if not stacked then
+            -- The chips grow up from Change map, on more rows the narrower the card is: the description keeps to the
+            -- lines that end above them. A guest has neither, and its description goes down to the picture's end.
+            self.descriptionRoom = function()
+                local limit = frame.Bottom()
+                if api.IsHost() then
+                    limit = math.min(self.spawnChips.Top(), self.spawnLabel.Top()) - Scale(8)
+                end
+                local count = 0
+                for i, line in self.mapDescription do
+                    if line.Bottom() <= limit then
+                        count = i
+                    end
+                end
+                return count
+            end
+        end
     end
     local last = stacked and self.changeMap or frame
     card.Height:Set(function() return last.Bottom() - card.Top() + Scale(inset) end)
@@ -1285,11 +1302,6 @@ function LobbyView:RefreshMap()
             Theme.SetText(self.mapSizeText, string.format('%d x %d km', width, height))
             Theme.SetText(self.mapPlayers, string.format('%d start positions', table.getn(armies)))
             Theme.SetText(self.mapVersion, self.scenario.map_version and ('Map version ' .. self.scenario.map_version) or '')
-            local lines = DescriptionLines(LOC(self.scenario.description or ''), self.descriptionChars,
-                table.getn(self.mapDescription))
-            for i, cell in self.mapDescription do
-                Theme.SetText(cell, lines[i] or '')
-            end
         else
             Theme.SetText(self.mapName, 'Map not on this computer')
             Theme.SetText(self.mapSizeText, file)
@@ -1299,6 +1311,20 @@ function LobbyView:RefreshMap()
                 Theme.SetText(cell, '')
             end
         end
+    end
+    if self.scenario then
+        -- cut again when the room for it changes (the chips' rows follow the card's width)
+        local room = self.descriptionRoom and self.descriptionRoom() or table.getn(self.mapDescription)
+        if self.describedMap ~= self.scenario or self.describedRoom ~= room then
+            self.describedMap = self.scenario
+            self.describedRoom = room
+            local lines = DescriptionLines(LOC(self.scenario.description or ''), self.descriptionChars, room)
+            for i, cell in self.mapDescription do
+                Theme.SetText(cell, lines[i] or '')
+            end
+        end
+    else
+        self.describedMap = nil
     end
     -- A map hidden under the mouse sends no exit: its row isn't left lit.
     if self.mapHoverSlot and self.preview:IsHidden() then
@@ -1320,7 +1346,12 @@ function LobbyView:RefreshMap()
     self.changeMap:SetEnabled(host and Enabled(api.GUI().gameoptionsButton))
     if self.spawnChips then
         Theme.SetVisible(self.spawnChips, host)
-        Theme.SetVisible(self.spawnLabel, host)
+        -- On the shortest card the version, then the chips' label, give way to the lines and chips around them.
+        local tight = host and not self.columns
+        local versionFits = not tight or self.mapVersion.Bottom() + Scale(4) <= self.spawnChips.Top()
+        Theme.SetVisible(self.mapVersion, versionFits)
+        local last = versionFits and self.mapVersion:GetText() ~= '' and self.mapVersion or self.mapPlayers
+        Theme.SetVisible(self.spawnLabel, host and (not tight or last.Bottom() <= self.spawnLabel.Top()))
         local spawn = api.GameInfo().GameOptions.TeamSpawn
         if self.spawnChips.chosen ~= spawn then
             self.spawnChips:Set(spawn)
@@ -2551,13 +2582,9 @@ function LobbyView:Build()
         observersCaption = Theme.Caption(mods, 'Observers', C.accent)
         LayoutHelpers.AtLeftTopIn(observersCaption, mods, 14, 12)
         self.observerText = Theme.Cell(mods, 12, C.text)
-        self.observerText.Left:Set(function() return mods.Left() + Scale(14) end)
         self.observerText.Right:Set(function() return mods.Right() - Scale(14) end)
-        self.observerText.Top:Set(function() return observersCaption.Bottom() + Scale(8) end)
         modsCaption.Left:Set(function() return mods.Left() + Scale(14) end)
-        if withOthers then
-            modsCaption.Top:Set(function() return view.observerText.Bottom() + Scale(22) end)
-        else
+        if not withOthers then
             -- a skirmish has nobody watching: the mods at the top
             Theme.SetVisible(observersCaption, false)
             Theme.SetVisible(self.observerText, false)
@@ -2589,17 +2616,73 @@ function LobbyView:Build()
     -- The sim mods' names, and the restrictions' count: one line in a low window, two lines in a roomy one.
     self.restrictText = Theme.Text(mods, '', 11, C.muted)
     self.modsText = Theme.Cell(mods, 12, C.text)
-    self.modsText.Left:Set(function() return mods.Left() + Scale(14) end)
     if low then
+        self.modsText.Left:Set(function() return mods.Left() + Scale(14) end)
         self.restrictText.Right:Set(function() return mods.Right() - Scale(14) end)
         LayoutHelpers.AtTopIn(self.restrictText, mods, modsHeight - 24)
         self.modsText.Right:Set(function() return view.restrictText.Left() - Scale(16) end)
         LayoutHelpers.AtTopIn(self.modsText, mods, modsHeight - 26)
     else
+        -- The band this panel stands in is short with many seats or a large interface scale, and its lines must keep
+        -- clear of the two buttons at its foot. 0: the mockup's spacing. 1: closer lines, the restrictions' count
+        -- beside the Mods heading. 2: each heading beside its text and no count. 3: the mods' line alone. 4: the
+        -- buttons alone. Refresh hides what a step leaves out.
+        local function Squeeze()
+            local room = view.modsButton.Top() - mods.Top() - Scale(8)
+            local lines = modsCaption.Height() + view.modsText.Height()
+            local roomy, close = 12 + 8 + 10, 12 + 6
+            if withOthers then
+                lines = lines + observersCaption.Height() + view.observerText.Height()
+                roomy, close = roomy + 8 + 22, close + 6 + 12
+            end
+            if room >= lines + view.restrictText.Height() + Scale(roomy) then
+                return 0
+            end
+            local beside = modsCaption.Width() + view.restrictText.Width() + Scale(14 + 12 + 14)
+            if room >= lines + Scale(close) and mods.Width() >= beside then
+                return 1
+            end
+            if withOthers and room >= view.observerText.Height() + view.modsText.Height() + Scale(18) then
+                return 2
+            end
+            return room >= view.modsText.Height() + Scale(10) and (withOthers and 3 or 2) or 4
+        end
+        self.modsSqueeze = Squeeze
+        self.modsLines = { observersCaption, self.observerText, modsCaption, self.modsText }
+        local kSectionGap = { [0] = 22, [1] = 12, [2] = 10 }
+        local function Beside(caption, text)
+            text.Left:Set(function()
+                return Squeeze() >= 2 and caption.Right() + Scale(10) or mods.Left() + Scale(14)
+            end)
+            text.Top:Set(function()
+                local squeeze = Squeeze()
+                if squeeze >= 2 then
+                    return caption.Top() - Scale(2)
+                end
+                return caption.Bottom() + Scale(squeeze == 1 and 6 or 8)
+            end)
+        end
+        Beside(observersCaption, self.observerText)
+        if withOthers then
+            modsCaption.Top:Set(function()
+                local gap = kSectionGap[Squeeze()]
+                return gap and view.observerText.Bottom() + Scale(gap) or mods.Top() + Scale(12)
+            end)
+        end
+        Beside(modsCaption, self.modsText)
         self.modsText.Right:Set(function() return mods.Right() - Scale(14) end)
-        self.modsText.Top:Set(function() return modsCaption.Bottom() + Scale(8) end)
-        self.restrictText.Left:Set(function() return mods.Left() + Scale(14) end)
-        self.restrictText.Top:Set(function() return view.modsText.Bottom() + Scale(10) end)
+        self.restrictText.Left:Set(function()
+            if Squeeze() == 0 then
+                return mods.Left() + Scale(14)
+            end
+            return mods.Right() - Scale(14) - view.restrictText.Width()
+        end)
+        self.restrictText.Top:Set(function()
+            if Squeeze() == 0 then
+                return view.modsText.Bottom() + Scale(10)
+            end
+            return modsCaption.Top() - Scale(1)
+        end)
     end
 
     -- Options: a heading with "only changed" (on by default, scfa_lobby_only_changed) and FAF's full dialog.
@@ -3118,6 +3201,14 @@ function LobbyView:Refresh()
         local restricted = info.GameOptions.RestrictedCategories and table.getn(info.GameOptions.RestrictedCategories) or 0
         Theme.SetText(self.restrictText, restricted > 0 and (restricted == 1 and '1 unit restriction' or
             (restricted .. ' unit restrictions')) or 'No unit restrictions')
+        if self.modsSqueeze then
+            local squeeze = self.modsSqueeze()
+            local watched = squeeze < 3 and not api.IsSinglePlayer()
+            Theme.SetVisible(self.restrictText, squeeze < 2)
+            for i, line in self.modsLines do
+                Theme.SetVisible(line, i > 2 and squeeze < 4 or i <= 2 and watched)
+            end
+        end
         local fafGui = api.GUI()
         -- FAF's options button (the host's map dialog, a client's mod manager) says when these may open; a client's
         -- restrictions follow FAF's read-only Unit Manager button, which skirmish doesn't have.

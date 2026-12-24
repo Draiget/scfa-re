@@ -12,5 +12,6 @@ namespace moho
     , mTrails()
     , mBeams()
     , mLights()
+    , mEnvironment()
   {}
 } // namespace moho
