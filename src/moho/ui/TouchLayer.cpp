@@ -91,6 +91,9 @@ namespace
   constexpr double kCrowdMm = kNearMm;
   /// Griff Enhanced: how wide a lasso is at least; a narrower loop of the finger is a box's drag.
   constexpr double kLassoMm = 6;
+  /// How near the view's edge a finger that draws a box or takes a waypoint along moves the map on: its half, from
+  /// which on it goes at full speed, is where a fingertip is as it touches the edge.
+  constexpr double kEdgeMm = 6;
 
   /// Whether the scheme is Griff, with or without what is being tried out in it.
   [[nodiscard]] constexpr bool IsGriff(
@@ -892,6 +895,7 @@ namespace
         sizes.dragsWaypoints = true;
         sizes.drawsFromGroups = true;
         sizes.crowdReach = static_cast<float>(kCrowdMm * pixels);
+        sizes.edge = static_cast<float>(kEdgeMm * pixels);
       }
       moho::griff::input::SetGriff(true, sizes);
     }

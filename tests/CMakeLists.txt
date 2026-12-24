@@ -324,7 +324,7 @@ add_executable(scfa_touch_tests EXCLUDE_FROM_ALL
   touch/TouchInputTests.cpp touch/TouchStrokeTests.cpp touch/TouchRailTests.cpp touch/TouchDraftTests.cpp
   touch/TouchUndoTests.cpp touch/TouchGriffHandleTests.cpp touch/TouchCoversTests.cpp touch/TouchPageInputTests.cpp
   touch/TapTargetTests.cpp touch/ListDragTests.cpp touch/GriffDraftTests.cpp touch/GriffUndoTests.cpp
-  touch/GriffLassoTests.cpp
+  touch/GriffLassoTests.cpp touch/GriffEdgeTests.cpp
   touch/GriffGroupsTests.cpp touch/GriffPlaceTests.cpp touch/GriffTapTests.cpp touch/GriffCameraTests.cpp
   touch/GriffCrowdTests.cpp touch/GriffSkirtsTests.cpp touch/GriffCameraClearTests.cpp touch/HostQueueTests.cpp
   touch/ScreenSizeTests.cpp touch/HeldTipTests.cpp
