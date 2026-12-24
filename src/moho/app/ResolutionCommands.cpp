@@ -253,6 +253,7 @@ namespace moho
             preferences->GetInteger(fa::string(kSupComFrameHeightPreferenceKey), defaultHeight)
           );
         }
+        APP_CheckProfileWindowSize(&savedWidth, &savedHeight);
         head.mWidth = static_cast<std::uint32_t>(savedWidth);
         head.mHeight = static_cast<std::uint32_t>(savedHeight);
         head.framesPerSecond = 0;
