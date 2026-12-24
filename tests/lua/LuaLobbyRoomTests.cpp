@@ -24,6 +24,7 @@ namespace
       Run(
         R"(
         function LOG() end
+        window, touch = { 1920, 1080 }, false
         -- FAF's WrapText: words on lines as wide as width(line) allows.
         function WrapText(text, width, advance)
           local lines, line = {}, ''
@@ -42,7 +43,14 @@ namespace
           if path == '/scfa/modules/lua/ui/launcher/theme.lua' then
             return { Colors = {}, Scale = function(n) return n end,
                      SetVisible = function(cell, visible) cell.visible = visible end,
+                     Low = function() return window[2] < 600 end, Touch = function() return touch end,
                      SetText = function(cell, text) cell.shown = text end, SetColor = function() end }
+          elseif path == '/scfa/modules/lua/ui/launcher/widgets.lua' then
+            return { FrameUnits = function() return window[1], window[2] end, OpenOver = function() return over end }
+          elseif path == '/scfa/modules/lua/ui/launcher/anim.lua' then
+            return { Quiet = function() quiet = true end }
+          elseif path == '/lua/user/prefs.lua' then
+            return { GetFromCurrentProfile = function() return false end }
           elseif path == '/lua/maui/text.lua' then
             return { WrapText = WrapText }
           end
@@ -315,6 +323,115 @@ namespace
       end
     )");
     EXPECT_EQ(Str("return State()"), "20:1:0:true,true,true,false");
+  }
+
+  // The rows' height and whether the panels take turns under tabs, for a window in units and its seats.
+  TEST_F(
+    LuaLobbyRoom,
+    ASmallWindowOrManySeatsPutThePanelsUnderTabsBesideThePlayers
+  )
+  {
+    Run("function Fit(w, h, seats) local row, tabs = RoomFor(w, h, seats) return row .. (tabs and ' tabs' or '') end");
+    EXPECT_EQ(Str("return Fit(1920, 1080, 8)"), "44");
+    EXPECT_EQ(Str("return Fit(1536, 864, 16)"), "26"); // 1920 x 1080 at 125 %: every seat and the panels
+    EXPECT_EQ(Str("return Fit(1280, 720, 8)"), "32");
+    EXPECT_EQ(Str("return Fit(1280, 720, 16)"), "26 tabs");
+    EXPECT_EQ(Str("return Fit(1033, 750, 16)"), "26 tabs");
+    EXPECT_EQ(Str("return Fit(1033, 1080, 4)"), "44 tabs"); // too narrow for the map's card beside the players
+    Run("touch = true");                                    // rows a finger hits
+    EXPECT_EQ(Str("return Fit(1536, 864, 16)"), "34 tabs");
+  }
+
+  TEST_F(
+    LuaLobbyRoom,
+    TheScreenIsLaidOutAgainOnceTheWindowKeepsANewSize
+  )
+  {
+    Run(R"(
+      local Room
+      for i = 1, 100 do
+        local name, value = debug.getupvalue(Create, i)
+        if name == 'LobbyView' then Room = value end
+      end
+      function IsDestroyed(control) return control.gone or false end
+      seats = 8
+      room = setmetatable({ api = { NumSlots = function() return seats end }, low = false, tight = false,
+                            builtFor = WindowKey() }, Room)
+      assert(not room:LayoutIsOld())
+      window = { 1033, 750 }
+      assert(not room:LayoutIsOld()) -- the player may still be dragging its edge
+      window = { 1033, 700 }
+      assert(not room:LayoutIsOld())
+      assert(room:LayoutIsOld())
+      -- a page open over the room keeps it until it closes
+      room.optionsPage = {}
+      assert(not room:LayoutIsOld())
+      room.optionsPage.gone = true
+      assert(room:LayoutIsOld())
+      -- so does a dialog or a list, also across the line to a low window
+      over = true
+      assert(not room:LayoutIsOld())
+      window = { 1033, 500 }
+      assert(not room:LayoutIsOld())
+      over = false
+      assert(room:LayoutIsOld())
+
+      -- the same window, a map with seats that need the other layout
+      window = { 1280, 720 }
+      room.builtFor, room.optionsPage = WindowKey(), nil
+      assert(not room:LayoutIsOld() and not room:LayoutIsOld())
+      seats = 16
+      assert(room:LayoutIsOld())
+      room.tight = true
+      assert(not room:LayoutIsOld())
+
+      -- a phone's keyboard makes its low window lower
+      window, touch, room.low, room.tight = { 900, 560 }, true, true, false
+      room.builtFor = WindowKey()
+      window = { 900, 420 }
+      assert(not room:LayoutIsOld() and not room:LayoutIsOld())
+      touch = false
+      assert(room:LayoutIsOld())
+    )");
+  }
+
+  TEST_F(
+    LuaLobbyRoom,
+    ARoomLaidOutAgainKeepsTheMessageBeingTypedAndWhatItAlreadyTold
+  )
+  {
+    Run(R"(
+      function IsDestroyed(control) return control.gone or false end
+      local function Control() return { Destroy = function(self) self.gone = true end } end
+      local focused
+      local LobbyView
+      for i = 1, 100 do
+        local name, value = debug.getupvalue(Create, i)
+        if name == 'LobbyView' then LobbyView = value end
+      end
+      function LobbyView:Build()
+        self.root, self.backButton = Control(), Control()
+        self.depth = self.depth or 40
+        self.chatField = { edit = {
+          text = '', GetText = function(edit) return edit.text end, SetText = function(edit, text) edit.text = text end,
+          AcquireFocus = function(edit) focused = edit end, GetCurrentFocusControl = function() return focused end } }
+      end
+      function LobbyView:SetClassic() end
+
+      local first = Create({})
+      assert(not quiet and not first.side and focused == nil)
+      first.side, first.unread, first.linkStates = 'map', 2, { ['7'] = 'relay' }
+      first.chat[1] = 'hello'
+      local second = Create({}, first)
+      assert(first.root.gone and quiet and second.depth == 40 and second.unread == 2 and second.side == 'map')
+      assert(second.linkStates['7'] == 'relay' and second.chat[1] == 'hello' and focused == nil)
+
+      -- a message half typed: its text and the keyboard stay, with the chat in front
+      second.chatField.edit.text = 'half a mess'
+      focused = second.chatField.edit
+      local third = Create({}, second)
+      assert(third.chatField.edit.text == 'half a mess' and focused == third.chatField.edit and third.side == 'chat')
+    )");
   }
 
   // A room of three seats, those with a player in `players`.

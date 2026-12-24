@@ -31,7 +31,9 @@
 #include "moho/command/SSTICommandIssueData.h"
 #include "moho/command/SSTITarget.h"
 #include "lua/LuaObject.h"
+#include "moho/sim/ReconBlip.h"
 #include "remote/AnimationTracks.h"
+#include "remote/FrameBuilder.h"
 #include "remote/FrameWindow.h"
 #include "remote/InboundIds.h"
 #include "remote/SeatRoster.h"
@@ -3888,4 +3890,101 @@ TEST(
   ASSERT_TRUE(ReadViewMessage(over, view));
   EXPECT_EQ(view.pausedBy, -1);
   EXPECT_EQ(view.ticked, 0);
+}
+
+TEST(
+  WireEntityFrame,
+  ApplyAlliedBlipOverridesHashAndRoundTrip
+)
+{
+  moho::SSTIEntityVariableData enemyBlock{};
+  enemyBlock.mIntelAttributes.vision = 0x80000018u;
+  enemyBlock.mIntelAttributes.radar = 0u;
+  enemyBlock.mIntelAttributes.omni = 0u;
+
+  SEntityRecord enemyRecord{};
+  enemyRecord.id = 0x30000042u;
+  enemyRecord.isUnit = true;
+  enemyRecord.appearance.intel = {0x80000018u, 0u, 0u, 0u, 0u, 0u, 0u, 0u};
+  enemyRecord.unit.scriptBits = 0x01u;
+
+  SUnitDetail enemyDetail{};
+  enemyDetail.reconFlags = 0x10;
+  enemyDetail.attributes.toggleCaps = 0x02u;
+  const std::uint64_t baseHash = HashBlipUpdate(enemyRecord, enemyDetail);
+
+  // std::nullopt leaves enemy blip fields and hash untouched.
+  scfa::remote::ApplyAlliedBlipEntityOverrides(enemyBlock, std::nullopt);
+  scfa::remote::ApplyAlliedBlipUnitOverrides(enemyRecord.unit, enemyDetail, std::nullopt);
+  EXPECT_EQ(enemyBlock.mIntelAttributes.vision, 0x80000018u);
+  EXPECT_EQ(enemyBlock.mIntelAttributes.radar, 0u);
+  EXPECT_EQ(enemyBlock.mIntelAttributes.omni, 0u);
+  EXPECT_EQ(enemyRecord.unit.scriptBits, 0x01u);
+  EXPECT_EQ(enemyDetail.attributes.toggleCaps, 0x02u);
+  EXPECT_EQ(HashBlipUpdate(enemyRecord, enemyDetail), baseHash);
+
+  moho::SAlliedBlipOverrides overrides{};
+  overrides.mIntelAttributes.vision = 0x8000001Au;
+  overrides.mIntelAttributes.waterVision = 0x80000010u;
+  overrides.mIntelAttributes.radar = 0x80000082u;
+  overrides.mIntelAttributes.sonar = 0x80000040u;
+  overrides.mIntelAttributes.omni = 0x800000C8u;
+  overrides.mIntelAttributes.radarStealth = 0x80000028u;
+  overrides.mIntelAttributes.sonarStealth = 0x80000020u;
+  overrides.mIntelAttributes.cloak = 0x80000014u;
+  overrides.mScriptbits = 0x08u;
+  overrides.mToggleCapsMask = 0x18u;
+
+  // Entity intel override applies all 8 fields and changes the blip hash.
+  moho::SSTIEntityVariableData alliedBlock = enemyBlock;
+  scfa::remote::ApplyAlliedBlipEntityOverrides(alliedBlock, overrides);
+  EXPECT_EQ(alliedBlock.mIntelAttributes.vision, overrides.mIntelAttributes.vision);
+  EXPECT_EQ(alliedBlock.mIntelAttributes.waterVision, overrides.mIntelAttributes.waterVision);
+  EXPECT_EQ(alliedBlock.mIntelAttributes.radar, overrides.mIntelAttributes.radar);
+  EXPECT_EQ(alliedBlock.mIntelAttributes.sonar, overrides.mIntelAttributes.sonar);
+  EXPECT_EQ(alliedBlock.mIntelAttributes.omni, overrides.mIntelAttributes.omni);
+  EXPECT_EQ(alliedBlock.mIntelAttributes.radarStealth, overrides.mIntelAttributes.radarStealth);
+  EXPECT_EQ(alliedBlock.mIntelAttributes.sonarStealth, overrides.mIntelAttributes.sonarStealth);
+  EXPECT_EQ(alliedBlock.mIntelAttributes.cloak, overrides.mIntelAttributes.cloak);
+
+  SEntityRecord intelOnly = enemyRecord;
+  intelOnly.appearance.intel = {
+    alliedBlock.mIntelAttributes.vision,
+    alliedBlock.mIntelAttributes.waterVision,
+    alliedBlock.mIntelAttributes.radar,
+    alliedBlock.mIntelAttributes.sonar,
+    alliedBlock.mIntelAttributes.omni,
+    alliedBlock.mIntelAttributes.radarStealth,
+    alliedBlock.mIntelAttributes.sonarStealth,
+    alliedBlock.mIntelAttributes.cloak
+  };
+  EXPECT_NE(HashBlipUpdate(intelOnly, enemyDetail), baseHash);
+
+  // Unit override updates scriptBits and toggleCaps and changes the blip hash for each.
+  SEntityRecord unitOnly = enemyRecord;
+  SUnitDetail detailOnly = enemyDetail;
+  scfa::remote::ApplyAlliedBlipUnitOverrides(unitOnly.unit, detailOnly, overrides);
+  EXPECT_EQ(unitOnly.unit.scriptBits, 0x08u);
+  EXPECT_EQ(detailOnly.attributes.toggleCaps, 0x18u);
+  EXPECT_NE(HashBlipUpdate(unitOnly, enemyDetail), baseHash);
+  EXPECT_NE(HashBlipUpdate(enemyRecord, detailOnly), baseHash);
+
+  // Full allied blip round-trips through Encode/Decode.
+  SEntityRecord allied = intelOnly;
+  allied.unit.scriptBits = unitOnly.unit.scriptBits;
+  ASSERT_TRUE(allied.unit.detail.Assign(detailOnly));
+
+  SViewFrame frame{};
+  frame.frameId = 1u;
+  frame.beat = 10u;
+  frame.entities.push_back(allied);
+
+  const std::vector<std::uint8_t> bytes = Encode(frame, nullptr);
+  SViewFrame decoded{};
+  ASSERT_TRUE(Decode(bytes, nullptr, decoded));
+  ASSERT_EQ(decoded.entities.size(), 1u);
+  const SEntityRecord& got = decoded.entities[0];
+  EXPECT_EQ(got.appearance.intel, allied.appearance.intel);
+  EXPECT_EQ(got.unit.scriptBits, 0x08u);
+  EXPECT_EQ(got.unit.detail->attributes.toggleCaps, 0x18u);
 }

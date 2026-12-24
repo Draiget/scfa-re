@@ -159,7 +159,7 @@ namespace moho
       SCarryPlayer entry;
       entry.uid = player.uid;
       entry.hasMode = player.announced;
-      // A PC without the simulating program is the slowest there is for the choice: it is carried or nobody is.
+      // A PC that can't simulate is the slowest there is for the choice: it is carried or nobody is.
       entry.simSpeedPermille = player.offer.canSimulate ? player.offer.simSpeedPermille : 1u;
       entry.uploadKbps = player.offer.uploadKbps;
       asked.push_back(entry);

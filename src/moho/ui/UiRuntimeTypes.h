@@ -237,6 +237,11 @@ namespace moho
    */
   extern float ui_SelectTolerance;
   /**
+   * Camera zoom threshold below which props (trees, rocks, wrecks) can be
+   * picked for reclaim. Default is 150.0.
+   */
+  extern float ui_ReclaimPropZoom;
+  /**
    * World-view extractor snap tolerance (world units); seeded to 20.0,
    * overridden from WorldViewParams by CUIWorldView's ctor.
    */

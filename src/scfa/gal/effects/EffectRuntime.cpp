@@ -191,7 +191,9 @@ namespace scfa::gal::effects
             });
             job = mJobs.Pop();
           }
-          job();
+          RunShaderJob(job, [](const char* const what) {
+            scfa::Logf("effects: a shader job ended with an exception: %s", what);
+          });
         }
       }
 
@@ -200,6 +202,20 @@ namespace scfa::gal::effects
       ShaderJobQueue mJobs;
       std::once_flag mStarted;
     };
+
+    std::atomic<void (*)(std::uint32_t entry)> gPrepareFault{nullptr}; // EffectProgram::SetPrepareFaultForTests
+
+    /** One line for a shader whose preparation threw. Dropped when the log finds no memory for it. */
+    void LogUnprepared(
+      const std::string& effect,
+      const std::string& entry,
+      const char* const what
+    ) noexcept
+    {
+      try {
+        scfa::Logf("effects: %s: preparing %s ended with an exception: %s", effect.c_str(), entry.c_str(), what);
+      } catch (...) {}
+    }
   } // namespace
 
   bool gBackgroundShaders = true;
@@ -401,7 +417,11 @@ namespace scfa::gal::effects
       mCompiled[entry].preparing = true;
       mCompiled[entry].preparer = preparer;
     }
-    Prepare(entry, PrepareMode::OnUse);
+    try {
+      Prepare(entry, PrepareMode::OnUse);
+    } catch (const std::exception& error) {
+      LogUnprepared(mName, mModern.entries[entry].name, error.what()); // the entry has failed: its draws are left out
+    }
     return mCompiled[entry];
   }
 
@@ -520,6 +540,10 @@ namespace scfa::gal::effects
     const PrepareMode mode
   )
   {
+    ShaderPreparationGuard<CompiledEntry> guard(mCompileMutex, mEntryPrepared, mCompiled[entry]);
+    if (const auto fault = gPrepareFault.load(std::memory_order_acquire); fault != nullptr) {
+      fault(entry);
+    }
     // The entry is claimed (preparing), so no other thread writes it; the work runs outside
     // the lock, and draws needing other entries meanwhile are not held up.
     const ShaderEntry& shaderEntry = mModern.entries[entry];
@@ -536,6 +560,7 @@ namespace scfa::gal::effects
         const std::lock_guard<std::mutex> lock(mCompileMutex);
         mCompiled[entry].preparing = false;
         mCompiled[entry].awaited = false; // an Awaited job that came just now found it claimed: to be asked for again
+        guard.Dismiss();
       }
       mEntryPrepared.notify_all();
       return false;
@@ -595,6 +620,7 @@ namespace scfa::gal::effects
     {
       const std::lock_guard<std::mutex> lock(mCompileMutex);
       mCompiled[entry] = std::move(prepared); // preparing is false in `prepared`
+      guard.Dismiss();
     }
     mEntryPrepared.notify_all();
     return true;
@@ -613,15 +639,20 @@ namespace scfa::gal::effects
       std::uint32_t read = 0U;
       std::uint32_t missing = 0U;
       for (std::uint32_t entry = 0U; entry < self->mCompiled.size(); ++entry) {
-        if (!self->Claim(entry)) {
-          continue; // a draw got there first
-        }
-        if (self->Prepare(entry, PrepareMode::CacheOnly)) {
-          ++read;
-          continue;
-        }
-        ++missing;
-        CompileInBackground(weak, entry, ShaderTurn::Rest);
+        // One that throws doesn't keep the rest from being read: each would cost the draw that needs it first a wait.
+        RunShaderJob([&] {
+          if (!self->Claim(entry)) {
+            return; // a draw got there first
+          }
+          if (self->Prepare(entry, PrepareMode::CacheOnly)) {
+            ++read;
+            return;
+          }
+          ++missing;
+          CompileInBackground(weak, entry, ShaderTurn::Rest);
+        }, [&](const char* const what) {
+          LogUnprepared(self->mName, self->mModern.entries[entry].name, what);
+        });
       }
       scfa::Logf(
         "effects: %s: %u of %zu shaders read from the cache ahead of use, %u queued to compile",
@@ -644,7 +675,20 @@ namespace scfa::gal::effects
         return;
       }
     }
-    CompileInBackground(program, entry, ShaderTurn::Awaited);
+    try {
+      CompileInBackground(program, entry, ShaderTurn::Awaited);
+    } catch (...) {
+      const std::lock_guard<std::mutex> lock(program->mCompileMutex);
+      program->mCompiled[entry].awaited = false; // no job may have come of it: the next call asks again
+      throw;
+    }
+  }
+
+  void EffectProgram::SetPrepareFaultForTests(
+    void (*const fault)(std::uint32_t entry)
+  ) noexcept
+  {
+    gPrepareFault.store(fault, std::memory_order_release);
   }
 
   void EffectProgram::CompileInBackground(

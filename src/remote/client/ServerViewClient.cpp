@@ -17,6 +17,7 @@
 #include "remote/net/GameLinks.h"
 #include "remote/wire/BeatState.h"
 #include "remote/wire/BitStream.h"
+#include "platform/NanSign.h"
 
 // Added in our engine implementation, server mode: see ServerViewClient.h.
 
@@ -40,6 +41,8 @@ namespace scfa::remote::client
     at += sizeof(float);
     std::memcpy(&out.mapSizeZ, message.data() + at, sizeof(float));
     at += sizeof(float);
+    out.mapSizeX = platform::NanFromPc(out.mapSizeX);
+    out.mapSizeZ = platform::NanFromPc(out.mapSizeZ);
     std::memcpy(&out.army, message.data() + at, sizeof(std::int32_t));
     at += sizeof(std::int32_t);
     std::memcpy(&out.source, message.data() + at, sizeof(std::uint32_t));

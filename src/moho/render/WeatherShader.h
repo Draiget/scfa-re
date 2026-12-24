@@ -44,7 +44,8 @@ cbuffer WeatherConstants : register(b0)
     float4 ShadowParams;             // 1 when ShadowMap holds this frame's sun shadow, then the map's shadow fill colour
     float4 ShadowCascades[9];        // the effects' scfa_ShadowCascades (scfa/gal/effects/ShadowCascades.h)
     float4 MapSun;                   // SurfaceCS: the map's sun colour and lighting multiplier, as the terrain gets them
-    float4 MapAmbience;              // SurfaceCS: the map's sun ambience, then unused
+    float4 MapAmbience;              // SurfaceCS: the map's sun ambience, then how hard rain falls now (0..1)
+    float4 DayTint;                  // SurfaceCS: the hour's light against the map's own, for snow's colour
 };
 
 RWStructuredBuffer<uint> SurfaceOut : register(u0);
@@ -525,6 +526,44 @@ void SurfaceCS(uint3 id : SV_DispatchThreadID)
                 const float3 waterNormal = RainyWaterNormal(p.xz, saturate((40.0 - distance) / 15.0), waterRoughness);
                 spec += WaterReflection(waterNormal, view, waterRoughness) * puddle;
             }
+
+            // While rain falls (MapAmbience.w), near the camera: water runs down the sides of units and buildings in
+            // thin streams, and drops burst into small rings on the ground.
+            const float raining = MapAmbience.w;
+            [branch] if (raining > 0.0 && distance < 70.0) {
+                const float grey = dot(SkyTint.rgb, float3(0.3, 0.59, 0.11));
+                const float side = (1.0 - ground) * saturate((0.8 - facing) / 0.3) * saturate((70.0 - distance) / 40.0);
+                [branch] if (side > 0.01) {
+                    // Columns across the face, some of them with a stream: each drop runs down at its own pace and
+                    // leaves a trail that thins out above it.
+                    const float2 level = float2(-n.z, n.x);
+                    const float along = dot(p.xz, level / max(length(level), 1.0e-3)) / 0.12;
+                    const float column = floor(along);
+                    const float3 r = Hash3((uint)(int)column * 2654435761u);
+                    const float wobble = (Noise2(float2(column * 7.3, p.y / 0.35)) - 0.5) * 0.5;
+                    const float thin = saturate(1.0 - abs(frac(along) - 0.5 - wobble) / 0.25);
+                    const float run = frac(p.y / (1.2 + r.y) + Fall.w * (0.5 + r.z * 0.7) + r.x * 7.0);
+                    const float stream = thin * pow(1.0 - run, 3.0) * step(1.0 - 0.6 * raining, r.x) * side;
+                    Layer(add, keep, 0.0, stream * 0.12);
+                    spec += grey * stream * 0.22 * wet;
+                }
+                const float open = ground * saturate((facing - 0.8) / 0.1) * saturate((45.0 - distance) / 15.0);
+                [branch] if (open > 0.01) {
+                    const float2 at = p.xz / 0.7;
+                    const int2 cell = int2(floor(at));
+                    const float3 r = Hash3((uint)(cell.x * 73856093) ^ (uint)(cell.y * 19349663));
+                    const float phase = Fall.w * (3.0 + r.z * 2.0) + r.x * 5.0;
+                    const float cycle = floor(phase);
+                    const float3 q = Hash3((uint)(cell.x * 83492791) ^ (uint)(cell.y * 2654435761u) ^ (uint)cycle * 131u);
+                    if (q.z < 0.5 * raining) {
+                        // a crown that opens and thins out within a fraction of a second
+                        const float age = phase - cycle;
+                        const float d = length(frac(at) - (0.2 + q.xy * 0.6)) * 0.7;
+                        const float ring = saturate(1.0 - abs(d - age * 0.16) / 0.04) * (1.0 - age) * (1.0 - age);
+                        spec += grey * ring * 0.5 * open * wet;
+                    }
+                }
+            }
         }
         // Snow on what the ground's own snow pass (TWeatherSnow) does not cover: units, the land outside the map, and
         // the ground too when that pass is not there (Box.y 0). The ground pass's drift and melt line at the same place,
@@ -572,7 +611,7 @@ void SurfaceCS(uint3 id : SV_DispatchThreadID)
             float3 openSun = MapSun.rgb * openLit + sky;
             openSun = MapSun.w * openSun + ShadowParams.yzw * (1.0 - openSun); // the fill too, as the light above
             const float3 relative = min(light / max(openSun, 0.05), 1.15);
-            const float3 snowLight = WeatherSnowDisplay(float3(0.9, 0.92, 0.95) * relative, Box.z);
+            const float3 snowLight = WeatherSnowDisplay(float3(0.9, 0.92, 0.95) * relative * DayTint.rgb, Box.z);
             Layer(add, keep, snowLight, cover);
         }
         // A cold haze while it snows: the air in front of far land, growing with the distance, so the strategic view

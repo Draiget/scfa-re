@@ -1,1 +1,5 @@
-{}
+{
+  "28223942": {"verdict": "desync", "note": "FAF's own ForgedAlliance.3841.exe gives our exact hashes at beats 11000 and 11050 (aa96014d, a6932799), the last two of the game; both live players recorded others (431ada64, 4d596c7e). Abrogation, two players, no AI"},
+  "28227690": {"verdict": "desync", "note": "FAF's own ForgedAlliance.3841.exe gives our exact hash at beat 50, the first one recorded (bfe41ee6), and so does the 3835 exe; both live players recorded another (7a9bc6ea). D-Day Invasion v31, two players and four built-in AIs"},
+  "28234273": {"verdict": "desync", "note": "FAF's own ForgedAlliance.3841.exe gives our exact hash at beat 2100 (266dd586); both live players recorded another (cf79a6f8). DualGap Adaptive v14, two players and M28AI v329"}
+}

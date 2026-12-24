@@ -102,7 +102,7 @@ namespace scfa::gal::effects
 
     /**
      * The compiled entry, compiling (or reading the cache) on first use; when a background
-     * worker is preparing it, waits for that instead. Never throws.
+     * worker is preparing it, waits for that instead. One whose preparation throws comes back as failed.
      */
     [[nodiscard]] const CompiledEntry& Shader(std::uint32_t entry);
 
@@ -142,6 +142,12 @@ namespace scfa::gal::effects
      */
     static void PrepareSoon(const std::shared_ptr<EffectProgram>& program, std::uint32_t entry);
 
+    /**
+     * Added in our engine implementation, for the tests: every preparation calls `fault` first, which may throw. Null,
+     * as in the game: nothing is called.
+     */
+    static void SetPrepareFaultForTests(void (*fault)(std::uint32_t entry)) noexcept;
+
     /** Index of a parameter, or -1. */
     [[nodiscard]] std::int32_t FindParameter(std::string_view name) const noexcept;
 
@@ -175,7 +181,7 @@ namespace scfa::gal::effects
 
     /**
      * Reads or compiles a claimed entry outside the lock and publishes it. Returns false when
-     * CacheOnly found no cache file; the entry is then released unprepared.
+     * CacheOnly found no cache file; the entry is then released unprepared. When it throws, the entry has failed.
      */
     bool Prepare(std::uint32_t entry, PrepareMode mode);
 

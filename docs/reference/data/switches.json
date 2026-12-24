@@ -8,10 +8,10 @@
    "kind": "console variable",
    "area": "Simulation",
    "section": "Switches",
-   "default": "the game: 4 and the server: 2, or CPUs − 2 when that is fewer; headless: 0",
+   "default": "the game: 4, its hidden keyframe process and the server: 2, or CPUs − 2 when that is fewer; headless: 0",
    "startup": "`/simworkers N` or `/con sim_Workers=N`",
    "applies": "live (next dispatch)",
-   "text": "Sim worker threads; 0 runs every phase serially. The game's hidden keyframe process stays at 0. The server has them because they share the sim's full Lua collection every 70th tick (`lua_ParallelMark`, `lua_ParallelSweep`), which holds that beat's views until it ends: in a 4-player game on 4 CPUs the view left a median 95 ms late with none and 64 ms with two, and a player's gaps over 200 ms between views fell from 56-68 to 11-25 in 15 minutes; a server on 2 CPUs gets none"
+   "text": "Sim worker threads; 0 runs every phase serially. The game's hidden keyframe process has 2, and none when the game has none: over a game of 27 minutes it played 13 % more ticks a second with them and 15 % with 4, while each keeps a quarter of a CPU busy. The server has them because they share the sim's full Lua collection every 70th tick (`lua_ParallelMark`, `lua_ParallelSweep`), which holds that beat's views until it ends: in a 4-player game on 4 CPUs the view left a median 95 ms late with none and 64 ms with two, and a player's gaps over 200 ms between views fell from 56-68 to 11-25 in 15 minutes; a server on 2 CPUs gets none"
   },
   {
    "names": [
@@ -2531,7 +2531,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live; the hidden process takes it when a replay opens",
-   "text": "The replay viewer's keyframes on a weak PC or a slow disk: the hidden process stays below normal priority, which the game's init file would otherwise raise to high, and compresses each keyframe as it saves it, so the viewer doesn't spend CPU on that and no 100 MB plain file exists to reach the disk; ones the viewer saves itself are marked temporary, so they stay in the system's file cache until compressed; finding, moving and deleting them runs on a background thread instead of the main thread; and the viewer's sim doesn't stop to save while the hidden process runs"
+   "text": "The replay viewer's keyframes on a weak PC or a slow disk: the hidden process stays below normal priority, which the game's init file would otherwise raise to high, and compresses each keyframe as it saves it, on a thread beside its sim's, so the viewer doesn't spend CPU on that and no 100 MB plain file exists to reach the disk; ones the viewer saves itself are marked temporary, so they stay in the system's file cache until compressed; finding, moving and deleting them runs on a background thread instead of the main thread; and the viewer's sim doesn't stop to save while the hidden process runs"
   },
   {
    "names": [
@@ -2922,6 +2922,18 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "Remastered UI look, Direct3D 11, 12 and Vulkan: the glass's blur takes three passes, the screen to a quarter in one and the blur's two passes across and down joined to one each (18 filtered reads for each of the quarter's pixels). 0 makes the same blur with two halvings and four 7-tap passes of frame.fx, as Direct3D 9 does. GTX 1060 at 1920x1080, 1 against 0: the blur's GPU time 0.081 against 0.111 ms a frame on Direct3D 12 and 0.084-0.091 against 0.113-0.125 ms on Direct3D 11, its CPU time 0.034 against 0.058 ms (Direct3D 12), 0.012 against 0.029 ms (Direct3D 11) and 0.023 against 0.053 ms (Vulkan); the whole frame's time shows no difference. The pictures agree to a rounding step: on a paused battle with every panel open the largest difference was 2 levels of 255 on Direct3D 12, 6 on Direct3D 11 and 4 on Vulkan. They can differ more within 12 pixels of the screen's edge, where every pass stops at the edge on its own, and with a screen size that isn't a multiple of 4, where the two read slightly different pixels (worked out from the passes' arithmetic, not measured: the one pass to a quarter stays nearer to the mean of the pixels under it)"
+  },
+  {
+   "names": [
+    "ui_GlassFromWorld"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Remastered UI look on Android, while Fast scaling (`ren_RenderScaleFast`) brings a smaller world to the screen in one view: the glass's blur is made from the world's own picture before that is scaled up. Made from the screen, the blur comes in the middle of the screen's drawing, and a tile-based GPU writes the whole screen out and reads it back for it. On a Mali-G77 with a 2560x1536 screen a frame over a small base takes 16.9 ms instead of 17.7, and the glass differs by at most 1 level of 255. What is drawn over the finished world (unit icons, range rings, life bars, order lines, the minimap) no longer shows through a panel's glass as a blurred spot. 0 makes the blur from the screen, as everywhere else"
   },
   {
    "names": [
@@ -3321,6 +3333,18 @@
   },
   {
    "names": [
+    "ui_ReclaimPropZoom"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "150",
+   "startup": "`/con`, game options (Reclaim Prop Selection Zoom)",
+   "applies": "live",
+   "text": "Camera zoom threshold below which props (trees, rocks, wrecks) can be picked for reclaim. Client-only: does not affect simulation or replays"
+  },
+  {
+   "names": [
     "ui_FactoryPreOrders"
    ],
    "kind": "console variable",
@@ -3342,6 +3366,18 @@
    "startup": "`/con`, game options (Queue Over Reclaim)",
    "applies": "live",
    "text": "1: a building can be placed over a visible structure (finished or still being built) that one of your queued reclaim orders targets, so a misplaced factory, a power generator or an extractor can be queued to be replaced behind its reclaim. 0 (default) keeps every overlapping structure blocking placement, as retail. Works only in a lockstep game whose every player announces the `QueueOverReclaim` peer feature ([PEER_FEATURES.md](../modding/PEER_FEATURES.md)): alone, or with players all on builds that have it and `net_PeerFeatures` on; never in a server game. Client-only: it only changes the client's placement check, and the build is sent as an ordinary order, so replays and games with retail players stay in sync"
+  },
+  {
+   "names": [
+    "ui_AssistConstructionOrders"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, game options (Assist Construction Orders)",
+   "applies": "live",
+   "text": "1: engineers and ACUs can assist queued or unbuilt building blueprints (including planned factories from `ui_FactoryPreOrders`) by right-clicking them directly (including over trees or wrecks) or by issuing an explicit Repair order on the blueprint; explicit Move and explicit Reclaim keep their normal behavior. 0 (default) keeps retail behavior. Client-only: sent as an ordinary `UNITCOMMAND_BuildMobile` order, so replays and multiplayer stay in sync"
   },
   {
    "names": [
@@ -3727,6 +3763,19 @@
    "startup": "`/con`, and Options > Video > Explosion and weapon lights (off until the player turns it on)",
    "applies": "live",
    "text": "Direct3D 12 and Vulkan: explosions, muzzle flashes, engines, projectiles and beams light the ground and the units around them. Forged Alliance's effects carry no light data, so the lights come from each beat's particles: additive ones (and the scripts' `TLight` particles) and the newest end of additive trails, in the colour of their ramp texture (read once per texture: its alpha-weighted colour over the first 60 % of life, so UEF build effects light blue, Cybran red, fire orange), and additive beams in their own colour at full brightness, where they hit and, smaller, where they start; sources within 3 units merge into one light, which moves and fades with its source's life (at most 1.2 s). A half-resolution compute pass after ambient occlusion sums up to 96 lights per pixel from the depth of terrain and opaque meshes (falloff to each light's radius, softened by the angle to the surface), and the composite reads a copy of the frame and adds colour x light, filling at most `ren_DynamicLightRoom` (0.7) of the room between the pixel and white along a smooth curve (white is 1, or 1.6 under the HDR pass's curve), so lit ground keeps its hue and bright ground (sand, snow) never turns white under a flash; without a frame copy it brightens by colour x light (`GpuBlend::Brighten`), at most twice as bright. Costs about 0.55 ms GPU (0.4 ms of it before the frame copy) and 0.08 ms CPU per frame while lights are in view, nothing without (TITAN RTX, 1920x1080, Direct3D 12, a 40-against-40 battle). It does nothing while Options > Video > Dynamic Lights (`ren_DynLights`) is not Off and the lit effects are loaded: those lights replace it ([DYNAMIC_LIGHTS.md](../graphics/DYNAMIC_LIGHTS.md)). 0 off. `ren_DynamicLightIntensity` / `ren_DynamicLightRadius` (1 / 1) scale brightness and reach; `ren_DynamicLightTest` (0) puts a white diagnostic light that many units wide on the view's centre; `ren_DynamicLightRoom` (0.7, live) the share of the room up to white a light may fill",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_DynamicLightTiles"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_DynamicLights`: the lights are computed and blended only on the parts of the screen a light can reach (tiles of the view, from each light's sphere on screen), lights outside the view are left out, and with none in view the pass ends at once. The picture is the same: where no light reaches, the pass leaves a pixel's colour as it is. At 3840x2160 with the lights over about a fifth of the screen the pass took 1.1-1.3 ms of the card's time a frame against 1.4-1.6 ms; the fewer lights in view, the more it saves, and with lights over 39-50 % of the frame (a large battle at 1920x1080) it saves nothing and costs the frame thread 0.01 ms. `0` computes the whole view every frame, as before. `2` and `3` are check pictures: `2` computes the whole view and turns a skipped pixel that has light magenta (none should appear), `3` skips every pixel, so magenta shows where the lights are.",
    "group": "Light, HDR and colour"
   },
   {
@@ -4123,6 +4172,19 @@
   },
   {
    "names": [
+    "ren_TerrainStrataSkip"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "−1 (auto: 1, but 0 on Android)",
+   "startup": "`/con`",
+   "applies": "live (rebuilds terrain.fx)",
+   "text": "Direct3D 12 and Vulkan: the ground's normal and colour shaders read a texture layer only in the 2 x 2 pixel blocks where the map's masks show it; the picture is the same. As shipped they read all of the map's layers (four or eight over the lowest) at every pixel, and most ground shows one to three. At 3840x2130 on a TITAN RTX (Seton's Clutch) the two passes together took about 0.4 ms less of the card's time a frame with `ren_TerrainTessellation` 1 (normals 0.89-0.92 -> 0.65 ms, colour 1.04-1.15 -> 0.91-0.99 ms, lowest reports of two runs) and about 0.5 ms less with 0; on a GTX 1060 at 1920x1080 0.3 ms less with 0 and nothing measurable with 1. A Mali-G77 takes longer with it, on a map with eight layers too: 15.7 ms a frame instead of 14.7 near the ground of X1MP_007 and 13.7 instead of 13.3 near that of SCMP_002, so on Android it is off. 0: every layer is read at every pixel, as shipped. 2 checks 1: a skipped layer gets a glaring value, so it would show if it were blended in anywhere. A layer of a changed terrain.fx whose use the patch can't follow is read as before. The log says what was patched: `Terrain layers: terrain patched, 19 shaders read 158 layer values only where their masks show them`. Not with `SCFA_NO_RENDER_ADDITIONS=1`",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
     "ren_DynLightsWaterLevels"
    ],
    "kind": "console variable",
@@ -4188,6 +4250,58 @@
    "applies": "live",
    "text": "How far above the surface the `ren_RayAo` rays start, per world unit of camera distance, plus 0.05: the point comes from the depth buffer, and far ground is drawn coarser than the traced height field; rays starting under the traced ground darkened it (0.003 still left dark spots on far slopes). A point under the traced ground moves up onto it before the lift. Where the traced ground can lie above the drawn one by more (maps over 1024 cells, `ren_TerrainTessellation`), meshes and ground are traced apart",
    "group": "Shadows"
+  },
+  {
+   "names": [
+    "ren_RayPoints"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_RayAo` and `ren_RayBounce` on a view larger than 1920x1080: how many points the two passes trace. 1: about as many as a 1920x1080 view has (`ren_RayPointsMax`), so one point every 3rd pixel each way at 2560x1440 and every 4th at 3840x2160. Each point keeps the surface it lies on, and a pixel takes the points in whose plane it lies, so a unit or a cliff keeps its own light although the points are further apart than its edge is wide; where no point shares the pixel's plane, and on cut-out foliage, the camera distance decides, as before. 0: one point every 2nd pixel at any size, with the programs used before. 2: as 1, and while `ren_Taa` blends the view the points take four places of their blocks in turn. A view up to 1920x1080 runs the same programs with every value. At 3840x2130 on a TITAN RTX the two passes took 3.6-3.7 ms of the card's time a frame with 1 against 7.1-7.8 ms with 0 (every 3rd pixel: 4.7 ms). The log names the grid when it changes: `Ray points: ambient light traces one point every 4 pixels each way, 960x533 points for a 3840x2130 view`",
+   "group": "Shadows"
+  },
+  {
+   "names": [
+    "ren_RayPointsMax"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "518400",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_RayPoints`: about how many points each of the two passes traces at most. 518400 is every 2nd pixel of 1920x1080 and the least; 921600 gives every 3rd pixel at 3840x2160. The grid is the smallest whole step whose points are at most a quarter over this number",
+   "group": "Shadows"
+  },
+  {
+   "names": [
+    "ren_LightLayer"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_RayAo`, `ren_DynamicLights` and `ren_RayBounce`: how the light of those that are on reaches the frame. 1: with at least two of them on, they write into one layer of points and one full-size pass puts all of it on the frame, in the same order as the separate passes: ambient light, the lamps within the room left up to white, bounce light on both. The points are those of `ren_RayPoints` (every 4th pixel each way at 3840x2160, every 2nd up to 1920x1080), so the lamps are computed there too and keep to a pixel's own surface. 0: a full-size pass each, as before. An effect that is on alone, ambient light that isn't traced (`ren_RayAo 0`; lamps and bounce light still share a pass), devices without ray queries, Direct3D 11 and the check pictures of `ren_DynamicLightTiles` (2, 3) use the separate passes with both values. The log says once `Light layer: on this renderer (ren_LightLayer)`",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_LightCopySkip"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "2",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Copies of the frame made for the light passes. The rays of `ren_RayBounce` take the colour drawn where they hit from the frame so far; the light of `ren_DynamicLights`' lamps is put over a copy of the frame, in the room left up to white. 2: a copy only in a frame where a lamp lights something in view. 1: also before the lamps' own pass when none is in view; bounce light alone reads the frame itself, as with 2. 0: a copy before each of the two, in every frame, as before",
+   "group": "Renderer and graphics card"
   },
   {
    "names": [
@@ -5113,6 +5227,58 @@
   },
   {
    "names": [
+    "ren_HdrAutoSkipDark"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0.1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_HdrAutoExposure`: the darkest share of the metered frame the average leaves out (a tenth), so a strip of deep shade or unseen ground does not brighten the rest. The metering pass counts the frame by quarter stops of brightness and averages what lies between the two shares; 0 (with `ren_HdrAutoSkipBright 0`) meters every pixel as before, up to 0.45",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_HdrAutoSkipBright"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0.05",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_HdrAutoExposure`: the brightest share of the metered frame the average leaves out, so a blast or a beam does not darken the rest; 0 to 0.45",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_HdrContrast"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`, and Options > Video > Contrast (Soft 0.85, Normal 1, Strong 1.15, Strongest 1.3)",
+   "applies": "live",
+   "text": "With `ren_Hdr`: the contrast of the world's picture about middle grey, applied after the tone curve; black and middle grey stay where they are. 0.6 to 1.6. The interface is not changed. No preset sets it",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_HdrSaturation"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_Hdr`: how strong the colours of the world's picture are, applied after the tone curve: 0 grey, 1 as they are, up to 1.6. The interface is not changed",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
     "ren_HdrBloom"
    ],
    "kind": "console variable",
@@ -5569,7 +5735,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "live",
-   "text": "On Direct3D 9 the terrain mesh carries the wet ground, snow (the same ground pass) and flashes. The primitive batcher draws the drops, flakes and rings on the sea. No depth readback or compute pass is needed. Direct3D 12 and Vulkan (#515): weather drawn by this client on any map: 1 rain, 2 snow, 3 storm (heavier rain, lightning). Drops or flakes are instanced quads in a box round the camera sized by its distance to its focus (30,000 drops or 16,000 flakes at `ren_WeatherAmount 1`), depth-tested against the scene and faded out between 450 and 800 units of zoom. A compute pass over the depth darkens wet ground, fills puddles on flat ground with the sky's colour, lays snow on units, on the upward side of tree branches and on the land outside the map, dims the light in rain, flashes for lightning and, while it snows, puts a cold haze in front of far land. Snow on the ground itself is a pass of the terrain mesh on every renderer (`TWeatherSnow`, appended to terrain.fx, after the ground, its decals and the opaque meshes, before ambient occlusion, the dynamic lights and the clouds' shadows, which fall on it): lit by the map's sun, ambience, shadow fill and shadow map with the ground's normal map, with a slow swell, wind ridges, a soft rough-snow highlight (GGX) and glittering ice grains near the camera that fade where a grain would be smaller than a pixel, it covers upward-facing ground at every zoom and, when it stops, melts off slopes first and thins in patches, sunlit ground before shade. An effect that does not compile with it is built without it, and the compute pass then snows the ground as before. The pass costs about 0.5-0.7 ms GPU with the map snowed over and 0.01 ms CPU (TITAN RTX, 1920x1080, D3D12), less while it melts. Nothing reads or changes the sim; the randomness is the particle index and the wall clock",
+   "text": "On Direct3D 9 the terrain mesh carries the wet ground, snow (the same ground pass) and flashes. The primitive batcher draws the drops, flakes and rings on the sea. No depth readback or compute pass is needed. Direct3D 12 and Vulkan (#515): weather drawn by this client on any map: 1 rain, 2 snow, 3 storm (heavier rain, lightning). 4 shows the weather the map's environment file or its scripts give (none when they give none), 5 the map's, or on a map that gives none, weather that changes by itself, the same for every player of that map ([docs/modding/MAP_ENVIRONMENT.md](../modding/MAP_ENVIRONMENT.md)); Options > Video > Weather has them as \"From the map\" and \"Changing\". While rain falls, water runs down the sides of units and buildings in thin streams and drops burst into small rings on the ground, both near the camera only, and the fog and haze of `ren_Atmosphere` thicken. Drops or flakes are instanced quads in a box round the camera sized by its distance to its focus (30,000 drops or 16,000 flakes at `ren_WeatherAmount 1`), depth-tested against the scene and faded out between 450 and 800 units of zoom. A compute pass over the depth darkens wet ground, fills puddles on flat ground with the sky's colour, lays snow on units, on the upward side of tree branches and on the land outside the map, dims the light in rain, flashes for lightning and, while it snows, puts a cold haze in front of far land. Snow on the ground itself is a pass of the terrain mesh on every renderer (`TWeatherSnow`, appended to terrain.fx, after the ground, its decals and the opaque meshes, before ambient occlusion, the dynamic lights and the clouds' shadows, which fall on it): lit by the map's sun, ambience, shadow fill and shadow map with the ground's normal map, with a slow swell, wind ridges, a soft rough-snow highlight (GGX) and glittering ice grains near the camera that fade where a grain would be smaller than a pixel, it covers upward-facing ground at every zoom and, when it stops, melts off slopes first and thins in patches, sunlit ground before shade. An effect that does not compile with it is built without it, and the compute pass then snows the ground as before. The pass costs about 0.5-0.7 ms GPU with the map snowed over and 0.01 ms CPU (TITAN RTX, 1920x1080, D3D12), less while it melts. Nothing reads or changes the sim; the randomness is the particle index and the wall clock",
    "group": "Sky, fog and weather"
   },
   {
@@ -5584,6 +5750,71 @@
    "applies": "live",
    "text": "`ren_Weather`: seconds of wall-clock time for the ground to become fully wet or snowed over; it dries or thaws over twice that; 0 at once",
    "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
+    "ren_DayNight"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, and Options > Video > Day and night (Off 0, From the map 1, Always 2)",
+   "applies": "live",
+   "text": "Day and night, drawn by this client and never part of the simulation ([docs/modding/MAP_ENVIRONMENT.md](../modding/MAP_ENVIRONMENT.md)): 0 the map's own sun all game; 1 the hours the map's environment file or its scripts give, and the map's own sun where they give none; 2 every map gets a day, the map's when it has one. The hour follows game time, so every player and replay sees the same. The sun moves on a circle through the map's own sun, which it reaches at noon, so noon is the map as its author lit it; the light warms and fades towards the horizon, and a dimmer, bluer moon lights the night. No preset sets it",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_DayNightHour"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "-1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Holds the hour of the day at this value, 0 to 24 (12 is noon), whatever `ren_DayNight` says; -1 lets it run. For screenshots and for trying a map's light",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_DayNightMinutes"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Minutes of game time a whole day and night take, 2 to 1440; 0 takes the map's, or 30",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_DayNightStep"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0.25",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The sun's direction moves in steps of this many degrees (0.02 to 5), since the fog's shafts and the hills' shadows are worked out again for each new direction; its colour changes every frame",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_MapEnvironment"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "1 takes the fog and the exposure a map's environment file or its scripts ask for, where `ren_Atmosphere` and `ren_Hdr` are on; 0 keeps the player's own. The map's hours and weather are taken only with `ren_DayNight` and `ren_Weather 4` or `5`",
+   "group": "Renderer and graphics card"
   },
   {
    "names": [
@@ -6103,6 +6334,19 @@
   },
   {
    "names": [
+    "ren_ParticleFours"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "−1 (auto: on with Vulkan on Android)",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The gathered particles (`ren_ParticleBatch`) drawn with four of them to an instance instead of one: the same particles in the same order, 0 pixels different. A tile-based GPU shades vertices in groups of sixteen and starts a new group with each instance, so one quad to an instance leaves twelve of the sixteen idle. On a Mali-G77 with 600 units on the move and their dust a frame takes 28.2 ms instead of 35.2; the effects alone cost 7.4 ms instead of 13.6. With 160 units firing it is 21.4 ms instead of 24.0. A desktop card gains nothing: 93,000 particles take a Radeon RX 9070 XT 0.20 ms either way. particle.fx gets a second technique for each of its 53 that draw particles, built with it where the switch is on; turning it on in a game builds the effect anew. A mod's particle.fx whose vertex shaders take other parameters than FAF's gets none, and its particles are drawn one to an instance. The automatic setting leaves it off on a card that reads fewer than 25 vertex inputs, as Vulkan promises only 16. 1 turns it on with Direct3D 11, 12 and Vulkan anywhere, without that check, 0 off",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
     "ren_ParticleLowRes"
    ],
    "kind": "console variable",
@@ -6481,6 +6725,18 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "While no ring's line crosses the ground in view, the passes around the rings (frame copies, marking of units, interface mask) are left out. Range-ring volumes that cannot change the image are not drawn: those outside the part of the view between the lowest terrain in view and the map's highest height, and, with `range_StencilFlush` and the far plane below the map, the fills and outlines that only reach parts of the view (a 24×24 grid at most) some single fill already holds. Zoomed in on 500 selected artillery, 1500 volumes become 2 and the pass drops from 6.5 ms to under 0.1 ms of GPU time (D3D12, `tools/scenarios/1p-ringgpu-main.yaml`); same image. 0 draws every volume"
+  },
+  {
+   "names": [
+    "range_RenderAlliedIntel"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Merge allied Radar, Sonar, Omni and Counter-Intel rings into active range overlays: 0 off, 1 allied buildings only (default), 2 all allied units"
   },
   {
    "names": [
@@ -7013,6 +7269,19 @@
    "startup": "`/con`",
    "applies": "between frames",
    "text": "Vulkan binds a pass's shader constants through one dynamic uniform-buffer set per upload buffer and frame, with the snapshot's offset, instead of allocating and writing a descriptor set for every snapshot (each skinned mesh draw takes one)",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_VulkanWorkAhead"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Vulkan: copies into buffers and compute work on them (the unit icons') run before the frame's first draw, in a command buffer of their own, as long as nothing in the frame has touched those buffers. Vulkan has neither inside a render pass, so in the frame's own order each ends the pass it comes in, and a tile-based GPU then writes out and reads back the whole picture. On a Mali-G77 with a 2560x1536 screen the icons' compute work split the screen's pass; without that a frame over a small base takes 17.2 ms instead of 17.7. Compute work that reads a texture or a target, or with ray tracing on, stays in the frame's order. The GPU times of a frame leave out what runs ahead (`IconCompute` reads about 0): measure with 0. 0 runs everything where it comes",
    "group": "Renderer and graphics card"
   },
   {
@@ -8607,7 +8876,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "while the lobby is open",
-   "text": "As a lobby's host: 1 lets only the fastest PCs simulate when a player's PC is too slow for the game, and the other players are carried by them (#722, [CARRIED_PLAYERS_LOBBY.md](../network/CARRIED_PLAYERS_LOBBY.md)). Every player must run this engine; otherwise, and with 0, every PC simulates as in any P2P game"
+   "text": "As a lobby's host: 1 lets only the fastest PCs simulate when a player's PC is too slow for the game, and the other players are carried by them (#722, [CARRIED_PLAYERS_LOBBY.md](../network/CARRIED_PLAYERS_LOBBY.md)), in every lobby this PC hosts. With 0 the lobby's game option Carried Players decides. Every player must run this engine; otherwise every PC simulates as in any P2P game"
   },
   {
    "names": [
@@ -8896,7 +9165,7 @@
    "default": "—",
    "startup": "command line",
    "applies": "startup only",
-   "text": "Makes this PC a simulating one of a game with carried players without a lobby, for tests (#720): the game starts the simulating program beside itself with that match and joins it as the program's own player. With it: `/serveruid` and `/servertoken` (this PC's player in the match and its token), `/simulatelisten address:port` (where the program serves), `/simulatesignal folder` (where the simulating programs leave each other their link offers); optional `/simulatebind address`, `/simulateout folder`, `/simulateprogram file` and `/fallbackserver address:port`. Not with `/connectserver` or a lockstep start"
+   "text": "Makes this PC a simulating one of a game with carried players without a lobby, for tests (#720): the game starts its own exe again without a window as the simulating program (`--live-match`), with that match, and joins it as the program's own player. With it: `/serveruid` and `/servertoken` (this PC's player in the match and its token), `/simulatelisten address:port` (where the program serves), `/simulatesignal folder` (where the simulating programs leave each other their link offers); optional `/simulatebind address`, `/simulateout folder`, `/simulateprogram file` (another program in the exe's place) and `/fallbackserver address:port`. Not with `/connectserver` or a lockstep start"
   },
   {
    "names": [
@@ -10454,6 +10723,18 @@
   },
   {
    "names": [
+    "--host-maps <dir>"
+   ],
+   "kind": "start-up flag",
+   "area": "Server program",
+   "section": "server",
+   "default": "off",
+   "startup": "",
+   "applies": "",
+   "text": "With `--lobby-seconds`, in a player-hosted lobby (`MatchLobbyControl = \"player\"`): the lobby's host may change the map, and the game starts on the one it launches with. The server has to have the map: one its `/init` file mounted, or one that came into `<dir>`, the folder of the host's maps, since the server started (downloaded or generated), which it mounts then. It has to be a skirmish map with a start spot for each slot somebody is in and for `MatchRules.MinPlayers` players. The host's lobby is told at once when it picks a map that can't be played, and a launch with it is refused with the same reason. It is told too when more players are in the lobby than the map has start spots: only those in a slot at the launch play. A start without the host's launch (`--start-when-ready`, a force start, the lobby's time running out) gives the players who are in the picked map's first start spots. When they are more than it has, the game goes back to the match file's map. \"On my PC\" in the launcher starts its server with this switch. Without it, with `--restore` or in an organiser's lobby the match file's map stays"
+  },
+  {
+   "names": [
     "--start-when-ready <seconds>"
    ],
    "kind": "start-up flag",
@@ -10462,7 +10743,7 @@
    "default": "0 (off)",
    "startup": "",
    "applies": "",
-   "text": "With `--lobby-seconds`: once every human player of the match other than the lobby's host is in the lobby and ready (FAF's lobby gives its host no Ready: the host launches), a countdown of this many seconds starts, and at its end the match starts as the operator's force start does (the match file's launch); a player standing down or leaving before then stops it. The control API's `status` carries `start_when_ready_seconds` and, while counting, `countdown_seconds`; its events are `countdown` (`seconds`), `countdown_cancelled` (`reason`) and `launched` with `by` `ready`. The match file's `MatchRules.StartWhenReadySeconds` sets it too; the flag wins. The players' own lobby screens don't show the countdown yet"
+   "text": "With `--lobby-seconds`: once every human player of the match other than the lobby's host is in the lobby and ready (FAF's lobby gives its host no Ready: the host launches), a countdown of this many seconds starts, and at its end the match starts as the operator's force start does (on the match file's options, and on the map the host picked where `--host-maps` lets it); a player standing down or leaving before then stops it. The control API's `status` carries `start_when_ready_seconds` and, while counting, `countdown_seconds`; its events are `countdown` (`seconds`), `countdown_cancelled` (`reason`) and `launched` with `by` `ready`. The match file's `MatchRules.StartWhenReadySeconds` sets it too; the flag wins. The players' own lobby screens don't show the countdown yet"
   },
   {
    "names": [

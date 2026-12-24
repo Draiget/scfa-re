@@ -378,9 +378,9 @@ namespace moho
         !candidate->IsUnitState(UNITSTATE_Immobile)
       ) {
         const moho::math::Vector3f candidateImpulse{
-          (-pushDir.x * pushMagnitude) * candidateShare,
-          (-pushDir.y * pushMagnitude) * candidateShare,
-          (-pushDir.z * pushMagnitude) * candidateShare,
+          (platform::Minus(pushDir.x) * pushMagnitude) * candidateShare,
+          (platform::Minus(pushDir.y) * pushMagnitude) * candidateShare,
+          (platform::Minus(pushDir.z) * pushMagnitude) * candidateShare,
         };
         candidate->UnitMotion->AddImpulse(candidateImpulse, false);
       }

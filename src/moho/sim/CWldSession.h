@@ -179,7 +179,7 @@ namespace moho
      * The world-view command-mode dispatcher: turns one committed mouse gesture (the drag snapshot this object carries)
      * into the actual `ISSUE_*` traffic for the session's current selection.
      */
-    void HandleEvent(CWldSession& session, bool isDragUpdate);
+    void HandleEvent(CWldSession& session, bool isDragUpdate, bool isImplicitRightClick = false);
 
     ECommandMode mMode;
     ERuleBPUnitCommandCaps mCommandCaps;
@@ -1157,6 +1157,8 @@ namespace moho
    * ships off.
    */
   extern bool ui_DrawPathPreview;
+
+  extern bool ui_AssistConstructionOrders;
 
   /**
    * Switches `DrawPathPreview` between its two source paths: the RDP-simplified

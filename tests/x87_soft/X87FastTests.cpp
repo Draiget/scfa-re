@@ -5,6 +5,7 @@
 // over every float is tools/x87-oracle/X87FastProof.cpp; these take seconds.
 
 #include "X87CountedEntries.h"
+#include "X87Engine.h"
 #include "X87FastRoutines.h"
 
 #include "legacy/math/X87Float.h"
@@ -351,7 +352,7 @@ TEST(
     std::bit_cast<float>(0x7FE12345u)
   };
   const auto expectSame = [](const float a, const float b) {
-    EXPECT_EQ(FloatBits(fa::x87::Multiply(a, b)), FloatBits(fa::x87::exact::Multiply(a, b)))
+    EXPECT_EQ(FloatBits(x87_tests::AsUnit<&fa::x87::Multiply>(a, b)), FloatBits(fa::x87::exact::Multiply(a, b)))
       << std::hex << FloatBits(a) << " * " << FloatBits(b);
   };
   // Rounded once, below the least normal float; by the register and then the store, that float.
@@ -392,7 +393,9 @@ TEST(
           }
           float expected[std::size(got)];
           std::copy(std::begin(got), std::end(got), expected);
+          x87_tests::TurnAll(got);
           run(got + kFirst, got + first, got + second);
+          x87_tests::TurnAll(got);
           exact(expected + kFirst, expected + first, expected + second);
           for (std::size_t slot = 0; slot < std::size(got); ++slot) {
             ASSERT_EQ(FloatBits(got[slot]), FloatBits(expected[slot]))
@@ -473,13 +476,13 @@ TEST(
 {
   using fa::X87Float;
   const auto bits = [](const X87Float value) {
-    return FloatBits(static_cast<float>(value));
+    return FloatBits(platform::NanToPc(static_cast<float>(value)));
   };
   const X87Float zero = 0.0f;
   const X87Float infinity = INFINITY;
-  const X87Float small = std::bit_cast<float>(0x7FC00001u);
-  const X87Float large = std::bit_cast<float>(0x7FC00003u);
-  const X87Float negative = std::bit_cast<float>(0xFFC00001u);
+  const X87Float small = platform::NanFromPc(std::bit_cast<float>(0x7FC00001u));
+  const X87Float large = platform::NanFromPc(std::bit_cast<float>(0x7FC00003u));
+  const X87Float negative = platform::NanFromPc(std::bit_cast<float>(0xFFC00001u));
   EXPECT_EQ(bits(zero / zero), 0xFFC00000u);
   EXPECT_EQ(bits(infinity - infinity), 0xFFC00000u);
   EXPECT_EQ(bits(zero * infinity), 0xFFC00000u);
@@ -498,8 +501,8 @@ TEST(
 )
 {
   using fa::X87Float;
-  EXPECT_EQ(FloatBits(fa::SubtractStored(INFINITY, INFINITY)), 0xFFC00000u);
-  EXPECT_EQ(FloatBits(fa::AddStored(INFINITY, -INFINITY)), 0xFFC00000u);
+  EXPECT_EQ(FloatBits(platform::NanToPc(fa::SubtractStored(INFINITY, INFINITY))), 0xFFC00000u);
+  EXPECT_EQ(FloatBits(platform::NanToPc(fa::AddStored(INFINITY, -INFINITY))), 0xFFC00000u);
   constexpr std::uint32_t kEdges[] = {
     0x00000000u,
     0x00000001u,
@@ -550,20 +553,24 @@ TEST(
     const float x = v[0];
     const float y = v[1];
     const float z = v[2];
-    ASSERT_EQ(FloatBits(VectorLengthZYX(v)), FloatBits(exact::VectorLengthZYXExact(v))) << "case " << i;
+    ASSERT_EQ(FloatBits(x87_tests::AsUnit<&fa::x87::VectorLengthZYX>(v)), FloatBits(exact::VectorLengthZYXExact(v)))
+      << "case " << i;
     ASSERT_EQ(
-      FloatBits(BilinearHeight(x, y, z, v[3], v[4], v[5])),
+      FloatBits(x87_tests::AsUnit<&fa::x87::BilinearHeight>(x, y, z, v[3], v[4], v[5])),
       FloatBits(exact::BilinearHeightExact(x, y, z, v[3], v[4], v[5]))
     ) << "case "
       << i;
     ASSERT_EQ(
-      FloatBits(SubtractBilinearHeight(v[6], x, y, z, v[3], v[4], v[5])),
+      FloatBits(x87_tests::AsUnit<&fa::x87::SubtractBilinearHeight>(v[6], x, y, z, v[3], v[4], v[5])),
       FloatBits(exact::SubtractBilinearHeightExact(v[6], x, y, z, v[3], v[4], v[5]))
     ) << "case "
       << i;
     const auto word = static_cast<std::uint32_t>(Mix(i) >> (i % 33));
-    ASSERT_EQ(FloatBits(TwisterWordInRange(x, y, word)), FloatBits(exact::TwisterWordInRangeExact(x, y, word)))
-      << "case " << i;
+    ASSERT_EQ(
+      FloatBits(x87_tests::AsUnit<&fa::x87::TwisterWordInRange>(x, y, word)),
+      FloatBits(exact::TwisterWordInRangeExact(x, y, word))
+    ) << "case "
+      << i;
 
     const auto same = [&](const float (&got)[3], const float (&expected)[3], const char* const routine) {
       for (int lane = 0; lane < 3; ++lane) {
@@ -572,18 +579,21 @@ TEST(
     };
     float got[3];
     float expected[3];
-    ScaleVector(got, v, v[3]);
+    x87_tests::AsUnitInto<&fa::x87::ScaleVector>(got, v, v[3]);
     exact::ScaleVectorExact(expected, v, v[3]);
     same(got, expected, "ScaleVector");
-    ScaleVectorToLength(got, v, std::fabs(v[3]), v[4]);
+    x87_tests::AsUnitInto<&fa::x87::ScaleVectorToLength>(got, v, std::fabs(v[3]), v[4]);
     exact::ScaleVectorToLengthExact(expected, v, std::fabs(v[3]), v[4]);
     same(got, expected, "ScaleVectorToLength");
-    ScaleVectorToLengthOf(got, v, v + 3, v[6]);
+    const float target[3] = {v[3], v[4], v[5]};
+    x87_tests::AsUnitInto<&fa::x87::ScaleVectorToLengthOf>(got, v, target, v[6]);
     exact::ScaleVectorToLengthOfExact(expected, v, v + 3, v[6]);
     same(got, expected, "ScaleVectorToLengthOf");
     float inPlace[3] = {x, y, z};
     float exactInPlace[3] = {x, y, z};
-    ScaleVectorMaxLength(&inPlace[0], &inPlace[1], &inPlace[2], v[4], v[3]);
+    x87_tests::TurnAll(inPlace);
+    ScaleVectorMaxLength(&inPlace[0], &inPlace[1], &inPlace[2], platform::NanFromPc(v[4]), platform::NanFromPc(v[3]));
+    x87_tests::TurnAll(inPlace);
     exact::ScaleVectorMaxLengthExact(&exactInPlace[0], &exactInPlace[1], &exactInPlace[2], v[4], v[3]);
     same(inPlace, exactInPlace, "ScaleVectorMaxLength");
 
@@ -609,10 +619,12 @@ TEST(
         axes[2][lane] = 0.0f;
       }
     }
-    const FloatLanes radii = BoxRadiiOnAxes(v, axes[0], axes[1], axes[2]);
+    const FloatLanes radii = BoxRadiiOnAxes(
+      x87_tests::Turned(v), x87_tests::Turned(axes[0]), x87_tests::Turned(axes[1]), x87_tests::Turned(axes[2])
+    );
     for (Word lane = 0; lane < 4; ++lane) {
       const float axis[3] = {axes[0][lane], axes[1][lane], axes[2][lane]};
-      EXPECT_EQ(FloatBits(radii[lane]), FloatBits(exact::BoxRadiusOnAxisExact(v, axis)))
+      EXPECT_EQ(FloatBits(platform::NanToPc(radii[lane])), FloatBits(exact::BoxRadiusOnAxisExact(v, axis)))
         << "BoxRadiiOnAxes case " << i << " lane " << lane;
     }
     if (HasFailure()) {
@@ -640,7 +652,7 @@ TEST(
       const std::uint32_t word = offset * inverse & kMask;
       const float upper = static_cast<float>(range);
       ASSERT_EQ(
-        FloatBits(fa::x87::TwisterWordInRange(0.0f, upper, word)),
+        FloatBits(x87_tests::AsUnit<&fa::x87::TwisterWordInRange>(0.0f, upper, word)),
         FloatBits(fa::x87::testing::TwisterWordInRangeExact(0.0f, upper, word))
       ) << std::hex
         << range << " " << word;
@@ -720,7 +732,7 @@ TEST(
     const float scale = i % 2 == 0 ? 1.0f : 0.25f;
     const float otherY = i % 8 == 7 ? coordinate(2) : y * scale;
     const float otherX = i % 8 == 7 ? 0.0f : std::nextafter(x * scale, i % 4 < 2 ? x * scale : INFINITY);
-    const float got = fa::x87::Atan2Difference(y, x, otherY, otherX);
+    const float got = x87_tests::AsUnit<&fa::x87::Atan2Difference>(y, x, otherY, otherX);
     const float want = fa::x87::testing::Atan2DifferenceExact(y, x, otherY, otherX);
     ASSERT_EQ(FloatBits(got), FloatBits(want)) << y << ' ' << x << ' ' << otherY << ' ' << otherX;
     float ignored = 0.0f;
@@ -745,7 +757,8 @@ TEST(
     for (int halves = -limit; halves <= limit; ++halves) {
       const double power = halves * 0.5;
       ASSERT_EQ(
-        std::bit_cast<Word>(fa::x87::Pow(base, power)), std::bit_cast<Word>(fa::x87::testing::PowExact(base, power))
+        std::bit_cast<Word>(x87_tests::AsUnit<&fa::x87::Pow>(base, power)),
+        std::bit_cast<Word>(fa::x87::testing::PowExact(base, power))
       ) << base
         << ' ' << power;
     }
@@ -762,9 +775,12 @@ TEST(
     const float a = kEnds[i % 5];
     const float b = i % 3 == 0 ? kEnds[i / 5 % 5] : lane(0) * 3.0f;
     const float c = i % 7 == 0 ? kEnds[i / 25 % 5] : lane(1) * 9.0f;
-    ASSERT_EQ(FloatBits(fa::x87::SinTimesCos(a, b)), FloatBits(fa::x87::testing::SinTimesCosExact(a, b)));
     ASSERT_EQ(
-      FloatBits(fa::x87::SinOfProductTimes(a, b, c)), FloatBits(fa::x87::testing::SinOfProductTimesExact(a, b, c))
+      FloatBits(x87_tests::AsUnit<&fa::x87::SinTimesCos>(a, b)), FloatBits(fa::x87::testing::SinTimesCosExact(a, b))
+    );
+    ASSERT_EQ(
+      FloatBits(x87_tests::AsUnit<&fa::x87::SinOfProductTimes>(a, b, c)),
+      FloatBits(fa::x87::testing::SinOfProductTimesExact(a, b, c))
     );
     const float from[4] = {lane(2), lane(3), i % 3 == 0 ? 0.0f : lane(4), i % 5 == 0 ? -0.0f : lane(5)};
     const float to[4] = {lane(6), i % 3 == 1 ? -0.0f : lane(7), lane(8), lane(9)};
@@ -845,7 +861,7 @@ TEST(
       for (const float a : kOperands) {
         for (const float b : kOperands) {
           EXPECT_EQ(
-            FloatBits(fa::x87::Atan2Difference(first, a, second, b)),
+            FloatBits(x87_tests::AsUnit<&fa::x87::Atan2Difference>(first, a, second, b)),
             FloatBits(exact::Atan2DifferenceExact(first, a, second, b))
           ) << first
             << ' ' << a << ' ' << second << ' ' << b;
@@ -853,11 +869,11 @@ TEST(
           const float target[3] = {first, second, first};
           float got[3];
           float expected[3];
-          fa::x87::ScaleVectorToLength(got, source, b, first);
+          x87_tests::AsUnitInto<&fa::x87::ScaleVectorToLength>(got, source, b, first);
           exact::ScaleVectorToLengthExact(expected, source, b, first);
           float gotOf[3];
           float expectedOf[3];
-          fa::x87::ScaleVectorToLengthOf(gotOf, source, target, b);
+          x87_tests::AsUnitInto<&fa::x87::ScaleVectorToLengthOf>(gotOf, source, target, b);
           exact::ScaleVectorToLengthOfExact(expectedOf, source, target, b);
           for (int lane = 0; lane < 3; ++lane) {
             EXPECT_EQ(FloatBits(got[lane]), FloatBits(expected[lane])) << a << ' ' << b << " lane " << lane;

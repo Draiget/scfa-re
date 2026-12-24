@@ -835,21 +835,38 @@ namespace scfa::remote
     }
   }
 
+  namespace
+  {
+    /** A lobby message for the server itself, not for another participant. */
+    bool SendLobbyToServer(
+      const std::vector<std::uint8_t>& message
+    )
+    {
+      if (sSession == nullptr) {
+        return false;
+      }
+      std::vector<std::uint8_t> frame;
+      net::ByteWriter writer(frame);
+      writer.Byte(static_cast<std::uint8_t>(net::ESeatMessage::Lobby));
+      writer.Varint(0u); // the server itself
+      writer.Bytes(message.data(), message.size());
+      sSession->channel.SendLobbyFrame(frame);
+      return true;
+    }
+  } // namespace
+
   bool SendServerLaunchRequest(
     const std::span<const std::uint8_t> configuration
   )
   {
-    if (sSession == nullptr) {
-      return false;
-    }
-    const std::vector<std::uint8_t> message = net::EncodeLaunchRequest(configuration);
-    std::vector<std::uint8_t> frame;
-    net::ByteWriter writer(frame);
-    writer.Byte(static_cast<std::uint8_t>(net::ESeatMessage::Lobby));
-    writer.Varint(0u); // the server itself
-    writer.Bytes(message.data(), message.size());
-    sSession->channel.SendLobbyFrame(frame);
-    return true;
+    return SendLobbyToServer(net::EncodeLaunchRequest(configuration));
+  }
+
+  bool SendServerMapPick(
+    const std::string_view scenario
+  )
+  {
+    return SendLobbyToServer(net::EncodeMapPick(scenario));
   }
 
   bool TakeServerGameMessage(

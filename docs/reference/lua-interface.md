@@ -2,7 +2,7 @@
 
 # Lua functions: interface
 
-Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 681 functions, 206 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
+Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 688 functions, 213 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
 
 ## Global functions
 
@@ -62,6 +62,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | [`GetDisplayScale`](lua/globals-interface.md#getdisplayscale) | The system's scale of the display the game window is on: 1.0 at 100 %, 1.5 at 150 %. Absent on the original executable.<br><sub>Returns: `number`</sub> | 2026.11.014 |
 | `GetEconomyTotals` | Returns: `EconomyTotals` |  |
 | [`GetEngineInfo`](lua/globals-interface.md#getengineinfo) | The engine running the UI: Name 'faf-re', Version (release or nightly tag), Commit, TestedGameVersions (the FAF game versions its replay checks play), OldestGameVersion and LatestGameVersion (the FAF game versions whose engine patches it carries), FafClientStart (FAF's client started this game or replay). Absent on the original executable.<br><sub>Returns: `table`</sub> | 2026.11.014 |
+| [`GetEnvironment`](lua/globals-interface.md#getenvironment) | The hour, daylight, weather, fog and exposure being drawn now, whether the map has an environment file, and what the map and the scripts ask (asked).<br><sub>Returns: `environment: table`</sub> | next release |
 | `GetFireState` | Get the right fire state for the units passed in<br><sub>Arguments: `units: UserUnit[]` · Returns: `FireState`</sub> |  |
 | `GetFocusArmy` | Returns: `integer` |  |
 | `GetFrame` | Return the root UI frame for a given head<br><sub>Arguments: `head: 0 \| 1` · Returns: `Frame \| nil`</sub> |  |
@@ -83,6 +84,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | `GetNumRootFrames` | Returns the current number of root frames (typically one per head<br><sub>Returns: `number`</sub> |  |
 | `GetOptions` | Arguments: `key: string` · Returns: `any` |  |
 | `GetPreference` | Arguments: `string: string`, `default: any` (optional) · Returns: `any` |  |
+| [`GetReclaimZoomThreshold`](lua/globals-interface.md#getreclaimzoomthreshold) | Camera zoom threshold below which props (trees, rocks, wrecks) can be picked for reclaim. Absent on the original executable.<br><sub>Returns: `number`</sub> | next release |
 | [`GetRenderFeatures`](lua/globals-interface.md#getrenderfeatures) | The renderer features of the active graphics API, for the Options screen | 2026.12.001 |
 | [`GetReplayKeyframeTicks`](lua/globals-interface.md#getreplaykeyframeticks) | The ticks with a keyframe to move back to, in order.<br><sub>Returns: `table`</sub> | 2026.11.014 |
 | [`GetReplayMomentLines`](lua/globals-interface.md#getreplaymomentlines) | The replay's key moments found ahead of the viewer, as lines of text, from line `from` (1 if not given) on, empty when nothing prepares the replay ahead; and whether more can come (the hidden process still runs). Absent on the original executable.<br><sub>Arguments: `from: number` (optional) · Returns: `lines: table`, `more: boolean`</sub> | next release |
@@ -175,6 +177,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | [`ReplaySeek`](lua/globals-interface.md#replayseek) | Moves the replay to a tick, either way, keeping the view.<br><sub>Arguments: `tick: number`</sub> | 2026.11.014 |
 | [`ReplaySeekKind`](lua/globals-interface.md#replayseekkind) | What ReplaySeek(tick) would do now: 'load' a keyframe or 'play' forward; nil when nothing or not known yet.<br><sub>Arguments: `tick: number` · Returns: `string`</sub> | 2026.11.014 |
 | [`ReplaySeekProgress`](lua/globals-interface.md#replayseekprogress) | targetTick, currentTick, progress, restarting; nil when not seeking.<br><sub>Returns: `table`</sub> | 2026.11.014 |
+| [`ResetEnvironment`](lua/globals-interface.md#resetenvironment) | Takes back everything SetEnvironment asked on this side. | next release |
 | `RestartSession` | Restart the current mission/skirmish/etc |  |
 | `SavePreferences` | Takes no arguments |  |
 | [`SelectCargoUnits`](lua/globals-interface.md#selectcargounits) | Arguments: `unitList: table`, `addToCurSel: boolean` (optional) | 2026.11.016 |
@@ -199,6 +202,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | `SetAutoSurfaceMode` | See if anyone in the list is auto surfacing<br><sub>Arguments: `units: UserUnit[]`, `mode: boolean`</sub> |  |
 | `SetCurrentFactoryForQueueDisplay` | Arguments: `unit: UserUnit` · Returns: `UIBuildQueue` |  |
 | `SetCursor` | Arguments: `cursor: UICursor` |  |
+| [`SetEnvironment`](lua/globals-interface.md#setenvironment) | Asks for a time of day, weather, fog and exposure, laid over what was asked before: { time = { cycle, hour, dayMinutes, dayShare, nightLight, nightColor, duskColor }, weather = { kind, amount, ramp, programme, loopMinutes }, fog = { density, height, color, dawn, haze }, exposure = { bias, key } }. Visual only; the player's options decide what of it shows.<br><sub>Arguments: `environment: table`</sub> | next release |
 | `SetFireState` | Set the specific fire state for the units passed in<br><sub>Arguments: `units: UserUnit[]`, `fireState: FireState`</sub> |  |
 | `SetFocusArmy` | Arguments: `armyIndex: number` |  |
 | `SetFrontEndData` | Arguments: `key: string`, `data: any` |  |
@@ -284,6 +288,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | `CLobby:Destroy` | Takes no arguments |  |
 | `CLobby:DisconnectFromPeer` | Void CLobby.DisconnectFromPeer(self,uid<br><sub>Arguments: `peerId: UILobbyPeerId`</sub> |  |
 | `CLobby:EjectPeer` | Arguments: `peerId: UILobbyPeerId`, `reason: string` |  |
+| [`CLobby:GetCarryPlan`](lua/CLobby.md#clobbygetcarryplan) | Who simulates and who is carried in the game this lobby would launch.<br><sub>Returns: `table`</sub> | next release |
 | `CLobby:GetLocalPlayerID` | Returns: `UILobbyPeerId` |  |
 | `CLobby:GetLocalPlayerName` | Returns: `string` |  |
 | `CLobby:GetLocalPort` | Int-or-nil CLobby.GetLocalPort(self)<br><sub>Returns: `number \| nil`</sub> |  |
@@ -296,6 +301,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | `CLobby:MakeValidGameName` | Arguments: `origName: string` · Returns: `string` |  |
 | `CLobby:MakeValidPlayerName` | Arguments: `peerId: UILobbyPeerId`, `origName: string` · Returns: `string` |  |
 | `CLobby:SendData` | Arguments: `peerId: UILobbyPeerId`, `data: UILobbyData` |  |
+| [`CLobby:SetCarriedPlayers`](lua/CLobby.md#clobbysetcarriedplayers) | The lobby host's choice of a game in which only the fastest PCs simulate.<br><sub>Arguments: `on: boolean`</sub> | next release |
 
 ## CLuaWldUIProvider
 
@@ -601,7 +607,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | [`FafLibrary_Events`](lua/FafLibrary.md#faflibrary_events) | FAF's community events catalogue, as the job's data.<br><sub>Returns: `id: number`</sub> | 2026.11.016 |
 | [`FafLibrary_GenerateMap`](lua/FafLibrary.md#faflibrary_generatemap) | Makes a generated map (FAF's map generator) in the maps folder; FafLibrary_Job(id) follows it.<br><sub>Arguments: `options: table` · Returns: `id: number`, `why: string`</sub> | 2026.12.004 |
 | [`FafLibrary_HasFetchedMod`](lua/FafLibrary.md#faflibrary_hasfetchedmod) | Whether an earlier replay left that mod in the app's cache.<br><sub>Arguments: `uid: string` · Returns: `boolean`</sub> | next release |
-| [`FafLibrary_InstallMap`](lua/FafLibrary.md#faflibrary_installmap) | Downloads a map from FAF's vault into the maps folder, mounted at once.<br><sub>Arguments: `options: table` · Returns: `id: number`</sub> | 2026.11.016 |
+| [`FafLibrary_InstallMap`](lua/FafLibrary.md#faflibrary_installmap) | Downloads a map from FAF's vault into the maps folder, mounted at once; without a url, the map in the folder `name`.<br><sub>Arguments: `options: table` · Returns: `id: number`</sub> | 2026.11.016 |
 | [`FafLibrary_InstallMod`](lua/FafLibrary.md#faflibrary_installmod) | Downloads a mod from FAF's vault and makes it usable at once.<br><sub>Arguments: `options: table` · Returns: `id: number`</sub> | 2026.11.016 |
 | [`FafLibrary_Job`](lua/FafLibrary.md#faflibrary_job) | A search's or download's state, and its answer once done (then forgotten).<br><sub>Arguments: `id: number` · Returns: `table`</sub> | 2026.11.016 |
 | [`FafLibrary_LocalReplays`](lua/FafLibrary.md#faflibrary_localreplays) | The replays on this computer: {path, file, source, size, time}.<br><sub>Returns: `table`</sub> | 2026.11.016 |
@@ -620,6 +626,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | [`FafLibrary_SaveReview`](lua/FafLibrary.md#faflibrary_savereview) | Writes the player's review of a map, mod or game to FAF.<br><sub>Arguments: `options: table` · Returns: `id: number`, `why: string`</sub> | 2026.11.016 |
 | [`FafLibrary_SearchMods`](lua/FafLibrary.md#faflibrary_searchmods) | Searches FAF's mod vault; FafLibrary_Job(id) has the answer.<br><sub>Arguments: `query: table` · Returns: `id: number`</sub> | 2026.11.016 |
 | [`FafLibrary_SearchReplays`](lua/FafLibrary.md#faflibrary_searchreplays) | Searches FAF's replay vault; FafLibrary_Job(id) has the answer.<br><sub>Arguments: `query: table` · Returns: `id: number`</sub> | 2026.11.016 |
+| [`FafLibrary_StopJob`](lua/FafLibrary.md#faflibrary_stopjob) | Ends a download or a generated map's making that nobody wants any more.<br><sub>Arguments: `id: number`</sub> | next release |
 | [`FafLibrary_TakeSharedMods`](lua/FafLibrary.md#faflibrary_takesharedmods) | The UI mods the app took from a computer into the mods folder; their list, nil without any.<br><sub>Returns: `table`</sub> | next release |
 | [`FafLibrary_Thumbnail`](lua/FafLibrary.md#faflibrary_thumbnail) | A picture of FAF's content server: its game path, or a download.<br><sub>Arguments: `url: string` · Returns: `path: string`, `id: number`</sub> | 2026.11.016 |
 | [`FafLibrary_Upload`](lua/FafLibrary.md#faflibrary_upload) | Uploads a vault map or mod folder to FAF.<br><sub>Arguments: `options: table` · Returns: `id: number`, `why: string`</sub> | 2026.11.016 |

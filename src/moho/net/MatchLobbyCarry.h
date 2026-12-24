@@ -13,7 +13,8 @@
 namespace LuaPlus
 {
   class LuaObject;
-}
+  class LuaState;
+} // namespace LuaPlus
 
 namespace moho
 {
@@ -60,6 +61,19 @@ namespace moho
       return mPlan;
     }
 
+    /// The host's choice in the lobby's game options: on turns the mode on for this lobby, as `net_CarriedPlayers`
+    /// does for every lobby this PC hosts.
+    void SetHostChoice(
+      bool on
+    ) noexcept
+    {
+      mHostChoice = on;
+    }
+
+    /// The plan as the lobby's script reads it (`CLobby:GetCarryPlan`): `on`, `active`, `text`, `reason`, `overLinks`
+    /// and `players`, by player id: `simulates` with the ids it `carries`, or `carriedBy`.
+    [[nodiscard]] LuaPlus::LuaObject PlanToLua(LuaPlus::LuaState* state) const;
+
   private:
     [[nodiscard]] bool Hosting() const;
     [[nodiscard]] std::vector<SCarryLobbyPlayer> Players() const;
@@ -75,6 +89,7 @@ namespace moho
     std::map<std::int32_t, SCarryOffer> mOffers; // by player, as each one's game told this game
     std::vector<SCarryLobbyPlayer> mPlannedFor;  // the host: what the last plan was made from
     bool mPlannedEnabled = false;
+    bool mHostChoice = false; // the host: the lobby's game option turned the mode on
     bool mPlanned = false;
     SCarryPlan mPlan;
     /// Link offers of other PCs' simulating programs that came while this game was still in its lobby: (from,

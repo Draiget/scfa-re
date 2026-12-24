@@ -53,6 +53,7 @@ Every tool's version stands once, in [`cmake/settings/tools.cmake`](../../cmake/
 | `WorkflowsWriteNoOption` | a workflow gives a build an option that belongs to [`cmake/settings`](../../cmake/settings) |
 | `Programs.ABuildTakesTheFirstToolThatIsNewEnough` | a folder that is too old hides a newer one, a release candidate counts as its release, or a package with the version of a release is made with another tool than `RELEASE` |
 | `Programs.ABuildFindsTheXcodeWithItsCompiler` | a Mac has an Xcode that is new enough, and a build takes the active one that is too old ([#827](https://github.com/Draiget/scfa-re/issues/827)) |
+| `Programs.AScriptStartsOnlyWithAPythonThatIsNewEnough` | a script fails somewhere inside with a Python older than `FLOOR`, and nothing says why ([#1014](https://github.com/Draiget/scfa-re/issues/1014)) |
 | `CopiesInWorkflowsAreEqual` | a copy differs from its row, or a script asks for another oldest CMake |
 | `AChosenCommitBringsItsContainer` | a workflow that builds a commit of somebody's choice takes its container from another commit |
 | `AVersionIsOnlyAMinimum` | something asks for one exact version, or has an upper end |

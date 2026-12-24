@@ -33,6 +33,7 @@
 #include "moho/render/GroundStonesShader.h"
 #include "moho/render/WRenViewport.h"
 #include "moho/render/Weather.h"
+#include "moho/render/environment/Environment.h"
 #include "moho/render/lights/LightTexture.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DRenderTarget.h"
@@ -160,8 +161,9 @@ namespace moho
       float memory[4];
       float shade[4];
       float stony[12];
+      float hour[4];
     };
-    static_assert(sizeof(GrassConstants) == 416, "GrassConstants matches the shader's cbuffer");
+    static_assert(sizeof(GrassConstants) == 432, "GrassConstants matches the shader's cbuffer");
 
     // Whether the mounted folders and archives have a file at the game path.
     bool FileIsThere(
@@ -715,6 +717,9 @@ namespace moho
     constants.wind[2] = std::max(ren_GrassWind, 0.0f);
     constants.wind[3] = minPixels;
     constants.look[0] = ren_GrassDebug > 0 ? 1.0f : 0.0f;
+    // Added in our engine implementation (docs/modding/MAP_ENVIRONMENT.md): what grows where is read from the
+    // ground's colour in the map's own light, or meadows and snow would change with the hour of the day.
+    std::copy_n(Environment::Get().GroundShare(), 3, std::begin(constants.hour));
     // the map's sun, so stones and ice (GrassVS) are shaded on their facets; w: whether they are drawn
     if (IWldTerrainRes* const terrain = REN_GetTerrainRes(); terrain != nullptr) {
       moho::math::Vector3f sun = terrain->GetSunDirection();

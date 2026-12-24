@@ -26,7 +26,7 @@ on:
   push:
     branches: [master]
     paths: &paths
-      - .github/actions/android-build/**
+      - .github/actions/**
       - .github/workflows/x87-reference.yml
       - .gitmodules
       - CMakeLists.txt
@@ -71,6 +71,7 @@ on:
       - src/legacy/math/x87/X87SoftArithmetic.cpp
       - src/legacy/math/x87/X87SoftLogExp.cpp
       - src/legacy/math/x87/X87SoftTrig.cpp
+      - src/legacy/math/x87/common/EngineNaN.h
       - src/legacy/math/x87/common/HostFp.h
       - src/legacy/math/x87/common/IeeeBits.h
       - src/legacy/math/x87/common/IntelConstants.h
@@ -104,9 +105,11 @@ on:
       - src/legacy/math/x87/model/Arithmetic.h
       - src/legacy/math/x87/model/LogExp.h
       - src/legacy/math/x87/model/Trig.h
+      - src/platform/NanSign.h
       - src/platform/PlatformDefines.h
       - tests/x87_reference/digests.txt
       - tests/x87_reference/hard-cases.txt
+      - tests/x87_soft/X87Engine.h
       - tests/x87_soft/X87HardCaseTests.cpp
       - tests/x87_soft/X87SoftTesting.cpp
       - tests/x87_soft/X87SoftTests.cpp
@@ -127,6 +130,7 @@ concurrency:
   group: x87-reference-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+cache-mode: read
 jobs:
   build:
     if: github.repository == 'Draiget/scfa-re'

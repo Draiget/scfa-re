@@ -8,6 +8,7 @@
 #include "legacy/math/X87Soft.h"
 
 #include "legacy/math/X87Routines.h"
+#include "legacy/math/x87/common/EngineNaN.h"
 #include "legacy/math/x87/fast/TrigAttempt.h"
 #include "legacy/math/x87/model/Trig.h"
 
@@ -48,7 +49,7 @@ namespace fa::x87
           return out;
         }
       }
-      return exact::Tanf(x);
+      return Exact<exact::Tanf>(x);
     }
 
     [[gnu::cold, gnu::noinline]] float SinOfProductTimesRare(
@@ -63,7 +64,7 @@ namespace fa::x87
           return out;
         }
       }
-      return exact::SinOfProductTimes(a, b, factor);
+      return Exact<exact::SinOfProductTimes>(a, b, factor);
     }
 
     [[gnu::cold, gnu::noinline]] float SinfRare(
@@ -76,7 +77,7 @@ namespace fa::x87
           return out;
         }
       }
-      return exact::Sinf(x);
+      return Exact<exact::Sinf>(x);
     }
 
     [[gnu::cold, gnu::noinline]] float CosfRare(
@@ -89,7 +90,7 @@ namespace fa::x87
           return out;
         }
       }
-      return exact::Cosf(x);
+      return Exact<exact::Cosf>(x);
     }
 
     [[gnu::cold, gnu::noinline]] float SinTimesCosRare(
@@ -103,7 +104,7 @@ namespace fa::x87
           return out;
         }
       }
-      return exact::SinTimesCos(sinArg, cosArg);
+      return Exact<exact::SinTimesCos>(sinArg, cosArg);
     }
 
     [[gnu::cold, gnu::noinline]] float CosTimesCosRare(
@@ -117,7 +118,7 @@ namespace fa::x87
           return out;
         }
       }
-      return exact::CosTimesCos(firstArg, secondArg);
+      return Exact<exact::CosTimesCos>(firstArg, secondArg);
     }
   } // namespace
 
@@ -216,7 +217,7 @@ namespace fa::x87
         return;
       }
     }
-    exact::SlerpSphericalBlend(outLanes, q1Lanes, rhsLanes, angle, oneMinusT, t);
+    exact::SlerpSphericalBlend<platform::kNanSignDiffers>(outLanes, q1Lanes, rhsLanes, angle, oneMinusT, t);
   }
 
   float CosTimesCos(

@@ -37,6 +37,7 @@ namespace
       ASSERT_TRUE(in.good()) << path;
       Run(R"(
         lobbyImports['/scfa/modules/lua/ui/launcher/theme.lua'] = {
+          Touch = function() return false end,
           Colors = {}, Scale = function(n) return n end, RepaintAll = function() end,
           SetVisible = function(row, visible) row.visible = visible end,
         }

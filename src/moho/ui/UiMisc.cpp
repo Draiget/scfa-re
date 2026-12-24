@@ -183,6 +183,7 @@ bool moho::cam_Free = false;
 float moho::ren_BgLowerBound = 125.0f;
 bool moho::ui_DisableCursorFixing = false;
 float moho::ui_SelectTolerance = 4.0f;
+float moho::ui_ReclaimPropZoom = 150.0f;
 float moho::ui_ExtractSnapTolerance = 20.0f;
 float moho::ui_MinExtractSnapPixels = 20.0f;
 float moho::ui_MaxExtractSnapPixels = 90.0f;

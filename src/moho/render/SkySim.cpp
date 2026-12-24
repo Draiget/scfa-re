@@ -25,6 +25,7 @@
 #include "moho/render/camera/EyeRelative.h"
 #include "moho/render/camera/GeomCamera3.h"
 #include "moho/render/d3d/CD3DRenderTarget.h"
+#include "moho/render/environment/Environment.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/STIMap.h"
 
@@ -443,7 +444,11 @@ namespace moho
     constants.horizonColor[0] = dome.mHorizonColor.X();
     constants.horizonColor[1] = dome.mHorizonColor.Y();
     constants.horizonColor[2] = dome.mHorizonColor.Z();
-    constants.horizonColor[3] = std::clamp(ren_SkySimBrightness, 0.1f, 4.0f);
+    // Added in our engine implementation (docs/modding/MAP_ENVIRONMENT.md): the sky dims with the hour's light as
+    // the ground under it does; without it the moon would light a day's sky.
+    const float* const hour = Environment::Get().LightTint();
+    const float hourLight = 0.2126f * hour[0] + 0.7152f * hour[1] + 0.0722f * hour[2];
+    constants.horizonColor[3] = std::clamp(ren_SkySimBrightness, 0.1f, 4.0f) * hourLight;
     constants.output[0] = HdrRenderer::Get().InView() ? 1.0f : 0.0f;
     constants.output[1] = ren_Clouds != 0 ? 1.0f : 0.0f;
     constants.output[2] = std::fmod(std::max(seconds, 0.0f), 100000.0f);

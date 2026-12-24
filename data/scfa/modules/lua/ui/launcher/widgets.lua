@@ -1447,7 +1447,8 @@ local covers = {}
 --- Those still there: one that went with its screen drops out here.
 local function OpenCovers()
     for i = table.getn(covers), 1, -1 do
-        if IsDestroyed(covers[i]) then
+        local cover = covers[i]
+        if IsDestroyed(cover) or (cover.root and cover.root.scfaLeaving) then -- gone, or fading out
             table.remove(covers, i)
         end
     end
@@ -1463,6 +1464,16 @@ function OpenModals()
         end
     end
     return count
+end
+
+--- Whether a dialog on `root` or a list (Dropdown) is open: a screen that is built again takes both along.
+function OpenOver(root)
+    for _, cover in OpenCovers() do
+        if not cover.panel or cover.root == root then
+            return true
+        end
+    end
+    return false
 end
 
 --- Closes the newest open dialog or list, through its cover's Close where it has one, and says whether there was one:
@@ -1529,6 +1540,7 @@ function Modal(root, width, height, opts)
         Theme.Brackets(panel, C.accent, true)
     end
     cover.panel = panel
+    cover.root = root
     cover.see = opts.see
     table.insert(covers, cover)
     import('/scfa/modules/lua/ui/launcher/anim.lua').DialogIn(cover, panel, root, opts.place)
@@ -2470,7 +2482,8 @@ end
 
 --- Cards in rows over `area`, scrolled by `view.top` rows (0 at the first) with view:Paint(): the wheel, a finger that
 --- takes the rows along, and in a low window a scroll bar, beside which the cards grow to fill the area.
-function CardList(area, view)
+function CardList(area, view, opts)
+    opts = opts or {}
     local low = Theme.Low()
     area:SetClip(true)
     local offsetAnchor = ScrollContent(area)
@@ -2489,7 +2502,7 @@ function CardList(area, view)
         elseif mark then
             mark:Update()
         end
-    end, { epsilon = 0.004 })
+    end, { speed = opts.speed, epsilon = opts.epsilon or 0.001 })
     offsetAnchor:StopOnDestroy(scroller)
     function cards:Scrolled()
         return self.scrollOffset + 1, self.exactShown or self.shown, self.total
@@ -2521,7 +2534,11 @@ function CardList(area, view)
             return
         end
         scroller:SetMax(math.max(0, self.total - (self.exactShown or self.shown)), true)
-        scroller:ScrollBy(notches * 0.65)
+        local step = opts.wheelStep
+        if not step and opts.wheelUnits then
+            step = math.max(0.25, math.min(0.9, Scale(opts.wheelUnits) / math.max(1, self.rowPitchPx)))
+        end
+        scroller:ScrollBy(notches * (step or 0.65))
     end
     cards.ScrollWheel = cards.Wheel
     Theme.WheelArea(area, function(_, _, event)

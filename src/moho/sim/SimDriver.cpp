@@ -57,6 +57,7 @@
 #include "moho/sim/SimKeyframe.h"
 #include "legacy/thread/Mutex.h"
 #include "legacy/thread/Thread.h"
+#include "platform/NanSign.h"
 
 using namespace moho;
 
@@ -175,7 +176,7 @@ namespace
   )
   {
     const float maxLagMs = std::max(0.0f, wld_SkewMaxLag) * 1000.0f;
-    return std::clamp(lagMs, -maxLagMs, maxLagMs);
+    return std::clamp(lagMs, platform::Minus(maxLagMs), maxLagMs);
   }
 
   /// The display-clock factor `WLD_GetSimRate` makes of a lag, for the log.

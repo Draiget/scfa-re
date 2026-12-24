@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "QuaternionMath.h"
 #include "legacy/math/X87Math.h"
+#include "platform/NanSign.h"
 
 #include <cstddef>
 #include <cmath>
@@ -61,9 +62,9 @@ namespace moho
   {
     moho::math::Quaternionf result{};
     result.w = q.w;
-    result.x = -q.x;
-    result.y = -q.y;
-    result.z = -q.z;
+    result.x = platform::Minus(q.x);
+    result.y = platform::Minus(q.y);
+    result.z = platform::Minus(q.z);
     return result;
   }
 
@@ -115,9 +116,9 @@ namespace moho
   {
     moho::math::Quaternionf conjugate{};
     conjugate.w = quaternionLanes[0];
-    conjugate.x = -quaternionLanes[1];
-    conjugate.y = -quaternionLanes[2];
-    conjugate.z = -quaternionLanes[3];
+    conjugate.x = platform::Minus(quaternionLanes[1]);
+    conjugate.y = platform::Minus(quaternionLanes[2]);
+    conjugate.z = platform::Minus(quaternionLanes[3]);
     moho::MultQuadVec(outVector, sourceVector, &conjugate);
     return outVector;
   }
@@ -152,8 +153,8 @@ namespace moho
   ) noexcept
   {
     constexpr float kEps = 1.0e-6f;
-    return std::fabs(lhs.x - rhs.x) <= kEps && std::fabs(lhs.y - rhs.y) <= kEps && std::fabs(lhs.z - rhs.z) <= kEps &&
-      std::fabs(lhs.w - rhs.w) <= kEps;
+    return platform::Abs(lhs.x - rhs.x) <= kEps && platform::Abs(lhs.y - rhs.y) <= kEps &&
+      platform::Abs(lhs.z - rhs.z) <= kEps && platform::Abs(lhs.w - rhs.w) <= kEps;
   }
 
   /**
@@ -341,10 +342,10 @@ namespace moho
     const float oneMinusAmount = 1.0f - amount;
     const float dot = (((q2->w * q1w) + (q2->x * q1x)) + (q2->y * q1y)) + (q2->z * q1z);
     if (dot < 0.0f) {
-      q1x = -q1x;
-      q1y = -q1y;
-      q1z = -q1z;
-      q1w = -q1w;
+      q1x = platform::Minus(q1x);
+      q1y = platform::Minus(q1y);
+      q1z = platform::Minus(q1z);
+      q1w = platform::Minus(q1w);
     }
 
     out->x = (q2->x * oneMinusAmount) + (amount * q1x);
@@ -387,10 +388,10 @@ namespace moho
     // Take the shortest arc.
     if (dot < 0.0f) {
       dot = -dot;
-      rhs.x = -rhs.x;
-      rhs.y = -rhs.y;
-      rhs.z = -rhs.z;
-      rhs.w = -rhs.w;
+      rhs.x = platform::Minus(rhs.x);
+      rhs.y = platform::Minus(rhs.y);
+      rhs.z = platform::Minus(rhs.z);
+      rhs.w = platform::Minus(rhs.w);
     }
 
     const float oneMinusT = 1.0f - tClamped;
@@ -436,7 +437,7 @@ namespace moho
   {
     constexpr float kHalfPi = 1.5707964f;
 
-    const float halfAngle = std::fabs(rads * 0.5f);
+    const float halfAngle = platform::Abs(rads * 0.5f);
     if (halfAngle >= kHalfPi) {
       return false;
     }
@@ -595,9 +596,9 @@ namespace moho
     // keeps lane 0 and forms lanes 1-3 as `-0.0 - t`).
     const moho::math::Quaternionf& c = goalOrientation;
     const moho::math::Quaternionf& t = currentOrientation;
-    const float tcx = -t.x;
-    const float tcy = -t.y;
-    const float tcz = -t.z;
+    const float tcx = platform::Minus(t.x);
+    const float tcy = platform::Minus(t.y);
+    const float tcz = platform::Minus(t.z);
 
     // delta = current * conj(target).
     moho::math::Quaternionf delta{};
@@ -733,7 +734,7 @@ namespace moho
       const float value
     ) noexcept
     {
-      return std::fabs(static_cast<double>(value));
+      return platform::Abs(static_cast<double>(value));
     }
 
     /**
