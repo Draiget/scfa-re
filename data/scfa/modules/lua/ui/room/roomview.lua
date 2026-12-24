@@ -960,7 +960,7 @@ function LobbyView:OpenSlotMenu(slot, anchor)
     end
     local api = self.api
     local view = self
-    self.slotMenu = Widgets.Dropdown(anchor, items, function(item)
+    Widgets.Dropdown(anchor, items, function(item)
         if item.key == 'scfa_friend' then
             local ok, why = FafOnline_SetFriend(friendId, not IsFriend(friendId))
             if not ok then
@@ -1000,18 +1000,18 @@ function LobbyView:OpenPicker(kind, slot, anchor)
             table.insert(items, { free and ('Colour ' .. index) or ('Colour ' .. index .. ' (taken)'), key = index,
                 swatch = color, color = free and C.text or C.subtle })
         end
-        self.slotMenu = Widgets.Dropdown(anchor, items, Pick(fafSlot.color), { width = 200, maxRows = 12 })
+        Widgets.Dropdown(anchor, items, Pick(fafSlot.color), { width = 200, maxRows = 12 })
     elseif kind == 'faction' then
         for index, key in fafSlot.AvailableFactions or {} do
             table.insert(items, { FactionName(key), key = index, icon = FactionIcon(key) })
         end
-        self.slotMenu = Widgets.Dropdown(anchor, items, Pick(fafSlot.faction), { width = 200 })
+        Widgets.Dropdown(anchor, items, Pick(fafSlot.faction), { width = 200 })
     elseif kind == 'team' then
         table.insert(items, { 'No team', key = 1 })
         for team = 1, 8 do
             table.insert(items, { 'Team ' .. team, key = team + 1 })
         end
-        self.slotMenu = Widgets.Dropdown(anchor, items, Pick(fafSlot.team), { width = 160 })
+        Widgets.Dropdown(anchor, items, Pick(fafSlot.team), { width = 160 })
     end
 end
 
@@ -2740,7 +2740,6 @@ function LobbyView:BuildRows()
         row:Destroy()
     end
     self.rows = {}
-    self.placedSlots = nil
     local slots = math.max(2, self.api.NumSlots())
     self.builtSlots = self.api.NumSlots()
     local area = self.rowsArea
@@ -2778,40 +2777,10 @@ function LobbyView:BuildRows()
     self:PlaceRows()
 end
 
--- The rating order as one string, to tell whether it changed (the game's table.concat takes strings only).
-local function OrderKey(order)
-    local key = ''
-    for _, slot in order or {} do
-        key = key .. tostring(slot) .. ' '
-    end
-    return key
-end
-
--- A join must not change the target of a right-click. Scrolling also places rows, so use the same order there
--- until the pointer leaves and any slot menu has closed. The next refresh takes the latest ratings.
-function LobbyView:RowOrder()
-    if self.placedSlots then
-        if self.slotMenu then
-            if not IsDestroyed(self.slotMenu) then return self.placedSlots end
-            self.slotMenu = nil
-        end
-        for _, row in self.rows do
-            if row.over or row.overPart then return self.placedSlots end
-        end
-    end
-    return self.api.RatedSlotOrder and self.api.RatedSlotOrder()
-end
-
 function LobbyView:RefreshRows()
     if self.api.NumSlots() ~= self.builtSlots then
         self:BuildRows()
         Theme.RepaintAll()
-    else
-        -- Rows move only when the rating order changes; this runs every refresh, so an unchanged order is left alone.
-        local order = self:RowOrder()
-        if OrderKey(order) ~= self.placedOrder then
-            self:PlaceRows()
-        end
     end
     for _, row in self.rows do
         self:PaintSlot(row)
@@ -2848,40 +2817,24 @@ function LobbyView:PaintHover(row)
     end
 end
 
---- Puts the rows on screen from the first shown one on (a low window's list is scrolled, elsewhere all show).
+--- Puts the rows on screen from the first shown one on (a low window's list is scrolled, elsewhere all show). A row is
+--- a seat and stands in its place, whoever has it, as in FAF's own lobby.
 function LobbyView:PlaceRows()
     local area, pitch = self.rowsArea, self.rowPitch
     local scalePitch = Scale(pitch)
-    local order = self:RowOrder()
-    -- A map with more start spots changes the seat count before the next refresh builds rows for it: until then the
-    -- rows keep their slot order.
-    if order and table.getn(order) ~= table.getn(self.rows) then
-        order = nil
-    end
-    self.placedSlots = order
-    self.placedOrder = OrderKey(order)
     local first = self.slots and self.slots.top or 1
     if self.slots and self.rowsContent then
         local areaH = area.Height()
         self.rowsContent:SetShift(math.floor((first - 1) * scalePitch + 0.5))
-        for position = 1, table.getn(self.rows) do
-            local slot = order and order[position] or position
-            local row = self.rows[slot]
-            -- BuildRows anchors each row at its slot. Only a rating change needs a new anchor.
-            if (row.ratedPosition or slot) ~= position then
-                local offset = (position - 1) * pitch
-                row.Top:Set(function() return self.rowsContent.Top() + Scale(offset) end)
-                row.ratedPosition = position
-            end
-            local topPx = math.floor((position - first) * scalePitch + 0.5)
+        for slot, row in ipairs(self.rows) do -- BuildRows put each row in its place
+            local topPx = math.floor((slot - first) * scalePitch + 0.5)
             Theme.SetVisible(row, topPx + row.Height() > 0 and topPx < areaH)
         end
         self.slots.mark:Update()
         return
     end
-    for position = 1, table.getn(self.rows) do
-        local row = self.rows[order and order[position] or position]
-        local at = position - first
+    for slot, row in ipairs(self.rows) do
+        local at = slot - first
         local topPx = math.floor(at * scalePitch + 0.5)
         row.Top:Set(function() return area.Top() + topPx end)
         Theme.SetVisible(row, at >= 0 and at < self.slotsShown)
