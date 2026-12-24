@@ -12,7 +12,10 @@ on:
     paths: &paths
       - "docs/**"
       - "tools/docs/**"
+      - "tools/release/changelog_draft.py"
       - ".github/actions/**"
+      - "cmake/ScfaTools.cmake" # the Python of our action comes from it, through cmake/settings/tools.cmake
+      - "cmake/settings/tools.cmake"
       - ".github/workflows/docs.yml"
   pull_request:
     paths: *paths

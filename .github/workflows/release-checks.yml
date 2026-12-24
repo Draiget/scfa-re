@@ -10,17 +10,13 @@ on:
     branches: [master]
     paths: &paths
       - ".github/actions/**"
-      - "CMakeLists.txt"
+      - "**/CMakeLists.txt" # also the root one: `**/` takes zero folders
       - "CMakePresets.json"
+      - "**/*.cmake"
+      - "cmake/**"
       - "dependencies/**"
       - ".gitmodules"
-      - "cmake/ScfaTools.cmake"
-      - "cmake/settings/tools.cmake"
-      - "cmake/ScfaBuildInfo.cmake"
       - "docs/reference/SWITCHES.md"
-      - "tests/CMakeLists.txt"
-      - "cmake/ScfaLuaArchive.cmake"
-      - "cmake/ScfaDataArchive.cmake"
       - "tests/release/**"
       - "tests/setup/**"
       - "tools/release/**"
@@ -31,6 +27,7 @@ on:
       - "tools/fa-lua/**"
       - "tools/ui-textures/**"
       - "tools/ui-vec/**"
+      - "tools/parity-data/corpus/**"
       - "data/fa-lua/**"
       - "src/update/**"
       - "src/online/**"

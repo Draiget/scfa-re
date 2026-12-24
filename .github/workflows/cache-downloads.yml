@@ -7,9 +7,7 @@ on:
   push:
     branches: [master]
     paths:
-      - ".github/actions/save-cache/**"
-      - ".github/actions/tools/**"
-      - ".github/actions/windows-build/get-llvm.ps1"
+      - ".github/actions/**"
       - ".github/workflows/cache-downloads.yml"
       - "cmake/ScfaDependencies.cmake"
       - "cmake/ScfaDownloads.cmake"

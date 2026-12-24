@@ -15,8 +15,6 @@ on:
     paths: &paths
       - ".github/actions/**"
       - "docs/reference/SWITCHES.md" # the switch names every build generates a header from
-      - "cmake/ScfaTools.cmake"
-      - "cmake/settings/tools.cmake"
       - CMakeLists.txt
       - CMakePresets.json
       - cmake/**

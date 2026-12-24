@@ -20,8 +20,9 @@ on:
       - ".github/workflows/license-header.yml"
       - ".github/scripts/license_header.py"
       - ".github/scripts/test_license_header.py"
-      - ".github/actions/python/**"
-      - "cmake/settings/tools.cmake"
+      - ".github/actions/**"
+      - "cmake/ScfaTools.cmake"
+      - "cmake/settings/tools.cmake" # the Python of our action comes from it, through cmake/ScfaTools.cmake
   pull_request:
     paths: *paths
   workflow_dispatch:

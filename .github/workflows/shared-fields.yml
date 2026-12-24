@@ -7,7 +7,7 @@ on:
     branches: [master]
     paths: &paths
       - ".github/actions/**"
-      - "cmake/ScfaTools.cmake"
+      - "cmake/ScfaTools.cmake" # the Python of our action comes from it, through cmake/settings/tools.cmake
       - "cmake/settings/tools.cmake"
       - "src/**"
       - ".github/workflows/shared-fields.yml"

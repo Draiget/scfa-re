@@ -10,23 +10,17 @@ on:
       - ".github/actions/**"
       - "CMakeLists.txt"
       - "CMakePresets.json"
+      - "cmake/**"
       - "tests/CMakeLists.txt"
-      - "cmake/ScfaTools.cmake"
-      - "cmake/settings/tools.cmake"
+      - "tools/difffuzz/dump.cmake"
+      # Our patches to the two libraries of the links.
+      - "dependencies/patches/libjuice_*"
+      - "dependencies/patches/libdatachannel_*"
       - "src/netlink/**"
+      - "src/remote/net/**" # scfa_netchannel, which scfa_netlink links and the test therefore builds
       - "src/moho/net/**"
       - "tests/netlink/**"
       - "tests/net/**"
-      # The links' libraries, our patches to them, the list that applies the patches and how they're built.
-      - "dependencies/patches/libjuice_*"
-      - "dependencies/patches/libdatachannel_*"
-      - "cmake/ScfaDependencies.cmake"
-      - "cmake/ScfaDownloads.cmake" # downloads them, or takes them from the cache that checkouts share
-      - "cmake/ScfaCache*.cmake"
-      - "cmake/ScfaLock.cmake"
-      - "cmake/ScfaWriteFile.cmake"
-      - "cmake/deps/libjuice/**"
-      - "cmake/deps/libdatachannel/**"
       - ".github/workflows/net-compat.yml"
   pull_request:
     paths: *paths

@@ -183,24 +183,30 @@ namespace
     return breaches;
   }
 
-  /** The lists behind `paths:` of a workflow, one for each event that has its own. */
-  std::vector<std::vector<std::string>> Filters(
+  /** The lists behind `paths:` of a workflow, one for each event that has its own, and whether a form stands there that
+   * this rule cannot read. */
+  std::pair<std::vector<std::vector<std::string>>, bool> Filters(
     const std::string& text
   )
   {
     static const std::regex entry(R"re(^      - +["']?([^"'#\s]+))re");
     static const std::regex quoted(R"re('([^']+)'|"([^"]+)")re");
+    static const std::regex key(R"re(^\s*(?:[\s{,][^#\n]*)?paths(-ignore)?:)re");
+    static const std::regex form(R"re(^    paths:(?: &paths| \*paths| \[.*\])?(?: +#.*)?$)re");
     std::vector<std::vector<std::string>> filters;
     std::istringstream lines(text);
     bool inside = false;
+    bool badForm = false;
     for (std::string line; std::getline(lines, line) && !line.starts_with("jobs:");) {
+      badForm = badForm || (std::regex_search(line, key) && !std::regex_match(line, form));
       std::smatch found;
       if (line.starts_with("    paths: *")) { // the list of the event above
         inside = false;
       } else if (line.starts_with("    paths:")) {
         filters.emplace_back();
         inside = !line.contains('[');
-        for (std::sregex_iterator it(line.begin(), line.end(), quoted), end; it != end; ++it) {
+        const std::string one = line.contains('[') ? line.substr(0, line.find(']') + 1) : line;
+        for (std::sregex_iterator it(one.begin(), one.end(), quoted), end; it != end; ++it) {
           filters.back().push_back((*it)[1].matched ? (*it)[1] : (*it)[2]);
         }
       } else if (inside && std::regex_search(line, found, entry)) {
@@ -209,7 +215,7 @@ namespace
         inside = false;
       }
     }
-    return filters;
+    return {filters, badForm};
   }
 
   /**
@@ -250,6 +256,9 @@ namespace
 
   /**
    * A build that reads a file which its filter leaves out goes unchecked when that file changes.
+   *
+   * CMake files include one another, so a list of single ones forgets the next. Each workflow that configures names
+   * the whole of cmake/, one that uses our actions the whole of theirs, and nothing is taken out of these folders.
    */
   Breaches ReadAndNotNamed(
     const Texts& checkout
@@ -271,20 +280,43 @@ namespace
     }
     Breaches breaches;
     if (!docs.contains("docs/reference/SWITCHES.md")) {
-      breaches.push_back(
-        {"cmake/ScfaBuildInfo.cmake",
-         0,
-         "this rule no longer sees that it reads docs/reference/SWITCHES.md",
-         kUnseen,
-         "Mend this rule."}
-      );
+      breaches.push_back({"cmake/ScfaBuildInfo.cmake", 0, "this rule no longer sees SWITCHES.md", kUnseen, "Mend it."});
     }
     for (const auto& [file, text] : checkout) {
       if (!file.starts_with(".github/workflows/")) {
         continue;
       }
-      static const std::regex configures(R"(\bcmake --preset )");
-      if (!std::regex_search(text, configures)) {
+      const auto [filters, badForm] = Filters(text);
+      const auto miss = [&](const std::string& what, const std::string& cure) {
+        breaches.push_back({file, 0, what, kUnseen, cure});
+      };
+      if (badForm) {
+        miss("it filters in a form that this rule cannot read", "List what starts it under `paths:`, one in a line.");
+      }
+      static const std::regex configures(
+        R"(\bcmake +--preset |ScfaCheckPresets\.cmake|\bscfa (build|test) |(?:\./scfa|\bscfa\.cmd|\bscfa) (build|test)(?:\n|$))"
+      );
+      const bool builds = std::regex_search(text, configures);
+      std::set<std::string> folders;
+      if (builds) {
+        folders.insert("cmake/");
+      }
+      if (std::regex_search(text, std::regex(R"re(uses: *["']?\$/.github/actions/)re"))) {
+        folders.insert(".github/actions/");
+      }
+      for (const std::vector<std::string>& filter : filters) {
+        if (!folders.empty() && std::ranges::any_of(filter, [](const std::string& entry) {
+          return entry.starts_with('!');
+        })) {
+          miss("it takes files out again", "Remove every `!` entry: name what starts it, and nothing taken out.");
+        }
+        for (const std::string& folder : folders) {
+          if (!std::ranges::contains(filter, folder + "**")) {
+            miss("its filter leaves out a part of " + folder, "Add `" + folder + "**` under `paths:`, without `!`.");
+          }
+        }
+      }
+      if (!builds || file.ends_with("/build-settings.yml")) { // that one: below
         continue;
       }
       // Two libraries with their tests: it names their patches and what brings them, and nothing of the others.
@@ -305,7 +337,7 @@ namespace
       if (!text.contains("-DSCFA_LINUX_CLIENT=ON") && !file.ends_with("/android-client.yml")) {
         wanted.erase("docs/images/logo.png"); // the icon of these two clients
       }
-      for (const std::vector<std::string>& filter : Filters(text)) {
+      for (const std::vector<std::string>& filter : filters) {
         for (const std::string& path : wanted) {
           if (!Covers(filter, path)) {
             breaches.push_back({file, 0, "its filter leaves out " + path, kUnseen, "Add it under `paths:`."});
@@ -315,7 +347,7 @@ namespace
     }
     // It configures every preset by a script of its own and builds nothing.
     if (const auto settings = checkout.find(".github/workflows/build-settings.yml"); settings != checkout.end()) {
-      for (const std::vector<std::string>& filter : Filters(settings->second)) {
+      for (const std::vector<std::string>& filter : Filters(settings->second).first) {
         for (const auto& [file, text] : checkout) {
           if (file.ends_with("CMakeLists.txt") && !Covers(filter, file)) {
             breaches.push_back(
@@ -386,10 +418,38 @@ TEST(
   WhatABuildReadsIsInItsFilter_FindsEach
 )
 {
+  constexpr const char* kNarrow = ".github/workflows/net-compat.yml";
   const auto expect = [](const char* file, const std::string& from, const std::string& to, const std::string& part) {
     SCOPED_TRACE(file + (" without " + from));
     ExpectFound(ReadAndNotNamed, Planted(Checkout(), file, from, to), file, part);
   };
+  // A folder that is named in part, for one event only, or taken out again, and a form that nobody reads.
+  for (const char* folder : {"cmake/", ".github/actions/"}) {
+    const std::string all = std::string("      - \"") + folder + "**\"\n";
+    const std::string part = std::string("leaves out a part of ") + folder;
+    expect(kNarrow, all, "", part);
+    expect(kNarrow, all, std::string("      - \"") + folder + "a.cmake\"\n", part);
+    expect(kNarrow, all, all + "      - \"!" + folder + "a.cmake\"\n", "takes files out again");
+    expect(kNarrow, "    paths: *paths\n", "    paths:\n      - \"src/**\"\n", part);
+  }
+  expect(kNarrow, "    paths: *paths\n", "    paths-ignore: [docs]\n", "a form that this rule cannot read");
+  expect(kNarrow, "    paths: *paths\n", "    paths: *refs\n", "a form that this rule cannot read");
+  expect(kNarrow, "    paths: *paths\n", "      paths: *paths\n", "a form that this rule cannot read");
+  expect(kNarrow, "    paths: *paths\n", "    paths: ['src/**'] # 'cmake/**'\n", "leaves out a part of cmake/");
+  expect(
+    kNarrow, "      - \"cmake/**\"\n", "      - \"cmake/**\"\n      - \"!*/ScfaTools.cmake\"\n", "takes files out again"
+  );
+  ExpectFound(
+    ReadAndNotNamed,
+    Planted(
+      Planted(Checkout(), kNarrow, "      - \".github/actions/**\"\n", ""),
+      kNarrow,
+      "uses: $/.github/actions/",
+      "uses: \"$/.github/actions/"
+    ),
+    kNarrow,
+    "leaves out a part of .github/actions/"
+  );
   expect(
     kAndroid,
     "      - \"docs/reference/SWITCHES.md\"",
@@ -409,8 +469,7 @@ TEST(
   );
   // The last pattern that fits decides, and a list may stand in one line.
   constexpr const char* kMemory = ".github/workflows/asan.yml";
-  expect(kMemory, "'docs/reference/SWITCHES.md', ", "", "its filter leaves out docs/reference/SWITCHES.md");
-  expect(kMemory, "'!src/editor/**', ", "'!tests/*.txt', ", "its filter leaves out tests/CMakeLists.txt");
+  expect(kMemory, "      - 'docs/reference/SWITCHES.md'\n", "", "its filter leaves out docs/reference/SWITCHES.md");
   expect(
     ".github/workflows/windows-commands.yml",
     "      - \"tests/CMakeLists.txt\"\n",
