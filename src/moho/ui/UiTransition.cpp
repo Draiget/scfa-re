@@ -29,12 +29,29 @@ namespace moho
       return s.mAlpha == 1.0f && s.mX == 0.0f && s.mY == 0.0f && s.mScale == 1.0f;
     }
 
+    // The mark of the draw pass last started (CMauiControl::mEffectMark); 0 is a control never marked.
+    std::uint32_t sMark = 0u;
+
+    void MarkSubtree(
+      CMauiControl* const root
+    )
+    {
+      root->mEffectMark = sMark;
+      root->EffectChanged();
+      for (CMauiControl* c = root->DepthFirstSuccessor(root); c != nullptr; c = c->DepthFirstSuccessor(root)) {
+        c->mEffectMark = sMark;
+        c->EffectChanged();
+      }
+    }
+
     void Track(
       CMauiControl* const control
     )
     {
       if (std::find(sAffected.begin(), sAffected.end(), control) == sAffected.end()) {
         sAffected.push_back(control);
+        // a transition a script starts while a pass draws counts for the controls that pass has yet to reach
+        MarkSubtree(control);
       }
     }
 
@@ -218,6 +235,24 @@ namespace moho
   bool UI_TransitionsRunning()
   {
     return !sAffected.empty();
+  }
+
+  bool UI_TransitionsDrawHidden()
+  {
+    return std::any_of(sAffected.begin(), sAffected.end(), [](const CMauiControl* const control) {
+      return control->mLeaving || (control->mTransitions != nullptr && control->mTransitions->mLeaving);
+    });
+  }
+
+  std::uint32_t UI_MarkTransitionSubtrees()
+  {
+    if (++sMark == 0u) {
+      ++sMark;
+    }
+    for (CMauiControl* const root : sAffected) {
+      MarkSubtree(root);
+    }
+    return sMark;
   }
 
   UiDrawEffect UI_TransitionEffect(

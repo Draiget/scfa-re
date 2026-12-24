@@ -50,7 +50,7 @@ The lobby script reads what a player announced from `CLobby.GetPeers` and `CLobb
 
 ## To the launcher
 
-A launcher can't see the game links, so it asks: started with `/gpgnetfeatures`, the game sends GPGNet `PeerFeatures <mask> <build>` right after it connects, before its first `GameState`. The mask is the announcement's, as decimal text (GPGNet's numbers are 32-bit); only the features a build has whatever the session's switches are in it, today `ServerSession`. A launcher reads bit 5 before it answers the game's `Idle` with `JoinServer` instead of `CreateLobby` ([LAUNCHER_ADAPTER_CONTRACT.md](LAUNCHER_ADAPTER_CONTRACT.md#10-games-on-a-game-server)). Without the switch nothing is sent, and a retail game ignores the switch, so it never answers.
+A launcher can't see the game links, so it asks: started with `/gpgnetfeatures`, the game sends GPGNet `PeerFeatures <mask> <build>` right after it connects, before its first `GameState`. The mask is the announcement's, as decimal text (GPGNet's numbers are 32-bit); only the features a build has whatever the session's switches are in it, today `ServerSession`. A launcher reads bit 5 before it answers the game's `Idle` with `JoinServer` instead of `CreateLobby`. Without the switch nothing is sent, and a retail game ignores the switch, so it never answers.
 
 ## Adding a feature
 
@@ -86,5 +86,4 @@ In the lobby a retail client gets one small message from each of our clients. Fr
 | Mechanism | Purpose | Why it isn't this |
 |---|---|---|
 | ICE ufrag prefix `fnl+` plus a probe (#234, `src/netlink/Link.h`) | Link setup: WebRTC and the net channel between our peers | It has to decide before a game link exists |
-| `NetlinkHello` ([NETBRIDGE.md](NETBRIDGE.md)) | The game telling its local bridge it runs the links | It isn't sent to peers |
 | `SWireHello` (`src/remote/wire/WireVersion.h`) | Client and dedicated server | It decides whether the two can play at all, with no negotiation |
