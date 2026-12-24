@@ -473,12 +473,17 @@ namespace moho
       mEarlySignals.clear();
     }
     if (launch.tunnel) {
-      // Every link this PC's part of the game travels over: a simulating PC's to each carried one (any of them may
-      // come to it when their own simulating PC ends), a carried PC's to the PCs that can serve it.
+      // Every link this PC's part of the game travels over: a carried PC's to the two PCs that serve it, a simulating
+      // PC's to each carried one. A carried PC closes its other links as it launches, so the link of a simulating PC
+      // that serves it neither first nor second may be gone by now: the launch goes on without it.
       if (launch.simulating) {
         for (const SCarryAssignment& entry : mPlan.carried) {
+          const bool serves = mPlan.HostOf(entry.uid) == uid || mPlan.SecondHostOf(entry.uid) == uid;
           if (!keepLink(entry.uid, "is carried")) {
-            return ECarryLaunch::Failed;
+            if (serves) {
+              return ECarryLaunch::Failed;
+            }
+            why.clear();
           }
         }
       } else if (

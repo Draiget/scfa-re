@@ -50,6 +50,11 @@ namespace moho
     void RemoveReceiver(unsigned int lower, unsigned int upper, IMessageReceiver* rec);
 
     /**
+     * Added in our engine implementation: removes that linkage when it is there, and says whether it was.
+     */
+    bool DropReceiver(unsigned int lower, unsigned int upper, IMessageReceiver* rec);
+
+    /**
      * @param msg
      * @return
      */

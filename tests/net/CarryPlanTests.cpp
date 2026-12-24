@@ -13,6 +13,8 @@
 #include "lua/LuaObject.h"
 #include "moho/net/CarryMatch.h"
 #include "moho/net/CarryPlan.h"
+#include "moho/net/CMessage.h"
+#include "moho/net/IMessageReceiver.h"
 
 using moho::ECarryReason;
 using moho::SCarryLobbyPlayer;
@@ -394,4 +396,53 @@ TEST(
   ) << text;
   EXPECT_NE(text.find("MatchCarried = {[13]=11,[14]=12,}\n"), std::string::npos) << text;
   EXPECT_NE(text.find("MatchTokens = {['11']='aa',['13']='cc',}\n"), std::string::npos) << text;
+}
+
+namespace
+{
+  struct Counted final : moho::IMessageReceiver
+  {
+    int got = 0;
+
+    void ReceiveMessage(
+      moho::CMessage* /*message*/,
+      moho::CMessageDispatcher* /*dispatcher*/
+    ) override
+    {
+      ++got;
+    }
+  };
+} // namespace
+
+// The launch of a game with carried players takes the lobby off every link. A link that is connecting again (a
+// carried player's game that launched first has closed its own) holds one of the lobby's two ranges: taking the
+// other off as well used to stop the game with a broken-invariant report.
+TEST(
+  CarryPlan,
+  ALinkThatIsConnectingAgainAtLaunchGivesUpTheOneRangeItHas
+)
+{
+  constexpr unsigned kFirst = 100;
+  constexpr unsigned kSecond = 110;
+  moho::CMessageDispatcher link;
+  Counted lobby;
+  Counted other;
+  link.PushReceiver(kFirst, kFirst + 10, &lobby);
+
+  EXPECT_TRUE(link.DropReceiver(kFirst, kFirst + 10, &lobby));
+  EXPECT_FALSE(link.DropReceiver(kSecond, kSecond + 10, &lobby)) << "never pushed on a link that is connecting";
+  EXPECT_FALSE(link.DropReceiver(kFirst, kFirst + 10, &lobby)) << "already taken off";
+
+  moho::CMessage message(moho::MessageType(static_cast<std::uint8_t>(kFirst)));
+  EXPECT_FALSE(link.Dispatch(&message));
+  EXPECT_EQ(lobby.got, 0);
+
+  // A range of another receiver, or of other bounds, is left alone.
+  link.PushReceiver(kFirst, kFirst + 10, &other);
+  EXPECT_FALSE(link.DropReceiver(kFirst, kFirst + 10, &lobby));
+  EXPECT_FALSE(link.DropReceiver(kFirst, kFirst + 5, &other));
+  EXPECT_TRUE(link.Dispatch(&message));
+  EXPECT_EQ(other.got, 1);
+  link.RemoveReceiver(kFirst, kFirst + 10, &other);
+  EXPECT_FALSE(link.Dispatch(&message));
 }
