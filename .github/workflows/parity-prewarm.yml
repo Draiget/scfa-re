@@ -195,7 +195,9 @@ jobs:
         with:
           pattern: index-*
           path: index
-      # A cache entry matches only a restore with the same path lines: these are the save steps'.
+      # A cache entry matches only a restore with the same path lines: these are the save steps'. Those with a ! leave
+      # nothing out, as the action packs cache/maps whole. They stay because without them the entries of now would be
+      # found by nobody; `count` deletes what they name.
       - id: maps
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -224,6 +226,7 @@ jobs:
       - id: count
         if: always()
         run: |
+          rm -rf cache/maps/.partial-* cache/m28/.partial-* # half of a map or a mod, from a fetch that was stopped
           echo "maps=$(find cache/maps -mindepth 2 -maxdepth 2 -iname '*_scenario.lua' -printf '%h\n' 2>/dev/null | grep -v '/\.partial-' | sort -u | wc -l)" >> "$GITHUB_OUTPUT"
           echo "m28=$(ls cache/m28 2>/dev/null | wc -l)" >> "$GITHUB_OUTPUT"
       - if: >
