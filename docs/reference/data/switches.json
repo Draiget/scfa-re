@@ -4204,6 +4204,32 @@
   },
   {
    "names": [
+    "ren_RayPoints"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_RayAo` and `ren_RayBounce` on a view larger than 1920x1080: how many points the two passes trace. 1: about as many as a 1920x1080 view has (`ren_RayPointsMax`), so one point every 3rd pixel each way at 2560x1440 and every 4th at 3840x2160. Each point keeps the surface it lies on, and a pixel takes the points in whose plane it lies, so a unit or a cliff keeps its own light although the points are further apart than its edge is wide; where no point shares the pixel's plane, and on cut-out foliage, the camera distance decides, as before. 0: one point every 2nd pixel at any size, with the programs used before. 2: as 1, and while `ren_Taa` blends the view the points take four places of their blocks in turn. A view up to 1920x1080 runs the same programs with every value. At 3840x2130 on a TITAN RTX the two passes took 3.6-3.7 ms of the card's time a frame with 1 against 7.1-7.8 ms with 0 (every 3rd pixel: 4.7 ms). The log names the grid when it changes: `Ray points: ambient light traces one point every 4 pixels each way, 960x533 points for a 3840x2130 view`",
+   "group": "Shadows"
+  },
+  {
+   "names": [
+    "ren_RayPointsMax"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "518400",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_RayPoints`: about how many points each of the two passes traces at most. 518400 is every 2nd pixel of 1920x1080 and the least; 921600 gives every 3rd pixel at 3840x2160. The grid is the smallest whole step whose points are at most a quarter over this number",
+   "group": "Shadows"
+  },
+  {
+   "names": [
     "ren_Ao"
    ],
    "kind": "console variable",

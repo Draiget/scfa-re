@@ -2,11 +2,11 @@
 
 # Switches by area
 
-A switch is a setting of the engine that has no row in the Options window, or that an option sets for you: a console variable (typed in the game's console as `name value`, or given at start as `/con name=value`), a start-up flag (`/name` on the command line), an environment variable or a build option. [SWITCHES.md](SWITCHES.md) explains them in full; these pages list the same 879 rows by area, one sentence each.
+A switch is a setting of the engine that has no row in the Options window, or that an option sets for you: a console variable (typed in the game's console as `name value`, or given at start as `/con name=value`), a start-up flag (`/name` on the command line), an environment variable or a build option. [SWITCHES.md](SWITCHES.md) explains them in full; these pages list the same 881 rows by area, one sentence each.
 
 | Area | Switches | What is in it |
 |---|---:|---|
-| [Graphics](switches-graphics.md) | 289 | ambient occlusion, interface drawing, light, hdr and colour, particles and effects, renderer and graphics card, shadows, sharpness and frame rate, sky, fog and weather, terrain and props, water |
+| [Graphics](switches-graphics.md) | 291 | ambient occlusion, interface drawing, light, hdr and colour, particles and effects, renderer and graphics card, shadows, sharpness and frame rate, sky, fog and weather, terrain and props, water |
 | [Simulation](switches-simulation.md) | 196 | `path_AssistSpread`, `path_FlowField`, `path_FlowFieldMinGroup`, `path_FlowFieldMode` ... |
 | [Network](switches-network.md) | 100 | `/desyncdump`, `/desynctestbeat`, `/gpgnetfeatures`, `/loadsavepress` ... |
 | [Server](switches-server.md) | 18 | `/connectserver host:port`, `/fallbackserver address:port`, `/gpgnet 127.0.0.1:port`, `/loopback` ... |
