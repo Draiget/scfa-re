@@ -257,7 +257,6 @@ namespace
         Write(Path(), kept);
       } else {
         mWriter = std::thread([path = Path(), kept = std::move(kept)] {
-          (void)::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
           Write(path, kept);
         });
       }
