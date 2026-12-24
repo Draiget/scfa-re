@@ -1479,9 +1479,7 @@ void moho::WRenViewport::RenderPreviewImage(
 
   const RECT sourceRect{0, 0, 256, 256};
   const std::shared_ptr<moho::ID3DTextureSheet> previewImage = GetPreviewImage();
-  device->UpdateSurface(
-    resolvedSheet, static_cast<moho::CD3DDynamicTextureSheet*>(previewImage.get()), &sourceRect, nullptr
-  );
+  device->UpdateSurface(resolvedSheet, previewImage.get(), &sourceRect, nullptr);
 
   moho::ed_EnableHook = true;
 

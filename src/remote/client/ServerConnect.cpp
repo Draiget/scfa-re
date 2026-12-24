@@ -629,6 +629,8 @@ namespace scfa::remote
       std::thread stallCover;
     };
 
+    // The program can stand at its end when it waits for this thread:
+    // https://github.com/Draiget/scfa-re/issues/913
     std::unique_ptr<SServerSession> sSession;
     std::string sSessionPlayerName; // the session's request's `playerName` (empty from the command line)
 

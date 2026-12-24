@@ -1176,6 +1176,9 @@ namespace scfa::headless
 
     if (keyframes) {
       keyframes->SetPreparing(options.keyframePrepare);
+      if (options.keyframeLimits) {
+        keyframes->SetPacked(*options.keyframeLimits);
+      }
       if (options.keyframeFirst > 0) {
         keyframes->SetFirstBeat(options.keyframeFirst);
       }

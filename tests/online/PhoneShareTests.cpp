@@ -907,7 +907,7 @@ TEST_F(
 )
 {
 #if SCFA_PLATFORM_MACOS // only 127.0.0.1 is this computer's there
-  GTEST_SKIP() << "one loopback address only";
+  GTEST_SKIP() << "cannot work here: macOS answers on 127.0.0.1 alone, another address needs an administrator";
 #endif
   Start();
   const std::string ask = "/api/localsend/v2/prepare-download?pin=";
@@ -932,7 +932,7 @@ TEST_F(
 )
 {
 #if SCFA_PLATFORM_MACOS // only 127.0.0.1 is this computer's there
-  GTEST_SKIP() << "one loopback address only";
+  GTEST_SKIP() << "cannot work here: macOS answers on 127.0.0.1 alone, another address needs an administrator";
 #endif
   Start();
   const auto begin = std::chrono::steady_clock::now();
@@ -988,7 +988,7 @@ TEST_F(
 )
 {
 #if SCFA_PLATFORM_MACOS // only 127.0.0.1 is this computer's there
-  GTEST_SKIP() << "one loopback address only";
+  GTEST_SKIP() << "cannot work here: macOS answers on 127.0.0.1 alone, another address needs an administrator";
 #endif
   Start();
   const auto wrong = [&](const int device) {

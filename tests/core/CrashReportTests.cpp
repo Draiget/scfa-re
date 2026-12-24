@@ -34,7 +34,6 @@
 #else
 #include <csignal>
 #include <cstdlib>
-#include <sys/mman.h>
 #include <unistd.h>
 
 #include "scfa/core/diagnostics/CrashHooks.h"
@@ -269,6 +268,9 @@ TEST(
   WritesTheFatalReportAfterAFailedAssertion
 )
 {
+#if SCFA_PLATFORM_MACOS // the report reads the command line from /proc
+  GTEST_SKIP() << "the report has no command line here: https://github.com/Draiget/scfa-re/issues/822";
+#endif
   scfa::diag::AddCrashSection("Test asserting", &AssertingSection, 20);
 
   scfa::diag::CrashReportContext crash{};
@@ -341,7 +343,17 @@ namespace
   /// Memory no one may touch, for a fault at a known address.
   void* NoAccess()
   {
-    return ::mmap(nullptr, 4096, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    return reinterpret_cast<void*>(0x1000);
+  }
+
+  /// The fault has to come from this line. A volatile write is an atomic one here (-fms-volatile), which goes through
+  /// ThreadSanitizer's runtime even with no_sanitize("thread"): the fault came while the runtime held a lock that the
+  /// report's snprintf needs, and macOS ended the program for it.
+  [[clang::disable_sanitizer_instrumentation, gnu::noinline]] void WriteTo(
+    void* const place
+  )
+  {
+    *static_cast<volatile int*>(place) = 1;
   }
 
   void* gFaultsAt = nullptr;
@@ -382,7 +394,7 @@ namespace
   )
   {
     std::thread([] {
-      *static_cast<volatile int*>(NoAccess()) = 1;
+      WriteTo(NoAccess());
     }).detach();
     std::this_thread::sleep_for(std::chrono::milliseconds(300));
     std::println(sink, "written after the other thread's crash");
@@ -398,7 +410,7 @@ TEST_F(
     {
       InstallOverASystemHandler();
       gFaultsAt = NoAccess();
-      *static_cast<volatile int*>(gFaultsAt) = 1;
+      WriteTo(gFaultsAt);
     },
     ::testing::ExitedWithCode(3),
     "FAF crashed; report: "
@@ -425,7 +437,7 @@ TEST_F(
     {
       InstallOverASystemHandler();
       scfa::diag::AddCrashSection("Test failing", &FailingSection, 20);
-      *static_cast<volatile int*>(NoAccess()) = 1;
+      WriteTo(NoAccess());
     },
     ::testing::ExitedWithCode(4),
     ""

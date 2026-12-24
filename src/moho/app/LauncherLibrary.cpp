@@ -276,6 +276,7 @@ namespace
   };
 
   std::mutex gJobsLock;
+  // Stopped before the end by `LIBRARY_Shutdown`.
   std::map<int, std::shared_ptr<Job>> gJobs;
   int gNextJob = 1;
   std::atomic<bool> gJobsStop{false}; ///< the game is closing: a download waiting for the network ends

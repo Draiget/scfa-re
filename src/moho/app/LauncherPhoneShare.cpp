@@ -39,6 +39,8 @@
 namespace
 {
   /** The one share; Lua calls it on the game's thread only, and its own threads end in Stop (or at exit). */
+  // The program can stand at its end when it waits for this thread:
+  // https://github.com/Draiget/scfa-re/issues/913
   scfa::online::PhoneShare gShare;
 
   void SetField(
