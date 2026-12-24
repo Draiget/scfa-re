@@ -2,7 +2,7 @@
 
 # Switches: graphics
 
-277 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
+278 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
 
 ## Water (27)
 
@@ -260,7 +260,7 @@
 | `ren_UiStreamBuffers` | Direct3D 12, Vulkan and Direct3D 11.1: the interface's quads and shapes live in memory the CPU writes and the GPU reads in place, each draw's written into a ring the GPU has finished with, so no copy and barrier come ...<br><sub>Default: 1 · At start: `/con`, then a renderer restart · Applies: when the renderer starts</sub> |
 | `ren_UiSvgPictures` | A bitmap showing a picture the interface drew from one of the design's SVG files (`ScfaUi_Svg` with one file layer) draws that file from the vector pack (`/scfa/vec/scfa-vec.bin`) on the GPU, at any size and scale, ...<br><sub>Default: 1 · At start: `/con` · Applies: next UI pass</sub> |
 
-## Renderer and graphics card (64)
+## Renderer and graphics card (65)
 
 | Switch | What it does |
 |---|---|
@@ -278,6 +278,7 @@
 | `ren_DdsDirectLoad` | Direct3D 12 and Vulkan read DXT1/3/5 DDS textures (2D and cube, with a full mip chain) straight from the file instead of decoding every texture through D3DX11 on a software device (25 to 45 ms per 1024×1024 unit ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_DeviceClass` | The class of the device, which decides what a profile's options start on (src/moho/render/DeviceClass.cpp, issue #666): -1 decides from the device, 0 to 3 force Lowest, Low, Medium or High<br><sub>Default: -1 · At start: `/deviceclass lowest\|low\|medium\|high` (`/con` comes too late, as for `ren_LowPowerGpu`) · Applies: once, with `ren_LowPowerGpu`</sub> |
 | `ren_DirectPaint` | the main loop draws each frame directly<br><sub>Default: 1 · At start: `/con` · Applies: each frame</sub> |
+| `ren_FogCover` | With `ren_GpuFog`: the fog of war leaves out each circle of vision that others cover wholly, so an army that stands together draws few<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_FrustumCacheLodInterval` | That refresh interval, in seconds<br><sub>Default: 2.0 · At start: `/con` · Applies: live</sub> |
 | `ren_FrustumCacheLodUnits` | From this many entities in view, a camera's unit lists refresh every `ren_FrustumCacheLodInterval` s<br><sub>Default: 20000 · At start: `/con` · Applies: live</sub> |
 | `ren_GeometryDebug` | The geometry debug view: each model's team colour shows the triangle list it is drawn with (white: all its own triangles; green, yellow, orange, red: `ren_MeshAutoLod`'s first to fourth coarser list), the ground is ...<br><sub>Default: 0 · At start: `/con`, or Ctrl+Shift+F10 in the game window · Applies: live</sub> |

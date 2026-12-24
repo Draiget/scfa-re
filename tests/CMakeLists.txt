@@ -222,6 +222,15 @@ set_target_properties(scfa_hidden_units_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME hidden_units COMMAND scfa_hidden_units_tests)
 set_tests_properties(hidden_units PROPERTIES LABELS "Render")
 
+# Added in our engine implementation: the circles of vision the fog of war leaves out (ren_FogCover). Header only.
+add_executable(scfa_vision_cover_tests EXCLUDE_FROM_ALL render/VisionCoverTests.cpp)
+target_include_directories(scfa_vision_cover_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_vision_cover_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_vision_cover_tests PRIVATE gtest_main)
+set_target_properties(scfa_vision_cover_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME vision_cover COMMAND scfa_vision_cover_tests)
+set_tests_properties(vision_cover PROPERTIES LABELS "Render")
+
 # Added in our engine implementation: the interface's bulk copy of retained quads (ui_BulkReplay) flushes where one
 # at a time would. Header only.
 add_executable(scfa_append_capped_tests EXCLUDE_FROM_ALL render/AppendCappedTests.cpp)
