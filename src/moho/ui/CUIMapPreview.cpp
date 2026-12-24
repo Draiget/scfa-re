@@ -2,11 +2,18 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/ui/UiPrivate.h"
 
+#include <mutex>
+
+#include "moho/ui/UiMapPreviewCache.h"
+
 namespace
 {
   constexpr const char* kCUIMapPreviewSetTextureHelpText = "CUIMapPreview:SetTexture(texture_name)";
   constexpr const char* kCUIMapPreviewSetTextureFromMapHelpText = "CUIMapPreview:SetTextureFromMap(map_name)";
   constexpr const char* kCUIMapPreviewClearTextureHelpText = "CUIMapPreview::ClearTexture()";
+
+  std::mutex sPreviewCacheMutex;
+  moho::UiMapPreviewCache<moho::ID3DTextureSheet> sPreviewCache{};
 } // namespace
 
 scfa::RType* moho::CUIMapPreview::sType = nullptr;
@@ -89,12 +96,36 @@ bool moho::CUIMapPreview::SetTextureFromMap(
     return false;
   }
 
+  const void* ownerToken = nullptr;
+  if (CD3DDevice* const device = D3D_GetDevice(); device != nullptr) {
+    ownerToken = device->GetResources();
+  }
+
+  if (ownerToken != nullptr) {
+    std::lock_guard<std::mutex> lock(sPreviewCacheMutex);
+    if (std::shared_ptr<ID3DTextureSheet> cached = sPreviewCache.Find(ownerToken, mapPath)) {
+      mTexture = std::move(cached);
+      return true;
+    }
+  }
+
   fa::auto_ptr<CWldMap> loadedMap = WLD_LoadMapPreview(mapPath);
   if (loadedMap.get() != nullptr && loadedMap->mMapPreviewChunk != nullptr) {
     mTexture = loadedMap->mMapPreviewChunk->mPreviewTexture;
   }
 
+  if (mTexture && ownerToken != nullptr) {
+    std::lock_guard<std::mutex> lock(sPreviewCacheMutex);
+    sPreviewCache.Put(ownerToken, mapPath, mTexture);
+  }
+
   return mTexture.get() != nullptr;
+}
+
+void moho::UI_ClearMapPreviewCache() noexcept
+{
+  std::lock_guard<std::mutex> lock(sPreviewCacheMutex);
+  sPreviewCache.Clear();
 }
 
 /**

@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "moho/render/textures/UiTexturePrefetch.h"
+#include "moho/ui/UiMapPreviewCache.h"
 
 namespace
 {
@@ -94,5 +95,74 @@ namespace
     const prefetch::ImageList previous = prefetch::ParseList("2 /b.dds\n0 /a.dds\n1 /c.dds\n");
     // /d.dds new at 0, then /a.dds 1, /c.dds 2, /b.dds 3 (youngest first): a limit of 3 drops /b.dds.
     EXPECT_EQ(prefetch::NextList(previous, {"/d.dds"}, 3U), "0 /d.dds\n1 /a.dds\n2 /c.dds\n");
+  }
+
+  TEST(
+    UiMapPreviewCache,
+    ReturnsCachedHandleIgnoringCaseAndSlashes
+  )
+  {
+    moho::UiMapPreviewCache<int> cache(4U);
+    int owner = 0;
+    auto value = std::make_shared<int>(42);
+    cache.Put(&owner, "/Maps/Setons_Clutch/Setons.scmap", value);
+    EXPECT_EQ(cache.Size(), 1U);
+    EXPECT_EQ(cache.Find(&owner, "\\maps\\setons_clutch\\setons.scmap"), value);
+    EXPECT_EQ(cache.Find(&owner, "/maps/other/other.scmap"), nullptr);
+  }
+
+  TEST(
+    UiMapPreviewCache,
+    EvictsLeastRecentlyUsedAndPromotesOnFind
+  )
+  {
+    moho::UiMapPreviewCache<int> cache(2U);
+    int owner = 0;
+    auto a = std::make_shared<int>(1);
+    auto b = std::make_shared<int>(2);
+    auto c = std::make_shared<int>(3);
+    cache.Put(&owner, "/maps/a.scmap", a);
+    cache.Put(&owner, "/maps/b.scmap", b);
+    EXPECT_EQ(cache.Find(&owner, "/maps/a.scmap"), a); // promotes a; b is now LRU
+    cache.Put(&owner, "/maps/c.scmap", c);
+    EXPECT_EQ(cache.Size(), 2U);
+    EXPECT_EQ(cache.Find(&owner, "/maps/a.scmap"), a);
+    EXPECT_EQ(cache.Find(&owner, "/maps/b.scmap"), nullptr);
+    EXPECT_EQ(cache.Find(&owner, "/maps/c.scmap"), c);
+  }
+
+  TEST(
+    UiMapPreviewCache,
+    ClearsWhenOwnerTokenChangesOrCleared
+  )
+  {
+    moho::UiMapPreviewCache<int> cache(4U);
+    int ownerA = 0;
+    int ownerB = 0;
+    auto value = std::make_shared<int>(7);
+    cache.Put(&ownerA, "/maps/a.scmap", value);
+    EXPECT_EQ(cache.Find(&ownerB, "/maps/a.scmap"), nullptr);
+    EXPECT_EQ(cache.Size(), 0U);
+    cache.Put(&ownerB, "/maps/a.scmap", value);
+    EXPECT_EQ(cache.Size(), 1U);
+    cache.Clear();
+    EXPECT_EQ(cache.Size(), 0U);
+    EXPECT_EQ(cache.Find(&ownerB, "/maps/a.scmap"), nullptr);
+  }
+
+  TEST(
+    UiMapPreviewCache,
+    IgnoresEmptyPathNullOwnerAndNullValue
+  )
+  {
+    moho::UiMapPreviewCache<int> cache(4U);
+    int owner = 0;
+    auto value = std::make_shared<int>(9);
+    cache.Put(nullptr, "/maps/a.scmap", value);
+    cache.Put(&owner, "", value);
+    cache.Put(&owner, "/maps/a.scmap", nullptr);
+    EXPECT_EQ(cache.Size(), 0U);
+    EXPECT_EQ(cache.Find(nullptr, "/maps/a.scmap"), nullptr);
+    EXPECT_EQ(cache.Find(&owner, ""), nullptr);
   }
 } // namespace
