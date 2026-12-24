@@ -44,7 +44,7 @@ Direct3D 12, every switch off (the frame is capped at the display's 60 Hz, 16.1 
 
 At zoom 160 the GPU needs 12 ms of a 58 ms frame, and 33 ms of it is the CPU filling in each model's record and bones for each draw. Buildings and experimentals sit on the frame cap with every setting (48 experimentals at zoom 140: 1,618 model draws, 16.3 ms), so there is nothing to gain there.
 
-Every unit is drawn through the skinned path (its turret, legs and barrels are bones). For each draw of each pass the original computes every model's bone transforms again and sends them as two arrays of 80 shader constants, so a draw carries 80 / bones models, and a frame with shadows draws each unit several times (the main view, and up to four shadow tiles).
+Every unit is drawn through the skinned path (its turret, legs and barrels are bones). For each draw of each pass the original computes every model's bone transforms again and sends them as two arrays of 80 shader constants. So a draw carries 80 / bones models, and a frame with shadows draws each unit several times (the main view, and up to four shadow tiles).
 
 ## Coarser triangle lists (`ren_MeshAutoLod`)
 
@@ -52,7 +52,7 @@ When a model file is first drawn with the switch on, up to four coarser index li
 
 Offline, over every model file: 604 of 672 units' most detailed files get at least one list, no triangle changed bone, no degenerate triangle was produced, and generation took 0.27 ms for the median model and 47 ms for the slowest. That is why there is no disk cache.
 
-In the game a model's lists are made in the frame that first draws it with the switch on. The profile of the test run shows 0.2 to 6.5 ms a model averaged over a window of frames and 30.5 ms for the slowest single model (an experimental), so the frame that first shows a large model is one or two frames late, once a session per model file.
+In the game a model's lists are made in the frame that first draws it with the switch on. The profile of the test run shows 0.2 to 6.5 ms a model averaged over a window of frames and 30.5 ms for the slowest single model (an experimental). So the frame that first shows a large model is one or two frames late, once a session per model file.
 
 The profile sums 30 frames at a time, so the longest single frame is not known: the worst 30 frames, right after the switch was turned on in the battle at zoom 30, held 45 builds and 132 ms of them. Over the whole test run (nine scenes: 28 kinds of unit, 16 of building, 6 of experimental, with their own lower levels of detail) the lists were made 146 times and that took 0.36 s in all. They are made for each loaded mesh level, so a file two meshes share is processed twice.
 
@@ -60,7 +60,7 @@ Making the lists when the file loads, or a cache on disk, would move that out of
 
 Tangent space is not fully kept, and neither are the edges of mirrored texture islands. Tangent and binormal do not weigh into the error.
 
-Over all model files, the triangle corners whose stored tangent lies more than 60 degrees from the direction the texture gives on that triangle are 8.2 % in the models' own triangles and 10.7 %, 13.1 %, 16.6 % and 20.8 % in the first to fourth list; corners whose handedness (normal, tangent, binormal) disagrees with their triangle's, which is what a triangle reaching across the edge of a mirrored island looks like, are 3.2 % in the models' own and 4.8 %, 6.4 %, 8.0 % and 9.5 % in the lists.
+Over all model files, the triangle corners whose stored tangent lies more than 60 degrees from the direction the texture gives on that triangle are 8.2 % in the models' own triangles and 10.7 %, 13.1 %, 16.6 % and 20.8 % in the first to fourth list. Corners whose handedness (normal, tangent, binormal) disagrees with their triangle's, which is what a triangle reaching across the edge of a mirrored island looks like, are 3.2 % in the models' own and 4.8 %, 6.4 %, 8.0 % and 9.5 % in the lists.
 
 Weighing tangent and binormal into the error at 0.25, 0.5 and 1 moved these by less than a point, so that was not added. Locking the corners of every triangle whose corners differ in handedness was tried offline and does keep the islands apart: none of the 209,876 triangles the first list makes then reaches across a mirrored edge (12,228 of 229,532 without the lock), and none in the coarser lists.
 
@@ -84,7 +84,7 @@ Triangles fall by 6 % to 91 %, the frame does not get shorter: the differences a
 
 mesh.fx is patched in memory when it is built: its two constant arrays become reads of a texture, two texels to a bone. A model's bones are computed the first time a pass of the frame needs them and written to the texture; every later pass and shadow tile of that frame finds them there, and also reuses the model's formatted vertex record. A draw then carries as many models as fit its vertex stream instead of 80 / bones. A mesh.fx the patch does not recognise is left alone (a `Mesh bones:` warning says why), and so is one whose patched form does not compile.
 
-Limits: the texture holds 262,144 bones a frame, eight times what the largest scene wrote (32,876). Beyond that it starts over within the frame. Forced in a test build with room for half the scene's bones, the picture stayed the same on Direct3D 12 and Vulkan, but every draw then sends the texture again (216 uploads, 221 MB a frame) and the frame took 127 ms against 58 ms with the switch off: past its capacity the switch costs more than it saves. Every upload sends the whole texture, so a frame that adds bones in several passes sends it several times; the test scenes sent it once a frame. A model's kept record serves a later pass only when that pass fades the model by the same amount, so a model fading out at the edge of its level of detail in one view is formatted again for another.
+Limits: the texture holds 262,144 bones a frame, eight times what the largest scene wrote (32,876). Beyond that it starts over within the frame. Forced in a test build with room for half the scene's bones, the picture stayed the same on Direct3D 12 and Vulkan. But every draw then sends the texture again (216 uploads, 221 MB a frame) and the frame took 127 ms against 58 ms with the switch off: past its capacity the switch costs more than it saves. Every upload sends the whole texture, so a frame that adds bones in several passes sends it several times; the test scenes sent it once a frame. A model's kept record serves a later pass only when that pass fades the model by the same amount, so a model fading out at the edge of its level of detail in one view is formatted again for another.
 
 Direct3D 12, the 8,000-unit battle:
 
@@ -98,7 +98,7 @@ Direct3D 12, the 8,000-unit battle:
 
 "Records and bones" is the per-draw preparation plus, with the switch on, the once-a-frame bone pass. At zoom 160 the frame rate goes from 17 to 28 a second: 32,876 bones of about 6,000 models are computed once and found again 17,037 times by later passes, and the texture upload is 2 MB once a frame (0.4 ms).
 
-Pixels count as differing above 8 of 255, outside a pulsing interface button; the ones that differ are the glow of map markers and small lights on the interface's frame, which pulse with time (seen in the difference pictures), so over the models the screenshots match. At zoom 450 the models are far enough to be drawn without bones, so the switch changes nothing. With `ren_MeshAutoLod` on top the frame is the same as with bones alone (35.6 ms at zoom 160).
+Pixels count as differing above 8 of 255, outside a pulsing interface button. The ones that differ are the glow of map markers and small lights on the interface's frame, which pulse with time (seen in the difference pictures), so over the models the screenshots match. At zoom 450 the models are far enough to be drawn without bones, so the switch changes nothing. With `ren_MeshAutoLod` on top the frame is the same as with bones alone (35.6 ms at zoom 160).
 
 The slowest frames follow the average: the 99th-percentile frame at zoom 160 goes from 86.8 to 47.5 ms, at zoom 90 from 33.3 to 25.0 ms, at zoom 260 from 48.3 to 35.1 ms. The texture is 2 MB at this scene's 32,876 bones and 8 MB when full.
 

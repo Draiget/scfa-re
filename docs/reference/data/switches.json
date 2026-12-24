@@ -8870,7 +8870,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Server-mode games: the view buffer (`src/remote/client/InterpBuffer.h`). The display runs a few beats behind the newest view from the server, so a view that comes late doesn't stop the picture: the session's clock is steered towards that depth (3 % faster or slower per beat off it, at most `wld_SkewRateAdjustMax`), and the first beat waits on the loading screen until the buffer holds it. When the display reaches a tick no view has come for, a beat is made up (`net_ClientExtrapolateBeats`). 0: each view is shown as it comes, nothing is held or made up. The driver's log line `view buffer` (every minute of game and at the end) and the network panel give the depth, the views' lateness and what late views cost"
+   "text": "Server-mode games: the view buffer (`src/remote/client/InterpBuffer.h`). The display runs a few beats behind the newest view from the server, so a view that comes late doesn't stop the picture: the session's clock runs at the server's measured pace (its beats over its own clock, the last 30 views; from half to 1.25 times the game speed) and is steered towards that depth (3 % faster or slower per beat off it, at most `wld_SkewRateAdjustMax`), and the first beat waits on the loading screen until the buffer holds it. When the display reaches a tick no view has come for, a beat is made up (`net_ClientExtrapolateBeats`). 0: each view is shown as it comes, nothing is held or made up. The driver's log line `view buffer` (every minute of game and at the end) and the network panel give the depth, the views' lateness and what late views cost"
   },
   {
    "names": [
