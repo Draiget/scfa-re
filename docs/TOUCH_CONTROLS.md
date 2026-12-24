@@ -159,7 +159,7 @@ Everything Griff shows is FAF's UI, in FAF's look and at the HUD's scale; only i
 - the handle, a resting finger's ring, a route being drawn as FAF's command graph draws an ordered one with its label in FAF's tooltip, the draft's plans and Box's box over deposits (`griffmap.lua`);
 - the groups' icons (`griffgroups.lua`).
 
-The touch layer keeps the fingers on Griff's buttons: a finger there is the button's, never the game's (`src/platform/touch/Covers.h`), and the handle keeps clear of them. Griff's buttons step aside from whatever the player opened of FAF's: its windows, its popups, the dropouts of its multifunction panel, the content of its tabs, and the launcher's dialogs (`src/platform/touch/Opened.h`, `opened.lua`). They hide with FAF's UI.
+The touch layer keeps the fingers on Griff's buttons: a finger there is the button's, never the game's (`src/platform/touch/Covers.h`), and the handle keeps clear of them. Griff's buttons step aside from whatever the player opened of FAF's: its windows, its popups, the dropouts of its multifunction panel, the content of its tabs, and the launcher's dialogs (`src/platform/touch/Opened.h`, `opened.lua`). A window may stay open the whole game, as the minimap does, so the rail with its rows of keys moves under one that lies on its place, or right of it where there is no room under it, clear of a mission's speaker and of the unit view (`Stand` in `griffhud.lua`). The chat's window closes by itself, so the rail steps aside from it instead. They hide with FAF's UI.
 
 ### Past the map's edges
 
