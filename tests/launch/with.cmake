@@ -543,7 +543,11 @@ endfunction()
 function(leave_half_written_on_windows)
   git(_ "${CHECKOUT}" config core.autocrlf true)
   leave_half_written()
-  file(WRITE "${TRIAL}/b" "one\r\ntwo\r")
+  set(end "\r\n")
+  if(CMAKE_HOST_WIN32)
+    set(end "\n") # file(WRITE) makes it \r\n there by itself
+  endif()
+  file(WRITE "${TRIAL}/b" "one${end}two\r")
 endfunction()
 # git has noted nothing yet but where the folder is, and keeps it locked.
 function(leave_empty)
