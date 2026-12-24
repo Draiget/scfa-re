@@ -240,13 +240,13 @@ namespace
   )
   {
     using scfa::gal::PictureShare;
-    EXPECT_FLOAT_EQ(PictureShare(1920, 1080, 3840, 2160), 0.5f);
-    EXPECT_FLOAT_EQ(PictureShare(3840, 2160, 3840, 2160), 1.0f);
-    EXPECT_FLOAT_EQ(PictureShare(3840, 2160, 1920, 1080), 1.0f); // never more than the window
-    EXPECT_FLOAT_EQ(PictureShare(0, 0, 3840, 2160), 1.0f);       // none chosen
+    EXPECT_FLOAT_EQ(PictureShare(1920, 1080, 3840, 2160).ofWindow, 0.5f);
+    EXPECT_FLOAT_EQ(PictureShare(3840, 2160, 3840, 2160).ofWindow, 1.0f);
+    EXPECT_FLOAT_EQ(PictureShare(3840, 2160, 1920, 1080).ofWindow, 1.0f); // never more than the window
+    EXPECT_FLOAT_EQ(PictureShare(0, 0, 3840, 2160).ofWindow, 1.0f);       // none chosen
     // 1024x768 of a 3840x2160 display is less than the scaler takes: it draws half of each side.
-    EXPECT_LT(PictureShare(1024, 768, 3840, 2160), 0.5f);
-    EXPECT_FLOAT_EQ(scfa::gal::RenderScaleFactorFor(PictureShare(1024, 768, 3840, 2160)), 0.5f);
+    EXPECT_LT(PictureShare(1024, 768, 3840, 2160).ofWindow, 0.5f);
+    EXPECT_FLOAT_EQ(scfa::gal::RenderScaleFactorFor(PictureShare(1024, 768, 3840, 2160).ofWindow), 0.5f);
   }
 
   TEST(
@@ -254,12 +254,17 @@ namespace
     WorksTogetherWithRenderResolution
   )
   {
+    using scfa::gal::PictureSizeShare;
     using scfa::gal::RequestedRenderScale;
-    EXPECT_FLOAT_EQ(RequestedRenderScale(1.0f, 1.0f, 3840.0f, 2160.0f), 1.0f);
-    EXPECT_FLOAT_EQ(RequestedRenderScale(0.75f, 0.8f, 3840.0f, 2160.0f), 0.6f); // a share of the picture chosen
+    EXPECT_FLOAT_EQ(RequestedRenderScale(1.0f, PictureSizeShare{1.0f}, 3840.0f, 2160.0f), 1.0f);
+    EXPECT_FLOAT_EQ(
+      RequestedRenderScale(0.75f, PictureSizeShare{0.8f}, 3840.0f, 2160.0f), 0.6f
+    ); // a share of the picture chosen
     const float automatic = scfa::gal::AutomaticRenderScale(3840.0f, 2160.0f);
-    EXPECT_FLOAT_EQ(RequestedRenderScale(0.0f, 1.0f, 3840.0f, 2160.0f), automatic);
-    EXPECT_FLOAT_EQ(RequestedRenderScale(0.0f, 0.3f, 3840.0f, 2160.0f), 0.3f); // the smaller of the two
+    EXPECT_FLOAT_EQ(RequestedRenderScale(0.0f, PictureSizeShare{1.0f}, 3840.0f, 2160.0f), automatic);
+    EXPECT_FLOAT_EQ(
+      RequestedRenderScale(0.0f, PictureSizeShare{0.3f}, 3840.0f, 2160.0f), 0.3f
+    ); // the smaller of the two
   }
 
   TEST(
