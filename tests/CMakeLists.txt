@@ -228,6 +228,15 @@ set_target_properties(scfa_hidden_units_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME hidden_units COMMAND scfa_hidden_units_tests)
 set_tests_properties(hidden_units PROPERTIES LABELS "Render")
 
+# Added in our engine implementation: the circles of vision the fog of war leaves out (ren_FogCover). Header only.
+add_executable(scfa_vision_cover_tests EXCLUDE_FROM_ALL render/VisionCoverTests.cpp)
+target_include_directories(scfa_vision_cover_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_vision_cover_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_vision_cover_tests PRIVATE gtest_main)
+set_target_properties(scfa_vision_cover_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME vision_cover COMMAND scfa_vision_cover_tests)
+set_tests_properties(vision_cover PROPERTIES LABELS "Render")
+
 # Added in our engine implementation: the interface's bulk copy of retained quads (ui_BulkReplay) flushes where one
 # at a time would. Header only.
 add_executable(scfa_append_capped_tests EXCLUDE_FROM_ALL render/AppendCappedTests.cpp)
@@ -636,6 +645,13 @@ target_link_libraries(scfa_sim_probe_curve_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_sim_probe_curve_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME sim_probe_curve COMMAND scfa_sim_probe_curve_tests)
 set_tests_properties(sim_probe_curve PROPERTIES LABELS "Sim")
+
+# Added in our engine implementation: headless plays a replay only with the mod versions it was recorded with.
+add_executable(scfa_replay_mod_check_tests EXCLUDE_FROM_ALL sim/ReplayModCheckTests.cpp ${CMAKE_SOURCE_DIR}/src/headless/ReplayModCheck.cpp)
+target_link_libraries(scfa_replay_mod_check_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_replay_mod_check_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME replay_mod_check COMMAND scfa_replay_mod_check_tests)
+set_tests_properties(replay_mod_check PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: a packed keyframe is there only when it is whole and within its limits.
 add_executable(scfa_keyframe_file_tests EXCLUDE_FROM_ALL sim/KeyframeFileTests.cpp

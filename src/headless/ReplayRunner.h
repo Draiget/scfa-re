@@ -103,6 +103,7 @@ namespace scfa::headless
     bool parallelViews =
       false; // with `viewFramesPath`, `viewBenchPath` or `viewPacketsPath`: views built on the sim's workers
     bool keepClientData = false; // keep what only a client reads (`--keep-client-data`)
+    bool anyModVersion = false;  // play with whatever the replay's mod folders hold (`--any-mod-version`)
     bool viewBenchCheck = false; // with `viewBenchPath`: each held frame is compared with the whole one
     std::string viewBenchPath;   // when set: the server's per-beat view work, timed (CSV; ReplayViewBench.h)
     bool inboundCheck = false;   // with `viewIds`: every command through view ids and back (ReplayInboundCheck.h)
