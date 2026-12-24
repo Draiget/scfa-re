@@ -28,6 +28,7 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/ThreadRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ToolRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/UpdateRules.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/VersionRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/X87RegistersTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/online/Json.cpp")
 target_link_libraries(scfa_launch_tests PRIVATE gtest_main $<$<PLATFORM_ID:Windows>:ws2_32>)
