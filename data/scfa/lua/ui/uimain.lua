@@ -260,6 +260,22 @@ if not rawget(getfenv(1), 'OnServerFocusRefused') then
     end
 end
 
+-- Added in our engine implementation (issue #721): a player who doesn't simulate plays from one player's PC, and a
+-- second PC that runs the same game checks what the first one shows. The engine calls this once for a pair of them that
+-- differs: host is the player whose PC the view comes from, other the one whose PC says otherwise.
+if not rawget(getfenv(1), 'OnServerHostsDiffer') then
+    function OnServerHostsDiffer(host, other)
+        LOG('Server game: the view from ' .. tostring(host) .. ' differs from what ' .. tostring(other) .. ' holds')
+        import('/lua/ui/game/textdisplay.lua').PrintToScreen({
+            text = LOCF("<LOC server_game_0003>What you see comes from %s's PC, and %s's PC runs a different game. One of the two is out of sync.", host, other),
+            size = 18,
+            color = 'ffffd700',
+            duration = 12,
+            location = 'centertop',
+        })
+    end
+end
+
 -- Issue #190: in a game on a game server, the engine calls this with true once the server has sent nothing for 3 s,
 -- and with false when it is heard from again. A server sends a player's score history (Sync.ScoreAccum) when that
 -- player's game is over: their defeat in a game whose defeated players leave, or the game's end. Then the score screen

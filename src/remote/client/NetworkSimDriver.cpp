@@ -8,6 +8,7 @@
 #include "moho/particles/SParticleBuffer.h"
 #include "moho/render/camera/GeomCamera3.h"
 #include "remote/SpeedLimit.h"
+#include "remote/ViewCheck.h"
 #include "remote/client/ServerLaneMeter.h"
 
 #include <cstdarg>
@@ -57,12 +58,14 @@
 #include "remote/client/FirstTargets.h"
 #include "remote/client/PredictMotion.h"
 #include "remote/client/WalkPhase.h"
+#include "remote/client/HostChecks.h"
 #include "remote/client/ServerConnect.h"
 #include "remote/net/Datagram.h"
 #include "remote/net/GameLinks.h"
 #include "remote/wire/BitStream.h"
 #include "remote/wire/BeatState.h"
 #include "remote/wire/EffectLane.h"
+#include "remote/wire/EntityFrame.h"
 #include "remote/wire/LuaSyncLane.h"
 #include "remote/wire/PathLane.h"
 
@@ -599,6 +602,17 @@ namespace scfa::remote::client
       static_cast<double>(mLaneBytes[3]) / 1024.0,
       static_cast<double>(mLaneBytes[4]) / 1024.0,
       static_cast<double>(mLaneBytes[5]) / 1024.0
+    );
+    // Issue #721: the views against the server's own checks, and against a second host's.
+    const SServerHostChecks hosts = ServerSessionHostChecks();
+    scfa::Logf(
+      "server driver %s: %llu checks of the frames held, %llu didn't match; %llu beats compared with another host, "
+      "%llu differ",
+      when,
+      static_cast<unsigned long long>(mHeldCheck.Checks()),
+      static_cast<unsigned long long>(mHeldCheck.Mismatches()),
+      static_cast<unsigned long long>(hosts.compared),
+      static_cast<unsigned long long>(hosts.differing)
     );
     // The decals and sounds lanes as this client applied them.
     scfa::Logf(
@@ -2017,8 +2031,22 @@ namespace scfa::remote::client
       }
       return;
     }
+    case net::ESeatMessage::ViewCheck: {
+      // Issue #721: which frames the server says are held after the view queued last. That view may still wait for its
+      // beat's `LuaSync`; it is compared once it is applied.
+      const std::optional<SViewCheck> check = DecodeViewCheck(message);
+      if (!mViews || !check) {
+        return;
+      }
+      if (!mPendingViews.empty()) {
+        mPendingViews.back().check = *check;
+      } else {
+        CompareWithCheck(*check);
+      }
+      return;
+    }
     default:
-      return; // LaunchInfo (the session was made from it), ViewCheck (the probe compares; not yet here)
+      return; // LaunchInfo (the session was made from it)
     }
   }
 
@@ -2055,6 +2083,53 @@ namespace scfa::remote::client
         ++mLuaMissing;
       }
       QueueView(view, pending.haveLua ? std::span<const std::uint8_t>(pending.lua) : view.lua);
+      if (wire::PeekFrameBaseline(view.own) == wire::kNoBaseline) {
+        mHeldCheck.TookWhole();
+      }
+      if (pending.check) {
+        CompareWithCheck(*pending.check); // also for a view that didn't apply: the frames held then differ
+      }
+    }
+  }
+
+  void CNetworkSimDriver::CompareWithCheck(
+    const SViewCheck& check
+  )
+  {
+    if (mShutDown) {
+      return;
+    }
+    const auto beat = static_cast<unsigned long long>(check.beat);
+    const SFrameHashes held = mViews->HeldHashes();
+    switch (mHeldCheck.Take(check, held)) {
+    case CHeldViewCheck::EVerdict::Matches:
+      if (mHeldCheck.Checks() == 1u) {
+        scfa::Logf("server driver: the frames held match the server's check (first compared: beat %llu)", beat);
+      }
+      break;
+    case CHeldViewCheck::EVerdict::AskWhole: {
+      mStart.TakeAgain();
+      const std::uint8_t mismatch = static_cast<std::uint8_t>(net::ESeatMessage::ViewMismatch);
+      (void)SendServerGameMessage(std::span<const std::uint8_t>(&mismatch, 1u));
+      scfa::Logf(
+        "server driver: the frames held don't match the server's check at beat %llu; asked for them whole", beat
+      );
+      break;
+    }
+    case CHeldViewCheck::EVerdict::Differs:
+      break;
+    case CHeldViewCheck::EVerdict::MatchesAgain:
+      scfa::Logf("server driver: the frames held match the server's check again at beat %llu", beat);
+      break;
+    }
+    NoteServerViewHeld(SViewCheck{check.beat, held}, mHeldCheck.Settled());
+  }
+
+  void CNetworkSimDriver::NoteHostsDiffer()
+  {
+    const std::optional<SServerHostsDiffer> differ = TakeServerHostsDiffer();
+    if (differ && !mShutDown && !mGameLeft) {
+      moho::UI_NoteServerHostsDiffer(differ->host.c_str(), differ->other.c_str());
     }
   }
 
@@ -2271,6 +2346,7 @@ namespace scfa::remote::client
       Take(message);
     }
     NoteServerQuiet();
+    NoteHostsDiffer();
   }
 
   void CNetworkSimDriver::NoteServerQuiet()

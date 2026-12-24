@@ -502,9 +502,11 @@ namespace moho
     launch.simulating = plan.Simulates(uid);
     launch.tunnel = plan.tunnel;
     launch.hostUid = plan.HostOf(uid);
+    launch.hostName = NameOf(launch.hostUid);
     launch.join = endpoint(launch.hostUid);
     if (const std::int32_t second = plan.SecondHostOf(uid); second != 0 && second != uid) {
       launch.secondUid = second;
+      launch.secondName = NameOf(second);
       launch.fallback = endpoint(second);
     }
     // Over the lobby's links (issue #720) a carried PC needs no address: it joins at its own end of the tunnel.

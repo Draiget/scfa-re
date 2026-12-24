@@ -828,6 +828,8 @@ bool moho::SIMULATE_StartFromLobby(
     return false;
   }
   state->request.fallback = launch.fallback;
+  state->request.hostName = launch.hostName;
+  state->request.fallbackName = launch.secondName;
   if (launch.simulating) {
     scfa::online::SimulatingProgramSpec spec;
     spec.program = SIMULATE_ProgramPath();

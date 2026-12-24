@@ -459,6 +459,29 @@ void moho::UI_NoteServerFocusRefused(
   }
 }
 
+void moho::UI_NoteServerHostsDiffer(
+  const char* const host,
+  const char* const other
+)
+{
+  CUIManager* const manager = g_UIManager;
+  LuaPlus::LuaState* const state = manager != nullptr ? manager->mLuaState : nullptr;
+  if (state == nullptr) {
+    return;
+  }
+  try {
+    const LuaPlus::LuaObject uiMainModule = SCR_Import(state, "/lua/ui/uimain.lua");
+    const LuaPlus::LuaObject callback = uiMainModule["OnServerHostsDiffer"];
+    if (!callback.IsFunction()) {
+      return;
+    }
+    LuaPlus::LuaFunction<void> function(callback);
+    function(host, other);
+  } catch (const fa::runtime_error& error) {
+    scfa::Warnf("Error running '/lua/ui/uimain.lua:OnServerHostsDiffer': %s", error.what());
+  }
+}
+
 /**
  * Default-constructs `outCommandModeData`, imports `/lua/ui/game/commandmode.lua`, and calls `GetCommandMode()` through
  * the active UI manager Lua state.

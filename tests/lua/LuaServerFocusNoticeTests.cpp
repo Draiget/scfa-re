@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// Issue #796: the notice a server-game player gets when the game server keeps them on their own army (uimain.lua).
+// The notices of a game on a game server (uimain.lua): the server keeps the player on their own army (issue #796), and
+// the two hosts of a carried player differ (issue #721).
 
 #include <fstream>
 #include <iterator>
@@ -92,4 +93,18 @@ TEST_F(
   // An observer is kept on no army (0 here), whatever they ask.
   Run("cheats = 'true' OnServerFocusRefused(5, 0)");
   EXPECT_EQ(Num("return table.getn(printed)"), 0.0);
+}
+
+TEST_F(
+  LuaServerFocusNotice,
+  NamesTheTwoHostsThatDiffer
+)
+{
+  Run("OnServerHostsDiffer('Player 2', 'Player 3')");
+  ASSERT_EQ(Num("return table.getn(printed)"), 1.0);
+  const std::string text = Str("return printed[1].text");
+  EXPECT_TRUE(scfa_lua_tests::Contains(text, "comes from Player 2's PC")) << text;
+  EXPECT_TRUE(scfa_lua_tests::Contains(text, "Player 3's PC runs a different game")) << text;
+  EXPECT_FALSE(scfa_lua_tests::Contains(text, "LOC")) << text;
+  EXPECT_EQ(Str("return printed[1].location"), "centertop");
 }

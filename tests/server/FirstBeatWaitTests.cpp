@@ -376,6 +376,11 @@ namespace
     EXPECT_TRUE(start.TakesLua(1u));
     EXPECT_TRUE(start.TakesView(1u));
     EXPECT_TRUE(start.TakesView(0u));
+
+    scfa::remote::client::CStartOnce wrong;
+    EXPECT_TRUE(wrong.TakesView(0u));
+    wrong.TakeAgain();
+    EXPECT_TRUE(wrong.TakesView(0u)) << "it was asked for again, as what is held isn't what the host sent";
   }
 
   // A player that plays from another host and only checks this one's views loads for that host.

@@ -12,6 +12,7 @@
 
 #include "remote/net/RoomSignals.h"
 #include "remote/net/UdpSocket.h"
+#include "remote/ViewCheck.h"
 
 namespace moho
 {
@@ -40,6 +41,9 @@ namespace scfa::remote
     // Issue #721, `/fallbackserver`: a second simulating player that serves this player too, as address and port; the
     // game goes on with it when its own host falls silent. Empty: none.
     std::string fallback;
+    // Issue #721: the players whose PCs `endpoint` and `fallback` are, for messages. Empty: their addresses.
+    std::string hostName;
+    std::string fallbackName;
   };
 
   enum class EServerConnectArgs
@@ -185,6 +189,29 @@ namespace scfa::remote
   /** The link's view, or none outside a connected server session. */
   [[nodiscard]] std::optional<SServerLinkView> ServerSessionLinkView();
   [[nodiscard]] std::uint64_t ServerSessionReliableSendsAtLoss();
+
+  /**
+   * Added in our engine implementation (issue #721): what this player holds after a checked beat's view, for the
+   * comparison with the second host. `settled`: false while a whole view is awaited for frames damaged here.
+   */
+  void NoteServerViewHeld(const SViewCheck& held, bool settled);
+
+  /** Issue #721: two hosts of one game that differ, by their players' names (their addresses without one). */
+  struct SServerHostsDiffer
+  {
+    std::string host;  // the one this player's view comes from
+    std::string other; // the second one
+  };
+  /** Added in our engine implementation (issue #721): once in a session, when the two hosts first differ. */
+  [[nodiscard]] std::optional<SServerHostsDiffer> TakeServerHostsDiffer();
+
+  struct SServerHostChecks
+  {
+    std::uint64_t compared = 0; // beats both hosts' checks came for
+    std::uint64_t differing = 0;
+  };
+  /** Added in our engine implementation (issue #721): the session's comparison with the second host so far. */
+  [[nodiscard]] SServerHostChecks ServerSessionHostChecks();
 
   /**
    * Plan WP2.13, WP12.1: once a server session has its channel, the connector the lobby is made with

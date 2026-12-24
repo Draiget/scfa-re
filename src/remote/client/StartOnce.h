@@ -28,6 +28,12 @@ namespace scfa::remote::client
       return Takes(mLua, beat);
     }
 
+    /** What is held isn't what the host sent (issue #721): the start asked for again counts. */
+    void TakeAgain() noexcept
+    {
+      mGoesOn = true;
+    }
+
   private:
     [[nodiscard]] bool Takes(
       std::optional<std::uint32_t>& first,
@@ -44,6 +50,6 @@ namespace scfa::remote::client
 
     std::optional<std::uint32_t> mView; // the first one's beat
     std::optional<std::uint32_t> mLua;
-    bool mGoesOn = false; // another beat has come
+    bool mGoesOn = false; // another beat has come, or the first is wanted again
   };
 } // namespace scfa::remote::client

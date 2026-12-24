@@ -22,12 +22,14 @@
 #include "moho/render/camera/VTransform.h"
 #include "moho/sim/ISTIDriver.h"
 #include "remote/SpeedLimit.h"
+#include "remote/ViewCheck.h"
 #include "remote/client/BeatClock.h"
 #include "remote/client/BeatSynthesis.h"
 #include "remote/client/CommandCookies.h"
 #include "remote/client/GameTick.h"
 #include "remote/client/InterpBuffer.h"
 #include "remote/client/GuessRoute.h"
+#include "remote/client/HostChecks.h"
 #include "remote/client/OwnUnitPredictor.h"
 #include "remote/client/RemoteClientManager.h"
 #include "remote/client/ServerLaneMeter.h"
@@ -170,6 +172,13 @@ namespace scfa::remote::client
     void QueueView(const SViewMessage& view, std::span<const std::uint8_t> lua);
     /** Views whose beat's `LuaSync` has come, or that the next beat's view proves won't come, become packets. */
     void ReleaseViews();
+    /**
+     * Added in our engine implementation (issue #721): the server's check of the beat just applied against the frames
+     * held; frames that differ are asked for whole.
+     */
+    void CompareWithCheck(const SViewCheck& check);
+    /** Added in our engine implementation (issue #721): the player is told when two hosts of this game differ. */
+    void NoteHostsDiffer();
     /** The server's tables by name (`ContentNames`) into the views; said once when they differ from the client's. */
     void UseServerContent(const wire::SContentTables& tables);
     /** Sends one command message (`CMarshaller` built it) as a `Command` frame. */
@@ -353,9 +362,11 @@ namespace scfa::remote::client
       std::uint32_t beat = 0;
       bool haveLua = false;
       std::vector<std::uint8_t> lua;
+      std::optional<SViewCheck> check; // issue #721: the server's of this beat, which comes ahead of its `LuaSync`
     };
     std::deque<SPendingView> mPendingViews;
-    std::optional<std::uint32_t> mNewestView;                     // the beat of the last view taken
+    std::optional<std::uint32_t> mNewestView; // the beat of the last view taken
+    CHeldViewCheck mHeldCheck;                // issue #721: the frames held against the server's checks
     std::map<std::uint32_t, std::vector<std::uint8_t>> mEarlyLua; // a `LuaSync` before its view (the pipeline)
     CStartOnce mStart;
     std::uint64_t mLuaMissing = 0;

@@ -145,6 +145,9 @@ namespace moho
   // The lobby host's switch for a game that carries nobody: 1 lets every PC simulate it in a program beside its window
   // (MakeCarryPlan, ECarryReason::OwnPrograms). Read by the host's lobby whenever a player comes or goes.
   int32_t net_OwnPrograms = 0;
+  // Issue #721: a player with a second host (`/fallbackserver`) takes that host's checks too and compares them with the
+  // views it plays from. Read while the game runs.
+  int32_t net_CarryWatchOtherHost = 1;
   // Issue #529: in a server game, 1 reads the link to the server and acknowledges on a thread of its own, so
   // acknowledgements don't wait for the game's frame or a view's decoding (they made the server's resends slower as
   // the game grew); 0 moves the link from the game's thread only. Read when the session connects.
@@ -474,6 +477,14 @@ namespace moho
       "engine, and none may play behind a launcher's adapter. 0 (default): in the game itself. Read while the lobby "
       "is open.",
       &net_OwnPrograms
+    );
+
+    TConVar<int32_t> gTConVar_net_CarryWatchOtherHost(
+      "net_CarryWatchOtherHost",
+      "In a game carried by a simulating player that has a second host (/fallbackserver), 1 (default): take the second "
+      "host's checks as well and compare them with the views the game plays from; the player is told when the two "
+      "differ. 0: play from the own host's views alone. Read while the game runs.",
+      &net_CarryWatchOtherHost
     );
 
     TConVar<int32_t> gTConVar_net_ServerLinkThread(

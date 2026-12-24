@@ -6,6 +6,7 @@
 #include <span>
 
 #include "remote/FrameWindow.h"
+#include "remote/ViewCheck.h"
 #include "remote/wire/EntityFrame.h"
 
 // Added in our engine implementation, server mode (plan WP11; research/WP11-network-client-map.md step 3): a
@@ -39,6 +40,12 @@ namespace scfa::remote::client
       const wire::SFrameCodec& codec,
       wire::SViewFrame& merged
     );
+
+    /**
+     * Added in our engine implementation (issue #721): the hashes of the two frames kept, as the server's `ViewCheck`
+     * after the same view has them. The merged frame isn't what they are of.
+     */
+    [[nodiscard]] SFrameHashes HeldHashes() const noexcept;
 
     /** Team blips of the player's own units left out, over every merge. */
     [[nodiscard]] std::uint64_t BlipsLeftOut() const noexcept

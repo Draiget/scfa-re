@@ -62,6 +62,9 @@ namespace moho
     bool tunnel = false;
     std::int32_t hostUid = 0;
     std::int32_t secondUid = 0;
+    /// Issue #721: the players those two simulating PCs are, for messages about them.
+    std::string hostName;
+    std::string secondName;
     /// A simulating PC: the lobby's connector and its links to the other simulating PCs, by their player. The
     /// programs' link offers travel over them; both are this module's from here on.
     INetConnector* connector = nullptr;

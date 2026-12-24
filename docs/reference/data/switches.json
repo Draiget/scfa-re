@@ -10339,6 +10339,18 @@
   },
   {
    "names": [
+    "net_CarryWatchOtherHost"
+   ],
+   "kind": "console variable",
+   "area": "Network",
+   "section": "Network transport",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "while the game runs",
+   "text": "A game carried by a simulating player that has a second host (#721, `/fallbackserver`): 1 takes the second host's checks as well, two hashes every 8 beats, and compares them with the frames the game holds from its own host. When the two hosts differ, the player gets one message with both players' names, and the log has the beats. After a difference, a change to the second host starts with a whole view. 0: only the own host's checks count"
+  },
+  {
+   "names": [
     "net_ServerLinkThread"
    ],
    "kind": "console variable",
@@ -10564,7 +10576,7 @@
    "default": "—",
    "startup": "command line",
    "applies": "startup only",
-   "text": "With `/connectserver`, for a game carried by a simulating player (#721): the second simulating player that serves this one, as `a.b.c.d:port` or `[ipv6]:port` (an address only: no host name is looked up). The game goes on with it when its host has been silent for `net_ServerFallbackSeconds`, with the same token and uid, and gets a whole view from it. When neither answers within `net_ServerReconnect` seconds of the first loss, the link is lost as with one server. Orders given between a host's last message and the change are not sent again"
+   "text": "With `/connectserver`, for a game carried by a simulating player (#721): the second simulating player that serves this one, as `a.b.c.d:port` or `[ipv6]:port` (an address only: no host name is looked up). The game goes on with it when its host has been silent for `net_ServerFallbackSeconds`, with the same token and uid, from the last view it holds; it gets a whole view when the new host no longer has the next one or the two hosts differ (`net_CarryWatchOtherHost`). When neither answers within `net_ServerReconnect` seconds of the first loss, the link is lost as with one server. Orders given between a host's last message and the change are not sent again"
   },
   {
    "names": [

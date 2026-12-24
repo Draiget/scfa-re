@@ -80,4 +80,16 @@ namespace scfa::remote::client
     Merge(*ownFrame, teamFrame, mArmy, merged, mBlipsLeftOut);
     return true;
   }
+
+  SFrameHashes CViewFrameMerger::HeldHashes() const noexcept
+  {
+    SFrameHashes hashes;
+    if (const wire::SViewFrame* const own = mOwn.NewestFrame(); own != nullptr) {
+      hashes.own = HashOfFrame(*own);
+    }
+    if (const wire::SViewFrame* const team = mHasTeam ? mTeam.NewestFrame() : nullptr; team != nullptr) {
+      hashes.team = HashOfFrame(*team);
+    }
+    return hashes;
+  }
 } // namespace scfa::remote::client

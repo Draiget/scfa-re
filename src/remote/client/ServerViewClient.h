@@ -202,6 +202,11 @@ namespace scfa::remote::client
     {
       return mMerger.BlipsLeftOut();
     }
+    /** Issue #721: the hashes of the frames held after the last view, for the server's `ViewCheck` (ViewCheck.h). */
+    [[nodiscard]] SFrameHashes HeldHashes() const noexcept
+    {
+      return mMerger.HeldHashes();
+    }
     /**
      * Plan WP9.3: each view's effects lane, applied after its frames: entities checked against the frame shown (or the
      * one before, for an emitter placed at an entity the view removed), blueprints against the client's rules.

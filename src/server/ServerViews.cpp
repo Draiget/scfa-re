@@ -32,6 +32,7 @@
 #include "remote/net/Datagram.h"
 #include "remote/net/GameLinks.h"
 #include "remote/SyncRouting.h"
+#include "remote/ViewCheck.h"
 #include "remote/VisibilityOracle.h"
 #include "remote/wire/BeatState.h"
 #include "remote/wire/BitStream.h"
@@ -510,14 +511,8 @@ namespace scfa::server
     NoteQueued('v', army, ViewBeat(), lanes.fresh, message);
     mNet.QueueView(player->second, std::move(message), lanes.fresh);
     if (lanes.check) {
-      std::vector<std::uint8_t> check;
-      remote::net::ByteWriter checkWriter(check);
-      checkWriter.Byte(static_cast<std::uint8_t>(remote::net::ESeatMessage::ViewCheck));
-      checkWriter.Varint(ViewBeat());
-      std::uint8_t hashes[2 * sizeof(std::uint64_t)];
-      std::memcpy(hashes, &lanes.frameHash, sizeof(std::uint64_t));
-      std::memcpy(hashes + sizeof(std::uint64_t), &lanes.teamHash, sizeof(std::uint64_t));
-      checkWriter.Bytes(hashes, sizeof(hashes));
+      std::vector<std::uint8_t> check =
+        remote::EncodeViewCheck(remote::SViewCheck{ViewBeat(), remote::SFrameHashes{lanes.frameHash, lanes.teamHash}});
       NoteQueued('c', army, ViewBeat(), lanes.fresh, check);
       mNet.QueueView(player->second, std::move(check));
     }
