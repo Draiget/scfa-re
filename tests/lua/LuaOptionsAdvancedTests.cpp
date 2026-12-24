@@ -625,8 +625,9 @@ namespace
   }
 
   // Reset under a command-line override: FAF puts the default ('overridden' while the command line sets the
-  // mode) in place of both values it compares, so `ignore` answering with what the profile holds keeps the
-  // saved key instead of saving Borderless window over it.
+  // mode) in place of both values it compares, so where the display keeps its mode (macOS) `ignore` answering
+  // with what the profile holds keeps the saved key instead of saving Borderless window over it. Elsewhere
+  // the answer stays Borderless window, as it was.
   TEST_F(
     LuaOptionsAdvanced,
     ResetUnderTheCommandLineKeepsTheSavedKey
@@ -642,6 +643,7 @@ namespace
     ASSERT_NE(to, std::string::npos);
     Run(R"(
       Prefs = { GetFromCurrentProfile = function(field) return { primary_adapter = '2560,1440,60' } end }
+      function ScfaProfile_Platform() return 'macos' end
       item = { key = 'primary_adapter', default = '1024,768,60', custom = { states = {} } }
       video = { items = { item } }
     )");
@@ -650,7 +652,12 @@ namespace
     EXPECT_TRUE(Bool("return item.ignore('1920,1080,60') == nil"));
     Run("Prefs = { GetFromCurrentProfile = function(field) return {} end }");
     EXPECT_EQ(Str("return item.ignore('overridden')"), "borderless");
-    Run("Prefs = nil");
+    Run("function ScfaProfile_Platform() return 'windows' end "
+        "Prefs = { GetFromCurrentProfile = function(field) return { primary_adapter = '2560,1440,60' } end }");
+    EXPECT_EQ(Str("return item.ignore('overridden')"), "borderless");
+    Run("function ScfaProfile_Platform() return 'linux' end");
+    EXPECT_EQ(Str("return item.ignore('overridden')"), "borderless");
+    Run("ScfaProfile_Platform = nil Prefs = nil");
     EXPECT_EQ(Str("return item.ignore('overridden')"), "borderless");
   }
 

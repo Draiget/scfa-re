@@ -106,15 +106,24 @@ do
                 -- What FAF saves in place of 'overridden', the default while the command line sets the mode: 1024x768.
                 item.ignore = function(value)
                     if value == 'overridden' then
-                        -- The command line set the mode: what the profile holds stands (Borderless window in
-                        -- a new profile), so Reset, which puts the default in place of both values it compares,
-                        -- saves nothing the player did not choose and keeps the saved key.
-                        local ok, held = pcall(function()
-                            local heldOptions = Prefs and Prefs.GetFromCurrentProfile('options')
-                            return heldOptions and heldOptions.primary_adapter
-                        end)
-                        if ok and type(held) == 'string' and held ~= '' and held ~= 'overridden' then
-                            return held
+                        -- Where the display keeps its mode (macOS, `ScfaProfile_Platform`), the command line
+                        -- set the mode but what the profile holds stands: Reset, which puts the default in
+                        -- place of both values it compares, then saves nothing the player did not choose and
+                        -- keeps the saved key. Elsewhere the saved key reads as itself there, and the answer
+                        -- stays Borderless window, as it was.
+                        local platformFn = rawget(_G, 'ScfaProfile_Platform')
+                        local okPlatform, platform = false, nil
+                        if platformFn ~= nil then
+                            okPlatform, platform = pcall(platformFn)
+                        end
+                        if okPlatform and platform == 'macos' then
+                            local ok, held = pcall(function()
+                                local heldOptions = Prefs and Prefs.GetFromCurrentProfile('options')
+                                return heldOptions and heldOptions.primary_adapter
+                            end)
+                            if ok and type(held) == 'string' and held ~= '' and held ~= 'overridden' then
+                                return held
+                            end
                         end
                         return 'borderless'
                     end

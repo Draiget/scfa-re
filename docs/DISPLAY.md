@@ -43,7 +43,7 @@ The game sets no resolution and no refresh rate on macOS. A mode there belongs t
 | `/position <x> <y>` | a window's frame position in screen coordinates; for full screen, the display that holds the point (when `/monitor` is not given) |
 | `/adapter <n>` | the graphics card by its index in the renderer's own list; overrides the Graphics card option |
 
-A switch that sets the mode (`/windowed`, `/fullscreen`, `/borderless`) shows as "Command line override" in Primary Adapter; Alt+Enter still switches, for that session only. Reset under an override keeps the profile's saved mode.
+A switch that sets the mode (`/windowed`, `/fullscreen`, `/borderless`) shows as "Command line override" in Primary Adapter; Alt+Enter still switches, for that session only. Reset under an override keeps the profile's saved mode on macOS.
 
 Console: `SC_Display <n>` does what the Display option does; `SC_PrimaryAdapter borderless|windowed|<w>,<h>,<hz>` what Primary Adapter does. On macOS with one head the key `1024,768,60` is Borderless window at the console as everywhere (above), so that size cannot be asked for by that key there; `SC_PrimaryAdapter 1024,768,0` still asks for the 1024x768 picture, and `/fullscreen 1024 768` at startup still gives it.
 
