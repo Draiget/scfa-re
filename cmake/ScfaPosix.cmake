@@ -297,6 +297,7 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
     "${PROJECT_SOURCE_DIR}/tests/online/UpdateRulesTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/MapGeneratorTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/MapGenerator.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/FetchedFilesTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/FetchedFiles.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/KeptReplaysTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/KeptReplays.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/ResumableDownloadTests.cpp" "${PROJECT_SOURCE_DIR}/tests/online/TlsThreadingTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/SteamLinkTests.cpp" "${PROJECT_SOURCE_DIR}/tests/online/PhoneShareTests.cpp"
     "${PROJECT_SOURCE_DIR}/src/moho/app/SharedMods.cpp" "${PROJECT_SOURCE_DIR}/tests/online/QrCodeTests.cpp")

@@ -69,6 +69,7 @@
 #include "moho/sim/CWldSessionLoaderImpl.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/render/Backdrop.h"
+#include "moho/render/DynamicResolution.h"
 #include "moho/render/FrameLimiter.h"
 #include "moho/render/RenderFeatures.h"
 #include "moho/render/lighting/ModernLighting.h"
@@ -1551,7 +1552,8 @@ void CScApp::Main()
   }
 
   // Added in our engine implementation: a minute's frame and sim times in the log, for stutter reports.
-  if (const std::string pace = moho::PACE_Frame(moho::WLD_GetActiveSession() != nullptr, frameSeconds); !pace.empty()) {
+  if (std::string pace = moho::PACE_Frame(moho::WLD_GetActiveSession() != nullptr, frameSeconds); !pace.empty()) {
+    pace += moho::REN_DynamicRenderScaleReport();
 #if SCFA_PLATFORM_ANDROID // Android reports thermal throttling
     const int status = platform::power::ThermalStatus();
     if (status >= 0) {

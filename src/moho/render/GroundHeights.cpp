@@ -25,6 +25,16 @@ namespace moho
     return sHeights;
   }
 
+  std::int32_t GroundHeights::StrideFor(
+    const CHeightField& field
+  ) noexcept
+  {
+    // A coarse copy of a large field, at most about kMaxHeightSamples across and down: packed whole on the processor
+    // each time the ground moves it would stall the frame.
+    const std::int32_t larger = std::max(field.Width(), field.Height());
+    return std::max(1, (larger + kMaxHeightSamples - 1) / kMaxHeightSamples);
+  }
+
   bool GroundHeights::Upload(
     scfa::gal::Device& device,
     CHeightField& field
@@ -38,10 +48,7 @@ namespace moho
       mBuffer.reset();
     }
     const std::uint64_t revision = HeightFieldRevision(&field);
-    // A coarse copy of a large field, at most about kMaxHeightSamples across and down: packed whole on the processor
-    // each time the ground moves it would stall the frame.
-    const std::int32_t larger = std::max(field.Width(), field.Height());
-    const std::int32_t stride = std::max(1, (larger + kMaxHeightSamples - 1) / kMaxHeightSamples);
+    const std::int32_t stride = StrideFor(field);
     const std::int32_t across = (field.Width() + stride - 1) / stride;
     const std::int32_t down = (field.Height() + stride - 1) / stride;
     const bool sameShape = &field == mField && across == mAcross && down == mDown && stride == mStride;
