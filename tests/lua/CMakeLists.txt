@@ -57,6 +57,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLobbyEntryTests.cpp
   LuaLobbySeatTests.cpp
   LuaLobbyKickTests.cpp
+  LuaLobbyReloadTests.cpp
   LuaOptionsAdvancedTests.cpp
   LuaOptionsDeviceClassTests.cpp
   LuaPrefsMoveTests.cpp
