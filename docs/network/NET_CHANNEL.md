@@ -55,7 +55,16 @@ Unreliable messages fit one datagram each (`MaxUnreliableSize()`, 1,181 bytes wi
 - A keepalive goes out when no ack-eliciting datagram was sent for `keepaliveIntervalUs` (250 ms), so an idle link keeps measuring RTT and both ends keep hearing each other.
 - The channel times out when nothing arrives for `timeoutUs` (10 s). `State()` turns `TimedOut`, sending and receiving stop, and the server's disconnect handling (WP3.5) reads that. `SinceLastReceivedUs()` gives the silence so far.
 
-`Stats()` reports datagrams and bytes each way; ack-only datagrams and keepalives sent; duplicates, too-old, malformed and unauthenticated datagrams dropped; datagrams acked, lost and spuriously lost; reliable bytes resent; the lost share of the last 256 datagrams; the peer's sequences missing and reordered; and RTT latest, smoothed, variation, minimum, samples and the current timeout.
+`Stats()` reports:
+
+- datagrams and bytes each way;
+- ack-only datagrams and keepalives sent;
+- duplicates, too-old, malformed and unauthenticated datagrams dropped;
+- datagrams acked, lost and spuriously lost;
+- reliable bytes resent;
+- the lost share of the last 256 datagrams;
+- the peer's sequences missing and reordered;
+- RTT latest, smoothed, variation, minimum, samples and the current timeout.
 
 ## Encryption (WP10.6, #145)
 
