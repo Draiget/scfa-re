@@ -1339,6 +1339,9 @@ namespace scfa::headless
     if (live.beatLog != nullptr) {
       std::println(live.beatLog, "{},{:.4f}", packet.mCurBeat, now);
     }
+    if (live.options.beatWorkMs > 0) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(live.options.beatWorkMs));
+    }
     if (live.hosting) {
       live.hosting->net->NoteBeat(packet.mCurBeat);
       const int simRate = live.manager->GetSimRate();

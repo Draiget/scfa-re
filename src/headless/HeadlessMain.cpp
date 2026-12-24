@@ -315,7 +315,9 @@ namespace
       "                            --stop-beat <n> (issue #529, tools/netcompare), --record <replay> (issue #608)\n"
       "                            --live-carried-orders <schedule>: the orders of the players the match's\n"
       "                            MatchCarried table gives this one to carry; --live-quit-beat <n>: end at\n"
-      "                            once at this beat, as a crash; --live-eject-seconds <s>: eject a player\n"
+      "                            once at this beat, as a crash; --live-beat-work-ms <n>: this player's PC\n"
+      "                            takes n ms longer over every beat, as a slow PC does (issue #724);\n"
+      "                            --live-eject-seconds <s>: eject a player\n"
       "                            whose link has been down this long or who has held the game up this\n"
       "                            long; --live-carried-leave <uid> <beat>:\n"
       "                            that carried player leaves the game at that beat (issue #719);\n"
@@ -426,6 +428,7 @@ int HEADLESS_Main(
     (void)ReadOption("--record", options.live.recordPath);
     (void)ReadOption("--live-carried-orders", options.live.carriedOrdersPath);
     (void)ReadIntOption("--live-quit-beat", options.live.quitBeat, bad);
+    (void)ReadIntOption("--live-beat-work-ms", options.live.beatWorkMs, bad);
     (void)ReadIntOption("--live-host-alter-beat", options.live.hostAlterBeat, bad);
     (void)ReadIntOption("--live-alter-state-beat", options.live.alterStateBeat, bad);
     (void)ReadOption("--live-host-listen", options.live.hostListen);
