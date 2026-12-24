@@ -16933,6 +16933,29 @@
   {
    "state": "user",
    "class": null,
+   "name": "FafOnline_Avatar",
+   "help": "string, string FafOnline_Avatar(login) - the address of the picture FAF gave a player and its tip; nothing without.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "login"
+    }
+   ],
+   "returns": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "string"
+    }
+   ],
+   "signature": "help",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "FafOnline_CancelServerRequest",
    "help": "bool, string FafOnline_CancelServerRequest() - cancels the player's request for a game on our servers.",
    "origin": "scfa-re",
@@ -17412,7 +17435,7 @@
    "state": "user",
    "class": null,
    "name": "FafOnline_Player",
-   "help": "table FafOnline_Player(login) - what FAF's lobby said about a player: id, country, clan, ratings; or nil.",
+   "help": "table FafOnline_Player(login) - what FAF's lobby said about a player: id, country, clan, avatar, ratings; or nil.",
    "origin": "scfa-re",
    "since": "2026.11.016",
    "arguments": [

@@ -103,6 +103,12 @@ namespace scfa::online
     player.country = record.String("country");
     player.clan = record.String("clan");
     if (
+      const JsonNode* const avatar = record.Get("avatar"); avatar != nullptr && avatar->kind == JsonNode::Kind::Object
+    ) {
+      player.avatarUrl = avatar->String("url");
+      player.avatarTip = avatar->String("tooltip");
+    }
+    if (
       const JsonNode* const ratings = record.Get("ratings");
       ratings != nullptr && ratings->kind == JsonNode::Kind::Object
     ) {
