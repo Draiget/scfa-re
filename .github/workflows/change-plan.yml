@@ -107,6 +107,9 @@ jobs:
             echo "state=none" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          if [ "$BASE" = "$HEAD" ]; then # a run by hand: the newest commit of its branch, never an empty change
+            BASE=$(git rev-parse "$HEAD~1")
+          fi
           ./scfa check --plan --json --base "$BASE" --head "$HEAD" > plan.json
           ./scfa check --plan --base "$BASE" --head "$HEAD" | tee plan.txt
           { echo '```'; cat plan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

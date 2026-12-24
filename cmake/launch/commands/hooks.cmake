@@ -162,7 +162,7 @@ function(scfa_hooks_pre_push)
     if(NOT untracked STREQUAL "")
       string(REGEX MATCHALL "[^\n]+" untracked "${untracked}")
       list(LENGTH untracked count)
-      scfa_print("${count} files here are not in git: the check has them, and the push has not.")
+      scfa_print("Files here that are not in git: ${count}. The check has them, and the push has not.")
     endif()
     # A check that does not end would hold the push. After the limit it is stopped and the push goes on, with a
     # line that says that nothing is known. SCFA_HOOK_MINUTES sets another limit.
