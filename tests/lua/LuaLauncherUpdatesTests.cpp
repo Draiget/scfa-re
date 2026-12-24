@@ -598,6 +598,21 @@ namespace
     EXPECT_EQ(Num("return checks"), 2.0); // the host after the check finds the files fresh
   }
 
+  // Each featured mod has files of its own: a check of FAF's usual ones says nothing about co-op's, which the game can
+  // go to while it runs.
+  TEST_F(
+    LuaLauncherMatchCheck,
+    AnotherModsFilesAreCheckedBeforeTheGame
+  )
+  {
+    Run("Checked('current 3841') status.loadedMod = 'coop' ok = launcher:HostRequest({ title = 'c' })");
+    EXPECT_TRUE(Bool("return ok"));
+    EXPECT_EQ(Num("return checks"), 2.0);
+    EXPECT_FALSE(Bool("return hosted ~= nil"));
+    Run("status.loadedMod = 'faf' updates.gameFilesChecking = false launcher:HostRequest({ title = 'f' })");
+    EXPECT_EQ(Str("return hosted"), "f"); // and the usual ones stay checked
+  }
+
   // Before the first check of the session is done, a host waits for it rather than starting another.
   TEST_F(
     LuaLauncherMatchCheck,

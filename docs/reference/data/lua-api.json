@@ -18249,6 +18249,35 @@
   {
    "state": "user",
    "class": null,
+   "name": "FafOnline_SwitchTo",
+   "help": "bool, string FafOnline_SwitchTo(mod) - mounts that featured mod's game files in place of the current ones, with no new start; the menus' Lua has to be built anew after.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "mod",
+     "type": "string",
+     "text": "the featured mod's name"
+    }
+   ],
+   "returns": [
+    {
+     "name": "ok",
+     "type": "boolean",
+     "text": "true when it worked"
+    },
+    {
+     "name": "why",
+     "type": "string",
+     "text": "the reason when it did not"
+    }
+   ],
+   "signature": "notes",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "FafOnline_TakeDiscordJoin",
    "help": "string|nil FafOnline_TakeDiscordJoin() - the FAF game (uid) a friend's Join click in Discord asked for, once.",
    "origin": "scfa-re",

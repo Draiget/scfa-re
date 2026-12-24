@@ -747,6 +747,15 @@ namespace moho
     mFinalized = true;
   }
 
+  void CWldSessionLoaderImpl::ForgetScenarios()
+  {
+    for (auto* node = mScenarioHead.mNext; node != &mScenarioHead; node = node->mNext) {
+      static_cast<SWldScenarioInfo*>(node)->mUnloadRequested = true;
+    }
+    mGameData = nullptr;
+    mCreated = false;
+  }
+
   CWldSessionLoaderImpl* GetWldSessionLoader()
   {
     static CWldSessionLoaderImpl sWldSessionLoader{};

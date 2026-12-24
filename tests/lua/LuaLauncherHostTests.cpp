@@ -72,6 +72,7 @@ namespace
         function import(path)
           if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
           if path == '/scfa/modules/lua/ui/launcher/battle.lua' then return battle end
+          if path == '/scfa/modules/lua/ui/launcher/switchmod.lua' then return switchMod end
           if path == '/scfa/modules/lua/ui/launcher/theme.lua' then return theme end
           if path == '/scfa/modules/lua/ui/launcher/widgets.lua' then return widgets end
           if path == '/scfa/modules/lua/ui/launcher/gamecards.lua' then
@@ -99,7 +100,10 @@ namespace
       )");
       std::ifstream battle(SCFA_LAUNCHER_LUA_DIR "/battle.lua", std::ios::binary);
       std::ifstream launcher(SCFA_LAUNCHER_LUA_DIR "/launcher.lua", std::ios::binary);
-      ASSERT_TRUE(battle.good() && launcher.good());
+      std::ifstream switchMod(SCFA_LAUNCHER_LUA_DIR "/switchmod.lua", std::ios::binary);
+      ASSERT_TRUE(battle.good() && launcher.good() && switchMod.good());
+      Run(std::string(std::istreambuf_iterator<char>(switchMod), {}) + R"(
+        switchMod = { ModForMaps = ModForMaps, Possible = Possible, Switch = Switch, TakeAction = TakeAction })");
       Run(std::string(std::istreambuf_iterator<char>(battle), {}) + R"(
         battle = { Leave = Leave, TakePending = TakePending }
         function StartLoading() loading = true end
@@ -116,6 +120,8 @@ namespace
           dialog.createButton.onClick()
         end
         function NewLauncher(fields) return setmetatable(fields, Launcher) end
+        function SetCurrent(launcher) current = launcher end
+        function Current() return current end
         function Resume()
           session = nil
           local action = Battle.TakePending()
@@ -194,6 +200,95 @@ namespace
     EXPECT_EQ(Num("return opened + restarts * 10"), 1.0);
     Run("refusal = 'a match is running' On('coop'):Skirmish()");
     EXPECT_EQ(Num("return opened + restarts * 10"), 1.0);
+  }
+
+  // The player is signed in already when the menus come up on the other files, so a page asks while it is built: what
+  // was asked for waits until they stand.
+  TEST_F(
+    LuaLauncherHost,
+    WhatWasAskedForWaitsUntilTheMenusStand
+  )
+  {
+    Run(R"(
+      function GetSystemTimeSeconds() return 10 end
+      launcher = NewLauncher({ page = 'online', resume = { kind = 'coopsolo', map = 'm' }, resumeSince = 0,
+        resumeHeld = true, PlayCoopAlone = function(self, map) played = map return true end })
+      launcher:Resume({ lobby = 'signedin' }))");
+    EXPECT_TRUE(Bool("return played == nil and launcher.resume ~= false"));
+    Run("launcher.resumeHeld = false launcher:ResumeWithoutLobby()");
+    EXPECT_EQ(Str("return played"), "m");
+  }
+
+  // Co-op and FAF's usual game change places without a new start: the menus' Lua is made anew on the other files and
+  // goes on with what was asked for.
+  TEST_F(
+    LuaLauncherHost,
+    ChangesTheFilesInPlaceWhereItCan
+  )
+  {
+    Run(R"(
+      threads, built, texts, loaded = {}, 0, 0, 'faf'
+      function ForkThread(run) table.insert(threads, run) end
+      function doscript(path) assert(path == '/lua/system/Localization.lua') texts = texts + 1 end
+      function DiskForgetFileInfo() forgot = true end
+      function EngineStartFrontEndUI() built = built + 1 aliveThen, forgotThen = alive, forgot end
+      function ExitApplication() error('the game must not end') end
+      function FafOnline_Status() return { loadedMod = loaded } end
+      function FafOnline_SwitchTo(mod) if refusal then return false, refusal end loaded = mod return true end
+      function FafOnline_RestartOn(mod, action) restarted = mod .. ' ' .. action.kind return true end
+      __modules = { lobby = {}, launcher = {} }
+      alive = true
+      launcher = NewLauncher({ page = 'online', StopSounds = noop })
+      SetCurrent({ root = { Destroy = function() alive = false end } })
+      assert(launcher:RestartOn('coop', { kind = 'join', uid = 7 })))");
+    EXPECT_EQ(Str("return loaded"), "coop");
+    // The page that asked still paints itself: its modules go in the next frame.
+    EXPECT_EQ(Num("return built"), 0.0);
+    EXPECT_TRUE(Bool("return __modules.lobby ~= nil"));
+    Run("for _, run in threads do run() end");
+    EXPECT_EQ(Num("return built"), 1.0);
+    EXPECT_EQ(Num("return texts"), 1.0);
+    EXPECT_TRUE(Bool("return next(__modules) == nil and restarted == nil"));
+    EXPECT_TRUE(Bool("return forgotThen == true"));
+    // The old launcher has ended by then: a thread of its that still waits finds another one, or none, and stops.
+    EXPECT_TRUE(Bool("return aliveThen == false and Current() == false"));
+    // The new menus take the action up, once.
+    EXPECT_TRUE(Bool("local a = switchMod.TakeAction() return a.kind == 'join' and a.uid == 7"));
+    EXPECT_TRUE(Bool("return switchMod.TakeAction() == nil"));
+  }
+
+  TEST_F(
+    LuaLauncherHost,
+    StartsAgainWhereTheFilesCantChangeInPlace
+  )
+  {
+    Run(R"(
+      ForkThread = noop
+      function FafOnline_Status() return { loadedMod = 'faf' } end
+      function FafOnline_SwitchTo() switches = (switches or 0) + 1 return false, 'a map is loading' end
+      function FafOnline_RestartOn(mod, action) restarted = mod .. ' ' .. action.kind return true end
+      launcher = NewLauncher({ page = 'online', root = { Destroy = noop }, StopSounds = noop })
+      assert(launcher:RestartOn('coop', { kind = 'join' })))");
+    EXPECT_EQ(Str("return restarted"), "coop join"); // refused in place
+    EXPECT_TRUE(Bool("return switchMod.TakeAction() == nil"));
+    // Another mod may hook what the menus' Lua runs only as it is made.
+    for (const std::string mod : {"nomads", "tutorials"}) {
+      Run("assert(launcher:RestartOn('" + mod + "', { kind = 'join' }))");
+      EXPECT_EQ(Str("return restarted"), mod + " join");
+    }
+    EXPECT_EQ(Num("return switches"), 1.0);
+  }
+
+  // After a co-op game the Maps page and the Create game dialog host on FAF's usual files again.
+  TEST_F(
+    LuaLauncherHost,
+    AMapOfThePlayersOwnIsNotHostedOnTheFilesOfCoop
+  )
+  {
+    EXPECT_EQ(Str("return switchMod.ModForMaps({ loadedMod = 'coop' })"), "faf");
+    EXPECT_EQ(Str("return switchMod.ModForMaps({ loadedMod = 'tutorials' })"), "faf");
+    EXPECT_EQ(Str("return switchMod.ModForMaps({ loadedMod = 'fafbeta' })"), "fafbeta");
+    EXPECT_EQ(Str("return switchMod.ModForMaps({ loadedMod = '' })"), "");
   }
 
   TEST_F(
