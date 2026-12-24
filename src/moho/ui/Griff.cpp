@@ -4362,7 +4362,7 @@ namespace
 
   /// Whether this is the other view of a split screen, which has a camera of its own.
   [[nodiscard]] bool OnSecondView(
-    const moho::CUIWorldView* const view,
+    moho::CUIWorldView* const view,
     const MapView& main
   )
   {
