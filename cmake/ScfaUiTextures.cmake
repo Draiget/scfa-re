@@ -13,6 +13,7 @@
 include_guard(GLOBAL)
 
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/ScfaTools.cmake")
 set(SCFA_UI_TEXTURES "AUTO" CACHE STRING "Make scfa-ui.nx2, the engine's interface textures: AUTO, ON or OFF")
 set_property(CACHE SCFA_UI_TEXTURES PROPERTY STRINGS AUTO ON OFF)
 set(SCFA_UI_ARCHIVE "" CACHE INTERNAL "scfa-ui.nx2 as the build makes it, empty when it isn't made")
@@ -21,7 +22,14 @@ set(_scfa_ui_dir "${PROJECT_SOURCE_DIR}/tools/ui-textures")
 set(_scfa_ui_ok FALSE)
 if(NOT SCFA_UI_TEXTURES STREQUAL "OFF")
   find_package(Python3 COMPONENTS Interpreter QUIET)
+  set(_scfa_ui_check_error "")
   if(Python3_Interpreter_FOUND)
+    scfa_python_lacks(_scfa_ui_check_error "${Python3_EXECUTABLE}" "https://www.python.org/downloads/")
+  endif()
+  if(_scfa_ui_check_error)
+    string(REGEX REPLACE "[.] To install it:\n.*" "" _scfa_ui_check_error "${_scfa_ui_check_error}")
+    string(PREPEND _scfa_ui_check_error "it takes ")
+  elseif(Python3_Interpreter_FOUND)
     execute_process(
       COMMAND "${Python3_EXECUTABLE}" "${_scfa_ui_dir}/build.py" --check
       RESULT_VARIABLE _scfa_ui_check

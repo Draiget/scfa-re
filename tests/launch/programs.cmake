@@ -1043,6 +1043,43 @@ elseif(CASE STREQUAL "python") # of the recorded games: which one is taken, and 
   try("too old" "/bin/python3|linux-x86_64|3.8|True" uv 0 0)
   try("none" "" uv 0 0)
 
+elseif(CASE STREQUAL "old-python") # what a command and a part of `check` say of one that is older than FLOOR
+  include("${SCFA_ROOT}/cmake/launch/steps.cmake")
+  include("${SCFA_ROOT}/cmake/launch/commands/check.cmake")
+  macro(scfa_tool_of out system name key) # so that no version of ours stands in the test
+    set(${out} 5.2)
+  endmacro()
+  function(answer text status program option)
+    set(${text} "${its_version}" PARENT_SCOPE)
+  endfunction()
+  function(scfa_program name out)
+    set(${out} "/bin/${name}" PARENT_SCOPE)
+  endfunction()
+  function(find_program out)
+    set(${out} "/bin/python3" PARENT_SCOPE)
+  endfunction()
+  function(scfa_install_command program out)
+    set(${out} "get ${program}" PARENT_SCOPE)
+  endfunction()
+  function(scfa_try_logged status_out)
+    message("  runs ${ARGN}")
+    set(${status_out} 0 PARENT_SCOPE)
+  endfunction()
+  function(scfa_check_failed what)
+    message("  ${what}")
+  endfunction()
+  macro(scfa_exit status)
+    message("  status ${status}")
+    return()
+  endmacro()
+  foreach(its_version 5.1.9 5.2.0 6.0 "")
+    message("[${its_version}]")
+    set_property(GLOBAL PROPERTY "SCFA_VERSION_OF_/bin/python3") # it is asked once
+    scfa_run("" python3 a.py)
+    scfa_check_run(python3 b.py)
+    set(SCFA_CHECK_LACKS "")
+  endforeach()
+
 elseif(CASE STREQUAL "profile") # its names in each checkout, whole ones and wrong ones
   include("${SCFA_ROOT}/cmake/ScfaPgoNames.cmake")
   # The first is a name in the Windows profile that was recorded in that folder; the others are what xxhsum -H3 prints.

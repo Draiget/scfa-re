@@ -708,6 +708,26 @@ TEST(
   );
 }
 
+// Else a script fails somewhere in it, and nothing says that Python is the reason
+// (https://github.com/Draiget/scfa-re/issues/1014).
+TEST(
+  Programs,
+  AScriptStartsOnlyWithAPythonThatIsNewEnough
+)
+{
+  const std::string install = ". To install it:\n  get python\n";
+  const auto runs = [](const std::string& part) {
+    return "  runs ;;python3;a.py\n  runs check--" + part + ";;python3;b.py\n";
+  };
+  EXPECT_EQ(
+    Case("old-python"),
+    "[5.1.9]\nThis needs Python 5.2 or newer, and this one is 5.1.9" + install +
+      "  status 1\n  did not run, as it needs Python 5.2 or newer, and this one is 5.1.9" + install + "[5.2.0]\n" +
+      runs("1") + "[6.0]\n" + runs("2") + "[]\nThis needs Python 5.2 or newer, and none is here" + install +
+      "  status 1\n  did not run, as it needs Python 5.2 or newer, and none is here" + install
+  );
+}
+
 // All games of a run copy their points from the cache before the first one starts.
 TEST(
   Programs,

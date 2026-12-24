@@ -312,11 +312,15 @@ function(_scfa_lint_programs words values lacks kind)
     execute_process(COMMAND "${python}" -c
         "import sys, sysconfig; print(sys.executable, sysconfig.get_platform(), sep='|')"
       RESULT_VARIABLE status OUTPUT_VARIABLE platform ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
-    if(NOT status EQUAL 0 OR NOT platform MATCHES "^(.+)[|](.+)$")
-      scfa_install_command(python3 install)
+    scfa_install_command(python install)
+    scfa_python_lacks(lacks "${python}" "${install}")
+    if(NOT status EQUAL 0 OR NOT platform MATCHES "[|]")
       set(missing "needs python3. To install it: ${install}")
+    elseif(lacks)
+      set(missing "needs ${lacks}")
     else()
       # uv takes another Python for a name than the shell does, so it gets the path.
+      string(REGEX MATCH "^(.+)[|](.+)$" platform "${platform}")
       file(TO_CMAKE_PATH "${CMAKE_MATCH_1}" python)
       set(platform "${CMAKE_MATCH_2}")
       file(SHA256 "${SCFA_ROOT}/${SCFA_LINTERS}/requirements.txt" digest)
