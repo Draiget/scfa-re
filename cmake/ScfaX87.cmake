@@ -161,7 +161,7 @@ list(APPEND _scfa_x87_inputs
   "${PROJECT_SOURCE_DIR}/dependencies/ffmpeg"
   "${PROJECT_SOURCE_DIR}/dependencies/patches/**"
   "${PROJECT_SOURCE_DIR}/dependencies/zlib-1.2.3"
-  "${PROJECT_SOURCE_DIR}/docs/SWITCHES.md")
+  "${PROJECT_SOURCE_DIR}/docs/reference/SWITCHES.md")
 list(JOIN _scfa_x87_inputs "\n" _scfa_x87_inputs)
 file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/x87-inputs.txt" CONTENT "${_scfa_x87_inputs}\n" @ONLY)
 target_compile_definitions(scfa_x87_workflow_tests PRIVATE
