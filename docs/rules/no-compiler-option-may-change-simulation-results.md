@@ -30,4 +30,4 @@ One player whose build rounds one sum differently is a desync for all: [Sim pari
 
 ## Exception
 
-Only in a pull request of its own, with [recorded games](../PR_REPLAY_CHECK.md) on every system that the row names.
+Only in a pull request of its own, with [recorded games](../development/PR_REPLAY_CHECK.md) on every system that the row names.

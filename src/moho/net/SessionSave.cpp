@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (multiplayer saves, issue #575). See
-// SessionSave.h and docs/MULTIPLAYER_SAVES.md.
+// SessionSave.h and docs/playing/MULTIPLAYER_SAVES.md.
 
 #include "SessionSave.h"
 

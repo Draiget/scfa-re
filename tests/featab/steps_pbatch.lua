@@ -1,5 +1,5 @@
--- ren_ParticleBatch 1 (gathered: one draw per bucket after GPU copies) against 0 (each pooled buffer drawn as it
--- is) in the battle's mid view, alternating.
+-- ren_ParticleBatch 1 (gathered: one draw per bucket) against 0 (each pooled buffer drawn as it is) in the battle's
+-- mid view, alternating.
 AB_PRESETS = {
     mid = { 90, 1.0, 0, 0, 0 },
 }

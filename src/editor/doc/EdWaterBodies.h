@@ -11,8 +11,8 @@
 namespace scfa::editor
 {
   /**
-   * One water body of a map as its scenario writes it (`ScenarioInfo.WaterBodies`, docs/WATER_BODIES.md). A field the
-   * file leaves out stays out when the editor writes the body back, so the game's defaults still apply to it.
+   * One water body of a map as its scenario writes it (`ScenarioInfo.WaterBodies`, docs/modding/WATER_BODIES.md). A
+   * field the file leaves out stays out when the editor writes the body back, so the game's defaults still apply to it.
    */
   struct WaterBody
   {

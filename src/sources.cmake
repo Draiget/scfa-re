@@ -244,6 +244,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/textures/SBatchTextureDataFactory.cpp
   moho/render/textures/UiTexturePrefetch.cpp
   moho/render/textures/UiTexturePrefetchList.cpp
+  moho/misc/EventPump.cpp
   moho/misc/FileWaitHandleSet.cpp
   moho/net/Common.cpp
   platform/windows/NetWindows.cpp
@@ -1117,6 +1118,9 @@ set(SCFA_ENGINE_SOURCES
   moho/net/CHostManager.cpp
   moho/net/MatchLobby.cpp
   moho/net/CarryChoice.cpp
+  moho/net/CarryPlan.cpp
+  moho/net/CarryMatch.cpp
+  moho/net/MatchLobbyCarry.cpp
   moho/net/StateVote.cpp
   moho/net/LaunchInfoBuilder.cpp
   moho/net/CDiscoveryServiceTypeInfo.cpp
@@ -1237,6 +1241,7 @@ set(SCFA_ENGINE_SOURCES
   moho/app/SteamStatus.cpp
   moho/app/OutsideLaunch.cpp
   moho/app/ServerRoomUi.cpp
+  moho/app/SimulateStart.cpp
   moho/app/UserWorkerPool.cpp
   moho/app/CWaitHandleSet.cpp
   moho/app/IWinApp.cpp
@@ -1281,7 +1286,7 @@ set(SCFA_ENGINE_SOURCES
   platform/sdl/MemorySdl.cpp
   platform/sdl/PowerSdl.cpp
   platform/windows/WindowSdlWindows.cpp
-  # The touch controls (issue #480, docs/TOUCH_CONTROLS.md): the window system's touch host, the gestures, the touch
+  # The touch controls (issue #480, docs/playing/TOUCH_CONTROLS.md): the window system's touch host, the gestures, the touch
   # layer and the touch scheme Griff: client only (sim_sources.cmake).
   platform/sdl/TouchSdl.cpp
   platform/touch/Draft.cpp
@@ -1291,6 +1296,7 @@ set(SCFA_ENGINE_SOURCES
   platform/touch/TouchInput.cpp
   moho/ui/Griff.cpp
   moho/ui/GriffShown.cpp
+  moho/ui/TouchHandlers.cpp
   moho/ui/TouchLayer.cpp
   moho/ui/TouchMenus.cpp
   moho/ui/TouchMouse.cpp

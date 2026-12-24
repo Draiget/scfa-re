@@ -5,8 +5,8 @@
 #include <string>
 
 // Source-level patch of FAF's water2.fx that filters the two lookups the water pixel shader makes with a screen
-// position the wave normal has moved (docs/WATER_SIMULATION.md, "Shader side"): the refraction map (the scene before
-// the water) and the reflection map (the mirrored units).
+// position the wave normal has moved (docs/graphics/WATER_SIMULATION.md, "Shader side"): the refraction map (the scene
+// before the water) and the reflection map (the mirrored units).
 //
 // The shipped pixel shader reads both with one bilinear tap at `screenPos - N.xz * depth * refractionScale`. The normal
 // map has a repeat rate of 0.5 per world unit in its finest layer, so neighbouring screen pixels land several texels

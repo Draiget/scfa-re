@@ -331,7 +331,7 @@ float4 ImGuiPS(ImGuiPixel input) : SV_Target
 
     // The projection of ImGui's Direct3D 9 backend, half-pixel offset included: every gal backend
     // moves its viewport by half a pixel to keep Direct3D 9's pixel centres
-    // (docs/RENDERER_BACKENDS.md, "Pixel centres"), so ImGui's geometry is shifted back here.
+    // (docs/graphics/RENDERER_BACKENDS.md, "Pixel centres"), so ImGui's geometry is shifted back here.
     const float left = drawData->DisplayPos.x + 0.5f;
     const float right = drawData->DisplayPos.x + drawData->DisplaySize.x + 0.5f;
     const float top = drawData->DisplayPos.y + 0.5f;

@@ -171,9 +171,9 @@ namespace scfa::remote::client
     }
 
     /**
-     * Added in our engine implementation (docs/CLIENT_SERVER.md "Own units on the client"): `lead(id, beat, last, cur)`
-     * says where the screen will draw an own unit when `beat` is shown, the tick before and then; false for any other
-     * entity. The effects that follow such a unit read those transforms, so they stay on the unit drawn.
+     * Added in our engine implementation (docs/servers/CLIENT_SERVER.md "Own units on the client"): `lead(id, beat,
+     * last, cur)` says where the screen will draw an own unit when `beat` is shown, the tick before and then; false for
+     * any other entity. The effects that follow such a unit read those transforms, so they stay on the unit drawn.
      */
     using LeadFn = std::function<bool(std::uint32_t, std::uint32_t, moho::VTransform&, moho::VTransform&)>;
     void SetLead(

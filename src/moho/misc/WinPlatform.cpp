@@ -230,7 +230,6 @@ namespace
 // WinApp.h.
 moho::OkBoxPresenterHook moho::sOkBoxPresenter = nullptr;
 moho::AppExitMainLoopHook moho::sAppExitMainLoop = nullptr;
-moho::AppPumpEventsHook moho::sAppPumpEvents = nullptr;
 moho::AppPumpStepHook moho::sAppPumpStep = nullptr;
 
 /**

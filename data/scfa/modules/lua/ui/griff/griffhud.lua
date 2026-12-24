@@ -1,4 +1,4 @@
--- What the touch scheme Griff shows of its own buttons and words (docs/TOUCH_CONTROLS.md "Griff"), in FAF's own UI and
+-- What the touch scheme Griff shows of its own buttons and words (docs/playing/TOUCH_CONTROLS.md "Griff"), in FAF's own UI and
 -- look, at the HUD's factor: the rail's Box, Plus and Groups, in a replay Time, and the undo's button in a row at the
 -- top left; under it Keys and the key actions the player put beside it (griffkeys.lua); and the draft's tick and the
 -- cross, Griff's Esc, above the construction panel. Each is made as FAF's orders panel makes its buttons (the empty

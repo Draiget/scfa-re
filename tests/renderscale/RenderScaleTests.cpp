@@ -709,21 +709,20 @@ TEST(
 }
 
 // Fast scaling stands in only for the light settings it replaces: FXAA or none, Sharpening Low or off, no TAA, no
-// grading, the automatic scale, and not the diagnostic sharpness.
+// grading, and not the diagnostic sharpness. Any scale below 1 may use it: a player who picks a small one wants speed.
 TEST(
   RenderScale,
-  FastScaleOnlyOverTheAutomaticScaleAndLightPostSettings
+  FastScaleOnlyOverLightPostSettings
 )
 {
-  EXPECT_TRUE(CanUseFastScale(true, 0, 0, 1, 0, 0.25f, 0.6f));
-  EXPECT_TRUE(CanUseFastScale(true, 0, 0, 0, 0, 0, 0));
-  EXPECT_FALSE(CanUseFastScale(false, 0, 0, 1, 0, 0.25f, 0.6f));
-  EXPECT_FALSE(CanUseFastScale(true, 0.5f, 0, 1, 0, 0.25f, 0.6f));
-  EXPECT_FALSE(CanUseFastScale(true, 0, 1, 1, 0, 0.25f, 0.6f));
-  EXPECT_FALSE(CanUseFastScale(true, 0, 0, 2, 0, 0.25f, 0.6f));
-  EXPECT_FALSE(CanUseFastScale(true, 0, 0, 1, 1, 0.25f, 0.6f));
-  EXPECT_FALSE(CanUseFastScale(true, 0, 0, 1, 0, 0.5f, 0.6f));
-  EXPECT_FALSE(CanUseFastScale(true, 0, 0, 1, 0, 0.25f, -1.0f));
+  EXPECT_TRUE(CanUseFastScale(true, 0, 1, 0, 0.25f, 0.6f));
+  EXPECT_TRUE(CanUseFastScale(true, 0, 0, 0, 0, 0));
+  EXPECT_FALSE(CanUseFastScale(false, 0, 1, 0, 0.25f, 0.6f));
+  EXPECT_FALSE(CanUseFastScale(true, 1, 1, 0, 0.25f, 0.6f));
+  EXPECT_FALSE(CanUseFastScale(true, 0, 2, 0, 0.25f, 0.6f));
+  EXPECT_FALSE(CanUseFastScale(true, 0, 1, 1, 0.25f, 0.6f));
+  EXPECT_FALSE(CanUseFastScale(true, 0, 1, 0, 0.5f, 0.6f));
+  EXPECT_FALSE(CanUseFastScale(true, 0, 1, 0, 0.25f, -1.0f));
 }
 
 class RenderScaleShaders : public ::testing::Test

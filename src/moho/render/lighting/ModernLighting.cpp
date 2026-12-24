@@ -48,7 +48,7 @@ namespace moho::lighting
     "Lighting of units and ground: 1 modern (linear light, the sun through a GGX highlight, the sky from the "
     "environment, exposure and a filmic curve), 0 (the default) FAF's lighting. Direct3D 11, 12 and Vulkan; mesh.fx "
     "and "
-    "terrain.fx are built again when it changes. See docs/MODERN_LIGHTING.md",
+    "terrain.fx are built again when it changes. See docs/graphics/MODERN_LIGHTING.md",
     &ren_ModernLighting
   );
   static TConVar<float> gTConVar_ren_ModernSun(

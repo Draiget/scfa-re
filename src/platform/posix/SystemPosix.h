@@ -60,7 +60,14 @@ namespace platform::posix
   [[nodiscard]] CpuMasks CpuMasksFromOnlineList(const char* onlineList) noexcept;
 #endif
 
-  /// Restricts the process to `mask`; false when the system refused.
+  /// The number of CPUs the process may run on now, those above CPU 63 included, which no mask holds; 0 when the
+  /// system doesn't say.
+  [[nodiscard]] unsigned ProcessCpuCount() noexcept;
+
+  /**
+   * Restricts the process to `mask` as Windows' SetProcessAffinityMask does: every thread gets it, one with a set of
+   * its own too, and so does each thread started later. False when the system refused; the process then keeps its set.
+   */
   [[nodiscard]] bool SetProcessCpuMask(std::uint64_t mask) noexcept;
 
   /**
@@ -129,8 +136,22 @@ namespace platform::posix
   /// The CPUs the calling thread may run on now.
   [[nodiscard]] std::uint64_t ThreadCpuMask() noexcept;
 
-  /// Restricts every thread of the process to the mask `maskOf` has for its id, where SetProcessCpuMask reaches the
-  /// calling thread and the ones it starts from then on.
+  /**
+   * What TakeProcessCpus needs in a thread that the calling one starts now: 0 when SetThreadCpuMask gave the caller
+   * CPUs of its own, else the number of times the process was given its CPUs.
+   */
+  [[nodiscard]] std::uint32_t CpusForNewThread() noexcept;
+
+  /**
+   * Called first in each new thread, with its creator's CpusForNewThread. Linux starts a thread with its creator's
+   * CPUs, Windows with the process's. The thread takes the process's when SetThreadCpuMask gave its creator others,
+   * or when SetProcessCpuMask began since and may have missed it. Else it keeps what it has: what `taskset -a` set, or
+   * what SetThreadsCpuMasks gave its creator.
+   */
+  void TakeProcessCpus(std::uint32_t atCreation) noexcept;
+
+  /// Gives every running thread of the process the mask `maskOf` has for its id, where SetProcessCpuMask gives them all
+  /// the same. The process's set stays the one SetProcessCpuMask recorded.
   void SetThreadsCpuMasks(const std::function<std::uint64_t(std::uint32_t)>& maskOf);
 
   /// The kernel's rating of each CPU's speed, cpu0's first, the fastest 1024; empty where it rates none, as on a PC.
@@ -188,6 +209,18 @@ namespace platform::posix
    * the app names, whose folder holds the engine's files as an install's does. Set before any other thread asks.
    */
   void SetExecutablePath(std::string path);
+#endif
+
+#if SCFA_PLATFORM_MACOS // NSFileManager's trashItem
+  /**
+   * @brief Moves the file or folder at `path` to the user's Trash, which Finder lists.
+   *
+   * @return where it is now (`path` when the system moved it and does not say where), or "" when the system refused, as
+   *   on a disk without a Trash.
+   * @see
+   * [trashItem(at:resultingItemURL:)](https://developer.apple.com/documentation/foundation/filemanager/trashitem(at:resultingitemurl:))
+   */
+  [[nodiscard]] std::string MoveToSystemTrash(const std::string& path);
 #endif
 
   /// The file system mount points, bind mounts included (Linux); empty when the system won't say.

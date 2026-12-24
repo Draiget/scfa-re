@@ -201,9 +201,9 @@ namespace moho
     const int tick
   )
   {
-    // The dynamic lights of the irradiance field (docs/DYNAMIC_LIGHTS.md) light the world from the same effects: while
-    // they are on, this screen-space version draws nothing, so the ground is never lit twice. The fog volume
-    // (ren_AtmosphereVolume) still glows round the lights collected here.
+    // The dynamic lights of the irradiance field (docs/graphics/DYNAMIC_LIGHTS.md) light the world from the same
+    // effects: while they are on, this screen-space version draws nothing, so the ground is never lit twice. The fog
+    // volume (ren_AtmosphereVolume) still glows round the lights collected here.
     const bool drawsLights = ren_DynamicLights > 0 && !lights::Enabled();
     if (!drawsLights && ren_AtmosphereVolume <= 0) {
       mLights.clear();
