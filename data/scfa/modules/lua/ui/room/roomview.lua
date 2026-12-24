@@ -499,7 +499,9 @@ local function MakeSlotRow(view, parent, slot, layout)
     parts.ready = ready
 
     local menu = Theme.Button(row, '', function()
-        view:OpenSlotMenu(slot, row)
+        if not view:IsOutdated(row) then
+            view:OpenSlotMenu(slot, row)
+        end
     end, 'ghost', { icon = 'chevronDown', width = Column(layout, 'menu').width, height = finger and 34 or 28 })
     menu.Right:Set(ColumnRight(row, 'menu', layout))
     LayoutHelpers.AtVerticalCenterIn(menu, row)
@@ -515,15 +517,18 @@ local function MakeSlotRow(view, parent, slot, layout)
     parts.mark = mark
 
     -- Clicks: the team, faction and colour pickers and the ready box where FAF's control for them is enabled; a
-    -- right click on a native link offers Reconnect. Other right clicks open the slot's menu.
+    -- right click on a native link offers Reconnect. Other right clicks open the slot's menu. A press on an outdated row
+    -- does nothing: it was meant for the player whom the row still shows.
     local function Clickable(control, key, onPress)
         Theme.HitArea(control, function(self, event)
             if event.Type == 'MouseEnter' then
                 row.overPart = key
-                view:PaintSlot(row)
+                view:PaintHover(row)
             elseif event.Type == 'MouseExit' then
                 row.overPart = nil
-                view:PaintSlot(row)
+                view:PaintHover(row)
+            elseif event.Type == 'ButtonPress' and view:IsOutdated(row) then
+                return true
             elseif event.Type == 'ButtonPress' and event.Modifiers.Left and row.can and row.can[key] then
                 Theme.ClickSound()
                 onPress()
@@ -542,10 +547,12 @@ local function MakeSlotRow(view, parent, slot, layout)
     Theme.HitArea(row, function(self, event)
         if event.Type == 'MouseEnter' then
             row.over = true
-            view:PaintSlot(row)
+            view:PaintHover(row)
         elseif event.Type == 'MouseExit' then
             row.over = false
-            view:PaintSlot(row)
+            view:PaintHover(row)
+        elseif event.Type == 'ButtonPress' and view:IsOutdated(row) then
+            return true
         elseif event.Type == 'ButtonPress' and (event.Modifiers.Right or (event.Modifiers.Left and not row.player)) then
             Theme.ClickSound()
             if event.Modifiers.Right and parts.link and event.MouseX >= parts.link.Left()
@@ -1236,7 +1243,7 @@ function LobbyView:MapHover(slot)
     for _, index in { before, slot } do
         local row = index and self.rows and self.rows[index]
         if row then
-            self:PaintSlot(row)
+            self:PaintHover(row)
         end
     end
 end
@@ -2692,7 +2699,7 @@ function LobbyView:Build()
     ticker:SetNeedsFrameUpdate(true)
     ticker.OnFrame = function(self, delta)
         self.elapsed = self.elapsed + delta
-        if self.elapsed >= kRefreshSeconds then
+        if self.elapsed >= kRefreshSeconds or view:SeatsChanged() then
             self.elapsed = 0
             view:Refresh()
             if view.browser and not IsDestroyed(view.browser) then
@@ -2805,6 +2812,36 @@ function LobbyView:RefreshRows()
         end
     end
     for _, row in self.rows do
+        self:PaintSlot(row)
+    end
+end
+
+--- Whether another player, or none, has the row's seat since the row was painted.
+function LobbyView:IsOutdated(row)
+    return self.api.GameInfo().PlayerOptions[row.slot] ~= row.player
+end
+
+--- Whether a seat changed hands since the rows were painted. The ticker asks on every frame and then refreshes the whole
+--- list at once: a player moves out of one row and into another, so no row may be painted alone.
+function LobbyView:SeatsChanged()
+    if self.classic or not self.rows then
+        return false -- FAF's own screen shows: no refresh paints the rows then
+    end
+    local seats = self.api.GameInfo().PlayerOptions
+    if not seats or not seats.pairs then
+        return false -- launching: FAF flattened the game info, and no refresh paints the rows either
+    end
+    for _, row in self.rows do
+        if self:IsOutdated(row) then
+            return true
+        end
+    end
+    return false
+end
+
+--- Paints a row whose look the mouse changed. An outdated one waits for the next frame's refresh.
+function LobbyView:PaintHover(row)
+    if not self:IsOutdated(row) then
         self:PaintSlot(row)
     end
 end
