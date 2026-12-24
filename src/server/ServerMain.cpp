@@ -4412,7 +4412,6 @@ int main(
   // `WinMain` / `CScApp::CScApp`, and `CScApp::Init` without the splash, fonts, UI manager and device.
   moho::APP_InitializeIdentity();
   moho::PLAT_Init();
-  (void)SetSse2Mode(0);
   platform::UseBaselineCrtMath(); // the same C runtime math results on every processor
 
   std::string matchPath;

@@ -769,9 +769,6 @@ namespace
   [[maybe_unused]] MathReflectionBootstrap gMathReflectionBootstrap;
 } // namespace
 
-// global_mode_sse2, global_compat_flag and SetSse2Mode (func_SetSSE2) are
-// defined in legacy/math/X87Math.cpp, next to the helpers that read the lane.
-
 // Phase-1 pre-registration: run these descriptor registrations ahead of
 // every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
 SCFA_PREREGISTER_INIT(

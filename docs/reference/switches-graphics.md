@@ -2,7 +2,7 @@
 
 # Switches: graphics
 
-277 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
+289 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
 
 ## Water (27)
 
@@ -68,7 +68,7 @@
 | `ren_SoftParticles` | Direct3D 11, 12 and Vulkan: ADD, ALPHABLEND and PREMODALPHA particles fade out where they meet terrain, units or water, by the distance between the particle and the scene depth behind it, instead of showing a hard line<br><sub>Default: 1 (Low) · At start: `/con`, Options > Video > Soft Particles · Applies: live</sub> |
 | `ren_SoftParticleScale` | Multiplies the soft-edge distance of the level<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 
-## Light, HDR and colour (32)
+## Light, HDR and colour (37)
 
 | Switch | What it does |
 |---|---|
@@ -76,6 +76,7 @@
 | `ren_BloomWide` | Wide, soft glow after the bloom on Direct3D 12 and Vulkan: the bloom's own blurred glow, above `ren_BloomWideThreshold`, is halved four times, the levels are added back up through tent filters, and their average times ...<br><sub>Default: 0 · At start: `/con`, and Options > Video > Wide glow (Off 0, the default; Normal 1; Strong 2) · Applies: live</sub> |
 | `ren_BloomWideThreshold` | Glow level, on the weakest colour channel, below which `ren_BloomWide` spreads nothing, ramped in up to twice the value: the bloom's glow also holds a faint copy of the whole scene (the map's bloom bias), which spread ...<br><sub>Default: 0.2 · At start: `/con` · Applies: live</sub> |
 | `ren_DynamicLights` | Direct3D 12 and Vulkan: explosions, muzzle flashes, engines, projectiles and beams light the ground and the units around them<br><sub>Default: 0 · At start: `/con`, and Options > Video > Explosion and weapon lights (off until the player turns it on) · Applies: live</sub> |
+| `ren_DynamicLightTiles` | `ren_DynamicLights`: the lights are computed and blended only on the parts of the screen a light can reach (tiles of the view, from each light's sphere on screen), lights outside the view are left out, and with none in ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_DynLights` | Direct3D 11, 12 and Vulkan: explosions, fire, beams, trails, projectiles and glowing units light the ground, the decals, the meshes and the water, with shadows (units, buildings, ridges, the sun's shadow of the ...<br><sub>Default: 0 · At start: `/con`, Options > Video > Dynamic Lights (Off / Low / Medium / High / Ultra = 0..4), `/dynlights` builds the effects lit · Applies: live; Off to a level rebuilds the mesh, terrain and water effects once</sub> |
 | `ren_DynLightsGain` | Strength of every light of the frame in percent (0 to 1000)<br><sub>Default: 100 · At start: `/con` · Applies: live</sub> |
 | `ren_DynLightsGround` | Dynamic Lights on the ground: how bright a light makes it, times the ground's own colour<br><sub>Default: 2 · At start: `/con` · Applies: live</sub> |
@@ -96,12 +97,16 @@
 | `ren_HdrAutoKey` | `ren_HdrAutoExposure`: the linear brightness a frame's log average is brought to, 0.01 to 0.5<br><sub>Default: 0.1 · At start: `/con` · Applies: live</sub> |
 | `ren_HdrAutoMax` | `ren_HdrAutoExposure`: the highest exposure it sets, 1 to 8<br><sub>Default: 4 · At start: `/con` · Applies: live</sub> |
 | `ren_HdrAutoMin` | `ren_HdrAutoExposure`: the lowest exposure it sets, 0.1 to 1<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
+| `ren_HdrAutoSkipBright` | `ren_HdrAutoExposure`: the brightest share of the metered frame the average leaves out, so a blast or a beam does not darken the rest<br><sub>Default: 0.05 · At start: `/con` · Applies: live</sub> |
+| `ren_HdrAutoSkipDark` | `ren_HdrAutoExposure`: the darkest share of the metered frame the average leaves out (a tenth), so a strip of deep shade or unseen ground does not brighten the rest<br><sub>Default: 0.1 · At start: `/con` · Applies: live</sub> |
 | `ren_HdrBloom` | With `ren_Hdr` and the wide bloom on (`ren_BloomWide`, Direct3D 12 and Vulkan): the strength of a glow spread from the float frame's light above `ren_HdrBloomThreshold`, halved five times (the first halving weighs each ...<br><sub>Default: 0 · At start: `/con`, and Options > Video > HDR bloom (0.4; on in the Ultra preset) · Applies: live</sub> |
 | `ren_HdrBloomThreshold` | `ren_HdrBloom`: the linear light (1 is white before the exposure) above which a pixel spreads glow, ramped in over as much again, 1 to 16<br><sub>Default: 2 · At start: `/con` · Applies: live</sub> |
+| `ren_HdrContrast` | With `ren_Hdr`: the contrast of the world's picture about middle grey, applied after the tone curve<br><sub>Default: 1 · At start: `/con`, and Options > Video > Contrast (Soft 0.85, Normal 1, Strong 1.15, Strongest 1.3) · Applies: live</sub> |
 | `ren_HdrCurve` | Tone curve of `ren_Hdr`, applied to linear light (display values decoded with a 2.2 power): 0 clamp (the 8-bit picture), 1 the ACES filmic fit (Narkowicz 2016), 2 roll-off (unchanged below `ren_HdrKnee`, compressed ...<br><sub>Default: 2 · At start: `/con`, and Options > Video > HDR lighting (Soft 2, Film 1) · Applies: live</sub> |
 | `ren_HdrDebug` | Measuring view of `ren_Hdr`: 1 draws white where any channel of the float frame is above 1 and black elsewhere<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `ren_HdrExposure` | Multiplier on linear light before `ren_HdrCurve`, 0.05 to 8, with `ren_HdrAutoExposure` on or off<br><sub>Default: 1 · At start: `/con`, and Options > Video > Exposure (Darker 0.55, Dark 0.75, Normal 1, Bright 1.35, Brighter 1.8, Brightest 2.4; no preset sets it) · Applies: live</sub> |
 | `ren_HdrKnee` | Linear light below which `ren_HdrCurve 2` changes nothing, 0.1 to 0.95<br><sub>Default: 0.6 · At start: `/con` · Applies: live</sub> |
+| `ren_HdrSaturation` | With `ren_Hdr`: how strong the colours of the world's picture are, applied after the tone curve: 0 grey, 1 as they are, up to 1.6<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_HdrUiExact` | With `ren_Hdr` and curve 1 or 2: the range-ring pass and the boundary and selection-bracket pass each copy the float frame first and then mark the pixels they changed<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_SunTestElevation`<br>`ren_SunTestAzimuth` | Test aid: the sun's height in degrees above the horizon and its compass heading, in place of the map's sun (0 elevation: the map's own)<br><sub>Default: 0 / 0 · At start: `/con` · Applies: live</sub> |
 
@@ -198,7 +203,7 @@
 | `ren_HitMarksReplace` | `ren_HitMarks`: the crater is drawn in place of the game's own scorch splat or decal at the hit, which is not laid (where a crater isn't drawn, as under water, the scorch stays)<br><sub>Default: 1 · At start: `/con` · Applies: scorches laid from then on</sub> |
 | `ren_HitMarksSeconds` | `ren_HitMarks`: how long a mark stays after the last hit there, in seconds of game time (10 to 7200)<br><sub>Default: 300 · At start: `/con` · Applies: marks laid from then on</sub> |
 | `ren_LowPowerGpu` | Whether the engine treats the graphics card as a weak one: -1 decides from the device (an integrated GPU, by Direct3D 12's UMA architecture, Direct3D 11.3's unified memory or Vulkan's device type, or less than 2.5 GiB ...<br><sub>Default: -1 · At start: `/lowpowergpu 0\|1` (`/con` comes too late: the card is classed before the first frame) · Applies: once, when the render features are first asked for after the device starts</sub> |
-| `ren_ParticleBatch` | Each particle bucket (one texture and blend) drawn as one instanced draw instead of one per pooled 200-particle buffer<br><sub>Default: −1 (auto: on with Direct3D 12 and Vulkan on a discrete card) · At start: `/con` · Applies: live</sub> |
+| `ren_ParticleBatch` | Each particle bucket (one texture and blend) drawn as one instanced draw instead of one per pooled 200-particle buffer<br><sub>Default: −1 (auto: on with Direct3D 12 and Vulkan on a discrete card, and on Android) · At start: `/con` · Applies: live</sub> |
 | `ren_ParticleDiscard` | Direct3D 11, 12 and Vulkan: ADD, ALPHABLEND and PREMODALPHA particle texels fainter than this (alpha, or the brightest channel for PREMODALPHA; 0 to 1) are discarded instead of blended, which saves the fill of the empty ...<br><sub>Default: -1 (auto) · At start: `/con` · Applies: live</sub> |
 | `ren_ParticleKeyShortcut` | Particles reuse the cached render bucket when their key would match, without building the key<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_ParticleLinearUpload` | Positive values (the default) enable linear consumption of pending particles<br><sub>Default: 1 · At start: `/con` · Applies: next upload call</sub> |
@@ -208,7 +213,7 @@
 | `ren_ParticleLowResMinViewport` | Millions of pixels the viewport needs before the low-resolution path runs at all (1600x900 is 1.44, 2560x1440 3.7, 3840x2160 8.3): below that the full-resolution fill of even a nuke costs less than the passes (RX 7900 ...<br><sub>Default: 5 · At start: `/con` · Applies: live</sub> |
 | `ren_ParticleLowResSize` | Side in pixels, at full resolution, of a square particle quad that counts as large<br><sub>Default: 320 · At start: `/con` · Applies: live</sub> |
 | `ren_ParticlesPerFrame` | At most this many new particles of a game tick are added per frame<br><sub>Default: 6000 · At start: `/con` · Applies: live</sub> |
-| `ren_ShieldRipples` | On Direct3D 11, 12 and Vulkan: a hit on a shield dome sends a wave over it, a short train of rings that runs along the surface from the hit, round the dome in about 1.5 to 3 seconds by its size, and gathers again on the ...<br><sub>Default: 0 · At start: `/con`, and Options > Video > Shield waves (on in the Ultra preset) · Applies: live</sub> |
+| `ren_ShieldRipples` | On Direct3D 11, 12 and Vulkan: a hit on a shield dome sends a wave over it: one ring that runs along the surface from the hit, round the dome in about 1.5 to 3 seconds by its size, and gathers again on the far side<br><sub>Default: 0 · At start: `/con`, and Options > Video > Shield waves (on in the Ultra preset) · Applies: live</sub> |
 | `ren_ShieldRipplesStrength`<br>`ren_ShieldRipplesDebug` | `ren_ShieldRipples`: how bright the waves are (0 to 8), and 1 to write each hit, and the first dome its wave carries on into, to the log<br><sub>Default: 1, 0 · At start: `/con` · Applies: live</sub> |
 
 ## Sharpness and frame rate (12)
@@ -228,7 +233,7 @@
 | `ren_TaaPack` | With `ren_Taa`: 1 the last frames are kept at 16 bits a channel in two words a pixel, half the graphics memory (66 MB less a buffer at 3840x2160) and half of what the resolve reads and writes a pixel<br><sub>Default: 1 · At start: `/con` · Applies: live (the history starts over)</sub> |
 | `ren_TaaReject` | With `ren_Taa`: drops the history where it shows a point at a distance from the camera that none of the pixel's 3x3 neighbourhood has this frame (more than 3 % outside their range, fading out by 6 %), so a moving unit ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 
-## Interface drawing (27)
+## Interface drawing (28)
 
 | Switch | What it does |
 |---|---|
@@ -238,6 +243,7 @@
 | `ren_GlyphBitmapRead` | A new character's glyph is read from the font's scratch bitmap in one call instead of one `GetPixel` per pixel as the original did (tens of ms when a frame meets many new characters)<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_GlyphCache` | A character's glyph (DXT5 blocks and metrics), once rasterized through GDI, is kept in `glyph-cache.bin`, keyed by the font (the face GDI selected, its text metrics and its `head` table), the character, the Windows ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_MinimapDebugOverlays` | 1 draws the debug overlays (`ren_ShowFrameTimes`, `ren_ShowNetworkStats`, `ren_ShowBandwidthUsage`, `UI_ShowControlUnderMouse`) into the minimap again, as before FAF FA-Binary-Patches #158<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
+| `ren_MinimapFps` | How many times a second the minimap is drawn anew<br><sub>Default: 60 · At start: `/con` · Applies: live</sub> |
 | `ren_MinimapRanges` | Range rings on the minimap<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_MovieUploadOnce` | A movie's picture is copied into its texture once, when the movie shows a new one or the texture is made again after a reset or a resize, instead of on every frame drawn (7.1 MiB a frame for the main menu's 1824x1024 ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_MsdfAdvances` | Text `ren_MsdfText` draws is spaced by its outline's own advances, unrounded (GDI's measured at 8 times the size), as the atlas draws the unhinted outline<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
@@ -260,7 +266,7 @@
 | `ren_UiStreamBuffers` | Direct3D 12, Vulkan and Direct3D 11.1: the interface's quads and shapes live in memory the CPU writes and the GPU reads in place, each draw's written into a ring the GPU has finished with, so no copy and barrier come ...<br><sub>Default: 1 · At start: `/con`, then a renderer restart · Applies: when the renderer starts</sub> |
 | `ren_UiSvgPictures` | A bitmap showing a picture the interface drew from one of the design's SVG files (`ScfaUi_Svg` with one file layer) draws that file from the vector pack (`/scfa/vec/scfa-vec.bin`) on the GPU, at any size and scale, ...<br><sub>Default: 1 · At start: `/con` · Applies: next UI pass</sub> |
 
-## Renderer and graphics card (64)
+## Renderer and graphics card (70)
 
 | Switch | What it does |
 |---|---|
@@ -275,9 +281,14 @@
 | `ren_BuildGhostsPerBeat` | the ghosts at queued build orders are rebuilt once per sim beat instead of for each view of each frame<br><sub>Default: 1 · At start: `/con` · Applies: each frame</sub> |
 | `ren_CacheFogFootprint` | The fog pass keeps each camera's terrain footprint until the camera or terrain changes<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_CopyWrittenOnly` | Direct3D 12 and Vulkan: a dynamic buffer whose draws read only bytes written since its last discard lock (the particle instance buffer, whose particles are written once at birth and drawn every frame) has only those ...<br><sub>Default: 1 · At start: `/con` · Applies: at each fresh copy</sub> |
+| `ren_DayNight` | Day and night, drawn by this client and never part of the simulation ([docs/modding/MAP_ENVIRONMENT.md](../modding/MAP_ENVIRONMENT.md)): 0 the map's own sun all game<br><sub>Default: 0 · At start: `/con`, and Options > Video > Day and night (Off 0, From the map 1, Always 2) · Applies: live</sub> |
+| `ren_DayNightHour` | Holds the hour of the day at this value, 0 to 24 (12 is noon), whatever `ren_DayNight` says<br><sub>Default: -1 · At start: `/con` · Applies: live</sub> |
+| `ren_DayNightMinutes` | Minutes of game time a whole day and night take, 2 to 1440<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
+| `ren_DayNightStep` | The sun's direction moves in steps of this many degrees (0.02 to 5), since the fog's shafts and the hills' shadows are worked out again for each new direction<br><sub>Default: 0.25 · At start: `/con` · Applies: live</sub> |
 | `ren_DdsDirectLoad` | Direct3D 12 and Vulkan read DXT1/3/5 DDS textures (2D and cube, with a full mip chain) straight from the file instead of decoding every texture through D3DX11 on a software device (25 to 45 ms per 1024×1024 unit ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_DeviceClass` | The class of the device, which decides what a profile's options start on (src/moho/render/DeviceClass.cpp, issue #666): -1 decides from the device, 0 to 3 force Lowest, Low, Medium or High<br><sub>Default: -1 · At start: `/deviceclass lowest\|low\|medium\|high` (`/con` comes too late, as for `ren_LowPowerGpu`) · Applies: once, with `ren_LowPowerGpu`</sub> |
 | `ren_DirectPaint` | the main loop draws each frame directly<br><sub>Default: 1 · At start: `/con` · Applies: each frame</sub> |
+| `ren_FogCover` | With `ren_GpuFog`: the fog of war leaves out each circle of vision that others cover wholly, so an army that stands together draws few<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_FrustumCacheLodInterval` | That refresh interval, in seconds<br><sub>Default: 2.0 · At start: `/con` · Applies: live</sub> |
 | `ren_FrustumCacheLodUnits` | From this many entities in view, a camera's unit lists refresh every `ren_FrustumCacheLodInterval` s<br><sub>Default: 20000 · At start: `/con` · Applies: live</sub> |
 | `ren_GeometryDebug` | The geometry debug view: each model's team colour shows the triangle list it is drawn with (white: all its own triangles; green, yellow, orange, red: `ren_MeshAutoLod`'s first to fourth coarser list), the ground is ...<br><sub>Default: 0 · At start: `/con`, or Ctrl+Shift+F10 in the game window · Applies: live</sub> |
@@ -297,6 +308,7 @@
 | `ren_HiddenUnitsBias` | How far behind the ground, in world units along the view, a unit must be before `ren_HiddenUnits` draws it (plus 0.4 % of its distance)<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_LargeParticlePools` | Particle and trail-segment render-buffer pools of 4096 and 400 buffers (FAF FA-Binary-Patches #165)<br><sub>Default: 1 · At start: `/con` · Applies: first world particle (startup)</sub> |
 | `ren_LockedRangeOnly` | Direct3D 12 and Vulkan copy only the locked bytes when renaming a dynamic buffer whose owner reads only what it just wrote: the prim batcher and the mesh instance ring<br><sub>Default: 1 · At start: `/con` · Applies: at each unlock</sub> |
+| `ren_MapEnvironment` | 1 takes the fog and the exposure a map's environment file or its scripts ask for, where `ren_Atmosphere` and `ren_Hdr` are on<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_MeshAutoLod` | Models are drawn with fewer triangles where they are small on screen: for each model file up to four coarser triangle lists are made from its own vertices at its first draw with the switch on (meshoptimizer, keeping ...<br><sub>Default: 0 · At start: `/con` · Applies: each frame; a model's levels are made at its first draw with the switch on</sub> |
 | `ren_MeshAutoLodPixels` | With `ren_MeshAutoLod`: the largest error on screen, in pixels of the view's width, a coarser triangle list may have<br><sub>Default: 1 · At start: `/con` · Applies: each frame</sub> |
 | `ren_MeshBoneTexture` | Direct3D 11, 12 and Vulkan: a model's bones are computed once a frame and written into a texture the mesh shaders read, every later pass and shadow tile of the frame reuses them and the model's vertex record, and a draw ...<br><sub>Default: 1 on Windows, 0 elsewhere · At start: `/con` · Applies: live (mesh.fx is built again)</sub> |

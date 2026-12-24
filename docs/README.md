@@ -75,6 +75,7 @@ Folder: [`modding/`](modding/). What a mod or a map can use that the original ga
 | [Water bodies: lakes at their own levels](modding/WATER_BODIES.md) | `WATER_BODIES.md` | Lakes, pools and rivers at their own water levels, set in a map's scenario file. <sub>guide</sub> |
 | [Peer features](modding/PEER_FEATURES.md) | `PEER_FEATURES.md` | Features that need every player on this engine: which they are, how players learn what the others have, how to add one. <sub>design</sub> |
 | [Rivers: sloped water, flow and falls](modding/RIVERS.md) | `RIVERS.md` | A map's water body as a river: a surface that follows a centreline downhill, a flow direction, and falls. <sub>design</sub> |
+| [Map environment: time of day, weather, fog and exposure](modding/MAP_ENVIRONMENT.md) | `MAP_ENVIRONMENT.md` | The hour of the day, the weather, the fog and the exposure a map's environment file or its scripts set, and what the player's options allow of it. <sub>guide</sub> |
 
 ## Graphics
 
@@ -135,6 +136,7 @@ Folder: [`development/`](development/). Getting a build, how the engine is put t
 | [Toolchains](development/TOOLCHAINS.md) | `TOOLCHAINS.md` | Where every tool's version is set, for each system. <sub>reference</sub> |
 | [PR replay check](development/PR_REPLAY_CHECK.md) | `PR_REPLAY_CHECK.md` | The replays to play before a pull request that can change the simulation, and how to read the result. <sub>guide</sub> |
 | [Retail replay parity](development/RETAIL_REPLAY_PARITY.md) | `RETAIL_REPLAY_PARITY.md` | How replays are checked bit for bit against the original game, and the latest results. <sub>report</sub> |
+| [x87 math](development/X87_MATH.md) | `X87_MATH.md` | How the simulation gets an Intel x87 unit's exact results on every processor, and how that is proved. <sub>design</sub> |
 
 ## Project rules
 

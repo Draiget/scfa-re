@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "4003f9166a5747631513f65012c0c5622ca98f70",
+  "commit": "cdcb482552d674d74f001e842e303e7e50933f36",
   "areas": [
     {
       "name": "Speed",
@@ -515,6 +515,40 @@
           ],
           "pulls": [
             991
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On phones and tablets a large army on the move runs smoother: the dust behind it is drawn in one go",
+          "commits": [
+            "672f22231"
+          ],
+          "pulls": [
+            1029
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The fog of war no longer slows the picture down where many units stand together, which helps most on phones, tablets and integrated graphics",
+          "commits": [
+            "f3bd765fb"
+          ],
+          "pulls": [
+            1022
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The minimap takes less processor time at high frame rates: it is redrawn 60 times a second at most (console: ren_MinimapFps, 0 for every frame).",
+          "commits": [
+            "b3aeb3ec8"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "With explosion and weapon lights on, the game draws a little faster where few lights are on screen.",
+          "commits": [
+            "671bb4a95"
           ]
         }
       ]
@@ -1943,6 +1977,23 @@
           "pulls": [
             985
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game signs in to FAF by itself again when its shortcut has /nobugreport, and joins FAF's lobby.",
+          "commits": [
+            "f676a9c52"
+          ],
+          "pulls": [
+            1004
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In the game room, the map's description and the list of mods no longer overlap the buttons under them.",
+          "commits": [
+            "b46eb24ae"
+          ]
         }
       ]
     },
@@ -2566,6 +2617,20 @@
           "commits": [
             "022c8d8b6"
           ]
+        },
+        {
+          "type": "new",
+          "text": "Shield waves: each hit now sends a single ring over the dome, and heavier hits make wider, brighter rings.",
+          "commits": [
+            "69cd3c698"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Video options gain Day and night, changing weather and Contrast; maps can set time of day, weather and fog.",
+          "commits": [
+            "2d47eb209"
+          ]
         }
       ]
     },
@@ -2975,7 +3040,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**51 new Lua functions** for mods and interface scripts: `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning`, `CMauiControl:SetClip`, `CMauiControl:SetHideTransition` and 43 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**56 new Lua functions** for mods and interface scripts: `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning`, `CMauiControl:SetClip`, `CMauiControl:SetHideTransition` and 48 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         }
       ]
@@ -3160,6 +3225,26 @@
           ],
           "pulls": [
             1003
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Macs with Apple silicon and on Android the simulation's math gives exactly the results of a PC, and takes much less time.",
+          "commits": [
+            "e508aaecf"
+          ],
+          "pulls": [
+            928
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "With a full-screen resolution below the monitor's, the first Alt+Tab gives the desktop its own resolution back, and the log window no longer goes away together with the game.",
+          "commits": [
+            "559bab4c1"
+          ],
+          "pulls": [
+            1007
           ]
         }
       ]

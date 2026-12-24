@@ -2,7 +2,7 @@
 
 # Lua: Global functions (simulation)
 
-8 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+10 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
 
 ## CreateLight
 
@@ -125,6 +125,47 @@ ForkThread(function()
         WaitTicks(1)
     end
 end)
+```
+
+## ResetEnvironment
+
+```lua
+ResetEnvironment()
+```
+
+*Simulation · since next release · [source](../../../src/moho/render/environment/EnvironmentLua.cpp)*
+
+Takes back everything SetEnvironment asked on this side.
+
+Takes back everything the sim's scripts asked with `SetEnvironment`: the map's environment file and the defaults show again.
+
+> [!WARNING]
+> Visual only, and not stored in a saved game: a script that needs it after loading asks again. In a game hosted on a dedicated server the sim's scripts run on the server and the call does not reach the players; the map's environment file does.
+
+## SetEnvironment
+
+```lua
+SetEnvironment( table environment )
+```
+
+*Simulation · since next release · [source](../../../src/moho/render/environment/EnvironmentLua.cpp)*
+
+Asks for a time of day, weather, fog and exposure, laid over what was asked before: { time = { cycle, hour, dayMinutes, dayShare, nightLight, nightColor, duskColor }, weather = { kind, amount, ramp, programme, loopMinutes }, fog = { density, height, color, dawn, haze }, exposure = { bias, key } }. Visual only; the player's options decide what of it shows.
+
+Asks for a time of day, weather, fog and exposure for every player, laid over what the map's environment file says and over what the sim's scripts asked before, so a call can change one thing and leave the rest. The player's options decide what of it shows. A value the engine cannot use is named in the log and the rest of the table is used.
+
+> [!WARNING]
+> Visual only, and not stored in a saved game: a script that needs it after loading asks again. In a game hosted on a dedicated server the sim's scripts run on the server and the call does not reach the players; the map's environment file does.
+
+**Arguments**
+
+1. `table` **environment**: an environment table; every section and field is optional: `time = { cycle, hour, dayMinutes, dayShare, nightLight, nightColor, duskColor }`, `weather = { kind, amount, ramp, programme, loopMinutes }`, `fog = { density, height, color, dawn, haze }`, `exposure = { bias, key }`. The fields are described in [Map environment](../../MAP_ENVIRONMENT.md)
+
+**Example**
+
+```lua
+-- Night falls when the mission's second part begins.
+SetEnvironment({ time = { cycle = false, hour = 23 }, weather = { kind = 'storm' } })
 ```
 
 ## SetLight

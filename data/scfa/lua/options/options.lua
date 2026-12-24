@@ -835,7 +835,9 @@ do
                 type = 'toggle',
                 default = 0,
                 tip = 'Direct3D 9, 12 and Vulkan: rain, snow or a storm on any map, seen only by you. Wet ground and '
-                    .. 'snow build up over a minute. Fades out when zoomed far out so units stay easy to see.',
+                    .. 'snow build up over a minute. Fades out when zoomed far out so units stay easy to see. '
+                    .. '"From the map" shows the weather set by the author of the map; "Changing" lets rain come '
+                    .. 'and go by itself.',
                 set = function(key, value, startup)
                     ConExecute('ren_Weather ' .. tostring(tonumber(value) or 0))
                 end,
@@ -844,6 +846,8 @@ do
                         { text = 'Rain', key = 1 },
                         { text = 'Snow', key = 2 },
                         { text = 'Storm', key = 3 },
+                        { text = 'From the map', key = 4 },
+                        { text = 'Changing', key = 5 },
                         { text = '<LOC _Off>', key = 0 },
                     },
                 },

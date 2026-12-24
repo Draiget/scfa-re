@@ -451,10 +451,16 @@ namespace scfa::gal
     // GPU path on). ren_GpuIconClassify 1 still turns it on there.
     const std::uint32_t iconClassify =
       mProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU ? 0U : kGpuPathIconClassify;
-    // Gathered particle buckets on discrete cards only: each frame's gather ends the render pass for its upload, which
-    // a tile-based GPU pays for with a store and a reload of its targets, and it was measured on discrete cards.
+    // Gathered particle buckets on discrete cards, and on phones and tablets: a frame with new particles ends the
+    // render pass for their upload, which a tile-based GPU pays for with a store and a reload of its targets, but the
+    // draws from each pooled buffer cost it far more (measured on a Mali-G77). Integrated cards of computers weren't
+    // measured.
+#if SCFA_PLATFORM_ANDROID // no phone's or tablet's card is a discrete one
+    constexpr std::uint32_t particleBatch = kGpuPathParticleBatch;
+#else
     const std::uint32_t particleBatch =
       mProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU ? kGpuPathParticleBatch : 0U;
+#endif
     return kGpuPathStrategicIcons | iconClassify | kGpuPathFogOfWar | kGpuPathSelectBrackets | kGpuPathProjectileIcons |
       particleBatch |
       // MSDF text and the interface's quads: 0 pixels differ in a same-process A/B of a panel of text.
