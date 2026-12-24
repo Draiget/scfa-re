@@ -83,6 +83,8 @@ Strings = {
         'Включено %d модов интерфейса.' },
     ['Not on: %s.'] = 'Не включены: %s.',
     ['it is no UI mod'] = 'это не мод интерфейса',
+    ['it is not installed'] = 'он не установлен',
+    ['UI mods from your computer'] = 'Моды интерфейса с вашего компьютера',
     ['Its options hold after the game starts again.'] = 'Его настройки вступят в силу после перезапуска игры.',
     ['Import the profile %s? The profiles that are here stay.'] =
         'Импортировать профиль %s? Имеющиеся профили сохранятся.',
@@ -155,10 +157,12 @@ Strings = {
     ['On the phone'] = 'На телефоне',
     ["The scfa-re app takes Forged Alliance's files and FAF's game files from this computer over the network, so it " ..
         "needs no cable and no download from FAF. FAF's files go only when they are FAF's newest; the app downloads " ..
-        'the rest. The phone has to be on the same network as this computer.'] =
+        'the rest. The UI mods that are on here come along. The phone has to be on the same network as this ' ..
+        'computer.'] =
         'Приложение scfa-re берёт файлы Forged Alliance и игровые файлы FAF с этого компьютера по сети, так что не ' ..
         'нужны ни кабель, ни загрузка с FAF. Файлы FAF передаются, только если это самые новые файлы FAF; остальное ' ..
-        'приложение скачает само. Телефон должен быть в той же сети, что и этот компьютер.',
+        'приложение скачает само. Включённые здесь моды интерфейса тоже передаются. Телефон должен быть в той же ' ..
+        'сети, что и этот компьютер.',
     ["1. Scan the code with the phone's camera and open the link, or open the app, choose From computer and pick " ..
         'this computer.'] =
         '1. Отсканируйте код камерой телефона и откройте ссылку или откройте приложение, выберите «С компьютера» и ' ..
@@ -186,6 +190,7 @@ Strings = {
     ['Sharing %s. Waiting for the phone.'] = 'Раздаётся: %s. Ожидание телефона.',
     ['The app may not list this computer: enter the address and the PIN by hand.'] =
         'Приложение может не увидеть этот компьютер: введите адрес и PIN-код вручную.',
+    ['UI mods left out: %s.'] = 'Моды интерфейса, которые не передаются: %s.',
     -- Play: the games list (launcher.lua)
     ['not signed in'] = 'не выполнен вход',
     ['signed in'] = 'вход выполнен',

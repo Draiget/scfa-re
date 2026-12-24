@@ -644,7 +644,10 @@ namespace scfa::headless
     // The focus army: the sim and the driver both start from the launch info's original
     // source, which a lockstep client sets to its own army (CMatchLobby::LaunchGame) and a replay
     // viewer to -1.
-    if (liveLockstep) {
+    if (liveLockstep && !options.live.takeoverFrom.empty()) {
+      // Issue #725: a carried player taking its seat loads the save a simulating player sent it.
+      moho::REJOIN_PrepareRestore(*sessionInfo);
+    } else if (liveLockstep) {
       // LIVE_Setup set it to this player's army, as `CMatchLobby::LaunchGame` does.
       // Issue #576: `/restoresave` starts the live game from a multiplayer save, as a client's launch does.
       moho::SESSIONSAVE_PrepareRestore(*sessionInfo);
@@ -1255,7 +1258,8 @@ namespace scfa::headless
         break;
       }
 
-      if (liveRejoin) {
+      // A live player too: it makes the save for a carried player that takes its seat (issue #725).
+      if (liveRejoin || liveLockstep) {
         moho::REJOIN_MainFrame(*driver);
       }
       if (liveLockstep) {

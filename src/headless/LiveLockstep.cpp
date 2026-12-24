@@ -39,6 +39,7 @@
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/misc/LaunchInfoBase.h"
 #include "moho/net/CClientManagerImpl.h"
+#include "moho/net/CRejoinFeed.h"
 #include "moho/net/Common.h"
 #include "moho/net/INetConnector.h"
 #include "moho/net/LaunchInfoBuilder.h"
@@ -143,6 +144,7 @@ namespace scfa::headless
       std::int32_t hostUid = 0;
       std::string name;
       int hostClient = -1; // the client index of the simulating player that carries it now
+      int seat = -1;       // the client seat kept for it, should it simulate later (issue #725)
       std::uint32_t source = 0;
       int army = -1;
       std::map<std::uint32_t, SUnit> units;
@@ -188,7 +190,8 @@ namespace scfa::headless
       std::vector<std::uint8_t> launchMessage; // the match's configuration, as a server sends it to a player's game
       std::unique_ptr<SHosting> hosting;
       moho::CClientManagerImpl* manager = nullptr;
-      int clientIndex = -1; // this player's
+      int clientIndex = -1;   // this player's
+      bool takesSeat = false; // issue #725: this player was carried and takes the seat kept for it
       std::vector<SCarried> carried;
       std::deque<SStandby> standby;
       std::vector<SScheduled> carriedSchedule;
@@ -405,6 +408,192 @@ namespace scfa::headless
     return true;
   }
 
+  namespace
+  {
+    void OpenLogs(
+      const SLiveOptions& options
+    )
+    {
+      if (!options.beatLogPath.empty() && (sLive->beatLog = std::fopen(options.beatLogPath.c_str(), "w")) != nullptr) {
+        std::println(sLive->beatLog, "beat,shown_s");
+      }
+      if (!options.linkLogPath.empty() && (sLive->linkLog = std::fopen(options.linkLogPath.c_str(), "w")) != nullptr) {
+        std::println(
+          sLive->linkLog,
+          "t_s,peer,state,local,remote,sent,received,dropped,rtt_ms,lane_rtt_ms,attempts,channel,repeats,lost,"
+          "wire_packets,wire_bytes"
+        );
+      }
+    }
+
+    // Issue #725: the match's `MatchSeatKeys = { [uid] = "<hex>" }`, each carried player's public key for its seat.
+    [[nodiscard]] std::map<std::int32_t, moho::SRejoinPublicKey> ReadSeatKeys(
+      LuaPlus::LuaState* const state
+    )
+    {
+      std::map<std::int32_t, moho::SRejoinPublicKey> keys;
+      LuaPlus::LuaObject table = state->GetGlobal("MatchSeatKeys");
+      if (!table.IsTable()) {
+        return keys;
+      }
+      const auto digit = [](const char c) {
+        return c >= '0' && c <= '9' ? c - '0'
+          : c >= 'a' && c <= 'f'    ? c - 'a' + 10
+          : c >= 'A' && c <= 'F'    ? c - 'A' + 10
+                                    : -1;
+      };
+      for (LuaPlus::LuaTableIterator it(&table, 1); !it.m_isDone; it.Next()) {
+        const LuaPlus::LuaObject key = it.GetKey();
+        const LuaPlus::LuaObject value = it.GetValue();
+        if (!key.IsNumber() || !value.IsString()) {
+          continue;
+        }
+        const std::string_view hex(value.GetString());
+        moho::SRejoinPublicKey bytes{};
+        bool good = hex.size() == bytes.size() * 2u;
+        for (std::size_t index = 0; good && index < bytes.size(); ++index) {
+          const int high = digit(hex[index * 2u]);
+          const int low = digit(hex[index * 2u + 1u]);
+          good = high >= 0 && low >= 0;
+          bytes[index] = static_cast<std::uint8_t>((high << 4) | low);
+        }
+        if (good) {
+          keys[static_cast<std::int32_t>(key.GetNumber())] = bytes;
+        }
+      }
+      return keys;
+    }
+
+    // Issue #725: this player is one of the match's carried players and takes the seat kept for it: it asks the
+    // simulating players for it, loads the save one of them sends, and plays from the beat they name.
+    [[nodiscard]] std::expected<SLiveSetup, std::string> SetupTakeover(
+      const SLiveOptions& options,
+      LuaPlus::LuaObject& config,
+      const std::int32_t seed,
+      LuaPlus::LuaState* const state,
+      const std::vector<moho::SLaunchCarried>& carry,
+      const std::vector<SHuman>& simulating,
+      const std::string& ownName
+    )
+    {
+      // uid@ip:port, the save's sender first.
+      std::vector<std::pair<std::int32_t, std::string>> from;
+      for (std::size_t begin = 0; begin < options.takeoverFrom.size();) {
+        const std::size_t end = std::min(options.takeoverFrom.find(',', begin), options.takeoverFrom.size());
+        const std::string entry = options.takeoverFrom.substr(begin, end - begin);
+        const std::size_t at = entry.find('@');
+        if (at == std::string::npos) {
+          return std::unexpected("--live-takeover-from is written uid@ip:port,...");
+        }
+        from.emplace_back(std::atoi(entry.substr(0, at).c_str()), entry.substr(at + 1));
+        begin = end + 1;
+      }
+      if (from.empty()) {
+        return std::unexpected("--live-takeover-from names no simulating player");
+      }
+      const auto nameOf = [&simulating](const std::int32_t uid) -> const std::string* {
+        for (const SHuman& human : simulating) {
+          if (human.uid == uid) {
+            return &human.name;
+          }
+        }
+        return nullptr;
+      };
+      const std::string* const senderName = nameOf(from.front().first);
+      if (senderName == nullptr) {
+        return std::unexpected("player " + std::to_string(from.front().first) + " does not simulate in the match");
+      }
+
+      // The seats, as the save's sender built them at the launch: the simulating players', then the kept ones.
+      moho::CLaunchRoster roster(from.front().first, fa::string(senderName->c_str()), {});
+      moho::SLaunchBuild build = moho::BuildLaunchInfo(config, roster, seed, true, state, carry);
+      if (build.failure != nullptr) {
+        return std::unexpected(std::string("the match can't launch: ") + build.failure);
+      }
+      std::vector<moho::STakeoverSeat> seats(static_cast<std::size_t>(build.seatCount));
+      std::map<std::int32_t, int> seatOf;
+      const auto seat =
+        [&seats, &seatOf](
+          const int index, const char* const name, const std::int32_t uid, const std::uint32_t source, const bool kept
+        ) {
+        if (index < 0 || static_cast<std::size_t>(index) >= seats.size()) {
+          return;
+        }
+        seats[static_cast<std::size_t>(index)] =
+          moho::STakeoverSeat{name, uid, source == 0xFFu ? -1 : static_cast<int>(source), kept};
+        seatOf[uid] = index;
+      };
+      seat(build.localClientIndex, senderName->c_str(), from.front().first, build.localSourceId, false);
+      for (const moho::SLaunchClient& client : roster.Remotes()) {
+        seat(client.clientIndex, client.name.c_str(), client.uid, client.commandSource, false);
+      }
+      int localSeat = -1;
+      int army = -1;
+      std::uint32_t source = 0xFFu;
+      for (const moho::SLaunchCarried& entry : build.carried) {
+        seat(entry.seat, entry.name.c_str(), entry.uid, entry.commandSource, true);
+        if (entry.uid == options.uid) {
+          localSeat = entry.seat;
+          army = entry.army;
+          source = entry.commandSource;
+        }
+      }
+      if (localSeat < 0 || army < 0) {
+        return std::unexpected("the match keeps no seat with an army for player " + std::to_string(options.uid));
+      }
+      std::string peers;
+      for (const auto& [uid, address] : from) {
+        const auto found = seatOf.find(uid);
+        if (found == seatOf.end() || nameOf(uid) == nullptr) {
+          return std::unexpected("player " + std::to_string(uid) + " does not simulate in the match");
+        }
+        peers += (peers.empty() ? "" : ",") + address + "=" + std::to_string(found->second);
+      }
+
+      const Clock::time_point asked = Clock::now();
+      if (const auto begun = moho::REJOIN_BeginTakeover(peers.c_str(), std::move(seats), localSeat, 0); !begun) {
+        return std::unexpected(std::string("the seat can't be asked for: ") + begun.error().c_str());
+      }
+      fa::string reason;
+      bool failed = false;
+      fa::auto_ptr<moho::SWldSessionInfo> session;
+      while (session.get() == nullptr) {
+        session = moho::REJOIN_PollSetup(&reason, &failed);
+        if (failed) {
+          return std::unexpected(std::string("the seat was not given: ") + reason.c_str());
+        }
+        if (session.get() == nullptr) {
+          std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+      }
+
+      auto* const manager = static_cast<moho::CClientManagerImpl*>(session->mClientManager);
+      manager->mEjectedStayCarried = options.keepEjected;
+      sLive->manager = manager;
+      sLive->clientIndex = localSeat;
+      sLive->army = army;
+      sLive->source = source;
+      sLive->takesSeat = true;
+      SLiveSetup setup;
+      setup.army = army;
+      setup.sessionInfo.reset(session.release());
+      OpenLogs(options);
+      std::println(
+        "LIVE: player {} ({}) takes seat {}: army {}, source {}, the save came {:.2f} s after it asked, {} scheduled "
+        "order moments",
+        options.uid,
+        ownName,
+        localSeat,
+        army,
+        source,
+        SecondsSince(asked),
+        sLive->schedule.size()
+      );
+      std::fflush(stdout);
+      return setup;
+    }
+  } // namespace
+
   std::expected<SLiveSetup, std::string> LIVE_Setup(
     const SLiveOptions& options
   )
@@ -478,8 +667,12 @@ namespace scfa::headless
         return entry.uid == uid;
       });
     };
-    if (isCarried(options.uid)) {
-      return std::unexpected("player " + std::to_string(options.uid) + " is carried: its host plays it");
+    const bool takeover = !options.takeoverFrom.empty();
+    if (isCarried(options.uid) != takeover) {
+      return std::unexpected(
+        takeover ? "--live-takeover-from is for a player the match's MatchCarried names"
+                 : "player " + std::to_string(options.uid) + " is carried: its host plays it"
+      );
     }
     if (auto schedule = ReadSchedule(options.carriedOrdersPath); schedule) {
       live->carriedSchedule = std::move(*schedule);
@@ -529,7 +722,9 @@ namespace scfa::headless
       std::filesystem::create_directories(options.signalDir, ignored);
       live->linkStart = Clock::now();
       SLive* const raw = live.get();
-      for (const SHuman& human : humans) {
+      // Issue #725: a player that takes its seat mid-game links the simulating players over plain UDP instead.
+      const std::vector<SHuman> linked = takeover ? std::vector<SHuman>{} : humans;
+      for (const SHuman& human : linked) {
         auto peer = std::make_unique<SPeer>();
         peer->uid = human.uid;
         peer->name = human.name;
@@ -620,6 +815,10 @@ namespace scfa::headless
       }
     }
 
+    if (takeover) {
+      return SetupTakeover(options, config, seed, state, carry, humans, ownName);
+    }
+
     // The launch, as every player of a lobby builds it from the same config: indices and sources in naming order.
     moho::CLaunchRoster roster(options.uid, fa::string(ownName.c_str()), {});
     moho::SLaunchBuild build = moho::BuildLaunchInfo(config, roster, seed, true, state, carry);
@@ -627,7 +826,9 @@ namespace scfa::headless
       return std::unexpected(std::string("the match can't launch: ") + build.failure);
     }
     if (connector == nullptr) {
-      connector = moho::NET_MakeUDPConnector(0, std::weak_ptr<moho::INetNATTraversalProvider>{});
+      connector = moho::NET_MakeUDPConnector(
+        static_cast<unsigned short>(options.takeoverPort), std::weak_ptr<moho::INetNATTraversalProvider>{}
+      );
     }
     if (connector == nullptr) {
       return std::unexpected("the game port could not be opened");
@@ -635,9 +836,28 @@ namespace scfa::headless
     const LuaPlus::LuaObject gameOptions = config["GameOptions"];
     const moho::SLaunchSpeed speed = moho::ReadLaunchSpeed(gameOptions);
     moho::CClientManagerImpl* const manager = moho::CLIENT_CreateClientManager(
-      static_cast<std::size_t>(build.clientCount), connector, speed.speed, speed.adjustable
+      static_cast<std::size_t>(build.seatCount), connector, speed.speed, speed.adjustable
     );
     manager->CreateLocalClient(ownName.c_str(), build.localClientIndex, options.uid, build.localSourceId);
+    // Issue #725: each carried player has a seat it can take when it starts to simulate.
+    const std::map<std::int32_t, moho::SRejoinPublicKey> seatKeys = ReadSeatKeys(state);
+    for (const moho::SLaunchCarried& entry : build.carried) {
+      if (entry.seat >= 0) {
+        manager->CreateAbsentClient(
+          entry.name.c_str(), entry.seat, entry.uid, static_cast<std::int32_t>(entry.commandSource)
+        );
+        if (const auto key = seatKeys.find(entry.uid); key != seatKeys.end()) {
+          manager->mPeerFeatures->SetSeatKey(entry.seat, key->second);
+        }
+      }
+    }
+    if (!seatKeys.empty()) {
+      std::println(
+        "LIVE: {} carried player(s) can take the seat kept for them through UDP port {}",
+        seatKeys.size(),
+        connector->GetLocalPort()
+      );
+    }
     for (const moho::SLaunchClient& client : roster.Remotes()) {
       SPeer* peer = nullptr;
       for (const auto& entry : sLive->peers) {
@@ -684,6 +904,7 @@ namespace scfa::headless
         carried.name = entry.name.c_str();
         carried.source = entry.commandSource;
         carried.army = entry.army;
+        carried.seat = entry.seat;
         carried.hostClient = build.localClientIndex;
         for (const moho::SLaunchClient& client : roster.Remotes()) {
           if (client.uid == entry.hostUid) {
@@ -757,16 +978,7 @@ namespace scfa::headless
     setup.sessionInfo->mLaunchInfo = std::static_pointer_cast<moho::LaunchInfoBase>(build.launchInfo);
     setup.sessionInfo->mClientManager = manager;
 
-    if (!options.beatLogPath.empty() && (sLive->beatLog = std::fopen(options.beatLogPath.c_str(), "w")) != nullptr) {
-      std::println(sLive->beatLog, "beat,shown_s");
-    }
-    if (!options.linkLogPath.empty() && (sLive->linkLog = std::fopen(options.linkLogPath.c_str(), "w")) != nullptr) {
-      std::println(
-        sLive->linkLog,
-        "t_s,peer,state,local,remote,sent,received,dropped,rtt_ms,lane_rtt_ms,attempts,channel,repeats,lost,"
-        "wire_packets,wire_bytes"
-      );
-    }
+    OpenLogs(options);
     std::println(
       "LIVE: player {} ({}), army {}, source {}, {} peer(s), {} scheduled order moments",
       options.uid,
@@ -778,10 +990,11 @@ namespace scfa::headless
     );
     for (const SCarried& carried : sLive->carried) {
       std::println(
-        "LIVE: carried player {}: army {}, source {}, carried by client {}{}",
+        "LIVE: carried player {}: army {}, source {}, seat {}, carried by client {}{}",
         carried.uid,
         carried.army,
         carried.source,
+        carried.seat,
         carried.hostClient,
         carried.hostClient == sLive->clientIndex ? " (this player)" : ""
       );
@@ -1032,6 +1245,55 @@ namespace scfa::headless
       }
     }
 
+    // Issue #725 (`--live-takeover-seconds`): a kept seat whose player doesn't play it is ejected here, when the game
+    // has waited that long for it or another simulating player has asked to eject it.
+    void EjectStuckSeats(
+      SLive& live
+    )
+    {
+      const moho::SClientBottleneckInfo waiting = live.manager->GetBottleneckInfo();
+      const bool waits =
+        waiting.mType == moho::SClientBottleneckInfo::Data || waiting.mType == moho::SClientBottleneckInfo::Ack;
+      const double waited = waits ? static_cast<double>(waiting.mFloat) / 1000.0 : 0.0;
+      bool held = false;
+      std::vector<moho::CClientBase*> stuck;
+      {
+        std::scoped_lock lock(live.manager->mLock);
+        for (std::size_t index = 0; index < live.manager->mClients.size(); ++index) {
+          moho::CClientBase* const seat = live.manager->mClients[index];
+          if (
+            seat == nullptr || live.manager->mSeatSource[index] < 0 || seat->mEjected || seat->mEjectPending ||
+            seat == live.manager->mLocalClient
+          ) {
+            continue;
+          }
+          // Until its first beat the seat's player is loading the save; after it, it is a player like any other.
+          const bool loading = live.manager->mAdmission.seat == static_cast<std::int32_t>(index);
+          const double limit =
+            loading || live.options.ejectSeconds <= 0.0 ? live.options.takeoverSeconds : live.options.ejectSeconds;
+          const bool late =
+            limit > 0.0 && waited >= limit && waiting.mSubobj.Contains(static_cast<unsigned int>(index));
+          if (late || !seat->mEjectRequests.empty()) {
+            held = held || late;
+            stuck.push_back(seat);
+          }
+        }
+      }
+      for (moho::CClientBase* const seat : stuck) {
+        std::println(
+          "LIVE: ejecting the player on seat {} ({}) at beat {}: {}",
+          seat->GetIndex(),
+          seat->GetNickname().c_str(),
+          live.shownBeat,
+          held ? "the game has waited too long for it" : "another simulating player ejects it"
+        );
+        seat->Eject();
+      }
+      if (!stuck.empty()) {
+        std::fflush(stdout);
+      }
+    }
+
     // Issue #723 (`--live-keep-ejected`): a simulating player that was ejected is a carried player from here on. It
     // has no host yet: `MoveCarriedPlayers` gives it the first simulating player still in the game, which ends its
     // source if it doesn't come to anyone in time.
@@ -1077,6 +1339,10 @@ namespace scfa::headless
         for (int index = 0; index < count; ++index) {
           moho::IClient* const client = live.manager->GetClient(index);
           if (client == nullptr || !client->NoEjectionPending()) {
+            continue;
+          }
+          // Issue #725: a player that took its kept seat serves nobody yet.
+          if (live.manager->mSeatSource[static_cast<std::size_t>(index)] >= 0) {
             continue;
           }
           std::println(
@@ -1154,7 +1420,8 @@ namespace scfa::headless
         if (carried.hostClient != live.clientIndex) {
           continue;
         }
-        if (linked) {
+        // Issue #725: a player on its way to its own seat is not gone.
+        if (linked || live.manager->TakeoverPending(static_cast<moho::CommandSourceId>(carried.source))) {
           carried.lastLinkAt = now;
           continue;
         }
@@ -1261,6 +1528,7 @@ namespace scfa::headless
     if (live.options.ejectSeconds > 0.0) {
       EjectSilentPlayers(live, now);
     }
+    EjectStuckSeats(live);
     if (live.hosting) {
       // The carried players' speed limits go into this player's own speed report, so the lockstep game paces to them.
       const auto slowest = live.hosting->net->SlowestSpeedLimit();
@@ -1282,12 +1550,32 @@ namespace scfa::headless
       }
     }
     AdoptEjectedPlayers(live, now);
+    // Issue #725: a carried player that has its own seat now is nobody's to carry.
+    for (SCarried& carried : live.carried) {
+      const int since = live.manager->mBecameSimulatingAtBeat[carried.source & 0xFFu].load(std::memory_order_relaxed);
+      if (since > 0 && !carried.left) {
+        carried.left = true;
+        std::println(
+          "LIVE: carried player {} simulates from beat {} on seat {}: its orders come in its own stream (beat {} shown "
+          "here)",
+          carried.uid,
+          since,
+          carried.seat,
+          live.shownBeat
+        );
+        std::fflush(stdout);
+      }
+    }
     if (!live.carried.empty()) {
       MoveCarriedPlayers(live, now);
       if (live.hosting) {
         ServeCarriedPlayers(live, now);
       }
       GiveCarriedOrders(live, now);
+    }
+    // Issue #725: a player taking its seat gives no orders before its game plays live.
+    if (live.takesSeat && live.manager->RejoinCatchingUp()) {
+      return;
     }
     while (live.nextScheduled < live.schedule.size() && live.schedule[live.nextScheduled].at <= now) {
       const SScheduled& due = live.schedule[live.nextScheduled++];

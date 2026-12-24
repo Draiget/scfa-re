@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <string>
 
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/Device.hpp"
@@ -31,9 +32,18 @@ namespace moho
   float ren_TaaHistory = 0.9f;
   float ren_RenderScale = 1.0f;
   int ren_TaaReject = 1;
+  // Added in our engine implementation: the size of the history. See TemporalAAShader.h.
+  int ren_TaaPack = 1;
 
   namespace
   {
+    TConVar<int> gTConVar_ren_TaaPack(
+      "ren_TaaPack",
+      "ren_Taa: 1 (the default) the last frames are kept at 16 bits a channel, half the graphics memory and half of "
+      "what the resolve reads and writes a pixel; 0 four floats a pixel, as before.",
+      &ren_TaaPack
+    );
+
     TConVar<int> gTConVar_ren_Taa(
       "ren_Taa",
       "Direct3D 12 and Vulkan: temporal anti-aliasing - each frame the world is drawn a fraction of a pixel apart and "
@@ -113,8 +123,10 @@ namespace moho
     if (device == nullptr) {
       return false;
     }
-    if (device != mDevice) {
+    const bool packed = ren_TaaPack != 0;
+    if (device != mDevice || packed != mPacked) {
       mDevice = device;
+      mPacked = packed;
       mSupported = false;
       mCompute.reset();
       mComposite.reset();
@@ -126,17 +138,18 @@ namespace moho
       mHistoryValid = false;
       constexpr std::uint32_t kNeeded = scfa::gal::kGpuFeatureVertexPulling | scfa::gal::kGpuFeatureCompute;
       if (BackendReadsBoundDepth(*device) && (device->GetGpuDrivenFeatures() & kNeeded) == kNeeded) {
+        const std::string source = std::string(packed ? "#define TAA_PACKED 1\n" : "") + kTemporalAAShaderSource;
         scfa::gal::GpuProgramDesc compute{};
-        compute.name = "TemporalAA";
-        compute.source = kTemporalAAShaderSource;
-        compute.sourceBytes = sizeof(kTemporalAAShaderSource) - 1U;
+        compute.name = packed ? "TemporalAAPacked" : "TemporalAA";
+        compute.source = source.c_str();
+        compute.sourceBytes = source.size();
         compute.computeEntry = "TaaCS";
         mCompute = device->CreateGpuProgram(compute);
 
         scfa::gal::GpuProgramDesc composite{};
-        composite.name = "TemporalAAComposite";
-        composite.source = kTemporalAAShaderSource;
-        composite.sourceBytes = sizeof(kTemporalAAShaderSource) - 1U;
+        composite.name = packed ? "TemporalAACompositePacked" : "TemporalAAComposite";
+        composite.source = source.c_str();
+        composite.sourceBytes = source.size();
         composite.vertexEntry = "TaaCompositeVS";
         composite.pixelEntry = "TaaCompositePS";
         composite.blend = scfa::gal::GpuBlend::Opaque;
@@ -252,7 +265,7 @@ namespace moho
     for (int index = 0; index < 2; ++index) {
       scfa::gal::GpuBufferDesc desc{};
       desc.name = "TemporalAAHistory";
-      desc.stride = 4U * sizeof(float);
+      desc.stride = mPacked ? 2U * sizeof(std::uint32_t) : 4U * sizeof(float);
       desc.capacity = needed;
       desc.shaderWrite = true;
       mHistory[index] = mDevice->CreateGpuBuffer(desc);

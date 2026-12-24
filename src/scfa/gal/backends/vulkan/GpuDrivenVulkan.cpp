@@ -479,8 +479,8 @@ namespace scfa::gal
     const std::uint32_t elements = std::min(count, desc.capacity - firstElement);
     const VkDeviceSize bytes = static_cast<VkDeviceSize>(elements) * desc.stride;
     if (std::uint8_t* const mapped = static_cast<GpuBufferVulkan&>(buffer).Buffer().memory.mapped; mapped != nullptr) {
-      // streamed (coherent): the caller writes where the GPU no longer reads, so no copy, no barrier, and the
-      // rendering pass goes on
+      // streamed (GpuBufferDesc::cpuStreamed, coherent): the caller writes where the GPU no longer reads, so no copy,
+      // no barrier, and the rendering pass goes on
       std::memcpy(
         mapped + static_cast<VkDeviceSize>(firstElement) * desc.stride, data, static_cast<std::size_t>(bytes)
       );
