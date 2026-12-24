@@ -21,6 +21,7 @@ local UI = import('/scfa/modules/lua/ui/core/ui.lua')
 local Remaster = import('/scfa/modules/lua/ui/remaster/remaster.lua')
 local Frame = import('/scfa/modules/lua/ui/remaster/frame.lua')
 local Glass = import('/scfa/modules/lua/ui/remaster/glass.lua')
+local Alerts = import('/scfa/modules/lua/ui/room/roomalerts.lua')
 local C = Theme.Colors
 
 -- The network panel's key and what it holds (#587), in the tip over the lobby's network line.
@@ -2016,10 +2017,11 @@ function LobbyView:Build()
         LayoutHelpers.AtTopIn(self.fillAI, root, at.buttons)
         firstButton = self.fillAI
     end
-    -- Both sides of a FAF lobby have the live game list. Presets and AI controls stay host-only.
+    -- Both sides of a FAF lobby, and of a lobby on our server, have the live game list. Presets and AI controls
+    -- stay host-only.
     local status = not api.IsSinglePlayer() and rawget(_G, 'FafOnline_Status') and FafOnline_Status()
-    if status and status.match == 'running' and status.matchGame and status.matchGame ~= ''
-        and not status.serverGame and rawget(_G, 'FafOnline_Games') then
+    if status and status.match == 'running' and rawget(_G, 'FafOnline_Games')
+        and (status.serverGame or (status.matchGame and status.matchGame ~= '')) then
         local nextButton = firstButton
         local browse = Theme.Button(root, 'Main menu', function()
             import('/scfa/modules/lua/ui/room/hostbrowser.lua').Open(view)
@@ -2876,6 +2878,14 @@ function LobbyView:RefreshNetwork(info)
 end
 
 function LobbyView:Refresh()
+    -- Who joined and left since the last look (roomalerts.lua): also under FAF's own screen and under the main menu.
+    if Alerts.Poll then
+        local alerted, alertError = pcall(Alerts.Poll, self)
+        if not alerted and not self.alertErrorLogged then
+            self.alertErrorLogged = true
+            WARN('scfa-re lobby: alerts: ' .. tostring(alertError))
+        end
+    end
     if self.classic then
         -- FAF's own screen shows; a join from the launcher's Observe still moves to the observers (issue #753).
         local api = self.api

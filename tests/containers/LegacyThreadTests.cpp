@@ -63,6 +63,7 @@ TEST(
   std::atomic<bool> waiterWoke{false};
   std::atomic<bool> waiterHoldsOneLevel{false};
   std::atomic<bool> otherLocked{false};
+  std::atomic<bool> looked{false};
 
   std::thread waiter([&] {
     fa::recursive_mutex::scoped_lock outer(mutex);
@@ -73,7 +74,9 @@ TEST(
     waiterWoke = true;
     inner.unlock(); // one level left
     waiterHoldsOneLevel = true;
-    std::this_thread::sleep_for(100ms); // the other thread must not get in meanwhile
+    while (!looked) { // the other thread must not get in meanwhile, however long a busy computer needs to look
+      std::this_thread::sleep_for(1ms);
+    }
     outer.unlock();
   });
 
@@ -91,6 +94,7 @@ TEST(
   });
   std::this_thread::sleep_for(50ms);
   EXPECT_FALSE(otherLocked.load()) << "the waiter's second level was not restored after the wait";
+  looked = true;
   waiter.join();
   other.join();
   EXPECT_TRUE(waiterWoke.load());

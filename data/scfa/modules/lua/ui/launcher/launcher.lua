@@ -4980,8 +4980,9 @@ function OpenHostedMenu(root, back, switch)
         self:ShowProfile(self.lastStatus.login)
     end
     function menu:JoinGame(game, asObserver)
-        if game.source ~= 'server' and game.uid == self.lastStatus.matchGame then
-            back()
+        if (game.source ~= 'server' and game.uid == self.lastStatus.matchGame) or
+            (game.source == 'server' and game.seated and self.lastStatus.serverGame) then
+            back() -- the room's own game in the list
         elseif not WhyNotJoinable(game, self.lastStatus, asObserver) then
             -- The join itself comes after this room is left (TakePendingJoin); the wish waits for it (issue #753).
             if asObserver or GameCards.JoinAsObserver(game) then
@@ -5032,6 +5033,7 @@ function CreateUI(buildFafMenu)
         launcher.resume = FafOnline_TakeResume() or false
         launcher.resumeSince = GetSystemTimeSeconds()
     end
+    local shared = import('/scfa/modules/lua/ui/launcher/profilefile.lua').TakeShared()
     Build(launcher)
     -- Back on the page shown before the front end was built again (Options after a UI scale change).
     local openOn = (lastShownPage and launcher.pages[lastShownPage]) and lastShownPage or nil
@@ -5040,6 +5042,7 @@ function CreateUI(buildFafMenu)
         openOn = (kept and launcher.pages[kept]) and kept or nil
     end
     launcher:ShowPage(openOn or 'online')
+    import('/scfa/modules/lua/ui/launcher/profilefile.lua').TurnOnShared(launcher, shared)
     -- This PC's sim speed (issue #779), measured in the background when it has no fresh measurement: first launch,
     -- a new build or CPU, or 30 days on. A while after the menu shows, so start-up and sign-in go first.
     if not rebuilt then

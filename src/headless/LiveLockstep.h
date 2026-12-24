@@ -64,12 +64,31 @@ namespace scfa::headless
     bool hostBeatClock = false; // --live-host-beat-clock: the views carry the beat's time, not this host's clock
     int hostAlterBeat = 0; // --live-host-alter-beat: from this beat this host's views carry altered values (a test)
     int quitBeat = 0;      // --live-quit-beat: the process ends at once when this beat is shown, as a crash
+    // --live-beat-work-ms: this player's PC takes this much longer over every beat, as a slow PC late in a game does
+    // (issue #724: one slow PC in plain lockstep against the same PC carried).
+    int beatWorkMs = 0;
+    // --live-alter-state-beat: at this beat this player's game takes one random number more, so its state leaves the
+    // others' (a test of the simulating players' vote, issue #723).
+    int alterStateBeat = 0;
     // --live-eject-seconds: a player whose link has been down this long, or who has held the game up this long, is
     // ejected, as a player's vote does in the game (0: never, and the game waits for it)
     double ejectSeconds = 0.0;
     // --live-carried-gone-seconds: the simulating player that serves a carried player ends its command source when it
     // has had no link to it for this long, as a lockstep player that stays away is ejected. 0: never.
     double carriedGoneSeconds = 30.0;
+    // --live-keep-ejected: a simulating player that is ejected keeps its army and becomes a carried player, which may
+    // come back to any simulating player (issue #723). Every simulating player of a game takes it or none does.
+    bool keepEjected = false;
+    // Issue #725. --live-takeover-port <port>: this simulating player's game port, where a carried player of the match
+    // may ask for the seat kept for it (0: any port, which the player's output names). The match's
+    // `MatchSeatKeys = { [uid] = "<64 hex digits>" }` gives each carried player's public key (`--make-seat-key`).
+    int takeoverPort = 0;
+    // --live-takeover-from <uid@ip:port,...>: this player is a carried player of the match and becomes a simulating
+    // one: it asks those simulating players (all that are still in the game; the first sends the save) for its seat,
+    // loads the save and plays from the beat they name. Its key is the file `/rejoinkeyfile` names.
+    std::string takeoverFrom;
+    // A carried player that was given its seat and holds the game up this long is ejected from it again (0: never).
+    double takeoverSeconds = 120.0;
   };
 
   struct SLiveSetup

@@ -62,7 +62,8 @@ namespace
           -- Under /gpgnet the room closes through the engine's ExitApplication, which calls ReturnToMenu itself.
           SafeQuit = function() exits = exits + 1 end,
           ReturnToMenu = function() returns = returns + 1 end,
-          FindListedGame = function(uid) return { uid = uid } end,
+          FindListedGame = function(uid) return { uid = uid, seated = uid == 'own' } end,
+          SetText = function(_, text) lastText = text end,
       }, { __index = function() return noop end })
       function import(path)
         if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
@@ -124,6 +125,24 @@ namespace
       buttons['Close lobby']()
       buttons['Close lobby']()
       assert(exits == 2 and returns == 1 and escapes == 0)
+      -- A lobby on our server is named so, and a switch to another game of the server needs no FAF connection.
+      function FafOnline_Status() return { lobby = 'failed', match = 'running', matchGame = '', serverGame = true } end
+      host, escapes, pending, buttons = false, 1, nil, {}
+      Open(view)
+      assert(lastText == 'In lobby on our server   Game', tostring(lastText))
+      switch({ uid = 'h/2', source = 'server', title = 'Next', host = 'h' })
+      buttons['Leave and join']()
+      assert(returns == 2 and pending.uid == 'h/2' and pending.server and not view.browser)
+      -- A FAF game can't be reached without FAF, and the room's own game on the server is no other game: both stay.
+      for _, game in { { uid = '2', source = 'faf' }, { uid = 'own', source = 'server' } } do
+          escapes, pending, buttons = 1, nil, {}
+          Open(view)
+          game.title, game.host = 'Next', 'Other'
+          switch(game)
+          buttons['Leave and join']()
+          assert(returns == 2 and not pending and view.browser, game.uid)
+          view.browser.Back()
+      end
     )LUA");
   }
 
@@ -186,6 +205,12 @@ namespace
       -- The player's own game returns to the room.
       menu:JoinGame({ uid = '1' })
       assert(returned == 1)
+      -- In a lobby on our server its own card returns too, and another game of the server asks to switch.
+      menu.lastStatus = { match = 'running', matchGame = '', serverGame = true, lobby = 'signedin' }
+      menu:JoinGame({ uid = '2', source = 'server', seated = true })
+      assert(returned == 2 and switched == 3)
+      menu:JoinGame({ uid = '2', source = 'server' })
+      assert(returned == 2 and switched == 4)
     )LUA");
   }
 

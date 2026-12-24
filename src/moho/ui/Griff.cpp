@@ -198,6 +198,7 @@ namespace
 
   constexpr char kGriffLua[] = "UI_Lua import('/scfa/modules/lua/ui/griff/griff.lua').";
   constexpr char kTapKind[] = "UI_Lua import('/scfa/modules/lua/ui/griff/griff.lua').TapKind()";
+  constexpr char kTapForKey[] = "UI_Lua import('/scfa/modules/lua/ui/griff/griff.lua').TapForKey()";
   constexpr char kTroops[] = "UI_Lua import('/scfa/modules/lua/ui/griff/griff.lua').Troops()";
   constexpr char kPulls[] = "UI_Lua import('/scfa/modules/lua/ui/griff/griff.lua').Pulls()";
   constexpr char kStrokeKind[] = "UI_Lua import('/scfa/modules/lua/ui/griff/griff.lua').StrokeKind()";
@@ -2979,6 +2980,16 @@ namespace
       (targetX != x || targetY != y);
   }
 
+  /// Whether a tap here is on the world, the map's or the minimap's, and not on a small control beside it.
+  [[nodiscard]] bool TapsWorld(
+    const int x,
+    const int y
+  )
+  {
+    return WorldViewAt(static_cast<float>(x), static_cast<float>(y)) != nullptr &&
+      !MeantSmallControl(static_cast<float>(x), static_cast<float>(y));
+  }
+
   /// Whether a tap here is the UI's: a panel's, the minimap's, or a small control's beside it.
   [[nodiscard]] bool UiTap(
     const int x,
@@ -3202,6 +3213,12 @@ namespace
     const int y = tap.y;
     const bool queue = (tap.rail & kRailQueue) != 0;
     const bool box = (tap.rail & kRailBox) != 0;
+    // Griff Enhanced's key action that waits for a tap on the map, or on the minimap, runs at this one. No click: it
+    // would end the mode as a right click does, which puts the action away.
+    if (CommandModeArmed() && TapsWorld(x, y) && Ask(kTapForKey) == kYes) {
+      AnswerTap(tap, kTapOther);
+      return;
+    }
     // With Box counting, the UI's tap and an armed mode's are none of Box's: it stays lit, Plus goes out.
     if (UiTap(x, y)) {
       ClickUi(queue, static_cast<float>(x), static_cast<float>(y), host::kButtonLeft);

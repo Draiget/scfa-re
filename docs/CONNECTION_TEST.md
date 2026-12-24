@@ -42,6 +42,6 @@ scheduling pauses, malformed reports and the lobby hook. CI runs it in the
 Linux client job. These tests do not replace a live multi-PC lobby test.
 
 ```powershell
-cmake --build --preset clang-x64-release --target scfa_lua_tests
-build/clang-x64-release/tests/lua/scfa_lua_tests.exe --gtest_filter=LuaLobbyConnectionTest.*
+scfa test release -N
+build/windows-x64-test/tests/lua/scfa_lua_tests.exe --gtest_filter=LuaLobbyConnectionTest.*
 ```

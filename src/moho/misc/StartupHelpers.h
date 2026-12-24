@@ -339,7 +339,7 @@ namespace moho
     void ReleaseDirectSound();
 
     IDirectSound* mDirectSound;
-    IDirectSoundBuffer* mPrimaryBuffer;
+    [[maybe_unused]] IDirectSoundBuffer* mPrimaryBuffer; // only Windows has DirectSound
     float mVolume; // hundredths of a dB, DSBVOLUME_MIN..0
   };
 
