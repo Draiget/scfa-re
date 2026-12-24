@@ -493,7 +493,7 @@ CMake configure fetches all of them at the exact version below and applies the p
 
 | Library | Version | Source | FAF patch |
 |---|---|---|---|
-| SDL | 3.4.18 (zlib) | [release archive](https://github.com/libsdl-org/SDL/releases/download/release-3.4.18/SDL3-3.4.18.tar.gz) | `sdl3_3_4_18_scfa_clipboard_window`, `sdl3_3_4_18_scfa_android_background`; built static by `cmake/deps/sdl3` (Windows) and `cmake/ScfaPosixClient.cmake`: the client's windows, input, clipboard, message boxes, pickers and the developer windows' renderer |
+| SDL | 3.4.18 (zlib) | [release archive](https://github.com/libsdl-org/SDL/releases/download/release-3.4.18/SDL3-3.4.18.tar.gz) | `sdl3_3_4_18_scfa_clipboard_window`, `sdl3_3_4_18_scfa_android_background`, `sdl3_3_4_18_scfa_leave_own_mode`; built static by `cmake/deps/sdl3` (Windows) and `cmake/ScfaPosixClient.cmake`: the client's windows, input, clipboard, message boxes, pickers and the developer windows' renderer |
 | Dear ImGui | 1.92.4, docking branch (MIT) | [v1.92.4-docking source archive](https://github.com/ocornut/imgui/archive/refs/tags/v1.92.4-docking.tar.gz) | none; the map editor's panels and the developer windows (log window, Lua debugger, emitter and reference editors) |
 | zlib | 1.2.3 (zlib) | [madler/zlib](https://github.com/madler/zlib/tree/v1.2.3) (submodule) | `zlib_1_2_3_scfa_required` |
 | FFmpeg | 7.1.3 (LGPL) | [Draiget/ffmpeg-mirror](https://github.com/Draiget/ffmpeg-mirror) (submodule) | none; linked statically, for SFD movies in place of CRI Sofdec/ADX. Configuration and licence: [SFD compatibility](docs/graphics/SCFA_SFD_COMPATIBILITY.md#ffmpeg-dependency-and-build) |

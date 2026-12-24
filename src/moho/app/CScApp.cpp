@@ -59,6 +59,7 @@
 #include "moho/app/OnlineLauncher.h"
 #include "moho/app/SteamStatus.h"
 #include "moho/app/WinApp.h"
+#include "moho/app/WindowSize.h"
 #include "moho/core/PaceLog.h"
 #include "moho/core/ThreadPlacement.h"
 #include "moho/math/MathReflection.h"
@@ -2060,16 +2061,42 @@ namespace
         int firstWidth = 0;
         int firstHeight = 0;
         FirstWindowSize(&firstWidth, &firstHeight);
-        primaryHead->mWidth = static_cast<std::uint32_t>(
-          preferences != nullptr ? preferences->GetInteger(widthKey, firstWidth) : firstWidth
-        );
-        primaryHead->mHeight = static_cast<std::uint32_t>(
-          preferences != nullptr ? preferences->GetInteger(heightKey, firstHeight) : firstHeight
-        );
+        int width = preferences != nullptr ? preferences->GetInteger(widthKey, firstWidth) : firstWidth;
+        int height = preferences != nullptr ? preferences->GetInteger(heightKey, firstHeight) : firstHeight;
+        moho::APP_CheckProfileWindowSize(&width, &height);
+        primaryHead->mWidth = static_cast<std::uint32_t>(width);
+        primaryHead->mHeight = static_cast<std::uint32_t>(height);
       }
     }
   }
 } // namespace
+
+void moho::APP_CheckProfileWindowSize(
+  int* const width,
+  int* const height
+)
+{
+  int desktopWidth = 0;
+  int desktopHeight = 0;
+  if (
+    !platform::window::GetDesktopSize(&desktopWidth, &desktopHeight) ||
+    moho::IsWindowSizeOnDesktop(*width, *height, desktopWidth, desktopHeight)
+  ) {
+    return;
+  }
+  const int profileWidth = *width;
+  const int profileHeight = *height;
+  FirstWindowSize(width, height);
+  scfa::Warnf(
+    "display: the profile's window of %dx%d is no size for a desktop of %dx%d; the window starts at %dx%d",
+    profileWidth,
+    profileHeight,
+    desktopWidth,
+    desktopHeight,
+    *width,
+    *height
+  );
+}
 
 /**
  * Builds gal::DeviceContext heads from command-line/preferences and
