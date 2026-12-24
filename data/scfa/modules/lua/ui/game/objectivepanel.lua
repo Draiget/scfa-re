@@ -8,6 +8,7 @@ local Bitmap = import('/lua/maui/bitmap.lua').Bitmap
 local Group = import('/lua/maui/group.lua').Group
 local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
 local UIUtil = import('/lua/ui/uiutil.lua')
+local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 local Frame = import('/scfa/modules/lua/ui/remaster/frame.lua')
 local Glass = import('/scfa/modules/lua/ui/remaster/glass.lua')
 local Mission = import('/scfa/modules/lua/ui/game/missionglass.lua')
@@ -287,6 +288,10 @@ function Layout(controls)
         end
         if not item.scfaRow then
             Row(item, row, skin)
+            if not item.scfaSeen then
+                item.scfaSeen = true
+                Anim.PanelIn(item, 14) -- a new objective comes down into its place
+            end
         end
         item.Left:Set(function() return panel.list.Left() + math.floor(6 * px) end)
         item.Right:Set(function() return item.Left() + item.Width() end)

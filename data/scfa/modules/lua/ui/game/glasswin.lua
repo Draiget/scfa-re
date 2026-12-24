@@ -90,12 +90,12 @@ local function Build(parent, W, H, title, win, o)
                 '" stroke-width="2.6" fill="none"/>'
         end)
     end
-    looks[2]:Hide()
+    local Light = Glass.Lights(looks[1], looks[2])
     canvas.Area(win.fixed, W - 60, 20, 38, 38, 20, function(event)
         if event.Type == 'MouseEnter' then
-            looks[1]:Hide() looks[2]:Show()
+            Light(true)
         elseif event.Type == 'MouseExit' then
-            looks[2]:Hide() looks[1]:Show()
+            Light(false)
         elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
             win.Cancel()
             return true
@@ -292,11 +292,7 @@ function Open(parent, W, H, title, o)
         end
         win.closed = true
         RemoveInputCapture(win.root) -- the game takes keys again at once, not after the fade
-        Anim.DialogOut(win.root, function()
-            if not IsDestroyed(win.root) then
-                win.root:Destroy()
-            end
-        end)
+        Anim.Leave(win.root)
         if done then
             done()
         end

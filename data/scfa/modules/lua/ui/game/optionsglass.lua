@@ -763,31 +763,7 @@ function Build(panel, dialog, onPlace)
         }
         for i, label in labels do
             local index = i
-            local x = b0 + (i - 1) * (bw + 14)
-            local by = H - 82
-            local looks = {}
-            for _, over in { false, true } do
-                local lit = over
-                looks[over and 2 or 1] = Picture(layer, x - 14, by - 14, bw + 28, 50 + 28, 6, 'button', function()
-                    return P.HButton(T, x, by, bw, 50, nil, lit, { c = 9, inset = 7, flat = true })
-                end)
-            end
-            looks[2]:Hide()
-            local text = Text(layer, x + bw / 2, by + 25 + 19 * 0.35, LOC(label), 19, 'ffeef8fa', 'title', 'middle')
-            Area(layer, x, by, bw, 50, 20, function(event)
-                if event.Type == 'MouseEnter' then
-                    looks[1]:Hide()
-                    looks[2]:Show()
-                    text:SetColor('ffffffff')
-                elseif event.Type == 'MouseExit' then
-                    looks[2]:Hide()
-                    looks[1]:Show()
-                    text:SetColor('ffeef8fa')
-                elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
-                    actions[index]()
-                    return true
-                end
-            end)
+            canvas.Button(layer, b0 + (i - 1) * (bw + 14), H - 82, bw, 50, LOC(label), 19, function() actions[index]() end)
         end
         -- The grip in the lower right corner.
         Picture(layer, W - 50, H - 50, 46, 46, 7, 'grip', function()

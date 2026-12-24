@@ -75,7 +75,7 @@ function Close()
         KillThread(window.thread)
     end
     RemoveInputCapture(window.root)
-    window.root:Destroy()
+    import('/scfa/modules/lua/ui/launcher/anim.lua').Leave(window.root)
     if window.onClose then
         window.onClose()
     end
@@ -192,6 +192,7 @@ function Open(clients, onClose)
         rowScroll:SetContentHeight(rowsTotalH, true)
     end
 
+    import('/scfa/modules/lua/ui/launcher/anim.lua').DialogIn(dim, panel, root, function() end) -- it has its place already
     local window = { root = root, panel = panel, onClose = onClose, rows = rows, scroll = rowScroll }
     current = window
     canvas.Button(parts, W / 2 - 80, H - 62, 160, 44, LOC('<LOC _Close>Close'), 18, function() Close() end,
