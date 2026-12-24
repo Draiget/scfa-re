@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-24 · up to [`a25e3c8`](https://github.com/Draiget/scfa-re/commit/a25e3c8d0bcdd917fa9e5d0d2030397c0855ae54) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
+On master, in no release yet. Last change 2026-12-24 · up to [`ba02d5a`](https://github.com/Draiget/scfa-re/commit/ba02d5ad83fa50405446205d8cfae72d0add97a0) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 126 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 75 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 197
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 126 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 76 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 197
 
 ## Speed
 
@@ -82,6 +82,7 @@ On master, in no release yet. Last change 2026-12-24 · up to [`a25e3c8`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> The minimap takes less processor time at high frame rates: it is redrawn 60 times a second at most (console: ren_MinimapFps, 0 for every frame). <a href="https://github.com/Draiget/scfa-re/commit/b3aeb3ec8" title="Commit b3aeb3e"><img src="badges/commit.svg" alt="commit b3aeb3e" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> With explosion and weapon lights on, the game draws a little faster where few lights are on screen. <a href="https://github.com/Draiget/scfa-re/commit/671bb4a95" title="Commit 671bb4a"><img src="badges/commit.svg" alt="commit 671bb4a" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Ray-traced ambient light and bounce light cost about half as much at 4K. <a href="https://github.com/Draiget/scfa-re/commit/2cc1de675" title="Commit 2cc1de6"><img src="badges/commit.svg" alt="commit 2cc1de6" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Jumping around in a replay works further ahead at high speed: the game prepares the points to jump to about a fifth faster. [#1046](https://github.com/Draiget/scfa-re/pull/1046) <a href="https://github.com/Draiget/scfa-re/commit/ba02d5ad8" title="Commit ba02d5a"><img src="badges/commit.svg" alt="commit ba02d5a" height="14" align="absmiddle"></a>
 
 ## Gameplay
 

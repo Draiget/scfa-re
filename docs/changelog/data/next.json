@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "a25e3c8d0bcdd917fa9e5d0d2030397c0855ae54",
+  "commit": "ba02d5ad83fa50405446205d8cfae72d0add97a0",
   "areas": [
     {
       "name": "Speed",
@@ -556,6 +556,16 @@
           "text": "Ray-traced ambient light and bounce light cost about half as much at 4K.",
           "commits": [
             "2cc1de675"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Jumping around in a replay works further ahead at high speed: the game prepares the points to jump to about a fifth faster.",
+          "commits": [
+            "ba02d5ad8"
+          ],
+          "pulls": [
+            1046
           ]
         }
       ]
