@@ -560,6 +560,14 @@ Strings = {
     ['Leave the lobby before starting another session or changing accounts.'] =
         'Выйдите из лобби, прежде чем начинать другую игру или менять аккаунт.',
     ['In a lobby'] = 'Вы в лобби',
+    ['Your lobby'] = 'Ваше лобби',
+    ['Not listed on FAF'] = 'Нет в списке FAF',
+    ['Disconnected from FAF'] = 'Нет связи с FAF',
+    ['Back to your lobby. It stays open while you browse.'] = 'Назад в ваше лобби. Оно открыто, пока вы смотрите меню.',
+    ['Back to the lobby. The host can start the game while you browse.'] =
+        'Назад в лобби. Хост может начать игру, пока вы смотрите меню.',
+    ['Close the lobby: everyone in it is disconnected'] = 'Закрыть лобби: все игроки будут отключены',
+    ['Leave the lobby'] = 'Выйти из лобби',
     -- Game cards and details (gamecards.lua)
     ['Tutorials'] = 'Обучение',
     ["this build can't switch featured mod"] = 'эта сборка не умеет переключать игровой режим',

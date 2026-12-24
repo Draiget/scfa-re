@@ -4189,6 +4189,16 @@ local function BuildTopBar(launcher, body)
         subtitle.Left:Set(name.Left)
         subtitle.Top:Set(function() return name.Bottom() + Scale(4) end)
         TabsStart = function() return math.max(subtitle.Right(), name.Right()) + Scale(28) end
+        if launcher.MakeDock then Theme.SetVisible(subtitle, false) end
+    end
+    if launcher.MakeDock then
+        -- Over a lobby its bar stands where the name is, as wide as the tabs and the account, as icons, leave it.
+        Theme.SetVisible(name, false)
+        local dock = launcher.MakeDock(bar, low)
+        dock.Left:Set(function() return brand.Right() + Scale(low and 8 or 12) end)
+        dock.Width:Set(function() return math.max(Scale(170), math.min(Scale(360), bar.Width() - Scale(640))) end)
+        LayoutHelpers.AtVerticalCenterIn(dock, bar)
+        TabsStart = function() return dock.Right() + Scale(low and 6 or 16) end
     end
 
     local entries = {
@@ -5045,9 +5055,10 @@ local function Build(launcher)
 end
 
 --- Reuse the launcher's pages, navigation and refresh loop without starting another front end.
---- The room owns this root and the online session. Only a confirmed switch can replace it.
-function OpenHostedMenu(root, back, switch)
-    local menu = setmetatable({ root = root, hosted = true, page = 'online', low = Theme.Low() }, Launcher)
+--- The room owns this root and the online session. Only a confirmed switch can replace it. `dock(bar, low)` makes the
+--- lobby's own bar for the top bar.
+function OpenHostedMenu(root, back, switch, dock)
+    local menu = setmetatable({ root = root, hosted = true, page = 'online', low = Theme.Low(), MakeDock = dock }, Launcher)
     local function Stay()
         local reason = T('Leave the lobby before starting another session or changing accounts.')
         Message(root, T('In a lobby'), reason)
