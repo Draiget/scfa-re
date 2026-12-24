@@ -2,7 +2,7 @@
 
 # Switches: graphics
 
-290 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
+292 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
 
 ## Water (27)
 
@@ -36,7 +36,7 @@
 | `ren_WaterSSRDebug` | Debug views of the water: 1 hits of the march (red) and misses (blue), 2 the unit shadow, 3 the sun glint, 4 the Fresnel weighted reflection, 5 the Fresnel weight, 6 the caustic factor, 7 to 9 the wave simulation's ...<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `ren_WaterUnitShadows` | How much the sun shadow map (units, buildings, trees) darkens the water it falls on, in percent (0 off)<br><sub>Default: 45 · At start: `/con` · Applies: live</sub> |
 
-## Shadows (27)
+## Shadows (29)
 
 | Switch | What it does |
 |---|---|
@@ -46,6 +46,8 @@
 | `ren_RayAoRays` | Rays per point for `ren_RayAo` (1-16)<br><sub>Default: 6 · At start: `/con` · Applies: live</sub> |
 | `ren_RayBounce` | On Direct3D 12 and Vulkan with ray queries: one bounce of diffuse light<br><sub>Default: 0 · At start: `/con`, and Options > Video > Ray-traced bounce light (off until the player turns it on) · Applies: live</sub> |
 | `ren_RayBuildBudget` | While the ray-traced scene is built: the most triangles of meshes seen for the first time that are built into the ray scene in one frame (about 2.5 ms of render thread)<br><sub>Default: 24000 · At start: `/con` · Applies: live</sub> |
+| `ren_RayPoints` | `ren_RayAo` and `ren_RayBounce` on a view larger than 1920x1080: how many points the two passes trace<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
+| `ren_RayPointsMax` | `ren_RayPoints`: about how many points each of the two passes traces at most<br><sub>Default: 518400 · At start: `/con` · Applies: live</sub> |
 | `ren_RayTerrainStep` | The traced ground takes one height sample every this many cells<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `ren_RayTracing` | Direct3D 12 and Vulkan on GPUs with inline ray queries (DXR 1.1 / `VK_KHR_ray_query`): whether the device sets ray tracing up<br><sub>Default: 0 (a phone or tablet, `ren_DeviceClass`: -1) · At start: `/con` · Applies: at device creation</sub> |
 | `ren_RayViewBatch` | With a ray-traced option on, a frame without a shadow map (shadows off, or the view zoomed out past them) builds the ray-traced scene from the meshes the view gathers for its own drawing, instead of gathering the view a ...<br><sub>Default: 1 · At start: `/con` · Applies: each frame</sub> |

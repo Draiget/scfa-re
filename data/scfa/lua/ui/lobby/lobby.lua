@@ -1391,7 +1391,9 @@ do
                 return SimSpeed.Headline(entry, measuring, p and p.references)
             end, function()
                 local p, entry, measuring = Entry()
-                return SimSpeed.Tip(entry, p, measuring)
+                -- With carried players (the block at this file's end): the player's part in the game.
+                local note = ScfaLobbyApi and ScfaLobbyApi.CarryNote
+                return SimSpeed.Tip(entry, p, measuring, note and note(slotNumber) or nil)
             end, delay)
         end
 
@@ -1531,5 +1533,238 @@ do
     end)
     if not installed then
         WARN('scfa-re lobby sim speed: not installed, FAF\'s CPU score shows: ' .. tostring(problem))
+    end
+end
+
+--- Engine addition (issue #722, docs/network/CARRIED_PLAYERS_LOBBY.md): a game in which only the fastest PCs simulate.
+--- The host's game option Carried Players turns the mode on for this lobby (CLobby.SetCarriedPlayers). Every game shows
+--- the host's plan (CLobby.GetCarryPlan; the engine calls CarryPlanChanged when it changes) in the sim speed column: a
+--- simulating player's speed in green, "carried" for a carried one, and who carries whom in the slot's tip. With a
+--- lobby object of another engine nothing here changes.
+do
+    local installed, problem = pcall(function()
+        local SIMULATES, CARRIED = 'ff8fd97c', 'ff7cc4e8'
+        local plan = nil
+
+        --- The engine's own methods are C functions, which this Lua's `type` names 'cfunction'.
+        local function Callable(value)
+            local kind = type(value)
+            return kind == 'function' or kind == 'cfunction'
+        end
+
+        --- The lobby's connection when the engine has the mode.
+        local function Lobby()
+            local comm = lobbyComm
+            return comm and Callable(comm.GetCarryPlan) and comm or nil
+        end
+
+        local function Players()
+            local out = {}
+            local options = gameInfo and gameInfo.PlayerOptions
+            if type(options) ~= 'table' then
+                return out
+            end
+            if Callable(options.pairs) then
+                for slot, player in options:pairs() do
+                    out[slot] = player
+                end
+            else
+                for slot, player in options do
+                    out[slot] = player
+                end
+            end
+            return out
+        end
+
+        local function NameOf(id)
+            for _, player in Players() do
+                if type(player) == 'table' and tostring(player.OwnerID) == id then
+                    return player.PlayerName or ('player ' .. id)
+                end
+            end
+            return 'player ' .. tostring(id)
+        end
+
+        --- The plan's entry of a slot's player: { simulates, carries } or { carriedBy }; nil in a plain game.
+        local function Entry(player)
+            if not (plan and plan.active and type(plan.players) == 'table') then
+                return nil
+            end
+            if type(player) ~= 'table' or not player.Human or player.OwnerID == nil then
+                return nil
+            end
+            return plan.players[tostring(player.OwnerID)]
+        end
+
+        --- What a slot's tip says about its player's part in the game; nil in a plain game.
+        local function Note(slot)
+            local player = gameInfo and gameInfo.PlayerOptions and gameInfo.PlayerOptions[slot]
+            local entry = Entry(player)
+            if not entry then
+                -- The mode is on and the game stays as any other: why, for every player's row.
+                if plan and plan.on and not plan.active and type(player) == 'table' and player.Human then
+                    return 'Carried Players is on, and every PC simulates this game: ' .. tostring(plan.reason) .. '.'
+                end
+                return nil
+            end
+            if entry.carriedBy then
+                return 'Carried: this PC doesn\'t simulate the game. ' .. NameOf(entry.carriedBy) ..
+                    '\'s PC sends it what its player sees and takes its orders.'
+            end
+            local names = {}
+            for _, id in entry.carries or {} do
+                table.insert(names, NameOf(id))
+            end
+            if table.getn(names) == 0 then
+                return 'Simulates the game.'
+            end
+            return 'Simulates the game and carries ' .. table.concat(names, ', ') .. '.'
+        end
+
+        --- A slot's sim speed cell after FAF's or the sim speed's own update of it.
+        local function Tag(slot, player)
+            local row = GUI and GUI.slots and GUI.slots[slot]
+            local bar = row and row.CPUSpeedBar
+            if not bar then
+                return
+            end
+            local entry = Entry(player)
+            local speed = bar.scfaSpeedText
+            local word, colour = nil, nil
+            if entry and entry.carriedBy then
+                word, colour = 'carried', CARRIED
+            elseif entry and entry.simulates and not speed then
+                word, colour = 'simulates', SIMULATES
+            end
+            if speed then
+                speed:SetColor(entry and entry.simulates and SIMULATES or UIUtil.fontColor)
+                if word then
+                    speed:Hide()
+                end
+            end
+            local tag = bar.scfaCarryTag
+            if not word then
+                if tag then
+                    -- Emptied too: showing a row shows everything in it again.
+                    tag:SetText('')
+                    tag:Hide()
+                end
+                return
+            end
+            if not tag then
+                -- In the cell, not in the bar: a carried player's bar may be hidden, without a measured speed.
+                tag = UIUtil.CreateText(row.CPUGroup or bar, '', 13, 'Arial')
+                -- It ends where the speed's own text ends: the word is wider, and the ping stands right of it.
+                LayoutHelpers.AtVerticalCenterIn(tag, bar)
+                tag.Right:Set(function()
+                    return math.floor(bar.Left() + bar.Width() / 2) + LayoutHelpers.ScaleNumber(12)
+                end)
+                tag.Depth:Set(function() return bar.Depth() + 3 end)
+                tag:SetDropShadow(true)
+                tag:DisableHitTest()
+                bar.scfaCarryTag = tag
+            end
+            tag:SetText(word)
+            tag:SetColor(colour)
+            tag:Show()
+        end
+
+        local function Refresh()
+            local comm = Lobby()
+            local ok, result = false, nil
+            if comm then
+                ok, result = pcall(comm.GetCarryPlan, comm)
+            end
+            plan = ok and type(result) == 'table' and result or nil
+            if not (GUI and GUI.slots and gameInfo and gameInfo.PlayerOptions) then
+                return
+            end
+            for slot, row in GUI.slots do
+                local player = gameInfo.PlayerOptions[slot]
+                if player and row.CPUSpeedBar then
+                    SetSlotCPUBar(slot, player)
+                else
+                    Tag(slot, nil)
+                end
+            end
+        end
+
+        --- The host's game tells the engine its option whenever it differs from what this lobby's engine was told.
+        local function TellChoice()
+            local comm = Lobby()
+            if not comm or not Callable(comm.SetCarriedPlayers) or not comm:IsHost() then
+                return
+            end
+            local options = gameInfo and gameInfo.GameOptions
+            local on = type(options) == 'table' and options.ScfaCarriedPlayers == 'On'
+            -- Not for a game on a server, which simulates itself, or one restored from a save, which goes on as it
+            -- was played.
+            local restore = ScfaLobbyApi and ScfaLobbyApi.Restore
+            local asked, restoring = false, false
+            if restore and restore.Active then
+                asked, restoring = pcall(restore.Active)
+            end
+            if rawget(_G, 'ServerLobbySession') or (asked and restoring) then
+                on = false
+            end
+            if comm.scfaCarryTold ~= on then
+                comm.scfaCarryTold = on
+                comm:SetCarriedPlayers(on)
+            end
+        end
+
+        local setBar = SetSlotCPUBar
+        if type(setBar) ~= 'function' then
+            error('FAF\'s SetSlotCPUBar is gone', 0)
+        end
+        SetSlotCPUBar = function(slot, playerInfo)
+            setBar(slot, playerInfo)
+            local ok, why = pcall(Tag, slot, playerInfo)
+            if not ok then
+                WARN('scfa-re lobby carried players: ' .. tostring(why))
+            end
+        end
+
+        local updateGame = UpdateGame
+        UpdateGame = function(...)
+            local results = { updateGame(unpack(arg)) }
+            for _, step in { TellChoice, Refresh } do
+                local ok, why = pcall(step)
+                if not ok then
+                    WARN('scfa-re lobby carried players: ' .. tostring(why))
+                end
+            end
+            return unpack(results)
+        end
+
+        local setup = InitLobbyComm
+        if type(setup) == 'function' then
+            InitLobbyComm = function(...)
+                setup(unpack(arg))
+                if lobbyComm then
+                    lobbyComm.CarryPlanChanged = function()
+                        local ok, why = pcall(Refresh)
+                        if not ok then
+                            WARN('scfa-re lobby carried players: ' .. tostring(why))
+                        end
+                    end
+                end
+            end
+        end
+
+        -- Our screen's reads (roomview.lua), and the sim speed tip's last paragraph.
+        if ScfaLobbyApi then
+            ScfaLobbyApi.CarryPlan = function()
+                return plan
+            end
+            ScfaLobbyApi.CarryNote = Note
+            ScfaLobbyApi.CarryPart = function(slot)
+                local entry = Entry(gameInfo and gameInfo.PlayerOptions and gameInfo.PlayerOptions[slot])
+                return entry and (entry.carriedBy and 'carried' or 'simulates') or nil
+            end
+        end
+    end)
+    if not installed then
+        WARN('scfa-re lobby carried players: not installed, the chat alone says who simulates: ' .. tostring(problem))
     end
 end

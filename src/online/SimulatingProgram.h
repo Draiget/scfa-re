@@ -22,7 +22,7 @@ namespace scfa::online
   struct SimulatingProgramSpec
   {
     // Paths here are UTF-8 text (update/Utf8Path.h), as platform::process takes them.
-    std::string program;   ///< the simulating program beside the game
+    std::string program;   ///< the simulating program: the game's own exe, or a program beside it
     std::string matchFile; ///< the game's match: its players, options, tokens and who carries whom
     std::int32_t uid = 0;  ///< this PC's player in the match
     /// Where the program serves its players, as address:port; this PC's own game joins there too.
