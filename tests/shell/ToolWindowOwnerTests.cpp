@@ -123,6 +123,17 @@ TEST(
   EXPECT_EQ(platform::tools::OwnerNow<int>(false, nullptr, &gFrame), nullptr);
 }
 
+TEST(
+  ToolWindowOwnerRule,
+  AWindowStandsAloneWhileItsOwnerIsMinimizedForIt
+)
+{
+  // Full screen in a display mode of its own: the owner goes as the log window opens, and would take it along.
+  EXPECT_EQ(platform::tools::OwnerNow<int>(true, &gFrame, nullptr, true), nullptr);
+  EXPECT_EQ(platform::tools::OwnerNow<int>(true, &gFrame, &gFrame, true), nullptr);
+  EXPECT_EQ(platform::tools::OwnerNow<int>(true, &gFrame, nullptr, false), &gFrame) << "back with a window that stays";
+}
+
 TEST_F(
   ToolWindowOwner,
   AHiddenWindowTakesItsOwnerWhenShown

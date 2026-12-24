@@ -19,6 +19,7 @@
 #include <memory>
 
 #include "platform/Window.h"
+#include "platform/sdl/ToolWindow.h"
 #include "platform/shell/Shell.h"
 #include "platform/shell/app.h"
 #include "platform/shell/toplevel.h"
@@ -175,6 +176,23 @@ namespace
     return nullptr;
   }
 
+  // The log window's kind, without its content.
+  class EmptyToolWindow final : public platform::tools::ToolWindow
+  {
+  public:
+    EmptyToolWindow()
+      : ToolWindow("Full screen test log", 200, 100)
+    {}
+
+    [[nodiscard]] HWND Handle() const
+    {
+      return static_cast<HWND>(platform::window::NativeHandle(SdlWindow()));
+    }
+
+  private:
+    void Draw() override {}
+  };
+
   class FullscreenWindow : public ::testing::Test
   {
   protected:
@@ -266,6 +284,30 @@ namespace
   bool FullscreenWindow::sUnseen = false;
   const char* FullscreenWindow::sRefusal = nullptr;
 } // namespace
+
+TEST_F(
+  FullscreenWindow,
+  TheLogWindowStaysWhenTheGameIsMinimizedForIt
+)
+{
+  EmptyToolWindow log;
+  ASSERT_TRUE(log.IsValid());
+  log.SetOwner(mFrame->GetPlatformWindow());
+  ASSERT_TRUE(platform::window::SetFullscreenMode(mFrame->GetPlatformWindow(), 2560, 1440, 120));
+  Dispatch();
+
+  log.Show(true);
+  LeaveTo(log.Handle());
+  EXPECT_NE(::IsIconic(Handle(*mFrame)), FALSE);
+  EXPECT_NE(::IsWindowVisible(log.Handle()), FALSE) << "the log window went with the game";
+  EXPECT_EQ(gDisplay.width, kDesktopWidth);
+
+  // In a frame that stays up the log window stands above the game again.
+  ComeBack();
+  ASSERT_TRUE(platform::window::SetDesktopFullscreen(mFrame->GetPlatformWindow()));
+  platform::tools::RenderAll();
+  EXPECT_EQ(::GetWindow(log.Handle(), GW_OWNER), Handle(*mFrame));
+}
 
 TEST_F(
   FullscreenWindow,
