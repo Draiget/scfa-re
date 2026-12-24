@@ -10584,6 +10584,18 @@
   },
   {
    "names": [
+    "--host-maps <dir>"
+   ],
+   "kind": "start-up flag",
+   "area": "Server program",
+   "section": "server",
+   "default": "off",
+   "startup": "",
+   "applies": "",
+   "text": "With `--lobby-seconds`, in a player-hosted lobby (`MatchLobbyControl = \"player\"`): the lobby's host may change the map, and the game starts on the one it launches with. The server has to have the map: one its `/init` file mounted, or one that came into `<dir>`, the folder of the host's maps, since the server started (downloaded or generated), which it mounts then. It has to be a skirmish map with a start spot for each slot somebody is in and for `MatchRules.MinPlayers` players. The host's lobby is told at once when it picks a map that can't be played, and a launch with it is refused with the same reason. It is told too when more players are in the lobby than the map has start spots: only those in a slot at the launch play. A start without the host's launch (`--start-when-ready`, a force start, the lobby's time running out) gives the players who are in the picked map's first start spots. When they are more than it has, the game goes back to the match file's map. \"On my PC\" in the launcher starts its server with this switch. Without it, with `--restore` or in an organiser's lobby the match file's map stays"
+  },
+  {
+   "names": [
     "--start-when-ready <seconds>"
    ],
    "kind": "start-up flag",
@@ -10592,7 +10604,7 @@
    "default": "0 (off)",
    "startup": "",
    "applies": "",
-   "text": "With `--lobby-seconds`: once every human player of the match other than the lobby's host is in the lobby and ready (FAF's lobby gives its host no Ready: the host launches), a countdown of this many seconds starts, and at its end the match starts as the operator's force start does (the match file's launch); a player standing down or leaving before then stops it. The control API's `status` carries `start_when_ready_seconds` and, while counting, `countdown_seconds`; its events are `countdown` (`seconds`), `countdown_cancelled` (`reason`) and `launched` with `by` `ready`. The match file's `MatchRules.StartWhenReadySeconds` sets it too; the flag wins. The players' own lobby screens don't show the countdown yet"
+   "text": "With `--lobby-seconds`: once every human player of the match other than the lobby's host is in the lobby and ready (FAF's lobby gives its host no Ready: the host launches), a countdown of this many seconds starts, and at its end the match starts as the operator's force start does (on the match file's options, and on the map the host picked where `--host-maps` lets it); a player standing down or leaving before then stops it. The control API's `status` carries `start_when_ready_seconds` and, while counting, `countdown_seconds`; its events are `countdown` (`seconds`), `countdown_cancelled` (`reason`) and `launched` with `by` `ready`. The match file's `MatchRules.StartWhenReadySeconds` sets it too; the flag wins. The players' own lobby screens don't show the countdown yet"
   },
   {
    "names": [
