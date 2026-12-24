@@ -123,7 +123,7 @@ That takes the newest `master`, puts the pull requests on top in this order, bui
 | the tests that these pull requests reach | `scfa test dev changed with 947 949` |
 | one part of the tests | `scfa test dev server with 947 949` |
 | recorded games, by their checksums | `scfa test release replays with 947 949` |
-| one recorded game | `scfa test release replays 28016454 with 947` |
+| one recorded game | `scfa test release replays 28134984 with 947` |
 | a crash of one, in the debugger | `scfa debug debug with 947` |
 | to see first who wrote what, and whether it merges | `scfa play release with 947 949 --dry-run` |
 
@@ -232,13 +232,13 @@ clang for Windows has no ThreadSanitizer: LLVM builds its runtime [for other sys
 
 | Form | Plays | Example |
 |---|---|---|
-| `--from <point> --to <point>` | from the first point to the second | `scfa test release replays 28013263 --from 1325 --to 1345` |
-| `--from <point> --for <length>` | from the point, so much further | `scfa test release replays 28013263 --from 2:12.5 --for 2s` |
-| `--to <point> --for <length>` | so much before the point, to the point | `scfa test release replays 28013263 --to 1345 --for 200` |
-| `--from <point>` | from the point to the end of the game | `scfa test release replays 28013263 --from 1325` |
-| `--to <point>` | from the start of the game to the point | `scfa test release replays 28013263 --to 1345` |
-| `--around <point>` | 100 beats before the point to 100 after it | `scfa test release replays 28013263 --around 1336` |
-| `--around <point> --for <length>` | half of the length on each side of the point | `scfa test release replays 28013263 --around 1336 --for 400` |
+| `--from <point> --to <point>` | from the first point to the second | `scfa test release replays 28257003 --from 1325 --to 1345` |
+| `--from <point> --for <length>` | from the point, so much further | `scfa test release replays 28257003 --from 2:12.5 --for 2s` |
+| `--to <point> --for <length>` | so much before the point, to the point | `scfa test release replays 28257003 --to 1345 --for 200` |
+| `--from <point>` | from the point to the end of the game | `scfa test release replays 28257003 --from 1325` |
+| `--to <point>` | from the start of the game to the point | `scfa test release replays 28257003 --to 1345` |
+| `--around <point>` | 100 beats before the point to 100 after it | `scfa test release replays 28257003 --around 1336` |
+| `--around <point> --for <length>` | half of the length on each side of the point | `scfa test release replays 28257003 --around 1336 --for 400` |
 
 **Why `--around` takes 100 beats on each side:** a recording has a checksum of the players every 50 beats as a rule, so this shows the last one that is right and the first one that is wrong. Where they are is read from the recording, not counted. A stretch that ends between two of them is played on to the next one, and the line of each game names the checksums that were compared.
 

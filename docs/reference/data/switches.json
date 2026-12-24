@@ -3333,6 +3333,18 @@
   },
   {
    "names": [
+    "ui_ReclaimPropZoom"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "150",
+   "startup": "`/con`, game options (Reclaim Prop Selection Zoom)",
+   "applies": "live",
+   "text": "Camera zoom threshold below which props (trees, rocks, wrecks) can be picked for reclaim. Client-only: does not affect simulation or replays"
+  },
+  {
+   "names": [
     "ui_FactoryPreOrders"
    ],
    "kind": "console variable",
@@ -3354,6 +3366,18 @@
    "startup": "`/con`, game options (Queue Over Reclaim)",
    "applies": "live",
    "text": "1: a building can be placed over a visible structure (finished or still being built) that one of your queued reclaim orders targets, so a misplaced factory, a power generator or an extractor can be queued to be replaced behind its reclaim. 0 (default) keeps every overlapping structure blocking placement, as retail. Works only in a lockstep game whose every player announces the `QueueOverReclaim` peer feature ([PEER_FEATURES.md](../modding/PEER_FEATURES.md)): alone, or with players all on builds that have it and `net_PeerFeatures` on; never in a server game. Client-only: it only changes the client's placement check, and the build is sent as an ordinary order, so replays and games with retail players stay in sync"
+  },
+  {
+   "names": [
+    "ui_AssistConstructionOrders"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, game options (Assist Construction Orders)",
+   "applies": "live",
+   "text": "1: engineers and ACUs can assist queued or unbuilt building blueprints (including planned factories from `ui_FactoryPreOrders`) by right-clicking them directly (including over trees or wrecks) or by issuing an explicit Repair order on the blueprint; explicit Move and explicit Reclaim keep their normal behavior. 0 (default) keeps retail behavior. Client-only: sent as an ordinary `UNITCOMMAND_BuildMobile` order, so replays and multiplayer stay in sync"
   },
   {
    "names": [
@@ -4252,6 +4276,32 @@
    "applies": "live",
    "text": "`ren_RayPoints`: about how many points each of the two passes traces at most. 518400 is every 2nd pixel of 1920x1080 and the least; 921600 gives every 3rd pixel at 3840x2160. The grid is the smallest whole step whose points are at most a quarter over this number",
    "group": "Shadows"
+  },
+  {
+   "names": [
+    "ren_LightLayer"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_RayAo`, `ren_DynamicLights` and `ren_RayBounce`: how the light of those that are on reaches the frame. 1: with at least two of them on, they write into one layer of points and one full-size pass puts all of it on the frame, in the same order as the separate passes: ambient light, the lamps within the room left up to white, bounce light on both. The points are those of `ren_RayPoints` (every 4th pixel each way at 3840x2160, every 2nd up to 1920x1080), so the lamps are computed there too and keep to a pixel's own surface. 0: a full-size pass each, as before. An effect that is on alone, ambient light that isn't traced (`ren_RayAo 0`; lamps and bounce light still share a pass), devices without ray queries, Direct3D 11 and the check pictures of `ren_DynamicLightTiles` (2, 3) use the separate passes with both values. The log says once `Light layer: on this renderer (ren_LightLayer)`",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_LightCopySkip"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "2",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Copies of the frame made for the light passes. The rays of `ren_RayBounce` take the colour drawn where they hit from the frame so far; the light of `ren_DynamicLights`' lamps is put over a copy of the frame, in the room left up to white. 2: a copy only in a frame where a lamp lights something in view. 1: also before the lamps' own pass when none is in view; bounce light alone reads the frame itself, as with 2. 0: a copy before each of the two, in every frame, as before",
+   "group": "Renderer and graphics card"
   },
   {
    "names": [

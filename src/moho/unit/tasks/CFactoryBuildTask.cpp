@@ -325,7 +325,7 @@ namespace moho
         mTaskState = TASKSTATE_Preparing;
         return 10;
       }
-      if (!mBuildHelper.UpdateWorkProgress()) {
+      if (!mBuildHelper.UpdateWorkProgress(mDestroyFlag)) {
         return 1;
       }
 

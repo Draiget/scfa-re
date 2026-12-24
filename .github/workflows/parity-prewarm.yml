@@ -14,7 +14,7 @@ on:
       game_version:
         description: FAF game version (tools/parity-data/corpus/<version>.tsv.gz must exist)
         required: true
-        default: "3840"
+        default: "3841"
       replay_minutes:
         description: Minutes per replay bucket spent fetching new replays from FAF (0 fetches none)
         default: "20"
@@ -39,7 +39,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  GAME_VERSION: ${{ inputs.game_version || (github.event.schedule == '53 4 * * 4' && '3835') || '3840' }}
+  GAME_VERSION: ${{ inputs.game_version || (github.event.schedule == '53 4 * * 4' && '3835') || '3841' }}
 
 cache-mode: read
 jobs:

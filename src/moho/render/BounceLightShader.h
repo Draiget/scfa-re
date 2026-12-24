@@ -7,16 +7,17 @@
 // Added in our engine implementation (`ren_RayBounce`, BounceLight.h): one bounce of diffuse light. `BounceCS` runs
 // at half resolution: it rebuilds each point and its normal from the depth (as ren_Ao does), traces a few
 // cosine-weighted rays over the half-sphere above it into the ray-traced scene, and where one meets the ground or a
-// unit that is on the screen and not hidden there, takes the colour drawn there (a copy of the frame so far, lit)
+// unit that is on the screen and not hidden there, takes the colour drawn there (the frame so far, lit, or its copy)
 // as the light that surface sends back, weighted by how close it is. `BounceCompositeVS`/`PS` blur the
 // half-resolution terms over 4x4 samples, weighted by distance, and brighten the colour by them
 // (GpuBlend::Brighten: colour * (1 + light)).
 //
 // With `SCFA_RAY_POINTS` defined, and RayPointsShader.h's helpers in front, the same entries trace on a coarser grid
 // (`ren_RayPoints`): one point every RayGrid.x pixels, each with the surface it lies on, and a composite that takes
-// only the points of a pixel's own surface.
+// only the points of a pixel's own surface. With `SCFA_LIGHT_LAYER` too, and LightLayerShader.h's helpers, `BounceCS`
+// adds its light to the points of the light layer (`ren_LightLayer`), which draws them.
 //
-// The frame copy is read at t4, the scene depth at t6 (Vulkan binding 10), the ray scene at t0 space1 (Vulkan
+// The frame is read at t4, the scene depth at t6 (Vulkan binding 10), the ray scene at t0 space1 (Vulkan
 // set 2, binding 0), as ren_RayAo's pass does.
 
 namespace moho
@@ -35,6 +36,9 @@ cbuffer BounceConstants : register(b0)
 #ifdef SCFA_RAY_POINTS
     float4 RayGrid;    // the coarser grid (RayPoints.h): pixels between two points, a point's place in its block of
                        // pixels (x, y), world units between two points at camera distance 1
+#endif
+#ifdef SCFA_LIGHT_LAYER
+    float4 Lamps;      // how the lamps' light goes over the frame (LayerLampsOver)
 #endif
 };
 
@@ -147,7 +151,14 @@ float3 Bounced(float3 hit)
     if (dot(toSeen, toSeen) < dot(toHit, toHit) * 0.9 - 1.0) {
         return 0.0;
     }
+#ifdef SCFA_LIGHT_LAYER
+    // The ambient light and the lamps are not on the copy yet: those of the point whose block the pixel is in.
+    const int2 cell = min((pixel - low) / (int)RayGrid.x, int2(BufferSize.xy) - 1);
+    const uint2 stored = BounceTerms[cell.y * (int)BufferSize.x + cell.x].xw;
+    return LayerLampsOver(Frame.Load(int3(pixel, 0)).rgb * LayerAmbient(stored.x), LayerLight(stored.y), Lamps);
+#else
     return Frame.Load(int3(pixel, 0)).rgb;
+#endif
 }
 
 #ifdef SCFA_RAY_POINTS
@@ -187,7 +198,9 @@ void StoreDepths(uint2 id, uint index)
 // facing `normal`.
 void StoreTerm(uint index, float3 light, float distance, float3 center, float3 normal, int2 pixel)
 {
-#ifdef SCFA_RAY_POINTS
+#ifdef SCFA_LIGHT_LAYER
+    BounceTerms[index].z = LayerColor(light); // the rest of the point is there already
+#elif defined(SCFA_RAY_POINTS)
     const uint surface = RaySurface(normal, DepthRoughness(center, pixel));
     const uint4 halves = f32tof16(float4(light, min(distance, 65000.0)));
     BounceTerms[index] = uint4(halves.x | (halves.y << 16), halves.z | (halves.w << 16), surface,
@@ -206,13 +219,17 @@ void BounceCS(uint3 id : SV_DispatchThreadID)
     const uint index = id.y * (uint)BufferSize.x + id.x;
 #ifdef SCFA_RAY_POINTS
     const int2 pixel = int2(ViewRect.xy) + RayPointPixel(int2(id.xy), RayGrid, int2(ViewRect.zw));
+#ifndef SCFA_LIGHT_LAYER
     StoreDepths(id.xy, index);
+#endif
 #else
     const int2 pixel = int2(ViewRect.xy) + int2(id.xy) * 2;
 #endif
     const float depth = SceneDepth.Load(int3(pixel, 0));
     if (depth <= 0.0 || depth >= 1.0) {
-#ifdef SCFA_RAY_POINTS
+#ifdef SCFA_LIGHT_LAYER
+        return; // the sky: the point holds no light
+#elif defined(SCFA_RAY_POINTS)
         // The sky: a plane no pixel lies on, at the farthest distance the half float holds.
         BounceTerms[index] = uint4(0, f32tof16(65000.0) << 16, RaySurface(float3(0.0, 1.0, 0.0), 0.0), asuint(1.0e9));
 #else
@@ -231,11 +248,15 @@ void BounceCS(uint3 id : SV_DispatchThreadID)
 #endif
         return;
     }
+#ifdef SCFA_LIGHT_LAYER
+    const float3 normal = LayerNormal(BounceTerms[index].x);
+#else
     const float3 across = cross(Tangent(center, pixel, int2(2, 0)), Tangent(center, pixel, int2(0, 2)));
     float3 normal = (dot(across, across) > 1.0e-20) ? normalize(across) : float3(0.0, 1.0, 0.0);
     if (dot(normal, Eye.xyz - center) < 0.0) {
         normal = -normal;
     }
+#endif
     const float3 helper = (abs(normal.y) < 0.9) ? float3(0, 1, 0) : float3(1, 0, 0);
     const float3 tangent = normalize(cross(helper, normal));
     const float3 bitangent = cross(normal, tangent);

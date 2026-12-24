@@ -1,8 +1,8 @@
 {
   "version": "next",
-  "date": "2026-12-24",
+  "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "c833e05905ae6fe7b3916308398e7922ee6f405b",
+  "commit": "a053b26c20f73f3acb8b70b722ab33aa26e4c6bd",
   "areas": [
     {
       "name": "Speed",
@@ -604,6 +604,27 @@
           "pulls": [
             1063
           ]
+        },
+        {
+          "type": "faster",
+          "text": "At 4K, ray-traced ambient light, bounce light and the light of explosions together take up to a third less of the graphics card's time.",
+          "commits": [
+            "07b08212c"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "At 4K, ray-traced bounce light takes a little less of the graphics card's time.",
+          "commits": [
+            "c3c314f4f"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "At 4K, the light of explosions and weapons costs nothing on the graphics card while none is in view.",
+          "commits": [
+            "ff37df672"
+          ]
         }
       ]
     },
@@ -709,6 +730,13 @@
           ],
           "pulls": [
             1050
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game no longer crashes when a unit explodes as soon as it is finished and kills the unit that was building it.",
+          "commits": [
+            "43d206fda"
           ]
         }
       ]
@@ -1715,6 +1743,26 @@
           "text": "Windows in a battle now fade out when closed, and their buttons light up softly under the mouse.",
           "commits": [
             "3c3754e7d"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "A new option sets how far you can zoom out and still pick trees, rocks and wrecks for reclaim.",
+          "commits": [
+            "84e81de40"
+          ],
+          "pulls": [
+            1071
+          ]
+        },
+        {
+          "type": "new",
+          "text": "A new option lets engineers help with a queued building when you right-click its blueprint.",
+          "commits": [
+            "f243b7182"
+          ],
+          "pulls": [
+            1072
           ]
         }
       ]
@@ -3271,7 +3319,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**59 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 51 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**60 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 52 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {
@@ -3306,6 +3354,33 @@
           ],
           "pulls": [
             1048
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Added console variable ui_ReclaimPropZoom (default 150) and user Lua function GetReclaimZoomThreshold().",
+          "commits": [
+            "84e81de40"
+          ],
+          "pulls": [
+            1071
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Added console variable ui_AssistConstructionOrders (default 0).",
+          "commits": [
+            "f243b7182"
+          ],
+          "pulls": [
+            1072
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_LightLayer`: 1 draws ray-traced ambient light, lamps and bounce light in one pass, 0 in a pass each.",
+          "commits": [
+            "07b08212c"
           ]
         }
       ]

@@ -146,7 +146,7 @@ scfa_tool(ALL redis RELEASE redis:7.4.12@sha256:19f8c410eb398a34e767a57c9fd37cb9
 # ---- The game whose replays the workflows play ----
 # Inputs of a workflow cannot read a file, so the workflows write these too, and the tests compare them.
 
-scfa_tool(ALL faf-game RELEASE 3840
+scfa_tool(ALL faf-game RELEASE 3841
   NOFLOOR "no program"
   HELD "faf-game-version.yml asks each day"
   UNCHECKED "a number of recorded games, not a program")

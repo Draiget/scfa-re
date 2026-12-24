@@ -67,12 +67,20 @@ float3 RaySurfaceNormal(uint surface)
 // How much a point counts for the pixel at `seen` (from the camera, `reference` away): fully in the point's plane,
 // give or take part of the points' spacing there. Where no point shares the pixel's plane, and on rough depth, the
 // camera distance decides, as on the finer grid.
-float RayPointWeight(uint surface, float plane, float pointDistance, float3 seen, float reference, float spacing)
+float RayPointWeightOn(float3 normal, float rough, float plane, float pointDistance, float3 seen, float reference,
+                       float spacing)
 {
     const float near = saturate(1.0 - abs(pointDistance - reference) / (reference * 0.03 + 0.05));
-    const float away = abs(dot(RaySurfaceNormal(surface), seen) - plane);
+    const float away = abs(dot(normal, seen) - plane);
     const float same = saturate(1.0 - away / (0.05 + 0.4 * spacing * reference));
-    return lerp(same + 0.02 * near, near, (surface >> 24) * (1.0 / 255.0)) + 1.0e-4;
+    return lerp(same + 0.02 * near, near, rough) + 1.0e-4;
+}
+
+// The same for a point's stored surface (RaySurface).
+float RayPointWeight(uint surface, float plane, float pointDistance, float3 seen, float reference, float spacing)
+{
+    return RayPointWeightOn(RaySurfaceNormal(surface), (surface >> 24) * (1.0 / 255.0), plane, pointDistance, seen,
+                            reference, spacing);
 }
 )hlsl";
 } // namespace moho

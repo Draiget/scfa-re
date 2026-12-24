@@ -1166,6 +1166,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/ProjectileIconRenderer.cpp
   moho/render/GpuPathSettings.cpp
   moho/render/RenderInfo.cpp
+  moho/render/LightLayer.cpp
   moho/render/RayPoints.cpp
   moho/render/RayScene.cpp
   moho/render/Shadow.cpp

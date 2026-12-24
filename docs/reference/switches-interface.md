@@ -6,6 +6,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 
 | Switch | What it does |
 |---|---|
+| `ui_AssistConstructionOrders` | 1: engineers and ACUs can assist queued or unbuilt building blueprints (including planned factories from `ui_FactoryPreOrders`) by right-clicking them directly (including over trees or wrecks) or by issuing an explicit ...<br><sub>Default: 0 · At start: `/con`, game options (Assist Construction Orders) · Applies: live</sub> |
 | `ui_BatcherWho` | Diagnostic: logs this many of the next controls that draw through the batcher instead of the interface's instanced draw, or that make it flush (each splits the instanced draw): pass, place in the pass, the control's ...<br><sub>Default: 0 · At start: `/con` · Applies: next draw</sub> |
 | `ui_BulkReplay` | A text or picture the interface draws the same way as last frame (`ui_RetainedDraw`) adds its kept quads to the frame's list in one copy, with the list's size limit checked once, instead of one quad at a time with the ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ui_BusyIndicator` | Off by default (the controls show their own work: a busy button's dots, a list's loader)<br><sub>Default: 0 · At start: `/con` · Applies: next frame</sub> |
@@ -51,6 +52,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ui_QueueTakeFirstKeepsRest` | For Shift+Alt+right-click: 1 moves the order to the front and keeps the orders before it<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ui_QuietFrames` | The remastered look's panel frames and the glass behind them follow their panels from a per-frame Lua function each, which found nothing changed in nearly every frame<br><sub>Default: 1 · At start: `/con` · Applies: next frame</sub> |
 | `ui_QuietFramesVerify` | Check, slower: 1 makes the calls `ui_QuietFrames` leaves out as well and logs each that finds a panel changed<br><sub>Default: 0 · At start: `/con` · Applies: next frame</sub> |
+| `ui_ReclaimPropZoom` | Camera zoom threshold below which props (trees, rocks, wrecks) can be picked for reclaim<br><sub>Default: 150 · At start: `/con`, game options (Reclaim Prop Selection Zoom) · Applies: live</sub> |
 | `ui_RenderSites` | Diagnostic: 1 times the interface's draw passes by control class, and their kept blocks, and logs them with each profile block (`render <class>` lines under `SCFA_GPU_PROFILE`)<br><sub>Default: 0 · At start: `/con` · Applies: next frame</sub> |
 | `ui_RetainedDraw` | A bitmap whose vector shapes, plot or picture all came from the interface's raster cache keeps the quads it queued and the cache entries they read<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ui_ShownList` | The interface keeps the list of shown controls in draw order between frames, rebuilt only when one is hidden or shown or the order changes, so the depth check and the three draw passes each frame visit what is on screen ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
