@@ -245,6 +245,7 @@ set(SCFA_ENGINE_SOURCES
   moho/serialization/typeinfo/SBatchTextureDataTypeInfo.cpp
   moho/render/textures/SBatchTextureDataFactory.cpp
   moho/render/textures/UiTexturePrefetch.cpp
+  moho/misc/ListReadAhead.cpp
   moho/render/textures/UiTexturePrefetchList.cpp
   moho/misc/EventPump.cpp
   moho/misc/FileWaitHandleSet.cpp
