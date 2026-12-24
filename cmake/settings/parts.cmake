@@ -136,3 +136,6 @@ scfa_tests_of(game FOLDERS ao app audio console diagnostics dxgi effect_scan fea
   shell terrain touch tread_rotation ui vulkan water)
 scfa_tests_of(editor FOLDERS editor)
 scfa_tests_of(tools FOLDERS launch release setup)
+# Tests that ctest runs and that are scripts, by the name of the test.
+scfa_tests_of(server NAMES sync_policy_gen)
+scfa_tests_of(tools NAMES compiler_cache)

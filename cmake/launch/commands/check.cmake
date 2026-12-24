@@ -60,9 +60,9 @@ endfunction()
 #   SYSTEM <system>...    macos, linux or windows: one of these
 #   MACHINE <processor>   arm64 or x64
 #   PROGRAMS <name>...    each of these
-#   ANDROID               the pinned NDK
+#   ANDROID               an NDK that is new enough
 #   TEXT                  the text of the pull request, whose file is SCFA_CHECK_TEXT
-#   TOOLCHAIN             the pinned compiler and the system that it is pinned with, where the system's file knows them
+#   TOOLCHAIN             a compiler and a C library that are new enough, where the system's file knows them
 function(scfa_check_needs)
   if(SCFA_CHECK_LACKS)
     return()
@@ -94,9 +94,9 @@ function(scfa_check_needs)
     if(ndk)
       scfa_android_ndk_revision(revision "${ndk}")
     endif()
-    if(NOT revision STREQUAL SCFA_ANDROID_PINNED_NDK_REVISION) # the toolchain refuses another one
-      string(APPEND why "\nneeds the Android NDK ${SCFA_ANDROID_PINNED_NDK_REVISION}. To install it: \
-sdkmanager --install \"ndk;${SCFA_ANDROID_PINNED_NDK_REVISION}\"")
+    scfa_too_old(lacks ANDROID ndk "${revision}" "the Android NDK" "${SCFA_ANDROID_INSTALLS}")
+    if(lacks)
+      string(APPEND why "\nneeds ${lacks}")
     endif()
   endif()
   if(needs_TEXT AND NOT SCFA_CHECK_TEXT)

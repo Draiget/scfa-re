@@ -1013,25 +1013,18 @@ TEST(
   };
   const auto changes = [&](const std::string& folder) {
     return "  NOTICE: NOTE: This build uses " + folder +
-      ": the active Xcode has Apple clang 99.0.0, and the game's is <pin>.\n" + takes(folder, folder);
+      ": the active Xcode has Apple clang 1.0.0, and the build needs <pin>.\n" + takes(folder, folder);
   };
-  const auto stops = [](const std::string& others) {
-    return "  FATAL_ERROR: Apple clang 99.0.0 differs from the pinned <pin>, and no Xcode in /Applications has that "
-           "one (" +
-      others +
-      "): install one that has it (https://xcodereleases.com) beside yours, or set "
-      "SCFA_MACOS_ALLOW_UNPINNED_TOOLCHAIN=ON.\n";
-  };
-  const std::string any = "  NOTICE: NOTE: Apple clang 99.0.0 (pinned <pin>): this is not a parity build.\n";
+  const std::string stops =
+    "  FATAL_ERROR: The build needs Apple clang <pin> or newer, and this one is 1.0.0. To install it:\n"
+    "  the newest Xcode, from the App Store or beside yours from https://xcodereleases.com\n";
   EXPECT_EQ(
     Case("xcodes"),
     "<the active one of two>\n" + takes(old, "") + "<the other one of two>\n" + changes(old) +
-      "<both but not the active tools>\n" + changes(recent) + "<none of two>\n" +
-      stops(applications + "10.app has 99.0.0, " + applications + "9.app has 99.0.0, " + tools + " has 99.0.0") +
-      takes(recent, "") + "<none, and any is right>\n" + any + takes(recent, "") +
-      "<the other one, and any is right>\n" + any + takes(recent, "") + "<one>\n" + takes(recent, "") +
-      "<only Apple's tools>\n" + takes(tools, "") + "<only Apple's tools, another version>\n" +
-      stops(tools + " has 99.0.0") + takes(tools, "")
+      "<both but not the active tools>\n" + changes(recent) + "<none of two>\n" + stops + takes(recent, "") +
+      "<a newer one is active>\n" + takes(recent, "") + "<a newer one beside one that is too old>\n" + changes(recent) +
+      "<one>\n" + takes(recent, "") + "<only Apple's tools>\n" + takes(tools, "") +
+      "<only Apple's tools, another version>\n" + stops + takes(tools, "")
   );
 }
 
@@ -1186,7 +1179,7 @@ TEST(
   AWorkflowTellsAStepThatStandsFromOneThatWorks
 )
 {
-  const std::string work = (std::filesystem::current_path() / "progress").generic_string();
+  const std::string work = (std::filesystem::path(testing::TempDir()) / "scfa-progress").generic_string();
   const auto log = [&](const std::string& works) {
     return rules::Prints(
       "\"-DWORK=" + work + "\" -DWORKS=" + works + " -P \"" +

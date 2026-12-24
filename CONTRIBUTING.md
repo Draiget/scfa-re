@@ -33,6 +33,7 @@ One file in [`docs/rules`](docs/rules) for each, and **its name is the rule**, s
 - [A rule file is named by its rule](docs/rules/a-rule-file-is-named-by-its-rule.md)
 - [A rule is short, structured and linked](docs/rules/a-rule-is-short-structured-and-linked.md)
 - [A test is seen failing before it counts](docs/rules/a-test-is-seen-failing-before-it-counts.md)
+- [A version is a minimum](docs/rules/a-version-is-a-minimum.md)
 - [A warning stops the build](docs/rules/a-warning-stops-the-build.md)
 - [Every build setting stands in `cmake/settings`](docs/rules/every-build-setting-stands-in-cmake-settings.md)
 - [Every command serves every system or says why](docs/rules/every-command-serves-every-system-or-says-why.md)
@@ -97,17 +98,15 @@ What people start or install carries the project's name, `scfa`. The launch comm
 
 A guide names the command wherever one does the task, so that everyone builds with the same settings and the shared cache. A build by hand stays only where no command does the same, and the guide says so. `scfa check check-files` finds the others, and so does the workflow of that name.
 
-C and C++ code under `src/`, `tests/` and `tools/` is formatted with the repository's [.clang-format](.clang-format), using clang-format 23, which formats C++23 (`Standard: c++23`; clang-format 22 rejects that setting). The `Format` check fails a pull request when a line it adds or changes is not formatted. Lines the PR doesn't touch are not checked, so older code is not a reason to reformat whole files.
+C and C++ code under `src/`, `tests/` and `tools/` is formatted with the repository's [.clang-format](.clang-format), in the release that `ALL clang-format` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake) names: each release formats some lines in another way. The `Format` check fails a pull request when a line it adds or changes is not formatted. Lines the PR doesn't touch are not checked, so older code is not a reason to reformat whole files.
 
 Before pushing, format the lines your branch changes and commit the result:
 
 ```sh
-git clang-format origin/master
+scfa format
 ```
 
-`git clang-format` comes with LLVM (Windows: `C:\Program Files\LLVM\bin`), or with `pip install clang-format`. The check uses `ALL clang-format` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake), and an LLVM older than its `FLOOR` can't read the setting.
-
-`scfa format` does this, new files included once `git add` knows them, and names the LLVM to install when it is missing.
+It fetches that clang-format by its digest, once, and leaves the one of your computer alone. New files are included once `git add` knows them.
 
 ### Language level
 

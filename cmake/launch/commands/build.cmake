@@ -26,8 +26,8 @@
 
 function(scfa_build)
   scfa_read_words(it build ${ARGV})
-  # For CMake an option that is only declared has been read when it was given without a type. With one,
-  # SCFA_MACOS_ALLOW_UNPINNED_TOOLCHAIN:BOOL=ON would be refused beside the right compiler, where nobody asks for it.
+  # For CMake an option that is only declared has been read when it was given without a type. With one it would be
+  # refused where nobody asks for it.
   set(options ${it_OPTIONS})
   list(TRANSFORM options REPLACE "^(-D[^:=]+):([Bb][Oo][Oo][Ll]|[Ss][Tt][Rr][Ii][Nn][Gg])=" "\\1=")
   list(JOIN it_PARTS " " parts)

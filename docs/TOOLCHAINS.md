@@ -8,8 +8,9 @@ Every tool's version stands once, in [`cmake/settings/tools.cmake`](../cmake/set
 
 | Word | Meaning |
 |---|---|
-| `RELEASE` | what the workflows use and a release is built with |
-| `FLOOR` | the oldest that a build of your own takes; `RELEASE` for no other one, `ANY` for each |
+| `RELEASE` | what the workflows download and a release is built with |
+| `FLOOR` | the oldest that a build of your own takes. [Each newer one is right](rules/a-version-is-a-minimum.md) |
+| `NOFLOOR` | why no computer brings its own |
 | `NEWEST` | where the weekly look asks for the newest one |
 | `HELD` | why the row is not the newest, or why nobody asks |
 | `SHA256` | the digest of what is downloaded, for each platform; `pypi-<platform>` for a package of Python |
@@ -18,14 +19,14 @@ Every tool's version stands once, in [`cmake/settings/tools.cmake`](../cmake/set
 
 | Reader | How | What it does with it |
 |---|---|---|
-| the toolchain files, `ccache`, the linters, `format` | `scfa_tool_of` in [`ScfaTools.cmake`](../cmake/ScfaTools.cmake) | configure refuses another clang, glibc or NDK where `FLOOR` is `RELEASE` |
-| [`tools/linux/toolchain.sh`](../tools/linux/toolchain.sh), the Android app | read the row as text | install the Linux toolchain; strip the app's libraries |
+| the toolchain files, `ccache`, the linters, `format` | `scfa_tool_of` in [`ScfaTools.cmake`](../cmake/ScfaTools.cmake) | configure refuses a compiler, glibc or NDK that is older than `FLOOR` |
+| [`tools/linux/toolchain.sh`](../tools/linux/toolchain.sh) | read the row as text | installs what is missing or too old |
 | the workflows | the actions in [`.github/actions`](../.github/actions) | install what a build needs and name the caches |
 | a script | `cmake "-DTOOL=LINUX llvm RELEASE" -P cmake/ScfaTools.cmake` | prints one value |
 
 | Action | Gives a job |
 |---|---|
-| [`tools`](../.github/actions/tools/action.yml) | the versions as outputs; on a Mac it chooses the newest Xcode with the pinned clang, or stops and says which ones there are |
+| [`tools`](../.github/actions/tools/action.yml) | the versions as outputs; on a Mac it chooses the newest Xcode with the clang of `RELEASE`, or stops and says which ones there are |
 | [`python`](../.github/actions/python/action.yml) | Python, and packages in the versions of the file |
 | [`windows-build`](../.github/actions/windows-build/action.yml) | LLVM, checked against its digest, Ninja, and the downloads in the cache |
 | [`android-build`](../.github/actions/android-build/action.yml) | the NDK and Ninja |
@@ -50,10 +51,11 @@ Every tool's version stands once, in [`cmake/settings/tools.cmake`](../cmake/set
 |---|---|
 | `VersionsStandInOneFile` | a version stands in a second place; a workflow installs a package, a compiler or a list of dependencies by hand, or uses an action without its commit |
 | `WorkflowsWriteNoOption` | a workflow gives a build an option that belongs to [`cmake/settings`](../cmake/settings) |
-| `Programs.ABuildFindsTheXcodeWithItsCompiler` | a Mac has an Xcode with the pinned clang, and a build takes the active one with another ([#827](https://github.com/Draiget/scfa-re/issues/827)) |
+| `Programs.ABuildFindsTheXcodeWithItsCompiler` | a Mac has an Xcode that is new enough, and a build takes the active one that is too old ([#827](https://github.com/Draiget/scfa-re/issues/827)) |
 | `CopiesInWorkflowsAreEqual` | a copy differs from its row, or a script asks for another oldest CMake |
 | `AChosenCommitBringsItsContainer` | a workflow that builds a commit of somebody's choice takes its container from another commit |
-| `EachRowIsKeptUpToDate` | a row lacks `FLOOR`, a digest, or both `NEWEST` and `HELD` |
+| `AVersionIsOnlyAMinimum` | something asks for one exact version, or has an upper end |
+| `EachRowIsKeptUpToDate` | a row lacks `FLOOR` or `NOFLOOR`, a digest, or both `NEWEST` and `HELD` |
 | `NobodyRunsTheFile` | something includes the file in place of reading it |
 
 What a workflow has to write itself has a row `scfa_workflow_writes` at the end of the file, with the reason.

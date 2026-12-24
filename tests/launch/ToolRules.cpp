@@ -23,7 +23,7 @@ namespace
     const Texts& texts
   )
   {
-    static const std::regex keys("RELEASE|FLOOR|NEWEST|HELD|PACKAGE|SHA256|SIGNED|UNCHECKED");
+    static const std::regex keys("RELEASE|FLOOR|NOFLOOR|NEWEST|HELD|PACKAGE|SHA256|SIGNED|UNCHECKED");
     Tools tools;
     for (const Command& row : CommandsOf(texts, R"(cmake/settings/tools\.cmake)")) {
       if (row.name != "scfa_tool") {
@@ -33,12 +33,11 @@ namespace
       std::string key;
       for (std::size_t i = 2; i < row.words.size(); ++i) {
         const std::string& word = row.words[i].text;
-        if (std::regex_match(word, keys) && key != "FLOOR") { // FLOOR RELEASE: no other one
+        if (std::regex_match(word, keys)) {
           key = word;
           tool[key];
         } else {
           tool[key].push_back(word);
-          key = key == "FLOOR" ? "" : key;
         }
       }
     }
@@ -444,6 +443,94 @@ namespace
     return breaches;
   }
 
+  /** A comparison that names a version and is no limit, with the reason. */
+  struct NoLimit
+  {
+    std::string file;
+    std::string part;
+    std::string reason;
+  };
+
+  const std::vector<NoLimit>& NoLimits()
+  {
+    static const std::vector<NoLimit> all{
+      {"cmake/ScfaBuildInfo.cmake", "SCFA_EXPECT_VERSION", "the version of the game that is being released"},
+      {"cmake/ScfaToolUpdates.cmake", "VERSION_GREATER", "finds the newest of a list"},
+      {"cmake/ScfaTools.cmake", "found VERSION_GREATER release", "a line for `scfa health`; it stops nothing"},
+      {"cmake/ScfaXcode.cmake", "of_RELEASED AND has STREQUAL version", "for a workflow, whose program is released"},
+      {"cmake/launch/commands/package.cmake", "option STREQUAL \"version\"", "the word of an option"},
+      {"cmake/launch/commands/update.cmake", "version", "the version of a mod"},
+      {"cmake/toolchains/clang-cl-common.cmake", "VERSION_GREATER SCFA_WINSDK_VERSION", "takes the newest SDK"},
+      {"tools/linux/toolchain.sh", "${VERSION_ID:?}", "which system it is; the others get packages too"},
+      {"src/CMakeLists.txt", "SCFA_UCRT_LIB_VERSION", "a note on the C library that is linked; it stops nothing"},
+    };
+    return all;
+  }
+
+  /** Whatever asks for one exact version, or has an upper end. */
+  Breaches ExactVersions(
+    const Texts& texts
+  )
+  {
+    static const std::regex builds(R"((.*/)?CMakeLists\.txt|.*\.cmake)");
+    static const std::regex exact(
+      R"(\bVERSION_(EQUAL|LESS_EQUAL|GREATER)\b|\bEXACT\b)"
+      R"(|(VERSION|[Vv]ersion|[Rr]evision|PINNED)[A-Za-z_]*[}"]* (STR)?EQUAL\b)"
+      R"(|\b(STR)?EQUAL [^ ]*(VERSION|[Vv]ersion|[Rr]evision|PINNED))"
+    );
+    static const std::regex scripts(R"(.*\.(sh|ps1|command)|\.github/(workflows|actions)/.*\.yml)");
+    static const std::regex exact_there(
+      R"(\[ [^\]]*\$\{?(\w*(version|VERSION)|installed)[^\]]* !?=)"
+      R"(|\$\w*([Vv]ersion|VERSION)\w* -(eq|ne|le|lt) )"
+    );
+    static const std::regex packages(R"((.*/)?(requirements[^/]*\.in|pyproject\.toml|package\.json))");
+    static const std::regex limited(
+      R"((python|node|npm|requires-python)["' ]*[:=] *["'](=|<|\d+(\.\d+)*["']|.*<)|^[\w-]+ *(==|<))"
+    );
+    Breaches breaches;
+    std::set<std::string> used;
+    for (const auto& [file, text] : texts) {
+      const bool build = std::regex_match(file, builds);
+      const bool script = !build && std::regex_match(file, scripts);
+      if (!build && !script && !std::regex_match(file, packages)) {
+        continue;
+      }
+      const std::regex& wrong = build ? exact : script ? exact_there : limited;
+      for (const auto& [number, line] : Lines(text)) {
+        const std::string code = line.substr(0, line.find('#'));
+        if (!std::regex_search(code, wrong)) {
+          continue;
+        }
+        const auto known = std::ranges::find_if(NoLimits(), [&](const NoLimit& one) {
+          return file == one.file && code.contains(one.part);
+        });
+        if (known != NoLimits().end()) {
+          used.insert(known->file + known->part);
+          continue;
+        }
+        breaches.push_back(
+          {file,
+           number,
+           "asks for one exact version, or has an upper end: " + code.substr(code.find_first_not_of(' ')),
+           "whoever has a newer one that works is refused",
+           std::string("Call scfa_at_least with a FLOOR in ") + kTools + ". See docs/rules/a-version-is-a-minimum.md"}
+        );
+      }
+    }
+    for (const NoLimit& one : NoLimits()) {
+      if (!used.contains(one.file + one.part)) {
+        breaches.push_back(
+          {one.file,
+           1,
+           "no longer has `" + one.part + "`",
+           "the exception waits for a limit to hide",
+           "Delete its line in NoLimits"}
+        );
+      }
+    }
+    return breaches;
+  }
+
   /** Rows that nobody can keep up to date, or whose download nobody can check. */
   Breaches RowsWithGaps(
     const Texts& texts
@@ -461,8 +548,16 @@ namespace
       const auto wrong = [&](const std::string& what, const std::string& why, const std::string& todo) {
         breaches.push_back({kTools, row.line, name + " " + what, why, todo});
       };
-      if (!tool.contains("FLOOR")) {
-        wrong("has no FLOOR", "nobody knows what a build of one's own needs", "Add FLOOR <the oldest>, RELEASE or ANY");
+      if (
+        !std::regex_match(ValueOf(tools, name, "FLOOR"), std::regex(R"(\d+(\.\d+)*)")) &&
+        ValueOf(tools, name, "NOFLOOR").empty()
+      ) {
+        wrong(
+          "has no FLOOR",
+          "nobody knows what a build of one's own needs",
+          "Add FLOOR <the oldest version that has built it>, or NOFLOOR with the reason. "
+          "See docs/rules/a-version-is-a-minimum.md"
+        );
       }
       if (!tool.contains("NEWEST") && !tool.contains("HELD")) {
         wrong(
@@ -613,6 +708,39 @@ namespace
 
   TEST(
     ToolRules,
+    AVersionIsOnlyAMinimum
+  )
+  {
+    ExpectKept(ExactVersions);
+  }
+
+  TEST(
+    ToolRules,
+    AVersionIsOnlyAMinimum_FindsEach
+  )
+  {
+    const std::string part = "one exact version";
+    for (const std::string line :
+         {"if(NOT found_version STREQUAL \"1.2\")",
+          "if(clang VERSION_LESS_EQUAL 22)",
+          "if(NOT \"${revision}\" STREQUAL SCFA_PINNED)",
+          "if(CMAKE_CXX_COMPILER_VERSION VERSION_GREATER 23)",
+          "find_package(Python3 3.12 EXACT)"}) {
+      ExpectFoundAtTheEnd(ExactVersions, "cmake/ScfaPosix.cmake", line, part);
+    }
+    ExpectFoundAtTheEnd(ExactVersions, "tools/linux/toolchain.sh", "if [ \"$installed\" != \"$ninja\" ]; then", part);
+    ExpectFoundAtTheEnd(ExactVersions, kCheck, "        run: '[ \"$LLVM_VERSION\" = 22.1.7 ]'", part);
+    ExpectFoundAtTheEnd(ExactVersions, "cmake/launch/linters/requirements.in", "ruff==0.9", part);
+    ExpectFound(
+      ExactVersions,
+      Planted(Checkout(), "cmake/ScfaXcode.cmake", "has STREQUAL version", "has MATCHES version"),
+      "cmake/ScfaXcode.cmake",
+      "no longer has"
+    );
+  }
+
+  TEST(
+    ToolRules,
     EachRowIsKeptUpToDate
   )
   {
@@ -625,7 +753,13 @@ namespace
   )
   {
     ExpectFoundAtTheEnd(RowsWithGaps, kTools, "scfa_tool(ALL gcc RELEASE 20\n  HELD \"tried\")", "has no FLOOR");
-    ExpectFoundAtTheEnd(RowsWithGaps, kTools, "scfa_tool(ALL gcc RELEASE 20\n  FLOOR ANY)", "neither NEWEST nor HELD");
+    ExpectFoundAtTheEnd(RowsWithGaps, kTools, "scfa_tool(ALL gcc RELEASE 20\n  FLOOR 18)", "neither NEWEST nor HELD");
+    ExpectFoundAtTheEnd(
+      RowsWithGaps, kTools, "scfa_tool(ALL gcc RELEASE 20\n  FLOOR ANY\n  HELD \"tried\")", "has no FLOOR"
+    );
+    ExpectFoundAtTheEnd(
+      RowsWithGaps, kTools, "scfa_tool(ALL gcc RELEASE 20\n  FLOOR RELEASE\n  HELD \"tried\")", "has no FLOOR"
+    );
     ExpectFound(
       RowsWithGaps, Planted(Checkout(), kTools, "SHA256 linux-x64 ", "SHA256 linux-x64 0"), kTools, "has the digest"
     );

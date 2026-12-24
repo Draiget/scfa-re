@@ -718,7 +718,6 @@ elseif(SCFA_PLATFORM_ANDROID) # a source-built DXC, cross-built: none ships for 
     UPDATE_COMMAND ""
     CMAKE_ARGS ${_scfa_dxc_options}
       "-DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}" "-DSCFA_ANDROID_NDK=${SCFA_ANDROID_NDK}"
-      "-DSCFA_ANDROID_ALLOW_UNPINNED_NDK=${SCFA_ANDROID_ALLOW_UNPINNED_NDK}"
       # The build machine's table generators: DXC's cross build doesn't configure a native build of its own.
       "-DLLVM_NATIVE_BUILD=${_scfa_dxc_host}"
       "-DLLVM_TABLEGEN=${_scfa_dxc_host}/bin/llvm-tblgen" "-DCLANG_TABLEGEN=${_scfa_dxc_host}/bin/clang-tblgen"

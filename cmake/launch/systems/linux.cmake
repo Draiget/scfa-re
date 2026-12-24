@@ -42,16 +42,13 @@ set(SCFA_BUILD_NEEDS ninja git make python3 pkg-config)
 set(SCFA_MORE_NEEDS perf)
 set(SCFA_NEEDED_FOR_perf "needed by `perf`")
 
-# Sets <out> to the command that installs <program> on Ubuntu 22.04, the system of the pinned toolchain.
+# Sets <out> to the command that installs <program> on Debian and Ubuntu.
 function(scfa_install_command program out)
   if(program MATCHES "^(ninja|git|make|python3|pkg-config|ccache)$")
     set(${out} "bash tools/linux/toolchain.sh --client")
   elseif(program STREQUAL "python")
     # A newer Python than Ubuntu's own.
     set(${out} "uv python install --default (uv: https://docs.astral.sh/uv/)")
-  elseif(program MATCHES "^llvm@([0-9]+)$")
-    # What a command wants of it is clang-format, which Ubuntu has only in older releases.
-    set(${out} "uv tool install 'clang-format==${CMAKE_MATCH_1}.*' (uv: https://docs.astral.sh/uv/)")
   elseif(program STREQUAL "uv")
     set(${out} "sudo apt-get install python3-pip") # Ubuntu has no uv, and pip does the same here
   elseif(program STREQUAL "perf")
@@ -73,12 +70,6 @@ function(scfa_install_command program out)
     set(${out} "sudo apt-get install ${program}")
   endif()
   set(${out} "${${out}}" PARENT_SCOPE)
-endfunction()
-
-# Sets <out> to the folders that may hold the programs of LLVM <major> without being on PATH: apt.llvm.org's packages
-# put them there, and only names with the release in them on PATH.
-function(scfa_llvm_folders major out)
-  set(${out} "/usr/lib/llvm-${major}/bin" PARENT_SCOPE)
 endfunction()
 
 # Sets <out> to the command that runs the rest on a terminal of its own.
@@ -199,17 +190,12 @@ endfunction()
 
 # Sets <out> to what the preset for Linux wants and this computer lacks, "" when it has all of it.
 function(scfa_toolchain_lacks out)
-  include("${SCFA_ROOT}/cmake/toolchains/linux-clang-pins.cmake")
-  execute_process(COMMAND getconf GNU_LIBC_VERSION OUTPUT_VARIABLE glibc ERROR_QUIET)
-  string(REGEX MATCH "[0-9.]+" glibc "${glibc}")
-  execute_process(COMMAND "${SCFA_LINUX_PINNED_LLVM_ROOT}/bin/clang++" --version OUTPUT_VARIABLE clang ERROR_QUIET
-    RESULT_VARIABLE none)
-  set(${out} "" PARENT_SCOPE)
-  if(NOT glibc STREQUAL SCFA_LINUX_PINNED_GLIBC_VERSION)
-    set(${out} "a system with glibc ${SCFA_LINUX_PINNED_GLIBC_VERSION}, such as Ubuntu 22.04 in a container, and this \
-one has ${glibc}" PARENT_SCOPE)
-  elseif(NOT clang MATCHES "version ${SCFA_LINUX_PINNED_CLANG_VERSION}")
-    set(${out} "clang ${SCFA_LINUX_PINNED_CLANG_VERSION}. To install it: bash tools/linux/toolchain.sh --client"
-      PARENT_SCOPE)
+  include("${SCFA_ROOT}/cmake/toolchains/linux-clang-tools.cmake")
+  scfa_find_linux_llvm(root)
+  scfa_linux_versions("${root}" clang glibc)
+  scfa_too_old(lacks LINUX glibc "${glibc}" "a system with glibc" "a newer system, or a container of one")
+  if(NOT lacks)
+    scfa_too_old(lacks LINUX llvm "${clang}" "clang" "${SCFA_LINUX_INSTALLS}")
   endif()
+  set(${out} "${lacks}" PARENT_SCOPE)
 endfunction()

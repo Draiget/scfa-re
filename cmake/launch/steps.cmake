@@ -147,9 +147,13 @@ function(scfa_run_with_progress out file name)
   set(words "")
   foreach(argument IN LISTS ARGN)
     scfa_unpack(argument "${argument}")
-    string(APPEND words "\n  [====[${argument}]====]")
+    set(equals "=")
+    while(argument MATCHES "\\]${equals}\\]") # so that no argument ends its own bracket
+      string(APPEND equals "=")
+    endwhile()
+    string(APPEND words "\n  [${equals}[${argument}]${equals}]")
   endforeach()
-  file(WRITE "${log}.cmake" "file(LOCK \"${log}.running\")
+  file(WRITE "${log}.cmake" "file(LOCK \"${log}.running\" TIMEOUT 0) # held by a run that was killed and still writes: then this one fails
 file(WRITE \"${log}.started\" yes)
 execute_process(COMMAND${words}
   WORKING_DIRECTORY \"${SCFA_ROOT}\" RESULT_VARIABLE status OUTPUT_FILE \"${log}\" ERROR_FILE \"${log}\")
@@ -841,6 +845,14 @@ function(scfa_check_test_options command)
   # --show-only comes first: behind an option without its value, an older ctest would take it for the value.
   # Not locked: ctest only makes an empty folder of its own there, so that two commands may ask at once.
   set(folder "${SCFA_ROOT}/tmp/ctest-options")
+  if(SCFA_DRY_RUN) # which leaves the checkout as it is
+    foreach(folder IN ITEMS "$ENV{TMPDIR}" "$ENV{TEMP}" /tmp)
+      if(NOT folder STREQUAL "")
+        break()
+      endif()
+    endforeach()
+    cmake_path(SET folder NORMALIZE "${folder}/scfa-ctest-options")
+  endif()
   file(MAKE_DIRECTORY "${folder}")
   get_filename_component(bin "${CMAKE_COMMAND}" DIRECTORY)
   set(arguments "")
@@ -880,6 +892,15 @@ function(scfa_build_tests command profile failure)
   set(${failure} "${_failure}" PARENT_SCOPE)
 endfunction()
 
+# Sets <out> to the pattern that finds the tests named in <file>, one in a line, and no other: for a ctest before 3.29,
+# which does not read names from a file. Without a name it finds none.
+function(scfa_names_pattern out file)
+  file(STRINGS "${file}" names)
+  list(TRANSFORM names REPLACE "([][+.*()^$?|\\\\])" "\\\\\\1")
+  list(JOIN names "|" names)
+  set(${out} "^(${names})$" PARENT_SCOPE)
+endfunction()
+
 # Sets <out> to the ctest that runs the tests of <profile>, of the parts in SCFA_TEST_PARTS_ASKED alone when it names
 # some, with the other arguments behind it.
 function(scfa_test_command out profile)
@@ -900,8 +921,14 @@ function(scfa_test_command out profile)
     scfa_build_folder("${profile}" folder)
     file(WRITE "${SCFA_ROOT}/${folder}/Testing/Temporary/LastTestsFailed.log" "")
   endif()
-  if(file)
+  if(file AND CMAKE_VERSION VERSION_GREATER_EQUAL 3.29)
     list(APPEND tests --tests-from-file "${file}")
+  elseif(file)
+    if(options MATCHES "(^|;)(-R|--tests-regex)")
+      scfa_refuse("test" "Parts and -R together need CMake 3.29, and this is ${CMAKE_VERSION}. Leave out one of them.")
+    endif()
+    scfa_names_pattern(pattern "${file}")
+    list(APPEND tests -R "${pattern}")
   endif()
   set(${out} ${tests} ${options} PARENT_SCOPE)
 endfunction()

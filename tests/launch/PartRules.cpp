@@ -34,6 +34,14 @@ namespace
     return "-P \"" + (rules::kSource / "tests/launch" / name).generic_string() + "\"";
   }
 
+  /// A folder for one test's files, outside the checkout.
+  std::string Work(
+    const std::string& name
+  )
+  {
+    return (std::filesystem::path(testing::TempDir()) / "scfa-part-rules" / name).generic_string();
+  }
+
   std::ptrdiff_t Lines(
     const std::string& text
   )
@@ -56,6 +64,21 @@ namespace
       if (!words.contains("...")) {
         found.insert(words.substr(0, words.find(" #")));
       }
+    }
+    return found;
+  }
+
+  /// The commands that a script tells somebody to type: `${SCFA_COMMAND} test dev`, without those it puts together.
+  std::set<std::string> CommandsInMessages(
+    const std::string& text
+  )
+  {
+    static const std::regex shown(
+      R"re(\$\{SCFA_COMMAND\} ((?:build|test|play|debug|perf|package)(?: -{0,2}[a-z][a-z-]*)*)(?=[^ $a-z-]| [^$a-z-]))re"
+    );
+    std::set<std::string> found;
+    for (std::sregex_iterator at(text.begin(), text.end(), shown), end; at != end; ++at) {
+      found.insert((*at)[1]);
     }
     return found;
   }
@@ -119,6 +142,13 @@ TEST(
     const std::string text(std::istreambuf_iterator<char>(file), {});
     commands.merge(CommandsIn(text));
   }
+  for (const auto& entry : std::filesystem::recursive_directory_iterator(rules::kSource / "cmake" / "launch")) {
+    if (entry.path().extension() == ".cmake") {
+      std::ifstream file(entry.path());
+      const std::string text(std::istreambuf_iterator<char>(file), {});
+      commands.merge(CommandsInMessages(text));
+    }
+  }
   EXPECT_GT(commands.size(), 40U);
   // Each is a program that only reads: as many at a time as this computer has threads.
   std::vector<std::pair<std::string, std::future<std::string>>> running;
@@ -145,6 +175,10 @@ TEST(
 {
   EXPECT_EQ(
     CommandsIn("`scfa build <how>`, `./scfa test dev server # x` and `scfa.cmd play --dry-run dev`").size(), 2U
+  );
+  EXPECT_EQ(
+    CommandsInMessages("\"${SCFA_COMMAND} test replays dev\" ${SCFA_COMMAND} test ${how} ${SCFA_COMMAND} play dev."),
+    (std::set<std::string>{"test replays dev", "play dev"})
   );
   EXPECT_NE(Refused("test replays dev"), "");
   EXPECT_NE(Refused("perf release"), "");
@@ -202,13 +236,46 @@ TEST(
   }
 }
 
+// A selection that leaves nothing to run, or that would drop a part somebody named, ends the command before it starts.
+TEST(
+  PartRules,
+  WhatWasNamedRunsOrIsRefused
+)
+{
+  for (const std::string words :
+       {"test dev game --no-cpp",
+        "test memory server --no-cpp",
+        "test dev game scripts -R lua",
+        "test dev changed -R lua",
+        "build dev game --target linux-x64 --target linux-x64",
+        "package --list game"}) {
+    const std::string said = rules::Prints(
+      "-DSCFA_HOST=linux-x64 -P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() +
+      "\" -- --dry-run " + words
+    );
+    EXPECT_TRUE(said.contains("(it ended with a failure)") && !said.contains("> ")) << words << ": " << said;
+  }
+}
+
+// ctest before 3.29 reads no names from a file, so it gets them as a pattern.
+TEST(
+  PartRules,
+  AnOlderCtestGetsTheSameTests
+)
+{
+  EXPECT_EQ(
+    rules::Prints("\"-DWORK=" + Work("pattern") + "\" " + Script("pattern.cmake")),
+    "^(lua|net\\+core|a\\.b)$\nlua a.b \n"
+  );
+}
+
 // ctest's own --rerun-failed passes over the parts and over -R, and runs every test when none failed.
 TEST(
   PartRules,
   OnlyWhatFailedAndWasAskedForRunsAgain
 )
 {
-  const std::string work = (std::filesystem::current_path() / "rerun").generic_string();
+  const std::string work = Work("rerun");
   const auto again = [&](const std::string& asked) {
     return rules::Prints("\"-DWORK=" + work + "\" \"-DASKED=" + asked + "\" " + Script("rerun.cmake"));
   };
@@ -224,7 +291,7 @@ TEST(
   ATestWhoseProgramDidNotBuildIsNamed
 )
 {
-  const std::string work = (std::filesystem::current_path() / "unbuilt").generic_string();
+  const std::string work = Work("unbuilt");
   EXPECT_EQ(
     rules::Prints("\"-DWORK=" + work + "\" " + Script("unbuilt.cmake")),
     "one;/b/one_tests;two;/b/two_tests;three;/b/three_tests;four;/b/four_tests\n"
@@ -237,11 +304,9 @@ TEST(
   OutputIsShort
 )
 {
-  const std::filesystem::path work = std::filesystem::current_path() / "short-output";
+  const std::string work = Work("short-output");
   const auto step = [&](int failed) {
-    return rules::Prints(
-      std::format("\"-DWORK={}\" -DFAILED={} {}", work.generic_string(), failed, Script("short-output.cmake"))
-    );
+    return rules::Prints(std::format("\"-DWORK={}\" -DFAILED={} {}", work, failed, Script("short-output.cmake")));
   };
   const std::string good = step(0);
   EXPECT_LE(Lines(good), 1) << good;

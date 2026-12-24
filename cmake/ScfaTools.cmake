@@ -35,7 +35,7 @@ function(scfa_read_tools text names out)
       set(value "${CMAKE_MATCH_2}")
       if(key STREQUAL "SHA256")
         list(APPEND sums "${value}")
-      elseif(key MATCHES "^(RELEASE|FLOOR|NEWEST|HELD|PACKAGE|SIGNED|UNCHECKED)$")
+      elseif(key MATCHES "^(RELEASE|FLOOR|NOFLOOR|NEWEST|HELD|PACKAGE|SIGNED|UNCHECKED)$")
         set("${place}_${key}" "${value}" PARENT_SCOPE)
       else()
         message(FATAL_ERROR "cmake/settings/tools.cmake, ${name}: no such word as in `${word}`")
@@ -67,6 +67,36 @@ function(scfa_tool_of out system name key)
   set(${out} "${value}" PARENT_SCOPE)
 endfunction()
 
+# Sets <out> to what is wrong with <found>, the version that this computer has of a row's tool: "" from its FLOOR on, with
+# no upper end. <what> names the tool for people, <install> the command that brings it.
+#
+# GUARDED(design): a version is only ever a minimum.
+#   Why: https://github.com/Draiget/scfa-re/blob/master/docs/rules/a-version-is-a-minimum.md
+#   Guard: ToolRules.AVersionIsOnlyAMinimum in https://github.com/Draiget/scfa-re/blob/master/tests/launch/ToolRules.cpp
+function(scfa_too_old out system name found what install)
+  scfa_tool_of(floor ${system} ${name} FLOOR)
+  set(${out} "" PARENT_SCOPE)
+  if(found STREQUAL "")
+    set(${out} "${what} ${floor} or newer, and none is here. To install it:\n  ${install}" PARENT_SCOPE)
+  elseif(found VERSION_LESS floor)
+    set(${out} "${what} ${floor} or newer, and this one is ${found}. To install it:\n  ${install}" PARENT_SCOPE)
+  endif()
+endfunction()
+
+# Stops the build for a tool that is too old. For another one than RELEASE it leaves a line for `scfa health`, in the
+# property SCFA_OTHER_THAN_RELEASED.
+function(scfa_at_least system name found what install)
+  scfa_too_old(wrong ${system} ${name} "${found}" "${what}" "${install}")
+  if(wrong)
+    message(FATAL_ERROR "The build needs ${wrong}")
+  endif()
+  scfa_tool_of(release ${system} ${name} RELEASE)
+  if(found VERSION_LESS release OR found VERSION_GREATER release)
+    set_property(GLOBAL PROPERTY SCFA_OTHER_THAN_RELEASED
+      "${what} ${found}. The released game is built with ${release}, and both are right")
+  endif()
+endfunction()
+
 # Whether <value> can go into an address, a cache's name and a container's: a version, or an image with its digest.
 function(_scfa_is_plain out value)
   string(REGEX MATCH "^([A-Za-z0-9.-]+|(ubuntu|redis):[0-9.]+@sha256:[0-9a-f]+)$" plain "${value}")
@@ -88,7 +118,7 @@ function(_scfa_prove_plain)
 endfunction()
 
 # Writes what pip installs: each of <packages> in its version, with the digest of its file for this system.
-function(_scfa_tools_for_pip file packages)
+function(scfa_tools_for_pip file packages)
   string(TOLOWER "${CMAKE_HOST_SYSTEM_NAME}" system)
   string(REPLACE "darwin" "macos" system "${system}")
   set(arch x64)
@@ -154,11 +184,11 @@ function(_scfa_tools_for_workflow file commit)
 endfunction()
 
 # The image of a Mac has several, and the active one changes with the image: the steps after this one get the newest with
-# the pinned compiler.
+# the compiler of RELEASE.
 function(_scfa_choose_xcode)
   include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/ScfaXcode.cmake")
   scfa_tool_of(version MACOS clang RELEASE)
-  scfa_find_xcode(folder others "${version}")
+  scfa_find_xcode(folder others "${version}" RELEASED)
   if(NOT folder)
     message(FATAL_ERROR "No Xcode here has Apple clang ${version}: ${others}")
   endif()
@@ -169,7 +199,7 @@ if(CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE)
   if(OUTPUTS)
     _scfa_tools_for_workflow("${OUTPUTS}" "${COMMIT}")
   elseif(REQUIREMENTS)
-    _scfa_tools_for_pip("${REQUIREMENTS}" "${PACKAGES}")
+    scfa_tools_for_pip("${REQUIREMENTS}" "${PACKAGES}")
   elseif(TOOL)
     separate_arguments(TOOL)
     scfa_tool_of(value ${TOOL})

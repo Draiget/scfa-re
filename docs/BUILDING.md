@@ -129,7 +129,7 @@ Options in another build file stop `scfa check`. The few that cannot be rows, as
 | What | Where | Why |
 |---|---|---|
 | no `-march`, `-mfma`, `-mavx`, `/arch` but the one of a [processor](#processors), no `-ffast-math`, `-Ofast` and contraction | [`never.cmake`](../cmake/settings/never.cmake), [`exact.cmake`](../cmake/settings/exact.cmake); every build stops at one of them, on each system | the compiler or the processor would compute other bits |
-| the compiler, its version and the C library of Linux | [`cmake/settings/tools.cmake`](../cmake/settings/tools.cmake) | the math of the library and the code of the compiler reach the simulation. `SCFA_LINUX_ALLOW_UNPINNED_TOOLCHAIN` is for trying another one, never for a build that plays with others |
+| the compiler, its version and the C library of Linux | [`cmake/settings/tools.cmake`](../cmake/settings/tools.cmake) | the math of the library and the code of the compiler reach the simulation. A build takes each from its `FLOOR` on; a release takes the one of `RELEASE` |
 | `SCFA_FLOWFIELD_PATHING` | [`CMakeLists.txt`](../CMakeLists.txt) | it decides which code of the simulation is built |
 
 How one changes such a setting stands in that rule.

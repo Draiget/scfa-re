@@ -351,7 +351,7 @@ Configuring brings `dependencies/` up to date: it clones missing submodules, fet
 
 ### Linux
 
-An x86-64 build with the pinned toolchain, the rows `LINUX` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake): clang, lld and libc++ of LLVM, CMake and Ninja, installed on Ubuntu 22.04 by `tools/linux/toolchain.sh` (or the image in `tools/linux/Dockerfile`). The simulation must match the Windows builds bit for bit, so configuring refuses another clang or glibc release. The programs run on the glibc of the row `LINUX oldest-glibc` or a newer one: Ubuntu 22.04, Debian 12, Mint 21, RHEL 9 and later. It builds the headless simulation and its tests, the dedicated server, and the game client (in progress, #270).
+An x86-64 build with the rows `LINUX` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake): clang, lld and libc++ of LLVM, CMake and Ninja, installed on Ubuntu 22.04 by `tools/linux/toolchain.sh` (or the image in `tools/linux/Dockerfile`). The simulation must match the Windows builds bit for bit, so a release has one clang and one glibc; a build of your own takes newer ones too. The programs run on the glibc of the row `LINUX oldest-glibc` or a newer one: Ubuntu 22.04, Debian 12, Mint 21, RHEL 9 and later. It builds the headless simulation and its tests, the dedicated server, and the game client (in progress, #270).
 
 **1. Get the code and install the tools**, once, on Ubuntu 22.04. The script installs the compiler, CMake, Ninja, ccache and, with `--client`, the headers of the window system.
 
@@ -430,7 +430,7 @@ scfa health
 scfa play release
 ```
 
-- **The compiler** is pinned, because every player's machine must compute the same simulation. The build wants the Apple clang that `MACOS clang` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake) names. [You need](docs/MACOS.md#you-need) says which Xcode has it, and its Command Line Tools are enough ([Apple's downloads](https://developer.apple.com/download/all/)); `health` says whether yours is the one. To build with the one you have, run `scfa build release -DSCFA_MACOS_ALLOW_UNPINNED_TOOLCHAIN=ON` once. Such a build is fine for work on the engine, but it is not proven to stay in sync with other players.
+- **The compiler** is Apple's clang, `FLOOR` of `MACOS clang` in [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake) or newer. [You need](docs/MACOS.md#you-need) says which Xcode has it, and its Command Line Tools are enough ([Apple's downloads](https://developer.apple.com/download/all/)). `health` says whether yours is new enough, and whether it is another one than the releases are built with. That is no fault.
 - **The game's files:** `play` looks for them as the [Linux release](#linux) does. It needs the folder of *Forged Alliance* ([how to get it](docs/MACOS.md#getting-the-game-files)) and FAF's data folder, which the Mac app fills after a sign-in, and FAF's client when it starts a game or a replay. For folders in other places, set `SCFA_FA_PATH`, `SCFA_DATA_DIR` and `SCFA_VAULT_PATH` (maps and mods).
 - **Window sizes** are in pixels, as on Windows: on a Retina display, 2048×1280 is a window of 1024×640.
 
@@ -438,7 +438,7 @@ Apple silicon has no x87 unit, so the simulation's x87 routines run in software 
 
 ### Android
 
-An arm64 app for Android 13 or later and a GPU with Vulkan 1.3, or 1.1 with timeline semaphores and scalar block layout, built on a Linux or macOS host with the pinned NDK (`ANDROID ndk` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake), looked for under `$ANDROID_HOME/ndk`), CMake 3.25+ and Ninja, and for the app JDK 17 and the Android SDK. The client is a shared library, `libscfa_client.so`, which the app's SDL activity starts (`android/`); DXC and FFmpeg are cross-built from their sources. The same presets build the headless simulation and its tests.
+An arm64 app for Android 13 or later and a GPU with Vulkan 1.3, or 1.1 with timeline semaphores and scalar block layout, built on a Linux or macOS host with an NDK from `FLOOR` on (`ANDROID ndk` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake), looked for under `$ANDROID_HOME/ndk`), CMake 3.25+ and Ninja, and for the app JDK 17 and the Android SDK. The client is a shared library, `libscfa_client.so`, which the app's SDL activity starts (`android/`); DXC and FFmpeg are cross-built from their sources. The same presets build the headless simulation and its tests.
 
 The app is then `app/build/outputs/apk/release/app-release.apk` in `android`.
 

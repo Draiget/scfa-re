@@ -26,7 +26,7 @@ The release's notes say whether Apple has checked the app. When it has not, macO
 ## You need
 
 - An Apple silicon Mac (M1 or later) with macOS 14 or newer.
-- To build the app: room for DXC and FFmpeg, which it compiles as well as the engine, and the Apple clang of the row `MACOS clang` in [`cmake/settings/tools.cmake`](../cmake/settings/tools.cmake), or [the Xcode that has it](https://xcodereleases.com/). The project pins it so that games play out bit for bit as on other players' computers. With another one, see [Another compiler](#another-compiler).
+- To build the app: room for DXC and FFmpeg, which it compiles as well as the engine, and an Apple clang that is at least `FLOOR` of the row `MACOS clang` in [`cmake/settings/tools.cmake`](../cmake/settings/tools.cmake). [Which Xcode has it](https://xcodereleases.com/). With an older one, see [Another compiler](#another-compiler).
 - **Supreme Commander: Forged Alliance** from Steam or GOG, with its files on this Mac ([Getting the game files](#getting-the-game-files)).
 - A free [FAF account](https://www.faforever.com).
 
@@ -109,13 +109,13 @@ The engine needs Forged Alliance's data: its `gamedata`, `fonts`, `sounds`, `mov
 
 - **The app quits at once, or shows a dialog about a missing file:** read `~/Library/Logs/scfa-re/launcher.log` and `game.log`. After a crash, a `scfa_crash_<date>.txt` sits in the same folder: attach it and `game.log` to an [issue](https://github.com/Draiget/scfa-re/issues) and say it is the macOS build.
 - **FAF's sign-in code expired, or the download stopped:** open the app again. Files that already finished are kept.
-- **"Apple clang X differs from the pinned Y":** see [Another compiler](#another-compiler).
+- **"The build needs Apple clang ... or newer":** see [Another compiler](#another-compiler).
 - **`ld: tapi error: malformed file ... unknown architecture arm64e`:** the compiler and the macOS SDK came from different Xcodes, for example after a macOS update brought newer Command Line Tools. The build takes the SDK from the compiler's own Xcode, so this means `-DCMAKE_OSX_SYSROOT` names another one: leave it out.
 - **macOS does not open the app:** Apple has not checked it. [Opening it the first time](#opening-it-the-first-time) has the steps.
 
 ### Another compiler
 
-`tools/release/macos/build.sh --unpinned` builds with whatever Apple clang the active Xcode has. The app works, but the simulation may then differ from other players' in replays and multiplayer. To get the pinned compiler, put an Xcode that [has it](https://xcodereleases.com/) into `/Applications`, beside yours and under a name of its own, such as `Xcode_<version>.app`. Every build finds it there and says so; which one is active on your Mac stays as it is.
+A build takes the active Xcode when its clang is new enough: `FLOOR` of `MACOS clang` in [`cmake/settings/tools.cmake`](../cmake/settings/tools.cmake). When it is older, put a newer Xcode ([list](https://xcodereleases.com/)) into `/Applications`, beside yours and under a name of its own, such as `Xcode_<version>.app`. Every build finds it there and says so; which one is active on your Mac stays as it is.
 
 ## What the app holds
 

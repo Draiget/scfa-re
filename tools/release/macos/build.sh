@@ -2,7 +2,7 @@
 # Builds "Forged Alliance (scfa-re).app" from this checkout on an Apple silicon Mac and copies it into Applications
 # (/Applications, or ~/Applications when that isn't writable). docs/MACOS.md is the guide.
 #
-#   tools/release/macos/build.sh [--latest-release] [--no-install] [--open] [--no-server] [--unpinned]
+#   tools/release/macos/build.sh [--latest-release] [--no-install] [--open] [--no-server]
 #
 #   --latest-release  build the latest release, the engine Windows and Linux players have (multiplayer needs the
 #                     same one), in its own clone beside this checkout (../scfa-re-<tag>), with that release's
@@ -10,12 +10,10 @@
 #   --no-install      leave the app in tmp/release/macos-arm64 only
 #   --open            start the app when it is installed
 #   --no-server       leave out the server that hosts a game On my PC
-#   --unpinned        accept an Apple clang other than the pinned one: replays and multiplayer may then not match
-#                     other players' (SCFA_MACOS_ALLOW_UNPINNED_TOOLCHAIN)
 #
 # It gets what the build needs first: Apple's Command Line Tools (macOS opens their installer), CMake and Ninja (from
-# Homebrew when it is there, else a private copy in ~/Library/Caches/scfa-re/build-tools). Of several Xcodes the build
-# takes the one with the pinned compiler itself (cmake/ScfaXcode.cmake). `scfa package`
+# Homebrew when it is there, else a private copy in ~/Library/Caches/scfa-re/build-tools). When the
+# active Xcode is too old, the build takes a newer one itself (cmake/ScfaXcode.cmake). `scfa package`
 # makes the app, as it makes that of every release (cmake/launch/release/macos.cmake); the first time also DXC and
 # FFmpeg, which takes a while.
 set -euo pipefail
@@ -32,7 +30,6 @@ for arg in "$@"; do
     --no-install) install=0 ;;
     --open) open=1 ;;
     --no-server) settings+=(-DSCFA_MACOS_APP_SERVER=OFF) ;;
-    --unpinned) settings+=(-DSCFA_MACOS_ALLOW_UNPINNED_TOOLCHAIN=ON) ;;
     -h|--help) sed -n '2,/^set -euo/{/^set -euo/d;s/^# \{0,1\}//;p;}' "$0"; exit 0 ;;
     *) echo "unknown option: $arg (see --help)" >&2; exit 2 ;;
   esac

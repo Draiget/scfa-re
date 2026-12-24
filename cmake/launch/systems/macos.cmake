@@ -72,12 +72,6 @@ function(scfa_install_command program out)
   endif()
 endfunction()
 
-# Sets <out> to the folders that may hold the programs of LLVM <major> without being on PATH: Homebrew leaves them out,
-# since they would hide Apple's.
-function(scfa_llvm_folders major out)
-  set(${out} "/opt/homebrew/opt/llvm@${major}/bin" /opt/homebrew/opt/llvm/bin PARENT_SCOPE)
-endfunction()
-
 # Sets <out> to the command that runs the rest on a terminal of its own.
 function(scfa_own_terminal out)
   set(${out} script -q /dev/null ${ARGN} PARENT_SCOPE)

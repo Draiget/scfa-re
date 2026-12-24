@@ -902,7 +902,6 @@ namespace
 
   [[nodiscard]] bool AllocateNewBlock(std::uint32_t kindPages);
   [[nodiscard]] HeapRecord* AllocateFreeRegion(std::uint32_t pages, bool canGrow);
-  [[nodiscard]] HeapRecord* AllocateAndSplitFreeRegion(std::uint32_t pages);
   [[nodiscard]] void* AllocateLargeRegion(std::uint32_t bytes);
 
   void AllocateSmallBlocksAmount(SmallBlockRequestLane* request, std::uint32_t kind, std::int32_t count, bool canGrow);
@@ -1536,20 +1535,6 @@ namespace
       gHeapCommitted += static_cast<std::uint32_t>(commitBytes);
       return candidate;
     }
-  }
-
-  /**
-   * Allocates a free-region record and splits any leftover pages.
-   */
-  [[nodiscard]] HeapRecord* AllocateAndSplitFreeRegion(
-    const std::uint32_t pages
-  )
-  {
-    HeapRecord* const block = AllocateFreeRegion(pages, true);
-    if (block != nullptr) {
-      SplitHeapRecord(pages, block);
-    }
-    return block;
   }
 
   /**

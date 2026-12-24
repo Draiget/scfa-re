@@ -110,19 +110,11 @@ function(scfa_install_command program out)
   set(id_uv astral-sh.uv)
   if(program MATCHES "^(numpy|pillow)$")
     set(${out} "python -m pip install ${program}" PARENT_SCOPE)
-  elseif(program MATCHES "^llvm@([0-9]+)$")
-    # What a command wants of it is clang-format; the pinned LLVM may have another release of it.
-    set(${out} "python -m pip install \"clang-format==${CMAKE_MATCH_1}.*\"" PARENT_SCOPE)
   elseif(DEFINED id_${program})
     set(${out} "winget install --exact --id ${id_${program}}" PARENT_SCOPE)
   else()
     set(${out} "winget search ${program}" PARENT_SCOPE)
   endif()
-endfunction()
-
-# Sets <out> to the folders that may hold the programs of LLVM <major> without being on PATH.
-function(scfa_llvm_folders major out)
-  set(${out} "${SCFA_LLVM}/bin" PARENT_SCOPE)
 endfunction()
 
 # Sets <out> to the command that runs the rest on a terminal of its own.
@@ -205,9 +197,8 @@ function(scfa_system_health)
     scfa_report(ERROR "the Windows build is for x86-64 processors, and this machine is ${SCFA_HOST}")
   endif()
   if(NOT EXISTS "${SCFA_LLVM}/bin/clang-cl.exe")
-    # The one that the released builds are made with.
-    file(STRINGS "${SCFA_ROOT}/.github/workflows/nightly-release.yml" version REGEX "^  LLVM_VERSION: ")
-    string(REGEX MATCH "[0-9.]+" version "${version}")
+    include("${SCFA_ROOT}/cmake/ScfaTools.cmake")
+    scfa_tool_of(version WINDOWS llvm RELEASE)
     scfa_report(note "the compiler comes with LLVM ${version}"
       "winget install --exact --id LLVM.LLVM --version ${version}")
   endif()

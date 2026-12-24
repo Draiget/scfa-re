@@ -59,10 +59,17 @@ function(scfa_programs_of_the_build out)
 endfunction()
 
 set(started "")
-while(NOT started) # the program has the lock then
-  execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep 0.1)
+foreach(look RANGE 600) # the program has the lock then. One that never begins has nothing to report
   file(READ "${LOG}.started" started)
-endwhile()
+  if(started)
+    break()
+  endif()
+  execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep 0.1)
+endforeach()
+if(NOT started)
+  message("${NAME}: it did not begin")
+  return()
+endif()
 
 string(TIMESTAMP start "%s")
 set(said "${start}")

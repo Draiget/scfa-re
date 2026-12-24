@@ -7,11 +7,8 @@
 # The top-level CMakeLists.txt sees this file's name and builds the POSIX project
 # (cmake/ScfaPosix.cmake) instead of the Windows one.
 #
-#   SCFA_MACOS_ALLOW_UNPINNED_TOOLCHAIN  ON: accept an Apple clang other than the pinned release
-#                                       (not a parity build).
-#
 # Code generation (what the simulation's results depend on) is in cmake/settings/exact.cmake, shared
-# with the other toolchains. Here: the target, the tools and the pinned compiler.
+# with the other toolchains. Here: the target, the tools and the compiler.
 
 include("${CMAKE_CURRENT_LIST_DIR}/scfa-legacy-names.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../ScfaTools.cmake")
@@ -25,15 +22,11 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET 14.0 CACHE STRING "Oldest macOS the build runs o
 
 # Apple clang from the active Xcode or Command Line Tools (xcrun), the compiler Apple's SDK and
 # libc++ headers are made for.
-scfa_tool_of(SCFA_MACOS_PINNED_CLANG_VERSION MACOS clang RELEASE)
-option(SCFA_MACOS_ALLOW_UNPINNED_TOOLCHAIN "Accept an Apple clang release other than the pinned one" OFF)
-list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES SCFA_MACOS_ALLOW_UNPINNED_TOOLCHAIN)
 
-# A Mac can have several: the one with the pinned compiler is taken, also when another one is active.
-if(NOT SCFA_MACOS_ALLOW_UNPINNED_TOOLCHAIN)
-  include("${CMAKE_CURRENT_LIST_DIR}/../ScfaXcode.cmake")
-  scfa_use_xcode("${SCFA_MACOS_PINNED_CLANG_VERSION}")
-endif()
+# A Mac can have several: one that is new enough is taken, also when an older one is active.
+include("${CMAKE_CURRENT_LIST_DIR}/../ScfaXcode.cmake")
+scfa_tool_of(_scfa_oldest MACOS clang FLOOR)
+scfa_use_xcode("${_scfa_oldest}")
 
 # SDKROOT is left out of these queries: one left in the environment by another tool can name another Xcode's SDK.
 set(_scfa_xcrun "${CMAKE_COMMAND}" -E env --unset=SDKROOT xcrun)
@@ -61,17 +54,8 @@ endif()
 
 execute_process(COMMAND "${_scfa_clangxx}" --version OUTPUT_VARIABLE _scfa_clang_banner OUTPUT_STRIP_TRAILING_WHITESPACE)
 string(REGEX MATCH "Apple clang version ([0-9]+\\.[0-9]+\\.[0-9]+)" _scfa_clang_match "${_scfa_clang_banner}")
-if(NOT CMAKE_MATCH_1 STREQUAL SCFA_MACOS_PINNED_CLANG_VERSION)
-  if(SCFA_MACOS_ALLOW_UNPINNED_TOOLCHAIN)
-    message(NOTICE "NOTE: Apple clang ${CMAKE_MATCH_1} (pinned ${SCFA_MACOS_PINNED_CLANG_VERSION}): this is not a parity build.")
-  else()
-    set(_scfa_active "${CMAKE_MATCH_1}")
-    scfa_find_xcode(_scfa_xcode _scfa_others "${SCFA_MACOS_PINNED_CLANG_VERSION}")
-    message(FATAL_ERROR "Apple clang ${_scfa_active} differs from the pinned ${SCFA_MACOS_PINNED_CLANG_VERSION}, and no "
-                        "Xcode in /Applications has that one (${_scfa_others}): install one that has it "
-                        "(https://xcodereleases.com) beside yours, or set SCFA_MACOS_ALLOW_UNPINNED_TOOLCHAIN=ON.")
-  endif()
-endif()
+scfa_at_least(MACOS clang "${CMAKE_MATCH_1}" "Apple clang"
+  "the newest Xcode, from the App Store or beside yours from https://xcodereleases.com")
 
 foreach(_kind EXE SHARED MODULE)
   set(CMAKE_${_kind}_LINKER_FLAGS_INIT "-pthread")

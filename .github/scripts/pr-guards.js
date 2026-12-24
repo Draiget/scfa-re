@@ -37,7 +37,7 @@ const SILENCERS = [
   [/(^|[\s"'=;(])-w($|[\s"');])/, 'switches all warnings off', /(^|\/)CMakeLists\.txt$|\.(cmake|json|gradle|kts)$/], // elsewhere it is an option of grep and test
   [/^\s*(- )?if:\s*(\$\{\{\s*)?false\b/, 'never runs'],
   [/\b(DISABLED_[A-Z]|GTEST_SKIP\(|WILL_FAIL|@unittest\.skip|it\.skip\()/, 'skips a test'],
-  [/SCFA_WARNINGS_AS_ERRORS(:\w+)?["':= ]+(OFF|0|false)|_ALLOW_UNPINNED_(TOOLCHAIN|NDK)(:\w+)?["':= ]+(ON|1|true)/i, 'switches a guard of the build off'],
+  [/SCFA_WARNINGS_AS_ERRORS(:\w+)?["':= ]+(OFF|0|false)/i, 'switches a guard of the build off'],
   [/-ffast-math|-Ofast|-ffp-contract=(on|fast)|\/fp:fast|-m(arch|cpu|tune)=|-mfma|-mavx|\/arch:AVX/, 'may give other results'],
   // Of the pragmas about floating point only those pass that switch the fused operation off.
   [/(#\s*pragma\s+|_Pragma\(\s*"\s*|__pragma\(\s*)(?!(clang\s+fp\s+contract\(off\)|fp_contract\s*\(off\)|STDC\s+FP_CONTRACT\s+OFF)\s*("?\s*\)|\/\/|$))(STDC|clang\s+fp|fp_contract|float_control|fenv_access)\b/i, 'may give other results'],
@@ -265,7 +265,7 @@ if (require.main === module) {
   const wrong = [];
   const expect = (what, is, should) => { if (is !== should) wrong.push(`${what}: ${is ? 'stops' : 'passes'}`); };
   for (const path of ['.github/workflows/linux-client.yml', '.github/CODEOWNERS', 'CMakePresets.json', 'cmake/ScfaCheckSettings.cmake',
-    'cmake/ScfaCodegen.cmake', 'cmake/ScfaSettings.cmake', 'cmake/ScfaApplySettings.cmake', 'cmake/ScfaTools.cmake', '.github/actions/tools/action.yml', 'cmake/settings/exact.cmake', 'cmake/settings/a-new-one.cmake', 'cmake/toolchains/linux-clang-pins.cmake', 'cmake/pgo/headless-linux-x64.profdata',
+    'cmake/ScfaCodegen.cmake', 'cmake/ScfaSettings.cmake', 'cmake/ScfaApplySettings.cmake', 'cmake/ScfaTools.cmake', '.github/actions/tools/action.yml', 'cmake/settings/exact.cmake', 'cmake/settings/a-new-one.cmake', 'cmake/toolchains/linux-clang-x64.cmake', 'cmake/pgo/headless-linux-x64.profdata',
     'cmake/launch/check-files.cmake', 'cmake/launch/checks/linux-client.cmake', 'cmake/launch/linters/shellcheck.cmake',
     'docs/rules/a-warning-stops-the-build.md',
     'tests/launch/ScriptRules.cpp', 'tests/linux/LibmGate.py', 'tests/x87_reference/hard-cases.txt', '.clang-tidy', '.shellcheckrc']) {
@@ -291,7 +291,7 @@ if (require.main === module) {
   for (const line of ['    continue-on-error: true', 'ctest || true', '# shellcheck disable=SC2312', 'int x; // NOLINT', 'x = 1  # noqa: E501',
     '#pragma clang diagnostic ignored "-Wunused"', 'add_compile_options(-Wno-unused)', '/wd4996', 'TEST(A, DISABLED_B)', '  GTEST_SKIP();',
     'cmake -DSCFA_WARNINGS_AS_ERRORS=OFF', '-DSCFA_WARNINGS_AS_ERRORS:BOOL=OFF', '"SCFA_WARNINGS_AS_ERRORS": "OFF"',
-    'cmake -DSCFA_LINUX_ALLOW_UNPINNED_TOOLCHAIN=ON', 'cmake -DSCFA_ANDROID_ALLOW_UNPINNED_NDK=ON', 'add_compile_options(-ffast-math)', '-march=native',
+    'add_compile_options(-ffast-math)', '-march=native',
     '/fp:fast', '-ffp-contract=fast',
     '#pragma STDC FP_CONTRACT ON', '  # pragma clang fp contract(fast)', '#pragma clang fp contract(off) reassociate(on)', '#pragma fp_contract (on)',
     '#pragma float_control(precise, off)', '_Pragma("STDC FP_CONTRACT ON")', '__pragma(fenv_access(on))']) {
