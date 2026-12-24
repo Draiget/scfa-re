@@ -492,7 +492,8 @@ add_test(NAME vulkan_limits COMMAND scfa_vulkan_limits_tests)
 # How the Vulkan backend's passes begin (VulkanPassClear.h, VulkanAttachmentBarrier.h), as Windows runs it (tests/vulkan):
 # header-only, on the Vulkan headers alone.
 add_executable(scfa_vulkan_attachment_tests EXCLUDE_FROM_ALL
-  "${PROJECT_SOURCE_DIR}/tests/vulkan/AttachmentBarrierTests.cpp" "${PROJECT_SOURCE_DIR}/tests/vulkan/PassClearTests.cpp")
+  "${PROJECT_SOURCE_DIR}/tests/vulkan/AttachmentBarrierTests.cpp" "${PROJECT_SOURCE_DIR}/tests/vulkan/PassClearTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/vulkan/WorkOrderTests.cpp")
 target_include_directories(scfa_vulkan_attachment_tests PRIVATE
   "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/vulkan/include")
 target_link_libraries(scfa_vulkan_attachment_tests PRIVATE gtest_main)
