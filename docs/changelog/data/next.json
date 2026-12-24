@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "2cc1de675ec8ba255c562fabbc487b39f9998a88",
+  "commit": "a25e3c8d0bcdd917fa9e5d0d2030397c0855ae54",
   "areas": [
     {
       "name": "Speed",
@@ -642,6 +642,16 @@
           ],
           "pulls": [
             953
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Rejoining a game or loading a multiplayer save no longer risks a desync from game scripts running in another order.",
+          "commits": [
+            "94327add4"
+          ],
+          "pulls": [
+            969
           ]
         }
       ]
@@ -2070,6 +2080,16 @@
           ],
           "pulls": [
             971
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Units, weapons and explosions are heard again after you jump to another time in a replay.",
+          "commits": [
+            "a25e3c8d0"
+          ],
+          "pulls": [
+            1041
           ]
         }
       ]
