@@ -23,8 +23,6 @@
 #include <cstring>
 #include <string>
 
-extern "C" int global_mode_sse2;
-
 namespace difffuzz
 {
   namespace specrun
@@ -162,9 +160,10 @@ namespace
   // In game the sticky exception flags are usually already set (0x1FBF at
   // math.pow, beat 8678); SSE2 libm bodies can branch on them.
   u32 gMxcsr = 0x1FBFu;
-  // Value poked into retail `global_mode_sse2`. The game runs with 0: CScApp
-  // calls _set_SSE2_enable(0) unless /sse2 is given, so the CRT math entries
-  // (_CIpow, _CIacos, ...) take their x87 bodies. --sse2 1 tests the SSE2 ones.
+  // Value poked into retail `global_mode_sse2`. The original game runs with 0:
+  // it calls _set_SSE2_enable(0) unless /sse2 is given, so the CRT math entries
+  // (_CIpow, _CIacos, ...) take their x87 bodies, as ours always do. With
+  // --sse2 1 the original takes the SSE2 ones, and pow, acos and asin differ.
   u32 gGlobalModeSse2 = 0u;
 
   void SetFpEnv() noexcept
@@ -512,8 +511,6 @@ int main(
   }
   image.PokeDword(kRetailGlobalModeSse2, gGlobalModeSse2);
   image.PokeDword(kRetailSse2Available, 1u);
-  // Our copy (sdk_mirror.cpp) follows, so both sides take the same CRT lane.
-  global_mode_sse2 = static_cast<int>(gGlobalModeSse2);
   for (const RetailHeapEntry& entry : kRetailHeapEntries) {
     if (!image.PatchJump(entry.va, entry.target)) {
       std::fprintf(stderr, "difffuzz: cannot redirect the retail allocator at 0x%08X\n", entry.va);

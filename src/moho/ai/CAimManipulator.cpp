@@ -847,7 +847,8 @@ bool moho::CAimManipulator::IsPoseJobQuiet(
   // `Track(forward, kTrackingModeWorldSpace)`: both of its paths take the heading from watch bone 0.
   bool headingMotion = false;
   if (ResolveWatchBone(const_cast<CAimManipulator*>(this), 0u) != nullptr) {
-    const float desiredAngle = fa::Atan2Plus(0.0f, 1.0f, this->mHeadingOffset);
+    // atan2(+0, 1) is +0; adding it keeps the sum's rules for a negative zero and a NaN.
+    const float desiredAngle = this->mHeadingOffset + 0.0f;
     const float step =
       ComputeTrackingStep(desiredAngle, this->mHeading, this->mMinHeading, this->mMaxHeading, this->mHeadingMaxSlew);
     headingMotion = std::fabs(step) > kTrackingMotionEpsilon;

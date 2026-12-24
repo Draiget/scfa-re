@@ -546,6 +546,24 @@ namespace
     }
   }
 
+  // Options > Gameplay > Queue Over Dying Structures: the same.
+  TEST_F(
+    LuaOptionsAdvanced,
+    TheQueueOverDyingHelpHasEveryShippedLanguage
+  )
+  {
+    Run("__language = 'us' english = help.Help('queue_over_dying')");
+    EXPECT_EQ(
+      Str("return english"),
+      "Allow placing a building over a destroyed structure while it is still collapsing. The engineer goes there and "
+      "builds as soon as the structure is gone. Only in games where every player runs this engine."
+    );
+    for (const char* language : {"ru", "de", "fr", "pl", "es", "it", "cz", "cn", "tw", "ko", "kk"}) {
+      Run(std::string("__language = '") + language + "'");
+      EXPECT_TRUE(Bool("local text = help.Help('queue_over_dying') return text ~= '' and text ~= english")) << language;
+    }
+  }
+
   // Options > Interface > Show Lifebars Only When Damaged: the same English as its option and a text in every shipped
   // language.
   TEST_F(

@@ -131,6 +131,9 @@ bool IWinApp::AppInitCommonServices()
   // from, as the log's first line, after the `/log` target exists so the line
   // lands in the .sclog.
   scfa::Logf("Engine build: %s", scfa::diag::BuildIdentity());
+  if (CFG_GetArgOption("/sse2", 0, nullptr)) {
+    scfa::Warnf("/sse2 has no effect any more: the game always computes acos, asin and pow as without it");
+  }
   scfa::Logf("Engine replay-tested on FAF game versions: %s", scfa::diag::BuildTestedGameVersions());
 
 #if SCFA_ARCH_64BIT

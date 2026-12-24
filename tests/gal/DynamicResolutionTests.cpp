@@ -455,6 +455,40 @@ TEST(
   EXPECT_FLOAT_EQ(outcome.share, 0.5f);
 }
 
+// ren_RenderScaleFps below 0, Android's default: Automatic holds the frame rate limit, a picked resolution stays.
+TEST(
+  GalDynamicResolution,
+  AutomaticHoldsTheFrameRateLimit
+)
+{
+  using scfa::gal::DynamicResolutionTargetFps;
+  EXPECT_FLOAT_EQ(DynamicResolutionTargetFps(-1.0f, true, 60.0f), 60.0f);
+  EXPECT_FLOAT_EQ(DynamicResolutionTargetFps(-1.0f, true, 0.0f), 0.0f);   // no limit: nothing to hold
+  EXPECT_FLOAT_EQ(DynamicResolutionTargetFps(-1.0f, false, 60.0f), 0.0f); // the player's 67 % stays 67 %
+  EXPECT_FLOAT_EQ(DynamicResolutionTargetFps(0.0f, true, 60.0f), 0.0f);   // off
+  EXPECT_FLOAT_EQ(DynamicResolutionTargetFps(90.0f, true, 60.0f), 90.0f); // a frame rate of the player's own
+  EXPECT_FLOAT_EQ(DynamicResolutionTargetFps(90.0f, false, 60.0f), 90.0f);
+}
+
+// A tablet: 1.5 of its 3.9 million pixels, a frame limit of 60 and a card a little too slow for that.
+TEST(
+  GalDynamicResolution,
+  ATabletsAutomaticGivesAFewPixelsForTheLimit
+)
+{
+  Machine tablet;
+  tablet.fixedMs = 8.0f;
+  tablet.pixelMs = 24.2f; // 17.3 ms at 62 %
+  tablet.cpuMs = 9.0f;
+  tablet.limitMs = 1000.0f / 60.0f;
+  DynamicResolution controller;
+  const Outcome outcome = PlayFrames(controller, tablet, 60.0f, 7200, 0.62f, 0.62f);
+  EXPECT_GE(outcome.lowest, 0.5f);
+  EXPECT_GT(outcome.share, 0.55f);
+  EXPECT_LT(outcome.share, 0.61f);
+  EXPECT_LT(outcome.lateFrames, 3600 / 20); // the tries at a larger share, one in about eight seconds
+}
+
 TEST(
   GalDynamicResolution,
   AFloorAboveTheCeilingGivesWay
