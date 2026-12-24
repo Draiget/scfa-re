@@ -16,7 +16,7 @@
 
 namespace moho
 {
-  struct STIMap;
+  class STIMap;
 }
 
 namespace scfa::remote::client
