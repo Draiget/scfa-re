@@ -88,7 +88,8 @@ platform::LoaderLift::LoaderLift(
   mLift = ::pthread_override_qos_class_start_np(mLoader->thread, ::qos_class_self(), 0);
 #else
   ++mLoader->waiting;
-  if (::sched_getscheduler(mLoader->thread) == SCHED_BATCH) { // the first to wait, or a lift refused to those before
+  // The first to wait asks, and so do the next ones while the system refuses.
+  if (!mLoader->batch && ::sched_getscheduler(mLoader->thread) == SCHED_BATCH) {
     mLoader->batch = SetPolicy(mLoader->thread, SCHED_OTHER);
   }
 #endif
