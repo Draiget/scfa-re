@@ -1315,6 +1315,14 @@ set_target_properties(scfa_planned_factory_preorders_tests PROPERTIES FOLDER "Te
 add_test(NAME planned_factory_preorders COMMAND scfa_planned_factory_preorders_tests)
 set_tests_properties(planned_factory_preorders PROPERTIES LABELS "Sim")
 
+# Where a building may be placed over another unit, with Queue Over Dying Structures (ui_QueueOverDying) on and off. Linux
+# and macOS build the same file in cmake/ScfaPosixClient.cmake.
+add_executable(scfa_build_placement_tests EXCLUDE_FROM_ALL sim/BuildPlacementTests.cpp)
+target_link_libraries(scfa_build_placement_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_build_placement_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME build_placement COMMAND scfa_build_placement_tests)
+set_tests_properties(build_placement PROPERTIES LABELS "Sim")
+
 # Added in our engine implementation: a released command issue helper on a unit's command queue (server mode). Linux
 # and macOS build the same file in cmake/ScfaPosixClient.cmake.
 add_executable(scfa_user_command_queue_tests EXCLUDE_FROM_ALL sim/UserCommandQueueTests.cpp)

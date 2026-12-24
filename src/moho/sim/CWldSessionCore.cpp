@@ -1574,6 +1574,9 @@ namespace moho
 
     TickBeatUnits(beat);
 
+    // Added in our engine implementation (`ui_QueueOverDying`): building orders whose place is free now.
+    UserUnit::SendHeldOrders(*this, UI_DraggedCommandId());
+
     // Added in our engine implementation (`ui_FactoryPreOrders`): after the units' ticks
     // noted the new ones.
     PlannedFactoryManager::Get().Update(*this);
