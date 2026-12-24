@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-24 · up to [`525e0e7`](https://github.com/Draiget/scfa-re/commit/525e0e74d765c5660c166243471246f2b975a74a) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
+On master, in no release yet. Last change 2026-12-24 · up to [`500fc03`](https://github.com/Draiget/scfa-re/commit/500fc03291159ecb2ad608b6e9861361203ca507) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 133 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 78 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 201
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 133 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 80 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 201
 
 ## Speed
 
@@ -84,6 +84,8 @@ On master, in no release yet. Last change 2026-12-24 · up to [`525e0e7`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Ray-traced ambient light and bounce light cost about half as much at 4K. <a href="https://github.com/Draiget/scfa-re/commit/2cc1de675" title="Commit 2cc1de6"><img src="badges/commit.svg" alt="commit 2cc1de6" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Jumping around in a replay works further ahead at high speed: the game prepares the points to jump to about a fifth faster. [#1046](https://github.com/Draiget/scfa-re/pull/1046) <a href="https://github.com/Draiget/scfa-re/commit/ba02d5ad8" title="Commit ba02d5a"><img src="badges/commit.svg" alt="commit ba02d5a" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> The ground takes less of the graphics card's time, most of all at 4K. <a href="https://github.com/Draiget/scfa-re/commit/6d84e8435" title="Commit 6d84e84"><img src="badges/commit.svg" alt="commit 6d84e84" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> On phones and tablets the game runs a little faster with the Remastered UI look, as its glass panels cost less. [#1062](https://github.com/Draiget/scfa-re/pull/1062) <a href="https://github.com/Draiget/scfa-re/commit/4ce91e4e6" title="Commit 4ce91e4"><img src="badges/commit.svg" alt="commit 4ce91e4" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> On phones and tablets the dust and smoke of a large army slow the game down much less. [#1049](https://github.com/Draiget/scfa-re/pull/1049) <a href="https://github.com/Draiget/scfa-re/commit/500fc0329" title="Commit 500fc03"><img src="badges/commit.svg" alt="commit 500fc03" height="14" align="absmiddle"></a>
 
 ## Gameplay
 

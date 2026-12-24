@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "525e0e74d765c5660c166243471246f2b975a74a",
+  "commit": "500fc03291159ecb2ad608b6e9861361203ca507",
   "areas": [
     {
       "name": "Speed",
@@ -573,6 +573,26 @@
           "text": "The ground takes less of the graphics card's time, most of all at 4K.",
           "commits": [
             "6d84e8435"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On phones and tablets the game runs a little faster with the Remastered UI look, as its glass panels cost less.",
+          "commits": [
+            "4ce91e4e6"
+          ],
+          "pulls": [
+            1062
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On phones and tablets the dust and smoke of a large army slow the game down much less.",
+          "commits": [
+            "500fc0329"
+          ],
+          "pulls": [
+            1049
           ]
         }
       ]
