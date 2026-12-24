@@ -488,6 +488,8 @@ namespace rules
    * Every thread start in one file, in the order it stands there. Token rule only: reachability is
    * not judged, so a start inside `if (false)` is counted like any other and a placement call there
    * counts as asked for. A declaration of a function that returns a thread starts nothing.
+   * Not seen: a start in a constructor's initializer list, `std::optional<std::thread>::emplace`, and `emplace_back`
+   * through a pointer or on another container than a vector or an array. The engine has none of these today.
    */
   inline std::vector<StartSite> StartsIn(
     const FileTokens& all,

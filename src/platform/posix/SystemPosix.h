@@ -76,7 +76,8 @@ namespace platform::posix
    */
   [[nodiscard]] std::uint64_t SetThreadCpuMask(std::uint64_t mask) noexcept;
 
-  /** What a thread works for: the frame and the simulation first, and below both only a thread nobody waits for. */
+  /** What a thread works for: the frame and the simulation first, the loaders below both. LoaderLift raises one of them
+   * while somebody waits for it. */
   enum class ThreadWork
   {
     Frame,  ///< the picture, the input and the network: someone waits for each millisecond
