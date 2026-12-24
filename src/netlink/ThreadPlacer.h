@@ -26,11 +26,9 @@ namespace scfa::netlink
   )
   {
     thread_local bool placed = false;
-    if (!placed) {
+    if (!placed && placer) { // a link that was handed nothing leaves a shared thread to the next one
       placed = true;
-      if (placer) {
-        placer();
-      }
+      placer();
     }
   }
 } // namespace scfa::netlink
