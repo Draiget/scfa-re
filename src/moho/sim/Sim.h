@@ -959,6 +959,10 @@ namespace moho
      */
     const char* GetCurrentCommandSourceName() const;
 
+    /** A player's state report for `beat` differs from this game's state: the desync goes to the session and the log.
+     */
+    void RaiseDesync(int beat, int source, const scfa::MD5Digest& ours, const scfa::MD5Digest& reported);
+
     /**
      * Returns the terrain-grid center of the current map using the backing
      * heightfield dimensions, with zero Y.

@@ -452,7 +452,7 @@ namespace
       Workflow()["concurrency"]["group"].value, "x87-reference-${{ github.event.pull_request.number || github.run_id }}"
     );
     EXPECT_EQ(Workflow()["concurrency"]["cancel-in-progress"].value, "${{ github.event_name == 'pull_request' }}");
-    const Keys known = {"name", "id", "uses", "with", "run"};
+    const Keys known = {"name", "id", "uses", "with", "env", "run"};
     for (const auto& [name, job] : jobs.fields) {
       EXPECT_FALSE(job["steps"].items.empty()) << name;
       for (std::size_t i = 0; i < job["steps"].items.size(); ++i) {
@@ -493,20 +493,20 @@ namespace
     ASSERT_FALSE(steps.empty());
     EXPECT_EQ(steps.back()["id"].value, "parts")
       << "it replaces the sources and the build, so it must be the last step";
-    EXPECT_EQ(steps.back()["run"].value, R"(parts=$(build/x87-guard/scfa_x87_soft_digest --parts)
+    EXPECT_EQ(steps.back()["env"]["BEFORE"].value, "${{ github.event.before }}");
+    EXPECT_EQ(steps.back()["run"].value, R"(parts=$(build/android-x64-release/scfa_x87_soft_digest --parts)
 base=
 case "$GITHUB_EVENT_NAME" in
 pull_request) git rev-parse --verify HEAD^2 && base=$(git rev-parse --verify HEAD^1) || base= ;;
-push) git fetch --depth=1 origin ${{ github.event.before }} && base=${{ github.event.before }} || base= ;;
+push) git fetch --depth=1 origin "$BEFORE" && base=$BEFORE || base= ;;
 esac
 if [ -n "$base" ] &&
 git show "$base:tests/x87_reference/digests.txt" | cmp - tests/x87_reference/digests.txt &&
-mv build/x87 build/x87-head &&
+mv build/android-arm64-release build/head &&
 git checkout --force --detach "$base" &&
-cmake -S . -B build/x87 -G Ninja -DCMAKE_BUILD_TYPE=Release \
--DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/android-arm64.cmake -DSCFA_ANDROID_STATIC_EXECUTABLES=ON &&
-cmake --build build/x87 --target scfa_x87_soft_digest &&
-cmp build/x87/scfa_x87_soft_digest build/x87-head/scfa_x87_soft_digest
+cmake --preset android-arm64-release -DSCFA_ANDROID_STATIC_EXECUTABLES=ON &&
+cmake --build --preset android-arm64-release --target scfa_x87_soft_digest &&
+cmp build/android-arm64-release/scfa_x87_soft_digest build/head/scfa_x87_soft_digest
 then
 parts='[]'
 fi
@@ -514,6 +514,7 @@ echo "parts=$parts" | tee -a "$GITHUB_OUTPUT")");
     EXPECT_EQ(jobs["build"]["outputs"]["parts"].value, "${{ steps.parts.outputs.parts }}");
     EXPECT_EQ(jobs["compare"]["needs"].value, "build");
     EXPECT_EQ(jobs["compare"]["strategy"]["matrix"]["part"].value, "${{ fromJSON(needs.build.outputs.parts) }}");
+    EXPECT_EQ(jobs["compare"]["steps"].items.back()["env"]["PART"].value, "${{ matrix.part }}");
     // A set named after the part would leave the others out.
     EXPECT_EQ(
       Commands("compare"),
@@ -521,7 +522,7 @@ echo "parts=$parts" | tee -a "$GITHUB_OUTPUT")");
         "chmod +x bin/*\n"
         "# Both, whatever the first gives: a hard case that fails must not hide which digests differ.\n"
         "failed=0\n"
-        "bin/scfa_x87_soft_digest --check tests/x87_reference/digests.txt --part ${{ matrix.part }} || failed=1\n"
+        "bin/scfa_x87_soft_digest --check tests/x87_reference/digests.txt --part \"$PART\" || failed=1\n"
         "bin/scfa_x87_soft_tests || failed=1\n"
         "exit $failed"
       }
@@ -535,13 +536,13 @@ echo "parts=$parts" | tee -a "$GITHUB_OUTPUT")");
   {
     const std::vector<std::string> commands = Commands("build");
     for (const std::string_view command :
-         {"cmake -S . -B build/x87 -G Ninja -DCMAKE_BUILD_TYPE=Release "
-          "-DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/android-arm64.cmake -DSCFA_ANDROID_STATIC_EXECUTABLES=ON",
-          "cmake --build build/x87 --target scfa_x87_soft_tests scfa_x87_soft_digest",
-          "cmake --build build/x87-guard --target scfa_x87_workflow_tests scfa_x87_soft_digest",
-          "ninja -C build/x87 -t deps > build/x87/x87-deps.txt\n"
-          "ninja -C build/x87-guard -t deps > build/x87-guard/x87-deps.txt\n"
-          "SCFA_X87_CHECKED_BUILD=build/x87 build/x87-guard/scfa_x87_workflow_tests"}) {
+         {"cmake --preset android-arm64-release -DSCFA_ANDROID_STATIC_EXECUTABLES=ON",
+          "cmake --build --preset android-arm64-release --target scfa_x87_soft_tests scfa_x87_soft_digest",
+          "cmake --preset android-x64-release -DSCFA_ANDROID_STATIC_EXECUTABLES=ON",
+          "cmake --build --preset android-x64-release --target scfa_x87_workflow_tests scfa_x87_soft_digest",
+          "ninja -C build/android-arm64-release -t deps > build/android-arm64-release/x87-deps.txt\n"
+          "ninja -C build/android-x64-release -t deps > build/android-x64-release/x87-deps.txt\n"
+          "SCFA_X87_CHECKED_BUILD=build/android-arm64-release build/android-x64-release/scfa_x87_workflow_tests"}) {
       EXPECT_EQ(std::ranges::count(commands, command), 1) << command;
     }
   }

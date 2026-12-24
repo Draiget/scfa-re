@@ -630,7 +630,7 @@ The bench records when each beat (lockstep) or view (client-server) arrived. Loc
 The bench ran on 2026-12-06/07 from branch `feat/netcompare-529`; the model was checked against it again on 2026-12-08 after the fixes to its channel rules (see [NETWORK_COMPARISON.md](NETWORK_COMPARISON.md#the-model-against-the-lab)).
 
 ```bash
-# The bench (Linux; on Windows the target is the same).
+# The bench (Linux; on Windows the target is the same). By hand: no command builds it.
 cmake --build --preset linux-clang-x64-release --target scfa_netbench
 B=build/linux-clang-x64-release/scfa_netbench
 for S in base grid sweeps; do

@@ -77,6 +77,8 @@ const char* moho::PeerFeatureName(
     return "SimFixRecord";
   case EPeerFeature::QueueOverReclaim:
     return "QueueOverReclaim";
+  case EPeerFeature::Takeover:
+    return "Takeover";
   }
   return nullptr;
 }
@@ -131,6 +133,7 @@ std::uint64_t CPeerFeatures::LocalMask(
   }
   if (net_RejoinAccept != 0) {
     mask |= PeerFeatureBit(EPeerFeature::Rejoin);
+    mask |= PeerFeatureBit(EPeerFeature::Takeover);
   }
   if (SCFA_IsSimFixActive(EScfaSimFix::FlowFieldPathing)) {
     mask |= PeerFeatureBit(EPeerFeature::FlowFieldPathing);
@@ -224,6 +227,28 @@ void CPeerFeatures::Receive(
   const auto kind = static_cast<EPeerMessageKind>(payload[0]);
   if (kind == EPeerMessageKind::RejoinInfo && (LocalMask(manager) & PeerFeatureBit(EPeerFeature::Rejoin)) != 0) {
     REJOIN_HandlePeerMessage(manager, client, message);
+    return;
+  }
+  if (kind == EPeerMessageKind::TakeoverAdmit) {
+    // Issue #725: on the sender's ordered link, so it is here before the sender's stream reaches that beat.
+    std::int32_t beat = 0;
+    if (
+      size >= 3u + sizeof(beat) && !client.mEjected && !client.mEjectPending &&
+      (LocalMask(manager) & PeerFeatureBit(EPeerFeature::Takeover)) != 0u
+    ) {
+      std::memcpy(&beat, payload + 3, sizeof(beat));
+      const auto seat = static_cast<std::uint8_t>(payload[1]);
+      const auto source = static_cast<std::uint8_t>(payload[2]);
+      if (!manager.AdmitSeat(seat, source, beat)) {
+        scfa::Warnf(
+          "TAKEOVER: client %d:%s admits seat %d from beat %d, which can't be done here",
+          client.GetIndex(),
+          client.GetNickname().c_str(),
+          seat,
+          beat
+        );
+      }
+    }
     return;
   }
   if (kind >= EPeerMessageKind::SaveVoteAsk && kind <= EPeerMessageKind::SaveVoteEnd) {
@@ -349,6 +374,21 @@ bool CPeerFeatures::HasRejoinKey(
 {
   return clientIndex >= 0 && static_cast<std::size_t>(clientIndex) < mPeers.size() &&
     mPeers[static_cast<std::size_t>(clientIndex)].keyKnown;
+}
+
+void CPeerFeatures::SetSeatKey(
+  const int clientIndex,
+  const SRejoinPublicKey& key
+)
+{
+  if (clientIndex < 0 || static_cast<std::size_t>(clientIndex) >= mPeers.size()) {
+    return;
+  }
+  SPeer& peer = mPeers[static_cast<std::size_t>(clientIndex)];
+  if (!peer.keyKnown) {
+    peer.key = key;
+    peer.keyKnown = true;
+  }
 }
 
 SRejoinNonce CPeerFeatures::StartRejoinChallenge(
@@ -540,6 +580,10 @@ bool CPeerFeatures::EveryoneSupports(
   }
   for (const CClientBase* const client : manager.mClients) {
     if (client == nullptr || client == manager.mLocalClient || client->mEjected || client->mEjectPending) {
+      continue;
+    }
+    // Issue #725: a seat being admitted has said nothing yet; its player announces before its first beat.
+    if (manager.mAdmission.seat == client->GetIndex()) {
       continue;
     }
     if (!PeerSupports(client->GetIndex(), feature)) {

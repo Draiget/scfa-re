@@ -121,7 +121,7 @@ The slowest beats are the full Lua collections every 70 beats. Their timing and 
 | A unit's target search skips grid cells whose units all belong to its allies | `sim_TargetSkipAllyCells` | -6.5 % time, -8.5 % instructions, no workers, 26885749 | 59977c376 |
 | The same skip for target searches the sim workers prepare | `sim_TargetSkipAllyCells` | -3.5 % (12 players) and -1.1 % (AI game) with 3 workers; instructions -9.4 % on 26885749 | bb92e88f2 |
 | Whole-program devirtualization on Linux | `SCFA_WHOLE_PROGRAM_VTABLES` | -1.05 % (26885749), -0.9 % (26943656), see [SWITCHES.md](SWITCHES.md) | be811ab62 |
-| ThinLTO in the profile-guided Windows build | `SCFA_THINLTO_WINDOWS` | -6.2 % on 26885749, see [SWITCHES.md](SWITCHES.md) | d7ef65a14 |
+| ThinLTO in the profile-guided Windows build | `SCFA_THINLTO` | -6.2 % on 26885749, see [SWITCHES.md](SWITCHES.md) | d7ef65a14 |
 | A wake-up queue for sleeping unit threads | none, measured only | 90 % of the threads the task walk visits on 26885749 run that beat, 83 % on 26943656, so a queue would skip 10 to 17 % of visits | dropped |
 | A faster path for the Lua built-ins (`type`, `next`, `math.floor`) | `lua_FastBuiltins` | no gain in four rounds on the AI game, the same instruction count on 26885749 | dropped |
 | Huge pages for glibc's heaps | `glibc.malloc.hugetlb` | -0.6 % and -0.5 %, inside the spread | dropped |

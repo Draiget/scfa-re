@@ -20,6 +20,9 @@
 // or onto it - the history there belongs to something else and is dropped (`ren_TaaReject`), so units leave no trail.
 //
 // The copy of the frame is read at t4, the scene depth at t6 (Vulkan binding 10).
+//
+// `ren_TaaPack` (the source after a `#define TAA_PACKED 1` line): the history holds 16 bits a channel in two words a
+// pixel, half of what four floats read and write; colour and glow are 0 to 1 here, after the tone curve.
 
 namespace moho
 {
@@ -37,9 +40,32 @@ cbuffer TaaConstants : register(b0)
     float4 Eye;       // this frame's camera position, unused
 };
 
-RWStructuredBuffer<float4> HistoryOut : register(u0);
+#ifdef TAA_PACKED
+#define TaaStored uint2
+uint2 TaaStore(float4 c)
+{
+    const uint4 q = uint4(round(saturate(c) * 65535.0));
+    return uint2(q.r | (q.g << 16), q.b | (q.a << 16));
+}
+float4 TaaLoad(uint2 p)
+{
+    return float4(p.x & 0xFFFFu, p.x >> 16, p.y & 0xFFFFu, p.y >> 16) * (1.0 / 65535.0);
+}
+#else
+#define TaaStored float4
+float4 TaaStore(float4 c)
+{
+    return c;
+}
+float4 TaaLoad(float4 c)
+{
+    return c;
+}
+#endif
+
+RWStructuredBuffer<TaaStored> HistoryOut : register(u0);
 RWStructuredBuffer<float> HistoryDistanceOut : register(u1);
-StructuredBuffer<float4> HistoryIn : register(t0);
+StructuredBuffer<TaaStored> HistoryIn : register(t0);
 StructuredBuffer<float> HistoryDistanceIn : register(t1);
 Texture2D<float4> Frame : register(t4);
 #ifdef __spirv__
@@ -61,7 +87,7 @@ float4 HistoryAt(int2 cell)
 {
     const int2 size = int2(ViewRect.zw);
     cell = clamp(cell, int2(0, 0), size - 1);
-    return HistoryIn[cell.y * size.x + cell.x];
+    return TaaLoad(HistoryIn[cell.y * size.x + cell.x]);
 }
 
 // How far the last frame's distance at `cell` lies outside [`nearest`, `farthest`], relative to it.
@@ -158,7 +184,7 @@ void TaaCS(uint3 id : SV_DispatchThreadID)
             }
         }
     }
-    HistoryOut[id.y * (uint)size.x + id.x] = result;
+    HistoryOut[id.y * (uint)size.x + id.x] = TaaStore(result);
     HistoryDistanceOut[id.y * (uint)size.x + id.x] = distance;
 }
 
@@ -172,7 +198,7 @@ float4 TaaCompositePS(float4 position : SV_Position) : SV_Target
 {
     const int2 size = int2(ViewRect.zw);
     const int2 cell = clamp(int2(floor(position.xy) - ViewRect.xy), int2(0, 0), size - 1);
-    return HistoryIn[cell.y * size.x + cell.x];
+    return TaaLoad(HistoryIn[cell.y * size.x + cell.x]);
 }
 )hlsl";
 } // namespace moho

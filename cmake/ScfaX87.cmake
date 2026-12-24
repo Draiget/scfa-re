@@ -131,6 +131,7 @@ foreach(_target scfa_x87_soft scfa_x87_cases scfa_x87_soft_tests scfa_x87_soft_d
   get_target_property(_sources ${_target} SOURCES)
   list(APPEND _scfa_x87_inputs ${_sources})
 endforeach()
+file(GLOB _scfa_x87_settings CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/cmake/settings/*.cmake")
 list(APPEND _scfa_x87_inputs
   # Intel's results: the program holds the hard cases, scfa_x87_soft_digest reads the digests.
   "${_scfa_x87_hard_cases}"
@@ -140,6 +141,8 @@ list(APPEND _scfa_x87_inputs
   "${PROJECT_SOURCE_DIR}/cmake/ScfaX87Codegen.cmake"
   "${PROJECT_SOURCE_DIR}/cmake/ScfaCheckX87Commands.cmake"
   "${PROJECT_SOURCE_DIR}/cmake/ScfaCodegen.cmake"
+  "${PROJECT_SOURCE_DIR}/cmake/ScfaCompilerCache.cmake"
+  ${_scfa_x87_settings}
   "${PROJECT_SOURCE_DIR}/.github/workflows/x87-reference.yml")
 list(JOIN _scfa_x87_inputs "\n" _scfa_x87_inputs)
 file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/x87-inputs.txt" CONTENT "${_scfa_x87_inputs}\n" @ONLY)

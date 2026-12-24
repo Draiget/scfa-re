@@ -19,6 +19,7 @@
 #include "moho/math/MathReflection.h"
 #include "moho/math/QuaternionMath.h"
 #include "moho/mesh/Mesh.h"
+#include "moho/render/ShieldRipples.h"
 #include "moho/render/WreckGround.h"
 #include "moho/render/lights/WreckGlowPatch.h"
 #include "moho/render/textures/CD3DBatchTexture.h"
@@ -595,6 +596,7 @@ namespace moho
       mMeshInstance->isReflected = 0;
       if (IsUserUnit() == nullptr) {
         WreckGround::Get().Add(*this, static_cast<std::int32_t>(mParams.mTickCreated)); // ren_WreckGround
+        ShieldRipples::Get().Add(*this);                                                // ren_ShieldRipples
       }
     }
 
@@ -617,6 +619,7 @@ namespace moho
   {
     if (mMeshInstance != nullptr) {
       WreckGround::Get().Remove(*this);
+      ShieldRipples::Get().Remove(*this);
     }
     delete mMeshInstance;
 

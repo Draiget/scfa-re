@@ -677,33 +677,6 @@ namespace
     return out.IsTable();
   }
 
-  /**
-   * Plan WPR.55: the `LaunchInfo` message, the match's configuration in the lobby's Lua byte form. Empty when it can't
-   * be written or is too large for one message's 16-bit size.
-   */
-  [[nodiscard]] std::vector<std::uint8_t> MakeLaunchInfo(
-    LuaPlus::LuaObject& config
-  )
-  {
-    moho::CMessage message(moho::EMatchLobbyMsg::LOBMSG_DirectScriptData);
-    bool written = false;
-    {
-      moho::CMessageStream stream(message, moho::CMessageStream::Access::kReadWrite);
-      written = config.ToByteStream(stream);
-    }
-    constexpr std::size_t kHeaderBytes = 3u; // type, 16-bit size
-    const std::size_t size = message.mBuff.Size();
-    if (!written || size <= kHeaderBytes || size > 0xFFFFu) {
-      return {};
-    }
-    const auto* const bytes = reinterpret_cast<const std::uint8_t*>(message.mBuff.start_);
-    std::vector<std::uint8_t> out;
-    out.reserve(1u + size - kHeaderBytes);
-    out.push_back(static_cast<std::uint8_t>(scfa::remote::net::ESeatMessage::LaunchInfo));
-    out.insert(out.end(), bytes + kHeaderBytes, bytes + size);
-    return out;
-  }
-
   /** One Lua value in the lobby's byte form (`LuaObject::ToByteStream`, as script data carries it); empty on failure.
    */
   [[nodiscard]] std::vector<std::uint8_t> LuaValueBytes(
@@ -2786,7 +2759,7 @@ namespace
     }
     if (net && !roster.Remotes().empty()) {
       // Plan WPR.55: every client's launch comes from here; a game too large for one message is refused at start.
-      const std::vector<std::uint8_t> launchInfo = MakeLaunchInfo(config);
+      const std::vector<std::uint8_t> launchInfo = scfa::server::MakeLaunchInfo(config);
       if (launchInfo.empty()) {
         end.error = "the match's configuration doesn't fit one launch message";
         Say("Can't host: %s", end.error.c_str());
