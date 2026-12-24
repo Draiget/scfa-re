@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <optional>
 #include <span>
 #include <unordered_map>
 #include <vector>
@@ -47,6 +48,7 @@ namespace moho
   class Unit;
   template <class T>
   class Stats;
+  struct SAlliedBlipOverrides;
   struct SSyncData;
   struct SSTIEntityVariableData;
   struct SSTIUnitVariableData;
@@ -101,6 +103,23 @@ namespace scfa::remote
   [[nodiscard]] std::uint32_t SessionSoundId(const moho::CSndParams* params, wire::CSessionTableWriters* session);
 
   struct SChangedEntity;
+
+  /**
+   * Copies allied creator intel attributes onto an outgoing blip entity block when `allied` is populated.
+   */
+  void ApplyAlliedBlipEntityOverrides(
+    moho::SSTIEntityVariableData& block,
+    const std::optional<moho::SAlliedBlipOverrides>& allied
+  ) noexcept;
+
+  /**
+   * Copies allied creator scriptbits and `toggleCapsMask` onto an outgoing blip unit record when `allied` is populated.
+   */
+  void ApplyAlliedBlipUnitOverrides(
+    wire::SUnitFields& unit,
+    wire::SUnitDetail& detail,
+    const std::optional<moho::SAlliedBlipOverrides>& allied
+  ) noexcept;
 
   /**
    * Plan WPR.35: this beat's records of one changed plain entity or prop, one per visibility mode
@@ -201,7 +220,8 @@ namespace scfa::remote
       std::size_t army,
       moho::EUserEntityVisibilityMode mode,
       std::uint32_t vision,
-      bool hasVision
+      bool hasVision,
+      const std::optional<moho::SAlliedBlipOverrides>& allied
     ) const;
 
   private:

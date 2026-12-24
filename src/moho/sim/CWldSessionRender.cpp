@@ -1970,11 +1970,18 @@ namespace moho
         ((unit->mIntelStateFlags & kHasBlueprintIconDataMask) != 0u && !blueprint.IsMobile());
     }
 
-    /** Whether a friendly unit has the paused overlay: it is paused, or one of its toggles is off. */
+    /**
+     * Whether a friendly unit has the paused overlay: it is paused, or one of its toggles is off. An ally's toggles
+     * don't count, as the client has them for the range rings alone (`AlliedBlipOverrides`).
+     */
     [[nodiscard]] bool ShowsPausedOverlay(
-      const UserUnit& unit
+      const UserUnit& unit,
+      const UserArmy* const focusArmy
     )
     {
+      if (focusArmy != nullptr && unit.mArmy != focusArmy) {
+        return unit.mUnitVarDat.mIsPaused;
+      }
       const std::uint32_t toggleCaps = unit.GetAttributes().toggleCapsMask;
       // Shield uses the opposite polarity; weapon and special toggles are
       // excluded.
@@ -2005,7 +2012,7 @@ namespace moho
       const bool friendly =
         focusArmy == nullptr || focusArmy->IsAlly(static_cast<std::uint32_t>(entity.mArmy->mArmyIndex));
       // The paused overlay draws with `ui_RenderIcons` 0 too.
-      return (friendly && ShowsPausedOverlay(*unit)) ||
+      return (friendly && ShowsPausedOverlay(*unit, focusArmy)) ||
         (ui_RenderIcons && (unit->mUnitVarDat.mStunTicks != 0 || !MeshStandsForIcon(unit, blueprint)));
     }
   } // namespace
@@ -2113,7 +2120,8 @@ namespace moho
           focusArmy == nullptr || focusArmy->IsAlly(static_cast<std::uint32_t>(entity->mArmy->mArmyIndex));
 
         iconData.mShowStunnedOverlay = asUnit != nullptr && asUnit->mUnitVarDat.mStunTicks != 0;
-        iconData.mShowPausedOverlay = iconData.mIsFriendly && asUnit != nullptr && ShowsPausedOverlay(*asUnit);
+        iconData.mShowPausedOverlay =
+          iconData.mIsFriendly && asUnit != nullptr && ShowsPausedOverlay(*asUnit, focusArmy);
 
         if (focusArmy == nullptr || entity->mArmy == focusArmy) {
           if (
@@ -2256,7 +2264,7 @@ namespace moho
           return;
         }
 
-        const bool paused = friendly && asUnit != nullptr && ShowsPausedOverlay(*asUnit);
+        const bool paused = friendly && asUnit != nullptr && ShowsPausedOverlay(*asUnit, focusArmy);
 
         std::uint16_t flags = 0U;
         const auto set = [&flags](const bool condition, const StrategicIconSource::Flags flag) {

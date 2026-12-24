@@ -1808,6 +1808,74 @@ namespace
     };
     outPayloads.push_back(noRushZone);
   }
+
+  constexpr std::string_view kAlliedIntelProfiles[] = {
+    "Radar",
+    "Sonar",
+    "Omni",
+    "CounterIntel",
+    "AllIntel",
+  };
+
+  [[nodiscard]] moho::EAlliedRangeMode ResolveAlliedRangeMode(
+    const int value
+  ) noexcept
+  {
+    if (value <= 0) {
+      return moho::EAlliedRangeMode::Off;
+    }
+    if (value == 1) {
+      return moho::EAlliedRangeMode::BuildingsOnly;
+    }
+    return moho::EAlliedRangeMode::AllUnits;
+  }
+
+  void CollectAlliedRangeCandidates(
+    const moho::CWldSession& session,
+    moho::CameraImpl& camera,
+    const moho::EAlliedRangeMode alliedMode,
+    const fa::vector<moho::SRangeRenderProfile>& visibleProfiles,
+    scfa::core::FastVectorN<moho::WeakPtr<moho::UserEntity>, 40>& outAlliedPool
+  )
+  {
+    if (alliedMode == moho::EAlliedRangeMode::Off) {
+      return;
+    }
+    const moho::UserArmy* const focusArmy = session.GetFocusUserArmy();
+    const auto* const allUnits = camera.GetAllUnitsInFrustum();
+    if (focusArmy == nullptr || allUnits == nullptr) {
+      return;
+    }
+
+    for (const moho::WeakPtr<moho::UserEntity>& weakRef : *allUnits) {
+      moho::UserEntity* const entity = weakRef.GetObjectPtr();
+      if (entity == nullptr || entity->mArmy == nullptr || entity->mArmy == focusArmy || entity->IsBeingBuilt()) {
+        continue;
+      }
+      // Match AlliedBlipOverrides / UserArmy intel sharing: creator army grants alliance to focus.
+      if (!entity->mArmy->IsAlly(focusArmy->mArmyIndex)) {
+        continue;
+      }
+      const moho::UserUnit* const unit = entity->IsUserUnit();
+      if (unit == nullptr || unit->mUnitConstDat.mFake) {
+        continue;
+      }
+      const moho::RUnitBlueprint* const blueprint = static_cast<const moho::IUnit*>(unit)->GetBlueprint();
+      if (blueprint == nullptr || !moho::ShouldIncludeAlliedBlueprint(*blueprint, alliedMode)) {
+        continue;
+      }
+      const bool matchesVisibleIntel =
+        std::ranges::any_of(visibleProfiles, [blueprint](const moho::SRangeRenderProfile& profile) noexcept {
+        return profile.mAlliedGroup == moho::EAlliedRangeGroup::Intel &&
+          moho::EntityCategory::HasBlueprint(blueprint, &profile.mCategoryFilter);
+      });
+      if (!matchesVisibleIntel) {
+        continue;
+      }
+      // Dead units are filtered by func_ExtractRanges.
+      outAlliedPool.push_back(weakRef);
+    }
+  }
 } // namespace
 
 namespace moho
@@ -2016,6 +2084,17 @@ namespace moho
         // A copy for the length of the pass.
         const scfa::core::FastVectorN<WeakPtr<UserEntity>, 40> candidatePool(*frustumList);
 
+        const EAlliedRangeMode alliedMode = ResolveAlliedRangeMode(range_RenderAlliedIntel);
+        scfa::core::FastVectorN<WeakPtr<UserEntity>, 40> alliedPool;
+        if (
+          alliedMode != EAlliedRangeMode::Off &&
+          std::ranges::any_of(mVisibleProfiles, [](const SRangeRenderProfile& p) noexcept {
+          return p.mAlliedGroup == EAlliedRangeGroup::Intel;
+        })
+        ) {
+          CollectAlliedRangeCandidates(*worldSession, *camera, alliedMode, mVisibleProfiles, alliedPool);
+        }
+
         for (SRangeRenderProfile& profile : mVisibleProfiles) {
           SelectedRings* selected = nullptr;
           if (const auto match = mRangeProfiles.find(profile.mExtractorName); match != mRangeProfiles.end()) {
@@ -2041,6 +2120,9 @@ namespace moho
           func_ExtractRanges(
             candidatePool, alpha, profile, scratchPayload, selected != nullptr ? &selected->units : nullptr
           );
+          if (profile.mAlliedGroup == EAlliedRangeGroup::Intel && !alliedPool.empty()) {
+            func_ExtractRanges(alliedPool, alpha, profile, scratchPayload);
+          }
           if (selected != nullptr && scratchPayload.empty()) {
             // Nothing left to draw over the kept selection shape: clear it here.
             if (RangeFieldRenderer& field = RangeFieldRenderer::Get(); field.Collecting()) {
@@ -2206,8 +2288,34 @@ namespace moho
     profile.mHighlightedRingColor = DecodePackedRgbaColor(highlightedColorPacked);
     profile.mInnerRingParams = innerRingParams;
     profile.mOuterRingParams = outerRingParams;
+    profile.mAlliedGroup = AlliedRangeGroupForProfile(extractorName);
 
     rangeRenderer->mRangeProfiles[extractorKey] = profile;
+  }
+
+  EAlliedRangeGroup AlliedRangeGroupForProfile(
+    const std::string_view extractorName
+  ) noexcept
+  {
+    const bool isIntel =
+      std::ranges::any_of(kAlliedIntelProfiles, [extractorName](const std::string_view name) noexcept {
+      return name == extractorName;
+    });
+    return isIntel ? EAlliedRangeGroup::Intel : EAlliedRangeGroup::None;
+  }
+
+  bool ShouldIncludeAlliedBlueprint(
+    const RUnitBlueprint& blueprint,
+    const EAlliedRangeMode alliedMode
+  ) noexcept
+  {
+    if (alliedMode == EAlliedRangeMode::Off) {
+      return false;
+    }
+    if (alliedMode == EAlliedRangeMode::BuildingsOnly) {
+      return blueprint.Physics.MotionType == RULEUMT_None;
+    }
+    return true;
   }
 
   /**
