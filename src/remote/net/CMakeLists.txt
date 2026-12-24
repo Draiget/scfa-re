@@ -4,6 +4,7 @@
 # engines (issue #240). Tests: tests/remote/net (scfa_netchannel_tests).
 
 add_library(scfa_netchannel STATIC
+  CarryTunnel.cpp
   Datagram.cpp
   DatagramCipher.cpp
   GameLinks.cpp
