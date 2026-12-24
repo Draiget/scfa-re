@@ -334,8 +334,69 @@ namespace
     EXPECT_EQ(buffer.TargetDepth(), 1);
     ASSERT_GE(lowered.size(), 2u);
     for (std::size_t i = 1; i < lowered.size(); ++i) {
-      EXPECT_GE(lowered[i] - lowered[i - 1], CInterpBuffer::kShrinkSeconds - 0.2); // a beat at a time
+      EXPECT_GE(lowered[i] - lowered[i - 1], CInterpBuffer::kShrinkFastSeconds - 0.2); // a beat at a time
     }
+    // The last beat given back is the careful one.
+    EXPECT_GE(lowered.back() - lowered[lowered.size() - 2u], CInterpBuffer::kShrinkSeconds - 0.2);
+  }
+
+  TEST(
+    InterpBuffer,
+    GivesALongExcessBackSooner
+  )
+  {
+    // A game's slow start: the first 30 views each 100 ms later than the one before, then none late for two minutes.
+    const auto arrivals = Schedule(1500, [](const int beat) {
+      return beat < 30 ? beat * 0.1 : 3.0;
+    });
+    CInterpBuffer buffer;
+    buffer.Configure(Adaptive());
+    std::int32_t most = 0;
+    double atMost = 0.0;
+    double atTwo = -1.0;
+    for (const SViewArrival& arrival : arrivals) {
+      (void)buffer.OnView(arrival.beat, arrival.serverSeconds, arrival.localSeconds);
+      if (buffer.TargetDepth() > most) {
+        most = buffer.TargetDepth();
+        atMost = arrival.localSeconds;
+      }
+      if (atTwo < 0.0 && most >= 6 && buffer.TargetDepth() <= 2) {
+        atTwo = arrival.localSeconds;
+      }
+    }
+    EXPECT_GE(most, 6);
+    ASSERT_GT(atTwo, 0.0);
+    // The late views leave the window after 20 s; from there a beat every `kShrinkFastSeconds`, not every 10 s.
+    EXPECT_LT(atTwo - atMost, 20.0 + (most - 2) * CInterpBuffer::kShrinkFastSeconds + 5.0);
+  }
+
+  TEST(
+    InterpBuffer,
+    FollowsAServerSlowerThanItsRate
+  )
+  {
+    // A server on a loaded PC: a beat every 108.7 ms (9.2 a second) on a steady link, for five minutes. With the
+    // depth's skew alone the display settles ahead of the newest view and makes most of its beats up; following the
+    // server's pace it shows the views.
+    constexpr int kBeats = 2760;
+    constexpr double kSlowBeat = 0.1087;
+    CNoise noise(7u);
+    std::vector<SViewArrival> arrivals;
+    for (int beat = 0; beat < kBeats; ++beat) {
+      SViewArrival arrival;
+      arrival.beat = beat;
+      arrival.serverSeconds = beat * kSlowBeat;
+      arrival.localSeconds = 100.0 + arrival.serverSeconds + kTransit + 0.01 * noise.Next();
+      arrivals.push_back(arrival);
+    }
+    const SDisplayRun alone = RunDisplayModel(arrivals, EDisplayPolicy::Buffered, Adaptive(), 1.0 / 60.0, false);
+    std::println("MODEL {}", DescribeDisplayRun("slow server, depth skew alone", alone));
+    const SDisplayRun paced = RunDisplayModel(arrivals, EDisplayPolicy::Buffered, Adaptive(), 1.0 / 60.0, true);
+    std::println("MODEL {}", DescribeDisplayRun("slow server, pace followed", paced));
+    EXPECT_GT(alone.synthesized, static_cast<std::uint64_t>(kBeats / 2));
+    EXPECT_LT(paced.synthesized, static_cast<std::uint64_t>(kBeats / 50));
+    EXPECT_LT(paced.stallSeconds, 1.0);
+    EXPECT_LT(paced.meanDelayMs, 250.0);
   }
 
   // ---- loss: made-up beats -----------------------------------------------------------

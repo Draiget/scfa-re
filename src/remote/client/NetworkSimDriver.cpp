@@ -65,6 +65,11 @@
 
 // Added in our engine implementation, server mode: see NetworkSimDriver.h.
 
+namespace moho
+{
+  extern float wld_SkewRateAdjustBase;
+} // namespace moho
+
 namespace scfa::remote::client
 {
   namespace
@@ -2134,8 +2139,12 @@ namespace scfa::remote::client
   double CNetworkSimDriver::GetSimSpeed()
   {
     // #178, plan WP10.9: `WLD_GetSimRate`'s skew, so the display keeps the view buffer's depth behind the server's
-    // beats.
-    return mInterp.HasViews() ? mInterp.Skew(NowSeconds()) : 0.0;
+    // beats. Added to it, the pace the server really makes its beats at (`CBeatClock::PaceSkew`): the depth's skew
+    // alone settles as far short of its target as that pace is off, which was ahead of the newest view for a server a
+    // few percent slow.
+    return mInterp.HasViews()
+      ? mInterp.Skew(NowSeconds()) + mClock.PaceSkew(static_cast<double>(moho::wld_SkewRateAdjustBase))
+      : 0.0;
   }
 
   void CNetworkSimDriver::SetArmyIndex(
