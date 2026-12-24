@@ -1554,10 +1554,20 @@ namespace moho
         return;
       }
 
+      WeakSet<UserEntity> rallyPointUnits;
+      WeakSet<UserEntity> otherUnits;
+      if (ui_ShareFactoryAssist) {
+        SplitSelectionByRallyPointCategory(selection, rallyPointUnits, otherUnits);
+        if (!rallyPointUnits.Empty()) {
+          IssueRallyPoint(rallyPointUnits, guardCommand, dragWorldPos, clearQueue);
+        }
+      }
+
+      const WeakSet<UserEntity>& mobileCandidates = ui_ShareFactoryAssist ? otherUnits : selection;
       WeakSet<UserUnit> formationUnits;
       WeakSet<UserEntity> guardTargets;
 
-      for (UserEntity* const entity : selection) {
+      for (UserEntity* const entity : mobileCandidates) {
         const REntityBlueprint* const blueprint = entity != nullptr ? entity->mParams.mBlueprint : nullptr;
         if (blueprint != nullptr && blueprint->IsMobile()) {
           (void)guardTargets.Add(entity);

@@ -42,6 +42,17 @@ do
             title = "Allied Intel Range Rings",
             description = "Controls whether allied Radar, Sonar, Omni, and Counter-Intel rings are merged into range overlays (Off, Buildings only, or All units).",
         },
+        options_share_factory_assist = {
+            title = "Factory Assist Orders",
+            description = "Allow factories to issue assist orders for produced units (target assistance or ground rally point). "
+                .. "Assisting another factory as the first command copies its build queue; queuing with Shift makes "
+                .. "produced units assist it.",
+        },
+        options_share_factory_assist_disable_queue_copy = {
+            title = "Factory Assist: Skip Build Queue Copy",
+            description = "With Factory Assist Orders enabled, assisting another factory as the first command makes produced "
+                .. "units assist it instead of copying its build queue.",
+        },
     }
     -- Added in our engine implementation: an entry added here shows the option's title and help from
     -- launcher/optionhelp.lua in the player's language where that has them, read when the tooltip is shown; its own

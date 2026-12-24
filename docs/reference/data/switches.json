@@ -3333,6 +3333,30 @@
   },
   {
    "names": [
+    "ui_ShareFactoryAssist"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, game options (Factory Assist Orders)",
+   "applies": "live",
+   "text": "1: factories can issue assist orders for produced units (on a target entity or as a ground rally point). Assisting another factory as the first command keeps retail build-queue copying unless `ui_ShareFactoryAssistDisableQueueCopy` is on; queuing with Shift sets produced units to assist it. 0 (default) keeps retail behavior. Client-only: sent through ordinary factory commands, so replays and multiplayer stay in sync"
+  },
+  {
+   "names": [
+    "ui_ShareFactoryAssistDisableQueueCopy"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, game options (Factory Assist: Skip Build Queue Copy)",
+   "applies": "live",
+   "text": "With `ui_ShareFactoryAssist` on: 1 sets produced units to assist another factory even on the first assist command instead of copying its build queue; 0 (default) preserves retail build-queue copying on the first command"
+  },
+  {
+   "names": [
     "ui_FactoryPreOrders"
    ],
    "kind": "console variable",
