@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "672f22231bee53cba4dc4a02c4b58f3ca2c0d820",
+  "commit": "f3bd765fb9c6f0f3a84efc4a64d074fb5518f621",
   "areas": [
     {
       "name": "Speed",
@@ -525,6 +525,16 @@
           ],
           "pulls": [
             1029
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The fog of war no longer slows the picture down where many units stand together, which helps most on phones, tablets and integrated graphics",
+          "commits": [
+            "f3bd765fb"
+          ],
+          "pulls": [
+            1022
           ]
         }
       ]
