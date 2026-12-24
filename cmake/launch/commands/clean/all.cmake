@@ -12,6 +12,7 @@
 # Results:   The list with the sizes, what stays and why, and the free space.
 # Exit:      0 when all of it is gone, 1 when something stays.
 
+include("${SCFA_ROOT}/cmake/launch/change.cmake")
 include("${SCFA_ROOT}/cmake/launch/disk.cmake")
 
 function(scfa_clean_all)

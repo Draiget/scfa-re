@@ -624,7 +624,7 @@ namespace moho
     }
 
     /// Whether a dump and a telemetry record report this console variable: every `sim_` and `lua_` one, and every
-    /// engine switch docs/SWITCHES.md lists, whatever its area (render, UI, net, memory...).
+    /// engine switch docs/reference/SWITCHES.md lists, whatever its area (render, UI, net, memory...).
     [[nodiscard]] bool ReportedSwitch(
       const std::string& name
     )

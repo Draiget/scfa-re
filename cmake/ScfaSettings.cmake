@@ -10,7 +10,7 @@
 #
 # prints the options of such a build, each with the row that it comes from.
 #
-# docs/BUILDING.md, "Settings", explains how to add a setting, a system, a processor and a mode.
+# docs/development/BUILDING.md, "Settings", explains how to add a setting, a system, a processor and a mode.
 include_guard(GLOBAL)
 cmake_policy(VERSION 3.25) # `cmake -P` has no project that says so, and functions keep the policies of their file
 
@@ -360,7 +360,7 @@ function(scfa_look_at_played)
           get_property(games GLOBAL PROPERTY "SCFA_PLAYED_${switch}_${system}+${arch}")
           if(needed STREQUAL "yes" AND "${games}" STREQUAL "")
             _scfa_settings_wrong("released.cmake" "people get the game for ${system} ${arch} with ${switch}, and no recorded \
-game shows that its simulation computes the same. Play the core replays of docs/PR_REPLAY_CHECK.md with it and name them \
+game shows that its simulation computes the same. Play the core replays of docs/development/PR_REPLAY_CHECK.md with it and name them \
 in scfa_played, or say why the pair goes without")
           endif()
         endforeach()
@@ -777,7 +777,7 @@ if(_unplayed AND NOT CMAKE_SCRIPT_MODE_FILE)
   list(REMOVE_DUPLICATES _unplayed)
   list(JOIN _unplayed ", " _unplayed)
   message(STATUS "NOTE: ${_unplayed}: no three recorded games were played with this game and came out equal yet, so it "
-    "is not published. Play the core replays of docs/PR_REPLAY_CHECK.md with it, then name them in "
+    "is not published. Play the core replays of docs/development/PR_REPLAY_CHECK.md with it, then name them in "
     "cmake/settings/released.cmake")
 endif()
 

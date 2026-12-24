@@ -283,8 +283,8 @@ namespace
     // > 0: after the first order, another every this many seconds, each a short move beside the unit (so it stays
     // out of the fight), with the latency figures of all of them summed up at the end.
     double orderEvery = 0.0;
-    // docs/CLIENT_SERVER.md (`--stop-after`, with `--order-every`): a Stop for the ordered units this long after each
-    // order, so the prediction's stops are measured against the server's.
+    // docs/servers/CLIENT_SERVER.md (`--stop-after`, with `--order-every`): a Stop for the ordered units this long
+    // after each order, so the prediction's stops are measured against the server's.
     double stopAfter = -1.0;
     double attackBlipAt = -1.0;
     double forgeIdAt = -1.0;
@@ -310,8 +310,8 @@ namespace
     // Issue #529: orders from a schedule shared with the lockstep players (tools/netcompare/schedule.py), each line
     // "<seconds after the first view> <orders>"; per order and per beat what each design is measured by.
     std::string ordersPath;
-    // docs/CLIENT_SERVER.md (`--predict`): the client's prediction of its own units on what this probe receives; the
-    // CSV of the ordered unit's places, and how many beats the display stands behind the newest view.
+    // docs/servers/CLIENT_SERVER.md (`--predict`): the client's prediction of its own units on what this probe
+    // receives; the CSV of the ordered unit's places, and how many beats the display stands behind the newest view.
     std::string predictPath;
     std::int32_t predictDepth = 2;
     bool predictPaths = true; // issue #795: the server's routes go into the prediction (0: they don't, to compare)
@@ -1827,11 +1827,12 @@ int main(
   std::uint32_t nextCommand = 1u;
   SOrderWatch watch;
   std::size_t reordersSent = 0; // issue #795: --reorders given so far
-  // docs/CLIENT_SERVER.md (`--predict`, with `--rebuild` for the blueprints and `--order-every` for the orders): the
-  // game client's prediction of its own units (remote/client/OwnUnitPredictor.h) on the views this probe gets, under a
-  // display that stands `--predict-depth` beats behind the newest view and ticks once a beat. The CSV has a row per
-  // order sent (O), answer (A), view of the ordered unit (S: the server's place) and display tick (D: the place shown
-  // with prediction, and the server's place at the display's beat, which is what a client without it shows).
+  // docs/servers/CLIENT_SERVER.md (`--predict`, with `--rebuild` for the blueprints and `--order-every` for the
+  // orders): the game client's prediction of its own units (remote/client/OwnUnitPredictor.h) on the views this probe
+  // gets, under a display that stands `--predict-depth` beats behind the newest view and ticks once a beat. The CSV has
+  // a row per order sent (O), answer (A), view of the ordered unit (S: the server's place) and display tick (D: the
+  // place shown with prediction, and the server's place at the display's beat, which is what a client without it
+  // shows).
   struct SPredictVariant
   {
     std::string name; // empty: the only one

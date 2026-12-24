@@ -14,7 +14,7 @@ on:
   pull_request:
     paths: &paths
       - ".github/actions/**"
-      - "docs/SWITCHES.md" # the switch names every build generates a header from
+      - "docs/reference/SWITCHES.md" # the switch names every build generates a header from
       - "cmake/ScfaTools.cmake"
       - "cmake/settings/tools.cmake"
       - CMakeLists.txt
@@ -61,7 +61,7 @@ jobs:
       # (cmake/ScfaCheckX87Shape.cmake), scfa_sim_math_tests, the four scfa_x87_*_tests, scfa_jobstream_tests,
       # scfa-sim-link and the toolchain check.
       - run: cmake --build --preset android-${{ matrix.abi }}-release
-      # Fails when the profile, which was recorded on macOS, fits too few functions here: docs/SWITCHES.md, "Your own
+      # Fails when the profile, which was recorded on macOS, fits too few functions here: docs/reference/SWITCHES.md, "Your own
       # profile". Until one is stored it only says so.
       - name: The stored profile fits
         if: matrix.abi == 'arm64'

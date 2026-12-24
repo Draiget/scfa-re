@@ -17,7 +17,7 @@
 #     all players ends in a desync.
 #   Evidence: https://github.com/Draiget/scfa-re/blob/master/CONTRIBUTING.md#sim-parity-the-rule-that-decides-most-reviews
 #   Guard: this file. It plants each fault in a command of its own at every run and fails when one is not found.
-#   To change it: a setting changes in cmake/settings alone; docs/BUILDING.md, "Settings", says how.
+#   To change it: a setting changes in cmake/settings alone; docs/development/BUILDING.md, "Settings", says how.
 
 cmake_minimum_required(VERSION 3.25)
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaSettings.cmake")
@@ -96,7 +96,7 @@ scfa_plant_played("does not name three replays" WINDOWS+X64 "28013263 28016454 2
 set(_file fast) # there a reason says where it was seen
 scfa_plant("does not say" WINDOWS "-- nobody has tried it" LINUX -a MACOS -a ANDROID -a)
 scfa_plant("does not say" WINDOWS "-- it is slower (docs/NoSuchPage.md)" LINUX -a MACOS -a ANDROID -a)
-scfa_plant("" WINDOWS "-- it is slower (docs/BUILDING.md)" LINUX "-- it is slower (https://example.org/x)" MACOS -a ANDROID -a)
+scfa_plant("" WINDOWS "-- it is slower (docs/development/BUILDING.md)" LINUX "-- it is slower (https://example.org/x)" MACOS -a ANDROID -a)
 set(_file "")
 # the condition that names the most decides, wherever it stands
 foreach(_pair "WINDOWS;X86;x86-sse2;CLANG_CL;PLAY;-e" "WINDOWS;X64;x86-64-v3;CLANG_CL;PLAY;-f" "WINDOWS;X64;x86-64;CLANG_CL;PLAY;-a"

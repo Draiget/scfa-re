@@ -24,6 +24,7 @@
 # Exit:      0 when all of it is gone, 1 when something stays, 2 for an argument
 #            that is no mode or whose folder is no build of this checkout.
 
+include("${SCFA_ROOT}/cmake/launch/change.cmake")
 include("${SCFA_ROOT}/cmake/launch/disk.cmake")
 
 function(scfa_clean)

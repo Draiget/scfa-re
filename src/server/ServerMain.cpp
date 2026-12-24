@@ -298,7 +298,8 @@ namespace
   [[nodiscard]] long ResidentMegabytes()
   {
 #if SCFA_PLATFORM_WINDOWS
-    // A player's game runs this server too (docs/CLIENT_SERVER.md): the working set is Windows' resident memory.
+    // A player's game runs this server too (docs/servers/CLIENT_SERVER.md): the working set is Windows' resident
+    // memory.
     PROCESS_MEMORY_COUNTERS counters{};
     counters.cb = sizeof(counters);
     if (::GetProcessMemoryInfo(::GetCurrentProcess(), &counters, sizeof(counters)) == 0) {

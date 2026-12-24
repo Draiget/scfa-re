@@ -1,8 +1,8 @@
-<!-- Made by tools/docs/switches.py from docs/SWITCHES.md: run its `render`, don't edit. -->
+<!-- Made by tools/docs/switches.py from docs/reference/SWITCHES.md: run its `render`, don't edit. -->
 
 # Switches: lua
 
-38 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](../SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches.md).
+38 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
 
 | Switch | What it does |
 |---|---|
@@ -15,7 +15,7 @@
 | `lua_FastEnumNames` | A state or enum name an engine call parses from Lua (`Unit:IsUnitState`, `SCR_GetEnum`) comes from each thread's 16-entry memo of recent names, by enum type and exact text, instead of a case-insensitive scan of every ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `lua_FastFactoryLookup` | An engine object's shared Lua table (the metatable a new category, vector or script object gets) is read from `__factory_objects` with two raw table reads when it is there, instead of through `GetGlobal` and ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `lua_FastTableLength` | `table.insert` on a table without an `n` field whose length the weak side table already holds reads that length and writes the new one with one lookup each, instead of `luaL_getn` and `luaL_setn` interning `"n"`, ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
-| `lua_GcCheck` | Debug only: compare what each sim collection keeps with a separate reference walk, object by object, see [Debugging aids](../SWITCHES.md#debugging-aids)<br><sub>Default: 0 · At start: `/con` · Applies: live (next collection)</sub> |
+| `lua_GcCheck` | Debug only: compare what each sim collection keeps with a separate reference walk, object by object, see [Debugging aids](SWITCHES.md#debugging-aids)<br><sub>Default: 0 · At start: `/con` · Applies: live (next collection)</sub> |
 | `lua_GcCleanLists` | x64, with `lua_GcSideMarks`: a table that nobody wrote since the last collection (every store into a table's slots or metatable marks it written) is traversed from a list of what its last traversal did, kept beside the ...<br><sub>Default: 1 · At start: `/con` · Applies: live (next collection)</sub> |
 | `lua_GcCleanListsPrefetch` | With `lua_GcCleanLists`: a list replay asks, eight entries ahead, for the bit of each child and for the header of each child it will gray (a table, closure or thread whose bit is still clear), so the gray link store and ...<br><sub>Default: 1 · At start: `/con` · Applies: live (next collection)</sub> |
 | `lua_GcGrayPrefetch` | With `lua_GcSideMarks`: popping a table from the collector's gray stack asks for the header of the object below it, which is popped next unless the table's traversal pushes something<br><sub>Default: 1 · At start: `/con` · Applies: live (next collection)</sub> |
@@ -30,7 +30,7 @@
 | `lua_GcSweepLanesPrefetch` | With `lua_GcSweepLanes`, a lane also asks for its next object as it steps to it (same frees, same order)<br><sub>Default: 1 · At start: `/con` · Applies: live (next collection)</sub> |
 | `lua_GcSweepShadow` | A serial sweep of the main Lua object list (no sim workers, or the parallel sweep declined) keeps the addresses of the objects that survive it, in list order, and the next one asks for the object 16 places ahead from ...<br><sub>Default: 1 · At start: `/con` · Applies: live (next serial sweep)</sub> |
 | `lua_GcSweepSkipLive` | x64, with `lua_GcSideMarks` and `lua_GcSweepShadow`: the sweep of the main object list walks the objects created since the last sweep by their links (asking ahead for them from a per-thread log of what `luaC_link` ...<br><sub>Default: 1 · At start: `/con` · Applies: live (next collection)</sub> |
-| `lua_GcVerify` | Debug only: check each parallel sim collection against a serial one, see [Debugging aids](../SWITCHES.md#debugging-aids)<br><sub>Default: 0 · At start: `/con` · Applies: live (next collection)</sub> |
+| `lua_GcVerify` | Debug only: check each parallel sim collection against a serial one, see [Debugging aids](SWITCHES.md#debugging-aids)<br><sub>Default: 0 · At start: `/con` · Applies: live (next collection)</sub> |
 | `lua_GcWorkers` | Above `sim_Workers`: the sim's Lua collections (`lua_ParallelMark`, `lua_ParallelSweep`) run on this many threads of their own pool, which is idle on every other beat, while the rest of the beat keeps `sim_Workers`<br><sub>Default: game and map editor 8, server and headless 0; at most CPUs − 2 · At start: `/con` · Applies: live (next collection)</sub> |
 | `lua_GcWorkers`<br>`user_Workers` | [SimWorkerPool.cpp](https://github.com/Draiget/scfa-re/blob/a8f1233139e8218eb55f6308c875a6295675b193/src/moho/sim/SimWorkerPool.cpp#L282), ... |
 | `lua_HookProbeCache` | doscript's hook lookups come from one listing per hook directory and file extension, so a lookup that finds nothing doesn't walk every mount (about 0.39 s to a map, more with mods)<br><sub>Default: 1 · At start: `/nohookcache` turns it off at startup · Applies: live</sub> |

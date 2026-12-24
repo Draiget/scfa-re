@@ -11,7 +11,7 @@
 namespace scfa::netlink
 {
   // Issue #274, native mode: no adapter; the launcher talks to the game
-  // directly (docs/LAUNCHER_NATIVE_NETWORK.md). The lobby server's own game
+  // directly (docs/network/LAUNCHER_NATIVE_NETWORK.md). The lobby server's own game
   // messages arrive as it sends them, plus one of the launcher's:
   //
   //   launcher -> game  IceServers      [string json]  the TURN/STUN list

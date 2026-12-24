@@ -29,7 +29,7 @@ The functions the engine gives to the game's Lua: mods, FAF's game code and the 
 
 The engine's settings that have no row in the Options window, or that an option sets for you: console variables, start-up flags, environment variables and build options.
 
-- [Switches by area](switches.md): the rows of [SWITCHES.md](../SWITCHES.md) grouped by area (graphics by feature: water, shadows, light, sky, terrain and so on), one sentence each, with the default and how to set it. SWITCHES.md stays the place where a switch is written down and explained in full.
+- [Switches by area](switches-by-area.md): the rows of [SWITCHES.md](SWITCHES.md) grouped by area (graphics by feature: water, shadows, light, sky, terrain and so on), one sentence each, with the default and how to set it. SWITCHES.md stays the place where a switch is written down and explained in full.
 - Data: [data/switches.json](data/switches.json) holds every row whole.
 - Tool: `python tools/docs/switches.py render` after changing SWITCHES.md; `python tools/docs/switches.py check` compares the rows with the console variables the source declares.
 

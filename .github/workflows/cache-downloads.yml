@@ -1,6 +1,6 @@
 # Stores what the builds download, for the checks of pull requests: libraries, the DirectX SDK and LLVM's installer. Each
 # file is compared with its digest where it is used, so without an entry, or with an old one, a build only takes longer.
-# docs/COMMANDS.md, "GitHub's cache".
+# docs/development/COMMANDS.md, "GitHub's cache".
 name: Downloads for the cache
 
 on:

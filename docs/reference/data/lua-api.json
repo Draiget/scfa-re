@@ -21528,6 +21528,52 @@
   {
    "state": "user",
    "class": null,
+   "name": "ScfaPhoneShare_ApkState",
+   "help": "table ScfaPhoneShare_ApkState() - {state, path, name, source, error, received, total}.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "table",
+     "text": "`state` (`'idle'`, `'checking'`, `'downloading'`, `'ready'`, `'cancelled'` or `'error'`), the file's `path` and `name`, its `source` (`'local'`, `'cache'` or `'github'`), the `error` text, and the bytes `received` of `total` while it downloads"
+    }
+   ],
+   "signature": "notes",
+   "file": "src/moho/app/LauncherPhoneShare.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "ScfaPhoneShare_CancelApk",
+   "help": "ScfaPhoneShare_CancelApk() - stops an active APK download, keeping the .part file for resume.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [],
+   "signature": "help",
+   "file": "src/moho/app/LauncherPhoneShare.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "ScfaPhoneShare_PrepareApk",
+   "help": "bool ScfaPhoneShare_PrepareApk() - finds a local/cached APK or downloads the latest release APK from GitHub.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "boolean",
+     "text": "true: the search for the Android app file runs in the background (a file beside the game, a checked earlier download, or the newest release on GitHub); `ScfaPhoneShare_ApkState` tells how far it is"
+    }
+   ],
+   "signature": "notes",
+   "file": "src/moho/app/LauncherPhoneShare.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "ScfaPhoneShare_Qr",
    "help": "table ScfaPhoneShare_Qr(text) - a QR code of the text: {size, rows}, each row a string of # (dark) and . (light); nil and why when it's too long.",
    "origin": "scfa-re",
@@ -21559,14 +21605,14 @@
    "state": "user",
    "class": null,
    "name": "ScfaPhoneShare_Start",
-   "help": "bool, table|string ScfaPhoneShare_Start(uiMods, folders) - shares Forged Alliance's and FAF's game files with the Android app on this network (ScfaPhoneShare_State), and the mods in the mounted folders with their list; true and the mods it leaves out with why, or false and why not.",
+   "help": "bool, table|string ScfaPhoneShare_Start(uiMods, folders) - shares Forged Alliance's and FAF's game files with the Android app on this network (ScfaPhoneShare_State), and the mods in the mounted folders with their list; ScfaPhoneShare_Start('apk') shares only the ready APK. True and the mods it leaves out with why, or false and why not.",
    "origin": "scfa-re",
    "since": "2026.12.004",
    "arguments": [
     {
      "name": "uiMods",
-     "type": "table",
-     "text": "the mods to share with their list"
+     "type": "table | string",
+     "text": "the mods to share with their list; or the string `'apk'`, which shares only the ready Android app file"
     },
     {
      "name": "folders",
@@ -21593,7 +21639,7 @@
    "state": "user",
    "class": null,
    "name": "ScfaPhoneShare_State",
-   "help": "table ScfaPhoneShare_State() - {running, stopped, port, pin, phone, sent, filesSent, total, files, announcing, addresses}.",
+   "help": "table ScfaPhoneShare_State() - {running, apkOnly, stopped, port, pin, phone, sent, filesSent, total, files, hasApk, apkSize, apkSent, apkDownloaded, announcing, addresses}.",
    "origin": "scfa-re",
    "since": "2026.12.004",
    "arguments": [],

@@ -630,7 +630,8 @@ namespace
            LineAt(text, body),
            "no class of the engine implements " + name + ", so an object of it comes from outside",
            "with ThinLTO the first class of ours that implements it gets the calls for the library's object",
-           "Declare it [[clang::lto_visibility_public]] (docs/SWITCHES.md, \"What a released game is built with\"), or "
+           "Declare it [[clang::lto_visibility_public]] (docs/reference/SWITCHES.md, \"What a released game is built "
+           "with\"), or "
            "delete it when nothing uses it"}
         );
       }
@@ -672,7 +673,8 @@ namespace
              LineAt(text, head + name.rfind('\n') + 1),
              "an interface of a system library has no mark:" + name.substr(name.rfind('\n') + 1),
              "with ThinLTO a call to the library's object can run the function of an engine class that wraps it",
-             "Declare it [[clang::lto_visibility_public]] (docs/SWITCHES.md, \"What a released game is built with\")"}
+             "Declare it [[clang::lto_visibility_public]] (docs/reference/SWITCHES.md, \"What a released game is built "
+             "with\")"}
           );
         }
       }
@@ -810,7 +812,7 @@ namespace
       ExpectFound(FaultsWithoutAnIssue, Planted(Checkout(), file, from, to), file, "no issue is named");
     };
     finds(released, "\"-- not recorded yet\"", "\"-- recorded games go out of step\"");
-    finds(released, "\"-- not recorded yet\"", "\"-- it crashes (docs/SWITCHES.md)\"");
+    finds(released, "\"-- not recorded yet\"", "\"-- it crashes (docs/reference/SWITCHES.md)\"");
     finds(
       released,
       "THINLTO \"optimized across files\"\n",
@@ -844,7 +846,8 @@ namespace
              command.line,
              command.At(word) + " with " + command.At(0) + ": no three recorded games came out equal yet",
              "its players would leave the others' game. It builds, but no release publishes it",
-             "Play the core replays of docs/PR_REPLAY_CHECK.md with this very game, first one with a changed order, "
+             "Play the core replays of docs/development/PR_REPLAY_CHECK.md with this very game, first one with a "
+             "changed order, "
              "which has to fail. Then name them in place of GAP, and never one that was not played"}
           );
         }

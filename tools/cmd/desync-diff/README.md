@@ -1,14 +1,14 @@
 # desync-diff
 
-Compares the desync dumps that players' games wrote for one game and prints the first value that differs: which beat, which entity or army, which field. The dumps are the `desync_<game id>_beat<N>_army<A>.zip` files the engine's desync recorder writes next to the game log after a checksum mismatch (`/desyncrecorder`, [docs/SWITCHES.md](../../../docs/SWITCHES.md#desync-recorder), issue #216). Go with the standard library only: `tools\build.ps1` builds it into `tools\bin\desync-diff.exe` (`go build ./cmd/desync-diff` in `tools` works too). It started as the Python `desync_diff.py` and prints the same text.
+Compares the desync dumps that players' games wrote for one game and prints the first value that differs: which beat, which entity or army, which field. The dumps are the `desync_<game id>_beat<N>_army<A>.zip` files the engine's desync recorder writes next to the game log after a checksum mismatch (`/desyncrecorder`, [docs/reference/SWITCHES.md](../../../docs/reference/SWITCHES.md#desync-recorder), issue #216). Go with the standard library only: `tools\build.ps1` builds it into `tools\bin\desync-diff.exe` (`go build ./cmd/desync-diff` in `tools` works too). It started as the Python `desync_diff.py` and prints the same text.
 
 ```bat
 tools\bin\desync-diff.exe desync_11204007_beat300_army0.zip desync_11204007_beat300_army1.zip
 ```
 
-With more than two dumps, the first is A and each other is compared with it. A dump can also be the `.tar.gz` copy the engine uploads to `telemetry_DumpEndpoint` ([docs/SWITCHES.md](../../../docs/SWITCHES.md#desync-telemetry)); it holds the same files.
+With more than two dumps, the first is A and each other is compared with it. A dump can also be the `.tar.gz` copy the engine uploads to `telemetry_DumpEndpoint` ([docs/reference/SWITCHES.md](../../../docs/reference/SWITCHES.md#desync-telemetry)); it holds the same files.
 
-`desync-diff serve` is the receiver for those uploads: `desync-diff serve --port 4319 --out dumps --token T --read-token R` stores each one as `dumps\<game id>\<name>.tar.gz` after checking it is a dump, answers 201, writes this report as `report.txt` once the game has dumps from two armies, and serves them back under `/dumps/` to holders of the read token. Options and routes: [docs/DESYNC_DIAGNOSTICS.md](../../../docs/DESYNC_DIAGNOSTICS.md#dump-receiver); a deployable server around it: [tools/desync-server](../../desync-server/README.md).
+`desync-diff serve` is the receiver for those uploads: `desync-diff serve --port 4319 --out dumps --token T --read-token R` stores each one as `dumps\<game id>\<name>.tar.gz` after checking it is a dump, answers 201, writes this report as `report.txt` once the game has dumps from two armies, and serves them back under `/dumps/` to holders of the read token. Options and routes: [docs/network/DESYNC_DIAGNOSTICS.md](../../../docs/network/DESYNC_DIAGNOSTICS.md#dump-receiver); a deployable server around it: [tools/desync-server](../../desync-server/README.md).
 
 ## What it prints
 

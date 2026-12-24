@@ -8,9 +8,11 @@
 // The game normally starts from its own shortcut and runs its lobby itself (the in-game launcher). A FAF client may
 // start it in two ways:
 //
-// - a handoff (`/scfahandoff`, docs/LAUNCHER_HANDOFF.md): the client hands the game its sign-in and the game to play,
+// - a handoff (`/scfahandoff`, docs/network/LAUNCHER_HANDOFF.md): the client hands the game its sign-in and the game to
+// play,
 //   and the game plays over its own network;
-// - the legacy launch (`/gpgnet <host:port>`, docs/LEGACY_GPGNET.md): FAF's Java client and its ICE adapter run the
+// - the legacy launch (`/gpgnet <host:port>`, docs/network/LEGACY_GPGNET.md): FAF's Java client and its ICE adapter run
+// the
 //   lobby over GPGNet, as for the original game. Taken for any featured mod and any build, but never with
 //   `/scfahandoff`, `/nativenet`, `/rejoin` or `/connectserver`.
 //
