@@ -140,6 +140,8 @@ namespace moho
       return "every PC is fast enough";
     case ECarryReason::TooLittleUpload:
       return "the fast PCs' upload can't carry the others";
+    case ECarryReason::TooFewCanSimulate:
+      return "too few PCs have the simulating program";
     }
     return "";
   }

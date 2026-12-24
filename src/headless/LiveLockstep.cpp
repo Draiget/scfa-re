@@ -175,6 +175,9 @@ namespace scfa::headless
     {
       std::vector<std::unique_ptr<remote::CCarriedSeat>> seats;
       std::unique_ptr<remote::COwnSeat> ownSeat; // --live-own-seat: this player's own game window
+      std::size_t carried = 0; // the match's carried players among `seats`; the rest simulate and may become carried
+      std::chrono::steady_clock::time_point since = std::chrono::steady_clock::now();
+      bool waitSaid = false;
       std::unique_ptr<server::CServerNet> net;
       std::unique_ptr<server::CServerViews> views;
       std::size_t expected = 0;                                // the players the match gives this player
@@ -1040,6 +1043,7 @@ namespace scfa::headless
     std::vector<const SCarried*> served;
     for (const SCarried& carried : live.carried) {
       served.push_back(&carried);
+      hosting->carried += carried.army >= 0 ? 1u : 0u;
     }
     for (const SStandby& standby : live.standby) {
       served.push_back(&standby.player);
@@ -1149,7 +1153,7 @@ namespace scfa::headless
     hosting->views->Install();
     std::println(
       "LIVE: hosting {} carried player(s) at {}, {} of them this player's from the start{}",
-      hosting->seats.size(),
+      hosting->carried,
       hosting->net->Local().Text(),
       hosting->expected,
       hosting->ownSeat ? ", and this player's own game" : ""
@@ -1552,10 +1556,14 @@ namespace scfa::headless
       EjectSilentPlayers(live, now);
     }
     EjectStuckSeats(live);
-    if (live.hosting && live.hosting->ownSeat && live.hosting->ownSeat->Left() && !live.done) {
-      std::println("LIVE: this player's own game left: leaving the game at beat {}", live.shownBeat);
-      std::fflush(stdout);
-      live.done = true;
+    if (live.hosting && live.hosting->ownSeat && !live.done) {
+      if (live.hosting->ownSeat->Left()) {
+        std::println("LIVE: this player's own game left: leaving the game at beat {}", live.shownBeat);
+        std::fflush(stdout);
+        live.done = true;
+      }
+      // A window that only went quiet (minimised, hung, its link cut) leaves this program in the game: it is this
+      // PC's part of the simulation, and it ends with the game's process (platform::process::Child).
     }
     if (live.hosting) {
       // The carried players' speed limits go into this player's own speed report, so the lockstep game paces to them.
@@ -1745,6 +1753,42 @@ namespace scfa::headless
     }
   }
 
+  bool LIVE_PlayersLoaded()
+  {
+    if (!sLive || !sLive->hosting || sLive->options.waitPlayersSeconds <= 0.0) {
+      return true;
+    }
+    SLive& live = *sLive;
+    SHosting& hosting = *live.hosting;
+    const double waited = SecondsSince(hosting.since);
+    std::string missing;
+    for (const server::CServerNet::SSeatState& seat : hosting.net->Seats()) {
+      bool mine = hosting.ownSeat && seat.uid == live.options.uid;
+      for (const SCarried& carried : live.carried) {
+        mine = mine || (carried.uid == seat.uid && carried.hostClient == live.clientIndex);
+      }
+      if (mine && !seat.loaded) {
+        missing += (missing.empty() ? "" : ", ") + std::to_string(seat.uid);
+      }
+    }
+    if (missing.empty()) {
+      std::println("LIVE: this player's players have loaded after {:.1f} s: ready for the first beat", waited);
+      std::fflush(stdout);
+      return true;
+    }
+    if (waited >= live.options.waitPlayersSeconds) {
+      std::println("LIVE: ready for the first beat without player(s) {}: waited {:.0f} s for them", missing, waited);
+      std::fflush(stdout);
+      return true;
+    }
+    if (!hosting.waitSaid) {
+      hosting.waitSaid = true;
+      std::println("LIVE: the first beat waits for player(s) {} to load", missing);
+      std::fflush(stdout);
+    }
+    return false;
+  }
+
   bool LIVE_Done() noexcept
   {
     return sLive && sLive->done;
@@ -1814,8 +1858,9 @@ namespace scfa::headless
       hosting.net->Stop(); // its counters are the network thread's
       hosting.views->Uninstall();
       std::println(
-        "LIVE: hosted {} carried player(s): {:.1f} MB sent, {} view lanes failed",
-        hosting.seats.size(),
+        "LIVE: hosted {} carried player(s){}: {:.1f} MB sent, {} view lanes failed",
+        hosting.carried,
+        hosting.ownSeat ? " and this player's own game" : "",
         static_cast<double>(hosting.net->BytesSent()) / 1048576.0,
         hosting.views->Failures()
       );
@@ -1902,6 +1947,11 @@ namespace scfa::headless
     const moho::SSyncData&
   )
   {}
+
+  bool LIVE_PlayersLoaded()
+  {
+    return true;
+  }
 
   bool LIVE_Done() noexcept
   {

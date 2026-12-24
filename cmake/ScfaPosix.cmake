@@ -301,6 +301,7 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
     "${PROJECT_SOURCE_DIR}/tests/online/LauncherHandoffTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/DiscordPresenceTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/HostedGameTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/SimulatingProgramTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/HostReachTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/UpdateRulesTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/MapGeneratorTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/MapGenerator.cpp"
@@ -439,6 +440,10 @@ if(SCFA_HEADLESS_LIVE)
   target_link_libraries(scfa_netlink_tests PRIVATE scfa_netlink scfa_codegen gtest)
   add_test(NAME netlink COMMAND scfa_netlink_tests)
   target_compile_definitions(headless PRIVATE SCFA_HEADLESS_LIVE=1)
+  # The game looks for the simulating program beside itself under this name (moho/app/SimulateStart.cpp).
+  add_custom_command(TARGET headless POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E copy "$<TARGET_FILE:headless>" "$<TARGET_FILE_DIR:headless>/headless_live"
+    VERBATIM)
 endif()
 
 # --- server (plan WP1.1) --------------------------------------------------------------------

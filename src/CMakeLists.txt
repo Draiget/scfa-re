@@ -471,8 +471,8 @@ endif()
 # headless_live_x64.exe / headless_live.exe: headless with the players' network (`--seats-listen`) and the live
 # lockstep player (`--live-match`, headless/LiveLockstep.cpp), as the Linux headless has them with
 # SCFA_HEADLESS_LIVE. It is the program a player's PC runs beside the game to simulate and to serve carried players.
-# It uses the game's links (src/netlink), so it is a program of its own and headless keeps its import check. Built
-# when asked for by name.
+# It uses the game's links (src/netlink), so it is a program of its own and headless keeps its import check. Built by
+# default on x64 (build.ps1 copies it beside the game, which looks for it there); on x86 when asked for by name.
 if(SCFA_SERVER_MODE)
   add_executable(headless_live EXCLUDE_FROM_ALL ${SCFA_HEADLESS_SOURCES}
     headless/ReplayTargetAudit.cpp
@@ -485,8 +485,9 @@ if(SCFA_SERVER_MODE)
   target_link_libraries(headless_live PRIVATE scfa_sim scfa_netchannel scfa_monocypher scfa_netlink)
   target_sources(headless_live PRIVATE "${_scfa_embed_dir}/EmbeddedFiles.rc")
   target_compile_definitions(headless_live PRIVATE SCFA_SERVER_MODE=1 SCFA_HEADLESS_NET=1 SCFA_HEADLESS_LIVE=1)
+  scfa_check_start_order(headless_live)
   if(SCFA_TARGET_ARCH STREQUAL "x64")
-    set_target_properties(headless_live PROPERTIES OUTPUT_NAME headless_live_x64)
+    set_target_properties(headless_live PROPERTIES OUTPUT_NAME headless_live_x64 EXCLUDE_FROM_ALL OFF)
   endif()
 endif()
 

@@ -45,6 +45,7 @@ namespace moho
     TooFewPlayers,      // fewer than `minSimulating` + 1 players
     EveryoneFastEnough, // nobody would slow the game down
     TooLittleUpload,    // the simulating players' upload can't carry everyone who would be carried
+    TooFewCanSimulate,  // a PC that would have to simulate has no simulating program
   };
 
   /** One carried player and the simulating player whose game sends its orders and builds its view. */

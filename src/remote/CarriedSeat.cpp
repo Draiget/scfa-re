@@ -75,6 +75,10 @@ namespace scfa::remote
     if (type >= CCarriedSeat::kOpCount || !SeatMaySend(static_cast<moho::ECmdStreamOp>(type)) || Left()) {
       return false;
     }
+    // A program that took its seat mid-game gives no orders before its game plays live (issue #725).
+    if (mManager.RejoinCatchingUp()) {
+      return false;
+    }
     mManager.ProcessClients(message);
     if (beat != nullptr && mManager.mLocalClient != nullptr) {
       *beat = static_cast<std::int32_t>(mManager.mLocalClient->mQueuedBeat);

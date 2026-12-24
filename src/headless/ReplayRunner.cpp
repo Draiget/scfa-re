@@ -1257,6 +1257,7 @@ namespace scfa::headless
     const double timeLimit = 60.0 * options.timeoutMinutes;
     double lastReport = 0.0;
     bool ready = false;
+    bool saysReady = false; // the first beat is applied; this client has yet to say that it is ready
     const HANDLE syncAvailable = driver->GetSyncDataAvailableEvent();
     const double pacePeriod = options.paceMs / 1000.0;
     double nextPacedBeat = 0.0; // seconds of play: when the next beat may leave the queue
@@ -1292,6 +1293,13 @@ namespace scfa::headless
       if (liveLockstep) {
         LIVE_OnFrame(*driver);
         moho::SESSIONSAVE_MainFrame(*driver); // issue #575
+      }
+      // A live player that serves players says so only once they have loaded (`--live-wait-players`).
+      if (saysReady && (!liveLockstep || LIVE_PlayersLoaded())) {
+        saysReady = false;
+        if (moho::CClientManagerImpl* const manager = driver->GetClientManager(); manager != nullptr) {
+          manager->Cleanup();
+        }
       }
       driver->Dispatch();
       // `--pace`: the issue thread tops up only past the last beat taken from the queue, so holding
@@ -1502,9 +1510,7 @@ namespace scfa::headless
           // `WLD_DoInitializing`: the first beat is applied, then this client declares itself
           // ready.
           result.started = true;
-          if (moho::CClientManagerImpl* const manager = driver->GetClientManager(); manager != nullptr) {
-            manager->Cleanup();
-          }
+          saysReady = true;
         }
 
         // The sim's thread keeps running beats after the game-over packet. Packets it queued

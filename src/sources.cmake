@@ -1118,6 +1118,7 @@ set(SCFA_ENGINE_SOURCES
   moho/net/CHostManager.cpp
   moho/net/MatchLobby.cpp
   moho/net/CarryChoice.cpp
+  moho/net/CarryPlan.cpp
   moho/net/StateVote.cpp
   moho/net/LaunchInfoBuilder.cpp
   moho/net/CDiscoveryServiceTypeInfo.cpp
@@ -1238,6 +1239,7 @@ set(SCFA_ENGINE_SOURCES
   moho/app/SteamStatus.cpp
   moho/app/OutsideLaunch.cpp
   moho/app/ServerRoomUi.cpp
+  moho/app/SimulateStart.cpp
   moho/app/UserWorkerPool.cpp
   moho/app/CWaitHandleSet.cpp
   moho/app/IWinApp.cpp
