@@ -348,6 +348,36 @@ TEST(
   EXPECT_EQ(loader.Policy(), SCHED_BATCH);
 }
 
+// A first waiting thread that the system refuses the lift must not take it from the second one, which may have it.
+TEST(
+  ThreadWork,
+  AWaitingThreadLiftsWhatTheFirstOneCouldNot
+)
+{
+  if (!CanRefusePolicies()) {
+    GTEST_SKIP() << "an emulated processor: the system can't be made to refuse";
+  }
+  const SleepingLoader loader;
+  std::latch waits(1);
+  std::latch leave(1);
+  std::thread refused([&] {
+    (void)RefusePolicies();
+    const platform::LoaderLift lift(loader.Id());
+    waits.count_down();
+    leave.wait();
+  });
+  waits.wait();
+  EXPECT_EQ(loader.Policy(), SCHED_BATCH) << "the refusal was not planted";
+  {
+    const platform::LoaderLift lift(loader.Id());
+    EXPECT_EQ(loader.Policy(), SCHED_OTHER);
+    leave.count_down();
+    refused.join();
+    EXPECT_EQ(loader.Policy(), SCHED_OTHER);
+  }
+  EXPECT_EQ(loader.Policy(), SCHED_BATCH);
+}
+
 // A refusal must show in a player's log, but not once for each thread that packets arrive on.
 TEST(
   ThreadWork,

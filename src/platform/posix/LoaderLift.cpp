@@ -87,7 +87,8 @@ platform::LoaderLift::LoaderLift(
 #if SCFA_PLATFORM_MACOS // quality-of-service overrides
   mLift = ::pthread_override_qos_class_start_np(mLoader->thread, ::qos_class_self(), 0);
 #else
-  if (mLoader->waiting++ == 0 && ::sched_getscheduler(mLoader->thread) == SCHED_BATCH) {
+  ++mLoader->waiting;
+  if (::sched_getscheduler(mLoader->thread) == SCHED_BATCH) { // the first to wait, or a lift refused to those before
     mLoader->batch = SetPolicy(mLoader->thread, SCHED_OTHER);
   }
 #endif
