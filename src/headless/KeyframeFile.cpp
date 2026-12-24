@@ -20,15 +20,17 @@ namespace scfa::headless
 
   CKeyframeFile::CKeyframeFile(
     const std::filesystem::path& path,
-    const SKeyframeLimits& limits
+    const SKeyframeLimits& limits,
+    const int threads
   )
-    : CKeyframeFile(path, limits, Context(ZSTD_createCCtx()))
+    : CKeyframeFile(path, limits, Context(ZSTD_createCCtx()), threads)
   {}
 
   CKeyframeFile::CKeyframeFile(
     const std::filesystem::path& path,
     const SKeyframeLimits& limits,
-    Context context
+    Context context,
+    const int threads
   )
     : mPart(path)
     , mLimits(limits)
@@ -42,7 +44,8 @@ namespace scfa::headless
     }
     if (
       ZSTD_isError(ZSTD_CCtx_setParameter(mContext.get(), ZSTD_c_compressionLevel, moho::kSimKeyframeZstdLevel)) ||
-      ZSTD_isError(ZSTD_CCtx_setParameter(mContext.get(), ZSTD_c_checksumFlag, 1))
+      ZSTD_isError(ZSTD_CCtx_setParameter(mContext.get(), ZSTD_c_checksumFlag, 1)) ||
+      ZSTD_isError(ZSTD_CCtx_setParameter(mContext.get(), ZSTD_c_nbWorkers, threads))
     ) {
       Fail("zstd refuses its settings");
       return;

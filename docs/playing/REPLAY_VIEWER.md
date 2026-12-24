@@ -63,6 +63,8 @@ A hidden copy of the game's exe (no window, below normal priority) writes a repl
 
 While the hidden process hasn't reached a time yet, there is no keyframe to load there, and a forward click plays through. New lines appear on the bar as keyframes get written.
 
+The hidden process has to be faster than the viewer to stay ahead. At normal speed it is, by far. At +10 the viewer plays 100 ticks a second, and other programs that keep the processors busy, or a very large battle, can make the hidden process slower than that, as it runs below normal priority. The viewer then overtakes it. It saves no keyframes of its own even so, as each save would stop its sim for half a second: the hidden process goes on behind it, and a move back to a time it hasn't reached yet loads its last keyframe and plays from there.
+
 Android has no hidden process: the viewer saves every keyframe itself, and the game stands still while it does, about half a second on a phone late in a game. So that this takes at most 5% of the time at any speed, the next keyframe also waits twenty times as long as the last save took, in real time. At +10 they come about every 1,000 ticks instead of every 300, never more than 3,000 apart, so a move back can take longer there.
 
 ## Key moments and the wave

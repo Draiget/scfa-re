@@ -17,7 +17,9 @@ file(GLOB _zstd_sources CONFIGURE_DEPENDS
   "${_scfa_pattern}/lib/decompress/*.c")
 add_library(scfa_zstd STATIC ${_zstd_sources})
 target_include_directories(scfa_zstd SYSTEM PUBLIC "${SCFA_ZSTD_DIR}/lib")
-target_compile_definitions(scfa_zstd PRIVATE ZSTD_DISABLE_ASM=1 ZSTD_LEGACY_SUPPORT=0)
+# ZSTD_MULTITHREAD: a caller can have threads of zstd's own pack beside it (ZSTD_c_nbWorkers, as
+# headless/KeyframeFile.cpp). Whoever doesn't ask gets what it got before, on its own thread.
+target_compile_definitions(scfa_zstd PRIVATE ZSTD_DISABLE_ASM=1 ZSTD_LEGACY_SUPPORT=0 ZSTD_MULTITHREAD=1)
 if(SCFA_PLATFORM_POSIX)
   target_compile_options(scfa_zstd PRIVATE -w)
 else()

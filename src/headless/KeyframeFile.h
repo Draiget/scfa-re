@@ -44,9 +44,13 @@ namespace scfa::headless
     };
     using Context = std::unique_ptr<ZSTD_CCtx_s, SContextFreer>;
 
-    explicit CKeyframeFile(const std::filesystem::path& path, const SKeyframeLimits& limits = {});
+    /**
+     * With `threads` of zstd's own to pack it, `Write` only copies the bytes and waits once these are some 30 MB
+     * behind. A failure or a limit then shows in a later `Write`, or in `Commit`.
+     */
+    explicit CKeyframeFile(const std::filesystem::path& path, const SKeyframeLimits& limits = {}, int threads = 0);
     /** With an empty `context`, which is what zstd gives without memory for one, it fails and writes nothing. */
-    CKeyframeFile(const std::filesystem::path& path, const SKeyframeLimits& limits, Context context);
+    CKeyframeFile(const std::filesystem::path& path, const SKeyframeLimits& limits, Context context, int threads = 0);
     CKeyframeFile(const CKeyframeFile&) = delete;
     CKeyframeFile& operator=(const CKeyframeFile&) = delete;
     ~CKeyframeFile() override;

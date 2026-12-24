@@ -17,6 +17,7 @@
 #include <string>
 #include <string_view>
 #include <typeinfo>
+#include <vector>
 #include <gtest/gtest.h>
 #include <gtest/gtest-spi.h>
 
@@ -286,6 +287,27 @@ namespace
       return true;
     }
     std::string mBytes;
+  };
+
+  /** A type that is only a name, for the number an archive gives it. */
+  class NamedTypeInfo final : public scfa::RType
+  {
+  public:
+    explicit NamedTypeInfo(
+      std::string name
+    )
+      : mName(std::move(name))
+    {}
+
+    [[nodiscard]] const char* GetName() const override
+    {
+      return mName.c_str();
+    }
+
+    void Init() override {}
+
+  private:
+    std::string mName;
   };
 
   enum class WriterKind
@@ -611,6 +633,31 @@ namespace
     const std::string once =
       Bytes().Token('{').I32(-1).Str(kPointTypeName).I32(kPointVersion).Point(1, 2.0f, "p").Token('}').str();
     EXPECT_EQ(bytes, once + once);
+  }
+
+  // The archive keeps the numbers of the types it met last in fewer places than there are types here: each keeps its
+  // own number, whichever came before it.
+  TEST_F(
+    ScfaBinaryArchive,
+    EveryTypeKeepsItsNumber
+  )
+  {
+    std::vector<std::unique_ptr<NamedTypeInfo>> types;
+    Bytes expected;
+    for (int number = 0; number < 300; ++number) {
+      types.push_back(std::make_unique<NamedTypeInfo>("type" + std::to_string(number)));
+      expected.I32(-1).Str(types.back()->GetName()).I32(0);
+      expected.I32(number).I32(number / 2);
+    }
+    const auto body = [&](scfa::WriteArchive& archive) {
+      for (std::size_t number = 0; number < types.size(); ++number) {
+        archive.WriteRefCounts(types[number].get());
+        archive.WriteRefCounts(types[number].get());
+        archive.WriteRefCounts(types[number / 2].get());
+      }
+    };
+    EXPECT_EQ(Write(body), expected.str());
+    EXPECT_EQ(Write(body, WriterKind::FastSink), expected.str());
   }
 
   TEST_F(

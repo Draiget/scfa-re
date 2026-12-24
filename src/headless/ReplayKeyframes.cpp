@@ -120,7 +120,8 @@ namespace scfa::headless
         const SKeyframeLimits& limits
       )
       {
-        mPacked = std::make_unique<CKeyframeFile>(mPath, limits);
+        // The viewer waits for these: the sim's thread leaves the packing to one of zstd's, which is faster than it.
+        mPacked = std::make_unique<CKeyframeFile>(mPath, limits, mOwner.IsPreparing() ? 1 : 0);
         if (mSim != nullptr && mPacked->Error().empty()) {
           moho::SSimKeyframeHeader header{};
           moho::SIM_CaptureKeyframeHeader(*mSim, header);

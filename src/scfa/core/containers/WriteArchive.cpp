@@ -824,16 +824,25 @@ void WriteArchive::WriteRefCounts(
   const RType* const type
 )
 {
+  const std::uint64_t place = (reinterpret_cast<std::uintptr_t>(type) * 0x9E3779B97F4A7C15ull) >> 58u;
+  RecentType& recent = mRecentTypes[static_cast<std::size_t>(place)];
+  if (type != nullptr && recent.type == type) { // no type at all stops below, as before
+    WriteInt(recent.number);
+    return;
+  }
+
   const fa::map<const RType*, int>::iterator it = mRefCounts.find(type);
   if (it == mRefCounts.end()) {
     WriteInt(-1);
     fa::string typeName(type->GetName());
     WriteString(&typeName);
     WriteInt(type->version_);
-    (void)mRefCounts.insert({type, static_cast<int>(mRefCounts.size())});
+    recent = {type, static_cast<int>(mRefCounts.size())};
+    (void)mRefCounts.insert({type, recent.number});
     return;
   }
 
+  recent = {type, it->second};
   WriteInt(it->second);
 }
 
@@ -931,6 +940,7 @@ void WriteArchive::EndSection(
   }
 
   mRefCounts.clear();
+  mRecentTypes.fill({});
   mObjRefs.clear();
 }
 
