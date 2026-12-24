@@ -35,7 +35,7 @@ namespace moho::water
     // intersection of the level with the ground and not the outline of the water map's blocks.
     // y 1 = the colour pass of such a body is being drawn (the detailed water leaves its soft waterline out then).
     constexpr const char* kDeclarations =
-      R"HLSL(// ---- FAF banks of water bodies (WaterBankPatch.cpp, docs/WATER_SIMULATION.md): the cut-out of a body is the depth test alone ----
+      R"HLSL(// ---- FAF banks of water bodies (WaterBankPatch.cpp, docs/graphics/WATER_SIMULATION.md): the cut-out of a body is the depth test alone ----
 float4 waterBankParams;
 
 )HLSL";

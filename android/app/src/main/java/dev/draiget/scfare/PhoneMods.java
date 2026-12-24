@@ -3,7 +3,7 @@ package dev.draiget.scfare;
 import java.io.File;
 
 /**
- * The mods on the phone, as a computer's share finds and leaves them (docs/PHONE_SHARE.md): the player's own, and in
+ * The mods on the phone, as a computer's share finds and leaves them (docs/playing/PHONE_SHARE.md): the player's own, and in
  * shared-mods/ a transfer's that wait for the launcher's next start (src/moho/app/SharedMods.h). Only files, so its
  * tests need no phone.
  */

@@ -171,6 +171,7 @@ TEST(
   EXPECT_STREQ(moho::PeerFeatureName(EPeerFeature::SimFixRecord), "SimFixRecord");
   EXPECT_STREQ(moho::PeerFeatureName(EPeerFeature::QueueOverReclaim), "QueueOverReclaim");
   EXPECT_STREQ(moho::PeerFeatureName(EPeerFeature::Takeover), "Takeover");
+  EXPECT_STREQ(moho::PeerFeatureName(EPeerFeature::CarriedPlayers), "CarriedPlayers");
   // Every build announces instant assist, so a lobby can tell whose games can play with the option on.
   EXPECT_NE(moho::PeerBuildMask() & moho::PeerFeatureBit(EPeerFeature::InstantAssist), 0u);
   // And that it records a game's sim fixes: a lobby game records them only when every player's build announces it.
@@ -178,7 +179,7 @@ TEST(
   // And Queue Over Reclaim: its placement works only in a game whose every player's build announces it.
   EXPECT_NE(moho::PeerBuildMask() & moho::PeerFeatureBit(EPeerFeature::QueueOverReclaim), 0u);
   std::set<std::string> names;
-  for (unsigned bit = 0; bit <= static_cast<unsigned>(EPeerFeature::Takeover); ++bit) {
+  for (unsigned bit = 0; bit <= static_cast<unsigned>(EPeerFeature::CarriedPlayers); ++bit) {
     const char* const name = moho::PeerFeatureName(static_cast<EPeerFeature>(bit));
     ASSERT_NE(name, nullptr) << bit;
     EXPECT_TRUE(names.insert(name).second) << name;

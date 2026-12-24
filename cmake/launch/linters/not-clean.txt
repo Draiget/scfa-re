@@ -50,7 +50,7 @@ ruff .github/scripts/faf_game_version.py
 ruff .github/scripts/platform_macros.py
 ruff .github/scripts/shared_fields.py
 ruff android/map_java.py
-ruff docs/launcherlink/sync_doc.py
+ruff docs/network/launcherlink/sync_doc.py
 ruff scripts/effects/dds_format_census.py
 ruff scripts/effects/fx_compat_check.py
 ruff scripts/effects/make_bonetex_meshfx.py

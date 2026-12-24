@@ -189,6 +189,100 @@ TEST(
   EXPECT_TRUE(Read("near").contains("is not refused with `Is it --dry-run?`"));
 }
 
+// `with <pull requests>` is read in one place for every command. One that cannot take it has to say what to type, else
+// the reader hands the words on and the command makes something else of them.
+namespace
+{
+  std::set<std::string> CommandsWithoutAnAnswer(
+    const std::string& table
+  )
+  {
+    std::string takes;
+    std::smatch found;
+    if (std::regex_search(table, found, std::regex(R"(\nset\(SCFA_TAKE_WITH ([a-z ]+)\))"))) {
+      takes = " " + found[1].str() + " ";
+    }
+    std::set<std::string> without;
+    for (const auto& entry : std::filesystem::directory_iterator(rules::kSource / "cmake/launch/commands")) {
+      const std::string command = entry.path().stem().string();
+      if (
+        entry.path().extension() == ".cmake" &&
+        takes.contains(" " + command + " ") == table.contains("\nset(SCFA_WITHOUT_" + command + " ")
+      ) {
+        without.insert(command);
+      }
+    }
+    return without;
+  }
+} // namespace
+
+namespace
+{
+  // Behind `with 947` a hint is typed with it again, so one that names a command without it would be refused.
+  std::set<std::string> HintsThatWouldBeRefused(
+    const rules::Texts& texts
+  )
+  {
+    std::set<std::string> hints;
+    const std::regex hint(R"(\$\{SCFA_COMMAND\} ([a-z]+))");
+    const std::string& table = texts.at("cmake/settings/flags.cmake");
+    for (const auto& [file, text] : texts) {
+      const std::string command = std::filesystem::path(file).stem().string();
+      const bool itself = file.starts_with("cmake/launch/commands/") && table.contains("SCFA_WITHOUT_" + command + " ");
+      // The linter names `format` for the files of a pull request. That it refuses says who formats them.
+      if (!file.starts_with("cmake/") || itself || file == "cmake/launch/lint.cmake") {
+        continue;
+      }
+      for (std::sregex_iterator at(text.begin(), text.end(), hint), end; at != end; ++at) {
+        if (table.contains("\nset(SCFA_WITHOUT_" + (*at)[1].str() + " ")) {
+          hints.insert(file + ": " + at->str());
+        }
+      }
+    }
+    return hints;
+  }
+} // namespace
+
+TEST(
+  LineRules,
+  AHintNamesNoCommandThatRefusesPullRequests
+)
+{
+  EXPECT_EQ(HintsThatWouldBeRefused(rules::Checkout()), std::set<std::string>{})
+    << "Write ${SCFA_COMMAND_ALONE} there: it has no `with <pull requests>`.";
+}
+
+TEST(
+  LineRules,
+  AHintNamesNoCommandThatRefusesPullRequests_FindsOne
+)
+{
+  rules::Texts texts = rules::Checkout();
+  texts.at("cmake/launch/steps.cmake") += "\nmessage(\"Next: ${SCFA_COMMAND} path\")\n";
+  EXPECT_EQ(HintsThatWouldBeRefused(texts), std::set<std::string>{"cmake/launch/steps.cmake: ${SCFA_COMMAND} path"});
+}
+
+TEST(
+  LineRules,
+  EachCommandTakesPullRequestsOrSaysWhyNot
+)
+{
+  EXPECT_EQ(CommandsWithoutAnAnswer(rules::Checkout().at("cmake/settings/flags.cmake")), std::set<std::string>{})
+    << "Each of these stands in SCFA_TAKE_WITH of cmake/settings/flags.cmake or has a sentence there, not both.";
+}
+
+TEST(
+  LineRules,
+  EachCommandTakesPullRequestsOrSaysWhyNot_FindsAForgottenOneAndOneWithBoth
+)
+{
+  const std::string table = rules::Checkout().at("cmake/settings/flags.cmake");
+  EXPECT_EQ(
+    CommandsWithoutAnAnswer(std::regex_replace(table, std::regex(" perf test"), " test")), std::set<std::string>{"perf"}
+  );
+  EXPECT_EQ(CommandsWithoutAnAnswer(table + "\nset(SCFA_WITHOUT_play \"\")\n"), std::set<std::string>{"play"});
+}
+
 // The reader keeps the flags in the order in which they stand, so a command could make something of that.
 TEST(
   LineRules,

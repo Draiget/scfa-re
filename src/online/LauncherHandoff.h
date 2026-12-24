@@ -8,7 +8,7 @@
 // host one, or search in a matchmaker queue. The launcher signs out of FAF's lobby (it keeps one connection per
 // account), the game signs in with the token and does everything itself, the lobby and every peer link included, and
 // tells the launcher how far it got; at the end it says so and quits, and the launcher signs in again.
-// docs/LAUNCHER_HANDOFF.md is the protocol.
+// docs/network/LAUNCHER_HANDOFF.md is the protocol.
 //
 // One JSON object per line, both ways:
 //   game -> launcher  {"hello": 1, "nonce": "<nonce>", "version": "<the build's version>"}

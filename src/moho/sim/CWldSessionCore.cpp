@@ -1634,9 +1634,9 @@ namespace moho
         *static_cast<const SParticleBuffer*>(beat.mParticleBuffer.get()), beat.mCurTick
       );
       sWorldParticles.AddParticlesOverFrames(std::static_pointer_cast<const SParticleBuffer>(beat.mParticleBuffer));
-      // Dynamic Lights (docs/DYNAMIC_LIGHTS.md), render only: the irradiance field's own feed of the same beat. While
-      // it is on, the screen-space effect lights above neither collect nor draw (DynamicLights::IsActive), so the two
-      // never run together.
+      // Dynamic Lights (docs/graphics/DYNAMIC_LIGHTS.md), render only: the irradiance field's own feed of the same
+      // beat. While it is on, the screen-space effect lights above neither collect nor draw (DynamicLights::IsActive),
+      // so the two never run together.
       lights::FeedParticleBuffer(*static_cast<const SParticleBuffer*>(beat.mParticleBuffer.get()), beat.mCurTick);
     }
 
@@ -1659,7 +1659,7 @@ namespace moho
 
     if (worldCamera != nullptr) {
       terrainRes->UpdateWaveSystem(worldCamera->CameraGetView(), worldCamera->CameraGetTargetZoom(), mGameTick);
-      // Added in our engine implementation (docs/projects/RIVERS.md): the curtains of the waterfalls in view, added
+      // Added in our engine implementation (docs/modding/RIVERS.md): the curtains of the waterfalls in view, added
       // after the renderer cleared its beams for this beat; a beat in which the game did not advance (a pause)
       // keeps the last ones.
       water::falls::OnBeat(worldCamera->CameraGetView(), beat.mAdvanced, static_cast<std::int32_t>(beat.mCurTick));

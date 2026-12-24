@@ -15,7 +15,7 @@ namespace moho
 }
 
 // Added in our engine implementation: the screen-space ambient occlusion kernel (GTAO) that AmbientOcclusionRenderer
-// runs in the frame slot of ren_Ao (docs/AMBIENT_OCCLUSION.md). The world view's colour is darkened where the
+// runs in the frame slot of ren_Ao (docs/graphics/AMBIENT_OCCLUSION.md). The world view's colour is darkened where the
 // geometry closes in; the pass itself is scfa::gal::AmbientOcclusionPass. Render only; nothing here touches the
 // simulation.
 namespace moho

@@ -1812,9 +1812,10 @@ void moho::WRenViewport::RenderWorldView(
     RenderSkyDome();
   }
 
-  // Modern lighting: this frame's strengths, and whether the HDR pass applies the curve (docs/MODERN_LIGHTING.md).
+  // Modern lighting: this frame's strengths, and whether the HDR pass applies the curve
+  // (docs/graphics/MODERN_LIGHTING.md).
   moho::lighting::BindModernLightingFrame();
-  // Dynamic lights on the ground: their strength and the white their room ends at (docs/DYNAMIC_LIGHTS.md).
+  // Dynamic lights on the ground: their strength and the white their room ends at (docs/graphics/DYNAMIC_LIGHTS.md).
   moho::lights::BindGround(moho::HdrRenderer::Get().InView() && moho::ren_HdrCurve != 0);
 
   moho::TerrainCommon* const terrain = worldView->mTerrain.get();
@@ -1852,10 +1853,10 @@ void moho::WRenViewport::RenderWorldView(
     }
 
     // The sun's shadow camera for the light field: the shaders rebuild a pixel's world position from its shadow
-    // coordinates (docs/LIGHTING_V2.md).
+    // coordinates (docs/graphics/LIGHTING_V2.md).
     moho::lights::SetSunShadowCamera(mShadowRenderer.mCamera.inverseViewProjection, mShadowRenderer.mShadowCameraValid);
 
-    // Dynamic lights: evaluate the pool for this frame before anything is lit (docs/DYNAMIC_LIGHTS.md).
+    // Dynamic lights: evaluate the pool for this frame before anything is lit (docs/graphics/DYNAMIC_LIGHTS.md).
     {
       const scfa::gal::RenderProfileScope profileLights("LightsFrame"); // render profile: the lights of the frame
       moho::lights::BeginFrame(moho::REN_GetGameTick(), moho::REN_GetSimDeltaSeconds());
@@ -1956,7 +1957,7 @@ void moho::WRenViewport::RenderWorldView(
       ); // render profile: the hulls and bodies of the batch
       moho::water::FeedWaterFromMeshes(*meshRenderer);
     }
-    // Waterfalls and rapids of the rivers (docs/projects/RIVERS.md): particles and foam sources by the game clock,
+    // Waterfalls and rapids of the rivers (docs/modding/RIVERS.md): particles and foam sources by the game clock,
     // before the simulation steps and takes the foam; the curtains are the beat's (CWldSession::ApplyBeatEffects).
     if (!RenderAdditionsDisabled()) {
       const scfa::gal::RenderProfileScope profileWaterfalls(
@@ -2911,12 +2912,12 @@ void moho::WRenViewport::RenderWater(
   // mSecondaryTargetLocks[head].
   const std::int32_t head = mHead;
   // FAF: with a Water Quality level that resizes the reflection target the sea samples that target instead
-  // (docs/WATER_SIMULATION.md).
+  // (docs/graphics/WATER_SIMULATION.md).
   const moho::water::ReflectionTarget scaledReflection = moho::water::AcquireReflectionTarget(
     head, device->GetHeadWidth(static_cast<unsigned int>(head)), device->GetHeadHeight(static_cast<unsigned int>(head))
   );
   // FAF: the scene depth, the parameters and the sun shadow map for what the water shows of the scene around it
-  // (docs/WATER_REFLECTIONS.md). They are bound once for every level the water pass then draws.
+  // (docs/graphics/WATER_REFLECTIONS.md). They are bound once for every level the water pass then draws.
   moho::water::BindWaterReflections(
     device->GetGalDevice(),
     *mCam,
@@ -2944,7 +2945,7 @@ void moho::WRenViewport::RenderReflections()
   moho::CD3DDevice* const targetDevice = moho::D3D_GetDevice();
   const std::size_t reflectionIndex = static_cast<std::size_t>(mHead);
   // FAF: the Water Quality level may give the reflection pass a target of its own, smaller or larger than the screen
-  // (docs/WATER_SIMULATION.md).
+  // (docs/graphics/WATER_SIMULATION.md).
   const moho::water::ReflectionTarget scaledReflection = moho::water::AcquireReflectionTarget(
     mHead,
     targetDevice->GetHeadWidth(static_cast<unsigned int>(mHead)),

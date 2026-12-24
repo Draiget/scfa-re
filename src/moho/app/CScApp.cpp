@@ -85,6 +85,7 @@
 #include "remote/client/ServerConnect.h"
 #include "moho/app/ServerRoomUi.h"
 #endif
+#include "moho/app/SimulateStart.h"
 
 namespace scfa
 {
@@ -606,7 +607,7 @@ namespace
   }
 
   /**
-   * Part of InitializeSessionFromCommandLine, `/gpgnet <host:port>`: the legacy launch (docs/LEGACY_GPGNET.md).
+   * Part of InitializeSessionFromCommandLine, `/gpgnet <host:port>`: the legacy launch (docs/network/LEGACY_GPGNET.md).
    * Attaches the launcher link to the FAF client's ICE adapter and starts FAF's lobby screen for it. Every path ends
    * startup handling; the caller returns after it.
    */
@@ -694,6 +695,20 @@ namespace
     // Added in our engine implementation, server mode: `/oraclegolden <file>`, the visibility
     // oracle's golden test (remote/client/OracleGolden.h), for whatever session starts below.
     (void)scfa::remote::client::InstallOracleGoldenFromCommandLine();
+
+    // Added in our engine implementation (issue #720): `/simulate` makes this PC a simulating one of a game with
+    // carried players: its program starts here, and the game joins it from the frames that follow.
+    switch (moho::SIMULATE_StartFromCommandLine()) {
+    case moho::ESimulateStart::NotRequested:
+      break;
+    case moho::ESimulateStart::Started:
+      return;
+    case moho::ESimulateStart::Failed:
+      if (gShellApp != nullptr) {
+        gShellApp->ExitMainLoop();
+      }
+      return;
+    }
 
     // Added in our engine implementation, server mode: `/connectserver` takes over startup. Without it,
     // every path below runs as before. The server's lobby signals make the lobby, as launcher link's
@@ -1252,7 +1267,7 @@ namespace
    * Added in our engine implementation: lets `wld_FrameClock` apply in network sessions too, where
    * the clock also sets when this client issues beats to the other clients. Off by default: with a
    * retail client in the session the mean gave no reliable gain and more frames with no beat ready
-   * (docs/SWITCHES.md).
+   * (docs/reference/SWITCHES.md).
    */
   int wld_FrameClockNetwork = 0;
 
@@ -1586,7 +1601,11 @@ void CScApp::Main()
   }
   moho::DISK_UpdateWatcher();
   moho::ONLINE_Frame(); // Added in our engine implementation (in-game launcher): nothing until its Lua is used
-  moho::STEAM_Frame();  // Added in our engine implementation (issue #560)
+  // Added in our engine implementation (issue #720): a game with carried players joins its simulating PC.
+  if (moho::SIMULATE_Frame() == moho::ESimulateStart::Failed && gShellApp != nullptr) {
+    gShellApp->ExitMainLoop();
+  }
+  moho::STEAM_Frame(); // Added in our engine implementation (issue #560)
 
   float smoothedFrameSeconds = fixedFrameSeconds > 0.0f ? fixedFrameSeconds : framerates.Median();
   if (realTimeClock) {
@@ -1659,7 +1678,12 @@ void CScApp::Main()
   }
 
   if (minimizedNow) {
-    if (activeSession != nullptr) {
+    if (scfa::remote::ServerSessionStarted()) {
+      // Added in our engine implementation: a game that draws from a server's views takes them in this loop, so a
+      // minimised one that waited for a window message took none: its server counted the player as gone after half
+      // a minute, and a simulating program left the game. It keeps running, with nothing drawn.
+      moho::WIN_SetWakeupTimer(10.0f);
+    } else if (activeSession != nullptr) {
       const float delayToNextBeatSeconds = activeSession->GetDelayToNextBeat();
       if (delayToNextBeatSeconds > 0.0f) {
         moho::WIN_SetWakeupTimer(delayToNextBeatSeconds * 1000.0f);
@@ -1728,6 +1752,7 @@ void CScApp::Destroy()
   moho::SCR_FlushUiScriptChunkCache(true); // Added in our engine implementation (res_UiScriptChunkCache)
   moho::WLD_Teardown();
   moho::ONLINE_Shutdown(); // Added in our engine implementation (in-game launcher), before launcher link goes
+  moho::SIMULATE_Stop();   // Added in our engine implementation (issue #720): this PC's simulating program ends too
   moho::LAUNCHLINK_Shutdown();
   moho::STEAM_Stop();                  // Added in our engine implementation (issue #560)
   moho::ui_texture_prefetch::OnExit(); // Added in our engine implementation (ui_TexturePrefetch)
@@ -2232,8 +2257,8 @@ bool CScApp::CreateDevice()
   scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
   if (const scfa::gal::DeviceContext* const createdContext = device->GetDeviceContext()) {
     ApplyWindowTitleDetails(title, *createdContext);
-    // The renderer features (docs/RENDERER_BACKENDS.md, "Render features"): the registry learns which API runs and
-    // hands every supported feature the level the player chose.
+    // The renderer features (docs/graphics/RENDERER_BACKENDS.md, "Render features"): the registry learns which API runs
+    // and hands every supported feature the level the player chose.
     moho::render::SetActiveApi(createdContext->mDeviceType);
     moho::render::ApplyStartupSettings();
   }

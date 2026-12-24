@@ -11,7 +11,7 @@
 
 // What a hull under way does to the water: the sources of the wave simulation it is made of. Pure functions on plain
 // numbers (no engine types), so that the headless lab (tools/watersimlab --wake) builds exactly what the game builds
-// and measures the wake (docs/WATER_SIMULATION.md).
+// and measures the wake (docs/graphics/WATER_SIMULATION.md).
 //
 // Two things are kept apart, as on a real ship:
 //  - the WAVES: the bow wave, the trough behind it and the two arms of the V (the Kelvin wake). They are heights; they

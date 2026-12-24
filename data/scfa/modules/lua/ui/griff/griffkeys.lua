@@ -1,4 +1,4 @@
--- FAF's key actions for the touch scheme Griff (docs/TOUCH_CONTROLS.md "Keys"), as a touch screen has no keyboard: the
+-- FAF's key actions for the touch scheme Griff (docs/playing/TOUCH_CONTROLS.md "Keys"), as a touch screen has no keyboard: the
 -- rail's button Keys (griffhud.lua) opens this panel of them in FAF's own popup, and a tap runs one as its key does. A
 -- rest on one, FAF's right press, puts it in the rail as a button of its own or takes it out, and the profile keeps
 -- those. Each shows FAF's own words for it, those of its key list (F1). The panel leaves out what FAF's panels have a

@@ -954,7 +954,7 @@ int moho::cfunc_LoadFont(
 
 /**
  * Added in our engine implementation (issue #304): `LoadFont(path)`. In the user Lua state only, never the sim's.
- * Docs for mod authors are in docs/MOD_FONTS.md.
+ * Docs for mod authors are in docs/modding/MOD_FONTS.md.
  */
 moho::CScrLuaInitForm* moho::func_LoadFont_LuaFuncDef()
 {
