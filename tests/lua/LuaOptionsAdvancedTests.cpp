@@ -1,5 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
-// Copyright (c) 2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Options > Video's layout (data/scfa/lua/options/optionslogic.lua, ScfaGroupAdvanced): the Graphics preset first,
 // then the screen rows under Screen and performance, then every other row under a named group (Detail, Lighting, Glow
 // and colour, Effects, Shadows, Water, Sky/grass/weather, Edges and sharpness, More), FAF's Fidelity presets row left
@@ -196,6 +196,22 @@ namespace
     EXPECT_EQ(
       Str("return Keys(video)"), "vsync fps_limit render_scale # shadow_quality # water_quality water_sim # new_effect "
     );
+  }
+
+  // Units Behind Terrain is an Effects row, after the craters, wherever the registry lists it.
+  TEST_F(
+    LuaOptionsAdvanced,
+    UnitsBehindTerrainSitsUnderEffects
+  )
+  {
+    Run(
+      "video = { items = {"
+      " Item('hidden_units', { renderFeature = true }), Item('vsync'), Item('fps_limit', { renderFeature = true }),"
+      " Item('hit_marks', { renderFeature = true }), Item('soft_particles', { renderFeature = true }) } }"
+      " ScfaGroupAdvanced(video)"
+    );
+    EXPECT_EQ(Str("return Keys(video)"), "vsync fps_limit # soft_particles hit_marks hidden_units ");
+    EXPECT_EQ(Str("return Header(video).title"), "Effects");
   }
 
   TEST_F(

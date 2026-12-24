@@ -1962,7 +1962,7 @@ moho::CUIWorldView::CUIWorldView(
   // The root frame's `mTargetHead` picks the viewport head.
   moho::ren_Viewport->AddWorldView(this, static_cast<moho::CMauiFrame*>(mRootFrame)->mTargetHead, mWorldViewDepth);
 
-  mNeedsFrameUpdate = true;
+  SetNeedsFrameUpdate(true);
 
   LuaPlus::LuaObject module =
     moho::SCR_Import(moho::g_UIManager->mLuaState, scfa::StrArg("/lua/ui/controls/worldview.lua"));

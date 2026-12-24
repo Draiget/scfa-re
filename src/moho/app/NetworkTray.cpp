@@ -613,7 +613,8 @@ namespace moho
 
     Tray& TheTray()
     {
-      static Tray tray; // its destructor removes the icon at exit
+      // Stopped before the end by `NETTRAY_Stop`, which NETLINK_Shutdown calls and which removes the icon.
+      static Tray tray;
       return tray;
     }
   } // namespace

@@ -63,7 +63,7 @@ namespace scfa::server
     remote::CViewIdMap noMap{-1};
     remote::CInboundIdTranslator translator;
     std::unique_ptr<moho::CDecoder> decoder;
-    remote::CServerClient* seat = nullptr;
+    remote::ISeat* seat = nullptr;
     std::int32_t army = -1;
     const ViewHolds* holds = nullptr;
     remote::net::ECommandAnswer answer = remote::net::ECommandAnswer::Dropped;
@@ -75,7 +75,7 @@ namespace scfa::server
 
   void CSeatIntake::AddSeat(
     const std::int32_t uid,
-    remote::CServerClient& seat
+    remote::ISeat& seat
   )
   {
     const std::scoped_lock lock(mLock);

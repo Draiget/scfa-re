@@ -32,6 +32,10 @@ CNetClient::CNetClient(
   , IMessageReceiver()
   , mConnection(connection)
 {
+  // Added in our engine implementation (issue #725): a seat kept for a carried player has no link yet.
+  if (mConnection == nullptr) {
+    return;
+  }
   auto* const dispatcher = static_cast<CMessageDispatcher*>(mConnection);
   dispatcher->PushReceiver(MSGTYPE_SimBase, MSGTYPE_SimEnd, this);
   dispatcher->PushReceiver(MSGTYPE_ClientBase, MSGTYPE_ClientEnd, this);

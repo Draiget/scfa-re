@@ -31,6 +31,7 @@ scfa_build_info(scfa_engine ${SCFA_TARGET_ARCH})
 add_executable(scfa_main WIN32)
 set_target_properties(scfa_main PROPERTIES OUTPUT_NAME "${SCFA_OUTPUT_NAME}")
 target_link_libraries(scfa_main PRIVATE scfa_engine)
+scfa_check_start_order(scfa_main)
 
 # --- Server mode ----------------------------------------------------------------------
 # The client half of server-authoritative sessions (remote/sources.cmake). Its sources
@@ -94,15 +95,15 @@ if(NOT EXISTS "${_scfa_ffmpeg}/faf/CMakeLists.txt")
                       "(git submodule update --init dependencies/ffmpeg); see docs/SCFA_SFD_COMPATIBILITY.md.")
 endif()
 add_subdirectory("${_scfa_ffmpeg}/faf" "${CMAKE_BINARY_DIR}/dependencies/ffmpeg")
-include(ScfaWarnings)
+scfa_options_for(_scfa_options compile ffmpeg)
 foreach(_lib IN LISTS FFMPEG_FAF_LIBRARIES)
   target_link_libraries(${_lib} PRIVATE scfa_codegen)
-  target_compile_options(${_lib} PRIVATE "$<$<COMPILE_LANGUAGE:C>:${SCFA_FFMPEG_WARNING_OPTIONS}>")
+  target_compile_options(${_lib} PRIVATE ${_scfa_options})
 endforeach()
 
 # --- Compilation ----------------------------------------------------------------------
 target_compile_definitions(scfa_engine PUBLIC
-  WIN32 _WINDOWS WIN32_LEAN_AND_MEAN NOMINMAX
+  WIN32 _WINDOWS WIN32_LEAN_AND_MEAN
   LUAPLUS_LIB LUA_NUMBER=float
   _CRT_SECURE_NO_WARNINGS
   UNICODE _UNICODE)
@@ -127,32 +128,11 @@ target_link_libraries(scfa_engine PUBLIC scfa_freetype scfa_msdfgen scfa_lunasvg
 # Coarser triangle lists for models (moho/mesh/MeshAutoLod.cpp): static, client only.
 target_link_libraries(scfa_engine PUBLIC scfa_meshoptimizer)
 
-set(_scfa_main_options
-  # C++ exceptions with extern "C" functions allowed to throw (/EHs, not
-  # /EHsc): the Lua fork raises script errors as C++ lua::lua_Error throws out
-  # of functions declared extern "C" (luaD_call and its callees). /EHsc lets the
-  # optimizer drop the handlers around them, and luaB_pcall's try/catch then
-  # vanishes.
-  /EHs
-  /permissive-
-  /W3
-  # The DirectX SDK (June 2010) goes after the Windows SDK: d3d9.h, dxgi.h and
-  # d3d10.h must resolve to the Windows SDK copies, d3dx9*.h and xact3.h to
-  # the DirectX SDK.
-  "/clang:-idirafter${SCFA_DXSDK_DIR}/Include")
-
-# SCFA_PLATFORM_WINDOWS and the other platform macros (see the header).
-list(APPEND _scfa_main_options /FIplatform/PlatformDefines.h)
-if(NOT SCFA_TARGET_ARCH STREQUAL "x64")
-  # Keeps sqrt a CRT call under the sim's _PC_24 x87 control word (see the
-  # header and cmake/ScfaCodegen.cmake).
-  list(APPEND _scfa_main_options /FIplatform/X87SqrtCall.h)
-endif()
-
-list(APPEND _scfa_main_options ${SCFA_WARNING_OPTIONS})
-
-# C and C++ only (not the x64 MASM file).
-target_compile_options(scfa_engine PUBLIC "$<$<COMPILE_LANGUAGE:C,CXX>:${_scfa_main_options}>")
+# The DirectX SDK (June 2010) goes after the Windows SDK: d3d9.h, dxgi.h and d3d10.h must resolve to the Windows SDK
+# copies, d3dx9*.h and xact3.h to the DirectX SDK.
+scfa_options_for(_scfa_own_options compile own ours)
+list(APPEND _scfa_own_options "$<$<COMPILE_LANGUAGE:C,CXX>:/clang:-idirafter${SCFA_DXSDK_DIR}/Include>")
+target_compile_options(scfa_engine PUBLIC ${_scfa_own_options})
 
 # --- Per-file settings ---------------------------------------------------------------
 set(_fx11 "${SCFA_DEPENDENCIES_DIR}/FX11")
@@ -164,8 +144,8 @@ set_property(SOURCE
     scfa/gal/backends/d3d11/DeviceD3D11.cpp
   APPEND PROPERTY INCLUDE_DIRECTORIES "${_fx11}/inc")
 
-set_property(SOURCE ${SCFA_SHELL_EVENT_TABLE_SOURCES}
-  APPEND PROPERTY COMPILE_OPTIONS ${SCFA_SHELL_EVENT_TABLE_OPTIONS})
+scfa_options_for(_scfa_options compile event-tables)
+set_property(SOURCE ${SCFA_EVENT_TABLE_SOURCES} APPEND PROPERTY COMPILE_OPTIONS ${_scfa_options})
 
 set_property(SOURCE scfa/gal/effects/ShaderCompiler.cpp
   APPEND PROPERTY INCLUDE_DIRECTORIES "${SCFA_DEPENDENCIES_DIR}/dxc/inc")
@@ -191,8 +171,8 @@ set(_fx11_sources
   "${_fx11}/EffectNonRuntime.cpp" "${_fx11}/EffectReflection.cpp" "${_fx11}/EffectRuntime.cpp")
 set_property(SOURCE ${_fx11_sources}
   APPEND PROPERTY INCLUDE_DIRECTORIES "${_fx11}" "${_fx11}/inc" "${_fx11}/Binary")
-set_property(SOURCE ${_fx11_sources}
-  APPEND PROPERTY COMPILE_OPTIONS /std:c++17 /permissive /Zc:twoPhase- /W0)
+scfa_options_for(_scfa_options compile effects11)
+set_property(SOURCE ${_fx11_sources} APPEND PROPERTY COMPILE_OPTIONS ${_scfa_options})
 
 
 set_property(SOURCE moho/movie/sfd/FfmpegSfdDecoder.cpp APPEND PROPERTY COMPILE_OPTIONS -Wno-everything)
@@ -258,7 +238,7 @@ if(NOT EXISTS "${_scfa_libucrt}")
   message(FATAL_ERROR "libucrt.lib not found: ${_scfa_libucrt} (SCFA_UCRT_LIB_VERSION)")
 endif()
 if(NOT SCFA_UCRT_LIB_VERSION STREQUAL "10.0.22000.0")
-  message(WARNING "Linking the UCRT of SDK ${SCFA_UCRT_LIB_VERSION}: install the Windows 10.0.22000 SDK "
+  message(NOTICE "NOTE: Linking the UCRT of SDK ${SCFA_UCRT_LIB_VERSION}: install the Windows 10.0.22000 SDK "
                   "for the C runtime math the simulation's replay parity was established with.")
 endif()
 # Debug links the debug flavour (libucrtd.lib) from the same SDK.
@@ -385,7 +365,7 @@ target_compile_definitions(scfa_sim_settings INTERFACE
 target_include_directories(scfa_sim_settings INTERFACE
   "${CMAKE_CURRENT_SOURCE_DIR}"
   "${SCFA_DEPENDENCIES_DIR}/zlib-1.2.3")
-target_compile_options(scfa_sim_settings INTERFACE "$<$<COMPILE_LANGUAGE:C,CXX>:${_scfa_main_options}>")
+target_compile_options(scfa_sim_settings INTERFACE ${_scfa_own_options})
 target_link_libraries(scfa_sim_settings INTERFACE scfa_codegen)
 
 # MatrixPortable.cpp (scfa_main has its own object of it) is compiled by each program that links
@@ -435,6 +415,7 @@ if(SCFA_TARGET_ARCH STREQUAL "x64")
   set_target_properties(headless PROPERTIES OUTPUT_NAME headless_x64)
 endif()
 target_link_libraries(headless PRIVATE scfa_sim)
+scfa_check_start_order(headless)
 # The engine's data (scfa.nx2) as scfa_main carries it: the simulation's own hooks are in it, and a replay played with
 # headless from a folder without `scfa` then runs them as the game does.
 target_sources(headless PRIVATE "${_scfa_embed_dir}/EmbeddedFiles.rc")
@@ -476,6 +457,7 @@ if(SCFA_SERVER_MODE)
     headless/StateDigest.cpp
     update/Utf8Path.cpp)
   target_link_libraries(server PRIVATE scfa_sim scfa_netchannel scfa_monocypher psapi)
+  scfa_check_start_order(server)
   # The engine's data (scfa.nx2) as the game carries it: the simulation's own hooks are in it, and a release ships the
   # server without a `scfa` folder.
   target_sources(server PRIVATE "${_scfa_embed_dir}/EmbeddedFiles.rc")
@@ -489,9 +471,15 @@ endif()
 add_custom_command(TARGET headless POST_BUILD
   COMMAND "${CMAKE_COMMAND}" "-DREADOBJ=${SCFA_LLVM_ROOT}/bin/llvm-readobj.exe"
           "-DEXE=$<TARGET_FILE:headless>" "-DTRACY=$<BOOL:${SCFA_ENABLE_TRACY}>"
-          -P "${PROJECT_SOURCE_DIR}/cmake/HeadlessImports.cmake"
+          "-DASAN=$<BOOL:${SCFA_ASAN}>" -P "${PROJECT_SOURCE_DIR}/cmake/HeadlessImports.cmake"
   COMMENT "Checking headless's imports: no UI, graphics or audio"
   VERBATIM)
+
+if(SCFA_ARCH_X86)
+  include("${PROJECT_SOURCE_DIR}/cmake/ScfaX87Registers.cmake")
+  scfa_check_x87_registers(headless)
+  scfa_check_x87_registers(scfa_main)
+endif()
 
 # The registration dump (tests/registry) of scfa_sim: its Sim and Core sets must equal
 # scfa_main's (tests/registry/RegistrationDump.cpp), and its sections the Linux scfa_sim's.

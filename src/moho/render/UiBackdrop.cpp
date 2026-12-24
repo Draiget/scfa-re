@@ -272,6 +272,12 @@ namespace moho
     gFramesSinceSet = 0;
   }
 
+  void UI_KeepBackdropAreas()
+  {
+    const std::lock_guard<std::mutex> lock(gAreasLock);
+    gFramesSinceSet = 0;
+  }
+
   void REN_RenderUiBackdrop(
     const int head
   )

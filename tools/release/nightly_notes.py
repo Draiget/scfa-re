@@ -79,6 +79,46 @@ def android_apk(tag):
     return "scfa-engine-%s-android-arm64.apk" % tag
 
 
+def for_newer_processors(tag, sums):
+    """(name, processors) of each package in SHA256SUMS.txt that only some computers run. The processors are a row of
+    cmake/settings/processors.cmake."""
+    name = r"\bscfa-engine-%s(?:-linux|-android|-macos)?-(?:x64|x86|arm64)-(\S+?)\.(?:zip|tar\.gz|apk)$" % re.escape(
+        tag
+    )
+    return [(match[0], match[1]) for match in re.finditer(name, sums, re.MULTILINE)]
+
+
+def macos_app(tag):
+    """The Mac app's file name; a release goes out without it when its job failed."""
+    return "scfa-engine-%s-macos-arm64.zip" % tag
+
+
+def macos_lines(tag, sums, notarized):
+    if macos_app(tag) not in sums:
+        return ["- **macOS:** this release has no Mac app, as its build failed. The one of an earlier release stays."]
+    text = (
+        "- **macOS 14 or newer (every Mac with an Apple processor):** open `%s` in Finder, which unpacks it, and move "
+        "**Forged Alliance (scfa-re)** into Applications. Its first start asks for Forged Alliance's folder and "
+        "downloads FAF's game files. [The guide](%s/blob/%s/docs/MACOS.md) has each step."
+    )
+    lines = [text % (macos_app(tag), REPO, tag)]
+    if not notarized:
+        lines.append(
+            "  Apple has not checked this app, so macOS does not open it at once. Try to open it, then go to **System "
+            "Settings > Privacy & Security**, scroll down and click **Open Anyway**. Apple explains this and its "
+            "risks: [Safely open apps on your Mac](https://support.apple.com/en-us/102445)."
+        )
+    return lines
+
+
+def newer_processor_lines(tag, sums):
+    return [
+        "- **For newer processors only (%s):** `%s` is the same game with instructions that older processors do not "
+        "have. It does not start on those." % (processor, name)
+        for name, processor in for_newer_processors(tag, sums)
+    ]
+
+
 def tested_line():
     """The FAF game versions the release was tested on, from zips/release.json (tools/release/release_manifest.py)."""
     if not os.path.isfile("zips/release.json"):
@@ -135,15 +175,40 @@ def main():
     lines += shown or ["No commits."]
     if len(shown) < len(commits):
         lines += ["", "%d more in the comparison below." % (len(commits) - len(shown))]
-    lines += ["", "All changes: %s/compare/%s...%s" % (REPO, previous, tag), "",
-              "## Install", "",
-              "**The easy way:** download `scfa-re-setup.exe` (Windows) or `scfa-re-setup-linux` (Linux, `chmod +x` it first) and run it. It checks that FAF's client and Forged Alliance are installed and that the game isn't running, downloads this release's package for your system, checks it against the SHA-256 below, installs it and adds a shortcut. `--check` only runs the checks; `--help` lists the rest. It updates an earlier install the same way, and `--uninstall` removes it.", "",
-              "By hand:", "",
-              "- **x64:** extract `scfa-engine-%s-x64.zip` into the folder you run the x64 engine from. `INSTALL.txt` inside lists the steps." % tag,
-              "- **x86:** extract `scfa-engine-%s-x86.zip` into FAF's `bin` folder." % tag,
-              "- **Linux x64 (native, Vulkan; glibc 2.34 or newer: Ubuntu 22.04, Debian 12, Mint 21, RHEL 9 and newer):** extract `scfa-engine-%s-linux-x64.tar.gz` into a folder of its own and start `./scfa-launch`, which finds Forged Alliance and FAF's game data. `INSTALL.txt` inside lists the steps; it plays with the rebuilt engine on Windows or Linux, not with the original exe." % tag]
+    lines += [
+        "",
+        "All changes: %s/compare/%s...%s" % (REPO, previous, tag),
+        "",
+        "## Install",
+        "",
+        (
+            "**The easy way:** download `scfa-re-setup.exe` (Windows) or `scfa-re-setup-linux` (Linux, `chmod +x` it "
+            "first) and run it. It checks that FAF's client and Forged Alliance are installed and that the game "
+            "isn't running, downloads this release's package for your system, checks it against the SHA-256 below, "
+            "installs it and adds a shortcut. `--check` only runs the checks; `--help` lists the rest. It updates an "
+            "earlier install the same way, and `--uninstall` removes it."
+        ),
+        "",
+        "By hand:",
+        "",
+        (
+            "- **x64:** extract `scfa-engine-%s-x64.zip` into the folder you run the x64 engine from. `INSTALL.txt` "
+            "inside lists the steps."
+        )
+        % tag,
+        "- **x86:** extract `scfa-engine-%s-x86.zip` into FAF's `bin` folder." % tag,
+        (
+            "- **Linux x64 (native, Vulkan; Ubuntu 22.04, Debian 12, Mint 21, RHEL 9 and newer):** extract "
+            "`scfa-engine-%s-linux-x64.tar.gz` into a folder of its own and start `./scfa-launch`, which finds Forged "
+            "Alliance and FAF's game data. `INSTALL.txt` inside lists the steps; it plays with the rebuilt engine on "
+            "Windows or Linux, not with the original exe."
+        )
+        % tag,
+    ]
     if android_apk(tag) in sums:
         lines += ["- **Android (arm64, Android 13 or newer):** install `%s` on the phone. Its first start asks for Forged Alliance's folder, which it copies onto the phone, and downloads FAF's game files (about 700 MB). A later release's APK installs over it. FAF's lobby can't be joined from a phone yet." % android_apk(tag)]
+    lines += macos_lines(tag, sums, os.environ.get("MACOS_NOTARIZED") == "true")
+    lines += newer_processor_lines(tag, sums)
     lines += ["- `main_x64.exe` and `main.exe` are the same exes on their own, for updating an install that already has the rest of the zip.",
               "- The `.pdb` files are optional, but crash reports are much more useful with them. Crash reports are written next to the exe as `scfa_crash_<date>.txt`; please attach them with your log.",
               "", "SHA-256:", "", "```", sums, "```", ""]
