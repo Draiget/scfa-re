@@ -50,8 +50,8 @@ namespace scfa::remote::client
   }
 
   /**
-   * The unit's motion from its blueprint's `Physics`, scaled by its multipliers; `leads` only for a mobile unit that
-   * isn't air, attached, being built or dead. A null blueprint or a non-unit: nothing leads.
+   * The unit's motion from its blueprint (`Physics`, or `Air` for a hover aircraft), scaled by its multipliers; `leads`
+   * only for a free mobile unit that isn't a winged aircraft or a transport. A null blueprint or a non-unit: none.
    */
   [[nodiscard]] SPredictMotion PredictMotionOf(
     const moho::REntityBlueprint* blueprint,

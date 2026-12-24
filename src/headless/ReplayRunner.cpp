@@ -989,6 +989,29 @@ namespace scfa::headless
       }
       seatViews->Install();
     }
+    // Issue #720: a live player serves the match's carried players (`--live-host-listen`).
+    if (liveLockstep && !options.live.hostListen.empty()) {
+      if (viewBench || viewFrames) {
+        result.error = "--live-host-listen puts the carried players' views on the sim: not with --view-bench or "
+                       "--view-frames";
+        return result;
+      }
+      if (
+        auto hosted = LIVE_HostCarried(
+          tables,
+          *rules,
+          mapBounds.Max.x - mapBounds.Min.x,
+          mapBounds.Max.z - mapBounds.Min.z,
+          options.viewPipelineThreads,
+          options.poseCheck,
+          options.parallelViews
+        );
+        !hosted
+      ) {
+        result.error = hosted.error();
+        return result;
+      }
+    }
     std::unique_ptr<CReplayTargetAudit> targetAudit;
     if (seatViews && options.targetAudit) {
       targetAudit = std::make_unique<CReplayTargetAudit>(*rules, *seatViews);

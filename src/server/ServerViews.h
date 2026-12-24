@@ -7,10 +7,13 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -97,6 +100,15 @@ namespace scfa::server
     ~CServerViews() override;
 
     void Install();
+    /** Added in our engine implementation: a test tool; every view message's beat, army, size and hash go to this
+     * file as CSV, so two hosts of one game can be compared. */
+    [[nodiscard]] bool WriteViewDigests(const std::string& path);
+    /** Added in our engine implementation: a test tool; the frames carry the beat's time instead of this host's
+     * clock, the one field of a view that differs between two hosts of one game. */
+    void UseBeatClock() noexcept
+    {
+      mBeatClock = true;
+    }
     /**
      * Plan WP13.6, before `Install`, with team views: a player whose command source leaves every army (defeated, the
      * whole team out, observers allowed) watches everything from then on.
@@ -148,8 +160,23 @@ namespace scfa::server
      * (`CSyncRouter::RequestGameEnd`: `GameResult` with these `{army, result}` pairs, armies from 1, and `GameEnded`).
      */
     [[nodiscard]] bool EndGame(std::vector<std::pair<std::int32_t, std::string>> results);
+    /**
+     * Issue #723, before `Install`: `army`'s views are not built until `WakeArmy`. Its player simulates the game
+     * itself and may become a carried one later.
+     */
+    void SleepArmy(std::size_t army);
+    /** Issue #723, on the sim's thread (the beat hook): `army`'s views are built from this beat on, the first whole. */
+    void WakeArmy(std::size_t army);
+    /** Issue #723, before `Install`: called on the sim's thread with each beat, before the beat's views are built. */
+    void SetBeatHook(
+      std::function<void(std::uint32_t beat)> hook
+    )
+    {
+      mBeatHook = std::move(hook);
+    }
 
   protected:
+    void OnBeatChanges(moho::Sim& sim, const moho::SSyncData& packet) override;
     /** Last beat's views are over, so the id maps are quiet: the players' commands go in, and whoever left loses their
      * view. */
     void OnBeatStarting() override;
@@ -181,6 +208,8 @@ namespace scfa::server
     // Issue #538, under mScoreLock: the game's end for the next `OnLuaRouterBeat` (`EndGame`).
     std::optional<std::vector<std::pair<std::int32_t, std::string>>> mGameEnd;
     std::uint32_t mViewMask = 0u;
+    std::uint32_t mAsleep = 0u; // `SleepArmy`: registered armies whose views are not built yet
+    std::function<void(std::uint32_t beat)> mBeatHook;
     std::uint64_t mFailures = 0;
     std::atomic<std::uint64_t> mFrameBytes{0};
     std::atomic<std::uint64_t> mArmyBytes{0};
@@ -235,6 +264,10 @@ namespace scfa::server
       std::uint32_t sound = 0;
     };
     std::unordered_map<const void*, SLoop> mLoops; // the sim's playing loops (`HSound`), by handle
+    void NoteQueued(char kind, std::size_t army, std::uint32_t beat, bool fresh, std::span<const std::uint8_t> bytes);
+    std::FILE* mDigestFile = nullptr; // `WriteViewDigests`
+    bool mBeatClock = false;          // `UseBeatClock`
+    std::mutex mDigestLock;
     std::uint32_t mNextLoop = 1;
     std::uint64_t mGathers = 0;
     std::atomic<std::uint32_t> mWholeDecalsAndSounds{0}; // players whose client got a fresh view: next lanes whole

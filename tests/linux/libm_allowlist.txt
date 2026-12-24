@@ -49,6 +49,7 @@ atan2f scfa::remote::client::COwnUnitPredictor::Raw(scfa::remote::client::COwnUn
 cosf scfa::remote::client::COwnUnitPredictor::Raw(scfa::remote::client::COwnUnitPredictor::SUnit const&, int, scfa::remote::client::SSynthTransform&) const
 sinf scfa::remote::client::COwnUnitPredictor::Raw(scfa::remote::client::COwnUnitPredictor::SUnit const&, int, scfa::remote::client::SSynthTransform&) const
 expf scfa::remote::client::COwnUnitPredictor::Display(unsigned int, scfa::remote::client::SSynthTransform&, scfa::remote::client::SSynthTransform&)
+expf scfa::remote::client::COwnUnitPredictor::DisplayHover(scfa::remote::client::COwnUnitPredictor::SUnit&, scfa::remote::client::SSynthTransform&, scfa::remote::client::SSynthTransform&)
 # The same prediction measuring when the server's data first shows a unit acting on an order (its heading's change).
 atan2f scfa::remote::client::COwnUnitPredictor::FirstChangedStep(scfa::remote::client::COwnUnitPredictor::SUnit const&, int) const
 atan2f scfa::remote::client::COwnUnitPredictor::ReactedSince(scfa::remote::client::COwnUnitPredictor::SUnit const&, int) const

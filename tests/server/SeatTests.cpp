@@ -34,6 +34,7 @@
 #include "netlink/EngineLinks.h"
 #include "remote/FocusAndCameras.h"
 #include "remote/SpeedLimit.h"
+#include "remote/CarriedSeat.h"
 #include "remote/ContentCheck.h"
 #include "remote/ServerClient.h"
 #include "remote/client/ServerRelayConnector.h"
@@ -47,6 +48,7 @@
 #include "server/RoomRelay.h"
 #include "server/RoomScriptData.h"
 #include "server/SeatIntake.h"
+#include "server/ViewTail.h"
 
 namespace
 {
@@ -646,14 +648,21 @@ namespace
     SCarryGame::Send(*plain.one, ECmdStreamOp::CMDST_RequestPause);
     plain.Beat();
     Check(plain.merged.Count(ECmdStreamOp::CMDST_RequestPause) == 0, "with no carried players the claim is refused");
+    Check(plain.manager->mCarriedSpeaker[kCarriedTwoSource].load() == -1, "and names nobody's server");
   }
 
   void ACarriedPlayerOutlivesItsHost()
   {
     SCarryGame game;
+    Check(game.manager->mCarriedSpeaker[kCarriedOneSource].load() == -1, "nobody serves a carried player at the start");
     SCarryGame::Claim(*game.one, kCarriedOneSource);
     SCarryGame::Send(*game.one, ECmdStreamOp::CMDST_RequestPause);
     game.Beat();
+    Check(
+      game.manager->mCarriedSpeaker[kCarriedOneSource].load() == game.one->GetIndex(),
+      "the player that speaks for a carried player is the one that serves it"
+    );
+    Check(game.manager->mCarriedSpeaker[kCarriedTwoSource].load() == -1, "and only that carried player");
     game.one->Eject();
     game.Beat();
     game.Beat();
@@ -668,6 +677,47 @@ namespace
     Check(
       game.SourcesOf(ECmdStreamOp::CMDST_Resume) == std::vector<int>{static_cast<int>(kCarriedOneSource)},
       "another simulating player then sends the carried player's orders"
+    );
+    Check(
+      game.manager->mCarriedSpeaker[kCarriedOneSource].load() == game.two->GetIndex(),
+      "and is the one that serves it from then on"
+    );
+  }
+
+  void AnEjectedSimulatingPlayerStaysAsACarriedPlayer()
+  {
+    SCarryGame game;
+    game.manager->mEjectedStayCarried = true;
+    Check(game.manager->mBecameCarriedAtBeat[kSeatOneSource].load() == 0, "a simulating player is nobody's to carry");
+    game.one->Eject();
+    game.Beat();
+    game.Beat();
+    Check(
+      game.merged.Count(ECmdStreamOp::CMDST_CommandSourceTerminated) == 0,
+      "an ejected simulating player's source doesn't end when ejected players keep their armies"
+    );
+    Check(game.manager->mBecameCarriedAtBeat[kSeatOneSource].load() > 0, "it is a carried player from a known beat on");
+    Check(game.manager->mCarriedSpeaker[kSeatOneSource].load() == -1, "that nobody serves yet");
+
+    SCarryGame::Claim(*game.two, kSeatOneSource);
+    SCarryGame::Send(*game.two, ECmdStreamOp::CMDST_Resume);
+    game.Beat();
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_Resume) == std::vector<int>{static_cast<int>(kSeatOneSource)},
+      "another simulating player sends its orders from then on"
+    );
+    Check(
+      game.manager->mCarriedSpeaker[kSeatOneSource].load() == game.two->GetIndex(), "and is the one that serves it"
+    );
+    {
+      moho::CClientManagerImpl::CarriedOrders carried(*game.manager, kSeatOneSource);
+      Check(carried.Active(), "any simulating player may speak for it");
+      carried.Terminate();
+    }
+    game.Beat();
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_CommandSourceTerminated) == std::vector<int>{static_cast<int>(kSeatOneSource)},
+      "and it leaves the game as any carried player does"
     );
   }
 
@@ -717,6 +767,100 @@ namespace
     );
   }
 
+  // Issue #720: a carried player's commands come to its host as a server game's player's come to the server, and
+  // go into the host's own stream under the carried player's source.
+  void AHostTakesACarriedPlayersCommands()
+  {
+    using scfa::remote::net::ECommandAnswer;
+    SCarryGame game;
+    scfa::remote::CCarriedSeat seat(*game.manager, kCarriedOneSource);
+    Check(seat.SeatIndex() < 0, "a carried player has no client in the session");
+    Check(
+      seat.SeatSources() == std::vector<std::uint8_t>{static_cast<std::uint8_t>(kCarriedOneSource)}, "and one source"
+    );
+
+    scfa::server::CSeatIntake intake;
+    constexpr std::int32_t kCarriedUid = 7;
+    intake.AddSeat(kCarriedUid, seat);
+    intake.SetArmy(kCarriedUid, 0);
+    scfa::remote::CViewIdMap map(0);
+    constexpr std::uint32_t kSimBlip = 0x30100123u;
+    const std::uint32_t viewBlip = map.EntityId(kSimBlip);
+    std::vector<std::pair<std::uint64_t, ECommandAnswer>> answers;
+    const auto drain = [&] {
+      intake.Drain(nullptr, [&map](const std::int32_t army) -> const scfa::remote::CViewIdMap* {
+        return army == 0 ? &map : nullptr;
+      }, [](std::int32_t, std::uint32_t) {
+        return false;
+      }, [&answers](const std::int32_t uid, std::vector<std::uint8_t> message) {
+        Check(uid == kCarriedUid, "the answer goes to the carried player");
+        scfa::remote::net::ByteReader reader(message.data(), message.size());
+        (void)reader.Byte();
+        const std::uint64_t beat = reader.Varint();
+        answers.emplace_back(beat, static_cast<ECommandAnswer>(reader.Byte()));
+      });
+    };
+    const auto push = [&intake](const std::vector<std::uint8_t>& command) {
+      return intake.Push(kCarriedUid, command.data(), command.size());
+    };
+
+    game.Beat();
+    const std::vector<std::uint8_t> order = AttackOrder(0x00000001u, 0x03000001u, viewBlip);
+    Check(push(order), "an order is taken");
+    Check(push(Command(ECmdStreamOp::CMDST_RequestPause)), "and a pause");
+    Check(push(Command(ECmdStreamOp::CMDST_CreateUnit)), "and a cheat");
+    Check(
+      push(Command(ECmdStreamOp::CMDST_SetCommandSource, {static_cast<std::uint8_t>(kSeatOneSource)})), "and a claim"
+    );
+    drain();
+    Check(answers.size() == 4u, "every command gets an answer");
+    if (answers.size() == 4u) {
+      Check(answers[0].second == ECommandAnswer::Applied, "the order applied");
+      Check(answers[0].first == game.manager->mLocalClient->mQueuedBeat, "in the beat its host's stream is at");
+      Check(answers[1].second == ECommandAnswer::Applied, "the pause applied");
+      Check(answers[2].second == ECommandAnswer::Refused, "a cheat is refused");
+      Check(answers[3].second == ECommandAnswer::Refused, "and so is another player's source");
+    }
+    Check(seat.Refused(ECmdStreamOp::CMDST_CreateUnit) == 1u, "refusals are counted");
+    game.marshaller.Resume();
+    game.Beat();
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_IssueCommand) == std::vector<int>{static_cast<int>(kCarriedOneSource)},
+      "the order reaches the sim under the carried player's source"
+    );
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_RequestPause) == std::vector<int>{static_cast<int>(kCarriedOneSource)},
+      "and so does its pause"
+    );
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_Resume) == std::vector<int>{static_cast<int>(kServerSource)},
+      "while its host's own order goes under the host's"
+    );
+    Check(game.merged.Count(ECmdStreamOp::CMDST_CreateUnit) == 0, "the cheat never reaches the sim");
+    if (game.merged.mLastOrder.size() == order.size()) {
+      std::uint32_t target = 0u;
+      std::memcpy(&target, game.merged.mLastOrder.data() + kOrderTargetAt, sizeof(target));
+      Check(target == kSimBlip, "with the sim's id for what the carried player's view numbered");
+    } else {
+      Check(false, "the order is the size sent");
+    }
+
+    // The carried player leaves: its host ends its source, and takes nothing more for it.
+    seat.LeaveGame();
+    answers.clear();
+    Check(push(Command(ECmdStreamOp::CMDST_RequestPause)), "a late command still waits its turn");
+    drain();
+    Check(answers.size() == 1u && answers[0].second == ECommandAnswer::Refused, "and is refused");
+    game.Beat();
+    Check(
+      game.SourcesOf(ECmdStreamOp::CMDST_CommandSourceTerminated) ==
+        std::vector<int>{static_cast<int>(kCarriedOneSource)},
+      "the sim is told the carried player left"
+    );
+    Check(game.merged.Count(ECmdStreamOp::CMDST_RequestPause) == 1, "and its late pause never reaches the sim");
+    Check(game.manager->mLocalClient->NoEjectionPending(), "the host itself stays in the game");
+  }
+
   void TheCarryPlanIsChecked()
   {
     const std::vector<std::int32_t> owners{10, 11, 12, 13};
@@ -762,10 +906,24 @@ TEST(
 }
 TEST(
   Carried_Players,
+  AnEjectedSimulatingPlayerStaysAsACarriedPlayer
+)
+{
+  AnEjectedSimulatingPlayerStaysAsACarriedPlayer();
+}
+TEST(
+  Carried_Players,
   ACarriedPlayerThatLeavesEndsItsOwnSource
 )
 {
   ACarriedPlayerThatLeavesEndsItsOwnSource();
+}
+TEST(
+  Carried_Players,
+  AHostTakesACarriedPlayersCommands
+)
+{
+  AHostTakesACarriedPlayersCommands();
 }
 TEST(
   Carried_Players,
@@ -2799,4 +2957,128 @@ TEST(
   ASSERT_EQ(news.size(), 1u);
   EXPECT_FALSE(news[0].stallChanged);
   EXPECT_EQ(news[0].limit, std::optional<int>(-1));
+}
+
+namespace
+{
+  /** A seat message with a beat, as the host queues it: its kind, the beat as a varint, one byte of content. */
+  std::vector<std::uint8_t> BeatMessage(
+    const scfa::remote::net::ESeatMessage kind,
+    const std::uint64_t beat
+  )
+  {
+    std::vector<std::uint8_t> message;
+    scfa::remote::net::ByteWriter writer(message);
+    writer.Byte(static_cast<std::uint8_t>(kind));
+    writer.Varint(beat);
+    writer.Byte(0x5Au);
+    return message;
+  }
+
+  /** One beat as a host queues it: now and then new session-table entries, the Lua lane, the view, now and then a
+   * check. */
+  void KeepBeat(
+    scfa::server::CViewTail& tail,
+    const std::uint64_t beat,
+    const std::uint32_t keepBeats
+  )
+  {
+    using scfa::remote::net::ESeatMessage;
+    if (beat % 4u == 3u) {
+      tail.Keep(BeatMessage(ESeatMessage::SessionTables, beat), keepBeats);
+    }
+    tail.Keep(BeatMessage(ESeatMessage::LuaSync, beat), keepBeats);
+    tail.Keep(BeatMessage(ESeatMessage::View, beat), keepBeats);
+    if (beat % 8u == 0u) {
+      tail.Keep(BeatMessage(ESeatMessage::ViewCheck, beat), keepBeats);
+    }
+    tail.Keep(BeatMessage(ESeatMessage::CommandAnswer, beat), keepBeats); // an answer is the old host's: never kept
+  }
+} // namespace
+
+TEST(
+  Carried_Players,
+  APlayerFromAnotherHostGoesOnFromTheKeptViews
+)
+{
+  using scfa::remote::net::ESeatMessage;
+  scfa::server::CViewTail tail;
+  for (std::uint64_t beat = 1; beat <= 10; ++beat) {
+    KeepBeat(tail, beat, 100);
+  }
+  EXPECT_EQ(tail.Kept(), 10u + 10u + 2u + 1u); // views, Lua lanes, tables at 3 and 7, the check at 8
+
+  // It holds the views up to beat 5, the tables of beat 3 and the Lua lane of beat 6 (which came ahead of its view).
+  std::vector<std::vector<std::uint8_t>> lacking;
+  ASSERT_TRUE(tail.Resume(5, 3, 6, lacking));
+  EXPECT_EQ(tail.Kept(), 0u);
+  std::vector<std::pair<ESeatMessage, std::uint64_t>> got;
+  for (const std::vector<std::uint8_t>& message : lacking) {
+    got.emplace_back(static_cast<ESeatMessage>(message[0]), scfa::server::CViewTail::BeatOf(message));
+  }
+  const std::vector<std::pair<ESeatMessage, std::uint64_t>> expected{
+    {ESeatMessage::View, 6},
+    {ESeatMessage::SessionTables, 7},
+    {ESeatMessage::LuaSync, 7},
+    {ESeatMessage::View, 7},
+    {ESeatMessage::LuaSync, 8},
+    {ESeatMessage::View, 8},
+    {ESeatMessage::ViewCheck, 8},
+    {ESeatMessage::LuaSync, 9},
+    {ESeatMessage::View, 9},
+    {ESeatMessage::LuaSync, 10},
+    {ESeatMessage::View, 10},
+  };
+  EXPECT_EQ(got, expected);
+  // What the host queues from then on goes as it comes.
+  EXPECT_FALSE(tail.HeldAlready(BeatMessage(ESeatMessage::LuaSync, 11)));
+  EXPECT_FALSE(tail.HeldAlready(BeatMessage(ESeatMessage::View, 11)));
+}
+
+TEST(
+  Carried_Players,
+  AHostThatNoLongerKeepsTheNextViewGivesAWholeOne
+)
+{
+  scfa::server::CViewTail tail;
+  std::vector<std::vector<std::uint8_t>> lacking;
+  EXPECT_FALSE(tail.Resume(5, 5, 5, lacking)); // nothing kept at all
+  for (std::uint64_t beat = 1; beat <= 300; ++beat) {
+    KeepBeat(tail, beat, 100);
+  }
+  // Only the last 100 beats are kept: a player that holds beat 150 can't go on, one that holds beat 199 can.
+  scfa::server::CViewTail other = tail;
+  EXPECT_FALSE(tail.Resume(150, 150, 150, lacking));
+  EXPECT_TRUE(lacking.empty());
+  EXPECT_EQ(tail.Kept(), 0u);
+  ASSERT_TRUE(other.Resume(199, 199, 199, lacking));
+  ASSERT_FALSE(lacking.empty());
+  EXPECT_EQ(scfa::server::CViewTail::BeatOf(lacking.front()), 200u);
+}
+
+TEST(
+  Carried_Players,
+  AHostBehindTheOneThatLeftLeavesOutWhatThePlayerHolds
+)
+{
+  using scfa::remote::net::ESeatMessage;
+  scfa::server::CViewTail tail;
+  for (std::uint64_t beat = 1; beat <= 5; ++beat) {
+    KeepBeat(tail, beat, 100);
+  }
+  // The player is three beats ahead of this host: nothing kept is new to it, and neither are the next three beats.
+  std::vector<std::vector<std::uint8_t>> lacking;
+  ASSERT_TRUE(tail.Resume(8, 7, 8, lacking));
+  EXPECT_TRUE(lacking.empty());
+  EXPECT_TRUE(tail.HeldAlready(BeatMessage(ESeatMessage::LuaSync, 6)));
+  EXPECT_TRUE(tail.HeldAlready(BeatMessage(ESeatMessage::View, 6)));
+  EXPECT_TRUE(tail.HeldAlready(BeatMessage(ESeatMessage::SessionTables, 7)));
+  EXPECT_TRUE(tail.HeldAlready(BeatMessage(ESeatMessage::View, 8)));
+  EXPECT_TRUE(tail.HeldAlready(BeatMessage(ESeatMessage::ViewCheck, 8)));
+  EXPECT_FALSE(tail.HeldAlready(BeatMessage(ESeatMessage::View, 9)));
+  EXPECT_TRUE(tail.HeldAlready(BeatMessage(ESeatMessage::LuaSync, 8))); // late, after the next view
+  EXPECT_FALSE(tail.HeldAlready(BeatMessage(ESeatMessage::LuaSync, 9)));
+  EXPECT_FALSE(tail.HeldAlready(BeatMessage(ESeatMessage::View, 11)));
+  // Well past what it held, nothing is left out any more; and a new link forgets it at once.
+  EXPECT_FALSE(tail.HeldAlready(BeatMessage(ESeatMessage::LuaSync, 8)));
 }

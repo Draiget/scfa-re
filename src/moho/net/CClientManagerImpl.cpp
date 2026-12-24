@@ -166,6 +166,12 @@ CClientManagerImpl::CClientManagerImpl(
   , mPeerFeatures(std::make_unique<CPeerFeatures>(clientCount))
 {
   mClients.resize(clientCount, nullptr);
+  for (std::atomic<std::int32_t>& beat : mBecameCarriedAtBeat) {
+    beat.store(0, std::memory_order_relaxed);
+  }
+  for (std::atomic<std::int8_t>& speaker : mCarriedSpeaker) {
+    speaker.store(-1, std::memory_order_relaxed);
+  }
   // A manager with no clients (`CRemoteClientManager`) stands beside a session's real one.
   if (clientCount != 0) {
     NET_ResetReadyDeparture();

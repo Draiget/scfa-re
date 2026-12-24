@@ -292,6 +292,20 @@ namespace moho::render
       }
       {
         Feature feature;
+        feature.key = "shield_ripples";
+        feature.title = "Shield waves";
+        feature.tip = "Direct3D 11, 12 and Vulkan: a hit on a shield sends a wave over the dome. The waves of several "
+                      "hits add up and cancel like waves on water, and carry on into overlapping shields.";
+        feature.console = "ren_ShieldRipples";
+        feature.after = "hit_marks";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
+        feature.defaultLevel = 1;
+        SupportOn(feature, false, true, true, true, "needs Direct3D 11, 12 or Vulkan");
+        RegisterFeature(feature);
+      }
+      {
+        Feature feature;
         feature.key = "ground_relief";
         feature.title = "Ground depth";
         feature.tip = "Direct3D 12 and Vulkan: real depth in sand, rock and dirt near the camera: ripples, cracks and "

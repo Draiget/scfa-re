@@ -7,6 +7,7 @@
 #include "moho/entity/EntityMemoryManager.h"
 #include "moho/sim/SimBlockLane.h"
 #include "moho/sim/SimChecksumMessage.h"
+#include "moho/sim/SimStateVote.h"
 
 #include <utility>
 #include <mutex>

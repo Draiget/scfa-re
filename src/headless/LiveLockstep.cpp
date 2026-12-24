@@ -13,7 +13,9 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <ctime>
 #include <cstdlib>
+#include <deque>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -30,6 +32,7 @@
 #include "lua/LuaObject.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/ai/EAiTargetType.h"
+#include "moho/audio/CSimSoundManager.h"
 #include "moho/command/SSTICommandIssueData.h"
 #include "moho/containers/BVSet.h"
 #include "moho/entity/Entity.h"
@@ -43,12 +46,19 @@
 #include "moho/net/NetPeerTransport.h"
 #include "moho/sim/ISTIDriver.h"
 #include "moho/sim/SimDriver.h"
+#include "moho/sim/SimStateVote.h"
 #include "moho/net/INetConnection.h"
 #include "netlink/EngineLinks.h"
 #include "netlink/Json.h"
 #include "netlink/Link.h"
 #include "netlink/Signal.h"
 #include "netlink/WebRtc.h"
+#include "remote/CarriedSeat.h"
+#include "remote/ContentCheck.h"
+#include "remote/FrameBuilder.h"
+#include "remote/net/UdpSocket.h"
+#include "server/ServerNet.h"
+#include "server/ServerViews.h"
 
 #include <juice/juice.h>
 
@@ -131,6 +141,7 @@ namespace scfa::headless
     {
       std::int32_t uid = 0;
       std::int32_t hostUid = 0;
+      std::string name;
       int hostClient = -1; // the client index of the simulating player that carries it now
       std::uint32_t source = 0;
       int army = -1;
@@ -143,14 +154,42 @@ namespace scfa::headless
       int takenOverAtBeat = -1;        // the beat shown when this process became its host; -1: never, or from the start
       double movedCarriedHere = 0.0;   // world units its units moved while this process carried it
       bool left = false;               // this process ended its source (--live-carried-leave)
+      double lastLinkAt = 0.0;         // seconds of play when this process, serving it, last had a link to it
+      bool playedHere = false;         // it played from this process's views when last looked at
+    };
+
+    // Issue #723 (`--live-keep-ejected`): a simulating player other than this one. When it is ejected it keeps its
+    // army and becomes a carried player; until then nothing is built or sent for it.
+    struct SStandby
+    {
+      SCarried player;
+      std::atomic<bool> awake{false}; // the sim's thread: its army's views are built
+      bool adopted = false;           // it is in `SLive::carried`
+    };
+
+    // Issue #720: the carried players' network and views on this player. The seats outlive the network's thread and
+    // the views, which call them.
+    struct SHosting
+    {
+      std::vector<std::unique_ptr<remote::CCarriedSeat>> seats;
+      std::unique_ptr<server::CServerNet> net;
+      std::unique_ptr<server::CServerViews> views;
+      std::size_t expected = 0;                                // the players the match gives this player
+      int speedLimit = moho::CSimDriver::kNoCarriedSpeedLimit; // the lowest a carried player here reported
+      bool poseCheck = false;
+      int shownSimRate = 0; // the game's speed as last printed
     };
 
     struct SLive
     {
       SLiveOptions options;
+      std::map<std::int32_t, std::string> tokens; // the match's `MatchTokens`
+      bool fogOfWar = true;
+      std::unique_ptr<SHosting> hosting;
       moho::CClientManagerImpl* manager = nullptr;
       int clientIndex = -1; // this player's
       std::vector<SCarried> carried;
+      std::deque<SStandby> standby;
       std::vector<SScheduled> carriedSchedule;
       std::vector<std::unique_ptr<SPeer>> peers;
       Clock::time_point linkStart{};
@@ -174,6 +213,9 @@ namespace scfa::headless
       Clock::time_point playStart{};
       int shownBeat = -1;
       bool done = false;
+      // Issue #723: the simulating players' command sources with their uids, this player's first.
+      std::vector<std::pair<std::int32_t, std::int32_t>> voters;
+      bool outvoted = false;
       std::FILE* beatLog = nullptr;
       std::FILE* linkLog = nullptr;
       double nextLinkLog = 0.0;
@@ -402,6 +444,21 @@ namespace scfa::headless
     const LuaPlus::LuaObject seedObject = state->GetGlobal("MatchSeed");
     const std::int32_t seed = seedObject.IsNumber() ? static_cast<std::int32_t>(seedObject.GetNumber()) : 1;
 
+    if (LuaPlus::LuaObject tokenTable = state->GetGlobal("MatchTokens"); tokenTable.IsTable()) {
+      for (LuaPlus::LuaTableIterator it(&tokenTable, 1); !it.m_isDone; it.Next()) {
+        const LuaPlus::LuaObject key = it.GetKey();
+        const LuaPlus::LuaObject value = it.GetValue();
+        if (key.IsString() && value.IsString()) {
+          live->tokens[std::atoi(key.GetString())] = value.GetString();
+        }
+      }
+    }
+    // As each army decides it: fog unless the game option FogOfWar is "none".
+    {
+      const LuaPlus::LuaObject fogOption = config["GameOptions"]["FogOfWar"];
+      live->fogOfWar = !(fogOption.IsString() && std::string_view(fogOption.GetString()) == "none");
+    }
+
     // Issue #719: who doesn't simulate, and who carries each.
     std::vector<moho::SLaunchCarried> carry;
     if (LuaPlus::LuaObject carriedTable = state->GetGlobal("MatchCarried"); carriedTable.IsTable()) {
@@ -595,12 +652,35 @@ namespace scfa::headless
     }
     sLive->manager = manager;
     sLive->clientIndex = build.localClientIndex;
+    // Issue #723: three or more simulating players vote on the game's state.
+    sLive->voters.emplace_back(static_cast<std::int32_t>(build.localSourceId), options.uid);
+    for (const moho::SLaunchClient& client : roster.Remotes()) {
+      if (client.clientIndex >= 0) {
+        sLive->voters.emplace_back(static_cast<std::int32_t>(client.commandSource), client.uid);
+      }
+    }
+    {
+      std::vector<std::int32_t> sources;
+      for (const auto& [source, uid] : sLive->voters) {
+        sources.push_back(source);
+      }
+      moho::SIM_StartStateVote(sources);
+      if (moho::SIM_StateVoteOn()) {
+        std::println(
+          "LIVE: {} simulating players: the state most of them hold is the game, and a player whose state differs "
+          "is ejected",
+          sources.size()
+        );
+      }
+    }
+    moho::gSimTestAlterBeat.store(options.alterStateBeat > 0 ? options.alterStateBeat : -1);
     if (!build.carried.empty()) {
       moho::BVIntSet carriedSources{};
       for (const moho::SLaunchCarried& entry : build.carried) {
         SCarried carried;
         carried.uid = entry.uid;
         carried.hostUid = entry.hostUid;
+        carried.name = entry.name.c_str();
         carried.source = entry.commandSource;
         carried.army = entry.army;
         carried.hostClient = build.localClientIndex;
@@ -631,9 +711,34 @@ namespace scfa::headless
     }
     sLive->army = setup.army;
     sLive->source = build.localSourceId;
+    if (options.keepEjected) {
+      for (const moho::SLaunchClient& client : roster.Remotes()) {
+        if (client.clientIndex < 0) {
+          continue;
+        }
+        SStandby& standby = sLive->standby.emplace_back();
+        standby.player.uid = client.uid;
+        standby.player.hostUid = client.uid;
+        standby.player.name = client.name.c_str();
+        standby.player.source = client.commandSource;
+        standby.player.hostClient = client.clientIndex;
+        standby.player.nextCommand = (static_cast<std::uint32_t>(build.localClientIndex) << 20u) + 1u;
+        for (std::size_t army = 0; army < build.launchInfo->mArmyLaunchInfo.size(); ++army) {
+          if (build.launchInfo->mArmyLaunchInfo[army].mUnitSources.Contains(client.commandSource)) {
+            standby.player.army = static_cast<int>(army);
+            break;
+          }
+        }
+        if (standby.player.army < 0) {
+          sLive->standby.pop_back(); // an observer has no army to keep
+        }
+      }
+      manager->mEjectedStayCarried = true;
+    }
     // A player that carries others looks at the whole game, as a replay's viewer does: it gives the carried players'
     // orders to their own units, which its own army's view would show only as what that army sees of them.
-    build.launchInfo->mCommandSources.mOriginalSource = sLive->carried.empty() ? setup.army : -1;
+    build.launchInfo->mCommandSources.mOriginalSource =
+      sLive->carried.empty() && sLive->standby.empty() ? setup.army : -1;
 
     setup.sessionInfo = std::make_unique<moho::SWldSessionInfo>();
     setup.sessionInfo->mIsBeingRecorded = true;
@@ -676,15 +781,224 @@ namespace scfa::headless
     return setup;
   }
 
+  std::expected<void, std::string> LIVE_HostCarried(
+    const remote::wire::SContentTables& tables,
+    moho::RRuleGameRules& rules,
+    const float mapSizeX,
+    const float mapSizeZ,
+    const int viewThreads,
+    const bool poseCheck,
+    const bool parallelViews
+  )
+  {
+    if (!sLive || sLive->options.hostListen.empty() || (sLive->carried.empty() && sLive->standby.empty())) {
+      return {};
+    }
+    SLive& live = *sLive;
+    server::SServerNetConfig netConfig;
+    if (!remote::net::ParseEndpoint(live.options.hostListen, netConfig.listen)) {
+      return std::unexpected("--live-host-listen takes <ip:port>");
+    }
+    // A carried player is out of the game when it says so, never for staying away: it may be with another host.
+    netConfig.joinSeconds = 1.0e9;
+    netConfig.reconnectSeconds = 1.0e9;
+    netConfig.viewCompression = server::ViewCompressionSwitch();
+    // Issue #721: ten seconds of every carried player's views are kept, so one whose host is gone goes on from them.
+    netConfig.resumeBeats = 100;
+
+    auto hosting = std::make_unique<SHosting>();
+    hosting->net = std::make_unique<server::CServerNet>(netConfig);
+    std::map<std::size_t, std::int32_t> viewPlayers;
+    // The carried players, then the simulating players that may become carried ones (issue #723).
+    std::vector<const SCarried*> served;
+    for (const SCarried& carried : live.carried) {
+      served.push_back(&carried);
+    }
+    for (const SStandby& standby : live.standby) {
+      served.push_back(&standby.player);
+    }
+    for (const SCarried* const player : served) {
+      const SCarried& carried = *player;
+      if (carried.army < 0) {
+        continue; // a carried observer has no army's view; not served yet
+      }
+      const auto token = live.tokens.find(carried.uid);
+      if (token == live.tokens.end() || token->second.empty()) {
+        return std::unexpected("MatchTokens has no token for carried player " + std::to_string(carried.uid));
+      }
+      hosting->seats.push_back(std::make_unique<remote::CCarriedSeat>(*live.manager, carried.source));
+      hosting->net->AddSeat(carried.uid, carried.name.c_str(), token->second, *hosting->seats.back());
+      viewPlayers[static_cast<std::size_t>(carried.army)] = carried.uid;
+      hosting->expected += carried.hostUid != carried.uid && carried.hostClient == live.clientIndex ? 1u : 0u;
+    }
+    if (viewPlayers.empty()) {
+      return {};
+    }
+    // Every seat starts as a player who was in the game and is away: whoever comes gets the start messages and a
+    // whole view then, whether it is this player's from the first beat or another host's that lost its host.
+    hosting->net->PrepareRecovery();
+    if (auto started = hosting->net->Start(); !started) {
+      return std::unexpected("--live-host-listen " + live.options.hostListen + ": " + started.error());
+    }
+    // The sim's sounds go to the carried players (the views' sounds lane); this process plays none itself.
+    moho::sSimSoundsForClients = true;
+    const std::vector<std::uint8_t> contentNames = remote::EncodeContentNames(tables);
+    for (const SCarried* const player : served) {
+      const SCarried& carried = *player;
+      if (carried.army < 0) {
+        continue;
+      }
+      hosting->net->QueueView(carried.uid, contentNames);
+      hosting->net->QueueView(
+        carried.uid, server::MakeGameInfo(mapSizeX, mapSizeZ, carried.army, carried.source, live.fogOfWar)
+      );
+      hosting->net->SetFocusRule(carried.uid, carried.army);
+    }
+    hosting->views = std::make_unique<server::CServerViews>(
+      tables,
+      rules,
+      mapSizeX,
+      mapSizeZ,
+      *hosting->net,
+      std::move(viewPlayers),
+      static_cast<unsigned int>(std::max(viewThreads, 1)),
+      false
+    );
+    // Every simulating player must build the same bytes for one army's view, so a carried player can change hosts and
+    // check one host against another. Views built on the sim's workers number new names in the workers' order, which
+    // differs from host to host: one after another here, unless a test asks otherwise.
+    hosting->views->SetParallel(parallelViews);
+    // Issue #723: a simulating player's army gets no view until that player has become a carried one. Its views start
+    // two beats after the beat that made it one, which is the same beat on every simulating player, so they build the
+    // same bytes for it as for the players carried from the start.
+    for (const SStandby& standby : live.standby) {
+      hosting->views->SleepArmy(static_cast<std::size_t>(standby.player.army));
+    }
+    if (!live.standby.empty()) {
+      hosting->views->SetBeatHook([&live, views = hosting->views.get()](const std::uint32_t beat) {
+        for (SStandby& standby : live.standby) {
+          if (standby.awake.load(std::memory_order_relaxed)) {
+            continue;
+          }
+          const std::int32_t since =
+            live.manager->mBecameCarriedAtBeat[standby.player.source & 0xFFu].load(std::memory_order_relaxed);
+          if (since > 0 && beat >= static_cast<std::uint32_t>(since) + 2u) {
+            views->WakeArmy(static_cast<std::size_t>(standby.player.army));
+            standby.awake.store(true, std::memory_order_relaxed);
+          }
+        }
+      });
+    }
+    hosting->views->EnableEffectOps(true);
+    hosting->views->EnableCommandRecords();
+    if (live.options.hostBeatClock) {
+      hosting->views->UseBeatClock();
+    }
+    if (!live.options.hostDigests.empty() && !hosting->views->WriteViewDigests(live.options.hostDigests)) {
+      return std::unexpected("--live-host-digests: cannot write " + live.options.hostDigests);
+    }
+    if (poseCheck) {
+      hosting->views->EnablePoseCheck();
+      hosting->poseCheck = true;
+    }
+    hosting->views->Install();
+    std::println(
+      "LIVE: hosting {} carried player(s) at {}, {} of them this player's from the start",
+      hosting->seats.size(),
+      hosting->net->Local().Text(),
+      hosting->expected
+    );
+    std::fflush(stdout);
+    live.hosting = std::move(hosting);
+    return {};
+  }
+
   namespace
   {
-    // `--live-eject-seconds`: what a player's vote does in the game, for a player whose link stays down.
+    // Issue #723: a settled vote of the simulating players that found a differing state.
+    void ActOnStateVote(
+      SLive& live,
+      const moho::SStateVoteNews& news
+    )
+    {
+      const auto uidOf = [&live](const std::int32_t source) {
+        for (const auto& [voterSource, uid] : live.voters) {
+          if (voterSource == source) {
+            return uid;
+          }
+        }
+        return -1;
+      };
+      if (news.outcome == moho::EStateVote::MajorityOurs) {
+        for (const std::int32_t source : news.odd) {
+          const std::int32_t uid = uidOf(source);
+          for (const auto& peer : live.peers) {
+            if (peer->uid != uid || peer->ejected) {
+              continue;
+            }
+            std::println(
+              "LIVE: ejecting player {} at beat {}: its state at beat {} differs from the one {} of {} simulating "
+              "players hold",
+              uid,
+              live.shownBeat,
+              news.beat,
+              news.majority,
+              news.reports
+            );
+            if (moho::IClient* const client = live.manager->GetClientWithData(uid); client != nullptr) {
+              client->Eject();
+            }
+            peer->ejected = true;
+          }
+        }
+      } else if (news.outcome == moho::EStateVote::Outvoted && !live.outvoted) {
+        live.outvoted = true;
+        std::println(
+          "LIVE: leaving the game at beat {}: this player's state at beat {} differs from the one {} of {} simulating "
+          "players hold",
+          live.shownBeat,
+          news.beat,
+          news.majority,
+          news.reports
+        );
+        live.done = true;
+      } else if (news.outcome == moho::EStateVote::NoMajority) {
+        std::println(
+          "LIVE: beat {}: the simulating players' states differ and none is held by most of them ({} of {} at most)",
+          news.beat,
+          news.majority,
+          news.reports
+        );
+      }
+      std::fflush(stdout);
+    }
+
+    // `--live-eject-seconds`: what a player's vote does in the game, for a player whose link stays down or who has
+    // held the game up that long (the game offers the vote then; a killed process's link takes far longer to fail).
     void EjectSilentPlayers(
       SLive& live,
       const double now
     )
     {
+      const moho::SClientBottleneckInfo waiting = live.manager->GetBottleneckInfo();
+      const bool held =
+        (waiting.mType == moho::SClientBottleneckInfo::Data || waiting.mType == moho::SClientBottleneckInfo::Ack) &&
+        static_cast<double>(waiting.mFloat) >= live.options.ejectSeconds * 1000.0;
       for (const auto& peer : live.peers) {
+        if (held && !peer->ejected) {
+          moho::IClient* const client = live.manager->GetClientWithData(peer->uid);
+          if (client != nullptr && waiting.mSubobj.Contains(static_cast<unsigned int>(client->GetIndex()))) {
+            std::println(
+              "LIVE: ejecting player {} at beat {}: the game has waited {:.1f} s for it",
+              peer->uid,
+              live.shownBeat,
+              static_cast<double>(waiting.mFloat) / 1000.0
+            );
+            client->Eject();
+            peer->ejected = true;
+            continue;
+          }
+        }
         if (peer->connected.load()) {
           peer->downSince = -1.0;
           continue;
@@ -708,10 +1022,40 @@ namespace scfa::headless
       }
     }
 
+    // Issue #723 (`--live-keep-ejected`): a simulating player that was ejected is a carried player from here on. It
+    // has no host yet: `MoveCarriedPlayers` gives it the first simulating player still in the game, which ends its
+    // source if it doesn't come to anyone in time.
+    void AdoptEjectedPlayers(
+      SLive& live,
+      const double now
+    )
+    {
+      for (SStandby& standby : live.standby) {
+        if (standby.adopted) {
+          continue;
+        }
+        const std::int32_t since =
+          live.manager->mBecameCarriedAtBeat[standby.player.source & 0xFFu].load(std::memory_order_relaxed);
+        if (since <= 0) {
+          continue;
+        }
+        standby.adopted = true;
+        standby.player.lastLinkAt = now;
+        moho::SIM_StateVoteVoterGone(static_cast<std::int32_t>(standby.player.source));
+        std::println(
+          "LIVE: player {} was ejected at beat {} and keeps its army: it is a carried player from here on",
+          standby.player.uid,
+          since
+        );
+        live.carried.push_back(standby.player);
+      }
+    }
+
     // A carried player whose host has left goes to the first simulating player still in the game. Every simulating
     // player works this out the same way, so exactly one of them gives its orders from then on.
     void MoveCarriedPlayers(
-      SLive& live
+      SLive& live,
+      const double now
     )
     {
       for (SCarried& carried : live.carried) {
@@ -734,12 +1078,93 @@ namespace scfa::headless
             live.shownBeat
           );
           carried.hostClient = index;
+          carried.lastLinkAt = now; // the time it gets to come starts here
           if (index == live.clientIndex) {
             carried.takenOverAtBeat = live.shownBeat;
           }
           break;
         }
       }
+    }
+
+    // Issue #720: the simulating player that last spoke for a carried player serves it. A player that takes one in says
+    // so in the stream at once, and the one that serves a player it has had no link to for
+    // `--live-carried-gone-seconds` ends its command source, as a lockstep player that stays away is ejected.
+    void ServeCarriedPlayers(
+      SLive& live,
+      const double now
+    )
+    {
+      const std::vector<server::CServerNet::SSeatState> seats = live.hosting->net->Seats();
+      for (SCarried& carried : live.carried) {
+        if (carried.left) {
+          continue;
+        }
+        const int speaker = live.manager->mCarriedSpeaker[carried.source & 0xFFu].load(std::memory_order_relaxed);
+        if (speaker >= 0 && speaker != carried.hostClient) {
+          if (
+            moho::IClient* const client = live.manager->GetClient(speaker);
+            client != nullptr && client->NoEjectionPending()
+          ) {
+            std::println(
+              "LIVE: carried player {} is served by client {}{} from beat {} (it was client {})",
+              carried.uid,
+              speaker,
+              speaker == live.clientIndex ? " (this player)" : "",
+              live.shownBeat,
+              carried.hostClient
+            );
+            carried.hostClient = speaker;
+            carried.lastLinkAt = now;
+          }
+        }
+        bool playsHere = false;
+        bool linked = false;
+        for (const server::CServerNet::SSeatState& seat : seats) {
+          if (seat.uid == carried.uid) {
+            playsHere = seat.playsHere;
+            linked = seat.joined && !seat.lost && !seat.gone;
+          }
+        }
+        // Only on arriving: a link that went quiet still counts as playing here until it times out, and by then the
+        // player may be served elsewhere.
+        const bool cameHere = playsHere && !carried.playedHere;
+        carried.playedHere = playsHere;
+        if (cameHere && carried.hostClient != live.clientIndex) {
+          // It came to this player: an empty turn under its source says so to every simulating player.
+          const moho::CClientManagerImpl::CarriedOrders scope(
+            *live.manager, static_cast<moho::CommandSourceId>(carried.source)
+          );
+          std::println(
+            "LIVE: carried player {} plays from this player's views at beat {}: this player speaks for it",
+            carried.uid,
+            live.shownBeat
+          );
+        }
+        if (carried.hostClient != live.clientIndex) {
+          continue;
+        }
+        if (linked) {
+          carried.lastLinkAt = now;
+          continue;
+        }
+        if (live.options.carriedGoneSeconds > 0.0 && now - carried.lastLinkAt >= live.options.carriedGoneSeconds) {
+          moho::CClientManagerImpl::CarriedOrders scope(
+            *live.manager, static_cast<moho::CommandSourceId>(carried.source)
+          );
+          scope.Terminate();
+          carried.left = true;
+          std::println(
+            "LIVE: carried player {} has had no link to this player for {:.0f} s: this player ends its source at beat "
+            "{}{}",
+            carried.uid,
+            now - carried.lastLinkAt,
+            live.shownBeat,
+            scope.Active() ? "" : " (it had ended already)"
+          );
+        }
+      }
+      std::fflush(stdout);
     }
 
     // The carried players' orders that are due, for those this player carries: one unit moved per order, each order
@@ -826,8 +1251,32 @@ namespace scfa::headless
     if (live.options.ejectSeconds > 0.0) {
       EjectSilentPlayers(live, now);
     }
+    if (live.hosting) {
+      // The carried players' speed limits go into this player's own speed report, so the lockstep game paces to them.
+      const auto slowest = live.hosting->net->SlowestSpeedLimit();
+      const int limit = slowest ? slowest->first : moho::CSimDriver::kNoCarriedSpeedLimit;
+      if (limit != live.hosting->speedLimit) {
+        live.hosting->speedLimit = limit;
+        static_cast<moho::CSimDriver&>(driver).SetCarriedSpeedLimit(limit);
+        if (slowest) {
+          std::println(
+            "LIVE: host: beat {}: carried player {} shows the game at speed {:+d} at most; this player reports no more",
+            live.shownBeat,
+            slowest->second,
+            limit
+          );
+        } else {
+          std::println("LIVE: host: beat {}: no carried player limits the speed any more", live.shownBeat);
+        }
+        std::fflush(stdout);
+      }
+    }
+    AdoptEjectedPlayers(live, now);
     if (!live.carried.empty()) {
-      MoveCarriedPlayers(live);
+      MoveCarriedPlayers(live, now);
+      if (live.hosting) {
+        ServeCarriedPlayers(live, now);
+      }
       GiveCarriedOrders(live, now);
     }
     while (live.nextScheduled < live.schedule.size() && live.schedule[live.nextScheduled].at <= now) {
@@ -881,6 +1330,21 @@ namespace scfa::headless
     if (live.beatLog != nullptr) {
       std::println(live.beatLog, "{},{:.4f}", packet.mCurBeat, now);
     }
+    if (live.hosting) {
+      live.hosting->net->NoteBeat(packet.mCurBeat);
+      const int simRate = live.manager->GetSimRate();
+      live.hosting->views->SetFrameSimRate(simRate); // the carried players' display paces by it
+      if (simRate != live.hosting->shownSimRate) {
+        std::println(
+          "LIVE: host: beat {}: the game's speed is {} (was {})", packet.mCurBeat, simRate, live.hosting->shownSimRate
+        );
+        live.hosting->shownSimRate = simRate;
+      }
+      for (const std::string& line : live.hosting->net->TakeNews()) {
+        std::println("LIVE: host: beat {}: {}", packet.mCurBeat, line);
+        std::fflush(stdout);
+      }
+    }
     for (const moho::SCreateUnitParams& unit : packet.mNewUnits) {
       const std::uint32_t id = unit.mEntityId;
       if ((id >> 28u) == 0u && static_cast<int>((id >> 20u) & 0xFFu) == live.army) {
@@ -930,6 +1394,19 @@ namespace scfa::headless
     }
     if (live.options.stopBeat > 0 && packet.mCurBeat >= live.options.stopBeat) {
       live.done = true;
+    }
+    for (const moho::SStateVoteNews& news : moho::SIM_TakeStateVoteNews()) {
+      ActOnStateVote(live, news);
+    }
+    if (
+      live.hosting && live.options.hostAlterBeat > 0 && packet.mCurBeat >= live.options.hostAlterBeat &&
+      !remote::gTestAlterViews.exchange(true)
+    ) {
+      std::println(
+        "LIVE: host: beat {}: this host's views carry altered values from here (--live-host-alter-beat)",
+        packet.mCurBeat
+      );
+      std::fflush(stdout);
     }
     if (live.options.quitBeat > 0 && packet.mCurBeat >= live.options.quitBeat) {
       // As a crash: nothing is sent, no link is closed, and the others find out from the silence.
@@ -1002,6 +1479,51 @@ namespace scfa::headless
       std::fclose(live.linkLog);
       live.linkLog = nullptr;
     }
+    if (live.hosting) {
+      // The runner has taken the views off the sim's sync walk already.
+      SHosting& hosting = *live.hosting;
+      hosting.net->Stop(); // its counters are the network thread's
+      hosting.views->Uninstall();
+      std::println(
+        "LIVE: hosted {} carried player(s): {:.1f} MB sent, {} view lanes failed",
+        hosting.seats.size(),
+        static_cast<double>(hosting.net->BytesSent()) / 1048576.0,
+        hosting.views->Failures()
+      );
+      // What hosting costs this player's game: the sim's thread builds the carried armies' views after each beat.
+      std::println(
+        "LIVE: host: the views of the carried armies took {:.2f} s to build over {} beats ({:.2f} ms a beat); this "
+        "process used {:.1f} s of CPU",
+        hosting.views->BuildSeconds(),
+        live.shownBeat,
+        live.shownBeat > 0 ? hosting.views->BuildSeconds() * 1000.0 / static_cast<double>(live.shownBeat) : 0.0,
+        static_cast<double>(std::clock()) / static_cast<double>(CLOCKS_PER_SEC)
+      );
+      std::println("LIVE: host: {}", hosting.net->Intake().Report());
+      std::println("LIVE: host: {}", hosting.views->LaneReport());
+      std::println("LIVE: host: {}", hosting.net->LinkReport());
+      if (hosting.poseCheck) {
+        std::println(
+          "LIVE: host: pose check: {}; {} units owed at the end",
+          hosting.views->PoseCheckReport(),
+          hosting.views->OwedPoses()
+        );
+      }
+      for (const server::CServerNet::SSeatState& seat : hosting.net->Seats()) {
+        std::println(
+          "LIVE: host: carried player {} {}: joined {}, loaded {}, gone {}, from {}",
+          seat.uid,
+          seat.name,
+          seat.joined,
+          seat.loaded,
+          seat.gone,
+          seat.address.empty() ? "nowhere" : seat.address
+        );
+      }
+      hosting.views.reset();
+      hosting.net.reset();
+      live.hosting.reset();
+    }
     live.tickerStop.store(true);
     if (live.ticker.joinable()) {
       live.ticker.join();
@@ -1027,6 +1549,19 @@ namespace scfa::headless
   )
   {
     return std::unexpected("this headless has no live lockstep mode (built without SCFA_HEADLESS_LIVE)");
+  }
+
+  std::expected<void, std::string> LIVE_HostCarried(
+    const remote::wire::SContentTables&,
+    moho::RRuleGameRules&,
+    float,
+    float,
+    int,
+    bool,
+    bool
+  )
+  {
+    return {};
   }
 
   void LIVE_OnFrame(
