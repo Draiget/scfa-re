@@ -2,7 +2,7 @@
 
 # Switches: graphics
 
-279 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
+280 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
 
 ## Water (27)
 
@@ -68,7 +68,7 @@
 | `ren_SoftParticles` | Direct3D 11, 12 and Vulkan: ADD, ALPHABLEND and PREMODALPHA particles fade out where they meet terrain, units or water, by the distance between the particle and the scene depth behind it, instead of showing a hard line<br><sub>Default: 1 (Low) · At start: `/con`, Options > Video > Soft Particles · Applies: live</sub> |
 | `ren_SoftParticleScale` | Multiplies the soft-edge distance of the level<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 
-## Light, HDR and colour (32)
+## Light, HDR and colour (33)
 
 | Switch | What it does |
 |---|---|
@@ -76,6 +76,7 @@
 | `ren_BloomWide` | Wide, soft glow after the bloom on Direct3D 12 and Vulkan: the bloom's own blurred glow, above `ren_BloomWideThreshold`, is halved four times, the levels are added back up through tent filters, and their average times ...<br><sub>Default: 0 · At start: `/con`, and Options > Video > Wide glow (Off 0, the default; Normal 1; Strong 2) · Applies: live</sub> |
 | `ren_BloomWideThreshold` | Glow level, on the weakest colour channel, below which `ren_BloomWide` spreads nothing, ramped in up to twice the value: the bloom's glow also holds a faint copy of the whole scene (the map's bloom bias), which spread ...<br><sub>Default: 0.2 · At start: `/con` · Applies: live</sub> |
 | `ren_DynamicLights` | Direct3D 12 and Vulkan: explosions, muzzle flashes, engines, projectiles and beams light the ground and the units around them<br><sub>Default: 0 · At start: `/con`, and Options > Video > Explosion and weapon lights (off until the player turns it on) · Applies: live</sub> |
+| `ren_DynamicLightTiles` | `ren_DynamicLights`: the lights are computed and blended only on the parts of the screen a light can reach (tiles of the view, from each light's sphere on screen), lights outside the view are left out, and with none in ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_DynLights` | Direct3D 11, 12 and Vulkan: explosions, fire, beams, trails, projectiles and glowing units light the ground, the decals, the meshes and the water, with shadows (units, buildings, ridges, the sun's shadow of the ...<br><sub>Default: 0 · At start: `/con`, Options > Video > Dynamic Lights (Off / Low / Medium / High / Ultra = 0..4), `/dynlights` builds the effects lit · Applies: live; Off to a level rebuilds the mesh, terrain and water effects once</sub> |
 | `ren_DynLightsGain` | Strength of every light of the frame in percent (0 to 1000)<br><sub>Default: 100 · At start: `/con` · Applies: live</sub> |
 | `ren_DynLightsGround` | Dynamic Lights on the ground: how bright a light makes it, times the ground's own colour<br><sub>Default: 2 · At start: `/con` · Applies: live</sub> |
