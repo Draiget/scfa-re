@@ -212,6 +212,12 @@ namespace scfa::netlink
         for (auto it = mQueue.begin(); it != mQueue.end();) {
           it = it->second.owner == owner ? mQueue.erase(it) : std::next(it);
         }
+        if (mBusy == owner) {
+          mBusyCancelled = true;
+          if (std::this_thread::get_id() == mThread.get_id()) {
+            return; // called from the owner's own placer or send, which cannot wait for itself
+          }
+        }
         mIdle.wait(lock, [&] {
           return mBusy != owner;
         });
@@ -253,12 +259,17 @@ namespace scfa::netlink
           }
           Item item = std::move(mQueue.begin()->second);
           mQueue.erase(mQueue.begin());
-          lock.unlock(); // the placer is link code and may Close(): never under mMutex, before the send is marked busy
+          // Busy before the lock is given up: from here on Cancel waits, so the owner outlives its placer and its send.
+          mBusy = item.owner;
+          mBusyCancelled = false;
+          lock.unlock();
           PlaceThisThreadOnce(item.placer); // our own thread, placed once at the class its sends are due at
           lock.lock();
-          mBusy = item.owner;
+          const bool cancelled = mBusyCancelled;
           lock.unlock();
-          item.send(item.bytes);
+          if (!cancelled) {
+            item.send(item.bytes);
+          }
           lock.lock();
           mBusy = nullptr;
           mIdle.notify_all();
@@ -270,6 +281,7 @@ namespace scfa::netlink
       std::condition_variable mIdle;
       std::multimap<Link::Clock::time_point, Item> mQueue;
       const void* mBusy = nullptr;
+      bool mBusyCancelled = false; // the owner of the item at work was cancelled meanwhile
       bool mStop = false;
       std::thread mThread;
     };
