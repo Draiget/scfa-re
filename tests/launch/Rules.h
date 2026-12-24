@@ -521,8 +521,9 @@ namespace rules
         (textAt(at + 3) == "thread" || textAt(at + 3) == "jthread" || textAt(at + 3) == "async");
       const bool made = here == "std" && textAt(at + 1) == ":" && textAt(at + 2) == ":" &&
         (textAt(at + 3) == "make_unique" || textAt(at + 3) == "make_shared") && textAt(at + 4) == "<" &&
-        textAt(at + 5) == "std" && textAt(at + 6) == ":" && textAt(at + 7) == ":" && textAt(at + 8) == "thread" &&
-        textAt(at + 9) == ">" && textAt(at + 10) == "("; // `std::make_unique<std::thread>(fn)` starts one too
+        (textAt(at + 5) == "std" || textAt(at + 5) == "fa") && textAt(at + 6) == ":" && textAt(at + 7) == ":" &&
+        (textAt(at + 8) == "thread" || textAt(at + 8) == "jthread") && textAt(at + 9) == ">" &&
+        textAt(at + 10) == "("; // `std::make_unique<std::thread>(fn)` starts one too
       if (made) {
         openParen = at + 10;
         arg = at + 11;
@@ -753,28 +754,66 @@ namespace rules
     return {followed.file, AskedInBody(all, followed, needle)};
   }
 
-  /** Whether only Windows compiles `line` of `text`: it stands in the first part of an `#if SCFA_PLATFORM_WINDOWS`. */
-  inline bool OnlyOnWindows(
+  constexpr unsigned kWindows = 1;
+  constexpr unsigned kEverySystem = 15; ///< Windows, Linux, macOS, Android
+
+  /** The systems that compile `line` of `text`, as far as `#if SCFA_PLATFORM_...` decides it; other conditions do not.
+   */
+  inline unsigned SystemsOf(
     const std::string& text,
     const int line
   )
   {
-    static const std::regex windows(R"(^\s*#\s*if\s+SCFA_PLATFORM_WINDOWS\s*(//.*|&&.*)?$)");
+    static const std::regex condition(R"(^\s*#\s*(if|elif|else|endif|ifdef|ifndef)\b\s*(!?)\s*(\w*)\s*(//.*|&&.*)?$)");
     static const std::regex opens(R"(^\s*#\s*if)");
-    static const std::regex turns(R"(^\s*#\s*el)");
-    static const std::regex closes(R"(^\s*#\s*endif)");
-    std::vector<bool> parts;
+    static const std::regex turns(R"(^\s*#\s*elif)");
+    static const std::map<std::string, unsigned> systems = {
+      {"SCFA_PLATFORM_WINDOWS", kWindows},
+      {"SCFA_PLATFORM_LINUX", 2},
+      {"SCFA_PLATFORM_MACOS", 4},
+      {"SCFA_PLATFORM_ANDROID", 8},
+      {"SCFA_PLATFORM_POSIX", 14}
+    };
+    struct Part
+    {
+      unsigned here;
+      unsigned left; ///< for the parts that follow
+    };
+    std::vector<Part> parts;
     for (const auto& [number, content] : Lines(text)) {
       if (number >= line)
         break;
+      std::smatch found;
+      const bool simple = std::regex_match(content, found, condition);
+      const std::string word = simple ? found[1].str() : "";
+      if (word == "endif") {
+        if (!parts.empty())
+          parts.pop_back();
+        continue;
+      }
       if (std::regex_search(content, opens))
-        parts.push_back(std::regex_search(content, windows));
-      else if (std::regex_search(content, turns) && !parts.empty())
-        parts.back() = false;
-      else if (std::regex_search(content, closes) && !parts.empty())
-        parts.pop_back();
+        parts.push_back({kEverySystem, kEverySystem});
+      if (parts.empty())
+        continue;
+      if (word == "else") {
+        parts.back().here = parts.back().left;
+        continue;
+      }
+      const auto known = systems.find(found.size() > 3 ? found[3].str() : "");
+      const bool decides = (word == "if" || word == "elif") && known != systems.end();
+      if (decides) {
+        const unsigned named = found[2].length() != 0 ? kEverySystem & ~known->second : known->second;
+        const bool whole =
+          !found[4].str().starts_with("&&"); // `&& more` leaves the named systems to the other parts too
+        parts.back().here = parts.back().left & named;
+        parts.back().left &= whole ? ~named : kEverySystem;
+      } else if (std::regex_search(content, turns))
+        parts.back().here = parts.back().left;
     }
-    return std::ranges::contains(parts, true);
+    unsigned all = kEverySystem;
+    for (const Part& part : parts)
+      all &= part.here;
+    return all;
   }
 
   /** How many arguments the call whose `(` stands at `openParen` has, at its top level. */

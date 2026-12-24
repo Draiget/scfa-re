@@ -890,18 +890,17 @@ namespace
             );
             continue;
           }
-          const bool isWindows =
-            OnlyOnWindows(texts.at(call.file), call.line) && !OnlyOnWindows(texts.at(file), start.line);
-          if (isWindows != saysWindows) {
+          const unsigned starts = SystemsOf(texts.at(file), start.line);
+          const unsigned calls = starts & SystemsOf(texts.at(call.file), call.line);
+          if (calls != (saysWindows ? starts & kWindows : starts) || (saysWindows && calls == starts)) {
             add(
               file,
               start.line,
               "row for `" + std::string(row->snippet) + "` asks for `" + part + "` " +
-                (isWindows ? "on every system, but only Windows compiles the call"
-                           : "on Windows, but every system compiles the call"),
+                (saysWindows ? "on Windows" : "on every system") + ", but the systems that compile the call are others",
               "the thread keeps its creator's class where the call is left out, and the table hides it",
-              isWindows ? "Write ` on Windows` behind the call in the row, or make the call on every system"
-                        : "Take ` on Windows` out of the row"
+              "Make the call on every system that starts the thread, or write ` on Windows` behind it in the row where "
+              "only Windows makes it"
             );
           }
         }
@@ -1278,6 +1277,7 @@ private:
       "\nvoid PlantedDeref() { std::vector<std::thread> plantedThreads; (*plantedThreads).emplace_back([] {}); }\n"
     );
     plantedStart("\nvoid PlantedUnique() { auto planted = std::make_unique<std::thread>([] {}); }\n");
+    plantedStart("\nvoid PlantedJoining() { auto planted = std::make_unique<std::jthread>([] {}); }\n");
     plantedStart("\nvoid PlantedShared() { auto planted = std::make_shared<std::thread>([] {}); }\n");
 
     // A start in a file that neither a row nor a folder row covers.
@@ -1331,7 +1331,18 @@ private:
         "#if SCFA_PLATFORM_WINDOWS\n    moho::PlaceNetworkThread();\n#endif"
       ),
       "src/server/ServerNet.cpp",
-      "on every system, but only Windows compiles the call"
+      "on every system, but the systems that compile the call are others"
+    );
+    ExpectFound(
+      ThreadStartsPlaced,
+      Planted(
+        Engine(),
+        "src/server/ServerNet.cpp",
+        "    moho::PlaceNetworkThread();",
+        "#if SCFA_PLATFORM_POSIX\n    moho::PlaceNetworkThread();\n#endif"
+      ),
+      "src/server/ServerNet.cpp",
+      "on every system, but the systems that compile the call are others"
     );
     ExpectFound(
       ThreadStartsPlaced,
@@ -1342,7 +1353,7 @@ private:
         "#if 1\n    (void)::SetThreadPriority"
       ),
       "src/headless/SimProbe.cpp",
-      "on Windows, but every system compiles the call"
+      "on Windows, but the systems that compile the call are others"
     );
 
     // A thread that others lift and that lowers itself only afterwards.
@@ -1358,6 +1369,16 @@ private:
       "src/moho/sim/ReplayTimeline.cpp",
       "publishes its LoaderId before it takes its place"
     );
+
+    const std::string conditions = "1\n#if SCFA_PLATFORM_WINDOWS\n3\n#elif SCFA_PLATFORM_MACOS // a note\n5\n#else\n7\n"
+                                   "#endif\n9\n#if !SCFA_PLATFORM_WINDOWS && MORE\n11\n#else\n13\n#endif\n"
+                                   "#if SCFA_PLATFORM_WINDOWS\n#elif A || B\n17\n#endif\n#ifdef OTHER\n20\n#if "
+                                   "SCFA_PLATFORM_POSIX\n22\n#endif\n#else\n25\n#endif\n";
+    const std::map<int, unsigned> systems = {
+      {1, 15}, {3, 1}, {5, 4}, {7, 10}, {9, 15}, {11, 14}, {13, 15}, {17, 14}, {20, 15}, {22, 14}, {25, 15}
+    };
+    for (const auto& [line, expected] : systems)
+      EXPECT_EQ(SystemsOf(conditions, line), expected) << line;
 
     // A line break in a start's statement changes nothing.
     {
