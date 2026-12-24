@@ -869,6 +869,11 @@
     {"type": "table", "text": "`kind`, `state` (`'working'`, `'done'` or `'failed'`), `step`, `message`, `path` and, once done, the answer; a finished job is forgotten after it was read"}
    ]
   },
+  "user||FafLibrary_StopJob": {
+   "arguments": [
+    {"name": "id", "type": "number", "text": "a job's number; it soon ends as `'failed'` with the message `stopped`, which `FafLibrary_Job` says as for any other. What came of a download is kept, and the next one of the same file goes on from it"}
+   ]
+  },
   "user||FafLibrary_LocalTime": {
    "arguments": [
     {"name": "when", "type": "number | string", "text": "seconds since 1970, or an ISO time such as `'2026-10-28T19:30:00Z'`"}
@@ -1227,7 +1232,7 @@
   },
   "user||FafLibrary_InstallMap": {
    "arguments": [
-    {"name": "options", "type": "table", "text": "`url` (on FAF's content server), `name` and `forGame`"}
+    {"name": "options", "type": "table", "text": "`url` (on FAF's content server; without it, the map in the folder `name`), `name` and `forGame`"}
    ],
    "returns": [
     {"name": "id", "type": "number", "text": "the job's number for `FafLibrary_Job`; nil with a reason when the address is not FAF's"}

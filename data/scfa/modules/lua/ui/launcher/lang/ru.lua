@@ -443,9 +443,7 @@ Strings = {
         'Пока нельзя посмотреть: %s. «Смотреть» ещё раз попробует без карты.',
     ["Can't watch it: %s"] = 'Нельзя посмотреть: %s',
     ['Downloading the map %s... %d %%'] = 'Загрузка карты %s... %d %%',
-    ["the map %s isn't here, and FAF's map vault can't be asked: %s"] =
-        'карты %s нет, а хранилище карт FAF недоступно: %s',
-    ["Looking for the map %s in FAF's map vault..."] = 'Поиск карты %s в хранилище карт FAF...',
+    ['Downloading the map %s...'] = 'Загрузка карты %s...',
     ["FAF's map vault has no map %s"] = 'В хранилище карт FAF нет карты %s',
     ["the map %s didn't download: %s"] = 'карта %s не загрузилась: %s',
     ["the replay's sim mods aren't here, and FAF's mod vault can't be asked"] =
@@ -453,6 +451,22 @@ Strings = {
     ["Getting the replay's sim mods from FAF's mod vault (%d of %d)..."] =
         'Загрузка игровых модов записи из хранилища модов FAF (%d из %d)...',
     ["not in FAF's mod vault"] = 'нет в хранилище модов FAF',
+    -- The sim mods a game needs, asked about before the join (launcher.lua, AskForMods)
+    ['%d sim mods missing'] = { 'Нет %d игрового мода', 'Нет %d игровых модов', 'Нет %d игровых модов' },
+    ["This game's lobby turns players away who lack its sim mods. Get the missing ones from FAF? A mod is code that runs in your game."] =
+        'Лобби этой игры не пускает игроков без её игровых модов. Загрузить недостающие из FAF? Мод - это код, который выполняется в вашей игре.',
+    ['Getting the sim mods from FAF (%d of %d)...'] = 'Загрузка игровых модов из FAF (%d из %d)...',
+    ['installed'] = 'установлен',
+    ["Not all of this game's sim mods could be had."] = 'Не все игровые моды этой игры удалось получить.',
+    ['Get them and join'] = 'Загрузить и войти',
+    ['Join without them'] = 'Войти без них',
+    -- The open lobby's map (lobby/lobbymap.lua)
+    ['Getting the map %s'] = 'Получение карты %s',
+    ['The map %s is not on this computer; getting it from FAF.'] = 'Карты %s нет на этом компьютере; загрузка из FAF.',
+    ['The map %s is here.'] = 'Карта %s загружена.',
+    ['the map %s has no file %s'] = 'в карте %s нет файла %s',
+    ['You will be ready once the map is here.'] = 'Вы будете готовы, когда карта загрузится.',
+    ["You won't be ready once the map is here."] = 'Вы не будете готовы, когда карта загрузится.',
     ["Can't watch it yet: %d sim mods didn't download: %s. Watch again tries it without them."] =
         { 'Пока нельзя посмотреть: %d игровой мод не загрузился: %s. «Смотреть» ещё раз попробует без него.', 'Пока нельзя посмотреть: %d игровых мода не загрузились: %s. «Смотреть» ещё раз попробует без них.', 'Пока нельзя посмотреть: %d игровых модов не загрузились: %s. «Смотреть» ещё раз попробует без них.' },
     ['Signing in to FAF to get the game files of %s...'] = 'Вход в FAF, чтобы получить игровые файлы %s...',

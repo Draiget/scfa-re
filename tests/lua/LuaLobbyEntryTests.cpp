@@ -35,6 +35,7 @@ namespace
       function FafOnline_Status() return { loadedMod = 'faf' } end
       function FafOnline_Join() sent = true return accepted, 'refused' end
       function FafOnline_JoinServer() return true end
+      function FafOnline_Games() return {} end
       loads = 0
       function import(path)
         if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
@@ -45,7 +46,7 @@ namespace
         if path == '/scfa/modules/lua/ui/room/roomview.lua' then
           loads = loads + 1
         end
-        return { Leave = function() return false end }
+        return { Leave = function() return false end, SimMods = function() return {} end }
       end
     )LUA");
     Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua") + R"LUA(

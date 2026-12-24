@@ -773,6 +773,158 @@ do
     end
 end
 
+--- Engine addition: a map this player lacks comes by itself, also when the host changes it in the open lobby
+--- (/scfa/modules/lua/ui/lobby/lobbymap.lua). FAF's lobby still tells the host at once that the map is missing. Once it
+--- is here, the player's own PlayerOptions message takes the host's BadMap flag back; an observer has no such message,
+--- and theirs goes with the next map.
+---
+--- A player's Ready is held while the map comes, as the host could launch a game this one can't load, and given once the
+--- lobby's map is here. Clicking Ready meanwhile takes the held one back, or holds one.
+do
+    local lobby = false -- this lobby for lobbymap.lua, made anew with each lobbyComm
+    local failed = false
+
+    local function ThisLobby()
+        local comm = lobbyComm
+        if lobby and lobby.comm == comm then
+            return lobby
+        end
+        lobby = { comm = comm }
+        lobby.Open = function() return lobbyComm == comm and GUI and GUI.uiCreated and true or false end
+        lobby.Say = function(text) AddChatText(text) end
+        -- FAF's screen has the map's name over its picture; UpdateGame writes the name there again.
+        lobby.Show = function(text)
+            if GUI.MapNameLabel then
+                GUI.MapNameLabel:SetText(text)
+            end
+        end
+        lobby.Arrived = function()
+            local slot = FindSlotForID(localPlayerID)
+            if slot then
+                SetPlayerOption(slot, 'BadMap', false, true)
+            end
+            UpdateGame()
+        end
+        return lobby
+    end
+
+    local function Seat()
+        local slot = FindSlotForID(localPlayerID)
+        return slot, slot and gameInfo.PlayerOptions[slot] or nil
+    end
+
+    --- Whether a Ready is held: only for the seat it was meant for, as FAF's lobby takes a Ready back when it moves a
+    --- player or makes them an observer (each seat taken has a PlayerData of its own; two swapped ones keep theirs).
+    local function ReadyHeld()
+        local slot, player = Seat()
+        local held = lobby and lobby.held
+        return held and player and held.slot == slot and held.player == player or false
+    end
+
+    local function Hold(on)
+        local slot, player = Seat()
+        lobby.held = on and { slot = slot, player = player }
+        local T = import('/scfa/modules/lua/ui/launcher/lang.lua').T
+        AddChatText(on and T('You will be ready once the map is here.') or T("You won't be ready once the map is here."))
+    end
+
+    --- Holds the player's Ready while the map `file` is `coming`, and gives it once the lobby's map is here. FAF's own
+    --- check box does both, so everyone hears of it as of a click there.
+    local function HoldReady(file, coming)
+        local slot, player = Seat()
+        if not player then
+            return
+        elseif player.Ready and coming then
+            Hold(not ReadyHeld()) -- held already: this one is a click on FAF's box
+            GUI.slots[slot].ready:SetCheck(false)
+        elseif player.Ready then
+            lobby.held = false -- the player's own click since
+        elseif not coming and ReadyHeld() and DiskGetFileInfo(file) then
+            lobby.held = false
+            GUI.slots[slot].ready:SetCheck(true)
+        end
+    end
+
+    -- The host asks everyone for their Ready anew (FAF's default options): a held one goes too.
+    for _, name in { 'SetAllPlayerNotReady', 'SetPlayerNotReady' } do
+        local handler = MessageHandlers and MessageHandlers[name]
+        if handler then
+            local handle = handler.Handle
+            handler.Handle = function(data)
+                if lobby then
+                    lobby.held = false
+                end
+                return handle(data)
+            end
+        end
+    end
+
+    local function FollowMap()
+        local file = gameInfo.GameOptions.ScenarioFile
+        if not singlePlayer and lobbyComm and not lobbyComm:IsHost() and file and file ~= '' then
+            local LobbyMap = import('/scfa/modules/lua/ui/lobby/lobbymap.lua')
+            LobbyMap.Follow(ThisLobby(), file)
+            local _, coming = LobbyMap.State(file)
+            HoldReady(file, coming)
+        end
+    end
+
+    if type(UpdateGame) == 'function' then
+        local updateGame = UpdateGame
+        UpdateGame = function(...)
+            local result = updateGame(unpack(arg))
+            local ok, why = pcall(FollowMap)
+            if not ok and not failed then
+                failed = true
+                WARN('scfa-re lobby: the map can\'t be followed: ' .. tostring(why))
+            end
+            return result
+        end
+        if ScfaLobbyApi then
+            --- While this computer lacks the game's map: how far it is, or why it doesn't come, and whether it still may.
+            ScfaLobbyApi.MapFetch = function()
+                return import('/scfa/modules/lua/ui/lobby/lobbymap.lua').State(gameInfo.GameOptions.ScenarioFile)
+            end
+            --- Another try for a map that didn't come.
+            ScfaLobbyApi.FetchMapAgain = function()
+                import('/scfa/modules/lua/ui/lobby/lobbymap.lua').Again()
+            end
+            ScfaLobbyApi.ReadyHeld = ReadyHeld
+            local toggleReady = ScfaLobbyApi.ToggleReady
+            ScfaLobbyApi.ToggleReady = function()
+                local _, coming = ScfaLobbyApi.MapFetch()
+                if ReadyHeld() then
+                    Hold(false)
+                elseif coming and Seat() then
+                    Hold(true)
+                else
+                    toggleReady()
+                end
+            end
+            --- FAF's lobby opens all of its slots while it can't read the map. Our screen's rows would jump over its
+            --- chat for as long as the map takes: it keeps the last map's slots, and those with players past them.
+            local numSlots = ScfaLobbyApi.NumSlots
+            ScfaLobbyApi.NumSlots = function()
+                local slots, known, file = numSlots(), ThisLobby(), gameInfo.GameOptions.ScenarioFile
+                if file and DiskGetFileInfo(file) then
+                    known.slots = slots
+                elseif known.slots then
+                    local last = known.slots
+                    for slot = last + 1, slots do
+                        if gameInfo.PlayerOptions[slot] then
+                            last = slot
+                        end
+                    end
+                    return last
+                end
+                return slots
+            end
+        end
+    else
+        WARN('scfa-re lobby: UpdateGame is not a function here: a missing map stays missing')
+    end
+end
+
 --- Engine addition: a host may let the game's title invite players (Options, Menu Settings, "Invite players in my game
 --- title", scfa_lobby_rotate_invitations, off by default). Once a minute the classic lobby's title gets the next
 --- invitation after the title the host chose. Each change is one title update to FAF's server, which every client's

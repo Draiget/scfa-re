@@ -1077,7 +1077,7 @@ function LobbyView:GlassButton(button, red, size, label)
 end
 
 function LobbyView:BuildMap(parent)
-    local view = self
+    local view, api = self, self.api
     local card = Theme.Panel(parent, C.panel, C.line)
     Theme.Brackets(card, C.accent)
     self.mapCard = card
@@ -1108,6 +1108,15 @@ function LobbyView:BuildMap(parent)
     LayoutHelpers.AtLeftTopIn(preview, frame, 1, 1)
     preview.Depth:Set(function() return frame.Depth() + 1 end)
     self.preview = preview
+    -- In the picture's place while the map isn't here: how far it is, or why it doesn't come.
+    self.mapNote = Theme.Paragraph(frame, 13, C.muted)
+    self.mapNote.centered = true
+    self.mapNote.Left:Set(function() return frame.Left() + Scale(16) end)
+    self.mapNote.Right:Set(function() return frame.Right() - Scale(16) end)
+    self.mapNote.Top:Set(function()
+        return frame.Top() + math.floor((frame.Height() - self.mapNote.Height()) / 2)
+    end)
+    self.mapNote.Depth:Set(function() return preview.Depth() + 5 end)
     local left = stacked and function() return card.Left() + Scale(inset) end or
         function() return frame.Right() + Scale(inset) end
     local right = function() return card.Right() - Scale(inset) end
@@ -1127,6 +1136,10 @@ function LobbyView:BuildMap(parent)
         self.mapName.Top:Set(frame.Top)
     end
     self.mapSizeText = Line(12, C.muted, false, self.mapName, 6)
+    -- For a map that didn't come, where the lines about it would be.
+    self.mapAgain = Theme.Button(card, 'Try again', function() api.FetchMapAgain() end, 'secondary', { width = 110 })
+    self.mapAgain.Left:Set(left)
+    self.mapAgain.Top:Set(function() return self.mapSizeText.Bottom() + Scale(12) end)
     self.mapPlayers = Line(12, C.muted, false, self.mapSizeText, 2)
     self.mapVersion = Line(12, C.subtle, false, self.mapPlayers, 2)
     self.mapDescription = {}
@@ -1155,7 +1168,6 @@ function LobbyView:BuildMap(parent)
     -- large picture of a tall window (a tablet's) the column is too narrow for all four in a row beside the label: it
     -- goes above them, and the chips that would pass the card's edge go on a row below, growing up from Change map.
     if not self.low then
-        local api = self.api
         self.spawnChips = Widgets.Chips(card, { { 'fixed', 'Fixed' }, { 'random', 'Random' },
             { 'balanced_flex', 'Balanced' }, { 'balanced', 'Optimal' } }, function(key)
             api.SetOption('TeamSpawn', key)
@@ -1290,8 +1302,10 @@ function LobbyView:RefreshMap()
     local api = self.api
     local info = api.GameInfo()
     local file = info.GameOptions.ScenarioFile
-    if file and file ~= self.scenarioFile then
-        self.scenarioFile = file
+    -- Read again once a map that wasn't here is.
+    local there = file and DiskGetFileInfo(file) and true or false
+    if file and (file ~= self.scenarioFile or there ~= self.scenarioThere) then
+        self.scenarioFile, self.scenarioThere = file, there
         local ok, scenario = pcall(MapUtil.LoadScenario, file)
         self.scenario = ok and scenario or false
         if self.scenario then
@@ -1303,7 +1317,8 @@ function LobbyView:RefreshMap()
             Theme.SetText(self.mapPlayers, string.format('%d start positions', table.getn(armies)))
             Theme.SetText(self.mapVersion, self.scenario.map_version and ('Map version ' .. self.scenario.map_version) or '')
         else
-            Theme.SetText(self.mapName, 'Map not on this computer')
+            self.pictured = nil
+            self.preview:Clear()
             Theme.SetText(self.mapSizeText, file)
             Theme.SetText(self.mapPlayers, '')
             Theme.SetText(self.mapVersion, '')
@@ -1325,6 +1340,18 @@ function LobbyView:RefreshMap()
         end
     else
         self.describedMap = nil
+    end
+    local note, coming = nil, false
+    if file and not self.scenario then
+        if api.MapFetch then
+            note, coming = api.MapFetch()
+        end
+        Theme.SetText(self.mapName, coming and 'Getting the map' or 'Map not on this computer')
+    end
+    Theme.SetVisible(self.mapAgain, note and not coming)
+    -- A line made while another side is open would draw over it: the note waits for this one.
+    if self.mapNote.text ~= (note or '') and not self.preview:IsHidden() then
+        self.mapNote:SetText(note or '')
     end
     -- A map hidden under the mouse sends no exit: its row isn't left lit.
     if self.mapHoverSlot and self.preview:IsHidden() then
@@ -3275,7 +3302,8 @@ function LobbyView:Refresh()
         local withReady = mine ~= nil and not api.IsSinglePlayer()
         Theme.SetVisible(self.ready, withReady)
         if mine then
-            self.ready:SetLabel(mine.Ready and 'Not ready' or 'Ready')
+            -- While the map comes, the lobby hook holds the player's Ready.
+            self.ready:SetLabel((mine.Ready or (api.ReadyHeld and api.ReadyHeld())) and 'Not ready' or 'Ready')
         end
         -- Skirmish too: watching AIs play is allowed there (FAF's lobby always allows observers in a skirmish).
         self:PlaceObserve(withReady)
