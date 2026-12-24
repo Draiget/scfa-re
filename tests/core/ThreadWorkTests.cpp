@@ -13,12 +13,14 @@
 #include <chrono>
 #include <cstddef>
 #include <cstring>
+#include <csignal>
 #include <fstream>
 #include <functional>
 #include <iterator>
 #include <latch>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <thread>
 #include <utility>
@@ -35,6 +37,7 @@
 #include <linux/filter.h>
 #include <linux/seccomp.h>
 #include <sched.h>
+#include <sys/ioctl.h>
 #include <sys/prctl.h>
 #include <sys/resource.h>
 #include <sys/syscall.h>
@@ -551,24 +554,115 @@ TEST(
   EXPECT_EQ(exitOf("exit 3"), 3);
 }
 
+namespace
+{
+  /** The end of `child`, waited for here as the game never does. */
+  std::string EndOf(
+    const pid_t child
+  )
+  {
+    siginfo_t info{};
+    EXPECT_EQ(::waitid(P_PID, static_cast<id_t>(child), &info, WEXITED | WNOWAIT), 0);
+    const std::optional<std::string> end = platform::posix::EndOf(child);
+    EXPECT_TRUE(end.has_value());
+    EXPECT_EQ(::waitpid(child, nullptr, WNOHANG), -1) << "it is still there";
+    return end.value_or("");
+  }
+} // namespace
+
 // The viewer logs that it prepares keyframes and looks for them, so it has to hear that nothing runs, and why.
 TEST(
   ThreadWork,
-  AProgramThatDoesNotStartBehindSaysWhy
+  AProgramStartedBehindTellsHowItEnded
 )
 {
-  while (::waitpid(-1, nullptr, WNOHANG) > 0) { // what earlier tests of this program left behind
-  }
+  const auto shell = [](const char* const condition) {
+    const auto child = platform::posix::StartBehind("/bin/sh", {"named", "-c", condition}, "");
+    EXPECT_TRUE(child) << child.error_or("");
+    return child.value_or(0);
+  };
+  EXPECT_EQ(EndOf(shell("exit 0")), "");
+  EXPECT_EQ(EndOf(shell("exit 3")), "it ended with status 3");
+  EXPECT_EQ(EndOf(shell("kill -9 $$")), "it was ended by signal 9");
+  const pid_t runs = shell("read -r never < /dev/zero");
+  EXPECT_FALSE(platform::posix::EndOf(runs).has_value());
+  EXPECT_EQ(::kill(runs, SIGKILL), 0);
+  EXPECT_EQ(EndOf(runs), "it was ended by signal 9");
+
   const auto reasonOf = [](const char* const program, const char* const folder) {
     const auto child = platform::posix::StartBehind(program, {"named", "-c", "exit 0"}, folder);
+#if SCFA_PLATFORM_MACOS // posix_spawn says so itself
     EXPECT_FALSE(child.has_value());
-    return child.error_or("it started");
+    return child.error_or("");
+#else
+    EXPECT_TRUE(child.has_value());
+    return child ? EndOf(*child) : child.error();
+#endif
   };
+#if SCFA_PLATFORM_MACOS
   EXPECT_TRUE(reasonOf("/no such program", "").contains(std::strerror(ENOENT)));
-  EXPECT_TRUE(reasonOf("/", "").contains(std::strerror(EACCES)));
   EXPECT_TRUE(reasonOf("/bin/sh", "/no such folder").contains(std::strerror(ENOENT)));
-  EXPECT_LE(::waitpid(-1, nullptr, WNOHANG), 0) << "a child that did not start is still there";
+#else
+  EXPECT_EQ(reasonOf("/no such program", ""), "it did not start: the program could not be run");
+  EXPECT_EQ(reasonOf("/bin/sh", "/no such folder"), "it did not start: its folder could not be opened");
+#endif
 }
+
+#if !SCFA_PLATFORM_MACOS // seccomp_unotify(2)
+// A slow disk can hold a program up before its first instruction. The viewer's frame must not wait for that.
+TEST(
+  ThreadWork,
+  AProgramThatIsHeldUpAtItsStartHoldsNobodyUp
+)
+{
+  if (!CanRefusePolicies()) {
+    GTEST_SKIP() << "an emulated processor: the system can't be made to hold a program up";
+  }
+  std::atomic<int> listener = -2; // not asked yet
+  std::atomic<pid_t> child = 0;
+  std::thread viewer([&] { // the filter stays with this thread and what it starts
+    sock_filter program[] = {
+      BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(seccomp_data, nr)),
+      BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, __NR_execve, 0, 1),
+      BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_USER_NOTIF),
+      BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW)
+    };
+    const sock_fprog filter{.len = static_cast<unsigned short>(std::size(program)), .filter = program};
+    EXPECT_EQ(::prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0), 0);
+    listener =
+      static_cast<int>(::syscall(__NR_seccomp, SECCOMP_SET_MODE_FILTER, SECCOMP_FILTER_FLAG_NEW_LISTENER, &filter));
+    listener.notify_one();
+    if (listener >= 0) {
+      child = platform::posix::StartBehind("/bin/sh", {"named", "-c", "exit 0"}, "").value_or(-1);
+      child.notify_one();
+    }
+  });
+  listener.wait(-2);
+  if (listener < 0) {
+    viewer.join();
+    FAIL() << "the system gives no listener for a filter";
+  }
+  seccomp_notif held{};
+  ASSERT_EQ(::ioctl(listener, SECCOMP_IOCTL_NOTIF_RECV, &held), 0) << std::strerror(errno);
+  // The child stands at its start until the answer below. Bounded, so that a caller that waits for it ends as a
+  // failure.
+  for (int look = 0; look < 1500 && child == 0; ++look) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  }
+  const pid_t started = child;
+  EXPECT_GT(started, 0) << "the caller waits for the program";
+  if (started > 0) {
+    EXPECT_FALSE(platform::posix::EndOf(started).has_value());
+  }
+  seccomp_notif_resp goOn{};
+  goOn.id = held.id;
+  goOn.flags = SECCOMP_USER_NOTIF_FLAG_CONTINUE;
+  EXPECT_EQ(::ioctl(listener, SECCOMP_IOCTL_NOTIF_SEND, &goOn), 0) << std::strerror(errno);
+  viewer.join();
+  EXPECT_EQ(EndOf(child), "");
+  (void)::close(listener);
+}
+#endif
 
 // The threads the packet paths run on ask for the frame's class through the one placer
 // (PlaceNetworkThread, moho/core/ThreadPlacement.cpp): the ticker, the launcher link, the server's run

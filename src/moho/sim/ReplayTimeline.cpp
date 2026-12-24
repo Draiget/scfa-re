@@ -28,6 +28,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <stdexcept>
 #include <system_error>
 #include <thread>
@@ -650,6 +651,28 @@ namespace moho
 #endif
     }
 
+#if !SCFA_PLATFORM_WINDOWS
+    /**
+     * Whether the hidden process runs. One that has ended is forgotten: its id is free for a process started later,
+     * which StopKeyframePreparation's kill would hit. Windows' handle holds the id until it is closed.
+     */
+    bool PreparationRuns()
+    {
+      if (sPreparePid <= 0) {
+        return false;
+      }
+      const std::optional<std::string> end = platform::posix::EndOf(sPreparePid);
+      if (!end) {
+        return true;
+      }
+      sPreparePid = 0;
+      if (!end->empty()) {
+        scfa::Warnf("Replay timeline: no more keyframes are prepared ahead: %s", end->c_str());
+      }
+      return false;
+    }
+#endif
+
     void StartKeyframePreparation()
     {
       sPrepareStartDue = false;
@@ -1119,10 +1142,7 @@ namespace moho
   bool REPLAY_MomentsComing()
   {
 #if !SCFA_PLATFORM_WINDOWS
-    if (sPreparePid > 0 && ::waitpid(sPreparePid, nullptr, WNOHANG) != 0) {
-      sPreparePid = 0; // reaped: its id is free for another process, which StopKeyframePreparation's kill would hit
-    }
-    return sPreparePid > 0;
+    return PreparationRuns();
 #else
     return sPrepareProcess != nullptr && ::WaitForSingleObject(sPrepareProcess, 0u) == WAIT_TIMEOUT;
 #endif
@@ -1228,6 +1248,9 @@ namespace moho
     if (sPrepareStartDue) {
       StartKeyframePreparation();
     }
+#if !SCFA_PLATFORM_WINDOWS
+    (void)PreparationRuns(); // one that did not start is heard of here
+#endif
     // Turned off while it runs: the CPU it uses comes back at once, and what it has written stays.
 #if !SCFA_PLATFORM_WINDOWS
     if (!replay_PrepareKeyframes && sPreparePid > 0) {
@@ -1269,13 +1292,8 @@ namespace moho
     }
     // Or will be: a save stops the sim, which shows.
 #if !SCFA_PLATFORM_WINDOWS
-    // Still running: waitpid reaps nothing yet. One it has reaped is forgotten: its id is free for a process started
-    // later, which StopKeyframePreparation's kill would hit. Windows' handle holds the id until it is closed.
-    if (replay_KeyframeQuietDisk && sPreparePid > 0) {
-      if (::waitpid(sPreparePid, nullptr, WNOHANG) == 0) {
-        return;
-      }
-      sPreparePid = 0;
+    if (replay_KeyframeQuietDisk && PreparationRuns()) {
+      return;
     }
 #else
     if (

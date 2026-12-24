@@ -28,6 +28,7 @@
 #include <fcntl.h>
 #include <pthread.h>
 #include <sched.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #if SCFA_PLATFORM_LINUX // /proc, malloc_usable_size, sched_*affinity, gettid, prctl
@@ -36,7 +37,6 @@
 #include <sys/prctl.h>
 #include <sys/resource.h>
 #include <sys/syscall.h>
-#include <sys/wait.h>
 
 extern "C" char __executable_start; // the GNU linkers' symbol for the image's first byte
 #elif SCFA_PLATFORM_MACOS           // Mach, the dyld and malloc zone APIs, getmntinfo, kqueue
@@ -930,6 +930,41 @@ namespace platform::posix
 #endif
   }
 
+  namespace
+  {
+    // What a child of StartBehind ends with when its program did not start, as a shell's 126 and 127.
+    constexpr int kNotLowered = 125;
+    constexpr int kNoFolder = 126;
+    constexpr int kNoProgram = 127;
+  } // namespace
+
+  std::optional<std::string> EndOf(
+    const pid_t child
+  )
+  {
+    int status = 0;
+    const pid_t ended = ::waitpid(child, &status, WNOHANG);
+    if (ended == 0) {
+      return std::nullopt;
+    }
+    if (ended < 0 || status == 0) {
+      return "";
+    }
+    if (WIFSIGNALED(status)) {
+      return "it was ended by signal " + std::to_string(WTERMSIG(status));
+    }
+    switch (WEXITSTATUS(status)) {
+    case kNotLowered:
+      return "it did not start: the system refused it a lower priority";
+    case kNoFolder:
+      return "it did not start: its folder could not be opened";
+    case kNoProgram:
+      return "it did not start: the program could not be run";
+    default:
+      return "it ended with status " + std::to_string(WEXITSTATUS(status));
+    }
+  }
+
   std::expected<pid_t, std::string> StartBehind(
     const std::string& program,
     const std::vector<std::string>& arguments,
@@ -961,33 +996,20 @@ namespace platform::posix
       (void)::posix_spawnattr_destroy(&attributes);
     }
 #else
-    int error = 0;
-    int report[2] = {-1, -1}; // the child writes what went wrong into it; a program that starts closes it unwritten
-    if (::pipe2(report, O_CLOEXEC) != 0) {
-      error = errno;
-    } else {
-      child = ::fork();
-      if (child == 0) { // only calls that are safe after a fork: another thread may have held any lock
-        errno = 0;
-        (void)::nice(10); // a step down from this program's own value; -1 is also a value, so errno tells a refusal
-        if (errno == 0 && (folder.empty() || ::chdir(folder.c_str()) == 0)) {
-          ::execv(program.c_str(), argv.data());
-        }
-        const int wrong = errno;
-        (void)!::write(report[1], &wrong, sizeof(wrong));
-        ::_exit(127);
+    child = ::fork();
+    if (child == 0) { // only calls that are safe after a fork: another thread may have held any lock
+      errno = 0;
+      (void)::nice(10); // a step down from this program's own value; -1 is also a value, so errno tells a refusal
+      if (errno != 0) {
+        ::_exit(kNotLowered);
       }
-      if (child < 0) {
-        error = errno;
+      if (!folder.empty() && ::chdir(folder.c_str()) != 0) {
+        ::_exit(kNoFolder);
       }
-      (void)::close(report[1]);
-      ssize_t got = 0;
-      while (child > 0 && (got = ::read(report[0], &error, sizeof(error))) < 0 && errno == EINTR) {}
-      (void)::close(report[0]);
-      if (got > 0) {
-        while (::waitpid(child, nullptr, 0) < 0 && errno == EINTR) {}
-      }
+      ::execv(program.c_str(), argv.data());
+      ::_exit(kNoProgram);
     }
+    const int error = child < 0 ? errno : 0; // the child's own reasons come with its end (EndOf): nobody waits for it
 #endif
     if (error != 0) {
       return std::unexpected("couldn't start " + program + " (" + std::strerror(error) + ")");

@@ -128,11 +128,20 @@ namespace platform::posix
    *
    * `arguments` begin with the name the program sees as its own; `folder` is the one it works in, empty for this one's.
    * macOS caps every class that the program asks for at "utility"; Linux and Android give it a nice value 10 above this
-   * program's, 19 at most. When the system refuses that, the folder or the program itself, nothing runs and the reason
-   * comes back.
+   * program's, 19 at most.
+   *
+   * It does not wait for the program, which a slow disk can hold up: on Linux and Android a refused priority, folder or
+   * program is told by EndOf. On macOS the system starts the program itself and the reason comes back here.
    */
   [[nodiscard]] std::expected<pid_t, std::string>
   StartBehind(const std::string& program, const std::vector<std::string>& arguments, const std::string& folder);
+
+  /**
+   * @brief How a program of StartBehind has ended: nothing while it runs, an empty text after a good end.
+   *
+   * It never waits. After an answer the id is free for another program: ask no more, and send it no signal.
+   */
+  [[nodiscard]] std::optional<std::string> EndOf(pid_t child);
 
   /** @brief The calling thread's name and the priority the system gives it, for the log. */
   [[nodiscard]] std::string ThreadWorkText();
