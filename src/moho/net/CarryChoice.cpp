@@ -142,6 +142,8 @@ namespace moho
       return "the fast PCs' upload can't carry the others";
     case ECarryReason::TooFewCanSimulate:
       return "too few PCs have the simulating program";
+    case ECarryReason::LinksRelayed:
+      return "a player's game is linked through a relay";
     }
     return "";
   }

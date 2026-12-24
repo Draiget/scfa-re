@@ -65,7 +65,7 @@ namespace scfa::online
       "--timeout",
       std::to_string(kLimitMinutes),
       "--record",
-      InFolder(spec, "game.scfareplay"),
+      spec.recording.empty() ? InFolder(spec, "game.scfareplay") : spec.recording,
     };
     if (!spec.bindAddress.empty()) {
       args.push_back("--live-bind");

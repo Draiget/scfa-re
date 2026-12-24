@@ -77,6 +77,19 @@ TEST(
 
 TEST(
   SimulatingProgram,
+  TheRecordingGoesWhereTheGamesReplayWould
+)
+{
+  scfa::online::SimulatingProgramSpec spec = Spec();
+  spec.recording = "gpgnet://127.0.0.1:15000/4242/Player.SCFAreplay";
+  const std::vector<std::string> args = scfa::online::SimulatingProgramArgs(spec);
+  EXPECT_EQ(After(args, "--record"), spec.recording);
+  // Its log and output stay in its own folder.
+  EXPECT_EQ(After(args, "/log"), scfa::online::SimulatingProgramLog(Spec()));
+}
+
+TEST(
+  SimulatingProgram,
   TheLinksStartFromTheGivenAddress
 )
 {

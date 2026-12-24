@@ -141,6 +141,12 @@ namespace moho
     std::string (*const makeToken)()
   )
   {
+    // A carried PC joins its host at the address of their lobby link, and a relay's link has the relay's.
+    if (rules.enabled && std::ranges::any_of(players, [](const SCarryLobbyPlayer& player) {
+      return player.announced && player.offer.relayed;
+    })) {
+      return PlainPlan(id, ECarryReason::LinksRelayed);
+    }
     std::vector<SCarryPlayer> asked;
     asked.reserve(players.size());
     for (const SCarryLobbyPlayer& player : players) {
@@ -173,6 +179,10 @@ namespace moho
     return plan;
   }
 
+  // The bits of an offer's last byte.
+  constexpr std::uint8_t kOfferCanSimulate = 1u;
+  constexpr std::uint8_t kOfferRelayed = 2u;
+
   std::vector<char> WriteCarryOffer(
     const SCarryOffer& offer
   )
@@ -181,7 +191,10 @@ namespace moho
     Put(out, offer.simSpeedPermille);
     Put(out, offer.uploadKbps);
     Put(out, offer.port);
-    Put(out, static_cast<std::uint8_t>(offer.canSimulate ? 1u : 0u));
+    Put(
+      out,
+      static_cast<std::uint8_t>((offer.canSimulate ? kOfferCanSimulate : 0u) | (offer.relayed ? kOfferRelayed : 0u))
+    );
     return out;
   }
 
@@ -196,7 +209,9 @@ namespace moho
     offer.simSpeedPermille = reader.Take<std::uint32_t>();
     offer.uploadKbps = reader.Take<std::uint32_t>();
     offer.port = reader.Take<std::uint16_t>();
-    offer.canSimulate = reader.Take<std::uint8_t>() != 0u;
+    const std::uint8_t flags = reader.Take<std::uint8_t>();
+    offer.canSimulate = (flags & kOfferCanSimulate) != 0u;
+    offer.relayed = (flags & kOfferRelayed) != 0u;
     if (!reader.ok) {
       return false;
     }
@@ -247,7 +262,7 @@ namespace moho
     SCarryPlan plan;
     plan.id = reader.Take<std::uint32_t>();
     const std::uint8_t reason = reader.Take<std::uint8_t>();
-    if (reason > static_cast<std::uint8_t>(ECarryReason::TooFewCanSimulate)) {
+    if (reason > static_cast<std::uint8_t>(ECarryReason::LinksRelayed)) {
       return false;
     }
     plan.reason = static_cast<ECarryReason>(reason);

@@ -49,6 +49,8 @@ namespace moho
     /// programs' link offers travel over them; both are this module's from here on.
     INetConnector* connector = nullptr;
     std::vector<std::pair<std::int32_t, INetConnection*>> links;
+    /// A simulating PC: the other programs' link offers that came before this launch, each (from, number and text).
+    std::vector<std::pair<std::int32_t, std::vector<char>>> earlySignals;
   };
 
   /** The simulating program's file beside the game; empty when this game has none. */

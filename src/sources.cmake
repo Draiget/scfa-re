@@ -1119,6 +1119,8 @@ set(SCFA_ENGINE_SOURCES
   moho/net/MatchLobby.cpp
   moho/net/CarryChoice.cpp
   moho/net/CarryPlan.cpp
+  moho/net/CarryMatch.cpp
+  moho/net/MatchLobbyCarry.cpp
   moho/net/StateVote.cpp
   moho/net/LaunchInfoBuilder.cpp
   moho/net/CDiscoveryServiceTypeInfo.cpp

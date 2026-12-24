@@ -10,6 +10,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -18,6 +19,8 @@
 
 #include "moho/app/ServerRoomUi.h"
 #include "moho/app/WinApp.h"
+#include "moho/client/Localization.h"
+#include "moho/misc/SessionStartup.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/net/CMessage.h"
 #include "moho/net/CMessageStream.h"
@@ -47,7 +50,7 @@ namespace
 #if SCFA_PLATFORM_WINDOWS
   constexpr const char* kProgramFile = sizeof(void*) == 8 ? "headless_live_x64.exe" : "headless_live.exe";
 #else
-  constexpr const char* kProgramFile = "headless"; // built with its live player (SCFA_HEADLESS_LIVE)
+  constexpr const char* kProgramFile = "headless_live"; // headless built with its live player (SCFA_HEADLESS_LIVE)
 #endif
 
   // A simulating program loads the game's data before it serves, and the other simulating programs' links come up
@@ -126,8 +129,7 @@ namespace
     {
       const auto size = static_cast<std::size_t>(message->GetMessageSize());
       const char* const payload = message->mBuff.start_ + 3;
-      constexpr std::size_t kHead = 1u + sizeof(std::int32_t);
-      if (size < kHead || static_cast<std::uint8_t>(payload[0]) != moho::kLobbyCarrySignal) {
+      if (size == 0u || static_cast<std::uint8_t>(payload[0]) != moho::kLobbyCarrySignal) {
         return;
       }
       std::int32_t from = 0;
@@ -136,8 +138,22 @@ namespace
           from = peer;
         }
       }
+      Take(from, payload + 1, size - 1u);
+    }
+
+    /** One link offer of player `from`'s program, as its number and its text: left for this PC's program. */
+    void Take(
+      const std::int32_t from,
+      const char* const payload,
+      const std::size_t size
+    )
+    {
+      constexpr std::size_t kHead = sizeof(std::int32_t);
+      if (size < kHead) {
+        return;
+      }
       std::int32_t number = 0;
-      std::memcpy(&number, payload + 1, sizeof(number));
+      std::memcpy(&number, payload, sizeof(number));
       if (from == 0 || number < 0) {
         return;
       }
@@ -254,6 +270,20 @@ namespace
     return args;
   }
 
+  /** Where this game's replay goes, as a game that simulates itself writes it; empty when that has no place. */
+  [[nodiscard]] std::string ReplayTarget()
+  {
+    try {
+      const fa::string name = moho::Loc(moho::USER_GetLuaState(), "<LOC Engine0030>LastGame");
+      return moho::VCR_ReplayTarget(name.c_str()).c_str();
+    } catch (const std::exception& error) {
+      scfa::Warnf(
+        "SIMULATE: no place for the replay (%s); the simulating program keeps it in its folder.", error.what()
+      );
+      return {};
+    }
+  }
+
   [[nodiscard]] moho::ESimulateStart Fail(
     const std::string& text
   )
@@ -277,8 +307,15 @@ std::string moho::SIMULATE_ProgramPath()
   if (!own) {
     return {};
   }
-  const std::filesystem::path program = moho::PathFromUtf8(*own).parent_path() / kProgramFile;
+  // A build kept under another name has its program beside it as <name>_headless_live; otherwise the one name.
+  const std::filesystem::path game = moho::PathFromUtf8(*own);
+  std::filesystem::path named = game.parent_path() / (game.stem().string() + "_headless_live");
+  named += game.extension();
   std::error_code error;
+  if (std::filesystem::exists(named, error)) {
+    return moho::PathToUtf8(named);
+  }
+  const std::filesystem::path program = game.parent_path() / kProgramFile;
   return std::filesystem::exists(program, error) ? moho::PathToUtf8(program) : std::string();
 }
 
@@ -385,6 +422,7 @@ bool moho::SIMULATE_StartFromLobby(
     spec.folder = moho::PathToUtf8(folder);
     spec.signalFolder = moho::PathToUtf8(folder / "signal");
     spec.matchFile = moho::PathToUtf8(folder / "match.lua");
+    spec.recording = ReplayTarget();
     spec.engineArgs = EngineArgs();
     {
       std::ofstream file(folder / "match.lua", std::ios::binary | std::ios::trunc);
@@ -399,16 +437,22 @@ bool moho::SIMULATE_StartFromLobby(
     for (const auto& entry : std::filesystem::directory_iterator(folder / "signal", ignored)) {
       std::filesystem::remove(entry.path(), ignored);
     }
+    if (state->relay) {
+      for (const auto& [from, offer] : launch.earlySignals) {
+        state->relay->Take(from, offer.data(), offer.size());
+      }
+    }
     auto program = scfa::online::SimulatingProgram::Start(spec);
     if (!program) {
       error = "the simulating program didn't start: " + program.error();
       return false;
     }
     scfa::Logf(
-      "SIMULATE: this PC simulates: started %s for player %d; it serves at %s.",
+      "SIMULATE: this PC simulates: started %s for player %d; it serves at %s and records to %s.",
       spec.program.c_str(),
       spec.uid,
-      spec.listen.c_str()
+      spec.listen.c_str(),
+      spec.recording.empty() ? "its folder" : spec.recording.c_str()
     );
     state->program = std::move(*program);
     state->stage = EStage::ProgramLoads;

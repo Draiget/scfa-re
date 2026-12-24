@@ -47,7 +47,8 @@ add_test(NAME lobby_wire COMMAND scfa_lobby_wire_tests)
 set_tests_properties(lobby_wire PROPERTIES LABELS "Net")
 
 # Who simulates and who carries whom in a game where the slower PCs are carried (moho/net/CarryChoice.h, issue #722).
-add_executable(scfa_carry_choice_tests EXCLUDE_FROM_ALL net/CarryChoiceTests.cpp net/StateVoteTests.cpp)
+add_executable(scfa_carry_choice_tests EXCLUDE_FROM_ALL net/CarryChoiceTests.cpp net/CarryPlanTests.cpp
+  net/StateVoteTests.cpp)
 target_link_libraries(scfa_carry_choice_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_carry_choice_tests PROPERTIES FOLDER "Tests/Net")
 add_test(NAME carry_choice COMMAND scfa_carry_choice_tests)

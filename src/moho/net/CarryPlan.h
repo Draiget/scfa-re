@@ -29,6 +29,7 @@ namespace moho
     std::uint32_t uploadKbps = 0;       // 0: not measured
     std::uint16_t port = 0;             // where its simulating program would serve the players it carries
     bool canSimulate = false;           // it has the simulating program beside it
+    bool relayed = false;               // its lobby links run through a relay: its address there isn't its PC's
 
     bool operator==(const SCarryOffer&) const = default;
   };

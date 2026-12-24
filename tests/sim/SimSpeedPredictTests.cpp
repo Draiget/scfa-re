@@ -334,3 +334,19 @@ TEST(
   EXPECT_NEAR(corrected.steps[4].meanMs, 44.9 * c.factor, 1e-9);
   EXPECT_DOUBLE_EQ(corrected.gcBaseMs, Fast().gcBaseMs); // collections are measured by the probe alone
 }
+
+TEST(
+  SimSpeedPredict,
+  TheSpeedAtTheHeaviestStepSaysWhoHoldsRealTime
+)
+{
+  // 58.2 ms a beat at 8010 units is 1.7 times real time; 140 ms is 0.7 of it, a PC a lobby would carry.
+  EXPECT_EQ(scfa::headless::SIMSPEED_PermilleAtHeaviestStep(Fast()), 1718u);
+  EXPECT_EQ(scfa::headless::SIMSPEED_PermilleAtHeaviestStep(Slow()), 714u);
+  EXPECT_EQ(scfa::headless::SIMSPEED_PermilleAtHeaviestStep(SProbeCurve{}), 0u);
+
+  // Games that ran twice as slow as the probe said halve it.
+  scfa::headless::SSimSpeedCorrection twice;
+  twice.factor = 2.0;
+  EXPECT_EQ(scfa::headless::SIMSPEED_PermilleAtHeaviestStep(scfa::headless::SIMSPEED_Corrected(Fast(), twice)), 859u);
+}
