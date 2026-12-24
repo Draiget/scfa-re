@@ -6,7 +6,7 @@ A switch is a setting of the engine that has no row in the Options window, or th
 
 | Area | Switches | What is in it |
 |---|---:|---|
-| [Graphics](switches-graphics.md) | 276 | ambient occlusion, interface drawing, light, hdr and colour, particles and effects, renderer and graphics card, shadows, sharpness and frame rate, sky, fog and weather, terrain and props, water |
+| [Graphics](switches-graphics.md) | 277 | ambient occlusion, interface drawing, light, hdr and colour, particles and effects, renderer and graphics card, shadows, sharpness and frame rate, sky, fog and weather, terrain and props, water |
 | [Simulation](switches-simulation.md) | 194 | `path_AssistSpread`, `path_FlowField`, `path_FlowFieldMinGroup`, `path_FlowFieldMode` ... |
 | [Network](switches-network.md) | 95 | `/desyncdump`, `/desynctestbeat`, `/gpgnetfeatures`, `/loadsavepress` ... |
 | [Server](switches-server.md) | 17 | `/connectserver host:port`, `/fallbackserver address:port`, `/gpgnet 127.0.0.1:port`, `/loopback` ... |
