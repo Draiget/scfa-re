@@ -58,6 +58,8 @@ local Battle = import('/scfa/modules/lua/ui/launcher/battle.lua')
 local SwitchMod = import('/scfa/modules/lua/ui/launcher/switchmod.lua')
 local Downloads = import('/scfa/modules/lua/ui/launcher/downloads.lua')
 local MapFetch = import('/scfa/modules/lua/ui/launcher/mapfetch.lua')
+-- FAF's servers by name: what each is called, and the ways to one, directly or through a relay (servers.lua).
+local Servers = import('/scfa/modules/lua/ui/launcher/servers.lua')
 local kRefreshSeconds = 0.5
 
 -- One launcher at a time; a new CreateUI replaces it.
@@ -89,12 +91,18 @@ local function Online()
 end
 
 --- FAF's servers (main, test), each with the account its kept sign-in is for ('' for none): FafOnline_Server. Each
---- server keeps its own sign-in, so a switch to one that keeps one signs in at once.
+--- server keeps its own sign-in, so a switch to one that keeps one signs in at once. The engine's other entries are the
+--- same two through a relay (servers.lua).
 local function FafServers()
-    if not rawget(_G, 'FafOnline_Server') then
-        return {}
+    local servers = {}
+    if rawget(_G, 'FafOnline_Server') then
+        for _, server in FafOnline_Server().servers or {} do
+            if Servers.Region(server.name) == '' then
+                table.insert(servers, server)
+            end
+        end
     end
-    return FafOnline_Server().servers or {}
+    return servers
 end
 
 --- Whose sign-in a server keeps, for a menu: the account, "signed in" (one kept before names were), or "not signed in".
@@ -107,7 +115,7 @@ end
 
 --- A sign-in card's server button: "Main server", with the account its kept sign-in is for.
 local function ServerChoiceLabel(name, account)
-    local label = name == 'main' and T('Main server') or T('Test server')
+    local label = T(Servers.Names(name).button)
     if account and account ~= '' and account ~= '?' then
         -- A long name is cut to fit the button (FAF names run to 20 letters).
         if string.len(account) > 16 then
@@ -848,23 +856,44 @@ local function BuildOnlinePage(launcher, page)
     LayoutHelpers.AtHorizontalCenterIn(view.signButton, signIn)
     LayoutHelpers.AtBottomIn(view.signButton, signIn, at.button)
     -- Which FAF server: the main one or FAF's test server, each with a sign-in of its own (FafOnline_SetServer). A
-    -- button names the account the server keeps a sign-in for: picking it signs in at once.
+    -- button names the account the server keeps a sign-in for: picking it signs in at once. Above them the way to it,
+    -- directly or through FAF's relay in Russia, which stands where the sign-in's code and its buttons come and makes
+    -- room for them then (Refresh).
     view.serverChoices = {}
+    view.regionChoices = {}
+    view.regionTexts = {}
     if rawget(_G, 'FafOnline_Server') then
-        local servers = FafServers()
-        local count = table.getn(servers)
-        for i, server in servers do
-            local index = i - 1
-            local name = server.name
-            local choice = Theme.Choice(signIn, ServerChoiceLabel(name, server.account), 220, function()
-                launcher:SetServer(name)
-            end)
+        local function Row(count, index, label, top, onPick)
+            local choice = Theme.Choice(signIn, label, 220, onPick)
             choice.Left:Set(function()
-                return signIn.Left() + math.floor(signIn.Width() / 2) - Scale(count * 115) + Scale(index * 230)
+                return signIn.Left() + math.floor(signIn.Width() / 2) - Scale(count * 115) + Scale((index - 1) * 230)
             end)
-            LayoutHelpers.AtTopIn(choice, signIn, at.server)
-            choice.server = name
+            LayoutHelpers.AtTopIn(choice, signIn, top)
+            return choice
+        end
+        local servers = FafServers()
+        for i, server in servers do
+            local base = server.name
+            local choice = Row(table.getn(servers), i, ServerChoiceLabel(base, server.account), at.server, function()
+                launcher:SetServer(Servers.Named(base, Servers.Region(launcher:ServerName())))
+            end)
+            choice.server = base
             table.insert(view.serverChoices, choice)
+        end
+        for i, way in Servers.kRegions do
+            local region = way.key
+            local choice = Row(table.getn(Servers.kRegions), i, T(way.button), at.server - 78, function()
+                launcher:SetServer(Servers.Named(Servers.Base(launcher:ServerName()), region))
+            end)
+            choice.region = region
+            table.insert(view.regionChoices, choice)
+        end
+        for _, line in { { T('Connect through'), 98, C.muted },
+            { T('Same FAF server, account and games. Use the relay if FAF hangs in Russia.'), 38, C.subtle } } do
+            local text = Theme.Text(signIn, line[1], 12, line[3])
+            LayoutHelpers.AtHorizontalCenterIn(text, signIn)
+            LayoutHelpers.AtTopIn(text, signIn, at.server - line[2])
+            table.insert(view.regionTexts, text)
         end
     end
     -- Under the address: open it again, or copy it for a browser of the player's choosing.
@@ -1165,7 +1194,7 @@ local function RefreshOnline(launcher)
     end
     local lobbyText = ({ off = 'not connected', connecting = 'connecting', signedin = 'FAF lobby connected',
         failed = 'FAF lobby failed' })[status.lobby] or status.lobby
-    if status.server == 'test' then
+    if Servers.IsTest(status.server) then
         lobbyText = string.gsub(lobbyText, 'FAF lobby', 'test server')
     end
     -- The buttons' accounts again when the server or its sign-in changed (FafServers reads the kept sign-ins).
@@ -1181,7 +1210,11 @@ local function RefreshOnline(launcher)
         end
     end
     for _, choice in view.serverChoices or {} do
-        choice.selected = choice.server == (status.server or 'main')
+        choice.selected = choice.server == Servers.Base(status.server)
+        choice:Paint(false)
+    end
+    for _, choice in view.regionChoices or {} do
+        choice.selected = choice.region == Servers.Region(status.server)
         choice:Paint(false)
     end
 
@@ -1190,6 +1223,11 @@ local function RefreshOnline(launcher)
         local haveCode = waiting and status.code ~= ''
         Theme.SetVisible(view.openPage, haveCode)
         Theme.SetVisible(view.copyLink, haveCode)
+        for _, controls in { view.regionChoices or {}, view.regionTexts or {} } do
+            for _, control in controls do
+                Theme.SetVisible(control, not haveCode)
+            end
+        end
         if view.copiedAt and GetSystemTimeSeconds() - view.copiedAt > 2 then
             view.copiedAt = nil
             view.copyLink:SetLabel(T('Copy link'))
@@ -1317,7 +1355,7 @@ local function RefreshOnline(launcher)
             -- Signed in elsewhere (FAF's own client, another game): Try again takes the session back.
             empty = T('%s. Try again takes this game back online.', (string.gsub(why, '%.$', '')))
         else
-            local server = status.server == 'test' and T("the FAF test server's lobby") or T('the FAF lobby')
+            local server = Servers.IsTest(status.server) and T("the FAF test server's lobby") or T('the FAF lobby')
             empty = why ~= '' and T('No connection to %s: %s.', server, why) or T('No connection to %s.', server)
             if (status.lobbyRetryIn or 0) > 0 then
                 empty = empty .. ' ' .. T('Trying again in %d s.', status.lobbyRetryIn)
@@ -3706,8 +3744,13 @@ function Launcher:Replays()
     end)
 end
 
---- Plays on FAF's main or test server from now on: the online service starts again on it, signed in with that server's
---- own saved sign-in when there is one (else the sign-in card asks). Refused while a game runs.
+--- The engine's name for the FAF server played on and the way to it (servers.lua).
+function Launcher:ServerName()
+    return (self.lastStatus and self.lastStatus.server) or FafOnline_Server().name
+end
+
+--- Plays on that FAF server (servers.lua) from now on: the online service starts again on it, signed in with the
+--- sign-in saved for it when there is one (else the sign-in card asks). Refused while a game runs.
 function Launcher:SetServer(name)
     local ok, why = FafOnline_SetServer(name)
     if not ok then
@@ -3750,8 +3793,8 @@ function Launcher:ShowProfile(login)
     end
 end
 
---- The account menu's items: the player's own FAF profile, the other FAF server, each game profile to switch to (the
---- one in use marked), FAF's profile manager, and signing out. Also the index of the profile in use.
+--- The account menu's items: the player's own FAF profile, the other FAF server, the other way to the one played on,
+--- each game profile to switch to (the one in use marked), FAF's profile manager, and signing out. Also the index of the profile in use.
 function Launcher:ProfileMenuItems()
     local items = {}
     local status = self.lastStatus or {}
@@ -3760,17 +3803,22 @@ function Launcher:ProfileMenuItems()
     end
     if rawget(_G, 'FafOnline_SetServer') then
         -- The other FAF server, with the account it keeps a sign-in for (a switch to it signs in at once).
+        local base, region = Servers.Base(status.server), Servers.Region(status.server)
         for _, server in FafServers() do
-            if server.name ~= (status.server or 'main') then
+            if server.name ~= base then
                 local account = server.account or ''
-                local label = server.name == 'test' and T('Play on the FAF test server') or
-                    T('Back to the FAF main server')
+                local label = T(Servers.Names(server.name).menu)
                 if account ~= '' and account ~= '?' then
                     label = T('%s as %s', label, account)
                 elseif account ~= '?' then
                     label = T('%s (sign in there)', label)
                 end
-                table.insert(items, { label, key = 'server:' .. server.name, color = C.warn })
+                table.insert(items, { label, key = 'server:' .. Servers.Named(server.name, region), color = C.warn })
+            end
+        end
+        for _, way in Servers.kRegions do
+            if way.key ~= region then
+                table.insert(items, { T(way.menu), key = 'server:' .. Servers.Named(base, way.key), color = C.text })
             end
         end
     end
@@ -3813,7 +3861,7 @@ function Launcher:ProfileMenu(anchor)
             UseProfile(item.key)
             launcher:Refresh()
         end
-    end, { width = 320 })
+    end, { width = 480 })
 end
 
 --- Those of a replay's sim mods (`uids`) that aren't installed; nil when that can't be said. One in the app's cache isn't:
@@ -5012,7 +5060,7 @@ local function BuildTopBar(launcher, body)
         Theme.SetText(who, signedIn and status.login or T('Not signed in'))
         local lobby = status and (({ off = Mark('not connected'), connecting = Mark('connecting'),
             signedin = Mark('connected'), failed = Mark('lobby failed') })[status.lobby] or status.lobby) or ''
-        local server = status and status.server == 'test' and T('FAF test server') or 'FAF'
+        local server = Servers.Short(status and status.server)
         Theme.SetText(note, signedIn and (server .. ' ' .. T(lobby)) or T('Sign in on Play'))
         Theme.SetColor(note, status and status.lobby == 'failed' and C.bad or C.muted)
         -- The account's name when the tabs and the utilities, as icons all of them, leave it the room.
@@ -5442,7 +5490,7 @@ local function BuildStatusBar(launcher, body)
             return false
         end)
     end
-    -- The FAF status picks the FAF server: a click lists the main and the test server (FafOnline_SetServer).
+    -- The FAF status picks the FAF server and the way to it: a click lists them (FafOnline_SetServer).
     if rawget(_G, 'FafOnline_Server') then
         faf.arrow = Theme.Icon(bar, 'chevronUp', 12, C.subtle)
         faf.arrow.Right:Set(function() return servers.dot.Left() - Scale(18) end)
@@ -5456,20 +5504,27 @@ local function BuildStatusBar(launcher, body)
         Theme.SizeFromEdges(area)
         status.serverArea = area
         status.OpenServers = function(self)
-            local current = (launcher.lastStatus and launcher.lastStatus.server) or FafOnline_Server().name
+            local current = launcher:ServerName()
+            local base, region = Servers.Base(current), Servers.Region(current)
             local items = {}
             -- Each server with the account it keeps a sign-in for: a switch to one that keeps one signs in at once.
             for _, server in FafServers() do
-                local chosen = server.name == current
-                local serverName = server.name == 'main' and T('FAF main server') or T('FAF test server (testing only)')
+                local chosen = server.name == base
+                local serverName = T(Servers.Names(server.name).full)
                 table.insert(items, { (chosen and T('Playing on %s', serverName) or T('Switch to %s', serverName)) ..
-                    '  -  ' .. KeptSignIn(server.account), key = server.name, color = chosen and C.accent or C.text })
+                    '  -  ' .. KeptSignIn(server.account), key = Servers.Named(server.name, region),
+                    color = chosen and C.accent or C.text })
+            end
+            for _, way in Servers.kRegions do
+                if way.key ~= region then
+                    table.insert(items, { T(way.menu), key = Servers.Named(base, way.key), color = C.text })
+                end
             end
             return Widgets.Dropdown(area, items, function(item)
                 if item.key ~= current then
                     launcher:SetServer(item.key)
                 end
-            end, { width = 460 })
+            end, { width = 520 })
         end
         Theme.HitArea(area, function(control, event)
             if event.Type == 'MouseEnter' then
@@ -5498,7 +5553,7 @@ local function BuildStatusBar(launcher, body)
         end
         local fafState = s.signIn ~= 'signedin' and T('signed out') or T(({ off = Mark('offline'),
             connecting = Mark('connecting'), signedin = Mark('connected'), failed = Mark('failed') })[s.lobby] or s.lobby)
-        Theme.SetText(faf.text, (s.server == 'test' and T('FAF test server') or 'FAF') .. ' ' .. fafState)
+        Theme.SetText(faf.text, Servers.Short(s.server) .. ' ' .. fafState)
         faf.dot:SetDotColor(s.lobby == 'signedin' and C.good or (s.lobby == 'failed' and C.bad or
             (s.lobby == 'connecting' and C.warn or C.subtle)))
         local text, color = OurServersSummary(s)

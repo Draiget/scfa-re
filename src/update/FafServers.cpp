@@ -5,6 +5,7 @@
 
 #include "update/FafServers.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <fstream>
 #include <system_error>
@@ -19,6 +20,7 @@ namespace scfa::update
   {
     constexpr FafServer kServers[] = {
       {"main",
+       "main",
        "FAF",
        "https://hydra.faforever.com",
        "https://api.faforever.com",
@@ -30,6 +32,7 @@ namespace scfa::update
        "game.token",
        "game.account"},
       {"test",
+       "test",
        "FAF test server",
        "https://hydra.faforever.xyz",
        "https://api.faforever.xyz",
@@ -38,6 +41,30 @@ namespace scfa::update
        "https://replay.faforever.xyz",
        "https://direct.faforever.xyz",
        "wss://chat.faforever.xyz",
+       "game-test.token",
+       "game-test.account"},
+      {"main-ru",
+       "main",
+       "FAF via Russia",
+       "https://hydra.ru.faforever.com",
+       "https://api.ru.faforever.com",
+       "https://user.ru.faforever.com",
+       "https://content.ru.faforever.com",
+       "https://replay.ru.faforever.com",
+       "https://direct.ru.faforever.com",
+       "wss://chat.ru.faforever.com",
+       "game.token",
+       "game.account"},
+      {"test-ru",
+       "test",
+       "FAF test server via Russia",
+       "https://hydra.ru.faforever.xyz",
+       "https://api.ru.faforever.xyz",
+       "https://user.ru.faforever.xyz",
+       "https://content.ru.faforever.xyz",
+       "https://replay.ru.faforever.xyz",
+       "https://direct.ru.faforever.xyz",
+       "wss://chat.ru.faforever.xyz",
        "game-test.token",
        "game-test.account"},
     };
@@ -66,6 +93,48 @@ namespace scfa::update
       }
     }
     return kServers[0];
+  }
+
+  std::string ContentUrlOn(
+    const FafServer& server,
+    const std::string& url
+  )
+  {
+    for (const FafServer& other : kServers) {
+      const std::string from = std::string(other.content) + "/";
+      if (std::string_view(other.base) == server.base && url.starts_with(from)) {
+        return std::string(server.content) + "/" + url.substr(from.size());
+      }
+    }
+    return url;
+  }
+
+  std::string ServiceUrlOn(
+    const FafServer& server,
+    const std::string& url
+  )
+  {
+    // ".faforever.com" or ".ru.faforever.com": what follows the service's name in an entry's addresses.
+    const auto zoneOf = [](const FafServer& entry) {
+      return std::string_view(entry.content).substr(std::string_view("https://content").size());
+    };
+    const std::size_t scheme = url.find("://");
+    if (scheme == std::string::npos) {
+      return url;
+    }
+    const std::size_t from = scheme + 3;
+    const std::size_t end = std::min(url.find_first_of(":/?#", from), url.size());
+    const std::string_view host = std::string_view(url).substr(from, end - from);
+    const std::size_t dot = host.find('.');
+    if (dot == 0 || dot == std::string_view::npos) {
+      return url;
+    }
+    for (const FafServer& other : kServers) {
+      if (std::string_view(other.base) == server.base && host.substr(dot) == zoneOf(other)) {
+        return url.substr(0, from + dot) + std::string(zoneOf(server)) + url.substr(end);
+      }
+    }
+    return url;
   }
 
   std::string ReadServerChoice(

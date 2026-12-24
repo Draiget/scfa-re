@@ -1686,7 +1686,7 @@ namespace
     lua_State* const L
   )
   {
-    const std::string url = lua_istable(L, 1) ? TableString(L, 1, "url") : "";
+    const std::string url = moho::ONLINE_ContentUrl(lua_istable(L, 1) ? TableString(L, 1, "url") : "");
     const std::string uid = lua_istable(L, 1) ? TableString(L, 1, "uid") : "";
     if (!AllowedModUrl(url)) {
       lua_pushnil(L);
@@ -2048,6 +2048,7 @@ namespace
     if (url.empty()) {
       url = ContentMapUrl(name, "", ".zip");
     }
+    url = moho::ONLINE_ContentUrl(url);
     if (!AllowedModUrl(url)) {
       lua_pushnil(L);
       lua_pushstring(L, "maps download only from FAF's content server");
@@ -3006,7 +3007,7 @@ namespace
     lua_State* const L
   )
   {
-    return PushThumbnail(L, lua_isstring(L, 1) ? lua_tostring(L, 1) : "");
+    return PushThumbnail(L, moho::ONLINE_ContentUrl(lua_isstring(L, 1) ? lua_tostring(L, 1) : ""));
   }
 
   /**

@@ -50,6 +50,8 @@ namespace moho
   [[nodiscard]] std::string ONLINE_ApiBase();
   /** The chosen FAF server's content server (mods, map pictures): https://content.faforever.com or the test one. */
   [[nodiscard]] std::string ONLINE_ContentBase();
+  /** A link to FAF's content server as the chosen server's addresses reach it (scfa::update::ContentUrlOn). */
+  [[nodiscard]] std::string ONLINE_ContentUrl(const std::string& url);
   /** The chosen FAF server's replay host: https://replay.faforever.com or the test one. */
   [[nodiscard]] std::string ONLINE_ReplayBase();
   /** The chosen FAF server's website, whose news the launcher shows: https://direct.faforever.com or the test one. */

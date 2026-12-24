@@ -254,7 +254,7 @@ namespace
    */
   bool OnFafMainLobby()
   {
-    return std::string_view(CurrentServer().name) == "main" && TestSetting(SCFA_ENV("ONLINE_WS")).empty() &&
+    return std::string_view(CurrentServer().base) == "main" && TestSetting(SCFA_ENV("ONLINE_WS")).empty() &&
       TestSetting(SCFA_ENV("ONLINE_USER_SERVICE")).empty();
   }
 
@@ -314,6 +314,9 @@ namespace
       settings.userServiceUrl = service;
     }
     settings.webSocketUrl = TestSetting(SCFA_ENV("ONLINE_WS"));
+    settings.reachAt = [server = &CurrentServer()](const std::string& url) {
+      return scfa::update::ServiceUrlOn(*server, url);
+    };
     settings.testUniqueId = TestSetting(SCFA_ENV("ONLINE_TEST_UNIQUE_ID"));
     return settings;
   }
@@ -1247,7 +1250,9 @@ namespace
     });
 
     ReplayRelaySettings relaySettings;
-    relaySettings.userServiceUrl = GameLobbySettings().userServiceUrl; // the chosen server's
+    const FafServerSessionSettings lobbySettings = GameLobbySettings(); // the chosen server's
+    relaySettings.userServiceUrl = lobbySettings.userServiceUrl;
+    relaySettings.reachAt = lobbySettings.reachAt;
     s.relay = std::make_unique<ReplayRelay>(relaySettings);
     s.relay->SetLog(LogLine);
     if (OnFafMainLobby()) {
@@ -4131,7 +4136,9 @@ namespace
         return {};
       }
       ReplayRelaySettings settings;
-      settings.userServiceUrl = GameLobbySettings().userServiceUrl;
+      const FafServerSessionSettings lobbySettings = GameLobbySettings();
+      settings.userServiceUrl = lobbySettings.userServiceUrl;
+      settings.reachAt = lobbySettings.reachAt;
       scfa::Logf("ONLINE: requesting live replay for game %s", uid.c_str());
       s.liveViewer = std::make_unique<LiveReplayViewer>(settings);
       s.liveSessionSeen = false;
@@ -5594,6 +5601,13 @@ std::string moho::ONLINE_ApiBase()
 std::string moho::ONLINE_ContentBase()
 {
   return CurrentServer().content;
+}
+
+std::string moho::ONLINE_ContentUrl(
+  const std::string& url
+)
+{
+  return scfa::update::ContentUrlOn(CurrentServer(), url);
 }
 
 std::string moho::ONLINE_ReplayBase()
