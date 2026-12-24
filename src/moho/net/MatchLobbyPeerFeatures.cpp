@@ -93,7 +93,7 @@ namespace
     return text;
   }
 
-  // /peerstylekey <file>, otherwise peer_style.key beside the exe.
+  // /peerstylekey <file>, otherwise peer_style.key beside the exe (on a Mac, beside its app bundle).
   [[nodiscard]] std::filesystem::path KeyFilePath()
   {
     fa::vector<fa::string> args;
