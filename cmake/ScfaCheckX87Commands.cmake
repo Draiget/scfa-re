@@ -89,7 +89,8 @@ function(numeric_options _result)
   set(_words "${ARGN}")
   foreach(_pair IN ITEMS
       "-include;platform/PlatformDefines.h" # the software's own, set in cmake/ScfaX87.cmake
-      "-Xclang;-fno-pch-timestamp") # ccache needs it: https://ccache.dev/manual/latest.html#_precompiled_headers
+      "-Xclang;-fno-pch-timestamp" # ccache needs it: https://ccache.dev/manual/latest.html#_precompiled_headers
+      "-mllvm;-static-func-full-module-prefix=false") # what a profile calls a static function (cmake/ScfaPgoNames.cmake)
     string(REPLACE ";${_pair};" ";" _words ";${_words};")
   endforeach()
   list(REMOVE_ITEM _words "" "-I${ROOT}/src")
