@@ -6,6 +6,7 @@
 
 #include "platform/Window.h"
 
+#include <atomic>
 #include <cmath>
 #include <condition_variable>
 #include <cstdint>
@@ -40,6 +41,8 @@ namespace
   std::deque<platform::window::Event> gQueued;
   platform::window::EventFilter gEventFilter = nullptr;
   platform::window::sdl::ToolEventHook gToolEventHook = nullptr;
+  // Added in our engine implementation: platform::window::EventsTakenCount.
+  std::atomic<std::uint64_t> gEventsTaken{0U};
   platform::window::CursorRequestHandler gCursorRequestHandler = nullptr;
 
   struct RelativeMouse
@@ -580,7 +583,13 @@ namespace
       return true;
     }
     SDL_Event source{};
-    while (SDL_PollEvent(&source)) {
+    // each poll may take messages from the window system, after which the keyboard state can differ
+    const auto poll = [&source] {
+      const bool got = SDL_PollEvent(&source);
+      gEventsTaken.fetch_add(1U, std::memory_order_relaxed);
+      return got;
+    };
+    while (poll()) {
       if (gToolEventHook != nullptr && gToolEventHook(&source)) {
         continue;
       }
@@ -1287,7 +1296,18 @@ namespace platform::window
       return true;
     }
     SDL_PumpEvents();
+    gEventsTaken.fetch_add(1U, std::memory_order_relaxed);
     return SDL_HasEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST) || !gQueued.empty();
+  }
+
+  std::uint64_t EventsTakenCount() noexcept
+  {
+    return gEventsTaken.load(std::memory_order_relaxed);
+  }
+
+  void NoteEventsTaken() noexcept
+  {
+    gEventsTaken.fetch_add(1U, std::memory_order_relaxed);
   }
 
   bool PollEvent(
@@ -1552,6 +1572,7 @@ namespace platform::window
           }
         }
         SDL_PumpEvents();
+        gEventsTaken.fetch_add(1U, std::memory_order_relaxed);
         SDL_Delay(10);
       }
     } else {
@@ -1621,7 +1642,10 @@ namespace platform::window
     data.numbuttons = buttonCount;
     data.buttons = buttons;
     int chosen = 0;
-    return SDL_ShowMessageBox(&data, &chosen) && chosen == 1;
+    const bool shown = SDL_ShowMessageBox(&data, &chosen);
+    // the box took messages in its own loop
+    NoteEventsTaken();
+    return shown && chosen == 1;
   }
 
   void sdl::AnswerNextFolderPick(

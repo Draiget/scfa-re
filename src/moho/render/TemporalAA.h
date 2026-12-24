@@ -89,6 +89,8 @@ namespace moho
     bool mSupported = false;
     std::shared_ptr<scfa::gal::GpuProgram> mCompute;
     std::shared_ptr<scfa::gal::GpuProgram> mComposite;
+    // The history holds 16 bits a channel (ren_TaaPack).
+    bool mPacked = false;
     std::shared_ptr<scfa::gal::GpuBuffer> mHistory[2];
     std::shared_ptr<scfa::gal::GpuBuffer> mHistoryDistance[2]; // each pixel's distance along the view (ren_TaaReject)
     std::uint32_t mHistoryCapacity = 0U;

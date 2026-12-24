@@ -271,7 +271,7 @@ namespace scfa::remote::client
     {
       LuaPlus::LuaObject table;
       table.AssignNewTable(&state, 0, 0u);
-      // As the server writes its tables (ServerMain's MakeLaunchInfo): into a message, then its payload.
+      // As the server writes its tables (`server::MakeLaunchInfo`): into a message, then its payload.
       moho::CMessage message(moho::EMatchLobbyMsg::LOBMSG_DirectScriptData);
       {
         moho::CMessageStream stream(message, moho::CMessageStream::Access::kReadWrite);

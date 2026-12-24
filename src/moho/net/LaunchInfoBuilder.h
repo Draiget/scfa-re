@@ -74,6 +74,8 @@ namespace moho
     fa::string name;
     std::uint32_t commandSource = 0xFFu;
     std::int32_t army = -1; // -1: an observer
+    // Issue #725: the client seat kept for this player, past the simulating players', should it simulate later.
+    std::int32_t seat = -1;
   };
 
   /**
@@ -90,6 +92,7 @@ namespace moho
     std::shared_ptr<LaunchInfoNew> launchInfo;
     fa::string mapName;
     std::int32_t clientCount = 0; // client indices handed out
+    std::int32_t seatCount = 0;   // those, and one seat kept for each carried player (issue #725)
     std::int32_t localClientIndex = -1;
     std::uint32_t localSourceId = 0xFFu;
     std::vector<SLaunchCarried> carried; // the carry plan, with each player's source and army

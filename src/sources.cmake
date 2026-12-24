@@ -469,6 +469,7 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/SimStartupRegistrations.cpp
   moho/sim/UserStartupRegistrations.cpp
   moho/sim/Sim.cpp
+  moho/sim/SimStateVote.cpp
   moho/sim/SimTick.cpp
   moho/sim/SimWaterEvents.cpp
   moho/sim/SimLuaGetters.cpp
@@ -1079,6 +1080,7 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/UiKeyMapping.cpp
   moho/ui/CMauiEventMapper.cpp
   moho/ui/CScriptLazyVar.cpp
+  moho/ui/UiLazyVar.cpp
   moho/ui/UiFactoryQueue.cpp
   moho/unit/core/IUnit.cpp
   moho/ui/CMauiControlTypeInfo.cpp
@@ -1114,6 +1116,7 @@ set(SCFA_ENGINE_SOURCES
   moho/net/CHostManager.cpp
   moho/net/MatchLobby.cpp
   moho/net/CarryChoice.cpp
+  moho/net/StateVote.cpp
   moho/net/LaunchInfoBuilder.cpp
   moho/net/CDiscoveryServiceTypeInfo.cpp
   moho/net/SPeer.cpp
@@ -1226,8 +1229,10 @@ set(SCFA_ENGINE_SOURCES
   moho/app/LauncherProfile.cpp
   moho/app/LauncherUpdates.cpp
   moho/app/MapGenerator.cpp
+  moho/app/ModFolder.cpp
   moho/app/OnlineLauncher.cpp
   moho/app/ProfileFile.cpp
+  moho/app/SharedMods.cpp
   moho/app/SteamStatus.cpp
   moho/app/OutsideLaunch.cpp
   moho/app/ServerRoomUi.cpp
