@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-24",
   "previous": "2026.12.004",
-  "commit": "7edc02a831a6e2bd5faeddadb3b019beecd88f74",
+  "commit": "2cfdb0a46319e2da1192673f6e722a3536403a82",
   "areas": [
     {
       "name": "Speed",
@@ -2726,6 +2726,16 @@
           "text": "Server games stay smooth when the server falls well behind the game speed, as it can in very large battles.",
           "commits": [
             "b77ede341"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "With carried players turned on, a lobby whose connections run through a relay (the FAF client's connection helper) is set up to play that mode over the lobby's own connections instead of falling back to a normal game.",
+          "commits": [
+            "22d4ed82c"
+          ],
+          "pulls": [
+            720
           ]
         }
       ]
