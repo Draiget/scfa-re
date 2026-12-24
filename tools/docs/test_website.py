@@ -105,6 +105,18 @@ class Repository(unittest.TestCase):
         self.assertEqual(made.copied, {"reference/data/lua-api.json"})
 
 
+class Written(unittest.TestCase):
+    def test_a_file_the_site_writes_is_remembered_under_its_name(self):
+        with tempfile.TemporaryDirectory() as folder:
+            made = site()
+            made.out, made.made = folder, set()
+            made.data("search.js", "SCFA_SEARCH", [])
+            path = made.place("reference/data/a.json")
+            self.assertTrue(os.path.isdir(os.path.dirname(path)))
+            self.assertTrue(os.path.isfile(os.path.join(folder, "assets", "search.js")))
+            self.assertEqual(made.made, {"assets/search.js", "reference/data/a.json"})
+
+
 class Function(unittest.TestCase):
     def test_the_call_marks_types_names_and_optional_arguments(self):
         made = website.signature_html(ENTRY)
