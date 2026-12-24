@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-24 · up to [`b77ede3`](https://github.com/Draiget/scfa-re/commit/b77ede341c142bd4bec61f78eb162c58d7ff03b7) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
+On master, in no release yet. Last change 2026-12-24 · up to [`7edc02a`](https://github.com/Draiget/scfa-re/commit/7edc02a831a6e2bd5faeddadb3b019beecd88f74) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 116 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 67 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 186
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 116 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 68 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 186
 
 ## Speed
 
@@ -75,6 +75,7 @@ On master, in no release yet. Last change 2026-12-24 · up to [`b77ede3`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> The blur behind the interface's glass panels costs less, most of all on phones and tablets [#992](https://github.com/Draiget/scfa-re/pull/992) <a href="https://github.com/Draiget/scfa-re/commit/edb6038c4" title="Commit edb6038"><img src="badges/commit.svg" alt="commit edb6038" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Large battles run a little smoother where many tread and scorch marks are in view. <a href="https://github.com/Draiget/scfa-re/commit/df027129f" title="Commit df02712"><img src="badges/commit.svg" alt="commit df02712" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Large battles run smoother: each kind of particle effect is drawn in one go. <a href="https://github.com/Draiget/scfa-re/commit/70662a7aa" title="Commit 70662a7"><img src="badges/commit.svg" alt="commit 70662a7" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Closing a window in the launcher and the replay bar fading out no longer slow the interface's drawing. <a href="https://github.com/Draiget/scfa-re/commit/7edc02a83" title="Commit 7edc02a"><img src="badges/commit.svg" alt="commit 7edc02a" height="14" align="absmiddle"></a>
 
 ## Gameplay
 
