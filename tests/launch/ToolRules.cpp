@@ -70,6 +70,21 @@ namespace
     });
   }
 
+  using NumberedLines = std::vector<std::pair<int, std::string>>;
+
+  /** The lines of a file of GitHub's actions, without comments. */
+  NumberedLines CodeOf(
+    const std::string& text
+  )
+  {
+    NumberedLines all;
+    for (const auto& [number, line] : Lines(text)) {
+      const std::string code = line.substr(0, line.starts_with("#") ? 0 : line.find(" #"));
+      all.emplace_back(number, code.substr(0, code.find_last_not_of(' ') + 1));
+    }
+    return all;
+  }
+
   /** The lines of the workflows and of the actions that they share, without comments. */
   void ForEachLineOfWorkflows(
     const Texts& texts,
@@ -80,9 +95,11 @@ namespace
       if (!file.starts_with(".github/workflows/") && !file.starts_with(".github/actions/")) {
         continue;
       }
-      for (const auto& [number, line] : Lines(text)) {
-        const std::string code = line.substr(0, line.starts_with("#") ? 0 : line.find(" #"));
-        look(file, number, code.substr(0, code.find_last_not_of(' ') + 1));
+      const NumberedLines& lines = OfFile(file, text, [](const std::string&, const std::string& content) {
+        return CodeOf(content);
+      });
+      for (const auto& [number, line] : lines) {
+        look(file, number, line);
       }
     }
   }
@@ -168,31 +185,71 @@ namespace
     return kinds;
   }
 
+  template <const std::vector<Kind>& (*Kinds)()>
   Breaches HandWritten(
-    const Texts& texts,
-    const std::vector<Kind>& kinds
+    const Texts& texts
   )
   {
     Breaches breaches;
-    ForEachLineOfWorkflows(texts, [&](const std::string& file, const int number, const std::string& line) {
-      for (const Kind& kind : kinds) {
-        const bool here = kind.inActions || file.starts_with(".github/workflows/");
-        if (here && std::regex_search(line, kind.pattern) && !IsAllowed(texts, file, line)) {
+    for (const auto& [file, text] : texts) {
+      const bool workflow = file.starts_with(".github/workflows/");
+      if (!workflow && !file.starts_with(".github/actions/")) {
+        continue;
+      }
+      // The lines that a kind finds. Whether one of them is allowed is asked each time: another file says it.
+      using Hit = std::pair<const Kind*, std::pair<int, std::string>>;
+      const auto& hits = OfFile(file, text, [](const std::string&, const std::string& content) {
+        std::vector<Hit> found;
+        for (const auto& line : CodeOf(content)) {
+          for (const Kind& kind : Kinds()) {
+            if (std::regex_search(line.second, kind.pattern)) {
+              found.emplace_back(&kind, line);
+            }
+          }
+        }
+        return found;
+      });
+      for (const auto& [kind, numbered] : hits) {
+        const auto& [number, line] = numbered;
+        if ((kind->inActions || workflow) && !IsAllowed(texts, file, line)) {
           breaches.push_back(
             {file,
              number,
-             kind.name + ": " + line.substr(line.find_first_not_of(' ')),
+             kind->name + ": " + line.substr(line.find_first_not_of(' ')),
              "the next change of it reaches one place and not this one",
-             "Take it from " + kind.source + kTheirSource +
+             "Take it from " + kind->source + kTheirSource +
                ". What a workflow has to write itself has a row scfa_workflow_writes with "
                "the reason in " +
                kTools}
           );
         }
       }
-    });
+    }
     return breaches;
   }
+
+  /** The lines that name a compiler's version, in any form: one that differs from tools.cmake is the one that does
+   * harm. */
+  constexpr auto CompilersNamed = [](const std::string& file, const std::string& text) {
+    static const std::regex compilers(
+      R"re((^|[^a-z])(((llvm(org)?|clang(-cl|\+\+)?|lld(-link)?|libc\+\+|ndk)([_ -]?version)?[^a-z0-9]{1,6}\d+\.\d)|)re"
+      R"re(((clang|llvm|lld|libc\+\+|libunwind)[a-z0-9+]*(-[a-z]+)*-\d\d($|[^0-9.]))))re",
+      std::regex::icase
+    );
+    // A guide may name neither a compiler's major version: it is raised without one of the forms above.
+    static const std::regex majors(R"re((clang(-cl)?|LLVM|lld|libc\+\+) \d\d(?!\.?\d))re", std::regex::icase);
+    NumberedLines found;
+    for (const auto& numbered : Lines(text)) {
+      const std::string& line = numbered.second;
+      if (
+        !line.contains("/blob/") && !line.contains("clang-format") &&
+        (std::regex_search(line, compilers) || (file.ends_with(".md") && std::regex_search(line, majors)))
+      ) {
+        found.push_back(numbered);
+      }
+    }
+    return found;
+  };
 
   /** The releases and digests of tools.cmake that also stand in another file. */
   Breaches SecondPlaces(
@@ -240,14 +297,6 @@ namespace
         }
       }
     }
-    // A compiler's version in any other form too: one that differs from the file is the one that does harm.
-    static const std::regex compilers(
-      R"re((^|[^a-z])(((llvm(org)?|clang(-cl|\+\+)?|lld(-link)?|libc\+\+|ndk)([_ -]?version)?[^a-z0-9]{1,6}\d+\.\d)|)re"
-      R"re(((clang|llvm|lld|libc\+\+|libunwind)[a-z0-9+]*(-[a-z]+)*-\d\d($|[^0-9.]))))re",
-      std::regex::icase
-    );
-    // A guide may name neither a compiler's major version: it is raised without one of the forms above.
-    static const std::regex majors(R"re((clang(-cl)?|LLVM|lld|libc\+\+) \d\d(?!\.?\d))re", std::regex::icase);
     static const std::regex scripts(
       R"((\.github|cmake|launch|tools|scripts|android)/.*|scfa(\.cmd)?|README\.md|CONTRIBUTING\.md)"
     );
@@ -259,23 +308,23 @@ namespace
       if (file == kTools || !std::regex_match(file, scripts) || file.ends_with("requirements.txt")) {
         continue;
       }
+      for (const auto& [number, line] : OfFile(file, text, CompilersNamed)) {
+        breaches.push_back(
+          {file,
+           number,
+           "a compiler's version: " + line.substr(0, 100),
+           "it stays behind when the row in " + std::string(kTools) + " is raised",
+           std::string("Read it from there, or name the row") + kOneFile}
+        );
+      }
+      if (glibc.empty() || !text.contains(glibc)) {
+        continue;
+      }
       for (const auto& [number, line] : Lines(text)) {
-        if (
-          !line.contains("/blob/") && !line.contains("clang-format") &&
-          (std::regex_search(line, compilers) || (file.ends_with(".md") && std::regex_search(line, majors)))
-        ) {
-          breaches.push_back(
-            {file,
-             number,
-             "a compiler's version: " + line.substr(0, 100),
-             "it stays behind when the row in " + std::string(kTools) + " is raised",
-             std::string("Read it from there, or name the row") + kOneFile}
-          );
-        }
         // What a comment says of a version of glibc is a fact about that one.
         const std::string code =
           file.ends_with(".md") ? line : line.substr(0, line.starts_with("#") ? 0 : line.find(" #"));
-        if (!glibc.empty() && std::regex_search(code, oldest)) {
+        if (std::regex_search(code, oldest)) {
           breaches.push_back(
             {file,
              number,
@@ -294,7 +343,7 @@ namespace
   )
   {
     Breaches breaches = SecondPlaces(texts);
-    const Breaches written = HandWritten(texts, VersionKinds());
+    const Breaches written = HandWritten<VersionKinds>(texts);
     breaches.insert(breaches.end(), written.begin(), written.end());
 
     std::map<std::string, std::string> commits; // of each action, wherever it is used
@@ -319,7 +368,7 @@ namespace
     const Texts& texts
   )
   {
-    Breaches breaches = HandWritten(texts, OptionKinds());
+    Breaches breaches = HandWritten<OptionKinds>(texts);
     std::set<std::string> switches;
     for (const Command& row : CommandsOf(texts, R"(cmake/settings/modes\.cmake)")) {
       if (row.name == "scfa_switch" && !row.At(1).empty()) {

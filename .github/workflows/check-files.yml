@@ -57,4 +57,4 @@ jobs:
           restore-keys: deps-
       - run: cmake --preset linux-clang-x64-release-plain
       - run: cmake --build --preset linux-clang-x64-release-plain --target scfa_launch_tests
-      - run: ctest --test-dir build/linux-clang-x64-release-plain --output-on-failure --no-tests=error -R "^launch$"
+      - run: ctest --test-dir build/linux-clang-x64-release-plain --output-on-failure --no-tests=error -j 4 -R "^launch_"
