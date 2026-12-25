@@ -165,7 +165,8 @@ namespace
 
   // SDL's look at each event before it is queued. SDL tells a repeat by the keys it saw go down, and it lets go of all
   // keys as a window loses the keyboard: a key held since then would repeat in the next window as one just pressed. The
-  // game's key handler leaves such a repeat out (CUIKeyHandler::OnKeyDown), and so does the log window (ToolWindow.cpp).
+  // game's key handler leaves such a repeat out (CUIKeyHandler::OnKeyDown), and so does the log window
+  // (ToolWindow.cpp).
   bool SDLCALL MarkRepeat(
     void*,
     SDL_Event* const event
