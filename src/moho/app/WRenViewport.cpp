@@ -1797,7 +1797,13 @@ void moho::WRenViewport::RenderWorldView(
     moho::TemporalAA& taa = moho::TemporalAA::Get();
     worldView == begin && !RenderAdditionsDisabled() && !taa.PreviewRender() && taa.IsActive()
   ) {
-    mCam = taa.Jitter(*mCam, static_cast<bool>(mPrimaryTargetLocks[mHead]));
+    moho::CD3DDevice* const device = moho::D3D_GetDevice();
+    mCam = taa.Jitter(
+      *mCam,
+      static_cast<bool>(mPrimaryTargetLocks[mHead]),
+      device->GetHeadWidth(static_cast<unsigned int>(mHead)),
+      device->GetHeadHeight(static_cast<unsigned int>(mHead))
+    );
   }
   // Added in our engine implementation (ren_GeometryDebug): the camera the ground's mesh is made for.
   const moho::GeomCamera3* const groundMeshCamera = mCam;

@@ -378,16 +378,9 @@ TEST_F(
   EXPECT_EQ(width, kDesktopWidth);
   EXPECT_EQ(height, kDesktopHeight);
 
-  int windowWidth = 4000;
-  int windowHeight = 5000;
-  moho::APP_CheckProfileWindowSize(&windowWidth, &windowHeight);
-  EXPECT_EQ(windowWidth, 1600);
-  EXPECT_EQ(windowHeight, 900);
-  windowWidth = 1280;
-  windowHeight = 1024;
-  moho::APP_CheckProfileWindowSize(&windowWidth, &windowHeight);
-  EXPECT_EQ(windowWidth, 1280);
-  EXPECT_EQ(windowHeight, 1024);
+  EXPECT_EQ(moho::APP_SavedWindowSize(0, {4000, 5000}), moho::kDefaultScreen);
+  EXPECT_EQ(moho::APP_SavedWindowSize(0, {1280, 0}), moho::kDefaultScreen);
+  EXPECT_EQ(moho::APP_SavedWindowSize(0, {1280, 1024}), (moho::ScreenExtent{1280, 1024}));
 }
 
 TEST_F(
@@ -413,7 +406,9 @@ TEST_F(
 
   // In a frame that stays up the log window stands above the game again.
   ComeBack();
-  ASSERT_TRUE(platform::window::SetDesktopFullscreen(mFrame->GetPlatformWindow()));
+  ASSERT_EQ(
+    platform::window::SetDesktopFullscreen(mFrame->GetPlatformWindow()), platform::window::FullscreenChange::Done
+  );
   platform::tools::RenderAll();
   EXPECT_EQ(::GetWindow(log.Handle(), GW_OWNER), Handle(*mFrame));
 }
