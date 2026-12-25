@@ -8,7 +8,7 @@ scfa test release -R vulkan
 
 ## Limits
 
-`scfa_vulkan_limits_tests` checks `src/scfa/gal/backends/vulkan/VulkanLimits.h`, what `DeviceVulkan` checks against a device's limits before it makes its pipeline layouts and GPU programs, with limits of its own: Vulkan 1.3's required minimums, which a phone's GPU may report, and a desktop GPU's. It counts the descriptors a stage sees and a layout holds as the limits count them, and checks hand-made copies of the layouts' sets (the GPU programs' and the effects' pipeline layouts, the ray-traced scene's set included), a compute work group's size, the last fragment input location, the number of vertex inputs and the depth bias clamp without its feature. It needs only the pinned Vulkan headers.
+`scfa_vulkan_limits_tests` checks `src/scfa/gal/backends/vulkan/VulkanLimits.h`, what `DeviceVulkan` checks against a device's limits before it makes its pipeline layouts and GPU programs, with limits of its own: Vulkan 1.3's required minimums, which a phone's GPU may report, and a desktop GPU's. It counts the descriptors a stage sees and a layout holds as the limits count them, and checks hand-made copies of the layouts' sets (the GPU programs' and the effects' pipeline layouts, the ray-traced scene's set included), a compute work group's size, the last fragment input location and the depth bias clamp without its feature. It needs only the pinned Vulkan headers.
 
 ## Vulkan 1.1
 

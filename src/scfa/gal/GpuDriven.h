@@ -87,7 +87,7 @@ namespace scfa::gal
     kGpuPathRanges = 1U << 7U,          ///< `ren_GpuRanges`
     kGpuPathMsdfText = 1U << 8U,        ///< `ren_GpuText`
     kGpuPathMsdfCook = 1U << 9U,        ///< `ren_GpuFontCook`; checked on NVIDIA only, so listed for its adapters alone
-    kGpuPathParticleFours = 1U << 10U,  ///< `ren_ParticleFours`; for tile GPUs, so listed on Android alone
+    kGpuPathParticleVertices = 1U << 10U, ///< `ren_ParticleVertices`; for tile GPUs, so listed on Android alone
   };
 
   enum class GpuBufferKind : std::uint8_t

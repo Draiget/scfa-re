@@ -120,7 +120,7 @@ Two `gal::Device` queries decide it (`src/moho/render/GpuPathSettings.cpp`):
 | `ren_GpuFog` | `kGpuPathFogOfWar` | Vertex pulling |
 | `ren_GpuSelectBrackets` | `kGpuPathSelectBrackets` | Vertex pulling |
 | `ren_ParticleBatch` | `kGpuPathParticleBatch` | Nothing (the particles are gathered in memory) |
-| `ren_ParticleFours` | `kGpuPathParticleFours` | `ren_ParticleBatch`, and particle.fx in the Direct3D 10 dialect (Direct3D 11, 12 and Vulkan) |
+| `ren_ParticleVertices` | `kGpuPathParticleVertices` | `ren_ParticleBatch`, and particle.fx in the Direct3D 10 dialect (Direct3D 11, 12 and Vulkan) |
 | `ren_GpuProjectileIcons` | `kGpuPathProjectileIcons` | Vertex pulling |
 | `ren_GpuShapes` | `kGpuPathWorldShapes` | Vertex pulling |
 | `ren_GpuRanges` | `kGpuPathRanges` | Vertex pulling |
@@ -131,7 +131,7 @@ Two `gal::Device` queries decide it (`src/moho/render/GpuPathSettings.cpp`):
 - **Direct3D 11, 12 and Vulkan** report all features and every verified bit except four:
   - `kGpuPathMsdfCook`, which they report only for an NVIDIA adapter (`kPciVendorNvidia`) until its atlases are compared on AMD and Intel GPUs too (issue #309; elsewhere fonts cook on the CPU);
   - `kGpuPathParticleBatch`, which Direct3D 12 and Vulkan report for a discrete card, Vulkan on Android too, and Direct3D 11 does not. A paused A/B of a large battle (`tests/featab/steps_pbpause.lua`) differs in no pixel of the world. Where the card limits the frame the path costs about 1 % of its time on a GTX 1060, and an integrated GPU's frames are of that kind. On Vulkan the upload of a frame with new particles ends the render pass, which a tile-based GPU pays for, but a Mali-G77 gains far more by the fewer draws. On Direct3D 11 the same A/B shows the same picture and the path saves time on a TITAN RTX, but the automatic setting does not read the kind of card on that backend yet;
-  - `kGpuPathParticleFours`, which Vulkan reports on Android alone, for a card that reads its 25 vertex inputs (Vulkan promises 16): it saves the price a tile-based GPU has for each instance;
+  - `kGpuPathParticleVertices`, which Vulkan reports on Android alone: it saves the price a tile-based GPU has for each instance;
   - `kGpuPathRanges`: its paused A/B is pixel-identical on Direct3D 12 and Vulkan (`tools/scenarios/1p-ringgpu-main.yaml`, `1p-ringgpu-vulkan.yaml`), but with `range_ViewCull` on it makes the range pass slower, not faster (see [Switches](../reference/SWITCHES.md)).
 - **Verifying a path:** a backend turns a path on by default by adding its bit to `GetGpuDrivenVerified()` once it passes that path's checks (the self-check readback where one exists, and a same-process screenshot A/B against the variable at 0); no variable or default changes.
 - **Log:** the resolved state is logged once at startup and by `ren_Info`, as `GPU-driven paths: ren_GpuIcons=auto:on, ...`.
