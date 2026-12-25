@@ -747,7 +747,7 @@
   },
   "user||ScfaSimSpeed_NoteGame": {
    "arguments": [
-    {"name": "game", "type": "table", "text": "`players`, `ai` and `mapSize` of the game that starts"}
+    {"name": "game", "type": "table", "text": "`players`, `ai`, `mapSize`, `map` (the map's file) and `simMods` (how many active mods change the sim) of the game that starts"}
    ]
   },
   "user||ScfaSimSpeed_Predict": {

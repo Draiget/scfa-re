@@ -22250,14 +22250,14 @@
    "state": "user",
    "class": null,
    "name": "ScfaSimSpeed_NoteGame",
-   "help": "ScfaSimSpeed_NoteGame(game) - the game now starting (players, ai, mapSize), so its end refines this PC's curve.",
+   "help": "ScfaSimSpeed_NoteGame(game) - the game now starting (players, ai, mapSize, map, simMods), so its end refines this PC's curve.",
    "origin": "scfa-re",
    "since": "2026.12.005",
    "arguments": [
     {
      "name": "game",
      "type": "table",
-     "text": "`players`, `ai` and `mapSize` of the game that starts"
+     "text": "`players`, `ai`, `mapSize`, `map` (the map's file) and `simMods` (how many active mods change the sim) of the game that starts"
     }
    ],
    "returns": [],

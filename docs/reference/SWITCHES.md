@@ -1425,11 +1425,28 @@ Sending runs on its own thread; the sim and render threads only queue a record. 
 | Switch | Default | At startup | Applies | What it does |
 |---|---|---|---|---|
 | `telemetry_Enabled` | 0 | `/telemetry`, `/notelemetry` or `/con` | next record | Sends the records (live multiplayer games only). Off by default (#337): `/telemetry` is the player's consent. Nothing starts while it is off: no thread, no file, no connection. `/notelemetry` wins over `/telemetry` |
+| `telemetry_SimSpeed` | 0 | `/telemetrysimspeed`, `/notelemetry` or `/con` | next game's end | Sends one `faf.simspeed` record after each played game ([Sim-speed reports](#sim-speed-reports)). A consent of its own: `/telemetry` doesn't include it, and it doesn't turn the desync records on. Sends nothing with `/notelemetry`; `/nobugreport`, which a FAF client always passes, doesn't stop it |
 | `telemetry_Endpoint` | `https://scfa-metrics.draiget.dev` (Linux: `http://`) | `/telemetryendpoint URL` or `/con` | next record | Collector base URL, `http://host:port` or `https://host`; `/v1/logs` is appended unless the path ends with it. Empty sends nothing |
 | `telemetry_Token` | the desync server's upload token | `/telemetrytoken T` or `/con` | next record | Sent as `Authorization: Bearer T`. It ships with the game, so it only keeps casual junk out; reading what arrived needs the server's read token |
 | `telemetry_DumpEndpoint` | `https://scfa-metrics.draiget.dev/dumps` (Linux: `http://`) | `/telemetrydumpendpoint URL` or `/con` | next dump | Where the recorder's dump is POSTed as `.tar.gz`, `http://host:port/path` or `https://host/path`, used as given. Needs `telemetry_Enabled`, `telemetry_Endpoint` and a dump; empty uploads nothing |
 
 `/exitattick N` (test only) quits the game at game tick N the way `/exitongameover` does, so scenarios end their games cleanly: `tools/scenarios/2p-desync-telemetry.yaml`, `2p-telemetry-no-desync.yaml` and `2p-desync-dump-upload.yaml`.
+
+### Sim-speed reports
+
+With `telemetry_SimSpeed` on, a played game of 5 game minutes or more ends with one `faf.simspeed` record to `<telemetry_Endpoint>/v1/logs`, so the lobby's sim-speed prediction (issue #779) can be checked against real games. Skirmishes count as well as online games; replays, the launcher's background battle, a client of a game server (it runs no sim) and a PC without a measured curve send none. It is about this PC only: nothing goes to the other players, and it doesn't matter which engine they run.
+
+The record's fields are `faf.game.id` (empty outside an online game) and `faf.simspeed.report`, one JSON object:
+
+- `build`, `cpus`, and `game`: `id`, `map` (its folder name), `map_size`, `players`, `ai`, `sim_mods` (how many active mods change the sim)
+- `curve`: the measured curve as `SimProbeCurve` stores it, CPU model included, and `correction`: what earlier played games made of it
+- `outcome`, in the lobby prediction's terms but from this PC's beats alone: `beats`, `seconds` of real time, `speed`, `lowest`, `below`, `slow_minute` (-1 without a slowdown), `p99_ms`
+- `by_units`: per range of unit counts, the beats without a Lua collection with their median and p99 time, and the beats with one
+- `minutes`: per game minute, the columns `minute_columns` names. `seconds` is real time, pauses and waits for other players included
+
+It holds no player names, FAF user ids, paths or orders. The game log says `simspeed: sending this game's report (<bytes> bytes)`. A report that couldn't be sent waits in the same outbox as the other records and goes out at the next start with the switch on. With `/nobugreport` and without `/telemetry` only sim-speed reports go out; desync and crash records from an earlier run stay in the outbox. A PC whose speed isn't measured yet sends none, and the log says so.
+
+`/simspeedreport <file>` (command line) writes the same JSON to a file when a played game ends, for a client that uploads it itself. It sends nothing and needs no other switch. The file is removed when the game starts, so without a report (a short game, a replay, a crash) there is none.
 
 ## Debugging aids
 

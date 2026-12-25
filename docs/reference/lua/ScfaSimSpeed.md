@@ -26,11 +26,11 @@ ScfaSimSpeed_NoteGame( table game )
 
 *Interface · since 2026.12.005 · [source](../../../src/headless/SimProbeLua.cpp)*
 
-The game now starting (players, ai, mapSize), so its end refines this PC's curve.
+The game now starting (players, ai, mapSize, map, simMods), so its end refines this PC's curve.
 
 **Arguments**
 
-1. `table` **game**: `players`, `ai` and `mapSize` of the game that starts
+1. `table` **game**: `players`, `ai`, `mapSize`, `map` (the map's file) and `simMods` (how many active mods change the sim) of the game that starts
 
 ## ScfaSimSpeed_Predict
 

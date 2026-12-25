@@ -801,7 +801,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | Function | Help | Added |
 |---|---|---|
 | [`ScfaSimSpeed_Busy`](lua/ScfaSimSpeed.md#scfasimspeed_busy) | A sim-speed prediction is being made; ask ScfaSimSpeed_Predict again when it is done.<br><sub>Returns: `boolean`</sub> | 2026.12.005 |
-| [`ScfaSimSpeed_NoteGame`](lua/ScfaSimSpeed.md#scfasimspeed_notegame) | The game now starting (players, ai, mapSize), so its end refines this PC's curve.<br><sub>Arguments: `game: table`</sub> | 2026.12.005 |
+| [`ScfaSimSpeed_NoteGame`](lua/ScfaSimSpeed.md#scfasimspeed_notegame) | The game now starting (players, ai, mapSize, map, simMods), so its end refines this PC's curve.<br><sub>Arguments: `game: table`</sub> | 2026.12.005 |
 | [`ScfaSimSpeed_Predict`](lua/ScfaSimSpeed.md#scfasimspeed_predict) | The sim speed the players' probe curves predict for a game (count, curves, players, ai, mapSize, requested, lag), from similar reference games; nil without them.<br><sub>Arguments: `game: table` · Returns: `table`</sub> | 2026.12.005 |
 
 ## `ScfaUi_` functions

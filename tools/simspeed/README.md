@@ -46,6 +46,10 @@ In the Replay parity workflow with `perf` and `load_trace`, each job plays the p
 
 The game's `/simspeedtrace <file>` (docs/reference/SWITCHES.md) writes a game's pacing: every dispatch with the time it ended and every beat the display took with the game's rate then.
 
+## Reports from players
+
+A player who turns on `telemetry_SimSpeed` sends a report after each played game (`src/headless/SimSpeedReport.h`, fields in docs/reference/SWITCHES.md "Sim-speed reports"): the curve, the kind of game, and the same outcome the prediction names. The prediction isn't in the report: `lobby.py` makes it from the report's curve, correction and game.
+
 ## The lobby
 
 The lobby's value replaces FAF's CPU score in both lobby screens (`data/scfa/modules/lua/ui/lobby/simspeed.lua`). The game measures the PC in the background when it has no fresh curve: on first launch, with another build, CPU or CPU count, after 30 days, or when the player clicks the benchmark button (or their own sim-speed cell in our lobby screen). FAF's `CPUBenchmark` lobby message carries the value as `Result` and the curve as `Curve`; the host passes the curves on as `Curves`.

@@ -621,6 +621,21 @@ scfa::headless::SSimSpeedGamePrediction scfa::headless::SIMSPEED_Predict(
   return out;
 }
 
+scfa::headless::SSimSpeedOutcome scfa::headless::SIMSPEED_Outcome(
+  const std::vector<double>& dispatchMs,
+  const SSimSpeedGame& game
+)
+{
+  const SOutcome o = Evaluate(dispatchMs, SIMSPEED_AdvertisedSpeeds(dispatchMs), game);
+  SSimSpeedOutcome out;
+  out.speed = o.speed;
+  out.p99Ms = o.p99;
+  out.slowMinute = o.slowMinute;
+  out.lowest = o.lowest;
+  out.belowShare = o.below;
+  return out;
+}
+
 double scfa::headless::SIMSPEED_PlayedRatio(
   const std::vector<SSimSpeedPlayedBeat>& beats,
   const SimSpeedCurve& curve

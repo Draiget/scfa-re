@@ -874,6 +874,7 @@ set_tests_properties(keyframe_file PROPERTIES LABELS "Sim")
 
 # The lobby's sim-speed prediction against tools/simspeed/lobby.py (issue #779); no game data required.
 add_executable(scfa_sim_speed_predict_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/SimSpeedPredictTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/SimSpeedReportTests.cpp" "${PROJECT_SOURCE_DIR}/src/headless/SimSpeedReport.cpp"
   "${PROJECT_SOURCE_DIR}/src/headless/SimSpeedPredict.cpp" "${PROJECT_SOURCE_DIR}/src/headless/SimProbeCurve.cpp")
 target_link_libraries(scfa_sim_speed_predict_tests PRIVATE scfa_sim gtest_main)
 set_target_properties(scfa_sim_speed_predict_tests PROPERTIES FOLDER "Tests/Sim")

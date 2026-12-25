@@ -168,7 +168,7 @@ What the client needs from the game:
 
 A game that crashes writes `scfa_crash_<YYYYMMDD_HHMMSS>.txt` beside the exe, on macOS beside `scfa_client.app` or, for the installed app, in `~/Library/Logs/scfa-re` (`_assert` before `.txt` for a failed assertion's report, after which the game went on), and on Windows shows the crash window. Its "Send report" button leaves `<report>.send` beside the report: the player's consent for this one report. Nothing is sent from the crashing process.
 
-A FAF client passes `/nobugreport` on every start and `/telemetry` only for a player who opted in. Started with `/nobugreport` and without `/telemetry`, or with `/notelemetry`, the game sends nothing at all and the crash window has no "Send report"; with `/telemetry` the window asks nothing and marks the report itself ("Sent on next start").
+A FAF client passes `/nobugreport` on every start and `/telemetry` only for a player who opted in. Started with `/nobugreport` and without `/telemetry`, or with `/notelemetry`, the game sends no desync or crash record and the crash window has no "Send report"; with `/telemetry` the window asks nothing and marks the report itself ("Sent on next start").
 
 On the next start the game sends, newest first and at most five at a time, each report from the last 14 days that has `<report>.send`, or every unsent one when it runs with `/telemetry`; with `/notelemetry`, or `/nobugreport` without `/telemetry`, none. Linux and Android show no crash window (the report's path goes to stderr), so only `/telemetry` sends theirs. Headless and the game server send none. Each report goes through the same scrub as a dump (tokens `[redact]`, the user's folder `<user>`), then:
 
@@ -176,6 +176,14 @@ On the next start the game sends, newest first and at most five at a time, each 
 - to the collector as one `faf.crash` record (severity 17, `ERROR`). Its fields are `faf.game.id`, `faf.crash.kind` (`crash` or `assert`), `faf.crash.reason` (the exception, or the engine's reason), `faf.crash.signature`, `faf.crash.map`, `faf.crash.stamp`, `faf.crash.file`, `faf.crash.url` and `faf.crash.bytes`. The signature is up to five function names from the top of the crashing thread's stack, joined by ` < `, for grouping the same crash.
 
 `<report>.sent`, holding the upload's name, marks it done once it is queued; an upload that fails (no network, a server error) waits in the outbox like a dump and goes out at a later start. The report stays on the player's disk. The game log says `Crash reports: scfa_crash_... queued as crash_...`, then the upload's HTTP status as for a dump.
+
+## Sim-speed reports
+
+A player who agrees (`/telemetrysimspeed` or `telemetry_SimSpeed 1`, off by default) sends one `faf.simspeed` record after each played game: this PC's sim-speed curve and how the game's beats ran ([fields](../reference/SWITCHES.md#sim-speed-reports)). The collector takes it like any record. With [`collector-bucket.yaml`](../../tools/desync-server/README.md#sim-speed-reports-in-a-bucket) it also goes to an S3-compatible bucket.
+
+A FAF client passes `/telemetrysimspeed` for a player who opted in; beside its `/nobugreport`, and without `/telemetry`, the game then sends these reports and nothing else. With `/notelemetry` it sends nothing.
+
+A client that uploads to a service of its own passes `/simspeedreport <file>` instead and uploads that file after the game; the engine then sends nothing.
 
 ## Checking a setup locally
 

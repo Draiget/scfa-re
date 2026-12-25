@@ -336,5 +336,17 @@ function NoteGame()
             end
         end
     end
-    ScfaSimSpeed_NoteGame({ players = count, ai = ai, mapSize = info and info.size and info.size[1] or 0 })
+    local simMods = 0
+    for _, mod in rawget(_G, '__active_mods') or {} do
+        if not mod.ui_only then
+            simMods = simMods + 1
+        end
+    end
+    ScfaSimSpeed_NoteGame({
+        players = count,
+        ai = ai,
+        mapSize = info and info.size and info.size[1] or 0,
+        map = info and info.map,
+        simMods = simMods,
+    })
 end

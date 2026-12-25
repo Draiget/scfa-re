@@ -11391,6 +11391,18 @@
   },
   {
    "names": [
+    "telemetry_SimSpeed"
+   ],
+   "kind": "console variable",
+   "area": "Diagnostics",
+   "section": "Desync telemetry",
+   "default": "0",
+   "startup": "`/telemetrysimspeed`, `/notelemetry` or `/con`",
+   "applies": "next game's end",
+   "text": "Sends one `faf.simspeed` record after each played game ([Sim-speed reports](#sim-speed-reports)). A consent of its own: `/telemetry` doesn't include it, and it doesn't turn the desync records on. Sends nothing with `/notelemetry`; `/nobugreport`, which a FAF client always passes, doesn't stop it"
+  },
+  {
+   "names": [
     "telemetry_Endpoint"
    ],
    "kind": "console variable",

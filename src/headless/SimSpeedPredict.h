@@ -126,6 +126,19 @@ namespace scfa::headless
   /** Beats the speed has to stay below +0 for a reference to count as one that slows down: 10 game seconds. */
   inline constexpr int kSimSpeedSlowBeats = 100;
 
+  /** How one game ran on one PC, in the prediction's terms. */
+  struct SSimSpeedOutcome
+  {
+    int speed = 0;            // the speed the game settles on: the median advertised speed
+    double p99Ms = 0.0;       // the p99 dispatch time
+    double slowMinute = -1.0; // when the speed first stays below +0 for kSimSpeedSlowBeats beats, or -1
+    int lowest = 0;           // the lowest speed held for kSimSpeedSlowBeats beats
+    double belowShare = 0.0;  // the share of beats below +0
+  };
+
+  /** The outcome of a game whose beats took `dispatchMs` on this PC, as SIMSPEED_Predict judges a reference game. */
+  [[nodiscard]] SSimSpeedOutcome SIMSPEED_Outcome(const std::vector<double>& dispatchMs, const SSimSpeedGame& game);
+
   /** One dispatched beat of a played game: its time, its units (the last load sample's) and whether it collected. */
   struct SSimSpeedPlayedBeat
   {
