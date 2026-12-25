@@ -293,7 +293,7 @@ target_include_directories(scfa_block_compression_tests PRIVATE
 target_link_libraries(scfa_block_compression_tests PRIVATE gtest_main)
 add_test(NAME block_compression COMMAND scfa_block_compression_tests)
 
-# Movies (moho/movie/sfd): FFmpeg 7.1.3 from the dependencies/ffmpeg submodule Windows compiles.
+# Movies (moho/movie/sfd): FFmpeg from the dependencies/ffmpeg submodule Windows compiles.
 # Its faf/ CMake build holds clang-cl configurations only, so here FFmpeg's own configure and make
 # build the same components (FAF_CONFIGURE_OPTIONS in dependencies/ffmpeg/faf/generate.sh) as static
 # libraries, with the pinned compiler, position-independent code for the executable, and no
@@ -662,7 +662,7 @@ scfa_stage_fa_lua_archive(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
 include("${PROJECT_SOURCE_DIR}/cmake/ScfaUiTextures.cmake")
 scfa_stage_ui_archive(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
 if(SCFA_PLATFORM_MACOS OR SCFA_PLATFORM_ANDROID) # no build of DXC ships for either
-  # The shader compiler: DXC v1.9.2609 (cmake/ScfaDependencies.cmake, dxc-source) built with DXC's own
+  # The shader compiler: DXC (dxc-source) built with DXC's own
   # settings (cmake/caches/PredefinedParams.cmake: SPIR-V on, no LLVM targets), the dxcompiler library
   # alone. About four minutes on six cores.
   set(_scfa_dxc_prefix "${CMAKE_BINARY_DIR}/deps/dxc")

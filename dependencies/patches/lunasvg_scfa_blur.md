@@ -1,6 +1,6 @@
-# lunasvg 3.5.0 patch: blur filter
+# lunasvg patch: blur filter
 
-Baseline: the lunasvg 3.5.0 release archive. `cmake/ScfaDependencies.cmake` applies it at configure time.
+Baseline: the release archive of lunasvg. `cmake/ScfaDependencies.cmake` applies it at configure time.
 
 ## Patch scope
 

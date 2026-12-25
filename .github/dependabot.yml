@@ -11,8 +11,8 @@ updates:
     groups: &together
       all:
         patterns: ["*"]
-  - package-ecosystem: pip # the linters
-    directory: /cmake/launch/linters
+  - package-ecosystem: pip # the linters, and what unpacks replays
+    directories: [/cmake/launch/linters, /cmake/launch/replays]
     schedule: *weekly
     commit-message: *title
     groups: *together
@@ -36,9 +36,4 @@ updates:
     schedule: *weekly
     commit-message: *title
     groups: *together
-  # tools/linux/Dockerfile is not among them: its image is the row LINUX image.
-  - package-ecosystem: docker
-    directories: [/tools/deploy, /tools/netcompare, /tools/server-image]
-    schedule: *weekly
-    commit-message: *title
-    groups: *together
+  # No image and no submodule: each has a row in cmake/settings/tools.cmake, which Dependabot cannot change.

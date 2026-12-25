@@ -8833,7 +8833,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "next link",
-   "text": "In native mode, 1 lets the peer's own authenticated ICE consent checks keep a link alive as answers to ours do, each check once (the libjuice patch `libjuice_1_7_6_scfa_consent_requests`), so a lossy but working link is not dropped after 30 s without an answer; 0 counts only answers, as libjuice is released. At 16 % loss and 5 ms jitter on every home connection (3 lab games each) the frozen time fell from 9.8 to 0.02 s a minute: 21 dropped links, about 6 s frozen each, against none"
+   "text": "In native mode, 1 lets the peer's own authenticated ICE consent checks keep a link alive as answers to ours do, each check once (the libjuice patch `libjuice_scfa_consent_requests`), so a lossy but working link is not dropped after 30 s without an answer; 0 counts only answers, as libjuice is released. At 16 % loss and 5 ms jitter on every home connection (3 lab games each) the frozen time fell from 9.8 to 0.02 s a minute: 21 dropped links, about 6 s frozen each, against none"
   },
   {
    "names": [

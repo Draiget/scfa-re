@@ -21,7 +21,7 @@ tools=$(cd "$(dirname "$0")/../.." && pwd)/cmake/settings/tools.cmake
 tool() {
   awk -v row="scfa_tool($1 $2 " -v key="$3 " '
     { sub(/\r$/, "") }
-    index($0, "scfa_tool(") == 1 { inside = index($0, row) == 1; $0 = substr($0, length(row) + 1) }
+    /^scfa_[a-z_]+\(/ { inside = index($0, row) == 1; $0 = substr($0, length(row) + 1) }
     inside {
       sub(/^ +/, "")
       if (index($0, key) == 1) { value = substr($0, length(key) + 1); sub(/\)$/, "", value); print value; found = 1; exit }

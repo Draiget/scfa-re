@@ -29,6 +29,7 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/ThreadRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ToolRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/UpdateRules.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/VersionRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/X87RegistersTests.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/gates/MathCalls.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/gates/X87Includes.cpp"
