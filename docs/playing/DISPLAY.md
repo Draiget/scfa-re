@@ -81,7 +81,7 @@ The options are in `Game.prefs`: on Windows `%LOCALAPPDATA%\Gas Powered Games\Su
 
 While Game Mode is on, macOS gives the game the CPU and the GPU before background tasks ([Apple: Use Game Mode](https://support.apple.com/en-us/105118)). It turns on by itself on a Mac with Apple silicon when both hold:
 
-- **The program is an app bundle that declares itself a game.** The build makes `scfa_client.app`. Its [`Info.plist`](../../tools/release/macos/Info.plist.in), the packaged app's too, sets a games category (`LSApplicationCategoryType`) and [`LSSupportsGameMode`](https://developer.apple.com/documentation/bundleresources/information-property-list/lssupportsgamemode), Apple's key for it since macOS 26.
+- **The program is an app bundle that declares itself a game.** The build makes `scfa_client.app`. Its [`Info.plist`](../../tools/release/macos/Info.plist.in), the packaged app's too, sets a games category (`LSApplicationCategoryType`) and [`LSSupportsGameMode`](https://developer.apple.com/documentation/bundleresources/information-property-list/lssupportsgamemode), Apple's key for it.
 - **The game covers the display**: Borderless window or a full-screen resolution. In a window Game Mode stays off.
 
 Measured on macOS 27.2.1 (Apple M4) with a small SDL3 program that opens its window as the game does, for 3 to 8 seconds each, reading `gamepolicyctl game-mode status` (part of Xcode) several times a second and the `gamepolicyd` lines of the system log (`Game mode status is now on`):
