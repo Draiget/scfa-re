@@ -223,7 +223,7 @@ It works with every kind of anti-aliasing. With an unlimited frame rate it never
 
 | Piece | On `master` | In an open pull request |
 |---|---|---|
-| Full screen at a smaller size | switches the display's mode on Windows, X11 and macOS: [`SetFullscreenMode`](../../src/platform/sdl/WindowSdl.cpp) | [#947](https://github.com/Draiget/scfa-re/pull/947): no switch on macOS; the size is that of the 3D picture alone, the interface stays sharp |
+| Full screen at a smaller size | switches the display's mode on Windows and X11: [`SetFullscreenMode`](../../src/platform/sdl/WindowSdl.cpp); no switch on macOS, where the size is that of the 3D picture alone and the interface stays sharp ([#947](https://github.com/Draiget/scfa-re/pull/947)) | - |
 | 3D resolution | Render resolution: 50 to 100 %, or Automatic; Hold frame rate follows a target on Direct3D 12 and Vulkan: [`DynamicResolution`](../../src/scfa/gal/backends/common/DynamicResolution.h) | [#949](https://github.com/Draiget/scfa-re/pull/949): starts at 75 % above Full HD |
 | Interface size | in Lua, 80 to 200 %, on touch screens to 400 %; sizes set through FAF's layout helpers follow, sizes that a mod writes into a control itself do not: [`uiscale.lua`](../../data/scfa/modules/lua/ui/uiscale.lua) | - |
 | Interface size at Auto | the system's scale of the display the window is on, also when it changes: [`UI_NoteDisplayScale`](../../src/moho/ui/UiDisplayScale.cpp) | - |
@@ -287,12 +287,12 @@ It works with every kind of anti-aliasing. With an unlimited frame rate it never
 
 ## The way in parts
 
-Each part is useful alone. None of them is merged; "open" names the pull request that has it.
+Each part is useful alone. "On `master`" names what is merged, "open" the pull request that has the rest.
 
 | Part | State | Needs | Issues |
 |---|---|---|---|
 | 1. Full screen covers its display again after another program changed the mode | not begun; [#879](https://github.com/Draiget/scfa-re/issues/879) names a branch | - | [#879](https://github.com/Draiget/scfa-re/issues/879) |
-| 2. macOS keeps its mode; Adaptive with a target; the display's real rates | open in part: [#947](https://github.com/Draiget/scfa-re/pull/947), [#949](https://github.com/Draiget/scfa-re/pull/949) | - | [#876](https://github.com/Draiget/scfa-re/issues/876), [#877](https://github.com/Draiget/scfa-re/issues/877), [#962](https://github.com/Draiget/scfa-re/issues/962) |
+| 2. macOS keeps its mode; Adaptive with a target; the display's real rates | in part on `master`: [#947](https://github.com/Draiget/scfa-re/pull/947); open: [#949](https://github.com/Draiget/scfa-re/pull/949) | - | [#876](https://github.com/Draiget/scfa-re/issues/876), [#877](https://github.com/Draiget/scfa-re/issues/877), [#962](https://github.com/Draiget/scfa-re/issues/962) |
 | 3. The names: registry, titles, texts, tests | not begun | - | [#1074](https://github.com/Draiget/scfa-re/issues/1074) |
 | 4. One holder of the sizes: display record, `ResolveScreen`, `ScreenSpaces` with fit, mouse and cursor | not begun; the branch has the last three | - | [#880](https://github.com/Draiget/scfa-re/issues/880), [#1043](https://github.com/Draiget/scfa-re/issues/1043) |
 | 5. The picture at Resolution on Windows and Linux: the display keeps its mode, the layout stays as it is | not begun; the branch has it | 4 | [#879](https://github.com/Draiget/scfa-re/issues/879) |
@@ -302,7 +302,7 @@ Each part is useful alone. None of them is merged; "open" names the pull request
 | 9. 3D resolution above 100 %, with its ceiling | not begun | 2 | - |
 | 10. Interface resolution | not begun | 7, and its measured cost | - |
 
-**Resolution means the same everywhere from part 7 on.** Until then a smaller one also enlarges the interface on Windows and Linux, as the switched display does today, and on macOS it does not, once #947 is merged. Part 7 takes macOS off the path of its own that #947 gives it, and Android starts to offer Resolution.
+**Resolution means the same everywhere from part 7 on.** Until then a smaller one also enlarges the interface on Windows and Linux, as the switched display does today, and on macOS it does not. Part 7 takes macOS off the path of its own that #947 gave it, and Android starts to offer Resolution.
 
 **Two trials come first, because each can stop a part:**
 
