@@ -2,7 +2,7 @@
 
 A lobby game in which only the fastest PCs simulate (#717): how the lobby chooses who simulates (#722) and how each PC starts its part of the game (#720). The game itself is described in [CARRIED_PLAYERS_TAKEOVER.md](CARRIED_PLAYERS_TAKEOVER.md) and measured in [CARRIED_PLAYERS_MEASUREMENTS.md](../measurements/CARRIED_PLAYERS_MEASUREMENTS.md).
 
-The mode is off by default. The lobby's host turns it on with the game option **Carried Players**, or with `net_CarriedPlayers 1` for every lobby that PC hosts. A lobby with a player on another exe, or one where every PC is fast enough, plays today's P2P game.
+The mode is off by default. The lobby's host turns it on with the game option **Carried Players**, or with `net_CarriedPlayers 1` for every lobby that PC hosts. In a matchmaker game the match's own options turn it on ([below](#in-a-matchmaker-game)). A lobby with a player on another exe, or one where every PC is fast enough, plays today's P2P game.
 
 ## Terms
 
@@ -46,6 +46,7 @@ When the simulation can't run in the process, the log says why and the game star
 - **Long games.** No game longer than a few minutes has been played this way, so there is no figure for its memory yet. A window that is drawn from views gets slower in a long game, as the map's forests break up. On an earlier version, frames of more than 300 ms came from about minute 8.
 - **Cheats.** With cheats on in the lobby, a game with carried players still refuses the commands that create, move and destroy units and props or step the game. It refuses them from every player, the simulating PCs' own included, with both ways of simulating.
 - **The window.** Not yet played: a window that is minimised or stops answering while the simulation runs in its process.
+- **Matchmaker games.** Not yet played: such a game with FAF's live replay stream (`/savereplay gpgnet://...`). Not yet checked: that each player's game result reaches FAF from it.
 - **Linux and macOS.** Such a game offers to simulate with its own exe only with `net_CarrySimulateOwnExe 1`, and it has not been played with a carried player. The macOS game has not been built with it.
 
 ## What the lobby does
@@ -72,6 +73,14 @@ For the lobby's script (`data/scfa/lua/ui/lobby/lobby.lua` uses all three):
 | `CLobby:SetCarriedPlayers(on)` | The host's choice for this lobby. Other players' games ignore it. The game option's key is `ScfaCarriedPlayers` (`Off`, `On`) |
 | `CLobby:GetCarryPlan()` | The last plan: `on` (the host turned the mode on), `active` (some players are carried), `text` (the chat's line), `reason`, `overLinks`, and `players` by player id: `{ simulates = true, carries = { ids } }` or `{ carriedBy = id }`. `players` is empty while every PC simulates |
 | `CarryPlanChanged(self)` | Called on the lobby object, when it has such a function, each time the plan changes |
+
+### In a matchmaker game
+
+A matchmaker game has no player who sets options, so its queue turns the mode on: it lists the game option `ScfaCarriedPlayers` with the value `On` among the match's game options. No queue sends it today, so matchmaker games play as before. FAF's client and this engine's launcher pass every game option of the match to the game (`/gameoptions ScfaCarriedPlayers:On`), and FAF's automatic lobby keeps one it doesn't know as it is given.
+
+The option of the game that hosts the match holds for every player. The plan is made as in any lobby, so a match with a player on another exe, or where every PC is fast enough, plays today's P2P game, and the log says why. Every player's connection screen says under the connection grid who simulates and who is carried by whom, or why every PC simulates. The match starts five seconds after every player is ready, so the line is there before the start.
+
+The automatic lobby doesn't measure a PC's speed. The plan takes the speed the PC has stored, which the launcher's menu or a custom lobby measured. A PC that has none stored counts as fast enough, so it is not carried, however slow it is.
 
 ## What each PC does at launch
 
