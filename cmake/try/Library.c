@@ -17,3 +17,19 @@ const char* TryUnused(void)
 {
   return kUnused;
 }
+
+// The row call-hash makes each C++ function call these two; the game has them in src/headless/CallHashHooks.cpp.
+void __cyg_profile_func_enter(void* function, void* caller);
+void __cyg_profile_func_exit(void* function, void* caller);
+
+void __cyg_profile_func_enter(void* const function, void* const caller)
+{
+  (void)function;
+  (void)caller;
+}
+
+void __cyg_profile_func_exit(void* const function, void* const caller)
+{
+  (void)function;
+  (void)caller;
+}

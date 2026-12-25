@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstddef>
+#include "moho/containers/SCoordsVec2.h"
 #include "moho/misc/StartupHelpers.h"
 #include <cstdint>
 #include <string>
@@ -258,6 +259,11 @@ namespace moho
    * `CUIWorldView::UpdateSelection`. Byte-verified shipped default is 90.0.
    */
   extern float ui_MaxExtractSnapPixels;
+  /**
+   * Added in our engine implementation: a building whose place another one takes goes to the nearest place beside it
+   * (moho/ui/BuildSnap.h). Off as shipped; an option turns it on.
+   */
+  extern bool ui_SnapBlockedBuildings;
   /**
    * Minimum on-screen thickness (in the prim batcher's post-perspective units)
    * of the footprint outline `DrawUnitSkirt` emits, so a skirt stays visible
@@ -582,6 +588,8 @@ namespace moho
     CameraImpl* mCam = nullptr;
     moho::math::Vector3f mStart{};
     moho::math::Vector3f mEnd{};
+    /// Added in our engine implementation (`ui_SnapBlockedBuildings`): how far `mStart` is from the cursor's own place.
+    SCoordsVec2 mSnapShift{};
   };
 
   /**
@@ -747,6 +755,12 @@ namespace moho
    * the `Ctrl-` / `Alt-` / `Shift-` prefixes in that order, then the key name.
    */
   [[nodiscard]] fa::scoped_string IN_DescribeKeyBinding(std::uint32_t keyMask);
+
+  /**
+   * Whether the player has a key, by its Windows virtual-key code and the modifiers held
+   * (platform::window::kModifierShift and the rest), for a console command.
+   */
+  [[nodiscard]] bool IN_KeyRunsCommand(int virtualKey, std::uint32_t modifiers, const char* command);
 
   /**
    * The `IN_DumpKeyBindings` console command ("Shows all the key bindings"): prints every entry of `gUiKeyActionMap` as

@@ -112,4 +112,6 @@ namespace moho
   [[nodiscard]] bool LIBRARY_Downloading();
   /** Whether an update or FAF's game files are being downloaded. */
   [[nodiscard]] bool UPDATES_Downloading();
+  /** Whether an update of FAF's game files is being looked for or downloaded, or waits to go into place. */
+  [[nodiscard]] bool UPDATES_GameFilesPending();
 } // namespace moho

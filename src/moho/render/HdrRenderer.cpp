@@ -4,11 +4,13 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <utility>
 
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/DrawStatistics.h"
 #include "scfa/gal/GpuDriven.h"
 #include "scfa/gal/PipelineDefer.h"
 #include "scfa/gal/RenderProfiler.h"
@@ -17,6 +19,7 @@
 #include "moho/render/WideBloomRenderer.h"
 #include "moho/render/environment/Environment.h"
 #include "moho/render/WideBloomShader.h"
+#include "moho/render/EffectCover.h"
 #include "moho/render/ID3DRenderTarget.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/math/IVector2.h"
@@ -66,6 +69,17 @@ namespace moho
     "With ren_Hdr: the range rings, selection brackets and playable boundary keep the colours they have without "
     "ren_Hdr (1, the default), by a mask of the pixels those passes change; 0 lets them take the tone curve.",
     &ren_HdrUiExact
+  );
+
+  int ren_HdrUiCut = 1;
+
+  TConVar<int> gTConVar_ren_HdrUiCut(
+    "ren_HdrUiCut",
+    "ren_HdrUiExact: 1 (the default) cuts the marked pixels to white in place, with no copy of the frame and no write "
+    "to any other pixel, and does nothing after a pass that drew nothing; 0 copies the frame and multiplies every "
+    "pixel "
+    "of it.",
+    &ren_HdrUiCut
   );
 
   int ren_HdrAutoExposure = 0;
@@ -239,6 +253,13 @@ namespace moho
         desc.name = "HdrInterfaceRecut";
         desc.pixelEntry = "HdrRecutPS";
         mRecutProgram = device->CreateGpuProgram(desc);
+        desc.blend = scfa::gal::GpuBlend::Darken;
+        desc.name = "HdrInterfaceClampDarken";
+        desc.pixelEntry = "HdrClampDarkenPS";
+        mClampDarkenProgram = device->CreateGpuProgram(desc);
+        desc.name = "HdrInterfaceRecutDarken";
+        desc.pixelEntry = "HdrRecutDarkenPS";
+        mRecutDarkenProgram = device->CreateGpuProgram(desc);
         {
           scfa::gal::GpuProgramDesc bloom{};
           bloom.source = kWideBloomShaderSource;
@@ -385,6 +406,7 @@ namespace moho
     device->SetViewRect(device->mRenderTargetLocks[mHead].get(), mScene.get(), nullptr, nullptr);
     device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
     device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
+    mInterfaceDraws = scfa::gal::PendingDrawStatistics().drawCalls;
     mInterfaceBegun = true;
   }
 
@@ -395,6 +417,9 @@ namespace moho
       return;
     }
     mInterfaceBegun = false;
+    if (ren_HdrUiCut != 0 && scfa::gal::PendingDrawStatistics().drawCalls == mInterfaceDraws) {
+      return; // the pass drew nothing (nothing selected, no boundary), so there is nothing to mark
+    }
     const scfa::gal::RenderProfileScope profile("HdrInterfaceMask"); // FAF instrumentation
     CD3DDevice* const device = D3D_GetDevice();
     std::shared_ptr<ID3DRenderTarget>& lock = device->mRenderTargetLocks[mHead];
@@ -410,29 +435,30 @@ namespace moho
     float viewMinZ = 0.0f;
     float viewMaxZ = 1.0f;
     device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
-    // The mask is drawn with the head's lock swapped for it, as BeginView swaps in the float frame.
-    std::swap(lock, mMask);
-    device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
-    device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
     const float constants[8] = {};
-    scfa::gal::GpuDrawCall draw{};
-    draw.bindings.constants = constants;
-    draw.bindings.constantBytes = sizeof(constants);
-    draw.bindings.targets[0] = scene.get();
-    draw.bindings.targets[1] = before.get();
-    draw.vertexCountPerInstance = 3U;
-    draw.instanceCount = 1U;
-    if (!mMaskReady) {
-      // The view's first interface pass writes the whole mask.
-      draw.program = mMaskProgram.get();
-      mDevice->DrawGpuProgram(draw);
-    } else {
-      draw.program = mMaskAddProgram.get();
-      mDevice->DrawGpuProgram(draw);
-      draw.program = mMaskCutProgram.get();
-      mDevice->DrawGpuProgram(draw);
+    {
+      // The mask is drawn with the head's lock swapped for it, as BeginView swaps in the float frame.
+      const HeadTargetSwap maskInHead(lock, mMask);
+      device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+      device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
+      scfa::gal::GpuDrawCall draw{};
+      draw.bindings.constants = constants;
+      draw.bindings.constantBytes = sizeof(constants);
+      draw.bindings.targets[0] = scene.get();
+      draw.bindings.targets[1] = before.get();
+      draw.vertexCountPerInstance = 3U;
+      draw.instanceCount = 1U;
+      if (!mMaskReady) {
+        // The view's first interface pass writes the whole mask.
+        draw.program = mMaskProgram.get();
+        mDevice->DrawGpuProgram(draw);
+      } else {
+        draw.program = mMaskAddProgram.get();
+        mDevice->DrawGpuProgram(draw);
+        draw.program = mMaskCutProgram.get();
+        mDevice->DrawGpuProgram(draw);
+      }
     }
-    std::swap(lock, mMask);
     device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
     device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
 
@@ -441,7 +467,7 @@ namespace moho
     (void)mMask->GetSurface(mask);
     if (mask) {
       scfa::gal::GpuDrawCall clamp{};
-      clamp.program = mClampProgram.get();
+      clamp.program = (ren_HdrUiCut != 0 && mClampDarkenProgram != nullptr ? mClampDarkenProgram : mClampProgram).get();
       clamp.bindings.constants = constants;
       clamp.bindings.constantBytes = sizeof(constants);
       clamp.bindings.targets[0] = mask.get();
@@ -464,7 +490,10 @@ namespace moho
     float viewMinZ = 0.0f;
     float viewMaxZ = 1.0f;
     device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
-    device->SetViewRect(device->mRenderTargetLocks[mHead].get(), mCopySlot->get(), nullptr, nullptr);
+    const bool inPlace = ren_HdrUiCut != 0 && mRecutDarkenProgram != nullptr;
+    if (!inPlace) {
+      device->SetViewRect(device->mRenderTargetLocks[mHead].get(), mCopySlot->get(), nullptr, nullptr);
+    }
     device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
     device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
     ID3DRenderTarget::SurfaceHandle now{};
@@ -476,11 +505,11 @@ namespace moho
     }
     const float constants[8] = {};
     scfa::gal::GpuDrawCall draw{};
-    draw.program = mRecutProgram.get();
+    draw.program = (inPlace ? mRecutDarkenProgram : mRecutProgram).get();
     draw.bindings.constants = constants;
     draw.bindings.constantBytes = sizeof(constants);
-    draw.bindings.targets[0] = now.get();
-    draw.bindings.targets[1] = mask.get();
+    draw.bindings.targets[0] = inPlace ? mask.get() : now.get();
+    draw.bindings.targets[1] = inPlace ? nullptr : mask.get();
     draw.vertexCountPerInstance = 3U;
     draw.instanceCount = 1U;
     mDevice->DrawGpuProgram(draw);
@@ -693,10 +722,26 @@ namespace moho
     }
   }
 
-  void HdrRenderer::EndView()
+  void HdrRenderer::DropView() noexcept
   {
     if (!mInView) {
       return;
+    }
+    mInView = false;
+    mInterfaceBegun = false;
+    mMaskReady = false;
+    mMeterAreaSet = false;
+    std::swap(D3D_GetDevice()->mRenderTargetLocks[mHead], mScene);
+    std::swap(*mCopySlot, mCopy);
+    mCopySlot = nullptr;
+  }
+
+  bool HdrRenderer::EndView(
+    const bool intoFrameCopy
+  )
+  {
+    if (!mInView) {
+      return false;
     }
     mInView = false;
     mInterfaceBegun = false;
@@ -706,6 +751,7 @@ namespace moho
     CD3DDevice* const device = D3D_GetDevice();
     std::swap(device->mRenderTargetLocks[mHead], mScene);
     std::swap(*mCopySlot, mCopy);
+    const std::shared_ptr<CD3DRenderTarget> frameCopy = *mCopySlot;
     mCopySlot = nullptr;
 
     moho::math::Vector2i viewPos{};
@@ -713,13 +759,28 @@ namespace moho
     float viewMinZ = 0.0f;
     float viewMaxZ = 1.0f;
     device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
+    // ren_OutputDirect: the frame copy stands in for the head while the picture is drawn; the head's own target comes
+    // back also when a draw throws.
+    const bool direct = intoFrameCopy && frameCopy != nullptr;
+    std::optional<HeadTargetSwap> copyInHead;
+    if (direct) {
+      copyInHead.emplace(device->mRenderTargetLocks[mHead], frameCopy);
+    }
+    const auto headBack = [&] {
+      if (direct) {
+        copyInHead.reset();
+        device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+        device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
+      }
+    };
     device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
     device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
 
     ID3DRenderTarget::SurfaceHandle scene{};
     (void)mScene->GetSurface(scene);
     if (!scene) {
-      return;
+      headBack();
+      return false;
     }
     ID3DRenderTarget::SurfaceHandle mask{};
     if (maskReady && mMask) {
@@ -756,8 +817,9 @@ namespace moho
       bloom != nullptr ? std::clamp(ren_HdrBloom, 0.0f, 4.0f) / static_cast<float>(kBloomLevels) : 0.0f,
       1.0f / static_cast<float>(std::max(mWidth, 1)),
       1.0f / static_cast<float>(std::max(mHeight, 1)),
-      0.0f,
+      effectcover::BloomRoom(),
     };
+    mMapped = ren_HdrCurve != 0;
     scfa::gal::GpuDrawCall draw{};
     draw.program = mProgram.get();
     draw.bindings.extraTarget = bloom;
@@ -769,5 +831,7 @@ namespace moho
     draw.vertexCountPerInstance = 3U;
     draw.instanceCount = 1U;
     mDevice->DrawGpuProgram(draw);
+    headBack();
+    return direct;
   }
 } // namespace moho

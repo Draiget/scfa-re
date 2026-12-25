@@ -461,9 +461,11 @@ namespace
   [[nodiscard]] std::vector<std::string> EngineArgs()
   {
     std::vector<std::string> args;
+    // The init file whose files are mounted now: the featured mod can have changed since the start
+    // (DISK_SwitchGameData).
     if (std::string init; ReadArg("/init", init)) {
       args.emplace_back("/init");
-      args.push_back(std::move(init));
+      args.push_back(moho::DISK_PathText(moho::DISK_GetDataPathScriptFile()));
     }
     return args;
   }

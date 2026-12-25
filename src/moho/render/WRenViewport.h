@@ -96,9 +96,10 @@ namespace moho
 
     /**
      * Copies the glowing part of the head's back buffer into the extract target, blurs it `ren_BloomBlurCount` times
-     * between the two targets, and adds the result back onto the back buffer.
+     * between the two targets, and adds the result back onto the back buffer. `room` above 0: the result fills at most
+     * that share of the room left up to white.
      */
-    void DoBloom(float amount);
+    void DoBloom(float amount, float room = 0.0f);
 
   private:
     /**
@@ -107,10 +108,10 @@ namespace moho
     void RenderToBlur(const char* technique, std::shared_ptr<ID3DRenderTarget> texture);
 
     /**
-     * Draws the extract quad over the whole head with "TFrameAdd", sampling
-     * `texture`.
+     * Draws the extract quad over the whole head with "TFrameAdd", or with the engine's "TScfaFrameAddRoom" for a
+     * `room` above 0, sampling `texture`.
      */
-    void RenderToBackBuffer(std::shared_ptr<ID3DRenderTarget> texture);
+    void RenderToBackBuffer(std::shared_ptr<ID3DRenderTarget> texture, float room);
 
   public:
     // Half the head's extent.
@@ -244,6 +245,8 @@ namespace moho
 
     void RenderCompositeTerrain(TerrainCommon* terrain);
 
+    void RenderHitMarks(bool onSnow);
+
     /**
      * Binds the sky target for the head and draws the terrain's sky dome. The symbol names SkyDome::Render, but `this`
      * is the viewport: it reads mHead, mScreenPos, mScreenSize and mCam.
@@ -286,9 +289,10 @@ namespace moho
 
     /**
      * Added in our engine implementation: FXAA, sharpening and grading (ren_Fxaa, ren_Sharpen,
-     * ren_Grade) over the world view being drawn, inside its viewport, before its overlay pass.
+     * ren_Grade) over the world view being drawn, inside its viewport, before its overlay pass. `inFrameCopy`: the
+     * view's picture is in its frame copy and not in the head yet (ren_OutputDirect, HdrRenderer::EndView).
      */
-    void RenderWorldViewPostEffects();
+    void RenderWorldViewPostEffects(bool inFrameCopy);
 
     void UpdateRenderViewportCoordinates();
 
@@ -333,7 +337,6 @@ namespace moho
 
     DECLARE_EVENT_TABLE()
   };
-
 
   extern WRenViewport* ren_Viewport;
 

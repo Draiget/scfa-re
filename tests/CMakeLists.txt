@@ -263,6 +263,18 @@ set_target_properties(scfa_light_layer_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME light_layer COMMAND scfa_light_layer_tests)
 set_tests_properties(light_layer PROPERTIES LABELS "Render")
 
+# Added in our engine implementation: the cheaper forms of the full-view passes. Which rows of a view the computed sky
+# shows in (ren_SkySimRows, src/moho/render/SkyRows.h), and the real HLSL of the sky, the height fog, the interface's
+# mark in an HDR frame, the anti-aliasing and the sharpening on a software Direct3D 11 device (WARP), each drawn the old
+# way and the new one (ren_SkySimRows, ren_AtmospherePack, ren_HdrUiCut, ren_TaaTiles, ren_OutputDirect).
+add_executable(scfa_frame_chain_tests EXCLUDE_FROM_ALL render/SkyRowsTests.cpp render/FrameChainShaderTests.cpp)
+target_include_directories(scfa_frame_chain_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_frame_chain_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_frame_chain_tests PRIVATE gtest_main d3d11 d3dcompiler)
+set_target_properties(scfa_frame_chain_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME frame_chain COMMAND scfa_frame_chain_tests)
+set_tests_properties(frame_chain PROPERTIES LABELS "Render")
+
 # Added in our engine implementation: the circles of vision the fog of war leaves out (ren_FogCover). Header only.
 add_executable(scfa_vision_cover_tests EXCLUDE_FROM_ALL render/VisionCoverTests.cpp)
 target_include_directories(scfa_vision_cover_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
@@ -405,7 +417,7 @@ set_tests_properties(scripted_decal_placement PROPERTIES LABELS "Render")
 # DirectXTex and WARP, and the formats it holds them in (VulkanCore.h, hence the Vulkan headers).
 add_executable(scfa_image_codec_tests EXCLUDE_FROM_ALL image_codec/ImageCodecTests.cpp
   image_codec/BlockCompressionTests.cpp image_codec/BlockCompressionCodecTests.cpp
-  image_codec/BlockCompressionWarpTests.cpp)
+  image_codec/BlockCompressionWarpTests.cpp image_codec/D3dx11TextureTests.cpp)
 target_include_directories(scfa_image_codec_tests PRIVATE ${SCFA_DEPENDENCIES_DIR}/vulkan/include)
 target_link_libraries(scfa_image_codec_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_image_codec_tests PROPERTIES FOLDER "Tests/Existing")
@@ -773,6 +785,14 @@ set_target_properties(scfa_cluster_build_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME cluster_build COMMAND scfa_cluster_build_tests)
 set_tests_properties(cluster_build PROPERTIES TIMEOUT 30 LABELS "Sim")
 
+# Added in our engine implementation: a path search without the cluster edges that can't change it
+# (sim_PathSkipReached).
+add_executable(scfa_path_reached_nodes_tests EXCLUDE_FROM_ALL sim/PathReachedNodesTests.cpp)
+target_link_libraries(scfa_path_reached_nodes_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_path_reached_nodes_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME path_reached_nodes COMMAND scfa_path_reached_nodes_tests)
+set_tests_properties(path_reached_nodes PROPERTIES TIMEOUT 60 LABELS "Sim")
+
 # Added in our engine implementation: intel grid writes held on worker threads and made later, grouped by grid.
 add_executable(scfa_intel_grid_deferred_tests EXCLUDE_FROM_ALL sim/IntelGridDeferredTests.cpp)
 target_link_libraries(scfa_intel_grid_deferred_tests PRIVATE scfa_engine gtest_main)
@@ -780,8 +800,8 @@ set_target_properties(scfa_intel_grid_deferred_tests PROPERTIES FOLDER "Tests/Si
 add_test(NAME intel_grid_deferred COMMAND scfa_intel_grid_deferred_tests)
 set_tests_properties(intel_grid_deferred PROPERTIES TIMEOUT 60 LABELS "Sim")
 
-# Same-walk retries for attached entities.
-add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL sim/TaskStageTests.cpp)
+# Same-walk retries for attached entities, sleeping tasks, and what wakes an idle steering (sim_SteeringSleep).
+add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL sim/SteeringSleepTests.cpp sim/TaskStageTests.cpp)
 target_link_libraries(scfa_task_stage_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME task_stage COMMAND scfa_task_stage_tests)
@@ -1264,7 +1284,7 @@ target_compile_definitions(scfa_editor_brush_tests PRIVATE SCFA_UNITWIZ_DATA="${
   SCFA_THEMES_DATA="${CMAKE_SOURCE_DIR}/src/editor/tools/data/envlib_themes.lua")
 # The terrain library (Water erode, Rain and Deposit) turns running out of memory into an op error.
 target_compile_options(scfa_editor_brush_tests PRIVATE /EHsc)
-# The zlib the engine links: 1.2.3 on both architectures (src/CMakeLists.txt).
+# The zlib that the engine links, the same on both architectures (src/CMakeLists.txt).
 target_link_libraries(scfa_editor_brush_tests PRIVATE gtest_main scfa_online ole32 windowscodecs zlib123 winhttp crypt32 shell32)
 set_target_properties(scfa_editor_brush_tests PROPERTIES FOLDER "Tests/Editor")
 add_test(NAME editor_height_brush COMMAND scfa_editor_brush_tests)
@@ -1302,11 +1322,20 @@ set_tests_properties(shell_tool_window_owner PROPERTIES LABELS "Shell")
 # The shell's mouse events from window-system events: wheel positions on the screen, as
 # WM_MOUSEWHEEL's (src/platform/shell/mouse.h). Shell.cpp is a client file, in scfa_engine here;
 # the Linux client links it into the client alone.
-add_executable(scfa_shell_mouse_tests EXCLUDE_FROM_ALL shell/ShellMouseEventTests.cpp)
+add_executable(scfa_shell_mouse_tests EXCLUDE_FROM_ALL shell/ShellMouseEventTests.cpp
+  shell/ShellQuitTests.cpp)
 target_link_libraries(scfa_shell_mouse_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_shell_mouse_tests PROPERTIES FOLDER "Tests/Shell")
 add_test(NAME shell_mouse COMMAND scfa_shell_mouse_tests)
 set_tests_properties(shell_mouse PROPERTIES LABELS "Shell")
+
+# Which ways to close the game ask first (src/platform/shell/QuitRequest.h, issue #881): header-only, no window.
+add_executable(scfa_quit_request_tests EXCLUDE_FROM_ALL shell/QuitRequestTests.cpp)
+target_include_directories(scfa_quit_request_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_quit_request_tests PRIVATE gtest_main)
+set_target_properties(scfa_quit_request_tests PROPERTIES FOLDER "Tests/Shell")
+add_test(NAME quit_request COMMAND scfa_quit_request_tests)
+set_tests_properties(quit_request PROPERTIES LABELS "Shell")
 
 # Which window sizes a profile may hold (src/moho/app/WindowSize.h). Header-only.
 add_executable(scfa_display_rule_tests EXCLUDE_FROM_ALL app/WindowSizeTests.cpp)
@@ -1334,6 +1363,17 @@ target_link_libraries(scfa_mouse_button_state_tests PRIVATE SDL3::Headers gtest_
 set_target_properties(scfa_mouse_button_state_tests PROPERTIES FOLDER "Tests/Shell")
 add_test(NAME mouse_button_state COMMAND scfa_mouse_button_state_tests)
 set_tests_properties(mouse_button_state PROPERTIES LABELS "Shell")
+
+# The sizes nobody chose, the 3D picture's share of the window, and who may give the display another mode: header-only
+# code, and the sources themselves. No window.
+add_executable(scfa_display_tests EXCLUDE_FROM_ALL shell/DefaultSizeTests.cpp platform/DisplayModeRuleTests.cpp
+  platform/DisplayModesTests.cpp)
+target_include_directories(scfa_display_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(scfa_display_tests PRIVATE SCFA_TEST_SRC_DIR="${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_display_tests PRIVATE gtest_main)
+set_target_properties(scfa_display_tests PROPERTIES FOLDER "Tests/Shell")
+add_test(NAME display COMMAND scfa_display_tests)
+set_tests_properties(display PROPERTIES LABELS "Shell")
 
 add_executable(scfa_slab_tests EXCLUDE_FROM_ALL entity/FixedSlabPoolTests.cpp)
 target_link_libraries(scfa_slab_tests PRIVATE scfa_engine gtest_main)
@@ -1443,9 +1483,10 @@ set_target_properties(scfa_planned_factory_preorders_tests PROPERTIES FOLDER "Te
 add_test(NAME planned_factory_preorders COMMAND scfa_planned_factory_preorders_tests)
 set_tests_properties(planned_factory_preorders PROPERTIES LABELS "Sim")
 
-# Where a building may be placed over another unit, with Queue Over Dying Structures (ui_QueueOverDying) on and off. Linux
+# Where a building may be placed over another unit, with Queue Over Dying Structures (ui_QueueOverDying) on and off, and
+# where one goes whose place is taken, with Snap Blocked Buildings (ui_SnapBlockedBuildings, BuildSnapTests.cpp). Linux
 # and macOS build the same file in cmake/ScfaPosixClient.cmake.
-add_executable(scfa_build_placement_tests EXCLUDE_FROM_ALL sim/BuildPlacementTests.cpp)
+add_executable(scfa_build_placement_tests EXCLUDE_FROM_ALL sim/BuildPlacementTests.cpp sim/BuildSnapTests.cpp)
 target_link_libraries(scfa_build_placement_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_build_placement_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME build_placement COMMAND scfa_build_placement_tests)
@@ -1470,6 +1511,19 @@ target_link_libraries(scfa_particle_tests PRIVATE gtest_main)
 set_target_properties(scfa_particle_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME particle_effect_patch COMMAND scfa_particle_tests)
 set_tests_properties(particle_effect_patch PROPERTIES LABELS "Render")
+
+# Added in our engine implementation: the bright-effect patches of particle.fx, mesh.fx and frame.fx
+# (src/moho/render/EffectCoverPatch): pure text, no engine objects. SCFA_STOCK_FX_DIR (a folder with FAF's effect
+# files) switches on the check of the real files.
+add_executable(scfa_effect_cover_tests EXCLUDE_FROM_ALL render/EffectCoverPatchTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/render/EffectCoverPatch.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/particles/ParticleEffectPatch.cpp)
+target_include_directories(scfa_effect_cover_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_effect_cover_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_effect_cover_tests PRIVATE gtest_main)
+set_target_properties(scfa_effect_cover_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME effect_cover_patch COMMAND scfa_effect_cover_tests)
+set_tests_properties(effect_cover_patch PROPERTIES LABELS "Render")
 
 # Added in our engine implementation: the stratum mask size rules
 # (src/moho/terrain/StratumMaskSize.h), header-only.

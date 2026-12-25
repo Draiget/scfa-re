@@ -31,13 +31,13 @@ docker compose up -d
 docker compose logs -f
 ```
 
-`compose.yaml` mounts `../cmd/desync-diff` into a stock `golang:1.25.5-alpine` image, which builds the receiver at start (the build cache stays in `data/gocache`), and runs the contrib collector image (`otel/opentelemetry-collector-contrib:0.164.0`, for its `bearertokenauth` extension). Data stays in `data/otel` and `data/dumps`. Each container is capped at 1 CPU and 512 MB. The ports are plain HTTP: for players on the internet, put a TLS proxy in front (Caddy, nginx, a cloud load balancer) that forwards `/v1/logs` to 4318 and `/dumps` to 4319 and allows request bodies of 64 MB.
+`compose.yaml` mounts `../cmd/desync-diff` into a stock `golang` image, which builds the receiver at start (the build cache stays in `data/gocache`), and runs the contrib collector image (`otel/opentelemetry-collector-contrib`, for its `bearertokenauth` extension). Data stays in `data/otel` and `data/dumps`. Each container is capped at 1 CPU and 512 MB. The ports are plain HTTP: for players on the internet, put a TLS proxy in front (Caddy, nginx, a cloud load balancer) that forwards `/v1/logs` to 4318 and `/dumps` to 4319 and allows request bodies of 64 MB.
 
 `docker compose down` stops it; `data/` keeps what arrived.
 
 ## Kubernetes
 
-`k8s/desync-server.yaml` has a namespace `faf-desync`, one 10 Gi volume (both services, by subPath), the two Deployments with their Services, and one Ingress for both paths. The receiver's pod builds it from its Go sources in a ConfigMap (an init container with `golang:1.25.5-alpine`) and runs it in `alpine:3.22.2`, so no image has to be built or pushed. Before applying it:
+`k8s/desync-server.yaml` has a namespace `faf-desync`, one 10 Gi volume (both services, by subPath), the two Deployments with their Services, and one Ingress for both paths. The receiver's pod builds it from its Go sources in a ConfigMap (an init container with `golang`) and runs it in `alpine`, so no image has to be built or pushed. Before applying it:
 
 ```sh
 kubectl apply -f k8s/desync-server.yaml --dry-run=client   # check it parses

@@ -19,7 +19,6 @@
 
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/backends/common/BackendErrors.h"
-#include "scfa/gal/backends/d3d11/D3D11VertexLayouts.h"
 #include "scfa/gal/DeviceContext.hpp"
 #include "scfa/gal/DrawStatistics.h"
 #include "scfa/gal/effects/EffectRuntime.h"
@@ -455,13 +454,10 @@ namespace scfa::gal
     // Gathered particle buckets on discrete cards, and on phones and tablets: a frame with new particles ends the
     // render pass for their upload, which a tile-based GPU pays for with a store and a reload of its targets, but the
     // draws from each pooled buffer cost it far more (measured on a Mali-G77). Integrated cards of computers weren't
-    // measured. Four particles to an instance (ren_ParticleFours) are for the tile GPUs alone, whose price for each
-    // instance they save, and only for those that read that format's 25 vertex inputs: Vulkan promises 16.
+    // measured. Drawing them as plain vertices (ren_ParticleVertices) is for the tile GPUs alone, whose price for each
+    // instance it saves.
 #if SCFA_PLATFORM_ANDROID // no phone's or tablet's card is a discrete one
-    constexpr std::uint32_t kFourParticlesFormat = 25U;
-    const bool fours =
-      vulkan::VertexInputsFit(mProperties.limits, d3d11::VertexLayoutElements(kFourParticlesFormat).size());
-    const std::uint32_t particleBatch = kGpuPathParticleBatch | (fours ? kGpuPathParticleFours : 0U);
+    constexpr std::uint32_t particleBatch = kGpuPathParticleBatch | kGpuPathParticleVertices;
 #else
     const std::uint32_t particleBatch =
       mProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU ? kGpuPathParticleBatch : 0U;
@@ -686,14 +682,16 @@ namespace scfa::gal
     const bool premultiplied = state.blend == GpuBlend::PremultipliedOver;
     attachment.srcColorBlendFactor = (state.blend == GpuBlend::Opaque || premultiplied) ? VK_BLEND_FACTOR_ONE
       : (state.blend == GpuBlend::Multiply)                                             ? VK_BLEND_FACTOR_ZERO
-      : (state.blend == GpuBlend::Brighten || state.blend == GpuBlend::MultiplyDouble)  ? VK_BLEND_FACTOR_DST_COLOR
-                                                                                        : VK_BLEND_FACTOR_SRC_ALPHA;
+      : (state.blend == GpuBlend::Screen) ? VK_BLEND_FACTOR_ONE_MINUS_DST_COLOR
+      : (state.blend == GpuBlend::Brighten || state.blend == GpuBlend::MultiplyDouble) ? VK_BLEND_FACTOR_DST_COLOR
+                                                                                       : VK_BLEND_FACTOR_SRC_ALPHA;
     attachment.dstColorBlendFactor = (state.blend == GpuBlend::AlphaBlend || premultiplied)
       ? VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA
       : (state.blend == GpuBlend::Additive || state.blend == GpuBlend::Brighten)       ? VK_BLEND_FACTOR_ONE
+      : (state.blend == GpuBlend::Screen)                                              ? VK_BLEND_FACTOR_ONE
       : (state.blend == GpuBlend::Multiply || state.blend == GpuBlend::MultiplyDouble) ? VK_BLEND_FACTOR_SRC_COLOR
                                                                                        : VK_BLEND_FACTOR_ZERO;
-    attachment.colorBlendOp = VK_BLEND_OP_ADD;
+    attachment.colorBlendOp = state.blend == GpuBlend::Darken ? VK_BLEND_OP_MIN : VK_BLEND_OP_ADD;
     attachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
     attachment.dstAlphaBlendFactor = premultiplied ? VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA : VK_BLEND_FACTOR_ZERO;
     attachment.alphaBlendOp = VK_BLEND_OP_ADD;

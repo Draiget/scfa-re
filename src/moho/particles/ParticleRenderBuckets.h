@@ -48,7 +48,7 @@ namespace moho
   {
     Plain,
     LowResolution, // `_LR`: into the low-resolution target
-    Fours,         // `_X4`: four particles to an instance
+    Vertices,      // `_XV`: particles as plain vertices
   };
 
   /**
@@ -60,7 +60,7 @@ namespace moho
   {
     /**
      * Publishes this bucket's drag flag and two textures to their shader variables, then selects `tag` + the blend-mode
-     * suffix as the active technique. False when that has no `Fours` version, as a mod's effect may lack some.
+     * suffix as the active technique. False when that has no `Vertices` version, as a mod's effect may lack some.
      */
     bool SelectTechnique(ParticleTechnique version) const;
 
@@ -173,10 +173,10 @@ namespace moho
   [[nodiscard]] bool ParticleBatchActive();
 
   /**
-   * Added in our engine implementation: whether gathered buckets are drawn with four particles to an instance
-   * (`ren_ParticleFours`), as far as the effect has the techniques for it (`ParticleFoursReady`).
+   * Added in our engine implementation: whether gathered buckets are drawn as plain vertices
+   * (`ren_ParticleVertices`), as far as the effect has the techniques for it (`ParticleVerticesReady`).
    */
-  [[nodiscard]] bool ParticleFoursWanted();
+  [[nodiscard]] bool ParticleVerticesWanted();
 
   /**
    * Added in our engine implementation (`ren_ParticleBatch`): `PrepareParticleBucket`, for a bucket about to be drawn;

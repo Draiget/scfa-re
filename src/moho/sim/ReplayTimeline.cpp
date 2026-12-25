@@ -62,6 +62,10 @@
 #include "moho/sim/STIMap.h"
 #include "moho/sim/RRuleGameRules.h"
 #include "moho/sim/WldSessionInfo.h"
+#include "platform/ProgramFolder.h"
+#if SCFA_PLATFORM_POSIX
+#include "platform/posix/SystemPosix.h"
+#endif
 
 namespace moho
 {
@@ -79,7 +83,9 @@ namespace moho
     int replay_KeyframeMaxMB = 2048;
     TConVar<int> gTConVar_replay_KeyframeMaxMB(
       "replay_KeyframeMaxMB",
-      "Disk space a replay's keyframes may take, compressed, in replay_keyframes next to the exe. Past it, every "
+      "Disk space a replay's keyframes may take, compressed, in replay_keyframes (docs/playing/REPLAY_VIEWER.md). Past "
+      "it, "
+      "every "
       "second "
       "one of the older half goes, oldest first.",
       &replay_KeyframeMaxMB
@@ -194,14 +200,22 @@ namespace moho
       }
     }
 
-    /** `replay_keyframes` next to the exe, or in the temporary folder when the exe's folder can't be written. */
+    /** `replay_keyframes` next to the exe or its app bundle (platform::ProgramFolder), or in the temporary folder when
+     * that can't be written. */
     [[nodiscard]] const std::filesystem::path& KeyframeRoot()
     {
       static const std::filesystem::path root = [] {
-        wchar_t exePath[MAX_PATH] = {};
         std::error_code ignored;
-        if (::GetModuleFileNameW(nullptr, exePath, MAX_PATH) != 0) {
-          std::filesystem::path beside = std::filesystem::path(exePath).parent_path() / "replay_keyframes";
+#if SCFA_PLATFORM_WINDOWS
+        wchar_t exePath[MAX_PATH] = {};
+        (void)::GetModuleFileNameW(nullptr, exePath, MAX_PATH);
+        const std::filesystem::path folder = std::filesystem::path(exePath).parent_path();
+#else
+        const std::filesystem::path folder =
+          std::string(platform::ProgramFolder(platform::posix::ExecutablePath())); // none inside an installed Mac app
+#endif
+        if (!folder.empty()) {
+          const std::filesystem::path beside = folder / "replay_keyframes";
           std::filesystem::create_directories(beside, ignored);
           const std::filesystem::path probe = beside / "probe.tmp";
           std::FILE* file = nullptr;
@@ -693,7 +707,9 @@ namespace moho
       return;
 #endif
       wchar_t exePath[MAX_PATH] = {};
-      const std::filesystem::path init = CFG_GetArgPath("/init");
+      // The init file whose files are mounted now: the featured mod can have changed since the start.
+      const std::filesystem::path init =
+        CFG_GetArgPath("/init").empty() ? std::filesystem::path() : DISK_GetDataPathScriptFile();
       if (::GetModuleFileNameW(nullptr, exePath, MAX_PATH) == 0 || init.empty()) {
         scfa::Logf("Replay timeline: no keyframes prepared ahead: no /init to give the hidden process");
         return;
@@ -730,10 +746,13 @@ namespace moho
       const std::string initText = DISK_PathText(init);
       const std::string logPath = (directory / "prepare.log").string();
       const std::string directoryText = directory.string();
-      const std::string selfText = self.string();
-      const std::string folder = self.parent_path().string();
+      const std::string selfText = platform::posix::ExecutablePath();
+      // The hidden process finds a relative /init beside its first argument (DISK_GetLaunchDir), and a relative replay
+      // in the current folder, as this one did. The client in a Mac app bundle is started beside the bundle.
+      std::string started(platform::ProgramFolder(selfText));
+      started = started.empty() ? selfText : started + self.filename().string();
       std::vector<std::string> arguments = {
-        selfText,
+        started,
         "/replaykeyframes",
         "--keep-client-data",
         "--label",
@@ -767,7 +786,8 @@ namespace moho
       // build's job object does there).
       arguments.emplace_back("--keyframe-parent");
       arguments.emplace_back(std::to_string(::getpid()));
-      const std::expected<pid_t, std::string> child = platform::posix::StartBehind(selfText, arguments, folder);
+      // In this program's folder: see `started`.
+      const std::expected<pid_t, std::string> child = platform::posix::StartBehind(selfText, arguments, "");
       if (!child) {
         scfa::Warnf("Replay timeline: no keyframes prepared ahead: %s", child.error().c_str());
         return;

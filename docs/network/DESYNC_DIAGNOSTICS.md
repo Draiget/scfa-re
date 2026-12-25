@@ -44,7 +44,7 @@ Every request also carries the process as the OTLP resource: `service.name` `faf
 
 ## Collector
 
-Any OpenTelemetry Collector with an OTLP/HTTP receiver takes the records. The core distribution is enough; the local tests ran `otelcol` 0.164.0 for Windows from the [collector releases](https://github.com/open-telemetry/opentelemetry-collector-releases/releases) (`otelcol_<version>_windows_amd64.tar.gz`).
+Any OpenTelemetry Collector with an OTLP/HTTP receiver takes the records. The core distribution is enough; the local tests ran `otelcol` for Windows from the [collector releases](https://github.com/open-telemetry/opentelemetry-collector-releases/releases) (`otelcol_<version>_windows_amd64.tar.gz`).
 
 `collector.yaml` that prints every record and appends it to a file:
 
@@ -85,7 +85,7 @@ With Docker, the same file mounted as the image's config (not run in this reposi
 ```sh
 docker run -d --name scfa-otel -p 4318:4318 \
   -v "$PWD/collector.yaml:/etc/otelcol/config.yaml" -v "$PWD/data:/data" \
-  otel/opentelemetry-collector:0.164.0
+  otel/opentelemetry-collector:<release>
 ```
 
 with `path: /data/received.jsonl` in the `file` exporter, so the file lands in `./data` on the host.
@@ -166,7 +166,7 @@ What the client needs from the game:
 
 ## Crash reports
 
-A game that crashes writes `scfa_crash_<YYYYMMDD_HHMMSS>.txt` beside the exe (`_assert` before `.txt` for a failed assertion's report, after which the game went on), and on Windows shows the crash window. Its "Send report" button leaves `<report>.send` beside the report: the player's consent for this one report. Nothing is sent from the crashing process.
+A game that crashes writes `scfa_crash_<YYYYMMDD_HHMMSS>.txt` beside the exe, on macOS beside `scfa_client.app` or, for the installed app, in `~/Library/Logs/scfa-re` (`_assert` before `.txt` for a failed assertion's report, after which the game went on), and on Windows shows the crash window. Its "Send report" button leaves `<report>.send` beside the report: the player's consent for this one report. Nothing is sent from the crashing process.
 
 A FAF client passes `/nobugreport` on every start and `/telemetry` only for a player who opted in. Started with `/nobugreport` and without `/telemetry`, or with `/notelemetry`, the game sends nothing at all and the crash window has no "Send report"; with `/telemetry` the window asks nothing and marks the report itself ("Sent on next start").
 

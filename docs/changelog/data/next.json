@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "a053b26c20f73f3acb8b70b722ab33aa26e4c6bd",
+  "commit": "d199823a792fdefc594fff51a06e87b5248d7736",
   "areas": [
     {
       "name": "Speed",
@@ -625,6 +625,85 @@
           "commits": [
             "ff37df672"
           ]
+        },
+        {
+          "type": "faster",
+          "text": "The computed sky and clouds take less of the graphics card's time when the camera looks down at the map.",
+          "commits": [
+            "1c133a767"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "HDR lighting takes less of the graphics card's time, most of all while nothing is selected.",
+          "commits": [
+            "2f486a1f7"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Temporal anti-aliasing, HDR lighting and sharpening together take less of the graphics card's time.",
+          "commits": [
+            "e815ee5e0"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Temporal anti-aliasing takes less of the graphics card's time.",
+          "commits": [
+            "68aa4aa57"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Games with many units moving at once run a little faster.",
+          "commits": [
+            "9dea157b8"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On phones and tablets the dust and smoke of a large army cost less once more.",
+          "commits": [
+            "f23068caf"
+          ],
+          "pulls": [
+            1083
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Large armies standing still take less of the processor's time.",
+          "commits": [
+            "e89e2f528"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Scrolling the player list in launcher Chat is now smooth without stutters.",
+          "commits": [
+            "d1fd15ec8"
+          ],
+          "pulls": [
+            1091
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On Macs with Apple silicon the simulation of a large game takes about a tenth less time per step.",
+          "commits": [
+            "7f1b07203"
+          ],
+          "pulls": [
+            1093
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "With the original look, the Options window costs the graphics card less while the chat is open.",
+          "commits": [
+            "c0605dd71"
+          ]
         }
       ]
     },
@@ -737,6 +816,16 @@
           "text": "The game no longer crashes when a unit explodes as soon as it is finished and kills the unit that was building it.",
           "commits": [
             "43d206fda"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A paused missile launcher now loads the missile that engineers finish for it, in games where every player uses this engine. It starts no other missile until you unpause it.",
+          "commits": [
+            "c4981e7c3"
+          ],
+          "pulls": [
+            1142
           ]
         }
       ]
@@ -1764,6 +1853,109 @@
           "pulls": [
             1072
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "The key that opens the log window (F9 or Ctrl+F9) closes it again, and so does Escape; the game then has the keyboard at once.",
+          "commits": [
+            "509aa9dc9"
+          ],
+          "pulls": [
+            1078
+          ]
+        },
+        {
+          "type": "new",
+          "text": "New options let a factory pass an assist order on to the units it builds.",
+          "commits": [
+            "e216c0a13"
+          ],
+          "pulls": [
+            1073
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The mouse pointer in the game now has the size set in Windows (Settings > Accessibility > Mouse pointer); before, it stayed small.",
+          "commits": [
+            "e1eaadc45"
+          ],
+          "pulls": [
+            1106
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Map pings can go back to the original look in Options > Interface; marker name plates are now straight.",
+          "commits": [
+            "3e4bc1c42"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Options > Gameplay > Snap Blocked Buildings: a building that can't be placed because another one is in the way moves beside it, to the nearest place without a gap and first where it gives an adjacency bonus.",
+          "commits": [
+            "72c43d1ba"
+          ],
+          "pulls": [
+            1143
+          ]
+        },
+        {
+          "type": "new",
+          "text": "With the updated interface on, a new loading screen shows the map and players, and windows open and close smoothly.",
+          "commits": [
+            "e0f421ebb"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "New hotbuild sets in Key bindings: one key builds several units or templates in turn, for each faction.",
+          "commits": [
+            "b4890737b"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "With Remastered UI look on, the battle panels slide back in after a cinematic.",
+          "commits": [
+            "8e9c680d7"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Hotbuild sets keep their keys when you choose another key preset.",
+          "commits": [
+            "e410b43b2"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "With the new look on, the questions a mission asks you use its glass windows and buttons.",
+          "commits": [
+            "aae3b8ff5"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Options > Interface > Glass sets how see-through windows, menus and each battle panel are.",
+          "commits": [
+            "9875d6852"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Faction and objective signs stay sharp at every interface size, and the reconnect screen has the updated look.",
+          "commits": [
+            "47cd5e637"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "With Remastered UI look on, the lobby's patch notes open in the new window in games FAF's client starts too.",
+          "commits": [
+            "0b9685d65"
+          ]
         }
       ]
     },
@@ -2232,6 +2424,66 @@
           "text": "The launcher's Campaign page now holds all solo and co-op missions in one searchable list, and mission briefings have a new screen with the film, its text, the difficulty and your faction.",
           "commits": [
             "c833e0590"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "After a co-op game or a tutorial, Skirmish opens with the map's start positions and players again; the game starts again for it. The campaign, tutorials and co-op missions alone go on after such a start without a sign-in to FAF too.",
+          "commits": [
+            "1af5782f5"
+          ],
+          "pulls": [
+            1098
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Click the lobby rating heading to sort high first, low first or return to seat order.",
+          "commits": [
+            "fe3b3d61e"
+          ],
+          "pulls": [
+            1118
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On the launcher's Options page a long help text no longer covers the bottom bar; all of it shows at its option.",
+          "commits": [
+            "8d4495b60"
+          ],
+          "pulls": [
+            1074
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Joining a co-op game and going back to the usual game no longer restarts the program or asks you to sign in again.",
+          "commits": [
+            "c35e3c0cd"
+          ],
+          "pulls": [
+            1144
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Searching for a ranked match right after a co-op game works: the game goes back to FAF's usual files first. Before, the match ended as soon as it was found, for the other players too.",
+          "commits": [
+            "e19c18fbe"
+          ],
+          "pulls": [
+            1148
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Co-op missions can be played over LAN: tick \"Co-op mission\" when you host or connect by address. The game changes to the right files by itself, also back for a normal game.",
+          "commits": [
+            "d199823a7"
+          ],
+          "pulls": [
+            1149
           ]
         }
       ]
@@ -2890,6 +3142,71 @@
           "pulls": [
             1045
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game no longer crashes while it loads one of the rare textures that Microsoft's old texture library fails on, as on the map Liberiam Battles with the original game's textures.",
+          "commits": [
+            "60eb3bef1"
+          ],
+          "pulls": [
+            1116
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "With Direct3D 11 too, the game no longer crashes while it loads one of the rare textures that Microsoft's old texture library fails on.",
+          "commits": [
+            "e369f39a1"
+          ],
+          "pulls": [
+            1138
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Wrecks no longer vanish along a line when you zoom out; they stay visible at every zoom.",
+          "commits": [
+            "a4cef00d3"
+          ],
+          "pulls": [
+            1109
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "If one frame fails to draw, the game goes on with the next one instead of showing a frozen picture.",
+          "commits": [
+            "85f57286d"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Snow now covers crater marks together with the ground, and stones on snow lost their bright blue shadows.",
+          "commits": [
+            "32948aca1"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "With HDR on, beams, shields and bloom no longer burn sand and snow to white in a fight.",
+          "commits": [
+            "84b692b95"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Rain now leaves soft puddles and a wet sheen along the ground's own ripples instead of a white pattern.",
+          "commits": [
+            "766cba70e"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Rain no longer draws hard white shapes that jump about on lakes and seas.",
+          "commits": [
+            "381a68569"
+          ]
         }
       ]
     },
@@ -3151,6 +3468,16 @@
           "pulls": [
             1052
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "In a game on a server, the other players' units are animated and show only the upgrades they have. Their commanders no longer slide around stiff with every upgrade on.",
+          "commits": [
+            "ed9e2fd3e"
+          ],
+          "pulls": [
+            1097
+          ]
         }
       ]
     },
@@ -3319,7 +3646,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**60 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 52 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**62 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 54 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {
@@ -3381,6 +3708,51 @@
           "text": "New console variable `ren_LightLayer`: 1 draws ray-traced ambient light, lamps and bounce light in one pass, 0 in a pass each.",
           "commits": [
             "07b08212c"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_SkySimRows` lets the computed sky and its clouds draw only in the rows of the view that can see them.",
+          "commits": [
+            "1c133a767"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_HdrUiCut` marks the interface in an HDR frame without copying the frame.",
+          "commits": [
+            "2f486a1f7"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_AtmospherePack` keeps the height fog's samples in a third of the memory.",
+          "commits": [
+            "4af5ecb00"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_OutputDirect` hands the finished picture from pass to pass without copying the window.",
+          "commits": [
+            "e815ee5e0"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_TaaTiles` lets temporal anti-aliasing read each pixel's neighbours once for a group of pixels.",
+          "commits": [
+            "68aa4aa57"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Added console variables ui_ShareFactoryAssist and ui_ShareFactoryAssistDisableQueueCopy (default 0).",
+          "commits": [
+            "e216c0a13"
+          ],
+          "pulls": [
+            1073
           ]
         }
       ]
@@ -3595,6 +3967,46 @@
           ],
           "pulls": [
             1048
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A new install reaches the menu with FAF's coming version too; without this it would have ended at the start.",
+          "commits": [
+            "e79cefd0d"
+          ],
+          "pulls": [
+            1077
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On a Mac, full screen no longer switches your display to another resolution. Where you never chose a size, the game takes your display's own in full screen and 1920x1080 in a window, on every system.",
+          "commits": [
+            "ac5691a5f"
+          ],
+          "pulls": [
+            947
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In games on a server, the glow and engine effects of your own moving units stay on the unit instead of trailing behind it.",
+          "commits": [
+            "822eefa13"
+          ],
+          "pulls": [
+            1089
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In borderless full screen the game covers the whole display again after another program changed its resolution.",
+          "commits": [
+            "0df474cca"
+          ],
+          "pulls": [
+            1145
           ]
         }
       ]

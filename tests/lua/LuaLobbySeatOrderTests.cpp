@@ -18,6 +18,7 @@ namespace
     const char* BeforeHook() const override
     {
       return R"(
+        function CreateSlotsUI(makeLabel) makeLabel('R', 14) end
         numOpenSlots = 6
         lobbyComm = { IsHost = function() return isHost end }
         isHost = true
@@ -106,6 +107,82 @@ namespace
       Run("Open()");
     }
   };
+
+  TEST_F(
+    LuaLobbySeatOrder,
+    ClassicHeaderMovesOnlyTheRowsAndRestoresSeatOrder
+  )
+  {
+    Run(R"(
+      GUI.labelGroup = {}
+      GUI.slots = {}
+      local positions = {}
+      LayoutHelpers.Below = function(row, above) positions[row.slot] = (positions[above.slot] or 0) + 1 end
+      for i = 1, 6 do GUI.slots[i] = { slot = i, IsHidden = function() return false end } end
+      CreateSlotsUI(function()
+          return { EnableHitTest = function() end, SetText = function(self, text) self.text = text end }
+      end)
+      gameInfo.PlayerOptions = {weak, ai, strong}
+      local function click()
+          GUI.ratingHeader:HandleEvent({Type = 'ButtonPress', Modifiers = {Left = true}})
+      end
+      click()
+      assert(positions[3] == 1 and positions[1] == 2)
+      click()
+      assert(positions[1] == 1 and positions[3] == 2)
+      click()
+      assert(positions[2] == 2 and positions[3] == 3 and gameInfo.PlayerOptions[3] == strong)
+    )");
+  }
+
+  TEST_F(
+    LuaLobbySeatOrder,
+    RatingHeaderCyclesLocallyAndHoldsTheRowUnderThePointer
+  )
+  {
+    Run(R"(
+      local header = { EnableHitTest = function() end, SetText = function(self, text) self.text = text end }
+      ScfaLobbyApi.BindRatingHeader(header, 'R')
+      local function click()
+          header:HandleEvent({Type = 'ButtonPress', Modifiers = {Left = true}})
+          return Shown()
+      end
+      assert(Seat({weak, ai, strong, unrated}) == 'weak ai strong unrated - -')
+      assert(click() == 'strong weak unrated ai - -')
+      assert(GetPreference('scfa_lobby_rating_order') == 'desc' and RowAt(1).slot == 3)
+      RowAt(1).over = true
+      weak.PL = 2500
+      assert(Shown() == 'strong weak unrated ai - -')
+      RowAt(1).over = false
+      assert(Shown() == 'weak strong unrated ai - -')
+      assert(click() == 'strong weak unrated ai - -')
+      assert(GetPreference('scfa_lobby_rating_order') == 'asc')
+      assert(click() == 'weak ai strong unrated - -')
+      assert(GetPreference('scfa_lobby_rating_order') == 'seat')
+      assert(gameInfo.PlayerOptions[1] == weak and gameInfo.PlayerOptions[3] == strong)
+    )");
+  }
+
+  TEST_F(
+    LuaLobbySeatOrder,
+    TheRatingOrderStaysWhileTheNextMapIsOnItsWay
+  )
+  {
+    // FAF's lobby then opens all of its slots, and the screen keeps the rows of the last map.
+    Run(R"(
+      local header = { EnableHitTest = function() end, SetText = function(self, text) self.text = text end }
+      ScfaLobbyApi.BindRatingHeader(header, 'R')
+      Seat({weak, ai, strong})
+      header:HandleEvent({Type = 'ButtonPress', Modifiers = {Left = true}})
+      assert(Shown() == 'strong weak ai - - -')
+      ScfaLobbyApi.NumSlots = function() return 6 end
+      numOpenSlots = 16
+      room:RefreshRows()
+      room:PlaceRows()
+      assert(table.getn(room.rows) == 6)
+      assert(RowAt(1).slot == 3 and RowAt(2).slot == 1 and RowAt(3).slot == 2)
+    )");
+  }
 
   TEST_F(
     LuaLobbySeatOrder,

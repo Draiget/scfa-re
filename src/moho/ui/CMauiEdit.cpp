@@ -7,6 +7,7 @@
 #include <array>
 #include <cmath>
 
+#include "moho/render/font/MsdfTextGpuRenderer.h"
 #include "moho/ui/UiShape.h"
 #include "platform/Window.h"
 
@@ -1993,6 +1994,20 @@ void moho::MAUI_UpdateTyping(
   }
 }
 
+namespace moho
+{
+  // Added in our engine implementation.
+  bool ui_CaretApart = true;
+
+  TConVar<bool> gTConVar_ui_CaretApart(
+    "ui_CaretApart",
+    "Interface: 1 (default) draws the blinking caret of a text box in a draw of its own, so the interface around it is "
+    "still the last frame's and is drawn from its layer (ui_DrawLayers); 0 draws it together with its neighbours, "
+    "which are then drawn anew each frame.",
+    &ui_CaretApart
+  );
+} // namespace moho
+
 /**
  * Draws edit background, clipped text runs, selection highlight, drop shadow,
  * and caret geometry.
@@ -2080,7 +2095,15 @@ void moho::CMauiEdit::DoRender(
   const float caretX = left + font->GetAdvance(caretPrefix.c_str(), 0);
   const float caretBottom = top + font->mAscent + font->mDescent;
   const std::uint32_t caretColor = mCaretColor | (mCaretCycleCurrentAlpha << 24u);
+  // a blinking caret has another opacity each frame: in a draw of its own, what is around it stays the same draw
+  const bool apart = ui_CaretApart && mCaretCycleOnAlpha != mCaretCycleOffAlpha;
+  if (apart) {
+    MSDF_FlushPendingText();
+  }
   DrawSolidColorQuad(primBatcher, mForegroundColor, caretX, top, caretX + 1.0f, caretBottom, caretColor);
+  if (apart) {
+    MSDF_FlushPendingText();
+  }
 }
 
 /**
