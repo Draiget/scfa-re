@@ -223,6 +223,9 @@ namespace platform::posix
   /// The absolute path of the running executable, empty when unknown.
   [[nodiscard]] std::string ExecutablePath();
 
+  /// The same into `out` as a C string, with no allocation, for a crash handler. Returns its length, 0 when unknown.
+  [[nodiscard]] std::size_t ReadExecutablePath(char* out, std::size_t bytes) noexcept;
+
 #if SCFA_PLATFORM_MACOS // Vulkan over Metal: macOS has no Vulkan of its own
   /**
    * @brief Loads the Vulkan library of this process and says which file it is. The first call chooses it.

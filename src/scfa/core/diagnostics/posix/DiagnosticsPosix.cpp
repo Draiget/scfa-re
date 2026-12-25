@@ -17,6 +17,7 @@
 #include "scfa/core/diagnostics/CommandLineRedact.h"
 #include "scfa/core/diagnostics/CrashHooks.h"
 #include "scfa/core/diagnostics/CrashReport.h"
+#include "scfa/core/diagnostics/FirstUseText.h"
 #include "scfa/core/diagnostics/ProbeWatch.h"
 #include "scfa/core/utils/BackgroundLogFile.h"
 #include "scfa/core/utils/Global.h"
@@ -72,7 +73,6 @@ namespace
   thread_local bool tWritingReport = false; // this thread writes the report now (a nested fault)
   thread_local bool tInFatalSignal = false; // this thread's fatal signal was taken (OnFatalSignal)
 
-  char gDiagLogPath[kPathBytes]{};
   char gReportPath[kPathBytes]{};
   char gLatestReportPath[kPathBytes]{};
   char gDumpPath[kPathBytes]{};
@@ -120,6 +120,20 @@ namespace
       return found;
     }();
     return program;
+  }
+
+  constinit scfa::diag::FirstUseText<kPathBytes> gDiagLogPath;
+
+  /// Not from Program(): a crash while that is looked up would wait for itself.
+  void WriteDiagLogPath(
+    char* const out,
+    const std::size_t bytes
+  ) noexcept
+  {
+    char path[kPathBytes];
+    const std::size_t length = platform::posix::ReadExecutablePath(path, sizeof(path));
+    const std::string_view folder = scfa::diag::ReportFolderOf(std::string_view(path, length));
+    std::snprintf(out, bytes, "%.*sscfa_diag.log", static_cast<int>(folder.size()), folder.data());
   }
 
   void AppendToFile(
@@ -306,6 +320,7 @@ namespace scfa::diag
     void* frame = nullptr;
     (void)platform::posix::Backtrace(&frame, 1);
     (void)Program();
+    (void)DiagLogPath(); // filled here, so a crash only reads it
 
     TakeFatalSignals(&OnFatalSignal, SA_ONSTACK);
     std::set_terminate(&OnTerminate);
@@ -314,10 +329,7 @@ namespace scfa::diag
 
   const char* DiagLogPath()
   {
-    if (gDiagLogPath[0] == '\0') {
-      std::snprintf(gDiagLogPath, sizeof(gDiagLogPath), "%sscfa_diag.log", Program().folder);
-    }
-    return gDiagLogPath;
+    return gDiagLogPath.Get(&WriteDiagLogPath);
   }
 
   void DiagLine(

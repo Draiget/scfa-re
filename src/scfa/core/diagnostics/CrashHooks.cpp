@@ -22,6 +22,7 @@
 
 #include "scfa/core/diagnostics/CrashHooks.h"
 #include "scfa/core/diagnostics/CrashReport.h"
+#include "scfa/core/diagnostics/FirstUseText.h"
 
 namespace scfa::diag
 {
@@ -50,31 +51,35 @@ namespace scfa::diag
     // that matters; this one is the backstop for whatever does reach the CRT.
     // ---------------------------------------------------------------------
 
+    constinit FirstUseText<MAX_PATH * 2> gDiagLogPath;
+
+    void WriteDiagLogPath(
+      char* const out,
+      const std::size_t bytes
+    ) noexcept
+    {
+      char exePath[MAX_PATH] = {};
+      const DWORD written = ::GetModuleFileNameA(nullptr, exePath, static_cast<DWORD>(sizeof(exePath)));
+      if (written == 0u || written >= sizeof(exePath)) {
+        (void)::strcpy_s(out, bytes, "scfa_diag.log");
+        return;
+      }
+      char* const lastSlash = std::strrchr(exePath, '\\');
+      if (lastSlash != nullptr) {
+        *(lastSlash + 1) = '\0';
+      } else {
+        exePath[0] = '\0';
+      }
+      (void)::sprintf_s(out, bytes, "%sscfa_diag.log", exePath);
+    }
+
   } // namespace
 
   // The log sits beside the executable, not in whatever the process happened to
   // make its working directory, so it can actually be found and handed over.
   const char* DiagLogPath()
   {
-    static char sPath[MAX_PATH * 2] = {};
-    static bool sResolved = false;
-    if (!sResolved) {
-      sResolved = true;
-      char exePath[MAX_PATH] = {};
-      const DWORD written = ::GetModuleFileNameA(nullptr, exePath, static_cast<DWORD>(sizeof(exePath)));
-      if (written == 0u || written >= sizeof(exePath)) {
-        (void)::strcpy_s(sPath, sizeof(sPath), "scfa_diag.log");
-      } else {
-        char* const lastSlash = std::strrchr(exePath, '\\');
-        if (lastSlash != nullptr) {
-          *(lastSlash + 1) = '\0';
-        } else {
-          exePath[0] = '\0';
-        }
-        (void)::sprintf_s(sPath, sizeof(sPath), "%sscfa_diag.log", exePath);
-      }
-    }
-    return sPath;
+    return gDiagLogPath.Get(&WriteDiagLogPath);
   }
 
   void DiagLine(
@@ -370,6 +375,7 @@ namespace scfa::diag
     const CrtDiagOptions& options
   )
   {
+    (void)DiagLogPath(); // filled before any handler is in, so a crash only reads it
     (void)_CrtSetReportHook(&CrtReportToDiagLog);
     (void)_set_invalid_parameter_handler(&CrtInvalidParameterToDiagLog);
 
