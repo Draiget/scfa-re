@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-25 · up to [`0b9685d`](https://github.com/Draiget/scfa-re/commit/0b9685d65248dac9846d8c149bee2528772909d6) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
+On master, in no release yet. Last change 2026-12-25 · up to [`a4cef00`](https://github.com/Draiget/scfa-re/commit/a4cef00d325a4f69cc9ff6c766e9cdb488da0bbb) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 156 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 99 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 215
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 156 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 99 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 216
 
 ## Speed
 
@@ -408,6 +408,7 @@ On master, in no release yet. Last change 2026-12-25 · up to [`0b9685d`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Running out of memory while a shader is prepared no longer ends the game or freezes the picture: only what that shader draws is missing [#1045](https://github.com/Draiget/scfa-re/pull/1045) <a href="https://github.com/Draiget/scfa-re/commit/51066219b" title="Commit 5106621"><img src="badges/commit.svg" alt="commit 5106621" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The game no longer crashes while it loads one of the rare textures that Microsoft's old texture library fails on, as on the map Liberiam Battles with the original game's textures. [#1116](https://github.com/Draiget/scfa-re/pull/1116) <a href="https://github.com/Draiget/scfa-re/commit/60eb3bef1" title="Commit 60eb3be"><img src="badges/commit.svg" alt="commit 60eb3be" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> With Direct3D 11 too, the game no longer crashes while it loads one of the rare textures that Microsoft's old texture library fails on. [#1138](https://github.com/Draiget/scfa-re/pull/1138) <a href="https://github.com/Draiget/scfa-re/commit/e369f39a1" title="Commit e369f39"><img src="badges/commit.svg" alt="commit e369f39" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Wrecks no longer vanish along a line when you zoom out; they stay visible at every zoom. [#1109](https://github.com/Draiget/scfa-re/pull/1109) <a href="https://github.com/Draiget/scfa-re/commit/a4cef00d3" title="Commit a4cef00"><img src="badges/commit.svg" alt="commit a4cef00" height="14" align="absmiddle"></a>
 
 ## Network
 

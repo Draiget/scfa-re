@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "0b9685d65248dac9846d8c149bee2528772909d6",
+  "commit": "a4cef00d325a4f69cc9ff6c766e9cdb488da0bbb",
   "areas": [
     {
       "name": "Speed",
@@ -3124,6 +3124,16 @@
           ],
           "pulls": [
             1138
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Wrecks no longer vanish along a line when you zoom out; they stay visible at every zoom.",
+          "commits": [
+            "a4cef00d3"
+          ],
+          "pulls": [
+            1109
           ]
         }
       ]
