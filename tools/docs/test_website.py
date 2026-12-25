@@ -5,6 +5,7 @@ import importlib
 import io
 import os
 import re
+import subprocess
 import tempfile
 import unittest
 import unittest.mock
@@ -45,9 +46,12 @@ def site(pages=(), files=()):
 class Names(unittest.TestCase):
     def test_a_page_keeps_its_place_and_a_readme_becomes_the_index(self):
         self.assertEqual(website.out_name("SWITCHES.md"), "SWITCHES.html")
-        self.assertEqual(website.out_name("README.md"), "index.html")
+        self.assertEqual(website.out_name("reference/README.md"), "reference/index.html")
         self.assertEqual(website.out_name("reference/lua/ScfaSave.md"), "reference/lua/ScfaSave.html")
         self.assertEqual(website.out_name("changelog/README.md"), "changelog/index.html")
+
+    def test_the_index_of_the_site_is_the_page_for_players_and_not_the_one_of_docs(self):
+        self.assertEqual(website.out_name("README.md"), "docs.html")
 
     def test_a_link_between_pages_is_relative_to_the_page_it_is_on(self):
         self.assertEqual(website.relative("SWITCHES.html", "reference/lua/ScfaSave.html"), "../../SWITCHES.html")
@@ -65,9 +69,10 @@ class Links(unittest.TestCase):
         link = self.site.linker("reference/switches.md", "reference/switches.html")
         self.assertEqual(link("../SWITCHES.md#server-mode"), "../SWITCHES.html#server-mode")
         self.assertEqual(link("README.md"), "index.html")
+        self.assertEqual(link("../README.md"), "../docs.html")
 
     def test_a_link_to_a_folder_leads_to_the_page_of_its_readme(self):
-        self.assertEqual(self.site.linker("README.md", "index.html")("reference/"), "reference/index.html")
+        self.assertEqual(self.site.linker("README.md", "docs.html")("reference/"), "reference/index.html")
 
     def test_a_file_of_docs_is_copied_and_linked_beside_the_pages(self):
         link = self.site.linker("SWITCHES.md", "SWITCHES.html")
@@ -82,16 +87,16 @@ class Links(unittest.TestCase):
         self.assertEqual(link("../../tools/docs"), website.REPO + "/tree/master/tools/docs")
 
     def test_a_picture_outside_docs_is_read_from_the_repository_as_a_file(self):
-        link = self.site.linker("README.md", "index.html")
+        link = self.site.linker("README.md", "docs.html")
         self.assertEqual(link("../data/logo.png"), website.RAW + "/data/logo.png")
 
     def test_an_address_a_heading_of_the_same_page_and_a_path_above_the_repository_stay(self):
-        link = self.site.linker("README.md", "index.html")
+        link = self.site.linker("README.md", "docs.html")
         for target in ("https://example.org/a.md", "mailto:a@example.org", "#heading", "../../outside.md"):
             self.assertEqual(link(target), target)
 
     def test_a_page_of_docs_that_is_not_in_the_repository_is_not_copied(self):
-        link = self.site.linker("README.md", "index.html")
+        link = self.site.linker("README.md", "docs.html")
         self.assertEqual(link("DRAFT.md"), website.REPO + "/blob/master/docs/DRAFT.md")
         self.assertEqual(self.site.copied, set())
 
@@ -131,6 +136,58 @@ class Written(unittest.TestCase):
             self.assertTrue(os.path.isdir(os.path.dirname(path)))
             self.assertTrue(os.path.isfile(os.path.join(folder, "assets", "search.js")))
             self.assertEqual(made.made, {"assets/search.js", "reference/data/a.json"})
+
+
+class Start(unittest.TestCase):
+    """The page for players, with the download."""
+
+    def build(self, versions):
+        """The site that only start_pages() has written, and the text of its first page."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        made = site(files=["images/editor-terrain.jpg"])
+        made.out, made.made, made.written = folder.name, set(), 0
+        made.versions = [{"version": version} for version in versions]
+        made.start_pages()
+        return made, website.read(os.path.join(folder.name, "index.html"))
+
+    def test_the_links_have_the_newest_release_and_not_what_is_not_released_yet(self):
+        made, text = self.build([website.changelog.NEXT, "2026.12.005", "2026.12.004"])
+        files = website.REPO + "/releases/download/2026.12.005/scfa-engine-2026.12.005-"
+        for name in ("android-arm64.apk", "macos-arm64.zip"):
+            self.assertIn('href="%s%s"' % (files, name), text)
+        self.assertNotIn("<release>", text)
+        self.assertLessEqual({"index.html", "in-development.html", "start/start.js", "start/site.css"}, made.made)
+
+    def test_each_system_has_a_link_without_the_script(self):
+        _, text = self.build(["2026.12.005"])
+        self.assertEqual(
+            re.findall(r'<a data-os="(\w+)" href="https://[^"]+/releases/[^"]+">', text),
+            ["windows", "linux", "android", "mac"],
+        )
+
+    def test_the_pictures_are_in_the_site(self):
+        made, text = self.build(["2026.12.005"])
+        style = website.read(os.path.join(website.START, "site.css"))
+        named = {"start/" + name for name in re.findall(r"url\(([^)]+)\)", style)}
+        named.update(name for name in re.findall(r'\bsrc="([^"]+)"', text) if not name.startswith("images/"))
+        self.assertLessEqual(named, made.made)
+        self.assertEqual(made.copied, {"images/editor-terrain.jpg"})
+
+    def test_each_browser_gets_the_download_of_its_system(self):
+        made, _ = self.build(["2026.12.005"])
+        script = os.path.join(made.out, "start", "start.js")
+        done = subprocess.run(["node", script], capture_output=True, text=True, check=False)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_the_oldest_systems_are_read_where_the_builds_read_them(self):
+        rows = "scfa_tool(ANDROID oldest-android RELEASE 34\n  FOR x)\nscfa_tool(MACOS oldest-macos RELEASE 15.2)\n"
+        self.assertEqual(website.oldest(rows, "android"), 14)
+        self.assertEqual(website.oldest(rows, "macos"), 15)
+        made, _ = self.build(["2026.12.005"])
+        self.assertRegex(
+            website.read(os.path.join(made.out, "start", "start.js")), r"OLDEST = \{ android: \d+, mac: \d+ \}"
+        )
 
 
 HERE = "https://github.com/Draiget/scfa-re/blob/"

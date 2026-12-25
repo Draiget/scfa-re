@@ -3,7 +3,11 @@
 
     python tools/docs/website.py build [--out DIR]     write the site (default: tmp/docs-site)
 
-Every Markdown page of docs/ becomes an HTML page at the same place (README.md becomes index.html), with the list of
+The site opens with the page for players: what the engine is, and the download for the system that asks. That page and
+its pictures are written by hand (tools/docs/website/start/); the build only puts the newest release into its links.
+
+Every Markdown page of docs/ becomes an HTML page at the same place (README.md becomes index.html, and the one of docs/
+itself docs.html, as index.html is the page for players), with the list of
 pages of docs/index.json on one side and the page's headings on the other. Pages that come from the data files are
 made from the data, not from their Markdown: the changelog (badges, commit links), a card for each Lua function this
 engine adds or changes (call, arguments, return values, example), every Lua function and every switch in a list that
@@ -34,10 +38,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 DOCS = os.path.join(ROOT, "docs")
 PARTS = os.path.join(HERE, "website")
+START = os.path.join(PARTS, "start")
 REPO = changelog.REPO
 BRANCH = "master"
 RAW = REPO.replace("github.com", "raw.githubusercontent.com") + "/" + BRANCH
 NAME = "scfa-re docs"
+DOCS_HOME = "docs.html"
 IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp")
 SCHEME_RE = re.compile(r"^(?:[A-Za-z][A-Za-z0-9+.-]*:|//|#)")
 ROOT_PAGES = ("README.md", "CONTRIBUTING.md")
@@ -58,7 +64,8 @@ GRAPHICS = "reference/graphics.md"
 LUA_ALL = "reference/lua-all.html"
 LUA_FOLDER = "reference/%s/" % lua_api.DETAILS
 MENU = (
-    ("Docs", "index.html"),
+    ("Download", "index.html"),
+    ("Docs", DOCS_HOME),
     ("Changelog", "changelog/index.html"),
     ("Lua API", LUA_ALL),
     ("Switches", "reference/switches-by-area.html"),
@@ -90,7 +97,7 @@ catch(e){}</script>
 <body data-root="%(root)s"%(states)s>
 <header class="top">
 <button class="menu" type="button" aria-label="Pages">&#9776;</button>
-<a class="brand" href="%(root)sindex.html">scfa-re <span>docs</span></a>
+<a class="brand" href="%(root)sdocs.html">scfa-re <span>docs</span></a>
 <nav class="sections">%(menu)s</nav>
 <div class="find"><input type="search" placeholder="Search pages, Lua functions, switches   /" aria-label="Search">
 <div class="found" hidden></div></div>
@@ -129,6 +136,13 @@ def mermaid_source(versions):
     return url.replace("<release>", row[1]), "sha256-" + base64.b64encode(digest).decode("ascii")
 
 
+def oldest(versions, system):
+    """The oldest macOS or Android a release runs on, as people name it: the rows oldest-macos and oldest-android in the
+    text of cmake/settings/tools.cmake. Android's is an API level: 33 is Android 13, and both count on together."""
+    row = int(re.search(r"^scfa_tool\(\w+ oldest-%s RELEASE (\d+)" % system, versions, re.MULTILINE)[1])
+    return row - 20 if system == "android" else row
+
+
 def tracked():
     """The files of the repository as git lists them, with the folders they are in: the same on every system, and
     without what is only on this disk. None without git."""
@@ -147,6 +161,8 @@ def tracked():
 
 def out_name(page):
     """Where a Markdown page of docs/ is in the site."""
+    if page == HOME:
+        return DOCS_HOME
     folder, name = posixpath.split(page)
     return posixpath.join(folder, ("index" if name == "README.md" else name[: -len(".md")]) + ".html")
 
@@ -318,14 +334,14 @@ class Site:
                 )
             made.append(
                 "<details%s><summary>%s</summary><ul>%s</ul></details>"
-                % (" open" if here or page == "index.html" else "", esc(group["title"]), "".join(rows))
+                % (" open" if here or page == DOCS_HOME else "", esc(group["title"]), "".join(rows))
             )
         return "\n".join(made)
 
     def trail(self, page, title):
         """The folders above a page that have a page of their own, as links."""
         parts = posixpath.dirname(page).split("/") if posixpath.dirname(page) else []
-        steps, folder = [("Docs", "index.html")], ""
+        steps, folder = [("Docs", DOCS_HOME)], ""
         for part in parts:
             folder = posixpath.join(folder, part)
             if posixpath.join(folder, "index.html") in self.pages.values():
@@ -379,7 +395,7 @@ class Site:
     @staticmethod
     def under(page, section):
         """Whether a page belongs to a section of the top bar."""
-        if section == "index.html":
+        if section in ("index.html", DOCS_HOME):
             return False
         if section == LUA_ALL:
             return posixpath.basename(page).startswith("lua-") or page.startswith(LUA_FOLDER)
@@ -457,6 +473,34 @@ class Site:
                 % (anchor, esc(group["title"]), self.inline(group.get("about", ""), HOME, page), cards)
             )
         self.write(page, NAME, "\n".join(body), headings, source=HOME, kind="home", about=self.index["about"])
+
+    # --- the pages for players ---------------------------------------------------------------------------------
+
+    def start_pages(self):
+        """What a visitor sees first, from tools/docs/website/start/: its pages at the top of the site, what they need
+        in start/. What stands in <> in them comes from here: the newest release, whose files the links lead to, and
+        the oldest systems it runs on."""
+        versions = read(os.path.join(ROOT, "cmake", "settings", "tools.cmake"))
+        values = {
+            "<release>": next(data["version"] for data in self.versions if data["version"] != changelog.NEXT),
+            "<oldest android>": str(oldest(versions, "android")),
+            "<oldest macos>": str(oldest(versions, "macos")),
+        }
+        for name in sorted(os.listdir(START)):
+            source = os.path.join(START, name)
+            page = name.endswith(".html")
+            place = self.place(name if page else "start/" + name)
+            if not name.endswith((".html", ".js")):
+                shutil.copyfile(source, place)
+                continue
+            text = read(source)
+            for mark, value in values.items():
+                text = text.replace(mark, value)
+            with open(place, "w", encoding="utf-8", newline="\n") as f:
+                f.write(text)
+            if page:
+                self.copied.update(re.findall(r'\bsrc="(images/[^"]+)"', text))
+                self.written += 1
 
     # --- the changelog -----------------------------------------------------------------------------------------
 
@@ -870,6 +914,7 @@ class Site:
             if name in rich or name in versions or name.startswith(LUA_FOLDER):
                 continue
             self.text_page(name)
+        self.start_pages()
         self.home()
         self.changelog_pages()
         self.lua_pages()
@@ -877,7 +922,7 @@ class Site:
         self.graphics_page()
         self.data("search.js", "SCFA_SEARCH", self.search)
         address, digest = mermaid_source(read(os.path.join(ROOT, "cmake", "settings", "tools.cmake")))
-        for name in sorted(os.listdir(PARTS)):
+        for name in sorted(name for name in os.listdir(PARTS) if os.path.isfile(os.path.join(PARTS, name))):
             with open(self.place("assets/" + name), "w", encoding="utf-8", newline="\n") as f:
                 f.write(
                     read(os.path.join(PARTS, name)).replace("<mermaid>", address).replace("<mermaid digest>", digest)

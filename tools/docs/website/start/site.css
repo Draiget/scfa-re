@@ -1,0 +1,65 @@
+/* The pages for players (index.html, in-development.html). The pages of docs/ have ../style.css. */
+@font-face{font-family:"Exo 2";src:url(Exo2-Bold.ttf);font-weight:700;font-display:swap}
+:root{color-scheme:dark;--bg:#060d1f;--deep:#0a1732;--line:#23396a;--ink:#eaf1ff;--soft:#a9bbdd;--gold:#ffb42e;--cyan:#5fd4ff}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,.btn,.num,.brand{font-family:"Exo 2","Segoe UI",system-ui,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,5.2vw,58px);font-weight:700}
+h2{font-size:clamp(28px,3.6vw,42px);font-weight:700}
+h3{font-size:20px;font-weight:700;line-height:1.25}
+p{margin:0}a{color:var(--cyan)}img{max-width:100%;height:auto;display:block}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:3px;border-radius:6px}
+.band{padding:clamp(48px,7vw,96px) max(5vw,18px)}.in{max-width:1160px;margin:0 auto}
+.hero{position:relative;background:linear-gradient(#060d1fcc,#060d1f00 130px),linear-gradient(90deg,#060d1ff2,#060d1fd9 32%,#060d1f40 58%,#060d1f00 72%),url(battle.webp) right 38%/cover #060d1f}
+.hero .in{position:relative}
+header{display:flex;align-items:center;gap:6px 26px;padding:16px 0;flex-wrap:wrap}
+header a{color:var(--ink);text-decoration:none;padding:10px 0}header a:hover{color:var(--gold)}
+.brand{display:flex;align-items:center;gap:12px;font-size:22px;font-weight:700;margin-right:auto}
+.say{max-width:560px;padding:clamp(36px,7vw,104px) 0 clamp(120px,17vw,230px)}
+.say>p{font-size:19px;color:#d3def5;margin:18px 0 28px;max-width:34em}
+.btn{display:inline-flex;align-items:center;gap:16px;background:var(--gold);color:#1b1000;text-decoration:none;font-weight:700;font-size:23px;padding:16px 28px 16px 22px;border-radius:12px;box-shadow:0 10px 34px #0009;border:0}
+.btn:hover{background:#ffc65e}.btn svg{width:30px;height:30px;flex:none}
+.btn small{display:block;font:14px/1.35 "Segoe UI",system-ui,sans-serif;margin-top:4px;color:#4a3000}
+.say>p.all{margin:26px 0 10px;font-size:17px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:520px}
+.cards a{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;align-items:center;min-height:68px;padding:10px 16px;color:var(--ink);text-decoration:none;background:#0a1732e6;border:1px solid #42609f;border-radius:12px}
+.cards a:hover{border-color:var(--gold)}.cards svg{width:26px;height:26px;grid-row:1/3}
+.cards b{font:700 18px/1.2 "Exo 2","Segoe UI",sans-serif;align-self:end}.cards small{font-size:14px;line-height:1.35;color:#c3d1ee;align-self:start}
+.cards a.mine{background:#17386f;border:2px solid var(--gold);padding:9px 15px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.tabs button{font:600 16px/1 "Segoe UI",system-ui,sans-serif;min-height:44px;padding:0 18px;color:var(--ink);background:none;border:1px solid #42609f;border-radius:10px;cursor:pointer}
+.tabs button:hover{border-color:var(--cyan)}.tabs button[aria-pressed=true]{background:#17386f;border-color:var(--cyan)}
+#note{margin:14px 0 0;font-size:16px;color:#ffdc9a;max-width:34em}#note:empty{display:none}
+.start{background:var(--deep)}
+.two{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start;margin-top:30px}
+ol{list-style:none;margin:0;padding:0;counter-reset:s}
+ol li{counter-increment:s;position:relative;padding:0 0 24px 58px}
+ol li::before{content:counter(s);position:absolute;left:0;top:-2px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#17386f;color:var(--ink);font:700 18px "Exo 2",sans-serif}
+ol li:not(:last-child)::after{content:"";position:absolute;left:18px;top:42px;bottom:6px;width:2px;background:var(--line)}
+li b{font-weight:650}
+code{font:15px/1.5 ui-monospace,"Cascadia Mono",Consolas,monospace;overflow-wrap:anywhere}
+.cmd{display:flex;align-items:center;gap:10px;margin-top:10px;background:#050a1a;border-radius:8px;padding:8px 8px 8px 14px}
+.cmd code{flex:1}.cmd button{min-height:44px;padding:0 14px;border:1px solid #42609f;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.need{background:#102451;border-radius:14px;padding:24px 26px}
+.need ul{margin:12px 0 0;padding:0 0 0 20px}.need li{margin-bottom:10px}.need p{margin-top:16px;color:var(--soft);font-size:16px}
+details{border-top:1px solid var(--line);padding:4px 0}details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;padding:14px 0;font:600 18px/1.35 "Exo 2","Segoe UI",sans-serif}
+details>*:not(summary){margin-bottom:18px;color:#cfdaf2;max-width:46em}
+.two+details{margin-top:36px}.files{overflow-x:auto;max-width:none!important}table{border-collapse:collapse;width:100%;font-size:15px}
+td{padding:10px 14px 10px 0;border-top:1px solid var(--line);vertical-align:top}td code{font-size:13px;color:var(--soft)}
+.figs{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(32px,6vw,88px);margin-top:34px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;margin-bottom:18px}
+.bar i{grid-column:1/-1;height:22px;border-radius:4px;background:#2b4a8c}.bar.us i{background:var(--gold)}
+.num{font-size:20px;font-weight:700}.big{font-size:clamp(46px,7vw,76px);color:var(--gold);font-weight:700}
+.big+p{margin-top:14px}.src{font-size:14.5px;color:var(--soft);margin-top:10px}
+.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px clamp(28px,5vw,64px);margin-top:36px}
+.list p{color:#cfdaf2;margin-top:6px}
+.pics{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:clamp(36px,5vw,60px)}.pics img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px}.pics+.src{margin-top:12px}
+.launch .pics{margin-top:30px}.launch p.lead{margin-top:16px;max-width:44em;color:#cfdaf2}.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 22px;margin-top:36px}.shots figure{margin:0}.shots figure:first-child{grid-column:1/-1}.shots img{width:100%;border-radius:10px}.shots figcaption{margin-top:10px;color:#cfdaf2}header a[aria-current]{color:var(--gold)}
+.edit{background:var(--deep)}.edit .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);gap:clamp(24px,4vw,56px);align-items:center}
+.edit p{margin-top:14px;color:#cfdaf2}.edit img{border-radius:10px;box-shadow:0 18px 50px #000a}
+footer{background:#040915;color:var(--soft);font-size:15px}footer nav{display:flex;flex-wrap:wrap;gap:4px 26px;margin-bottom:18px}footer nav a{padding:10px 0}
+@media(max-width:820px){.two,.figs,.edit .in,.list{grid-template-columns:minmax(0,1fr)}header a:not(.brand){font-size:16px}.brand{width:100%}.say{padding-top:22px;padding-bottom:86vw}.hero{background:linear-gradient(#060d1f calc(100% - 108vw),#060d1f00 calc(100% - 66vw)),url(battle-phone.webp) bottom/100% auto no-repeat #060d1f}.pics,.shots{grid-template-columns:minmax(0,1fr)!important}}
+@media(max-width:560px){header .more{display:none}.btn{font-size:20px;width:100%}.cards a{padding-inline:12px;gap:0 10px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scfa-re: a new engine for Forged Alliance</title>
+<meta name="description" content="A free, faster engine for Supreme Commander: Forged Alliance on Windows, Linux, Android and Mac. One button gets the right download for your system.">
+<link rel="icon" href="start/logo.png">
+<link rel="stylesheet" href="start/site.css">
+</head>
+<body>
+<div class="hero band" style="padding-block:0">
+<div class="in">
+<header>
+<a class="brand" href="#top"><img src="start/logo.png" alt="" width="44" height="44">scfa-re</a>
+<a href="#install">Install</a><a href="#what">What it does</a><a href="in-development.html">In development</a><a class="more" href="#questions">Questions</a>
+<a class="more" href="docs.html">Documentation</a><a class="more" href="https://github.com/Draiget/scfa-re">GitHub</a>
+</header>
+<main class="say" id="top">
+<h1>Forged Alliance on a new engine</h1>
+<p>scfa-re is a free engine for Supreme Commander: Forged Alliance. It plays the game you know with FAF's units and maps, runs it faster, and brings it to Linux, Android and the Mac.</p>
+<a class="btn" id="get" href="https://github.com/Draiget/scfa-re/releases/latest/download/scfa-re-setup.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6.5 10 12 15.5 17.5 10M4 20.5h16"/></svg><span><span id="getname">Download for Windows</span><small id="getfile">Setup, version <release></small></span></a>
+<p id="note" role="status"></p>
+<p class="all">All downloads</p>
+<div class="cards" id="cards">
+<a data-os="windows" href="https://github.com/Draiget/scfa-re/releases/latest/download/scfa-re-setup.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H4zM12 5v11M4 10.500h16M9 20h6"/></svg><b>Windows</b><small>Setup</small></a>
+<a data-os="linux" href="https://github.com/Draiget/scfa-re/releases/latest/download/scfa-re-setup-linux"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM8 9.500l3 2.500-3 2.500M13 15h3.500"/></svg><b>Linux</b><small>Setup</small></a>
+<a data-os="android" href="https://github.com/Draiget/scfa-re/releases/download/<release>/scfa-engine-<release>-android-arm64.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10v18H7zM10.500 18h3"/></svg><b>Android</b><small>App for phones and tablets</small></a>
+<a data-os="mac" href="https://github.com/Draiget/scfa-re/releases/download/<release>/scfa-engine-<release>-macos-arm64.zip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v10H5zM2.500 19h19"/></svg><b>Mac</b><small>App, in progress</small></a>
+</div>
+</main>
+</div>
+</div>
+
+<section class="band start" id="install"><div class="in">
+<h2 id="steptitle">Install it on Windows</h2>
+<div class="tabs" id="tabs" role="group" aria-label="Show the steps for another system"></div>
+<div class="two">
+<ol id="steps"><li><b>Open <code>scfa-re-setup.exe</code></b> from your downloads. It finds Forged Alliance and installs the engine and FAF's game files.</li><li>On Linux, Android or a Mac: <a href="https://github.com/Draiget/scfa-re#install-a-release">the steps for each system</a>.</li></ol>
+<div class="need"><h3>What you need</h3>
+<ul><li>Your own copy of <b>Supreme Commander: Forged Alliance</b>, from Steam or GOG</li><li>A free <a href="https://www.faforever.com">FAF account</a></li><li id="sys">A 64-bit Windows PC</li></ul>
+<p id="limit"></p></div>
+</div>
+<details><summary>All files and their checksums</summary>
+<div class="files"><table><tbody id="files"><tr><td>Every file is on the <a href="https://github.com/Draiget/scfa-re/releases/latest">page of the latest release</a>.</td></tr></tbody></table></div>
+<p>The checksums are SHA-256. <span id="check"></span> The same list is in <a href="https://github.com/Draiget/scfa-re/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a>.</p>
+</details>
+</div></section>
+
+<section class="band" id="what"><div class="in">
+<h2>The same battles, calculated faster</h2>
+<div class="figs">
+<div>
+<div class="bar"><span>The original engine</span><span class="num">1×</span><i style="width:49.8%"></i></div>
+<div class="bar us"><span>scfa-re on one processor core</span><span class="num">1.77×</span><i style="width:88.1%"></i></div>
+<div class="bar us"><span>scfa-re on four processor cores</span><span class="num">2.01×</span><i style="width:100%"></i></div>
+<p class="src">Speed of the simulation, median of six recorded FAF games on Windows, 17 December 2026. <a href="measurements/PERFORMANCE.html">How it was measured</a></p>
+</div>
+<div><p class="big num">2,354 of 2,355</p><p>recorded FAF games play back exactly as they did on the original engine, down to the last shot. One crashed, and that crash is fixed.</p>
+<p class="src">Games on version 3841, 25 December 2026. <a href="development/RETAIL_REPLAY_PARITY.html">Method and results</a></p></div>
+</div>
+<div class="list">
+<div><h3>Playable on more systems</h3><p>Windows, Linux, Android and the Mac run the same engine. Replays and games against the AI also run on a phone or tablet.</p></div>
+<div><h3>Steadier online games</h3><p>The game makes its own connections between players. In lab games with 5 % packet loss it never froze when everyone played on scfa-re.</p></div>
+<div><h3>New graphics, if you want them</h3><p>Softer shadows, moving water, reflections, lights from explosions and ray tracing. Each has its own option, and the classic look stays available.</p></div>
+<div><h3>Made for fingers too</h3><p>Phones and tablets get touch controls of their own: pan, zoom, select and give orders without a mouse.</p></div>
+</div>
+<div class="pics"><img src="start/front.webp" width="1500" height="844" loading="lazy" alt="A Monkeylord and an Ythotha fight a Galactic Colossus on the beach of Seton's Clutch, with aircraft above and ships behind">
+<img src="start/ships.webp" width="1500" height="809" loading="lazy" alt="A UEF battleship fires its main guns in shallow turquoise water"></div>
+<p class="src">Every picture on this page was taken in the game on scfa-re, the battles with the graphics options at Ultra.</p>
+</div></section>
+
+<section class="band start launch"><div class="in">
+<h2>One launcher for everything</h2>
+<p class="lead">Sign in to FAF, find a game and join it without a second program. Skirmish, campaign, replays, chat and the unit database are in there too. On Windows and Linux it keeps itself up to date.</p>
+<div class="pics"><img src="start/lobby.webp" width="1600" height="900" loading="lazy" alt="The new lobby: the list of maps at the left, Seton's Clutch in the middle, eight players at the right">
+<img src="start/units.webp" width="1600" height="900" loading="lazy" alt="The unit database: the UEF's units as cards, and the values and weapons of the Armored Command Unit"></div>
+</div></section>
+
+<section class="band edit" style="background:none"><div class="in">
+<div><h2>A map editor is included</h2><p>Shape terrain, paint it, place units and try the map in the same window. It opens the game's maps, your own and those from FAF's vault. For Windows.</p>
+<p><a href="playing/MAP_EDITOR.html">Read the editor's guide</a></p></div>
+<img src="images/editor-terrain.jpg" width="1920" height="795" loading="lazy" alt="The map editor with the map Seton's Clutch: terrain tools at the left, the map in the middle, ground layers at the right">
+</div></section>
+
+<section class="band" id="questions"><div class="in">
+<h2 style="margin-bottom:26px">Questions</h2>
+<details><summary>Windows says it protected my PC. Is the file safe?</summary><p>Setup isn't signed with a paid certificate, so Windows warns about it, as it does for many free programs. Take it only from this page or from the project's releases on GitHub, and compare its checksum with the list above if you want to be sure. Then choose More info and Run anyway. The whole source code is public.</p></details>
+<details><summary>Does it change my Forged Alliance or my FAF client?</summary><p>No. Setup installs the engine beside them, and your original game stays as it is. Run setup with <code>--uninstall</code> and it removes exactly what it installed.</p></details>
+<details><summary>Can I play with people who use the normal FAF client?</summary><p>On Windows, yes: both engines work in the same game. On Linux and the Mac the others need scfa-re as well. From a phone or tablet you can't join FAF's lobby yet; replays and games against the AI work.</p></details>
+<details><summary>What does it cost?</summary><p>Nothing. It is free software under the GNU AGPL. You only need to own Forged Alliance.</p></details>
+<details><summary>Something doesn't work. Where do I ask?</summary><p>On the <a href="https://discord.gg/fFfH6ybKn">project's Discord</a>, or as an <a href="https://github.com/Draiget/scfa-re/issues">issue on GitHub</a>.</p></details>
+</div></section>
+
+<footer class="band" style="padding-block:40px"><div class="in">
+<nav><a href="https://github.com/Draiget/scfa-re">Source code</a><a href="https://github.com/Draiget/scfa-re/releases">All releases</a><a href="changelog/index.html">Changelog</a><a href="docs.html">Documentation</a><a href="https://discord.gg/fFfH6ybKn">Discord</a><a href="https://github.com/Draiget/scfa-re/blob/master/LEGAL.md">Legal</a></nav>
+<p>An independent preservation and interoperability effort. Not affiliated with, endorsed by, or supported by the original publisher or developer.</p>
+</div></footer>
+
+<script src="start/start.js"></script>
+</body>
+</html>

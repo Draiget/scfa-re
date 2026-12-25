@@ -26,6 +26,7 @@ import changelog  # noqa: E402
 import changelog_draft  # noqa: E402
 
 REPO = "https://github.com/Draiget/scfa-re"
+DOWNLOAD_PAGE = "https://draiget.github.io/scfa-re/"  # tools/docs/website/start
 # GitHub refuses a release body over 125,000 characters. The changelog comes first and may take half; the list of
 # commits takes what the changelog and the rest (checks, install, checksums: under 10,000) leave.
 MAX_BODY = 120_000
@@ -171,7 +172,9 @@ def main():
         sums = f.read().strip()
 
     if release:
-        lines = ["Release %s, built from master at [`%s`](%s/commit/%s)." % (tag, sha[:7], REPO, sha), "",
+        lines = ["**[Download and install](%s)**: one button gets the right file for your system. To do it by hand, see "
+                 "Install at the end." % DOWNLOAD_PAGE, "",
+                 "Release %s, built from master at [`%s`](%s/commit/%s)." % (tag, sha[:7], REPO, sha), "",
                  changed, "", "## Checks", "", parity_line(), ""]
     else:
         lines = ["A nightly build of master at [`%s`](%s/commit/%s). It has had no testing beyond the checks below."

@@ -158,6 +158,8 @@ A timeline bar at the bottom of the screen jumps to any point of a replay, using
 
 ## Install a release
 
+The quickest way is the [download page](https://draiget.github.io/scfa-re/): one button gets the right file for your system, and the page shows the steps.
+
 You need your own copy of Forged Alliance (Steam or GOG) and a FAF account. FAF's own client isn't needed: setup installs the engine, brings FAF's game files and keeps both up to date.
 
 ### Windows
