@@ -936,6 +936,13 @@ set_target_properties(scfa_wld_session_loader_tests PROPERTIES FOLDER "Tests/Sim
 add_test(NAME wld_session_loader COMMAND scfa_wld_session_loader_tests)
 set_tests_properties(wld_session_loader PROPERTIES TIMEOUT 30 LABELS "Sim")
 
+# Where an engineer stands to build its queued buildings (sim_FixBuildFromReach).
+add_executable(scfa_build_reach_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/BuildReachTests.cpp")
+target_link_libraries(scfa_build_reach_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_build_reach_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME build_reach COMMAND scfa_build_reach_tests)
+set_tests_properties(build_reach PROPERTIES TIMEOUT 60 LABELS "Sim")
+
 # --- Portable unit tests ------------------------------------------------------------------
 # The suites Windows builds that need no Windows API: header-only ones on their own, and the
 # scfa/core and container suites on scfa_sim's objects, as Windows runs them on scfa_engine.
@@ -958,8 +965,6 @@ _scfa_linux_portable_test(scfa_slow_frame_tests slow_frame tests/gal/SlowFrameTe
 _scfa_linux_portable_test(scfa_long_frame_tests long_frame tests/gal/LongFrameTests.cpp
   src/scfa/gal/LongFrameLines.cpp)
 _scfa_linux_portable_test(scfa_append_capped_tests append_capped tests/render/AppendCappedTests.cpp)
-# Where an engineer stands to build its queued buildings (sim_FixBuildFromReach).
-_scfa_linux_portable_test(scfa_build_reach_tests build_reach tests/sim/BuildReachTests.cpp)
 _scfa_linux_portable_test(scfa_shield_ripple_tests shield_ripple_math tests/render/ShieldRippleMathTests.cpp)
 # Bright effects over lit ground (ren_HdrEffectCover): the text patches of particle.fx, mesh.fx and frame.fx.
 _scfa_linux_portable_test(scfa_effect_cover_tests effect_cover_patch tests/render/EffectCoverPatchTests.cpp
