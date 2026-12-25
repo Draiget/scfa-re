@@ -88,7 +88,7 @@ namespace
                      Upper = launcherLang.Upper, Cell = Control, Text = Control, SetText = Noop, SetColor = Noop, Touch = function() return false end,
                      RowHeight = function() return 28 end, Scale = function(n) return n end, Low = function() return low end,
                      SetVisible = function(control, visible) control.visible = visible end,
-                     Rect = function(parent, color) local rect = Control() rect.color = color return rect end,
+                     Rect = function(parent, color) local rect = Control() rect.parent = parent rect.color = color return rect end,
                      Panel = function() return Control() end, Title = function() return Control() end, HitArea = Noop,
                      SizeFromEdges = function() end, Brackets = function() end, WheelArea = function() end,
                      WheelNotches = function(event) return event.WheelRotation > 0 and -1 or 1 end }
@@ -1374,6 +1374,36 @@ namespace
     EXPECT_EQ(Str("return cmdsAfterDestroy"), "ren_BackdropMotion 1,ren_BackdropMotion 0");
     EXPECT_FALSE(Bool("return hasDragAfterDestroy"));
     EXPECT_TRUE(Bool("return dragDestroyed"));
+  }
+
+  TEST_F(
+    LuaLauncherWidgets,
+    ScrollMarkWithHostPlacesBarInOuterGutterAndKeepsTouchOnArea
+  )
+  {
+    Run(R"(
+      host = Control()
+      host:Place(0, 0, 300, 240)
+      area = Control()
+      area:Place(0, 40, 290, 200)
+      list = { Scrolled = function() return 1, 5, 20 end, ScrollToFloat = function() end }
+      mark = ScrollMark(area, list, host)
+      mark:Update()
+    )");
+
+    EXPECT_TRUE(Bool("return mark.track.parent == host"));
+    EXPECT_TRUE(Bool("return mark.thumb.parent == host"));
+    EXPECT_TRUE(Bool("return mark.hit.parent == host"));
+    EXPECT_EQ(Num("return mark.track.Right()"), 300.0);
+    EXPECT_EQ(Num("return mark.thumb.Right()"), 300.0);
+    EXPECT_EQ(Num("return mark.hit.Right()"), 300.0);
+    EXPECT_EQ(Num("return mark.track.Top()"), 40.0);
+    EXPECT_EQ(Num("return mark.track.Bottom()"), 240.0);
+    EXPECT_EQ(Num("return mark.hit.Top()"), 40.0);
+    EXPECT_EQ(Num("return mark.hit.Bottom()"), 240.0);
+    EXPECT_TRUE(Bool("return area:IsScrollable('Vert') == true"));
+    EXPECT_TRUE(Bool("return area.ScrollTouch ~= nil"));
+    EXPECT_TRUE(Bool("return host.ScrollTouch == nil"));
   }
 
   TEST_F(

@@ -1852,16 +1852,19 @@ end
 --- A thin scrollbar along `area`'s right edge for a list with `Scrolled()` -> first, shown, total, a `top` (its first
 --- row) and `Paint()`. The thumb can be dragged, a click on the track moves the thumb's middle there, and the bar
 --- widens under the mouse; a list may give `ScrollTo(first)` for anything more than `top` and `Paint`.
-function ScrollMark(area, list)
-    local track = Theme.Rect(area, C.line)
-    track.Right:Set(area.Right)
+--- Optional `host` parents the bar (`track`, `thumb`, `hit`) along `host.Right` (unclipped, in an outer gutter) while
+--- keeping its vertical bounds and touch scrolling on `area`.
+function ScrollMark(area, list, host)
+    local bar = host or area
+    local track = Theme.Rect(bar, C.line)
+    track.Right:Set(bar.Right)
     track.Top:Set(area.Top)
     track.Bottom:Set(area.Bottom)
     track.Width:Set(Scale(3))
     track.Height:Set(function() return track.Bottom() - track.Top() end)
     track:DisableHitTest()
-    local thumb = Theme.Rect(area, C.accent)
-    thumb.Right:Set(area.Right)
+    local thumb = Theme.Rect(bar, C.accent)
+    thumb.Right:Set(bar.Right)
     thumb.Width:Set(Scale(3))
     -- Edges from the start: a parent's Show shows the thumb too, before Update has placed it (a thumb with only a
     -- height asks its top for its bottom and its bottom for its top).
@@ -1910,8 +1913,8 @@ function ScrollMark(area, list)
     end
 
     -- The mouse's side of the bar: wider than the line so it is easy to hit, over the list's own controls.
-    local hit = Theme.Rect(area, C.clear)
-    hit.Right:Set(area.Right)
+    local hit = Theme.Rect(bar, C.clear)
+    hit.Right:Set(bar.Right)
     hit.Top:Set(area.Top)
     hit.Bottom:Set(area.Bottom)
     hit.Width:Set(Scale(12))
@@ -2653,7 +2656,7 @@ function VirtualList(parent, columns, onPick, opts)
         rowScroller:SyncTo(1)
     end
 
-    list.mark = ScrollMark(body, list)
+    list.mark = ScrollMark(body, list, list)
     Theme.WheelArea(body, function(_, _, event)
         list:ScrollWheel(event)
     end)

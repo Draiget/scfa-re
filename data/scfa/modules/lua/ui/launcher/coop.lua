@@ -476,7 +476,7 @@ local function MissionList(parent, opts)
     function list:Scrolled() return scroller:Scrolled() end
     function list:ScrollWheel(event) scroller:Wheel(event, 1.6) end
     function list:ScrollToFloat(first) scroller:Jump(first) end
-    list.mark = Widgets.ScrollMark(body, list)
+    list.mark = Widgets.ScrollMark(body, list, list)
     Theme.WheelArea(body, function(_, _, event) list:ScrollWheel(event) end)
     list.none = Theme.Text(body, T('No mission matches.'), 13, C.subtle)
     LayoutHelpers.AtLeftTopIn(list.none, body, 10, 8)
