@@ -300,7 +300,13 @@ function Build(launcher, page)
     function view:Play(action)
         local loaded = Status().loadedMod or ''
         if loaded ~= '' and action.mod ~= '' and action.mod ~= loaded then
-            local ok, why = launcher:RestartOn(action.mod, action)
+            -- Asked first: RestartOn can end the menu battle before it finds out, and then nobody hears of it.
+            local ok, why = GameCards.ModFiles(action.mod, Status())
+            if ok then
+                ok, why = launcher:RestartOn(action.mod, action)
+            else
+                why = T("Can't switch to %s: %s", GameCards.ModName(action.mod), tostring(why))
+            end
             if not ok then
                 self:Say(tostring(why))
             end

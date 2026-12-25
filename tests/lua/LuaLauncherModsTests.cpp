@@ -33,6 +33,7 @@ namespace
           if path == '/lua/maui/layouthelpers.lua' then return layout end
           if path == '/scfa/modules/lua/ui/launcher/switchmod.lua' then return switchMod end
           if path == '/scfa/modules/lua/ui/launcher/joinobserve.lua' then return { Clear = noop } end
+          if path == '/scfa/modules/lua/ui/launcher/gamecards.lua' then return gameCards or {} end
           return {}
         end
         installed = {
@@ -145,6 +146,7 @@ namespace
       function FafOnline_Status() return { loadedMod = loaded } end
       function GetFromCurrentProfile() return '/maps/plain/plain_scenario.lua' end
       switchMod = { ModForMaps = function(status) return status.loadedMod == 'coop' and 'faf' or status.loadedMod end }
+      gameCards = { ModFiles = function() return missing == nil, missing end, ModName = function(id) return id end }
     )");
     BuildPage("lanpage.lua");
     Run(R"(
@@ -160,6 +162,10 @@ namespace
     )");
     EXPECT_EQ(Str("return asked"), "coop");
     EXPECT_TRUE(Bool("return opened == nil"));
+    // Without co-op's files the page says so, and nothing is left for them: no menu battle, no lobby.
+    Run("asked, missing = nil, 'not on this computer' view:Join({ Address = '192.0.2.2:16010', ScfaMod = 'coop' })");
+    EXPECT_TRUE(Bool("return asked == nil and opened == nil and string.find(view.statusText, missing) ~= nil"));
+    Run("missing = nil");
     // Back on co-op's files (Launcher:Resume) it joins; a game that says nothing is a usual one.
     Run("asked, loaded = nil, 'coop' view:Play(kept)");
     EXPECT_EQ(Str("return opened"), "join 192.0.2.2:16010");
