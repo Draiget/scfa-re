@@ -69,11 +69,11 @@ def halves(values, trend=1.0):
 
 def halves_trend(runs):
     """HALVES_TREND from curve dicts of undisturbed runs: per step the median of second half over first half."""
-    out = []
-    for parts in zip(*[c["steps"] for c in runs]):
-        out.append(st.median(st.mean(s["regular_ms"][len(s["regular_ms"]) // 2:]) /
-                             st.mean(s["regular_ms"][:len(s["regular_ms"]) // 2]) for s in parts))
-    return out
+
+    def ratio(ms):
+        return st.mean(ms[len(ms) // 2 :]) / st.mean(ms[: len(ms) // 2])
+
+    return [st.median(ratio(s["regular_ms"]) for s in parts) for parts in zip(*[c["steps"] for c in runs])]
 
 
 def build_curve(dispatch, load, gc, steps, cpu=None, workers=None, trim=2):
@@ -87,17 +87,20 @@ def build_curve(dispatch, load, gc, steps, cpu=None, workers=None, trim=2):
         beats = [(beat, ms) for beat, ms, n, _ in dispatch if lo <= beat <= hi and n == 0]
         regular = [ms for _, ms in beats]
         units = [u for beat, u, _ in load if begin <= beat <= end]
-        out_steps.append({
-            "step": j,
-            "units": int(st.median(units)) if units else logged_units,
-            "logged_units": logged_units,
-            "begin": begin, "end": end,
-            "regular_ms": [round(v, 4) for v in regular],
-            "regular_beats": [b for b, _ in beats],
-            "mean_ms": st.mean(regular) if regular else None,
-            "median_ms": st.median(regular) if regular else None,
-            "halves": halves(regular, HALVES_TREND[j] if 0 <= j < len(HALVES_TREND) else 1.0),
-        })
+        out_steps.append(
+            {
+                "step": j,
+                "units": int(st.median(units)) if units else logged_units,
+                "logged_units": logged_units,
+                "begin": begin,
+                "end": end,
+                "regular_ms": [round(v, 4) for v in regular],
+                "regular_beats": [b for b, _ in beats],
+                "mean_ms": st.mean(regular) if regular else None,
+                "median_ms": st.median(regular) if regular else None,
+                "halves": halves(regular, HALVES_TREND[j] if 0 <= j < len(HALVES_TREND) else 1.0),
+            }
+        )
     collections = []
     for beat, ms, n, first in dispatch:
         if n <= 0:

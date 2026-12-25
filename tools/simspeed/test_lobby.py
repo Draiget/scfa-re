@@ -1,5 +1,6 @@
 """Unit tests of lobby.py: the reference file and the lobby's prediction (issue #779). The engine's copy of the
 prediction is pinned to lobby_vectors.py's values by tests/sim/SimSpeedPredictTests.cpp."""
+
 import itertools
 import os
 import tempfile
@@ -80,8 +81,9 @@ class Prediction(unittest.TestCase):
         for ref in self.refs:
             beats = [lobby.predict_beats(ref, c) for c in self.curves]
             speeds = [m.advertised_speeds(b) for b in beats]
-            one = m.throughput([max(b) for b in zip(*beats)], 0, follow_speed=True,
-                               speeds=[min(s) for s in zip(*speeds)])
+            one = m.throughput(
+                [max(b) for b in zip(*beats)], 0, follow_speed=True, speeds=[min(s) for s in zip(*speeds)]
+            )
             self.assertAlmostEqual(one, m.game_throughput(beats, 0), delta=0.001)
 
     def test_game_is_its_slowest_player(self):
@@ -121,8 +123,17 @@ class Prediction(unittest.TestCase):
 
     def test_slowed_games_take_the_middle_of_two(self):
         def outcome(below, slow):
-            return {"speed": 0, "lowest": -1, "below": below, "slow": slow, "minutes": 10.0, "throughput": 1.0,
-                    "p99": 50.0, "weight": 1.0}
+            return {
+                "speed": 0,
+                "lowest": -1,
+                "below": below,
+                "slow": slow,
+                "minutes": 10.0,
+                "throughput": 1.0,
+                "p99": 50.0,
+                "weight": 1.0,
+            }
+
         out = lobby.aggregate([outcome(0.2, 2.0), outcome(0.4, 6.0), outcome(0.0, -1.0)], False)
         self.assertAlmostEqual(out["below"], 0.3)
         self.assertAlmostEqual(out["slow_at"], 0.4)
@@ -138,8 +149,9 @@ class Calibration(unittest.TestCase):
     def test_every_prediction_is_in_one_bin(self):
         rows = [{"share": k / 10} for k in range(11)]
         bins = lobby.calibration_bins(rows)
-        self.assertEqual([[round(10 * r["share"]) for r in b] for b in bins],
-                         [[0, 1], [2, 3], [4, 5], [6, 7], [8, 9, 10]])
+        self.assertEqual(
+            [[round(10 * r["share"]) for r in b] for b in bins], [[0, 1], [2, 3], [4, 5], [6, 7], [8, 9, 10]]
+        )
 
     def test_a_share_with_rounding_stays_in_its_bin(self):
         self.assertEqual(len(lobby.calibration_bins([{"share": 0.6 - 1e-16}, {"share": 0.1 + 0.5}])[3]), 2)
@@ -153,17 +165,24 @@ class Making(unittest.TestCase):
 
     def test_the_armies_are_the_replay_headers(self):
         # the vault counts two players and names no AI mod; the header has four armies, two of them AI
-        series = m.Series({"id": 1, "players": 2, "m28": None,
-                           "game": {"armies": 4, "ai_armies": 2, "map_size": [512.0, 512.0]},
-                           "load": [[0, 1, 1, 10, 20, 1000.0]], "gc": [[1000000, 4.0, 1.0, 0.0]],
-                           "dispatch": [[1, 1, 3000.0, 0, 0], [2, 2, 9000.0, 1, 0]]})
+        series = m.Series(
+            {
+                "id": 1,
+                "players": 2,
+                "m28": None,
+                "game": {"armies": 4, "ai_armies": 2, "map_size": [512.0, 512.0]},
+                "load": [[0, 1, 1, 10, 20, 1000.0]],
+                "gc": [[1000000, 4.0, 1.0, 0.0]],
+                "dispatch": [[1, 1, 3000.0, 0, 0], [2, 2, 9000.0, 1, 0]],
+            }
+        )
         ref = lobby.reference_of(series, self.CurvePc())
         self.assertEqual((ref.players, ref.ai, ref.map_size, ref.collected), (4, True, 512.0, [0, 1]))
         self.assertEqual(ref.ratio, [1.5, 2.0])
 
     class CurvePc:
         @staticmethod
-        def dispatch(units):
+        def dispatch(_units):
             return 2.0
 
     def test_the_sample_is_fixed_and_looks_at_no_game(self):

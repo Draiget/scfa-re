@@ -54,8 +54,9 @@ def game_speed(requested, client_speeds):
 
 
 # -------------------------------------------------------------------------------------------- throughput (4.4)
-def throughput(dispatch_ms, speed, lag_ms=500.0, queue_cap=10, follow_speed=False, frame_ms=0.0, deliver_ms=0.0,
-               speeds=None):
+def throughput(
+    dispatch_ms, speed, lag_ms=500.0, queue_cap=10, follow_speed=False, frame_ms=0.0, deliver_ms=0.0, speeds=None
+):
     """Game time per real time (a beat is 100 ms of game time at any speed) for one client whose beats take
     dispatch_ms, from the pacing rules of 4.4 run beat by beat:
 
@@ -68,9 +69,9 @@ def throughput(dispatch_ms, speed, lag_ms=500.0, queue_cap=10, follow_speed=Fals
 
     speed is the requested speed. With follow_speed, T follows the speed the client advertises from the last 24
     beats it had finished when it issued the previous beat (4.2, 4.3), as the only client of the game; otherwise it
-    stays at speed. speeds, with follow_speed, is the speed the game knows after each beat instead: for a game of several
-    clients the lowest any of them advertises, dispatch_ms then being the slowest client's time on each beat. With
-    frame_ms the display takes beats only at frame starts, every frame_ms; otherwise frames are
+    stays at speed. speeds, with follow_speed, is the speed the game knows after each beat instead: for a game of
+    several clients the lowest any of them advertises, dispatch_ms then being the slowest client's time on each beat.
+    With frame_ms the display takes beats only at frame starts, every frame_ms; otherwise frames are
     instantaneous. With deliver_ms a beat's commands reach the sim that long after the issue thread sent them (the
     slowest client's, through the network and the frame loop); otherwise every other client's commands are taken as
     already there. While lag_ms covers it the delay is hidden; at lag 0 every beat waits for it."""

@@ -27,7 +27,7 @@ import simspeed as m
 from probe import PcCurve, build_curve, merge_curves, read_run
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "replay-parity"))
-import replayfile  # noqa: E402
+import replayfile
 
 FIRST_DIGIT = 36  # '$': the ratio's two characters per beat, base 90
 DIGITS = 90
@@ -157,6 +157,7 @@ def pick(refs, players, ai, map_size, count=10):
     def distance(r):
         size = abs(math.log2(map_size / r.map_size)) if map_size > 0 and r.map_size > 0 else 1.0
         return size + 0.25 * abs(players - r.players) + (1.0 if ai != r.ai else 0.0)
+
     ranked = sorted((distance(r), i) for i, r in enumerate(refs))
     if not ranked or count <= 0:
         return []
@@ -198,11 +199,15 @@ def evaluate(dispatch, speeds, requested, lag):
             slow = (t + 1 - run) / 600.0
     speed = sorted(capped)[(len(capped) - 1) // 2] if capped else requested
     lowest = lowest_held(capped) if capped else requested
-    return {"speed": speed,
-            "throughput": m.throughput(dispatch, requested, lag_ms=lag, follow_speed=True, speeds=speeds),
-            "p99": m.quantile(dispatch, 0.99), "slow": slow, "lowest": lowest,
-            "below": sum(1 for s in capped if s < 0) / len(capped) if capped else 0.0,
-            "minutes": len(capped) / 600.0}
+    return {
+        "speed": speed,
+        "throughput": m.throughput(dispatch, requested, lag_ms=lag, follow_speed=True, speeds=speeds),
+        "p99": m.quantile(dispatch, 0.99),
+        "slow": slow,
+        "lowest": lowest,
+        "below": sum(1 for s in capped if s < 0) / len(capped) if capped else 0.0,
+        "minutes": len(capped) / 600.0,
+    }
 
 
 def aggregate(outcomes, beyond):
@@ -218,19 +223,21 @@ def aggregate(outcomes, beyond):
 
     def median(of, value):
         return m.weighted_quantile(pairs(of, value), 0.5)
+
     minutes = pairs(slowed, lambda o: o["slow"])
-    return {"speed": lowest_carrying(pairs(outcomes, lambda o: o["speed"]), 0.5 * weight),  # the lower median
-            # half a game of the pick's weight: with whole weights the lowest of any game
-            "lowest": lowest_carrying(pairs(outcomes, lambda o: o["lowest"]), 0.5),
-            "below": median(slowed, lambda o: o["below"]) if slowed else 0.0,
-            "slow_at": median(slowed, lambda o: o["slow"] / o["minutes"] if o["minutes"] > 0 else 0.0)
-            if slowed else -1.0,
-            "throughput": median(outcomes, lambda o: o["throughput"]),
-            "p99": median(outcomes, lambda o: o["p99"]),
-            "share": sum(o["weight"] for o in slowed) / weight,
-            "from": m.weighted_quantile(minutes, 0.1) if minutes else -1.0,
-            "to": m.weighted_quantile(minutes, 0.9) if minutes else -1.0,
-            "beyond": beyond}
+    return {
+        "speed": lowest_carrying(pairs(outcomes, lambda o: o["speed"]), 0.5 * weight),  # the lower median
+        # half a game of the pick's weight: with whole weights the lowest of any game
+        "lowest": lowest_carrying(pairs(outcomes, lambda o: o["lowest"]), 0.5),
+        "below": median(slowed, lambda o: o["below"]) if slowed else 0.0,
+        "slow_at": median(slowed, lambda o: o["slow"] / o["minutes"] if o["minutes"] > 0 else 0.0) if slowed else -1.0,
+        "throughput": median(outcomes, lambda o: o["throughput"]),
+        "p99": median(outcomes, lambda o: o["p99"]),
+        "share": sum(o["weight"] for o in slowed) / weight,
+        "from": m.weighted_quantile(minutes, 0.1) if minutes else -1.0,
+        "to": m.weighted_quantile(minutes, 0.9) if minutes else -1.0,
+        "beyond": beyond,
+    }
 
 
 def predict(refs, curves, players, ai, map_size, requested=0, lag=500.0, count=10):
@@ -255,8 +262,12 @@ def predict(refs, curves, players, ai, map_size, requested=0, lag=500.0, count=1
             # Every beat waits for the player slowest at it, but the game is paced by the lowest speed any player
             # advertises from their own beats: the median of the slowest beats would be a player nobody is.
             game.append(dict(evaluate(slowest, lowest, requested, lag), weight=weight))
-    return {"players": [aggregate(per[k], beyond[k]) for k in range(len(curves))],
-            "game": aggregate(game, any(beyond)), "references": min(count, len(refs)), "games": len(picked)}
+    return {
+        "players": [aggregate(per[k], beyond[k]) for k in range(len(curves))],
+        "game": aggregate(game, any(beyond)),
+        "references": min(count, len(refs)),
+        "games": len(picked),
+    }
 
 
 # ------------------------------------------------------------------------------------------------------- mkref
@@ -328,8 +339,9 @@ def reference_of(series, pc):
     size = (game.get("map_size") or [0.0])[0]
     # The armies the lobby counts, from the replay's header: series.players is the vault's count, without AI armies, and
     # series.m28 knows one AI mod of many.
-    return Reference(series.id, game["armies"], game["ai_armies"] > 0, size, game.get("unit_cap") or 0,
-                     ratio, collected, units, heap)
+    return Reference(
+        series.id, game["armies"], game["ai_armies"] > 0, size, game.get("unit_cap") or 0, ratio, collected, units, heap
+    )
 
 
 def add_armies(series, replays):
@@ -407,7 +419,8 @@ def calibration_bins(rows, count=5):
     for r in rows:
         # SLACK: a share of 3 in 5 must not fall below 0.6 for its rounding
         bins[max(0, min(count - 1, int(r["share"] * count + SLACK)))].append(r)
-    assert sum(len(b) for b in bins) == len(rows), "every prediction is counted once"
+    if sum(len(b) for b in bins) != len(rows):
+        raise ValueError("a prediction is in no bin, or in two")
     return bins
 
 
@@ -446,8 +459,10 @@ def validate(args):
               "| predicted share | games | slowed down |", "|---|---|---|"]
     for k, rs in enumerate(calibration_bins(rows)):
         if rs:
-            lines.append("| %d-%d %% | %d | %.0f %% |" % (20 * k, 20 * k + 20, len(rs),
-                                                         100 * sum(r["slow"] for r in rs) / len(rs)))
+            lines.append(
+                "| %d-%d %% | %d | %.0f %% |"
+                % (20 * k, 20 * k + 20, len(rs), 100 * sum(r["slow"] for r in rs) / len(rs))
+            )
     text = "\n".join(lines)
     print(text)
     if args.out:

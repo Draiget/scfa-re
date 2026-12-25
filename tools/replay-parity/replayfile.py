@@ -116,9 +116,9 @@ def replay_header(data):
     names = []
     for _ in range(sources):
         end = cstring(pos)
-        names.append(data[pos:end - 1].decode("latin1"))
-        pos = end + 4                            # name, timeouts
-    count = data[pos + 1]                        # after the cheats flag
+        names.append(data[pos : end - 1].decode("latin1"))
+        pos = end + 4  # name, timeouts
+    count = data[pos + 1]  # after the cheats flag
     pos += 2
     armies = []
     for _ in range(count):
@@ -127,8 +127,8 @@ def replay_header(data):
         except (ValueError, IndexError, struct.error):
             armies.append(None)
         pos += 4 + struct.unpack_from("<i", data, pos)[0]
-        pos = data.index(0xFF, pos) + 1          # unit sources, 0xFF-terminated
-    return names, armies, pos + 4                # random seed
+        pos = data.index(0xFF, pos) + 1  # unit sources, 0xFF-terminated
+    return names, armies, pos + 4  # random seed
 
 
 def replay_stream(data):
@@ -207,9 +207,14 @@ def replay_body_info(data):
     mod_list = [{"name": str(v.get("name")), "uid": str(v.get("uid")), "version": v.get("version")}
                 for v in mods.values() if isinstance(v, dict)]
     scenario = scenario_table(data, pos + 8 + size)
-    return {"version": version, "scmap": scmap, "map": folder.group(1).lower() if folder else None,
-            "mods": mod_list, "matchmaker": started_by_matchmaker(data, pos + 8 + size),
-            "game": dict(game_options(scenario), **army_counts(data))}
+    return {
+        "version": version,
+        "scmap": scmap,
+        "map": folder.group(1).lower() if folder else None,
+        "mods": mod_list,
+        "matchmaker": started_by_matchmaker(data, pos + 8 + size),
+        "game": dict(game_options(scenario), **army_counts(data)),
+    }
 
 
 def scenario_table(data, pos):

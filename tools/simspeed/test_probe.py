@@ -105,8 +105,9 @@ class Halves(unittest.TestCase):
             self.assertAlmostEqual(probe.halves([a] * 40 + [b * 0.993] * 40, 0.993), 0.2)
 
     def test_the_trend_is_the_same_in_the_game(self):
-        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "headless",
-                            "SimProbeMeasure.cpp")
+        path = os.path.join(
+            os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "headless", "SimProbeMeasure.cpp"
+        )
         with open(path) as f:
             text = f.read()
         numbers = text.split("kHalvesTrend[] = {", 1)[1].split("}", 1)[0]
@@ -115,6 +116,7 @@ class Halves(unittest.TestCase):
     def test_the_trend_of_runs(self):
         def curve(ratio):
             return {"steps": [{"regular_ms": [4.0] * 10 + [4.0 * ratio] * 10}]}
+
         self.assertAlmostEqual(probe.halves_trend([curve(1.1), curve(1.2), curve(1.9)])[0], 1.2)
 
 
