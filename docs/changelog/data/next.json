@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "a4cef00d325a4f69cc9ff6c766e9cdb488da0bbb",
+  "commit": "d199823a792fdefc594fff51a06e87b5248d7736",
   "areas": [
     {
       "name": "Speed",
@@ -696,6 +696,13 @@
           ],
           "pulls": [
             1093
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "With the original look, the Options window costs the graphics card less while the chat is open.",
+          "commits": [
+            "c0605dd71"
           ]
         }
       ]
@@ -2448,6 +2455,36 @@
           "pulls": [
             1074
           ]
+        },
+        {
+          "type": "new",
+          "text": "Joining a co-op game and going back to the usual game no longer restarts the program or asks you to sign in again.",
+          "commits": [
+            "c35e3c0cd"
+          ],
+          "pulls": [
+            1144
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Searching for a ranked match right after a co-op game works: the game goes back to FAF's usual files first. Before, the match ended as soon as it was found, for the other players too.",
+          "commits": [
+            "e19c18fbe"
+          ],
+          "pulls": [
+            1148
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Co-op missions can be played over LAN: tick \"Co-op mission\" when you host or connect by address. The game changes to the right files by itself, also back for a normal game.",
+          "commits": [
+            "d199823a7"
+          ],
+          "pulls": [
+            1149
+          ]
         }
       ]
     },
@@ -3135,6 +3172,41 @@
           "pulls": [
             1109
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "If one frame fails to draw, the game goes on with the next one instead of showing a frozen picture.",
+          "commits": [
+            "85f57286d"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Snow now covers crater marks together with the ground, and stones on snow lost their bright blue shadows.",
+          "commits": [
+            "32948aca1"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "With HDR on, beams, shields and bloom no longer burn sand and snow to white in a fight.",
+          "commits": [
+            "84b692b95"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Rain now leaves soft puddles and a wet sheen along the ground's own ripples instead of a white pattern.",
+          "commits": [
+            "766cba70e"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Rain no longer draws hard white shapes that jump about on lakes and seas.",
+          "commits": [
+            "381a68569"
+          ]
         }
       ]
     },
@@ -3574,7 +3646,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**61 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 53 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**62 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 54 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {
@@ -3925,6 +3997,16 @@
           ],
           "pulls": [
             1089
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In borderless full screen the game covers the whole display again after another program changed its resolution.",
+          "commits": [
+            "0df474cca"
+          ],
+          "pulls": [
+            1145
           ]
         }
       ]

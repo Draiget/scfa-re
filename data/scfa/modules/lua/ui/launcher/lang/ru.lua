@@ -259,6 +259,7 @@ Strings = {
     ['Joining the game on %s once the FAF lobby answers.'] = 'Вход в игру на %s, как только ответит лобби FAF.',
     ['Creating your game on %s once the FAF lobby answers.'] =
         'Создание вашей игры на %s, как только ответит лобби FAF.',
+    ['Searching for a match once the FAF lobby answers.'] = 'Поиск игры начнётся, как только ответит лобби FAF.',
     ['Connecting to the FAF lobby. Create game unlocks once it answers.'] =
         'Подключение к лобби FAF. Создать игру можно будет, когда оно ответит.',
     ['%s on %s, hosted by %s'] = '%s на карте %s, хост %s',
@@ -400,6 +401,7 @@ Strings = {
     ["Can't switch to %s: %s"] = 'Не удалось переключиться на %s: %s',
     ['Gave up waiting for the FAF lobby to join the game.'] = 'Лобби FAF так и не подключило к игре.',
     ['Gave up waiting for the FAF lobby to create the game.'] = 'Лобби FAF так и не создало игру.',
+    ['Gave up waiting for the FAF lobby to search for a match.'] = 'Лобби FAF так и не начало поиск игры.',
     ['Could not play the replay on its own game files: %s'] =
         'Не удалось воспроизвести запись на её игровых файлах: %s',
     ['Could not create the game on %s: %s'] = 'Не удалось создать игру на %s: %s',
@@ -672,6 +674,7 @@ Strings = {
     ['Type the name you want to play under first (at the top right).'] =
         'Сначала введите имя, под которым будете играть (вверху справа).',
     ['Host a LAN game'] = 'Создать игру по LAN',
+    ['Co-op mission'] = 'Кооперативная миссия',
     ['A name others see in their list'] = 'Название, которое увидят другие',
     ['Game name'] = 'Название игры',
     ['Port'] = 'Порт',
@@ -1209,6 +1212,9 @@ Strings = {
     ['Pick a faction at least.'] = 'Выберите хотя бы одну фракцию.',
     ['FAF kept your factions as they were: %s.'] = 'FAF оставил ваши фракции прежними: %s.',
     ["The search didn't change: %s."] = 'Поиск не изменился: %s.',
+    ['The search was stopped: %s'] = 'Поиск остановлен: %s',
+    ["The game started again on FAF's usual files, which matches play on, and that ended your party. Get together again, then search."] =
+        'Игра перезапущена на обычных файлах FAF, на которых идут игры подбора, и группа распалась. Соберитесь снова и начните поиск.',
     ['The invite stands: %s.'] = 'Приглашение остаётся в силе: %s.',
     ['Invite a friend'] = 'Пригласить друга',
     ['Not invited: %s.'] = 'Не приглашён: %s.',

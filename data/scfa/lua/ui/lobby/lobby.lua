@@ -1580,6 +1580,17 @@ do
     if type(setup) == 'function' then
         InitLobbyComm = function(...)
             setup(unpack(arg))
+            -- What a LAN game says about itself on the network names co-op's files, so that the launcher of a player
+            -- who joins goes to them first (lanpage.lua).
+            local config = lobbyComm and lobbyComm.GameConfigRequested
+            local mod = rawget(_G, 'FafOnline_Status') and FafOnline_Status().loadedMod
+            if config and mod == 'coop' then
+                lobbyComm.GameConfigRequested = function(self)
+                    local said = config(self)
+                    said.ScfaMod = mod
+                    return said
+                end
+            end
             local test = lobbyComm and ConnectionTest()
             if test then
                 local ok, problem = pcall(test.Attach, lobbyComm)

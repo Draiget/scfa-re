@@ -2752,7 +2752,8 @@ namespace
   /**
    * ok, why = FafOnline_SwitchTo(mod): mounts the game files of that featured mod in place of the ones this game runs
    * on, with no new start (DISK_SwitchGameData). The caller then builds the menus' Lua anew. Refused, with nothing
-   * changed, while a game or a map loads or runs, a search for a match runs, or an update of the files waits.
+   * changed, while a game or a map loads or runs, a search for a match runs (but not to FAF's usual files, which
+   * every match plays on), or an update of the files waits.
    */
   int SwitchToBody(
     lua_State* const L
@@ -2773,7 +2774,7 @@ namespace
       PushResult(L, std::unexpected(std::string("a match is starting or running")));
       return 2;
     }
-    if (s.matchmaking == "searching" || s.matchmaking == "found") {
+    if (mod != "faf" && (s.matchmaking == "searching" || s.matchmaking == "found")) {
       PushResult(L, std::unexpected(std::string("a search for a match is running")));
       return 2;
     }

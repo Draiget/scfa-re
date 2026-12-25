@@ -1031,6 +1031,8 @@ set(SCFA_ENGINE_SOURCES
   moho/render/FxaaRenderer.cpp
   moho/render/PostRenderer.cpp
   moho/render/HdrRenderer.cpp
+  moho/render/EffectCover.cpp
+  moho/render/EffectCoverPatch.cpp
   moho/render/SmaaRenderer.cpp
   moho/render/SkySim.cpp
   moho/render/EnvPrefilter.cpp
