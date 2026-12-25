@@ -93,6 +93,7 @@ namespace moho
     scfa::gal::Device* mDevice = nullptr;
     bool mSupported = false;
     std::shared_ptr<scfa::gal::GpuProgram> mCompute;
+    std::shared_ptr<scfa::gal::GpuProgram> mTilesCompute; // ren_TaaTiles: the same for a world drawn at full size
     std::shared_ptr<scfa::gal::GpuProgram> mComposite;
     // The history holds 16 bits a channel (ren_TaaPack).
     bool mPacked = false;

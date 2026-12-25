@@ -239,6 +239,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ren_Taa` | Direct3D 12 and Vulkan: temporal anti-aliasing of the first world view<br><sub>Default: 0 · At start: `/con`, and Options > Video > Temporal anti-aliasing (off until the player turns it on) · Applies: live</sub> |
 | `ren_TaaPack` | With `ren_Taa`: 1 the last frames are kept at 16 bits a channel in two words a pixel, half the graphics memory (66 MB less a buffer at 3840x2160) and half of what the resolve reads and writes a pixel<br><sub>Default: 1 · At start: `/con` · Applies: live (the history starts over)</sub> |
 | `ren_TaaReject` | With `ren_Taa`: drops the history where it shows a point at a distance from the camera that none of the pixel's 3x3 neighbourhood has this frame (more than 3 % outside their range, fading out by 6 %), so a moving unit ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
+| `ren_TaaTiles` | With `ren_Taa`: 1 each group of 8x8 pixels reads the 10x10 pixels of the frame and the depth round it once, into group memory, about 1.6 a pixel<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 
 ## Interface drawing
 

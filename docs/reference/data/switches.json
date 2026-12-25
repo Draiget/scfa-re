@@ -3858,6 +3858,19 @@
   },
   {
    "names": [
+    "ren_TaaTiles"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_Taa`: 1 each group of 8x8 pixels reads the 10x10 pixels of the frame and the depth round it once, into group memory, about 1.6 a pixel; 0 every pixel reads its own nine neighbours. The picture is the same; the saving is small, about 0.1 ms on a TITAN RTX at 4K. While the world is drawn smaller than the view (`ren_RenderScale`) the pixels read their own",
+   "group": "Sharpness and frame rate"
+  },
+  {
+   "names": [
     "ren_OutputDirect"
    ],
    "kind": "console variable",
