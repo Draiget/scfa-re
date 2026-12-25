@@ -7312,8 +7312,8 @@
    "section": "Switches",
    "default": "0",
    "startup": "`/con`",
-   "applies": "each frame; a model's levels are made at its first draw with the switch on",
-   "text": "Models are drawn with fewer triangles where they are small on screen: for each model file up to four coarser triangle lists are made from its own vertices at its first draw with the switch on (meshoptimizer, keeping both texture coordinate sets, normals, hard edges, texture seams and the vertices where two bones meet; same vertex buffer, no new file), and a model draws the coarsest list whose error stays under `ren_MeshAutoLodPixels` on screen, in the main view and in the shadow maps. The blueprint's own LOD files are chosen as before, each with levels of its own. Render only. Off by default: in the 8,000-unit test it cut triangles drawn by up to 90 % without a shorter frame, see [VIRTUAL_GEOMETRY.md](../measurements/VIRTUAL_GEOMETRY.md)",
+   "applies": "each frame; a model's levels are asked for at its first draw with the switch on",
+   "text": "Models are drawn with fewer triangles where they are small on screen: for each model file up to six coarser triangle lists are made from its own vertices, on another thread from its first draw with the switch on; until they are there it draws all its triangles (meshoptimizer, keeping both texture coordinate sets, normals, hard edges, texture seams and the vertices where two bones meet; same vertex buffer, no new file), and a model draws the coarsest list whose error stays under `ren_MeshAutoLodPixels` on screen, in the main view and in the shadow maps. The blueprint's own LOD files are chosen as before, each with levels of its own. Render only. Off by default: in the 8,000-unit test it cut triangles drawn by up to 90 % without a shorter frame, see [VIRTUAL_GEOMETRY.md](../measurements/VIRTUAL_GEOMETRY.md)",
    "group": "Renderer and graphics card"
   },
   {
@@ -7326,8 +7326,34 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "each frame",
-   "text": "With `ren_MeshAutoLod`: the largest error on screen, in pixels of the view's width, a coarser triangle list may have; larger draws fewer triangles and shows more",
+   "text": "With `ren_MeshAutoLod` or, for wrecks, `ren_WreckLod`: the largest error on screen, in pixels of the view's width, a coarser triangle list may have; larger draws fewer triangles and shows more",
    "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_WreckLod"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "each frame",
+   "text": "A wreck stays drawn when the camera zooms out, until it is fewer than `ren_WreckLodPixels` pixels across, and with fewer triangles the smaller it is (the coarser lists of `ren_MeshAutoLod`, for wrecks only). A wreck is a model with the `Wreckage` shader or a blueprint name that ends in `_wreck`, as FAF gives the wreck of a unit, or one of the maps' `/env/wreckage/` props. 0: wrecks disappear past their blueprint's last `LODCutoff`, all at one line across the view, as in the original game. In the main view, its shadow maps, the topographic view and the minimap (FAF draws no models in those two, `cam_DefaultMiniLOD`); the scene that ray-traced effects see leaves out wrecks past the blueprint's distance that are under 16 pixels across. Render only",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
+    "ren_WreckLodPixels"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "each frame",
+   "text": "With `ren_WreckLod`: how many pixels across a wreck past its blueprint's distance must be to be drawn; larger leaves out more small wrecks",
+   "group": "Terrain and props"
   },
   {
    "names": [
