@@ -55,6 +55,9 @@
 #include "scfa/core/reflection/StaticInitPhase.h"
 #include "moho/console/CConCommand.h"
 #include "platform/Window.h"
+#if SCFA_PLATFORM_POSIX
+#include "platform/posix/SystemPosix.h"
+#endif
 #include "platform/sdl/TestInput.h"
 
 #ifdef _MSC_VER
@@ -873,6 +876,9 @@ void moho::WIN_AppExecute(
   }
 
   THREAD_SetAffinity(true);
+#if SCFA_PLATFORM_POSIX
+  (void)platform::posix::SetThreadWork(platform::posix::ThreadWork::Frame);
+#endif
   ::InitCommonControls();
   ::CoInitialize(nullptr);
   PLAT_Init();
