@@ -90,7 +90,7 @@ CMauiControl:Transition( table spec )
 
 *Interface · since next release · [source](../../../src/moho/ui/UiTransitionLua.cpp)*
 
-Fades, slides or scales the control and its children as drawn, in the engine: { alpha, x, y, scale (each a target, or { from, to }), seconds = 0.2, delay = 0, ease = 'out' ('linear', 'in', 'inout', 'back'), notify = false (calls OnTransitionDone(self, leaving) at the end) }. Layout and hit test stay.
+Fades, slides or scales the control and its children as drawn, in the engine: { alpha, x, y, scale, scalex, scaley (one side alone; each a target, or { from, to }), seconds = 0.2, delay = 0, ease = 'out' ('linear', 'in', 'inout', 'back'), notify = false (calls OnTransitionDone(self, leaving) at the end) }. Layout and hit test stay.
 
 Only the drawing changes: the control's layout and what the mouse hits stay where they are, so nothing has to be laid out again while it runs.
 

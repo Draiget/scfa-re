@@ -1,5 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#include "moho/render/UiBackdrop.h"
 #include "moho/ui/CUIManager.h"
 #include "scfa/core/profiling/Profiler.h"
 
@@ -498,6 +499,7 @@ void moho::CUIManager::UpdateFrameRate(
     {
       const scfa::gal::CpuProfileScope profileTransitions("UiTransitions");
       UI_AdvanceTransitions(deltaSeconds);
+      UI_MoveBackdropAreas();
     }
     {
       const scfa::gal::CpuProfileScope profileFallbacks("UiShapeFallbacks");

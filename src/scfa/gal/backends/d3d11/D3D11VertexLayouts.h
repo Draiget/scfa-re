@@ -13,7 +13,7 @@ namespace scfa::gal::d3d11
 {
   /**
    * Number of gal vertex formats: the shipped `VertexFormatD3D10.cpp` accepts 0..23, and the engine adds 24
-   * (`kPackedWideUvHardwareVertexFormat`) and 25 (`kFourParticlesVertexFormat`).
+   * (`kPackedWideUvHardwareVertexFormat`) and 25 (`kParticleVerticesFormat`).
    */
   inline constexpr std::uint32_t kVertexFormatCount = 26U;
 

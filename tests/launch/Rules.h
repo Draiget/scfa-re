@@ -14,14 +14,20 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <future>
 #include <map>
+#include <random>
 #include <regex>
 #include <set>
 #include <sstream>
 #include <string>
+#include <thread>
+#include <type_traits>
+#include <utility>
 #include <vector>
 
 /**
@@ -53,6 +59,39 @@ namespace rules
   using Rule = std::function<Breaches(const Texts&)>;
 
   inline const std::filesystem::path kSource = SCFA_SOURCE_DIR;
+
+  /**
+   * A folder for the files of a program that a test starts, outside the checkout. It belongs to this process alone, as
+   * the tests of two checkouts may run at the same moment, and goes when the process ends.
+   */
+  inline std::filesystem::path WorkFolder(
+    const std::string& name
+  )
+  {
+    struct Folder
+    {
+      std::filesystem::path path;
+
+      Folder()
+      {
+        std::random_device random;
+        do {
+          path = std::filesystem::path(testing::TempDir()) / ("scfa-launch-tests-" + std::to_string(random()));
+        } while (!std::filesystem::create_directory(path));
+      }
+
+      ~Folder()
+      {
+        std::error_code ignored;
+        std::filesystem::remove_all(path, ignored);
+      }
+
+      Folder(const Folder&) = delete;
+      Folder& operator=(const Folder&) = delete;
+    };
+    static const Folder folder;
+    return folder.path / name;
+  }
 
   /** Adds the files of `part`, a file or a folder, whose path from the root matches `which`. */
   inline void Read(
@@ -324,25 +363,46 @@ namespace rules
     return {all};
   }
 
+  /**
+   * What `look` finds in one file, kept for the next rule or planted defect that asks for the same text.
+   *
+   * A defect is planted in one file, and all others stay the same: only that one is looked at again.
+   *
+   * @param look `(file, text) -> facts`. What it finds may hang on nothing else, or an old answer would stand for a new
+   *   question. The compiler refuses one that captures something; that it reads no other file is for its author to see.
+   */
+  template <class Look>
+  const auto& OfFile(
+    const std::string& file,
+    const std::string& text,
+    const Look look
+  )
+  {
+    static_assert(std::is_empty_v<Look>, "what is found in a file is kept by its path and text alone");
+    // One for each `look`, whose type is its own.
+    static std::map<std::pair<std::string, std::string>, decltype(look(file, text))> kept;
+    const std::pair key(file, text);
+    const auto found = kept.find(key);
+    return found != kept.end() ? found->second : kept.emplace(key, look(file, text)).first->second;
+  }
+
   /** The commands of the CMake files and of ScfaCompile.sh whose path matches `which`. */
   inline Commands CommandsOf(
     const Texts& texts,
     const std::string& which
   )
   {
-    static std::map<std::string, Commands> read; // by path and text: the files stay the same in nearly every test
     const std::regex files(which);
     Commands all;
     for (const auto& [file, text] : texts) {
       if (!std::regex_match(file, files)) {
         continue;
       }
-      const auto [found, isNew] = read.try_emplace(file + '\n' + text);
-      if (isNew) {
-        const bool cmake = file.ends_with(".cmake") || file.ends_with("CMakeLists.txt");
-        found->second = cmake ? ReadCMake(file, text) : ReadShell(file, text);
-      }
-      all.insert(all.end(), found->second.begin(), found->second.end());
+      const Commands& commands = OfFile(file, text, [](const std::string& path, const std::string& content) {
+        const bool cmake = path.ends_with(".cmake") || path.ends_with("CMakeLists.txt");
+        return cmake ? ReadCMake(path, content) : ReadShell(path, content);
+      });
+      all.insert(all.end(), commands.begin(), commands.end());
     }
     return all;
   }
@@ -787,6 +847,31 @@ namespace rules
   }
 
   // ---- Scripts that only read and print ----
+
+  /** What `ask` says of each of `items`, in their order. As many run at once as the machine has threads. */
+  template <class Item, class Ask>
+  auto AskedAtOnce(
+    const std::vector<Item>& items,
+    const Ask& ask
+  )
+  {
+    const std::size_t threads = std::max(1U, std::thread::hardware_concurrency());
+    std::vector<decltype(ask(items.front()))> answers;
+    std::deque<std::future<decltype(ask(items.front()))>> running;
+    for (const Item& item : items) {
+      if (running.size() >= threads) {
+        answers.push_back(running.front().get());
+        running.pop_front();
+      }
+      running.push_back(std::async(std::launch::async, [&ask, &item] {
+        return ask(item);
+      }));
+    }
+    for (; !running.empty(); running.pop_front()) {
+      answers.push_back(running.front().get());
+    }
+    return answers;
+  }
 
   /** What a program prints, its errors included. A failure is said at the end. */
   inline std::string Output(

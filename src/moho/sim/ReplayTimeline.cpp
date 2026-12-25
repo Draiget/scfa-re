@@ -658,7 +658,9 @@ namespace moho
       return;
 #endif
       wchar_t exePath[MAX_PATH] = {};
-      const std::filesystem::path init = CFG_GetArgPath("/init");
+      // The init file whose files are mounted now: the featured mod can have changed since the start.
+      const std::filesystem::path init =
+        CFG_GetArgPath("/init").empty() ? std::filesystem::path() : DISK_GetDataPathScriptFile();
       if (::GetModuleFileNameW(nullptr, exePath, MAX_PATH) == 0 || init.empty()) {
         scfa::Logf("Replay timeline: no keyframes prepared ahead: no /init to give the hidden process");
         return;

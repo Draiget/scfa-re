@@ -580,6 +580,16 @@ namespace scfa::remote
         out.push_back(entry.id);
       }
     }
+    /** `visit(id, slot)` for the world's blips (entity family 3, the index's last ids), as `ForEachRecord`. */
+    template <class Visit>
+    void ForEachBlip(
+      Visit&& visit
+    ) const
+    {
+      for (auto entry = LowerBound(0x30000000u); entry != mWorldIndex.end() && entry->id < 0x40000000u; ++entry) {
+        visit(entry->id, entry->slot);
+      }
+    }
     /** `visit(id, slot)` for every record, in ascending id order, without reading the records. */
     template <class Visit>
     void ForEachRecord(

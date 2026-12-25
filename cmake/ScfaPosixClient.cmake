@@ -46,6 +46,8 @@ set(_scfa_client_shared_backend_files
 list(APPEND _scfa_client_windows_only
   # The Direct3D 9 state manager's caches.
   "^scfa/gal/StateCache\\.cpp$"
+  # The loads through d3dx11_43.dll, which only Windows has.
+  "^scfa/gal/backends/common/D3dx11Texture\\.cpp$"
   # Built in scfa_client_imaging below, with DirectX-Headers' Win32 adapter.
   "^scfa/gal/backends/common/ImageCodecDirectXTex\\.cpp$")
 
@@ -176,9 +178,9 @@ target_include_directories(scfa_ui_art_tests PRIVATE "${PROJECT_SOURCE_DIR}/src"
 target_compile_options(scfa_ui_art_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
 target_link_libraries(scfa_ui_art_tests PRIVATE scfa_lunasvg zlib123 gtest_main)
 add_test(NAME ui_art COMMAND scfa_ui_art_tests)
-# The coarser triangle lists (moho/mesh/MeshAutoLod.h), from the one source they cover.
+# The coarser triangle lists (moho/mesh/MeshAutoLod.h), from the two sources they cover.
 add_executable(scfa_mesh_auto_lod_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/mesh/MeshAutoLodTests.cpp"
-  "${PROJECT_SOURCE_DIR}/src/moho/mesh/MeshAutoLod.cpp")
+  "${PROJECT_SOURCE_DIR}/src/moho/mesh/MeshAutoLod.cpp" "${PROJECT_SOURCE_DIR}/src/moho/mesh/MeshBatchKey.cpp")
 target_include_directories(scfa_mesh_auto_lod_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_options(scfa_mesh_auto_lod_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
 target_link_libraries(scfa_mesh_auto_lod_tests PRIVATE scfa_meshoptimizer gtest_main)
@@ -291,7 +293,7 @@ target_include_directories(scfa_block_compression_tests PRIVATE
 target_link_libraries(scfa_block_compression_tests PRIVATE gtest_main)
 add_test(NAME block_compression COMMAND scfa_block_compression_tests)
 
-# Movies (moho/movie/sfd): FFmpeg 7.1.3 from the dependencies/ffmpeg submodule Windows compiles.
+# Movies (moho/movie/sfd): FFmpeg from the dependencies/ffmpeg submodule Windows compiles.
 # Its faf/ CMake build holds clang-cl configurations only, so here FFmpeg's own configure and make
 # build the same components (FAF_CONFIGURE_OPTIONS in dependencies/ffmpeg/faf/generate.sh) as static
 # libraries, with the pinned compiler, position-independent code for the executable, and no
@@ -440,6 +442,16 @@ target_link_libraries(scfa_vulkan_frame_failure_tests PRIVATE gtest_main)
 add_test(NAME vulkan_frame_failure COMMAND scfa_vulkan_frame_failure_tests)
 
 add_library(scfa_client_objs OBJECT ${_scfa_client_files})
+if(SCFA_PLATFORM_MACOS)
+  # Cmd+Q or a logout (issue #881). On its own, as Apple's BOOL is another type than that of the POSIX <Windows.h>.
+  add_library(scfa_mac_quit STATIC "${PROJECT_SOURCE_DIR}/src/platform/macos/Quit.cpp")
+  target_include_directories(scfa_mac_quit PRIVATE "${PROJECT_SOURCE_DIR}/src")
+  target_link_libraries(scfa_mac_quit PRIVATE scfa_codegen)
+  scfa_options_for(_scfa_options compile ours)
+  target_compile_options(scfa_mac_quit PRIVATE ${_scfa_options})
+  target_link_libraries(scfa_mac_quit PUBLIC "$<LINK_LIBRARY:FRAMEWORK,AppKit,CoreServices,Foundation>" objc)
+  target_link_libraries(scfa_client_objs PUBLIC scfa_mac_quit)
+endif()
 if(SCFA_DISK_IGNORES_CASE) # <windows.h> finds the stand-in Windows.h
   # scfa/gal/backends/common/ImageCodec.h spells <windows.h> for scfa_client_imaging, where DirectX-Headers'
   # adapter is that lowercase file; here it meets platform/posix/win32/Windows.h. A build on a disk of the other kind,
@@ -480,6 +492,14 @@ target_link_libraries(scfa_mouse_button_state_tests PRIVATE SDL3::Headers gtest_
 set_target_properties(scfa_mouse_button_state_tests PROPERTIES FOLDER "Tests/Shell")
 add_test(NAME mouse_button_state COMMAND scfa_mouse_button_state_tests)
 set_tests_properties(mouse_button_state PROPERTIES LABELS "Shell")
+
+# Which ways to close the game ask first (src/platform/shell/QuitRequest.h, issue #881): header-only, no window.
+add_executable(scfa_quit_request_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/QuitRequestTests.cpp")
+target_include_directories(scfa_quit_request_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_quit_request_tests PRIVATE gtest_main)
+set_target_properties(scfa_quit_request_tests PROPERTIES FOLDER "Tests/Shell")
+add_test(NAME quit_request COMMAND scfa_quit_request_tests)
+set_tests_properties(quit_request PROPERTIES LABELS "Shell")
 
 # What the Vulkan backend checks against a device's limits (VulkanLimits.h), as Windows runs it
 # (tests/vulkan): header-only, on the Vulkan headers alone.
@@ -582,6 +602,17 @@ set_target_properties(scfa_set_focus_raise_tests PROPERTIES FOLDER "Tests/Shell"
 add_test(NAME set_focus_raise COMMAND scfa_set_focus_raise_tests)
 set_tests_properties(set_focus_raise PROPERTIES LABELS "Shell")
 
+# Who quits on macOS, the player or the system (src/platform/macos/Quit.h, issue #881): Apple events inside the
+# process, no window and no application object.
+if(SCFA_PLATFORM_MACOS)
+  add_executable(scfa_mac_quit_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/MacQuitTests.cpp")
+  target_include_directories(scfa_mac_quit_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+  target_link_libraries(scfa_mac_quit_tests PRIVATE scfa_mac_quit gtest_main)
+  set_target_properties(scfa_mac_quit_tests PROPERTIES FOLDER "Tests/Shell")
+  add_test(NAME mac_quit COMMAND scfa_mac_quit_tests)
+  set_tests_properties(mac_quit PROPERTIES LABELS "Shell")
+endif()
+
 # A unit's command queue as the UI reads it while a game server releases commands (tests/sim, as Windows runs it):
 # the client's own objects, so CI's Linux job runs it. The headless sources and their replay entry stay out.
 add_executable(scfa_user_command_queue_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/UserCommandQueueTests.cpp")
@@ -591,7 +622,9 @@ target_link_libraries(scfa_user_command_queue_tests PRIVATE
 add_test(NAME user_command_queue COMMAND scfa_user_command_queue_tests)
 # Where a building may be placed over another unit (tests/sim, as Windows runs it): the client's own objects, so CI's
 # Linux job runs it.
-add_executable(scfa_build_placement_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/BuildPlacementTests.cpp")
+add_executable(scfa_build_placement_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/sim/BuildPlacementTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/BuildSnapTests.cpp")
 target_include_directories(scfa_build_placement_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_build_placement_tests PRIVATE
   scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
@@ -658,7 +691,7 @@ scfa_stage_fa_lua_archive(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
 include("${PROJECT_SOURCE_DIR}/cmake/ScfaUiTextures.cmake")
 scfa_stage_ui_archive(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
 if(SCFA_PLATFORM_MACOS OR SCFA_PLATFORM_ANDROID) # no build of DXC ships for either
-  # The shader compiler: DXC v1.9.2609 (cmake/ScfaDependencies.cmake, dxc-source) built with DXC's own
+  # The shader compiler: DXC (dxc-source) built with DXC's own
   # settings (cmake/caches/PredefinedParams.cmake: SPIR-V on, no LLVM targets), the dxcompiler library
   # alone. About four minutes on six cores.
   set(_scfa_dxc_prefix "${CMAKE_BINARY_DIR}/deps/dxc")
@@ -889,6 +922,14 @@ if(SCFA_PLATFORM_MACOS)
   set_tests_properties(mac_game_mode PROPERTIES LABELS "Shell")
 endif()
 
+# A player's quit arrives in the game (src/platform/sdl/WindowSdl.cpp, issue #881): SDL's dummy driver, no window.
+add_executable(scfa_quit_queue_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/QuitQueueTests.cpp")
+target_include_directories(scfa_quit_queue_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_quit_queue_tests PRIVATE
+  scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
+set_target_properties(scfa_quit_queue_tests PROPERTIES FOLDER "Tests/Shell")
+add_test(NAME quit_queue COMMAND scfa_quit_queue_tests)
+set_tests_properties(quit_queue PROPERTIES LABELS "Shell")
 if(SCFA_PLATFORM_MACOS) # MoltenVK comes with the client
   # The engine and SDL load the same Vulkan library, wherever the client is started (tests/vulkan). Only the start of
   # the window layer, the loader and what these two call, so that a workflow builds it in minutes. What they name of the
@@ -905,7 +946,7 @@ if(SCFA_PLATFORM_MACOS) # MoltenVK comes with the client
     "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/vulkan/include"
     "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
   target_compile_options(scfa_vulkan_library_tests PRIVATE -Wno-nonportable-include-path)
-  target_link_libraries(scfa_vulkan_library_tests PRIVATE scfa_sim_settings SDL3::SDL3-static gtest_main)
+  target_link_libraries(scfa_vulkan_library_tests PRIVATE scfa_sim_settings scfa_mac_quit SDL3::SDL3-static gtest_main)
   add_dependencies(scfa_vulkan_library_tests scfa_moltenvk)
   set_target_properties(scfa_vulkan_library_tests PROPERTIES FOLDER "Tests/Vulkan")
   add_test(NAME vulkan_library COMMAND scfa_vulkan_library_tests)

@@ -13,6 +13,9 @@
 //   nearly alone) and a gentle S-curve on contrast. The film grade (ren_Grade 2) instead takes colour from dull
 //   tones, scales all colour by ren_GradeColour, calms it near black and white and lifts dark tones a little.
 // Alpha holds the glow amount the bloom pass reads next, and the program doesn't write it.
+// `ren_OutputDirect` (the source after a `#define POST_DIRECT 1` line): the window's own picture isn't there yet, so
+// the copy's alpha is written too, and beside the view the copy holds nothing of this frame, so no read leaves the
+// view.
 
 namespace moho
 {
@@ -21,6 +24,9 @@ cbuffer PostConstants : register(b0)
 {
     float4 Size;   // 1 / width, 1 / height, width, height of the copy
     float4 Params; // sharpening 0..1 (negative: off), vibrance, contrast, film colour (0: not the film grade)
+#ifdef POST_DIRECT
+    float4 View; // the centres of the view's first and last pixel, 0..1 over the copy
+#endif
 };
 
 Texture2D<float4> Frame : register(t4);
@@ -28,6 +34,9 @@ SamplerState Linear : register(s0);
 
 float3 Tap(float2 uv)
 {
+#ifdef POST_DIRECT
+    uv = clamp(uv, View.xy, View.zw);
+#endif
     return Frame.SampleLevel(Linear, uv, 0).rgb;
 }
 
@@ -41,7 +50,8 @@ float4 PostPS(float4 position : SV_Position) : SV_Target
 {
     const float2 texel = Size.xy;
     const float2 uv = position.xy * texel;
-    float3 colour = Tap(uv);
+    const float4 picture = Frame.SampleLevel(Linear, uv, 0);
+    float3 colour = picture.rgb;
 
     if (Params.x >= 0.0) {
         const float3 n = Tap(uv + float2(0.0, -texel.y));
@@ -83,7 +93,11 @@ float4 PostPS(float4 position : SV_Position) : SV_Target
         colour = lerp(grey.xxx, colour, Params.w * (1.0 - nearEnds / 3.0));
         colour = saturate(colour + (1.0 - colour) * (0.015 * saturate(grey * 40.0)));
     }
+#ifdef POST_DIRECT
+    return float4(colour, picture.a);
+#else
     return float4(colour, 1.0);
+#endif
 }
 )hlsl";
 } // namespace moho

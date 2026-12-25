@@ -56,6 +56,7 @@ namespace moho
     int sim_FixRivers = -1;
     int sim_FixInstantAssist = -1;
     int sim_FixPerWeaponBusy = -1;
+    int sim_FixSiloLoadsWhilePaused = -1;
 
     /**
      * Added in our engine implementation (experimental flow-field pathing): the player's choice for the next game
@@ -138,6 +139,13 @@ namespace moho
       &sim_FixPerWeaponBusy
     );
 
+    TConVar<int> gTConVar_sim_FixSiloLoadsWhilePaused(
+      "sim_FixSiloLoadsWhilePaused",
+      "A paused missile launcher loads the missile that units assisting it have finished (-1 on in every game that "
+      "records its sim fixes, 0 off, 1 on). Every player of a game must use the same value.",
+      &sim_FixSiloLoadsWhilePaused
+    );
+
     struct SScfaSimFixInfo
     {
       const char* mName;       ///< console variable
@@ -170,6 +178,10 @@ namespace moho
       // On by the launch's lobby option, below, never by a game version.
       {"sim_FixInstantAssist", "InstantAssist", kFafGameVersionUnreleased, &sim_FixInstantAssist},
       {"sim_FixPerWeaponBusy", "PerWeaponBusy", kFafGameVersionUnreleased, &sim_FixPerWeaponBusy},
+      {"sim_FixSiloLoadsWhilePaused",
+       "SiloLoadsWhilePaused",
+       kFafGameVersionRecordedGames,
+       &sim_FixSiloLoadsWhilePaused},
     }};
 
     /// What a game's fixes follow when its launch doesn't name them.

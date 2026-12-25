@@ -425,6 +425,7 @@ namespace scfa::remote
   }
 
   void CViewLanes::CheckPoses(
+    const std::size_t view,
     SClient& client,
     const wire::BitWriter& lane
   )
@@ -492,7 +493,7 @@ namespace scfa::remote
     std::uint64_t compared = 0;
     std::uint64_t differ = 0;
     for (auto it = client.poseCopy.begin(); it != client.poseCopy.end();) {
-      if (!std::binary_search(client.poseUnitsNext.begin(), client.poseUnitsNext.end(), it->first)) {
+      if (!std::ranges::binary_search(client.poseUnitsNext, it->first, {}, &CPoseTracker::SHeldPose::id)) {
         client.coveredCopy.erase(it->first);
         it = client.poseCopy.erase(it);
       } else {
@@ -500,20 +501,24 @@ namespace scfa::remote
       }
     }
     std::size_t owedAt = 0;
-    for (const std::uint32_t id : client.poseUnitsNext) {
+    for (const CPoseTracker::SHeldPose& entry : client.poseUnitsNext) {
+      const std::uint32_t id = entry.id;
       while (owedAt < client.owedPoses.size() && client.owedPoses[owedAt].id < id) {
         ++owedAt;
       }
       if (owedAt < client.owedPoses.size() && client.owedPoses[owedAt].id == id) {
         continue; // owed: the client may be behind until the unit goes whole
       }
-      const std::span<const wire::SPoseBone> sent = Poses().SentPose(id);
+      const std::span<const wire::SPoseBone> sent = Poses().SentPose(view, entry);
+      if (sent.empty() && !entry.seen) {
+        continue; // a mobile unit out of sight: what its client holds of it no longer matters
+      }
       const auto held = client.poseCopy.find(id);
       bool same = held == client.poseCopy.end() ? sent.empty() : sent.size() == held->second.size();
       if (same && held != client.poseCopy.end()) {
         // Every bone the client never played since the whole: the server's value. Plan WP8.5: the bones it plays
         // are the server's covered ones (no list: none covered).
-        const std::span<const std::uint8_t> serverCovered = Poses().SentCovered(id);
+        const std::span<const std::uint8_t> serverCovered = Poses().SentCovered(view, entry);
         const auto clientCovered = client.coveredCopy.find(id);
         const auto stateAt = [](const auto& list, const std::size_t i) -> std::uint8_t {
           return i < list.size() ? list[i] : 0u;
@@ -643,7 +648,8 @@ namespace scfa::remote
     // (WP8.2) the units nearest its cameras first, and the ones left out owed whole.
     wire::BitWriter poseWriter;
     if (PosesOn()) {
-      HeldUnitIds(army, client.poseUnitsNext);
+      HeldPoses(army, client.poseUnitsNext);
+      const std::size_t blipView = CutFromTeam(army) ? army : TeamSlotOf(army);
       bool posesOk = true;
       if (mPoseBudgetBytes != 0u) {
         std::vector<SCameraReport> cameras;
@@ -653,8 +659,9 @@ namespace scfa::remote
             cameras = mCameras[army];
           }
         }
-        HeldUnitKeys(army, client.poseUnitsNext, cameras, client.poseKeys);
+        HeldPoseKeys(army, client.poseUnitsNext, cameras, client.poseKeys);
         posesOk = Poses().EncodeViewBudgeted(
+          blipView,
           client.poseUnitsNext,
           client.poseUnits,
           fresh,
@@ -665,10 +672,10 @@ namespace scfa::remote
           poseWriter
         );
       } else {
-        posesOk = Poses().EncodeView(client.poseUnitsNext, client.poseUnits, fresh, poseWriter);
+        posesOk = Poses().EncodeView(blipView, client.poseUnitsNext, client.poseUnits, fresh, poseWriter);
       }
       if (posesOk && mPoseCheck) {
-        CheckPoses(client, poseWriter);
+        CheckPoses(blipView, client, poseWriter);
       }
       if (posesOk) {
         client.bytes += static_cast<std::uint32_t>(poseWriter.Bytes().size());

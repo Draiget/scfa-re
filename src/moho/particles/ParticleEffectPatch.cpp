@@ -585,35 +585,43 @@ technique LRComposite
       return at != std::string_view::npos ? at + 1U : at;
     }
 
-    /** `WorldVS` and `WorldVSAlign` for four particles to an instance; `flag` is the second uniform's name there. */
-    std::string FourShader(
+    /**
+     * `WorldVS` or `WorldVSAlign` for particles as plain vertices (vertex format 25); `flag` is the second uniform's
+     * name there.
+     */
+    std::string VertexShader(
       const std::string_view shader,
       const std::string_view flag
     )
     {
-      std::string text = "\nWORLD_OUTPUT " + std::string(shader) + "Four(\n\tfloat3 Corner : POSITION0,\n";
-      for (int input = 0; input < 24; ++input) {
-        text += "\tfloat4 in" + std::string(1U, "ABCD"[input / 6]) + std::to_string(input % 6) + " : TEXCOORD" +
-          std::to_string(input) + ",\n";
+      const auto in = [](const int input) {
+        return "in" + std::to_string(input);
+      };
+      std::string text = "\nWORLD_OUTPUT " + std::string(shader) + "Vertex(\n";
+      for (int input = 0; input <= 10; ++input) {
+        text += (input < 10 ? "\tfloat4 " : "\tfloat2 ") + in(input) + " : TEXCOORD" + std::to_string(input) + ",\n";
       }
-      text += "\tuniform bool inAnimTexture,\n\tuniform bool " + std::string(flag) + "\n)\n{\n";
+      text += "\tuint inVertex : SV_VertexID,\n\tuniform bool inAnimTexture,\n\tuniform bool " + std::string(flag) +
+        "\n)\n{\n"
+        "\tuint corner = inVertex & 3;\n"
+        "\tfloat2 quad = float2( (corner == 1 || corner == 2) ? 1 : -1, corner >= 2 ? 1 : -1 );\n";
+      // The record begins 18, 12, 6 and 0 floats into what its four vertices read.
       for (int part = 0; part < 6; ++part) {
-        const std::string n = std::to_string(part);
-        text += "\tfloat4 p" + n + " = Corner.z < 1.5 ? (Corner.z < 0.5 ? inA" + n + " : inB" + n +
-          ") : (Corner.z < 2.5 ? inC" + n + " : inD" + n + ");\n";
+        text += "\tfloat4 p" + std::to_string(part) + " = corner < 2 ? (corner == 0 ? float4(" + in(part + 4) +
+          ".zw, " + in(part + 5) + ".xy) : " + in(part + 3) + ") : (corner == 2 ? float4(" + in(part + 1) + ".zw, " +
+          in(part + 2) + ".xy) : " + in(part) + ");\n";
       }
-      // The floats of a record: 0 position and angle, 4 size, 6 velocity, 10 acceleration, 13 time (its second is the
-      // lifetime), 17 texture offset, 20 drag. p5 starts at 19, the last four of the 23.
-      text += "\tif( p3.z < -1.0e30 ) // no particle, only the end of a run\n\t\treturn (WORLD_OUTPUT)0;\n\treturn " +
-        std::string(shader) +
-        "(Corner.xy, p0, p1.xy, float4(p1.zw, p2.xy), float3(p2.zw, p3.x), float4(p3.yzw, p4.x), p4.yzw, p5.yzw, "
+      // The floats of a record: 0 position and angle, 4 size, 6 velocity, 10 acceleration, 13 time, 17 texture offset,
+      // 20 drag.
+      text += "\treturn " + std::string(shader) +
+        "(quad, p0, p1.xy, float4(p1.zw, p2.xy), float3(p2.zw, p3.x), float4(p3.yzw, p4.x), p4.yzw, p5.xyz, "
         "inAnimTexture, " +
         std::string(flag) + ");\n}\n";
       return text;
     }
 
     bool sPatched = false;
-    bool sFoursReady = false;
+    bool sVerticesReady = false;
   } // namespace
 
   bool ParticleAdditionsDisabled() noexcept
@@ -639,19 +647,19 @@ technique LRComposite
     return sPatched;
   }
 
-  void SetParticleFoursReady(
+  void SetParticleVerticesReady(
     const bool ready
   ) noexcept
   {
-    sFoursReady = ready;
+    sVerticesReady = ready;
   }
 
-  bool ParticleFoursReady() noexcept
+  bool ParticleVerticesReady() noexcept
   {
-    return sFoursReady;
+    return sVerticesReady;
   }
 
-  int AddParticleFours(
+  int AddParticleVertices(
     std::string& source
   )
   {
@@ -674,14 +682,39 @@ technique LRComposite
       if (call == std::string::npos || !onePass || technique.name.ends_with("_LR")) {
         continue;
       }
-      body.insert(call + shader.size(), "Four");
-      twins += "\ntechnique " + technique.name + "_X4\n" + body + "\n";
+      body.insert(call + shader.size(), "Vertex");
+      twins += "\ntechnique " + technique.name + "_XV\n" + body + "\n";
       ++count;
     }
     if (count != 0) {
-      source += "\n" + FourShader("WorldVS", "inFlat") + FourShader("WorldVSAlign", "nomovement") + twins;
+      source += "\n" + VertexShader("WorldVS", "inFlat") + VertexShader("WorldVSAlign", "nomovement") + twins;
     }
     return count;
+  }
+
+  std::vector<EffectAdditions> EffectAdditionFallbacks(
+    const EffectAdditions& wanted
+  )
+  {
+    std::vector<EffectAdditions> order;
+    for (int dropped = 1; dropped <= 3; ++dropped) {
+      for (int parts = 1; parts < 8; ++parts) { // bit 0 the cover, 1 the vertices, 2 the low resolution
+        const EffectAdditions out{(parts & 4) != 0, (parts & 2) != 0, (parts & 1) != 0};
+        if (
+          int{out.lowResolution} + int{out.vertices} + int{out.cover} != dropped ||
+          (out.lowResolution && !wanted.lowResolution) || (out.vertices && !wanted.vertices) ||
+          (out.cover && !wanted.cover)
+        ) {
+          continue; // drops another number of parts, or one that was not there
+        }
+        order.push_back(
+          EffectAdditions{
+            wanted.lowResolution && !out.lowResolution, wanted.vertices && !out.vertices, wanted.cover && !out.cover
+          }
+        );
+      }
+    }
+    return order;
   }
 
   ParticleEffectPatchResult PatchParticleEffect(

@@ -104,7 +104,7 @@ if(SCFA_FETCH_DEPENDENCIES)
   set(SCFA_DEPENDENCIES_ONLY zlib-1.2.3 monocypher zstd googletest mbedtls libplum)
   include(ScfaDependencies)
 endif()
-# zlib 1.2.3, with the Windows builds' source list.
+# zlib, with the Windows builds' source list.
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/zlib" "${CMAKE_BINARY_DIR}/deps/zlib")
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/monocypher" "${CMAKE_BINARY_DIR}/deps/monocypher")
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/zstd" "${CMAKE_BINARY_DIR}/deps/zstd")
@@ -181,7 +181,7 @@ endforeach()
 
 # On ARM64 one instruction joins a product and a minus, and turns the sign of a NaN that a PC leaves alone. No program has
 # one in the simulation: cmake/ScfaCheckNanSign.cmake looks at the linked machine code, in seconds. With SHARED_WITH_DRAWING
-# only at the functions that the simulation's own objects define. Only an optimized build says it.
+# only at the functions that the objects of the simulation and of its software x87 define. Only an optimized build says it.
 function(scfa_check_nan_sign _target)
   if(NOT SCFA_ARCH_ARM64)
     return()
@@ -197,7 +197,8 @@ function(scfa_check_nan_sign _target)
   set(_options "-DOBJDUMP=${CMAKE_OBJDUMP}" "-DGREP=${SCFA_GREP}" "-DPROGRAM=$<TARGET_FILE:${_target}>")
   if("${ARGN}" STREQUAL "SHARED_WITH_DRAWING")
     set(_objects "${CMAKE_CURRENT_BINARY_DIR}/nan-sign-objects-$<CONFIG>.txt")
-    file(GENERATE OUTPUT "${_objects}" CONTENT "\"$<JOIN:$<FILTER:$<TARGET_OBJECTS:scfa_sim>,EXCLUDE,[.]pch$>,\"\n\">\"\n")
+    set(_simulation "$<TARGET_OBJECTS:scfa_sim>;$<TARGET_OBJECTS:scfa_x87_soft>")
+    file(GENERATE OUTPUT "${_objects}" CONTENT "\"$<JOIN:$<FILTER:${_simulation},EXCLUDE,[.]pch$>,\"\n\">\"\n")
     list(APPEND _options "-DNM=${CMAKE_NM}" "-DSIMULATION=${_objects}")
   endif()
   add_custom_command(TARGET ${_target} POST_BUILD
@@ -565,6 +566,8 @@ add_executable(scfa_remote_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/r
   "${PROJECT_SOURCE_DIR}/tests/remote/PathLaneTests.cpp"
   # The client's walk lead: a looping track moved on a pose's bones.
   "${PROJECT_SOURCE_DIR}/tests/remote/AnimationTracksTests.cpp"
+  # What a view gets of another army's unit's pose, and who sees the unit.
+  "${PROJECT_SOURCE_DIR}/tests/remote/PoseTrackerTests.cpp"
   # Own shots made while their unit is shown ahead.
   "${PROJECT_SOURCE_DIR}/tests/remote/ShotLeadTests.cpp"
   # The state digest's Lua Sync part: equal in two processes though tostring's addresses differ (issue #637).
@@ -712,39 +715,35 @@ target_link_libraries(scfa_netbench PRIVATE scfa_sim scfa_netchannel scfa_monocy
 target_compile_definitions(scfa_netbench PRIVATE SCFA_SERVER_MODE=1)
 
 # The libm gate: the scfa_sim objects call no host libm transcendental outside tests/linux/libm_allowlist.txt; neither
-# headless nor the client is built while one does. nm, objdump and the compiler are of one release, as only they read ThinLTO's objects, and
-# a failure of one fails the gate (tests/linux/LibmGate.py). The objects go in a response file, as on a Windows host
-# their list is longer than a command line may be: one file per configuration, without the precompiled header, which
-# TARGET_OBJECTS lists and no nm reads.
+# headless nor the client is built while one does. nm, objdump and the compiler are of one release, as only they read
+# ThinLTO's objects, and a failure of one fails the gate:
+# https://github.com/Draiget/scfa-re/blob/master/cmake/gates/MathCalls.h
+# The objects go in a file, as on a Windows host their list is longer than a command line may be: one file per
+# configuration, without the precompiled header, which TARGET_OBJECTS lists and no nm reads.
+include(ScfaGates)
 set(_scfa_libm_gate_inputs "$<TARGET_OBJECTS:scfa_sim>")
-set(_scfa_libm_gate_targets scfa_sim)
 if(NOT SCFA_ARCH_X87 OR SCFA_SOFT_X87) # the software x87 where the simulation runs it
-  list(APPEND _scfa_libm_gate_targets scfa_x87_soft)
   list(APPEND _scfa_libm_gate_inputs "$<TARGET_OBJECTS:scfa_x87_soft>")
 endif()
 if(NOT CMAKE_NM OR NOT CMAKE_OBJDUMP)
   message(FATAL_ERROR "The libm gate needs nm and objdump of the compiler's release (CMAKE_NM '${CMAKE_NM}', "
                       "CMAKE_OBJDUMP '${CMAKE_OBJDUMP}').")
 endif()
-set(_scfa_libm_gate_python python3)
-if(SCFA_PLATFORM_ANDROID)
-  if(NOT SCFA_PYTHON3)
-    message(FATAL_ERROR "The libm gate needs Python 3 (SCFA_PYTHON3 '${SCFA_PYTHON3}').")
-  endif()
-  set(_scfa_libm_gate_python "${SCFA_PYTHON3}")
-endif()
+# What the gate has to refuse, compiled as the simulation is and linked into nothing.
+add_library(scfa_libm_gate_planted OBJECT EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/linux/LibmGatePlanted.cpp")
+target_link_libraries(scfa_libm_gate_planted PRIVATE scfa_sim_settings)
+set(_scfa_libm_gate_objects "$<FILTER:${_scfa_libm_gate_inputs},EXCLUDE,\\.pch$>")
 set(_scfa_libm_gate_list "${CMAKE_BINARY_DIR}/scfa_sim_objects-$<CONFIG>.rsp")
-file(GENERATE OUTPUT "${_scfa_libm_gate_list}"
-     CONTENT "$<JOIN:$<FILTER:${_scfa_libm_gate_inputs},EXCLUDE,\\.pch$>,\n>\n")
-add_custom_target(scfa_sim_libm_gate
-  COMMAND "${CMAKE_COMMAND}" -E env "SCFA_NM=${CMAKE_NM}" "SCFA_OBJDUMP=${CMAKE_OBJDUMP}"
-          "SCFA_CXX=${CMAKE_CXX_COMPILER}" "SCFA_CXX_TARGET=${CMAKE_CXX_COMPILER_TARGET}"
-          "${_scfa_libm_gate_python}" "${PROJECT_SOURCE_DIR}/tests/linux/LibmGate.py"
-          "${PROJECT_SOURCE_DIR}/tests/linux/libm_allowlist.txt" "@${_scfa_libm_gate_list}"
-  DEPENDS ${_scfa_libm_gate_targets}
-  COMMAND_EXPAND_LISTS
+file(GENERATE OUTPUT "${_scfa_libm_gate_list}" CONTENT "$<JOIN:${_scfa_libm_gate_objects},\n>\nend\n")
+set(_scfa_libm_gate_allowed "${PROJECT_SOURCE_DIR}/tests/linux/libm_allowlist.txt")
+scfa_gate(scfa_sim_libm_gate
   COMMENT "Checking scfa_sim's libm transcendental calls against tests/linux/libm_allowlist.txt"
-  VERBATIM)
+  COMMAND "${SCFA_GATES_PROGRAM}" math-calls "nm=${CMAKE_NM}" "objdump=${CMAKE_OBJDUMP}"
+          "compiler=${CMAKE_CXX_COMPILER}" "target=${CMAKE_CXX_COMPILER_TARGET}" "allowed=${_scfa_libm_gate_allowed}"
+          "planted=$<TARGET_OBJECTS:scfa_libm_gate_planted>" "objects=${_scfa_libm_gate_list}"
+          "facts=${CMAKE_BINARY_DIR}/gates/math-calls-$<CONFIG>.txt"
+  DEPENDS ${SCFA_GATES_NEEDS} "${CMAKE_NM}" "${CMAKE_OBJDUMP}" "${CMAKE_CXX_COMPILER}" "${_scfa_libm_gate_allowed}"
+          "${_scfa_libm_gate_list}" "$<TARGET_OBJECTS:scfa_libm_gate_planted>" "${_scfa_libm_gate_objects}")
 set(_scfa_programs "")
 foreach(_scfa_program headless scfa_client server) # each alone: nobody builds headless for the other two
   if(TARGET ${_scfa_program})
@@ -764,13 +763,12 @@ if(NOT SCFA_ARCH_X87 OR SCFA_SOFT_X87)
   # for its larger frames.
   string(APPEND _scfa_x87_soft_calls
     "$<$<CONFIG:Debug>:|_Unwind_Resume|_ZSt9terminatev|__cxa_begin_catch|__gxx_personality_v0|__chkstk_darwin>")
-  add_custom_target(scfa_x87_soft_calls_gate
+  scfa_gate(scfa_x87_soft_calls_gate
+    COMMENT "Checking that the software x87 calls no math library"
     COMMAND "${CMAKE_COMMAND}" "-DNM=${CMAKE_NM}" "-DAPPLE_NAMES=$<BOOL:${APPLE}>"
             "-DOBJECTS=$<TARGET_OBJECTS:scfa_x87_soft>" "-DALLOWED=${_scfa_x87_soft_calls}"
             -P "${PROJECT_SOURCE_DIR}/cmake/ScfaCheckObjectCalls.cmake"
-    DEPENDS scfa_x87_soft
-    COMMENT "Checking that the software x87 calls no math library"
-    VERBATIM)
+    DEPENDS "${PROJECT_SOURCE_DIR}/cmake/ScfaCheckObjectCalls.cmake" "${CMAKE_NM}" "$<TARGET_OBJECTS:scfa_x87_soft>")
   add_dependencies(headless scfa_x87_soft_calls_gate)
   # The game links the same objects, and its build does not include headless.
   if(TARGET scfa_client)
@@ -888,8 +886,19 @@ set_target_properties(scfa_cluster_build_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME cluster_build COMMAND scfa_cluster_build_tests)
 set_tests_properties(cluster_build PROPERTIES TIMEOUT 30 LABELS "Sim")
 
-# Same-walk retries for attached entities: a parked parent ends the child's retries at once (issue #672).
-add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/TaskStageTests.cpp")
+# A path search without the cluster edges that can't change it (sim_PathSkipReached).
+add_executable(scfa_path_reached_nodes_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/PathReachedNodesTests.cpp")
+target_link_libraries(scfa_path_reached_nodes_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_path_reached_nodes_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME path_reached_nodes COMMAND scfa_path_reached_nodes_tests)
+set_tests_properties(path_reached_nodes PROPERTIES TIMEOUT 60 LABELS "Sim")
+
+# Same-walk retries for attached entities: a parked parent ends the child's retries at once (issue #672). Sleeping
+# tasks, and what wakes an idle steering (sim_SteeringSleep).
+add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/sim/SteeringSleepTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/TaskStageTests.cpp"
+)
 target_link_libraries(scfa_task_stage_tests PRIVATE scfa_sim gtest_main)
 set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME task_stage COMMAND scfa_task_stage_tests)
@@ -928,6 +937,18 @@ _scfa_linux_portable_test(scfa_repeated_state_tests repeated_state tests/gal/Rep
 _scfa_linux_portable_test(scfa_dynamic_resolution_tests dynamic_resolution tests/gal/DynamicResolutionTests.cpp)
 _scfa_linux_portable_test(scfa_append_capped_tests append_capped tests/render/AppendCappedTests.cpp)
 _scfa_linux_portable_test(scfa_shield_ripple_tests shield_ripple_math tests/render/ShieldRippleMathTests.cpp)
+# Bright effects over lit ground (ren_HdrEffectCover): the text patches of particle.fx, mesh.fx and frame.fx.
+_scfa_linux_portable_test(scfa_effect_cover_tests effect_cover_patch tests/render/EffectCoverPatchTests.cpp
+  src/moho/render/EffectCoverPatch.cpp src/moho/particles/ParticleEffectPatch.cpp)
+# The particle patch reads its off switch with getenv_s, which the Windows stand-in header has here.
+target_include_directories(scfa_effect_cover_tests PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/win32")
+target_compile_options(scfa_effect_cover_tests PRIVATE "SHELL:-include platform/PlatformDefines.h" "SHELL:-include Windows.h")
+# The modern lighting, weather and wet ground shader texts and their patches.
+_scfa_linux_portable_test(scfa_modern_lighting_tests modern_lighting_patch tests/lighting/ModernLightingPatchTests.cpp
+  tests/lighting/SkyIrradianceTests.cpp src/moho/render/lighting/ModernLightingPatch.cpp
+  src/moho/render/lighting/SkyIrradiance.cpp src/moho/render/lights/LightTexture.cpp
+  src/moho/render/shadow/ShadowEffectPatch.cpp src/moho/render/lights/LightEffectPatch.cpp
+  src/moho/terrain/water/TerrainWaterLevelPatch.cpp src/moho/terrain/water/WaterEffectPatch.cpp)
 # Units behind the ground (ren_HiddenUnits): which materials count and the pass's constants; its shader runs on Windows.
 _scfa_linux_portable_test(scfa_hidden_units_tests hidden_units tests/render/HiddenUnitsTests.cpp)
 # How many points the ray-traced passes trace over a view (ren_RayPoints); its filter's shader runs on Windows.
@@ -941,6 +962,8 @@ _scfa_linux_portable_test(scfa_terrain_strata_tests terrain_strata_patch
   src/moho/terrain/water/WaterEffectPatch.cpp)
 # Which call of a view draws the light layer (ren_LightLayer); its shaders run on Windows.
 _scfa_linux_portable_test(scfa_light_layer_tests light_layer tests/render/LightLayerPlanTests.cpp)
+# Which rows of a view the computed sky shows in (ren_SkySimRows); the passes' shaders run on Windows.
+_scfa_linux_portable_test(scfa_frame_chain_tests frame_chain tests/render/SkyRowsTests.cpp)
 # The circles of vision the fog of war leaves out (ren_FogCover).
 _scfa_linux_portable_test(scfa_vision_cover_tests vision_cover tests/render/VisionCoverTests.cpp)
 # The /NUMA node search with the CPU counts large Linux hosts report (issue #639).
@@ -951,6 +974,10 @@ _scfa_linux_portable_test(scfa_visual_preset_tests visual_preset
   tests/render/VisualPresetTests.cpp src/moho/render/VisualPreset.cpp)
 _scfa_linux_portable_test(scfa_device_class_tests device_class
   tests/render/DeviceClassTests.cpp src/moho/render/DeviceClass.cpp src/moho/render/VisualPreset.cpp)
+# The sizes nobody chose, the 3D picture's share of the window, and who may give the display another mode.
+_scfa_linux_portable_test(scfa_display_tests display
+  tests/shell/DefaultSizeTests.cpp tests/platform/DisplayModeRuleTests.cpp tests/platform/DisplayModesTests.cpp)
+target_compile_definitions(scfa_display_tests PRIVATE SCFA_TEST_SRC_DIR="${PROJECT_SOURCE_DIR}/src")
 _scfa_linux_portable_test(scfa_scripted_decal_tests scripted_decal_placement tests/scripted_decal/PlacementTests.cpp)
 _scfa_linux_portable_test(scfa_effect_scan_tests effect_scan tests/effect_scan/EffectScanTests.cpp)
 # The Moho Log's text selection, wrapping and severity blocks (src/moho/app/LogViewModel.h).
@@ -1040,11 +1067,13 @@ add_test(NAME replay_pacing COMMAND scfa_replay_pacing_tests)
 # files are executables of their own).
 file(GLOB _scfa_lua_test_sources "${_scfa_root_pattern}/tests/lua/Lua*.cpp")
 # A profile as a file, the folder of a mod (moho/app) and the reader of a control's handler for the touch controls
-# (moho/ui) are the client's; their sources need nothing else of it.
+# (moho/ui), and the compiler of the interface's vector drawings (moho/ui) are the client's; their sources need nothing
+# else of it.
 add_executable(scfa_lua_tests EXCLUDE_FROM_ALL ${_scfa_lua_test_sources}
   "${PROJECT_SOURCE_DIR}/src/moho/app/ProfileFile.cpp" "${PROJECT_SOURCE_DIR}/src/online/Json.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/app/ModFolder.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp"
-  "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp" "${PROJECT_SOURCE_DIR}/src/moho/ui/TouchHandlers.cpp")
+  "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp" "${PROJECT_SOURCE_DIR}/src/moho/ui/TouchHandlers.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/ui/UiVecSvg.cpp")
 target_link_libraries(scfa_lua_tests PRIVATE scfa_sim gtest_main)
 target_compile_definitions(scfa_lua_tests PRIVATE
   "SCFA_LAUNCHER_UPDATES_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher/updates.lua\""

@@ -690,6 +690,28 @@ namespace
     return bytes;
   }
 
+  /** An 8x8 picture on which Microsoft's 64-bit d3dx11_43.dll faults as it compresses its second level. */
+  void TestPictureD3dxFaultsOn(
+    ImageCodec& codec
+  )
+  {
+    Image source = MakeImage(DXGI_FORMAT_BC1_UNORM, 8U, 8U, 1U);
+    const std::vector<std::uint8_t> blocks =
+      FromHex("b5a7fe87a5608e049e9fe98f0093d236ab9f1e8711a6c5e7ebef9d876ba28735");
+    Check(source.bytes.size() == blocks.size(), "an 8x8 BC1 picture is four blocks");
+    source.bytes = blocks;
+    std::vector<std::uint8_t> file;
+    Check(SUCCEEDED(ImageCodec::WriteDds(source, file)), "its file is written");
+    Image decoded;
+    const HRESULT result = codec.Decode(file.data(), file.size(), DecodeOptions{}, decoded);
+    Check(SUCCEEDED(result) && decoded.width == 8U && decoded.mipLevels == 4U, "a picture D3DX11 faults on decodes");
+    Check(
+      decoded.format == source.format && decoded.bytes.size() > blocks.size() &&
+        std::equal(blocks.begin(), blocks.end(), decoded.bytes.begin()),
+      "and keeps its first level"
+    );
+  }
+
   /** A TGA file, its size, and its pixels as B8G8R8A8 rows from the top (null: the file is refused). */
   struct TgaCase
   {
@@ -967,4 +989,12 @@ TEST_F(
 )
 {
   TestTgaFiles(*codec);
+}
+
+TEST_F(
+  Existing_ImageCodec,
+  PictureD3dxFaultsOn
+)
+{
+  TestPictureD3dxFaultsOn(*codec);
 }

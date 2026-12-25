@@ -263,6 +263,18 @@ namespace scfa::remote
     {
       mSharedRecords = records;
     }
+    /** Before the first beat: `BlipSights` lists each beat's changes. */
+    void TrackBlipSights() noexcept
+    {
+      mTrackSights = true;
+    }
+    /** Before the first beat: `BlipSights` also tells what the armies of these bits see while they have no view. */
+    void SetSightArmies(
+      const std::uint32_t armies
+    ) noexcept
+    {
+      mSightArmies = armies;
+    }
     /** The last beat's direct updates for `army`, in the change set's id order. */
     [[nodiscard]] const std::vector<SDirectUpdate>& Direct(
       const std::int32_t army
@@ -289,6 +301,11 @@ namespace scfa::remote
     {
       (void)sim;
     }
+    /** In `OnViewPackets`, with `TrackBlipSights`: the blips whose unit other views see than last beat. */
+    [[nodiscard]] const std::vector<SBlipSight>& BlipSights() const noexcept
+    {
+      return mBlipSights;
+    }
     /**
      * In `OnViewPackets`: the sim's own packet of the beat, as far as `Sim::Sync` has written it (the lanes before
      * its entity walk, such as the changed terrain rectangles; not its terrain field or deposits, written after).
@@ -309,6 +326,7 @@ namespace scfa::remote
       std::uint32_t hasVision = 0;           // a blip: the views that copied its creator's vision range at least once
       std::uint32_t visions = kNoVisions;    // that range per view: `mVisions[visions + army]`
       std::uint32_t blipHashes = kNoVisions; // the update each view's client holds: `mBlipHashes[blipHashes + army]`
+      std::uint32_t seeing = 0;              // with `TrackBlipSights`, a blip: the views that see its unit
     };
 
     /** One changed entity as every view reads it: read once a beat, written back after the views. */
@@ -323,6 +341,7 @@ namespace scfa::remote
       std::atomic<std::uint32_t> hasVision{0};
       std::uint32_t creatorVision = 0; // with `hasCreator`: the range to copy
       bool hasCreator = false;
+      std::uint32_t seeing = 0; // `SEntityViews::seeing` as of this beat
       // A blip whose update can be shared: its different updates this beat, from `firstBlipRecord`,
       // the army each is read for, and which one each view gets.
       std::uint8_t blipRecordCount = 0;
@@ -432,6 +451,10 @@ namespace scfa::remote
     std::vector<std::vector<SDirectUpdate>> mDirect;
     bool mDirectUpdates = false;
     CSharedEntityRecords* mSharedRecords = nullptr;
+    bool mTrackSights = false;
+    std::uint32_t mSightArmies = 0u;
+    std::vector<SBlipViewer> mBlipViewers; // this beat's: every view that shows blips, its army's sight tracked
+    std::vector<SBlipSight> mBlipSights;
     bool mParallel = false;
     bool mSkipCivilians = false;
     std::chrono::steady_clock::time_point mBuildStart{};

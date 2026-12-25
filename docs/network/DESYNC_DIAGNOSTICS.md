@@ -44,7 +44,7 @@ Every request also carries the process as the OTLP resource: `service.name` `faf
 
 ## Collector
 
-Any OpenTelemetry Collector with an OTLP/HTTP receiver takes the records. The core distribution is enough; the local tests ran `otelcol` 0.164.0 for Windows from the [collector releases](https://github.com/open-telemetry/opentelemetry-collector-releases/releases) (`otelcol_<version>_windows_amd64.tar.gz`).
+Any OpenTelemetry Collector with an OTLP/HTTP receiver takes the records. The core distribution is enough; the local tests ran `otelcol` for Windows from the [collector releases](https://github.com/open-telemetry/opentelemetry-collector-releases/releases) (`otelcol_<version>_windows_amd64.tar.gz`).
 
 `collector.yaml` that prints every record and appends it to a file:
 
@@ -85,7 +85,7 @@ With Docker, the same file mounted as the image's config (not run in this reposi
 ```sh
 docker run -d --name scfa-otel -p 4318:4318 \
   -v "$PWD/collector.yaml:/etc/otelcol/config.yaml" -v "$PWD/data:/data" \
-  otel/opentelemetry-collector:0.164.0
+  otel/opentelemetry-collector:<release>
 ```
 
 with `path: /data/received.jsonl` in the `file` exporter, so the file lands in `./data` on the host.

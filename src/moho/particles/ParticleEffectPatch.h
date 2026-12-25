@@ -3,6 +3,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 // Source-level patch of FAF's particle.fx for the low-resolution large-particle path and the soft particles
 // (docs/graphics/RENDERER_BACKENDS.md, "Large particles in a lower-resolution target" and "Soft particles"; the runtime
@@ -49,19 +50,39 @@ namespace moho
 
   ParticleEffectPatchResult PatchParticleEffect(std::string& source);
 
-  // Four particles to an instance (`ren_ParticleFours`): for every technique with WorldVS or WorldVSAlign, a
-  // `<name>_X4` twin whose vertex shader reads four particles at once (vertex format 25) and draws the one its corner
-  // names. The low-resolution twins get none: their passes draw buffer by buffer. Goes on top of the patch above or on
-  // the original text; returns the number of twins, 0 with the text untouched when it lacks either shader or they take
+  // Particles as plain vertices (`ren_ParticleVertices`): for every technique with WorldVS or WorldVSAlign, a
+  // `<name>_XV` twin whose vertex shader finds its particle and its corner by the vertex's number (vertex format 25).
+  // The low-resolution twins get none: their passes draw buffer by buffer. Goes on top of the patch above or on the
+  // original text; returns the number of twins, 0 with the text untouched when it lacks either shader or they take
   // other parameters than FAF's. A technique with several passes or another vertex shader gets none.
-  int AddParticleFours(std::string& source);
+  int AddParticleVertices(std::string& source);
 
-  // The lifetime of what fills a run up to a multiple of four: `WorldVSFour` draws nothing for it.
-  inline constexpr float kNoParticleLifetime = -2.0e30F;
+  /**
+   * Added in our engine implementation: what the engine adds to particle.fx, in this order, as each part also covers
+   * the techniques of the parts before it. frame.fx has the last part only.
+   */
+  struct EffectAdditions
+  {
+    bool lowResolution = false; // PatchParticleEffect
+    bool vertices = false;      // AddParticleVertices
+    bool cover = false;         // effectcover::PatchParticleCover or PatchBloomRoom
+
+    [[nodiscard]] bool Any() const noexcept
+    {
+      return lowResolution || vertices || cover;
+    }
+    [[nodiscard]] bool operator==(const EffectAdditions&) const = default;
+  };
+
+  /**
+   * Added in our engine implementation: what to build after `wanted` failed, one after the other: as few parts left out
+   * as possible, the cover first, and nothing added at the end.
+   */
+  [[nodiscard]] std::vector<EffectAdditions> EffectAdditionFallbacks(const EffectAdditions& wanted);
 
   // Whether the effect that is loaded now has those twins (as ParticleEffectPatched below).
-  void SetParticleFoursReady(bool ready) noexcept;
-  [[nodiscard]] bool ParticleFoursReady() noexcept;
+  void SetParticleVerticesReady(bool ready) noexcept;
+  [[nodiscard]] bool ParticleVerticesReady() noexcept;
 
   // True when the environment variable SCFA_NO_RENDER_ADDITIONS is 1: the same kill switch as RenderAdditionsDisabled()
   // in WRenViewport.cpp (which is private to that file).

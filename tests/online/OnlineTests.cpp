@@ -1957,7 +1957,7 @@ namespace
   }
 } // namespace
 
-// The layout faf-uid v4.0.7's own output had when decrypted (a copy of it with a test key, on Windows): jsoncpp's
+// The layout that the output of faf-uid itself had when decrypted (a copy of it with a test key, on Windows): jsoncpp's
 // styled writer with tabs, keys in byte order, no newline at the end.
 TEST(
   OnlineFafUid,
