@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-25 · up to [`9131880`](https://github.com/Draiget/scfa-re/commit/9131880f8850c7c7e47c1b8865f9a68f1b248fbc) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-25 · up to [`dbc10cc`](https://github.com/Draiget/scfa-re/commit/dbc10cc9aa703303cca39e7af36cbe46e2ce9921) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 1
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 1
 
 ## Speed
 
@@ -18,5 +18,10 @@ On master, in no release yet. Last change 2026-12-25 · up to [`9131880`](https:
 ## Lua API and mods
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> **1 new Lua function** for mods and interface scripts: `CMauiControl:SetDrawApart`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> New console variable `wnd_SwitchDisplayMode` (default 0) lets full screen switch the display to the chosen resolution, as before. [#1154](https://github.com/Draiget/scfa-re/pull/1154) <a href="https://github.com/Draiget/scfa-re/commit/dbc10cc9a" title="Commit dbc10cc"><img src="badges/commit.svg" alt="commit dbc10cc" height="14" align="absmiddle"></a>
+
+## Other changes
+
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Full screen at a lower resolution no longer switches the monitor on Direct3D 11, 12 and Vulkan: the game enlarges its picture itself, with a filter that keeps text sharper than plain smoothing, and Alt+Tab no longer changes the monitor's mode. [#1154](https://github.com/Draiget/scfa-re/pull/1154) <a href="https://github.com/Draiget/scfa-re/commit/dbc10cc9a" title="Commit dbc10cc"><img src="badges/commit.svg" alt="commit dbc10cc" height="14" align="absmiddle"></a>
 
 [All versions](README.md)

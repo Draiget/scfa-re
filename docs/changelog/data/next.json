@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.005",
-  "commit": "9131880f8850c7c7e47c1b8865f9a68f1b248fbc",
+  "commit": "dbc10cc9aa703303cca39e7af36cbe46e2ce9921",
   "areas": [
     {
       "name": "Speed",
@@ -45,6 +45,31 @@
           "type": "new",
           "text": "**1 new Lua function** for mods and interface scripts: `CMauiControl:SetDrawApart`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
+        },
+        {
+          "type": "new",
+          "text": "New console variable `wnd_SwitchDisplayMode` (default 0) lets full screen switch the display to the chosen resolution, as before.",
+          "commits": [
+            "dbc10cc9a"
+          ],
+          "pulls": [
+            1154
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Other changes",
+      "entries": [
+        {
+          "type": "new",
+          "text": "Full screen at a lower resolution no longer switches the monitor on Direct3D 11, 12 and Vulkan: the game enlarges its picture itself, with a filter that keeps text sharper than plain smoothing, and Alt+Tab no longer changes the monitor's mode.",
+          "commits": [
+            "dbc10cc9a"
+          ],
+          "pulls": [
+            1154
+          ]
         }
       ]
     }
