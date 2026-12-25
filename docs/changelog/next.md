@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-26 · up to [`8767d31`](https://github.com/Draiget/scfa-re/commit/8767d31c316d0047bd85b0d15e4051bf88194e88) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-26 · up to [`f9b5109`](https://github.com/Draiget/scfa-re/commit/f9b5109c167b6e2dca1d9ff4e5395742c0235d5a) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 5 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 5
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 5 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 6
 
 ## Speed
 
@@ -45,5 +45,6 @@ On master, in no release yet. Last change 2026-12-26 · up to [`8767d31`](https:
 ## Other changes
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Full screen at a lower resolution no longer switches the monitor on Direct3D 11, 12 and Vulkan: the game enlarges its picture itself, with a filter that keeps text sharper than plain smoothing, and Alt+Tab no longer changes the monitor's mode. [#1154](https://github.com/Draiget/scfa-re/pull/1154) <a href="https://github.com/Draiget/scfa-re/commit/dbc10cc9a" title="Commit dbc10cc"><img src="badges/commit.svg" alt="commit dbc10cc" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Linux, a crash that damaged the game's memory now leaves a crash report. <a href="https://github.com/Draiget/scfa-re/commit/f9b5109c1" title="Commit f9b5109"><img src="badges/commit.svg" alt="commit f9b5109" height="14" align="absmiddle"></a>
 
 [All versions](README.md)
