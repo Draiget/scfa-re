@@ -172,14 +172,14 @@ def main():
         sums = f.read().strip()
 
     if release:
-        lines = ["**[Download and install](%s)**: one button gets the right file for your system. To do it by hand, "
-                 "see Install at the end." % DOWNLOAD_PAGE, "",
-                 "Release %s, built from master at [`%s`](%s/commit/%s)." % (tag, sha[:7], REPO, sha), "",
+        lines = ["Release %s, built from master at [`%s`](%s/commit/%s)." % (tag, sha[:7], REPO, sha), "",
                  changed, "", "## Checks", "", parity_line(), ""]
     else:
         lines = ["A nightly build of master at [`%s`](%s/commit/%s). It has had no testing beyond the checks below."
                  % (sha[:7], REPO, sha), "",
                  changed, "", "## Checks", "", parity_line(), ""]
+    if release:
+        lines[:0] = ["**[Download and install](%s)**: one button gets the right file for your system." % DOWNLOAD_PAGE, ""]
     if tested_line():
         lines += [tested_line(), ""]
     lines += ([os.environ["NOTE"], ""] if os.environ.get("NOTE") else []) + [

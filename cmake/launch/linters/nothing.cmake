@@ -25,4 +25,4 @@ scfa_lint_nothing(WHY "data and settings, which the program that reads them refu
 scfa_lint_nothing(WHY "changes to the code of others, exactly as git applies them"
   FILES "*.patch")
 scfa_lint_nothing(WHY "pictures and packed data, which have no text"
-  FILES "*.dds" "*.gz" "*.ico" "*.jpg" "*.png" "*.profdata" "*.svg")
+  FILES "*.dds" "*.gz" "*.ico" "*.jpg" "*.png" "*.profdata" "*.svg" "*.ttf" "*.webp")
