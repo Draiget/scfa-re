@@ -70,4 +70,16 @@ namespace
     EXPECT_FLOAT_EQ(asked(0.75f, 0.8f), 0.6f);
     EXPECT_FLOAT_EQ(asked(0.0f, 0.3f), 0.3f); // the smaller of the two
   }
+
+  TEST(
+    WorldDepth,
+    FitsOnlyAViewOfItsOwnSize
+  )
+  {
+    using scfa::gal::WorldDepthFitsView;
+    EXPECT_TRUE(WorldDepthFitsView(3840, 2160, 3840, 2160));
+    EXPECT_FALSE(WorldDepthFitsView(2880, 1620, 3840, 2160)); // Default with Temporal AA
+    EXPECT_FALSE(WorldDepthFitsView(3840, 1620, 3840, 2160));
+    EXPECT_FALSE(WorldDepthFitsView(2880, 2160, 3840, 2160));
+  }
 } // namespace

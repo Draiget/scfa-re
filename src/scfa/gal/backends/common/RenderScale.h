@@ -115,6 +115,24 @@ namespace scfa::gal
   }
 
   /**
+   * @brief Whether the depth the world left behind fits what is drawn over the view afterwards.
+   *
+   * A world drawn smaller fills only the upper left part of the depth. Its picture is then brought to the view's size,
+   * its depth is not, so a point of the view would be compared with another point of the world.
+   * @param worldWidth,worldHeight The size the world was drawn at, in pixels.
+   * @param viewWidth,viewHeight The view's size, at which its order lines and outlines are drawn.
+   */
+  [[nodiscard]] constexpr bool WorldDepthFitsView(
+    const int worldWidth,
+    const int worldHeight,
+    const int viewWidth,
+    const int viewHeight
+  ) noexcept
+  {
+    return worldWidth == viewWidth && worldHeight == viewHeight;
+  }
+
+  /**
    * @brief The render scale a view asks for, before RenderScaleFactorFor's limits.
    *
    * The size chosen for full screen comes first, as if the display had been switched to it. The setting is a share of

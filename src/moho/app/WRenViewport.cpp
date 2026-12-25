@@ -2437,10 +2437,17 @@ void moho::WRenViewport::RenderWorldView(
 
   if (moho::ren_Ui && worldView->mView != nullptr) {
     const scfa::gal::RenderProfileScope profileViewOverlay("ViewOverlay");
-    // Added in our engine implementation (ren_GroundInterface): grass doesn't hide order lines. A world drawn at a
-    // lower resolution (either render scale) left a depth of another size than the overlay's.
+    // Added in our engine implementation (render scale): Temporal AA at a lower resolution leaves the smaller world's
+    // depth in the head's own, and the outlines of queued buildings would be compared with other points of the world.
+    // Without a depth that fits they are drawn whole. The other render scale draws the world into targets of its own.
+    const bool worldDepthFits = scfa::gal::WorldDepthFitsView(worldSize[0], worldSize[1], mScreenSize.x, mScreenSize.y);
+    if (!scaledViewResolved && !worldDepthFits) {
+      SetViewportToLocalScreen(); // a clear covers the viewport, so another view's part stays
+      scfa::gal::Device::GetInstance()->Clear(false, true, false, 0U, 1.0f, 0);
+    }
+    // Added in our engine implementation (ren_GroundInterface): grass doesn't hide order lines.
     std::optional<moho::GroundInterface::DepthScope> belowGrass;
-    if (!scaledViewResolved && linesOverGrass && mScreenSize.x == worldSize[0] && mScreenSize.y == worldSize[1]) {
+    if (!scaledViewResolved && linesOverGrass && worldDepthFits) {
       belowGrass.emplace();
     }
     worldView->mView->Render(
