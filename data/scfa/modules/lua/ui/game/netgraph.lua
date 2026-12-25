@@ -263,6 +263,19 @@ local function Sheet(s, list, depth)
     return sheet
 end
 
+-- The graph moves ten times a second: its lowest moving sheet begins a draw of its own, so the interface drawn before
+-- it (the graph's frame, the windows around it) stays the last frame's picture on the graphics card
+local function DrawApart(s)
+    local first
+    for depth in s.sheets or {} do
+        if not first or depth < first then first = depth end
+    end
+    local sheet = first and s.sheets[first]
+    if sheet and sheet.SetDrawApart then
+        sheet:SetDrawApart(true)
+    end
+end
+
 local function Rect(s, list, color, depth)
     if s.sheets and depth < 8 then
         local sheet = Sheet(s, list, depth)
@@ -1055,6 +1068,7 @@ local function Tick(s)
     local key = level .. '|' .. info.mode .. '|' .. rows3 .. '|' .. Glass.Px()
     if s.built ~= key then
         Build(s, level, info.mode, rows3)
+        DrawApart(s)
         s.built = key
     end
     Draw(s)
