@@ -179,7 +179,10 @@ def main():
                  % (sha[:7], REPO, sha), "",
                  changed, "", "## Checks", "", parity_line(), ""]
     if release:
-        lines[:0] = ["**[Download and install](%s)**: one button gets the right file for your system." % DOWNLOAD_PAGE, ""]
+        lines[:0] = [
+            "**[Download and install](%s)**: one button gets the right file for your system." % DOWNLOAD_PAGE,
+            "",
+        ]
     if tested_line():
         lines += [tested_line(), ""]
     lines += ([os.environ["NOTE"], ""] if os.environ.get("NOTE") else []) + [
