@@ -48,6 +48,7 @@
 #include "scfa/gal/DeviceContext.hpp"
 #include "scfa/gal/OutputContext.hpp"
 #include "scfa/gal/PipelineList.h"
+#include "scfa/gal/backends/common/BackgroundWorker.h"
 #include "scfa/gal/backends/common/PipelineMemo.h"
 #include "scfa/gal/backends/common/UsedTextureTable.h"
 #include "scfa/gal/backends/common/WindowsCursor.h"
@@ -442,6 +443,7 @@ namespace scfa::gal
       D3D12_CPU_DESCRIPTOR_HANDLE descriptor{};
     };
     std::vector<Garbage> mGarbage;
+    backend::BackgroundWorker mReleaser; // ren_ReleaseThread: drops what CollectCompleted takes out
 
     d3d12::UploadAllocator mUpload;
     d3d12::PlacedHeapAllocator mPlacedTextures; // Added in our engine implementation: gal::gPlacedResources
@@ -673,10 +675,10 @@ namespace scfa::gal
     bool mRecoverRequested = false;
     std::vector<bool> mRecoverHeads;            // per head: its chain is made again by the next Reset
     std::vector<std::uint32_t> mHeadRecoveries; // per head: Resets asked for since its last present that went through
+    std::vector<std::uint32_t> mTriedImages;    // the number of images FollowSwapImages last asked a head's chain for
+    bool mChainsUndrawn = false;                // made again just before Present: that one Present is left out
     bool mDredEnabled = false;
     // With DRED: numbered markers around each draw, dispatch and copy, written
-    std::vector<std::uint32_t> mTriedImages; // the number of images FollowSwapImages last asked a head's chain for
-    bool mChainsUndrawn = false;             // made again just before Present: that one Present is left out
     // by the GPU into system memory that survives a device removal (reached
     // at [0], finished at [1]).
     Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList2> mRealList2;

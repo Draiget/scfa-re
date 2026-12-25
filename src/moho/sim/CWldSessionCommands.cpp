@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/sim/CWldSessionPrivate.h"
+#include "moho/render/UnitReadAhead.h"
 #include "moho/sim/PlannedFactoryProxy.h"
 #include "moho/sim/ScriptOrderRoute.h"
 #include "platform/NanSign.h"
@@ -1095,6 +1096,10 @@ namespace moho
         }
       }
     }
+
+    // Added in our engine implementation (ren_UnitReadAhead): an idle factory starts the unit as soon as the order
+    // comes back from the sim, so what it builds is read from here on.
+    unit_read_ahead::NoteOrder(*session, commandIssueData.mBlueprint);
 
     BVSet<EntId, EntIdUniverse> issuedEntitySet{};
     func_DecodeEntIdSet(issuedEntitySet, units);

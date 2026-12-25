@@ -222,6 +222,18 @@ set_target_properties(scfa_slow_frame_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME slow_frame COMMAND scfa_slow_frame_tests)
 set_tests_properties(slow_frame PROPERTIES LABELS "Render")
 
+# Added in our engine implementation (ren_LongFrameLog, ren_ReleaseThread): what the long frame log says and how often,
+# and the thread that runs driver calls behind the frames; no device.
+find_package(Threads REQUIRED)
+add_executable(scfa_long_frame_tests EXCLUDE_FROM_ALL gal/LongFrameTests.cpp
+               ${CMAKE_SOURCE_DIR}/src/scfa/gal/LongFrameLines.cpp)
+target_include_directories(scfa_long_frame_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_long_frame_tests PRIVATE gtest_main Threads::Threads)
+target_compile_options(scfa_long_frame_tests PRIVATE /EHsc)
+set_target_properties(scfa_long_frame_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME long_frame COMMAND scfa_long_frame_tests)
+set_tests_properties(long_frame PROPERTIES LABELS "Render")
+
 # Added in our engine implementation: the stable shadow box (ren_ShadowStable) and the ground outside the view
 # that shades it (ren_ShadowGround), pure maths with no device.
 add_executable(scfa_shadow_fit_tests EXCLUDE_FROM_ALL render/ShadowStableFitTests.cpp render/ShadowCasterRegionTests.cpp)

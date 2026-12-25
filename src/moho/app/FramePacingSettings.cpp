@@ -5,11 +5,29 @@
 #include "moho/console/CConCommand.h"
 #include "platform/PlatformDefines.h"
 #include "scfa/gal/FramePacing.h"
+#include "scfa/gal/LongFrameLog.h"
 
 namespace moho
 {
   namespace
   {
+    /** Added in our engine implementation: `ren_ReleaseThread` (see scfa/gal/FramePacing.h). */
+    TConVar<bool> gTConVar_ren_ReleaseThread(
+      "ren_ReleaseThread",
+      "Direct3D 12 and Vulkan: textures and buffers the graphics card is done with are given back to the driver on a "
+      "thread of their own (1, the default), or by the frame thread between frames (0).",
+      &scfa::gal::gReleaseThread
+    );
+
+    /** Added in our engine implementation: `ren_LongFrameLog` (see scfa/gal/LongFrameLog.h). */
+    TConVar<int> gTConVar_ren_LongFrameLog(
+      "ren_LongFrameLog",
+      "A frame of a running game that takes longer than this many milliseconds (default 33), and half as "
+      "long again as usual, gets a log line that says "
+      "what the frame thread did in it, at most ten lines a minute. 0 is off.",
+      &scfa::gal::gLongFrameLog
+    );
+
     // The Direct3D 12 backend's switches; it is Windows-only.
 #if SCFA_PLATFORM_WINDOWS
 

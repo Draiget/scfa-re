@@ -21,4 +21,10 @@ namespace scfa::gal
    * the swap chain again.
    */
   extern int gD3D12SwapImages;
+
+  /**
+   * Direct3D 12 and Vulkan: textures and buffers the card is done with are given back to the driver on a thread, as one
+   * release can take milliseconds. False: on the frame thread. Console variable `ren_ReleaseThread`, read each frame.
+   */
+  inline bool gReleaseThread = true;
 } // namespace scfa::gal

@@ -18,6 +18,7 @@
 #include <string>
 #include <thread>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 #include <d3dcompiler.h>
@@ -49,6 +50,7 @@
 #include "scfa/gal/FramePacing.h"
 #include "scfa/gal/Head.hpp"
 #include "scfa/gal/IndexBufferContext.hpp"
+#include "scfa/gal/LongFrameLog.h"
 #include "scfa/gal/PipelineDefer.h"
 #include "scfa/gal/PlacedResources.h"
 #include "scfa/gal/RenderProfiler.h"
@@ -561,6 +563,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     mIndexBuffer.reset();
     mSwapChains.clear();
     ReleaseRayTracing();
+    mReleaser.Stop();
     mGarbage.clear();
     WaitForPendingPipelines();
     mPipelineCache.Close();
@@ -860,6 +863,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   void DeviceD3D12::FollowSwapImages()
   {
     mRecoverHeads.resize(mSwapChains.size(), false);
+    mTriedImages.resize(mSwapChains.size(), 0U);
     for (std::size_t headIndex = 0U; headIndex < mSwapChains.size(); ++headIndex) {
       const dxgi::SwapChainDesc desc = DescribeChain(mDeviceContext.GetHead(static_cast<std::uint32_t>(headIndex)));
       if (mSwapChains[headIndex]->AskedImages() == desc.bufferCount) {
@@ -867,7 +871,6 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       } else if (mTriedImages[headIndex] != desc.bufferCount && !dxgi::IsWindowMinimized(desc.window)) {
         // Once: when the driver refuses that many, Reconfigure builds the chain that worked before, and it stays.
         mTriedImages[headIndex] = desc.bufferCount;
-        mTriedImages.resize(mSwapChains.size(), 0U);
         mRecoverHeads[headIndex] = true;
         mRecoverRequested = true;
       }
@@ -976,6 +979,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     } catch (...) {
       scfa::Warnf("D3D12: draining the GPU failed");
     }
+    // A swap chain can't be resized while the thread still holds one of its images.
+    const std::lock_guard<std::recursive_mutex> lock(mMutex);
+    mReleaser.Stop();
   }
 
   void DeviceD3D12::CheckAvailableFormats(
@@ -1623,7 +1629,8 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     if (completed < mSubmittedSerial) {
       mMostInFlight = std::max(mMostInFlight, mSubmittedSerial - completed);
     }
-    mUpload.Retire(completed);
+    std::vector<ComPtr<ID3D12Resource>> released;
+    mUpload.Retire(completed, released);
     std::size_t kept = 0U;
     for (std::size_t index = 0U; index < mGarbage.size(); ++index) {
       Garbage& garbage = mGarbage[index];
@@ -1641,7 +1648,10 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
             break;
           }
         }
-        continue; // the resource reference drops with the entry
+        if (garbage.resource != nullptr) {
+          released.push_back(std::move(garbage.resource));
+        }
+        continue; // a shared range drops with the entry
       }
       if (kept != index) {
         mGarbage[kept] = std::move(garbage);
@@ -1649,6 +1659,13 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       ++kept;
     }
     mGarbage.resize(kept);
+    // The driver frees a texture's or a buffer's memory in its last Release, which can take milliseconds. The card is
+    // done with these, and a placed one gives its range back under the heaps' own lock.
+    if (!released.empty() && gReleaseThread) {
+      mReleaser.Give([resources = std::make_shared<std::vector<ComPtr<ID3D12Resource>>>(std::move(released))] {
+        resources->clear();
+      });
+    }
   }
 
   d3d12::UploadAllocation DeviceD3D12::AllocateUpload(
@@ -2345,6 +2362,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     const TextureContext* const context
   )
   {
+    const FramePartScope part(FramePart::TextureLoad);
     const std::lock_guard<std::recursive_mutex> lock(mMutex);
     D3D12_HEAP_PROPERTIES heap{};
     heap.Type = D3D12_HEAP_TYPE_DEFAULT;
@@ -3101,6 +3119,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     }
     ResetState();
     CreateRenderTargets();
+    mChainsUndrawn = force; // asked for by TestCooperativeLevel, so Present comes before the next frame is drawn
   }
 
   void DeviceD3D12::Reset()
@@ -3119,7 +3138,6 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
 
   void DeviceD3D12::EndScene() {}
 
-  mChainsUndrawn = force; // asked for by TestCooperativeLevel, so Present comes before the next frame is drawn
   void DeviceD3D12::Trace(
     const char* const format,
     ...
@@ -3311,12 +3329,14 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     // The frame is shown from this thread, after everything recorded for it has reached the queue.
     {
       const CpuProfileScope profileDrain("DrawThreadWait"); // render profile: waiting for the draw thread's replay
+      const FramePartScope partDrain(FramePart::DrawThread);
       mRecorder.Drain();
     }
     CheckDeviceHresult(__LINE__, mRecorder.TakeError(), "command list replay");
 
     {
       const CpuProfileScope profilePresent("PresentCall"); // render profile: inside the swap chain's Present
+      const FramePartScope partPresent(FramePart::Present);
       mFramePacingLog.NoteSubmitted();
       mFramePacingLog.NotePresentBegin();
       PresentSwapChains();
@@ -3374,6 +3394,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     ++mFrameCount;
     {
       const CpuProfileScope profileWait("GpuFrameWait"); // render profile: waiting for the GPU to free a frame slot
+      const FramePartScope partWait(FramePart::CardWait);
       // The time the frame thread stands still for the card (ren_RenderScaleFps reads it); a wait for the display in
       // Present is not part of it.
       const std::chrono::steady_clock::time_point waitStart = std::chrono::steady_clock::now();
@@ -3404,6 +3425,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
 
   void DeviceD3D12::PresentSwapChains()
   {
+    if (std::exchange(mChainsUndrawn, false)) {
+      return; // the frame drawn before the Reset went with the old images; the new ones hold nothing to show yet
+    }
     const bool vsync = mDeviceContext.mVSync;
     mRecoverHeads.resize(mSwapChains.size(), false);
     mHeadRecoveries.resize(mSwapChains.size(), 0U);
@@ -3424,10 +3448,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
           scfa::Warnf(
             "D3D12: head %u's swap chain refuses to present (0x%08lX); it is rebuilt",
             static_cast<unsigned>(headIndex),
-            static_cast<unsigned long>(present.result) if (std::exchange(mChainsUndrawn, false)) {
-              return; // the frame drawn before the Reset went with the old images; the new ones hold nothing to show
-                      // yet
-            }
+            static_cast<unsigned long>(present.result)
           );
           mRecoverHeads[headIndex] = true;
           mRecoverRequested = true;

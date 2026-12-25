@@ -1155,6 +1155,7 @@ set(SCFA_ENGINE_SOURCES
   moho/net/MatchLobbyPeerFeatures.cpp
   moho/mesh/ShaderDictionary.cpp
   moho/mesh/MeshResource.cpp
+  moho/render/UnitReadAhead.cpp
   moho/mesh/SpatialDb.cpp
   moho/mesh/MeshInstance.cpp
   moho/mesh/MeshRenderer.cpp
@@ -1277,6 +1278,8 @@ set(SCFA_ENGINE_SOURCES
   scfa/gal/Device.cpp
   scfa/gal/AmbientOcclusionPass.cpp
   scfa/gal/RenderProfiler.cpp
+  scfa/gal/LongFrameLines.cpp
+  scfa/gal/LongFrameLog.cpp
   scfa/gal/RenderScalePass.cpp
   scfa/gal/DxgiAdapterInfo.cpp
   scfa/gal/Effect.cpp
