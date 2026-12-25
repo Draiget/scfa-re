@@ -570,6 +570,26 @@ namespace
     }
   }
 
+  // Options > Gameplay > Snap Blocked Buildings: the same.
+  TEST_F(
+    LuaOptionsAdvanced,
+    TheSnapBlockedBuildingsHelpHasEveryShippedLanguage
+  )
+  {
+    Run("__language = 'us' english = help.Help('snap_blocked_buildings')");
+    EXPECT_EQ(
+      Str("return english"),
+      "A building that can't be placed because another one is in the way moves beside it, to the nearest place without "
+      "a gap. Places that give an adjacency bonus come first, and the cursor decides the side. A place that is free is "
+      "never changed."
+    );
+    for (const char* language : {"ru", "de", "fr", "pl", "es", "it", "cz", "cn", "tw", "ko", "kk"}) {
+      Run(std::string("__language = '") + language + "'");
+      EXPECT_TRUE(Bool("local text = help.Help('snap_blocked_buildings') return text ~= '' and text ~= english"))
+        << language;
+    }
+  }
+
   // Options > Interface > Show Lifebars Only When Damaged: the same English as its option and a text in every shipped
   // language.
   TEST_F(

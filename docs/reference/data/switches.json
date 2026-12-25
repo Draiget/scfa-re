@@ -3453,6 +3453,18 @@
   },
   {
    "names": [
+    "ui_SnapBlockedBuildings"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, game options (Snap Blocked Buildings)",
+   "applies": "live",
+   "text": "1: a building whose place under the cursor another structure or a queued building takes goes beside it instead of showing red: to the nearest place without a gap, first one where the two gain adjacency from each other, on the side the cursor is on. Along the common edge the smaller building stands a multiple of its own size from a corner, so four storages fit on each side of a tech 3 generator; beside naval factories, walls and small defences, whose ground is half a cell off the others', half a cell stays free, which the game counts as touching. As long as the structure under the cursor has such a place left, the building goes there, on its other side too. A second neighbour that gains is worth one cell of distance. 0 (default) keeps the building under the cursor, as retail. A place that can be built on is never changed, and where only the ground is in the way, or no place beside a neighbour is free, the building stays red under the cursor. The preview, the click and a line drawn from there use the same place. Build templates, extractors and hydrocarbon plants keep their own rules, and it does nothing where the game takes a touch screen's fingers. Client-only: the orders are ordinary ones, so it needs nothing of the other players"
+  },
+  {
+   "names": [
     "wld_ParallelSync"
    ],
    "kind": "console variable",
