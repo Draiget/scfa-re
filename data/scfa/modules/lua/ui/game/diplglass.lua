@@ -308,6 +308,10 @@ Build = function(panel)
     local H = headerH + availRowsH + footerH
     panel.size = { W, H }
     Place(panel, 960 - W / 2, kTop, W, H)
+    if not panel.opened then
+        panel.opened = true
+        canvas.Open(W, H)
+    end
 
     Backdrop(canvas, list, W, H, 0.92, 0.42, 0.8)
     local title = canvas.Text(list, W / 2, 34, LOC('<LOC scfa_dipl_0000>Diplomacy'), 21, 'fff4fbfc', 'title', 'middle')

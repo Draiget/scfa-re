@@ -94,6 +94,7 @@ function Show(kind, spec)
     end
     entry.Place()
     if not old then
+        canvas.Open(W, H)
         import('/scfa/modules/lua/ui/launcher/anim.lua').PanelIn(panel)
     end
     if kind == 'recall' and shown.save then

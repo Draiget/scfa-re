@@ -1064,6 +1064,7 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/UiArt.cpp
   moho/ui/UiArtSvg.cpp
   moho/ui/UiArtLua.cpp
+  moho/ui/LoadingInfoLua.cpp
   moho/ui/UiLayoutLua.cpp
   moho/ui/UiLayoutSolver.cpp
   moho/ui/UiShape.cpp

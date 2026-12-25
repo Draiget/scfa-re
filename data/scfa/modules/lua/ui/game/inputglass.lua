@@ -73,6 +73,7 @@ function Open(title, text, onOk, onCancel)
     panel:DisableHitTest()
     local skin = Frame.Faction(UIUtil.GetCurrentSkinName and UIUtil.GetCurrentSkinName() or 'uef')
     local canvas = Glass.Canvas(panel, skin)
+    canvas.Open(W, H)
     local T = canvas.T
     local parts = {}
     local L, Rr = 24, W - 24

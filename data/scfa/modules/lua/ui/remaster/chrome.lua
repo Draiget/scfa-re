@@ -262,15 +262,15 @@ local cellAsked = false
 
 -- One picture over a plate and its padding, drawn again when its size, scale or faction has changed and held for
 -- a moment (a dragged or animated panel isn't drawn every frame).
-local function Cell(anchor)
+local function Cell(anchor, parent)
     local Bitmap = import('/lua/maui/bitmap.lua').Bitmap
-    local cell = Bitmap(anchor:GetParent())
+    local cell = Bitmap(parent)
     cell:DisableHitTest()
     cell.Left:Set(0)
     cell.Top:Set(0)
     cell.Width:Set(1)
     cell.Height:Set(1)
-    local entry = { bitmap = cell, drawn = nil, pending = nil, still = 0, shown = true }
+    local entry = { bitmap = cell, parent = parent, drawn = nil, pending = nil, still = 0, shown = true }
     -- the renderer can't draw shape layers any more (renderer changed, GPU interface pass off): pictures again
     cell.OnShapesUnavailable = function(self)
         entry.noShapes = true
@@ -392,8 +392,14 @@ local function UpdateGroup(group, delta, skin, force)
         local plate = plates[i]
         if Holder(plate) then
             local cell = group.cells[plate.anchor]
+            -- beside the piece, or in it when the piece is a whole panel that glides (panelmotion.lua): with it then
+            local parent = rawget(plate.anchor, '_scfaGlides') and plate.anchor or plate.anchor:GetParent()
+            if cell and cell.parent ~= parent and not IsDestroyed(cell.bitmap) then
+                cell.bitmap:Destroy()
+                cell = nil
+            end
             if not cell or IsDestroyed(cell.bitmap) then
-                cell = Cell(plate.anchor)
+                cell = Cell(plate.anchor, parent)
                 group.cells[plate.anchor] = cell
                 local l, t, r, b = Vector.Pad(group.kind)
                 Backdrop.AddFrame(cell.bitmap, group.kind, l, t, r, b)

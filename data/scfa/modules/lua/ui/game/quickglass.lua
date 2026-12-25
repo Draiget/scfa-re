@@ -31,6 +31,7 @@ function Dress(popup, frames, labels)
 
     local skin = Frame.Faction(UIUtil.GetCurrentSkinName and UIUtil.GetCurrentSkinName() or 'uef')
     local canvas = Glass.Canvas(plate, skin)
+    canvas.Open(W, H)
     local T = canvas.T
     local list = {}
     canvas.Glass(W, H, 10)

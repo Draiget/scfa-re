@@ -535,6 +535,11 @@ function Leave(root)
     end)
 end
 
+--- Whether something new on screen moves into its place now: motion is on, and nothing is built again quietly.
+function Moves()
+    return not ReduceMotion() and GetSystemTimeSeconds() >= quietUntil
+end
+
 --- A panel without a cover opening (a vote, an offer): it fades in and drops `drop` units (8) into its place.
 function PanelIn(panel, drop)
     if panel.Transition and not ReduceMotion() and GetSystemTimeSeconds() >= quietUntil then

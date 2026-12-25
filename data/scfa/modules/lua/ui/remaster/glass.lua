@@ -199,6 +199,18 @@ function Canvas(panel, skin, opts)
         end
     end
 
+    --- The window, `w` x `h` design pixels, opens now (opening.lua): its rim lights up, and its title and its buttons,
+    --- drawn next, unfold. A title is a middle-aligned text in the title face from size 20, and a picture whose key has
+    --- "title" in it (the lines beside one).
+    canvas.Open = function(w, h)
+        import('/scfa/modules/lua/ui/remaster/opening.lua').Play(canvas, w, h)
+    end
+    local function Unfold(part, ...)
+        if canvas.opening then
+            import('/scfa/modules/lua/ui/remaster/opening.lua')[part](canvas, unpack(arg))
+        end
+    end
+
     -- A picture of the rectangle x, y, w, h (design pixels in the window) drawn from `body`, SVG in the window's
     -- design pixels; drawn again only when `key` or its pixel size changes.
     local function Picture(list, x, y, w, h, d, key, body)
@@ -219,6 +231,9 @@ function Canvas(panel, skin, opts)
             b:SetSolidColor('00000000')
         end
         table.insert(list, b)
+        if canvas.opening and string.find(key, 'title', 1, true) then
+            Unfold('Title', b)
+        end
         return b
     end
 
@@ -263,6 +278,9 @@ function Canvas(panel, skin, opts)
             t.Left:Set(function() return panel.Left() + ox end)
         end
         table.insert(list, t)
+        if face == 'title' and align == 'middle' and size >= 20 then
+            Unfold('Title', t)
+        end
         return t
     end
 
@@ -404,6 +422,7 @@ function Canvas(panel, skin, opts)
         local Light = Lights(looks[1], looks[2], hiddenBase)
         local color = o.color or 'ffeef8fa'
         local text = Text(list, x + w / 2, y + h / 2 + size * 0.35, label, size, color, 'title', 'middle')
+        Unfold('Button', looks[1], text)
         local hit = Area(list, x, y, w, h, 20, function(event)
             if event.Type == 'MouseEnter' and not hiddenBase:IsHidden() then
                 Light(true)

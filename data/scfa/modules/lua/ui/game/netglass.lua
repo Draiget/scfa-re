@@ -116,6 +116,7 @@ function Open(clients, onClose)
     panel:DisableHitTest()
     local skin = Frame.Faction(UIUtil.GetCurrentSkinName and UIUtil.GetCurrentSkinName() or 'uef')
     local canvas = Glass.Canvas(panel, skin)
+    canvas.Open(W, H)
     local T = canvas.T
     local parts = {}
     local L, Rr = 24, scrollRows and (W - 26) or (W - 24)

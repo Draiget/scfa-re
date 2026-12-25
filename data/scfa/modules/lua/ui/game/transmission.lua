@@ -13,6 +13,7 @@ local WrapText = import('/lua/maui/text.lua').WrapText
 local Frame = import('/scfa/modules/lua/ui/remaster/frame.lua')
 local Vector = import('/scfa/modules/lua/ui/remaster/vector.lua')
 local Glass = import('/scfa/modules/lua/ui/remaster/glass.lua')
+local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 
 local P = Vector.Parts
 local N = P.N
@@ -319,6 +320,22 @@ function Play(movie, text, onEnd)
         end
     end
 
+    -- The frame opens from a bright line in its middle and folds back to it (Control:Transition).
+    local function Fold(open, seconds)
+        root:SetAlpha(1, true)
+        root.movie:SetAlpha(open and 0 or 1)
+        for _, t in root.wordLines do
+            t:SetAlpha(open and 0 or 1)
+        end
+        if Anim.Moves() then
+            local from, to = open and 0.02 or 1, open and 1 or 0.02
+            root:Transition({ alpha = open and { 0.6, 1 } or { 1, 0.5 }, scaley = { from, to }, seconds = seconds,
+                ease = open and 'out' or 'in' })
+            WaitSeconds(seconds)
+        end
+        return not IsDestroyed(root)
+    end
+
     local function Finish()
         if root.closing then
             return
@@ -327,7 +344,7 @@ function Play(movie, text, onEnd)
         root.playing = false
         PlaySound(Sound { Bank = 'Interface', Cue = cue .. '_Out' })
         root.thread = ForkThread(function()
-            Fade(root, 1, 0, 0.35, true)
+            if root.Transition then Fold(false, 0.3) else Fade(root, 1, 0, 0.35, true) end
             if not IsDestroyed(root) then
                 root:Destroy()
             end
@@ -378,7 +395,11 @@ function Play(movie, text, onEnd)
     -- opens: the panel, then the film flickers on and the words come; the voice with the film
     PlaySound(Sound { Bank = 'Interface', Cue = cue .. '_In' })
     root.thread = ForkThread(function()
-        if not Fade(root, 0, 1, 0.3, true) then
+        if root.Transition then
+            if not Fold(true, 0.3) then
+                return
+            end
+        elseif not Fade(root, 0, 1, 0.3, true) then
             return
         end
         for _, t in root.wordLines do

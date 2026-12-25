@@ -26,6 +26,8 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaChatSettingsTests.cpp
   LuaMissionLogTests.cpp
   LuaNotifyTests.cpp
+  LuaLoadingScreenTests.cpp
+  LuaPanelMotionTests.cpp
   LuaBattleWindowsTests.cpp
   LuaWindowMotionTests.cpp
   LuaSerializeTests.cpp
