@@ -1794,7 +1794,8 @@ end
 do
     local ok, why = pcall(function()
         local Prefs = import('/lua/user/prefs.lua')
-        local saved = Prefs.GetFromCurrentProfile('options')
+        -- without a profile nothing is saved, and FAF's Prefs would answer with the defaults of the options loading here
+        local saved = GetPreference('profile.current') and Prefs.GetFromCurrentProfile('options')
         if import('/scfa/modules/lua/ui/fafstart.lua').MigrateSavedDefaults(saved) then
             Prefs.SetToCurrentProfile('options', saved)
             SavePreferences()
