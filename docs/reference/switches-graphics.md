@@ -246,7 +246,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | Switch | What it does |
 |---|---|
 | `ren_BackgroundShaders` | Direct3D 12 and Vulkan prepare every shader of an effect on low-priority background threads (a quarter of the cores, on Android half of them, 1 to 4) when the effect is created: the cached ones are read first, then ...<br><sub>Default: 1 · At start: `/con` · Applies: when an effect is created</sub> |
-| `ren_CursorIconCache` | Direct3D 12 and Vulkan build each mouse cursor's image once and keep it<br><sub>Default: 1 · At start: `/con` · Applies: at each cursor change</sub> |
+| `ren_CursorIconCache` | Direct3D 11, 12 and Vulkan build each mouse cursor's image once and keep it<br><sub>Default: 1 · At start: `/con` · Applies: at each cursor change</sub> |
 | `ren_GlyphAdvanceOnly` | What needs only a character's advance (MSDF text, string widths for layout and the edit box's clipping and caret) measures it the way the original glyph build does, or takes it from the glyph cache, instead of building ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_GlyphBitmapRead` | A new character's glyph is read from the font's scratch bitmap in one call instead of one `GetPixel` per pixel as the original did (tens of ms when a frame meets many new characters)<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_GlyphCache` | A character's glyph (DXT5 blocks and metrics), once rasterized through GDI, is kept in `glyph-cache.bin`, keyed by the font (the face GDI selected, its text metrics and its `head` table), the character, the Windows ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |

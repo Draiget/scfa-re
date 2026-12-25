@@ -6938,8 +6938,20 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "at each cursor change",
-   "text": "Direct3D 12 and Vulkan build each mouse cursor's image once and keep it; 0 reads the cursor texture back from the GPU at every cursor change, which waits for the GPU's queued frames (frames of 50-150 ms while a selected engineer, ACU or SACU's cursor changes over units)",
+   "text": "Direct3D 11, 12 and Vulkan build each mouse cursor's image once and keep it; 0 reads the cursor texture back from the GPU at every cursor change, which waits for the GPU's queued frames (frames of 50-150 ms while a selected engineer, ACU or SACU's cursor changes over units)",
    "group": "Interface drawing"
+  },
+  {
+   "names": [
+    "ui_CursorSize"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "at each cursor change",
+   "text": "Windows: the mouse pointer's size in pixels, 32 to 256. 0 follows the pointer size of the Windows settings, read again once a second: 32 at the usual size, and a raised size times the display's scale, as Windows draws its own; 32 is the original game's size whatever Windows says. The game's 32x32 picture and its click point are enlarged together. Direct3D 9 always shows 32 (issue #1106)"
   },
   {
    "names": [
