@@ -2,6 +2,19 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.005",
-  "commit": "98583837ef5a4725e759c2e758d8b4f32715210f",
-  "areas": []
+  "commit": "dacc512bbce88a54eecf7963ae8a0dc2fb136368",
+  "areas": [
+    {
+      "name": "Crash and desync reports",
+      "entries": [
+        {
+          "type": "fixed",
+          "text": "The game no longer crashes when it sends a report while its log folder holds a file with an unusual name.",
+          "commits": [
+            "2f7470d39"
+          ]
+        }
+      ]
+    }
+  ]
 }
