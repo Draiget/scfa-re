@@ -233,10 +233,28 @@ namespace
     }
   }
 
-  [[nodiscard]] std::uint32_t ModifiersOf(
-    const SDL_Keymod mod
+  // The modifier keys that were down as one of our windows got the keyboard, and still are. SDL lets go of all keys
+  // when a window loses it, and on Windows hears of a held modifier again only as it comes up. Without these, Ctrl held
+  // while a developer window opens and closes would count for the first key alone.
+  SDL_Keymod gCarriedModifiers = SDL_KMOD_NONE;
+
+  void FollowCarriedModifiers(
+    const bool gotKeyboard
   )
   {
+    if (gotKeyboard) {
+      gCarriedModifiers = platform::window::sdl::HeldModifiers();
+    } else if (gCarriedModifiers != SDL_KMOD_NONE) {
+      gCarriedModifiers &= platform::window::sdl::HeldModifiers();
+    }
+  }
+
+  // The modifiers the engine is told with an event that has `mod` of SDL.
+  [[nodiscard]] std::uint32_t ModifiersOf(
+    SDL_Keymod mod
+  )
+  {
+    mod |= gCarriedModifiers;
     std::uint32_t modifiers = 0;
     if ((mod & SDL_KMOD_SHIFT) != 0) {
       modifiers |= platform::window::kModifierShift;
@@ -572,6 +590,7 @@ namespace
     const auto poll = [&source] {
       const bool got = SDL_PollEvent(&source);
       gEventsTaken.fetch_add(1U, std::memory_order_relaxed);
+      FollowCarriedModifiers(got && source.type == SDL_EVENT_WINDOW_FOCUS_GAINED);
       return got;
     };
     while (poll()) {
@@ -606,6 +625,15 @@ namespace platform::window::sdl
   )
   {
     gToolEventHook = hook;
+  }
+
+  int EngineKeyOf(
+    const SDL_KeyboardEvent& key,
+    std::uint32_t& modifiers
+  )
+  {
+    modifiers = ModifiersOf(key.mod);
+    return VirtualKeyOf(key.key);
   }
 
   void QueueEvent(

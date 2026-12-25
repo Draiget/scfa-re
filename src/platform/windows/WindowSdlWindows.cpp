@@ -148,12 +148,43 @@ namespace
     }
     return ::DefSubclassProc(window, message, wParam, lParam);
   }
+
+  // Whether the message SDL gives a window now is of a key that was down before it, as Windows says.
+  bool gKeyWasDown = false;
+
+  // SDL's look at each message before the window gets it.
+  bool SDLCALL NoteKeyMessage(
+    void*,
+    MSG* const message
+  )
+  {
+    const bool down = message->message == WM_KEYDOWN || message->message == WM_SYSKEYDOWN;
+    gKeyWasDown = down && (HIWORD(message->lParam) & KF_REPEAT) != 0;
+    return true;
+  }
+
+  // SDL's look at each event before it is queued. SDL tells a repeat by the keys it saw go down, and it lets go of all
+  // keys as a window loses the keyboard: a key held since then would repeat in the next window as one just pressed. The
+  // game's key handler leaves such a repeat out (CUIKeyHandler::OnKeyDown), and so does the log window
+  // (ToolWindow.cpp).
+  bool SDLCALL MarkRepeat(
+    void*,
+    SDL_Event* const event
+  )
+  {
+    if (gKeyWasDown && event->type == SDL_EVENT_KEY_DOWN) {
+      event->key.repeat = true;
+    }
+    return true;
+  }
 } // namespace
 
 namespace platform::window::sdl
 {
   void OnInit()
   {
+    SDL_SetWindowsMessageHook(&NoteKeyMessage, nullptr);
+    SDL_SetEventFilter(&MarkRepeat, nullptr);
     // The window library's full-screen frame stayed up when another program took the keyboard, and so does the
     // borderless frame: SDL minimises only a window in a display mode of its own (full screen below the display's
     // resolution, platform::window::SetFullscreenMode), which gives the desktop its mode back on Alt+Tab and takes
@@ -296,6 +327,20 @@ namespace platform::window::sdl
   {
     (void)screenX;
     (void)screenY;
+  }
+
+  SDL_Keymod HeldModifiers()
+  {
+    SDL_Keymod held = SDL_KMOD_NONE;
+    const auto add = [&held](const int virtualKey, const SDL_Keymod modifier) {
+      if ((::GetAsyncKeyState(virtualKey) & 0x8000) != 0) {
+        held |= modifier;
+      }
+    };
+    add(VK_SHIFT, SDL_KMOD_LSHIFT);
+    add(VK_CONTROL, SDL_KMOD_LCTRL);
+    add(VK_MENU, SDL_KMOD_LALT);
+    return held;
   }
 
   void* NativeHandleOf(
