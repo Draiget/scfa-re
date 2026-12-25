@@ -407,6 +407,196 @@ do
     end
 end
 
+-- Local display only. Seat numbers, teams and the host's roster never change.
+local ratingKey = 'scfa_lobby_rating_order'
+local ratingOrder = GetPreference(ratingKey, 'seat')
+if ratingOrder ~= 'desc' and ratingOrder ~= 'asc' then ratingOrder = 'seat' end
+
+local function RatingCaption(label, text)
+    if label.ratingOrder == ratingOrder then return end
+    label.ratingOrder = ratingOrder
+    label:SetText(text .. (ratingOrder == 'desc' and ' v' or ratingOrder == 'asc' and ' ^' or ''))
+end
+
+--- The classic lobby's row order: humans by rating (unrated after rated), then AI, then open seats, then hidden rows;
+--- equal entries keep their slot order. `players` is gameInfo.PlayerOptions, `hidden[slot]` is true for a hidden row.
+--- Returns the slot numbers in display order.
+local function RatingSlots(players, hidden, count)
+    local order = {}
+    if ratingOrder == 'seat' then
+        for slot = 1, count do order[slot] = slot end
+        return order
+    end
+    for slot = 1, count do
+        local player = players[slot]
+        local group = 4
+        if not hidden[slot] then
+            if player then
+                group = player.Human and 1 or 2
+            else
+                group = 3
+            end
+        end
+        local rating = player and tonumber(player.PL)
+        -- Another player's options come over the network: NaN compares false both ways and breaks table.sort.
+        if rating ~= rating then rating = nil end
+        table.insert(order, { slot = slot, group = group, rating = rating })
+    end
+    table.sort(order, function(a, b)
+        if a.group ~= b.group then return a.group < b.group end
+        if a.group == 1 and a.rating ~= b.rating then
+            if not a.rating then return false end
+            if not b.rating then return true end
+            if ratingOrder == 'asc' then return a.rating < b.rating end
+            return a.rating > b.rating
+        end
+        return a.slot < b.slot
+    end)
+    local slots = {}
+    for position, entry in ipairs(order) do
+        slots[position] = entry.slot
+    end
+    return slots
+end
+
+do
+    local originalUpdate = UpdateGame
+    -- A combo consumes MouseEnter and MouseExit before the row sees them. The map also sends the name control
+    -- synthetic enter/exit events for a start marker; only the actual pointer events have coordinates.
+    local function TrackPointer(row, control)
+        if not control or not control.HandleEvent then return end
+        local handle = control.HandleEvent
+        control.HandleEvent = function(self, event)
+            if event.MouseX then
+                if event.Type == 'MouseEnter' then row.scfaOver = true end
+                if event.Type == 'MouseExit' then row.scfaOver = false end
+            end
+            return handle(self, event)
+        end
+    end
+
+    local function Open(combo)
+        return combo and combo._dropdown and not combo._dropdown:IsHidden()
+    end
+
+    -- Rows move on screen only: every player keeps the seat, team and start position they had.
+    local function SortClassicLobbyRows()
+        if not GUI or not GUI.labelGroup or not GUI.slots or not gameInfo or not gameInfo.PlayerOptions then return end
+        if ratingOrder == 'seat' and not GUI.labelGroup.scfaRowOrder then return end
+        local count = table.getn(GUI.slots)
+        local hidden = {}
+        for slot = 1, count do
+            local row = GUI.slots[slot]
+            if not row.scfaPointerTracked then
+                TrackPointer(row, row)
+                TrackPointer(row, row.name)
+                TrackPointer(row, row.team)
+                TrackPointer(row, row.faction)
+                TrackPointer(row, row.color)
+                TrackPointer(row, row.ready)
+                row.scfaPointerTracked = true
+            end
+            hidden[slot] = row:IsHidden()
+            if not hidden[slot] and (row.scfaOver or Open(row.name) or Open(row.team) or Open(row.faction)
+                or Open(row.color)) then
+                return true -- retry when the pointer and any open menu are clear
+            end
+        end
+        local order = RatingSlots(gameInfo.PlayerOptions, hidden, count)
+        local key = ''
+        for _, slot in ipairs(order) do
+            key = key .. slot .. ','
+        end
+        -- Kept on the column labels, which each new lobby screen makes again.
+        if GUI.labelGroup.scfaRowOrder == key then return end
+        GUI.labelGroup.scfaRowOrder = ratingOrder ~= 'seat' and key or nil
+        -- FAF's own chain (CreateUI): the first row below the column labels, each next one 3 below the row above, so
+        -- the rounding at each step matches FAF's at every UI scale.
+        local above = nil
+        for _, slot in ipairs(order) do
+            local row = GUI.slots[slot]
+            if above then
+                LayoutHelpers.Below(row, above, 3)
+            else
+                LayoutHelpers.Below(row, GUI.labelGroup)
+            end
+            above = row
+        end
+    end
+
+    -- Only the look of the list: a failure here leaves the rows where they were and the lobby working.
+    local saidSortFailed = false
+    local function SortRowsSafely()
+        local ok, held = pcall(SortClassicLobbyRows)
+        if not ok and not saidSortFailed then
+            saidSortFailed = true
+            WARN('scfa-re lobby rating order: ' .. tostring(held))
+        end
+        return ok and held
+    end
+
+    -- A pointer exit or closing a combo need not cause another UpdateGame. Keep just one pending sort.
+    local function QueueSort()
+        local screen = GUI
+        if not screen or not screen.uiCreated or screen.ratingSortQueued then return end
+        if ratingOrder == 'seat' and not (screen.labelGroup and screen.labelGroup.scfaRowOrder) then return end
+        screen.ratingSortQueued = true
+        ForkThread(function()
+            WaitFrames(1)
+            while GUI == screen and screen.uiCreated and SortRowsSafely() do
+                WaitSeconds(0.1)
+            end
+            screen.ratingSortQueued = false
+        end)
+    end
+
+    function ScfaBindRatingHeader(label, text)
+        RatingCaption(label, text)
+        label:EnableHitTest()
+        local handle = label.HandleEvent
+        label.HandleEvent = function(self, event)
+            if event.Type == 'ButtonPress' and event.Modifiers and event.Modifiers.Left then
+                ratingOrder = ratingOrder == 'seat' and 'desc' or ratingOrder == 'desc' and 'asc' or 'seat'
+                SetPreference(ratingKey, ratingOrder)
+                RatingCaption(self, text)
+                if GUI.ratingHeader and not IsDestroyed(GUI.ratingHeader) then
+                    RatingCaption(GUI.ratingHeader, 'R')
+                end
+                if SortRowsSafely() then QueueSort() end
+                return true
+            end
+            if handle then return handle(self, event) end
+        end
+    end
+
+    -- FAF creates the classic R heading through the label factory and keeps it local.
+    local createSlots = CreateSlotsUI
+    CreateSlotsUI = function(makeLabel)
+        return createSlots(function(text, size)
+            local label = makeLabel(text, size)
+            if text == 'R' and not singlePlayer then
+                GUI.ratingHeader = label
+                ScfaBindRatingHeader(label, text)
+            end
+            return label
+        end)
+    end
+
+    -- FAF also redraws individual slots on joins, leaves and seat changes.
+    -- Their shared refresh can run midway through a roster update.
+    local refreshBeforeRatingSort = refreshObserverList
+    refreshObserverList = function()
+        refreshBeforeRatingSort()
+        QueueSort()
+    end
+
+    UpdateGame = function(...)
+        local result = originalUpdate(unpack(arg))
+        if SortRowsSafely() then QueueSort() end
+        return result
+    end
+end
+
 --- Engine addition (in-game launcher plan, WP4): the in-game launcher's own test (SCFA_ONLINE_AUTOTEST, set only by
 --- that test) ticks the host's ready box and presses Launch here, as a player would (FAF's TryLaunch wants every human
 --- ready, the host too); nothing else calls it. True when it pressed.
@@ -538,6 +728,12 @@ do
     api.IsSinglePlayer = function() return singlePlayer end
     api.GameName = function() return gameName or '' end
     api.NumSlots = function() return numOpenSlots end
+    api.BindRatingHeader = ScfaBindRatingHeader
+    api.PaintRatingHeader = RatingCaption
+    api.RatedSlotOrder = function()
+        if singlePlayer or ratingOrder == 'seat' then return nil end
+        return RatingSlots(gameInfo.PlayerOptions, {}, numOpenSlots)
+    end
     api.GUI = function() return GUI end
     api.IsColorFree = function(index, slot) return IsColorFree(index, slot) end
     api.ShowMapPositions = function(control, scenario) ShowMapPositions(control, scenario) end
