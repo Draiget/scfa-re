@@ -434,29 +434,30 @@ namespace moho
     float viewMinZ = 0.0f;
     float viewMaxZ = 1.0f;
     device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
-    // The mask is drawn with the head's lock swapped for it, as BeginView swaps in the float frame.
-    std::swap(lock, mMask);
-    device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
-    device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
     const float constants[8] = {};
-    scfa::gal::GpuDrawCall draw{};
-    draw.bindings.constants = constants;
-    draw.bindings.constantBytes = sizeof(constants);
-    draw.bindings.targets[0] = scene.get();
-    draw.bindings.targets[1] = before.get();
-    draw.vertexCountPerInstance = 3U;
-    draw.instanceCount = 1U;
-    if (!mMaskReady) {
-      // The view's first interface pass writes the whole mask.
-      draw.program = mMaskProgram.get();
-      mDevice->DrawGpuProgram(draw);
-    } else {
-      draw.program = mMaskAddProgram.get();
-      mDevice->DrawGpuProgram(draw);
-      draw.program = mMaskCutProgram.get();
-      mDevice->DrawGpuProgram(draw);
+    {
+      // The mask is drawn with the head's lock swapped for it, as BeginView swaps in the float frame.
+      const HeadTargetSwap maskInHead(lock, mMask);
+      device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+      device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
+      scfa::gal::GpuDrawCall draw{};
+      draw.bindings.constants = constants;
+      draw.bindings.constantBytes = sizeof(constants);
+      draw.bindings.targets[0] = scene.get();
+      draw.bindings.targets[1] = before.get();
+      draw.vertexCountPerInstance = 3U;
+      draw.instanceCount = 1U;
+      if (!mMaskReady) {
+        // The view's first interface pass writes the whole mask.
+        draw.program = mMaskProgram.get();
+        mDevice->DrawGpuProgram(draw);
+      } else {
+        draw.program = mMaskAddProgram.get();
+        mDevice->DrawGpuProgram(draw);
+        draw.program = mMaskCutProgram.get();
+        mDevice->DrawGpuProgram(draw);
+      }
     }
-    std::swap(lock, mMask);
     device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
     device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
 
@@ -718,6 +719,20 @@ namespace moho
         mMeterArea[k] = corners[k];
       }
     }
+  }
+
+  void HdrRenderer::DropView() noexcept
+  {
+    if (!mInView) {
+      return;
+    }
+    mInView = false;
+    mInterfaceBegun = false;
+    mMaskReady = false;
+    mMeterAreaSet = false;
+    std::swap(D3D_GetDevice()->mRenderTargetLocks[mHead], mScene);
+    std::swap(*mCopySlot, mCopy);
+    mCopySlot = nullptr;
   }
 
   bool HdrRenderer::EndView(

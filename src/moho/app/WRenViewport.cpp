@@ -1118,6 +1118,22 @@ namespace
   bool gRenderLock = false;
   moho::StatItem* gEngineStatRenderUnitCount = nullptr;
 
+  // Added in our engine implementation: holds `gRenderLock` for one frame. CD3DDevice::Paint drops a frame that throws;
+  // a lock kept by it would make every later frame return at once, and the picture would never change again.
+  struct RenderLockScope
+  {
+    RenderLockScope() noexcept
+    {
+      gRenderLock = true;
+    }
+    ~RenderLockScope()
+    {
+      gRenderLock = false;
+    }
+    RenderLockScope(const RenderLockScope&) = delete;
+    RenderLockScope& operator=(const RenderLockScope&) = delete;
+  };
+
   /**
    * Lazily binds the `Render_UnitCount` engine stat and atomically zeroes its
    * counter.
@@ -1299,7 +1315,10 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
     return;
   }
   const scfa::gal::RenderProfileScope profileFrame("Frame"); // FAF instrumentation (scfa/gal/RenderProfiler.h)
-  gRenderLock = true;
+  const RenderLockScope renderLock{};
+  // What a dropped frame's world view left: its camera, and a temporal frame still waiting for its resolve.
+  mCam = nullptr;
+  moho::TemporalAA::Get().EndView();
 
   ResetRenderUnitCountStat();
   (void)moho::D3D_GetDevice()->InitRenderEngineStats();
@@ -1374,7 +1393,6 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
   }
 
   ++moho::snd_index;
-  gRenderLock = false;
 }
 
 /**
@@ -1810,7 +1828,7 @@ void moho::WRenViewport::RenderWorldView(
 
   // Added in our engine implementation (ren_Hdr, #511): the first view's world passes draw into a floating-point
   // frame, mapped into the head just before the post passes (EndView below); the scope puts the head back on any
-  // other way out.
+  // other way out, also when a pass throws.
   //
   // Added in our engine implementation (render scale): the float frame is the head's size and takes the head's
   // target slots, which a scaled world has already filled with its smaller targets, so the two do not mix: while the
