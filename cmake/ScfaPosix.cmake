@@ -937,6 +937,18 @@ _scfa_linux_portable_test(scfa_repeated_state_tests repeated_state tests/gal/Rep
 _scfa_linux_portable_test(scfa_dynamic_resolution_tests dynamic_resolution tests/gal/DynamicResolutionTests.cpp)
 _scfa_linux_portable_test(scfa_append_capped_tests append_capped tests/render/AppendCappedTests.cpp)
 _scfa_linux_portable_test(scfa_shield_ripple_tests shield_ripple_math tests/render/ShieldRippleMathTests.cpp)
+# Bright effects over lit ground (ren_HdrEffectCover): the text patches of particle.fx, mesh.fx and frame.fx.
+_scfa_linux_portable_test(scfa_effect_cover_tests effect_cover_patch tests/render/EffectCoverPatchTests.cpp
+  src/moho/render/EffectCoverPatch.cpp src/moho/particles/ParticleEffectPatch.cpp)
+# The particle patch reads its off switch with getenv_s, which the Windows stand-in header has here.
+target_include_directories(scfa_effect_cover_tests PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/win32")
+target_compile_options(scfa_effect_cover_tests PRIVATE "SHELL:-include platform/PlatformDefines.h" "SHELL:-include Windows.h")
+# The modern lighting, weather and wet ground shader texts and their patches.
+_scfa_linux_portable_test(scfa_modern_lighting_tests modern_lighting_patch tests/lighting/ModernLightingPatchTests.cpp
+  tests/lighting/SkyIrradianceTests.cpp src/moho/render/lighting/ModernLightingPatch.cpp
+  src/moho/render/lighting/SkyIrradiance.cpp src/moho/render/lights/LightTexture.cpp
+  src/moho/render/shadow/ShadowEffectPatch.cpp src/moho/render/lights/LightEffectPatch.cpp
+  src/moho/terrain/water/TerrainWaterLevelPatch.cpp src/moho/terrain/water/WaterEffectPatch.cpp)
 # Units behind the ground (ren_HiddenUnits): which materials count and the pass's constants; its shader runs on Windows.
 _scfa_linux_portable_test(scfa_hidden_units_tests hidden_units tests/render/HiddenUnitsTests.cpp)
 # How many points the ray-traced passes trace over a view (ren_RayPoints); its filter's shader runs on Windows.
