@@ -693,9 +693,12 @@ namespace
     static const std::regex cast(
       R"((static|reinterpret)(_pointer)?_cast<[^<>]*\b(CD3DDynamicTextureSheet|RD3DTextureResource)\b[^<>]*>)"
     );
-    // The first makes that resource itself; the second is for masks, which `Finalize` has replaced by dynamic ones.
+    // The first two get it from the resource manager by its own type, whose factory makes no other class; the third is
+    // for masks, which `Finalize` has replaced by dynamic ones.
     static const std::map<std::string, std::size_t> right{
-      {"src/moho/render/d3d/CD3DDeviceResources.cpp", 1}, {"src/moho/terrain/CWldTerrainRes.cpp", 1}
+      {"src/moho/render/d3d/CD3DDeviceResources.cpp", 1},
+      {"src/moho/render/UnitReadAhead.cpp", 1},
+      {"src/moho/terrain/CWldTerrainRes.cpp", 1}
     };
     Breaches breaches;
     for (const auto& [file, text] : texts) {
