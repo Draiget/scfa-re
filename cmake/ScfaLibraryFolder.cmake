@@ -1,5 +1,7 @@
 # In a file of its own: cmake/deps asks it too where SCFA_FETCH_DEPENDENCIES=OFF leaves ScfaDependencies.cmake out.
 
+cmake_policy(VERSION 3.25) # `cmake -P` has no project that says so
+
 # Sets <folder> to where the library <name> is: a folder of somebody's own, which <variable> or the environment names and
 # nothing here changes, or dependencies/<name>. Sets <ours> to ON for the second. The usual folder is never kept in the
 # cache: it would look like somebody's own at the next configure, and the library would stay at its old release. A build
