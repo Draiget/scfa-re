@@ -2268,6 +2268,7 @@ function VirtualList(parent, columns, onPick, opts)
             local offsetVar = NewLazyVar(offsetPx)
             row.offsetVar = offsetVar
             row.offsetPx = offsetPx
+            row.place = index
             if offsetVar then
                 row.Top:Set(function() return content.Top() + offsetVar() end)
             else
@@ -2318,9 +2319,11 @@ function VirtualList(parent, columns, onPick, opts)
             end
             -- A row the mouse leaves after its item went (a game that closed) still stops being the one under it.
             if event.Type == 'MouseExit' then
-                if list.hoverRow == self then
+                local over = list.hoverRow
+                -- In a ring the rows may have moved on since the mouse came: another one is lit in this one's place.
+                if over and (ringBuffer or over == self) then
                     list.hoverRow = false
-                    PaintRowColor(self)
+                    PaintRowColor(over)
                     UpdateHover()
                 end
                 return false
@@ -2503,9 +2506,15 @@ function VirtualList(parent, columns, onPick, opts)
         if ringBuffer then
             local rowCount = table.getn(self.rows)
             local pitch = Scale(rowHeight)
+            -- The mouse rests on a place of the list, and the engine says nothing when another row moves under it.
+            local over = self.hoverRow and self.hoverRow.place
+            if over then
+                self.hoverRow = over <= rowCount and self.rows[math.mod(self.top + over - 2, rowCount) + 1] or false
+            end
             for i = 1, rowCount do
                 local itemIndex = self.top + i - 1
                 local row = self.rows[math.mod(itemIndex - 1, rowCount) + 1]
+                row.place = i
                 local item = self.shown[itemIndex]
                 local wantPx = (i - 1) * pitch
                 if row.offsetPx ~= wantPx then
