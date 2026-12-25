@@ -57,6 +57,7 @@
 #include <ranges>
 #include "scfa/core/containers/String.h"
 #include "scfa/core/diagnostics/BuildInfo.h"
+#include "scfa/core/diagnostics/CrashHooks.h"
 #include "scfa/core/utils/Logging.h"
 #include "scfa/core/algorithms/MD5.h"
 #include "headless/ReplayLuaState.h"
@@ -4391,6 +4392,7 @@ int main(
   char**
 )
 {
+  (void)scfa::diag::DiagLogPath(); // made before there are other threads or a crash handler
 #if SCFA_PLATFORM_WINDOWS
   for (const int signalNumber : {SIGSEGV, SIGFPE, SIGILL, SIGABRT}) {
     (void)std::signal(signalNumber, &CrashSignal);

@@ -3,13 +3,16 @@
 // What the first thread to need it fills in, for all of them: the diagnostics log's name, the file system's set of
 // wait handles, and settings that the first thread to need them fills in from the launch arguments
 // (sys_ThreadPlacement, res_EnumOrderFuzz): when several threads ask at once, one answer counts, every thread gets it,
-// and its log line comes once. Run under ThreadSanitizer, these tests also show that the threads' reads and writes are
-// ordered.
+// and its log line comes once. The log name's and the wait handles' tests have ctest entries of their own, each a
+// fresh program: in one that ran other tests before, the first use is over.
 
 #include <gtest/gtest.h>
 
 #include <atomic>
+#include <chrono>
+#include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <mutex>
 #include <string>
 #include <string_view>
@@ -21,6 +24,7 @@
 #include "moho/misc/StartupHelpers.h"
 #include "moho/sim/CVFSImpl.h"
 #include "scfa/core/diagnostics/CrashHooks.h"
+#include "scfa/core/diagnostics/FirstUseText.h"
 #include "scfa/core/utils/Logging.h"
 
 namespace moho
@@ -149,6 +153,7 @@ TEST_F(
   EXPECT_EQ(moho::sys_ThreadPlacement, 0);
 }
 
+// Shows a fault only under the thread checker.
 TEST_F(
   FirstUseSettings,
   EveryThreadGetsTheWholeDiagnosticsLogName
@@ -164,6 +169,75 @@ TEST_F(
   }
 }
 
+// A crash in the middle of making the text asks for it again on the same thread.
+TEST(
+  FirstUseText,
+  AskedForWhileItIsMadeItIsMadeOnceMoreBesideIt
+)
+{
+  static constinit scfa::diag::FirstUseText<32> text;
+  int made = 0;
+  std::string inside;
+  const auto write = [&](char* const out, const std::size_t bytes) {
+    if (++made == 1) {
+      inside = text.Get([&](char* const spare, const std::size_t spareBytes) {
+        ++made;
+        std::snprintf(spare, spareBytes, "the text");
+      });
+      EXPECT_STREQ(out, ""); // the one being made was left alone
+    }
+    std::snprintf(out, bytes, "the text");
+  };
+  const char* const first = text.Get(write);
+  EXPECT_EQ(inside, "the text");
+  EXPECT_STREQ(first, "the text");
+  EXPECT_EQ(made, 2);
+  EXPECT_EQ(text.Get(write), first); // ready: read, not made again
+  EXPECT_EQ(made, 2);
+}
+
+// The maker is held until every other thread has its answer: were they to wait for it, nobody would go on.
+TEST(
+  FirstUseText,
+  NoThreadWaitsForTheOneThatMakesIt
+)
+{
+  static constinit scfa::diag::FirstUseText<32> text;
+  std::atomic<bool> making{false};
+  std::atomic<int> answered{0};
+  const auto giveUp = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+  const auto waitFor = [&](const auto& done) {
+    while (!done() && std::chrono::steady_clock::now() < giveUp) {
+      std::this_thread::yield();
+    }
+  };
+  std::string names[kThreads];
+  RunTogether([&](const int i) {
+    if (i != 0) {
+      waitFor([&] {
+        return making.load();
+      });
+    }
+    names[i] = text.Get([&, i](char* const out, const std::size_t bytes) {
+      if (i == 0) {
+        making.store(true);
+        waitFor([&] {
+          return answered.load() == kThreads - 1;
+        });
+      }
+      std::snprintf(out, bytes, "the text");
+    });
+    if (i != 0) {
+      answered.fetch_add(1);
+    }
+  });
+  EXPECT_LT(std::chrono::steady_clock::now(), giveUp);
+  for (const std::string& name : names) {
+    EXPECT_EQ(name, "the text");
+  }
+}
+
+// Shows a fault only under the thread checker.
 TEST_F(
   FirstUseSettings,
   EveryThreadGetsTheSameWaitHandleSet

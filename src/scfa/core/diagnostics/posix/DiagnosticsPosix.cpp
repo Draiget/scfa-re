@@ -17,6 +17,7 @@
 #include "scfa/core/diagnostics/CommandLineRedact.h"
 #include "scfa/core/diagnostics/CrashHooks.h"
 #include "scfa/core/diagnostics/CrashReport.h"
+#include "scfa/core/diagnostics/FirstUseText.h"
 #include "scfa/core/diagnostics/ProbeWatch.h"
 #include "scfa/core/utils/BackgroundLogFile.h"
 #include "scfa/core/utils/Global.h"
@@ -119,6 +120,20 @@ namespace
       return found;
     }();
     return program;
+  }
+
+  constinit scfa::diag::FirstUseText<kPathBytes> gDiagLogPath;
+
+  /// Not from Program(): a crash while that is looked up would wait for itself.
+  void WriteDiagLogPath(
+    char* const out,
+    const std::size_t bytes
+  ) noexcept
+  {
+    char path[kPathBytes];
+    const std::size_t length = platform::posix::ReadExecutablePath(path, sizeof(path));
+    const std::string_view folder = scfa::diag::ReportFolderOf(std::string_view(path, length));
+    std::snprintf(out, bytes, "%.*sscfa_diag.log", static_cast<int>(folder.size()), folder.data());
   }
 
   void AppendToFile(
@@ -314,12 +329,7 @@ namespace scfa::diag
 
   const char* DiagLogPath()
   {
-    static const std::array<char, kPathBytes> sPath = [] {
-      std::array<char, kPathBytes> path{};
-      std::snprintf(path.data(), path.size(), "%sscfa_diag.log", Program().folder);
-      return path;
-    }();
-    return sPath.data();
+    return gDiagLogPath.Get(&WriteDiagLogPath);
   }
 
   void DiagLine(

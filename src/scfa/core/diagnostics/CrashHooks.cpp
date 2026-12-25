@@ -13,7 +13,6 @@
 #include <csignal>
 #include <dbghelp.h>
 
-#include <array>
 #include <cstdarg>
 #include <cstdint>
 #include <cstdio>
@@ -23,6 +22,7 @@
 
 #include "scfa/core/diagnostics/CrashHooks.h"
 #include "scfa/core/diagnostics/CrashReport.h"
+#include "scfa/core/diagnostics/FirstUseText.h"
 
 namespace scfa::diag
 {
@@ -51,30 +51,35 @@ namespace scfa::diag
     // that matters; this one is the backstop for whatever does reach the CRT.
     // ---------------------------------------------------------------------
 
+    constinit FirstUseText<MAX_PATH * 2> gDiagLogPath;
+
+    void WriteDiagLogPath(
+      char* const out,
+      const std::size_t bytes
+    ) noexcept
+    {
+      char exePath[MAX_PATH] = {};
+      const DWORD written = ::GetModuleFileNameA(nullptr, exePath, static_cast<DWORD>(sizeof(exePath)));
+      if (written == 0u || written >= sizeof(exePath)) {
+        (void)::strcpy_s(out, bytes, "scfa_diag.log");
+        return;
+      }
+      char* const lastSlash = std::strrchr(exePath, '\\');
+      if (lastSlash != nullptr) {
+        *(lastSlash + 1) = '\0';
+      } else {
+        exePath[0] = '\0';
+      }
+      (void)::sprintf_s(out, bytes, "%sscfa_diag.log", exePath);
+    }
+
   } // namespace
 
   // The log sits beside the executable, not in whatever the process happened to
   // make its working directory, so it can actually be found and handed over.
   const char* DiagLogPath()
   {
-    static const std::array<char, MAX_PATH * 2> sPath = [] {
-      std::array<char, MAX_PATH * 2> path{};
-      char exePath[MAX_PATH] = {};
-      const DWORD written = ::GetModuleFileNameA(nullptr, exePath, static_cast<DWORD>(sizeof(exePath)));
-      if (written == 0u || written >= sizeof(exePath)) {
-        (void)::strcpy_s(path.data(), path.size(), "scfa_diag.log");
-      } else {
-        char* const lastSlash = std::strrchr(exePath, '\\');
-        if (lastSlash != nullptr) {
-          *(lastSlash + 1) = '\0';
-        } else {
-          exePath[0] = '\0';
-        }
-        (void)::sprintf_s(path.data(), path.size(), "%sscfa_diag.log", exePath);
-      }
-      return path;
-    }();
-    return sPath.data();
+    return gDiagLogPath.Get(&WriteDiagLogPath);
   }
 
   void DiagLine(

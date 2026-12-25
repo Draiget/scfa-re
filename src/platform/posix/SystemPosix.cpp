@@ -480,16 +480,28 @@ namespace platform::posix
   }
 #endif
 
-  std::string ExecutablePath()
+  std::size_t ReadExecutablePath(
+    char* const out,
+    const std::size_t bytes
+  ) noexcept
   {
 #if SCFA_PLATFORM_ANDROID // in the client's process /proc/self/exe is the app runtime, app_process64
     if (!gExecutablePath.empty()) {
-      return gExecutablePath;
+      const std::size_t length = std::min(gExecutablePath.size(), bytes - 1);
+      std::memcpy(out, gExecutablePath.data(), length);
+      out[length] = '\0';
+      return length;
     }
 #endif
-    char exe[4096]{};
-    const ssize_t length = ::readlink("/proc/self/exe", exe, sizeof(exe) - 1);
-    return length > 0 ? std::string(exe, static_cast<std::size_t>(length)) : std::string();
+    const ssize_t length = ::readlink("/proc/self/exe", out, bytes - 1);
+    out[length > 0 ? length : 0] = '\0';
+    return length > 0 ? static_cast<std::size_t>(length) : 0u;
+  }
+
+  std::string ExecutablePath()
+  {
+    char path[4096];
+    return std::string(path, ReadExecutablePath(path, sizeof(path)));
   }
 
   std::vector<std::string> MountPoints()
@@ -733,19 +745,26 @@ namespace platform::posix
     return const_cast<mach_header_64*>(&_mh_execute_header);
   }
 
+  std::size_t ReadExecutablePath(
+    char* const out,
+    const std::size_t bytes
+  ) noexcept
+  {
+    char path[4096];
+    std::uint32_t size = sizeof(path);
+    if (::_NSGetExecutablePath(path, &size) != 0) {
+      out[0] = '\0';
+      return 0u;
+    }
+    char resolved[PATH_MAX]; // where realpath puts its answer: it allocates one only when given none
+    const int length = std::snprintf(out, bytes, "%s", ::realpath(path, resolved) != nullptr ? resolved : path);
+    return std::min(static_cast<std::size_t>(std::max(length, 0)), bytes - 1);
+  }
+
   std::string ExecutablePath()
   {
-    std::uint32_t size = 0;
-    (void)::_NSGetExecutablePath(nullptr, &size);
-    std::string path(size, '\0');
-    if (::_NSGetExecutablePath(path.data(), &size) != 0) {
-      return {};
-    }
-    char resolved[PATH_MAX]{};
-    if (::realpath(path.c_str(), resolved) == nullptr) {
-      return path.c_str();
-    }
-    return resolved;
+    char path[4096];
+    return std::string(path, ReadExecutablePath(path, sizeof(path)));
   }
 
   const std::string& VulkanLibrary()
