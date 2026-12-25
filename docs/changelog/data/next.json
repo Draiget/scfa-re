@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "9dea157b8193aec340b4e819710d5e1f751935f7",
+  "commit": "f23068caf819ea8b69d896ccfaca0cbc7e17ebdb",
   "areas": [
     {
       "name": "Speed",
@@ -659,6 +659,16 @@
           "text": "Games with many units moving at once run a little faster.",
           "commits": [
             "9dea157b8"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On phones and tablets the dust and smoke of a large army cost less once more.",
+          "commits": [
+            "f23068caf"
+          ],
+          "pulls": [
+            1083
           ]
         }
       ]
@@ -2268,6 +2278,16 @@
           "commits": [
             "c833e0590"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "After a co-op game or a tutorial, Skirmish opens with the map's start positions and players again; the game starts again for it. The campaign, tutorials and co-op missions alone go on after such a start without a sign-in to FAF too.",
+          "commits": [
+            "1af5782f5"
+          ],
+          "pulls": [
+            1098
+          ]
         }
       ]
     },
@@ -3665,6 +3685,16 @@
           ],
           "pulls": [
             1048
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A new install reaches the menu with FAF's coming version too; without this it would have ended at the start.",
+          "commits": [
+            "e79cefd0d"
+          ],
+          "pulls": [
+            1077
           ]
         }
       ]

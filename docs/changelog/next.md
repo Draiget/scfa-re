@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-25 · up to [`9dea157`](https://github.com/Draiget/scfa-re/commit/9dea157b8193aec340b4e819710d5e1f751935f7) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
+On master, in no release yet. Last change 2026-12-25 · up to [`f23068c`](https://github.com/Draiget/scfa-re/commit/f23068caf819ea8b69d896ccfaca0cbc7e17ebdb) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 145 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 95 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 202
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 145 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 96 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 204
 
 ## Speed
 
@@ -95,6 +95,7 @@ On master, in no release yet. Last change 2026-12-25 · up to [`9dea157`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Temporal anti-aliasing, HDR lighting and sharpening together take less of the graphics card's time. <a href="https://github.com/Draiget/scfa-re/commit/e815ee5e0" title="Commit e815ee5"><img src="badges/commit.svg" alt="commit e815ee5" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Temporal anti-aliasing takes less of the graphics card's time. <a href="https://github.com/Draiget/scfa-re/commit/68aa4aa57" title="Commit 68aa4aa"><img src="badges/commit.svg" alt="commit 68aa4aa" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Games with many units moving at once run a little faster. <a href="https://github.com/Draiget/scfa-re/commit/9dea157b8" title="Commit 9dea157"><img src="badges/commit.svg" alt="commit 9dea157" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> On phones and tablets the dust and smoke of a large army cost less once more. [#1083](https://github.com/Draiget/scfa-re/pull/1083) <a href="https://github.com/Draiget/scfa-re/commit/f23068caf" title="Commit f23068c"><img src="badges/commit.svg" alt="commit f23068c" height="14" align="absmiddle"></a>
 
 ## Gameplay
 
@@ -293,6 +294,7 @@ On master, in no release yet. Last change 2026-12-25 · up to [`9dea157`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A game with carried players no longer stops with an error report at launch when one player's game leaves the lobby a moment before the others. [#722](https://github.com/Draiget/scfa-re/pull/722) <a href="https://github.com/Draiget/scfa-re/commit/74fef6f2b" title="Commit 74fef6f"><img src="badges/commit.svg" alt="commit 74fef6f" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The game lobby now fits small windows: every seat, the map and all buttons stay in place, and it rearranges itself when you resize the window. <a href="https://github.com/Draiget/scfa-re/commit/2e80b56e4" title="Commit 2e80b56"><img src="badges/commit.svg" alt="commit 2e80b56" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> After leaving a lobby that never connected, the next game you join starts for you too, instead of leaving you in the lobby while the others wait. <a href="https://github.com/Draiget/scfa-re/commit/8a3842a82" title="Commit 8a3842a"><img src="badges/commit.svg" alt="commit 8a3842a" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> After a co-op game or a tutorial, Skirmish opens with the map's start positions and players again; the game starts again for it. The campaign, tutorials and co-op missions alone go on after such a start without a sign-in to FAF too. [#1098](https://github.com/Draiget/scfa-re/pull/1098) <a href="https://github.com/Draiget/scfa-re/commit/1af5782f5" title="Commit 1af5782"><img src="badges/commit.svg" alt="commit 1af5782" height="14" align="absmiddle"></a>
 
 ## Replays
 
@@ -482,5 +484,6 @@ On master, in no release yet. Last change 2026-12-25 · up to [`9dea157`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The map editor's save check over all maps (/openall /roundtrip) no longer crashes. [#1003](https://github.com/Draiget/scfa-re/pull/1003) <a href="https://github.com/Draiget/scfa-re/commit/4003f9166" title="Commit 4003f91"><img src="badges/commit.svg" alt="commit 4003f91" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Macs with Apple silicon and on Android the simulation's math gives exactly the results of a PC, and takes much less time. [#928](https://github.com/Draiget/scfa-re/pull/928) <a href="https://github.com/Draiget/scfa-re/commit/e508aaecf" title="Commit e508aae"><img src="badges/commit.svg" alt="commit e508aae" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> With a full-screen resolution below the monitor's, the first Alt+Tab gives the desktop its own resolution back, and the log window no longer goes away together with the game. [#1007](https://github.com/Draiget/scfa-re/pull/1007) <a href="https://github.com/Draiget/scfa-re/commit/559bab4c1" title="Commit 559bab4"><img src="badges/commit.svg" alt="commit 559bab4" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A new install reaches the menu with FAF's coming version too; without this it would have ended at the start. [#1077](https://github.com/Draiget/scfa-re/pull/1077) <a href="https://github.com/Draiget/scfa-re/commit/e79cefd0d" title="Commit e79cefd"><img src="badges/commit.svg" alt="commit e79cefd" height="14" align="absmiddle"></a>
 
 [All versions](README.md)
