@@ -80,18 +80,17 @@ How it works: [docs/network/LAUNCHER_NATIVE_NETWORK.md](docs/network/LAUNCHER_NA
 
 Real games from the FAF replay vault (stock and community maps, 1–12 human players, games against the built-in AI and M28AI) play back on this engine with the same checksum as retail at every recorded beat. A replay that passes is the same game, bit for bit; a checksum mismatch is a desync. Live games mix too: retail, the rebuilt x86 and the rebuilt x64 played 21 minutes of AI-driven fighting in one game without a desync.
 
-**On game version 3841, the one FAF plays now, 2,354 of 2,356 replays pass.** One desync is open, and the crash is fixed.
+**On game version 3841, the one FAF plays now, 2,354 of 2,355 replays pass and none has desynced.** The one crash is fixed.
 
 | Run | Game version | Build | Replays with a verdict | Pass | Desyncs | Crashes |
 |---|---|---|---|---|---|---|
-| 25/12/2026, nightly set | 3841 | master `7d67a364b` | 2,356 | **2,354 (99.92 %)** | 1 | 1 |
+| 25/12/2026, nightly set | 3841 | master `7d67a364b` | 2,355 | **2,354 (99.96 %)** | **0** | 1 |
 | 24/11/2026, random sample | 3840 | release 2026.11.015 | 703 | **702 (99.86 %)** | **0** | 1 |
 | 17/11/2026, nightly set | 3840 | master `816c37942` | 2,575 | **2,572 (99.88 %)** | **0** | 2 |
 
 - **Live game splits count as passes.** In 22 games of the 3841 run, and 6 sample and 18 nightly games on 3840, the live players themselves recorded different checksums at one beat. The engine matches one side; no build can match both.
-- **Four more replays are not counted.** The live players recorded another checksum, and the original `ForgedAlliance.exe` of that game version gives ours: 28223942, 28227690 and 28234273 on 3841, 28002823 on 3840.
+- **Five more replays are not counted.** The live players recorded another checksum, and the original `ForgedAlliance.exe` of that game version gives ours: 28139736, 28223942, 28227690 and 28234273 on 3841, 28002823 on 3840. In 28139736 the original gives either one, depending on how long the path of the maps folder is.
 - **Fixed since the 3841 run:** the crash in 28221238 (`43d206fda`).
-- **Open on 3841:** the desync in 28139736, at beat 6,100. It happened in that run and in none of more than 150 repeats, and its cause isn't known.
 - **Open on 3840:** the crashes in 27990940 (both runs) and 28044601 (nightly).
 - **Left out:** replays with sim mods or for another game version (1,138 on 3841; 287 in the sample and 1,368 in the nightly on 3840), and replays the run had no time for (1,503; 10 and 1,057).
 
