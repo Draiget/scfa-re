@@ -253,8 +253,8 @@ namespace scfa::remote::net::tcp
     const Socket socket
   ) noexcept
   {
-    const auto set = [socket](const int level, const int option, const int value) {
-      (void)::setsockopt(ToNative(socket), level, option, reinterpret_cast<const char*>(&value), sizeof(value));
+    const auto set = [socket](const int level, const int option, const int setting) {
+      (void)::setsockopt(ToNative(socket), level, option, reinterpret_cast<const char*>(&setting), sizeof(setting));
     };
     set(SOL_SOCKET, SO_KEEPALIVE, 1);
 #ifdef TCP_KEEPIDLE
