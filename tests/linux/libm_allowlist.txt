@@ -1,5 +1,5 @@
 # Added in our engine implementation (dedicated-server plan WPL.13): the scfa_sim functions that may call a host libm
-# transcendental (tests/linux/LibmGate.py). One "symbol demangled-function" per line; the reason
+# transcendental (cmake/gates/MathCalls.h). One "symbol demangled-function" per line; the reason
 # above each group. A new call fails the Linux build until it is reviewed here.
 
 # legacy/math/X87Math: in the domain the engine's x87 bodies run (X87Math64.S); the host CRT is reached only for asin's NaN

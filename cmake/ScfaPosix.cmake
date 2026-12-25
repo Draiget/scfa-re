@@ -715,14 +715,14 @@ target_link_libraries(scfa_netbench PRIVATE scfa_sim scfa_netchannel scfa_monocy
 target_compile_definitions(scfa_netbench PRIVATE SCFA_SERVER_MODE=1)
 
 # The libm gate: the scfa_sim objects call no host libm transcendental outside tests/linux/libm_allowlist.txt; neither
-# headless nor the client is built while one does. nm, objdump and the compiler are of one release, as only they read ThinLTO's objects, and
-# a failure of one fails the gate (tests/linux/LibmGate.py). The objects go in a response file, as on a Windows host
-# their list is longer than a command line may be: one file per configuration, without the precompiled header, which
-# TARGET_OBJECTS lists and no nm reads.
+# headless nor the client is built while one does. nm, objdump and the compiler are of one release, as only they read
+# ThinLTO's objects, and a failure of one fails the gate:
+# https://github.com/Draiget/scfa-re/blob/master/cmake/gates/MathCalls.h
+# The objects go in a file, as on a Windows host their list is longer than a command line may be: one file per
+# configuration, without the precompiled header, which TARGET_OBJECTS lists and no nm reads.
+include(ScfaGates)
 set(_scfa_libm_gate_inputs "$<TARGET_OBJECTS:scfa_sim>")
-set(_scfa_libm_gate_targets scfa_sim)
 if(NOT SCFA_ARCH_X87 OR SCFA_SOFT_X87) # the software x87 where the simulation runs it
-  list(APPEND _scfa_libm_gate_targets scfa_x87_soft)
   list(APPEND _scfa_libm_gate_inputs "$<TARGET_OBJECTS:scfa_x87_soft>")
 endif()
 if(NOT CMAKE_NM OR NOT CMAKE_OBJDUMP)
@@ -732,27 +732,18 @@ endif()
 # What the gate has to refuse, compiled as the simulation is and linked into nothing.
 add_library(scfa_libm_gate_planted OBJECT EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/linux/LibmGatePlanted.cpp")
 target_link_libraries(scfa_libm_gate_planted PRIVATE scfa_sim_settings)
-list(APPEND _scfa_libm_gate_targets scfa_libm_gate_planted)
-set(_scfa_libm_gate_python python3)
-if(SCFA_PLATFORM_ANDROID)
-  if(NOT SCFA_PYTHON3)
-    message(FATAL_ERROR "The libm gate needs Python 3 (SCFA_PYTHON3 '${SCFA_PYTHON3}').")
-  endif()
-  set(_scfa_libm_gate_python "${SCFA_PYTHON3}")
-endif()
+set(_scfa_libm_gate_objects "$<FILTER:${_scfa_libm_gate_inputs},EXCLUDE,\\.pch$>")
 set(_scfa_libm_gate_list "${CMAKE_BINARY_DIR}/scfa_sim_objects-$<CONFIG>.rsp")
-file(GENERATE OUTPUT "${_scfa_libm_gate_list}"
-     CONTENT "$<JOIN:$<FILTER:${_scfa_libm_gate_inputs},EXCLUDE,\\.pch$>,\n>\n")
-add_custom_target(scfa_sim_libm_gate
-  COMMAND "${CMAKE_COMMAND}" -E env "SCFA_NM=${CMAKE_NM}" "SCFA_OBJDUMP=${CMAKE_OBJDUMP}"
-          "SCFA_CXX=${CMAKE_CXX_COMPILER}" "SCFA_CXX_TARGET=${CMAKE_CXX_COMPILER_TARGET}"
-          "${_scfa_libm_gate_python}" "${PROJECT_SOURCE_DIR}/tests/linux/LibmGate.py"
-          "${PROJECT_SOURCE_DIR}/tests/linux/libm_allowlist.txt"
-          "$<TARGET_OBJECTS:scfa_libm_gate_planted>" "@${_scfa_libm_gate_list}"
-  DEPENDS ${_scfa_libm_gate_targets}
-  COMMAND_EXPAND_LISTS
+file(GENERATE OUTPUT "${_scfa_libm_gate_list}" CONTENT "$<JOIN:${_scfa_libm_gate_objects},\n>\nend\n")
+set(_scfa_libm_gate_allowed "${PROJECT_SOURCE_DIR}/tests/linux/libm_allowlist.txt")
+scfa_gate(scfa_sim_libm_gate
   COMMENT "Checking scfa_sim's libm transcendental calls against tests/linux/libm_allowlist.txt"
-  VERBATIM)
+  COMMAND "${SCFA_GATES_PROGRAM}" math-calls "nm=${CMAKE_NM}" "objdump=${CMAKE_OBJDUMP}"
+          "compiler=${CMAKE_CXX_COMPILER}" "target=${CMAKE_CXX_COMPILER_TARGET}" "allowed=${_scfa_libm_gate_allowed}"
+          "planted=$<TARGET_OBJECTS:scfa_libm_gate_planted>" "objects=${_scfa_libm_gate_list}"
+          "facts=${CMAKE_BINARY_DIR}/gates/math-calls-$<CONFIG>.txt"
+  DEPENDS ${SCFA_GATES_NEEDS} "${CMAKE_NM}" "${CMAKE_OBJDUMP}" "${CMAKE_CXX_COMPILER}" "${_scfa_libm_gate_allowed}"
+          "${_scfa_libm_gate_list}" "$<TARGET_OBJECTS:scfa_libm_gate_planted>" "${_scfa_libm_gate_objects}")
 set(_scfa_programs "")
 foreach(_scfa_program headless scfa_client server) # each alone: nobody builds headless for the other two
   if(TARGET ${_scfa_program})
@@ -772,13 +763,12 @@ if(NOT SCFA_ARCH_X87 OR SCFA_SOFT_X87)
   # for its larger frames.
   string(APPEND _scfa_x87_soft_calls
     "$<$<CONFIG:Debug>:|_Unwind_Resume|_ZSt9terminatev|__cxa_begin_catch|__gxx_personality_v0|__chkstk_darwin>")
-  add_custom_target(scfa_x87_soft_calls_gate
+  scfa_gate(scfa_x87_soft_calls_gate
+    COMMENT "Checking that the software x87 calls no math library"
     COMMAND "${CMAKE_COMMAND}" "-DNM=${CMAKE_NM}" "-DAPPLE_NAMES=$<BOOL:${APPLE}>"
             "-DOBJECTS=$<TARGET_OBJECTS:scfa_x87_soft>" "-DALLOWED=${_scfa_x87_soft_calls}"
             -P "${PROJECT_SOURCE_DIR}/cmake/ScfaCheckObjectCalls.cmake"
-    DEPENDS scfa_x87_soft
-    COMMENT "Checking that the software x87 calls no math library"
-    VERBATIM)
+    DEPENDS "${PROJECT_SOURCE_DIR}/cmake/ScfaCheckObjectCalls.cmake" "${CMAKE_NM}" "$<TARGET_OBJECTS:scfa_x87_soft>")
   add_dependencies(headless scfa_x87_soft_calls_gate)
   # The game links the same objects, and its build does not include headless.
   if(TARGET scfa_client)

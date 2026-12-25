@@ -1,7 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// What tests/linux/LibmGate.py has to refuse, in each form that has nobody who calls it by name. cmake/ScfaPosix.cmake
-// compiles it as the simulation is compiled and links it into nothing. LibmGate.py holds the same list as PLANTED.
+// What cmake/gates/MathCalls.cpp has to refuse, in each form that has nobody who calls it by name.
+// cmake/ScfaPosix.cmake compiles it as the simulation is compiled and links it into nothing. That file holds the same
+// list in Planted().
 #include <cmath>
 
 namespace libm_gate_planted

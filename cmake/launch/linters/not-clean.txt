@@ -72,7 +72,6 @@ ruff scripts/server/view_packets_compare.py
 ruff tests/featab/frames.py
 ruff tests/lights/ingame/analyze.py
 ruff tests/lights/ingame/probe.py
-ruff tests/linux/LibmGate.py
 ruff tests/particles/upload_host/bind_payload.py
 ruff tests/particles/upload_host/bind_production.py
 ruff tests/shadow/ingame/grid.py
@@ -227,7 +226,6 @@ ruff-format scripts/server/view_packets_compare.py
 ruff-format tests/featab/frames.py
 ruff-format tests/lights/ingame/analyze.py
 ruff-format tests/lights/ingame/probe.py
-ruff-format tests/linux/LibmGate.py
 ruff-format tests/particles/upload_host/bind_payload.py
 ruff-format tests/particles/upload_host/bind_production.py
 ruff-format tests/particles/upload_host/compare_states.py
