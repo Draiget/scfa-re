@@ -8,6 +8,7 @@
 local Remaster = import('/scfa/modules/lua/ui/remaster/remaster.lua')
 local Vector = import('/scfa/modules/lua/ui/remaster/vector.lua')
 local Backdrop = import('/scfa/modules/lua/ui/remaster/backdrop.lua')
+local GlassLevel = import('/scfa/modules/lua/ui/remaster/glasslevel.lua')
 
 -- The plates by folder, or folder/file: the vector frame drawn for them, or false for a plate the design leaves out
 -- (its picture is part of a neighbour's frame).
@@ -329,7 +330,8 @@ local function Place(group, cell, plate, delta, skin)
         local W, H = (plate.r - plate.l) / px, (plate.b - plate.t) / px
         -- compared field by field: no key string made every frame
         local follow = Vector.ShapesFollowWidth(group.kind)
-        if cell.drawn ~= 'shapes' or cell.shapePx ~= px or cell.shapeSkin ~= skin or
+        local glass = GlassLevel.Version()
+        if cell.drawn ~= 'shapes' or cell.shapePx ~= px or cell.shapeSkin ~= skin or cell.shapeGlass ~= glass or
             (follow and (cell.shapeW ~= W or cell.shapeH ~= H)) then
             local layers = Vector.ShapesOf(group.kind, skin, W, H)
             if layers then
@@ -337,14 +339,14 @@ local function Place(group, cell, plate, delta, skin)
                 draws[group.kind] = (draws[group.kind] or 0) + 1
             end
             cell.drawn, cell.pending = 'shapes', nil
-            cell.shapePx, cell.shapeSkin, cell.shapeW, cell.shapeH = px, skin, W, H
+            cell.shapePx, cell.shapeSkin, cell.shapeW, cell.shapeH, cell.shapeGlass = px, skin, W, H, glass
         end
         return
     elseif cell.drawn == 'shapes' then
         bitmap:SetShapes(nil) -- the renderer no longer draws them: back to the picture
         cell.drawn = nil
     end
-    local key = width .. 'x' .. height .. '|' .. px .. '|' .. skin
+    local key = width .. 'x' .. height .. '|' .. px .. '|' .. skin .. '|' .. GlassLevel.Version()
     cell.since = (cell.since or 1) + (delta or 0)
     if key == cell.drawn then
         cell.pending = nil
@@ -380,7 +382,7 @@ local function UpdateGroup(group, delta, skin, force)
     -- renderer, no picture waiting for its size to rest): they stay as placed. The time passes on to the next placing.
     local px, on, shapes = Px(), Remaster.Enabled(), Vector.HasShapes(group.kind)
     if not fresh and not force and not group.waiting and group.placedPx == px and group.placedSkin == skin and
-        group.placedOn == on and group.placedShapes == shapes then
+        group.placedOn == on and group.placedShapes == shapes and group.placedGlass == GlassLevel.Version() then
         group.idle = (group.idle or 0) + (delta or 0)
         return
     end
@@ -412,6 +414,7 @@ local function UpdateGroup(group, delta, skin, force)
     end
     group.waiting = waiting
     group.placedPx, group.placedSkin, group.placedOn, group.placedShapes = px, skin, on, shapes
+    group.placedGlass = GlassLevel.Version()
     for anchor, cell in group.cells do
         if cell.used ~= frameStamp then
             if not IsDestroyed(cell.bitmap) then

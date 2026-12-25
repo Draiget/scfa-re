@@ -1843,6 +1843,71 @@ do
     end
 end
 
+-- Glass (/scfa/modules/lua/ui/remaster/glasslevel.lua): how solid the glass of the updated look is, for the windows and
+-- menus and for the battle's panels, and for each group of battle panels in place of that. A group of its own, after
+-- the rows that follow Remastered UI look. The battle's rows wait for that look; a change shows while it is made.
+do
+    local items = options.ui and options.ui.items
+    if items and HasOptionKey(items, 'scfa_ui_remaster') and not HasOptionKey(items, 'scfa_glass_windows') then
+        local at, passed = nil, false
+        for index, item in items do
+            if item.key == 'scfa_ui_remaster' then
+                passed = true
+            elseif passed and not at and item.type == 'header' then
+                at = index
+            end
+        end
+        at = at or table.getn(items) + 1
+        local function Add(row)
+            table.insert(items, at, row)
+            at = at + 1
+        end
+        local function Row(part, title, type, default, custom)
+            local function Level()
+                return import('/scfa/modules/lua/ui/remaster/glasslevel.lua')
+            end
+            Add({
+                title = title,
+                key = 'scfa_glass_' .. part,
+                type = type,
+                default = default,
+                custom = custom,
+                update = function(control, value)
+                    Level().Choose(part, value)
+                end,
+                set = function(key, value, startup)
+                    Level().Choose(part, value)
+                end,
+                cancel = function()
+                    Level().Restore(part)
+                end,
+                locked = part ~= 'windows' and function(pending)
+                    if pending.scfa_ui_remaster == false then
+                        return 'The battle panels have glass only with Remastered UI look on (Options > Interface).'
+                    end
+                    return nil
+                end or nil,
+            })
+        end
+        Add({ title = 'Glass', type = 'header', key = '', default = '', scfaAdvancedHeader = true, scfaGroup = 'glass' })
+        Row('windows', 'Glass opacity: windows and menus', 'slider', 70, { min = 0, max = 100, inc = 5 })
+        Row('hud', 'Glass opacity: battle interface', 'slider', 70, { min = 0, max = 100, inc = 5 })
+        for _, group in {
+            { 'bar', 'Glass: bottom bar' },
+            { 'resources', 'Glass: mass and energy' },
+            { 'map', 'Glass: map buttons and minimap' },
+            { 'unit', 'Glass: unit info' },
+            { 'score', 'Glass: score and top menu' },
+        } do
+            local states = { { text = 'As the battle interface', key = 'hud' } }
+            for _, level in { 0, 15, 30, 50, 70, 85, 100 } do
+                table.insert(states, { text = level .. ' %', key = level })
+            end
+            Row(group[1], group[2], 'toggle', 'hud', { states = states })
+        end
+    end
+end
+
 -- A phone's browser gets the engine's releases (ScfaUpdate_System's `app`): nothing downloads by itself there. Last, as
 -- the Discord and Steam options above find their place behind this one.
 do

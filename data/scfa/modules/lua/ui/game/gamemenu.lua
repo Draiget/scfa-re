@@ -537,6 +537,9 @@ function OpenOptions(tab)
             return
         end
         self.closed = true
+        if view and view.Revert then
+            pcall(view.Revert, view) -- live previews (volumes, the glass) go back; what was applied stays
+        end
         Anim.Leave(root)
     end
 

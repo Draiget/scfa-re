@@ -199,7 +199,7 @@ local function Build(root)
     canvas.Glass(w, h, S.cut)
     canvas.Picture(list, -12, -12, w + 24, h + 24, 1, 'txframe' .. w .. 'x' .. h, function()
         local d = P.Box(0, 0, w, h, S.cut)
-        return P.Glass(d, 0.94) .. '<path d="' .. d .. '" fill="#05090b" opacity=".45"/>' ..
+        return P.Glass(d, 0.94) .. P.Coat(d, 0.45) ..
             P.Wash(T, d, big and 16 or 12, big and 0.18 or 0.16) .. P.Tube(T, d, big and 1.4 or 1.3, big and 0.95 or 0.9) ..
             P.Bracket(T, w + 6, 14, h - 28, 1, 8) ..
             '<path d="M13 ' .. N(h - (big and 16 or 9)) .. 'H' .. N(w - 13) .. '" stroke="#' .. T.dim ..

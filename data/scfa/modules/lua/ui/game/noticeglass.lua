@@ -104,7 +104,7 @@ function Notice(title, body, hold, onComplete)
         { 'glass', w = w, h = h, cut = 12 },
         { 'picture', key = 'nframe', depth = 1, at = { x = -12, y = -12, w = w + 24, h = h + 24 }, body = function()
             local d = P.Box(0, 0, w, h, 12)
-            return P.Glass(d, 0.92) .. '<path d="' .. d .. '" fill="#05090b" opacity=".45"/>' .. P.Wash(T, d, 18, 0.2) ..
+            return P.Glass(d, 0.92) .. P.Coat(d, 0.45) .. P.Wash(T, d, 18, 0.2) ..
                 P.Tube(T, d, 1.3, 0.9)
         end },
         { 'picture', key = 'ntitle', depth = 5, at = { x = 18, y = 28, w = w - 36, h = 16 }, body = function()
@@ -158,7 +158,7 @@ function Result(won, onScore, hold)
         { 'picture', key = 'rframe', depth = 1, at = { x = -22, y = -14, w = w + 44, h = h + 28 }, body = function()
             local d = P.Notched(0, 0, w, h, 18, 110, 6)
             return '<path d="' .. d .. '" fill="#000" opacity=".6" filter="blur(9)"/>' .. P.Glass(d, 0.9, 0) ..
-                '<path d="' .. d .. '" fill="#05090b" opacity=".4"/>' .. P.Wash(T, d, 30, 0.3) .. P.Tube(L, d, 1.5, 1) ..
+                P.Coat(d, 0.4) .. P.Wash(T, d, 30, 0.3) .. P.Tube(L, d, 1.5, 1) ..
                 P.Bracket(L, -8, 28, h - 56, -1, 16) .. P.Bracket(L, w + 8, 28, h - 56, 1, 16)
         end },
         { 'area', depth = 2, at = { x = 0, y = 0, w = w, h = h }, on = function(event) return event.Type == 'ButtonPress' end },

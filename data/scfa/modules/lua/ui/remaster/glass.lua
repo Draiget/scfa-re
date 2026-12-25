@@ -6,6 +6,7 @@
 local Bitmap = import('/lua/maui/bitmap.lua').Bitmap
 local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
 local UIUtil = import('/lua/ui/uiutil.lua')
+local GlassLevel = import('/scfa/modules/lua/ui/remaster/glasslevel.lua')
 local Vector = import('/scfa/modules/lua/ui/remaster/vector.lua')
 
 local N = Vector.Parts.N
@@ -176,6 +177,8 @@ function Canvas(panel, skin, opts)
         import('/scfa/modules/lua/ui/remaster/backdrop.lua').Add(panel, function()
             if type(cut) == 'string' then
                 return Vector.GlassOf(cut, w, h)
+            elseif GlassLevel.Level('windows') <= 0 then
+                return nil -- clear glass has nothing to blur
             end
             return { { 0, 0, w, h, cut } }
         end)
@@ -223,10 +226,22 @@ function Canvas(panel, skin, opts)
         local ox, oy = math.floor(lx * px), math.floor(ly * px)
         local pw, ph = math.max(1, math.floor((lx + w) * px) - ox), math.max(1, math.floor((ly + h) * px) - oy)
         local tx, ty = -(ox0 + ox / px), -(oy0 + oy / px)
-        local path = Vector.Paint(skin, pw, ph, px, '<g transform="translate(' .. N(tx) .. ' ' .. N(ty) ..
-            ')">' .. body() .. '</g>')
+        local function Draw()
+            return Vector.Paint(skin, pw, ph, px, function()
+                return '<g transform="translate(' .. N(tx) .. ' ' .. N(ty) .. ')">' .. body() .. '</g>'
+            end)
+        end
+        local path, glass = Draw()
         if path then
             b:SetTexture(path)
+            if glass then
+                GlassLevel.Watch(b, function()
+                    local again = Draw()
+                    if again then
+                        b:SetTexture(again)
+                    end
+                end)
+            end
         else
             b:SetSolidColor('00000000')
         end

@@ -49,6 +49,9 @@ Strings = {
     ['Revert'] = 'Отменить',
     ["Without Remastered UI look the game's own pings are shown (Options > Interface)."] =
         'Без обновлённого оформления показываются оригинальные метки (Настройки > Интерфейс).',
+    ['As the battle interface'] = 'Как у интерфейса боя',
+    ['The battle panels have glass only with Remastered UI look on (Options > Interface).'] =
+        'У панелей боя стекло есть только с обновлённым оформлением (Настройки > Интерфейс).',
     ['Defaults'] = 'По умолчанию',
     ['Profiles: each has its own options'] = 'Профили: у каждого свои настройки',
     ['Create, rename or delete profiles'] = 'Создание, переименование и удаление профилей',

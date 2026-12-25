@@ -267,6 +267,13 @@ function AddFrame(control, name, padLeft, padTop, padRight, padBottom)
     end)
 end
 
+--- The glass everywhere may have come or gone (glasslevel.lua): every panel's is worked out again.
+function Refresh()
+    made = setmetatable({}, { __mode = 'k' })
+    orderDirty = true
+    Quiet()
+end
+
 function Remove(control)
     entries[control] = nil
     orderDirty = true
