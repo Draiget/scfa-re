@@ -279,8 +279,10 @@ namespace
             },
             generator = {
               Adjacency = 'T3PowerGeneratorAdjacencyBuffs', Categories = { 'SIZE16' },
-              Economy = { ProductionPerSecondEnergy = 2500 },
+              Economy = { ProductionPerSecondEnergy = 2500 }, Weapon = { { DummyWeapon = true, Label = 'DeathWeapon' } },
             },
+            paragon = { Categories = { 'SIZE20' }, Economy = {}, Weapon = { { Label = 'DeathWeapon' } } },
+            fort = { Categories = { 'SIZE12' }, Economy = {}, Weapon = { { Label = 'DeathWeapon' }, { Label = 'Gun' } } },
             massStorage = { Adjacency = 'T1MassStorageAdjacencyBuffs', Categories = { 'SIZE4' }, Economy = {} },
             energyStorage = { Adjacency = 'T1EnergyStorageAdjacencyBuffs', Categories = { 'SIZE4' }, Economy = {} },
             shield = { Categories = { 'SIZE12' }, Economy = { MaintenanceConsumptionPerSecondEnergy = 200 } },
@@ -313,10 +315,11 @@ TEST_F(
   EachGivesToThoseWhoCanUseIt
 )
 {
-  for (const char* const receiver : {"factory", "extractor", "fabricator", "shield", "silo", "artillery", "ravager"}) {
+  for (const char* const receiver :
+       {"factory", "extractor", "fabricator", "shield", "silo", "artillery", "ravager", "fort"}) {
     EXPECT_TRUE(From(receiver, "generator")) << receiver;
   }
-  for (const char* const receiver : {"generator", "massStorage", "energyStorage", "pointDefense", "bare"}) {
+  for (const char* const receiver : {"generator", "paragon", "massStorage", "energyStorage", "pointDefense", "bare"}) {
     EXPECT_FALSE(From(receiver, "generator")) << receiver;
   }
   EXPECT_TRUE(From("factory", "extractor"));

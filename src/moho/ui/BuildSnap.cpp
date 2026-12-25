@@ -124,6 +124,30 @@ namespace
     return value.IsNumber() ? static_cast<float>(value.GetNumber()) : 0.0f;
   }
 
+  /// A weapon that shoots. Generators and storages list the explosion of their death as one, which gains nothing.
+  [[nodiscard]] bool HasGun(
+    const LuaPlus::LuaObject& blueprint
+  )
+  {
+    const LuaPlus::LuaObject weapons = blueprint["Weapon"];
+    if (!weapons.IsTable()) {
+      return false;
+    }
+    for (int index = 1; index <= weapons.GetN(); ++index) {
+      const LuaPlus::LuaObject weapon = weapons[index];
+      if (!weapon.IsTable()) {
+        continue;
+      }
+      const LuaPlus::LuaObject dummy = weapon["DummyWeapon"];
+      const LuaPlus::LuaObject label = weapon["Label"];
+      const bool death = label.IsString() && std::string_view{label.GetString()} == "DeathWeapon";
+      if (!death && !(dummy.IsBoolean() && dummy.GetBoolean())) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /// EnergyWeaponBuffCheck: a weapon whose shots cost energy.
   [[nodiscard]] bool ShootsWithEnergy(
     const LuaPlus::LuaObject& blueprint
@@ -276,7 +300,7 @@ bool moho::build_snap::Gains(
     // Cheaper building, upkeep and shots, and a higher rate of fire; that one not for the smallest but artillery.
     return Builds(receiver) || Economy(receiver, "MaintenanceConsumptionPerSecondEnergy") > 0.0f ||
       ShootsWithEnergy(receiver) ||
-      (HasEntries(receiver["Weapon"]) && (!HasCategory(receiver, "SIZE4") || HasCategory(receiver, "ARTILLERY")));
+      (HasGun(receiver) && (!HasCategory(receiver, "SIZE4") || HasCategory(receiver, "ARTILLERY")));
   }
   if (gives("MassExtractor") || gives("MassFabricator")) {
     return Builds(receiver);
