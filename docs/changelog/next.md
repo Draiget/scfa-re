@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-25 · up to [`ed9e2fd`](https://github.com/Draiget/scfa-re/commit/ed9e2fd3ef9953a7966a8ee7bc70baea7046487b) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
+On master, in no release yet. Last change 2026-12-25 · up to [`e89e2f5`](https://github.com/Draiget/scfa-re/commit/e89e2f52885a9a16a000cf28c42f4fd29d290d71) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 147 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 96 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 207
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 147 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 97 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 207
 
 ## Speed
 
@@ -96,6 +96,7 @@ On master, in no release yet. Last change 2026-12-25 · up to [`ed9e2fd`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Temporal anti-aliasing takes less of the graphics card's time. <a href="https://github.com/Draiget/scfa-re/commit/68aa4aa57" title="Commit 68aa4aa"><img src="badges/commit.svg" alt="commit 68aa4aa" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Games with many units moving at once run a little faster. <a href="https://github.com/Draiget/scfa-re/commit/9dea157b8" title="Commit 9dea157"><img src="badges/commit.svg" alt="commit 9dea157" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> On phones and tablets the dust and smoke of a large army cost less once more. [#1083](https://github.com/Draiget/scfa-re/pull/1083) <a href="https://github.com/Draiget/scfa-re/commit/f23068caf" title="Commit f23068c"><img src="badges/commit.svg" alt="commit f23068c" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Large armies standing still take less of the processor's time. <a href="https://github.com/Draiget/scfa-re/commit/e89e2f528" title="Commit e89e2f5"><img src="badges/commit.svg" alt="commit e89e2f5" height="14" align="absmiddle"></a>
 
 ## Gameplay
 

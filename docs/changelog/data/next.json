@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "ed9e2fd3ef9953a7966a8ee7bc70baea7046487b",
+  "commit": "e89e2f52885a9a16a000cf28c42f4fd29d290d71",
   "areas": [
     {
       "name": "Speed",
@@ -669,6 +669,13 @@
           ],
           "pulls": [
             1083
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Large armies standing still take less of the processor's time.",
+          "commits": [
+            "e89e2f528"
           ]
         }
       ]
