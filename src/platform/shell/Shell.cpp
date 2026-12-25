@@ -845,6 +845,12 @@ namespace
       }
       return;
     }
+    if (source.type == EventType::DisplaysChanged) {
+      for (const auto& [native, window] : sNativeWindows) {
+        window->OnDisplaysChanged();
+      }
+      return;
+    }
     const auto found = sNativeWindows.find(source.window);
     if (found == sNativeWindows.end()) {
       return;

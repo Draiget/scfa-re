@@ -74,6 +74,14 @@ public:
 #endif
 
   /**
+   * Added in our engine implementation (issue #879): borderless full screen covers its display again when another
+   * program changed a display's mode. The main loop calls this between frames; once no display has changed for 300 ms,
+   * and the frame is not minimized, it goes over its display, and the device and the viewport get its size. Nothing for
+   * a window, nor where the game has the display in a mode of its own, nor on macOS (ApplyPendingResize).
+   */
+  static void FollowDisplay();
+
+  /**
    * OnSize's work: follows the client size with the viewport and the device when it differs from the device's head, and
    * saves the size and maximized state. False when the device didn't take the size (only POSIX acts on it).
    */
@@ -90,6 +98,8 @@ public:
    * the log window and 2 the Lua debugger.
    */
   void OnSystemCommand(int command) override;
+
+  void OnDisplaysChanged() override;
 
   std::uint8_t mPendingMaximizeSync;
   std::uint8_t mPersistedMaximizeSync;

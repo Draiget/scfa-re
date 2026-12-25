@@ -51,8 +51,8 @@ namespace moho
   void APP_SetChosenDisplay(int number);
 
   /**
-   * Added in our engine implementation (issue #566): after the main frame went borderless full screen, gives the
-   * device's head 0 and the viewport the frame's client size (the display's).
+   * Added in our engine implementation (issue #566): after the main frame went borderless full screen, or its display
+   * changed, gives the device's head 0 and the viewport the frame's client size (the display's).
    * @return False when the device did not take the size: the caller may try again.
    */
   bool APP_FitFullscreenHeadToFrame();
