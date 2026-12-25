@@ -68,3 +68,45 @@ if not rawget(_G, 'ServerProgramSettings') then table.insert(globalOpts, {
         },
     },
 }) end
+
+-- Spectator delay (src/server/HostedLaunch.h, SpectatorDelaySeconds): how far behind the game the people watching it
+-- from outside are, so that nobody can tell a player what the enemy does now. The keys are seconds, as text. The game
+-- server sends the game to its spectators itself, so only a game on a server has the option: lobby.lua puts it in the
+-- list there (ScfaSpectatorDelayOption) and takes it out again elsewhere.
+local spectatorDelay = {
+    default = 5,
+    label = "Spectator Delay",
+    help = "How far behind the game spectators watch, so that nobody can tell a player what the enemy is doing now. Referees watch live, and so does a player whose whole team is out.",
+    key = 'ScfaSpectatorDelay',
+    values = {
+        {
+            text = "Off",
+            help = "Spectators watch the game live.",
+            key = '0',
+        },
+    },
+}
+for _, minutes in { 1, 2, 5, 10, 15, 20, 30, 60 } do
+    local text = minutes == 1 and '1 minute' or minutes .. ' minutes'
+    table.insert(spectatorDelay.values, {
+        text = text,
+        help = "Spectators see the game " .. text .. " late. When it is over, they get the rest at once.",
+        key = tostring(minutes * 60),
+    })
+end
+
+--- Puts the option in the list (`shown`), or takes it out. Safe to repeat.
+function ScfaSpectatorDelayOption(shown)
+    for index, option in globalOpts do
+        if option.key == spectatorDelay.key then
+            if not shown then
+                table.remove(globalOpts, index)
+            end
+            return
+        end
+    end
+    if shown then
+        table.insert(globalOpts, spectatorDelay)
+    end
+end
+ScfaSpectatorDelayOption(rawget(_G, 'ServerProgramSettings') or rawget(_G, 'ServerLobbySession'))

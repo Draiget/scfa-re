@@ -160,6 +160,7 @@ namespace scfa::server
           remote::net::tcp::Close(socket);
           continue;
         }
+        remote::net::tcp::KeepAlive(socket); // a spectator waits through the delay with nothing sent
         SConnection connection;
         connection.socket = socket;
         connection.peer = peer.Text();
