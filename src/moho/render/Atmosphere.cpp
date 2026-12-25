@@ -40,6 +40,7 @@ namespace moho
   float ren_AtmosphereReach = 600.0f;
   int ren_AtmosphereSteps = 16;
   int ren_AtmosphereVolume = 0;
+  int ren_AtmospherePack = 0;
   float ren_AtmosphereDrift = 0.5f;
   float ren_AtmosphereLightGlow = 1.0f;
   float ren_AtmosphereHaze = 0.003f;
@@ -116,6 +117,12 @@ namespace moho
       "the hills' shadows and the dynamic lights near the camera (explosions and weapons glow in the fog), with a slow "
       "drifting density; 0 (default) marches each pixel as before.",
       &ren_AtmosphereVolume
+    );
+    TConVar<int> gTConVar_ren_AtmospherePack(
+      "ren_AtmospherePack",
+      "ren_Atmosphere: 1 keeps the fog of each second pixel in 12 bytes and reads each sample once in the blend over "
+      "the view; 0 (the default) keeps 32 bytes and reads each twice. Not with ren_AtmosphereVolume.",
+      &ren_AtmospherePack
     );
     TConVar<float> gTConVar_ren_AtmosphereDrift(
       "ren_AtmosphereDrift",
@@ -215,6 +222,15 @@ namespace moho
         composite.depthWrite = false;
         composite.cullBackFaces = false;
         mComposite = device->CreateGpuProgram(composite);
+
+        scfa::gal::GpuProgramDesc packed = compute;
+        packed.name = "AtmospherePacked";
+        packed.computeEntry = "AtmospherePackedCS";
+        mPackedCompute = device->CreateGpuProgram(packed);
+        packed = composite;
+        packed.name = "AtmosphereCompositePacked";
+        packed.pixelEntry = "AtmosphereCompositePackedPS";
+        mPackedComposite = device->CreateGpuProgram(packed);
 
         scfa::gal::GpuProgramDesc volume = compute;
         volume.name = "AtmosphereFroxels";
@@ -443,11 +459,16 @@ namespace moho
     const auto samplesAcross = static_cast<std::uint32_t>(width + 1) / 2U;
     const auto samplesDown = static_cast<std::uint32_t>(height + 1) / 2U;
     const std::uint32_t needed = samplesAcross * samplesDown;
-    if (mTerms == nullptr || needed > mTermCapacity) {
+    const bool useVolume = ren_AtmosphereVolume > 0 && mFroxels != nullptr && mFroxelSum != nullptr &&
+      mFroxelApply != nullptr && mVolume != nullptr && mVolumeSum != nullptr;
+    const bool packed =
+      ren_AtmospherePack != 0 && !useVolume && mPackedCompute != nullptr && mPackedComposite != nullptr;
+    if (mTerms == nullptr || needed > mTermCapacity || packed != mTermsPacked) {
+      mTermsPacked = packed;
       scfa::gal::GpuBufferDesc desc{};
       desc.name = "AtmosphereTerms";
-      desc.stride = 4U * sizeof(float);
-      desc.capacity = needed * 2U;
+      desc.stride = (packed ? 3U : 4U) * sizeof(float);
+      desc.capacity = packed ? needed : needed * 2U;
       desc.shaderWrite = true;
       mTerms = mDevice->CreateGpuBuffer(desc);
       mTermCapacity = (mTerms != nullptr) ? needed : 0U;
@@ -544,8 +565,6 @@ namespace moho
     // An HDR view keeps light over 1, so a haze towards a bright sky meets it without a clipped edge.
     constants.hazeColor[3] = HdrRenderer::Get().InView() ? 64.0f : 1.0f;
 
-    const bool useVolume = ren_AtmosphereVolume > 0 && mFroxels != nullptr && mFroxelSum != nullptr &&
-      mFroxelApply != nullptr && mVolume != nullptr && mVolumeSum != nullptr;
     if (useVolume) {
       // Game time moves the drift, so a paused game holds still.
       const float now = (static_cast<float>(REN_GetGameTick()) + REN_GetSimDeltaSeconds()) * 0.1f;
@@ -599,7 +618,7 @@ namespace moho
     }
 
     scfa::gal::GpuDispatch dispatch{};
-    dispatch.program = useVolume ? mFroxelApply.get() : mCompute.get();
+    dispatch.program = (useVolume ? mFroxelApply : packed ? mPackedCompute : mCompute).get();
     dispatch.bindings.constants = &constants;
     dispatch.bindings.constantBytes = sizeof(constants);
     dispatch.bindings.writeBuffers[0] = mTerms.get();
@@ -618,7 +637,7 @@ namespace moho
     const scfa::gal::RenderProfileScope profile("AtmosphereBlend");
 
     scfa::gal::GpuDrawCall draw{};
-    draw.program = mComposite.get();
+    draw.program = (packed ? mPackedComposite : mComposite).get();
     draw.bindings.constants = &constants;
     draw.bindings.constantBytes = sizeof(constants);
     draw.bindings.readBuffers[0] = mTerms.get();

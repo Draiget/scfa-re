@@ -571,6 +571,11 @@ namespace platform::window::sdl
     platform::posix::SetCursorScreenPos(screenX, screenY);
   }
 
+  std::uint16_t HeldModifiers()
+  {
+    return SDL_KMOD_NONE;
+  }
+
   void* NativeHandleOf(
     SDL_Window* const window
   )

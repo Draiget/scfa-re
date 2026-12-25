@@ -1169,6 +1169,9 @@ namespace moho
    */
   extern bool ui_PathPreview;
 
+  extern bool ui_ShareFactoryAssist;
+  extern bool ui_ShareFactoryAssistDisableQueueCopy;
+
   /**
    * Command-waypoint drawing parameters, imported from
    * `/lua/ui/game/commandwaypoint.lua` by `UICommandGraph::LoadWaypointParams`

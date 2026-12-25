@@ -624,7 +624,7 @@ namespace scfa::gal
       : (state.blend == GpuBlend::Additive || state.blend == GpuBlend::Brighten)       ? D3D12_BLEND_ONE
       : (state.blend == GpuBlend::Multiply || state.blend == GpuBlend::MultiplyDouble) ? D3D12_BLEND_SRC_COLOR
                                                                                        : D3D12_BLEND_ZERO;
-    target.BlendOp = D3D12_BLEND_OP_ADD;
+    target.BlendOp = state.blend == GpuBlend::Darken ? D3D12_BLEND_OP_MIN : D3D12_BLEND_OP_ADD;
     target.SrcBlendAlpha = D3D12_BLEND_ONE;
     target.DestBlendAlpha = premultiplied ? D3D12_BLEND_INV_SRC_ALPHA : D3D12_BLEND_ZERO;
     target.BlendOpAlpha = D3D12_BLEND_OP_ADD;

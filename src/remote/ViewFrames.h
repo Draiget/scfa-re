@@ -111,6 +111,7 @@ namespace scfa::remote
     void EnablePoses()
     {
       mPosesOn = true;
+      TrackBlipSights();
       mPoses.InstallHook(); // #118: the animation step marks the bones it changed
       if (mSession != nullptr && PoseTracksSwitch()) {
         mPoses.EnableTracks(*mSession); // plan WP8.5: the clients play the units' animations (names in the session)
@@ -125,17 +126,18 @@ namespace scfa::remote
       return mPoses;
     }
     /**
-     * The units `army`'s client holds after this beat (its own view's and, with teams, its team's), ascending. In
-     * `OnViewReady` or after `FinishViews`.
+     * The units `army`'s client holds after this beat (its own view's and, with teams, its team's), then the blips
+     * whose unit it sees or saw (`CPoseTracker::Blips`), by the client's ids, ascending. In `OnViewReady` or after
+     * `FinishViews`.
      */
-    void HeldUnitIds(std::size_t army, std::vector<std::uint32_t>& out) const;
+    void HeldPoses(std::size_t army, std::vector<CPoseTracker::SHeldPose>& out) const;
     /**
-     * Plan WP8.2: for `ids` (ascending, as `HeldUnitIds` gives them) the pose order keys, lower first: by `cameras`
-     * (the view's client's, WP11.1) when it has any, else its own army's units first. Unknown ids last.
+     * Plan WP8.2: for `poses` (as `HeldPoses` gives them) the pose order keys, lower first: by `cameras` (the view's
+     * client's, WP11.1) when it has any, else its own army's units first. Unknown ids last.
      */
-    void HeldUnitKeys(
+    void HeldPoseKeys(
       std::size_t army,
-      std::span<const std::uint32_t> ids,
+      std::span<const CPoseTracker::SHeldPose> poses,
       std::span<const SCameraReport> cameras,
       std::vector<float>& out
     ) const;

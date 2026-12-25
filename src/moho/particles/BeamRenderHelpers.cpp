@@ -366,15 +366,15 @@ namespace moho
     techniqueName += ResolveParticleTechniqueSuffix(blendMode, true, kParticleSelectTechniqueWithDragAssertLine);
     if (version == ParticleTechnique::LowResolution) {
       techniqueName += "_LR";
-    } else if (version == ParticleTechnique::Fours) {
-      techniqueName += "_X4";
+    } else if (version == ParticleTechnique::Vertices) {
+      techniqueName += "_XV";
     }
 
     CD3DDevice* const device = D3D_GetDevice();
     if (device == nullptr) {
       return false;
     }
-    if (version == ParticleTechnique::Fours) {
+    if (version == ParticleTechnique::Vertices) {
       CD3DEffect* const effect = device->GetCurEffect();
       if (effect == nullptr || !effect->HasTechnique(techniqueName.c_str())) {
         return false;

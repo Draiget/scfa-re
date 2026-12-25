@@ -8,6 +8,16 @@
 # the same order; so do the engine tests (tests/), against the same code.
 
 include(sources.cmake)
+
+# In the build for tests/replay_sets every C++ function calls two hooks (cmake/settings/diagnose.cmake, call-hash), so
+# each program made in this folder needs them, the small ones that headless is built with too.
+if(SCFA_CALL_HASH_BUILD)
+  add_library(scfa_call_hash_hooks STATIC headless/CallHashHooks.cpp)
+  scfa_ours(scfa_call_hash_hooks)
+  set_target_properties(scfa_call_hash_hooks PROPERTIES FOLDER "Tools")
+  link_libraries(scfa_call_hash_hooks)
+endif()
+
 # Test builds take a launcher's handoff and the legacy `/gpgnet` without being a signed release (top-level
 # CMakeLists.txt, SCFA_EXTERNAL_LAUNCH_LINK; moho/app/OutsideLaunch.h).
 scfa_apply_external_launch_link()
@@ -456,9 +466,6 @@ add_executable(headless ${_scfa_headless_sources})
 set(_scfa_main_replay_player ${_scfa_headless_sources})
 list(REMOVE_ITEM _scfa_main_replay_player headless/HeadlessEntry.cpp)
 target_sources(scfa_main PRIVATE ${_scfa_main_replay_player} headless/GameEntry.cpp)
-if(SCFA_CALL_HASH_BUILD)
-  target_sources(headless PRIVATE headless/CallHashHooks.cpp)
-endif()
 if(SCFA_TARGET_ARCH STREQUAL "x64")
   set_target_properties(headless PROPERTIES OUTPUT_NAME headless_x64)
 endif()

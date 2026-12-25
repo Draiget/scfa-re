@@ -500,6 +500,8 @@ namespace scfa::headless
         const std::lock_guard<std::mutex> lock(mPoseDumpTablesLock);
         tables.swap(mPoseDumpTables);
       }
+      std::vector<remote::CPoseTracker::SHeldPose> held;
+      HeldPoses(army, held);
       mPoseDump->QueueView(
         *mRules,
         ViewBeat(),
@@ -507,6 +509,7 @@ namespace scfa::headless
         std::span<const std::uint8_t>(team.Bytes().data(), team.Bytes().size()),
         std::span<const std::uint8_t>(poses.Bytes().data(), poses.Bytes().size()),
         lanes.poses != nullptr,
+        std::move(held),
         std::move(tables)
       );
     }

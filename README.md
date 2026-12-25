@@ -6,7 +6,7 @@
 
 **A modern C++23 engine for *Supreme Commander: Forged Alliance***
 
-[![Replay parity](https://img.shields.io/badge/replay%20parity-0%20desyncs%20on%203840-brightgreen)](#same-game-as-retail)
+[![Replay parity](https://img.shields.io/badge/replay%20parity-99.9%25%20pass%20on%203841-brightgreen)](#same-game-as-retail)
 [![x64 vs retail](https://img.shields.io/badge/x64%20vs%20retail-1.77%C3%97%20one%20thread%2C%202.01%C3%97%204%20threads-blue)](#performance)
 [![Windows](https://img.shields.io/badge/Windows-x64%20%7C%20x86-0078D6?logo=windows&logoColor=white)](#build)
 [![Linux](https://img.shields.io/badge/Linux-x64-FCC624?logo=linux&logoColor=black)](#linux)
@@ -80,17 +80,19 @@ How it works: [docs/network/LAUNCHER_NATIVE_NETWORK.md](docs/network/LAUNCHER_NA
 
 Real games from the FAF replay vault (stock and community maps, 1–12 human players, games against the built-in AI and M28AI) play back on this engine with the same checksum as retail at every recorded beat. A replay that passes is the same game, bit for bit; a checksum mismatch is a desync. Live games mix too: retail, the rebuilt x86 and the rebuilt x64 played 21 minutes of AI-driven fighting in one game without a desync.
 
-**On game version 3840, no replay has desynced.**
+**On game version 3841, the one FAF plays now, 2,354 of 2,355 replays pass and none has desynced.** The one crash is fixed.
 
-| Run | Build | Replays with a verdict | Pass | Desyncs | Crashes |
-|---|---|---|---|---|---|
-| 24/11/2026, random sample | release 2026.11.015 | 703 | **702 (99.86 %)** | **0** | 1 |
-| 17/11/2026, nightly | master `816c37942` | 2,575 | **2,572 (99.88 %)** | **0** | 2 |
+| Run | Game version | Build | Replays with a verdict | Pass | Desyncs | Crashes |
+|---|---|---|---|---|---|---|
+| 25/12/2026, nightly set | 3841 | master `7d67a364b` | 2,355 | **2,354 (99.96 %)** | **0** | 1 |
+| 24/11/2026, random sample | 3840 | release 2026.11.015 | 703 | **702 (99.86 %)** | **0** | 1 |
+| 17/11/2026, nightly set | 3840 | master `816c37942` | 2,575 | **2,572 (99.88 %)** | **0** | 2 |
 
-- **Live game splits count as passes.** In 6 sample and 18 nightly games the live players themselves recorded different checksums at one beat. The engine matches one side; no build can match both.
-- **One more nightly replay, 28002823, is not counted as a desync.** The live players recorded another checksum, and the original `ForgedAlliance.exe` gives ours.
-- **Open:** the crashes in 27990940 (both runs) and 28044601 (nightly).
-- **Left out:** replays with sim mods or for another game version (287 in the sample, 1,368 in the nightly), and replays whose job ran out of time (10 and 1,057).
+- **Live game splits count as passes.** In 22 games of the 3841 run, and 6 sample and 18 nightly games on 3840, the live players themselves recorded different checksums at one beat. The engine matches one side; no build can match both.
+- **Five more replays are not counted.** The live players recorded another checksum, and the original `ForgedAlliance.exe` of that game version gives ours: 28139736, 28223942, 28227690 and 28234273 on 3841, 28002823 on 3840. In 28139736 the original gives either one, depending on how long the path of the maps folder is.
+- **Fixed since the 3841 run:** the crash in 28221238 (`43d206fda`).
+- **Open on 3840:** the crashes in 27990940 (both runs) and 28044601 (nightly).
+- **Left out:** replays with sim mods or for another game version (1,138 on 3841; 287 in the sample and 1,368 in the nightly on 3840), and replays the run had no time for (1,503; 10 and 1,057).
 
 Method, per-replay results, earlier runs and the causes of past divergences: [docs/development/RETAIL_REPLAY_PARITY.md](docs/development/RETAIL_REPLAY_PARITY.md).
 

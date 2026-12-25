@@ -5,7 +5,8 @@
 //
 // Nothing here reaches the player's screen. The windows are on a desktop of the test's own, which is never shown, and
 // the program's imports of the calls that read and change the display's mode are replaced by a display that is only a
-// size. The tests don't start when one of them could not be replaced.
+// size. The tests don't start when one of them could not be replaced. The log window's keys are tested here too, as
+// they need the same: two windows the keyboard goes between, and nobody's keyboard.
 
 #include <gtest/gtest.h>
 
@@ -19,6 +20,8 @@
 #include <memory>
 
 #include "moho/app/CScApp.h"
+#include "moho/console/CConCommand.h"
+#include "moho/ui/UiRuntimeTypes.h"
 #include "platform/Window.h"
 #include "platform/sdl/ToolWindow.h"
 #include "platform/shell/Shell.h"
@@ -37,6 +40,8 @@ namespace
     int switches = 0;
     HWND foreground = nullptr;
   } gDisplay;
+
+  bool gCtrlHeld = false;
 
   decltype(&::EnumDisplaySettingsW) gRealEnumDisplaySettings = nullptr;
   decltype(&::GetMonitorInfoW) gRealGetMonitorInfo = nullptr;
@@ -108,6 +113,21 @@ namespace
     return gDisplay.foreground;
   }
 
+  BOOL WINAPI SetForeground(
+    HWND const window
+  )
+  {
+    gDisplay.foreground = window;
+    return TRUE;
+  }
+
+  SHORT WINAPI KeyHeld(
+    const int virtualKey
+  )
+  {
+    return static_cast<SHORT>(virtualKey == VK_CONTROL && gCtrlHeld ? 0x8000 : 0);
+  }
+
   // Replaces the program's import of `name`; false when it has none.
   bool ReplaceImport(
     const char* const name,
@@ -173,9 +193,10 @@ namespace
       !replaceTo("ChangeDisplaySettingsExW", &ChangeDisplay) ||
       !replaceTo("EnumDisplaySettingsW", &EnumDisplaySettings, reinterpret_cast<void**>(&gRealEnumDisplaySettings)) ||
       !replaceTo("GetMonitorInfoW", &GetMonitorInfo, reinterpret_cast<void**>(&gRealGetMonitorInfo)) ||
-      !replaceTo("GetForegroundWindow", &GetForeground)
+      !replaceTo("GetForegroundWindow", &GetForeground) || !replaceTo("SetForegroundWindow", &SetForeground) ||
+      !replaceTo("GetAsyncKeyState", &KeyHeld)
     ) {
-      return "a call that reads or changes the display could not be replaced";
+      return "a call that reads or changes the display or the keyboard could not be replaced";
     }
     // SDL changes the mode through ChangeDisplaySettingsExW alone; another way in the program would not be watched.
     for (const char* const other : {"ChangeDisplaySettingsW", "ChangeDisplaySettingsA", "ChangeDisplaySettingsExA"}) {
@@ -186,7 +207,7 @@ namespace
     return nullptr;
   }
 
-  // The log window's kind, without its content.
+  // The log window's kind, without its content. F9 closes it, as the player's key for it, and Ctrl+F9 where asked for.
   class EmptyToolWindow final : public platform::tools::ToolWindow
   {
   public:
@@ -199,8 +220,17 @@ namespace
       return static_cast<HWND>(platform::window::NativeHandle(SdlWindow()));
     }
 
+    std::uint32_t mCloseModifiers = 0;
+
   private:
     void Draw() override {}
+    [[nodiscard]] bool ClosesWithKey(
+      const int virtualKey,
+      const std::uint32_t modifiers
+    ) override
+    {
+      return virtualKey == VK_F9 && modifiers == mCloseModifiers;
+    }
   };
 
   class FullscreenWindow : public ::testing::Test
@@ -219,6 +249,7 @@ namespace
         GTEST_SKIP() << "no desktop of its own for the windows";
       }
       gDisplay = StandInDisplay{};
+      gCtrlHeld = false;
       ASSERT_TRUE(platform::window::Init());
       mApp = std::make_unique<ShellApp>();
       mFrame = std::make_unique<ShellTopLevelWindow>(
@@ -277,6 +308,47 @@ namespace
       Dispatch();
     }
 
+    // What Windows puts in a window's queue for a key.
+    static void PostKey(
+      HWND const window,
+      const UINT message,
+      const int virtualKey,
+      const LPARAM state
+    )
+    {
+      const auto scanCode = static_cast<LPARAM>(::MapVirtualKeyW(static_cast<UINT>(virtualKey), MAPVK_VK_TO_VSC)) << 16;
+      ASSERT_NE(::PostMessageW(window, message, static_cast<WPARAM>(virtualKey), scanCode | state), FALSE);
+    }
+
+    static void Key(
+      HWND const window,
+      const int virtualKey,
+      const bool down
+    )
+    {
+      PostKey(window, down ? WM_KEYDOWN : WM_KEYUP, virtualKey, down ? 1 : static_cast<LPARAM>(0xC0000001));
+    }
+
+    // A key that is held: Windows says with each repeat that it was down before, whichever window had the keyboard.
+    static void Repeat(
+      HWND const window,
+      const int virtualKey
+    )
+    {
+      PostKey(window, WM_KEYDOWN, virtualKey, 0x40000001);
+    }
+
+    // The keyboard goes from the game to the log window, or back.
+    void MoveKeyboard(
+      HWND const from,
+      HWND const to
+    ) const
+    {
+      gDisplay.foreground = to;
+      (void)::SendMessageW(from, WM_ACTIVATE, WA_INACTIVE, 0);
+      Activate(to);
+    }
+
     void ComeBack() const
     {
       if (::IsIconic(Handle(*mFrame)) != FALSE) {
@@ -306,16 +378,9 @@ TEST_F(
   EXPECT_EQ(width, kDesktopWidth);
   EXPECT_EQ(height, kDesktopHeight);
 
-  int windowWidth = 4000;
-  int windowHeight = 5000;
-  moho::APP_CheckProfileWindowSize(&windowWidth, &windowHeight);
-  EXPECT_EQ(windowWidth, 1600);
-  EXPECT_EQ(windowHeight, 900);
-  windowWidth = 1280;
-  windowHeight = 1024;
-  moho::APP_CheckProfileWindowSize(&windowWidth, &windowHeight);
-  EXPECT_EQ(windowWidth, 1280);
-  EXPECT_EQ(windowHeight, 1024);
+  EXPECT_EQ(moho::APP_SavedWindowSize(0, {4000, 5000}), moho::kDefaultScreen);
+  EXPECT_EQ(moho::APP_SavedWindowSize(0, {1280, 0}), moho::kDefaultScreen);
+  EXPECT_EQ(moho::APP_SavedWindowSize(0, {1280, 1024}), (moho::ScreenExtent{1280, 1024}));
 }
 
 TEST_F(
@@ -341,7 +406,9 @@ TEST_F(
 
   // In a frame that stays up the log window stands above the game again.
   ComeBack();
-  ASSERT_TRUE(platform::window::SetDesktopFullscreen(mFrame->GetPlatformWindow()));
+  ASSERT_EQ(
+    platform::window::SetDesktopFullscreen(mFrame->GetPlatformWindow()), platform::window::FullscreenChange::Done
+  );
   platform::tools::RenderAll();
   EXPECT_EQ(::GetWindow(log.Handle(), GW_OWNER), Handle(*mFrame));
 }
@@ -369,4 +436,117 @@ TEST_F(
   LeaveTo(::GetDesktopWindow());
   EXPECT_EQ(gDisplay.width, kDesktopWidth);
   SDL_DestroyWindow(log);
+}
+
+TEST_F(
+  FullscreenWindow,
+  TheKeyThatOpensTheLogWindowClosesItAndTheGameHasTheKeyboard
+)
+{
+  EmptyToolWindow log;
+  ASSERT_TRUE(log.IsValid());
+  log.SetOwner(mFrame->GetPlatformWindow());
+  const HWND game = Handle(*mFrame);
+
+  // The player opens it with the key and holds that for a moment: it repeats, now in the log window.
+  for (int repeats = 0; repeats < 4; ++repeats) {
+    Key(game, VK_F9, true);
+    Dispatch();
+    log.Show(true);
+    MoveKeyboard(game, log.Handle());
+    for (int turn = 0; turn < repeats; ++turn) {
+      Repeat(log.Handle(), VK_F9);
+    }
+    Key(log.Handle(), VK_F9, false);
+    Dispatch();
+    EXPECT_TRUE(log.IsShown()) << "held since it opened the window, for " << repeats << " repeats";
+    if (repeats < 3) {
+      log.Show(false);
+      MoveKeyboard(log.Handle(), game);
+    }
+  }
+
+  Key(log.Handle(), VK_F9, true);
+  Dispatch();
+  EXPECT_TRUE(log.IsShown()) << "a key still down would go on in the game and open it again";
+  Key(log.Handle(), VK_F9, false);
+  Dispatch();
+  EXPECT_FALSE(log.IsShown());
+  EXPECT_EQ(gDisplay.foreground, game);
+
+  // Another key between, or another key altogether.
+  log.Show(true);
+  MoveKeyboard(game, log.Handle());
+  Key(log.Handle(), VK_F9, true);
+  Key(log.Handle(), 'A', true);
+  Key(log.Handle(), VK_F9, false);
+  Key(log.Handle(), 'A', false);
+  Dispatch();
+  EXPECT_TRUE(log.IsShown());
+
+  // The player goes to another program with the key down.
+  Key(log.Handle(), VK_F9, true);
+  Dispatch();
+  const HWND other = ::GetDesktopWindow();
+  gDisplay.foreground = other;
+  (void)::SendMessageW(log.Handle(), WM_ACTIVATE, WA_INACTIVE, 0);
+  Dispatch();
+  EXPECT_TRUE(log.IsShown());
+  EXPECT_EQ(gDisplay.foreground, other) << "the game came to the front";
+}
+
+TEST_F(
+  FullscreenWindow,
+  CtrlHeldWhileTheLogWindowOpensAndClosesCountsForEachKey
+)
+{
+  EmptyToolWindow log;
+  ASSERT_TRUE(log.IsValid());
+  log.mCloseModifiers = platform::window::kModifierControl;
+  const HWND game = Handle(*mFrame);
+  const auto ctrlWithKey = [game] {
+    Key(game, VK_F9, true);
+    platform::window::Event event;
+    while (platform::window::HasEvents()) {
+      if (platform::window::PollEvent(event) && event.type == platform::window::EventType::KeyDown) {
+        return (event.modifiers & platform::window::kModifierControl) != 0u;
+      }
+    }
+    ADD_FAILURE() << "no key";
+    return false;
+  };
+
+  // Windows sends a held Ctrl once: to the game, before the log window opens.
+  gCtrlHeld = true;
+  Key(game, VK_CONTROL, true);
+  Dispatch();
+  log.Show(true);
+  MoveKeyboard(game, log.Handle());
+  Key(log.Handle(), VK_F9, true);
+  Key(log.Handle(), VK_F9, false);
+  Dispatch();
+  EXPECT_FALSE(log.IsShown());
+
+  MoveKeyboard(log.Handle(), game);
+  EXPECT_TRUE(ctrlWithKey());
+  Key(game, VK_F9, false);
+  gCtrlHeld = false;
+  Dispatch();
+  EXPECT_FALSE(ctrlWithKey()) << "let go of";
+}
+
+TEST(
+  KeyMap,
+  TellsWhetherAKeyRunsACommand
+)
+{
+  moho::CON_Execute("IN_SetKeyName 78 F9");
+  moho::CON_Execute("IN_BindKey Ctrl-F9 WIN_ToggleLogDialog");
+  using platform::window::kModifierControl;
+  using platform::window::kModifierShift;
+  EXPECT_TRUE(moho::IN_KeyRunsCommand(VK_F9, kModifierControl, "WIN_ToggleLogDialog"));
+  EXPECT_FALSE(moho::IN_KeyRunsCommand(VK_F9, 0, "WIN_ToggleLogDialog"));
+  EXPECT_FALSE(moho::IN_KeyRunsCommand(VK_F9, kModifierControl | kModifierShift, "WIN_ToggleLogDialog"));
+  EXPECT_FALSE(moho::IN_KeyRunsCommand(VK_F8, kModifierControl, "WIN_ToggleLogDialog"));
+  EXPECT_FALSE(moho::IN_KeyRunsCommand(VK_F9, kModifierControl, "UI_ToggleConsole"));
 }
