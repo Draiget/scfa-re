@@ -712,6 +712,16 @@ set_target_properties(scfa_jobstream_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME jobstream COMMAND scfa_jobstream_tests)
 set_tests_properties(jobstream PROPERTIES LABELS "Sim")
 
+# sim_WorkerOrderCheck: the pieces of a parallel phase in another order on one thread; no game data required. Only a
+# build with SCFA_WORKER_ORDER_CHECK has the switch (cmake/settings/modes.cmake).
+if(SCFA_WORKER_ORDER_CHECK)
+  add_executable(scfa_worker_order_tests EXCLUDE_FROM_ALL sim/WorkerOrderTests.cpp)
+  target_link_libraries(scfa_worker_order_tests PRIVATE scfa_engine gtest_main)
+  set_target_properties(scfa_worker_order_tests PROPERTIES FOLDER "Tests/Sim")
+  add_test(NAME worker_order COMMAND scfa_worker_order_tests)
+  set_tests_properties(worker_order PROPERTIES TIMEOUT 60 LABELS "Sim")
+endif()
+
 # Added in our engine implementation: the Lua collections' own worker pool (lua_GcWorkers).
 add_executable(scfa_collector_pool_tests EXCLUDE_FROM_ALL sim/CollectorPoolTests.cpp)
 target_link_libraries(scfa_collector_pool_tests PRIVATE scfa_engine gtest_main)

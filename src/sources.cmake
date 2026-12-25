@@ -537,6 +537,7 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/SimKeyframe.cpp
   moho/sim/SimKeyframeHeader.cpp
   moho/sim/SimDriverNetworkStats.cpp
+  moho/sim/SimWorkerOrder.cpp
   moho/sim/SimWorkerPool.cpp
   moho/sim/DesyncRecorder.cpp
   moho/sim/DesyncTelemetry.cpp
