@@ -3533,16 +3533,16 @@ void moho::CUIWorldView::Frame(
           // SDL's focus-checked cursor query works in both native window modes.
           if (SCFA_PLATFORM_POSIX || head.mWindowed) {
             POINT cursorPoint{-1, -1};
-#if SCFA_PLATFORM_POSIX
-            // The head dimensions are client pixels, and Wayland has no desktop cursor position.
-            int cursorX = 0;
-            int cursorY = 0;
-            if (platform::window::GetMousePosition(head.mWindow, cursorX, cursorY)) {
-              cursorPoint = {cursorX, cursorY};
+            if (SCFA_PLATFORM_POSIX || head.mFitted) {
+              // The head's dimensions are the picture's pixels, not the screen's.
+              int cursorX = 0;
+              int cursorY = 0;
+              if (APP_CursorInPicture(cursorX, cursorY)) {
+                cursorPoint = {cursorX, cursorY};
+              }
+            } else {
+              ::GetCursorPos(&cursorPoint);
             }
-#else
-            ::GetCursorPos(&cursorPoint);
-#endif
             if (cursorPoint.x == 0) {
               panX = panSpeed;
             }

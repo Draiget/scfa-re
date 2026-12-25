@@ -47,6 +47,7 @@ namespace
   platform::window::sdl::ToolEventHook gToolEventHook = nullptr;
   // Added in our engine implementation: platform::window::EventsTakenCount.
   std::atomic<std::uint64_t> gEventsTaken{0U};
+  std::atomic<int> gOwnDialogs{0}; // platform::window::OwnDialog
   platform::window::CursorRequestHandler gCursorRequestHandler = nullptr;
 
   struct RelativeMouse
@@ -1394,6 +1395,21 @@ namespace platform::window
     return false;
   }
 
+  OwnDialog::OwnDialog() noexcept
+  {
+    gOwnDialogs.fetch_add(1, std::memory_order_relaxed);
+  }
+
+  OwnDialog::~OwnDialog()
+  {
+    gOwnDialogs.fetch_sub(1, std::memory_order_relaxed);
+  }
+
+  bool OwnDialog::IsOpen() noexcept
+  {
+    return gOwnDialogs.load(std::memory_order_relaxed) > 0;
+  }
+
   void SetEventFilter(
     const EventFilter filter
   )
@@ -1413,6 +1429,7 @@ namespace platform::window
     // One folder pick in flight: what SDL's dialog is given and what its callback answers.
     struct FolderPick
     {
+      OwnDialog open;
       std::string title;
       std::string location;
       std::mutex mutex;
@@ -1504,6 +1521,7 @@ namespace platform::window
     // One file dialog in flight: SDL reads the filter until it answers.
     struct FilePick
     {
+      OwnDialog open;
       std::string filterName;
       std::string extension;
       SDL_DialogFileFilter filter{};

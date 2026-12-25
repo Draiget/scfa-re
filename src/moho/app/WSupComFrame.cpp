@@ -4,6 +4,7 @@
 
 #include "moho/app/CScApp.h"
 #include "moho/app/FrameFollow.h"
+#include "moho/app/FrameSpaces.h"
 #include "platform/Window.h"
 #include "scfa/core/time/Timer.h"
 #if SCFA_PLATFORM_POSIX
@@ -110,8 +111,8 @@ namespace
   }
 
   /**
-   * Applies cursor clipping for active SupCom frame focus: locks to main window rectangle when one windowed head is
-   * active and the cursor-lock option is enabled, otherwise clears clip bounds.
+   * Applies cursor clipping for active SupCom frame focus: locks to what the main window shows (APP_LockCursor) when
+   * one windowed head is active and the cursor-lock option is enabled, otherwise clears clip bounds.
    */
   void UpdateSupComCursorClipForActivation()
   {
@@ -131,20 +132,13 @@ namespace
     }
 
     const scfa::gal::Head& head = context.GetHead(0);
-    RECT clipRect{};
-    RECT* clipRectPtr = nullptr;
     if (
-      context.GetHeadCount() == 1 && head.mWindowed && moho::OPTIONS_GetInt(kSupComFrameCursorLockPreferenceKey) == 1 &&
-      moho::sMainWindow != nullptr
+      context.GetHeadCount() == 1 && head.mWindowed && moho::OPTIONS_GetInt(kSupComFrameCursorLockPreferenceKey) == 1
     ) {
-      const HWND mainWindowHandle = reinterpret_cast<HWND>(static_cast<std::uintptr_t>(moho::sMainWindow->GetHandle()));
-      if (mainWindowHandle != nullptr) {
-        ::GetWindowRect(mainWindowHandle, &clipRect);
-        clipRectPtr = &clipRect;
-      }
+      moho::APP_LockCursor();
+    } else {
+      ::ClipCursor(nullptr);
     }
-
-    ::ClipCursor(clipRectPtr);
   }
 
   /**
@@ -387,6 +381,11 @@ void WSupComFrame::OnSize(
 )
 {
   (void)event;
+  // Added in our engine implementation (issue #879): only a window's size is followed below. Full screen gets another
+  // one when a program puts it on another display, and no display has changed then.
+  if (this == moho::sMainWindow && !DeviceFollowsFrame()) {
+    OnDisplaysChanged();
+  }
 #if SCFA_PLATFORM_POSIX
   // ApplyPendingResize follows the size from the main loop once the changes stop.
   if (this == moho::sMainWindow) {
@@ -545,6 +544,7 @@ void WSupComFrame::OnActivate(
     UpdateSupComCursorClipForActivation();
   } else {
     ::ClipCursor(nullptr);
+    moho::APP_GiveWayToOtherPrograms();
   }
 }
 

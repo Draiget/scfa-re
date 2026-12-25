@@ -35,7 +35,7 @@ namespace scfa::gal
 
   /**
    * Added in our engine implementation: `ui_CursorSize` (moho/render/GpuPathSettings.cpp), the mouse pointer's width
-   * and height in pixels; 0 follows the pointer size of the Windows settings.
+   * and height in the display's pixels; 0 follows the pointer size of the Windows settings.
    */
   extern int gCursorSize;
 
@@ -49,8 +49,13 @@ namespace scfa::gal
    */
   [[nodiscard]] int CursorSizeOnDisplay(int systemSize, unsigned int dpi) noexcept;
 
-  /** Added in our engine implementation: gCursorSize, or the Windows settings' size, read again once a second. */
-  [[nodiscard]] int WantedCursorSize() noexcept;
+  /**
+   * Added in our engine implementation: gCursorSize, or the larger of two sizes on the display: the one that the
+   * Windows settings ask for, read again once a second, and that of the game's 32 pixels where the display shows its
+   * picture enlarged (CursorContext::enlargement_). The two are not multiplied: the first is what the player wants to
+   * see on this display, whatever the game draws there.
+   */
+  [[nodiscard]] int WantedCursorSize(float enlargement) noexcept;
 
   /** Added in our engine implementation: enlarges a 32x32 B,G,R,A picture to `size`x`size`, blending between pixels. */
   void ScaleCursorPixels(const std::uint32_t* source, int size, std::uint32_t* destination) noexcept;
@@ -63,8 +68,7 @@ namespace scfa::gal
   int ShowWindowsCursor(bool show, ShowCursorFunction showCursor = &::ShowCursor);
 
   /** Added in our engine implementation: a colour cursor of `size`x`size` pixels from the cursor texture's 32x32. */
-  [[nodiscard]] HICON
-  BuildCursorIcon(int hotspotX, int hotspotY, Texture& texture, bool rgbaSource, int size = WantedCursorSize());
+  [[nodiscard]] HICON BuildCursorIcon(int hotspotX, int hotspotY, Texture& texture, bool rgbaSource, int size);
 
   class WindowsCursor
   {
