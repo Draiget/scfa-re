@@ -103,7 +103,7 @@ What Game Mode changes in the game's frame rate was not measured.
 
 - **Start:** `scfa_client` in the build folder is a link to the program in the bundle, so starting either one works.
 - **Icon and name:** the Dock shows the game's icon and the menu bar its name. The packaged app takes both from the same files ([MACOS.md](MACOS.md)).
-- **What the game reads** beside its program (`scfa/`, `scfa-lua.nx2`, `libMoltenVK.dylib`, `libdxcompiler.dylib`, `server`, `faf-uid`) stays in the build folder, and the bundle links to it.
+- **What the game reads** beside its program (`scfa/`, `scfa-lua.nx2`, `libMoltenVK.dylib`, `libdxcompiler.dylib`, `server`, `headless_live`, `faf-uid`) stays in the build folder, and the bundle links to it.
 - **What the game writes** (`scfa_diag.log`, `scfa_crash_*`, `replay_keyframes/`) goes to the folder that holds the bundle ([ProgramFolder.h](../../src/platform/ProgramFolder.h)). Nobody looks for a crash report inside a bundle, and a file added there breaks its signature. The packaged app writes its reports to `~/Library/Logs/scfa-re` and keyframes to the temporary folder.
 - **Signature:** the program keeps the one the linker gives it, but the bundle is not sealed, because its links lead out of it. So `codesign --verify` reports missing resources, and `codesign --verify --strict` refuses the links (`invalid destination for symbolic link in bundle`). The packaged app has no such link and is sealed ([ScfaMacosApp.cmake](../../cmake/ScfaMacosApp.cmake)).
 

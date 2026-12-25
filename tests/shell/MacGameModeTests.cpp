@@ -140,8 +140,9 @@ TEST_F(
     EXPECT_TRUE(std::filesystem::equivalent(kBuild / name, kBundle / "Contents/MacOS" / name, error))
       << "The game will not start or will lack features: its app bundle does not lead to " << kBuild / name;
   }
-  // The client's build makes none of these for sure: a server and a sign-in tool of the player, and a texture archive.
-  for (const char* const name : {"server", "faf-uid", "scfa-ui.nx2"}) {
+  // The client's build makes none of these for sure: a server, the program that simulates carried players, a sign-in
+  // tool of the player, and a texture archive.
+  for (const char* const name : {"server", "headless_live", "faf-uid", "scfa-ui.nx2"}) {
     std::error_code error;
     const std::filesystem::path link = std::filesystem::read_symlink(kBundle / "Contents/MacOS" / name, error);
     EXPECT_EQ(link, std::filesystem::path("../../..") / name)
