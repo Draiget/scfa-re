@@ -122,6 +122,12 @@ namespace moho
       return mInView;
     }
 
+    /** Whether `EndView` mapped a frame with a tone curve since the last call; asked once per head and frame. */
+    [[nodiscard]] bool TakeMapped() noexcept
+    {
+      return std::exchange(mMapped, false);
+    }
+
     /**
      * Ends a view that `BeginView` started when the scope is left by any path (`EndView` is idempotent). An error on
      * its way out only drops it: a draw could throw again, and a second error would end the program.
@@ -195,5 +201,6 @@ namespace moho
     bool mMaskReady = false;            // this view's mask is written
     int mHead = -1;
     bool mInView = false;
+    bool mMapped = false; // TakeMapped
   };
 } // namespace moho

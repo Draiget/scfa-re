@@ -17,6 +17,7 @@
 #include "moho/render/FxaaRenderer.h"
 #include "moho/render/TemporalAA.h"
 #include "moho/render/PostRenderer.h"
+#include "moho/render/EffectCover.h"
 #include "moho/render/HdrRenderer.h"
 #include "moho/render/RenderScale.h"
 #include "moho/render/SmaaRenderer.h"
@@ -1885,7 +1886,10 @@ void moho::WRenViewport::RenderWorldView(
   // (docs/graphics/MODERN_LIGHTING.md).
   moho::lighting::BindModernLightingFrame();
   // Dynamic lights on the ground: their strength and the white their room ends at (docs/graphics/DYNAMIC_LIGHTS.md).
-  moho::lights::BindGround(moho::HdrRenderer::Get().InView() && moho::ren_HdrCurve != 0);
+  const bool hdrCurve = moho::HdrRenderer::Get().InView() && moho::ren_HdrCurve != 0;
+  moho::lights::BindGround(hdrCurve);
+  // Beams, explosions and shields over ground that is bright already (EffectCover.h).
+  moho::effectcover::BindView(hdrCurve);
 
   moho::TerrainCommon* const terrain = worldView->mTerrain.get();
 
@@ -2665,12 +2669,15 @@ void moho::WRenViewport::Render(
   // head's bloom renderer. It becomes the glow-copy bias inside DoBloom.
   // Changed in our engine implementation: only after a world was drawn. The bloom brightens the world's glowing parts;
   // in the menus there is none, and its full-screen passes cost a weak graphics chip a large part of each frame.
+  // Added in our engine implementation (ren_HdrBloomRoom): over a frame the HDR pass mapped, the bloom fills only the
+  // room left up to white.
+  const float bloomRoom = moho::HdrRenderer::Get().TakeMapped() ? moho::effectcover::BloomRoom() : 0.0f;
   if (!moho::ren_Oblivion && moho::ren_Bloom && !moho::ren_ShowNormals && gWorldDrawnThisFrame) {
     moho::IWldTerrainRes* const bloomTerrainRes = moho::REN_GetTerrainRes();
     const float bloomAmount = bloomTerrainRes != nullptr ? bloomTerrainRes->GetBloom() : 0.0f;
     {
       const scfa::gal::RenderProfileScope profileBloom("Bloom");
-      mBloomRenderers[mHead].DoBloom(bloomAmount);
+      mBloomRenderers[mHead].DoBloom(bloomAmount, bloomRoom);
     }
     // Added in our engine implementation (ren_BloomWide): a wide, soft glow from the
     // bloom's own result, on Direct3D 12 and Vulkan.
@@ -2679,7 +2686,9 @@ void moho::WRenViewport::Render(
     ) {
       const scfa::gal::RenderProfileScope profileBloomWide("BloomWide");
       const moho::CBloomRenderer& bloom = mBloomRenderers[mHead];
-      wide.Render(mHead, bloom.mRenderTargets[0], static_cast<int>(bloom.mWidth), static_cast<int>(bloom.mHeight));
+      wide.Render(
+        mHead, bloom.mRenderTargets[0], static_cast<int>(bloom.mWidth), static_cast<int>(bloom.mHeight), bloomRoom
+      );
     }
   }
 

@@ -19,6 +19,7 @@
 #include "moho/render/WideBloomRenderer.h"
 #include "moho/render/environment/Environment.h"
 #include "moho/render/WideBloomShader.h"
+#include "moho/render/EffectCover.h"
 #include "moho/render/ID3DRenderTarget.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/math/IVector2.h"
@@ -816,8 +817,9 @@ namespace moho
       bloom != nullptr ? std::clamp(ren_HdrBloom, 0.0f, 4.0f) / static_cast<float>(kBloomLevels) : 0.0f,
       1.0f / static_cast<float>(std::max(mWidth, 1)),
       1.0f / static_cast<float>(std::max(mHeight, 1)),
-      0.0f,
+      effectcover::BloomRoom(),
     };
+    mMapped = ren_HdrCurve != 0;
     scfa::gal::GpuDrawCall draw{};
     draw.program = mProgram.get();
     draw.bindings.extraTarget = bloom;

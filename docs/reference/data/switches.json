@@ -4257,6 +4257,19 @@
   },
   {
    "names": [
+    "ren_DynLightsBright"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0.7",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_Hdr`, the same lights: the brightness of the lit ground (display value, 1 white) at which a light may add half of what `ren_DynLightsRelative` allows, 0.2 to 4. Sand in the sun lit at 0.6 then gets at most about 1.5 times as bright under any number of lights instead of 1.8, dark ground hardly less than before. The lamps of `ren_DynamicLights` keep to it as well, in their own pass and in the one of `ren_LightLayer`. 0 turns it off; without the HDR picture it does nothing",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
     "ren_TerrainWaterLevels"
    ],
    "kind": "console variable",
@@ -5416,6 +5429,45 @@
   },
   {
    "names": [
+    "ren_HdrBloomRoom"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0.6",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_Hdr` and a tone curve: the most of the room between a pixel and white that a bloom may fill, 0 to 1. It holds for `ren_HdrBloom` in linear light, and for `ren_Bloom` and `ren_BloomWide`, which run after the tone curve, as glow * (1 - pixel). Dark ground glows as before for a faint glow and up to this much for a strong one; bright sand, snow and shields no longer burn to white. 0 adds each bloom without a limit. The same passes with a few more instructions. Not with `SCFA_NO_RENDER_ADDITIONS=1`",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_HdrEffectCover"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0.6",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_Hdr` and a tone curve, on Direct3D 11, 12 and Vulkan: how much of the ground under a bright additive effect (beam, explosion, weapon glow, trail, shield wave) the effect's own brightness covers, 0 to 1. Any number of layers of one colour then ends at that colour divided by this value, with its hue, instead of adding up to white; over dark ground the difference is small. It also replaces the exclusion blend of the phason and unstable lasers, which turned negative over ground above 1 and drew the beams dark over snow. Particles drawn as plain triangles (`ren_ParticleVertices`) cover the ground the same way. 0 draws all of them with the game's own blends. The particle effect file gets a second set of techniques for it, not used while this is 0 or without the HDR picture. Not with `SCFA_NO_RENDER_ADDITIONS=1`",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_HdrShieldSoft"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0.4",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_Hdr` and a tone curve, on Direct3D 11, 12 and Vulkan: shield domes, their hits and personal shields stay at or below white, with an opacity of at most 1, and lose this share of the grey in their bright parts, so rims show the shield's colour on bright ground. The game's shaders give values above 1 that the 8-bit picture used to cut. 0 draws them uncut. Not with `SCFA_NO_RENDER_ADDITIONS=1`",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
     "ren_HdrUiExact"
    ],
    "kind": "console variable",
@@ -6479,7 +6531,7 @@
    "default": "−1 (auto: on with Vulkan on Android)",
    "startup": "`/con`",
    "applies": "live",
-   "text": "The gathered particles (`ren_ParticleBatch`) drawn as plain triangles instead of one instance each: the same particles in the same order, 0 pixels different. A tile-based GPU has a price for each instance, and a particle is an instance of one quad. The particles lie 96 bytes apart in the buffer and the vertex format steps 24 bytes, so each of a quad's four vertices reads its particle around itself and tells by its number which corner it is. On a Mali-G77 with 600 units on the move and their dust the effects cost 5.0 ms a frame instead of 12.8. A desktop card gains nothing: 93,000 particles take a Radeon RX 9070 XT 0.19 ms either way. particle.fx gets a second technique for each of its 53 that draw particles, built with it where the switch is on; turning it on in a game builds the effect anew. A mod's own particle.fx gets them where its vertex shaders take the same parameters. 1 turns it on with Direct3D 11, 12 and Vulkan anywhere, 0 off",
+   "text": "The gathered particles (`ren_ParticleBatch`) drawn as plain triangles instead of one instance each: the same particles in the same order, 0 pixels different. A tile-based GPU has a price for each instance, and a particle is an instance of one quad. The particles lie 96 bytes apart in the buffer and the vertex format steps 24 bytes, so each of a quad's four vertices reads its particle around itself and tells by its number which corner it is. On a Mali-G77 with 600 units on the move and their dust the effects cost 5.0 ms a frame instead of 12.8. A desktop card gains nothing: 93,000 particles take a Radeon RX 9070 XT 0.19 ms either way. particle.fx gets a second technique for each of its 53 that draw particles, built with it where the switch is on; turning it on in a game builds the effect anew. Those that cover bright ground with `ren_Hdr` (`ren_HdrEffectCover`) have one for plain vertices too, so the picture is the same there as well. A mod's own particle.fx gets them where its vertex shaders take the same parameters. 1 turns it on with Direct3D 11, 12 and Vulkan anywhere, 0 off",
    "group": "Particles and effects"
   },
   {
@@ -6492,7 +6544,7 @@
    "default": "1 (Half)",
    "startup": "`/con`, Options > Video > Large Particle Quality",
    "applies": "live",
-   "text": "Direct3D 11, 12 and Vulkan: particle quads of `ren_ParticleLowResSize` pixels and more (explosions, smoke, fire) are drawn into a half (1) or quarter (2) resolution target with the hardware depth test and composited onto the scene with a depth-aware upsample; smaller quads draw at full resolution. 0 draws everything at full resolution. `particle.fx` is patched while this or Soft Particles is on, or `ren_ParticleDiscard` is above 0, and for this one only while a viewport of `ren_ParticleLowResMinViewport` Mpix can exist (the window's size at the start, then the viewports the particle passes have drawn into); with all three off, or on a smaller view with the other two off, the effect is the file's own and costs what upstream's does; it is built again in the running game when that changes (about 10 ms on Direct3D 12 and Vulkan, 1.3 s the first time on Direct3D 11). `/noparticlelowres` leaves it alone. See [Large particles](../graphics/RENDERER_BACKENDS.md#large-particles-in-a-lower-resolution-target)",
+   "text": "Direct3D 11, 12 and Vulkan: particle quads of `ren_ParticleLowResSize` pixels and more (explosions, smoke, fire) are drawn into a half (1) or quarter (2) resolution target with the hardware depth test and composited onto the scene with a depth-aware upsample; smaller quads draw at full resolution. 0 draws everything at full resolution. `particle.fx` is patched while this or Soft Particles is on, or `ren_ParticleDiscard` is above 0, and for this one only while a viewport of `ren_ParticleLowResMinViewport` Mpix can exist (the window's size at the start, then the viewports the particle passes have drawn into); with all three off, or on a smaller view with the other two off, the file's own techniques are left as they are and cost what upstream's do (the patch then only appends the `_HDR` twins that `ren_HdrEffectCover` draws with while `ren_Hdr` is on); it is built again in the running game when that changes (about 10 ms on Direct3D 12 and Vulkan, 1.3 s the first time on Direct3D 11). `/noparticlelowres` leaves it alone. See [Large particles](../graphics/RENDERER_BACKENDS.md#large-particles-in-a-lower-resolution-target)",
    "group": "Particles and effects"
   },
   {
