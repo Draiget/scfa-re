@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "050592df672bad3a5253a6692ad30314f25f0e05",
+  "commit": "dba21bad1323f56f690e793ba3855de238e2306f",
   "areas": [
     {
       "name": "Speed",
@@ -2506,6 +2506,16 @@
           "commits": [
             "050592df6"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Starting a co-op mission, a tutorial or an old replay while you search for a match no longer closes and reopens the game and ends the search: the game asks you to stop the search first. When a game can't start after the battle in the menu has ended, a notice says why.",
+          "commits": [
+            "fd717eb65"
+          ],
+          "pulls": [
+            1151
+          ]
         }
       ]
     },
@@ -3669,6 +3679,26 @@
           "pulls": [
             948
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "On a Mac with Apple silicon, macOS Game Mode now turns on while the game is in full screen, and the Dock shows the game's icon.",
+          "commits": [
+            "6c479a7f3"
+          ],
+          "pulls": [
+            950
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Linux, Mac and Android, loading in the background gives way to the battle.",
+          "commits": [
+            "dba21bad1"
+          ],
+          "pulls": [
+            959
+          ]
         }
       ]
     },
@@ -4059,6 +4089,13 @@
           ],
           "pulls": [
             1145
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "With Vulkan and vsync off, the frame rate is no longer held at the monitor's refresh rate on some NVIDIA cards.",
+          "commits": [
+            "14dd631c4"
           ]
         }
       ]
