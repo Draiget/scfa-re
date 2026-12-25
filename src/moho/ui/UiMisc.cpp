@@ -6,8 +6,11 @@
 #include "scfa/gal/RenderProfiler.h"
 #include "lua/LuaGcIncremental.h"
 #include "moho/console/TConVarbool.h"
+#include "platform/PlatformDefines.h"
 #include "platform/Window.h"
-#include <array>
+#if SCFA_PLATFORM_WINDOWS
+#include "platform/windows/KeyboardRead.h"
+#endif
 #include <cstddef>
 #include <cstdint>
 #include <utility>
@@ -54,16 +57,9 @@ namespace
   {
 #if SCFA_PLATFORM_WINDOWS
     if (moho::ui_KeyStateMemo && virtualKey >= 0 && virtualKey <= 255) {
-      thread_local std::uint64_t tTaken = ~std::uint64_t{0};
-      thread_local bool tRead = false;
-      thread_local std::array<std::uint8_t, 256> tKeys{};
-      const std::uint64_t taken = platform::window::EventsTakenCount();
-      if (taken != tTaken) {
-        tTaken = taken;
-        tRead = ::GetKeyboardState(tKeys.data()) != FALSE;
-      }
-      if (tRead) {
-        const bool down = (tKeys[static_cast<std::size_t>(virtualKey)] & 0x80u) != 0u;
+      thread_local platform::window::KeyboardRead tKeys;
+      if (tKeys.Refresh(platform::window::EventsTakenCount())) {
+        const bool down = tKeys.IsDown(virtualKey);
         if (moho::ui_KeyStateMemoVerify) {
           const bool asked = ::GetKeyState(virtualKey) < 0;
           if (asked != down) {

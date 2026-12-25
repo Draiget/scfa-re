@@ -1381,6 +1381,15 @@ if(SCFA_PLATFORM_WINDOWS)
   set_target_properties(scfa_fullscreen_window_tests PROPERTIES FOLDER "Tests/Shell")
   add_test(NAME fullscreen_window COMMAND scfa_fullscreen_window_tests)
   set_tests_properties(fullscreen_window PROPERTIES LABELS "Shell")
+
+  # The keyboard read once for many key checks (src/platform/windows/KeyboardRead.h) against real key presses. It skips
+  # unless SCFA_KEYS_NEEDED is set: the keys go to whatever window is in front.
+  add_executable(scfa_keyboard_read_tests EXCLUDE_FROM_ALL platform/KeyboardReadTests.cpp)
+  target_include_directories(scfa_keyboard_read_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+  target_link_libraries(scfa_keyboard_read_tests PRIVATE gtest_main user32)
+  set_target_properties(scfa_keyboard_read_tests PROPERTIES FOLDER "Tests/Shell")
+  add_test(NAME keyboard_read COMMAND scfa_keyboard_read_tests)
+  set_tests_properties(keyboard_read PROPERTIES LABELS "Shell")
 endif()
 
 # The mouse buttons each queued SDL event carries (src/platform/sdl/MouseButtonState.h): header-only, no window.
