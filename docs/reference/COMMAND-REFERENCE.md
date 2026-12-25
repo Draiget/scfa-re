@@ -196,8 +196,10 @@ build dev|release|debug [<part>...] [-D...]: builds, and starts nothing
 Group:     Change the engine
 For:       A build without starting it, for example after a change.
 Runs:      `cmake --preset`, which configures the build folder, then
-           `cmake --build --preset` with the parts. Both run every time, so a
-           preset that changed reaches a folder made before the change.
+           `cmake --build --preset` with the parts. The first runs every
+           time, so a preset that changed reaches a folder made before the
+           change; `dev` and `debug` leave it out when nothing that it reads
+           has changed.
 Arguments: How and which part: `scfa help` has the words. Without a part it
            builds the game and the server; `all` is every part that is built
            on this system; `changed` alone is the programs that the change
@@ -206,6 +208,7 @@ Arguments: How and which part: `scfa help` has the words. Without a part it
            `build profile headless` is the game that `profile` records with.
            What only tests need is built by `test <how> -N`, which then lists
            the tests and runs none.
+           --configure  has CMake configure the folder in any case
            -D<NAME>=<VALUE>, an option of the build that its folder keeps. An
            option that the preset sets itself, like SCFA_COMPILER_CACHE, comes
            back with the next command. What the toolchain file reads, like
@@ -358,7 +361,9 @@ Runs:      The tests of each part that `scfa help` names, all of them without a
            as many at a time as this computer has threads and memory for; the
            scripts and the recorded games follow, each also after one that
            failed. When something does not build, the build goes on with
-           the rest, and the tests that need it count as failed.
+           the rest, and the tests that need it count as failed. Before a build
+           `cmake --preset` configures its folder; only `dev` and `debug` leave
+           it out when nothing that it reads has changed.
 Arguments: dev      optimized, in the build folder of the game that `play dev`
                     starts: while you work
            release  optimized: what a change has to pass

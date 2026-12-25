@@ -160,3 +160,8 @@ set_tests_properties(lost_files PROPERTIES LABELS "Launch")
 add_test(NAME compiler_cache COMMAND "${CMAKE_COMMAND}" "-DBUILD=${CMAKE_BINARY_DIR}"
   "-DWORK=${CMAKE_BINARY_DIR}/compiler-cache-test" -P "${CMAKE_CURRENT_LIST_DIR}/compiler-cache.cmake")
 set_tests_properties(compiler_cache PROPERTIES LABELS "Launch" SKIP_REGULAR_EXPRESSION "skipped: ")
+
+# When `scfa` leaves CMake out, with the real git and CMake on a small repository in its own folder.
+add_test(NAME configured COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/configured-test"
+  "-DNINJA=${CMAKE_MAKE_PROGRAM}" -P "${CMAKE_CURRENT_LIST_DIR}/configured.cmake")
+set_tests_properties(configured PROPERTIES LABELS "Launch")
