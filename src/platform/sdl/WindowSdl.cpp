@@ -793,6 +793,7 @@ namespace platform::window
     // Closing the last window asks the engine (the main frame's close shows the escape dialog);
     // it isn't a request to quit.
     (void)SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0");
+    sdl::BeforeInit();
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS)) {
       scfa::Warnf("Window system: %s", SDL_GetError());
       return false;

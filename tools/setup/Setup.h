@@ -119,6 +119,9 @@ namespace scfa::setup
     std::vector<std::string> extras;
   };
 
+  /** Whether a shortcut goes into this folder: always at an install, only where the player kept one at an update. */
+  using ShortcutWanted = std::function<bool(const std::filesystem::path& folder)>;
+
   /** What tests replace. Setup itself never changes them. */
   struct Hooks
   {
@@ -131,7 +134,8 @@ namespace scfa::setup
     /** Opens FAF's sign-in page; by default the system's browser. */
     std::function<void(const std::string&)> openPage;
     /** Makes the shortcuts and returns them; by default the desktop's and the menu's (CreateShortcuts). */
-    std::function<std::expected<std::vector<std::string>, std::string>(const System&)> makeShortcuts;
+    std::function<std::expected<std::vector<std::string>, std::string>(const System&, const ShortcutWanted&)>
+      makeShortcuts;
     /** Runs after an install (what to start, what scfa-launch finds); by default AfterInstall. */
     std::function<void(const System&, bool shortcut)> afterInstall;
   };
@@ -323,8 +327,9 @@ namespace scfa::setup
   /** Whether `exe` is running now. */
   [[nodiscard]] std::expected<bool, std::string> EngineRunning(const std::filesystem::path& exe);
 
-  /** Adds the desktop and menu shortcuts (Windows) or the menu entry (Linux); the files made. */
-  [[nodiscard]] std::expected<std::vector<std::string>, std::string> CreateShortcuts(const System& system);
+  /** Adds the shortcuts (Windows) or entries (Linux) of the desktop and the menu, where `wanted`; the files made. */
+  [[nodiscard]] std::expected<std::vector<std::string>, std::string>
+  CreateShortcuts(const System& system, const ShortcutWanted& wanted);
 
   /** What to start, and how, after an install. */
   void AfterInstall(const System& system, bool shortcut);
