@@ -15,7 +15,9 @@ namespace
   // Another mode comes with several messages, and one display's moves the next: full screen follows once they stop for
   // kDisplaySettleMs (WSupComFrame::FollowDisplay).
   constexpr float kDisplaySettleMs = 300.0f;
+  constexpr int kDisplayRetries = 10; // a device that doesn't take the size is asked again so often
   bool sDisplayPending = false;
+  int sDisplayFailures = 0;
   scfa::time::Timer sDisplayTimer;
 
 #if SCFA_PLATFORM_POSIX
@@ -375,6 +377,7 @@ void WSupComFrame::OnDisplaysChanged()
 {
   // Where the game leaves the display's mode alone, full screen is a space, and ApplyPendingResize follows its size.
   sDisplayPending = platform::window::ChangesDisplayMode();
+  sDisplayFailures = 0;
   sDisplayTimer.Reset();
 }
 
@@ -391,7 +394,10 @@ void WSupComFrame::FollowDisplay()
   }
   sDisplayPending = false;
   if (platform::window::CoverDisplay(frame->GetPlatformWindow())) {
-    (void)moho::APP_FitFullscreenHeadToFrame();
+    if (!moho::APP_FitFullscreenHeadToFrame() && ++sDisplayFailures <= kDisplayRetries) {
+      sDisplayPending = true; // the other program may still hold the display: again after another wait
+      sDisplayTimer.Reset();
+    }
     if (frame->IsApplicationActive()) {
       UpdateSupComCursorClipForActivation();
     }
