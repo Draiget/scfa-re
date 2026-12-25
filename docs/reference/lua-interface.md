@@ -2,7 +2,7 @@
 
 # Lua functions: interface
 
-Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 691 functions, 216 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
+Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 694 functions, 219 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
 
 ## Global functions
 
@@ -602,6 +602,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | Function | Help | Added |
 |---|---|---|
 | [`FafLibrary_Api`](lua/FafLibrary.md#faflibrary_api) | Reads FAF's API (/data/... or /me); FafLibrary_Job(id).data has it.<br><sub>Arguments: `path: string`, `query: table` (optional) · Returns: `id: number`</sub> | 2026.11.016 |
+| [`FafLibrary_BugReportInfo`](lua/FafLibrary.md#faflibrary_bugreportinfo) | What a bug report attaches: {files, sends, crash, offer}.<br><sub>Returns: `info: table`</sub> | next release |
 | [`FafLibrary_DeleteReview`](lua/FafLibrary.md#faflibrary_deletereview) | Takes the player's review off FAF.<br><sub>Arguments: `options: table` · Returns: `id: number`, `why: string`</sub> | 2026.11.016 |
 | [`FafLibrary_DownloadReplay`](lua/FafLibrary.md#faflibrary_downloadreplay) | Downloads that game's replay; FafLibrary_Job(id) follows it.<br><sub>Arguments: `gameId: string`, `name: string` · Returns: `id: number`</sub> | 2026.11.016 |
 | [`FafLibrary_Downloads`](lua/FafLibrary.md#faflibrary_downloads) | The map, mod and replay downloads under way: {kind, name, received, total, waiting, retryIn}.<br><sub>Returns: `table`</sub> | 2026.12.001 |
@@ -627,6 +628,8 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | [`FafLibrary_SaveReview`](lua/FafLibrary.md#faflibrary_savereview) | Writes the player's review of a map, mod or game to FAF.<br><sub>Arguments: `options: table` · Returns: `id: number`, `why: string`</sub> | 2026.11.016 |
 | [`FafLibrary_SearchMods`](lua/FafLibrary.md#faflibrary_searchmods) | Searches FAF's mod vault; FafLibrary_Job(id) has the answer.<br><sub>Arguments: `query: table` · Returns: `id: number`</sub> | 2026.11.016 |
 | [`FafLibrary_SearchReplays`](lua/FafLibrary.md#faflibrary_searchreplays) | Searches FAF's replay vault; FafLibrary_Job(id) has the answer.<br><sub>Arguments: `query: table` · Returns: `id: number`</sub> | 2026.11.016 |
+| [`FafLibrary_SendBugReport`](lua/FafLibrary.md#faflibrary_sendbugreport) | Sends a bug report with the logs and the last crashes to this engine's developers.<br><sub>Arguments: `report: table` · Returns: `id: number`, `why: string`</sub> | next release |
+| [`FafLibrary_ShowBugReports`](lua/FafLibrary.md#faflibrary_showbugreports) | Opens the folder of the bug reports that weren't sent.<br><sub>Returns: `opened: boolean`</sub> | next release |
 | [`FafLibrary_StopJob`](lua/FafLibrary.md#faflibrary_stopjob) | Ends a download or a generated map's making that nobody wants any more.<br><sub>Arguments: `id: number`</sub> | 2026.12.005 |
 | [`FafLibrary_TakeSharedMods`](lua/FafLibrary.md#faflibrary_takesharedmods) | The UI mods the app took from a computer into the mods folder; their list, nil without any.<br><sub>Returns: `table`</sub> | 2026.12.005 |
 | [`FafLibrary_Thumbnail`](lua/FafLibrary.md#faflibrary_thumbnail) | A picture of FAF's content server: its game path, or a download.<br><sub>Arguments: `url: string` · Returns: `path: string`, `id: number`</sub> | 2026.11.016 |

@@ -108,17 +108,18 @@ desync-diff serve --host 0.0.0.0 --port 4319 --prefix /dumps --out /srv/faf-dump
 | `--host` | `127.0.0.1` | Address to listen on |
 | `--port` | `4319` | Port |
 | `--prefix` | `/dumps` | Path the dumps are read under; uploads are taken at any path |
-| `--out` | `received-dumps` | Storage folder; each dump goes to `<out>/<game id>/<name>.tar.gz`, each crash report to `<out>/<game id>/<name>.txt.gz` |
+| `--out` | `received-dumps` | Storage folder; each dump goes to `<out>/<game id>/<name>.tar.gz`, each crash report to `<out>/<game id>/<name>.txt.gz`, each bug report to `<out>/bugs/<name>.zip` |
 | `--token` | `FAF_UPLOAD_TOKEN` | Required `Authorization: Bearer` token for uploads; empty accepts any |
 | `--read-token` | `FAF_READ_TOKEN` | Required token for reads (`Authorization: Bearer` or `?token=`); empty lets anyone read |
 | `--max-mb` | 64 | Largest body accepted |
 
 Uploads are answered with:
 
-- 201 for a stored dump or crash report, with its path;
+- 201 for a stored dump, crash report or bug report, with its path;
 - 401 for a wrong token;
-- 400 for a name that is neither, or a body that doesn't fit its name: `header.json` missing from a dump's archive, or a crash report that isn't gzip'd text starting with the report's title or unpacks to more than 16 MB;
-- 413 for an empty or oversized body.
+- 400 for a name that is none of these, or a body that doesn't fit its name: `header.json` missing from a dump's archive, or a crash report that isn't gzip'd text starting with the report's title or unpacks to more than 16 MB, or a bug report that isn't a zip whose `report.txt` starts with its title or unpacks to more than 128 MB;
+- 413 for an empty or oversized body;
+- 507 for a bug report when those stored take 2 GB together: delete the ones that were read. Dumps and crash reports are still taken.
 
 A crash report never starts a compare.
 
@@ -184,6 +185,28 @@ A player who agrees (`/telemetrysimspeed` or `telemetry_SimSpeed 1`, off by defa
 A FAF client passes `/telemetrysimspeed` for a player who opted in; beside its `/nobugreport`, and without `/telemetry`, the game then sends these reports and nothing else. With `/notelemetry` it sends nothing.
 
 A client that uploads to a service of its own passes `/simspeedreport <file>` instead and uploads that file after the game; the engine then sends nothing.
+
+## Bug reports from the launcher
+
+The bug icon in the launcher's top bar opens **Report a bug** (`data/scfa/modules/lua/ui/launcher/bugreport.lua`): the player writes what went wrong, leaves a contact if they want an answer, and presses **Send bug report**. No sign-in is needed. After a crash whose report wasn't sent, the next start shows a notice that opens the same dialog, once per crash; there the words may stay empty.
+
+One zip goes to the dump receiver as `bug_<YYYYMMDD_HHMMSS>_<8 hex>.zip` (UTC), which keeps it under `<out>/bugs/`; the eight digits are the number the player is shown. In it:
+
+| File | What |
+|---|---|
+| `report.txt` | the words, the contact, the FAF login when signed in, the build, the graphics API and card, and the files that went along |
+| `environment.txt` | a crash report's build, process and system part, with the command line |
+| `log.txt` | this run's log since the launcher came up, the last 1 MB, also without `/log` |
+| `crash/` | the three newest crash reports of the last two weeks, each with its `.dmp` |
+| `logs/` | the `/log` file and the two newest beside it that share its first name (`game.previous.log`), the last 2 MB of each, and `scfa_diag.log`; the game keeps the last run's log under that name at each start, so a report after a crash or a freeze has it |
+
+The box **Attach the logs and the last crashes** leaves out the last three. Texts go through the same scrub as a dump, and user names with spaces go too; in a `.dmp` the user's folder name and the token are overwritten in place. A `.dmp` still holds the threads' stacks.
+
+A report that can't be sent stays in the launcher's data folder under `bugreports` (the five newest), and the dialog offers to open it. With `/notelemetry` it is only saved. `/nobugreport`, which our own setup's shortcut has, stops neither the notice after a crash nor the button: only the player's press of Send sends anything. A crash report that went along is marked `.sent`, so it isn't sent a second time.
+
+A report goes to our server over `https`, also from Linux, macOS and Android, where the other records use plain `http`. It goes on when the dialog is closed; a notice then says how it went.
+
+The receiver has to know this kind of upload: one from before it answers 400, and the player is told the report wasn't sent. Update the server before the release that has the button.
 
 ## Checking a setup locally
 

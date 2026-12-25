@@ -6,12 +6,13 @@ Collects the desync reports faf-re clients send ([docs/network/DESYNC_DIAGNOSTIC
 |---|---|---|
 | `/v1/logs` (port 4318) | collector | OTLP/HTTP log records; `Authorization: Bearer <upload token>` required; appended to `received.jsonl` (rotated at 100 MB, 20 files) |
 | `POST /dumps` (port 4319) | dump receiver | one `.tar.gz` dump per request (`X-FAF-Dump: <name>`, upload token); answers 201 |
+| `POST /dumps` with a crash report or a launcher's bug report | dump receiver | the same request with `crash_....txt.gz` or `bug_....zip` as the name; bug reports are kept under `bugs` |
 | `GET /dumps/`, `/dumps/<game id>/`, `/dumps/<game id>/<file>` | dump receiver | games, a game's files (dumps and `report.txt`, the comparison), one file; read token required (`Authorization: Bearer` or `?token=`) |
 | `GET /healthz` (4319), `:13133/` | both | health checks, no token |
 
 Two tokens:
 - **Upload token** (`FAF_UPLOAD_TOKEN`): ships with the game (`/telemetrytoken`). It only keeps casual junk out, and it can't read anything.
-- **Read token** (`FAF_READ_TOKEN`): private, for the people who look at dumps. A dump holds player names, the beat logs and the command line (with the token and user folder names masked).
+- **Read token** (`FAF_READ_TOKEN`): private, for the people who look at dumps and bug reports (`https://<host>/dumps/bugs/`), which can name a player's contact. A dump holds player names, the beat logs and the command line (with the token and user folder names masked).
 
 ## Game side
 

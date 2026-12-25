@@ -1036,7 +1036,10 @@ _scfa_linux_portable_test(scfa_vulkan_cache_schedule_tests vulkan_pipeline_cache
 
 scfa_glob_pattern(_scfa_root_pattern "${PROJECT_SOURCE_DIR}")
 file(GLOB _scfa_core_test_sources "${_scfa_root_pattern}/tests/core/*.cpp")
-add_executable(scfa_core_tests EXCLUDE_FROM_ALL ${_scfa_core_test_sources})
+# What a bug report packs (moho/app) is the client's; its source needs only the zip writer beside the sim.
+add_executable(scfa_core_tests EXCLUDE_FROM_ALL ${_scfa_core_test_sources}
+  "${PROJECT_SOURCE_DIR}/src/moho/app/BugReport.cpp" "${PROJECT_SOURCE_DIR}/src/online/Zip.cpp"
+  "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp")
 target_link_libraries(scfa_core_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME core COMMAND scfa_core_tests)
 

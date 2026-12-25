@@ -16362,6 +16362,25 @@
   {
    "state": "user",
    "class": null,
+   "name": "FafLibrary_BugReportInfo",
+   "help": "table FafLibrary_BugReportInfo() - what a bug report attaches: {files, sends, crash, offer}.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "name": "info",
+     "type": "table",
+     "text": "`files` (a list of `{name=, size=}`), `sends` (false when reports are only saved), `crash` (the time of the newest crash that wasn't sent, or an empty string) and `offer` (whether to ask about that crash)"
+    }
+   ],
+   "signature": "notes",
+   "text": "What a bug report would attach. The first call also starts keeping this run's log for one.",
+   "file": "src/moho/app/LauncherLibrary.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "FafLibrary_DeleteReview",
    "help": "number, string FafLibrary_DeleteReview{kind=, review=} - takes the player's review off FAF.",
    "origin": "scfa-re",
@@ -16966,6 +16985,53 @@
      "name": "id",
      "type": "number",
      "text": "the job's number for `FafLibrary_Job`"
+    }
+   ],
+   "signature": "notes",
+   "file": "src/moho/app/LauncherLibrary.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "FafLibrary_SendBugReport",
+   "help": "number, string FafLibrary_SendBugReport{what=, contact=, player=, attach=} - sends a bug report with the logs and the last crashes to this engine's developers.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "report",
+     "type": "table",
+     "text": "`what`, `contact`, `player` and `attach` (whether the logs and crashes go along)"
+    }
+   ],
+   "returns": [
+    {
+     "name": "id",
+     "type": "number",
+     "text": "the job's number for `FafLibrary_Job`, whose data is `{number=, sent=}` and whose path is the packed report; nil when the request can't be made"
+    },
+    {
+     "name": "why",
+     "type": "string",
+     "text": "the reason when `id` is nil"
+    }
+   ],
+   "signature": "notes",
+   "file": "src/moho/app/LauncherLibrary.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "FafLibrary_ShowBugReports",
+   "help": "bool FafLibrary_ShowBugReports() - opens the folder of the bug reports that weren't sent.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "name": "opened",
+     "type": "boolean",
+     "text": "whether the folder opened; always false on Android"
     }
    ],
    "signature": "notes",

@@ -57,6 +57,7 @@
 #include "moho/net/LauncherLink.h"
 #include "moho/net/Common.h"
 #include "moho/app/BackgroundRule.h"
+#include "moho/app/BugReport.h"
 #include "moho/app/CWaitHandleSet.h"
 #include "moho/app/OnlineLauncher.h"
 #include "moho/app/SteamStatus.h"
@@ -1442,6 +1443,7 @@ bool CScApp::Init()
     moho::WINX_InitSplash(splashImagePath.c_str());
   }
 
+  moho::BUGREPORT_KeepPreviousLog(moho::BUGREPORT_LogFile());
   if (!AppInitCommonServices()) {
     return false;
   }

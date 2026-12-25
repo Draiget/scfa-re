@@ -516,6 +516,42 @@ Strings = {
     ['News'] = 'Новости',
     ['Changelog'] = 'Изменения',
     ['Share log'] = 'Отправить журнал',
+
+    -- A bug report (bugreport.lua)
+    ['Report a bug'] = 'Сообщить об ошибке',
+    ["Goes to this engine's developers, not to FAF's moderators. A few words are enough, in any language."] =
+        'Сообщение получат разработчики этого движка, а не модераторы FAF. Хватит пары слов на любом языке.',
+    ['The game crashed on %s. The crash report goes along, so you can send this as it is.'] =
+        'Игра аварийно завершилась %s. Отчёт о сбое уже приложен, можно отправлять как есть.',
+    ['What went wrong'] = 'Что пошло не так',
+    ['What you did, and what happened'] = 'Что вы делали и что произошло',
+    ['Write a few words about what went wrong.'] = 'Напишите пару слов о том, что пошло не так.',
+    ['Discord or e-mail, if you want an answer'] = 'Discord или почта, если нужен ответ',
+    ['Attach the logs and the last crashes'] = 'Приложить журналы и последние сбои',
+    ["The logs name the players, maps and mods of your last games; a crash file holds a piece of the game's memory. Your computer's user name is taken out."] =
+        'В журналах есть имена игроков, карты и моды ваших последних игр, в файле сбоя — часть памяти игры. Имя пользователя компьютера удаляется.',
+    ['%d crash files'] = { '%d файл сбоя', '%d файла сбоя', '%d файлов сбоя' },
+    ['%d logs'] = { '%d журнал', '%d журнала', '%d журналов' },
+    ['Send bug report'] = 'Отправить',
+    ['Save report'] = 'Сохранить',
+    ['Send again'] = 'Отправить ещё раз',
+    ['Show the file'] = 'Показать файл',
+    ['Copy number'] = 'Скопировать номер',
+    ['Number %s copied.'] = 'Номер %s скопирован.',
+    ['Sending...'] = 'Отправка...',
+    ['Saving...'] = 'Сохранение...',
+    ['Thank you! The report is sent. Its number is %s, should you want to ask about it.'] =
+        'Спасибо! Сообщение отправлено. Его номер — %s, если захотите о нём спросить.',
+    ['Saved, not sent: the game was started with sending turned off.'] =
+        'Сохранено, но не отправлено: игра запущена с отключённой отправкой.',
+    ['Not sent (%s). The report is saved: try again, or give the file to the developers.'] =
+        'Не отправлено (%s). Сообщение сохранено: попробуйте ещё раз или передайте файл разработчикам.',
+    ['The bug report is sent'] = 'Сообщение об ошибке отправлено',
+    ['The bug report wasn\'t sent'] = 'Сообщение не отправлено',
+    ['Its number is %s.'] = 'Его номер — %s.',
+    ['Click to try again.'] = 'Нажмите, чтобы попробовать ещё раз.',
+    ['The game crashed last time'] = 'В прошлый раз игра вылетела',
+    ['Send a report, so that it can be fixed.'] = 'Отправьте отчёт, чтобы это можно было исправить.',
     ['Settings'] = 'Настройки',
     ['Back to the lobby'] = 'Назад в лобби',
     ['Exit the game'] = 'Выйти из игры',

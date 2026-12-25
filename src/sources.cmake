@@ -1243,6 +1243,7 @@ set(SCFA_ENGINE_SOURCES
   moho/audio/ISoundManager.cpp
   moho/audio/SofdecRuntime.cpp
   moho/movie/sfd/SfdHeaderInfo.cpp
+  moho/app/BugReport.cpp
   moho/app/CScApp.cpp
   moho/app/FetchedFiles.cpp
   moho/app/KeptReplays.cpp
