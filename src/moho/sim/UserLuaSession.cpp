@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/ui/UserQueueReorder.h"
 #include "moho/lua/CScrLuaInitForm.h"
+#include "moho/render/StrategicIconRenderer.h"
 #include "moho/sim/UserLuaPrivate.h"
 #include "scfa/core/diagnostics/BuildInfo.h"
 #include "moho/ui/UiDisplayScale.h"
@@ -2198,6 +2199,7 @@ namespace
       (void)::moho::func_RenderOverlayIntel_LuaFuncDef();
       (void)::moho::func_RenderOverlayEconomy_LuaFuncDef();
       (void)::moho::func_TeamColorMode_LuaFuncDef();
+      (void)::moho::RegisterStrategicIconScalesLua();
       (void)::moho::func_GetUnitByIdUser_LuaFuncDef();
       (void)::moho::func_CreateUnitAtMouse_LuaFuncDef();
       (void)::moho::func_AudioSetLanguageUser_LuaFuncDef();
