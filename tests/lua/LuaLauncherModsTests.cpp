@@ -25,12 +25,14 @@ namespace
         R"(
         function LOG() end
         theme = { Colors = {}, Scale = function(n) return n end, Upper = launcherLang.Upper }
-        widgets, layout = {}, {}
+        widgets, layout, ui = {}, {}, {}
         function import(path)
           if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
           if path == '/scfa/modules/lua/ui/launcher/theme.lua' then return theme end
           if path == '/scfa/modules/lua/ui/launcher/widgets.lua' then return widgets end
           if path == '/lua/maui/layouthelpers.lua' then return layout end
+          if path == '/scfa/modules/lua/ui/launcher/upload.lua' then return _G end
+          if path == '/scfa/modules/lua/ui/core/ui.lua' then return ui end
           return {}
         end
         installed = {
@@ -239,6 +241,137 @@ namespace
     EXPECT_TRUE(Bool("return not rawget(firstChip, 'occurrence')"));
     Run("events = 1 view.mode = 'week' view:Paint()");
     EXPECT_TRUE(Bool("return view.cells[1].chips[1] == firstChip and firstChip.occurrence.key == 'k1'"));
+  }
+
+  TEST_F(
+    LuaLauncherMods,
+    SubmissionsIncludeNewLocalModsAndExcludeInvalidFolders
+  )
+  {
+    Run(R"(
+      mods = {
+        a = { name = 'HUD', location = '/mods/New HUD/', author = 'Creator' },
+        b = { name = 'AI', location = '/mods/Bot' },
+        c = { location = '/maps/Other' }, d = { location = '/mods/..' },
+        e = { location = '/mods/folder/sub' }, f = { location = '/mods/..\\other' },
+        g = { location = '/mods/C:disk' }, h = {},
+      }
+      rows = SubmissionList(mods, '')
+    )");
+    ASSERT_EQ(Num("return table.getn(rows)"), 2);
+    EXPECT_EQ(Str("return rows[1].folder"), "Bot");
+    EXPECT_EQ(Str("return rows[2].folder"), "New HUD");
+    EXPECT_EQ(Str("return SubmissionList(mods, 'new hud')[1].key"), "a");
+    EXPECT_EQ(Str("return SubmissionList(mods, 'CREATOR')[1].key"), "a");
+    EXPECT_EQ(Num("return table.getn(SubmissionList(mods, 'other'))"), 0);
+  }
+
+  TEST_F(
+    LuaLauncherMods,
+    OnlyAnExplicitSignedInConfirmationSubmitsTheSelectedFolder
+  )
+  {
+    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/upload.lua", std::ios::binary);
+    ASSERT_TRUE(in.good());
+    Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
+    Run(R"(
+      local function Noop() end
+      local edge = { Set = Noop }
+      local function Control()
+        return { Left = edge, Right = edge, Top = edge, Bottom = edge, Width = edge, Height = edge,
+                 Destroy = Noop, SetNeedsFrameUpdate = Noop, SetLabel = Noop, SetText = Noop,
+                 OnChange = function(self, fn) filter = fn end,
+                 SetEnabled = function(self, enabled) self.enabled = enabled end }
+      end
+      setmetatable(layout, { __index = function() return Noop end })
+      theme.Title, theme.Cell, theme.Text, theme.TextField, theme.Paragraph = Control, Control, Control, Control, Control
+      theme.SetText, theme.SetColor, theme.SizeFromEdges = Noop, Noop, Noop
+      buttons = {}
+      function theme.Button(parent, label, click)
+        local button = Control()
+        button.click = click
+        buttons[label] = button
+        return button
+      end
+      function widgets.Modal() local cover = Control() cover.panel = Control() return cover end
+      function ui.Dialog(root, spec)
+        local nodes = {}
+        for _, child in spec.children do
+          nodes[child.id] = child[1] == 'button' and theme.Button(nil, child.label, child.onClick) or Control()
+        end
+        return Control(), { nodes = nodes }
+      end
+      widgets.ModIcon = Noop
+      function widgets.VirtualList(parent, columns, pick)
+        list = Control()
+        function list:SetItems(items) self.items = items end
+        function list:Selected() if self.selectedKey then return self.items[1] end end
+        function list:Select() self.selectedKey = self.items[1].key pick(self.items[1], false) end
+        return list
+      end
+      calls = 0
+      function FafLibrary_ModsFolder() return 'Mods' end
+      function FafLibrary_Upload(request) calls = calls + 1 sent = request return 3 end
+      function FafLibrary_Job(id)
+        if calls == 1 then
+          return { state = 'failed', message = 'HTTP 403. Sign out of FAF and sign back in to allow mod uploads.' }
+        end
+        return { state = 'done' }
+      end
+      launcher = { lastStatus = {} }
+      ChooseMod(launcher, { uid = { name = 'New mod', version = 1, location = '/mods/MyFolder' } })
+      list:Select()
+      filter('hidden')
+    )");
+    EXPECT_TRUE(Bool("return not buttons.Review.enabled and not list:Selected()"));
+    Run("filter('new') list:Select() buttons.Review.click() dialog = Current() dialog:Upload()");
+    EXPECT_TRUE(Bool("return calls == 0 and not buttons.Upload.enabled and dialog.subject.version == 1"));
+    Run("launcher.lastStatus = { lobby = 'signedin', login = 'Author' } dialog:Poll()");
+    EXPECT_TRUE(Bool("return calls == 0 and buttons.Upload.enabled"));
+    Run("buttons.Upload.click() dialog:Upload() dialog:Poll() dialog:Poll()");
+    EXPECT_TRUE(Bool("return calls == 1 and not dialog.done and buttons.Upload.enabled"));
+    EXPECT_EQ(
+      Str("return dialog.statusText"), "Not uploaded: HTTP 403. Sign out of FAF and sign back in to allow mod uploads."
+    );
+    Run("buttons.Upload.click() dialog:Upload() dialog:Poll() dialog:Upload()");
+    EXPECT_TRUE(Bool("return calls == 2 and dialog.done and not buttons.Upload.enabled"));
+    EXPECT_EQ(Str("return sent.kind .. '/' .. sent.folder"), "mod/MyFolder");
+    EXPECT_TRUE(Bool("return not sent.newUid and not sent.newVersion and not sent.publishedName"));
+
+    Run(R"(
+      previews = 0
+      function FafLibrary_PreviewModUpdate(request)
+        previews = previews + 1
+        source = request
+        return 10
+      end
+      plan = { name = 'Published Name', uploader = 'Author', uid = 'fresh', published = 2, version = 7 }
+      function FafLibrary_Job(id)
+        if id == 10 then return lookup end
+        return { state = 'done' }
+      end
+      ChooseMod(launcher, { old = { name = 'localName', version = 7, location = '/mods/MyFolder' } })
+      list:Select()
+      buttons.Review.click()
+      dialog = Current()
+      update = buttons['Upload New Version']
+      lookup = { state = 'working' }
+      update.click() update.click() dialog:Poll() dialog:Upload()
+    )");
+    EXPECT_TRUE(Bool("return previews == 1 and calls == 2 and not buttons.Upload.enabled and not update.enabled"));
+    EXPECT_TRUE(Bool("return source.uid == 'old' and source.version == 7"));
+    Run("lookup = { state = 'failed', message = 'No match' } dialog:Poll()");
+    EXPECT_TRUE(Bool("return not dialog.plan and update.enabled and calls == 2"));
+    Run("lookup = { state = 'done', data = plan } update.click() dialog:Poll()");
+    EXPECT_TRUE(Bool("return calls == 2 and dialog.plan == plan and buttons.Upload.enabled"));
+    Run("launcher.lastStatus.login = 'Other' dialog:Upload() dialog:Poll() update.click() dialog:Poll()");
+    EXPECT_TRUE(Bool("return not dialog.plan and calls == 2"));
+    Run("launcher.lastStatus.login = 'Author' dialog:Poll() update.click() dialog:Poll() update.click()");
+    EXPECT_TRUE(Bool("return not dialog.plan and calls == 2"));
+    Run("update.click() dialog:Poll() buttons.Upload.click() buttons.Upload.click() dialog:Poll()");
+    EXPECT_TRUE(Bool("return calls == 3 and dialog.done and not update.enabled and not buttons.Upload.enabled"));
+    EXPECT_TRUE(Bool("return sent.sourceUid == 'old' and sent.sourceVersion == 7 and sent.newVersion == 7"));
+    EXPECT_TRUE(Bool("return sent.publishedName == 'Published Name' and sent.newUid == 'fresh'"));
   }
 
   TEST_F(
