@@ -1,10 +1,15 @@
 """Stage the Android OpenJDK runtime for Neroxis. Called by android/app/build.gradle.kts."""
 
 import hashlib
+import http.client
 import re
 import shutil
+import socket
+import ssl
 import sys
 import tarfile
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -17,12 +22,32 @@ def source(name):
     return url.replace("<release>", row[1]), re.search(rf"^  SHA256 {name} ([0-9a-f]{{64}})", row[0], re.MULTILINE)[1]
 
 
+def passes(error):
+    """Whether another try can succeed, as cmake/ScfaNetwork.cmake decides it."""
+    if isinstance(error, urllib.error.HTTPError):
+        return error.code in (408, 429, 500, 502, 503, 504, 522, 524)
+    reason = getattr(error, "reason", error)  # URLError has the error of the connection in it
+    return not isinstance(reason, (ssl.SSLCertVerificationError, socket.gaierror, ConnectionRefusedError))
+
+
+def fetch(url):
+    """What is at <url>. A server that refuses for the moment, or a connection that breaks, is asked again."""
+    for wait in (1, 2, 4, 8, 16, None):
+        try:
+            with urllib.request.urlopen(url, timeout=90) as response:  # noqa: S310 # archive() gives it https alone
+                return response.read()
+        except (OSError, http.client.HTTPException) as error:
+            if wait is None or not passes(error):
+                raise
+        time.sleep(wait)
+    raise AssertionError("the last try returns or raises")
+
+
 def archive(name, cache):
     file = cache / (name + ".tar.xz")
     url, sha256 = source(name)
     if not file.exists() or hashlib.sha256(file.read_bytes()).hexdigest() != sha256:
-        with urllib.request.urlopen(f"https://{url}", timeout=90) as response:
-            data = response.read()
+        data = fetch(f"https://{url}")
         if hashlib.sha256(data).hexdigest() != sha256:
             raise ValueError(f"Android OpenJDK SHA-256 mismatch for {file.name}")
         file.write_bytes(data)
