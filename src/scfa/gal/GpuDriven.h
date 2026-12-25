@@ -140,6 +140,7 @@ namespace scfa::gal
     AlphaBlend, ///< src * srcAlpha + dst * (1 - srcAlpha)
     Additive,   ///< src * srcAlpha + dst
     Multiply,   ///< src * dst in colour; mask alpha off, it takes src
+    Darken,     ///< the lower of src and dst in colour; mask alpha off, it takes src
     Brighten,   ///< src * dst + dst in colour: the colour times (1 + src), past the target's 0..1 output clamp
     /// Added in our engine implementation: src + dst * (1 - srcAlpha) in colour and alpha, for a premultiplied
     /// colour drawn over a premultiplied target (the layers of one raster cache piece).

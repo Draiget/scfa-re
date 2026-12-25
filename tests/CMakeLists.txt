@@ -257,6 +257,18 @@ set_target_properties(scfa_light_layer_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME light_layer COMMAND scfa_light_layer_tests)
 set_tests_properties(light_layer PROPERTIES LABELS "Render")
 
+# Added in our engine implementation: the cheaper forms of the full-view passes. Which rows of a view the computed sky
+# shows in (ren_SkySimRows, src/moho/render/SkyRows.h), and the real HLSL of the sky, the height fog, the interface's
+# mark in an HDR frame, the anti-aliasing and the sharpening on a software Direct3D 11 device (WARP), each drawn the old
+# way and the new one (ren_SkySimRows, ren_AtmospherePack, ren_HdrUiCut, ren_TaaTiles, ren_OutputDirect).
+add_executable(scfa_frame_chain_tests EXCLUDE_FROM_ALL render/SkyRowsTests.cpp render/FrameChainShaderTests.cpp)
+target_include_directories(scfa_frame_chain_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_frame_chain_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_frame_chain_tests PRIVATE gtest_main d3d11 d3dcompiler)
+set_target_properties(scfa_frame_chain_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME frame_chain COMMAND scfa_frame_chain_tests)
+set_tests_properties(frame_chain PROPERTIES LABELS "Render")
+
 # Added in our engine implementation: the circles of vision the fog of war leaves out (ren_FogCover). Header only.
 add_executable(scfa_vision_cover_tests EXCLUDE_FROM_ALL render/VisionCoverTests.cpp)
 target_include_directories(scfa_vision_cover_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)

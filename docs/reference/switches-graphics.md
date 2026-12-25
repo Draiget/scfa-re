@@ -109,6 +109,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ren_HdrExposure` | Multiplier on linear light before `ren_HdrCurve`, 0.05 to 8, with `ren_HdrAutoExposure` on or off<br><sub>Default: 1 · At start: `/con`, and Options > Video > Exposure (Darker 0.55, Dark 0.75, Normal 1, Bright 1.35, Brighter 1.8, Brightest 2.4; no preset sets it) · Applies: live</sub> |
 | `ren_HdrKnee` | Linear light below which `ren_HdrCurve 2` changes nothing, 0.1 to 0.95<br><sub>Default: 0.6 · At start: `/con` · Applies: live</sub> |
 | `ren_HdrSaturation` | With `ren_Hdr`: how strong the colours of the world's picture are, applied after the tone curve: 0 grey, 1 as they are, up to 1.6<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
+| `ren_HdrUiCut` | `ren_HdrUiExact`: 1 the marked pixels are cut to 1 in place, with a blend that keeps the lower of two colours, without a copy of the frame and without touching the other pixels, and an interface pass that drew nothing ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_HdrUiExact` | With `ren_Hdr` and curve 1 or 2: the range-ring pass and the boundary and selection-bracket pass each copy the float frame first and then mark the pixels they changed<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_SunTestElevation`<br>`ren_SunTestAzimuth` | Test aid: the sun's height in degrees above the horizon and its compass heading, in place of the map's sun (0 elevation: the map's own)<br><sub>Default: 0 / 0 · At start: `/con` · Applies: live</sub> |
 
@@ -143,6 +144,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ren_AtmosphereHazeMax` | The most of a pixel's colour the distance haze takes, 0 to 1<br><sub>Default: 0.5 · At start: `/con` · Applies: live</sub> |
 | `ren_AtmosphereHazeStart` | The distance haze starts this many times the camera's focus distance (its zoom) away, so seen from straight above the whole view stays clear<br><sub>Default: 1.5 · At start: `/con` · Applies: live</sub> |
 | `ren_AtmosphereLightGlow` | `ren_AtmosphereVolume`: brightness of the dynamic lights in the fog, 0 to 4<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
+| `ren_AtmospherePack` | `ren_Atmosphere` without `ren_AtmosphereVolume`: 1 a sample of the half-size fog is kept in 12 bytes (light and opacity as 16-bit floats, the distance as a full one) and read once a tap when it is blended over the view<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `ren_AtmosphereVolume` | With `ren_Atmosphere` (#514): the fog is held in a volume aligned with the view (128×72 cells, 48 deep, slices spaced by the square of their index from where the fog starts to `ren_AtmosphereReach`), filled by one ...<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `ren_Backdrop` | 1 while the launcher covers the battle behind it (`battle.lua` `Backdrop`): the world is drawn at `ren_BackdropFps` frames and `ren_BackdropScale` render scale<br><sub>Default: 0 · At start: set by the in-game launcher · Applies: live</sub> |
 | `ren_BackdropFps` | Frame rate limit with `ren_Backdrop` on<br><sub>Default: 30 · At start: `/con`, `/backdropfps N` · Applies: live</sub> |
@@ -158,6 +160,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ren_SkySimBrightness` | `ren_SkySim`: brightness, 1 puts the sky 20 degrees up at the map's own colour there<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_SkySimDecals` | `ren_SkySim`: 1 draws the map's sky decals over the computed sky, 0 leaves them out<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_SkySimHidden` | `ren_SkySim`: 0 leaves out the sky, its decals and its clouds in a view the ground fills (the camera and all four corners look at the map)<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
+| `ren_SkySimRows` | `ren_SkySim`: 1 the sky is computed only in the rows of the view that can look at or over the horizon (found from the corners of the view), the clouds only in the rows that can look over it, and the rows below are ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_SkySimSunSize` | `ren_SkySim`: the sun's disc, 1 about two degrees across, 0 none, up to 4<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_SkySimTint` | `ren_SkySim`: 0 the computed colours, 1 the map's sky and horizon colours with the computed brightness<br><sub>Default: 0.7 · At start: `/con` · Applies: live</sub> |
 | `ren_Weather` | On Direct3D 9 the terrain mesh carries the wet ground, snow (the same ground pass) and flashes<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
@@ -236,6 +239,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ren_Taa` | Direct3D 12 and Vulkan: temporal anti-aliasing of the first world view<br><sub>Default: 0 · At start: `/con`, and Options > Video > Temporal anti-aliasing (off until the player turns it on) · Applies: live</sub> |
 | `ren_TaaPack` | With `ren_Taa`: 1 the last frames are kept at 16 bits a channel in two words a pixel, half the graphics memory (66 MB less a buffer at 3840x2160) and half of what the resolve reads and writes a pixel<br><sub>Default: 1 · At start: `/con` · Applies: live (the history starts over)</sub> |
 | `ren_TaaReject` | With `ren_Taa`: drops the history where it shows a point at a distance from the camera that none of the pixel's 3x3 neighbourhood has this frame (more than 3 % outside their range, fading out by 6 %), so a moving unit ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
+| `ren_TaaTiles` | With `ren_Taa`: 1 each group of 8x8 pixels reads the 10x10 pixels of the frame and the depth round it once, into group memory, about 1.6 a pixel<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 
 ## Interface drawing
 
@@ -328,6 +332,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ren_ModernLighting` | Direct3D 11, 12 and Vulkan: units and ground lit in linear light (GGX sun, sky from the environment cube, exposure and a filmic curve)<br><sub>Default: 0 · At start: `/con`, Options > Video > Modern lighting (`modern_lighting`; on in the Graphics preset's Ultra level) · Applies: live (rebuilds mesh.fx and terrain.fx)</sub> |
 | `ren_ModernSun`<br>`ren_ModernSky`<br>`ren_ModernExposure`<br>`ren_ModernReflection` | Modern lighting: the sun's strength, the sky's strength, the exposure before the curve, the share of the highlight and reflection kept<br><sub>Default: 1.4 / 1.1 / 0.75 / 0.7 · At start: `/con` · Applies: live</sub> |
 | `ren_ModFonts` | 1 lets mods load their own fonts ([docs/modding/MOD_FONTS.md](../modding/MOD_FONTS.md))<br><sub>Default: 1 · At start: `/con` · Applies: next `LoadFont`</sub> |
+| `ren_OutputDirect` | With `ren_Taa`: 1 the tone curve of `ren_Hdr` writes into the frame copy the anti-aliasing reads, and with `ren_Sharpen` or `ren_Grade` on the anti-aliasing's result goes back into that copy, where they read it, so the ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_ParallelCull` | Mesh and decal view queries and fog-of-war circles collected on user workers<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_ParallelCullMinItems` | A view query with fewer entries than this under the spatial shards it reaches runs on the calling thread instead of the user workers, whose wake-up costs more than a small query's work<br><sub>Default: 1000 · At start: `/con` · Applies: each query</sub> |
 | `ren_PipelineList` | Vulkan and Direct3D 12: the pipelines a match draws with are built on worker threads from the first frame on, while the player is still in the menus, 2 to 8 at once by the number of processors, on Android one after the ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |

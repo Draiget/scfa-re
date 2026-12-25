@@ -693,7 +693,7 @@ namespace scfa::gal
       : (state.blend == GpuBlend::Additive || state.blend == GpuBlend::Brighten)       ? VK_BLEND_FACTOR_ONE
       : (state.blend == GpuBlend::Multiply || state.blend == GpuBlend::MultiplyDouble) ? VK_BLEND_FACTOR_SRC_COLOR
                                                                                        : VK_BLEND_FACTOR_ZERO;
-    attachment.colorBlendOp = VK_BLEND_OP_ADD;
+    attachment.colorBlendOp = state.blend == GpuBlend::Darken ? VK_BLEND_OP_MIN : VK_BLEND_OP_ADD;
     attachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
     attachment.dstAlphaBlendFactor = premultiplied ? VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA : VK_BLEND_FACTOR_ZERO;
     attachment.alphaBlendOp = VK_BLEND_OP_ADD;

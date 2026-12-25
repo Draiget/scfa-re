@@ -3858,6 +3858,32 @@
   },
   {
    "names": [
+    "ren_TaaTiles"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_Taa`: 1 each group of 8x8 pixels reads the 10x10 pixels of the frame and the depth round it once, into group memory, about 1.6 a pixel; 0 every pixel reads its own nine neighbours. The picture is the same; the saving is small, about 0.1 ms on a TITAN RTX at 4K. While the world is drawn smaller than the view (`ren_RenderScale`) the pixels read their own",
+   "group": "Sharpness and frame rate"
+  },
+  {
+   "names": [
+    "ren_OutputDirect"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_Taa`: 1 the tone curve of `ren_Hdr` writes into the frame copy the anti-aliasing reads, and with `ren_Sharpen` or `ren_Grade` on the anti-aliasing's result goes back into that copy, where they read it, so the window's picture is never copied and is written once; 0 copies the window's picture before each pass. The picture is the same, but for the row or column of pixels at the edge of a view that does not fill the window, whose sharpening no longer reads the pixels beside the view",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_RenderScale"
    ],
    "kind": "console variable",
@@ -3893,6 +3919,19 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "With `ren_Atmosphere` (#514): the fog is held in a volume aligned with the view (128×72 cells, 48 deep, slices spaced by the square of their index from where the fog starts to `ren_AtmosphereReach`), filled by one compute pass with the fog's density (the same height fall-off, varied by a slow drifting noise, `ren_AtmosphereDrift`) and its light: the sun's through the hills' shadow bake, the ambient, A second pass sums each column front to back, and the half-resolution pass reads it at each sample's distance; the composite and the cap (`ren_AtmosphereMax`) are unchanged. The same half-resolution pass adds the glow of the 32 strongest dynamic lights near the camera (`ren_AtmosphereLightGlow`) along each ray, in a haze of at least 30 % of the fog's base density (on high ground the fog itself is thin), and a second draw adds it (additive, so lit ground round an explosion still brightens; inside the fog's alpha blend it cancelled out there). The lights are the ones `ren_DynamicLights` gathers from the effects this client draws, gathered while either switch is on. 0 marches each pixel as before",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
+    "ren_AtmospherePack"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Atmosphere` without `ren_AtmosphereVolume`: 1 a sample of the half-size fog is kept in 12 bytes (light and opacity as 16-bit floats, the distance as a full one) and read once a tap when it is blended over the view; 0 keeps 32 bytes and reads each tap twice. The weights and the taps are the same; 16-bit light moves some pixels by one step of 255. On a TITAN RTX at 4K it saves 0.2 ms with the horizon in the picture and next to nothing elsewhere, on a GTX 1060 nothing",
    "group": "Sky, fog and weather"
   },
   {
@@ -5318,6 +5357,19 @@
   },
   {
    "names": [
+    "ren_HdrUiCut"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_HdrUiExact`: 1 the marked pixels are cut to 1 in place, with a blend that keeps the lower of two colours, without a copy of the frame and without touching the other pixels, and an interface pass that drew nothing (nothing selected, no boundary) is not marked at all; 0 copies the frame and multiplies every pixel. A cut pixel becomes exactly 1, with 0 up to 1/255 of itself less",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
     "ren_HdrDebug"
    ],
    "kind": "console variable",
@@ -5509,6 +5561,19 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "`ren_SkySim`: 0 leaves out the sky, its decals and its clouds in a view the ground fills (the camera and all four corners look at the map); 1 draws them anyway, to compare",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
+    "ren_SkySimRows"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_SkySim`: 1 the sky is computed only in the rows of the view that can look at or over the horizon (found from the corners of the view), the clouds only in the rows that can look over it, and the rows below are filled black, as the sky's shader makes them; a view that looks down everywhere marches no clouds. 0 computes every pixel. The picture is the same",
    "group": "Sky, fog and weather"
   },
   {

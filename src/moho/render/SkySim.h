@@ -18,12 +18,14 @@
 #include <vector>
 
 #include "moho/math/VMatrix4.h"
+#include "moho/render/SkyRows.h"
 
 namespace scfa::gal
 {
   class Device;
   class GpuBuffer;
   class GpuProgram;
+  struct GpuDrawCall;
 } // namespace scfa::gal
 
 namespace moho
@@ -91,16 +93,22 @@ namespace moho
 
   private:
     [[nodiscard]] bool IsSupported();
+    /** Draws `call` over the rows from `first` to `end` of the view the last `Render` was for, then sets it whole
+     * again. */
+    void DrawRows(const scfa::gal::GpuDrawCall& call, int first, int end);
 
     scfa::gal::Device* mDevice = nullptr;
     bool mSupported = false;
     bool mTablesBuilt = false;
     bool mHidden = false;
+    SkyRows mRows;                          // ren_SkySimRows: the last `Render`'s
+    int mView[4]{};                         // its place and size
     float mSkyViewSun[3]{2.0f, 2.0f, 2.0f}; // the sun the sky-view table was made for; 2: none yet
     std::shared_ptr<scfa::gal::GpuProgram> mTransmittanceProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mMultiScatterProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mSkyViewProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mSkyProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mSkyDarkProgram; // ren_SkySimRows: the rows without sky
     std::shared_ptr<scfa::gal::GpuProgram> mNoiseProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mHorizonProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mCloudsProgram;

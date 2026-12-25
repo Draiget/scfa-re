@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-25 · up to [`a053b26`](https://github.com/Draiget/scfa-re/commit/a053b26c20f73f3acb8b70b722ab33aa26e4c6bd) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
+On master, in no release yet. Last change 2026-12-25 · up to [`cf648fb`](https://github.com/Draiget/scfa-re/commit/cf648fbd19d921d7dfb5ee1873337eee006f2c0b) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 145 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 85 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 202
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 145 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 94 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 202
 
 ## Speed
 
@@ -90,6 +90,10 @@ On master, in no release yet. Last change 2026-12-25 · up to [`a053b26`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> At 4K, ray-traced ambient light, bounce light and the light of explosions together take up to a third less of the graphics card's time. <a href="https://github.com/Draiget/scfa-re/commit/07b08212c" title="Commit 07b0821"><img src="badges/commit.svg" alt="commit 07b0821" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> At 4K, ray-traced bounce light takes a little less of the graphics card's time. <a href="https://github.com/Draiget/scfa-re/commit/c3c314f4f" title="Commit c3c314f"><img src="badges/commit.svg" alt="commit c3c314f" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> At 4K, the light of explosions and weapons costs nothing on the graphics card while none is in view. <a href="https://github.com/Draiget/scfa-re/commit/ff37df672" title="Commit ff37df6"><img src="badges/commit.svg" alt="commit ff37df6" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> The computed sky and clouds take less of the graphics card's time when the camera looks down at the map. <a href="https://github.com/Draiget/scfa-re/commit/1c133a767" title="Commit 1c133a7"><img src="badges/commit.svg" alt="commit 1c133a7" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> HDR lighting takes less of the graphics card's time, most of all while nothing is selected. <a href="https://github.com/Draiget/scfa-re/commit/2f486a1f7" title="Commit 2f486a1"><img src="badges/commit.svg" alt="commit 2f486a1" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Temporal anti-aliasing, HDR lighting and sharpening together take less of the graphics card's time. <a href="https://github.com/Draiget/scfa-re/commit/e815ee5e0" title="Commit e815ee5"><img src="badges/commit.svg" alt="commit e815ee5" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Temporal anti-aliasing takes less of the graphics card's time. <a href="https://github.com/Draiget/scfa-re/commit/68aa4aa57" title="Commit 68aa4aa"><img src="badges/commit.svg" alt="commit 68aa4aa" height="14" align="absmiddle"></a>
 
 ## Gameplay
 
@@ -446,6 +450,11 @@ On master, in no release yet. Last change 2026-12-25 · up to [`a053b26`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> New console variables `ren_RayPoints` and `ren_RayPointsMax` set how many points ray-traced ambient light and bounce light trace on large views. <a href="https://github.com/Draiget/scfa-re/commit/2cc1de675" title="Commit 2cc1de6"><img src="badges/commit.svg" alt="commit 2cc1de6" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> New console variable `ren_TerrainStrataSkip` lets the ground read only the texture layers that show at a pixel. <a href="https://github.com/Draiget/scfa-re/commit/6d84e8435" title="Commit 6d84e84"><img src="badges/commit.svg" alt="commit 6d84e84" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> New console variable `ren_LightLayer`: 1 draws ray-traced ambient light, lamps and bounce light in one pass, 0 in a pass each. <a href="https://github.com/Draiget/scfa-re/commit/07b08212c" title="Commit 07b0821"><img src="badges/commit.svg" alt="commit 07b0821" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> New console variable `ren_SkySimRows` lets the computed sky and its clouds draw only in the rows of the view that can see them. <a href="https://github.com/Draiget/scfa-re/commit/1c133a767" title="Commit 1c133a7"><img src="badges/commit.svg" alt="commit 1c133a7" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> New console variable `ren_HdrUiCut` marks the interface in an HDR frame without copying the frame. <a href="https://github.com/Draiget/scfa-re/commit/2f486a1f7" title="Commit 2f486a1"><img src="badges/commit.svg" alt="commit 2f486a1" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> New console variable `ren_AtmospherePack` keeps the height fog's samples in a third of the memory. <a href="https://github.com/Draiget/scfa-re/commit/4af5ecb00" title="Commit 4af5ecb"><img src="badges/commit.svg" alt="commit 4af5ecb" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> New console variable `ren_OutputDirect` hands the finished picture from pass to pass without copying the window. <a href="https://github.com/Draiget/scfa-re/commit/e815ee5e0" title="Commit e815ee5"><img src="badges/commit.svg" alt="commit e815ee5" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> New console variable `ren_TaaTiles` lets temporal anti-aliasing read each pixel's neighbours once for a group of pixels. <a href="https://github.com/Draiget/scfa-re/commit/68aa4aa57" title="Commit 68aa4aa"><img src="badges/commit.svg" alt="commit 68aa4aa" height="14" align="absmiddle"></a>
 
 ## Other changes
 
