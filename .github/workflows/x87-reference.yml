@@ -35,11 +35,14 @@ on:
       - cmake/ScfaCheckX87Commands.cmake
       - cmake/ScfaCodegen.cmake
       - cmake/ScfaCompilerCache.cmake
+      - cmake/ScfaPgoNames.cmake
       - cmake/ScfaSettings.cmake
       - cmake/ScfaX87.cmake
       - cmake/ScfaX87Codegen.cmake
       - cmake/launch/checks/x87-reference.cmake
       - cmake/launch/commands/check.cmake
+      - cmake/pgo/apple-to-ndk.txt
+      - cmake/pgo/headless-macos-arm64.profdata
       - cmake/settings/compatible.cmake
       - cmake/settings/diagnose.cmake
       - cmake/settings/dimensions.cmake
