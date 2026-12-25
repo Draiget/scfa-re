@@ -468,6 +468,26 @@ namespace
     );
   }
 
+  // The compiler writes beside the code how often a recorded game called each function. That is no address in data.
+  TEST(
+    MathCalls,
+    OfAnElfObjectWithAProfile
+  )
+  {
+    const auto calls = scfa::gates::math::CallsIn(
+      "a.o:\tfile format elf64-x86-64\n\nDisassembly of section .text.hot.:\n\n0000000000000000 <moho::Tick()>:\n"
+      "       0:      \tcallq\t0x5 <moho::Tick()+0x5>\n\t\t0000000000000001:  R_X86_64_PLT32\texpf-0x4\n",
+      "RELOCATION RECORDS FOR [.text.hot.]:\nOFFSET TYPE VALUE\n0000000000000001 R_X86_64_PLT32 expf-0x4\n\n"
+      "RELOCATION RECORDS FOR [.llvm.call-graph-profile]:\nOFFSET TYPE VALUE\n0000000000000000 R_X86_64_NONE expf\n\n"
+      "RELOCATION RECORDS FOR [.data]:\nOFFSET TYPE VALUE\n0000000000000000 R_X86_64_64 sin\n",
+      false,
+      [](std::string_view) {
+      return std::string{};
+    }
+    );
+    EXPECT_EQ(calls, (scfa::gates::math::Calls{{"expf", "moho::Tick()"}, {"sin", "(an address in data)"}}));
+  }
+
   TEST(
     X87Includes,
     StayInTheirLayers

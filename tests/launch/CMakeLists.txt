@@ -94,6 +94,7 @@ set(_scfa_native
   MathCalls.TheNamesOfTheLibrary
   MathCalls.AFunctionHasOneNameOnEachSystem
   MathCalls.OfAMachOObject
+  MathCalls.OfAnElfObjectWithAProfile
   X87Includes.StayInTheirLayers
   X87Includes.EachSourceIsReadAndNoneMayBeMissing
   X87Registers.OfTheWrongShotAreFound

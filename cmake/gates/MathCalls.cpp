@@ -462,7 +462,8 @@ namespace scfa::gates::math
         section = line.substr(heading.size());
         section = section.substr(0, section.rfind(']'));
       } else if (const std::string_view symbol = Referred(line, machO);
-                 IsMathFunction(symbol) && !code.contains(section)) {
+                 // What a profile counted names each function that was called: .llvm.call-graph-profile.
+                 IsMathFunction(symbol) && !code.contains(section) && !section.starts_with(".llvm.")) {
         calls.emplace(symbol, kInData);
       }
     });
