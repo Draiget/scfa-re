@@ -462,3 +462,13 @@ function OnFirstUpdate()
         LOG(folded and 'PHONE HUD: score and minimap panel folded' or ('PHONE HUD: ' .. tostring(why)))
     end)
 end
+
+-- The updated look's panels slide back in when the interface returns (panelmotion.lua).
+local motionHideGameUI = HideGameUI
+function HideGameUI(state)
+    if gameParent and gameUIHidden and not MenuBattle() then
+        import('/scfa/modules/lua/ui/game/panelmotion.lua').Return(function() motionHideGameUI(state) end)
+    else
+        motionHideGameUI(state)
+    end
+end

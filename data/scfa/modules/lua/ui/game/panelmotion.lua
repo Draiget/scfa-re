@@ -89,6 +89,45 @@ function Glide(panel, start)
     end
 end
 
+-- The panels that come back with the interface after a cinematic, and the edge each comes from. The minimap stays out:
+-- its map is drawn by the engine, under the interface, and does not move with the frame.
+local kBack = {
+    { '/lua/ui/game/economy.lua', function(m) return m.GUI.bg end, -1, 0 },
+    { '/lua/ui/game/multifunction.lua', function(m) return m.controls.bg end, -1, 0 },
+    { '/lua/ui/game/unitview.lua', function(m) return m.controls.bg end, -1, 0 },
+    { '/lua/ui/game/orders.lua', function(m) return m.controls.bg end, -1, 0 },
+    { '/lua/ui/game/construction.lua', function(m) return m.controls.constructionGroup end, 0, 1 },
+    { '/lua/ui/game/score.lua', function(m) return m.controls.bg end, 1, 0 },
+    { '/lua/ui/game/avatars.lua', function(m) return m.controls.avatarGroup end, 1, 0 },
+    { '/lua/ui/game/controlgroups.lua', function(m) return m.controls.container end, 1, 0 },
+    { '/lua/ui/game/tabs.lua', function(m) return m.controls.parent end, 0, -1 },
+}
+
+--- Runs `toggle`, FAF's HideGameUI, and slides the panels it brings back in from their edges.
+function Return(toggle)
+    local away = {}
+    for _, entry in kBack do
+        local found, panel = pcall(function() return entry[2](import(entry[1])) end)
+        if found and panel and not IsDestroyed(panel) and panel.Transition then
+            panel._scfaGlides = true -- its frame goes with it (chrome.lua)
+            if panel:IsHidden() then
+                table.insert(away, { panel, entry[3], entry[4] })
+            end
+        end
+    end
+    toggle()
+    if not Remaster.Enabled() or not Anim.Moves() then
+        return
+    end
+    for _, entry in away do
+        local panel = entry[1]
+        if not IsDestroyed(panel) and not panel:IsHidden() then
+            panel:Transition({ x = { math.floor(entry[2] * (panel.Width() + 20)), 0 },
+                y = { math.floor(entry[3] * (panel.Height() + 20)), 0 }, seconds = kIn })
+        end
+    end
+end
+
 local installed = false
 
 --- Puts the glide in place of FAF's even movement, once in a Lua state; with the updated look off FAF's own runs.

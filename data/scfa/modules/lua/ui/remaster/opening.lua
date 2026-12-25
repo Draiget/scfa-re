@@ -9,7 +9,7 @@ local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 local kBuild = 0.6 -- parts drawn within this long after the start belong to the opening window
 local kUnfold = { alpha = { 0, 1 }, scalex = { 0.03, 1 } }
 local kTitleDelay, kButtonDelay, kButtonStep, kUnfoldSeconds = 0.1, 0.2, 0.04, 0.34
-local kRimDelay, kRimSeconds = 0.06, 0.36
+local kRimDelay, kRimSeconds, kBackSeconds = 0.06, 0.36, 0.12
 
 --- Unfolds `control` from a line in its middle to its width, after `delay` seconds.
 function Unfold(control, delay, seconds)
@@ -79,6 +79,36 @@ local function Rim(canvas, W, H, k)
     end)
 end
 
+-- The panels of the windows whose rim was lit; what Close needs is kept on the panel, so the list keeps none alive.
+local lit = setmetatable({}, { __mode = 'k' })
+
+--- The windows in `root` go (anim.lua DialogOut): the light runs back up both sides while they fade.
+function Close(root)
+    for panel in lit do
+        local at = not IsDestroyed(panel) and panel or nil
+        while at and at ~= root do
+            at = at:GetParent()
+        end
+        if at then
+            lit[panel] = nil
+            local window = panel._scfaLit
+            local canvas, W, H = window[1], window[2], window[3]
+            local px = import('/scfa/modules/lua/ui/remaster/glass.lua').Px()
+            local T, long = canvas.T, math.min(130, H / 3)
+            for _, x in { 2, W - 2 } do
+                local line = 'M' .. string.format('%.1f', x) .. ' ' .. string.format('%.1f', H - long - 20) .. 'v' ..
+                    string.format('%.1f', long)
+                local light = canvas.Picture({}, x - 10, H - long - 32, 20, long + 24, 25, 'opback', function()
+                    return '<path d="' .. line .. '" stroke="#' .. T.glow .. '" stroke-width="7" stroke-linecap="round" ' ..
+                        'opacity=".6" filter="blur(3)"/><path d="' .. line .. '" stroke="#ffffff" stroke-width="2" ' ..
+                        'stroke-linecap="round"/>'
+                end)
+                Once(light, { y = { 0, -(H - long - 40) * px }, alpha = { 1, 0.7 }, seconds = kBackSeconds, ease = 'in' })
+            end
+        end
+    end
+end
+
 --- What a window that opens now keeps (canvas.opening): until when its new parts unfold, and how many buttons did.
 function New()
     return { ends = GetSystemTimeSeconds() + kBuild, buttons = 0 }
@@ -91,6 +121,8 @@ function Play(canvas, W, H)
         return
     end
     canvas.opening = New()
+    canvas.panel._scfaLit = { canvas, W, H }
+    lit[canvas.panel] = true
     Rim(canvas, W, H, 1)
     Rim(canvas, W, H, -1)
     Sweep(canvas, 12, 8, W - 24, H - 16, 0.1, 0.46)

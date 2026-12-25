@@ -184,4 +184,26 @@ namespace
       assert(table.getn(drawn) == 0 and canvas.opening == nil)
     )");
   }
+
+  TEST_F(
+    LuaPanelMotion,
+    ThePanelsSlideBackInWithTheInterface
+  )
+  {
+    Run(R"(
+      local other = Control(300, 0)
+      modules['/lua/ui/game/unitview.lua'] = { controls = { bg = other } }
+      panel:Hide()
+      Motion.Return(function() panel:Show() end)
+      assert(panel.ran and panel.ran.x[1] == -220 and panel.ran.x[2] == 0 and panel.ran.y[1] == 0)
+      assert(other.ran == nil) -- it had not gone, so it stays where it is
+      panel.ran = nil
+      panel:Hide()
+      Motion.Return(function() end) -- FAF kept it hidden
+      assert(panel.ran == nil)
+      moves = false
+      Motion.Return(function() panel:Show() end)
+      assert(not panel:IsHidden() and panel.ran == nil)
+    )");
+  }
 } // namespace
