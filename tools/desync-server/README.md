@@ -6,12 +6,13 @@ Collects the desync reports faf-re clients send ([docs/network/DESYNC_DIAGNOSTIC
 |---|---|---|
 | `/v1/logs` (port 4318) | collector | OTLP/HTTP log records; `Authorization: Bearer <upload token>` required; appended to `received.jsonl` (rotated at 100 MB, 20 files) |
 | `POST /dumps` (port 4319) | dump receiver | one `.tar.gz` dump per request (`X-FAF-Dump: <name>`, upload token); answers 201 |
+| `POST /dumps` with a crash report or a launcher's bug report | dump receiver | the same request with `crash_....txt.gz` or `bug_....zip` as the name; bug reports are kept under `bugs` |
 | `GET /dumps/`, `/dumps/<game id>/`, `/dumps/<game id>/<file>` | dump receiver | games, a game's files (dumps and `report.txt`, the comparison), one file; read token required (`Authorization: Bearer` or `?token=`) |
 | `GET /healthz` (4319), `:13133/` | both | health checks, no token |
 
 Two tokens:
 - **Upload token** (`FAF_UPLOAD_TOKEN`): ships with the game (`/telemetrytoken`). It only keeps casual junk out, and it can't read anything.
-- **Read token** (`FAF_READ_TOKEN`): private, for the people who look at dumps. A dump holds player names, the beat logs and the command line (with the token and user folder names masked).
+- **Read token** (`FAF_READ_TOKEN`): private, for the people who look at dumps and bug reports (`https://<host>/dumps/bugs/`), which can name a player's contact. A dump holds player names, the beat logs and the command line (with the token and user folder names masked).
 
 ## Game side
 
@@ -50,6 +51,30 @@ sed 's/HOST/<host>/g' k8s/desync-server.yaml | kubectl apply -f -
 ```
 
 In the Ingress, set `ingressClassName`, a cert-manager issuer (or a TLS secret) and, with external-dns, its annotations. The PersistentVolumeClaim uses the cluster's default storage class unless `storageClassName` is set. To update the receiver after a change to its sources, recreate the `faf-desync-diff` ConfigMap (`--dry-run=client -o yaml | kubectl apply -f -`) and `kubectl -n faf-desync rollout restart deployment/dumps`.
+
+## Sim-speed reports in a bucket
+
+Players who turn on `telemetry_SimSpeed` send one `faf.simspeed` record per played game (a few KB). The collector appends it to `received.jsonl` like any record. With a bucket set up, it also puts those records, and no others, into an S3-compatible bucket (AWS, Cloudflare R2, MinIO), as gzip'd OTLP JSON under `simspeed/<year>/<month>/<day>/`. The reports of 5 minutes (`FAF_BUCKET_BATCH`) share one object. The key needs to write objects only. Set how long reports are kept with a lifecycle rule on the bucket.
+
+Docker Compose: set the `FAF_BUCKET*` values in `.env`, then
+
+```sh
+docker compose -f compose.yaml -f compose.bucket.yaml up -d
+```
+
+Kubernetes:
+
+```sh
+kubectl -n faf-desync create secret generic faf-desync-bucket \
+  --from-literal=FAF_BUCKET=<bucket> --from-literal=FAF_BUCKET_ENDPOINT=https://<endpoint> \
+  --from-literal=FAF_BUCKET_REGION=auto \
+  --from-literal=AWS_ACCESS_KEY_ID=<key> --from-literal=AWS_SECRET_ACCESS_KEY=<secret>
+kubectl -n faf-desync create configmap faf-desync-collector --from-file=collector.yaml \
+  --from-file=collector-bucket.yaml --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n faf-desync patch deployment collector --patch-file k8s/bucket.patch.yaml
+```
+
+Anyone with the game can send a record (the upload token ships with it), so treat what is in the bucket as untrusted.
 
 ## Checking a deployment
 

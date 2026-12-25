@@ -24,6 +24,28 @@ table.insert(globalOpts, {
     },
 })
 
+-- Player handicap (src/moho/sim/FafGameVersion.h, EScfaSimFix::ResourceBonus): with it on, the host can give a player
+-- more income from the player's menu (lobby.lua), to even out a game. It changes what the sim computes, so the launch
+-- carries it as it does instant assist. Off in every new lobby, whatever the host's last one had.
+table.insert(globalOpts, {
+    default = 1,
+    label = "Player Handicap",
+    help = "Lets the host give a weaker player extra income: click the player's name in the lobby. Such a game isn't rated. Every player needs this engine.",
+    key = 'ScfaPlayerHandicap',
+    values = {
+        {
+            text = "Off",
+            help = "Every player has the normal income.",
+            key = 'Off',
+        },
+        {
+            text = "On",
+            help = "The host can give each player up to 100% more mass and energy from their units and buildings. The bonus shows after the player's name. The game isn't rated.",
+            key = 'On',
+        },
+    },
+})
+
 -- Carried players (docs/network/CARRIED_PLAYERS_LOBBY.md, issue #722): the lobby host's choice of a game in which only
 -- the fastest PCs simulate. The host's game tells the engine (lobby.lua, CLobby.SetCarriedPlayers), which chooses who
 -- simulates from what every player's game announced; the option itself changes nothing in the sim. A game server

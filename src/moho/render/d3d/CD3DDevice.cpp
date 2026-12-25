@@ -850,12 +850,14 @@ namespace moho
 
   /**
    * Points the hardware cursor at the sheet's texture with the given hotspot and hands the context to the device (slot
-   * 31). The sheet's texture is fetched twice, once to test it and once to store it.
+   * 31). The sheet's texture is fetched twice, once to test it and once to store it. `enlargement`:
+   * scfa::gal::CursorContext::enlargement_.
    */
   bool CD3DDevice::SetCursor(
     const int hotspotX,
     const int hotspotY,
-    const std::shared_ptr<ID3DTextureSheet> cursorTexture
+    const std::shared_ptr<ID3DTextureSheet> cursorTexture,
+    const float enlargement
   )
   {
     bool isSet = false;
@@ -871,6 +873,7 @@ namespace moho
       scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
       mCursorContext.hotspotX_ = hotspotX;
       mCursorContext.hotspotY_ = hotspotY;
+      mCursorContext.enlargement_ = enlargement;
       ID3DTextureSheet::TextureHandle cursorPixels{};
       mCursorContext.texture_ = cursorTexture->GetTexture(cursorPixels);
       device->SetCursor(&mCursorContext);

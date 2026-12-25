@@ -1060,6 +1060,7 @@ void CSimDriver::ExecuteDispatchStepLocked(
 
   scfa::time::Timer dispatchTimer;
   const std::uint64_t collectionsBefore = SIM_LoadTraceOn() ? ::lua::GcSimCollections() : 0u; // headless --load-trace
+  const ::lua::SGcSimTimes collectionTimesBefore = SIM_LoadTraceOn() ? ::lua::GcSimTimes() : ::lua::SGcSimTimes{};
 
   lock.unlock();
   {
@@ -1093,6 +1094,12 @@ void CSimDriver::ExecuteDispatchStepLocked(
     record.dispatchNanoseconds = dispatchNs > own ? dispatchNs - own : 0u;
     record.collections = static_cast<std::uint32_t>(::lua::GcSimCollections() - collectionsBefore);
     record.firstCollection = collectionsBefore;
+    if (record.collections > 0u) {
+      const ::lua::SGcSimTimes times = ::lua::GcSimTimes();
+      record.markNanoseconds = times.markNanoseconds - collectionTimesBefore.markNanoseconds;
+      record.sweepNanoseconds = times.sweepNanoseconds - collectionTimesBefore.sweepNanoseconds;
+      record.collectedBytes = times.blocks - collectionTimesBefore.blocks;
+    }
     record.atNanoseconds = SIM_LoadTraceNow();
     SIM_LoadTraceNote(record);
   }
@@ -1290,13 +1297,13 @@ void CSimDriver::ShutDown()
 void CSimDriver::ThreadCreateSim()
 {
   PinThisThreadToOneNumaNodeIfRequested();
+  scfa::SetThreadName(kCurrentThreadId, "Sim");
   PlaceCurrentThread(EThreadRole::Sim);
   tIsSimThread = true; // Added in our engine implementation, see SimThreadRole.h
 
   // The sim runs at reduced x87 precision so its arithmetic is bit-identical
   // on every machine in the game.
   platform::SetX87PrecisionControl(_PC_24);
-  scfa::SetThreadName(kCurrentThreadId, "Sim");
   TIME_SetTimeBarColor(kSimThreadTimeBarColor);
 
   // A throwing Sim::Create is logged and leaves `mSim` empty, which parks the
@@ -1386,7 +1393,9 @@ void CSimDriver::ThreadRun()
 {
   scfa::SetThreadName(kCurrentThreadId, "Issue");
   PlaceCurrentThread(EThreadRole::Issue);
+#if SCFA_PLATFORM_WINDOWS // PlaceCurrentThread sets it elsewhere
   (void)SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+#endif
   TIME_SetTimeBarColor(kIssueThreadTimeBarColor);
 
   CTimeBarSection runningSection("IssueThread -- active.");

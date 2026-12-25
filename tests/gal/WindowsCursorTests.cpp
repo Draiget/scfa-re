@@ -10,6 +10,7 @@
 
 #include <windows.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -202,10 +203,12 @@ namespace
     scfa::gal::WindowsCursor& cursor,
     const std::shared_ptr<scfa::gal::Texture>& texture,
     const int hotspotX = 0,
-    const int hotspotY = 0
+    const int hotspotY = 0,
+    const float enlargement = 1.0f
   )
   {
     scfa::gal::CursorContext context;
+    context.enlargement_ = enlargement;
     context.hotspotX_ = hotspotX;
     context.hotspotY_ = hotspotY;
     context.texture_ = texture;
@@ -495,6 +498,48 @@ TEST(
   EXPECT_EQ(scfa::gal::CursorSizeOnDisplay(256, 192U), 256);
   EXPECT_EQ(scfa::gal::CursorSizeOnDisplay(48, 0U), 48);
   EXPECT_EQ(scfa::gal::CursorSizeOnDisplay(256, 0xFFFFFFFFU), 256);
+}
+
+TEST(
+  GalWindowsCursor,
+  AnEnlargedPictureAndARaisedPointerSizeAreNotMultiplied
+)
+{
+  // Full screen at a resolution of the picture's own (issue #879): the window system draws the pointer over the
+  // picture.
+  OwnCurrentUser user;
+  ASSERT_TRUE(user.ok);
+  const CursorSizeSwitch followWindows(0);
+  const CursorCacheSwitch on(true);
+  scfa::gal::WindowsCursor cursor(&IsRgba);
+  auto image = std::make_shared<FakeCursorTexture>(0xFF0000FFU);
+  constexpr DWORD kPastTheNextRead = 1100U;
+  const auto shown = [&](const float enlargement) {
+    Show(cursor, image, 16, 8, enlargement);
+    return CurrentCursor();
+  };
+
+  ::Sleep(kPastTheNextRead);
+  EXPECT_EQ(shown(1.0f).width, 32);
+  EXPECT_EQ(shown(1.5f).width, 48) << "the game's own pointer is a part of the picture";
+  EXPECT_EQ(shown(1.5f).height, 48);
+  EXPECT_EQ(shown(1.5f).hotspotX, 24U);
+  EXPECT_EQ(shown(1.5f).hotspotY, 12U);
+  EXPECT_EQ(shown(0.5f).width, 32) << "never smaller than the game's";
+  EXPECT_EQ(shown(20.0f).width, 256);
+  EXPECT_EQ(image->locks, 3) << "one icon for each size";
+
+  user.SetPointerSize(80);
+  ::Sleep(kPastTheNextRead);
+  const int asked = scfa::gal::CursorSizeOnDisplay(80, ::GetDpiForSystem());
+  EXPECT_EQ(shown(1.0f).width, asked);
+  EXPECT_EQ(shown(1.5f).width, asked) << "a size on the display, whatever the game draws there";
+  EXPECT_EQ(shown(7.0f).width, std::max(asked, 224)) << "the larger of the two";
+  cursor.Destroy();
+
+  const CursorSizeSwitch own(40);
+  EXPECT_EQ(shown(1.5f).width, 40) << "ui_CursorSize counts the display's pixels";
+  cursor.Destroy();
 }
 
 TEST(

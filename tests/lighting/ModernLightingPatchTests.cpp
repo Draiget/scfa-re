@@ -571,6 +571,28 @@ TEST(
   EXPECT_NE(old.find("* 0.03 * WeatherWetLook.z * (1.0 - pool)"), std::string_view::npos);
 }
 
+// While it rains the sun in a lake is a broad soft patch behind clouds: a narrow, bright highlight on the tilted water
+// breaks up into hard white shapes. Only what the rain adds is drawn, and it comes and goes with the wetness.
+TEST(
+  WeatherRainOnWater,
+  SunIsASoftPatch
+)
+{
+  const std::string_view surface(moho::kWeatherShaderSource);
+  const std::size_t begin = surface.find("float3 WaterReflection(");
+  ASSERT_NE(begin, std::string_view::npos);
+  const std::string_view mirror = surface.substr(begin, surface.find("\n}\n", begin) - begin);
+  EXPECT_NE(mirror.find("const float a2 = 0.3 * 0.3 * 0.3 * 0.3;"), std::string_view::npos);
+  EXPECT_NE(mirror.find("sun * (bright / (1.0 + 6.0 * bright))"), std::string_view::npos);
+  EXPECT_NE(mirror.find("(1.0 - 0.6 * saturate(MapAmbience.w * 1.4))"), std::string_view::npos);
+  EXPECT_EQ(mirror.find("SceneColour"), std::string_view::npos);
+  const std::size_t pass = surface.find("void WaterRainCS(");
+  ASSERT_NE(pass, std::string_view::npos);
+  EXPECT_NE(
+    surface.find("max(WaterReflection(n, -dir) - flat, 0.0) * SunColor.w * saturate(", pass), std::string_view::npos
+  );
+}
+
 // Snow lies by the land's slope: a decal's relief on level ground leaves no bare ring in it.
 TEST(
   WeatherSnowFits,

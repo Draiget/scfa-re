@@ -533,6 +533,7 @@ namespace
       go, why = updates:BeforeMatch({ method = 'HostRequest', args = { { title = 'z' } } })
       RunForked())");
     EXPECT_FALSE(Bool("return go ~= nil"));
+    EXPECT_EQ(Num("return table.getn(notes)"), 0.0); // once is enough: who asked shows why
     EXPECT_TRUE(Bool(
       "return string.find(why, \"3842 is downloaded but can't be installed yet (lua.nx2 is in use)\", 1, "
       "true) ~= nil"

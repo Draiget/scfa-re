@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 
 #include "BackendErrors.h"
@@ -76,8 +77,15 @@ namespace scfa::gal
     return kCursorImageSize;
   }
 
-  int WantedCursorSize() noexcept
+  int WantedCursorSize(
+    const float enlargement
+  ) noexcept
   {
+    const int inPicture = std::clamp(
+      static_cast<int>(std::lround(static_cast<float>(kCursorImageSize) * enlargement)),
+      kCursorImageSize,
+      kMaxCursorSize
+    );
 #if SCFA_PLATFORM_WINDOWS
     if (gCursorSize > 0) {
       return std::clamp(gCursorSize, kCursorImageSize, kMaxCursorSize);
@@ -90,10 +98,10 @@ namespace scfa::gal
       systemSize = ReadSystemCursorSize();
       readAt = now;
     }
-    return systemSize > kCursorImageSize ? CursorSizeOnDisplay(systemSize, WindowDpi()) : kCursorImageSize;
+    return systemSize > kCursorImageSize ? std::max(CursorSizeOnDisplay(systemSize, WindowDpi()), inPicture)
+                                         : inPicture;
 #else
-    // The window system's cursor hook takes the picture as it is.
-    return kCursorImageSize;
+    return inPicture;
 #endif
   }
 
@@ -166,7 +174,7 @@ namespace scfa::gal
     const int hotspotY,
     Texture& texture,
     const bool rgbaSource,
-    [[maybe_unused]] const int size
+    const int size
   )
   {
 #if !SCFA_PLATFORM_WINDOWS
@@ -193,9 +201,13 @@ namespace scfa::gal
       }
     }
     static_cast<void>(texture.Unlock(lock));
+    const int sizedHotspotX = hotspotX * size / kCursorImageSize;
+    const int sizedHotspotY = hotspotY * size / kCursorImageSize;
 
 #if !SCFA_PLATFORM_WINDOWS
-    return static_cast<HICON>(platform::posix::gCreateCursorHook(cursorPixels.data(), hotspotX, hotspotY));
+    std::vector<std::uint32_t> sized(static_cast<std::size_t>(size) * static_cast<std::size_t>(size));
+    ScaleCursorPixels(cursorPixels.data(), size, sized.data());
+    return static_cast<HICON>(platform::posix::gCreateCursorHook(sized.data(), size, sizedHotspotX, sizedHotspotY));
 #else
     BITMAPV5HEADER bitmapInfo{};
     bitmapInfo.bV5Size = sizeof(BITMAPV5HEADER);
@@ -222,8 +234,8 @@ namespace scfa::gal
     HBITMAP const maskBitmap = ::CreateBitmap(size, size, 1U, 1U, nullptr);
     ICONINFO iconInfo{};
     iconInfo.fIcon = FALSE;
-    iconInfo.xHotspot = static_cast<DWORD>(hotspotX * size / kCursorImageSize);
-    iconInfo.yHotspot = static_cast<DWORD>(hotspotY * size / kCursorImageSize);
+    iconInfo.xHotspot = static_cast<DWORD>(sizedHotspotX);
+    iconInfo.yHotspot = static_cast<DWORD>(sizedHotspotY);
     iconInfo.hbmMask = maskBitmap;
     iconInfo.hbmColor = colorBitmap;
     HICON const icon = ::CreateIconIndirect(&iconInfo);
@@ -267,7 +279,7 @@ namespace scfa::gal
   )
   {
     const Texture* const key = context.texture_.get();
-    const int size = WantedCursorSize();
+    const int size = WantedCursorSize(context.enlargement_);
     for (const CachedIcon& cached : mIcons) {
       if (
         cached.key == key && cached.hotspotX == context.hotspotX_ && cached.hotspotY == context.hotspotY_ &&
@@ -318,7 +330,11 @@ namespace scfa::gal
         icon = CachedIconFor(context);
       } else {
         icon = BuildCursorIcon(
-          context.hotspotX_, context.hotspotY_, *context.texture_, mIsRgba != nullptr && mIsRgba(*context.texture_)
+          context.hotspotX_,
+          context.hotspotY_,
+          *context.texture_,
+          mIsRgba != nullptr && mIsRgba(*context.texture_),
+          WantedCursorSize(context.enlargement_)
         );
         owned = true;
       }

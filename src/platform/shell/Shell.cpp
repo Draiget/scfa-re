@@ -845,6 +845,12 @@ namespace
       }
       return;
     }
+    if (source.type == EventType::QuitRequested) {
+      if (gShellApp != nullptr) {
+        gShellApp->OnQuitRequested();
+      }
+      return;
+    }
     if (source.type == EventType::DisplaysChanged) {
       for (const auto& [native, window] : sNativeWindows) {
         window->OnDisplaysChanged();
@@ -1051,8 +1057,15 @@ void ShellApp::Dispatch()
 {
   platform::window::Event event;
   if (platform::window::PollEvent(event)) {
-    DeliverWindowEvent(event);
+    Deliver(event);
   }
+}
+
+void ShellApp::Deliver(
+  const platform::window::Event& event
+)
+{
+  DeliverWindowEvent(event);
 }
 
 void ShellApp::CleanUp()

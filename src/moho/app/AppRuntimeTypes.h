@@ -52,8 +52,7 @@ public:
   }
 
   /**
-   * If the frame is iconized, exits the wx main loop; otherwise requests the
-   * Moho escape dialog.
+   * The player closes this window: the game asks first, or ends (platform/shell/QuitRequest.h, issue #881).
    */
   void OnCloseWindow(ShellCloseEvent& event);
 
@@ -75,9 +74,10 @@ public:
 
   /**
    * Added in our engine implementation (issue #879): borderless full screen covers its display again when another
-   * program changed a display's mode. The main loop calls this between frames; once no display has changed for 300 ms,
-   * and the frame is not minimized, it goes over its display, and the device and the viewport get its size. Nothing for
-   * a window, nor where the game has the display in a mode of its own, nor on macOS (ApplyPendingResize).
+   * program changed a display's mode, or put the frame on another display. The main loop calls this between frames;
+   * once nothing has changed for 300 ms, and the frame is not minimized, it goes over its display, and the device and
+   * the viewport get its size. Nothing for a window, nor where the game has the display in a mode of its own, nor on
+   * macOS (ApplyPendingResize).
    */
   static void FollowDisplay();
 
@@ -499,6 +499,11 @@ namespace moho
      * Clears the loop-keepalive flag so wx main-loop pumping exits.
      */
     void ExitMainLoop() override;
+
+    /**
+     * Added in our engine implementation (issue #881): asks first during a match (WSupComFrame.cpp).
+     */
+    void OnQuitRequested() override;
 
     /**
      * Returns wxApp::m_keepGoing, the flag ExitMainLoop clears.

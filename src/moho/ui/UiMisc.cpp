@@ -2145,6 +2145,7 @@ namespace
       (void)::moho::func_CMauiControlIsHidden_LuaFuncDef();
       (void)::moho::func_CMauiControlGetRenderPass_LuaFuncDef();
       (void)::moho::func_CMauiControlSetRenderPass_LuaFuncDef();
+      (void)::moho::func_CMauiControlSetDrawApart_LuaFuncDef(); // Added in our engine implementation
       // FAF community binary-patch addition, not part of the original 2007
       // registration sequence -- see cfunc_CUIWorldViewSetCustomRender.
       (void)::moho::func_CUIWorldViewSetCustomRender_LuaFuncDef();

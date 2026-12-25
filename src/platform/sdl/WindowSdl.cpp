@@ -47,6 +47,7 @@ namespace
   platform::window::sdl::ToolEventHook gToolEventHook = nullptr;
   // Added in our engine implementation: platform::window::EventsTakenCount.
   std::atomic<std::uint64_t> gEventsTaken{0U};
+  std::atomic<int> gOwnDialogs{0}; // platform::window::OwnDialog
   platform::window::CursorRequestHandler gCursorRequestHandler = nullptr;
 
   struct RelativeMouse
@@ -354,6 +355,13 @@ namespace
     float y = 0.0f;
   } gFinger;
 
+  // The type of a player's quit in SDL's queue (QueueQuitRequest).
+  [[nodiscard]] Uint32 QuitRequestType()
+  {
+    static const Uint32 type = SDL_RegisterEvents(1);
+    return type;
+  }
+
   // A window in full screen belongs to the display it went to or was moved to. Its place doesn't tell that once the
   // displays have changed: one that gets larger pushes the ones beside it away, and has the place where the window is.
   void NoteFullscreenDisplay(
@@ -556,6 +564,10 @@ namespace
       return true;
     }
     default:
+      if (source.type == QuitRequestType()) {
+        out.type = EventType::QuitRequested;
+        return true;
+      }
       return false;
     }
   }
@@ -756,6 +768,17 @@ namespace platform::window::sdl
       }
     }
     return false;
+  }
+
+  void QueueQuitRequest()
+  {
+    SDL_Event event{};
+    event.type = QuitRequestType();
+    if (!SDL_PushEvent(&event)) { // full, or a filter took it: the question must not get lost
+      platform::window::Event request{};
+      request.type = EventType::QuitRequested;
+      gQueued.push_back(request);
+    }
   }
 } // namespace platform::window::sdl
 
@@ -1372,6 +1395,21 @@ namespace platform::window
     return false;
   }
 
+  OwnDialog::OwnDialog() noexcept
+  {
+    gOwnDialogs.fetch_add(1, std::memory_order_relaxed);
+  }
+
+  OwnDialog::~OwnDialog()
+  {
+    gOwnDialogs.fetch_sub(1, std::memory_order_relaxed);
+  }
+
+  bool OwnDialog::IsOpen() noexcept
+  {
+    return gOwnDialogs.load(std::memory_order_relaxed) > 0;
+  }
+
   void SetEventFilter(
     const EventFilter filter
   )
@@ -1391,6 +1429,7 @@ namespace platform::window
     // One folder pick in flight: what SDL's dialog is given and what its callback answers.
     struct FolderPick
     {
+      OwnDialog open;
       std::string title;
       std::string location;
       std::mutex mutex;
@@ -1482,6 +1521,7 @@ namespace platform::window
     // One file dialog in flight: SDL reads the filter until it answers.
     struct FilePick
     {
+      OwnDialog open;
       std::string filterName;
       std::string extension;
       SDL_DialogFileFilter filter{};
@@ -1955,6 +1995,9 @@ namespace platform::window
       return FullscreenChange::Refused;
     }
     SDL_Window* const sdlWindow = AsWindow(window);
+    // GUARDED(speed): the window covers the display, for which macOS turns Game Mode on; in a window it stays off.
+    //   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/playing/DISPLAY.md#game-mode-on-macos
+    //   Guard: https://github.com/Draiget/scfa-re/blob/master/tests/shell/MacGameModeTests.cpp
     // A null mode is SDL's borderless full screen at the desktop mode; it also gives back a mode of the game's own.
     if (!SDL_SetWindowFullscreenMode(sdlWindow, nullptr) || !SDL_SetWindowFullscreen(sdlWindow, true)) {
       scfa::Warnf("display: borderless full screen refused (%s)", SDL_GetError());

@@ -536,6 +536,9 @@ TEST(
 {
   EXPECT_EQ(scfa::diag::ReportFolderOf("/games/fa/scfa_client"), "/games/fa/");
   EXPECT_EQ(scfa::diag::ReportFolderOf("/Applications/My Game.app/Contents/MacOS/scfa_client"), "./");
+  EXPECT_EQ(scfa::diag::ReportFolderOf("/Applications/My scfa_client.app/Contents/MacOS/scfa_client"), "./");
+  // The client's bundle in a build folder: the folder that holds the bundle.
+  EXPECT_EQ(scfa::diag::ReportFolderOf("/build/scfa_client.app/Contents/MacOS/scfa_client"), "/build/");
   EXPECT_EQ(scfa::diag::ReportFolderOf("/games/fa.app/scfa_client"), "/games/fa.app/");
   EXPECT_EQ(scfa::diag::ReportFolderOf("/scfa_client"), "/");
   EXPECT_EQ(scfa::diag::ReportFolderOf("scfa_client"), "./");

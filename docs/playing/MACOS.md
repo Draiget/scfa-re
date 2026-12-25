@@ -77,6 +77,8 @@ After that the app goes straight into the game, whose own launcher keeps FAF's g
 
 The first time you host a game **On my PC**, macOS may ask whether `server` may accept incoming connections: allow it, or other players can't join.
 
+During a match or a replay, Cmd+Q and **Quit** in the Dock ask first, as closing the window does. With the option **Quick Exit** none of them asks. Logging out, restarting or shutting down the Mac ends the game without a question.
+
 ## Getting the game files
 
 The engine needs Forged Alliance's data: its `gamedata`, `fonts`, `sounds`, `movies` and `maps` folders. The game itself is for Windows, but only its data is used, so it just has to be on the Mac. `~/Games/scfa/ForgedAlliance` is found without asking.

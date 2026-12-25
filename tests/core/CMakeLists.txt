@@ -19,6 +19,7 @@ add_executable(scfa_core_tests EXCLUDE_FROM_ALL
   CrashReportTests.cpp
   CommandLineRedactTests.cpp
   CrashUploadTests.cpp
+  BugReportTests.cpp
   TelemetryTests.cpp
   LoggingTests.cpp
   PaceLogTests.cpp
@@ -32,6 +33,8 @@ add_executable(scfa_core_tests EXCLUDE_FROM_ALL
   BackgroundRuleTests.cpp
   FirstUseSettingsTests.cpp
   HitMarkOverlapsTests.cpp
+  ListReadAheadTests.cpp
+  ThreadWorkTests.cpp
 )
 target_link_libraries(scfa_core_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_core_tests PROPERTIES FOLDER "Tests/Core")

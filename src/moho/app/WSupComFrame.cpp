@@ -4,11 +4,17 @@
 
 #include "moho/app/CScApp.h"
 #include "moho/app/FrameFollow.h"
+#include "moho/app/FrameSpaces.h"
 #include "platform/Window.h"
 #include "scfa/core/time/Timer.h"
 #if SCFA_PLATFORM_POSIX
 #include "moho/app/WinApp.h"
 #endif
+
+#include <string_view>
+
+#include "platform/Window.h"
+#include "platform/shell/QuitRequest.h"
 
 namespace
 {
@@ -105,8 +111,8 @@ namespace
   }
 
   /**
-   * Applies cursor clipping for active SupCom frame focus: locks to main window rectangle when one windowed head is
-   * active and the cursor-lock option is enabled, otherwise clears clip bounds.
+   * Applies cursor clipping for active SupCom frame focus: locks to what the main window shows (APP_LockCursor) when
+   * one windowed head is active and the cursor-lock option is enabled, otherwise clears clip bounds.
    */
   void UpdateSupComCursorClipForActivation()
   {
@@ -126,20 +132,13 @@ namespace
     }
 
     const scfa::gal::Head& head = context.GetHead(0);
-    RECT clipRect{};
-    RECT* clipRectPtr = nullptr;
     if (
-      context.GetHeadCount() == 1 && head.mWindowed && moho::OPTIONS_GetInt(kSupComFrameCursorLockPreferenceKey) == 1 &&
-      moho::sMainWindow != nullptr
+      context.GetHeadCount() == 1 && head.mWindowed && moho::OPTIONS_GetInt(kSupComFrameCursorLockPreferenceKey) == 1
     ) {
-      const HWND mainWindowHandle = reinterpret_cast<HWND>(static_cast<std::uintptr_t>(moho::sMainWindow->GetHandle()));
-      if (mainWindowHandle != nullptr) {
-        ::GetWindowRect(mainWindowHandle, &clipRect);
-        clipRectPtr = &clipRect;
-      }
+      moho::APP_LockCursor();
+    } else {
+      ::ClipCursor(nullptr);
     }
-
-    ::ClipCursor(clipRectPtr);
   }
 
   /**
@@ -246,22 +245,106 @@ EVT_ACTIVATE(
 )
 END_EVENT_TABLE()
 
+namespace
+{
+  /** Whether the battle behind the launcher loads (data/scfa/modules/lua/ui/launcher/battle.lua): nobody plays it. */
+  [[nodiscard]] bool MenuBattleLoads()
+  {
+    LuaPlus::LuaState* const state = moho::USER_GetLuaState();
+    if (state == nullptr) {
+      return false;
+    }
+    try {
+      const LuaPlus::LuaObject loads = state->GetGlobal("ScfaMenuBattleLoads"); // a raw read: no strict-globals error
+      if (loads.IsFunction()) {
+        LuaPlus::LuaFunction<bool> loadsFn(loads);
+        return loadsFn();
+      }
+    } catch (const std::exception& error) {
+      scfa::Warnf("ScfaMenuBattleLoads: %s", error.what());
+    }
+    return false;
+  }
+
+  /** Whether a match or a replay runs or loads. The battle behind the launcher is neither. */
+  [[nodiscard]] bool InMatch()
+  {
+    const moho::CWldSession* const session = moho::WLD_GetActiveSession();
+    if (session == nullptr) {
+      const moho::EWldFrameAction action = moho::WLD_GetFrameAction();
+      const bool loads = action == moho::EWldFrameAction::Preload || action == moho::EWldFrameAction::Loading;
+      return loads && !MenuBattleLoads();
+    }
+    const LuaPlus::LuaObject scenario = session->GetScenarioInfo();
+    if (!scenario.IsTable()) {
+      return true;
+    }
+    const LuaPlus::LuaObject options = scenario["Options"];
+    if (!options.IsTable()) {
+      return true;
+    }
+    const LuaPlus::LuaObject battle = options["ScfaMenuBattle"];
+    return !(battle.IsBoolean() && battle.GetBoolean()) &&
+      !(battle.IsString() && std::string_view(battle.GetString()) == "true");
+  }
+
+  /**
+   * The player closes a window or quits the program (platform/shell/QuitRequest.h).
+   *
+   * The game's dialog opens at most once, so a second request does not end the match either.
+   *
+   * @param by        what the player did
+   * @param minimized whether the window that was closed is minimized, or the main one for the whole program
+   */
+  void PlayerQuits(
+    const platform::shell::QuitBy by,
+    const bool minimized
+  )
+  {
+    ShellWindow* const window = moho::sMainWindow;
+    if (
+      window == nullptr || platform::shell::AnswerQuit(by, InMatch(), minimized) == platform::shell::QuitAnswer::End
+    ) {
+      gShellApp->ExitMainLoop();
+      return;
+    }
+    // The question has to be seen: Quit in a dock or a taskbar also reaches a game behind other windows.
+    if (
+      auto* const frame = window->IsTopLevel() ? static_cast<ShellTopLevelWindow*>(window) : nullptr;
+      frame != nullptr && frame->IsIconized()
+    ) {
+      frame->Iconize(false);
+    }
+    platform::window::Handle const native = window->GetPlatformWindow();
+    platform::window::Raise(native);
+    // A broken script must neither end a match nor keep the player in the game: then the window system asks.
+    if (
+      !moho::ShowEscapeDialog(true) &&
+      platform::window::ShowMessageBox(native, "Forged Alliance", "Are you sure you'd like to quit?", true)
+    ) {
+      gShellApp->ExitMainLoop();
+    }
+  }
+} // namespace
+
 /**
- * Exits the wx main loop when the frame is iconized; otherwise requests the
- * Moho escape dialog.
+ * Requests the Moho escape dialog. The original ended the main loop when the frame was iconized, also in a match, which
+ * a Close in the taskbar could end by accident (issue #881).
  */
 void WSupComFrame::OnCloseWindow(
   ShellCloseEvent& event
 )
 {
   (void)event;
+  PlayerQuits(platform::shell::QuitBy::Window, IsIconized());
+}
 
-  if (IsIconized()) {
-    gShellApp->ExitMainLoop();
-    return;
-  }
-
-  (void)moho::ShowEscapeDialog(true);
+void moho::MohoApp::OnQuitRequested()
+{
+  const ShellWindow* const window = sMainWindow;
+  const bool minimized =
+    window != nullptr && window->IsTopLevel() && static_cast<const ShellTopLevelWindow*>(window)->IsIconized();
+  PlayerQuits(platform::shell::QuitBy::Program, minimized);
 }
 
 /**
@@ -298,6 +381,11 @@ void WSupComFrame::OnSize(
 )
 {
   (void)event;
+  // Added in our engine implementation (issue #879): only a window's size is followed below. Full screen gets another
+  // one when a program puts it on another display, and no display has changed then.
+  if (this == moho::sMainWindow && !DeviceFollowsFrame()) {
+    OnDisplaysChanged();
+  }
 #if SCFA_PLATFORM_POSIX
   // ApplyPendingResize follows the size from the main loop once the changes stop.
   if (this == moho::sMainWindow) {
@@ -456,6 +544,7 @@ void WSupComFrame::OnActivate(
     UpdateSupComCursorClipForActivation();
   } else {
     ::ClipCursor(nullptr);
+    moho::APP_GiveWayToOtherPrograms();
   }
 }
 

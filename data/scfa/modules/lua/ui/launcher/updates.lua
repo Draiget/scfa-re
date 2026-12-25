@@ -481,8 +481,10 @@ function Updates:ApplyGameFiles(after)
         if not passing and not self.applyRefusedShown then
             self.applyRefusedShown = true
             WARN('LAUNCHER: game files: FAF game version ' .. tostring(version) .. ' not in place yet: ' .. tostring(why))
-            self:Notify(T('FAF game version %s not installed yet', tostring(version)),
-                T("A game file is in use (another game or FAF's client). It installs once that closes."), nil)
+            if not after then -- else the game that waits for it says why it doesn't start
+                self:Notify(T('FAF game version %s not installed yet', tostring(version)),
+                    T("A game file is in use (another game or FAF's client). It installs once that closes."), nil)
+            end
         end
         return false, why
     end

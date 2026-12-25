@@ -1180,6 +1180,9 @@ namespace moho
      */
     void SetRenderPass(std::int32_t renderPass);
 
+    /** Added in our engine implementation: a new draw begins with this control, for one that changes often. */
+    void SetDrawApart(bool apart) noexcept;
+
     /**
      * Returns integer render-pass lane.
      */
@@ -1258,6 +1261,8 @@ namespace moho
     bool mLeaving = false;
     /// Added in our engine implementation: clips descendant rendering and hit testing to this control's bounds.
     bool mClipChildren = false;
+    /// Added in our engine implementation: a new draw begins with this control (SetDrawApart).
+    bool mDrawApart = false;
 
     /// Added in our engine implementation: the layout values in the order Layout() takes them.
     enum LayoutField : int
@@ -3134,6 +3139,10 @@ namespace moho
    * stores it into the control runtime view.
    */
   int cfunc_CMauiControlSetRenderPassL(LuaPlus::LuaState* state);
+
+  /** Added in our engine implementation: `CMauiControl:SetDrawApart(apart)`. */
+  int cfunc_CMauiControlSetDrawApart(lua_State* luaContext);
+  CScrLuaInitForm* func_CMauiControlSetDrawApart_LuaFuncDef();
 
   /**
    * FAF community binary-patch addition (FA-Binary-Patches section/DrawFunc.cpp `SetCustomRender`). Unwraps raw Lua
