@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "7ce0bc0dfa35a0cacb5d01b2585710833c2b7982",
+  "commit": "381a68569671521cda5594d8a23fe719fe4c64a3",
   "areas": [
     {
       "name": "Speed",
@@ -2458,6 +2458,16 @@
           "pulls": [
             1144
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Searching for a ranked match right after a co-op game works: the game goes back to FAF's usual files first. Before, the match ended as soon as it was found, for the other players too.",
+          "commits": [
+            "e19c18fbe"
+          ],
+          "pulls": [
+            1148
+          ]
         }
       ]
     },
@@ -3172,6 +3182,13 @@
           "text": "Rain now leaves soft puddles and a wet sheen along the ground's own ripples instead of a white pattern.",
           "commits": [
             "766cba70e"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Rain no longer draws hard white shapes that jump about on lakes and seas.",
+          "commits": [
+            "381a68569"
           ]
         }
       ]

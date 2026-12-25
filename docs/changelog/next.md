@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-25 · up to [`7ce0bc0`](https://github.com/Draiget/scfa-re/commit/7ce0bc0dfa35a0cacb5d01b2585710833c2b7982) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
+On master, in no release yet. Last change 2026-12-25 · up to [`381a685`](https://github.com/Draiget/scfa-re/commit/381a68569671521cda5594d8a23fe719fe4c64a3) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 158 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 99 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 220
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 158 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 99 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 222
 
 ## Speed
 
@@ -315,6 +315,7 @@ On master, in no release yet. Last change 2026-12-25 · up to [`7ce0bc0`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> After leaving a lobby that never connected, the next game you join starts for you too, instead of leaving you in the lobby while the others wait. <a href="https://github.com/Draiget/scfa-re/commit/8a3842a82" title="Commit 8a3842a"><img src="badges/commit.svg" alt="commit 8a3842a" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> After a co-op game or a tutorial, Skirmish opens with the map's start positions and players again; the game starts again for it. The campaign, tutorials and co-op missions alone go on after such a start without a sign-in to FAF too. [#1098](https://github.com/Draiget/scfa-re/pull/1098) <a href="https://github.com/Draiget/scfa-re/commit/1af5782f5" title="Commit 1af5782"><img src="badges/commit.svg" alt="commit 1af5782" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On the launcher's Options page a long help text no longer covers the bottom bar; all of it shows at its option. [#1074](https://github.com/Draiget/scfa-re/pull/1074) <a href="https://github.com/Draiget/scfa-re/commit/8d4495b60" title="Commit 8d4495b"><img src="badges/commit.svg" alt="commit 8d4495b" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Searching for a ranked match right after a co-op game works: the game goes back to FAF's usual files first. Before, the match ended as soon as it was found, for the other players too. [#1148](https://github.com/Draiget/scfa-re/pull/1148) <a href="https://github.com/Draiget/scfa-re/commit/e19c18fbe" title="Commit e19c18f"><img src="badges/commit.svg" alt="commit e19c18f" height="14" align="absmiddle"></a>
 
 ## Replays
 
@@ -414,6 +415,7 @@ On master, in no release yet. Last change 2026-12-25 · up to [`7ce0bc0`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> If one frame fails to draw, the game goes on with the next one instead of showing a frozen picture. <a href="https://github.com/Draiget/scfa-re/commit/85f57286d" title="Commit 85f5728"><img src="badges/commit.svg" alt="commit 85f5728" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Snow now covers crater marks together with the ground, and stones on snow lost their bright blue shadows. <a href="https://github.com/Draiget/scfa-re/commit/32948aca1" title="Commit 32948ac"><img src="badges/commit.svg" alt="commit 32948ac" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> With HDR on, beams, shields and bloom no longer burn sand and snow to white in a fight. <a href="https://github.com/Draiget/scfa-re/commit/84b692b95" title="Commit 84b692b"><img src="badges/commit.svg" alt="commit 84b692b" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Rain no longer draws hard white shapes that jump about on lakes and seas. <a href="https://github.com/Draiget/scfa-re/commit/381a68569" title="Commit 381a685"><img src="badges/commit.svg" alt="commit 381a685" height="14" align="absmiddle"></a>
 
 ## Network
 
