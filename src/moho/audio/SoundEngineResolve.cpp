@@ -16,6 +16,7 @@
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"
 #include "moho/audio/AudioEngine.h"
+#include "moho/audio/AudioOutputWatch.h"
 
 // Added in our engine implementation: helpers shared with the file these
 // functions came from.
@@ -57,6 +58,13 @@ namespace moho
     }
 
     std::shared_ptr<AudioEngine> resolvedEngine = mEngine.lock();
+#if SCFA_PLATFORM_WINDOWS
+    // An absent bank during hotplug is temporary. Do not cache a permanent missing sound.
+    if ((resolvedEngine && !resolvedEngine->mImpl) || (!resolvedEngine && SND_OutputRecovering())) {
+      *outEngine = {};
+      return outEngine;
+    }
+#endif
     switch (mResolvePolicy) {
     case kResolvePolicyUnresolved:
       *outEngine = DoResolve();
@@ -145,6 +153,11 @@ namespace moho
    */
   bool CSndVar::DoResolve() const
   {
+#if SCFA_PLATFORM_WINDOWS
+    if (SND_OutputRecovering()) {
+      return false;
+    }
+#endif
     mResolved = 1u;
     if (SND_GetGlobalVarIndex(mName.c_str(), &mState)) {
       return true;
