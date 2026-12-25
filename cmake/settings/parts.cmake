@@ -138,4 +138,4 @@ scfa_tests_of(editor FOLDERS editor)
 scfa_tests_of(tools FOLDERS launch plan release setup)
 # Tests that ctest runs and that are scripts, by the name of the test.
 scfa_tests_of(server NAMES sync_policy_gen)
-scfa_tests_of(tools NAMES compiler_cache lost_files with_pull_requests)
+scfa_tests_of(tools NAMES clean_cache compiler_cache lost_files with_pull_requests)
