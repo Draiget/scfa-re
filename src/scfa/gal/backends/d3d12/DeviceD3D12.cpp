@@ -843,6 +843,37 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     );
   }
 
+  dxgi::SwapChainDesc DeviceD3D12::DescribeChain(
+    const Head& head
+  ) const
+  {
+    // Direct3D 12 has only the flip model.
+    dxgi::SwapChainDesc desc = dxgi::DescribeHeadChain(head, d3d12::kFramesInFlight, true);
+    // With vsync every image is shown in turn, so more of them would only add frames between the input and the screen,
+    // and in exclusive full screen no desktop keeps one.
+    if (gD3D12SwapImages > 0 && !mDeviceContext.mVSync && !desc.fullscreen) {
+      desc.bufferCount = static_cast<std::uint32_t>(std::clamp(gD3D12SwapImages, 2, 8));
+    }
+    return desc;
+  }
+
+  void DeviceD3D12::FollowSwapImages()
+  {
+    mRecoverHeads.resize(mSwapChains.size(), false);
+    for (std::size_t headIndex = 0U; headIndex < mSwapChains.size(); ++headIndex) {
+      const dxgi::SwapChainDesc desc = DescribeChain(mDeviceContext.GetHead(static_cast<std::uint32_t>(headIndex)));
+      if (mSwapChains[headIndex]->AskedImages() == desc.bufferCount) {
+        mTriedImages[headIndex] = desc.bufferCount;
+      } else if (mTriedImages[headIndex] != desc.bufferCount && !dxgi::IsWindowMinimized(desc.window)) {
+        // Once: when the driver refuses that many, Reconfigure builds the chain that worked before, and it stays.
+        mTriedImages[headIndex] = desc.bufferCount;
+        mTriedImages.resize(mSwapChains.size(), 0U);
+        mRecoverHeads[headIndex] = true;
+        mRecoverRequested = true;
+      }
+    }
+  }
+
   void DeviceD3D12::CreateSwapChains(
     const DeviceContext& context
   )
@@ -850,8 +881,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     mSwapChains.clear();
     for (int headIndex = 0; headIndex < context.GetHeadCount(); ++headIndex) {
       const Head& head = context.GetHead(static_cast<std::uint32_t>(headIndex));
-      // `Head::mWindowed` is a full-screen flag (see DescribeHeadChain); Direct3D 12 has only the flip model.
-      const dxgi::SwapChainDesc desc = dxgi::DescribeHeadChain(head, d3d12::kFramesInFlight, true);
+      const dxgi::SwapChainDesc desc = DescribeChain(head);
       auto swapChain = std::make_unique<dxgi::SwapChain>();
       CheckHresult("DeviceD3D12.cpp", __LINE__, swapChain->Create(mFactory, mQueue.Get(), desc));
       if (!swapChain->IsFlipModel()) {
@@ -3022,11 +3052,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     std::vector<dxgi::SwapChainDesc> wanted;
     bool anyChange = force;
     for (std::size_t headIndex = 0U; headIndex < mSwapChains.size(); ++headIndex) {
-      wanted.push_back(
-        dxgi::DescribeHeadChain(
-          mDeviceContext.GetHead(static_cast<std::uint32_t>(headIndex)), d3d12::kFramesInFlight, true
-        )
-      );
+      wanted.push_back(DescribeChain(mDeviceContext.GetHead(static_cast<std::uint32_t>(headIndex))));
       const dxgi::SwapChainDesc& desc = wanted.back();
       const dxgi::ResetAction action = dxgi::PlanReset(
         mSwapChains[headIndex]->State(),
@@ -3093,6 +3119,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
 
   void DeviceD3D12::EndScene() {}
 
+  mChainsUndrawn = force; // asked for by TestCooperativeLevel, so Present comes before the next frame is drawn
   void DeviceD3D12::Trace(
     const char* const format,
     ...
@@ -3355,6 +3382,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       NoteFramePresented(waitStart);
       mFramePacingLog.NoteWaitEnd(mFence->GetCompletedValue());
     }
+    FollowSwapImages();
     CollectCompleted();
     CheckHresult("DeviceD3D12.cpp", __LINE__, mFrames[mFrameIndex].allocator->Reset());
     mFrames[mFrameIndex].views.Reset();
@@ -3396,7 +3424,10 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
           scfa::Warnf(
             "D3D12: head %u's swap chain refuses to present (0x%08lX); it is rebuilt",
             static_cast<unsigned>(headIndex),
-            static_cast<unsigned long>(present.result)
+            static_cast<unsigned long>(present.result) if (std::exchange(mChainsUndrawn, false)) {
+              return; // the frame drawn before the Reset went with the old images; the new ones hold nothing to show
+                      // yet
+            }
           );
           mRecoverHeads[headIndex] = true;
           mRecoverRequested = true;

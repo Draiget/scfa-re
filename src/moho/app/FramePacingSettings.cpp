@@ -21,6 +21,15 @@ namespace moho
       "0 (default) is off. Taken up between frames.",
       &scfa::gal::gD3D12SlowFrameLog
     );
+
+    /** Added in our engine implementation: `d3d_SwapImages` (see scfa/gal/FramePacing.h). */
+    TConVar<int> gTConVar_d3d_SwapImages(
+      "d3d_SwapImages",
+      "Direct3D 12 without vsync: how many images the window's swap chain has, 2 to 8 (default 5). With 3 the card "
+      "often waits until the desktop gives one back at the display's next refresh. 0 is as many as frames in flight, "
+      "3. A change makes the swap chain again.",
+      &scfa::gal::gD3D12SwapImages
+    );
 #endif
   } // namespace
 } // namespace moho

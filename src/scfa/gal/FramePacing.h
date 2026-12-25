@@ -12,4 +12,13 @@ namespace scfa::gal
    * `d3d_SlowFrameLog`, taken up between frames.
    */
   extern int gD3D12SlowFrameLog;
+
+  /**
+   * How many images the swap chain has without vsync. A desktop that composes the window keeps the image it shows
+   * until its next refresh; a frame that draws into an image still kept can't start on the card, and with it nothing
+   * behind it, so one late refresh becomes a slow frame. With more images there is a free one. 0: as many as frames
+   * in flight (3), which vsync and exclusive full screen always have. Console variable `d3d_SwapImages`; a change makes
+   * the swap chain again.
+   */
+  extern int gD3D12SwapImages;
 } // namespace scfa::gal

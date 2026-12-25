@@ -18,6 +18,7 @@
 namespace scfa::gal
 {
   int gD3D12SlowFrameLog = 0;
+  int gD3D12SwapImages = 5;
 } // namespace scfa::gal
 
 namespace scfa::gal::d3d12
@@ -390,11 +391,15 @@ namespace scfa::gal::d3d12
     MonitorSearch search;
     ::GetClientRect(desc.OutputWindow, &search.client);
     ::MapWindowPoints(desc.OutputWindow, nullptr, reinterpret_cast<POINT*>(&search.client), 2U);
-    if (mDescribed == swapChain.Get() && ::EqualRect(&search.client, &mDescribedWindow) != FALSE) {
+    if (
+      mDescribed == swapChain.Get() && ::EqualRect(&search.client, &mDescribedWindow) != FALSE &&
+      desc.BufferCount == mDescribedImages
+    ) {
       return;
     }
     mDescribed = swapChain.Get();
     mDescribedWindow = search.client;
+    mDescribedImages = desc.BufferCount;
     ::EnumDisplayMonitors(nullptr, nullptr, &DescribeMonitor, reinterpret_cast<LPARAM>(&search));
 
     scfa::Logf(

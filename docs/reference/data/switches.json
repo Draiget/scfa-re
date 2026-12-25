@@ -7732,6 +7732,19 @@
   },
   {
    "names": [
+    "d3d_SwapImages"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "5",
+   "startup": "`/con`",
+   "applies": "between frames",
+   "text": "Direct3D 12 without vsync: how many images the window's swap chain has, 2 to 8; 0 is as many as frames in flight, 3, which vsync always has. A desktop that composes the window keeps the image it shows until its next refresh, and a frame that draws into an image still kept can't start on the card. TITAN RTX, 3840×2130 window on a 60 Hz monitor, all effects, 3 → 5 images: frames over 33 ms 1.36 → 0.10 %, slowest 1 % 34.1 → 22.4 ms, median 15.8 ms with both (one run). Two more images take 65 MB at that size. A change makes the swap chain again, with one long frame",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_DdsDirectLoad"
    ],
    "kind": "console variable",

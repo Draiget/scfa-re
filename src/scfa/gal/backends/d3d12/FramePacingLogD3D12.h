@@ -88,5 +88,6 @@ namespace scfa::gal::d3d12
 
     IDXGISwapChain* mDescribed = nullptr; ///< the chain and window the facts were last written for
     RECT mDescribedWindow{};
+    UINT mDescribedImages = 0U;
   };
 } // namespace scfa::gal::d3d12

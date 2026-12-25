@@ -307,6 +307,10 @@ namespace scfa::gal
     void CreateDevice();
     void CreateQueueAndFrames();
     void CreateRootSignature();
+    /** The swap chain a head asks for, with the images `d3d_SwapImages` sets. */
+    [[nodiscard]] dxgi::SwapChainDesc DescribeChain(const Head& head) const;
+    /** Has the chains made again when their number of images changed, through the Reset made for a lost device. */
+    void FollowSwapImages();
     void CreateSwapChains(const DeviceContext& context);
     void CreateRenderTargets();
     void BindDefaultOutput();
@@ -671,6 +675,8 @@ namespace scfa::gal
     std::vector<std::uint32_t> mHeadRecoveries; // per head: Resets asked for since its last present that went through
     bool mDredEnabled = false;
     // With DRED: numbered markers around each draw, dispatch and copy, written
+    std::vector<std::uint32_t> mTriedImages; // the number of images FollowSwapImages last asked a head's chain for
+    bool mChainsUndrawn = false;             // made again just before Present: that one Present is left out
     // by the GPU into system memory that survives a device removal (reached
     // at [0], finished at [1]).
     Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList2> mRealList2;
