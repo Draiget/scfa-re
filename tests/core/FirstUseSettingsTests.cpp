@@ -153,7 +153,7 @@ TEST_F(
   EXPECT_EQ(moho::sys_ThreadPlacement, 0);
 }
 
-// Shows a fault only under the thread checker.
+// Without the thread checker a fault shows in some runs only: a name that is empty or cut short.
 TEST_F(
   FirstUseSettings,
   EveryThreadGetsTheWholeDiagnosticsLogName
@@ -175,7 +175,7 @@ TEST(
   AskedForWhileItIsMadeItIsMadeOnceMoreBesideIt
 )
 {
-  static constinit scfa::diag::FirstUseText<32> text;
+  scfa::diag::FirstUseText<32> text;
   int made = 0;
   std::string inside;
   const auto write = [&](char* const out, const std::size_t bytes) {
@@ -202,7 +202,7 @@ TEST(
   NoThreadWaitsForTheOneThatMakesIt
 )
 {
-  static constinit scfa::diag::FirstUseText<32> text;
+  scfa::diag::FirstUseText<32> text;
   std::atomic<bool> making{false};
   std::atomic<int> answered{0};
   const auto giveUp = std::chrono::steady_clock::now() + std::chrono::seconds(20);

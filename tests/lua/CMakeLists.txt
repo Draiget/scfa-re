@@ -124,5 +124,7 @@ target_compile_definitions(scfa_lua_tests PRIVATE
   "SCFA_HOOK_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/lua\""
   "SCFA_FA_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/fa-lua\"")
 set_target_properties(scfa_lua_tests PROPERTIES FOLDER "Tests/Lua")
-add_test(NAME lua COMMAND scfa_lua_tests)
-set_tests_properties(lua PROPERTIES LABELS "Lua")
+add_test(NAME lua COMMAND scfa_lua_tests --gtest_filter=-LuaGcThreads.*)
+# The sim's worker threads and the collector's bit arrays stay once a thread collected as the sim's: a program of its own.
+add_test(NAME lua_gc_threads COMMAND scfa_lua_tests --gtest_filter=LuaGcThreads.* --gtest_fail_if_no_test_selected)
+set_tests_properties(lua lua_gc_threads PROPERTIES LABELS "Lua")

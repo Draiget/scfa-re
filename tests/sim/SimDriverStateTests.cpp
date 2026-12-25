@@ -161,6 +161,7 @@ namespace
     {}
   };
 
+  // Shows a fault only under the thread checker.
   TEST(
     SimDriverState,
     TheStateCanBeAskedForWhileTheSimIsMade
@@ -177,7 +178,7 @@ namespace
       0u
     ));
 
-    const auto giveUp = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+    const auto giveUp = std::chrono::steady_clock::now() + std::chrono::seconds(10);
     while (driver->DiagDriverState() != moho::EDriverState::Failed && std::chrono::steady_clock::now() < giveUp) {
       EXPECT_EQ(driver->DiagDispatchBeat(), 1);
       EXPECT_EQ(driver->DiagNextIssueBeat(), 1);

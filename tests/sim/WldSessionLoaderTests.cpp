@@ -108,7 +108,7 @@ namespace
   }
 
   // The main thread asks for the load's state every frame while the worker changes it; once it says the load ended,
-  // what the worker loaded is the main thread's to read.
+  // what the worker loaded is the main thread's to read. Shows a fault only under the thread checker.
   TEST(
     WldSessionLoader,
     WhatTheWorkerLoadedIsThereOnceTheScenarioCountsAsLoaded
@@ -120,7 +120,7 @@ namespace
     moho::SWldScenarioInfo* const scenario = loader.GetScenarioInfo(kMap, &mods, true);
     scenario->mLoadTask = moho::SWldScenarioLoadTask::Create("loader test", scenario, &LoadAValue);
 
-    const auto giveUp = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+    const auto giveUp = std::chrono::steady_clock::now() + std::chrono::seconds(10);
     while (!scenario->mLoaded && std::chrono::steady_clock::now() < giveUp) {
       loader.Update();
       std::this_thread::yield();

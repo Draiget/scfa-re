@@ -17,6 +17,11 @@
 #include "moho/sim/SimThreadRole.h"
 #include "scfa/core/utils/Logging.h"
 
+namespace moho
+{
+  extern bool lua_LeanInterpreterCheck;
+}
+
 namespace
 {
   constexpr const char* kFill = "keep = {} for i = 1, 200 do keep[i] = {i, {}, name = 'n' .. i} end setmetatable(keep, "
@@ -101,11 +106,14 @@ namespace
     void TearDown() override
     {
       moho::lua_GcCheck = mGcCheck;
+      moho::lua_LeanInterpreterCheck = mLeanCheck;
     }
 
     const bool mGcCheck = moho::lua_GcCheck;
+    const bool mLeanCheck = moho::lua_LeanInterpreterCheck;
   };
 
+  // Shows a fault only under the thread checker.
   TEST_F(
     LuaGcThreads,
     TwoStatesCollectAtTheSameTime
@@ -113,6 +121,30 @@ namespace
   {
     moho::lua_GcCheck = false;
     CollectOnTwoThreads(200);
+  }
+
+  // lua_LeanInterpreterCheck counts what it compares, a field found through __index, on every thread that runs Lua.
+  // Shows a fault only under the thread checker.
+  TEST_F(
+    LuaGcThreads,
+    TwoThreadsCountTheInterpretersComparisons
+  )
+  {
+    moho::lua_LeanInterpreterCheck = true;
+    std::vector<std::thread> threads;
+    for (int i = 0; i < 2; ++i) {
+      threads.emplace_back([] {
+        LuaPlus::LuaState state(LuaPlus::LuaState::LIB_BASE);
+        RunIn(
+          state,
+          "local t = setmetatable({}, {__index = {name = 1}}) local n = 0 "
+          "for i = 1, 20000 do n = n + t.name end assert(n == 20000)"
+        );
+      });
+    }
+    for (std::thread& thread : threads) {
+      thread.join();
+    }
   }
 
   // One comparison in 50 is logged, so 1000 of the sim's collections log at least 20, 50 apart; a gap is a comparison
