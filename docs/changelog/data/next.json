@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "f23068caf819ea8b69d896ccfaca0cbc7e17ebdb",
+  "commit": "ed9e2fd3ef9953a7966a8ee7bc70baea7046487b",
   "areas": [
     {
       "name": "Speed",
@@ -1809,6 +1809,26 @@
           "pulls": [
             1072
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "The key that opens the log window (F9 or Ctrl+F9) closes it again, and so does Escape; the game then has the keyboard at once.",
+          "commits": [
+            "509aa9dc9"
+          ],
+          "pulls": [
+            1078
+          ]
+        },
+        {
+          "type": "new",
+          "text": "New options let a factory pass an assist order on to the units it builds.",
+          "commits": [
+            "e216c0a13"
+          ],
+          "pulls": [
+            1073
+          ]
         }
       ]
     },
@@ -2945,6 +2965,16 @@
           "pulls": [
             1045
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game no longer crashes while it loads one of the rare textures that Microsoft's old texture library fails on, as on the map Liberiam Battles with the original game's textures.",
+          "commits": [
+            "60eb3bef1"
+          ],
+          "pulls": [
+            1116
+          ]
         }
       ]
     },
@@ -3205,6 +3235,16 @@
           ],
           "pulls": [
             1052
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In a game on a server, the other players' units are animated and show only the upgrades they have. Their commanders no longer slide around stiff with every upgrade on.",
+          "commits": [
+            "ed9e2fd3e"
+          ],
+          "pulls": [
+            1097
           ]
         }
       ]
@@ -3471,6 +3511,16 @@
           "text": "New console variable `ren_TaaTiles` lets temporal anti-aliasing read each pixel's neighbours once for a group of pixels.",
           "commits": [
             "68aa4aa57"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Added console variables ui_ShareFactoryAssist and ui_ShareFactoryAssistDisableQueueCopy (default 0).",
+          "commits": [
+            "e216c0a13"
+          ],
+          "pulls": [
+            1073
           ]
         }
       ]
