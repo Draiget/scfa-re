@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "c0605dd7144c11227d3afb69d60201384cafe930",
+  "commit": "d199823a792fdefc594fff51a06e87b5248d7736",
   "areas": [
     {
       "name": "Speed",
@@ -2474,6 +2474,16 @@
           ],
           "pulls": [
             1148
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Co-op missions can be played over LAN: tick \"Co-op mission\" when you host or connect by address. The game changes to the right files by itself, also back for a normal game.",
+          "commits": [
+            "d199823a7"
+          ],
+          "pulls": [
+            1149
           ]
         }
       ]
