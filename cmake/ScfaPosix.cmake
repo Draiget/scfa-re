@@ -1060,8 +1060,10 @@ _scfa_linux_portable_test(scfa_terrain_strata_tests terrain_strata_patch
   src/moho/terrain/water/WaterEffectPatch.cpp)
 # Which call of a view draws the light layer (ren_LightLayer); its shaders run on Windows.
 _scfa_linux_portable_test(scfa_light_layer_tests light_layer tests/render/LightLayerPlanTests.cpp)
-# Which rows of a view the computed sky shows in (ren_SkySimRows); the passes' shaders run on Windows.
-_scfa_linux_portable_test(scfa_frame_chain_tests frame_chain tests/render/SkyRowsTests.cpp)
+# Which rows of a view the computed sky shows in (ren_SkySimRows) and the rectangle that holds the interface drawn in the
+# world (ren_HdrUiRect); the passes' shaders run on Windows.
+_scfa_linux_portable_test(scfa_frame_chain_tests frame_chain tests/render/SkyRowsTests.cpp
+  tests/render/ScreenCoverTests.cpp)
 # The circles of vision the fog of war leaves out (ren_FogCover).
 _scfa_linux_portable_test(scfa_vision_cover_tests vision_cover tests/render/VisionCoverTests.cpp)
 # The /NUMA node search with the CPU counts large Linux hosts report (issue #639).

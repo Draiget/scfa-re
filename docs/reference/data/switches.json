@@ -5590,6 +5590,19 @@
   },
   {
    "names": [
+    "ren_HdrUiRect"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_HdrUiCut` on Direct3D 12 and Vulkan: 1 what is done around an interface pass in the world (the copy before it, the marks and the cut after it) keeps to the rectangle of the view that the pass can cover, worked out from the range rings, the brackets and the map's border before they are drawn, and nothing is done when none of them is in view; 0 takes the whole view each time. It is the whole view also for a ring round the camera, filled ranges (`range_Fill`), brackets drawn without `ren_GpuSelectBrackets` and rings the renderer did not look at beforehand. The picture is the same",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
     "ren_HdrDebug"
    ],
    "kind": "console variable",

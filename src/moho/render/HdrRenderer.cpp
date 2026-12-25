@@ -82,6 +82,16 @@ namespace moho
     &ren_HdrUiCut
   );
 
+  int ren_HdrUiRect = 1;
+
+  TConVar<int> gTConVar_ren_HdrUiRect(
+    "ren_HdrUiRect",
+    "ren_HdrUiCut on Direct3D 12 and Vulkan: 1 (the default) copies, marks and cuts only the rectangle of the view "
+    "that the range rings, brackets or boundary can cover, and copies nothing when none is in view; 0 takes the "
+    "whole view.",
+    &ren_HdrUiRect
+  );
+
   int ren_HdrAutoExposure = 0;
 
   TConVar<int> gTConVar_ren_HdrAutoExposure(
@@ -226,6 +236,10 @@ namespace moho
     if (device != mDevice) {
       *this = HdrRenderer();
       mDevice = device;
+      const scfa::gal::DeviceContext* const context = device->GetDeviceContext();
+      mCoverSupported = context != nullptr &&
+        (context->mDeviceType == scfa::gal::DeviceApi::Direct3D12 ||
+         context->mDeviceType == scfa::gal::DeviceApi::Vulkan);
       if (DeviceCanDraw(*device)) {
         scfa::gal::GpuProgramDesc desc{};
         desc.name = "Hdr";
@@ -396,13 +410,23 @@ namespace moho
     return true;
   }
 
-  void HdrRenderer::BeginInterface()
+  bool HdrRenderer::MarksInterface() const noexcept
+  {
+    return mInView && ren_HdrUiExact != 0 && std::clamp(ren_HdrCurve, 0, 2) != 0 && ren_HdrDebug == 0 && mMask &&
+      mMaskProgram != nullptr && mClampProgram != nullptr && mMaskAddProgram != nullptr && mMaskCutProgram != nullptr;
+  }
+
+  bool HdrRenderer::TakesCover() const noexcept
+  {
+    return mCoverSupported && ren_HdrUiRect != 0 && ren_HdrUiCut != 0 && MarksInterface();
+  }
+
+  void HdrRenderer::BeginInterface(
+    const ScreenCover* const cover
+  )
   {
     mInterfaceBegun = false;
-    if (
-      !mInView || ren_HdrUiExact == 0 || std::clamp(ren_HdrCurve, 0, 2) == 0 || ren_HdrDebug != 0 || !mMask ||
-      mMaskProgram == nullptr || mClampProgram == nullptr || mMaskAddProgram == nullptr || mMaskCutProgram == nullptr
-    ) {
+    if (!MarksInterface()) {
       return;
     }
     const scfa::gal::RenderProfileScope profile("HdrInterfaceCopy"); // FAF instrumentation
@@ -412,8 +436,19 @@ namespace moho
     float viewMinZ = 0.0f;
     float viewMaxZ = 1.0f;
     device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
+    mInterfaceRect = {};
+    if (cover != nullptr && TakesCover()) {
+      mInterfaceRect = cover->Pixels(viewPos.x, viewPos.y, viewSize.x, viewSize.y);
+      mInterfaceRect.right = std::min(mInterfaceRect.right, mWidth);
+      mInterfaceRect.bottom = std::min(mInterfaceRect.bottom, mHeight);
+      if (mInterfaceRect.Empty()) {
+        return; // nothing the pass draws is in view
+      }
+    }
+    const RECT rect{mInterfaceRect.left, mInterfaceRect.top, mInterfaceRect.right, mInterfaceRect.bottom};
+    const RECT* const part = mInterfaceRect.Empty() ? nullptr : &rect;
     // Inside the view the head's lock holds the float frame and mScene the head itself.
-    device->SetViewRect(device->mRenderTargetLocks[mHead].get(), mScene.get(), nullptr, nullptr);
+    device->SetViewRect(device->mRenderTargetLocks[mHead].get(), mScene.get(), part, part);
     device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
     device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
     mInterfaceDraws = scfa::gal::PendingDrawStatistics().drawCalls;
@@ -445,12 +480,28 @@ namespace moho
     float viewMinZ = 0.0f;
     float viewMaxZ = 1.0f;
     device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
+    const ScreenRect viewRect{viewPos.x, viewPos.y, viewPos.x + viewSize.x, viewPos.y + viewSize.y};
+    // ren_HdrUiRect: the shaders place a pixel by its position in the target, so a smaller viewport only cuts what is
+    // drawn.
+    const bool part = !mInterfaceRect.Empty();
+    moho::math::Vector2i partPos = viewPos;
+    moho::math::Vector2i partSize = viewSize;
+    if (part) {
+      partPos = {mInterfaceRect.left, mInterfaceRect.top};
+      partSize = {mInterfaceRect.right - mInterfaceRect.left, mInterfaceRect.bottom - mInterfaceRect.top};
+    }
     const float constants[8] = {};
     {
       // The mask is drawn with the head's lock swapped for it, as BeginView swaps in the float frame.
       const HeadTargetSwap maskInHead(lock, mMask);
       device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
       device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
+      if (part && !mMaskReady && mInterfaceRect != viewRect) {
+        // No mark beside the rectangle: strength 0 and factors of 1, as HdrMaskPS writes for a pixel that didn't
+        // change.
+        mDevice->Clear(true, false, false, 0xFF00FFFFU, 1.0f, 0);
+      }
+      device->SetViewport(&partPos, &partSize, viewMinZ, viewMaxZ);
       scfa::gal::GpuDrawCall draw{};
       draw.bindings.constants = constants;
       draw.bindings.constantBytes = sizeof(constants);
@@ -470,7 +521,7 @@ namespace moho
       }
     }
     device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
-    device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
+    device->SetViewport(&partPos, &partSize, viewMinZ, viewMaxZ);
 
     // The interface's pixels cut to 1 in the float frame, as the 8-bit head held them.
     ID3DRenderTarget::SurfaceHandle mask{};
@@ -485,6 +536,11 @@ namespace moho
       clamp.instanceCount = 1U;
       mDevice->DrawGpuProgram(clamp);
     }
+    if (part) {
+      device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
+    }
+    const ScreenRect marked = part ? mInterfaceRect : viewRect;
+    mMaskRect = mMaskReady ? mMaskRect.With(marked) : marked;
     mMaskReady = true;
   }
 
@@ -513,6 +569,13 @@ namespace moho
     if (!now || !mask) {
       return;
     }
+    // ren_HdrUiRect: no pixel beside this view's passes is marked.
+    const bool part = inPlace && !mMaskRect.Empty();
+    if (part) {
+      moho::math::Vector2i partPos{mMaskRect.left, mMaskRect.top};
+      moho::math::Vector2i partSize{mMaskRect.right - mMaskRect.left, mMaskRect.bottom - mMaskRect.top};
+      device->SetViewport(&partPos, &partSize, viewMinZ, viewMaxZ);
+    }
     const float constants[8] = {};
     scfa::gal::GpuDrawCall draw{};
     draw.program = (inPlace ? mRecutDarkenProgram : mRecutProgram).get();
@@ -523,6 +586,9 @@ namespace moho
     draw.vertexCountPerInstance = 3U;
     draw.instanceCount = 1U;
     mDevice->DrawGpuProgram(draw);
+    if (part) {
+      device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
+    }
   }
 
   bool HdrRenderer::MeterExposure(

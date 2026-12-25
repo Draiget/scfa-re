@@ -2,7 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Host tests of the cheaper forms of the full-view passes: the engine's HLSL runs on a software Direct3D 11 device
 // (WARP) once as it was and once as the switch makes it, over the same made-up frame, and the two pictures are
-// compared. ren_SkySimRows, ren_AtmospherePack, ren_HdrUiCut, ren_OutputDirect, ren_TaaTiles.
+// compared. ren_SkySimRows, ren_AtmospherePack, ren_HdrUiCut, ren_HdrUiRect, ren_OutputDirect,
+// ren_TaaTiles.
 
 #define NOMINMAX
 #include <d3d11.h>
@@ -165,7 +166,7 @@ namespace
       context->ClearState();
     }
 
-    /** Draws a pass over the view (its rows from `firstRow` to `endRow`) of a target that starts as `before`. */
+    /** Draws a pass over the view (these rows and columns of it) of a target that starts as `before`. */
     [[nodiscard]] std::vector<Colour> Draw(
       const std::string& source,
       const char* const vertexEntry,
@@ -174,7 +175,9 @@ namespace
       const std::vector<Colour>& before,
       const Blend blend = Blend::None,
       const int firstRow = 0,
-      const int endRow = kHeight
+      const int endRow = kHeight,
+      const int firstColumn = 0,
+      const int endColumn = kWidth
     )
     {
       std::vector<Colour> after;
@@ -221,9 +224,9 @@ namespace
       context->OMSetRenderTargets(1, targetWrite.GetAddressOf(), nullptr);
       context->OMSetBlendState(blendState.Get(), nullptr, 0xFFFFFFFFU);
       const D3D11_VIEWPORT viewport{
-        static_cast<float>(kLeft),
+        static_cast<float>(kLeft + firstColumn),
         static_cast<float>(kTop + firstRow),
-        static_cast<float>(kWidth),
+        static_cast<float>(endColumn - firstColumn),
         static_cast<float>(endRow - firstRow),
         0.0f,
         1.0f,
@@ -696,6 +699,75 @@ TEST(
 }
 
 // --- the interface in an HDR frame -------------------------------------------------------------------------------
+
+// Marked and cut in a rectangle round what changed, over a mask filled with "nothing changed", mask and frame are those
+// of the whole view.
+TEST(
+  FrameChainShaderTests,
+  TheInterfaceMarkedInItsRectangleIsMarkedTheSame
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  const std::string source = moho::kHdrShaderSource;
+  constexpr int kFrom[2] = {31, 17};
+  constexpr int kTo[2] = {160, 90};
+  std::vector<Colour> frame = Filled({});
+  for (std::size_t i = 0; i < frame.size(); ++i) {
+    // whole steps of 1/255, up to 3: the copy in 8 bits then holds what it is compared with
+    const auto level = [&](const std::uint32_t seed, const float most) {
+      return std::floor(Noise(static_cast<std::uint32_t>(i) + seed) * most * 255.0f) / 255.0f;
+    };
+    frame[i] = {level(0U, 3.0f), level(7919U, 1.4f), level(104729U, 1.0f), 1.0f};
+  }
+  const std::vector<Colour> before = Rounded(frame);
+  int changed = 0;
+  for (int y = kFrom[1]; y < kTo[1]; ++y) {
+    for (int x = kFrom[0]; x < kTo[0]; ++x) {
+      if ((x + y) % 4 == 0 || y == kFrom[1] || x == kTo[0] - 1) {
+        frame[Place(x, y)].g += 0.3f;
+        ++changed;
+      }
+    }
+  }
+  const ComPtr<ID3D11ShaderResourceView> frameRead =
+    TheGpu().MakeTexture(DXGI_FORMAT_R32G32B32A32_FLOAT, sizeof(Colour), frame.data());
+  const ComPtr<ID3D11ShaderResourceView> beforeRead =
+    TheGpu().MakeTexture(DXGI_FORMAT_R32G32B32A32_FLOAT, sizeof(Colour), before.data());
+  Bindings compare;
+  compare.constants.assign(8U, 0.0f);
+  compare.reads[4] = frameRead.Get();
+  compare.reads[5] = beforeRead.Get();
+  const std::vector<Colour> clear = Filled({0.0f, 1.0f, 1.0f, 1.0f}); // HdrRenderer::EndInterface's
+  const std::vector<Colour> whole = TheGpu().Draw(source, "HdrVS", "HdrMaskPS", compare, clear);
+  const std::vector<Colour> part =
+    TheGpu().Draw(source, "HdrVS", "HdrMaskPS", compare, clear, Blend::None, kFrom[1], kTo[1], kFrom[0], kTo[0]);
+  ASSERT_EQ(whole.size(), frame.size());
+  ASSERT_EQ(part.size(), frame.size());
+
+  const auto cut = [&](const std::vector<Colour>& mask, const bool all) {
+    const ComPtr<ID3D11ShaderResourceView> maskRead =
+      TheGpu().MakeTexture(DXGI_FORMAT_R32G32B32A32_FLOAT, sizeof(Colour), mask.data());
+    Bindings bindings;
+    bindings.constants.assign(8U, 0.0f);
+    bindings.reads[4] = maskRead.Get();
+    return all
+      ? TheGpu().Draw(source, "HdrVS", "HdrClampDarkenPS", bindings, frame, Blend::Darken)
+      : TheGpu().Draw(
+          source, "HdrVS", "HdrClampDarkenPS", bindings, frame, Blend::Darken, kFrom[1], kTo[1], kFrom[0], kTo[0]
+        );
+  };
+  const std::vector<Colour> wholeCut = cut(whole, true);
+  const std::vector<Colour> partCut = cut(part, false);
+  int marked = 0;
+  int different = 0;
+  for (std::size_t i = 0; i < frame.size(); ++i) {
+    marked += whole[i].r > 0.0f ? 1 : 0;
+    different += Difference(whole[i], part[i]) > 0.0f || Difference(wholeCut[i], partCut[i]) > 0.0f ? 1 : 0;
+  }
+  EXPECT_GT(marked, changed / 2);
+  EXPECT_LE(marked, changed);
+  EXPECT_EQ(different, 0);
+}
 
 // Darkening cuts the pixels that multiplying cuts, to 1 where that gave up to 1/255 less, and leaves the others alone.
 TEST(
