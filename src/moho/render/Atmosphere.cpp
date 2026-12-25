@@ -620,6 +620,7 @@ namespace moho
       cells.bindings.constantBytes = sizeof(constants);
       cells.bindings.writeBuffers[0] = mVolume.get();
       cells.bindings.readBuffers[2] = mSunHeights.get();
+      cells.bindings.readBuffers[3] = horizon;
       cells.groupsX = (kVolumeWidth + 7U) / 8U;
       cells.groupsY = (kVolumeHeight + 7U) / 8U;
       cells.groupsZ = kVolumeDepth;

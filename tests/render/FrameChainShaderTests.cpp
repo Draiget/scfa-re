@@ -627,7 +627,8 @@ TEST(
 
 namespace
 {
-  /** Height fog and haze over the terrain of MakeDepth, light and shade in patches. */
+  /** Height fog and haze over the terrain of MakeDepth, light and shade in patches, before a sky ring of `sky` if
+   * given. */
   struct FogScene
   {
     static constexpr int kAcross = (kWidth + 1) / 2;
@@ -638,7 +639,11 @@ namespace
     Buffer horizon;
     Bindings bindings;
 
-    FogScene()
+    explicit FogScene(
+      const Colour sunlight = {1.0f, 0.9f, 0.7f, 0.5f},
+      const Colour ambient = {0.3f, 0.35f, 0.45f, 0.6f},
+      const Colour* const sky = nullptr
+    )
     {
       const Camera camera(0.35f);
       const std::vector<float> depth = MakeDepth(camera);
@@ -652,7 +657,7 @@ namespace
       sun = TheGpu().MakeBuffer(4U, sunHeights.size(), sunHeights.data());
       std::vector<Colour> ring(32U);
       for (std::size_t i = 0; i < ring.size(); ++i) {
-        ring[i] = {0.5f + 0.5f * Noise(static_cast<std::uint32_t>(i)), 1.4f, 0.9f, 1.0f};
+        ring[i] = sky != nullptr ? *sky : Colour{0.5f + 0.5f * Noise(static_cast<std::uint32_t>(i)), 1.4f, 0.9f, 1.0f};
       }
       horizon = TheGpu().MakeBuffer(16U, ring.size(), ring.data());
 
@@ -662,8 +667,8 @@ namespace
       Append(c, {kAcross, kDown, 1.0f / kAcross, 1.0f / kDown});
       Append(c, {kEye[0], kEye[1], kEye[2], 600.0f});
       Append(c, {0.5f, 0.6f, 0.62f, 1.5f});
-      Append(c, {1.0f, 0.9f, 0.7f, 0.5f});
-      Append(c, {0.3f, 0.35f, 0.45f, 0.6f});
+      Append(c, {sunlight.r, sunlight.g, sunlight.b, sunlight.a});
+      Append(c, {ambient.r, ambient.g, ambient.b, ambient.a});
       Append(c, {0.01f, 1.0f, 12.0f, 40.0f});
       Append(c, {512.0f, 512.0f, 16.0f, 30.0f});
       Append(c, {32.0f, 32.0f, -1.0e9f, 16.0f});
@@ -775,6 +780,87 @@ TEST(
   EXPECT_GT(foggy, kWidth * kHeight / 4);
   EXPECT_GT(most - least, 0.05f);
   EXPECT_LT(worst, 1.0e-5f);
+}
+
+// Whatever way the view looks past a low sun, fog in an HDR view is no brighter than the sky at its horizon, and the
+// sun's colour stays in it. Without HDR it is lit as before: over that sky, up to the composite's limit of white.
+TEST(
+  FrameChainShaderTests,
+  FogStaysUnderTheSky
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  const Colour sky{0.7f, 0.65f, 0.5f, 1.0f};
+  for (const char* const pixel : {"AtmosphereCompositePS", "AtmosphereCompositeInQuadsPS"}) {
+    float brightest = 0.0f;
+    float withoutHdr = 0.0f;
+    float warmest = 0.0f;
+    int atSky = 0;
+    for (int turn = 0; turn < 8; ++turn) {
+      FogScene scene({1.0f, 0.8f, 0.5f, 0.4f}, {0.3f, 0.35f, 0.45f, 0.6f}, &sky);
+      const float angle = static_cast<float>(turn) * 0.7853982f;
+      std::vector<float>& c = scene.bindings.constants;
+      c[28] = std::cos(angle) * 0.96f;
+      c[29] = 0.28f;
+      c[30] = std::sin(angle) * 0.96f;
+      c[60] = 0.0f; // the fog alone, without the distance haze
+      for (const Colour& v : scene.Blended(scene.Terms("AtmosphereCS", 16U, 2), pixel, kLeft + 1, kTop + 1)) {
+        if (v.a > 0.05f) {
+          brightest = std::max({brightest, v.r, v.g, v.b});
+          if (v.r > 0.99f * sky.r) {
+            ++atSky;
+            EXPECT_GT(v.r, v.g);
+            EXPECT_GT(v.g, v.b);
+            warmest = std::max(warmest, v.r / v.b);
+          }
+        }
+      }
+      c[67] = 1.0f;
+      for (const Colour& v : scene.Blended(scene.Terms("AtmosphereCS", 16U, 2), pixel, kLeft + 1, kTop + 1)) {
+        withoutHdr = v.a > 0.05f ? std::max(withoutHdr, v.r) : withoutHdr;
+      }
+    }
+    EXPECT_LE(brightest, sky.r + 0.001f) << pixel;
+    EXPECT_GT(atSky, 100) << pixel;
+    EXPECT_GT(warmest, 1.4f) << pixel; // the sun is 2, the light of the shade 0.67
+    EXPECT_GT(withoutHdr, 0.99f) << pixel;
+  }
+}
+
+// Before a night sky fog darkens what is behind it no more than fog of that sky's own colour would, to under a step of
+// an 8-bit picture: blue light held to the brightest channel of the sky is a little darker than the sky.
+TEST(
+  FrameChainShaderTests,
+  FogAtNightIsNoDarkerThanTheSky
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  const Colour sky{0.02f, 0.02f, 0.03f, 1.0f};
+  const auto brightness = [](const Colour& v) {
+    return 0.2126f * v.r + 0.7152f * v.g + 0.0722f * v.b;
+  };
+  for (const Colour& ambient : {Colour{0.03f, 0.035f, 0.05f, 0.6f}, Colour{0.06f, 0.08f, 0.14f, 0.6f}}) {
+    for (const float moon : {0.0f, 0.1f}) {
+      FogScene scene({moon, moon, 1.3f * moon, 0.4f}, ambient, &sky);
+      scene.bindings.constants[60] = 0.0f;
+      float most = 0.0f;
+      float darkest = 0.0f;
+      for (const Colour& v : scene.Blended(scene.Terms("AtmosphereCS", 16U, 2), "AtmosphereCompositePS")) {
+        if (v.a > 0.05f) {
+          most = std::max(most, v.a);
+          darkest = std::max(darkest, (brightness(sky) - brightness(v)) * v.a);
+        }
+      }
+      std::printf(
+        "night fog: covers up to %.2f, at most %.5f under fog of the sky's colour (%.5f)\n",
+        most,
+        darkest,
+        brightness(sky)
+      );
+      EXPECT_GT(most, 0.3f);
+      EXPECT_LT(darkest, 1.0f / 255.0f);
+    }
+  }
 }
 
 // --- the interface in an HDR frame -------------------------------------------------------------------------------
