@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "3e4bc1c42bd1456bd56f7db68a2ed1672f7cb3ea",
+  "commit": "47f77a7df0e2953ce09609a40a1dc45fcee146fd",
   "areas": [
     {
       "name": "Speed",
@@ -1882,6 +1882,16 @@
           "text": "Map pings can go back to the original look in Options > Interface; marker name plates are now straight.",
           "commits": [
             "3e4bc1c42"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Options > Gameplay > Snap Blocked Buildings: a building that can't be placed because another one is in the way moves beside it, to the nearest place without a gap and first where it gives an adjacency bonus.",
+          "commits": [
+            "72c43d1ba"
+          ],
+          "pulls": [
+            1143
           ]
         }
       ]
