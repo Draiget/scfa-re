@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "a053b26c20f73f3acb8b70b722ab33aa26e4c6bd",
+  "commit": "cf648fbd19d921d7dfb5ee1873337eee006f2c0b",
   "areas": [
     {
       "name": "Speed",
@@ -624,6 +624,34 @@
           "text": "At 4K, the light of explosions and weapons costs nothing on the graphics card while none is in view.",
           "commits": [
             "ff37df672"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The computed sky and clouds take less of the graphics card's time when the camera looks down at the map.",
+          "commits": [
+            "1c133a767"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "HDR lighting takes less of the graphics card's time, most of all while nothing is selected.",
+          "commits": [
+            "2f486a1f7"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Temporal anti-aliasing, HDR lighting and sharpening together take less of the graphics card's time.",
+          "commits": [
+            "e815ee5e0"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Temporal anti-aliasing takes less of the graphics card's time.",
+          "commits": [
+            "68aa4aa57"
           ]
         }
       ]
@@ -3381,6 +3409,41 @@
           "text": "New console variable `ren_LightLayer`: 1 draws ray-traced ambient light, lamps and bounce light in one pass, 0 in a pass each.",
           "commits": [
             "07b08212c"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_SkySimRows` lets the computed sky and its clouds draw only in the rows of the view that can see them.",
+          "commits": [
+            "1c133a767"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_HdrUiCut` marks the interface in an HDR frame without copying the frame.",
+          "commits": [
+            "2f486a1f7"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_AtmospherePack` keeps the height fog's samples in a third of the memory.",
+          "commits": [
+            "4af5ecb00"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_OutputDirect` hands the finished picture from pass to pass without copying the window.",
+          "commits": [
+            "e815ee5e0"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_TaaTiles` lets temporal anti-aliasing read each pixel's neighbours once for a group of pixels.",
+          "commits": [
+            "68aa4aa57"
           ]
         }
       ]
