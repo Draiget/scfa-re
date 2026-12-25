@@ -19,7 +19,7 @@
 #   cmake -DSTORE=cmake/pgo/headless-windows-x64.profdata -DPROFDATA=<llvm-profdata> -DRAW="<a.profraw>;<b.profraw>" \
 #         -P cmake/ScfaPgoNames.cmake
 
-cmake_minimum_required(VERSION 3.25)
+include("${CMAKE_CURRENT_LIST_DIR}/ScfaPolicy.cmake" NO_POLICY_SCOPE)
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
 
 # At least so many of a hundred source files that the profile names must be in this checkout. One that was renamed or

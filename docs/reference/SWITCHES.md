@@ -1104,7 +1104,7 @@ Engine switches work as in the game: `/init`, `/log`, `/synclog`, `/simworkers`,
 | In it | What | Each under a digest of |
 |---|---|---|
 | `downloads/` | the archives that configure downloads, and the pinned commit of each submodule | itself |
-| `built/` | what takes long to make: on macOS FFmpeg, DXC and which of SDL3's configure checks succeed, on macOS and Linux the pictures of "Updated UI visuals" | all that decides the result: sources, patches, compiler, SDK, options, tools |
+| `built/` | the sources of FFmpeg, on every system, and what takes long to make: on macOS FFmpeg, DXC and which of SDL3's configure checks succeed, on macOS and Linux the pictures of "Updated UI visuals" | all that decides the result: sources, patches, compiler, SDK, options, tools |
 | `built/thinlto-<digest>` | what ThinLTO compiled in the linker: [Linker cache](#linker-cache) | LLVM's version; the linker gives each part in it a digest of its own |
 
 Compiled code is shared too, by ccache in a folder of its own: [Compiler cache](#compiler-cache).
