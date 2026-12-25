@@ -188,10 +188,27 @@ namespace scfa::remote::client
     const std::unordered_map<std::uint32_t, TransformPair>& led,
     const std::unordered_map<std::uint32_t, TransformPair>& stillLed,
     const std::unordered_map<std::uint32_t, TransformPair>& dataTransforms,
+    const fa::vector<moho::SEntityVariableUpdateEntry>& packetUpdates,
     std::shared_ptr<const moho::SParticleBuffer>& lastBeams,
     const std::int32_t lastBeamsBeat
   )
   {
+    // The packet's transforms of the units no map holds, read only when a span has nothing else to go by.
+    std::unordered_map<std::uint32_t, TransformPair> packetTransforms;
+    const auto inNoMap = [&](const std::uint32_t id) {
+      return !led.contains(id) && !stillLed.contains(id) && !dataTransforms.contains(id);
+    };
+    const bool needPacket = std::ranges::any_of(effectSpans, [&](const SHostedEffectSpan& span) {
+      return !span.hasData && inNoMap(span.entityId);
+    });
+    if (needPacket) {
+      for (const moho::SEntityVariableUpdateEntry& entry : packetUpdates) {
+        const auto id = static_cast<std::uint32_t>(entry.mEntityId);
+        if (inNoMap(id)) {
+          packetTransforms.try_emplace(id, entry.mVariableData.mLastTransform, entry.mVariableData.mCurTransform);
+        }
+      }
+    }
     const bool hasCatchupBeams =
       packetBuffer.mBeams.empty() && packetBeat == lastBeamsBeat && lastBeams && !lastBeams->mBeams.empty();
     std::shared_ptr<moho::SParticleBuffer> catchupKept;
@@ -208,6 +225,9 @@ namespace scfa::remote::client
       } else if (const auto dataIt = dataTransforms.find(span.entityId); dataIt != dataTransforms.end()) {
         targetLast = dataIt->second.first;
         targetCur = dataIt->second.second;
+      } else if (const auto packetIt = packetTransforms.find(span.entityId); packetIt != packetTransforms.end()) {
+        targetLast = packetIt->second.first;
+        targetCur = packetIt->second.second;
       } else if (span.hasData) {
         targetLast = span.dataLast;
         targetCur = span.dataCur;

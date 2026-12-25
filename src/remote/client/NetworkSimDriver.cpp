@@ -834,33 +834,14 @@ namespace scfa::remote::client
         return;
       }
       assert(packet.mParticleBuffer.use_count() == 1);
-      std::unordered_map<std::uint32_t, TransformPair> fallback;
-      const std::unordered_map<std::uint32_t, TransformPair>* dataMap = &mOwnDelivered->dataTransforms;
-      bool needFallback = false;
-      for (const SHostedEffectSpan& span : effectSpans) {
-        if (
-          !span.hasData && !ledMap.contains(span.entityId) && !stillLedMap.contains(span.entityId) &&
-          !mOwnDelivered->dataTransforms.contains(span.entityId)
-        ) {
-          needFallback = true;
-          break;
-        }
-      }
-      if (needFallback) {
-        fallback = mOwnDelivered->dataTransforms;
-        for (const moho::SEntityVariableUpdateEntry& entry : packet.mEntityUpdates) {
-          const auto id = static_cast<std::uint32_t>(entry.mEntityId);
-          fallback.try_emplace(id, entry.mVariableData.mLastTransform, entry.mVariableData.mCurTransform);
-        }
-        dataMap = &fallback;
-      }
       RebaseOwnEffects(
         *static_cast<moho::SParticleBuffer*>(packet.mParticleBuffer.get()),
         packet.mCurBeat,
         effectSpans,
         ledMap,
         stillLedMap,
-        *dataMap,
+        mOwnDelivered->dataTransforms,
+        packet.mEntityUpdates,
         mLastBeams,
         mLastBeamsBeat
       );

@@ -6,6 +6,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <initializer_list>
 #include <limits>
 #include <memory>
 #include <string>
@@ -1117,12 +1118,78 @@ TEST(
     {2, {at(17.0f), at(17.0f)}}, // transitioned led -> unled: must fall back to dataTransforms (17.0f)
   };
   std::shared_ptr<const moho::SParticleBuffer> lastBeams;
-  RebaseOwnEffects(buffer, 10, spans, led, stillLed, dataTransforms, lastBeams, -1);
+  RebaseOwnEffects(buffer, 10, spans, led, stillLed, dataTransforms, {}, lastBeams, -1);
 
   EXPECT_NEAR(buffer.mParticles[0].mPos.x, 12.0f, 1e-4f); // kept at stillLed, not pulled back to 10
   EXPECT_NEAR(buffer.mParticles[1].mPos.x, 17.0f, 1e-4f); // transitioned to unled dataTransforms
   EXPECT_NEAR(buffer.mParticles[2].mPos.x, 30.0f, 1e-4f); // unknown unit untouched
   EXPECT_NEAR(buffer.mParticles[3].mPos.x, 40.0f, 1e-4f); // dead/observer led unit rebased to span data fallback
+}
+
+// A unit in none of the driver's maps (the focus left its army while the view was queued): its effects go where the
+// packet itself draws it, not where they were made.
+TEST(
+  EffectHosting,
+  RebaseOwnEffectsReadsThePacketForUnitsInNoMap
+)
+{
+  using scfa::remote::client::RebaseOwnEffects;
+  using scfa::remote::client::SHostedEffectSpan;
+  using scfa::remote::client::TransformPair;
+
+  const auto at = [](const float x) {
+    return VTransform(moho::math::Vector3f(x, 0.0f, 0.0f), moho::math::Quaternionf(1.0f, 0.0f, 0.0f, 0.0f));
+  };
+  const auto particlesAt = [](const std::initializer_list<float> places) {
+    moho::SParticleBuffer buffer;
+    for (const float x : places) {
+      moho::SWorldParticle p;
+      p.mPos = moho::math::Vector3f(x, 0.0f, 0.0f);
+      p.mInterop = 1.0f;
+      buffer.mParticles.push_back(p);
+    }
+    return buffer;
+  };
+  const auto update = [&](const std::uint32_t id, const float x) {
+    moho::SEntityVariableUpdateEntry entry{};
+    entry.mEntityId = static_cast<moho::EntId>(id);
+    entry.mVariableData.mLastTransform = at(x);
+    entry.mVariableData.mCurTransform = at(x);
+    return entry;
+  };
+  fa::vector<moho::SEntityVariableUpdateEntry> packetUpdates;
+  packetUpdates.push_back(update(1u, 13.0f));
+  packetUpdates.push_back(update(1u, 99.0f)); // a second entry of one unit: the first counts
+  packetUpdates.push_back(update(2u, 99.0f));
+  const std::unordered_map<std::uint32_t, TransformPair> none;
+  const std::unordered_map<std::uint32_t, TransformPair> data{{2u, {at(22.0f), at(22.0f)}}};
+  std::shared_ptr<const moho::SParticleBuffer> lastBeams;
+
+  const std::vector<SHostedEffectSpan> spans{
+    {.entityId = 1, .firstParticle = 0, .particleCount = 1, .bakedLast = at(10.0f), .bakedCur = at(10.0f)},
+    {.entityId = 2, .firstParticle = 1, .particleCount = 1, .bakedLast = at(20.0f), .bakedCur = at(20.0f)},
+    {.entityId = 3, .firstParticle = 2, .particleCount = 1, .bakedLast = at(30.0f), .bakedCur = at(30.0f)},
+  };
+  moho::SParticleBuffer buffer = particlesAt({10.0f, 20.0f, 30.0f});
+  RebaseOwnEffects(buffer, 10, spans, none, none, data, packetUpdates, lastBeams, -1);
+  EXPECT_NEAR(buffer.mParticles[0].mPos.x, 13.0f, 1e-4f); // the packet's place
+  EXPECT_NEAR(buffer.mParticles[1].mPos.x, 22.0f, 1e-4f); // the data's place comes before the packet's
+  EXPECT_NEAR(buffer.mParticles[2].mPos.x, 30.0f, 1e-4f); // the packet doesn't have it either: left where it was
+
+  // A led unit in no map has the data's place in its span, which needs no look at the packet.
+  const std::vector<SHostedEffectSpan> ledSpan{
+    {.entityId = 1,
+     .firstParticle = 0,
+     .particleCount = 1,
+     .bakedLast = at(10.0f),
+     .bakedCur = at(10.0f),
+     .hasData = true,
+     .dataLast = at(8.0f),
+     .dataCur = at(8.0f)},
+  };
+  buffer = particlesAt({10.0f});
+  RebaseOwnEffects(buffer, 10, ledSpan, none, none, none, packetUpdates, lastBeams, -1);
+  EXPECT_NEAR(buffer.mParticles[0].mPos.x, 8.0f, 1e-4f);
 }
 
 TEST(
@@ -1169,13 +1236,13 @@ TEST(
   const std::unordered_map<std::uint32_t, TransformPair> empty;
 
   // Mismatched `lastBeamsBeat` must leave `lastBeams` untouched (still rebases the particle in `catchupPacket`).
-  RebaseOwnEffects(catchupPacket, 41, spans, led, empty, empty, lastBeams, 42);
+  RebaseOwnEffects(catchupPacket, 41, spans, led, empty, empty, {}, lastBeams, 42);
   EXPECT_NEAR(catchupPacket.mParticles[0].mPos.x, 21.0f, 1e-4f);
   EXPECT_FLOAT_EQ(lastBeams->mBeams[0].mCurStart.pos_.x, 10.0f);
 
   // Matching `lastBeamsBeat` preserves and rebases `lastBeams`.
   catchupPacket.mParticles[0].mPos.x = 11.0f;
-  RebaseOwnEffects(catchupPacket, 42, spans, led, empty, empty, lastBeams, 42);
+  RebaseOwnEffects(catchupPacket, 42, spans, led, empty, empty, {}, lastBeams, 42);
 
   ASSERT_TRUE(lastBeams);
   ASSERT_EQ(lastBeams->mBeams.size(), 1u);
@@ -1190,7 +1257,7 @@ TEST(
   const std::vector<SHostedEffectSpan> oobCatchup{
     {.entityId = 1, .firstBeam = 7, .beamCount = 1, .bakedLast = at(10.0f), .bakedCur = at(11.0f)},
   };
-  RebaseOwnEffects(catchupPacket, 42, oobCatchup, led, empty, empty, lastBeams, 42);
+  RebaseOwnEffects(catchupPacket, 42, oobCatchup, led, empty, empty, {}, lastBeams, 42);
   EXPECT_EQ(lastBeams.get(), keptPtr);
 }
 
@@ -1228,12 +1295,12 @@ TEST(
   // No-op rebase: `lastBeams` pointer stays untouched.
   const moho::SParticleBuffer* const beforePtr = lastBeams.get();
   const std::unordered_map<std::uint32_t, TransformPair> same{{1, {at(10.0f), at(11.0f)}}};
-  RebaseOwnEffects(packet, 50, spans, same, empty, empty, lastBeams, 50);
+  RebaseOwnEffects(packet, 50, spans, same, empty, empty, {}, lastBeams, 50);
   EXPECT_EQ(lastBeams.get(), beforePtr);
 
   // Moved unit on matching `lastBeamsBeat`: both `packet` and `lastBeams` reflect the rebased beam.
   const std::unordered_map<std::uint32_t, TransformPair> moved{{1, {at(22.0f), at(23.0f)}}};
-  RebaseOwnEffects(packet, 50, spans, moved, empty, empty, lastBeams, 50);
+  RebaseOwnEffects(packet, 50, spans, moved, empty, empty, {}, lastBeams, 50);
   ASSERT_TRUE(lastBeams);
   EXPECT_NE(lastBeams.get(), beforePtr);
   EXPECT_NEAR(packet.mBeams[0].mCurStart.pos_.x, 22.0f, 1e-4f);
@@ -1255,7 +1322,7 @@ TEST(
      .bakedLast = at(10.0f),
      .bakedCur = at(11.0f)},
   };
-  RebaseOwnEffects(packet, 50, badBeamSpan, moved, empty, empty, lastBeams, 50);
+  RebaseOwnEffects(packet, 50, badBeamSpan, moved, empty, empty, {}, lastBeams, 50);
   EXPECT_EQ(lastBeams.get(), afterPtr);
 
   // Normal beat with mismatched `lastBeamsBeat` must still rebase `packet` without overwriting `lastBeams`.
@@ -1264,7 +1331,7 @@ TEST(
   packet.mBeams[0].mLastStart = at(11.0f);
   packet.mBeams[0].mCurEnd = at(15.0f);
   packet.mBeams[0].mLastEnd = at(16.0f);
-  RebaseOwnEffects(packet, 49, spans, moved, empty, empty, lastBeams, 50);
+  RebaseOwnEffects(packet, 49, spans, moved, empty, empty, {}, lastBeams, 50);
   EXPECT_EQ(lastBeams.get(), mismatchPtr);
   EXPECT_NEAR(packet.mBeams[0].mCurStart.pos_.x, 22.0f, 1e-4f);
 
@@ -1697,7 +1764,7 @@ TEST(
   auto verifyLedBeam = [&](const std::unordered_map<std::uint32_t, TransformPair>& ledMap) {
     moho::SParticleBuffer buf = *srcBuf;
     std::shared_ptr<const moho::SParticleBuffer> lastBeams;
-    RebaseOwnEffects(buf, 11, spans11, ledMap, empty, empty, lastBeams, 11);
+    RebaseOwnEffects(buf, 11, spans11, ledMap, empty, empty, {}, lastBeams, 11);
     const auto checkBeams = [&](const moho::SParticleBuffer& b) {
       EXPECT_FALSE(b.mBeams[singleIdx].mFromStart);
       EXPECT_NEAR(b.mBeams[singleIdx].mCurStart.pos_.x, 20.0f, 1e-4f);
@@ -1745,7 +1812,7 @@ TEST(
     const std::unordered_map<std::uint32_t, TransformPair> laggingData{
       {kOwnId, {poseAt(10.0f, 2.0f, 0.0f), poseAt(11.5f, 2.0f, 0.0f)}},
     };
-    RebaseOwnEffects(buf, 11, spans11, empty, stillLed, laggingData, lastBeams, -1);
+    RebaseOwnEffects(buf, 11, spans11, empty, stillLed, laggingData, {}, lastBeams, -1);
     EXPECT_NEAR(buf.mBeams[singleIdx].mCurStart.pos_.x, 16.0f, 1e-4f);
     EXPECT_NEAR(buf.mBeams[singleIdx].mCurStart.pos_.z, 6.0f, 1e-4f);
     EXPECT_NEAR(buf.mBeams[singleIdx].mLastStart.pos_.x, 16.5f, 1e-4f);
@@ -1763,7 +1830,7 @@ TEST(
     const std::unordered_map<std::uint32_t, TransformPair> data{
       {kOwnId, {poseAt(30.0f, 1.0f, 0.0f), poseAt(34.5f, 1.0f, 0.0f)}},
     };
-    RebaseOwnEffects(buf, 11, spans11, empty, empty, data, lastBeams, -1);
+    RebaseOwnEffects(buf, 11, spans11, empty, empty, data, {}, lastBeams, -1);
     EXPECT_NEAR(buf.mBeams[singleIdx].mCurStart.pos_.x, 30.0f, 1e-4f);
     EXPECT_NEAR(buf.mBeams[singleIdx].mCurStart.pos_.z, 1.0f, 1e-4f);
     EXPECT_NEAR(buf.mBeams[singleIdx].mLastStart.pos_.x, 34.5f, 1e-4f);
@@ -1778,7 +1845,7 @@ TEST(
   {
     moho::SParticleBuffer buf = *srcBuf;
     std::shared_ptr<const moho::SParticleBuffer> lastBeams;
-    RebaseOwnEffects(buf, 11, spans11, empty, empty, empty, lastBeams, -1);
+    RebaseOwnEffects(buf, 11, spans11, empty, empty, empty, {}, lastBeams, -1);
     EXPECT_NEAR(buf.mBeams[singleIdx].mCurStart.pos_.x, 10.0f, 1e-4f);
     EXPECT_NEAR(buf.mBeams[singleIdx].mCurStart.pos_.z, 2.0f, 1e-4f);
     EXPECT_NEAR(buf.mBeams[singleIdx].mLastStart.pos_.x, 11.5f, 1e-4f);
@@ -1797,11 +1864,11 @@ TEST(
     moho::SParticleBuffer emptyBeamsBuf;
     const std::unordered_map<std::uint32_t, TransformPair> ledMap{{kOwnId, {dispLast, dispCur}}};
 
-    RebaseOwnEffects(emptyBeamsBuf, 10, spans11, ledMap, empty, empty, lastBeams, 11);
+    RebaseOwnEffects(emptyBeamsBuf, 10, spans11, ledMap, empty, empty, {}, lastBeams, 11);
     EXPECT_EQ(lastBeams.get(), kept.get());
     EXPECT_NEAR(lastBeams->mBeams[singleIdx].mCurStart.pos_.x, 14.0f, 1e-4f);
 
-    RebaseOwnEffects(emptyBeamsBuf, 11, spans11, ledMap, empty, empty, lastBeams, 11);
+    RebaseOwnEffects(emptyBeamsBuf, 11, spans11, ledMap, empty, empty, {}, lastBeams, 11);
     EXPECT_NE(lastBeams.get(), kept.get());
     EXPECT_NEAR(lastBeams->mBeams[singleIdx].mCurStart.pos_.x, 20.0f, 1e-4f);
     EXPECT_NEAR(lastBeams->mBeams[singleIdx].mCurStart.pos_.z, 8.0f, 1e-4f);
@@ -1941,7 +2008,7 @@ TEST(
   };
   const std::unordered_map<std::uint32_t, TransformPair> led{{1, {at(20.0f), at(23.0f)}}};
   const std::unordered_map<std::uint32_t, TransformPair> empty;
-  RebaseOwnEffects(*buf, 43, spans, led, empty, empty, lastBeams, lastBeamsBeat);
+  RebaseOwnEffects(*buf, 43, spans, led, empty, empty, {}, lastBeams, lastBeamsBeat);
   EXPECT_NEAR(lastBeams->mBeams[0].mCurStart.pos_.x, 20.0f, 1e-4f);
   EXPECT_NEAR(lastBeams->mBeams[0].mLastStart.pos_.x, 23.0f, 1e-4f);
   EXPECT_NEAR(lastBeams->mBeams[0].mCurEnd.pos_.x, 25.0f, 1e-4f);

@@ -90,8 +90,9 @@ namespace scfa::remote::client
 
   /**
    * Applies `effectSpans` to `packetBuffer` using `led`, then `stillLed` (led units unchanged this tick), and only
-   * otherwise `dataTransforms` (unled server transforms). When a catch-up beat already moved its beams into
-   * `lastBeams`, rebases a copy of `lastBeams` instead of overwriting it with an empty vector.
+   * otherwise `dataTransforms` (unled server transforms). For a unit in none of them (its army left the focus, or it
+   * died after its view arrived) it reads the packet's own `packetUpdates`. When a catch-up beat already moved its
+   * beams into `lastBeams`, rebases a copy of `lastBeams` instead of overwriting it with an empty vector.
    */
   void RebaseOwnEffects(
     moho::SParticleBuffer& packetBuffer,
@@ -100,6 +101,7 @@ namespace scfa::remote::client
     const std::unordered_map<std::uint32_t, TransformPair>& led,
     const std::unordered_map<std::uint32_t, TransformPair>& stillLed,
     const std::unordered_map<std::uint32_t, TransformPair>& dataTransforms,
+    const fa::vector<moho::SEntityVariableUpdateEntry>& packetUpdates,
     std::shared_ptr<const moho::SParticleBuffer>& lastBeams,
     std::int32_t lastBeamsBeat
   );
