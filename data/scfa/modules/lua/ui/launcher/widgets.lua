@@ -2697,7 +2697,7 @@ end
 
 --- A list that opens under `anchor` and closes on a pick or a click anywhere else. items: { {text, key, color,
 --- icon (texture path), swatch (colour), ticked (true or false: a box before it)}, ... }; onPick(item). opts.width
---- (units), opts.maxRows.
+--- (units), opts.maxRows, opts.onDoubleClick(): the click that opened it was a left double click's first.
 function Dropdown(anchor, items, onPick, opts)
     opts = opts or {}
     local frame = GetFrame(0)
@@ -2847,6 +2847,9 @@ function Dropdown(anchor, items, onPick, opts)
     catcher.HandleEvent = function(self, event)
         if event.Type == 'ButtonPress' or event.Type == 'ButtonDClick' then
             Close()
+            if event.Type == 'ButtonDClick' and event.Modifiers.Left and opts.onDoubleClick then
+                opts.onDoubleClick()
+            end
             return true
         end
         return event.Type == 'WheelRotation'

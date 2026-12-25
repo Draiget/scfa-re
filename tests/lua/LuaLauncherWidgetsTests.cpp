@@ -1518,6 +1518,36 @@ namespace
     )");
   }
 
+  // The lobby's row of an empty seat opens its list by the first click; a slow double click's second one comes to the
+  // list's cover.
+  TEST_F(
+    LuaLauncherWidgets,
+    ADropdownPassesOnTheSecondClickOfALeftDoubleClickAndCloses
+  )
+  {
+    Run(R"(
+      local make = Control
+      function Control()
+          local control = make()
+          control.SetNeedsFrameUpdate = function() end
+          return control
+      end
+      function ScrollMark() return { Update = function() end } end
+      function screen:GetTopmostDepth() return 1 end
+      again = 0
+      function After(kind, button)
+          local list = Dropdown(Control(), { { 'Occupy' } }, function() end, { width = 100,
+              onDoubleClick = function() again = again + 1 end })
+          list:HandleEvent({ Type = kind, Modifiers = { [button] = true } })
+          assert(list.destroyed, 'still open')
+          return again
+      end
+    )");
+    EXPECT_EQ(Num("return After('ButtonPress', 'Left')"), 0.0);
+    EXPECT_EQ(Num("return After('ButtonDClick', 'Right')"), 0.0);
+    EXPECT_EQ(Num("return After('ButtonDClick', 'Left')"), 1.0);
+  }
+
   TEST_F(
     LuaLauncherWidgets,
     ChipsWrapAtTheirRightEdgeAndGrowUpFromTheirBottom
