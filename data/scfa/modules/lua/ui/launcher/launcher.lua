@@ -2346,6 +2346,10 @@ end
 --- Hosts `request` on FAF. On another featured mod than the loaded one, the game goes to its files first and hosts it
 --- there (RestartOn keeps the request for it).
 function Launcher:HostRequest(request)
+    local first = SearchFirst(FafOnline_Status()) -- FAF's lobby lets a player who searches host no game either
+    if first then
+        return false, first
+    end
     if Battle.Leave('HostRequest', { request }) then
         return true
     end
@@ -2637,6 +2641,11 @@ function Launcher:RestartOn(mod, action)
     end
     if not rawget(_G, 'FafOnline_RestartOn') then
         return false, T("This build can't switch featured mod.")
+    end
+    -- In place a search goes on; a new start ends it, which is right only for the way to its match.
+    first = action.kind ~= 'search' and SearchFirst(FafOnline_Status())
+    if first then
+        return false, first
     end
     local ok, why = FafOnline_RestartOn(mod, action)
     if not ok then
@@ -3931,6 +3940,11 @@ function Launcher:WatchOnOwnFiles(path, wanted, onStatus)
         end
         local why = state.message
         if state.state == 'ready' then
+            local first = SearchFirst(FafOnline_Status()) -- one that began meanwhile: the files stay for the next Watch
+            if first then
+                Say(first, true)
+                return
+            end
             Say(T('Starting the game again on game version %s...', key))
             local started, failure = FafOnline_PlayReplayOn(state.result, playable)
             if started then
