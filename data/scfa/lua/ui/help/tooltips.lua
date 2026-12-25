@@ -118,6 +118,7 @@ do
         OwnHelp('strat_icon_scale', "<LOC OPTIONS_STRATEGIC_ICON_SCALE_TITLE>Scale strategic icons")
     -- Added in our engine implementation (issue #712): the engine's interface options, Auto among them.
     Tooltips.options_scfa_ui_remaster = OwnHelp('scfa_ui_remaster', "Remastered UI look")
+    Tooltips.options_scfa_ui_map_pings = OwnHelp('scfa_ui_map_pings', "Updated map pings")
     Tooltips.options_scfa_target_priority = OwnHelp('scfa_target_priority', "Target priority panel")
     Tooltips.options_scfa_launcher_menus = OwnHelp('scfa_launcher_menus', "Launcher-style menus")
     -- FAF's text names three choices; the options hook offers two (MSDF fonts, Original) and the remastered look's rule.

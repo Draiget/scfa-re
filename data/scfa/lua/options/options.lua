@@ -1343,6 +1343,46 @@ do
     end
 end
 
+-- Updated map pings (/scfa/modules/lua/ui/remaster/remaster.lua MapPings): the pings, their arrows and the named markers
+-- in the updated look, or the game's own. Under the look it belongs to, which has to be on.
+do
+    for _, tab in options do
+        local items = type(tab) == 'table' and tab.items
+        if items and not HasOptionKey(items, 'scfa_ui_map_pings') then
+            local at = nil
+            for index, item in items do
+                if item.key == 'scfa_ui_remaster' then
+                    at = index
+                end
+            end
+            if at then
+                table.insert(items, at + 1, {
+                    title = "Updated map pings",
+                    key = 'scfa_ui_map_pings',
+                    type = 'toggle',
+                    default = true,
+                    set = function(key, value, startup)
+                        import('/scfa/modules/lua/ui/remaster/remaster.lua').OnPingsChosen(value, startup)
+                    end,
+                    locked = function(pending)
+                        if pending and pending.scfa_ui_remaster == false then
+                            return "Without Remastered UI look the game's own pings are shown (Options > Interface).", false
+                        end
+                        return nil
+                    end,
+                    custom = {
+                        states = {
+                            { text = "<LOC _Off>", key = false },
+                            { text = "<LOC _On>", key = true },
+                        },
+                    },
+                })
+                break
+            end
+        end
+    end
+end
+
 -- Replay results (/scfa/modules/lua/ui/launcher/replays.lua): who won, the rating changes and the game's length stay
 -- hidden in the launcher's replay lists until asked for, so a replay can be watched (or streamed) without knowing
 -- the end. After the replay bar's time.

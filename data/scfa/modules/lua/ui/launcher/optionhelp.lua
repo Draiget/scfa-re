@@ -968,6 +968,20 @@ local texts = {
         ko = '게임 인터페이스를 새로운 모습으로 그립니다. 모든 진영에 같은 가공 금속과 빛을 쓰고, 진영의 색은 빛에 담깁니다. 패널의 크기와 위치는 그대로입니다. 게임 중에도 바로 적용됩니다. ‘리플레이에서’는 리플레이를 볼 때만 보여 줍니다. 기본값은 끔이며, Android 앱에서는 켬입니다.',
         kk = 'Ойын интерфейсін жаңартылған түрде салады: барлық фракцияға бірдей өңделген металл мен жарық, фракцияның түсі жарықта қалады. Панельдер өлшемі мен орнын сақтайды. Бірден, ойын кезінде де әсер етеді. «Қайталауларда» тек қайталауды көргенде көрсетеді. Әдепкі бойынша өшірулі, Android қолданбасында қосулы.',
     },
+    scfa_ui_map_pings = {
+        us = "Draws the map's pings (alert, move, attack and nuke), their arrows at the screen's edge and named markers in the updated look. Off brings back the game's own. Needs Remastered UI look; with it off, the game's own pings are always shown. Takes effect at once.",
+        ru = 'Рисует метки на карте (тревога, движение, атака, ядерный удар), их стрелки у края экрана и именованные маркеры в обновлённом виде. «Выкл.» возвращает оригинальные. Нужен обновлённый интерфейс: без него метки всегда оригинальные. Действует сразу.',
+        de = 'Zeichnet die Signale auf der Karte (Alarm, Bewegung, Angriff und Atomschlag), ihre Pfeile am Bildschirmrand und benannte Markierungen im neuen Aussehen. Aus bringt die des Spiels zurück. Braucht die neue Oberfläche; ohne sie erscheinen immer die des Spiels. Wirkt sofort.',
+        fr = "Dessine les signaux de la carte (alerte, déplacement, attaque et nucléaire), leurs flèches au bord de l'écran et les marqueurs nommés avec le nouvel aspect. Désactivé : ceux du jeu. Nécessite la nouvelle interface ; sans elle, ceux du jeu sont toujours affichés. Prend effet tout de suite.",
+        pl = 'Rysuje sygnały na mapie (alarm, ruch, atak i atak nuklearny), ich strzałki przy krawędzi ekranu i nazwane znaczniki w nowym wyglądzie. Wyłączenie przywraca oryginalne. Wymaga nowego wyglądu interfejsu; bez niego zawsze widać oryginalne. Działa od razu.',
+        es = 'Dibuja las señales del mapa (alerta, movimiento, ataque y nuclear), sus flechas en el borde de la pantalla y los marcadores con nombre con el aspecto renovado. Desactivado, vuelven las del juego. Necesita la interfaz renovada; sin ella siempre se ven las del juego. Se aplica al momento.',
+        it = 'Disegna i segnali sulla mappa (allarme, movimento, attacco e nucleare), le loro frecce al bordo dello schermo e i marcatori con nome nel nuovo aspetto. Disattivato, tornano quelli del gioco. Richiede la nuova interfaccia; senza, si vedono sempre quelli del gioco. Ha effetto subito.',
+        cz = 'Kreslí signály na mapě (poplach, pohyb, útok a jaderný úder), jejich šipky u okraje obrazovky a pojmenované značky v novém vzhledu. Vypnuto vrátí původní. Vyžaduje nový vzhled rozhraní; bez něj jsou vždy původní. Platí hned.',
+        cn = '以新外观绘制地图信号（警报、移动、攻击、核打击）、屏幕边缘的指示箭头和带名称的标记。关闭则恢复游戏原有样式。需要开启新版界面外观；未开启时始终显示原有样式。立即生效。',
+        tw = '以新外觀繪製地圖信號（警報、移動、攻擊、核打擊）、螢幕邊緣的指示箭頭和帶名稱的標記。關閉則恢復遊戲原有樣式。需要開啟新版介面外觀；未開啟時一律顯示原有樣式。立即生效。',
+        ko = '지도 신호(경보, 이동, 공격, 핵)와 화면 가장자리의 화살표, 이름 있는 표식을 새로운 모습으로 그립니다. 끄면 게임 원래 모습으로 돌아갑니다. 새 인터페이스 외관이 필요하며, 그것이 꺼져 있으면 항상 원래 모습입니다. 바로 적용됩니다.',
+        kk = 'Картадағы белгілерді (дабыл, қозғалыс, шабуыл, ядролық соққы), экран шетіндегі көрсеткілерін және атауы бар маркерлерді жаңартылған түрде салады. Өшірілсе, ойынның өз белгілері қайтады. Жаңартылған интерфейс қажет; онсыз әрдайым ойынның өз белгілері көрінеді. Бірден әсер етеді.',
+    },
     -- FAF's own options whose help FAF's language files don't have yet (loc/<lang>/strings_db.lua; Traditional
     -- Chinese has them). The English is FAF's tooltip, shown from there; {i ...} names a key, filled in by LOC.
     commands_ignore_mode = {
@@ -2201,6 +2215,19 @@ local titles = {
         ru = 'Оповещения лобби', de = 'Lobby-Hinweise', fr = 'Alertes du salon', pl = 'Powiadomienia lobby',
         es = 'Alertas de la sala', it = 'Avvisi della lobby', cz = 'Upozornění místnosti', cn = '房间提醒',
         tw = '房間提醒', ko = '로비 알림', kk = 'Лобби ескертулері',
+    },
+    scfa_ui_map_pings = {
+        ru = 'Обновлённые метки на карте',
+        de = 'Neue Kartensignale',
+        fr = 'Nouveaux signaux de carte',
+        pl = 'Nowe sygnały na mapie',
+        es = 'Señales del mapa renovadas',
+        it = 'Nuovi segnali sulla mappa',
+        cz = 'Nové signály na mapě',
+        cn = '新版地图信号',
+        tw = '新版地圖信號',
+        ko = '새 지도 신호',
+        kk = 'Жаңартылған карта белгілері',
     },
 }
 

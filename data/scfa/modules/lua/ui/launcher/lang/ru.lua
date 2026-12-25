@@ -47,6 +47,8 @@ Strings = {
     ['Search all options'] = 'Поиск по всем настройкам',
     ['Apply'] = 'Применить',
     ['Revert'] = 'Отменить',
+    ["Without Remastered UI look the game's own pings are shown (Options > Interface)."] =
+        'Без обновлённого оформления показываются оригинальные метки (Настройки > Интерфейс).',
     ['Defaults'] = 'По умолчанию',
     ['Profiles: each has its own options'] = 'Профили: у каждого свои настройки',
     ['Create, rename or delete profiles'] = 'Создание, переименование и удаление профилей',
