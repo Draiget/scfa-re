@@ -793,7 +793,7 @@ TEST(
   buffer.mTrails.push_back(catchupTrail);
 
   // Beam 0: start attached to this own unit (`mCurStart` holds `Current()`/`bakedLast`, `mLastStart` holds
-  // `Pending()`/`bakedCur`, matching CEfxBeam.cpp:L512), end attached to an enemy at (50, 0, 50).
+  // `Pending()`/`bakedCur`, as `CEfxBeam::Update` fills them), end attached to an enemy at (50, 0, 50).
   moho::SWorldBeam beam;
   beam.mFromStart = true;
   beam.mCurStart = bakedLast;
@@ -1493,7 +1493,7 @@ TEST(
     return VTransform(moho::math::Vector3f(x, 0.0f, z), yawQuat(yaw));
   };
   constexpr float kHalfPi = 1.57079632679f;
-  // Real army encoding (`PredictMotion.cpp:26`): bits [27:20] hold the army index.
+  // Real army encoding (`IsArmyUnitId`): bits [27:20] hold the army index.
   constexpr std::uint32_t kOwnId = 0x00000001u;   // army 0
   constexpr std::uint32_t kEnemyId = 0x00100002u; // army 1
 

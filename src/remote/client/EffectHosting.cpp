@@ -140,7 +140,7 @@ namespace scfa::remote::client
     for (std::size_t i = span.firstTrail; i < tEnd; ++i) {
       moho::SWorldTrail& trail = buffer.mTrails[i];
       if (!std::isfinite(trail.mStartAge) || trail.mStartAge < -1.5f) {
-        continue; // catchup sub-tick (`mStartAge = -1 - tick`, CEfxTrailEmitter.cpp:L410) or NaN/inf came from history
+        continue; // a sub-tick made from position history (`CEfxTrailEmitter` ages it `-1 - tick`), or NaN/inf
       }
       if (!sameLast) {
         trail.mStartPos = RebasePoint(trail.mStartPos, bakedLastInv, targetLast);
@@ -158,7 +158,7 @@ namespace scfa::remote::client
     for (std::size_t i = span.firstBeam; i < bEnd; ++i) {
       moho::SWorldBeam& beam = buffer.mBeams[i];
       // `SWorldBeam`'s legacy `mLast*` fields hold `Pending()` (`bakedCur`), while `mCur*` hold `Current()`
-      // (`bakedLast`) — see CEfxBeam.cpp:L512.
+      // (`bakedLast`), as `CEfxBeam::Update` fills them.
       moho::VTransform& olderLane = span.beamEnd ? beam.mCurEnd : beam.mCurStart;
       moho::VTransform& newerLane = span.beamEnd ? beam.mLastEnd : beam.mLastStart;
       if (!sameLast) {

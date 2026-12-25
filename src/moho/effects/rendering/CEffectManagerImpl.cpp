@@ -585,10 +585,6 @@ namespace moho
     return (fidelities & (1 << graphics_Fidelity)) != 0;
   }
 
-  /**
-   * Zeroes `Render_ActiveEmitters` (`SetInt` inlined), then ticks every active
-   * effect.
-   */
   void CEffectManagerImpl::ResetActiveEmittersStat()
   {
     if (sEngineStatRenderActiveEmitters == nullptr) {
@@ -599,6 +595,10 @@ namespace moho
     (void)sEngineStatRenderActiveEmitters->SetInt(&kNoEmitters);
   }
 
+  /**
+   * Zeroes `Render_ActiveEmitters` (`SetInt` inlined), then ticks every active
+   * effect.
+   */
   void CEffectManagerImpl::Tick()
   {
     ResetActiveEmittersStat();
