@@ -626,6 +626,16 @@ namespace platform::window::sdl
     (void)window;
   }
 
+  void CoverDisplay(
+    SDL_Window* const window,
+    const SDL_Rect& area
+  )
+  {
+    // The window system sizes a full-screen window with its display.
+    (void)window;
+    (void)area;
+  }
+
   bool SetChildBounds(
     SDL_Window* const window,
     const int x,

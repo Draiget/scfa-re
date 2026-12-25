@@ -2,7 +2,7 @@
 
 # Lua functions this engine adds
 
-225 of the engine's 1469 Lua functions are not in the original game or in FAF's patches to it: mods and FAF's Lua can call them only on scfa-re. A script that must also run on FAF's game checks first, for example `if rawget(_G, 'GetRenderFeatures') then ... end`, or for a method `if unit.SetSelectionBracketPositionOverride then ... end`.
+226 of the engine's 1470 Lua functions are not in the original game or in FAF's patches to it: mods and FAF's Lua can call them only on scfa-re. A script that must also run on FAF's game checks first, for example `if rawget(_G, 'GetRenderFeatures') then ... end`, or for a method `if unit.SetSelectionBracketPositionOverride then ... end`.
 
 *Since* is the first release that has the function; *next release* means it is on master and not in a release yet. The full lists, with the game's own functions: [simulation](lua-sim.md), [interface](lua-interface.md), [both](lua-both.md), [start-up](lua-startup.md).
 
@@ -33,7 +33,7 @@ The game's rules: units, armies, AI. Mods that change gameplay call these.
 |---|---|---|
 | [`UnitWeapon:SetWeaponBusy`](lua/UnitWeapon.md#unitweaponsetweaponbusy) | Arguments: `busy: boolean` | next release |
 
-## Interface (214)
+## Interface (215)
 
 The player's side: the screen, the launcher, the lobby, replays. UI mods call these.
 
@@ -214,6 +214,7 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | [`FafOnline_Social`](lua/FafOnline.md#fafonline_social) | The player's FAF friends and foes: {friends = {[id] = true}, foes = {...}}.<br><sub>Returns: `table`</sub> | 2026.11.016 |
 | [`FafOnline_Status`](lua/FafOnline.md#fafonline_status) | The in-game launcher's FAF sign-in, lobby and match state. Absent on the original executable.<br><sub>Returns: `table`</sub> | 2026.11.016 |
 | [`FafOnline_StopHostedGame`](lua/FafOnline.md#fafonline_stophostedgame) | Takes the hosted game off the list and ends its server. | 2026.12.004 |
+| [`FafOnline_SwitchTo`](lua/FafOnline.md#fafonline_switchto) | Mounts that featured mod's game files in place of the current ones, with no new start; the menus' Lua has to be built anew after.<br><sub>Arguments: `mod: string` · Returns: `ok: boolean`, `why: string`</sub> | next release |
 | [`FafOnline_TakeDiscordJoin`](lua/FafOnline.md#fafonline_takediscordjoin) | The FAF game (uid) a friend's Join click in Discord asked for, once.<br><sub>Returns: `string \| nil`</sub> | 2026.12.004 |
 | [`FafOnline_TakeResume`](lua/FafOnline.md#fafonline_takeresume) | What to do after a restart on another featured mod (once), or nil.<br><sub>Returns: `table`</sub> | 2026.11.016 |
 

@@ -36,6 +36,8 @@ namespace
   bool gInitialized = false;
   unsigned gDisplaysVersion = 0u;       // DisplaysVersion
   unsigned gWindowDisplaysVersion = 0u; // WindowDisplaysVersion
+  // The display of the window in full screen (NoteFullscreenDisplay, CoverDisplay).
+  SDL_DisplayID gFullscreenDisplay = 0;
   // The windows made here, the first being the main one.
   std::vector<SDL_Window*> gWindows;
   // Events PollEvent returns before SDL's: typed text, one character each, and what the system
@@ -352,6 +354,17 @@ namespace
     float y = 0.0f;
   } gFinger;
 
+  // A window in full screen belongs to the display it went to or was moved to. Its place doesn't tell that once the
+  // displays have changed: one that gets larger pushes the ones beside it away, and has the place where the window is.
+  void NoteFullscreenDisplay(
+    SDL_Window* const window
+  )
+  {
+    if ((SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) != 0) {
+      gFullscreenDisplay = SDL_GetDisplayForWindow(window);
+    }
+  }
+
   [[nodiscard]] bool Translate(
     const SDL_Event& source,
     platform::window::Event& out
@@ -373,6 +386,7 @@ namespace
       out.window = SDL_GetWindowFromID(source.window.windowID);
       out.x = source.window.data1;
       out.y = source.window.data2;
+      NoteFullscreenDisplay(AsWindow(out.window));
       system::OnWindowRectChanged(AsWindow(out.window));
       return true;
     case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
@@ -1952,6 +1966,7 @@ namespace platform::window
       return FullscreenChange::Pending;
     }
     sdl::OnWindowRectChanged(sdlWindow);
+    NoteFullscreenDisplay(sdlWindow);
     const bool holds = (SDL_GetWindowFlags(sdlWindow) & SDL_WINDOW_FULLSCREEN) != 0;
     int pixelWidth = 0;
     int pixelHeight = 0;
@@ -1964,6 +1979,28 @@ namespace platform::window
       holds ? "" : ", not taken"
     );
     return holds ? FullscreenChange::Done : FullscreenChange::Refused;
+  }
+
+  bool CoverDisplay(
+    const Handle window
+  )
+  {
+    SDL_Window* const sdlWindow = AsWindow(window);
+    if (
+      (SDL_GetWindowFlags(sdlWindow) & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MINIMIZED)) != SDL_WINDOW_FULLSCREEN ||
+      SDL_GetWindowFullscreenMode(sdlWindow) != nullptr
+    ) {
+      return false;
+    }
+    SDL_Rect area{};
+    if (!SDL_GetDisplayBounds(gFullscreenDisplay, &area)) { // it went
+      gFullscreenDisplay = SDL_GetDisplayForWindow(sdlWindow);
+      if (!SDL_GetDisplayBounds(gFullscreenDisplay, &area)) {
+        return false; // no display is left
+      }
+    }
+    sdl::CoverDisplay(sdlWindow, area);
+    return true;
   }
 
   float DisplayScale(

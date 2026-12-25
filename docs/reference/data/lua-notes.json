@@ -1136,6 +1136,15 @@
     {"name": "why", "type": "string", "text": "the reason when it did not"}
    ]
   },
+  "user||FafOnline_SwitchTo": {
+   "arguments": [
+    {"name": "mod", "type": "string", "text": "the featured mod's name"}
+   ],
+   "returns": [
+    {"name": "ok", "type": "boolean", "text": "true when it worked"},
+    {"name": "why", "type": "string", "text": "the reason when it did not"}
+   ]
+  },
   "user||FafOnline_Search": {
    "arguments": [
     {"name": "queue", "type": "string", "text": "the matchmaker queue's name"},

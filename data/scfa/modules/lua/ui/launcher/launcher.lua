@@ -55,6 +55,7 @@ local kPageOrder = { 'online', 'matchmaking', 'lan', 'training', 'coop', 'chat',
 local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 -- The battle behind the launcher (battle.lua): what starts a game or a full screen ends it first.
 local Battle = import('/scfa/modules/lua/ui/launcher/battle.lua')
+local SwitchMod = import('/scfa/modules/lua/ui/launcher/switchmod.lua')
 local Downloads = import('/scfa/modules/lua/ui/launcher/downloads.lua')
 local MapFetch = import('/scfa/modules/lua/ui/launcher/mapfetch.lua')
 local kRefreshSeconds = 0.5
@@ -63,7 +64,7 @@ local kRefreshSeconds = 0.5
 local current = false
 -- The page shown last: the launcher built again (a UI scale change rebuilds the front end) opens on it.
 local lastShownPage = false
--- What a restart on another featured mod took up in this start ('host true', 'join'), for the test walk.
+-- What the launcher took up on another featured mod's files (Resume: 'host true', 'join'), for the test walk.
 resumedThisStart = false
 
 --- Whether the game opens on the launcher: on, unless the player turned it off (options key scfa_launcher = false)
@@ -1703,7 +1704,8 @@ local function OpenHostDialog(launcher)
 
     local modChoices = {}
     local modNoteRefresh = nil -- set once the note exists
-    local chosenMod = status.loadedMod ~= '' and status.loadedMod or 'faf'
+    local chosenMod = SwitchMod.ModForMaps(status)
+    chosenMod = chosenMod ~= '' and chosenMod or 'faf'
     for i, mod in FeaturedMods do
         local id = mod.id
         local choice = Theme.Choice(panel, mod.name, at.choice, function(self)
@@ -1730,15 +1732,15 @@ local function OpenHostDialog(launcher)
     Place(modNote, at.mods, 0, at.modNote)
     modNote.Right:Set(function() return panel.Left() + Scale(at.side) end)
     local tip = Theme.Tip(panel, 340)
-    -- What the pick means (a restart on another featured mod's files) under the choices; why a greyed one can't be
-    -- picked in a tip by it.
+    -- What the pick means (a new start on another featured mod's files, where they can't change in place) under the
+    -- choices; why a greyed one can't be picked in a tip by it.
     local function ModNote(hovered)
         if hovered and not hovered.enabled then
             tip:Say(ModName(hovered.id) .. ': ' .. tostring(hovered.why) .. '.', C.warn, hovered)
             return
         end
         tip:Quiet()
-        if chosenMod ~= status.loadedMod then
+        if chosenMod ~= status.loadedMod and not SwitchMod.Possible(chosenMod) then
             Theme.SetText(modNote, T("The game starts again on %s's files, then creates it.", ModName(chosenMod)))
             Theme.SetColor(modNote, C.accent)
         else
@@ -2327,8 +2329,8 @@ function Launcher:OpenHostDialog()
     end
 end
 
---- Hosts `request` on FAF. On another featured mod than the loaded one, the game starts again on its files and the
---- new start hosts it (RestartOn keeps the request for it).
+--- Hosts `request` on FAF. On another featured mod than the loaded one, the game goes to its files first and hosts it
+--- there (RestartOn keeps the request for it).
 function Launcher:HostRequest(request)
     if Battle.Leave('HostRequest', { request }) then
         return true
@@ -2344,7 +2346,7 @@ function Launcher:HostRequest(request)
         end
     end
     local status = FafOnline_Status()
-    -- Another featured mod's files: the game starts again on them first.
+    -- Another featured mod's files: the game goes to them first.
     if request.mod and request.mod ~= '' and request.mod ~= status.loadedMod then
         local action = { kind = 'host' }
         for key, value in request do
@@ -2499,7 +2501,7 @@ function Launcher:FollowServerRequest(status)
 end
 
 --- Added in our engine implementation: a co-op mission (map folder `folder`) played alone and offline, on FAF's co-op
---- files (the game starts again on them first), as the campaign plays one: FAF's campaign session with the difficulty
+--- files (the game goes to them first), as the campaign plays one: FAF's campaign session with the difficulty
 --- and faction the Co-op page chose (LobbyOpt_Difficulty, LastFaction), the empty Coop partner slots left out as a
 --- co-op lobby leaves them, and the co-op lobby's other options at their defaults.
 function Launcher:PlayCoopAlone(folder)
@@ -2553,7 +2555,7 @@ function Launcher:PlayCoopAlone(folder)
 end
 
 --- A FAF tutorial (trainingpage.lua): its scenario `technicalName` started offline on FAF's tutorials featured mod, as
---- the FAF client starts it (/map); on other game files the game starts again on the tutorial's, then starts it.
+--- the FAF client starts it (/map); on other game files the game goes to the tutorials' first.
 function Launcher:StartTutorial(technicalName)
     local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
     if status.loadedMod ~= 'tutorials' then
@@ -2582,7 +2584,25 @@ function Launcher:ApplyGameFiles(after)
     return false, 'no updates'
 end
 
+--- Goes to the files of the featured mod `mod` and on with `action` there (Resume): in place where that is possible
+--- (switchmod.lua), else with a new start of the game.
 function Launcher:RestartOn(mod, action)
+    if SwitchMod.Possible(mod) then
+        if Battle.Leave('RestartOn', { mod, action }) then
+            return true
+        end
+        -- With Cleanup: a thread that still waits (for the menu battle, the sim speed) must not take this launcher for
+        -- the one on screen.
+        local switched, refused = SwitchMod.Switch(mod, action, function()
+            self.left = true -- what a thread of it was getting (a replay's map, a queue's maps) starts nothing now
+            self:StopSounds()
+            Cleanup()
+        end)
+        if switched then
+            return true
+        end
+        LOG('LAUNCHER: not on the files of ' .. mod .. ' in place: ' .. tostring(refused))
+    end
     if not rawget(_G, 'FafOnline_RestartOn') then
         return false, T("This build can't switch featured mod.")
     end
@@ -2603,8 +2623,8 @@ function Launcher:RestartOn(mod, action)
     return true
 end
 
---- After a restart on another featured mod: goes on at once with what needs no FAF lobby, so also for a player who isn't
---- signed in to FAF. A join or a new game online waits for the lobby (RefreshOnline).
+--- On another featured mod's files (RestartOn): goes on at once with what needs no FAF lobby, so also for a player who
+--- isn't signed in to FAF. A join or a new game online waits for the lobby (RefreshOnline).
 function Launcher:ResumeWithoutLobby()
     local kind = self.resume and self.resume.kind
     if kind == 'campaign' or kind == 'coopsolo' or kind == 'tutorial' then
@@ -2612,11 +2632,11 @@ function Launcher:ResumeWithoutLobby()
     end
 end
 
---- After a restart on another featured mod: what the launcher was doing, once FAF's lobby answers. Given up after
+--- On another featured mod's files (RestartOn): what the launcher was doing, once FAF's lobby answers. Given up after
 --- 5 minutes (signing in again can take a while).
 function Launcher:Resume(status)
     local resume = self.resume
-    if not resume then
+    if not resume or self.resumeHeld then
         return
     end
     -- A restart only to put new FAF game files in place (updates.lua RestartForGameFiles) has nothing left to do.
@@ -2683,16 +2703,20 @@ function Launcher:Resume(status)
     self.resume = false
     if resume.kind == 'host' then
         resume.kind = nil
-        -- The featured mod's own files can say a newer game version than the ones the host was checked on.
-        local blocked = self.updates and self.updates:VersionBlock()
-        local ok, why = false, blocked
-        if not blocked then
+        -- The featured mod's own files are checked first, as before a join, and can say a newer game version than the
+        -- ones the host was checked on. HostRequest hosts it once the check is done.
+        local ok, why = 'go', nil
+        if self.updates then
+            ok, why = self.updates:BeforeMatch({ method = 'HostRequest', args = { resume } })
+        end
+        if ok == 'go' then
             ok, why = FafOnline_Host(resume)
         end
         self.resumed = 'host ' .. tostring(ok)
         resumedThisStart = self.resumed
         if ok then
-            LOG('LAUNCHER: hosting ' .. tostring(resume.map) .. ' on ' .. tostring(resume.mod) .. ' after the restart')
+            LOG('LAUNCHER: hosting ' .. tostring(resume.map) .. ' on ' .. tostring(resume.mod) ..
+                (ok == 'later' and ' once its game files are checked' or ' after the restart'))
         else
             self.lastError = T('Could not create the game on %s: %s', ModName(resume.mod), tostring(why))
         end
@@ -3007,7 +3031,7 @@ function Launcher:TutorialPrompt(callback)
 end
 
 --- The game's own campaign and a skirmish play on FAF's usual files: on those of its co-op missions or tutorials, where
---- a skirmish map has no start positions, the game starts again first and goes on with `what`(map) there (Resume), on the
+--- a skirmish map has no start positions, the game goes to those first and on with `what`(map) there (Resume), on the
 --- same page. True when it does; when it can't, `what` goes on as it is.
 function Launcher:LeaveMissionFiles(what, map)
     local mod = rawget(_G, 'FafOnline_Status') and FafOnline_Status().loadedMod
@@ -3519,7 +3543,7 @@ function Launcher:FetchReplayMap(path, folder, onStatus, resumeLive, active)
     ForkThread(function()
         local here, failure = MapFetch.Finish(id, folder, Say)
         self.mapPending[path] = nil
-        if active and not active() then return end
+        if self.left or active and not active() then return end
         if not here then
             WARN('LAUNCHER: ' .. failure)
             Say(resumeLive and T("Can't watch it yet: %s.", failure) or MapFetch.IsGenerated(folder) and
@@ -3682,10 +3706,10 @@ function Launcher:FetchReplayMods(path, uids, onStatus, resumeLive, active)
     ForkThread(function()
         local failures = {}
         for index, uid in uids do
-            if active and not active() then return end
+            if self.left or active and not active() then return end
             Say(T("Getting the replay's sim mods from FAF's mod vault (%d of %d)...", index, table.getn(uids)))
             local fetched, why = self:FetchMod(uid, active, true)
-            if active and not active() then return end
+            if self.left or active and not active() then return end
             if not fetched then
                 table.insert(failures, uid .. ' (' .. tostring(why) .. ')')
             end
@@ -3742,6 +3766,9 @@ function Launcher:WatchOnOwnFiles(path, wanted, onStatus)
             Say(T('Signing in to FAF to get the game files of %s...', key))
             WaitSeconds(0.25)
         end
+        if self.left then
+            return
+        end
         if SignIn() ~= 'signedin' then
             self.ownFilesTried[path] = true
             WARN('LAUNCHER: no game files of ' .. key .. ' for the replay: not signed in to FAF')
@@ -3760,6 +3787,9 @@ function Launcher:WatchOnOwnFiles(path, wanted, onStatus)
                 string.format(' (%d %%)', math.floor(100 * (state.received or 0) / total)) or ''))
             WaitSeconds(0.25)
             state = FafGameFiles_State()
+        end
+        if self.left then
+            return -- the files stay for the next Watch
         end
         local why = state.message
         if state.state == 'ready' then
@@ -5234,8 +5264,11 @@ function CreateUI(buildFafMenu)
         Anim.Quiet(0.8)
     end
     if rawget(_G, 'FafOnline_TakeResume') then
-        launcher.resume = FafOnline_TakeResume() or false
+        launcher.resume = FafOnline_TakeResume() or SwitchMod.TakeAction() or false
         launcher.resumeSince = GetSystemTimeSeconds()
+        -- After a change of files in place the player is signed in already, and a page asks for it while it is built:
+        -- it goes on once these menus stand.
+        launcher.resumeHeld = launcher.resume and true or false
     end
     local shared = import('/scfa/modules/lua/ui/launcher/profilefile.lua').TakeShared()
     Build(launcher)
@@ -5261,6 +5294,7 @@ function CreateUI(buildFafMenu)
         ForkThread(function()
             WaitSeconds(0.5)
             if current == launcher then
+                launcher.resumeHeld = false
                 launcher:ResumeWithoutLobby()
             end
         end)
@@ -5274,6 +5308,7 @@ function CreateUI(buildFafMenu)
             ForkThread(function()
                 WaitSeconds(0.5)
                 if current == launcher then
+                    launcher.resumeHeld = false
                     launcher:Resume({})
                 end
             end)
@@ -6329,6 +6364,9 @@ function TestWalk()
                 visibility = 'public', password = '' })
             Step('create game answered ' .. tostring(ok) .. ' ' .. tostring(why))
             Wait(5)
+            if not current then
+                return -- the files changed in place: the walk of the menus built on them goes on and ends the game
+            end
             ExitApplication()
             return
         end

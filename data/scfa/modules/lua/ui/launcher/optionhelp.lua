@@ -961,8 +961,8 @@ local texts = {
         ru = 'Показывает панель приоритета целей рядом с выбором режима огня на панели приказов, встроенную из мода Advanced target priorities: «По умолчанию», «Снайпер» и наборы вроде «сначала ACU», инженеров или артиллерии. Приоритет выбранных юнитов виден на панели приказов. Не показывается, пока включён сам мод. «Авто» (по умолчанию) показывает её везде, кроме игр, запущенных клиентом FAF.',
     },
     scfa_launcher_menus = {
-        us = 'Opens the in-game menu, its options and key bindings, and the lobby\'s patch notes in the launcher\'s look instead of FAF\'s. With Remastered UI look on, the options and key bindings are always the new ones. Auto (the default) uses them except in games the FAF client starts.',
-        ru = 'Открывает игровое меню, его настройки и назначение клавиш, а также список изменений в лобби в оформлении лаунчера вместо оформления FAF. При включённом обновлённом интерфейсе настройки и назначение клавиш всегда новые. «Авто» (по умолчанию) включает это везде, кроме игр, запущенных клиентом FAF.',
+        us = 'Opens the in-game menu, its options and key bindings, and the lobby\'s patch notes in the launcher\'s look instead of FAF\'s. With Remastered UI look on, the options, key bindings and patch notes are always the new ones. Auto (the default) uses them except in games the FAF client starts.',
+        ru = 'Открывает игровое меню, его настройки и назначение клавиш, а также список изменений в лобби в оформлении лаунчера вместо оформления FAF. При включённом обновлённом интерфейсе настройки, назначение клавиш и список изменений всегда новые. «Авто» (по умолчанию) включает это везде, кроме игр, запущенных клиентом FAF.',
     },
     scfa_launcher_look = {
         us = 'How the launcher and its settings look. Metal: dark glass lit by light tubes, as the refreshed in-game interface. Modern: rounded see-through panels with one accent colour. Auto (the default) is Metal. The Android app is always Modern.',

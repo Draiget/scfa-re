@@ -73,4 +73,23 @@ namespace
     EXPECT_EQ(loader.GetScenarioInfo(kMap, &mods, true), first);
     EXPECT_FALSE(first->mUnloadRequested);
   }
+
+  // The game goes to another featured mod's files while it runs: a load that finished on the old ones is not taken.
+  TEST(
+    WldSessionLoader,
+    AScenarioOfOtherFilesIsForgotten
+  )
+  {
+    moho::CWldSessionLoaderImpl loader;
+    fa::string mods;
+    moho::SWldScenarioInfo* const old = loader.GetScenarioInfo(kMap, &mods, true);
+    loader.ForgetScenarios();
+    EXPECT_EQ(loader.mGameData, nullptr);
+    EXPECT_NE(loader.GetScenarioInfo(kMap, &mods, true), old);
+    EXPECT_TRUE(old->mUnloadRequested);
+
+    loader.ForgetScenarios();
+    loader.Update();
+    EXPECT_EQ(loader.mScenarioHead.mNext, &loader.mScenarioHead); // nothing kept
+  }
 } // namespace

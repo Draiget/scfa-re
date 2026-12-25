@@ -5,13 +5,21 @@
 #include "moho/app/CScApp.h"
 #include "moho/app/FrameFollow.h"
 #include "platform/Window.h"
-#if SCFA_PLATFORM_POSIX
 #include "scfa/core/time/Timer.h"
+#if SCFA_PLATFORM_POSIX
 #include "moho/app/WinApp.h"
 #endif
 
 namespace
 {
+  // Another mode comes with several messages, and one display's moves the next: full screen follows once they stop for
+  // kDisplaySettleMs (WSupComFrame::FollowDisplay).
+  constexpr float kDisplaySettleMs = 300.0f;
+  constexpr int kDisplayRetries = 10; // a device that doesn't take the size is asked again so often
+  bool sDisplayPending = false;
+  int sDisplayFailures = 0;
+  scfa::time::Timer sDisplayTimer;
+
 #if SCFA_PLATFORM_POSIX
   // A tiling window manager or a drag sends a size change every frame; the device follows once
   // they stop for kResizeSettleMs (WSupComFrame::ApplyPendingResize). A bind the device refuses is
@@ -201,8 +209,8 @@ namespace
 } // namespace
 
 /**
- * Creates the frame (named wxFrameNameStr, the title widened from UTF-8), clears the two maximize-sync flags, limits
- * dragging to wnd_MinDragWidth x wnd_MinDragHeight and puts the IDI_WIN_FAICON resource icon on it.
+ * Creates the frame (named wxFrameNameStr, the title widened from UTF-8), clears the three flags, limits dragging to
+ * wnd_MinDragWidth x wnd_MinDragHeight and puts the IDI_WIN_FAICON resource icon on it.
  */
 WSupComFrame::WSupComFrame(
   const char* const title,
@@ -214,6 +222,7 @@ WSupComFrame::WSupComFrame(
 {
   mPendingMaximizeSync = 0;
   mPersistedMaximizeSync = 0;
+  mIsApplicationActive = 0; // a game that starts behind another program is told of no activation
   SetSizeHints(moho::wnd_MinDragWidth, moho::wnd_MinDragHeight);
   SetIcon(ShellIcon(SHELL_T("IDI_WIN_FAICON"), SHELL_BITMAP_TYPE_ICO_RESOURCE));
 }
@@ -363,6 +372,37 @@ void WSupComFrame::ApplyPendingResize()
   moho::WIN_SetWakeupTimer(kResizeSettleMs);
 }
 #endif
+
+void WSupComFrame::OnDisplaysChanged()
+{
+  // Where the game leaves the display's mode alone, full screen is a space, and ApplyPendingResize follows its size.
+  sDisplayPending = platform::window::ChangesDisplayMode();
+  sDisplayFailures = 0;
+  sDisplayTimer.Reset();
+}
+
+void WSupComFrame::FollowDisplay()
+{
+  // Asks for no wake-up until then: only while the frame is minimized does the main loop wait for messages without a
+  // limit, and then so does this.
+  if (!sDisplayPending || sDisplayTimer.ElapsedMilliseconds() < kDisplaySettleMs) {
+    return;
+  }
+  auto* const frame = dynamic_cast<WSupComFrame*>(moho::sMainWindow);
+  if (frame == nullptr || frame->IsIconized()) {
+    return;
+  }
+  sDisplayPending = false;
+  if (platform::window::CoverDisplay(frame->GetPlatformWindow())) {
+    if (!moho::APP_FitFullscreenHeadToFrame() && ++sDisplayFailures <= kDisplayRetries) {
+      sDisplayPending = true; // the other program may still hold the display: again after another wait
+      sDisplayTimer.Reset();
+    }
+    if (frame->IsApplicationActive()) {
+      UpdateSupComCursorClipForActivation();
+    }
+  }
+}
 
 bool WSupComFrame::FollowClientSize()
 {

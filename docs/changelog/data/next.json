@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "47cd5e63773c4911669d3956258e4b91eb7987c7",
+  "commit": "7ce0bc0dfa35a0cacb5d01b2585710833c2b7982",
   "areas": [
     {
       "name": "Speed",
@@ -1942,6 +1942,13 @@
           "commits": [
             "47cd5e637"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "With Remastered UI look on, the lobby's patch notes open in the new window in games FAF's client starts too.",
+          "commits": [
+            "0b9685d65"
+          ]
         }
       ]
     },
@@ -2440,6 +2447,16 @@
           ],
           "pulls": [
             1074
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Joining a co-op game and going back to the usual game no longer restarts the program or asks you to sign in again.",
+          "commits": [
+            "c35e3c0cd"
+          ],
+          "pulls": [
+            1144
           ]
         }
       ]
@@ -3118,6 +3135,44 @@
           "pulls": [
             1138
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Wrecks no longer vanish along a line when you zoom out; they stay visible at every zoom.",
+          "commits": [
+            "a4cef00d3"
+          ],
+          "pulls": [
+            1109
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "If one frame fails to draw, the game goes on with the next one instead of showing a frozen picture.",
+          "commits": [
+            "85f57286d"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Snow now covers crater marks together with the ground, and stones on snow lost their bright blue shadows.",
+          "commits": [
+            "32948aca1"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "With HDR on, beams, shields and bloom no longer burn sand and snow to white in a fight.",
+          "commits": [
+            "84b692b95"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Rain now leaves soft puddles and a wet sheen along the ground's own ripples instead of a white pattern.",
+          "commits": [
+            "766cba70e"
+          ]
         }
       ]
     },
@@ -3557,7 +3612,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**61 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 53 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**62 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 54 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {
@@ -3908,6 +3963,16 @@
           ],
           "pulls": [
             1089
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In borderless full screen the game covers the whole display again after another program changed its resolution.",
+          "commits": [
+            "0df474cca"
+          ],
+          "pulls": [
+            1145
           ]
         }
       ]

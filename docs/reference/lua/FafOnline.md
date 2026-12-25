@@ -2,7 +2,7 @@
 
 # Lua: `FafOnline_` functions
 
-49 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+50 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
 
 ## FafOnline_Avatar
 
@@ -793,6 +793,25 @@ FafOnline_StopHostedGame()
 *Interface · since 2026.12.004 · [source](../../../src/moho/app/OnlineLauncher.cpp)*
 
 Takes the hosted game off the list and ends its server.
+
+## FafOnline_SwitchTo
+
+```lua
+boolean, string FafOnline_SwitchTo( string mod )
+```
+
+*Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
+
+Mounts that featured mod's game files in place of the current ones, with no new start; the menus' Lua has to be built anew after.
+
+**Arguments**
+
+1. `string` **mod**: the featured mod's name
+
+**Returns**
+
+1. `boolean` **ok**: true when it worked
+2. `string` **why**: the reason when it did not
 
 ## FafOnline_TakeDiscordJoin
 

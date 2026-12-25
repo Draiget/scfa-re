@@ -241,6 +241,10 @@ function FetchMap(view, mission, after)
             failure = T("the map %s downloaded, but the game can't read it", mission.folder)
         end
         view.mapFetch = nil
+        local launcher = import('/scfa/modules/lua/ui/launcher/launcher.lua').Current()
+        if not launcher or launcher.coopView ~= view then
+            return -- the menus were built anew meanwhile, as on another featured mod's files: the map stays
+        end
         if failure then
             WARN('LAUNCHER: co-op: ' .. failure)
             Say(after and T("Can't start %s: %s.", mission.name, failure) or T("Can't host %s: %s.", mission.name, failure),

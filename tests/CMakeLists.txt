@@ -1497,6 +1497,19 @@ set_target_properties(scfa_particle_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME particle_effect_patch COMMAND scfa_particle_tests)
 set_tests_properties(particle_effect_patch PROPERTIES LABELS "Render")
 
+# Added in our engine implementation: the bright-effect patches of particle.fx, mesh.fx and frame.fx
+# (src/moho/render/EffectCoverPatch): pure text, no engine objects. SCFA_STOCK_FX_DIR (a folder with FAF's effect
+# files) switches on the check of the real files.
+add_executable(scfa_effect_cover_tests EXCLUDE_FROM_ALL render/EffectCoverPatchTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/render/EffectCoverPatch.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/particles/ParticleEffectPatch.cpp)
+target_include_directories(scfa_effect_cover_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_effect_cover_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_effect_cover_tests PRIVATE gtest_main)
+set_target_properties(scfa_effect_cover_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME effect_cover_patch COMMAND scfa_effect_cover_tests)
+set_tests_properties(effect_cover_patch PROPERTIES LABELS "Render")
+
 # Added in our engine implementation: the stratum mask size rules
 # (src/moho/terrain/StratumMaskSize.h), header-only.
 add_executable(scfa_stratum_mask_tests EXCLUDE_FROM_ALL terrain/StratumMaskSizeTests.cpp)
