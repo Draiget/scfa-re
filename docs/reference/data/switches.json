@@ -2909,7 +2909,7 @@
    "default": "1",
    "startup": "`/nolistreadahead` turns it off at startup; `/con`",
    "applies": "when the menu starts",
-   "text": "Windows only: eight threads open the files that the menu's lists of maps and mods read once (`_scenario.lua`, `_options.lua` and `_strings.lua` of each map, `mod_info.lua` of each mod). The first time a file is opened after a start of the PC costs about 5 ms on Windows, above all for the virus scanner, and the menu opens them one after the other: with 562 maps it stood still for 3.6 s and more. Same lists"
+   "text": "Windows only: eight threads open the files that the menu's lists of maps and mods read once (`_scenario.lua`, `_options.lua` and `_strings.lua` of each map, `mod_info.lua` of each mod). The first time a file is opened after a start of the PC costs about 5 ms on Windows, probably above all for the virus scanner, and the menu opens them one after the other: with 562 maps it stood still for 3.6 s and more. Same lists"
   },
   {
    "names": [

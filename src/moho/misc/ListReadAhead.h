@@ -6,7 +6,7 @@
 //
 // The menu lists every map and every mod on the interface's thread: FAF's Lua finds the scenario file of each map (and
 // its options and strings, where it has some) and the mod_info.lua of each mod, opens them one after the other and runs
-// them. The first time a file is opened after a start of the PC costs far more than any later one, above all with a
+// them. The first time a file is opened after a start of the PC costs far more than any later one, probably for the
 // virus scanner: about 5 ms each on Windows 11 with Defender. With hundreds of maps the menu stands still for seconds.
 // So when the menu starts, these files are opened once by several threads. They only read, and what they read is thrown
 // away: the lists come out the same.
