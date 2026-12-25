@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-25 · up to [`cf648fb`](https://github.com/Draiget/scfa-re/commit/cf648fbd19d921d7dfb5ee1873337eee006f2c0b) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
+On master, in no release yet. Last change 2026-12-25 · up to [`9dea157`](https://github.com/Draiget/scfa-re/commit/9dea157b8193aec340b4e819710d5e1f751935f7) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 145 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 94 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 202
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 145 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 95 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 202
 
 ## Speed
 
@@ -94,6 +94,7 @@ On master, in no release yet. Last change 2026-12-25 · up to [`cf648fb`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> HDR lighting takes less of the graphics card's time, most of all while nothing is selected. <a href="https://github.com/Draiget/scfa-re/commit/2f486a1f7" title="Commit 2f486a1"><img src="badges/commit.svg" alt="commit 2f486a1" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Temporal anti-aliasing, HDR lighting and sharpening together take less of the graphics card's time. <a href="https://github.com/Draiget/scfa-re/commit/e815ee5e0" title="Commit e815ee5"><img src="badges/commit.svg" alt="commit e815ee5" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Temporal anti-aliasing takes less of the graphics card's time. <a href="https://github.com/Draiget/scfa-re/commit/68aa4aa57" title="Commit 68aa4aa"><img src="badges/commit.svg" alt="commit 68aa4aa" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Games with many units moving at once run a little faster. <a href="https://github.com/Draiget/scfa-re/commit/9dea157b8" title="Commit 9dea157"><img src="badges/commit.svg" alt="commit 9dea157" height="14" align="absmiddle"></a>
 
 ## Gameplay
 

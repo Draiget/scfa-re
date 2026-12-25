@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "cf648fbd19d921d7dfb5ee1873337eee006f2c0b",
+  "commit": "9dea157b8193aec340b4e819710d5e1f751935f7",
   "areas": [
     {
       "name": "Speed",
@@ -652,6 +652,13 @@
           "text": "Temporal anti-aliasing takes less of the graphics card's time.",
           "commits": [
             "68aa4aa57"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Games with many units moving at once run a little faster.",
+          "commits": [
+            "9dea157b8"
           ]
         }
       ]
