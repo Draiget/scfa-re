@@ -67,6 +67,7 @@ jobs:
       - run: cmake --preset windows-x64-test
       - run: cmake --build --preset windows-x64-test --target scfa_launch_tests scfa_keyframe_file_tests scfa_test_watch_tests
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -j 4 -R "^launch_"
+      - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^engine_objects$"
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^keyframe_file$"
       # The command `test` starts ctest through this program, which has code of its own for each system.
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^test_watch$"
