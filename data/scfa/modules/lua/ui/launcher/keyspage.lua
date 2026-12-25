@@ -148,6 +148,19 @@ function Build(launcher, parent, options)
         view.mineButton.Right:Set(function() return view.saveButton.Left() - Scale(10) end)
     end
 
+    -- In a game: the window with the player's hotbuild sets (one key, several units), beside the presets.
+    if not low and SessionIsActive() and import('/scfa/modules/lua/ui/game/glasswin.lua').Available() then
+        view.setsButton = Theme.Button(root, T('Hotbuild sets'), function()
+            import('/scfa/modules/lua/ui/game/hotbuildglass.lua').Show(function()
+                if not IsDestroyed(root) then
+                    view:Refresh()
+                end
+            end)
+        end, 'secondary', { icon = 'keyboard', width = 200 })
+        view.setsButton.Right:Set(root.Right)
+        LayoutHelpers.AtTopIn(view.setsButton, root, 0)
+    end
+
     -- The actions.
     local panel = Theme.Panel(root, C.panel, C.line)
     Theme.Brackets(panel, C.accent)

@@ -99,6 +99,7 @@ Strings = {
     ['Alternative hotbuild'] = 'Альтернативная Hotbuild',
     ['Preset'] = 'Раскладка',
     ['My presets'] = 'Мои раскладки',
+    ['Hotbuild sets'] = 'Наборы горячих клавиш строительства',
     ['My presets (%d)'] = 'Мои раскладки (%d)',
     ['Save as my preset'] = 'Сохранить как свою',
     ['Category'] = 'Категория',
