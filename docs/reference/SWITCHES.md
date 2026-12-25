@@ -1170,9 +1170,16 @@ The compiler can open only the files on [a list](../../cmake/ScfaCompileFiles.js
 
 **On Windows** the text cannot take the place of the files: the debug information has a checksum of each file, and clang-cl puts the path of the source into names. There the compiler reads the files again, and [`ScfaCompile.h`](../../cmake/ScfaCompile.h) keeps the object only when
 
-1. the compiler opened no file that is not in the text that names the object,
-2. no file has another state (which file it is, its size, its times and the time of its last change of any kind) after the compile than before it,
-3. and the files, read once more, give the digest that names the object.
+1. the compiler found the same files as the reading of the text did, no other one and none less, also those that only `__has_include` asks for: clang lists them, and the text does not name them,
+2. no file, and no folder on the way to one from the checkout or the build folder on, has another state (which one it is, its size, its times and the time of its last change of any kind) after the compile than before it, and that state can be told,
+3. and the files, read once more, give the digest that names the object, and the same list. A list that is not whole counts as none.
+
+**Known holes on Windows.** Both need somebody who does it on purpose, in the second or two of one compile:
+
+| What is not seen | What could happen | What covers it meanwhile |
+|---|---|---|
+| a junction or symbolic link on the way to a file is turned to another folder while the compiler runs, and turned back | the object of the other files is kept | nothing. To refuse every junction would take the cache from a checkout that stands behind one |
+| a program writes into a file with its times held still ([`FILE_BASIC_INFO`](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_basic_info)), and writes the old bytes back | the same | nothing. Git and editors do not do so |
 
 The line ends of a header count only when they are those of the source: with others the object is right, but for the checksum of that header in the debug information. The third check alone would miss a file that was changed for a moment, as `git stash` and `git stash pop` do: it has its old text again.
 

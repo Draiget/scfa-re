@@ -63,6 +63,20 @@ set_target_properties(scfa_launch_tests PROPERTIES FOLDER "Tests/Toolchain")
 set(_scfa_native
   CompileProgram.KeepsWhatTheScriptKeeps
   CompileProgram.TakesAnObjectFromTheCache
+  CompileProgram.KnowsTheListOfEachCMake
+  CompileProgram.KeepsNothingWithoutOneCertainList
+  CompileProgram.KeepsASourceThatAsksForAFile
+  CompileProgram.KeepsNothingWhenAnAnswerChangedForAMoment
+  CompileProgram.KeepsNothingWhenAFolderWasSwapped
+  CompileProgram.KeepsNothingWhenAFolderCannotBeLookedAt
+  CompileProgram.KeepsNothingWhenTheLookAtTheCheckoutFailedOnce
+  CompileProgram.KeepsASourceWhenAFolderOfNoHeaderOfItsChanged
+  CompileProgram.KeepsNothingWhenAFileOfTheTextAloneWasChanged
+  CompileProgram.KeepsASourceOfTheBuildFolder
+  CompileProgram.TakesNothingWithAListThatWasCut
+  CompileProgram.LooksAtEachFileOnceBeforeAndOnceAfterTheCompile
+  CompileProgram.KeepsNothingOfAFileWithoutAState
+  CompileProgram.KeepsNothingOfAFileThatOnlyTheCompilerOpens
   CompileProgram.EveryWordAndEveryByteCounts
   CompileProgram.AnOptionThatOnlyTheCompilerGetsCounts
   CompileProgram.KeepsNothingWhenAFileChangedForAMoment
