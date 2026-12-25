@@ -35,6 +35,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaSerializeTests.cpp
   LuaKeyframeTests.cpp
   LuaGcTests.cpp
+  LuaGcThreadsTests.cpp
   LuaGcIncrementalTests.cpp
   LuaLauncherIconsTests.cpp
   LuaLauncherLangTests.cpp
